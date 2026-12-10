@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import type { BunkerType, Layout, Orientation, PlacedBunker } from './types';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
@@ -55,6 +56,23 @@ function baseGeometry(t: BunkerType): THREE.BufferGeometry {
       const r = Math.min(t.height, t.width) / 2;
       const g = new THREE.CapsuleGeometry(r, Math.max(0.1, t.length - 2 * r), 8, 24);
       g.rotateZ(Math.PI / 2);
+      return g;
+    }
+    case 'wall': {
+      // Low wall with three rounded bumps on top (guess from Goldy's photos).
+      const base = t.height * 0.7;
+      const parts: THREE.BufferGeometry[] = [];
+      const body = new RoundedBoxGeometry(t.length, base, t.width, 4, Math.min(EDGE, t.width * 0.3)).toNonIndexed();
+      body.translate(0, base / 2, 0);
+      parts.push(body);
+      const bw = t.length / 5;
+      for (const x of [-t.length / 2 + bw * 0.9, 0, t.length / 2 - bw * 0.9]) {
+        const bump = new RoundedBoxGeometry(bw, (t.height - base) * 2, t.width * 0.9, 4, Math.min(0.4, bw * 0.3)).toNonIndexed();
+        bump.translate(x, t.height - (t.height - base), 0);
+        parts.push(bump);
+      }
+      const g = mergeGeometries(parts)!;
+      parts.forEach((p) => p.dispose());
       return g;
     }
     case 'box':

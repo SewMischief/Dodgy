@@ -8,6 +8,7 @@ export type ShapeKind =
   | 'cylinder' // can, pin
   | 'box' // small brick, giant brick
   | 'beam' // snake beam (a long tube)
+  | 'wall' // mini wall (long, low, with bumps on top)
   | 'wing' // wedge, mini wedge (fin-like, tall at one end)
   | 'giantwedge' // block with a 45 degree ramp at one end
   | 'triangle' // dorito, baby dorito (three-sided pyramid)
