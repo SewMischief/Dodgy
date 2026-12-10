@@ -92,7 +92,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   snap: true,
   mirror: true,
-  snapStep: 5,
+  snapStep: 10,
   showCodes: true,
   colorByType: false,
   eyeHeight: 5.5,

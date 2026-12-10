@@ -29,9 +29,12 @@ const SPHERE_DIRS: THREE.Vector3[] = (() => {
   return out;
 })();
 
-/** Corner roundness in feet: generous, about a third of the smallest side. */
+/**
+ * Corner roundness in feet. Real bunkers (Goldy's pro-field photos) keep clear, true shapes with
+ * soft seams, so edges are rounded only a little: never more than about 8 inches.
+ */
 function roundness(...dims: number[]): number {
-  return Math.min(1.5, Math.min(...dims) * 0.32);
+  return Math.min(0.65, Math.min(...dims) * 0.14);
 }
 
 function roundedHull(corners: THREE.Vector3[], r: number): THREE.BufferGeometry {
@@ -44,6 +47,44 @@ function roundedHull(corners: THREE.Vector3[], r: number): THREE.BufferGeometry 
   hull.dispose();
   g.computeVertexNormals();
   return g;
+}
+
+/** Splits long flat triangles so the sides can bow out smoothly when over-filled. */
+function subdivide(g: THREE.BufferGeometry, maxEdge: number): THREE.BufferGeometry {
+  let geo = g.index ? g.toNonIndexed() : g;
+  if (geo !== g) g.dispose();
+  for (let pass = 0; pass < 6; pass++) {
+    const pos = geo.getAttribute('position');
+    const out: number[] = [];
+    let split = false;
+    const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+    for (let i = 0; i < pos.count; i += 3) {
+      for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(pos, i + k);
+      const e = [v[0].distanceTo(v[1]), v[1].distanceTo(v[2]), v[2].distanceTo(v[0])];
+      const m = Math.max(...e);
+      if (m <= maxEdge) {
+        for (const p of v) out.push(p.x, p.y, p.z);
+        continue;
+      }
+      split = true;
+      // Cut the longest edge in half.
+      const j = e.indexOf(m);
+      const A = v[j];
+      const B = v[(j + 1) % 3];
+      const C = v[(j + 2) % 3];
+      const M = A.clone().add(B).multiplyScalar(0.5);
+      out.push(A.x, A.y, A.z, M.x, M.y, M.z, C.x, C.y, C.z, M.x, M.y, M.z, B.x, B.y, B.z, C.x, C.y, C.z);
+    }
+    const next = new THREE.BufferGeometry();
+    next.setAttribute('position', new THREE.Float32BufferAttribute(out, 3));
+    geo.dispose();
+    geo = next;
+    if (!split) break;
+  }
+  const merged = mergeVertices(geo, 1e-4);
+  geo.dispose();
+  merged.computeVertexNormals();
+  return merged;
 }
 
 function boxCorners(L: number, H: number, W: number, r: number, y0 = 0): THREE.Vector3[] {
@@ -67,9 +108,9 @@ function insetTriangle(t: BunkerType, r: number): Array<[number, number]> {
 }
 
 function latheCylinder(r: number, h: number): THREE.BufferGeometry {
-  const e = Math.min(r * 0.4, h * 0.2, 1);
+  const e = Math.min(r * 0.25, h * 0.15, 0.6);
   // Soft domed top, like the renders.
-  const dome = Math.min(r * 0.75, h * 0.35);
+  const dome = Math.min(r * 0.35, h * 0.15);
   const pts: THREE.Vector2[] = [new THREE.Vector2(0, 0)];
   for (let i = 0; i <= 8; i++) {
     const a = -Math.PI / 2 + (Math.PI / 2) * (i / 8);
@@ -102,20 +143,16 @@ function baseGeometry(t: BunkerType): THREE.BufferGeometry {
     case 'startbase':
       return roundedHull(boxCorners(L, H, W, 0.4), 0.4);
     case 'wall': {
-      // Low wall with three rounded bumps on top (guess from Goldy's photos).
-      const base = H * 0.7;
-      const r = roundness(base, W);
-      const parts = [roundedHull(boxCorners(L, base, W, r), r)];
-      const bw = L / 4.5;
-      const rb = roundness(bw, W * 0.9);
-      for (const x of [-L / 2 + bw * 0.7, 0, L / 2 - bw * 0.7]) {
-        const g = roundedHull(boxCorners(bw, H - base + rb * 2, W * 0.9, rb, base - rb * 2), rb);
-        g.translate(x, 0, 0);
-        parts.push(g);
+      // Mini wall, from the pro-field photos: a long, plain block, a bit narrower at the top,
+      // with soft seams. Over-filling (the Air slider) makes its long sides bow out.
+      const r = roundness(L, H, W);
+      const top = Math.max(r * 2, W * 0.8);
+      const corners: THREE.Vector3[] = [];
+      for (const x of [-L / 2 + r, L / 2 - r]) {
+        for (const z of [-W / 2 + r, W / 2 - r]) corners.push(new THREE.Vector3(x, r, z));
+        for (const z of [-top / 2 + r, top / 2 - r]) corners.push(new THREE.Vector3(x, H - r, z));
       }
-      const g = mergeGeometries(parts)!;
-      parts.forEach((p) => p.dispose());
-      return g;
+      return subdivide(roundedHull(corners, r), 1.2);
     }
     case 'wing':
     case 'giantwedge': {
@@ -575,7 +612,7 @@ function addSideLabels(mesh: THREE.Mesh, t: BunkerType, b: PlacedBunker, mats: M
   const size = bb.getSize(new THREE.Vector3());
   const probe = new THREE.Mesh(geo);
   const mat = labelMaterial(text, mats);
-  const y = H * (t.shape === 'triangle' || t.shape === 'pyramid' ? 0.33 : t.shape === 'wall' ? 0.36 : 0.5);
+  const y = H * (t.shape === 'triangle' || t.shape === 'pyramid' ? 0.33 : t.shape === 'wall' ? 0.45 : 0.5);
   const dirs: THREE.Vector3[] = t.shape === 'triangle' ? [new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI), new THREE.Vector3(Math.cos(Math.PI / 3), 0, Math.sin(Math.PI / 3))]
     : t.shape === 'beam' || size.x > size.z * 1.2 ? [new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, -1)]
     : [new THREE.Vector3(1, 0, 0), new THREE.Vector3(-1, 0, 0)];

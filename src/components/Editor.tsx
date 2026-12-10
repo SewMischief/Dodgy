@@ -430,12 +430,12 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             </button>
             <button className="btn" onClick={() => { fieldRef.current?.fit(); setMenu(null); }}>Fit field to screen</button>
             <label className="menu-row">
-              <span>Snap step</span>
+              <span>Snap magnet pulls to</span>
               <select value={settings.snapStep} onChange={(e) => onSettings({ snapStep: parseFloat(e.target.value) })}>
-                <option value={1}>1 ft</option>
-                <option value={2.5}>2.5 ft</option>
-                <option value={5}>5 ft (half a grid square)</option>
-                <option value={10}>10 ft (grid lines)</option>
+                <option value={10}>Grid lines (every 10 ft)</option>
+                <option value={5}>Grid lines and halfway (every 5 ft)</option>
+                <option value={2.5}>Every 2.5 ft</option>
+                <option value={1}>Every foot</option>
               </select>
             </label>
             <div className="menu-row">

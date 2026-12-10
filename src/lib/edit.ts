@@ -1,4 +1,5 @@
-import type { BunkerType, Layout, PlacedBunker, Settings } from './types';
+import type { BunkerType, Layout, Orientation, PlacedBunker, Settings } from './types';
+import { footprint } from './library';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
 import { newId } from './store';
 
@@ -12,6 +13,57 @@ export function normRot(r: number): number {
 
 export function snapValue(v: number, step: number): number {
   return Math.round(v / step) * step;
+}
+
+/** How close (in feet) an edge, corner or middle must be to a line before the magnet pulls it in. */
+export const MAGNET_FT = 0.9;
+
+/** The points of a bunker that like to line up with the grid: its middle, corners and outer edges. */
+function alignPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean): Array<[number, number]> {
+  const f = footprint(t, o);
+  const local: Array<[number, number]> = [];
+  if (f.kind === 'circle') local.push([f.r, 0], [-f.r, 0], [0, f.r], [0, -f.r]);
+  else for (let i = 0; i < f.pts.length; i += 2) local.push([f.pts[i], f.pts[i + 1]]);
+  const a = (rot * Math.PI) / 180;
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  const out: Array<[number, number]> = [[0, 0]];
+  for (const [lx, ly0] of local) {
+    const ly = flip ? -ly0 : ly0;
+    out.push([lx * c - ly * s, lx * s + ly * c]);
+  }
+  return out;
+}
+
+/**
+ * A gentle magnet: the bunker moves freely, but when its middle, an edge or a corner comes within
+ * about a foot of a grid line, it is pulled onto that line. Each direction is handled on its own.
+ */
+export function magnetSnap(x: number, y: number, t: BunkerType | undefined, o: Orientation, rot: number, flip: boolean | undefined, step: number): [number, number] {
+  const pts = t ? alignPoints(t, o, rot, flip) : [[0, 0] as [number, number]];
+  const pull = (v: number, offs: number[]) => {
+    let best = 0;
+    let bestD = MAGNET_FT;
+    for (const off of offs) {
+      const p = v + off;
+      const d = snapValue(p, step) - p;
+      if (Math.abs(d) < Math.abs(bestD)) {
+        best = d;
+        bestD = d;
+      }
+    }
+    return Math.abs(bestD) < MAGNET_FT ? v + best : v;
+  };
+  // Extremes first: the outer edges matter most, then the middle.
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  return [pull(x, [Math.min(...xs), Math.max(...xs), ...xs]), pull(y, [Math.min(...ys), Math.max(...ys), ...ys])];
+}
+
+/** Rotation magnet: within a few degrees of a 15 degree step, it settles on the step. */
+export function magnetRot(rot: number): number {
+  const r = snapValue(rot, 15);
+  return Math.abs(r - rot) <= 4 ? r : rot;
 }
 
 export function clampToField(x: number, y: number): [number, number] {
@@ -36,10 +88,7 @@ export function isOnCenterLine(x: number): boolean {
 export function makeBunker(type: BunkerType, x: number, y: number, settings: Settings): PlacedBunker[] {
   let px = x;
   let py = y;
-  if (settings.snap) {
-    px = snapValue(px, settings.snapStep);
-    py = snapValue(py, settings.snapStep);
-  }
+  if (settings.snap) [px, py] = magnetSnap(px, py, type, type.orientations[0], 0, false, settings.snapStep);
   [px, py] = clampToField(px, py);
   const a: PlacedBunker = { id: newId(), typeId: type.id, x: px, y: py, rot: 0, orientation: type.orientations[0] };
   if (!settings.mirror || isOnCenterLine(px)) return [a];
