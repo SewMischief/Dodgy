@@ -9,12 +9,14 @@ export default function Home({
   onOpen,
   onLibrary,
   onTrack,
+  onRules,
   viewStyle,
   onViewStyle,
 }: {
   onOpen: (id: string) => void;
   onLibrary: () => void;
   onTrack?: () => void;
+  onRules: () => void;
   viewStyle?: ViewStyle;
   onViewStyle: (v: ViewStyle) => void;
 }) {
@@ -69,6 +71,7 @@ export default function Home({
         <div className="row gap">
           {onTrack && <button className="btn accent" onClick={onTrack}>Matches &amp; stats</button>}
           <LookButton value={viewStyle} onChange={onViewStyle} />
+          <button className="btn" onClick={onRules}>Rulebook</button>
           <button className="btn" onClick={onLibrary}>Bunker library</button>
           <button className="btn" onClick={() => setImporting(true)}>Import</button>
           <button className="btn primary" onClick={() => setCreating(true)}>+ New layout</button>

@@ -7,9 +7,10 @@ import { loadLibrary, loadSettings, requestPersistence, saveLibrary, saveSetting
 import Home from './components/Home';
 import Editor from './components/Editor';
 import LibraryScreen from './components/LibraryScreen';
+import RulesScreen from './components/RulesScreen';
 import TrackApp, { savedTrackScreen } from './track/TrackApp';
 
-type Screen = { name: 'home' } | { name: 'editor'; id: string } | { name: 'library' } | { name: 'track' };
+type Screen = { name: 'home' } | { name: 'editor'; id: string } | { name: 'library' } | { name: 'track' } | { name: 'rules' };
 
 export default function App() {
   const [library, setLibrary] = useState<BunkerType[] | null>(null);
@@ -77,11 +78,15 @@ export default function App() {
   if (screen.name === 'library') {
     return <LibraryScreen library={library} onChange={updateLibrary} onBack={() => setScreen({ name: 'home' })} />;
   }
+  if (screen.name === 'rules') {
+    return <RulesScreen onBack={() => setScreen({ name: 'home' })} />;
+  }
   return (
     <Home
       onOpen={(id) => setScreen({ name: 'editor', id })}
       onLibrary={() => setScreen({ name: 'library' })}
       onTrack={() => setScreen({ name: 'track' })}
+      onRules={() => setScreen({ name: 'rules' })}
       viewStyle={settings.viewStyle}
       onViewStyle={(v) => updateSettings({ viewStyle: v })}
     />

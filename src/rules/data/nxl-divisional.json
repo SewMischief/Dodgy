@@ -1,0 +1,5634 @@
+{
+ "id": "nxl-divisional",
+ "title": "NXL Divisional X-Ball",
+ "subtitle": "Divisional rules",
+ "year": "2026",
+ "page": "https://www.nxlpaintball.com/divisional-x-ball-rulebook",
+ "pdf": "https://881f0152-9ab9-45d1-9dd6-2f767a7db558.filesusr.com/ugd/3da15b_104d3ad9339e4316b89647d84d416bd8.pdf",
+ "extracted": "2026-12-10",
+ "chapters": [
+  {
+   "num": "1",
+   "title": "REGULATIONS",
+   "page": 5,
+   "sections": [
+    {
+     "num": "1.1",
+     "title": "INFORMATION",
+     "page": 5,
+     "rules": [
+      {
+       "num": "1.1.1",
+       "page": 5,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "It is the responsibility of the players and staff of all participating teams to know and understand the rules governing any NXL events."
+        }
+       ]
+      },
+      {
+       "num": "1.1.2",
+       "page": 5,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If the meaning of any portion of this rulebook is unclear, the simplest interpretation and the one most consistent with the body of the rules is most likely the correct one. Omissions are not loopholes. When examples are provided, they are not intended to be the sum of all possibilities, but simply representative examples."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "1.2",
+     "title": "FIELD SIZE AND REQUIREMENTS",
+     "page": 5,
+     "rules": [
+      {
+       "num": "1.2.1",
+       "page": 5,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The US NXL standard field size is 150x120 feet with a grid of 10x10 feet (see APPENDIX A)."
+        }
+       ]
+      },
+      {
+       "num": "1.2.2",
+       "page": 5,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "A start base must be 2x1.2 meters wide and placed in the middle of the back boundary of the field."
+        }
+       ]
+      },
+      {
+       "num": "1.2.3",
+       "page": 5,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Each field must be provided with 2 pit-areas for the teams on each side of the field and a referee's tent between the pit-areas."
+        }
+       ]
+      },
+      {
+       "num": "1.2.4",
+       "page": 5,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "To meet the X-Ball format requirements, field should be provided with electronic scoreboards, base buzzers, operating console, and loud sound signals."
+        },
+        {
+         "depth": 1,
+         "num": "1.2.4.1",
+         "text": "The official game time and score is kept with the Field Ultimate."
+        },
+        {
+         "depth": 1,
+         "num": "1.2.4.2",
+         "text": "Field scoreboards and pit scoreboards and meant to enhance the experience for the fans and players. In the case of a malfunctioning scoreboard or pit scoreboard the Field Ultimate gametime and score will be the official time and score."
+        }
+       ]
+      },
+      {
+       "num": "1.2.5",
+       "page": 5,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "No player or team member is allowed to change the playing field at any time. Altering the field layout during the game on purpose will lead to elimination of that player. Any player altering the field at any other time before or during the tournament will be suspended for that on-going tournament."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "num": "2",
+   "title": "NXL FIRING MODE",
+   "page": 5,
+   "sections": [
+    {
+     "num": "2.1",
+     "title": "FIRE MODE REQUIREMENTS AND INFRACTIONS FOR ELETRIC MARKERS:",
+     "page": 5,
+     "rules": [
+      {
+       "num": "2.1.1",
+       "page": 5,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Markers may enter ramping on the fourth trigger pull following three semi-automatic trigger pulls, if the time between each trigger pull does not exceed 200 milliseconds (5 trigger pulls per second)."
+        },
+        {
+         "depth": 1,
+         "num": "2.1.1.1",
+         "text": "Markers may then remain in ramping until the time between any two consecutive trigger pulls exceeds 200 milliseconds."
+        }
+       ]
+      },
+      {
+       "num": "2.1.2",
+       "page": 5,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If at any time the trigger is not pulled within 200 milliseconds of the previous trigger pull, the following three shots (minimum) must be in semi-automatic."
+        }
+       ]
+      },
+      {
+       "num": "2.1.3",
+       "page": 5,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Markers shall fire no more than one paintball within a 95 millisecond (10.5 bps) period."
+        }
+       ]
+      },
+      {
+       "num": "2.1.4",
+       "page": 5,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "A player on the field of play whose marker fires two shots at 10.6 to 10.8 bps will be assessed a major penalty."
+        }
+       ]
+      },
+      {
+       "num": "2.1.5",
+       "page": 5,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "A player on the field of play whose marker fires two shots at 10.9 to 12.4 bps will be assessed a major penalty (assessed on the next point) and the point in which the infraction occurred would automatically go to the opposing team."
+        }
+       ]
+      },
+      {
+       "num": "2.1.6",
+       "page": 5,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "A player on the field of play whose marker fires two shots above 12.5 bps and above will be assessed a major penalty (assessed on the next point) and the point in which the infraction occurred will automatically go to the opposing team. The player who receives the penalty will be suspended for the remainder of the tournament."
+        }
+       ]
+      },
+      {
+       "num": "2.1.7",
+       "page": 5,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Any illegal marker (illegal mode and/or settings) is not allowed on the field of play. Players carrying an illegal marker on the field of play will be assessed a major penalty. A player bringing an illegal marker onto the field of play after being informed by a referee that the marker is illegal will be assessed a gross major penalty."
+        },
+        {
+         "depth": 1,
+         "text": "Millisecond Range Shots Per Second Range / Penalty",
+         "table": true
+        },
+        {
+         "depth": 2,
+         "text": "95ms 0 bps 10.5 bps Legal",
+         "table": true
+        },
+        {
+         "depth": 3,
+         "text": "94.3ms 92.5ms 10.6bps 10.8 bps Major Penalty",
+         "table": true
+        },
+        {
+         "depth": 3,
+         "text": "91.7ms 80.6ms 10.9bps 12.4 bps Major Penalty and Point for the other team",
+         "table": true
+        },
+        {
+         "depth": 3,
+         "text": "80.0ms 12.5bps Gross Major Penalty, Point for other team and Player Suspension Feet Per Second Range / Penalty",
+         "table": true
+        },
+        {
+         "depth": 3,
+         "text": "0 fps 300 fps Legal",
+         "table": true
+        },
+        {
+         "depth": 3,
+         "text": "301 fps 314 fps Minor Penalty",
+         "table": true
+        },
+        {
+         "depth": 3,
+         "text": "315 fps 329 fps Major Penalty",
+         "table": true
+        },
+        {
+         "depth": 3,
+         "text": "330 fps Gross Major and Minor Suspension",
+         "table": true
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "num": "3",
+   "title": "THE REFEREES",
+   "page": 6,
+   "sections": [
+    {
+     "num": "3.1",
+     "title": "REFEREE TEAM",
+     "page": 6,
+     "rules": [
+      {
+       "num": "3.1.1",
+       "page": 6,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The suggested Referee Team consists of:"
+        },
+        {
+         "depth": 1,
+         "text": "a) Head Referee on each field."
+        },
+        {
+         "depth": 1,
+         "text": "b) Field referees."
+        },
+        {
+         "depth": 1,
+         "text": "c) Field Ultimate."
+        }
+       ]
+      },
+      {
+       "num": "3.1.2",
+       "page": 6,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Each field is recommended to be staffed with a minimum of:"
+        },
+        {
+         "depth": 1,
+         "text": "a) 7 Field Referees, plus one Head Referee for 5v5 format."
+        },
+        {
+         "depth": 1,
+         "text": "b) 7 Field Referees, plus one Head Referee for the X-Ball format."
+        }
+       ]
+      },
+      {
+       "num": "3.1.3",
+       "page": 6,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "All Field Referees and Head Referees are under direct control of the Ultimate Referee."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "3.2",
+     "title": "OFFICIATING",
+     "page": 6,
+     "rules": [
+      {
+       "num": "3.2.1",
+       "page": 6,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Each field’s Field Ultimate is the highest authority on that field."
+        }
+       ]
+      },
+      {
+       "num": "3.2.2",
+       "page": 6,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The Ultimate Referee is the highest authority at an event regarding play-of-the-game or on field disputes."
+        }
+       ]
+      },
+      {
+       "num": "3.2.3",
+       "page": 6,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Any decision of the Ultimate Referee is final."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "3.3",
+     "title": "REFEREE HAND SIGNALS AND FLAGS",
+     "page": 6,
+     "rules": [
+      {
+       "num": "3.3.1",
+       "page": 6,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Eliminated –Referees will signal when a player is eliminated by putting one hand on his head and pointing with the other hand stretched and flat at the eliminated player. The referee cannot put a player back in after calling them eliminated with a hand signal. At the same time the referee shouts loud and clearly “HIT”."
+        }
+       ]
+      },
+      {
+       "num": "3.3.2",
+       "page": 6,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Clean –A referee will signal that a player is clean of any valid hits and has not been eliminated, by crossing both arms signaling a player “Safe”."
+        }
+       ]
+      },
+      {
+       "num": "3.3.3",
+       "page": 6,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Penalty signals"
+        },
+        {
+         "depth": 1,
+         "num": "3.3.3.1",
+         "text": "Referees signal penalties by throwing either a yellow flag (minor penalty) or red flag (major or gross major penalty) into the air."
+        },
+        {
+         "depth": 1,
+         "num": "3.3.3.2",
+         "text": "The type of penalty signals used (fist movement or flags) by referees must remain consistent among all the referees during a match."
+        }
+       ]
+      },
+      {
+       "num": "3.3.4",
+       "page": 6,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Minor (One-for-one) penalty signal"
+        },
+        {
+         "depth": 1,
+         "num": "3.3.4.1",
+         "text": "Referees will first signal the elimination of the player who committed the infraction. Then he will signal the penalty by tossing a yellow penalty flag into the air. The referee will hold one arm in the air until the penalty is assessed. The referee will shout “PENALTY” while pumping fist in front of their chest to each of the eliminated players."
+        }
+       ]
+      },
+      {
+       "num": "3.3.5",
+       "page": 6,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Major (two-for-one) or Gross Major (three-for-one) penalty signal"
+        },
+        {
+         "depth": 1,
+         "num": "3.3.5.1",
+         "text": "Referees will first signal the elimination of the player who committed the infraction. Then he will signal the penalty by tossing a red penalty flag into the air. The referee will also verbally call the penalty. The referee will hold two arms in the air, dropping them as penalties are assessed. The referee will shout “PENALTY” to each of the eliminated players."
+        }
+       ]
+      },
+      {
+       "num": "3.3.6",
+       "page": 6,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Gross Major (three-for-one) penalty signal"
+        },
+        {
+         "depth": 1,
+         "num": "3.3.6.1",
+         "text": "Referees will first signal the elimination of the player who committed the infraction. Then he will signal the penalty by tossing a red penalty flag into the air. The referee will also verbally call the penalty. The referee will hold two crossed arms in the air, dropping them as penalties are assessed. The referee will shout “PENALTY” to each of the eliminated players."
+        }
+       ]
+      },
+      {
+       "num": "3.3.7",
+       "page": 6,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "60 seconds remaining in the match – All referees will lift their hands, hitting with one fisted hand repeatedly against the other flat stretched hand."
+        }
+       ]
+      },
+      {
+       "num": "3.3.8",
+       "page": 7,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "10 seconds before the start of a point – All referees will raise both hands with flat stretched hands facing the field at the 10-se co nd buzzer sign. The Head Referee may shout “10 seconds”. All referees shall lower their arms immediately after the buzzer starts."
+        }
+       ]
+      },
+      {
+       "num": "3.3.9",
+       "page": 7,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Time – One or more referees raise their arms and placing one hand on the other wrist."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "num": "4",
+   "title": "TEAMS",
+   "page": 7,
+   "sections": [
+    {
+     "num": "4.1",
+     "title": "TEAM MEMBERS",
+     "page": 7,
+     "rules": [
+      {
+       "num": "4.1.1",
+       "page": 7,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Team Representative, Coach, Captain"
+        },
+        {
+         "depth": 1,
+         "text": "a) Representative, as team leader, is responsible for the organization, supervising and discipline of the team members."
+        },
+        {
+         "depth": 1,
+         "text": "b) The team representative is the only person authorized to discuss questions with the Head Referee or Tournament officials."
+        },
+        {
+         "depth": 1,
+         "text": "c) The representative must be present at the captains or technical meetings, if held."
+        },
+        {
+         "depth": 1,
+         "text": "d) One person can fulfill the obligations of Team Representative and Coach at the same time."
+        }
+       ]
+      },
+      {
+       "num": "4.1.2",
+       "page": 7,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players"
+        },
+        {
+         "depth": 1,
+         "text": "a) Only players in compliance with the tournament regulations can participate in the tournament."
+        },
+        {
+         "depth": 1,
+         "text": "b) Players must abide by the tournament rules and regulations."
+        },
+        {
+         "depth": 1,
+         "text": "c) Players may not interfere in the referee’s work."
+        },
+        {
+         "depth": 1,
+         "text": "d) Any spare player from the tournament roster can replace a basic or suspended player at any time during the tournament."
+        }
+       ]
+      },
+      {
+       "num": "4.1.3",
+       "page": 7,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Pit crew"
+        },
+        {
+         "depth": 1,
+         "text": "a) The pit crew is part of the team, and responsible for assisting players between the points and games."
+        },
+        {
+         "depth": 1,
+         "text": "b) Pit crew members are not allowed to play for the team unless they are registered as players."
+        },
+        {
+         "depth": 1,
+         "text": "c) The pit crew can enter the field only if referees allow it."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "4.2",
+     "title": "ROSTERS",
+     "page": 7,
+     "rules": [
+      {
+       "num": "4.2.1",
+       "page": 7,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "All the team’s players taking part in the event should be included in that team`s roster."
+        }
+       ]
+      },
+      {
+       "num": "4.2.2",
+       "page": 7,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Only people included in the team's roster as players have a right to play in NXL events."
+        }
+       ]
+      },
+      {
+       "num": "4.2.3",
+       "page": 7,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "No player may appear on more than one team roster per format (X-ball, 5v5, 10v10…)."
+        }
+       ]
+      },
+      {
+       "num": "4.2.4",
+       "page": 7,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "All teams must submit complete rosters at the registration. A player may not be removed from a team’s roster after the start of the tournament. Team rosters will be accepted only after all applying fees have been completely paid."
+        }
+       ]
+      },
+      {
+       "num": "4.2.5",
+       "page": 7,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "A player that plays in the same tournament for 2 different teams in the same format (X-ball, 5v5, 10v10…) will get immediately suspended from the tournament and all the games he has played will be declared as a loss."
+        },
+        {
+         "depth": 1,
+         "num": "4.2.5.1",
+         "text": "The WNXL Professional Division is its own separate format."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "4.3",
+     "title": "ROSTER SIZE LIMITS",
+     "page": 7,
+     "rules": [
+      {
+       "num": "4.3.1",
+       "page": 7,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "There may be no more than 17 people on a roster."
+        }
+       ]
+      },
+      {
+       "num": "4.3.2",
+       "page": 7,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "There may be no more than 12 players on a roster."
+        }
+       ]
+      },
+      {
+       "num": "4.3.3",
+       "page": 7,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "There may be no more than 12 staff members on a roster."
+        }
+       ]
+      },
+      {
+       "num": "4.3.4",
+       "page": 7,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "There may be no more than 15 players on a Masters roster."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "4.4",
+     "title": "IDENTIFICATION CARDS AND LICENSE",
+     "page": 7,
+     "rules": [
+      {
+       "num": "4.4.1",
+       "page": 7,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Every participant in the tournament must have a valid Major League Paintball Identification Card (I.D.) and Major League Paintball competition license to participate in a NXL sanctioned event. Players must be able to always produce their I.D. card on the tournament grounds when asked by any member of the organization staff."
+        }
+       ]
+      },
+      {
+       "num": "4.4.2",
+       "page": 7,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Only valid I.D. cards and proper credentials will be allowed to enter the “Athlete Restricted Area”."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "4.5",
+     "title": "DETERMINING CLASSIFICATION RATING",
+     "page": 7,
+     "rules": [
+      {
+       "num": "4.5.1",
+       "page": 7,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players will be assigned a class based on a classification rating computed from previous tournament participation history and performance data."
+        }
+       ]
+      },
+      {
+       "num": "4.5.2",
+       "page": 7,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Each player earns an event score for each roster upon which they are listed as a player."
+        }
+       ]
+      },
+      {
+       "num": "4.5.3",
+       "page": 8,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The event score earned is determined by the formula:"
+        }
+       ]
+      },
+      {
+       "num": "4.5.4",
+       "page": 8,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If no data is available, the event will be scored as a 55."
+        }
+       ]
+      },
+      {
+       "num": "4.5.5",
+       "page": 8,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If data is available for the round where the team was eliminated from the event, then the team will receive a score based on their final place in the event. (If only prelim scores are available, and a team was eliminated in the prelims, then the team will receive a score based on their final place in the prelims.)"
+        }
+       ]
+      },
+      {
+       "num": "4.5.6",
+       "page": 8,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If data is not available for the round where the team was eliminated from the event, then the team will receive the average score for all places for teams eliminated in that round. (If only the prelim scores are available and 8 teams advanced from the prelims, and a team advanced but their final place is not known, the player will be awarded the average of the 1 through 8 place scores.)"
+        }
+       ]
+      },
+      {
+       "num": "4.5.7",
+       "page": 8,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Each event score is multiplied by a division multiplier based on the division the player competed in."
+        },
+        {
+         "depth": 1,
+         "text": "• Professional event scores are multiplied by 32."
+        },
+        {
+         "depth": 1,
+         "text": "• Semi-pro event scores are multiplied by 16."
+        },
+        {
+         "depth": 1,
+         "text": "• Division 2 event scores are multiplied by 8."
+        },
+        {
+         "depth": 1,
+         "text": "• Division 3 event scores are multiplied by 4."
+        },
+        {
+         "depth": 1,
+         "text": "• Division 4 event scores are multiplied by 2."
+        },
+        {
+         "depth": 1,
+         "text": "• Division 5 event scores are multiplied by 1."
+        },
+        {
+         "depth": 1,
+         "text": "• Division 6 event scores are multiplied by one half."
+        }
+       ]
+      },
+      {
+       "num": "4.5.8",
+       "page": 8,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If a team plays in a division with fewer than 10 teams, the player ranking score will be multiplied by:"
+        },
+        {
+         "depth": 1,
+         "text": "• An event score where nine teams participated in the division will be multiplied by 95%."
+        },
+        {
+         "depth": 1,
+         "text": "• An event score where eight teams participated in the division will be multiplied by 90%."
+        },
+        {
+         "depth": 1,
+         "text": "• An event score where seven teams participated in the division will be multiplied by 85%."
+        },
+        {
+         "depth": 1,
+         "text": "• An event score where six teams participated in the division will be multiplied by 80%."
+        },
+        {
+         "depth": 1,
+         "text": "• An event score where five teams participated in the division will be multiplied by 75%."
+        },
+        {
+         "depth": 1,
+         "text": "• An event score where four teams participated in the division will be multiplied by 70%."
+        },
+        {
+         "depth": 1,
+         "text": "• An event score where three teams participated in the division will be multiplied by 65%."
+        },
+        {
+         "depth": 1,
+         "text": "• An event score where two teams participated in the division will be multiplied by 60%."
+        }
+       ]
+      },
+      {
+       "num": "4.5.9",
+       "page": 8,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If a player is 41 years of age, the value of the scores at least three seasons old will be multiplied by:"
+        },
+        {
+         "depth": 1,
+         "text": "• If the player is 41 years of age, the event score will be multiplied by 95%."
+        },
+        {
+         "depth": 1,
+         "text": "• If the player is 42 years of age, the event score will be multiplied by 90%."
+        },
+        {
+         "depth": 1,
+         "text": "• If the player is 43 years of age, the event score will be multiplied by 85%."
+        },
+        {
+         "depth": 1,
+         "text": "• If the player is 44 years of age, the event score will be multiplied by 80%."
+        },
+        {
+         "depth": 1,
+         "text": "• If the player is 45 years of age, the event score will be multiplied by 75%."
+        },
+        {
+         "depth": 1,
+         "text": "• If the player is 46 years of age, the event score will be multiplied by 70%."
+        },
+        {
+         "depth": 1,
+         "text": "• If the player is 47 years of age, the event score will be multiplied by 65%."
+        },
+        {
+         "depth": 1,
+         "text": "• If the player is 48 years of age, the event score will be multiplied by 60%."
+        },
+        {
+         "depth": 1,
+         "text": "• If the player is 49 years of age, the event score will be multiplied by 55%."
+        },
+        {
+         "depth": 1,
+         "text": "• If the player is 50 years of age or older, the event score will be multiplied by 50%."
+        },
+        {
+         "depth": 1,
+         "text": "• If the player is 55 years of age or older and ranked D2, they will be reranked D3."
+        },
+        {
+         "depth": 1,
+         "text": "• If the player is 55 years of age or older and ranked D3, they will be reranked D4."
+        },
+        {
+         "depth": 1,
+         "text": "• If the player is 65 years of age or older, the player will not be ranked higher than D5."
+        }
+       ]
+      },
+      {
+       "num": "4.5.10",
+       "page": 8,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If a ranking score is from at least two seasons ago, it will be multiplied by:"
+        },
+        {
+         "depth": 1,
+         "text": "• An event score from two seasons ago will be multiplied by 90%."
+        },
+        {
+         "depth": 1,
+         "text": "• An event score from three seasons ago will be multiplied by 70%."
+        },
+        {
+         "depth": 1,
+         "text": "• An event score from four seasons ago will be multiplied by 50%."
+        },
+        {
+         "depth": 1,
+         "text": "• An event score from five seasons ago will be multiplied by 35%."
+        },
+        {
+         "depth": 1,
+         "text": "• An event score from six seasons ago will be multiplied by 25%."
+        },
+        {
+         "depth": 1,
+         "text": "• An event score from seven seasons ago will be multiplied by 21%."
+        },
+        {
+         "depth": 1,
+         "text": "• An event score from eight or more seasons ago will be multiplied by 17%."
+        },
+        {
+         "depth": 1,
+         "text": "• Except a Pro or Semi-Pro event score from ten or more seasons ago will be multiplied by 12%."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "4.6",
+     "title": "DETERMINING PLAYER CLASS",
+     "page": 9,
+     "rules": [
+      {
+       "num": "4.6.1",
+       "page": 9,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "A player’s class is determined by their classification rating."
+        }
+       ]
+      },
+      {
+       "num": "4.6.2",
+       "page": 9,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "A player’s classification rating is the sum of the second, third, and fourth highest scores."
+        }
+       ]
+      },
+      {
+       "num": "4.6.3",
+       "page": 9,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "For players with only one score, the player’s rating is 50% of that score."
+        }
+       ]
+      },
+      {
+       "num": "4.6.4",
+       "page": 9,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "For players with two or three scores, the top Division 3 or lower score is dropped, and the rating is the sum of all the remaining scores."
+        }
+       ]
+      },
+      {
+       "num": "4.6.5",
+       "page": 9,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "A player starts the season in the highest class in which their classification rating exceeds the point threshold for that class."
+        },
+        {
+         "depth": 1,
+         "text": "• A player who had a classification rating higher than 1968 at the end of the previous season is at least a Semi-Pro player."
+        },
+        {
+         "depth": 1,
+         "text": "• A player who, counting only X-Ball scores, had a classification rating higher than 984 at the end of the previous season is at least a Division 2 player."
+        },
+        {
+         "depth": 1,
+         "text": "• A player who had a classification rating higher than 492 at the end of the previous season is at least a Division 3 player."
+        },
+        {
+         "depth": 1,
+         "text": "• A player who had a classification rating higher than 100 at the end of the previous season is at least a Division 4 player."
+        },
+        {
+         "depth": 1,
+         "text": "• A player who had a classification rating higher than 20 at the end of the previous season is at least a Division 5 player."
+        },
+        {
+         "depth": 1,
+         "text": "• Pro and Semi-Pro have the same point limits. To advance to Pro a player must have played at least two of the previous five NXL Pro events. ▪ If a Pro ranked player wins less than 25 points in the pro division over the past 5 events, they can petition the NXL to be demoted to a semi-pro ranking at any time."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "4.7",
+     "title": "ROSTER CLASSIFICATION LIMITS",
+     "page": 9,
+     "rules": [
+      {
+       "num": "4.7.1",
+       "page": 9,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Any number of Semi-Pro or lower players and up to two Pro players may appear on a Semi-pro roster."
+        }
+       ]
+      },
+      {
+       "num": "4.7.2",
+       "page": 9,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Any number of Division 2 or lower players may appear on a Division 2 roster, plus"
+        },
+        {
+         "depth": 1,
+         "text": "• Up to two Semi-Pro players, or"
+        },
+        {
+         "depth": 1,
+         "text": "• Up to one Semi-Pro player and up to one Pro player with a with a classification rating no higher than 5904, provided the sum of the classification ratings of the top two players on the roster is no higher than 7872."
+        }
+       ]
+      },
+      {
+       "num": "4.7.3",
+       "page": 9,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Any number of Division 3 or lower players may appear on a Division 3 roster, plus"
+        },
+        {
+         "depth": 1,
+         "text": "• Up to two Division 2 players, or"
+        },
+        {
+         "depth": 1,
+         "text": "• Up to one Division 2 player and up to one Semi-Pro player with a classification rating no higher than 2952, provided the sum of the classification ratings of the top two players on the roster is no higher than 3936."
+        }
+       ]
+      },
+      {
+       "num": "4.7.4",
+       "page": 9,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Any number of Division 4 or lower players may appear on a Division 4 roster, plus"
+        },
+        {
+         "depth": 1,
+         "text": "• Up to two Division 3 players, or"
+        },
+        {
+         "depth": 1,
+         "text": "• Up to one Division 3 player and up to one Division 2 player with a classification rating no higher than 1476, provided the sum of the classification ratings of the top two players on the roster is no higher than 1968."
+        }
+       ]
+      },
+      {
+       "num": "4.7.5",
+       "page": 9,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Any number of Division 5 or lower players may appear on a Division 5 roster, plus"
+        },
+        {
+         "depth": 1,
+         "text": "• Up to two Division 4 players, or"
+        },
+        {
+         "depth": 1,
+         "text": "• Up to one Division 4 player and up to one Division 3 player with a classification rating no higher than 736, provided the sum of the classification ratings of the top two players on the roster is no higher than 984."
+        }
+       ]
+      },
+      {
+       "num": "4.7.6",
+       "page": 9,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players of any division are eligible to appear on a Masters division roster."
+        },
+        {
+         "depth": 1,
+         "text": "• Teams are not allowed to roster any players who appear on a Pro or Semi Pro World Cup roster."
+        },
+        {
+         "depth": 1,
+         "text": "• Players Must be over the age of 39 to play in the Masters division."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "num": "5",
+   "title": "TOURNAMENT STRUCTURE",
+   "page": 10,
+   "sections": [
+    {
+     "num": "5.1",
+     "title": "PRELIMINARY ROUND SEEDING",
+     "page": 10,
+     "rules": [
+      {
+       "num": "5.1.1",
+       "page": 10,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Teams in each division in the preliminary round will be seeded according to their rank in the division they will be playing."
+        }
+       ]
+      },
+      {
+       "num": "5.1.2",
+       "page": 10,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Teams will be seeded into preliminary round brackets according to the structure found in APPENDIX B."
+        }
+       ]
+      },
+      {
+       "num": "5.1.3",
+       "page": 10,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "In preliminary brackets of five teams, each team will play each other team in the bracket once."
+        }
+       ]
+      },
+      {
+       "num": "5.1.4",
+       "page": 10,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "In preliminary brackets of six teams, each team will play each other team in the bracket once, except the top-seeded team will not play the 6th-seeded team, the 2nd-seeded team will not play the 5th-seeded team, and the 3rd-seeded team will not play the 4th-seeded team."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "5.2",
+     "title": "ADVANCING FROM THE PRELIMINARY ROUND",
+     "page": 10,
+     "rules": [
+      {
+       "num": "5.2.1",
+       "page": 10,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The same number of teams from each bracket will advance, except"
+        }
+       ]
+      },
+      {
+       "num": "5.2.2",
+       "page": 10,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If the number of teams advancing is not evenly divisible by the number of brackets, the number of wildcard teams necessary to meet the number of advancing teams will also advance."
+        }
+       ]
+      },
+      {
+       "num": "5.2.3",
+       "page": 10,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Teams will first be selected on a per-bracket basis (Same number of teams from each bracket) based on round score amongst teams in the same bracket, and then any wildcard teams will be selected based on score amongst remaining teams in all brackets."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "5.3",
+     "title": "PLAYOFF SEEDING",
+     "page": 10,
+     "rules": [
+      {
+       "num": "5.3.1",
+       "page": 10,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Teams advancing from a head-to-head matchup will be seeded based on the seed into the previous head-to-head round of the highest seeded team in the matchup. (If 12 teams are advancing from the prelims, the top four teams will advance to the quarterfinals, leaving the 5 through 12 seeded teams to play off for the remaining four spots, with 5 playing 12, 6 playing 11, etc. According to this rule, the winner of the 5 vs 12 match-up gets the 5 seed, regardless of the margin of victory in the other playoff brackets. Basically, the top-seeded team in each match-up is ‘defending’ their seed from the lower-seeded team, and if the lower-seeded team wins, they get that seed – the teams are NOT reseeded after the head-to-head matchups are played out.)"
+        }
+       ]
+      },
+      {
+       "num": "5.3.2",
+       "page": 10,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Teams advancing from non-head-to-head brackets will be seeded based on performance compared to all other teams advancing from the same round."
+        }
+       ]
+      },
+      {
+       "num": "5.3.3",
+       "page": 10,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Teams that did not play the immediately preceding round will always be seeded higher than teams that did play the immediately preceding round (Teams with byes are seeded higher than teams without byes.)"
+        }
+       ]
+      },
+      {
+       "num": "5.3.4",
+       "page": 10,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If four teams advance from two brackets, the top seeded team from one bracket plays the second seeded team from the other bracket."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "5.4",
+     "title": "PLAYOFF BRACKET SCHEDULE",
+     "page": 10,
+     "rules": [
+      {
+       "num": "5.4.1",
+       "page": 10,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Teams playing a head-to-head match-up will play one match with the winner of the match advancing."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "5.5",
+     "title": "PLAYOFF STRUCTURE",
+     "page": 10,
+     "rules": [
+      {
+       "num": "5.5.1",
+       "page": 10,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "In divisions of two teams, no playoffs will be played."
+        }
+       ]
+      },
+      {
+       "num": "5.5.2",
+       "page": 10,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "In divisions of three teams, the top two teams advance directly to finals."
+        }
+       ]
+      },
+      {
+       "num": "5.5.3",
+       "page": 10,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "In divisions of six or less teams."
+        },
+        {
+         "depth": 1,
+         "text": "• The top team will advance directly to the finals, and"
+        },
+        {
+         "depth": 1,
+         "text": "• The second and third seeded teams will advance to the semifinals, where the winner will advance to play the top team in the finals."
+        }
+       ]
+      },
+      {
+       "num": "5.5.4",
+       "page": 10,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "In divisions of seven or more teams,"
+        },
+        {
+         "depth": 1,
+         "num": "5.5.4.1",
+         "text": "The number total teams in the division divided by 5, rounded up, then doubled will advance."
+        },
+        {
+         "depth": 2,
+         "text": "• In divisions of 7 to 10 teams, the top 4 teams will advance."
+        },
+        {
+         "depth": 2,
+         "text": "• In divisions of 11 to 15 teams, the top 6 teams will advance."
+        },
+        {
+         "depth": 2,
+         "text": "• In divisions of 16 to 20 teams, the top 8 teams will advance."
+        },
+        {
+         "depth": 2,
+         "text": "• In divisions of 21 to 25 teams, the top 10 teams will advance."
+        },
+        {
+         "depth": 2,
+         "text": "• In divisions of 26 to 30 teams, the top 12 teams will advance."
+        },
+        {
+         "depth": 2,
+         "text": "• In divisions of 31 to 35 teams, the top 14 teams will advance."
+        },
+        {
+         "depth": 2,
+         "text": "• In divisions of 36 to 40 teams, the top 16 teams will advance."
+        },
+        {
+         "depth": 2,
+         "text": "• In divisions of 41 to 45 teams, the top 18 teams will advance."
+        },
+        {
+         "depth": 2,
+         "text": "• In divisions of 46 to 50 teams, the top 20 teams will advance."
+        },
+        {
+         "depth": 2,
+         "text": "• In divisions of 51 to 55 teams, the top 22 teams will advance."
+        },
+        {
+         "depth": 2,
+         "text": "• In divisions of 56 to 60 teams, the top 24 teams will advance."
+        },
+        {
+         "depth": 2,
+         "text": "• In divisions of 61 to 65 teams, the top 26 teams will advance."
+        },
+        {
+         "depth": 2,
+         "text": "• In divisions of 66 to 70 teams, the top 28 teams will advance."
+        },
+        {
+         "depth": 2,
+         "text": "• In divisions of 71 to 75 teams, the top 30 teams will advance."
+        },
+        {
+         "depth": 2,
+         "text": "• In divisions of 76 to 80 teams, the top 32 teams will advance."
+        },
+        {
+         "depth": 2,
+         "text": "• In divisions of 81 to 85 teams, the top 34 teams will advance."
+        },
+        {
+         "depth": 2,
+         "text": "• In divisions of 86 to 90 teams, the top 36 teams will advance."
+        },
+        {
+         "depth": 2,
+         "text": "• In divisions of 91 to 95 teams, the top 38 teams will advance."
+        },
+        {
+         "depth": 2,
+         "text": "• In divisions of 96 to 100 teams, the top 40 teams will advance."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "5.6",
+     "title": "SEASON RANKING",
+     "page": 11,
+     "rules": [
+      {
+       "num": "5.6.1",
+       "page": 11,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Each team will be ranked in the last division played."
+        }
+       ]
+      },
+      {
+       "num": "5.6.2",
+       "page": 11,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Teams will be ranked by the sum of their event scores, except"
+        },
+        {
+         "depth": 1,
+         "text": "• Scores earned in a lower division than the last division played will be reduced by 50% for each division lower than the last division played, and"
+        },
+        {
+         "depth": 1,
+         "text": "• Scores earned in a 5v5 division are reduced by 50% when counted towards an X-ball ranking."
+        }
+       ]
+      },
+      {
+       "num": "5.6.3",
+       "page": 11,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "A team that plays in a division other than the division they last played in will be seeded into the next event based on their ranking in the division they will be playing."
+        }
+       ]
+      },
+      {
+       "num": "5.6.4",
+       "page": 11,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "A team will only include scores from multiple events in their ranking if a minimum number of players are the same from one event to the next. (The minimum number of the same player requirement only applies from event to event, not for the whole season. For example, a team may change eight of 12 players from the 1st to 2nd event, and another eight of 12 players from the 2nd to 3rd event and count all three events even though there may be no players in common between the 1st and 3rd events.)"
+        }
+       ]
+      },
+      {
+       "num": "5.6.5",
+       "page": 11,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "At least three players must remain the same from one event to the next."
+        }
+       ]
+      },
+      {
+       "num": "5.6.6",
+       "page": 11,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If there is a tie in the number of ranking points,"
+        },
+        {
+         "depth": 1,
+         "text": "1) In the event multiple teams are tied with the same ranking points, the team with the most recent score earned in the same division is ranked higher."
+        },
+        {
+         "depth": 1,
+         "text": "2) If teams' most recent scores are from the same date, the team with the highest score from the most recent event is ranked higher."
+        },
+        {
+         "depth": 1,
+         "text": "3) If teams' most recent scores are the same, discard those scores and restart the tiebreakers at 1)."
+        }
+       ]
+      },
+      {
+       "num": "5.6.7",
+       "page": 11,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The Semi Professional division will use 4 Major scores and their World Cup score to determine their final season standings."
+        }
+       ]
+      },
+      {
+       "num": "5.6.8",
+       "page": 11,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Division 2 will use their best 3 Major scores and their World Cup score to determine their final season standings."
+        }
+       ]
+      },
+      {
+       "num": "5.6.9",
+       "page": 11,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Division 3 will use their best 2 Major scores and their World Cup score to determine their final season standings."
+        }
+       ]
+      },
+      {
+       "num": "5.6.10",
+       "page": 11,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Division 4 will use their best 2 Major scores and their World Cup score to determine their final season standings."
+        }
+       ]
+      },
+      {
+       "num": "5.6.11",
+       "page": 11,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Division 5 will use their best Major score and their World Cup score to determine their final season standings."
+        }
+       ]
+      },
+      {
+       "num": "5.6.12",
+       "page": 11,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "World Cup will be worth double points for all divisions."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "5.7",
+     "title": "WORLD CUP QUARTER FINALS QUALIFIERS",
+     "page": 11,
+     "rules": [
+      {
+       "num": "5.7.1",
+       "page": 11,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The top 4 Semi Professional Division teams in the series rankings after the 4th Major will qualify for the playoff round at World Cup."
+        }
+       ]
+      },
+      {
+       "num": "5.7.2",
+       "page": 11,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The top 4 Division 2 teams in the series rankings after the 4th Major will qualify for the quarter finals at World Cup."
+        }
+       ]
+      },
+      {
+       "num": "5.7.3",
+       "page": 11,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The top 4 Division 3 X-ball teams in the series rankings after the 4th Major will qualify for the quarter finals at World Cup."
+        }
+       ]
+      },
+      {
+       "num": "5.7.4",
+       "page": 11,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The top 4 Division 4 X-ball teams in the series rankings after the 4th Major will qualify for the quarter finals at World Cup."
+        }
+       ]
+      },
+      {
+       "num": "5.7.5",
+       "page": 11,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The top 4 Division 5 X-ball teams in the series rankings after the 4th Major will qualify for the quarter finals at World Cup."
+        }
+       ]
+      },
+      {
+       "num": "5.7.6",
+       "page": 11,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "All teams that qualify for the World Cup quarter finals will play a preliminary seeding round amongst themselves."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "num": "6",
+   "title": "EQUIPMENT",
+   "page": 12,
+   "sections": [
+    {
+     "num": "6.1",
+     "title": "GENERAL REQUIREMENTS",
+     "page": 12,
+     "rules": [
+      {
+       "num": "6.1.1",
+       "page": 12,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The NXL is authorized to publish a specific list of allowed or banned equipment from its tournaments. It is strongly recommended for players to use equipment allowed by the NXL to avoid potential suspension of tournaments."
+        }
+       ]
+      },
+      {
+       "num": "6.1.2",
+       "page": 12,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Two live players may exchange equipment during the game."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "6.2",
+     "title": "GOGGLE",
+     "page": 12,
+     "rules": [
+      {
+       "num": "6.2.1",
+       "page": 12,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The goggle systems used by players and all others must be manufactured for paintball use, in good repair and with undamaged lenses. These goggles must meet or exceed ASTM Standards. Goggle manufacturers must submit independent laboratory test results to the league at least 10 days prior to the start of a tournament demonstrating that the goggle system meets or exceeds ASTM standards for any goggle system such manufacturer wishes to be allowed for use during that tournament."
+        }
+       ]
+      },
+      {
+       "num": "6.2.2",
+       "page": 12,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Goggles must be always worn in areas where markers are allowed to be discharged, including but not limited to:"
+        },
+        {
+         "depth": 1,
+         "text": "• Playing fields"
+        },
+        {
+         "depth": 1,
+         "text": "• Chronograph stations"
+        },
+        {
+         "depth": 1,
+         "text": "• Shooting ranges"
+        }
+       ]
+      },
+      {
+       "num": "6.2.3",
+       "page": 12,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Violation of the rules in this section will result in an official warning given to the captain of the player’s team for the first offence. For the second offence, the offending team member will be excluded from playing the tournament. If the person can't be associated with any team, the person should be ejected from the site."
+        }
+       ]
+      },
+      {
+       "num": "6.2.4",
+       "page": 12,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Anyone on the field must wear full-face protection as it comes from the manufacturer in its original form. The face or ear protection of goggle systems will not be allowed to be turned or twisted upward or in any way modified from their original form at any time or place where goggles are required."
+        }
+       ]
+      },
+      {
+       "num": "6.2.5",
+       "page": 12,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Goggle fans and decorative additions that are not padded, or absorbent are acceptable."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "6.3",
+     "title": "BARREL SOCK",
+     "page": 12,
+     "rules": [
+      {
+       "num": "6.3.1",
+       "page": 12,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Barrel socks must be properly always attached to all markers with an air system attached at the tournament site, anywhere in the vicinity of the tournament site including, but not limited to, parking lots/car parks and at hotels used in connection with the tournament. Removing the barrel or part of the barrel, or inserting a squeegee, swab or barrel plug will not suffice to fulfill the requirements of this rule."
+        }
+       ]
+      },
+      {
+       "num": "6.3.2",
+       "page": 12,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The only exceptions to this requirement are:"
+        },
+        {
+         "depth": 1,
+         "text": "a) During velocity check at chronograph stations"
+        },
+        {
+         "depth": 1,
+         "text": "b) During test shooting in locations set up for such purposes"
+        },
+        {
+         "depth": 1,
+         "text": "c) On the field prior to the start of a game"
+        },
+        {
+         "depth": 1,
+         "text": "d) While cleaning markers"
+        }
+       ]
+      },
+      {
+       "num": "6.3.3",
+       "page": 12,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Violation of deploying barrel socks will result in an official warning given to the captain of the player's team for the first offence, for the second offence, the offending team member being excluded from playing the tournament. If the person can't be associated with any team, the person should be ejected from the site."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "6.4",
+     "title": "CLOTHING",
+     "page": 12,
+     "rules": [
+      {
+       "num": "6.4.1",
+       "page": 12,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Each player may only wear two layers of clothing (Each layer consists of a standard cotton T-Shirt garment with approximately 150g/m) unless the temperature has been officially announced to be below 10°C (50°F) in which case three layers will be allowed. This clothing shall consist of one pair of underpants (or, additionally, a pair of long underpants with the lower temperature) and one (or two with the lower temperature) short-sleeve or long-sleeve undershirt(s)."
+        }
+       ]
+      },
+      {
+       "num": "6.4.2",
+       "page": 12,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players must wear full pants, and long sleeve jerseys as their outer layer."
+        }
+       ]
+      },
+      {
+       "num": "6.4.3",
+       "page": 12,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Player uniforms may not contain the prohibited color yellow, except that a player's jersey, pants, gloves or shoes may have yellow, so long as no part of the yellow coloring is more than 0.25 cm from some other color, and no more than 10% of any 5cm-by-5cm square on clothing or item is yellow. Player uniforms containing white must be reasonable clean, if there is too much staining, a referee can demand a player change this part of the uniform."
+        }
+       ]
+      },
+      {
+       "num": "6.4.4",
+       "page": 12,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Player’s clothing including pants and jersey must be free from rips and tears, must fit well and cannot be oversized. Players may not wear pants or jerseys that are made from highly absorbent material, such as felt or fleece, or of a highly padded or slick in nature material, such as nylon or rubber."
+        }
+       ]
+      },
+      {
+       "num": "6.4.5",
+       "page": 13,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Quilting is defined as two layers of clothing stitched over each other. Quilting counts as two layers of clothing in the area that is quilted."
+        }
+       ]
+      },
+      {
+       "num": "6.4.6",
+       "page": 13,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players may not wear shoes with metal/ceramic cleats, sharp-pointed cleats or spikes."
+        }
+       ]
+      },
+      {
+       "num": "6.4.7",
+       "page": 13,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Jerseys or tops must be fully tucked into the player's pants or harness."
+        }
+       ]
+      },
+      {
+       "num": "6.4.8",
+       "page": 13,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players may wear a single pair of padded gloves."
+        }
+       ]
+      },
+      {
+       "num": "6.4.9",
+       "page": 13,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players may wear up to, but not exceeding, two items on their head."
+        },
+        {
+         "depth": 1,
+         "num": "6.4.9.1",
+         "text": "Players may wear headgear that does not extend beyond 2cm below the shoulders."
+        },
+        {
+         "depth": 1,
+         "num": "6.4.9.2",
+         "text": "Sweatbands are only allowed as headbands if they don't exceed 5cm width and 1 cm thickness."
+        }
+       ]
+      },
+      {
+       "num": "6.4.10",
+       "page": 13,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If a player is found to be wearing illegal clothing during the game, he will be eliminated."
+        }
+       ]
+      },
+      {
+       "num": "6.4.11",
+       "page": 13,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Stickers are not allowed on clothing."
+        }
+       ]
+      },
+      {
+       "num": "6.4.12",
+       "page": 13,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Vests and pouches may not be constructed in such a fashion that they constitute padding."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "6.5",
+     "title": "PROTECTIVE GEAR",
+     "page": 13,
+     "rules": [
+      {
+       "num": "6.5.1",
+       "page": 13,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "A Player’s protective gear cannot be modified from the manufacturer’s original form and must meet the international standards. Other protection is prohibited."
+        }
+       ]
+      },
+      {
+       "num": "6.5.2",
+       "page": 13,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players may wear one layer of forearm and elbow protection, provided that the padding on such protection has not been modified from the manufacturer’s original form. Such protection may be worn over or under clothing."
+        }
+       ]
+      },
+      {
+       "num": "6.5.3",
+       "page": 13,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players may wear one layer of shin and knee protection, provided that the padding has not been modified from the manufacturer’s original form. Such protection may be worn over or under clothing."
+        }
+       ]
+      },
+      {
+       "num": "6.5.4",
+       "page": 13,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players may wear one layer of chest protection manufactured for the use in paintball, provided that the padding has not been modified from the manufacturer's original form. Chest protectors’ total layers thickness must not exceed 2cm. A chest protector will count as one layer of the two allowed layers clothing."
+        }
+       ]
+      },
+      {
+       "num": "6.5.5",
+       "page": 13,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players may wear sliding pants, provided that the padding has not been modified from the manufacturer's original form."
+        }
+       ]
+      },
+      {
+       "num": "6.5.6",
+       "page": 13,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players may wear groin protection."
+        }
+       ]
+      },
+      {
+       "num": "6.5.7",
+       "page": 13,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players are encouraged to wear neck protection consisting of close fitting neoprene around the whole neck, with a total layer’s thickness not exceeding 2cm. Scarves and similar clothing are forbidden."
+        }
+       ]
+      },
+      {
+       "num": "6.5.8",
+       "page": 13,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players are encouraged to wear head protection for the purpose of protecting the cranial area with a maximum thickness of 1 cm."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "6.6",
+     "title": "PAINTBALLS",
+     "page": 13,
+     "rules": [
+      {
+       "num": "6.6.1",
+       "page": 13,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players may carry any number of paintballs."
+        }
+       ],
+       "printed": "15.3.1"
+      },
+      {
+       "num": "6.6.2",
+       "page": 13,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Paintballs used at any NXL events must comply with ASTM standards and meet the league´s non-staining & environmental criteria."
+        }
+       ],
+       "printed": "15.3.2"
+      },
+      {
+       "num": "6.6.3",
+       "page": 13,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Paintballs must be completely water-soluble."
+        }
+       ],
+       "printed": "15.3.3"
+      },
+      {
+       "num": "6.6.4",
+       "page": 13,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Paintballs must have pink shells."
+        }
+       ],
+       "printed": "15.3.4"
+      },
+      {
+       "num": "6.6.5",
+       "page": 13,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Paintballs must have yellow paint fill."
+        }
+       ],
+       "printed": "15.3.5"
+      },
+      {
+       "num": "6.6.6",
+       "page": 13,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Only authorized paintball manufacturers paint shall be shot at NXL events."
+        }
+       ],
+       "printed": "15.3.6"
+      },
+      {
+       "num": "6.6.7",
+       "page": 13,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The NXL reserves the right to change the paint shell or fill color at any time."
+        }
+       ],
+       "printed": "15.3.7"
+      }
+     ]
+    },
+    {
+     "num": "6.7",
+     "title": "OTHER EQUIPMENT",
+     "page": 13,
+     "rules": [
+      {
+       "num": "6.7.1",
+       "page": 13,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players may carry any number of pods and squeegees, but no pods that are padded or absorbent in nature."
+        }
+       ]
+      },
+      {
+       "num": "6.7.2",
+       "page": 13,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players may wear up to, but not exceeding one pack, designed to carry pods."
+        }
+       ]
+      },
+      {
+       "num": "6.7.3",
+       "page": 13,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players may carry up to but not exceeding one time keeping device."
+        }
+       ]
+      },
+      {
+       "num": "6.7.4",
+       "page": 13,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players may carry or wear items that are made necessary by a medical condition or to protect an existing injury, if such objects are not unnecessarily padded or absorbent. It is the player’s responsibility to bring the use of such items to the attention of the refereeing crew prior to play beginning to assure no calls are made by mistake."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "6.8",
+     "title": "PROHIBITED EQUIPMENT",
+     "page": 13,
+     "rules": [
+      {
+       "num": "6.8.1",
+       "page": 13,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Prohibited equipment includes:"
+        },
+        {
+         "depth": 1,
+         "text": "• Yellow (or any color similar to Pantone color 101, 102, 107, 108, 109, 116, 3945, 3955, 3965, and 803) color equipment (hopper, marker, jersey, pants etc.)"
+        },
+        {
+         "depth": 1,
+         "text": "• Listening devices, communication devices or any form of electronic surveillance device."
+        },
+        {
+         "depth": 1,
+         "text": "• Incendiary devices or smoke-producing devices."
+        },
+        {
+         "depth": 1,
+         "text": "• Paintballs with red fill, paintballs which are toxic or not biodegradable or indelible, or paintballs which have a shell, fill or both altered or augmented in anyway."
+        },
+        {
+         "depth": 1,
+         "text": "• Propellant cylinders with expired certification dates, without valid certification seals, which are not in a good working order and / or have had safety warnings removed or covered."
+        }
+       ]
+      },
+      {
+       "num": "6.8.2",
+       "page": 14,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players with prohibited colored equipment, devices or cylinders will not be allowed on the field. If found during the game, such player will be eliminated."
+        }
+       ]
+      },
+      {
+       "num": "6.8.3",
+       "page": 14,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Teams found using prohibited paintballs or carry-prohibited paintballs in their pods or loaders (hoppers) or with an open box of such paintballs will be subject to suspension and or fine."
+        }
+       ]
+      },
+      {
+       "num": "6.8.4",
+       "page": 14,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The NXL prohibits the use of clothing, gear, or equipment displaying offensive, inappropriate, or discriminatory content during any NXL-sanctioned event."
+        }
+       ]
+      },
+      {
+       "num": "6.8.5",
+       "page": 14,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Any other clothing or equipment not expressly permitted by the rules is prohibited unless permitted by the Ultimate Referee. Players possessing prohibited clothing or equipment on the field of play will be eliminated."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "num": "7",
+   "title": "PAINTBALL MARKER",
+   "page": 14,
+   "sections": [
+    {
+     "num": "7.1",
+     "title": "AIR SYSTEM",
+     "page": 14,
+     "rules": [
+      {
+       "num": "7.1.1",
+       "page": 14,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Only air and CO² are permitted as gas propellants. The filling stations must meet the requirements of the specific type of gas filling. Must have fitted the relevant manufacturer’s safety devices that are not to be modified in any manner. The maximum pressure permitted for air systems is 4500 psi or any local legal requirements if lower. All date stamps must be in date for the entirety of an event."
+        }
+       ]
+      },
+      {
+       "num": "7.1.2",
+       "page": 14,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Bottles must be originally manufactured to meet the international safety standards. Using of the bottles with an expired certification date is forbidden. Violation of this will cause suspension of player from the event."
+        }
+       ]
+      },
+      {
+       "num": "7.1.3",
+       "page": 14,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "High-pressure bottles can be covered by neoprene for safety reasons."
+        }
+       ]
+      },
+      {
+       "num": "7.1.4",
+       "page": 14,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "A player may enter the field with only one bottle, and it must be connected to the marker."
+        }
+       ]
+      },
+      {
+       "num": "7.1.5",
+       "page": 14,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "It is strictly forbidden to throw the bottle to the ground (especially if connected to the marker body) for any reasons. Violation of this will cause suspension of player from the event."
+        }
+       ]
+      },
+      {
+       "num": "7.1.6",
+       "page": 14,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Any damaged or expired high pressure bottles will be confiscated and returned at the end of the event."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "7.2",
+     "title": "MARKER",
+     "page": 14,
+     "rules": [
+      {
+       "num": "7.2.1",
+       "page": 14,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players may use a single paintball marker of .68 or .50 caliber, which consists of a single barrel and a single trigger system. Double-action triggers are prohibited."
+        }
+       ]
+      },
+      {
+       "num": "7.2.2",
+       "page": 14,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The definition of a trigger is the moveable lever or button that meets the finger. The cycling of a trigger requires an exertion of force by the finger on the trigger and a release of force by the finger on the trigger for each trigger cycle."
+        }
+       ]
+      },
+      {
+       "num": "7.2.3",
+       "page": 14,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The marker must have a trigger guard that is unaltered from the manufacturer’s original grip frame. The trigger guard must protect the trigger of the marker."
+        }
+       ]
+      },
+      {
+       "num": "7.2.4",
+       "page": 14,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Markers with electronic firing systems must be locked in a tournament mode. The player may not be able to adjust dwell, de-bounce or shooting mode while on field. A paintball marker capable of firing in other than tournament legal mode shall be rendered incapable of firing in such mode in such a manner that requires the use of external tools or substantial disassembly of the marker."
+        }
+       ]
+      },
+      {
+       "num": "7.2.5",
+       "page": 14,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "All markers with any form of external velocity adjusters must be modified in such a way that the velocity adjuster is not readily accessible during the game. All regulators require tournament caps such that they cannot be adjusted without a tool."
+        }
+       ]
+      },
+      {
+       "num": "7.2.6",
+       "page": 14,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players may not use cloth, neoprene or other material to cover the paint loaders, barrels or markers."
+        }
+       ]
+      },
+      {
+       "num": "7.2.7",
+       "page": 14,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Stickers on markers are limited to one 5x10 cm (2x4 inches) sticker on each side of marker. Sticker colors may not contain yellow."
+        }
+       ]
+      },
+      {
+       "num": "7.2.8",
+       "page": 14,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "A marker with no electronic components"
+        },
+        {
+         "depth": 1,
+         "num": "7.2.8.1",
+         "text": "There is no rate of fire cap for markers with no electronic components."
+        },
+        {
+         "depth": 1,
+         "num": "7.2.8.2",
+         "text": "Shall not fire more than one shot per press and release of the trigger."
+        },
+        {
+         "depth": 1,
+         "num": "7.2.8.3",
+         "text": "Shall only fire a shot when the trigger is pressed."
+        },
+        {
+         "depth": 1,
+         "num": "7.2.8.4",
+         "text": "Shall not increase or decrease the force required to pull or hold the trigger to or at any position without the use of tools (“reactive trigger”, “pneumatic trigger assists”)."
+        },
+        {
+         "depth": 1,
+         "num": "7.2.8.5",
+         "text": "“Beaver tails” must be in place on any ‘Autococker’ based markers that use a cocking rod."
+        }
+       ]
+      },
+      {
+       "num": "7.2.9",
+       "page": 14,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "A pump marker may only be manually re-cocked between each shot, thus allowing for the hammer to reset."
+        },
+        {
+         "depth": 1,
+         "num": "7.2.9.1",
+         "text": "This pump action must consist of one complete backward (pull) and return forward (push) cycle of the pump mechanism."
+        }
+       ]
+      },
+      {
+       "num": "7.2.10",
+       "page": 15,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The trigger may consist of one of two types:"
+        },
+        {
+         "depth": 1,
+         "text": "a) A standard trigger that requires a pull and release for each pump cycle."
+        },
+        {
+         "depth": 1,
+         "text": "b) An auto-trigger, which consists of a trigger that can be held in the ‘pull’ position while cycling the pump mechanism."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "7.3",
+     "title": "BARREL",
+     "page": 15,
+     "rules": [
+      {
+       "num": "7.3.1",
+       "page": 15,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Barrels may be equipped with porting, slots and/or rifling and inserts, but may not have a sound suppressor attached or integral to the construction of the barrel."
+        }
+       ]
+      },
+      {
+       "num": "7.3.2",
+       "page": 15,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Only one barrel per player will be allowed on the field."
+        }
+       ]
+      },
+      {
+       "num": "7.3.3",
+       "page": 15,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Barrels with a control system modifying the ball curve are prohibited."
+        }
+       ]
+      },
+      {
+       "num": "7.3.4",
+       "page": 15,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Barrels may not be covered with any kind of materials. Stickers are not allowed on the barrel."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "7.4",
+     "title": "LOADER (HOPPER)",
+     "page": 15,
+     "rules": [
+      {
+       "num": "7.4.1",
+       "page": 15,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Loaders cannot be clear but are allowed to be translucent (tinted)."
+        }
+       ]
+      },
+      {
+       "num": "7.4.2",
+       "page": 15,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "A solid color loader is suggested but not required, solely to not impede with the referee’s judgment. A Head Referee does have the right to ban a player’s hopper if he feels that the colors do impede with the referee’s judgment."
+        }
+       ]
+      },
+      {
+       "num": "7.4.3",
+       "page": 15,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Loaders cannot be covered with any kind of materials."
+        }
+       ]
+      },
+      {
+       "num": "7.4.4",
+       "page": 15,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Stickers on loaders will not be allowed except for one 5 x 10 cm (2x4 inches) sticker on each side of the loader. Sticker colors may not contain yellow."
+        }
+       ]
+      },
+      {
+       "num": "7.4.5",
+       "page": 15,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Transparent lids on loaders are permitted."
+        }
+       ]
+      },
+      {
+       "num": "7.4.6",
+       "page": 15,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Only one loader per player will be allowed on the field."
+        }
+       ]
+      },
+      {
+       "num": "7.4.7",
+       "page": 15,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The Head Ref can ask a player to remove any sticker that resembles a hit."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "num": "8",
+   "title": "MATCH STRUCTURE",
+   "page": 15,
+   "sections": [
+    {
+     "num": "8.1",
+     "title": "GAME FORMATS",
+     "page": 15,
+     "rules": [
+      {
+       "num": "8.1.1",
+       "page": 15,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "X-ball Format: Semi-Pro, D2, D3, D4, D5"
+        },
+        {
+         "depth": 1,
+         "text": "• Each match will consist of a series of points."
+        },
+        {
+         "depth": 1,
+         "text": "• Each match will start with a limited amount of game time."
+        },
+        {
+         "depth": 1,
+         "text": "• Match times may vary between divisions."
+        },
+        {
+         "depth": 1,
+         "text": "• Matches will have a point differential mercy rule."
+        },
+        {
+         "depth": 1,
+         "text": "• Match mercy point differential may vary between divisions."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "8.2",
+     "title": "NXL GAME TIMES AND MERCY LIMITS",
+     "page": 15,
+     "intro": [
+      {
+       "depth": 1,
+       "text": "Division Game Time Mercy Limit",
+       "table": true
+      },
+      {
+       "depth": 2,
+       "text": "Semi-Pro 15 Minutes 5 point lead",
+       "table": true
+      },
+      {
+       "depth": 3,
+       "text": "Division 2 15 Minutes 5 point lead",
+       "table": true
+      },
+      {
+       "depth": 3,
+       "text": "Division 3 12 Minutes 4 point lead",
+       "table": true
+      },
+      {
+       "depth": 3,
+       "text": "Division 4 12 Minutes 4 point lead",
+       "table": true
+      },
+      {
+       "depth": 3,
+       "text": "Division 5 10 Minutes 3 point lead",
+       "table": true
+      }
+     ],
+     "rules": []
+    },
+    {
+     "num": "8.3",
+     "title": "SPLIT DECK SYSTEM",
+     "page": 16,
+     "rules": [
+      {
+       "num": "8.3.1",
+       "page": 16,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Events that use the split deck system will follow the normal X-ball format structure with the additions outlined below."
+        }
+       ]
+      },
+      {
+       "num": "8.3.2",
+       "page": 16,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Teams A and B play a point followed by a break period. During the break period of teams A and B, teams C and D will play a point."
+        }
+       ]
+      },
+      {
+       "num": "8.3.3",
+       "page": 16,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "A break period for a match (A and B) will be at least two minutes long."
+        }
+       ]
+      },
+      {
+       "num": "8.3.4",
+       "page": 16,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The break time between the points of the two games being played in a split deck format is one minute."
+        }
+       ]
+      },
+      {
+       "num": "8.3.5",
+       "page": 16,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If either match (A and B) or (C and D) ends, the remaining match will continue with the standard 2-miniute-break period."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "8.4",
+     "title": "SCORE SHEETS",
+     "page": 16,
+     "rules": [
+      {
+       "num": "8.4.1",
+       "page": 16,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Any referee or designated official may complete a score sheet. The Field Ultimate may show the score sheet to the captain of each team."
+        }
+       ]
+      },
+      {
+       "num": "8.4.2",
+       "page": 16,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Any correction that is made to the score sheet must be initialed by a Field Ultimate."
+        }
+       ]
+      },
+      {
+       "num": "8.4.3",
+       "page": 16,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If one or both team captains do not agree with the contents of a score sheet and thus will not sign the score sheet, the Head Referee may decide whether the score sheet must be amended and/or validate the score sheet themselves."
+        }
+       ]
+      },
+      {
+       "num": "8.4.4",
+       "page": 16,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "A Field Ultimate may correct clerical or mathematical errors on the scoreboard at any time."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "num": "9",
+   "title": "THE GAME",
+   "page": 16,
+   "sections": [
+    {
+     "num": "9.1",
+     "title": "PIT-AREA",
+     "page": 16,
+     "rules": [
+      {
+       "num": "9.1.1",
+       "page": 16,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Each team will be provided with a staging area adjacent to the field of play."
+        }
+       ]
+      },
+      {
+       "num": "9.1.2",
+       "page": 16,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "No person appearing on the roster of a team may employ an electronic or mechanical device or voice enhancing device like a megaphone to communicate with any other person during any of the team’s points."
+        }
+       ]
+      },
+      {
+       "num": "9.1.3",
+       "page": 16,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "No communication is allowed by anyone from the designated staging area to the active field of play during any team points. “Communication” at the referee’s discretion may be determined to be non-verbal as in sounds, signals, physical gestures, etc."
+        },
+        {
+         "depth": 1,
+         "num": "9.1.3.1",
+         "text": "Any such communication may result in a simple warning or up to a major penalty."
+        },
+        {
+         "depth": 1,
+         "num": "9.1.3.2",
+         "text": "With the penalty to be assessed at the time of the infraction, the referee making the call will impose the penalty on the nearest active players of the team penalized."
+        }
+       ]
+      },
+      {
+       "num": "9.1.4",
+       "page": 16,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Should a pattern of illegal communication be determined the team committing the infraction(s) is subject to fine and/or match forfeiture."
+        }
+       ]
+      },
+      {
+       "num": "9.1.5",
+       "page": 16,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Rostered players and staff must not loiter in opposing teams pit-area during the match."
+        },
+        {
+         "depth": 1,
+         "num": "9.1.5.1",
+         "text": "Any such loitering may result in a simple warning or up to a major penalty."
+        },
+        {
+         "depth": 1,
+         "num": "9.1.5.2",
+         "text": "Rostered players and staff will be allowed to quickly pass though the opposing teams pits if necessary, during the match time."
+        }
+       ]
+      },
+      {
+       "num": "9.1.6",
+       "page": 16,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Only authorized, rostered, and checked in persons will be permitted in the pit-area."
+        }
+       ]
+      },
+      {
+       "num": "9.1.7",
+       "page": 16,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Only rostered and checked in players are permitted to wear team jerseys in the pit-area."
+        }
+       ]
+      },
+      {
+       "num": "9.1.8",
+       "page": 16,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "All players, staff, and authorized personnel must possess and display upon request their PBLI ID Card. Failure to do so will result in access to staging area being denied, no exceptions."
+        }
+       ]
+      },
+      {
+       "num": "9.1.9",
+       "page": 16,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Circumventing paddock and/or staging area security may result in ejection from the event and even future events at the discretion of the event organizer."
+        }
+       ]
+      },
+      {
+       "num": "9.1.10",
+       "page": 16,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Coach."
+        },
+        {
+         "depth": 1,
+         "num": "9.1.10.1",
+         "text": "Each team must have a designated coach. The designated coach must stay in the pit area all the time. If the designated coach is a player, he can function as coach only from the pit area. Only the designated coach may concede, ask for a timeout, and ask the Field Ultimate for an explanation of a call."
+        }
+       ]
+      },
+      {
+       "num": "9.1.11",
+       "page": 16,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Choosing side"
+        },
+        {
+         "depth": 1,
+         "num": "9.1.11.1",
+         "text": "The starting bases should be the same as written in the games schedule."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "9.2",
+     "title": "PRE-GAME MARKER INSPECTION",
+     "page": 17,
+     "rules": [
+      {
+       "num": "9.2.1",
+       "page": 17,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "All games will be preceded by a pre-game marker inspection, pursuant to which each player’s marker will be chronographed and checked for compliance to the marker rules. Pre-game marker inspection will be performed on the field before the scheduled games."
+        }
+       ]
+      },
+      {
+       "num": "9.2.2",
+       "page": 17,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The referees may take a player's marker and inspect it for the following:"
+        },
+        {
+         "depth": 1,
+         "text": "a) Presence of foreign matter in the barrel, feed port or loader (hopper);"
+        },
+        {
+         "depth": 1,
+         "text": "b) Any device, part, item, adjustment or lack thereof which would enable a player to increase either the velocity of the marker or change the shooting mode on the game field without resorting to the use of tools."
+        }
+       ]
+      },
+      {
+       "num": "9.2.3",
+       "page": 17,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "After a marker passes the above inspection, such marker may then be checked for bounce, runaway, velocity, rate of fire and illegal modes."
+        }
+       ]
+      },
+      {
+       "num": "9.2.4",
+       "page": 17,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Marker Checking Procedure:"
+        },
+        {
+         "depth": 1,
+         "text": "a) “Runaway Guns” test - All markers will be checked for “runaway” triggers. The marker will be fired rapidly. The testing judge, while rapidly firing the marker will suddenly cease to pull the trigger. Any marker that fires more than 1 additional shot after the final trigger activation, with a maximum delay of 100 ms, will be deemed to be a “Runaway Gun” and will not be allowed on the field."
+        },
+        {
+         "depth": 1,
+         "text": "b) Marker Velocity and rate of fire test - All markers will be chronographed prior to going onto the field. The maximum velocity allowed will be 300 feet per second. Markers rate of fire will be tested prior but not limited to the start of the match. The maximum rate of fire allowed will be 10.5 balls per second."
+        }
+       ]
+      },
+      {
+       "num": "9.2.5",
+       "page": 17,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players whose markers do not pass such inspection will be informed and will be given an opportunity to remedy the situation if the time permits."
+        }
+       ]
+      },
+      {
+       "num": "9.2.6",
+       "page": 17,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players who are unable to bring their markers into compliance with the rules on a timely basis, which allows the game to start according to schedule, may choose to enter the playing field without their markers and play the game or stay in the pit area."
+        }
+       ]
+      },
+      {
+       "num": "9.2.7",
+       "page": 17,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "All markers are subject to a more rigorous inspection in anytime of the game at the discretion of the Head Referee to check for compliance with the marker rules."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "9.3",
+     "title": "GAME START",
+     "page": 17,
+     "rules": [
+      {
+       "num": "9.3.1",
+       "page": 17,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Team may start the point with a short squad."
+        }
+       ]
+      },
+      {
+       "num": "9.3.2",
+       "page": 17,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players start the point inside the playing field boundaries with the muzzle (tip) of their barrels (or touching with the hand if they play without marker) touching the base."
+        }
+       ]
+      },
+      {
+       "num": "9.3.3",
+       "page": 17,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Any player false starting by removing the tip of the barrel of the gun (or hand) from the start gate before the start signal is given, will NOT be automatically pulled from the point, as long as they immediately return it to the gate (touch back)."
+        }
+       ]
+      },
+      {
+       "num": "9.3.4",
+       "page": 17,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Even if the signal goes before, they have returned it, they may still return their barrel to the gate (touch back) and then can continue. If they fail to return the barrel to the gate (touch back) either before or after the start signal is given, they will be eliminated."
+        }
+       ]
+      },
+      {
+       "num": "9.3.5",
+       "page": 17,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "However, if a player posts their marker or fires it before or after the start signal regardless as to whether they later touch back, they will be eliminated in the normal manner."
+        }
+       ]
+      },
+      {
+       "num": "9.3.6",
+       "page": 17,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players must carry all equipment to be used during the game on their person at the start of the game."
+        }
+       ]
+      },
+      {
+       "num": "9.3.7",
+       "page": 17,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players may remove their barrel socks after entering the field."
+        }
+       ]
+      },
+      {
+       "num": "9.3.8",
+       "page": 17,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The game time will begin to countdown at the start of the first point of the match."
+        }
+       ]
+      },
+      {
+       "num": "9.3.9",
+       "page": 17,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Each team starts the first point of the match at the starting station on the same side of the field as the teams’ own pit area."
+        }
+       ]
+      },
+      {
+       "num": "9.3.10",
+       "page": 17,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "All players and team staff members who are above the number of players that are allowed to play in a point must be past the out of bounds line closest to the team’s pits at the start of the point."
+        }
+       ]
+      },
+      {
+       "num": "9.3.11",
+       "page": 17,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Switch ends"
+        },
+        {
+         "depth": 1,
+         "text": "• Teams will switch which side of the field that they start on after every point scored."
+        },
+        {
+         "depth": 1,
+         "text": "• If a point is started but ends in a no-point (neither team scores), the teams do not switch sides in the following point."
+        },
+        {
+         "depth": 1,
+         "text": "• Each team will play the first point of the game on the side of the field where their pit is located. When the score of both teams adds up to an odd number, the teams will start on the far side of the field (1-0, 2-1, 3-0, etc.). When the score of the game adds up to and even number, the teams will start on the close (pit side) side (0-0, 2-0, 4-2, etc.)."
+        },
+        {
+         "depth": 1,
+         "text": "• Teams will start overtime on their pit side of the field."
+        }
+       ]
+      },
+      {
+       "num": "9.3.12",
+       "page": 17,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Break period (Pit-stop)"
+        },
+        {
+         "depth": 1,
+         "text": "• A break period follows the conclusion of each point."
+        },
+        {
+         "depth": 1,
+         "text": "• The game time stops counting down for the duration of the break period."
+        },
+        {
+         "depth": 1,
+         "text": "• A standard break period is a minimum of two minutes."
+        },
+        {
+         "depth": 1,
+         "text": "• A break period may exceed two minutes in a split-deck format."
+        },
+        {
+         "depth": 1,
+         "text": "• D2, D3, D4, D5 - The minimum break time between the points of the two games being played in a split deck format is one minute."
+        },
+        {
+         "depth": 1,
+         "text": "• Semi Professional Division - The minimum break time between the points of the two games being played in a split deck format is 45 seconds."
+        }
+       ]
+      },
+      {
+       "num": "9.3.13",
+       "page": 18,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The Field Ultimate will keep the official game time with the countdown timer on the electronic scoreboard."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "9.4",
+     "title": "START PROCEDURE",
+     "page": 18,
+     "rules": [
+      {
+       "num": "9.4.1",
+       "page": 18,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Point start."
+        },
+        {
+         "depth": 1,
+         "text": "• A clearly heard and recognizable signal (different from other sounds) should be given for the start of each point. When there is no electrical system in use, the start must be given by a whistle or any other similar device."
+        },
+        {
+         "depth": 1,
+         "text": "• All the infield referees lower their hands to confirm the point start."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "9.5",
+     "title": "ON FIELD CHRONOGRAPHING",
+     "page": 18,
+     "rules": [
+      {
+       "num": "9.5.1",
+       "page": 18,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Chronographing on the field may be done at any time, at the discretion of any Field Referee to determine if a marker's velocity has risen above legal limits or the Rate of Fire Cap is being exceeded. Referees will seek to perform on field chronographing in a manner which least interferes with play."
+        }
+       ]
+      },
+      {
+       "num": "9.5.2",
+       "page": 18,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players with markers chronographed during a game at 300 feet per second or less and shoots less or equal than one ball in 95 ms (10.5 bps) will continue to play without elimination or penalty."
+        }
+       ]
+      },
+      {
+       "num": "9.5.3",
+       "page": 18,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players with markers which velocity is over 300 feet per second but less than or equal to 314 feet per second will be eliminated from play and given a Minor penalty."
+        }
+       ]
+      },
+      {
+       "num": "9.5.4",
+       "page": 18,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players with markers which velocity is over 314 feet per second, but less than or equal to 329 feet per second will be eliminated from play and given a Major penalty."
+        }
+       ]
+      },
+      {
+       "num": "9.5.5",
+       "page": 18,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players with markers which velocity is 330 feet per second or above will be eliminated from play and given a Gross Major Penalty."
+        }
+       ]
+      },
+      {
+       "num": "9.5.6",
+       "page": 18,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "A player on the field of play with an electric marker that fires two shots at 10.6 to 10.8 bps will be assessed a major penalty."
+        }
+       ]
+      },
+      {
+       "num": "9.5.7",
+       "page": 18,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "A player on the field of play with an electric marker that fires two shots at 10.9 to 12.4 bps will be assessed a major penalty (assessed on the next point) and the point in which the infraction occurred would automatically go to the opposing team."
+        }
+       ]
+      },
+      {
+       "num": "9.5.8",
+       "page": 18,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "A player on the field of play with an electric marker that fires two shots above 12.5 bps will be assessed a major penalty (assessed on the next point) and the point in which the infraction occurred would automatically go to the opposing team. The player who receives the penalty will be suspended for the rest of the tournament."
+        }
+       ]
+      },
+      {
+       "num": "9.5.9",
+       "page": 18,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "In all instances of on-field chronographing that results in a penalty, the referee will show the chronograph result to the player who was chronographed."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "9.6",
+     "title": "PAINT CHECKS",
+     "page": 18,
+     "rules": [
+      {
+       "num": "9.6.1",
+       "page": 18,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Paint checks are performed by referees for the purpose of determining if a paintball has broken on and marked a player."
+        }
+       ]
+      },
+      {
+       "num": "9.6.2",
+       "page": 18,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Paint checks are performed by a referee when the referee has observed a player taking shots, or when shots are directed into an area occupied by a player that the referee cannot directly observe, when the physical location that a paintball may have broken on is not visible to the referee, or when the referee is directed to do so by another referee."
+        }
+       ]
+      },
+      {
+       "num": "9.6.3",
+       "page": 18,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Referees may, but don't have to, make a paint check after a player has requested one."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "9.7",
+     "title": "TIMEOUT",
+     "page": 18,
+     "rules": [
+      {
+       "num": "9.7.1",
+       "page": 18,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Game timeout"
+        },
+        {
+         "depth": 1,
+         "text": "a) Each team is entitled to ask for one timeout of 1 minute per match."
+        },
+        {
+         "depth": 1,
+         "text": "b) Designated Coaches should be the ones to call timeouts, made by informing either the Head Referee, the Field Ultimate, or by an electronic system."
+        },
+        {
+         "depth": 1,
+         "text": "c) Timeout cannot be taken in the last 10 seconds before the start of a point."
+        },
+        {
+         "depth": 1,
+         "text": "d) Teams may use their timeouts within the same break period."
+        },
+        {
+         "depth": 1,
+         "text": "e) A Timeout, if available can be used before the overtime period."
+        }
+       ]
+      },
+      {
+       "num": "9.7.2",
+       "page": 19,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Technical timeout"
+        },
+        {
+         "depth": 1,
+         "text": "a) Technical timeouts may be applied by maintenance staff or can be assigned by the Head Referee for technical reasons."
+        },
+        {
+         "depth": 1,
+         "text": "b) Technical timeout lasts as long as necessary for maintenance staff to solve technical problem on the field."
+        },
+        {
+         "depth": 1,
+         "text": "c) If a technical timeout must be taken in the 10 seconds prior to the start of a point, after the technical issue is fixed the breaktime will be reset to 10 seconds."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "9.8",
+     "title": "GAME INTERRUPTION",
+     "page": 19,
+     "rules": [
+      {
+       "num": "9.8.1",
+       "page": 19,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "In a situation where a false start happens due to a Referee mistake or miscommunication the Head Referee will stop the game and restart as if the game had never started."
+        }
+       ]
+      },
+      {
+       "num": "9.8.2",
+       "page": 19,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Game stoppages will only occur in case of an emergency, dangerous weather conditions, other “Acts of God” or a physical altercation on the game field."
+        }
+       ]
+      },
+      {
+       "num": "9.8.3",
+       "page": 19,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "All Field Referees will note the locations of the players at the time that the game is stopped. Once the game has been stopped, the Field Referees will ensure that players remain in those locations. Once the condition causing the game stoppage has been resolved, all the live players are placed in the proper positions by the Field Referees, the Head Referee will restart the game in accordance with the procedures specified in game start section."
+        }
+       ]
+      },
+      {
+       "num": "9.8.4",
+       "page": 19,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The referees calling “Time” will indicate game stoppages. Each player must remain in the position he was in when the time call was made."
+        }
+       ]
+      },
+      {
+       "num": "9.8.5",
+       "page": 19,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If a game must be interrupted because of an emergency, or otherwise, the Head Referee will stop the countdown timer. When the game is restarted the “Start” procedure of these rules will be used. Time will begin to run upon such restart."
+        }
+       ]
+      },
+      {
+       "num": "9.8.6",
+       "page": 19,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If a game must be interrupted because of an emergency, the Head Referee may instruct all player to place their markers on the ground until he deems that field of play is once again safe.’"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "9.9",
+     "title": "BUZZER TOUCH",
+     "page": 19,
+     "rules": [
+      {
+       "num": "9.9.1",
+       "page": 19,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "There are buzzers installed on the bases."
+        }
+       ]
+      },
+      {
+       "num": "9.9.2",
+       "page": 19,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Any active player can push the buzzer on the base."
+        }
+       ]
+      },
+      {
+       "num": "9.9.3",
+       "page": 19,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "When a player pushes the buzzer on the opposite team’s base, the time on the electronic scoreboard stops. If there is no scoreboard, then referees make a call “Time!” and the time is stopped. The game will automatically freeze, and no player is allowed to leave his position. The player who pushes the buzzer will be paint checked."
+        }
+       ]
+      },
+      {
+       "num": "9.9.4",
+       "page": 19,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If the player that presses the buzzer is declared clean by the referee, a point will be awarded for that team."
+        }
+       ]
+      },
+      {
+       "num": "9.9.5",
+       "page": 19,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If the player that presses the buzzer is found to have a hit on them, penalties will be assessed."
+        }
+       ]
+      },
+      {
+       "num": "9.9.6",
+       "page": 19,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "A team cannot win a point if their player who hits the buzzer is found to have a hit on them."
+        }
+       ]
+      },
+      {
+       "num": "9.9.7",
+       "page": 19,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The player who pushes the buzzer will be checked for paint hits in any case, even if this player marks himself as eliminated after the buzzer push, accidentally or on purpose."
+        }
+       ]
+      },
+      {
+       "num": "9.9.8",
+       "page": 19,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If the player that presses the buzzer receives a penalty and there are more than enough active players to fulfill the penalty and the opposing team has no active players, it will be ruled a no point."
+        }
+       ]
+      },
+      {
+       "num": "9.9.9",
+       "page": 19,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If the player that presses the buzzer receives a penalty and there are not enough players to pull, the result will be an automatic point for the opposing team. The team who was assessed the penalty will also have to start the following point minus the number of players that will fulfill the penalty."
+        }
+       ]
+      },
+      {
+       "num": "9.9.10",
+       "page": 19,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If the player that presses the buzzer receives a Minor Penalty and the team has the exact number of active players to fulfill the penalty, leaving no active players on the field, it will result in a “no point” and no point will be awarded to any team."
+        }
+       ]
+      },
+      {
+       "num": "9.9.11",
+       "page": 19,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If the player that presses the buzzer receives a Major or Gross Major Penalty and the team has the exact number of active players to fulfill the penalty, leaving no active players on the field, the point will automatically be awarded to the opposing team."
+        }
+       ]
+      },
+      {
+       "num": "9.9.12",
+       "page": 19,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If the player that presses the buzzer receives a penalty and the opposing team has any number of active players. The point will automatically be awarded to the opposing team, regardless of the number of active bodies on the team that pressed the buzzer."
+        }
+       ]
+      },
+      {
+       "num": "9.9.13",
+       "page": 19,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If any player presses the button on their own base at any time during a point it will be treated the same a conceded point."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "9.10",
+     "title": "CONCEDING",
+     "page": 19,
+     "rules": [
+      {
+       "num": "9.10.1",
+       "page": 19,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "At any time during the point, a team may decide to finish the point by conceding and giving a point to the opposing team."
+        }
+       ]
+      },
+      {
+       "num": "9.10.2",
+       "page": 19,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If a designated coach decides to concede, he should loudly call concede to the Field Ultimate."
+        }
+       ]
+      },
+      {
+       "num": "9.10.3",
+       "page": 20,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "After the concede call the point will be finished automatically and a point awarded to the opposing team. Head Referee announces the concede call loudly, so everyone is aware."
+        }
+       ]
+      },
+      {
+       "num": "9.10.4",
+       "page": 20,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Fields may be equipped with an electronic system that can be used to concede."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "9.11",
+     "title": "LAST 60 SECONDS RULE",
+     "page": 20,
+     "rules": [
+      {
+       "num": "9.11.1",
+       "page": 20,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The 60 seconds rule is about the last sixty seconds of the match time and overtime."
+        }
+       ]
+      },
+      {
+       "num": "9.11.2",
+       "page": 20,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "During this period any penalty of Major or Gross Major stops the game time and automatically gives point to the opposing team."
+        }
+       ]
+      },
+      {
+       "num": "9.11.3",
+       "page": 20,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The team that receives the penalty does not have enough active players to fulfil the penalty they must start the next point down the number of players that will fulfil the penalty."
+        }
+       ]
+      },
+      {
+       "num": "9.11.4",
+       "page": 20,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If the team that receives the penalty has enough players to fulfil the penalty they must start with 4 players in the following point."
+        }
+       ]
+      },
+      {
+       "num": "9.11.5",
+       "page": 20,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If in the last 60 seconds of regulation time an infraction that warrants a penalty while the game has been stopped, a point will not be awarded due to this penalty, but other effects will apply."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "9.12",
+     "title": "OVERTIME",
+     "page": 20,
+     "rules": [
+      {
+       "num": "9.12.1",
+       "page": 20,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Overtime is only played in playoff matches except for the semi-professional divisions."
+        }
+       ]
+      },
+      {
+       "num": "9.12.2",
+       "page": 20,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Should any playoff match be tied at the end of regulation, overtime will determine the match winner."
+        }
+       ]
+      },
+      {
+       "num": "9.12.3",
+       "page": 20,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Should any semi-professional division match be tied at the end of regulation, overtime will determine the match winner."
+        }
+       ]
+      },
+      {
+       "num": "9.12.4",
+       "page": 20,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Teams will start the overtime period on their pit side of the field. Overtime (Elimination Rounds: Quarterfinals, Semifinals, Finals, etc.) (SEMI-PRO PRELIMS)"
+        }
+       ]
+      },
+      {
+       "num": "9.12.5",
+       "page": 20,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If two teams are tied at the end of a match regulation time, a 5-minute 5-on-5 overtime is played."
+        }
+       ]
+      },
+      {
+       "num": "9.12.6",
+       "page": 20,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The overtime period is sudden death; first team to score wins."
+        }
+       ]
+      },
+      {
+       "num": "9.12.7",
+       "page": 20,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The “60 seconds rule” applies in the last sixty seconds of overtime."
+        }
+       ]
+      },
+      {
+       "num": "9.12.8",
+       "page": 20,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If the 5-minute overtime results in a stalemate (expiration of game time or neither team having any active players), the two teams will each select a player to compete in a 1v1."
+        }
+       ]
+      },
+      {
+       "num": "9.12.9",
+       "page": 20,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The 1v1 will be 2-minutes and is sudden death; the first player to eliminate the opposing player or hit the buzzer at the opponent’s base will win the match."
+        }
+       ]
+      },
+      {
+       "num": "9.12.10",
+       "page": 20,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If in case of a stalemate (expiration of game time or neither team having any active players) in the 1v1 there will be a break time of one minute and the teams must choose a different player to compete in a second 1v1."
+        }
+       ]
+      },
+      {
+       "num": "9.12.11",
+       "page": 20,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "This will be repeated until a team wins a 1v1."
+        }
+       ]
+      },
+      {
+       "num": "9.12.12",
+       "page": 20,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "No player may compete in more than one 1v1 unless every player on a team’s roster has competed in a 1v1."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "9.13",
+     "title": "POINT END",
+     "page": 20,
+     "rules": [
+      {
+       "num": "9.13.1",
+       "page": 20,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Point-ending situations are any one of the following:"
+        },
+        {
+         "depth": 1,
+         "text": "a) A buzzer is pushed by a player."
+        },
+        {
+         "depth": 1,
+         "text": "b) A coach concedes."
+        },
+        {
+         "depth": 1,
+         "text": "c) A penalty (two-for-one or more) in the last 60 seconds of regular time or in last 60 seconds of overtime."
+        },
+        {
+         "depth": 1,
+         "text": "d) If team starts to play with a bigger number of players than set by rules or by Head Referee."
+        },
+        {
+         "depth": 1,
+         "text": "e) If a player gets penalized Minor, Major or Gross Major, and the team does not have enough players to pull. In that case the point goes to the opposite team."
+        },
+        {
+         "depth": 1,
+         "text": "f) If a player gets penalized a Major or Gross Major, and the penalty removes all that teams remaining players."
+        },
+        {
+         "depth": 1,
+         "text": "g) If regulation game time comes to an end."
+        }
+       ]
+      },
+      {
+       "num": "9.13.2",
+       "page": 20,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players may not re-enter the playing field without the permission of a Field Referee."
+        }
+       ]
+      },
+      {
+       "num": "9.13.3",
+       "page": 20,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The referee crew will have the final say if a buzzer was touched before or after the final game horn sound."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "9.14",
+     "title": "GAME END",
+     "page": 20,
+     "rules": [
+      {
+       "num": "9.14.1",
+       "page": 20,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "A game will officially be considered over when the Head Referee announces the result after the occurrence of any of the game-ending situations. However, players and their equipment can still be inspected until they exit the field."
+        }
+       ]
+      },
+      {
+       "num": "9.14.2",
+       "page": 20,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The match ends at"
+        },
+        {
+         "depth": 1,
+         "text": "a) The final game buzzer sound, or"
+        },
+        {
+         "depth": 1,
+         "text": "b) A team forfeits, or"
+        },
+        {
+         "depth": 1,
+         "text": "c) A team has scored"
+        },
+        {
+         "depth": 1,
+         "text": "• Five more points than the opposing team in Semi-Pro or D2"
+        },
+        {
+         "depth": 1,
+         "text": "• Four more points than the opposing team in D3 or D4"
+        },
+        {
+         "depth": 1,
+         "text": "• Three more points than the opposing team in D5"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "9.15",
+     "title": "REPLAY (FINALS)",
+     "page": 21,
+     "rules": [
+      {
+       "num": "9.15.1",
+       "page": 21,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Any point in a match is subject to a review."
+        }
+       ]
+      },
+      {
+       "num": "9.15.2",
+       "page": 21,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "A review will not result in a restart or continuation of a point that is reviewed."
+        }
+       ]
+      },
+      {
+       "num": "9.15.3",
+       "page": 21,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "A call made on the field will only be overturned if the video evidence is indisputable."
+        }
+       ]
+      },
+      {
+       "num": "9.15.4",
+       "page": 21,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Plays that will be reviewed."
+        },
+        {
+         "depth": 1,
+         "num": "9.15.4.1",
+         "text": "If a player touched a buzzer before or after time expires (regardless of the buzzer being activated)."
+        },
+        {
+         "depth": 1,
+         "num": "9.15.4.2",
+         "text": "To determine if a player that presses the buzzer was shot immediately before or immediately after they touched the buzzer."
+        },
+        {
+         "depth": 2,
+         "text": "a) If it is determined that the player was not shot until after they touched the buzzer, the players team will be awarded the point."
+        },
+        {
+         "depth": 2,
+         "text": "b) If it is determined that the player was shot before they touched the buzzer, the point will result in a dirty hang, and the standard penalties will apply."
+        },
+        {
+         "depth": 1,
+         "num": "9.15.4.3",
+         "text": "Penalties that result in a swing point. (No new penalty will result from a reviewing a swing point penalty, only an adjustment of the reviewed penalty)"
+        },
+        {
+         "depth": 2,
+         "text": "a) If the penalty that resulted in a swing point is overturned after a review, the point will stand and the team that received the reviewed penalty will start with five players in the following point. Unless the following. (b, c, or d)"
+        },
+        {
+         "depth": 2,
+         "text": "b) If the team that is awarded the swing point has no active players at the time the penalty occurs, and the team that received the overturned penalty has at least one active player (including the players pulled for the penalty). The team that was given the overturned penalty will be awarded the point and will start the next point with five players."
+        },
+        {
+         "depth": 2,
+         "text": "c) If the team that is awarded the swing point has no active players at the time the penalty occurs, and the team that received the overturned penalty has no active players. The point will be declared a no point, and both teams will start with 5 players."
+        },
+        {
+         "depth": 2,
+         "text": "d) If the team that received the overturned penalty has equal to or more active players at the time the penalty occurs. The point will be declared a no point, and both teams will start with 5 players."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "num": "10",
+   "title": "HITS AND ELIMINATIONS",
+   "page": 21,
+   "sections": [
+    {
+     "num": "10.1",
+     "title": "DEFINITION OF A HIT",
+     "page": 21,
+     "rules": [
+      {
+       "num": "10.1.1",
+       "page": 21,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "A player is eliminated if a paintball fired from a paintball marker by a player strikes that player or anything he is wearing or carrying and such paintball breaks."
+        },
+        {
+         "depth": 1,
+         "text": "• If the paintball strikes the player or anything he is wearing or carrying but does not break, the player is not eliminated."
+        },
+        {
+         "depth": 1,
+         "text": "• If a paintball strikes another object first and breaks upon that object before marking a player or anything he is wearing or carrying, such player is not eliminated."
+        }
+       ]
+      },
+      {
+       "num": "10.1.2",
+       "page": 21,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If the referee did not see the source of a paint marking a player has on him that resembles a hit, such player will be declared eliminated (penalties may apply). Generally, if the paint marking is reasonably solid, appears to be a direct hit - rather than smear, splatter, spray, paint from kneeled-on or sat-on paintballs, it will be considered a valid hit."
+        }
+       ]
+      },
+      {
+       "num": "10.1.3",
+       "page": 21,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "In the event two opposing players are hit and marked simultaneously, or if the referee cannot determine which player was hit and marked first, both players will be eliminated."
+        }
+       ]
+      },
+      {
+       "num": "10.1.4",
+       "page": 21,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Referees will make every effort to wipe smear, splatter, spray, or paint from kneeled-on or sat-on paintballs off a player at the time they are inspected. If a player continues to play with such paint such player does so at the risk of being eliminated for wearing paint that resembles a valid hit."
+        }
+       ]
+      },
+      {
+       "num": "10.1.5",
+       "page": 21,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Only referees will remove invalid hits, except that a player may remove an invalid hit with the permission of a referee."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "10.2",
+     "title": "PLAYERS AND HITS",
+     "page": 22,
+     "rules": [
+      {
+       "num": "10.2.1",
+       "page": 22,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players are responsible for becoming aware of hits."
+        }
+       ]
+      },
+      {
+       "num": "10.2.2",
+       "page": 22,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If being hit a player must immediately cease play and signal his elimination. Failing to do so constitutes playing on."
+        }
+       ]
+      },
+      {
+       "num": "10.2.3",
+       "page": 22,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If a player gets shot at and he cannot check for a hit by himself at certain locations (for example visor, throat, back, harness) they must immediately cease play and call a referee for a paint check. Failing to do so constitutes playing on."
+        }
+       ]
+      },
+      {
+       "num": "10.2.4",
+       "page": 22,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players who are in motion and get shot at may continue to the nearest cover whenever there is such cover between them and the nearest opponent. Otherwise, they must immediately turn their motion away from the opposition and stop. Upon arrival at such cover the player must immediately check himself for hits. Shooting, posting, communicating, failing to immediately check for a hit and failing to immediately signal his elimination, if indeed hit, will constitute playing on."
+        }
+       ]
+      },
+      {
+       "num": "10.2.5",
+       "page": 22,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players who are hit in locations that can be self-checked, may not call for a paint check. Calling for a paint check under such circumstances constitutes playing on."
+        }
+       ]
+      },
+      {
+       "num": "10.2.6",
+       "page": 22,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players who get shot in non-abandoned equipment to which they are separated less than 2 meters (except squeegees,pods, harnesses, loader) are considered hit."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "10.3",
+     "title": "ELIMINATIONS",
+     "page": 22,
+     "rules": [
+      {
+       "num": "10.3.1",
+       "page": 22,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Referees will eliminate players on the field for the following infractions (not only limited to):"
+        },
+        {
+         "depth": 1,
+         "text": "a) Abusive calls for paint checks."
+        },
+        {
+         "depth": 1,
+         "text": "b) Subsequent failure to obey a referee's instructions."
+        },
+        {
+         "depth": 1,
+         "text": "c) If any part of the player touch’s the out of bounds line or the ground outside the field of play."
+        },
+        {
+         "depth": 1,
+         "text": "d) Marked with a valid hit."
+        },
+        {
+         "depth": 1,
+         "text": "e) Failure to make a touch back while not having the barrel tip touching the base at the start signal."
+        },
+        {
+         "depth": 1,
+         "text": "f) Posting of the marker or firing it after the start signal regardless as to whether they later touch back."
+        },
+        {
+         "depth": 1,
+         "text": "g) Failure to wear goggles inside the field during the game period."
+        },
+        {
+         "depth": 1,
+         "text": "h) Failure to wear or fasten goggles chinstrap during the game period."
+        },
+        {
+         "depth": 1,
+         "text": "i) Interference or communication during the game in the pit-area by a person affiliated with the team."
+        },
+        {
+         "depth": 1,
+         "text": "j) Excessive shooting (shooting a player more than is reasonably enough to effect elimination)."
+        },
+        {
+         "depth": 1,
+         "text": "k) Altering the playing field in game on purpose."
+        },
+        {
+         "depth": 1,
+         "text": "l) A player forcing themselves between two bunkers that have been positioned together to create one bunker."
+        },
+        {
+         "depth": 1,
+         "text": "m) Players that are found with prohibited equipment on the field or those working on their markers in violation of the provisions specified in marker section will be immediately eliminated."
+        },
+        {
+         "depth": 1,
+         "text": "n) Players that separate themselves from any piece of equipment or clothing that they brought onto the game field by more than 2 meters, except squeegees, pods, harnesses and loaders will be immediately eliminated."
+        },
+        {
+         "depth": 1,
+         "text": "o) Players who pick up any equipment (also abandoned), which has a hit on it are considered eliminated."
+        },
+        {
+         "depth": 1,
+         "text": "p) A Player placing a barrel sock on their barrel while the opposing team has any number of active players."
+        },
+        {
+         "depth": 1,
+         "text": "q) A player found to be wearing illegal clothing during the game."
+        }
+       ]
+      },
+      {
+       "num": "10.3.2",
+       "page": 22,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players that engage in unsportsmanlike conduct will be eliminated. Unsportsmanlike conduct includes, but is not limited to:"
+        },
+        {
+         "depth": 1,
+         "text": "a) Failure to obey a referee's call."
+        },
+        {
+         "depth": 1,
+         "text": "b) Deliberate avoidance of a referee in a manner that prevents a referee from chronographing a marker on the field or prevents him from making a call."
+        },
+        {
+         "depth": 1,
+         "text": "c) Shooting at referees."
+        },
+        {
+         "depth": 1,
+         "text": "d) Shooting a clearly eliminated player with malicious intent to injure or intimidate."
+        },
+        {
+         "depth": 1,
+         "text": "e) Excessive shooting which is defined as shooting a player more than is reasonably enough to effect elimination."
+        },
+        {
+         "depth": 1,
+         "text": "f) Requesting paint checks to distract referees from checking themselves or teammates or to use referees to locate opposition players."
+        }
+       ]
+      },
+      {
+       "num": "10.3.3",
+       "page": 22,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players are responsible for removing old hits or bringing the same to the attention of a referee prior to game time, so that they may be dealt with in a manner that would not result in the elimination of the players."
+        }
+       ]
+      },
+      {
+       "num": "10.3.4",
+       "page": 22,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players that get eliminated, shall do following immediately after:"
+        },
+        {
+         "depth": 1,
+         "text": "a) Stop playing."
+        },
+        {
+         "depth": 1,
+         "text": "b) Signal their elimination by putting one hand on their head."
+        },
+        {
+         "depth": 1,
+         "text": "c) Leave the playing field with all equipment they were carrying at the time of their elimination by the most direct route off-field, or any other route directed by a referee. Players that take routes that are not the most direct and that are meant to conceal from the other team such players' eliminations or players that refuse to follow a referee's direction on leaving the field will be considered to be “playing on”."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "num": "11",
+   "title": "SCORING",
+   "page": 23,
+   "sections": [
+    {
+     "num": "11.1",
+     "title": "POINTS",
+     "page": 23,
+     "rules": [
+      {
+       "num": "11.1.1",
+       "page": 23,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Points are awarded for:"
+        },
+        {
+         "depth": 1,
+         "text": "a) Pressing buzzer of opposing base as active player."
+        },
+        {
+         "depth": 1,
+         "text": "b) Concede by opposing coach."
+        },
+        {
+         "depth": 1,
+         "text": "c) A penalty Major or Gross Major, the last 60 seconds of regular time or in last 60 seconds of overtime."
+        },
+        {
+         "depth": 1,
+         "text": "d) Opposing team starts with more players than set by the Rules (regular 5 players) or by the Head Referee (start with a smaller number of players)."
+        },
+        {
+         "depth": 1,
+         "text": "e) If at any time in a game the opposing team receives a Major or Gross Major penalty, and the penalty removes all the remaining players on the opposing team."
+        },
+        {
+         "depth": 1,
+         "text": "f) If at any time in a game the opposing team receives a penalty Minor, Major or Gross Major, and doesn’t have enough players to pull."
+        },
+        {
+         "depth": 1,
+         "text": "g) The last player of opposing team gets a penalty Minor, Major, Gross Major."
+        },
+        {
+         "depth": 1,
+         "text": "h) Opposing team has used a marker that is firing above 10.8bps."
+        },
+        {
+         "depth": 1,
+         "text": "i) If opposing team player who presses the buzzer is found to have been eliminated, and the team that did not hit the buzzer has any number of active players"
+        }
+       ]
+      },
+      {
+       "num": "11.1.2",
+       "page": 23,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "A point scored is awarded at the conclusion of the point played, by the Head Referee."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "11.2",
+     "title": "FORFEITS",
+     "page": 23,
+     "rules": [
+      {
+       "num": "11.2.1",
+       "page": 23,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "A forfeit will be declared for each game that a team fails to report in a timely fashion for its pre-game chronographing or for any game in which a team refuses to take the field. In the event that both teams fail to show for its pre-game chronographing or both teams are unwilling to take the field, both teams will have forfeited that game."
+        }
+       ]
+      },
+      {
+       "num": "11.2.2",
+       "page": 23,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Any team that is scheduled to oppose a team that has forfeited a game will receive a game win and the average margin of their other games, or the opposite of the average margin of the games played by the forfeiting team, whichever is greater. The lowest margin a team can receive from a forfeited game is +1 (1-0 game score)."
+        }
+       ]
+      },
+      {
+       "num": "11.2.3",
+       "page": 23,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Once a forfeit has been declared, the forfeited game will not be rescheduled and the score will stand, except if the reason for having missed the game was a fault from the organization staff and the relevant round is not over yet."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "11.3",
+     "title": "ROUND SCORE",
+     "page": 23,
+     "rules": [
+      {
+       "num": "11.3.1",
+       "page": 23,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Teams in rounds are ranked by the number of match points scored in that round."
+        },
+        {
+         "depth": 1,
+         "text": "• A team scores five match points for each match won."
+        },
+        {
+         "depth": 1,
+         "text": "• A team scores one match point for each match tied."
+        },
+        {
+         "depth": 1,
+         "text": "• A team scores 0 match points for all other matches."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "11.4",
+     "title": "TIE BREAKERS",
+     "page": 23,
+     "rules": [
+      {
+       "num": "11.4.1",
+       "page": 23,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "In any group of two or more tied teams, tiebreakers are applied until one or more teams wins, or no team wins, and one or more teams lose the tiebreaker."
+        },
+        {
+         "depth": 1,
+         "text": "a) If one or more teams win a tiebreaker, those teams are removed from the group and are ranked higher than all other teams in the group."
+        },
+        {
+         "depth": 1,
+         "text": "b) If no team wins and one or more teams lose a tiebreaker, those teams are removed from the group and are ranked lower than all other teams remaining in the group."
+        }
+       ]
+      },
+      {
+       "num": "11.4.2",
+       "page": 23,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If after applying any tiebreaker and no teams are still tied, no further tiebreakers will be applied, and teams will be ranked in the order of the last applied tiebreaker."
+        }
+       ]
+      },
+      {
+       "num": "11.4.3",
+       "page": 23,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If after applying any tie breaker and three or more teams are still tied, the next tiebreaker will be applied."
+        }
+       ]
+      },
+      {
+       "num": "11.4.4",
+       "page": 24,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If after applying any tiebreaker and only two teams are still tied, the team’s head-to-head game will break the tie. If the two remaining team did not play head-to-head the next tiebreaker will be applied."
+        }
+       ]
+      },
+      {
+       "num": "11.4.5",
+       "page": 24,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "In groups of more than two tied teams where two of the tied teams have played each other but have not played any other of tied teams. The winner of those two teams’ head-to-head game will be ranked higher, only if they are ranked sequentially after applying the point margin tiebreaker."
+        }
+       ]
+      },
+      {
+       "num": "11.4.6",
+       "page": 24,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "In the event of a tie in a non-head-to-head round, ties will be broken, in order, by:"
+        },
+        {
+         "depth": 1,
+         "text": "a) Head-to-head competition amongst the tied teams (A team wins if they won every head-to-head match played among tied teams and are better in remaining tiebreakers against a tied team they did not play. If no team wins, a team loses if they lost every head-to-head match played among tied teams and are worse in remaining tiebreakers against any tied team they did not play)."
+        },
+        {
+         "depth": 1,
+         "text": "b) Point Margin in all games played amongst tied teams (only applies if tied teams have all played each other)."
+        },
+        {
+         "depth": 1,
+         "text": "c) Point Margin in all games played."
+        },
+        {
+         "depth": 1,
+         "text": "d) Least points scored against in games played among tied teams (only applies if all tied teams played each other)."
+        },
+        {
+         "depth": 1,
+         "text": "e) Least points scored against in all games played."
+        },
+        {
+         "depth": 1,
+         "text": "f) Greatest time remaining in games won among tied teams (only applies if all tied teams played each other)."
+        },
+        {
+         "depth": 1,
+         "text": "g) Greatest time remaining in all games won."
+        },
+        {
+         "depth": 1,
+         "text": "h) Least time remaining in games lost among tied teams (only applies if all tied teams played each other)."
+        },
+        {
+         "depth": 1,
+         "text": "i) Least time remaining in all games lost."
+        },
+        {
+         "depth": 1,
+         "text": "j) Seed into the tournament."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "11.5",
+     "title": "TOURNAMENT RANKING",
+     "page": 24,
+     "rules": [
+      {
+       "num": "11.5.1",
+       "page": 24,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Ranks 1-4 decided by final games. Unless a third and fourth place game is not played, in that case the rankings for third and fourth place will be determined by the following,"
+        }
+       ]
+      },
+      {
+       "num": "11.5.2",
+       "page": 24,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Team eliminated in the same head-to-head round will continue to be ranked according to their place in the most recent non-head-to-head round."
+        }
+       ]
+      },
+      {
+       "num": "11.5.3",
+       "page": 24,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "In groups of more than two tied teams where two of the tied teams have played each other but have not played any other of tied teams. The winner of those two teams’ head-to-head game will be ranked higher, only if they are ranked sequentially after applying the point margin tiebreaker."
+        }
+       ]
+      },
+      {
+       "num": "11.5.4",
+       "page": 24,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Prelims are ranked by:"
+        },
+        {
+         "depth": 1,
+         "text": "a) Head-to-head competition amongst the tied teams (A team wins if they won every head-to-head match played among tied teams and are better in remaining tiebreakers against a tied team they did not play. If no team wins, a team loses if they lost every head-to-head match played among tied teams and are worse in remaining tiebreakers against any tied team they did not play)."
+        },
+        {
+         "depth": 1,
+         "text": "b) Point Margin in all games played amongst tied teams (only applies if tied teams have all played each other)."
+        },
+        {
+         "depth": 1,
+         "text": "c) Point Margin in all games played."
+        },
+        {
+         "depth": 1,
+         "text": "d) Least points scored against in games played among tied teams (only applies if all tied teams played each other)."
+        },
+        {
+         "depth": 1,
+         "text": "e) Least Points Scored against in all games played."
+        },
+        {
+         "depth": 1,
+         "text": "f) Greatest time remaining in games won among tied teams (only applies if all tied teams played each other)."
+        },
+        {
+         "depth": 1,
+         "text": "g) Greatest time remaining in all games won."
+        },
+        {
+         "depth": 1,
+         "text": "h) Least time remaining in games lost among tied teams (only applies if all tied teams played each other)."
+        },
+        {
+         "depth": 1,
+         "text": "i) Least time remaining in all games lost."
+        },
+        {
+         "depth": 1,
+         "text": "j) Seed into the tournament."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "num": "12",
+   "title": "PENALTIES",
+   "page": 25,
+   "sections": [
+    {
+     "num": "12.1",
+     "title": "ASSESSMENT OF PENALTIES",
+     "page": 25,
+     "rules": [
+      {
+       "num": "12.1.1",
+       "page": 25,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Penalty Enforcement"
+        },
+        {
+         "depth": 1,
+         "num": "12.1.1.1",
+         "text": "Any penalties that occur before the referee confirms the player that has hit the buzzer is clean and the point is confirmed will be assessed in the current point."
+        },
+        {
+         "depth": 1,
+         "num": "12.1.1.2",
+         "text": "Any penalties that occur after the referee confirms the player that has hit the buzzer is clean and the point is confirmed will be assessed in the following point."
+        },
+        {
+         "depth": 1,
+         "num": "12.1.1.3",
+         "text": "Any penalties that occur after a point is conceded will be assessed in the following point."
+        }
+       ]
+      },
+      {
+       "num": "12.1.2",
+       "page": 25,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Verbal warnings Referees will issue verbal warnings for the following infractions (not only limited to):"
+        },
+        {
+         "depth": 1,
+         "text": "a) First offence of failure to obey a referee's instructions."
+        }
+       ]
+      },
+      {
+       "num": "12.1.3",
+       "page": 25,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Minor penalty (removal of the player who committed the infraction and a teammate). Assessment of the one-for-one penalty to players on the field will take place for the following infractions (not only limited to):"
+        },
+        {
+         "depth": 1,
+         "text": "a) Continuing to play with a hit on any part of a body or equipment (e.g.: shooting, posting, talking, moving forward, not actively calling for a paint check)."
+        },
+        {
+         "depth": 1,
+         "text": "b) Checking in as a live player at the end of a game with a hit."
+        },
+        {
+         "depth": 1,
+         "text": "c) Using a marker that is chronographed on the field at 301-314 feet per second."
+        },
+        {
+         "depth": 1,
+         "text": "d) Communicating to anyone after being signaled eliminated by a referee."
+        },
+        {
+         "depth": 1,
+         "text": "e) Possessing prohibited clothing or equipment on the field of play."
+        },
+        {
+         "depth": 1,
+         "text": "f) Any person who shoots towards the spectator sideline or opponent’s end line during a break period."
+        },
+        {
+         "depth": 1,
+         "text": "g) Any person who engages in aggressive or insulting behavior towards another person, except a referee."
+        },
+        {
+         "depth": 1,
+         "text": "h) Having any players or team staff members who are above the number of players that are allowed to play in a point not past the out of bounds line closest to the team’s pits at the start of the point. Unless the Staff or Player is on the play field in the vicinity of the start box, this will result in an automatic point for the opposing team (11.1.1.(d))"
+        }
+       ]
+      },
+      {
+       "num": "12.1.4",
+       "page": 25,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Major P enalty (removal of the player who committed the infraction and two teammates). Assessment of the two-for-one rule to players on the field will take place for the following infractions (but not only limited to):"
+        },
+        {
+         "depth": 1,
+         "text": "a) Eliminating a player after being marked with a valid hit."
+        },
+        {
+         "depth": 1,
+         "text": "b) Passing multiple bunkers after being marked with a valid hit."
+        },
+        {
+         "depth": 1,
+         "text": "c) First offense of a player carrying an illegal marker on the field of play."
+        },
+        {
+         "depth": 1,
+         "text": "d) Using a marker that is chronographed on the field at 315-329 feet per second."
+        },
+        {
+         "depth": 1,
+         "text": "e) Using an electronic marker with a ball per second rate of 10.6-10.8."
+        },
+        {
+         "depth": 1,
+         "text": "f) Using an electronic marker with a ball per second rate of 10.9-12.4. (The opposing team will all receive an automatic point for the point in which the illegal marker was used)"
+        },
+        {
+         "depth": 1,
+         "num": "12.1.4.1",
+         "text": "A teammate will be removed for every player that a marked player eliminates after the original player they eliminated causing the major penalty."
+        }
+       ]
+      },
+      {
+       "num": "12.1.5",
+       "page": 25,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Gross Major Penalty (removal of the player who committed the infraction and three teammates). Assessment of the three-for-one rule to players on the field will take place for the following infractions (not only limited to):"
+        },
+        {
+         "depth": 1,
+         "text": "a) Wiping. Wiping means that a player is actively and deliberately removing or attempting to remove paint markings in order to avoid being eliminated or avoid a referee's call."
+        },
+        {
+         "depth": 1,
+         "text": "b) Players who are observed discarding squeegees, rags or pods on which there is a hit or paint marks that resemble a hit in order to avoid elimination or avoid a referee's call shall be penalized for wiping."
+        },
+        {
+         "depth": 1,
+         "text": "c) Second offense of a player carrying an illegal marker on the field of play."
+        },
+        {
+         "depth": 1,
+         "text": "d) Using an electronic marker with a ball per second rate above 12.4. (The opposing team will all receive an automatic point for the point in which the illegal marker was used, a minor suspension will also apply)."
+        }
+       ]
+      },
+      {
+       "num": "12.1.6",
+       "page": 25,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Minor Suspension - (removal of the player who committed the infraction and three teammates, also the player who committed the infraction will receive a minor suspension (suspended for the remainder of the game and the team’s next game)). Assessment of the Minor Suspension rule to players on the field will take place for the following infractions (not only limited to):"
+        },
+        {
+         "depth": 1,
+         "text": "a) Using an electronic marker with a ball per second rate above 12.4."
+        },
+        {
+         "depth": 1,
+         "text": "b) An eliminated player who shoots at a player from out-of-bounds"
+        },
+        {
+         "depth": 1,
+         "text": "c) Re-entering thefield after elimination in order to interfere in the on-going game without being asked by a referee."
+        },
+        {
+         "depth": 1,
+         "text": "d) Second offense of a player carrying an illegal marker on the field of play."
+        },
+        {
+         "depth": 1,
+         "text": "e) Shooting a player with the malicious intent to injure a player."
+        },
+        {
+         "depth": 1,
+         "text": "f) Tampering with one’s marker during the game of play. Using any tool or adjusting setting during the game is forbidden, including from the time the point starts until the time the player exits the field and re-enters the pit area. Excluding a player turning the marker on and off and turning the vision system of the marker on and off."
+        },
+        {
+         "depth": 1,
+         "text": "g) Any person who engages in aggressive or insulting behavior towards a referee"
+        },
+        {
+         "depth": 1,
+         "text": "h) Any person, who throws any equipment on the field of play other than an air source or disposable equipment."
+        },
+        {
+         "depth": 1,
+         "text": "i) Using a marker that is chronographed on the field at 330 feet per second or above."
+        }
+       ]
+      },
+      {
+       "num": "12.1.7",
+       "page": 26,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Major Suspension - (removal of the player who committed the infraction and three teammates, also the player who committed the infraction will receive a major suspension (suspended for the remainder of the event, but not limited to)). Assessment of the Major Suspension rule to players on the field will take place for the following infractions (not only limited to):"
+        },
+        {
+         "depth": 1,
+         "text": "a) Second offense of shooting a player with the malicious intent to injure a player."
+        },
+        {
+         "depth": 1,
+         "text": "b) Any person who engages in hostile physical contact with another person, including shooting another person who is not participating in a point or shooting from outside the field."
+        },
+        {
+         "depth": 1,
+         "text": "c) Any person who engages in intentional physical contact with an official."
+        },
+        {
+         "depth": 1,
+         "text": "d) Any person who throws an air source, whether attached to a marker or not."
+        },
+        {
+         "depth": 1,
+         "text": "e) Any person who intentionally shoots in the direction of another person who is not wearing a paintball goggle system."
+        },
+        {
+         "depth": 1,
+         "text": "f) Second offence of any goggle rule (6.2) violation."
+        },
+        {
+         "depth": 1,
+         "text": "g) Second offence of any Barrel Sock rule (6.3)."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "12.2",
+     "title": "NOT ENOUGH PLAYERS RULE",
+     "page": 26,
+     "rules": [
+      {
+       "num": "12.2.1",
+       "page": 26,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Assessments of Minor, Major and Gross Major penalties when not enough active players are left:"
+        },
+        {
+         "depth": 1,
+         "text": "• The point is stopped, and the point is awarded to the opposing team,"
+        },
+        {
+         "depth": 1,
+         "text": "• The opposing team does not need to have any active players to be awarded the point."
+        },
+        {
+         "depth": 1,
+         "text": "• Next point the team that was penalized starts with fewer players to completely fulfill the assessed penalty."
+        }
+       ]
+      },
+      {
+       "num": "12.2.2",
+       "page": 26,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Assessments of Minor penalty when the exact number of live players are left to fulfill the penalty, and the opposing team does not have any active players. The point will end, and no point will be awarded to any team."
+        }
+       ]
+      },
+      {
+       "num": "12.2.3",
+       "page": 26,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Assessments of Major or Gross Major penalty when the exact number of live players are left to fulfill the penalty, the point will be awarded to the opposing team. The opposing team does not need to have any active players to be awarded the point."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "12.3",
+     "title": "COLLUSION",
+     "page": 26,
+     "rules": [
+      {
+       "num": "12.3.1",
+       "page": 26,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Any team that plots with opponents to set scores will be disqualified from the tournament and all members of the team being on their roster will be (but not limited to) suspended from the remainder of the event and surrender all seed points in that event."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "num": "13",
+   "title": "SUSPENSIONS, EJECTIONS, DISQUALIFICATIONS AND FINES DUE TO SEVERE UNSPORTSMANLIKE CONDUCT",
+   "page": 26,
+   "sections": [
+    {
+     "num": "13.1",
+     "title": "ASSESSMENT OF SUSPENSIONS, EJECTIONS, DISQUALIFICATIONS AND FINES DUE TO",
+     "page": 26,
+     "intro": [
+      {
+       "depth": 1,
+       "text": "SEVERE UNSPORTSMANLIKE CONDUCT"
+      }
+     ],
+     "rules": [
+      {
+       "num": "13.1.1",
+       "page": 26,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Responsibility of team members. Teams are responsible for the conduct of everyone on their roster, which includes players, pit-crew and supporters. During the event the following may apply to fines, suspensions and ejections. When game suspensions are issued to a player, the team must play short if they do not have a substitute player on their roster."
+        }
+       ]
+      },
+      {
+       "num": "13.1.2",
+       "page": 26,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Responsibility of spectators. Any spectator engaging in unsportsmanlike conduct to any other event participant will be forced to leave the site. Spectators are forbidden to communicate, signal, or interfere at any time with the game of play. If a spectator does communicate, signal, or interfere with the game of play they might be subject from a warning to an ejection from the site. The exact way the interference of a spectator is enforced and penalized is upon the specific league or tournament officials."
+        }
+       ]
+      },
+      {
+       "num": "13.1.3",
+       "page": 27,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Player’s suspension. Any Field Ultimate may issue a suspension on the field of play. Any authorized event staff may refer a person outside the field of play to the Ultimate Referee for suspension. Any suspension that carries over to another match must be approved by an NXL Ultimate Referee. Any person who engages in any minor acts of unsportsmanlike behavior may be assessed a minor or a major penalty. Any person who engages in other major or severe acts of unsportsmanlike behavior may be assessed a minor or major suspension by a Head Referee."
+        }
+       ]
+      },
+      {
+       "num": "13.1.4",
+       "page": 27,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Player’s ejection Players will be ejected from the tournament grounds for the following infractions:"
+        },
+        {
+         "depth": 1,
+         "text": "a) Intentional physical contact (contact using a marker, chest bump, grabbing, pushing, spitting or similar)."
+        },
+        {
+         "depth": 1,
+         "text": "b) Failure to surrender a marker upon request to a referee or activation of a switch, button or trigger when requested to surrender marker."
+        },
+        {
+         "depth": 1,
+         "text": "c) Any applicable maker infraction in section “Markers”."
+        },
+        {
+         "depth": 1,
+         "text": "d) Abusive language directed at any player, referee, or spectator."
+        },
+        {
+         "depth": 1,
+         "text": "e) Deliberately shooting from outside the field or boundary."
+        },
+        {
+         "depth": 1,
+         "text": "f) Deliberately shooting referees."
+        },
+        {
+         "depth": 1,
+         "text": "g) Re-entering the field after elimination to interfere in the on-going game without being asked by a referee."
+        }
+       ]
+      },
+      {
+       "num": "13.1.5",
+       "page": 27,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Minor Suspension A player who receives a Minor suspension:"
+        },
+        {
+         "depth": 1,
+         "text": "a) Shall not play for the remainder of the match and the next match, even if the next match is in the next round or tournament."
+        },
+        {
+         "depth": 1,
+         "text": "b) Must be present for all points and matches played by their team and must silently remain in an area designated by the Field Ultimate for the duration of the match."
+        }
+       ]
+      },
+      {
+       "num": "13.1.6",
+       "page": 27,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Major Suspension A person who receives a major suspension will be ejected from the event and,"
+        },
+        {
+         "depth": 1,
+         "text": "a) May not be on-site at any event for the duration of the suspension."
+        },
+        {
+         "depth": 1,
+         "text": "b) May be suspended up to a year by the Ultimate Referee."
+        },
+        {
+         "depth": 1,
+         "text": "c) May be assessed a fine of up to $1000. A person may not play any further events until such fine is paid."
+        }
+       ]
+      },
+      {
+       "num": "13.1.7",
+       "page": 27,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players who have been suspended must surrender their ID card to the Head Referee who assesses the penalty."
+        }
+       ]
+      },
+      {
+       "num": "13.1.8",
+       "page": 27,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If a player refuses to hand out his ID card the team will forfeit the next game automatically. The ID card will be returned to the player when the penalty time is over."
+        }
+       ]
+      },
+      {
+       "num": "13.1.9",
+       "page": 27,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Team ejections"
+        },
+        {
+         "depth": 1,
+         "text": "a) Only the Ultimate Referee may eject a team from an event."
+        },
+        {
+         "depth": 1,
+         "text": "b) A team that is ejected from an event will forfeit any entry fee paid and any prizes or points earned at the event."
+        },
+        {
+         "depth": 1,
+         "text": "c) Teams ejected for having an illegal roster or playing with ineligible players will forfeit all matches in that event. Teams will otherwise forfeit all remaining matches."
+        }
+       ]
+      },
+      {
+       "num": "13.1.10",
+       "page": 27,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Player’s ejection, Player fines, and Player’s suspension from several NXL events"
+        },
+        {
+         "depth": 1,
+         "text": "• All league and tournament suspensions are subject to any NXL affiliate league suspensions; all suspensions if deemed serious enough will be reviewed by the NXL Commissioner to determine if further actions need to be applied."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "13.2",
+     "title": "APPEALS",
+     "page": 27,
+     "rules": [
+      {
+       "num": "13.2.1",
+       "page": 27,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Calls made on the field of play may be appealed to the Field Ultimate of the field."
+        }
+       ]
+      },
+      {
+       "num": "13.2.2",
+       "page": 27,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "No referee shall overturn eliminations."
+        }
+       ]
+      },
+      {
+       "num": "13.2.3",
+       "page": 27,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The decision of the Head Referee of a field is final, except for suspensions and ejections."
+        }
+       ]
+      },
+      {
+       "num": "13.2.4",
+       "page": 28,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Any player or team subject to a suspension may appeal the imposition of that suspension to the Ultimate Referee immediately."
+        }
+       ]
+      },
+      {
+       "num": "13.2.5",
+       "page": 28,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "A team may file a written grievance with the Ultimate Referee regarding the decision of authorized personnel, a scoring official, a referee, or a Head Referee."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "13.3",
+     "title": "CONFLICT IN THE RULES",
+     "page": 28,
+     "rules": [
+      {
+       "num": "13.3.1",
+       "page": 28,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "In case of a situation not covered by this Rulebook or any conflict between two sections of this Rulebook, the authorized officials will make its decision based on the laws and common sense."
+        }
+       ]
+      },
+      {
+       "num": "13.3.2",
+       "page": 28,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Decisions taken by the responsible person(s) in a situation within the bounds of this section cannot be revised."
+        }
+       ]
+      },
+      {
+       "num": "13.3.3",
+       "page": 28,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Any situation within the bounds of this section shall be passed to the NXL Commissioner as soon as possible. The NXL Commissioner has a right to modify or amend these rules even if this amendment would go against the decision originally taken."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "num": "14",
+   "title": "MISCELLANEOUS",
+   "page": 28,
+   "sections": [
+    {
+     "num": "14.1",
+     "title": "MAINTENANCE AND CLEANUP",
+     "page": 28,
+     "rules": [
+      {
+       "num": "14.1.1",
+       "page": 28,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "All persons shall adhere to the administrative rules and regulations promulgated by the promoter with respect to maintenance and cleanup of the event facility."
+        }
+       ]
+      },
+      {
+       "num": "14.1.2",
+       "page": 28,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "All persons will dispose of all trash they generate in designated trash receptacles."
+        }
+       ]
+      },
+      {
+       "num": "14.1.3",
+       "page": 28,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Teams will remove paint boxes from enclosed team pit areas."
+        }
+       ]
+      },
+      {
+       "num": "14.1.4",
+       "page": 28,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Any person that fails to adhere to rules and regulations contained in section 14.1 or promulgated by the promoter may be fined up to $250 by authorized personnel."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "14.2",
+     "title": "UNFORSEEN CIRCUMSTANSES",
+     "page": 28,
+     "rules": [
+      {
+       "num": "14.2.1",
+       "page": 28,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "In case of any unforeseen circumstances. The National X-ball league reserves the right to make any adjustments to the event."
+        }
+       ]
+      },
+      {
+       "num": "14.2.2",
+       "page": 28,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Upon the start of the first game of the event, the event has considered to have happened, and no refunds will be issued."
+        }
+       ]
+      },
+      {
+       "num": "14.2.3",
+       "page": 28,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "In the case of any unforeseen circumstances these adjustments may be made at any time but are not limited to"
+        },
+        {
+         "depth": 1,
+         "num": "14.2.3.1",
+         "text": "Game times."
+        },
+        {
+         "depth": 1,
+         "num": "14.2.3.2",
+         "text": "Mercy rule limit."
+        },
+        {
+         "depth": 1,
+         "num": "14.2.3.3",
+         "text": "Number of games played."
+        },
+        {
+         "depth": 1,
+         "num": "14.2.3.4",
+         "text": "Number of teams that advance to the next round."
+        },
+        {
+         "depth": 1,
+         "num": "14.2.3.5",
+         "text": "Adjusting the schedule."
+        }
+       ]
+      },
+      {
+       "num": "14.2.4",
+       "page": 28,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If the remainder of the tournament becomes canceled for any reason, event standings will be determined by the games that have already been played."
+        },
+        {
+         "depth": 1,
+         "num": "14.2.4.1",
+         "text": "If any points are scored in a cancelled game the game will end with the current score. If the game is a head-to-head playoff game and the score is tied, the team with the highest seed in the prelim round will win the match."
+        },
+        {
+         "depth": 1,
+         "num": "14.2.4.2",
+         "text": "If some teams have played more matches than other teams, teams who have played fewer matches will receive a tie-score for the number of matches necessary to have the same number of matches played as the team with the greatest number of matches played."
+        },
+        {
+         "depth": 1,
+         "num": "14.2.4.3",
+         "text": "If further rounds of playoffs are scheduled after the last fully or partially completed round, teams will be advanced to the next round based on the results of the last fully or partially completed round, with results of further rounds determined by teams’ placement at the end of the preliminary round."
+        },
+        {
+         "depth": 2,
+         "num": "14.2.4.3.1",
+         "text": "X-ball Match ties will score as 1-1."
+        }
+       ]
+      },
+      {
+       "num": "14.2.5",
+       "page": 28,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The Professional and Semi Professional divisions may be rescheduled to the Thursday prior to the following event."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "num": "15",
+   "title": "3v3 X-BALL Rules",
+   "page": 29,
+   "sections": [
+    {
+     "num": "15.1",
+     "title": "ROSTER",
+     "page": 29,
+     "rules": [
+      {
+       "num": "15.1.1",
+       "page": 29,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Any number of Division 3 or lower players may appear on an Amateur roster."
+        }
+       ]
+      },
+      {
+       "num": "15.1.2",
+       "page": 29,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Any number of Division 4 or lower players and up to one Division 3 player may appear on an intermediate roster."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "15.2",
+     "title": "LIMITED PAINT",
+     "page": 29,
+     "rules": [
+      {
+       "num": "15.2.1",
+       "page": 29,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Players may start each point with up to 5 pods and one loader of paintballs."
+        }
+       ]
+      },
+      {
+       "num": "15.2.2",
+       "page": 29,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Loaders must not excide a capacity of 1500ml (approximately 280 paintballs)."
+        }
+       ]
+      },
+      {
+       "num": "15.2.3",
+       "page": 29,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Pods must not excide a capacity of 800ml (approximately 140 paintballs)."
+        }
+       ]
+      },
+      {
+       "num": "15.2.4",
+       "page": 29,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Once the point starts players may switch pods between each other, i.e. load some players with more, some with less or some with no pods."
+        }
+       ]
+      },
+      {
+       "num": "15.2.5",
+       "page": 29,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Eliminated players will not be allowed to intentionally drop pods that contain any paintball on the field of play."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "15.3",
+     "title": "3V3 XBALL GAME",
+     "page": 29,
+     "rules": [
+      {
+       "num": "15.3.1",
+       "page": 29,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Game time and Mercy Limit"
+        },
+        {
+         "depth": 1,
+         "text": "Division Game Time Mercy Limit",
+         "table": true
+        },
+        {
+         "depth": 2,
+         "text": "Amateur 6 Minutes 3-point lead",
+         "table": true
+        },
+        {
+         "depth": 3,
+         "text": "Intermediate 6 Minutes 3-point lead",
+         "table": true
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "15.4",
+     "title": "3V3 X-BALL PENALTIES",
+     "page": 29,
+     "rules": [
+      {
+       "num": "15.4.1",
+       "page": 29,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The least number of players that a team can start with due to any penalties that carry over for a previous point is two."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "num": "15.5",
+     "title": "OVERTIME",
+     "page": 29,
+     "rules": [
+      {
+       "num": "15.5.1",
+       "page": 29,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Should any match be tied at the end of regulation, overtime will determine the match winner."
+        }
+       ]
+      },
+      {
+       "num": "15.5.2",
+       "page": 29,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "Teams will start the overtime period on their pit side of the field."
+        }
+       ]
+      },
+      {
+       "num": "15.5.3",
+       "page": 29,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If two teams are tied at the end of a match regulation time, a 2-minute 1v1 overtime is played."
+        }
+       ]
+      },
+      {
+       "num": "15.5.4",
+       "page": 29,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "The 1v1 will be 2-minutes and is sudden death; the first player to eliminate the opposing player or hit the buzzer at the opponent’s base will win the match."
+        }
+       ]
+      },
+      {
+       "num": "15.5.5",
+       "page": 29,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "If in case of a stalemate (expiration of game time or neither team having any active players) in the 1v1 there will be a break time of one minute and the teams must choose a different player to compete in a second 1v1."
+        }
+       ]
+      },
+      {
+       "num": "15.5.6",
+       "page": 29,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "This will be repeated until a team wins a 1v1."
+        }
+       ]
+      },
+      {
+       "num": "15.5.7",
+       "page": 29,
+       "blocks": [
+        {
+         "depth": 0,
+         "text": "No player may compete in more than one 1v1 unless every player on a team’s roster has competed in a 1v1."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "num": "16",
+   "title": "APPENDIX A FIELD SIZE AND GRID",
+   "page": 30,
+   "sections": []
+  },
+  {
+   "num": "17",
+   "title": "APPENDIX B PRELIM BRACKET STRUCTURE",
+   "page": 31,
+   "sections": []
+  }
+ ]
+}
