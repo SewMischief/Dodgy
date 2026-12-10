@@ -17,6 +17,7 @@ import PageTools from './PageTools';
 type Snapshot = Pick<Layout, 'bunkers' | 'zones' | 'marks'>;
 const snap = (l: Layout): Snapshot => ({ bunkers: l.bunkers, zones: l.zones, marks: l.marks });
 const ZONE_COLORS = ['#ffd24a', '#4ad7ff', '#ff6b9a', '#9bff6b', '#c49bff'];
+const DEAD_COLORS = ['#2b2b2b', '#4a4a4a', '#6b6b6b', '#8e8e8e'];
 
 interface Props {
   layoutId: string;
@@ -30,6 +31,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [layout, setLayout] = useState<Layout | null>(null);
   const [selected, setSelected] = useState<Selection>(null);
   const [mode, setMode] = useState<'edit' | 'zone' | 'mark'>('edit');
+  const [zoneKind, setZoneKind] = useState<'zone' | 'dead'>('zone');
+  const [sight, setSight] = useState<{ x: number; y: number } | null>(null);
   const [markLayer, setMarkLayer] = useState<MarkLayer>('lane');
   const [past, setPast] = useState<Snapshot[]>([]);
   const [future, setFuture] = useState<Snapshot[]>([]);
@@ -282,11 +285,12 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           {layout.name}
         </button>
         <div className="row gap-s">
-          <button className="btn icon" onClick={undo} disabled={past.length === 0} aria-label="Undo">↶</button>
+          <button className="btn undo-big" onClick={undo} disabled={past.length === 0} aria-label="Undo">
+            <span className="undo-arrow">↶</span> Undo
+          </button>
           <button className="btn icon" onClick={redo} disabled={future.length === 0} aria-label="Redo">↷</button>
-          <Toggle on={settings.snap} label="Snap" onClick={() => onSettings({ snap: !settings.snap })} />
-          <Toggle on={settings.mirror} label="Mirror" onClick={() => onSettings({ mirror: !settings.mirror })} />
-          <Toggle on={mode === 'zone'} label="Zone" onClick={() => { setMode(mode === 'zone' ? 'edit' : 'zone'); setSelected(null); }} />
+          <Toggle on={mode === 'zone' && zoneKind === 'zone'} label="Zone" onClick={() => { const on = mode === 'zone' && zoneKind === 'zone'; setZoneKind('zone'); setMode(on ? 'edit' : 'zone'); setSelected(null); }} />
+          <Toggle on={mode === 'zone' && zoneKind === 'dead'} label="Dead zone" onClick={() => { const on = mode === 'zone' && zoneKind === 'dead'; setZoneKind('dead'); setMode(on ? 'edit' : 'zone'); setSelected(null); }} />
           <Toggle
             on={mode === 'mark' || LAYERS.some((x) => layerShown(settings, x.id))}
             label={mode === 'mark' ? 'Done' : 'Layers'}
@@ -300,6 +304,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       </header>
 
       <div className="editor-body">
+        <div className="tray-col">
         <aside className="tray" aria-label="Bunkers">
           {trayTypes.map((t) => (
             <button key={t.id} className="tray-item" onPointerDown={(e) => onTrayDown(e, t.id)} title={t.standard}>
@@ -309,6 +314,12 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           ))}
           <p className="tray-tip muted small">Tap to add, or drag onto the field.</p>
         </aside>
+        <div className="tray-tools">
+          <Toggle on={settings.snap} label="Snap" onClick={() => onSettings({ snap: !settings.snap })} />
+          <Toggle on={settings.mirror} label="Mirror" onClick={() => onSettings({ mirror: !settings.mirror })} />
+          <Toggle on={!!sight} label="Sight" onClick={() => setSight(sight ? null : { x: 22, y: 60 })} />
+        </div>
+        </div>
 
         <main className="field-area">
           <FieldCanvas
@@ -318,6 +329,9 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             settings={settings}
             selected={selected}
             mode={mode}
+            zoneKind={zoneKind}
+            sight={sight}
+            onSightMove={(x, y) => setSight({ x, y })}
             onSelect={setSelected}
             onBunkerChange={onBunkerChange}
             onZoneMove={onZoneMove}
@@ -348,9 +362,9 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                   ))}
               </div>
               <div className="row gap-s wrap">
-                <button className="btn" onClick={() => onBunkerChange(selBunker.id, { rot: normRot(selBunker.rot - 15) }, true)}>⟲ 15°</button>
+                <button className="btn" onClick={() => onBunkerChange(selBunker.id, { rot: normRot(Math.round(selBunker.rot / 15) * 15 - 15) }, true)}>⟲ 15°</button>
                 <span className="rot-readout">{Math.round(selBunker.rot)}°</span>
-                <button className="btn" onClick={() => onBunkerChange(selBunker.id, { rot: normRot(selBunker.rot + 15) }, true)}>⟳ 15°</button>
+                <button className="btn" onClick={() => onBunkerChange(selBunker.id, { rot: normRot(Math.round(selBunker.rot / 15) * 15 + 15) }, true)}>⟳ 15°</button>
                 <button className="btn" onClick={() => onBunkerChange(selBunker.id, { rot: normRot(selBunker.rot + 90) }, true)}>90°</button>
                 <span className="spacer" />
                 <button
@@ -385,7 +399,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               <div className="row gap-s wrap">
                 <strong className="zone-name">{selZone.name}</strong>
                 <button className="btn" onClick={() => setPrompt({ kind: 'renameZone', id: selZone.id })}>Rename</button>
-                {ZONE_COLORS.map((c) => (
+                {(selZone.dead ? DEAD_COLORS : ZONE_COLORS).map((c) => (
                   <button
                     key={c}
                     className={'swatch' + (selZone.color === c ? ' on' : '')}
@@ -405,7 +419,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                   Delete zone
                 </button>
               </div>
-              <p className="muted small">Drag the zone to move it. Moves and shots logged inside it get its name.</p>
+              <p className="muted small">{selZone.dead ? 'Dead zone. ' : ''}Drag the zone to move it, or drag the white dots to stretch it. Moves and shots logged inside it get its name.</p>
             </div>
           )}
 
@@ -460,11 +474,14 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       )}
       {prompt?.kind === 'zoneName' && (
         <TextPrompt
-          title="Name this zone"
-          placeholder="e.g. Gateway"
-          okLabel="Add zone"
+          title={zoneKind === 'dead' ? 'Name this dead zone' : 'Name this zone'}
+          placeholder={zoneKind === 'dead' ? 'e.g. No-go corner' : 'e.g. Gateway'}
+          okLabel={zoneKind === 'dead' ? 'Add dead zone' : 'Add zone'}
           onOk={(v) => {
-            const z: Zone = { id: newId(), name: v.trim() || 'Zone', points: prompt.points, color: ZONE_COLORS[layout.zones.length % ZONE_COLORS.length] };
+            const dead = zoneKind === 'dead';
+            const z: Zone = dead
+              ? { id: newId(), name: v.trim() || 'Dead zone', points: prompt.points, color: DEAD_COLORS[0], dead: true }
+              : { id: newId(), name: v.trim() || 'Zone', points: prompt.points, color: ZONE_COLORS[layout.zones.length % ZONE_COLORS.length] };
             commit((l) => ({ ...l, zones: [...l.zones, z] }));
             setPrompt(null);
           }}

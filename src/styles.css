@@ -451,3 +451,60 @@ html[data-look='candy'] .brand h1 { color: #ff5fa2; text-shadow: 2px 2px 0 #8a7d
 html:not([data-look='standard']) .reader { background: var(--panel); }
 html:not([data-look='standard']) .num input { background: var(--input-bg); color: var(--text); }
 html[data-tone='light'] .overlay-loading { color: #fff; }
+
+/* Editor: Snap and Mirror sit under the bunker list; Undo is big. */
+.tray-col { display: flex; flex-direction: column; flex: none; min-height: 0; background: var(--panel); border-right: 1px solid var(--line); }
+.tray-col .tray { flex: 1; min-height: 0; border-right: 0; padding-bottom: 8px; }
+.tray-tools { display: grid; gap: 6px; padding: 8px 6px calc(var(--safe-bottom) + 10px); border-top: 1px solid var(--line); width: 112px; }
+.tray-tools .btn { min-height: 48px; padding: 0 8px; justify-content: center; font-size: 15px; }
+.btn.undo-big { min-height: 60px; min-width: 120px; font-size: 20px; font-weight: 800; display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; }
+.undo-arrow { font-size: 32px; line-height: 1; }
+@media (max-width: 700px) { .tray-tools { width: 84px; } }
+
+/* ---------- 3D: themed Move stick and height wheel ---------- */
+.stick-arrow { position: absolute; font-size: 12px; color: #ffffff80; pointer-events: none; line-height: 1; }
+.stick-arrow.up { top: 10px; } .stick-arrow.down { bottom: 10px; }
+.stick-arrow.left { left: 12px; } .stick-arrow.right { right: 12px; }
+.stick-knob { display: grid; place-items: center; font-size: 30px; }
+html:not([data-look='standard']) .stick {
+  background: radial-gradient(circle, #ffffff22 0 38%, transparent 39%), radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--accent-2) 45%, #0000), #0005);
+  border: 4px solid color-mix(in srgb, var(--accent-2) 80%, #fff);
+  box-shadow: 0 6px 18px #0005, inset 0 0 0 6px #ffffff18;
+}
+html:not([data-look='standard']) .stick-knob {
+  background: radial-gradient(circle at 35% 30%, #ffffffaa 0 18%, transparent 40%), var(--accent);
+  border: 3px solid #fff; box-shadow: 0 5px 0 color-mix(in srgb, var(--accent) 60%, #000), 0 8px 16px #0006;
+}
+html:not([data-look='standard']) .stick-knob::after { font-size: 28px; filter: drop-shadow(0 1px 1px #0006); }
+html[data-look='cozy'] .stick-knob::after { content: '🌼'; }
+html[data-look='woodsy'] .stick-knob::after { content: '🌲'; }
+html[data-look='chill'] .stick-knob::after { content: '❄️'; }
+html[data-look='beach'] .stick-knob::after { content: '🌴'; }
+html[data-look='candy'] .stick-knob::after { content: '🍬'; }
+
+.eye { display: none; }
+.hwheel {
+  position: absolute; left: 206px; bottom: calc(var(--safe-bottom) + 18px); width: 70px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+.hwheel-value {
+  background: var(--accent); color: #fff; font-weight: 800; font-size: 14px; padding: 6px 8px; border-radius: 12px;
+  white-space: nowrap; box-shadow: 0 2px 8px #0008; font-variant-numeric: tabular-nums;
+}
+.hwheel-drum {
+  position: relative; width: 58px; height: 150px; border-radius: 29px; touch-action: none; cursor: ns-resize;
+  border: 2px solid #ffffffaa; box-shadow: inset 0 14px 14px -6px #000a, inset 0 -14px 14px -6px #000a, 0 4px 12px #0007;
+  background-color: #1b2733;
+  background-image: repeating-linear-gradient(180deg, #ffffff55 0 3px, transparent 3px 14px);
+}
+html:not([data-look='standard']) .hwheel-drum {
+  border-color: color-mix(in srgb, var(--accent-2) 80%, #fff);
+  background-color: color-mix(in srgb, var(--accent-2) 55%, #000);
+}
+.hwheel-hint { position: absolute; left: 50%; transform: translateX(-50%); font-size: 11px; color: #ffffffcc; pointer-events: none; }
+.hwheel-hint.up { top: 6px; } .hwheel-hint.down { bottom: 6px; }
+.hwheel-label { font-size: 12px; font-weight: 800; color: #fff; text-shadow: 0 1px 3px #000; white-space: nowrap; }
+.v3-panel { left: 296px; right: 230px; transform: none; max-width: none; }
+@media (min-width: 1400px) { .v3-panel { left: 50%; right: auto; transform: translateX(-50%); max-width: calc(100% - 600px); } }
+@media (max-width: 700px) { .hwheel { left: 160px; } .v3-panel { left: 240px; } }
+.zoom-badge { position: absolute; right: 14px; top: calc(var(--safe-top) + 74px); background: #0b1d2acc; font-weight: 800; font-variant-numeric: tabular-nums; }

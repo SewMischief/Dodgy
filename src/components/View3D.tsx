@@ -4,7 +4,7 @@ import type { BunkerType, Layout, Mark, MarkLayer, Settings } from '../lib/types
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { buildFieldScene, toWorld } from '../lib/scene3d';
 import { makeSolids, pushOut } from '../lib/collide';
-import { disposeFigure, eyeFor, makeFigure, type Pose } from '../lib/figure3d';
+import { POSE_CYCLE, POSE_NAME, disposeFigure, eyeFor, makeFigure, type Pose } from '../lib/figure3d';
 import { footprintRadius, palette, typeById } from '../lib/library';
 import { LAYERS, formatDates, layerInfo } from '../lib/marks';
 import { framePicture } from '../lib/picture';
@@ -27,6 +27,9 @@ interface Props {
 const BIRDS_EYE_HEIGHT = 150;
 const MIN_EYE = 0.5;
 const MAX_EYE = 20;
+const BASE_FOV = 70;
+/** Pinch zoom reaches 10x, about triple a normal camera zoom. */
+const MAX_ZOOM = 10;
 // Full push on the stick crosses the whole 150 ft field in 4 seconds; a small push creeps.
 const SPEED = FIELD_LENGTH / 4;
 
@@ -34,7 +37,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   const hostRef = useRef<HTMLDivElement>(null);
   const miniRef = useRef<HTMLCanvasElement>(null);
   const stickRef = useRef<HTMLDivElement>(null);
-  const [eye, setEye] = useState(settings.eyeHeight);
+  // Every visit starts at standing eye height.
+  const [eye, setEye] = useState(() => eyeFor(settings.personHeight, 'standing'));
   const [shadows, setShadows] = useState(look.shadows || settings.shadows);
   const [stick, setStick] = useState({ x: 0, y: 0 });
   const [error, setError] = useState('');
@@ -45,13 +49,23 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     // Face the far end of the field from where you stand.
     yaw: start.x < FIELD_LENGTH / 2 ? -Math.PI / 2 : Math.PI / 2,
     pitch: 0,
-    eye: settings.eyeHeight,
+    eye: eyeFor(settings.personHeight, 'standing'),
+    eyeTarget: eyeFor(settings.personHeight, 'standing'),
     move: { x: 0, y: 0 },
     keys: new Set<string>(),
     birdsEye: false,
     ground: null as null | { x: number; z: number },
     paused: false,
+    zoom: 1,
+    // Pinch zoom in log space: raw finger amount, the rubber-banded target, and a springy current value.
+    zoomRaw: 0,
+    zoomGoal: 0,
+    zoomLog: 0,
+    zoomVel: 0,
   });
+  const [zoom, setZoom] = useState(1);
+  const setZoomLive = useRef<(z: number) => void>(() => {});
+  setZoomLive.current = setZoom;
   const [birdsEye, setBirdsEye] = useState(false);
   const toggleBirdsEye = () => {
     const s = state.current;
@@ -109,6 +123,17 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     if (person.shown) placeFigure(next, true);
   };
 
+  /** Holding on the player steps them through stand, crouch, kneel and prone. */
+  const holdPose = useRef<() => void>(() => {});
+  holdPose.current = () => {
+    const pose = POSE_CYCLE[(POSE_CYCLE.indexOf(person.pose) + 1) % POSE_CYCLE.length];
+    const next = { ...person, pose };
+    setPerson(next);
+    placeFigure(next, true);
+    setBusy(POSE_NAME[pose]);
+    setTimeout(() => setBusy(''), 900);
+  };
+
   const changeHeight = (d: number) => {
     const height = Math.round(Math.max(4.5, Math.min(7.5, person.height + d)) * 12) / 12;
     const next = { ...person, height };
@@ -149,7 +174,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     host.appendChild(renderer.domElement);
     renderer.domElement.style.touchAction = 'none';
 
-    const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 5000);
+    const camera = new THREE.PerspectiveCamera(BASE_FOV, 1, 0.1, 5000);
     camera.rotation.order = 'YXZ';
     const world = buildFieldScene(layout, library, renderer);
     const solids = makeSolids(layout.bunkers, library);
@@ -172,19 +197,92 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     // Look around by dragging anywhere on the view.
     const drags = new Map<number, { x: number; y: number }>();
     const el = renderer.domElement;
+    // Grab the player figure: drag to move, hold to change pose.
+    const gray = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+    const gPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const gPt = new THREE.Vector3();
+    const aim = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      gray.setFromCamera(ndc, camera);
+    };
+    const capture = (id: number) => {
+      try {
+        el.setPointerCapture(id);
+      } catch {
+        /* pointer already gone */
+      }
+    };
+    let grab: null | { id: number; x: number; y: number; moved: boolean; timer: number } = null;
+    const holdStep = () => {
+      if (!grab || grab.moved) return;
+      holdPose.current();
+      grab.timer = window.setTimeout(holdStep, 900);
+    };
     const down = (e: PointerEvent) => {
+      const fig = figureRef.current;
+      if (fig && !grab && drags.size === 0) {
+        aim(e);
+        if (gray.intersectObject(fig, true).length) {
+          grab = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, timer: window.setTimeout(holdStep, 550) };
+          capture(e.pointerId);
+          return;
+        }
+      }
       drags.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      el.setPointerCapture(e.pointerId);
+      capture(e.pointerId);
     };
     const move = (e: PointerEvent) => {
+      if (grab && grab.id === e.pointerId) {
+        if (!grab.moved && Math.hypot(e.clientX - grab.x, e.clientY - grab.y) > 10) {
+          grab.moved = true;
+          clearTimeout(grab.timer);
+        }
+        const fig = figureRef.current;
+        if (grab.moved && fig) {
+          aim(e);
+          if (gray.ray.intersectPlane(gPlane, gPt)) {
+            fig.position.x = Math.max(-FIELD_LENGTH / 2, Math.min(FIELD_LENGTH / 2, gPt.x));
+            fig.position.z = Math.max(-FIELD_WIDTH / 2, Math.min(FIELD_WIDTH / 2, gPt.z));
+          }
+        }
+        return;
+      }
       const p = drags.get(e.pointerId);
       if (!p) return;
       const s = state.current;
-      s.yaw -= (e.clientX - p.x) * 0.005;
-      s.pitch = Math.max(-1.45, Math.min(1.45, s.pitch - (e.clientY - p.y) * 0.005));
+      if (drags.size === 2) {
+        // Pinch to zoom, like binoculars: up to 10x.
+        const [a, b] = [...drags.entries()];
+        const other = a[0] === e.pointerId ? b[1] : a[1];
+        const before = Math.hypot(p.x - other.x, p.y - other.y);
+        const after = Math.hypot(e.clientX - other.x, e.clientY - other.y);
+        if (before > 10 && after > 10) {
+          s.zoomRaw += Math.log(after / before);
+          s.zoomGoal = rubber(s.zoomRaw);
+        }
+        drags.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        return;
+      }
+      s.yaw -= ((e.clientX - p.x) * 0.005) / s.zoom;
+      s.pitch = Math.max(-1.45, Math.min(1.45, s.pitch - ((e.clientY - p.y) * 0.005) / s.zoom));
       drags.set(e.pointerId, { x: e.clientX, y: e.clientY });
     };
-    const up = (e: PointerEvent) => drags.delete(e.pointerId);
+    const up = (e: PointerEvent) => {
+      if (drags.size === 2 && drags.has(e.pointerId)) {
+        // Let go of a pinch past the limits: spring back softly.
+        const s = state.current;
+        s.zoomRaw = Math.max(0, Math.min(Math.log(MAX_ZOOM), s.zoomRaw));
+        s.zoomGoal = s.zoomRaw;
+      }
+      if (grab && grab.id === e.pointerId) {
+        clearTimeout(grab.timer);
+        grab = null;
+        return;
+      }
+      drags.delete(e.pointerId);
+    };
     el.addEventListener('pointerdown', down);
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', up);
@@ -199,6 +297,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     let last = performance.now();
     const fwd = new THREE.Vector3();
     const right = new THREE.Vector3();
+    let lastZoomShown = 1;
     const tick = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
@@ -229,6 +328,30 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         s.pos.x = lim(s.pos.x, FIELD_LENGTH / 2 + 30);
         s.pos.z = lim(s.pos.z, FIELD_WIDTH / 2 + 30);
       }
+      // Springy zoom: eases toward the goal with a soft bounce.
+      if (Math.abs(s.zoomGoal - s.zoomLog) > 0.0005 || Math.abs(s.zoomVel) > 0.0005) {
+        // Small fixed steps keep the spring steady even when frames are slow.
+        const n = Math.ceil(dt / 0.004);
+        for (let i = 0; i < n; i++) {
+          const acc = 160 * (s.zoomGoal - s.zoomLog) - 17 * s.zoomVel;
+          s.zoomVel += acc * (dt / n);
+          s.zoomLog += s.zoomVel * (dt / n);
+        }
+        s.zoom = Math.exp(s.zoomLog);
+        const shown = Math.round(Math.max(1, s.zoom) * 10) / 10;
+        if (shown !== lastZoomShown) {
+          lastZoomShown = shown;
+          setZoomLive.current(shown);
+        }
+      }
+      const fov = (2 * Math.atan(Math.tan(((BASE_FOV / 2) * Math.PI) / 180) / s.zoom) * 180) / Math.PI;
+      if (Math.abs(camera.fov - fov) > 0.01) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+      // Height changes glide rather than jump.
+      if (Math.abs(s.eyeTarget - s.eye) > 0.01) s.eye += (s.eyeTarget - s.eye) * Math.min(1, dt * 7);
+      else s.eye = s.eyeTarget;
       if (s.birdsEye) {
         // Straight above the field, looking down, the length of the field across the screen.
         camera.position.set(s.pos.x, BIRDS_EYE_HEIGHT, s.pos.z);
@@ -362,7 +485,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
 
   const here = () => {
     const s = state.current;
-    const p = s.birdsEye && s.ground ? s.ground : s.pos;
+    // Right where the camera is (in Bird's-eye, the spot under the camera).
+    const p = s.pos;
     return { x: Math.round((p.x + FIELD_LENGTH / 2) * 10) / 10, y: Math.round((p.z + FIELD_WIDTH / 2) * 10) / 10 };
   };
 
@@ -390,7 +514,9 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       setTimeout(() => setBusy(''), 1600);
       return;
     }
-    const points = [...draft.points, p.x, p.y];
+    // Lanes and bounce shots start where the camera is when you add the first point.
+    const startPts = draft.layer !== 'breakout' && draft.points.length === 2 ? [here().x, here().y] : draft.points;
+    const points = [...startPts, p.x, p.y];
     const n = points.length / 2;
     if ((draft.layer === 'lane' && n >= 2) || (draft.layer === 'bounce' && n >= 3)) finishMark(points, draft.layer);
     else setDraft({ ...draft, points });
@@ -440,7 +566,15 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   const changeEye = (v: number) => {
     const e = Math.round(Math.max(MIN_EYE, Math.min(MAX_EYE, v)) * 10) / 10;
     setEye(e);
-    state.current.eye = e;
+    state.current.eyeTarget = e;
+  };
+
+  /** Flick up: straight to 20 ft. Flick down: step to stand, then kneel, then prone. */
+  const flickEye = (dir: 1 | -1, from: number) => {
+    if (dir > 0) return changeEye(MAX_EYE);
+    const h = person.height;
+    const stops = [eyeFor(h, 'standing'), eyeFor(h, 'kneeling'), eyeFor(h, 'prone')];
+    changeEye(stops.find((v) => v < from - 0.15) ?? stops[2]);
   };
 
   return (
@@ -492,19 +626,35 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         onPointerUp={stickEnd}
         onPointerCancel={stickEnd}
       >
+        <span className="stick-arrow up">▲</span>
+        <span className="stick-arrow down">▼</span>
+        <span className="stick-arrow left">◀</span>
+        <span className="stick-arrow right">▶</span>
         <div className="stick-knob" style={{ transform: `translate(${stick.x * 45}px, ${stick.y * 45}px)` }} />
         <span className="stick-label">Move</span>
       </div>
 
-      <EyeRuler value={eye} onChange={changeEye} />
+      <HeightWheel value={eye} height={person.height} onChange={changeEye} onFlick={flickEye} />
 
+      {zoom > 1.05 && (
+        <button
+          className="btn zoom-badge"
+          onClick={() => {
+            const s = state.current;
+            s.zoomRaw = 0;
+            s.zoomGoal = 0;
+          }}
+        >
+          {zoom.toFixed(1)}× · back to 1×
+        </button>
+      )}
       <canvas ref={miniRef} className="minimap" />
       <div className="v3-panel">
         <div className="v3-row">
           <span className="v3-label">Player</span>
-          {(['standing', 'kneeling', 'prone'] as Pose[]).map((p) => (
+          {POSE_CYCLE.map((p) => (
             <button key={p} className={'btn seg' + (person.pose === p ? ' on' : '')} onClick={() => choosePose(p)}>
-              {p === 'standing' ? 'Stand' : p === 'kneeling' ? 'Kneel' : 'Prone'}
+              {POSE_NAME[p]}
             </button>
           ))}
           <button className="btn icon" onClick={() => changeHeight(-1 / 12)} aria-label="Shorter">−</button>
@@ -551,7 +701,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       </div>
       {draft && draft.layer !== 'breakout' && <div className="crosshair" />}
       {busy && <div className="v3-toast">{busy}</div>}
-      <div className="v3-hint">Drag to look around · tap the map to jump</div>
+      <div className="v3-hint">{person.shown ? 'Drag the player to move them · hold on them to change pose' : 'Drag to look around · tap the map to jump'}</div>
     </div>
   );
 }
@@ -561,44 +711,85 @@ function feetInches(h: number): string {
   return `${Math.floor(total / 12)}' ${total % 12}"`;
 }
 
-/** Vertical height line with a small number at every foot. */
-function EyeRuler({ value, onChange }: { value: number; onChange: (v: number) => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const dragging = useRef(false);
-  const at = (clientY: number) => {
-    const r = ref.current!.getBoundingClientRect();
-    const f = 1 - (clientY - r.top) / r.height;
-    onChange(MIN_EYE + f * (MAX_EYE - MIN_EYE));
+/** Past the zoom limits, the pinch keeps moving but with growing resistance (log zoom). */
+function rubber(raw: number): number {
+  const max = Math.log(MAX_ZOOM);
+  const band = (over: number) => 0.35 * (1 - 1 / (1 + over / 0.35));
+  if (raw < 0) return -band(-raw);
+  if (raw > max) return max + band(raw - max);
+  return raw;
+}
+
+/**
+ * Height wheel beside the Move stick. Roll it to rise or sink gradually.
+ * A quick flick up jumps to 20 ft; a quick flick down steps to stand, then kneel, then prone.
+ */
+function HeightWheel({ value, height, onChange, onFlick }: { value: number; height: number; onChange: (v: number) => void; onFlick: (dir: 1 | -1, from: number) => void }) {
+  const [spin, setSpin] = useState(0);
+  const g = useRef<null | { id: number; startVal: number; startY: number; t0: number; val: number; lastY: number; samples: Array<{ y: number; t: number }> }>(null);
+  const stop = (v: number) => {
+    const near = (a: number) => Math.abs(v - a) < 0.2;
+    if (near(eyeFor(height, 'standing'))) return 'Stand';
+    if (near(eyeFor(height, 'crouch'))) return 'Crouch';
+    if (near(eyeFor(height, 'kneeling'))) return 'Kneel';
+    if (near(eyeFor(height, 'prone'))) return 'Prone';
+    if (v >= MAX_EYE - 0.05) return 'Top';
+    return 'Eye height';
   };
-  const pct = (v: number) => ((v - MIN_EYE) / (MAX_EYE - MIN_EYE)) * 100;
-  const ticks = [];
-  for (let ft = 1; ft <= MAX_EYE; ft++) {
-    ticks.push(
-      <div key={ft} className="tick" style={{ bottom: pct(ft) + '%' }}>
-        <span>{ft}</span>
-      </div>,
-    );
-  }
+  const end = (e: React.PointerEvent) => {
+    const d = g.current;
+    if (!d || d.id !== e.pointerId) return;
+    g.current = null;
+    const now = performance.now();
+    // A short, quick swipe is a flick.
+    const total = d.startY - e.clientY;
+    if (now - d.t0 < 260 && Math.abs(total) > 24) return onFlick(total > 0 ? 1 : -1, d.startVal);
+    const recent = d.samples.filter((p) => now - p.t < 110);
+    if (recent.length >= 2) {
+      const a = recent[0];
+      const b = recent[recent.length - 1];
+      const v = (a.y - b.y) / Math.max(1, b.t - a.t); // px per ms, up is positive
+      const travel = Math.abs(a.y - b.y);
+      if (Math.abs(v) > 0.6 && travel > 12) onFlick(v > 0 ? 1 : -1, d.startVal);
+    }
+  };
   return (
-    <div className="eye">
-      <div className="eye-label">Eye height</div>
+    <div className="hwheel">
+      <div className="hwheel-value">{value.toFixed(1)} ft</div>
       <div
-        ref={ref}
-        className="eye-track"
+        className="hwheel-drum"
+        style={{ backgroundPositionY: spin + 'px' }}
         onPointerDown={(e) => {
-          dragging.current = true;
-          (e.target as HTMLElement).setPointerCapture(e.pointerId);
-          at(e.clientY);
+          try {
+            (e.target as HTMLElement).setPointerCapture(e.pointerId);
+          } catch {
+            /* pointer already gone */
+          }
+          g.current = { id: e.pointerId, startVal: value, startY: e.clientY, t0: performance.now(), val: value, lastY: e.clientY, samples: [{ y: e.clientY, t: performance.now() }] };
         }}
-        onPointerMove={(e) => dragging.current && at(e.clientY)}
-        onPointerUp={() => (dragging.current = false)}
-        onPointerCancel={() => (dragging.current = false)}
+        onPointerMove={(e) => {
+          const d = g.current;
+          if (!d || d.id !== e.pointerId) return;
+          const dy = d.lastY - e.clientY;
+          d.lastY = e.clientY;
+          d.samples.push({ y: e.clientY, t: performance.now() });
+          if (d.samples.length > 12) d.samples.shift();
+          d.val = Math.max(MIN_EYE, Math.min(MAX_EYE, d.val + dy * 0.06));
+          setSpin((s) => s - dy);
+          onChange(d.val);
+        }}
+        onPointerUp={end}
+        onPointerCancel={end}
+        role="slider"
+        aria-label="Eye height"
+        aria-valuemin={MIN_EYE}
+        aria-valuemax={MAX_EYE}
+        aria-valuenow={value}
       >
-        {ticks}
-        <div className="eye-thumb" style={{ bottom: pct(value) + '%' }}>
-          {value.toFixed(1)} ft
-        </div>
+        <span className="hwheel-hint up">▲</span>
+        <span className="hwheel-hint down">▼</span>
       </div>
+      <div className="hwheel-label">{stop(value)}</div>
     </div>
   );
 }

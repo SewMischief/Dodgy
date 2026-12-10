@@ -148,7 +148,7 @@ function insetTriangle(t: BunkerType, r: number): Array<[number, number]> {
 function latheCylinder(r: number, h: number, roundTop = false): THREE.BufferGeometry {
   const e = Math.min(r * 0.25, h * 0.15, 0.6);
   // Can: soft, slightly domed top with a rounded rim (renders). Pin: a full round top.
-  const dome = roundTop ? r : Math.min(r * 0.4, h * 0.12);
+  const dome = roundTop ? r * 0.32 : Math.min(r * 0.4, h * 0.12);
   const pts: THREE.Vector2[] = [new THREE.Vector2(0, 0)];
   for (let i = 0; i <= 8; i++) {
     const a = -Math.PI / 2 + (Math.PI / 2) * (i / 8);
@@ -169,9 +169,21 @@ function baseGeometry(t: BunkerType): THREE.BufferGeometry {
     case 'cylinder':
       return latheCylinder(L / 2, H, !!t.plain);
     case 'beam': {
-      // A long tube with rounded ends.
+      // A long tube with flat ends and softly rounded rims (renders), not a capsule.
       const r = Math.min(H, W) / 2;
-      const g = new THREE.CapsuleGeometry(r, Math.max(0.1, L - 2 * r), 12, 32);
+      const e = Math.min(r * 0.45, 0.55);
+      const pts: THREE.Vector2[] = [new THREE.Vector2(0, 0)];
+      for (let i = 0; i <= 8; i++) {
+        const a = -Math.PI / 2 + (Math.PI / 2) * (i / 8);
+        pts.push(new THREE.Vector2(r - e + Math.cos(a) * e, e + Math.sin(a) * e));
+      }
+      for (let i = 0; i <= 8; i++) {
+        const a = (Math.PI / 2) * (i / 8);
+        pts.push(new THREE.Vector2(r - e + Math.cos(a) * e, L - e + Math.sin(a) * e));
+      }
+      pts.push(new THREE.Vector2(0, L));
+      const g = new THREE.LatheGeometry(pts, 40);
+      g.translate(0, -L / 2, 0);
       g.rotateZ(Math.PI / 2);
       g.translate(0, r, 0);
       return g;
@@ -190,7 +202,7 @@ function baseGeometry(t: BunkerType): THREE.BufferGeometry {
       const base = H * 0.58;
       const r = roundness(L, base, W);
       const tabL = Math.min(L * 0.36, 3);
-      const rb = roundness(tabL, W);
+      const rb = roundness(tabL, H, W) * 0.8;
       const low = puff(roundedHull(boxCorners(L, base, W, r), r), puffAmount(L, base, W));
       const tab = puff(roundedHull(boxCorners(tabL, H, W, rb), rb), puffAmount(tabL, H, W));
       const g = mergeGeometries([low, tab])!;
@@ -234,6 +246,14 @@ function baseGeometry(t: BunkerType): THREE.BufferGeometry {
       const g = mergeGeometries([a, b])!;
       a.dispose();
       b.dispose();
+      // Arms lean in toward the top, so the arm ends and sides are slanted (renders).
+      const pos = g.getAttribute('position');
+      for (let i = 0; i < pos.count; i++) {
+        const k = 1 - 0.2 * Math.max(0, pos.getY(i)) / H;
+        pos.setX(i, pos.getX(i) * k);
+        pos.setZ(i, pos.getZ(i) * k);
+      }
+      g.computeVertexNormals();
       return g;
     }
   }
@@ -355,7 +375,8 @@ function paint(geo: THREE.BufferGeometry, t: BunkerType, o: Orientation): THREE.
   const info = new Float32Array(n * 4);
   const side = new Float32Array(n);
   // A can lying on its side keeps its blue top on one end (renders).
-  const cap = !hasCap(t) ? 0 : t.shape === 'cylinder' && o === 'lying' ? 2 : 1;
+  const band = t.shape === 'wing' || t.shape === 'giantwedge' || t.shape === 'wall';
+  const cap = !hasCap(t) ? 0 : band && o !== 'onEnd' ? 3 : t.shape === 'cylinder' && o === 'lying' ? 2 : 1;
   const end = endPanel(t, o);
   for (let i = 0; i < n; i++) info.set([cap, H, 0, end], i * 4);
   geo.setAttribute('aBunker', new THREE.BufferAttribute(info, 4));
@@ -409,13 +430,15 @@ varying vec2 vCap;`,
 {
   vec3 n = normalize(vObjN);
   // A soft but clear seam where the top panel meets the sides.
-  float top = vCap.x > 1.5 ? smoothstep(0.5, 0.6, n.z) : vCap.x * smoothstep(0.5, 0.6, n.y);
+  // 3 = band: everything but the two long profile sides (wedges, giant wedge, mini wall in the renders).
+  float top = vCap.x > 2.5 ? (1.0 - smoothstep(0.55, 0.65, abs(n.z))) * (1.0 - step(0.9, -n.y))
+    : vCap.x > 1.5 ? smoothstep(0.5, 0.6, n.z) : vCap.x * smoothstep(0.5, 0.6, n.y);
   float end = step(vCap.y, abs(vObjX)) * smoothstep(0.55, 0.65, abs(n.x));
   diffuseColor.rgb = mix(uBody, uCapColor, max(top, end));
 }`,
       );
   };
-  mat.customProgramCacheKey = () => 'dodgy-bunker-v2';
+  mat.customProgramCacheKey = () => 'dodgy-bunker-v3';
   return mat;
 }
 

@@ -65,6 +65,8 @@ export interface Zone {
   name: string;
   points: number[]; // flat [x1, y1, x2, y2, ...] in feet
   color: string;
+  /** A dead zone: drawn and used like a zone, but always in grays. */
+  dead?: boolean;
 }
 
 /** Field walk layers, saved with the layout and shared by all staff. */
