@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import type { BunkerType, Layout, Settings } from '../lib/types';
+import type { BunkerType, Layout, Mark, MarkLayer, Settings } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { buildFieldScene, toWorld } from '../lib/scene3d';
 import { makeSolids, pushOut } from '../lib/collide';
 import { disposeFigure, eyeFor, makeFigure, type Pose } from '../lib/figure3d';
 import { footprintRadius, palette, typeById } from '../lib/library';
+import { LAYERS, formatDates, layerInfo } from '../lib/marks';
+import { framePicture } from '../lib/picture';
+import { look } from '../lib/look';
+import { dataUrlToFile, safeFileName, shareFiles } from '../lib/share';
+import { newId } from '../lib/store';
 
 interface Props {
   layout: Layout;
@@ -14,6 +19,8 @@ interface Props {
   settings: Settings;
   onSettings: (p: Partial<Settings>) => void;
   onClose: () => void;
+  /** Saves a mark drawn while walking the field. */
+  onAddMark?: (m: Mark) => void;
 }
 
 const BIRDS_EYE_HEIGHT = 150;
@@ -22,12 +29,12 @@ const MAX_EYE = 20;
 // Full push on the stick crosses the whole 150 ft field in 4 seconds; a small push creeps.
 const SPEED = FIELD_LENGTH / 4;
 
-export default function View3D({ layout, library, start, settings, onSettings, onClose }: Props) {
+export default function View3D({ layout, library, start, settings, onSettings, onClose, onAddMark }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const miniRef = useRef<HTMLCanvasElement>(null);
   const stickRef = useRef<HTMLDivElement>(null);
   const [eye, setEye] = useState(settings.eyeHeight);
-  const [shadows, setShadows] = useState(settings.shadows);
+  const [shadows, setShadows] = useState(look.shadows || settings.shadows);
   const [stick, setStick] = useState({ x: 0, y: 0 });
   const [error, setError] = useState('');
 
@@ -42,6 +49,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     keys: new Set<string>(),
     birdsEye: false,
     ground: null as null | { x: number; z: number },
+    paused: false,
   });
   const [birdsEye, setBirdsEye] = useState(false);
   const toggleBirdsEye = () => {
@@ -59,6 +67,12 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   const shadowFn = useRef<(on: boolean) => void>(() => {});
   const sceneRef = useRef<THREE.Scene | null>(null);
   const figureRef = useRef<THREE.Group | null>(null);
+  const worldRef = useRef<ReturnType<typeof buildFieldScene> | null>(null);
+  const pickRef = useRef<() => { x: number; y: number } | null>(() => null);
+  const shotRef = useRef<() => string | null>(() => null);
+  const [shown, setShown] = useState<Partial<Record<MarkLayer, boolean>>>(settings.layers ?? {});
+  const [draft, setDraft] = useState<{ layer: MarkLayer; points: number[] } | null>(null);
+  const [busy, setBusy] = useState('');
   const [person, setPerson] = useState<{ height: number; pose: Pose; shown: boolean }>({ height: settings.personHeight, pose: 'standing', shown: false });
 
   /** Puts the player figure a few steps in front of you, facing the way you face. */
@@ -129,7 +143,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.NeutralToneMapping;
-    renderer.toneMappingExposure = 0.85;
+    renderer.toneMappingExposure = look.exposure;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     host.appendChild(renderer.domElement);
     renderer.domElement.style.touchAction = 'none';
@@ -138,9 +152,10 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     camera.rotation.order = 'YXZ';
     const world = buildFieldScene(layout, library, renderer);
     const solids = makeSolids(layout.bunkers, library);
-    world.setShadows(settings.shadows, renderer);
+    world.setShadows(look.shadows || settings.shadows, renderer);
     shadowFn.current = (on) => world.setShadows(on, renderer);
     sceneRef.current = world.scene;
+    worldRef.current = world;
 
     const resize = () => {
       const w = host.clientWidth;
@@ -221,8 +236,10 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         camera.position.set(s.pos.x, s.eye, s.pos.z);
         camera.rotation.set(s.pitch, s.yaw, 0);
       }
-      renderer.render(world.scene, camera);
-      drawMini();
+      if (!s.paused) {
+        renderer.render(world.scene, camera);
+        drawMini();
+      }
       raf = requestAnimationFrame(tick);
     };
 
@@ -239,7 +256,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     const k = MW / FIELD_LENGTH;
     const drawMini = () => {
       mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      mctx.fillStyle = '#2f7d3c';
+      mctx.fillStyle = look.field2d;
       mctx.fillRect(0, 0, MW, MH);
       mctx.strokeStyle = '#ffffff80';
       mctx.lineWidth = 1;
@@ -278,8 +295,35 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     };
     mini.addEventListener('pointerdown', miniTap);
 
+    // Where the middle of the screen points on the field (a bunker or the ground).
+    const ray = new THREE.Raycaster();
+    const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const hitPt = new THREE.Vector3();
+    pickRef.current = () => {
+      ray.setFromCamera(new THREE.Vector2(0, 0), camera);
+      const hits = ray.intersectObjects(world.pickables, false);
+      let p: THREE.Vector3 | null = hits.length ? hits[0].point : null;
+      if (!p && ray.ray.intersectPlane(groundPlane, hitPt)) p = hitPt;
+      if (!p) return null;
+      const fx = p.x + FIELD_LENGTH / 2;
+      const fy = p.z + FIELD_WIDTH / 2;
+      if (fx < -20 || fx > FIELD_LENGTH + 20 || fy < -20 || fy > FIELD_WIDTH + 20) return null;
+      return { x: Math.round(fx * 10) / 10, y: Math.round(fy * 10) / 10 };
+    };
+    shotRef.current = () => {
+      try {
+        renderer.render(world.scene, camera);
+        return renderer.domElement.toDataURL('image/png');
+      } catch {
+        return null;
+      }
+    };
+
     raf = requestAnimationFrame(tick);
     return () => {
+      worldRef.current = null;
+      pickRef.current = () => null;
+      shotRef.current = () => null;
       cancelAnimationFrame(raf);
       ro.disconnect();
       window.removeEventListener('keydown', keyDown);
@@ -298,6 +342,78 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     // Built once per opening; the layout does not change while 3D is open.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Zones and field walk marks, redrawn when they change.
+  useEffect(() => {
+    const w = worldRef.current;
+    if (!w) return;
+    const marks = [...(layout.marks ?? [])];
+    if (draft && draft.points.length >= 4) marks.push({ id: 'draft', layer: draft.layer, points: draft.points });
+    const show = draft ? { ...shown, [draft.layer]: true } : shown;
+    w.setOverlays(layout.zones, marks, show);
+  }, [layout.zones, layout.marks, shown, draft]);
+
+  const toggleLayer = (id: MarkLayer) => {
+    const next = { ...shown, [id]: !shown[id] };
+    setShown(next);
+    onSettings({ layers: next });
+  };
+
+  const here = () => {
+    const s = state.current;
+    const p = s.birdsEye && s.ground ? s.ground : s.pos;
+    return { x: Math.round((p.x + FIELD_LENGTH / 2) * 10) / 10, y: Math.round((p.z + FIELD_WIDTH / 2) * 10) / 10 };
+  };
+
+  /** Starts a mark where you stand. */
+  const startMark = (layer: MarkLayer) => {
+    const h = here();
+    setDraft({ layer, points: [h.x, h.y] });
+    if (!shown[layer]) toggleLayer(layer);
+  };
+
+  const finishMark = (points: number[], layer: MarkLayer) => {
+    setDraft(null);
+    if (points.length < 4) return;
+    onAddMark?.({ id: newId(), layer, points });
+    setBusy(layerInfo(layer).one + ' saved');
+    setTimeout(() => setBusy(''), 1600);
+  };
+
+  /** Adds the next point: where you aim for lanes and bounce shots, where you stand for breakouts. */
+  const addPoint = () => {
+    if (!draft) return;
+    const p = draft.layer === 'breakout' ? here() : pickRef.current();
+    if (!p) {
+      setBusy('Aim at the field or a bunker');
+      setTimeout(() => setBusy(''), 1600);
+      return;
+    }
+    const points = [...draft.points, p.x, p.y];
+    const n = points.length / 2;
+    if ((draft.layer === 'lane' && n >= 2) || (draft.layer === 'bounce' && n >= 3)) finishMark(points, draft.layer);
+    else setDraft({ ...draft, points });
+  };
+
+  const takePicture = async () => {
+    const url = shotRef.current();
+    if (!url) return;
+    setBusy('Making picture…');
+    state.current.paused = true;
+    try {
+      const ev = layout.event ?? {};
+      const sub = [formatDates(ev.start, ev.end), ev.place].filter(Boolean).join(' · ');
+      const framed = await framePicture(url, ev.name || layout.name, sub || (ev.name ? layout.name : ''));
+      const file = await dataUrlToFile(framed, safeFileName(ev.name || layout.name) + '-3d.png');
+      state.current.paused = false;
+      await shareFiles([file], layout.name);
+      setBusy('');
+    } catch {
+      state.current.paused = false;
+      setBusy('Could not make the picture');
+      setTimeout(() => setBusy(''), 1600);
+    }
+  };
 
   // ---- Move stick ----
   const stickDrag = useRef<number | null>(null);
@@ -335,7 +451,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         <button
           className="btn"
           onClick={() => {
-            onSettings({ eyeHeight: eye, shadows });
+            onSettings(look.shadows ? { eyeHeight: eye } : { eyeHeight: eye, shadows });
             onClose();
           }}
         >
@@ -345,6 +461,9 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         <button className={'btn toggle' + (birdsEye ? ' on' : '')} onClick={toggleBirdsEye}>
           <span className="dot" />
           Bird's-eye
+        </button>
+        <button className="btn" onClick={takePicture}>
+          Picture
         </button>
         <button
           className={'btn toggle' + (shadows ? ' on' : '')}
@@ -394,6 +513,42 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           </button>
         </div>
       </div>
+      <div className="v3-layers">
+        {LAYERS.map((l) => (
+          <div key={l.id} className="v3-layer">
+            <button className={'btn toggle' + (shown[l.id] ? ' on' : '')} onClick={() => toggleLayer(l.id)} aria-pressed={!!shown[l.id]}>
+              <span className="dot" style={shown[l.id] ? { background: l.color } : undefined} />
+              {l.name}
+            </button>
+            {onAddMark && !draft && (
+              <button className="btn small" onClick={() => startMark(l.id)} aria-label={'Mark a ' + l.one.toLowerCase()}>
+                + Mark
+              </button>
+            )}
+          </div>
+        ))}
+        {draft && (
+          <div className="v3-draft">
+            <div className="v3-draft-text">
+              {layerInfo(draft.layer).one}:{' '}
+              {draft.layer === 'breakout'
+                ? 'walk the route, tap Add point at each turn.'
+                : draft.layer === 'lane'
+                  ? 'aim the crosshair where the lane goes, then Add point.'
+                  : draft.points.length < 4
+                    ? 'aim at the bounce spot, then Add point.'
+                    : 'now aim at the target, then Add point.'}
+            </div>
+            <button className="btn primary" onClick={addPoint}>Add point</button>
+            {draft.layer === 'breakout' && (
+              <button className="btn" onClick={() => finishMark([...draft.points, here().x, here().y], draft.layer)}>Finish</button>
+            )}
+            <button className="btn" onClick={() => setDraft(null)}>Cancel</button>
+          </div>
+        )}
+      </div>
+      {draft && draft.layer !== 'breakout' && <div className="crosshair" />}
+      {busy && <div className="v3-toast">{busy}</div>}
       <div className="v3-hint">Drag to look around · tap the map to jump</div>
     </div>
   );
