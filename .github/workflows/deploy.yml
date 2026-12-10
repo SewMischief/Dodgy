@@ -1,6 +1,6 @@
 name: Deploy to GitHub Pages
 
-# Builds the app and publishes it to https://sewmischief.github.io/dodgy/
+# Builds the app and publishes it to https://sewmischief.github.io/Dodgy/
 on:
   push:
     branches: [main]
