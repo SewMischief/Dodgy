@@ -1,11 +1,16 @@
 import type { Layout } from './types';
 import { newId } from './store';
 
-// Share a layout as a copy-and-paste code or as a .dodgy.json file.
+// Share a layout as a copy-and-paste code or as a .dodgy.json file. Both carry everything:
+// bunkers, zones, field walk layers and the tournament details.
 const PREFIX = 'DODGY1:';
 
+function payload(l: Layout) {
+  return { v: 1, name: l.name, event: l.event, bunkers: l.bunkers, zones: l.zones, marks: l.marks ?? [] };
+}
+
 export function layoutToCode(l: Layout): string {
-  const json = JSON.stringify({ v: 1, name: l.name, bunkers: l.bunkers, zones: l.zones });
+  const json = JSON.stringify(payload(l));
   const bytes = new TextEncoder().encode(json);
   let bin = '';
   bytes.forEach((b) => (bin += String.fromCharCode(b)));
@@ -14,7 +19,7 @@ export function layoutToCode(l: Layout): string {
 
 export function codeToLayout(text: string): Layout {
   const t = text.trim();
-  let data: { name?: string; bunkers?: Layout['bunkers']; zones?: Layout['zones'] };
+  let data: Partial<ReturnType<typeof payload>>;
   if (t.startsWith(PREFIX)) {
     const bin = atob(t.slice(PREFIX.length).replace(/\s+/g, ''));
     const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
@@ -31,29 +36,47 @@ export function codeToLayout(text: string): Layout {
     updatedAt: now,
     bunkers: data.bunkers,
     zones: Array.isArray(data.zones) ? data.zones : [],
+    marks: Array.isArray(data.marks) ? data.marks : [],
+    event: data.event && typeof data.event === 'object' ? data.event : undefined,
   };
 }
 
-export async function shareLayoutFile(l: Layout): Promise<'shared' | 'downloaded'> {
-  const json = JSON.stringify({ v: 1, name: l.name, bunkers: l.bunkers, zones: l.zones }, null, 2);
-  const fileName = (l.name || 'layout').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') + '.dodgy.json';
-  const file = new File([json], fileName, { type: 'application/json' });
+export const safeFileName = (s: string) => (s || 'layout').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'layout';
+
+export function layoutFile(l: Layout): File {
+  return new File([JSON.stringify(payload(l), null, 2)], safeFileName(l.name) + '.dodgy.json', { type: 'application/json' });
+}
+
+/** Shares files with the iPad share sheet (Save to Files, AirDrop, Messages…), or downloads them. */
+export async function shareFiles(files: File[], title: string): Promise<'shared' | 'downloaded' | 'cancelled'> {
   const nav = navigator as Navigator & { canShare?: (d: unknown) => boolean };
-  if (nav.canShare && nav.canShare({ files: [file] })) {
+  if (nav.canShare && nav.canShare({ files })) {
     try {
-      await navigator.share({ files: [file], title: l.name });
+      await navigator.share({ files, title });
       return 'shared';
-    } catch {
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') return 'cancelled';
       /* fall back to download */
     }
   }
-  const url = URL.createObjectURL(file);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  for (const file of files) {
+    const url = URL.createObjectURL(file);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = file.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
   return 'downloaded';
+}
+
+export async function shareLayoutFile(l: Layout): Promise<'shared' | 'downloaded' | 'cancelled'> {
+  return shareFiles([layoutFile(l)], l.name);
+}
+
+export async function dataUrlToFile(url: string, name: string): Promise<File> {
+  const blob = await (await fetch(url)).blob();
+  return new File([blob], name, { type: blob.type || 'image/png' });
 }

@@ -67,6 +67,27 @@ export interface Zone {
   color: string;
 }
 
+/** Field walk layers, saved with the layout and shared by all staff. */
+export type MarkLayer = 'bounce' | 'lane' | 'breakout';
+
+export interface Mark {
+  id: string;
+  layer: MarkLayer;
+  /** Flat [x1, y1, x2, y2, ...] in feet. Lanes have 2 points; bounce shots and breakouts can have more. */
+  points: number[];
+  name?: string;
+}
+
+/** Tournament details for a layout file (each tournament gets its own layout). */
+export interface EventInfo {
+  name?: string;
+  place?: string;
+  /** Dates as typed by the date picker (YYYY-MM-DD). */
+  start?: string;
+  end?: string;
+  notes?: string;
+}
+
 export interface Layout {
   id: string;
   name: string; // tournament / layout name
@@ -75,11 +96,18 @@ export interface Layout {
   savedAt?: number;
   bunkers: PlacedBunker[];
   zones: Zone[];
+  /** Field walk layers: bounce shots, shooting lanes and breakouts. */
+  marks?: Mark[];
+  event?: EventInfo;
   /** Air level for all bunkers (-1 soft to 1 full, 0 normal). */
   air?: number;
 }
 
+export type ViewStyle = 'standard' | 'cozy' | 'real';
+
 export interface Settings {
+  /** How the whole app looks. Visual only: shapes and functions are the same in every style. */
+  viewStyle?: ViewStyle;
   snap: boolean;
   mirror: boolean;
   snapStep: number; // feet
@@ -92,6 +120,8 @@ export interface Settings {
   eyeHeight: number; // feet
   shadows: boolean;
   personHeight: number;
+  /** Which field walk layers are shown. A layer can only be edited while it is shown. */
+  layers?: Partial<Record<MarkLayer, boolean>>;
 }
 
 export const DEFAULT_SETTINGS: Settings = {

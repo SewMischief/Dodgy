@@ -1,3 +1,4 @@
+import { formatDates } from './marks';
 import { get, set, del } from 'idb-keyval';
 import type { BunkerType, Layout, Settings } from './types';
 import { DEFAULT_SETTINGS } from './types';
@@ -15,6 +16,8 @@ export interface LayoutSummary {
   updatedAt: number;
   savedAt?: number;
   count: number;
+  /** Tournament line: dates and place. */
+  event?: string;
 }
 
 export async function listLayouts(): Promise<LayoutSummary[]> {
@@ -29,10 +32,17 @@ export async function loadLayout(id: string): Promise<Layout | undefined> {
 export async function saveLayout(l: Layout): Promise<void> {
   await set(layoutKey(l.id), l);
   const idx = ((await get(K_INDEX)) as LayoutSummary[] | undefined) ?? [];
-  const summary: LayoutSummary = { id: l.id, name: l.name, updatedAt: l.updatedAt, savedAt: l.savedAt, count: l.bunkers.length };
+  const summary: LayoutSummary = { id: l.id, name: l.name, updatedAt: l.updatedAt, savedAt: l.savedAt, count: l.bunkers.length, event: eventLine(l) };
   const next = idx.filter((s) => s.id !== l.id);
   next.push(summary);
   await set(K_INDEX, next);
+}
+
+function eventLine(l: Layout): string | undefined {
+  const e = l.event;
+  if (!e) return undefined;
+  const line = [formatDates(e.start, e.end), e.place].filter(Boolean).join(' · ');
+  return line || undefined;
 }
 
 export async function deleteLayout(id: string): Promise<void> {
