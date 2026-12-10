@@ -1,5 +1,5 @@
 import type { BunkerType, Orientation } from '../lib/types';
-import { palette, footprint } from '../lib/library';
+import { palette, footprint, modelOf, scaleOutline } from '../lib/library';
 import { familyIndex, look, tint } from '../lib/look';
 
 /** Small top-down picture of a bunker, used in the library. Cartoon themes give each family its own color. */
@@ -29,7 +29,12 @@ export default function BunkerIcon({ t, o = 'upright', size = 44, byType = false
         ) : (
           <>
             <polygon points={f.pts.join(' ')} fill={fill} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" />
-            {cap && <polygon points={f.pts.map((v) => v * (t.shape === 'pyramid' ? 0.5 : 0.68)).join(' ')} fill={capColor} />}
+            {cap && (
+              <polygon
+                points={(t.shape === 'pyramid' && modelOf(t)?.top.length ? scaleOutline(modelOf(t)!.top, t.length, t.width) : f.pts.map((v) => v * (t.shape === 'pyramid' ? 0.5 : 0.68))).join(' ')}
+                fill={capColor}
+              />
+            )}
             {toon && <ellipse cx={-ext * 0.4} cy={-ext * 0.3} rx={ext * 0.16} ry={ext * 0.09} transform={`rotate(-30 ${-ext * 0.4} ${-ext * 0.3})`} fill="#fff" opacity={0.55} />}
           </>
         )}

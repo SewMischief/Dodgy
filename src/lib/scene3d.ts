@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { modelGeometry } from './models3d';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { look } from './look';
 import type { BunkerType, Layout, Mark, MarkLayer, Orientation, PlacedBunker, Zone } from './types';
@@ -162,6 +163,8 @@ function latheCylinder(r: number, h: number, roundTop = false): THREE.BufferGeom
 }
 
 function baseGeometry(t: BunkerType): THREE.BufferGeometry {
+  const real = modelGeometry(t);
+  if (real) return real;
   const L = t.length;
   const W = t.width;
   const H = t.height;
@@ -337,7 +340,8 @@ export function bunkerGeometry(t: BunkerType, o: Orientation): THREE.BufferGeome
   g.computeBoundingBox();
   const bb = g.boundingBox!;
   // Triangles are already centered on their middle point, like the 2D outline; only lift them.
-  const keep = t.shape === 'triangle' || t.shape === 'triprism';
+  // Real shapes from 3D files are already centered on the middle of their outline, like the 2D one.
+  const keep = t.shape === 'triangle' || t.shape === 'triprism' || (!!t.model && o === 'upright');
   g.translate(keep ? 0 : -(bb.min.x + bb.max.x) / 2, -bb.min.y, keep ? 0 : -(bb.min.z + bb.max.z) / 2);
   g.computeBoundingBox();
   g.computeBoundingSphere();
@@ -376,7 +380,7 @@ function paint(geo: THREE.BufferGeometry, t: BunkerType, o: Orientation): THREE.
   const side = new Float32Array(n);
   // A can lying on its side keeps its blue top on one end (renders).
   const band = t.shape === 'wing' || t.shape === 'giantwedge' || t.shape === 'wall';
-  const cap = !hasCap(t) ? 0 : band && o !== 'onEnd' ? 3 : t.shape === 'cylinder' && o === 'lying' ? 2 : 1;
+  const cap = !hasCap(t) ? 0 : band && o !== 'onEnd' ? 3 : t.shape === 'cylinder' && o === 'lying' ? 2 : t.model ? 4 : 1;
   const end = endPanel(t, o);
   for (let i = 0; i < n; i++) info.set([cap, H, 0, end], i * 4);
   geo.setAttribute('aBunker', new THREE.BufferAttribute(info, 4));
@@ -405,12 +409,14 @@ export function patchBunkerMaterial(mat: THREE.Material): THREE.Material {
 attribute vec4 aBunker;
 varying vec3 vObjN;
 varying float vObjX;
-varying vec2 vCap;`,
+varying vec2 vCap;
+varying float vObjH;`,
       )
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
 vObjN = normal;
+vObjH = position.y / max(aBunker.y, 0.001);
 vObjX = position.x;
 vCap = vec2(aBunker.x, aBunker.w);`,
       );
@@ -422,7 +428,8 @@ uniform vec3 uBody;
 uniform vec3 uCapColor;
 varying vec3 vObjN;
 varying float vObjX;
-varying vec2 vCap;`,
+varying vec2 vCap;
+varying float vObjH;`,
       )
       .replace(
         '#include <color_fragment>',
@@ -431,14 +438,16 @@ varying vec2 vCap;`,
   vec3 n = normalize(vObjN);
   // A soft but clear seam where the top panel meets the sides.
   // 3 = band: everything but the two long profile sides (wedges, giant wedge, mini wall in the renders).
-  float top = vCap.x > 2.5 ? (1.0 - smoothstep(0.55, 0.65, abs(n.z))) * (1.0 - step(0.9, -n.y))
+  // 4 = real shape from a 3D file: only the upward faces near the top, so seams lower down stay body colored.
+  float top = vCap.x > 3.5 ? smoothstep(0.5, 0.6, n.y) * smoothstep(0.78, 0.84, vObjH)
+    : vCap.x > 2.5 ? (1.0 - smoothstep(0.55, 0.65, abs(n.z))) * (1.0 - step(0.9, -n.y))
     : vCap.x > 1.5 ? smoothstep(0.5, 0.6, n.z) : vCap.x * smoothstep(0.5, 0.6, n.y);
   float end = step(vCap.y, abs(vObjX)) * smoothstep(0.55, 0.65, abs(n.x));
   diffuseColor.rgb = mix(uBody, uCapColor, max(top, end));
 }`,
       );
   };
-  mat.customProgramCacheKey = () => 'dodgy-bunker-v3';
+  mat.customProgramCacheKey = () => 'dodgy-bunker-v4';
   return mat;
 }
 
@@ -453,7 +462,7 @@ export type GeoCache = Map<string, THREE.BufferGeometry>;
 
 /** The painted shape for a bunker type, built once and shared by every copy. */
 export function bunkerMesh(t: BunkerType, o: Orientation, cache?: GeoCache): THREE.BufferGeometry {
-  const key = [t.id, o, t.length, t.width, t.height, t.topSize].join('|');
+  const key = [t.id, o, t.length, t.width, t.height, t.topSize, t.model].join('|');
   let g = cache?.get(key);
   if (!g) {
     g = paint(bunkerGeometry(t, o), t, o);

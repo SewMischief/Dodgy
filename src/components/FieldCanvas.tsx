@@ -6,7 +6,7 @@ import type { KonvaEventObject } from 'konva/lib/Node';
 import type { BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Settings, Zone } from '../lib/types';
 import { LAYERS, layerInfo, layerShown, marksOf } from '../lib/marks';
 import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
-import { palette, footprint, footprintRadius, placedHeight, sideProfile, typeById } from '../lib/library';
+import { palette, footprint, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, typeById } from '../lib/library';
 import { clampToField, magnetSnap, normRot } from '../lib/edit';
 
 Konva.hitOnDragEnabled = true;
@@ -639,6 +639,17 @@ function Shine({ f }: { f: ReturnType<typeof footprint> }) {
 function TopCap({ t, b, cap }: { t: BunkerType; b: PlacedBunker; cap: string }) {
   if (b.orientation !== 'upright' || t.plain) return null;
   const f = footprint(t, 'upright');
+  const m = modelOf(t);
+  if (m && t.shape === 'triangle' && f.kind === 'poly') {
+    // Dorito from its 3D file: edges running from each base corner up to the peak.
+    const [px, py] = scaleOutline(m.peak, t.length, t.width);
+    const pts = cornerPoints(f.pts, px, py).flatMap(([x, y]) => [px, py, x, y]);
+    return <Line points={pts} stroke="#00000055" strokeWidth={0.18} listening={false} />;
+  }
+  if (m && m.top.length >= 6 && t.shape === 'pyramid') {
+    // The real top seen from above.
+    return <Line points={scaleOutline(m.top, t.length, t.width)} closed fill={cap} lineJoin="round" listening={false} />;
+  }
   if (t.shape === 'triangle') {
     // Dorito: edges running up to the peak.
     const p = f.kind === 'poly' ? f.pts : [];
@@ -659,6 +670,12 @@ function TopCap({ t, b, cap }: { t: BunkerType; b: PlacedBunker; cap: string }) 
 function DirectionMark({ t, b }: { t: BunkerType; b: PlacedBunker }) {
   if (b.orientation === 'onEnd') return <Circle radius={1} fill="#ffffff66" listening={false} />;
   if (b.orientation === 'lying') return null;
+  const m = modelOf(t);
+  if (m && t.shape === 'giantwedge' && m.top.length >= 6) {
+    // Darker band over the full-height part of the top, from the 3D file.
+    return <Line points={scaleOutline(m.top, t.length, t.width)} closed fill="#00000040" listening={false} />;
+  }
+  if (m && t.shape === 'pyramid') return null;
   if (t.shape === 'wing' || t.shape === 'giantwedge') {
     const prof = sideProfile(t);
     // Darker band over the full-height part of the top.
@@ -673,6 +690,20 @@ function DirectionMark({ t, b }: { t: BunkerType; b: PlacedBunker }) {
     return <Rect x={-s / 2} y={-s / 2} width={s} height={s} stroke="#ffffff55" strokeWidth={0.15} listening={false} />;
   }
   return null;
+}
+
+/** Base corners of a pointed bunker: outline points that stick out furthest from the peak. */
+function cornerPoints(pts: number[], px: number, py: number): Array<[number, number]> {
+  const n = pts.length / 2;
+  const d = (i: number) => Math.hypot(pts[((i + n) % n) * 2] - px, pts[((i + n) % n) * 2 + 1] - py);
+  const out: Array<[number, number]> = [];
+  const w = Math.max(2, Math.round(n / 8));
+  for (let i = 0; i < n; i++) {
+    let best = true;
+    for (let k = 1; k <= w && best; k++) if (d(i - k) > d(i) || d(i + k) >= d(i)) best = false;
+    if (best) out.push([pts[i * 2], pts[i * 2 + 1]]);
+  }
+  return out;
 }
 
 function ZoneShape({ zone, selected, editable, onSelect, onMove }: { zone: Zone; selected: boolean; editable: boolean; onSelect: () => void; onMove: (pts: number[], final: boolean) => void }) {
