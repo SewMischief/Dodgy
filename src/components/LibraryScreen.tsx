@@ -24,6 +24,11 @@ export default function LibraryScreen({ library, onChange, onBack }: { library: 
       library.map((t) => {
         if (t.id !== id) return t;
         const next: BunkerType = { ...t, [key]: v, edited: true, guesses: t.guesses.filter((g) => g !== key) };
+        // Bunkers with a real 3D shape keep their shape: the other sizes grow or shrink with this one.
+        if (t.model) {
+          const k = v / t[key];
+          return { ...next, length: round1(t.length * k), width: round1(t.width * k), height: round1(t.height * k), [key]: v };
+        }
         // Round bunkers and triangles have one size; keep both numbers in step.
         if ((t.shape === 'cylinder' || t.shape === 'pyramid') && key === 'length') next.width = v;
         // Doritos are equal-sided triangles.
@@ -49,8 +54,8 @@ export default function LibraryScreen({ library, onChange, onBack }: { library: 
       </p>
       <div className="lib-grid">
         {library.map((t) => {
-          const [l1, l2] = LABELS[t.shape] ?? ['Length', 'Width'];
-          const single = t.shape === 'cylinder' || t.shape === 'pyramid' || t.shape === 'triangle';
+          const [l1, l2] = (t.model && t.shape !== 'cylinder' ? undefined : LABELS[t.shape]) ?? ['Length', 'Width'];
+          const single = t.shape === 'cylinder' || (!t.model && (t.shape === 'pyramid' || t.shape === 'triangle'));
           return (
             <div key={t.id} className="lib-card">
               <div className="lib-icon"><BunkerIcon t={t} size={56} /></div>
@@ -108,4 +113,8 @@ function Num({ label, value, guess, onChange }: { label: string; value: number; 
       />
     </label>
   );
+}
+
+function round1(v: number): number {
+  return Math.round(v * 10) / 10;
 }

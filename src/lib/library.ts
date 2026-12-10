@@ -1,4 +1,36 @@
 import type { BunkerType, Orientation, PlacedBunker } from './types';
+import outlines from './shapes/outlines.json';
+
+/** What the 2D editor needs from a bunker's 3D-printer file (made by scripts/stl-import.mjs). */
+export interface ModelInfo {
+  source: string;
+  /** Length (front to back), height and width in the file's units. */
+  size: [number, number, number];
+  /** Outline seen from above, in a 1 x 1 box around the middle (x along the length, then across). */
+  outline: number[];
+  /** The top seen from above (the blue top), same units. */
+  top: number[];
+  /** The highest point seen from above. */
+  peak: number[];
+}
+export const MODELS = outlines as unknown as Record<string, ModelInfo>;
+
+/**
+ * Feet per unit in Goldy's 3D-printer files. Every file is printed at the same scale; this one
+ * makes the snake beam 10 ft long and 29 in tall and the can 6 ft tall.
+ */
+export const FT_PER_UNIT = 0.12;
+
+/** Starting sizes straight from the file, at the real-world scale. */
+function fromModel(id: string) {
+  const [l, h, w] = MODELS[id].size;
+  const r = (v: number) => Math.round(v * FT_PER_UNIT * 10) / 10;
+  return { model: id, length: r(l), height: r(h), width: r(w), guesses: [] as BunkerType['guesses'], note: `Real shape from your 3D file (${MODELS[id].source})` };
+}
+
+export function modelOf(t: BunkerType): ModelInfo | undefined {
+  return t.model ? MODELS[t.model] : undefined;
+}
 
 // Bunker library. Goldy's names first. Numbers marked in `guesses` are estimates from the
 // reference photos and can be corrected on the Bunker library screen.
@@ -6,22 +38,22 @@ const EQ = Math.sqrt(3) / 2; // depth of an equilateral triangle per foot of sid
 
 export const DEFAULT_LIBRARY: BunkerType[] = [
   // Sizes lean large: Goldy said most bunkers looked too small, so when in doubt use the bigger number.
-  { id: 'can', name: 'Can', standard: 'Cylinder', code: 'C', shape: 'cylinder', length: 4.5, width: 4.5, height: 6, orientations: ['upright', 'lying'], color: '#d8432f', guesses: ['length', 'width'] },
+  { id: 'can', name: 'Can', standard: 'Cylinder', code: 'C', shape: 'cylinder', orientations: ['upright', 'lying'], color: '#d8432f', ...fromModel('can') },
   { id: 'pin', name: 'Pin', standard: 'Tree', code: 'Tr', shape: 'cylinder', plain: true, length: 2.5, width: 2.5, height: 5.5, orientations: ['upright'], color: '#e48a2a', guesses: ['length', 'width'], note: 'Between your 20 inches and the 3 ft the photos suggest' },
   { id: 'wedge', name: 'Wedge', standard: 'Wing', code: 'Wg', shape: 'wing', length: 4.5, width: 3.5, height: 5.5, orientations: ['upright', 'lying'], color: '#2f6fd8', guesses: ['length', 'width', 'height'], note: 'Chunky block with one top corner cut off (from the wedge renders). Length = width of the cut side' },
   { id: 'miniwedge', name: 'Mini wedge', standard: 'Mini wing', code: 'MW', shape: 'wing', length: 3.5, width: 3, height: 4.5, orientations: ['upright', 'lying'], color: '#4aa3e0', guesses: ['length', 'width', 'height'], note: 'Smaller wedge, same shape. Often used in pairs' },
   { id: 'brick', name: 'Small brick', standard: 'Brick', code: 'Br', shape: 'box', length: 4, width: 3.5, height: 5.5, orientations: ['upright', 'lying'], color: '#1f2a44', guesses: ['length', 'width', 'height'], note: 'Upright = standing tall, as in your yellow brick photo' },
   { id: 'giantbrick', name: 'Giant brick', standard: 'Giant brick', code: 'GB', shape: 'box', length: 10, width: 5, height: 5.5, orientations: ['upright', 'onEnd'], color: '#c8312b', guesses: [], note: 'Height can bulge taller when inflated more' },
-  { id: 'giantwedge', name: 'Giant wedge', standard: 'Giant wing', code: 'GW', shape: 'giantwedge', length: 10, width: 5, height: 5.5, orientations: ['upright'], color: '#2c3e8f', guesses: ['height'], note: 'Long full-height block, flat top, then a slope down to a short end wall (from Goldy\'s side shot)' },
+  { id: 'giantwedge', name: 'Giant wedge', standard: 'Giant wing', code: 'GW', shape: 'giantwedge', orientations: ['upright'], color: '#2c3e8f', ...fromModel('giantwedge') },
   { id: 'clover', name: 'Clover', standard: 'Giant plus', code: 'GP', shape: 'plus', length: 12, width: 4.5, height: 4.5, orientations: ['upright'], color: '#3d9a4f', guesses: ['length', 'width', 'height'] },
-  { id: 'dorito', name: 'Dorito', standard: 'Medium dorito', code: 'MD', shape: 'triangle', length: 7.5, width: 7.5 * EQ, height: 6, orientations: ['upright'], color: '#f0b323', guesses: ['length'], note: 'Three-sided pyramid with equal sides, a bit bigger than the maker chart (2 m)' },
-  { id: 'babydorito', name: 'Baby Dorito', standard: 'Small dorito', code: 'SD', shape: 'triangle', length: 5, width: 5 * EQ, height: 4.5, orientations: ['upright'], color: '#f5cf5a', guesses: ['length'], note: 'Maker chart: 1 m sides, 1.5 m tall (rounded up)' },
-  { id: 'snake', name: 'Snake beam', standard: 'Snake beam', code: 'SB', shape: 'beam', length: 10, width: 2.5, height: 2.5, orientations: ['upright'], color: '#222831', guesses: ['width', 'height'], note: 'Height somewhere between 20 and 30 inches; using 30' },
+  { id: 'dorito', name: 'Dorito', standard: 'Medium dorito', code: 'MD', shape: 'triangle', orientations: ['upright'], color: '#f0b323', ...fromModel('dorito') },
+  { id: 'babydorito', name: 'Baby Dorito', standard: 'Small dorito', code: 'SD', shape: 'triangle', orientations: ['upright'], color: '#f5cf5a', ...fromModel('babydorito') },
+  { id: 'snake', name: 'Snake beam', standard: 'Snake beam', code: 'SB', shape: 'beam', orientations: ['upright'], color: '#222831', ...fromModel('snake') },
   { id: 'miniwall', name: 'Mini wall', standard: 'Mini wall', code: 'MWL', shape: 'wall', length: 8, width: 3, height: 4.5, orientations: ['upright'], color: '#b0472f', guesses: ['length', 'width', 'height'], note: 'Long low block with a raised block across the middle (newest renders). Sizes are guesses' },
-  { id: 'temple', name: 'Temple', standard: 'Temple', code: 'T', shape: 'pyramid', length: 6, width: 6, height: 5, topSize: 3, orientations: ['upright'], color: '#8a3fc1', guesses: ['length', 'width', 'shape'] },
-  { id: 'maya', name: 'Maya temple', standard: 'Maya temple', code: 'MT', shape: 'pyramid', length: 6, width: 6, height: 7.5, topSize: 2.5, orientations: ['upright'], color: '#6b2fa0', guesses: ['length', 'width'], note: 'Sides slope inward toward the top' },
+  { id: 'temple', name: 'Temple', standard: 'Temple', code: 'T', shape: 'pyramid', orientations: ['upright'], color: '#8a3fc1', ...fromModel('temple') },
+  { id: 'maya', name: 'Maya temple', standard: 'Maya temple', code: 'MT', shape: 'pyramid', orientations: ['upright'], color: '#6b2fa0', ...fromModel('maya') },
   { id: 'cake', name: 'Cake', standard: 'Small cake', code: 'Ck', shape: 'triprism', length: 4, width: 4, height: 3.5, orientations: ['upright'], color: '#e05a8a', guesses: ['length', 'width'], note: 'Three-sided like the tall cake. 3.5 ft tall (your call)' },
-  { id: 'tallcake', name: 'Tall cake', standard: 'Tall cake', code: 'TCK', shape: 'triprism', length: 4, width: 4, height: 5, orientations: ['upright'], color: '#c23e72', guesses: ['length', 'width', 'shape'], note: 'Maker chart: 1 x 1 x 1.5 m (rounded up). Three-sided column' },
+  { id: 'tallcake', name: 'Tall cake', standard: 'Tall cake', code: 'TCK', shape: 'triprism', orientations: ['upright'], color: '#c23e72', ...fromModel('tallcake') },
   { id: 'startbase', name: 'Start base', standard: 'Start base', code: 'SB0', shape: 'startbase', length: 3.9, width: 3, height: 4.5, orientations: ['upright'], color: '#f2f2f2', guesses: ['length', 'width', 'height'], note: 'Standing up, a little taller than it is wide (Goldy)' },
 ];
 
@@ -66,6 +98,8 @@ export function mergeLibrary(saved: BunkerType[] | undefined): BunkerType[] {
     const s = byId.get(d.id);
     // Keep names always; keep sizes only where Goldy typed their own numbers.
     if (s && !s.edited) return { ...d, name: s.name };
+    // Sizes typed before a bunker got its real 3D shape were for the old guessed shape: start fresh.
+    if (s && d.model && s.model !== d.model) return { ...d, name: s.name };
     return s ? { ...d, name: s.name, length: s.length, width: s.width, height: s.height, topSize: s.topSize ?? d.topSize, color: s.color ?? d.color, guesses: s.guesses ?? d.guesses } : { ...d };
   });
 }
@@ -113,6 +147,8 @@ export function footprint(t: BunkerType, o: Orientation): Footprint {
   if (o === 'onEnd') {
     return rect(H, W);
   }
+  const m = modelOf(t);
+  if (m && t.shape !== 'cylinder') return { kind: 'poly', pts: scaleOutline(m.outline, L, W) };
   switch (t.shape) {
     case 'cylinder':
       return { kind: 'circle', r: L / 2 };
@@ -129,6 +165,11 @@ export function footprint(t: BunkerType, o: Orientation): Footprint {
     default:
       return rect(L, W);
   }
+}
+
+/** A 1 x 1 outline from a 3D file, stretched to the bunker's length and width. */
+export function scaleOutline(pts: number[], L: number, W: number): number[] {
+  return pts.map((v, i) => v * (i % 2 === 0 ? L : W));
 }
 
 function rect(l: number, w: number): Footprint {

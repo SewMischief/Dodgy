@@ -41,6 +41,8 @@ export interface BunkerType {
   edited?: boolean;
   /** One color all over (no top or end panels), like the pin. */
   plain?: boolean;
+  /** Real shape from a 3D-printer file (src/lib/shapes/<model>.json), stretched to length x height x width. */
+  model?: string;
 }
 
 export interface PlacedBunker {
