@@ -2,7 +2,7 @@ import { formatDates } from './marks';
 import { get, set, del } from 'idb-keyval';
 import type { BunkerType, Layout, Settings } from './types';
 import { DEFAULT_SETTINGS } from './types';
-import { mergeLibrary } from './library';
+import { mergeLibrary, migrateBunkers } from './library';
 
 // Everything is stored on the device (IndexedDB), so the app works with no signal.
 const K_INDEX = 'layouts:index';
@@ -26,7 +26,8 @@ export async function listLayouts(): Promise<LayoutSummary[]> {
 }
 
 export async function loadLayout(id: string): Promise<Layout | undefined> {
-  return (await get(layoutKey(id))) as Layout | undefined;
+  const l = (await get(layoutKey(id))) as Layout | undefined;
+  return l && migrateBunkers(l);
 }
 
 export async function saveLayout(l: Layout): Promise<void> {

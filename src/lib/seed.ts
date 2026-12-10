@@ -8,7 +8,7 @@ const HALF: Array<[string, number, number, number, PlacedBunker['orientation']?]
   ['can', 59.5, 47, 0], ['pin', 71.5, 49.5, 0], ['wedge', 31, 50, 0], ['brick', 10, 60, 0, 'lying'],
   ['giantbrick', 75, 65, 90], ['miniwall', 41, 69, 90], ['snake', 44, 78, 53], ['snake', 50, 86, 53],
   ['brick', 56.5, 92.5, 0], ['snake', 62, 97, 24], ['miniwall', 68, 101, 90], ['snake', 75, 99.5, 0],
-  ['pin', 75, 90, 0], ['brick', 57, 74, 90], ['wedge', 11, 82.5, 180], ['miniwedge', 21, 98, 0],
+  ['pin', 75, 90, 0], ['brick', 57, 74, 90], ['wedge', 11, 82.5, 180], ['wedge', 21, 98, 0],
   ['snake', 29.5, 99, 0], ['snake', 39.5, 99, 0], ['brick', 37.5, 103.5, 0], ['clover', 53, 104, 0],
 ];
 
