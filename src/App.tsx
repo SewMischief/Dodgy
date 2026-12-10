@@ -4,7 +4,7 @@ import { DEFAULT_SETTINGS } from './lib/types';
 import { setPalette } from './lib/library';
 import { lookById, setLook } from './lib/look';
 import { ThemeContext } from './components/PageTools';
-import { seedWorldCup } from './lib/seed';
+import { fixWorldCupCans, seedWorldCup } from './lib/seed';
 import { loadLibrary, loadSettings, requestPersistence, saveLibrary, saveSettings } from './lib/store';
 import Home from './components/Home';
 import Editor from './components/Editor';
@@ -26,7 +26,11 @@ export default function App() {
       // A ready-made World Cup layout, added once.
       if (!s.seeded?.includes('worldcup')) {
         await seedWorldCup();
-        s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup'] };
+        s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup', 'worldcup-cans'] };
+        void saveSettings(s);
+      } else if (!s.seeded.includes('worldcup-cans')) {
+        await fixWorldCupCans();
+        s = { ...s, seeded: [...s.seeded, 'worldcup-cans'] };
         void saveSettings(s);
       }
       setSettings(s);

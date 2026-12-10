@@ -1,13 +1,13 @@
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { familyIndex, look, tint } from '../lib/look';
 import Konva from 'konva';
-import { Arrow, Circle, Ellipse, Group, Layer, Line, Rect, Stage, Text, Transformer } from 'react-konva';
+import { Arrow, Circle, Ellipse, Group, Layer, Line, Rect, Shape, Stage, Text, Transformer } from 'react-konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import type { BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Settings, Zone } from '../lib/types';
 import { LAYERS, layerInfo, layerShown, marksOf } from '../lib/marks';
 import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
-import { palette, footprint, footprintRadius, sideProfile, typeById } from '../lib/library';
-import { clampToField, magnetRot, magnetSnap, normRot } from '../lib/edit';
+import { palette, footprint, footprintRadius, placedHeight, sideProfile, typeById } from '../lib/library';
+import { clampToField, magnetSnap, normRot } from '../lib/edit';
 
 Konva.hitOnDragEnabled = true;
 
@@ -35,7 +35,12 @@ interface Props {
   onBunkerChange: (id: string, patch: Partial<PlacedBunker>, final: boolean) => void;
   onZoneMove: (id: string, points: number[], final: boolean) => void;
   onZoneDrawn: (points: number[]) => void;
+  /** Which kind of zone a drawing makes. */
+  zoneKind?: 'zone' | 'dead';
   onDoubleTapEmpty: (x: number, y: number) => void;
+  /** Line of sight: where the viewer stands, or null when sight is off. */
+  sight?: { x: number; y: number } | null;
+  onSightMove?: (x: number, y: number) => void;
 }
 
 const MARGIN = 7; // feet of space around the field
@@ -144,8 +149,8 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
     const g = gesture.current;
     if (g.kind === 'twist' && g.id) {
       let rot = g.startRot + (info.angle - g.startAngle);
-      if (settings.snap) rot = magnetRot(rot);
-      rot = normRot(rot);
+      // Turning always moves in 15 degree steps (Goldy), so bunkers line up exactly.
+      rot = normRot(Math.round(rot / 15) * 15);
       if (rot !== lastRot.current) {
         lastRot.current = rot;
         props.onBunkerChange(g.id, { rot }, false);
@@ -226,7 +231,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
       if (pts.length >= 4) props.onMarkDrawn?.(props.markLayer, pts);
       return;
     }
-    if (pts.length >= 10) props.onZoneDrawn(simplify(pts));
+    if (pts.length >= 10) props.onZoneDrawn(smoothZone(pts));
   };
 
   const onStageDragEnd = (e: KonvaEventObject<DragEvent>) => {
@@ -301,6 +306,13 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
             )}
           </Group>
         </Layer>
+        {props.sight && (
+          <Layer listening={false}>
+            <Group {...fieldGroupProps} clipX={0} clipY={0} clipWidth={FIELD_LENGTH} clipHeight={FIELD_WIDTH}>
+              <SightShadows layout={layout} library={library} viewer={props.sight} />
+            </Group>
+          </Layer>
+        )}
         <Layer>
           <Group {...fieldGroupProps}>
             {layout.bunkers.map((b) => {
@@ -325,8 +337,8 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
             resizeEnabled={false}
             rotateEnabled
             enabledAnchors={[]}
-            rotationSnaps={settings.snap ? ROT_SNAPS : []}
-            rotationSnapTolerance={4}
+            rotationSnaps={ROT_SNAPS}
+            rotationSnapTolerance={7.5}
             anchorSize={36}
             anchorCornerRadius={18}
             anchorStroke="#ffffff"
@@ -338,11 +350,15 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
             flipEnabled={false}
             onTransform={() => {
               const n = trRef.current?.nodes()[0];
-              if (n && selected) props.onBunkerChange(selected.id, { rot: normRot(n.rotation()) }, false);
+              if (n && selected) {
+                const rot = normRot(Math.round(n.rotation() / 15) * 15);
+                n.rotation(rot);
+                props.onBunkerChange(selected.id, { rot }, false);
+              }
             }}
             onTransformEnd={() => {
               const n = trRef.current?.nodes()[0];
-              if (n && selected) props.onBunkerChange(selected.id, { rot: normRot(n.rotation()) }, true);
+              if (n && selected) props.onBunkerChange(selected.id, { rot: normRot(Math.round(n.rotation() / 15) * 15) }, true);
             }}
           />
         </Layer>
@@ -381,11 +397,39 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
             })}
           </Group>
         </Layer>
+        {props.sight && (
+          <Layer>
+            <Group {...fieldGroupProps}>
+              <Group
+                x={props.sight.x}
+                y={props.sight.y}
+                draggable
+                onDragMove={(e) => {
+                  const [x, y] = clampToField(e.target.x(), e.target.y());
+                  e.target.position({ x, y });
+                  props.onSightMove?.(x, y);
+                }}
+                onDragEnd={(e) => {
+                  const [x, y] = clampToField(e.target.x(), e.target.y());
+                  props.onSightMove?.(x, y);
+                }}
+              >
+                <Circle radius={4} fill="transparent" />
+                <Circle radius={2.2} stroke="#ffffff" strokeWidth={0.45} shadowColor="#000" shadowBlur={0.6} shadowOpacity={0.6} />
+                <Line points={[-3.4, 0, -1.1, 0]} stroke="#ffffff" strokeWidth={0.45} lineCap="round" />
+                <Line points={[1.1, 0, 3.4, 0]} stroke="#ffffff" strokeWidth={0.45} lineCap="round" />
+                <Line points={[0, -3.4, 0, -1.1]} stroke="#ffffff" strokeWidth={0.45} lineCap="round" />
+                <Line points={[0, 1.1, 0, 3.4]} stroke="#ffffff" strokeWidth={0.45} lineCap="round" />
+                <Circle radius={0.45} fill="#f2552c" />
+              </Group>
+            </Group>
+          </Layer>
+        )}
       </Stage>
       {view.zoom !== 1 && (
         <button className="btn fit-btn" onClick={() => setView({ zoom: 1, panX: 0, panY: 0 })}>Fit field</button>
       )}
-      {mode === 'zone' && <div className="hint">Draw around an area with one finger to make a zone.</div>}
+      {mode === 'zone' && <div className="hint">Draw around an area with one finger to make a {props.zoneKind === 'dead' ? 'dead zone' : 'zone'}.</div>}
       {mode === 'mark' && props.markLayer && (
         <div className="hint" style={{ borderColor: layerInfo(props.markLayer).color }}>
           {layerInfo(props.markLayer).name}: {layerInfo(props.markLayer).how}
@@ -396,6 +440,78 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
 });
 
 export default FieldCanvas;
+
+/** Bunkers shorter than this don't block sight (snake beams, low cakes). */
+const SIGHT_MIN_HEIGHT = 3;
+
+/** A bunker's outline on the field, in field feet (flip, turn and position applied). */
+function worldOutline(b: PlacedBunker, t: BunkerType): number[] {
+  const f = footprint(t, b.orientation);
+  let local: number[];
+  if (f.kind === 'circle') {
+    local = [];
+    for (let i = 0; i < 16; i++) local.push(Math.cos((i / 16) * Math.PI * 2) * f.r, Math.sin((i / 16) * Math.PI * 2) * f.r);
+  } else local = f.pts;
+  const a = (b.rot * Math.PI) / 180;
+  const c = Math.cos(a);
+  const sn = Math.sin(a);
+  const out: number[] = [];
+  for (let i = 0; i < local.length; i += 2) {
+    const px = local[i];
+    const py = b.flip ? -local[i + 1] : local[i + 1];
+    out.push(b.x + px * c - py * sn, b.y + px * sn + py * c);
+  }
+  return out;
+}
+
+/** Dark areas the viewer can't see, cast away from the viewer by every tall bunker. */
+function SightShadows({ layout, library, viewer }: { layout: Layout; library: BunkerType[]; viewer: { x: number; y: number } }) {
+  const FAR = 400;
+  const quads: number[][] = [];
+  for (const b of layout.bunkers) {
+    const t = typeById(library, b.typeId);
+    if (!t || placedHeight(t, b.orientation) < SIGHT_MIN_HEIGHT) continue;
+    const o = worldOutline(b, t);
+    const n = o.length / 2;
+    // Viewer standing inside a bunker's outline: skip it.
+    let inside = false;
+    for (let i = 0, j = n - 1; i < n; j = i++) {
+      const xi = o[i * 2], yi = o[i * 2 + 1], xj = o[j * 2], yj = o[j * 2 + 1];
+      if (yi > viewer.y !== yj > viewer.y && viewer.x < ((xj - xi) * (viewer.y - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    if (inside) continue;
+    for (let i = 0; i < n; i++) {
+      const ax = o[i * 2], ay = o[i * 2 + 1];
+      const bx = o[((i + 1) % n) * 2], by = o[((i + 1) % n) * 2 + 1];
+      const da = Math.hypot(ax - viewer.x, ay - viewer.y) || 1;
+      const db = Math.hypot(bx - viewer.x, by - viewer.y) || 1;
+      const q = [ax, ay, bx, by, bx + ((bx - viewer.x) / db) * FAR, by + ((by - viewer.y) / db) * FAR, ax + ((ax - viewer.x) / da) * FAR, ay + ((ay - viewer.y) / da) * FAR];
+      // Same winding for every piece, so one fill covers their union evenly.
+      let area = 0;
+      for (let k = 0; k < 4; k++) area += q[k * 2] * q[((k + 1) % 4) * 2 + 1] - q[((k + 1) % 4) * 2] * q[k * 2 + 1];
+      // Edges pointing straight at the viewer cast nothing (and would leave a hairline).
+      if (Math.abs(area) < 1) continue;
+      if (area < 0) quads.push([q[6], q[7], q[4], q[5], q[2], q[3], q[0], q[1]]);
+      else quads.push(q);
+    }
+  }
+  return (
+    <Shape
+      listening={false}
+      fill="#000000"
+      opacity={0.42}
+      sceneFunc={(ctx, shape) => {
+        ctx.beginPath();
+        for (const q of quads) {
+          ctx.moveTo(q[0], q[1]);
+          for (let k = 2; k < 8; k += 2) ctx.lineTo(q[k], q[k + 1]);
+          ctx.closePath();
+        }
+        ctx.fillShape(shape);
+      }}
+    />
+  );
+}
 
 // ---------------------------------------------------------------------------
 
@@ -568,11 +684,39 @@ function ZoneShape({ zone, selected, editable, onSelect, onMove }: { zone: Zone;
     n.position({ x: 0, y: 0 });
     onMove(pts, final);
   };
+  const stretch = (i: number, e: KonvaEventObject<DragEvent>, final: boolean) => {
+    e.cancelBubble = true;
+    const [x, y] = clampToField(e.target.x(), e.target.y());
+    const pts = zone.points.slice();
+    pts[i * 2] = Math.round(x * 10) / 10;
+    pts[i * 2 + 1] = Math.round(y * 10) / 10;
+    onMove(pts, final);
+  };
   return (
-    <Group draggable={editable && selected} listening={editable} onDragMove={(e) => moved(e, false)} onDragEnd={(e) => moved(e, true)} onTap={onSelect} onClick={onSelect}>
-      {/* Soft border: a wide faint stroke under a thinner dashed one. */}
-      <Line name="zone" points={zone.points} closed tension={0.45} fill={zone.color + '30'} stroke={zone.color + '40'} strokeWidth={3} lineJoin="round" />
-      <Line name="zone" points={zone.points} closed tension={0.45} stroke={selected ? '#ffffff' : zone.color + 'b0'} strokeWidth={selected ? 0.5 : 0.35} dash={[1.6, 1.2]} lineJoin="round" />
+    <Group>
+      <Group draggable={editable && selected} listening={editable} onDragMove={(e) => moved(e, false)} onDragEnd={(e) => moved(e, true)} onTap={onSelect} onClick={onSelect}>
+        {/* Soft border: a wide faint stroke under a thinner dashed one. Dead zones are darker. */}
+        <Line name="zone" points={zone.points} closed tension={0.45} fill={zone.color + (zone.dead ? '70' : '30')} stroke={zone.color + '40'} strokeWidth={3} lineJoin="round" />
+        <Line name="zone" points={zone.points} closed tension={0.45} stroke={selected ? '#ffffff' : zone.color + 'b0'} strokeWidth={selected ? 0.5 : 0.35} dash={[1.6, 1.2]} lineJoin="round" />
+      </Group>
+      {/* Stretch handles: drag a dot to pull that part of the zone. */}
+      {editable &&
+        selected &&
+        Array.from({ length: zone.points.length / 2 }, (_, i) => (
+          <Circle
+            key={i}
+            x={zone.points[i * 2]}
+            y={zone.points[i * 2 + 1]}
+            radius={1.3}
+            fill="#ffffff"
+            stroke={zone.dead ? '#222' : zone.color}
+            strokeWidth={0.45}
+            hitStrokeWidth={2.5}
+            draggable
+            onDragMove={(e) => stretch(i, e, false)}
+            onDragEnd={(e) => stretch(i, e, true)}
+          />
+        ))}
     </Group>
   );
 }
@@ -610,7 +754,52 @@ function centroid(pts: number[]): [number, number] {
 }
 
 /** Thin out a freehand outline so it is light and smooth. */
-function simplify(pts: number[]): number[] {
+/**
+ * Cleans up a finger-drawn zone: evens out the wobble, then keeps a handful of evenly spaced
+ * points. Drawn with a smooth curve through them, and each point becomes a stretch handle.
+ */
+function smoothZone(raw: number[]): number[] {
+  const n = raw.length / 2;
+  // Moving average around the loop.
+  const sm: number[] = [];
+  const w = Math.max(1, Math.min(6, Math.floor(n / 8)));
+  for (let i = 0; i < n; i++) {
+    let sx = 0;
+    let sy = 0;
+    for (let k = -w; k <= w; k++) {
+      const j = (i + k + n) % n;
+      sx += raw[j * 2];
+      sy += raw[j * 2 + 1];
+    }
+    sm.push(sx / (2 * w + 1), sy / (2 * w + 1));
+  }
+  // Even spacing along the closed outline.
+  const seg: number[] = [];
+  let per = 0;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const d = Math.hypot(sm[j * 2] - sm[i * 2], sm[j * 2 + 1] - sm[i * 2 + 1]);
+    seg.push(d);
+    per += d;
+  }
+  const count = Math.max(6, Math.min(14, Math.round(per / 12)));
+  const out: number[] = [];
+  let i = 0;
+  let acc = 0;
+  for (let k = 0; k < count; k++) {
+    const target = (k / count) * per;
+    while (acc + seg[i] < target && i < n - 1) {
+      acc += seg[i];
+      i++;
+    }
+    const j = (i + 1) % n;
+    const f = seg[i] > 0 ? (target - acc) / seg[i] : 0;
+    out.push(sm[i * 2] + (sm[j * 2] - sm[i * 2]) * f, sm[i * 2 + 1] + (sm[j * 2 + 1] - sm[i * 2 + 1]) * f);
+  }
+  return out.map((v) => Math.round(v * 10) / 10);
+}
+
+export function simplify(pts: number[]): number[] {
   const out: number[] = [pts[0], pts[1]];
   for (let i = 2; i < pts.length; i += 2) {
     const lx = out[out.length - 2];

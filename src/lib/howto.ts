@@ -54,8 +54,8 @@ export const HOWTO: Record<HowPage, HowTopic[]> = {
       title: 'Place and move bunkers',
       steps: [
         'Drag a bunker from the list on the left onto the field.',
-        'Drag a bunker to move it. Tap it, then use the turn buttons at the bottom to rotate it.',
-        'With Mirror on, the matching bunker on the other side moves with it.',
+        'Drag a bunker to move it. Tap it, then use the turn buttons at the bottom to rotate it. Turns go in 15° steps.',
+        'Mirror and Snap are under the bunker list. With Mirror on, the matching bunker on the other side moves with it.',
         'With Snap on, bunkers gently pull onto the grid lines when they get close.',
         'Tap a bunker to see all its options at the bottom of the screen. Tap empty field to close them.',
       ],
@@ -64,9 +64,18 @@ export const HOWTO: Record<HowPage, HowTopic[]> = {
       icon: '🟨',
       title: 'Draw a zone',
       steps: [
-        'Tap Zone at the top.',
-        'Drag your finger around the area, like the snake side corner.',
-        'Type a name for it and tap OK. Tap Zone again when you’re done.',
+        'Tap Zone at the top (or Dead zone for a gray no-go area).',
+        'Drag your finger around the area, like the snake side corner. The line smooths out by itself.',
+        'Type a name for it and tap OK. Tap the zone later to drag it, or drag its white dots to stretch it.',
+      ],
+    },
+    {
+      icon: '🔦',
+      title: 'Check line of sight',
+      steps: [
+        'Tap Sight under the bunker list. A crosshair appears on the field.',
+        'Drag the crosshair to where a player stands. Spots they can’t see go dark.',
+        'Tap Sight again to turn it off.',
       ],
     },
     {
@@ -94,7 +103,7 @@ export const HOWTO: Record<HowPage, HowTopic[]> = {
       steps: [
         'Tap 3D at the top.',
         'Use the Move stick at the bottom left to walk. Drag anywhere else to look around.',
-        'Slide the Eye height ruler on the right to stand taller or crouch down.',
+        'Roll the height wheel next to the Move stick to go up or down. Flick it up for 20 ft, flick down for stand, kneel, then prone.',
         'Tap “‹ Back to 2D” to return.',
       ],
     },
@@ -106,7 +115,7 @@ export const HOWTO: Record<HowPage, HowTopic[]> = {
       title: 'Walk around',
       steps: [
         'Push the Move stick at the bottom left. A small push creeps, a full push runs.',
-        'Drag anywhere on the view to look around.',
+        'Drag anywhere on the view to look around. Pinch to zoom in, up to 10x.',
         'Tap a spot on the little map in the corner to jump there.',
         'Tap Bird’s-eye to look straight down at the whole field.',
       ],
@@ -115,16 +124,16 @@ export const HOWTO: Record<HowPage, HowTopic[]> = {
       icon: '👀',
       title: 'See from a player’s eyes',
       steps: [
-        'Slide the Eye height ruler on the right, or tap Stand, Kneel or Prone.',
+        'Roll the height wheel next to the Move stick. Flick up for 20 ft; flick down for stand, then kneel, then prone.',
+        'Tap “Show player” to place a life-size player. Drag them to move them; hold on them to crouch, kneel, then go prone.',
         'Use − and + to set the player’s height.',
-        'Tap “Show player” to place a life-size player in front of you for scale.',
       ],
     },
     {
       icon: '🎯',
       title: 'Mark a lane while walking',
       steps: [
-        'Walk to where the shooter stands.',
+        'Walk to where the shooter stands. The lane starts right where your camera is.',
         'Tap “+ Mark” next to Shooting lanes, Bounce shots or Breakouts.',
         'Aim the crosshair and tap Add point. For a breakout, walk the route and tap Add point at each turn, then Finish.',
       ],

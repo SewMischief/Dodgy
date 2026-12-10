@@ -1,9 +1,14 @@
 import * as THREE from 'three';
 
-export type Pose = 'standing' | 'kneeling' | 'prone';
+export type Pose = 'standing' | 'crouch' | 'kneeling' | 'prone';
+
+/** Order the player steps through when you hold on them. */
+export const POSE_CYCLE: Pose[] = ['standing', 'crouch', 'kneeling', 'prone'];
+export const POSE_NAME: Record<Pose, string> = { standing: 'Stand', crouch: 'Crouch', kneeling: 'Kneel', prone: 'Prone' };
 
 /** Eye height for a person of height h in each pose, in feet. */
 export function eyeFor(h: number, pose: Pose): number {
+  if (pose === 'crouch') return h * 0.75;
   if (pose === 'kneeling') return h * 0.6;
   if (pose === 'prone') return Math.max(0.6, h * 0.15);
   return h * 0.93;
@@ -12,6 +17,7 @@ export function eyeFor(h: number, pose: Pose): number {
 const SKIN = new THREE.MeshStandardMaterial({ color: 0xd9b38c, roughness: 0.8 });
 const KIT = new THREE.MeshStandardMaterial({ color: 0x1b2b44, roughness: 0.7 });
 const JERSEY = new THREE.MeshStandardMaterial({ color: 0x1f8a70, roughness: 0.7 });
+const HIT = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
 const MASK = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.4 });
 
 function limb(a: THREE.Vector3, b: THREE.Vector3, r: number, mat: THREE.Material): THREE.Mesh {
@@ -49,6 +55,16 @@ export function makeFigure(h: number, pose: Pose): THREE.Group {
     add(limb(v(0, 4.7, -0.75), v(0.9, 3.6, -0.5), 0.17 * s, JERSEY));
     add(limb(v(0, 4.7, 0.75), v(1.1, 4.2, 0.1), 0.17 * s, JERSEY));
     headAt(v(0.05, 5.55, 0));
+  } else if (pose === 'crouch') {
+    // Athletic stance: feet wide and staggered, knees bent, chest forward, marker up.
+    add(limb(v(-0.1, 2.45, -0.4), v(0.55, 1.35, -0.55), 0.23 * s, KIT));
+    add(limb(v(0.55, 1.35, -0.55), v(0.35, 0.2, -0.65), 0.2 * s, KIT));
+    add(limb(v(-0.1, 2.45, 0.4), v(0.2, 1.3, 0.6), 0.23 * s, KIT));
+    add(limb(v(0.2, 1.3, 0.6), v(-0.45, 0.2, 0.7), 0.2 * s, KIT));
+    add(limb(v(-0.05, 2.55, 0), v(0.55, 4.05, 0), 0.55 * s, JERSEY));
+    add(limb(v(0.5, 3.9, -0.75), v(1.45, 3.55, -0.3), 0.17 * s, JERSEY));
+    add(limb(v(0.5, 3.9, 0.75), v(1.35, 3.75, 0.15), 0.17 * s, JERSEY));
+    headAt(v(0.8, 4.65, 0));
   } else if (pose === 'kneeling') {
     // Right knee on the ground, left foot forward.
     add(limb(v(0, 2.0, 0.35), v(0, 0.25, 0.4), 0.22 * s, KIT));
@@ -68,6 +84,12 @@ export function makeFigure(h: number, pose: Pose): THREE.Group {
     add(limb(v(1.0, 0.45, 0.75), v(2.3, 0.4, 0.2), 0.17 * s, JERSEY));
     headAt(v(1.9, 0.8, 0));
   }
+  // Invisible, finger-sized grab area so the player is easy to pick up.
+  const hitH = pose === 'prone' ? 1.6 * s : pose === 'standing' ? 6 * s : 4.8 * s;
+  const hit = new THREE.Mesh(new THREE.CylinderGeometry(pose === 'prone' ? 2.6 * s : 1.6 * s, pose === 'prone' ? 2.6 * s : 1.6 * s, hitH, 12), HIT);
+  hit.position.y = hitH / 2;
+  hit.name = 'hit';
+  g.add(hit);
   return g;
 }
 

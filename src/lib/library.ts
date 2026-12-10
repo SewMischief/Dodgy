@@ -22,7 +22,7 @@ export const DEFAULT_LIBRARY: BunkerType[] = [
   { id: 'maya', name: 'Maya temple', standard: 'Maya temple', code: 'MT', shape: 'pyramid', length: 6, width: 6, height: 7.5, topSize: 2.5, orientations: ['upright'], color: '#6b2fa0', guesses: ['length', 'width'], note: 'Sides slope inward toward the top' },
   { id: 'cake', name: 'Cake', standard: 'Small cake', code: 'Ck', shape: 'triprism', length: 4, width: 4, height: 3.5, orientations: ['upright'], color: '#e05a8a', guesses: ['length', 'width'], note: 'Three-sided like the tall cake. 3.5 ft tall (your call)' },
   { id: 'tallcake', name: 'Tall cake', standard: 'Tall cake', code: 'TCK', shape: 'triprism', length: 4, width: 4, height: 5, orientations: ['upright'], color: '#c23e72', guesses: ['length', 'width', 'shape'], note: 'Maker chart: 1 x 1 x 1.5 m (rounded up). Three-sided column' },
-  { id: 'startbase', name: 'Start base', standard: 'Start base', code: 'SB0', shape: 'startbase', length: 6.6, width: 3.9, height: 3, orientations: ['upright'], color: '#f2f2f2', guesses: ['height'], note: '2 by 1.2 m, long side along the back line' },
+  { id: 'startbase', name: 'Start base', standard: 'Start base', code: 'SB0', shape: 'startbase', length: 3.9, width: 3, height: 4.5, orientations: ['upright'], color: '#f2f2f2', guesses: ['length', 'width', 'height'], note: 'Standing up, a little taller than it is wide (Goldy)' },
 ];
 
 // The NXL look from the layout renders: red bunkers with blue tops.
