@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import type { BunkerType, Layout, Orientation, PlacedBunker } from './types';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
@@ -9,123 +9,157 @@ import { NXL_BLUE, NXL_RED, sideProfile, trianglePts, typeById } from './library
 // 3D world: 1 unit = 1 foot. Field center at the origin. Field x -> world x, field y -> world z.
 export const toWorld = (x: number, y: number) => new THREE.Vector3(x - FIELD_LENGTH / 2, 0, y - FIELD_WIDTH / 2);
 
-const EDGE = 0.35; // how rounded the inflatable edges are, in feet
+// Bunkers are bags of air: every corner is rounded. Each shape is built as the hull of small
+// spheres sitting inside its corners, which gives soft edges everywhere and keeps the outside
+// size equal to the library numbers.
+const SPHERE_DIRS: THREE.Vector3[] = (() => {
+  const ico = new THREE.IcosahedronGeometry(1, 3);
+  const pos = ico.getAttribute('position');
+  const seen = new Set<string>();
+  const out: THREE.Vector3[] = [];
+  for (let i = 0; i < pos.count; i++) {
+    const v = new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i)).normalize();
+    const k = `${v.x.toFixed(3)},${v.y.toFixed(3)},${v.z.toFixed(3)}`;
+    if (!seen.has(k)) {
+      seen.add(k);
+      out.push(v);
+    }
+  }
+  ico.dispose();
+  return out;
+})();
+
+/** Corner roundness in feet: generous, about a third of the smallest side. */
+function roundness(...dims: number[]): number {
+  return Math.min(1.5, Math.min(...dims) * 0.32);
+}
+
+function roundedHull(corners: THREE.Vector3[], r: number): THREE.BufferGeometry {
+  const pts: THREE.Vector3[] = [];
+  for (const c of corners) for (const d of SPHERE_DIRS) pts.push(c.clone().addScaledVector(d, r));
+  const hull = new ConvexGeometry(pts);
+  hull.deleteAttribute('normal');
+  hull.deleteAttribute('uv');
+  const g = mergeVertices(hull, 1e-4);
+  hull.dispose();
+  g.computeVertexNormals();
+  return g;
+}
+
+function boxCorners(L: number, H: number, W: number, r: number, y0 = 0): THREE.Vector3[] {
+  const out: THREE.Vector3[] = [];
+  for (const x of [-L / 2 + r, L / 2 - r]) for (const y of [y0 + r, y0 + H - r]) for (const z of [-W / 2 + r, W / 2 - r]) out.push(new THREE.Vector3(x, y, z));
+  return out;
+}
+
+/** Triangle shrunk toward its middle so a rounded edge of radius r ends on the original outline. */
+function insetTriangle(t: BunkerType, r: number): Array<[number, number]> {
+  const p = trianglePts(t);
+  const v: Array<[number, number]> = [[p[0], p[1]], [p[2], p[3]], [p[4], p[5]]];
+  const side = (i: number, j: number) => Math.hypot(v[i][0] - v[j][0], v[i][1] - v[j][1]);
+  const per = side(0, 1) + side(1, 2) + side(2, 0);
+  const area = Math.abs((v[1][0] - v[0][0]) * (v[2][1] - v[0][1]) - (v[2][0] - v[0][0]) * (v[1][1] - v[0][1])) / 2;
+  const inr = (2 * area) / per;
+  const cx = (v[0][0] + v[1][0] + v[2][0]) / 3;
+  const cz = (v[0][1] + v[1][1] + v[2][1]) / 3;
+  const k = Math.max(0.05, (inr - r) / inr);
+  return v.map(([x, z]) => [cx + (x - cx) * k, cz + (z - cz) * k]);
+}
 
 function latheCylinder(r: number, h: number): THREE.BufferGeometry {
-  const e = Math.min(EDGE, r * 0.3, h * 0.3);
-  // Cans have a soft domed top, like the renders.
-  const dome = Math.min(r * 0.55, h * 0.3);
+  const e = Math.min(r * 0.4, h * 0.2, 1);
+  // Soft domed top, like the renders.
+  const dome = Math.min(r * 0.75, h * 0.35);
   const pts: THREE.Vector2[] = [new THREE.Vector2(0, 0)];
-  for (let i = 0; i <= 6; i++) {
-    const a = -Math.PI / 2 + (Math.PI / 2) * (i / 6);
+  for (let i = 0; i <= 8; i++) {
+    const a = -Math.PI / 2 + (Math.PI / 2) * (i / 8);
     pts.push(new THREE.Vector2(r - e + Math.cos(a) * e, e + Math.sin(a) * e));
   }
-  for (let i = 0; i <= 12; i++) {
-    const a = (Math.PI / 2) * (i / 12);
+  for (let i = 1; i <= 16; i++) {
+    const a = (Math.PI / 2) * (i / 16);
     pts.push(new THREE.Vector2(Math.cos(a) * r, h - dome + Math.sin(a) * dome));
   }
   return new THREE.LatheGeometry(pts, 48);
 }
 
-function extrudeProfile(t: BunkerType): THREE.BufferGeometry {
-  const prof = sideProfile(t);
-  const bevel = Math.min(EDGE, t.width * 0.2);
-  // Shrink the outline by the bevel so the finished size matches the library numbers.
-  const cx = 0;
-  const cy = t.height / 2;
-  const sx = Math.max(0.2, (t.length - 2 * bevel) / t.length);
-  const sy = Math.max(0.2, (t.height - 2 * bevel) / t.height);
-  const shape = new THREE.Shape(prof.map(([x, h]) => new THREE.Vector2(cx + x * sx, cy + (h - cy) * sy)));
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: Math.max(0.1, t.width - 2 * bevel),
-    bevelEnabled: true,
-    bevelThickness: bevel,
-    bevelSize: bevel,
-    bevelSegments: 4,
-    curveSegments: 6,
-  });
-  return geo;
-}
-
 function baseGeometry(t: BunkerType): THREE.BufferGeometry {
+  const L = t.length;
+  const W = t.width;
+  const H = t.height;
   switch (t.shape) {
     case 'cylinder':
-      return latheCylinder(t.length / 2, t.height);
+      return latheCylinder(L / 2, H);
     case 'beam': {
       // A long tube with rounded ends.
-      const r = Math.min(t.height, t.width) / 2;
-      const g = new THREE.CapsuleGeometry(r, Math.max(0.1, t.length - 2 * r), 8, 24);
+      const r = Math.min(H, W) / 2;
+      const g = new THREE.CapsuleGeometry(r, Math.max(0.1, L - 2 * r), 12, 32);
       g.rotateZ(Math.PI / 2);
+      g.translate(0, r, 0);
       return g;
     }
+    case 'box':
+      return roundedHull(boxCorners(L, H, W, roundness(L, H, W)), roundness(L, H, W));
+    case 'startbase':
+      return roundedHull(boxCorners(L, H, W, 0.4), 0.4);
     case 'wall': {
       // Low wall with three rounded bumps on top (guess from Goldy's photos).
-      const base = t.height * 0.7;
-      const parts: THREE.BufferGeometry[] = [];
-      const body = new RoundedBoxGeometry(t.length, base, t.width, 4, Math.min(EDGE, t.width * 0.3)).toNonIndexed();
-      body.translate(0, base / 2, 0);
-      parts.push(body);
-      const bw = t.length / 5;
-      for (const x of [-t.length / 2 + bw * 0.9, 0, t.length / 2 - bw * 0.9]) {
-        const bump = new RoundedBoxGeometry(bw, (t.height - base) * 2, t.width * 0.9, 4, Math.min(0.4, bw * 0.3)).toNonIndexed();
-        bump.translate(x, t.height - (t.height - base), 0);
-        parts.push(bump);
+      const base = H * 0.7;
+      const r = roundness(base, W);
+      const parts = [roundedHull(boxCorners(L, base, W, r), r)];
+      const bw = L / 4.5;
+      const rb = roundness(bw, W * 0.9);
+      for (const x of [-L / 2 + bw * 0.7, 0, L / 2 - bw * 0.7]) {
+        const g = roundedHull(boxCorners(bw, H - base + rb * 2, W * 0.9, rb, base - rb * 2), rb);
+        g.translate(x, 0, 0);
+        parts.push(g);
       }
       const g = mergeGeometries(parts)!;
       parts.forEach((p) => p.dispose());
       return g;
     }
-    case 'box':
-    case 'startbase':
-      // Cakes are puffy, so they get rounder edges.
-      return new RoundedBoxGeometry(t.length, t.height, t.width, 5, Math.min(t.id.includes('cake') ? 0.6 : EDGE, t.height * 0.3, t.width * 0.3));
     case 'wing':
-    case 'giantwedge':
-      return extrudeProfile(t);
-    case 'triangle': {
-      // Three-sided pyramid with the peak over the middle (from the maker chart photo).
-      const p = trianglePts(t);
-      const a = new THREE.Vector3(p[0], 0, p[1]);
-      const b = new THREE.Vector3(p[2], 0, p[3]);
-      const c = new THREE.Vector3(p[4], 0, p[5]);
-      const top = new THREE.Vector3(0, t.height, 0);
-      const tris = [a, b, c, a, top, b, b, top, c, c, top, a];
-      const g = new THREE.BufferGeometry().setFromPoints(tris);
-      g.computeVertexNormals();
-      return g;
+    case 'giantwedge': {
+      const r = roundness(L, H, W);
+      const sx = Math.max(0.05, (L / 2 - r) / (L / 2));
+      const sy = Math.max(0.05, (H / 2 - r) / (H / 2));
+      const corners: THREE.Vector3[] = [];
+      for (const [x, h] of sideProfile(t)) {
+        for (const z of [-W / 2 + r, W / 2 - r]) corners.push(new THREE.Vector3(x * sx, H / 2 + (h - H / 2) * sy, z));
+      }
+      return roundedHull(corners, r);
     }
     case 'triprism': {
-      // Rounded three-sided column (tall cake photo).
-      const p = trianglePts(t);
-      const bevel = Math.min(0.45, t.width * 0.15);
-      const k = 1 - (bevel * 2.2) / t.width;
-      const shape = new THREE.Shape([0, 2, 4].map((i) => new THREE.Vector2(p[i] * k, -p[i + 1] * k)));
-      const g = new THREE.ExtrudeGeometry(shape, { depth: Math.max(0.1, t.height - 2 * bevel), bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 4 });
-      g.rotateX(-Math.PI / 2);
-      return g;
+      const r = roundness(L, W, H);
+      const tri = insetTriangle(t, r);
+      const corners: THREE.Vector3[] = [];
+      for (const [x, z] of tri) for (const y of [r, H - r]) corners.push(new THREE.Vector3(x, y, z));
+      return roundedHull(corners, r);
+    }
+    case 'triangle': {
+      // Three-sided pyramid with the peak over the middle, rounded all over.
+      const r = roundness(L, H) * 0.8;
+      const corners = insetTriangle(t, r).map(([x, z]) => new THREE.Vector3(x, r, z));
+      corners.push(new THREE.Vector3(0, H - r, 0));
+      return roundedHull(corners, r);
     }
     case 'pyramid': {
-      const base = t.length / Math.SQRT2;
-      const top = (t.topSize ?? t.length * 0.5) / Math.SQRT2;
-      const g = new THREE.CylinderGeometry(top, base, t.height, 4, 10).toNonIndexed();
-      g.rotateY(Math.PI / 4);
-      g.computeVertexNormals();
-      return g;
+      const r = roundness(L, H) * 0.8;
+      const b = L / 2 - r;
+      const top = Math.max(0.05, (t.topSize ?? L / 2) / 2 - r * 0.6);
+      const corners: THREE.Vector3[] = [];
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        corners.push(new THREE.Vector3(sx * b, r, sz * b));
+        corners.push(new THREE.Vector3(sx * top, H - r, sz * top));
+      }
+      return roundedHull(corners, r);
     }
     case 'plus': {
-      const a = t.width / 2;
-      const b = t.length / 2;
-      const bevel = 0.3;
-      const pts = [-a, -b, a, -b, a, -a, b, -a, b, a, a, a, a, b, -a, b, -a, a, -b, a, -b, -a, -a, -a];
-      const shape = new THREE.Shape();
-      for (let i = 0; i < pts.length; i += 2) {
-        const x = pts[i] * ((b - bevel) / b);
-        const y = pts[i + 1] * ((b - bevel) / b);
-        if (i === 0) shape.moveTo(x, y);
-        else shape.lineTo(x, y);
-      }
-      const g = new THREE.ExtrudeGeometry(shape, { depth: Math.max(0.1, t.height - 2 * bevel), bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 3 });
-      g.rotateX(-Math.PI / 2);
+      const r = roundness(W, H);
+      const a = roundedHull(boxCorners(L, H, W, r), r);
+      const b = roundedHull(boxCorners(W, H, L, r), r);
+      const g = mergeGeometries([a, b])!;
+      a.dispose();
+      b.dispose();
       return g;
     }
   }
@@ -149,48 +183,114 @@ export function bunkerGeometry(t: BunkerType, o: Orientation): THREE.BufferGeome
 const RED = new THREE.Color(NXL_RED);
 const BLUE = new THREE.Color(NXL_BLUE);
 const WHITE = new THREE.Color('#f2f2f2');
+const NONE = 1e6;
 
-/** Paints the bunker red with a blue top, face by face, like the NXL renders. */
-function paint(g: THREE.BufferGeometry, t: BunkerType, o: Orientation): THREE.BufferGeometry {
-  const geo = g.index ? g.toNonIndexed() : g;
-  const pos = geo.getAttribute('position');
-  const n = pos.count;
-  const colors = new Float32Array(n * 3);
+/** How far the top moves between fully deflated and fully inflated, in feet (about 1 ft on big bunkers). */
+export function airTravel(t: BunkerType): number {
+  return Math.min(1, Math.max(0.35, t.height / 5.5));
+}
+
+/**
+ * Stores what the shader needs on every vertex: where the blue top starts, the bunker's height
+ * and how much it can puff up or sag. The blue edge is then drawn as a clean line, not jagged.
+ */
+function paint(geo: THREE.BufferGeometry, t: BunkerType, _o: Orientation): THREE.BufferGeometry {
+  const n = geo.getAttribute('position').count;
   geo.computeBoundingBox();
   const bb = geo.boundingBox!;
   const H = bb.max.y - bb.min.y;
-  const capY = bb.max.y - Math.min(0.9, H * 0.16);
-  for (let i = 0; i < n; i += 3) {
-    let c = RED;
-    const ys = [pos.getY(i), pos.getY(i + 1), pos.getY(i + 2)];
-    const xs = [pos.getX(i), pos.getX(i + 1), pos.getX(i + 2)];
-    const cy = (ys[0] + ys[1] + ys[2]) / 3;
-    if (t.shape === 'startbase') c = WHITE;
-    else if (t.shape === 'beam') {
-      const cx = (xs[0] + xs[1] + xs[2]) / 3;
-      if (Math.abs(cx) > t.length / 2 - t.height * 0.35) c = BLUE;
-    } else if (t.shape === 'triangle') {
-      // One blue face on doritos.
-      if (i >= 3 && i < 6) c = BLUE;
-    } else if (o === 'upright' && Math.min(...ys) >= capY - 1e-6) c = BLUE;
-    else if (o !== 'upright' && cy >= capY) c = BLUE;
-    for (let k = 0; k < 3; k++) {
-      colors[(i + k) * 3] = c.r;
-      colors[(i + k) * 3 + 1] = c.g;
-      colors[(i + k) * 3 + 2] = c.b;
-    }
+  let capY = bb.max.y - Math.min(0.9, H * 0.16);
+  let capX = NONE;
+  let base = RED;
+  if (t.shape === 'startbase') {
+    base = WHITE;
+    capY = NONE;
+  } else if (t.shape === 'beam') {
+    capY = NONE;
+    capX = t.length / 2 - t.height * 0.3;
+  }
+  const colors = new Float32Array(n * 3);
+  const info = new Float32Array(n * 4);
+  const travel = t.shape === 'startbase' ? 0 : airTravel(t);
+  for (let i = 0; i < n; i++) {
+    colors.set([base.r, base.g, base.b], i * 3);
+    info.set([capY, H, travel, capX], i * 4);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.setAttribute('aBunker', new THREE.BufferAttribute(info, 4));
   return geo;
+}
+
+/** Shared "air" setting: -1 fully deflated, 0 normal, 1 fully inflated. */
+export const airUniform = { value: 0 };
+
+/** Adds the blue top line and the bulge or sag to a material. */
+export function patchBunkerMaterial(mat: THREE.Material): THREE.Material {
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uAir = airUniform;
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+attribute vec4 aBunker;
+uniform float uAir;
+varying vec2 vLocal;
+varying vec2 vCap;`,
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+vLocal = vec2(position.y, abs(position.x));
+vCap = vec2(aBunker.x, aBunker.w);
+{
+  float H = max(aBunker.y, 0.01);
+  float T = aBunker.z;
+  float f = clamp(position.y / H, 0.0, 1.0);
+  // Top rises or sinks by half the travel; the sides bulge most at mid height.
+  transformed.y += uAir * 0.5 * T * f * f;
+  vec2 side = vec2(objectNormal.x, objectNormal.z);
+  transformed.xz += side * uAir * 0.3 * T * sin(3.14159 * f);
+}`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+varying vec2 vLocal;
+varying vec2 vCap;`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+if (vLocal.x > vCap.x || vLocal.y > vCap.y) diffuseColor.rgb = vec3(${BLUE.r.toFixed(4)}, ${BLUE.g.toFixed(4)}, ${BLUE.b.toFixed(4)});`,
+      );
+  };
+  mat.customProgramCacheKey = () => 'dodgy-bunker';
+  return mat;
 }
 
 function bunkerMaterial(): THREE.Material {
   // Inflatable vinyl: fairly smooth with a soft sheen.
-  return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, envMapIntensity: 0.5 });
+  return patchBunkerMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, envMapIntensity: 0.5 }));
 }
 
-export function placeBunker(b: Pick<PlacedBunker, 'x' | 'y' | 'rot' | 'orientation' | 'flip'>, t: BunkerType): THREE.Mesh {
-  const mesh = new THREE.Mesh(paint(bunkerGeometry(t, b.orientation), t, b.orientation), bunkerMaterial());
+export type GeoCache = Map<string, THREE.BufferGeometry>;
+
+/** The painted shape for a bunker type, built once and shared by every copy. */
+export function bunkerMesh(t: BunkerType, o: Orientation, cache?: GeoCache): THREE.BufferGeometry {
+  const key = [t.id, o, t.length, t.width, t.height, t.topSize].join('|');
+  let g = cache?.get(key);
+  if (!g) {
+    g = paint(bunkerGeometry(t, o), t, o);
+    cache?.set(key, g);
+  }
+  return g;
+}
+
+const SHARED_MAT = bunkerMaterial();
+
+export function placeBunker(b: Pick<PlacedBunker, 'x' | 'y' | 'rot' | 'orientation' | 'flip'>, t: BunkerType, cache?: GeoCache): THREE.Mesh {
+  const mesh = new THREE.Mesh(bunkerMesh(t, b.orientation, cache), cache ? SHARED_MAT : bunkerMaterial());
   const p = toWorld(b.x, b.y);
   mesh.position.set(p.x, 0, p.z);
   mesh.rotation.y = (-b.rot * Math.PI) / 180;
@@ -466,13 +566,12 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
     }
   }
 
-  // The layout's bunkers.
+  // The layout's bunkers. Same-shaped bunkers share one built shape.
+  const cache: GeoCache = new Map();
   for (const b of layout.bunkers) {
     const t = typeById(library, b.typeId);
     if (!t) continue;
-    const m = placeBunker(b, t);
-    track(m.geometry);
-    track(m.material as THREE.Material);
+    const m = placeBunker(b, t, cache);
     scene.add(m);
     if (b.name?.trim()) {
       const s = labelSprite(b.name.trim());
@@ -483,6 +582,8 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
       scene.add(s);
     }
   }
+
+  cache.forEach((g) => track(g));
 
   const setShadows = (on: boolean, r: THREE.WebGLRenderer) => {
     r.shadowMap.enabled = on;

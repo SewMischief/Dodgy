@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { BunkerType, Layout, Settings } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
-import { buildFieldScene, toWorld } from '../lib/scene3d';
+import { airUniform, buildFieldScene, toWorld } from '../lib/scene3d';
+import { disposeFigure, eyeFor, makeFigure, type Pose } from '../lib/figure3d';
 import { NXL_RED, footprintRadius, typeById } from '../lib/library';
 
 interface Props {
@@ -16,7 +17,8 @@ interface Props {
 
 const MIN_EYE = 0.5;
 const MAX_EYE = 20;
-const SPEED = 14; // feet per second at full stick
+// Full push on the stick crosses the whole 150 ft field in 4 seconds; a small push creeps.
+const SPEED = FIELD_LENGTH / 4;
 
 export default function View3D({ layout, library, start, settings, onSettings, onClose }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -38,6 +40,67 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     keys: new Set<string>(),
   });
   const shadowFn = useRef<(on: boolean) => void>(() => {});
+  const sceneRef = useRef<THREE.Scene | null>(null);
+  const figureRef = useRef<THREE.Group | null>(null);
+  const [air, setAir] = useState(settings.air);
+  const [person, setPerson] = useState<{ height: number; pose: Pose; shown: boolean }>({ height: settings.personHeight, pose: 'standing', shown: false });
+
+  /** Puts the player figure a few steps in front of you, facing the way you face. */
+  const placeFigure = (p: { height: number; pose: Pose }, reuseSpot: boolean) => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+    const old = figureRef.current;
+    const s = state.current;
+    let pos: THREE.Vector3;
+    let rotY: number;
+    if (reuseSpot && old) {
+      pos = old.position.clone();
+      rotY = old.rotation.y;
+    } else {
+      pos = new THREE.Vector3(s.pos.x - Math.sin(s.yaw) * 10, 0, s.pos.z - Math.cos(s.yaw) * 10);
+      rotY = s.yaw + Math.PI / 2;
+    }
+    if (old) {
+      scene.remove(old);
+      disposeFigure(old);
+    }
+    const fig = makeFigure(p.height, p.pose);
+    fig.position.copy(pos);
+    fig.rotation.y = rotY;
+    scene.add(fig);
+    figureRef.current = fig;
+  };
+
+  const choosePose = (pose: Pose) => {
+    const next = { ...person, pose };
+    setPerson(next);
+    changeEye(eyeFor(next.height, pose));
+    if (person.shown) placeFigure(next, true);
+  };
+
+  const changeHeight = (d: number) => {
+    const height = Math.round(Math.max(4.5, Math.min(7.5, person.height + d)) * 12) / 12;
+    const next = { ...person, height };
+    setPerson(next);
+    onSettings({ personHeight: height });
+    changeEye(eyeFor(height, next.pose));
+    if (person.shown) placeFigure(next, true);
+  };
+
+  const toggleFigure = () => {
+    if (person.shown) {
+      const scene = sceneRef.current;
+      if (scene && figureRef.current) {
+        scene.remove(figureRef.current);
+        disposeFigure(figureRef.current);
+        figureRef.current = null;
+      }
+      setPerson({ ...person, shown: false });
+    } else {
+      placeFigure(person, false);
+      setPerson({ ...person, shown: true });
+    }
+  };
 
   useEffect(() => {
     const host = hostRef.current!;
@@ -60,6 +123,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     const world = buildFieldScene(layout, library, renderer);
     world.setShadows(settings.shadows, renderer);
     shadowFn.current = (on) => world.setShadows(on, renderer);
+    sceneRef.current = world.scene;
+    airUniform.value = settings.air;
 
     const resize = () => {
       const w = host.clientWidth;
@@ -114,6 +179,11 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       if (k.has('a') || k.has('arrowleft')) mx -= 1;
       if (k.has('d') || k.has('arrowright')) mx += 1;
       if (mx || my) {
+        // Speed follows how far the stick is pushed, gently at first.
+        const m = Math.min(1, Math.hypot(mx, my));
+        const scale = m > 0 ? Math.pow(m, 1.6) / m : 0;
+        mx *= scale;
+        my *= scale;
         fwd.set(-Math.sin(s.yaw), 0, -Math.cos(s.yaw));
         right.set(Math.cos(s.yaw), 0, -Math.sin(s.yaw));
         s.pos.addScaledVector(fwd, my * SPEED * dt).addScaledVector(right, mx * SPEED * dt);
@@ -187,6 +257,12 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       window.removeEventListener('keydown', keyDown);
       window.removeEventListener('keyup', keyUp);
       mini.removeEventListener('pointerdown', miniTap);
+      if (figureRef.current) {
+        world.scene.remove(figureRef.current);
+        disposeFigure(figureRef.current);
+        figureRef.current = null;
+      }
+      sceneRef.current = null;
       world.dispose();
       renderer.dispose();
       renderer.domElement.remove();
@@ -231,7 +307,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         <button
           className="btn"
           onClick={() => {
-            onSettings({ eyeHeight: eye, shadows });
+            onSettings({ eyeHeight: eye, shadows, air });
             onClose();
           }}
         >
@@ -270,9 +346,49 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       <EyeRuler value={eye} onChange={changeEye} />
 
       <canvas ref={miniRef} className="minimap" />
+      <div className="v3-panel">
+        <div className="v3-row">
+          <span className="v3-label">Air</span>
+          <span className="small">Soft</span>
+          <input
+            type="range"
+            min={-1}
+            max={1}
+            step={0.05}
+            value={air}
+            onChange={(e) => {
+              const v = parseFloat(e.target.value);
+              setAir(v);
+              airUniform.value = v;
+            }}
+            onPointerUp={() => onSettings({ air })}
+            aria-label="Air in the bunkers"
+          />
+          <span className="small">Full</span>
+        </div>
+        <div className="v3-row">
+          <span className="v3-label">Player</span>
+          {(['standing', 'kneeling', 'prone'] as Pose[]).map((p) => (
+            <button key={p} className={'btn seg' + (person.pose === p ? ' on' : '')} onClick={() => choosePose(p)}>
+              {p === 'standing' ? 'Stand' : p === 'kneeling' ? 'Kneel' : 'Prone'}
+            </button>
+          ))}
+          <button className="btn icon" onClick={() => changeHeight(-1 / 12)} aria-label="Shorter">−</button>
+          <span className="v3-height">{feetInches(person.height)}</span>
+          <button className="btn icon" onClick={() => changeHeight(1 / 12)} aria-label="Taller">+</button>
+          <button className={'btn' + (person.shown ? ' on-accent' : '')} onClick={toggleFigure}>
+            {person.shown ? 'Hide player' : 'Show player'}
+          </button>
+        </div>
+      </div>
       <div className="v3-hint">Drag to look around · tap the map to jump</div>
     </div>
   );
+}
+
+function feetInches(h: number): string {
+  const total = Math.round(h * 12);
+  return `${Math.floor(total / 12)}' ${total % 12}"`;
 }
 
 /** Vertical height line with a small number at every foot. */

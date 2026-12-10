@@ -285,13 +285,13 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
             enabledAnchors={[]}
             rotationSnaps={settings.snap ? ROT_SNAPS : []}
             rotationSnapTolerance={8}
-            anchorSize={26}
-            anchorCornerRadius={13}
+            anchorSize={36}
+            anchorCornerRadius={18}
             anchorStroke="#ffffff"
             anchorFill="#f2552c"
             borderStroke="#ffffff"
             borderDash={[4, 3]}
-            rotateAnchorOffset={28}
+            rotateAnchorOffset={34}
             padding={6}
             flipEnabled={false}
             onTransform={() => {

@@ -2,23 +2,26 @@ import type { BunkerType, Orientation, PlacedBunker } from './types';
 
 // Bunker library. Goldy's names first. Numbers marked in `guesses` are estimates from the
 // reference photos and can be corrected on the Bunker library screen.
+const EQ = Math.sqrt(3) / 2; // depth of an equilateral triangle per foot of side
+
 export const DEFAULT_LIBRARY: BunkerType[] = [
-  { id: 'can', name: 'Can', standard: 'Cylinder', code: 'C', shape: 'cylinder', length: 4, width: 4, height: 8, orientations: ['upright'], color: '#d8432f', guesses: ['length', 'width'] },
-  { id: 'pin', name: 'Pin', standard: 'Tree', code: 'Tr', shape: 'cylinder', length: 1.67, width: 1.67, height: 5.5, orientations: ['upright'], color: '#e48a2a', guesses: [], note: 'Photos suggest closer to 3 ft across' },
-  { id: 'wedge', name: 'Wedge', standard: 'Wing', code: 'Wg', shape: 'wing', length: 7, width: 3, height: 4, orientations: ['upright', 'lying'], color: '#2f6fd8', guesses: ['length', 'width', 'height', 'shape'] },
-  { id: 'miniwedge', name: 'Mini wedge', standard: 'Mini wing', code: 'MW', shape: 'wing', length: 6.5, width: 2, height: 3.5, orientations: ['upright', 'lying'], color: '#4aa3e0', guesses: ['length', 'width', 'height', 'shape'], note: 'Often used in pairs' },
-  { id: 'brick', name: 'Small brick', standard: 'Brick', code: 'Br', shape: 'box', length: 3.5, width: 3, height: 5, orientations: ['upright', 'lying'], color: '#1f2a44', guesses: ['length', 'width', 'height'], note: 'Upright = standing tall, as in your yellow brick photo' },
-  { id: 'giantbrick', name: 'Giant brick', standard: 'Giant brick', code: 'GB', shape: 'box', length: 10, width: 5, height: 5, orientations: ['upright', 'onEnd'], color: '#c8312b', guesses: [], note: 'Height can bulge taller when inflated more' },
-  { id: 'giantwedge', name: 'Giant wedge', standard: 'Giant wing', code: 'GW', shape: 'giantwedge', length: 8, width: 5, height: 5, orientations: ['upright'], color: '#2c3e8f', guesses: ['height'], note: 'Full block, then 1 ft wall and a 45 degree slope' },
-  { id: 'clover', name: 'Clover', standard: 'Giant plus', code: 'GP', shape: 'plus', length: 12, width: 4, height: 5, orientations: ['upright'], color: '#3d9a4f', guesses: ['length', 'width', 'height'] },
-  { id: 'dorito', name: 'Dorito', standard: 'Medium dorito', code: 'MD', shape: 'triangle', length: 6.56, width: 6.56, height: 6.56, orientations: ['upright'], color: '#f0b323', guesses: [], note: 'Maker chart: 2 x 2 x 2 m. Three-sided pyramid' },
-  { id: 'babydorito', name: 'Baby Dorito', standard: 'Small dorito', code: 'SD', shape: 'triangle', length: 3.28, width: 3.28, height: 4.92, orientations: ['upright'], color: '#f5cf5a', guesses: [], note: 'Maker chart: 1 x 1 x 1.5 m' },
-  { id: 'snake', name: 'Snake beam', standard: 'Snake beam', code: 'SB', shape: 'beam', length: 10, width: 2, height: 2, orientations: ['upright'], color: '#222831', guesses: ['width', 'height'], note: 'Height somewhere between 20 and 30 inches' },
-  { id: 'miniwall', name: 'Mini wall', standard: 'Mini wall', code: 'MWL', shape: 'wall', length: 8, width: 2.5, height: 3.5, orientations: ['upright'], color: '#b0472f', guesses: ['length', 'width', 'height', 'shape'], note: 'Long and low with bumps on top. Size and shape are guesses from photos' },
-  { id: 'temple', name: 'Temple', standard: 'Temple', code: 'T', shape: 'pyramid', length: 5, width: 5, height: 5, topSize: 3, orientations: ['upright'], color: '#8a3fc1', guesses: ['length', 'width', 'shape'] },
-  { id: 'maya', name: 'Maya temple', standard: 'Maya temple', code: 'MT', shape: 'pyramid', length: 5.5, width: 5.5, height: 9, topSize: 2.5, orientations: ['upright'], color: '#6b2fa0', guesses: ['length', 'width'], note: 'Sides slope inward toward the top' },
-  { id: 'cake', name: 'Cake', standard: 'Small cake', code: 'Ck', shape: 'triprism', length: 3.28, width: 3.28, height: 3.5, orientations: ['upright'], color: '#e05a8a', guesses: [], note: 'Three-sided like the tall cake. Height 3.5 ft for now (maker chart says 3.9 ft)' },
-  { id: 'tallcake', name: 'Tall cake', standard: 'Tall cake', code: 'TCK', shape: 'triprism', length: 3.28, width: 3.28, height: 4.92, orientations: ['upright'], color: '#c23e72', guesses: ['shape'], note: 'Maker chart: 1 x 1 x 1.5 m. Photo shows a three-sided column' },
+  // Sizes lean large: Goldy said most bunkers looked too small, so when in doubt use the bigger number.
+  { id: 'can', name: 'Can', standard: 'Cylinder', code: 'C', shape: 'cylinder', length: 4.5, width: 4.5, height: 8, orientations: ['upright'], color: '#d8432f', guesses: ['length', 'width'] },
+  { id: 'pin', name: 'Pin', standard: 'Tree', code: 'Tr', shape: 'cylinder', length: 2.5, width: 2.5, height: 5.5, orientations: ['upright'], color: '#e48a2a', guesses: ['length', 'width'], note: 'Between your 20 inches and the 3 ft the photos suggest' },
+  { id: 'wedge', name: 'Wedge', standard: 'Wing', code: 'Wg', shape: 'wing', length: 8, width: 3.5, height: 5, orientations: ['upright', 'lying'], color: '#2f6fd8', guesses: ['length', 'width', 'height', 'shape'] },
+  { id: 'miniwedge', name: 'Mini wedge', standard: 'Mini wing', code: 'MW', shape: 'wing', length: 7, width: 2.5, height: 4, orientations: ['upright', 'lying'], color: '#4aa3e0', guesses: ['length', 'width', 'height', 'shape'], note: 'Often used in pairs' },
+  { id: 'brick', name: 'Small brick', standard: 'Brick', code: 'Br', shape: 'box', length: 4, width: 3.5, height: 5.5, orientations: ['upright', 'lying'], color: '#1f2a44', guesses: ['length', 'width', 'height'], note: 'Upright = standing tall, as in your yellow brick photo' },
+  { id: 'giantbrick', name: 'Giant brick', standard: 'Giant brick', code: 'GB', shape: 'box', length: 10, width: 5, height: 5.5, orientations: ['upright', 'onEnd'], color: '#c8312b', guesses: [], note: 'Height can bulge taller when inflated more' },
+  { id: 'giantwedge', name: 'Giant wedge', standard: 'Giant wing', code: 'GW', shape: 'giantwedge', length: 9, width: 5, height: 5.5, orientations: ['upright'], color: '#2c3e8f', guesses: ['height'], note: 'Full block, then 1 ft wall and a 45 degree slope' },
+  { id: 'clover', name: 'Clover', standard: 'Giant plus', code: 'GP', shape: 'plus', length: 12, width: 5, height: 5.5, orientations: ['upright'], color: '#3d9a4f', guesses: ['length', 'width', 'height'] },
+  { id: 'dorito', name: 'Dorito', standard: 'Medium dorito', code: 'MD', shape: 'triangle', length: 7.5, width: 7.5 * EQ, height: 7, orientations: ['upright'], color: '#f0b323', guesses: ['length'], note: 'Three-sided pyramid with equal sides, a bit bigger than the maker chart (2 m)' },
+  { id: 'babydorito', name: 'Baby Dorito', standard: 'Small dorito', code: 'SD', shape: 'triangle', length: 5, width: 5 * EQ, height: 5, orientations: ['upright'], color: '#f5cf5a', guesses: ['length'], note: 'Maker chart: 1 m sides, 1.5 m tall (rounded up)' },
+  { id: 'snake', name: 'Snake beam', standard: 'Snake beam', code: 'SB', shape: 'beam', length: 10, width: 2.5, height: 2.5, orientations: ['upright'], color: '#222831', guesses: ['width', 'height'], note: 'Height somewhere between 20 and 30 inches; using 30' },
+  { id: 'miniwall', name: 'Mini wall', standard: 'Mini wall', code: 'MWL', shape: 'wall', length: 9, width: 3, height: 4, orientations: ['upright'], color: '#b0472f', guesses: ['length', 'width', 'height', 'shape'], note: 'Long and low with bumps on top. Size and shape are guesses from photos' },
+  { id: 'temple', name: 'Temple', standard: 'Temple', code: 'T', shape: 'pyramid', length: 6, width: 6, height: 5, topSize: 3.5, orientations: ['upright'], color: '#8a3fc1', guesses: ['length', 'width', 'shape'] },
+  { id: 'maya', name: 'Maya temple', standard: 'Maya temple', code: 'MT', shape: 'pyramid', length: 6, width: 6, height: 9, topSize: 3, orientations: ['upright'], color: '#6b2fa0', guesses: ['length', 'width'], note: 'Sides slope inward toward the top' },
+  { id: 'cake', name: 'Cake', standard: 'Small cake', code: 'Ck', shape: 'triprism', length: 4, width: 4, height: 3.5, orientations: ['upright'], color: '#e05a8a', guesses: ['length', 'width'], note: 'Three-sided like the tall cake. 3.5 ft tall (your call)' },
+  { id: 'tallcake', name: 'Tall cake', standard: 'Tall cake', code: 'TCK', shape: 'triprism', length: 4, width: 4, height: 5, orientations: ['upright'], color: '#c23e72', guesses: ['length', 'width', 'shape'], note: 'Maker chart: 1 x 1 x 1.5 m (rounded up). Three-sided column' },
   { id: 'startbase', name: 'Start base', standard: 'Start base', code: 'SB0', shape: 'startbase', length: 6.6, width: 3.9, height: 3, orientations: ['upright'], color: '#f2f2f2', guesses: ['height'], note: '2 by 1.2 m, long side along the back line' },
 ];
 
@@ -37,7 +40,8 @@ export function mergeLibrary(saved: BunkerType[] | undefined): BunkerType[] {
   const byId = new Map(saved.map((t) => [t.id, t]));
   return DEFAULT_LIBRARY.map((d) => {
     const s = byId.get(d.id);
-    // Keep saved edits to names and sizes; shape and rules come from the code.
+    // Keep names always; keep sizes only where Goldy typed their own numbers.
+    if (s && !s.edited) return { ...d, name: s.name };
     return s ? { ...d, name: s.name, length: s.length, width: s.width, height: s.height, topSize: s.topSize ?? d.topSize, color: s.color ?? d.color, guesses: s.guesses ?? d.guesses } : { ...d };
   });
 }

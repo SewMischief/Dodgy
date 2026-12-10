@@ -33,9 +33,25 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [menu, setMenu] = useState<null | 'more' | 'share'>(null);
   const [view3d, setView3d] = useState<null | { x: number; y: number }>(null);
   const [ghost, setGhost] = useState<null | { typeId: string; x: number; y: number }>(null);
+  const [icons, setIcons] = useState<Record<string, string>>({});
   const fieldRef = useRef<FieldApi>(null);
   const dragStartSnap = useRef<Snapshot | null>(null);
   const toastTimer = useRef<number>(0);
+
+  // Cartoon 3D pictures for the sidebar, drawn once the editor is up.
+  useEffect(() => {
+    let alive = true;
+    const h = window.setTimeout(() => {
+      void import('../lib/icons3d')
+        .then((m) => m.renderBunkerIcons(library))
+        .then((r) => alive && setIcons(r))
+        .catch(() => {});
+    }, 300);
+    return () => {
+      alive = false;
+      window.clearTimeout(h);
+    };
+  }, [library]);
 
   useEffect(() => {
     void loadLayout(layoutId).then((l) => setLayout(l ?? null));
@@ -229,7 +245,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         <aside className="tray" aria-label="Bunkers">
           {trayTypes.map((t) => (
             <button key={t.id} className="tray-item" onPointerDown={(e) => onTrayDown(e, t.id)} title={t.standard}>
-              <BunkerIcon t={t} size={40} byType={settings.colorByType} />
+              {icons[t.id] ? <img className="tray-img" src={icons[t.id]} alt="" draggable={false} /> : <BunkerIcon t={t} size={52} byType={settings.colorByType} />}
               <span>{t.name}</span>
             </button>
           ))}

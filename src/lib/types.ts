@@ -37,6 +37,8 @@ export interface BunkerType {
   /** Which numbers are estimates rather than Goldy's own numbers. */
   guesses: Array<'length' | 'width' | 'height' | 'shape'>;
   note?: string;
+  /** True once sizes were typed in on the Bunker library screen. */
+  edited?: boolean;
 }
 
 export interface PlacedBunker {
@@ -80,6 +82,9 @@ export interface Settings {
   colorByType: boolean;
   eyeHeight: number; // feet
   shadows: boolean;
+  /** -1 soft (deflated) to 1 full (inflated). */
+  air: number;
+  personHeight: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -90,4 +95,6 @@ export const DEFAULT_SETTINGS: Settings = {
   colorByType: false,
   eyeHeight: 5.5,
   shadows: false,
+  air: 0,
+  personHeight: 6,
 };

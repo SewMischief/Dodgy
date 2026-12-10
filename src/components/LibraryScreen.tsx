@@ -8,7 +8,7 @@ type NumKey = 'length' | 'width' | 'height';
 
 const LABELS: Record<string, [string, string]> = {
   cylinder: ['Across', ''],
-  triangle: ['Base', 'Depth'],
+  triangle: ['Side', ''],
   plus: ['Overall', 'Arm width'],
   pyramid: ['Base', ''],
 };
@@ -22,9 +22,11 @@ export default function LibraryScreen({ library, onChange, onBack }: { library: 
     onChange(
       library.map((t) => {
         if (t.id !== id) return t;
-        const next: BunkerType = { ...t, [key]: v, guesses: t.guesses.filter((g) => g !== key) };
+        const next: BunkerType = { ...t, [key]: v, edited: true, guesses: t.guesses.filter((g) => g !== key) };
         // Round bunkers and triangles have one size; keep both numbers in step.
         if ((t.shape === 'cylinder' || t.shape === 'pyramid') && key === 'length') next.width = v;
+        // Doritos are equal-sided triangles.
+        if (t.shape === 'triangle' && key === 'length') next.width = (v * Math.sqrt(3)) / 2;
         return next;
       }),
     );
@@ -46,7 +48,7 @@ export default function LibraryScreen({ library, onChange, onBack }: { library: 
       <div className="lib-grid">
         {library.map((t) => {
           const [l1, l2] = LABELS[t.shape] ?? ['Length', 'Width'];
-          const single = t.shape === 'cylinder' || t.shape === 'pyramid';
+          const single = t.shape === 'cylinder' || t.shape === 'pyramid' || t.shape === 'triangle';
           return (
             <div key={t.id} className="lib-card">
               <div className="lib-icon"><BunkerIcon t={t} size={56} /></div>
