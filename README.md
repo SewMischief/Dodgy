@@ -3,7 +3,7 @@
 Coaching app for the Seattle Uprising. It is a progressive web app (PWA): open it in Safari and use
 **Share → Add to Home Screen** so it launches like an app and works with no signal.
 
-Live link (once GitHub Pages is on): https://sewmischief.github.io/dodgy/
+Live link (once GitHub Pages is on): https://sewmischief.github.io/Dodgy/
 
 ## What is in it so far (Feature 1)
 
