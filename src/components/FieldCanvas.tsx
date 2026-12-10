@@ -5,7 +5,7 @@ import type { KonvaEventObject } from 'konva/lib/Node';
 import type { BunkerType, Layout, PlacedBunker, Settings, Zone } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
 import { NXL_BLUE, NXL_RED, footprint, footprintRadius, sideProfile, typeById } from '../lib/library';
-import { clampToField, normRot, snapValue } from '../lib/edit';
+import { clampToField, magnetRot, magnetSnap, normRot } from '../lib/edit';
 
 Konva.hitOnDragEnabled = true;
 
@@ -118,7 +118,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
     const g = gesture.current;
     if (g.kind === 'twist' && g.id) {
       let rot = g.startRot + (info.angle - g.startAngle);
-      if (settings.snap) rot = snapValue(rot, 15);
+      if (settings.snap) rot = magnetRot(rot);
       rot = normRot(rot);
       if (rot !== lastRot.current) {
         lastRot.current = rot;
@@ -284,14 +284,14 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
             rotateEnabled
             enabledAnchors={[]}
             rotationSnaps={settings.snap ? ROT_SNAPS : []}
-            rotationSnapTolerance={8}
-            anchorSize={26}
-            anchorCornerRadius={13}
+            rotationSnapTolerance={4}
+            anchorSize={36}
+            anchorCornerRadius={18}
             anchorStroke="#ffffff"
             anchorFill="#f2552c"
             borderStroke="#ffffff"
             borderDash={[4, 3]}
-            rotateAnchorOffset={28}
+            rotateAnchorOffset={34}
             padding={6}
             flipEnabled={false}
             onTransform={() => {
@@ -404,10 +404,7 @@ function BunkerShape({
     const n = e.target;
     let x = n.x();
     let y = n.y();
-    if (settings.snap) {
-      x = snapValue(x, settings.snapStep);
-      y = snapValue(y, settings.snapStep);
-    }
+    if (settings.snap) [x, y] = magnetSnap(x, y, t, b.orientation, b.rot, b.flip, settings.snapStep);
     [x, y] = clampToField(x, y);
     n.position({ x, y });
     onChange({ x, y }, final);

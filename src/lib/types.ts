@@ -37,6 +37,8 @@ export interface BunkerType {
   /** Which numbers are estimates rather than Goldy's own numbers. */
   guesses: Array<'length' | 'width' | 'height' | 'shape'>;
   note?: string;
+  /** True once sizes were typed in on the Bunker library screen. */
+  edited?: boolean;
 }
 
 export interface PlacedBunker {
@@ -50,6 +52,8 @@ export interface PlacedBunker {
   name?: string;
   /** Flipped over (mirror image). Mirrored twins are flipped. */
   flip?: boolean;
+  /** This bunker's own air level (-1 soft to 1 full). Unset = follows the layout's level. */
+  air?: number;
   /** The mirrored copy on the other half of the field, if any. */
   twinId?: string;
 }
@@ -69,6 +73,8 @@ export interface Layout {
   savedAt?: number;
   bunkers: PlacedBunker[];
   zones: Zone[];
+  /** Air level for all bunkers (-1 soft to 1 full, 0 normal). */
+  air?: number;
 }
 
 export interface Settings {
@@ -80,14 +86,16 @@ export interface Settings {
   colorByType: boolean;
   eyeHeight: number; // feet
   shadows: boolean;
+  personHeight: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   snap: true,
   mirror: true,
-  snapStep: 5,
+  snapStep: 10,
   showCodes: true,
   colorByType: false,
   eyeHeight: 5.5,
   shadows: false,
+  personHeight: 6,
 };

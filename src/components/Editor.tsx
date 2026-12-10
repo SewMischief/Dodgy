@@ -33,9 +33,25 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [menu, setMenu] = useState<null | 'more' | 'share'>(null);
   const [view3d, setView3d] = useState<null | { x: number; y: number }>(null);
   const [ghost, setGhost] = useState<null | { typeId: string; x: number; y: number }>(null);
+  const [icons, setIcons] = useState<Record<string, string>>({});
   const fieldRef = useRef<FieldApi>(null);
   const dragStartSnap = useRef<Snapshot | null>(null);
   const toastTimer = useRef<number>(0);
+
+  // Cartoon 3D pictures for the sidebar, drawn once the editor is up.
+  useEffect(() => {
+    let alive = true;
+    const h = window.setTimeout(() => {
+      void import('../lib/icons3d')
+        .then((m) => m.renderBunkerIcons(library))
+        .then((r) => alive && setIcons(r))
+        .catch(() => {});
+    }, 300);
+    return () => {
+      alive = false;
+      window.clearTimeout(h);
+    };
+  }, [library]);
 
   useEffect(() => {
     void loadLayout(layoutId).then((l) => setLayout(l ?? null));
@@ -229,7 +245,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         <aside className="tray" aria-label="Bunkers">
           {trayTypes.map((t) => (
             <button key={t.id} className="tray-item" onPointerDown={(e) => onTrayDown(e, t.id)} title={t.standard}>
-              <BunkerIcon t={t} size={40} byType={settings.colorByType} />
+              {icons[t.id] ? <img className="tray-img" src={icons[t.id]} alt="" draggable={false} /> : <BunkerIcon t={t} size={52} byType={settings.colorByType} />}
               <span>{t.name}</span>
             </button>
           ))}
@@ -295,6 +311,25 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                   }}
                 >
                   Delete{settings.mirror && selBunker.twinId ? ' both' : ''}
+                </button>
+              </div>
+              <div className="row gap-s wrap">
+                <span className="air-label">Air</span>
+                <span className="small muted">Soft</span>
+                <input
+                  className="air-range"
+                  type="range"
+                  min={-1}
+                  max={1}
+                  step={0.05}
+                  value={selBunker.air ?? layout.air ?? 0}
+                  onChange={(e) => onBunkerChange(selBunker.id, { air: parseFloat(e.target.value) }, false)}
+                  onPointerUp={(e) => onBunkerChange(selBunker.id, { air: parseFloat((e.target as HTMLInputElement).value) }, true)}
+                  aria-label="Air in this bunker"
+                />
+                <span className="small muted">Full</span>
+                <button className="btn" disabled={selBunker.air === undefined} onClick={() => onBunkerChange(selBunker.id, { air: undefined }, true)}>
+                  Reset to normal
                 </button>
               </div>
               <p className="muted small">
@@ -395,14 +430,30 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             </button>
             <button className="btn" onClick={() => { fieldRef.current?.fit(); setMenu(null); }}>Fit field to screen</button>
             <label className="menu-row">
-              <span>Snap step</span>
+              <span>Snap magnet pulls to</span>
               <select value={settings.snapStep} onChange={(e) => onSettings({ snapStep: parseFloat(e.target.value) })}>
-                <option value={1}>1 ft</option>
-                <option value={2.5}>2.5 ft</option>
-                <option value={5}>5 ft (half a grid square)</option>
-                <option value={10}>10 ft (grid lines)</option>
+                <option value={10}>Grid lines (every 10 ft)</option>
+                <option value={5}>Grid lines and halfway (every 5 ft)</option>
+                <option value={2.5}>Every 2.5 ft</option>
+                <option value={1}>Every foot</option>
               </select>
             </label>
+            <div className="menu-row">
+              <span>Air in all bunkers</span>
+              <input
+                className="air-range"
+                type="range"
+                min={-1}
+                max={1}
+                step={0.05}
+                value={layout.air ?? 0}
+                onChange={(e) => put({ ...layout, air: parseFloat(e.target.value), updatedAt: Date.now() })}
+                aria-label="Air in all bunkers"
+              />
+              <button className="btn" onClick={() => commit((l) => ({ ...l, air: 0, bunkers: l.bunkers.map((b) => ({ ...b, air: undefined })) }))}>
+                Reset all to normal
+              </button>
+            </div>
             <label className="menu-row">
               <span>Color each bunker type differently (2D)</span>
               <input type="checkbox" checked={settings.colorByType} onChange={(e) => onSettings({ colorByType: e.target.checked })} />
@@ -427,6 +478,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             settings={settings}
             onSettings={onSettings}
             onClose={() => setView3d(null)}
+            onAirChange={(v) => {
+              const l = layoutRef.current;
+              if (l && (l.air ?? 0) !== v) put({ ...l, air: v, updatedAt: Date.now() });
+            }}
           />
         </Suspense>
       )}
