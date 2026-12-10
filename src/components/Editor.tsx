@@ -352,7 +352,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       </div>
 
       {ghost && ghostType && (
-        <div className="ghost" style={{ left: ghost.x, top: ghost.y }}>
+        <div className="drag-ghost" style={{ left: ghost.x, top: ghost.y }}>
           <BunkerIcon t={ghostType} size={Math.max(36, ghostPx * 1.15)} />
         </div>
       )}

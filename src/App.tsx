@@ -6,8 +6,9 @@ import { loadLibrary, loadSettings, requestPersistence, saveLibrary, saveSetting
 import Home from './components/Home';
 import Editor from './components/Editor';
 import LibraryScreen from './components/LibraryScreen';
+import RulesScreen from './components/RulesScreen';
 
-type Screen = { name: 'home' } | { name: 'editor'; id: string } | { name: 'library' };
+type Screen = { name: 'home' } | { name: 'editor'; id: string } | { name: 'library' } | { name: 'rules' };
 
 export default function App() {
   const [library, setLibrary] = useState<BunkerType[] | null>(null);
@@ -68,5 +69,14 @@ export default function App() {
   if (screen.name === 'library') {
     return <LibraryScreen library={library} onChange={updateLibrary} onBack={() => setScreen({ name: 'home' })} />;
   }
-  return <Home onOpen={(id) => setScreen({ name: 'editor', id })} onLibrary={() => setScreen({ name: 'library' })} />;
+  if (screen.name === 'rules') {
+    return <RulesScreen onBack={() => setScreen({ name: 'home' })} />;
+  }
+  return (
+    <Home
+      onOpen={(id) => setScreen({ name: 'editor', id })}
+      onLibrary={() => setScreen({ name: 'library' })}
+      onRules={() => setScreen({ name: 'rules' })}
+    />
+  );
 }

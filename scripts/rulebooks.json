@@ -1,0 +1,23 @@
+[
+  {
+    "id": "nxl-pro",
+    "title": "NXL Pro X-Ball",
+    "subtitle": "Professional Division rules",
+    "page": "https://www.nxlpaintball.com/pro-x-ball-rulebook",
+    "pdf": "https://881f0152-9ab9-45d1-9dd6-2f767a7db558.filesusr.com/ugd/3da15b_0697904b671c41ecabb03ebb1fb24af3.pdf"
+  },
+  {
+    "id": "nxl-divisional",
+    "title": "NXL Divisional X-Ball",
+    "subtitle": "Divisional rules",
+    "page": "https://www.nxlpaintball.com/divisional-x-ball-rulebook",
+    "pdf": "https://881f0152-9ab9-45d1-9dd6-2f767a7db558.filesusr.com/ugd/3da15b_104d3ad9339e4316b89647d84d416bd8.pdf"
+  },
+  {
+    "id": "wnxl-pro",
+    "title": "WNXL Pro X-Ball",
+    "subtitle": "Women's Pro rules",
+    "page": "https://www.nxlpaintball.com/wnxl-pro-x-ball-rulebook",
+    "pdf": "https://881f0152-9ab9-45d1-9dd6-2f767a7db558.filesusr.com/ugd/63c306_f7d00339c18941d9aebf6cde81890f03.pdf"
+  }
+]

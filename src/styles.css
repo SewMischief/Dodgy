@@ -132,7 +132,7 @@ input, textarea, select { -webkit-user-select: text; user-select: text; font: in
 .zone-name { font-size: 17px; padding: 0 6px; }
 .swatch { width: 44px; height: 44px; border-radius: 50%; border: 2px solid transparent; }
 .swatch.on { border-color: #fff; }
-.ghost { position: fixed; pointer-events: none; transform: translate(-50%, -50%); opacity: 0.85; z-index: 50; filter: drop-shadow(0 4px 8px #0009); }
+.drag-ghost { position: fixed; pointer-events: none; transform: translate(-50%, -50%); opacity: 0.85; z-index: 50; filter: drop-shadow(0 4px 8px #0009); }
 
 /* ---------- Sheets ---------- */
 .sheet-backdrop { position: fixed; inset: 0; background: #0009; display: flex; align-items: center; justify-content: center; z-index: 100; padding: 20px; }

@@ -15,10 +15,22 @@ Live link (once GitHub Pages is on): https://sewmischief.github.io/Dodgy/
 - **Bunker library**: Goldy's names and sizes. Change a size once and every layout updates.
 - **Share**: copy a layout code to paste on another device, or share the layout as a file.
 
+## Rulebook search (Feature 3)
+
+- **Three 2026 NXL rulebooks**: Pro, Divisional and WNXL, split into the rulebook's own chapters, sections
+  and numbered rules. Works with no signal once the app has been opened once.
+- **Search as you type**, with matching words highlighted. Type a rule number (like `9.3.11`) to jump to it.
+- **Topic tags** turn field words into rulebook wording: wiping, playing on, false start, overshooting,
+  bonus balling, paint check, out of bounds, last 60 seconds and more (`src/rules/topics.ts`).
+- **Bookmarks, colour highlights and notes** on any rule, saved on the device, listed under Saved.
+- **Updating the rules**: when the NXL posts a new rulebook, update the PDF links in
+  `scripts/rulebooks.json` and run `npm run rules:update`. It downloads the official PDFs and rebuilds
+  `src/rules/data/*.json`. The official PDF is always the authority; the app links to it.
+
 ## Tech (chosen for this build)
 
 React + TypeScript with Vite, Konva for the 2D editor, Three.js for 3D, IndexedDB (idb-keyval) for
-on-device storage, vite-plugin-pwa for offline use, and GitHub Pages for free hosting
+on-device storage, MiniSearch for offline rulebook search, vite-plugin-pwa for offline use, and GitHub Pages for free hosting
 (`.github/workflows/deploy.yml` publishes every change that lands on `main`).
 
 ## For developers
