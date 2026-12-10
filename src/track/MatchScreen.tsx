@@ -280,6 +280,24 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     if (g.mode === 'move' && g.key) {
       const s = states.get(g.key);
       if (!s) return;
+      // A star or circle that happened to start on the player is still a star or circle.
+      const shape = classify(pts);
+      if (shape === 'star' || shape === 'circle') {
+        const [cx, cy] = centroid(pts);
+        if (dist(cx, cy, s.x, s.y) < hitR * 2) {
+          recent.current = null;
+          if (shape === 'star') logPenalty(s);
+          else {
+            const shooter = recentAimAt(s);
+            if (shooter) logOut(s, shooter);
+            else {
+              setRoute({ key: g.key, t: now });
+              flash(`${pname(s.team, s.player)} picked. Trace their route, or draw a line to who shot them.`);
+            }
+          }
+          return;
+        }
+      }
       const [x, y] = clampF(end[0], end[1]);
       if (dist(x, y, s.x, s.y) < 0.5) return;
       const path = thin([s.x, s.y, ...pts.slice(2)]);

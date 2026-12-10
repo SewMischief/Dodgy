@@ -126,9 +126,14 @@ table.stats th { color: var(--muted); font-size: 13px; font-weight: 700; }
   .setup-cols { grid-template-columns: 1fr; }
   .seg-group .btn { padding: 0 10px; font-size: 14px; }
 }
-@media (max-width: 640px) {
+@media (orientation: portrait) {
   .match-body { flex-direction: column; }
-  .side-panel { width: auto; height: 38%; border-left: 0; border-top: 1px solid var(--line); }
+  .side-panel { width: auto; height: 36%; border-left: 0; border-top: 1px solid var(--line); flex-direction: row; }
+  .side-panel .end-point { width: 280px; flex: none; border-top: 0; border-left: 1px solid var(--line); align-content: start; }
+}
+@media (max-width: 640px) {
+  .side-panel { flex-direction: column; }
+  .side-panel .end-point { width: auto; border-left: 0; border-top: 1px solid var(--line); }
   .two-col { grid-template-columns: 1fr; }
   .big-actions { grid-template-columns: 1fr; }
 }
