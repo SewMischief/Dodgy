@@ -1,0 +1,142 @@
+// Feature 2: live player tracking. All positions are field feet, same as the layout editor
+// (x along the 150 ft length, 0 = left back line; y across the 120 ft width).
+
+export type Side = 'left' | 'right';
+export type TeamKey = 'A' | 'B';
+/** 0 = breakout, 1 = mid game, 2 = close-out. */
+export type Phase = 0 | 1 | 2;
+export const PHASES = ['Breakout', 'Mid game', 'Close-out'] as const;
+
+export interface Player {
+  id: string;
+  number: string;
+  name: string;
+}
+
+export interface Team {
+  id: string;
+  name: string;
+  /** Our own team (Seattle Uprising). */
+  ours?: boolean;
+  players: Player[];
+}
+
+export interface StaffMember {
+  id: string;
+  name: string;
+}
+
+/** One tournament: its layout and the rosters typed in for it (up to 24 teams). */
+export interface Tournament {
+  id: string;
+  name: string;
+  layoutId?: string;
+  teams: Team[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type EventKind = 'move' | 'aim' | 'out' | 'penalty' | 'note';
+export type PenaltyLevel = 'minor' | 'major' | 'gross';
+export const PENALTY_LABEL: Record<PenaltyLevel, string> = { minor: 'Minor', major: 'Major', gross: 'Gross major' };
+export const PENALTY_PULLED: Record<PenaltyLevel, number> = { minor: 1, major: 2, gross: 3 };
+
+export const OUT_CAUSES = ['Shot', 'Pulled on penalty', 'Out of bounds', 'Wiping', 'Did not touch start', 'Other'] as const;
+
+export interface TrackEvent {
+  id: string;
+  phase: Phase;
+  beat: number;
+  kind: EventKind;
+  team: TeamKey;
+  player: string;
+  /** move: where they ended up. out/penalty: where they were. aim: where they were aiming from. */
+  x: number;
+  y: number;
+  /** move: the route they took, when traced (flat x,y list, ending at x,y). */
+  path?: number[];
+  /** move: moved while shooting (two-finger drag). */
+  shooting?: boolean;
+  /** aim: where the line points. */
+  tx?: number;
+  ty?: number;
+  /** out: who shot them, if anyone was credited. */
+  by?: { team: TeamKey; player: string };
+  cause?: string;
+  level?: PenaltyLevel;
+  /** penalty: teammates pulled with the player. */
+  pulled?: string[];
+  text?: string;
+  /** Which staff member logged it. */
+  staff?: string;
+  /** Came from a saved breakout. */
+  fromBreakout?: string;
+}
+
+export type PointWinner = TeamKey | 'none';
+export const POINT_CAUSES = ['Buzzer', 'Concede', 'Penalty', 'Time'] as const;
+
+export interface Point {
+  id: string;
+  /** Which side team A starts on this point. */
+  sideA: Side;
+  lineupA: string[];
+  lineupB: string[];
+  /** Players short because of a penalty from the last point. */
+  shortA?: number;
+  shortB?: number;
+  breakoutA?: string;
+  breakoutB?: string;
+  events: TrackEvent[];
+  winner?: PointWinner;
+  cause?: string;
+  /** Highest beat used in each phase (so empty beats are kept). */
+  beats: [number, number, number];
+  started?: boolean;
+  done?: boolean;
+}
+
+export interface Match {
+  id: string;
+  /** Same for every staff member's copy of the same match, so their logs can be combined. */
+  key: string;
+  tournamentId: string;
+  layoutId?: string;
+  /** Team ids from the tournament roster. */
+  teamA: string;
+  teamB: string;
+  /** Pit side of team A; first point starts there (rule 9.3.11). */
+  pitA: Side;
+  points: Point[];
+  timeoutsA: number;
+  timeoutsB: number;
+  /** Who logged this copy, and which team they were assigned to watch. */
+  staff?: string;
+  staffName?: string;
+  watching?: TeamKey | 'both';
+  label?: string;
+  createdAt: number;
+  updatedAt: number;
+  /** Last time this copy was shared to the other staff. */
+  sharedAt?: number;
+  /** Imported from another staff member's device. */
+  imported?: boolean;
+  /** Choices made when two staff disagreed: conflict id -> match copy id that wins. */
+  picks?: Record<string, string>;
+}
+
+/** A saved breakout for our own team: a set of beats for five slots, drawn for the left side. */
+export interface Breakout {
+  id: string;
+  layoutId: string;
+  name: string;
+  /** Up to 5 slots; each slot is a list of moves (beat order) and optional aim. */
+  slots: Array<{ label: string; steps: Array<{ beat: number; x: number; y: number; tx?: number; ty?: number; shooting?: boolean }> }>;
+  updatedAt: number;
+}
+
+export interface TrackPrefs {
+  staff: StaffMember[];
+  me?: string;
+  highContrast?: boolean;
+}

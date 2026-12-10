@@ -1,0 +1,72 @@
+import { lazy, Suspense, useEffect, useState } from 'react';
+import type { BunkerType } from '../lib/types';
+import type { TrackPrefs } from './types';
+import { loadPrefs, savePrefs } from './store';
+import TrackHome from './TrackHome';
+import TournamentScreen from './TournamentScreen';
+import MatchScreen from './MatchScreen';
+import BreakoutEditor from './BreakoutEditor';
+import './track.css';
+
+const Review = lazy(() => import('./Review'));
+
+export type TrackScreen =
+  | { name: 'home' }
+  | { name: 'tour'; id: string; tab?: 'matches' | 'teams' | 'breakouts' }
+  | { name: 'match'; id: string; back?: TrackScreen }
+  | { name: 'breakout'; layoutId: string; id: string; back: TrackScreen }
+  | { name: 'review'; matchId?: string; back?: TrackScreen };
+
+const KEY = 'dodgy:track:screen';
+
+export function savedTrackScreen(): TrackScreen | null {
+  try {
+    const s = localStorage.getItem(KEY);
+    return s ? (JSON.parse(s) as TrackScreen) : null;
+  } catch {
+    return null;
+  }
+}
+
+export default function TrackApp({ library, start, onExit }: { library: BunkerType[]; start?: TrackScreen; onExit: () => void }) {
+  const [screen, setScreen] = useState<TrackScreen>(start ?? savedTrackScreen() ?? { name: 'home' });
+  const [prefs, setPrefs] = useState<TrackPrefs | null>(null);
+
+  useEffect(() => {
+    void loadPrefs().then(setPrefs);
+  }, []);
+  useEffect(() => {
+    // localStorage survives Safari being closed, so the app reopens right where you were.
+    localStorage.setItem(KEY, JSON.stringify(screen));
+  }, [screen]);
+
+  const updatePrefs = (p: TrackPrefs) => {
+    setPrefs(p);
+    void savePrefs(p);
+  };
+
+  const go = setScreen;
+  const exit = () => {
+    localStorage.removeItem(KEY);
+    onExit();
+  };
+
+  if (!prefs) return <div className="loading">Loading…</div>;
+  const hc = prefs.highContrast ? ' hc' : '';
+
+  return (
+    <div className={'track' + hc}>
+      {screen.name === 'home' && <TrackHome prefs={prefs} onPrefs={updatePrefs} go={go} onExit={exit} />}
+      {screen.name === 'tour' && <TournamentScreen key={screen.id} id={screen.id} tab={screen.tab ?? 'matches'} prefs={prefs} go={go} />}
+      {screen.name === 'match' && (
+        <MatchScreen key={screen.id} id={screen.id} library={library} prefs={prefs} onPrefs={updatePrefs} go={go} onBack={() => go(screen.back ?? { name: 'home' })} />
+      )}
+      {screen.name === 'breakout' && <BreakoutEditor key={screen.id} layoutId={screen.layoutId} id={screen.id} library={library} onBack={() => go(screen.back)} />}
+      {screen.name === 'review' && (
+        <Suspense fallback={<div className="loading">Loading review…</div>}>
+          <Review library={library} prefs={prefs} startMatch={screen.matchId} onBack={() => go(screen.back ?? { name: 'home' })} go={go} />
+        </Suspense>
+      )}
+    </div>
+  );
+}
