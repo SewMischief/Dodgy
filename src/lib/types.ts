@@ -39,6 +39,8 @@ export interface BunkerType {
   note?: string;
   /** True once sizes were typed in on the Bunker library screen. */
   edited?: boolean;
+  /** One color all over (no top or end panels), like the pin. */
+  plain?: boolean;
 }
 
 export interface PlacedBunker {
@@ -81,6 +83,9 @@ export interface Settings {
   snap: boolean;
   mirror: boolean;
   snapStep: number; // feet
+  /** Bunker body color; tops and end panels use capColor. Unset = NXL red and blue. */
+  bodyColor?: string;
+  capColor?: string;
   showCodes: boolean;
   /** 2D only: color each bunker type differently instead of the NXL red with blue tops. */
   colorByType: boolean;

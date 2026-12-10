@@ -4,7 +4,7 @@ import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferG
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import type { BunkerType, Layout, Orientation, PlacedBunker } from './types';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
-import { NXL_BLUE, NXL_RED, sideProfile, trianglePts, typeById } from './library';
+import { NXL_BLUE, NXL_RED, palette, sideProfile, trianglePts, typeById } from './library';
 
 // 3D world: 1 unit = 1 foot. Field center at the origin. Field x -> world x, field y -> world z.
 export const toWorld = (x: number, y: number) => new THREE.Vector3(x - FIELD_LENGTH / 2, 0, y - FIELD_WIDTH / 2);
@@ -34,12 +34,16 @@ const SPHERE_DIRS: THREE.Vector3[] = (() => {
  * soft seams, so edges are rounded only a little: never more than about 8 inches.
  */
 function roundness(...dims: number[]): number {
-  return Math.min(0.65, Math.min(...dims) * 0.14);
+  return Math.min(0.85, Math.min(...dims) * 0.2);
 }
 
-function roundedHull(corners: THREE.Vector3[], r: number): THREE.BufferGeometry {
+/** Hull of small spheres in the corners. `r` can be one radius or one per corner (sharp tips). */
+function roundedHull(corners: THREE.Vector3[], r: number | number[]): THREE.BufferGeometry {
   const pts: THREE.Vector3[] = [];
-  for (const c of corners) for (const d of SPHERE_DIRS) pts.push(c.clone().addScaledVector(d, r));
+  corners.forEach((c, i) => {
+    const ri = Array.isArray(r) ? r[i] : r;
+    for (const d of SPHERE_DIRS) pts.push(c.clone().addScaledVector(d, ri));
+  });
   const hull = new ConvexGeometry(pts);
   hull.deleteAttribute('normal');
   hull.deleteAttribute('uv');
@@ -49,7 +53,7 @@ function roundedHull(corners: THREE.Vector3[], r: number): THREE.BufferGeometry 
   return g;
 }
 
-/** Splits long flat triangles so the sides can bow out smoothly when over-filled. */
+/** Splits long flat triangles so the faces can puff out smoothly. */
 function subdivide(g: THREE.BufferGeometry, maxEdge: number): THREE.BufferGeometry {
   let geo = g.index ? g.toNonIndexed() : g;
   if (geo !== g) g.dispose();
@@ -87,6 +91,38 @@ function subdivide(g: THREE.BufferGeometry, maxEdge: number): THREE.BufferGeomet
   return merged;
 }
 
+/**
+ * Inflated look from the renders: each face swells a little in its middle and stays put at its
+ * seams, like a pumped-up vinyl panel. Uses the shape's own box to find the middle of each face.
+ */
+function puff(g: THREE.BufferGeometry, amount: number): THREE.BufferGeometry {
+  const geo = subdivide(g, 0.55);
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox!;
+  const c = bb.getCenter(new THREE.Vector3());
+  const h = bb.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+  const pos = geo.getAttribute('position');
+  const nor = geo.getAttribute('normal');
+  const p = new THREE.Vector3();
+  const n = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    p.fromBufferAttribute(pos, i);
+    n.fromBufferAttribute(nor, i);
+    const ax = Math.abs(n.x);
+    const ay = Math.abs(n.y);
+    const az = Math.abs(n.z);
+    const u = (p.x - c.x) / h.x;
+    const v = (p.y - c.y) / h.y;
+    const w = (p.z - c.z) / h.z;
+    // The two directions along the face decide how far from its seams this spot is.
+    const k = ax >= ay && ax >= az ? (1 - v * v) * (1 - w * w) : ay >= az ? (1 - u * u) * (1 - w * w) : (1 - u * u) * (1 - v * v);
+    const d = amount * Math.max(0, k);
+    pos.setXYZ(i, p.x + n.x * d, Math.max(0, p.y + n.y * d), p.z + n.z * d);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
 function boxCorners(L: number, H: number, W: number, r: number, y0 = 0): THREE.Vector3[] {
   const out: THREE.Vector3[] = [];
   for (const x of [-L / 2 + r, L / 2 - r]) for (const y of [y0 + r, y0 + H - r]) for (const z of [-W / 2 + r, W / 2 - r]) out.push(new THREE.Vector3(x, y, z));
@@ -107,10 +143,10 @@ function insetTriangle(t: BunkerType, r: number): Array<[number, number]> {
   return v.map(([x, z]) => [cx + (x - cx) * k, cz + (z - cz) * k]);
 }
 
-function latheCylinder(r: number, h: number): THREE.BufferGeometry {
+function latheCylinder(r: number, h: number, roundTop = false): THREE.BufferGeometry {
   const e = Math.min(r * 0.25, h * 0.15, 0.6);
-  // Soft domed top, like the renders.
-  const dome = Math.min(r * 0.35, h * 0.15);
+  // Can: soft, slightly domed top with a rounded rim (renders). Pin: a full round top.
+  const dome = roundTop ? r : Math.min(r * 0.4, h * 0.12);
   const pts: THREE.Vector2[] = [new THREE.Vector2(0, 0)];
   for (let i = 0; i <= 8; i++) {
     const a = -Math.PI / 2 + (Math.PI / 2) * (i / 8);
@@ -129,7 +165,7 @@ function baseGeometry(t: BunkerType): THREE.BufferGeometry {
   const H = t.height;
   switch (t.shape) {
     case 'cylinder':
-      return latheCylinder(L / 2, H);
+      return latheCylinder(L / 2, H, !!t.plain);
     case 'beam': {
       // A long tube with rounded ends.
       const r = Math.min(H, W) / 2;
@@ -138,21 +174,24 @@ function baseGeometry(t: BunkerType): THREE.BufferGeometry {
       g.translate(0, r, 0);
       return g;
     }
-    case 'box':
-      return roundedHull(boxCorners(L, H, W, roundness(L, H, W)), roundness(L, H, W));
+    case 'box': {
+      const r = roundness(L, H, W);
+      return puff(roundedHull(boxCorners(L, H, W, r), r), puffAmount(L, H, W));
+    }
     case 'startbase':
       return roundedHull(boxCorners(L, H, W, 0.4), 0.4);
     case 'wall': {
-      // Mini wall, from the pro-field photos: a long, plain block, a bit narrower at the top,
-      // with soft seams. Over-filling (the Air slider) makes its long sides bow out.
-      const r = roundness(L, H, W);
-      const top = Math.max(r * 2, W * 0.8);
-      const corners: THREE.Vector3[] = [];
-      for (const x of [-L / 2 + r, L / 2 - r]) {
-        for (const z of [-W / 2 + r, W / 2 - r]) corners.push(new THREE.Vector3(x, r, z));
-        for (const z of [-top / 2 + r, top / 2 - r]) corners.push(new THREE.Vector3(x, H - r, z));
-      }
-      return subdivide(roundedHull(corners, r), 1.2);
+      // Mini wall, from the newest renders: a long low block with a raised block across its middle.
+      const base = H * 0.66;
+      const r = roundness(L, base, W);
+      const tabL = Math.min(L * 0.36, 3);
+      const rb = roundness(tabL, W);
+      const low = puff(roundedHull(boxCorners(L, base, W, r), r), puffAmount(L, base, W));
+      const tab = puff(roundedHull(boxCorners(tabL, H, W, rb), rb), puffAmount(tabL, H, W));
+      const g = mergeGeometries([low, tab])!;
+      low.dispose();
+      tab.dispose();
+      return g;
     }
     case 'wing':
     case 'giantwedge': {
@@ -163,21 +202,22 @@ function baseGeometry(t: BunkerType): THREE.BufferGeometry {
       for (const [x, h] of sideProfile(t)) {
         for (const z of [-W / 2 + r, W / 2 - r]) corners.push(new THREE.Vector3(x * sx, H / 2 + (h - H / 2) * sy, z));
       }
-      return roundedHull(corners, r);
+      return puff(roundedHull(corners, r), puffAmount(L, H, W));
     }
     case 'triprism': {
       const r = roundness(L, W, H);
       const tri = insetTriangle(t, r);
       const corners: THREE.Vector3[] = [];
       for (const [x, z] of tri) for (const y of [r, H - r]) corners.push(new THREE.Vector3(x, y, z));
-      return roundedHull(corners, r);
+      return puff(roundedHull(corners, r), puffAmount(L, W, H));
     }
     case 'triangle': {
-      // Three-sided pyramid with the peak over the middle, rounded all over.
-      const r = roundness(L, H) * 0.8;
+      // Three-sided pyramid (renders): soft base corners, a fairly sharp peak, swollen faces.
+      const r = Math.min(0.6, L * 0.08);
+      const tip = 0.18;
       const corners = insetTriangle(t, r).map(([x, z]) => new THREE.Vector3(x, r, z));
-      corners.push(new THREE.Vector3(0, H - r, 0));
-      return roundedHull(corners, r);
+      corners.push(new THREE.Vector3(0, H - tip, 0));
+      return puff(roundedHull(corners, [r, r, r, tip]), puffAmount(L, H) * 0.8);
     }
     case 'pyramid': {
       const r = roundness(L, H) * 0.8;
@@ -188,18 +228,23 @@ function baseGeometry(t: BunkerType): THREE.BufferGeometry {
         corners.push(new THREE.Vector3(sx * b, r, sz * b));
         corners.push(new THREE.Vector3(sx * top, H - r, sz * top));
       }
-      return roundedHull(corners, r);
+      return puff(roundedHull(corners, r), puffAmount(L, H));
     }
     case 'plus': {
-      const r = roundness(W, H);
-      const a = roundedHull(boxCorners(L, H, W, r), r);
-      const b = roundedHull(boxCorners(W, H, L, r), r);
+      // Clover (renders): a low X with well-rounded arm ends.
+      const r = Math.min(1.1, W * 0.25, H * 0.3);
+      const a = puff(roundedHull(boxCorners(L, H, W, r), r), puffAmount(L, H, W));
+      const b = puff(roundedHull(boxCorners(W, H, L, r), r), puffAmount(L, H, W));
       const g = mergeGeometries([a, b])!;
       a.dispose();
       b.dispose();
       return g;
     }
   }
+}
+
+function puffAmount(...dims: number[]): number {
+  return Math.min(0.32, Math.min(...dims) * 0.065);
 }
 
 /** Builds a bunker standing on the ground, centered on (0, 0), in its own frame. */
@@ -217,192 +262,105 @@ export function bunkerGeometry(t: BunkerType, o: Orientation): THREE.BufferGeome
   return g;
 }
 
-const RED = new THREE.Color(NXL_RED);
-const BLUE = new THREE.Color(NXL_BLUE);
-const WHITE = new THREE.Color('#f2f2f2');
 const NONE = 1e6;
 
-/** How far the top moves between fully deflated and fully inflated, in feet (about 1 ft on big bunkers). */
+/** How far the top moves between fully deflated and fully inflated (kept for the label maths). */
 export function airTravel(t: BunkerType): number {
   return Math.min(1, Math.max(0.35, t.height / 5.5));
 }
 
-/** Long bunkers get blue end panels, like the split red and blue panels on a real field. */
+/** Long bunkers have end panels in the top color (giant brick, giant wedge, mini wall in the renders). */
 function endPanel(t: BunkerType, o: Orientation): number {
   if (o === 'onEnd') return NONE;
-  if (t.shape === 'giantwedge' || t.shape === 'wall' || (t.shape === 'box' && t.length >= 8)) return t.length / 2 - Math.min(1.6, t.length * 0.16);
+  if (t.shape === 'giantwedge' || t.shape === 'wall' || (t.shape === 'box' && t.length >= 8)) return t.length / 2 - Math.min(1.4, t.length * 0.15);
   return NONE;
 }
 
+/** Whether a bunker has a top in the second color. Pins, Doritos and snake beams are one color. */
+function hasCap(t: BunkerType): boolean {
+  return !t.plain && t.shape !== 'triangle' && t.shape !== 'beam';
+}
+
 /**
- * Stores what the shader needs on every vertex: where the blue top starts, the bunker's height,
- * how much it can puff up or sag, and how far each spot of the side bows out when over-filled.
+ * Stores what the shader needs on every vertex: whether the top takes the second color, and
+ * where the end panels start. The color edges then follow the bunker's own seams.
  */
 function paint(geo: THREE.BufferGeometry, t: BunkerType, o: Orientation): THREE.BufferGeometry {
-  const pos = geo.getAttribute('position');
-  const n = pos.count;
+  const n = geo.getAttribute('position').count;
   geo.computeBoundingBox();
   const bb = geo.boundingBox!;
   const H = bb.max.y - bb.min.y;
-  const Lx = Math.max(0.1, (bb.max.x - bb.min.x) / 2);
-  let capY = bb.max.y - Math.min(0.9, H * 0.16);
-  let capX = endPanel(t, o);
-  let base = RED;
-  if (t.shape === 'startbase') {
-    base = WHITE;
-    capY = NONE;
-  } else if (t.shape === 'beam') {
-    capY = NONE;
-    capX = t.length / 2 - t.height * 0.3;
-  }
-  const colors = new Float32Array(n * 3);
   const info = new Float32Array(n * 4);
   const side = new Float32Array(n);
-  const travel = t.shape === 'startbase' ? 0 : airTravel(t);
-  // Mini walls bow out a lot in the middle of their long sides (Goldy's pro field photos).
-  const isWall = t.shape === 'wall';
-  for (let i = 0; i < n; i++) {
-    colors.set([base.r, base.g, base.b], i * 3);
-    info.set([capY, H, travel, capX], i * 4);
-    side[i] = isWall ? 1.0 * Math.max(0, Math.cos((Math.PI / 2) * Math.min(1, Math.abs(pos.getX(i)) / Lx))) + 0.15 : 0.3 * travel;
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  const cap = hasCap(t) ? 1 : 0;
+  const end = endPanel(t, o);
+  for (let i = 0; i < n; i++) info.set([cap, H, 0, end], i * 4);
   geo.setAttribute('aBunker', new THREE.BufferAttribute(info, 4));
   geo.setAttribute('aSide', new THREE.BufferAttribute(side, 1));
   return geo;
 }
 
-// The bulge or sag, shared by the bunker and its outline so they always move together.
-const AIR_VERTEX = `
-{
-  float H = max(aBunker.y, 0.01);
-  float T = aBunker.z;
-  float f = clamp(position.y / H, 0.0, 1.0);
-  // Top rises or sinks by half the travel; the sides bulge most at mid height.
-  transformed.y += uAir * 0.5 * T * f * f;
-  vec2 side = normalize(vec2(normal.x, normal.z) + 1e-5);
-  float sideAmt = length(vec2(normal.x, normal.z));
-  transformed.xz += side * sideAmt * aSide * max(uAir, -0.6) * sin(3.14159 * f);
-}`;
+/** The two bunker colors, shared by every bunker so a color change needs no rebuild. */
+const bodyColor = { value: new THREE.Color(NXL_RED) };
+const capColor = { value: new THREE.Color(NXL_BLUE) };
 
-const NOISE_GLSL = `
-float dHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-float dNoise(vec3 x) {
-  vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(dHash(i), dHash(i + vec3(1,0,0)), f.x), mix(dHash(i + vec3(0,1,0)), dHash(i + vec3(1,1,0)), f.x), f.y),
-             mix(mix(dHash(i + vec3(0,0,1)), dHash(i + vec3(1,0,1)), f.x), mix(dHash(i + vec3(0,1,1)), dHash(i + vec3(1,1,1)), f.x), f.y), f.z);
-}`;
-
-export interface BunkerLook {
-  /** Paint splatter and drips. */
-  splat?: boolean;
-  /** 0 = smooth realistic shading, 1 = flat cartoon bands. */
-  toon?: number;
+export function setBunkerColors(body: string, cap: string) {
+  bodyColor.value.set(body);
+  capColor.value.set(cap);
 }
 
-/** Adds the blue panels, the bulge or sag, paint hits and the half-cartoon shading to a material. */
-export function patchBunkerMaterial(mat: THREE.Material, look: BunkerLook = {}): THREE.Material {
-  // Each bunker has its own air value: -1 fully deflated, 0 normal, 1 fully inflated.
-  const air = { value: 0 };
-  mat.userData.air = air;
-  const splat = look.splat ?? false;
-  const toon = look.toon ?? 0;
+/** Colors each bunker: body color, with its top and end panels in the second color. */
+export function patchBunkerMaterial(mat: THREE.Material): THREE.Material {
   mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uAir = air;
+    shader.uniforms.uBody = bodyColor;
+    shader.uniforms.uCapColor = capColor;
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
         `#include <common>
 attribute vec4 aBunker;
-attribute float aSide;
-uniform float uAir;
-varying vec2 vLocal;
-varying vec2 vCap;
-varying vec3 vPaint;`,
+varying vec3 vObjN;
+varying float vObjX;
+varying vec2 vCap;`,
       )
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-vLocal = vec2(position.y, position.x);
-vCap = vec2(aBunker.x, aBunker.w);
-${AIR_VERTEX}
-vPaint = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
+vObjN = normal;
+vObjX = position.x;
+vCap = vec2(aBunker.x, aBunker.w);`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
         `#include <common>
-varying vec2 vLocal;
-varying vec2 vCap;
-varying vec3 vPaint;
-${NOISE_GLSL}`,
+uniform vec3 uBody;
+uniform vec3 uCapColor;
+varying vec3 vObjN;
+varying float vObjX;
+varying vec2 vCap;`,
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-if (vLocal.x > vCap.x || abs(vLocal.y) > vCap.y) diffuseColor.rgb = vec3(${BLUE.r.toFixed(4)}, ${BLUE.g.toFixed(4)}, ${BLUE.b.toFixed(4)});
-${
-  splat
-    ? `{
-  // Paint hits: blobs, flecks and a few drips running down, mostly low on the bunker.
-  vec3 P = vPaint;
-  float low = 1.0 - smoothstep(1.5, 5.5, vLocal.x);
-  float s = dNoise(P * 0.8) * 0.55 + dNoise(P * 2.6) * 0.3 + dNoise(P * 7.0) * 0.15;
-  float blob = smoothstep(0.745, 0.77, s + 0.06 * low);
-  float drip = smoothstep(0.80, 0.83, dNoise(vec3(P.x * 5.0, P.y * 0.22, P.z * 5.0))) * smoothstep(0.62, 0.72, s + 0.06 * low);
-  float hit = max(blob, drip);
-  float h = dNoise(P * 0.12 + 7.3);
-  vec3 c = h < 0.4 ? vec3(1.0, 0.82, 0.12) : (h < 0.62 ? vec3(1.0, 0.42, 0.68) : vec3(1.0, 0.52, 0.1));
-  diffuseColor.rgb = mix(diffuseColor.rgb, c, hit * 0.8);
-}`
-    : ''
+{
+  vec3 n = normalize(vObjN);
+  // A soft but clear seam where the top panel meets the sides.
+  float top = vCap.x * smoothstep(0.5, 0.6, n.y);
+  float end = step(vCap.y, abs(vObjX)) * smoothstep(0.55, 0.65, abs(n.x));
+  diffuseColor.rgb = mix(uBody, uCapColor, max(top, end));
 }`,
       );
-    if (toon > 0) {
-      // Halfway between real and cartoon: blend the light into a few soft bands.
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <opaque_fragment>',
-        `{
-  float lum = max(dot(outgoingLight, vec3(0.299, 0.587, 0.114)), 1e-4);
-  float band = floor(lum * 4.0 + 0.5) / 4.0;
-  float soft = mix(lum, max(band, 0.12), ${toon.toFixed(2)});
-  outgoingLight *= soft / lum;
-}
-#include <opaque_fragment>`,
-      );
-    }
   };
-  mat.customProgramCacheKey = () => `dodgy-bunker-${splat ? 1 : 0}-${toon}`;
-  return mat;
-}
-
-/** The dark cartoon outline: an inside-out copy pushed out a little, moving with the bunker's air. */
-export function outlineMaterial(air: { value: number }, width = 0.14): THREE.MeshBasicMaterial {
-  const mat = new THREE.MeshBasicMaterial({ color: 0x1a1214, side: THREE.BackSide });
-  mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uAir = air;
-    shader.vertexShader = shader.vertexShader
-      .replace(
-        '#include <common>',
-        `#include <common>
-attribute vec4 aBunker;
-attribute float aSide;
-uniform float uAir;`,
-      )
-      .replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
-${AIR_VERTEX}
-transformed += normalize(normal) * ${width.toFixed(3)};`,
-      );
-  };
-  mat.customProgramCacheKey = () => `dodgy-outline-${width}`;
+  mat.customProgramCacheKey = () => 'dodgy-bunker-v2';
   return mat;
 }
 
 function bunkerMaterial(): THREE.Material {
-  // Inflatable vinyl: smooth with a soft sheen, shaded halfway to a cartoon.
-  return patchBunkerMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0, envMapIntensity: 0.6 }), { splat: true, toon: 0.5 });
+  // Glossy inflatable vinyl, like the renders: smooth, with bright soft highlights.
+  return patchBunkerMaterial(
+    new THREE.MeshPhysicalMaterial({ roughness: 0.3, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.2, envMapIntensity: 1.6 }),
+  );
 }
 
 export type GeoCache = Map<string, THREE.BufferGeometry>;
@@ -420,17 +378,14 @@ export function bunkerMesh(t: BunkerType, o: Orientation, cache?: GeoCache): THR
 
 
 export function placeBunker(b: Pick<PlacedBunker, 'x' | 'y' | 'rot' | 'orientation' | 'flip'>, t: BunkerType, cache?: GeoCache): THREE.Mesh {
-  const mesh = new THREE.Mesh(bunkerMesh(t, b.orientation, cache), bunkerMaterial());
+  const mat = t.shape === 'startbase' ? new THREE.MeshPhysicalMaterial({ color: 0xf2f2f2, roughness: 0.35, clearcoat: 0.4 }) : bunkerMaterial();
+  const mesh = new THREE.Mesh(bunkerMesh(t, b.orientation, cache), mat);
   const p = toWorld(b.x, b.y);
   mesh.position.set(p.x, 0, p.z);
   mesh.rotation.y = (-b.rot * Math.PI) / 180;
   if (b.flip) mesh.scale.z = -1;
   mesh.castShadow = true;
   mesh.receiveShadow = true;
-  const air = (mesh.material as THREE.Material).userData.air as { value: number };
-  const outline = new THREE.Mesh(mesh.geometry, outlineMaterial(air));
-  outline.name = 'outline';
-  mesh.add(outline);
   return mesh;
 }
 
@@ -649,79 +604,45 @@ export interface FieldScene {
   dispose: () => void;
 }
 
-/** Simple low-poly trees around the park and a few puffy clouds, for a friendly setting. */
-function addScenery(scene: THREE.Scene, track: <T extends { dispose: () => void }>(x: T) => T) {
-  let seed = 7;
-  const rnd = () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
-  const trees: Array<{ x: number; z: number; s: number }> = [];
-  for (let i = 0; i < 140; i++) {
-    const a = rnd() * Math.PI * 2;
-    // An oval ring well outside the netting.
-    const rx = 140 + rnd() * 260;
-    const rz = 110 + rnd() * 220;
-    trees.push({ x: Math.cos(a) * rx, z: Math.sin(a) * rz, s: 0.8 + rnd() * 0.9 });
+/** Dark curtain walls around the field, like the renders (no logos or banners). */
+function addBackdrop(scene: THREE.Scene, track: <T extends { dispose: () => void }>(x: T) => T) {
+  const h = 26;
+  const gap = 30;
+  const W = FIELD_LENGTH + gap * 2;
+  const D = FIELD_WIDTH + gap * 2;
+  const mat = track(new THREE.MeshStandardMaterial({ color: 0x141516, roughness: 0.95, side: THREE.DoubleSide }));
+  const boardMat = track(new THREE.MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.8 }));
+  const sides: Array<[number, number, number, number]> = [
+    [0, -D / 2, W, 0],
+    [0, D / 2, W, 0],
+    [-W / 2, 0, D, Math.PI / 2],
+    [W / 2, 0, D, Math.PI / 2],
+  ];
+  for (const [x, z, len, ry] of sides) {
+    const wall = new THREE.Mesh(track(new THREE.PlaneGeometry(len, h)), mat);
+    wall.position.set(x, h / 2, z);
+    wall.rotation.y = ry;
+    scene.add(wall);
   }
-  const crownGeo = track(new THREE.IcosahedronGeometry(1, 0));
-  const pineGeo = track(new THREE.ConeGeometry(1, 2.4, 7));
-  const trunkGeo = track(new THREE.CylinderGeometry(0.35, 0.5, 1, 6));
-  const crownMat = track(new THREE.MeshStandardMaterial({ color: 0x5a8f3c, flatShading: true, roughness: 0.9 }));
-  const pineMat = track(new THREE.MeshStandardMaterial({ color: 0x2f7a45, flatShading: true, roughness: 0.9 }));
-  const trunkMat = track(new THREE.MeshStandardMaterial({ color: 0x7a5236, flatShading: true, roughness: 1 }));
-  const round = trees.filter((_, i) => i % 3 !== 0);
-  const pines = trees.filter((_, i) => i % 3 === 0);
-  const crowns = new THREE.InstancedMesh(crownGeo, crownMat, round.length);
-  const cones = new THREE.InstancedMesh(pineGeo, pineMat, pines.length);
-  const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, trees.length);
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const up = new THREE.Vector3(0, 1, 0);
-  trees.forEach((t, i) => {
-    const h = 9 * t.s;
-    m.compose(new THREE.Vector3(t.x, h / 2, t.z), q, new THREE.Vector3(1.4 * t.s, h, 1.4 * t.s));
-    trunks.setMatrixAt(i, m);
-  });
-  round.forEach((t, i) => {
-    q.setFromAxisAngle(up, t.x);
-    m.compose(new THREE.Vector3(t.x, 9 * t.s + 8 * t.s, t.z), q, new THREE.Vector3(11 * t.s, 10 * t.s, 11 * t.s));
-    crowns.setMatrixAt(i, m);
-  });
-  q.identity();
-  pines.forEach((t, i) => {
-    m.compose(new THREE.Vector3(t.x, 9 * t.s + 12 * t.s, t.z), q, new THREE.Vector3(8 * t.s, 12 * t.s, 8 * t.s));
-    cones.setMatrixAt(i, m);
-  });
-  for (const im of [crowns, cones, trunks]) {
-    im.castShadow = true;
-    scene.add(im);
+  // Low dark boards along the field edge, left blank.
+  const bW = FIELD_LENGTH + 14;
+  const bD = FIELD_WIDTH + 14;
+  for (const [x, z, len, ry] of [
+    [0, -bD / 2, bW, 0],
+    [0, bD / 2, bW, 0],
+    [-bW / 2, 0, bD, Math.PI / 2],
+    [bW / 2, 0, bD, Math.PI / 2],
+  ] as Array<[number, number, number, number]>) {
+    const board = new THREE.Mesh(track(new THREE.BoxGeometry(len, 3, 0.3)), boardMat);
+    board.position.set(x, 1.5, z);
+    board.rotation.y = ry;
+    board.receiveShadow = true;
+    scene.add(board);
   }
-
-  // Puffy clouds: clusters of soft white balls, far away.
-  const puffGeo = track(new THREE.IcosahedronGeometry(1, 2));
-  const puffMat = track(new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xfff4ea, emissiveIntensity: 0.45, fog: false }));
-  const puffs: THREE.Matrix4[] = [];
-  for (let c = 0; c < 9; c++) {
-    const a = rnd() * Math.PI * 2;
-    const d = 900 + rnd() * 500;
-    const cx = Math.cos(a) * d;
-    const cz = Math.sin(a) * d;
-    const cy = 220 + rnd() * 200;
-    const n = 4 + Math.floor(rnd() * 4);
-    for (let k = 0; k < n; k++) {
-      const r = 35 + rnd() * 40;
-      const off = (k - n / 2) * 45;
-      const p = new THREE.Vector3(cx - Math.sin(a) * off, cy + rnd() * 25, cz + Math.cos(a) * off);
-      puffs.push(new THREE.Matrix4().compose(p, new THREE.Quaternion(), new THREE.Vector3(r * 1.3, r * 0.8, r * 1.3)));
-    }
-  }
-  const clouds = new THREE.InstancedMesh(puffGeo, puffMat, puffs.length);
-  puffs.forEach((pm, i) => clouds.setMatrixAt(i, pm));
-  scene.add(clouds);
 }
 
 export function buildFieldScene(layout: Layout, library: BunkerType[], renderer: THREE.WebGLRenderer): FieldScene {
+  setBunkerColors(palette.body, palette.cap);
   const scene = new THREE.Scene();
   const disposables: Array<{ dispose: () => void }> = [];
   const track = <T extends { dispose: () => void }>(x: T) => {
@@ -730,7 +651,7 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
   };
 
   // Afternoon sun: about 35 degrees up, coming from the south-west.
-  const elevation = 28;
+  const elevation = 42;
   const azimuth = 225;
   const phi = THREE.MathUtils.degToRad(90 - elevation);
   const theta = THREE.MathUtils.degToRad(azimuth);
@@ -739,9 +660,9 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
   const sky = new Sky();
   sky.scale.setScalar(4000);
   const u = sky.material.uniforms;
-  // Warm, late-afternoon sky like the art references.
-  u['turbidity'].value = 7;
-  u['rayleigh'].value = 1.8;
+  // Clear afternoon sky, like the renders.
+  u['turbidity'].value = 4;
+  u['rayleigh'].value = 1.0;
   u['mieCoefficient'].value = 0.005;
   u['mieDirectionalG'].value = 0.8;
   u['sunPosition'].value.copy(sunDir);
@@ -761,7 +682,7 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
   track(env);
   track(pmrem);
 
-  const sun = new THREE.DirectionalLight(0xffe4c0, 2.0);
+  const sun = new THREE.DirectionalLight(0xfff4e6, 2.2);
   sun.position.copy(sunDir).multiplyScalar(200);
   sun.target.position.set(0, 0, 0);
   sun.shadow.mapSize.set(2048, 2048);
@@ -775,7 +696,7 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.05;
   scene.add(sun, sun.target);
-  scene.add(new THREE.HemisphereLight(0xcfe0ff, 0x4a6a32, 0.55));
+  scene.add(new THREE.HemisphereLight(0xdfeaff, 0x4a6a32, 0.5));
 
   scene.fog = new THREE.Fog(0xc9d8e6, 350, 1800);
 
@@ -799,7 +720,7 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
   const netTex = track(netTexture());
   const netH = 18;
   const gap = 10;
-  const netMat = track(new THREE.MeshBasicMaterial({ map: netTex, transparent: true, side: THREE.DoubleSide, depthWrite: false, color: 0x1d3a22 }));
+  const netMat = track(new THREE.MeshBasicMaterial({ map: netTex, transparent: true, side: THREE.DoubleSide, depthWrite: false, color: 0x111111 }));
   const poleMat = track(new THREE.MeshStandardMaterial({ color: 0x555a60, roughness: 0.6, metalness: 0.4 }));
   const poleGeo = track(new THREE.CylinderGeometry(0.2, 0.2, netH, 8));
   const W = FIELD_LENGTH + gap * 2;
@@ -830,7 +751,7 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
     }
   }
 
-  addScenery(scene, track);
+  addBackdrop(scene, track);
 
   // Start bases at the back center of each end.
   const sb = typeById(library, 'startbase');
@@ -840,7 +761,6 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
       const m = placeBunker({ x, y: FIELD_WIDTH / 2, rot: 90, orientation: 'upright' }, sb);
       track(m.geometry);
       track(m.material as THREE.Material);
-      track((m.getObjectByName('outline') as THREE.Mesh).material as THREE.Material);
       scene.add(m);
     }
   }
@@ -854,7 +774,6 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
     if (!t) continue;
     const m = placeBunker(b, t, cache);
     track(m.material as THREE.Material);
-    track((m.getObjectByName('outline') as THREE.Mesh).material as THREE.Material);
     m.userData.ownAir = b.air;
     bunkerMeshes.push(m);
     scene.add(m);

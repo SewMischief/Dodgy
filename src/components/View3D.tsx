@@ -5,7 +5,7 @@ import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { buildFieldScene, toWorld } from '../lib/scene3d';
 import { makeSolids, pushOut } from '../lib/collide';
 import { disposeFigure, eyeFor, makeFigure, type Pose } from '../lib/figure3d';
-import { NXL_RED, footprintRadius, typeById } from '../lib/library';
+import { footprintRadius, palette, typeById } from '../lib/library';
 
 interface Props {
   layout: Layout;
@@ -14,8 +14,6 @@ interface Props {
   settings: Settings;
   onSettings: (p: Partial<Settings>) => void;
   onClose: () => void;
-  /** Saves the air level for all bunkers in this layout. */
-  onAirChange: (v: number) => void;
 }
 
 const BIRDS_EYE_HEIGHT = 150;
@@ -24,7 +22,7 @@ const MAX_EYE = 20;
 // Full push on the stick crosses the whole 150 ft field in 4 seconds; a small push creeps.
 const SPEED = FIELD_LENGTH / 4;
 
-export default function View3D({ layout, library, start, settings, onSettings, onClose, onAirChange }: Props) {
+export default function View3D({ layout, library, start, settings, onSettings, onClose }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const miniRef = useRef<HTMLCanvasElement>(null);
   const stickRef = useRef<HTMLDivElement>(null);
@@ -61,8 +59,6 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   const shadowFn = useRef<(on: boolean) => void>(() => {});
   const sceneRef = useRef<THREE.Scene | null>(null);
   const figureRef = useRef<THREE.Group | null>(null);
-  const [air, setAir] = useState(layout.air ?? 0);
-  const airFn = useRef<(v: number) => void>(() => {});
   const [person, setPerson] = useState<{ height: number; pose: Pose; shown: boolean }>({ height: settings.personHeight, pose: 'standing', shown: false });
 
   /** Puts the player figure a few steps in front of you, facing the way you face. */
@@ -145,8 +141,6 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     world.setShadows(settings.shadows, renderer);
     shadowFn.current = (on) => world.setShadows(on, renderer);
     sceneRef.current = world.scene;
-    airFn.current = world.setAir;
-    world.setAir(layout.air ?? 0);
 
     const resize = () => {
       const w = host.clientWidth;
@@ -256,7 +250,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       for (const b of layout.bunkers) {
         const t = typeById(library, b.typeId);
         if (!t) continue;
-        mctx.fillStyle = t.shape === 'startbase' ? '#eee' : NXL_RED;
+        mctx.fillStyle = t.shape === 'startbase' ? '#eee' : palette.body;
         mctx.beginPath();
         mctx.arc(b.x * k, b.y * k, Math.max(1.5, footprintRadius(t, b.orientation) * k * 0.8), 0, Math.PI * 2);
         mctx.fill();
@@ -342,7 +336,6 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           className="btn"
           onClick={() => {
             onSettings({ eyeHeight: eye, shadows });
-            onAirChange(air);
             onClose();
           }}
         >
@@ -386,33 +379,6 @@ export default function View3D({ layout, library, start, settings, onSettings, o
 
       <canvas ref={miniRef} className="minimap" />
       <div className="v3-panel">
-        <div className="v3-row">
-          <span className="v3-label">Air</span>
-          <span className="small">Soft</span>
-          <input
-            type="range"
-            min={-1}
-            max={1}
-            step={0.05}
-            value={air}
-            onChange={(e) => {
-              const v = parseFloat(e.target.value);
-              setAir(v);
-              airFn.current(v);
-            }}
-            aria-label="Air in the bunkers"
-          />
-          <span className="small">Full</span>
-          <button
-            className="btn"
-            onClick={() => {
-              setAir(0);
-              airFn.current(0);
-            }}
-          >
-            Reset to normal
-          </button>
-        </div>
         <div className="v3-row">
           <span className="v3-label">Player</span>
           {(['standing', 'kneeling', 'prone'] as Pose[]).map((p) => (

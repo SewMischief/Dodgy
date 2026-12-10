@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import type { BunkerType, Layout, PlacedBunker, Settings, Zone } from '../lib/types';
 import { FIELD_LENGTH } from '../lib/types';
 import { loadLayout, newId, saveLayout } from '../lib/store';
-import { ORIENTATION_LABEL, displayName, footprintRadius, typeById } from '../lib/library';
+import { ORIENTATION_LABEL, PALETTES, displayName, palette, footprintRadius, typeById } from '../lib/library';
 import { duplicateBunker, freeSpot, makeBunker, normRot, removeBunker, updateBunker } from '../lib/edit';
 import { layoutToCode, shareLayoutFile } from '../lib/share';
 import FieldCanvas, { type FieldApi, type Selection } from './FieldCanvas';
@@ -51,7 +51,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       alive = false;
       window.clearTimeout(h);
     };
-  }, [library]);
+  }, [library, palette.body, palette.cap]);
 
   useEffect(() => {
     void loadLayout(layoutId).then((l) => setLayout(l ?? null));
@@ -313,25 +313,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                   Delete{settings.mirror && selBunker.twinId ? ' both' : ''}
                 </button>
               </div>
-              <div className="row gap-s wrap">
-                <span className="air-label">Air</span>
-                <span className="small muted">Soft</span>
-                <input
-                  className="air-range"
-                  type="range"
-                  min={-1}
-                  max={1}
-                  step={0.05}
-                  value={selBunker.air ?? layout.air ?? 0}
-                  onChange={(e) => onBunkerChange(selBunker.id, { air: parseFloat(e.target.value) }, false)}
-                  onPointerUp={(e) => onBunkerChange(selBunker.id, { air: parseFloat((e.target as HTMLInputElement).value) }, true)}
-                  aria-label="Air in this bunker"
-                />
-                <span className="small muted">Full</span>
-                <button className="btn" disabled={selBunker.air === undefined} onClick={() => onBunkerChange(selBunker.id, { air: undefined }, true)}>
-                  Reset to normal
-                </button>
-              </div>
               <p className="muted small">
                 {displayName(selBunker, selType)} · drag to move · twist two fingers or use the round handle to turn
                 {settings.mirror && selBunker.twinId ? ' · its mirror twin is outlined in yellow' : ''}
@@ -439,20 +420,25 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               </select>
             </label>
             <div className="menu-row">
-              <span>Air in all bunkers</span>
-              <input
-                className="air-range"
-                type="range"
-                min={-1}
-                max={1}
-                step={0.05}
-                value={layout.air ?? 0}
-                onChange={(e) => put({ ...layout, air: parseFloat(e.target.value), updatedAt: Date.now() })}
-                aria-label="Air in all bunkers"
-              />
-              <button className="btn" onClick={() => commit((l) => ({ ...l, air: 0, bunkers: l.bunkers.map((b) => ({ ...b, air: undefined })) }))}>
-                Reset all to normal
-              </button>
+              <span>Bunker colors</span>
+              <select
+                value={PALETTES.findIndex((p) => p.body === palette.body && p.cap === palette.cap)}
+                onChange={(e) => {
+                  const p = PALETTES[parseInt(e.target.value, 10)];
+                  if (p) onSettings({ bodyColor: p.body, capColor: p.cap });
+                }}
+              >
+                {PALETTES.map((p, i) => (
+                  <option key={p.name} value={i}>{p.name}</option>
+                ))}
+                <option value={-1} disabled>Custom</option>
+              </select>
+            </div>
+            <div className="menu-row">
+              <span>Body</span>
+              <input type="color" value={palette.body} onChange={(e) => onSettings({ bodyColor: e.target.value })} aria-label="Body color" />
+              <span>Tops and ends</span>
+              <input type="color" value={palette.cap} onChange={(e) => onSettings({ capColor: e.target.value })} aria-label="Top and end color" />
             </div>
             <label className="menu-row">
               <span>Color each bunker type differently (2D)</span>
@@ -478,10 +464,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             settings={settings}
             onSettings={onSettings}
             onClose={() => setView3d(null)}
-            onAirChange={(v) => {
-              const l = layoutRef.current;
-              if (l && (l.air ?? 0) !== v) put({ ...l, air: v, updatedAt: Date.now() });
-            }}
           />
         </Suspense>
       )}

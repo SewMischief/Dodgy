@@ -4,7 +4,7 @@ import { Circle, Group, Layer, Line, Rect, Stage, Text, Transformer } from 'reac
 import type { KonvaEventObject } from 'konva/lib/Node';
 import type { BunkerType, Layout, PlacedBunker, Settings, Zone } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
-import { NXL_BLUE, NXL_RED, footprint, footprintRadius, sideProfile, typeById } from '../lib/library';
+import { palette, footprint, footprintRadius, sideProfile, typeById } from '../lib/library';
 import { clampToField, magnetRot, magnetSnap, normRot } from '../lib/edit';
 
 Konva.hitOnDragEnabled = true;
@@ -395,7 +395,7 @@ function BunkerShape({
   onChange: (patch: Partial<PlacedBunker>, final: boolean) => void;
 }) {
   const f = footprint(t, b.orientation);
-  const fill = settings.colorByType ? t.color : t.shape === 'startbase' ? '#f4f4f4' : NXL_RED;
+  const fill = settings.colorByType ? t.color : t.shape === 'startbase' ? '#f4f4f4' : palette.body;
   const stroke = isTwin ? '#ffd24a' : '#0a0a0acc';
   const strokeWidth = isTwin ? 0.45 : 0.22;
   const dash = b.orientation === 'lying' ? [0.8, 0.5] : undefined;
@@ -440,7 +440,7 @@ function BunkerShape({
 
 /** Blue top seen from above, like the NXL diagrams. */
 function TopCap({ t, b }: { t: BunkerType; b: PlacedBunker }) {
-  if (b.orientation !== 'upright') return null;
+  if (b.orientation !== 'upright' || t.plain) return null;
   const f = footprint(t, 'upright');
   if (t.shape === 'triangle') {
     // Dorito: edges running up to the peak.
@@ -450,12 +450,12 @@ function TopCap({ t, b }: { t: BunkerType; b: PlacedBunker }) {
   if (t.shape === 'beam') return null;
   if (t.shape === 'pyramid') {
     const sz = t.topSize ?? t.length / 2;
-    return <Rect x={-sz / 2} y={-sz / 2} width={sz} height={sz} fill={NXL_BLUE} cornerRadius={0.3} listening={false} />;
+    return <Rect x={-sz / 2} y={-sz / 2} width={sz} height={sz} fill={palette.cap} cornerRadius={0.3} listening={false} />;
   }
   const k = 0.68;
-  if (f.kind === 'circle') return <Circle radius={f.r * k} fill={NXL_BLUE} listening={false} />;
+  if (f.kind === 'circle') return <Circle radius={f.r * k} fill={palette.cap} listening={false} />;
   if (t.shape === 'wing' || t.shape === 'giantwedge') return null;
-  return <Line points={f.pts.map((v) => v * k)} closed fill={NXL_BLUE} lineJoin="round" listening={false} />;
+  return <Line points={f.pts.map((v) => v * k)} closed fill={palette.cap} lineJoin="round" listening={false} />;
 }
 
 /** Shows which end is tall on wedges and the giant wedge, and marks a giant brick on end. */
