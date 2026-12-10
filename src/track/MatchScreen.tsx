@@ -1,0 +1,1303 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Circle, Group, Line, Arrow } from 'react-konva';
+import type { BunkerType, Layout } from '../lib/types';
+import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
+import { loadLayout, newId } from '../lib/store';
+import { Sheet, TextPrompt, Toast } from '../components/Sheet';
+import FieldView, { Label, useFit } from './FieldView';
+import type { Breakout, Match, Phase, Player, Point, PenaltyLevel, Team, TeamKey, Tournament, TrackEvent, TrackPrefs } from './types';
+import { OUT_CAUSES, PENALTY_LABEL, PENALTY_PULLED, PHASES, POINT_CAUSES } from './types';
+import { loadBreakouts, loadMatch, loadTournaments, saveMatch } from './store';
+import { TEAM_COLOR, TEAM_COLOR_HC, beatList, breakoutBeats, breakoutEvents, dist, lineup, newPoint, other, pkey, score, sideForPoint, sortEvents, stateAt, teamSide, type PlayerState } from './logic';
+import { classify, centroid, crossing, thin } from './gestures';
+import { StaffSheet } from './TrackHome';
+import type { TrackScreen } from './TrackApp';
+
+interface Props {
+  id: string;
+  library: BunkerType[];
+  prefs: TrackPrefs;
+  onPrefs: (p: TrackPrefs) => void;
+  go: (s: TrackScreen) => void;
+  onBack: () => void;
+}
+
+type Popover =
+  | { kind: 'player'; key: string }
+  | { kind: 'out'; eventId: string }
+  | { kind: 'penalty'; eventId: string }
+  | { kind: 'more'; key: string }
+  | { kind: 'event'; eventId: string };
+
+interface Gesture {
+  id: number;
+  type: string;
+  mode: 'pending' | 'move' | 'aim' | 'ink';
+  key?: string; // player being touched
+  pts: number[];
+  t0: number;
+  sx: number; // screen start
+  sy: number;
+  shooting: boolean;
+  hold?: number;
+}
+
+interface RecentStroke {
+  pts: number[];
+  t: number;
+  /** When the stroke moved a player, the move it logged (undone if it turns out to be half of an X). */
+  moveId?: string;
+  key?: string;
+  from?: [number, number];
+}
+
+export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }: Props) {
+  const [match, setMatch] = useState<Match | null>(null);
+  const [tour, setTour] = useState<Tournament | null>(null);
+  const [layout, setLayout] = useState<Layout | null>(null);
+  const [breakouts, setBreakouts] = useState<Breakout[]>([]);
+  const [pi, setPi] = useState(0); // point index being viewed
+  const [cur, setCur] = useState<{ phase: Phase; beat: number }>({ phase: 0, beat: 1 });
+  const [past, setPast] = useState<Match[]>([]);
+  const [future, setFuture] = useState<Match[]>([]);
+  const [pop, setPop] = useState<Popover | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [live, setLive] = useState<{ key?: string; mode: Gesture['mode']; pts: number[]; shooting: boolean } | null>(null);
+  const [ink, setInk] = useState<number[][]>([]);
+  const [route, setRoute] = useState<{ key: string; t: number } | null>(null);
+  const [ending, setEnding] = useState<null | { winner: Point['winner'] }>(null);
+  const [menu, setMenu] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const [staffOpen, setStaffOpen] = useState(false);
+  const [clock, setClock] = useState<{ start: number; acc: number; running: boolean } | null>(null);
+  const [, setTick] = useState(0);
+  const [wrapRef, fit] = useFit();
+  const gestures = useRef(new Map<number, Gesture>());
+  const recent = useRef<RecentStroke | null>(null);
+  const lastAim = useRef<{ shooter: string; target: string; t: number } | null>(null);
+  const lastOut = useRef<{ eventId: string; key: string; t: number } | null>(null);
+  const toastTimer = useRef(0);
+  const matchRef = useRef<Match | null>(null);
+  matchRef.current = match;
+
+  const hc = !!prefs.highContrast;
+  const colors = hc ? TEAM_COLOR_HC : TEAM_COLOR;
+
+  // ---- Load ----
+  useEffect(() => {
+    void (async () => {
+      const m = await loadMatch(id);
+      if (!m) return;
+      const tours = await loadTournaments();
+      const t = tours.find((x) => x.id === m.tournamentId) ?? null;
+      setTour(t);
+      const lid = m.layoutId ?? t?.layoutId;
+      if (lid) {
+        setLayout((await loadLayout(lid)) ?? null);
+        setBreakouts(await loadBreakouts(lid));
+      }
+      setMatch(m);
+      const last = m.points.length - 1;
+      setPi(last);
+      const p = m.points[last];
+      const bl = beatList(p);
+      const end = bl[bl.length - 1] ?? { phase: 0 as Phase, beat: 1 };
+      setCur(end);
+    })();
+  }, [id]);
+
+  // ---- Keep the screen awake while tracking ----
+  useEffect(() => {
+    let lock: { release: () => Promise<void> } | null = null;
+    const nav = navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } };
+    const ask = async () => {
+      try {
+        if (nav.wakeLock && document.visibilityState === 'visible') lock = await nav.wakeLock.request('screen');
+      } catch {
+        /* not supported */
+      }
+    };
+    void ask();
+    const onVis = () => void ask();
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      void lock?.release().catch(() => {});
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!clock?.running) return;
+    const h = window.setInterval(() => setTick((n) => n + 1), 500);
+    return () => window.clearInterval(h);
+  }, [clock?.running]);
+
+  const flash = (t: string) => {
+    setToast(t);
+    window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), 2200);
+  };
+
+  // ---- Changes, saved straight away, with undo ----
+  const commit = useCallback((fn: (m: Match) => Match) => {
+    const m = matchRef.current;
+    if (!m) return;
+    const next = { ...fn(m), updatedAt: Date.now() };
+    setPast((p) => [...p.slice(-80), m]);
+    setFuture([]);
+    setMatch(next);
+    matchRef.current = next;
+    void saveMatch(next);
+  }, []);
+
+  const undo = () => {
+    if (!past.length || !match) return;
+    const prev = past[past.length - 1];
+    setPast(past.slice(0, -1));
+    setFuture([match, ...future]);
+    setMatch(prev);
+    void saveMatch({ ...prev, updatedAt: Date.now() });
+    if (pi >= prev.points.length) setPi(prev.points.length - 1);
+  };
+  const redo = () => {
+    if (!future.length || !match) return;
+    const nxt = future[0];
+    setFuture(future.slice(1));
+    setPast([...past, match]);
+    setMatch(nxt);
+    void saveMatch({ ...nxt, updatedAt: Date.now() });
+  };
+
+  const point = match?.points[pi];
+  const setPoint = (fn: (p: Point) => Point) => commit((m) => ({ ...m, points: m.points.map((p, i) => (i === pi ? fn(p) : p)) }));
+  const addEvents = (evs: TrackEvent[]) => setPoint((p) => ({ ...p, events: [...p.events, ...evs] }));
+  const patchEvent = (eid: string, patch: Partial<TrackEvent>) => setPoint((p) => ({ ...p, events: p.events.map((e) => (e.id === eid ? { ...e, ...patch } : e)) }));
+
+  const teamOf = (k: TeamKey): Team | undefined => (match && tour ? tour.teams.find((t) => t.id === (k === 'A' ? match.teamA : match.teamB)) : undefined);
+  const playerOf = (k: TeamKey, pid: string): Player | undefined => teamOf(k)?.players.find((p) => p.id === pid);
+  const pname = (k: TeamKey, pid: string) => {
+    const p = playerOf(k, pid);
+    return p ? `#${p.number} ${p.name}`.trim() : 'Unknown';
+  };
+  const pnum = (k: TeamKey, pid: string) => {
+    const p = playerOf(k, pid);
+    if (!p) return '?';
+    if (p.number) return p.number;
+    return p.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+  };
+
+  const states = useMemo(() => (point ? stateAt(point, cur.phase, cur.beat) : new Map<string, PlayerState>()), [point, cur]);
+  const before = useMemo(() => (point ? stateAt(point, cur.phase, cur.beat, true) : new Map<string, PlayerState>()), [point, cur]);
+  const beatEvents = useMemo(() => (point ? sortEvents(point.events).filter((e) => e.phase === cur.phase && e.beat === cur.beat) : []), [point, cur]);
+
+  // ---- Touch handling on the field ----
+  const toField = (cx: number, cy: number): [number, number] => {
+    const r = wrapRef.current!.getBoundingClientRect();
+    return [(cx - r.left - fit.ox) / fit.scale, (cy - r.top - fit.oy) / fit.scale];
+  };
+  const iconR = Math.max(2.1, 15 / fit.scale);
+  const hitR = Math.max(3.6, 28 / fit.scale);
+
+  const playerAt = (x: number, y: number, map: Map<string, PlayerState> = states, aliveOnly = true, r = hitR): PlayerState | undefined => {
+    let best: PlayerState | undefined;
+    let bd = r;
+    for (const s of map.values()) {
+      if (aliveOnly && !s.alive) continue;
+      const d = dist(x, y, s.x, s.y);
+      if (d < bd) {
+        bd = d;
+        best = s;
+      }
+    }
+    return best;
+  };
+
+  const clampF = (x: number, y: number): [number, number] => [Math.max(0, Math.min(FIELD_LENGTH, x)), Math.max(0, Math.min(FIELD_WIDTH, y))];
+  const staff = prefs.me;
+
+  const logOut = (s: PlayerState, by?: { team: TeamKey; player: string }, at?: [number, number], removeId?: string) => {
+    const e: TrackEvent = { id: newId(), phase: cur.phase, beat: cur.beat, kind: 'out', team: s.team, player: s.player, x: at?.[0] ?? s.x, y: at?.[1] ?? s.y, by, cause: by ? 'Shot' : undefined, staff };
+    setPoint((p) => ({ ...p, events: [...p.events.filter((x) => x.id !== removeId), e] }));
+    lastOut.current = { eventId: e.id, key: pkey(s.team, s.player), t: Date.now() };
+    setRoute(null);
+    flash(`${pname(s.team, s.player)} out${by ? ', shot by ' + pname(by.team, by.player) : ''}`);
+    return e;
+  };
+
+  const logPenalty = (s: PlayerState) => {
+    const e: TrackEvent = { id: newId(), phase: cur.phase, beat: cur.beat, kind: 'penalty', team: s.team, player: s.player, x: s.x, y: s.y, level: 'minor', pulled: [], staff };
+    addEvents([e]);
+    setPop({ kind: 'penalty', eventId: e.id });
+  };
+
+  const recentAimAt = (s: PlayerState) => {
+    const a = lastAim.current;
+    if (a && a.target === pkey(s.team, s.player) && Date.now() - a.t < 15000) {
+      const [team, player] = a.shooter.split(':') as [TeamKey, string];
+      return { team, player };
+    }
+    return undefined;
+  };
+
+  /** Finish a stroke drawn with one finger or the Pencil. */
+  const finishStroke = (g: Gesture) => {
+    const pts = g.pts;
+    const n = pts.length;
+    const end: [number, number] = [pts[n - 2], pts[n - 1]];
+    const now = Date.now();
+    const prev = recent.current && now - recent.current.t < 1600 ? recent.current : null;
+
+    // An X: this stroke crosses the one just before it.
+    if ((g.mode === 'ink' || g.mode === 'move') && prev && classify(pts) === 'line') {
+      const c = crossing(prev.pts, pts);
+      if (c) {
+        // If the first half of the X dragged a player, put them back and mark them out where they were.
+        let target: PlayerState | undefined;
+        let at: [number, number] | undefined;
+        if (prev.moveId && prev.key && prev.from && dist(c[0], c[1], prev.from[0], prev.from[1]) < hitR * 1.6) {
+          target = before.get(prev.key) ?? states.get(prev.key);
+          at = prev.from;
+        } else if (g.mode === 'move' && g.key) {
+          target = states.get(g.key);
+        } else {
+          target = playerAt(c[0], c[1], states, true, hitR * 1.4);
+        }
+        if (target) {
+          recent.current = null;
+          setInk([]);
+          logOut(target, recentAimAt(target), at ?? [target.x, target.y], prev.moveId);
+          return;
+        }
+      }
+    }
+
+    if (g.mode === 'move' && g.key) {
+      const s = states.get(g.key);
+      if (!s) return;
+      const [x, y] = clampF(end[0], end[1]);
+      if (dist(x, y, s.x, s.y) < 0.5) return;
+      const path = thin([s.x, s.y, ...pts.slice(2)]);
+      const e: TrackEvent = { id: newId(), phase: cur.phase, beat: cur.beat, kind: 'move', team: s.team, player: s.player, x, y, path, shooting: g.shooting || undefined, staff };
+      addEvents([e]);
+      recent.current = { pts, t: now, moveId: e.id, key: g.key, from: [s.x, s.y] };
+      return;
+    }
+
+    if (g.mode === 'aim' && g.key) {
+      const s = states.get(g.key);
+      if (!s) return;
+      if (dist(end[0], end[1], s.x, s.y) < 2) return;
+      const [tx, ty] = clampF(end[0], end[1]);
+      addEvents([{ id: newId(), phase: cur.phase, beat: cur.beat, kind: 'aim', team: s.team, player: s.player, x: s.x, y: s.y, tx, ty, staff }]);
+      const tgt = playerAt(tx, ty);
+      if (tgt && tgt.team !== s.team) lastAim.current = { shooter: g.key, target: pkey(tgt.team, tgt.player), t: now };
+      recent.current = null;
+      return;
+    }
+
+    // Free drawing (not started on a player).
+    const shape = classify(pts);
+    const startP = [pts[0], pts[1]] as [number, number];
+
+    // A line from a player just marked out back to the shooter gives shooter credit.
+    const lo = lastOut.current;
+    if (shape !== 'circle' && lo && now - lo.t < 10000) {
+      const victim = point?.events.find((e) => e.id === lo.eventId);
+      if (victim && dist(startP[0], startP[1], victim.x, victim.y) < hitR * 1.3) {
+        const shooter = playerAt(end[0], end[1]);
+        if (shooter && shooter.team !== victim.team) {
+          patchEvent(victim.id, { by: { team: shooter.team, player: shooter.player }, cause: 'Shot' });
+          lastOut.current = null;
+          flash(`Shot by ${pname(shooter.team, shooter.player)}`);
+          recent.current = null;
+          setInk([]);
+          return;
+        }
+      }
+    }
+
+    // After circling a player: a line to an opponent means "shot by them"; anything else is their route.
+    if (route && now - route.t < 20000) {
+      const s = states.get(route.key);
+      if (s && s.alive && dist(startP[0], startP[1], s.x, s.y) < hitR * 2.2) {
+        const shooter = playerAt(end[0], end[1]);
+        if (shooter && shooter.team !== s.team && shape === 'line') {
+          logOut(s, { team: shooter.team, player: shooter.player });
+        } else {
+          const [x, y] = clampF(end[0], end[1]);
+          addEvents([{ id: newId(), phase: cur.phase, beat: cur.beat, kind: 'move', team: s.team, player: s.player, x, y, path: thin([s.x, s.y, ...pts]), staff }]);
+          flash(`Route logged for ${pname(s.team, s.player)}`);
+        }
+        setRoute(null);
+        setInk([]);
+        recent.current = null;
+        return;
+      }
+    }
+
+    if (shape === 'circle') {
+      const [cx, cy] = centroid(pts);
+      const s = playerAt(cx, cy, states, true, hitR * 2);
+      if (s) {
+        const shooter = recentAimAt(s);
+        if (shooter) {
+          // Aim line at them, then a circle round them: out, shot by the aimer.
+          logOut(s, shooter);
+        } else {
+          setRoute({ key: pkey(s.team, s.player), t: now });
+          flash(`${pname(s.team, s.player)} picked. Trace their route, or draw a line to who shot them.`);
+        }
+        setInk([]);
+        recent.current = null;
+        return;
+      }
+    }
+
+    if (shape === 'star') {
+      const [cx, cy] = centroid(pts);
+      const s = playerAt(cx, cy, states, true, hitR * 2);
+      if (s) {
+        setInk([]);
+        recent.current = null;
+        logPenalty(s);
+        return;
+      }
+    }
+
+    // Keep it on screen briefly: it may be the first half of an X.
+    recent.current = { pts, t: now };
+    setInk([pts]);
+    window.setTimeout(() => setInk((cur) => (cur[0] === pts ? [] : cur)), 1600);
+  };
+
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (!point?.started || point.done) return;
+    (e.target as Element).setPointerCapture?.(e.pointerId);
+    const [x, y] = toField(e.clientX, e.clientY);
+    // A second finger while dragging a player means they moved while shooting.
+    for (const g of gestures.current.values()) {
+      if (g.key && (g.mode === 'pending' || g.mode === 'move')) {
+        g.shooting = true;
+        g.mode = 'move';
+        window.clearTimeout(g.hold);
+        gestures.current.set(e.pointerId, { id: e.pointerId, type: 'second', mode: 'pending', pts: [], t0: Date.now(), sx: e.clientX, sy: e.clientY, shooting: true });
+        setLive((l) => (l ? { ...l, shooting: true, mode: 'move' } : l));
+        return;
+      }
+    }
+    const hit = playerAt(x, y);
+    const key = hit ? pkey(hit.team, hit.player) : undefined;
+    const g: Gesture = { id: e.pointerId, type: e.pointerType, mode: 'ink', key, pts: [x, y], t0: Date.now(), sx: e.clientX, sy: e.clientY, shooting: false };
+    if (hit) {
+      if (e.pointerType === 'pen') g.mode = 'aim';
+      else {
+        g.mode = 'pending';
+        g.hold = window.setTimeout(() => {
+          if (g.mode === 'pending') {
+            g.mode = 'aim';
+            (navigator as Navigator & { vibrate?: (n: number) => void }).vibrate?.(15);
+            setLive({ key, mode: 'aim', pts: g.pts.slice(), shooting: false });
+          }
+        }, 450);
+      }
+    }
+    gestures.current.set(e.pointerId, g);
+    setLive({ key, mode: g.mode, pts: g.pts.slice(), shooting: false });
+  };
+
+  const onPointerMove = (e: React.PointerEvent) => {
+    const g = gestures.current.get(e.pointerId);
+    if (!g || g.type === 'second') return;
+    const [x, y] = toField(e.clientX, e.clientY);
+    const n = g.pts.length;
+    if (Math.hypot(x - g.pts[n - 2], y - g.pts[n - 1]) < 0.25) return;
+    g.pts.push(x, y);
+    if (g.mode === 'pending' && Math.hypot(e.clientX - g.sx, e.clientY - g.sy) > 9) {
+      g.mode = 'move';
+      window.clearTimeout(g.hold);
+    }
+    setLive({ key: g.key, mode: g.mode, pts: g.pts.slice(), shooting: g.shooting });
+  };
+
+  const onPointerUp = (e: React.PointerEvent) => {
+    const g = gestures.current.get(e.pointerId);
+    gestures.current.delete(e.pointerId);
+    if (!g || g.type === 'second') return;
+    window.clearTimeout(g.hold);
+    // Drop any helper finger too.
+    for (const [k, o] of gestures.current) if (o.type === 'second') gestures.current.delete(k);
+    setLive(null);
+    if (e.type === 'pointercancel') return;
+    if (g.mode === 'pending') {
+      // A tap on a player opens the quick menu.
+      if (g.key) setPop({ kind: 'player', key: g.key });
+      return;
+    }
+    if (g.mode === 'ink' && g.pts.length <= 4) {
+      setRoute(null);
+      return;
+    }
+    finishStroke(g);
+  };
+
+  // ---- Beats ----
+  const maxBeat = (p: Point, ph: Phase) => Math.max(p.beats[ph], ...p.events.filter((e) => e.phase === ph).map((e) => e.beat), ph === cur.phase ? cur.beat : 0);
+  const goPhase = (ph: Phase) => {
+    if (!point) return;
+    const mb = maxBeat(point, ph);
+    if (mb === 0) {
+      setPoint((p) => {
+        const beats = [...p.beats] as Point['beats'];
+        beats[ph] = 1;
+        return { ...p, beats };
+      });
+    }
+    setCur({ phase: ph, beat: Math.max(1, mb) });
+  };
+  const nextBeat = () => {
+    if (!point) return;
+    const mb = maxBeat(point, cur.phase);
+    if (cur.beat < mb) {
+      setCur({ ...cur, beat: cur.beat + 1 });
+      return;
+    }
+    const nb = cur.beat + 1;
+    setPoint((p) => {
+      const beats = [...p.beats] as Point['beats'];
+      beats[cur.phase] = Math.max(beats[cur.phase], nb);
+      return { ...p, beats };
+    });
+    setCur({ ...cur, beat: nb });
+  };
+  const prevBeat = () => {
+    if (cur.beat > 1) setCur({ ...cur, beat: cur.beat - 1 });
+    else if (cur.phase > 0 && point) {
+      const ph = (cur.phase - 1) as Phase;
+      setCur({ phase: ph, beat: Math.max(1, maxBeat(point, ph)) });
+    }
+  };
+  /** Squeeze a missed beat in before the current one: everything from here on moves one beat later. */
+  const insertBeat = () => {
+    setPoint((p) => {
+      const beats = [...p.beats] as Point['beats'];
+      beats[cur.phase] = maxBeat(p, cur.phase) + 1;
+      return { ...p, beats, events: p.events.map((e) => (e.phase === cur.phase && e.beat >= cur.beat ? { ...e, beat: e.beat + 1 } : e)) };
+    });
+    flash('Empty beat added here. Later actions moved one beat on.');
+  };
+
+  // ---- Points ----
+  const startPoint = (bA?: string, bB?: string) => {
+    setPoint((p) => {
+      let events = p.events.filter((e) => !e.fromBreakout);
+      let b0 = p.beats[0];
+      const add = (k: TeamKey, bid?: string) => {
+        const b = breakouts.find((x) => x.id === bid);
+        if (!b) return;
+        events = [...events, ...breakoutEvents(b, k, teamSide(p, k), lineup(p, k), staff)];
+        b0 = Math.max(b0, breakoutBeats(b));
+      };
+      add('A', bA);
+      add('B', bB);
+      return { ...p, started: true, breakoutA: bA, breakoutB: bB, events, beats: [b0, p.beats[1], p.beats[2]] };
+    });
+    setCur({ phase: 0, beat: 1 });
+  };
+
+  const endPoint = (winner: Point['winner'], cause?: string, nextSame = true) => {
+    commit((m) => {
+      const pts = m.points.map((p, i) => (i === pi ? { ...p, winner, cause, done: true } : p));
+      let m2: Match = { ...m, points: pts };
+      if (pi === m.points.length - 1) {
+        const prev = pts[pi];
+        const np = newPoint(m2, nextSame ? prev : undefined);
+        // Penalties that carry over: start short.
+        const carry = (k: TeamKey) => prev.events.filter((e) => e.kind === 'penalty' && e.team === k && e.text === 'carry').reduce((n, e) => n + PENALTY_PULLED[e.level ?? 'minor'], 0);
+        np.shortA = carry('A') || undefined;
+        np.shortB = carry('B') || undefined;
+        if (np.shortA) np.lineupA = np.lineupA.slice(0, Math.max(0, 5 - np.shortA));
+        if (np.shortB) np.lineupB = np.lineupB.slice(0, Math.max(0, 5 - np.shortB));
+        m2 = { ...m2, points: [...pts, np] };
+      }
+      return m2;
+    });
+    if (match && pi === match.points.length - 1) {
+      setPi(pi + 1);
+      setCur({ phase: 0, beat: 1 });
+    }
+    setEnding(null);
+  };
+
+  if (!match || !point) return <div className="loading">Loading match…</div>;
+
+  const s = score(match, pi);
+  const final = score(match);
+  const tA = teamOf('A');
+  const tB = teamOf('B');
+  const bl = beatList(point);
+  const ourKey: TeamKey | undefined = tA?.ours ? 'A' : tB?.ours ? 'B' : undefined;
+  const me = prefs.staff.find((x) => x.id === prefs.me);
+  const clockText = clock ? fmtClock(clock.acc + (clock.running ? Date.now() - clock.start : 0)) : '';
+
+  const popPlayer = pop && (pop.kind === 'player' || pop.kind === 'more') ? states.get(pop.key) : undefined;
+  const popEvent = pop && (pop.kind === 'out' || pop.kind === 'penalty' || pop.kind === 'event') ? point.events.find((e) => e.id === pop.eventId) : undefined;
+
+  return (
+    <div className="match">
+      <header className="topbar match-top">
+        <button className="btn" onClick={onBack}>‹</button>
+        <div className="scoreboard">
+          <span className="team-dot" style={{ background: colors.A }} />
+          <b>{tA?.name ?? 'Team A'}</b>
+          <span className="score">
+            {final.A} – {final.B}
+          </span>
+          <b>{tB?.name ?? 'Team B'}</b>
+          <span className="team-dot" style={{ background: colors.B }} />
+        </div>
+        <select className="point-select" value={pi} onChange={(e) => setPi(Number(e.target.value))}>
+          {match.points.map((p, i) => (
+            <option key={p.id} value={i}>
+              Point {i + 1}
+              {p.done ? (p.winner === 'none' ? ' · no point' : ` · ${p.winner === 'A' ? tA?.name : tB?.name}`) : ''}
+            </option>
+          ))}
+        </select>
+        <button className="btn icon" onClick={undo} disabled={!past.length} aria-label="Undo">↶</button>
+        <button className="btn icon" onClick={redo} disabled={!future.length} aria-label="Redo">↷</button>
+        {clock && (
+          <button className="btn clock" onClick={() => setClock(clock.running ? { ...clock, acc: clock.acc + Date.now() - clock.start, running: false } : { ...clock, start: Date.now(), running: true })}>
+            {clock.running ? '❚❚' : '▶'} {clockText}
+          </button>
+        )}
+        <button className="btn" onClick={() => setMenu(true)}>⋯</button>
+      </header>
+
+      <div className="match-body">
+        <div className="field-area">
+          <div
+            ref={wrapRef}
+            className="field-wrap"
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerUp}
+          >
+            <FieldView fit={fit} layout={layout} library={library} dim={!point.started}>
+              <Players
+                states={states}
+                before={before}
+                beatEvents={beatEvents}
+                colors={colors}
+                iconR={iconR}
+                live={live}
+                route={route?.key}
+                pnum={pnum}
+                ourKey={ourKey}
+              />
+              {ink.map((p, i) => (
+                <Line key={i} points={p} stroke="#ffffffb0" strokeWidth={0.5} lineCap="round" lineJoin="round" />
+              ))}
+              {live && live.mode === 'ink' && <Line points={live.pts} stroke="#ffffff" strokeWidth={0.55} lineCap="round" lineJoin="round" />}
+            </FieldView>
+          </div>
+
+          {!point.started && (
+            <PointSetup
+              match={match}
+              point={point}
+              pointIndex={pi}
+              tA={tA}
+              tB={tB}
+              colors={colors}
+              breakouts={breakouts}
+              ourKey={ourKey}
+              onLineup={(k, ids) => setPoint((p) => (k === 'A' ? { ...p, lineupA: ids } : { ...p, lineupB: ids }))}
+              onShort={(k, n) => setPoint((p) => (k === 'A' ? { ...p, shortA: n || undefined } : { ...p, shortB: n || undefined }))}
+              onStart={startPoint}
+            />
+          )}
+
+          {point.started && (
+            <div className="phasebar">
+              <div className="seg-group">
+                {PHASES.map((name, i) => (
+                  <button key={name} className={'btn seg' + (cur.phase === i ? ' on' : '')} onClick={() => goPhase(i as Phase)}>
+                    {name}
+                  </button>
+                ))}
+              </div>
+              <div className="beat-ctl">
+                <button className="btn icon" onClick={prevBeat} aria-label="Previous beat">◀</button>
+                <span className="beat-num">Beat {cur.beat}</span>
+                <button className="btn primary next-beat" onClick={nextBeat}>
+                  {cur.beat < maxBeat(point, cur.phase) ? 'Beat ' + (cur.beat + 1) + ' ▶' : '+ Next beat'}
+                </button>
+                <button className="btn" onClick={insertBeat} title="Insert a missed beat here">Insert</button>
+              </div>
+            </div>
+          )}
+          {point.started && !point.done && (
+            <div className="gesture-help">Drag = move · Hold then drag = aim · Two fingers = move &amp; shoot · X = out · Star = penalty · Circle = pick, then trace route</div>
+          )}
+          {point.done && <div className="hint">Point {pi + 1} is finished. You can still fix it: undo, or tap an action in the list.</div>}
+        </div>
+
+        <aside className="side-panel">
+          <div className="side-scroll">
+            <h3>
+              Point {pi + 1} · {tA?.name ?? 'A'} start {point.sideA === 'left' ? 'left' : 'right'}
+            </h3>
+            <p className="muted small">
+              Score before this point {s.A}–{s.B}
+              {point.shortA ? ` · ${tA?.name} ${point.shortA} short` : ''}
+              {point.shortB ? ` · ${tB?.name} ${point.shortB} short` : ''}
+            </p>
+            {(['A', 'B'] as TeamKey[]).map((k) => (
+              <div key={k} className="alive-row">
+                <span className="team-dot" style={{ background: colors[k] }} />
+                {lineup(point, k).map((pid) => {
+                  const st = states.get(pkey(k, pid));
+                  return (
+                    <button key={pid} className={'pchip' + (st?.alive ? '' : ' dead')} style={{ borderColor: colors[k] }} onClick={() => point.started && setPop({ kind: 'player', key: pkey(k, pid) })}>
+                      {pnum(k, pid)}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+
+            <h4>
+              {PHASES[cur.phase]}, beat {cur.beat}
+            </h4>
+            {beatEvents.length === 0 && <p className="muted small">Nothing logged in this beat yet.</p>}
+            <ul className="ev-list">
+              {beatEvents.map((e) => (
+                <li key={e.id}>
+                  <button className="ev-row" onClick={() => setPop({ kind: 'event', eventId: e.id })}>
+                    <span className="team-dot" style={{ background: colors[e.team] }} />
+                    <span>{describe(e, pname)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+
+            <details className="timeline">
+              <summary>Whole point ({point.events.length} actions)</summary>
+              <ol>
+                {bl.map((b) => {
+                  const n = point.events.filter((e) => e.phase === b.phase && e.beat === b.beat).length;
+                  const on = b.phase === cur.phase && b.beat === cur.beat;
+                  return (
+                    <li key={b.phase + ':' + b.beat}>
+                      <button className={'tl-row' + (on ? ' on' : '')} onClick={() => setCur(b)}>
+                        {PHASES[b.phase]} {b.beat} <span className="muted">· {n}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </details>
+          </div>
+
+          {point.started && (
+            <div className="end-point">
+              <p className="muted small">{point.done ? 'Change the result' : 'End the point'}</p>
+              <div className="row gap-s">
+                <button className="btn end-a" style={{ borderColor: colors.A }} onClick={() => setEnding({ winner: 'A' })}>
+                  {tA?.name ?? 'A'}
+                </button>
+                <button className="btn end-b" style={{ borderColor: colors.B }} onClick={() => setEnding({ winner: 'B' })}>
+                  {tB?.name ?? 'B'}
+                </button>
+              </div>
+              <button className="btn" onClick={() => setEnding({ winner: 'none' })}>No point (same sides)</button>
+            </div>
+          )}
+        </aside>
+      </div>
+
+      {/* ---- Quick menus ---- */}
+      {pop?.kind === 'player' && popPlayer && (
+        <Sheet title={pname(popPlayer.team, popPlayer.player)} onClose={() => setPop(null)}>
+          <div className="big-actions">
+            {popPlayer.alive ? (
+              <button
+                className="btn danger big"
+                onClick={() => {
+                  const e = logOut(popPlayer, recentAimAt(popPlayer));
+                  setPop({ kind: 'out', eventId: e.id });
+                }}
+              >
+                Out
+              </button>
+            ) : (
+              <button
+                className="btn big"
+                onClick={() => {
+                  const id = popPlayer.outEvent?.id;
+                  setPoint((p) => ({ ...p, events: p.events.filter((x) => x.id !== id) }));
+                  setPop(null);
+                }}
+              >
+                Back in (not out)
+              </button>
+            )}
+            <button className="btn big penalty-btn" onClick={() => logPenalty(popPlayer)}>
+              Penalty
+            </button>
+            <button className="btn big" onClick={() => setPop({ kind: 'more', key: pop.key })}>
+              More…
+            </button>
+          </div>
+        </Sheet>
+      )}
+
+      {pop?.kind === 'more' && popPlayer && (
+        <Sheet title={pname(popPlayer.team, popPlayer.player)} onClose={() => setPop(null)}>
+          <div className="menu-list">
+            {popPlayer.alive &&
+              ['Out of bounds', 'Pulled on penalty', 'Wiping', 'Did not touch start'].map((c) => (
+                <button
+                  key={c}
+                  className="btn"
+                  onClick={() => {
+                    const e = logOut(popPlayer);
+                    patchEvent(e.id, { cause: c });
+                    setPop(null);
+                  }}
+                >
+                  Out: {c.toLowerCase()}
+                </button>
+              ))}
+            <button className="btn" onClick={() => setNote(pop.key)}>Add a note</button>
+            {popPlayer.lastMove && (
+              <button
+                className="btn"
+                onClick={() => {
+                  const id = popPlayer.lastMove!.id;
+                  setPoint((p) => ({ ...p, events: p.events.filter((x) => x.id !== id) }));
+                  setPop(null);
+                }}
+              >
+                Remove their last move
+              </button>
+            )}
+          </div>
+        </Sheet>
+      )}
+
+      {pop?.kind === 'out' && popEvent && (
+        <OutSheet
+          e={popEvent}
+          shooters={[...states.values()].filter((x) => x.team === other(popEvent.team) && (x.alive || x.outEvent?.id === undefined))}
+          pname={pname}
+          colors={colors}
+          onPatch={(p) => patchEvent(popEvent.id, p)}
+          onClose={() => setPop(null)}
+        />
+      )}
+
+      {pop?.kind === 'penalty' && popEvent && (
+        <PenaltySheet
+          e={popEvent}
+          teammates={[...states.values()].filter((x) => x.team === popEvent.team && x.player !== popEvent.player && x.alive)}
+          pname={pname}
+          onPatch={(p) => patchEvent(popEvent.id, p)}
+          onPull={(ids, level) => {
+            const evs: TrackEvent[] = [popEvent.player, ...ids].map((pid) => {
+              const st = states.get(pkey(popEvent.team, pid));
+              return { id: newId(), phase: cur.phase, beat: cur.beat, kind: 'out' as const, team: popEvent.team, player: pid, x: st?.x ?? popEvent.x, y: st?.y ?? popEvent.y, cause: 'Pulled on penalty', staff };
+            });
+            setPoint((p) => ({
+              ...p,
+              events: [...p.events.filter((x) => !(x.kind === 'out' && x.phase === cur.phase && x.beat === cur.beat && x.cause === 'Pulled on penalty' && x.team === popEvent.team)), ...evs].map((x) =>
+                x.id === popEvent.id ? { ...x, pulled: ids, level } : x,
+              ),
+            }));
+            setPop(null);
+            flash(`${PENALTY_LABEL[level]} penalty: ${ids.length + 1} pulled`);
+          }}
+          onClose={() => setPop(null)}
+        />
+      )}
+
+      {pop?.kind === 'event' && popEvent && (
+        <EventSheet
+          e={popEvent}
+          pname={pname}
+          maxBeat={maxBeat(point, popEvent.phase)}
+          onPatch={(p) => {
+            patchEvent(popEvent.id, p);
+            if (p.beat !== undefined || p.phase !== undefined) setCur({ phase: p.phase ?? popEvent.phase, beat: p.beat ?? popEvent.beat });
+          }}
+          onDelete={() => {
+            setPoint((p) => ({ ...p, events: p.events.filter((x) => x.id !== popEvent.id) }));
+            setPop(null);
+          }}
+          onShooter={() => setPop({ kind: 'out', eventId: popEvent.id })}
+          onPenalty={() => setPop({ kind: 'penalty', eventId: popEvent.id })}
+          onClose={() => setPop(null)}
+        />
+      )}
+
+      {note && (
+        <TextPrompt
+          title="Note"
+          label={(() => {
+            const [k, pid] = note.split(':') as [TeamKey, string];
+            return pname(k, pid);
+          })()}
+          okLabel="Save"
+          onOk={(v) => {
+            const [k, pid] = note.split(':') as [TeamKey, string];
+            const st = states.get(note);
+            if (v.trim()) addEvents([{ id: newId(), phase: cur.phase, beat: cur.beat, kind: 'note', team: k, player: pid, x: st?.x ?? 0, y: st?.y ?? 0, text: v.trim(), staff }]);
+            setNote(null);
+            setPop(null);
+          }}
+          onClose={() => setNote(null)}
+        />
+      )}
+
+      {ending && (
+        <Sheet title={ending.winner === 'none' ? 'No point' : `Point to ${ending.winner === 'A' ? tA?.name : tB?.name}`} onClose={() => setEnding(null)}>
+          <p className="muted small">How did it end? (optional)</p>
+          <div className="chips">
+            {(ending.winner === 'none' ? ['Penalty', 'Time', 'Other'] : POINT_CAUSES).map((c) => (
+              <button key={c} className="chip" onClick={() => endPoint(ending.winner, c)}>
+                {c}
+              </button>
+            ))}
+          </div>
+          <div className="sheet-actions">
+            <button className="btn" onClick={() => endPoint(ending.winner, undefined, false)}>Save, new players</button>
+            <button className="btn primary" onClick={() => endPoint(ending.winner)}>Save, same players</button>
+          </div>
+        </Sheet>
+      )}
+
+      {menu && (
+        <Sheet title="Match" onClose={() => setMenu(false)}>
+          <div className="menu-list">
+            <div className="menu-row">
+              <span>Timeouts</span>
+              <span className="row gap-s">
+                <button className="btn" onClick={() => commit((m) => ({ ...m, timeoutsA: m.timeoutsA + 1 }))}>
+                  {tA?.name}: {match.timeoutsA} +
+                </button>
+                <button className="btn" onClick={() => commit((m) => ({ ...m, timeoutsB: m.timeoutsB + 1 }))}>
+                  {tB?.name}: {match.timeoutsB} +
+                </button>
+              </span>
+            </div>
+            <div className="menu-row">
+              <span>Game clock (optional)</span>
+              <button className="btn" onClick={() => setClock(clock ? null : { start: Date.now(), acc: 0, running: true })}>
+                {clock ? 'Hide clock' : 'Show clock'}
+              </button>
+            </div>
+            <div className="menu-row">
+              <span>Logging as</span>
+              <button className="btn" onClick={() => setStaffOpen(true)}>{me?.name ?? 'Pick your name'}</button>
+            </div>
+            <div className="menu-row">
+              <span>High contrast colors</span>
+              <input type="checkbox" checked={hc} onChange={(e) => onPrefs({ ...prefs, highContrast: e.target.checked })} />
+            </div>
+            <button className="btn" onClick={() => go({ name: 'review', matchId: match.id, back: { name: 'match', id: match.id } })}>Review and replay this match</button>
+            {point.started && !point.done && (
+              <button
+                className="btn"
+                onClick={() => {
+                  setPoint((p) => ({ ...p, started: false, events: p.events.filter((e) => !e.fromBreakout) }));
+                  setMenu(false);
+                }}
+              >
+                Back to player picking for this point
+              </button>
+            )}
+          </div>
+        </Sheet>
+      )}
+      {staffOpen && <StaffSheet prefs={prefs} onPrefs={onPrefs} onClose={() => setStaffOpen(false)} />}
+      <Toast text={toast} />
+    </div>
+  );
+}
+
+function fmtClock(ms: number) {
+  const s = Math.floor(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+export function describe(e: TrackEvent, pname: (k: TeamKey, id: string) => string): string {
+  const who = pname(e.team, e.player);
+  switch (e.kind) {
+    case 'move':
+      return `${who} moved${e.shooting ? ' while shooting' : ''}${e.fromBreakout ? ' (breakout)' : ''}`;
+    case 'aim':
+      return `${who} aiming / shooting`;
+    case 'out':
+      return `${who} OUT${e.by ? ', shot by ' + pname(e.by.team, e.by.player) : e.cause && e.cause !== 'Shot' ? ' (' + e.cause.toLowerCase() + ')' : ''}`;
+    case 'penalty':
+      return `${who} ${PENALTY_LABEL[e.level ?? 'minor'].toLowerCase()} penalty${e.text === 'carry' ? ' (next point)' : ''}`;
+    case 'note':
+      return `${who}: ${e.text}`;
+  }
+}
+
+// ---------------------------------------------------------------------------
+
+function Players({
+  states,
+  before,
+  beatEvents,
+  colors,
+  iconR,
+  live,
+  route,
+  pnum,
+  ourKey,
+}: {
+  states: Map<string, PlayerState>;
+  before: Map<string, PlayerState>;
+  beatEvents: TrackEvent[];
+  colors: Record<TeamKey, string>;
+  iconR: number;
+  live: { key?: string; mode: Gesture['mode']; pts: number[]; shooting: boolean } | null;
+  route?: string;
+  pnum: (k: TeamKey, id: string) => string;
+  ourKey?: TeamKey;
+}) {
+  const items = [...states.values()];
+  return (
+    <>
+      {/* Routes moved this beat, from where they were. */}
+      {beatEvents
+        .filter((e) => e.kind === 'move')
+        .map((e) => (
+          <Line key={'p' + e.id} points={e.path ?? [before.get(pkey(e.team, e.player))?.x ?? e.x, before.get(pkey(e.team, e.player))?.y ?? e.y, e.x, e.y]} stroke={colors[e.team]} strokeWidth={0.35} dash={e.shooting ? [0.6, 0.6] : undefined} opacity={0.8} tension={0.3} />
+        ))}
+      {beatEvents
+        .filter((e) => e.kind === 'move')
+        .map((e) => {
+          const b = before.get(pkey(e.team, e.player));
+          return b ? <Circle key={'g' + e.id} x={b.x} y={b.y} radius={iconR * 0.7} stroke={colors[e.team]} strokeWidth={0.25} dash={[0.5, 0.5]} opacity={0.7} /> : null;
+        })}
+      {beatEvents
+        .filter((e) => e.kind === 'aim')
+        .map((e) => (
+          <Arrow key={'a' + e.id} points={[e.x, e.y, e.tx ?? e.x, e.ty ?? e.y]} stroke={colors[e.team]} fill={colors[e.team]} strokeWidth={0.4} pointerLength={1.6} pointerWidth={1.6} dash={[1.2, 0.6]} />
+        ))}
+      {beatEvents
+        .filter((e) => e.kind === 'out' && e.by)
+        .map((e) => {
+          const sh = states.get(pkey(e.by!.team, e.by!.player));
+          return sh ? <Arrow key={'s' + e.id} points={[sh.x, sh.y, e.x, e.y]} stroke="#ff4d4d" fill="#ff4d4d" strokeWidth={0.45} pointerLength={1.6} pointerWidth={1.6} /> : null;
+        })}
+      {items.map((s) => {
+        const k = pkey(s.team, s.player);
+        const dragging = live && live.key === k && live.mode === 'move';
+        const n = live?.pts.length ?? 0;
+        const x = dragging ? live!.pts[n - 2] : s.x;
+        const y = dragging ? live!.pts[n - 1] : s.y;
+        const shoot = (dragging && live!.shooting) || (s.lastMove?.shooting && beatEvents.includes(s.lastMove));
+        return (
+          <Group key={k} x={x} y={y} opacity={s.alive ? 1 : 0.55}>
+            {route === k && <Circle radius={iconR * 1.7} stroke="#ffe14a" strokeWidth={0.5} dash={[0.8, 0.5]} />}
+            {shoot && <Circle radius={iconR * 1.4} stroke="#ffffff" strokeWidth={0.3} dash={[0.4, 0.4]} />}
+            <Circle radius={iconR} fill={s.alive ? colors[s.team] : '#777'} stroke={s.team === ourKey ? '#ffffff' : '#000000'} strokeWidth={0.35} />
+            <Label text={pnum(s.team, s.player)} size={iconR * 1.05} color={s.alive ? '#05121c' : '#eee'} bold w={iconR * 4} />
+            {!s.alive && (
+              <>
+                <Line points={[-iconR, -iconR, iconR, iconR]} stroke="#ff3b3b" strokeWidth={0.55} />
+                <Line points={[-iconR, iconR, iconR, -iconR]} stroke="#ff3b3b" strokeWidth={0.55} />
+              </>
+            )}
+            {s.penalties.length > 0 && <Circle x={iconR * 0.9} y={-iconR * 0.9} radius={iconR * 0.42} fill="#ffd400" stroke="#000" strokeWidth={0.15} />}
+          </Group>
+        );
+      })}
+      {live && live.mode === 'aim' && live.key && states.get(live.key) && (
+        <Arrow
+          points={[states.get(live.key)!.x, states.get(live.key)!.y, live.pts[live.pts.length - 2], live.pts[live.pts.length - 1]]}
+          stroke="#ffffff"
+          fill="#ffffff"
+          strokeWidth={0.45}
+          pointerLength={1.8}
+          pointerWidth={1.8}
+          dash={[1.2, 0.6]}
+        />
+      )}
+      {live && live.mode === 'move' && live.key && <Line points={live.pts} stroke="#ffffff90" strokeWidth={0.35} tension={0.3} />}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+function PointSetup({
+  match,
+  point,
+  pointIndex,
+  tA,
+  tB,
+  colors,
+  breakouts,
+  ourKey,
+  onLineup,
+  onShort,
+  onStart,
+}: {
+  match: Match;
+  point: Point;
+  pointIndex: number;
+  tA?: Team;
+  tB?: Team;
+  colors: Record<TeamKey, string>;
+  breakouts: Breakout[];
+  ourKey?: TeamKey;
+  onLineup: (k: TeamKey, ids: string[]) => void;
+  onShort: (k: TeamKey, n: number) => void;
+  onStart: (bA?: string, bB?: string) => void;
+}) {
+  const [bo, setBo] = useState<string>(ourKey ? ((ourKey === 'A' ? point.breakoutA : point.breakoutB) ?? '') : '');
+  const side = sideForPoint(match, pointIndex);
+  const col = (k: TeamKey, t?: Team) => {
+    const ids = lineup(point, k);
+    const short = (k === 'A' ? point.shortA : point.shortB) ?? 0;
+    const max = 5 - short;
+    return (
+      <div className="setup-col" key={k}>
+        <h3>
+          <span className="team-dot" style={{ background: colors[k] }} /> {t?.name ?? 'Team ' + k}
+          <span className="muted small"> · starts {(k === 'A' ? side : side === 'left' ? 'right' : 'left') === 'left' ? 'left' : 'right'}</span>
+        </h3>
+        <p className="muted small">
+          Tap {max} players ({ids.length}/{max})
+          {ids.length > 0 && (
+            <button className="link-btn" onClick={() => onLineup(k, [])}>
+              Clear
+            </button>
+          )}
+        </p>
+        <div className="chips">
+          {(t?.players ?? []).map((p) => {
+            const on = ids.includes(p.id);
+            return (
+              <button
+                key={p.id}
+                className={'chip' + (on ? ' on' : '')}
+                style={on ? { background: colors[k], borderColor: colors[k] } : undefined}
+                onClick={() => onLineup(k, on ? ids.filter((x) => x !== p.id) : ids.length < max ? [...ids, p.id] : ids)}
+              >
+                #{p.number} {p.name}
+              </button>
+            );
+          })}
+          {(t?.players.length ?? 0) === 0 && <p className="muted small">No roster for this team yet. Add players in the tournament's Teams tab.</p>}
+        </div>
+        <div className="row gap-s short-row">
+          <span className="muted small">Starting short (penalty)</span>
+          {[0, 1, 2, 3].map((n) => (
+            <button
+              key={n}
+              className={'btn seg small-btn' + (short === n ? ' on' : '')}
+              onClick={() => {
+                onShort(k, n);
+                if (ids.length > 5 - n) onLineup(k, ids.slice(0, 5 - n));
+              }}
+            >
+              {n}
+            </button>
+          ))}
+        </div>
+        {ourKey === k && breakouts.length > 0 && (
+          <div className="row gap-s wrap">
+            <span className="muted small">Breakout</span>
+            <button className={'btn seg small-btn' + (bo === '' ? ' on' : '')} onClick={() => setBo('')}>
+              Track live
+            </button>
+            {breakouts.map((b) => (
+              <button key={b.id} className={'btn seg small-btn' + (bo === b.id ? ' on' : '')} onClick={() => setBo(b.id)}>
+                {b.name}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+  const ready = point.lineupA.length > 0 && point.lineupB.length > 0;
+  return (
+    <div className="point-setup">
+      <h2>Point {pointIndex + 1}: who is playing?</h2>
+      <div className="setup-cols">
+        {col('A', tA)}
+        {col('B', tB)}
+      </div>
+      <div className="row gap">
+        <span className="spacer muted small">{ready ? '' : 'Pick at least one player for each team.'}</span>
+        <button className="btn primary big" disabled={!ready} onClick={() => onStart(ourKey === 'A' ? bo || undefined : undefined, ourKey === 'B' ? bo || undefined : undefined)}>
+          Start point
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function OutSheet({
+  e,
+  shooters,
+  pname,
+  colors,
+  onPatch,
+  onClose,
+}: {
+  e: TrackEvent;
+  shooters: PlayerState[];
+  pname: (k: TeamKey, id: string) => string;
+  colors: Record<TeamKey, string>;
+  onPatch: (p: Partial<TrackEvent>) => void;
+  onClose: () => void;
+}) {
+  return (
+    <Sheet title={`${pname(e.team, e.player)} is out`} onClose={onClose}>
+      <p className="muted small">Optional. Skip it if you're busy; it is saved as unattributed.</p>
+      <label className="field-label">Shot by</label>
+      <div className="chips">
+        {shooters.map((s) => {
+          const on = e.by?.player === s.player;
+          return (
+            <button
+              key={s.player}
+              className={'chip' + (on ? ' on' : '')}
+              style={on ? { background: colors[s.team], borderColor: colors[s.team] } : undefined}
+              onClick={() => onPatch({ by: on ? undefined : { team: s.team, player: s.player }, cause: on ? e.cause : 'Shot' })}
+            >
+              {pname(s.team, s.player)}
+            </button>
+          );
+        })}
+      </div>
+      <details>
+        <summary className="field-label">How they went out</summary>
+        <div className="chips">
+          {OUT_CAUSES.map((c) => (
+            <button key={c} className={'chip' + (e.cause === c ? ' on' : '')} onClick={() => onPatch({ cause: e.cause === c ? undefined : c })}>
+              {c}
+            </button>
+          ))}
+        </div>
+      </details>
+      <div className="sheet-actions">
+        <button className="btn primary" onClick={onClose}>Done</button>
+      </div>
+    </Sheet>
+  );
+}
+
+function PenaltySheet({
+  e,
+  teammates,
+  pname,
+  onPatch,
+  onPull,
+  onClose,
+}: {
+  e: TrackEvent;
+  teammates: PlayerState[];
+  pname: (k: TeamKey, id: string) => string;
+  onPatch: (p: Partial<TrackEvent>) => void;
+  onPull: (ids: string[], level: PenaltyLevel) => void;
+  onClose: () => void;
+}) {
+  const level = e.level ?? 'minor';
+  const need = PENALTY_PULLED[level];
+  const [picked, setPicked] = useState<string[]>(e.pulled ?? []);
+  const next: Record<PenaltyLevel, PenaltyLevel> = { minor: 'major', major: 'gross', gross: 'minor' };
+  return (
+    <Sheet title={`Penalty on ${pname(e.team, e.player)}`} onClose={onClose}>
+      <button className={'btn big flag flag-' + level} onClick={() => onPatch({ level: next[level] })}>
+        {PENALTY_LABEL[level]} <span className="small">(tap to raise)</span>
+      </button>
+      <p className="muted small">
+        Pick {need} teammate{need > 1 ? 's' : ''} pulled with them ({picked.length}/{need}).
+      </p>
+      <div className="chips">
+        {teammates.map((s) => {
+          const on = picked.includes(s.player);
+          return (
+            <button key={s.player} className={'chip' + (on ? ' on' : '')} onClick={() => setPicked(on ? picked.filter((x) => x !== s.player) : [...picked, s.player])}>
+              {pname(s.team, s.player)}
+            </button>
+          );
+        })}
+        {teammates.length === 0 && <p className="muted small">No teammates left on the field.</p>}
+      </div>
+      <label className="row gap check-row">
+        <input type="checkbox" checked={e.text === 'carry'} onChange={(ev) => onPatch({ text: ev.target.checked ? 'carry' : undefined })} />
+        Team starts {need} short on the next point instead
+      </label>
+      <div className="sheet-actions">
+        <button className="btn" onClick={onClose}>Just log the flag</button>
+        <button className="btn primary" onClick={() => onPull(picked, level)}>
+          Pull {picked.length + 1} player{picked.length ? 's' : ''}
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+
+function EventSheet({
+  e,
+  pname,
+  maxBeat,
+  onPatch,
+  onDelete,
+  onShooter,
+  onPenalty,
+  onClose,
+}: {
+  e: TrackEvent;
+  pname: (k: TeamKey, id: string) => string;
+  maxBeat: number;
+  onPatch: (p: Partial<TrackEvent>) => void;
+  onDelete: () => void;
+  onShooter: () => void;
+  onPenalty: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <Sheet title={describe(e, pname)} onClose={onClose}>
+      <p className="muted small">
+        {PHASES[e.phase]}, beat {e.beat}
+      </p>
+      <div className="row gap wrap">
+        <button className="btn" disabled={e.beat <= 1} onClick={() => onPatch({ beat: e.beat - 1 })}>◀ Earlier beat</button>
+        <button className="btn" onClick={() => onPatch({ beat: e.beat + 1 })}>{e.beat >= maxBeat ? 'New later beat ▶' : 'Later beat ▶'}</button>
+      </div>
+      <div className="row gap wrap">
+        {PHASES.map((name, i) => (
+          <button key={name} className={'btn seg small-btn' + (e.phase === i ? ' on' : '')} onClick={() => onPatch({ phase: i as Phase, beat: 1 })}>
+            {name}
+          </button>
+        ))}
+      </div>
+      {e.kind === 'move' && (
+        <label className="row gap check-row">
+          <input type="checkbox" checked={!!e.shooting} onChange={(ev) => onPatch({ shooting: ev.target.checked || undefined })} />
+          Moving while shooting
+        </label>
+      )}
+      <div className="sheet-actions">
+        <button className="btn danger" onClick={onDelete}>Delete</button>
+        {e.kind === 'out' && <button className="btn" onClick={onShooter}>Shooter / how</button>}
+        {e.kind === 'penalty' && <button className="btn" onClick={onPenalty}>Penalty details</button>}
+        <button className="btn primary" onClick={onClose}>Done</button>
+      </div>
+    </Sheet>
+  );
+}
+

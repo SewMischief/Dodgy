@@ -4,7 +4,7 @@ import { deleteLayout, listLayouts, loadLayout, newId, saveLayout, type LayoutSu
 import { codeToLayout } from '../lib/share';
 import { Confirm, Sheet, TextPrompt } from './Sheet';
 
-export default function Home({ onOpen, onLibrary }: { onOpen: (id: string) => void; onLibrary: () => void }) {
+export default function Home({ onOpen, onLibrary, onTrack }: { onOpen: (id: string) => void; onLibrary: () => void; onTrack?: () => void }) {
   const [items, setItems] = useState<LayoutSummary[]>([]);
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -54,6 +54,7 @@ export default function Home({ onOpen, onLibrary }: { onOpen: (id: string) => vo
           </div>
         </div>
         <div className="row gap">
+          {onTrack && <button className="btn accent" onClick={onTrack}>Matches &amp; stats</button>}
           <button className="btn" onClick={onLibrary}>Bunker library</button>
           <button className="btn" onClick={() => setImporting(true)}>Import</button>
           <button className="btn primary" onClick={() => setCreating(true)}>+ New layout</button>

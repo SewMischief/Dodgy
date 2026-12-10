@@ -1,0 +1,544 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type Konva from 'konva';
+import type { BunkerType, Layout } from '../lib/types';
+import { loadLayout } from '../lib/store';
+import { typeById, displayName } from '../lib/library';
+import { Toast } from '../components/Sheet';
+import FieldView, { useFit } from './FieldView';
+import type { Breakout, Match, Phase, Side, Tournament, TrackPrefs } from './types';
+import { PENALTY_LABEL, PHASES } from './types';
+import { listMatches, loadBreakouts, loadMatches, loadTournaments, saveMatch } from './store';
+import { combineAll, type Combined } from './merge';
+import { computeStats, kd, lifeBeats, pct, teamIdOf, type Filter, type HeatPt, type PlayerRow } from './stats';
+import { HeatDots, HeatLayer } from './Heat';
+import Replay from './Replay';
+import { TEAM_COLOR, TEAM_COLOR_HC, sortEvents } from './logic';
+import { csv, exportMatches, safeName, shareDataUrl, shareFile } from './io';
+import type { TrackScreen } from './TrackApp';
+
+type Tab = 'players' | 'team' | 'heat' | 'replay' | 'combine' | 'export';
+type HeatKind = 'breakout' | 'looking' | 'shootingFrom' | 'shotAt';
+const HEAT_LABEL: Record<HeatKind, string> = {
+  breakout: 'Where they go off the break',
+  looking: 'Where they look from their first bunker',
+  shootingFrom: 'Where they shoot from',
+  shotAt: 'Where players get shot',
+};
+
+interface Props {
+  library: BunkerType[];
+  prefs: TrackPrefs;
+  startMatch?: string;
+  onBack: () => void;
+  go: (s: TrackScreen) => void;
+}
+
+export default function Review({ library, prefs, startMatch, onBack }: Props) {
+  const [tours, setTours] = useState<Tournament[]>([]);
+  const [all, setAll] = useState<Match[] | null>(null);
+  const [layouts, setLayouts] = useState<Record<string, Layout>>({});
+  const [breakouts, setBreakouts] = useState<Breakout[]>([]);
+  const [tourId, setTourId] = useState<string>('');
+  const [matchKey, setMatchKey] = useState<string>('');
+  const [teamId, setTeamId] = useState<string>('');
+  const [oppId, setOppId] = useState<string>('');
+  const [playerId, setPlayerId] = useState<string>('');
+  const [phase, setPhase] = useState<Phase | ''>('');
+  const [side, setSide] = useState<Side | ''>('');
+  const [tab, setTab] = useState<Tab>(startMatch ? 'replay' : 'players');
+  const [heatKind, setHeatKind] = useState<HeatKind>('breakout');
+  const [toast, setToast] = useState<string | null>(null);
+  const heatStage = useRef<Konva.Stage>(null);
+  const replayStage = useRef<Konva.Stage>(null);
+  const colors = prefs.highContrast ? TEAM_COLOR_HC : TEAM_COLOR;
+
+  const reload = async () => {
+    const t = await loadTournaments();
+    setTours(t);
+    const idx = await listMatches();
+    const ms = await loadMatches(idx.map((m) => m.id));
+    setAll(ms);
+    const lids = new Set<string>();
+    ms.forEach((m) => {
+      const lid = m.layoutId ?? t.find((x) => x.id === m.tournamentId)?.layoutId;
+      if (lid) lids.add(lid);
+    });
+    const lays: Record<string, Layout> = {};
+    const bos: Breakout[] = [];
+    for (const id of lids) {
+      const l = await loadLayout(id);
+      if (l) lays[id] = l;
+      bos.push(...(await loadBreakouts(id)));
+    }
+    setLayouts(lays);
+    setBreakouts(bos);
+    return { t, ms };
+  };
+
+  useEffect(() => {
+    void reload().then(({ t, ms }) => {
+      const sm = ms.find((m) => m.id === startMatch);
+      if (sm) {
+        setTourId(sm.tournamentId);
+        setMatchKey(sm.key);
+      } else if (t[0]) setTourId(t[0].id);
+      const tour = t.find((x) => x.id === (sm?.tournamentId ?? t[0]?.id));
+      const ours = tour?.teams.find((x) => x.ours);
+      if (ours) setTeamId(ours.id);
+    });
+  }, []);
+
+  const combined = useMemo(() => (all ? combineAll(all) : []), [all]);
+  const tour = tours.find((t) => t.id === tourId);
+  // Teams by id, across tournaments (season view uses every tournament).
+  const teamsById = useMemo(() => {
+    const m = new Map<string, { name: string; players: Tournament['teams'][number]['players']; ours?: boolean }>();
+    for (const t of tours) for (const tm of t.teams) if (!m.has(tm.id)) m.set(tm.id, tm);
+    return m;
+  }, [tours]);
+  const inScope = combined.filter((c) => (!tourId || c.match.tournamentId === tourId) && (!matchKey || c.key === matchKey));
+  const ctx = inScope.map((c) => ({ match: c.match, tour: tours.find((t) => t.id === c.match.tournamentId) }));
+  const filter: Filter = { teamId: teamId || undefined, opponentId: oppId || undefined, playerId: playerId || undefined, phase: phase === '' ? undefined : phase, side: side || undefined };
+  const stats = useMemo(() => computeStats(ctx, filter), [inScope, tours, teamId, oppId, playerId, phase, side]);
+
+  const flash = (t: string) => {
+    setToast(t);
+    window.setTimeout(() => setToast(null), 2400);
+  };
+
+  if (!all) return <div className="loading">Loading review…</div>;
+
+  const teamChoices = tour ? tour.teams : [...teamsById.entries()].map(([id, t]) => ({ id, ...t }));
+  const team = teamId ? teamsById.get(teamId) : undefined;
+  const matchChoices = combined.filter((c) => !tourId || c.match.tournamentId === tourId);
+  const tName = (id: string) => teamsById.get(id)?.name ?? '?';
+  const selected = matchKey ? combined.find((c) => c.key === matchKey) : undefined;
+  const layoutFor = (m?: Match) => {
+    const lid = m?.layoutId ?? tours.find((x) => x.id === m?.tournamentId)?.layoutId;
+    return lid ? layouts[lid] : undefined;
+  };
+  const heatLayout = layoutFor(selected?.match ?? inScope[0]?.match);
+  const conflicts = inScope.flatMap((c) => c.conflicts.map((k) => ({ c, k })));
+  const boName = (id: string) => (id ? breakouts.find((b) => b.id === id)?.name ?? 'Deleted breakout' : 'Tracked live / none');
+
+  return (
+    <div className="review">
+      <header className="topbar">
+        <button className="btn" onClick={onBack}>‹ Back</button>
+        <h1>Review</h1>
+        <span className="muted small">
+          {stats.matches} match{stats.matches === 1 ? '' : 'es'} · {stats.points} team-points counted
+        </span>
+      </header>
+
+      <div className="filters">
+        <select value={tourId} onChange={(e) => { setTourId(e.target.value); setMatchKey(''); }}>
+          <option value="">All tournaments (season)</option>
+          {tours.map((t) => (
+            <option key={t.id} value={t.id}>{t.name}</option>
+          ))}
+        </select>
+        <select value={matchKey} onChange={(e) => setMatchKey(e.target.value)}>
+          <option value="">All matches</option>
+          {matchChoices.map((c) => (
+            <option key={c.key} value={c.key}>
+              {tName(c.match.teamA)} v {tName(c.match.teamB)}
+              {c.match.label ? ` (${c.match.label})` : ''}
+            </option>
+          ))}
+        </select>
+        <select value={teamId} onChange={(e) => { setTeamId(e.target.value); setPlayerId(''); }}>
+          <option value="">All teams</option>
+          {teamChoices.map((t) => (
+            <option key={t.id} value={t.id}>{t.ours ? '★ ' : ''}{t.name}</option>
+          ))}
+        </select>
+        <select value={oppId} onChange={(e) => setOppId(e.target.value)}>
+          <option value="">Against anyone</option>
+          {teamChoices.filter((t) => t.id !== teamId).map((t) => (
+            <option key={t.id} value={t.id}>Against {t.name}</option>
+          ))}
+        </select>
+        {team && (
+          <select value={playerId} onChange={(e) => setPlayerId(e.target.value)}>
+            <option value="">All players</option>
+            {team.players.map((p) => (
+              <option key={p.id} value={p.id}>#{p.number} {p.name}</option>
+            ))}
+          </select>
+        )}
+        <select value={phase} onChange={(e) => setPhase(e.target.value === '' ? '' : (Number(e.target.value) as Phase))}>
+          <option value="">All phases</option>
+          {PHASES.map((p, i) => (
+            <option key={p} value={i}>{p}</option>
+          ))}
+        </select>
+        <select value={side} onChange={(e) => setSide(e.target.value as Side | '')}>
+          <option value="">Either starting side</option>
+          <option value="left">Started left</option>
+          <option value="right">Started right</option>
+        </select>
+      </div>
+
+      <div className="tabs">
+        {(
+          [
+            ['players', 'Players'],
+            ['team', 'Team'],
+            ['heat', 'Heat maps'],
+            ['replay', 'Replay'],
+            ['combine', `Combine staff logs${conflicts.length ? ` (${conflicts.length})` : ''}`],
+            ['export', 'Export'],
+          ] as Array<[Tab, string]>
+        ).map(([k, label]) => (
+          <button key={k} className={'tab' + (tab === k ? ' on' : '')} onClick={() => setTab(k)}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="review-body">
+        {tab === 'players' && <PlayersTable rows={stats.players} />}
+
+        {tab === 'team' &&
+          (!stats.team ? (
+            <p className="muted pad">Pick a team in the filters above to see team stats.</p>
+          ) : (
+            <TeamPanel t={stats.team} boName={boName} matches={stats.matches} />
+          ))}
+
+        {tab === 'heat' && (
+          <div className="heat-tab">
+            <div className="row gap wrap">
+              {(Object.keys(HEAT_LABEL) as HeatKind[]).map((k) => (
+                <button key={k} className={'btn seg small-btn' + (heatKind === k ? ' on' : '')} onClick={() => setHeatKind(k)}>
+                  {HEAT_LABEL[k]}
+                </button>
+              ))}
+              <span className="spacer" />
+              <button
+                className="btn"
+                onClick={() => {
+                  const url = heatStage.current?.toDataURL({ pixelRatio: 2 });
+                  if (url) void shareDataUrl(`heatmap-${safeName(HEAT_LABEL[heatKind])}.png`, url);
+                }}
+              >
+                Save picture
+              </button>
+            </div>
+            <p className="muted small">
+              {stats.heat[heatKind].length} spots from {stats.matches} match{stats.matches === 1 ? '' : 'es'}
+              {team ? ` · ${team.name}` : ' · all teams'}. Drawn as if the team started on the left end.
+              {heatKind === 'breakout' && ' White dots were shooting while moving.'}
+            </p>
+            <HeatField stageRef={heatStage} pts={stats.heat[heatKind]} layout={heatLayout} library={library} dots={heatKind === 'breakout'} />
+            {heatKind === 'breakout' && heatLayout && <FavoriteBunkers pts={stats.heat.breakout} layout={heatLayout} library={library} />}
+          </div>
+        )}
+
+        {tab === 'replay' &&
+          (selected ? (
+            <>
+              <div className="row gap">
+                <span className="spacer muted small">
+                  {selected.copies.length > 1 ? `Combined from ${selected.copies.length} staff logs.` : ''}
+                </span>
+                <button
+                  className="btn"
+                  onClick={() => {
+                    const url = replayStage.current?.toDataURL({ pixelRatio: 2 });
+                    if (url) void shareDataUrl('replay-frame.png', url);
+                  }}
+                >
+                  Save this frame
+                </button>
+              </div>
+              <Replay ref={replayStage} match={selected.match} tour={tours.find((t) => t.id === selected.match.tournamentId)} layout={layoutFor(selected.match)} library={library} colors={colors} />
+            </>
+          ) : (
+            <p className="muted pad">Pick one match in the filters above to replay it.</p>
+          ))}
+
+        {tab === 'combine' && (
+          <CombinePanel
+            list={inScope}
+            tName={tName}
+            teamsById={teamsById}
+            onPick={async (c, conflictId, copyId) => {
+              const base = c.copies[0];
+              const next = { ...base, picks: { ...(base.picks ?? {}), [conflictId]: copyId } };
+              await saveMatch(next);
+              await reload();
+            }}
+          />
+        )}
+
+        {tab === 'export' && (
+          <div className="menu-list export-list">
+            <p className="muted small">Everything below uses the filters above.</p>
+            <button
+              className="btn"
+              onClick={async () => {
+                const rows = [['Team', 'Number', 'Player', 'Points played', 'Team points', '% points played', 'Credited eliminations', 'Times out', 'K/D', 'Survived', 'Died', 'Avg beats lived', 'Penalties']];
+                for (const r of stats.players) rows.push([r.team, r.number, r.name, String(r.played), String(r.teamPoints), String(pct(r.played, r.teamPoints)), String(r.kills), String(r.deaths), kd(r).toFixed(2), String(r.survived), String(r.died), lifeBeats(r).toFixed(1), String(r.penalties)]);
+                await shareFile('dodgy-player-stats.csv', csv(rows), 'text/csv');
+              }}
+            >
+              Player stats spreadsheet (.csv)
+            </button>
+            <button
+              className="btn"
+              onClick={async () => {
+                const rows: Array<Array<string | number | undefined>> = [['Tournament', 'Match', 'Point', 'Winner', 'Phase', 'Beat', 'Team', 'Number', 'Player', 'Action', 'X ft', 'Y ft', 'Aim X', 'Aim Y', 'Shot by', 'How', 'Penalty', 'Logged by']];
+                for (const { match: m, tour: t } of ctx) {
+                  const name = (tid: string, pid?: string) => {
+                    const p = teamsById.get(tid)?.players.find((x) => x.id === pid);
+                    return p ? [p.number, p.name] : ['', ''];
+                  };
+                  m.points.forEach((p, i) => {
+                    for (const e of sortEvents(p.events)) {
+                      const tid = teamIdOf(m, e.team);
+                      const [num, nm] = name(tid, e.player);
+                      const by = e.by ? name(teamIdOf(m, e.by.team), e.by.player).join(' ') : '';
+                      rows.push([t?.name, `${tName(m.teamA)} v ${tName(m.teamB)}`, i + 1, p.winner === 'none' ? 'No point' : p.winner ? tName(teamIdOf(m, p.winner)) : '', PHASES[e.phase], e.beat, tName(tid), num, nm, e.kind + (e.shooting ? ' (shooting)' : ''), e.x.toFixed(1), e.y.toFixed(1), e.tx?.toFixed(1), e.ty?.toFixed(1), by, e.cause, e.level ? PENALTY_LABEL[e.level] : '', prefs.staff.find((s) => s.id === e.staff)?.name ?? '']);
+                    }
+                  });
+                }
+                await shareFile('dodgy-actions.csv', csv(rows), 'text/csv');
+              }}
+            >
+              Every logged action (.csv)
+            </button>
+            <button
+              className="btn"
+              onClick={async () => {
+                const mine = inScope.flatMap((c) => c.copies.filter((x) => !x.imported));
+                if (!mine.length) {
+                  flash('No matches logged on this iPad in this view.');
+                  return;
+                }
+                const r = await exportMatches(mine, tours);
+                if (r !== 'cancelled') flash(`${mine.length} match file${mine.length > 1 ? 's' : ''} ready to send`);
+                await reload();
+              }}
+            >
+              Share my match logs with the other staff
+            </button>
+            <p className="muted small">Heat map pictures: open Heat maps and tap Save picture.</p>
+          </div>
+        )}
+      </div>
+      <Toast text={toast} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+function PlayersTable({ rows }: { rows: PlayerRow[] }) {
+  const [sort, setSort] = useState<'played' | 'kd' | 'pct' | 'life'>('played');
+  const sorted = [...rows].sort((a, b) =>
+    sort === 'kd' ? kd(b) - kd(a) : sort === 'pct' ? pct(b.played, b.teamPoints) - pct(a.played, a.teamPoints) : sort === 'life' ? lifeBeats(b) - lifeBeats(a) : b.played - a.played,
+  );
+  if (!rows.length) return <p className="muted pad">No finished points match these filters yet.</p>;
+  const th = (k: typeof sort, label: string) => (
+    <th>
+      <button className={'th-btn' + (sort === k ? ' on' : '')} onClick={() => setSort(k)}>
+        {label}
+      </button>
+    </th>
+  );
+  return (
+    <div className="table-wrap">
+      <table className="stats">
+        <thead>
+          <tr>
+            <th>Player</th>
+            <th>Team</th>
+            {th('kd', 'K/D')}
+            {th('pct', '% points played')}
+            {th('played', 'Points')}
+            <th>Elims (credited)</th>
+            <th>Times out</th>
+            <th>Survived / died</th>
+            {th('life', 'Life (beats)')}
+            <th>Lived past breakout</th>
+            <th>Penalties</th>
+          </tr>
+        </thead>
+        <tbody>
+          {sorted.map((r) => (
+            <tr key={r.teamId + r.playerId}>
+              <td>
+                <b>#{r.number}</b> {r.name}
+              </td>
+              <td className="muted">{r.team}</td>
+              <td className="num-cell big-num">{kd(r).toFixed(2)}</td>
+              <td className="num-cell">
+                <div className="mini-bar">
+                  <span style={{ width: pct(r.played, r.teamPoints) + '%' }} />
+                </div>
+                {pct(r.played, r.teamPoints)}%
+              </td>
+              <td className="num-cell">{r.played}</td>
+              <td className="num-cell">{r.kills}</td>
+              <td className="num-cell">{r.deaths}</td>
+              <td className="num-cell">
+                {r.survived} / {r.died}
+              </td>
+              <td className="num-cell">{lifeBeats(r).toFixed(1)}</td>
+              <td className="num-cell">{pct(r.survivedBreakout, r.played)}%</td>
+              <td className="num-cell">{r.penalties}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="muted small pad">
+        K/D counts only eliminations where a shooter was credited. Life is how many beats a player lasted on average (a full point counts every beat).
+      </p>
+    </div>
+  );
+}
+
+function Bars({ title, rows, unit = '' }: { title: string; rows: Array<{ label: string; value: number; note?: string }>; unit?: string }) {
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  return (
+    <div className="chart-card">
+      <h4>{title}</h4>
+      {rows.map((r) => (
+        <div key={r.label} className="bar-row" title={`${r.label}: ${r.value}${unit}`}>
+          <span className="bar-label">{r.label}</span>
+          <span className="bar-track">
+            <span className="bar-fill" style={{ width: (r.value / max) * 100 + '%' }} />
+          </span>
+          <span className="bar-val">
+            {Number.isInteger(r.value) ? r.value : r.value.toFixed(1)}
+            {unit}
+            {r.note && <span className="muted small"> {r.note}</span>}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function TeamPanel({ t, boName, matches }: { t: NonNullable<ReturnType<typeof computeStats>['team']>; boName: (id: string) => string; matches: number }) {
+  return (
+    <div className="team-panel">
+      <div className="tiles">
+        <div className="tile">
+          <span className="tile-num">{t.won}–{t.lost}</span>
+          <span className="muted small">Points won–lost{t.none ? ` (${t.none} no point)` : ''}</span>
+        </div>
+        <div className="tile">
+          <span className="tile-num">{pct(t.won, t.points)}%</span>
+          <span className="muted small">Points won, {matches} match{matches === 1 ? '' : 'es'}</span>
+        </div>
+      </div>
+      <div className="charts">
+        <Bars
+          title="Points won by starting side"
+          unit="%"
+          rows={(['left', 'right'] as Side[]).map((s) => ({ label: s === 'left' ? 'Started left' : 'Started right', value: pct(t.bySide[s].won, t.bySide[s].played), note: `of ${t.bySide[s].played}` }))}
+        />
+        <Bars title="Points won by breakout" unit="%" rows={Object.entries(t.byBreakout).map(([id, v]) => ({ label: boName(id), value: pct(v.won, v.played), note: `of ${v.played}` }))} />
+        <Bars title="Players lost, by phase" rows={PHASES.map((p, i) => ({ label: p, value: t.lostByPhase[i] }))} />
+        <Bars title="Opponents eliminated, by phase" rows={PHASES.map((p, i) => ({ label: p, value: t.killedByPhase[i] }))} />
+        <Bars title="Players alive at the start of each phase (average)" rows={PHASES.map((p, i) => ({ label: p, value: t.aliveAtPhase[i].n ? t.aliveAtPhase[i].sum / t.aliveAtPhase[i].n : 0, note: t.aliveAtPhase[i].n ? `${t.aliveAtPhase[i].n} pts` : 'not used' }))} />
+        <Bars title="Penalties by type" rows={(['minor', 'major', 'gross'] as const).map((k) => ({ label: PENALTY_LABEL[k], value: t.penalties[k] }))} />
+        {Object.keys(t.causes).length > 0 && <Bars title="How points ended" rows={Object.entries(t.causes).map(([k, v]) => ({ label: k, value: v }))} />}
+      </div>
+    </div>
+  );
+}
+
+function HeatField({ stageRef, pts, layout, library, dots }: { stageRef: React.RefObject<Konva.Stage | null>; pts: HeatPt[]; layout?: Layout; library: BunkerType[]; dots?: boolean }) {
+  const [ref, fit] = useFit();
+  return (
+    <div className="heat-field" ref={ref}>
+      <FieldView ref={stageRef} fit={fit} layout={layout} library={library} under={<HeatLayer pts={pts} />}>
+        {dots && <HeatDots pts={pts} />}
+      </FieldView>
+    </div>
+  );
+}
+
+function FavoriteBunkers({ pts, layout, library }: { pts: HeatPt[]; layout: Layout; library: BunkerType[] }) {
+  const counts = new Map<string, number>();
+  for (const p of pts) {
+    let best = '';
+    let bd = 12;
+    for (const b of layout.bunkers) {
+      const t = typeById(library, b.typeId);
+      if (!t || t.shape === 'startbase') continue;
+      const d = Math.hypot(b.x - p.x, b.y - p.y);
+      if (d < bd) {
+        bd = d;
+        best = displayName(b, t) + (b.name ? '' : b.y < 60 ? ' (top)' : ' (bottom)') + (b.x < 75 ? ', own half' : ', far half');
+      }
+    }
+    const k = best || 'Open ground';
+    counts.set(k, (counts.get(k) ?? 0) + 1);
+  }
+  const rows = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  if (!rows.length) return null;
+  return <Bars title="Favorite first bunkers (top 5)" rows={rows.map(([label, value]) => ({ label, value }))} />;
+}
+
+function CombinePanel({
+  list,
+  tName,
+  teamsById,
+  onPick,
+}: {
+  list: Combined[];
+  tName: (id: string) => string;
+  teamsById: Map<string, { name: string; players: Tournament['teams'][number]['players'] }>;
+  onPick: (c: Combined, conflictId: string, copyId: string) => void;
+}) {
+  const multi = list.filter((c) => c.copies.length > 1);
+  if (!multi.length)
+    return (
+      <div className="pad">
+        <p>No match here has logs from more than one staff member yet.</p>
+        <p className="muted small">
+          How it works: each staff member logs on their own iPad and taps Share on the match (AirDrop, Messages or Files). On another iPad, tap Import on the Matches screen. Matches with the same teams and match name line up, and the
+          team each person was watching counts as the main record. Nothing gets overwritten.
+        </p>
+      </div>
+    );
+  return (
+    <div className="combine">
+      {multi.map((c) => (
+        <div key={c.key} className="chart-card">
+          <h4>
+            {tName(c.match.teamA)} v {tName(c.match.teamB)} {c.match.label ? `(${c.match.label})` : ''}
+          </h4>
+          <p className="muted small">
+            Logs from {c.copies.map((x) => `${x.staffName || 'someone'}${x.watching && x.watching !== 'both' ? ` (watching ${tName(x.watching === 'A' ? x.teamA : x.teamB)})` : ''}`).join(', ')}. {c.conflicts.length ? `${c.conflicts.length} spot${c.conflicts.length > 1 ? 's' : ''} disagree:` : 'Everything agrees.'}
+          </p>
+          {c.conflicts.map((k) => {
+            const tid = k.team === 'A' ? c.match.teamA : c.match.teamB;
+            const p = teamsById.get(tid)?.players.find((x) => x.id === k.player);
+            return (
+              <div key={k.id} className="conflict">
+                <b>
+                  Point {k.pointIndex + 1}: #{p?.number} {p?.name ?? 'Unknown'} ({tName(tid)})
+                </b>
+                <div className="chips">
+                  {k.options.map((o) => (
+                    <button key={o.copyId} className={'chip' + (o.copyId === k.chosen ? ' on' : '')} onClick={() => onPick(c, k.id, o.copyId)}>
+                      {o.staffName}: {o.summary}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+          <p className="muted small">To enter your own version instead, open your copy of the match, fix that point, then pick your name here.</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
