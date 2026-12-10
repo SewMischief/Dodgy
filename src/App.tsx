@@ -7,8 +7,9 @@ import { loadLibrary, loadSettings, requestPersistence, saveLibrary, saveSetting
 import Home from './components/Home';
 import Editor from './components/Editor';
 import LibraryScreen from './components/LibraryScreen';
+import TrackApp, { savedTrackScreen } from './track/TrackApp';
 
-type Screen = { name: 'home' } | { name: 'editor'; id: string } | { name: 'library' };
+type Screen = { name: 'home' } | { name: 'editor'; id: string } | { name: 'library' } | { name: 'track' };
 
 export default function App() {
   const [library, setLibrary] = useState<BunkerType[] | null>(null);
@@ -22,7 +23,9 @@ export default function App() {
       setLibrary(lib);
       void requestPersistence();
       const last = sessionStorage.getItem('dodgy:lastScreen');
-      if (last) {
+      // Match tracking reopens exactly where it was, even after Safari was closed.
+      if (savedTrackScreen()) setScreen({ name: 'track' });
+      else if (last) {
         try {
           setScreen(JSON.parse(last));
         } catch {
@@ -68,6 +71,9 @@ export default function App() {
       />
     );
   }
+  if (screen.name === 'track') {
+    return <TrackApp library={library} onExit={() => setScreen({ name: 'home' })} />;
+  }
   if (screen.name === 'library') {
     return <LibraryScreen library={library} onChange={updateLibrary} onBack={() => setScreen({ name: 'home' })} />;
   }
@@ -75,6 +81,7 @@ export default function App() {
     <Home
       onOpen={(id) => setScreen({ name: 'editor', id })}
       onLibrary={() => setScreen({ name: 'library' })}
+      onTrack={() => setScreen({ name: 'track' })}
       viewStyle={settings.viewStyle}
       onViewStyle={(v) => updateSettings({ viewStyle: v })}
     />

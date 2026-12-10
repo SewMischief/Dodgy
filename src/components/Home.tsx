@@ -8,11 +8,13 @@ import { Confirm, Sheet, TextPrompt } from './Sheet';
 export default function Home({
   onOpen,
   onLibrary,
+  onTrack,
   viewStyle,
   onViewStyle,
 }: {
   onOpen: (id: string) => void;
   onLibrary: () => void;
+  onTrack?: () => void;
   viewStyle?: ViewStyle;
   onViewStyle: (v: ViewStyle) => void;
 }) {
@@ -65,6 +67,7 @@ export default function Home({
           </div>
         </div>
         <div className="row gap">
+          {onTrack && <button className="btn accent" onClick={onTrack}>Matches &amp; stats</button>}
           <LookButton value={viewStyle} onChange={onViewStyle} />
           <button className="btn" onClick={onLibrary}>Bunker library</button>
           <button className="btn" onClick={() => setImporting(true)}>Import</button>

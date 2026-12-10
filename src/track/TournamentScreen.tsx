@@ -1,0 +1,469 @@
+import { useEffect, useMemo, useState } from 'react';
+import { listLayouts, newId, type LayoutSummary } from '../lib/store';
+import { Confirm, Sheet, Toast } from '../components/Sheet';
+import type { Breakout, Match, Player, Side, Team, TeamKey, Tournament, TrackPrefs } from './types';
+import { deleteMatch, listMatches, loadBreakouts, loadMatch, loadTournaments, saveBreakouts, saveMatch, saveTournament, type MatchSummary } from './store';
+import { exportMatch, exportTournament } from './io';
+import { matchKey, newPoint } from './logic';
+import type { TrackScreen } from './TrackApp';
+
+type Tab = 'matches' | 'teams' | 'breakouts';
+
+export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id: string; tab: Tab; prefs: TrackPrefs; go: (s: TrackScreen) => void }) {
+  const [tour, setTour] = useState<Tournament | null>(null);
+  const [tab, setTab] = useState<Tab>(startTab);
+  const [matches, setMatches] = useState<MatchSummary[]>([]);
+  const [layouts, setLayouts] = useState<LayoutSummary[]>([]);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const refresh = () => void listMatches().then((all) => setMatches(all.filter((m) => m.tournamentId === id)));
+  useEffect(() => {
+    void loadTournaments().then((all) => setTour(all.find((t) => t.id === id) ?? null));
+    void listLayouts().then(setLayouts);
+    refresh();
+  }, [id]);
+
+  const flash = (t: string) => {
+    setToast(t);
+    window.setTimeout(() => setToast(null), 2600);
+  };
+
+  const update = (patch: Partial<Tournament>) => {
+    setTour((t) => {
+      if (!t) return t;
+      const next = { ...t, ...patch, updatedAt: Date.now() };
+      void saveTournament(next);
+      return next;
+    });
+  };
+
+  if (!tour) return <div className="loading">Loading…</div>;
+  const back: TrackScreen = { name: 'tour', id, tab };
+
+  return (
+    <div className="home">
+      <header className="home-head">
+        <div className="brand">
+          <button className="btn" onClick={() => go({ name: 'home' })}>‹ Back</button>
+          <div>
+            <h1>{tour.name}</h1>
+            <select className="inline-select" value={tour.layoutId ?? ''} onChange={(e) => update({ layoutId: e.target.value || undefined })}>
+              <option value="">No layout picked</option>
+              {layouts.map((l) => (
+                <option key={l.id} value={l.id}>Layout: {l.name}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <div className="row gap">
+          <button
+            className="btn"
+            onClick={async () => {
+              const r = await exportTournament(tour);
+              if (r !== 'cancelled') flash('Tournament file ready to send to the other staff');
+            }}
+          >
+            Share rosters
+          </button>
+        </div>
+      </header>
+
+      <ReadyCheck tour={tour} prefs={prefs} hasLayout={!!layouts.find((l) => l.id === tour.layoutId)} />
+
+      <div className="tabs">
+        {(['matches', 'teams', 'breakouts'] as Tab[]).map((t) => (
+          <button key={t} className={'tab' + (tab === t ? ' on' : '')} onClick={() => setTab(t)}>
+            {t === 'matches' ? 'Matches' : t === 'teams' ? `Teams (${tour.teams.length})` : 'Our breakouts'}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'matches' && <MatchesTab tour={tour} matches={matches} prefs={prefs} go={go} back={back} refresh={refresh} flash={flash} />}
+      {tab === 'teams' && <TeamsTab tour={tour} onTeams={(teams) => update({ teams })} />}
+      {tab === 'breakouts' && <BreakoutsTab tour={tour} go={go} back={back} />}
+      <Toast text={toast} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+function MatchesTab({ tour, matches, prefs, go, back, refresh, flash }: { tour: Tournament; matches: MatchSummary[]; prefs: TrackPrefs; go: (s: TrackScreen) => void; back: TrackScreen; refresh: () => void; flash: (t: string) => void }) {
+  const [creating, setCreating] = useState(false);
+  const [toDelete, setToDelete] = useState<MatchSummary | null>(null);
+  const teamName = (tid: string) => tour.teams.find((t) => t.id === tid)?.name ?? 'Unknown team';
+
+  // Group copies of the same match from different staff.
+  const groups = useMemo(() => {
+    const g = new Map<string, MatchSummary[]>();
+    for (const m of matches) g.set(m.key, [...(g.get(m.key) ?? []), m]);
+    return [...g.values()];
+  }, [matches]);
+
+  return (
+    <>
+      <div className="row gap section-head">
+        <p className="muted small spacer">Each staff member logs on their own iPad, then taps Share. Import the files on any iPad and Review combines them.</p>
+        <button className="btn primary" onClick={() => setCreating(true)} disabled={tour.teams.length < 2}>+ New match</button>
+      </div>
+      {tour.teams.length < 2 && <p className="muted pad">Add at least two teams first (Teams tab).</p>}
+      <ul className="layout-list">
+        {groups.map((copies) => {
+          const mine = copies.find((c) => !c.imported) ?? copies[0];
+          const notShared = !mine.imported && (!mine.sharedAt || mine.sharedAt < mine.updatedAt);
+          return (
+            <li key={mine.key} className="match-row">
+              <button className="layout-open" onClick={() => go({ name: 'match', id: mine.id, back })}>
+                <span className="layout-name">
+                  {teamName(mine.teamA)} {mine.scoreA} – {mine.scoreB} {teamName(mine.teamB)}
+                </span>
+                <span className="muted small">
+                  {mine.points} point{mine.points === 1 ? '' : 's'} · {new Date(mine.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+                  {copies.length > 1 && ` · ${copies.length} staff logs`}
+                  {mine.imported && ' · from another iPad'}
+                </span>
+              </button>
+              {notShared && <span className="pill warn">Not shared</span>}
+              <button className="btn ghost" onClick={() => go({ name: 'review', matchId: mine.id, back })}>Review</button>
+              {!mine.imported && (
+                <button
+                  className="btn ghost"
+                  onClick={async () => {
+                    const m = await loadMatch(mine.id);
+                    if (!m) return;
+                    const r = await exportMatch(m, tour);
+                    if (r !== 'cancelled') flash('Match file ready to send');
+                    refresh();
+                  }}
+                >
+                  Share
+                </button>
+              )}
+              <button className="btn ghost danger-text" onClick={() => setToDelete(mine)}>Delete</button>
+            </li>
+          );
+        })}
+      </ul>
+
+      {creating && (
+        <NewMatch
+          tour={tour}
+          existing={matches}
+          prefs={prefs}
+          onClose={() => setCreating(false)}
+          onCreate={async (m) => {
+            await saveMatch(m);
+            setCreating(false);
+            go({ name: 'match', id: m.id, back });
+          }}
+        />
+      )}
+      {toDelete && (
+        <Confirm
+          title="Delete match?"
+          message="This removes this iPad's log of the match. Copies on other iPads are not touched."
+          okLabel="Delete"
+          danger
+          onOk={async () => {
+            await deleteMatch(toDelete.id);
+            setToDelete(null);
+            refresh();
+          }}
+          onClose={() => setToDelete(null)}
+        />
+      )}
+    </>
+  );
+}
+
+function NewMatch({ tour, existing, prefs, onCreate, onClose }: { tour: Tournament; existing: MatchSummary[]; prefs: TrackPrefs; onCreate: (m: Match) => void; onClose: () => void }) {
+  const ours = tour.teams.find((t) => t.ours);
+  const [a, setA] = useState(ours?.id ?? tour.teams[0]?.id ?? '');
+  const [b, setB] = useState(tour.teams.find((t) => t.id !== (ours?.id ?? tour.teams[0]?.id))?.id ?? '');
+  const [pitA, setPitA] = useState<Side>('left');
+  const [label, setLabel] = useState('');
+  const [watching, setWatching] = useState<TeamKey | 'both'>('both');
+  const key = matchKey(tour.id, a, b, label);
+  const dup = existing.some((m) => m.key === key && !m.imported);
+  const nameOf = (id: string) => tour.teams.find((t) => t.id === id)?.name ?? '';
+  return (
+    <Sheet title="New match" onClose={onClose}>
+      <div className="two-col">
+        <div>
+          <label className="field-label">Team A (blue)</label>
+          <select className="text-input" value={a} onChange={(e) => setA(e.target.value)}>
+            {tour.teams.map((t) => (
+              <option key={t.id} value={t.id}>{t.name}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="field-label">Team B (orange)</label>
+          <select className="text-input" value={b} onChange={(e) => setB(e.target.value)}>
+            {tour.teams.map((t) => (
+              <option key={t.id} value={t.id}>{t.name}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <label className="field-label">{nameOf(a) || 'Team A'}'s pit side (as the field is drawn)</label>
+      <div className="row gap">
+        {(['left', 'right'] as Side[]).map((s) => (
+          <button key={s} className={'btn seg' + (pitA === s ? ' on' : '')} onClick={() => setPitA(s)}>
+            {s === 'left' ? 'Left end' : 'Right end'}
+          </button>
+        ))}
+      </div>
+      <label className="field-label">Match name (so other staff's logs of the same match line up)</label>
+      <input className="text-input" value={label} placeholder="e.g. Prelim 2, Sunday 10am" onChange={(e) => setLabel(e.target.value)} />
+      <label className="field-label">I'm watching</label>
+      <div className="row gap">
+        {(['A', 'B', 'both'] as const).map((w) => (
+          <button key={w} className={'btn seg' + (watching === w ? ' on' : '')} onClick={() => setWatching(w)}>
+            {w === 'both' ? 'Both teams' : nameOf(w === 'A' ? a : b) || 'Team ' + w}
+          </button>
+        ))}
+      </div>
+      {a === b && <p className="error">Pick two different teams.</p>}
+      {dup && <p className="error">You already have this match. Give it a different name (like Prelim 2).</p>}
+      <div className="sheet-actions">
+        <button className="btn" onClick={onClose}>Cancel</button>
+        <button
+          className="btn primary"
+          disabled={a === b || !a || !b || dup}
+          onClick={() => {
+            const now = Date.now();
+            const me = prefs.staff.find((s) => s.id === prefs.me);
+            const m: Match = {
+              id: newId(),
+              key,
+              tournamentId: tour.id,
+              layoutId: tour.layoutId,
+              teamA: a,
+              teamB: b,
+              pitA,
+              points: [],
+              timeoutsA: 0,
+              timeoutsB: 0,
+              staff: prefs.me,
+              staffName: me?.name,
+              watching,
+              label: label.trim() || undefined,
+              createdAt: now,
+              updatedAt: now,
+            };
+            m.points.push(newPoint(m));
+            onCreate(m);
+          }}
+        >
+          Start
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+function TeamsTab({ tour, onTeams }: { tour: Tournament; onTeams: (t: Team[]) => void }) {
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [toDelete, setToDelete] = useState<Team | null>(null);
+  const teams = tour.teams;
+  const setTeam = (t: Team) => onTeams(teams.map((x) => (x.id === t.id ? t : x)));
+
+  return (
+    <>
+      <div className="row gap section-head">
+        <p className="muted small spacer">Up to 24 teams. Type them in from the pbleagues.com rosters. Mark Seattle Uprising as ours.</p>
+        <button
+          className="btn primary"
+          disabled={teams.length >= 24}
+          onClick={() => {
+            const t: Team = { id: newId(), name: '', players: [], ours: teams.length === 0 };
+            onTeams([...teams, t]);
+            setOpenId(t.id);
+          }}
+        >
+          + Team
+        </button>
+      </div>
+      <div className="team-grid">
+        {teams.map((t) => (
+          <div key={t.id} className={'team-card' + (t.ours ? ' ours' : '')}>
+            <div className="row gap">
+              <input className="name-input spacer" value={t.name} placeholder="Team name" onChange={(e) => setTeam({ ...t, name: e.target.value })} />
+              <button className={'btn small-btn' + (t.ours ? ' seg on' : '')} onClick={() => onTeams(teams.map((x) => ({ ...x, ours: x.id === t.id ? !t.ours : false })))}>
+                {t.ours ? '★ Ours' : 'Ours?'}
+              </button>
+            </div>
+            {openId === t.id ? (
+              <RosterEditor team={t} onChange={setTeam} onDone={() => setOpenId(null)} onDelete={() => setToDelete(t)} />
+            ) : (
+              <button className="roster-peek" onClick={() => setOpenId(t.id)}>
+                {t.players.length ? t.players.map((p) => `#${p.number} ${p.name}`).join(', ') : 'No players yet. Tap to add.'}
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+      {toDelete && (
+        <Confirm
+          title="Delete team?"
+          message={`Remove “${toDelete.name || 'this team'}” from this tournament?`}
+          okLabel="Delete"
+          danger
+          onOk={() => {
+            onTeams(teams.filter((x) => x.id !== toDelete.id));
+            setToDelete(null);
+            setOpenId(null);
+          }}
+          onClose={() => setToDelete(null)}
+        />
+      )}
+    </>
+  );
+}
+
+/** Read lines like "12 John Smith" or "#12, John Smith" or "John Smith 12". */
+export function parseRoster(text: string): Array<Pick<Player, 'number' | 'name'>> {
+  const out: Array<Pick<Player, 'number' | 'name'>> = [];
+  for (const raw of text.split(/\n|;/)) {
+    const line = raw.replace(/\t/g, ' ').trim();
+    if (!line) continue;
+    let m = line.match(/^#?\s*(\d{1,3})[\s,.:-]+(.+)$/);
+    if (m) {
+      out.push({ number: m[1], name: m[2].trim() });
+      continue;
+    }
+    m = line.match(/^(.+?)[\s,#-]+(\d{1,3})$/);
+    if (m) {
+      out.push({ number: m[2], name: m[1].trim() });
+      continue;
+    }
+    out.push({ number: '', name: line });
+  }
+  return out;
+}
+
+function RosterEditor({ team, onChange, onDone, onDelete }: { team: Team; onChange: (t: Team) => void; onDone: () => void; onDelete: () => void }) {
+  const [paste, setPaste] = useState('');
+  const setPlayer = (p: Player) => onChange({ ...team, players: team.players.map((x) => (x.id === p.id ? p : x)) });
+  return (
+    <div className="roster">
+      {team.players.map((p) => (
+        <div key={p.id} className="row gap-s roster-row">
+          <input className="text-input num-in" inputMode="numeric" value={p.number} placeholder="#" onChange={(e) => setPlayer({ ...p, number: e.target.value })} />
+          <input className="text-input slim" value={p.name} placeholder="Player name" onChange={(e) => setPlayer({ ...p, name: e.target.value })} />
+          <button className="btn ghost danger-text" onClick={() => onChange({ ...team, players: team.players.filter((x) => x.id !== p.id) })} aria-label="Remove player">✕</button>
+        </div>
+      ))}
+      <button className="btn" onClick={() => onChange({ ...team, players: [...team.players, { id: newId(), number: '', name: '' }] })}>+ Player</button>
+      <label className="field-label">Or paste a list, one player per line (like “12 John Smith”)</label>
+      <textarea className="text-input" rows={3} value={paste} onChange={(e) => setPaste(e.target.value)} />
+      <div className="row gap">
+        <button
+          className="btn"
+          disabled={!paste.trim()}
+          onClick={() => {
+            const add = parseRoster(paste).map((p) => ({ id: newId(), ...p }));
+            onChange({ ...team, players: [...team.players, ...add] });
+            setPaste('');
+          }}
+        >
+          Add these players
+        </button>
+        <span className="spacer" />
+        <button className="btn ghost danger-text" onClick={onDelete}>Delete team</button>
+        <button className="btn primary" onClick={onDone}>Done</button>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+function BreakoutsTab({ tour, go, back }: { tour: Tournament; go: (s: TrackScreen) => void; back: TrackScreen }) {
+  const [list, setList] = useState<Breakout[]>([]);
+  const [toDelete, setToDelete] = useState<Breakout | null>(null);
+  const layoutId = tour.layoutId;
+  useEffect(() => {
+    if (layoutId) void loadBreakouts(layoutId).then(setList);
+  }, [layoutId]);
+  if (!layoutId) return <p className="muted pad">Pick this tournament's layout first (under the name at the top). Breakouts are saved with the layout.</p>;
+  return (
+    <>
+      <div className="row gap section-head">
+        <p className="muted small spacer">Pre-load our team's breakouts so you don't have to track them live. Draw them from the left end; they flip on their own when we start on the right.</p>
+        <button
+          className="btn primary"
+          onClick={async () => {
+            const b: Breakout = {
+              id: newId(),
+              layoutId,
+              name: `Breakout ${list.length + 1}`,
+              slots: Array.from({ length: 5 }, (_, i) => ({ label: `P${i + 1}`, steps: [] })),
+              updatedAt: Date.now(),
+            };
+            await saveBreakouts(layoutId, [...list, b]);
+            go({ name: 'breakout', layoutId, id: b.id, back: { ...back, tab: 'breakouts' } as TrackScreen });
+          }}
+        >
+          + Breakout
+        </button>
+      </div>
+      <ul className="layout-list">
+        {list.map((b) => (
+          <li key={b.id}>
+            <button className="layout-open" onClick={() => go({ name: 'breakout', layoutId, id: b.id, back: { ...back, tab: 'breakouts' } as TrackScreen })}>
+              <span className="layout-name">{b.name}</span>
+              <span className="muted small">{b.slots.map((s) => `${s.label}: ${s.steps.length} move${s.steps.length === 1 ? '' : 's'}`).join(' · ')}</span>
+            </button>
+            <button className="btn ghost danger-text" onClick={() => setToDelete(b)}>Delete</button>
+          </li>
+        ))}
+      </ul>
+      {toDelete && (
+        <Confirm
+          title="Delete breakout?"
+          message={`Remove “${toDelete.name}”? Points already logged keep their moves.`}
+          okLabel="Delete"
+          danger
+          onOk={async () => {
+            const next = list.filter((x) => x.id !== toDelete.id);
+            await saveBreakouts(layoutId, next);
+            setList(next);
+            setToDelete(null);
+          }}
+          onClose={() => setToDelete(null)}
+        />
+      )}
+    </>
+  );
+}
+
+/** A quick check that this iPad has everything it needs at the field with no signal. */
+function ReadyCheck({ tour, prefs, hasLayout }: { tour: Tournament; prefs: TrackPrefs; hasLayout: boolean }) {
+  const [sw, setSw] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return setSw(false);
+    void navigator.serviceWorker.getRegistration().then((r) => setSw(!!r?.active));
+  }, []);
+  const thin = tour.teams.filter((t) => t.players.length < 5).length;
+  const items: Array<[boolean, string]> = [
+    [hasLayout, hasLayout ? 'Layout on this iPad' : 'No layout picked'],
+    [tour.teams.length >= 2 && thin === 0, `${tour.teams.length} teams${thin ? `, ${thin} with fewer than 5 players` : ''}`],
+    [!!prefs.me, prefs.me ? 'Your name is set' : 'Pick your name'],
+    [!!sw, sw ? 'App saved for offline' : 'App not saved for offline yet (open it once with signal)'],
+  ];
+  const ok = items.every(([g]) => g);
+  return (
+    <div className={'ready' + (ok ? ' ok' : '')}>
+      <b>{ok ? '✓ Ready for no signal' : 'Ready for no signal?'}</b>
+      {items.map(([g, t]) => (
+        <span key={t} className={'pill ' + (g ? 'good' : 'warn')}>
+          {g ? '✓' : '!'} {t}
+        </span>
+      ))}
+    </div>
+  );
+}

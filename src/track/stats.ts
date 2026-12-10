@@ -1,0 +1,211 @@
+import type { Match, Phase, Point, Side, TeamKey, Tournament, TrackEvent, PenaltyLevel } from './types';
+import { beatList, evOrder, lineup, normX, sortEvents, teamSide } from './logic';
+
+export interface Filter {
+  teamId?: string;
+  playerId?: string;
+  phase?: Phase;
+  side?: Side;
+  /** Only points against this team. */
+  opponentId?: string;
+}
+
+export interface PlayerRow {
+  teamId: string;
+  playerId: string;
+  name: string;
+  number: string;
+  team: string;
+  played: number;
+  teamPoints: number;
+  kills: number;
+  deaths: number;
+  survived: number;
+  died: number;
+  beatsLived: number;
+  survivedBreakout: number;
+  penalties: number;
+}
+
+export interface HeatPt {
+  x: number;
+  y: number;
+  w?: number;
+  shooting?: boolean;
+}
+
+export interface TeamRow {
+  points: number;
+  won: number;
+  lost: number;
+  none: number;
+  bySide: Record<Side, { played: number; won: number }>;
+  byBreakout: Record<string, { played: number; won: number }>;
+  lostByPhase: [number, number, number];
+  killedByPhase: [number, number, number];
+  aliveAtPhase: Array<{ sum: number; n: number }>;
+  penalties: Record<PenaltyLevel, number>;
+  causes: Record<string, number>;
+}
+
+export interface Stats {
+  players: PlayerRow[];
+  team?: TeamRow;
+  heat: { breakout: HeatPt[]; looking: HeatPt[]; shootingFrom: HeatPt[]; shotAt: HeatPt[] };
+  matches: number;
+  points: number;
+}
+
+export interface Ctx {
+  match: Match;
+  tour?: Tournament;
+}
+
+export const teamIdOf = (m: Match, k: TeamKey) => (k === 'A' ? m.teamA : m.teamB);
+
+export function computeStats(list: Ctx[], f: Filter): Stats {
+  const rows = new Map<string, PlayerRow>();
+  const heat: Stats['heat'] = { breakout: [], looking: [], shootingFrom: [], shotAt: [] };
+  let team: TeamRow | undefined;
+  if (f.teamId) {
+    team = {
+      points: 0,
+      won: 0,
+      lost: 0,
+      none: 0,
+      bySide: { left: { played: 0, won: 0 }, right: { played: 0, won: 0 } },
+      byBreakout: {},
+      lostByPhase: [0, 0, 0],
+      killedByPhase: [0, 0, 0],
+      aliveAtPhase: [
+        { sum: 0, n: 0 },
+        { sum: 0, n: 0 },
+        { sum: 0, n: 0 },
+      ],
+      penalties: { minor: 0, major: 0, gross: 0 },
+      causes: {},
+    };
+  }
+  let matches = 0;
+  let pointsCount = 0;
+
+  for (const { match: m, tour } of list) {
+    const keys = (['A', 'B'] as TeamKey[]).filter((k) => !f.teamId || teamIdOf(m, k) === f.teamId);
+    if (!keys.length) continue;
+    if (f.opponentId && !keys.some((k) => teamIdOf(m, k === 'A' ? 'B' : 'A') === f.opponentId)) continue;
+    let used = false;
+    const info = (k: TeamKey, pid: string) => {
+      const t = tour?.teams.find((x) => x.id === teamIdOf(m, k));
+      const p = t?.players.find((x) => x.id === pid);
+      return { team: t?.name ?? '?', name: p?.name ?? 'Unknown', number: p?.number ?? '' };
+    };
+    const row = (k: TeamKey, pid: string) => {
+      const id = teamIdOf(m, k) + ':' + pid;
+      let r = rows.get(id);
+      if (!r) {
+        const i = info(k, pid);
+        r = { teamId: teamIdOf(m, k), playerId: pid, ...i, played: 0, teamPoints: 0, kills: 0, deaths: 0, survived: 0, died: 0, beatsLived: 0, survivedBreakout: 0, penalties: 0 };
+        rows.set(id, r);
+      }
+      return r;
+    };
+
+    m.points.forEach((p: Point) => {
+      if (!p.done || !p.started) return;
+      const bl = beatList(p);
+      const beatIndex = (e: Pick<TrackEvent, 'phase' | 'beat'>) => bl.findIndex((b) => b.phase === e.phase && b.beat === e.beat) + 1;
+      const evs = sortEvents(p.events);
+      for (const k of keys) {
+        const side = teamSide(p, k);
+        if (f.side && side !== f.side) continue;
+        const opp: TeamKey = k === 'A' ? 'B' : 'A';
+        if (f.opponentId && teamIdOf(m, opp) !== f.opponentId) continue;
+        used = true;
+        pointsCount++;
+        const ids = lineup(p, k);
+        // Everyone on the team's roster who could have played: count team points for % of points played.
+        const t = tour?.teams.find((x) => x.id === teamIdOf(m, k));
+        for (const pl of t?.players ?? []) row(k, pl.id).teamPoints++;
+        const inPhase = (e: TrackEvent) => f.phase === undefined || e.phase === f.phase;
+
+        for (const pid of ids) {
+          if (f.playerId && f.playerId !== pid) continue;
+          const r = row(k, pid);
+          r.played++;
+          const out = evs.find((e) => e.kind === 'out' && e.team === k && e.player === pid);
+          if (out) {
+            r.died++;
+            if (inPhase(out)) r.deaths++;
+            r.beatsLived += Math.max(0, beatIndex(out) - 1);
+            if (out.phase > 0) r.survivedBreakout++;
+          } else {
+            r.survived++;
+            r.beatsLived += bl.length;
+            r.survivedBreakout++;
+          }
+          r.penalties += evs.filter((e) => e.kind === 'penalty' && e.team === k && e.player === pid && inPhase(e)).length;
+
+          // Heat maps, as if the team started on the left.
+          const first = evs.find((e) => e.kind === 'move' && e.phase === 0 && e.team === k && e.player === pid);
+          if (first && (f.phase === undefined || f.phase === 0)) heat.breakout.push({ x: normX(first.x, side), y: first.y, shooting: first.shooting });
+          if (first) {
+            for (const a of evs) {
+              if (a.kind !== 'aim' || a.team !== k || a.player !== pid || a.phase !== 0) continue;
+              if (evOrder(a) < evOrder(first)) continue;
+              if (f.phase !== undefined && f.phase !== 0) continue;
+              heat.looking.push({ x: normX(a.tx ?? a.x, side), y: a.ty ?? a.y });
+            }
+          }
+          for (const a of evs) {
+            if (a.team !== k || a.player !== pid || !inPhase(a)) continue;
+            if (a.kind === 'aim') heat.shootingFrom.push({ x: normX(a.x, side), y: a.y });
+            if (a.kind === 'move' && a.shooting) heat.shootingFrom.push({ x: normX(a.x, side), y: a.y, shooting: true });
+          }
+          if (out && inPhase(out) && out.cause !== 'Pulled on penalty') heat.shotAt.push({ x: normX(out.x, side), y: out.y });
+        }
+        // Credited eliminations only.
+        for (const e of evs) {
+          if (e.kind !== 'out' || !e.by || e.by.team !== k || !inPhase(e)) continue;
+          if (f.playerId && f.playerId !== e.by.player) continue;
+          row(k, e.by.player).kills++;
+        }
+
+        if (team) {
+          team.points++;
+          const won = p.winner === k;
+          if (won) team.won++;
+          else if (p.winner === 'none') team.none++;
+          else team.lost++;
+          team.bySide[side].played++;
+          if (won) team.bySide[side].won++;
+          const bo = (k === 'A' ? p.breakoutA : p.breakoutB) ?? '';
+          team.byBreakout[bo] = team.byBreakout[bo] ?? { played: 0, won: 0 };
+          team.byBreakout[bo].played++;
+          if (won) team.byBreakout[bo].won++;
+          for (const e of evs) {
+            if (e.kind === 'out' && e.team === k) team.lostByPhase[e.phase]++;
+            if (e.kind === 'out' && e.team === opp) team.killedByPhase[e.phase]++;
+            if (e.kind === 'penalty' && e.team === k) team.penalties[e.level ?? 'minor']++;
+          }
+          ([0, 1, 2] as Phase[]).forEach((ph) => {
+            if (!bl.some((b) => b.phase === ph)) return;
+            const lost = evs.filter((e) => e.kind === 'out' && e.team === k && e.phase < ph).length;
+            team!.aliveAtPhase[ph].sum += Math.max(0, ids.length - lost);
+            team!.aliveAtPhase[ph].n++;
+          });
+          if (p.cause) team.causes[p.cause] = (team.causes[p.cause] ?? 0) + 1;
+        }
+      }
+    });
+    if (used) matches++;
+  }
+
+  let players = [...rows.values()].filter((r) => r.played > 0 || r.kills > 0);
+  if (f.playerId) players = players.filter((r) => r.playerId === f.playerId);
+  players.sort((a, b) => b.played - a.played || b.kills - a.kills);
+  return { players, team, heat, matches, points: pointsCount };
+}
+
+export const kd = (r: PlayerRow) => (r.deaths ? r.kills / r.deaths : r.kills);
+export const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
+export const lifeBeats = (r: PlayerRow) => (r.played ? r.beatsLived / r.played : 0);

@@ -1,0 +1,171 @@
+import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
+import { newId } from '../lib/store';
+import type { Breakout, Match, Phase, Point, Side, TeamKey, TrackEvent } from './types';
+
+export const other = (t: TeamKey): TeamKey => (t === 'A' ? 'B' : 'A');
+export const flipSide = (s: Side): Side => (s === 'left' ? 'right' : 'left');
+export const mirrorX = (x: number) => FIELD_LENGTH - x;
+
+/** Color-blind safe team colors (blue and orange). */
+export const TEAM_COLOR: Record<TeamKey, string> = { A: '#3a9dff', B: '#ffa41b' };
+export const TEAM_COLOR_HC: Record<TeamKey, string> = { A: '#00b3ff', B: '#ffd400' };
+
+export const order = (phase: Phase, beat: number) => phase * 1000 + beat;
+export const evOrder = (e: Pick<TrackEvent, 'phase' | 'beat'>) => order(e.phase, e.beat);
+
+/**
+ * Starting side for team A on point index i (rule 9.3.11): first point on the pit side; when the
+ * scores add up to an odd number teams start on the far side. A no point does not change it.
+ */
+export function sideForPoint(m: Match, i: number): Side {
+  let total = 0;
+  for (let k = 0; k < i && k < m.points.length; k++) {
+    const w = m.points[k].winner;
+    if (w === 'A' || w === 'B') total++;
+  }
+  return total % 2 === 0 ? m.pitA : flipSide(m.pitA);
+}
+
+export function score(m: Match, upTo = m.points.length): { A: number; B: number } {
+  let A = 0;
+  let B = 0;
+  for (let k = 0; k < upTo && k < m.points.length; k++) {
+    const w = m.points[k].winner;
+    if (w === 'A') A++;
+    if (w === 'B') B++;
+  }
+  return { A, B };
+}
+
+/** Spots in the start box for each player, before anything is logged. */
+export function startSpot(side: Side, slot: number, count = 5): [number, number] {
+  const x = side === 'left' ? 3.2 : FIELD_LENGTH - 3.2;
+  const spread = 7;
+  const y = FIELD_WIDTH / 2 + (slot - (count - 1) / 2) * spread;
+  return [x, y];
+}
+
+export function teamSide(p: Point, team: TeamKey): Side {
+  return team === 'A' ? p.sideA : flipSide(p.sideA);
+}
+
+export function lineup(p: Point, team: TeamKey): string[] {
+  return team === 'A' ? p.lineupA : p.lineupB;
+}
+
+export interface PlayerState {
+  team: TeamKey;
+  player: string;
+  x: number;
+  y: number;
+  alive: boolean;
+  /** Where they were when marked out (or penalized). */
+  outEvent?: TrackEvent;
+  lastMove?: TrackEvent;
+  /** Aim lines logged in this exact beat. */
+  aims: TrackEvent[];
+  penalties: TrackEvent[];
+}
+
+export const pkey = (team: TeamKey, player: string) => `${team}:${player}`;
+
+/** Where everyone is at the end of the given beat (or before it, when exclusive). */
+export function stateAt(p: Point, phase: Phase, beat: number, exclusive = false): Map<string, PlayerState> {
+  const limit = order(phase, beat);
+  const out = new Map<string, PlayerState>();
+  (['A', 'B'] as TeamKey[]).forEach((team) => {
+    const ids = lineup(p, team);
+    const side = teamSide(p, team);
+    ids.forEach((id, i) => {
+      const [x, y] = startSpot(side, i, ids.length);
+      out.set(pkey(team, id), { team, player: id, x, y, alive: true, aims: [], penalties: [] });
+    });
+  });
+  const evs = sortEvents(p.events);
+  for (const e of evs) {
+    const o = evOrder(e);
+    if (exclusive ? o >= limit : o > limit) break;
+    const s = out.get(pkey(e.team, e.player));
+    if (!s) continue;
+    if (e.kind === 'move') {
+      s.x = e.x;
+      s.y = e.y;
+      s.lastMove = e;
+    } else if (e.kind === 'out') {
+      s.alive = false;
+      s.outEvent = e;
+      s.x = e.x;
+      s.y = e.y;
+    } else if (e.kind === 'aim' && o === limit) {
+      s.aims.push(e);
+    } else if (e.kind === 'penalty') {
+      s.penalties.push(e);
+    }
+  }
+  return out;
+}
+
+export function sortEvents(evs: TrackEvent[]): TrackEvent[] {
+  // Stable sort keeps the order things were entered within a beat.
+  return evs.map((e, i) => [e, i] as const).sort((a, b) => evOrder(a[0]) - evOrder(b[0]) || a[1] - b[1]).map(([e]) => e);
+}
+
+/** Every beat in play order, including empty ones the coach stepped through. */
+export function beatList(p: Point): Array<{ phase: Phase; beat: number }> {
+  const max: [number, number, number] = [...p.beats] as [number, number, number];
+  for (const e of p.events) max[e.phase] = Math.max(max[e.phase], e.beat);
+  const out: Array<{ phase: Phase; beat: number }> = [];
+  ([0, 1, 2] as Phase[]).forEach((ph) => {
+    for (let b = 1; b <= max[ph]; b++) out.push({ phase: ph, beat: b });
+  });
+  return out;
+}
+
+export function newPoint(m: Match, prev?: Point): Point {
+  const i = m.points.length;
+  return {
+    id: newId(),
+    sideA: sideForPoint(m, i),
+    lineupA: prev ? [...prev.lineupA] : [],
+    lineupB: prev ? [...prev.lineupB] : [],
+    events: [],
+    beats: [1, 0, 0],
+  };
+}
+
+/** Turn a saved breakout (drawn for the left side) into breakout-phase events for five players. */
+export function breakoutEvents(b: Breakout, team: TeamKey, side: Side, players: string[], staff?: string): TrackEvent[] {
+  const fx = (x: number) => (side === 'left' ? x : mirrorX(x));
+  const evs: TrackEvent[] = [];
+  b.slots.forEach((slot, i) => {
+    const player = players[i];
+    if (!player) return;
+    for (const s of slot.steps) {
+      evs.push({ id: newId(), phase: 0, beat: s.beat, kind: 'move', team, player, x: fx(s.x), y: s.y, shooting: s.shooting, staff, fromBreakout: b.id });
+      if (s.tx !== undefined && s.ty !== undefined) {
+        evs.push({ id: newId(), phase: 0, beat: s.beat, kind: 'aim', team, player, x: fx(s.x), y: s.y, tx: fx(s.tx), ty: s.ty, staff, fromBreakout: b.id });
+      }
+    }
+  });
+  return evs;
+}
+
+export function breakoutBeats(b: Breakout): number {
+  let n = 1;
+  for (const s of b.slots) for (const st of s.steps) n = Math.max(n, st.beat);
+  return n;
+}
+
+export function dist(ax: number, ay: number, bx: number, by: number) {
+  return Math.hypot(ax - bx, ay - by);
+}
+
+/** Positions normalised as if the team started on the left, so both ends can be added up. */
+export function normX(x: number, side: Side) {
+  return side === 'left' ? x : mirrorX(x);
+}
+
+export function matchKey(tournamentId: string, teamA: string, teamB: string, label?: string): string {
+  const pair = [teamA, teamB].sort().join('-');
+  return `${tournamentId}:${pair}:${(label || '').trim().toLowerCase()}`;
+}

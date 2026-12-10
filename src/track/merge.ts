@@ -1,0 +1,142 @@
+import type { Match, Point, TeamKey, TrackEvent } from './types';
+import { flipSide, lineup, other } from './logic';
+
+// Several staff log the same match on their own iPads. Their copies share a match key.
+// Nothing is overwritten: the combined view picks, for each player in each point, whose log to use.
+
+export interface ConflictOption {
+  copyId: string;
+  staffName: string;
+  summary: string;
+}
+
+export interface Conflict {
+  id: string;
+  pointIndex: number;
+  team: TeamKey;
+  player: string;
+  options: ConflictOption[];
+  chosen: string;
+}
+
+export interface Combined {
+  key: string;
+  match: Match;
+  copies: Match[];
+  conflicts: Conflict[];
+}
+
+/** Turn a copy round so its team A is the same team as the base copy's team A. */
+function align(base: Match, c: Match): Match {
+  if (c.teamA === base.teamA) return c;
+  const swapK = (k: TeamKey): TeamKey => other(k);
+  const swapEv = (e: TrackEvent): TrackEvent => ({ ...e, team: swapK(e.team), by: e.by ? { ...e.by, team: swapK(e.by.team) } : undefined });
+  return {
+    ...c,
+    teamA: c.teamB,
+    teamB: c.teamA,
+    pitA: flipSide(c.pitA),
+    timeoutsA: c.timeoutsB,
+    timeoutsB: c.timeoutsA,
+    watching: c.watching === 'both' || !c.watching ? c.watching : swapK(c.watching),
+    points: c.points.map((p) => ({
+      ...p,
+      sideA: flipSide(p.sideA),
+      lineupA: p.lineupB,
+      lineupB: p.lineupA,
+      shortA: p.shortB,
+      shortB: p.shortA,
+      breakoutA: p.breakoutB,
+      breakoutB: p.breakoutA,
+      winner: p.winner === 'A' || p.winner === 'B' ? swapK(p.winner) : p.winner,
+      events: p.events.map(swapEv),
+    })),
+  };
+}
+
+const outSummary = (evs: TrackEvent[]) => {
+  const o = evs.find((e) => e.kind === 'out');
+  const phase = ['breakout', 'mid game', 'close-out'];
+  return o ? `Out in ${phase[o.phase]}, beat ${o.beat}` : 'Not marked out';
+};
+
+export function combine(copies: Match[]): Combined {
+  const sorted = [...copies].sort((a, b) => Number(!!a.imported) - Number(!!b.imported) || a.createdAt - b.createdAt);
+  const base = sorted[0];
+  if (sorted.length === 1) return { key: base.key, match: base, copies: sorted, conflicts: [] };
+  const all = sorted.map((c) => align(base, c));
+  const picks = { ...(base.picks ?? {}) };
+  for (const c of all) Object.assign(picks, c.picks ?? {}, base.picks ?? {});
+  const n = Math.max(...all.map((c) => c.points.length));
+  const conflicts: Conflict[] = [];
+  const points: Point[] = [];
+
+  for (let i = 0; i < n; i++) {
+    const have = all.filter((c) => c.points[i]);
+    if (!have.length) continue;
+    // Point result and players: the first copy that finished the point.
+    const head = have.find((c) => c.points[i].done) ?? have[0];
+    const hp = head.points[i];
+    const merged: Point = { ...hp, events: [], beats: [...hp.beats] as Point['beats'] };
+    for (const c of have) {
+      const p = c.points[i];
+      if (!merged.lineupA.length && p.lineupA.length) merged.lineupA = p.lineupA;
+      if (!merged.lineupB.length && p.lineupB.length) merged.lineupB = p.lineupB;
+      merged.beats = merged.beats.map((b, k) => Math.max(b, p.beats[k])) as Point['beats'];
+      if (p.started) merged.started = true;
+    }
+
+    (['A', 'B'] as TeamKey[]).forEach((T) => {
+      const owner = have.find((c) => c.watching === T) ?? have.find((c) => c.watching === 'both') ?? have[0];
+      const players = new Set<string>(lineup(merged, T));
+      for (const c of have) for (const e of c.points[i].events) if (e.team === T) players.add(e.player);
+      for (const P of players) {
+        const withEv = have.filter((c) => c.points[i].events.some((e) => e.team === T && e.player === P));
+        if (!withEv.length) continue;
+        const evsOf = (c: Match) => c.points[i].events.filter((e) => e.team === T && e.player === P);
+        const id = `${i}:${T}:${P}`;
+        let chosen = picks[id] && withEv.some((c) => c.id === picks[id]) ? picks[id] : withEv.includes(owner) ? owner.id : withEv[0].id;
+        if (withEv.length > 1) {
+          const sums = withEv.map((c) => outSummary(evsOf(c)));
+          if (new Set(sums).size > 1) {
+            conflicts.push({
+              id,
+              pointIndex: i,
+              team: T,
+              player: P,
+              options: withEv.map((c, k) => ({ copyId: c.id, staffName: c.staffName || 'Someone', summary: sums[k] })),
+              chosen,
+            });
+          }
+        } else chosen = withEv[0].id;
+        const src = have.find((c) => c.id === chosen)!;
+        merged.events.push(...evsOf(src).map((e) => ({ ...e })));
+      }
+    });
+    // Shooter credit from anyone fills a gap in the chosen log.
+    for (const e of merged.events) {
+      if (e.kind !== 'out' || e.by) continue;
+      for (const c of have) {
+        const o = c.points[i].events.find((x) => x.kind === 'out' && x.team === e.team && x.player === e.player && x.by);
+        if (o) {
+          e.by = o.by;
+          break;
+        }
+      }
+    }
+    points.push(merged);
+  }
+
+  return {
+    key: base.key,
+    match: { ...base, points, picks, timeoutsA: Math.max(...all.map((c) => c.timeoutsA)), timeoutsB: Math.max(...all.map((c) => c.timeoutsB)) },
+    copies: sorted,
+    conflicts,
+  };
+}
+
+export function combineAll(matches: Match[]): Combined[] {
+  const g = new Map<string, Match[]>();
+  for (const m of matches) g.set(m.key, [...(g.get(m.key) ?? []), m]);
+  return [...g.values()].map(combine).sort((a, b) => b.match.createdAt - a.match.createdAt);
+}
