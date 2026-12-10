@@ -1,0 +1,68 @@
+import { useEffect, useState } from 'react';
+import type { BunkerType, Settings } from './lib/types';
+import { DEFAULT_SETTINGS } from './lib/types';
+import { loadLibrary, loadSettings, requestPersistence, saveLibrary, saveSettings } from './lib/store';
+import Home from './components/Home';
+import Editor from './components/Editor';
+import LibraryScreen from './components/LibraryScreen';
+
+type Screen = { name: 'home' } | { name: 'editor'; id: string } | { name: 'library' };
+
+export default function App() {
+  const [library, setLibrary] = useState<BunkerType[] | null>(null);
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [screen, setScreen] = useState<Screen>({ name: 'home' });
+
+  useEffect(() => {
+    void (async () => {
+      const [lib, s] = await Promise.all([loadLibrary(), loadSettings()]);
+      setSettings(s);
+      setLibrary(lib);
+      void requestPersistence();
+      const last = sessionStorage.getItem('dodgy:lastScreen');
+      if (last) {
+        try {
+          setScreen(JSON.parse(last));
+        } catch {
+          /* ignore */
+        }
+      }
+    })();
+  }, []);
+
+  useEffect(() => {
+    sessionStorage.setItem('dodgy:lastScreen', JSON.stringify(screen));
+  }, [screen]);
+
+  const updateSettings = (patch: Partial<Settings>) => {
+    setSettings((prev) => {
+      const next = { ...prev, ...patch };
+      void saveSettings(next);
+      return next;
+    });
+  };
+
+  const updateLibrary = (lib: BunkerType[]) => {
+    setLibrary(lib);
+    void saveLibrary(lib);
+  };
+
+  if (!library) return <div className="loading">Loading Dodgy…</div>;
+
+  if (screen.name === 'editor') {
+    return (
+      <Editor
+        key={screen.id}
+        layoutId={screen.id}
+        library={library}
+        settings={settings}
+        onSettings={updateSettings}
+        onBack={() => setScreen({ name: 'home' })}
+      />
+    );
+  }
+  if (screen.name === 'library') {
+    return <LibraryScreen library={library} onChange={updateLibrary} onBack={() => setScreen({ name: 'home' })} />;
+  }
+  return <Home onOpen={(id) => setScreen({ name: 'editor', id })} onLibrary={() => setScreen({ name: 'library' })} />;
+}
