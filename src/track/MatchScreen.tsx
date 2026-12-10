@@ -40,6 +40,8 @@ interface Gesture {
   sy: number;
   shooting: boolean;
   hold?: number;
+  lastX?: number;
+  lastY?: number;
 }
 
 interface RecentStroke {
@@ -71,7 +73,11 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const [staffOpen, setStaffOpen] = useState(false);
   const [clock, setClock] = useState<{ start: number; acc: number; running: boolean } | null>(null);
   const [, setTick] = useState(0);
-  const [wrapRef, fit, wrapEl] = useFit();
+  const [wrapRef, baseFit, wrapEl] = useFit();
+  const [view, setView] = useState({ z: 1, px: 0, py: 0 });
+  const pinch = useRef<null | { pts: Map<number, [number, number]>; d0: number; m0: [number, number]; v0: { z: number; px: number; py: number } }>(null);
+  const fitScale = baseFit.scale * view.z;
+  const fit = { ...baseFit, scale: fitScale, ox: (baseFit.w - FIELD_LENGTH * fitScale) / 2 + view.px, oy: (baseFit.h - FIELD_WIDTH * fitScale) / 2 + view.py };
   const gestures = useRef(new Map<number, Gesture>());
   const recent = useRef<RecentStroke | null>(null);
   const lastAim = useRef<{ shooter: string; target: string; t: number } | null>(null);
@@ -373,7 +379,19 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const onPointerDown = (e: React.PointerEvent) => {
     if (!point?.started || point.done) return;
     (e.target as Element).setPointerCapture?.(e.pointerId);
+    if (pinch.current) return;
     const [x, y] = toField(e.clientX, e.clientY);
+    // Two fingers on open field: zoom and pan.
+    for (const g of gestures.current.values()) {
+      if (g.mode === 'ink' && g.type !== 'second' && e.pointerType === 'touch') {
+        gestures.current.clear();
+        setLive(null);
+        const a: [number, number] = [g.lastX ?? g.sx, g.lastY ?? g.sy];
+        const b: [number, number] = [e.clientX, e.clientY];
+        pinch.current = { pts: new Map([[g.id, a], [e.pointerId, b]]), d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, m0: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], v0: view };
+        return;
+      }
+    }
     // A second finger while dragging a player means they moved while shooting.
     for (const g of gestures.current.values()) {
       if (g.key && (g.mode === 'pending' || g.mode === 'move')) {
@@ -406,7 +424,31 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
+    const pc = pinch.current;
+    if (pc && pc.pts.has(e.pointerId)) {
+      pc.pts.set(e.pointerId, [e.clientX, e.clientY]);
+      const [a, b] = [...pc.pts.values()];
+      const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      const m: [number, number] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const z = Math.min(5, Math.max(1, (pc.v0.z * d) / pc.d0));
+      // Keep the spot between the fingers under the fingers.
+      const r = wrapEl.current!.getBoundingClientRect();
+      const s0 = baseFit.scale * pc.v0.z;
+      const s1 = baseFit.scale * z;
+      const ox0 = (baseFit.w - FIELD_LENGTH * s0) / 2 + pc.v0.px;
+      const oy0 = (baseFit.h - FIELD_WIDTH * s0) / 2 + pc.v0.py;
+      const fx = (pc.m0[0] - r.left - ox0) / s0;
+      const fy = (pc.m0[1] - r.top - oy0) / s0;
+      const ox1 = m[0] - r.left - fx * s1;
+      const oy1 = m[1] - r.top - fy * s1;
+      setView(z === 1 ? { z: 1, px: 0, py: 0 } : { z, px: ox1 - (baseFit.w - FIELD_LENGTH * s1) / 2, py: oy1 - (baseFit.h - FIELD_WIDTH * s1) / 2 });
+      return;
+    }
     const g = gestures.current.get(e.pointerId);
+    if (g) {
+      g.lastX = e.clientX;
+      g.lastY = e.clientY;
+    }
     if (!g || g.type === 'second') return;
     const [x, y] = toField(e.clientX, e.clientY);
     const n = g.pts.length;
@@ -420,6 +462,10 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   };
 
   const onPointerUp = (e: React.PointerEvent) => {
+    if (pinch.current?.pts.has(e.pointerId)) {
+      pinch.current = null;
+      return;
+    }
     const g = gestures.current.get(e.pointerId);
     gestures.current.delete(e.pointerId);
     if (!g || g.type === 'second') return;
@@ -602,6 +648,11 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             </FieldView>
           </div>
 
+          {view.z !== 1 && (
+            <button className="btn fit-btn" onClick={() => setView({ z: 1, px: 0, py: 0 })}>
+              Fit field
+            </button>
+          )}
           {!point.started && (
             <PointSetup
               match={match}
@@ -638,7 +689,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             </div>
           )}
           {point.started && !point.done && (
-            <div className="gesture-help">Drag = move · Hold then drag = aim · Two fingers = move &amp; shoot · X = out · Star = penalty · Circle = pick, then trace route</div>
+            <div className="gesture-help">Drag: move · Hold, then drag: aim · Two fingers on a player: move and shoot · X: out · Star: penalty · Circle: pick, then trace route · Pinch open field: zoom</div>
           )}
           {point.done && <div className="hint">Point {pi + 1} is finished. You can still fix it: undo, or tap an action in the list.</div>}
         </div>

@@ -198,7 +198,29 @@ export default function Review({ library, prefs, startMatch, onBack }: Props) {
       </div>
 
       <div className="review-body">
-        {tab === 'players' && <PlayersTable rows={stats.players} />}
+        {tab === 'players' && playerId && stats.players[0] && (
+          <PlayerProfile
+            r={stats.players[0]}
+            heat={stats.heat}
+            layout={heatLayout}
+            library={library}
+            onTeam={() => {
+              setPlayerId('');
+              setTab('team');
+            }}
+            onAll={() => setPlayerId('')}
+          />
+        )}
+        {tab === 'players' && (
+          <PlayersTable
+            rows={stats.players}
+            onPick={(r) => {
+              setTeamId(r.teamId);
+              setPlayerId(r.playerId);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        )}
 
         {tab === 'team' &&
           (!stats.team ? (
@@ -335,7 +357,7 @@ export default function Review({ library, prefs, startMatch, onBack }: Props) {
 
 // ---------------------------------------------------------------------------
 
-function PlayersTable({ rows }: { rows: PlayerRow[] }) {
+function PlayersTable({ rows, onPick }: { rows: PlayerRow[]; onPick: (r: PlayerRow) => void }) {
   const [sort, setSort] = useState<'played' | 'kd' | 'pct' | 'life'>('played');
   const sorted = [...rows].sort((a, b) =>
     sort === 'kd' ? kd(b) - kd(a) : sort === 'pct' ? pct(b.played, b.teamPoints) - pct(a.played, a.teamPoints) : sort === 'life' ? lifeBeats(b) - lifeBeats(a) : b.played - a.played,
@@ -370,7 +392,9 @@ function PlayersTable({ rows }: { rows: PlayerRow[] }) {
           {sorted.map((r) => (
             <tr key={r.teamId + r.playerId}>
               <td>
-                <b>#{r.number}</b> {r.name}
+                <button className="link-btn" onClick={() => onPick(r)}>
+                  <b>#{r.number}</b> {r.name}
+                </button>
               </td>
               <td className="muted">{r.team}</td>
               <td className="num-cell big-num">{kd(r).toFixed(2)}</td>
@@ -396,6 +420,52 @@ function PlayersTable({ rows }: { rows: PlayerRow[] }) {
       <p className="muted small pad">
         K/D counts only eliminations where a shooter was credited. Life is how many beats a player lasted on average (a full point counts every beat).
       </p>
+    </div>
+  );
+}
+
+function PlayerProfile({ r, heat, layout, library, onTeam, onAll }: { r: PlayerRow; heat: ReturnType<typeof computeStats>['heat']; layout?: Layout; library: BunkerType[]; onTeam: () => void; onAll: () => void }) {
+  return (
+    <div className="profile">
+      <div className="row gap wrap">
+        <h2 className="spacer">
+          #{r.number} {r.name} <span className="muted small">· {r.team}</span>
+        </h2>
+        <button className="btn" onClick={onTeam}>{r.team} team page</button>
+        <button className="btn" onClick={onAll}>All players</button>
+      </div>
+      <div className="tiles">
+        <div className="tile">
+          <span className="tile-num">{kd(r).toFixed(2)}</span>
+          <span className="muted small">K/D ({r.kills} credited / {r.deaths} out)</span>
+        </div>
+        <div className="tile">
+          <span className="tile-num">{pct(r.played, r.teamPoints)}%</span>
+          <span className="muted small">Points played ({r.played} of {r.teamPoints})</span>
+        </div>
+        <div className="tile">
+          <span className="tile-num">{r.survived}–{r.died}</span>
+          <span className="muted small">Points survived–died</span>
+        </div>
+        <div className="tile">
+          <span className="tile-num">{lifeBeats(r).toFixed(1)}</span>
+          <span className="muted small">Beats lived on average</span>
+        </div>
+        <div className="tile">
+          <span className="tile-num">{r.penalties}</span>
+          <span className="muted small">Penalties</span>
+        </div>
+      </div>
+      <div className="profile-maps">
+        <div>
+          <h4>Where they go off the break ({heat.breakout.length})</h4>
+          <HeatField pts={heat.breakout} layout={layout} library={library} dots small />
+        </div>
+        <div>
+          <h4>Where they get shot ({heat.shotAt.length})</h4>
+          <HeatField pts={heat.shotAt} layout={layout} library={library} small />
+        </div>
+      </div>
     </div>
   );
 }
@@ -452,10 +522,10 @@ function TeamPanel({ t, boName, matches }: { t: NonNullable<ReturnType<typeof co
   );
 }
 
-function HeatField({ stageRef, pts, layout, library, dots }: { stageRef: React.RefObject<Konva.Stage | null>; pts: HeatPt[]; layout?: Layout; library: BunkerType[]; dots?: boolean }) {
+function HeatField({ stageRef, pts, layout, library, dots, small }: { stageRef?: React.RefObject<Konva.Stage | null>; pts: HeatPt[]; layout?: Layout; library: BunkerType[]; dots?: boolean; small?: boolean }) {
   const [ref, fit] = useFit();
   return (
-    <div className="heat-field" ref={ref}>
+    <div className={'heat-field' + (small ? ' small' : '')} ref={ref}>
       <FieldView ref={stageRef} fit={fit} layout={layout} library={library} under={<HeatLayer pts={pts} />}>
         {dots && <HeatDots pts={pts} />}
       </FieldView>

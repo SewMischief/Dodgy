@@ -68,6 +68,8 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
         </div>
       </header>
 
+      <ReadyCheck tour={tour} prefs={prefs} hasLayout={!!layouts.find((l) => l.id === tour.layoutId)} />
+
       <div className="tabs">
         {(['matches', 'teams', 'breakouts'] as Tab[]).map((t) => (
           <button key={t} className={'tab' + (tab === t ? ' on' : '')} onClick={() => setTab(t)}>
@@ -436,5 +438,32 @@ function BreakoutsTab({ tour, go, back }: { tour: Tournament; go: (s: TrackScree
         />
       )}
     </>
+  );
+}
+
+/** A quick check that this iPad has everything it needs at the field with no signal. */
+function ReadyCheck({ tour, prefs, hasLayout }: { tour: Tournament; prefs: TrackPrefs; hasLayout: boolean }) {
+  const [sw, setSw] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return setSw(false);
+    void navigator.serviceWorker.getRegistration().then((r) => setSw(!!r?.active));
+  }, []);
+  const thin = tour.teams.filter((t) => t.players.length < 5).length;
+  const items: Array<[boolean, string]> = [
+    [hasLayout, hasLayout ? 'Layout on this iPad' : 'No layout picked'],
+    [tour.teams.length >= 2 && thin === 0, `${tour.teams.length} teams${thin ? `, ${thin} with fewer than 5 players` : ''}`],
+    [!!prefs.me, prefs.me ? 'Your name is set' : 'Pick your name'],
+    [!!sw, sw ? 'App saved for offline' : 'App not saved for offline yet (open it once with signal)'],
+  ];
+  const ok = items.every(([g]) => g);
+  return (
+    <div className={'ready' + (ok ? ' ok' : '')}>
+      <b>{ok ? '✓ Ready for no signal' : 'Ready for no signal?'}</b>
+      {items.map(([g, t]) => (
+        <span key={t} className={'pill ' + (g ? 'good' : 'warn')}>
+          {g ? '✓' : '!'} {t}
+        </span>
+      ))}
+    </div>
   );
 }
