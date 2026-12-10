@@ -179,10 +179,13 @@ function baseGeometry(t: BunkerType): THREE.BufferGeometry {
       return puff(roundedHull(boxCorners(L, H, W, r), r), puffAmount(L, H, W));
     }
     case 'startbase':
-      return roundedHull(boxCorners(L, H, W, 0.4), 0.4);
+    {
+      const r = roundness(L, H, W) * 1.3;
+      return puff(roundedHull(boxCorners(L, H, W, r), r), puffAmount(L, H, W));
+    }
     case 'wall': {
       // Mini wall, from the newest renders: a long low block with a raised block across its middle.
-      const base = H * 0.66;
+      const base = H * 0.58;
       const r = roundness(L, base, W);
       const tabL = Math.min(L * 0.36, 3);
       const rb = roundness(tabL, W);
@@ -219,20 +222,11 @@ function baseGeometry(t: BunkerType): THREE.BufferGeometry {
       corners.push(new THREE.Vector3(0, H - tip, 0));
       return puff(roundedHull(corners, [r, r, r, tip]), puffAmount(L, H) * 0.8);
     }
-    case 'pyramid': {
-      const r = roundness(L, H) * 0.8;
-      const b = L / 2 - r;
-      const top = Math.max(0.05, (t.topSize ?? L / 2) / 2 - r * 0.6);
-      const corners: THREE.Vector3[] = [];
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-        corners.push(new THREE.Vector3(sx * b, r, sz * b));
-        corners.push(new THREE.Vector3(sx * top, H - r, sz * top));
-      }
-      return puff(roundedHull(corners, r), puffAmount(L, H));
-    }
+    case 'pyramid':
+      return templeLoft(L, W, H, t.topSize ?? L / 2);
     case 'plus': {
-      // Clover (renders): a low X with well-rounded arm ends.
-      const r = Math.min(1.1, W * 0.25, H * 0.3);
+      // Clover (renders): a low X whose arms have rounded, pillowy tops and rounded ends.
+      const r = Math.min(1.6, W * 0.36, H * 0.4);
       const a = puff(roundedHull(boxCorners(L, H, W, r), r), puffAmount(L, H, W));
       const b = puff(roundedHull(boxCorners(W, H, L, r), r), puffAmount(L, H, W));
       const g = mergeGeometries([a, b])!;
@@ -243,6 +237,69 @@ function baseGeometry(t: BunkerType): THREE.BufferGeometry {
   }
 }
 
+/**
+ * Temple (renders): a square tower that narrows toward a small soft top, with sides that curve
+ * in and flare out at the base like a tent skirt. Built as stacked rounded squares.
+ */
+function templeLoft(L: number, W: number, H: number, top: number): THREE.BufferGeometry {
+  const rows = 28;
+  const seg = 12; // points per rounded corner
+  const pos: number[] = [];
+  const ring = (hx: number, hz: number, rc: number, y: number) => {
+    const out: Array<[number, number, number]> = [];
+    const cs: Array<[number, number, number]> = [
+      [hx - rc, hz - rc, 0],
+      [-(hx - rc), hz - rc, Math.PI / 2],
+      [-(hx - rc), -(hz - rc), Math.PI],
+      [hx - rc, -(hz - rc), (3 * Math.PI) / 2],
+    ];
+    for (const [cx, cz, a0] of cs) {
+      for (let i = 0; i < seg; i++) {
+        const a = a0 + (Math.PI / 2) * (i / (seg - 1));
+        out.push([cx + Math.cos(a) * rc, y, cz + Math.sin(a) * rc]);
+      }
+    }
+    return out;
+  };
+  const rings: Array<Array<[number, number, number]>> = [];
+  const capH = Math.min(0.6, H * 0.1);
+  for (let r = 0; r <= rows; r++) {
+    const f = r / rows;
+    const y = f * (H - capH);
+    // Concave sides: wide skirt at the ground, quickly narrowing, then nearly straight to the top.
+    const k = 0.78 * f + 0.22 * (1 - Math.pow(1 - f, 2));
+    const hx = L / 2 + (top / 2 - L / 2) * k;
+    const hz = W / 2 + (top / 2 - W / 2) * k;
+    const rc = Math.min(hx, hz) * (0.28 + 0.3 * f);
+    rings.push(ring(hx, hz, rc, y));
+  }
+  // Soft top: a few rings closing in.
+  const last = rings[rings.length - 1];
+  for (let r = 1; r <= 5; r++) {
+    const a = (Math.PI / 2) * (r / 5);
+    const sc = Math.cos(a);
+    const y = H - capH + Math.sin(a) * capH;
+    rings.push(last.map(([x, , z]) => [x * sc, y, z * sc] as [number, number, number]));
+  }
+  const n = rings[0].length;
+  for (let r = 0; r < rings.length - 1; r++) {
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const a = rings[r][i];
+      const b = rings[r][j];
+      const c = rings[r + 1][j];
+      const d = rings[r + 1][i];
+      pos.push(...a, ...c, ...b, ...a, ...d, ...c);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  const m = mergeVertices(g, 1e-4);
+  g.dispose();
+  m.computeVertexNormals();
+  return m;
+}
+
 function puffAmount(...dims: number[]): number {
   return Math.min(0.32, Math.min(...dims) * 0.065);
 }
@@ -250,7 +307,10 @@ function puffAmount(...dims: number[]): number {
 /** Builds a bunker standing on the ground, centered on (0, 0), in its own frame. */
 export function bunkerGeometry(t: BunkerType, o: Orientation): THREE.BufferGeometry {
   const g = baseGeometry(t);
-  if (o === 'lying') g.rotateX(Math.PI / 2);
+  if (o === 'lying') {
+    if (t.shape === 'wing') g.rotateZ(Math.PI / 2);
+    else g.rotateX(Math.PI / 2);
+  }
   if (o === 'onEnd') g.rotateZ(Math.PI / 2);
   g.computeBoundingBox();
   const bb = g.boundingBox!;
@@ -272,7 +332,7 @@ export function airTravel(t: BunkerType): number {
 /** Long bunkers have end panels in the top color (giant brick, giant wedge, mini wall in the renders). */
 function endPanel(t: BunkerType, o: Orientation): number {
   if (o === 'onEnd') return NONE;
-  if (t.shape === 'giantwedge' || t.shape === 'wall' || (t.shape === 'box' && t.length >= 8)) return t.length / 2 - Math.min(1.4, t.length * 0.15);
+  if (t.shape === 'wall' || (t.shape === 'box' && t.length >= 8)) return t.length / 2 - Math.min(1.4, t.length * 0.15);
   return NONE;
 }
 
@@ -292,7 +352,8 @@ function paint(geo: THREE.BufferGeometry, t: BunkerType, o: Orientation): THREE.
   const H = bb.max.y - bb.min.y;
   const info = new Float32Array(n * 4);
   const side = new Float32Array(n);
-  const cap = hasCap(t) ? 1 : 0;
+  // A can lying on its side keeps its blue top on one end (renders).
+  const cap = !hasCap(t) ? 0 : t.shape === 'cylinder' && o === 'lying' ? 2 : 1;
   const end = endPanel(t, o);
   for (let i = 0; i < n; i++) info.set([cap, H, 0, end], i * 4);
   geo.setAttribute('aBunker', new THREE.BufferAttribute(info, 4));
@@ -346,7 +407,7 @@ varying vec2 vCap;`,
 {
   vec3 n = normalize(vObjN);
   // A soft but clear seam where the top panel meets the sides.
-  float top = vCap.x * smoothstep(0.5, 0.6, n.y);
+  float top = vCap.x > 1.5 ? smoothstep(0.5, 0.6, n.z) : vCap.x * smoothstep(0.5, 0.6, n.y);
   float end = step(vCap.y, abs(vObjX)) * smoothstep(0.55, 0.65, abs(n.x));
   diffuseColor.rgb = mix(uBody, uCapColor, max(top, end));
 }`,
@@ -378,7 +439,7 @@ export function bunkerMesh(t: BunkerType, o: Orientation, cache?: GeoCache): THR
 
 
 export function placeBunker(b: Pick<PlacedBunker, 'x' | 'y' | 'rot' | 'orientation' | 'flip'>, t: BunkerType, cache?: GeoCache): THREE.Mesh {
-  const mat = t.shape === 'startbase' ? new THREE.MeshPhysicalMaterial({ color: 0xf2f2f2, roughness: 0.35, clearcoat: 0.4 }) : bunkerMaterial();
+  const mat = bunkerMaterial();
   const mesh = new THREE.Mesh(bunkerMesh(t, b.orientation, cache), mat);
   const p = toWorld(b.x, b.y);
   mesh.position.set(p.x, 0, p.z);

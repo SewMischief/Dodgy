@@ -34,7 +34,7 @@ export async function renderBunkerIcons(lib: BunkerType[], size = 160): Promise<
     const bb = geo.boundingBox!;
     const center = bb.getCenter(new THREE.Vector3());
     const radius = bb.getSize(new THREE.Vector3()).length() / 2;
-    const body = new THREE.Mesh(geo, t.shape === 'startbase' ? plainMat : mat);
+    const body = new THREE.Mesh(geo, mat);
     scene.add(body);
     const dir = new THREE.Vector3(1.1, 0.75, 1.4).normalize();
     const dist = (radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2))) * 1.02;
