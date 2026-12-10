@@ -66,6 +66,7 @@ export function updateBunker(layout: Layout, id: string, patch: Partial<PlacedBu
         if ('rot' in patch) tp.rot = m.rot;
         if ('orientation' in patch) tp.orientation = patch.orientation;
         if ('typeId' in patch) tp.typeId = patch.typeId;
+        if ('air' in patch) tp.air = patch.air;
         return { ...b, ...tp };
       }
       return b;

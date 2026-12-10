@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { BunkerType } from './types';
-import { airUniform, bunkerMesh, patchBunkerMaterial } from './scene3d';
+import { bunkerMesh, patchBunkerMaterial } from './scene3d';
 
 // Small, slightly cartoonish 3D pictures of each bunker for the sidebar.
 export async function renderBunkerIcons(lib: BunkerType[], size = 160): Promise<Record<string, string>> {
@@ -19,9 +19,7 @@ export async function renderBunkerIcons(lib: BunkerType[], size = 160): Promise<
   const gradient = new THREE.DataTexture(steps, steps.length, 1, THREE.RedFormat);
   gradient.minFilter = gradient.magFilter = THREE.NearestFilter;
   gradient.needsUpdate = true;
-  const toon = patchBunkerMaterial(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: gradient }));
-  const air = airUniform.value;
-  airUniform.value = 0;
+  const toon = patchBunkerMaterial(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: gradient }), { splat: true });
   const outlineMat = new THREE.MeshBasicMaterial({ color: 0x111111, side: THREE.BackSide });
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 500);
   const out: Record<string, string> = {};
@@ -52,7 +50,6 @@ export async function renderBunkerIcons(lib: BunkerType[], size = 160): Promise<
     // Let the page breathe between pictures.
     await new Promise((r) => setTimeout(r, 0));
   }
-  airUniform.value = air;
   toon.dispose();
   outlineMat.dispose();
   gradient.dispose();

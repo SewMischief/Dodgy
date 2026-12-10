@@ -313,6 +313,25 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                   Delete{settings.mirror && selBunker.twinId ? ' both' : ''}
                 </button>
               </div>
+              <div className="row gap-s wrap">
+                <span className="air-label">Air</span>
+                <span className="small muted">Soft</span>
+                <input
+                  className="air-range"
+                  type="range"
+                  min={-1}
+                  max={1}
+                  step={0.05}
+                  value={selBunker.air ?? layout.air ?? 0}
+                  onChange={(e) => onBunkerChange(selBunker.id, { air: parseFloat(e.target.value) }, false)}
+                  onPointerUp={(e) => onBunkerChange(selBunker.id, { air: parseFloat((e.target as HTMLInputElement).value) }, true)}
+                  aria-label="Air in this bunker"
+                />
+                <span className="small muted">Full</span>
+                <button className="btn" disabled={selBunker.air === undefined} onClick={() => onBunkerChange(selBunker.id, { air: undefined }, true)}>
+                  Reset to normal
+                </button>
+              </div>
               <p className="muted small">
                 {displayName(selBunker, selType)} · drag to move · twist two fingers or use the round handle to turn
                 {settings.mirror && selBunker.twinId ? ' · its mirror twin is outlined in yellow' : ''}
@@ -419,6 +438,22 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                 <option value={10}>10 ft (grid lines)</option>
               </select>
             </label>
+            <div className="menu-row">
+              <span>Air in all bunkers</span>
+              <input
+                className="air-range"
+                type="range"
+                min={-1}
+                max={1}
+                step={0.05}
+                value={layout.air ?? 0}
+                onChange={(e) => put({ ...layout, air: parseFloat(e.target.value), updatedAt: Date.now() })}
+                aria-label="Air in all bunkers"
+              />
+              <button className="btn" onClick={() => commit((l) => ({ ...l, air: 0, bunkers: l.bunkers.map((b) => ({ ...b, air: undefined })) }))}>
+                Reset all to normal
+              </button>
+            </div>
             <label className="menu-row">
               <span>Color each bunker type differently (2D)</span>
               <input type="checkbox" checked={settings.colorByType} onChange={(e) => onSettings({ colorByType: e.target.checked })} />
@@ -443,6 +478,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             settings={settings}
             onSettings={onSettings}
             onClose={() => setView3d(null)}
+            onAirChange={(v) => {
+              const l = layoutRef.current;
+              if (l && (l.air ?? 0) !== v) put({ ...l, air: v, updatedAt: Date.now() });
+            }}
           />
         </Suspense>
       )}

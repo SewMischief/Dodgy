@@ -212,3 +212,6 @@ input, textarea, select { -webkit-user-select: text; user-select: text; font: in
 .btn.on-accent { border-color: var(--accent); }
 .v3-hint { display: none; }
 }
+
+.air-label { font-weight: 800; }
+.air-range { flex: 1; min-width: 140px; height: 40px; accent-color: var(--accent); }

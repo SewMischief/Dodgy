@@ -52,6 +52,8 @@ export interface PlacedBunker {
   name?: string;
   /** Flipped over (mirror image). Mirrored twins are flipped. */
   flip?: boolean;
+  /** This bunker's own air level (-1 soft to 1 full). Unset = follows the layout's level. */
+  air?: number;
   /** The mirrored copy on the other half of the field, if any. */
   twinId?: string;
 }
@@ -71,6 +73,8 @@ export interface Layout {
   savedAt?: number;
   bunkers: PlacedBunker[];
   zones: Zone[];
+  /** Air level for all bunkers (-1 soft to 1 full, 0 normal). */
+  air?: number;
 }
 
 export interface Settings {
@@ -82,8 +86,6 @@ export interface Settings {
   colorByType: boolean;
   eyeHeight: number; // feet
   shadows: boolean;
-  /** -1 soft (deflated) to 1 full (inflated). */
-  air: number;
   personHeight: number;
 }
 
@@ -95,6 +97,5 @@ export const DEFAULT_SETTINGS: Settings = {
   colorByType: false,
   eyeHeight: 5.5,
   shadows: false,
-  air: 0,
   personHeight: 6,
 };
