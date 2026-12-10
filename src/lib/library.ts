@@ -6,20 +6,20 @@ const EQ = Math.sqrt(3) / 2; // depth of an equilateral triangle per foot of sid
 
 export const DEFAULT_LIBRARY: BunkerType[] = [
   // Sizes lean large: Goldy said most bunkers looked too small, so when in doubt use the bigger number.
-  { id: 'can', name: 'Can', standard: 'Cylinder', code: 'C', shape: 'cylinder', length: 4.5, width: 4.5, height: 6, orientations: ['upright'], color: '#d8432f', guesses: ['length', 'width'] },
+  { id: 'can', name: 'Can', standard: 'Cylinder', code: 'C', shape: 'cylinder', length: 4.5, width: 4.5, height: 6, orientations: ['upright', 'lying'], color: '#d8432f', guesses: ['length', 'width'] },
   { id: 'pin', name: 'Pin', standard: 'Tree', code: 'Tr', shape: 'cylinder', plain: true, length: 2.5, width: 2.5, height: 5.5, orientations: ['upright'], color: '#e48a2a', guesses: ['length', 'width'], note: 'Between your 20 inches and the 3 ft the photos suggest' },
-  { id: 'wedge', name: 'Wedge', standard: 'Wing', code: 'Wg', shape: 'wing', length: 8, width: 3.5, height: 5, orientations: ['upright', 'lying'], color: '#2f6fd8', guesses: ['length', 'width', 'height', 'shape'] },
-  { id: 'miniwedge', name: 'Mini wedge', standard: 'Mini wing', code: 'MW', shape: 'wing', length: 7, width: 2.5, height: 4, orientations: ['upright', 'lying'], color: '#4aa3e0', guesses: ['length', 'width', 'height', 'shape'], note: 'Often used in pairs' },
+  { id: 'wedge', name: 'Wedge', standard: 'Wing', code: 'Wg', shape: 'wing', length: 4.5, width: 3.5, height: 5.5, orientations: ['upright', 'lying'], color: '#2f6fd8', guesses: ['length', 'width', 'height'], note: 'Chunky block with one top corner cut off (from the wedge renders). Length = width of the cut side' },
+  { id: 'miniwedge', name: 'Mini wedge', standard: 'Mini wing', code: 'MW', shape: 'wing', length: 3.5, width: 3, height: 4.5, orientations: ['upright', 'lying'], color: '#4aa3e0', guesses: ['length', 'width', 'height'], note: 'Smaller wedge, same shape. Often used in pairs' },
   { id: 'brick', name: 'Small brick', standard: 'Brick', code: 'Br', shape: 'box', length: 4, width: 3.5, height: 5.5, orientations: ['upright', 'lying'], color: '#1f2a44', guesses: ['length', 'width', 'height'], note: 'Upright = standing tall, as in your yellow brick photo' },
   { id: 'giantbrick', name: 'Giant brick', standard: 'Giant brick', code: 'GB', shape: 'box', length: 10, width: 5, height: 5.5, orientations: ['upright', 'onEnd'], color: '#c8312b', guesses: [], note: 'Height can bulge taller when inflated more' },
-  { id: 'giantwedge', name: 'Giant wedge', standard: 'Giant wing', code: 'GW', shape: 'giantwedge', length: 9, width: 5, height: 5.5, orientations: ['upright'], color: '#2c3e8f', guesses: ['height'], note: 'Full block, then 1 ft wall and a 45 degree slope' },
+  { id: 'giantwedge', name: 'Giant wedge', standard: 'Giant wing', code: 'GW', shape: 'giantwedge', length: 10, width: 5, height: 5.5, orientations: ['upright'], color: '#2c3e8f', guesses: ['height'], note: 'Long full-height block, flat top, then a slope down to a short end wall (from Goldy\'s side shot)' },
   { id: 'clover', name: 'Clover', standard: 'Giant plus', code: 'GP', shape: 'plus', length: 12, width: 4.5, height: 4.5, orientations: ['upright'], color: '#3d9a4f', guesses: ['length', 'width', 'height'] },
-  { id: 'dorito', name: 'Dorito', standard: 'Medium dorito', code: 'MD', shape: 'triangle', length: 7.5, width: 7.5 * EQ, height: 7, orientations: ['upright'], color: '#f0b323', guesses: ['length'], note: 'Three-sided pyramid with equal sides, a bit bigger than the maker chart (2 m)' },
-  { id: 'babydorito', name: 'Baby Dorito', standard: 'Small dorito', code: 'SD', shape: 'triangle', length: 5, width: 5 * EQ, height: 5, orientations: ['upright'], color: '#f5cf5a', guesses: ['length'], note: 'Maker chart: 1 m sides, 1.5 m tall (rounded up)' },
+  { id: 'dorito', name: 'Dorito', standard: 'Medium dorito', code: 'MD', shape: 'triangle', length: 7.5, width: 7.5 * EQ, height: 6, orientations: ['upright'], color: '#f0b323', guesses: ['length'], note: 'Three-sided pyramid with equal sides, a bit bigger than the maker chart (2 m)' },
+  { id: 'babydorito', name: 'Baby Dorito', standard: 'Small dorito', code: 'SD', shape: 'triangle', length: 5, width: 5 * EQ, height: 4.5, orientations: ['upright'], color: '#f5cf5a', guesses: ['length'], note: 'Maker chart: 1 m sides, 1.5 m tall (rounded up)' },
   { id: 'snake', name: 'Snake beam', standard: 'Snake beam', code: 'SB', shape: 'beam', length: 10, width: 2.5, height: 2.5, orientations: ['upright'], color: '#222831', guesses: ['width', 'height'], note: 'Height somewhere between 20 and 30 inches; using 30' },
   { id: 'miniwall', name: 'Mini wall', standard: 'Mini wall', code: 'MWL', shape: 'wall', length: 8, width: 3, height: 4.5, orientations: ['upright'], color: '#b0472f', guesses: ['length', 'width', 'height'], note: 'Long low block with a raised block across the middle (newest renders). Sizes are guesses' },
-  { id: 'temple', name: 'Temple', standard: 'Temple', code: 'T', shape: 'pyramid', length: 6, width: 6, height: 5, topSize: 3.5, orientations: ['upright'], color: '#8a3fc1', guesses: ['length', 'width', 'shape'] },
-  { id: 'maya', name: 'Maya temple', standard: 'Maya temple', code: 'MT', shape: 'pyramid', length: 6, width: 6, height: 9, topSize: 3, orientations: ['upright'], color: '#6b2fa0', guesses: ['length', 'width'], note: 'Sides slope inward toward the top' },
+  { id: 'temple', name: 'Temple', standard: 'Temple', code: 'T', shape: 'pyramid', length: 6, width: 6, height: 5, topSize: 3, orientations: ['upright'], color: '#8a3fc1', guesses: ['length', 'width', 'shape'] },
+  { id: 'maya', name: 'Maya temple', standard: 'Maya temple', code: 'MT', shape: 'pyramid', length: 6, width: 6, height: 7.5, topSize: 2.5, orientations: ['upright'], color: '#6b2fa0', guesses: ['length', 'width'], note: 'Sides slope inward toward the top' },
   { id: 'cake', name: 'Cake', standard: 'Small cake', code: 'Ck', shape: 'triprism', length: 4, width: 4, height: 3.5, orientations: ['upright'], color: '#e05a8a', guesses: ['length', 'width'], note: 'Three-sided like the tall cake. 3.5 ft tall (your call)' },
   { id: 'tallcake', name: 'Tall cake', standard: 'Tall cake', code: 'TCK', shape: 'triprism', length: 4, width: 4, height: 5, orientations: ['upright'], color: '#c23e72', guesses: ['length', 'width', 'shape'], note: 'Maker chart: 1 x 1 x 1.5 m (rounded up). Three-sided column' },
   { id: 'startbase', name: 'Start base', standard: 'Start base', code: 'SB0', shape: 'startbase', length: 6.6, width: 3.9, height: 3, orientations: ['upright'], color: '#f2f2f2', guesses: ['height'], note: '2 by 1.2 m, long side along the back line' },
@@ -76,12 +76,17 @@ export function sideProfile(t: BunkerType): Array<[number, number]> {
   const H = t.height;
   const hl = L / 2;
   switch (t.shape) {
-    case 'wing':
-      // Guess: a fin that rises from about 30% height at one end to full height at the other.
-      return [[-hl, 0], [hl, 0], [hl, H], [hl - L * 0.22, H], [-hl, H * 0.3]];
+    case 'wing': {
+      // From Goldy's wedge renders: a chunky block with one top corner cut off at about 45 degrees.
+      const cx = L * 0.42;
+      const cy = H * 0.42;
+      return [[-hl, 0], [hl, 0], [hl, H - cy], [hl - cx, H], [-hl, H]];
+    }
     case 'giantwedge': {
-      const wall = Math.min(1, H);
-      const run = Math.max(0, Math.min(H - wall, L)); // 45 degrees: rises 1 ft per ft
+      // From Goldy's side shot: a long full-height block with a flat top, then a straight
+      // slope down (about a third of the length) to a short end wall a bit over half as tall.
+      const wall = H * 0.55;
+      const run = L * 0.33;
       return [[-hl, 0], [hl, 0], [hl, H], [-hl + run, H], [-hl, wall]];
     }
     default:
@@ -96,6 +101,10 @@ export function footprint(t: BunkerType, o: Orientation): Footprint {
   const L = t.length;
   const W = t.width;
   const H = t.height;
+  if (o === 'lying' && t.shape === 'wing') {
+    // Wedges lie down by tipping over in the plane of their cut side, so the cut still shows.
+    return rect(H, W);
+  }
   if (o === 'lying') {
     // Laid on its side: the side view becomes the footprint.
     const prof = sideProfile(t);
@@ -139,7 +148,7 @@ export function footprintRadius(t: BunkerType, o: Orientation): number {
 
 /** Height of the bunker as placed, in feet. */
 export function placedHeight(t: BunkerType, o: Orientation): number {
-  if (o === 'lying') return t.width;
+  if (o === 'lying') return t.shape === 'wing' ? t.length : t.width;
   if (o === 'onEnd') return t.length;
   return t.height;
 }
