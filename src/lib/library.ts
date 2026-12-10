@@ -22,9 +22,9 @@ export const MODELS = outlines as unknown as Record<string, ModelInfo>;
 export const FT_PER_UNIT = 0.12;
 
 /** Starting sizes straight from the file, at the real-world scale. */
-function fromModel(id: string) {
+function fromModel(id: string, ftPerUnit = FT_PER_UNIT) {
   const [l, h, w] = MODELS[id].size;
-  const r = (v: number) => Math.round(v * FT_PER_UNIT * 10) / 10;
+  const r = (v: number) => Math.round(v * ftPerUnit * 10) / 10;
   return { model: id, length: r(l), height: r(h), width: r(w), guesses: [] as BunkerType['guesses'], note: `Real shape from your 3D file (${MODELS[id].source})` };
 }
 
@@ -49,7 +49,7 @@ export const DEFAULT_LIBRARY: BunkerType[] = [
   { id: 'dorito', name: 'Dorito', standard: 'Medium dorito', code: 'MD', shape: 'triangle', orientations: ['upright'], color: '#f0b323', ...fromModel('dorito') },
   { id: 'babydorito', name: 'Baby Dorito', standard: 'Small dorito', code: 'SD', shape: 'triangle', orientations: ['upright'], color: '#f5cf5a', ...fromModel('babydorito') },
   { id: 'snake', name: 'Snake beam', standard: 'Snake beam', code: 'SB', shape: 'beam', orientations: ['upright'], color: '#222831', ...fromModel('snake') },
-  { id: 'miniwall', name: 'Mini wall', standard: 'Mini wall', code: 'MWL', shape: 'wall', length: 8, width: 3, height: 4.5, orientations: ['upright'], color: '#b0472f', guesses: ['length', 'width', 'height'], note: 'Long low block with a raised block across the middle (newest renders). Sizes are guesses' },
+  { id: 'miniwall', name: 'Mini wall', standard: 'Mini wall', code: 'MWL', shape: 'wall', orientations: ['upright'], color: '#b0472f', ...fromModel('miniwall', 8 / 33), guesses: ['length', 'width', 'height'] },
   { id: 'temple', name: 'Temple', standard: 'Temple', code: 'T', shape: 'pyramid', orientations: ['upright'], color: '#8a3fc1', ...fromModel('temple') },
   { id: 'maya', name: 'Maya temple', standard: 'Maya temple', code: 'MT', shape: 'pyramid', orientations: ['upright'], color: '#6b2fa0', ...fromModel('maya') },
   { id: 'cake', name: 'Cake', standard: 'Small cake', code: 'Ck', shape: 'triprism', length: 4, width: 4, height: 3.5, orientations: ['upright'], color: '#e05a8a', guesses: ['length', 'width'], note: 'Three-sided like the tall cake. 3.5 ft tall (your call)' },
