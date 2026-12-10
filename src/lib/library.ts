@@ -7,7 +7,7 @@ export const DEFAULT_LIBRARY: BunkerType[] = [
   { id: 'pin', name: 'Pin', standard: 'Tree', code: 'Tr', shape: 'cylinder', length: 1.67, width: 1.67, height: 5.5, orientations: ['upright'], color: '#e48a2a', guesses: [], note: 'Photos suggest closer to 3 ft across' },
   { id: 'wedge', name: 'Wedge', standard: 'Wing', code: 'Wg', shape: 'wing', length: 7, width: 3, height: 4, orientations: ['upright', 'lying'], color: '#2f6fd8', guesses: ['length', 'width', 'height', 'shape'] },
   { id: 'miniwedge', name: 'Mini wedge', standard: 'Mini wing', code: 'MW', shape: 'wing', length: 6.5, width: 2, height: 3.5, orientations: ['upright', 'lying'], color: '#4aa3e0', guesses: ['length', 'width', 'height', 'shape'], note: 'Often used in pairs' },
-  { id: 'brick', name: 'Small brick', standard: 'Brick', code: 'Br', shape: 'box', length: 5, width: 3.5, height: 3.5, orientations: ['upright', 'lying'], color: '#1f2a44', guesses: ['length', 'width', 'height'] },
+  { id: 'brick', name: 'Small brick', standard: 'Brick', code: 'Br', shape: 'box', length: 3.5, width: 3, height: 5, orientations: ['upright', 'lying'], color: '#1f2a44', guesses: ['length', 'width', 'height'], note: 'Upright = standing tall, as in your yellow brick photo' },
   { id: 'giantbrick', name: 'Giant brick', standard: 'Giant brick', code: 'GB', shape: 'box', length: 10, width: 5, height: 5, orientations: ['upright', 'onEnd'], color: '#c8312b', guesses: [], note: 'Height can bulge taller when inflated more' },
   { id: 'giantwedge', name: 'Giant wedge', standard: 'Giant wing', code: 'GW', shape: 'giantwedge', length: 8, width: 5, height: 5, orientations: ['upright'], color: '#2c3e8f', guesses: ['height'], note: 'Full block, then 1 ft wall and a 45 degree slope' },
   { id: 'clover', name: 'Clover', standard: 'Giant plus', code: 'GP', shape: 'plus', length: 12, width: 4, height: 5, orientations: ['upright'], color: '#3d9a4f', guesses: ['length', 'width', 'height'] },
@@ -17,7 +17,7 @@ export const DEFAULT_LIBRARY: BunkerType[] = [
   { id: 'temple', name: 'Temple', standard: 'Temple', code: 'T', shape: 'pyramid', length: 5, width: 5, height: 5, topSize: 3, orientations: ['upright'], color: '#8a3fc1', guesses: ['length', 'width', 'shape'] },
   { id: 'maya', name: 'Maya temple', standard: 'Maya temple', code: 'MT', shape: 'pyramid', length: 5.5, width: 5.5, height: 9, topSize: 2.5, orientations: ['upright'], color: '#6b2fa0', guesses: ['length', 'width'], note: 'Sides slope inward toward the top' },
   { id: 'cake', name: 'Cake', standard: 'Small cake', code: 'Ck', shape: 'box', length: 3.28, width: 3.28, height: 3.94, orientations: ['upright'], color: '#e05a8a', guesses: [], note: 'Maker chart: 1 x 1 x 1.2 m (3.9 ft tall). You said 3 ft earlier, so check this one' },
-  { id: 'tallcake', name: 'Tall cake', standard: 'Tall cake', code: 'TCK', shape: 'box', length: 3.28, width: 3.28, height: 4.92, orientations: ['upright'], color: '#c23e72', guesses: [], note: 'Maker chart: 1 x 1 x 1.5 m' },
+  { id: 'tallcake', name: 'Tall cake', standard: 'Tall cake', code: 'TCK', shape: 'triprism', length: 3.28, width: 3.28, height: 4.92, orientations: ['upright'], color: '#c23e72', guesses: ['shape'], note: 'Maker chart: 1 x 1 x 1.5 m. Photo shows a three-sided column' },
   { id: 'startbase', name: 'Start base', standard: 'Start base', code: 'SB0', shape: 'startbase', length: 6.6, width: 3.9, height: 3, orientations: ['upright'], color: '#f2f2f2', guesses: ['height'], note: '2 by 1.2 m, long side along the back line' },
 ];
 
@@ -75,6 +75,7 @@ export function footprint(t: BunkerType, o: Orientation): Footprint {
     case 'cylinder':
       return { kind: 'circle', r: L / 2 };
     case 'triangle':
+    case 'triprism':
       return { kind: 'poly', pts: trianglePts(t) };
     case 'plus': {
       const a = W / 2;

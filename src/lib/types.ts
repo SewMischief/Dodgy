@@ -10,6 +10,7 @@ export type ShapeKind =
   | 'wing' // wedge, mini wedge (fin-like, tall at one end)
   | 'giantwedge' // block with a 45 degree ramp at one end
   | 'triangle' // dorito, baby dorito (three-sided pyramid)
+  | 'triprism' // tall cake (three-sided column with rounded edges)
   | 'plus' // clover
   | 'pyramid' // temple, maya temple (sloped sides, flat top)
   | 'startbase';

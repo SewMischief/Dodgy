@@ -68,6 +68,16 @@ function baseGeometry(t: BunkerType): THREE.BufferGeometry {
       g.computeVertexNormals();
       return g;
     }
+    case 'triprism': {
+      // Rounded three-sided column (tall cake photo).
+      const p = trianglePts(t);
+      const bevel = Math.min(0.45, t.width * 0.15);
+      const k = 1 - (bevel * 2.2) / t.width;
+      const shape = new THREE.Shape([0, 2, 4].map((i) => new THREE.Vector2(p[i] * k, -p[i + 1] * k)));
+      const g = new THREE.ExtrudeGeometry(shape, { depth: Math.max(0.1, t.height - 2 * bevel), bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 4 });
+      g.rotateX(-Math.PI / 2);
+      return g;
+    }
     case 'pyramid': {
       const base = t.length / Math.SQRT2;
       const top = (t.topSize ?? t.length * 0.5) / Math.SQRT2;
@@ -102,7 +112,9 @@ export function bunkerGeometry(t: BunkerType, o: Orientation): THREE.BufferGeome
   if (o === 'onEnd') g.rotateZ(Math.PI / 2);
   g.computeBoundingBox();
   const bb = g.boundingBox!;
-  g.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
+  // Triangles are already centered on their middle point, like the 2D outline; only lift them.
+  const keep = t.shape === 'triangle' || t.shape === 'triprism';
+  g.translate(keep ? 0 : -(bb.min.x + bb.max.x) / 2, -bb.min.y, keep ? 0 : -(bb.min.z + bb.max.z) / 2);
   g.computeBoundingBox();
   g.computeBoundingSphere();
   return g;
