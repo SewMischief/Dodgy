@@ -6,18 +6,18 @@ const EQ = Math.sqrt(3) / 2; // depth of an equilateral triangle per foot of sid
 
 export const DEFAULT_LIBRARY: BunkerType[] = [
   // Sizes lean large: Goldy said most bunkers looked too small, so when in doubt use the bigger number.
-  { id: 'can', name: 'Can', standard: 'Cylinder', code: 'C', shape: 'cylinder', length: 4.5, width: 4.5, height: 8, orientations: ['upright'], color: '#d8432f', guesses: ['length', 'width'] },
-  { id: 'pin', name: 'Pin', standard: 'Tree', code: 'Tr', shape: 'cylinder', length: 2.5, width: 2.5, height: 5.5, orientations: ['upright'], color: '#e48a2a', guesses: ['length', 'width'], note: 'Between your 20 inches and the 3 ft the photos suggest' },
+  { id: 'can', name: 'Can', standard: 'Cylinder', code: 'C', shape: 'cylinder', length: 4.5, width: 4.5, height: 6, orientations: ['upright'], color: '#d8432f', guesses: ['length', 'width'] },
+  { id: 'pin', name: 'Pin', standard: 'Tree', code: 'Tr', shape: 'cylinder', plain: true, length: 2.5, width: 2.5, height: 5.5, orientations: ['upright'], color: '#e48a2a', guesses: ['length', 'width'], note: 'Between your 20 inches and the 3 ft the photos suggest' },
   { id: 'wedge', name: 'Wedge', standard: 'Wing', code: 'Wg', shape: 'wing', length: 8, width: 3.5, height: 5, orientations: ['upright', 'lying'], color: '#2f6fd8', guesses: ['length', 'width', 'height', 'shape'] },
   { id: 'miniwedge', name: 'Mini wedge', standard: 'Mini wing', code: 'MW', shape: 'wing', length: 7, width: 2.5, height: 4, orientations: ['upright', 'lying'], color: '#4aa3e0', guesses: ['length', 'width', 'height', 'shape'], note: 'Often used in pairs' },
   { id: 'brick', name: 'Small brick', standard: 'Brick', code: 'Br', shape: 'box', length: 4, width: 3.5, height: 5.5, orientations: ['upright', 'lying'], color: '#1f2a44', guesses: ['length', 'width', 'height'], note: 'Upright = standing tall, as in your yellow brick photo' },
   { id: 'giantbrick', name: 'Giant brick', standard: 'Giant brick', code: 'GB', shape: 'box', length: 10, width: 5, height: 5.5, orientations: ['upright', 'onEnd'], color: '#c8312b', guesses: [], note: 'Height can bulge taller when inflated more' },
   { id: 'giantwedge', name: 'Giant wedge', standard: 'Giant wing', code: 'GW', shape: 'giantwedge', length: 9, width: 5, height: 5.5, orientations: ['upright'], color: '#2c3e8f', guesses: ['height'], note: 'Full block, then 1 ft wall and a 45 degree slope' },
-  { id: 'clover', name: 'Clover', standard: 'Giant plus', code: 'GP', shape: 'plus', length: 12, width: 5, height: 5.5, orientations: ['upright'], color: '#3d9a4f', guesses: ['length', 'width', 'height'] },
+  { id: 'clover', name: 'Clover', standard: 'Giant plus', code: 'GP', shape: 'plus', length: 12, width: 4.5, height: 4.5, orientations: ['upright'], color: '#3d9a4f', guesses: ['length', 'width', 'height'] },
   { id: 'dorito', name: 'Dorito', standard: 'Medium dorito', code: 'MD', shape: 'triangle', length: 7.5, width: 7.5 * EQ, height: 7, orientations: ['upright'], color: '#f0b323', guesses: ['length'], note: 'Three-sided pyramid with equal sides, a bit bigger than the maker chart (2 m)' },
   { id: 'babydorito', name: 'Baby Dorito', standard: 'Small dorito', code: 'SD', shape: 'triangle', length: 5, width: 5 * EQ, height: 5, orientations: ['upright'], color: '#f5cf5a', guesses: ['length'], note: 'Maker chart: 1 m sides, 1.5 m tall (rounded up)' },
   { id: 'snake', name: 'Snake beam', standard: 'Snake beam', code: 'SB', shape: 'beam', length: 10, width: 2.5, height: 2.5, orientations: ['upright'], color: '#222831', guesses: ['width', 'height'], note: 'Height somewhere between 20 and 30 inches; using 30' },
-  { id: 'miniwall', name: 'Mini wall', standard: 'Mini wall', code: 'MWL', shape: 'wall', length: 9, width: 3, height: 4, orientations: ['upright'], color: '#b0472f', guesses: ['length', 'width', 'height', 'shape'], note: 'Long plain block, a little narrower on top, from the pro-field photos. Length is a guess' },
+  { id: 'miniwall', name: 'Mini wall', standard: 'Mini wall', code: 'MWL', shape: 'wall', length: 8, width: 3, height: 4.5, orientations: ['upright'], color: '#b0472f', guesses: ['length', 'width', 'height'], note: 'Long low block with a raised block across the middle (newest renders). Sizes are guesses' },
   { id: 'temple', name: 'Temple', standard: 'Temple', code: 'T', shape: 'pyramid', length: 6, width: 6, height: 5, topSize: 3.5, orientations: ['upright'], color: '#8a3fc1', guesses: ['length', 'width', 'shape'] },
   { id: 'maya', name: 'Maya temple', standard: 'Maya temple', code: 'MT', shape: 'pyramid', length: 6, width: 6, height: 9, topSize: 3, orientations: ['upright'], color: '#6b2fa0', guesses: ['length', 'width'], note: 'Sides slope inward toward the top' },
   { id: 'cake', name: 'Cake', standard: 'Small cake', code: 'Ck', shape: 'triprism', length: 4, width: 4, height: 3.5, orientations: ['upright'], color: '#e05a8a', guesses: ['length', 'width'], note: 'Three-sided like the tall cake. 3.5 ft tall (your call)' },
@@ -26,8 +26,32 @@ export const DEFAULT_LIBRARY: BunkerType[] = [
 ];
 
 // The NXL look from the layout renders: red bunkers with blue tops.
-export const NXL_RED = '#d8261c';
-export const NXL_BLUE = '#2a6fe0';
+// Colors from Goldy's newest layout renders: bright red bodies, lighter blue tops and end panels.
+export const NXL_RED = '#e3191b';
+export const NXL_BLUE = '#2b86e6';
+
+export interface Palette {
+  name: string;
+  body: string;
+  cap: string;
+}
+
+/** Ready-made color pairs. Only the colors change; tops and end panels stay where they are. */
+export const PALETTES: Palette[] = [
+  { name: 'Red with blue tops (NXL)', body: NXL_RED, cap: NXL_BLUE },
+  { name: 'Blue with red tops', body: NXL_BLUE, cap: NXL_RED },
+  { name: 'Yellow with black tops', body: '#f2c418', cap: '#222222' },
+  { name: 'White with red tops', body: '#f1f1f1', cap: NXL_RED },
+  { name: 'Black with white tops', body: '#2a2a2a', cap: '#efefef' },
+];
+
+/** The colors in use right now (set from Settings). */
+export const palette = { body: NXL_RED, cap: NXL_BLUE };
+
+export function setPalette(body?: string, cap?: string) {
+  palette.body = body || NXL_RED;
+  palette.cap = cap || NXL_BLUE;
+}
 
 export const ORIENTATION_LABEL: Record<Orientation, string> = {
   upright: 'Upright',
