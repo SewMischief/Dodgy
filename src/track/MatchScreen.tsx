@@ -71,7 +71,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const [staffOpen, setStaffOpen] = useState(false);
   const [clock, setClock] = useState<{ start: number; acc: number; running: boolean } | null>(null);
   const [, setTick] = useState(0);
-  const [wrapRef, fit] = useFit();
+  const [wrapRef, fit, wrapEl] = useFit();
   const gestures = useRef(new Map<number, Gesture>());
   const recent = useRef<RecentStroke | null>(null);
   const lastAim = useRef<{ shooter: string; target: string; t: number } | null>(null);
@@ -192,7 +192,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
 
   // ---- Touch handling on the field ----
   const toField = (cx: number, cy: number): [number, number] => {
-    const r = wrapRef.current!.getBoundingClientRect();
+    const r = wrapEl.current!.getBoundingClientRect();
     return [(cx - r.left - fit.ox) / fit.scale, (cy - r.top - fit.oy) / fit.scale];
   };
   const iconR = Math.max(2.1, 15 / fit.scale);
@@ -1113,6 +1113,11 @@ function PointSetup({
             </button>
           ))}
         </div>
+        {ourKey === k && bo && (
+          <p className="small order-hint">
+            Tap players in breakout order: {breakouts.find((b) => b.id === bo)?.slots.map((sl, i) => `${i + 1}. ${sl.label}${ids[i] ? ' = ' + (t?.players.find((p) => p.id === ids[i])?.name ?? '') : ''}`).join(' · ')}
+          </p>
+        )}
         {ourKey === k && breakouts.length > 0 && (
           <div className="row gap-s wrap">
             <span className="muted small">Breakout</span>

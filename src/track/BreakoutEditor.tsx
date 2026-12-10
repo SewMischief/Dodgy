@@ -21,7 +21,7 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
   const [past, setPast] = useState<Breakout[]>([]);
   const [renaming, setRenaming] = useState<null | 'name' | number>(null);
   const [live, setLive] = useState<null | { slot: number; aim: boolean; pts: number[] }>(null);
-  const [wrapRef, fit] = useFit();
+  const [wrapRef, fit, wrapEl] = useFit();
   const g = useRef<null | { slot: number; aim: boolean; pts: number[]; sx: number; sy: number; moved: boolean; hold?: number }>(null);
 
   useEffect(() => {
@@ -47,7 +47,7 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
     return p;
   };
   const toField = (cx: number, cy: number): [number, number] => {
-    const r = wrapRef.current!.getBoundingClientRect();
+    const r = wrapEl.current!.getBoundingClientRect();
     return [Math.max(0, Math.min(FIELD_LENGTH, (cx - r.left - fit.ox) / fit.scale)), Math.max(0, Math.min(FIELD_WIDTH, (cy - r.top - fit.oy) / fit.scale))];
   };
   const iconR = Math.max(2.1, 15 / fit.scale);

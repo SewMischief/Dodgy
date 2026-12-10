@@ -1,4 +1,4 @@
-import { forwardRef, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { forwardRef, useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import Konva from 'konva';
 import { Circle, Group, Layer, Line, Rect, Stage, Text } from 'react-konva';
 import type { BunkerType, Layout } from '../lib/types';
@@ -18,19 +18,24 @@ export interface Fit {
   oy: number;
 }
 
-export function useFit(): [React.RefObject<HTMLDivElement | null>, Fit] {
-  const ref = useRef<HTMLDivElement>(null);
+export function useFit(): [(el: HTMLDivElement | null) => void, Fit, React.RefObject<HTMLDivElement | null>] {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [el, setEl] = useState<HTMLDivElement | null>(null);
   const [size, setSize] = useState({ w: 800, h: 600 });
+  // A callback ref, so measuring starts whenever the element actually appears (screens load first).
+  const setRef = useCallback((node: HTMLDivElement | null) => {
+    ref.current = node;
+    setEl(node);
+  }, []);
   useLayoutEffect(() => {
-    const el = ref.current;
     if (!el) return;
     const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
     ro.observe(el);
     setSize({ w: el.clientWidth, h: el.clientHeight });
     return () => ro.disconnect();
-  }, []);
+  }, [el]);
   const scale = Math.max(0.1, Math.min(size.w / (FIELD_LENGTH + MARGIN * 2), size.h / (FIELD_WIDTH + MARGIN * 2)));
-  return [ref, { w: size.w, h: size.h, scale, ox: (size.w - FIELD_LENGTH * scale) / 2, oy: (size.h - FIELD_WIDTH * scale) / 2 }];
+  return [setRef, { w: size.w, h: size.h, scale, ox: (size.w - FIELD_LENGTH * scale) / 2, oy: (size.h - FIELD_WIDTH * scale) / 2 }, ref];
 }
 
 interface Props {

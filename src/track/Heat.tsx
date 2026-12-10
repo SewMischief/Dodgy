@@ -6,12 +6,13 @@ import type { HeatPt } from './stats';
 // A soft heat map: each logged spot adds a blob, colored from cool blue to hot red.
 
 const RES = 3; // pixels per foot
+// One warm hue family, light to dark: more spots = deeper red.
 const STOPS: Array<[number, [number, number, number, number]]> = [
-  [0, [40, 90, 255, 0]],
-  [0.15, [40, 120, 255, 120]],
-  [0.4, [40, 220, 200, 170]],
-  [0.65, [255, 225, 40, 200]],
-  [1, [255, 40, 30, 225]],
+  [0, [255, 236, 140, 0]],
+  [0.25, [255, 214, 90, 110]],
+  [0.55, [255, 150, 40, 170]],
+  [0.8, [235, 80, 30, 205]],
+  [1, [190, 20, 20, 230]],
 ];
 
 function color(v: number): [number, number, number, number] {
@@ -59,7 +60,7 @@ export function heatCanvas(pts: HeatPt[], sigma = 3.5): HTMLCanvasElement {
   const img = ctx.createImageData(W, H);
   for (let i = 0; i < grid.length; i++) {
     const v = grid[i] / max;
-    if (v < 0.03) continue;
+    if (v < 0.01) continue;
     const [r, g, b, a] = color(Math.sqrt(v));
     img.data[i * 4] = r;
     img.data[i * 4 + 1] = g;

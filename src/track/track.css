@@ -132,3 +132,6 @@ table.stats th { color: var(--muted); font-size: 13px; font-weight: 700; }
   .two-col { grid-template-columns: 1fr; }
   .big-actions { grid-template-columns: 1fr; }
 }
+
+.track .toast { bottom: auto; top: calc(var(--safe-top) + 76px); }
+.order-hint { margin: 6px 0 0; color: #ffe08a; }
