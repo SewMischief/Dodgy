@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import PageTools from './PageTools';
 import type { BunkerType } from '../lib/types';
 import { DEFAULT_LIBRARY, ORIENTATION_LABEL } from '../lib/library';
 import BunkerIcon from './BunkerIcon';
@@ -40,6 +41,7 @@ export default function LibraryScreen({ library, onChange, onBack }: { library: 
         <button className="btn" onClick={onBack}>‹ Back</button>
         <h1>Bunker library</h1>
         <button className="btn ghost" onClick={() => setResetting(true)}>Reset sizes</button>
+        <PageTools page="library" />
       </header>
       <p className="muted pad">
         Sizes are in feet. Changing a size here updates every layout that uses that bunker. <span className="guess">est.</span> marks a number estimated

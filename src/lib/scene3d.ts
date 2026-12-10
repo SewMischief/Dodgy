@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
-import { look, soften } from './look';
+import { look } from './look';
 import type { BunkerType, Layout, Mark, MarkLayer, Orientation, PlacedBunker, Zone } from './types';
 import { layerInfo } from './marks';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
@@ -813,7 +813,7 @@ function addBackdrop(scene: THREE.Scene, track: <T extends { dispose: () => void
     [-W / 2, 0, D, Math.PI / 2],
     [W / 2, 0, D, Math.PI / 2],
   ];
-  for (const [x, z, len, ry] of look.countryside ? [] : sides) {
+  for (const [x, z, len, ry] of look.scenery !== 'none' ? [] : sides) {
     const wall = new THREE.Mesh(track(new THREE.PlaneGeometry(len, h)), mat);
     wall.position.set(x, h / 2, z);
     wall.rotation.y = ry;
@@ -836,62 +836,120 @@ function addBackdrop(scene: THREE.Scene, track: <T extends { dispose: () => void
   }
 }
 
-/** Cozy style only: soft rolling hills, round trees and little flowers well outside the netting. */
-function addCountryside(scene: THREE.Scene, track: <T extends { dispose: () => void }>(x: T) => T) {
+/** Scenery outside the netting, by theme: meadow, forest, beach or candy land. Never on the field. */
+function addScenery(scene: THREE.Scene, track: <T extends { dispose: () => void }>(x: T) => T) {
+  const kind = look.scenery;
   let seed = 7;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const hillMat = track(new THREE.MeshStandardMaterial({ color: 0x9cc27a, roughness: 1, flatShading: false }));
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const mat = (color: number, rough = 0.85, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) =>
+    track(new THREE.MeshStandardMaterial({ color, roughness: rough, ...extra }));
+  const outside = (x: number, z: number, m: number) => Math.abs(x) > FIELD_LENGTH / 2 + m || Math.abs(z) > FIELD_WIDTH / 2 + m;
+  const add = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, sx: number, sy: number, sz: number, shadow = true) => {
+    const mesh = new THREE.Mesh(geo, m);
+    mesh.position.set(x, y, z);
+    mesh.scale.set(sx, sy, sz);
+    mesh.castShadow = shadow;
+    scene.add(mesh);
+    return mesh;
+  };
+
+  // Rolling hills on the horizon.
+  const hillColor = { meadow: 0x9cc27a, forest: 0x5e7f45, beach: 0xe8cf98, candy: 0xc9f0d0, none: 0x9cc27a }[kind];
   const hillGeo = track(new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2));
+  const hillMat = mat(hillColor, 1);
   for (let i = 0; i < 18; i++) {
     const a = (i / 18) * Math.PI * 2 + rnd() * 0.3;
     const d = 320 + rnd() * 160;
-    const hill = new THREE.Mesh(hillGeo, hillMat);
-    hill.scale.set(110 + rnd() * 90, 22 + rnd() * 30, 90 + rnd() * 70);
-    hill.position.set(Math.cos(a) * d, -2, Math.sin(a) * d);
-    hill.rotation.y = rnd() * Math.PI;
-    scene.add(hill);
+    if (kind === 'beach' && Math.sin(a) > 0.2) continue; // open sea on one side
+    const h = add(hillGeo, hillMat, Math.cos(a) * d, -2, Math.sin(a) * d, 110 + rnd() * 90, (kind === 'beach' ? 10 : 22) + rnd() * 30, 90 + rnd() * 70, false);
+    h.rotation.y = rnd() * Math.PI;
   }
-  const trunkMat = track(new THREE.MeshStandardMaterial({ color: 0x8a6446, roughness: 0.9 }));
+
+  // Trees.
   const trunkGeo = track(new THREE.CylinderGeometry(0.6, 0.9, 7, 8));
-  const leafGeo = track(new THREE.IcosahedronGeometry(1, 2));
-  const leafMats = [0x7fb35e, 0x94c46a, 0x6aa457, 0xa9cf7a].map((c) => track(new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 })));
-  const placeTree = (x: number, z: number, s: number) => {
-    const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-    trunk.position.set(x, 3.5 * s, z);
-    trunk.scale.setScalar(s);
-    trunk.castShadow = true;
-    scene.add(trunk);
-    const blobs = 2 + Math.floor(rnd() * 3);
-    for (let b = 0; b < blobs; b++) {
-      const leaf = new THREE.Mesh(leafGeo, leafMats[Math.floor(rnd() * leafMats.length)]);
+  const blobGeo = track(new THREE.IcosahedronGeometry(1, 2));
+  const coneGeo = track(new THREE.ConeGeometry(1, 1, 10));
+  const trunkMat = mat(kind === 'candy' ? 0xffffff : 0x8a6446, 0.9);
+  const leafColors =
+    kind === 'forest' ? [0x2f6b3f, 0x3c7d4a, 0x2a5e3a, 0x4a8a50] : kind === 'candy' ? [0xffb6dc, 0xd9c2ff, 0xfff0f8, 0xb8f0e0] : [0x7fb35e, 0x94c46a, 0x6aa457, 0xa9cf7a];
+  const leafMats = leafColors.map((c) => mat(c, kind === 'candy' ? 0.6 : 0.85));
+  const pick = () => leafMats[Math.floor(rnd() * leafMats.length)];
+
+  const roundTree = (x: number, z: number, s: number) => {
+    add(trunkGeo, trunkMat, x, 3.5 * s, z, s, s, s);
+    const n = 2 + Math.floor(rnd() * 3);
+    for (let b = 0; b < n; b++) {
       const r = (4 + rnd() * 2.5) * s;
-      leaf.scale.set(r, r * (0.85 + rnd() * 0.3), r);
-      leaf.position.set(x + (rnd() - 0.5) * 4 * s, (8 + b * 2.5 + rnd() * 2) * s, z + (rnd() - 0.5) * 4 * s);
-      leaf.castShadow = true;
-      scene.add(leaf);
+      add(blobGeo, pick(), x + (rnd() - 0.5) * 4 * s, (8 + b * 2.5 + rnd() * 2) * s, z + (rnd() - 0.5) * 4 * s, r, r * (0.85 + rnd() * 0.3), r);
     }
   };
-  for (let i = 0; i < 60; i++) {
+  const pineTree = (x: number, z: number, s: number) => {
+    add(trunkGeo, trunkMat, x, 3.5 * s, z, s * 0.8, s, s * 0.8);
+    const m = pick();
+    for (let k = 0; k < 3; k++) add(coneGeo, m, x, (8 + k * 5) * s, z, (7 - k * 1.8) * s, 9 * s, (7 - k * 1.8) * s);
+  };
+  const palmTree = (x: number, z: number, s: number) => {
+    const lean = (rnd() - 0.5) * 0.4;
+    for (let k = 0; k < 6; k++) {
+      const seg = add(trunkGeo, trunkMat, x + lean * k * 3 * s, (2 + k * 3.2) * s, z, s * (0.7 - k * 0.05), s * 0.5, s * (0.7 - k * 0.05));
+      seg.rotation.z = -lean;
+    }
+    const topX = x + lean * 18 * s;
+    const topY = 20 * s;
+    const frond = pick();
+    for (let f = 0; f < 7; f++) {
+      const a = (f / 7) * Math.PI * 2;
+      const leaf = add(blobGeo, frond, topX + Math.cos(a) * 4 * s, topY - 1 * s, z + Math.sin(a) * 4 * s, 5 * s, 0.6 * s, 1.6 * s);
+      leaf.rotation.y = -a;
+      leaf.rotation.z = -0.35;
+    }
+  };
+  const lollipop = (x: number, z: number, s: number) => {
+    add(trunkGeo, trunkMat, x, 5 * s, z, s * 0.4, s * 1.5, s * 0.4);
+    const r = (3.5 + rnd() * 1.5) * s;
+    add(blobGeo, pick(), x, 11 * s, z, r, r, r * 0.5).rotation.y = rnd() * Math.PI;
+  };
+
+  const count = kind === 'forest' ? 130 : kind === 'beach' ? 34 : 60;
+  for (let i = 0; i < count; i++) {
     const a = rnd() * Math.PI * 2;
-    const d = 140 + rnd() * 160;
+    const d = (kind === 'forest' ? 120 : 140) + rnd() * 170;
     const x = Math.cos(a) * d * 1.15;
     const z = Math.sin(a) * d;
-    if (Math.abs(x) < FIELD_LENGTH / 2 + 30 && Math.abs(z) < FIELD_WIDTH / 2 + 30) continue;
-    placeTree(x, z, 0.8 + rnd() * 0.9);
+    if (!outside(x, z, 30)) continue;
+    if (kind === 'beach' && z > 60) continue; // keep the sea side open
+    const s = 0.8 + rnd() * 0.9;
+    if (kind === 'forest') (rnd() < 0.8 ? pineTree : roundTree)(x, z, s * 1.2);
+    else if (kind === 'beach') palmTree(x, z, s);
+    else if (kind === 'candy') (rnd() < 0.5 ? lollipop : roundTree)(x, z, s);
+    else roundTree(x, z, s);
   }
-  // Little flowers scattered on the grass outside the field.
-  const flowerGeo = track(new THREE.SphereGeometry(0.35, 8, 6));
-  const flowerColors = [0xfff4f0, 0xffc7d9, 0xffe08a, 0xd9c7ff, 0xffffff];
-  for (const c of flowerColors) {
-    const mat = track(new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 }));
-    const n = 220;
-    const inst = new THREE.InstancedMesh(flowerGeo, mat, n);
-    const m4 = new THREE.Matrix4();
+
+  // Sea, for the beach.
+  if (kind === 'beach') {
+    const sea = new THREE.Mesh(track(new THREE.PlaneGeometry(3000, 1400)), mat(0x2fb4c8, 0.15, { metalness: 0.1 }));
+    sea.rotation.x = -Math.PI / 2;
+    sea.position.set(0, 0.05, 160 + 700);
+    scene.add(sea);
+    const foam = new THREE.Mesh(track(new THREE.PlaneGeometry(3000, 8)), mat(0xf6fbff, 0.6));
+    foam.rotation.x = -Math.PI / 2;
+    foam.position.set(0, 0.07, 162);
+    scene.add(foam);
+  }
+
+  // Little flowers (or shells, or sprinkles) on the ground outside the field.
+  const dotGeo = track(new THREE.SphereGeometry(0.35, 8, 6));
+  const dotColors =
+    kind === 'forest' ? [0xf3e9d2, 0xd9a441, 0xb5543c] : kind === 'beach' ? [0xfff4ea, 0xffc2b0, 0xf2e2c4] : kind === 'candy' ? [0xff5fa2, 0x8a7dff, 0xffd93d, 0x4ad6c4, 0xffffff] : [0xfff4f0, 0xffc7d9, 0xffe08a, 0xd9c7ff, 0xffffff];
+  const m4 = new THREE.Matrix4();
+  for (const c of dotColors) {
+    const n = 200;
+    const inst = new THREE.InstancedMesh(dotGeo, mat(c, 0.7), n);
     let k = 0;
     while (k < n) {
       const x = (rnd() - 0.5) * 420;
-      const z = (rnd() - 0.5) * 340;
-      if (Math.abs(x) < FIELD_LENGTH / 2 + 12 && Math.abs(z) < FIELD_WIDTH / 2 + 12) continue;
+      const z = (rnd() - 0.5) * 300;
+      if (!outside(x, z, 12)) continue;
       m4.makeTranslation(x, 0.25, z);
       inst.setMatrixAt(k++, m4);
     }
@@ -900,7 +958,7 @@ function addCountryside(scene: THREE.Scene, track: <T extends { dispose: () => v
 }
 
 export function buildFieldScene(layout: Layout, library: BunkerType[], renderer: THREE.WebGLRenderer): FieldScene {
-  setBunkerColors(soften(palette.body, look.soften), soften(palette.cap, look.soften));
+  setBunkerColors(palette.body, palette.cap);
   const scene = new THREE.Scene();
   const disposables: Array<{ dispose: () => void }> = [];
   const track = <T extends { dispose: () => void }>(x: T) => {
@@ -979,7 +1037,7 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
   const netH = 18;
   const gap = 10;
   const netMat = track(new THREE.MeshBasicMaterial({ map: netTex, transparent: true, side: THREE.DoubleSide, depthWrite: false, color: look.netColor }));
-  const poleMat = track(new THREE.MeshStandardMaterial({ color: look.poleColor, roughness: 0.6, metalness: look.countryside ? 0 : 0.4 }));
+  const poleMat = track(new THREE.MeshStandardMaterial({ color: look.poleColor, roughness: 0.6, metalness: look.scenery !== 'none' ? 0 : 0.4 }));
   const poleGeo = track(new THREE.CylinderGeometry(0.2, 0.2, netH, 8));
   const W = FIELD_LENGTH + gap * 2;
   const D = FIELD_WIDTH + gap * 2;
@@ -1010,7 +1068,7 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
   }
 
   addBackdrop(scene, track);
-  if (look.countryside) addCountryside(scene, track);
+  if (look.scenery !== 'none') addScenery(scene, track);
 
   // Start bases at the back center of each end.
   const sb = typeById(library, 'startbase');

@@ -1,13 +1,24 @@
 import type { ViewStyle } from './types';
 
 /**
- * View styles change only how things look: colors, light, sky and grass.
- * Bunker shapes, sizes and places are the same in every style.
+ * Themes change only how things look: colors, light, sky, grass, scenery and buttons.
+ * Bunker shapes, sizes and places are the same in every theme.
  */
+export type Scenery = 'none' | 'meadow' | 'forest' | 'beach' | 'candy';
+
 export interface Look {
   id: ViewStyle;
   name: string;
+  icon: string;
   blurb: string;
+  /** Bunker colors this theme sets: body, and tops/end panels. */
+  body: string;
+  cap: string;
+  /** 2D: cartoon bunker symbols with a color per bunker family, thick outline and a shine. */
+  cartoon: boolean;
+  /** 2D family colors: round, block, wedge, dorito, snake, other (clover, temples, cakes). */
+  family: [string, string, string, string, string, string];
+  ink: string;
   // 2D field
   field2d: string;
   around2d: string;
@@ -44,70 +55,83 @@ export interface Look {
   roughness: number;
   clearcoat: number;
   envMap: number;
-  /** How far the two bunker colors are softened toward warm cream (0 = as chosen). */
-  soften: number;
   // Surroundings
   walls: number;
   boards: number;
   netColor: number;
   poleColor: number;
-  /** Rolling hills, round trees and flowers outside the netting. */
-  countryside: boolean;
+  scenery: Scenery;
 }
 
+const ROUNDED = "700 {s}px ui-rounded, 'SF Pro Rounded', 'Arial Rounded MT Bold', system-ui, sans-serif";
+
+const STANDARD: Look = {
+  id: 'standard',
+  name: 'Standard',
+  icon: '◎',
+  blurb: 'The everyday NXL look.',
+  body: '#d71f26',
+  cap: '#1f6fd1',
+  cartoon: false,
+  family: ['#d71f26', '#d71f26', '#d71f26', '#d71f26', '#d71f26', '#d71f26'],
+  ink: '#0a0a0a',
+  field2d: '#2f7d3c',
+  around2d: '#173b23',
+  grid2d: '#ffffff40',
+  line2d: '#ffffff',
+  label2d: '#ffffff',
+  bunkerStroke2d: '#0a0a0acc',
+  sunElevation: 42,
+  sunAzimuth: 225,
+  sunColor: 0xfff4e6,
+  sunIntensity: 2.2,
+  hemiSky: 0xdfeaff,
+  hemiGround: 0x4a6a32,
+  hemiIntensity: 0.5,
+  turbidity: 4,
+  rayleigh: 1,
+  mie: 0.005,
+  envIntensity: 0.3,
+  exposure: 0.85,
+  fog: 0xc9d8e6,
+  fogNear: 350,
+  fogFar: 1800,
+  shadows: false,
+  turf: '#2f6e24',
+  outerTurf: 0xb8c8a8,
+  stripe: 0.05,
+  grain: 34,
+  lineColor: 'rgba(255,255,255,0.75)',
+  numberFont: "italic 600 {s}px Georgia, 'Times New Roman', serif",
+  roughness: 0.3,
+  clearcoat: 0.35,
+  envMap: 1.6,
+  walls: 0x141516,
+  boards: 0x1c1d20,
+  netColor: 0x111111,
+  poleColor: 0x555a60,
+  scenery: 'none',
+};
+
 export const LOOKS: Look[] = [
+  STANDARD,
   {
-    id: 'standard',
-    name: 'Standard',
-    blurb: 'The everyday look.',
-    field2d: '#2f7d3c',
-    around2d: '#173b23',
-    grid2d: '#ffffff40',
-    line2d: '#ffffff',
-    label2d: '#ffffff',
-    bunkerStroke2d: '#0a0a0acc',
-    sunElevation: 42,
-    sunAzimuth: 225,
-    sunColor: 0xfff4e6,
-    sunIntensity: 2.2,
-    hemiSky: 0xdfeaff,
-    hemiGround: 0x4a6a32,
-    hemiIntensity: 0.5,
-    turbidity: 4,
-    rayleigh: 1,
-    mie: 0.005,
-    envIntensity: 0.3,
-    exposure: 0.85,
-    fog: 0xc9d8e6,
-    fogNear: 350,
-    fogFar: 1800,
-    shadows: false,
-    turf: '#2f6e24',
-    outerTurf: 0xb8c8a8,
-    stripe: 0.05,
-    grain: 34,
-    lineColor: 'rgba(255,255,255,0.75)',
-    numberFont: "italic 600 {s}px Georgia, 'Times New Roman', serif",
-    roughness: 0.3,
-    clearcoat: 0.35,
-    envMap: 1.6,
-    soften: 0,
-    walls: 0x141516,
-    boards: 0x1c1d20,
-    netColor: 0x111111,
-    poleColor: 0x555a60,
-    countryside: false,
-  },
-  {
+    ...STANDARD,
     id: 'cozy',
     name: 'Cozy',
-    blurb: 'Warm golden light, soft pastel colors and a little countryside.',
+    icon: '☀️',
+    blurb: 'Warm golden light, soft pastels and a little countryside.',
+    body: '#ec7b62',
+    cap: '#78b4dc',
+    cartoon: true,
+    family: ['#ec7b62', '#f2a65a', '#e8c35a', '#d98bb5', '#8cc08a', '#9a8fd6'],
+    ink: '#5b3a2e',
     field2d: '#86b86a',
     around2d: '#e9dcc3',
     grid2d: '#fffaf055',
     line2d: '#fffaf0',
     label2d: '#7a5f4a',
-    bunkerStroke2d: '#5b3a2e66',
+    bunkerStroke2d: '#5b3a2e',
     sunElevation: 13,
     sunAzimuth: 235,
     sunColor: 0xffc58a,
@@ -129,80 +153,249 @@ export const LOOKS: Look[] = [
     stripe: 0.07,
     grain: 18,
     lineColor: 'rgba(255,250,236,0.85)',
-    numberFont: "700 {s}px ui-rounded, 'SF Pro Rounded', 'Arial Rounded MT Bold', system-ui, sans-serif",
+    numberFont: ROUNDED,
     roughness: 0.45,
     clearcoat: 0.15,
     envMap: 1.1,
-    soften: 0.1,
     walls: 0xcfe0c0,
     boards: 0xb98b62,
     netColor: 0x6b5a4a,
     poleColor: 0x9b7653,
-    countryside: true,
+    scenery: 'meadow',
   },
   {
-    id: 'real',
-    name: 'Hyper-real',
-    blurb: 'Closest to the reference renders: glossy vinyl, crisp sun and shadows.',
-    field2d: '#2c7436',
-    around2d: '#0f2418',
-    grid2d: '#ffffff50',
-    line2d: '#ffffff',
-    label2d: '#ffffff',
-    bunkerStroke2d: '#000000aa',
-    sunElevation: 50,
-    sunAzimuth: 215,
-    sunColor: 0xfffaf2,
-    sunIntensity: 2.3,
-    hemiSky: 0xe8f0ff,
-    hemiGround: 0x3f5f2c,
-    hemiIntensity: 0.3,
-    turbidity: 2.5,
-    rayleigh: 0.8,
-    mie: 0.004,
+    ...STANDARD,
+    id: 'woodsy',
+    name: 'Woodsy',
+    icon: '🌲',
+    blurb: 'A friendly forest camp: pine trees, warm wood and mossy greens.',
+    body: '#c8643a',
+    cap: '#2f6b4f',
+    cartoon: true,
+    family: ['#c8643a', '#a8743f', '#d9a441', '#7a9a4a', '#b5543c', '#5d8a6a'],
+    ink: '#2b1d12',
+    field2d: '#4f7f3a',
+    around2d: '#2a3a22',
+    grid2d: '#f3e9d255',
+    line2d: '#f3e9d2',
+    label2d: '#f3e9d2',
+    bunkerStroke2d: '#2b1d12',
+    sunElevation: 30,
+    sunAzimuth: 240,
+    sunColor: 0xffe2b0,
+    sunIntensity: 2.6,
+    hemiSky: 0xe9f0d8,
+    hemiGround: 0x4a5a2a,
+    hemiIntensity: 0.55,
+    turbidity: 6,
+    rayleigh: 1.4,
+    mie: 0.01,
     envIntensity: 0.3,
-    exposure: 0.8,
-    fog: 0xd2deea,
-    fogNear: 500,
-    fogFar: 2400,
+    exposure: 0.82,
+    fog: 0xc9d6b8,
+    fogNear: 140,
+    fogFar: 700,
     shadows: true,
-    turf: '#2b6a22',
-    outerTurf: 0xa9bb98,
+    turf: '#4a7a30',
+    outerTurf: 0x8a9a5e,
     stripe: 0.06,
-    grain: 46,
-    lineColor: 'rgba(255,255,255,0.85)',
-    numberFont: "italic 600 {s}px Georgia, 'Times New Roman', serif",
-    roughness: 0.18,
-    clearcoat: 0.7,
-    envMap: 1.7,
-    soften: 0,
-    walls: 0x111213,
-    boards: 0x18191b,
-    netColor: 0x0c0c0c,
-    poleColor: 0x4a4e54,
-    countryside: false,
+    grain: 30,
+    lineColor: 'rgba(243,233,210,0.85)',
+    numberFont: "700 {s}px 'Rockwell', 'Georgia', serif",
+    roughness: 0.5,
+    clearcoat: 0.12,
+    envMap: 1.0,
+    walls: 0x4a3a28,
+    boards: 0x7a5534,
+    netColor: 0x3a2c1c,
+    poleColor: 0x6b4a2e,
+    scenery: 'forest',
+  },
+  {
+    ...STANDARD,
+    id: 'chill',
+    name: 'Chill',
+    icon: '🌊',
+    blurb: 'Cool, calm and modern: soft blues, clean lines, lots of space.',
+    body: '#3aa8a1',
+    cap: '#2b3a55',
+    cartoon: true,
+    family: ['#4fb8b2', '#6c8cff', '#7fc8f0', '#9b8cff', '#55c79a', '#5d7a9e'],
+    ink: '#1d2a3a',
+    field2d: '#5fa88a',
+    around2d: '#e7eef3',
+    grid2d: '#ffffff60',
+    line2d: '#ffffff',
+    label2d: '#5d7186',
+    bunkerStroke2d: '#1d2a3a',
+    sunElevation: 55,
+    sunAzimuth: 200,
+    sunColor: 0xf2f7ff,
+    sunIntensity: 2.0,
+    hemiSky: 0xe6f0ff,
+    hemiGround: 0x5a7a7a,
+    hemiIntensity: 0.8,
+    turbidity: 2,
+    rayleigh: 0.7,
+    mie: 0.003,
+    envIntensity: 0.4,
+    exposure: 0.86,
+    fog: 0xdfe9f2,
+    fogNear: 250,
+    fogFar: 1400,
+    shadows: true,
+    turf: '#4f9a78',
+    outerTurf: 0xd5e2e6,
+    stripe: 0.05,
+    grain: 10,
+    lineColor: 'rgba(255,255,255,0.9)',
+    numberFont: "300 {s}px 'Avenir Next', 'Helvetica Neue', system-ui, sans-serif",
+    roughness: 0.4,
+    clearcoat: 0.25,
+    envMap: 1.3,
+    walls: 0xe9eef2,
+    boards: 0xc9d4dd,
+    netColor: 0x8a9aaa,
+    poleColor: 0xb8c4ce,
+    scenery: 'none',
+  },
+  {
+    ...STANDARD,
+    id: 'beach',
+    name: 'Beach',
+    icon: '🌴',
+    blurb: 'Sunset at the shore: sand, sea and coral colors.',
+    body: '#ff7a59',
+    cap: '#ffc94a',
+    cartoon: true,
+    family: ['#ff7a59', '#ffb347', '#ffd166', '#ff8fab', '#2ec4b6', '#4cc9f0'],
+    ink: '#3a2a20',
+    field2d: '#58b06a',
+    around2d: '#f4e1b8',
+    grid2d: '#ffffff60',
+    line2d: '#fffdf5',
+    label2d: '#8a6a3e',
+    bunkerStroke2d: '#3a2a20',
+    sunElevation: 9,
+    sunAzimuth: 250,
+    sunColor: 0xffb38a,
+    sunIntensity: 3.2,
+    hemiSky: 0xffe0cc,
+    hemiGround: 0xd9c08a,
+    hemiIntensity: 0.6,
+    turbidity: 10,
+    rayleigh: 2.2,
+    mie: 0.025,
+    envIntensity: 0.35,
+    exposure: 0.8,
+    fog: 0xf7cdb0,
+    fogNear: 220,
+    fogFar: 1300,
+    shadows: true,
+    turf: '#4e9a52',
+    outerTurf: 0xf0dcab,
+    stripe: 0.06,
+    grain: 16,
+    lineColor: 'rgba(255,253,245,0.9)',
+    numberFont: ROUNDED,
+    roughness: 0.35,
+    clearcoat: 0.3,
+    envMap: 1.3,
+    walls: 0xf6e4c0,
+    boards: 0x2ec4b6,
+    netColor: 0x5a4a3a,
+    poleColor: 0xe9d3a8,
+    scenery: 'beach',
+  },
+  {
+    ...STANDARD,
+    id: 'candy',
+    name: 'Candy',
+    icon: '🍬',
+    blurb: 'Bubbly and bright: pinks, lilacs and cotton candy trees.',
+    body: '#ff5fa2',
+    cap: '#8a7dff',
+    cartoon: true,
+    family: ['#ff5fa2', '#ff9f43', '#ffd93d', '#8a7dff', '#4ad6c4', '#ff7eb6'],
+    ink: '#4a2050',
+    field2d: '#7ccf8e',
+    around2d: '#fde4f2',
+    grid2d: '#ffffff70',
+    line2d: '#ffffff',
+    label2d: '#a0508a',
+    bunkerStroke2d: '#4a2050',
+    sunElevation: 35,
+    sunAzimuth: 220,
+    sunColor: 0xfff0f8,
+    sunIntensity: 2.2,
+    hemiSky: 0xffe6f6,
+    hemiGround: 0x9ad6a8,
+    hemiIntensity: 0.9,
+    turbidity: 3,
+    rayleigh: 3.5,
+    mie: 0.01,
+    envIntensity: 0.45,
+    exposure: 0.85,
+    fog: 0xf6d6f0,
+    fogNear: 180,
+    fogFar: 1000,
+    shadows: true,
+    turf: '#6cc47e',
+    outerTurf: 0xf5d9ec,
+    stripe: 0.08,
+    grain: 10,
+    lineColor: 'rgba(255,255,255,0.95)',
+    numberFont: ROUNDED,
+    roughness: 0.25,
+    clearcoat: 0.6,
+    envMap: 1.5,
+    walls: 0xffd6ec,
+    boards: 0xb8a8ff,
+    netColor: 0xd070b0,
+    poleColor: 0xffffff,
+    scenery: 'candy',
   },
 ];
 
 export let look: Look = LOOKS[0];
 
-export function setLook(id: ViewStyle | undefined) {
-  look = LOOKS.find((l) => l.id === id) ?? LOOKS[0];
-  if (typeof document !== 'undefined') document.documentElement.dataset.look = look.id;
+const LIGHT: string[] = ['cozy', 'chill', 'beach', 'candy'];
+
+export const lookById = (id: string | undefined) => LOOKS.find((l) => l.id === id) ?? LOOKS[0];
+
+export function setLook(id: string | undefined) {
+  look = lookById(id);
+  if (typeof document !== 'undefined') {
+    document.documentElement.dataset.look = look.id;
+    document.documentElement.dataset.tone = LIGHT.includes(look.id) ? 'light' : 'dark';
+  }
 }
 
-export function nextLook(id: ViewStyle | undefined): ViewStyle {
-  const i = LOOKS.findIndex((l) => l.id === (id ?? 'standard'));
-  return LOOKS[(i + 1) % LOOKS.length].id;
+/** Which color family a bunker shape belongs to, for the cartoon 2D symbols. */
+export function familyIndex(shape: string): number {
+  switch (shape) {
+    case 'cylinder':
+      return 0;
+    case 'box':
+    case 'wall':
+      return 1;
+    case 'wing':
+    case 'giantwedge':
+      return 2;
+    case 'triangle':
+      return 3;
+    case 'beam':
+      return 4;
+    default:
+      return 5;
+  }
 }
 
-/** Mixes a color toward warm cream; used to soften bunker colors in the Cozy style. */
-export function soften(hex: string, amount: number): string {
-  if (!amount) return hex;
+/** Lighter version of a color, for the cartoon caps and shines. */
+export function tint(hex: string, amount: number): string {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex);
   if (!m) return hex;
   const n = parseInt(m[1], 16);
-  const cream = [255, 241, 222];
-  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v, i) => Math.round(v + (cream[i] - v) * amount));
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (255 - v) * amount));
   return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
 }

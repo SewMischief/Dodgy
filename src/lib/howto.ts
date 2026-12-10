@@ -1,0 +1,190 @@
+/** Short walk-throughs, one set per page. Keep each step to a sentence or two. */
+export type HowPage = 'home' | 'editor' | '3d' | 'library' | 'rules' | 'track';
+
+export interface HowTopic {
+  icon: string;
+  title: string;
+  steps: string[];
+}
+
+const THEMES: HowTopic = {
+  icon: '🎨',
+  title: 'Change the theme',
+  steps: [
+    'Tap the theme button at the top of any page (it shows the theme’s little picture and name).',
+    'Pick a theme from the list. The whole app changes right away, including the bunker colors.',
+    'Themes only change the look. Your layouts, bunker shapes and stats stay exactly the same.',
+  ],
+};
+
+export const HOWTO: Record<HowPage, HowTopic[]> = {
+  home: [
+    {
+      icon: '🗺️',
+      title: 'Start a new layout',
+      steps: [
+        'Tap “+ New layout” and type the tournament name, like “World Cup”.',
+        'The field opens. Drag bunkers from the list on the left onto the field.',
+        'Everything saves on this iPad as you work, so it works with no signal.',
+      ],
+    },
+    {
+      icon: '📥',
+      title: 'Open a layout someone sent you',
+      steps: [
+        'Tap Import.',
+        'Paste the layout code, or tap “Choose a file…” and pick the layout file.',
+        'It opens as a new layout. The one you already have is not changed.',
+      ],
+    },
+    {
+      icon: '📊',
+      title: 'Track a match',
+      steps: [
+        'Tap “Matches & stats”.',
+        'Make a tournament, add the teams, then start a match.',
+        'Use the How to button on that page for the tracking steps.',
+      ],
+    },
+    THEMES,
+  ],
+  editor: [
+    {
+      icon: '➕',
+      title: 'Place and move bunkers',
+      steps: [
+        'Drag a bunker from the list on the left onto the field.',
+        'Drag a bunker to move it. Tap it, then use the turn buttons at the bottom to rotate it.',
+        'With Mirror on, the matching bunker on the other side moves with it.',
+        'With Snap on, bunkers gently pull onto the grid lines when they get close.',
+        'Tap a bunker to see all its options at the bottom of the screen. Tap empty field to close them.',
+      ],
+    },
+    {
+      icon: '🟨',
+      title: 'Draw a zone',
+      steps: [
+        'Tap Zone at the top.',
+        'Drag your finger around the area, like the snake side corner.',
+        'Type a name for it and tap OK. Tap Zone again when you’re done.',
+      ],
+    },
+    {
+      icon: '➰',
+      title: 'Mark lanes, bounce shots and breakouts',
+      steps: [
+        'Tap Layers and turn on the layer you want. Hidden layers can’t be changed.',
+        'Tap Draw next to it, then drag on the field: from the shooter to the target, or the path a runner takes.',
+        'For a bounce shot, drag through the spot where it bounces.',
+        'Tap Done at the top when you’re finished.',
+      ],
+    },
+    {
+      icon: '📤',
+      title: 'Save or send the layout',
+      steps: [
+        'Tap ⋯, then “Tournament details…” to add the event name, place and dates.',
+        'Tap ⋯, then “Save or send…”.',
+        'Pick a picture, the layout file, or both. The iPad share sheet lets you save to Files, AirDrop or message it.',
+      ],
+    },
+    {
+      icon: '🧊',
+      title: 'Walk the field in 3D',
+      steps: [
+        'Tap 3D at the top.',
+        'Use the Move stick at the bottom left to walk. Drag anywhere else to look around.',
+        'Slide the Eye height ruler on the right to stand taller or crouch down.',
+        'Tap “‹ Back to 2D” to return.',
+      ],
+    },
+    THEMES,
+  ],
+  '3d': [
+    {
+      icon: '🚶',
+      title: 'Walk around',
+      steps: [
+        'Push the Move stick at the bottom left. A small push creeps, a full push runs.',
+        'Drag anywhere on the view to look around.',
+        'Tap a spot on the little map in the corner to jump there.',
+        'Tap Bird’s-eye to look straight down at the whole field.',
+      ],
+    },
+    {
+      icon: '👀',
+      title: 'See from a player’s eyes',
+      steps: [
+        'Slide the Eye height ruler on the right, or tap Stand, Kneel or Prone.',
+        'Use − and + to set the player’s height.',
+        'Tap “Show player” to place a life-size player in front of you for scale.',
+      ],
+    },
+    {
+      icon: '🎯',
+      title: 'Mark a lane while walking',
+      steps: [
+        'Walk to where the shooter stands.',
+        'Tap “+ Mark” next to Shooting lanes, Bounce shots or Breakouts.',
+        'Aim the crosshair and tap Add point. For a breakout, walk the route and tap Add point at each turn, then Finish.',
+      ],
+    },
+    {
+      icon: '📸',
+      title: 'Save a picture',
+      steps: ['Line up the view you want.', 'Tap Picture. It adds the tournament name and dates on top and opens the share sheet.'],
+    },
+    THEMES,
+  ],
+  library: [
+    {
+      icon: '📏',
+      title: 'Change a bunker’s size',
+      steps: ['Find the bunker in the list.', 'Change its length, width or height in feet right on its card.', 'Every layout uses the new size. “Reset sizes” puts the starting sizes back.'],
+    },
+    THEMES,
+  ],
+  rules: [
+    {
+      icon: '🔎',
+      title: 'Find a rule',
+      steps: [
+        'Pick the rulebook at the top (Pro, Divisional or WNXL).',
+        'Type a few words in the search box, like “bunkering” or “ramping”.',
+        'Tap a result to read the whole rule. It works with no signal.',
+      ],
+    },
+    THEMES,
+  ],
+  track: [
+    {
+      icon: '🏆',
+      title: 'Set up a tournament',
+      steps: [
+        'Tap to make a new tournament and give it a name.',
+        'Add the teams (up to 24) in the Teams tab. You can paste a list of players, one per line.',
+        'Pick the field layout so tracking uses the right bunkers.',
+      ],
+    },
+    {
+      icon: '⏱️',
+      title: 'Track a point live',
+      steps: [
+        'Start a match and pick the two teams.',
+        'When a player is out, tap them, then tap Out. Penalty and More are on the same menu.',
+        'Tap “Beat ▶” to move to the next moment of the point.',
+        'At the end of the point, save it with the same players or new ones.',
+      ],
+    },
+    {
+      icon: '📊',
+      title: 'Review stats and replay',
+      steps: [
+        'Open Review from the match or tournament.',
+        'Use the filters at the top to pick a team, player or match.',
+        'See K/D, breakout heat maps and points played. Pick one match to replay it.',
+      ],
+    },
+    THEMES,
+  ],
+};

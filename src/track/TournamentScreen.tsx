@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import PageTools from '../components/PageTools';
 import { listLayouts, newId, type LayoutSummary } from '../lib/store';
 import { Confirm, Sheet, Toast } from '../components/Sheet';
 import type { Breakout, Match, Player, Side, Team, TeamKey, Tournament, TrackPrefs } from './types';
@@ -66,6 +67,7 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
             Share rosters
           </button>
         </div>
+        <PageTools page="track" />
       </header>
 
       <ReadyCheck tour={tour} prefs={prefs} hasLayout={!!layouts.find((l) => l.id === tour.layoutId)} />

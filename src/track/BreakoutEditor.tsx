@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import PageTools from '../components/PageTools';
 import { Arrow, Circle, Group, Line } from 'react-konva';
 import type { BunkerType, Layout } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
@@ -134,6 +135,7 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
         >
           ↶
         </button>
+        <PageTools page="track" compact />
       </header>
       <div className="match-body">
         <div className="field-area">

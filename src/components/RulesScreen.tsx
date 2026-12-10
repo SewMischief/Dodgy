@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import PageTools from './PageTools';
 import { BOOKS, loadBook, type BookId } from '../rules/books';
 import { buildIndex, ruleKey, search, type BookIndex, type Hit } from '../rules/search';
 import { QUICK_TOPICS, TOPICS, topicById } from '../rules/topics';
@@ -312,6 +313,7 @@ export default function RulesScreen({ onBack }: { onBack: () => void }) {
             </button>
           ))}
         </div>
+        <PageTools page="rules" />
       </header>
       <div className="rules-body">
         {listPane}

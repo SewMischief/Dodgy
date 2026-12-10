@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import PageTools from '../components/PageTools';
 import { Circle, Group, Line, Arrow } from 'react-konva';
 import type { BunkerType, Layout } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
@@ -748,6 +749,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
           </button>
         )}
         <button className="btn" onClick={() => setMenu(true)}>⋯</button>
+        <PageTools page="track" compact />
       </header>
 
       <div className="match-body">

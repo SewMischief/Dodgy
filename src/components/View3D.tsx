@@ -9,6 +9,7 @@ import { footprintRadius, palette, typeById } from '../lib/library';
 import { LAYERS, formatDates, layerInfo } from '../lib/marks';
 import { framePicture } from '../lib/picture';
 import { look } from '../lib/look';
+import PageTools from './PageTools';
 import { dataUrlToFile, safeFileName, shareFiles } from '../lib/share';
 import { newId } from '../lib/store';
 
@@ -462,6 +463,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           <span className="dot" />
           Bird's-eye
         </button>
+        <PageTools page="3d" compact />
         <button className="btn" onClick={takePicture}>
           Picture
         </button>
