@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import { look } from '../lib/look';
 import Konva from 'konva';
 import { Arrow, Circle, Group, Layer, Line, Rect, Stage, Text, Transformer } from 'react-konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
@@ -266,8 +267,8 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
       >
         <Layer>
           <Group {...fieldGroupProps}>
-            <Rect name="bg" x={-MARGIN} y={-MARGIN} width={FIELD_LENGTH + MARGIN * 2} height={FIELD_WIDTH + MARGIN * 2} fill="#173b23" />
-            <Rect name="bg" x={0} y={0} width={FIELD_LENGTH} height={FIELD_WIDTH} fill="#2f7d3c" />
+            <Rect name="bg" x={-MARGIN} y={-MARGIN} width={FIELD_LENGTH + MARGIN * 2} height={FIELD_WIDTH + MARGIN * 2} fill={look.around2d} />
+            <Rect name="bg" x={0} y={0} width={FIELD_LENGTH} height={FIELD_WIDTH} fill={look.field2d} />
             <FieldLines />
             {(['left', 'right'] as const).map((side) => (
               <StartBase key={side} side={side} t={typeById(library, 'startbase')!} />
@@ -401,18 +402,18 @@ export default FieldCanvas;
 function FieldLines() {
   const lines = [];
   for (let x = GRID; x < FIELD_LENGTH; x += GRID) {
-    lines.push(<Line key={'x' + x} points={[x, 0, x, FIELD_WIDTH]} stroke="#ffffff40" strokeWidth={0.18} listening={false} />);
+    lines.push(<Line key={'x' + x} points={[x, 0, x, FIELD_WIDTH]} stroke={look.grid2d} strokeWidth={0.18} listening={false} />);
   }
   for (let y = GRID; y < FIELD_WIDTH; y += GRID) {
-    lines.push(<Line key={'y' + y} points={[0, y, FIELD_LENGTH, y]} stroke="#ffffff40" strokeWidth={0.18} listening={false} />);
+    lines.push(<Line key={'y' + y} points={[0, y, FIELD_LENGTH, y]} stroke={look.grid2d} strokeWidth={0.18} listening={false} />);
   }
   const labels = [];
   // Numbered like the NXL layout diagrams: feet from the left back line along the top, and down the side.
   for (let x = GRID; x < FIELD_LENGTH; x += GRID) {
-    labels.push(<CenteredText key={'lx' + x} text={String(x)} x={x} y={-4.6} size={2.4} color="#ffffff90" />);
+    labels.push(<CenteredText key={'lx' + x} text={String(x)} x={x} y={-4.6} size={2.4} color={look.label2d + "a0"} />);
   }
   for (let y = GRID; y < FIELD_WIDTH; y += GRID) {
-    labels.push(<CenteredText key={'ly' + y} text={String(y)} x={-3.6} y={y - 1.2} size={2.2} color="#ffffff70" />);
+    labels.push(<CenteredText key={'ly' + y} text={String(y)} x={-3.6} y={y - 1.2} size={2.2} color={look.label2d + "a0"} />);
   }
   const mid = FIELD_LENGTH / 2;
   return (
@@ -420,8 +421,8 @@ function FieldLines() {
       {lines}
       {/* The center line at 75 ft (the 50), which falls in the middle of a grid square. */}
       <Line points={[mid, 0, mid, FIELD_WIDTH]} stroke="#ffffffd0" strokeWidth={0.45} dash={[2, 1.2]} />
-      <CenteredText text="75" x={mid} y={-4.8} size={2.8} color="#ffffff" bold />
-      <Rect x={0} y={0} width={FIELD_LENGTH} height={FIELD_WIDTH} stroke="#ffffff" strokeWidth={0.5} />
+      <CenteredText text="75" x={mid} y={-4.8} size={2.8} color={look.label2d} bold />
+      <Rect x={0} y={0} width={FIELD_LENGTH} height={FIELD_WIDTH} stroke={look.line2d} strokeWidth={0.5} />
       {labels}
     </Group>
   );
@@ -457,7 +458,7 @@ function BunkerShape({
 }) {
   const f = footprint(t, b.orientation);
   const fill = settings.colorByType ? t.color : t.shape === 'startbase' ? '#f4f4f4' : palette.body;
-  const stroke = isTwin ? '#ffd24a' : '#0a0a0acc';
+  const stroke = isTwin ? '#ffd24a' : look.bunkerStroke2d;
   const strokeWidth = isTwin ? 0.45 : 0.22;
   const dash = b.orientation === 'lying' ? [0.8, 0.5] : undefined;
 

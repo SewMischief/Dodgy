@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
+import { look, soften } from './look';
 import type { BunkerType, Layout, Mark, MarkLayer, Orientation, PlacedBunker, Zone } from './types';
 import { layerInfo } from './marks';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
@@ -421,7 +422,7 @@ varying vec2 vCap;`,
 function bunkerMaterial(): THREE.Material {
   // Glossy inflatable vinyl, like the renders: smooth, with bright soft highlights.
   return patchBunkerMaterial(
-    new THREE.MeshPhysicalMaterial({ roughness: 0.3, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.2, envMapIntensity: 1.6 }),
+    new THREE.MeshPhysicalMaterial({ roughness: look.roughness, metalness: 0, clearcoat: look.clearcoat, clearcoatRoughness: 0.2, envMapIntensity: look.envMap }),
   );
 }
 
@@ -456,7 +457,7 @@ function grassTexture(stripes: boolean): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = c.height = size;
   const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#2f6a26';
+  ctx.fillStyle = look.turf;
   ctx.fillRect(0, 0, size, size);
   if (stripes) {
     // Mowing stripes: one light and one dark band per texture tile.
@@ -465,7 +466,7 @@ function grassTexture(stripes: boolean): THREE.CanvasTexture {
   }
   const img = ctx.getImageData(0, 0, size, size);
   for (let i = 0; i < img.data.length; i += 4) {
-    const n = (Math.random() - 0.5) * 38;
+    const n = (Math.random() - 0.5) * look.grain;
     img.data[i] = Math.max(0, img.data[i] + n * 0.6);
     img.data[i + 1] = Math.max(0, img.data[i + 1] + n);
     img.data[i + 2] = Math.max(0, img.data[i + 2] + n * 0.4);
@@ -489,14 +490,14 @@ function fieldTexture(renderer: THREE.WebGLRenderer): THREE.CanvasTexture {
   c.width = W;
   c.height = H;
   const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#2f6e24';
+  ctx.fillStyle = look.turf;
   ctx.fillRect(0, 0, W, H);
   const fx = (x: number) => (x + FIELD_PAD) * PX;
   const fy = (y: number) => (y + FIELD_PAD) * PX;
   // Mowing stripes every 10 ft.
   for (let x = -FIELD_PAD; x < FIELD_LENGTH + FIELD_PAD; x += 10) {
     if (Math.floor(x / 10) % 2 === 0) {
-      ctx.fillStyle = 'rgba(255,255,255,0.05)';
+      ctx.fillStyle = `rgba(255,255,255,${look.stripe})`;
       ctx.fillRect(fx(x), 0, 10 * PX, H);
     }
   }
@@ -504,14 +505,14 @@ function fieldTexture(renderer: THREE.WebGLRenderer): THREE.CanvasTexture {
   const img = ctx.getImageData(0, 0, W, H);
   const d = img.data;
   for (let i = 0; i < d.length; i += 4) {
-    const n = (Math.random() - 0.5) * 34;
+    const n = (Math.random() - 0.5) * look.grain;
     d[i] += n * 0.5;
     d[i + 1] += n;
     d[i + 2] += n * 0.35;
   }
   ctx.putImageData(img, 0, 0);
   // Grid and boundary.
-  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+  ctx.strokeStyle = look.lineColor;
   ctx.lineWidth = 0.22 * PX;
   ctx.beginPath();
   for (let x = 10; x < FIELD_LENGTH; x += 10) {
@@ -538,7 +539,7 @@ function fieldTexture(renderer: THREE.WebGLRenderer): THREE.CanvasTexture {
     ctx.save();
     ctx.translate(fx(x), fy(y));
     if (flip) ctx.rotate(Math.PI);
-    ctx.font = `italic 600 ${size * PX}px Georgia, 'Times New Roman', serif`;
+    ctx.font = look.numberFont.replace('{s}', String(size * PX));
     ctx.fillText(text, 0, 0);
     ctx.restore();
   };
@@ -804,15 +805,15 @@ function addBackdrop(scene: THREE.Scene, track: <T extends { dispose: () => void
   const gap = 30;
   const W = FIELD_LENGTH + gap * 2;
   const D = FIELD_WIDTH + gap * 2;
-  const mat = track(new THREE.MeshStandardMaterial({ color: 0x141516, roughness: 0.95, side: THREE.DoubleSide }));
-  const boardMat = track(new THREE.MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.8 }));
+  const mat = track(new THREE.MeshStandardMaterial({ color: look.walls, roughness: 0.95, side: THREE.DoubleSide }));
+  const boardMat = track(new THREE.MeshStandardMaterial({ color: look.boards, roughness: 0.8 }));
   const sides: Array<[number, number, number, number]> = [
     [0, -D / 2, W, 0],
     [0, D / 2, W, 0],
     [-W / 2, 0, D, Math.PI / 2],
     [W / 2, 0, D, Math.PI / 2],
   ];
-  for (const [x, z, len, ry] of sides) {
+  for (const [x, z, len, ry] of look.countryside ? [] : sides) {
     const wall = new THREE.Mesh(track(new THREE.PlaneGeometry(len, h)), mat);
     wall.position.set(x, h / 2, z);
     wall.rotation.y = ry;
@@ -835,8 +836,71 @@ function addBackdrop(scene: THREE.Scene, track: <T extends { dispose: () => void
   }
 }
 
+/** Cozy style only: soft rolling hills, round trees and little flowers well outside the netting. */
+function addCountryside(scene: THREE.Scene, track: <T extends { dispose: () => void }>(x: T) => T) {
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const hillMat = track(new THREE.MeshStandardMaterial({ color: 0x9cc27a, roughness: 1, flatShading: false }));
+  const hillGeo = track(new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2));
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2 + rnd() * 0.3;
+    const d = 320 + rnd() * 160;
+    const hill = new THREE.Mesh(hillGeo, hillMat);
+    hill.scale.set(110 + rnd() * 90, 22 + rnd() * 30, 90 + rnd() * 70);
+    hill.position.set(Math.cos(a) * d, -2, Math.sin(a) * d);
+    hill.rotation.y = rnd() * Math.PI;
+    scene.add(hill);
+  }
+  const trunkMat = track(new THREE.MeshStandardMaterial({ color: 0x8a6446, roughness: 0.9 }));
+  const trunkGeo = track(new THREE.CylinderGeometry(0.6, 0.9, 7, 8));
+  const leafGeo = track(new THREE.IcosahedronGeometry(1, 2));
+  const leafMats = [0x7fb35e, 0x94c46a, 0x6aa457, 0xa9cf7a].map((c) => track(new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 })));
+  const placeTree = (x: number, z: number, s: number) => {
+    const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+    trunk.position.set(x, 3.5 * s, z);
+    trunk.scale.setScalar(s);
+    trunk.castShadow = true;
+    scene.add(trunk);
+    const blobs = 2 + Math.floor(rnd() * 3);
+    for (let b = 0; b < blobs; b++) {
+      const leaf = new THREE.Mesh(leafGeo, leafMats[Math.floor(rnd() * leafMats.length)]);
+      const r = (4 + rnd() * 2.5) * s;
+      leaf.scale.set(r, r * (0.85 + rnd() * 0.3), r);
+      leaf.position.set(x + (rnd() - 0.5) * 4 * s, (8 + b * 2.5 + rnd() * 2) * s, z + (rnd() - 0.5) * 4 * s);
+      leaf.castShadow = true;
+      scene.add(leaf);
+    }
+  };
+  for (let i = 0; i < 60; i++) {
+    const a = rnd() * Math.PI * 2;
+    const d = 140 + rnd() * 160;
+    const x = Math.cos(a) * d * 1.15;
+    const z = Math.sin(a) * d;
+    if (Math.abs(x) < FIELD_LENGTH / 2 + 30 && Math.abs(z) < FIELD_WIDTH / 2 + 30) continue;
+    placeTree(x, z, 0.8 + rnd() * 0.9);
+  }
+  // Little flowers scattered on the grass outside the field.
+  const flowerGeo = track(new THREE.SphereGeometry(0.35, 8, 6));
+  const flowerColors = [0xfff4f0, 0xffc7d9, 0xffe08a, 0xd9c7ff, 0xffffff];
+  for (const c of flowerColors) {
+    const mat = track(new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 }));
+    const n = 220;
+    const inst = new THREE.InstancedMesh(flowerGeo, mat, n);
+    const m4 = new THREE.Matrix4();
+    let k = 0;
+    while (k < n) {
+      const x = (rnd() - 0.5) * 420;
+      const z = (rnd() - 0.5) * 340;
+      if (Math.abs(x) < FIELD_LENGTH / 2 + 12 && Math.abs(z) < FIELD_WIDTH / 2 + 12) continue;
+      m4.makeTranslation(x, 0.25, z);
+      inst.setMatrixAt(k++, m4);
+    }
+    scene.add(inst);
+  }
+}
+
 export function buildFieldScene(layout: Layout, library: BunkerType[], renderer: THREE.WebGLRenderer): FieldScene {
-  setBunkerColors(palette.body, palette.cap);
+  setBunkerColors(soften(palette.body, look.soften), soften(palette.cap, look.soften));
   const scene = new THREE.Scene();
   const disposables: Array<{ dispose: () => void }> = [];
   const track = <T extends { dispose: () => void }>(x: T) => {
@@ -845,8 +909,8 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
   };
 
   // Afternoon sun: about 35 degrees up, coming from the south-west.
-  const elevation = 42;
-  const azimuth = 225;
+  const elevation = look.sunElevation;
+  const azimuth = look.sunAzimuth;
   const phi = THREE.MathUtils.degToRad(90 - elevation);
   const theta = THREE.MathUtils.degToRad(azimuth);
   const sunDir = new THREE.Vector3().setFromSphericalCoords(1, phi, theta);
@@ -855,9 +919,9 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
   sky.scale.setScalar(4000);
   const u = sky.material.uniforms;
   // Clear afternoon sky, like the renders.
-  u['turbidity'].value = 4;
-  u['rayleigh'].value = 1.0;
-  u['mieCoefficient'].value = 0.005;
+  u['turbidity'].value = look.turbidity;
+  u['rayleigh'].value = look.rayleigh;
+  u['mieCoefficient'].value = look.mie;
   u['mieDirectionalG'].value = 0.8;
   u['sunPosition'].value.copy(sunDir);
   scene.add(sky);
@@ -872,11 +936,11 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
   skyScene.add(sky2);
   const env = pmrem.fromScene(skyScene);
   scene.environment = env.texture;
-  scene.environmentIntensity = 0.3;
+  scene.environmentIntensity = look.envIntensity;
   track(env);
   track(pmrem);
 
-  const sun = new THREE.DirectionalLight(0xfff4e6, 2.2);
+  const sun = new THREE.DirectionalLight(look.sunColor, look.sunIntensity);
   sun.position.copy(sunDir).multiplyScalar(200);
   sun.target.position.set(0, 0, 0);
   sun.shadow.mapSize.set(2048, 2048);
@@ -890,14 +954,14 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.05;
   scene.add(sun, sun.target);
-  scene.add(new THREE.HemisphereLight(0xdfeaff, 0x4a6a32, 0.5));
+  scene.add(new THREE.HemisphereLight(look.hemiSky, look.hemiGround, look.hemiIntensity));
 
-  scene.fog = new THREE.Fog(0xc9d8e6, 350, 1800);
+  scene.fog = new THREE.Fog(look.fog, look.fogNear, look.fogFar);
 
   // Ground: mown turf on the field, plainer grass around it.
   const outerTex = track(grassTexture(false));
   outerTex.repeat.set(60, 60);
-  const outer = new THREE.Mesh(track(new THREE.PlaneGeometry(1200, 1200)), track(new THREE.MeshStandardMaterial({ map: outerTex, roughness: 1, color: 0xb8c8a8 })));
+  const outer = new THREE.Mesh(track(new THREE.PlaneGeometry(1200, 1200)), track(new THREE.MeshStandardMaterial({ map: outerTex, roughness: 1, color: look.outerTurf })));
   outer.rotation.x = -Math.PI / 2;
   outer.position.y = -0.02;
   outer.receiveShadow = true;
@@ -914,8 +978,8 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
   const netTex = track(netTexture());
   const netH = 18;
   const gap = 10;
-  const netMat = track(new THREE.MeshBasicMaterial({ map: netTex, transparent: true, side: THREE.DoubleSide, depthWrite: false, color: 0x111111 }));
-  const poleMat = track(new THREE.MeshStandardMaterial({ color: 0x555a60, roughness: 0.6, metalness: 0.4 }));
+  const netMat = track(new THREE.MeshBasicMaterial({ map: netTex, transparent: true, side: THREE.DoubleSide, depthWrite: false, color: look.netColor }));
+  const poleMat = track(new THREE.MeshStandardMaterial({ color: look.poleColor, roughness: 0.6, metalness: look.countryside ? 0 : 0.4 }));
   const poleGeo = track(new THREE.CylinderGeometry(0.2, 0.2, netH, 8));
   const W = FIELD_LENGTH + gap * 2;
   const D = FIELD_WIDTH + gap * 2;
@@ -946,6 +1010,7 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
   }
 
   addBackdrop(scene, track);
+  if (look.countryside) addCountryside(scene, track);
 
   // Start bases at the back center of each end.
   const sb = typeById(library, 'startbase');

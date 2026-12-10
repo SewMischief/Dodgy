@@ -12,6 +12,7 @@ import BunkerIcon from './BunkerIcon';
 import { Sheet, TextPrompt, Toast } from './Sheet';
 
 const View3D = lazy(() => import('./View3D'));
+import LookButton from './LookButton';
 
 type Snapshot = Pick<Layout, 'bunkers' | 'zones' | 'marks'>;
 const snap = (l: Layout): Snapshot => ({ bunkers: l.bunkers, zones: l.zones, marks: l.marks });
@@ -293,6 +294,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           />
           <button className="btn accent" onClick={() => setView3d({ x: 12, y: 60 })}>3D</button>
           <button className="btn primary" onClick={() => void save()}>Save</button>
+          <LookButton value={settings.viewStyle} onChange={(v) => onSettings({ viewStyle: v })} />
           <button className="btn icon" onClick={() => setMenu('more')} aria-label="More">⋯</button>
         </div>
       </header>
@@ -439,7 +441,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       </div>
 
       {ghost && ghostType && (
-        <div className="ghost" style={{ left: ghost.x, top: ghost.y }}>
+        <div className="drag-ghost" style={{ left: ghost.x, top: ghost.y }}>
           <BunkerIcon t={ghostType} size={Math.max(36, ghostPx * 1.15)} />
         </div>
       )}

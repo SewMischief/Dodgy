@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { BunkerType, Settings } from './lib/types';
 import { DEFAULT_SETTINGS } from './lib/types';
 import { setPalette } from './lib/library';
+import { setLook } from './lib/look';
 import { loadLibrary, loadSettings, requestPersistence, saveLibrary, saveSettings } from './lib/store';
 import Home from './components/Home';
 import Editor from './components/Editor';
@@ -50,6 +51,8 @@ export default function App() {
 
   // Bunker colors: the body and the tops/ends can be changed, but each stays in its place.
   setPalette(settings.bodyColor, settings.capColor);
+  // View style: visual only.
+  setLook(settings.viewStyle);
 
   if (!library) return <div className="loading">Loading Dodgy…</div>;
 
@@ -68,5 +71,12 @@ export default function App() {
   if (screen.name === 'library') {
     return <LibraryScreen library={library} onChange={updateLibrary} onBack={() => setScreen({ name: 'home' })} />;
   }
-  return <Home onOpen={(id) => setScreen({ name: 'editor', id })} onLibrary={() => setScreen({ name: 'library' })} />;
+  return (
+    <Home
+      onOpen={(id) => setScreen({ name: 'editor', id })}
+      onLibrary={() => setScreen({ name: 'library' })}
+      viewStyle={settings.viewStyle}
+      onViewStyle={(v) => updateSettings({ viewStyle: v })}
+    />
+  );
 }

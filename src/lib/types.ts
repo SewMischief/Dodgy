@@ -103,7 +103,11 @@ export interface Layout {
   air?: number;
 }
 
+export type ViewStyle = 'standard' | 'cozy' | 'real';
+
 export interface Settings {
+  /** How the whole app looks. Visual only: shapes and functions are the same in every style. */
+  viewStyle?: ViewStyle;
   snap: boolean;
   mirror: boolean;
   snapStep: number; // feet

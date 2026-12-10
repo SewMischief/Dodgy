@@ -8,6 +8,7 @@ import { disposeFigure, eyeFor, makeFigure, type Pose } from '../lib/figure3d';
 import { footprintRadius, palette, typeById } from '../lib/library';
 import { LAYERS, formatDates, layerInfo } from '../lib/marks';
 import { framePicture } from '../lib/picture';
+import { look } from '../lib/look';
 import { dataUrlToFile, safeFileName, shareFiles } from '../lib/share';
 import { newId } from '../lib/store';
 
@@ -33,7 +34,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   const miniRef = useRef<HTMLCanvasElement>(null);
   const stickRef = useRef<HTMLDivElement>(null);
   const [eye, setEye] = useState(settings.eyeHeight);
-  const [shadows, setShadows] = useState(settings.shadows);
+  const [shadows, setShadows] = useState(look.shadows || settings.shadows);
   const [stick, setStick] = useState({ x: 0, y: 0 });
   const [error, setError] = useState('');
 
@@ -142,7 +143,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.NeutralToneMapping;
-    renderer.toneMappingExposure = 0.85;
+    renderer.toneMappingExposure = look.exposure;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     host.appendChild(renderer.domElement);
     renderer.domElement.style.touchAction = 'none';
@@ -151,7 +152,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     camera.rotation.order = 'YXZ';
     const world = buildFieldScene(layout, library, renderer);
     const solids = makeSolids(layout.bunkers, library);
-    world.setShadows(settings.shadows, renderer);
+    world.setShadows(look.shadows || settings.shadows, renderer);
     shadowFn.current = (on) => world.setShadows(on, renderer);
     sceneRef.current = world.scene;
     worldRef.current = world;
@@ -255,7 +256,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     const k = MW / FIELD_LENGTH;
     const drawMini = () => {
       mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      mctx.fillStyle = '#2f7d3c';
+      mctx.fillStyle = look.field2d;
       mctx.fillRect(0, 0, MW, MH);
       mctx.strokeStyle = '#ffffff80';
       mctx.lineWidth = 1;
@@ -450,7 +451,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         <button
           className="btn"
           onClick={() => {
-            onSettings({ eyeHeight: eye, shadows });
+            onSettings(look.shadows ? { eyeHeight: eye } : { eyeHeight: eye, shadows });
             onClose();
           }}
         >
