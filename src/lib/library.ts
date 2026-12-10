@@ -41,7 +41,6 @@ export const DEFAULT_LIBRARY: BunkerType[] = [
   { id: 'can', name: 'Can', standard: 'Cylinder', code: 'C', shape: 'cylinder', orientations: ['upright', 'lying'], color: '#d8432f', ...fromModel('can') },
   { id: 'pin', name: 'Pin', standard: 'Tree', code: 'Tr', shape: 'cylinder', plain: true, length: 2.5, width: 2.5, height: 5.5, orientations: ['upright'], color: '#e48a2a', guesses: ['length', 'width'], note: 'Between your 20 inches and the 3 ft the photos suggest' },
   { id: 'wedge', name: 'Wedge', standard: 'Wing', code: 'Wg', shape: 'wing', length: 4.5, width: 3.5, height: 5.5, orientations: ['upright', 'lying'], color: '#2f6fd8', guesses: ['length', 'width', 'height'], note: 'Chunky block with one top corner cut off (from the wedge renders). Length = width of the cut side' },
-  { id: 'miniwedge', name: 'Mini wedge', standard: 'Mini wing', code: 'MW', shape: 'wing', length: 3.5, width: 3, height: 4.5, orientations: ['upright', 'lying'], color: '#4aa3e0', guesses: ['length', 'width', 'height'], note: 'Smaller wedge, same shape. Often used in pairs' },
   { id: 'brick', name: 'Small brick', standard: 'Brick', code: 'Br', shape: 'box', length: 4, width: 3.5, height: 5.5, orientations: ['upright', 'lying'], color: '#1f2a44', guesses: ['length', 'width', 'height'], note: 'Upright = standing tall, as in your yellow brick photo' },
   { id: 'giantbrick', name: 'Giant brick', standard: 'Giant brick', code: 'GB', shape: 'box', length: 10, width: 5, height: 5.5, orientations: ['upright', 'onEnd'], color: '#c8312b', guesses: [], note: 'Height can bulge taller when inflated more' },
   { id: 'giantwedge', name: 'Giant wedge', standard: 'Giant wing', code: 'GW', shape: 'giantwedge', orientations: ['upright'], color: '#2c3e8f', ...fromModel('giantwedge') },
@@ -90,6 +89,18 @@ export const ORIENTATION_LABEL: Record<Orientation, string> = {
   lying: 'Lying down',
   onEnd: 'On end',
 };
+
+/** Bunkers that were removed, and the bunker that takes their place in saved layouts. */
+const REPLACED: Record<string, string> = {
+  // Goldy: there are only two wedges, giant and small. The mini wedge was an extra guess.
+  miniwedge: 'wedge',
+};
+
+/** Points old bunkers in a saved or shared layout at the bunkers that replaced them. */
+export function migrateBunkers<T extends { bunkers: PlacedBunker[] }>(l: T): T {
+  if (!l.bunkers.some((b) => REPLACED[b.typeId])) return l;
+  return { ...l, bunkers: l.bunkers.map((b) => (REPLACED[b.typeId] ? { ...b, typeId: REPLACED[b.typeId] } : b)) };
+}
 
 export function mergeLibrary(saved: BunkerType[] | undefined): BunkerType[] {
   if (!saved) return DEFAULT_LIBRARY.map((t) => ({ ...t }));

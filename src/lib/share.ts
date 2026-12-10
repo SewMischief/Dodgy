@@ -1,4 +1,5 @@
-import type { Layout } from './types';
+import type { Layout, PlacedBunker } from './types';
+import { migrateBunkers } from './library';
 import { newId } from './store';
 
 // Share a layout as a copy-and-paste code or as a .dodgy.json file. Both carry everything:
@@ -34,7 +35,7 @@ export function codeToLayout(text: string): Layout {
     name: (data.name || 'Imported layout') + '',
     createdAt: now,
     updatedAt: now,
-    bunkers: data.bunkers,
+    bunkers: migrateBunkers({ bunkers: data.bunkers as PlacedBunker[] }).bunkers,
     zones: Array.isArray(data.zones) ? data.zones : [],
     marks: Array.isArray(data.marks) ? data.marks : [],
     event: data.event && typeof data.event === 'object' ? data.event : undefined,
