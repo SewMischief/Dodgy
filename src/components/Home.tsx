@@ -72,6 +72,7 @@ export default function Home({ onOpen, onLibrary }: { onOpen: (id: string) => vo
             <li key={s.id}>
               <button className="layout-open" onClick={() => onOpen(s.id)}>
                 <span className="layout-name">{s.name}</span>
+                {s.event && <span className="small layout-event">{s.event}</span>}
                 <span className="muted small">
                   {s.count} bunkers · {s.savedAt ? 'Saved ' + new Date(s.savedAt).toLocaleDateString() : 'Not saved yet'}
                 </span>

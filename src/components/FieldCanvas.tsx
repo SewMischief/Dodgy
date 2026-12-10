@@ -1,21 +1,24 @@
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import Konva from 'konva';
-import { Circle, Group, Layer, Line, Rect, Stage, Text, Transformer } from 'react-konva';
+import { Arrow, Circle, Group, Layer, Line, Rect, Stage, Text, Transformer } from 'react-konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
-import type { BunkerType, Layout, PlacedBunker, Settings, Zone } from '../lib/types';
+import type { BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Settings, Zone } from '../lib/types';
+import { LAYERS, layerInfo, layerShown, marksOf } from '../lib/marks';
 import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
 import { palette, footprint, footprintRadius, sideProfile, typeById } from '../lib/library';
 import { clampToField, magnetRot, magnetSnap, normRot } from '../lib/edit';
 
 Konva.hitOnDragEnabled = true;
 
-export type Selection = { kind: 'bunker' | 'zone'; id: string } | null;
+export type Selection = { kind: 'bunker' | 'zone' | 'mark'; id: string } | null;
 
 export interface FieldApi {
   clientToField: (cx: number, cy: number) => [number, number] | null;
   visibleCenter: () => [number, number];
   pxPerFt: () => number;
   fit: () => void;
+  /** A picture of the whole field (bunkers, zones and shown layers), as a PNG data URL. */
+  picture: (pxPerFt?: number) => string | null;
 }
 
 interface Props {
@@ -23,7 +26,10 @@ interface Props {
   library: BunkerType[];
   settings: Settings;
   selected: Selection;
-  mode: 'edit' | 'zone';
+  mode: 'edit' | 'zone' | 'mark';
+  /** Which field walk layer is being drawn in 'mark' mode. */
+  markLayer?: MarkLayer;
+  onMarkDrawn?: (layer: MarkLayer, points: number[]) => void;
   onSelect: (s: Selection) => void;
   onBunkerChange: (id: string, patch: Partial<PlacedBunker>, final: boolean) => void;
   onZoneMove: (id: string, points: number[], final: boolean) => void;
@@ -73,6 +79,25 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
     },
     pxPerFt: () => scale,
     fit: () => setView({ zoom: 1, panX: 0, panY: 0 }),
+    picture: (pxPerFt = 16) => {
+      const st = stageRef.current;
+      if (!st) return null;
+      // Hide the rotate handle while taking the picture.
+      const tr = trRef.current;
+      const had = tr?.nodes() ?? [];
+      tr?.nodes([]);
+      const m = 9;
+      const url = st.toDataURL({
+        x: originX - m * scale,
+        y: originY - m * scale,
+        width: (FIELD_LENGTH + m * 2) * scale,
+        height: (FIELD_WIDTH + m * 2) * scale,
+        pixelRatio: pxPerFt / scale,
+        mimeType: 'image/png',
+      });
+      tr?.nodes(had);
+      return url;
+    },
   }));
 
   // Attach the rotate handle to the selected bunker.
@@ -169,8 +194,9 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
     return p ? toField(p.x, p.y) : null;
   };
 
+  const drawingMode = mode === 'zone' || mode === 'mark';
   const onDown = (e: KonvaEventObject<MouseEvent | TouchEvent>) => {
-    if (mode !== 'zone') return;
+    if (!drawingMode) return;
     if ('touches' in e.evt && e.evt.touches.length > 1) {
       setDrawing(null);
       return;
@@ -179,7 +205,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
     if (p) setDrawing([...clampToField(p[0], p[1])]);
   };
   const onMove = (e: KonvaEventObject<MouseEvent | TouchEvent>) => {
-    if (mode !== 'zone' || !drawing) return;
+    if (!drawingMode || !drawing) return;
     if ('touches' in e.evt && e.evt.touches.length > 1) {
       setDrawing(null);
       return;
@@ -189,12 +215,16 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
     const [x, y] = clampToField(p[0], p[1]);
     const lx = drawing[drawing.length - 2];
     const ly = drawing[drawing.length - 1];
-    if (Math.hypot(x - lx, y - ly) >= 1.5) setDrawing([...drawing, x, y]);
+    if (Math.hypot(x - lx, y - ly) >= (mode === 'mark' ? 0.6 : 1.5)) setDrawing([...drawing, x, y]);
   };
   const onUp = () => {
-    if (mode !== 'zone' || !drawing) return;
+    if (!drawingMode || !drawing) return;
     const pts = drawing;
     setDrawing(null);
+    if (mode === 'mark' && props.markLayer) {
+      if (pts.length >= 4) props.onMarkDrawn?.(props.markLayer, pts);
+      return;
+    }
     if (pts.length >= 10) props.onZoneDrawn(simplify(pts));
   };
 
@@ -256,7 +286,18 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                 onMove={(pts, final) => props.onZoneMove(z.id, pts, final)}
               />
             ))}
-            {drawing && drawing.length >= 4 && <Line points={drawing} stroke="#ffffff" strokeWidth={0.5} dash={[1.5, 1]} lineCap="round" lineJoin="round" tension={0.3} listening={false} />}
+            {drawing && drawing.length >= 4 && (
+              <Line
+                points={drawing}
+                stroke={mode === 'mark' && props.markLayer ? layerInfo(props.markLayer).color : '#ffffff'}
+                strokeWidth={0.5}
+                dash={[1.5, 1]}
+                lineCap="round"
+                lineJoin="round"
+                tension={0.3}
+                listening={false}
+              />
+            )}
           </Group>
         </Layer>
         <Layer>
@@ -304,6 +345,21 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
             }}
           />
         </Layer>
+        <Layer>
+          <Group {...fieldGroupProps}>
+            {marksOf(layout)
+              .filter((m) => layerShown(settings, m.layer))
+              .map((m) => (
+                <MarkShape
+                  key={m.id}
+                  m={m}
+                  selected={selected?.kind === 'mark' && selected.id === m.id}
+                  editable={mode === 'edit'}
+                  onSelect={() => props.onSelect({ kind: 'mark', id: m.id })}
+                />
+              ))}
+          </Group>
+        </Layer>
         <Layer listening={false}>
           <Group {...fieldGroupProps}>
             {layout.bunkers.map((b) => {
@@ -329,6 +385,11 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
         <button className="btn fit-btn" onClick={() => setView({ zoom: 1, panX: 0, panY: 0 })}>Fit field</button>
       )}
       {mode === 'zone' && <div className="hint">Draw around an area with one finger to make a zone.</div>}
+      {mode === 'mark' && props.markLayer && (
+        <div className="hint" style={{ borderColor: layerInfo(props.markLayer).color }}>
+          {layerInfo(props.markLayer).name}: {layerInfo(props.markLayer).how}
+        </div>
+      )}
     </div>
   );
 });
@@ -541,5 +602,38 @@ function simplify(pts: number[]): number[] {
   const thin: number[] = [];
   for (let i = 0; i < out.length; i += 2 * step) thin.push(out[i], out[i + 1]);
   return thin;
+}
+
+
+/** One field walk mark: lanes and bounce shots are arrows, breakouts are smooth paths. */
+function MarkShape({ m, selected, editable, onSelect }: { m: Mark; selected: boolean; editable: boolean; onSelect: () => void }) {
+  const info = layerInfo(m.layer);
+  const w = selected ? 0.75 : 0.5;
+  const common = {
+    points: m.points,
+    stroke: info.color,
+    fill: info.color,
+    strokeWidth: w,
+    pointerLength: 2.2,
+    pointerWidth: 2.2,
+    lineCap: 'round' as const,
+    lineJoin: 'round' as const,
+    hitStrokeWidth: 4,
+    listening: editable,
+    onTap: onSelect,
+    onClick: onSelect,
+    shadowColor: '#000',
+    shadowBlur: selected ? 6 : 2,
+    shadowOpacity: 0.6,
+  };
+  const n = m.points.length;
+  return (
+    <Group>
+      {m.layer === 'breakout' ? <Arrow {...common} tension={0.4} /> : <Arrow {...common} dash={m.layer === 'lane' ? [2, 1] : undefined} />}
+      <Circle x={m.points[0]} y={m.points[1]} radius={0.9} fill={info.color} stroke="#00000080" strokeWidth={0.15} listening={false} />
+      {m.layer === 'bounce' && n > 4 && <Circle x={m.points[2]} y={m.points[3]} radius={0.7} fill="#ffffff" stroke={info.color} strokeWidth={0.3} listening={false} />}
+      {m.name && <CenteredText text={m.name} x={m.points[0]} y={m.points[1] - 3.4} size={2.2} color={info.color} bold shadow />}
+    </Group>
+  );
 }
 

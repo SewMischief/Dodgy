@@ -215,3 +215,26 @@ input, textarea, select { -webkit-user-select: text; user-select: text; font: in
 
 .air-label { font-weight: 800; }
 .air-range { flex: 1; min-width: 140px; height: 40px; accent-color: var(--accent); }
+
+/* ---------- Field walk layers, tournament details ---------- */
+.hint { border: 2px solid transparent; }
+.layer-row { justify-content: flex-start; }
+.layer-row .swatch { width: 26px; height: 26px; flex: none; }
+.layer-name { flex: 1; font-weight: 700; }
+.form-grid { display: grid; grid-template-columns: 110px 1fr; gap: 8px 12px; align-items: center; }
+.form-grid .field-label { margin: 0; }
+.form-grid .text-input { width: 100%; min-height: 48px; }
+.event-line { display: block; color: var(--muted); font-size: 14px; }
+.v3-mark { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.crosshair { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; pointer-events: none; z-index: 5; }
+.crosshair::before, .crosshair::after { content: ''; position: absolute; background: #fff; box-shadow: 0 0 3px #000; }
+.crosshair::before { left: 16px; top: 0; width: 2px; height: 34px; }
+.crosshair::after { top: 16px; left: 0; height: 2px; width: 34px; }
+.v3-layers { position: absolute; left: 14px; top: calc(var(--safe-top) + 74px); display: grid; gap: 6px; max-width: 360px; }
+.v3-layer { display: flex; gap: 6px; align-items: center; }
+.v3-layer .btn { background: #0b1d2acc; }
+.btn.small { padding: 6px 10px; font-size: 13px; min-height: 34px; }
+.v3-draft { background: #0b1d2aee; border: 1px solid #ffffff40; border-radius: 14px; padding: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.v3-draft-text { width: 100%; font-size: 14px; }
+.v3-toast { position: absolute; top: 40%; left: 50%; transform: translateX(-50%); background: #000c; padding: 10px 18px; border-radius: 20px; font-weight: 700; pointer-events: none; }
+.layout-event { color: var(--accent); font-weight: 700; }

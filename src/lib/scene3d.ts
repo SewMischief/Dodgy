@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
-import type { BunkerType, Layout, Orientation, PlacedBunker } from './types';
+import type { BunkerType, Layout, Mark, MarkLayer, Orientation, PlacedBunker, Zone } from './types';
+import { layerInfo } from './marks';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
 import { NXL_BLUE, NXL_RED, palette, sideProfile, trianglePts, typeById } from './library';
 
@@ -662,7 +663,139 @@ export interface FieldScene {
   sun: THREE.DirectionalLight;
   setShadows: (on: boolean, renderer: THREE.WebGLRenderer) => void;
   setAir: (all: number) => void;
+  /** Redraws the zones and the shown field walk layers on the field. */
+  setOverlays: (zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>) => void;
+  /** Things you can aim at when marking in 3D: the bunkers. */
+  pickables: THREE.Object3D[];
   dispose: () => void;
+}
+
+// ---- Zones and field walk layers in 3D ----
+
+/** Smooth closed outline through the zone points, like the soft 2D zones. */
+function smoothLoop(points: number[]): THREE.Vector2[] {
+  const v: THREE.Vector3[] = [];
+  for (let i = 0; i < points.length; i += 2) v.push(new THREE.Vector3(points[i] - FIELD_LENGTH / 2, 0, points[i + 1] - FIELD_WIDTH / 2));
+  if (v.length < 3) return [];
+  const curve = new THREE.CatmullRomCurve3(v, true, 'centripetal');
+  return curve.getPoints(Math.max(40, v.length * 6)).map((p) => new THREE.Vector2(p.x, -p.z));
+}
+
+function textPlane(text: string, color: string, heightFt: number): THREE.Mesh {
+  const c = document.createElement('canvas');
+  const ctx = c.getContext('2d')!;
+  const font = "800 72px system-ui, -apple-system, 'Helvetica Neue', sans-serif";
+  ctx.font = font;
+  c.width = Math.min(2048, Math.ceil(ctx.measureText(text).width) + 40);
+  c.height = 100;
+  ctx.font = font;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 10;
+  ctx.strokeStyle = '#00000088';
+  ctx.strokeText(text, c.width / 2, 52);
+  ctx.fillStyle = color;
+  ctx.fillText(text, c.width / 2, 52);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry((heightFt * c.width) / c.height, heightFt), mat);
+  m.rotation.x = -Math.PI / 2;
+  return m;
+}
+
+/** Height (ft) of each point of a mark: lanes at gun height, bounce shots dip to the ground. */
+function markHeights(m: Mark): number[] {
+  const n = m.points.length / 2;
+  if (m.layer === 'breakout') return Array(n).fill(0.35);
+  if (m.layer === 'lane') return Array(n).fill(4);
+  return Array.from({ length: n }, (_, i) => (i === 0 ? 4 : i === n - 1 ? 3 : 0.25));
+}
+
+function markObject(m: Mark): THREE.Group {
+  const g = new THREE.Group();
+  const color = new THREE.Color(layerInfo(m.layer).color);
+  const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false });
+  const hs = markHeights(m);
+  const pts: THREE.Vector3[] = [];
+  for (let i = 0; i < m.points.length; i += 2) pts.push(new THREE.Vector3(m.points[i] - FIELD_LENGTH / 2, hs[i / 2], m.points[i + 1] - FIELD_WIDTH / 2));
+  if (pts.length < 2) return g;
+  const path: THREE.Curve<THREE.Vector3> =
+    m.layer === 'breakout' && pts.length > 2 ? new THREE.CatmullRomCurve3(pts, false, 'centripetal') : polyCurve(pts);
+  const radius = m.layer === 'breakout' ? 0.35 : 0.12;
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(path, Math.max(16, pts.length * 24), radius, 8, false), mat));
+  // Arrow head at the end and a dot at the start.
+  const end = path.getPoint(1);
+  const dir = path.getTangent(1).normalize();
+  const head = new THREE.Mesh(new THREE.ConeGeometry(radius * 3.2, radius * 9, 12), mat);
+  head.position.copy(end);
+  head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+  g.add(head);
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(radius * 2.6, 16, 12), mat);
+  dot.position.copy(pts[0]);
+  g.add(dot);
+  if (m.layer === 'bounce' && pts.length > 2) {
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    b.position.copy(pts[1]);
+    g.add(b);
+  }
+  if (m.name) {
+    const label = textPlane(m.name, layerInfo(m.layer).color, 1.6);
+    label.position.set(pts[0].x, 0.08, pts[0].z - 2.2);
+    g.add(label);
+  }
+  return g;
+}
+
+/** Straight pieces between points. */
+function polyCurve(pts: THREE.Vector3[]): THREE.Curve<THREE.Vector3> {
+  const path = new THREE.CurvePath<THREE.Vector3>();
+  for (let i = 0; i + 1 < pts.length; i++) path.add(new THREE.LineCurve3(pts[i], pts[i + 1]));
+  return path;
+}
+
+function disposeTree(o: THREE.Object3D) {
+  o.traverse((c) => {
+    const m = c as THREE.Mesh;
+    if (m.geometry) m.geometry.dispose();
+    const mat = m.material as THREE.Material | undefined;
+    if (mat) {
+      const map = (mat as THREE.MeshBasicMaterial).map;
+      map?.dispose();
+      mat.dispose();
+    }
+  });
+}
+
+function buildOverlays(zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>): THREE.Group {
+  const g = new THREE.Group();
+  for (const z of zones) {
+    const loop = smoothLoop(z.points);
+    if (loop.length < 3) continue;
+    const shape = new THREE.Shape(loop);
+    const geo = new THREE.ShapeGeometry(shape, 1);
+    geo.rotateX(-Math.PI / 2);
+    const fill = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(z.color), transparent: true, opacity: 0.2, depthWrite: false }));
+    fill.position.y = 0.05;
+    fill.renderOrder = 1;
+    g.add(fill);
+    const edge = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(loop.map((p) => new THREE.Vector3(p.x, 0.06, -p.y))), new THREE.LineBasicMaterial({ color: new THREE.Color(z.color), transparent: true, opacity: 0.55 }));
+    g.add(edge);
+    let cx = 0;
+    let cy = 0;
+    for (let i = 0; i < z.points.length; i += 2) {
+      cx += z.points[i];
+      cy += z.points[i + 1];
+    }
+    const n = z.points.length / 2;
+    const label = textPlane(z.name, '#ffffff', 2.4);
+    label.position.set(cx / n - FIELD_LENGTH / 2, 0.08, cy / n - FIELD_WIDTH / 2);
+    label.renderOrder = 2;
+    g.add(label);
+  }
+  for (const m of marks) if (shown[m.layer]) g.add(markObject(m));
+  return g;
 }
 
 /** Dark curtain walls around the field, like the renders (no logos or banners). */
@@ -873,12 +1006,25 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
     }
   };
 
+  let overlays: THREE.Group | null = null;
+  const setOverlays = (zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>) => {
+    if (overlays) {
+      scene.remove(overlays);
+      disposeTree(overlays);
+    }
+    overlays = buildOverlays(zones, marks, shown);
+    scene.add(overlays);
+  };
+
   return {
     scene,
     sun,
     setShadows,
     setAir,
+    setOverlays,
+    pickables: bunkerMeshes,
     dispose: () => {
+      if (overlays) disposeTree(overlays);
       disposables.forEach((d) => d.dispose());
       sky.geometry.dispose();
       sky.material.dispose();
