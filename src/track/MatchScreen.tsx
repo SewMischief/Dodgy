@@ -11,6 +11,7 @@ import { loadBreakouts, loadMatch, loadTournaments, saveMatch } from './store';
 import { TEAM_COLOR, TEAM_COLOR_HC, beatList, breakoutBeats, breakoutEvents, dist, lineup, newPoint, other, pkey, score, sideForPoint, sortEvents, stateAt, teamSide, type PlayerState } from './logic';
 import { classify, centroid, crossing, thin } from './gestures';
 import { StaffSheet } from './TrackHome';
+import { makeRecognizer, parseVoice, placesFrom, voiceSupported, type VoicePlayer } from './voice';
 import type { TrackScreen } from './TrackApp';
 
 interface Props {
@@ -85,6 +86,11 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const toastTimer = useRef(0);
   const matchRef = useRef<Match | null>(null);
   matchRef.current = match;
+  const [listening, setListening] = useState(false);
+  const [heard, setHeard] = useState('');
+  const recRef = useRef<ReturnType<typeof makeRecognizer>>(null);
+  const listeningRef = useRef(false);
+  const voiceHandler = useRef<(t: string) => void>(() => {});
 
   const hc = !!prefs.highContrast;
   const colors = hc ? TEAM_COLOR_HC : TEAM_COLOR;
@@ -131,6 +137,14 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       void lock?.release().catch(() => {});
     };
   }, []);
+
+  useEffect(
+    () => () => {
+      listeningRef.current = false;
+      recRef.current?.abort();
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!clock?.running) return;
@@ -592,6 +606,105 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     setEnding(null);
   };
 
+  // ---- Voice entry ----
+  voiceHandler.current = (text: string) => {
+    if (!point?.started || point.done || !match) return;
+    const players: VoicePlayer[] = [...states.values()].map((st) => {
+      const pl = playerOf(st.team, st.player);
+      return { team: st.team, player: st.player, number: pl?.number ?? '', name: pl?.name ?? '', alive: st.alive };
+    });
+    const names = { A: teamOf('A')?.name ?? 'team a', B: teamOf('B')?.name ?? 'team b' };
+    const cmds = parseVoice(text, players, placesFrom(layout, library), names);
+    // A spoken action with no name goes to the player being drawn, or the one picked with a circle.
+    let activeKey: string | undefined;
+    for (const g of gestures.current.values()) if (g.key) activeKey = g.key;
+    activeKey = activeKey ?? route?.key;
+    const resolve = (w?: VoicePlayer) => (w ? states.get(pkey(w.team, w.player)) : activeKey ? states.get(activeKey) : undefined);
+    if (!cmds.length) {
+      flash(`Heard “${text}” but didn't catch an action`);
+      return;
+    }
+    for (const c of cmds) {
+      if (c.kind === 'undo') undo();
+      else if (c.kind === 'nextBeat') nextBeat();
+      else if (c.kind === 'phase') goPhase(c.phase);
+      else if (c.kind === 'out') {
+        const st = resolve(c.who);
+        if (st?.alive) logOut(st, c.by ? { team: c.by.team, player: c.by.player } : recentAimAt(st));
+        else flash(`Heard “${text}”: who is out?`);
+      } else if (c.kind === 'penalty') {
+        const st = resolve(c.who);
+        if (st?.alive) logPenalty(st);
+        else flash(`Heard “${text}”: who got the penalty?`);
+      } else if (c.kind === 'shotBy') {
+        const lo = lastOut.current;
+        if (lo) {
+          patchEvent(lo.eventId, { by: { team: c.by.team, player: c.by.player }, cause: 'Shot' });
+          flash(`Shot by ${pname(c.by.team, c.by.player)}`);
+        }
+      } else if (c.kind === 'move') {
+        const st = resolve(c.who);
+        if (!st?.alive) {
+          flash(`Heard “${text}”: who went to ${c.to.name}?`);
+          continue;
+        }
+        // Stand just on the near side of the bunker, toward their own end.
+        const startLeft = teamSide(point, st.team) === 'left';
+        const [x, y] = clampF(c.to.x + (startLeft ? -3 : 3), c.to.y);
+        addEvents([{ id: newId(), phase: cur.phase, beat: cur.beat, kind: 'move', team: st.team, player: st.player, x, y, path: [st.x, st.y, x, y], shooting: c.shooting || undefined, staff }]);
+        flash(`${pname(st.team, st.player)} to ${c.to.name}`);
+      }
+    }
+  };
+
+  const toggleVoice = () => {
+    if (listeningRef.current) {
+      listeningRef.current = false;
+      setListening(false);
+      recRef.current?.stop();
+      return;
+    }
+    const r = makeRecognizer();
+    if (!r) {
+      flash('Voice entry needs Safari on iPad (iPadOS 14.5 or newer).');
+      return;
+    }
+    recRef.current = r;
+    r.onresult = (e) => {
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const res = e.results[i];
+        const t = res[0].transcript.trim();
+        setHeard(t);
+        if (res.isFinal && t) voiceHandler.current(t);
+      }
+    };
+    r.onerror = (e) => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        listeningRef.current = false;
+        setListening(false);
+        flash('Voice is blocked. Allow the microphone for this site in Settings, then try again.');
+      }
+    };
+    // Safari stops listening after a pause; start again while voice is on.
+    r.onend = () => {
+      if (listeningRef.current) {
+        try {
+          r.start();
+        } catch {
+          /* already starting */
+        }
+      }
+    };
+    listeningRef.current = true;
+    setListening(true);
+    setHeard('');
+    try {
+      r.start();
+    } catch {
+      /* ignore */
+    }
+  };
+
   if (!match || !point) return <div className="loading">Loading match…</div>;
 
   const s = score(match, pi);
@@ -703,9 +816,15 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
                   {cur.beat < maxBeat(point, cur.phase) ? 'Beat ' + (cur.beat + 1) + ' ▶' : '+ Next beat'}
                 </button>
                 <button className="btn" onClick={insertBeat} title="Insert a missed beat here">Insert</button>
+                {voiceSupported() && (
+                  <button className={'btn mic' + (listening ? ' on' : '')} onClick={toggleVoice} aria-label="Voice entry">
+                    {listening ? '● Listening' : '🎤 Voice'}
+                  </button>
+                )}
               </div>
             </div>
           )}
+          {listening && <div className="heard">{heard ? `“${heard}”` : 'Say things like “12 out, shot by 4”, “Ollie to snake 1”, “penalty on 7”, “next beat”'}</div>}
           {point.started && !point.done && (
             <div className="gesture-help">Drag: move · Hold, then drag: aim · Two fingers on a player: move and shoot · X: out · Star: penalty · Circle: pick, then trace route · Pinch open field: zoom</div>
           )}

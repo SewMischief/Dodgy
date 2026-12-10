@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import type Konva from 'konva';
 import { Arrow, Circle, Group, Line } from 'react-konva';
 import type { BunkerType, Layout } from '../lib/types';
@@ -39,7 +39,10 @@ interface Props {
   colors: Record<TeamKey, string>;
 }
 
-const Replay = forwardRef<Konva.Stage, Props>(function Replay({ match, tour, layout, library, colors }, stageRef) {
+const Replay = forwardRef<Konva.Stage | null, Props>(function Replay({ match, tour, layout, library, colors }, stageRef) {
+  const localStage = useRef<Konva.Stage>(null);
+  useImperativeHandle(stageRef, () => localStage.current as Konva.Stage, []);
+  const [gif, setGif] = useState<number | null>(null);
   const done = match.points.map((p, i) => ({ p, i })).filter((x) => x.p.started);
   const [pi, setPi] = useState(done.length ? done[0].i : 0);
   const [t, setT] = useState(0);
@@ -78,6 +81,66 @@ const Replay = forwardRef<Konva.Stage, Props>(function Replay({ match, tour, lay
     raf.current = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf.current);
   }, [playing, speed, steps.length]);
+
+  /** Step through the point frame by frame and save it as an animated GIF. */
+  const makeGif = async () => {
+    const stage = localStage.current;
+    if (!stage || !steps.length) return;
+    setPlaying(false);
+    setGif(0);
+    const { GIFEncoder, quantize, applyPalette } = await import('gifenc');
+    const enc = GIFEncoder();
+    const perBeat = 8;
+    const total = steps.length * perBeat;
+    const pad = 3 * fit.scale;
+    const box = { x: Math.max(0, fit.ox - pad), y: Math.max(0, fit.oy - pad), width: Math.min(fit.w, 150 * fit.scale + pad * 2), height: Math.min(fit.h, 120 * fit.scale + pad * 2) };
+    const pixelRatio = Math.min(2, 640 / box.width);
+    const frame = () => new Promise<void>((res) => requestAnimationFrame(() => requestAnimationFrame(() => res())));
+    for (let f = 0; f <= total; f++) {
+      setT(f / perBeat);
+      await frame();
+      const c = stage.toCanvas({ ...box, pixelRatio });
+      const ctx = c.getContext('2d')!;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      const st = steps[Math.min(steps.length - 1, Math.floor(f / perBeat))];
+      const label = `${teamName('A')} v ${teamName('B')} · Point ${pi + 1} · ${PHASES[st.phase]}, beat ${st.beat}`;
+      ctx.font = `bold ${Math.round(c.width / 40)}px -apple-system, system-ui, Helvetica, Arial, sans-serif`;
+      const tw = ctx.measureText(label).width;
+      ctx.fillStyle = 'rgba(0,0,0,0.65)';
+      ctx.fillRect(8, 8, tw + 20, c.width / 40 + 14);
+      ctx.fillStyle = '#ffffff';
+      ctx.textBaseline = 'top';
+      ctx.fillText(label, 18, 15);
+      const { data, width, height } = ctx.getImageData(0, 0, c.width, c.height);
+      const palette = quantize(data, 128);
+      const index = applyPalette(data, palette);
+      const end = f === total || f % perBeat === 0;
+      enc.writeFrame(index, width, height, { palette, delay: f === total ? 2000 : end ? 300 : 90 });
+      if (f % 4 === 0) setGif(Math.round((f / total) * 100));
+    }
+    enc.finish();
+    const bytes = enc.bytes();
+    const name = `${(teamName('A') + '-v-' + teamName('B')).replace(/[^\w-]+/g, '-')}-point-${pi + 1}.gif`;
+    const file = new File([bytes.slice().buffer as ArrayBuffer], name, { type: 'image/gif' });
+    setGif(null);
+    const nav = navigator as Navigator & { canShare?: (d: unknown) => boolean };
+    if (nav.canShare && nav.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: name });
+        return;
+      } catch {
+        /* fall back to download */
+      }
+    }
+    const url = URL.createObjectURL(file);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  };
 
   if (!p) return <p className="muted pad">No points logged in this match yet.</p>;
 
@@ -122,10 +185,14 @@ const Replay = forwardRef<Konva.Stage, Props>(function Replay({ match, tour, lay
           </button>
         ))}
         <span className="muted">{step ? `${PHASES[step.phase]}, beat ${step.beat}` : ''}</span>
+        <span className="spacer" />
+        <button className="btn" disabled={gif !== null} onClick={() => void makeGif()}>
+          {gif !== null ? `Making GIF ${gif}%` : 'Save as GIF'}
+        </button>
       </div>
       <input className="scrub" type="range" min={0} max={steps.length} step={0.01} value={t} onChange={(e) => { setPlaying(false); setT(Number(e.target.value)); }} />
       <div className="replay-field" ref={wrapRef}>
-        <FieldView ref={stageRef} fit={fit} layout={layout} library={library}>
+        <FieldView ref={localStage} fit={fit} layout={layout} library={library}>
           {evs
             .filter((e) => e.kind === 'aim')
             .map((e) => (
