@@ -6,11 +6,12 @@ export const GRID = 10;
 
 export type ShapeKind =
   | 'cylinder' // can, pin
-  | 'box' // small brick, giant brick, snake beam, cakes
+  | 'box' // small brick, giant brick
+  | 'beam' // snake beam (a long tube)
   | 'wing' // wedge, mini wedge (fin-like, tall at one end)
   | 'giantwedge' // block with a 45 degree ramp at one end
   | 'triangle' // dorito, baby dorito (three-sided pyramid)
-  | 'triprism' // tall cake (three-sided column with rounded edges)
+  | 'triprism' // cake, tall cake (three-sided column with rounded edges, like a slice)
   | 'plus' // clover
   | 'pyramid' // temple, maya temple (sloped sides, flat top)
   | 'startbase';
@@ -74,6 +75,8 @@ export interface Settings {
   mirror: boolean;
   snapStep: number; // feet
   showCodes: boolean;
+  /** 2D only: color each bunker type differently instead of the NXL red with blue tops. */
+  colorByType: boolean;
   eyeHeight: number; // feet
   shadows: boolean;
 }
@@ -83,6 +86,7 @@ export const DEFAULT_SETTINGS: Settings = {
   mirror: true,
   snapStep: 5,
   showCodes: true,
+  colorByType: false,
   eyeHeight: 5.5,
   shadows: false,
 };

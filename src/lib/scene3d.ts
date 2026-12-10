@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import type { BunkerType, Layout, Orientation, PlacedBunker } from './types';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
-import { sideProfile, trianglePts, typeById } from './library';
+import { NXL_BLUE, NXL_RED, sideProfile, trianglePts, typeById } from './library';
 
 // 3D world: 1 unit = 1 foot. Field center at the origin. Field x -> world x, field y -> world z.
 export const toWorld = (x: number, y: number) => new THREE.Vector3(x - FIELD_LENGTH / 2, 0, y - FIELD_WIDTH / 2);
@@ -12,16 +12,17 @@ const EDGE = 0.35; // how rounded the inflatable edges are, in feet
 
 function latheCylinder(r: number, h: number): THREE.BufferGeometry {
   const e = Math.min(EDGE, r * 0.3, h * 0.3);
+  // Cans have a soft domed top, like the renders.
+  const dome = Math.min(r * 0.55, h * 0.3);
   const pts: THREE.Vector2[] = [new THREE.Vector2(0, 0)];
-  const arc = (cx: number, cy: number, a0: number, a1: number) => {
-    for (let i = 0; i <= 6; i++) {
-      const a = a0 + ((a1 - a0) * i) / 6;
-      pts.push(new THREE.Vector2(cx + Math.cos(a) * e, cy + Math.sin(a) * e));
-    }
-  };
-  arc(r - e, e, -Math.PI / 2, 0);
-  arc(r - e, h - e, 0, Math.PI / 2);
-  pts.push(new THREE.Vector2(0, h));
+  for (let i = 0; i <= 6; i++) {
+    const a = -Math.PI / 2 + (Math.PI / 2) * (i / 6);
+    pts.push(new THREE.Vector2(r - e + Math.cos(a) * e, e + Math.sin(a) * e));
+  }
+  for (let i = 0; i <= 12; i++) {
+    const a = (Math.PI / 2) * (i / 12);
+    pts.push(new THREE.Vector2(Math.cos(a) * r, h - dome + Math.sin(a) * dome));
+  }
   return new THREE.LatheGeometry(pts, 48);
 }
 
@@ -49,6 +50,13 @@ function baseGeometry(t: BunkerType): THREE.BufferGeometry {
   switch (t.shape) {
     case 'cylinder':
       return latheCylinder(t.length / 2, t.height);
+    case 'beam': {
+      // A long tube with rounded ends.
+      const r = Math.min(t.height, t.width) / 2;
+      const g = new THREE.CapsuleGeometry(r, Math.max(0.1, t.length - 2 * r), 8, 24);
+      g.rotateZ(Math.PI / 2);
+      return g;
+    }
     case 'box':
     case 'startbase':
       // Cakes are puffy, so they get rounder edges.
@@ -81,7 +89,7 @@ function baseGeometry(t: BunkerType): THREE.BufferGeometry {
     case 'pyramid': {
       const base = t.length / Math.SQRT2;
       const top = (t.topSize ?? t.length * 0.5) / Math.SQRT2;
-      const g = new THREE.CylinderGeometry(top, base, t.height, 4, 1).toNonIndexed();
+      const g = new THREE.CylinderGeometry(top, base, t.height, 4, 10).toNonIndexed();
       g.rotateY(Math.PI / 4);
       g.computeVertexNormals();
       return g;
@@ -120,13 +128,51 @@ export function bunkerGeometry(t: BunkerType, o: Orientation): THREE.BufferGeome
   return g;
 }
 
-function bunkerMaterial(color: string): THREE.Material {
+const RED = new THREE.Color(NXL_RED);
+const BLUE = new THREE.Color(NXL_BLUE);
+const WHITE = new THREE.Color('#f2f2f2');
+
+/** Paints the bunker red with a blue top, face by face, like the NXL renders. */
+function paint(g: THREE.BufferGeometry, t: BunkerType, o: Orientation): THREE.BufferGeometry {
+  const geo = g.index ? g.toNonIndexed() : g;
+  const pos = geo.getAttribute('position');
+  const n = pos.count;
+  const colors = new Float32Array(n * 3);
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox!;
+  const H = bb.max.y - bb.min.y;
+  const capY = bb.max.y - Math.min(0.9, H * 0.16);
+  for (let i = 0; i < n; i += 3) {
+    let c = RED;
+    const ys = [pos.getY(i), pos.getY(i + 1), pos.getY(i + 2)];
+    const xs = [pos.getX(i), pos.getX(i + 1), pos.getX(i + 2)];
+    const cy = (ys[0] + ys[1] + ys[2]) / 3;
+    if (t.shape === 'startbase') c = WHITE;
+    else if (t.shape === 'beam') {
+      const cx = (xs[0] + xs[1] + xs[2]) / 3;
+      if (Math.abs(cx) > t.length / 2 - t.height * 0.35) c = BLUE;
+    } else if (t.shape === 'triangle') {
+      // One blue face on doritos.
+      if (i >= 3 && i < 6) c = BLUE;
+    } else if (o === 'upright' && Math.min(...ys) >= capY - 1e-6) c = BLUE;
+    else if (o !== 'upright' && cy >= capY) c = BLUE;
+    for (let k = 0; k < 3; k++) {
+      colors[(i + k) * 3] = c.r;
+      colors[(i + k) * 3 + 1] = c.g;
+      colors[(i + k) * 3 + 2] = c.b;
+    }
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return geo;
+}
+
+function bunkerMaterial(): THREE.Material {
   // Inflatable vinyl: fairly smooth with a soft sheen.
-  return new THREE.MeshPhysicalMaterial({ color, roughness: 0.48, metalness: 0, clearcoat: 0.15, clearcoatRoughness: 0.5 });
+  return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, envMapIntensity: 0.5 });
 }
 
 export function placeBunker(b: Pick<PlacedBunker, 'x' | 'y' | 'rot' | 'orientation' | 'flip'>, t: BunkerType): THREE.Mesh {
-  const mesh = new THREE.Mesh(bunkerGeometry(t, b.orientation), bunkerMaterial(t.color));
+  const mesh = new THREE.Mesh(paint(bunkerGeometry(t, b.orientation), t, b.orientation), bunkerMaterial());
   const p = toWorld(b.x, b.y);
   mesh.position.set(p.x, 0, p.z);
   mesh.rotation.y = (-b.rot * Math.PI) / 180;
@@ -160,6 +206,82 @@ function grassTexture(stripes: boolean): THREE.CanvasTexture {
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
+  return tex;
+}
+
+const FIELD_PAD = 10; // feet of turf drawn around the lines
+
+/** One big painted texture for the field: stripes, grass grain, grid lines and numbers. */
+function fieldTexture(renderer: THREE.WebGLRenderer): THREE.CanvasTexture {
+  const PX = 16; // pixels per foot
+  const W = (FIELD_LENGTH + FIELD_PAD * 2) * PX;
+  const H = (FIELD_WIDTH + FIELD_PAD * 2) * PX;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = '#2f6e24';
+  ctx.fillRect(0, 0, W, H);
+  const fx = (x: number) => (x + FIELD_PAD) * PX;
+  const fy = (y: number) => (y + FIELD_PAD) * PX;
+  // Mowing stripes every 10 ft.
+  for (let x = -FIELD_PAD; x < FIELD_LENGTH + FIELD_PAD; x += 10) {
+    if (Math.floor(x / 10) % 2 === 0) {
+      ctx.fillStyle = 'rgba(255,255,255,0.05)';
+      ctx.fillRect(fx(x), 0, 10 * PX, H);
+    }
+  }
+  // Grass grain.
+  const img = ctx.getImageData(0, 0, W, H);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const n = (Math.random() - 0.5) * 34;
+    d[i] += n * 0.5;
+    d[i + 1] += n;
+    d[i + 2] += n * 0.35;
+  }
+  ctx.putImageData(img, 0, 0);
+  // Grid and boundary.
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+  ctx.lineWidth = 0.22 * PX;
+  ctx.beginPath();
+  for (let x = 10; x < FIELD_LENGTH; x += 10) {
+    ctx.moveTo(fx(x), fy(0));
+    ctx.lineTo(fx(x), fy(FIELD_WIDTH));
+  }
+  for (let y = 10; y < FIELD_WIDTH; y += 10) {
+    ctx.moveTo(fx(0), fy(y));
+    ctx.lineTo(fx(FIELD_LENGTH), fy(y));
+  }
+  ctx.stroke();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 0.4 * PX;
+  ctx.strokeRect(fx(0), fy(0), FIELD_LENGTH * PX, FIELD_WIDTH * PX);
+  ctx.beginPath();
+  ctx.moveTo(fx(FIELD_LENGTH / 2), fy(0));
+  ctx.lineTo(fx(FIELD_LENGTH / 2), fy(FIELD_WIDTH));
+  ctx.stroke();
+  // Numbers along both sidelines, readable from that sideline.
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const label = (text: string, x: number, y: number, flip: boolean, size: number) => {
+    ctx.save();
+    ctx.translate(fx(x), fy(y));
+    if (flip) ctx.rotate(Math.PI);
+    ctx.font = `italic 600 ${size * PX}px Georgia, 'Times New Roman', serif`;
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
+  };
+  for (let x = 10; x < FIELD_LENGTH; x += 10) {
+    label(String(x), x, FIELD_WIDTH - 5, false, 3.2);
+    label(String(FIELD_LENGTH - x), x, 5, true, 3.2);
+  }
+  label('75', FIELD_LENGTH / 2, FIELD_WIDTH - 5, false, 4.2);
+  label('75', FIELD_LENGTH / 2, 5, true, 4.2);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   return tex;
 }
 
@@ -245,7 +367,7 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
   track(env);
   track(pmrem);
 
-  const sun = new THREE.DirectionalLight(0xfff1dd, 2.2);
+  const sun = new THREE.DirectionalLight(0xfff1dd, 1.9);
   sun.position.copy(sunDir).multiplyScalar(200);
   sun.target.position.set(0, 0, 0);
   sun.shadow.mapSize.set(2048, 2048);
@@ -272,34 +394,18 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
   outer.receiveShadow = true;
   scene.add(outer);
 
-  const fieldTex = track(grassTexture(true));
-  fieldTex.repeat.set(FIELD_LENGTH / 20, FIELD_WIDTH / 20);
-  const field = new THREE.Mesh(track(new THREE.PlaneGeometry(FIELD_LENGTH + 20, FIELD_WIDTH + 20)), track(new THREE.MeshStandardMaterial({ map: fieldTex, roughness: 0.95 })));
+  // The field: mown turf with the 10 ft grid and numbers painted on, like the layout renders.
+  const fieldTex = track(fieldTexture(renderer));
+  const field = new THREE.Mesh(track(new THREE.PlaneGeometry(FIELD_LENGTH + FIELD_PAD * 2, FIELD_WIDTH + FIELD_PAD * 2)), track(new THREE.MeshStandardMaterial({ map: fieldTex, roughness: 0.95 })));
   field.rotation.x = -Math.PI / 2;
   field.receiveShadow = true;
   scene.add(field);
-
-  // White boundary lines and the center line.
-  const lineMat = track(new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.9 }));
-  const addLine = (x: number, z: number, w: number, d: number) => {
-    const m = new THREE.Mesh(track(new THREE.PlaneGeometry(w, d)), lineMat);
-    m.rotation.x = -Math.PI / 2;
-    m.position.set(x, 0.02, z);
-    m.receiveShadow = true;
-    scene.add(m);
-  };
-  const lw = 0.35;
-  addLine(0, -FIELD_WIDTH / 2, FIELD_LENGTH, lw);
-  addLine(0, FIELD_WIDTH / 2, FIELD_LENGTH, lw);
-  addLine(-FIELD_LENGTH / 2, 0, lw, FIELD_WIDTH);
-  addLine(FIELD_LENGTH / 2, 0, lw, FIELD_WIDTH);
-  addLine(0, 0, lw * 0.8, FIELD_WIDTH);
 
   // Safety netting around the field on poles (placement is a guess: 10 ft outside the lines).
   const netTex = track(netTexture());
   const netH = 18;
   const gap = 10;
-  const netMat = track(new THREE.MeshBasicMaterial({ map: netTex, transparent: true, side: THREE.DoubleSide, depthWrite: false, color: 0x222222 }));
+  const netMat = track(new THREE.MeshBasicMaterial({ map: netTex, transparent: true, side: THREE.DoubleSide, depthWrite: false, color: 0x1d3a22 }));
   const poleMat = track(new THREE.MeshStandardMaterial({ color: 0x555a60, roughness: 0.6, metalness: 0.4 }));
   const poleGeo = track(new THREE.CylinderGeometry(0.2, 0.2, netH, 8));
   const W = FIELD_LENGTH + gap * 2;

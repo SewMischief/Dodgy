@@ -13,13 +13,17 @@ export const DEFAULT_LIBRARY: BunkerType[] = [
   { id: 'clover', name: 'Clover', standard: 'Giant plus', code: 'GP', shape: 'plus', length: 12, width: 4, height: 5, orientations: ['upright'], color: '#3d9a4f', guesses: ['length', 'width', 'height'] },
   { id: 'dorito', name: 'Dorito', standard: 'Medium dorito', code: 'MD', shape: 'triangle', length: 6.56, width: 6.56, height: 6.56, orientations: ['upright'], color: '#f0b323', guesses: [], note: 'Maker chart: 2 x 2 x 2 m. Three-sided pyramid' },
   { id: 'babydorito', name: 'Baby Dorito', standard: 'Small dorito', code: 'SD', shape: 'triangle', length: 3.28, width: 3.28, height: 4.92, orientations: ['upright'], color: '#f5cf5a', guesses: [], note: 'Maker chart: 1 x 1 x 1.5 m' },
-  { id: 'snake', name: 'Snake beam', standard: 'Snake beam', code: 'SB', shape: 'box', length: 10, width: 2, height: 2, orientations: ['upright'], color: '#222831', guesses: ['width', 'height'], note: 'Height somewhere between 20 and 30 inches' },
+  { id: 'snake', name: 'Snake beam', standard: 'Snake beam', code: 'SB', shape: 'beam', length: 10, width: 2, height: 2, orientations: ['upright'], color: '#222831', guesses: ['width', 'height'], note: 'Height somewhere between 20 and 30 inches' },
   { id: 'temple', name: 'Temple', standard: 'Temple', code: 'T', shape: 'pyramid', length: 5, width: 5, height: 5, topSize: 3, orientations: ['upright'], color: '#8a3fc1', guesses: ['length', 'width', 'shape'] },
   { id: 'maya', name: 'Maya temple', standard: 'Maya temple', code: 'MT', shape: 'pyramid', length: 5.5, width: 5.5, height: 9, topSize: 2.5, orientations: ['upright'], color: '#6b2fa0', guesses: ['length', 'width'], note: 'Sides slope inward toward the top' },
-  { id: 'cake', name: 'Cake', standard: 'Small cake', code: 'Ck', shape: 'box', length: 3.28, width: 3.28, height: 3.94, orientations: ['upright'], color: '#e05a8a', guesses: [], note: 'Maker chart: 1 x 1 x 1.2 m (3.9 ft tall). You said 3 ft earlier, so check this one' },
+  { id: 'cake', name: 'Cake', standard: 'Small cake', code: 'Ck', shape: 'triprism', length: 3.28, width: 3.28, height: 3.94, orientations: ['upright'], color: '#e05a8a', guesses: [], note: 'Maker chart: 1 x 1 x 1.2 m (3.9 ft tall). You said 3 ft earlier, so check this one. Three-sided like the tall cake (World Cup 2021 diagram)' },
   { id: 'tallcake', name: 'Tall cake', standard: 'Tall cake', code: 'TCK', shape: 'triprism', length: 3.28, width: 3.28, height: 4.92, orientations: ['upright'], color: '#c23e72', guesses: ['shape'], note: 'Maker chart: 1 x 1 x 1.5 m. Photo shows a three-sided column' },
   { id: 'startbase', name: 'Start base', standard: 'Start base', code: 'SB0', shape: 'startbase', length: 6.6, width: 3.9, height: 3, orientations: ['upright'], color: '#f2f2f2', guesses: ['height'], note: '2 by 1.2 m, long side along the back line' },
 ];
+
+// The NXL look from the layout renders: red bunkers with blue tops.
+export const NXL_RED = '#d8261c';
+export const NXL_BLUE = '#2a6fe0';
 
 export const ORIENTATION_LABEL: Record<Orientation, string> = {
   upright: 'Upright',

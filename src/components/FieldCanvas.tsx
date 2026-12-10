@@ -4,7 +4,7 @@ import { Circle, Group, Layer, Line, Rect, Stage, Text, Transformer } from 'reac
 import type { KonvaEventObject } from 'konva/lib/Node';
 import type { BunkerType, Layout, PlacedBunker, Settings, Zone } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
-import { footprint, footprintRadius, sideProfile, typeById } from '../lib/library';
+import { NXL_BLUE, NXL_RED, footprint, footprintRadius, sideProfile, typeById } from '../lib/library';
 import { clampToField, normRot, snapValue } from '../lib/edit';
 
 Konva.hitOnDragEnabled = true;
@@ -346,17 +346,20 @@ function FieldLines() {
     lines.push(<Line key={'y' + y} points={[0, y, FIELD_LENGTH, y]} stroke="#ffffff40" strokeWidth={0.18} listening={false} />);
   }
   const labels = [];
-  for (let x = 0; x <= FIELD_LENGTH; x += GRID) {
-    // Feet from the nearest back line.
-    labels.push(<CenteredText key={'lx' + x} text={String(Math.min(x, FIELD_LENGTH - x))} x={x} y={-4.6} size={2.4} color="#ffffff90" />);
+  // Numbered like the NXL layout diagrams: feet from the left back line along the top, and down the side.
+  for (let x = GRID; x < FIELD_LENGTH; x += GRID) {
+    labels.push(<CenteredText key={'lx' + x} text={String(x)} x={x} y={-4.6} size={2.4} color="#ffffff90" />);
+  }
+  for (let y = GRID; y < FIELD_WIDTH; y += GRID) {
+    labels.push(<CenteredText key={'ly' + y} text={String(y)} x={-3.6} y={y - 1.2} size={2.2} color="#ffffff70" />);
   }
   const mid = FIELD_LENGTH / 2;
   return (
     <Group listening={false}>
       {lines}
-      {/* The 50: center line, which falls in the middle of a grid square on a 150 ft field. */}
+      {/* The center line at 75 ft (the 50), which falls in the middle of a grid square. */}
       <Line points={[mid, 0, mid, FIELD_WIDTH]} stroke="#ffffffd0" strokeWidth={0.45} dash={[2, 1.2]} />
-      <CenteredText text="50" x={mid} y={-4.6} size={2.6} color="#ffffff" bold />
+      <CenteredText text="75" x={mid} y={-4.8} size={2.8} color="#ffffff" bold />
       <Rect x={0} y={0} width={FIELD_LENGTH} height={FIELD_WIDTH} stroke="#ffffff" strokeWidth={0.5} />
       {labels}
     </Group>
@@ -392,6 +395,7 @@ function BunkerShape({
   onChange: (patch: Partial<PlacedBunker>, final: boolean) => void;
 }) {
   const f = footprint(t, b.orientation);
+  const fill = settings.colorByType ? t.color : t.shape === 'startbase' ? '#f4f4f4' : NXL_RED;
   const stroke = isTwin ? '#ffd24a' : '#0a0a0acc';
   const strokeWidth = isTwin ? 0.45 : 0.22;
   const dash = b.orientation === 'lying' ? [0.8, 0.5] : undefined;
@@ -425,15 +429,36 @@ function BunkerShape({
       onClick={onSelect}
     >
       {f.kind === 'circle' ? (
-        <Circle radius={f.r} fill={t.color} stroke={stroke} strokeWidth={strokeWidth} hitStrokeWidth={2} />
+        <Circle radius={f.r} fill={fill} stroke={stroke} strokeWidth={strokeWidth} hitStrokeWidth={2} />
       ) : (
-        <Line points={f.pts} closed fill={t.color} stroke={stroke} strokeWidth={strokeWidth} dash={dash} lineJoin="round" hitStrokeWidth={2} />
+        <Line points={f.pts} closed fill={fill} stroke={stroke} strokeWidth={strokeWidth} dash={dash} lineJoin="round" hitStrokeWidth={2} />
       )}
+      {!settings.colorByType && <TopCap t={t} b={b} />}
       <DirectionMark t={t} b={b} />
       {/* Bigger invisible hit area so small bunkers are easy to grab with a finger. */}
       <Circle radius={Math.max(2.5, footprintRadius(t, b.orientation))} fill="transparent" />
     </Group>
   );
+}
+
+/** Blue top seen from above, like the NXL diagrams. */
+function TopCap({ t, b }: { t: BunkerType; b: PlacedBunker }) {
+  if (b.orientation !== 'upright') return null;
+  const f = footprint(t, 'upright');
+  if (t.shape === 'triangle') {
+    // Dorito: edges running up to the peak.
+    const p = f.kind === 'poly' ? f.pts : [];
+    return <Line points={[p[0], p[1], 0, 0, p[2], p[3], 0, 0, p[4], p[5]]} stroke="#00000055" strokeWidth={0.18} listening={false} />;
+  }
+  if (t.shape === 'beam') return null;
+  if (t.shape === 'pyramid') {
+    const sz = t.topSize ?? t.length / 2;
+    return <Rect x={-sz / 2} y={-sz / 2} width={sz} height={sz} fill={NXL_BLUE} cornerRadius={0.3} listening={false} />;
+  }
+  const k = 0.68;
+  if (f.kind === 'circle') return <Circle radius={f.r * k} fill={NXL_BLUE} listening={false} />;
+  if (t.shape === 'wing' || t.shape === 'giantwedge') return null;
+  return <Line points={f.pts.map((v) => v * k)} closed fill={NXL_BLUE} lineJoin="round" listening={false} />;
 }
 
 /** Shows which end is tall on wedges and the giant wedge, and marks a giant brick on end. */

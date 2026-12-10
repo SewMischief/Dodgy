@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { BunkerType, Layout, Settings } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { buildFieldScene, toWorld } from '../lib/scene3d';
-import { footprintRadius, typeById } from '../lib/library';
+import { NXL_RED, footprintRadius, typeById } from '../lib/library';
 
 interface Props {
   layout: Layout;
@@ -49,8 +49,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       return;
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.8;
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 0.85;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     host.appendChild(renderer.domElement);
     renderer.domElement.style.touchAction = 'none';
@@ -152,7 +152,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       for (const b of layout.bunkers) {
         const t = typeById(library, b.typeId);
         if (!t) continue;
-        mctx.fillStyle = t.color;
+        mctx.fillStyle = t.shape === 'startbase' ? '#eee' : NXL_RED;
         mctx.beginPath();
         mctx.arc(b.x * k, b.y * k, Math.max(1.5, footprintRadius(t, b.orientation) * k * 0.8), 0, Math.PI * 2);
         mctx.fill();

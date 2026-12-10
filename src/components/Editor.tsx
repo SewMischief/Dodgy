@@ -229,7 +229,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         <aside className="tray" aria-label="Bunkers">
           {trayTypes.map((t) => (
             <button key={t.id} className="tray-item" onPointerDown={(e) => onTrayDown(e, t.id)} title={t.standard}>
-              <BunkerIcon t={t} size={40} />
+              <BunkerIcon t={t} size={40} byType={settings.colorByType} />
               <span>{t.name}</span>
             </button>
           ))}
@@ -254,7 +254,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           {selBunker && selType && (
             <div className="inspector">
               <div className="row gap-s wrap">
-                <BunkerIcon t={selType} o={selBunker.orientation} size={36} />
+                <BunkerIcon t={selType} o={selBunker.orientation} size={36} byType={settings.colorByType} />
                 <input
                   className="text-input slim"
                   placeholder={`Name it (e.g. Viper) · ${selType.name}`}
@@ -402,6 +402,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                 <option value={5}>5 ft (half a grid square)</option>
                 <option value={10}>10 ft (grid lines)</option>
               </select>
+            </label>
+            <label className="menu-row">
+              <span>Color each bunker type differently (2D)</span>
+              <input type="checkbox" checked={settings.colorByType} onChange={(e) => onSettings({ colorByType: e.target.checked })} />
             </label>
             <label className="menu-row">
               <span>Show bunker codes</span>
