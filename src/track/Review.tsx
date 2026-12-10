@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import PageTools from '../components/PageTools';
 import type Konva from 'konva';
 import type { BunkerType, Layout } from '../lib/types';
 import { loadLayout } from '../lib/store';
@@ -129,6 +130,7 @@ export default function Review({ library, prefs, startMatch, onBack }: Props) {
         <span className="muted small">
           {stats.matches} match{stats.matches === 1 ? '' : 'es'} · {stats.points} team-points counted
         </span>
+        <PageTools page="track" />
       </header>
 
       <div className="filters">

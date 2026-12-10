@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
-import { look } from '../lib/look';
+import { familyIndex, look, tint } from '../lib/look';
 import Konva from 'konva';
-import { Arrow, Circle, Group, Layer, Line, Rect, Stage, Text, Transformer } from 'react-konva';
+import { Arrow, Circle, Ellipse, Group, Layer, Line, Rect, Stage, Text, Transformer } from 'react-konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import type { BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Settings, Zone } from '../lib/types';
 import { LAYERS, layerInfo, layerShown, marksOf } from '../lib/marks';
@@ -457,9 +457,13 @@ function BunkerShape({
   onChange: (patch: Partial<PlacedBunker>, final: boolean) => void;
 }) {
   const f = footprint(t, b.orientation);
-  const fill = settings.colorByType ? t.color : t.shape === 'startbase' ? '#f4f4f4' : palette.body;
+  const toon = look.cartoon && !settings.colorByType && t.shape !== 'startbase';
+  const fill = settings.colorByType ? t.color : t.shape === 'startbase' ? '#f4f4f4' : toon ? look.family[familyIndex(t.shape)] : palette.body;
+  const cap = toon ? tint(fill, 0.45) : palette.cap;
   const stroke = isTwin ? '#ffd24a' : look.bunkerStroke2d;
-  const strokeWidth = isTwin ? 0.45 : 0.22;
+  const strokeWidth = isTwin ? 0.45 : toon ? 0.42 : 0.22;
+  // Cartoon themes: a little sticker shadow under each bunker.
+  const shadow = toon ? { shadowColor: look.ink, shadowOffsetX: 0.35, shadowOffsetY: 0.45, shadowOpacity: 0.35, shadowBlur: 0 } : {};
   const dash = b.orientation === 'lying' ? [0.8, 0.5] : undefined;
 
   const handleDrag = (e: KonvaEventObject<DragEvent>, final: boolean) => {
@@ -488,11 +492,12 @@ function BunkerShape({
       onClick={onSelect}
     >
       {f.kind === 'circle' ? (
-        <Circle radius={f.r} fill={fill} stroke={stroke} strokeWidth={strokeWidth} hitStrokeWidth={2} />
+        <Circle radius={f.r} fill={fill} stroke={stroke} strokeWidth={strokeWidth} hitStrokeWidth={2} {...shadow} />
       ) : (
-        <Line points={f.pts} closed fill={fill} stroke={stroke} strokeWidth={strokeWidth} dash={dash} lineJoin="round" hitStrokeWidth={2} />
+        <Line points={f.pts} closed fill={fill} stroke={stroke} strokeWidth={strokeWidth} dash={dash} lineJoin="round" hitStrokeWidth={2} {...shadow} />
       )}
-      {!settings.colorByType && <TopCap t={t} b={b} />}
+      {!settings.colorByType && <TopCap t={t} b={b} cap={cap} />}
+      {toon && <Shine f={f} />}
       <DirectionMark t={t} b={b} />
       {/* Bigger invisible hit area so small bunkers are easy to grab with a finger. */}
       <Circle radius={Math.max(2.5, footprintRadius(t, b.orientation))} fill="transparent" />
@@ -501,7 +506,21 @@ function BunkerShape({
 }
 
 /** Blue top seen from above, like the NXL diagrams. */
-function TopCap({ t, b }: { t: BunkerType; b: PlacedBunker }) {
+/** Cartoon shine: a soft white highlight near one corner. */
+function Shine({ f }: { f: ReturnType<typeof footprint> }) {
+  if (f.kind === 'circle') return <Circle x={-f.r * 0.4} y={-f.r * 0.4} radius={f.r * 0.22} fill="#ffffff" opacity={0.55} listening={false} />;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let i = 0; i < f.pts.length; i += 2) {
+    x0 = Math.min(x0, f.pts[i]);
+    x1 = Math.max(x1, f.pts[i]);
+    y0 = Math.min(y0, f.pts[i + 1]);
+    y1 = Math.max(y1, f.pts[i + 1]);
+  }
+  const r = Math.min(x1 - x0, y1 - y0) * 0.14;
+  return <Ellipse x={x0 * 0.55} y={y0 * 0.55} radiusX={r * 1.4} radiusY={r * 0.8} rotation={-30} fill="#ffffff" opacity={0.5} listening={false} />;
+}
+
+function TopCap({ t, b, cap }: { t: BunkerType; b: PlacedBunker; cap: string }) {
   if (b.orientation !== 'upright' || t.plain) return null;
   const f = footprint(t, 'upright');
   if (t.shape === 'triangle') {
@@ -512,12 +531,12 @@ function TopCap({ t, b }: { t: BunkerType; b: PlacedBunker }) {
   if (t.shape === 'beam') return null;
   if (t.shape === 'pyramid') {
     const sz = t.topSize ?? t.length / 2;
-    return <Rect x={-sz / 2} y={-sz / 2} width={sz} height={sz} fill={palette.cap} cornerRadius={0.3} listening={false} />;
+    return <Rect x={-sz / 2} y={-sz / 2} width={sz} height={sz} fill={cap} cornerRadius={0.3} listening={false} />;
   }
   const k = 0.68;
-  if (f.kind === 'circle') return <Circle radius={f.r * k} fill={palette.cap} listening={false} />;
+  if (f.kind === 'circle') return <Circle radius={f.r * k} fill={cap} listening={false} />;
   if (t.shape === 'wing' || t.shape === 'giantwedge') return null;
-  return <Line points={f.pts.map((v) => v * k)} closed fill={palette.cap} lineJoin="round" listening={false} />;
+  return <Line points={f.pts.map((v) => v * k)} closed fill={cap} lineJoin="round" listening={false} />;
 }
 
 /** Shows which end is tall on wedges and the giant wedge, and marks a giant brick on end. */

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Layout, ViewStyle } from '../lib/types';
-import LookButton from './LookButton';
+import type { Layout } from '../lib/types';
+import PageTools from './PageTools';
 import { deleteLayout, listLayouts, loadLayout, newId, saveLayout, type LayoutSummary } from '../lib/store';
 import { codeToLayout } from '../lib/share';
 import { Confirm, Sheet, TextPrompt } from './Sheet';
@@ -10,15 +10,11 @@ export default function Home({
   onLibrary,
   onTrack,
   onRules,
-  viewStyle,
-  onViewStyle,
 }: {
   onOpen: (id: string) => void;
   onLibrary: () => void;
   onTrack?: () => void;
   onRules: () => void;
-  viewStyle?: ViewStyle;
-  onViewStyle: (v: ViewStyle) => void;
 }) {
   const [items, setItems] = useState<LayoutSummary[]>([]);
   const [creating, setCreating] = useState(false);
@@ -70,7 +66,7 @@ export default function Home({
         </div>
         <div className="row gap">
           {onTrack && <button className="btn accent" onClick={onTrack}>Matches &amp; stats</button>}
-          <LookButton value={viewStyle} onChange={onViewStyle} />
+          <PageTools page="home" />
           <button className="btn" onClick={onRules}>Rulebook</button>
           <button className="btn" onClick={onLibrary}>Bunker library</button>
           <button className="btn" onClick={() => setImporting(true)}>Import</button>

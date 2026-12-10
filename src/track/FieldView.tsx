@@ -1,4 +1,5 @@
 import { forwardRef, useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { look } from '../lib/look';
 import Konva from 'konva';
 import { Circle, Group, Layer, Line, Rect, Stage, Text } from 'react-konva';
 import type { BunkerType, Layout } from '../lib/types';
@@ -53,9 +54,9 @@ const FieldView = forwardRef<Konva.Stage, Props>(function FieldView({ fit, layou
   return (
     <Stage ref={ref} width={fit.w} height={fit.h} listening={false}>
       <Layer listening={false}>
-        <Rect x={0} y={0} width={fit.w} height={fit.h} fill="#0f2a1a" />
+        <Rect x={0} y={0} width={fit.w} height={fit.h} fill={look.around2d} />
         <Group {...g}>
-          <Rect x={0} y={0} width={FIELD_LENGTH} height={FIELD_WIDTH} fill="#2f7d3c" />
+          <Rect x={0} y={0} width={FIELD_LENGTH} height={FIELD_WIDTH} fill={look.field2d} />
           <Grid />
         </Group>
       </Layer>
@@ -77,9 +78,9 @@ const FieldView = forwardRef<Konva.Stage, Props>(function FieldView({ fit, layou
             return (
               <Group key={b.id} x={b.x} y={b.y} rotation={b.rot} scaleY={b.flip ? -1 : 1}>
                 {f.kind === 'circle' ? (
-                  <Circle radius={f.r} fill={palette.body} stroke="#0a0a0a99" strokeWidth={0.2} />
+                  <Circle radius={f.r} fill={palette.body} stroke={look.bunkerStroke2d} strokeWidth={0.2} />
                 ) : (
-                  <Line points={f.pts} closed fill={palette.body} stroke="#0a0a0a99" strokeWidth={0.2} lineJoin="round" />
+                  <Line points={f.pts} closed fill={palette.body} stroke={look.bunkerStroke2d} strokeWidth={0.2} lineJoin="round" />
                 )}
               </Group>
             );
@@ -97,8 +98,8 @@ export default FieldView;
 
 function Grid() {
   const lines = [];
-  for (let x = GRID; x < FIELD_LENGTH; x += GRID) lines.push(<Line key={'x' + x} points={[x, 0, x, FIELD_WIDTH]} stroke="#ffffff30" strokeWidth={0.18} />);
-  for (let y = GRID; y < FIELD_WIDTH; y += GRID) lines.push(<Line key={'y' + y} points={[0, y, FIELD_LENGTH, y]} stroke="#ffffff30" strokeWidth={0.18} />);
+  for (let x = GRID; x < FIELD_LENGTH; x += GRID) lines.push(<Line key={'x' + x} points={[x, 0, x, FIELD_WIDTH]} stroke={look.grid2d} strokeWidth={0.18} />);
+  for (let y = GRID; y < FIELD_WIDTH; y += GRID) lines.push(<Line key={'y' + y} points={[0, y, FIELD_LENGTH, y]} stroke={look.grid2d} strokeWidth={0.18} />);
   return (
     <Group>
       {lines}

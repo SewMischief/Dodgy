@@ -12,7 +12,7 @@ import BunkerIcon from './BunkerIcon';
 import { Sheet, TextPrompt, Toast } from './Sheet';
 
 const View3D = lazy(() => import('./View3D'));
-import LookButton from './LookButton';
+import PageTools from './PageTools';
 
 type Snapshot = Pick<Layout, 'bunkers' | 'zones' | 'marks'>;
 const snap = (l: Layout): Snapshot => ({ bunkers: l.bunkers, zones: l.zones, marks: l.marks });
@@ -294,7 +294,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           />
           <button className="btn accent" onClick={() => setView3d({ x: 12, y: 60 })}>3D</button>
           <button className="btn primary" onClick={() => void save()}>Save</button>
-          <LookButton value={settings.viewStyle} onChange={(v) => onSettings({ viewStyle: v })} />
+          <PageTools page="editor" compact />
           <button className="btn icon" onClick={() => setMenu('more')} aria-label="More">⋯</button>
         </div>
       </header>
@@ -626,6 +626,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       {view3d && (
         <Suspense fallback={<div className="overlay-loading">Loading 3D…</div>}>
           <View3D
+            key={settings.viewStyle ?? 'standard'}
             layout={layout}
             library={library}
             start={view3d}

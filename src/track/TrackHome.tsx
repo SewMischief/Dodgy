@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import PageTools from '../components/PageTools';
 import { listLayouts, newId, type LayoutSummary } from '../lib/store';
 import { Confirm, Sheet, Toast } from '../components/Sheet';
 import type { Tournament, TrackPrefs } from './types';
@@ -51,6 +52,7 @@ export default function TrackHome({ prefs, onPrefs, go, onExit }: { prefs: Track
           <button className="btn accent" onClick={() => go({ name: 'review', back: { name: 'home' } })}>Review</button>
           <button className="btn primary" onClick={() => setCreating(true)}>+ Tournament</button>
         </div>
+        <PageTools page="track" />
       </header>
 
       {unshared > 0 && (

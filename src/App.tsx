@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import type { BunkerType, Settings } from './lib/types';
+import type { BunkerType, Settings, ViewStyle } from './lib/types';
 import { DEFAULT_SETTINGS } from './lib/types';
 import { setPalette } from './lib/library';
-import { setLook } from './lib/look';
+import { lookById, setLook } from './lib/look';
+import { ThemeContext } from './components/PageTools';
+import { seedWorldCup } from './lib/seed';
 import { loadLibrary, loadSettings, requestPersistence, saveLibrary, saveSettings } from './lib/store';
 import Home from './components/Home';
 import Editor from './components/Editor';
@@ -19,7 +21,14 @@ export default function App() {
 
   useEffect(() => {
     void (async () => {
-      const [lib, s] = await Promise.all([loadLibrary(), loadSettings()]);
+      const [lib, s0] = await Promise.all([loadLibrary(), loadSettings()]);
+      let s = s0;
+      // A ready-made World Cup layout, added once.
+      if (!s.seeded?.includes('worldcup')) {
+        await seedWorldCup();
+        s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup'] };
+        void saveSettings(s);
+      }
       setSettings(s);
       setLibrary(lib);
       void requestPersistence();
@@ -60,12 +69,25 @@ export default function App() {
 
   if (!library) return <div className="loading">Loading Dodgy…</div>;
 
+  const theme = {
+    theme: settings.viewStyle,
+    // A theme also sets the bunker colors; the color picker can still change them afterward.
+    setTheme: (id: ViewStyle) => {
+      const l = lookById(id);
+      updateSettings({ viewStyle: l.id, bodyColor: l.body, capColor: l.cap });
+    },
+  };
+  const lib = library;
+  return <ThemeContext.Provider value={theme}>{page()}</ThemeContext.Provider>;
+
+  function page() {
+
   if (screen.name === 'editor') {
     return (
       <Editor
         key={screen.id}
         layoutId={screen.id}
-        library={library}
+        library={lib}
         settings={settings}
         onSettings={updateSettings}
         onBack={() => setScreen({ name: 'home' })}
@@ -73,10 +95,10 @@ export default function App() {
     );
   }
   if (screen.name === 'track') {
-    return <TrackApp library={library} onExit={() => setScreen({ name: 'home' })} />;
+    return <TrackApp library={lib} onExit={() => setScreen({ name: 'home' })} />;
   }
   if (screen.name === 'library') {
-    return <LibraryScreen library={library} onChange={updateLibrary} onBack={() => setScreen({ name: 'home' })} />;
+    return <LibraryScreen library={lib} onChange={updateLibrary} onBack={() => setScreen({ name: 'home' })} />;
   }
   if (screen.name === 'rules') {
     return <RulesScreen onBack={() => setScreen({ name: 'home' })} />;
@@ -87,8 +109,7 @@ export default function App() {
       onLibrary={() => setScreen({ name: 'library' })}
       onTrack={() => setScreen({ name: 'track' })}
       onRules={() => setScreen({ name: 'rules' })}
-      viewStyle={settings.viewStyle}
-      onViewStyle={(v) => updateSettings({ viewStyle: v })}
     />
   );
+  }
 }
