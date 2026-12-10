@@ -1,0 +1,318 @@
+import { useEffect, useRef, useState } from 'react';
+import * as THREE from 'three';
+import type { BunkerType, Layout, Settings } from '../lib/types';
+import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
+import { buildFieldScene, toWorld } from '../lib/scene3d';
+import { footprintRadius, typeById } from '../lib/library';
+
+interface Props {
+  layout: Layout;
+  library: BunkerType[];
+  start: { x: number; y: number };
+  settings: Settings;
+  onSettings: (p: Partial<Settings>) => void;
+  onClose: () => void;
+}
+
+const MIN_EYE = 0.5;
+const MAX_EYE = 20;
+const SPEED = 14; // feet per second at full stick
+
+export default function View3D({ layout, library, start, settings, onSettings, onClose }: Props) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const miniRef = useRef<HTMLCanvasElement>(null);
+  const stickRef = useRef<HTMLDivElement>(null);
+  const [eye, setEye] = useState(settings.eyeHeight);
+  const [shadows, setShadows] = useState(settings.shadows);
+  const [stick, setStick] = useState({ x: 0, y: 0 });
+  const [error, setError] = useState('');
+
+  // Live values read by the render loop.
+  const state = useRef({
+    pos: toWorld(start.x, start.y),
+    // Face the far end of the field from where you stand.
+    yaw: start.x < FIELD_LENGTH / 2 ? -Math.PI / 2 : Math.PI / 2,
+    pitch: 0,
+    eye: settings.eyeHeight,
+    move: { x: 0, y: 0 },
+    keys: new Set<string>(),
+  });
+  const shadowFn = useRef<(on: boolean) => void>(() => {});
+
+  useEffect(() => {
+    const host = hostRef.current!;
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    } catch {
+      setError('3D is not available on this device.');
+      return;
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.8;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    host.appendChild(renderer.domElement);
+    renderer.domElement.style.touchAction = 'none';
+
+    const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 5000);
+    camera.rotation.order = 'YXZ';
+    const world = buildFieldScene(layout, library, renderer);
+    world.setShadows(settings.shadows, renderer);
+    shadowFn.current = (on) => world.setShadows(on, renderer);
+
+    const resize = () => {
+      const w = host.clientWidth;
+      const h = host.clientHeight;
+      renderer.setSize(w, h);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    };
+    resize();
+    const ro = new ResizeObserver(resize);
+    ro.observe(host);
+
+    // Look around by dragging anywhere on the view.
+    const drags = new Map<number, { x: number; y: number }>();
+    const el = renderer.domElement;
+    const down = (e: PointerEvent) => {
+      drags.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      el.setPointerCapture(e.pointerId);
+    };
+    const move = (e: PointerEvent) => {
+      const p = drags.get(e.pointerId);
+      if (!p) return;
+      const s = state.current;
+      s.yaw -= (e.clientX - p.x) * 0.005;
+      s.pitch = Math.max(-1.45, Math.min(1.45, s.pitch - (e.clientY - p.y) * 0.005));
+      drags.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    };
+    const up = (e: PointerEvent) => drags.delete(e.pointerId);
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+
+    const keyDown = (e: KeyboardEvent) => state.current.keys.add(e.key.toLowerCase());
+    const keyUp = (e: KeyboardEvent) => state.current.keys.delete(e.key.toLowerCase());
+    window.addEventListener('keydown', keyDown);
+    window.addEventListener('keyup', keyUp);
+
+    let raf = 0;
+    let last = performance.now();
+    const fwd = new THREE.Vector3();
+    const right = new THREE.Vector3();
+    const tick = (now: number) => {
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      const s = state.current;
+      let mx = s.move.x;
+      let my = s.move.y;
+      const k = s.keys;
+      if (k.has('w') || k.has('arrowup')) my += 1;
+      if (k.has('s') || k.has('arrowdown')) my -= 1;
+      if (k.has('a') || k.has('arrowleft')) mx -= 1;
+      if (k.has('d') || k.has('arrowright')) mx += 1;
+      if (mx || my) {
+        fwd.set(-Math.sin(s.yaw), 0, -Math.cos(s.yaw));
+        right.set(Math.cos(s.yaw), 0, -Math.sin(s.yaw));
+        s.pos.addScaledVector(fwd, my * SPEED * dt).addScaledVector(right, mx * SPEED * dt);
+        const lim = (v: number, m: number) => Math.max(-m, Math.min(m, v));
+        s.pos.x = lim(s.pos.x, FIELD_LENGTH / 2 + 30);
+        s.pos.z = lim(s.pos.z, FIELD_WIDTH / 2 + 30);
+      }
+      camera.position.set(s.pos.x, s.eye, s.pos.z);
+      camera.rotation.set(s.pitch, s.yaw, 0);
+      renderer.render(world.scene, camera);
+      drawMini();
+      raf = requestAnimationFrame(tick);
+    };
+
+    // Small map in the corner showing where you are.
+    const mini = miniRef.current!;
+    const mctx = mini.getContext('2d')!;
+    const MW = 180;
+    const MH = (MW * FIELD_WIDTH) / FIELD_LENGTH;
+    const dpr = Math.min(window.devicePixelRatio, 2);
+    mini.width = MW * dpr;
+    mini.height = MH * dpr;
+    mini.style.width = MW + 'px';
+    mini.style.height = MH + 'px';
+    const k = MW / FIELD_LENGTH;
+    const drawMini = () => {
+      mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      mctx.fillStyle = '#2f7d3c';
+      mctx.fillRect(0, 0, MW, MH);
+      mctx.strokeStyle = '#ffffff80';
+      mctx.lineWidth = 1;
+      mctx.beginPath();
+      mctx.moveTo(MW / 2, 0);
+      mctx.lineTo(MW / 2, MH);
+      mctx.stroke();
+      for (const b of layout.bunkers) {
+        const t = typeById(library, b.typeId);
+        if (!t) continue;
+        mctx.fillStyle = t.color;
+        mctx.beginPath();
+        mctx.arc(b.x * k, b.y * k, Math.max(1.5, footprintRadius(t, b.orientation) * k * 0.8), 0, Math.PI * 2);
+        mctx.fill();
+      }
+      const s = state.current;
+      const px = (s.pos.x + FIELD_LENGTH / 2) * k;
+      const py = (s.pos.z + FIELD_WIDTH / 2) * k;
+      const dx = -Math.sin(s.yaw);
+      const dy = -Math.cos(s.yaw);
+      mctx.fillStyle = '#fff';
+      mctx.strokeStyle = '#000';
+      mctx.beginPath();
+      mctx.moveTo(px + dx * 9, py + dy * 9);
+      mctx.lineTo(px - dy * 5 - dx * 4, py + dx * 5 - dy * 4);
+      mctx.lineTo(px + dy * 5 - dx * 4, py - dx * 5 - dy * 4);
+      mctx.closePath();
+      mctx.fill();
+      mctx.stroke();
+    };
+    const miniTap = (e: PointerEvent) => {
+      const r = mini.getBoundingClientRect();
+      const fx = ((e.clientX - r.left) / r.width) * FIELD_LENGTH;
+      const fy = ((e.clientY - r.top) / r.height) * FIELD_WIDTH;
+      state.current.pos.copy(toWorld(fx, fy));
+    };
+    mini.addEventListener('pointerdown', miniTap);
+
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      window.removeEventListener('keydown', keyDown);
+      window.removeEventListener('keyup', keyUp);
+      mini.removeEventListener('pointerdown', miniTap);
+      world.dispose();
+      renderer.dispose();
+      renderer.domElement.remove();
+    };
+    // Built once per opening; the layout does not change while 3D is open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ---- Move stick ----
+  const stickDrag = useRef<number | null>(null);
+  const stickAt = (e: React.PointerEvent) => {
+    const r = stickRef.current!.getBoundingClientRect();
+    const R = r.width / 2;
+    let x = (e.clientX - (r.left + R)) / R;
+    let y = (e.clientY - (r.top + R)) / R;
+    const m = Math.hypot(x, y);
+    if (m > 1) {
+      x /= m;
+      y /= m;
+    }
+    setStick({ x, y });
+    state.current.move = { x, y: -y };
+  };
+  const stickEnd = () => {
+    stickDrag.current = null;
+    setStick({ x: 0, y: 0 });
+    state.current.move = { x: 0, y: 0 };
+  };
+
+  const changeEye = (v: number) => {
+    const e = Math.round(Math.max(MIN_EYE, Math.min(MAX_EYE, v)) * 10) / 10;
+    setEye(e);
+    state.current.eye = e;
+  };
+
+  return (
+    <div className="view3d">
+      <div ref={hostRef} className="view3d-canvas" />
+      {error && <div className="overlay-loading">{error}</div>}
+
+      <div className="v3-top">
+        <button
+          className="btn"
+          onClick={() => {
+            onSettings({ eyeHeight: eye, shadows });
+            onClose();
+          }}
+        >
+          ‹ Back to 2D
+        </button>
+        <span className="v3-title">{layout.name}</span>
+        <button
+          className={'btn toggle' + (shadows ? ' on' : '')}
+          onClick={() => {
+            const on = !shadows;
+            setShadows(on);
+            shadowFn.current(on);
+          }}
+        >
+          <span className="dot" />
+          Shadows
+        </button>
+      </div>
+
+      <div
+        ref={stickRef}
+        className="stick"
+        onPointerDown={(e) => {
+          stickDrag.current = e.pointerId;
+          (e.target as HTMLElement).setPointerCapture(e.pointerId);
+          stickAt(e);
+        }}
+        onPointerMove={(e) => stickDrag.current === e.pointerId && stickAt(e)}
+        onPointerUp={stickEnd}
+        onPointerCancel={stickEnd}
+      >
+        <div className="stick-knob" style={{ transform: `translate(${stick.x * 45}px, ${stick.y * 45}px)` }} />
+        <span className="stick-label">Move</span>
+      </div>
+
+      <EyeRuler value={eye} onChange={changeEye} />
+
+      <canvas ref={miniRef} className="minimap" />
+      <div className="v3-hint">Drag to look around · tap the map to jump</div>
+    </div>
+  );
+}
+
+/** Vertical height line with a small number at every foot. */
+function EyeRuler({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const dragging = useRef(false);
+  const at = (clientY: number) => {
+    const r = ref.current!.getBoundingClientRect();
+    const f = 1 - (clientY - r.top) / r.height;
+    onChange(MIN_EYE + f * (MAX_EYE - MIN_EYE));
+  };
+  const pct = (v: number) => ((v - MIN_EYE) / (MAX_EYE - MIN_EYE)) * 100;
+  const ticks = [];
+  for (let ft = 1; ft <= MAX_EYE; ft++) {
+    ticks.push(
+      <div key={ft} className="tick" style={{ bottom: pct(ft) + '%' }}>
+        <span>{ft}</span>
+      </div>,
+    );
+  }
+  return (
+    <div className="eye">
+      <div className="eye-label">Eye height</div>
+      <div
+        ref={ref}
+        className="eye-track"
+        onPointerDown={(e) => {
+          dragging.current = true;
+          (e.target as HTMLElement).setPointerCapture(e.pointerId);
+          at(e.clientY);
+        }}
+        onPointerMove={(e) => dragging.current && at(e.clientY)}
+        onPointerUp={() => (dragging.current = false)}
+        onPointerCancel={() => (dragging.current = false)}
+      >
+        {ticks}
+        <div className="eye-thumb" style={{ bottom: pct(value) + '%' }}>
+          {value.toFixed(1)} ft
+        </div>
+      </div>
+    </div>
+  );
+}

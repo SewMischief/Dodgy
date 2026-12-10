@@ -1,0 +1,87 @@
+// Field coordinates are in feet. x runs along the 150 ft length (0 = left back line),
+// y runs along the 120 ft width (0 = top sideline as drawn on screen).
+export const FIELD_LENGTH = 150;
+export const FIELD_WIDTH = 120;
+export const GRID = 10;
+
+export type ShapeKind =
+  | 'cylinder' // can, pin
+  | 'box' // small brick, giant brick, snake beam, cakes
+  | 'wing' // wedge, mini wedge (fin-like, tall at one end)
+  | 'giantwedge' // block with a 45 degree ramp at one end
+  | 'triangle' // dorito, baby dorito (three-sided pyramid)
+  | 'plus' // clover
+  | 'pyramid' // temple, maya temple (sloped sides, flat top)
+  | 'startbase';
+
+export type Orientation = 'upright' | 'lying' | 'onEnd';
+
+export interface BunkerType {
+  id: string;
+  name: string; // Goldy's name
+  standard: string; // standard SupAir / NXL name
+  code: string; // legend code, e.g. Wg
+  shape: ShapeKind;
+  /** Size along the bunker's own long axis, in feet (diameter for round ones, side for triangles). */
+  length: number;
+  /** Size across, in feet. */
+  width: number;
+  height: number;
+  /** Top size for pyramids (temple, Maya temple), in feet. */
+  topSize?: number;
+  orientations: Orientation[];
+  color: string;
+  /** Which numbers are estimates rather than Goldy's own numbers. */
+  guesses: Array<'length' | 'width' | 'height' | 'shape'>;
+  note?: string;
+}
+
+export interface PlacedBunker {
+  id: string;
+  typeId: string;
+  x: number;
+  y: number;
+  /** Degrees, clockwise as seen from above (screen view). */
+  rot: number;
+  orientation: Orientation;
+  name?: string;
+  /** Flipped over (mirror image). Mirrored twins are flipped. */
+  flip?: boolean;
+  /** The mirrored copy on the other half of the field, if any. */
+  twinId?: string;
+}
+
+export interface Zone {
+  id: string;
+  name: string;
+  points: number[]; // flat [x1, y1, x2, y2, ...] in feet
+  color: string;
+}
+
+export interface Layout {
+  id: string;
+  name: string; // tournament / layout name
+  createdAt: number;
+  updatedAt: number;
+  savedAt?: number;
+  bunkers: PlacedBunker[];
+  zones: Zone[];
+}
+
+export interface Settings {
+  snap: boolean;
+  mirror: boolean;
+  snapStep: number; // feet
+  showCodes: boolean;
+  eyeHeight: number; // feet
+  shadows: boolean;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  snap: true,
+  mirror: true,
+  snapStep: 5,
+  showCodes: true,
+  eyeHeight: 5.5,
+  shadows: false,
+};

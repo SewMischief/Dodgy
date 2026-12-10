@@ -1,0 +1,107 @@
+import { useState } from 'react';
+import type { BunkerType } from '../lib/types';
+import { DEFAULT_LIBRARY, ORIENTATION_LABEL } from '../lib/library';
+import BunkerIcon from './BunkerIcon';
+import { Confirm } from './Sheet';
+
+type NumKey = 'length' | 'width' | 'height';
+
+const LABELS: Record<string, [string, string]> = {
+  cylinder: ['Across', ''],
+  triangle: ['Base', 'Depth'],
+  plus: ['Overall', 'Arm width'],
+  pyramid: ['Base', ''],
+};
+
+export default function LibraryScreen({ library, onChange, onBack }: { library: BunkerType[]; onChange: (l: BunkerType[]) => void; onBack: () => void }) {
+  const [resetting, setResetting] = useState(false);
+
+  const setNum = (id: string, key: NumKey, raw: string) => {
+    const v = parseFloat(raw);
+    if (!isFinite(v) || v <= 0 || v > 60) return;
+    onChange(
+      library.map((t) => {
+        if (t.id !== id) return t;
+        const next: BunkerType = { ...t, [key]: v, guesses: t.guesses.filter((g) => g !== key) };
+        // Round bunkers and triangles have one size; keep both numbers in step.
+        if ((t.shape === 'cylinder' || t.shape === 'pyramid') && key === 'length') next.width = v;
+        return next;
+      }),
+    );
+  };
+
+  const setName = (id: string, name: string) => onChange(library.map((t) => (t.id === id ? { ...t, name } : t)));
+
+  return (
+    <div className="library">
+      <header className="topbar">
+        <button className="btn" onClick={onBack}>‹ Back</button>
+        <h1>Bunker library</h1>
+        <button className="btn ghost" onClick={() => setResetting(true)}>Reset sizes</button>
+      </header>
+      <p className="muted pad">
+        Sizes are in feet. Changing a size here updates every layout that uses that bunker. <span className="guess">est.</span> marks a number estimated
+        from photos; it goes away once you type your own.
+      </p>
+      <div className="lib-grid">
+        {library.map((t) => {
+          const [l1, l2] = LABELS[t.shape] ?? ['Length', 'Width'];
+          const single = t.shape === 'cylinder' || t.shape === 'pyramid';
+          return (
+            <div key={t.id} className="lib-card">
+              <div className="lib-icon"><BunkerIcon t={t} size={56} /></div>
+              <div className="lib-body">
+                <input className="name-input" value={t.name} onChange={(e) => setName(t.id, e.target.value)} />
+                <div className="muted small">
+                  {t.standard} · {t.code} · {t.orientations.map((o) => ORIENTATION_LABEL[o]).join(', ')}
+                </div>
+                <div className="dims">
+                  <Num label={l1} value={t.length} guess={t.guesses.includes('length')} onChange={(v) => setNum(t.id, 'length', v)} />
+                  {!single && <Num label={l2 || 'Width'} value={t.width} guess={t.guesses.includes('width')} onChange={(v) => setNum(t.id, 'width', v)} />}
+                  <Num label="Height" value={t.height} guess={t.guesses.includes('height')} onChange={(v) => setNum(t.id, 'height', v)} />
+                </div>
+                {(t.note || t.guesses.includes('shape')) && (
+                  <div className="muted small">
+                    {t.note}
+                    {t.guesses.includes('shape') && <> {t.note ? '· ' : ''}Shape is a guess from photos.</>}
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {resetting && (
+        <Confirm
+          title="Reset all sizes?"
+          message="Every bunker goes back to the starting names and sizes."
+          okLabel="Reset"
+          danger
+          onOk={() => {
+            onChange(DEFAULT_LIBRARY.map((t) => ({ ...t })));
+            setResetting(false);
+          }}
+          onClose={() => setResetting(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+function Num({ label, value, guess, onChange }: { label: string; value: number; guess: boolean; onChange: (v: string) => void }) {
+  const [text, setText] = useState(String(+value.toFixed(2)));
+  return (
+    <label className="num">
+      <span>
+        {label} {guess && <span className="guess">est.</span>}
+      </span>
+      <input
+        inputMode="decimal"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => onChange(text)}
+        onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+      />
+    </label>
+  );
+}
