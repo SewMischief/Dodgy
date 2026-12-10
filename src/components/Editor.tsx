@@ -1,17 +1,21 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import type { BunkerType, Layout, PlacedBunker, Settings, Zone } from '../lib/types';
+import type { BunkerType, EventInfo, Layout, Mark, MarkLayer, PlacedBunker, Settings, Zone } from '../lib/types';
 import { FIELD_LENGTH } from '../lib/types';
 import { loadLayout, newId, saveLayout } from '../lib/store';
 import { ORIENTATION_LABEL, PALETTES, displayName, palette, footprintRadius, typeById } from '../lib/library';
 import { duplicateBunker, freeSpot, makeBunker, normRot, removeBunker, updateBunker } from '../lib/edit';
-import { layoutToCode, shareLayoutFile } from '../lib/share';
+import { dataUrlToFile, layoutFile, layoutToCode, safeFileName, shareFiles, shareLayoutFile } from '../lib/share';
+import { LAYERS, formatDates, layerInfo, layerShown, marksOf, pathToMark } from '../lib/marks';
+import { framePicture } from '../lib/picture';
 import FieldCanvas, { type FieldApi, type Selection } from './FieldCanvas';
 import BunkerIcon from './BunkerIcon';
 import { Sheet, TextPrompt, Toast } from './Sheet';
 
 const View3D = lazy(() => import('./View3D'));
+import LookButton from './LookButton';
 
-type Snapshot = Pick<Layout, 'bunkers' | 'zones'>;
+type Snapshot = Pick<Layout, 'bunkers' | 'zones' | 'marks'>;
+const snap = (l: Layout): Snapshot => ({ bunkers: l.bunkers, zones: l.zones, marks: l.marks });
 const ZONE_COLORS = ['#ffd24a', '#4ad7ff', '#ff6b9a', '#9bff6b', '#c49bff'];
 
 interface Props {
@@ -25,12 +29,13 @@ interface Props {
 export default function Editor({ layoutId, library, settings, onSettings, onBack }: Props) {
   const [layout, setLayout] = useState<Layout | null>(null);
   const [selected, setSelected] = useState<Selection>(null);
-  const [mode, setMode] = useState<'edit' | 'zone'>('edit');
+  const [mode, setMode] = useState<'edit' | 'zone' | 'mark'>('edit');
+  const [markLayer, setMarkLayer] = useState<MarkLayer>('lane');
   const [past, setPast] = useState<Snapshot[]>([]);
   const [future, setFuture] = useState<Snapshot[]>([]);
   const [toast, setToast] = useState<string | null>(null);
-  const [prompt, setPrompt] = useState<null | { kind: 'rename' } | { kind: 'zoneName'; points: number[] } | { kind: 'renameZone'; id: string }>(null);
-  const [menu, setMenu] = useState<null | 'more' | 'share'>(null);
+  const [prompt, setPrompt] = useState<null | { kind: 'rename' } | { kind: 'zoneName'; points: number[] } | { kind: 'renameZone'; id: string } | { kind: 'markName'; id: string }>(null);
+  const [menu, setMenu] = useState<null | 'more' | 'share' | 'layers' | 'event' | 'export'>(null);
   const [view3d, setView3d] = useState<null | { x: number; y: number }>(null);
   const [ghost, setGhost] = useState<null | { typeId: string; x: number; y: number }>(null);
   const [icons, setIcons] = useState<Record<string, string>>({});
@@ -84,7 +89,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     if (!l) return;
     const next = fn(l);
     if (next === l && !before) return;
-    setPast((p) => [...p.slice(-99), before ?? { bunkers: l.bunkers, zones: l.zones }]);
+    setPast((p) => [...p.slice(-99), before ?? snap(l)]);
     setFuture([]);
     put({ ...next, updatedAt: Date.now() });
   }, []);
@@ -93,7 +98,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const live = useCallback((fn: (l: Layout) => Layout) => {
     const l = layoutRef.current;
     if (!l) return;
-    if (!dragStartSnap.current) dragStartSnap.current = { bunkers: l.bunkers, zones: l.zones };
+    if (!dragStartSnap.current) dragStartSnap.current = snap(l);
     put(fn(l));
   }, []);
 
@@ -106,7 +111,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const undo = () => {
     if (!layout || past.length === 0) return;
     const prev = past[past.length - 1];
-    setFuture((f) => [{ bunkers: layout.bunkers, zones: layout.zones }, ...f]);
+    setFuture((f) => [snap(layout), ...f]);
     setPast((p) => p.slice(0, -1));
     setLayout({ ...layout, ...prev, updatedAt: Date.now() });
     setSelected(null);
@@ -114,7 +119,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const redo = () => {
     if (!layout || future.length === 0) return;
     const nxt = future[0];
-    setPast((p) => [...p, { bunkers: layout.bunkers, zones: layout.zones }]);
+    setPast((p) => [...p, snap(layout)]);
     setFuture((f) => f.slice(1));
     setLayout({ ...layout, ...nxt, updatedAt: Date.now() });
     setSelected(null);
@@ -199,6 +204,53 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const selBunker = selected?.kind === 'bunker' ? layout.bunkers.find((b) => b.id === selected.id) : undefined;
   const selType = selBunker ? typeById(library, selBunker.typeId) : undefined;
   const selZone = selected?.kind === 'zone' ? layout.zones.find((z) => z.id === selected.id) : undefined;
+  const selMark = selected?.kind === 'mark' ? marksOf(layout).find((m) => m.id === selected.id) : undefined;
+
+  const onMarkDrawn = (layer: MarkLayer, pts: number[]) => {
+    const m = pathToMark(layer, pts, newId());
+    if (!m) {
+      flash('Drag a little farther to draw it');
+      return;
+    }
+    commit((l) => ({ ...l, marks: [...marksOf(l), m] }));
+    if (layer === 'breakout') setPrompt({ kind: 'markName', id: m.id });
+  };
+
+  const showLayer = (id: MarkLayer, on: boolean) => {
+    onSettings({ layers: { ...settings.layers, [id]: on } });
+    if (!on) {
+      if (selMark?.layer === id) setSelected(null);
+      if (mode === 'mark' && markLayer === id) setMode('edit');
+    }
+  };
+
+  /** The 2D layout as a picture, with the tournament name and dates on top. */
+  const layoutPicture = async (): Promise<File | null> => {
+    setSelected(null);
+    await new Promise((r) => setTimeout(r, 50));
+    const url = fieldRef.current?.picture(16);
+    if (!url) return null;
+    const framed = await framePicture(url, layout.event?.name || layout.name, [formatDates(layout.event?.start, layout.event?.end), layout.event?.place].filter(Boolean).join(' · '));
+    return dataUrlToFile(framed, safeFileName(layout.name) + '-layout.png');
+  };
+
+  const exportPicture = async () => {
+    setMenu(null);
+    const f = await layoutPicture();
+    if (!f) return flash('Could not make the picture');
+    const r = await shareFiles([f], layout.name);
+    if (r !== 'cancelled') flash(r === 'shared' ? 'Shared' : 'Picture saved');
+  };
+
+  const exportEverything = async () => {
+    setMenu(null);
+    const pic = await layoutPicture();
+    const files = [layoutFile(layout), ...(pic ? [pic] : [])];
+    const r = await shareFiles(files, layout.name);
+    if (r !== 'cancelled') flash(r === 'shared' ? 'Shared' : 'Files saved');
+  };
+
+  const setEvent = (patch: Partial<EventInfo>) => put({ ...layout, event: { ...layout.event, ...patch }, updatedAt: Date.now() });
   const trayTypes = library.filter((t) => t.id !== 'startbase');
 
   const save = async () => {
@@ -235,8 +287,14 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           <Toggle on={settings.snap} label="Snap" onClick={() => onSettings({ snap: !settings.snap })} />
           <Toggle on={settings.mirror} label="Mirror" onClick={() => onSettings({ mirror: !settings.mirror })} />
           <Toggle on={mode === 'zone'} label="Zone" onClick={() => { setMode(mode === 'zone' ? 'edit' : 'zone'); setSelected(null); }} />
+          <Toggle
+            on={mode === 'mark' || LAYERS.some((x) => layerShown(settings, x.id))}
+            label={mode === 'mark' ? 'Done' : 'Layers'}
+            onClick={() => (mode === 'mark' ? setMode('edit') : setMenu('layers'))}
+          />
           <button className="btn accent" onClick={() => setView3d({ x: 12, y: 60 })}>3D</button>
           <button className="btn primary" onClick={() => void save()}>Save</button>
+          <LookButton value={settings.viewStyle} onChange={(v) => onSettings({ viewStyle: v })} />
           <button className="btn icon" onClick={() => setMenu('more')} aria-label="More">⋯</button>
         </div>
       </header>
@@ -264,6 +322,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onBunkerChange={onBunkerChange}
             onZoneMove={onZoneMove}
             onZoneDrawn={(points) => setPrompt({ kind: 'zoneName', points })}
+            markLayer={markLayer}
+            onMarkDrawn={onMarkDrawn}
             onDoubleTapEmpty={(x, y) => setView3d({ x, y })}
           />
 
@@ -345,7 +405,36 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                   Delete zone
                 </button>
               </div>
-              <p className="muted small">Drag the zone to move it.</p>
+              <p className="muted small">Drag the zone to move it. Moves and shots logged inside it get its name.</p>
+            </div>
+          )}
+
+          {selMark && (
+            <div className="inspector">
+              <div className="row gap-s wrap">
+                <span className="swatch on" style={{ background: layerInfo(selMark.layer).color }} />
+                <strong>{layerInfo(selMark.layer).one}</strong>
+                <input
+                  className="text-input slim"
+                  placeholder="Name it (optional)"
+                  value={selMark.name ?? ''}
+                  onChange={(e) => {
+                    const name = e.target.value;
+                    put({ ...layout, marks: marksOf(layout).map((m) => (m.id === selMark.id ? { ...m, name } : m)), updatedAt: Date.now() });
+                  }}
+                />
+                <span className="spacer" />
+                <button
+                  className="btn danger"
+                  onClick={() => {
+                    commit((l) => ({ ...l, marks: marksOf(l).filter((m) => m.id !== selMark.id) }));
+                    setSelected(null);
+                  }}
+                >
+                  Delete
+                </button>
+              </div>
+              <p className="muted small">Hide the {layerInfo(selMark.layer).name.toLowerCase()} layer to keep it from being changed.</p>
             </div>
           )}
         </main>
@@ -395,20 +484,99 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         />
       )}
 
-      {menu === 'more' && (
-        <Sheet title="More" onClose={() => setMenu(null)}>
+      {prompt?.kind === 'markName' && (
+        <TextPrompt
+          title="Name this breakout"
+          placeholder="e.g. Snake runner (optional)"
+          okLabel="Save"
+          onOk={(v) => {
+            if (v.trim()) put({ ...layout, marks: marksOf(layout).map((m) => (m.id === prompt.id ? { ...m, name: v.trim() } : m)), updatedAt: Date.now() });
+            setPrompt(null);
+          }}
+          onClose={() => setPrompt(null)}
+        />
+      )}
+
+      {menu === 'layers' && (
+        <Sheet title="Field walk layers" onClose={() => setMenu(null)}>
+          <p className="muted small">Each layer is hidden until you turn it on, and can only be changed while it is on. Everyone on staff sees the same layers.</p>
           <div className="menu-list">
-            <button className="btn" onClick={() => void copyCode()}>Copy layout code</button>
+            {LAYERS.map((x) => {
+              const on = layerShown(settings, x.id);
+              const n = marksOf(layout).filter((m) => m.layer === x.id).length;
+              return (
+                <div key={x.id} className="menu-row layer-row">
+                  <span className="swatch on" style={{ background: x.color }} />
+                  <span className="layer-name">
+                    {x.name} <span className="muted small">({n})</span>
+                  </span>
+                  <Toggle on={on} label={on ? 'Shown' : 'Hidden'} onClick={() => showLayer(x.id, !on)} />
+                  <button
+                    className="btn primary"
+                    disabled={!on}
+                    onClick={() => {
+                      setMarkLayer(x.id);
+                      setMode('mark');
+                      setSelected(null);
+                      setMenu(null);
+                    }}
+                  >
+                    Draw
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+          <p className="muted small">Tip: you can also mark these while walking the field in 3D.</p>
+        </Sheet>
+      )}
+
+      {menu === 'event' && (
+        <Sheet title="Tournament details" onClose={() => setMenu(null)}>
+          <div className="form-grid">
+            <label className="field-label">Tournament</label>
+            <input className="text-input" placeholder="e.g. NXL World Cup" value={layout.event?.name ?? ''} onChange={(e) => setEvent({ name: e.target.value })} />
+            <label className="field-label">Place</label>
+            <input className="text-input" placeholder="e.g. Kissimmee, FL" value={layout.event?.place ?? ''} onChange={(e) => setEvent({ place: e.target.value })} />
+            <label className="field-label">First day</label>
+            <input className="text-input" type="date" value={layout.event?.start ?? ''} onChange={(e) => setEvent({ start: e.target.value })} />
+            <label className="field-label">Last day</label>
+            <input className="text-input" type="date" value={layout.event?.end ?? ''} onChange={(e) => setEvent({ end: e.target.value })} />
+            <label className="field-label">Notes</label>
+            <textarea className="text-input" rows={3} value={layout.event?.notes ?? ''} onChange={(e) => setEvent({ notes: e.target.value })} />
+          </div>
+          <div className="sheet-actions">
+            <button className="btn primary" onClick={() => setMenu(null)}>Done</button>
+          </div>
+        </Sheet>
+      )}
+
+      {menu === 'export' && (
+        <Sheet title="Save or send this layout" onClose={() => setMenu(null)}>
+          <div className="menu-list">
+            <button className="btn" onClick={() => void exportPicture()}>Picture of the layout</button>
             <button
               className="btn"
               onClick={async () => {
                 setMenu(null);
                 const r = await shareLayoutFile(layout);
-                flash(r === 'shared' ? 'Shared' : 'File saved');
+                if (r !== 'cancelled') flash(r === 'shared' ? 'Shared' : 'File saved');
               }}
             >
-              Share as file
+              Layout file (opens in Dodgy)
             </button>
+            <button className="btn primary" onClick={() => void exportEverything()}>Everything: layout file and picture</button>
+            <button className="btn" onClick={() => void copyCode()}>Copy layout code</button>
+          </div>
+          <p className="muted small">The picture shows the shown layers and zones. For a 3D picture, open 3D and tap Picture.</p>
+        </Sheet>
+      )}
+
+      {menu === 'more' && (
+        <Sheet title="More" onClose={() => setMenu(null)}>
+          <div className="menu-list">
+            <button className="btn" onClick={() => setMenu('event')}>Tournament details…</button>
+            <button className="btn" onClick={() => setMenu('export')}>Save or send (picture, file, code)…</button>
             <button className="btn" onClick={() => { fieldRef.current?.fit(); setMenu(null); }}>Fit field to screen</button>
             <label className="menu-row">
               <span>Snap magnet pulls to</span>
@@ -464,6 +632,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             settings={settings}
             onSettings={onSettings}
             onClose={() => setView3d(null)}
+            onAddMark={(m) => commit((l) => ({ ...l, marks: [...(l.marks ?? []), m] }))}
           />
         </Suspense>
       )}

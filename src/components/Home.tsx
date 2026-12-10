@@ -1,10 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Layout } from '../lib/types';
+import type { Layout, ViewStyle } from '../lib/types';
+import LookButton from './LookButton';
 import { deleteLayout, listLayouts, loadLayout, newId, saveLayout, type LayoutSummary } from '../lib/store';
 import { codeToLayout } from '../lib/share';
 import { Confirm, Sheet, TextPrompt } from './Sheet';
 
-export default function Home({ onOpen, onLibrary, onRules }: { onOpen: (id: string) => void; onLibrary: () => void; onRules: () => void }) {
+export default function Home({
+  onOpen,
+  onLibrary,
+  onRules,
+  viewStyle,
+  onViewStyle,
+}: {
+  onOpen: (id: string) => void;
+  onLibrary: () => void;
+  onRules: () => void;
+  viewStyle?: ViewStyle;
+  onViewStyle: (v: ViewStyle) => void;
+}) {
   const [items, setItems] = useState<LayoutSummary[]>([]);
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -54,6 +67,7 @@ export default function Home({ onOpen, onLibrary, onRules }: { onOpen: (id: stri
           </div>
         </div>
         <div className="row gap">
+          <LookButton value={viewStyle} onChange={onViewStyle} />
           <button className="btn" onClick={onRules}>Rulebook</button>
           <button className="btn" onClick={onLibrary}>Bunker library</button>
           <button className="btn" onClick={() => setImporting(true)}>Import</button>
@@ -73,6 +87,7 @@ export default function Home({ onOpen, onLibrary, onRules }: { onOpen: (id: stri
             <li key={s.id}>
               <button className="layout-open" onClick={() => onOpen(s.id)}>
                 <span className="layout-name">{s.name}</span>
+                {s.event && <span className="small layout-event">{s.event}</span>}
                 <span className="muted small">
                   {s.count} bunkers · {s.savedAt ? 'Saved ' + new Date(s.savedAt).toLocaleDateString() : 'Not saved yet'}
                 </span>
