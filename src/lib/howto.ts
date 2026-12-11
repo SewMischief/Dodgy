@@ -23,7 +23,7 @@ export const HOWTO: Record<HowPage, HowTopic[]> = {
       icon: '🏠',
       title: 'Find your way around',
       steps: [
-        'The big buttons go in the order you work: Build the layout, Study it, Play (our own practice and games), then Scouting (other teams at the tournament).',
+        'The big buttons go in the order you work: Build the layout, Study it, Scout (us and other teams, live), then Stats. The house button in the upper left of every page brings you straight back here.',
         'Stats is on its own, so you can check it any time.',
         'The Rulebook button is at the top. The bunker library is inside Build.',
       ],
@@ -53,7 +53,7 @@ export const HOWTO: Record<HowPage, HowTopic[]> = {
       icon: '📊',
       title: 'Track a match',
       steps: [
-        'Go back to the home page and tap Play (our games) or Scouting (other teams).',
+        'Tap the house button (upper left) to go home, then tap Scout.',
         'Make a tournament, add the teams, then start a match.',
         'Use the How to button on that page for the tracking steps.',
       ],

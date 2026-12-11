@@ -14,6 +14,7 @@ import SunPanel, { sunOf } from './SunPanel';
 
 const View3D = lazy(() => import('./View3D'));
 import PageTools from './PageTools';
+import HomeButton from './HomeButton';
 
 type Snapshot = Pick<Layout, 'bunkers' | 'zones' | 'marks'>;
 const snap = (l: Layout): Snapshot => ({ bunkers: l.bunkers, zones: l.zones, marks: l.marks });
@@ -307,6 +308,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   return (
     <div className="editor">
       <header className="topbar">
+        <HomeButton />
         <button className="btn" onClick={onBack}>‹ Layouts</button>
         <div className="row gap-s title-wrap">
           <span className={'section-tag' + (inWalk ? ' walk' : '')}>{inWalk ? 'Field walk' : 'Editor'}</span>

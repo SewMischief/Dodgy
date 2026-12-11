@@ -13,6 +13,7 @@ import { look } from '../lib/look';
 import PageTools from './PageTools';
 import { dataUrlToFile, safeFileName, shareFiles } from '../lib/share';
 import { newId } from '../lib/store';
+import HomeButton from './HomeButton';
 
 interface Props {
   layout: Layout;
@@ -603,6 +604,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       {error && <div className="overlay-loading">{error}</div>}
 
       <div className="v3-top">
+        <HomeButton />
         <button
           className="btn"
           onClick={() => {

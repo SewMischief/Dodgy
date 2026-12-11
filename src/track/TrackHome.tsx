@@ -6,6 +6,7 @@ import type { Tournament, TrackPrefs } from './types';
 import { deleteTournament, listMatches, loadTournaments, saveTournament, type MatchSummary } from './store';
 import { importAny } from './io';
 import type { TrackScreen } from './TrackApp';
+import HomeButton from '../components/HomeButton';
 
 export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title?: string; prefs: TrackPrefs; onPrefs: (p: TrackPrefs) => void; go: (s: TrackScreen) => void; onExit: () => void }) {
   const [tours, setTours] = useState<Tournament[]>([]);
@@ -38,7 +39,7 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
     <div className="home">
       <header className="home-head">
         <div className="brand">
-          <button className="btn" onClick={onExit}>‹ Home</button>
+          <HomeButton />
           <div>
             <h1>{title ?? 'Matches'}</h1>
             <p className="muted">Live tracking and review</p>

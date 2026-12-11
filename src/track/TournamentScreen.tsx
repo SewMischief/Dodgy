@@ -7,6 +7,7 @@ import { deleteMatch, listMatches, loadBreakouts, loadMatch, loadTournaments, sa
 import { exportMatch, exportTournament } from './io';
 import { matchKey, newPoint } from './logic';
 import type { TrackScreen } from './TrackApp';
+import HomeButton from '../components/HomeButton';
 
 type Tab = 'matches' | 'teams' | 'breakouts';
 
@@ -45,6 +46,7 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
     <div className="home">
       <header className="home-head">
         <div className="brand">
+          <HomeButton />
           <button className="btn" onClick={() => go({ name: 'home' })}>‹ Back</button>
           <div>
             <h1>{tour.name}</h1>

@@ -4,6 +4,7 @@ import type { BunkerType } from '../lib/types';
 import { DEFAULT_LIBRARY, ORIENTATION_LABEL } from '../lib/library';
 import BunkerIcon from './BunkerIcon';
 import { Confirm } from './Sheet';
+import HomeButton from './HomeButton';
 
 type NumKey = 'length' | 'width' | 'height';
 
@@ -43,6 +44,7 @@ export default function LibraryScreen({ library, onChange, onBack }: { library: 
   return (
     <div className="library">
       <header className="topbar">
+        <HomeButton />
         <button className="btn" onClick={onBack}>‹ Back</button>
         <h1>Bunker library</h1>
         <button className="btn ghost" onClick={() => setResetting(true)}>Reset sizes</button>
