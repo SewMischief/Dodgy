@@ -87,6 +87,8 @@ input, textarea, select { -webkit-user-select: text; user-select: text; font: in
 .home-head > .row { order: 3; flex-basis: 100%; }
 .home-head > .brand { order: 1; margin-right: auto; }
 .brand { display: flex; align-items: center; gap: 12px; }
+.brand-logo { display: block; flex: none; border-radius: 22.5%; }
+.brand h1.brand-mark { margin: 0; line-height: 0; }
 .brand h1 { margin: 0; font-size: 28px; }
 .brand p { margin: 0; }
 .empty { text-align: center; padding: 60px 20px; background: var(--panel); border-radius: 16px; }
