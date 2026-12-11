@@ -75,10 +75,10 @@ export default function Home({ onSection, onTile, onRules, settings, onSettings 
         <PageTools page="home" noTheme />
         {/* Upper right: one square per theme, same size as the logo. */}
         <div className="theme-corner" role="group" aria-label="Themes">
-          {LOOKS.map((l) => (
+          {LOOKS.filter((l) => !l.trialOf).map((l) => (
             <button
               key={l.id}
-              className={'btn big-sq theme-sq' + (l.id === cur ? ' on' : '')}
+              className={'btn big-sq theme-sq' + (l.id === cur || lookById(cur).trialOf === l.id ? ' on' : '')}
               onClick={() => setTheme(l.id)}
               aria-label={l.name + ' theme' + (l.id === cur ? ' (in use)' : '')}
               style={{ background: `linear-gradient(135deg, ${l.body} 0 50%, ${l.cap} 50% 100%)` }}

@@ -61,6 +61,8 @@ export interface Look {
   netColor: number;
   poleColor: number;
   scenery: Scenery;
+  /** A trial version of another theme: listed in the Theme menu, not in the Home theme row. */
+  trialOf?: ViewStyle;
 }
 
 const ROUNDED = "700 {s}px ui-rounded, 'SF Pro Rounded', 'Arial Rounded MT Bold', system-ui, sans-serif";
@@ -358,9 +360,158 @@ export const LOOKS: Look[] = [
   },
 ];
 
+/* ---------- Grown-up trials of Woodsy and Cozy (examples round, Dec 11) ----------
+   Same 3D world as the theme they come from; calmer colors, flatter buttons, less sparkle. */
+const WOODSY = LOOKS.find((l) => l.id === 'woodsy')!;
+const COZY = LOOKS.find((l) => l.id === 'cozy')!;
+const SERIF = "600 {s}px 'Iowan Old Style', 'Palatino', Georgia, serif";
+LOOKS.push(
+  {
+    ...WOODSY,
+    id: 'woodsy-lodge',
+    trialOf: 'woodsy',
+    name: 'Woodsy · Lodge',
+    icon: '🌲',
+    blurb: 'Walnut, leather and brass. A quiet mountain lodge.',
+    body: '#9a5b3e',
+    cap: '#3f5a49',
+    cartoon: false,
+    family: ['#9a5b3e', '#9a5b3e', '#9a5b3e', '#9a5b3e', '#9a5b3e', '#9a5b3e'],
+    ink: '#1b1712',
+    field2d: '#46633c',
+    around2d: '#1b1915',
+    grid2d: '#e8dfcc30',
+    line2d: '#e8dfcc',
+    label2d: '#cfc3ab',
+    bunkerStroke2d: '#1b1712cc',
+    turf: '#41662f',
+    lineColor: 'rgba(232,223,204,0.8)',
+    numberFont: SERIF,
+    roughness: 0.6,
+    clearcoat: 0.06,
+  },
+  {
+    ...WOODSY,
+    id: 'woodsy-evergreen',
+    trialOf: 'woodsy',
+    name: 'Woodsy · Evergreen',
+    icon: '🌲',
+    blurb: 'Deep spruce, cream and old gold. National park, after dark.',
+    body: '#a8603f',
+    cap: '#2c4a3c',
+    cartoon: true,
+    family: ['#a8603f', '#8c6a45', '#b8954a', '#6f8a5a', '#8e4a3a', '#557a68'],
+    ink: '#16201b',
+    field2d: '#3f6a45',
+    around2d: '#14201b',
+    grid2d: '#e9e4d62e',
+    line2d: '#e9e4d6',
+    label2d: '#c9c4b2',
+    bunkerStroke2d: '#14100c',
+    turf: '#3d6a34',
+    lineColor: 'rgba(233,228,214,0.8)',
+    numberFont: SERIF,
+    roughness: 0.55,
+    clearcoat: 0.08,
+  },
+  {
+    ...WOODSY,
+    id: 'woodsy-stone',
+    trialOf: 'woodsy',
+    name: 'Woodsy · Moss & Stone',
+    icon: '🪨',
+    blurb: 'Muted moss, slate and weathered cedar. Calm and modern.',
+    body: '#a07e64',
+    cap: '#3f4a3a',
+    cartoon: false,
+    family: ['#a07e64', '#a07e64', '#a07e64', '#a07e64', '#a07e64', '#a07e64'],
+    ink: '#1c1f1c',
+    field2d: '#53674b',
+    around2d: '#1e211e',
+    grid2d: '#e4e6df2a',
+    line2d: '#e4e6df',
+    label2d: '#b9beb2',
+    bunkerStroke2d: '#1c1f1ccc',
+    turf: '#4d6a40',
+    lineColor: 'rgba(228,230,223,0.75)',
+    numberFont: "500 {s}px 'Avenir Next', 'Helvetica Neue', system-ui, sans-serif",
+    roughness: 0.65,
+    clearcoat: 0.04,
+  },
+  {
+    ...COZY,
+    id: 'cozy-linen',
+    trialOf: 'cozy',
+    name: 'Cozy · Linen',
+    icon: '☀️',
+    blurb: 'Linen, terracotta and sage. Warm, simple and tidy.',
+    body: '#b5654a',
+    cap: '#5d7489',
+    cartoon: false,
+    family: ['#b5654a', '#b5654a', '#b5654a', '#b5654a', '#b5654a', '#b5654a'],
+    ink: '#3b322b',
+    field2d: '#7f9a68',
+    around2d: '#e9e1d3',
+    grid2d: '#fffaf040',
+    line2d: '#fbf7ef',
+    label2d: '#857868',
+    bunkerStroke2d: '#3b322bcc',
+    turf: '#5f8a48',
+    numberFont: SERIF,
+    roughness: 0.55,
+    clearcoat: 0.08,
+  },
+  {
+    ...COZY,
+    id: 'cozy-hearth',
+    trialOf: 'cozy',
+    name: 'Cozy · Hearth',
+    icon: '🕯️',
+    blurb: 'Cocoa, candlelight and soft clay. Cozy for the evening.',
+    body: '#c47e62',
+    cap: '#7d8f9c',
+    cartoon: true,
+    family: ['#c47e62', '#c9955f', '#c9aa66', '#b08390', '#8ea183', '#8b86a6'],
+    ink: '#2a211c',
+    field2d: '#6a8a58',
+    around2d: '#2a211c',
+    grid2d: '#f1e6d830',
+    line2d: '#f1e6d8',
+    label2d: '#bba894',
+    bunkerStroke2d: '#21190f',
+    turf: '#557f40',
+    numberFont: SERIF,
+    roughness: 0.5,
+    clearcoat: 0.1,
+  },
+  {
+    ...COZY,
+    id: 'cozy-oat',
+    trialOf: 'cozy',
+    name: 'Cozy · Oat & Rose',
+    icon: '🌾',
+    blurb: 'Oatmeal, dusty rose and slate. Soft, but grown up.',
+    body: '#b07a72',
+    cap: '#6f8296',
+    cartoon: true,
+    family: ['#c08a80', '#c4a07c', '#c9b27e', '#a98799', '#93a68a', '#8e93ad'],
+    ink: '#3d3633',
+    field2d: '#89a377',
+    around2d: '#e7dfd2',
+    grid2d: '#ffffff45',
+    line2d: '#fbf8f3',
+    label2d: '#8a7f76',
+    bunkerStroke2d: '#4a3f3a',
+    turf: '#638c4c',
+    numberFont: "500 {s}px 'Avenir Next', 'Helvetica Neue', system-ui, sans-serif",
+    roughness: 0.5,
+    clearcoat: 0.1,
+  },
+);
+
 export let look: Look = LOOKS[0];
 
-const LIGHT: string[] = ['cozy', 'chill', 'beach'];
+const LIGHT: string[] = ['cozy', 'chill', 'beach', 'cozy-linen', 'cozy-oat'];
 
 /** Candy became Desert, and Desert became Blaze (Dec 11): old picks open as Blaze. */
 export const lookById = (id: string | undefined) => LOOKS.find((l) => l.id === (id === 'candy' || id === 'desert' ? 'blaze' : id)) ?? LOOKS[0];

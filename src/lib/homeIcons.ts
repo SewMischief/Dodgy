@@ -17,6 +17,12 @@ const P: Record<string, Pal> = {
  chill:{line:'#2b8f88',paper:'#eaf7f5',grid:'#bfe3df',tri:'#e6ecf5',triLine:'#2b3a55',can:'#cdeeea',canLine:'#3aa8a1',cap:'#2b3a55',spot:'#3aa8a1',arrow:'#7a5a3a',ruler:'#fbf3e4',rulerLine:'#7a5a3a',capF:'#e6ecf5',third:'#fbf3e4',thirdLine:'#b9862f',maroon:'#7d2233'},
  beach:{line:'#2f6f9a',paper:'#fdf3df',grid:'#efdcb8',tri:'#dcefff',triLine:'#2f6f9a',can:'#ffd6c9',canLine:'#ff7a59',cap:'#ffc94a',spot:'#ff7a59',arrow:'#8a5a44',ruler:'#ffe3a3',rulerLine:'#b07a3a',capF:'#dcefff',third:'#fff0c2',thirdLine:'#e0a800',maroon:'#7d2233'},
  blaze:{line:'#2a2a2a',frame:'#c8672f',paper:'#f2eee9',grid:'#ddd6cd',tri:'#ffffff',triLine:'#2a2a2a',can:'#f1cdb6',canLine:'#c8672f',cap:'#2a2a2a',spot:'#c8672f',arrow:'#c8672f',ruler:'#e9d6c6',rulerLine:'#c8672f',capF:'#e4e0db',third:'#e9d6c6',thirdLine:'#8a6a4a',maroon:'#6d1a2a'},
+ 'woodsy-lodge':{line:'#3a3128',frame:'#b8925a',paper:'#efe7d6',grid:'#ddd2bc',tri:'#dfe4d8',triLine:'#3f5a49',can:'#e6cdbd',canLine:'#9a5b3e',cap:'#3f5a49',spot:'#9a5b3e',arrow:'#6b5640',ruler:'#e2cfa8',rulerLine:'#8a6c40',capF:'#dfe4d8',third:'#ece0c6',thirdLine:'#8a6c40',maroon:'#5e2a2a'},
+ 'woodsy-evergreen':{line:'#24392f',frame:'#c9a24a',paper:'#f1ecdd',grid:'#dcd6c2',tri:'#dbe5dc',triLine:'#2c4a3c',can:'#ead0c0',canLine:'#a8603f',cap:'#2c4a3c',spot:'#a8603f',arrow:'#6b5640',ruler:'#e6d3a2',rulerLine:'#9a7a32',capF:'#dbe5dc',third:'#efe3c4',thirdLine:'#9a7a32',maroon:'#5e2a2a'},
+ 'woodsy-stone':{line:'#3c433c',frame:'#8a9a5b',paper:'#eceee7',grid:'#d6d9cf',tri:'#e0e5dc',triLine:'#55634c',can:'#e2d6cc',canLine:'#80695a',cap:'#55634c',spot:'#80695a',arrow:'#6a6459',ruler:'#dcd6c6',rulerLine:'#7a7262',capF:'#e0e5dc',third:'#e8e6da',thirdLine:'#7a7262',maroon:'#5a2e2e'},
+ 'cozy-linen':{line:'#6b5446',paper:'#faf6ef',grid:'#e8dfd0',tri:'#e4e9ee',triLine:'#5d7489',can:'#efd6cb',canLine:'#b5654a',cap:'#5d7489',spot:'#b5654a',arrow:'#6b5446',ruler:'#eedcb8',rulerLine:'#9a7a4a',capF:'#e4e9ee',third:'#f3ead6',thirdLine:'#9a7a4a',maroon:'#6a2a30'},
+ 'cozy-hearth':{line:'#5a4436',frame:'#d49a5a',paper:'#f5ece0',grid:'#e3d5c2',tri:'#e3e7ea',triLine:'#7d8f9c',can:'#f0d2c4',canLine:'#c47e62',cap:'#7d8f9c',spot:'#c47e62',arrow:'#5a4436',ruler:'#f0d9ac',rulerLine:'#a87a42',capF:'#e3e7ea',third:'#f4e6c8',thirdLine:'#a87a42',maroon:'#6a2a30'},
+ 'cozy-oat':{line:'#6a5c55',paper:'#f8f4ee',grid:'#e6ddd0',tri:'#e3e8ee',triLine:'#6f8296',can:'#f0dbd6',canLine:'#b07a72',cap:'#6f8296',spot:'#b07a72',arrow:'#6a5c55',ruler:'#ecdcc0',rulerLine:'#9a8262',capF:'#e3e8ee',third:'#f1e8d8',thirdLine:'#9a8262',maroon:'#6a2a3a'},
 };
 
 const svg = (b: string) =>`<svg viewBox="0 0 100 100" style="overflow:visible" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${b}</svg>`;
@@ -57,5 +63,5 @@ const ICONS: Record<HomeIcon, (k: Pal) => string> = {
 
 /** The SVG markup for one home icon in the given theme. */
 export function homeIconSvg(icon: HomeIcon, theme: string | undefined): string {
-  return ICONS[icon](P[theme ?? 'standard'] ?? P.standard);
+  return ICONS[icon](P[theme ?? 'standard'] ?? P[(theme ?? '').split('-')[0]] ?? P.standard);
 }

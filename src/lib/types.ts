@@ -155,7 +155,10 @@ export interface Backdrop {
   set?: boolean;
 }
 
-export type ViewStyle = 'standard' | 'cozy' | 'woodsy' | 'chill' | 'beach' | 'blaze';
+export type ViewStyle =
+  | 'standard' | 'cozy' | 'woodsy' | 'chill' | 'beach' | 'blaze'
+  // Grown-up trial versions of Woodsy and Cozy (Dec 11 examples round).
+  | 'woodsy-lodge' | 'woodsy-evergreen' | 'woodsy-stone' | 'cozy-linen' | 'cozy-hearth' | 'cozy-oat';
 
 export interface Settings {
   /** Who is using this iPad, for the small tag on team notes. */

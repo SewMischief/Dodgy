@@ -603,6 +603,12 @@ html[data-look='cozy'] { --dim-on: #6fae8a; --dim-glow: #7fd6a4; --dim-off: #fbe
 html[data-look='woodsy'] { --dim-on: #e0893c; --dim-glow: #f3b575; --dim-off: #36472c; --dim-off-edge: #202b19; --dim-off-text: #c2b48f; }
 html[data-look='chill'] { --dim-on: #6c8cff; --dim-glow: #b3c3ff; --dim-off: #ffffff; --dim-off-edge: #d3dde6; --dim-off-text: #8a9bab; }
 html[data-look='beach'] { --dim-on: #1fb5c1; --dim-glow: #8fe3ea; --dim-off: #fbeed6; --dim-off-edge: #e6cfa6; --dim-off-text: #a3876a; }
+html[data-look='woodsy-lodge'] { --dim-on: #b8925a; --dim-glow: #b8925a66; --dim-off: #2b2721; --dim-off-edge: #15130f; --dim-off-text: #a99e88; }
+html[data-look='woodsy-evergreen'] { --dim-on: #c9a24a; --dim-glow: #c9a24a55; --dim-off: #1d2e26; --dim-off-edge: #0f1814; --dim-off-text: #a2b0a2; }
+html[data-look='woodsy-stone'] { --dim-on: #8a9a5b; --dim-glow: #8a9a5b44; --dim-off: #2d322d; --dim-off-edge: #161816; --dim-off-text: #a2a89d; }
+html[data-look='cozy-linen'] { --dim-on: #b5654a; --dim-glow: #b5654a44; --dim-off: #fbf8f2; --dim-off-edge: #e2d9c9; --dim-off-text: #857868; }
+html[data-look='cozy-hearth'] { --dim-on: #d49a5a; --dim-glow: #d49a5a55; --dim-off: #3a2e27; --dim-off-edge: #1e1713; --dim-off-text: #bba894; }
+html[data-look='cozy-oat'] { --dim-on: #a86f68; --dim-glow: #a86f6844; --dim-off: #f8f4ee; --dim-off-edge: #e4dacb; --dim-off-text: #8a7f76; }
 html[data-look='blaze'] { --dim-on: #e8642a; --dim-glow: #ff9a5c; --dim-off: #2a2826; --dim-off-edge: #141312; --dim-off-text: #a99d91; }
 .dim-switch {
   position: fixed; right: 18px; bottom: calc(var(--safe-bottom) + 22px); z-index: 30;
@@ -836,3 +842,143 @@ html .v3-top .guide-q { font-size: 26px; }
 .corner-swatch { width: 24px; height: 24px; border-radius: 6px; box-shadow: inset 0 0 0 2px #fff6, 0 1px 3px #0006; }
 .theme-pop.left { left: 0; right: auto; }
 .hwheel-v { display: block; filter: drop-shadow(0 1px 2px #000a); }
+
+/* ===================================================================
+   GROWN-UP TRIALS of Woodsy and Cozy (examples round, Dec 11).
+   Flat buttons, hairline borders, calmer accents and no wood grain or stitching.
+   =================================================================== */
+
+/* ---------- Woodsy · Lodge: walnut, leather and brass ---------- */
+html[data-look='woodsy-lodge'] {
+  --bg: #1b1915; --panel: #23201b; --panel-2: #2c2822; --line: #3d372d; --text: #ece4d4; --muted: #a99e88;
+  --accent: #b8925a; --accent-2: #7f9a74; --danger: #b5524a;
+  --radius: 8px;
+  --btn-bg: #2b2721; --btn-border: #3d372d;
+  --btn-shadow: inset 0 1px 0 #ffffff0d; --btn-press: none;
+  --primary-bg: #b8925a; --primary-text: #1b1712; --accent-bg: #3f5a49;
+  --input-bg: #15130f; --glass: #1b1915e8;
+  --font: 'Avenir Next', 'Helvetica Neue', system-ui, sans-serif;
+  --head-font: 'Iowan Old Style', 'Palatino', Georgia, serif;
+  --page-bg: linear-gradient(180deg, #211e19 0%, #1b1915 55%, #161411 100%);
+  color-scheme: dark;
+}
+html[data-look='woodsy-lodge'] .btn { font-weight: 600; }
+html[data-look='woodsy-lodge'] .topbar { background: #1b1915f0; border-bottom: 1px solid #b8925a55; }
+html[data-look='woodsy-lodge'] .tray { background: #1f1c18; border-right: 1px solid #3d372d; }
+html[data-look='woodsy-lodge'] .tray-item { background: #2b2721; border-radius: 8px; }
+html[data-look='woodsy-lodge'] .field-wrap { background: #1b1915; }
+html[data-look='woodsy-lodge'] .layout-list li { background: #23201b; border: 1px solid #3d372d; border-left: 3px solid #b8925a; }
+html[data-look='woodsy-lodge'] .brand h1 { color: #d9c3a0; letter-spacing: 0.5px; font-weight: 600; }
+html[data-look='woodsy-lodge'] h1, html[data-look='woodsy-lodge'] h2 { color: #e6d6b8; font-weight: 600; }
+
+/* ---------- Woodsy · Evergreen: deep spruce, cream and old gold ---------- */
+html[data-look='woodsy-evergreen'] {
+  --bg: #14201b; --panel: #1a2a23; --panel-2: #22352c; --line: #2f4639; --text: #ebe6d8; --muted: #a2b0a2;
+  --accent: #c9a24a; --accent-2: #6f9a7e; --danger: #b8574a;
+  --radius: 6px;
+  --btn-bg: #1d2e26; --btn-border: #34503f;
+  --btn-shadow: none; --btn-press: none;
+  --primary-bg: #c9a24a; --primary-text: #14201b; --accent-bg: #2c4a3c;
+  --input-bg: #101a15; --glass: #14201be8;
+  --font: 'Avenir Next', 'Helvetica Neue', system-ui, sans-serif;
+  --head-font: 'Iowan Old Style', 'Palatino', Georgia, serif;
+  --page-bg: radial-gradient(140% 100% at 50% -20%, #1f3329 0%, #14201b 60%, #101a15 100%);
+  color-scheme: dark;
+}
+html[data-look='woodsy-evergreen'] .btn { font-weight: 600; letter-spacing: 0.2px; }
+html[data-look='woodsy-evergreen'] .topbar { background: #14201bf0; border-bottom: 1px solid #c9a24a40; box-shadow: 0 1px 0 #00000040; }
+html[data-look='woodsy-evergreen'] .tray { background: #172520; border-right: 1px solid #2f4639; }
+html[data-look='woodsy-evergreen'] .tray-item { background: #1d2e26; border-radius: 6px; }
+html[data-look='woodsy-evergreen'] .field-wrap { background: #14201b; }
+html[data-look='woodsy-evergreen'] .layout-list li { background: #1a2a23; border: 1px solid #2f4639; }
+html[data-look='woodsy-evergreen'] .brand h1 { color: #c9a24a; letter-spacing: 1px; font-weight: 600; }
+html[data-look='woodsy-evergreen'] h1, html[data-look='woodsy-evergreen'] h2 { color: #d8c48f; font-weight: 600; }
+
+/* ---------- Woodsy · Moss & Stone: muted moss, slate and weathered cedar ---------- */
+html[data-look='woodsy-stone'] {
+  --bg: #1e211e; --panel: #252925; --panel-2: #2d322d; --line: #3d433d; --text: #e4e6df; --muted: #a2a89d;
+  --accent: #9aa66a; --accent-2: #a3876a; --danger: #b65a50;
+  --radius: 4px;
+  --btn-bg: transparent; --btn-border: #4a514a;
+  --btn-shadow: none; --btn-press: none;
+  --primary-bg: #8a9a5b; --primary-text: #161a14; --accent-bg: #3d433d;
+  --input-bg: #181a18; --glass: #1e211ee8;
+  --font: 'Avenir Next', 'Helvetica Neue', system-ui, sans-serif;
+  --head-font: 'Avenir Next', 'Helvetica Neue', system-ui, sans-serif;
+  --page-bg: #1e211e;
+  color-scheme: dark;
+}
+html[data-look='woodsy-stone'] .btn { font-weight: 500; letter-spacing: 0.3px; }
+html[data-look='woodsy-stone'] .topbar { background: #1e211ef2; border-bottom: 1px solid #3d433d; }
+html[data-look='woodsy-stone'] .tray { background: #1e211e; border-right: 1px solid #3d433d; }
+html[data-look='woodsy-stone'] .tray-item { background: #252925; border-radius: 4px; }
+html[data-look='woodsy-stone'] .field-wrap { background: #1e211e; }
+html[data-look='woodsy-stone'] .layout-list li { background: #252925; border: 1px solid #3d433d; }
+html[data-look='woodsy-stone'] .brand h1 { color: var(--text); text-transform: uppercase; letter-spacing: 3px; font-weight: 500; }
+html[data-look='woodsy-stone'] h1, html[data-look='woodsy-stone'] h2 { font-weight: 500; letter-spacing: 0.5px; }
+
+/* ---------- Cozy · Linen: linen, terracotta and sage ---------- */
+html[data-look='cozy-linen'] {
+  --bg: #f4efe6; --panel: #fbf8f2; --panel-2: #f1ebe0; --line: #e2d9c9; --text: #3b322b; --muted: #857868;
+  --accent: #b5654a; --accent-2: #7d9277; --danger: #b5524a;
+  --radius: 10px;
+  --btn-bg: #fbf8f2; --btn-border: #e2d9c9;
+  --btn-shadow: 0 1px 2px #3b322b14; --btn-press: none;
+  --primary-bg: #b5654a; --accent-bg: #7d9277;
+  --input-bg: #fffdf9; --glass: #fbf8f2eb;
+  --font: 'Avenir Next', 'Helvetica Neue', system-ui, sans-serif;
+  --head-font: 'Iowan Old Style', 'Palatino', Georgia, serif;
+  --page-bg: #f4efe6;
+}
+html[data-look='cozy-linen'] .btn { font-weight: 600; }
+html[data-look='cozy-linen'] .topbar { background: #fbf8f2f0; border-bottom: 1px solid #e2d9c9; }
+html[data-look='cozy-linen'] .tray { background: #f8f4ec; border-right: 1px solid #e2d9c9; }
+html[data-look='cozy-linen'] .tray-item { background: #fbf8f2; border-radius: 10px; color: var(--text); }
+html[data-look='cozy-linen'] .field-wrap { background: #e9e1d3; }
+html[data-look='cozy-linen'] .layout-list li, html[data-look='cozy-linen'] .empty { background: #fbf8f2; border: 1px solid #e2d9c9; box-shadow: none; }
+html[data-look='cozy-linen'] .brand h1 { color: #8a4a36; font-weight: 600; }
+html[data-look='cozy-linen'] h1, html[data-look='cozy-linen'] h2 { font-weight: 600; }
+
+/* ---------- Cozy · Hearth: cocoa, candlelight and soft clay ---------- */
+html[data-look='cozy-hearth'] {
+  --bg: #2a211c; --panel: #332822; --panel-2: #3d3029; --line: #4e3f35; --text: #f1e6d8; --muted: #bba894;
+  --accent: #d49a5a; --accent-2: #9aa88a; --danger: #c4604f;
+  --radius: 12px;
+  --btn-bg: #3a2e27; --btn-border: #4e3f35;
+  --btn-shadow: 0 1px 0 #00000040, inset 0 1px 0 #ffffff0a; --btn-press: none;
+  --primary-bg: linear-gradient(#d9a466, #c98d4e); --primary-text: #2a1d12; --accent-bg: #5a6b52;
+  --input-bg: #231b17; --glass: #2a211ce8;
+  --font: 'Avenir Next', 'Helvetica Neue', system-ui, sans-serif;
+  --head-font: 'Iowan Old Style', 'Palatino', Georgia, serif;
+  --page-bg: radial-gradient(120% 90% at 30% 0%, #3a2c24 0%, #2a211c 55%, #221a16 100%);
+  color-scheme: dark;
+}
+html[data-look='cozy-hearth'] .btn { font-weight: 600; }
+html[data-look='cozy-hearth'] .topbar { background: #2a211cf0; border-bottom: 1px solid #4e3f35; }
+html[data-look='cozy-hearth'] .tray { background: #2e241f; border-right: 1px solid #4e3f35; }
+html[data-look='cozy-hearth'] .tray-item { background: #3a2e27; border-radius: 12px; }
+html[data-look='cozy-hearth'] .field-wrap { background: #2a211c; }
+html[data-look='cozy-hearth'] .layout-list li { background: #332822; border: 1px solid #4e3f35; }
+html[data-look='cozy-hearth'] .brand h1 { color: #e2b47c; font-weight: 600; }
+html[data-look='cozy-hearth'] h1, html[data-look='cozy-hearth'] h2 { color: #f0dcc0; font-weight: 600; }
+
+/* ---------- Cozy · Oat & Rose: oatmeal, dusty rose and slate ---------- */
+html[data-look='cozy-oat'] {
+  --bg: #efe8de; --panel: #f8f4ee; --panel-2: #ece4d8; --line: #ddd2c2; --text: #3d3633; --muted: #8a7f76;
+  --accent: #a86f68; --accent-2: #6f8296; --danger: #b5524a;
+  --radius: 14px;
+  --btn-bg: #f8f4ee; --btn-border: #e4dacb;
+  --btn-shadow: 0 1px 2px #3d363312, 0 4px 12px #3d36330a; --btn-press: 0 1px 2px #3d363312;
+  --primary-bg: #a86f68; --accent-bg: #6f8296;
+  --input-bg: #fcfaf6; --glass: #f8f4eeeb;
+  --font: 'Avenir Next', 'Helvetica Neue', system-ui, sans-serif;
+  --page-bg: linear-gradient(180deg, #f3ede4 0%, #efe8de 60%, #e9e0d3 100%);
+}
+html[data-look='cozy-oat'] .btn { font-weight: 500; letter-spacing: 0.2px; }
+html[data-look='cozy-oat'] .topbar { background: #f8f4eef0; border-bottom: 1px solid #e4dacb; }
+html[data-look='cozy-oat'] .tray { background: #f4efe7; border-right: 1px solid #e4dacb; }
+html[data-look='cozy-oat'] .tray-item { background: #f8f4ee; border-radius: 14px; color: var(--text); }
+html[data-look='cozy-oat'] .field-wrap { background: #e7dfd2; }
+html[data-look='cozy-oat'] .layout-list li, html[data-look='cozy-oat'] .empty { background: #f8f4ee; border: 1px solid #e4dacb; box-shadow: 0 4px 14px #3d36330a; }
+html[data-look='cozy-oat'] .brand h1 { color: #8a5a55; font-weight: 400; letter-spacing: 1px; }
+html[data-look='cozy-oat'] h1, html[data-look='cozy-oat'] h2 { font-weight: 500; }
