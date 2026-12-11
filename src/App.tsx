@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import type { BunkerType, Settings, ViewStyle } from './lib/types';
 import { DEFAULT_SETTINGS } from './lib/types';
 import { setPalette } from './lib/library';
@@ -7,13 +7,16 @@ import { ThemeContext } from './components/PageTools';
 import { seedWorldCup } from './lib/seed';
 import { loadLibrary, loadSettings, requestPersistence, saveLibrary, saveSettings } from './lib/store';
 import Home, { type Section } from './components/Home';
-import LayoutsScreen from './components/LayoutsScreen';
-import Editor from './components/Editor';
-import LibraryScreen from './components/LibraryScreen';
-import RulesScreen from './components/RulesScreen';
-import RostersScreen from './track/RostersScreen';
-import TrackApp, { savedTrackScreen, type TrackScreen } from './track/TrackApp';
+import { savedTrackScreen, type TrackScreen } from './track/screen';
 import { GoHomeContext } from './components/HomeButton';
+
+// Each section loads when it's first opened, so the app starts quicker.
+const LayoutsScreen = lazy(() => import('./components/LayoutsScreen'));
+const Editor = lazy(() => import('./components/Editor'));
+const LibraryScreen = lazy(() => import('./components/LibraryScreen'));
+const RulesScreen = lazy(() => import('./components/RulesScreen'));
+const RostersScreen = lazy(() => import('./track/RostersScreen'));
+const TrackApp = lazy(() => import('./track/TrackApp'));
 
 type Screen =
   | { name: 'home' }
@@ -101,7 +104,9 @@ export default function App() {
   };
   return (
     <ThemeContext.Provider value={theme}>
-      <GoHomeContext.Provider value={goHome}>{page()}</GoHomeContext.Provider>
+      <GoHomeContext.Provider value={goHome}>
+        <Suspense fallback={<div className="loading">Loading…</div>}>{page()}</Suspense>
+      </GoHomeContext.Provider>
     </ThemeContext.Provider>
   );
 

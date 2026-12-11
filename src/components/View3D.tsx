@@ -105,6 +105,11 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   const sceneRef = useRef<THREE.Scene | null>(null);
   const figureRef = useRef<THREE.Group | null>(null);
   const worldRef = useRef<ReturnType<typeof buildFieldScene> | null>(null);
+  // Draw only when something changed (saves the iPad's battery and keeps the rest of the app quick).
+  const dirtyRef = useRef(true);
+  useEffect(() => {
+    dirtyRef.current = true;
+  });
   const pickRef = useRef<() => { x: number; y: number; h: number } | null>(() => null);
   const shotRef = useRef<() => string | null>(() => null);
   const [shown, setShown] = useState<Partial<Record<MarkLayer, boolean>>>(settings.layers ?? {});
@@ -246,6 +251,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     };
 
     const resize = () => {
+      dirtyRef.current = true;
       const w = host.clientWidth;
       const h = host.clientHeight;
       renderer.setSize(w, h);
@@ -419,6 +425,14 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     const fwd = new THREE.Vector3();
     const right = new THREE.Vector3();
     let lastZoomShown = 1;
+    let lastDraw = 0;
+    let lastCam: number[] = [];
+    const poke = () => {
+      dirtyRef.current = true;
+    };
+    window.addEventListener('pointerdown', poke, true);
+    window.addEventListener('pointermove', poke, true);
+    window.addEventListener('pointerup', poke, true);
     const tick = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
@@ -481,7 +495,15 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         camera.position.set(s.pos.x, s.eye, s.pos.z);
         camera.rotation.set(s.pitch, s.yaw, 0);
       }
-      if (!s.paused) {
+      // Skip the draw when nothing moved; still refresh now and then just in case.
+      const cam = camera.position;
+      const r = camera.rotation;
+      const moved =
+        cam.x !== lastCam[0] || cam.y !== lastCam[1] || cam.z !== lastCam[2] || r.x !== lastCam[3] || r.y !== lastCam[4] || r.z !== lastCam[5] || camera.fov !== lastCam[6];
+      if (!s.paused && (moved || dirtyRef.current || now - lastDraw > 500)) {
+        dirtyRef.current = false;
+        lastDraw = now;
+        lastCam = [cam.x, cam.y, cam.z, r.x, r.y, r.z, camera.fov];
         updateMarker();
         renderer.render(world.scene, camera);
         drawMini();
@@ -591,6 +613,9 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       ro.disconnect();
       window.removeEventListener('keydown', keyDown);
       window.removeEventListener('keyup', keyUp);
+      window.removeEventListener('pointerdown', poke, true);
+      window.removeEventListener('pointermove', poke, true);
+      window.removeEventListener('pointerup', poke, true);
       mini.removeEventListener('pointerdown', miniTap);
       if (figureRef.current) {
         world.scene.remove(figureRef.current);
@@ -732,7 +757,10 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     }
     const spot = sunOf(settings.sun);
     worldRef.current?.setSun(spot);
-    const h = window.setTimeout(() => worldRef.current?.setSun(spot, true), 350);
+    const h = window.setTimeout(() => {
+      worldRef.current?.setSun(spot, true);
+      dirtyRef.current = true;
+    }, 350);
     return () => window.clearTimeout(h);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sunKey]);
