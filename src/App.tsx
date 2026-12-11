@@ -249,7 +249,13 @@ export default function App() {
     return <RulesScreen onBack={() => setScreen({ name: 'home' })} />;
   }
   return (
-    <Home onSection={openSection} onTile={(where, tourId) => setScreen(where === 'rosters' ? { name: 'rosters' } : { name: 'track', start: { name: 'stats', tab: where === 'schedule' ? 'schedule' : undefined, tourId }, title: 'Stats' })} onRules={() => setScreen({ name: 'rules' })} settings={settings} onSettings={updateSettings} />
+    <Home onSection={openSection} onTile={(where, tourId) => setScreen(where === 'rosters' ? { name: 'rosters' } : { name: 'track', start: { name: 'stats', tab: where === 'schedule' ? 'schedule' : undefined, tourId }, title: 'Stats' })} onRules={() => setScreen({ name: 'rules' })} settings={settings} onSettings={updateSettings}
+      events={{
+        onLayout: (id, mode) => setScreen({ name: 'editor', id, walk: mode !== 'build', review: mode === 'review', from: mode }),
+        onTrack: (tourId) => setScreen({ name: 'track', start: tourId ? { name: 'tour', id: tourId } : { name: 'home' }, title: 'Track' }),
+        onTeam: (key) => setScreen({ name: 'track', start: { name: 'team', team: key }, title: 'Stats' }),
+        onBuild: () => setScreen({ name: 'layouts', mode: 'build' }),
+      }} />
   );
   }
 }

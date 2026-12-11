@@ -60,7 +60,9 @@ export function nameWithYear(name: string, start?: string): string {
 
 export function blankEvent(): DodgyEvent {
   const now = Date.now();
-  return { id: newEventId(), name: '', status: 'setup', createdAt: now, updatedAt: now, layoutIds: [], checklist: [] };
+  // A starter to-do list for a Pro event; tick, add, or ignore items on Home.
+  const checklist = ['Layout built from the posted chart', 'Rosters entered from PBLeagues', 'Schedule pasted in', 'Breakouts drawn, both sides', 'Team walked the field in 3D'].map((text, i) => ({ id: `${now.toString(36)}${i}`, text }));
+  return { id: newEventId(), name: '', status: 'setup', createdAt: now, updatedAt: now, layoutIds: [], checklist };
 }
 
 /**

@@ -1,4 +1,4 @@
-import { useContext, useRef, useState } from 'react';
+import { lazy, Suspense, useContext, useEffect, useRef, useState } from 'react';
 import { HomeTile, type TileSettings } from './HomeTile';
 import { Sheet } from './Sheet';
 import TeamCodeBox from './TeamCodeBox';
@@ -9,6 +9,10 @@ import { GuideButton } from './Guide';
 import { RulebookIcon, SyncIcon } from './CornerIcons';
 import { LOOKS, lookById } from '../lib/look';
 import { homeIconSvg, type HomeIcon } from '../lib/homeIcons';
+import { listEvents } from '../events/store';
+import type { EventHomeProps } from './EventHome';
+
+const EventHome = lazy(() => import('./EventHome'));
 
 export type Section = 'build' | 'plan' | 'review' | 'play' | 'scout' | 'stats';
 
@@ -22,7 +26,10 @@ const TILES: { id: Section; icon: HomeIcon; title: string; sub: string}[] = [
 
 
 /** The home page: big buttons in the order the team works; logo, Sync, ? and Rules top left; themes top right. */
-export default function Home({ onSection, onTile, onRules, settings, onSettings }: { onSection: (s: Section) => void; onTile: (where: TileSettings['opens'], tourId?: string) => void; onRules: () => void; settings: Settings; onSettings: (p: Partial<Settings>) => void }) {
+export default function Home({ onSection, onTile, onRules, settings, onSettings, events: ev }: { onSection: (s: Section) => void; onTile: (where: TileSettings['opens'], tourId?: string) => void; onRules: () => void; settings: Settings; onSettings: (p: Partial<Settings>) => void; events: Omit<EventHomeProps, 'theme'> }) {
+  // With events, Home follows the current event; with none yet, it keeps the big section tiles.
+  const [hasEvents, setHasEvents] = useState<boolean | null>(null);
+  useEffect(() => void listEvents().then((l) => setHasEvents(l.length > 0)), []);
   const [syncing, setSyncing] = useState(false);
   const [askCode, setAskCode] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -90,18 +97,35 @@ export default function Home({ onSection, onTile, onRules, settings, onSettings 
         </div>
       </header>
 
+      {hasEvents ? (
+        <>
+          <Suspense fallback={<div className="ev-home" />}>
+            <EventHome theme={cur} {...ev} />
+          </Suspense>
+          {/* The dock: every section, one tap away. */}
+          <nav className="ev-dock" aria-label="Sections">
+            {TILES.map((t) => (
+              <button key={t.id} className="btn ev-dock-btn" onClick={() => onSection(t.id)}>
+                <Icon icon={t.icon} />
+                <b>{t.title}</b>
+              </button>
+            ))}
+          </nav>
+        </>
+      ) : hasEvents === false ? (
       <div className="menu-main six">
-        {TILES.map((t) => (
-          <button key={t.id} className="menu-tile" onClick={() => onSection(t.id)}>
-            <Icon icon={t.icon} />
-            <span className="menu-text">
-              <b>{t.title}</b>
-              <span>{t.sub}</span>
-            </span>
-          </button>
-        ))}
-        <HomeTile onOpen={onTile} />
-      </div>
+          {TILES.map((t) => (
+            <button key={t.id} className="menu-tile" onClick={() => onSection(t.id)}>
+              <Icon icon={t.icon} />
+              <span className="menu-text">
+                <b>{t.title}</b>
+                <span>{t.sub}</span>
+              </span>
+            </button>
+          ))}
+          <HomeTile onOpen={onTile} />
+        </div>
+      ) : null}
 
 
       {askCode && (

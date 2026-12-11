@@ -339,7 +339,13 @@ Order: 0 renames, 1a data, 1b Build list, 2 Home and the event workspace, 3 Libr
 6 Archive, 7 Online.
 
 Done so far: Phase 0 (PR #66), Phase 1a (PR #67), and Phase 1b (Build, Plan, and Review lists grouped by event;
-the Track list and Rosters picker put Pro first; the backup and undo buttons live in Build's ? guide).
+the Track list and Rosters picker put Pro first; the backup and undo buttons live in Build's ? guide). Phase 2 part one (the Home in section 5, with a dock of Build, Plan, Review, Track, and Stats until
+Library and Archive exist; Home keeps the old section tiles while there are no events) is done too. Part two (the
+event workspace tabs and the shortcuts in section 6) is next.
+
+**Sandbox change (Goldy, Dec 11):** the Sandbox becomes its own Home section, a stripped-down playground to make
+layouts, save them, walk them, and plan on them. Its design is being drawn separately; Phase 5 waits for Goldy's pick,
+and Home leaves room for it in the dock.
 
 ### Phase 0: renames and smaller pictures
 
