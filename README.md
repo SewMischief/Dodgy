@@ -53,4 +53,4 @@ node scripts/stl-import.mjs path/to/File.stl <bunker id> [--front=+x|-x|+y|-y] [
 `--front` is the direction in the file that should face the bunker's front (a wedge's tall end,
 a Dorito's tip). The script slims the mesh for the iPad and writes `src/lib/shapes/<id>.json`
 plus the 2D outline in `src/lib/shapes/outlines.json`. Then add `...fromModel('<id>')` to that
-bunker in the library. All files so far share one print scale (`FT_PER_UNIT`, 0.12 ft per unit).
+bunker in the library. The files are Goldy's full-size bunker collection, in millimeters (`FT_PER_MM`), so sizes come straight from the file. Use `--turn=<degrees>` for a file that sits at a slant (the snake beam) and `--outline=silhouette` for shapes with notches (the clover).
