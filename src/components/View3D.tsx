@@ -433,6 +433,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     const right = new THREE.Vector3();
     let lastZoomShown = 1;
     let lastDraw = 0;
+    const openedAt = performance.now();
     let lastCam: number[] = [];
     // A touch redraws the view; shadows are only redrawn when something on the field changed.
     let touched = true;
@@ -515,7 +516,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         cam.x !== lastCam[0] || cam.y !== lastCam[1] || cam.z !== lastCam[2] || r.x !== lastCam[3] || r.y !== lastCam[4] || r.z !== lastCam[5] || camera.fov !== lastCam[6];
       const f = figureRef.current;
       const figKey = f ? `${f.uuid},${f.position.x},${f.position.z},${f.rotation.y}` : '';
-      const idle = now - lastDraw > 500;
+      // Settle-in redraws during the first two seconds only; after that, nothing redraws while you hold still.
+      const idle = now - openedAt < 2000 && now - lastDraw > 250;
       const changed = shadowDirtyRef.current || figKey !== lastFig || idle;
       if (!s.paused && (moved || touched || dirtyRef.current || changed)) {
         if (changed) renderer.shadowMap.needsUpdate = true;
