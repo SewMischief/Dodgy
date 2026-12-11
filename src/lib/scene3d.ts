@@ -4,7 +4,7 @@ import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferG
 import { modelGeometry } from './models3d';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { look } from './look';
-import type { BunkerType, Layout, Mark, MarkLayer, Orientation, PlacedBunker, Zone } from './types';
+import type { BunkerType, Layout, Mark, MarkLayer, Orientation, PlacedBunker, SunSpot, Zone } from './types';
 import { layerInfo } from './marks';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
 import { NXL_BLUE, NXL_RED, palette, sideProfile, trianglePts, typeById } from './library';
@@ -695,6 +695,8 @@ export interface FieldScene {
   scene: THREE.Scene;
   sun: THREE.DirectionalLight;
   setShadows: (on: boolean, renderer: THREE.WebGLRenderer) => void;
+  /** Moves the sun (sky, light and shadows). refreshLight also re-lights the bunkers from the new sky (slower). */
+  setSun: (spot: SunSpot, refreshLight?: boolean) => void;
   setAir: (all: number) => void;
   /** Redraws the zones and the shown field walk layers on the field. */
   setOverlays: (zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>) => void;
@@ -868,7 +870,7 @@ function addBackdrop(scene: THREE.Scene, track: <T extends { dispose: () => void
   }
 }
 
-/** Scenery outside the netting, by theme: meadow, forest, beach or candy land. Never on the field. */
+/** Scenery outside the netting, by theme: meadow, forest, beach or desert. Never on the field. */
 function addScenery(scene: THREE.Scene, track: <T extends { dispose: () => void }>(x: T) => T) {
   const kind = look.scenery;
   let seed = 7;
@@ -886,7 +888,7 @@ function addScenery(scene: THREE.Scene, track: <T extends { dispose: () => void 
   };
 
   // Rolling hills on the horizon.
-  const hillColor = { meadow: 0x9cc27a, forest: 0x5e7f45, beach: 0xe8cf98, candy: 0xc9f0d0, none: 0x9cc27a }[kind];
+  const hillColor = { meadow: 0x9cc27a, forest: 0x5e7f45, beach: 0xe8cf98, desert: 0xc98b5e, none: 0x9cc27a }[kind];
   const hillGeo = track(new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2));
   const hillMat = mat(hillColor, 1);
   for (let i = 0; i < 18; i++) {
@@ -901,10 +903,10 @@ function addScenery(scene: THREE.Scene, track: <T extends { dispose: () => void 
   const trunkGeo = track(new THREE.CylinderGeometry(0.6, 0.9, 7, 8));
   const blobGeo = track(new THREE.IcosahedronGeometry(1, 2));
   const coneGeo = track(new THREE.ConeGeometry(1, 1, 10));
-  const trunkMat = mat(kind === 'candy' ? 0xffffff : 0x8a6446, 0.9);
+  const trunkMat = mat(0x8a6446, 0.9);
   const leafColors =
-    kind === 'forest' ? [0x2f6b3f, 0x3c7d4a, 0x2a5e3a, 0x4a8a50] : kind === 'candy' ? [0xffb6dc, 0xd9c2ff, 0xfff0f8, 0xb8f0e0] : [0x7fb35e, 0x94c46a, 0x6aa457, 0xa9cf7a];
-  const leafMats = leafColors.map((c) => mat(c, kind === 'candy' ? 0.6 : 0.85));
+    kind === 'forest' ? [0x2f6b3f, 0x3c7d4a, 0x2a5e3a, 0x4a8a50] : kind === 'desert' ? [0x5f8f4e, 0x6f9a58, 0x557f47] : [0x7fb35e, 0x94c46a, 0x6aa457, 0xa9cf7a];
+  const leafMats = leafColors.map((c) => mat(c, 0.85));
   const pick = () => leafMats[Math.floor(rnd() * leafMats.length)];
 
   const roundTree = (x: number, z: number, s: number) => {
@@ -936,13 +938,25 @@ function addScenery(scene: THREE.Scene, track: <T extends { dispose: () => void 
       leaf.rotation.z = -0.35;
     }
   };
-  const lollipop = (x: number, z: number, s: number) => {
-    add(trunkGeo, trunkMat, x, 5 * s, z, s * 0.4, s * 1.5, s * 0.4);
-    const r = (3.5 + rnd() * 1.5) * s;
-    add(blobGeo, pick(), x, 11 * s, z, r, r, r * 0.5).rotation.y = rnd() * Math.PI;
+  // Saguaro cactus: a tall ribbed trunk with one or two arms bending up.
+  const capsule = track(new THREE.CapsuleGeometry(1, 1, 4, 10));
+  const cactus = (x: number, z: number, s: number) => {
+    const m = pick();
+    const tall = (9 + rnd() * 6) * s;
+    add(capsule, m, x, tall / 2, z, 1.1 * s, tall / 3, 1.1 * s);
+    const arms = 1 + Math.floor(rnd() * 2);
+    for (let k = 0; k < arms; k++) {
+      const side = k === 0 ? 1 : -1;
+      const a = rnd() * Math.PI;
+      const dx = Math.cos(a) * side;
+      const dz = Math.sin(a) * side;
+      const y0 = tall * (0.35 + rnd() * 0.2);
+      add(capsule, m, x + dx * 1.8 * s, y0, z + dz * 1.8 * s, 0.75 * s, 1.1 * s, 0.75 * s).quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx, 0, dz));
+      add(capsule, m, x + dx * 3.2 * s, y0 + 3 * s, z + dz * 3.2 * s, 0.75 * s, 1.8 * s, 0.75 * s);
+    }
   };
 
-  const count = kind === 'forest' ? 130 : kind === 'beach' ? 34 : 60;
+  const count = kind === 'forest' ? 130 : kind === 'beach' ? 34 : kind === 'desert' ? 46 : 60;
   for (let i = 0; i < count; i++) {
     const a = rnd() * Math.PI * 2;
     const d = (kind === 'forest' ? 120 : 140) + rnd() * 170;
@@ -953,7 +967,7 @@ function addScenery(scene: THREE.Scene, track: <T extends { dispose: () => void 
     const s = 0.8 + rnd() * 0.9;
     if (kind === 'forest') (rnd() < 0.8 ? pineTree : roundTree)(x, z, s * 1.2);
     else if (kind === 'beach') palmTree(x, z, s);
-    else if (kind === 'candy') (rnd() < 0.5 ? lollipop : roundTree)(x, z, s);
+    else if (kind === 'desert') cactus(x, z, s);
     else roundTree(x, z, s);
   }
 
@@ -969,10 +983,29 @@ function addScenery(scene: THREE.Scene, track: <T extends { dispose: () => void 
     scene.add(foam);
   }
 
+  // Red rock mesas on the horizon: flat tops with layered bands.
+  if (kind === 'desert') {
+    const mesaGeo = track(new THREE.CylinderGeometry(0.8, 1, 1, 7));
+    const bands = [0xb4573a, 0xc9714a, 0xa94c33].map((c) => mat(c, 0.95));
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2 + rnd() * 0.4;
+      const d = 380 + rnd() * 160;
+      const w = 50 + rnd() * 60;
+      const h = 40 + rnd() * 50;
+      const x = Math.cos(a) * d;
+      const z = Math.sin(a) * d;
+      const rot = rnd() * Math.PI;
+      for (let b = 0; b < 3; b++) {
+        const k = 1 - b * 0.12;
+        add(mesaGeo, bands[b], x, (h / 3) * (b + 0.5), z, w * k, h / 3, w * 0.6 * k, false).rotation.y = rot;
+      }
+    }
+  }
+
   // Little flowers (or shells, or sprinkles) on the ground outside the field.
   const dotGeo = track(new THREE.SphereGeometry(0.35, 8, 6));
   const dotColors =
-    kind === 'forest' ? [0xf3e9d2, 0xd9a441, 0xb5543c] : kind === 'beach' ? [0xfff4ea, 0xffc2b0, 0xf2e2c4] : kind === 'candy' ? [0xff5fa2, 0x8a7dff, 0xffd93d, 0x4ad6c4, 0xffffff] : [0xfff4f0, 0xffc7d9, 0xffe08a, 0xd9c7ff, 0xffffff];
+    kind === 'forest' ? [0xf3e9d2, 0xd9a441, 0xb5543c] : kind === 'beach' ? [0xfff4ea, 0xffc2b0, 0xf2e2c4] : kind === 'desert' ? [0xb06a45, 0xd9b48a, 0x8fa07a, 0xf2c94c] : [0xfff4f0, 0xffc7d9, 0xffe08a, 0xd9c7ff, 0xffffff];
   const m4 = new THREE.Matrix4();
   for (const c of dotColors) {
     const n = 200;
@@ -989,7 +1022,13 @@ function addScenery(scene: THREE.Scene, track: <T extends { dispose: () => void 
   }
 }
 
-export function buildFieldScene(layout: Layout, library: BunkerType[], renderer: THREE.WebGLRenderer): FieldScene {
+/** Which way the sun is, from the middle of the field. az: around (degrees), el: up from the horizon (degrees). */
+export function sunDirection(spot: SunSpot): THREE.Vector3 {
+  const el = THREE.MathUtils.clamp(spot.el, 2, 90);
+  return new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - el), THREE.MathUtils.degToRad(spot.az));
+}
+
+export function buildFieldScene(layout: Layout, library: BunkerType[], renderer: THREE.WebGLRenderer, sunSpot?: SunSpot): FieldScene {
   setBunkerColors(palette.body, palette.cap);
   const scene = new THREE.Scene();
   const disposables: Array<{ dispose: () => void }> = [];
@@ -999,11 +1038,8 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
   };
 
   // Afternoon sun: about 35 degrees up, coming from the south-west.
-  const elevation = look.sunElevation;
-  const azimuth = look.sunAzimuth;
-  const phi = THREE.MathUtils.degToRad(90 - elevation);
-  const theta = THREE.MathUtils.degToRad(azimuth);
-  const sunDir = new THREE.Vector3().setFromSphericalCoords(1, phi, theta);
+  // A sun placed by hand wins over the theme's sun.
+  const sunDir = sunDirection(sunSpot ?? { az: look.sunAzimuth, el: look.sunElevation });
 
   const sky = new Sky();
   sky.scale.setScalar(4000);
@@ -1024,11 +1060,9 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
   for (const k of ['turbidity', 'rayleigh', 'mieCoefficient', 'mieDirectionalG']) sky2.material.uniforms[k].value = u[k].value;
   sky2.material.uniforms['sunPosition'].value.copy(sunDir);
   skyScene.add(sky2);
-  const env = pmrem.fromScene(skyScene);
+  let env = pmrem.fromScene(skyScene);
   scene.environment = env.texture;
   scene.environmentIntensity = look.envIntensity;
-  track(env);
-  track(pmrem);
 
   const sun = new THREE.DirectionalLight(look.sunColor, look.sunIntensity);
   sun.position.copy(sunDir).multiplyScalar(200);
@@ -1171,15 +1205,34 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
     scene.add(overlays);
   };
 
+  const setSun = (spot: SunSpot, refreshLight = false) => {
+    const d = sunDirection(spot);
+    u['sunPosition'].value.copy(d);
+    sky2.material.uniforms['sunPosition'].value.copy(d);
+    sun.position.copy(d).multiplyScalar(200);
+    // Low sun: dimmer and warmer, like late in the day.
+    const low = THREE.MathUtils.clamp(spot.el / 25, 0, 1);
+    sun.intensity = look.sunIntensity * (0.45 + 0.55 * low);
+    if (refreshLight) {
+      const old = env;
+      env = pmrem.fromScene(skyScene);
+      scene.environment = env.texture;
+      old.dispose();
+    }
+  };
+
   return {
     scene,
     sun,
     setShadows,
+    setSun,
     setAir,
     setOverlays,
     pickables: bunkerMeshes,
     dispose: () => {
       if (overlays) disposeTree(overlays);
+      env.dispose();
+      pmrem.dispose();
       disposables.forEach((d) => d.dispose());
       sky.geometry.dispose();
       sky.material.dispose();

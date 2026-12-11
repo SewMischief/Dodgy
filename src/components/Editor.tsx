@@ -10,6 +10,7 @@ import { framePicture } from '../lib/picture';
 import FieldCanvas, { type FieldApi, type Selection } from './FieldCanvas';
 import BunkerIcon from './BunkerIcon';
 import { Sheet, TextPrompt, Toast } from './Sheet';
+import SunPanel, { sunOf } from './SunPanel';
 
 const View3D = lazy(() => import('./View3D'));
 import PageTools from './PageTools';
@@ -25,10 +26,16 @@ interface Props {
   settings: Settings;
   onSettings: (p: Partial<Settings>) => void;
   onBack: () => void;
+  /** Open in the field walk (true) or the layout editor (false). Unset = walk if the layout has bunkers. */
+  walk?: boolean;
+  onSection?: (walk: boolean) => void;
 }
 
-export default function Editor({ layoutId, library, settings, onSettings, onBack }: Props) {
+export default function Editor({ layoutId, library, settings, onSettings, onBack, walk: walkProp, onSection }: Props) {
   const [layout, setLayout] = useState<Layout | null>(null);
+  // Two sections: the editor builds the layout; the field walk locks the bunkers and has the walk tools.
+  const [walk, setWalkState] = useState<boolean | null>(walkProp ?? null);
+  const [sunOpen, setSunOpen] = useState(false);
   const [selected, setSelected] = useState<Selection>(null);
   const [mode, setMode] = useState<'edit' | 'zone' | 'mark'>('edit');
   const [zoneKind, setZoneKind] = useState<'zone' | 'dead'>('zone');
@@ -62,7 +69,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   }, [library, palette.body, palette.cap]);
 
   useEffect(() => {
-    void loadLayout(layoutId).then((l) => setLayout(l ?? null));
+    void loadLayout(layoutId).then((l) => {
+      setLayout(l ?? null);
+      if (l) setWalkState((w) => w ?? l.bunkers.length > 0);
+    });
   }, [layoutId]);
 
   // Auto-save quietly on every change, so nothing is lost if Safari closes.
@@ -256,12 +266,29 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const setEvent = (patch: Partial<EventInfo>) => put({ ...layout, event: { ...layout.event, ...patch }, updatedAt: Date.now() });
   const trayTypes = library.filter((t) => t.id !== 'startbase');
 
-  const save = async () => {
+  const save = async (msg = 'Saved on this iPad') => {
     const l = { ...layout, savedAt: Date.now() };
-    setLayout(l);
+    put(l);
     await saveLayout(l);
-    flash('Saved on this iPad');
+    flash(msg);
   };
+
+  const goSection = (toWalk: boolean) => {
+    setSelected(null);
+    setMode('edit');
+    setPast([]);
+    setFuture([]);
+    setMenu(null);
+    if (toWalk) {
+      void save('Saved · bunkers are locked while you walk');
+    } else {
+      setSight(null);
+      setSunOpen(false);
+    }
+    setWalkState(toWalk);
+    onSection?.(toWalk);
+  };
+  const inWalk = walk === true;
 
   const copyCode = async () => {
     const code = layoutToCode(layout);
@@ -281,29 +308,43 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     <div className="editor">
       <header className="topbar">
         <button className="btn" onClick={onBack}>‹ Layouts</button>
-        <button className="title-btn" onClick={() => setPrompt({ kind: 'rename' })} title="Rename">
-          {layout.name}
-        </button>
+        <div className="row gap-s title-wrap">
+          <span className={'section-tag' + (inWalk ? ' walk' : '')}>{inWalk ? 'Field walk' : 'Editor'}</span>
+          <button className="title-btn" onClick={() => setPrompt({ kind: 'rename' })} title="Rename">
+            {layout.name}
+          </button>
+        </div>
         <div className="row gap-s">
           <button className="btn undo-big" onClick={undo} disabled={past.length === 0} aria-label="Undo">
             <span className="undo-arrow">↶</span> Undo
           </button>
           <button className="btn icon" onClick={redo} disabled={future.length === 0} aria-label="Redo">↷</button>
-          <Toggle on={mode === 'zone' && zoneKind === 'zone'} label="Zone" onClick={() => { const on = mode === 'zone' && zoneKind === 'zone'; setZoneKind('zone'); setMode(on ? 'edit' : 'zone'); setSelected(null); }} />
-          <Toggle on={mode === 'zone' && zoneKind === 'dead'} label="Dead zone" onClick={() => { const on = mode === 'zone' && zoneKind === 'dead'; setZoneKind('dead'); setMode(on ? 'edit' : 'zone'); setSelected(null); }} />
-          <Toggle
-            on={mode === 'mark' || LAYERS.some((x) => layerShown(settings, x.id))}
-            label={mode === 'mark' ? 'Done' : 'Layers'}
-            onClick={() => (mode === 'mark' ? setMode('edit') : setMenu('layers'))}
-          />
-          <button className="btn accent" onClick={() => setView3d({ x: 12, y: 60 })}>3D</button>
-          <button className="btn primary" onClick={() => void save()}>Save</button>
+          {inWalk ? (
+            <>
+              <button className="btn" onClick={() => goSection(false)}>✎ Edit layout</button>
+              <Toggle on={!!sight} label="Sight" onClick={() => setSight(sight ? null : { x: 22, y: 60 })} />
+              <Toggle on={sunOpen || !!settings.sunShadows2d} label="☀️ Sun" onClick={() => setSunOpen(!sunOpen)} />
+              <Toggle
+                on={mode === 'mark' || LAYERS.some((x) => layerShown(settings, x.id))}
+                label={mode === 'mark' ? 'Done' : 'Layers'}
+                onClick={() => (mode === 'mark' ? setMode('edit') : setMenu('layers'))}
+              />
+              <button className="btn accent" onClick={() => setView3d({ x: 12, y: 60 })}>3D</button>
+            </>
+          ) : (
+            <>
+              <Toggle on={mode === 'zone' && zoneKind === 'zone'} label="Zone" onClick={() => { const on = mode === 'zone' && zoneKind === 'zone'; setZoneKind('zone'); setMode(on ? 'edit' : 'zone'); setSelected(null); }} />
+              <Toggle on={mode === 'zone' && zoneKind === 'dead'} label="Dead zone" onClick={() => { const on = mode === 'zone' && zoneKind === 'dead'; setZoneKind('dead'); setMode(on ? 'edit' : 'zone'); setSelected(null); }} />
+              <button className="btn primary walk-btn" onClick={() => goSection(true)}>Save &amp; walk ›</button>
+            </>
+          )}
           <PageTools page="editor" compact />
           <button className="btn icon" onClick={() => setMenu('more')} aria-label="More">⋯</button>
         </div>
       </header>
 
       <div className="editor-body">
+        {!inWalk && (
         <div className="tray-col">
         <aside className="tray" aria-label="Bunkers">
           {trayTypes.map((t) => (
@@ -317,9 +358,9 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         <div className="tray-tools">
           <Toggle on={settings.snap} label="Snap" onClick={() => onSettings({ snap: !settings.snap })} />
           <Toggle on={settings.mirror} label="Mirror" onClick={() => onSettings({ mirror: !settings.mirror })} />
-          <Toggle on={!!sight} label="Sight" onClick={() => setSight(sight ? null : { x: 22, y: 60 })} />
         </div>
         </div>
+        )}
 
         <main className="field-area">
           <FieldCanvas
@@ -330,18 +371,30 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             selected={selected}
             mode={mode}
             zoneKind={zoneKind}
-            sight={sight}
+            sight={inWalk ? sight : null}
+            locked={inWalk}
+            sun={inWalk && settings.sunShadows2d ? sunOf(settings.sun) : null}
             onSightMove={(x, y) => setSight({ x, y })}
-            onSelect={setSelected}
+            onSelect={(sel) => setSelected(inWalk && sel && sel.kind !== 'mark' ? null : sel)}
             onBunkerChange={onBunkerChange}
             onZoneMove={onZoneMove}
             onZoneDrawn={(points) => setPrompt({ kind: 'zoneName', points })}
             markLayer={markLayer}
             onMarkDrawn={onMarkDrawn}
-            onDoubleTapEmpty={(x, y) => setView3d({ x, y })}
+            onDoubleTapEmpty={(x, y) => inWalk && setView3d({ x, y })}
           />
 
-          {selBunker && selType && (
+          {inWalk && sunOpen && (
+            <SunPanel
+              spot={settings.sun}
+              onChange={(sun) => onSettings({ sun, sunShadows2d: true })}
+              onClose={() => setSunOpen(false)}
+              show2d={!!settings.sunShadows2d}
+              onShow2d={(on) => onSettings({ sunShadows2d: on })}
+            />
+          )}
+
+          {!inWalk && selBunker && selType && (
             <div className="inspector">
               <div className="row gap-s wrap">
                 <BunkerIcon t={selType} o={selBunker.orientation} size={36} byType={settings.colorByType} />
@@ -394,7 +447,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             </div>
           )}
 
-          {selZone && (
+          {!inWalk && selZone && (
             <div className="inspector">
               <div className="row gap-s wrap">
                 <strong className="zone-name">{selZone.name}</strong>
@@ -592,6 +645,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       {menu === 'more' && (
         <Sheet title="More" onClose={() => setMenu(null)}>
           <div className="menu-list">
+            {!inWalk && <button className="btn primary" onClick={() => { setMenu(null); void save(); }}>Save now (stay in the editor)</button>}
             <button className="btn" onClick={() => setMenu('event')}>Tournament details…</button>
             <button className="btn" onClick={() => setMenu('export')}>Save or send (picture, file, code)…</button>
             <button className="btn" onClick={() => { fieldRef.current?.fit(); setMenu(null); }}>Fit field to screen</button>
