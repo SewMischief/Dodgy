@@ -18,6 +18,7 @@ import { newId } from '../lib/store';
 import HomeButton from './HomeButton';
 import PlayPanel, { PlayButtons, ShootButton, type Drill, type DrillKind } from '../sandbox/PlayPanel';
 import { BALL_SPEED, CROUCH_SPEED, FIRE_RATE, GRAVITY, LANE_RAYS, MAX_TARGETS, RUN_SPEED, SPRINT_SPEED, TARGET_H, TARGET_R, bunkerAt, bunkerLabel, castLanes, inBunker, loadBreakReps, loadReps, loadTargets, outlines, rayDist, saveBreakReps, saveReps, saveTargets, startBox, type BreakRep, type Rep, type Target } from '../sandbox/play';
+import ShoePrints from './ShoePrints';
 
 interface Props {
   layout: Layout;
@@ -1472,7 +1473,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
             <button className="btn primary" onClick={() => onReview?.(false)}>{sandbox ? '✏️ Plan' : '✎ Plan (edit)'}</button>
           </>
         ) : build ? null : (
-          <button className="btn" onClick={() => onReview?.(true)}>{sandbox ? '👣 Walk' : '👁 Review'}</button>
+          <button className="btn" onClick={() => onReview?.(true)}>{sandbox ? <><ShoePrints /> Walk</> : '👁 Review'}</button>
         )}
       </div>
 
