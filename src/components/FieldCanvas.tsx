@@ -69,6 +69,8 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
   const propsRef = useRef(props);
   propsRef.current = props;
   const selectBunker = useCallback((id: string) => propsRef.current.onSelect({ kind: 'bunker', id }), []);
+  const selectMark = useCallback((id: string) => propsRef.current.onSelect({ kind: 'mark', id }), []);
+  const moveMark = useCallback((id: string, pts: number[], final: boolean) => propsRef.current.onMarkMove?.(id, pts, final), []);
   const changeBunker = useCallback((id: string, patch: Partial<PlacedBunker>, final: boolean) => propsRef.current.onBunkerChange(id, patch, final), []);
   const { layout, library, settings, selected, mode } = props;
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -336,7 +338,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                 <PhotoBackdrop bd={props.backdrop} img={props.backdropImg} adjust={!!props.adjustPhoto} onChange={props.onBackdropChange} />
               </Group>
             )}
-            <FieldLines />
+            <FieldLines lookId={look.id} />
             {(['left', 'right'] as const).map((side) => (
               <StartBase key={side} side={side} t={typeById(library, 'startbase')!} />
             ))}
@@ -354,7 +356,12 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                 onMove={(pts, final) => props.onZoneMove(z.id, pts, final)}
               />
             ))}
-            {drawing && drawing.length >= 4 && (
+          </Group>
+        </Layer>
+        {/* The line being drawn has its own layer, so only it is redrawn while your finger moves. */}
+        {drawing && drawing.length >= 4 && (
+          <Layer listening={false}>
+            <Group {...fieldGroupProps}>
               <Line
                 points={drawing}
                 stroke={mode === 'mark' && props.markLayer ? layerInfo(props.markLayer).color : '#ffffff'}
@@ -365,20 +372,20 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                 tension={0.3}
                 listening={false}
               />
-            )}
-          </Group>
-        </Layer>
+            </Group>
+          </Layer>
+        )}
         {props.sun && (
           <Layer listening={false}>
             <Group {...fieldGroupProps} clipX={-MARGIN} clipY={-MARGIN} clipWidth={FIELD_LENGTH + MARGIN * 2} clipHeight={FIELD_WIDTH + MARGIN * 2}>
-              <SunShadows layout={layout} library={library} sun={props.sun} />
+              <SunShadows bunkers={layout.bunkers} library={library} sun={props.sun} />
             </Group>
           </Layer>
         )}
         {props.sight && (
           <Layer listening={false}>
             <Group {...fieldGroupProps} clipX={0} clipY={0} clipWidth={FIELD_LENGTH} clipHeight={FIELD_WIDTH}>
-              <SightShadows layout={layout} library={library} viewer={props.sight} />
+              <SightShadows bunkers={layout.bunkers} library={library} viewer={props.sight} />
             </Group>
           </Layer>
         )}
@@ -459,22 +466,25 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
             }}
           />
         </Layer>
-        <Layer listening={!props.adjustPhoto}>
-          <Group {...fieldGroupProps}>
-            {!props.build && marksOf(layout)
-              .filter((m) => layerShown(settings, m.layer))
-              .map((m) => (
-                <MarkShape
-                  key={m.id}
-                  m={m}
-                  selected={selected?.kind === 'mark' && selected.id === m.id}
-                  editable={mode === 'edit'}
-                  onSelect={() => props.onSelect({ kind: 'mark', id: m.id })}
-                  onMove={(pts, final) => props.onMarkMove?.(m.id, pts, final)}
-                />
-              ))}
-          </Group>
-        </Layer>
+        {[false, true].map((sel) => (
+          // The selected mark gets a layer of its own: dragging its points only redraws that one mark.
+          <Layer key={sel ? 'mark-sel' : 'marks'} listening={!props.adjustPhoto}>
+            <Group {...fieldGroupProps}>
+              {!props.build && marksOf(layout)
+                .filter((m) => layerShown(settings, m.layer) && (selected?.kind === 'mark' && selected.id === m.id) === sel)
+                .map((m) => (
+                  <MarkShape
+                    key={m.id}
+                    m={m}
+                    selected={sel}
+                    editable={mode === 'edit'}
+                    onSelect={selectMark}
+                    onMove={moveMark}
+                  />
+                ))}
+            </Group>
+          </Layer>
+        ))}
         <Layer listening={false}>
           <Group {...fieldGroupProps}>
             {(props.build ? settings.showCodes : shows(settings, 'names')) && layout.bunkers.map((b) => {
@@ -585,7 +595,19 @@ function worldOutline(b: PlacedBunker, t: BunkerType): number[] {
 /** Dark areas the viewer can't see, cast away from the viewer by every tall bunker. */
 /** Shadows cast by the sun: each bunker's outline swept along the shadow direction by its height. */
 const APEX_SHAPES = ['triangle', 'pyramid'];
-function SunShadows({ layout, library, sun }: { layout: Layout; library: BunkerType[]; sun: SunSpot }) {
+/** Shallow-equal props, so shadows are only worked out again when the bunkers, sun or viewer actually change. */
+function sameShadowProps(a: Record<string, unknown>, b: Record<string, unknown>) {
+  for (const k of Object.keys(a)) {
+    const x = a[k];
+    const y = b[k];
+    if (x === y) continue;
+    if (x && y && typeof x === 'object' && !Array.isArray(x) && JSON.stringify(x) === JSON.stringify(y)) continue;
+    return false;
+  }
+  return true;
+}
+
+const SunShadows = memo(function SunShadows({ bunkers, library, sun }: { bunkers: PlacedBunker[]; library: BunkerType[]; sun: SunSpot }) {
   const el = (Math.max(3, Math.min(90, sun.el)) * Math.PI) / 180;
   const az = (sun.az * Math.PI) / 180;
   const per = Math.min(14, 1 / Math.tan(el)); // shadow length per foot of height
@@ -604,7 +626,7 @@ function SunShadows({ layout, library, sun }: { layout: Layout; library: BunkerT
       polys.push(r);
     }
   };
-  for (const b of layout.bunkers) {
+  for (const b of bunkers) {
     const t = typeById(library, b.typeId);
     if (!t) continue;
     const h = placedHeight(t, b.orientation);
@@ -645,12 +667,12 @@ function SunShadows({ layout, library, sun }: { layout: Layout; library: BunkerT
       }}
     />
   );
-}
+}, sameShadowProps);
 
-function SightShadows({ layout, library, viewer }: { layout: Layout; library: BunkerType[]; viewer: { x: number; y: number } }) {
+const SightShadows = memo(function SightShadows({ bunkers, library, viewer }: { bunkers: PlacedBunker[]; library: BunkerType[]; viewer: { x: number; y: number } }) {
   const FAR = 400;
   const quads: number[][] = [];
-  for (const b of layout.bunkers) {
+  for (const b of bunkers) {
     const t = typeById(library, b.typeId);
     if (!t || placedHeight(t, b.orientation) < SIGHT_MIN_HEIGHT) continue;
     const o = worldOutline(b, t);
@@ -693,11 +715,12 @@ function SightShadows({ layout, library, viewer }: { layout: Layout; library: Bu
       }}
     />
   );
-}
+}, sameShadowProps);
 
 // ---------------------------------------------------------------------------
 
-function FieldLines() {
+// Memo'd on the theme: the grid never changes while you draw or drag.
+const FieldLines = memo(function FieldLines(_: { lookId: string }) {
   const lines = [];
   for (let x = GRID; x < FIELD_LENGTH; x += GRID) {
     lines.push(<Line key={'x' + x} points={[x, 0, x, FIELD_WIDTH]} stroke={look.grid2d} strokeWidth={0.18} listening={false} />);
@@ -724,9 +747,9 @@ function FieldLines() {
       {labels}
     </Group>
   );
-}
+});
 
-function StartBase({ side, t }: { side: 'left' | 'right'; t: BunkerType }) {
+const StartBase = memo(function StartBase({ side, t }: { side: 'left' | 'right'; t: BunkerType }) {
   // Guess from the rulebook: 2 x 1.2 m, centered on the back line, long side along it, sitting just inside.
   const x = side === 'left' ? t.width / 2 : FIELD_LENGTH - t.width / 2;
   return (
@@ -735,7 +758,7 @@ function StartBase({ side, t }: { side: 'left' | 'right'; t: BunkerType }) {
       <Circle x={0} y={0} radius={0.7} fill="#f2552c" />
     </Group>
   );
-}
+});
 
 const BunkerShape = memo(function BunkerShape({
   b,
@@ -1142,7 +1165,10 @@ export function simplify(pts: number[]): number[] {
 
 
 /** One field walk mark: lanes and bounce shots are arrows, breakouts are smooth paths. */
-function MarkShape({ m, selected, editable, onSelect, onMove }: { m: Mark; selected: boolean; editable: boolean; onSelect: () => void; onMove?: (pts: number[], final: boolean) => void }) {
+// Memo'd: drawing a new mark or dragging one point doesn't redraw all the others.
+const MarkShape = memo(function MarkShape({ m, selected, editable, onSelect: selectId, onMove: moveId }: { m: Mark; selected: boolean; editable: boolean; onSelect: (id: string) => void; onMove: (id: string, pts: number[], final: boolean) => void }) {
+  const onSelect = () => selectId(m.id);
+  const onMove = (pts: number[], final: boolean) => moveId(m.id, pts, final);
   const info = layerInfo(m.layer);
   const w = selected ? 0.75 : 0.5;
   const common = {
@@ -1225,7 +1251,7 @@ function MarkShape({ m, selected, editable, onSelect, onMove }: { m: Mark; selec
         ))}
     </Group>
   );
-}
+});
 
 /** Line of sight viewer: a little cartoon paintball player seen from above (Goldy asked for a player, not a target). */
 function SightPlayer() {
