@@ -6,6 +6,14 @@ import { VitePWA } from 'vite-plugin-pwa';
 // Relative paths keep it working whatever the folder name is.
 export default defineConfig({
   base: './',
+  build: {
+    rolldownOptions: {
+      output: {
+        // Name the online-sync code so the offline copy can leave it out while online mode is parked.
+        chunkFileNames: (c) => (c.moduleIds.some((id) => /[\\/]node_modules[\\/]@?firebase[\\/]/.test(id)) ? 'assets/firebase-[hash].js' : 'assets/[name]-[hash].js'),
+      },
+    },
+  },
   plugins: [
     react(),
     VitePWA({
@@ -29,6 +37,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,jpg,svg,webmanifest}'],
+        // Online sync is parked (PR 32): don't store its 600 KB on the iPad. It still loads from the web if switched on.
+        globIgnores: ['**/firebase-*.js'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
     }),

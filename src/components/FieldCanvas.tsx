@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { familyIndex, look, tint } from '../lib/look';
 import Konva from 'konva';
 import { Arrow, Circle, Ellipse, Group, Image as KImage, Layer, Line, Rect, Shape, Stage, Text, Transformer } from 'react-konva';
@@ -59,6 +59,11 @@ const MARGIN = 7; // feet of space around the field
 const ROT_SNAPS = Array.from({ length: 24 }, (_, i) => i * 15);
 
 const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref) {
+  // Steady handlers, so dragging one bunker doesn't redraw all the others.
+  const propsRef = useRef(props);
+  propsRef.current = props;
+  const selectBunker = useCallback((id: string) => propsRef.current.onSelect({ kind: 'bunker', id }), []);
+  const changeBunker = useCallback((id: string, patch: Partial<PlacedBunker>, final: boolean) => propsRef.current.onBunkerChange(id, patch, final), []);
   const { layout, library, settings, selected, mode } = props;
   const wrapRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
@@ -384,8 +389,8 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                   editable={mode === 'edit' && !props.locked}
                   isTwin={b.id === twinOfSelected && settings.mirror}
                   selected={selected?.kind === 'bunker' && selected.id === b.id}
-                  onSelect={() => props.onSelect({ kind: 'bunker', id: b.id })}
-                  onChange={(patch, final) => props.onBunkerChange(b.id, patch, final)}
+                  onSelect={selectBunker}
+                  onChange={changeBunker}
                 />
               );
             })}
@@ -697,15 +702,15 @@ function StartBase({ side, t }: { side: 'left' | 'right'; t: BunkerType }) {
   );
 }
 
-function BunkerShape({
+const BunkerShape = memo(function BunkerShape({
   b,
   t,
   settings,
   editable,
   isTwin,
   selected,
-  onSelect,
-  onChange,
+  onSelect: selectId,
+  onChange: changeId,
 }: {
   b: PlacedBunker;
   t: BunkerType;
@@ -713,9 +718,11 @@ function BunkerShape({
   editable: boolean;
   isTwin: boolean;
   selected?: boolean;
-  onSelect: () => void;
-  onChange: (patch: Partial<PlacedBunker>, final: boolean) => void;
+  onSelect: (id: string) => void;
+  onChange: (id: string, patch: Partial<PlacedBunker>, final: boolean) => void;
 }) {
+  const onSelect = () => selectId(b.id);
+  const onChange = (patch: Partial<PlacedBunker>, final: boolean) => changeId(b.id, patch, final);
   const f = footprint(t, b.orientation);
   const toon = look.cartoon && !settings.colorByType && t.shape !== 'startbase';
   const fill = settings.colorByType ? t.color : t.shape === 'startbase' ? '#f4f4f4' : toon ? look.family[familyIndex(t.shape)] : palette.body;
@@ -767,7 +774,7 @@ function BunkerShape({
       <Circle radius={Math.max(3.5, Math.min(footprintRadius(t, b.orientation) + 1.5, 6))} fill="transparent" />
     </Group>
   );
-}
+});
 
 /** Blue top seen from above, like the NXL diagrams. */
 /** Cartoon shine: a soft white highlight near one corner. */

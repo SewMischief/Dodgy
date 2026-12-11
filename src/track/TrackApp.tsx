@@ -10,23 +10,9 @@ import './track.css';
 
 const Review = lazy(() => import('./Review'));
 
-export type TrackScreen =
-  | { name: 'home' }
-  | { name: 'tour'; id: string; tab?: 'matches' | 'teams' | 'breakouts' }
-  | { name: 'match'; id: string; back?: TrackScreen }
-  | { name: 'breakout'; layoutId: string; id: string; back: TrackScreen }
-  | { name: 'review'; matchId?: string; back?: TrackScreen };
+import { KEY, savedTrackScreen, type TrackScreen } from './screen';
 
-const KEY = 'dodgy:track:screen';
-
-export function savedTrackScreen(): TrackScreen | null {
-  try {
-    const s = localStorage.getItem(KEY);
-    return s ? (JSON.parse(s) as TrackScreen) : null;
-  } catch {
-    return null;
-  }
-}
+export { savedTrackScreen, type TrackScreen };
 
 export default function TrackApp({ library, start, title, onExit }: { library: BunkerType[]; start?: TrackScreen; title?: string; onExit: () => void }) {
   const [screen, setScreen] = useState<TrackScreen>(start ?? savedTrackScreen() ?? { name: 'home' });
