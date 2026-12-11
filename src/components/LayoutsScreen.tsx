@@ -4,6 +4,7 @@ import PageTools from './PageTools';
 import { deleteLayout, listLayouts, loadLayout, newId, saveLayout, type LayoutSummary } from '../lib/store';
 import { codeToLayout } from '../lib/share';
 import { Confirm, Sheet, TextPrompt } from './Sheet';
+import HomeButton from './HomeButton';
 
 /**
  * The layout list. Build opens a layout in the editor; Study opens it in the field walk.
@@ -63,7 +64,7 @@ export default function LayoutsScreen({
     <div className="home">
       <header className="home-head">
         <div className="brand">
-          <button className="btn" onClick={onHome}>‹ Home</button>
+          <HomeButton />
           <div>
             <h1>{study ? 'Study' : 'Build'}</h1>
             <p className="muted">{study ? 'Pick a layout to walk: lanes, bounces, breakouts and 3D' : 'Layouts for each tournament'}</p>

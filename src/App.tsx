@@ -12,6 +12,7 @@ import Editor from './components/Editor';
 import LibraryScreen from './components/LibraryScreen';
 import RulesScreen from './components/RulesScreen';
 import TrackApp, { savedTrackScreen, type TrackScreen } from './track/TrackApp';
+import { GoHomeContext } from './components/HomeButton';
 
 type Screen =
   | { name: 'home' }
@@ -91,7 +92,16 @@ export default function App() {
     },
   };
   const lib = library;
-  return <ThemeContext.Provider value={theme}>{page()}</ThemeContext.Provider>;
+  // Home button (upper left on every page): straight home, and tracking won't reopen on relaunch.
+  const goHome = () => {
+    localStorage.removeItem('dodgy:track:screen');
+    setScreen({ name: 'home' });
+  };
+  return (
+    <ThemeContext.Provider value={theme}>
+      <GoHomeContext.Provider value={goHome}>{page()}</GoHomeContext.Provider>
+    </ThemeContext.Provider>
+  );
 
   function openSection(s: Section) {
     if (s === 'build' || s === 'study') setScreen({ name: 'layouts', mode: s });

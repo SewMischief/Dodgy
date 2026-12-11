@@ -7,6 +7,7 @@ import { isEmptyMark, loadMarks, MARK_COLORS, saveMarks, type MarkColor, type Ma
 import type { Chapter, Rule, RuleBlock, Rulebook } from '../rules/types';
 import { Sheet } from './Sheet';
 import '../rules/rules.css';
+import HomeButton from './HomeButton';
 
 // Feature 3: the NXL rulebooks. Opens straight into one long scrolling reader of the whole book,
 // with a side list of topics (the rulebook's chapters) that jumps to each one. Hold a topic and
@@ -358,7 +359,7 @@ export default function RulesScreen({ onBack }: { onBack: () => void }) {
   return (
     <div className="rules">
       <header className="topbar">
-        <button className="btn" onClick={onBack}>‹ Home</button>
+        <HomeButton />
         <button className={'btn side-toggle' + (sideOpen ? ' on' : '')} onClick={() => setSideOpen((v) => !v)}>
           ☰ Topics
         </button>

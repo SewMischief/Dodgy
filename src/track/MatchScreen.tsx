@@ -14,6 +14,7 @@ import { classify, centroid, crossing, thin } from './gestures';
 import { StaffSheet } from './TrackHome';
 import { makeRecognizer, parseVoice, placesFrom, voiceSupported, type VoicePlayer } from './voice';
 import type { TrackScreen } from './TrackApp';
+import HomeButton from '../components/HomeButton';
 
 interface Props {
   id: string;
@@ -723,6 +724,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   return (
     <div className="match">
       <header className="topbar match-top">
+        <HomeButton />
         <button className="btn" onClick={onBack}>‹</button>
         <div className="scoreboard">
           <span className="team-dot" style={{ background: colors.A }} />

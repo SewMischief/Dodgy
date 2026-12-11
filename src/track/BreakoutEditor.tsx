@@ -9,6 +9,7 @@ import FieldView, { Label, useFit } from './FieldView';
 import type { Breakout } from './types';
 import { loadBreakouts, saveBreakouts } from './store';
 import { startSpot } from './logic';
+import HomeButton from '../components/HomeButton';
 
 // Draw one of our breakouts from the left end. Each of the 5 slots gets moves beat by beat.
 
@@ -121,6 +122,7 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
   return (
     <div className="match">
       <header className="topbar match-top">
+        <HomeButton />
         <button className="btn" onClick={onBack}>‹ Done</button>
         <button className="title-btn" onClick={() => setRenaming('name')}>{b.name} ✎</button>
         <button

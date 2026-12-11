@@ -16,6 +16,7 @@ import Replay from './Replay';
 import { TEAM_COLOR, TEAM_COLOR_HC, sortEvents } from './logic';
 import { csv, exportMatches, safeName, shareDataUrl, shareFile } from './io';
 import type { TrackScreen } from './TrackApp';
+import HomeButton from '../components/HomeButton';
 
 type Tab = 'players' | 'team' | 'heat' | 'replay' | 'combine' | 'export';
 type HeatKind = 'breakout' | 'looking' | 'shootingFrom' | 'shotAt';
@@ -125,6 +126,7 @@ export default function Review({ library, prefs, startMatch, onBack }: Props) {
   return (
     <div className="review">
       <header className="topbar">
+        <HomeButton />
         <button className="btn" onClick={onBack}>‹ Back</button>
         <h1>Review</h1>
         <span className="muted small">
