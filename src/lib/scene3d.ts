@@ -700,10 +700,13 @@ function airMoveAt(geo: THREE.BufferGeometry, face: THREE.Face, point: THREE.Vec
   return out;
 }
 
-/** Finds two spots on the bunker's sides (found by aiming at it) and lays the name text flat on them. */
+/** Finds two spots on the bunker's sides (found by aiming at it) and lays its Bunker names layer name flat on them. */
 function addSideLabels(mesh: THREE.Mesh, t: BunkerType, b: PlacedBunker, mats: Map<string, THREE.MeshBasicMaterial>) {
   if (t.shape === 'startbase') return;
-  const text = (b.name?.trim() || t.name).toUpperCase();
+  // Only the names from the Bunker names layer go on the bunkers (Goldy); a bunker with no name gets no text.
+  const name = b.name?.trim();
+  if (!name) return;
+  const text = name.toUpperCase();
   const geo = mesh.geometry;
   geo.computeBoundingBox();
   const bb = geo.boundingBox!;
