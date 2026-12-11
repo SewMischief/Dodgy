@@ -1,6 +1,6 @@
 import { get, set } from 'idb-keyval';
 import { norm } from './badges';
-import type { Match, Player, Team, Tournament } from './types';
+import { playedGames, type Match, type Player, type Team, type Tournament } from './types';
 import { computeStats, type PlayerRow } from './stats';
 
 /**
@@ -77,7 +77,7 @@ export function teamDirectory(tours: Tournament[], matches: Match[]): TeamEntry[
       e.ours ||= !!team.ours;
       e.home ||= team.home;
       e.seen.push({ tour, team });
-      for (const g of tour.games ?? []) {
+      for (const g of playedGames(tour.games)) {
         if (g.a !== team.id && g.b !== team.id) continue;
         const mine = g.a === team.id;
         const opp = tName(mine ? g.b : g.a);

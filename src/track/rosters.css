@@ -158,3 +158,44 @@
 .tp-player-name { font-weight: 600; }
 .tp-player > div { flex: 1; min-width: 0; }
 .tp-hero .btn .ro-badge { border-radius: 7px; margin-right: 6px; vertical-align: middle; }
+
+/* Schedule and brackets (Build › Rosters › Schedule, and locked in Stats). */
+.sc-wrap { display: flex; flex-direction: column; gap: 6px; padding-bottom: 30px; }
+.sc-prelims { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.sc-bracket { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px; display: grid; gap: 4px; }
+.sc-bracket-name { font-weight: 800; font-size: 15px; margin-bottom: 2px; }
+.sc-bteam { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 4px; border-radius: 8px; }
+.sc-bteam .ro-badge { border-radius: 7px; }
+.sc-bteam-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
+.sc-bteam.ours, .sc-mteam.ours { box-shadow: inset 3px 0 0 var(--accent); }
+.sc-sunday { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 4px; align-items: flex-start; }
+.sc-col { min-width: 200px; flex: 1; display: grid; gap: 8px; }
+.sc-match { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+.sc-mteam { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 8px; font-size: 14px; color: var(--muted); }
+.sc-mteam.won { color: var(--text); font-weight: 800; }
+.sc-mteam.won .sc-bteam-name { font-weight: 800; }
+.sc-mteam.solo { background: var(--panel); border: 1px dashed var(--line); }
+.sc-mwhen { padding: 0 8px 2px; }
+.sc-listhead { margin-top: 6px; }
+.sc-day { display: grid; gap: 6px; margin-bottom: 10px; }
+.sc-dayname { font-weight: 800; font-size: 16px; margin: 6px 0 2px; }
+.sc-game { display: grid; grid-template-columns: 80px 150px 120px 1fr 80px 1fr; align-items: center; gap: 10px; min-height: 48px; padding: 6px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.sc-game.edit { grid-template-columns: 84px 72px 130px 120px 1fr 54px 54px 1fr 44px; padding: 6px 8px; gap: 6px; }
+.sc-game.ours { border-color: var(--sel-blue); box-shadow: 0 0 10px #3fa2ff44; }
+.sc-game .ro-tag { justify-self: start; }
+.sc-time { font-weight: 800; }
+.sc-team { font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-team.right { text-align: right; }
+.sc-team.won { color: var(--text); font-weight: 800; }
+.sc-score { text-align: center; font-weight: 800; font-size: 17px; }
+.sc-in { min-height: 40px; min-width: 0; width: 100%; border-radius: 9px; border: 1px dashed var(--line); background: transparent; color: var(--text); padding: 0 8px; font-size: 15px; }
+select.sc-in { border-style: solid; background: var(--panel-2); }
+.sc-in:focus { outline: none; border: 2px solid var(--sel-blue); }
+.sc-in.score { text-align: center; font-weight: 800; font-size: 17px; }
+.sc-in.team.won { font-weight: 800; }
+.sc-del { min-height: 40px; padding: 0; }
+@media (max-width: 900px) {
+  .sc-game { grid-template-columns: 70px 1fr 70px 1fr; }
+  .sc-game .sc-field, .sc-game .ro-tag { display: none; }
+  .sc-game.edit { grid-template-columns: 84px 72px 1fr 1fr 44px; }
+}
