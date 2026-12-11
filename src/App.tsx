@@ -158,7 +158,7 @@ export default function App() {
     return <RulesScreen onBack={() => setScreen({ name: 'home' })} />;
   }
   return (
-    <Home onSection={openSection} onRules={() => setScreen({ name: 'rules' })} />
+    <Home onSection={openSection} onRules={() => setScreen({ name: 'rules' })} settings={settings} onSettings={updateSettings} />
   );
   }
 }

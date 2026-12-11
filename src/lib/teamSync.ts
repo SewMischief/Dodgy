@@ -175,3 +175,62 @@ export function applyRemote(local: LayoutNote[], remote: RemoteNote[]): LayoutNo
   if (!changed) return local;
   return [...byId.values()].sort((a, b) => a.at - b.at);
 }
+
+export interface SyncResult {
+  layouts: number;
+  got: number;
+  sent: number;
+}
+
+/**
+ * The Sync button: checks every layout on this iPad against the team's online notes.
+ * Brings in what teammates added, changed or deleted, and sends what this iPad has that they don't.
+ * Throws 'offline' when there's no internet.
+ */
+export async function syncAllLayouts(team: string): Promise<SyncResult> {
+  if (!navigator.onLine) throw new Error('offline');
+  const { listLayouts, loadLayout, saveLayout } = await import('./store');
+  const { fs, db } = await open();
+  const res: SyncResult = { layouts: 0, got: 0, sent: 0 };
+  for (const s of await listLayouts()) {
+    const l = await loadLayout(s.id);
+    if (!l) continue;
+    res.layouts++;
+    const q = fs.query(fs.collection(db, ...notesPath(team)), fs.where('layout', '==', layoutKey(l.name)));
+    let snap: import('firebase/firestore').QuerySnapshot;
+    try {
+      snap = await fs.getDocsFromServer(q);
+    } catch {
+      throw new Error('offline');
+    }
+    const remote = snap.docs.map((d) => ({ ...(d.data() as Omit<RemoteNote, 'id'>), id: d.id }));
+    const before = l.notes ?? [];
+    const after = applyRemote(before, remote);
+    if (after !== before) {
+      const old = new Map(before.map((n) => [n.id, n]));
+      res.got += after.filter((n) => old.get(n.id) !== n).length + Math.max(0, before.length - after.length);
+      await saveLayout({ ...l, notes: after });
+    }
+    const there = new Map(remote.map((r) => [r.id, r]));
+    const toSend = after.filter((n) => {
+      if (!n.team) return false;
+      const r = there.get(n.id);
+      return !r || (!r.deleted && (n.edited ?? n.at) > (r.edited ?? r.at));
+    });
+    if (toSend.length) {
+      await sendTeamNotes(team, l.name, toSend);
+      res.sent += toSend.length;
+    }
+  }
+  return res;
+}
+
+/** Asks the iPad to fetch the newest version of the app; it reloads by itself if there is one. */
+export async function checkAppUpdate(): Promise<void> {
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    await reg?.update();
+  } catch {
+    /* no update check offline */
+  }
+}

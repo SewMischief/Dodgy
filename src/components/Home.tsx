@@ -1,4 +1,8 @@
-import { useContext } from 'react';
+import { useContext, useRef, useState } from 'react';
+import { Sheet } from './Sheet';
+import TeamCodeBox from './TeamCodeBox';
+import type { Settings } from '../lib/types';
+import { checkAppUpdate, onlineReady, syncAllLayouts, teamCodeOk } from '../lib/teamSync';
 import PageTools, { ThemeContext } from './PageTools';
 import { LOOKS, lookById } from '../lib/look';
 import { homeIconSvg, type HomeIcon } from '../lib/homeIcons';
@@ -15,7 +19,35 @@ const TILES: { id: Section; icon: HomeIcon; title: string; sub: string}[] = [
 
 
 /** The home page: big buttons in the order the team works, and the themes as posters along the bottom. */
-export default function Home({ onSection, onRules }: { onSection: (s: Section) => void; onRules: () => void }) {
+export default function Home({ onSection, onRules, settings, onSettings }: { onSection: (s: Section) => void; onRules: () => void; settings: Settings; onSettings: (p: Partial<Settings>) => void }) {
+  const [syncing, setSyncing] = useState(false);
+  const [askCode, setAskCode] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const noteTimer = useRef(0);
+  const say = (t: string) => {
+    setNote(t);
+    window.clearTimeout(noteTimer.current);
+    noteTimer.current = window.setTimeout(() => setNote(null), 4000);
+  };
+
+  // Sync: bring in every team note teammates wrote, send ours, and check for a newer app.
+  const sync = async (team = settings.team) => {
+    if (!onlineReady()) return say("Online isn't set up yet");
+    if (!teamCodeOk(team)) return setAskCode(true);
+    if (!settings.online) onSettings({ online: true });
+    setSyncing(true);
+    try {
+      const r = await syncAllLayouts(team!);
+      const parts = [r.got ? `${r.got} new from the team` : '', r.sent ? `${r.sent} sent` : ''].filter(Boolean);
+      say(parts.length ? `Synced: ${parts.join(', ')}` : 'Synced. Everyone is up to date.');
+      await checkAppUpdate();
+    } catch (e) {
+      say(e instanceof Error && e.message === 'offline' ? 'No internet right now. Try Sync again when you are connected.' : "Couldn't sync. Check the team code in Notes.");
+    } finally {
+      setSyncing(false);
+    }
+  };
+
   const { theme, setTheme } = useContext(ThemeContext);
   const cur = lookById(theme).id;
   const Icon = ({ icon }: { icon: HomeIcon }) => <span className="menu-icon" aria-hidden dangerouslySetInnerHTML={{ __html: homeIconSvg(icon, cur) }} />;
@@ -30,6 +62,9 @@ export default function Home({ onSection, onRules }: { onSection: (s: Section) =
           </div>
         </div>
         <span className="menu-tools">
+          <button className="btn tool-btn sync-btn" disabled={syncing} onClick={() => void sync()}>
+            <span className={syncing ? 'spin' : ''}>🔄</span> {syncing ? 'Syncing…' : 'Sync'}
+          </button>
           <button className="btn tool-btn" onClick={onRules}>📖 Rulebook</button>
           <PageTools page="menu" noTheme />
         </span>
@@ -58,6 +93,22 @@ export default function Home({ onSection, onRules }: { onSection: (s: Section) =
           ))}
         </div>
       </section>
+
+      {askCode && (
+        <Sheet title="Sync with the team" onClose={() => setAskCode(false)}>
+          <TeamCodeBox
+            team={settings.team}
+            action="Use this code and sync"
+            onBack={() => setAskCode(false)}
+            onUse={(c) => {
+              onSettings({ online: true, team: c });
+              setAskCode(false);
+              void sync(c);
+            }}
+          />
+        </Sheet>
+      )}
+      {note && <div className="toast">{note}</div>}
     </div>
   );
 }

@@ -677,3 +677,5 @@ html .stick-knob::after { content: none !important; }
 .sync-status.error { color: #ff6b6b; }
 .team-code { font-family: ui-monospace, Menlo, monospace; letter-spacing: 0.5px; }
 .team-code-input { width: 220px; font-family: ui-monospace, Menlo, monospace; }
+.sync-btn .spin { display: inline-block; animation: sync-spin 1s linear infinite; }
+@keyframes sync-spin { to { transform: rotate(360deg); } }
