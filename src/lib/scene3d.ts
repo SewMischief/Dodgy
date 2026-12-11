@@ -5,7 +5,7 @@ import { modelGeometry } from './models3d';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { look } from './look';
 import type { BunkerType, Layout, Mark, MarkLayer, Orientation, PlacedBunker, SunSpot, Zone } from './types';
-import { LOB_PEAK, layerInfo, markHeights } from './marks';
+import { LOB_PEAK, layerInfo, lobHeight, markHeights } from './marks';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
 import { NXL_BLUE, NXL_RED, palette, sideProfile, trianglePts, typeById } from './library';
 
@@ -829,16 +829,21 @@ function markObject(m: Mark): THREE.Group {
   if (pts.length < 2) return g;
   let path: THREE.Curve<THREE.Vector3>;
   if (m.layer === 'lane' && pts.length === 2) {
-    // A lob: the ball tops out 10 ft above the ground, then drops onto the landing spot.
+    // A lob: the ball rises to 8 ft, then drops onto the landing spot a bit more steeply than it rose.
+    // It stays in the upright plane over the straight line between the two points (no lean to the side).
     const a = pts[0], b = pts[1];
-    const mid = a.clone().add(b).multiplyScalar(0.5);
-    const c = mid.clone();
     const peak = Math.max(LOB_PEAK, Math.max(a.y, b.y) + 0.5);
-    // Quadratic curve: its middle sits at (a + 2c + b) / 4, so this puts the top at the peak height.
-    c.y = 2 * peak - (a.y + b.y) / 2;
-    path = new THREE.QuadraticBezierCurve3(a, c, b);
+    const arc: THREE.Vector3[] = [];
+    for (let k = 0; k <= 40; k++) {
+      const t = k / 40;
+      const p = a.clone().lerp(b, t);
+      p.y = lobHeight(t, a.y, b.y, peak);
+      arc.push(p);
+    }
+    path = new THREE.CatmullRomCurve3(arc, false, 'centripetal');
   } else path = m.layer === 'breakout' && pts.length > 2 ? new THREE.CatmullRomCurve3(pts, false, 'centripetal') : polyCurve(pts);
-  const radius = m.layer === 'breakout' ? 0.35 : 0.12;
+  // Lanes are drawn wider so they read from across the field (Goldy).
+  const radius = m.layer === 'breakout' ? 0.35 : m.layer === 'lane' ? 0.32 : 0.12;
   g.add(new THREE.Mesh(new THREE.TubeGeometry(path, Math.max(32, pts.length * 24), radius, 8, false), mat));
   if (m.layer === 'lane') {
     // Faint track on the ground under the lob, so you can see where it travels.
