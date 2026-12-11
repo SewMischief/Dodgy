@@ -79,6 +79,20 @@ export default function App() {
         s = { ...s, viewStyle: d.id, bodyColor: d.body, capColor: d.cap };
         void saveSettings(s);
       }
+      // Cozy and Woodsy grew up (Dec 11): anyone still on their old bunker colors gets the new ones.
+      const oldColors: Record<string, [string, string]> = { cozy: ['#ec7b62', '#78b4dc'], woodsy: ['#c8643a', '#2f6b4f'] };
+      const old = s.viewStyle ? oldColors[s.viewStyle] : undefined;
+      if (old && s.bodyColor === old[0] && s.capColor === old[1]) {
+        const d = lookById(s.viewStyle);
+        s = { ...s, bodyColor: d.body, capColor: d.cap };
+        void saveSettings(s);
+      }
+      // Beach and Chill were removed (Dec 11): switch to Standard, with Standard's bunker colors.
+      if (s.viewStyle === ('beach' as string) || s.viewStyle === ('chill' as string)) {
+        const d = lookById('standard');
+        s = { ...s, viewStyle: d.id, bodyColor: d.body, capColor: d.cap };
+        void saveSettings(s);
+      }
       setSettings(s);
       setLibrary(lib);
       void requestPersistence();
