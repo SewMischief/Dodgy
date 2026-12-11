@@ -1,11 +1,15 @@
 // Turns a 3D-printer STL file of a bunker into a small shape file the app can load.
 //
-//   node scripts/stl-import.mjs <file.stl> <bunker id> [--front=+x] [--tris=2000]
+//   node scripts/stl-import.mjs <file.stl> <bunker id> [--front=+x] [--tris=2000] [--turn=0] [--outline=hull]
 //
 // --front says which way in the STL file is the bunker's "front" (the tall end of a wedge,
 //   the tip of a Dorito). It becomes the bunker's +x, the same way the app already draws it.
 //   One of +x, -x, +y, -y. The file's +z is always up (how printers lay files out).
 // --tris is how many triangles to keep, so the iPad stays fast.
+// --turn first spins the file this many degrees (counterclockwise seen from above), for a file
+//   whose bunker sits at a slant (the snake beam sits about 12 degrees off).
+// --outline=silhouette traces the real outline seen from above (the clover's plus shape) instead
+//   of the default rubber-band outline, which fills in any notches.
 //
 // Writes src/lib/shapes/<bunker id>.json (the 3D shape) and adds the bunker to
 // src/lib/shapes/outlines.json. The shape is squeezed into a 1 x 1 x 1 box (the app
@@ -25,6 +29,9 @@ if (!file || !id || !/^[a-z0-9-]+$/.test(id)) {
 }
 const front = opts.front || '+x';
 const targetTris = Number(opts.tris || 1600);
+const turnDeg = Number(opts.turn || 0);
+const outlineMode = opts.outline || 'hull';
+if (outlineMode !== 'hull' && outlineMode !== 'silhouette') throw new Error('--outline must be hull or silhouette');
 
 // ---- Read the STL (binary or text) ----
 function readStl(buf) {
@@ -46,6 +53,15 @@ function readStl(buf) {
 
 const raw = readStl(readFileSync(file));
 console.log(`${file}: ${raw.length / 9} triangles`);
+if (turnDeg) {
+  const a = (turnDeg * Math.PI) / 180;
+  const [c, s] = [Math.cos(a), Math.sin(a)];
+  for (let i = 0; i < raw.length; i += 3) {
+    const [x, y] = [raw[i], raw[i + 1]];
+    raw[i] = x * c - y * s;
+    raw[i + 1] = x * s + y * c;
+  }
+}
 
 // ---- Turn so the front is +x and up is +y (the app's frame), as a rotation, never a mirror ----
 const F = { '+x': [1, 0], '-x': [-1, 0], '+y': [0, 1], '-y': [0, -1] }[front];
@@ -122,9 +138,76 @@ function hull(pts) {
   }
   return lo.slice(0, -1).concat(up.slice(0, -1));
 }
+// The real outline seen from above: paint every triangle onto a fine grid, then walk its edge.
+function silhouette(P, I, n = 200) {
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (let i = 0; i < P.length; i += 3) {
+    x0 = Math.min(x0, P[i]); x1 = Math.max(x1, P[i]);
+    z0 = Math.min(z0, P[i + 2]); z1 = Math.max(z1, P[i + 2]);
+  }
+  const cell = Math.max(x1 - x0, z1 - z0) / n;
+  const W = Math.ceil((x1 - x0) / cell) + 3;
+  const H = Math.ceil((z1 - z0) / cell) + 3;
+  const grid = new Uint8Array(W * H);
+  const gx = (x) => (x - x0) / cell + 1;
+  const gz = (z) => (z - z0) / cell + 1;
+  for (let t = 0; t < I.length; t += 3) {
+    const v = [0, 1, 2].map((k) => [gx(P[I[t + k] * 3]), gz(P[I[t + k] * 3 + 2])]);
+    const area = (v[1][0] - v[0][0]) * (v[2][1] - v[0][1]) - (v[2][0] - v[0][0]) * (v[1][1] - v[0][1]);
+    if (Math.abs(area) < 1e-9) continue;
+    for (let j = Math.floor(Math.min(...v.map((q) => q[1]))); j <= Math.ceil(Math.max(...v.map((q) => q[1]))); j++)
+      for (let i = Math.floor(Math.min(...v.map((q) => q[0]))); i <= Math.ceil(Math.max(...v.map((q) => q[0]))); i++) {
+        const px = i + 0.5, pz = j + 0.5;
+        let inside = true;
+        for (let k = 0; k < 3 && inside; k++) {
+          const [a, b] = [v[k], v[(k + 1) % 3]];
+          const e = ((b[0] - a[0]) * (pz - a[1]) - (b[1] - a[1]) * (px - a[0])) * Math.sign(area);
+          if (e < -0.75) inside = false; // a little slack so thin slivers still paint
+        }
+        if (inside && i >= 0 && j >= 0 && i < W && j < H) grid[j * W + i] = 1;
+      }
+  }
+  // Walk the edge of the painted area (Moore neighbour tracing), starting at its lowest-left cell.
+  let start = grid.findIndex((g) => g);
+  const on = (i, j) => i >= 0 && j >= 0 && i < W && j < H && grid[j * W + i] === 1;
+  const dirs = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+  let [ci, cj] = [start % W, Math.floor(start / W)];
+  const [si, sj] = [ci, cj];
+  let d = 6;
+  const path = [];
+  for (let guard = 0; guard < W * H * 4; guard++) {
+    path.push([ci, cj]);
+    let moved = false;
+    for (let k = 0; k < 8; k++) {
+      const nd = (d + 6 + k) % 8;
+      const [ni, nj] = [ci + dirs[nd][0], cj + dirs[nd][1]];
+      if (on(ni, nj)) { [ci, cj, d] = [ni, nj, nd]; moved = true; break; }
+    }
+    if (!moved || (ci === si && cj === sj)) break;
+  }
+  // Drop the stair steps (Douglas-Peucker), keeping corners within a cell and a half.
+  const dp = (pts, tol) => {
+    if (pts.length < 3) return pts;
+    const [a, b] = [pts[0], pts[pts.length - 1]];
+    let far = 0, at = 0;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const p = pts[i];
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      const dist = Math.abs((b[0] - a[0]) * (a[1] - p[1]) - (a[0] - p[0]) * (b[1] - a[1])) / L;
+      if (dist > far) { far = dist; at = i; }
+    }
+    if (far <= tol) return [a, b];
+    return dp(pts.slice(0, at + 1), tol).slice(0, -1).concat(dp(pts.slice(at), tol));
+  };
+  const half = Math.floor(path.length / 2);
+  const simple = dp(path.slice(0, half + 1), 1.5).slice(0, -1).concat(dp(path.slice(half).concat([path[0]]), 1.5).slice(0, -1));
+  // Back to file units (cell centres).
+  return simple.map(([i, j]) => [x0 + (i - 0.5) * cell, z0 + (j - 0.5) * cell]);
+}
+
 const xz = [];
 for (let i = 0; i < outPos.length; i += 3) xz.push([outPos[i], outPos[i + 2]]);
-let outline = hull(xz);
+let outline = outlineMode === 'silhouette' ? silhouette(pos, clean) : hull(xz);
 // Thin it to points at least 2% of the size apart, so the 2D outline stays light.
 const step = Math.max(size[0], size[2]) * 0.02;
 outline = outline.filter((p, i) => i === 0 || Math.hypot(p[0] - outline[i - 1][0], p[1] - outline[i - 1][1]) > step);

@@ -16,13 +16,13 @@ export interface ModelInfo {
 export const MODELS = outlines as unknown as Record<string, ModelInfo>;
 
 /**
- * Feet per unit in Goldy's 3D-printer files. Every file is printed at the same scale; this one
- * makes the snake beam 10 ft long and 29 in tall and the can 6 ft tall.
+ * Feet per unit in Goldy's full-size bunker collection (Dec 2026). Those files are real size in
+ * millimeters, so their sizes come straight from the file.
  */
-export const FT_PER_UNIT = 0.12;
+export const FT_PER_MM = 1 / 304.8;
 
 /** Starting sizes straight from the file, at the real-world scale. */
-function fromModel(id: string, ftPerUnit = FT_PER_UNIT) {
+function fromModel(id: string, ftPerUnit = FT_PER_MM) {
   const [l, h, w] = MODELS[id].size;
   const r = (v: number) => Math.round(v * ftPerUnit * 10) / 10;
   return { model: id, length: r(l), height: r(h), width: r(w), guesses: [] as BunkerType['guesses'], note: `Real shape from your 3D file (${MODELS[id].source})` };
@@ -38,21 +38,22 @@ const EQ = Math.sqrt(3) / 2; // depth of an equilateral triangle per foot of sid
 
 export const DEFAULT_LIBRARY: BunkerType[] = [
   // Sizes lean large: Goldy said most bunkers looked too small, so when in doubt use the bigger number.
-  { id: 'can', name: 'Can', standard: 'Cylinder', code: 'C', shape: 'cylinder', orientations: ['upright', 'lying'], color: '#d8432f', ...fromModel('can') },
+  { id: 'can', name: 'Can', standard: 'Cylinder', code: 'C', shape: 'cylinder', orientations: ['upright', 'lying'], color: '#d8432f', ...fromModel('can-full') },
   { id: 'pin', name: 'Pin', standard: 'Tree', code: 'Tr', shape: 'cylinder', plain: true, length: 2.5, width: 2.5, height: 5.5, orientations: ['upright'], color: '#e48a2a', guesses: ['length', 'width'], note: 'Between your 20 inches and the 3 ft the photos suggest' },
-  { id: 'wedge', name: 'Wedge', standard: 'Wing', code: 'Wg', shape: 'wing', length: 4.5, width: 3.5, height: 5.5, orientations: ['upright', 'lying'], color: '#2f6fd8', guesses: ['length', 'width', 'height'], note: 'Chunky block with one top corner cut off (from the wedge renders). Length = width of the cut side' },
+  // The mini wedge is the giant wedge made smaller, so it shares the giant wedge's shape and lies down the same way.
+  { id: 'wedge', name: 'Mini wedge', standard: 'Wing', code: 'Wg', shape: 'giantwedge', orientations: ['upright', 'lying'], color: '#2f6fd8', ...fromModel('mini-wedge-full') },
   { id: 'brick', name: 'Small brick', standard: 'Brick', code: 'Br', shape: 'box', length: 4, width: 3.5, height: 5.5, orientations: ['upright', 'lying'], color: '#1f2a44', guesses: ['length', 'width', 'height'], note: 'Upright = standing tall, as in your yellow brick photo' },
-  { id: 'giantbrick', name: 'Giant brick', standard: 'Giant brick', code: 'GB', shape: 'box', length: 10, width: 5, height: 5.5, orientations: ['upright', 'onEnd'], color: '#c8312b', guesses: [], note: 'Height can bulge taller when inflated more' },
-  { id: 'giantwedge', name: 'Giant wedge', standard: 'Giant wing', code: 'GW', shape: 'giantwedge', orientations: ['upright', 'lying'], color: '#2c3e8f', ...fromModel('giantwedge') },
-  { id: 'clover', name: 'Clover', standard: 'Giant plus', code: 'GP', shape: 'plus', length: 12, width: 4.5, height: 4.5, orientations: ['upright'], color: '#3d9a4f', guesses: ['length', 'width', 'height'] },
-  { id: 'dorito', name: 'Dorito', standard: 'Medium dorito', code: 'MD', shape: 'triangle', orientations: ['upright'], color: '#f0b323', ...fromModel('dorito') },
-  { id: 'babydorito', name: 'Baby Dorito', standard: 'Small dorito', code: 'SD', shape: 'triangle', orientations: ['upright'], color: '#f5cf5a', ...fromModel('babydorito') },
-  { id: 'snake', name: 'Snake beam', standard: 'Snake beam', code: 'SB', shape: 'beam', orientations: ['upright'], color: '#222831', ...fromModel('snake') },
-  { id: 'miniwall', name: 'Mini wall', standard: 'Mini wall', code: 'MWL', shape: 'wall', orientations: ['upright'], color: '#b0472f', ...fromModel('miniwall', 8 / 33), guesses: ['length', 'width', 'height'] },
-  { id: 'temple', name: 'Temple', standard: 'Temple', code: 'T', shape: 'pyramid', orientations: ['upright'], color: '#8a3fc1', ...fromModel('temple') },
-  { id: 'maya', name: 'Maya temple', standard: 'Maya temple', code: 'MT', shape: 'pyramid', orientations: ['upright'], color: '#6b2fa0', ...fromModel('maya') },
-  { id: 'cake', name: 'Cake', standard: 'Small cake', code: 'Ck', shape: 'triprism', length: 4, width: 4, height: 3.5, orientations: ['upright'], color: '#e05a8a', guesses: ['length', 'width'], note: 'Three-sided like the tall cake. 3.5 ft tall (your call)' },
-  { id: 'tallcake', name: 'Tall cake', standard: 'Tall cake', code: 'TCK', shape: 'triprism', orientations: ['upright'], color: '#c23e72', ...fromModel('tallcake') },
+  { id: 'giantbrick', name: 'Giant brick', standard: 'Giant brick', code: 'GB', shape: 'box', orientations: ['upright', 'onEnd'], color: '#c8312b', ...fromModel('giant-brick-full') },
+  { id: 'giantwedge', name: 'Giant wedge', standard: 'Giant wing', code: 'GW', shape: 'giantwedge', orientations: ['upright', 'lying'], color: '#2c3e8f', ...fromModel('giant-wedge-full') },
+  { id: 'clover', name: 'Clover', standard: 'Giant plus', code: 'GP', shape: 'plus', orientations: ['upright'], color: '#3d9a4f', ...fromModel('clover-full') },
+  { id: 'dorito', name: 'Dorito', standard: 'Medium dorito', code: 'MD', shape: 'triangle', orientations: ['upright'], color: '#f0b323', ...fromModel('dorito-full') },
+  { id: 'babydorito', name: 'Baby Dorito', standard: 'Small dorito', code: 'SD', shape: 'triangle', orientations: ['upright'], color: '#f5cf5a', ...fromModel('baby-dorito-full') },
+  { id: 'snake', name: 'Snake beam', standard: 'Snake beam', code: 'SB', shape: 'beam', orientations: ['upright'], color: '#222831', ...fromModel('snake-beam-full') },
+  { id: 'miniwall', name: 'Mini wall', standard: 'Mini wall', code: 'MWL', shape: 'wall', orientations: ['upright'], color: '#b0472f', ...fromModel('mini-wall-full') },
+  { id: 'temple', name: 'Temple', standard: 'Temple', code: 'T', shape: 'pyramid', orientations: ['upright'], color: '#8a3fc1', ...fromModel('temple-full') },
+  { id: 'maya', name: 'Maya temple', standard: 'Maya temple', code: 'MT', shape: 'pyramid', orientations: ['upright'], color: '#6b2fa0', ...fromModel('maya-temple-full') },
+  { id: 'cake', name: 'Cake', standard: 'Small cake', code: 'Ck', shape: 'triprism', orientations: ['upright'], color: '#e05a8a', ...fromModel('cake-full') },
+  { id: 'tallcake', name: 'Tall cake', standard: 'Tall cake', code: 'TCK', shape: 'triprism', orientations: ['upright'], color: '#c23e72', ...fromModel('tall-cake-full') },
   { id: 'startbase', name: 'Start base', standard: 'Start base', code: 'SB0', shape: 'startbase', length: 3.9, width: 3, height: 4.5, orientations: ['upright'], color: '#f2f2f2', guesses: ['length', 'width', 'height'], note: 'Standing up, a little taller than it is wide (Goldy)' },
 ];
 
