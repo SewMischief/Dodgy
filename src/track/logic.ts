@@ -150,6 +150,39 @@ export function breakoutEvents(b: Breakout, team: TeamKey, side: Side, players: 
   return evs;
 }
 
+/** Our team. Breakouts with no team are ours (Goldy, Dec 11). */
+export const UPRISING = 'Seattle Uprising';
+const tnorm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+export const breakoutTeam = (b: Breakout) => b.team?.trim() || UPRISING;
+export const sameTeam = (a?: string, b?: string) => !!a && !!b && tnorm(a) === tnorm(b);
+export const isUprising = (name?: string) => !!name && /seattle\s+uprising/i.test(name);
+
+/**
+ * One point's breakout for one team, saved as that team's breakout: each player's breakout-phase moves and aims,
+ * drawn as if they started on the left. Null when nobody on that team moved in the breakout phase.
+ */
+export function breakoutFromPoint(p: Point, team: TeamKey, teamName: string, layoutId: string, name: string): Breakout | null {
+  const side = teamSide(p, team);
+  const fx = (x: number) => (side === 'left' ? x : mirrorX(x));
+  const slots: Breakout['slots'] = [];
+  for (const pid of lineup(p, team)) {
+    const evs = p.events.filter((e) => e.team === team && e.player === pid && e.phase === 0 && (e.kind === 'move' || e.kind === 'aim')).sort((a, b) => a.beat - b.beat);
+    const steps: Breakout['slots'][number]['steps'] = [];
+    for (const e of evs) {
+      if (e.x === undefined || e.y === undefined) continue;
+      if (e.kind === 'move') steps.push({ beat: e.beat, x: fx(e.x), y: e.y, shooting: e.shooting });
+      else if (e.tx !== undefined && e.ty !== undefined) {
+        const last = steps[steps.length - 1];
+        if (last && last.beat === e.beat) Object.assign(last, { tx: fx(e.tx), ty: e.ty });
+        else steps.push({ beat: e.beat, x: fx(e.x), y: e.y, tx: fx(e.tx), ty: e.ty });
+      }
+    }
+    slots.push({ label: `Player ${slots.length + 1}`, steps });
+  }
+  if (!slots.some((s) => s.steps.length)) return null;
+  return { id: newId(), layoutId, name, team: teamName, slots, updatedAt: Date.now() };
+}
+
 export function breakoutBeats(b: Breakout): number {
   let n = 1;
   for (const s of b.slots) for (const st of s.steps) n = Math.max(n, st.beat);

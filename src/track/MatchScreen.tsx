@@ -8,7 +8,8 @@ import { Sheet, TextPrompt, Toast } from '../components/Sheet';
 import FieldView, { Label, useFit } from './FieldView';
 import type { Breakout, Match, Phase, Player, Point, PenaltyLevel, Team, TeamKey, Tournament, TrackEvent, TrackPrefs } from './types';
 import { OUT_CAUSES, PENALTY_LABEL, PENALTY_PULLED, PHASES, POINT_CAUSES } from './types';
-import { loadBreakouts, loadMatch, loadTournaments, saveMatch } from './store';
+import { loadBreakouts, loadMatch, loadTournaments, saveBreakouts, saveMatch } from './store';
+import { breakoutFromPoint, breakoutTeam, isUprising, sameTeam, UPRISING } from './logic';
 import { TEAM_COLOR, TEAM_COLOR_HC, beatList, breakoutBeats, breakoutEvents, dist, lineup, newPoint, other, pkey, score, sideForPoint, sortEvents, stateAt, teamSide, type PlayerState } from './logic';
 import { classify, centroid, crossing, thin } from './gestures';
 import { StaffSheet } from './TrackHome';
@@ -61,6 +62,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const [tour, setTour] = useState<Tournament | null>(null);
   const [layout, setLayout] = useState<Layout | null>(null);
   const [breakouts, setBreakouts] = useState<Breakout[]>([]);
+  const [lid, setLid] = useState<string | undefined>();
   const [pi, setPi] = useState(0); // point index being viewed
   const [cur, setCur] = useState<{ phase: Phase; beat: number }>({ phase: 0, beat: 1 });
   const [past, setPast] = useState<Match[]>([]);
@@ -105,6 +107,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       const t = tours.find((x) => x.id === m.tournamentId) ?? null;
       setTour(t);
       const lid = m.layoutId ?? t?.layoutId;
+      setLid(lid);
       if (lid) {
         setLayout((await loadLayout(lid)) ?? null);
         setBreakouts(await loadBreakouts(lid));
@@ -707,7 +710,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const tA = teamOf('A');
   const tB = teamOf('B');
   const bl = beatList(point);
-  const ourKey: TeamKey | undefined = tA?.ours ? 'A' : tB?.ours ? 'B' : undefined;
+  // Our team: the one marked ours, or else Seattle Uprising by name.
+  const ourKey: TeamKey | undefined = tA?.ours ? 'A' : tB?.ours ? 'B' : isUprising(tA?.name) ? 'A' : isUprising(tB?.name) ? 'B' : undefined;
   const me = prefs.staff.find((x) => x.id === prefs.me);
 
   const popPlayer = pop && (pop.kind === 'player' || pop.kind === 'more') ? states.get(pop.key) : undefined;
@@ -1090,6 +1094,32 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
               <input type="checkbox" checked={hc} onChange={(e) => onPrefs({ ...prefs, highContrast: e.target.checked })} />
             </div>
             <button className="btn" onClick={() => go({ name: 'stats', matchId: match.id, back: { name: 'match', id: match.id } })}>Stats and replay for this match</button>
+            {lid && point.started && (
+              <button
+                className="btn"
+                onClick={() => {
+                  // Each team's breakout this point, saved under that team's name for this layout.
+                  const made = (['A', 'B'] as TeamKey[])
+                    .map((k) => {
+                      const tm = teamOf(k);
+                      const tname = tm?.name?.trim() || (k === ourKey ? UPRISING : 'Team ' + k);
+                      return breakoutFromPoint(point, k, tname, lid, `${tname} · point ${pi + 1}${match.label ? ' · ' + match.label : ''}`);
+                    })
+                    .filter((b): b is Breakout => !!b);
+                  if (!made.length) {
+                    flash('No breakout moves logged yet this point.');
+                    return;
+                  }
+                  const next = [...breakouts, ...made];
+                  setBreakouts(next);
+                  void saveBreakouts(lid, next);
+                  setMenu(false);
+                  flash(`Saved: ${made.map(breakoutTeam).join(' and ')}`);
+                }}
+              >
+                Save this point's breakouts (per team)
+              </button>
+            )}
             {point.started && !point.done && (
               <button
                 className="btn"
@@ -1263,7 +1293,9 @@ function PointSetup({
   onShort: (k: TeamKey, n: number) => void;
   onStart: (bA?: string, bB?: string) => void;
 }) {
-  const [bo, setBo] = useState<string>(ourKey ? ((ourKey === 'A' ? point.breakoutA : point.breakoutB) ?? '') : '');
+  // Each team picks from its own breakouts (no team on a breakout = Seattle Uprising).
+  const [bos, setBos] = useState<Record<TeamKey, string>>({ A: point.breakoutA ?? '', B: point.breakoutB ?? '' });
+  const listFor = (k: TeamKey, t?: Team) => breakouts.filter((b) => sameTeam(breakoutTeam(b), t?.name) || (k === ourKey && !b.team));
   const side = sideForPoint(match, pointIndex);
   const col = (k: TeamKey, t?: Team) => {
     const ids = lineup(point, k);
@@ -1314,19 +1346,19 @@ function PointSetup({
             </button>
           ))}
         </div>
-        {ourKey === k && bo && (
+        {bos[k] && (
           <p className="small order-hint">
-            Tap players in breakout order: {breakouts.find((b) => b.id === bo)?.slots.map((sl, i) => `${i + 1}. ${sl.label}${ids[i] ? ' = ' + (t?.players.find((p) => p.id === ids[i])?.name ?? '') : ''}`).join(' · ')}
+            Tap players in breakout order: {breakouts.find((b) => b.id === bos[k])?.slots.map((sl, i) => `${i + 1}. ${sl.label}${ids[i] ? ' = ' + (t?.players.find((p) => p.id === ids[i])?.name ?? '') : ''}`).join(' · ')}
           </p>
         )}
-        {ourKey === k && breakouts.length > 0 && (
+        {listFor(k, t).length > 0 && (
           <div className="row gap-s wrap">
             <span className="muted small">Breakout</span>
-            <button className={'btn seg small-btn' + (bo === '' ? ' on' : '')} onClick={() => setBo('')}>
+            <button className={'btn seg small-btn' + (bos[k] === '' ? ' on' : '')} onClick={() => setBos((x) => ({ ...x, [k]: '' }))}>
               Track live
             </button>
-            {breakouts.map((b) => (
-              <button key={b.id} className={'btn seg small-btn' + (bo === b.id ? ' on' : '')} onClick={() => setBo(b.id)}>
+            {listFor(k, t).map((b) => (
+              <button key={b.id} className={'btn seg small-btn' + (bos[k] === b.id ? ' on' : '')} onClick={() => setBos((x) => ({ ...x, [k]: b.id }))}>
                 {b.name}
               </button>
             ))}
@@ -1345,7 +1377,7 @@ function PointSetup({
       </div>
       <div className="row gap">
         <span className="spacer muted small">{ready ? '' : 'Pick at least one player for each team.'}</span>
-        <button className="btn primary big" disabled={!ready} onClick={() => onStart(ourKey === 'A' ? bo || undefined : undefined, ourKey === 'B' ? bo || undefined : undefined)}>
+        <button className="btn primary big" disabled={!ready} onClick={() => onStart(bos.A || undefined, bos.B || undefined)}>
           Start point
         </button>
       </div>

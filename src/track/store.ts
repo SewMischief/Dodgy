@@ -1,5 +1,7 @@
 import { del, get, set } from 'idb-keyval';
 import type { Breakout, Match, Tournament, TrackPrefs } from './types';
+import { loadLayout } from '../lib/store';
+import { marksOf } from '../lib/marks';
 
 // Everything stays on this device (IndexedDB) so tracking works with no signal.
 const K_TOURS = 'track:tournaments';
@@ -93,12 +95,33 @@ export async function deleteMatch(id: string): Promise<void> {
   await set(K_MATCH_INDEX, idx.filter((s) => s.id !== id));
 }
 
+/** The breakouts drawn in Plan for this layout show up here as one Seattle Uprising breakout. */
+export const PLAN_BREAKOUT = 'plan:';
+export const isPlanBreakout = (b: { id: string }) => b.id.startsWith(PLAN_BREAKOUT);
+
+async function planBreakout(layoutId: string): Promise<Breakout | null> {
+  const l = await loadLayout(layoutId);
+  const runs = l ? marksOf(l).filter((m) => m.layer === 'breakout' && m.points.length >= 4).slice(0, 5) : [];
+  if (!l || !runs.length) return null;
+  // Plan can be drawn from either end: Track's breakouts are kept as if starting on the left.
+  const fromRight = runs.reduce((n, m) => n + m.points[0], 0) / runs.length > 75;
+  const fx = (x: number) => (fromRight ? 150 - x : x);
+  const slots = runs.map((m, i) => ({
+    label: m.name?.trim() || `Runner ${i + 1}`,
+    steps: Array.from({ length: m.points.length / 2 }, (_, k) => ({ beat: k + 1, x: fx(m.points[k * 2]), y: m.points[k * 2 + 1] })),
+  }));
+  return { id: PLAN_BREAKOUT + layoutId, layoutId, name: 'From Plan', slots, updatedAt: l.updatedAt };
+}
+
+/** Saved breakouts for a layout, every team's, plus the one drawn in Plan (ours). */
 export async function loadBreakouts(layoutId: string): Promise<Breakout[]> {
-  return ((await get(breakoutKey(layoutId))) as Breakout[] | undefined) ?? [];
+  const [saved, plan] = await Promise.all([get(breakoutKey(layoutId)) as Promise<Breakout[] | undefined>, planBreakout(layoutId).catch(() => null)]);
+  return plan ? [plan, ...(saved ?? [])] : saved ?? [];
 }
 
 export async function saveBreakouts(layoutId: string, list: Breakout[]): Promise<void> {
-  await set(breakoutKey(layoutId), list);
+  // Plan's breakout lives in the layout itself, never in this list.
+  await set(breakoutKey(layoutId), list.filter((b) => !isPlanBreakout(b)));
 }
 
 export async function loadPrefs(): Promise<TrackPrefs> {

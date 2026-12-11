@@ -3,6 +3,8 @@ import PageTools from '../components/PageTools';
 import { listLayouts, newId, type LayoutSummary } from '../lib/store';
 import { Confirm, Sheet, Toast } from '../components/Sheet';
 import type { Breakout, Match, Player, Side, Team, TeamKey, Tournament, TrackPrefs } from './types';
+import { isPlanBreakout } from './store';
+import { UPRISING, breakoutTeam, isUprising, sameTeam } from './logic';
 import { deleteMatch, listMatches, loadBreakouts, loadMatch, loadTournaments, saveBreakouts, saveMatch, saveTournament, type MatchSummary } from './store';
 import { exportMatch, exportTournament } from './io';
 import { matchKey, newPoint } from './logic';
@@ -77,7 +79,7 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
       <div className="tabs">
         {(['matches', 'teams', 'breakouts'] as Tab[]).map((t) => (
           <button key={t} className={'tab' + (tab === t ? ' on' : '')} onClick={() => setTab(t)}>
-            {t === 'matches' ? 'Matches' : t === 'teams' ? `Teams (${tour.teams.length})` : 'Our breakouts'}
+            {t === 'matches' ? 'Matches' : t === 'teams' ? `Teams (${tour.teams.length})` : 'Breakouts'}
           </button>
         ))}
       </div>
@@ -389,22 +391,43 @@ function RosterEditor({ team, onChange, onDone, onDelete }: { team: Team; onChan
 function BreakoutsTab({ tour, go, back }: { tour: Tournament; go: (s: TrackScreen) => void; back: TrackScreen }) {
   const [list, setList] = useState<Breakout[]>([]);
   const [toDelete, setToDelete] = useState<Breakout | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
   const layoutId = tour.layoutId;
+  // Every team's breakouts are kept by team name. Ours first (no team = Seattle Uprising).
+  const ourName = tour.teams.find((t) => t.ours)?.name || tour.teams.find((t) => isUprising(t.name))?.name || UPRISING;
+  const names = [ourName, ...tour.teams.map((t) => t.name.trim()).filter((n) => n && !sameTeam(n, ourName))];
+  const [team, setTeam] = useState(ourName);
   useEffect(() => {
     if (layoutId) void loadBreakouts(layoutId).then(setList);
   }, [layoutId]);
   if (!layoutId) return <p className="muted pad">Pick this tournament's layout first (under the name at the top). Breakouts are saved with the layout.</p>;
+  const ours = sameTeam(team, ourName);
+  const mine = list.filter((b) => sameTeam(breakoutTeam(b), team) || (ours && (!b.team || isUprising(breakoutTeam(b)))));
+  const open = (b: Breakout) => {
+    if (isPlanBreakout(b)) {
+      setToast('This one comes from the Breakouts layer in Plan. Change it there.');
+      window.setTimeout(() => setToast(null), 2600);
+      return;
+    }
+    go({ name: 'breakout', layoutId, id: b.id, back: { ...back, tab: 'breakouts' } as TrackScreen });
+  };
   return (
     <>
       <div className="row gap section-head">
-        <p className="muted small spacer">Pre-load our team's breakouts so you don't have to track them live. Draw them from the left end; they flip on their own when we start on the right.</p>
+        <select className="text-input" style={{ width: 'auto', maxWidth: '22rem' }} value={team} onChange={(e) => setTeam(e.target.value)} aria-label="Whose breakouts">
+          {names.map((n) => (
+            <option key={n} value={n}>{n}{sameTeam(n, ourName) ? ' (ours)' : ''}</option>
+          ))}
+        </select>
+        <span className="spacer" />
         <button
           className="btn primary"
           onClick={async () => {
             const b: Breakout = {
               id: newId(),
               layoutId,
-              name: `Breakout ${list.length + 1}`,
+              name: `Breakout ${mine.length + 1}`,
+              team: ours ? undefined : team,
               slots: Array.from({ length: 5 }, (_, i) => ({ label: `P${i + 1}`, steps: [] })),
               updatedAt: Date.now(),
             };
@@ -415,14 +438,19 @@ function BreakoutsTab({ tour, go, back }: { tour: Tournament; go: (s: TrackScree
           + Breakout
         </button>
       </div>
+      <p className="muted small">
+        {ours ? 'Ours: drawn here, or in Plan’s Breakouts layer (shown as From Plan). ' : 'Theirs: draw them here, or save them from a match (Match menu › Save this point’s breakouts). '}
+        Drawn from the left end; they flip on their own when the team starts on the right.
+      </p>
+      {mine.length === 0 && <p className="muted pad">No breakouts for {team} on this layout yet.</p>}
       <ul className="layout-list">
-        {list.map((b) => (
+        {mine.map((b) => (
           <li key={b.id}>
-            <button className="layout-open" onClick={() => go({ name: 'breakout', layoutId, id: b.id, back: { ...back, tab: 'breakouts' } as TrackScreen })}>
-              <span className="layout-name">{b.name}</span>
+            <button className="layout-open" onClick={() => open(b)}>
+              <span className="layout-name">{b.name}{isPlanBreakout(b) ? ' ✎' : ''}</span>
               <span className="muted small">{b.slots.map((s) => `${s.label}: ${s.steps.length} move${s.steps.length === 1 ? '' : 's'}`).join(' · ')}</span>
             </button>
-            <button className="btn ghost danger-text" onClick={() => setToDelete(b)}>Delete</button>
+            {!isPlanBreakout(b) && <button className="btn ghost danger-text" onClick={() => setToDelete(b)}>Delete</button>}
           </li>
         ))}
       </ul>
@@ -441,6 +469,7 @@ function BreakoutsTab({ tour, go, back }: { tour: Tournament; go: (s: TrackScree
           onClose={() => setToDelete(null)}
         />
       )}
+      <Toast text={toast} />
     </>
   );
 }

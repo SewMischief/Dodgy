@@ -5,6 +5,8 @@ import { Confirm, Sheet, Toast } from '../components/Sheet';
 import { listLayouts, newId, type LayoutSummary } from '../lib/store';
 import { loadTournaments, saveTournament } from './store';
 import { isPro } from '../events/pro';
+import { PRO, divisionOf, loadTeams } from '../library/store';
+import type { LibraryTeam } from '../library/types';
 import { parsePbLeagues } from './pbleagues';
 import { POSITIONS, playedGames, type Bracket, type Player, type Team, type Tournament } from './types';
 import './track.css';
@@ -35,6 +37,7 @@ export default function RostersScreen({ onBack, onTeamPage }: { onBack: () => vo
   const [teamId, setTeamId] = useState<string | null>(null);
   const [tileOpen, setTileOpen] = useState(false);
   const [pasting, setPasting] = useState(false);
+  const [fromLib, setFromLib] = useState(false);
   const [bracketsOpen, setBracketsOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [toDelete, setToDelete] = useState<Team | null>(null);
@@ -174,6 +177,7 @@ export default function RostersScreen({ onBack, onTeamPage }: { onBack: () => vo
               </>
             ) : (
               <>
+                <button className="btn" onClick={() => setFromLib(true)}>📚 From Library</button>
                 <button className="btn" onClick={() => setPasting(true)}>📋 Paste from PBLeagues</button>
                 <button className="btn" onClick={() => setBracketsOpen(true)}>Brackets</button>
                 <button className="btn blue" onClick={addTeam} disabled={tour.teams.length >= MAX_TEAMS}>+ Team</button>
@@ -188,7 +192,8 @@ export default function RostersScreen({ onBack, onTeamPage }: { onBack: () => vo
               <p>No teams yet.</p>
               <p className="muted">Paste a team's roster page from pbleagues.com, or add a team and type it in. Up to {MAX_TEAMS} teams.</p>
               <div className="row gap" style={{ justifyContent: 'center' }}>
-                <button className="btn primary big" onClick={() => setPasting(true)}>📋 Paste from PBLeagues</button>
+                <button className="btn primary big" onClick={() => setFromLib(true)}>📚 Add teams from Library</button>
+                <button className="btn big" onClick={() => setPasting(true)}>📋 Paste from PBLeagues</button>
                 <button className="btn big" onClick={addTeam}>+ Team</button>
               </div>
             </div>
@@ -243,6 +248,23 @@ export default function RostersScreen({ onBack, onTeamPage }: { onBack: () => vo
             setTeamId(null);
             setFilter('all');
             setCreating(false);
+          }}
+        />
+      )}
+
+      {fromLib && tour && (
+        <LibrarySheet
+          tour={tour}
+          tours={tours}
+          onClose={() => setFromLib(false)}
+          onAdd={(add) => {
+            const room = Math.max(0, MAX_TEAMS - tour.teams.length);
+            const list = add.slice(0, room);
+            const oursNew = list.some((t) => t.ours);
+            saveTour({ ...tour, teams: [...tour.teams.map((x) => (oursNew ? { ...x, ours: false } : x)), ...list] });
+            setFromLib(false);
+            setFilter('all');
+            flash(list.length ? `${list.length} team${list.length === 1 ? '' : 's'} added from the Library` : 'Those teams are already here');
           }}
         />
       )}
@@ -691,6 +713,78 @@ function NewTournament({ tours, layouts, onCreate, onClose }: { tours: Tournamen
           Create
         </button>
       </div>
+    </Sheet>
+  );
+}
+
+/** A Library team as a fresh tournament team (its own copy of the roster, like a pasted one). */
+function fromLibrary(t: LibraryTeam): Team {
+  return { id: newId(), name: t.name, ours: !!t.ours || /seattle uprising/i.test(t.name), players: t.players.map((p) => ({ ...p })), home: t.home, coaches: t.coaches, staff: t.staff };
+}
+
+/** Add teams from the Library: all of this division, the same teams as the last tournament, or one at a time. */
+function LibrarySheet({ tour, tours, onAdd, onClose }: { tour: Tournament; tours: Tournament[]; onAdd: (teams: Team[]) => void; onClose: () => void }) {
+  const [lib, setLib] = useState<LibraryTeam[] | null>(null);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    void loadTeams().then(setLib);
+  }, []);
+  const have = new Set(tour.teams.map((t) => norm(t.name)));
+  const div = isPro(tour) ? PRO : tour.division;
+  const mine = (lib ?? []).filter((t) => divisionOf(t) === div && !have.has(t.key));
+  // The last tournament of the same kind that has teams (newest first), not this one.
+  const prev = tours
+    .filter((t) => t.id !== tour.id && t.teams.length > 0 && isPro(t) === isPro(tour))
+    .sort((a, b) => b.createdAt - a.createdAt)[0];
+  const sameAsPrev = (): Team[] => {
+    if (!prev) return [];
+    const byKey = new Map((lib ?? []).map((t) => [t.key, t]));
+    // Newest roster from the Library when the team is there; otherwise the last tournament's copy.
+    return prev.teams
+      .filter((t) => t.name.trim() && !have.has(norm(t.name)))
+      .map((t) => {
+        const l = byKey.get(norm(t.name));
+        return l ? fromLibrary(l) : { ...t, id: newId(), players: t.players.map((p) => ({ ...p })) };
+      });
+  };
+  const toggle = (id: string) => setPicked((p) => {
+    const n = new Set(p);
+    if (n.has(id)) n.delete(id);
+    else n.add(id);
+    return n;
+  });
+  return (
+    <Sheet title="Add teams from the Library" onClose={onClose}>
+      {!lib ? (
+        <p className="muted">Loading…</p>
+      ) : (
+        <>
+          <div className="row gap wrap">
+            <button className="btn primary" disabled={!mine.length} onClick={() => onAdd(mine.map(fromLibrary))}>
+              Add all ({mine.length})
+            </button>
+            <button className="btn" disabled={!prev} onClick={() => onAdd(sameAsPrev())}>
+              {prev ? `Same as ${prev.name} (${prev.teams.length})` : 'Same as previous tournament'}
+            </button>
+          </div>
+          <p className="muted small">Or tap teams to pick them. Rosters come from the Library, newest first.</p>
+          {mine.length === 0 && <p className="muted">Every {div === PRO ? 'Pro ' : ''}team in the Library is already in this tournament.</p>}
+          <div className="lib-pick">
+            {mine.map((t) => (
+              <button key={t.id} className={'btn seg' + (picked.has(t.id) ? ' on' : '')} onClick={() => toggle(t.id)}>
+                {picked.has(t.id) ? '✓ ' : ''}
+                {t.name} <span className="muted small">{t.players.length ? `${t.players.length} players` : 'no roster yet'}</span>
+              </button>
+            ))}
+          </div>
+          <div className="sheet-actions">
+            <button className="btn" onClick={onClose}>Cancel</button>
+            <button className="btn primary" disabled={!picked.size} onClick={() => onAdd(mine.filter((t) => picked.has(t.id)).map(fromLibrary))}>
+              Add {picked.size || ''} picked
+            </button>
+          </div>
+        </>
+      )}
     </Sheet>
   );
 }

@@ -213,3 +213,7 @@ select.sc-in { border-style: solid; background: var(--panel-2); }
 .tp-photo-wrap { display: grid; justify-items: center; gap: 2px; }
 .tp-num-in { width: 70px; }
 .tp-col .ro-people { margin-top: 8px; }
+
+/* Add teams from the Library: a compact grid that scrolls on its own, so Add all and Add picked stay in view. */
+.lib-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 6px; max-height: 42vh; overflow-y: auto; margin: 8px 0; }
+.lib-pick .btn { text-align: left; padding: 8px 10px; font-size: 0.92rem; min-height: 0; }
