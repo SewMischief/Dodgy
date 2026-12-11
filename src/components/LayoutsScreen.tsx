@@ -30,6 +30,15 @@ export default function LayoutsScreen({
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
   const [toDelete, setToDelete] = useState<LayoutSummary | null>(null);
+  // A layout that was never saved goes right away; a saved one asks first (Goldy).
+  const removeLayout = async (s: LayoutSummary) => {
+    if (s.savedAt) {
+      setToDelete(s);
+      return;
+    }
+    await deleteLayout(s.id);
+    refresh();
+  };
   const [importError, setImportError] = useState('');
   const pasteRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -107,7 +116,7 @@ export default function LayoutsScreen({
                 </span>
               </button>
               {!study && <button className="btn ghost" onClick={() => void duplicate(s)}>Copy</button>}
-              {!study && <button className="btn ghost danger-text" onClick={() => setToDelete(s)}>Delete</button>}
+              {!study && <button className="btn ghost danger-text" onClick={() => void removeLayout(s)}>Delete</button>}
             </li>
           ))}
         </ul>
