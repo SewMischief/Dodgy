@@ -16,6 +16,8 @@ import PageTools from './PageTools';
 import { dataUrlToFile, safeFileName, shareFiles } from '../lib/share';
 import { newId } from '../lib/store';
 import HomeButton from './HomeButton';
+import PlayPanel, { PlayButtons, ShootButton, type Drill, type DrillKind } from '../sandbox/PlayPanel';
+import { BALL_SPEED, CROUCH_SPEED, FIRE_RATE, GRAVITY, LANE_RAYS, MAX_TARGETS, RUN_SPEED, SPRINT_SPEED, TARGET_H, TARGET_R, bunkerAt, bunkerLabel, castLanes, inBunker, loadBreakReps, loadReps, loadTargets, outlines, rayDist, saveBreakReps, saveReps, saveTargets, startBox, type BreakRep, type Rep, type Target } from '../sandbox/play';
 
 interface Props {
   layout: Layout;
@@ -124,6 +126,177 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   const setBusyRef = useRef(setBusy);
   const [person, setPerson] = useState<{ height: number; pose: Pose; shown: boolean }>({ height: settings.personHeight, pose: 'standing', shown: false });
 
+  // ---- Sandbox play mode: a player you steer, lanes from here, and two timed drills (shooting, breakout) ----
+  const canPlay = sandbox && review;
+  const [playing, setPlaying] = useState(false);
+  const [crouch, setCrouch] = useState(false);
+  const [sprint, setSprint] = useState(false);
+  const [playView, setPlayView] = useState<'behind' | 'eyes'>('behind');
+  const [lanesOn, setLanesOn] = useState(true);
+  const [drill, setDrill] = useState<Drill>('off');
+  const [drillKind, setDrillKind] = useState<DrillKind>('shoot');
+  const [reps, setReps] = useState<Rep[]>(() => (sandbox ? loadReps(layout.id) : []));
+  const [breakReps, setBreakReps] = useState<BreakRep[]>(() => (sandbox ? loadBreakReps(layout.id) : []));
+  const [routeId, setRouteId] = useState<string | null>(null);
+  const [targets, setTargets] = useState<Target[]>(() => (sandbox ? loadTargets(layout.id) : []));
+  const clockRef = useRef<HTMLDivElement>(null);
+  const play = useRef({
+    on: false,
+    x: 0,
+    y: 0,
+    crouch: false,
+    sprint: false,
+    firing: false,
+    lastShot: 0,
+    view: 'behind' as 'behind' | 'eyes',
+    lanes: true,
+    /** Set when the fan needs recasting. */
+    lanesDirty: true,
+    lanesAt: 0,
+    placing: false,
+    targets: [] as Target[],
+    drill: null as null | {
+      kind: DrillKind;
+      phase: 'ready' | 'running' | 'done';
+      t0: number;
+      shown: string;
+      shots: number;
+      hits: number;
+      route: number[];
+      lastSample: number;
+      sx: number;
+      sy: number;
+    },
+  });
+  const playApi = useRef({
+    enter: () => {},
+    exit: () => {},
+    toStart: () => {},
+    showRoute: (_r: number[] | null) => {},
+    setTargets: (_t: Target[]) => {},
+    refresh: () => {},
+  });
+  const setTargetsLive = useRef<(t: Target[]) => void>(() => {});
+  setTargetsLive.current = (t) => {
+    setTargets(t);
+    saveTargets(layout.id, t);
+  };
+  const setDrillLive = useRef(setDrill);
+  const finishRef = useRef<(secs: number, d: { shots: number; hits: number; to: string; route: number[] }) => void>(() => {});
+  finishRef.current = (secs, d) => {
+    const r2 = Math.round(secs * 100) / 100;
+    if (drillKind === 'shoot') {
+      const rep: Rep = { id: newId(), at: Date.now(), secs: r2, shots: d.shots, hits: d.hits, targets: play.current.targets.length };
+      const next = [...reps, rep];
+      setReps(next);
+      saveReps(layout.id, next);
+      setBusy(`All down in ${r2.toFixed(2)} s · ${d.hits} of ${d.shots} shots hit`);
+    } else {
+      const rep: BreakRep = { id: newId(), at: Date.now(), secs: r2, to: d.to, route: d.route };
+      const next = [...breakReps, rep];
+      setBreakReps(next);
+      saveBreakReps(layout.id, next);
+      setRouteId(rep.id);
+      playApi.current.showRoute(d.route);
+      setBusy(`${r2.toFixed(2)} s to ${d.to}`);
+    }
+    setDrill('done');
+    setTimeout(() => setBusy(''), 2600);
+  };
+  const startPlay = () => {
+    if (person.shown) toggleFigure();
+    if (birdsEye) toggleBirdsEye();
+    playApi.current.enter();
+    setPlaying(true);
+  };
+  const stopPlay = () => {
+    playApi.current.exit();
+    setPlaying(false);
+    setDrill('off');
+    setRouteId(null);
+    setCrouch(false);
+    setSprint(false);
+  };
+  const setPlayCrouch = (on: boolean) => {
+    setCrouch(on);
+    play.current.crouch = on;
+    play.current.lanesDirty = true;
+    playApi.current.refresh();
+  };
+  const choosePlayView = (v: 'behind' | 'eyes') => {
+    setPlayView(v);
+    play.current.view = v;
+    playApi.current.refresh();
+  };
+  const toggleLanes = () => {
+    setLanesOn(!lanesOn);
+    play.current.lanes = !lanesOn;
+    play.current.lanesDirty = true;
+    playApi.current.refresh();
+  };
+  const freshDrill = (kind: DrillKind) => ({ kind, phase: 'ready' as const, t0: 0, shown: '', shots: 0, hits: 0, route: [], lastSample: 0, sx: play.current.x, sy: play.current.y });
+  /** Starts a rep. Shooting: place targets first when there are none (or when asked), then stand them all up. */
+  const startDrill = (kind: DrillKind = drillKind, place = false) => {
+    const P = play.current;
+    setDrillKind(kind);
+    if (kind === 'breakout') {
+      playApi.current.setTargets([]);
+      playApi.current.toStart();
+      P.placing = false;
+      P.drill = freshDrill('breakout');
+      setPlayCrouch(false);
+      setDrill('ready');
+      return;
+    }
+    playApi.current.showRoute(null);
+    setRouteId(null);
+    const placing = place || targets.length === 0;
+    P.placing = placing;
+    P.drill = placing ? null : freshDrill('shoot');
+    playApi.current.setTargets(targets);
+    setDrill(placing ? 'placing' : 'ready');
+  };
+  const donePlacing = () => {
+    const P = play.current;
+    P.placing = false;
+    P.drill = freshDrill('shoot');
+    playApi.current.setTargets(targets);
+    setDrill('ready');
+  };
+  const cancelDrill = () => {
+    play.current.drill = null;
+    play.current.placing = false;
+    playApi.current.setTargets([]);
+    setDrill('off');
+  };
+  const finishNow = () => finishTick.current();
+  const lastList: Array<{ secs: number }> = drillKind === 'shoot' ? reps : breakReps;
+  const lastSecs = lastList.length ? lastList[lastList.length - 1].secs.toFixed(2) + ' s' : '';
+  const fireRef = useRef<() => void>(() => {});
+  const placeTap = useRef<(x: number, y: number) => void>(() => {});
+  const finishTick = useRef<() => void>(() => {});
+  const pickRep = (r: BreakRep | null) => {
+    setRouteId(r ? r.id : null);
+    playApi.current.showRoute(r ? r.route : null);
+  };
+  const deleteRep = (id: string) => {
+    if (drillKind === 'shoot') {
+      const next = reps.filter((r) => r.id !== id);
+      setReps(next);
+      saveReps(layout.id, next);
+    } else {
+      const next = breakReps.filter((r) => r.id !== id);
+      setBreakReps(next);
+      saveBreakReps(layout.id, next);
+      if (routeId === id) pickRep(null);
+    }
+  };
+  // Leaving Walk (or the Sandbox) ends play.
+  useEffect(() => {
+    if (!canPlay && playing) stopPlay();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canPlay]);
+
   /** Puts the player figure a few steps in front of you, facing the way you face. */
   const placeFigure = (p: { height: number; pose: Pose }, reuseSpot: boolean) => {
     const scene = sceneRef.current;
@@ -219,6 +392,15 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     camera.rotation.order = 'YXZ';
     const world = buildFieldScene(layout, library, renderer, settings.sun);
     const solids = makeSolids(layout.bunkers, library);
+    // Play mode: bunkers you can bump into, with the start boxes too (the player can't walk through them).
+    const solidBunkers = layout.bunkers.filter((b) => typeById(library, b.typeId));
+    const sbType = typeById(library, 'startbase');
+    const playSolids = sbType
+      ? [...solids, ...makeSolids([0, 1].map((side) => ({ id: 'sb' + side, typeId: 'startbase', x: side ? FIELD_LENGTH - sbType.width / 2 : sbType.width / 2, y: FIELD_WIDTH / 2, rot: 90, orientation: 'upright' as const })), library)]
+      : solids;
+    const shapes = outlines(solids);
+    const playShapes = outlines(playSolids);
+    const sbDepth = sbType ? sbType.width : 4;
     world.setShadows(look.shadows || settings.shadows || !!settings.sun, renderer);
     shadowFn.current = (on) => {
       world.setShadows(on, renderer);
@@ -259,6 +441,262 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       } else marker.visible = false;
     };
 
+    // ---- Play mode objects: built once, hidden until you play ----
+    const P = play.current;
+    const h = settings.personHeight;
+    // Only the Sandbox can play, so only the Sandbox builds the player.
+    const bodies = sandbox ? { stand: makeFigure(h, 'standing'), crouch: makeFigure(h, 'crouch') } : null;
+    for (const b of bodies ? Object.values(bodies) : []) {
+      // No shadow from the player, so moving never redraws the shadow map.
+      b.traverse((o) => ((o as THREE.Mesh).castShadow = false));
+      const hit = b.getObjectByName('hit') as THREE.Mesh | undefined;
+      if (hit) {
+        hit.removeFromParent();
+        hit.geometry.dispose();
+      }
+      b.visible = false;
+      world.scene.add(b);
+    }
+    // Lanes from here: a see-through fan on the ground, recast when you move.
+    const rim = new Float32Array(LANE_RAYS * 2);
+    const fanPos = new Float32Array((LANE_RAYS + 1) * 3);
+    const fanGeo = new THREE.BufferGeometry();
+    fanGeo.setAttribute('position', new THREE.BufferAttribute(fanPos, 3));
+    const fanIdx: number[] = [];
+    for (let i = 0; i < LANE_RAYS; i++) fanIdx.push(0, ((i + 1) % LANE_RAYS) + 1, i + 1);
+    fanGeo.setIndex(fanIdx);
+    const fanMat = new THREE.MeshBasicMaterial({ color: 0xffd84a, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide });
+    const fan = new THREE.Mesh(fanGeo, fanMat);
+    fan.frustumCulled = false;
+    fan.renderOrder = 2;
+    fan.visible = false;
+    world.scene.add(fan);
+    let lanesReady = false;
+    const castFan = () => {
+      const gun = P.crouch ? 3 : GUN_HEIGHT;
+      castLanes(P.x, P.y, gun, shapes, rim);
+      fanPos[0] = P.x - FIELD_LENGTH / 2;
+      fanPos[1] = 0.08;
+      fanPos[2] = P.y - FIELD_WIDTH / 2;
+      for (let i = 0; i < LANE_RAYS; i++) {
+        fanPos[(i + 1) * 3] = rim[i * 2] - FIELD_LENGTH / 2;
+        fanPos[(i + 1) * 3 + 1] = 0.08;
+        fanPos[(i + 1) * 3 + 2] = rim[i * 2 + 1] - FIELD_WIDTH / 2;
+      }
+      fanGeo.attributes.position.needsUpdate = true;
+      P.lanesDirty = false;
+      lanesReady = true;
+    };
+    // A rep's route, drawn on the ground.
+    let routeLine: THREE.Line | null = null;
+    let routePts: number[] | null = null;
+    const routeMat = new THREE.LineBasicMaterial({ color: 0x5cb8ff, depthTest: false, transparent: true });
+    // Shooting drill targets: person-sized orange posts that tip over when hit.
+    const targetGeo = new THREE.CylinderGeometry(TARGET_R, TARGET_R, TARGET_H, 14);
+    targetGeo.translate(0, TARGET_H / 2, 0);
+    const targetMat = new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.6 });
+    const downMat = new THREE.MeshStandardMaterial({ color: 0x8a8a8a, roughness: 0.8 });
+    const ringGeo = new THREE.TorusGeometry(TARGET_R * 1.02, 0.12, 6, 20);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const targetMeshes: Array<{ m: THREE.Mesh; up: boolean; x: number; y: number }> = [];
+    const clearTargets = () => {
+      for (const t of targetMeshes) world.scene.remove(t.m);
+      targetMeshes.length = 0;
+    };
+    const standTargets = (list: Target[]) => {
+      clearTargets();
+      for (const t of list) {
+        const m = new THREE.Mesh(targetGeo, targetMat);
+        // Two white bands so it reads as a target from far away.
+        for (const h of [TARGET_H * 0.45, TARGET_H * 0.75]) {
+          const r = new THREE.Mesh(ringGeo, ringMat);
+          r.rotation.x = Math.PI / 2;
+          r.position.y = h;
+          m.add(r);
+        }
+        m.position.set(t.x - FIELD_LENGTH / 2, 0, t.y - FIELD_WIDTH / 2);
+        world.scene.add(m);
+        targetMeshes.push({ m, up: true, x: t.x, y: t.y });
+      }
+      P.targets = list;
+      dirtyRef.current = true;
+      shadowDirtyRef.current = true;
+    };
+    // Paintballs: a small pool, moved only while they fly.
+    const ballGeo = new THREE.SphereGeometry(0.14, 8, 6);
+    const ballMat = new THREE.MeshBasicMaterial({ color: 0xffe14d });
+    const balls: Array<{ m: THREE.Mesh; v: THREE.Vector3; life: number }> = [];
+    const aimCaster = new THREE.Raycaster();
+    const aimAt = new THREE.Vector3();
+    const groundY0 = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const fire = () => {
+      const d = P.drill;
+      // The first shot starts the shooting clock.
+      if (d && d.kind === 'shoot' && d.phase === 'ready') {
+        d.phase = 'running';
+        d.t0 = performance.now();
+        setDrillLive.current('running');
+      }
+      if (d && d.kind === 'shoot' && d.phase === 'running') d.shots++;
+      aimCaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+      const hit = aimCaster.intersectObjects([...world.pickables, ...targetMeshes.map((t) => t.m)], false)[0];
+      if (hit) aimAt.copy(hit.point);
+      else if (!aimCaster.ray.intersectPlane(groundY0, aimAt)) aimAt.copy(aimCaster.ray.origin).addScaledVector(aimCaster.ray.direction, 300);
+      // From the marker: gun height, a little to the right of the player's center.
+      const gun = new THREE.Vector3(P.x - FIELD_LENGTH / 2, P.crouch ? 3 : GUN_HEIGHT, P.y - FIELD_WIDTH / 2);
+      const s = state.current;
+      gun.x += Math.cos(s.yaw) * 0.6;
+      gun.z += -Math.sin(s.yaw) * 0.6;
+      const dir = aimAt.clone().sub(gun).normalize();
+      let b = balls.find((x) => x.life <= 0);
+      if (!b) {
+        if (balls.length >= 40) return;
+        b = { m: new THREE.Mesh(ballGeo, ballMat), v: new THREE.Vector3(), life: 0 };
+        balls.push(b);
+        world.scene.add(b.m);
+      }
+      b.m.position.copy(gun);
+      b.v.copy(dir).multiplyScalar(BALL_SPEED);
+      b.life = 2;
+      b.m.visible = true;
+    };
+    const stepBalls = (dt: number): boolean => {
+      let any = false;
+      const steps = Math.ceil(dt / 0.004);
+      const h = dt / steps;
+      for (const b of balls) {
+        if (b.life <= 0) continue;
+        any = true;
+        for (let i = 0; i < steps && b.life > 0; i++) {
+          b.v.y -= GRAVITY * h;
+          b.m.position.addScaledVector(b.v, h);
+          b.life -= h;
+          const p = b.m.position;
+          const fx = p.x + FIELD_LENGTH / 2;
+          const fy = p.z + FIELD_WIDTH / 2;
+          if (p.y <= 0 || fx < -30 || fx > FIELD_LENGTH + 30 || fy < -30 || fy > FIELD_WIDTH + 30) b.life = 0;
+          for (const t of targetMeshes) {
+            if (t.up && p.y < TARGET_H && Math.hypot(fx - t.x, fy - t.y) < TARGET_R + 0.14) {
+              b.life = 0;
+              t.up = false;
+              t.m.material = downMat;
+              // Tip over, away from the shooter.
+              t.m.rotation.order = 'YXZ';
+              t.m.rotation.y = Math.atan2(t.x - P.x, t.y - P.y);
+              t.m.rotation.x = Math.PI / 2;
+              shadowDirtyRef.current = true;
+              const d = P.drill;
+              if (d && d.kind === 'shoot' && d.phase === 'running') {
+                d.hits++;
+                if (targetMeshes.every((x) => !x.up)) finishTick.current();
+              }
+            }
+          }
+          if (b.life > 0 && inBunker(fx, fy, p.y, shapes)) b.life = 0;
+        }
+        if (b.life <= 0) b.m.visible = false;
+      }
+      return any;
+    };
+    const showBodies = () => {
+      if (bodies) {
+        bodies.stand.visible = P.on && P.view === 'behind' && !P.crouch;
+        bodies.crouch.visible = P.on && P.view === 'behind' && P.crouch;
+      }
+      fan.visible = P.on && P.lanes;
+    };
+    playApi.current = {
+      enter: () => {
+        const s = state.current;
+        P.on = true;
+        P.x = Math.max(1, Math.min(FIELD_LENGTH - 1, s.pos.x + FIELD_LENGTH / 2));
+        P.y = Math.max(1, Math.min(FIELD_WIDTH - 1, s.pos.z + FIELD_WIDTH / 2));
+        [P.x, P.y] = pushOut(P.x, P.y, 0, playSolids, 1.2);
+        P.lanesDirty = true;
+        s.pitch = -0.12;
+        showBodies();
+        dirtyRef.current = true;
+      },
+      exit: () => {
+        const s = state.current;
+        P.on = false;
+        P.drill = null;
+        P.sprint = false;
+        P.crouch = false;
+        s.pos.set(P.x - FIELD_LENGTH / 2, 0, P.y - FIELD_WIDTH / 2);
+        playApi.current.showRoute(null);
+        clearTargets();
+        P.targets = [];
+        P.placing = false;
+        P.firing = false;
+        for (const b of balls) {
+          b.life = 0;
+          b.m.visible = false;
+        }
+        showBodies();
+        dirtyRef.current = true;
+      },
+      toStart: () => {
+        const sb = startBox(P.x, sbDepth);
+        P.x = sb.x;
+        P.y = sb.y;
+        state.current.yaw = sb.yaw;
+        state.current.pitch = -0.12;
+        P.lanesDirty = true;
+        dirtyRef.current = true;
+      },
+      showRoute: (r) => {
+        if (routeLine) {
+          world.scene.remove(routeLine);
+          routeLine.geometry.dispose();
+          routeLine = null;
+        }
+        routePts = r && r.length >= 4 ? r : null;
+        if (routePts) {
+          const pts: THREE.Vector3[] = [];
+          for (let i = 0; i < routePts.length; i += 2) pts.push(new THREE.Vector3(routePts[i] - FIELD_LENGTH / 2, 0.2, routePts[i + 1] - FIELD_WIDTH / 2));
+          routeLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), routeMat);
+          routeLine.renderOrder = 3;
+          world.scene.add(routeLine);
+        }
+        dirtyRef.current = true;
+      },
+      setTargets: (list) => standTargets(list),
+      refresh: () => {
+        showBodies();
+        dirtyRef.current = true;
+      },
+    };
+    fireRef.current = fire;
+    // Placing targets: a tap on the field adds one (up to 3); a tap on one takes it away.
+    placeTap.current = (cx, cy) => {
+      if (!P.placing) return;
+      const r = el.getBoundingClientRect();
+      const v = new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+      aimCaster.setFromCamera(v, camera);
+      if (!aimCaster.ray.intersectPlane(groundY0, aimAt)) return;
+      const fx = Math.round((aimAt.x + FIELD_LENGTH / 2) * 10) / 10;
+      const fy = Math.round((aimAt.z + FIELD_WIDTH / 2) * 10) / 10;
+      if (fx < 1 || fx > FIELD_LENGTH - 1 || fy < 1 || fy > FIELD_WIDTH - 1) return;
+      const near = P.targets.findIndex((t) => Math.hypot(t.x - fx, t.y - fy) < 4);
+      let list: Target[];
+      if (near >= 0) list = P.targets.filter((_, i) => i !== near);
+      else if (P.targets.length >= MAX_TARGETS) return;
+      else list = [...P.targets, { x: fx, y: fy }];
+      standTargets(list);
+      setTargetsLive.current(list);
+    };
+    finishTick.current = () => {
+      const d = P.drill;
+      if (!d || d.phase !== 'running') return;
+      const secs = (performance.now() - d.t0) / 1000;
+      d.phase = 'done';
+      if (d.kind === 'breakout') d.route.push(Math.round(P.x * 10) / 10, Math.round(P.y * 10) / 10);
+      const i = d.kind === 'breakout' ? bunkerAt(P.x, P.y, shapes) : -1;
+      finishRef.current(secs, { shots: d.shots, hits: d.hits, to: i >= 0 ? bunkerLabel(solidBunkers[i], library) : 'a spot', route: d.route });
+      if (clockRef.current) clockRef.current.textContent = secs.toFixed(2) + ' s';
+    };
+
     const resize = () => {
       dirtyRef.current = true;
       const w = host.clientWidth;
@@ -291,6 +729,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         /* pointer already gone */
       }
     };
+    let tapAt: null | { id: number; x: number; y: number } = null;
     let grab: null | { id: number; x: number; y: number; moved: boolean; timer: number } = null;
     // Hold a mark's point, then drag it to a new spot (on a bunker or the ground).
     let pointGrab: null | { id: number; x: number; y: number; markId: string; index: number; active: boolean; timer: number; last?: Mark } = null;
@@ -320,6 +759,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       grab.timer = window.setTimeout(holdStep, 900);
     };
     const down = (e: PointerEvent) => {
+      tapAt = { id: e.pointerId, x: e.clientX, y: e.clientY };
       if (!pointGrab && drags.size === 0 && updateRef.current) {
         aim(e);
         const h = gray.intersectObjects(world.handles(), false)[0];
@@ -396,6 +836,9 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       drags.set(e.pointerId, { x: e.clientX, y: e.clientY });
     };
     const up = (e: PointerEvent) => {
+      const tp = tapAt;
+      tapAt = null;
+      if (tp && tp.id === e.pointerId && Math.hypot(e.clientX - tp.x, e.clientY - tp.y) < 10 && play.current.placing) placeTap.current(e.clientX, e.clientY);
       if (pointGrab && pointGrab.id === e.pointerId) {
         clearTimeout(pointGrab.timer);
         if (pointGrab.active) {
@@ -460,7 +903,73 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       if (k.has('s') || k.has('arrowdown')) my -= 1;
       if (k.has('a') || k.has('arrowleft')) mx -= 1;
       if (k.has('d') || k.has('arrowright')) mx += 1;
-      if (mx || my) {
+      const P = play.current;
+      if (P.on) {
+        // ---- Play: steer the player; the camera follows. ----
+        const push = Math.min(1, Math.hypot(mx, my));
+        const d = P.drill;
+        if (push > 0 && !(d && d.kind === 'breakout' && d.phase === 'done')) {
+          const speed = P.crouch ? CROUCH_SPEED : P.sprint || k.has('shift') ? SPRINT_SPEED : RUN_SPEED;
+          const fx = -Math.sin(s.yaw);
+          const fz = -Math.cos(s.yaw);
+          const rx = Math.cos(s.yaw);
+          const rz = -Math.sin(s.yaw);
+          const step = (speed * dt) / Math.max(1, Math.hypot(mx, my));
+          let nx = P.x + (fx * my + rx * mx) * step;
+          let ny = P.y + (fz * my + rz * mx) * step;
+          [nx, ny] = pushOut(nx, ny, 0, playSolids, 1.2);
+          P.x = Math.max(0.8, Math.min(FIELD_LENGTH - 0.8, nx));
+          P.y = Math.max(0.8, Math.min(FIELD_WIDTH - 0.8, ny));
+          P.lanesDirty = true;
+          if (d && d.kind === 'breakout' && d.phase === 'ready' && Math.hypot(P.x - d.sx, P.y - d.sy) > 1) {
+            d.phase = 'running';
+            d.t0 = now;
+            d.route = [Math.round(d.sx * 10) / 10, Math.round(d.sy * 10) / 10];
+            d.lastSample = now;
+            setDrillLive.current('running');
+          }
+        }
+        if (d && d.phase === 'running') {
+          if (d.kind === 'breakout' && now - d.lastSample > 200) {
+            d.lastSample = now;
+            d.route.push(Math.round(P.x * 10) / 10, Math.round(P.y * 10) / 10);
+          }
+          const txt = ((now - d.t0) / 1000).toFixed(1) + ' s';
+          if (txt !== d.shown && clockRef.current) {
+            d.shown = txt;
+            clockRef.current.textContent = txt;
+          }
+          // Tucked in: crouched at a bunker, away from the start box. That stops the clock.
+          if (d.kind === 'breakout' && P.crouch && Math.hypot(P.x - d.sx, P.y - d.sy) > 10 && bunkerAt(P.x, P.y, shapes) >= 0) finishTick.current();
+        }
+        // Shoot: one ball per tap, FIRE_RATE a second while held. Balls draw only while they fly.
+        if (P.firing && now - P.lastShot > 1000 / FIRE_RATE) {
+          P.lastShot = now;
+          fireRef.current();
+        }
+        if (stepBalls(dt)) dirtyRef.current = true;
+        // Lanes: recast at most about 8 times a second while moving, and once more when you stop.
+        if (P.lanes && (P.lanesDirty || !lanesReady) && (now - P.lanesAt > 120 || push === 0)) {
+          P.lanesAt = now;
+          castFan();
+          dirtyRef.current = true;
+        }
+        const eyeH = eyeFor(settings.personHeight, P.crouch ? 'crouch' : 'standing');
+        const body = bodies && (P.crouch ? bodies.crouch : bodies.stand);
+        body?.position.set(P.x - FIELD_LENGTH / 2, 0, P.y - FIELD_WIDTH / 2);
+        if (body) body.rotation.y = s.yaw + Math.PI / 2;
+        if (P.view === 'eyes') {
+          s.pos.set(P.x - FIELD_LENGTH / 2, 0, P.y - FIELD_WIDTH / 2);
+          s.eye = s.eyeTarget = eyeH;
+        } else {
+          // Behind and above the player; pulled in when a bunker is in the way.
+          const bx = Math.sin(s.yaw);
+          const by = Math.cos(s.yaw);
+          const back = Math.min(11, rayDist(P.x, P.y, bx, by, eyeH + 2.5, playShapes, false) - 1);
+          s.pos.set(P.x - FIELD_LENGTH / 2 + bx * back, 0, P.y - FIELD_WIDTH / 2 + by * back);
+          s.eye = s.eyeTarget = eyeH + 2.5;
+        }
+      } else if (mx || my) {
         // Speed follows how far the stick is pushed, gently at first.
         const m = Math.min(1, Math.hypot(mx, my));
         const scale = m > 0 ? Math.pow(m, 1.6) / m : 0;
@@ -596,8 +1105,34 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       mctx.drawImage(base, 0, 0);
       mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const s = state.current;
-      const px = (s.pos.x + FIELD_LENGTH / 2) * k;
-      const py = (s.pos.z + FIELD_WIDTH / 2) * k;
+      const PP = play.current;
+      if (PP.on && PP.lanes && lanesReady) {
+        mctx.fillStyle = '#ffd84a55';
+        mctx.beginPath();
+        for (let i = 0; i < LANE_RAYS; i++) (i ? mctx.lineTo : mctx.moveTo).call(mctx, rim[i * 2] * k, rim[i * 2 + 1] * k);
+        mctx.closePath();
+        mctx.fill();
+      }
+      if (PP.on && routePts) {
+        mctx.strokeStyle = '#5cb8ff';
+        mctx.lineWidth = 2;
+        mctx.beginPath();
+        for (let i = 0; i < routePts.length; i += 2) (i ? mctx.lineTo : mctx.moveTo).call(mctx, routePts[i] * k, routePts[i + 1] * k);
+        mctx.stroke();
+      }
+      if (PP.on) {
+        for (const t of targetMeshes) {
+          mctx.fillStyle = t.up ? '#ff7a1a' : '#9a9a9a';
+          mctx.strokeStyle = '#fff';
+          mctx.lineWidth = 1.5;
+          mctx.beginPath();
+          mctx.arc(t.x * k, t.y * k, 4, 0, Math.PI * 2);
+          mctx.fill();
+          mctx.stroke();
+        }
+      }
+      const px = (PP.on ? PP.x : s.pos.x + FIELD_LENGTH / 2) * k;
+      const py = (PP.on ? PP.y : s.pos.z + FIELD_WIDTH / 2) * k;
       const dx = -Math.sin(s.yaw);
       const dy = -Math.cos(s.yaw);
       mctx.fillStyle = '#fff';
@@ -614,6 +1149,14 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       const r = mini.getBoundingClientRect();
       const fx = ((e.clientX - r.left) / r.width) * FIELD_LENGTH;
       const fy = ((e.clientY - r.top) / r.height) * FIELD_WIDTH;
+      const PP = play.current;
+      if (PP.on) {
+        if (PP.drill) return;
+        [PP.x, PP.y] = pushOut(Math.max(1, Math.min(FIELD_LENGTH - 1, fx)), Math.max(1, Math.min(FIELD_WIDTH - 1, fy)), 0, playSolids, 1.2);
+        PP.lanesDirty = true;
+        dirtyRef.current = true;
+        return;
+      }
       state.current.pos.copy(toWorld(fx, fy));
     };
     mini.addEventListener('pointerdown', miniTap);
@@ -660,6 +1203,19 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         disposeFigure(figureRef.current);
         figureRef.current = null;
       }
+      for (const b of bodies ? Object.values(bodies) : []) {
+        world.scene.remove(b);
+        disposeFigure(b);
+      }
+      fanGeo.dispose();
+      fanMat.dispose();
+      routeLine?.geometry.dispose();
+      routeMat.dispose();
+      clearTargets();
+      for (const b of balls) world.scene.remove(b.m);
+      for (const x of [targetGeo, ringGeo, ballGeo]) x.dispose();
+      for (const x of [targetMat, downMat, ringMat, ballMat]) x.dispose();
+      play.current.on = false;
       sceneRef.current = null;
       world.dispose();
       renderer.dispose();
@@ -823,10 +1379,18 @@ export default function View3D({ layout, library, start, settings, onSettings, o
             Layers
           </button>
         )}
-        <button className={'btn toggle' + (birdsEye ? ' on' : '')} onClick={toggleBirdsEye}>
-          <span className="dot" />
-          Bird's-eye
-        </button>
+        {canPlay && (
+          <button className={'btn toggle play-btn' + (playing ? ' on' : '')} onClick={playing ? stopPlay : startPlay}>
+            <span className="dot" />
+            🎮 Play
+          </button>
+        )}
+        {!playing && (
+          <button className={'btn toggle' + (birdsEye ? ' on' : '')} onClick={toggleBirdsEye}>
+            <span className="dot" />
+            Bird's-eye
+          </button>
+        )}
         <button className="btn" onClick={takePicture}>
           📷 Picture
         </button>
@@ -884,7 +1448,52 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         <span className="stick-label">Move</span>
       </div>
 
-      <HeightWheel value={eye} height={person.height} onChange={changeEye} onFlick={flickEye} />
+      {playing ? (
+        <PlayButtons
+          crouch={crouch}
+          onCrouch={() => setPlayCrouch(!crouch)}
+          sprint={sprint}
+          onSprint={() => {
+            play.current.sprint = !sprint;
+            setSprint(!sprint);
+          }}
+        />
+      ) : (
+        <HeightWheel value={eye} height={person.height} onChange={changeEye} onFlick={flickEye} />
+      )}
+      {playing && drill !== 'off' && drill !== 'placing' && (
+        <div key={drill} ref={clockRef} className={'drill-clock ' + drill}>
+          {drill === 'ready' ? (drillKind === 'shoot' ? 'Shoot to go' : 'Push to go') : drill === 'done' ? lastSecs : ''}
+        </div>
+      )}
+      {playing && <ShootButton onFire={(on) => (play.current.firing = on)} />}
+      {playing && drill !== 'placing' && <div className="crosshair" />}
+      {playing && (
+        <PlayPanel
+          view={playView}
+          onView={choosePlayView}
+          lanes={lanesOn}
+          onLanes={toggleLanes}
+          drill={drill}
+          kind={drillKind}
+          onKind={(k) => {
+            setDrillKind(k);
+            pickRep(null);
+          }}
+          targetCount={targets.length}
+          onStartDrill={() => startDrill()}
+          onPlace={() => startDrill('shoot', true)}
+          onDonePlacing={donePlacing}
+          onCancelDrill={cancelDrill}
+          onFinish={finishNow}
+          reps={reps}
+          breakReps={breakReps}
+          routeId={routeId}
+          onPickRep={pickRep}
+          onDeleteRep={deleteRep}
+          onStop={stopPlay}
+        />
+      )}
 
       {zoom > 1.05 && (
         <button
@@ -900,7 +1509,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       )}
       <canvas ref={miniRef} className="minimap" />
       {sunOpen && <SunPanel spot={settings.sun} onChange={(sun) => onSettings({ sun })} onClose={() => setSunOpen(false)} />}
-      {review && <PlayerMenu
+      {review && !playing && <PlayerMenu
         style={settings.playerMenu ?? 'bubble'}
         pos={settings.playerMenuPos}
         onStyle={(st) => onSettings({ playerMenu: st })}
@@ -929,7 +1538,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           onClose();
         }}
       />
-      {!build && <div className={'v3-layers' + (review ? ' review' : '')}>
+      {!build && !playing && <div className={'v3-layers' + (review ? ' review' : '')}>
         {review && <span className="review-head">Layers</span>}
         {(review || layersOpen) && LAYERS.map((l) => (
           <div key={l.id} className="v3-layer">
@@ -985,7 +1594,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       </div>}
       {draft && draft.layer !== 'breakout' && <div className="crosshair" />}
       {busy && <div className="v3-toast">{busy}</div>}
-      <div className="v3-hint">{person.shown ? 'Drag the player to move them · hold on them to change pose' : (!build && (shown.bounce || shown.lane || shown.breakout) ? 'Hold a point on a lane or bounce, then drag to move it · ' : '') + 'Drag to look around · tap the map to jump'}</div>
+      <div className="v3-hint">{playing ? (drill === 'placing' ? 'Tap the field to place a target · drag to look around' : 'Push the stick to run · drag to aim · hold Shoot to keep firing') : person.shown ? 'Drag the player to move them · hold on them to change pose' : (!build && (shown.bounce || shown.lane || shown.breakout) ? 'Hold a point on a lane or bounce, then drag to move it · ' : '') + 'Drag to look around · tap the map to jump'}</div>
     </div>
   );
 }
