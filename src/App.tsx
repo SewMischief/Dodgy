@@ -155,6 +155,16 @@ export default function App() {
           console.warn('The Library move did not finish; it will try again next launch.', e);
         }
       }
+      // World Cup 2025: Pro tournament, a closed event, and its teams in the Library, once.
+      if (s.seeded?.includes('library-v1') && !s.seeded.includes('worldcup-2025')) {
+        try {
+          await (await import('./library/seed2025')).addWorldCup2025();
+          s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup-2025'] };
+          void saveSettings(s);
+        } catch (e) {
+          console.warn('Adding World Cup 2025 did not finish; it will try again next launch.', e);
+        }
+      }
       // World Cup 2026 Semi-Pro and WNXL teams, once.
       if (s.seeded?.includes('library-v1') && !s.seeded.includes('library-wc26-divs')) {
         try {
