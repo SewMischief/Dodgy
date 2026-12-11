@@ -21,7 +21,7 @@ import { TeamBadge, norm } from './badges';
 import { loadTeamFile, recordOf, teamDirectory } from './teams';
 import './rosters.css';
 
-type Tab = 'teams' | 'players' | 'team' | 'heat' | 'replay' | 'combine' | 'export';
+type Tab = 'teams' | 'results' | 'players' | 'team' | 'heat' | 'replay' | 'combine' | 'export';
 type HeatKind = 'breakout' | 'looking' | 'shootingFrom' | 'shotAt';
 const HEAT_LABEL: Record<HeatKind, string> = {
   breakout: 'Where they go off the break',
@@ -147,7 +147,7 @@ export default function Review({ library, prefs, startMatch, startTab, onBack, g
         <select value={tourId} onChange={(e) => { setTourId(e.target.value); setMatchKey(''); }}>
           <option value="">All tournaments (season)</option>
           {tours.map((t) => (
-            <option key={t.id} value={t.id}>{t.name}</option>
+            <option key={t.id} value={t.id}>{t.division ? `${t.event ?? t.name} · ${t.division}` : t.name}</option>
           ))}
         </select>
         <select value={matchKey} onChange={(e) => setMatchKey(e.target.value)}>
@@ -196,6 +196,7 @@ export default function Review({ library, prefs, startMatch, startTab, onBack, g
         {(
           [
             ['teams', 'Teams'],
+            ['results', 'Results'],
             ['players', 'Players'],
             ['team', 'Team'],
             ['heat', 'Heat maps'],
@@ -212,6 +213,7 @@ export default function Review({ library, prefs, startMatch, startTab, onBack, g
 
       <div className="review-body">
         {tab === 'teams' && <TeamsGrid tours={tours} tourId={tourId} matches={combined.map((c) => c.match)} onOpen={openTeam} />}
+        {tab === 'results' && <Results tours={tour ? [tour] : tours} teamId={teamId} onTeam={(id) => { setTeamId(id); setPlayerId(''); }} />}
         {tab === 'players' && playerId && stats.players[0] && (
           <PlayerProfile
             r={stats.players[0]}
@@ -674,3 +676,123 @@ function CombinePanel({
   );
 }
 
+// ---------------------------------------------------------------------------
+
+interface ResultRow {
+  id: string;
+  name: string;
+  ours?: boolean;
+  bracket: string;
+  played: number;
+  won: number;
+  lost: number;
+  tied: number;
+  pf: number;
+  pa: number;
+}
+
+/** Standings and game scores from the final scores loaded with a tournament (not from tracked points). */
+function Results({ tours, teamId, onTeam }: { tours: Tournament[]; teamId: string; onTeam: (id: string) => void }) {
+  const [sort, setSort] = useState<'pct' | 'diff' | 'pf' | 'bracket'>('pct');
+  const withGames = tours.filter((t) => t.games?.length);
+  if (!withGames.length) {
+    return <p className="muted pad">No final scores loaded for this tournament. Results come from the scores that came with it (like World Cup 2021 and 2026); tracked matches show under Players and Team.</p>;
+  }
+  return (
+    <>
+      {withGames.map((t) => (
+        <ResultsFor key={t.id} tour={t} label={withGames.length > 1 ? (t.division ? `${t.event ?? t.name} · ${t.division}` : t.name) : ''} teamId={teamId} onTeam={onTeam} sort={sort} setSort={setSort} />
+      ))}
+    </>
+  );
+}
+
+function ResultsFor({ tour, label, teamId, onTeam, sort, setSort }: { tour: Tournament; label: string; teamId: string; onTeam: (id: string) => void; sort: 'pct' | 'diff' | 'pf' | 'bracket'; setSort: (s: 'pct' | 'diff' | 'pf' | 'bracket') => void }) {
+  const rows = useMemo(() => {
+    const prelim = (tour.brackets ?? []).filter((b) => b.kind === 'prelim');
+    const m = new Map<string, ResultRow>();
+    for (const t of tour.teams) m.set(t.id, { id: t.id, name: t.name, ours: t.ours, bracket: prelim.find((b) => b.teamIds.includes(t.id))?.name.replace(/^Bracket /, '') ?? '', played: 0, won: 0, lost: 0, tied: 0, pf: 0, pa: 0 });
+    for (const g of tour.games ?? []) {
+      for (const [id, us, them] of [[g.a, g.sa, g.sb], [g.b, g.sb, g.sa]] as Array<[string, number, number]>) {
+        const r = m.get(id);
+        if (!r) continue;
+        r.played++;
+        r.pf += us;
+        r.pa += them;
+        if (us > them) r.won++;
+        else if (us < them) r.lost++;
+        else r.tied++;
+      }
+    }
+    return [...m.values()].filter((r) => r.played > 0);
+  }, [tour]);
+  const pct = (r: ResultRow) => (r.played ? (r.won + r.tied / 2) / r.played : 0);
+  const sorted = [...rows].sort((a, b) =>
+    sort === 'bracket' ? a.bracket.localeCompare(b.bracket) || pct(b) - pct(a) : sort === 'diff' ? b.pf - b.pa - (a.pf - a.pa) : sort === 'pf' ? b.pf - a.pf : pct(b) - pct(a) || b.pf - b.pa - (a.pf - a.pa),
+  );
+  const name = (id: string) => tour.teams.find((t) => t.id === id)?.name ?? 'Unknown team';
+  const mine = (tour.games ?? []).filter((g) => g.a === teamId || g.b === teamId);
+  const picked = tour.teams.find((t) => t.id === teamId);
+  const th = (k: typeof sort, text: string) => (
+    <th>
+      <button className={'th-btn' + (sort === k ? ' on' : '')} onClick={() => setSort(k)}>{text}</button>
+    </th>
+  );
+  return (
+    <div className="results">
+      {label && <h3>{label}</h3>}
+      <p className="muted small">From the final scores loaded with this tournament ({(tour.games ?? []).length} games). Points are game points won and lost.</p>
+      {picked && mine.length > 0 && (
+        <div className="results-team">
+          <h3>{picked.name}</h3>
+          <div className="ro-games">
+            {mine.map((g, i) => {
+              const us = g.a === teamId ? g.sa : g.sb;
+              const them = g.a === teamId ? g.sb : g.sa;
+              const res = us > them ? 'win' : us < them ? 'loss' : 'tie';
+              return (
+                <div key={i} className={'ro-game ' + res}>
+                  <span className="ro-game-round">{g.round}</span>
+                  <span className="ro-game-opp">vs {name(g.a === teamId ? g.b : g.a)}</span>
+                  <span className="ro-game-score"><b>{res === 'win' ? 'W' : res === 'loss' ? 'L' : 'T'}</b> {us}–{them}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      <div className="table-wrap">
+        <table className="stats">
+          <thead>
+            <tr>
+              <th>Team</th>
+              {th('bracket', 'Bracket')}
+              <th>Games</th>
+              {th('pct', 'W-L-T')}
+              <th>Win %</th>
+              {th('pf', 'Points won')}
+              <th>Points lost</th>
+              {th('diff', '+/-')}
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map((r) => (
+              <tr key={r.id} className={r.id === teamId ? 'on' : ''}>
+                <td>
+                  <button className="link-btn" onClick={() => onTeam(r.id)}>{r.ours ? '★ ' : ''}{r.name}</button>
+                </td>
+                <td className="muted">{r.bracket}</td>
+                <td className="num-cell">{r.played}</td>
+                <td className="num-cell big-num">{r.won}-{r.lost}{r.tied ? '-' + r.tied : ''}</td>
+                <td className="num-cell">{Math.round(pct(r) * 100)}%</td>
+                <td className="num-cell">{r.pf}</td>
+                <td className="num-cell">{r.pa}</td>
+                <td className="num-cell">{r.pf - r.pa > 0 ? '+' : ''}{r.pf - r.pa}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

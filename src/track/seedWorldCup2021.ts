@@ -1,4 +1,4 @@
-import type { Bracket, Team, Tournament } from './types';
+import type { Bracket, Game, Team, Tournament } from './types';
 import { loadTournaments, saveTournament } from './store';
 import { loadLayout, saveLayout } from '../lib/store';
 import { WORLD_CUP_ID } from '../lib/seed';
@@ -76,6 +76,21 @@ function record(key: string): string {
   return `${w}-${l}`;
 }
 
+/** Every known score: the prelims plus the Final. */
+export function worldCup2021Games(): Game[] {
+  const bracketOf = (k: string) => GROUPS.find(([, keys]) => keys.includes(k))?.[0] ?? 'Prelims';
+  return [
+    ...PRELIMS.map(([a, sa, b, sb]): Game => ({ round: bracketOf(a), a: tid(a), b: tid(b), sa, sb })),
+    { round: 'Final', a: tid('dynasty'), b: tid('xfactor'), sa: 7, sb: 6 },
+  ];
+}
+
+/** Puts the scores on the 2021 tournament that's already on the iPad. */
+export async function addWorldCup2021Games(): Promise<void> {
+  const tour = (await loadTournaments()).find((t) => t.id === WC21_TOUR_ID);
+  if (tour && !tour.games?.length) await saveTournament({ ...tour, games: worldCup2021Games() });
+}
+
 /** Results for the layout's Tournament details notes. */
 export function worldCup2021Notes(): string {
   const lines = [
@@ -106,7 +121,7 @@ export function worldCup2021Tournament(layoutId?: string): Tournament {
     { id: 'wc21-final', name: 'Final', kind: 'sunday', teamIds: [tid('dynasty'), tid('xfactor')] },
   ];
   const now = Date.now();
-  return { id: WC21_TOUR_ID, name: 'World Cup 2021', division: 'Pro X-Ball', layoutId, teams, brackets, createdAt: now, updatedAt: now };
+  return { id: WC21_TOUR_ID, name: 'World Cup 2021', division: 'Pro X-Ball', layoutId, teams, brackets, games: worldCup2021Games(), createdAt: now, updatedAt: now };
 }
 
 /** Adds the filled-in 2021 World Cup tournament once, and puts the results into the World Cup layout's notes if they're empty. */
