@@ -11,6 +11,18 @@
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <title>Dodgy</title>
+    <script>
+      // Phones only: draw the whole app smaller, so it fits like it does on the iPad.
+      // An iPad's short side is 744 px or more, so iPads never get here.
+      (function () {
+        var short = Math.min(screen.width, screen.height);
+        if (short >= 600) return;
+        var k = Math.min(0.75, Math.max(0.6, short / 600)).toFixed(3);
+        document.documentElement.classList.add('phone');
+        document.querySelector('meta[name=viewport]').setAttribute('content',
+          'initial-scale=' + k + ', minimum-scale=' + k + ', maximum-scale=' + k + ', user-scalable=no, viewport-fit=cover');
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
