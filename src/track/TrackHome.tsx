@@ -50,7 +50,7 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
             {me ? 'Logging as ' + me.name : 'Who is logging?'}
           </button>
           <button className="btn" onClick={() => fileRef.current?.click()}>Import</button>
-          <button className="btn accent" onClick={() => go({ name: 'review', back: { name: 'home' } })}>Stats</button>
+          <button className="btn accent" onClick={() => go({ name: 'stats', back: { name: 'home' } })}>Stats</button>
           <button className="btn primary" onClick={() => setCreating(true)}>+ Tournament</button>
         </div>
         <PageTools page="track-home" />

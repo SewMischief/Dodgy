@@ -9,6 +9,7 @@ import { loadLibrary, loadSettings, requestPersistence, saveLibrary, saveSetting
 import Home, { type Section } from './components/Home';
 import { savedTrackScreen, type TrackScreen } from './track/screen';
 import { GoHomeContext } from './components/HomeButton';
+import { upgradeScreen } from './lib/renames';
 
 // Each section loads when it's first opened, so the app starts quicker.
 const LayoutsScreen = lazy(() => import('./components/LayoutsScreen'));
@@ -22,8 +23,8 @@ const TrackApp = lazy(() => import('./track/TrackApp'));
 
 type Screen =
   | { name: 'home' }
-  | { name: 'layouts'; mode: 'build' | 'plan' | 'study' }
-  | { name: 'editor'; id: string; walk?: boolean; study?: boolean; from?: 'build' | 'plan' | 'study' }
+  | { name: 'layouts'; mode: 'build' | 'plan' | 'review' }
+  | { name: 'editor'; id: string; walk?: boolean; review?: boolean; from?: 'build' | 'plan' | 'review' }
   | { name: 'library' }
   | { name: 'track'; start?: TrackScreen; title?: string }
   | { name: 'rules' }
@@ -79,8 +80,13 @@ export default function App() {
         s = { ...s, viewStyle: d.id, bodyColor: d.body, capColor: d.cap };
         void saveSettings(s);
       }
-      // Cozy and Woodsy grew up (Dec 11): anyone still on their old bunker colors gets the new ones.
-      const oldColors: Record<string, [string, string]> = { cozy: ['#ec7b62', '#78b4dc'], woodsy: ['#c8643a', '#2f6b4f'] };
+      // Cozy is now Linen, and Woodsy is now Lodge (Dec 11): same look, same colors, new name.
+      if (s.viewStyle === ('cozy' as string) || s.viewStyle === ('woodsy' as string)) {
+        s = { ...s, viewStyle: lookById(s.viewStyle).id };
+        void saveSettings(s);
+      }
+      // Linen and Lodge grew up (Dec 11): anyone still on their old bunker colors gets the new ones.
+      const oldColors: Record<string, [string, string]> = { linen: ['#ec7b62', '#78b4dc'], lodge: ['#c8643a', '#2f6b4f'] };
       const old = s.viewStyle ? oldColors[s.viewStyle] : undefined;
       if (old && s.bodyColor === old[0] && s.capColor === old[1]) {
         const d = lookById(s.viewStyle);
@@ -101,7 +107,8 @@ export default function App() {
       if (savedTrackScreen()) setScreen({ name: 'track' });
       else if (last) {
         try {
-          const saved = JSON.parse(last);
+          // Older saves may use Study (now Review) and Track's old page names.
+          const saved = upgradeScreen<Screen & { title?: string }>(last);
           // Scout was renamed Track (Dec 11).
           if (saved?.title === 'Scout') saved.title = 'Track';
           setScreen(saved);
@@ -159,11 +166,11 @@ export default function App() {
   );
 
   function openSection(s: Section) {
-    if (s === 'build' || s === 'plan' || s === 'study') setScreen({ name: 'layouts', mode: s });
+    if (s === 'build' || s === 'plan' || s === 'review') setScreen({ name: 'layouts', mode: s });
     // Play (our practice and games) and Scouting (other teams) both use match tracking.
     else if (s === 'play') setScreen({ name: 'track', start: { name: 'home' }, title: 'Play' });
     else if (s === 'scout') setScreen({ name: 'track', start: { name: 'home' }, title: 'Track' });
-    else setScreen({ name: 'track', start: { name: 'review' }, title: 'Stats' });
+    else setScreen({ name: 'track', start: { name: 'stats' }, title: 'Stats' });
   }
 
   function page() {
@@ -174,9 +181,9 @@ export default function App() {
         key={screen.id}
         layoutId={screen.id}
         walk={screen.walk}
-        study={!!screen.study}
-        onSection={(walk) => setScreen({ ...screen, walk, study: false })}
-        onStudy={(on) => setScreen({ ...screen, walk: true, study: on })}
+        review={!!screen.review}
+        onSection={(walk) => setScreen({ ...screen, walk, review: false })}
+        onReview={(on) => setScreen({ ...screen, walk: true, review: on })}
         library={lib}
         settings={settings}
         onSettings={updateSettings}
@@ -196,8 +203,8 @@ export default function App() {
       <LayoutsScreen
         key={mode}
         mode={mode}
-        // Build opens the editor (or Plan, if it's built); Plan and Study always open the field walk.
-        onOpen={(id) => setScreen({ name: 'editor', id, walk: mode === 'build' ? undefined : true, study: mode === 'study', from: mode })}
+        // Build opens the editor (or Plan, if it's built); Plan and Review always open the field walk.
+        onOpen={(id) => setScreen({ name: 'editor', id, walk: mode === 'build' ? undefined : true, review: mode === 'review', from: mode })}
         onLibrary={() => setScreen({ name: 'library' })}
         onRosters={() => setScreen({ name: 'rosters' })}
         onTeams={() => setScreen({ name: 'teams' })}
@@ -219,7 +226,7 @@ export default function App() {
     return <RulesScreen onBack={() => setScreen({ name: 'home' })} />;
   }
   return (
-    <Home onSection={openSection} onTile={(where, tourId) => setScreen(where === 'rosters' ? { name: 'rosters' } : { name: 'track', start: { name: 'review', tab: where === 'schedule' ? 'schedule' : undefined, tourId }, title: 'Stats' })} onRules={() => setScreen({ name: 'rules' })} settings={settings} onSettings={updateSettings} />
+    <Home onSection={openSection} onTile={(where, tourId) => setScreen(where === 'rosters' ? { name: 'rosters' } : { name: 'track', start: { name: 'stats', tab: where === 'schedule' ? 'schedule' : undefined, tourId }, title: 'Stats' })} onRules={() => setScreen({ name: 'rules' })} settings={settings} onSettings={updateSettings} />
   );
   }
 }

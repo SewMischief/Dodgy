@@ -28,12 +28,12 @@ interface Props {
   onAddMark?: (m: Mark) => void;
   /** Saves a mark whose point was dragged (final = finger lifted). */
   onUpdateMark?: (m: Mark, final: boolean) => void;
-  /** Study: view only, with the player. Plan (default): layers editable, no player. */
-  study?: boolean;
-  onStudy?: (on: boolean) => void;
+  /** Review: view only, with the player. Plan (default): layers editable, no player. */
+  review?: boolean;
+  onReview?: (on: boolean) => void;
   /** Build: a quick 3D check of the layout. No layers at all (no lanes, bounces, breakouts or bunker names). */
   build?: boolean;
-  /** Opens the quick note box (Study). */
+  /** Opens the quick note box (Review). */
   onNote?: () => void;
   noteCount?: number;
 }
@@ -49,8 +49,8 @@ const MAX_ZOOM = 10;
 // Full push on the stick crosses the whole 150 ft field in 4 seconds; a small push creeps.
 const SPEED = FIELD_LENGTH / 4;
 
-export default function View3D({ layout, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, study = false, build = false, onStudy, onNote, noteCount = 0 }: Props) {
-  const [layersOpen, setLayersOpen] = useState(study);
+export default function View3D({ layout, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, review = false, build = false, onReview, onNote, noteCount = 0 }: Props) {
+  const [layersOpen, setLayersOpen] = useState(review);
   const marksRef = useRef<Mark[]>([]);
   marksRef.current = layout.marks ?? [];
   const updateRef = useRef(onUpdateMark);
@@ -192,10 +192,10 @@ export default function View3D({ layout, library, start, settings, onSettings, o
 
   // Plan has no player: hide it when switching over. The camera stays exactly where it was.
   useEffect(() => {
-    if (!study && person.shown) toggleFigure();
-    if (study) setLayersOpen(true);
+    if (!review && person.shown) toggleFigure();
+    if (review) setLayersOpen(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [study]);
+  }, [review]);
 
   useEffect(() => {
     const host = hostRef.current!;
@@ -812,10 +812,10 @@ export default function View3D({ layout, library, start, settings, onSettings, o
 
       <div className="v3-top">
         <HomeButton />
-        <PageTools page={study ? 'study-3d' : build ? 'build-3d' : 'plan-3d'} corner />
-        <span className={'section-tag' + (study ? ' study' : build ? '' : ' walk')}>{study ? 'Review' : build ? 'Build' : 'Plan'}</span>
+        <PageTools page={review ? 'review-3d' : build ? 'build-3d' : 'plan-3d'} corner />
+        <span className={'section-tag' + (review ? ' review' : build ? '' : ' walk')}>{review ? 'Review' : build ? 'Build' : 'Plan'}</span>
         <span className="v3-title">{layout.name}</span>
-        {!study && !build && (
+        {!review && !build && (
           <button className={'btn toggle' + (layersOpen ? ' on' : '')} onClick={() => setLayersOpen(!layersOpen)}>
             <span className="dot" />
             Layers
@@ -852,13 +852,13 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           <span className="dot" />
           Shadows
         </button>
-        {study ? (
+        {review ? (
           <>
             <button className="btn note-btn" onClick={onNote}>📝 Notes {noteCount > 0 && <b>{noteCount}</b>}</button>
-            <button className="btn primary" onClick={() => onStudy?.(false)}>✎ Plan (edit)</button>
+            <button className="btn primary" onClick={() => onReview?.(false)}>✎ Plan (edit)</button>
           </>
         ) : build ? null : (
-          <button className="btn" onClick={() => onStudy?.(true)}>👁 Review</button>
+          <button className="btn" onClick={() => onReview?.(true)}>👁 Review</button>
         )}
       </div>
 
@@ -898,7 +898,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       )}
       <canvas ref={miniRef} className="minimap" />
       {sunOpen && <SunPanel spot={settings.sun} onChange={(sun) => onSettings({ sun })} onClose={() => setSunOpen(false)} />}
-      {study && <PlayerMenu
+      {review && <PlayerMenu
         style={settings.playerMenu ?? 'bubble'}
         pos={settings.playerMenuPos}
         onStyle={(st) => onSettings({ playerMenu: st })}
@@ -927,9 +927,9 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           onClose();
         }}
       />
-      {!build && <div className={'v3-layers' + (study ? ' study' : '')}>
-        {study && <span className="study-head">Layers</span>}
-        {(study || layersOpen) && LAYERS.map((l) => (
+      {!build && <div className={'v3-layers' + (review ? ' review' : '')}>
+        {review && <span className="review-head">Layers</span>}
+        {(review || layersOpen) && LAYERS.map((l) => (
           <div key={l.id} className="v3-layer">
             <button className={'btn toggle' + (shown[l.id] ? ' on' : '')} onClick={() => toggleLayer(l.id)} aria-pressed={!!shown[l.id]}>
               <span className="dot" style={shown[l.id] ? { background: l.color } : undefined} />
@@ -942,7 +942,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
             )}
           </div>
         ))}
-        {(study || layersOpen) && (
+        {(review || layersOpen) && (
           <div className="v3-layer v3-show">
             {(
               [

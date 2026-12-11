@@ -37,12 +37,12 @@ interface Props {
   /** Open in the field walk (true) or the layout editor (false). Unset = walk if the layout has bunkers. */
   walk?: boolean;
   onSection?: (walk: boolean) => void;
-  /** Study: view only (players). Layers can be shown or hidden, nothing can be changed. */
-  study?: boolean;
-  onStudy?: (on: boolean) => void;
+  /** Review: view only (players). Layers can be shown or hidden, nothing can be changed. */
+  review?: boolean;
+  onReview?: (on: boolean) => void;
 }
 
-export default function Editor({ layoutId, library, settings, onSettings, onBack, walk: walkProp, onSection, study = false, onStudy }: Props) {
+export default function Editor({ layoutId, library, settings, onSettings, onBack, walk: walkProp, onSection, review = false, onReview }: Props) {
   const [layout, setLayout] = useState<Layout | null>(null);
   // Two sections: the editor builds the layout; the field walk locks the bunkers and has the walk tools.
   const [walk, setWalkState] = useState<boolean | null>(walkProp ?? null);
@@ -450,16 +450,16 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         <HomeButton />
         <button className="btn" onClick={onBack}>‹ Layouts</button>
         <div className="row gap-s title-wrap">
-          <span className={'section-tag' + (study ? ' study' : inWalk ? ' walk' : '')}>{study ? 'Review' : inWalk ? 'Plan' : 'Build'}</span>
-          <button className="title-btn" onClick={() => !study && setPrompt({ kind: 'rename' })} title="Rename">
+          <span className={'section-tag' + (review ? ' review' : inWalk ? ' walk' : '')}>{review ? 'Review' : inWalk ? 'Plan' : 'Build'}</span>
+          <button className="title-btn" onClick={() => !review && setPrompt({ kind: 'rename' })} title="Rename">
             {layout.name}
           </button>
-          {inWalk && !study && (
+          {inWalk && !review && (
             <button className={'btn notes-chip' + (openNotes ? ' has' : '')} onClick={() => setMenu('notes')}>📝 Notes {openNotes > 0 && <b>{openNotes}</b>}</button>
           )}
         </div>
         <div className="row gap-s top-actions">
-          {!study && (
+          {!review && (
             <>
               <button className="btn undo-big" onClick={undo} disabled={past.length === 0} aria-label="Undo">
                 <span className="undo-arrow">↶</span> Undo
@@ -467,18 +467,18 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               <button className="btn icon" onClick={redo} disabled={future.length === 0} aria-label="Redo">↷</button>
             </>
           )}
-          {study ? (
+          {review ? (
             <>
               <Toggle on={!!sight} label="Sightlines" onClick={() => setSight(sight ? null : { x: 22, y: 60 })} />
               <Toggle on={sunOpen || !!settings.sunShadows2d} label="☀️ Sun" onClick={() => setSunOpen(!sunOpen)} />
               <button className="btn" onClick={() => void exportPicture()}>📷 Picture</button>
               <button className="btn note-btn" onClick={() => setMenu('notes')}>📝 Notes {openNotes > 0 && <b>{openNotes}</b>}</button>
-              <button className="btn primary" onClick={() => { setSelected(null); onStudy?.(false); }}>✎ Plan (edit)</button>
+              <button className="btn primary" onClick={() => { setSelected(null); onReview?.(false); }}>✎ Plan (edit)</button>
             </>
           ) : inWalk ? (
             <>
               <button className="btn" onClick={() => goSection(false)}>✎ Edit layout</button>
-              <button className="btn" onClick={() => { setSelected(null); setMode('edit'); setNaming(false); onStudy?.(true); }}>👁 Review</button>
+              <button className="btn" onClick={() => { setSelected(null); setMode('edit'); setNaming(false); onReview?.(true); }}>👁 Review</button>
               <Toggle on={!!sight} label="Sightlines" onClick={() => setSight(sight ? null : { x: 22, y: 60 })} />
               <Toggle on={sunOpen || !!settings.sunShadows2d} label="☀️ Sun" onClick={() => setSunOpen(!sunOpen)} />
               <Toggle
@@ -515,7 +515,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             </>
           )}
           <button className="btn icon" onClick={() => setMenu('more')} aria-label="More">⋯</button>
-          <PageTools page={study ? 'study-walk' : inWalk ? 'plan-walk' : 'build-editor'} />
+          <PageTools page={review ? 'review-walk' : inWalk ? 'plan-walk' : 'build-editor'} />
         </div>
       </header>
 
@@ -550,15 +550,15 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             sight={inWalk ? sight : null}
             locked={inWalk}
             build={!inWalk}
-            tapBunkers={inWalk && !study && naming}
-            zonesEditable={inWalk && !study && !naming}
+            tapBunkers={inWalk && !review && naming}
+            zonesEditable={inWalk && !review && !naming}
             sun={inWalk && settings.sunShadows2d ? sunOf(settings.sun) : null}
             backdrop={inWalk ? null : layout.backdrop}
             backdropImg={photoImg}
             adjustPhoto={adjustingPhoto}
             onBackdropChange={(patch) => changeBackdrop(patch)}
             onSightMove={(x, y) => setSight({ x, y })}
-            onSelect={(sel) => setSelected(study || (inWalk && sel && sel.kind !== 'mark' && sel.kind !== 'zone' && !(naming && sel.kind === 'bunker')) ? null : sel)}
+            onSelect={(sel) => setSelected(review || (inWalk && sel && sel.kind !== 'mark' && sel.kind !== 'zone' && !(naming && sel.kind === 'bunker')) ? null : sel)}
             onBunkerChange={onBunkerChange}
             onZoneMove={onZoneMove}
             onZoneDrawn={(points) => setPrompt({ kind: 'zoneName', points })}
@@ -568,9 +568,9 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onMarkMove={onMarkMove}
           />
 
-          {study && (
-            <div className="draw-bar study-layers" aria-label="Layers">
-              <span className="study-head">Layers</span>
+          {review && (
+            <div className="draw-bar review-layers" aria-label="Layers">
+              <span className="review-head">Layers</span>
               {LAYERS.map((x) => {
                 const on = layerShown(settings, x.id);
                 return (
@@ -597,7 +597,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               })}
             </div>
           )}
-          {inWalk && !study && (
+          {inWalk && !review && (
             <div className="draw-bar" aria-label="Draw on the field">
               {mode !== 'edit' || naming ? (
                 <>
@@ -720,7 +720,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             </div>
           )}
 
-          {inWalk && !study && naming && selBunker && selType && (
+          {inWalk && !review && naming && selBunker && selType && (
             <div className="inspector">
               <div className="row gap-s wrap">
                 <BunkerIcon t={selType} o={selBunker.orientation} size={36} byType={settings.colorByType} />
@@ -741,7 +741,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             </div>
           )}
 
-          {inWalk && !study && selZone && (
+          {inWalk && !review && selZone && (
             <div className="inspector">
               <div className="row gap-s wrap">
                 <strong className="zone-name">{selZone.name}</strong>
@@ -1034,13 +1034,13 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             settings={settings}
             onSettings={onSettings}
             onClose={() => setView3d(null)}
-            study={study}
+            review={review}
             build={!inWalk}
-            onStudy={(on) => onStudy?.(on)}
+            onReview={(on) => onReview?.(on)}
             onNote={() => setMenu('notes')}
             noteCount={openNotes}
-            onAddMark={study || !inWalk ? undefined : (m) => commit((l) => ({ ...l, marks: [...(l.marks ?? []), m] }))}
-            onUpdateMark={study || !inWalk ? undefined : (m, final) => {
+            onAddMark={review || !inWalk ? undefined : (m) => commit((l) => ({ ...l, marks: [...(l.marks ?? []), m] }))}
+            onUpdateMark={review || !inWalk ? undefined : (m, final) => {
               const fn = (l: Layout) => ({ ...l, marks: marksOf(l).map((x) => (x.id === m.id ? m : x)) });
               if (final) finishLive(fn);
               else live(fn);

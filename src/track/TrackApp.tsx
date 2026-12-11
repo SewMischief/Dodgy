@@ -8,7 +8,7 @@ import MatchScreen from './MatchScreen';
 import BreakoutEditor from './BreakoutEditor';
 import './track.css';
 
-const Review = lazy(() => import('./Review'));
+const StatsScreen = lazy(() => import('./StatsScreen'));
 const TeamProfile = lazy(() => import('./TeamProfile'));
 
 import { KEY, savedTrackScreen, type TrackScreen } from './screen';
@@ -49,9 +49,9 @@ export default function TrackApp({ library, start, title, onExit }: { library: B
         <MatchScreen key={screen.id} id={screen.id} library={library} prefs={prefs} onPrefs={updatePrefs} go={go} onBack={() => go(screen.back ?? { name: 'home' })} />
       )}
       {screen.name === 'breakout' && <BreakoutEditor key={screen.id} layoutId={screen.layoutId} id={screen.id} library={library} onBack={() => go(screen.back)} />}
-      {screen.name === 'review' && (
+      {screen.name === 'stats' && (
         <Suspense fallback={<div className="loading">Loading stats…</div>}>
-          <Review library={library} prefs={prefs} startMatch={screen.matchId} startTab={screen.tab} startTour={screen.tourId} onBack={() => (screen.back ? go(screen.back) : exit())} go={go} self={screen} />
+          <StatsScreen library={library} prefs={prefs} startMatch={screen.matchId} startTab={screen.tab} startTour={screen.tourId} onBack={() => (screen.back ? go(screen.back) : exit())} go={go} self={screen} />
         </Suspense>
       )}
       {screen.name === 'team' && (
@@ -62,10 +62,10 @@ export default function TrackApp({ library, start, title, onExit }: { library: B
             player={screen.player}
             editable={false}
             prefs={prefs}
-            onBack={() => go(screen.player ? { ...screen, player: undefined } : screen.back ?? { name: 'review', tab: 'teams' })}
+            onBack={() => go(screen.player ? { ...screen, player: undefined } : screen.back ?? { name: 'stats', tab: 'teams' })}
             onTeam={(team) => go({ name: 'team', team, back: screen })}
             onPlayer={(player) => go({ ...screen, player })}
-            onReplay={(matchId) => go({ name: 'review', matchId, back: screen })}
+            onReplay={(matchId) => go({ name: 'stats', matchId, back: screen })}
           />
         </Suspense>
       )}
