@@ -136,7 +136,7 @@ export default function RostersScreen({ onBack, onTeamPage }: { onBack: () => vo
           </select>
         )}
         <button className="btn" onClick={() => setCreating(true)}>+ Tournament</button>
-        <PageTools page="track" />
+        <PageTools page="rosters" />
       </header>
 
       {!tour ? (

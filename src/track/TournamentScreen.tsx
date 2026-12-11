@@ -69,7 +69,7 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
             Share rosters
           </button>
         </div>
-        <PageTools page="track" />
+        <PageTools page="track-tour" />
       </header>
 
       <ReadyCheck tour={tour} prefs={prefs} hasLayout={!!layouts.find((l) => l.id === tour.layoutId)} />

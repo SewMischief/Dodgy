@@ -53,7 +53,7 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
           <button className="btn accent" onClick={() => go({ name: 'review', back: { name: 'home' } })}>Review</button>
           <button className="btn primary" onClick={() => setCreating(true)}>+ Tournament</button>
         </div>
-        <PageTools page="track" />
+        <PageTools page="track-home" />
       </header>
 
       {unshared > 0 && (

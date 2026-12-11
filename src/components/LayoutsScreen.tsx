@@ -84,7 +84,7 @@ export default function LayoutsScreen({
           </div>
         </div>
         <span className="home-tools">
-          <PageTools page="home" />
+          <PageTools page={`${mode}-list`} />
         </span>
         {!study && (
           <div className="row gap">

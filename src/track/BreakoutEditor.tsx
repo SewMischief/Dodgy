@@ -137,7 +137,7 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
         >
           ↶
         </button>
-        <PageTools page="track" compact />
+        <PageTools page="breakout" />
       </header>
       <div className="match-body">
         <div className="field-area">

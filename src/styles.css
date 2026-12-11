@@ -709,3 +709,62 @@ html .stick-knob::after { content: none !important; }
 .view3d .minimap { left: 14px; right: auto; bottom: calc(var(--safe-bottom) + 214px); }
 .hwheel, .view3d .hwheel { left: 256px; bottom: calc(var(--safe-bottom) + 214px); }
 @media (max-width: 700px) { .hwheel { left: 256px; } }
+
+/* ---- Top-left corner row on the home page: logo, Sync, ?, Rulebook, all 64 px squares ---- */
+.corner-row { display: flex; align-items: center; gap: 10px; }
+.corner-row .brand-mark { margin: 0; line-height: 0; }
+.big-sq { width: 64px; height: 64px; min-height: 64px; padding: 0; flex: none; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 22.5%; position: relative; }
+.big-sq svg { display: block; }
+.sq-label { font-size: 11px; font-weight: 700; letter-spacing: .2px; line-height: 1; opacity: .85; }
+.big-sq:disabled { opacity: .45; }
+
+/* ---- The ? guide button (next to the house on every page) ---- */
+.guide-btn { min-width: 46px; padding-left: 10px; padding-right: 10px; flex: none; position: relative; display: inline-flex; align-items: center; justify-content: center; }
+.guide-q { font-weight: 900; font-size: 22px; line-height: 1; }
+.big-sq .guide-q { font-size: 28px; }
+.guide-count { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #f2c14e; color: #1a1a1a; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+
+/* ---- The guide panel ---- */
+.guide-layer { position: fixed; inset: 0; z-index: 400; background: rgba(0, 0, 0, .35); }
+.guide-panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(440px, 100vw); background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; box-shadow: -12px 0 40px rgba(0,0,0,.35); color: var(--text); padding-top: env(safe-area-inset-top); }
+.guide-head { display: flex; align-items: flex-start; justify-content: space-between; padding: 16px 16px 8px; }
+.guide-head h2 { margin: 2px 0 0; font-size: 22px; }
+.guide-where { font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.guide-tabs { display: flex; gap: 6px; padding: 0 16px 10px; border-bottom: 1px solid var(--line); }
+.guide-tab { flex: 1; appearance: none; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); border-radius: 10px; min-height: 44px; font: inherit; font-size: 14px; font-weight: 700; }
+.guide-tab.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.guide-tab-count { display: inline-block; margin-left: 6px; background: #f2c14e; color: #1a1a1a; border-radius: 9px; padding: 0 6px; font-size: 12px; }
+.guide-body { flex: 1; overflow-y: auto; padding: 14px 16px 24px; -webkit-overflow-scrolling: touch; }
+.guide-about { margin: 0 0 12px; font-size: 16px; line-height: 1.4; }
+.guide-walk { width: 100%; margin-bottom: 12px; }
+.guide-spots, .guide-setup { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.guide-spot, .guide-step { appearance: none; width: 100%; text-align: left; display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 15px; line-height: 1.35; }
+.guide-spot b { display: block; font-size: 16px; margin-bottom: 1px; }
+.guide-spot span span { color: var(--muted); }
+.guide-num, .guide-check { flex: none; width: 26px; height: 26px; border-radius: 13px; background: var(--accent); color: #fff; font-weight: 800; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
+.guide-check { background: transparent; border: 2px solid var(--muted); color: var(--muted); }
+.guide-step.done { opacity: .65; }
+.guide-step.done .guide-check { background: var(--ok, #3ccf7a); border-color: var(--ok, #3ccf7a); color: #fff; }
+.guide-step.done > span:last-child { text-decoration: line-through; }
+.guide-hint { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+.guide-row { display: flex; gap: 8px; align-items: center; }
+.guide-note-in { width: 100%; box-sizing: border-box; min-height: 90px; resize: vertical; margin-bottom: 8px; font-size: 16px; }
+.guide-row .spacer { flex: 1; }
+.guide-about-chip { display: inline-flex; gap: 6px; align-items: center; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 4px 10px; margin-bottom: 8px; font-size: 14px; }
+.guide-notes { list-style: none; margin: 14px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.guide-notes li { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: var(--panel-2); font-size: 15px; }
+.guide-notes li.muted { border: none; background: none; padding: 0; }
+.guide-notes li.done .guide-note-text { text-decoration: line-through; opacity: .6; }
+.guide-note-text { flex: 1; line-height: 1.35; }
+.guide-tick { flex: none; width: 28px; height: 28px; border-radius: 8px; border: 2px solid var(--muted); background: transparent; color: #fff; font-weight: 900; }
+.guide-notes li.done .guide-tick { background: var(--ok, #3ccf7a); border-color: var(--ok, #3ccf7a); }
+.guide-send { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.guide-send .btn { flex: 1; }
+.guide-toast { position: absolute; left: 16px; right: 16px; bottom: 16px; background: #111; color: #fff; padding: 12px 14px; border-radius: 12px; text-align: center; font-weight: 700; }
+
+/* ---- Walk-through: dim the page, ring one thing, bubble says what it is ---- */
+.guide-layer.tour { background: transparent; }
+.guide-ring { position: fixed; border-radius: 14px; border: 3px solid #f2c14e; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .55), 0 0 18px 4px rgba(242, 193, 78, .7); pointer-events: none; transition: all .25s ease; }
+.guide-bubble { position: fixed; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 16px; padding: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.45); transition: top .25s ease, left .25s ease; }
+.guide-bubble-head { display: flex; gap: 10px; align-items: center; font-size: 18px; }
+.guide-bubble p { margin: 10px 0 12px; font-size: 16px; line-height: 1.4; }

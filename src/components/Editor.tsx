@@ -515,7 +515,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             </>
           )}
           <button className="btn icon" onClick={() => setMenu('more')} aria-label="More">⋯</button>
-          <PageTools page="editor" compact />
+          <PageTools page={study ? 'study-walk' : inWalk ? 'plan-walk' : 'build-editor'} />
         </div>
       </header>
 

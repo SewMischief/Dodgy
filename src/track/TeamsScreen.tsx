@@ -72,7 +72,7 @@ export default function TeamsScreen({ start, onBack }: { start?: string; onBack:
           <button className="btn" onClick={onBack}>‹ Back</button>
           <h1>Teams</h1>
           <span className="tp-mode edit">✏️ Editing in Build</span>
-          <PageTools page="track" />
+          <PageTools page="team-pages" />
         </header>
         {!tours ? (
           <div className="loading">Loading…</div>

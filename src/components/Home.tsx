@@ -4,6 +4,8 @@ import TeamCodeBox from './TeamCodeBox';
 import type { Settings } from '../lib/types';
 import { checkAppUpdate, onlineReady, syncAllLayouts, teamCodeOk } from '../lib/teamSync';
 import PageTools, { ThemeContext } from './PageTools';
+import { GuideButton } from './Guide';
+import { RulebookIcon, SyncIcon } from './CornerIcons';
 import { LOOKS, lookById } from '../lib/look';
 import { homeIconSvg, type HomeIcon } from '../lib/homeIcons';
 
@@ -54,19 +56,22 @@ export default function Home({ onSection, onRules, settings, onSettings }: { onS
   return (
     <div className="menu">
       <header className="menu-head">
-        <div className="brand">
+        {/* Top-left row, all the same size as the logo: logo, Sync, ? guide, Rulebook. */}
+        <div className="corner-row">
           <h1 className="brand-mark">
             <img className="brand-logo" src={import.meta.env.BASE_URL + 'app-icon.svg'} alt="Dodgy" width={64} height={64} />
           </h1>
-          <p className="muted">Seattle Uprising</p>
-        </div>
-        <span className="menu-tools">
-          <button className="btn tool-btn sync-btn" disabled={syncing || !onlineReady()} title={onlineReady() ? 'Sync team notes' : 'Sync is saved for later'} onClick={() => void sync()}>
-            <span className={syncing ? 'spin' : ''}>🔄</span> {syncing ? 'Syncing…' : 'Sync'}
+          <button className="btn big-sq sync-btn" disabled={syncing || !onlineReady()} title={onlineReady() ? 'Sync team notes' : 'Sync is saved for later'} aria-label="Sync" onClick={() => void sync()}>
+            <span className={syncing ? 'spin' : ''}><SyncIcon /></span>
+            <span className="sq-label">{syncing ? 'Syncing' : 'Sync'}</span>
           </button>
-          <button className="btn tool-btn" onClick={onRules}>📖 Rulebook</button>
-          <PageTools page="menu" noTheme />
-        </span>
+          <GuideButton big />
+          <button className="btn big-sq rules-btn" onClick={onRules} aria-label="Rulebook" title="Rulebook">
+            <RulebookIcon />
+            <span className="sq-label">Rules</span>
+          </button>
+        </div>
+        <PageTools page="home" noTheme />
       </header>
 
       <div className="menu-main">

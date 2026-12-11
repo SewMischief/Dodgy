@@ -141,7 +141,7 @@ export default function Review({ library, prefs, startMatch, startTab, onBack, g
         <span className="muted small">
           {stats.matches} match{stats.matches === 1 ? '' : 'es'} · {stats.points} team-points counted
         </span>
-        <PageTools page="track" />
+        <PageTools page="stats" />
       </header>
 
       <div className="filters">
