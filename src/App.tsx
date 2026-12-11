@@ -99,6 +99,29 @@ export default function App() {
         s = { ...s, viewStyle: d.id, bodyColor: d.body, capColor: d.cap };
         void saveSettings(s);
       }
+      // The move to events (docs/restructure-plan.md, section 7): once, after the starter data above.
+      // ?undo-events takes it back out (and keeps it out); ?redo-events lets it run again.
+      const ask = new URLSearchParams(location.search);
+      if (ask.has('undo-events') || ask.has('redo-events')) {
+        if (ask.has('undo-events')) {
+          await (await import('./events/migrate')).undoEvents();
+          s = { ...s, seeded: [...(s.seeded ?? []).filter((x) => x !== 'events-v1' && x !== 'events-v1-off'), 'events-v1-off'] };
+        } else {
+          s = { ...s, seeded: (s.seeded ?? []).filter((x) => x !== 'events-v1-off') };
+        }
+        void saveSettings(s);
+        history.replaceState(null, '', location.pathname);
+      }
+      if (!s.seeded?.includes('events-v1') && !s.seeded?.includes('events-v1-off')) {
+        try {
+          // Loaded only the one time it's needed, so it doesn't slow every launch.
+          await (await import('./events/migrate')).moveToEvents();
+          s = { ...s, seeded: [...(s.seeded ?? []), 'events-v1'] };
+          void saveSettings(s);
+        } catch (e) {
+          console.warn('Move to events did not finish; it will try again next launch.', e);
+        }
+      }
       setSettings(s);
       setLibrary(lib);
       void requestPersistence();

@@ -1,0 +1,13 @@
+// Section names in one place, so a rename is a one-line change (docs/restructure-plan.md, section 2).
+// Sandbox is decided; Events, Library, and Archive may still be renamed.
+export const NAMES = {
+  events: 'Events',
+  library: 'Library',
+  sandbox: 'Sandbox',
+  archive: 'Archive',
+  build: 'Build',
+  plan: 'Plan',
+  review: 'Review',
+  track: 'Track',
+  stats: 'Stats',
+} as const;

@@ -276,8 +276,9 @@ Run on launch, once, in `src/events/migrate.ts`, and add `'events-v1'` to the `s
    copying them would double the space they take. Phase 1b adds a "Download backup" action (in the ? guide)
    that shares it as a file.
    **Undo:** `undoEvents()` deletes the `event:*` and `events:*` keys, removes `eventId` from the layouts listed
-   in `events:undo`, and takes `'events-v1'` off `settings.seeded` (so the move runs again on the next launch
-   unless `'events-v1-off'` is set). Until Phase 1b adds a button, opening the app with `?undo-events` runs it.
+   in `events:undo`, and swaps `'events-v1'` for `'events-v1-off'` in `settings.seeded`, so the move stays
+   undone. Until Phase 1b adds buttons, opening the app with `?undo-events` runs the undo, and `?redo-events` lets
+   the move run again on that launch. The pre-move backup is about 90 KB on today's data.
 2. **Pro tournaments become events.** For each `Tournament` whose division is Pro (no `division`, or it matches
    /pro/i and not /wnxl|semi|d\d|div/i), group by `t.event ?? t.name` **plus year** (from the layout's start
    date, else the year in the name, else the year the tournament was created). Each group becomes one `DodgyEvent`

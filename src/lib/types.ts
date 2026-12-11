@@ -126,6 +126,8 @@ export interface Layout {
   /** Field walk layers: bounce shots, shooting lanes and breakouts. */
   marks?: Mark[];
   event?: EventInfo;
+  /** The event this layout belongs to (src/events). Unset = the Sandbox. */
+  eventId?: string;
   /** Quick ideas jotted down while reviewing, read later in Plan. */
   notes?: LayoutNote[];
   /** Air level for all bunkers (-1 soft to 1 full, 0 normal). */
