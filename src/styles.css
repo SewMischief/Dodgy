@@ -943,3 +943,11 @@ html .v3-top .guide-q { font-size: 26px; }
 }
 .drill-clock.ready { font-size: 22px; }
 .drill-clock.done { color: #ffd84a; }
+.shoot-btn {
+  position: absolute; right: 30px; bottom: calc(var(--safe-bottom) + 160px); width: 112px; height: 112px; border-radius: 50%;
+  border: 3px solid #ffffffcc; background: #c62d1fe6; color: #fff; display: grid; place-items: center; align-content: center; gap: 2px;
+  font: 900 16px var(--font, system-ui); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  box-shadow: 0 6px 16px #0008;
+}
+.shoot-btn span { font-size: 34px; line-height: 1; }
+.shoot-btn.on { background: #ff4a2e; box-shadow: 0 0 0 3px #ffd84a, 0 0 22px #ffd84aaa; }

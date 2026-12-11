@@ -11,6 +11,15 @@ export const SPRINT_SPEED = 22;
 export const CROUCH_SPEED = 6;
 /** How close to a bunker counts as "in" it, in feet from its edge. */
 export const IN_BUNKER = 2.5;
+/** Paintball speed (about 280 ft/s at the barrel) and gravity, feet and seconds. */
+export const BALL_SPEED = 280;
+export const GRAVITY = 32;
+/** Shots per second while Shoot is held. */
+export const FIRE_RATE = 8;
+export const MAX_TARGETS = 3;
+/** A target is a person-sized post: this radius and height, in feet. */
+export const TARGET_R = 1;
+export const TARGET_H = 5.5;
 /** Number of rays for the lanes fan. More is smoother but slower; 180 is plenty on an iPad. */
 export const LANE_RAYS = 180;
 
@@ -100,6 +109,69 @@ export function castLanes(px: number, py: number, gun: number, shapes: Outline[]
   return out;
 }
 
+/** True when a point (field feet, height in feet) is inside a bunker. */
+export function inBunker(px: number, py: number, h: number, shapes: Outline[]): boolean {
+  for (const o of shapes) {
+    if (h > o.height) continue;
+    if (o.r !== undefined) {
+      if (Math.hypot(px - o.cx, py - o.cy) < o.r) return true;
+      continue;
+    }
+    const p = o.pts!;
+    const n = p.length / 2;
+    let inside = false;
+    for (let i = 0, j = n - 1; i < n; j = i++) {
+      const ax = p[j * 2], ay = p[j * 2 + 1], bx = p[i * 2], by = p[i * 2 + 1];
+      if ((by > py) !== (ay > py) && px < ((ax - bx) * (py - by)) / (ay - by) + bx) inside = !inside;
+    }
+    if (inside) return true;
+  }
+  return false;
+}
+
+// ---- Shooting drill: targets and reps, saved per field on this iPad ----
+
+export interface Target {
+  x: number;
+  y: number;
+}
+
+export interface Rep {
+  id: string;
+  at: number;
+  /** Seconds from the first shot to the last target down. */
+  secs: number;
+  shots: number;
+  hits: number;
+  targets: number;
+}
+
+const REPS = 'dodgy:shooting:';
+const TARGETS = 'dodgy:targets:';
+const MAX_REPS = 60;
+
+function load<T>(key: string, fallback: T): T {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? 'null') ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+function save(key: string, v: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(v));
+  } catch {
+    /* storage full: keep going without saving */
+  }
+}
+
+export const loadReps = (layoutId: string): Rep[] => load(REPS + layoutId, []);
+export const saveReps = (layoutId: string, reps: Rep[]) => save(REPS + layoutId, reps.slice(-MAX_REPS));
+export const loadTargets = (layoutId: string): Target[] => load(TARGETS + layoutId, []);
+export const saveTargets = (layoutId: string, t: Target[]) => save(TARGETS + layoutId, t);
+
+// ---- Breakout drill ----
+
 /** Distance from a spot to a bunker's edge (0 when inside). */
 function distTo(px: number, py: number, o: Outline): number {
   if (o.r !== undefined) return Math.max(0, Math.hypot(px - o.cx, py - o.cy) - o.r);
@@ -139,9 +211,7 @@ export function bunkerLabel(b: PlacedBunker, lib: BunkerType[]): string {
   return `${t?.name ?? 'Bunker'} (${side}, ${Math.round(b.x)} ft)`;
 }
 
-// ---- Drill reps, saved per field on this iPad ----
-
-export interface Rep {
+export interface BreakRep {
   id: string;
   at: number;
   /** Seconds from leaving the start box to tucking in. */
@@ -152,24 +222,8 @@ export interface Rep {
   route: number[];
 }
 
-const KEY = 'dodgy:drills:';
-const MAX_REPS = 60;
-
-export function loadReps(layoutId: string): Rep[] {
-  try {
-    return JSON.parse(localStorage.getItem(KEY + layoutId) ?? '[]');
-  } catch {
-    return [];
-  }
-}
-
-export function saveReps(layoutId: string, reps: Rep[]) {
-  try {
-    localStorage.setItem(KEY + layoutId, JSON.stringify(reps.slice(-MAX_REPS)));
-  } catch {
-    /* storage full: keep going without saving */
-  }
-}
+export const loadBreakReps = (layoutId: string): BreakRep[] => load('dodgy:drills:' + layoutId, []);
+export const saveBreakReps = (layoutId: string, reps: BreakRep[]) => save('dodgy:drills:' + layoutId, reps.slice(-MAX_REPS));
 
 /** Start box spot for the side of the field you're nearest. */
 export function startBox(nearX: number, boxDepth: number): { x: number; y: number; yaw: number } {
