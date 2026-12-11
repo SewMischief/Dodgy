@@ -7,7 +7,7 @@ import { deleteTournament, listMatches, loadTournaments, saveTournament, type Ma
 import { importAny } from './io';
 import type { TrackScreen } from './TrackApp';
 
-export default function TrackHome({ prefs, onPrefs, go, onExit }: { prefs: TrackPrefs; onPrefs: (p: TrackPrefs) => void; go: (s: TrackScreen) => void; onExit: () => void }) {
+export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title?: string; prefs: TrackPrefs; onPrefs: (p: TrackPrefs) => void; go: (s: TrackScreen) => void; onExit: () => void }) {
   const [tours, setTours] = useState<Tournament[]>([]);
   const [matches, setMatches] = useState<MatchSummary[]>([]);
   const [layouts, setLayouts] = useState<LayoutSummary[]>([]);
@@ -38,9 +38,9 @@ export default function TrackHome({ prefs, onPrefs, go, onExit }: { prefs: Track
     <div className="home">
       <header className="home-head">
         <div className="brand">
-          <button className="btn" onClick={onExit}>‹ Layouts</button>
+          <button className="btn" onClick={onExit}>‹ Home</button>
           <div>
-            <h1>Matches</h1>
+            <h1>{title ?? 'Matches'}</h1>
             <p className="muted">Live tracking and review</p>
           </div>
         </div>

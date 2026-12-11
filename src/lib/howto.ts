@@ -1,5 +1,5 @@
 /** Short walk-throughs, one set per page. Keep each step to a sentence or two. */
-export type HowPage = 'home' | 'editor' | '3d' | 'library' | 'rules' | 'track';
+export type HowPage = 'menu' | 'home' | 'editor' | '3d' | 'library' | 'rules' | 'track';
 
 export interface HowTopic {
   icon: string;
@@ -11,13 +11,25 @@ const THEMES: HowTopic = {
   icon: '🎨',
   title: 'Change the theme',
   steps: [
-    'Tap the theme button at the top of any page (it shows the theme’s little picture and name).',
+    'On the home page, tap a theme poster along the bottom. Or tap Theme at the top of any page.',
     'Pick a theme from the list. The whole app changes right away, including the bunker colors.',
     'Themes only change the look. Your layouts, bunker shapes and stats stay exactly the same.',
   ],
 };
 
 export const HOWTO: Record<HowPage, HowTopic[]> = {
+  menu: [
+    {
+      icon: '🏠',
+      title: 'Find your way around',
+      steps: [
+        'The big buttons go in the order you work: Build the layout, Study it, Play (our own practice and games), then Scouting (other teams at the tournament).',
+        'Stats is on its own, so you can check it any time.',
+        'The Rulebook button is at the top. The bunker library is inside Build.',
+      ],
+    },
+    THEMES,
+  ],
   home: [
     {
       icon: '🗺️',
@@ -41,7 +53,7 @@ export const HOWTO: Record<HowPage, HowTopic[]> = {
       icon: '📊',
       title: 'Track a match',
       steps: [
-        'Tap “Matches & stats”.',
+        'Go back to the home page and tap Play (our games) or Scouting (other teams).',
         'Make a tournament, add the teams, then start a match.',
         'Use the How to button on that page for the tracking steps.',
       ],

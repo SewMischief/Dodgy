@@ -6,13 +6,20 @@ import { lookById, setLook } from './lib/look';
 import { ThemeContext } from './components/PageTools';
 import { seedWorldCup } from './lib/seed';
 import { loadLibrary, loadSettings, requestPersistence, saveLibrary, saveSettings } from './lib/store';
-import Home from './components/Home';
+import Home, { type Section } from './components/Home';
+import LayoutsScreen from './components/LayoutsScreen';
 import Editor from './components/Editor';
 import LibraryScreen from './components/LibraryScreen';
 import RulesScreen from './components/RulesScreen';
-import TrackApp, { savedTrackScreen } from './track/TrackApp';
+import TrackApp, { savedTrackScreen, type TrackScreen } from './track/TrackApp';
 
-type Screen = { name: 'home' } | { name: 'editor'; id: string; walk?: boolean } | { name: 'library' } | { name: 'track' } | { name: 'rules' };
+type Screen =
+  | { name: 'home' }
+  | { name: 'layouts'; mode: 'build' | 'study' }
+  | { name: 'editor'; id: string; walk?: boolean; from?: 'build' | 'study' }
+  | { name: 'library' }
+  | { name: 'track'; start?: TrackScreen; title?: string }
+  | { name: 'rules' };
 
 export default function App() {
   const [library, setLibrary] = useState<BunkerType[] | null>(null);
@@ -29,9 +36,9 @@ export default function App() {
         s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup', 'worldcup-cans', 'worldcup-2021'] };
         void saveSettings(s);
       }
-      // Candy was replaced by Desert: switch to it, with Desert's bunker colors.
-      if (s.viewStyle === ('candy' as string)) {
-        const d = lookById('desert');
+      // Candy and Desert were replaced by Blaze: switch to it, with Blaze's bunker colors.
+      if (s.viewStyle === ('candy' as string) || s.viewStyle === ('desert' as string)) {
+        const d = lookById('blaze');
         s = { ...s, viewStyle: d.id, bodyColor: d.body, capColor: d.cap };
         void saveSettings(s);
       }
@@ -86,6 +93,14 @@ export default function App() {
   const lib = library;
   return <ThemeContext.Provider value={theme}>{page()}</ThemeContext.Provider>;
 
+  function openSection(s: Section) {
+    if (s === 'build' || s === 'study') setScreen({ name: 'layouts', mode: s });
+    // Play (our practice and games) and Scouting (other teams) both use match tracking.
+    else if (s === 'play') setScreen({ name: 'track', start: { name: 'home' }, title: 'Play' });
+    else if (s === 'scout') setScreen({ name: 'track', start: { name: 'home' }, title: 'Scouting' });
+    else setScreen({ name: 'track', start: { name: 'review' }, title: 'Stats' });
+  }
+
   function page() {
 
   if (screen.name === 'editor') {
@@ -98,26 +113,34 @@ export default function App() {
         library={lib}
         settings={settings}
         onSettings={updateSettings}
-        onBack={() => setScreen({ name: 'home' })}
+        onBack={() => setScreen({ name: 'layouts', mode: screen.from ?? 'build' })}
       />
     );
   }
   if (screen.name === 'track') {
-    return <TrackApp library={lib} onExit={() => setScreen({ name: 'home' })} />;
+    return <TrackApp library={lib} start={screen.start} title={screen.title} onExit={() => setScreen({ name: 'home' })} />;
   }
   if (screen.name === 'library') {
-    return <LibraryScreen library={lib} onChange={updateLibrary} onBack={() => setScreen({ name: 'home' })} />;
+    return <LibraryScreen library={lib} onChange={updateLibrary} onBack={() => setScreen({ name: 'layouts', mode: 'build' })} />;
+  }
+  if (screen.name === 'layouts') {
+    const mode = screen.mode;
+    return (
+      <LayoutsScreen
+        key={mode}
+        mode={mode}
+        // Build opens the editor (or the walk, if it's built); Study always opens the field walk.
+        onOpen={(id) => setScreen({ name: 'editor', id, walk: mode === 'study' ? true : undefined, from: mode })}
+        onLibrary={() => setScreen({ name: 'library' })}
+        onHome={() => setScreen({ name: 'home' })}
+      />
+    );
   }
   if (screen.name === 'rules') {
     return <RulesScreen onBack={() => setScreen({ name: 'home' })} />;
   }
   return (
-    <Home
-      onOpen={(id) => setScreen({ name: 'editor', id })}
-      onLibrary={() => setScreen({ name: 'library' })}
-      onTrack={() => setScreen({ name: 'track' })}
-      onRules={() => setScreen({ name: 'rules' })}
-    />
+    <Home onSection={openSection} onRules={() => setScreen({ name: 'rules' })} />
   );
   }
 }
