@@ -27,7 +27,9 @@ interface Props {
 
 const BIRDS_EYE_HEIGHT = 150;
 const MIN_EYE = 0.5;
-const MAX_EYE = 20;
+const MAX_EYE = 50;
+/** Flick stops above standing. */
+const HIGH_STOPS = [20, 50];
 const BASE_FOV = 70;
 /** Pinch zoom reaches 10x, about triple a normal camera zoom. */
 const MAX_ZOOM = 10;
@@ -572,12 +574,12 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     state.current.eyeTarget = e;
   };
 
-  /** Flick up: straight to 20 ft. Flick down: step to stand, then kneel, then prone. */
+  /** Flicks step through four stops: prone, standing, 20 ft, 50 ft. One stop per flick. */
   const flickEye = (dir: 1 | -1, from: number) => {
-    if (dir > 0) return changeEye(MAX_EYE);
     const h = person.height;
-    const stops = [eyeFor(h, 'standing'), eyeFor(h, 'kneeling'), eyeFor(h, 'prone')];
-    changeEye(stops.find((v) => v < from - 0.15) ?? stops[2]);
+    const stops = [eyeFor(h, 'prone'), eyeFor(h, 'standing'), ...HIGH_STOPS];
+    if (dir > 0) changeEye(stops.find((v) => v > from + 0.15) ?? stops[stops.length - 1]);
+    else changeEye([...stops].reverse().find((v) => v < from - 0.15) ?? stops[0]);
   };
 
   // Move the sun as it is dragged; re-light the bunkers from the new sky once it settles.
@@ -754,7 +756,7 @@ function rubber(raw: number): number {
 
 /**
  * Height wheel beside the Move stick. Roll it to rise or sink gradually.
- * A quick flick up jumps to 20 ft; a quick flick down steps to stand, then kneel, then prone.
+ * A quick flick moves one stop up or down: prone, standing, 20 ft, 50 ft.
  */
 function HeightWheel({ value, height, onChange, onFlick }: { value: number; height: number; onChange: (v: number) => void; onFlick: (dir: 1 | -1, from: number) => void }) {
   const [spin, setSpin] = useState(0);
@@ -765,7 +767,8 @@ function HeightWheel({ value, height, onChange, onFlick }: { value: number; heig
     if (near(eyeFor(height, 'crouch'))) return 'Crouch';
     if (near(eyeFor(height, 'kneeling'))) return 'Kneel';
     if (near(eyeFor(height, 'prone'))) return 'Prone';
-    if (v >= MAX_EYE - 0.05) return 'Top';
+    if (Math.abs(v - 20) < 0.2) return '20 ft';
+    if (v >= MAX_EYE - 0.05) return '50 ft';
     return 'Eye height';
   };
   const end = (e: React.PointerEvent) => {
@@ -806,7 +809,8 @@ function HeightWheel({ value, height, onChange, onFlick }: { value: number; heig
           d.lastY = e.clientY;
           d.samples.push({ y: e.clientY, t: performance.now() });
           if (d.samples.length > 12) d.samples.shift();
-          d.val = Math.max(MIN_EYE, Math.min(MAX_EYE, d.val + dy * 0.06));
+          // Fine steps near the ground, bigger steps up high.
+          d.val = Math.max(MIN_EYE, Math.min(MAX_EYE, d.val + dy * (d.val > 8 ? 0.15 : 0.06)));
           setSpin((s) => s - dy);
           onChange(d.val);
         }}

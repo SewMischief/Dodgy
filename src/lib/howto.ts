@@ -123,7 +123,7 @@ export const HOWTO: Record<HowPage, HowTopic[]> = {
       steps: [
         'In the field walk, tap 3D at the top, or double-tap the field.',
         'Use the Move stick at the bottom left to walk. Drag anywhere else to look around.',
-        'Roll the height wheel next to the Move stick to go up or down. Flick it up for 20 ft, flick down for stand, kneel, then prone.',
+        'Roll the height wheel next to the Move stick to go up or down. Each flick moves one stop: prone, standing, 20 ft, 50 ft.',
         'Tap “‹ Back to 2D” to return.',
       ],
     },
@@ -144,7 +144,7 @@ export const HOWTO: Record<HowPage, HowTopic[]> = {
       icon: '👀',
       title: 'See from a player’s eyes',
       steps: [
-        'Roll the height wheel next to the Move stick. Flick up for 20 ft; flick down for stand, then kneel, then prone.',
+        'Roll the height wheel next to the Move stick. Each flick moves one stop up or down: prone, standing, 20 ft, 50 ft. Kneel and crouch are on the Player buttons.',
         'Tap “Show player” to place a life-size player. Drag them to move them; hold on them to crouch, kneel, then go prone.',
         'Use − and + to set the player’s height.',
       ],
