@@ -4,8 +4,9 @@ import { del, delMany, entries, get, set } from 'idb-keyval';
 import type { Layout } from '../lib/types';
 import type { LayoutSummary } from '../lib/store';
 import type { Tournament } from '../track/types';
-import { K_EVENTS, eventKey, listEvents, loadEvent, saveEvent } from './store';
+import { K_EVENTS, eventKey, listEvents, loadAllEvents, loadEvent, saveEvent } from './store';
 import type { DodgyEvent } from './types';
+import { isPro } from './pro';
 
 export const FLAG = 'events-v1';
 /** Set by undo: the move stays undone until it's turned back on. */
@@ -21,8 +22,6 @@ interface UndoInfo {
 
 const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
-/** Pro only for now: no division, or one that says Pro and isn't WNXL, Semi-Pro, or a numbered division. */
-export const isPro = (t: Tournament) => !t.division || (/pro/i.test(t.division) && !/wnxl|semi|d\d|div/i.test(t.division));
 
 const yearIn = (s?: string) => s?.match(/\b(19|20)\d\d\b/)?.[0];
 /** "World Cup" + 2026 → "World Cup 2026"; a name that already has a year keeps it. */
@@ -175,6 +174,11 @@ export async function undoEvents(): Promise<void> {
     await delMany(undo.eventIds.map(eventKey));
     const idx = ((await get(K_EVENTS)) as { id: string }[] | undefined) ?? [];
     await set(K_EVENTS, idx.filter((s) => !undo.eventIds.includes(s.id)));
+    // Events made by hand stay, minus any layout that just went back to the Sandbox.
+    for (const e of await loadAllEvents()) {
+      const keep = e.layoutIds.filter((id) => !undo.layoutIds.includes(id));
+      if (keep.length !== e.layoutIds.length) await saveEvent({ ...e, layoutIds: keep });
+    }
   }
   await del(K_UNDO);
 }

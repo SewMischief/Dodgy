@@ -1,5 +1,7 @@
 // Events are stored on the iPad (IndexedDB), like layouts: a small list plus one record per event.
 import { del, get, set } from 'idb-keyval';
+import type { EventInfo, Layout } from '../lib/types';
+import { saveLayout } from '../lib/store';
 import type { DodgyEvent, EventSummary } from './types';
 
 export const K_EVENTS = 'events:index';
@@ -35,4 +37,71 @@ export async function deleteEvent(id: string): Promise<void> {
   await del(eventKey(id));
   const idx = ((await get(K_EVENTS)) as EventSummary[] | undefined) ?? [];
   await set(K_EVENTS, idx.filter((s) => s.id !== id));
+}
+
+// ---- Events and their layouts ------------------------------------------------------------------
+
+/** Every event, full records, in list order. There are only a handful a season, so this stays quick. */
+export async function loadAllEvents(): Promise<DodgyEvent[]> {
+  const list = await listEvents();
+  const all = await Promise.all(list.map((s) => loadEvent(s.id)));
+  return all.filter((e): e is DodgyEvent => !!e);
+}
+
+const newEventId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+const hasYear = (s: string) => /\b(19|20)\d\d\b/.test(s);
+
+/** Events are always told apart by year (Goldy): a name without one gets the first day's year, or this year's. */
+export function nameWithYear(name: string, start?: string): string {
+  const n = name.trim() || 'New event';
+  if (hasYear(n)) return n;
+  return `${n} ${start?.slice(0, 4) || new Date().getFullYear()}`;
+}
+
+export function blankEvent(): DodgyEvent {
+  const now = Date.now();
+  return { id: newEventId(), name: '', status: 'setup', createdAt: now, updatedAt: now, layoutIds: [], checklist: [] };
+}
+
+/**
+ * Saves an event's details and writes them through to its layouts' tournament details (merged, never dropping
+ * a field), so older share files and codes still carry them.
+ */
+export async function saveEventInfo(e: DodgyEvent): Promise<DodgyEvent> {
+  const next = { ...e, name: nameWithYear(e.name, e.start), updatedAt: Date.now() };
+  await saveEvent(next);
+  for (const id of next.layoutIds) {
+    const l = (await get(`layout:${id}`)) as Layout | undefined;
+    if (!l) continue;
+    const info: EventInfo = { ...l.event, name: next.name, place: next.place, start: next.start, end: next.end, notes: next.notes };
+    await saveLayout({ ...l, event: info, eventId: next.id });
+  }
+  return next;
+}
+
+/** Puts a layout in an event (first in its list if `main`), or in the Sandbox when `eventId` is null. */
+export async function moveLayout(layoutId: string, eventId: string | null): Promise<void> {
+  const l = (await get(`layout:${layoutId}`)) as Layout | undefined;
+  if (!l) return;
+  for (const e of await loadAllEvents()) {
+    const has = e.layoutIds.includes(layoutId);
+    if (e.id === eventId && !has) await saveEvent({ ...e, layoutIds: [...e.layoutIds, layoutId], updatedAt: Date.now() });
+    if (e.id !== eventId && has) await saveEvent({ ...e, layoutIds: e.layoutIds.filter((x) => x !== layoutId), updatedAt: Date.now() });
+  }
+  const { eventId: _old, ...rest } = l;
+  if (!eventId) {
+    await saveLayout(rest);
+    return;
+  }
+  const e = await loadEvent(eventId);
+  // A layout joining an event takes on its details (merged).
+  const event = e ? { ...l.event, name: e.name, place: e.place, start: e.start, end: e.end } : l.event;
+  await saveLayout({ ...rest, eventId, event });
+}
+
+/** A deleted layout leaves its event's list too. */
+export async function forgetLayout(layoutId: string): Promise<void> {
+  for (const e of await loadAllEvents()) {
+    if (e.layoutIds.includes(layoutId)) await saveEvent({ ...e, layoutIds: e.layoutIds.filter((x) => x !== layoutId), updatedAt: Date.now() });
+  }
 }

@@ -3,6 +3,7 @@ import PageTools from '../components/PageTools';
 import { listLayouts, newId, type LayoutSummary } from '../lib/store';
 import { Confirm, Sheet, Toast } from '../components/Sheet';
 import type { Tournament, TrackPrefs } from './types';
+import { isPro } from '../events/pro';
 import { deleteTournament, listMatches, loadTournaments, saveTournament, type MatchSummary } from './store';
 import { importAny } from './io';
 import type { TrackScreen } from './TrackApp';
@@ -69,8 +70,12 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
           <button className="btn primary big" onClick={() => setCreating(true)}>+ Tournament</button>
         </div>
       ) : (
-        <ul className="layout-list">
-          {tours.map((t) => {
+        <>
+          {/* Pro first; other divisions are kept but set aside for later (restructure plan). */}
+          {[tours.filter(isPro), tours.filter((t) => !isPro(t))].map((list, i) =>
+            list.length === 0 ? null : i === 0 ? (
+              <ul key="pro" className="layout-list">
+                {list.map((t) => {
             const lay = layouts.find((l) => l.id === t.layoutId);
             const n = matches.filter((m) => m.tournamentId === t.id).length;
             return (
@@ -85,7 +90,31 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
               </li>
             );
           })}
-        </ul>
+</ul>
+            ) : (
+              <details key="other" className="other-divisions">
+                <summary>Other divisions (later) · {list.length}</summary>
+                <ul className="layout-list">
+                  {list.map((t) => {
+            const lay = layouts.find((l) => l.id === t.layoutId);
+            const n = matches.filter((m) => m.tournamentId === t.id).length;
+            return (
+              <li key={t.id}>
+                <button className="layout-open" onClick={() => go({ name: 'tour', id: t.id })}>
+                  <span className="layout-name">{t.name}{t.division ? ` · ${t.division}` : ""}</span>
+                  <span className="muted small">
+                    {t.teams.length} teams · {n} match{n === 1 ? '' : 'es'} · {lay ? lay.name : 'No layout picked'}
+                  </span>
+                </button>
+                <button className="btn ghost danger-text" onClick={() => setToDelete(t)}>Delete</button>
+              </li>
+            );
+          })}
+</ul>
+              </details>
+            ),
+          )}
+        </>
       )}
 
       <label className="row gap hc-toggle">

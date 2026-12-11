@@ -338,6 +338,9 @@ IndexedDB `keyval-store` key `settings` to include `viewStyle` (and `bodyColor` 
 Order: 0 renames, 1a data, 1b Build list, 2 Home and the event workspace, 3 Library, 4 Travel, 5 Sandbox,
 6 Archive, 7 Online.
 
+Done so far: Phase 0 (PR #66), Phase 1a (PR #67), and Phase 1b (Build, Plan, and Review lists grouped by event;
+the Track list and Rosters picker put Pro first; the backup and undo buttons live in Build's ? guide).
+
 ### Phase 0: renames and smaller pictures
 
 Ships: Cozy → **Linen** and Woodsy → **Lodge** (ids, names, CSS, home icons, theme posters, guide text, and a

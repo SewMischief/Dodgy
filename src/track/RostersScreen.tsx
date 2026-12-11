@@ -4,6 +4,7 @@ import HomeButton from '../components/HomeButton';
 import { Confirm, Sheet, Toast } from '../components/Sheet';
 import { listLayouts, newId, type LayoutSummary } from '../lib/store';
 import { loadTournaments, saveTournament } from './store';
+import { isPro } from '../events/pro';
 import { parsePbLeagues } from './pbleagues';
 import { POSITIONS, playedGames, type Bracket, type Player, type Team, type Tournament } from './types';
 import './track.css';
@@ -320,7 +321,8 @@ function groupByEvent(tours: Tournament[]): Array<[string, Tournament[]]> {
     const key = t.event ?? t.name;
     m.set(key, [...(m.get(key) ?? []), t]);
   }
-  return [...m.entries()];
+  // Pro first in each event; the other divisions are kept for later (restructure plan).
+  return [...m.entries()].map(([k, list]) => [k, [...list].sort((a, b) => Number(isPro(b)) - Number(isPro(a)))] as [string, Tournament[]]);
 }
 
 interface TeamGame {

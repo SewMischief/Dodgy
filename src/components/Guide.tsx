@@ -278,6 +278,7 @@ export function GuideSheet({ page, onClose }: { page: GuidePage; onClose: () => 
               ))}
             </ol>
             <p className="guide-hint">Tap any line to see where it is on the page.</p>
+            {page === 'build-list' && <EventsSafety />}
           </div>
         )}
 
@@ -399,6 +400,33 @@ function Tour({ spots, at, onAt, onList, onClose, onNote }: { spots: { spot: Gui
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+
+/** Build › ? : the safety copy made before the move to events, and a way to take the move back out. */
+function EventsSafety() {
+  const [msg, setMsg] = useState('');
+  const download = async () => {
+    const { get } = await import('idb-keyval');
+    const b = await get('backup:pre-events-v1');
+    if (!b) return setMsg('No backup on this iPad yet.');
+    const file = new File([JSON.stringify(b)], 'dodgy-backup-before-events.json', { type: 'application/json' });
+    const { shareFiles } = await import('../lib/share');
+    const r = await shareFiles([file], 'Dodgy backup');
+    setMsg(r === 'cancelled' ? '' : 'Backup saved.');
+  };
+  return (
+    <div className="guide-safety">
+      <h3>Events safety</h3>
+      <p className="muted small">Before your layouts were sorted into events, a backup was made (without pictures). You can keep a copy, or undo the sort.</p>
+      <div className="row gap wrap">
+        <button className="btn" onClick={() => void download()}>⬇️ Download backup</button>
+        <button className="btn" onClick={() => location.assign(location.pathname + '?undo-events')}>↩ Undo the event sort</button>
+        <button className="btn" onClick={() => location.assign(location.pathname + '?redo-events')}>↪ Sort into events again</button>
+      </div>
+      {msg && <p className="small">{msg}</p>}
     </div>
   );
 }
