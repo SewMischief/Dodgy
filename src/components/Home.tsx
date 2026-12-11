@@ -64,9 +64,11 @@ export default function Home({
             <p className="muted">Field layouts</p>
           </div>
         </div>
+        <span className="home-tools">
+          <PageTools page="home" />
+        </span>
         <div className="row gap">
           {onTrack && <button className="btn accent" onClick={onTrack}>Matches &amp; stats</button>}
-          <PageTools page="home" />
           <button className="btn" onClick={onRules}>Rulebook</button>
           <button className="btn" onClick={onLibrary}>Bunker library</button>
           <button className="btn" onClick={() => setImporting(true)}>Import</button>
