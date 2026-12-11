@@ -442,7 +442,7 @@ html:not([data-look='standard']) .stick-knob {
 html:not([data-look='standard']) .stick-knob::after { font-size: 28px; filter: drop-shadow(0 1px 1px #0006); }
 html[data-look='cozy'] .stick-knob::after { content: '🌼'; }
 html[data-look='woodsy'] .stick-knob::after { content: '🌲'; }
-html[data-look='blaze'] .stick-knob::after { content: '🎯'; }
+html[data-look='blaze'] .stick-knob::after { content: '🟠'; }
 
 .eye { display: none; }
 .hwheel {

@@ -215,7 +215,7 @@ export const LOOKS: Look[] = [
     ...STANDARD,
     id: 'blaze',
     name: 'Blaze',
-    icon: '🎯',
+    icon: '🟠',
     blurb: 'Muted blaze orange and matte black. Calm, sharp and professional.',
     body: '#c8672f',
     cap: '#2a2a2a',
