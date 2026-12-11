@@ -679,3 +679,6 @@ html .stick-knob::after { content: none !important; }
 .team-code-input { width: 220px; font-family: ui-monospace, Menlo, monospace; }
 .sync-btn .spin { display: inline-block; animation: sync-spin 1s linear infinite; }
 @keyframes sync-spin { to { transform: rotate(360deg); } }
+.photo-panel { width: 320px; }
+.photo-turns .btn { flex: 1; min-height: 44px; padding: 0 6px; }
+.photo-set { min-height: 56px; font-size: 18px; font-weight: 800; }

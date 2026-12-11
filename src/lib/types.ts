@@ -128,6 +128,29 @@ export interface Layout {
   notes?: LayoutNote[];
   /** Air level for all bunkers (-1 soft to 1 full, 0 normal). */
   air?: number;
+  /** A photo under the field in Build, for tracing a layout from a picture. */
+  backdrop?: Backdrop;
+}
+
+/** A field photo placed under the layout. The picture itself is stored apart (photo:<id>). */
+export interface Backdrop {
+  photo: string;
+  /** Picture size in pixels. */
+  w: number;
+  h: number;
+  /** Middle of the picture on the field, in feet. */
+  x: number;
+  y: number;
+  /** Feet per picture pixel (the zoom). */
+  ftPerPx: number;
+  /** Turn in degrees. */
+  rot: number;
+  /** See-through amount, 0 (solid) to 0.9. */
+  fade: number;
+  /** Hidden for now (kept for later). */
+  hidden?: boolean;
+  /** Set in place: locked, bunkers go on top. */
+  set?: boolean;
 }
 
 export type ViewStyle = 'standard' | 'cozy' | 'woodsy' | 'chill' | 'beach' | 'blaze';

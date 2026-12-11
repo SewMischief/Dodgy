@@ -47,6 +47,8 @@ function eventLine(l: Layout): string | undefined {
 }
 
 export async function deleteLayout(id: string): Promise<void> {
+  const l = (await get(layoutKey(id))) as Layout | undefined;
+  if (l?.backdrop) await del(photoKey(l.backdrop.photo));
   await del(layoutKey(id));
   const idx = ((await get(K_INDEX)) as LayoutSummary[] | undefined) ?? [];
   await set(K_INDEX, idx.filter((s) => s.id !== id));
@@ -81,4 +83,42 @@ export async function requestPersistence(): Promise<boolean> {
 
 export function newId(): string {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+}
+
+// ---- Field photos (backdrops). Kept apart from the layout so auto-save stays quick. ----
+const photoKey = (id: string) => `photo:${id}`;
+
+export async function loadPhoto(id: string): Promise<string | undefined> {
+  return (await get(photoKey(id))) as string | undefined;
+}
+
+export async function savePhoto(id: string, dataUrl: string): Promise<void> {
+  await set(photoKey(id), dataUrl);
+}
+
+export async function deletePhoto(id: string): Promise<void> {
+  await del(photoKey(id));
+}
+
+/** Read a picture file, shrink it to at most `max` pixels on its long side, and return it as a JPEG. */
+export async function readPhotoFile(file: File, max = 2400): Promise<{ url: string; w: number; h: number }> {
+  const src = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((ok, fail) => {
+      const i = new Image();
+      i.onload = () => ok(i);
+      i.onerror = () => fail(new Error('Could not read that picture'));
+      i.src = src;
+    });
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * k));
+    const h = Math.max(1, Math.round(img.naturalHeight * k));
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    c.getContext('2d')!.drawImage(img, 0, 0, w, h);
+    return { url: c.toDataURL('image/jpeg', 0.85), w, h };
+  } finally {
+    URL.revokeObjectURL(src);
+  }
 }
