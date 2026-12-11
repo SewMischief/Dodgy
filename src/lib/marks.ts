@@ -97,39 +97,6 @@ export function rdp(pts: number[], eps: number): number[] {
 }
 
 /** Distance from a point to a mark's path, for tapping on marks. */
-export function distToMark(m: Mark, x: number, y: number): number {
-  let d = Infinity;
-  for (let i = 0; i + 3 < m.points.length; i += 2) d = Math.min(d, distToSeg(x, y, m.points[i], m.points[i + 1], m.points[i + 2], m.points[i + 3]));
-  return d;
-}
-
-/** Whether a point is inside a zone (its outline as drawn). */
-export function inZone(z: Zone, x: number, y: number): boolean {
-  const p = z.points;
-  let inside = false;
-  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
-    const xi = p[i];
-    const yi = p[i + 1];
-    const xj = p[j];
-    const yj = p[j + 1];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-}
-
-/** The named zone a spot falls in (the smallest one if zones overlap), for labeling moves and shots. */
-export function zoneAt(l: Layout, x: number, y: number): Zone | undefined {
-  const hits = l.zones.filter((z) => inZone(z, x, y));
-  if (hits.length <= 1) return hits[0];
-  return hits.sort((a, b) => area(a.points) - area(b.points))[0];
-}
-
-function area(p: number[]): number {
-  let s = 0;
-  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) s += p[j] * p[i + 1] - p[i] * p[j + 1];
-  return Math.abs(s / 2);
-}
-
 /** A readable date range like "Mar 3–6, 2027". */
 export function formatDates(start?: string, end?: string): string {
   const f = (s: string, opts: Intl.DateTimeFormatOptions) => new Date(s + 'T12:00:00').toLocaleDateString(undefined, opts);

@@ -527,27 +527,45 @@ function grassDetail(ctx: CanvasRenderingContext2D, W: number, H: number, pxPerF
   }
 }
 
+/**
+ * Painting the turf (grain and blades for millions of pixels) is slow, so each theme's turf is
+ * painted once per visit and reused every time 3D opens. Only the current theme's is kept.
+ */
+const painted = new Map<string, HTMLCanvasElement>();
+function paintOnce(key: string, paint: () => HTMLCanvasElement): HTMLCanvasElement {
+  const k = look.id + ':' + key;
+  let c = painted.get(k);
+  if (!c) {
+    for (const old of painted.keys()) if (!old.startsWith(look.id + ':')) painted.delete(old);
+    painted.set(k, (c = paint()));
+  }
+  return c;
+}
+
 function grassTexture(stripes: boolean): THREE.CanvasTexture {
   const size = 512;
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
-  const ctx = c.getContext('2d')!;
-  ctx.fillStyle = look.turf;
-  ctx.fillRect(0, 0, size, size);
-  if (stripes) {
-    // Mowing stripes: one light and one dark band per texture tile.
-    ctx.fillStyle = 'rgba(255,255,255,0.045)';
-    ctx.fillRect(0, 0, size / 2, size);
-  }
-  const img = ctx.getImageData(0, 0, size, size);
-  for (let i = 0; i < img.data.length; i += 4) {
-    const n = (Math.random() - 0.5) * look.grain;
-    img.data[i] = Math.max(0, img.data[i] + n * 0.6);
-    img.data[i + 1] = Math.max(0, img.data[i + 1] + n);
-    img.data[i + 2] = Math.max(0, img.data[i + 2] + n * 0.4);
-  }
-  ctx.putImageData(img, 0, 0);
-  grassDetail(ctx, size, size, 6);
+  const c = paintOnce('grass' + stripes, () => {
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = look.turf;
+    ctx.fillRect(0, 0, size, size);
+    if (stripes) {
+      // Mowing stripes: one light and one dark band per texture tile.
+      ctx.fillStyle = 'rgba(255,255,255,0.045)';
+      ctx.fillRect(0, 0, size / 2, size);
+    }
+    const img = ctx.getImageData(0, 0, size, size);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const n = (Math.random() - 0.5) * look.grain;
+      img.data[i] = Math.max(0, img.data[i] + n * 0.6);
+      img.data[i + 1] = Math.max(0, img.data[i + 1] + n);
+      img.data[i + 2] = Math.max(0, img.data[i + 2] + n * 0.4);
+    }
+    ctx.putImageData(img, 0, 0);
+    grassDetail(ctx, size, size, 6);
+    return c;
+  });
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -562,74 +580,77 @@ function fieldTexture(renderer: THREE.WebGLRenderer): THREE.CanvasTexture {
   const PX = 16; // pixels per foot
   const W = (FIELD_LENGTH + FIELD_PAD * 2) * PX;
   const H = (FIELD_WIDTH + FIELD_PAD * 2) * PX;
-  const c = document.createElement('canvas');
-  c.width = W;
-  c.height = H;
-  const ctx = c.getContext('2d')!;
-  ctx.fillStyle = look.turf;
-  ctx.fillRect(0, 0, W, H);
-  const fx = (x: number) => (x + FIELD_PAD) * PX;
-  const fy = (y: number) => (y + FIELD_PAD) * PX;
-  // Mowing stripes every 10 ft.
-  for (let x = -FIELD_PAD; x < FIELD_LENGTH + FIELD_PAD; x += 10) {
-    if (Math.floor(x / 10) % 2 === 0) {
-      ctx.fillStyle = `rgba(255,255,255,${look.stripe})`;
-      ctx.fillRect(fx(x), 0, 10 * PX, H);
+  const c = paintOnce('field', () => {
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = look.turf;
+    ctx.fillRect(0, 0, W, H);
+    const fx = (x: number) => (x + FIELD_PAD) * PX;
+    const fy = (y: number) => (y + FIELD_PAD) * PX;
+    // Mowing stripes every 10 ft.
+    for (let x = -FIELD_PAD; x < FIELD_LENGTH + FIELD_PAD; x += 10) {
+      if (Math.floor(x / 10) % 2 === 0) {
+        ctx.fillStyle = `rgba(255,255,255,${look.stripe})`;
+        ctx.fillRect(fx(x), 0, 10 * PX, H);
+      }
     }
-  }
-  // Grass grain.
-  const img = ctx.getImageData(0, 0, W, H);
-  const d = img.data;
-  for (let i = 0; i < d.length; i += 4) {
-    const n = (Math.random() - 0.5) * look.grain;
-    d[i] += n * 0.5;
-    d[i + 1] += n;
-    d[i + 2] += n * 0.35;
-  }
-  ctx.putImageData(img, 0, 0);
-  grassDetail(ctx, W, H, PX);
-  // Grid: thin, soft painted lines that sit in the grass. Boundary and center line a little stronger.
-  ctx.save();
-  ctx.globalAlpha = 0.5;
-  ctx.strokeStyle = look.lineColor;
-  ctx.lineWidth = 0.12 * PX;
-  ctx.beginPath();
-  for (let x = 10; x < FIELD_LENGTH; x += 10) {
-    ctx.moveTo(fx(x), fy(0));
-    ctx.lineTo(fx(x), fy(FIELD_WIDTH));
-  }
-  for (let y = 10; y < FIELD_WIDTH; y += 10) {
-    ctx.moveTo(fx(0), fy(y));
-    ctx.lineTo(fx(FIELD_LENGTH), fy(y));
-  }
-  ctx.stroke();
-  ctx.globalAlpha = 0.72;
-  ctx.strokeStyle = '#f2f2ec';
-  ctx.lineWidth = 0.26 * PX;
-  ctx.strokeRect(fx(0), fy(0), FIELD_LENGTH * PX, FIELD_WIDTH * PX);
-  ctx.beginPath();
-  ctx.moveTo(fx(FIELD_LENGTH / 2), fy(0));
-  ctx.lineTo(fx(FIELD_LENGTH / 2), fy(FIELD_WIDTH));
-  ctx.stroke();
-  ctx.restore();
-  // Numbers along both sidelines, readable from that sideline.
-  ctx.fillStyle = 'rgba(255,255,255,0.8)';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  const label = (text: string, x: number, y: number, flip: boolean, size: number) => {
+    // Grass grain.
+    const img = ctx.getImageData(0, 0, W, H);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const n = (Math.random() - 0.5) * look.grain;
+      d[i] += n * 0.5;
+      d[i + 1] += n;
+      d[i + 2] += n * 0.35;
+    }
+    ctx.putImageData(img, 0, 0);
+    grassDetail(ctx, W, H, PX);
+    // Grid: thin, soft painted lines that sit in the grass. Boundary and center line a little stronger.
     ctx.save();
-    ctx.translate(fx(x), fy(y));
-    if (flip) ctx.rotate(Math.PI);
-    ctx.font = look.numberFont.replace('{s}', String(size * PX));
-    ctx.fillText(text, 0, 0);
+    ctx.globalAlpha = 0.5;
+    ctx.strokeStyle = look.lineColor;
+    ctx.lineWidth = 0.12 * PX;
+    ctx.beginPath();
+    for (let x = 10; x < FIELD_LENGTH; x += 10) {
+      ctx.moveTo(fx(x), fy(0));
+      ctx.lineTo(fx(x), fy(FIELD_WIDTH));
+    }
+    for (let y = 10; y < FIELD_WIDTH; y += 10) {
+      ctx.moveTo(fx(0), fy(y));
+      ctx.lineTo(fx(FIELD_LENGTH), fy(y));
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 0.72;
+    ctx.strokeStyle = '#f2f2ec';
+    ctx.lineWidth = 0.26 * PX;
+    ctx.strokeRect(fx(0), fy(0), FIELD_LENGTH * PX, FIELD_WIDTH * PX);
+    ctx.beginPath();
+    ctx.moveTo(fx(FIELD_LENGTH / 2), fy(0));
+    ctx.lineTo(fx(FIELD_LENGTH / 2), fy(FIELD_WIDTH));
+    ctx.stroke();
     ctx.restore();
-  };
-  for (let x = 10; x < FIELD_LENGTH; x += 10) {
-    label(String(x), x, FIELD_WIDTH - 5, false, 3.2);
-    label(String(FIELD_LENGTH - x), x, 5, true, 3.2);
-  }
-  label('75', FIELD_LENGTH / 2, FIELD_WIDTH - 5, false, 4.2);
-  label('75', FIELD_LENGTH / 2, 5, true, 4.2);
+    // Numbers along both sidelines, readable from that sideline.
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const label = (text: string, x: number, y: number, flip: boolean, size: number) => {
+      ctx.save();
+      ctx.translate(fx(x), fy(y));
+      if (flip) ctx.rotate(Math.PI);
+      ctx.font = look.numberFont.replace('{s}', String(size * PX));
+      ctx.fillText(text, 0, 0);
+      ctx.restore();
+    };
+    for (let x = 10; x < FIELD_LENGTH; x += 10) {
+      label(String(x), x, FIELD_WIDTH - 5, false, 3.2);
+      label(String(FIELD_LENGTH - x), x, 5, true, 3.2);
+    }
+    label('75', FIELD_LENGTH / 2, FIELD_WIDTH - 5, false, 4.2);
+    label('75', FIELD_LENGTH / 2, 5, true, 4.2);
+    return c;
+  });
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -965,9 +986,12 @@ function addScenery(scene: THREE.Scene, track: <T extends { dispose: () => void 
     mesh.position.set(x, y, z);
     mesh.scale.set(sx, sy, sz);
     mesh.castShadow = shadow;
-    scene.add(mesh);
+    statics.push(mesh);
     return mesh;
   };
+  // Hills, trees and rocks never move, so they're joined into a few big shapes at the end
+  // (one per color) instead of hundreds of separate ones. Looks the same, far less work per frame.
+  const statics: THREE.Mesh[] = [];
 
   // Rolling hills on the horizon.
   const hillColor = { meadow: 0x9cc27a, forest: 0x5e7f45, beach: 0xe8cf98, desert: 0xc98b5e, none: 0x9cc27a }[kind];
@@ -1101,6 +1125,27 @@ function addScenery(scene: THREE.Scene, track: <T extends { dispose: () => void 
       inst.setMatrixAt(k++, m4);
     }
     scene.add(inst);
+  }
+
+  const groups = new Map<string, { mat: THREE.Material; shadow: boolean; geos: THREE.BufferGeometry[] }>();
+  for (const m of statics) {
+    m.updateMatrix();
+    const mat = m.material as THREE.Material;
+    const key = mat.uuid + (m.castShadow ? ':s' : '');
+    let g = groups.get(key);
+    if (!g) groups.set(key, (g = { mat, shadow: m.castShadow, geos: [] }));
+    const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+    geo.applyMatrix4(m.matrix);
+    g.geos.push(geo);
+  }
+  for (const g of groups.values()) {
+    const merged = mergeGeometries(g.geos, false);
+    g.geos.forEach((x) => x.dispose());
+    if (!merged) continue;
+    const mesh = new THREE.Mesh(track(merged), g.mat);
+    mesh.castShadow = g.shadow;
+    mesh.matrixAutoUpdate = false;
+    scene.add(mesh);
   }
 }
 

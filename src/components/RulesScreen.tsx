@@ -66,7 +66,7 @@ export default function RulesScreen({ onBack }: { onBack: () => void }) {
       .then((book) => {
         if (!live) return;
         setOrder(readOrder(book));
-        setLoaded({ book, index: buildIndex(book) });
+        setLoaded({ book, index: buildIndexCached(bookId, book) });
       })
       .catch(() => live && setError('Could not load this rulebook. Open Dodgy once with signal so it can be saved for offline use.'));
     return () => {

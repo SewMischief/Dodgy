@@ -659,6 +659,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       sceneRef.current = null;
       world.dispose();
       renderer.dispose();
+      // Hand the graphics memory back right away (Safari only allows a few 3D views at once).
+      renderer.forceContextLoss();
       renderer.domElement.remove();
     };
     // Built once per opening; the layout does not change while 3D is open.

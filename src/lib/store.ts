@@ -43,6 +43,9 @@ export async function saveLayout(l: Layout): Promise<void> {
   await set(layoutKey(l.id), l);
   const idx = ((await get(K_INDEX)) as LayoutSummary[] | undefined) ?? [];
   const summary: LayoutSummary = { id: l.id, name: l.name, updatedAt: l.updatedAt, savedAt: l.savedAt, count: l.bunkers.length, event: eventLine(l), start: l.event?.start ?? '' };
+  // The list of layouts only changes when the name, count, dates or event do: skip the write otherwise.
+  const prev = idx.find((s) => s.id === l.id);
+  if (prev && JSON.stringify(prev) === JSON.stringify(summary)) return;
   const next = idx.filter((s) => s.id !== l.id);
   next.push(summary);
   await set(K_INDEX, next);
