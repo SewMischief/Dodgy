@@ -1,11 +1,12 @@
 // Turns a 3D-printer STL file of a bunker into a small shape file the app can load.
 //
-//   node scripts/stl-import.mjs <file.stl> <bunker id> [--front=+x] [--tris=2000] [--turn=0] [--outline=hull]
+//   node scripts/stl-import.mjs <file.stl> <bunker id> [--front=+x] [--tris=1600] [--error=0.0025] [--turn=0] [--outline=hull] [--out=dir]
 //
 // --front says which way in the STL file is the bunker's "front" (the tall end of a wedge,
 //   the tip of a Dorito). It becomes the bunker's +x, the same way the app already draws it.
 //   One of +x, -x, +y, -y. The file's +z is always up (how printers lay files out).
-// --tris is how many triangles to keep, so the iPad stays fast.
+// --tris is the most triangles to keep, so the iPad stays fast. Plain shapes keep fewer (see --error).
+// --out writes the shape files to another folder (for trying settings without touching the app).
 // --turn first spins the file this many degrees (counterclockwise seen from above), for a file
 //   whose bunker sits at a slant (the snake beam sits about 12 degrees off).
 // --outline=silhouette traces the real outline seen from above (the clover's plus shape) instead
@@ -31,6 +32,10 @@ const front = opts.front || '+x';
 const targetTris = Number(opts.tris || 1600);
 const turnDeg = Number(opts.turn || 0);
 const outlineMode = opts.outline || 'hull';
+// --error is the most the 3D shape may drift from the file, as a share of its size (0.25% = about
+//   a third of an inch on a 10' bunker). A plain
+//   shape (a wedge, a box) needs far fewer triangles than --tris to stay within it, so it gets fewer.
+const maxError = Number(opts.error ?? 0.0025);
 if (outlineMode !== 'hull' && outlineMode !== 'silhouette') throw new Error('--outline must be hull or silhouette');
 
 // ---- Read the STL (binary or text) ----
@@ -107,20 +112,30 @@ for (let i = 0; i < idx.length; i += 3) {
 // ---- Slim it down ----
 await MeshoptSimplifier.ready;
 const positions = new Float32Array(pos);
-const [slim, err] = MeshoptSimplifier.simplify(new Uint32Array(clean), positions, 3, Math.min(clean.length, targetTris * 3), 0.01, []);
-const used = new Map();
-const outPos = [];
-const outIdx = [];
-for (const v of slim) {
-  let u = used.get(v);
-  if (u === undefined) {
-    u = outPos.length / 3;
-    used.set(v, u);
-    outPos.push(positions[v * 3], positions[v * 3 + 1], positions[v * 3 + 2]);
+// Keep slimming while the shape stays within --error of the file, but never keep more than --tris.
+let [slim, err] = MeshoptSimplifier.simplify(new Uint32Array(clean), positions, 3, 3, maxError, []);
+if (slim.length > targetTris * 3) [slim, err] = MeshoptSimplifier.simplify(new Uint32Array(clean), positions, 3, Math.min(clean.length, targetTris * 3), 1, []);
+// Keep only the corners the triangles use, numbered in the order they're first used.
+function compact(list) {
+  const used = new Map();
+  const p = [];
+  const ix = [];
+  for (const v of list) {
+    let u = used.get(v);
+    if (u === undefined) {
+      u = p.length / 3;
+      used.set(v, u);
+      p.push(positions[v * 3], positions[v * 3 + 1], positions[v * 3 + 2]);
+    }
+    ix.push(u);
   }
-  outIdx.push(u);
+  return [p, ix];
 }
-console.log(`kept ${outIdx.length / 3} triangles (shape error ${(err * 100).toFixed(2)}% of its size)`);
+const [shapePos, shapeIdx] = compact(slim);
+console.log(`kept ${shapeIdx.length / 3} triangles (shape error ${(err * 100).toFixed(2)}% of its size)`);
+// The 2D outline, middle, top, and peak come from the --tris version (as they always have), so a
+// leaner 3D shape never moves a bunker's outline or middle in saved layouts.
+const [outPos] = compact(MeshoptSimplifier.simplify(new Uint32Array(clean), positions, 3, Math.min(clean.length, targetTris * 3), 0.01, [])[0]);
 
 // ---- Outline from above (convex hull of the shape, in the app's x and z) ----
 function hull(pts) {
@@ -229,7 +244,8 @@ cz /= 3 * A;
 const norm = (x, y, z) => [(x - cx) / size[0], (y - min[1]) / size[1], (z - cz) / size[2]];
 const r4 = (v) => Math.round(v * 1000) / 1000;
 const P = [];
-for (let i = 0; i < outPos.length; i += 3) P.push(...norm(outPos[i], outPos[i + 1], outPos[i + 2]).map(r4));
+// Stored as whole thousandths (311, not 0.311): the same detail in fewer characters.
+for (let i = 0; i < shapePos.length; i += 3) P.push(...norm(shapePos[i], shapePos[i + 1], shapePos[i + 2]).map((v) => Math.round(v * 1000)));
 const flat = (pts) => pts.flatMap(([x, z]) => [r4((x - cx) / size[0]), r4((z - cz) / size[2])]);
 const O = flat(outline);
 // The top seen from above: everything in the top 5% of the height (the blue top on most bunkers).
@@ -243,10 +259,10 @@ for (let i = 0; i < outPos.length; i += 3) {
 const top = topPts.length >= 3 ? flat(hull(topPts)) : [];
 
 const here = dirname(fileURLToPath(import.meta.url));
-const dir = resolve(here, '../src/lib/shapes');
+const dir = opts.out ? resolve(opts.out) : resolve(here, '../src/lib/shapes');
 mkdirSync(dir, { recursive: true });
 // The 3D shape, loaded with the 3D view.
-writeFileSync(resolve(dir, `${id}.json`), JSON.stringify({ position: P, index: outIdx }));
+writeFileSync(resolve(dir, `${id}.json`), JSON.stringify({ q: 1000, position: P, index: shapeIdx }));
 // The small part (outline and proportions) goes in one shared file the 2D editor reads.
 const outFile = resolve(dir, 'outlines.json');
 let all = {};
