@@ -19,6 +19,8 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body, #root { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
 body {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, Helvetica, Arial, sans-serif;
   font-size: 16px;
   overscroll-behavior: none;
@@ -1007,3 +1009,53 @@ html .v3-top .guide-q { font-size: 26px; }
 .arc-notes { white-space: pre-line; font-size: 14px; }
 .arc-msg { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: var(--panel-2); }
 @media (max-width: 900px) { .arc-body { grid-template-columns: 1fr; } }
+
+/* ---- Phones only (html.phone is set in index.html when the screen's short side is under 600 px).
+   The whole app is already drawn smaller there; these keep the 3D walk's controls from piling up. iPads never match. ---- */
+html.phone .dim-switch { right: 12px; bottom: calc(var(--safe-bottom) + 12px); gap: 8px; }
+html.phone .dim-btn { width: 80px; height: 80px; border-radius: 18px; font-size: 19px; }
+html.phone .dim-icon { width: 38px; height: 38px; }
+html.phone .view3d .minimap { width: 170px !important; height: auto !important; bottom: calc(var(--safe-bottom) + 236px); }
+html.phone .v3-layers { max-height: calc(100% - var(--safe-top) - 90px); overflow-y: auto; }
+html.phone .shoot-btn { width: 92px; height: 92px; bottom: calc(var(--safe-bottom) + 112px); }
+/* Phone held sideways: short screen, so the minimap moves to the top right, under the top row. */
+@media (orientation: landscape) {
+  html.phone .view3d .minimap { left: auto; right: 12px; top: calc(var(--safe-top) + 64px); bottom: auto; width: 150px !important; }
+  html.phone .shoot-btn { right: 112px; bottom: calc(var(--safe-bottom) + 12px); }
+  html.phone .play-panel { max-height: calc(100% - var(--safe-top) - 84px); overflow-y: auto; }
+}
+/* Phone Home: the theme squares drop to their own line instead of running off the edge; room at the bottom for Safari's bar. */
+html.phone .menu-head { flex-wrap: wrap; row-gap: 10px; }
+html.phone .menu { padding-bottom: calc(var(--safe-bottom) + 90px); }
+/* Phone Sandbox: a narrower field list leaves more room for the field. */
+html.phone .sb-side { width: 170px; }
+/* Phone 3D walk, upright: the top row may take two lines, so the Layers and Play panels start below it. */
+html.phone .v3-top { flex-wrap: wrap; row-gap: 8px; }
+html.phone .v3-top { gap: 8px; }
+html.phone .v3-top .btn { min-height: 44px; padding: 0 12px; font-size: 15px; }
+html.phone .v3-top .home-btn, html.phone .v3-top .guide-btn, html.phone .v3-top .corner-sq { width: 48px; height: 48px; min-width: 48px; min-height: 48px; padding: 0; }
+@media (orientation: portrait) {
+  html.phone .v3-layers, html.phone .play-panel { top: calc(var(--safe-top) + 122px); }
+}
+/* Phone 3D walk, sideways: the Layers list goes into two columns so it stays clear of the joystick. */
+@media (orientation: landscape) {
+  html.phone .v3-layers.review { grid-template-columns: auto auto; column-gap: 8px; }
+  html.phone .v3-layers.review .review-head { grid-column: 1 / -1; }
+  html.phone .v3-layers.review .v3-show { grid-column: 2; grid-row: 2 / span 3; align-content: start; }
+}
+/* Phone lists: the button rows wrap instead of running off the right edge. */
+html.phone .home-head > .row { flex-wrap: wrap; }
+/* Phone layout screens (Build, Plan, Review, Sandbox): a slimmer header so the field gets the room. */
+html.phone .editor .topbar { gap: 6px; padding-top: calc(var(--safe-top) + 6px); padding-bottom: 6px; row-gap: 6px; }
+html.phone .editor .topbar .btn { min-height: 42px; padding: 0 11px; font-size: 15px; }
+html.phone .editor .topbar .btn.icon { width: 42px; padding: 0; }
+html.phone .editor .topbar .btn.undo-big { min-height: 42px; min-width: 0; font-size: 16px; }
+html.phone .editor .walk-top .top-actions { min-height: 0; }
+@media (orientation: landscape) {
+  /* Sideways there's little height: the header's actions share the title's line when they fit. */
+  html.phone .editor .walk-top .top-actions { flex-basis: auto; }
+  html.phone .dim-btn { width: 64px; height: 64px; border-radius: 14px; font-size: 15px; }
+  html.phone .dim-icon { width: 30px; height: 30px; }
+}
+/* The Sandbox group in the Build list is a list like the others (the Sandbox screen's own .sandbox rule was laying it out sideways). */
+.event-group.sandbox { display: grid; height: auto; }
