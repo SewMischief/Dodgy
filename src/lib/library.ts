@@ -159,11 +159,13 @@ export function footprint(t: BunkerType, o: Orientation): Footprint {
     return rect(H, W);
   }
   const m = modelOf(t);
-  if (m && t.shape !== 'cylinder') return { kind: 'poly', pts: scaleOutline(m.outline, L, W) };
+  // Doritos are drawn as even triangles in 2D (Goldy, Dec 11), so they're not taken from the 3D file outline.
+  if (m && t.shape !== 'cylinder' && t.shape !== 'triangle') return { kind: 'poly', pts: scaleOutline(m.outline, L, W) };
   switch (t.shape) {
     case 'cylinder':
       return { kind: 'circle', r: L / 2 };
     case 'triangle':
+      return { kind: 'poly', pts: evenTriangle(L) };
     case 'triprism':
       return { kind: 'poly', pts: trianglePts(t) };
     case 'plus': {
@@ -214,6 +216,12 @@ export function displayName(b: PlacedBunker, t?: BunkerType): string {
 }
 
 /** Dorito base: an upright triangle with its base edge `length` wide and `width` deep, centered on its middle. */
+/** Even (equilateral) triangle with side s, centered, tip pointing along +x. */
+export function evenTriangle(s: number): number[] {
+  const R = s / Math.sqrt(3);
+  return [0, 120, 240].flatMap((d) => [R * Math.cos((d * Math.PI) / 180), R * Math.sin((d * Math.PI) / 180)]);
+}
+
 export function trianglePts(t: BunkerType): number[] {
   const L = t.length;
   const D = t.width;

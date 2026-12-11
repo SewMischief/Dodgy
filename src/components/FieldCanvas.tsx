@@ -137,7 +137,14 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
     if (!gesture.current) {
       stage.find('Group').forEach((n) => n.isDragging() && n.stopDrag());
       if (stage.isDragging()) stage.stopDrag();
-      const sel = selected?.kind === 'bunker' && mode === 'edit' && !props.locked ? layout.bunkers.find((b) => b.id === selected.id) : undefined;
+      let sel = selected?.kind === 'bunker' && mode === 'edit' && !props.locked ? layout.bunkers.find((b) => b.id === selected.id) : undefined;
+      // Two fingers on or next to the selected bunker turn it; anywhere else they pinch-zoom the map.
+      if (sel) {
+        const t = typeById(library, sel.typeId);
+        const [mx, my] = toField(info.mid.x, info.mid.y);
+        const reach = (t ? footprintRadius(t, sel.orientation) : 3) + 4;
+        if (Math.hypot(mx - sel.x, my - sel.y) > reach) sel = undefined;
+      }
       gesture.current = {
         kind: sel ? 'twist' : 'pinch',
         startDist: info.dist,
@@ -687,15 +694,18 @@ function BunkerShape({
     >
       {selected && <SelectGlow f={f} />}
       {f.kind === 'circle' ? (
-        <Circle radius={f.r} fill={fill} stroke={stroke} strokeWidth={strokeWidth} hitStrokeWidth={2} {...shadow} />
+        <Circle radius={f.r} fill={fill} stroke={stroke} strokeWidth={strokeWidth} hitStrokeWidth={3} {...shadow} />
+      ) : t.shape === 'triangle' && b.orientation === 'upright' ? (
+        <SoftDorito pts={f.pts} fill={fill} stroke={stroke} strokeWidth={strokeWidth} shadow={shadow} />
       ) : (
-        <Line points={f.pts} closed fill={fill} stroke={stroke} strokeWidth={strokeWidth} dash={dash} lineJoin="round" hitStrokeWidth={2} {...shadow} />
+        <Line points={f.pts} closed fill={fill} stroke={stroke} strokeWidth={strokeWidth} dash={dash} lineJoin="round" hitStrokeWidth={3} {...shadow} />
       )}
       {!settings.colorByType && <TopCap t={t} b={b} cap={cap} />}
       {toon && <Shine f={f} />}
       <DirectionMark t={t} b={b} />
-      {/* Bigger invisible hit area so small bunkers are easy to grab with a finger. */}
-      <Circle radius={Math.max(2.5, footprintRadius(t, b.orientation))} fill="transparent" />
+      {selected && <SelectEdge f={f} />}
+      {/* Bigger invisible grab area so bunkers are easy to pick up with a finger (about 1.5 ft past small ones). */}
+      <Circle radius={Math.max(3.5, Math.min(footprintRadius(t, b.orientation) + 1.5, 6))} fill="transparent" />
     </Group>
   );
 }
@@ -719,20 +729,11 @@ function TopCap({ t, b, cap }: { t: BunkerType; b: PlacedBunker; cap: string }) 
   if (b.orientation !== 'upright' || t.plain) return null;
   const f = footprint(t, 'upright');
   const m = modelOf(t);
-  if (m && t.shape === 'triangle' && f.kind === 'poly') {
-    // Dorito from its 3D file: edges running from each base corner up to the peak.
-    const [px, py] = scaleOutline(m.peak, t.length, t.width);
-    const pts = cornerPoints(f.pts, px, py).flatMap(([x, y]) => [px, py, x, y]);
-    return <Line points={pts} stroke="#00000055" strokeWidth={0.18} listening={false} />;
-  }
+  // Doritos draw their own shaded sides (SoftDorito).
+  if (t.shape === 'triangle') return null;
   if (m && m.top.length >= 6 && t.shape === 'pyramid') {
     // The real top seen from above.
     return <Line points={scaleOutline(m.top, t.length, t.width)} closed fill={cap} lineJoin="round" listening={false} />;
-  }
-  if (t.shape === 'triangle') {
-    // Dorito: edges running up to the peak.
-    const p = f.kind === 'poly' ? f.pts : [];
-    return <Line points={[p[0], p[1], 0, 0, p[2], p[3], 0, 0, p[4], p[5]]} stroke="#00000055" strokeWidth={0.18} listening={false} />;
   }
   if (t.shape === 'beam') return null;
   if (t.shape === 'pyramid') {
@@ -787,23 +788,104 @@ function cornerPoints(pts: number[], px: number, py: number): Array<[number, num
 
 /** Soft blue glow around the edges of a selected bunker. */
 const SELECT_BLUE = '#5cb8ff';
+/** Selected bunker: a soft, blurry blue halo hugging the shape, with a thin light edge (Goldy's pick, look 1). */
 function SelectGlow({ f }: { f: ReturnType<typeof footprint> }) {
+  const halo = { stroke: SELECT_BLUE, shadowColor: SELECT_BLUE, shadowOpacity: 1, listening: false } as const;
   const rings = [
-    { w: 3.6, o: 0.2 },
-    { w: 2, o: 0.35 },
-    { w: 0.8, o: 0.95 },
+    { w: 2.4, o: 0.35, blur: 2.2 },
+    { w: 1.1, o: 0.55, blur: 1.2 },
   ];
   return (
     <>
       {rings.map((r, i) =>
         f.kind === 'circle' ? (
-          <Circle key={i} radius={f.r} stroke={SELECT_BLUE} strokeWidth={r.w} opacity={r.o} listening={false} />
+          <Circle key={i} radius={f.r} strokeWidth={r.w} opacity={r.o} shadowBlur={r.blur} {...halo} />
         ) : (
-          <Line key={i} points={f.pts} closed stroke={SELECT_BLUE} strokeWidth={r.w} opacity={r.o} lineJoin="round" listening={false} />
+          <Line key={i} points={f.pts} closed strokeWidth={r.w} opacity={r.o} lineJoin="round" shadowBlur={r.blur} {...halo} />
         ),
       )}
     </>
   );
+}
+
+/** Light edge drawn over the selected bunker, so the shape's outline stays crisp inside the glow. */
+function SelectEdge({ f }: { f: ReturnType<typeof footprint> }) {
+  return f.kind === 'circle' ? (
+    <Circle radius={f.r + 0.12} stroke="#bfe9ff" strokeWidth={0.14} listening={false} />
+  ) : (
+    <Line points={f.pts} closed stroke="#bfe9ff" strokeWidth={0.14} lineJoin="round" listening={false} />
+  );
+}
+
+/** Dorito from above: an even triangle with soft (puffy) corners and three shaded sides rising to the tip. */
+function SoftDorito({ pts, fill, stroke, strokeWidth, shadow }: { pts: number[]; fill: string; stroke: string; strokeWidth: number; shadow: object }) {
+  const side = Math.hypot(pts[2] - pts[0], pts[3] - pts[1]);
+  const r = side * 0.12;
+  const path = (ctx: Konva.Context) => {
+    const n = 3;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const px = pts[i * 2], py = pts[i * 2 + 1];
+      const ax = pts[((i + n - 1) % n) * 2], ay = pts[((i + n - 1) % n) * 2 + 1];
+      const bx = pts[((i + 1) % n) * 2], by = pts[((i + 1) % n) * 2 + 1];
+      const la = Math.hypot(ax - px, ay - py), lb = Math.hypot(bx - px, by - py);
+      const p1 = [px + ((ax - px) / la) * r, py + ((ay - py) / la) * r];
+      const p2 = [px + ((bx - px) / lb) * r, py + ((by - py) / lb) * r];
+      if (i === 0) ctx.moveTo(p1[0], p1[1]);
+      else ctx.lineTo(p1[0], p1[1]);
+      ctx.quadraticCurveTo(px, py, p2[0], p2[1]);
+    }
+    ctx.closePath();
+  };
+  const shades = [tint(fill, 0.28), fill, darken(fill, 0.22)];
+  return (
+    <>
+      <Shape
+        fill={fill}
+        stroke={stroke}
+        strokeWidth={strokeWidth}
+        hitStrokeWidth={3}
+        {...shadow}
+        sceneFunc={(ctx, shape) => {
+          path(ctx);
+          ctx.fillStrokeShape(shape);
+        }}
+      />
+      <Shape
+        listening={false}
+        sceneFunc={(ctx) => {
+          // Three sides, each from the tip (middle) out to one edge, clipped to the soft outline.
+          ctx.save();
+          path(ctx);
+          ctx.clip();
+          for (let i = 0; i < 3; i++) {
+            const j = (i + 1) % 3;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(pts[i * 2] * 1.3, pts[i * 2 + 1] * 1.3);
+            ctx.lineTo(pts[j * 2] * 1.3, pts[j * 2 + 1] * 1.3);
+            ctx.closePath();
+            ctx.fillStyle = shades[i];
+            ctx.fill();
+          }
+          ctx.restore();
+          path(ctx);
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = strokeWidth;
+          ctx.stroke();
+        }}
+      />
+    </>
+  );
+}
+
+/** Darker version of a color. */
+function darken(hex: string, amount: number): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v * (1 - amount)));
+  return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
 }
 
 function ZoneShape({ zone, selected, editable, onSelect, onMove }: { zone: Zone; selected: boolean; editable: boolean; onSelect: () => void; onMove: (pts: number[], final: boolean) => void }) {
