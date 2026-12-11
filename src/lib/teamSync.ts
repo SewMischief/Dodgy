@@ -1,5 +1,5 @@
 import type { LayoutNote, NoteAuthor } from './types';
-import { FIREBASE_CONFIG, type FirebaseWebConfig } from './firebaseConfig';
+import { FIREBASE_CONFIG, ONLINE_ENABLED, type FirebaseWebConfig } from './firebaseConfig';
 
 // Online mode: team notes sync by themselves through a free Firebase database.
 // Firebase keeps its own copy on the iPad, so notes written with no signal are sent
@@ -13,7 +13,7 @@ const EMULATOR = import.meta.env.VITE_FIRESTORE_EMULATOR as string | undefined;
 
 function config(): FirebaseWebConfig | null {
   if (EMULATOR) return { apiKey: 'demo', authDomain: 'demo-dodgy.firebaseapp.com', projectId: 'demo-dodgy', appId: 'demo' };
-  return FIREBASE_CONFIG;
+  return ONLINE_ENABLED ? FIREBASE_CONFIG : null;
 }
 
 export const onlineReady = (): boolean => !!config();

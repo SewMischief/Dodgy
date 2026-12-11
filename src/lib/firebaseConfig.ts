@@ -10,6 +10,12 @@ export interface FirebaseWebConfig {
   appId: string;
 }
 
+/**
+ * Online mode is parked for now (Goldy, Dec 11): Firebase is saved for later, so nothing online
+ * shows or loads. Set this to true to bring back the Sync button and the Online switch.
+ */
+export const ONLINE_ENABLED = false;
+
 export const FIREBASE_CONFIG: FirebaseWebConfig | null = {
   apiKey: 'AIzaSyDBvRq0n7_VTME_gZyvHoXUO6bFXx3OYq8',
   authDomain: 'dodgy-cb48e.firebaseapp.com',
