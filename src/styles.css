@@ -951,3 +951,17 @@ html .v3-top .guide-q { font-size: 26px; }
 }
 .shoot-btn span { font-size: 34px; line-height: 1; }
 .shoot-btn.on { background: #ff4a2e; box-shadow: 0 0 0 3px #ffd84a, 0 0 22px #ffd84aaa; }
+/* Play: lean buttons sit just above the stick's upper corners */
+.lean-btns { position: absolute; left: 24px; bottom: calc(var(--safe-bottom) + 186px); width: 170px; height: 0; }
+.lean-btn {
+  position: absolute; bottom: 0; width: 64px; height: 38px; border-radius: 12px; border: 2px solid #ffffffaa;
+  background: #0b1d2ae6; color: #fff; font: 800 12px var(--font, system-ui); padding: 0; box-shadow: 0 3px 8px #0007;
+  touch-action: manipulation; -webkit-user-select: none; user-select: none;
+}
+.lean-btn.left { left: -10px; }
+.lean-btn.right { right: -10px; }
+.lean-btn.on { border-color: #5cb8ff; box-shadow: 0 0 0 2px #5cb8ff, 0 0 14px #5cb8ffaa; }
+.lean-btn:disabled { opacity: 0.4; }
+.stick.sprinting { border-color: #ffd84a; box-shadow: 0 0 0 2px #ffd84a, 0 0 22px #ffd84a88; }
+.stick.sprinting .stick-knob { background: #ffd84a; }
+.stick-label { white-space: nowrap; }

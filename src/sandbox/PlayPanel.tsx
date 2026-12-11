@@ -163,17 +163,3 @@ export function ShootButton({ onFire }: { onFire: (on: boolean) => void }) {
     </button>
   );
 }
-
-/** Crouch and Sprint, beside the Move stick while playing. Both are tap on, tap off. */
-export function PlayButtons({ crouch, onCrouch, sprint, onSprint }: { crouch: boolean; onCrouch: () => void; sprint: boolean; onSprint: () => void }) {
-  return (
-    <div className="play-btns">
-      <button className={'play-act' + (sprint ? ' on' : '')} onClick={onSprint}>
-        <span>⚡</span>Sprint
-      </button>
-      <button className={'play-act' + (crouch ? ' on' : '')} onClick={onCrouch}>
-        <span>{crouch ? '🧎' : '🧍'}</span>{crouch ? 'Stand' : 'Crouch'}
-      </button>
-    </div>
-  );
-}
