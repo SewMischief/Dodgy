@@ -10,6 +10,7 @@ import { LAYERS, formatDates, layerInfo, layerShown, marksOf, pathToMark, shows 
 import { framePicture } from '../lib/picture';
 import FieldCanvas, { type FieldApi, type Selection } from './FieldCanvas';
 import BunkerIcon from './BunkerIcon';
+import { bunkerIcons, cachedBunkerIcons } from '../lib/iconCache';
 import { Sheet, TextPrompt, Toast } from './Sheet';
 import SunPanel, { sunOf } from './SunPanel';
 import DimSwitch from './DimSwitch';
@@ -60,7 +61,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const openNotes = notes.filter((n) => !n.done).length;
   const [view3d, setView3d] = useState<null | { x: number; y: number }>(null);
   const [ghost, setGhost] = useState<null | { typeId: string; x: number; y: number }>(null);
-  const [icons, setIcons] = useState<Record<string, string>>({});
+  const [icons, setIcons] = useState<Record<string, string>>(() => cachedBunkerIcons(library) ?? {});
   const fieldRef = useRef<FieldApi>(null);
   const [photoOpen, setPhotoOpen] = useState(false);
   const [photoImg, setPhotoImg] = useState<HTMLImageElement | null>(null);
@@ -72,8 +73,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   useEffect(() => {
     let alive = true;
     const h = window.setTimeout(() => {
-      void import('../lib/icons3d')
-        .then((m) => m.renderBunkerIcons(library))
+      void bunkerIcons(library)
         .then((r) => alive && setIcons(r))
         .catch(() => {});
     }, 300);

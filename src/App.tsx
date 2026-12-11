@@ -5,9 +5,6 @@ import { setPalette } from './lib/library';
 import { lookById, setLook } from './lib/look';
 import { ThemeContext } from './components/PageTools';
 import { seedWorldCup } from './lib/seed';
-import { seedWorldCup2021 } from './track/seedWorldCup2021';
-import { seedWorldCup2026 } from './track/seedWorldCup2026';
-import { seedWorldCupDivisions } from './track/seedWorldCupDivisions';
 import { loadLibrary, loadSettings, requestPersistence, saveLibrary, saveSettings } from './lib/store';
 import Home, { type Section } from './components/Home';
 import { savedTrackScreen, type TrackScreen } from './track/screen';
@@ -47,19 +44,22 @@ export default function App() {
       }
       // Test case: the 2021 World Cup Pro tournament with all 20 rosters, brackets, and results (added once).
       if (!s.seeded?.includes('worldcup-2021-tour')) {
-        await seedWorldCup2021();
+        // Loaded only the one time it's needed, so it doesn't slow every launch.
+        await (await import('./track/seedWorldCup2021')).seedWorldCup2021();
         s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup-2021-tour'] };
         void saveSettings(s);
       }
       // Test case: the 2026 World Cup Pro tournament with all 24 rosters, brackets, and Sunday results (added once).
       if (!s.seeded?.includes('worldcup-2026-tour')) {
-        await seedWorldCup2026();
+        // Loaded only the one time it's needed, so it doesn't slow every launch.
+        await (await import('./track/seedWorldCup2026')).seedWorldCup2026();
         s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup-2026-tour'] };
         void saveSettings(s);
       }
       // The 2026 World Cup's other X-Ball divisions (WNXL Pro, Semi-Pro, D2) and every score (added once).
       if (!s.seeded?.includes('worldcup-2026-divisions')) {
-        await seedWorldCupDivisions();
+        // Loaded only the one time it's needed, so it doesn't slow every launch.
+        await (await import('./track/seedWorldCupDivisions')).seedWorldCupDivisions();
         s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup-2026-divisions'] };
         void saveSettings(s);
       }
