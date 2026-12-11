@@ -26,6 +26,7 @@ const TeamsScreen = lazy(() => import('./track/TeamsScreen'));
 const HomeTileScreen = lazy(() => import('./components/HomeTile'));
 const TrackApp = lazy(() => import('./track/TrackApp'));
 const EventScreen = lazy(() => import('./components/EventScreen'));
+const SandboxScreen = lazy(() => import('./sandbox/SandboxScreen'));
 
 type Screen =
   | { name: 'home' }
@@ -37,7 +38,8 @@ type Screen =
   | { name: 'rosters' }
   | { name: 'hometile' }
   | { name: 'teams'; team?: string }
-  | { name: 'event'; id: string };
+  | { name: 'event'; id: string }
+  | { name: 'sandbox'; open: 'last' | 'shelf' | { id: string; mode: 'make' | 'walk' | 'plan' } };
 
 export default function App() {
   const [library, setLibrary] = useState<BunkerType[] | null>(null);
@@ -277,6 +279,9 @@ export default function App() {
       />
     );
   }
+  if (screen.name === 'sandbox') {
+    return <SandboxScreen library={lib} settings={settings} onSettings={updateSettings} start={screen.open} />;
+  }
   if (screen.name === 'event') {
     return (
       <EventScreen
@@ -310,6 +315,7 @@ export default function App() {
         onBuild: () => setScreen({ name: 'layouts', mode: 'build' }),
         onEvent: (id) => setScreen({ name: 'event', id }),
         onStats: (tourId, tab) => setScreen({ name: 'track', start: { name: 'stats', tab, tourId }, title: 'Stats' }),
+        onSandbox: (open) => setScreen({ name: 'sandbox', open: open ?? 'last' }),
       }} />
   );
   }

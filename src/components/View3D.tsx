@@ -30,6 +30,8 @@ interface Props {
   onUpdateMark?: (m: Mark, final: boolean) => void;
   /** Review: view only, with the player. Plan (default): layers editable, no player. */
   review?: boolean;
+  /** Sandbox: Make, Walk, and Plan names, and no team notes. */
+  sandbox?: boolean;
   onReview?: (on: boolean) => void;
   /** Build: a quick 3D check of the layout. No layers at all (no lanes, bounces, breakouts or bunker names). */
   build?: boolean;
@@ -49,7 +51,7 @@ const MAX_ZOOM = 10;
 // Full push on the stick crosses the whole 150 ft field in 4 seconds; a small push creeps.
 const SPEED = FIELD_LENGTH / 4;
 
-export default function View3D({ layout, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, review = false, build = false, onReview, onNote, noteCount = 0 }: Props) {
+export default function View3D({ layout, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, review = false, build = false, onReview, onNote, noteCount = 0, sandbox = false }: Props) {
   const [layersOpen, setLayersOpen] = useState(review);
   const marksRef = useRef<Mark[]>([]);
   marksRef.current = layout.marks ?? [];
@@ -813,7 +815,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       <div className="v3-top">
         <HomeButton />
         <PageTools page={review ? 'review-3d' : build ? 'build-3d' : 'plan-3d'} corner />
-        <span className={'section-tag' + (review ? ' review' : build ? '' : ' walk')}>{review ? 'Review' : build ? 'Build' : 'Plan'}</span>
+        <span className={'section-tag' + (review ? ' review' : build ? '' : ' walk')}>{sandbox ? (review ? 'Walk' : build ? 'Make' : 'Plan') : review ? 'Review' : build ? 'Build' : 'Plan'}</span>
         <span className="v3-title">{layout.name}</span>
         {!review && !build && (
           <button className={'btn toggle' + (layersOpen ? ' on' : '')} onClick={() => setLayersOpen(!layersOpen)}>
@@ -854,11 +856,11 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         </button>
         {review ? (
           <>
-            <button className="btn note-btn" onClick={onNote}>📝 Notes {noteCount > 0 && <b>{noteCount}</b>}</button>
-            <button className="btn primary" onClick={() => onReview?.(false)}>✎ Plan (edit)</button>
+            {!sandbox && <button className="btn note-btn" onClick={onNote}>📝 Notes {noteCount > 0 && <b>{noteCount}</b>}</button>}
+            <button className="btn primary" onClick={() => onReview?.(false)}>{sandbox ? '✏️ Plan' : '✎ Plan (edit)'}</button>
           </>
         ) : build ? null : (
-          <button className="btn" onClick={() => onReview?.(true)}>👁 Review</button>
+          <button className="btn" onClick={() => onReview?.(true)}>{sandbox ? '👣 Walk' : '👁 Review'}</button>
         )}
       </div>
 

@@ -27,7 +27,7 @@ const TILES: { id: Section; icon: HomeIcon; title: string; sub: string}[] = [
 
 /** The home page: big buttons in the order the team works; logo, Sync, ? and Rules top left; themes top right. */
 export default function Home({ onSection, onTile, onRules, settings, onSettings, events: ev }: { onSection: (s: Section) => void; onTile: (where: TileSettings['opens'], tourId?: string) => void; onRules: () => void; settings: Settings; onSettings: (p: Partial<Settings>) => void; events: Omit<EventHomeProps, 'theme'> }) {
-  // With events, Home follows the current event; with none yet, it keeps the big section tiles.
+  // Home follows the current event, with the Sandbox beside it. (The old section tiles stay below as a fallback.)
   const [hasEvents, setHasEvents] = useState<boolean | null>(null);
   useEffect(() => void listEvents().then((l) => setHasEvents(l.length > 0)), []);
   const [syncing, setSyncing] = useState(false);
@@ -97,7 +97,7 @@ export default function Home({ onSection, onTile, onRules, settings, onSettings,
         </div>
       </header>
 
-      {hasEvents ? (
+      {hasEvents !== null ? (
         <>
           <Suspense fallback={<div className="ev-home" />}>
             <EventHome theme={cur} {...ev} />

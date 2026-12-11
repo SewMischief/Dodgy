@@ -347,9 +347,14 @@ screen awake, a field-side theme while live, and up to 4 pins. Pins show on Home
 bar, to keep every page simple. Still to come from section 6: the Track defaults, "Save everything for offline",
 and the quick note.
 
-**Sandbox change (Goldy, Dec 11):** the Sandbox becomes its own Home section, a stripped-down playground to make
-layouts, save them, walk them, and plan on them. Its design is being drawn separately; Phase 5 waits for Goldy's pick,
-and Home leaves room for it in the dock.
+**Sandbox change (Goldy, Dec 11), done:** the Sandbox is its own section on Home, a stripped-down playground to make
+layouts, save them, walk them, and plan on them. Goldy picked designs A and C together (pictures in the project files,
+`sandbox/`): Home has a big Sandbox panel (last fields, + New field, Open the Sandbox); opening the Sandbox lands
+straight in the last field (C) with Make, Walk, and Plan at the top and a ☰ side list of fields that ends with
+"All fields ›", which opens the shelf (A): every field with Make, Walk, and Plan, and three ways to start (blank field,
+copy an event field, lanes only). No Track, Stats, rosters, team notes, or field photo in there. Sandbox fields are
+plain layouts with no event; code in `src/sandbox/`. This replaces Phase 5's screen; the read-only share link still
+waits for Phase 7.
 
 ### Phase 0: renames and smaller pictures
 

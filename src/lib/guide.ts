@@ -30,9 +30,11 @@ export type GuidePage =
   | 'breakout'
   | 'stats'
   | 'stats-team'
-  | 'event';
+  | 'event'
+  | 'sandbox'
+  | 'sandbox-shelf';
 
-export type GuideSection = 'home' | 'build' | 'plan' | 'review' | 'track' | 'stats' | 'rules';
+export type GuideSection = 'home' | 'build' | 'plan' | 'review' | 'track' | 'stats' | 'rules' | 'sandbox';
 
 export interface GuideSpot {
   find: string | string[];
@@ -55,6 +57,7 @@ export const SECTION_NAMES: Record<GuideSection, string> = {
   track: 'Track',
   stats: 'Stats',
   rules: 'Rulebook',
+  sandbox: 'Sandbox',
 };
 
 // Things that show on almost every page.
@@ -106,6 +109,28 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     ],
   },
 
+  sandbox: {
+    section: 'sandbox',
+    title: 'Sandbox › A field',
+    about: 'Just play: make a field, walk it, and plan on it. Everything saves by itself.',
+    spots: [
+      ...COMMON,
+      { find: '.sb-list-btn', name: '☰ Your fields', text: 'Shows or hides your other Sandbox fields. All fields › at the bottom opens the shelf.' },
+      { find: '.sb-switch', name: 'Make, Walk, Plan', text: 'Make places bunkers, Walk looks around in 2D and 3D, and Plan draws lanes, bounces, and breakouts.' },
+      { find: '.title-btn', name: 'Field name', text: 'Tap to rename this field.' },
+    ],
+  },
+  'sandbox-shelf': {
+    section: 'sandbox',
+    title: 'Sandbox › All fields',
+    about: 'Every field that doesn’t belong to an event. Tap one to drop back into it.',
+    spots: [
+      ...COMMON,
+      { find: '.sb-starts', name: 'Start a field', text: 'A blank field, a copy of an event field, or lanes only with no bunkers.' },
+      { find: '.sb-card', name: 'A field', text: 'Make, Walk, or Plan it. ⋯ has rename, share, duplicate, move to an event, and delete.' },
+      { find: 'btn:Import', name: 'Import', text: 'Open a field someone sent you, from a file or a code.' },
+    ],
+  },
   event: {
     section: 'build',
     title: 'An event',
@@ -545,6 +570,13 @@ export const SETUP: Record<GuideSection, string[]> = {
     'Open Teams and tap a team to add notes and a game plan.',
     'Check Players and Heat maps.',
     'If several staff tracked, use Combine staff logs.',
+  ],
+  sandbox: [
+    'Tap Sandbox on Home, then + New field.',
+    'Make: drag bunkers onto the field.',
+    'Walk: look around in 2D, then tap 3D.',
+    'Plan: draw a lane, a bounce, or a breakout.',
+    'Tap ☰, then All fields › to see every field.',
   ],
   rules: [
     'Pick Pro, Divisional or WNXL at the top.',
