@@ -340,8 +340,12 @@ Order: 0 renames, 1a data, 1b Build list, 2 Home and the event workspace, 3 Libr
 
 Done so far: Phase 0 (PR #66), Phase 1a (PR #67), and Phase 1b (Build, Plan, and Review lists grouped by event;
 the Track list and Rosters picker put Pro first; the backup and undo buttons live in Build's ? guide). Phase 2 part one (the Home in section 5, with a dock of Build, Plan, Review, Track, and Stats until
-Library and Archive exist; Home keeps the old section tiles while there are no events) is done too. Part two (the
-event workspace tabs and the shortcuts in section 6) is next.
+Library and Archive exist; Home keeps the old section tiles while there are no events) is done too. Part two is done
+too: each event's own page (Overview, Layouts, Notes, and Shortcuts; Teams, Schedule, Track, and Stats open those
+screens for the event's tournament), and these shortcuts: where the app opens on a fresh start while live, keep the
+screen awake, a field-side theme while live, and up to 4 pins. Pins show on Home rather than on every screen's top
+bar, to keep every page simple. Still to come from section 6: the Track defaults, "Save everything for offline",
+and the quick note.
 
 **Sandbox change (Goldy, Dec 11):** the Sandbox becomes its own Home section, a stripped-down playground to make
 layouts, save them, walk them, and plan on them. Its design is being drawn separately; Phase 5 waits for Goldy's pick,

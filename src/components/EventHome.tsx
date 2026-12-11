@@ -24,6 +24,8 @@ export interface EventHomeProps {
   onTrack: (tourId?: string) => void;
   onTeam: (key: string) => void;
   onBuild: () => void;
+  onEvent: (id: string) => void;
+  onStats: (tourId?: string, tab?: 'schedule' | 'teams') => void;
 }
 
 /** The current event: the live one if there is one, else the one picked last, else the next one being set up. */
@@ -46,7 +48,7 @@ interface Live {
   oppKey?: string;
 }
 
-export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild }: EventHomeProps) {
+export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, onEvent, onStats }: EventHomeProps) {
   const [list, setList] = useState<EventSummary[] | null>(null);
   const [cur, setCur] = useState<DodgyEvent | null>(null);
   const [main, setMain] = useState<LayoutSummary | null>(null);
@@ -103,6 +105,17 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild }:
     setAdding('');
   };
 
+  const pin = (kind: string) => {
+    if (!cur) return;
+    const main = cur.layoutIds[0];
+    if (kind === 'walk3d' && main) onLayout(main, 'review');
+    else if (kind === 'breakout' && main) onLayout(main, 'plan');
+    else if (kind === 'layout' && main) onLayout(main, 'build');
+    else if (kind === 'schedule') onStats(cur.tournamentId, 'schedule');
+    else if (kind === 'stats') onStats(cur.tournamentId);
+    else if (kind === 'team' && live?.oppKey) onTeam(live.oppKey);
+    else onEvent(cur.id);
+  };
   const Icon = ({ icon }: { icon: HomeIcon }) => <span className="ev-icon" aria-hidden dangerouslySetInnerHTML={{ __html: homeIconSvg(icon, theme) }} />;
   const team = (id?: string) => live?.tour?.teams.find((t) => t.id === id)?.name ?? '?';
   const vs = (g?: Game) => (g ? team(g.a === live?.ours ? g.b : g.a) : '');
@@ -130,6 +143,14 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild }:
             <b>+ New event</b>
             <span>In Build</span>
           </button>
+        </div>
+      )}
+
+      {cur && (cur.shortcuts?.pins?.length ?? 0) > 0 && (
+        <div className="ev-pins" aria-label="Pinned">
+          {cur.shortcuts!.pins.map((p) => (
+            <button key={p.kind} className="btn ev-pin" onClick={() => pin(p.kind)}>{p.label}</button>
+          ))}
         </div>
       )}
 
@@ -233,7 +254,7 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild }:
               </details>
             )}
             <div className="row gap ev-actions">
-              <button className="btn" onClick={onBuild}>Open the event ›</button>
+              <button className="btn" onClick={() => onEvent(cur.id)}>Open the event ›</button>
               {cur.status === 'closed' ? (
                 <button className="btn" onClick={() => setStatus('setup')}>↩ Reopen</button>
               ) : (
