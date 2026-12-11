@@ -23,7 +23,7 @@ export const HOWTO: Record<HowPage, HowTopic[]> = {
       icon: '🏠',
       title: 'Find your way around',
       steps: [
-        'The big buttons go in the order you work: Build the layout, Study it, Scout (us and other teams, live), then Stats. The house button in the upper left of every page brings you straight back here.',
+        'The big buttons go in the order you work: Build the layout, Plan it (add the layers), Study it, Track (us and other teams, live), then Stats. The house button in the upper left of every page brings you straight back here.',
         'Stats is on its own, so you can check it any time.',
         'The Rulebook button is at the top. The bunker library is inside Build.',
       ],
@@ -53,7 +53,7 @@ export const HOWTO: Record<HowPage, HowTopic[]> = {
       icon: '📊',
       title: 'Track a match',
       steps: [
-        'Tap the house button (upper left) to go home, then tap Scout.',
+        'Tap the house button (upper left) to go home, then tap Track.',
         'Make a tournament, add the teams, then start a match.',
         'Use the How to button on that page for the tracking steps.',
       ],
@@ -63,12 +63,12 @@ export const HOWTO: Record<HowPage, HowTopic[]> = {
   editor: [
     {
       icon: '🔒',
-      title: 'Build, then walk',
+      title: 'Build, then plan',
       steps: [
-        'A layout has two parts: the Editor, where you place bunkers, and the Field walk, where bunkers are locked so nothing moves by accident.',
-        'When the layout is built, tap “Save & walk ›”. It saves and opens the field walk.',
-        'In the field walk, tap “✎ Edit layout” to change bunkers, then “Save & walk ›” to go back.',
-        'Sight, Sun, Layers and 3D are in the field walk.',
+        'Build is only the layout: bunkers, zones and dead zones. It has no layers. Tap the cube (bottom right) to check it in 3D.',
+        'When the layout is built, tap “Save & plan ›”. It saves and opens Plan, where bunkers are locked so nothing moves by accident.',
+        'Plan is where every layer gets added: lanes, bounce shots, breakouts and bunker names. Study shows them all, view only.',
+        'In Plan, tap “✎ Edit layout” to change bunkers, then “Save & plan ›” to go back.',
       ],
     },
     {
@@ -80,6 +80,9 @@ export const HOWTO: Record<HowPage, HowTopic[]> = {
         'Mirror and Snap are under the bunker list. With Mirror on, the matching bunker on the other side moves with it.',
         'With Snap on, bunkers gently pull onto the grid lines when they get close.',
         'Tap a bunker to see all its options at the bottom of the screen. Tap empty field to close them.',
+        'Bunker names are a layer, so you name bunkers in Plan: tap “+ Names”, then tap a bunker.',
+        'When a bunker is right, tap it and tap ✓ Set. It glows green and can’t move by accident. Tap it and “Unset to change it” to move it again.',
+        'The top shows how many are set (like 12 of 48). When it says ✓ All set, the layout is done.',
       ],
     },
     {

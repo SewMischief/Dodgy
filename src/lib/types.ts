@@ -60,6 +60,8 @@ export interface PlacedBunker {
   air?: number;
   /** The mirrored copy on the other half of the field, if any. */
   twinId?: string;
+  /** Build: marked as right ("set"). Locked with a green glow until it is unset on purpose. */
+  set?: boolean;
 }
 
 export interface Zone {

@@ -47,6 +47,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   // Two sections: the editor builds the layout; the field walk locks the bunkers and has the walk tools.
   const [walk, setWalkState] = useState<boolean | null>(walkProp ?? null);
   const [sunOpen, setSunOpen] = useState(false);
+  // Plan: naming bunkers (bunker names are a layer, like lanes and breakouts).
+  const [naming, setNaming] = useState(false);
   const [selected, setSelected] = useState<Selection>(null);
   const [mode, setMode] = useState<'edit' | 'zone' | 'mark'>('edit');
   const [zoneKind, setZoneKind] = useState<'zone' | 'dead'>('zone');
@@ -293,6 +295,14 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     setMenu(null);
   };
 
+  const startNaming = () => {
+    if (!shows(settings, 'names')) onSettings({ show: { ...settings.show, names: true } });
+    setMode('edit');
+    setSelected(null);
+    setMenu(null);
+    setNaming(true);
+  };
+
   const showLayer = (id: MarkLayer, on: boolean) => {
     onSettings({ layers: { ...settings.layers, [id]: on } });
     if (!on) {
@@ -344,6 +354,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     setFuture([]);
     setMenu(null);
     setPhotoOpen(false);
+    setNaming(false);
     if (toWalk) {
       void save('Saved · bunkers are locked while you walk');
     } else {
@@ -404,6 +415,19 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     setPhotoOpen(false);
     flash('Photo removed');
   };
+  // Build: bunkers marked as right ("set"). Start boxes don't count.
+  const countable = layout.bunkers.filter((b) => typeById(library, b.typeId)?.shape !== 'startbase');
+  const setCount = countable.filter((b) => b.set).length;
+  const allSet = countable.length > 0 && setCount === countable.length;
+  const setBunker = (id: string, on: boolean) => {
+    onBunkerChange(id, { set: on || undefined }, true);
+    if (on) {
+      const l = layoutRef.current;
+      const left = l ? l.bunkers.filter((b) => !b.set && typeById(library, b.typeId)?.shape !== 'startbase').length : 1;
+      setSelected(null);
+      flash(left === 0 ? 'Every bunker is set · the layout is done' : `Set · ${left} to go`);
+    }
+  };
   const adjustingPhoto = !inWalk && photoOpen && !!layout.backdrop && !layout.backdrop.set;
 
   const ghostType = ghost ? typeById(library, ghost.typeId) : undefined;
@@ -443,13 +467,19 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           ) : inWalk ? (
             <>
               <button className="btn" onClick={() => goSection(false)}>✎ Edit layout</button>
-              <button className="btn" onClick={() => { setSelected(null); setMode('edit'); onStudy?.(true); }}>👁 Study</button>
+              <button className="btn" onClick={() => { setSelected(null); setMode('edit'); setNaming(false); onStudy?.(true); }}>👁 Study</button>
               <Toggle on={!!sight} label="Sightlines" onClick={() => setSight(sight ? null : { x: 22, y: 60 })} />
               <Toggle on={sunOpen || !!settings.sunShadows2d} label="☀️ Sun" onClick={() => setSunOpen(!sunOpen)} />
               <Toggle
-                on={mode === 'mark' || LAYERS.some((x) => layerShown(settings, x.id))}
-                label={mode === 'mark' ? 'Done' : 'Layers'}
-                onClick={() => (mode === 'mark' ? setMode('edit') : setMenu('layers'))}
+                on={mode === 'mark' || naming || LAYERS.some((x) => layerShown(settings, x.id)) || shows(settings, 'names')}
+                label={mode === 'mark' || naming ? 'Done' : 'Layers'}
+                onClick={() => {
+                  if (mode === 'mark' || naming) {
+                    setMode('edit');
+                    setNaming(false);
+                    setSelected(null);
+                  } else setMenu('layers');
+                }}
               />
               <button className="btn" onClick={() => void exportPicture()}>📷 Picture</button>
             </>
@@ -469,7 +499,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               />
               <Toggle on={mode === 'zone' && zoneKind === 'zone'} label="Zone" onClick={() => { const on = mode === 'zone' && zoneKind === 'zone'; setZoneKind('zone'); setMode(on ? 'edit' : 'zone'); setSelected(null); }} />
               <Toggle on={mode === 'zone' && zoneKind === 'dead'} label="Dead zone" onClick={() => { const on = mode === 'zone' && zoneKind === 'dead'; setZoneKind('dead'); setMode(on ? 'edit' : 'zone'); setSelected(null); }} />
-              <button className="btn primary walk-btn" onClick={() => goSection(true)}>Save &amp; plan ›</button>
+              {countable.length > 0 && (
+                <span className={'set-chip' + (allSet ? ' done' : '')}>{allSet ? '✓ All set' : `${setCount} of ${countable.length} set`}</span>
+              )}
+              <button className={'btn primary walk-btn' + (allSet ? ' all-set' : '')} onClick={() => goSection(true)}>Save &amp; plan ›</button>
             </>
           )}
           <button className="btn icon" onClick={() => setMenu('more')} aria-label="More">⋯</button>
@@ -507,19 +540,21 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             zoneKind={zoneKind}
             sight={inWalk ? sight : null}
             locked={inWalk}
+            build={!inWalk}
+            tapBunkers={inWalk && !study && naming}
             sun={inWalk && settings.sunShadows2d ? sunOf(settings.sun) : null}
             backdrop={inWalk ? null : layout.backdrop}
             backdropImg={photoImg}
             adjustPhoto={adjustingPhoto}
             onBackdropChange={(patch) => changeBackdrop(patch)}
             onSightMove={(x, y) => setSight({ x, y })}
-            onSelect={(sel) => setSelected(study || (inWalk && sel && sel.kind !== 'mark') ? null : sel)}
+            onSelect={(sel) => setSelected(study || (inWalk && sel && sel.kind !== 'mark' && !(naming && sel.kind === 'bunker')) ? null : sel)}
             onBunkerChange={onBunkerChange}
             onZoneMove={onZoneMove}
             onZoneDrawn={(points) => setPrompt({ kind: 'zoneName', points })}
             markLayer={markLayer}
             onMarkDrawn={onMarkDrawn}
-            onDoubleTapEmpty={(x, y) => inWalk && setView3d({ x, y })}
+            onDoubleTapEmpty={(x, y) => setView3d({ x, y })}
             onMarkMove={onMarkMove}
           />
 
@@ -554,18 +589,27 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           )}
           {inWalk && !study && (
             <div className="draw-bar" aria-label="Draw on the field">
-              {mode === 'mark' ? (
-                <button className="btn primary" onClick={() => setMode('edit')}>✓ Done</button>
+              {mode === 'mark' || naming ? (
+                <>
+                  <button className="btn primary" onClick={() => { setMode('edit'); setNaming(false); setSelected(null); }}>✓ Done</button>
+                  {naming && <span className="muted small draw-tip">Tap a bunker to name it</span>}
+                </>
               ) : (
-                LAYERS.map((x) => (
-                  <button key={x.id} className="btn draw-btn" onClick={() => startDraw(x.id)}>
-                    <span className="swatch on" style={{ background: x.color }} />+ {x.one.replace('Shooting lane', 'Lane').replace('Bounce shot', 'Bounce')}
+                <>
+                  {LAYERS.map((x) => (
+                    <button key={x.id} className="btn draw-btn" onClick={() => startDraw(x.id)}>
+                      <span className="swatch on" style={{ background: x.color }} />+ {x.one.replace('Shooting lane', 'Lane').replace('Bounce shot', 'Bounce')}
+                    </button>
+                  ))}
+                  <button className="btn draw-btn" onClick={startNaming}>
+                    <span className="swatch on" style={{ background: SHOW_SWATCH.names }} />+ Names
                   </button>
-                ))
+                </>
               )}
             </div>
           )}
-          {inWalk && !view3d && <DimSwitch is3d={false} onChange={(to3d) => to3d && setView3d({ x: 12, y: 60 })} />}
+          {/* Hidden while a bunker, zone or mark's options are open at the bottom, so it never covers them. */}
+          {!view3d && !adjustingPhoto && !selected && <DimSwitch is3d={false} onChange={(to3d) => to3d && setView3d({ x: 12, y: 60 })} />}
 
           <input
             ref={photoInput}
@@ -597,19 +641,29 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             />
           )}
 
-          {!inWalk && selBunker && selType && (
+          {!inWalk && selBunker && selType && selBunker.set && (
             <div className="inspector">
               <div className="row gap-s wrap">
                 <BunkerIcon t={selType} o={selBunker.orientation} size={36} byType={settings.colorByType} />
-                <input
-                  className="text-input slim"
-                  placeholder={`Name it (e.g. Viper) · ${selType.name}`}
-                  value={selBunker.name ?? ''}
-                  onChange={(e) => {
-                    const name = e.target.value;
-                    put({ ...layout, bunkers: layout.bunkers.map((b) => (b.id === selBunker.id ? { ...b, name } : b)), updatedAt: Date.now() });
-                  }}
-                />
+                <strong>{selType.name}</strong>
+                <span className="set-chip done">✓ Set</span>
+                <span className="spacer" />
+                <button className="btn" onClick={() => setBunker(selBunker.id, false)}>Unset to change it</button>
+              </div>
+              <p className="muted small">
+                This bunker is set, so it can't be moved or turned by accident.
+                {settings.mirror && selBunker.twinId ? ' Its mirror twin is set too.' : ''}
+              </p>
+            </div>
+          )}
+
+          {!inWalk && selBunker && selType && !selBunker.set && (
+            <div className="inspector">
+              <div className="row gap-s wrap">
+                <BunkerIcon t={selType} o={selBunker.orientation} size={36} byType={settings.colorByType} />
+                <strong>{selType.name}</strong>
+                <span className="spacer" />
+                <button className="btn set-btn" onClick={() => setBunker(selBunker.id, true)}>✓ Set</button>
                 {selType.orientations.length > 1 &&
                   selType.orientations.map((o) => (
                     <button key={o} className={'btn seg' + (selBunker.orientation === o ? ' on' : '')} onClick={() => onBunkerChange(selBunker.id, { orientation: o }, true)}>
@@ -644,9 +698,30 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                 </button>
               </div>
               <p className="muted small">
-                {displayName(selBunker, selType)} · drag to move · twist two fingers or use the round handle to turn
+                {selType.name} · drag to move · twist two fingers or use the round handle to turn
                 {settings.mirror && selBunker.twinId ? ' · its mirror twin is outlined in yellow' : ''}
               </p>
+            </div>
+          )}
+
+          {inWalk && !study && naming && selBunker && selType && (
+            <div className="inspector">
+              <div className="row gap-s wrap">
+                <BunkerIcon t={selType} o={selBunker.orientation} size={36} byType={settings.colorByType} />
+                <input
+                  className="text-input slim"
+                  placeholder={`Name it (e.g. Viper) · ${selType.name}`}
+                  key={selBunker.id}
+                  value={selBunker.name ?? ''}
+                  autoFocus
+                  onChange={(e) => {
+                    const name = e.target.value;
+                    put({ ...layout, bunkers: layout.bunkers.map((b) => (b.id === selBunker.id ? { ...b, name } : b)), updatedAt: Date.now() });
+                  }}
+                />
+                {settings.mirror && selBunker.twinId && <span className="muted small">Its mirror twin keeps its own name.</span>}
+              </div>
+              <p className="muted small">{displayName(selBunker, selType)} · bunker names are a layer: turn them on or off in Layers.</p>
             </div>
           )}
 
@@ -771,7 +846,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       )}
 
       {menu === 'layers' && (
-        <Sheet title="Field walk layers" onClose={() => setMenu(null)}>
+        <Sheet title="Plan layers" onClose={() => setMenu(null)}>
           <p className="muted small">Each layer is hidden until you turn it on, and can only be changed while it is on. Everyone on staff sees the same layers.</p>
           <div className="menu-list">
             {LAYERS.map((x) => {
@@ -809,6 +884,11 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                   <span className="swatch on" style={{ background: color }} />
                   <span className="layer-name">{name}</span>
                   <Toggle on={on} label={on ? 'Shown' : 'Hidden'} onClick={() => onSettings({ show: { ...settings.show, [k]: !on } })} />
+                  {k === 'names' && (
+                    <button className="btn primary" disabled={!on} onClick={startNaming}>
+                      Name
+                    </button>
+                  )}
                 </div>
               );
             })}
@@ -941,11 +1021,12 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onSettings={onSettings}
             onClose={() => setView3d(null)}
             study={study}
+            build={!inWalk}
             onStudy={(on) => onStudy?.(on)}
             onNote={() => setMenu('notes')}
             noteCount={openNotes}
-            onAddMark={study ? undefined : (m) => commit((l) => ({ ...l, marks: [...(l.marks ?? []), m] }))}
-            onUpdateMark={study ? undefined : (m, final) => {
+            onAddMark={study || !inWalk ? undefined : (m) => commit((l) => ({ ...l, marks: [...(l.marks ?? []), m] }))}
+            onUpdateMark={study || !inWalk ? undefined : (m, final) => {
               const fn = (l: Layout) => ({ ...l, marks: marksOf(l).map((x) => (x.id === m.id ? m : x)) });
               if (final) finishLive(fn);
               else live(fn);
