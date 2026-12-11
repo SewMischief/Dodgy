@@ -56,7 +56,17 @@ export default function TrackApp({ library, start, title, onExit }: { library: B
       )}
       {screen.name === 'team' && (
         <Suspense fallback={<div className="loading">Loading team…</div>}>
-          <TeamProfile key={screen.team} teamKey={screen.team} prefs={prefs} go={go} self={screen} onBack={() => go(screen.back ?? { name: 'review', tab: 'teams' })} />
+          <TeamProfile
+            key={screen.team}
+            teamKey={screen.team}
+            player={screen.player}
+            editable={false}
+            prefs={prefs}
+            onBack={() => go(screen.player ? { ...screen, player: undefined } : screen.back ?? { name: 'review', tab: 'teams' })}
+            onTeam={(team) => go({ name: 'team', team, back: screen })}
+            onPlayer={(player) => go({ ...screen, player })}
+            onReplay={(matchId) => go({ name: 'review', matchId, back: screen })}
+          />
         </Suspense>
       )}
     </div>

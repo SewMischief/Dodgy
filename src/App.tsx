@@ -16,6 +16,7 @@ const Editor = lazy(() => import('./components/Editor'));
 const LibraryScreen = lazy(() => import('./components/LibraryScreen'));
 const RulesScreen = lazy(() => import('./components/RulesScreen'));
 const RostersScreen = lazy(() => import('./track/RostersScreen'));
+const TeamsScreen = lazy(() => import('./track/TeamsScreen'));
 const TrackApp = lazy(() => import('./track/TrackApp'));
 
 type Screen =
@@ -25,7 +26,8 @@ type Screen =
   | { name: 'library' }
   | { name: 'track'; start?: TrackScreen; title?: string }
   | { name: 'rules' }
-  | { name: 'rosters' };
+  | { name: 'rosters' }
+  | { name: 'teams'; team?: string };
 
 export default function App() {
   const [library, setLibrary] = useState<BunkerType[] | null>(null);
@@ -182,12 +184,16 @@ export default function App() {
         onOpen={(id) => setScreen({ name: 'editor', id, walk: mode === 'build' ? undefined : true, study: mode === 'study', from: mode })}
         onLibrary={() => setScreen({ name: 'library' })}
         onRosters={() => setScreen({ name: 'rosters' })}
+        onTeams={() => setScreen({ name: 'teams' })}
         onHome={() => setScreen({ name: 'home' })}
       />
     );
   }
   if (screen.name === 'rosters') {
-    return <RostersScreen onBack={() => setScreen({ name: 'layouts', mode: 'build' })} />;
+    return <RostersScreen onBack={() => setScreen({ name: 'layouts', mode: 'build' })} onTeamPage={(team) => setScreen({ name: 'teams', team })} />;
+  }
+  if (screen.name === 'teams') {
+    return <TeamsScreen start={screen.team} onBack={() => setScreen({ name: 'layouts', mode: 'build' })} />;
   }
   if (screen.name === 'rules') {
     return <RulesScreen onBack={() => setScreen({ name: 'home' })} />;
