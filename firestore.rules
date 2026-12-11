@@ -1,0 +1,15 @@
+rules_version = '2';
+// Dodgy team notes. Paste this into Firebase > Firestore Database > Rules, then tap Publish.
+// Only team notes live here, and only someone who knows the team code can read or add them.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /teams/{team}/notes/{note} {
+      allow get, list: if team.size() >= 8;
+      allow create, update: if team.size() >= 8 && note.size() <= 40
+        && request.resource.data.keys().hasOnly(['layout', 'text', 'at', 'done', 'by', 'deleted', 'edited'])
+        && request.resource.data.layout is string && request.resource.data.layout.size() <= 200
+        && request.resource.data.text is string && request.resource.data.text.size() <= 4000;
+      allow delete: if false;
+    }
+  }
+}

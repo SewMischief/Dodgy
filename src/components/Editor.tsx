@@ -13,6 +13,7 @@ import { Sheet, TextPrompt, Toast } from './Sheet';
 import SunPanel, { sunOf } from './SunPanel';
 import DimSwitch from './DimSwitch';
 import NotesSheet from './NotesSheet';
+import { useTeamSync } from '../lib/useTeamSync';
 import { heights2D } from '../lib/bounce';
 
 const View3D = lazy(() => import('./View3D'));
@@ -105,6 +106,15 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     layoutRef.current = l;
     setLayout(l);
   };
+
+  // Online mode: team notes from teammates arrive on their own (no Undo step for those).
+  const sync = useTeamSync(layout, settings, (fn) => {
+    const l = layoutRef.current;
+    if (!l) return;
+    const before = l.notes ?? [];
+    const notes = fn(before);
+    if (notes !== before) put({ ...l, notes });
+  });
 
   /** Apply a change and remember the previous state for Undo. */
   const commit = useCallback((fn: (l: Layout) => Layout, before?: Snapshot) => {
@@ -756,7 +766,15 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           layout={layout}
           me={settings.me}
           onMe={(me) => onSettings({ me })}
-          onNotes={(fn) => commit((l) => ({ ...l, notes: fn(l.notes ?? []) }))}
+          onNotes={(fn) => {
+            const before = layoutRef.current?.notes ?? [];
+            commit((l) => ({ ...l, notes: fn(l.notes ?? []) }));
+            sync.push(before, layoutRef.current?.notes ?? []);
+          }}
+          online={!!settings.online}
+          team={settings.team}
+          syncStatus={sync.status}
+          onOnline={(online, team) => onSettings({ online, team })}
           onClose={() => setMenu(null)}
           flash={flash}
         />

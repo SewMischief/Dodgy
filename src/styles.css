@@ -670,3 +670,10 @@ html .stick-knob::after { content: none !important; }
 .who-initials { width: 90px; } .who-number { width: 110px; }
 .row.wrap { flex-wrap: wrap; }
 .notes-share { margin-top: 6px; }
+.online-box { display: grid; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.sync-status { color: var(--muted, #9ab); }
+.sync-status.synced { color: #5fd38a; }
+.sync-status.waiting, .sync-status.sending, .sync-status.connecting { color: #ffd24a; }
+.sync-status.error { color: #ff6b6b; }
+.team-code { font-family: ui-monospace, Menlo, monospace; letter-spacing: 0.5px; }
+.team-code-input { width: 220px; font-family: ui-monospace, Menlo, monospace; }
