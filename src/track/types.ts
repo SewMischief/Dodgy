@@ -54,7 +54,16 @@ export interface Game {
   b: string;
   sa: number;
   sb: number;
+  /** Schedule details from PBLeagues (Build › Schedule). */
+  day?: string;
+  time?: string;
+  field?: string;
+  /** Not played yet: no score (sa and sb are 0 and don't count). */
+  upcoming?: boolean;
 }
+
+/** Games that have a final score. */
+export const playedGames = (games?: Game[]): Game[] => (games ?? []).filter((g) => !g.upcoming);
 
 /** One division at one tournament: its layout and the rosters typed in for it. */
 export interface Tournament {

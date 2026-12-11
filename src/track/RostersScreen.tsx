@@ -5,9 +5,10 @@ import { Confirm, Sheet, Toast } from '../components/Sheet';
 import { listLayouts, newId, type LayoutSummary } from '../lib/store';
 import { loadTournaments, saveTournament } from './store';
 import { parsePbLeagues } from './pbleagues';
-import { POSITIONS, type Bracket, type Player, type Team, type Tournament } from './types';
+import { POSITIONS, playedGames, type Bracket, type Player, type Team, type Tournament } from './types';
 import './track.css';
 import './rosters.css';
+import { ScheduleEditor, SchedulePasteSheet, newGame } from './ScheduleView';
 import { Avatar, TeamBadge, norm } from './badges';
 import { HandPicker, People, PhotoButton, PlayerSheet, PositionPicker } from './rosterParts';
 
@@ -20,14 +21,15 @@ const MAX_TEAMS = 128;
 const K_TOUR = 'dodgy:rosters:tour';
 const K_VIEW = 'dodgy:rosters:view';
 
-type View = 'list' | 'tiles';
+type View = 'list' | 'tiles' | 'schedule';
 
 // ---------------------------------------------------------------------------
 
 export default function RostersScreen({ onBack, onTeamPage }: { onBack: () => void; onTeamPage?: (teamKey: string) => void }) {
   const [tours, setTours] = useState<Tournament[] | null>(null);
   const [tourId, setTourId] = useState<string | null>(() => localStorage.getItem(K_TOUR));
-  const [view, setView] = useState<View>(() => (localStorage.getItem(K_VIEW) === 'tiles' ? 'tiles' : 'list'));
+  const [view, setView] = useState<View>(() => { const v = localStorage.getItem(K_VIEW); return v === 'tiles' || v === 'schedule' ? v : 'list'; });
+  const [pastingGames, setPastingGames] = useState(false);
   const [filter, setFilter] = useState<string>('all');
   const [teamId, setTeamId] = useState<string | null>(null);
   const [tileOpen, setTileOpen] = useState(false);
@@ -149,8 +151,9 @@ export default function RostersScreen({ onBack, onTeamPage }: { onBack: () => vo
             <div className="ro-seg" role="group" aria-label="View">
               <button className={'btn seg' + (view === 'list' ? ' on' : '')} onClick={() => setView('list')}>☰ List</button>
               <button className={'btn seg' + (view === 'tiles' ? ' on' : '')} onClick={() => (setView('tiles'), setTileOpen(false))}>▦ Tiles</button>
+              <button className={'btn seg' + (view === 'schedule' ? ' on' : '')} onClick={() => setView('schedule')}>📅 Schedule</button>
             </div>
-            <div className="ro-filters">
+            {view !== 'schedule' && <div className="ro-filters">
               <button className={'ro-chip' + (filter === 'all' ? ' on' : '')} onClick={() => setFilter('all')}>
                 All teams ({tour.teams.length})
               </button>
@@ -160,14 +163,26 @@ export default function RostersScreen({ onBack, onTeamPage }: { onBack: () => vo
                   {b.name} ({b.teamIds.length})
                 </button>
               ))}
-            </div>
+            </div>}
             <span className="spacer" />
-            <button className="btn" onClick={() => setPasting(true)}>📋 Paste from PBLeagues</button>
-            <button className="btn" onClick={() => setBracketsOpen(true)}>Brackets</button>
-            <button className="btn blue" onClick={addTeam} disabled={tour.teams.length >= MAX_TEAMS}>+ Team</button>
+            {view === 'schedule' ? (
+              <>
+                <button className="btn" onClick={() => setPastingGames(true)} disabled={!tour.teams.length}>📋 Paste schedule from PBLeagues</button>
+                <button className="btn" onClick={() => setBracketsOpen(true)}>Brackets</button>
+                <button className="btn blue" onClick={() => saveTour({ ...tour, games: [...(tour.games ?? []), newGame(tour)] })} disabled={tour.teams.length < 2}>+ Game</button>
+              </>
+            ) : (
+              <>
+                <button className="btn" onClick={() => setPasting(true)}>📋 Paste from PBLeagues</button>
+                <button className="btn" onClick={() => setBracketsOpen(true)}>Brackets</button>
+                <button className="btn blue" onClick={addTeam} disabled={tour.teams.length >= MAX_TEAMS}>+ Team</button>
+              </>
+            )}
           </div>
 
-          {tour.teams.length === 0 ? (
+          {view === 'schedule' && tour.teams.length > 0 ? (
+            <ScheduleEditor tour={tour} onTour={saveTour} onPaste={() => setPastingGames(true)} />
+          ) : tour.teams.length === 0 ? (
             <div className="empty">
               <p>No teams yet.</p>
               <p className="muted">Paste a team's roster page from pbleagues.com, or add a team and type it in. Up to {MAX_TEAMS} teams.</p>
@@ -227,6 +242,18 @@ export default function RostersScreen({ onBack, onTeamPage }: { onBack: () => vo
             setTeamId(null);
             setFilter('all');
             setCreating(false);
+          }}
+        />
+      )}
+
+      {pastingGames && tour && (
+        <SchedulePasteSheet
+          tour={tour}
+          onClose={() => setPastingGames(false)}
+          onDone={(next, msg) => {
+            saveTour(next);
+            setPastingGames(false);
+            flash(msg);
           }}
         />
       )}
@@ -307,7 +334,7 @@ interface TeamGame {
 /** One team's games, from its own side. */
 function gamesOf(tour: Tournament, teamId: string): TeamGame[] {
   const name = (id: string) => tour.teams.find((t) => t.id === id)?.name ?? 'Unknown team';
-  return (tour.games ?? [])
+  return playedGames(tour.games)
     .filter((g) => g.a === teamId || g.b === teamId)
     .map((g) => {
       const mine = g.a === teamId;

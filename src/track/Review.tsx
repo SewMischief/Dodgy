@@ -7,7 +7,8 @@ import { typeById, displayName } from '../lib/library';
 import { Toast } from '../components/Sheet';
 import FieldView, { useFit } from './FieldView';
 import type { Breakout, Match, Phase, Side, Tournament, TrackPrefs } from './types';
-import { PENALTY_LABEL, PHASES } from './types';
+import { PENALTY_LABEL, PHASES, playedGames } from './types';
+import ScheduleView from './ScheduleView';
 import { listMatches, loadBreakouts, loadMatches, loadTournaments, saveMatch } from './store';
 import { combineAll, type Combined } from './merge';
 import { computeStats, kd, lifeBeats, pct, teamIdOf, type Filter, type HeatPt, type PlayerRow } from './stats';
@@ -21,7 +22,7 @@ import { norm } from './badges';
 import TeamsGrid from './TeamsGrid';
 import './rosters.css';
 
-type Tab = 'teams' | 'results' | 'players' | 'team' | 'heat' | 'replay' | 'combine' | 'export';
+type Tab = 'teams' | 'results' | 'schedule' | 'players' | 'team' | 'heat' | 'replay' | 'combine' | 'export';
 type HeatKind = 'breakout' | 'looking' | 'shootingFrom' | 'shotAt';
 const HEAT_LABEL: Record<HeatKind, string> = {
   breakout: 'Where they go off the break',
@@ -197,6 +198,7 @@ export default function Review({ library, prefs, startMatch, startTab, onBack, g
           [
             ['teams', 'Teams'],
             ['results', 'Results'],
+            ['schedule', 'Schedule'],
             ['players', 'Players'],
             ['team', 'Team'],
             ['heat', 'Heat maps'],
@@ -213,6 +215,7 @@ export default function Review({ library, prefs, startMatch, startTab, onBack, g
 
       <div className="review-body">
         {tab === 'teams' && <TeamsGrid tours={tours} tourId={tourId} matches={combined.map((c) => c.match)} onOpen={openTeam} />}
+        {tab === 'schedule' && <ScheduleView tours={tour ? [tour] : tours} />}
         {tab === 'results' && <Results tours={tour ? [tour] : tours} teamId={teamId} onTeam={(id) => { setTeamId(id); setPlayerId(''); }} />}
         {tab === 'players' && playerId && stats.players[0] && (
           <PlayerProfile
@@ -651,7 +654,7 @@ interface ResultRow {
 /** Standings and game scores from the final scores loaded with a tournament (not from tracked points). */
 function Results({ tours, teamId, onTeam }: { tours: Tournament[]; teamId: string; onTeam: (id: string) => void }) {
   const [sort, setSort] = useState<'pct' | 'diff' | 'pf' | 'bracket'>('pct');
-  const withGames = tours.filter((t) => t.games?.length);
+  const withGames = tours.filter((t) => playedGames(t.games).length);
   if (!withGames.length) {
     return <p className="muted pad">No final scores loaded for this tournament. Results come from the scores that came with it (like World Cup 2021 and 2026); tracked matches show under Players and Team.</p>;
   }
@@ -669,7 +672,7 @@ function ResultsFor({ tour, label, teamId, onTeam, sort, setSort }: { tour: Tour
     const prelim = (tour.brackets ?? []).filter((b) => b.kind === 'prelim');
     const m = new Map<string, ResultRow>();
     for (const t of tour.teams) m.set(t.id, { id: t.id, name: t.name, ours: t.ours, bracket: prelim.find((b) => b.teamIds.includes(t.id))?.name.replace(/^Bracket /, '') ?? '', played: 0, won: 0, lost: 0, tied: 0, pf: 0, pa: 0 });
-    for (const g of tour.games ?? []) {
+    for (const g of playedGames(tour.games)) {
       for (const [id, us, them] of [[g.a, g.sa, g.sb], [g.b, g.sb, g.sa]] as Array<[string, number, number]>) {
         const r = m.get(id);
         if (!r) continue;
@@ -688,7 +691,7 @@ function ResultsFor({ tour, label, teamId, onTeam, sort, setSort }: { tour: Tour
     sort === 'bracket' ? a.bracket.localeCompare(b.bracket) || pct(b) - pct(a) : sort === 'diff' ? b.pf - b.pa - (a.pf - a.pa) : sort === 'pf' ? b.pf - a.pf : pct(b) - pct(a) || b.pf - b.pa - (a.pf - a.pa),
   );
   const name = (id: string) => tour.teams.find((t) => t.id === id)?.name ?? 'Unknown team';
-  const mine = (tour.games ?? []).filter((g) => g.a === teamId || g.b === teamId);
+  const mine = playedGames(tour.games).filter((g) => g.a === teamId || g.b === teamId);
   const picked = tour.teams.find((t) => t.id === teamId);
   const th = (k: typeof sort, text: string) => (
     <th>
@@ -698,7 +701,7 @@ function ResultsFor({ tour, label, teamId, onTeam, sort, setSort }: { tour: Tour
   return (
     <div className="results">
       {label && <h3>{label}</h3>}
-      <p className="muted small">From the final scores loaded with this tournament ({(tour.games ?? []).length} games). Points are game points won and lost.</p>
+      <p className="muted small">From the final scores loaded with this tournament ({playedGames(tour.games).length} games). Points are game points won and lost.</p>
       {picked && mine.length > 0 && (
         <div className="results-team">
           <h3>{picked.name}</h3>

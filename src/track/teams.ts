@@ -93,7 +93,7 @@ export function teamDirectory(tours: Tournament[], matches: Match[]): TeamEntry[
       e.home ||= team.home;
       e.seen.push({ tour, team });
       (tour.games ?? []).forEach((g, index) => {
-        if (g.a !== team.id && g.b !== team.id) return;
+        if (g.upcoming || (g.a !== team.id && g.b !== team.id)) return;
         const mine = g.a === team.id;
         const opp = tName(mine ? g.b : g.a);
         const us = mine ? g.sa : g.sb;
