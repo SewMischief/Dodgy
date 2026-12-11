@@ -99,7 +99,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: 'btn:Study', name: 'Study', text: 'Look only. Walk the field with all the layers, in 2D or 3D.' },
       { find: 'btn:Track', name: 'Track', text: 'Track points live, for us and other teams.' },
       { find: 'btn:Stats', name: 'Stats', text: 'Heat maps, K/D, results, schedule and team pages. Open any time.' },
-      { find: '.menu-posters', name: 'Themes', text: 'Tap a poster to change the look of the whole app.' },
+      { find: '.theme-corner', name: 'Themes', text: 'Tap a square to change the look of the whole app. The one in use glows blue.' },
     ],
   },
 
@@ -469,7 +469,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
 /** First-time setup, one walk-through per section. Short steps, in order. */
 export const SETUP: Record<GuideSection, string[]> = {
   home: [
-    'Pick a theme from the posters at the bottom of the home page.',
+    'Pick a theme from the squares in the top right of the home page.',
     'Build: make the layout and set every bunker.',
     'Build › Rosters: add the tournament, the teams and the schedule.',
     'Plan: add zones, names, lanes, bounces and breakouts.',

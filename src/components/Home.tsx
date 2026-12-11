@@ -20,7 +20,7 @@ const TILES: { id: Section; icon: HomeIcon; title: string; sub: string}[] = [
 ];
 
 
-/** The home page: big buttons in the order the team works, and the themes as posters along the bottom. */
+/** The home page: big buttons in the order the team works; logo, Sync, ? and Rules top left; themes top right. */
 export default function Home({ onSection, onRules, settings, onSettings }: { onSection: (s: Section) => void; onRules: () => void; settings: Settings; onSettings: (p: Partial<Settings>) => void }) {
   const [syncing, setSyncing] = useState(false);
   const [askCode, setAskCode] = useState(false);
@@ -72,6 +72,21 @@ export default function Home({ onSection, onRules, settings, onSettings }: { onS
           </button>
         </div>
         <PageTools page="home" noTheme />
+        {/* Upper right: one square per theme, same size as the logo. */}
+        <div className="theme-corner" role="group" aria-label="Themes">
+          {LOOKS.map((l) => (
+            <button
+              key={l.id}
+              className={'btn big-sq theme-sq' + (l.id === cur ? ' on' : '')}
+              onClick={() => setTheme(l.id)}
+              aria-label={l.name + ' theme' + (l.id === cur ? ' (in use)' : '')}
+              style={{ background: `linear-gradient(135deg, ${l.body} 0 50%, ${l.cap} 50% 100%)` }}
+            >
+              <span className="theme-sq-icon" aria-hidden>{l.id === 'standard' ? '🏟️' : l.icon}</span>
+              <span className="theme-sq-name">{l.name}</span>
+            </button>
+          ))}
+        </div>
       </header>
 
       <div className="menu-main">
@@ -86,17 +101,6 @@ export default function Home({ onSection, onRules, settings, onSettings }: { onS
         ))}
       </div>
 
-      <section className="menu-shelf" aria-label="Themes">
-        <h2>Themes</h2>
-        <div className="menu-posters">
-          {LOOKS.map((l) => (
-            <button key={l.id} className={'poster' + (l.id === cur ? ' on' : '')} onClick={() => setTheme(l.id)} aria-label={l.name + ' theme' + (l.id === cur ? ' (now showing)' : '')}>
-              <img src={import.meta.env.BASE_URL + 'posters/' + l.id + '.jpg'} alt="" />
-              {l.id === cur && <span className="poster-now">NOW SHOWING</span>}
-            </button>
-          ))}
-        </div>
-      </section>
 
       {askCode && (
         <Sheet title="Sync with the team" onClose={() => setAskCode(false)}>
