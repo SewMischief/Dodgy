@@ -3,7 +3,8 @@ import type { Layout, LayoutNote, NoteAuthor } from '../lib/types';
 import { newId } from '../lib/store';
 import { mergeNotes, notesFile, notesFromText, shareFiles } from '../lib/share';
 import { Sheet } from './Sheet';
-import { STATUS_TEXT, cleanTeamCode, makeTeamCode, onlineReady, teamCodeOk, type SyncStatus } from '../lib/teamSync';
+import TeamCodeBox from './TeamCodeBox';
+import { STATUS_TEXT, onlineReady, teamCodeOk, type SyncStatus } from '../lib/teamSync';
 
 /** The tiny "who wrote it" tag: initials plus #number for players, initials plus Staff for staff. */
 export function authorTag(by?: NoteAuthor): string {
@@ -37,7 +38,6 @@ export default function NotesSheet({ layout, me, onMe, onNotes, onClose, flash, 
   const [askWho, setAskWho] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const [codeOpen, setCodeOpen] = useState(false);
-  const [code, setCode] = useState(team ?? '');
   const live = online && teamCodeOk(team);
   const whoOk = !!who.initials.trim() && (who.staff || !!who.number?.trim());
 
@@ -169,32 +169,20 @@ export default function NotesSheet({ layout, me, onMe, onNotes, onClose, flash, 
         {onlineReady() && !codeOpen && teamCodeOk(team) && (
           <div className="row gap-s wrap">
             <span className="small">Team code: <b className="team-code">{team}</b></span>
-            <button className="btn ghost small" onClick={() => { setCode(team ?? ''); setCodeOpen(true); }}>Change</button>
+            <button className="btn ghost small" onClick={() => setCodeOpen(true)}>Change</button>
           </div>
         )}
         {onlineReady() && codeOpen && (
-          <div className="who-box">
-            <p className="small">Everyone on the team types the same team code. Make one here, then read it out to the others.</p>
-            <div className="row gap-s wrap">
-              <input className="text-input team-code-input" placeholder="Team code" autoCapitalize="none" autoCorrect="off" value={code} onChange={(e) => setCode(cleanTeamCode(e.target.value))} />
-              <button className="btn" onClick={() => setCode(makeTeamCode())}>Make a new code</button>
-            </div>
-            <div className="row gap-s">
-              <button
-                className="btn primary"
-                disabled={!teamCodeOk(code)}
-                onClick={() => {
-                  onOnline(true, cleanTeamCode(code));
-                  setCodeOpen(false);
-                  flash('Online is on. Team notes sync by themselves.');
-                }}
-              >
-                Use this code and go online
-              </button>
-              <button className="btn" onClick={() => setCodeOpen(false)}>Back</button>
-            </div>
-            {!teamCodeOk(code) && code && <p className="muted small">At least 8 letters or numbers.</p>}
-          </div>
+          <TeamCodeBox
+            team={team}
+            action="Use this code and go online"
+            onBack={() => setCodeOpen(false)}
+            onUse={(c) => {
+              onOnline(true, c);
+              setCodeOpen(false);
+              flash('Online is on. Team notes sync by themselves.');
+            }}
+          />
         )}
       </div>
       <p className="muted small">
