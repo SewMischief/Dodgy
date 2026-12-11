@@ -15,8 +15,8 @@ export const marksOf = (l: Layout) => l.marks ?? [];
 /** Shown unless turned off: zones, dead zones and bunker names in the field walks. */
 export const shows = (s: Settings, what: 'zones' | 'dead' | 'names') => s.show?.[what] !== false;
 
-/** Lob arcs rise this far above the straight line between gun and landing (Goldy: always 10 ft for now). */
-export const LOB_RISE = 10;
+/** Lob arcs top out this high above the ground, then drop back down (Goldy: 10 ft for now). */
+export const LOB_PEAK = 10;
 export const GUN_HEIGHT = 4;
 
 /** Heights of a mark's points: saved ones, or defaults by layer. */

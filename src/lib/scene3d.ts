@@ -5,7 +5,7 @@ import { modelGeometry } from './models3d';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { look } from './look';
 import type { BunkerType, Layout, Mark, MarkLayer, Orientation, PlacedBunker, SunSpot, Zone } from './types';
-import { LOB_RISE, layerInfo, markHeights } from './marks';
+import { LOB_PEAK, layerInfo, markHeights } from './marks';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
 import { NXL_BLUE, NXL_RED, palette, sideProfile, trianglePts, typeById } from './library';
 
@@ -805,11 +805,13 @@ function markObject(m: Mark): THREE.Group {
   if (pts.length < 2) return g;
   let path: THREE.Curve<THREE.Vector3>;
   if (m.layer === 'lane' && pts.length === 2) {
-    // A lob: rises about 10 ft above the straight line, then drops onto the landing spot.
+    // A lob: the ball tops out 10 ft above the ground, then drops onto the landing spot.
     const a = pts[0], b = pts[1];
     const mid = a.clone().add(b).multiplyScalar(0.5);
     const c = mid.clone();
-    c.y = 2 * (Math.max(a.y, b.y) + LOB_RISE) - (a.y + b.y) / 2;
+    const peak = Math.max(LOB_PEAK, Math.max(a.y, b.y) + 0.5);
+    // Quadratic curve: its middle sits at (a + 2c + b) / 4, so this puts the top at the peak height.
+    c.y = 2 * peak - (a.y + b.y) / 2;
     path = new THREE.QuadraticBezierCurve3(a, c, b);
   } else path = m.layer === 'breakout' && pts.length > 2 ? new THREE.CatmullRomCurve3(pts, false, 'centripetal') : polyCurve(pts);
   const radius = m.layer === 'breakout' ? 0.35 : 0.12;
