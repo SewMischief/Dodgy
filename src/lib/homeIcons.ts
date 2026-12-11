@@ -12,8 +12,8 @@ type Pal = {
 };
 const P: Record<string, Pal> = {
  standard:{line:'#2b3a55',frame:'#5aa2ff',paper:'#eef3fa',grid:'#d3deec',tri:'#dbe8ff',triLine:'#1f6fd1',can:'#f7c6c8',canLine:'#d71f26',cap:'#1f6fd1',spot:'#d71f26',arrow:'#7a5a3a',ruler:'#fbf3e4',rulerLine:'#7a5a3a',capF:'#cfe0f7',third:'#fbf3e4',thirdLine:'#b9862f',maroon:'#7d2233'},
- cozy:{line:'#8a5a44',paper:'#fbf1e2',grid:'#ecd9bf',tri:'#e3f0f8',triLine:'#5b97c0',can:'#fbd3c8',canLine:'#ec7b62',cap:'#78b4dc',spot:'#ec7b62',arrow:'#8a5a44',ruler:'#ffe3a3',rulerLine:'#b07a3a',capF:'#e3f0f8',third:'#fff3cf',thirdLine:'#c99a3e',maroon:'#7d2233'},
- woodsy:{line:'#2f6b4f',frame:'#e8a25a',paper:'#f6efdc',grid:'#e2d8bd',tri:'#dcebdf',triLine:'#2f6b4f',can:'#f3cdb8',canLine:'#c8643a',cap:'#2f6b4f',spot:'#c8643a',arrow:'#7a5a3a',ruler:'#e7c48d',rulerLine:'#b9772f',capF:'#dcebdf',third:'#f3e3c0',thirdLine:'#b9772f',maroon:'#6d1f2c'},
+ cozy:{line:'#6b5446',paper:'#faf6ef',grid:'#e8dfd0',tri:'#e4e9ee',triLine:'#5d7489',can:'#efd6cb',canLine:'#b5654a',cap:'#5d7489',spot:'#b5654a',arrow:'#6b5446',ruler:'#eedcb8',rulerLine:'#9a7a4a',capF:'#e4e9ee',third:'#f3ead6',thirdLine:'#9a7a4a',maroon:'#6a2a30'},
+ woodsy:{line:'#3a3128',frame:'#b8925a',paper:'#efe7d6',grid:'#ddd2bc',tri:'#dfe4d8',triLine:'#3f5a49',can:'#e6cdbd',canLine:'#9a5b3e',cap:'#3f5a49',spot:'#9a5b3e',arrow:'#6b5640',ruler:'#e2cfa8',rulerLine:'#8a6c40',capF:'#dfe4d8',third:'#ece0c6',thirdLine:'#8a6c40',maroon:'#5e2a2a'},
  blaze:{line:'#2a2a2a',frame:'#c8672f',paper:'#f2eee9',grid:'#ddd6cd',tri:'#ffffff',triLine:'#2a2a2a',can:'#f1cdb6',canLine:'#c8672f',cap:'#2a2a2a',spot:'#c8672f',arrow:'#c8672f',ruler:'#e9d6c6',rulerLine:'#c8672f',capF:'#e4e0db',third:'#e9d6c6',thirdLine:'#8a6a4a',maroon:'#6d1a2a'},
 };
 
