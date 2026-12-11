@@ -94,6 +94,13 @@ export interface EventInfo {
   notes?: string;
 }
 
+export interface LayoutNote {
+  id: string;
+  text: string;
+  at: number;
+  done?: boolean;
+}
+
 export interface Layout {
   id: string;
   name: string; // tournament / layout name
@@ -105,6 +112,8 @@ export interface Layout {
   /** Field walk layers: bounce shots, shooting lanes and breakouts. */
   marks?: Mark[];
   event?: EventInfo;
+  /** Quick ideas jotted down while studying, read later in Plan. */
+  notes?: LayoutNote[];
   /** Air level for all bunkers (-1 soft to 1 full, 0 normal). */
   air?: number;
 }

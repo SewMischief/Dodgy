@@ -28,6 +28,11 @@ interface Props {
   onAddMark?: (m: Mark) => void;
   /** Saves a mark whose point was dragged (final = finger lifted). */
   onUpdateMark?: (m: Mark, final: boolean) => void;
+  /** Study: view only, with the player. Plan (default): layers editable, no player. */
+  study?: boolean;
+  onStudy?: (on: boolean) => void;
+  /** Opens the quick note box (Study). */
+  onNote?: () => void;
 }
 
 const BIRDS_EYE_HEIGHT = 150;
@@ -41,8 +46,8 @@ const MAX_ZOOM = 10;
 // Full push on the stick crosses the whole 150 ft field in 4 seconds; a small push creeps.
 const SPEED = FIELD_LENGTH / 4;
 
-export default function View3D({ layout, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark }: Props) {
-  const [layersOpen, setLayersOpen] = useState(false);
+export default function View3D({ layout, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, study = false, onStudy, onNote }: Props) {
+  const [layersOpen, setLayersOpen] = useState(study);
   const marksRef = useRef<Mark[]>([]);
   marksRef.current = layout.marks ?? [];
   const updateRef = useRef(onUpdateMark);
@@ -174,6 +179,13 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       setPerson({ ...person, shown: true });
     }
   };
+
+  // Plan has no player: hide it when switching over. The camera stays exactly where it was.
+  useEffect(() => {
+    if (!study && person.shown) toggleFigure();
+    if (study) setLayersOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [study]);
 
   useEffect(() => {
     const host = hostRef.current!;
@@ -731,11 +743,14 @@ export default function View3D({ layout, library, start, settings, onSettings, o
 
       <div className="v3-top">
         <HomeButton />
+        <span className={'section-tag' + (study ? ' study' : ' walk')}>{study ? 'Study' : 'Plan'}</span>
         <span className="v3-title">{layout.name}</span>
-        <button className={'btn toggle' + (layersOpen ? ' on' : '')} onClick={() => setLayersOpen(!layersOpen)}>
-          <span className="dot" />
-          Layers
-        </button>
+        {!study && (
+          <button className={'btn toggle' + (layersOpen ? ' on' : '')} onClick={() => setLayersOpen(!layersOpen)}>
+            <span className="dot" />
+            Layers
+          </button>
+        )}
         <button className={'btn toggle' + (birdsEye ? ' on' : '')} onClick={toggleBirdsEye}>
           <span className="dot" />
           Bird's-eye
@@ -767,6 +782,14 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           <span className="dot" />
           Shadows
         </button>
+        {study ? (
+          <>
+            <button className="btn note-btn" onClick={onNote}>📝 Note</button>
+            <button className="btn primary" onClick={() => onStudy?.(false)}>✎ Plan (edit)</button>
+          </>
+        ) : (
+          <button className="btn" onClick={() => onStudy?.(true)}>👁 Study</button>
+        )}
         <PageTools page="3d" compact />
       </div>
 
@@ -806,7 +829,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       )}
       <canvas ref={miniRef} className="minimap" />
       {sunOpen && <SunPanel spot={settings.sun} onChange={(sun) => onSettings({ sun })} onClose={() => setSunOpen(false)} />}
-      <PlayerMenu
+      {study && <PlayerMenu
         style={settings.playerMenu ?? 'bubble'}
         pos={settings.playerMenuPos}
         onStyle={(st) => onSettings({ playerMenu: st })}
@@ -827,7 +850,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
             {person.shown ? 'Hide player' : 'Show player'}
           </button>
         </div>
-      </PlayerMenu>
+      </PlayerMenu>}
       <DimSwitch
         is3d
         onChange={() => {
@@ -835,8 +858,9 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           onClose();
         }}
       />
-      <div className="v3-layers">
-        {layersOpen && LAYERS.map((l) => (
+      <div className={'v3-layers' + (study ? ' study' : '')}>
+        {study && <span className="study-head">Layers</span>}
+        {(study || layersOpen) && LAYERS.map((l) => (
           <div key={l.id} className="v3-layer">
             <button className={'btn toggle' + (shown[l.id] ? ' on' : '')} onClick={() => toggleLayer(l.id)} aria-pressed={!!shown[l.id]}>
               <span className="dot" style={shown[l.id] ? { background: l.color } : undefined} />
@@ -849,7 +873,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
             )}
           </div>
         ))}
-        {layersOpen && (
+        {(study || layersOpen) && (
           <div className="v3-layer v3-show">
             {(
               [
