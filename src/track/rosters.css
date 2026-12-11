@@ -158,6 +158,7 @@
 .tp-player-name { font-weight: 600; }
 .tp-player > div { flex: 1; min-width: 0; }
 .tp-hero .btn .ro-badge { border-radius: 7px; margin-right: 6px; vertical-align: middle; }
+<<<<<<< HEAD
 
 /* Schedule and brackets (Build › Rosters › Schedule, and locked in Stats). */
 .sc-wrap { display: flex; flex-direction: column; gap: 6px; padding-bottom: 30px; }
@@ -199,3 +200,19 @@ select.sc-in { border-style: solid; background: var(--panel-2); }
   .sc-game .sc-field, .sc-game .ro-tag { display: none; }
   .sc-game.edit { grid-template-columns: 84px 72px 1fr 1fr 44px; }
 }
+=======
+.tp-mode { font-size: 13px; font-weight: 800; padding: 6px 10px; border-radius: 10px; background: var(--panel-2); color: var(--muted); white-space: nowrap; }
+.tp-mode.edit { color: var(--text); background: color-mix(in srgb, var(--accent) 25%, var(--panel-2)); }
+.tp-edit-btn { margin-left: 10px; vertical-align: middle; font-size: 13px; min-height: 36px; }
+.tp-older { margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.tp-older summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 52px; padding: 0 14px; cursor: pointer; font-weight: 700; list-style: none; }
+.tp-older summary::before { content: '▸'; margin-right: 4px; color: var(--muted); }
+.tp-older[open] summary::before { content: '▾'; }
+.tp-older summary > span:first-of-type { flex: 1; }
+.tp-older .ro-games { padding: 0 10px 10px; }
+.tp-score-edit { display: inline-flex; align-items: center; gap: 6px; }
+.tp-score-edit input { width: 48px; min-height: 40px; text-align: center; font-size: 17px; border-radius: 8px; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); }
+.tp-photo-wrap { display: grid; justify-items: center; gap: 2px; }
+.tp-num-in { width: 70px; }
+.tp-col .ro-people { margin-top: 8px; }
+>>>>>>> origin/main
