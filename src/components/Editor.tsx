@@ -12,6 +12,7 @@ import BunkerIcon from './BunkerIcon';
 import { Sheet, TextPrompt, Toast } from './Sheet';
 import SunPanel, { sunOf } from './SunPanel';
 import DimSwitch from './DimSwitch';
+import NotesSheet from './NotesSheet';
 import { heights2D } from '../lib/bounce';
 
 const View3D = lazy(() => import('./View3D'));
@@ -53,7 +54,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [toast, setToast] = useState<string | null>(null);
   const [prompt, setPrompt] = useState<null | { kind: 'rename' } | { kind: 'zoneName'; points: number[] } | { kind: 'renameZone'; id: string } | { kind: 'markName'; id: string }>(null);
   const [menu, setMenu] = useState<null | 'more' | 'share' | 'layers' | 'event' | 'export' | 'note' | 'notes'>(null);
-  const [noteText, setNoteText] = useState('');
   const notes = layout?.notes ?? [];
   const openNotes = notes.filter((n) => !n.done).length;
   const [view3d, setView3d] = useState<null | { x: number; y: number }>(null);
@@ -347,7 +347,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           <button className="title-btn" onClick={() => !study && setPrompt({ kind: 'rename' })} title="Rename">
             {layout.name}
           </button>
-          {inWalk && !study && notes.length > 0 && (
+          {inWalk && !study && (
             <button className={'btn notes-chip' + (openNotes ? ' has' : '')} onClick={() => setMenu('notes')}>📝 Notes {openNotes > 0 && <b>{openNotes}</b>}</button>
           )}
         </div>
@@ -365,7 +365,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               <Toggle on={!!sight} label="Sightlines" onClick={() => setSight(sight ? null : { x: 22, y: 60 })} />
               <Toggle on={sunOpen || !!settings.sunShadows2d} label="☀️ Sun" onClick={() => setSunOpen(!sunOpen)} />
               <button className="btn" onClick={() => void exportPicture()}>📷 Picture</button>
-              <button className="btn note-btn" onClick={() => { setNoteText(''); setMenu('note'); }}>📝 Note</button>
+              <button className="btn note-btn" onClick={() => setMenu('notes')}>📝 Notes {openNotes > 0 && <b>{openNotes}</b>}</button>
               <button className="btn primary" onClick={() => { setSelected(null); onStudy?.(false); }}>✎ Plan (edit)</button>
             </>
           ) : inWalk ? (
@@ -751,43 +751,15 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       )}
 
 
-      {menu === 'note' && (
-        <Sheet title="Quick note" onClose={() => setMenu(null)}>
-          <p className="muted small">Jot the idea down. It waits for you in Plan, and you stay right where you are.</p>
-          <textarea className="text-input note-input" rows={4} autoFocus placeholder="e.g. Try a lane from the snake 50 to the Dorito" value={noteText} onChange={(e) => setNoteText(e.target.value)} />
-          <div className="row gap-s">
-            <button
-              className="btn primary"
-              disabled={!noteText.trim()}
-              onClick={() => {
-                const n = { id: newId(), text: noteText.trim(), at: Date.now() };
-                commit((l) => ({ ...l, notes: [...(l.notes ?? []), n] }));
-                setMenu(null);
-                flash('Note saved for Plan');
-              }}
-            >
-              Save note
-            </button>
-            <button className="btn" onClick={() => setMenu(null)}>Cancel</button>
-          </div>
-        </Sheet>
-      )}
-
-      {menu === 'notes' && (
-        <Sheet title="Notes from Study" onClose={() => setMenu(null)}>
-          <div className="menu-list">
-            {notes.map((n) => (
-              <div key={n.id} className={'note-row' + (n.done ? ' done' : '')}>
-                <button className={'btn toggle small' + (n.done ? ' on' : '')} onClick={() => commit((l) => ({ ...l, notes: (l.notes ?? []).map((x) => (x.id === n.id ? { ...x, done: !x.done } : x)) }))} aria-label="Done">
-                  <span className="dot" />
-                </button>
-                <span className="note-text">{n.text}</span>
-                <span className="muted small">{new Date(n.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
-                <button className="btn ghost danger-text small" onClick={() => commit((l) => ({ ...l, notes: (l.notes ?? []).filter((x) => x.id !== n.id) }))}>Delete</button>
-              </div>
-            ))}
-          </div>
-        </Sheet>
+      {(menu === 'note' || menu === 'notes') && (
+        <NotesSheet
+          layout={layout}
+          me={settings.me}
+          onMe={(me) => onSettings({ me })}
+          onNotes={(fn) => commit((l) => ({ ...l, notes: fn(l.notes ?? []) }))}
+          onClose={() => setMenu(null)}
+          flash={flash}
+        />
       )}
 
       {menu === 'more' && (
@@ -854,7 +826,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onClose={() => setView3d(null)}
             study={study}
             onStudy={(on) => onStudy?.(on)}
-            onNote={() => { setNoteText(''); setMenu('note'); }}
+            onNote={() => setMenu('notes')}
+            noteCount={openNotes}
             onAddMark={study ? undefined : (m) => commit((l) => ({ ...l, marks: [...(l.marks ?? []), m] }))}
             onUpdateMark={study ? undefined : (m, final) => {
               const fn = (l: Layout) => ({ ...l, marks: marksOf(l).map((x) => (x.id === m.id ? m : x)) });

@@ -662,3 +662,11 @@ html .stick-knob::after { content: none !important; }
 .v3-layers.study { width: max-content; }
 .v3-layers.study .v3-show { display: grid; gap: 6px; }
 .v3-layers.study .btn { justify-content: flex-start; }
+.btn.note-btn b { background: #3a2e00; color: #ffe58a; border-radius: 10px; padding: 0 7px; margin-left: 4px; }
+.notes-list { max-height: 40vh; overflow-y: auto; margin: 12px 0; }
+.note-tag { font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: var(--panel-2); color: var(--muted, #9ab); white-space: nowrap; }
+.note-tag.team { background: #5cb8ff22; color: #5cb8ff; }
+.who-box { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; }
+.who-initials { width: 90px; } .who-number { width: 110px; }
+.row.wrap { flex-wrap: wrap; }
+.notes-share { margin-top: 6px; }

@@ -1,4 +1,4 @@
-import type { Layout, PlacedBunker } from './types';
+import type { Layout, LayoutNote, PlacedBunker } from './types';
 import { migrateBunkers } from './library';
 import { newId } from './store';
 
@@ -7,7 +7,7 @@ import { newId } from './store';
 const PREFIX = 'DODGY1:';
 
 function payload(l: Layout) {
-  return { v: 1, name: l.name, event: l.event, bunkers: l.bunkers, zones: l.zones, marks: l.marks ?? [] };
+  return { v: 1, name: l.name, event: l.event, bunkers: l.bunkers, zones: l.zones, marks: l.marks ?? [], notes: (l.notes ?? []).filter((n) => n.team) };
 }
 
 export function layoutToCode(l: Layout): string {
@@ -38,6 +38,7 @@ export function codeToLayout(text: string): Layout {
     bunkers: migrateBunkers({ bunkers: data.bunkers as PlacedBunker[] }).bunkers,
     zones: Array.isArray(data.zones) ? data.zones : [],
     marks: Array.isArray(data.marks) ? data.marks : [],
+    notes: Array.isArray(data.notes) ? (data.notes as LayoutNote[]).filter((n) => n && n.team && typeof n.text === 'string') : [],
     event: data.event && typeof data.event === 'object' ? data.event : undefined,
   };
 }
@@ -80,4 +81,28 @@ export async function shareLayoutFile(l: Layout): Promise<'shared' | 'downloaded
 export async function dataUrlToFile(url: string, name: string): Promise<File> {
   const blob = await (await fetch(url)).blob();
   return new File([blob], name, { type: blob.type || 'image/png' });
+}
+
+// Team notes on their own: a small file sent with AirDrop, Messages or Files. No servers.
+const NOTES_KIND = 'dodgy-notes';
+
+export function notesFile(l: Layout): File {
+  const notes = (l.notes ?? []).filter((n) => n.team);
+  const body = { v: 1, kind: NOTES_KIND, layout: l.name, notes };
+  return new File([JSON.stringify(body, null, 2)], safeFileName(l.name) + '-team-notes.dodgy.json', { type: 'application/json' });
+}
+
+/** Reads a team notes file, or the team notes inside a shared layout file. */
+export function notesFromText(text: string): LayoutNote[] {
+  const data = JSON.parse(text);
+  const list = Array.isArray(data?.notes) ? data.notes : null;
+  if (!list) throw new Error('No team notes in that file.');
+  return (list as LayoutNote[]).filter((n) => n && typeof n.id === 'string' && typeof n.text === 'string').map((n) => ({ ...n, team: true }));
+}
+
+/** Adds notes that aren't here yet (matched by id) and keeps everything already here. */
+export function mergeNotes(mine: LayoutNote[], incoming: LayoutNote[]): { notes: LayoutNote[]; added: number } {
+  const have = new Set(mine.map((n) => n.id));
+  const fresh = incoming.filter((n) => !have.has(n.id));
+  return { notes: [...mine, ...fresh].sort((a, b) => a.at - b.at), added: fresh.length };
 }

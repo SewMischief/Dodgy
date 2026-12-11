@@ -33,6 +33,7 @@ interface Props {
   onStudy?: (on: boolean) => void;
   /** Opens the quick note box (Study). */
   onNote?: () => void;
+  noteCount?: number;
 }
 
 const BIRDS_EYE_HEIGHT = 150;
@@ -46,7 +47,7 @@ const MAX_ZOOM = 10;
 // Full push on the stick crosses the whole 150 ft field in 4 seconds; a small push creeps.
 const SPEED = FIELD_LENGTH / 4;
 
-export default function View3D({ layout, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, study = false, onStudy, onNote }: Props) {
+export default function View3D({ layout, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, study = false, onStudy, onNote, noteCount = 0 }: Props) {
   const [layersOpen, setLayersOpen] = useState(study);
   const marksRef = useRef<Mark[]>([]);
   marksRef.current = layout.marks ?? [];
@@ -784,7 +785,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         </button>
         {study ? (
           <>
-            <button className="btn note-btn" onClick={onNote}>📝 Note</button>
+            <button className="btn note-btn" onClick={onNote}>📝 Notes {noteCount > 0 && <b>{noteCount}</b>}</button>
             <button className="btn primary" onClick={() => onStudy?.(false)}>✎ Plan (edit)</button>
           </>
         ) : (
