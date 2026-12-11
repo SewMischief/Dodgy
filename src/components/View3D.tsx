@@ -808,6 +808,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
 
       <div className="v3-top">
         <HomeButton />
+        <PageTools page={study ? 'study-3d' : build ? 'build-3d' : 'plan-3d'} corner />
         <span className={'section-tag' + (study ? ' study' : build ? '' : ' walk')}>{study ? 'Study' : build ? 'Build' : 'Plan'}</span>
         <span className="v3-title">{layout.name}</span>
         {!study && !build && (
@@ -855,7 +856,6 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         ) : build ? null : (
           <button className="btn" onClick={() => onStudy?.(true)}>👁 Study</button>
         )}
-        <PageTools page={study ? 'study-3d' : build ? 'build-3d' : 'plan-3d'} />
       </div>
 
       <div
