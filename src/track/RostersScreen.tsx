@@ -9,6 +9,7 @@ import { POSITIONS, type Bracket, type Player, type Team, type Tournament } from
 import './track.css';
 import './rosters.css';
 import { Avatar, TeamBadge, norm } from './badges';
+import { HandPicker, People, PhotoButton, PlayerSheet, PositionPicker } from './rosterParts';
 
 /**
  * Build › Rosters. Coaches set up every team before the tournament (divisions can have any number of teams), so nobody
@@ -21,55 +22,9 @@ const K_VIEW = 'dodgy:rosters:view';
 
 type View = 'list' | 'tiles';
 
-/** Shrinks a picked photo so 24 rosters still fit easily on the iPad. */
-function readPhoto(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      const s = 192;
-      const c = document.createElement('canvas');
-      c.width = s;
-      c.height = s;
-      const ctx = c.getContext('2d');
-      if (!ctx) return reject(new Error('no canvas'));
-      // Square crop from the middle (a bit high, where faces usually are).
-      const side = Math.min(img.width, img.height);
-      const sx = (img.width - side) / 2;
-      const sy = Math.max(0, (img.height - side) * 0.3);
-      ctx.drawImage(img, sx, sy, side, side, 0, 0, s, s);
-      URL.revokeObjectURL(url);
-      resolve(c.toDataURL('image/jpeg', 0.82));
-    };
-    img.onerror = () => reject(new Error('Could not open that picture.'));
-    img.src = url;
-  });
-}
-
-function PhotoButton({ p, size, onPhoto }: { p: Player; size: number; onPhoto: (url: string) => void }) {
-  const ref = useRef<HTMLInputElement>(null);
-  return (
-    <button className="ro-photo" onClick={() => ref.current?.click()} aria-label={`Photo of ${p.name || 'player'}`}>
-      <Avatar p={p} size={size} />
-      <span className="ro-cam" aria-hidden="true">📷</span>
-      <input
-        ref={ref}
-        type="file"
-        accept="image/*"
-        hidden
-        onChange={async (e) => {
-          const f = e.target.files?.[0];
-          e.target.value = '';
-          if (f) onPhoto(await readPhoto(f));
-        }}
-      />
-    </button>
-  );
-}
-
 // ---------------------------------------------------------------------------
 
-export default function RostersScreen({ onBack }: { onBack: () => void }) {
+export default function RostersScreen({ onBack, onTeamPage }: { onBack: () => void; onTeamPage?: (teamKey: string) => void }) {
   const [tours, setTours] = useState<Tournament[] | null>(null);
   const [tourId, setTourId] = useState<string | null>(() => localStorage.getItem(K_TOUR));
   const [view, setView] = useState<View>(() => (localStorage.getItem(K_VIEW) === 'tiles' ? 'tiles' : 'list'));
@@ -141,6 +96,7 @@ export default function RostersScreen({ onBack }: { onBack: () => void }) {
       onOurs={() => setTeams(tour.teams.map((x) => ({ ...x, ours: x.id === team.id ? !team.ours : false })))}
       onDelete={() => setToDelete(team)}
       onEditPlayer={setEditPlayer}
+      onPage={onTeamPage && team.name.trim() ? () => onTeamPage(norm(team.name)) : undefined}
       onClose={view === 'tiles' ? () => setTileOpen(false) : undefined}
     />
   );
@@ -376,6 +332,7 @@ function RosterPanel({
   onOurs,
   onDelete,
   onEditPlayer,
+  onPage,
   onClose,
 }: {
   team: Team;
@@ -386,6 +343,7 @@ function RosterPanel({
   onOurs: () => void;
   onDelete: () => void;
   onEditPlayer: (id: string) => void;
+  onPage?: () => void;
   onClose?: () => void;
 }) {
   const setPlayer = (p: Player) => onTeam({ ...team, players: team.players.map((x) => (x.id === p.id ? p : x)) });
@@ -408,6 +366,7 @@ function RosterPanel({
           </div>
         </div>
         <button className={'btn' + (team.ours ? ' blue' : '')} onClick={onOurs}>{team.ours ? '★ Our team' : '☆ Ours?'}</button>
+        {onPage && <button className="btn" onClick={onPage}>🛡️ Team page</button>}
         <button className="btn blue" onClick={addPlayer}>+ Player</button>
         <button className="btn ghost danger-text" onClick={onDelete}>Delete</button>
         {onClose && (
@@ -464,30 +423,6 @@ function RosterPanel({
   );
 }
 
-function PositionPicker({ value, onChange }: { value?: string; onChange: (v?: string) => void }) {
-  return (
-    <span className="ro-pos">
-      {POSITIONS.map((pos) => (
-        <button key={pos} className={'ro-chip' + (value === pos ? ' on' : '')} onClick={() => onChange(value === pos ? undefined : pos)}>
-          {pos}
-        </button>
-      ))}
-    </span>
-  );
-}
-
-function HandPicker({ value, onChange }: { value?: 'L' | 'R'; onChange: (v?: 'L' | 'R') => void }) {
-  return (
-    <span className="ro-pos" aria-label="Shooting hand">
-      {(['L', 'R'] as const).map((h) => (
-        <button key={h} className={'ro-chip hand' + (value === h ? ' on' : '')} onClick={() => onChange(value === h ? undefined : h)}>
-          {h}
-        </button>
-      ))}
-    </span>
-  );
-}
-
 function PlayerRow({ p, onChange, onMore }: { p: Player; onChange: (p: Player) => void; onMore: () => void }) {
   return (
     <div className="ro-row">
@@ -499,65 +434,6 @@ function PlayerRow({ p, onChange, onMore }: { p: Player; onChange: (p: Player) =
       <button className={'btn ro-more' + (p.notes ? ' has-note' : '')} onClick={onMore} aria-label="Notes, photo and more" title={p.notes || 'Notes, photo, delete'}>
         {p.notes ? '📝' : '⋯'}
       </button>
-    </div>
-  );
-}
-
-function PlayerSheet({ player: p, onChange, onDelete, onClose }: { player: Player; onChange: (p: Player) => void; onDelete: () => void; onClose: () => void }) {
-  return (
-    <Sheet title={p.name || 'New player'} onClose={onClose}>
-      <div className="row gap">
-        <PhotoButton p={p} size={84} onPhoto={(photo) => onChange({ ...p, photo })} />
-        <div style={{ flex: 1 }}>
-          <label className="field-label">Name</label>
-          <input className="text-input" value={p.name} placeholder="Player name" onChange={(e) => onChange({ ...p, name: e.target.value })} autoFocus={!p.name} />
-        </div>
-        <div style={{ width: 96 }}>
-          <label className="field-label">Number</label>
-          <input className="text-input" inputMode="numeric" value={p.number} placeholder="#" onChange={(e) => onChange({ ...p, number: e.target.value })} />
-        </div>
-      </div>
-      <label className="field-label">Position</label>
-      <PositionPicker value={p.position} onChange={(position) => onChange({ ...p, position })} />
-      <label className="field-label">Shooting hand</label>
-      <HandPicker value={p.hand} onChange={(hand) => onChange({ ...p, hand })} />
-      <label className="field-label">Notes</label>
-      <textarea className="text-input" rows={2} value={p.notes ?? ''} onChange={(e) => onChange({ ...p, notes: e.target.value })} />
-      <div className="sheet-actions">
-        {p.photo && <button className="btn ghost" onClick={() => onChange({ ...p, photo: undefined })}>Remove photo</button>}
-        <button className="btn ghost danger-text" onClick={onDelete}>Delete player</button>
-        <span className="spacer" />
-        <button className="btn primary" onClick={onClose}>Done</button>
-      </div>
-    </Sheet>
-  );
-}
-
-function People({ title, names, onChange }: { title: string; names: string[]; onChange: (n: string[]) => void }) {
-  const [adding, setAdding] = useState('');
-  return (
-    <div>
-      <div className="ro-sec">{title}</div>
-      <div className="ro-names">
-        {names.map((n, i) => (
-          <span key={n + i} className="ro-name-chip">
-            {n}
-            <button onClick={() => onChange(names.filter((_, j) => j !== i))} aria-label={`Remove ${n}`}>✕</button>
-          </span>
-        ))}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (adding.trim()) onChange([...names, adding.trim()]);
-            setAdding('');
-          }}
-        >
-          <input className="ro-add-name" value={adding} placeholder={`+ Add ${title === 'Coaches' ? 'coach' : 'staff'}`} onChange={(e) => setAdding(e.target.value)} onBlur={() => {
-            if (adding.trim()) onChange([...names, adding.trim()]);
-            setAdding('');
-          }} />
-        </form>
-      </div>
     </div>
   );
 }

@@ -15,7 +15,8 @@ export const initials = (n: string) =>
 /** Same team name typed slightly differently ("NY  xtreme") still counts as one team. */
 export const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
 
-export function TeamBadge({ name, size = 40 }: { name: string; size?: number }) {
+export function TeamBadge({ name, size = 40, photo }: { name: string; size?: number; photo?: string }) {
+  if (photo) return <img className="ro-badge" src={photo} alt="" style={{ width: size, height: size, objectFit: 'cover' }} />;
   const h = hueOf(name || '?');
   return (
     <span

@@ -1,42 +1,60 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import HomeButton from '../components/HomeButton';
 import PageTools from '../components/PageTools';
-import { Confirm, Toast } from '../components/Sheet';
+import { Confirm, TextPrompt, Toast } from '../components/Sheet';
 import { newId } from '../lib/store';
-import { Avatar, TeamBadge } from './badges';
+import { Avatar, TeamBadge, norm } from './badges';
 import { combineAll } from './merge';
-import { listMatches, loadMatches, loadTournaments } from './store';
-import { latestRoster, loadTeamFile, playerTotals, recordOf, saveTeamFile, teamDirectory, type TeamEntry, type TeamFile, type TeamNote } from './teams';
-import { norm } from './badges';
+import { listMatches, loadMatches, loadTournaments, saveTournament } from './store';
+import { latestRoster, loadTeamFile, moveTeamFile, playerTotals, recordOf, saveTeamFile, teamDirectory, type TeamEntry, type TeamFile, type TeamGameRow, type TeamNote } from './teams';
+import { HandPicker, People, PhotoButton, PositionPicker, readPhoto } from './rosterParts';
 import { kd, lifeBeats, pct } from './stats';
-import type { Match, Player, TrackPrefs } from './types';
-import type { TrackScreen } from './screen';
+import type { Match, Player, Team, Tournament, TrackPrefs } from './types';
 import './rosters.css';
 
-/** Stats › tap a team: everything we know about them, plus notes for the next time we play them. */
-export default function TeamProfile({ teamKey, prefs, go, self, onBack }: { teamKey: string; prefs: TrackPrefs; go: (s: TrackScreen) => void; self: TrackScreen; onBack: () => void }) {
-  const [entry, setEntry] = useState<TeamEntry | null | undefined>(undefined);
-  const [names, setNames] = useState<Map<string, string>>(new Map());
+/**
+ * A team's page, and its players' pages. In Build everything can be changed (names, photos, roster, coaches, staff,
+ * even scores). In Stats it's locked so the focus stays on tracking, but notes can still be added.
+ */
+export interface TeamProfileProps {
+  teamKey: string;
+  player?: string;
+  editable: boolean;
+  prefs?: TrackPrefs;
+  onBack: () => void;
+  onTeam: (key: string) => void;
+  onPlayer: (key?: string) => void;
+  /** Stats only: open a tracked match's replay. */
+  onReplay?: (matchId: string) => void;
+}
+
+export default function TeamProfile({ teamKey, player: playerKey, editable, prefs, onBack, onTeam, onPlayer, onReplay }: TeamProfileProps) {
+  const [tours, setTours] = useState<Tournament[] | null>(null);
+  const [matches, setMatches] = useState<Match[]>([]);
   const [file, setFile] = useState<TeamFile | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState(false);
+  const [delPlayer, setDelPlayer] = useState<Player | null>(null);
   const saveTimer = useRef<number | undefined>(undefined);
-  const me = prefs.staff.find((s) => s.id === prefs.me)?.name;
+  const me = prefs?.staff.find((s) => s.id === prefs.me)?.name;
 
   useEffect(() => {
     void (async () => {
-      const tours = await loadTournaments();
+      setTours(await loadTournaments());
       const idx = await listMatches();
-      const matches = combineAll(await loadMatches(idx.map((m) => m.id))).map((c) => c.match);
-      const dir = teamDirectory(tours, matches);
-      const n = new Map<string, string>();
-      for (const t of tours) for (const tm of t.teams) n.set(tm.id, tm.name);
-      setNames(n);
-      setEntry(dir.find((e) => e.key === teamKey) ?? null);
+      setMatches(combineAll(await loadMatches(idx.map((m) => m.id))).map((c) => c.match));
       setFile(await loadTeamFile(teamKey));
     })();
   }, [teamKey]);
 
-  // Saves a moment after typing stops, and right away when leaving the page.
+  const entry = useMemo(() => (tours ? teamDirectory(tours, matches).find((e) => e.key === teamKey) ?? null : undefined), [tours, matches, teamKey]);
+  const names = useMemo(() => {
+    const n = new Map<string, string>();
+    for (const t of tours ?? []) for (const tm of t.teams) n.set(tm.id, tm.name);
+    return n;
+  }, [tours]);
+
+  // Notes save a moment after typing stops, and right away when leaving the page.
   const pending = useRef<TeamFile | null>(null);
   const update = (f: TeamFile, now = false) => {
     setFile(f);
@@ -62,13 +80,26 @@ export default function TeamProfile({ teamKey, prefs, go, self, onBack }: { team
     window.setTimeout(() => setToast(null), 2000);
   };
 
-  if (entry === undefined || !file) return <div className="loading">Loading team…</div>;
+  /** Build only: change a tournament (roster, coaches, scores) and save it. */
+  const changeTour = (id: string, fn: (t: Tournament) => Tournament) => {
+    if (!tours) return;
+    const t = tours.find((x) => x.id === id);
+    if (!t) return;
+    const next = { ...fn(t), updatedAt: Date.now() };
+    setTours(tours.map((x) => (x.id === id ? next : x)));
+    void saveTournament(next);
+  };
+  const changeTeam = (tourId: string, teamId: string, fn: (t: Team) => Team) =>
+    changeTour(tourId, (t) => ({ ...t, teams: t.teams.map((tm) => (tm.id === teamId ? fn(tm) : tm)) }));
+
+  if (entry === undefined || !file || !tours) return <div className="loading">Loading team…</div>;
 
   const head = (
     <header className="topbar">
       <HomeButton />
       <button className="btn" onClick={onBack}>‹ Back</button>
       <h1>{entry?.name ?? 'Team'}</h1>
+      {editable ? <span className="tp-mode edit">✏️ Editing in Build</span> : <span className="tp-mode">🔒 Locked · change it in Build</span>}
       <PageTools page="track" />
     </header>
   );
@@ -82,11 +113,12 @@ export default function TeamProfile({ teamKey, prefs, go, self, onBack }: { team
   }
 
   const vsUs = entry.games.filter((g) => g.vsUs);
+  const rosterSeen = entry.seen.find((s) => s.team.players.length) ?? entry.seen[0];
   const roster = latestRoster(entry);
-  const latest = entry.seen[0]?.team;
+  const latest = entry.seen[0];
   const tracked = entry.tracked.map((m) => trackedRow(m, entry, names));
+  const setPlayer = (p: Player) => changeTeam(rosterSeen.tour.id, rosterSeen.team.id, (t) => ({ ...t, players: t.players.map((x) => (x.id === p.id ? p : x)) }));
 
-  const playerKey = self.name === 'team' ? self.player : undefined;
   const player = playerKey ? roster.find((p) => norm(p.name) === playerKey) : undefined;
   if (player && playerKey) {
     const pnotes = file.players?.[playerKey]?.notes ?? [];
@@ -94,25 +126,73 @@ export default function TeamProfile({ teamKey, prefs, go, self, onBack }: { team
     return (
       <div className="review team-profile">
         {head}
-        <PlayerPage p={player} team={entry} notes={pnotes} me={me} onNotes={setP} onTeam={() => go({ ...self, player: undefined } as TrackScreen)} flash={flash} />
+        <PlayerPage
+          p={player}
+          team={entry}
+          teamPhoto={file.photo}
+          notes={pnotes}
+          me={me}
+          editable={editable}
+          onNotes={setP}
+          onTeam={() => onPlayer(undefined)}
+          onChange={(p) => {
+            // Notes follow the player by name, so move them when the name changes.
+            const nk = norm(p.name);
+            if (nk && nk !== playerKey && file.players?.[playerKey]) {
+              const { [playerKey]: moved, ...rest } = file.players;
+              update({ ...file, players: { ...rest, [nk]: moved } }, true);
+            }
+            setPlayer(p);
+            if (nk && nk !== playerKey) onPlayer(nk);
+          }}
+          onDelete={() => setDelPlayer(player)}
+          flash={flash}
+        />
+        {delPlayer && (
+          <Confirm
+            title={`Delete ${delPlayer.name || 'this player'}?`}
+            message={`They come off the ${rosterSeen.tour.name} roster. Their notes stay saved.`}
+            okLabel="Delete"
+            danger
+            onOk={() => {
+              changeTeam(rosterSeen.tour.id, rosterSeen.team.id, (t) => ({ ...t, players: t.players.filter((x) => x.id !== delPlayer.id) }));
+              setDelPlayer(null);
+              onPlayer(undefined);
+            }}
+            onClose={() => setDelPlayer(null)}
+          />
+        )}
         <Toast text={toast} />
       </div>
     );
   }
 
+  // Scores: the newest tournament open, older ones folded away.
+  const byTour = entry.seen.map((s) => ({ tour: s.tour, games: entry.games.filter((g) => g.tourId === s.tour.id) }));
+  const [newest, ...older] = byTour;
+
   return (
     <div className="review team-profile">
       {head}
       <div className="tp-hero">
-        <TeamBadge name={entry.name} size={84} />
+        {editable ? (
+          <TeamPhotoButton name={entry.name} photo={file.photo} onPhoto={(photo) => update({ ...file, photo }, true)} />
+        ) : (
+          <TeamBadge name={entry.name} size={84} photo={file.photo} />
+        )}
         <div className="tp-hero-text">
           <h2>
             {entry.ours && <span className="tp-ours">★ </span>}
             {entry.name}
+            {editable && (
+              <button className="btn small-btn tp-edit-btn" onClick={() => setRenaming(true)}>Rename</button>
+            )}
           </h2>
-          <div className="muted">
-            {[entry.home, latest?.coaches?.length ? 'Coach ' + latest.coaches.join(', ') : ''].filter(Boolean).join(' · ') || 'No home town yet'}
-          </div>
+          {editable ? (
+            <input className="ro-home-in" value={latest.team.home ?? ''} placeholder="Home town" onChange={(e) => changeTeam(latest.tour.id, latest.team.id, (t) => ({ ...t, home: e.target.value }))} />
+          ) : (
+            <div className="muted">{[latest.team.home, latest.team.coaches?.length ? 'Coach ' + latest.team.coaches.join(', ') : ''].filter(Boolean).join(' · ') || 'No home town yet'}</div>
+          )}
           <div className="row gap-s wrap tp-seen">
             {entry.seen.map((s) => (
               <span key={s.tour.id} className="ro-tag">{s.tour.name}</span>
@@ -127,8 +207,8 @@ export default function TeamProfile({ teamKey, prefs, go, self, onBack }: { team
             </div>
           )}
           <div className="tile">
-            <span className="tile-num">{entry.games.length ? recordOf(entry.games) : '—'}</span>
-            <span className="muted small">Their record, all games</span>
+            <span className="tile-num">{newest?.games.length ? recordOf(newest.games) : '—'}</span>
+            <span className="muted small">Their record, {newest?.tour.name ?? 'newest event'}</span>
           </div>
           <div className="tile">
             <span className="tile-num">{tracked.length}</span>
@@ -147,18 +227,29 @@ export default function TeamProfile({ teamKey, prefs, go, self, onBack }: { team
             onChange={(e) => update({ ...file, plan: e.target.value })}
             onBlur={() => update(file, true)}
           />
-
           <div className="ro-sec">Notes ({file.notes.length})</div>
           <NotesBox notes={file.notes} me={me} empty="No notes yet. Anything you write here stays with this team for every tournament." onChange={(notes, now) => update({ ...file, notes }, now)} onSaved={() => flash('Note saved')} />
+          {editable && (
+            <div className="ro-people">
+              <People title="Coaches" names={latest.team.coaches ?? []} onChange={(coaches) => changeTeam(latest.tour.id, latest.team.id, (t) => ({ ...t, coaches }))} />
+              <People title="Staff" names={latest.team.staff ?? []} onChange={(staff) => changeTeam(latest.tour.id, latest.team.id, (t) => ({ ...t, staff }))} />
+            </div>
+          )}
+          {!editable && (latest.team.staff?.length ?? 0) > 0 && (
+            <>
+              <div className="ro-sec">Staff</div>
+              <p className="muted small">{latest.team.staff!.join(', ')}</p>
+            </>
+          )}
         </section>
 
         <section className="tp-col">
-          {tracked.length > 0 && (
+          {tracked.length > 0 && onReplay && (
             <>
               <div className="ro-sec">Matches we tracked</div>
               <div className="ro-games">
                 {tracked.map((t) => (
-                  <button key={t.id} className={'ro-game tp-tracked ' + t.result} onClick={() => go({ name: 'review', matchId: t.id, back: self })}>
+                  <button key={t.id} className={'ro-game tp-tracked ' + t.result} onClick={() => onReplay(t.id)}>
                     <span className="ro-game-round">{t.tour}</span>
                     <span className="ro-game-opp">vs {t.opponent}</span>
                     <span className="ro-game-score">
@@ -171,32 +262,42 @@ export default function TeamProfile({ teamKey, prefs, go, self, onBack }: { team
             </>
           )}
 
-          <div className="ro-sec">Scores ({entry.games.length ? recordOf(entry.games) : 'none yet'})</div>
-          <div className="ro-games">
-            {entry.games.map((g, i) => (
-              <div key={i} className={'ro-game ' + g.result + (g.vsUs ? ' vs-us' : '')}>
-                <span className="ro-game-round">
-                  {g.round}
-                  <span className="tp-tour">{g.tour}</span>
-                </span>
-                <span className="ro-game-opp">
-                  vs {g.opponentKey ? <button className="link-btn tp-opp" onClick={() => go({ name: 'team', team: g.opponentKey, back: self })}>{g.opponent}</button> : g.opponent}
-                  {g.vsUs && <span className="tp-us-tag">US</span>}
-                </span>
-                <span className="ro-game-score">
-                  <b>{g.result === 'win' ? 'W' : g.result === 'loss' ? 'L' : 'T'}</b> {g.us}–{g.them}
-                </span>
+          {newest && (
+            <>
+              <div className="ro-sec">
+                Scores · {newest.tour.name} ({newest.games.length ? recordOf(newest.games) : 'none yet'})
               </div>
-            ))}
-            {entry.games.length === 0 && <p className="muted small">No scores typed in for this team yet.</p>}
-          </div>
+              <Scores games={newest.games} editable={editable} onTeam={onTeam} onScore={(g, us, them) => changeTour(g.tourId, (t) => ({ ...t, games: (t.games ?? []).map((x, i) => (i === g.index ? { ...x, sa: g.mine ? us : them, sb: g.mine ? them : us } : x)) }))} />
+            </>
+          )}
+          {older.map((o) => (
+            <details key={o.tour.id} className="tp-older">
+              <summary>
+                <span>{o.tour.name}</span>
+                <span className="muted small">{o.games.length ? `${recordOf(o.games)} · ${o.games.length} games` : 'no scores'}</span>
+              </summary>
+              <Scores games={o.games} editable={editable} onTeam={onTeam} onScore={(g, us, them) => changeTour(g.tourId, (t) => ({ ...t, games: (t.games ?? []).map((x, i) => (i === g.index ? { ...x, sa: g.mine ? us : them, sb: g.mine ? them : us } : x)) }))} />
+            </details>
+          ))}
 
           <div className="ro-sec">
-            Roster ({roster.length}){entry.seen.find((s) => s.team.players.length) ? ` · ${entry.seen.find((s) => s.team.players.length)!.tour.name}` : ''}
+            Roster ({roster.length}) · {rosterSeen.tour.name}
+            {editable && (
+              <button
+                className="btn small-btn tp-edit-btn"
+                onClick={() => {
+                  const p: Player = { id: newId(), number: '', name: 'New player ' + (roster.length + 1) };
+                  changeTeam(rosterSeen.tour.id, rosterSeen.team.id, (t) => ({ ...t, players: [...t.players, p] }));
+                  onPlayer(norm(p.name));
+                }}
+              >
+                + Player
+              </button>
+            )}
           </div>
           <div className="tp-roster">
             {roster.map((p) => (
-              <button key={p.id} className="tp-player" onClick={() => p.name && go({ ...self, player: norm(p.name) } as TrackScreen)}>
+              <button key={p.id} className="tp-player" onClick={() => p.name && onPlayer(norm(p.name))}>
                 <Avatar p={p} size={44} />
                 <div>
                   <div className="tp-player-name">
@@ -208,12 +309,102 @@ export default function TeamProfile({ teamKey, prefs, go, self, onBack }: { team
                 {(file.players?.[norm(p.name)]?.notes.length ?? 0) > 0 && <span className="tp-card-notes">📝 {file.players![norm(p.name)].notes.length}</span>}
               </button>
             ))}
-            {roster.length === 0 && <p className="muted small">No players yet. Add them in Build › Rosters.</p>}
+            {roster.length === 0 && <p className="muted small">No players yet.{editable ? ' Tap + Player.' : ' Add them in Build.'}</p>}
           </div>
         </section>
       </div>
 
+      {renaming && (
+        <TextPrompt
+          title="Rename team"
+          label="The new name is used in every tournament on this iPad."
+          initial={entry.name}
+          okLabel="Rename"
+          onOk={async (v) => {
+            const name = v.trim();
+            setRenaming(false);
+            if (!name || name === entry.name) return;
+            for (const s of entry.seen) changeTeam(s.tour.id, s.team.id, (t) => ({ ...t, name }));
+            await moveTeamFile(entry.key, norm(name));
+            onTeam(norm(name));
+          }}
+          onClose={() => setRenaming(false)}
+        />
+      )}
       <Toast text={toast} />
+    </div>
+  );
+}
+
+function TeamPhotoButton({ name, photo, onPhoto }: { name: string; photo?: string; onPhoto: (url?: string) => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  return (
+    <span className="tp-photo-wrap">
+      <button className="ro-photo" onClick={() => ref.current?.click()} aria-label="Team photo or logo">
+        <TeamBadge name={name} size={84} photo={photo} />
+        <span className="ro-cam" aria-hidden="true">📷</span>
+      </button>
+      {photo && <button className="link-btn small" onClick={() => onPhoto(undefined)}>Remove</button>}
+      <input
+        ref={ref}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={async (e) => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (f) onPhoto(await readPhoto(f));
+        }}
+      />
+    </span>
+  );
+}
+
+function Scores({ games, editable, onTeam, onScore }: { games: TeamGameRow[]; editable: boolean; onTeam: (key: string) => void; onScore: (g: TeamGameRow, us: number, them: number) => void }) {
+  const [edit, setEdit] = useState<{ g: TeamGameRow; us: string; them: string } | null>(null);
+  const [sure, setSure] = useState(false);
+  return (
+    <div className="ro-games">
+      {games.map((g) => (
+        <div key={g.tourId + g.index} className={'ro-game ' + g.result + (g.vsUs ? ' vs-us' : '')}>
+          <span className="ro-game-round">{g.round}</span>
+          <span className="ro-game-opp">
+            vs {g.opponentKey ? <button className="link-btn tp-opp" onClick={() => onTeam(g.opponentKey)}>{g.opponent}</button> : g.opponent}
+            {g.vsUs && <span className="tp-us-tag">US</span>}
+          </span>
+          {edit?.g === g ? (
+            <span className="tp-score-edit">
+              <input inputMode="numeric" value={edit.us} onChange={(e) => setEdit({ ...edit, us: e.target.value.replace(/\D/g, '') })} aria-label="Their score" />
+              –
+              <input inputMode="numeric" value={edit.them} onChange={(e) => setEdit({ ...edit, them: e.target.value.replace(/\D/g, '') })} aria-label="Opponent score" />
+              <button className="btn blue small-btn" onClick={() => setSure(true)}>Save</button>
+              <button className="btn small-btn" onClick={() => setEdit(null)}>Cancel</button>
+            </span>
+          ) : (
+            <span className="ro-game-score">
+              <b>{g.result === 'win' ? 'W' : g.result === 'loss' ? 'L' : 'T'}</b> {g.us}–{g.them}
+              {editable && (
+                <button className="link-btn small" onClick={() => setEdit({ g, us: String(g.us), them: String(g.them) })} aria-label="Change score">✏️</button>
+              )}
+            </span>
+          )}
+        </div>
+      ))}
+      {games.length === 0 && <p className="muted small">No scores typed in for this tournament yet.</p>}
+      {sure && edit && (
+        <Confirm
+          title="Change this score?"
+          message={`${edit.g.round} vs ${edit.g.opponent}: ${edit.g.us}–${edit.g.them} becomes ${Number(edit.us || 0)}–${Number(edit.them || 0)}. Are you sure?`}
+          okLabel="Yes, change it"
+          danger
+          onOk={() => {
+            onScore(edit.g, Number(edit.us || 0), Number(edit.them || 0));
+            setSure(false);
+            setEdit(null);
+          }}
+          onClose={() => setSure(false)}
+        />
+      )}
     </div>
   );
 }
@@ -296,29 +487,47 @@ function NotesBox({ notes, me, empty, onChange, onSaved }: { notes: TeamNote[]; 
   );
 }
 
-function PlayerPage({ p, team, notes, me, onNotes, onTeam, flash }: { p: Player; team: TeamEntry; notes: TeamNote[]; me?: string; onNotes: (n: TeamNote[], now?: boolean) => void; onTeam: () => void; flash: (t: string) => void }) {
+function PlayerPage({ p, team, teamPhoto, notes, me, editable, onNotes, onTeam, onChange, onDelete, flash }: { p: Player; team: TeamEntry; teamPhoto?: string; notes: TeamNote[]; me?: string; editable: boolean; onNotes: (n: TeamNote[], now?: boolean) => void; onTeam: () => void; onChange: (p: Player) => void; onDelete: () => void; flash: (t: string) => void }) {
   const r = playerTotals(team, norm(p.name));
+  const [name, setName] = useState(p.name);
+  useEffect(() => setName(p.name), [p.name]);
   return (
     <>
       <div className="tp-hero">
-        <Avatar p={p} size={84} />
+        {editable ? <PhotoButton p={p} size={84} onPhoto={(photo) => onChange({ ...p, photo })} /> : <Avatar p={p} size={84} />}
         <div className="tp-hero-text">
-          <h2>{p.number ? `#${p.number} ` : ''}{p.name}</h2>
-          <div className="muted">{[p.position, p.hand ? (p.hand === 'L' ? 'Shoots left' : 'Shoots right') : ''].filter(Boolean).join(' · ') || 'No position yet'}</div>
+          {editable ? (
+            <div className="row gap-s">
+              <input className="ro-num tp-num-in" inputMode="numeric" value={p.number} placeholder="#" onChange={(e) => onChange({ ...p, number: e.target.value })} aria-label="Number" />
+              <input className="ro-name-in" value={name} placeholder="Player name" onChange={(e) => setName(e.target.value)} onBlur={() => name.trim() && name !== p.name && onChange({ ...p, name: name.trim() })} />
+            </div>
+          ) : (
+            <h2>{p.number ? `#${p.number} ` : ''}{p.name}</h2>
+          )}
+          {editable ? (
+            <div className="row gap-s wrap">
+              <PositionPicker value={p.position} onChange={(position) => onChange({ ...p, position })} />
+              <HandPicker value={p.hand} onChange={(hand) => onChange({ ...p, hand })} />
+            </div>
+          ) : (
+            <div className="muted">{[p.position, p.hand ? (p.hand === 'L' ? 'Shoots left' : 'Shoots right') : ''].filter(Boolean).join(' · ') || 'No position yet'}</div>
+          )}
           <div className="row gap-s wrap tp-seen">
             <button className="btn" onClick={onTeam}>
-              <TeamBadge name={team.name} size={26} /> {team.name}
+              <TeamBadge name={team.name} size={26} photo={teamPhoto} /> {team.name}
             </button>
+            {editable && p.photo && <button className="btn ghost" onClick={() => onChange({ ...p, photo: undefined })}>Remove photo</button>}
+            {editable && <button className="btn ghost danger-text" onClick={onDelete}>Delete player</button>}
           </div>
         </div>
       </div>
       <div className="tp-cols">
         <section className="tp-col">
-          {p.notes && (
-            <>
-              <div className="ro-sec">From the roster</div>
-              <div className="tp-note"><div className="tp-note-text">{p.notes}</div></div>
-            </>
+          {(editable || p.notes) && <div className="ro-sec">Roster note</div>}
+          {editable ? (
+            <textarea rows={2} value={p.notes ?? ''} placeholder="One line that shows on the roster" onChange={(e) => onChange({ ...p, notes: e.target.value })} />
+          ) : (
+            p.notes && <div className="tp-note"><div className="tp-note-text">{p.notes}</div></div>
           )}
           <div className="ro-sec">Notes on {p.name.split(' ')[0]} ({notes.length})</div>
           <NotesBox notes={notes} me={me} empty="No notes yet. These stay with this player for every tournament." onChange={onNotes} onSaved={() => flash('Note saved')} />

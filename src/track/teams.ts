@@ -1,4 +1,4 @@
-import { get, set } from 'idb-keyval';
+import { del, get, set } from 'idb-keyval';
 import { norm } from './badges';
 import type { Match, Player, Team, Tournament } from './types';
 import { computeStats, type PlayerRow } from './stats';
@@ -20,6 +20,8 @@ export interface TeamFile {
   key: string;
   /** The short "how we beat them" box at the top of the page. */
   plan?: string;
+  /** Team logo or photo (small data URL), added in Build. */
+  photo?: string;
   notes: TeamNote[];
   /** Notes on single players, by player name (lowercased) so they carry across tournaments. */
   players?: Record<string, { notes: TeamNote[] }>;
@@ -38,6 +40,10 @@ export async function saveTeamFile(f: TeamFile): Promise<void> {
 
 export interface TeamGameRow {
   tour: string;
+  tourId: string;
+  /** Where the game sits in tour.games, and whether this team is side "a". */
+  index: number;
+  mine: boolean;
   round: string;
   opponent: string;
   opponentKey: string;
@@ -46,6 +52,15 @@ export interface TeamGameRow {
   result: 'win' | 'loss' | 'tie';
   /** Played against our own team. */
   vsUs: boolean;
+}
+
+/** Moves a team's notes when it gets a new name. */
+export async function moveTeamFile(from: string, to: string): Promise<void> {
+  if (from === to) return;
+  const f = await loadTeamFile(from);
+  const old = await loadTeamFile(to);
+  await saveTeamFile({ ...f, key: to, notes: [...f.notes, ...old.notes], players: { ...(old.players ?? {}), ...(f.players ?? {}) }, plan: f.plan || old.plan, photo: f.photo ?? old.photo });
+  await del(fileKey(from));
 }
 
 export interface TeamEntry {
@@ -77,14 +92,17 @@ export function teamDirectory(tours: Tournament[], matches: Match[]): TeamEntry[
       e.ours ||= !!team.ours;
       e.home ||= team.home;
       e.seen.push({ tour, team });
-      for (const g of tour.games ?? []) {
-        if (g.a !== team.id && g.b !== team.id) continue;
+      (tour.games ?? []).forEach((g, index) => {
+        if (g.a !== team.id && g.b !== team.id) return;
         const mine = g.a === team.id;
         const opp = tName(mine ? g.b : g.a);
         const us = mine ? g.sa : g.sb;
         const them = mine ? g.sb : g.sa;
         e.games.push({
           tour: tour.name,
+          tourId: tour.id,
+          index,
+          mine,
           round: g.round,
           opponent: opp?.name ?? 'Unknown team',
           opponentKey: opp ? norm(opp.name) : '',
@@ -93,7 +111,7 @@ export function teamDirectory(tours: Tournament[], matches: Match[]): TeamEntry[
           result: us > them ? 'win' : us < them ? 'loss' : 'tie',
           vsUs: !!opp?.ours,
         });
-      }
+      });
       for (const m of matches) if (m.tournamentId === tour.id && (m.teamA === team.id || m.teamB === team.id)) e.tracked.push(m);
     }
   }
