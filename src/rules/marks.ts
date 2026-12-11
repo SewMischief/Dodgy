@@ -1,7 +1,7 @@
 import { get, set } from 'idb-keyval';
 
 // Bookmarks, highlights and notes on rules. Saved on this device only, so they work offline.
-export type MarkColor = 'yellow' | 'green' | 'pink' | 'blue';
+export type MarkColor = 'yellow' | 'orange' | 'pink' | 'purple' | 'blue' | 'green';
 
 export interface RuleMark {
   bookmark?: boolean;
@@ -26,7 +26,9 @@ export const isEmptyMark = (m: RuleMark | undefined) => !m || (!m.bookmark && !m
 
 export const MARK_COLORS: { id: MarkColor; label: string }[] = [
   { id: 'yellow', label: 'Yellow' },
-  { id: 'green', label: 'Green' },
+  { id: 'orange', label: 'Orange' },
   { id: 'pink', label: 'Pink' },
+  { id: 'purple', label: 'Purple' },
   { id: 'blue', label: 'Blue' },
+  { id: 'green', label: 'Green' },
 ];

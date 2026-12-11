@@ -682,7 +682,6 @@ const RuleCard = memo(function RuleCard({
   onMark: (key: string, p: Partial<RuleMark>) => void;
   onNote: (key: string) => void;
 }) {
-  const [colors, setColors] = useState(false);
   const onMark = (p: Partial<RuleMark>) => onMarkKey(rkey, p);
   const onNote = () => onNoteKey(rkey);
   return (
@@ -694,33 +693,11 @@ const RuleCard = memo(function RuleCard({
         <button className={'btn ghost icon rk-star' + (mark?.bookmark ? ' on' : '')} aria-label={mark?.bookmark ? 'Remove bookmark' : 'Bookmark'} onClick={() => onMark({ bookmark: !mark?.bookmark })}>
           {mark?.bookmark ? '★' : '☆'}
         </button>
-        <button className={'btn ghost icon' + (colors ? ' on' : '')} aria-label="Highlight" onClick={() => setColors((v) => !v)}>
-          <span className={'rk-swatch ' + (mark?.color ?? 'none')} />
-        </button>
+        <HighlightButton color={mark?.color} onColor={(color) => onMark({ color })} />
         <button className="btn ghost icon" aria-label="Note" onClick={onNote}>
           ✎
         </button>
       </div>
-      {colors && (
-        <div className="color-row">
-          {MARK_COLORS.map((c) => (
-            <button
-              key={c.id}
-              className={'btn ghost color-btn' + (mark?.color === c.id ? ' on' : '')}
-              aria-label={c.label}
-              onClick={() => {
-                onMark({ color: mark?.color === c.id ? undefined : (c.id as MarkColor) });
-                setColors(false);
-              }}
-            >
-              <span className={'rk-swatch ' + c.id} />
-            </button>
-          ))}
-          <button className="btn ghost" onClick={() => (onMark({ color: undefined }), setColors(false))}>
-            None
-          </button>
-        </div>
-      )}
       <div className="rule-text">
         <Blocks blocks={rule.blocks} terms={terms} />
       </div>
@@ -865,5 +842,85 @@ function NoteSheet({ title, initial, onSave, onClose }: { title: string; initial
         <button className="btn primary" onClick={() => onSave(ref.current?.value.trim() ?? '')}>Save</button>
       </div>
     </Sheet>
+  );
+}
+
+const LAST_HL = 'dodgy:rules-highlight';
+
+/**
+ * One highlighter button. Tap: highlight the rule (or take the highlight off).
+ * Hold: a color wheel opens so you can pick the color.
+ */
+function HighlightButton({ color, onColor }: { color?: MarkColor; onColor: (c: MarkColor | undefined) => void }) {
+  const [wheel, setWheel] = useState(false);
+  const timer = useRef(0);
+  const held = useRef(false);
+  const last = () => (localStorage.getItem(LAST_HL) as MarkColor | null) ?? 'yellow';
+  const releasedAt = useRef(0);
+  const pick = (c: MarkColor | undefined, fromWheel = false) => {
+    // The finger that opened the wheel lifts over it; don't count that lift as a pick.
+    if (fromWheel && performance.now() - releasedAt.current < 400) return;
+    if (c) localStorage.setItem(LAST_HL, c);
+    onColor(c);
+    setWheel(false);
+  };
+  const cancel = () => clearTimeout(timer.current);
+  const shown = color ?? last();
+  const n = MARK_COLORS.length;
+  return (
+    <span className="hl-wrap">
+      <button
+        className={'btn ghost icon hl-btn' + (color ? ' on-color' : '') + (wheel ? ' on' : '')}
+        aria-label={color ? 'Highlighted. Tap to remove, hold to change color' : 'Highlight. Hold to pick a color'}
+        onPointerDown={() => {
+          held.current = false;
+          cancel();
+          timer.current = window.setTimeout(() => {
+            held.current = true;
+            navigator.vibrate?.(15);
+            setWheel(true);
+          }, 450);
+        }}
+        onPointerUp={() => {
+          cancel();
+          if (held.current) releasedAt.current = performance.now();
+        }}
+        onPointerLeave={cancel}
+        onPointerCancel={cancel}
+        onContextMenu={(e) => e.preventDefault()}
+        onClick={() => {
+          if (held.current) return;
+          pick(color ? undefined : last());
+        }}
+      >
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden>
+          <path d="M14.5 3.5l6 6-8.5 8.5h-6v-6z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+          <path d="M6 12l6 6" stroke="currentColor" strokeWidth="1.8" />
+          <rect x="3" y="20" width="18" height="3" rx="1.5" className={'hl-bar ' + shown} opacity={color ? 1 : 0.45} />
+        </svg>
+      </button>
+      {wheel && (
+        <>
+          <div className="pop-backdrop" onPointerDown={() => performance.now() - releasedAt.current > 400 && setWheel(false)} />
+          <div className="hl-wheel" role="dialog" aria-label="Pick a highlight color">
+            {MARK_COLORS.map((c, i) => {
+              const ang = (i / n) * Math.PI * 2 - Math.PI / 2;
+              return (
+                <button
+                  key={c.id}
+                  className={'hl-dot ' + c.id + (color === c.id ? ' on' : '')}
+                  style={{ left: 70 + Math.cos(ang) * 50 - 22, top: 70 + Math.sin(ang) * 50 - 22 }}
+                  aria-label={c.label}
+                  onClick={() => pick(c.id, true)}
+                />
+              );
+            })}
+            <button className="hl-none" aria-label="No highlight" onClick={() => pick(undefined, true)}>
+              ✕
+            </button>
+          </div>
+        </>
+      )}
+    </span>
   );
 }
