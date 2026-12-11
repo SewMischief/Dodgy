@@ -55,11 +55,10 @@ export default function Home({ onSection, onRules, settings, onSettings }: { onS
     <div className="menu">
       <header className="menu-head">
         <div className="brand">
-          <img src={import.meta.env.BASE_URL + 'favicon.svg'} alt="" width={40} height={40} />
-          <div>
-            <h1>Dodgy</h1>
-            <p className="muted">Seattle Uprising</p>
-          </div>
+          <h1 className="brand-mark">
+            <img className="brand-logo" src={import.meta.env.BASE_URL + 'app-icon.svg'} alt="Dodgy" width={64} height={64} />
+          </h1>
+          <p className="muted">Seattle Uprising</p>
         </div>
         <span className="menu-tools">
           <button className="btn tool-btn sync-btn" disabled={syncing || !onlineReady()} title={onlineReady() ? 'Sync team notes' : 'Sync is saved for later'} onClick={() => void sync()}>

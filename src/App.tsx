@@ -100,7 +100,7 @@ export default function App() {
   // View style: visual only.
   setLook(settings.viewStyle);
 
-  if (!library) return <div className="loading">Loading Dodgy…</div>;
+  if (!library) return <div className="loading"><img className="brand-logo" src={import.meta.env.BASE_URL + 'app-icon.svg'} alt="Dodgy" width={96} height={96} style={{ margin: '0 auto' }} />Loading…</div>;
 
   const theme = {
     theme: settings.viewStyle,
