@@ -278,10 +278,10 @@ function TeamsTab({ tour, onTeams }: { tour: Tournament; onTeams: (t: Team[]) =>
   return (
     <>
       <div className="row gap section-head">
-        <p className="muted small spacer">Up to 24 teams. Type them in from the pbleagues.com rosters. Mark Seattle Uprising as ours.</p>
+        <p className="muted small spacer">Type them in from the pbleagues.com rosters. Mark Seattle Uprising as ours.</p>
         <button
           className="btn primary"
-          disabled={teams.length >= 24}
+          disabled={teams.length >= 128}
           onClick={() => {
             const t: Team = { id: newId(), name: '', players: [], ours: teams.length === 0 };
             onTeams([...teams, t]);

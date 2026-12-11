@@ -1,0 +1,1891 @@
+[
+ {
+  "division": "Pro X-Ball",
+  "teams": [],
+  "prelims": {
+   "A": [
+    "Edmonton Impact",
+    "Ranger Warsaw",
+    "Red Legion",
+    "Tampa Bay Damage"
+   ],
+   "B": [
+    "Detroit Infamous",
+    "Houston Heat",
+    "LTF",
+    "PaintballFIT",
+    "Perris ASG Aftermath"
+   ],
+   "C": [
+    "Atlanta Jungle Cats",
+    "Chicago Aftershock",
+    "Puerto Rico tppcrew",
+    "San Antonio X-Factor",
+    "TonTon Arsenal"
+   ],
+   "D": [
+    "ALA Warsaw",
+    "Chicago Distortion",
+    "Los Angeles Collision",
+    "Los Angeles Ironmen",
+    "San Diego Dynasty"
+   ],
+   "E": [
+    "CK Hurricanes",
+    "New Jersey Leverage",
+    "New York Xtreme",
+    "Royal City Seadogs",
+    "Seattle Uprising"
+   ]
+  },
+  "games": [
+   {
+    "round": "Bracket A",
+    "a": "Edmonton Impact",
+    "b": "Ranger Warsaw",
+    "sa": 7,
+    "sb": 1
+   },
+   {
+    "round": "Bracket A",
+    "a": "Edmonton Impact",
+    "b": "Tampa Bay Damage",
+    "sa": 2,
+    "sb": 3
+   },
+   {
+    "round": "Bracket A",
+    "a": "Edmonton Impact",
+    "b": "Red Legion",
+    "sa": 4,
+    "sb": 7
+   },
+   {
+    "round": "Bracket A",
+    "a": "Red Legion",
+    "b": "Tampa Bay Damage",
+    "sa": 5,
+    "sb": 3
+   },
+   {
+    "round": "Bracket A",
+    "a": "Ranger Warsaw",
+    "b": "Red Legion",
+    "sa": 5,
+    "sb": 4
+   },
+   {
+    "round": "Bracket A",
+    "a": "Ranger Warsaw",
+    "b": "Tampa Bay Damage",
+    "sa": 1,
+    "sb": 2
+   },
+   {
+    "round": "Bracket B",
+    "a": "Houston Heat",
+    "b": "LTF",
+    "sa": 7,
+    "sb": 4
+   },
+   {
+    "round": "Bracket B",
+    "a": "Houston Heat",
+    "b": "PaintballFIT",
+    "sa": 3,
+    "sb": 2
+   },
+   {
+    "round": "Bracket B",
+    "a": "Detroit Infamous",
+    "b": "Houston Heat",
+    "sa": 2,
+    "sb": 3
+   },
+   {
+    "round": "Bracket B",
+    "a": "Houston Heat",
+    "b": "Perris ASG Aftermath",
+    "sa": 8,
+    "sb": 2
+   },
+   {
+    "round": "Bracket B",
+    "a": "Detroit Infamous",
+    "b": "Perris ASG Aftermath",
+    "sa": 3,
+    "sb": 6
+   },
+   {
+    "round": "Bracket B",
+    "a": "PaintballFIT",
+    "b": "Perris ASG Aftermath",
+    "sa": 2,
+    "sb": 4
+   },
+   {
+    "round": "Bracket B",
+    "a": "LTF",
+    "b": "Perris ASG Aftermath",
+    "sa": 3,
+    "sb": 6
+   },
+   {
+    "round": "Bracket B",
+    "a": "Detroit Infamous",
+    "b": "LTF",
+    "sa": 7,
+    "sb": 4
+   },
+   {
+    "round": "Bracket B",
+    "a": "Detroit Infamous",
+    "b": "PaintballFIT",
+    "sa": 7,
+    "sb": 4
+   },
+   {
+    "round": "Bracket B",
+    "a": "LTF",
+    "b": "PaintballFIT",
+    "sa": 4,
+    "sb": 3
+   },
+   {
+    "round": "Bracket C",
+    "a": "Chicago Aftershock",
+    "b": "San Antonio X-Factor",
+    "sa": 5,
+    "sb": 10
+   },
+   {
+    "round": "Bracket C",
+    "a": "Puerto Rico tppcrew",
+    "b": "San Antonio X-Factor",
+    "sa": 4,
+    "sb": 6
+   },
+   {
+    "round": "Bracket C",
+    "a": "Atlanta Jungle Cats",
+    "b": "Puerto Rico tppcrew",
+    "sa": 8,
+    "sb": 7
+   },
+   {
+    "round": "Bracket C",
+    "a": "Atlanta Jungle Cats",
+    "b": "TonTon Arsenal",
+    "sa": 4,
+    "sb": 3
+   },
+   {
+    "round": "Bracket C",
+    "a": "Atlanta Jungle Cats",
+    "b": "San Antonio X-Factor",
+    "sa": 0,
+    "sb": 5
+   },
+   {
+    "round": "Bracket C",
+    "a": "Atlanta Jungle Cats",
+    "b": "Chicago Aftershock",
+    "sa": 4,
+    "sb": 5
+   },
+   {
+    "round": "Bracket C",
+    "a": "Puerto Rico tppcrew",
+    "b": "TonTon Arsenal",
+    "sa": 6,
+    "sb": 4
+   },
+   {
+    "round": "Bracket C",
+    "a": "Chicago Aftershock",
+    "b": "Puerto Rico tppcrew",
+    "sa": 4,
+    "sb": 5
+   },
+   {
+    "round": "Bracket C",
+    "a": "Chicago Aftershock",
+    "b": "TonTon Arsenal",
+    "sa": 6,
+    "sb": 7
+   },
+   {
+    "round": "Bracket C",
+    "a": "San Antonio X-Factor",
+    "b": "TonTon Arsenal",
+    "sa": 5,
+    "sb": 3
+   },
+   {
+    "round": "Bracket D",
+    "a": "ALA Warsaw",
+    "b": "Chicago Distortion",
+    "sa": 6,
+    "sb": 2
+   },
+   {
+    "round": "Bracket D",
+    "a": "ALA Warsaw",
+    "b": "Los Angeles Ironmen",
+    "sa": 4,
+    "sb": 2
+   },
+   {
+    "round": "Bracket D",
+    "a": "ALA Warsaw",
+    "b": "San Diego Dynasty",
+    "sa": 5,
+    "sb": 4
+   },
+   {
+    "round": "Bracket D",
+    "a": "ALA Warsaw",
+    "b": "Los Angeles Collision",
+    "sa": 5,
+    "sb": 4
+   },
+   {
+    "round": "Bracket D",
+    "a": "Chicago Distortion",
+    "b": "San Diego Dynasty",
+    "sa": 2,
+    "sb": 7
+   },
+   {
+    "round": "Bracket D",
+    "a": "Los Angeles Collision",
+    "b": "San Diego Dynasty",
+    "sa": 3,
+    "sb": 6
+   },
+   {
+    "round": "Bracket D",
+    "a": "Los Angeles Ironmen",
+    "b": "San Diego Dynasty",
+    "sa": 3,
+    "sb": 4
+   },
+   {
+    "round": "Bracket D",
+    "a": "Los Angeles Collision",
+    "b": "Los Angeles Ironmen",
+    "sa": 3,
+    "sb": 5
+   },
+   {
+    "round": "Bracket D",
+    "a": "Chicago Distortion",
+    "b": "Los Angeles Ironmen",
+    "sa": 3,
+    "sb": 4
+   },
+   {
+    "round": "Bracket D",
+    "a": "Chicago Distortion",
+    "b": "Los Angeles Collision",
+    "sa": 6,
+    "sb": 0
+   },
+   {
+    "round": "Bracket E",
+    "a": "New Jersey Leverage",
+    "b": "Seattle Uprising",
+    "sa": 1,
+    "sb": 7
+   },
+   {
+    "round": "Bracket E",
+    "a": "Royal City Seadogs",
+    "b": "Seattle Uprising",
+    "sa": 5,
+    "sb": 4
+   },
+   {
+    "round": "Bracket E",
+    "a": "New York Xtreme",
+    "b": "Seattle Uprising",
+    "sa": 2,
+    "sb": 6
+   },
+   {
+    "round": "Bracket E",
+    "a": "CK Hurricanes",
+    "b": "Seattle Uprising",
+    "sa": 5,
+    "sb": 2
+   },
+   {
+    "round": "Bracket E",
+    "a": "CK Hurricanes",
+    "b": "Royal City Seadogs",
+    "sa": 6,
+    "sb": 5
+   },
+   {
+    "round": "Bracket E",
+    "a": "CK Hurricanes",
+    "b": "New York Xtreme",
+    "sa": 8,
+    "sb": 4
+   },
+   {
+    "round": "Bracket E",
+    "a": "CK Hurricanes",
+    "b": "New Jersey Leverage",
+    "sa": 3,
+    "sb": 5
+   },
+   {
+    "round": "Bracket E",
+    "a": "New York Xtreme",
+    "b": "Royal City Seadogs",
+    "sa": 5,
+    "sb": 4
+   },
+   {
+    "round": "Bracket E",
+    "a": "New Jersey Leverage",
+    "b": "Royal City Seadogs",
+    "sa": 4,
+    "sb": 5
+   },
+   {
+    "round": "Bracket E",
+    "a": "New Jersey Leverage",
+    "b": "New York Xtreme",
+    "sa": 7,
+    "sb": 3
+   },
+   {
+    "round": "Ocho-finals",
+    "a": "Houston Heat",
+    "b": "Perris ASG Aftermath",
+    "sa": 5,
+    "sb": 4
+   },
+   {
+    "round": "Ocho-finals",
+    "a": "Atlanta Jungle Cats",
+    "b": "San Antonio X-Factor",
+    "sa": 0,
+    "sb": 6
+   },
+   {
+    "round": "Ocho-finals",
+    "a": "ALA Warsaw",
+    "b": "Royal City Seadogs",
+    "sa": 2,
+    "sb": 5
+   },
+   {
+    "round": "Ocho-finals",
+    "a": "CK Hurricanes",
+    "b": "San Diego Dynasty",
+    "sa": 4,
+    "sb": 6
+   },
+   {
+    "round": "Quarterfinals",
+    "a": "Edmonton Impact",
+    "b": "Royal City Seadogs",
+    "sa": 6,
+    "sb": 0
+   },
+   {
+    "round": "Quarterfinals",
+    "a": "Red Legion",
+    "b": "San Diego Dynasty",
+    "sa": 6,
+    "sb": 4
+   },
+   {
+    "round": "Quarterfinals",
+    "a": "Houston Heat",
+    "b": "Tampa Bay Damage",
+    "sa": 1,
+    "sb": 3
+   },
+   {
+    "round": "Quarterfinals",
+    "a": "Ranger Warsaw",
+    "b": "San Antonio X-Factor",
+    "sa": 2,
+    "sb": 3
+   },
+   {
+    "round": "Semifinals",
+    "a": "Edmonton Impact",
+    "b": "Tampa Bay Damage",
+    "sa": 6,
+    "sb": 5
+   },
+   {
+    "round": "Semifinals",
+    "a": "Red Legion",
+    "b": "San Antonio X-Factor",
+    "sa": 5,
+    "sb": 4
+   },
+   {
+    "round": "Final",
+    "a": "Edmonton Impact",
+    "b": "Red Legion",
+    "sa": 8,
+    "sb": 2
+   }
+  ]
+ },
+ {
+  "division": "WNXL Pro X-Ball",
+  "teams": [
+   {
+    "name": "The Heroines",
+    "home": "Boston, Massachusetts"
+   },
+   {
+    "name": "Dallas Vibe",
+    "home": "Waxahachie, Texas"
+   },
+   {
+    "name": "Baltimore Nevermores",
+    "home": "Baltimore, Maryland"
+   },
+   {
+    "name": "Femmes Fatale",
+    "home": "Fort Myers, Florida"
+   },
+   {
+    "name": "Drakaina",
+    "home": "Skarnes, Norway"
+   },
+   {
+    "name": "Bear Ridge Saints",
+    "home": "Jasper, Georgia"
+   },
+   {
+    "name": "The Royals",
+    "home": "Bogota, Colombia"
+   },
+   {
+    "name": "Thunder Valley Voltage",
+    "home": "Tampa Bay, Florida"
+   },
+   {
+    "name": "New Jersey High Rollers",
+    "home": "Shamong, New Jersey"
+   },
+   {
+    "name": "San Francisco Sirens",
+    "home": "San Francisco, California"
+   },
+   {
+    "name": "The Immortal Angels",
+    "home": "Franklin, Indiana"
+   },
+   {
+    "name": "Northern Lights",
+    "home": "Vancouver"
+   }
+  ],
+  "prelims": {
+   "A": [
+    "Bear Ridge Saints",
+    "Drakaina",
+    "New Jersey High Rollers",
+    "Northern Lights",
+    "The Heroines",
+    "Thunder Valley Voltage"
+   ],
+   "B": [
+    "Baltimore Nevermores",
+    "Dallas Vibe",
+    "Femmes Fatale",
+    "San Francisco Sirens",
+    "The Immortal Angels",
+    "The Royals"
+   ]
+  },
+  "games": [
+   {
+    "round": "Bracket A",
+    "a": "The Heroines",
+    "b": "Thunder Valley Voltage",
+    "sa": 4,
+    "sb": 2
+   },
+   {
+    "round": "Bracket A",
+    "a": "Bear Ridge Saints",
+    "b": "The Heroines",
+    "sa": 0,
+    "sb": 5
+   },
+   {
+    "round": "Bracket A",
+    "a": "New Jersey High Rollers",
+    "b": "The Heroines",
+    "sa": 0,
+    "sb": 5
+   },
+   {
+    "round": "Bracket A",
+    "a": "Northern Lights",
+    "b": "The Heroines",
+    "sa": 0,
+    "sb": 5
+   },
+   {
+    "round": "Bracket A",
+    "a": "Bear Ridge Saints",
+    "b": "Drakaina",
+    "sa": 2,
+    "sb": 5
+   },
+   {
+    "round": "Bracket A",
+    "a": "Drakaina",
+    "b": "New Jersey High Rollers",
+    "sa": 6,
+    "sb": 3
+   },
+   {
+    "round": "Bracket A",
+    "a": "Drakaina",
+    "b": "Northern Lights",
+    "sa": 6,
+    "sb": 1
+   },
+   {
+    "round": "Bracket A",
+    "a": "Drakaina",
+    "b": "Thunder Valley Voltage",
+    "sa": 4,
+    "sb": 2
+   },
+   {
+    "round": "Bracket A",
+    "a": "Bear Ridge Saints",
+    "b": "Thunder Valley Voltage",
+    "sa": 4,
+    "sb": 2
+   },
+   {
+    "round": "Bracket A",
+    "a": "Bear Ridge Saints",
+    "b": "New Jersey High Rollers",
+    "sa": 5,
+    "sb": 3
+   },
+   {
+    "round": "Bracket A",
+    "a": "Northern Lights",
+    "b": "Thunder Valley Voltage",
+    "sa": 0,
+    "sb": 5
+   },
+   {
+    "round": "Bracket A",
+    "a": "New Jersey High Rollers",
+    "b": "Northern Lights",
+    "sa": 5,
+    "sb": 4
+   },
+   {
+    "round": "Bracket B",
+    "a": "Dallas Vibe",
+    "b": "San Francisco Sirens",
+    "sa": 4,
+    "sb": 2
+   },
+   {
+    "round": "Bracket B",
+    "a": "Baltimore Nevermores",
+    "b": "Dallas Vibe",
+    "sa": 1,
+    "sb": 4
+   },
+   {
+    "round": "Bracket B",
+    "a": "Dallas Vibe",
+    "b": "Femmes Fatale",
+    "sa": 4,
+    "sb": 3
+   },
+   {
+    "round": "Bracket B",
+    "a": "Dallas Vibe",
+    "b": "The Immortal Angels",
+    "sa": 5,
+    "sb": 2
+   },
+   {
+    "round": "Bracket B",
+    "a": "Baltimore Nevermores",
+    "b": "Femmes Fatale",
+    "sa": 6,
+    "sb": 4
+   },
+   {
+    "round": "Bracket B",
+    "a": "Baltimore Nevermores",
+    "b": "The Royals",
+    "sa": 5,
+    "sb": 4
+   },
+   {
+    "round": "Bracket B",
+    "a": "Baltimore Nevermores",
+    "b": "The Immortal Angels",
+    "sa": 6,
+    "sb": 1
+   },
+   {
+    "round": "Bracket B",
+    "a": "Femmes Fatale",
+    "b": "The Royals",
+    "sa": 5,
+    "sb": 1
+   },
+   {
+    "round": "Bracket B",
+    "a": "Femmes Fatale",
+    "b": "San Francisco Sirens",
+    "sa": 6,
+    "sb": 4
+   },
+   {
+    "round": "Bracket B",
+    "a": "The Immortal Angels",
+    "b": "The Royals",
+    "sa": 0,
+    "sb": 5
+   },
+   {
+    "round": "Bracket B",
+    "a": "San Francisco Sirens",
+    "b": "The Royals",
+    "sa": 3,
+    "sb": 4
+   },
+   {
+    "round": "Bracket B",
+    "a": "San Francisco Sirens",
+    "b": "The Immortal Angels",
+    "sa": 4,
+    "sb": 3
+   },
+   {
+    "round": "Quarterfinals",
+    "a": "Baltimore Nevermores",
+    "b": "Bear Ridge Saints",
+    "sa": 6,
+    "sb": 2
+   },
+   {
+    "round": "Quarterfinals",
+    "a": "Drakaina",
+    "b": "Femmes Fatale",
+    "sa": 3,
+    "sb": 4
+   },
+   {
+    "round": "Semifinals",
+    "a": "Baltimore Nevermores",
+    "b": "The Heroines",
+    "sa": 2,
+    "sb": 6
+   },
+   {
+    "round": "Semifinals",
+    "a": "Dallas Vibe",
+    "b": "Femmes Fatale",
+    "sa": 3,
+    "sb": 1
+   },
+   {
+    "round": "Final",
+    "a": "Dallas Vibe",
+    "b": "The Heroines",
+    "sa": 1,
+    "sb": 3
+   }
+  ]
+ },
+ {
+  "division": "Semi-Pro X-Ball",
+  "teams": [
+   {
+    "name": "New York Wrecking Crew",
+    "home": "New York"
+   },
+   {
+    "name": "Rejects",
+    "home": "Dade City, Florida"
+   },
+   {
+    "name": "Oregon IKONIK",
+    "home": "Wilsonville, Oregon"
+   },
+   {
+    "name": "Clutch City Oilers",
+    "home": "Houston, Texas"
+   },
+   {
+    "name": "Blast Camp",
+    "home": "Hobart"
+   },
+   {
+    "name": "Preferred mob",
+    "home": "Weymouth"
+   },
+   {
+    "name": "Noobies",
+    "home": "Philadelphia"
+   },
+   {
+    "name": "KC Missouri Allstars",
+    "home": "Kansas City, Missouri"
+   },
+   {
+    "name": "BEEFY BOYS",
+    "home": "Dallas, Texas"
+   },
+   {
+    "name": "Legacy Factory",
+    "home": "Lakeland, Florida"
+   },
+   {
+    "name": "Trash Pandas",
+    "home": "Birmingham"
+   },
+   {
+    "name": "Las Vegas Shock",
+    "home": "Tampa, Florida"
+   },
+   {
+    "name": "Thunder Valley Blackout",
+    "home": "Tampa Bay, Florida"
+   },
+   {
+    "name": "New Jersey Jesters",
+    "home": "Newark, New Jersey"
+   },
+   {
+    "name": "Pittsburgh Mastodon",
+    "home": "Pittsburgh, Pennsylvania"
+   },
+   {
+    "name": "Texas Demolition",
+    "home": "Edinburg, Texas"
+   },
+   {
+    "name": "Denver Altitude",
+    "home": "Denver, Colorado"
+   },
+   {
+    "name": "Toulouse Purple",
+    "home": "Toulouse, France"
+   },
+   {
+    "name": "Brooklyn Wolfpack",
+    "home": "West Milford, New Jersey"
+   },
+   {
+    "name": "CEP",
+    "home": ""
+   },
+   {
+    "name": "Malicious",
+    "home": "Kingston, Massachusetts"
+   },
+   {
+    "name": "Miami Effect",
+    "home": "Tampa, Florida"
+   },
+   {
+    "name": "Collision II",
+    "home": "Los Angeles, California"
+   },
+   {
+    "name": "PA Hawks 2",
+    "home": "Pittsburgh, Pennsylvania"
+   },
+   {
+    "name": "Shut up we're trying",
+    "home": "Sherman, Texas"
+   },
+   {
+    "name": "WILD DOGS LATINOAMERICA",
+    "home": "Colombia"
+   },
+   {
+    "name": "Nasty",
+    "home": "Baltimore, Maryland"
+   },
+   {
+    "name": "Project x",
+    "home": "San Juan, Puerto Rico"
+   },
+   {
+    "name": "FUSION TEAM",
+    "home": "Rio de Janeiro, Brazil"
+   },
+   {
+    "name": "ARMADA",
+    "home": "Mexico City, Mexico"
+   },
+   {
+    "name": "EAVL",
+    "home": "Dallas, Texas"
+   },
+   {
+    "name": "Sykaryos",
+    "home": "Mexico"
+   },
+   {
+    "name": "Pennsylvania Hawks",
+    "home": "Pittsburgh, Pennsylvania"
+   }
+  ],
+  "prelims": {
+   "A": [
+    "Blast Camp",
+    "Noobies",
+    "Preferred mob",
+    "Rejects"
+   ],
+   "B": [
+    "ARMADA",
+    "Clutch City Oilers",
+    "Malicious",
+    "New York Wrecking Crew",
+    "Project x"
+   ],
+   "C": [
+    "BEEFY BOYS",
+    "Las Vegas Shock",
+    "Pennsylvania Hawks",
+    "Shut up we're trying",
+    "Trash Pandas",
+    "WILD DOGS LATINOAMERICA"
+   ],
+   "D": [
+    "Brooklyn Wolfpack",
+    "Denver Altitude",
+    "New Jersey Jesters",
+    "Sykaryos",
+    "Thunder Valley Blackout",
+    "Toulouse Purple"
+   ],
+   "E": [
+    "FUSION TEAM",
+    "KC Missouri Allstars",
+    "Nasty",
+    "Oregon IKONIK",
+    "PA Hawks 2",
+    "Pittsburgh Mastodon"
+   ],
+   "F": [
+    "CEP",
+    "Collision II",
+    "EAVL",
+    "Legacy Factory",
+    "Miami Effect",
+    "Texas Demolition"
+   ]
+  },
+  "games": [
+   {
+    "round": "Bracket A",
+    "a": "Blast Camp",
+    "b": "Rejects",
+    "sa": 4,
+    "sb": 3
+   },
+   {
+    "round": "Bracket A",
+    "a": "Noobies",
+    "b": "Rejects",
+    "sa": 0,
+    "sb": 5
+   },
+   {
+    "round": "Bracket A",
+    "a": "Preferred mob",
+    "b": "Rejects",
+    "sa": 1,
+    "sb": 6
+   },
+   {
+    "round": "Bracket A",
+    "a": "Blast Camp",
+    "b": "Preferred mob",
+    "sa": 3,
+    "sb": 2
+   },
+   {
+    "round": "Bracket A",
+    "a": "Blast Camp",
+    "b": "Noobies",
+    "sa": 3,
+    "sb": 1
+   },
+   {
+    "round": "Bracket A",
+    "a": "Noobies",
+    "b": "Preferred mob",
+    "sa": 2,
+    "sb": 5
+   },
+   {
+    "round": "Bracket B",
+    "a": "Clutch City Oilers",
+    "b": "New York Wrecking Crew",
+    "sa": 1,
+    "sb": 6
+   },
+   {
+    "round": "Bracket B",
+    "a": "ARMADA",
+    "b": "New York Wrecking Crew",
+    "sa": 0,
+    "sb": 5
+   },
+   {
+    "round": "Bracket B",
+    "a": "Malicious",
+    "b": "New York Wrecking Crew",
+    "sa": 1,
+    "sb": 6
+   },
+   {
+    "round": "Bracket B",
+    "a": "New York Wrecking Crew",
+    "b": "Project x",
+    "sa": 5,
+    "sb": 0
+   },
+   {
+    "round": "Bracket B",
+    "a": "Clutch City Oilers",
+    "b": "Project x",
+    "sa": 5,
+    "sb": 0
+   },
+   {
+    "round": "Bracket B",
+    "a": "Clutch City Oilers",
+    "b": "Malicious",
+    "sa": 7,
+    "sb": 2
+   },
+   {
+    "round": "Bracket B",
+    "a": "ARMADA",
+    "b": "Clutch City Oilers",
+    "sa": 1,
+    "sb": 5
+   },
+   {
+    "round": "Bracket B",
+    "a": "ARMADA",
+    "b": "Malicious",
+    "sa": 1,
+    "sb": 6
+   },
+   {
+    "round": "Bracket B",
+    "a": "Malicious",
+    "b": "Project x",
+    "sa": 5,
+    "sb": 0
+   },
+   {
+    "round": "Bracket B",
+    "a": "ARMADA",
+    "b": "Project x",
+    "sa": 1,
+    "sb": 2
+   },
+   {
+    "round": "Bracket C",
+    "a": "BEEFY BOYS",
+    "b": "Shut up we're trying",
+    "sa": 4,
+    "sb": 3
+   },
+   {
+    "round": "Bracket C",
+    "a": "BEEFY BOYS",
+    "b": "Trash Pandas",
+    "sa": 5,
+    "sb": 4
+   },
+   {
+    "round": "Bracket C",
+    "a": "BEEFY BOYS",
+    "b": "Las Vegas Shock",
+    "sa": 8,
+    "sb": 3
+   },
+   {
+    "round": "Bracket C",
+    "a": "BEEFY BOYS",
+    "b": "Pennsylvania Hawks",
+    "sa": 5,
+    "sb": 0
+   },
+   {
+    "round": "Bracket C",
+    "a": "Pennsylvania Hawks",
+    "b": "Trash Pandas",
+    "sa": 1,
+    "sb": 6
+   },
+   {
+    "round": "Bracket C",
+    "a": "Shut up we're trying",
+    "b": "Trash Pandas",
+    "sa": 0,
+    "sb": 5
+   },
+   {
+    "round": "Bracket C",
+    "a": "Trash Pandas",
+    "b": "WILD DOGS LATINOAMERICA",
+    "sa": 5,
+    "sb": 0
+   },
+   {
+    "round": "Bracket C",
+    "a": "Las Vegas Shock",
+    "b": "WILD DOGS LATINOAMERICA",
+    "sa": 8,
+    "sb": 3
+   },
+   {
+    "round": "Bracket C",
+    "a": "Las Vegas Shock",
+    "b": "Pennsylvania Hawks",
+    "sa": 5,
+    "sb": 0
+   },
+   {
+    "round": "Bracket C",
+    "a": "Las Vegas Shock",
+    "b": "Shut up we're trying",
+    "sa": 4,
+    "sb": 3
+   },
+   {
+    "round": "Bracket C",
+    "a": "Shut up we're trying",
+    "b": "WILD DOGS LATINOAMERICA",
+    "sa": 7,
+    "sb": 6
+   },
+   {
+    "round": "Bracket C",
+    "a": "Pennsylvania Hawks",
+    "b": "WILD DOGS LATINOAMERICA",
+    "sa": 3,
+    "sb": 8
+   },
+   {
+    "round": "Bracket D",
+    "a": "Denver Altitude",
+    "b": "Thunder Valley Blackout",
+    "sa": 4,
+    "sb": 7
+   },
+   {
+    "round": "Bracket D",
+    "a": "Brooklyn Wolfpack",
+    "b": "Thunder Valley Blackout",
+    "sa": 6,
+    "sb": 1
+   },
+   {
+    "round": "Bracket D",
+    "a": "New Jersey Jesters",
+    "b": "Thunder Valley Blackout",
+    "sa": 4,
+    "sb": 6
+   },
+   {
+    "round": "Bracket D",
+    "a": "Thunder Valley Blackout",
+    "b": "Toulouse Purple",
+    "sa": 4,
+    "sb": 2
+   },
+   {
+    "round": "Bracket D",
+    "a": "New Jersey Jesters",
+    "b": "Sykaryos",
+    "sa": 7,
+    "sb": 2
+   },
+   {
+    "round": "Bracket D",
+    "a": "Denver Altitude",
+    "b": "New Jersey Jesters",
+    "sa": 4,
+    "sb": 6
+   },
+   {
+    "round": "Bracket D",
+    "a": "Brooklyn Wolfpack",
+    "b": "New Jersey Jesters",
+    "sa": 2,
+    "sb": 3
+   },
+   {
+    "round": "Bracket D",
+    "a": "Denver Altitude",
+    "b": "Toulouse Purple",
+    "sa": 5,
+    "sb": 0
+   },
+   {
+    "round": "Bracket D",
+    "a": "Denver Altitude",
+    "b": "Sykaryos",
+    "sa": 6,
+    "sb": 1
+   },
+   {
+    "round": "Bracket D",
+    "a": "Brooklyn Wolfpack",
+    "b": "Toulouse Purple",
+    "sa": 1,
+    "sb": 6
+   },
+   {
+    "round": "Bracket D",
+    "a": "Sykaryos",
+    "b": "Toulouse Purple",
+    "sa": 2,
+    "sb": 7
+   },
+   {
+    "round": "Bracket D",
+    "a": "Brooklyn Wolfpack",
+    "b": "Sykaryos",
+    "sa": 8,
+    "sb": 4
+   },
+   {
+    "round": "Bracket E",
+    "a": "Nasty",
+    "b": "Oregon IKONIK",
+    "sa": 3,
+    "sb": 6
+   },
+   {
+    "round": "Bracket E",
+    "a": "FUSION TEAM",
+    "b": "Oregon IKONIK",
+    "sa": 2,
+    "sb": 4
+   },
+   {
+    "round": "Bracket E",
+    "a": "KC Missouri Allstars",
+    "b": "Oregon IKONIK",
+    "sa": 3,
+    "sb": 4
+   },
+   {
+    "round": "Bracket E",
+    "a": "Oregon IKONIK",
+    "b": "Pittsburgh Mastodon",
+    "sa": 3,
+    "sb": 1
+   },
+   {
+    "round": "Bracket E",
+    "a": "KC Missouri Allstars",
+    "b": "Nasty",
+    "sa": 5,
+    "sb": 0
+   },
+   {
+    "round": "Bracket E",
+    "a": "KC Missouri Allstars",
+    "b": "Pittsburgh Mastodon",
+    "sa": 4,
+    "sb": 2
+   },
+   {
+    "round": "Bracket E",
+    "a": "KC Missouri Allstars",
+    "b": "PA Hawks 2",
+    "sa": 5,
+    "sb": 0
+   },
+   {
+    "round": "Bracket E",
+    "a": "PA Hawks 2",
+    "b": "Pittsburgh Mastodon",
+    "sa": 1,
+    "sb": 6
+   },
+   {
+    "round": "Bracket E",
+    "a": "FUSION TEAM",
+    "b": "Pittsburgh Mastodon",
+    "sa": 2,
+    "sb": 6
+   },
+   {
+    "round": "Bracket E",
+    "a": "FUSION TEAM",
+    "b": "PA Hawks 2",
+    "sa": 4,
+    "sb": 5
+   },
+   {
+    "round": "Bracket E",
+    "a": "Nasty",
+    "b": "PA Hawks 2",
+    "sa": 4,
+    "sb": 5
+   },
+   {
+    "round": "Bracket E",
+    "a": "FUSION TEAM",
+    "b": "Nasty",
+    "sa": 4,
+    "sb": 5
+   },
+   {
+    "round": "Bracket F",
+    "a": "Legacy Factory",
+    "b": "Miami Effect",
+    "sa": 7,
+    "sb": 2
+   },
+   {
+    "round": "Bracket F",
+    "a": "CEP",
+    "b": "Legacy Factory",
+    "sa": 4,
+    "sb": 6
+   },
+   {
+    "round": "Bracket F",
+    "a": "Legacy Factory",
+    "b": "Texas Demolition",
+    "sa": 5,
+    "sb": 4
+   },
+   {
+    "round": "Bracket F",
+    "a": "EAVL",
+    "b": "Legacy Factory",
+    "sa": 1,
+    "sb": 4
+   },
+   {
+    "round": "Bracket F",
+    "a": "EAVL",
+    "b": "Texas Demolition",
+    "sa": 1,
+    "sb": 6
+   },
+   {
+    "round": "Bracket F",
+    "a": "Miami Effect",
+    "b": "Texas Demolition",
+    "sa": 8,
+    "sb": 3
+   },
+   {
+    "round": "Bracket F",
+    "a": "Collision II",
+    "b": "Texas Demolition",
+    "sa": 2,
+    "sb": 7
+   },
+   {
+    "round": "Bracket F",
+    "a": "CEP",
+    "b": "Miami Effect",
+    "sa": 6,
+    "sb": 5
+   },
+   {
+    "round": "Bracket F",
+    "a": "Collision II",
+    "b": "Miami Effect",
+    "sa": 5,
+    "sb": 6
+   },
+   {
+    "round": "Bracket F",
+    "a": "CEP",
+    "b": "Collision II",
+    "sa": 4,
+    "sb": 6
+   },
+   {
+    "round": "Bracket F",
+    "a": "Collision II",
+    "b": "EAVL",
+    "sa": 6,
+    "sb": 2
+   },
+   {
+    "round": "Bracket F",
+    "a": "CEP",
+    "b": "EAVL",
+    "sa": 6,
+    "sb": 1
+   },
+   {
+    "round": "Round of 16",
+    "a": "Clutch City Oilers",
+    "b": "New Jersey Jesters",
+    "sa": 4,
+    "sb": 2
+   },
+   {
+    "round": "Round of 16",
+    "a": "KC Missouri Allstars",
+    "b": "Pittsburgh Mastodon",
+    "sa": 6,
+    "sb": 1
+   },
+   {
+    "round": "Round of 16",
+    "a": "Texas Demolition",
+    "b": "Trash Pandas",
+    "sa": 4,
+    "sb": 5
+   },
+   {
+    "round": "Round of 16",
+    "a": "Las Vegas Shock",
+    "b": "Thunder Valley Blackout",
+    "sa": 5,
+    "sb": 0
+   },
+   {
+    "round": "Ocho-finals",
+    "a": "Las Vegas Shock",
+    "b": "New York Wrecking Crew",
+    "sa": 1,
+    "sb": 4
+   },
+   {
+    "round": "Ocho-finals",
+    "a": "Oregon IKONIK",
+    "b": "Trash Pandas",
+    "sa": 5,
+    "sb": 0
+   },
+   {
+    "round": "Ocho-finals",
+    "a": "BEEFY BOYS",
+    "b": "Clutch City Oilers",
+    "sa": 3,
+    "sb": 4
+   },
+   {
+    "round": "Ocho-finals",
+    "a": "KC Missouri Allstars",
+    "b": "Legacy Factory",
+    "sa": 4,
+    "sb": 3
+   },
+   {
+    "round": "Quarterfinals",
+    "a": "New York Wrecking Crew",
+    "b": "Noobies",
+    "sa": 5,
+    "sb": 0
+   },
+   {
+    "round": "Quarterfinals",
+    "a": "KC Missouri Allstars",
+    "b": "Rejects",
+    "sa": 2,
+    "sb": 4
+   },
+   {
+    "round": "Quarterfinals",
+    "a": "Blast Camp",
+    "b": "Oregon IKONIK",
+    "sa": 2,
+    "sb": 3
+   },
+   {
+    "round": "Quarterfinals",
+    "a": "Clutch City Oilers",
+    "b": "Preferred mob",
+    "sa": 4,
+    "sb": 3
+   },
+   {
+    "round": "Semifinals",
+    "a": "New York Wrecking Crew",
+    "b": "Oregon IKONIK",
+    "sa": 4,
+    "sb": 0
+   },
+   {
+    "round": "Semifinals",
+    "a": "Clutch City Oilers",
+    "b": "Rejects",
+    "sa": 0,
+    "sb": 4
+   },
+   {
+    "round": "3rd place",
+    "a": "Clutch City Oilers",
+    "b": "Oregon IKONIK",
+    "sa": 2,
+    "sb": 3
+   },
+   {
+    "round": "Final",
+    "a": "New York Wrecking Crew",
+    "b": "Rejects",
+    "sa": 2,
+    "sb": 1
+   }
+  ]
+ },
+ {
+  "division": "Division 2 X-Ball",
+  "teams": [
+   {
+    "name": "AG Knights",
+    "home": "Weare, New Hampshire"
+   },
+   {
+    "name": "Control",
+    "home": "Greensboro, North Carolina"
+   },
+   {
+    "name": "Corrupt",
+    "home": "Philadelphia, Pennsylvania"
+   },
+   {
+    "name": "Gulf Coast Ragtag Army",
+    "home": "Fort Walton Beach, Florida"
+   },
+   {
+    "name": "Panda Express Elite",
+    "home": "Tampa, Florida"
+   },
+   {
+    "name": "NR FACTORY",
+    "home": "Severn, Maryland"
+   },
+   {
+    "name": "BC Riot",
+    "home": "Hobart, Indiana"
+   },
+   {
+    "name": "PTN",
+    "home": "Seattle, Washington"
+   },
+   {
+    "name": "Brawl",
+    "home": "Washington"
+   },
+   {
+    "name": "Saints",
+    "home": "Miami, Florida"
+   },
+   {
+    "name": "CWE POWER",
+    "home": "Coventry"
+   },
+   {
+    "name": "LVL",
+    "home": "Columbus, Ohio"
+   },
+   {
+    "name": "Cleveland Chaos",
+    "home": "Cleveland, Tennessee"
+   },
+   {
+    "name": "NME",
+    "home": "Staten Island, New York"
+   },
+   {
+    "name": "TAKEOVER",
+    "home": "Tampa, Florida"
+   },
+   {
+    "name": "DILLIGAF",
+    "home": "Florida"
+   },
+   {
+    "name": "NARCOS",
+    "home": "Los Angeles, California"
+   },
+   {
+    "name": "Raze",
+    "home": "Grand Rapids, Michigan"
+   },
+   {
+    "name": "STL Threat",
+    "home": "St. Louis, Missouri"
+   },
+   {
+    "name": "Full Paintball Colombia",
+    "home": "Barranquilla, Colombia"
+   },
+   {
+    "name": "INCURSION",
+    "home": "Sacramento, California"
+   },
+   {
+    "name": "Omaha Jamz",
+    "home": "Omaha, Nebraska"
+   },
+   {
+    "name": "PA Hawks D2",
+    "home": "Pittsburgh, Pennsylvania"
+   },
+   {
+    "name": "Noobies",
+    "home": "Shamong, New Jersey"
+   }
+  ],
+  "prelims": {
+   "A": [
+    "AG Knights",
+    "Control",
+    "Corrupt",
+    "Gulf Coast Ragtag Army"
+   ],
+   "B": [
+    "NARCOS",
+    "Omaha Jamz",
+    "Panda Express Elite",
+    "STL Threat",
+    "Saints"
+   ],
+   "C": [
+    "DILLIGAF",
+    "LVL",
+    "NR FACTORY",
+    "Noobies",
+    "TAKEOVER"
+   ],
+   "D": [
+    "Brawl",
+    "Cleveland Chaos",
+    "Full Paintball Colombia",
+    "INCURSION",
+    "PTN"
+   ],
+   "E": [
+    "BC Riot",
+    "CWE POWER",
+    "NME",
+    "PA Hawks D2",
+    "Raze"
+   ]
+  },
+  "games": [
+   {
+    "round": "Bracket A",
+    "a": "AG Knights",
+    "b": "Corrupt",
+    "sa": 1,
+    "sb": 6
+   },
+   {
+    "round": "Bracket A",
+    "a": "AG Knights",
+    "b": "Control",
+    "sa": 4,
+    "sb": 3
+   },
+   {
+    "round": "Bracket A",
+    "a": "AG Knights",
+    "b": "Gulf Coast Ragtag Army",
+    "sa": 4,
+    "sb": 5
+   },
+   {
+    "round": "Bracket A",
+    "a": "Control",
+    "b": "Gulf Coast Ragtag Army",
+    "sa": 4,
+    "sb": 3
+   },
+   {
+    "round": "Bracket A",
+    "a": "Control",
+    "b": "Corrupt",
+    "sa": 5,
+    "sb": 0
+   },
+   {
+    "round": "Bracket A",
+    "a": "Corrupt",
+    "b": "Gulf Coast Ragtag Army",
+    "sa": 6,
+    "sb": 4
+   },
+   {
+    "round": "Bracket B",
+    "a": "Omaha Jamz",
+    "b": "Saints",
+    "sa": 2,
+    "sb": 5
+   },
+   {
+    "round": "Bracket B",
+    "a": "STL Threat",
+    "b": "Saints",
+    "sa": 3,
+    "sb": 4
+   },
+   {
+    "round": "Bracket B",
+    "a": "NARCOS",
+    "b": "Saints",
+    "sa": 3,
+    "sb": 5
+   },
+   {
+    "round": "Bracket B",
+    "a": "Panda Express Elite",
+    "b": "Saints",
+    "sa": 6,
+    "sb": 1
+   },
+   {
+    "round": "Bracket B",
+    "a": "NARCOS",
+    "b": "STL Threat",
+    "sa": 4,
+    "sb": 4
+   },
+   {
+    "round": "Bracket B",
+    "a": "NARCOS",
+    "b": "Panda Express Elite",
+    "sa": 0,
+    "sb": 5
+   },
+   {
+    "round": "Bracket B",
+    "a": "NARCOS",
+    "b": "Omaha Jamz",
+    "sa": 5,
+    "sb": 2
+   },
+   {
+    "round": "Bracket B",
+    "a": "Omaha Jamz",
+    "b": "STL Threat",
+    "sa": 4,
+    "sb": 4
+   },
+   {
+    "round": "Bracket B",
+    "a": "Panda Express Elite",
+    "b": "STL Threat",
+    "sa": 1,
+    "sb": 4
+   },
+   {
+    "round": "Bracket B",
+    "a": "Omaha Jamz",
+    "b": "Panda Express Elite",
+    "sa": 1,
+    "sb": 6
+   },
+   {
+    "round": "Bracket C",
+    "a": "DILLIGAF",
+    "b": "NR FACTORY",
+    "sa": 3,
+    "sb": 4
+   },
+   {
+    "round": "Bracket C",
+    "a": "DILLIGAF",
+    "b": "TAKEOVER",
+    "sa": 1,
+    "sb": 6
+   },
+   {
+    "round": "Bracket C",
+    "a": "DILLIGAF",
+    "b": "LVL",
+    "sa": 5,
+    "sb": 3
+   },
+   {
+    "round": "Bracket C",
+    "a": "DILLIGAF",
+    "b": "Noobies",
+    "sa": 6,
+    "sb": 1
+   },
+   {
+    "round": "Bracket D",
+    "a": "INCURSION",
+    "b": "PTN",
+    "sa": 3,
+    "sb": 4
+   },
+   {
+    "round": "Bracket D",
+    "a": "Brawl",
+    "b": "PTN",
+    "sa": 3,
+    "sb": 2
+   },
+   {
+    "round": "Bracket D",
+    "a": "Full Paintball Colombia",
+    "b": "PTN",
+    "sa": 3,
+    "sb": 5
+   },
+   {
+    "round": "Bracket D",
+    "a": "Cleveland Chaos",
+    "b": "PTN",
+    "sa": 3,
+    "sb": 4
+   },
+   {
+    "round": "Bracket D",
+    "a": "Cleveland Chaos",
+    "b": "INCURSION",
+    "sa": 6,
+    "sb": 3
+   },
+   {
+    "round": "Bracket D",
+    "a": "Cleveland Chaos",
+    "b": "Full Paintball Colombia",
+    "sa": 4,
+    "sb": 4
+   },
+   {
+    "round": "Bracket D",
+    "a": "Brawl",
+    "b": "Cleveland Chaos",
+    "sa": 4,
+    "sb": 5
+   },
+   {
+    "round": "Bracket D",
+    "a": "Brawl",
+    "b": "Full Paintball Colombia",
+    "sa": 6,
+    "sb": 1
+   },
+   {
+    "round": "Bracket D",
+    "a": "Full Paintball Colombia",
+    "b": "INCURSION",
+    "sa": 4,
+    "sb": 4
+   },
+   {
+    "round": "Ocho-finals",
+    "a": "Brawl",
+    "b": "PTN",
+    "sa": 1,
+    "sb": 2
+   },
+   {
+    "round": "Ocho-finals",
+    "a": "BC Riot",
+    "b": "Saints",
+    "sa": 5,
+    "sb": 2
+   },
+   {
+    "round": "Ocho-finals",
+    "a": "LVL",
+    "b": "Panda Express Elite",
+    "sa": 3,
+    "sb": 4
+   },
+   {
+    "round": "Ocho-finals",
+    "a": "CWE POWER",
+    "b": "NR FACTORY",
+    "sa": 1,
+    "sb": 6
+   },
+   {
+    "round": "Quarterfinals",
+    "a": "AG Knights",
+    "b": "NR FACTORY",
+    "sa": 5,
+    "sb": 0
+   },
+   {
+    "round": "Quarterfinals",
+    "a": "Control",
+    "b": "Panda Express Elite",
+    "sa": 3,
+    "sb": 1
+   },
+   {
+    "round": "Quarterfinals",
+    "a": "BC Riot",
+    "b": "Gulf Coast Ragtag Army",
+    "sa": 3,
+    "sb": 4
+   },
+   {
+    "round": "Quarterfinals",
+    "a": "Corrupt",
+    "b": "PTN",
+    "sa": 6,
+    "sb": 1
+   },
+   {
+    "round": "Semifinals",
+    "a": "AG Knights",
+    "b": "Gulf Coast Ragtag Army",
+    "sa": 1,
+    "sb": 0
+   },
+   {
+    "round": "Semifinals",
+    "a": "Control",
+    "b": "Corrupt",
+    "sa": 2,
+    "sb": 1
+   },
+   {
+    "round": "3rd place",
+    "a": "Corrupt",
+    "b": "Gulf Coast Ragtag Army",
+    "sa": 3,
+    "sb": 2
+   },
+   {
+    "round": "Final",
+    "a": "AG Knights",
+    "b": "Control",
+    "sa": 1,
+    "sb": 0
+   }
+  ]
+ }
+]
