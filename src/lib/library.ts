@@ -42,7 +42,7 @@ export const DEFAULT_LIBRARY: BunkerType[] = [
   { id: 'pin', name: 'Pin', standard: 'Tree', code: 'Tr', shape: 'cylinder', plain: true, length: 2.5, width: 2.5, height: 5.5, orientations: ['upright'], color: '#e48a2a', guesses: ['length', 'width'], note: 'Between your 20 inches and the 3 ft the photos suggest' },
   // The mini wedge is the giant wedge made smaller, so it shares the giant wedge's shape and lies down the same way.
   { id: 'wedge', name: 'Mini wedge', standard: 'Wing', code: 'Wg', shape: 'giantwedge', orientations: ['upright', 'lying'], color: '#2f6fd8', ...fromModel('mini-wedge-full') },
-  { id: 'brick', name: 'Small brick', standard: 'Brick', code: 'Br', shape: 'box', length: 4, width: 3.5, height: 5.5, orientations: ['upright', 'lying'], color: '#1f2a44', guesses: ['length', 'width', 'height'], note: 'Upright = standing tall, as in your yellow brick photo' },
+  { id: 'brick', name: 'Mini brick', standard: 'Brick', code: 'Br', shape: 'box', orientations: ['upright', 'lying'], color: '#1f2a44', ...fromModel('mini-brick-full') },
   { id: 'giantbrick', name: 'Giant brick', standard: 'Giant brick', code: 'GB', shape: 'box', orientations: ['upright', 'onEnd'], color: '#c8312b', ...fromModel('giant-brick-full') },
   { id: 'giantwedge', name: 'Giant wedge', standard: 'Giant wing', code: 'GW', shape: 'giantwedge', orientations: ['upright', 'lying'], color: '#2c3e8f', ...fromModel('giant-wedge-full') },
   { id: 'clover', name: 'Clover', standard: 'Giant plus', code: 'GP', shape: 'plus', orientations: ['upright'], color: '#3d9a4f', ...fromModel('clover-full') },
@@ -54,7 +54,8 @@ export const DEFAULT_LIBRARY: BunkerType[] = [
   { id: 'maya', name: 'Maya temple', standard: 'Maya temple', code: 'MT', shape: 'pyramid', orientations: ['upright'], color: '#6b2fa0', ...fromModel('maya-temple-full') },
   { id: 'cake', name: 'Cake', standard: 'Small cake', code: 'Ck', shape: 'triprism', orientations: ['upright'], color: '#e05a8a', ...fromModel('cake-full') },
   { id: 'tallcake', name: 'Tall cake', standard: 'Tall cake', code: 'TCK', shape: 'triprism', orientations: ['upright'], color: '#c23e72', ...fromModel('tall-cake-full') },
-  { id: 'startbase', name: 'Start base', standard: 'Start base', code: 'SB0', shape: 'startbase', length: 3.9, width: 3, height: 4.5, orientations: ['upright'], color: '#f2f2f2', guesses: ['length', 'width', 'height'], note: 'Standing up, a little taller than it is wide (Goldy)' },
+  // The start box always lies on its long side: the file is already in that pose (8' long, 4' high).
+  { id: 'startbase', name: 'Start box', standard: 'Start box', code: 'SB0', shape: 'startbase', orientations: ['upright'], color: '#f2f2f2', ...fromModel('start-box-full') },
 ];
 
 // The NXL look from the layout renders: red bunkers with blue tops.
