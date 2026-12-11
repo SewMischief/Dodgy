@@ -1,55 +1,36 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import PageTools from './PageTools';
 import { BOOKS, loadBook, type BookId } from '../rules/books';
 import { buildIndex, ruleKey, search, type BookIndex, type Hit } from '../rules/search';
 import { QUICK_TOPICS, TOPICS, topicById } from '../rules/topics';
 import { isEmptyMark, loadMarks, MARK_COLORS, saveMarks, type MarkColor, type Marks, type RuleMark } from '../rules/marks';
-import type { Rule, RuleBlock, Rulebook, Section } from '../rules/types';
+import type { Chapter, Rule, RuleBlock, Rulebook } from '../rules/types';
 import { Sheet } from './Sheet';
 import '../rules/rules.css';
 
-// Feature 3: the NXL rulebooks, searchable offline, with topic tags, bookmarks, highlights and notes.
+// Feature 3: the NXL rulebooks. Opens straight into one long scrolling reader of the whole book,
+// with a side list of topics (the rulebook's chapters) that jumps to each one. Hold a topic and
+// drag it to change the order; the order is saved per book. Search, bookmarks, highlights and
+// notes all still work, and everything is saved on the device for offline use.
 
 type Loaded = { book: Rulebook; index: BookIndex };
-type Open = { section: string; rule?: string; terms: string[] };
+/** Where the reader should jump to. `n` makes each jump new, even to the same place. */
+type Target = { chapter?: string; section?: string; rule?: string; terms: string[]; n: number };
 
 const LAST_BOOK = 'dodgy:rulebook';
+const orderKey = (id: string) => 'dodgy:rules-order:' + id;
+const posKey = (id: string) => 'dodgy:rules-pos:' + id;
 
-function escapeRe(s: string) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-/** Wrap the searched words in <mark> so they stand out. */
-function Highlight({ text, terms }: { text: string; terms: string[] }) {
-  if (!terms.length) return <>{text}</>;
-  const re = new RegExp(`(\\b(?:${terms.map(escapeRe).join('|')})[\\w’']*)`, 'gi');
-  const parts = text.split(re);
-  return (
-    <>
-      {parts.map((p, i) => (i % 2 ? <mark key={i}>{p}</mark> : <Fragment key={i}>{p}</Fragment>))}
-    </>
-  );
-}
-
-function snippet(text: string, terms: string[], len = 180): string {
-  const flat = text.replace(/\n/g, ' ');
-  if (flat.length <= len) return flat;
-  const lower = flat.toLowerCase();
-  let at = -1;
-  for (const t of terms) {
-    const i = lower.search(new RegExp('\\b' + escapeRe(t.toLowerCase())));
-    if (i >= 0 && (at < 0 || i < at)) at = i;
+function readOrder(book: Rulebook): string[] {
+  const all = book.chapters.map((c) => c.num);
+  let saved: string[] = [];
+  try {
+    saved = JSON.parse(localStorage.getItem(orderKey(book.id)) ?? '[]');
+  } catch {
+    /* ignore */
   }
-  if (at < 0) return flat.slice(0, len) + '…';
-  const start = Math.max(0, at - 60);
-  return (start > 0 ? '…' : '') + flat.slice(start, start + len) + (start + len < flat.length ? '…' : '');
-}
-
-function findSection(book: Rulebook, num: string): { section: Section; chapterTitle: string; flat: Section[] } | null {
-  const flat = book.chapters.flatMap((c) => c.sections);
-  for (const c of book.chapters)
-    for (const s of c.sections) if (s.num === num) return { section: s, chapterTitle: `${c.num}. ${titleCase(c.title)}`, flat };
-  return null;
+  const kept = saved.filter((n) => all.includes(n));
+  return [...kept, ...all.filter((n) => !kept.includes(n))];
 }
 
 export default function RulesScreen({ onBack }: { onBack: () => void }) {
@@ -58,14 +39,18 @@ export default function RulesScreen({ onBack }: { onBack: () => void }) {
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [topic, setTopic] = useState<string | null>(null);
-  const [tab, setTab] = useState<'browse' | 'saved'>('browse');
-  const [open, setOpen] = useState<Open | null>(null);
+  const [tab, setTab] = useState<'topics' | 'saved'>('topics');
+  const [showCalls, setShowCalls] = useState(false);
+  const [target, setTarget] = useState<Target | null>(null);
   const [marks, setMarks] = useState<Marks>({});
-  const [expanded, setExpanded] = useState<string | null>(null);
   const [noteFor, setNoteFor] = useState<string | null>(null);
-  const [allBooks, setAllBooks] = useState(false);
   const [otherHits, setOtherHits] = useState<Record<string, number>>({});
+  const [order, setOrder] = useState<string[]>([]);
+  const [current, setCurrent] = useState<{ chapter: string; section: string } | null>(null);
+  const [sideOpen, setSideOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const jumpN = useRef(0);
 
   useEffect(() => {
     void loadMarks().then(setMarks);
@@ -75,8 +60,13 @@ export default function RulesScreen({ onBack }: { onBack: () => void }) {
     localStorage.setItem(LAST_BOOK, bookId);
     let live = true;
     setLoaded(null);
+    setCurrent(null);
     loadBook(bookId)
-      .then((book) => live && setLoaded({ book, index: buildIndex(book) }))
+      .then((book) => {
+        if (!live) return;
+        setOrder(readOrder(book));
+        setLoaded({ book, index: buildIndex(book) });
+      })
       .catch(() => live && setError('Could not load this rulebook. Open Dodgy once with signal so it can be saved for offline use.'));
     return () => {
       live = false;
@@ -109,7 +99,7 @@ export default function RulesScreen({ onBack }: { onBack: () => void }) {
     };
   }, [query, topic, bookId]);
 
-  const updateMark = (key: string, patch: Partial<RuleMark>) => {
+  const updateMark = useCallback((key: string, patch: Partial<RuleMark>) => {
     setMarks((prev) => {
       const next = { ...prev };
       const m: RuleMark = { ...prev[key], ...patch, at: Date.now() };
@@ -118,22 +108,121 @@ export default function RulesScreen({ onBack }: { onBack: () => void }) {
       void saveMarks(next);
       return next;
     });
-  };
+  }, []);
 
-  const openRule = (section: string, rule?: string, terms: string[] = []) => setOpen({ section, rule, terms });
+  const jump = (t: Omit<Target, 'n'>) => {
+    setTarget({ ...t, n: ++jumpN.current });
+    setSideOpen(false);
+  };
 
   const switchBook = (id: BookId) => {
+    if (id === bookId) return;
+    setTarget(null);
     setBookId(id);
-    setOpen(null);
   };
 
-  const searching = query.trim().length > 0 || topic !== null;
   const book = loaded?.book;
+
+  // Jump the reader to the chosen chapter, section or rule. Runs again once a new book has drawn.
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!el || !book) return;
+    let node: HTMLElement | null = null;
+    if (target) {
+      if (target.rule) node = el.querySelector<HTMLElement>(`[data-rule="${CSS.escape(target.rule)}"]`);
+      if (!node && target.section) node = el.querySelector<HTMLElement>(`[data-section="${CSS.escape(target.section)}"]`);
+      if (!node && target.chapter) node = el.querySelector<HTMLElement>(`[data-chapter="${CSS.escape(target.chapter)}"]`);
+    } else {
+      // No jump asked for: carry on where you left off in this book.
+      const saved = localStorage.getItem(posKey(book.id));
+      if (saved) node = el.querySelector<HTMLElement>(`[data-rule="${CSS.escape(saved)}"], [data-section="${CSS.escape(saved)}"]`);
+      if (!node) {
+        el.scrollTop = 0;
+        return;
+      }
+    }
+    if (!node) return;
+    const head = el.querySelector<HTMLElement>('.rd-chapter-head')?.offsetHeight ?? 0;
+    const isChapter = node.hasAttribute('data-chapter');
+    el.scrollTop = Math.max(0, offsetIn(node, el) - (isChapter ? 0 : head + 8));
+    if (target?.rule && node.classList.contains('rule-card')) {
+      node.classList.remove('flash');
+      void node.offsetWidth;
+      node.classList.add('flash');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target, book]);
+
+  // Follow along while you scroll: which topic you're in, and remember the spot for next time.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || !book) return;
+    let raf = 0;
+    let saveT = 0;
+    const spot = () => {
+      raf = 0;
+      const top = el.scrollTop + 60;
+      const chs = el.querySelectorAll<HTMLElement>('[data-chapter]');
+      let ch: HTMLElement | null = null;
+      for (const c of chs) if (c.offsetTop <= top) ch = c;
+      if (!ch) ch = chs[0] ?? null;
+      let sec = '';
+      if (ch) for (const s of ch.querySelectorAll<HTMLElement>('[data-section]')) if (offsetIn(s, el) <= top) sec = s.dataset.section!;
+      const next = ch ? { chapter: ch.dataset.chapter!, section: sec } : null;
+      setCurrent((p) => (p?.chapter === next?.chapter && p?.section === next?.section ? p : next));
+    };
+    const save = () => {
+      const top = el.scrollTop + 70;
+      let at = '';
+      for (const r of el.querySelectorAll<HTMLElement>('[data-rule], [data-section]')) {
+        if (offsetIn(r, el) > top) break;
+        at = r.dataset.rule ?? r.dataset.section ?? at;
+      }
+      if (el.scrollTop < 20) localStorage.removeItem(posKey(book.id));
+      else if (at) localStorage.setItem(posKey(book.id), at);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(spot);
+      clearTimeout(saveT);
+      saveT = window.setTimeout(save, 400);
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    spot();
+    return () => {
+      el.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(raf);
+      clearTimeout(saveT);
+    };
+  }, [book, order]);
+
+  const reorder = (from: number, to: number) => {
+    if (!book || from === to) return;
+    const next = [...order];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    setOrder(next);
+    localStorage.setItem(orderKey(book.id), JSON.stringify(next));
+  };
+
+  const resetOrder = () => {
+    if (!book) return;
+    localStorage.removeItem(orderKey(book.id));
+    setOrder(book.chapters.map((c) => c.num));
+  };
+
+  const chapters = useMemo(() => {
+    if (!book) return [];
+    const byNum = new Map(book.chapters.map((c) => [c.num, c]));
+    return order.map((n) => byNum.get(n)).filter((c): c is Chapter => !!c);
+  }, [book, order]);
+
+  const customOrder = !!book && order.some((n, i) => book.chapters[i]?.num !== n);
+  const searching = query.trim().length > 0 || topic !== null;
   const bookMeta = BOOKS.find((b) => b.id === bookId)!;
   const topicObj = topic ? topicById(topic) : undefined;
 
-  const listPane = (
-    <div className="rules-list">
+  const side = (
+    <aside className={'rules-side' + (sideOpen ? ' open' : '')}>
       <div className="rules-search">
         <div className="search-box">
           <span className="search-icon" aria-hidden>⌕</span>
@@ -146,7 +235,7 @@ export default function RulesScreen({ onBack }: { onBack: () => void }) {
             autoCorrect="off"
             autoCapitalize="none"
             spellCheck={false}
-            placeholder="Search: wiping, playing on, 10.3.1…"
+            placeholder="Search: wiping, 10.3.1…"
             value={topicObj ? '' : query}
             onChange={(e) => {
               setTopic(null);
@@ -169,12 +258,12 @@ export default function RulesScreen({ onBack }: { onBack: () => void }) {
         </div>
         {topicObj && (
           <div className="topic-on">
-            Topic: <strong>{topicObj.label}</strong>
+            Common call: <strong>{topicObj.label}</strong>
           </div>
         )}
       </div>
 
-      {!book && !error && <p className="muted pad">Loading the {bookMeta.title} rulebook…</p>}
+      {!book && !error && <p className="muted pad">Loading…</p>}
       {error && <p className="error pad">{error}</p>}
 
       {book && searching && (
@@ -189,17 +278,15 @@ export default function RulesScreen({ onBack }: { onBack: () => void }) {
                 </button>
               ))}
           </p>
-          {hits.length === 0 && (
-            <p className="muted small pad">Try fewer words, or one of the topics. You can also type a rule number like 9.3.11.</p>
-          )}
+          {hits.length === 0 && <p className="muted small pad">Try fewer words, or a common call. You can also type a rule number like 9.3.11.</p>}
           <ul className="hit-list">
             {hits.map(({ doc, terms }) => {
               const m = marks[ruleKey(bookId, doc.num)];
               return (
                 <li key={doc.id}>
                   <button
-                    className={'hit' + (open?.rule === doc.num ? ' on' : '') + (m?.color ? ' mark-' + m.color : '')}
-                    onClick={() => openRule(doc.section, doc.num, terms)}
+                    className={'hit' + (target?.rule === doc.num ? ' on' : '') + (m?.color ? ' mark-' + m.color : '')}
+                    onClick={() => jump({ chapter: doc.chapter, section: doc.section, rule: doc.num, terms })}
                   >
                     <span className="hit-head">
                       <span className="rule-num">{doc.num}</span>
@@ -220,91 +307,61 @@ export default function RulesScreen({ onBack }: { onBack: () => void }) {
       {book && !searching && (
         <>
           <div className="seg-row">
-            <button className={'btn seg' + (tab === 'browse' ? ' on' : '')} onClick={() => setTab('browse')}>
-              Sections
+            <button className={'btn seg' + (tab === 'topics' ? ' on' : '')} onClick={() => setTab('topics')}>
+              Topics
             </button>
             <button className={'btn seg' + (tab === 'saved' ? ' on' : '')} onClick={() => setTab('saved')}>
               Saved ({Object.keys(marks).length})
             </button>
           </div>
-          {tab === 'browse' ? (
+          {tab === 'topics' ? (
             <>
-              <h3 className="list-head">Common calls</h3>
-              <div className="chips">
-                {QUICK_TOPICS.map((id) => (
-                  <button key={id} className="chip" onClick={() => setTopic(id)}>
-                    {topicById(id)!.label}
-                  </button>
-                ))}
-                <button className="chip ghost" onClick={() => setExpanded(expanded === '#topics' ? null : '#topics')}>
-                  {expanded === '#topics' ? 'Fewer' : 'More topics'}
+              <TopicList
+                chapters={chapters}
+                current={current}
+                onJump={(chapter, section) => jump({ chapter, section, terms: [] })}
+                onMove={reorder}
+              />
+              <p className="muted small pad side-hint">Hold a topic, then drag it to move it.</p>
+              {customOrder && (
+                <button className="link-btn pad" onClick={resetOrder}>
+                  Put topics back in rulebook order
                 </button>
-              </div>
-              {expanded === '#topics' && (
+              )}
+              <button className="list-head calls-head" onClick={() => setShowCalls((v) => !v)} aria-expanded={showCalls}>
+                Common calls {showCalls ? '▾' : '▸'}
+              </button>
+              {showCalls && (
                 <div className="chips">
-                  {TOPICS.filter((t) => !QUICK_TOPICS.includes(t.id)).map((t) => (
-                    <button key={t.id} className="chip" onClick={() => setTopic(t.id)}>
-                      {t.label}
+                  {[...QUICK_TOPICS, ...TOPICS.map((t) => t.id).filter((id) => !QUICK_TOPICS.includes(id))].map((id) => (
+                    <button key={id} className="chip" onClick={() => setTopic(id)}>
+                      {topicById(id)!.label}
                     </button>
                   ))}
                 </div>
               )}
-              <h3 className="list-head">Rulebook sections</h3>
-              <ul className="toc">
-                {book.chapters.map((c) => (
-                  <li key={c.num}>
-                    <button className="toc-chapter" onClick={() => setExpanded(expanded === c.num ? null : c.num)} aria-expanded={expanded === c.num}>
-                      <span className="rule-num">{c.num}</span>
-                      <span className="toc-title">{titleCase(c.title)}</span>
-                      <span className="muted">{expanded === c.num ? '▾' : '▸'}</span>
-                    </button>
-                    {expanded === c.num && (
-                      <ul className="toc-sections">
-                        {c.sections.length === 0 && <li className="muted small pad">This part is a picture in the PDF. Open the PDF to see it.</li>}
-                        {c.sections.map((s) => (
-                          <li key={s.num}>
-                            <button className={'toc-section' + (open?.section === s.num ? ' on' : '')} onClick={() => openRule(s.num)}>
-                              <span className="rule-num">{s.num.endsWith('.0') ? c.num : s.num}</span>
-                              <span className="toc-title">{titleCase(s.title)}</span>
-                              <span className="muted small">{s.rules.length || ''}</span>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </li>
-                ))}
-              </ul>
             </>
           ) : (
-            <SavedList marks={marks} onOpen={(b, sec, rule) => (b !== bookId ? (switchBook(b), setTimeout(() => openRule(sec, rule), 0)) : openRule(sec, rule))} />
+            <SavedList
+              marks={marks}
+              onOpen={(b, sec, rule) => {
+                if (b !== bookId) setBookId(b);
+                jump({ section: sec, rule, terms: [] });
+              }}
+            />
           )}
         </>
       )}
-    </div>
-  );
-
-  const reader = book && open ? (
-    <Reader
-      book={book}
-      open={open}
-      marks={marks}
-      onMark={updateMark}
-      onNote={setNoteFor}
-      onOpen={openRule}
-      onClose={() => setOpen(null)}
-    />
-  ) : (
-    <div className="reader empty-reader">
-      <p className="muted">Pick a rule or a section to read it here.</p>
-      <p className="muted small">Everything is saved on this device, so search works with no signal at the field.</p>
-    </div>
+    </aside>
   );
 
   return (
-    <div className={'rules' + (open ? ' reading' : '')}>
+    <div className="rules">
       <header className="topbar">
         <button className="btn" onClick={onBack}>‹ Home</button>
+        <button className={'btn side-toggle' + (sideOpen ? ' on' : '')} onClick={() => setSideOpen((v) => !v)}>
+          ☰ Topics
+        </button>
         <h1>Rulebook</h1>
         <div className="book-seg" role="tablist">
           {BOOKS.map((b) => (
@@ -316,8 +373,26 @@ export default function RulesScreen({ onBack }: { onBack: () => void }) {
         <PageTools page="rules" />
       </header>
       <div className="rules-body">
-        {listPane}
-        {reader}
+        {side}
+        {sideOpen && <div className="side-scrim" onClick={() => setSideOpen(false)} />}
+        <div className="reader">
+          <div className="reader-scroll" ref={scroller}>
+            {book ? (
+              <BookText book={book} chapters={chapters} marks={marks} target={target} onMark={updateMark} onNote={setNoteFor} />
+            ) : (
+              <p className="muted">{error || `Loading the ${bookMeta.title} rulebook…`}</p>
+            )}
+            {book && (
+              <footer className="rules-foot muted small">
+                {book.title} {book.year} rules, from the{' '}
+                <a href={book.page} target="_blank" rel="noreferrer">
+                  official NXL rulebook
+                </a>{' '}
+                (<a href={book.pdf} target="_blank" rel="noreferrer">PDF</a>). Copied {book.extracted}. The PDF is the official version.
+              </footer>
+            )}
+          </div>
+        </div>
       </div>
       {noteFor && (
         <NoteSheet
@@ -330,131 +405,286 @@ export default function RulesScreen({ onBack }: { onBack: () => void }) {
           onClose={() => setNoteFor(null)}
         />
       )}
-      {book && (
-        <footer className="rules-foot muted small">
-          {book.title} {book.year} rules, from the{' '}
-          <a href={book.page} target="_blank" rel="noreferrer">
-            official NXL rulebook
-          </a>{' '}
-          (<a href={book.pdf} target="_blank" rel="noreferrer">PDF</a>). Copied {book.extracted}. The PDF is the official version.
-        </footer>
-      )}
     </div>
   );
 }
 
-const indexCache = new Map<string, BookIndex>();
-function buildIndexCached(id: string, book: Rulebook) {
-  let idx = indexCache.get(id);
-  if (!idx) indexCache.set(id, (idx = buildIndex(book)));
-  return idx;
+/** Distance from the top of the scrolling box to the element, however deep it sits. */
+function offsetIn(node: HTMLElement, box: HTMLElement): number {
+  return node.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
 }
 
-function titleCase(s: string) {
-  if (s !== s.toUpperCase()) return s;
-  const small = new Set(['and', 'or', 'of', 'the', 'for', 'to', 'in', 'a', 'due', 'on']);
-  return s
-    .toLowerCase()
-    .split(' ')
-    .map((w, i) => (/^(nxl|wnxl|id|3v3|x-ball|ot|i\.d\.)$/i.test(w) ? w.toUpperCase().replace('X-BALL', 'X-Ball').replace('3V3', '3v3') : i > 0 && small.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)))
-    .join(' ');
-}
-
-function Reader({
+/** The whole rulebook, one chapter after another, in your chosen order. */
+const BookText = memo(function BookText({
   book,
-  open,
+  chapters,
   marks,
+  target,
   onMark,
   onNote,
-  onOpen,
-  onClose,
 }: {
   book: Rulebook;
-  open: Open;
+  chapters: Chapter[];
   marks: Marks;
+  target: Target | null;
   onMark: (key: string, patch: Partial<RuleMark>) => void;
   onNote: (key: string) => void;
-  onOpen: (section: string, rule?: string, terms?: string[]) => void;
-  onClose: () => void;
 }) {
-  const found = findSection(book, open.section);
-  const scroller = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const el = scroller.current;
-    if (!el) return;
-    if (open.rule) {
-      const target = el.querySelector<HTMLElement>(`[data-rule="${CSS.escape(open.rule)}"]`);
-      if (target) {
-        el.scrollTop = target.offsetTop - 12;
-        target.classList.remove('flash');
-        void target.offsetWidth;
-        target.classList.add('flash');
-        return;
-      }
-    }
-    el.scrollTop = 0;
-  }, [open]);
-
-  if (!found) return <div className="reader" />;
-  const { section, chapterTitle, flat } = found;
-  const i = flat.indexOf(section);
-  const prev = flat[i - 1];
-  const next = flat[i + 1];
-
-  return (
-    <div className="reader">
-      <div className="reader-head">
-        <button className="btn reader-back" onClick={onClose}>‹ Back</button>
-        <div className="reader-title">
-          <div className="muted small">{chapterTitle}</div>
-          <h2>
-            {!section.num.endsWith('.0') && <span className="rule-num">{section.num}</span>} {titleCase(section.title)}
-          </h2>
-        </div>
-      </div>
-      <div className="reader-scroll" ref={scroller}>
-        {section.intro && <Blocks blocks={section.intro} terms={open.terms} />}
-        {section.rules.length === 0 && !section.intro && <p className="muted">This part is a picture in the PDF. Open the PDF to see it.</p>}
-        {section.rules.map((r) => (
-          <RuleCard
-            key={r.num}
-            rule={r}
-            mark={marks[ruleKey(book.id, r.num)]}
-            terms={open.rule === r.num ? open.terms : []}
-            onMark={(patch) => onMark(ruleKey(book.id, r.num), patch)}
-            onNote={() => onNote(ruleKey(book.id, r.num))}
-          />
-        ))}
-        <div className="reader-nav">
-          {prev ? (
-            <button className="btn" onClick={() => onOpen(prev.num)}>‹ {prev.num.endsWith('.0') ? '' : prev.num} {titleCase(prev.title)}</button>
-          ) : (
-            <span />
-          )}
-          {next && <button className="btn" onClick={() => onOpen(next.num)}>{next.num.endsWith('.0') ? '' : next.num} {titleCase(next.title)} ›</button>}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Blocks({ blocks, terms }: { blocks: RuleBlock[]; terms: string[] }) {
   return (
     <>
-      {blocks.map((b, i) => (
-        <p key={i} className={'rb d' + Math.min(b.depth, 3) + (b.table ? ' table' : '')}>
-          {b.num && <span className="sub-num">{b.num}</span>}
-          {b.printed && <span className="printed">(printed {b.printed})</span>}
-          <Highlight text={b.text} terms={terms} />
-        </p>
+      {chapters.map((c) => (
+        <section key={c.num} className="rd-chapter" data-chapter={c.num}>
+          <h2 className="rd-chapter-head">
+            <span className="rule-num">{c.num}</span> {titleCase(c.title)}
+          </h2>
+          {c.sections.length === 0 && <p className="muted">This part is a picture in the PDF. Open the PDF (link at the bottom) to see it.</p>}
+          {c.sections.map((s) => (
+            <div key={s.num} className="rd-section" data-section={s.num}>
+              {!s.num.endsWith('.0') && (
+                <h3 className="rd-section-head">
+                  <span className="rule-num">{s.num}</span> {titleCase(s.title)}
+                </h3>
+              )}
+              {s.intro && <Blocks blocks={s.intro} terms={target && !target.rule && target.section === s.num ? target.terms : []} />}
+              {s.rules.length === 0 && !s.intro && <p className="muted">This part is a picture in the PDF.</p>}
+              {s.rules.map((r) => {
+                const key = ruleKey(book.id, r.num);
+                return <RuleCard key={r.num} rule={r} rkey={key} mark={marks[key]} terms={target?.rule === r.num ? target.terms : NO_TERMS} onMark={onMark} onNote={onNote} />;
+              })}
+            </div>
+          ))}
+        </section>
       ))}
     </>
   );
+});
+
+const NO_TERMS: string[] = [];
+
+/**
+ * The side list of topics. Tap to jump there. Hold about half a second, then drag up or down to
+ * move it; the list scrolls by itself near the top and bottom edges.
+ */
+function TopicList({
+  chapters,
+  current,
+  onJump,
+  onMove,
+}: {
+  chapters: Chapter[];
+  current: { chapter: string; section: string } | null;
+  onJump: (chapter: string, section?: string) => void;
+  onMove: (from: number, to: number) => void;
+}) {
+  const listRef = useRef<HTMLUListElement>(null);
+  const [drag, setDrag] = useState<{ from: number; to: number; dy: number } | null>(null);
+  const g = useRef({
+    timer: 0,
+    idx: -1,
+    x: 0,
+    y: 0,
+    lastY: 0,
+    grab: 0,
+    active: false,
+    measure: false,
+    suppress: false,
+    rects: [] as { top: number; height: number }[],
+    scroll0: 0,
+    raf: 0,
+    to: 0,
+  });
+
+  const box = () => listRef.current?.closest<HTMLElement>('.rules-side') ?? null;
+
+  const update = () => {
+    const s = g.current;
+    const el = box();
+    if (!s.active || !s.rects.length || !el) return;
+    const from = s.idx;
+    const r = s.rects[from];
+    const dy = s.lastY + (el.scrollTop - s.scroll0) - (r.top + s.grab);
+    const mid = r.top + r.height / 2 + dy;
+    let to = 0;
+    s.rects.forEach((q, j) => {
+      if (j !== from && q.top + q.height / 2 < mid) to++;
+    });
+    s.to = to;
+    setDrag({ from, to, dy });
+  };
+
+  const autoScroll = () => {
+    const s = g.current;
+    const el = box();
+    s.raf = 0;
+    if (!s.active || !el) return;
+    const b = el.getBoundingClientRect();
+    let v = 0;
+    if (s.lastY < b.top + 60) v = -Math.ceil((b.top + 60 - s.lastY) / 6);
+    else if (s.lastY > b.bottom - 60) v = Math.ceil((s.lastY - (b.bottom - 60)) / 6);
+    if (v) {
+      el.scrollTop += v;
+      update();
+      s.raf = requestAnimationFrame(autoScroll);
+    }
+  };
+
+  const begin = (idx: number, x: number, y: number, rowTop: number) => {
+    const s = g.current;
+    clearTimeout(s.timer);
+    Object.assign(s, { idx, x, y, lastY: y, grab: y - rowTop, active: false });
+    s.timer = window.setTimeout(() => {
+      s.active = true;
+      s.measure = true;
+      s.to = idx;
+      navigator.vibrate?.(15);
+      setDrag({ from: idx, to: idx, dy: 0 });
+    }, 450);
+  };
+
+  const move = (x: number, y: number, e?: Event) => {
+    const s = g.current;
+    s.lastY = y;
+    if (!s.active) {
+      if (Math.hypot(x - s.x, y - s.y) > 8) clearTimeout(s.timer);
+      return;
+    }
+    e?.preventDefault();
+    update();
+    if (!s.raf) s.raf = requestAnimationFrame(autoScroll);
+  };
+
+  const end = () => {
+    const s = g.current;
+    clearTimeout(s.timer);
+    if (s.active) {
+      s.active = false;
+      s.suppress = true;
+      setTimeout(() => (s.suppress = false), 450);
+      cancelAnimationFrame(s.raf);
+      s.raf = 0;
+      onMove(s.idx, s.to);
+      setDrag(null);
+    }
+  };
+
+  // Measure the rows once the drag has started (the open topic's section list folds away first).
+  useLayoutEffect(() => {
+    const s = g.current;
+    const el = box();
+    if (!drag || !s.measure || !listRef.current || !el) return;
+    s.measure = false;
+    s.scroll0 = el.scrollTop;
+    s.rects = [...listRef.current.children].map((li) => {
+      const r = li.getBoundingClientRect();
+      return { top: r.top, height: r.height };
+    });
+    update();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drag]);
+
+  // Touch moves have to be stoppable so the page doesn't scroll while you drag a topic.
+  useEffect(() => {
+    const ul = listRef.current;
+    if (!ul) return;
+    const tm = (e: TouchEvent) => move(e.touches[0].clientX, e.touches[0].clientY, e);
+    ul.addEventListener('touchmove', tm, { passive: false });
+    ul.addEventListener('touchend', end);
+    ul.addEventListener('touchcancel', end);
+    return () => {
+      ul.removeEventListener('touchmove', tm);
+      ul.removeEventListener('touchend', end);
+      ul.removeEventListener('touchcancel', end);
+    };
+  });
+
+  const mouseDown = (i: number, e: RPointerEvent<HTMLLIElement>) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    begin(i, e.clientX, e.clientY, e.currentTarget.getBoundingClientRect().top);
+    const mm = (ev: PointerEvent) => move(ev.clientX, ev.clientY, ev);
+    const mu = () => {
+      window.removeEventListener('pointermove', mm);
+      window.removeEventListener('pointerup', mu);
+      end();
+    };
+    window.addEventListener('pointermove', mm);
+    window.addEventListener('pointerup', mu);
+  };
+
+  const gap = 6;
+  const shift = (i: number): number => {
+    if (!drag) return 0;
+    const { from, to, dy } = drag;
+    if (i === from) return dy;
+    const h = (g.current.rects[from]?.height ?? 54) + gap;
+    if (from < to && i > from && i <= to) return -h;
+    if (from > to && i >= to && i < from) return h;
+    return 0;
+  };
+
+  return (
+    <ul className={'topic-list' + (drag ? ' sorting' : '')} ref={listRef}>
+      {chapters.map((c, i) => {
+        const on = current?.chapter === c.num;
+        const dragging = drag?.from === i;
+        return (
+          <li
+            key={c.num}
+            className={'topic-row' + (dragging ? ' dragging' : '')}
+            style={drag ? { transform: `translateY(${shift(i)}px)` } : undefined}
+            onTouchStart={(e) => begin(i, e.touches[0].clientX, e.touches[0].clientY, e.currentTarget.getBoundingClientRect().top)}
+            onPointerDown={(e) => mouseDown(i, e)}
+            onContextMenu={(e) => e.preventDefault()}
+          >
+            <button
+              className={'topic' + (on ? ' on' : '')}
+              onClick={() => {
+                if (g.current.suppress) return;
+                onJump(c.num);
+              }}
+            >
+              <span className="rule-num">{c.num}</span>
+              <span className="toc-title">{titleCase(c.title)}</span>
+              <span className="grip" aria-hidden>⋮⋮</span>
+            </button>
+            {on && !drag && c.sections.some((s) => !s.num.endsWith('.0')) && (
+              <ul className="topic-sections">
+                {c.sections
+                  .filter((s) => !s.num.endsWith('.0'))
+                  .map((s) => (
+                    <li key={s.num}>
+                      <button className={'topic-sec' + (current?.section === s.num ? ' on' : '')} onClick={() => onJump(c.num, s.num)}>
+                        <span className="rule-num">{s.num}</span>
+                        <span className="toc-title">{titleCase(s.title)}</span>
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
 }
 
-function RuleCard({ rule, mark, terms, onMark, onNote }: { rule: Rule; mark?: RuleMark; terms: string[]; onMark: (p: Partial<RuleMark>) => void; onNote: () => void }) {
+const RuleCard = memo(function RuleCard({
+  rule,
+  rkey,
+  mark,
+  terms,
+  onMark: onMarkKey,
+  onNote: onNoteKey,
+}: {
+  rule: Rule;
+  rkey: string;
+  mark?: RuleMark;
+  terms: string[];
+  onMark: (key: string, p: Partial<RuleMark>) => void;
+  onNote: (key: string) => void;
+}) {
   const [colors, setColors] = useState(false);
+  const onMark = (p: Partial<RuleMark>) => onMarkKey(rkey, p);
+  const onNote = () => onNoteKey(rkey);
   return (
     <article className={'rule-card' + (mark?.color ? ' mark-' + mark.color : '')} data-rule={rule.num}>
       <div className="rule-head">
@@ -464,10 +694,10 @@ function RuleCard({ rule, mark, terms, onMark, onNote }: { rule: Rule; mark?: Ru
         <button className={'btn ghost icon rk-star' + (mark?.bookmark ? ' on' : '')} aria-label={mark?.bookmark ? 'Remove bookmark' : 'Bookmark'} onClick={() => onMark({ bookmark: !mark?.bookmark })}>
           {mark?.bookmark ? '★' : '☆'}
         </button>
-        <button className="btn ghost icon" aria-label="Highlight" onClick={() => setColors((v) => !v)}>
+        <button className={'btn ghost icon' + (colors ? ' on' : '')} aria-label="Highlight" onClick={() => setColors((v) => !v)}>
           <span className={'rk-swatch ' + (mark?.color ?? 'none')} />
         </button>
-        <button className={'btn ghost icon' + (mark?.note ? ' on' : '')} aria-label="Note" onClick={onNote}>
+        <button className="btn ghost icon" aria-label="Note" onClick={onNote}>
           ✎
         </button>
       </div>
@@ -501,7 +731,70 @@ function RuleCard({ rule, mark, terms, onMark, onNote }: { rule: Rule; mark?: Ru
       )}
     </article>
   );
+});
+
+function escapeRe(s: string) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
+
+/** Wrap the searched words in <mark> so they stand out. */
+function Highlight({ text, terms }: { text: string; terms: string[] }) {
+  if (!terms.length) return <>{text}</>;
+  const re = new RegExp(`(\\b(?:${terms.map(escapeRe).join('|')})[\\w’']*)`, 'gi');
+  const parts = text.split(re);
+  return (
+    <>
+      {parts.map((p, i) => (i % 2 ? <mark key={i}>{p}</mark> : <Fragment key={i}>{p}</Fragment>))}
+    </>
+  );
+}
+
+function snippet(text: string, terms: string[], len = 180): string {
+  const flat = text.replace(/\n/g, ' ');
+  if (flat.length <= len) return flat;
+  const lower = flat.toLowerCase();
+  let at = -1;
+  for (const t of terms) {
+    const i = lower.search(new RegExp('\\b' + escapeRe(t.toLowerCase())));
+    if (i >= 0 && (at < 0 || i < at)) at = i;
+  }
+  if (at < 0) return flat.slice(0, len) + '…';
+  const start = Math.max(0, at - 60);
+  return (start > 0 ? '…' : '') + flat.slice(start, start + len) + (start + len < flat.length ? '…' : '');
+}
+
+const indexCache = new Map<string, BookIndex>();
+function buildIndexCached(id: string, book: Rulebook) {
+  let idx = indexCache.get(id);
+  if (!idx) indexCache.set(id, (idx = buildIndex(book)));
+  return idx;
+}
+
+function titleCase(s: string) {
+  if (s !== s.toUpperCase()) return s;
+  const small = new Set(['and', 'or', 'of', 'the', 'for', 'to', 'in', 'a', 'due', 'on']);
+  return s
+    .toLowerCase()
+    .split(' ')
+    .map((w, i) => (/^(nxl|wnxl|id|3v3|x-ball|ot|i\.d\.)$/i.test(w) ? w.toUpperCase().replace('X-BALL', 'X-Ball').replace('3V3', '3v3') : i > 0 && small.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)))
+    .join(' ');
+}
+
+
+function Blocks({ blocks, terms }: { blocks: RuleBlock[]; terms: string[] }) {
+  return (
+    <>
+      {blocks.map((b, i) => (
+        <p key={i} className={'rb d' + Math.min(b.depth, 3) + (b.table ? ' table' : '')}>
+          {b.num && <span className="sub-num">{b.num}</span>}
+          {b.printed && <span className="printed">(printed {b.printed})</span>}
+          <Highlight text={b.text} terms={terms} />
+        </p>
+      ))}
+    </>
+  );
+}
+
 
 function SavedList({ marks, onOpen }: { marks: Marks; onOpen: (book: BookId, section: string, rule: string) => void }) {
   const entries = Object.entries(marks).sort((a, b) => b[1].at - a[1].at);
