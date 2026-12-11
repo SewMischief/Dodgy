@@ -45,8 +45,10 @@ interface Props {
   onMarkMove?: (id: string, points: number[], final: boolean) => void;
   /** Field walk: bunkers and zones can't be moved or changed (layers still can). */
   locked?: boolean;
-  /** Build: no layers at all (no lanes, bounces, breakouts or bunker names). Zones always show so they can be edited. */
+  /** Build: no layers at all (no lanes, bounces, breakouts, bunker names, zones or dead zones). */
   build?: boolean;
+  /** Plan: zones and dead zones are layers, so they can be changed while bunkers are locked. */
+  zonesEditable?: boolean;
   /** Plan, naming bunkers: locked bunkers can still be tapped to pick one. */
   tapBunkers?: boolean;
   /** Sun shadows on the field, or null for none. */
@@ -342,12 +344,12 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
         </Layer>
         <Layer listening={!props.adjustPhoto} opacity={props.adjustPhoto ? 0.55 : 1}>
           <Group {...fieldGroupProps}>
-            {layout.zones.filter((z) => props.build || shows(settings, z.dead ? 'dead' : 'zones')).map((z) => (
+            {layout.zones.filter((z) => !props.build && shows(settings, z.dead ? 'dead' : 'zones')).map((z) => (
               <ZoneShape
                 key={z.id}
                 zone={z}
                 selected={selected?.kind === 'zone' && selected.id === z.id}
-                editable={mode === 'edit' && !props.locked}
+                editable={mode === 'edit' && (!props.locked || !!props.zonesEditable)}
                 onSelect={() => props.onSelect({ kind: 'zone', id: z.id })}
                 onMove={(pts, final) => props.onZoneMove(z.id, pts, final)}
               />
@@ -488,7 +490,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                 </Group>
               );
             })}
-            {layout.zones.filter((z) => props.build || shows(settings, z.dead ? 'dead' : 'zones')).map((z) => {
+            {layout.zones.filter((z) => !props.build && shows(settings, z.dead ? 'dead' : 'zones')).map((z) => {
               const [cx, cy] = centroid(z.points);
               return <CenteredText key={z.id} text={z.name} x={cx} y={cy - 1.5} size={3} color="#ffffffcc" bold shadow />;
             })}

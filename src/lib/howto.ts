@@ -65,9 +65,9 @@ export const HOWTO: Record<HowPage, HowTopic[]> = {
       icon: '🔒',
       title: 'Build, then plan',
       steps: [
-        'Build is only the layout: bunkers, zones and dead zones. It has no layers. Tap the cube (bottom right) to check it in 3D.',
+        'Build is only the bunkers. It has no layers (zones, dead zones, lanes, bounces, breakouts and names are all in Plan). Tap the cube (bottom right) to check it in 3D.',
         'When the layout is built, tap “Save & plan ›”. It saves and opens Plan, where bunkers are locked so nothing moves by accident.',
-        'Plan is where every layer gets added: lanes, bounce shots, breakouts and bunker names. Study shows them all, view only.',
+        'Plan is where every layer gets added: zones, dead zones, lanes, bounce shots, breakouts and bunker names. Study shows them all, view only.',
         'In Plan, tap “✎ Edit layout” to change bunkers, then “Save & plan ›” to go back.',
       ],
     },
@@ -89,7 +89,7 @@ export const HOWTO: Record<HowPage, HowTopic[]> = {
       icon: '🟨',
       title: 'Draw a zone',
       steps: [
-        'Tap Zone at the top (or Dead zone for a gray no-go area).',
+        'In Plan, tap “+ Zone” on the left (or “+ Dead zone” for a gray no-go area).',
         'Drag your finger around the area, like the snake side corner. The line smooths out by itself.',
         'Type a name for it and tap OK. Tap the zone later to drag it, or drag its white dots to stretch it.',
       ],
