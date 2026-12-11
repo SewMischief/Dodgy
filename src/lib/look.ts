@@ -4,7 +4,7 @@ import type { ViewStyle } from './types';
  * Themes change only how things look: colors, light, sky, grass, scenery and buttons.
  * Bunker shapes, sizes and places are the same in every theme.
  */
-export type Scenery = 'none' | 'meadow' | 'forest' | 'beach' | 'desert';
+export type Scenery = 'none' | 'meadow' | 'forest' | 'desert';
 
 export interface Look {
   id: ViewStyle;
@@ -213,102 +213,6 @@ export const LOOKS: Look[] = [
   },
   {
     ...STANDARD,
-    id: 'chill',
-    name: 'Chill',
-    icon: '🌊',
-    blurb: 'Cool, calm and modern: soft blues, clean lines, lots of space.',
-    body: '#3aa8a1',
-    cap: '#2b3a55',
-    cartoon: true,
-    family: ['#4fb8b2', '#6c8cff', '#7fc8f0', '#9b8cff', '#55c79a', '#5d7a9e'],
-    ink: '#1d2a3a',
-    field2d: '#5fa88a',
-    around2d: '#e7eef3',
-    grid2d: '#ffffff60',
-    line2d: '#ffffff',
-    label2d: '#5d7186',
-    bunkerStroke2d: '#1d2a3a',
-    sunElevation: 55,
-    sunAzimuth: 200,
-    sunColor: 0xf2f7ff,
-    sunIntensity: 2.0,
-    hemiSky: 0xe6f0ff,
-    hemiGround: 0x5a7a7a,
-    hemiIntensity: 0.8,
-    turbidity: 2,
-    rayleigh: 0.7,
-    mie: 0.003,
-    envIntensity: 0.4,
-    exposure: 0.86,
-    fog: 0xdfe9f2,
-    fogNear: 250,
-    fogFar: 1400,
-    shadows: true,
-    turf: '#4f9a78',
-    outerTurf: 0xd5e2e6,
-    stripe: 0.05,
-    grain: 10,
-    lineColor: 'rgba(255,255,255,0.9)',
-    numberFont: "300 {s}px 'Avenir Next', 'Helvetica Neue', system-ui, sans-serif",
-    roughness: 0.4,
-    clearcoat: 0.25,
-    envMap: 1.3,
-    walls: 0xe9eef2,
-    boards: 0xc9d4dd,
-    netColor: 0x8a9aaa,
-    poleColor: 0xb8c4ce,
-    scenery: 'none',
-  },
-  {
-    ...STANDARD,
-    id: 'beach',
-    name: 'Beach',
-    icon: '🌴',
-    blurb: 'Sunset at the shore: sand, sea and coral colors.',
-    body: '#ff7a59',
-    cap: '#ffc94a',
-    cartoon: true,
-    family: ['#ff7a59', '#ffb347', '#ffd166', '#ff8fab', '#2ec4b6', '#4cc9f0'],
-    ink: '#3a2a20',
-    field2d: '#58b06a',
-    around2d: '#f4e1b8',
-    grid2d: '#ffffff60',
-    line2d: '#fffdf5',
-    label2d: '#8a6a3e',
-    bunkerStroke2d: '#3a2a20',
-    sunElevation: 9,
-    sunAzimuth: 250,
-    sunColor: 0xffb38a,
-    sunIntensity: 3.2,
-    hemiSky: 0xffe0cc,
-    hemiGround: 0xd9c08a,
-    hemiIntensity: 0.6,
-    turbidity: 10,
-    rayleigh: 2.2,
-    mie: 0.025,
-    envIntensity: 0.35,
-    exposure: 0.8,
-    fog: 0xf7cdb0,
-    fogNear: 220,
-    fogFar: 1300,
-    shadows: true,
-    turf: '#4e9a52',
-    outerTurf: 0xf0dcab,
-    stripe: 0.06,
-    grain: 16,
-    lineColor: 'rgba(255,253,245,0.9)',
-    numberFont: ROUNDED,
-    roughness: 0.35,
-    clearcoat: 0.3,
-    envMap: 1.3,
-    walls: 0xf6e4c0,
-    boards: 0x2ec4b6,
-    netColor: 0x5a4a3a,
-    poleColor: 0xe9d3a8,
-    scenery: 'beach',
-  },
-  {
-    ...STANDARD,
     id: 'blaze',
     name: 'Blaze',
     icon: '🎯',
@@ -360,9 +264,10 @@ export const LOOKS: Look[] = [
 
 export let look: Look = LOOKS[0];
 
-const LIGHT: string[] = ['cozy', 'chill', 'beach'];
+const LIGHT: string[] = ['cozy'];
 
-/** Candy became Desert, and Desert became Blaze (Dec 11): old picks open as Blaze. */
+/** Candy became Desert, and Desert became Blaze (Dec 11): old picks open as Blaze.
+ * Beach and Chill were removed (Dec 11): old picks fall through to Standard. */
 export const lookById = (id: string | undefined) => LOOKS.find((l) => l.id === (id === 'candy' || id === 'desert' ? 'blaze' : id)) ?? LOOKS[0];
 
 export function setLook(id: string | undefined) {

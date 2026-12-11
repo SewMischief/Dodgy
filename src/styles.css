@@ -391,51 +391,6 @@ html[data-look='woodsy'] .field-wrap { background: #2a3a22; }
 html[data-look='woodsy'] .layout-list li { background: #2f3f27; border: 2px solid #4a321c; }
 html[data-look='woodsy'] .brand h1 { color: #f2c14e; letter-spacing: 1px; }
 
-/* ---------- Chill: cool, calm and modern ---------- */
-html[data-look='chill'] {
-  --bg: #eef3f6; --panel: #ffffff; --panel-2: #f2f6f9; --line: #dde5ec; --text: #23303d; --muted: #6f8293;
-  --accent: #2bb3a6; --accent-2: #6c8cff; --danger: #e5606a;
-  --radius: 16px; /* square-ish like the other themes (Goldy: no round pill shapes) */
-  --btn-bg: #ffffffd9; --btn-border: transparent;
-  --btn-shadow: 0 1px 2px #23303d14, 0 6px 18px #23303d12; --btn-press: 0 1px 2px #23303d14;
-  --primary-bg: linear-gradient(135deg, #2bb3a6, #3fa0d8); --accent-bg: linear-gradient(135deg, #6c8cff, #8a7dff);
-  --input-bg: #f7fafc; --glass: #ffffffcc;
-  --font: 'Avenir Next', 'Helvetica Neue', system-ui, sans-serif;
-  --page-bg: linear-gradient(160deg, #f4f8fb 0%, #e6eef4 60%, #dde9f0 100%);
-}
-html[data-look='chill'] .btn { font-weight: 500; letter-spacing: 0.2px; }
-html[data-look='chill'] .text-input { border-radius: 16px; }
-html[data-look='chill'] .sheet { border-radius: 28px; }
-/* Floating capsule bars instead of full-width strips. */
-html[data-look='chill'] .topbar { margin: 8px 10px 4px; border-radius: 22px; background: #ffffffcc; border: 0; box-shadow: 0 8px 30px #23303d14; padding: 8px 10px; }
-html[data-look='chill'] .home-head > .row { background: #ffffffb3; padding: 6px; border-radius: 22px; box-shadow: 0 8px 30px #23303d10; }
-html[data-look='chill'] .tray { background: transparent; border: 0; }
-html[data-look='chill'] .tray-item { background: #ffffffd9; border-radius: 22px; box-shadow: 0 4px 14px #23303d10; }
-html[data-look='chill'] .field-wrap { background: #e7eef3; }
-html[data-look='chill'] .layout-list li, html[data-look='chill'] .empty { background: #ffffffd9; border: 0; box-shadow: 0 6px 24px #23303d10; border-radius: 24px; }
-html[data-look='chill'] .brand h1 { font-weight: 300; letter-spacing: 3px; text-transform: lowercase; }
-
-/* ---------- Beach: sunset at the shore ---------- */
-html[data-look='beach'] {
-  --bg: #fdf3e1; --panel: #fffaf0; --panel-2: #fbeed6; --line: #ecd8b4; --text: #3a2a20; --muted: #8a6e52;
-  --accent: #ff7a59; --accent-2: #1fb5c1; --danger: #e0504a;
-  --radius: 16px;
-  --btn-bg: #fffaf0; --btn-border: #ecd8b4;
-  --btn-shadow: 0 3px 0 #1fb5c1; --btn-press: 0 0 0 #1fb5c1;
-  --primary-bg: linear-gradient(#ff9a6c, #ff6a59); --accent-bg: linear-gradient(#3cc8d2, #1fa3b0);
-  --input-bg: #fffdf8; --glass: #fffaf0e6;
-  --font: ui-rounded, 'SF Pro Rounded', 'Arial Rounded MT Bold', system-ui, sans-serif;
-  --page-bg: linear-gradient(180deg, #ffd9b8 0%, #fdeedd 35%, #fdf3e1 70%, #f4e1b8 100%);
-}
-html[data-look='beach'] .btn.primary { box-shadow: 0 3px 0 #d0503a; }
-html[data-look='beach'] .btn.accent { box-shadow: 0 3px 0 #13808a; }
-html[data-look='beach'] .topbar { background: #fffaf0d9; border-bottom: 3px solid #1fb5c1; }
-html[data-look='beach'] .tray { background: #fff6e6; border-right: 3px solid #f0dcab; }
-/* Round "shell" buttons in the bunker list. */
-html[data-look='beach'] .tray-item { background: #fffaf0; border-radius: 50% 50% 22px 22px; box-shadow: 0 3px 0 #f0dcab; }
-html[data-look='beach'] .field-wrap { background: #f4e1b8; }
-html[data-look='beach'] .layout-list li { background: #fffaf0; border: 2px solid #f0dcab; box-shadow: 0 4px 0 #1fb5c133; }
-
 /* ---------- Blaze: muted blaze orange and matte black ---------- */
 html[data-look='blaze'] {
   --bg: #161616; --panel: #1f1e1d; --panel-2: #2a2826; --line: #3b3734; --text: #efe7de; --muted: #a99d91;
@@ -487,8 +442,6 @@ html:not([data-look='standard']) .stick-knob {
 html:not([data-look='standard']) .stick-knob::after { font-size: 28px; filter: drop-shadow(0 1px 1px #0006); }
 html[data-look='cozy'] .stick-knob::after { content: '🌼'; }
 html[data-look='woodsy'] .stick-knob::after { content: '🌲'; }
-html[data-look='chill'] .stick-knob::after { content: '❄️'; }
-html[data-look='beach'] .stick-knob::after { content: '🌴'; }
 html[data-look='blaze'] .stick-knob::after { content: '🎯'; }
 
 .eye { display: none; }
@@ -601,8 +554,6 @@ html:not([data-look='standard']) .hwheel-drum {
 :root { --dim-on: #2b86e6; --dim-glow: #5cb8ff; --dim-off: #24384a; --dim-off-edge: #152532; --dim-off-text: #8fa3b2; }
 html[data-look='cozy'] { --dim-on: #6fae8a; --dim-glow: #7fd6a4; --dim-off: #fbeedd; --dim-off-edge: #e3cfb2; --dim-off-text: #a08a74; }
 html[data-look='woodsy'] { --dim-on: #e0893c; --dim-glow: #f3b575; --dim-off: #36472c; --dim-off-edge: #202b19; --dim-off-text: #c2b48f; }
-html[data-look='chill'] { --dim-on: #6c8cff; --dim-glow: #b3c3ff; --dim-off: #ffffff; --dim-off-edge: #d3dde6; --dim-off-text: #8a9bab; }
-html[data-look='beach'] { --dim-on: #1fb5c1; --dim-glow: #8fe3ea; --dim-off: #fbeed6; --dim-off-edge: #e6cfa6; --dim-off-text: #a3876a; }
 html[data-look='blaze'] { --dim-on: #e8642a; --dim-glow: #ff9a5c; --dim-off: #2a2826; --dim-off-edge: #141312; --dim-off-text: #a99d91; }
 .dim-switch {
   position: fixed; right: 18px; bottom: calc(var(--safe-bottom) + 22px); z-index: 30;
