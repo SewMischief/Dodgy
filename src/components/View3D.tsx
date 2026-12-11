@@ -107,6 +107,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   const worldRef = useRef<ReturnType<typeof buildFieldScene> | null>(null);
   // Draw only when something changed (saves the iPad's battery and keeps the rest of the app quick).
   const dirtyRef = useRef(true);
+  // Shadows are redrawn only when something on the field changes (not when you just look or walk around).
+  const shadowDirtyRef = useRef(true);
   useEffect(() => {
     dirtyRef.current = true;
   });
@@ -214,7 +216,10 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     const world = buildFieldScene(layout, library, renderer, settings.sun);
     const solids = makeSolids(layout.bunkers, library);
     world.setShadows(look.shadows || settings.shadows || !!settings.sun, renderer);
-    shadowFn.current = (on) => world.setShadows(on, renderer);
+    shadowFn.current = (on) => {
+      world.setShadows(on, renderer);
+      shadowDirtyRef.current = true;
+    };
     sceneRef.current = world.scene;
     worldRef.current = world;
 
@@ -427,9 +432,15 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     let lastZoomShown = 1;
     let lastDraw = 0;
     let lastCam: number[] = [];
+    // A touch redraws the view; shadows are only redrawn when something on the field changed.
+    let touched = true;
     const poke = () => {
-      dirtyRef.current = true;
+      touched = true;
     };
+    // Shadows don't depend on where you look, so they're kept between frames.
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
+    let lastFig = '';
     window.addEventListener('pointerdown', poke, true);
     window.addEventListener('pointermove', poke, true);
     window.addEventListener('pointerup', poke, true);
@@ -500,8 +511,16 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       const r = camera.rotation;
       const moved =
         cam.x !== lastCam[0] || cam.y !== lastCam[1] || cam.z !== lastCam[2] || r.x !== lastCam[3] || r.y !== lastCam[4] || r.z !== lastCam[5] || camera.fov !== lastCam[6];
-      if (!s.paused && (moved || dirtyRef.current || now - lastDraw > 500)) {
+      const f = figureRef.current;
+      const figKey = f ? `${f.uuid},${f.position.x},${f.position.z},${f.rotation.y}` : '';
+      const idle = now - lastDraw > 500;
+      const changed = shadowDirtyRef.current || figKey !== lastFig || idle;
+      if (!s.paused && (moved || touched || dirtyRef.current || changed)) {
+        if (changed) renderer.shadowMap.needsUpdate = true;
+        shadowDirtyRef.current = false;
         dirtyRef.current = false;
+        touched = false;
+        lastFig = figKey;
         lastDraw = now;
         lastCam = [cam.x, cam.y, cam.z, r.x, r.y, r.z, camera.fov];
         updateMarker();
@@ -522,41 +541,54 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     mini.style.width = MW + 'px';
     mini.style.height = MH + 'px';
     const k = MW / FIELD_LENGTH;
+    // The field and bunkers on the small map are drawn once; each frame only adds the arrow.
+    const base = document.createElement('canvas');
+    base.width = mini.width;
+    base.height = mini.height;
+    const bctx = base.getContext('2d')!;
+    let baseKey = '';
     const drawMini = () => {
-      mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      mctx.fillStyle = look.field2d;
-      mctx.fillRect(0, 0, MW, MH);
-      mctx.strokeStyle = '#ffffffb0';
-      mctx.lineWidth = 1;
-      mctx.beginPath();
-      mctx.moveTo(MW / 2, 0);
-      mctx.lineTo(MW / 2, MH);
-      mctx.stroke();
-      // A small copy of the 2D map: grid, then each bunker's real outline.
-      mctx.strokeStyle = '#ffffff2a';
-      mctx.beginPath();
-      for (let gx = 10; gx < FIELD_LENGTH; gx += 10) (mctx.moveTo(gx * k, 0), mctx.lineTo(gx * k, MH));
-      for (let gy = 10; gy < FIELD_WIDTH; gy += 10) (mctx.moveTo(0, gy * k), mctx.lineTo(MW, gy * k));
-      mctx.stroke();
-      for (const b of layout.bunkers) {
-        const t = typeById(library, b.typeId);
-        if (!t) continue;
-        const f = footprint(t, b.orientation);
-        mctx.save();
-        mctx.translate(b.x * k, b.y * k);
-        mctx.rotate((b.rot * Math.PI) / 180);
-        if (b.flip) mctx.scale(1, -1);
-        mctx.fillStyle = palette.body;
-        mctx.strokeStyle = '#000000aa';
-        mctx.lineWidth = 0.6;
-        mctx.beginPath();
-        if (f.kind === 'circle') mctx.arc(0, 0, Math.max(1, f.r * k), 0, Math.PI * 2);
-        else for (let i = 0; i < f.pts.length; i += 2) (i ? mctx.lineTo : mctx.moveTo).call(mctx, f.pts[i] * k, f.pts[i + 1] * k);
-        mctx.closePath();
-        mctx.fill();
-        mctx.stroke();
-        mctx.restore();
+      const key = look.field2d + palette.body;
+      if (key !== baseKey) {
+        baseKey = key;
+        bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        bctx.fillStyle = look.field2d;
+        bctx.fillRect(0, 0, MW, MH);
+        bctx.strokeStyle = '#ffffffb0';
+        bctx.lineWidth = 1;
+        bctx.beginPath();
+        bctx.moveTo(MW / 2, 0);
+        bctx.lineTo(MW / 2, MH);
+        bctx.stroke();
+        // A small copy of the 2D map: grid, then each bunker's real outline.
+        bctx.strokeStyle = '#ffffff2a';
+        bctx.beginPath();
+        for (let gx = 10; gx < FIELD_LENGTH; gx += 10) (bctx.moveTo(gx * k, 0), bctx.lineTo(gx * k, MH));
+        for (let gy = 10; gy < FIELD_WIDTH; gy += 10) (bctx.moveTo(0, gy * k), bctx.lineTo(MW, gy * k));
+        bctx.stroke();
+        for (const b of layout.bunkers) {
+          const t = typeById(library, b.typeId);
+          if (!t) continue;
+          const f = footprint(t, b.orientation);
+          bctx.save();
+          bctx.translate(b.x * k, b.y * k);
+          bctx.rotate((b.rot * Math.PI) / 180);
+          if (b.flip) bctx.scale(1, -1);
+          bctx.fillStyle = palette.body;
+          bctx.strokeStyle = '#000000aa';
+          bctx.lineWidth = 0.6;
+          bctx.beginPath();
+          if (f.kind === 'circle') bctx.arc(0, 0, Math.max(1, f.r * k), 0, Math.PI * 2);
+          else for (let i = 0; i < f.pts.length; i += 2) (i ? bctx.lineTo : bctx.moveTo).call(bctx, f.pts[i] * k, f.pts[i + 1] * k);
+          bctx.closePath();
+          bctx.fill();
+          bctx.stroke();
+          bctx.restore();
+        }
       }
+      mctx.setTransform(1, 0, 0, 1, 0, 0);
+      mctx.drawImage(base, 0, 0);
+      mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const s = state.current;
       const px = (s.pos.x + FIELD_LENGTH / 2) * k;
       const py = (s.pos.z + FIELD_WIDTH / 2) * k;
@@ -640,6 +672,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     const show = draft ? { ...shown, [draft.layer]: true } : shown;
     w.setOverlays(layout.zones, marks, show, { zones: shows(settings, 'zones'), dead: shows(settings, 'dead') });
     w.setNames(shows(settings, 'names'));
+    shadowDirtyRef.current = true;
     draftRef.current = draft ? { layer: draft.layer } : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layout.zones, layout.marks, shown, draft, settings.show]);
@@ -757,9 +790,10 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     }
     const spot = sunOf(settings.sun);
     worldRef.current?.setSun(spot);
+    shadowDirtyRef.current = true;
     const h = window.setTimeout(() => {
       worldRef.current?.setSun(spot, true);
-      dirtyRef.current = true;
+      shadowDirtyRef.current = true;
     }, 350);
     return () => window.clearTimeout(h);
     // eslint-disable-next-line react-hooks/exhaustive-deps
