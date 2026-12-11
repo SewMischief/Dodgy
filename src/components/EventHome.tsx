@@ -5,6 +5,7 @@ import { formatDates } from '../lib/marks';
 import { listLayouts, type LayoutSummary } from '../lib/store';
 import type { Game, Tournament } from '../track/types';
 import { homeIconSvg, type HomeIcon } from '../lib/homeIcons';
+import FieldThumb from '../sandbox/FieldThumb';
 
 /**
  * Home follows the current event (docs/restructure-plan.md, section 5): a season strip of events, then either the
@@ -26,6 +27,7 @@ export interface EventHomeProps {
   onBuild: () => void;
   onEvent: (id: string) => void;
   onStats: (tourId?: string, tab?: 'schedule' | 'teams') => void;
+  onSandbox: (open?: { id: string; mode: 'make' | 'walk' | 'plan' } | 'shelf') => void;
 }
 
 /** The current event: the live one if there is one, else the one picked last, else the next one being set up. */
@@ -48,7 +50,7 @@ interface Live {
   oppKey?: string;
 }
 
-export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, onEvent, onStats }: EventHomeProps) {
+export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, onEvent, onStats, onSandbox }: EventHomeProps) {
   const [list, setList] = useState<EventSummary[] | null>(null);
   const [cur, setCur] = useState<DodgyEvent | null>(null);
   const [main, setMain] = useState<LayoutSummary | null>(null);
@@ -155,10 +157,13 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
       )}
 
       {!cur ? (
-        <div className="ev-none">
+        <div className="ev-main">
+        <div className="ev-panel ev-none">
           <h2>No event yet</h2>
           <p className="muted">Start one in Build: name it, add its layout, and it shows up here with its to-do list.</p>
           <button className="btn primary big" onClick={onBuild}>+ New event</button>
+        </div>
+          <SandboxPanel theme={theme} onSandbox={onSandbox} />
         </div>
       ) : cur.status === 'live' ? (
         <div className="ev-main">
@@ -189,9 +194,7 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
               <button className="btn" onClick={() => setStatus('setup')}>↩ Back to setup</button>
               {live?.tour && !live.next && <button className="btn" onClick={() => setStatus('closed')}>✓ Close out</button>}
             </div>
-          </section>
-          <section className="ev-side">
-            <div className="ev-panel">
+            <div className="ev-today">
               <span className="ev-kicker">Today’s games</span>
               {live?.today.length ? (
                 <ul className="ev-games">
@@ -207,13 +210,9 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
                 <p className="muted small">Add the schedule in Build › Rosters › Schedule.</p>
               )}
             </div>
-            {main && (
-              <button className="ev-tile" onClick={() => onLayout(main.id, 'review')}>
-                <Icon icon="review" />
-                <span><b>Walk the field</b><span>{main.name}: Review and the 3D walk</span></span>
-              </button>
-            )}
+            {main && <button className="btn" onClick={() => onLayout(main.id, 'review')}>👁 Walk the field: {main.name}</button>}
           </section>
+          <SandboxPanel theme={theme} onSandbox={onSandbox} />
         </div>
       ) : (
         <div className="ev-main">
@@ -253,6 +252,17 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
                 </ul>
               </details>
             )}
+            <div className="ev-tools">
+              {main ? (
+                <>
+                  <button className="btn" onClick={() => onLayout(main.id, 'plan')}><Icon icon="play" /> Plan breakouts</button>
+                  <button className="btn" onClick={() => onLayout(main.id, 'review')}><Icon icon="review" /> Walk the field</button>
+                  <button className="btn" onClick={() => onLayout(main.id, 'build')}><Icon icon="build" /> Edit the layout</button>
+                </>
+              ) : (
+                <button className="btn" onClick={onBuild}><Icon icon="build" /> Add the layout</button>
+              )}
+            </div>
             <div className="row gap ev-actions">
               <button className="btn" onClick={() => onEvent(cur.id)}>Open the event ›</button>
               {cur.status === 'closed' ? (
@@ -262,35 +272,42 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
               )}
             </div>
           </section>
-          <section className="ev-side">
-            {main ? (
-              <>
-                <button className="ev-tile" onClick={() => onLayout(main.id, 'plan')}>
-                  <Icon icon="play" />
-                  <span><b>Plan breakouts</b><span>Lanes, bounces, and breakouts on {main.name}</span></span>
-                </button>
-                <button className="ev-tile" onClick={() => onLayout(main.id, 'review')}>
-                  <Icon icon="review" />
-                  <span><b>Walk the field</b><span>Review and the 3D walk, view only</span></span>
-                </button>
-                <button className="ev-tile" onClick={() => onLayout(main.id, 'build')}>
-                  <Icon icon="build" />
-                  <span><b>Edit the layout</b><span>Fix a bunker before the weekend</span></span>
-                </button>
-              </>
-            ) : (
-              <button className="ev-tile" onClick={onBuild}>
-                <Icon icon="build" />
-                <span><b>Add the layout</b><span>Build it from the posted chart</span></span>
-              </button>
-            )}
-            <button className="ev-tile dim" onClick={() => onTrack(cur.tournamentId)}>
-              <Icon icon="scout" />
-              <span><b>Track</b><span>Takes over this screen when you go live</span></span>
-            </button>
-          </section>
+          <SandboxPanel theme={theme} onSandbox={onSandbox} />
         </div>
       )}
     </div>
+  );
+}
+
+
+/** The Sandbox's own section on Home: your last fields, + New field, and Open the Sandbox. */
+function SandboxPanel({ theme, onSandbox }: { theme: string; onSandbox: EventHomeProps['onSandbox'] }) {
+  const [fields, setFields] = useState<LayoutSummary[] | null>(null);
+  useEffect(() => void import('../sandbox/store').then(({ listSandbox }) => listSandbox().then(setFields)), []);
+  const newOne = () => void import('../sandbox/store').then(({ newField }) => newField().then((id) => onSandbox({ id, mode: 'make' })));
+  return (
+    <section className="ev-panel sb-panel">
+      <button className="sb-panel-head" onClick={() => onSandbox()}>
+        <span className="ev-icon" aria-hidden dangerouslySetInnerHTML={{ __html: homeIconSvg('sandbox', theme) }} />
+        <span>
+          <b>Sandbox</b>
+          <span className="muted">Just play: make a field, walk it, plan on it</span>
+        </span>
+      </button>
+      <span className="ev-kicker">Your last fields</span>
+      <div className="sb-recent">
+        {(fields ?? []).slice(0, 2).map((f) => (
+          <button key={f.id} className="sb-recent-card" onClick={() => onSandbox({ id: f.id, mode: 'walk' })}>
+            <FieldThumb id={f.id} />
+            <b>{f.name}</b>
+          </button>
+        ))}
+        <button className="sb-recent-card add" onClick={newOne}>+ New field</button>
+      </div>
+      <div className="row gap">
+        <button className="btn primary" onClick={newOne}>+ New field</button>
+        <button className="btn" onClick={() => onSandbox()}>Open the Sandbox ›</button>
+      </div>
+    </section>
   );
 }

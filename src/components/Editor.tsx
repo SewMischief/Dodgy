@@ -40,9 +40,11 @@ interface Props {
   /** Review: view only (players). Layers can be shown or hidden, nothing can be changed. */
   review?: boolean;
   onReview?: (on: boolean) => void;
+  /** Sandbox: stripped down to Make, Walk, and Plan, with ☰ for the other fields (no team notes, photo, or event). */
+  sandbox?: { onList: () => void };
 }
 
-export default function Editor({ layoutId, library, settings, onSettings, onBack, walk: walkProp, onSection, review = false, onReview }: Props) {
+export default function Editor({ layoutId, library, settings, onSettings, onBack, walk: walkProp, onSection, review = false, onReview, sandbox }: Props) {
   const [layout, setLayout] = useState<Layout | null>(null);
   // Two sections: the editor builds the layout; the field walk locks the bunkers and has the walk tools.
   const [walk, setWalkState] = useState<boolean | null>(walkProp ?? null);
@@ -448,13 +450,27 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     <div className="editor">
       <header className={"topbar" + (inWalk ? " walk-top" : "")}>
         <HomeButton />
-        <button className="btn" onClick={onBack}>‹ Layouts</button>
+        {sandbox ? (
+          <button className="btn sb-list-btn" onClick={sandbox.onList} aria-label="Your Sandbox fields">☰</button>
+        ) : (
+          <button className="btn" onClick={onBack}>‹ Layouts</button>
+        )}
         <div className="row gap-s title-wrap">
-          <span className={'section-tag' + (review ? ' review' : inWalk ? ' walk' : '')}>{review ? 'Review' : inWalk ? 'Plan' : 'Build'}</span>
-          <button className="title-btn" onClick={() => !review && setPrompt({ kind: 'rename' })} title="Rename">
-            {layout.name}
-          </button>
-          {inWalk && !review && (
+          {!sandbox && <span className={'section-tag' + (review ? ' review' : inWalk ? ' walk' : '')}>{review ? 'Review' : inWalk ? 'Plan' : 'Build'}</span>}
+          <span className="sb-title">
+            <button className="title-btn" onClick={() => (sandbox || !review) && setPrompt({ kind: 'rename' })} title="Rename">
+              {layout.name}
+            </button>
+            {sandbox && <span className="sb-saved">✓ Saved by itself</span>}
+          </span>
+          {sandbox && (
+            <span className="sb-switch" role="group" aria-label="Make, Walk, or Plan">
+              <button className={'btn' + (!inWalk ? ' on' : '')} onClick={() => { if (inWalk) goSection(false); onReview?.(false); }}>✎ Make</button>
+              <button className={'btn' + (inWalk && review ? ' on' : '')} onClick={() => { if (!inWalk) goSection(true); setSelected(null); setMode('edit'); setNaming(false); onReview?.(true); }}>👣 Walk</button>
+              <button className={'btn' + (inWalk && !review ? ' on' : '')} onClick={() => { if (!inWalk) goSection(true); setSelected(null); onReview?.(false); }}>✏️ Plan</button>
+            </span>
+          )}
+          {!sandbox && inWalk && !review && (
             <button className={'btn notes-chip' + (openNotes ? ' has' : '')} onClick={() => setMenu('notes')}>📝 Notes {openNotes > 0 && <b>{openNotes}</b>}</button>
           )}
         </div>
@@ -472,13 +488,13 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               <Toggle on={!!sight} label="Sightlines" onClick={() => setSight(sight ? null : { x: 22, y: 60 })} />
               <Toggle on={sunOpen || !!settings.sunShadows2d} label="☀️ Sun" onClick={() => setSunOpen(!sunOpen)} />
               <button className="btn" onClick={() => void exportPicture()}>📷 Picture</button>
-              <button className="btn note-btn" onClick={() => setMenu('notes')}>📝 Notes {openNotes > 0 && <b>{openNotes}</b>}</button>
-              <button className="btn primary" onClick={() => { setSelected(null); onReview?.(false); }}>✎ Plan (edit)</button>
+              {!sandbox && <button className="btn note-btn" onClick={() => setMenu('notes')}>📝 Notes {openNotes > 0 && <b>{openNotes}</b>}</button>}
+              {!sandbox && <button className="btn primary" onClick={() => { setSelected(null); onReview?.(false); }}>✎ Plan (edit)</button>}
             </>
           ) : inWalk ? (
             <>
-              <button className="btn" onClick={() => goSection(false)}>✎ Edit layout</button>
-              <button className="btn" onClick={() => { setSelected(null); setMode('edit'); setNaming(false); onReview?.(true); }}>👁 Review</button>
+              {!sandbox && <button className="btn" onClick={() => goSection(false)}>✎ Edit layout</button>}
+              {!sandbox && <button className="btn" onClick={() => { setSelected(null); setMode('edit'); setNaming(false); onReview?.(true); }}>👁 Review</button>}
               <Toggle on={!!sight} label="Sightlines" onClick={() => setSight(sight ? null : { x: 22, y: 60 })} />
               <Toggle on={sunOpen || !!settings.sunShadows2d} label="☀️ Sun" onClick={() => setSunOpen(!sunOpen)} />
               <Toggle
@@ -496,7 +512,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             </>
           ) : (
             <>
-              <Toggle
+              {!sandbox && <Toggle
                 on={photoOpen || (!!layout.backdrop && !layout.backdrop.hidden)}
                 label="🖼 Photo"
                 onClick={() => {
@@ -507,15 +523,15 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                     setSelected(null);
                   }
                 }}
-              />
+              />}
               {countable.length > 0 && (
                 <span className={'set-chip' + (allSet ? ' done' : '')}>{allSet ? '✓ All set' : `${setCount} of ${countable.length} set`}</span>
               )}
-              <button className={'btn primary walk-btn' + (allSet ? ' all-set' : '')} onClick={() => goSection(true)}>Save &amp; plan ›</button>
+              {!sandbox && <button className={'btn primary walk-btn' + (allSet ? ' all-set' : '')} onClick={() => goSection(true)}>Save &amp; plan ›</button>}
             </>
           )}
           <button className="btn icon" onClick={() => setMenu('more')} aria-label="More">⋯</button>
-          <PageTools page={review ? 'review-walk' : inWalk ? 'plan-walk' : 'build-editor'} />
+          <PageTools page={sandbox ? 'sandbox' : review ? 'review-walk' : inWalk ? 'plan-walk' : 'build-editor'} />
         </div>
       </header>
 
@@ -976,7 +992,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         <Sheet title="More" onClose={() => setMenu(null)}>
           <div className="menu-list">
             {!inWalk && <button className="btn primary" onClick={() => { setMenu(null); void save(); }}>Save now (stay in the editor)</button>}
-            <button className="btn" onClick={() => setMenu('event')}>Tournament details…</button>
+            {!sandbox && <button className="btn" onClick={() => setMenu('event')}>Tournament details…</button>}
             <button className="btn" onClick={() => setMenu('export')}>Save or send (picture, file, code)…</button>
             <button className="btn" onClick={() => { fieldRef.current?.fit(); setMenu(null); }}>Fit field to screen</button>
             <label className="menu-row">
@@ -1036,6 +1052,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onClose={() => setView3d(null)}
             review={review}
             build={!inWalk}
+            sandbox={!!sandbox}
             onReview={(on) => onReview?.(on)}
             onNote={() => setMenu('notes')}
             noteCount={openNotes}

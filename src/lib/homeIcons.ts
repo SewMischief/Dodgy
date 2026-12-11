@@ -3,7 +3,7 @@
  * (soft paper, the theme's bunker colors). Dark themes get a colored border so the icon
  * stands out from the background.
  */
-export type HomeIcon = 'build' | 'review' | 'play' | 'scout' | 'stats';
+export type HomeIcon = 'build' | 'review' | 'play' | 'scout' | 'stats' | 'sandbox';
 
 type Pal = {
   line: string; frame?: string; paper: string; grid: string; tri: string; triLine?: string;
@@ -21,6 +21,12 @@ const svg = (b: string) =>`<svg viewBox="0 0 100 100" style="overflow:visible" f
 const G = (k: Pal, x = 10, y = 10, w = 80, h = 80) =>`<rect x=${x} y=${y} width=${w} height=${h} rx=5 fill="${k.paper}" stroke="${k.frame||k.line}"/>`;
 const grid = (k: Pal) =>`<path d="M10 26h80M10 42h80M10 58h80M10 74h80M26 10v80M42 10v80M58 10v80M74 10v80" stroke="${k.grid}" stroke-width=1.5 />`;
 const ICONS: Record<HomeIcon, (k: Pal) => string> = {
+ // Sandbox: a field with a sand dune, a can, a dorito, a ball, a dotted lane, and a little shovel.
+ sandbox: (k) => svg(`<rect x=8 y=14 width=84 height=64 rx=7 fill="${k.paper}" stroke="${k.frame||k.line}"/>
+ <path d="M8 62Q29 52 50 60T92 56V71Q92 78 85 78H15Q8 78 8 71Z" fill="${k.ruler}" stroke="${k.line}" stroke-width=3.5 />
+ <rect x=20 y=28 width=11 height=18 rx=4 fill="${k.can}" stroke="${k.canLine}" stroke-width=3.5 /><path d="M48 46L57 28L66 46Z" fill="${k.can}" stroke="${k.canLine}" stroke-width=3.5 />
+ <circle cx=76 cy=34 r=6 fill="${k.cap}" stroke="${k.cap}" stroke-width=2 /><path d="M34 37Q45 23 55 26" stroke="${k.cap}" stroke-width=3 stroke-dasharray="2 6"/>
+ <path d="M76 52l15-30" stroke="${k.line}" stroke-width=3.5 /><path d="M71 50q-3 11 5 15q8 3 11-8z" fill="${k.rulerLine||k.arrow}" stroke="${k.line}" stroke-width=3 />`),
  build: (k) => {const L=k.line,t=Array.from({length:10},(_,i)=>`M${-32+6*(i+1)} -5.5v${i%2?4:6}`).join('');return svg(`${G(k)}${grid(k)}
  <path d="M18 82V44l38 38z" fill="${k.tri}" stroke="${k.triLine||L}"/><path d="M26 74V62l12 12z" stroke="${k.triLine||L}"/>
  <rect x=22 y=16 width=14 height=22 rx=5 fill="${k.can}" stroke="${k.canLine}"/><path d="M23 22c3-4 9-4 12 0" stroke="${k.cap}" stroke-width=4 />
