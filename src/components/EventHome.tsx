@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { listEvents, loadEvent, saveEvent } from '../events/store';
+import { ensureTournament, listEvents, loadEvent, saveEvent } from '../events/store';
 import type { ChecklistItem, DodgyEvent, EventSummary } from '../events/types';
 import { formatDates } from '../lib/marks';
 import { listLayouts, type LayoutSummary } from '../lib/store';
@@ -88,7 +88,9 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
   }, [cur]);
 
   const save = async (e: DodgyEvent) => {
-    const next = { ...e, updatedAt: Date.now() };
+    let next = { ...e, updatedAt: Date.now() };
+    // Going live: the event needs its tournament, so Track and the live Home have games to show.
+    if (next.status === 'live') next = await ensureTournament(next);
     const before = (await loadEvent(e.id))?.status;
     await saveEvent(next);
     if (before !== next.status) await (await import('../archive/store')).statusChanged(next.id, before, next.status);

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import HomeButton from './HomeButton';
 import PageTools from './PageTools';
-import { DEFAULT_SHORTCUTS, loadEvent, saveEvent, saveEventInfo } from '../events/store';
+import { DEFAULT_SHORTCUTS, ensureTournament, loadEvent, saveEvent, saveEventInfo } from '../events/store';
 import type { DodgyEvent, EventShortcuts } from '../events/types';
 import { formatDates } from '../lib/marks';
 import { listLayouts, type LayoutSummary } from '../lib/store';
@@ -61,6 +61,7 @@ export default function EventScreen({ eventId, onLayout, onTrack, onStats, onRos
 
   const save = async (next: DodgyEvent) => {
     const before = e.status;
+    if (next.status === 'live' && before !== 'live') next = await ensureTournament(next);
     setE(next);
     await saveEvent({ ...next, updatedAt: Date.now() });
     if (before !== next.status) {
@@ -72,7 +73,12 @@ export default function EventScreen({ eventId, onLayout, onTrack, onStats, onRos
   const setSc = (patch: Partial<EventShortcuts>) => void save({ ...e, shortcuts: { ...sc, ...patch } });
   const mine = e.layoutIds.map((id) => layouts.find((l) => l.id === id)).filter((x): x is LayoutSummary => !!x);
   const done = e.checklist.filter((c) => c.done).length;
-  const tour = e.tournamentId;
+  // Teams, Schedule, Track, and Stats all work on this event's tournament: made (or found by name) on first use.
+  const withTour = (go: (id: string | undefined) => void) => () =>
+    void ensureTournament(e).then((n) => {
+      setE(n);
+      go(n.tournamentId);
+    });
   const status = (s: DodgyEvent['status']) => void save({ ...e, status: s, liveAt: s === 'live' ? Date.now() : e.liveAt, closedAt: s === 'closed' ? Date.now() : e.closedAt });
 
   return (
@@ -93,10 +99,10 @@ export default function EventScreen({ eventId, onLayout, onTrack, onStats, onRos
       <nav className="tabs ev-tabs" aria-label="Event">
         <button className={'tab' + (tab === 'overview' ? ' on' : '')} onClick={() => setTab('overview')}>Overview</button>
         <button className={'tab' + (tab === 'layouts' ? ' on' : '')} onClick={() => setTab('layouts')}>Layouts</button>
-        <button className="tab" onClick={onRosters}>Teams ›</button>
-        <button className="tab" disabled={!tour} onClick={() => onStats(tour, 'schedule')}>Schedule ›</button>
-        <button className="tab" onClick={() => onTrack(tour)}>Track ›</button>
-        <button className="tab" disabled={!tour} onClick={() => onStats(tour)}>Stats ›</button>
+        <button className="tab" onClick={withTour(() => onRosters())}>Teams ›</button>
+        <button className="tab" onClick={withTour((id) => onStats(id, 'schedule'))}>Schedule ›</button>
+        <button className="tab" onClick={withTour((id) => onTrack(id))}>Track ›</button>
+        <button className="tab" onClick={withTour((id) => onStats(id))}>Stats ›</button>
         <button className={'tab' + (tab === 'notes' ? ' on' : '')} onClick={() => setTab('notes')}>Notes</button>
         <button className={'tab' + (tab === 'shortcuts' ? ' on' : '')} onClick={() => setTab('shortcuts')}>⚡ Shortcuts</button>
       </nav>
