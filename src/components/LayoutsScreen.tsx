@@ -1,10 +1,34 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Layout } from '../lib/types';
+import type { EventInfo, Layout } from '../lib/types';
 import PageTools from './PageTools';
 import { deleteLayout, listLayouts, loadLayout, newId, saveLayout, type LayoutSummary } from '../lib/store';
-import { codeToLayout } from '../lib/share';
+import { codeToLayout, shareLayoutFile } from '../lib/share';
 import { Confirm, Sheet, TextPrompt } from './Sheet';
+import { formatDates } from '../lib/marks';
 import HomeButton from './HomeButton';
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * When a layout was saved, in plain words (Goldy): Today, Yesterday, 4 days ago, A week ago, 2 weeks ago, 3 weeks ago.
+ * After a month it shows the tournament's first day instead, or the saved date when that isn't known.
+ */
+export function savedWhen(s: { savedAt?: number; start?: string }, now = Date.now()): string {
+  if (!s.savedAt) return 'Not saved yet';
+  const midnight = (t: number) => {
+    const d = new Date(t);
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  };
+  const days = Math.round((midnight(now) - midnight(s.savedAt)) / DAY);
+  if (days <= 0) return 'Saved today';
+  if (days === 1) return 'Saved yesterday';
+  if (days < 7) return `Saved ${days} days ago`;
+  if (days < 14) return 'Saved a week ago';
+  if (days < 30) return `Saved ${Math.floor(days / 7)} weeks ago`;
+  if (s.start) return 'Tournament ' + formatDates(s.start);
+  return 'Saved ' + new Date(s.savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
 
 /**
  * The layout list. Build opens a layout in the editor; Plan and Study open it in the field walk.
@@ -39,6 +63,11 @@ export default function LayoutsScreen({
     await deleteLayout(s.id);
     refresh();
   };
+  const [menuFor, setMenuFor] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<LayoutSummary | null>(null);
+  const [dupRenaming, setDupRenaming] = useState<LayoutSummary | null>(null);
+  const [info, setInfo] = useState<Layout | null>(null);
+  const [cleaning, setCleaning] = useState<LayoutSummary | null>(null);
   const [importError, setImportError] = useState('');
   const pasteRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -53,12 +82,45 @@ export default function LayoutsScreen({
     onOpen(l.id);
   };
 
-  const duplicate = async (s: LayoutSummary) => {
+  const duplicate = async (s: LayoutSummary, name?: string, clean = false) => {
     const l = await loadLayout(s.id);
     if (!l) return;
     const now = Date.now();
-    await saveLayout({ ...l, id: newId(), name: l.name + ' (copy)', createdAt: now, updatedAt: now, savedAt: undefined });
+    const copy: Layout = { ...l, id: newId(), name: name?.trim() || l.name + (clean ? ' (clean)' : ' (copy)'), createdAt: now, updatedAt: now, savedAt: undefined };
+    if (clean) {
+      // A clean copy keeps the field and tournament details but drops our plans, notes and the traced photo.
+      delete copy.marks;
+      delete copy.notes;
+      delete copy.backdrop;
+    }
+    await saveLayout(copy);
     refresh();
+  };
+
+  const rename = async (s: LayoutSummary, name: string) => {
+    const l = await loadLayout(s.id);
+    if (!l || !name.trim()) return;
+    await saveLayout({ ...l, name: name.trim(), updatedAt: Date.now() });
+    refresh();
+  };
+
+  const openInfo = async (s: LayoutSummary) => setInfo((await loadLayout(s.id)) ?? null);
+  const saveInfo = async () => {
+    if (!info) return;
+    await saveLayout({ ...info, name: info.name.trim() || 'Layout', updatedAt: Date.now() });
+    setInfo(null);
+    refresh();
+  };
+  const setEvent = (patch: Partial<EventInfo>) => info && setInfo({ ...info, event: { ...info.event, ...patch } });
+
+  const share = async (s: LayoutSummary) => {
+    const l = await loadLayout(s.id);
+    if (l) await shareLayoutFile(l);
+  };
+
+  const pick = (fn: () => void) => () => {
+    setMenuFor(null);
+    fn();
   };
 
   const finishImport = async (text: string) => {
@@ -112,11 +174,28 @@ export default function LayoutsScreen({
                 <span className="layout-name">{s.name}</span>
                 {s.event && <span className="small layout-event">{s.event}</span>}
                 <span className="muted small">
-                  {s.count} bunkers · {s.savedAt ? 'Saved ' + new Date(s.savedAt).toLocaleDateString() : 'Not saved yet'}
+                  {s.count} bunkers · {savedWhen(s)}
                 </span>
               </button>
-              {!study && <button className="btn ghost" onClick={() => void duplicate(s)}>Copy</button>}
-              {!study && <button className="btn ghost danger-text" onClick={() => void removeLayout(s)}>Delete</button>}
+              {!study && (
+                <button className="btn ghost layout-more" aria-label={'More for ' + s.name} aria-expanded={menuFor === s.id} onClick={() => setMenuFor(menuFor === s.id ? null : s.id)}>
+                  ⋯
+                </button>
+              )}
+              {menuFor === s.id && (
+                <>
+                  <div className="layout-menu-catch" onPointerDown={() => setMenuFor(null)} />
+                  <div className="layout-menu" role="menu">
+                    <button className="btn" role="menuitem" onClick={pick(() => void openInfo(s))}>✏️ Edit info</button>
+                    <button className="btn" role="menuitem" onClick={pick(() => setRenaming(s))}>🏷️ Rename</button>
+                    <button className="btn" role="menuitem" onClick={pick(() => void duplicate(s))}>📄 Copy</button>
+                    <button className="btn" role="menuitem" onClick={pick(() => setDupRenaming(s))}>📑 Duplicate &amp; rename</button>
+                    <button className="btn" role="menuitem" onClick={pick(() => setCleaning(s))}>🧽 Clean copy</button>
+                    <button className="btn" role="menuitem" onClick={pick(() => void share(s))}>📤 Share file</button>
+                    <button className="btn danger-text" role="menuitem" onClick={pick(() => void removeLayout(s))}>🗑️ Delete</button>
+                  </div>
+                </>
+              )}
             </li>
           ))}
         </ul>
@@ -152,6 +231,70 @@ export default function LayoutsScreen({
               if (f) await finishImport(await f.text());
             }}
           />
+        </Sheet>
+      )}
+
+      {renaming && (
+        <TextPrompt
+          title="Rename layout"
+          label="Name"
+          initial={renaming.name}
+          okLabel="Rename"
+          onOk={(v) => {
+            void rename(renaming, v);
+            setRenaming(null);
+          }}
+          onClose={() => setRenaming(null)}
+        />
+      )}
+
+      {dupRenaming && (
+        <TextPrompt
+          title="Duplicate & rename"
+          label="Name for the new copy"
+          initial={dupRenaming.name + ' (copy)'}
+          okLabel="Duplicate"
+          onOk={(v) => {
+            void duplicate(dupRenaming, v);
+            setDupRenaming(null);
+          }}
+          onClose={() => setDupRenaming(null)}
+        />
+      )}
+
+      {cleaning && (
+        <Confirm
+          title="Make a clean copy?"
+          message={`A new copy of “${cleaning.name}” with the bunkers and tournament details only: no bounce shots, lanes, breakouts, notes, or traced photo. Good for sharing. The original stays as it is.`}
+          okLabel="Make clean copy"
+          onOk={() => {
+            void duplicate(cleaning, undefined, true);
+            setCleaning(null);
+          }}
+          onClose={() => setCleaning(null)}
+        />
+      )}
+
+      {info && (
+        <Sheet title="Edit info" onClose={() => setInfo(null)}>
+          <div className="form-grid">
+            <label className="field-label">Layout name</label>
+            <input className="text-input" value={info.name} onChange={(e) => setInfo({ ...info, name: e.target.value })} />
+            <label className="field-label">Tournament</label>
+            <input className="text-input" placeholder="e.g. NXL World Cup" value={info.event?.name ?? ''} onChange={(e) => setEvent({ name: e.target.value })} />
+            <label className="field-label">Place</label>
+            <input className="text-input" placeholder="e.g. Kissimmee, FL" value={info.event?.place ?? ''} onChange={(e) => setEvent({ place: e.target.value })} />
+            <label className="field-label">First day</label>
+            <input className="text-input" type="date" value={info.event?.start ?? ''} onChange={(e) => setEvent({ start: e.target.value })} />
+            <label className="field-label">Last day</label>
+            <input className="text-input" type="date" value={info.event?.end ?? ''} onChange={(e) => setEvent({ end: e.target.value })} />
+            <label className="field-label">Notes</label>
+            <textarea className="text-input" rows={3} value={info.event?.notes ?? ''} onChange={(e) => setEvent({ notes: e.target.value })} />
+          </div>
+          <div className="sheet-actions">
+            <button className="btn" onClick={() => setInfo(null)}>Cancel</button>
+            <button className="btn primary" onClick={() => void saveInfo()}>Save</button>
+          </div>
         </Sheet>
       )}
 
