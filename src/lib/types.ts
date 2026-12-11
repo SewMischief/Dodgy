@@ -107,7 +107,7 @@ export interface Layout {
   air?: number;
 }
 
-export type ViewStyle = 'standard' | 'cozy' | 'woodsy' | 'chill' | 'beach' | 'desert';
+export type ViewStyle = 'standard' | 'cozy' | 'woodsy' | 'chill' | 'beach' | 'blaze';
 
 export interface Settings {
   /** How the whole app looks. Visual only: shapes and functions are the same in every style. */

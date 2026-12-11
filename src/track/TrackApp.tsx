@@ -28,7 +28,7 @@ export function savedTrackScreen(): TrackScreen | null {
   }
 }
 
-export default function TrackApp({ library, start, onExit }: { library: BunkerType[]; start?: TrackScreen; onExit: () => void }) {
+export default function TrackApp({ library, start, title, onExit }: { library: BunkerType[]; start?: TrackScreen; title?: string; onExit: () => void }) {
   const [screen, setScreen] = useState<TrackScreen>(start ?? savedTrackScreen() ?? { name: 'home' });
   const [prefs, setPrefs] = useState<TrackPrefs | null>(null);
 
@@ -56,7 +56,7 @@ export default function TrackApp({ library, start, onExit }: { library: BunkerTy
 
   return (
     <div className={'track' + hc}>
-      {screen.name === 'home' && <TrackHome prefs={prefs} onPrefs={updatePrefs} go={go} onExit={exit} />}
+      {screen.name === 'home' && <TrackHome title={title} prefs={prefs} onPrefs={updatePrefs} go={go} onExit={exit} />}
       {screen.name === 'tour' && <TournamentScreen key={screen.id} id={screen.id} tab={screen.tab ?? 'matches'} prefs={prefs} go={go} />}
       {screen.name === 'match' && (
         <MatchScreen key={screen.id} id={screen.id} library={library} prefs={prefs} onPrefs={updatePrefs} go={go} onBack={() => go(screen.back ?? { name: 'home' })} />
@@ -64,7 +64,7 @@ export default function TrackApp({ library, start, onExit }: { library: BunkerTy
       {screen.name === 'breakout' && <BreakoutEditor key={screen.id} layoutId={screen.layoutId} id={screen.id} library={library} onBack={() => go(screen.back)} />}
       {screen.name === 'review' && (
         <Suspense fallback={<div className="loading">Loading review…</div>}>
-          <Review library={library} prefs={prefs} startMatch={screen.matchId} onBack={() => go(screen.back ?? { name: 'home' })} go={go} />
+          <Review library={library} prefs={prefs} startMatch={screen.matchId} onBack={() => (screen.back ? go(screen.back) : exit())} go={go} />
         </Suspense>
       )}
     </div>
