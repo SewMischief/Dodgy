@@ -486,6 +486,47 @@ export function placeBunker(b: Pick<PlacedBunker, 'x' | 'y' | 'rot' | 'orientati
   return mesh;
 }
 
+/**
+ * Makes flat turf read as grass, painted once into the texture (no cost while walking):
+ * soft lighter and darker patches, then thousands of tiny blades in a few shades.
+ */
+function grassDetail(ctx: CanvasRenderingContext2D, W: number, H: number, pxPerFt: number) {
+  let seed = 11;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  // Patches: wear and lush spots, a few feet across.
+  const patches = Math.round((W * H) / (pxPerFt * pxPerFt * 40));
+  for (let i = 0; i < patches; i++) {
+    const x = rnd() * W;
+    const y = rnd() * H;
+    const r = (2 + rnd() * 5) * pxPerFt;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    const light = rnd() < 0.5;
+    g.addColorStop(0, light ? 'rgba(220,235,170,0.07)' : 'rgba(10,40,10,0.08)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  // Blades: short strokes leaning a little, batched by shade so it stays quick.
+  const shades = ['rgba(255,255,220,0.10)', 'rgba(0,30,0,0.12)', 'rgba(180,220,120,0.08)'];
+  const blades = Math.round((W * H) / 70);
+  const len = Math.max(2, pxPerFt * 0.35);
+  ctx.lineWidth = Math.max(1, pxPerFt * 0.06);
+  ctx.lineCap = 'round';
+  for (const shade of shades) {
+    ctx.strokeStyle = shade;
+    ctx.beginPath();
+    for (let i = 0; i < blades / shades.length; i++) {
+      const x = rnd() * W;
+      const y = rnd() * H;
+      const a = -Math.PI / 2 + (rnd() - 0.5) * 1.2;
+      const l = len * (0.5 + rnd());
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+    }
+    ctx.stroke();
+  }
+}
+
 function grassTexture(stripes: boolean): THREE.CanvasTexture {
   const size = 512;
   const c = document.createElement('canvas');
@@ -506,6 +547,7 @@ function grassTexture(stripes: boolean): THREE.CanvasTexture {
     img.data[i + 2] = Math.max(0, img.data[i + 2] + n * 0.4);
   }
   ctx.putImageData(img, 0, 0);
+  grassDetail(ctx, size, size, 6);
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -545,9 +587,12 @@ function fieldTexture(renderer: THREE.WebGLRenderer): THREE.CanvasTexture {
     d[i + 2] += n * 0.35;
   }
   ctx.putImageData(img, 0, 0);
-  // Grid and boundary.
+  grassDetail(ctx, W, H, PX);
+  // Grid: thin, soft painted lines that sit in the grass. Boundary and center line a little stronger.
+  ctx.save();
+  ctx.globalAlpha = 0.5;
   ctx.strokeStyle = look.lineColor;
-  ctx.lineWidth = 0.22 * PX;
+  ctx.lineWidth = 0.12 * PX;
   ctx.beginPath();
   for (let x = 10; x < FIELD_LENGTH; x += 10) {
     ctx.moveTo(fx(x), fy(0));
@@ -558,13 +603,15 @@ function fieldTexture(renderer: THREE.WebGLRenderer): THREE.CanvasTexture {
     ctx.lineTo(fx(FIELD_LENGTH), fy(y));
   }
   ctx.stroke();
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 0.4 * PX;
+  ctx.globalAlpha = 0.72;
+  ctx.strokeStyle = '#f2f2ec';
+  ctx.lineWidth = 0.26 * PX;
   ctx.strokeRect(fx(0), fy(0), FIELD_LENGTH * PX, FIELD_WIDTH * PX);
   ctx.beginPath();
   ctx.moveTo(fx(FIELD_LENGTH / 2), fy(0));
   ctx.lineTo(fx(FIELD_LENGTH / 2), fy(FIELD_WIDTH));
   ctx.stroke();
+  ctx.restore();
   // Numbers along both sidelines, readable from that sideline.
   ctx.fillStyle = 'rgba(255,255,255,0.8)';
   ctx.textAlign = 'center';
