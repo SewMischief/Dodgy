@@ -3,6 +3,7 @@ import type { Layout, LayoutNote, NoteAuthor } from '../lib/types';
 import { newId } from '../lib/store';
 import { mergeNotes, notesFile, notesFromText, shareFiles } from '../lib/share';
 import { Sheet } from './Sheet';
+import { STATUS_TEXT, cleanTeamCode, makeTeamCode, onlineReady, teamCodeOk, type SyncStatus } from '../lib/teamSync';
 
 /** The tiny "who wrote it" tag: initials plus #number for players, initials plus Staff for staff. */
 export function authorTag(by?: NoteAuthor): string {
@@ -18,25 +19,34 @@ interface Props {
   onNotes: (fn: (notes: LayoutNote[]) => LayoutNote[]) => void;
   onClose: () => void;
   flash: (text: string) => void;
+  /** Online mode: team notes sync by themselves when there's internet. */
+  online: boolean;
+  team?: string;
+  syncStatus: SyncStatus;
+  onOnline: (online: boolean, team?: string) => void;
 }
 
 /**
  * Notes for a layout. Personal notes stay on this iPad. Team notes go out in a small file
  * (AirDrop, Messages or Files) and show up for everyone like any other note, with a tiny author tag.
  */
-export default function NotesSheet({ layout, me, onMe, onNotes, onClose, flash }: Props) {
+export default function NotesSheet({ layout, me, onMe, onNotes, onClose, flash, online, team, syncStatus, onOnline }: Props) {
   const notes = layout.notes ?? [];
   const [text, setText] = useState('');
   const [who, setWho] = useState<NoteAuthor>(me ?? { initials: '', staff: false, number: '' });
   const [askWho, setAskWho] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [codeOpen, setCodeOpen] = useState(false);
+  const [code, setCode] = useState(team ?? '');
+  const live = online && teamCodeOk(team);
   const whoOk = !!who.initials.trim() && (who.staff || !!who.number?.trim());
 
   const add = (team: boolean, by?: NoteAuthor) => {
-    const n: LayoutNote = { id: newId(), text: text.trim(), at: Date.now(), ...(team ? { team: true, by } : {}) };
+    const now = Date.now();
+    const n: LayoutNote = { id: newId(), text: text.trim(), at: now, edited: now, ...(team ? { team: true, by } : {}) };
     onNotes((list) => [...list, n]);
     setText('');
-    flash(team ? 'Team note saved. Tap Send team notes to share it.' : 'Saved, just for you');
+    flash(team ? (live ? 'Team note saved. It goes to the team by itself.' : 'Team note saved. Tap Send team notes to share it.') : 'Saved, just for you');
   };
 
   const shareToTeam = () => {
@@ -112,7 +122,7 @@ export default function NotesSheet({ layout, me, onMe, onNotes, onClose, flash }
         {notes.length === 0 && <p className="muted small">No notes yet.</p>}
         {[...notes].reverse().map((n) => (
           <div key={n.id} className={'note-row' + (n.done ? ' done' : '')}>
-            <button className={'btn toggle small' + (n.done ? ' on' : '')} onClick={() => onNotes((l) => l.map((x) => (x.id === n.id ? { ...x, done: !x.done } : x)))} aria-label="Done">
+            <button className={'btn toggle small' + (n.done ? ' on' : '')} onClick={() => onNotes((l) => l.map((x) => (x.id === n.id ? { ...x, done: !x.done, edited: Date.now() } : x)))} aria-label="Done">
               <span className="dot" />
             </button>
             <span className="note-text">{n.text}</span>
@@ -138,7 +148,60 @@ export default function NotesSheet({ layout, me, onMe, onNotes, onClose, flash }
           }}
         />
       </div>
-      <p className="muted small">Team notes go out as a small file by AirDrop, Messages or Files. Whoever opens it here sees them as normal notes. "Just me" notes never leave this iPad.</p>
+      <div className="online-box">
+        <div className="row gap-s wrap">
+          <button
+            className={'btn toggle' + (online ? ' on' : '')}
+            disabled={!onlineReady()}
+            onClick={() => {
+              if (online) return onOnline(false, team);
+              if (!teamCodeOk(team)) return setCodeOpen(true);
+              onOnline(true, team);
+            }}
+          >
+            <span className="dot" /> 🌐 Online {online ? 'on' : 'off'}
+          </button>
+          {onlineReady() && (
+            <span className={'small sync-status ' + (live ? syncStatus : 'off')}>{online && !teamCodeOk(team) ? 'Needs a team code' : STATUS_TEXT[live ? syncStatus : 'off']}</span>
+          )}
+        </div>
+        {!onlineReady() && <p className="muted small">Online isn't set up yet. Until it is, share team notes with the file buttons above.</p>}
+        {onlineReady() && !codeOpen && teamCodeOk(team) && (
+          <div className="row gap-s wrap">
+            <span className="small">Team code: <b className="team-code">{team}</b></span>
+            <button className="btn ghost small" onClick={() => { setCode(team ?? ''); setCodeOpen(true); }}>Change</button>
+          </div>
+        )}
+        {onlineReady() && codeOpen && (
+          <div className="who-box">
+            <p className="small">Everyone on the team types the same team code. Make one here, then read it out to the others.</p>
+            <div className="row gap-s wrap">
+              <input className="text-input team-code-input" placeholder="Team code" autoCapitalize="none" autoCorrect="off" value={code} onChange={(e) => setCode(cleanTeamCode(e.target.value))} />
+              <button className="btn" onClick={() => setCode(makeTeamCode())}>Make a new code</button>
+            </div>
+            <div className="row gap-s">
+              <button
+                className="btn primary"
+                disabled={!teamCodeOk(code)}
+                onClick={() => {
+                  onOnline(true, cleanTeamCode(code));
+                  setCodeOpen(false);
+                  flash('Online is on. Team notes sync by themselves.');
+                }}
+              >
+                Use this code and go online
+              </button>
+              <button className="btn" onClick={() => setCodeOpen(false)}>Back</button>
+            </div>
+            {!teamCodeOk(code) && code && <p className="muted small">At least 8 letters or numbers.</p>}
+          </div>
+        )}
+      </div>
+      <p className="muted small">
+        {live
+          ? 'Team notes sync by themselves for everyone with the same team code and the same layout name. With no internet they wait and go out later. The file buttons still work as a backup. "Just me" notes never leave this iPad.'
+          : 'Team notes go out as a small file by AirDrop, Messages or Files. Whoever opens it here sees them as normal notes. "Just me" notes never leave this iPad.'}
+      </p>
     </Sheet>
   );
 }

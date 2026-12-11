@@ -109,6 +109,8 @@ export interface LayoutNote {
   /** Team notes travel with shared note files and layout files; personal notes stay on this iPad. */
   team?: boolean;
   by?: NoteAuthor;
+  /** Last change (done or not), so the newest change wins when notes sync online. */
+  edited?: number;
 }
 
 export interface Layout {
@@ -133,6 +135,10 @@ export type ViewStyle = 'standard' | 'cozy' | 'woodsy' | 'chill' | 'beach' | 'bl
 export interface Settings {
   /** Who is using this iPad, for the small tag on team notes. */
   me?: NoteAuthor;
+  /** Online mode: team notes sync by themselves over the internet. */
+  online?: boolean;
+  /** The team code everyone types in to share team notes online. */
+  team?: string;
   /** How the whole app looks. Visual only: shapes and functions are the same in every style. */
   viewStyle?: ViewStyle;
   /** Starter layouts already added (so a deleted one doesn't come back). */
