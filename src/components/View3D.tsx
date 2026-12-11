@@ -1066,8 +1066,8 @@ function HeightWheel({ value, height, onChange, onFlick }: { value: number; heig
         aria-valuemax={MAX_EYE}
         aria-valuenow={value}
       >
-        <span className="hwheel-hint up">▲<small>UP</small></span>
-        <span className="hwheel-hint down"><small>DOWN</small>▼</span>
+        <span className="hwheel-hint up"><VArrow up /><small>UP</small></span>
+        <span className="hwheel-hint down"><small>DOWN</small><VArrow /></span>
       </div>
       <div className="hwheel-label">{stop(value)}</div>
     </div>
@@ -1163,5 +1163,15 @@ function PlayerMenu({
         <span className="pm-text">{open ? 'Close' : 'Player'}</span>
       </button>
     </div>
+  );
+}
+
+/** Slim wide V for the height dial (Goldy picked "1 Slim V", Dec 11). */
+function VArrow({ up = false }: { up?: boolean }) {
+  const pts = up ? '2.5,11.5 20,2.5 37.5,11.5' : '2.5,2.5 20,11.5 37.5,2.5';
+  return (
+    <svg className="hwheel-v" width="40" height="14" viewBox="0 0 40 14" aria-hidden="true">
+      <polyline points={pts} fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
