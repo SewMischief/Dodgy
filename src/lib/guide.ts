@@ -22,6 +22,7 @@ export type GuidePage =
   | 'rosters'
   | 'team-pages'
   | 'team-page'
+  | 'home-tile'
   | 'rules'
   | 'track-home'
   | 'track-tour'
@@ -99,7 +100,8 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: 'btn:Study', name: 'Study', text: 'Look only. Walk the field with all the layers, in 2D or 3D.' },
       { find: 'btn:Track', name: 'Track', text: 'Track points live, for us and other teams.' },
       { find: 'btn:Stats', name: 'Stats', text: 'Heat maps, K/D, results, schedule and team pages. Open any time.' },
-      { find: '.menu-posters', name: 'Themes', text: 'Tap a poster to change the look of the whole app.' },
+      { find: '.schedule-tile', name: 'Your tile', text: 'Shows our schedule, next game, record or a note. Set it up in Build › 📅 Home tile.' },
+      { find: '.theme-corner', name: 'Themes', text: 'Tap a square to change the look of the whole app. The one in use glows blue.' },
     ],
   },
 
@@ -112,6 +114,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       THEME_BTN,
       { find: 'btn:👥 Rosters', name: '👥 Rosters', text: 'Tournaments, teams, players, brackets and the schedule.' },
       { find: 'btn:🛡️ Team pages', name: '🛡️ Team pages', text: 'Each team’s page: photo, coaches, players, scores and notes. Edit them here.' },
+      { find: 'btn:📅 Home tile', name: '📅 Home tile', text: 'Pick what the schedule tile on the home page shows.' },
       { find: 'btn:Bunker library', name: 'Bunker library', text: 'The size of every bunker shape, in feet.' },
       { find: 'btn:Import', name: 'Import', text: 'Open a layout someone sent you, from a file or a code.' },
       { find: 'btn:+ New layout', name: '+ New layout', text: 'Start a new field. Name it after the tournament.' },
@@ -337,6 +340,25 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     ],
   },
 
+  'home-tile': {
+    section: 'build',
+    title: 'Build › Home tile',
+    about: 'Pick what the sixth tile on the home page shows. The preview on the right updates as you go.',
+    spots: [
+      ...COMMON,
+      { find: 'btn:‹ Build', name: '‹ Build', text: 'Back to Build.' },
+      THEME_BTN,
+      { find: '.ht-widget', name: 'Widget', text: 'Ready-made tiles, like iPhone widgets: Schedule, Next game, Our record or Note.' },
+      { find: '.ht-field input', name: 'Title', text: 'The words at the top of the tile.' },
+      { find: '.ht-field select', name: 'Tournament', text: '“Newest one” follows the latest tournament by itself. Or pick one.' },
+      { find: '.ht-part', name: 'What it shows', text: 'Turn parts on or off. ▲ ▼ change the order.' },
+      { find: 'btn:1', name: 'Games listed', text: 'How many games each list shows.' },
+      { find: 'btn:Day, time, field', name: 'Each game shows', text: 'Day, time and field, or the bracket or round.' },
+      { find: '.ht-field textarea', name: 'My note', text: 'Your own words on the tile, like a meeting time.' },
+      { find: 'btn:Full schedule', name: 'Tapping the tile opens', text: 'Where the tile takes you when tapped.' },
+      { find: '.ht-tile', name: 'Preview', text: 'Exactly how the tile will look on the home page.' },
+    ],
+  },
   rules: {
     section: 'rules',
     title: 'Rulebook',
@@ -469,7 +491,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
 /** First-time setup, one walk-through per section. Short steps, in order. */
 export const SETUP: Record<GuideSection, string[]> = {
   home: [
-    'Pick a theme from the posters at the bottom of the home page.',
+    'Pick a theme from the squares in the top right of the home page.',
     'Build: make the layout and set every bunker.',
     'Build › Rosters: add the tournament, the teams and the schedule.',
     'Plan: add zones, names, lanes, bounces and breakouts.',

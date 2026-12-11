@@ -40,6 +40,7 @@ export default function LayoutsScreen({
   onLibrary,
   onRosters,
   onTeams,
+  onHomeTile,
   onHome,
 }: {
   mode: 'build' | 'plan' | 'study';
@@ -47,6 +48,7 @@ export default function LayoutsScreen({
   onLibrary: () => void;
   onRosters?: () => void;
   onTeams?: () => void;
+  onHomeTile?: () => void;
   onHome: () => void;
 }) {
   const study = mode !== 'build';
@@ -152,6 +154,7 @@ export default function LayoutsScreen({
           <div className="row gap">
             {onRosters && <button className="btn blue" onClick={onRosters}>👥 Rosters</button>}
             {onTeams && mode === 'build' && <button className="btn blue" onClick={onTeams}>🛡️ Team pages</button>}
+            {onHomeTile && mode === 'build' && <button className="btn blue" onClick={onHomeTile}>📅 Home tile</button>}
             <span className="spacer" />
             <button className="btn" onClick={onLibrary}>Bunker library</button>
             <button className="btn" onClick={() => setImporting(true)}>Import</button>
