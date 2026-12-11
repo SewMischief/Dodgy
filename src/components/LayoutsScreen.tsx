@@ -143,7 +143,7 @@ export default function LayoutsScreen({
         <div className="brand">
           <HomeButton />
           <div>
-            <h1>{mode === 'plan' ? 'Plan' : study ? 'Study' : 'Build'}</h1>
+            <h1>{mode === 'plan' ? 'Plan' : study ? 'Review' : 'Build'}</h1>
             <p className="muted">{mode === 'plan' ? 'Pick a layout to plan: draw lanes, bounces and breakouts' : study ? 'Pick a layout to study: view only, with the player and 3D' : 'Layouts and team rosters for each tournament'}</p>
           </div>
         </div>

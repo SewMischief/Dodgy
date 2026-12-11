@@ -450,7 +450,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         <HomeButton />
         <button className="btn" onClick={onBack}>‹ Layouts</button>
         <div className="row gap-s title-wrap">
-          <span className={'section-tag' + (study ? ' study' : inWalk ? ' walk' : '')}>{study ? 'Study' : inWalk ? 'Plan' : 'Build'}</span>
+          <span className={'section-tag' + (study ? ' study' : inWalk ? ' walk' : '')}>{study ? 'Review' : inWalk ? 'Plan' : 'Build'}</span>
           <button className="title-btn" onClick={() => !study && setPrompt({ kind: 'rename' })} title="Rename">
             {layout.name}
           </button>
@@ -478,7 +478,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           ) : inWalk ? (
             <>
               <button className="btn" onClick={() => goSection(false)}>✎ Edit layout</button>
-              <button className="btn" onClick={() => { setSelected(null); setMode('edit'); setNaming(false); onStudy?.(true); }}>👁 Study</button>
+              <button className="btn" onClick={() => { setSelected(null); setMode('edit'); setNaming(false); onStudy?.(true); }}>👁 Review</button>
               <Toggle on={!!sight} label="Sightlines" onClick={() => setSight(sight ? null : { x: 22, y: 60 })} />
               <Toggle on={sunOpen || !!settings.sunShadows2d} label="☀️ Sun" onClick={() => setSunOpen(!sunOpen)} />
               <Toggle

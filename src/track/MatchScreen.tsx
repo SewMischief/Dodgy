@@ -1089,7 +1089,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
               <span>High contrast colors</span>
               <input type="checkbox" checked={hc} onChange={(e) => onPrefs({ ...prefs, highContrast: e.target.checked })} />
             </div>
-            <button className="btn" onClick={() => go({ name: 'review', matchId: match.id, back: { name: 'match', id: match.id } })}>Review and replay this match</button>
+            <button className="btn" onClick={() => go({ name: 'review', matchId: match.id, back: { name: 'match', id: match.id } })}>Stats and replay for this match</button>
             {point.started && !point.done && (
               <button
                 className="btn"

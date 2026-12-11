@@ -107,7 +107,7 @@ function MatchesTab({ tour, matches, prefs, go, back, refresh, flash }: { tour: 
   return (
     <>
       <div className="row gap section-head">
-        <p className="muted small spacer">Each staff member logs on their own iPad, then taps Share. Import the files on any iPad and Review combines them.</p>
+        <p className="muted small spacer">Each staff member logs on their own iPad, then taps Share. Import the files on any iPad and Stats combines them.</p>
         <button className="btn primary" onClick={() => setCreating(true)} disabled={tour.teams.length < 2}>+ New match</button>
       </div>
       {tour.teams.length < 2 && <p className="muted pad">Add at least two teams first (Teams tab).</p>}
@@ -128,7 +128,7 @@ function MatchesTab({ tour, matches, prefs, go, back, refresh, flash }: { tour: 
                 </span>
               </button>
               {notShared && <span className="pill warn">Not shared</span>}
-              <button className="btn ghost" onClick={() => go({ name: 'review', matchId: mine.id, back })}>Review</button>
+              <button className="btn ghost" onClick={() => go({ name: 'review', matchId: mine.id, back })}>Stats</button>
               {!mine.imported && (
                 <button
                   className="btn ghost"

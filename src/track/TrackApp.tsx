@@ -50,7 +50,7 @@ export default function TrackApp({ library, start, title, onExit }: { library: B
       )}
       {screen.name === 'breakout' && <BreakoutEditor key={screen.id} layoutId={screen.layoutId} id={screen.id} library={library} onBack={() => go(screen.back)} />}
       {screen.name === 'review' && (
-        <Suspense fallback={<div className="loading">Loading review…</div>}>
+        <Suspense fallback={<div className="loading">Loading stats…</div>}>
           <Review library={library} prefs={prefs} startMatch={screen.matchId} startTab={screen.tab} startTour={screen.tourId} onBack={() => (screen.back ? go(screen.back) : exit())} go={go} self={screen} />
         </Suspense>
       )}

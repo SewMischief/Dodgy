@@ -50,7 +50,7 @@ export const SECTION_NAMES: Record<GuideSection, string> = {
   home: 'Getting started',
   build: 'Build',
   plan: 'Plan',
-  study: 'Study',
+  study: 'Review',
   track: 'Track',
   stats: 'Stats',
   rules: 'Rulebook',
@@ -97,7 +97,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: '.rules-btn', name: 'Rulebook', text: 'Search the NXL rules. Works with no signal.' },
       { find: 'btn:Build', name: 'Build', text: 'Make the layout, set up rosters, team pages and the schedule.' },
       { find: 'btn:Plan', name: 'Plan', text: 'Add layers to a built layout: lanes, bounces, breakouts, zones, names.' },
-      { find: 'btn:Study', name: 'Study', text: 'Look only. Walk the field with all the layers, in 2D or 3D.' },
+      { find: 'btn:Review', name: 'Review', text: 'Look only. Walk the field with all the layers, in 2D or 3D.' },
       { find: 'btn:Track', name: 'Track', text: 'Track points live, for us and other teams.' },
       { find: 'btn:Stats', name: 'Stats', text: 'Heat maps, K/D, results, schedule and team pages. Open any time.' },
       { find: '.schedule-tile', name: 'Your tile', text: 'Shows our schedule, next game, record or a note. Set it up in Build › 📅 Home tile.' },
@@ -130,9 +130,9 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
   },
   'study-list': {
     section: 'study',
-    title: 'Study › Layouts',
-    about: 'Pick a layout to study. Nothing can be changed here, so it’s safe for players.',
-    spots: [...COMMON, THEME_BTN, { find: '.layout-open', name: 'A layout', text: 'Tap to open it in Study.' }],
+    title: 'Review › Layouts',
+    about: 'Pick a layout to review. Nothing can be changed here, so it’s safe for players.',
+    spots: [...COMMON, THEME_BTN, { find: '.layout-open', name: 'A layout', text: 'Tap to open it in Review.' }],
   },
 
   'build-editor': {
@@ -162,7 +162,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
   'plan-walk': {
     section: 'plan',
     title: 'Plan › Layout',
-    about: 'Bunkers are locked. Add the layers your team will study.',
+    about: 'Bunkers are locked. Add the layers your team will review.',
     spots: [
       ...COMMON,
       BACK_LAYOUTS,
@@ -171,7 +171,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: '.notes-chip', name: '📝 Notes', text: 'Notes about this layout, for you or the team.' },
       UNDO,
       { find: 'btn:✎ Edit layout', name: '✎ Edit layout', text: 'Back to Build to move bunkers. Then “Save & plan ›” to return.' },
-      { find: 'btn:👁 Study', name: '👁 Study', text: 'See it the way players will, view only.' },
+      { find: 'btn:👁 Review', name: '👁 Review', text: 'See it the way players will, view only.' },
       SIGHT,
       SUN,
       { find: 'btn:Layers', name: 'Layers', text: 'Opens the list of layers on the left.' },
@@ -191,12 +191,12 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
   },
   'study-walk': {
     section: 'study',
-    title: 'Study › Layout',
+    title: 'Review › Layout',
     about: 'View only. Turn layers on and off and learn the field.',
     spots: [
       ...COMMON,
       BACK_LAYOUTS,
-      { find: '.section-tag', name: 'STUDY tag', text: 'Shows which section you’re in.' },
+      { find: '.section-tag', name: 'REVIEW tag', text: 'Shows which section you’re in.' },
       LAYOUT_NAME,
       SIGHT,
       SUN,
@@ -232,7 +232,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       ...V3,
       { find: 'btn:Layers', name: 'Layers', text: 'Opens the layers. Tap “+ Mark” to mark a lane from where you stand.' },
       { find: 'btn:+ Mark', name: '+ Mark', text: 'Starts a lane, bounce or breakout right where your camera is.' },
-      { find: 'btn:👁 Study', name: '👁 Study', text: 'See it the way players will, view only.' },
+      { find: 'btn:👁 Review', name: '👁 Review', text: 'See it the way players will, view only.' },
       SUN,
       PICTURE,
       THEME_BTN,
@@ -241,7 +241,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
   },
   'study-3d': {
     section: 'study',
-    title: 'Study › 3D',
+    title: 'Review › 3D',
     about: 'Walk the field at player height and see what each spot can see.',
     spots: [
       ...COMMON,
@@ -387,7 +387,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       THEME_BTN,
       { find: ['btn:Logging as', 'btn:Who is logging'], name: 'Who is logging', text: 'Your name on this iPad, so logs from several staff can be combined.' },
       { find: 'btn:Import', name: 'Import', text: 'Bring in a tournament or match file another staff member shared.' },
-      { find: 'btn:Review', name: 'Review', text: 'Opens Stats for everything tracked.' },
+      { find: 'btn:Stats', name: 'Stats', text: 'Opens Stats for everything tracked.' },
       { find: 'btn:+ Tournament', name: '+ Tournament', text: 'Make a new tournament to track.' },
       { find: '.layout-open', name: 'A tournament', text: 'Tap to open its matches, teams and breakouts.' },
       { find: 'btn:Delete', name: 'Delete', text: 'Removes the tournament from this iPad.' },
@@ -421,7 +421,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: '.scoreboard', name: 'Score', text: 'The two teams and the score.' },
       { find: '.point-select', name: 'Point picker', text: 'Jump to any point of this match.' },
       UNDO,
-      { ...MORE_BTN, text: 'Notes, share the match, review and replay.' },
+      { ...MORE_BTN, text: 'Notes, share the match, stats and replay.' },
       THEME_BTN,
       { find: '.chip', name: 'Pick players', text: 'Tap the 5 players on the field for each team.' },
       { find: 'btn:Start point', name: 'Start point', text: 'Starts the point once both teams have players.' },
@@ -509,7 +509,7 @@ export const SETUP: Record<GuideSection, string[]> = {
     'Add zones and dead zones, then tap “+ Names” to name the bunkers.',
     'Draw lanes, bounces and breakouts.',
     'Tap 3D to check them from a player’s height.',
-    'Tap 👁 Study to see it the way players will.',
+    'Tap 👁 Review to see it the way players will.',
   ],
   study: [
     'Open a layout.',
