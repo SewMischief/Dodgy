@@ -18,10 +18,19 @@ export interface LayoutSummary {
   count: number;
   /** Tournament line: dates and place. */
   event?: string;
+  /** Tournament first day (YYYY-MM-DD), '' when not known. */
+  start?: string;
 }
 
 export async function listLayouts(): Promise<LayoutSummary[]> {
-  const idx = ((await get(K_INDEX)) as LayoutSummary[] | undefined) ?? [];
+  let idx = ((await get(K_INDEX)) as LayoutSummary[] | undefined) ?? [];
+  // Older lists don't carry the tournament start day yet: fill it in once.
+  if (idx.some((s) => s.start === undefined)) {
+    idx = await Promise.all(
+      idx.map(async (s) => (s.start !== undefined ? s : { ...s, start: ((await get(layoutKey(s.id))) as Layout | undefined)?.event?.start ?? '' })),
+    );
+    await set(K_INDEX, idx);
+  }
   return [...idx].sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
@@ -33,7 +42,7 @@ export async function loadLayout(id: string): Promise<Layout | undefined> {
 export async function saveLayout(l: Layout): Promise<void> {
   await set(layoutKey(l.id), l);
   const idx = ((await get(K_INDEX)) as LayoutSummary[] | undefined) ?? [];
-  const summary: LayoutSummary = { id: l.id, name: l.name, updatedAt: l.updatedAt, savedAt: l.savedAt, count: l.bunkers.length, event: eventLine(l) };
+  const summary: LayoutSummary = { id: l.id, name: l.name, updatedAt: l.updatedAt, savedAt: l.savedAt, count: l.bunkers.length, event: eventLine(l), start: l.event?.start ?? '' };
   const next = idx.filter((s) => s.id !== l.id);
   next.push(summary);
   await set(K_INDEX, next);
