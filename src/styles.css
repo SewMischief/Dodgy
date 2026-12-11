@@ -101,6 +101,7 @@ input, textarea, select { -webkit-user-select: text; user-select: text; font: in
   display: flex; align-items: center; gap: 10px;
   padding: calc(var(--safe-top) + 8px) 10px 8px;
   background: var(--panel);
+  position: relative; z-index: 50; /* keeps the Theme dropdown above the page below */
   border-bottom: 1px solid var(--line);
 }
 .topbar h1 { font-size: 20px; margin: 0; flex: 1; }
