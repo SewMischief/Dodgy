@@ -119,7 +119,7 @@ export default function Review({ library, prefs, startMatch, startTab, startTour
     window.setTimeout(() => setToast(null), 2400);
   };
 
-  if (!all) return <div className="loading">Loading review…</div>;
+  if (!all) return <div className="loading">Loading stats…</div>;
 
   const teamChoices = tour ? tour.teams : [...teamsById.entries()].map(([id, t]) => ({ id, ...t }));
   const team = teamId ? teamsById.get(teamId) : undefined;
@@ -139,7 +139,7 @@ export default function Review({ library, prefs, startMatch, startTab, startTour
       <header className="topbar">
         <HomeButton />
         <button className="btn" onClick={onBack}>‹ Back</button>
-        <h1>Review</h1>
+        <h1>Stats</h1>
         <span className="muted small">
           {stats.matches} match{stats.matches === 1 ? '' : 'es'} · {stats.points} team-points counted
         </span>

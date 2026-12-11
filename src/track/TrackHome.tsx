@@ -42,7 +42,7 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
           <HomeButton />
           <div>
             <h1>{title ?? 'Matches'}</h1>
-            <p className="muted">Live tracking and review</p>
+            <p className="muted">Live tracking and stats</p>
           </div>
         </div>
         <div className="row gap wrap">
@@ -50,7 +50,7 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
             {me ? 'Logging as ' + me.name : 'Who is logging?'}
           </button>
           <button className="btn" onClick={() => fileRef.current?.click()}>Import</button>
-          <button className="btn accent" onClick={() => go({ name: 'review', back: { name: 'home' } })}>Review</button>
+          <button className="btn accent" onClick={() => go({ name: 'review', back: { name: 'home' } })}>Stats</button>
           <button className="btn primary" onClick={() => setCreating(true)}>+ Tournament</button>
         </div>
         <PageTools page="track-home" />
@@ -111,7 +111,7 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
       {toDelete && (
         <Confirm
           title="Delete tournament?"
-          message={`“${toDelete.name}” and its rosters will be removed from this iPad. Its matches stay in Review.`}
+          message={`“${toDelete.name}” and its rosters will be removed from this iPad. Its matches stay in Stats.`}
           okLabel="Delete"
           danger
           onOk={async () => {
