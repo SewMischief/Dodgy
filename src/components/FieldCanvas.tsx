@@ -1,9 +1,9 @@
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { familyIndex, look, tint } from '../lib/look';
 import Konva from 'konva';
-import { Arrow, Circle, Ellipse, Group, Layer, Line, Rect, Shape, Stage, Text, Transformer } from 'react-konva';
+import { Arrow, Circle, Ellipse, Group, Image as KImage, Layer, Line, Rect, Shape, Stage, Text, Transformer } from 'react-konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
-import type { BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Settings, SunSpot, Zone } from '../lib/types';
+import type { Backdrop, BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Settings, SunSpot, Zone } from '../lib/types';
 import { LAYERS, layerInfo, layerShown, marksOf, shows } from '../lib/marks';
 import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
 import { palette, footprint, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, typeById } from '../lib/library';
@@ -47,6 +47,12 @@ interface Props {
   locked?: boolean;
   /** Sun shadows on the field, or null for none. */
   sun?: SunSpot | null;
+  /** A field photo under the layout (shown instead of grass). */
+  backdrop?: Backdrop | null;
+  backdropImg?: HTMLImageElement | null;
+  /** Photo is being placed: one finger moves it, two fingers zoom and turn it. Bunkers can't be touched. */
+  adjustPhoto?: boolean;
+  onBackdropChange?: (patch: Partial<Backdrop>, final: boolean) => void;
 }
 
 const MARGIN = 7; // feet of space around the field
@@ -60,8 +66,9 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
   const [size, setSize] = useState({ w: 800, h: 600 });
   const [view, setView] = useState({ zoom: 1, panX: 0, panY: 0 });
   const [drawing, setDrawing] = useState<number[] | null>(null);
-  const gesture = useRef<null | { kind: 'pinch' | 'twist'; startDist: number; startAngle: number; startZoom: number; startPan: { x: number; y: number }; startMid: { x: number; y: number }; startRot: number; id?: string }>(null);
+  const gesture = useRef<null | { kind: 'pinch' | 'twist' | 'photo'; startPhoto?: Backdrop; startDist: number; startAngle: number; startZoom: number; startPan: { x: number; y: number }; startMid: { x: number; y: number }; startRot: number; id?: string }>(null);
   const lastRot = useRef<number | null>(null);
+  const lastPhoto = useRef<Partial<Backdrop> | null>(null);
 
   useLayoutEffect(() => {
     const el = wrapRef.current;
@@ -138,7 +145,12 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
     const info = touchInfo(t);
     if (!gesture.current) {
       stage.find('Group').forEach((n) => n.isDragging() && n.stopDrag());
+      stage.find('.photo').forEach((n) => n.isDragging() && n.stopDrag());
       if (stage.isDragging()) stage.stopDrag();
+      if (props.adjustPhoto && props.backdrop) {
+        gesture.current = { kind: 'photo', startPhoto: props.backdrop, startDist: info.dist, startAngle: info.angle, startZoom: view.zoom, startPan: { x: view.panX, y: view.panY }, startMid: info.mid, startRot: 0 };
+        return;
+      }
       let sel = selected?.kind === 'bunker' && mode === 'edit' && !props.locked ? layout.bunkers.find((b) => b.id === selected.id) : undefined;
       // Two fingers on or next to the selected bunker turn it; anywhere else they pinch-zoom the map.
       if (sel) {
@@ -160,7 +172,25 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
       return;
     }
     const g = gesture.current;
-    if (g.kind === 'twist' && g.id) {
+    if (g.kind === 'photo' && g.startPhoto) {
+      // Pinch zooms the photo, twist turns it, and the spot between the fingers stays under the fingers.
+      const p0 = g.startPhoto;
+      const k = Math.min(20, Math.max(0.05, info.dist / g.startDist));
+      const da = info.angle - g.startAngle;
+      const [m0x, m0y] = toField(g.startMid.x, g.startMid.y);
+      const [m1x, m1y] = toField(info.mid.x, info.mid.y);
+      const r = (da * Math.PI) / 180;
+      const vx = (p0.x - m0x) * k;
+      const vy = (p0.y - m0y) * k;
+      const patch = {
+        ftPerPx: p0.ftPerPx * k,
+        rot: normAngle(p0.rot + da),
+        x: m1x + vx * Math.cos(r) - vy * Math.sin(r),
+        y: m1y + vx * Math.sin(r) + vy * Math.cos(r),
+      };
+      lastPhoto.current = patch;
+      props.onBackdropChange?.(patch, false);
+    } else if (g.kind === 'twist' && g.id) {
       let rot = g.startRot + (info.angle - g.startAngle);
       // Turning always moves in 15 degree steps (Goldy), so bunkers line up exactly.
       rot = normRot(Math.round(rot / 15) * 15);
@@ -188,7 +218,9 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
       const g = gesture.current;
       gesture.current = null;
       if (g.kind === 'twist' && g.id && lastRot.current !== null) props.onBunkerChange(g.id, { rot: lastRot.current }, true);
+      if (g.kind === 'photo' && lastPhoto.current) props.onBackdropChange?.(lastPhoto.current, true);
       lastRot.current = null;
+      lastPhoto.current = null;
     }
   };
 
@@ -264,7 +296,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
         ref={stageRef}
         width={size.w}
         height={size.h}
-        draggable={mode === 'edit'}
+        draggable={mode === 'edit' && !props.adjustPhoto}
         onDragEnd={onStageDragEnd}
         onTouchMove={(e) => {
           onTouchMove(e);
@@ -287,13 +319,18 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
           <Group {...fieldGroupProps}>
             <Rect name="bg" x={-MARGIN} y={-MARGIN} width={FIELD_LENGTH + MARGIN * 2} height={FIELD_WIDTH + MARGIN * 2} fill={look.around2d} />
             <Rect name="bg" x={0} y={0} width={FIELD_LENGTH} height={FIELD_WIDTH} fill={look.field2d} />
+            {props.backdrop && props.backdropImg && !props.backdrop.hidden && (
+              <Group clipX={-MARGIN} clipY={-MARGIN} clipWidth={FIELD_LENGTH + MARGIN * 2} clipHeight={FIELD_WIDTH + MARGIN * 2} listening={!!props.adjustPhoto}>
+                <PhotoBackdrop bd={props.backdrop} img={props.backdropImg} adjust={!!props.adjustPhoto} onChange={props.onBackdropChange} />
+              </Group>
+            )}
             <FieldLines />
             {(['left', 'right'] as const).map((side) => (
               <StartBase key={side} side={side} t={typeById(library, 'startbase')!} />
             ))}
           </Group>
         </Layer>
-        <Layer>
+        <Layer listening={!props.adjustPhoto} opacity={props.adjustPhoto ? 0.55 : 1}>
           <Group {...fieldGroupProps}>
             {layout.zones.filter((z) => shows(settings, z.dead ? 'dead' : 'zones')).map((z) => (
               <ZoneShape
@@ -333,7 +370,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
             </Group>
           </Layer>
         )}
-        <Layer>
+        <Layer listening={!props.adjustPhoto} opacity={props.adjustPhoto ? 0.55 : 1}>
           <Group {...fieldGroupProps}>
             {layout.bunkers.map((b) => {
               const t = typeById(library, b.typeId);
@@ -383,7 +420,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
             }}
           />
         </Layer>
-        <Layer>
+        <Layer listening={!props.adjustPhoto}>
           <Group {...fieldGroupProps}>
             {marksOf(layout)
               .filter((m) => layerShown(settings, m.layer))
@@ -456,6 +493,31 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
 });
 
 export default FieldCanvas;
+
+const normAngle = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180;
+
+/** The field photo. While being placed, one finger drags it. */
+function PhotoBackdrop({ bd, img, adjust, onChange }: { bd: Backdrop; img: HTMLImageElement; adjust: boolean; onChange?: (patch: Partial<Backdrop>, final: boolean) => void }) {
+  return (
+    <KImage
+      name="photo"
+      image={img}
+      x={bd.x}
+      y={bd.y}
+      width={bd.w}
+      height={bd.h}
+      offsetX={bd.w / 2}
+      offsetY={bd.h / 2}
+      scaleX={bd.ftPerPx}
+      scaleY={bd.ftPerPx}
+      rotation={bd.rot}
+      opacity={1 - bd.fade}
+      draggable={adjust}
+      onDragMove={(e) => onChange?.({ x: e.target.x(), y: e.target.y() }, false)}
+      onDragEnd={(e) => onChange?.({ x: e.target.x(), y: e.target.y() }, true)}
+    />
+  );
+}
 
 /** Bunkers shorter than this don't block sight (snake beams, low cakes). */
 const SIGHT_MIN_HEIGHT = 3;

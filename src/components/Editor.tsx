@@ -1,7 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import type { BunkerType, EventInfo, Layout, Mark, MarkLayer, PlacedBunker, Settings, Zone } from '../lib/types';
+import type { Backdrop, BunkerType, EventInfo, Layout, Mark, MarkLayer, PlacedBunker, Settings, Zone } from '../lib/types';
 import { FIELD_LENGTH } from '../lib/types';
-import { loadLayout, newId, saveLayout } from '../lib/store';
+import { deletePhoto, loadLayout, loadPhoto, newId, readPhotoFile, saveLayout, savePhoto } from '../lib/store';
+import PhotoPanel, { fittedBackdrop } from './PhotoPanel';
 import { ORIENTATION_LABEL, PALETTES, displayName, palette, footprintRadius, typeById } from '../lib/library';
 import { duplicateBunker, freeSpot, makeBunker, normRot, removeBunker, updateBunker } from '../lib/edit';
 import { dataUrlToFile, layoutFile, layoutToCode, safeFileName, shareFiles, shareLayoutFile } from '../lib/share';
@@ -61,6 +62,9 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [ghost, setGhost] = useState<null | { typeId: string; x: number; y: number }>(null);
   const [icons, setIcons] = useState<Record<string, string>>({});
   const fieldRef = useRef<FieldApi>(null);
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const [photoImg, setPhotoImg] = useState<HTMLImageElement | null>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
   const dragStartSnap = useRef<Snapshot | null>(null);
   const toastTimer = useRef<number>(0);
 
@@ -85,6 +89,23 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       if (l) setWalkState((w) => w ?? l.bunkers.length > 0);
     });
   }, [layoutId]);
+
+  // The field photo, read from this iPad once per photo.
+  const photoId = layout?.backdrop?.photo;
+  useEffect(() => {
+    setPhotoImg(null);
+    if (!photoId) return;
+    let alive = true;
+    void loadPhoto(photoId).then((url) => {
+      if (!url || !alive) return;
+      const img = new Image();
+      img.onload = () => alive && setPhotoImg(img);
+      img.src = url;
+    });
+    return () => {
+      alive = false;
+    };
+  }, [photoId]);
 
   // Auto-save quietly on every change, so nothing is lost if Safari closes.
   useEffect(() => {
@@ -322,6 +343,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     setPast([]);
     setFuture([]);
     setMenu(null);
+    setPhotoOpen(false);
     if (toWalk) {
       void save('Saved · bunkers are locked while you walk');
     } else {
@@ -343,6 +365,46 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     }
     setMenu(null);
   };
+
+  const changeBackdrop = (patch: Partial<Backdrop>) => {
+    const l = layoutRef.current;
+    if (!l?.backdrop) return;
+    put({ ...l, backdrop: { ...l.backdrop, ...patch }, updatedAt: Date.now() });
+    if (patch.set) {
+      setPhotoOpen(false);
+      flash('Photo set · drag bunkers on top');
+    }
+  };
+  const pickPhoto = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const { url, w, h } = await readPhotoFile(file);
+      const id = newId();
+      await savePhoto(id, url);
+      const l = layoutRef.current;
+      if (!l) return;
+      const old = l.backdrop;
+      // A new photo keeps the old see-through amount.
+      put({ ...l, backdrop: { ...fittedBackdrop(id, w, h), fade: old?.fade ?? 0 }, updatedAt: Date.now() });
+      if (old) void deletePhoto(old.photo);
+      setSelected(null);
+      setMode('edit');
+      setPhotoOpen(true);
+    } catch {
+      flash('Could not open that picture');
+    }
+  };
+  const removePhoto = () => {
+    const l = layoutRef.current;
+    if (!l?.backdrop) return;
+    const old = l.backdrop.photo;
+    const { backdrop: _gone, ...rest } = l;
+    put({ ...rest, updatedAt: Date.now() });
+    void deletePhoto(old);
+    setPhotoOpen(false);
+    flash('Photo removed');
+  };
+  const adjustingPhoto = !inWalk && photoOpen && !!layout.backdrop && !layout.backdrop.set;
 
   const ghostType = ghost ? typeById(library, ghost.typeId) : undefined;
   const ghostPx = ghostType ? footprintRadius(ghostType, 'upright') * 2 * (fieldRef.current?.pxPerFt() ?? 5) : 0;
@@ -393,6 +455,18 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             </>
           ) : (
             <>
+              <Toggle
+                on={photoOpen || (!!layout.backdrop && !layout.backdrop.hidden)}
+                label="🖼 Photo"
+                onClick={() => {
+                  if (!layout.backdrop) photoInput.current?.click();
+                  else {
+                    setPhotoOpen(!photoOpen);
+                    setMode('edit');
+                    setSelected(null);
+                  }
+                }}
+              />
               <Toggle on={mode === 'zone' && zoneKind === 'zone'} label="Zone" onClick={() => { const on = mode === 'zone' && zoneKind === 'zone'; setZoneKind('zone'); setMode(on ? 'edit' : 'zone'); setSelected(null); }} />
               <Toggle on={mode === 'zone' && zoneKind === 'dead'} label="Dead zone" onClick={() => { const on = mode === 'zone' && zoneKind === 'dead'; setZoneKind('dead'); setMode(on ? 'edit' : 'zone'); setSelected(null); }} />
               <button className="btn primary walk-btn" onClick={() => goSection(true)}>Save &amp; plan ›</button>
@@ -434,6 +508,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             sight={inWalk ? sight : null}
             locked={inWalk}
             sun={inWalk && settings.sunShadows2d ? sunOf(settings.sun) : null}
+            backdrop={inWalk ? null : layout.backdrop}
+            backdropImg={photoImg}
+            adjustPhoto={adjustingPhoto}
+            onBackdropChange={(patch) => changeBackdrop(patch)}
             onSightMove={(x, y) => setSight({ x, y })}
             onSelect={(sel) => setSelected(study || (inWalk && sel && sel.kind !== 'mark') ? null : sel)}
             onBunkerChange={onBunkerChange}
@@ -488,6 +566,26 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             </div>
           )}
           {inWalk && !view3d && <DimSwitch is3d={false} onChange={(to3d) => to3d && setView3d({ x: 12, y: 60 })} />}
+
+          <input
+            ref={photoInput}
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={(e) => {
+              void pickPhoto(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
+          {!inWalk && photoOpen && layout.backdrop && (
+            <PhotoPanel
+              bd={layout.backdrop}
+              onChange={changeBackdrop}
+              onClose={() => setPhotoOpen(false)}
+              onPick={() => photoInput.current?.click()}
+              onRemove={removePhoto}
+            />
+          )}
 
           {inWalk && sunOpen && (
             <SunPanel
