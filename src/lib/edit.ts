@@ -61,11 +61,6 @@ export function magnetSnap(x: number, y: number, t: BunkerType | undefined, o: O
 }
 
 /** Rotation magnet: within a few degrees of a 15 degree step, it settles on the step. */
-export function magnetRot(rot: number): number {
-  const r = snapValue(rot, 15);
-  return Math.abs(r - rot) <= 4 ? r : rot;
-}
-
 export function clampToField(x: number, y: number): [number, number] {
   return [Math.min(FIELD_LENGTH, Math.max(0, x)), Math.min(FIELD_WIDTH, Math.max(0, y))];
 }
