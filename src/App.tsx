@@ -11,6 +11,7 @@ import LayoutsScreen from './components/LayoutsScreen';
 import Editor from './components/Editor';
 import LibraryScreen from './components/LibraryScreen';
 import RulesScreen from './components/RulesScreen';
+import RostersScreen from './track/RostersScreen';
 import TrackApp, { savedTrackScreen, type TrackScreen } from './track/TrackApp';
 import { GoHomeContext } from './components/HomeButton';
 
@@ -20,7 +21,8 @@ type Screen =
   | { name: 'editor'; id: string; walk?: boolean; from?: 'build' | 'study' }
   | { name: 'library' }
   | { name: 'track'; start?: TrackScreen; title?: string }
-  | { name: 'rules' };
+  | { name: 'rules' }
+  | { name: 'rosters' };
 
 export default function App() {
   const [library, setLibrary] = useState<BunkerType[] | null>(null);
@@ -142,9 +144,13 @@ export default function App() {
         // Build opens the editor (or the walk, if it's built); Study always opens the field walk.
         onOpen={(id) => setScreen({ name: 'editor', id, walk: mode === 'study' ? true : undefined, from: mode })}
         onLibrary={() => setScreen({ name: 'library' })}
+        onRosters={() => setScreen({ name: 'rosters' })}
         onHome={() => setScreen({ name: 'home' })}
       />
     );
+  }
+  if (screen.name === 'rosters') {
+    return <RostersScreen onBack={() => setScreen({ name: 'layouts', mode: 'build' })} />;
   }
   if (screen.name === 'rules') {
     return <RulesScreen onBack={() => setScreen({ name: 'home' })} />;

@@ -14,11 +14,13 @@ export default function LayoutsScreen({
   mode,
   onOpen,
   onLibrary,
+  onRosters,
   onHome,
 }: {
   mode: 'build' | 'study';
   onOpen: (id: string) => void;
   onLibrary: () => void;
+  onRosters?: () => void;
   onHome: () => void;
 }) {
   const study = mode === 'study';
@@ -67,7 +69,7 @@ export default function LayoutsScreen({
           <HomeButton />
           <div>
             <h1>{study ? 'Study' : 'Build'}</h1>
-            <p className="muted">{study ? 'Pick a layout to walk: lanes, bounces, breakouts and 3D' : 'Layouts for each tournament'}</p>
+            <p className="muted">{study ? 'Pick a layout to walk: lanes, bounces, breakouts and 3D' : 'Layouts and team rosters for each tournament'}</p>
           </div>
         </div>
         <span className="home-tools">
@@ -75,6 +77,8 @@ export default function LayoutsScreen({
         </span>
         {!study && (
           <div className="row gap">
+            {onRosters && <button className="btn blue" onClick={onRosters}>👥 Rosters</button>}
+            <span className="spacer" />
             <button className="btn" onClick={onLibrary}>Bunker library</button>
             <button className="btn" onClick={() => setImporting(true)}>Import</button>
             <button className="btn primary" onClick={() => setCreating(true)}>+ New layout</button>

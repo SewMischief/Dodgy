@@ -212,7 +212,8 @@ export const HOWTO: Record<HowPage, HowTopic[]> = {
       title: 'Set up a tournament',
       steps: [
         'Tap to make a new tournament and give it a name.',
-        'Add the teams (up to 24) in the Teams tab. You can paste a list of players, one per line.',
+        'Set up the teams (up to 24) in Build › Rosters before the event: paste each team from pbleagues.com, add numbers, positions and photos, and put teams into brackets.',
+        'During the tournament, fix a single player in the Teams tab here.',
         'Pick the field layout so tracking uses the right bunkers.',
       ],
     },
