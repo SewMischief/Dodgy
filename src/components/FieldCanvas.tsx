@@ -326,6 +326,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                   settings={settings}
                   editable={mode === 'edit'}
                   isTwin={b.id === twinOfSelected && settings.mirror}
+                  selected={selected?.kind === 'bunker' && selected.id === b.id}
                   onSelect={() => props.onSelect({ kind: 'bunker', id: b.id })}
                   onChange={(patch, final) => props.onBunkerChange(b.id, patch, final)}
                 />
@@ -343,7 +344,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
             anchorCornerRadius={18}
             anchorStroke="#ffffff"
             anchorFill="#f2552c"
-            borderStroke="#ffffff"
+            borderStroke="#5cb8ff"
             borderDash={[4, 3]}
             rotateAnchorOffset={34}
             padding={6}
@@ -561,6 +562,7 @@ function BunkerShape({
   settings,
   editable,
   isTwin,
+  selected,
   onSelect,
   onChange,
 }: {
@@ -569,6 +571,7 @@ function BunkerShape({
   settings: Settings;
   editable: boolean;
   isTwin: boolean;
+  selected?: boolean;
   onSelect: () => void;
   onChange: (patch: Partial<PlacedBunker>, final: boolean) => void;
 }) {
@@ -607,6 +610,7 @@ function BunkerShape({
       onTap={onSelect}
       onClick={onSelect}
     >
+      {selected && <SelectGlow f={f} />}
       {f.kind === 'circle' ? (
         <Circle radius={f.r} fill={fill} stroke={stroke} strokeWidth={strokeWidth} hitStrokeWidth={2} {...shadow} />
       ) : (
@@ -706,6 +710,27 @@ function cornerPoints(pts: number[], px: number, py: number): Array<[number, num
   return out;
 }
 
+/** Soft blue glow around the edges of a selected bunker. */
+const SELECT_BLUE = '#5cb8ff';
+function SelectGlow({ f }: { f: ReturnType<typeof footprint> }) {
+  const rings = [
+    { w: 3.6, o: 0.2 },
+    { w: 2, o: 0.35 },
+    { w: 0.8, o: 0.95 },
+  ];
+  return (
+    <>
+      {rings.map((r, i) =>
+        f.kind === 'circle' ? (
+          <Circle key={i} radius={f.r} stroke={SELECT_BLUE} strokeWidth={r.w} opacity={r.o} listening={false} />
+        ) : (
+          <Line key={i} points={f.pts} closed stroke={SELECT_BLUE} strokeWidth={r.w} opacity={r.o} lineJoin="round" listening={false} />
+        ),
+      )}
+    </>
+  );
+}
+
 function ZoneShape({ zone, selected, editable, onSelect, onMove }: { zone: Zone; selected: boolean; editable: boolean; onSelect: () => void; onMove: (pts: number[], final: boolean) => void }) {
   const moved = (e: KonvaEventObject<DragEvent>, final: boolean) => {
     const n = e.target;
@@ -728,7 +753,8 @@ function ZoneShape({ zone, selected, editable, onSelect, onMove }: { zone: Zone;
       <Group draggable={editable && selected} listening={editable} onDragMove={(e) => moved(e, false)} onDragEnd={(e) => moved(e, true)} onTap={onSelect} onClick={onSelect}>
         {/* Soft border: a wide faint stroke under a thinner dashed one. Dead zones are darker. */}
         <Line name="zone" points={zone.points} closed tension={0.45} fill={zone.color + (zone.dead ? '70' : '30')} stroke={zone.color + '40'} strokeWidth={3} lineJoin="round" />
-        <Line name="zone" points={zone.points} closed tension={0.45} stroke={selected ? '#ffffff' : zone.color + 'b0'} strokeWidth={selected ? 0.5 : 0.35} dash={[1.6, 1.2]} lineJoin="round" />
+        {selected && <Line points={zone.points} closed tension={0.45} stroke={SELECT_BLUE} strokeWidth={2.2} opacity={0.35} lineJoin="round" listening={false} />}
+        <Line name="zone" points={zone.points} closed tension={0.45} stroke={selected ? SELECT_BLUE : zone.color + 'b0'} strokeWidth={selected ? 0.5 : 0.35} dash={[1.6, 1.2]} lineJoin="round" />
       </Group>
       {/* Stretch handles: drag a dot to pull that part of the zone. */}
       {editable &&
@@ -862,9 +888,9 @@ function MarkShape({ m, selected, editable, onSelect }: { m: Mark; selected: boo
     listening: editable,
     onTap: onSelect,
     onClick: onSelect,
-    shadowColor: '#000',
-    shadowBlur: selected ? 6 : 2,
-    shadowOpacity: 0.6,
+    shadowColor: selected ? SELECT_BLUE : '#000',
+    shadowBlur: selected ? 10 : 2,
+    shadowOpacity: selected ? 1 : 0.6,
   };
   const n = m.points.length;
   return (

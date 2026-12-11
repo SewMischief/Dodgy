@@ -7,6 +7,9 @@
   --muted: #9db3c4;
   --accent: #f2552c;
   --accent-2: #3fb0ff;
+  /* Soft blue glow around whatever is selected, everywhere in the app. */
+  --sel-blue: #5cb8ff;
+  --sel-glow: 0 0 0 2px #5cb8ffd9, 0 0 14px 4px #3fa2ff66;
   --danger: #e5484d;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -508,3 +511,15 @@ html:not([data-look='standard']) .hwheel-drum {
 @media (min-width: 1400px) { .v3-panel { left: 50%; right: auto; transform: translateX(-50%); max-width: calc(100% - 600px); } }
 @media (max-width: 700px) { .hwheel { left: 160px; } .v3-panel { left: 240px; } }
 .zoom-badge { position: absolute; right: 14px; top: calc(var(--safe-top) + 74px); background: #0b1d2acc; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* ---------- Selected things get a soft blue glow (Goldy, Dec 11) ---------- */
+.on:not(.rk-star):not(.mic):not(.howto-dot),
+.on-accent,
+[aria-selected='true'],
+.theme-choice.on {
+  box-shadow: var(--sel-glow) !important;
+  border-color: var(--sel-blue) !important;
+  transition: box-shadow 0.15s ease;
+}
+.howto-dot.on { box-shadow: 0 0 8px 2px #3fa2ff99; }
+.th-btn.on, .tab.on { border-radius: 8px; }

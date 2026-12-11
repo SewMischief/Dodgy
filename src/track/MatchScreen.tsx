@@ -1195,7 +1195,13 @@ function Players({
         const shoot = (dragging && live!.shooting) || (s.lastMove?.shooting && beatEvents.includes(s.lastMove));
         return (
           <Group key={k} x={x} y={y} opacity={s.alive ? 1 : 0.55}>
-            {route === k && <Circle radius={iconR * 1.7} stroke="#ffe14a" strokeWidth={0.5} dash={[0.8, 0.5]} />}
+            {route === k && (
+              <>
+                {/* Soft blue glow around the picked player. */}
+                <Circle radius={iconR * 1.55} stroke="#5cb8ff" strokeWidth={iconR * 0.9} opacity={0.22} listening={false} />
+                <Circle radius={iconR * 1.35} stroke="#5cb8ff" strokeWidth={0.45} opacity={0.9} listening={false} />
+              </>
+            )}
             {shoot && <Circle radius={iconR * 1.4} stroke="#ffffff" strokeWidth={0.3} dash={[0.4, 0.4]} />}
             <Circle radius={iconR} fill={s.alive ? colors[s.team] : '#777'} stroke={s.team === ourKey ? '#ffffff' : '#000000'} strokeWidth={0.35} />
             <Label text={pnum(s.team, s.player)} size={iconR * 1.05} color={s.alive ? '#05121c' : '#eee'} bold w={iconR * 4} />
