@@ -706,9 +706,7 @@ html .stick-knob::after { content: none !important; }
 .draw-tip { align-self: center; padding: 0 6px; }
 
 /* 3D walk: the minimap sits on the left above the joystick; the height dial stays down beside the joystick (Goldy). */
-.view3d .minimap { left: 14px; right: auto; bottom: calc(var(--safe-bottom) + 214px); }
-.hwheel, .view3d .hwheel { left: 256px; bottom: calc(var(--safe-bottom) + 214px); }
-@media (max-width: 700px) { .hwheel { left: 256px; } }
+.view3d .minimap { left: 14px; right: auto; bottom: calc(var(--safe-bottom) + 236px); }
 
 /* ---- Top-left corner row on the home page: logo, Sync, ?, Rulebook, all 64 px squares ---- */
 .corner-row { display: flex; align-items: center; gap: 10px; }
