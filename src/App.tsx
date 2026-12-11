@@ -63,6 +63,12 @@ export default function App() {
         s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup-2026-divisions'] };
         void saveSettings(s);
       }
+      // Scores for the 2021 World Cup tournament, so they show in Stats › Results (added once).
+      if (!s.seeded?.includes('worldcup-2021-games')) {
+        await (await import('./track/seedWorldCup2021')).addWorldCup2021Games();
+        s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup-2021-games'] };
+        void saveSettings(s);
+      }
       // Candy and Desert were replaced by Blaze: switch to it, with Blaze's bunker colors.
       if (s.viewStyle === ('candy' as string) || s.viewStyle === ('desert' as string)) {
         const d = lookById('blaze');
