@@ -38,13 +38,15 @@ Today the app has no single "event" to hold things together:
    are information only (shown on cards, used for sorting).
 3. **Travel is visible to the whole team** (same reach as team notes, via the team code). Accounts, logins,
    and security come later. Don't build permissions now.
-4. **Plan and Study don't have to be Home tiles.** Goldy wants a bold Home: **Home follows the current event's
+4. **Plan and Review don't have to be Home tiles.** Goldy wants a bold Home: **Home follows the current event's
    state** (see section 5).
 5. **Names:** the stand-alone layouts section is called **Sandbox** (decided). "Events", "Library", and
    "Archive" are placeholders that Goldy may still rename. Put every section name in one constants file
    (`src/lib/names.ts`) so a rename is a one-line change.
 6. **Per-event shortcuts and settings**, such as "open straight to this page" for when time is short (section 6).
-7. Standing project rules: use the Oxford comma in all UI text, docs, and PR text. Plain, friendly wording in
+7. "Study" was renamed **Review** in PR #63, so this plan says Review. The mockup pictures were made just
+   before that rename and still say Study in a few places.
+8. Standing project rules: use the Oxford comma in all UI text, docs, and PR text. Plain, friendly wording in
    the UI. Goldy prefers changes merged and made live without asking ("just make it live") unless they say hold.
    Every time a change goes live, the announcement includes https://sewmischief.github.io/Dodgy/.
 
@@ -60,7 +62,7 @@ Today the app has no single "event" to hold things together:
 | **Sandbox** | Layouts with no event: drills, ideas, and lanes-only fields. Share as a file or a read-only link, and move into an event later. | Build list |
 | **Archive** | Closed events packed into one file each, read only, reopenable, and copyable as a new event. | Nothing |
 
-Plan, Study, the 3D walk, the 2D editor, Track, and Stats keep working the way they do now. They simply open
+Plan, Review, the 3D walk, the 2D editor, Track, and Stats keep working the way they do now. They simply open
 inside an event or a Sandbox layout. Rules (the rulebook search) stays as it is, reachable from Home's top row.
 
 ![Data model](restructure/data-model.png)
@@ -70,7 +72,7 @@ inside an event or a Sandbox layout. Rules (the rulebook search) stays as it is,
 ## 4. Data model
 
 All storage stays on the iPad in IndexedDB through `idb-keyval`, like today. New code goes in `src/events/`.
-Keep `Layout`'s inner shape unchanged so the editor, Plan, Study, and 3D need almost no changes.
+Keep `Layout`'s inner shape unchanged so the editor, Plan, Review, and 3D need almost no changes.
 
 ```ts
 // src/events/types.ts
@@ -203,7 +205,7 @@ rename them.
 - **Current event** = the live event if there is one, else the most recently opened event in `setup`.
 - **Setting up** (status `setup`): the event card with its name, venue, weekend, a "ready" count (checklist done of total),
   the unfinished checklist items, and two buttons: **Open the event** and **Go live**. Beside it, action
-  tiles for the main field: **Plan breakouts**, **Walk the field** (Study and 3D), **Edit the layout**, and a
+  tiles for the main field: **Plan breakouts**, **Walk the field** (Review and 3D), **Edit the layout**, and a
   dimmed **Track** ("takes over when you go live").
 - **Live** (status `live`): the **next game** (from the event's schedule: the first upcoming game for our team),
   their last result, our plan (the team page's plan box), the saved breakout, a field picture, and one big
@@ -231,7 +233,7 @@ export interface EventShortcuts {
   /** Up to 4 pages pinned to the top bar of every screen while the event is current. */
   pins: Array<{ kind: 'breakout' | 'team' | 'walk3d' | 'schedule' | 'layout' | 'stats'; ref?: string; label: string }>;
   track: { watching: 'ours' | 'both' | 'opponent'; prefillLineup: boolean; bigButtons: boolean };
-  field: { keepAwake: boolean; sunTheme?: ViewStyle; studyLayers?: Partial<Record<MarkLayer, boolean>> };
+  field: { keepAwake: boolean; sunTheme?: ViewStyle; reviewLayers?: Partial<Record<MarkLayer, boolean>> };
   offline: { savedAt?: number; bytes?: number };   // "Save everything for offline" result
   quickNote: { target: 'team' | 'personal'; tagOpponent: boolean };
 }
@@ -241,7 +243,7 @@ Rules:
 - `openTo` only applies while the event is `live`, and only on a cold start (not when returning from the
   background). Holding the logo for one second always goes to Home.
 - `keepAwake` uses the Screen Wake Lock API (`navigator.wakeLock.request('screen')`, Safari 16.4 and later) on
-  Track, Plan, Study, and Home while live; re-request it on `visibilitychange`.
+  Track, Plan, Review, and Home while live; re-request it on `visibilitychange`.
 - `sunTheme` switches the look only while live and restores the user's own theme after.
 - "Save everything for offline" walks the event's layouts, photos, rulebook, and 3D models so the service worker
   and IndexedDB hold them, then records the size.
