@@ -116,8 +116,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: 'btn:Import', name: 'Import', text: 'Open a layout someone sent you, from a file or a code.' },
       { find: 'btn:+ New layout', name: '+ New layout', text: 'Start a new field. Name it after the tournament.' },
       { find: '.layout-open', name: 'A layout', text: 'Tap to open it. It shows the dates, place and how many bunkers.' },
-      { find: 'btn:Copy', name: 'Copy', text: 'Makes a copy, so you can try changes safely.' },
-      { find: 'btn:Delete', name: 'Delete', text: 'Removes the layout from this iPad.' },
+      { find: '.layout-more', name: '⋯ on a layout', text: 'Edit info, rename, copy or delete that layout.' },
     ],
   },
   'plan-list': {
