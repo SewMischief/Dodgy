@@ -314,7 +314,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             {layout.name}
           </button>
         </div>
-        <div className="row gap-s">
+        <div className="row gap-s top-actions">
           <button className="btn undo-big" onClick={undo} disabled={past.length === 0} aria-label="Undo">
             <span className="undo-arrow">↶</span> Undo
           </button>
@@ -338,8 +338,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               <button className="btn primary walk-btn" onClick={() => goSection(true)}>Save &amp; walk ›</button>
             </>
           )}
-          <PageTools page="editor" compact />
           <button className="btn icon" onClick={() => setMenu('more')} aria-label="More">⋯</button>
+          <PageTools page="editor" compact />
         </div>
       </header>
 

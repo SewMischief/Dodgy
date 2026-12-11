@@ -615,7 +615,6 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           <span className="dot" />
           Bird's-eye
         </button>
-        <PageTools page="3d" compact />
         <button className="btn" onClick={takePicture}>
           Picture
         </button>
@@ -643,6 +642,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           <span className="dot" />
           Shadows
         </button>
+        <PageTools page="3d" compact />
       </div>
 
       <div

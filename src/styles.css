@@ -83,6 +83,9 @@ input, textarea, select { -webkit-user-select: text; user-select: text; font: in
 /* ---------- Home ---------- */
 .home { max-width: 900px; margin: 0 auto; padding: calc(var(--safe-top) + 18px) 18px 40px; }
 .home-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+.home-tools { order: 2; margin-left: auto; }
+.home-head > .row { order: 3; flex-basis: 100%; }
+.home-head > .brand { order: 1; margin-right: auto; }
 .brand { display: flex; align-items: center; gap: 12px; }
 .brand h1 { margin: 0; font-size: 28px; }
 .brand p { margin: 0; }
@@ -106,6 +109,7 @@ input, textarea, select { -webkit-user-select: text; user-select: text; font: in
 /* ---------- Editor ---------- */
 .editor { height: 100%; display: flex; flex-direction: column; }
 .editor .topbar { flex-wrap: wrap; }
+.editor .top-actions { margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
 .editor-body { flex: 1; min-height: 0; display: flex; }
 .tray {
   width: 112px; flex: none; overflow-y: auto; background: var(--panel); border-right: 1px solid var(--line);
@@ -250,6 +254,8 @@ input, textarea, select { -webkit-user-select: text; user-select: text; font: in
 .tool-icon { font-size: 19px; line-height: 1; min-width: 20px; text-align: center; }
 .how-btn .tool-icon { font-weight: 900; }
 .tool-name { font-size: 14px; }
+.theme-btn .tool-name { font-size: 15px; font-weight: 700; }
+.tool-caret { font-size: 12px; opacity: 0.75; }
 .pop-backdrop { position: fixed; inset: 0; z-index: 90; }
 .theme-pop {
   position: absolute; top: calc(100% + 8px); right: 0; z-index: 95; width: 340px; max-height: 70vh; overflow-y: auto;

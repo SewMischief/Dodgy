@@ -13,9 +13,9 @@ export default function PageTools({ page, compact = false }: { page: HowPage; co
   const cur = lookById(theme);
   return (
     <span className="page-tools">
-      <button className="btn tool-btn theme-btn" onClick={() => setOpen(open === 'theme' ? null : 'theme')} aria-label={'Theme: ' + cur.name + '. Tap to change.'}>
-        <span className="tool-icon">{cur.icon}</span>
-        {!compact && <span className="tool-name">{cur.name}</span>}
+      <button className={'btn tool-btn theme-btn' + (open === 'theme' ? ' on' : '')} onClick={() => setOpen(open === 'theme' ? null : 'theme')} aria-label={'Theme (now ' + cur.name + '). Tap to pick a theme.'} aria-expanded={open === 'theme'}>
+        <span className="tool-name">Theme</span>
+        <span className="tool-caret" aria-hidden>▾</span>
       </button>
       <button className="btn tool-btn how-btn" onClick={() => setOpen('how')} aria-label="How to">
         <span className="tool-icon">?</span>
