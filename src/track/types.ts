@@ -45,10 +45,25 @@ export interface StaffMember {
   name: string;
 }
 
-/** One tournament: its layout and the rosters typed in for it (up to 24 teams). */
+/** One played game's score, for the scores list on each team. */
+export interface Game {
+  /** Prelim bracket name ("Bracket A") or Sunday round ("Quarterfinals"). */
+  round: string;
+  /** Team ids. */
+  a: string;
+  b: string;
+  sa: number;
+  sb: number;
+}
+
+/** One division at one tournament: its layout and the rosters typed in for it. */
 export interface Tournament {
   id: string;
   name: string;
+  /** Groups the divisions of one event together (e.g. World Cup 2026). Unset = the name. */
+  event?: string;
+  /** Final scores, when they're known. */
+  games?: Game[];
   layoutId?: string;
   /** e.g. Pro X-Ball. */
   division?: string;

@@ -10,11 +10,11 @@ import './track.css';
 import './rosters.css';
 
 /**
- * Build › Rosters. Coaches set up every team before the tournament (up to 24), so nobody
+ * Build › Rosters. Coaches set up every team before the tournament (divisions can have any number of teams), so nobody
  * has to come back here mid-event. Scout uses the same rosters (same tournament data).
  */
 
-const MAX_TEAMS = 24;
+const MAX_TEAMS = 128;
 const K_TOUR = 'dodgy:rosters:tour';
 const K_VIEW = 'dodgy:rosters:view';
 
@@ -168,6 +168,7 @@ export default function RostersScreen({ onBack }: { onBack: () => void }) {
       key={team.id}
       team={team}
       brackets={bracketsOf(team)}
+      games={gamesOf(tour, team.id)}
       cards={view === 'tiles'}
       onTeam={setTeam}
       onOurs={() => setTeams(tour.teams.map((x) => ({ ...x, ours: x.id === team.id ? !team.ours : false })))}
@@ -196,9 +197,17 @@ export default function RostersScreen({ onBack }: { onBack: () => void }) {
         <span className="spacer" />
         {tours.length > 0 && (
           <select className="ro-tour-pick" value={tour?.id ?? ''} onChange={(e) => (setTourId(e.target.value), setTeamId(null), setFilter('all'))} aria-label="Tournament">
-            {tours.map((t) => (
-              <option key={t.id} value={t.id}>{t.name}</option>
-            ))}
+            {groupByEvent(tours).map(([event, list]) =>
+              list.length === 1 && !list[0].event ? (
+                <option key={list[0].id} value={list[0].id}>{list[0].name}</option>
+              ) : (
+                <optgroup key={event} label={event}>
+                  {list.map((t) => (
+                    <option key={t.id} value={t.id}>{t.division ?? t.name}</option>
+                  ))}
+                </optgroup>
+              ),
+            )}
           </select>
         )}
         <button className="btn" onClick={() => setCreating(true)}>+ Tournament</button>
@@ -354,9 +363,47 @@ export default function RostersScreen({ onBack }: { onBack: () => void }) {
 
 // ---------------------------------------------------------------------------
 
+/** Tournaments grouped by event (divisions of one event together), newest first. */
+function groupByEvent(tours: Tournament[]): Array<[string, Tournament[]]> {
+  const m = new Map<string, Tournament[]>();
+  for (const t of tours) {
+    const key = t.event ?? t.name;
+    m.set(key, [...(m.get(key) ?? []), t]);
+  }
+  return [...m.entries()];
+}
+
+interface TeamGame {
+  round: string;
+  opponent: string;
+  us: number;
+  them: number;
+  result: 'win' | 'loss' | 'tie';
+}
+
+/** One team's games, from its own side. */
+function gamesOf(tour: Tournament, teamId: string): TeamGame[] {
+  const name = (id: string) => tour.teams.find((t) => t.id === id)?.name ?? 'Unknown team';
+  return (tour.games ?? [])
+    .filter((g) => g.a === teamId || g.b === teamId)
+    .map((g) => {
+      const mine = g.a === teamId;
+      const us = mine ? g.sa : g.sb;
+      const them = mine ? g.sb : g.sa;
+      return { round: g.round, opponent: name(mine ? g.b : g.a), us, them, result: us > them ? 'win' : us < them ? 'loss' : 'tie' };
+    });
+}
+
+function record(games: TeamGame[]): string {
+  const n = (r: TeamGame['result']) => games.filter((g) => g.result === r).length;
+  const t = n('tie');
+  return `${n('win')}-${n('loss')}${t ? '-' + t : ''}`;
+}
+
 function RosterPanel({
   team,
   brackets,
+  games,
   cards,
   onTeam,
   onOurs,
@@ -366,6 +413,7 @@ function RosterPanel({
 }: {
   team: Team;
   brackets: Bracket[];
+  games: TeamGame[];
   cards: boolean;
   onTeam: (t: Team) => void;
   onOurs: () => void;
@@ -422,6 +470,23 @@ function RosterPanel({
           ))}
           {team.players.length === 0 && <p className="muted small">No players yet. Tap + Player, or use Paste from PBLeagues at the top.</p>}
         </div>
+      )}
+
+      {games.length > 0 && (
+        <>
+          <div className="ro-sec">Scores ({record(games)})</div>
+          <div className="ro-games">
+            {games.map((g, i) => (
+              <div key={i} className={'ro-game ' + g.result}>
+                <span className="ro-game-round">{g.round}</span>
+                <span className="ro-game-opp">vs {g.opponent}</span>
+                <span className="ro-game-score">
+                  <b>{g.result === 'win' ? 'W' : g.result === 'loss' ? 'L' : 'T'}</b> {g.us}–{g.them}
+                </span>
+              </div>
+            ))}
+          </div>
+        </>
       )}
 
       <div className="ro-people">

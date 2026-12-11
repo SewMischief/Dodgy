@@ -105,3 +105,12 @@
   .ro-teams { width: 100%; max-height: 34vh; }
   .ro-paste, .ro-people { grid-template-columns: 1fr; }
 }
+
+/* Scores on a team (games already played). */
+.ro-games { display: grid; gap: 6px; }
+.ro-game { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); border-left: 4px solid var(--muted); }
+.ro-game.win { border-left-color: #3fb950; }
+.ro-game.loss { border-left-color: #f85149; }
+.ro-game-round { min-width: 120px; color: var(--muted); font-size: 13px; }
+.ro-game-opp { flex: 1; font-weight: 600; }
+.ro-game-score { font-variant-numeric: tabular-nums; font-weight: 700; }

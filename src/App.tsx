@@ -7,6 +7,7 @@ import { ThemeContext } from './components/PageTools';
 import { seedWorldCup } from './lib/seed';
 import { seedWorldCup2021 } from './track/seedWorldCup2021';
 import { seedWorldCup2026 } from './track/seedWorldCup2026';
+import { seedWorldCupDivisions } from './track/seedWorldCupDivisions';
 import { loadLibrary, loadSettings, requestPersistence, saveLibrary, saveSettings } from './lib/store';
 import Home, { type Section } from './components/Home';
 import { savedTrackScreen, type TrackScreen } from './track/screen';
@@ -54,6 +55,12 @@ export default function App() {
       if (!s.seeded?.includes('worldcup-2026-tour')) {
         await seedWorldCup2026();
         s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup-2026-tour'] };
+        void saveSettings(s);
+      }
+      // The 2026 World Cup's other X-Ball divisions (WNXL Pro, Semi-Pro, D2) and every score (added once).
+      if (!s.seeded?.includes('worldcup-2026-divisions')) {
+        await seedWorldCupDivisions();
+        s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup-2026-divisions'] };
         void saveSettings(s);
       }
       // Candy and Desert were replaced by Blaze: switch to it, with Blaze's bunker colors.
