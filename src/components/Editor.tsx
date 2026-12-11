@@ -5,12 +5,14 @@ import { loadLayout, newId, saveLayout } from '../lib/store';
 import { ORIENTATION_LABEL, PALETTES, displayName, palette, footprintRadius, typeById } from '../lib/library';
 import { duplicateBunker, freeSpot, makeBunker, normRot, removeBunker, updateBunker } from '../lib/edit';
 import { dataUrlToFile, layoutFile, layoutToCode, safeFileName, shareFiles, shareLayoutFile } from '../lib/share';
-import { LAYERS, formatDates, layerInfo, layerShown, marksOf, pathToMark } from '../lib/marks';
+import { LAYERS, formatDates, layerInfo, layerShown, marksOf, pathToMark, shows } from '../lib/marks';
 import { framePicture } from '../lib/picture';
 import FieldCanvas, { type FieldApi, type Selection } from './FieldCanvas';
 import BunkerIcon from './BunkerIcon';
 import { Sheet, TextPrompt, Toast } from './Sheet';
 import SunPanel, { sunOf } from './SunPanel';
+import DimSwitch from './DimSwitch';
+import { heights2D } from '../lib/bounce';
 
 const View3D = lazy(() => import('./View3D'));
 import PageTools from './PageTools';
@@ -18,6 +20,7 @@ import HomeButton from './HomeButton';
 
 type Snapshot = Pick<Layout, 'bunkers' | 'zones' | 'marks'>;
 const snap = (l: Layout): Snapshot => ({ bunkers: l.bunkers, zones: l.zones, marks: l.marks });
+const SHOW_SWATCH = { zones: '#5cb8ff', dead: '#8e8e8e', names: '#ffffff' };
 const ZONE_COLORS = ['#ffd24a', '#4ad7ff', '#ff6b9a', '#9bff6b', '#c49bff'];
 const DEAD_COLORS = ['#2b2b2b', '#4a4a4a', '#6b6b6b', '#8e8e8e'];
 
@@ -226,8 +229,31 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       flash('Drag a little farther to draw it');
       return;
     }
-    commit((l) => ({ ...l, marks: [...marksOf(l), m] }));
+    const heights = heights2D(m, layout, library);
+    commit((l) => ({ ...l, marks: [...marksOf(l), heights ? { ...m, heights } : m] }));
     if (layer === 'breakout') setPrompt({ kind: 'markName', id: m.id });
+  };
+
+  const onMarkMove = (id: string, points: number[], final: boolean) => {
+    const fn = (l: Layout) => ({
+      ...l,
+      marks: marksOf(l).map((m) => {
+        if (m.id !== id) return m;
+        const moved = { ...m, points };
+        const heights = heights2D(moved, l, library);
+        return heights ? { ...moved, heights } : moved;
+      }),
+    });
+    if (final) finishLive(fn);
+    else live(fn);
+  };
+
+  const startDraw = (id: MarkLayer) => {
+    if (!layerShown(settings, id)) onSettings({ layers: { ...settings.layers, [id]: true } });
+    setMarkLayer(id);
+    setMode('mark');
+    setSelected(null);
+    setMenu(null);
   };
 
   const showLayer = (id: MarkLayer, on: boolean) => {
@@ -324,14 +350,14 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           {inWalk ? (
             <>
               <button className="btn" onClick={() => goSection(false)}>✎ Edit layout</button>
-              <Toggle on={!!sight} label="Sight" onClick={() => setSight(sight ? null : { x: 22, y: 60 })} />
+              <Toggle on={!!sight} label="Sightlines" onClick={() => setSight(sight ? null : { x: 22, y: 60 })} />
               <Toggle on={sunOpen || !!settings.sunShadows2d} label="☀️ Sun" onClick={() => setSunOpen(!sunOpen)} />
               <Toggle
                 on={mode === 'mark' || LAYERS.some((x) => layerShown(settings, x.id))}
                 label={mode === 'mark' ? 'Done' : 'Layers'}
                 onClick={() => (mode === 'mark' ? setMode('edit') : setMenu('layers'))}
               />
-              <button className="btn accent" onClick={() => setView3d({ x: 12, y: 60 })}>3D</button>
+              <button className="btn" onClick={() => void exportPicture()}>📷 Picture</button>
             </>
           ) : (
             <>
@@ -384,7 +410,23 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             markLayer={markLayer}
             onMarkDrawn={onMarkDrawn}
             onDoubleTapEmpty={(x, y) => inWalk && setView3d({ x, y })}
+            onMarkMove={onMarkMove}
           />
+
+          {inWalk && (
+            <div className="draw-bar" aria-label="Draw on the field">
+              {mode === 'mark' ? (
+                <button className="btn primary" onClick={() => setMode('edit')}>✓ Done</button>
+              ) : (
+                LAYERS.map((x) => (
+                  <button key={x.id} className="btn draw-btn" onClick={() => startDraw(x.id)}>
+                    <span className="swatch on" style={{ background: x.color }} />+ {x.one.replace('Shooting lane', 'Lane').replace('Bounce shot', 'Bounce')}
+                  </button>
+                ))
+              )}
+            </div>
+          )}
+          {inWalk && !view3d && <DimSwitch is3d={false} onChange={(to3d) => to3d && setView3d({ x: 12, y: 60 })} />}
 
           {inWalk && sunOpen && (
             <SunPanel
@@ -586,15 +628,28 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                   <button
                     className="btn primary"
                     disabled={!on}
-                    onClick={() => {
-                      setMarkLayer(x.id);
-                      setMode('mark');
-                      setSelected(null);
-                      setMenu(null);
-                    }}
+                    onClick={() => startDraw(x.id)}
                   >
                     Draw
                   </button>
+                </div>
+              );
+            })}
+          </div>
+          <div className="menu-list">
+            {(
+              [
+                ['zones', 'Zones', SHOW_SWATCH.zones],
+                ['dead', 'Dead zones', SHOW_SWATCH.dead],
+                ['names', 'Bunker names', SHOW_SWATCH.names],
+              ] as const
+            ).map(([k, name, color]) => {
+              const on = shows(settings, k);
+              return (
+                <div key={k} className="menu-row layer-row">
+                  <span className="swatch on" style={{ background: color }} />
+                  <span className="layer-name">{name}</span>
+                  <Toggle on={on} label={on ? 'Shown' : 'Hidden'} onClick={() => onSettings({ show: { ...settings.show, [k]: !on } })} />
                 </div>
               );
             })}
@@ -707,6 +762,11 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onSettings={onSettings}
             onClose={() => setView3d(null)}
             onAddMark={(m) => commit((l) => ({ ...l, marks: [...(l.marks ?? []), m] }))}
+            onUpdateMark={(m, final) => {
+              const fn = (l: Layout) => ({ ...l, marks: marksOf(l).map((x) => (x.id === m.id ? m : x)) });
+              if (final) finishLive(fn);
+              else live(fn);
+            }}
           />
         </Suspense>
       )}
