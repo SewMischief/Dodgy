@@ -9,6 +9,7 @@ import BreakoutEditor from './BreakoutEditor';
 import './track.css';
 
 const Review = lazy(() => import('./Review'));
+const TeamProfile = lazy(() => import('./TeamProfile'));
 
 import { KEY, savedTrackScreen, type TrackScreen } from './screen';
 
@@ -50,7 +51,12 @@ export default function TrackApp({ library, start, title, onExit }: { library: B
       {screen.name === 'breakout' && <BreakoutEditor key={screen.id} layoutId={screen.layoutId} id={screen.id} library={library} onBack={() => go(screen.back)} />}
       {screen.name === 'review' && (
         <Suspense fallback={<div className="loading">Loading review…</div>}>
-          <Review library={library} prefs={prefs} startMatch={screen.matchId} onBack={() => (screen.back ? go(screen.back) : exit())} go={go} />
+          <Review library={library} prefs={prefs} startMatch={screen.matchId} startTab={screen.tab} onBack={() => (screen.back ? go(screen.back) : exit())} go={go} self={screen} />
+        </Suspense>
+      )}
+      {screen.name === 'team' && (
+        <Suspense fallback={<div className="loading">Loading team…</div>}>
+          <TeamProfile key={screen.team} teamKey={screen.team} prefs={prefs} go={go} self={screen} onBack={() => go(screen.back ?? { name: 'review', tab: 'teams' })} />
         </Suspense>
       )}
     </div>
