@@ -32,9 +32,10 @@ export type GuidePage =
   | 'stats-team'
   | 'event'
   | 'sandbox'
-  | 'sandbox-shelf';
+  | 'sandbox-shelf'
+  | 'library-home';
 
-export type GuideSection = 'home' | 'build' | 'plan' | 'review' | 'track' | 'stats' | 'rules' | 'sandbox';
+export type GuideSection = 'home' | 'build' | 'plan' | 'review' | 'track' | 'stats' | 'rules' | 'sandbox' | 'library';
 
 export interface GuideSpot {
   find: string | string[];
@@ -58,6 +59,7 @@ export const SECTION_NAMES: Record<GuideSection, string> = {
   stats: 'Stats',
   rules: 'Rulebook',
   sandbox: 'Sandbox',
+  library: 'Library',
 };
 
 // Things that show on almost every page.
@@ -118,6 +120,19 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: '.sb-list-btn', name: '☰ Your fields', text: 'Shows or hides your other Sandbox fields. All fields › at the bottom opens the shelf.' },
       { find: '.sb-switch', name: 'Make, Walk, Plan', text: 'Make places bunkers, Walk looks around in 2D and 3D, and Plan draws lanes, bounces, and breakouts.' },
       { find: '.title-btn', name: 'Field name', text: 'Tap to rename this field.' },
+    ],
+  },
+  'library-home': {
+    section: 'library',
+    title: 'Library',
+    about: 'The things every event uses: teams and rosters, bunker kits, history, staff, and templates. Keep them current once.',
+    spots: [
+      ...COMMON,
+      { find: 'btn:👥 Teams', name: 'Teams and rosters', text: 'Every team, with its players. Tap a team to change its roster. Open events get the change too.' },
+      { find: 'btn:🧱 Bunker kits', name: 'Bunker kits', text: 'The real size of every bunker. Every layout uses the kit.' },
+      { find: 'btn:🏆 History', name: 'History', text: 'Every event, with our record.' },
+      { find: 'btn:🧑‍🏫 Staff', name: 'Staff', text: 'Everyone who tracks or coaches. Track uses the same list.' },
+      { find: 'btn:🗂 Templates', name: 'Templates', text: 'Ready-made to-do and packing lists for a new event.' },
     ],
   },
   'sandbox-shelf': {
@@ -585,6 +600,12 @@ export const SETUP: Record<GuideSection, string[]> = {
     'Walk: look around in 2D, then tap 3D.',
     'Plan: draw a lane, a bounce, or a breakout.',
     'Tap ☰, then All fields › to see every field.',
+  ],
+  library: [
+    'Tap Library in the row at the bottom of Home.',
+    'Open Teams and rosters and check our roster.',
+    'Add Staff: everyone who tracks or coaches.',
+    'Open Templates and fix the to-do list for a new event.',
   ],
   rules: [
     'Pick Pro, Divisional or WNXL at the top.',
