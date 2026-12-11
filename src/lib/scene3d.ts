@@ -334,6 +334,8 @@ export function bunkerGeometry(t: BunkerType, o: Orientation): THREE.BufferGeome
   const g = baseGeometry(t);
   if (o === 'lying') {
     if (t.shape === 'wing') g.rotateZ(Math.PI / 2);
+    // The giant wedge lies on its long side with the slope on top, like the Wg on the World Cup chart.
+    else if (t.shape === 'giantwedge') g.rotateZ(-Math.PI / 2);
     else g.rotateX(Math.PI / 2);
   }
   if (o === 'onEnd') g.rotateZ(Math.PI / 2);

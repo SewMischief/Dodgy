@@ -4,7 +4,7 @@ import { DEFAULT_SETTINGS } from './lib/types';
 import { setPalette } from './lib/library';
 import { lookById, setLook } from './lib/look';
 import { ThemeContext } from './components/PageTools';
-import { fixWorldCupCans, seedWorldCup } from './lib/seed';
+import { seedWorldCup } from './lib/seed';
 import { loadLibrary, loadSettings, requestPersistence, saveLibrary, saveSettings } from './lib/store';
 import Home from './components/Home';
 import Editor from './components/Editor';
@@ -23,14 +23,10 @@ export default function App() {
     void (async () => {
       const [lib, s0] = await Promise.all([loadLibrary(), loadSettings()]);
       let s = s0;
-      // A ready-made World Cup layout, added once.
-      if (!s.seeded?.includes('worldcup')) {
+      // A ready-made World Cup layout, added once (rebuilt Dec 11 from the official chart).
+      if (!s.seeded?.includes('worldcup-2021')) {
         await seedWorldCup();
-        s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup', 'worldcup-cans'] };
-        void saveSettings(s);
-      } else if (!s.seeded.includes('worldcup-cans')) {
-        await fixWorldCupCans();
-        s = { ...s, seeded: [...s.seeded, 'worldcup-cans'] };
+        s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup', 'worldcup-cans', 'worldcup-2021'] };
         void saveSettings(s);
       }
       setSettings(s);

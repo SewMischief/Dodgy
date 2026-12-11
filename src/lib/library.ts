@@ -43,7 +43,7 @@ export const DEFAULT_LIBRARY: BunkerType[] = [
   { id: 'wedge', name: 'Wedge', standard: 'Wing', code: 'Wg', shape: 'wing', length: 4.5, width: 3.5, height: 5.5, orientations: ['upright', 'lying'], color: '#2f6fd8', guesses: ['length', 'width', 'height'], note: 'Chunky block with one top corner cut off (from the wedge renders). Length = width of the cut side' },
   { id: 'brick', name: 'Small brick', standard: 'Brick', code: 'Br', shape: 'box', length: 4, width: 3.5, height: 5.5, orientations: ['upright', 'lying'], color: '#1f2a44', guesses: ['length', 'width', 'height'], note: 'Upright = standing tall, as in your yellow brick photo' },
   { id: 'giantbrick', name: 'Giant brick', standard: 'Giant brick', code: 'GB', shape: 'box', length: 10, width: 5, height: 5.5, orientations: ['upright', 'onEnd'], color: '#c8312b', guesses: [], note: 'Height can bulge taller when inflated more' },
-  { id: 'giantwedge', name: 'Giant wedge', standard: 'Giant wing', code: 'GW', shape: 'giantwedge', orientations: ['upright'], color: '#2c3e8f', ...fromModel('giantwedge') },
+  { id: 'giantwedge', name: 'Giant wedge', standard: 'Giant wing', code: 'GW', shape: 'giantwedge', orientations: ['upright', 'lying'], color: '#2c3e8f', ...fromModel('giantwedge') },
   { id: 'clover', name: 'Clover', standard: 'Giant plus', code: 'GP', shape: 'plus', length: 12, width: 4.5, height: 4.5, orientations: ['upright'], color: '#3d9a4f', guesses: ['length', 'width', 'height'] },
   { id: 'dorito', name: 'Dorito', standard: 'Medium dorito', code: 'MD', shape: 'triangle', orientations: ['upright'], color: '#f0b323', ...fromModel('dorito') },
   { id: 'babydorito', name: 'Baby Dorito', standard: 'Small dorito', code: 'SD', shape: 'triangle', orientations: ['upright'], color: '#f5cf5a', ...fromModel('babydorito') },
@@ -146,7 +146,7 @@ export function footprint(t: BunkerType, o: Orientation): Footprint {
   const L = t.length;
   const W = t.width;
   const H = t.height;
-  if (o === 'lying' && t.shape === 'wing') {
+  if (o === 'lying' && (t.shape === 'wing' || t.shape === 'giantwedge')) {
     // Wedges lie down by tipping over in the plane of their cut side, so the cut still shows.
     return rect(H, W);
   }
@@ -200,7 +200,7 @@ export function footprintRadius(t: BunkerType, o: Orientation): number {
 
 /** Height of the bunker as placed, in feet. */
 export function placedHeight(t: BunkerType, o: Orientation): number {
-  if (o === 'lying') return t.shape === 'wing' ? t.length : t.width;
+  if (o === 'lying') return t.shape === 'wing' || t.shape === 'giantwedge' ? t.length : t.width;
   if (o === 'onEnd') return t.length;
   return t.height;
 }
