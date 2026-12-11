@@ -81,6 +81,33 @@ export async function saveEventInfo(e: DodgyEvent): Promise<DodgyEvent> {
   return next;
 }
 
+/**
+ * Makes sure an event has its own tournament, so Teams, Schedule, Track, and Stats all work on the same record.
+ * Uses a tournament of the same name that isn't in another event, or makes an empty one. Also gives the
+ * tournament the event's main field when it has none. Returns the event as saved.
+ */
+export async function ensureTournament(e: DodgyEvent): Promise<DodgyEvent> {
+  const { loadTournaments, saveTournament } = await import('../track/store');
+  const tours = await loadTournaments();
+  let tour = e.tournamentId ? tours.find((t) => t.id === e.tournamentId) : undefined;
+  if (!tour) {
+    const taken = new Set((await loadAllEvents()).filter((x) => x.id !== e.id).map((x) => x.tournamentId));
+    const key = e.name.trim().toLowerCase();
+    tour = key ? tours.find((t) => !taken.has(t.id) && t.name.trim().toLowerCase() === key) : undefined;
+  }
+  const now = Date.now();
+  if (!tour) {
+    tour = { id: `${now.toString(36)}${Math.random().toString(36).slice(2, 7)}`, name: e.name.trim() || 'New tournament', event: e.name.trim() || undefined, division: 'Pro X-Ball', layoutId: e.layoutIds[0], teams: [], createdAt: now, updatedAt: now };
+    await saveTournament(tour);
+  } else if (!tour.layoutId && e.layoutIds[0]) {
+    await saveTournament({ ...tour, layoutId: e.layoutIds[0], updatedAt: now });
+  }
+  if (e.tournamentId === tour.id) return e;
+  const next = { ...e, tournamentId: tour.id, updatedAt: now };
+  await saveEvent(next);
+  return next;
+}
+
 /** Puts a layout in an event (first in its list if `main`), or in the Sandbox when `eventId` is null. */
 export async function moveLayout(layoutId: string, eventId: string | null): Promise<void> {
   const l = (await get(`layout:${layoutId}`)) as Layout | undefined;

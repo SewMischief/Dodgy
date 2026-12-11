@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { forwardRef, memo, useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { look } from '../lib/look';
 import Konva from 'konva';
 import { Circle, Group, Layer, Line, Rect, Stage, Text } from 'react-konva';
@@ -51,14 +51,11 @@ interface Props {
 
 const FieldView = forwardRef<Konva.Stage, Props>(function FieldView({ fit, layout, library, dim, children, under }, ref) {
   const g = { x: fit.ox, y: fit.oy, scaleX: fit.scale, scaleY: fit.scale };
+  // The field and bunkers are memo'd: moving players redraws only the top layer, not the whole field.
   return (
     <Stage ref={ref} width={fit.w} height={fit.h} listening={false}>
       <Layer listening={false}>
-        <Rect x={0} y={0} width={fit.w} height={fit.h} fill={look.around2d} />
-        <Group {...g}>
-          <Rect x={0} y={0} width={FIELD_LENGTH} height={FIELD_WIDTH} fill={look.field2d} />
-          <Grid />
-        </Group>
+        <FieldBase w={fit.w} h={fit.h} ox={fit.ox} oy={fit.oy} scale={fit.scale} lookId={look.id} />
       </Layer>
       {under && (
         <Layer listening={false}>
@@ -66,31 +63,51 @@ const FieldView = forwardRef<Konva.Stage, Props>(function FieldView({ fit, layou
         </Layer>
       )}
       <Layer listening={false} opacity={dim ? 0.55 : 1}>
-        <Group {...g}>
-          <StartBases library={library} />
-          {layout?.zones.map((z) => (
-            <Line key={z.id} points={z.points} closed tension={0.45} fill={z.color + '22'} stroke={z.color + '70'} strokeWidth={0.3} dash={[1.6, 1.2]} />
-          ))}
-          {layout?.bunkers.map((b) => {
-            const t = typeById(library, b.typeId);
-            if (!t || t.shape === 'startbase') return null;
-            const f = footprint(t, b.orientation);
-            return (
-              <Group key={b.id} x={b.x} y={b.y} rotation={b.rot} scaleY={b.flip ? -1 : 1}>
-                {f.kind === 'circle' ? (
-                  <Circle radius={f.r} fill={palette.body} stroke={look.bunkerStroke2d} strokeWidth={0.2} />
-                ) : (
-                  <Line points={f.pts} closed fill={palette.body} stroke={look.bunkerStroke2d} strokeWidth={0.2} lineJoin="round" />
-                )}
-              </Group>
-            );
-          })}
-        </Group>
+        <FieldBunkers ox={fit.ox} oy={fit.oy} scale={fit.scale} layout={layout} library={library} paint={look.id + palette.body} />
       </Layer>
       <Layer listening={false}>
         <Group {...g}>{children}</Group>
       </Layer>
     </Stage>
+  );
+});
+
+const ZONE_DASH = [1.6, 1.2];
+
+const FieldBase = memo(function FieldBase({ w, h, ox, oy, scale }: { w: number; h: number; ox: number; oy: number; scale: number; lookId: string }) {
+  return (
+    <>
+      <Rect x={0} y={0} width={w} height={h} fill={look.around2d} />
+      <Group x={ox} y={oy} scaleX={scale} scaleY={scale}>
+        <Rect x={0} y={0} width={FIELD_LENGTH} height={FIELD_WIDTH} fill={look.field2d} />
+        <Grid />
+      </Group>
+    </>
+  );
+});
+
+const FieldBunkers = memo(function FieldBunkers({ ox, oy, scale, layout, library }: { ox: number; oy: number; scale: number; layout?: Layout | null; library: BunkerType[]; paint: string }) {
+  return (
+    <Group x={ox} y={oy} scaleX={scale} scaleY={scale}>
+      <StartBases library={library} />
+      {layout?.zones.map((z) => (
+        <Line key={z.id} points={z.points} closed tension={0.45} fill={z.color + '22'} stroke={z.color + '70'} strokeWidth={0.3} dash={ZONE_DASH} />
+      ))}
+      {layout?.bunkers.map((b) => {
+        const t = typeById(library, b.typeId);
+        if (!t || t.shape === 'startbase') return null;
+        const f = footprint(t, b.orientation);
+        return (
+          <Group key={b.id} x={b.x} y={b.y} rotation={b.rot} scaleY={b.flip ? -1 : 1}>
+            {f.kind === 'circle' ? (
+              <Circle radius={f.r} fill={palette.body} stroke={look.bunkerStroke2d} strokeWidth={0.2} />
+            ) : (
+              <Line points={f.pts} closed fill={palette.body} stroke={look.bunkerStroke2d} strokeWidth={0.2} lineJoin="round" />
+            )}
+          </Group>
+        );
+      })}
+    </Group>
   );
 });
 

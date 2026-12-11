@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom';
 import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { familyIndex, look, tint } from '../lib/look';
 import Konva from 'konva';
@@ -82,6 +83,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
   const gesture = useRef<null | { kind: 'pinch' | 'twist' | 'photo'; startPhoto?: Backdrop; startDist: number; startAngle: number; startZoom: number; startPan: { x: number; y: number }; startMid: { x: number; y: number }; startRot: number; id?: string }>(null);
   const lastRot = useRef<number | null>(null);
   const lastPhoto = useRef<Partial<Backdrop> | null>(null);
+  const pendingView = useRef<{ zoom: number; panX: number; panY: number } | null>(null);
 
   useLayoutEffect(() => {
     const el = wrapRef.current;
@@ -223,7 +225,24 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
       const fy = (g.startMid.y - oy0) / s0;
       const ox1 = info.mid.x - fx * s1;
       const oy1 = info.mid.y - fy * s1;
-      setView({ zoom, panX: ox1 - (size.w - FIELD_LENGTH * s1) / 2, panY: oy1 - (size.h - FIELD_WIDTH * s1) / 2 });
+      // Move the whole stage directly while the fingers are down (no React work per frame); the new view is
+      // saved once, when the fingers lift.
+      pendingView.current = { zoom, panX: ox1 - (size.w - FIELD_LENGTH * s1) / 2, panY: oy1 - (size.h - FIELD_WIDTH * s1) / 2 };
+      const k = s1 / scale;
+      stage.scale({ x: k, y: k });
+      stage.position({ x: ox1 - originX * k, y: oy1 - originY * k });
+      stage.batchDraw();
+    }
+  };
+
+  /** Turns the stage's own move/zoom into the saved view, in the same frame, so nothing jumps. */
+  const settleStage = (v: { zoom: number; panX: number; panY: number }) => {
+    const st = stageRef.current;
+    flushSync(() => setView(v));
+    if (st) {
+      st.scale({ x: 1, y: 1 });
+      st.position({ x: 0, y: 0 });
+      st.batchDraw();
     }
   };
 
@@ -233,6 +252,8 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
       gesture.current = null;
       if (g.kind === 'twist' && g.id && lastRot.current !== null) props.onBunkerChange(g.id, { rot: lastRot.current }, true);
       if (g.kind === 'photo' && lastPhoto.current) props.onBackdropChange?.(lastPhoto.current, true);
+      if (g.kind === 'pinch' && pendingView.current) settleStage(pendingView.current);
+      pendingView.current = null;
       lastRot.current = null;
       lastPhoto.current = null;
     }
@@ -297,10 +318,11 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
     if (e.target !== stageRef.current) return;
     const st = stageRef.current!;
     // The stage itself was dragged: turn that into a pan and put the stage back.
-    setView((v) => ({ ...v, panX: v.panX + st.x(), panY: v.panY + st.y() }));
-    st.position({ x: 0, y: 0 });
+    if (st.scaleX() !== 1) return;
+    settleStage({ ...view, panX: view.panX + st.x(), panY: view.panY + st.y() });
   };
 
+  const paintKey = look.id + palette.body + palette.cap;
   const fieldGroupProps = { x: originX, y: originY, scaleX: scale, scaleY: scale };
   const twinOfSelected = selected?.kind === 'bunker' ? layout.bunkers.find((b) => b.id === selected.id)?.twinId : undefined;
 
@@ -329,6 +351,8 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
         onMouseMove={onMove}
         onMouseUp={onUp}
       >
+        {/* Three canvases in all (fewer canvases = less memory and quicker frames on the iPad):
+            the field with its bunkers, the walk layers with names, and a small top one for what's being touched. */}
         <Layer>
           <Group {...fieldGroupProps}>
             <Rect name="bg" x={-MARGIN} y={-MARGIN} width={FIELD_LENGTH + MARGIN * 2} height={FIELD_WIDTH + MARGIN * 2} fill={look.around2d} />
@@ -343,9 +367,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
               <StartBase key={side} side={side} t={typeById(library, 'startbase')!} />
             ))}
           </Group>
-        </Layer>
-        <Layer listening={!props.adjustPhoto} opacity={props.adjustPhoto ? 0.55 : 1}>
-          <Group {...fieldGroupProps}>
+          <Group {...fieldGroupProps} listening={!props.adjustPhoto} opacity={props.adjustPhoto ? 0.55 : 1}>
             {layout.zones.filter((z) => !props.build && shows(settings, z.dead ? 'dead' : 'zones')).map((z) => (
               <ZoneShape
                 key={z.id}
@@ -357,41 +379,18 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
               />
             ))}
           </Group>
-        </Layer>
-        {/* The line being drawn has its own layer, so only it is redrawn while your finger moves. */}
-        {drawing && drawing.length >= 4 && (
-          <Layer listening={false}>
-            <Group {...fieldGroupProps}>
-              <Line
-                points={drawing}
-                stroke={mode === 'mark' && props.markLayer ? layerInfo(props.markLayer).color : '#ffffff'}
-                strokeWidth={0.5}
-                dash={[1.5, 1]}
-                lineCap="round"
-                lineJoin="round"
-                tension={0.3}
-                listening={false}
-              />
-            </Group>
-          </Layer>
-        )}
-        {props.sun && (
-          <Layer listening={false}>
-            <Group {...fieldGroupProps} clipX={-MARGIN} clipY={-MARGIN} clipWidth={FIELD_LENGTH + MARGIN * 2} clipHeight={FIELD_WIDTH + MARGIN * 2}>
+          {props.sun && (
+              <Group {...fieldGroupProps} clipX={-MARGIN} clipY={-MARGIN} clipWidth={FIELD_LENGTH + MARGIN * 2} clipHeight={FIELD_WIDTH + MARGIN * 2}>
               <SunShadows bunkers={layout.bunkers} library={library} sun={props.sun} />
             </Group>
-          </Layer>
-        )}
-        {props.sight && (
-          <Layer listening={false}>
-            <Group {...fieldGroupProps} clipX={0} clipY={0} clipWidth={FIELD_LENGTH} clipHeight={FIELD_WIDTH}>
+          )}
+          {props.sight && (
+              <Group {...fieldGroupProps} clipX={0} clipY={0} clipWidth={FIELD_LENGTH} clipHeight={FIELD_WIDTH}>
               <SightShadows bunkers={layout.bunkers} library={library} viewer={props.sight} />
             </Group>
-          </Layer>
-        )}
-        {/* Set bunkers live on their own layer: it is only redrawn when one of them changes, not while others are dragged. */}
-        <Layer listening={!props.adjustPhoto && (mode === 'edit' || !!props.tapBunkers)} opacity={props.adjustPhoto ? 0.55 : 1}>
-          <Group {...fieldGroupProps}>
+          )}
+          {/* Set bunkers can't be dragged: only tapped (in Build). */}
+          <Group {...fieldGroupProps} listening={!props.adjustPhoto && (mode === 'edit' || !!props.tapBunkers)} opacity={props.adjustPhoto ? 0.55 : 1}>
             {layout.bunkers.map((b) => {
               if (!b.set || props.locked) return null;
               const t = typeById(library, b.typeId);
@@ -401,7 +400,9 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                   key={b.id}
                   b={b}
                   t={t}
-                  settings={settings}
+                  colorByType={settings.colorByType}
+                  snapStep={settings.snap ? settings.snapStep : 0}
+                  paint={paintKey}
                   editable={false}
                   tappable={mode === 'edit'}
                   isSet
@@ -413,9 +414,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
               );
             })}
           </Group>
-        </Layer>
-        <Layer listening={!props.adjustPhoto} opacity={props.adjustPhoto ? 0.55 : 1}>
-          <Group {...fieldGroupProps}>
+          <Group {...fieldGroupProps} listening={!props.adjustPhoto} opacity={props.adjustPhoto ? 0.55 : 1}>
             {layout.bunkers.map((b) => {
               if (b.set && !props.locked) return null;
               const t = typeById(library, b.typeId);
@@ -425,7 +424,9 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                   key={b.id}
                   b={b}
                   t={t}
-                  settings={settings}
+                  colorByType={settings.colorByType}
+                  snapStep={settings.snap ? settings.snapStep : 0}
+                  paint={paintKey}
                   editable={mode === 'edit' && !props.locked}
                   tappable={!!props.tapBunkers}
                   isTwin={b.id === twinOfSelected && settings.mirror}
@@ -440,7 +441,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
             ref={trRef}
             resizeEnabled={false}
             rotateEnabled
-            enabledAnchors={[]}
+            enabledAnchors={NO_ANCHORS}
             rotationSnaps={ROT_SNAPS}
             rotationSnapTolerance={7.5}
             anchorSize={36}
@@ -448,7 +449,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
             anchorStroke="#ffffff"
             anchorFill="#f2552c"
             borderStroke="#5cb8ff"
-            borderDash={[4, 3]}
+            borderDash={BORDER_DASH}
             rotateAnchorOffset={34}
             padding={6}
             flipEnabled={false}
@@ -466,27 +467,22 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
             }}
           />
         </Layer>
-        {[false, true].map((sel) => (
-          // The selected mark gets a layer of its own: dragging its points only redraws that one mark.
-          <Layer key={sel ? 'mark-sel' : 'marks'} listening={!props.adjustPhoto}>
-            <Group {...fieldGroupProps}>
+        <Layer listening={!props.adjustPhoto}>
+          <Group {...fieldGroupProps}>
               {!props.build && marksOf(layout)
-                .filter((m) => layerShown(settings, m.layer) && (selected?.kind === 'mark' && selected.id === m.id) === sel)
+                .filter((m) => layerShown(settings, m.layer) && !(selected?.kind === 'mark' && selected.id === m.id))
                 .map((m) => (
                   <MarkShape
                     key={m.id}
                     m={m}
-                    selected={sel}
+                    selected={false}
                     editable={mode === 'edit'}
                     onSelect={selectMark}
                     onMove={moveMark}
                   />
                 ))}
-            </Group>
-          </Layer>
-        ))}
-        <Layer listening={false}>
-          <Group {...fieldGroupProps}>
+          </Group>
+          <Group {...fieldGroupProps} listening={false}>
             {(props.build ? settings.showCodes : shows(settings, 'names')) && layout.bunkers.map((b) => {
               const t = typeById(library, b.typeId);
               if (!t) return null;
@@ -506,9 +502,34 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
             })}
           </Group>
         </Layer>
-        {props.sight && (
-          <Layer>
-            <Group {...fieldGroupProps}>
+        {/* The selected mark, the line being drawn, and the sight player: only this small layer redraws while a finger moves them. */}
+        <Layer listening={!props.adjustPhoto}>
+          <Group {...fieldGroupProps}>
+              {!props.build && marksOf(layout)
+                .filter((m) => layerShown(settings, m.layer) && selected?.kind === 'mark' && selected.id === m.id)
+                .map((m) => (
+                  <MarkShape
+                    key={m.id}
+                    m={m}
+                    selected
+                    editable={mode === 'edit'}
+                    onSelect={selectMark}
+                    onMove={moveMark}
+                  />
+                ))}
+            {drawing && drawing.length >= 4 && (
+              <Line
+                points={drawing}
+                stroke={mode === 'mark' && props.markLayer ? layerInfo(props.markLayer).color : '#ffffff'}
+                strokeWidth={0.5}
+                dash={DASH_DRAW}
+                lineCap="round"
+                lineJoin="round"
+                tension={0.3}
+                listening={false}
+              />
+            )}
+            {props.sight && (
               <Group
                 x={props.sight.x}
                 y={props.sight.y}
@@ -525,9 +546,9 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
               >
                 <SightPlayer />
               </Group>
-            </Group>
-          </Layer>
-        )}
+            )}
+          </Group>
+        </Layer>
       </Stage>
       {view.zoom !== 1 && (
         <button className="btn fit-btn" onClick={() => setView({ zoom: 1, panX: 0, panY: 0 })}>Fit field</button>
@@ -763,7 +784,8 @@ const StartBase = memo(function StartBase({ side, t }: { side: 'left' | 'right';
 const BunkerShape = memo(function BunkerShape({
   b,
   t,
-  settings,
+  colorByType,
+  snapStep,
   editable,
   tappable = false,
   isSet = false,
@@ -774,7 +796,11 @@ const BunkerShape = memo(function BunkerShape({
 }: {
   b: PlacedBunker;
   t: BunkerType;
-  settings: Settings;
+  colorByType: boolean;
+  /** Snap step in feet, or 0 when snap is off. */
+  snapStep: number;
+  /** Theme and bunker colors: only here so a theme change redraws the bunkers (layer toggles don't). */
+  paint: string;
   editable: boolean;
   tappable?: boolean;
   isSet?: boolean;
@@ -786,8 +812,8 @@ const BunkerShape = memo(function BunkerShape({
   const onSelect = () => selectId(b.id);
   const onChange = (patch: Partial<PlacedBunker>, final: boolean) => changeId(b.id, patch, final);
   const f = footprint(t, b.orientation);
-  const toon = look.cartoon && !settings.colorByType && t.shape !== 'startbase';
-  const fill = settings.colorByType ? t.color : t.shape === 'startbase' ? '#f4f4f4' : toon ? look.family[familyIndex(t.shape)] : palette.body;
+  const toon = look.cartoon && !colorByType && t.shape !== 'startbase';
+  const fill = colorByType ? t.color : t.shape === 'startbase' ? '#f4f4f4' : toon ? look.family[familyIndex(t.shape)] : palette.body;
   const cap = toon ? tint(fill, 0.45) : palette.cap;
   const stroke = isTwin ? '#ffd24a' : look.bunkerStroke2d;
   const strokeWidth = isTwin ? 0.45 : toon ? 0.42 : 0.22;
@@ -799,7 +825,7 @@ const BunkerShape = memo(function BunkerShape({
     const n = e.target;
     let x = n.x();
     let y = n.y();
-    if (settings.snap) [x, y] = magnetSnap(x, y, t, b.orientation, b.rot, b.flip, settings.snapStep);
+    if (snapStep) [x, y] = magnetSnap(x, y, t, b.orientation, b.rot, b.flip, snapStep);
     [x, y] = clampToField(x, y);
     n.position({ x, y });
     onChange({ x, y }, final);
@@ -829,7 +855,7 @@ const BunkerShape = memo(function BunkerShape({
       ) : (
         <Line points={f.pts} closed fill={fill} stroke={stroke} strokeWidth={strokeWidth} dash={dash} lineJoin="round" hitStrokeWidth={3} {...shadow} />
       )}
-      {!settings.colorByType && <TopCap t={t} b={b} cap={cap} />}
+      {!colorByType && <TopCap t={t} b={b} cap={cap} />}
       {toon && <Shine f={f} />}
       <DirectionMark t={t} b={b} />
       {selected && <SelectEdge f={f} />}
@@ -920,20 +946,25 @@ const SELECT_BLUE = '#5cb8ff';
 /** Build: a bunker marked as right glows green. */
 const SET_GREEN = '#3ddc84';
 const DEAD_GRAY = '#9a9a9a';
+const DASH_TRACK = [1, 1];
+const DASH_DRAW = [1.5, 1];
+const NO_ANCHORS: string[] = [];
+const BORDER_DASH = [4, 3];
 /** Selected bunker: a soft, blurry blue halo hugging the shape, with a thin light edge (Goldy's pick, look 1). */
 function SelectGlow({ f, color = SELECT_BLUE }: { f: ReturnType<typeof footprint>; color?: string }) {
-  const halo = { stroke: color, shadowColor: color, shadowOpacity: 1, listening: false } as const;
+  // Still rings, widest and faintest first (no canvas blur: its cost grows with zoom).
   const rings = [
-    { w: 2.4, o: 0.35, blur: 2.2 },
-    { w: 1.1, o: 0.55, blur: 1.2 },
+    { w: 3.6, a: '22' },
+    { w: 2.4, a: '40' },
+    { w: 1.1, a: '8c' },
   ];
   return (
     <>
       {rings.map((r, i) =>
         f.kind === 'circle' ? (
-          <Circle key={i} radius={f.r} strokeWidth={r.w} opacity={r.o} shadowBlur={r.blur} {...halo} />
+          <Circle key={i} radius={f.r} strokeWidth={r.w} stroke={color + r.a} listening={false} perfectDrawEnabled={false} />
         ) : (
-          <Line key={i} points={f.pts} closed strokeWidth={r.w} opacity={r.o} lineJoin="round" shadowBlur={r.blur} {...halo} />
+          <Line key={i} points={f.pts} closed strokeWidth={r.w} stroke={color + r.a} lineJoin="round" listening={false} perfectDrawEnabled={false} />
         ),
       )}
     </>
@@ -1042,7 +1073,8 @@ function ZoneShape({ zone, selected, editable, onSelect, onMove }: { zone: Zone;
       <Group draggable={editable && selected} listening={editable} onDragMove={(e) => moved(e, false)} onDragEnd={(e) => moved(e, true)} onTap={onSelect} onClick={onSelect}>
         {/* Soft border: a wide faint stroke under a thinner dashed one. Dead zones are darker. */}
         {/* Soft glowing border: blue for zones, gray for dead zones (Goldy). Brighter when selected. */}
-        <Line name="zone" points={zone.points} closed tension={0.45} fill={zone.color + (zone.dead ? '70' : '30')} stroke={(zone.dead ? DEAD_GRAY : SELECT_BLUE) + (selected ? '70' : '38')} strokeWidth={selected ? 2.6 : 2} shadowColor={zone.dead ? DEAD_GRAY : SELECT_BLUE} shadowBlur={selected ? 1.6 : 0.8} shadowOpacity={0.9} lineJoin="round" />
+        <Line points={zone.points} closed tension={0.45} stroke={(zone.dead ? DEAD_GRAY : SELECT_BLUE) + (selected ? '30' : '1c')} strokeWidth={selected ? 4.2 : 3.4} lineJoin="round" listening={false} perfectDrawEnabled={false} />
+        <Line name="zone" points={zone.points} closed tension={0.45} fill={zone.color + (zone.dead ? '70' : '30')} stroke={(zone.dead ? DEAD_GRAY : SELECT_BLUE) + (selected ? '70' : '38')} strokeWidth={selected ? 2.6 : 2} lineJoin="round" perfectDrawEnabled={false} />
         <Line name="zone" points={zone.points} closed tension={0.45} stroke={zone.dead ? '#d0d0d0' : '#bfe9ff'} strokeWidth={selected ? 0.4 : 0.25} lineJoin="round" />
       </Group>
       {/* Stretch handles: drag a dot to pull that part of the zone. */}
@@ -1080,14 +1112,12 @@ function CenteredText({ text, x = 0, y = 0, size, color, bold, shadow, outline }
       fontStyle={bold ? 'bold' : 'normal'}
       fontFamily="-apple-system, system-ui, Helvetica, Arial, sans-serif"
       fill={color}
-      stroke={outline ? '#000000' : undefined}
-      strokeWidth={outline ? size * 0.16 : 0}
+      stroke={outline ? '#000000' : shadow ? '#000000aa' : undefined}
+      strokeWidth={outline ? size * 0.16 : shadow ? size * 0.12 : 0}
       fillAfterStrokeEnabled
       lineJoin="round"
-      shadowColor={shadow ? '#000' : undefined}
-      shadowBlur={shadow ? 0.6 : 0}
-      shadowOpacity={shadow ? 0.8 : 0}
       listening={false}
+      perfectDrawEnabled={false}
     />
   );
 }
@@ -1183,10 +1213,17 @@ const MarkShape = memo(function MarkShape({ m, selected, editable, onSelect: sel
     listening: editable,
     onTap: onSelect,
     onClick: onSelect,
-    shadowColor: selected ? SELECT_BLUE : '#000',
-    shadowBlur: selected ? 10 : 2,
-    shadowOpacity: selected ? 1 : 0.6,
+    perfectDrawEnabled: false,
   };
+  // No canvas blur (its cost grows with zoom and froze the iPad): a soft dark edge under each arrow,
+  // and a still blue halo under the selected one.
+  const under = (pts: number[], width: number, tension = 0) => (
+    <>
+      {selected && <Line points={pts} tension={tension} stroke={SELECT_BLUE + '55'} strokeWidth={width + 2.6} lineCap="round" lineJoin="round" listening={false} perfectDrawEnabled={false} />}
+      {selected && <Line points={pts} tension={tension} stroke={SELECT_BLUE + '99'} strokeWidth={width + 1.2} lineCap="round" lineJoin="round" listening={false} perfectDrawEnabled={false} />}
+      {!selected && <Line points={pts} tension={tension} stroke="#00000055" strokeWidth={width + 0.45} lineCap="round" lineJoin="round" listening={false} perfectDrawEnabled={false} />}
+    </>
+  );
   const n = m.points.length;
   const p = m.points;
   // A lane is a lob: a thick arrow with a gentle bow over a faint straight ground track, so it reads as an arc
@@ -1218,13 +1255,20 @@ const MarkShape = memo(function MarkShape({ m, selected, editable, onSelect: sel
     <Group>
       {lob ? (
         <>
-          <Line points={p} stroke={info.color} strokeWidth={0.25} dash={[1, 1]} opacity={0.55} listening={false} />
+          <Line points={p} stroke={info.color + '8c'} strokeWidth={0.25} dash={DASH_TRACK} listening={false} perfectDrawEnabled={false} />
+          {under(lob, selected ? 1.4 : 1.1)}
           <Arrow {...common} points={lob} strokeWidth={selected ? 1.4 : 1.1} pointerLength={3} pointerWidth={3.2} />
         </>
       ) : m.layer === 'breakout' ? (
-        <Arrow {...common} points={p} tension={0.4} />
+        <>
+          {under(p, w, 0.4)}
+          <Arrow {...common} points={p} tension={0.4} />
+        </>
       ) : (
-        <Arrow {...common} points={p} />
+        <>
+          {under(p, w)}
+          <Arrow {...common} points={p} />
+        </>
       )}
       <Circle x={p[0]} y={p[1]} radius={0.9} fill={info.color} stroke="#00000080" strokeWidth={0.15} listening={false} />
       {m.layer === 'bounce' && n > 4 && <Circle x={p[2]} y={p[3]} radius={0.7} fill="#ffffff" stroke={info.color} strokeWidth={0.3} listening={false} />}
@@ -1242,9 +1286,6 @@ const MarkShape = memo(function MarkShape({ m, selected, editable, onSelect: sel
             stroke={info.color}
             strokeWidth={0.45}
             hitStrokeWidth={3}
-            shadowColor={SELECT_BLUE}
-            shadowBlur={0.8}
-            shadowOpacity={1}
             draggable
             onDragMove={(e) => drag(i, e, false)}
             onDragEnd={(e) => drag(i, e, true)}
