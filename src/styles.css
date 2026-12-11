@@ -824,3 +824,14 @@ html .stick-knob::after { content: none !important; }
 .qi-big-game b { font-family: var(--head-font); font-size: 30px; line-height: 1.1; }
 .qi-big-game span { font-size: 16px; color: var(--muted); }
 .qi-note.big { border: none; font-size: 22px; font-weight: 600; }
+
+/* ---- 3D walk top-left corner: house, ?, Theme. Always the same squares in every theme, like the home page (Goldy, Dec 11). ---- */
+html .v3-top .home-btn, html .v3-top .guide-btn, html .v3-top .corner-sq {
+  width: 56px; height: 56px; min-width: 56px; min-height: 56px; padding: 0; flex: none;
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border-radius: 22.5% !important; outline: none !important;
+}
+html .v3-top .home-btn svg { width: 26px; height: 26px; }
+html .v3-top .guide-q { font-size: 26px; }
+.corner-swatch { width: 24px; height: 24px; border-radius: 6px; box-shadow: inset 0 0 0 2px #fff6, 0 1px 3px #0006; }
+.theme-pop.left { left: 0; right: auto; }

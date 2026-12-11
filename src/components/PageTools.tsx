@@ -10,7 +10,7 @@ export const ThemeContext = createContext<{ theme?: ViewStyle; setTheme: (t: Vie
 /**
  * Theme picker. Put one in every page's header: it also tells the ? guide (top left) which page this is.
  */
-export default function PageTools({ page, noTheme = false }: { page: GuidePage; compact?: boolean; noTheme?: boolean }) {
+export default function PageTools({ page, noTheme = false, corner = false }: { page: GuidePage; compact?: boolean; noTheme?: boolean; corner?: boolean }) {
   const { theme, setTheme } = useContext(ThemeContext);
   const [open, setOpen] = useState<'theme' | null>(null);
   useGuidePage(page);
@@ -18,14 +18,22 @@ export default function PageTools({ page, noTheme = false }: { page: GuidePage; 
   const cur = lookById(theme);
   return (
     <span className="page-tools">
-      {!noTheme && (<button className={'btn tool-btn theme-btn' + (open === 'theme' ? ' on' : '')} onClick={() => setOpen(open === 'theme' ? null : 'theme')} aria-label={'Theme (now ' + cur.name + '). Tap to pick a theme.'} aria-expanded={open === 'theme'}>
-        <span className="tool-name">Theme</span>
-        <span className="tool-caret" aria-hidden>▾</span>
-      </button>)}
+      {corner ? (
+        /* Square theme button for the top-left corner, next to the house and ? (Goldy, Dec 11). */
+        <button className={'btn corner-sq theme-corner-btn' + (open === 'theme' ? ' on' : '')} onClick={() => setOpen(open === 'theme' ? null : 'theme')} aria-label={'Theme (now ' + cur.name + '). Tap to pick a theme.'} aria-expanded={open === 'theme'} title="Theme">
+          <span className="corner-swatch" aria-hidden style={{ background: `linear-gradient(135deg, ${cur.body} 0 50%, ${cur.cap} 50% 100%)` }} />
+          <span className="sq-label">Theme</span>
+        </button>
+      ) : (
+        <button className={'btn tool-btn theme-btn' + (open === 'theme' ? ' on' : '')} onClick={() => setOpen(open === 'theme' ? null : 'theme')} aria-label={'Theme (now ' + cur.name + '). Tap to pick a theme.'} aria-expanded={open === 'theme'}>
+          <span className="tool-name">Theme</span>
+          <span className="tool-caret" aria-hidden>▾</span>
+        </button>
+      )}
       {open === 'theme' && (
         <>
           <div className="pop-backdrop" onPointerDown={() => setOpen(null)} />
-          <div className="theme-pop" role="dialog" aria-label="Pick a theme">
+          <div className={'theme-pop' + (corner ? ' left' : '')} role="dialog" aria-label="Pick a theme">
             <div className="theme-pop-title">Theme</div>
             {LOOKS.map((l) => (
               <button
