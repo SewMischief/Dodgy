@@ -60,8 +60,13 @@ export default function EventScreen({ eventId, onLayout, onTrack, onStats, onRos
   if (!e) return <div className="home" />;
 
   const save = async (next: DodgyEvent) => {
+    const before = e.status;
     setE(next);
     await saveEvent({ ...next, updatedAt: Date.now() });
+    if (before !== next.status) {
+      await (await import('../archive/store')).statusChanged(next.id, before, next.status);
+      void listLayouts().then(setLayouts);
+    }
   };
   const sc: EventShortcuts = { ...DEFAULT_SHORTCUTS, ...e.shortcuts };
   const setSc = (patch: Partial<EventShortcuts>) => void save({ ...e, shortcuts: { ...sc, ...patch } });

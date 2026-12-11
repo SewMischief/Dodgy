@@ -33,7 +33,8 @@ export type GuidePage =
   | 'event'
   | 'sandbox'
   | 'sandbox-shelf'
-  | 'library-home';
+  | 'library-home'
+  | 'archive';
 
 export type GuideSection = 'home' | 'build' | 'plan' | 'review' | 'track' | 'stats' | 'rules' | 'sandbox' | 'library';
 
@@ -133,6 +134,18 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: 'btn:🏆 History', name: 'History', text: 'Every event, with our record.' },
       { find: 'btn:🧑‍🏫 Staff', name: 'Staff', text: 'Everyone who tracks or coaches. Track uses the same list.' },
       { find: 'btn:🗂 Templates', name: 'Templates', text: 'Ready-made to-do and packing lists for a new event.' },
+    ],
+  },
+  archive: {
+    section: 'library',
+    title: 'Archive',
+    about: 'Closed events, each packed into one small text file. Their results still count in Stats and on team pages.',
+    spots: [
+      ...COMMON,
+      { find: '.lib-table', name: 'Closed events', text: 'Tap one to open it. Size is how much room it takes.' },
+      { find: 'btn:↩ Reopen', name: 'Reopen', text: 'Puts the event back in Build, setting up, with its layouts.' },
+      { find: 'btn:⧉ Copy', name: 'Copy as new event', text: 'A new event with the same fields and a fresh to-do list. Good for next year.' },
+      { find: 'btn:⬆ Share', name: 'Share file', text: 'Sends the event as one small text file. Import archive file reads it on another iPad.' },
     ],
   },
   'sandbox-shelf': {

@@ -460,6 +460,15 @@ the packed size is shown.
 ![Close out](restructure/close-out-lodge.png)
 ![Archive](restructure/archive-linen.png)
 
+**Done (Dec 11), kept lean (Goldy: small files, text is best):** Archive is in Home's dock (`src/archive/`). ✓ Close
+out anywhere (Home, the event page, or Build's Event info) packs the event into one plain JSON text file,
+`archive:<id>` (layouts, layers, breakouts, tournament, and tracked matches; about 40 KB for a World Cup). The
+layouts leave the live lists only after the pack reads back whole. The tournament and matches stay live, so Stats and
+team pages keep counting them without reading the Archive. No gzip: text stays readable and is already small. Field
+photos stay on the iPad (not in a shared file). Reopen (here, on Home, or on the event page) puts everything back.
+Copy as new event, Share file, and Import archive file work. The close-out checks in the mockup wait for later.
+Travel (Phase 4) waits too (Goldy, Dec 11).
+
 ### Phase 7: Online (after everything else is reliable, and only when Goldy asks)
 
 Ships: Firebase (free plan) turned back on and tested, rename-safe team notes sync with the one-time re-key, trip

@@ -288,7 +288,9 @@ export default function LayoutsScreen({
           event={eventSheet}
           isNew={!events.some((e) => e.id === eventSheet.id)}
           onSave={async (e) => {
+            const before = events.find((x) => x.id === e.id)?.status;
             await saveEventInfo(e);
+            if (before !== undefined && before !== e.status) await (await import('../archive/store')).statusChanged(e.id, before, e.status);
             setEventSheet(null);
             refresh();
           }}
