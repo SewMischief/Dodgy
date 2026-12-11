@@ -1189,12 +1189,13 @@ const MarkShape = memo(function MarkShape({ m, selected, editable, onSelect: sel
   };
   const n = m.points.length;
   const p = m.points;
-  // A lane is a lob: drawn as a bowed arrow over a faint straight ground track, so it reads as an arc.
+  // A lane is a lob: a thick arrow with a gentle bow over a faint straight ground track, so it reads as an arc
+  // (Goldy liked the arch, just a bit less than it was).
   let lob: number[] | null = null;
   if (m.layer === 'lane' && n === 4) {
     const dx = p[2] - p[0], dy = p[3] - p[1];
     const len = Math.hypot(dx, dy) || 1;
-    const bow = Math.min(6, len * 0.12);
+    const bow = Math.min(4, len * 0.08);
     // Bow toward the top of the screen (like seeing the arc from the side).
     let nx = -dy / len, ny = dx / len;
     if (ny > 0) (nx = -nx), (ny = -ny);
@@ -1218,7 +1219,7 @@ const MarkShape = memo(function MarkShape({ m, selected, editable, onSelect: sel
       {lob ? (
         <>
           <Line points={p} stroke={info.color} strokeWidth={0.25} dash={[1, 1]} opacity={0.55} listening={false} />
-          <Arrow {...common} points={lob} />
+          <Arrow {...common} points={lob} strokeWidth={selected ? 1.4 : 1.1} pointerLength={3} pointerWidth={3.2} />
         </>
       ) : m.layer === 'breakout' ? (
         <Arrow {...common} points={p} tension={0.4} />

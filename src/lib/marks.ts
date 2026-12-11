@@ -15,8 +15,20 @@ export const marksOf = (l: Layout) => l.marks ?? [];
 /** Shown unless turned off: zones, dead zones and bunker names in the field walks. */
 export const shows = (s: Settings, what: 'zones' | 'dead' | 'names') => s.show?.[what] !== false;
 
-/** Lob arcs top out this high above the ground, then drop back down (Goldy: 10 ft for now). */
-export const LOB_PEAK = 10;
+/** Lob arcs top out this high above the ground, then drop back down (Goldy: 8 ft). */
+export const LOB_PEAK = 8;
+/** How far along the lane the top of the lob is: past the middle, so the drop at the end is steeper than the rise. */
+export const LOB_TOP_AT = 0.62;
+
+/** Height of a lob at t (0 at the shooter, 1 at the landing spot): rises smoothly to the peak, then falls off faster. */
+export function lobHeight(t: number, start: number, end: number, peak: number): number {
+  if (t <= LOB_TOP_AT) {
+    const u = 1 - t / LOB_TOP_AT;
+    return peak - (peak - start) * u * u;
+  }
+  const u = (t - LOB_TOP_AT) / (1 - LOB_TOP_AT);
+  return peak - (peak - end) * u * u;
+}
 export const GUN_HEIGHT = 4;
 
 /** Heights of a mark's points: saved ones, or defaults by layer. */
