@@ -75,7 +75,7 @@ export default function PlayPanel({
       )}
       {drill === 'placing' && (
         <div className="play-note">
-          <span>Tap the field to stand up to <b>3 targets</b> ({targetCount} of 3). Tap one to take it away.</span>
+          <span>Tap the field to stand up to <b>3 targets</b> ({targetCount} of 3). Drag one to move it, or tap it to take it away.</span>
           <div className="v3-row">
             <button className="btn primary" disabled={targetCount === 0} onClick={onDonePlacing}>✓ Done placing</button>
             <button className="btn small" onClick={onCancelDrill}>Cancel</button>
@@ -86,7 +86,7 @@ export default function PlayPanel({
         <div className="play-note">
           <span>
             {kind === 'shoot' ? (
-              <>Your first shot starts the clock. It stops when <b>every target is down</b>.</>
+              <>Drag a target to move it. Your first shot starts the clock, and it stops when <b>every target is down</b>.</>
             ) : (
               <>Push the stick to go. The clock stops when you <b>crouch at a bunker</b>.</>
             )}

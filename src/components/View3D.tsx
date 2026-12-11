@@ -682,7 +682,10 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       let list: Target[];
       if (near >= 0) list = P.targets.filter((_, i) => i !== near);
       else if (P.targets.length >= MAX_TARGETS) return;
-      else list = [...P.targets, { x: fx, y: fy }];
+      else {
+        const [ox, oy] = pushOut(fx, fy, 0, solids, TARGET_R);
+        list = [...P.targets, { x: Math.round(ox * 10) / 10, y: Math.round(oy * 10) / 10 }];
+      }
       standTargets(list);
       setTargetsLive.current(list);
     };
@@ -730,6 +733,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       }
     };
     let tapAt: null | { id: number; x: number; y: number } = null;
+    let targetGrab: null | { id: number; index: number; moved: boolean } = null;
     let grab: null | { id: number; x: number; y: number; moved: boolean; timer: number } = null;
     // Hold a mark's point, then drag it to a new spot (on a bunker or the ground).
     let pointGrab: null | { id: number; x: number; y: number; markId: string; index: number; active: boolean; timer: number; last?: Mark } = null;
@@ -760,6 +764,22 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     };
     const down = (e: PointerEvent) => {
       tapAt = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      // Grab a target by hand and drag it (any time the shooting clock isn't running).
+      const PD = play.current;
+      if (PD.on && targetMeshes.length && drags.size === 0 && !(PD.drill && PD.drill.phase === 'running')) {
+        aim(e);
+        const th = gray.intersectObjects(targetMeshes.map((t) => t.m), true)[0];
+        if (th) {
+          let o: THREE.Object3D | null = th.object;
+          while (o && !targetMeshes.some((t) => t.m === o)) o = o.parent;
+          const index = targetMeshes.findIndex((t) => t.m === o);
+          if (index >= 0) {
+            targetGrab = { id: e.pointerId, index, moved: false };
+            capture(e.pointerId);
+            return;
+          }
+        }
+      }
       if (!pointGrab && drags.size === 0 && updateRef.current) {
         aim(e);
         const h = gray.intersectObjects(world.handles(), false)[0];
@@ -789,6 +809,22 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       capture(e.pointerId);
     };
     const move = (e: PointerEvent) => {
+      if (targetGrab && targetGrab.id === e.pointerId) {
+        const tp = tapAt;
+        if (!targetGrab.moved && tp && Math.hypot(e.clientX - tp.x, e.clientY - tp.y) < 10) return;
+        targetGrab.moved = true;
+        aim(e);
+        if (gray.ray.intersectPlane(gPlane, gPt)) {
+          const t = targetMeshes[targetGrab.index];
+          const fx = Math.max(1, Math.min(FIELD_LENGTH - 1, gPt.x + FIELD_LENGTH / 2));
+          const fy = Math.max(1, Math.min(FIELD_WIDTH - 1, gPt.z + FIELD_WIDTH / 2));
+          // Keep it out of the bunkers.
+          [t.x, t.y] = pushOut(fx, fy, 0, solids, TARGET_R);
+          t.m.position.set(t.x - FIELD_LENGTH / 2, 0, t.y - FIELD_WIDTH / 2);
+          dirtyRef.current = true;
+        }
+        return;
+      }
       if (pointGrab && pointGrab.id === e.pointerId) {
         if (pointGrab.active) {
           dragPointTo(e, false);
@@ -836,6 +872,18 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       drags.set(e.pointerId, { x: e.clientX, y: e.clientY });
     };
     const up = (e: PointerEvent) => {
+      if (targetGrab && targetGrab.id === e.pointerId) {
+        const g = targetGrab;
+        targetGrab = null;
+        tapAt = null;
+        if (g.moved) {
+          const list = targetMeshes.map((t) => ({ x: Math.round(t.x * 10) / 10, y: Math.round(t.y * 10) / 10 }));
+          play.current.targets = list;
+          setTargetsLive.current(list);
+          shadowDirtyRef.current = true;
+        } else if (play.current.placing) placeTap.current(e.clientX, e.clientY);
+        return;
+      }
       const tp = tapAt;
       tapAt = null;
       if (tp && tp.id === e.pointerId && Math.hypot(e.clientX - tp.x, e.clientY - tp.y) < 10 && play.current.placing) placeTap.current(e.clientX, e.clientY);
@@ -1594,7 +1642,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       </div>}
       {draft && draft.layer !== 'breakout' && <div className="crosshair" />}
       {busy && <div className="v3-toast">{busy}</div>}
-      <div className="v3-hint">{playing ? (drill === 'placing' ? 'Tap the field to place a target · drag to look around' : 'Push the stick to run · drag to aim · hold Shoot to keep firing') : person.shown ? 'Drag the player to move them · hold on them to change pose' : (!build && (shown.bounce || shown.lane || shown.breakout) ? 'Hold a point on a lane or bounce, then drag to move it · ' : '') + 'Drag to look around · tap the map to jump'}</div>
+      <div className="v3-hint">{playing ? (drill === 'placing' ? 'Tap the field to place a target · drag a target to move it' : 'Push the stick to run · drag to aim · hold Shoot to keep firing') : person.shown ? 'Drag the player to move them · hold on them to change pose' : (!build && (shown.bounce || shown.lane || shown.breakout) ? 'Hold a point on a lane or bounce, then drag to move it · ' : '') + 'Drag to look around · tap the map to jump'}</div>
     </div>
   );
 }
