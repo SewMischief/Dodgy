@@ -75,7 +75,6 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const [note, setNote] = useState<string | null>(null);
   const [staffOpen, setStaffOpen] = useState(false);
   const [clock, setClock] = useState<{ start: number; acc: number; running: boolean } | null>(null);
-  const [, setTick] = useState(0);
   const [wrapRef, baseFit, wrapEl] = useFit();
   const [view, setView] = useState({ z: 1, px: 0, py: 0 });
   const pinch = useRef<null | { pts: Map<number, [number, number]>; d0: number; m0: [number, number]; v0: { z: number; px: number; py: number } }>(null);
@@ -147,12 +146,6 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     },
     [],
   );
-
-  useEffect(() => {
-    if (!clock?.running) return;
-    const h = window.setInterval(() => setTick((n) => n + 1), 500);
-    return () => window.clearInterval(h);
-  }, [clock?.running]);
 
   const flash = (t: string) => {
     setToast(t);
@@ -716,7 +709,6 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const bl = beatList(point);
   const ourKey: TeamKey | undefined = tA?.ours ? 'A' : tB?.ours ? 'B' : undefined;
   const me = prefs.staff.find((x) => x.id === prefs.me);
-  const clockText = clock ? fmtClock(clock.acc + (clock.running ? Date.now() - clock.start : 0)) : '';
 
   const popPlayer = pop && (pop.kind === 'player' || pop.kind === 'more') ? states.get(pop.key) : undefined;
   const popEvent = pop && (pop.kind === 'out' || pop.kind === 'penalty' || pop.kind === 'event') ? point.events.find((e) => e.id === pop.eventId) : undefined;
@@ -747,7 +739,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
         <button className="btn icon" onClick={redo} disabled={!future.length} aria-label="Redo">↷</button>
         {clock && (
           <button className="btn clock" onClick={() => setClock(clock.running ? { ...clock, acc: clock.acc + Date.now() - clock.start, running: false } : { ...clock, start: Date.now(), running: true })}>
-            {clock.running ? '❚❚' : '▶'} {clockText}
+            {clock.running ? '❚❚' : '▶'} <ClockText clock={clock} />
           </button>
         )}
         <button className="btn" onClick={() => setMenu(true)}>⋯</button>
@@ -1116,6 +1108,17 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       <Toast text={toast} />
     </div>
   );
+}
+
+/** The running game clock. Only this little label ticks, not the whole tracking screen. */
+function ClockText({ clock }: { clock: { start: number; acc: number; running: boolean } }) {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    if (!clock.running) return;
+    const h = window.setInterval(() => setTick((n) => n + 1), 500);
+    return () => window.clearInterval(h);
+  }, [clock.running]);
+  return <>{fmtClock(clock.acc + (clock.running ? Date.now() - clock.start : 0))}</>;
 }
 
 function fmtClock(ms: number) {

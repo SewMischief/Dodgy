@@ -326,10 +326,11 @@ html:not([data-look='standard']) .text-input, html:not([data-look='standard']) .
 html:not([data-look='standard']) .sheet { border-radius: calc(var(--radius) + 10px); }
 html:not([data-look='standard']) .layout-list li, html:not([data-look='standard']) .empty, html:not([data-look='standard']) .lib-card { border-radius: calc(var(--radius) + 6px); }
 html:not([data-look='standard']) .inspector, html:not([data-look='standard']) .v3-panel, html:not([data-look='standard']) .v3-draft, html:not([data-look='standard']) .theme-pop {
-  background: var(--glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: var(--text); border-radius: calc(var(--radius) + 8px);
+  /* Plain see-through panels: a live blur behind them would be redrawn every time the view moves. */
+  background: var(--glass); color: var(--text); border-radius: calc(var(--radius) + 8px);
 }
 html:not([data-look='standard']) .view3d .btn, html:not([data-look='standard']) .v3-layer .btn, html:not([data-look='standard']) .v3-top .page-tools .btn {
-  background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  background: var(--glass);
 }
 html:not([data-look='standard']) .view3d .btn.primary { background: var(--primary-bg); }
 html:not([data-look='standard']) .view3d .btn.seg.on { background: var(--accent-2); }
@@ -341,13 +342,12 @@ html:not([data-look='standard']) .brand h1 { color: var(--accent); }
 html[data-tone='light'] { color-scheme: light; }
 html[data-tone='light'] .hint, html[data-tone='light'] .v3-toast { background: var(--glass); color: var(--text); box-shadow: 0 4px 14px #0002; }
 html[data-tone='light'] .toast { background: var(--text); color: var(--panel); }
-html[data-tone='light'] .sheet-backdrop { background: #3a2a3a40; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+html[data-tone='light'] .sheet-backdrop { background: #3a2a3a59; }
 html[data-tone='light'] .sheet { box-shadow: 0 24px 60px #3a2a3a40; }
 html[data-tone='light'] .error, html[data-tone='light'] .danger-text { color: #c4443a; }
 html[data-tone='light'] .v3-title, html[data-tone='light'] .v3-hint, html[data-tone='light'] .stick-label,
 html[data-tone='light'] .eye-label, html[data-tone='light'] .tick span { color: #fff; text-shadow: 0 1px 4px #0009; }
 html[data-tone='light'] .stick { background: #ffffff55; border-color: #ffffffaa; }
-html[data-tone='light'] .topbar { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 
 /* ---------- Cozy: warm, soft and friendly ---------- */
 html[data-look='cozy'] {
