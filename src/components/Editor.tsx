@@ -41,7 +41,7 @@ interface Props {
   /** Review: view only (players). Layers can be shown or hidden, nothing can be changed. */
   review?: boolean;
   onReview?: (on: boolean) => void;
-  /** Sandbox: stripped down to Make, Walk, and Plan, with ☰ for the other fields (no team notes, photo, or event). */
+  /** Sandbox: stripped down to Make, Walk, and Plan, with ☰ for the other fields (no team notes or event). */
   sandbox?: { onList: () => void };
 }
 
@@ -513,7 +513,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             </>
           ) : (
             <>
-              {!sandbox && <Toggle
+              <Toggle
                 on={photoOpen || (!!layout.backdrop && !layout.backdrop.hidden)}
                 label="🖼 Photo"
                 onClick={() => {
@@ -524,7 +524,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                     setSelected(null);
                   }
                 }}
-              />}
+              />
               {countable.length > 0 && (
                 <span className={'set-chip' + (allSet ? ' done' : '')}>{allSet ? '✓ All set' : `${setCount} of ${countable.length} set`}</span>
               )}

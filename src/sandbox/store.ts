@@ -1,5 +1,5 @@
 // The Sandbox: fields that belong to no event (docs/restructure-plan.md, Phase 5). Plain layouts, nothing extra.
-import { listLayouts, loadLayout, newId, saveLayout, type LayoutSummary } from '../lib/store';
+import { listLayouts, loadLayout, loadPhoto, newId, savePhoto, saveLayout, type LayoutSummary } from '../lib/store';
 import { loadAllEvents } from '../events/store';
 import type { Layout } from '../lib/types';
 
@@ -37,13 +37,22 @@ export async function newField(name = 'New field'): Promise<string> {
   return l.id;
 }
 
-/** A copy of an event field for the Sandbox: same bunkers and plans, no event, no team notes, no photo. */
+/** A copy of an event field for the Sandbox: same bunkers, plans, and field photo, no event, no team notes. */
 export async function copyToSandbox(id: string): Promise<string | undefined> {
   const l = await loadLayout(id);
   if (!l) return undefined;
   const now = Date.now();
-  const { eventId: _e, notes: _n, backdrop: _b, ...rest } = l;
+  const { eventId: _e, notes: _n, backdrop, ...rest } = l;
   const copy: Layout = { ...rest, id: newId(), name: l.name + ' (sandbox)', createdAt: now, updatedAt: now, savedAt: undefined };
+  // The photo gets its own copy, so deleting either field never takes the other's photo with it.
+  if (backdrop) {
+    const url = await loadPhoto(backdrop.photo);
+    if (url) {
+      const photo = newId();
+      await savePhoto(photo, url);
+      copy.backdrop = { ...backdrop, photo };
+    }
+  }
   await saveLayout(copy);
   return copy.id;
 }
