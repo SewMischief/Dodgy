@@ -4,7 +4,7 @@ import Konva from 'konva';
 import { Arrow, Circle, Ellipse, Group, Layer, Line, Rect, Shape, Stage, Text, Transformer } from 'react-konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import type { BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Settings, SunSpot, Zone } from '../lib/types';
-import { LAYERS, layerInfo, layerShown, marksOf } from '../lib/marks';
+import { LAYERS, layerInfo, layerShown, marksOf, shows } from '../lib/marks';
 import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
 import { palette, footprint, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, typeById } from '../lib/library';
 import { clampToField, magnetSnap, normRot } from '../lib/edit';
@@ -41,6 +41,8 @@ interface Props {
   /** Line of sight: where the viewer stands, or null when sight is off. */
   sight?: { x: number; y: number } | null;
   onSightMove?: (x: number, y: number) => void;
+  /** A mark's points were dragged (selected mark, handles). */
+  onMarkMove?: (id: string, points: number[], final: boolean) => void;
   /** Field walk: bunkers and zones can't be moved or changed (layers still can). */
   locked?: boolean;
   /** Sun shadows on the field, or null for none. */
@@ -137,7 +139,14 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
     if (!gesture.current) {
       stage.find('Group').forEach((n) => n.isDragging() && n.stopDrag());
       if (stage.isDragging()) stage.stopDrag();
-      const sel = selected?.kind === 'bunker' && mode === 'edit' && !props.locked ? layout.bunkers.find((b) => b.id === selected.id) : undefined;
+      let sel = selected?.kind === 'bunker' && mode === 'edit' && !props.locked ? layout.bunkers.find((b) => b.id === selected.id) : undefined;
+      // Two fingers on or next to the selected bunker turn it; anywhere else they pinch-zoom the map.
+      if (sel) {
+        const t = typeById(library, sel.typeId);
+        const [mx, my] = toField(info.mid.x, info.mid.y);
+        const reach = (t ? footprintRadius(t, sel.orientation) : 3) + 4;
+        if (Math.hypot(mx - sel.x, my - sel.y) > reach) sel = undefined;
+      }
       gesture.current = {
         kind: sel ? 'twist' : 'pinch',
         startDist: info.dist,
@@ -286,7 +295,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
         </Layer>
         <Layer>
           <Group {...fieldGroupProps}>
-            {layout.zones.map((z) => (
+            {layout.zones.filter((z) => shows(settings, z.dead ? 'dead' : 'zones')).map((z) => (
               <ZoneShape
                 key={z.id}
                 zone={z}
@@ -385,25 +394,26 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                   selected={selected?.kind === 'mark' && selected.id === m.id}
                   editable={mode === 'edit'}
                   onSelect={() => props.onSelect({ kind: 'mark', id: m.id })}
+                  onMove={(pts, final) => props.onMarkMove?.(m.id, pts, final)}
                 />
               ))}
           </Group>
         </Layer>
         <Layer listening={false}>
           <Group {...fieldGroupProps}>
-            {layout.bunkers.map((b) => {
+            {shows(settings, 'names') && layout.bunkers.map((b) => {
               const t = typeById(library, b.typeId);
               if (!t) return null;
               const r = footprintRadius(t, b.orientation);
               const label = b.name?.trim();
               return (
                 <Group key={b.id} x={b.x} y={b.y}>
-                  {settings.showCodes && <CenteredText text={t.code} y={-0.9} size={1.8} color="#ffffffd0" />}
-                  {label && <CenteredText text={label} y={r + 0.6} size={2.4} color="#ffffff" bold shadow />}
+                  {settings.showCodes && <CenteredText text={t.code} y={-1} size={2} color="#ffffff" bold outline />}
+                  {label && <CenteredText text={label} y={r + 0.6} size={2.5} color="#ffffff" bold outline />}
                 </Group>
               );
             })}
-            {layout.zones.map((z) => {
+            {layout.zones.filter((z) => shows(settings, z.dead ? 'dead' : 'zones')).map((z) => {
               const [cx, cy] = centroid(z.points);
               return <CenteredText key={z.id} text={z.name} x={cx} y={cy - 1.5} size={3} color="#ffffffcc" bold shadow />;
             })}
@@ -426,13 +436,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                   props.onSightMove?.(x, y);
                 }}
               >
-                <Circle radius={4} fill="transparent" />
-                <Circle radius={2.2} stroke="#ffffff" strokeWidth={0.45} shadowColor="#000" shadowBlur={0.6} shadowOpacity={0.6} />
-                <Line points={[-3.4, 0, -1.1, 0]} stroke="#ffffff" strokeWidth={0.45} lineCap="round" />
-                <Line points={[1.1, 0, 3.4, 0]} stroke="#ffffff" strokeWidth={0.45} lineCap="round" />
-                <Line points={[0, -3.4, 0, -1.1]} stroke="#ffffff" strokeWidth={0.45} lineCap="round" />
-                <Line points={[0, 1.1, 0, 3.4]} stroke="#ffffff" strokeWidth={0.45} lineCap="round" />
-                <Circle radius={0.45} fill="#f2552c" />
+                <SightPlayer />
               </Group>
             </Group>
           </Layer>
@@ -687,15 +691,18 @@ function BunkerShape({
     >
       {selected && <SelectGlow f={f} />}
       {f.kind === 'circle' ? (
-        <Circle radius={f.r} fill={fill} stroke={stroke} strokeWidth={strokeWidth} hitStrokeWidth={2} {...shadow} />
+        <Circle radius={f.r} fill={fill} stroke={stroke} strokeWidth={strokeWidth} hitStrokeWidth={3} {...shadow} />
+      ) : t.shape === 'triangle' && b.orientation === 'upright' ? (
+        <SoftDorito pts={f.pts} fill={fill} stroke={stroke} strokeWidth={strokeWidth} shadow={shadow} />
       ) : (
-        <Line points={f.pts} closed fill={fill} stroke={stroke} strokeWidth={strokeWidth} dash={dash} lineJoin="round" hitStrokeWidth={2} {...shadow} />
+        <Line points={f.pts} closed fill={fill} stroke={stroke} strokeWidth={strokeWidth} dash={dash} lineJoin="round" hitStrokeWidth={3} {...shadow} />
       )}
       {!settings.colorByType && <TopCap t={t} b={b} cap={cap} />}
       {toon && <Shine f={f} />}
       <DirectionMark t={t} b={b} />
-      {/* Bigger invisible hit area so small bunkers are easy to grab with a finger. */}
-      <Circle radius={Math.max(2.5, footprintRadius(t, b.orientation))} fill="transparent" />
+      {selected && <SelectEdge f={f} />}
+      {/* Bigger invisible grab area so bunkers are easy to pick up with a finger (about 1.5 ft past small ones). */}
+      <Circle radius={Math.max(3.5, Math.min(footprintRadius(t, b.orientation) + 1.5, 6))} fill="transparent" />
     </Group>
   );
 }
@@ -719,20 +726,11 @@ function TopCap({ t, b, cap }: { t: BunkerType; b: PlacedBunker; cap: string }) 
   if (b.orientation !== 'upright' || t.plain) return null;
   const f = footprint(t, 'upright');
   const m = modelOf(t);
-  if (m && t.shape === 'triangle' && f.kind === 'poly') {
-    // Dorito from its 3D file: edges running from each base corner up to the peak.
-    const [px, py] = scaleOutline(m.peak, t.length, t.width);
-    const pts = cornerPoints(f.pts, px, py).flatMap(([x, y]) => [px, py, x, y]);
-    return <Line points={pts} stroke="#00000055" strokeWidth={0.18} listening={false} />;
-  }
+  // Doritos draw their own shaded sides (SoftDorito).
+  if (t.shape === 'triangle') return null;
   if (m && m.top.length >= 6 && t.shape === 'pyramid') {
     // The real top seen from above.
     return <Line points={scaleOutline(m.top, t.length, t.width)} closed fill={cap} lineJoin="round" listening={false} />;
-  }
-  if (t.shape === 'triangle') {
-    // Dorito: edges running up to the peak.
-    const p = f.kind === 'poly' ? f.pts : [];
-    return <Line points={[p[0], p[1], 0, 0, p[2], p[3], 0, 0, p[4], p[5]]} stroke="#00000055" strokeWidth={0.18} listening={false} />;
   }
   if (t.shape === 'beam') return null;
   if (t.shape === 'pyramid') {
@@ -787,23 +785,105 @@ function cornerPoints(pts: number[], px: number, py: number): Array<[number, num
 
 /** Soft blue glow around the edges of a selected bunker. */
 const SELECT_BLUE = '#5cb8ff';
+const DEAD_GRAY = '#9a9a9a';
+/** Selected bunker: a soft, blurry blue halo hugging the shape, with a thin light edge (Goldy's pick, look 1). */
 function SelectGlow({ f }: { f: ReturnType<typeof footprint> }) {
+  const halo = { stroke: SELECT_BLUE, shadowColor: SELECT_BLUE, shadowOpacity: 1, listening: false } as const;
   const rings = [
-    { w: 3.6, o: 0.2 },
-    { w: 2, o: 0.35 },
-    { w: 0.8, o: 0.95 },
+    { w: 2.4, o: 0.35, blur: 2.2 },
+    { w: 1.1, o: 0.55, blur: 1.2 },
   ];
   return (
     <>
       {rings.map((r, i) =>
         f.kind === 'circle' ? (
-          <Circle key={i} radius={f.r} stroke={SELECT_BLUE} strokeWidth={r.w} opacity={r.o} listening={false} />
+          <Circle key={i} radius={f.r} strokeWidth={r.w} opacity={r.o} shadowBlur={r.blur} {...halo} />
         ) : (
-          <Line key={i} points={f.pts} closed stroke={SELECT_BLUE} strokeWidth={r.w} opacity={r.o} lineJoin="round" listening={false} />
+          <Line key={i} points={f.pts} closed strokeWidth={r.w} opacity={r.o} lineJoin="round" shadowBlur={r.blur} {...halo} />
         ),
       )}
     </>
   );
+}
+
+/** Light edge drawn over the selected bunker, so the shape's outline stays crisp inside the glow. */
+function SelectEdge({ f }: { f: ReturnType<typeof footprint> }) {
+  return f.kind === 'circle' ? (
+    <Circle radius={f.r + 0.12} stroke="#bfe9ff" strokeWidth={0.14} listening={false} />
+  ) : (
+    <Line points={f.pts} closed stroke="#bfe9ff" strokeWidth={0.14} lineJoin="round" listening={false} />
+  );
+}
+
+/** Dorito from above: an even triangle with soft (puffy) corners and three shaded sides rising to the tip. */
+function SoftDorito({ pts, fill, stroke, strokeWidth, shadow }: { pts: number[]; fill: string; stroke: string; strokeWidth: number; shadow: object }) {
+  const side = Math.hypot(pts[2] - pts[0], pts[3] - pts[1]);
+  const r = side * 0.12;
+  const path = (ctx: Konva.Context) => {
+    const n = 3;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const px = pts[i * 2], py = pts[i * 2 + 1];
+      const ax = pts[((i + n - 1) % n) * 2], ay = pts[((i + n - 1) % n) * 2 + 1];
+      const bx = pts[((i + 1) % n) * 2], by = pts[((i + 1) % n) * 2 + 1];
+      const la = Math.hypot(ax - px, ay - py), lb = Math.hypot(bx - px, by - py);
+      const p1 = [px + ((ax - px) / la) * r, py + ((ay - py) / la) * r];
+      const p2 = [px + ((bx - px) / lb) * r, py + ((by - py) / lb) * r];
+      if (i === 0) ctx.moveTo(p1[0], p1[1]);
+      else ctx.lineTo(p1[0], p1[1]);
+      ctx.quadraticCurveTo(px, py, p2[0], p2[1]);
+    }
+    ctx.closePath();
+  };
+  const shades = [tint(fill, 0.28), fill, darken(fill, 0.22)];
+  return (
+    <>
+      <Shape
+        fill={fill}
+        stroke={stroke}
+        strokeWidth={strokeWidth}
+        hitStrokeWidth={3}
+        {...shadow}
+        sceneFunc={(ctx, shape) => {
+          path(ctx);
+          ctx.fillStrokeShape(shape);
+        }}
+      />
+      <Shape
+        listening={false}
+        sceneFunc={(ctx) => {
+          // Three sides, each from the tip (middle) out to one edge, clipped to the soft outline.
+          ctx.save();
+          path(ctx);
+          ctx.clip();
+          for (let i = 0; i < 3; i++) {
+            const j = (i + 1) % 3;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(pts[i * 2] * 1.3, pts[i * 2 + 1] * 1.3);
+            ctx.lineTo(pts[j * 2] * 1.3, pts[j * 2 + 1] * 1.3);
+            ctx.closePath();
+            ctx.fillStyle = shades[i];
+            ctx.fill();
+          }
+          ctx.restore();
+          path(ctx);
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = strokeWidth;
+          ctx.stroke();
+        }}
+      />
+    </>
+  );
+}
+
+/** Darker version of a color. */
+function darken(hex: string, amount: number): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v * (1 - amount)));
+  return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
 }
 
 function ZoneShape({ zone, selected, editable, onSelect, onMove }: { zone: Zone; selected: boolean; editable: boolean; onSelect: () => void; onMove: (pts: number[], final: boolean) => void }) {
@@ -827,9 +907,9 @@ function ZoneShape({ zone, selected, editable, onSelect, onMove }: { zone: Zone;
     <Group>
       <Group draggable={editable && selected} listening={editable} onDragMove={(e) => moved(e, false)} onDragEnd={(e) => moved(e, true)} onTap={onSelect} onClick={onSelect}>
         {/* Soft border: a wide faint stroke under a thinner dashed one. Dead zones are darker. */}
-        <Line name="zone" points={zone.points} closed tension={0.45} fill={zone.color + (zone.dead ? '70' : '30')} stroke={zone.color + '40'} strokeWidth={3} lineJoin="round" />
-        {selected && <Line points={zone.points} closed tension={0.45} stroke={SELECT_BLUE} strokeWidth={2.2} opacity={0.35} lineJoin="round" listening={false} />}
-        <Line name="zone" points={zone.points} closed tension={0.45} stroke={selected ? SELECT_BLUE : zone.color + 'b0'} strokeWidth={selected ? 0.5 : 0.35} dash={[1.6, 1.2]} lineJoin="round" />
+        {/* Soft glowing border: blue for zones, gray for dead zones (Goldy). Brighter when selected. */}
+        <Line name="zone" points={zone.points} closed tension={0.45} fill={zone.color + (zone.dead ? '70' : '30')} stroke={(zone.dead ? DEAD_GRAY : SELECT_BLUE) + (selected ? '70' : '38')} strokeWidth={selected ? 2.6 : 2} shadowColor={zone.dead ? DEAD_GRAY : SELECT_BLUE} shadowBlur={selected ? 1.6 : 0.8} shadowOpacity={0.9} lineJoin="round" />
+        <Line name="zone" points={zone.points} closed tension={0.45} stroke={zone.dead ? '#d0d0d0' : '#bfe9ff'} strokeWidth={selected ? 0.4 : 0.25} lineJoin="round" />
       </Group>
       {/* Stretch handles: drag a dot to pull that part of the zone. */}
       {editable &&
@@ -853,7 +933,7 @@ function ZoneShape({ zone, selected, editable, onSelect, onMove }: { zone: Zone;
   );
 }
 
-function CenteredText({ text, x = 0, y = 0, size, color, bold, shadow }: { text: string; x?: number; y?: number; size: number; color: string; bold?: boolean; shadow?: boolean }) {
+function CenteredText({ text, x = 0, y = 0, size, color, bold, shadow, outline }: { text: string; x?: number; y?: number; size: number; color: string; bold?: boolean; shadow?: boolean; outline?: boolean }) {
   const w = 40;
   return (
     <Text
@@ -866,6 +946,10 @@ function CenteredText({ text, x = 0, y = 0, size, color, bold, shadow }: { text:
       fontStyle={bold ? 'bold' : 'normal'}
       fontFamily="-apple-system, system-ui, Helvetica, Arial, sans-serif"
       fill={color}
+      stroke={outline ? '#000000' : undefined}
+      strokeWidth={outline ? size * 0.16 : 0}
+      fillAfterStrokeEnabled
+      lineJoin="round"
       shadowColor={shadow ? '#000' : undefined}
       shadowBlur={shadow ? 0.6 : 0}
       shadowOpacity={shadow ? 0.8 : 0}
@@ -947,11 +1031,10 @@ export function simplify(pts: number[]): number[] {
 
 
 /** One field walk mark: lanes and bounce shots are arrows, breakouts are smooth paths. */
-function MarkShape({ m, selected, editable, onSelect }: { m: Mark; selected: boolean; editable: boolean; onSelect: () => void }) {
+function MarkShape({ m, selected, editable, onSelect, onMove }: { m: Mark; selected: boolean; editable: boolean; onSelect: () => void; onMove?: (pts: number[], final: boolean) => void }) {
   const info = layerInfo(m.layer);
   const w = selected ? 0.75 : 0.5;
   const common = {
-    points: m.points,
     stroke: info.color,
     fill: info.color,
     strokeWidth: w,
@@ -968,12 +1051,90 @@ function MarkShape({ m, selected, editable, onSelect }: { m: Mark; selected: boo
     shadowOpacity: selected ? 1 : 0.6,
   };
   const n = m.points.length;
+  const p = m.points;
+  // A lane is a lob: drawn as a bowed arrow over a faint straight ground track, so it reads as an arc.
+  let lob: number[] | null = null;
+  if (m.layer === 'lane' && n === 4) {
+    const dx = p[2] - p[0], dy = p[3] - p[1];
+    const len = Math.hypot(dx, dy) || 1;
+    const bow = Math.min(6, len * 0.12);
+    // Bow toward the top of the screen (like seeing the arc from the side).
+    let nx = -dy / len, ny = dx / len;
+    if (ny > 0) (nx = -nx), (ny = -ny);
+    const cx = (p[0] + p[2]) / 2 + nx * bow * 2, cy = (p[1] + p[3]) / 2 + ny * bow * 2;
+    lob = [];
+    for (let k = 0; k <= 16; k++) {
+      const t = k / 16;
+      lob.push((1 - t) * (1 - t) * p[0] + 2 * (1 - t) * t * cx + t * t * p[2], (1 - t) * (1 - t) * p[1] + 2 * (1 - t) * t * cy + t * t * p[3]);
+    }
+  }
+  const drag = (i: number, e: KonvaEventObject<DragEvent>, final: boolean) => {
+    e.cancelBubble = true;
+    const [x, y] = clampToField(e.target.x(), e.target.y());
+    const pts = m.points.slice();
+    pts[i * 2] = Math.round(x * 10) / 10;
+    pts[i * 2 + 1] = Math.round(y * 10) / 10;
+    onMove?.(pts, final);
+  };
   return (
     <Group>
-      {m.layer === 'breakout' ? <Arrow {...common} tension={0.4} /> : <Arrow {...common} dash={m.layer === 'lane' ? [2, 1] : undefined} />}
-      <Circle x={m.points[0]} y={m.points[1]} radius={0.9} fill={info.color} stroke="#00000080" strokeWidth={0.15} listening={false} />
-      {m.layer === 'bounce' && n > 4 && <Circle x={m.points[2]} y={m.points[3]} radius={0.7} fill="#ffffff" stroke={info.color} strokeWidth={0.3} listening={false} />}
-      {m.name && <CenteredText text={m.name} x={m.points[0]} y={m.points[1] - 3.4} size={2.2} color={info.color} bold shadow />}
+      {lob ? (
+        <>
+          <Line points={p} stroke={info.color} strokeWidth={0.25} dash={[1, 1]} opacity={0.55} listening={false} />
+          <Arrow {...common} points={lob} />
+        </>
+      ) : m.layer === 'breakout' ? (
+        <Arrow {...common} points={p} tension={0.4} />
+      ) : (
+        <Arrow {...common} points={p} />
+      )}
+      <Circle x={p[0]} y={p[1]} radius={0.9} fill={info.color} stroke="#00000080" strokeWidth={0.15} listening={false} />
+      {m.layer === 'bounce' && n > 4 && <Circle x={p[2]} y={p[3]} radius={0.7} fill="#ffffff" stroke={info.color} strokeWidth={0.3} listening={false} />}
+      {m.name && <CenteredText text={m.name} x={p[0]} y={p[1] - 3.4} size={2.2} color={info.color} bold shadow />}
+      {/* Selected: drag any point to move it. */}
+      {editable &&
+        selected &&
+        Array.from({ length: n / 2 }, (_, i) => (
+          <Circle
+            key={i}
+            x={p[i * 2]}
+            y={p[i * 2 + 1]}
+            radius={1.2}
+            fill="#ffffff"
+            stroke={info.color}
+            strokeWidth={0.45}
+            hitStrokeWidth={3}
+            shadowColor={SELECT_BLUE}
+            shadowBlur={0.8}
+            shadowOpacity={1}
+            draggable
+            onDragMove={(e) => drag(i, e, false)}
+            onDragEnd={(e) => drag(i, e, true)}
+          />
+        ))}
+    </Group>
+  );
+}
+
+/** Line of sight viewer: a little cartoon paintball player seen from above (Goldy asked for a player, not a target). */
+function SightPlayer() {
+  return (
+    <Group scaleX={1.6} scaleY={1.6}>
+      {/* Bigger invisible grab area. */}
+      <Circle radius={4.5} fill="transparent" />
+      {/* Shadow */}
+      <Ellipse x={0.35} y={0.5} radiusX={2.7} radiusY={2.3} fill="#000000" opacity={0.25} listening={false} />
+      {/* Shoulders / jersey */}
+      <Ellipse radiusX={2.6} radiusY={1.9} fill="#2b86e6" stroke="#0a0a0a" strokeWidth={0.3} />
+      <Line points={[-2.4, 0.2, 2.4, 0.2]} stroke="#ffffff" strokeWidth={0.35} listening={false} />
+      {/* Marker held out front */}
+      <Line points={[0.4, -0.3, 0.4, -4]} stroke="#1a1a1a" strokeWidth={0.6} lineCap="round" listening={false} />
+      <Circle x={0.4} y={-1.6} radius={0.75} fill="#f2552c" stroke="#0a0a0a" strokeWidth={0.2} listening={false} />
+      {/* Head with mask and goggles */}
+      <Circle radius={1.35} fill="#ffd24a" stroke="#0a0a0a" strokeWidth={0.3} />
+      <Line points={[-1.05, -0.45, 1.05, -0.45]} stroke="#0a0a0a" strokeWidth={0.55} lineCap="round" listening={false} />
+      <Circle x={-0.45} y={-0.5} radius={0.22} fill="#7fdcff" listening={false} />
+      <Circle x={0.45} y={-0.5} radius={0.22} fill="#7fdcff" listening={false} />
     </Group>
   );
 }

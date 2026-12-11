@@ -7,7 +7,9 @@ import SunPanel, { sunOf } from './SunPanel';
 import { makeSolids, pushOut } from '../lib/collide';
 import { POSE_CYCLE, POSE_NAME, disposeFigure, eyeFor, makeFigure, type Pose } from '../lib/figure3d';
 import { footprintRadius, palette, typeById } from '../lib/library';
-import { LAYERS, formatDates, layerInfo } from '../lib/marks';
+import { GUN_HEIGHT, LAYERS, formatDates, layerInfo, shows } from '../lib/marks';
+import { footprint } from '../lib/library';
+import DimSwitch from './DimSwitch';
 import { framePicture } from '../lib/picture';
 import { look } from '../lib/look';
 import PageTools from './PageTools';
@@ -24,6 +26,8 @@ interface Props {
   onClose: () => void;
   /** Saves a mark drawn while walking the field. */
   onAddMark?: (m: Mark) => void;
+  /** Saves a mark whose point was dragged (final = finger lifted). */
+  onUpdateMark?: (m: Mark, final: boolean) => void;
 }
 
 const BIRDS_EYE_HEIGHT = 150;
@@ -37,7 +41,13 @@ const MAX_ZOOM = 10;
 // Full push on the stick crosses the whole 150 ft field in 4 seconds; a small push creeps.
 const SPEED = FIELD_LENGTH / 4;
 
-export default function View3D({ layout, library, start, settings, onSettings, onClose, onAddMark }: Props) {
+export default function View3D({ layout, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark }: Props) {
+  const [layersOpen, setLayersOpen] = useState(false);
+  const marksRef = useRef<Mark[]>([]);
+  marksRef.current = layout.marks ?? [];
+  const updateRef = useRef(onUpdateMark);
+  updateRef.current = onUpdateMark;
+  const draftRef = useRef<null | { layer: MarkLayer }>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const miniRef = useRef<HTMLCanvasElement>(null);
   const stickRef = useRef<HTMLDivElement>(null);
@@ -89,11 +99,12 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   const sceneRef = useRef<THREE.Scene | null>(null);
   const figureRef = useRef<THREE.Group | null>(null);
   const worldRef = useRef<ReturnType<typeof buildFieldScene> | null>(null);
-  const pickRef = useRef<() => { x: number; y: number } | null>(() => null);
+  const pickRef = useRef<() => { x: number; y: number; h: number } | null>(() => null);
   const shotRef = useRef<() => string | null>(() => null);
   const [shown, setShown] = useState<Partial<Record<MarkLayer, boolean>>>(settings.layers ?? {});
-  const [draft, setDraft] = useState<{ layer: MarkLayer; points: number[] } | null>(null);
+  const [draft, setDraft] = useState<{ layer: MarkLayer; points: number[]; heights?: number[] } | null>(null);
   const [busy, setBusy] = useState('');
+  const setBusyRef = useRef(setBusy);
   const [person, setPerson] = useState<{ height: number; pose: Pose; shown: boolean }>({ height: settings.personHeight, pose: 'standing', shown: false });
 
   /** Puts the player figure a few steps in front of you, facing the way you face. */
@@ -189,6 +200,38 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     sceneRef.current = world.scene;
     worldRef.current = world;
 
+    // Aim marker: shows exactly where a bounce shot hits a bunker, or where a lob lands.
+    const marker = new THREE.Group();
+    const markerDot = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false }));
+    const markerRing = new THREE.Mesh(new THREE.RingGeometry(0.7, 1.0, 32), new THREE.MeshBasicMaterial({ color: 0x5cb8ff, side: THREE.DoubleSide, transparent: true, opacity: 0.95, depthTest: false }));
+    markerDot.renderOrder = markerRing.renderOrder = 10;
+    marker.add(markerDot, markerRing);
+    marker.visible = false;
+    world.scene.add(marker);
+    const aimRay = new THREE.Raycaster();
+    const aimPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const aimPt = new THREE.Vector3();
+    const updateMarker = () => {
+      const d = draftRef.current;
+      if (!d || d.layer === 'breakout') {
+        marker.visible = false;
+        return;
+      }
+      aimRay.setFromCamera(new THREE.Vector2(0, 0), camera);
+      const hit = aimRay.intersectObjects(world.pickables, false)[0];
+      if (hit && hit.face) {
+        marker.position.copy(hit.point);
+        const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+        markerRing.lookAt(hit.point.clone().add(n));
+        markerRing.position.set(0, 0, 0);
+        marker.visible = true;
+      } else if (aimRay.ray.intersectPlane(aimPlane, aimPt)) {
+        marker.position.copy(aimPt).setY(0.05);
+        markerRing.lookAt(aimPt.clone().setY(10));
+        marker.visible = true;
+      } else marker.visible = false;
+    };
+
     const resize = () => {
       const w = host.clientWidth;
       const h = host.clientHeight;
@@ -221,12 +264,50 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       }
     };
     let grab: null | { id: number; x: number; y: number; moved: boolean; timer: number } = null;
+    // Hold a mark's point, then drag it to a new spot (on a bunker or the ground).
+    let pointGrab: null | { id: number; x: number; y: number; markId: string; index: number; active: boolean; timer: number; last?: Mark } = null;
+    const dragPointTo = (e: PointerEvent, final: boolean) => {
+      if (!pointGrab) return;
+      const m = marksRef.current.find((x) => x.id === pointGrab!.markId);
+      if (!m) return;
+      aim(e);
+      const hit = gray.intersectObjects(world.pickables, false)[0];
+      let p: THREE.Vector3 | null = hit ? hit.point : null;
+      if (!p && gray.ray.intersectPlane(gPlane, gPt)) p = gPt;
+      if (!p) return;
+      const i = pointGrab.index;
+      const points = m.points.slice();
+      points[i * 2] = Math.round((p.x + FIELD_LENGTH / 2) * 10) / 10;
+      points[i * 2 + 1] = Math.round((p.z + FIELD_WIDTH / 2) * 10) / 10;
+      const n = points.length / 2;
+      const heights = m.layer === 'breakout' ? undefined : (m.heights && m.heights.length === n ? m.heights.slice() : Array(n).fill(GUN_HEIGHT));
+      if (heights) heights[i] = i === 0 ? GUN_HEIGHT : Math.max(0.3, Math.round(p.y * 10) / 10);
+      const next: Mark = { ...m, points, ...(heights ? { heights } : {}) };
+      pointGrab.last = next;
+      updateRef.current?.(next, final);
+    };
     const holdStep = () => {
       if (!grab || grab.moved) return;
       holdPose.current();
       grab.timer = window.setTimeout(holdStep, 900);
     };
     const down = (e: PointerEvent) => {
+      if (!pointGrab && drags.size === 0 && updateRef.current) {
+        aim(e);
+        const h = gray.intersectObjects(world.handles(), false)[0];
+        if (h) {
+          const { markId, index } = h.object.userData.handle as { markId: string; index: number };
+          const pg = { id: e.pointerId, x: e.clientX, y: e.clientY, markId, index, active: false, timer: 0 };
+          pg.timer = window.setTimeout(() => {
+            pg.active = true;
+            setBusyRef.current('Drag the point · let go to drop it');
+          }, 450);
+          pointGrab = pg;
+          drags.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          capture(e.pointerId);
+          return;
+        }
+      }
       const fig = figureRef.current;
       if (fig && !grab && drags.size === 0) {
         aim(e);
@@ -240,6 +321,17 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       capture(e.pointerId);
     };
     const move = (e: PointerEvent) => {
+      if (pointGrab && pointGrab.id === e.pointerId) {
+        if (pointGrab.active) {
+          dragPointTo(e, false);
+          return;
+        }
+        // Moved before the hold finished: it's a normal look-around drag.
+        if (Math.hypot(e.clientX - pointGrab.x, e.clientY - pointGrab.y) > 10) {
+          clearTimeout(pointGrab.timer);
+          pointGrab = null;
+        }
+      }
       if (grab && grab.id === e.pointerId) {
         if (!grab.moved && Math.hypot(e.clientX - grab.x, e.clientY - grab.y) > 10) {
           grab.moved = true;
@@ -276,6 +368,16 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       drags.set(e.pointerId, { x: e.clientX, y: e.clientY });
     };
     const up = (e: PointerEvent) => {
+      if (pointGrab && pointGrab.id === e.pointerId) {
+        clearTimeout(pointGrab.timer);
+        if (pointGrab.active) {
+          if (pointGrab.last) updateRef.current?.(pointGrab.last, true);
+          setBusyRef.current('');
+        }
+        pointGrab = null;
+        drags.delete(e.pointerId);
+        return;
+      }
       if (drags.size === 2 && drags.has(e.pointerId)) {
         // Let go of a pinch past the limits: spring back softly.
         const s = state.current;
@@ -367,6 +469,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         camera.rotation.set(s.pitch, s.yaw, 0);
       }
       if (!s.paused) {
+        updateMarker();
         renderer.render(world.scene, camera);
         drawMini();
       }
@@ -376,7 +479,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     // Small map in the corner showing where you are.
     const mini = miniRef.current!;
     const mctx = mini.getContext('2d')!;
-    const MW = 180;
+    const MW = 230;
     const MH = (MW * FIELD_WIDTH) / FIELD_LENGTH;
     const dpr = Math.min(window.devicePixelRatio, 2);
     mini.width = MW * dpr;
@@ -388,19 +491,36 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       mctx.fillStyle = look.field2d;
       mctx.fillRect(0, 0, MW, MH);
-      mctx.strokeStyle = '#ffffff80';
+      mctx.strokeStyle = '#ffffffb0';
       mctx.lineWidth = 1;
       mctx.beginPath();
       mctx.moveTo(MW / 2, 0);
       mctx.lineTo(MW / 2, MH);
       mctx.stroke();
+      // A small copy of the 2D map: grid, then each bunker's real outline.
+      mctx.strokeStyle = '#ffffff2a';
+      mctx.beginPath();
+      for (let gx = 10; gx < FIELD_LENGTH; gx += 10) (mctx.moveTo(gx * k, 0), mctx.lineTo(gx * k, MH));
+      for (let gy = 10; gy < FIELD_WIDTH; gy += 10) (mctx.moveTo(0, gy * k), mctx.lineTo(MW, gy * k));
+      mctx.stroke();
       for (const b of layout.bunkers) {
         const t = typeById(library, b.typeId);
         if (!t) continue;
-        mctx.fillStyle = t.shape === 'startbase' ? '#eee' : palette.body;
+        const f = footprint(t, b.orientation);
+        mctx.save();
+        mctx.translate(b.x * k, b.y * k);
+        mctx.rotate((b.rot * Math.PI) / 180);
+        if (b.flip) mctx.scale(1, -1);
+        mctx.fillStyle = palette.body;
+        mctx.strokeStyle = '#000000aa';
+        mctx.lineWidth = 0.6;
         mctx.beginPath();
-        mctx.arc(b.x * k, b.y * k, Math.max(1.5, footprintRadius(t, b.orientation) * k * 0.8), 0, Math.PI * 2);
+        if (f.kind === 'circle') mctx.arc(0, 0, Math.max(1, f.r * k), 0, Math.PI * 2);
+        else for (let i = 0; i < f.pts.length; i += 2) (i ? mctx.lineTo : mctx.moveTo).call(mctx, f.pts[i] * k, f.pts[i + 1] * k);
+        mctx.closePath();
         mctx.fill();
+        mctx.stroke();
+        mctx.restore();
       }
       const s = state.current;
       const px = (s.pos.x + FIELD_LENGTH / 2) * k;
@@ -438,7 +558,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       const fx = p.x + FIELD_LENGTH / 2;
       const fy = p.z + FIELD_WIDTH / 2;
       if (fx < -20 || fx > FIELD_LENGTH + 20 || fy < -20 || fy > FIELD_WIDTH + 20) return null;
-      return { x: Math.round(fx * 10) / 10, y: Math.round(fy * 10) / 10 };
+      return { x: Math.round(fx * 10) / 10, y: Math.round(fy * 10) / 10, h: Math.round(Math.max(0, p.y) * 10) / 10 };
     };
     shotRef.current = () => {
       try {
@@ -480,8 +600,11 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     const marks = [...(layout.marks ?? [])];
     if (draft && draft.points.length >= 4) marks.push({ id: 'draft', layer: draft.layer, points: draft.points });
     const show = draft ? { ...shown, [draft.layer]: true } : shown;
-    w.setOverlays(layout.zones, marks, show);
-  }, [layout.zones, layout.marks, shown, draft]);
+    w.setOverlays(layout.zones, marks, show, { zones: shows(settings, 'zones'), dead: shows(settings, 'dead') });
+    w.setNames(shows(settings, 'names'));
+    draftRef.current = draft ? { layer: draft.layer } : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layout.zones, layout.marks, shown, draft, settings.show]);
 
   const toggleLayer = (id: MarkLayer) => {
     const next = { ...shown, [id]: !shown[id] };
@@ -503,10 +626,10 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     if (!shown[layer]) toggleLayer(layer);
   };
 
-  const finishMark = (points: number[], layer: MarkLayer) => {
+  const finishMark = (points: number[], layer: MarkLayer, heights?: number[]) => {
     setDraft(null);
     if (points.length < 4) return;
-    onAddMark?.({ id: newId(), layer, points });
+    onAddMark?.({ id: newId(), layer, points, ...(heights && heights.length === points.length / 2 ? { heights } : {}) });
     setBusy(layerInfo(layer).one + ' saved');
     setTimeout(() => setBusy(''), 1600);
   };
@@ -521,11 +644,14 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       return;
     }
     // Lanes and bounce shots start where the camera is when you add the first point.
-    const startPts = draft.layer !== 'breakout' && draft.points.length === 2 ? [here().x, here().y] : draft.points;
+    const first = draft.layer !== 'breakout' && draft.points.length === 2;
+    const startPts = first ? [here().x, here().y] : draft.points;
     const points = [...startPts, p.x, p.y];
+    // Heights: the gun at about 4 ft, then exactly where you aimed (on a bunker side, or the ground).
+    const heights = draft.layer === 'breakout' ? undefined : [...(first ? [GUN_HEIGHT] : draft.heights ?? [GUN_HEIGHT]), Math.max(0.3, (p as { h?: number }).h ?? 0)];
     const n = points.length / 2;
-    if ((draft.layer === 'lane' && n >= 2) || (draft.layer === 'bounce' && n >= 3)) finishMark(points, draft.layer);
-    else setDraft({ ...draft, points });
+    if ((draft.layer === 'lane' && n >= 2) || (draft.layer === 'bounce' && n >= 3)) finishMark(points, draft.layer, heights);
+    else setDraft({ ...draft, points, heights });
   };
 
   const takePicture = async () => {
@@ -605,22 +731,17 @@ export default function View3D({ layout, library, start, settings, onSettings, o
 
       <div className="v3-top">
         <HomeButton />
-        <button
-          className="btn"
-          onClick={() => {
-            onSettings(look.shadows ? { eyeHeight: eye } : { eyeHeight: eye, shadows });
-            onClose();
-          }}
-        >
-          ‹ Back to 2D
-        </button>
         <span className="v3-title">{layout.name}</span>
+        <button className={'btn toggle' + (layersOpen ? ' on' : '')} onClick={() => setLayersOpen(!layersOpen)}>
+          <span className="dot" />
+          Layers
+        </button>
         <button className={'btn toggle' + (birdsEye ? ' on' : '')} onClick={toggleBirdsEye}>
           <span className="dot" />
           Bird's-eye
         </button>
         <button className="btn" onClick={takePicture}>
-          Picture
+          📷 Picture
         </button>
         <button
           className={'btn toggle' + (sunOpen ? ' on' : '')}
@@ -685,14 +806,20 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       )}
       <canvas ref={miniRef} className="minimap" />
       {sunOpen && <SunPanel spot={settings.sun} onChange={(sun) => onSettings({ sun })} onClose={() => setSunOpen(false)} />}
-      <div className="v3-panel">
+      <PlayerMenu
+        style={settings.playerMenu ?? 'bubble'}
+        pos={settings.playerMenuPos}
+        onStyle={(st) => onSettings({ playerMenu: st })}
+        onPos={(pos) => onSettings({ playerMenuPos: pos })}
+      >
         <div className="v3-row">
-          <span className="v3-label">Player</span>
           {POSE_CYCLE.map((p) => (
             <button key={p} className={'btn seg' + (person.pose === p ? ' on' : '')} onClick={() => choosePose(p)}>
               {POSE_NAME[p]}
             </button>
           ))}
+        </div>
+        <div className="v3-row">
           <button className="btn icon" onClick={() => changeHeight(-1 / 12)} aria-label="Shorter">−</button>
           <span className="v3-height">{feetInches(person.height)}</span>
           <button className="btn icon" onClick={() => changeHeight(1 / 12)} aria-label="Taller">+</button>
@@ -700,9 +827,16 @@ export default function View3D({ layout, library, start, settings, onSettings, o
             {person.shown ? 'Hide player' : 'Show player'}
           </button>
         </div>
-      </div>
+      </PlayerMenu>
+      <DimSwitch
+        is3d
+        onChange={() => {
+          onSettings(look.shadows ? { eyeHeight: eye } : { eyeHeight: eye, shadows });
+          onClose();
+        }}
+      />
       <div className="v3-layers">
-        {LAYERS.map((l) => (
+        {layersOpen && LAYERS.map((l) => (
           <div key={l.id} className="v3-layer">
             <button className={'btn toggle' + (shown[l.id] ? ' on' : '')} onClick={() => toggleLayer(l.id)} aria-pressed={!!shown[l.id]}>
               <span className="dot" style={shown[l.id] ? { background: l.color } : undefined} />
@@ -715,6 +849,25 @@ export default function View3D({ layout, library, start, settings, onSettings, o
             )}
           </div>
         ))}
+        {layersOpen && (
+          <div className="v3-layer v3-show">
+            {(
+              [
+                ['zones', 'Zones'],
+                ['dead', 'Dead zones'],
+                ['names', 'Bunker names'],
+              ] as const
+            ).map(([k, name]) => {
+              const on = shows(settings, k);
+              return (
+                <button key={k} className={'btn toggle small' + (on ? ' on' : '')} onClick={() => onSettings({ show: { ...settings.show, [k]: !on } })}>
+                  <span className="dot" />
+                  {name}
+                </button>
+              );
+            })}
+          </div>
+        )}
         {draft && (
           <div className="v3-draft">
             <div className="v3-draft-text">
@@ -737,7 +890,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       </div>
       {draft && draft.layer !== 'breakout' && <div className="crosshair" />}
       {busy && <div className="v3-toast">{busy}</div>}
-      <div className="v3-hint">{person.shown ? 'Drag the player to move them · hold on them to change pose' : 'Drag to look around · tap the map to jump'}</div>
+      <div className="v3-hint">{person.shown ? 'Drag the player to move them · hold on them to change pose' : (shown.bounce || shown.lane || shown.breakout ? 'Hold a point on a lane or bounce, then drag to move it · ' : '') + 'Drag to look around · tap the map to jump'}</div>
     </div>
   );
 }
@@ -824,10 +977,102 @@ function HeightWheel({ value, height, onChange, onFlick }: { value: number; heig
         aria-valuemax={MAX_EYE}
         aria-valuenow={value}
       >
-        <span className="hwheel-hint up">▲</span>
-        <span className="hwheel-hint down">▼</span>
+        <span className="hwheel-hint up">▲<small>UP</small></span>
+        <span className="hwheel-hint down"><small>DOWN</small>▼</span>
       </div>
       <div className="hwheel-label">{stop(value)}</div>
+    </div>
+  );
+}
+
+/**
+ * Player controls, kept out of the way (Goldy wants a clean screen). Two styles, switchable:
+ * a bar you hold by its grip and drag anywhere, or a round bubble that opens up (drag the bubble to move it).
+ * Where it sits is remembered.
+ */
+function PlayerMenu({
+  style,
+  pos,
+  onStyle,
+  onPos,
+  children,
+}: {
+  style: 'bar' | 'bubble';
+  pos?: { x: number; y: number };
+  onStyle: (s: 'bar' | 'bubble') => void;
+  onPos: (p: { x: number; y: number }) => void;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const [at, setAt] = useState(pos ?? { x: 300, y: 30 });
+  const drag = useRef<null | { id: number; sx: number; sy: number; ox: number; oy: number; moved: boolean }>(null);
+  const start = (e: React.PointerEvent) => {
+    drag.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: at.x, oy: at.y, moved: false };
+    try {
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    } catch {
+      /* gone */
+    }
+  };
+  const move = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    const dx = e.clientX - d.sx;
+    const dy = e.clientY - d.sy;
+    if (!d.moved && Math.hypot(dx, dy) < 8) return;
+    d.moved = true;
+    setAt({
+      x: Math.max(4, Math.min(window.innerWidth - 80, d.ox + dx)),
+      y: Math.max(4, Math.min(window.innerHeight - 80, d.oy - dy)),
+    });
+  };
+  const end = (e: React.PointerEvent, tap?: () => void) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    drag.current = null;
+    if (d.moved) onPos(at);
+    else tap?.();
+  };
+  const switcher = (
+    <div className="v3-row pm-style">
+      <span className="muted small">Show as</span>
+      <button className={'btn seg small' + (style === 'bar' ? ' on' : '')} onClick={() => onStyle('bar')}>Bar</button>
+      <button className={'btn seg small' + (style === 'bubble' ? ' on' : '')} onClick={() => onStyle('bubble')}>Bubble</button>
+    </div>
+  );
+  if (style === 'bar') {
+    return (
+      <div className="pm-bar" style={{ left: at.x, bottom: at.y }}>
+        <div className="pm-grip" onPointerDown={start} onPointerMove={move} onPointerUp={(e) => end(e)} onPointerCancel={(e) => end(e)} aria-label="Hold and drag to move">
+          ⠿
+        </div>
+        <div className="pm-body">
+          <span className="v3-label">Player</span>
+          {children}
+          {switcher}
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="pm-bubble-wrap" style={{ left: at.x, bottom: at.y }}>
+      {open && (
+        <div className="pm-pop">
+          {children}
+          {switcher}
+        </div>
+      )}
+      <button
+        className={'pm-bubble' + (open ? ' on' : '')}
+        onPointerDown={start}
+        onPointerMove={move}
+        onPointerUp={(e) => end(e, () => setOpen(!open))}
+        onPointerCancel={(e) => end(e)}
+        aria-label="Player options (drag to move)"
+      >
+        <span className="pm-icon">🧍</span>
+        <span className="pm-text">{open ? 'Close' : 'Player'}</span>
+      </button>
     </div>
   );
 }

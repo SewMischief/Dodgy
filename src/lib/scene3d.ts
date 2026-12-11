@@ -5,7 +5,7 @@ import { modelGeometry } from './models3d';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { look } from './look';
 import type { BunkerType, Layout, Mark, MarkLayer, Orientation, PlacedBunker, SunSpot, Zone } from './types';
-import { layerInfo } from './marks';
+import { LOB_RISE, layerInfo, markHeights } from './marks';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
 import { NXL_BLUE, NXL_RED, palette, sideProfile, trianglePts, typeById } from './library';
 
@@ -748,7 +748,11 @@ export interface FieldScene {
   setSun: (spot: SunSpot, refreshLight?: boolean) => void;
   setAir: (all: number) => void;
   /** Redraws the zones and the shown field walk layers on the field. */
-  setOverlays: (zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>) => void;
+  setOverlays: (zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, show?: { zones: boolean; dead: boolean }) => void;
+  /** Grab handles on the shown marks' points. */
+  handles: () => THREE.Object3D[];
+  /** Shows or hides the names printed on the bunkers. */
+  setNames: (on: boolean) => void;
   /** Things you can aim at when marking in 3D: the bunkers. */
   pickables: THREE.Object3D[];
   dispose: () => void;
@@ -790,12 +794,6 @@ function textPlane(text: string, color: string, heightFt: number): THREE.Mesh {
 }
 
 /** Height (ft) of each point of a mark: lanes at gun height, bounce shots dip to the ground. */
-function markHeights(m: Mark): number[] {
-  const n = m.points.length / 2;
-  if (m.layer === 'breakout') return Array(n).fill(0.35);
-  if (m.layer === 'lane') return Array(n).fill(4);
-  return Array.from({ length: n }, (_, i) => (i === 0 ? 4 : i === n - 1 ? 3 : 0.25));
-}
 
 function markObject(m: Mark): THREE.Group {
   const g = new THREE.Group();
@@ -805,10 +803,34 @@ function markObject(m: Mark): THREE.Group {
   const pts: THREE.Vector3[] = [];
   for (let i = 0; i < m.points.length; i += 2) pts.push(new THREE.Vector3(m.points[i] - FIELD_LENGTH / 2, hs[i / 2], m.points[i + 1] - FIELD_WIDTH / 2));
   if (pts.length < 2) return g;
-  const path: THREE.Curve<THREE.Vector3> =
-    m.layer === 'breakout' && pts.length > 2 ? new THREE.CatmullRomCurve3(pts, false, 'centripetal') : polyCurve(pts);
+  let path: THREE.Curve<THREE.Vector3>;
+  if (m.layer === 'lane' && pts.length === 2) {
+    // A lob: rises about 10 ft above the straight line, then drops onto the landing spot.
+    const a = pts[0], b = pts[1];
+    const mid = a.clone().add(b).multiplyScalar(0.5);
+    const c = mid.clone();
+    c.y = 2 * (Math.max(a.y, b.y) + LOB_RISE) - (a.y + b.y) / 2;
+    path = new THREE.QuadraticBezierCurve3(a, c, b);
+  } else path = m.layer === 'breakout' && pts.length > 2 ? new THREE.CatmullRomCurve3(pts, false, 'centripetal') : polyCurve(pts);
   const radius = m.layer === 'breakout' ? 0.35 : 0.12;
-  g.add(new THREE.Mesh(new THREE.TubeGeometry(path, Math.max(16, pts.length * 24), radius, 8, false), mat));
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(path, Math.max(32, pts.length * 24), radius, 8, false), mat));
+  if (m.layer === 'lane') {
+    // Faint track on the ground under the lob, so you can see where it travels.
+    const ground = pts.map((p) => new THREE.Vector3(p.x, 0.07, p.z));
+    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(ground), new THREE.LineDashedMaterial({ color, dashSize: 1, gapSize: 1, transparent: true, opacity: 0.6 })).computeLineDistances());
+    // Landing spot ring.
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.3, 24), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(pts[1].x, 0.08, pts[1].z);
+    g.add(ring);
+  }
+  // Grab handles: hold a point and drag it to move it.
+  pts.forEach((p, i) => {
+    const h = new THREE.Mesh(new THREE.SphereGeometry(1.1, 10, 8), new THREE.MeshBasicMaterial({ visible: false }));
+    h.position.copy(p);
+    h.userData.handle = { markId: m.id, index: i };
+    g.add(h);
+  });
   // Arrow head at the end and a dot at the start.
   const end = path.getPoint(1);
   const dir = path.getTangent(1).normalize();
@@ -820,9 +842,14 @@ function markObject(m: Mark): THREE.Group {
   dot.position.copy(pts[0]);
   g.add(dot);
   if (m.layer === 'bounce' && pts.length > 2) {
+    // Bounce spot: a white dot with a ring, right where the ball hits.
     const b = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffffff }));
     b.position.copy(pts[1]);
     g.add(b);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.1, 8, 24), new THREE.MeshBasicMaterial({ color }));
+    ring.position.copy(pts[1]);
+    ring.lookAt(pts[0]);
+    g.add(ring);
   }
   if (m.name) {
     const label = textPlane(m.name, layerInfo(m.layer).color, 1.6);
@@ -852,9 +879,10 @@ function disposeTree(o: THREE.Object3D) {
   });
 }
 
-function buildOverlays(zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>): THREE.Group {
+function buildOverlays(zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, show: { zones: boolean; dead: boolean }): THREE.Group {
   const g = new THREE.Group();
   for (const z of zones) {
+    if (!(z.dead ? show.dead : show.zones)) continue;
     const loop = smoothLoop(z.points);
     if (loop.length < 3) continue;
     const shape = new THREE.Shape(loop);
@@ -1245,13 +1273,21 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
   };
 
   let overlays: THREE.Group | null = null;
-  const setOverlays = (zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>) => {
+  const setOverlays = (zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, show = { zones: true, dead: true }) => {
     if (overlays) {
       scene.remove(overlays);
       disposeTree(overlays);
     }
-    overlays = buildOverlays(zones, marks, shown);
+    overlays = buildOverlays(zones, marks, shown, show);
     scene.add(overlays);
+  };
+  const handles = () => {
+    const out: THREE.Object3D[] = [];
+    overlays?.traverse((o) => o.userData.handle && out.push(o));
+    return out;
+  };
+  const setNames = (on: boolean) => {
+    for (const m of bunkerMeshes) for (const c of m.children) if (c.userData.base) c.visible = on;
   };
 
   const setSun = (spot: SunSpot, refreshLight = false) => {
@@ -1277,6 +1313,8 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
     setSun,
     setAir,
     setOverlays,
+    handles,
+    setNames,
     pickables: bunkerMeshes,
     dispose: () => {
       if (overlays) disposeTree(overlays);

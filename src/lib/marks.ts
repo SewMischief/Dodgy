@@ -12,6 +12,22 @@ export const layerShown = (s: Settings, id: MarkLayer) => !!s.layers?.[id];
 
 export const marksOf = (l: Layout) => l.marks ?? [];
 
+/** Shown unless turned off: zones, dead zones and bunker names in the field walks. */
+export const shows = (s: Settings, what: 'zones' | 'dead' | 'names') => s.show?.[what] !== false;
+
+/** Lob arcs rise this far above the straight line between gun and landing (Goldy: always 10 ft for now). */
+export const LOB_RISE = 10;
+export const GUN_HEIGHT = 4;
+
+/** Heights of a mark's points: saved ones, or defaults by layer. */
+export function markHeights(m: Mark): number[] {
+  const n = m.points.length / 2;
+  if (m.heights && m.heights.length === n) return m.heights;
+  if (m.layer === 'breakout') return Array(n).fill(0.35);
+  if (m.layer === 'lane') return Array.from({ length: n }, (_, i) => (i === 0 ? GUN_HEIGHT : 3));
+  return Array(n).fill(GUN_HEIGHT);
+}
+
 /** Turns a finger path into a mark: lanes become straight, the others keep a few corner points. */
 export function pathToMark(layer: MarkLayer, pts: number[], id: string): Mark | null {
   if (pts.length < 4) return null;

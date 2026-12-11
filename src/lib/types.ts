@@ -79,6 +79,8 @@ export interface Mark {
   layer: MarkLayer;
   /** Flat [x1, y1, x2, y2, ...] in feet. Lanes have 2 points; bounce shots and breakouts can have more. */
   points: number[];
+  /** Height in feet of each point (gun, bounce spot on a bunker, landing). Unset = defaults by layer. */
+  heights?: number[];
   name?: string;
 }
 
@@ -132,6 +134,12 @@ export interface Settings {
   sun?: SunSpot;
   /** Sun shadows drawn on the 2D field. */
   sunShadows2d?: boolean;
+  /** What the field walks show besides the mark layers. Unset = shown. */
+  show?: { zones?: boolean; dead?: boolean; names?: boolean };
+  /** 3D player controls: a bar you can drag anywhere, or a bubble that opens. */
+  playerMenu?: 'bar' | 'bubble';
+  /** Where the 3D player bar or bubble sits (px from the left and bottom). */
+  playerMenuPos?: { x: number; y: number };
 }
 
 /** A spot in the sky: direction around the field (0-360, same as the 3D sky) and height above the horizon (degrees). */
