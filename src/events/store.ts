@@ -2,7 +2,7 @@
 import { del, get, set } from 'idb-keyval';
 import type { EventInfo, Layout } from '../lib/types';
 import { saveLayout } from '../lib/store';
-import type { DodgyEvent, EventSummary } from './types';
+import type { DodgyEvent, EventShortcuts, EventSummary } from './types';
 
 export const K_EVENTS = 'events:index';
 export const eventKey = (id: string) => `event:${id}`;
@@ -106,4 +106,21 @@ export async function forgetLayout(layoutId: string): Promise<void> {
   for (const e of await loadAllEvents()) {
     if (e.layoutIds.includes(layoutId)) await saveEvent({ ...e, layoutIds: e.layoutIds.filter((x) => x !== layoutId), updatedAt: Date.now() });
   }
+}
+
+// ---- Shortcuts -----------------------------------------------------------------------------------
+
+export const DEFAULT_SHORTCUTS: EventShortcuts = {
+  openTo: 'home',
+  pins: [],
+  track: { watching: 'both', prefillLineup: true, bigButtons: false },
+  field: { keepAwake: true },
+  offline: {},
+  quickNote: { target: 'team', tagOpponent: true },
+};
+
+/** The live event, if there is one (there's only ever one weekend on at a time). */
+export async function liveEvent(): Promise<DodgyEvent | undefined> {
+  const s = (await listEvents()).find((e) => e.status === 'live');
+  return s ? loadEvent(s.id) : undefined;
 }

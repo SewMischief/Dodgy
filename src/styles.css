@@ -854,3 +854,14 @@ html .v3-top .guide-q { font-size: 26px; }
 @media (max-width: 900px) { .ev-main { grid-template-columns: 1fr; } .ev-dock { grid-template-columns: repeat(3, 1fr); } }
 .ev-games em, .ev-event p em { font-style: normal; font-weight: 800; font-size: 13px; padding: 2px 8px; border-radius: 8px; white-space: nowrap; }
 .ev-event p { margin: 0; }
+.ev-pins { display: flex; gap: 8px; flex-wrap: wrap; }
+.ev-pin { min-height: 48px; }
+.ev-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.ev-layouts { list-style: none; margin: 0; padding: 0; }
+.ev-layouts li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.ev-layouts em { font-style: normal; }
+.event-screen .ev-main { flex: none; }
+.ev-tabs { border-bottom: 1px solid var(--line); padding: 0 4px; }
+.ev-tabs .tab { background: none; border: 0; color: var(--muted); font-size: 16px; font-weight: 700; min-height: 50px; padding: 0 14px; border-bottom: 3px solid transparent; cursor: pointer; font-family: inherit; }
+.ev-tabs .tab.on { color: var(--text); border-bottom-color: var(--accent); }
+.ev-tabs .tab:disabled { opacity: .4; }

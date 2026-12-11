@@ -29,7 +29,8 @@ export type GuidePage =
   | 'match'
   | 'breakout'
   | 'stats'
-  | 'stats-team';
+  | 'stats-team'
+  | 'event';
 
 export type GuideSection = 'home' | 'build' | 'plan' | 'review' | 'track' | 'stats' | 'rules';
 
@@ -105,6 +106,16 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     ],
   },
 
+  event: {
+    section: 'build',
+    title: 'An event',
+    about: 'Everything for one event in one place. Nothing here moves by date.',
+    spots: [
+      ...COMMON,
+      { find: '.ev-tabs', name: 'Tabs', text: 'Overview, Layouts, and Notes are here. Teams, Schedule, Track, and Stats open those screens for this event.' },
+      { find: 'btn:⚡ Shortcuts', name: '⚡ Shortcuts', text: 'Where the app opens while live, keep the screen awake, a field-side theme, and pins on Home.' },
+    ],
+  },
   'build-list': {
     section: 'build',
     title: 'Build › Layouts',

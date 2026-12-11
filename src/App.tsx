@@ -10,6 +10,11 @@ import Home, { type Section } from './components/Home';
 import { savedTrackScreen, type TrackScreen } from './track/screen';
 import { GoHomeContext } from './components/HomeButton';
 import { upgradeScreen } from './lib/renames';
+import { DEFAULT_SHORTCUTS, liveEvent } from './events/store';
+import type { DodgyEvent } from './events/types';
+
+// Read before the app writes its first screen: empty means the app started fresh (not a reload).
+const START_LAST = sessionStorage.getItem('dodgy:lastScreen');
 
 // Each section loads when it's first opened, so the app starts quicker.
 const LayoutsScreen = lazy(() => import('./components/LayoutsScreen'));
@@ -20,6 +25,7 @@ const RostersScreen = lazy(() => import('./track/RostersScreen'));
 const TeamsScreen = lazy(() => import('./track/TeamsScreen'));
 const HomeTileScreen = lazy(() => import('./components/HomeTile'));
 const TrackApp = lazy(() => import('./track/TrackApp'));
+const EventScreen = lazy(() => import('./components/EventScreen'));
 
 type Screen =
   | { name: 'home' }
@@ -30,11 +36,13 @@ type Screen =
   | { name: 'rules' }
   | { name: 'rosters' }
   | { name: 'hometile' }
-  | { name: 'teams'; team?: string };
+  | { name: 'teams'; team?: string }
+  | { name: 'event'; id: string };
 
 export default function App() {
   const [library, setLibrary] = useState<BunkerType[] | null>(null);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [live, setLive] = useState<DodgyEvent | null>(null);
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
 
   useEffect(() => {
@@ -125,9 +133,20 @@ export default function App() {
       setSettings(s);
       setLibrary(lib);
       void requestPersistence();
-      const last = sessionStorage.getItem('dodgy:lastScreen');
+      const last = START_LAST;
+      const live = await liveEvent().catch(() => undefined);
+      setLive(live ?? null);
       // Match tracking reopens exactly where it was, even after Safari was closed.
       if (savedTrackScreen()) setScreen({ name: 'track' });
+      // A fresh start while an event is live opens where its shortcuts say (the house button still goes Home).
+      else if (!last && live) {
+        const to = { ...DEFAULT_SHORTCUTS, ...live.shortcuts }.openTo;
+        const main = live.layoutIds[0];
+        if (to === 'event') setScreen({ name: 'event', id: live.id });
+        else if (to === 'track-next') setScreen({ name: 'track', start: live.tournamentId ? { name: 'tour', id: live.tournamentId } : { name: 'home' }, title: 'Track' });
+        else if (to === 'walk3d' && main) setScreen({ name: 'editor', id: main, walk: true, review: true, from: 'review' });
+        else if (to === 'schedule') setScreen({ name: 'track', start: { name: 'stats', tab: 'schedule', tourId: live.tournamentId }, title: 'Stats' });
+      }
       else if (last) {
         try {
           // Older saves may use Study (now Review) and Track's old page names.
@@ -146,6 +165,27 @@ export default function App() {
     sessionStorage.setItem('dodgy:lastScreen', JSON.stringify(screen));
   }, [screen]);
 
+  // The live event can change on Home or an event page: check again whenever the screen changes (one small read).
+  useEffect(() => {
+    void liveEvent().then((e) => setLive(e ?? null)).catch(() => {});
+  }, [screen]);
+
+  // Keep the screen awake while an event is live (Screen Wake Lock, Safari 16.4 and later).
+  const awake = !!live && { ...DEFAULT_SHORTCUTS.field, ...live.shortcuts?.field }.keepAwake;
+  useEffect(() => {
+    if (!awake || !('wakeLock' in navigator)) return;
+    let lock: WakeLockSentinel | null = null;
+    const ask = () => {
+      if (document.visibilityState === 'visible') void navigator.wakeLock.request('screen').then((l) => (lock = l)).catch(() => {});
+    };
+    ask();
+    document.addEventListener('visibilitychange', ask);
+    return () => {
+      document.removeEventListener('visibilitychange', ask);
+      void lock?.release().catch(() => {});
+    };
+  }, [awake]);
+
   const updateSettings = (patch: Partial<Settings>) => {
     setSettings((prev) => {
       const next = { ...prev, ...patch };
@@ -162,7 +202,8 @@ export default function App() {
   // Bunker colors: the body and the tops/ends can be changed, but each stays in its place.
   setPalette(settings.bodyColor, settings.capColor);
   // View style: visual only.
-  setLook(settings.viewStyle);
+  // A live event can switch to a field-side theme; the user's own theme comes back when it isn't live.
+  setLook(live?.shortcuts?.field?.sunTheme ?? settings.viewStyle);
 
   if (!library) return <div className="loading"><img className="brand-logo" src={import.meta.env.BASE_URL + 'app-icon.svg'} alt="Dodgy" width={96} height={96} style={{ margin: '0 auto' }} />Loading…</div>;
 
@@ -236,6 +277,18 @@ export default function App() {
       />
     );
   }
+  if (screen.name === 'event') {
+    return (
+      <EventScreen
+        eventId={screen.id}
+        onLayout={(id, mode) => setScreen({ name: 'editor', id, walk: mode !== 'build', review: mode === 'review', from: mode })}
+        onTrack={(tourId) => setScreen({ name: 'track', start: tourId ? { name: 'tour', id: tourId } : { name: 'home' }, title: 'Track' })}
+        onStats={(tourId, tab) => setScreen({ name: 'track', start: { name: 'stats', tab: tab === 'teams' ? 'teams' : tab, tourId }, title: 'Stats' })}
+        onRosters={() => setScreen({ name: 'rosters' })}
+        onBuild={() => setScreen({ name: 'layouts', mode: 'build' })}
+      />
+    );
+  }
   if (screen.name === 'rosters') {
     return <RostersScreen onBack={() => setScreen({ name: 'layouts', mode: 'build' })} onTeamPage={(team) => setScreen({ name: 'teams', team })} />;
   }
@@ -255,6 +308,8 @@ export default function App() {
         onTrack: (tourId) => setScreen({ name: 'track', start: tourId ? { name: 'tour', id: tourId } : { name: 'home' }, title: 'Track' }),
         onTeam: (key) => setScreen({ name: 'track', start: { name: 'team', team: key }, title: 'Stats' }),
         onBuild: () => setScreen({ name: 'layouts', mode: 'build' }),
+        onEvent: (id) => setScreen({ name: 'event', id }),
+        onStats: (tourId, tab) => setScreen({ name: 'track', start: { name: 'stats', tab, tourId }, title: 'Stats' }),
       }} />
   );
   }
