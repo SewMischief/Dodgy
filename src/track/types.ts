@@ -7,10 +7,18 @@ export type TeamKey = 'A' | 'B';
 export type Phase = 0 | 1 | 2;
 export const PHASES = ['Breakout', 'Mid game', 'Close-out'] as const;
 
+export const POSITIONS = ['Snake', 'Dorito', 'Center', 'Back'] as const;
+
 export interface Player {
   id: string;
   number: string;
   name: string;
+  /** Set up in Build › Rosters (all optional, older files don't have them). */
+  position?: string;
+  hand?: 'L' | 'R';
+  notes?: string;
+  /** Small photo (data URL), picked from the iPad's camera or Photos. */
+  photo?: string;
 }
 
 export interface Team {
@@ -19,6 +27,17 @@ export interface Team {
   /** Our own team (Seattle Uprising). */
   ours?: boolean;
   players: Player[];
+  home?: string;
+  coaches?: string[];
+  staff?: string[];
+}
+
+/** A group of teams: a prelim bracket (A, B, C…) or a Sunday playoff round. */
+export interface Bracket {
+  id: string;
+  name: string;
+  kind: 'prelim' | 'sunday';
+  teamIds: string[];
 }
 
 export interface StaffMember {
@@ -31,7 +50,10 @@ export interface Tournament {
   id: string;
   name: string;
   layoutId?: string;
+  /** e.g. Pro X-Ball. */
+  division?: string;
   teams: Team[];
+  brackets?: Bracket[];
   createdAt: number;
   updatedAt: number;
 }

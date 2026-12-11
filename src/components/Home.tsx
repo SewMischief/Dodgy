@@ -6,7 +6,7 @@ import { homeIconSvg, type HomeIcon } from '../lib/homeIcons';
 export type Section = 'build' | 'study' | 'play' | 'scout' | 'stats';
 
 const TILES: { id: Section; icon: HomeIcon; title: string; sub: string}[] = [
-  { id: 'build', icon: 'build', title: 'Build', sub: 'Layouts and bunker library' },
+  { id: 'build', icon: 'build', title: 'Build', sub: 'Layouts, rosters, bunker library' },
   { id: 'study', icon: 'study', title: 'Study', sub: 'Lanes, bounces, 3D walk' },
   { id: 'scout', icon: 'scout', title: 'Scout', sub: 'Track us and other teams, live' },
   { id: 'stats', icon: 'stats', title: 'Stats', sub: 'Heat maps, K/D, % points played' },
