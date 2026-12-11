@@ -4,7 +4,7 @@ import type { ViewStyle } from './types';
  * Themes change only how things look: colors, light, sky, grass, scenery and buttons.
  * Bunker shapes, sizes and places are the same in every theme.
  */
-export type Scenery = 'none' | 'meadow' | 'forest' | 'beach' | 'candy';
+export type Scenery = 'none' | 'meadow' | 'forest' | 'beach' | 'desert';
 
 export interface Look {
   id: ViewStyle;
@@ -309,59 +309,60 @@ export const LOOKS: Look[] = [
   },
   {
     ...STANDARD,
-    id: 'candy',
-    name: 'Candy',
-    icon: '🍬',
-    blurb: 'Bubbly and bright: pinks, lilacs and cotton candy trees.',
-    body: '#ff5fa2',
-    cap: '#8a7dff',
+    id: 'desert',
+    name: 'Desert',
+    icon: '🌵',
+    blurb: 'Warm red rock and sage: mesas, cacti and a big open sky.',
+    body: '#d9643a',
+    cap: '#2f8f8a',
     cartoon: true,
-    family: ['#ff5fa2', '#ff9f43', '#ffd93d', '#8a7dff', '#4ad6c4', '#ff7eb6'],
-    ink: '#4a2050',
-    field2d: '#7ccf8e',
-    around2d: '#fde4f2',
-    grid2d: '#ffffff70',
-    line2d: '#ffffff',
-    label2d: '#a0508a',
-    bunkerStroke2d: '#4a2050',
-    sunElevation: 35,
-    sunAzimuth: 220,
-    sunColor: 0xfff0f8,
-    sunIntensity: 2.2,
-    hemiSky: 0xffe6f6,
-    hemiGround: 0x9ad6a8,
-    hemiIntensity: 0.9,
-    turbidity: 3,
-    rayleigh: 3.5,
-    mie: 0.01,
-    envIntensity: 0.45,
-    exposure: 0.85,
-    fog: 0xf6d6f0,
-    fogNear: 180,
-    fogFar: 1000,
+    family: ['#e07a4f', '#c95b3c', '#e8a95b', '#d98c6a', '#6fa58a', '#3f9e9a'],
+    ink: '#3b2418',
+    field2d: '#78a862',
+    around2d: '#ecd3ae',
+    grid2d: '#ffffff60',
+    line2d: '#fff8ec',
+    label2d: '#8a5a3a',
+    bunkerStroke2d: '#3b2418',
+    sunElevation: 30,
+    sunAzimuth: 235,
+    sunColor: 0xffdcaa,
+    sunIntensity: 2.8,
+    hemiSky: 0xffead2,
+    hemiGround: 0xc69a6a,
+    hemiIntensity: 0.65,
+    turbidity: 4,
+    rayleigh: 1.3,
+    mie: 0.008,
+    envIntensity: 0.38,
+    exposure: 0.82,
+    fog: 0xf2d9b8,
+    fogNear: 260,
+    fogFar: 1500,
     shadows: true,
-    turf: '#6cc47e',
-    outerTurf: 0xf5d9ec,
-    stripe: 0.08,
-    grain: 10,
-    lineColor: 'rgba(255,255,255,0.95)',
+    turf: '#5f9a55',
+    outerTurf: 0xe6c79a,
+    stripe: 0.06,
+    grain: 14,
+    lineColor: 'rgba(255,248,236,0.9)',
     numberFont: ROUNDED,
-    roughness: 0.25,
-    clearcoat: 0.6,
-    envMap: 1.5,
-    walls: 0xffd6ec,
-    boards: 0xb8a8ff,
-    netColor: 0xd070b0,
-    poleColor: 0xffffff,
-    scenery: 'candy',
+    roughness: 0.38,
+    clearcoat: 0.3,
+    envMap: 1.3,
+    walls: 0xf1dcc0,
+    boards: 0xc95b3c,
+    netColor: 0x6b4a36,
+    poleColor: 0xd9bf98,
+    scenery: 'desert',
   },
 ];
 
 export let look: Look = LOOKS[0];
 
-const LIGHT: string[] = ['cozy', 'chill', 'beach', 'candy'];
+const LIGHT: string[] = ['cozy', 'chill', 'beach', 'desert'];
 
-export const lookById = (id: string | undefined) => LOOKS.find((l) => l.id === id) ?? LOOKS[0];
+/** Candy was replaced by Desert (Dec 11): old picks open as Desert. */
+export const lookById = (id: string | undefined) => LOOKS.find((l) => l.id === (id === 'candy' ? 'desert' : id)) ?? LOOKS[0];
 
 export function setLook(id: string | undefined) {
   look = lookById(id);

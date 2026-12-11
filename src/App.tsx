@@ -12,7 +12,7 @@ import LibraryScreen from './components/LibraryScreen';
 import RulesScreen from './components/RulesScreen';
 import TrackApp, { savedTrackScreen } from './track/TrackApp';
 
-type Screen = { name: 'home' } | { name: 'editor'; id: string } | { name: 'library' } | { name: 'track' } | { name: 'rules' };
+type Screen = { name: 'home' } | { name: 'editor'; id: string; walk?: boolean } | { name: 'library' } | { name: 'track' } | { name: 'rules' };
 
 export default function App() {
   const [library, setLibrary] = useState<BunkerType[] | null>(null);
@@ -27,6 +27,12 @@ export default function App() {
       if (!s.seeded?.includes('worldcup-2021')) {
         await seedWorldCup();
         s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup', 'worldcup-cans', 'worldcup-2021'] };
+        void saveSettings(s);
+      }
+      // Candy was replaced by Desert: switch to it, with Desert's bunker colors.
+      if (s.viewStyle === ('candy' as string)) {
+        const d = lookById('desert');
+        s = { ...s, viewStyle: d.id, bodyColor: d.body, capColor: d.cap };
         void saveSettings(s);
       }
       setSettings(s);
@@ -87,6 +93,8 @@ export default function App() {
       <Editor
         key={screen.id}
         layoutId={screen.id}
+        walk={screen.walk}
+        onSection={(walk) => setScreen({ name: 'editor', id: screen.id, walk })}
         library={lib}
         settings={settings}
         onSettings={updateSettings}

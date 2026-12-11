@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { BunkerType, Layout, Mark, MarkLayer, Settings } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { buildFieldScene, toWorld } from '../lib/scene3d';
+import SunPanel, { sunOf } from './SunPanel';
 import { makeSolids, pushOut } from '../lib/collide';
 import { POSE_CYCLE, POSE_NAME, disposeFigure, eyeFor, makeFigure, type Pose } from '../lib/figure3d';
 import { footprintRadius, palette, typeById } from '../lib/library';
@@ -39,7 +40,9 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   const stickRef = useRef<HTMLDivElement>(null);
   // Every visit starts at standing eye height.
   const [eye, setEye] = useState(() => eyeFor(settings.personHeight, 'standing'));
-  const [shadows, setShadows] = useState(look.shadows || settings.shadows);
+  // A sun placed by hand means you want to see shadows.
+  const [shadows, setShadows] = useState(look.shadows || settings.shadows || !!settings.sun);
+  const [sunOpen, setSunOpen] = useState(false);
   const [stick, setStick] = useState({ x: 0, y: 0 });
   const [error, setError] = useState('');
 
@@ -176,9 +179,9 @@ export default function View3D({ layout, library, start, settings, onSettings, o
 
     const camera = new THREE.PerspectiveCamera(BASE_FOV, 1, 0.1, 5000);
     camera.rotation.order = 'YXZ';
-    const world = buildFieldScene(layout, library, renderer);
+    const world = buildFieldScene(layout, library, renderer, settings.sun);
     const solids = makeSolids(layout.bunkers, library);
-    world.setShadows(look.shadows || settings.shadows, renderer);
+    world.setShadows(look.shadows || settings.shadows || !!settings.sun, renderer);
     shadowFn.current = (on) => world.setShadows(on, renderer);
     sceneRef.current = world.scene;
     worldRef.current = world;
@@ -577,6 +580,21 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     changeEye(stops.find((v) => v < from - 0.15) ?? stops[2]);
   };
 
+  // Move the sun as it is dragged; re-light the bunkers from the new sky once it settles.
+  const sunKey = settings.sun ? `${settings.sun.az},${settings.sun.el}` : 'theme';
+  const firstSun = useRef(true);
+  useEffect(() => {
+    if (firstSun.current) {
+      firstSun.current = false;
+      return;
+    }
+    const spot = sunOf(settings.sun);
+    worldRef.current?.setSun(spot);
+    const h = window.setTimeout(() => worldRef.current?.setSun(spot, true), 350);
+    return () => window.clearTimeout(h);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sunKey]);
+
   return (
     <div className="view3d">
       <div ref={hostRef} className="view3d-canvas" />
@@ -600,6 +618,19 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         <PageTools page="3d" compact />
         <button className="btn" onClick={takePicture}>
           Picture
+        </button>
+        <button
+          className={'btn toggle' + (sunOpen ? ' on' : '')}
+          onClick={() => {
+            if (!sunOpen && !shadows) {
+              setShadows(true);
+              shadowFn.current(true);
+            }
+            setSunOpen(!sunOpen);
+          }}
+        >
+          <span className="dot" />
+          ☀️ Sun
         </button>
         <button
           className={'btn toggle' + (shadows ? ' on' : '')}
@@ -649,6 +680,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         </button>
       )}
       <canvas ref={miniRef} className="minimap" />
+      {sunOpen && <SunPanel spot={settings.sun} onChange={(sun) => onSettings({ sun })} onClose={() => setSunOpen(false)} />}
       <div className="v3-panel">
         <div className="v3-row">
           <span className="v3-label">Player</span>

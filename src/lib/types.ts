@@ -107,7 +107,7 @@ export interface Layout {
   air?: number;
 }
 
-export type ViewStyle = 'standard' | 'cozy' | 'woodsy' | 'chill' | 'beach' | 'candy';
+export type ViewStyle = 'standard' | 'cozy' | 'woodsy' | 'chill' | 'beach' | 'desert';
 
 export interface Settings {
   /** How the whole app looks. Visual only: shapes and functions are the same in every style. */
@@ -128,6 +128,16 @@ export interface Settings {
   personHeight: number;
   /** Which field walk layers are shown. A layer can only be edited while it is shown. */
   layers?: Partial<Record<MarkLayer, boolean>>;
+  /** Where the sun sits, placed by hand. Unset = the theme's own sun. */
+  sun?: SunSpot;
+  /** Sun shadows drawn on the 2D field. */
+  sunShadows2d?: boolean;
+}
+
+/** A spot in the sky: direction around the field (0-360, same as the 3D sky) and height above the horizon (degrees). */
+export interface SunSpot {
+  az: number;
+  el: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
