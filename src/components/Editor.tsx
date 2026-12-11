@@ -295,6 +295,17 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     setMenu(null);
   };
 
+  // Zones and dead zones are Plan layers too.
+  const startZone = (kind: 'zone' | 'dead') => {
+    const key = kind === 'dead' ? 'dead' : 'zones';
+    if (!shows(settings, key)) onSettings({ show: { ...settings.show, [key]: true } });
+    setNaming(false);
+    setZoneKind(kind);
+    setMode('zone');
+    setSelected(null);
+    setMenu(null);
+  };
+
   const startNaming = () => {
     if (!shows(settings, 'names')) onSettings({ show: { ...settings.show, names: true } });
     setMode('edit');
@@ -471,10 +482,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               <Toggle on={!!sight} label="Sightlines" onClick={() => setSight(sight ? null : { x: 22, y: 60 })} />
               <Toggle on={sunOpen || !!settings.sunShadows2d} label="☀️ Sun" onClick={() => setSunOpen(!sunOpen)} />
               <Toggle
-                on={mode === 'mark' || naming || LAYERS.some((x) => layerShown(settings, x.id)) || shows(settings, 'names')}
-                label={mode === 'mark' || naming ? 'Done' : 'Layers'}
+                on={mode !== 'edit' || naming || shows(settings, 'zones') || shows(settings, 'dead') || LAYERS.some((x) => layerShown(settings, x.id)) || shows(settings, 'names')}
+                label={mode !== 'edit' || naming ? 'Done' : 'Layers'}
                 onClick={() => {
-                  if (mode === 'mark' || naming) {
+                  if (mode !== 'edit' || naming) {
                     setMode('edit');
                     setNaming(false);
                     setSelected(null);
@@ -497,8 +508,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                   }
                 }}
               />
-              <Toggle on={mode === 'zone' && zoneKind === 'zone'} label="Zone" onClick={() => { const on = mode === 'zone' && zoneKind === 'zone'; setZoneKind('zone'); setMode(on ? 'edit' : 'zone'); setSelected(null); }} />
-              <Toggle on={mode === 'zone' && zoneKind === 'dead'} label="Dead zone" onClick={() => { const on = mode === 'zone' && zoneKind === 'dead'; setZoneKind('dead'); setMode(on ? 'edit' : 'zone'); setSelected(null); }} />
               {countable.length > 0 && (
                 <span className={'set-chip' + (allSet ? ' done' : '')}>{allSet ? '✓ All set' : `${setCount} of ${countable.length} set`}</span>
               )}
@@ -542,13 +551,14 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             locked={inWalk}
             build={!inWalk}
             tapBunkers={inWalk && !study && naming}
+            zonesEditable={inWalk && !study && !naming}
             sun={inWalk && settings.sunShadows2d ? sunOf(settings.sun) : null}
             backdrop={inWalk ? null : layout.backdrop}
             backdropImg={photoImg}
             adjustPhoto={adjustingPhoto}
             onBackdropChange={(patch) => changeBackdrop(patch)}
             onSightMove={(x, y) => setSight({ x, y })}
-            onSelect={(sel) => setSelected(study || (inWalk && sel && sel.kind !== 'mark' && !(naming && sel.kind === 'bunker')) ? null : sel)}
+            onSelect={(sel) => setSelected(study || (inWalk && sel && sel.kind !== 'mark' && sel.kind !== 'zone' && !(naming && sel.kind === 'bunker')) ? null : sel)}
             onBunkerChange={onBunkerChange}
             onZoneMove={onZoneMove}
             onZoneDrawn={(points) => setPrompt({ kind: 'zoneName', points })}
@@ -589,7 +599,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           )}
           {inWalk && !study && (
             <div className="draw-bar" aria-label="Draw on the field">
-              {mode === 'mark' || naming ? (
+              {mode !== 'edit' || naming ? (
                 <>
                   <button className="btn primary" onClick={() => { setMode('edit'); setNaming(false); setSelected(null); }}>✓ Done</button>
                   {naming && <span className="muted small draw-tip">Tap a bunker to name it</span>}
@@ -601,6 +611,12 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                       <span className="swatch on" style={{ background: x.color }} />+ {x.one.replace('Shooting lane', 'Lane').replace('Bounce shot', 'Bounce')}
                     </button>
                   ))}
+                  <button className="btn draw-btn" onClick={() => startZone('zone')}>
+                    <span className="swatch on" style={{ background: SHOW_SWATCH.zones }} />+ Zone
+                  </button>
+                  <button className="btn draw-btn" onClick={() => startZone('dead')}>
+                    <span className="swatch on" style={{ background: SHOW_SWATCH.dead }} />+ Dead zone
+                  </button>
                   <button className="btn draw-btn" onClick={startNaming}>
                     <span className="swatch on" style={{ background: SHOW_SWATCH.names }} />+ Names
                   </button>
@@ -725,7 +741,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             </div>
           )}
 
-          {!inWalk && selZone && (
+          {inWalk && !study && selZone && (
             <div className="inspector">
               <div className="row gap-s wrap">
                 <strong className="zone-name">{selZone.name}</strong>
@@ -884,11 +900,9 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                   <span className="swatch on" style={{ background: color }} />
                   <span className="layer-name">{name}</span>
                   <Toggle on={on} label={on ? 'Shown' : 'Hidden'} onClick={() => onSettings({ show: { ...settings.show, [k]: !on } })} />
-                  {k === 'names' && (
-                    <button className="btn primary" disabled={!on} onClick={startNaming}>
-                      Name
-                    </button>
-                  )}
+                  <button className="btn primary" disabled={!on} onClick={() => (k === 'names' ? startNaming() : startZone(k === 'dead' ? 'dead' : 'zone'))}>
+                    {k === 'names' ? 'Name' : 'Draw'}
+                  </button>
                 </div>
               );
             })}
