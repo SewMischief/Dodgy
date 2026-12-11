@@ -89,7 +89,9 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
 
   const save = async (e: DodgyEvent) => {
     const next = { ...e, updatedAt: Date.now() };
+    const before = (await loadEvent(e.id))?.status;
     await saveEvent(next);
+    if (before !== next.status) await (await import('../archive/store')).statusChanged(next.id, before, next.status);
     setCur(next);
     setList(await listEvents());
   };

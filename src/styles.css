@@ -848,7 +848,7 @@ html .v3-top .guide-q { font-size: 26px; }
 .ev-games li b { flex: 1; }
 .ev-games em { font-style: normal; }
 .ev-none { text-align: center; padding: 40px 20px; display: grid; gap: 10px; justify-items: center; }
-.ev-dock { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-top: 14px; }
+.ev-dock { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; margin-top: 14px; }
 .ev-dock-btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 64px; font-size: 18px; }
 .ev-dock-btn .menu-icon { width: 40px; height: 40px; }
 @media (max-width: 900px) { .ev-main { grid-template-columns: 1fr; } .ev-dock { grid-template-columns: repeat(3, 1fr); } }
@@ -995,3 +995,15 @@ html .v3-top .guide-q { font-size: 26px; }
 .stick.sprinting { border-color: #ffd84a; box-shadow: 0 0 0 2px #ffd84a, 0 0 22px #ffd84a88; }
 .stick.sprinting .stick-knob { background: #ffd84a; }
 .stick-label { white-space: nowrap; }
+
+/* ---- Archive (Phase 6) ---- */
+.ev-dock-btn { padding-left: 6px; padding-right: 6px; }
+.arc-body { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; align-items: start; }
+.lib-row.on { background: var(--panel-2); box-shadow: inset 3px 0 0 var(--sel-blue); }
+.arc-thumb { width: 100%; height: auto; aspect-ratio: 150 / 120; border-radius: 10px; display: block; }
+.arc-nofield { display: grid; place-items: center; border: 1px dashed var(--line); aspect-ratio: auto; height: 120px; }
+.arc-kept { list-style: none; margin: 0; padding: 0; }
+.arc-kept li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.arc-notes { white-space: pre-line; font-size: 14px; }
+.arc-msg { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: var(--panel-2); }
+@media (max-width: 900px) { .arc-body { grid-template-columns: 1fr; } }

@@ -14,7 +14,7 @@ import type { EventHomeProps } from './EventHome';
 
 const EventHome = lazy(() => import('./EventHome'));
 
-export type Section = 'build' | 'plan' | 'review' | 'play' | 'scout' | 'stats' | 'library';
+export type Section = 'build' | 'plan' | 'review' | 'play' | 'scout' | 'stats' | 'library' | 'archive';
 
 const TILES: { id: Section; icon: HomeIcon; title: string; sub: string}[] = [
   { id: 'build', icon: 'build', title: 'Build', sub: 'Layouts, rosters, teams, bunkers' },
@@ -23,6 +23,7 @@ const TILES: { id: Section; icon: HomeIcon; title: string; sub: string}[] = [
   { id: 'scout', icon: 'scout', title: 'Track', sub: 'Track us and other teams, live' },
   { id: 'stats', icon: 'stats', title: 'Stats', sub: 'Heat maps, K/D, % points played' },
   { id: 'library', icon: 'library', title: 'Library', sub: 'Teams, rosters, kits, staff, templates' },
+  { id: 'archive', icon: 'archive', title: 'Archive', sub: 'Closed events, packed small' },
 ];
 
 

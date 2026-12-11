@@ -6,9 +6,10 @@ import { palette } from '../lib/library';
 const MARK = { lane: '#ffd24a', bounce: '#5ad1ff', breakout: '#ff7ad9' } as const;
 
 /** A small top-down picture of a field: drawn, not stored, so it costs no space. */
-export default function FieldThumb({ id, className }: { id: string; className?: string }) {
-  const [l, setL] = useState<Layout | null>(null);
-  useEffect(() => void loadLayout(id).then((x) => setL(x ?? null)), [id]);
+export default function FieldThumb({ id, className, layout }: { id: string; className?: string; layout?: Layout }) {
+  const [loaded, setL] = useState<Layout | null>(null);
+  useEffect(() => { if (!layout) void loadLayout(id).then((x) => setL(x ?? null)); }, [id, layout]);
+  const l = layout ?? loaded;
   return (
     <svg className={'field-thumb ' + (className ?? '')} viewBox={`0 0 ${FIELD_LENGTH} ${FIELD_WIDTH}`} preserveAspectRatio="xMidYMid meet" aria-hidden>
       <rect width={FIELD_LENGTH} height={FIELD_WIDTH} fill="#4f7a3e" />

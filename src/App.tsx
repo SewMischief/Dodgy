@@ -28,6 +28,7 @@ const TrackApp = lazy(() => import('./track/TrackApp'));
 const EventScreen = lazy(() => import('./components/EventScreen'));
 const SandboxScreen = lazy(() => import('./sandbox/SandboxScreen'));
 const LibraryHome = lazy(() => import('./library/LibraryHome'));
+const ArchiveScreen = lazy(() => import('./archive/ArchiveScreen'));
 
 type Screen =
   | { name: 'home' }
@@ -35,6 +36,7 @@ type Screen =
   | { name: 'editor'; id: string; walk?: boolean; review?: boolean; from?: 'build' | 'plan' | 'review' }
   | { name: 'library'; from?: 'libhome' }
   | { name: 'libhome' }
+  | { name: 'archive' }
   | { name: 'track'; start?: TrackScreen; title?: string }
   | { name: 'rules' }
   | { name: 'rosters' }
@@ -279,6 +281,7 @@ export default function App() {
     // Play (our practice and games) and Scouting (other teams) both use match tracking.
     else if (s === 'play') setScreen({ name: 'track', start: { name: 'home' }, title: 'Play' });
     else if (s === 'library') setScreen({ name: 'libhome' });
+    else if (s === 'archive') setScreen({ name: 'archive' });
     else if (s === 'scout') setScreen({ name: 'track', start: { name: 'home' }, title: 'Track' });
     else setScreen({ name: 'track', start: { name: 'stats' }, title: 'Stats' });
   }
@@ -306,6 +309,9 @@ export default function App() {
   }
   if (screen.name === 'library') {
     return <LibraryScreen library={lib} onChange={updateLibrary} onBack={() => setScreen(screen.from ? { name: screen.from } : { name: 'layouts', mode: 'build' })} />;
+  }
+  if (screen.name === 'archive') {
+    return <ArchiveScreen onEvent={(id) => setScreen({ name: 'event', id })} />;
   }
   if (screen.name === 'libhome') {
     return <LibraryHome bunkers={lib} onBunkers={() => setScreen({ name: 'library', from: 'libhome' })} onRules={() => setScreen({ name: 'rules' })} onTeamPage={(team) => setScreen({ name: 'teams', team })} />;

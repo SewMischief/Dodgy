@@ -3,7 +3,7 @@
  * (soft paper, the theme's bunker colors). Dark themes get a colored border so the icon
  * stands out from the background.
  */
-export type HomeIcon = 'build' | 'review' | 'play' | 'scout' | 'stats' | 'sandbox' | 'library';
+export type HomeIcon = 'build' | 'review' | 'play' | 'scout' | 'stats' | 'sandbox' | 'library' | 'archive';
 
 type Pal = {
   line: string; frame?: string; paper: string; grid: string; tri: string; triLine?: string;
@@ -33,6 +33,10 @@ const ICONS: Record<HomeIcon, (k: Pal) => string> = {
  <rect x=56 y=28 width=14 height=54 rx=3 fill="${k.third}" stroke="${k.thirdLine}" stroke-width=4 />
  <g transform="rotate(18 78 82)"><rect x=72 y=30 width=13 height=52 rx=3 fill="${k.tri}" stroke="${k.triLine||k.line}" stroke-width=4 /></g>
  <path d="M6 84h88" stroke="${k.line}" stroke-width=6 />`),
+ // Archive: a storage box with a lid and a label, a field sheet peeking out.
+ archive: (k) => svg(`<rect x=22 y=14 width=48 height=30 rx=3 fill="${k.paper}" stroke="${k.frame||k.line}" stroke-width=4 transform="rotate(-8 46 29)"/><path d="M30 22h26M30 30h18" stroke="${k.grid}" stroke-width=3 transform="rotate(-8 46 29)"/>
+ <rect x=10 y=36 width=80 height=14 rx=4 fill="${k.tri}" stroke="${k.triLine||k.line}" stroke-width=4 /><path d="M16 50v30q0 6 6 6h56q6 0 6-6V50" fill="${k.ruler}" stroke="${k.rulerLine||k.line}" stroke-width=4 />
+ <rect x=38 y=60 width=24 height=12 rx=3 fill="#fff" stroke="${k.canLine}" stroke-width=3.5 />`),
  build: (k) => {const L=k.line,t=Array.from({length:10},(_,i)=>`M${-32+6*(i+1)} -5.5v${i%2?4:6}`).join('');return svg(`${G(k)}${grid(k)}
  <path d="M18 82V44l38 38z" fill="${k.tri}" stroke="${k.triLine||L}"/><path d="M26 74V62l12 12z" stroke="${k.triLine||L}"/>
  <rect x=22 y=16 width=14 height=22 rx=5 fill="${k.can}" stroke="${k.canLine}"/><path d="M23 22c3-4 9-4 12 0" stroke="${k.cap}" stroke-width=4 />
