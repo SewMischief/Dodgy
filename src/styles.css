@@ -786,3 +786,43 @@ html .stick-knob::after { content: none !important; }
 .theme-sq.on { outline: 3px solid var(--sel-blue); outline-offset: 2px; box-shadow: 0 0 14px #3fa2ffaa; }
 .theme-sq-icon { font-size: 24px; line-height: 1; margin-bottom: 4px; filter: drop-shadow(0 1px 2px #0008); }
 .theme-sq-name { width: 100%; background: rgba(0, 0, 0, .45); color: #fff; font-size: 10.5px; font-weight: 800; padding: 3px 0; text-align: center; }
+/* ---- Home: six tiles in a 3 by 2 grid; the sixth is our schedule ---- */
+.menu-main.six { grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; }
+.menu-main.six .menu-icon { width: 110px; height: 110px; }
+.schedule-tile { align-items: stretch !important; justify-content: flex-start !important; text-align: left; padding: 18px 20px !important; gap: 6px !important; }
+.qi-head { font-size: 13px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+.qi-tour { font-family: var(--head-font); font-size: 22px; font-weight: 600; }
+.qi-empty { font-size: 15px; color: var(--muted); line-height: 1.4; }
+.qi-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-top: 1px solid var(--line); padding-top: 6px; }
+.qi-row > span { font-size: 13px; color: var(--muted); }
+.qi-row b { font-size: 15px; text-align: right; }
+.qi-row em { font-style: normal; margin-left: 6px; font-size: 13px; padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
+.qi-w { background: #2e7d4f; color: #fff; }
+.qi-l { background: #7d2e35; color: #fff; }
+.qi-next { background: var(--accent); color: #fff; }
+.qi-more { margin-top: auto; font-size: 13px; color: var(--muted); text-align: right; }
+@media (max-width: 900px) { .menu-main.six { grid-template-columns: 1fr 1fr; grid-template-rows: none; } }
+.qi-part { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+.qi-sub { font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.qi-note { border-top: 1px solid var(--line); padding-top: 6px; font-size: 15px; line-height: 1.35; white-space: pre-wrap; }
+
+/* ---- Build › Home tile ---- */
+.hometile-page { display: flex; flex-direction: column; height: 100%; }
+.hometile-page h1 { font-size: 22px; margin: 0; }
+.ht-body { flex: 1; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; padding: 16px 20px 40px; align-items: start; }
+.ht-form { display: flex; flex-direction: column; gap: 14px; }
+.ht-form > p { margin: 0; }
+.ht-field { display: flex; flex-direction: column; gap: 6px; }
+.ht-field .ro-sec { margin: 0; }
+.ht-field .text-input { width: 100%; box-sizing: border-box; min-height: 48px; font-size: 16px; }
+.ht-part { display: flex; align-items: center; gap: 6px; }
+.ht-part:not(.shown) { opacity: .7; }
+.ht-preview { position: sticky; top: 0; display: flex; flex-direction: column; gap: 8px; }
+.ht-tile { min-height: 420px; cursor: default; }
+@media (max-width: 900px) { .ht-body { grid-template-columns: 1fr; } .ht-preview { position: static; order: -1; } .ht-tile { min-height: 0; } }
+.qi-big { font-family: var(--head-font); font-size: 64px; font-weight: 700; line-height: 1; margin: 10px 0 6px; display: flex; flex-direction: column; }
+.qi-big small { font-family: var(--font); font-size: 13px; font-weight: 600; color: var(--muted); margin-top: 4px; }
+.qi-big-game { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.qi-big-game b { font-family: var(--head-font); font-size: 30px; line-height: 1.1; }
+.qi-big-game span { font-size: 16px; color: var(--muted); }
+.qi-note.big { border: none; font-size: 22px; font-weight: 600; }

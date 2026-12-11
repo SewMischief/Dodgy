@@ -37,17 +37,19 @@ interface Props {
   startMatch?: string;
   onBack: () => void;
   go: (s: TrackScreen) => void;
-  startTab?: 'teams';
+  startTab?: 'teams' | 'schedule';
+  /** Open with this tournament picked. */
+  startTour?: string;
   /** This page, so a team page can come back to it. */
   self?: TrackScreen;
 }
 
-export default function Review({ library, prefs, startMatch, startTab, onBack, go, self }: Props) {
+export default function Review({ library, prefs, startMatch, startTab, startTour, onBack, go, self }: Props) {
   const [tours, setTours] = useState<Tournament[]>([]);
   const [all, setAll] = useState<Match[] | null>(null);
   const [layouts, setLayouts] = useState<Record<string, Layout>>({});
   const [breakouts, setBreakouts] = useState<Breakout[]>([]);
-  const [tourId, setTourId] = useState<string>('');
+  const [tourId, setTourId] = useState<string>(startTour ?? '');
   const [matchKey, setMatchKey] = useState<string>('');
   const [teamId, setTeamId] = useState<string>('');
   const [oppId, setOppId] = useState<string>('');

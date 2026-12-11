@@ -1,4 +1,5 @@
 import { useContext, useRef, useState } from 'react';
+import { HomeTile, type TileSettings } from './HomeTile';
 import { Sheet } from './Sheet';
 import TeamCodeBox from './TeamCodeBox';
 import type { Settings } from '../lib/types';
@@ -21,7 +22,7 @@ const TILES: { id: Section; icon: HomeIcon; title: string; sub: string}[] = [
 
 
 /** The home page: big buttons in the order the team works; logo, Sync, ? and Rules top left; themes top right. */
-export default function Home({ onSection, onRules, settings, onSettings }: { onSection: (s: Section) => void; onRules: () => void; settings: Settings; onSettings: (p: Partial<Settings>) => void }) {
+export default function Home({ onSection, onTile, onRules, settings, onSettings }: { onSection: (s: Section) => void; onTile: (where: TileSettings['opens'], tourId?: string) => void; onRules: () => void; settings: Settings; onSettings: (p: Partial<Settings>) => void }) {
   const [syncing, setSyncing] = useState(false);
   const [askCode, setAskCode] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -89,7 +90,7 @@ export default function Home({ onSection, onRules, settings, onSettings }: { onS
         </div>
       </header>
 
-      <div className="menu-main">
+      <div className="menu-main six">
         {TILES.map((t) => (
           <button key={t.id} className="menu-tile" onClick={() => onSection(t.id)}>
             <Icon icon={t.icon} />
@@ -99,6 +100,7 @@ export default function Home({ onSection, onRules, settings, onSettings }: { onS
             </span>
           </button>
         ))}
+        <HomeTile onOpen={onTile} />
       </div>
 
 
