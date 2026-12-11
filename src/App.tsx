@@ -27,12 +27,14 @@ const HomeTileScreen = lazy(() => import('./components/HomeTile'));
 const TrackApp = lazy(() => import('./track/TrackApp'));
 const EventScreen = lazy(() => import('./components/EventScreen'));
 const SandboxScreen = lazy(() => import('./sandbox/SandboxScreen'));
+const LibraryHome = lazy(() => import('./library/LibraryHome'));
 
 type Screen =
   | { name: 'home' }
   | { name: 'layouts'; mode: 'build' | 'plan' | 'review' }
   | { name: 'editor'; id: string; walk?: boolean; review?: boolean; from?: 'build' | 'plan' | 'review' }
-  | { name: 'library' }
+  | { name: 'library'; from?: 'libhome' }
+  | { name: 'libhome' }
   | { name: 'track'; start?: TrackScreen; title?: string }
   | { name: 'rules' }
   | { name: 'rosters' }
@@ -130,6 +132,37 @@ export default function App() {
           void saveSettings(s);
         } catch (e) {
           console.warn('Move to events did not finish; it will try again next launch.', e);
+        }
+      }
+      // The Library (Phase 3): one team list from every Pro tournament, once. ?undo-library takes it back out.
+      if (ask.has('undo-library')) {
+        await (await import('./library/migrate')).undoLibrary();
+        s = { ...s, seeded: [...(s.seeded ?? []).filter((x) => x !== 'library-v1'), 'library-v1-off'] };
+        void saveSettings(s);
+        history.replaceState(null, '', location.pathname);
+      }
+      if (ask.has('redo-library')) {
+        s = { ...s, seeded: (s.seeded ?? []).filter((x) => x !== 'library-v1-off') };
+        void saveSettings(s);
+        history.replaceState(null, '', location.pathname);
+      }
+      if (s.seeded?.includes('events-v1') && !s.seeded.includes('library-v1') && !s.seeded.includes('library-v1-off')) {
+        try {
+          await (await import('./library/migrate')).buildLibrary();
+          s = { ...s, seeded: [...(s.seeded ?? []), 'library-v1'] };
+          void saveSettings(s);
+        } catch (e) {
+          console.warn('The Library move did not finish; it will try again next launch.', e);
+        }
+      }
+      // World Cup 2026 Semi-Pro and WNXL teams, once.
+      if (s.seeded?.includes('library-v1') && !s.seeded.includes('library-wc26-divs')) {
+        try {
+          await (await import('./library/seedDivisions2026')).addDivisions2026();
+          s = { ...s, seeded: [...(s.seeded ?? []), 'library-wc26-divs'] };
+          void saveSettings(s);
+        } catch (e) {
+          console.warn('Adding the Semi-Pro and WNXL teams did not finish; it will try again next launch.', e);
         }
       }
       setSettings(s);
@@ -235,6 +268,7 @@ export default function App() {
     if (s === 'build' || s === 'plan' || s === 'review') setScreen({ name: 'layouts', mode: s });
     // Play (our practice and games) and Scouting (other teams) both use match tracking.
     else if (s === 'play') setScreen({ name: 'track', start: { name: 'home' }, title: 'Play' });
+    else if (s === 'library') setScreen({ name: 'libhome' });
     else if (s === 'scout') setScreen({ name: 'track', start: { name: 'home' }, title: 'Track' });
     else setScreen({ name: 'track', start: { name: 'stats' }, title: 'Stats' });
   }
@@ -261,7 +295,10 @@ export default function App() {
     return <TrackApp library={lib} start={screen.start} title={screen.title} onExit={() => setScreen({ name: 'home' })} />;
   }
   if (screen.name === 'library') {
-    return <LibraryScreen library={lib} onChange={updateLibrary} onBack={() => setScreen({ name: 'layouts', mode: 'build' })} />;
+    return <LibraryScreen library={lib} onChange={updateLibrary} onBack={() => setScreen(screen.from ? { name: screen.from } : { name: 'layouts', mode: 'build' })} />;
+  }
+  if (screen.name === 'libhome') {
+    return <LibraryHome bunkers={lib} onBunkers={() => setScreen({ name: 'library', from: 'libhome' })} onRules={() => setScreen({ name: 'rules' })} onTeamPage={(team) => setScreen({ name: 'teams', team })} />;
   }
   if (screen.name === 'layouts') {
     const mode = screen.mode;

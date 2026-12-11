@@ -6,6 +6,8 @@ import { codeToLayout, shareLayoutFile } from '../lib/share';
 import { Confirm, Sheet, TextPrompt } from './Sheet';
 import { formatDates } from '../lib/marks';
 import HomeButton from './HomeButton';
+import { loadTemplates } from '../library/store';
+import type { EventTemplate } from '../library/types';
 import { blankEvent, deleteEvent, forgetLayout, loadAllEvents, moveLayout, nameWithYear, saveEventInfo } from '../events/store';
 import type { DodgyEvent, EventStatus } from '../events/types';
 import { NAMES } from '../lib/names';
@@ -449,9 +451,38 @@ function EventSheet({
   const set = (patch: Partial<DodgyEvent>) => setE({ ...e, ...patch });
   const status = (s: EventStatus) => onSave({ ...e, status: s, liveAt: s === 'live' ? Date.now() : e.liveAt, closedAt: s === 'closed' ? Date.now() : e.closedAt });
   const shown = e.name.trim() ? nameWithYear(e.name, e.start) : '';
+  // A new event can start from a Library template: its to-do and packing lists fill in.
+  const [templates, setTemplates] = useState<EventTemplate[]>([]);
+  const [tpl, setTpl] = useState('');
+  useEffect(() => {
+    if (!isNew) return;
+    void loadTemplates().then((t) => {
+      setTemplates(t);
+      if (t[0]) applyTemplate(t[0]);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isNew]);
+  function applyTemplate(t: EventTemplate | undefined) {
+    setTpl(t?.id ?? '');
+    const now = Date.now().toString(36);
+    setE((cur) => ({
+      ...cur,
+      checklist: (t?.checklist ?? []).map((text, i) => ({ id: `${now}c${i}`, text })),
+      trip: t?.packing.length ? { people: [], days: [], costs: [], packing: t.packing.map((text, i) => ({ id: `${now}p${i}`, text })), updatedAt: Date.now() } : undefined,
+    }));
+  }
   return (
     <Sheet title={isNew ? 'New event' : 'Event info'} onClose={onClose}>
       <div className="form-grid">
+        {isNew && templates.length > 0 && (
+          <>
+            <label className="field-label">Start from</label>
+            <select className="text-input" value={tpl} onChange={(x) => applyTemplate(templates.find((t) => t.id === x.target.value))}>
+              {templates.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.checklist.length} to-dos, {t.packing.length} to pack)</option>)}
+              <option value="">Nothing, an empty event</option>
+            </select>
+          </>
+        )}
         <label className="field-label">Event name</label>
         <input className="text-input" autoFocus={isNew} placeholder="e.g. Season Opener 2027" value={e.name} onChange={(x) => set({ name: x.target.value })} />
         {shown && shown !== e.name.trim() && <p className="muted small">Saved as “{shown}”: events are always told apart by year.</p>}

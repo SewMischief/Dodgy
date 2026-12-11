@@ -424,6 +424,15 @@ checklist and packing list.
 ![Library](restructure/library-linen.png)
 ![New event](restructure/new-event-linen.png)
 
+**Done (Dec 11):** Library is the sixth button in Home's dock (`src/library/`). Teams and rosters, split into Pro,
+Semi-Pro, and WNXL; Bunker kits; History; Staff; Templates; and a Rules link. The move (`library-v1`, backup
+`backup:pre-library-v1`, undo `?undo-library`, redo `?redo-library`) builds one team per name from every Pro
+tournament, newest roster first. World Cup 2026's Semi-Pro (33) and WNXL (12) teams are added once
+(`library-wc26-divs`) by name only: PBLeagues shows those rosters only when signed in, so each team has "Paste from
+PBLeagues". New event has "Start from" a template. Kept simpler than planned, to stay lean: one kit for now (no
+`kitId` yet; layouts keep today's sizes), team page notes stay keyed by team name, Staff is the same list Track uses,
+and "Copy last year's" waits for Archive.
+
 ### Phase 4: Travel
 
 Ships: the Travel tab (who is going, flights, rooms, rides, days, packing list, and costs) and a shareable one-page

@@ -3,7 +3,7 @@
  * (soft paper, the theme's bunker colors). Dark themes get a colored border so the icon
  * stands out from the background.
  */
-export type HomeIcon = 'build' | 'review' | 'play' | 'scout' | 'stats' | 'sandbox';
+export type HomeIcon = 'build' | 'review' | 'play' | 'scout' | 'stats' | 'sandbox' | 'library';
 
 type Pal = {
   line: string; frame?: string; paper: string; grid: string; tri: string; triLine?: string;
@@ -27,6 +27,12 @@ const ICONS: Record<HomeIcon, (k: Pal) => string> = {
  <rect x=20 y=28 width=11 height=18 rx=4 fill="${k.can}" stroke="${k.canLine}" stroke-width=3.5 /><path d="M48 46L57 28L66 46Z" fill="${k.can}" stroke="${k.canLine}" stroke-width=3.5 />
  <circle cx=76 cy=34 r=6 fill="${k.cap}" stroke="${k.cap}" stroke-width=2 /><path d="M34 37Q45 23 55 26" stroke="${k.cap}" stroke-width=3 stroke-dasharray="2 6"/>
  <path d="M76 52l15-30" stroke="${k.line}" stroke-width=3.5 /><path d="M71 50q-3 11 5 15q8 3 11-8z" fill="${k.rulerLine||k.arrow}" stroke="${k.line}" stroke-width=3 />`),
+ // Library: three books on a shelf (a roster book, a rule book, a kit book), one leaning.
+ library: (k) => svg(`<rect x=14 y=22 width=16 height=60 rx=3 fill="${k.can}" stroke="${k.canLine}" stroke-width=4 /><path d="M18 34h8M18 40h8" stroke="${k.canLine}" stroke-width=3 />
+ <rect x=34 y=16 width=18 height=66 rx=3 fill="${k.capF}" stroke="${k.cap}" stroke-width=4 /><path d="M38 30h10M38 36h10" stroke="${k.cap}" stroke-width=3 />
+ <rect x=56 y=28 width=14 height=54 rx=3 fill="${k.third}" stroke="${k.thirdLine}" stroke-width=4 />
+ <g transform="rotate(18 78 82)"><rect x=72 y=30 width=13 height=52 rx=3 fill="${k.tri}" stroke="${k.triLine||k.line}" stroke-width=4 /></g>
+ <path d="M6 84h88" stroke="${k.line}" stroke-width=6 />`),
  build: (k) => {const L=k.line,t=Array.from({length:10},(_,i)=>`M${-32+6*(i+1)} -5.5v${i%2?4:6}`).join('');return svg(`${G(k)}${grid(k)}
  <path d="M18 82V44l38 38z" fill="${k.tri}" stroke="${k.triLine||L}"/><path d="M26 74V62l12 12z" stroke="${k.triLine||L}"/>
  <rect x=22 y=16 width=14 height=22 rx=5 fill="${k.can}" stroke="${k.canLine}"/><path d="M23 22c3-4 9-4 12 0" stroke="${k.cap}" stroke-width=4 />

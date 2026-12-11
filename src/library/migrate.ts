@@ -1,0 +1,47 @@
+// The one-time Library move (library-v1): one team list from every Pro tournament, newest roster first.
+// Backs up first, changes no tournament, and can be undone.
+import { del, get, set } from 'idb-keyval';
+import { norm } from '../track/badges';
+import type { Tournament } from '../track/types';
+import { loadAllEvents, saveEvent } from '../events/store';
+import { isPro } from '../events/pro';
+import { K_BACKUP, K_TEAMS, newId } from './store';
+import type { LibraryTeam } from './types';
+
+export const FLAG = 'library-v1';
+
+const noPictures = (v: unknown) =>
+  JSON.parse(JSON.stringify(v ?? null, (_k, x) => (typeof x === 'string' && x.startsWith('data:') && x.length > 512 ? '[picture]' : x)));
+
+export async function buildLibrary(): Promise<number> {
+  const tours = ((await get('track:tournaments')) as Tournament[] | undefined) ?? [];
+  const events = await loadAllEvents();
+  if (!(await get(K_BACKUP))) await set(K_BACKUP, { at: Date.now(), events: noPictures(events), tournaments: noPictures(tours) });
+
+  const existing = ((await get(K_TEAMS)) as LibraryTeam[] | undefined) ?? [];
+  const byKey = new Map(existing.map((t) => [t.key, t]));
+  // Newest tournament first: its roster is the one to keep (Goldy: the most recent wins).
+  for (const tour of [...tours].filter(isPro).sort((a, b) => b.createdAt - a.createdAt)) {
+    for (const tm of tour.teams) {
+      const key = norm(tm.name);
+      if (!key || byKey.has(key)) continue;
+      byKey.set(key, { id: newId(), key, name: tm.name.trim(), division: tour.division || 'Pro X-Ball', ours: tm.ours, players: tm.players, home: tm.home, coaches: tm.coaches, staff: tm.staff, updatedAt: Date.now() });
+    }
+  }
+  await set(K_TEAMS, [...byKey.values()]);
+
+  // Each event remembers its teams and the roster as played there.
+  for (const e of events) {
+    const tour = tours.find((t) => t.id === e.tournamentId);
+    if (!tour || e.entries?.length) continue;
+    const entries = tour.teams.map((tm) => byKey.get(norm(tm.name))).filter((t): t is LibraryTeam => !!t).map((t) => ({ teamId: t.id, roster: tour.teams.find((x) => norm(x.name) === t.key)?.players ?? [] }));
+    await saveEvent({ ...e, entries });
+  }
+  return byKey.size;
+}
+
+/** Takes the Library back out: the team list and the events' entries. Tournaments were never changed by the move. */
+export async function undoLibrary(): Promise<void> {
+  await del(K_TEAMS);
+  for (const e of await loadAllEvents()) if (e.entries) await saveEvent({ ...e, entries: undefined });
+}
