@@ -21,6 +21,7 @@ import { heights2D } from '../lib/bounce';
 const View3D = lazy(() => import('./View3D'));
 import PageTools from './PageTools';
 import HomeButton from './HomeButton';
+import ShoePrints from './ShoePrints';
 
 type Snapshot = Pick<Layout, 'bunkers' | 'zones' | 'marks'>;
 const snap = (l: Layout): Snapshot => ({ bunkers: l.bunkers, zones: l.zones, marks: l.marks });
@@ -466,7 +467,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           {sandbox && (
             <span className="sb-switch" role="group" aria-label="Make, Walk, or Plan">
               <button className={'btn' + (!inWalk ? ' on' : '')} onClick={() => { if (inWalk) goSection(false); onReview?.(false); }}>✎ Make</button>
-              <button className={'btn' + (inWalk && review ? ' on' : '')} onClick={() => { if (!inWalk) goSection(true); setSelected(null); setMode('edit'); setNaming(false); onReview?.(true); }}>👣 Walk</button>
+              <button className={'btn' + (inWalk && review ? ' on' : '')} onClick={() => { if (!inWalk) goSection(true); setSelected(null); setMode('edit'); setNaming(false); onReview?.(true); }}><ShoePrints /> Walk</button>
               <button className={'btn' + (inWalk && !review ? ' on' : '')} onClick={() => { if (!inWalk) goSection(true); setSelected(null); onReview?.(false); }}>✏️ Plan</button>
             </span>
           )}

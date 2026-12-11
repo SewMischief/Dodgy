@@ -10,6 +10,7 @@ import type { DodgyEvent } from '../events/types';
 import type { BunkerType, Settings } from '../lib/types';
 import FieldThumb from './FieldThumb';
 import { copyToSandbox, lastField, listEventFields, listSandbox, newField, rememberField, type SandboxMode } from './store';
+import ShoePrints from '../components/ShoePrints';
 
 const Editor = lazy(() => import('../components/Editor'));
 
@@ -195,7 +196,7 @@ function Shelf({ fields, onOpen, refresh }: { fields: LayoutSummary[]; onOpen: (
               )}
               <div className="sb-card-modes">
                 <button className="btn" onClick={() => onOpen(f.id, 'make')}>✎ Make</button>
-                <button className="btn" onClick={() => onOpen(f.id, 'walk')}>👣 Walk</button>
+                <button className="btn" onClick={() => onOpen(f.id, 'walk')}><ShoePrints /> Walk</button>
                 <button className="btn" onClick={() => onOpen(f.id, 'plan')}>✏️ Plan</button>
               </div>
             </div>
