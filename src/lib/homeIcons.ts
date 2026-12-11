@@ -8,14 +8,15 @@ export type HomeIcon = 'build' | 'study' | 'play' | 'scout' | 'stats';
 type Pal = {
   line: string; frame?: string; paper: string; grid: string; tri: string; triLine?: string;
   can: string; canLine: string; cap: string; spot: string; arrow: string; ruler: string; rulerLine?: string;
+  capF: string; third: string; thirdLine: string; maroon: string;
 };
 const P: Record<string, Pal> = {
- standard:{line:'#2b3a55',frame:'#5aa2ff',paper:'#eef3fa',grid:'#d3deec',tri:'#dbe8ff',triLine:'#1f6fd1',can:'#f7c6c8',canLine:'#d71f26',cap:'#1f6fd1',spot:'#d71f26',arrow:'#7a5a3a',ruler:'#fbf3e4',rulerLine:'#7a5a3a'},
- cozy:{line:'#8a5a44',paper:'#fbf1e2',grid:'#ecd9bf',tri:'#e3f0f8',triLine:'#5b97c0',can:'#fbd3c8',canLine:'#ec7b62',cap:'#78b4dc',spot:'#ec7b62',arrow:'#8a5a44',ruler:'#ffe3a3',rulerLine:'#b07a3a'},
- woodsy:{line:'#2f6b4f',frame:'#e8a25a',paper:'#f6efdc',grid:'#e2d8bd',tri:'#dcebdf',triLine:'#2f6b4f',can:'#f3cdb8',canLine:'#c8643a',cap:'#2f6b4f',spot:'#c8643a',arrow:'#7a5a3a',ruler:'#e7c48d',rulerLine:'#b9772f'},
- chill:{line:'#2b8f88',paper:'#eaf7f5',grid:'#bfe3df',tri:'#e6ecf5',triLine:'#2b3a55',can:'#cdeeea',canLine:'#3aa8a1',cap:'#2b3a55',spot:'#3aa8a1',arrow:'#7a5a3a',ruler:'#fbf3e4',rulerLine:'#7a5a3a'},
- beach:{line:'#2f6f9a',paper:'#fdf3df',grid:'#efdcb8',tri:'#dcefff',triLine:'#2f6f9a',can:'#ffd6c9',canLine:'#ff7a59',cap:'#ffc94a',spot:'#ff7a59',arrow:'#8a5a44',ruler:'#ffe3a3',rulerLine:'#b07a3a'},
- blaze:{line:'#2a2a2a',frame:'#c8672f',paper:'#f2eee9',grid:'#ddd6cd',tri:'#ffffff',triLine:'#2a2a2a',can:'#f1cdb6',canLine:'#c8672f',cap:'#2a2a2a',spot:'#c8672f',arrow:'#c8672f',ruler:'#e9d6c6',rulerLine:'#c8672f'},
+ standard:{line:'#2b3a55',frame:'#5aa2ff',paper:'#eef3fa',grid:'#d3deec',tri:'#dbe8ff',triLine:'#1f6fd1',can:'#f7c6c8',canLine:'#d71f26',cap:'#1f6fd1',spot:'#d71f26',arrow:'#7a5a3a',ruler:'#fbf3e4',rulerLine:'#7a5a3a',capF:'#cfe0f7',third:'#fbf3e4',thirdLine:'#b9862f',maroon:'#7d2233'},
+ cozy:{line:'#8a5a44',paper:'#fbf1e2',grid:'#ecd9bf',tri:'#e3f0f8',triLine:'#5b97c0',can:'#fbd3c8',canLine:'#ec7b62',cap:'#78b4dc',spot:'#ec7b62',arrow:'#8a5a44',ruler:'#ffe3a3',rulerLine:'#b07a3a',capF:'#e3f0f8',third:'#fff3cf',thirdLine:'#c99a3e',maroon:'#7d2233'},
+ woodsy:{line:'#2f6b4f',frame:'#e8a25a',paper:'#f6efdc',grid:'#e2d8bd',tri:'#dcebdf',triLine:'#2f6b4f',can:'#f3cdb8',canLine:'#c8643a',cap:'#2f6b4f',spot:'#c8643a',arrow:'#7a5a3a',ruler:'#e7c48d',rulerLine:'#b9772f',capF:'#dcebdf',third:'#f3e3c0',thirdLine:'#b9772f',maroon:'#6d1f2c'},
+ chill:{line:'#2b8f88',paper:'#eaf7f5',grid:'#bfe3df',tri:'#e6ecf5',triLine:'#2b3a55',can:'#cdeeea',canLine:'#3aa8a1',cap:'#2b3a55',spot:'#3aa8a1',arrow:'#7a5a3a',ruler:'#fbf3e4',rulerLine:'#7a5a3a',capF:'#e6ecf5',third:'#fbf3e4',thirdLine:'#b9862f',maroon:'#7d2233'},
+ beach:{line:'#2f6f9a',paper:'#fdf3df',grid:'#efdcb8',tri:'#dcefff',triLine:'#2f6f9a',can:'#ffd6c9',canLine:'#ff7a59',cap:'#ffc94a',spot:'#ff7a59',arrow:'#8a5a44',ruler:'#ffe3a3',rulerLine:'#b07a3a',capF:'#dcefff',third:'#fff0c2',thirdLine:'#e0a800',maroon:'#7d2233'},
+ blaze:{line:'#2a2a2a',frame:'#c8672f',paper:'#f2eee9',grid:'#ddd6cd',tri:'#ffffff',triLine:'#2a2a2a',can:'#f1cdb6',canLine:'#c8672f',cap:'#2a2a2a',spot:'#c8672f',arrow:'#c8672f',ruler:'#e9d6c6',rulerLine:'#c8672f',capF:'#e4e0db',third:'#e9d6c6',thirdLine:'#8a6a4a',maroon:'#6d1a2a'},
 };
 
 const svg = (b: string) =>`<svg viewBox="0 0 100 100" style="overflow:visible" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${b}</svg>`;
@@ -36,7 +37,22 @@ const ICONS: Record<HomeIcon, (k: Pal) => string> = {
  <circle cx=40 cy=32 r=6 fill="${k.cap}" stroke="#fff" stroke-width=2.5 /><circle cx=34 cy=68 r=6 fill="${k.cap}" stroke="#fff" stroke-width=2.5 /><circle cx=66 cy=40 r=5 fill="${k.can}" stroke="${k.canLine}" stroke-width=3 />`),
  scout: (k) => svg(`<rect x=18 y=14 width=64 height=78 rx=8 fill="${k.paper}" stroke="${k.frame||k.line}"/><rect x=36 y=8 width=28 height=12 rx=4 fill="${k.ruler}" stroke="${k.rulerLine||k.line}"/>
  <circle cx=36 cy=40 r=5 stroke="${k.cap}"/><circle cx=62 cy=66 r=5 stroke="${k.cap}"/><path d="M40 44l18 18" stroke="${k.arrow}" stroke-dasharray="4 6"/><path d="M56 36l10 10M66 36L56 46" stroke="${k.canLine}"/>`),
- stats: (k) => svg(`<path d="M10 90h80" stroke="${k.frame||k.line}"/><rect x=18 y=54 width=14 height=36 rx=3 fill="${k.can}" stroke="${k.canLine}"/><rect x=43 y=30 width=14 height=60 rx=3 fill="${k.tri}" stroke="${k.triLine||k.line}"/><rect x=68 y=44 width=14 height=46 rx=3 fill="${k.ruler}" stroke="${k.rulerLine||k.line}"/><path d="M14 40l22-16 18 10 32-24" stroke="${k.frame||k.arrow}"/><path d="M76 10h10v10" stroke="${k.frame||k.arrow}"/>`),
+ stats: (k) => {
+  // Three-slice pie (blue slice pulled out), four bars and a big maroon trend arrow running past the paper.
+  const cx = 32, cy = 34, r = 19;
+  const sl = (p0: number, p1: number, f: string, c: string, dx = 0, dy = 0) => {
+    const a0 = 2 * Math.PI * p0, a1 = 2 * Math.PI * p1;
+    return `<path transform="translate(${dx} ${dy})" d="M${cx} ${cy}L${cx + r * Math.sin(a0)} ${cy - r * Math.cos(a0)}A${r} ${r} 0 ${p1 - p0 > 0.5 ? 1 : 0} 1 ${cx + r * Math.sin(a1)} ${cy - r * Math.cos(a1)}z" fill="${f}" stroke="${c}" stroke-width=3 />`;
+  };
+  const pie = sl(0, 0.5, k.can, k.canLine) + sl(0.5, 0.75, k.third, k.thirdLine) + sl(0.75, 1, k.capF, k.cap, -5, -4);
+  const H = [30, 46, 38, 56], fills = ['#dcd4f7', k.capF, k.third, '#d1efe7'], strokes = ['#6f5ad0', k.cap, k.thirdLine, '#1f9d84'];
+  const bars = H.map((h, i) => `<rect x=${40 + i * 13} y=${82 - h} width=9 height=${h} rx=3 fill="${fills[i]}" stroke="${strokes[i]}" stroke-width=4 />`).join('') + `<path d="M34 82h58" stroke="${k.line}" stroke-width=4 />`;
+  const pts = [[4, 90], [30, 80], [50, 86], [96, 46]], c = k.maroon;
+  const [a, b] = pts.slice(-2), ang = Math.atan2(b[1] - a[1], b[0] - a[0]), hd = 14;
+  const p1 = [b[0] - hd * Math.cos(ang - 0.5), b[1] - hd * Math.sin(ang - 0.5)], p2 = [b[0] - hd * Math.cos(ang + 0.5), b[1] - hd * Math.sin(ang + 0.5)];
+  const line = `<path d="M${pts.map((p) => p.join(' ')).join('L')}" stroke="${c}" stroke-width=7.5 />` + pts.slice(0, -1).map((p) => `<circle cx=${p[0]} cy=${p[1]} r=5.2 fill="#fff" stroke="${c}" stroke-width=4 />`).join('') + `<path d="M${p1.join(' ')}L${b.join(' ')}L${p2.join(' ')}" stroke="${c}" stroke-width=7.5 />`;
+  return svg(`${G(k)}${grid(k)}${pie}${bars}${line}`);
+ },
 };
 
 /** The SVG markup for one home icon in the given theme. */

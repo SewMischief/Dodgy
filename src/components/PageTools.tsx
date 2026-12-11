@@ -7,16 +7,16 @@ import { HOWTO, type HowPage } from '../lib/howto';
 export const ThemeContext = createContext<{ theme?: ViewStyle; setTheme: (t: ViewStyle) => void }>({ setTheme: () => {} });
 
 /** Theme picker and How-to buttons. Put one in every page's header. */
-export default function PageTools({ page, compact = false }: { page: HowPage; compact?: boolean }) {
+export default function PageTools({ page, compact = false, noTheme = false }: { page: HowPage; compact?: boolean; noTheme?: boolean }) {
   const { theme, setTheme } = useContext(ThemeContext);
   const [open, setOpen] = useState<'theme' | 'how' | null>(null);
   const cur = lookById(theme);
   return (
     <span className="page-tools">
-      <button className={'btn tool-btn theme-btn' + (open === 'theme' ? ' on' : '')} onClick={() => setOpen(open === 'theme' ? null : 'theme')} aria-label={'Theme (now ' + cur.name + '). Tap to pick a theme.'} aria-expanded={open === 'theme'}>
+      {!noTheme && (<button className={'btn tool-btn theme-btn' + (open === 'theme' ? ' on' : '')} onClick={() => setOpen(open === 'theme' ? null : 'theme')} aria-label={'Theme (now ' + cur.name + '). Tap to pick a theme.'} aria-expanded={open === 'theme'}>
         <span className="tool-name">Theme</span>
         <span className="tool-caret" aria-hidden>▾</span>
-      </button>
+      </button>)}
       <button className="btn tool-btn how-btn" onClick={() => setOpen('how')} aria-label="How to">
         <span className="tool-icon">?</span>
         {!compact && <span className="tool-name">How to</span>}

@@ -5,12 +5,13 @@ import { homeIconSvg, type HomeIcon } from '../lib/homeIcons';
 
 export type Section = 'build' | 'study' | 'play' | 'scout' | 'stats';
 
-const TILES: { id: Exclude<Section, 'stats'>; icon: HomeIcon; title: string; sub: string }[] = [
+const TILES: { id: Section; icon: HomeIcon; title: string; sub: string}[] = [
   { id: 'build', icon: 'build', title: 'Build', sub: 'Layouts and bunker library' },
   { id: 'study', icon: 'study', title: 'Study', sub: 'Lanes, bounces, 3D walk' },
-  { id: 'play', icon: 'play', title: 'Play', sub: 'Our practice and games' },
-  { id: 'scout', icon: 'scout', title: 'Scouting', sub: 'Other teams, live' },
+  { id: 'scout', icon: 'scout', title: 'Scout', sub: 'Track us and other teams, live' },
+  { id: 'stats', icon: 'stats', title: 'Stats', sub: 'Heat maps, K/D, % points played' },
 ];
+
 
 /** The home page: big buttons in the order the team works, and the themes as posters along the bottom. */
 export default function Home({ onSection, onRules }: { onSection: (s: Section) => void; onRules: () => void }) {
@@ -29,30 +30,20 @@ export default function Home({ onSection, onRules }: { onSection: (s: Section) =
         </div>
         <span className="menu-tools">
           <button className="btn tool-btn" onClick={onRules}>📖 Rulebook</button>
-          <PageTools page="menu" />
+          <PageTools page="menu" noTheme />
         </span>
       </header>
 
       <div className="menu-main">
-        <div className="menu-grid">
-          {TILES.map((t) => (
-            <button key={t.id} className="menu-tile" onClick={() => onSection(t.id)}>
-              <Icon icon={t.icon} />
-              <span className="menu-text">
-                <b>{t.title}</b>
-                <span>{t.sub}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-        <button className="menu-tile menu-stats" onClick={() => onSection('stats')}>
-          <span className="menu-any">ANYTIME</span>
-          <Icon icon="stats" />
-          <span className="menu-text">
-            <b>Stats</b>
-            <span>Heat maps, K/D and % points played</span>
-          </span>
-        </button>
+        {TILES.map((t) => (
+          <button key={t.id} className="menu-tile" onClick={() => onSection(t.id)}>
+            <Icon icon={t.icon} />
+            <span className="menu-text">
+              <b>{t.title}</b>
+              <span>{t.sub}</span>
+            </span>
+          </button>
+        ))}
       </div>
 
       <section className="menu-shelf" aria-label="Themes">

@@ -97,7 +97,7 @@ export default function App() {
     if (s === 'build' || s === 'study') setScreen({ name: 'layouts', mode: s });
     // Play (our practice and games) and Scouting (other teams) both use match tracking.
     else if (s === 'play') setScreen({ name: 'track', start: { name: 'home' }, title: 'Play' });
-    else if (s === 'scout') setScreen({ name: 'track', start: { name: 'home' }, title: 'Scouting' });
+    else if (s === 'scout') setScreen({ name: 'track', start: { name: 'home' }, title: 'Scout' });
     else setScreen({ name: 'track', start: { name: 'review' }, title: 'Stats' });
   }
 
