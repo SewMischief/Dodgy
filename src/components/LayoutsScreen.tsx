@@ -6,6 +6,11 @@ import { codeToLayout, shareLayoutFile } from '../lib/share';
 import { Confirm, Sheet, TextPrompt } from './Sheet';
 import { formatDates } from '../lib/marks';
 import HomeButton from './HomeButton';
+import { blankEvent, deleteEvent, forgetLayout, loadAllEvents, moveLayout, nameWithYear, saveEventInfo } from '../events/store';
+import type { DodgyEvent, EventStatus } from '../events/types';
+import { NAMES } from '../lib/names';
+
+const STATUS: Record<EventStatus, string> = { setup: 'Setting up', live: 'Live', closed: 'Closed' };
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -63,6 +68,7 @@ export default function LayoutsScreen({
       return;
     }
     await deleteLayout(s.id);
+    await forgetLayout(s.id);
     refresh();
   };
   const [menuFor, setMenuFor] = useState<string | null>(null);
@@ -73,16 +79,38 @@ export default function LayoutsScreen({
   const [importError, setImportError] = useState('');
   const pasteRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [events, setEvents] = useState<DodgyEvent[]>([]);
+  /** The event sheet: an event being edited (or a new one). */
+  const [eventSheet, setEventSheet] = useState<DodgyEvent | null>(null);
+  /** New layout: its name and where it goes ('' = the Sandbox). */
+  const [newIn, setNewIn] = useState<string>('');
+  const [moving, setMoving] = useState<LayoutSummary | null>(null);
 
-  const refresh = () => void listLayouts().then(setItems);
+  const refresh = () => {
+    void listLayouts().then(setItems);
+    void loadAllEvents().then(setEvents);
+  };
   useEffect(refresh, []);
 
-  const create = async (name: string) => {
+  const create = async (name: string, eventId: string) => {
     const now = Date.now();
     const l: Layout = { id: newId(), name: name.trim() || 'New layout', createdAt: now, updatedAt: now, bunkers: [], zones: [] };
     await saveLayout(l);
+    if (eventId) await moveLayout(l.id, eventId);
     onOpen(l.id);
   };
+  const startNew = (eventId = '') => {
+    setNewIn(eventId);
+    setCreating(true);
+  };
+
+  // Layouts by event (the main field first), then the Sandbox: layouts that belong to no event.
+  const byId = new Map(items.map((s) => [s.id, s]));
+  const inEvents = new Set(events.flatMap((e) => e.layoutIds));
+  const groups: Array<{ event?: DodgyEvent; layouts: LayoutSummary[] }> = [
+    ...events.map((e) => ({ event: e, layouts: e.layoutIds.map((id) => byId.get(id)).filter((x): x is LayoutSummary => !!x) })),
+    { layouts: items.filter((s) => !inEvents.has(s.id)) },
+  ];
 
   const duplicate = async (s: LayoutSummary, name?: string, clean = false) => {
     const l = await loadLayout(s.id);
@@ -95,7 +123,10 @@ export default function LayoutsScreen({
       delete copy.notes;
       delete copy.backdrop;
     }
+    delete copy.eventId;
     await saveLayout(copy);
+    // A copy stays in the same event as the original.
+    if (l.eventId) await moveLayout(copy.id, l.eventId);
     refresh();
   };
 
@@ -106,7 +137,12 @@ export default function LayoutsScreen({
     refresh();
   };
 
-  const openInfo = async (s: LayoutSummary) => setInfo((await loadLayout(s.id)) ?? null);
+  // A layout in an event edits the event's details; a Sandbox layout keeps its own.
+  const openInfo = async (s: LayoutSummary) => {
+    const e = events.find((x) => x.layoutIds.includes(s.id));
+    if (e) setEventSheet(e);
+    else setInfo((await loadLayout(s.id)) ?? null);
+  };
   const saveInfo = async () => {
     if (!info) return;
     await saveLayout({ ...info, name: info.name.trim() || 'Layout', updatedAt: Date.now() });
@@ -158,60 +194,108 @@ export default function LayoutsScreen({
             <span className="spacer" />
             <button className="btn" onClick={onLibrary}>Bunker library</button>
             <button className="btn" onClick={() => setImporting(true)}>Import</button>
-            <button className="btn primary" onClick={() => setCreating(true)}>+ New layout</button>
+            <button className="btn" onClick={() => setEventSheet(blankEvent())}>+ New event</button>
+            <button className="btn primary" onClick={() => startNew()}>+ New layout</button>
           </div>
         )}
       </header>
 
-      {items.length === 0 ? (
+      {items.length === 0 && events.length === 0 ? (
         <div className="empty">
           <p>No layouts yet.</p>
           <p className="muted">{viewOnly ? 'Build a layout first, then come back here.' : 'Start one for each tournament. Everything is saved on this iPad, so it works with no signal.'}</p>
-          {!viewOnly && <button className="btn primary big" onClick={() => setCreating(true)}>+ New layout</button>}
+          {!viewOnly && <button className="btn primary big" onClick={() => startNew()}>+ New layout</button>}
         </div>
       ) : (
-        <ul className="layout-list">
-          {items.map((s) => (
-            <li key={s.id}>
-              <button className="layout-open" onClick={() => onOpen(s.id)}>
-                <span className="layout-name">{s.name}</span>
-                {s.event && <span className="small layout-event">{s.event}</span>}
-                <span className="muted small">
-                  {s.count} bunkers · {savedWhen(s)}
-                </span>
-              </button>
-              {!viewOnly && (
-                <button className="btn ghost layout-more" aria-label={'More for ' + s.name} aria-expanded={menuFor === s.id} onClick={() => setMenuFor(menuFor === s.id ? null : s.id)}>
-                  ⋯
+        <div className="event-groups">
+          {groups.map((g) => (g.layouts.length > 0 || !viewOnly) && (
+            <section key={g.event?.id ?? 'sandbox'} className={'event-group' + (g.event ? ' status-' + g.event.status : ' sandbox')}>
+              <div className="event-head">
+                <div className="event-title">
+                  <h2>{g.event ? g.event.name : NAMES.sandbox}</h2>
+                  <span className="muted small">
+                    {g.event ? [formatDates(g.event.start, g.event.end), g.event.place].filter(Boolean).join(' · ') || 'No dates yet' : 'Layouts with no event: drills, ideas, and lanes'}
+                  </span>
+                </div>
+                {g.event && <span className={'event-chip ' + g.event.status}>{STATUS[g.event.status]}</span>}
+                {g.event && !viewOnly && <button className="btn ghost" onClick={() => setEventSheet(g.event!)}>✏️ Event</button>}
+                {!viewOnly && <button className="btn ghost" onClick={() => startNew(g.event?.id ?? '')}>+ Layout</button>}
+              </div>
+              {g.layouts.length === 0 ? (
+                <p className="muted small event-empty">{g.event ? 'No layouts in this event yet.' : 'Nothing here.'}</p>
+              ) : (
+          <ul className="layout-list">
+            {g.layouts.map((s) => (
+              <li key={s.id}>
+                <button className="layout-open" onClick={() => onOpen(s.id)}>
+                  <span className="layout-name">{s.name}</span>
+                  {s.event && <span className="small layout-event">{s.event}</span>}
+                  <span className="muted small">
+                    {s.count} bunkers · {savedWhen(s)}
+                  </span>
                 </button>
+                {!viewOnly && (
+                  <button className="btn ghost layout-more" aria-label={'More for ' + s.name} aria-expanded={menuFor === s.id} onClick={() => setMenuFor(menuFor === s.id ? null : s.id)}>
+                    ⋯
+                  </button>
+                )}
+                {menuFor === s.id && (
+                  <>
+                    <div className="layout-menu-catch" onPointerDown={() => setMenuFor(null)} />
+                    <div className="layout-menu" role="menu">
+                      <button className="btn" role="menuitem" onClick={pick(() => void openInfo(s))}>{g.event ? '✏️ Event info' : '✏️ Edit info'}</button>
+                      <button className="btn" role="menuitem" onClick={pick(() => setRenaming(s))}>🏷️ Rename</button>
+                      <button className="btn" role="menuitem" onClick={pick(() => void duplicate(s))}>📄 Copy</button>
+                      <button className="btn" role="menuitem" onClick={pick(() => setDupRenaming(s))}>📑 Duplicate &amp; rename</button>
+                      <button className="btn" role="menuitem" onClick={pick(() => setCleaning(s))}>🧽 Clean copy</button>
+                      <button className="btn" role="menuitem" onClick={pick(() => void share(s))}>📤 Share file</button>
+                      {events.length > 0 && <button className="btn" role="menuitem" onClick={pick(() => setMoving(s))}>📦 Move to an event</button>}
+                      {g.event && <button className="btn" role="menuitem" onClick={pick(() => void moveLayout(s.id, null).then(refresh))}>🧪 Move to the {NAMES.sandbox}</button>}
+                      <button className="btn danger-text" role="menuitem" onClick={pick(() => void removeLayout(s))}>🗑️ Delete</button>
+                    </div>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
               )}
-              {menuFor === s.id && (
-                <>
-                  <div className="layout-menu-catch" onPointerDown={() => setMenuFor(null)} />
-                  <div className="layout-menu" role="menu">
-                    <button className="btn" role="menuitem" onClick={pick(() => void openInfo(s))}>✏️ Edit info</button>
-                    <button className="btn" role="menuitem" onClick={pick(() => setRenaming(s))}>🏷️ Rename</button>
-                    <button className="btn" role="menuitem" onClick={pick(() => void duplicate(s))}>📄 Copy</button>
-                    <button className="btn" role="menuitem" onClick={pick(() => setDupRenaming(s))}>📑 Duplicate &amp; rename</button>
-                    <button className="btn" role="menuitem" onClick={pick(() => setCleaning(s))}>🧽 Clean copy</button>
-                    <button className="btn" role="menuitem" onClick={pick(() => void share(s))}>📤 Share file</button>
-                    <button className="btn danger-text" role="menuitem" onClick={pick(() => void removeLayout(s))}>🗑️ Delete</button>
-                  </div>
-                </>
-              )}
-            </li>
+            </section>
           ))}
-        </ul>
+        </div>
       )}
 
       {creating && (
-        <TextPrompt
-          title="New layout"
-          label="Tournament or layout name"
-          placeholder="e.g. World Cup 2026"
-          okLabel="Create"
-          onOk={(v) => void create(v)}
-          onClose={() => setCreating(false)}
+        <NewLayoutSheet events={events} initialEvent={newIn} onCreate={(name, ev) => void create(name, ev)} onClose={() => setCreating(false)} />
+      )}
+
+      {moving && (
+        <Sheet title={`Move “${moving.name}”`} onClose={() => setMoving(null)}>
+          <div className="event-pick">
+            {events.map((e) => (
+              <button key={e.id} className="btn big" disabled={e.layoutIds.includes(moving.id)} onClick={() => void moveLayout(moving.id, e.id).then(() => { setMoving(null); refresh(); })}>
+                {e.name}
+              </button>
+            ))}
+            <button className="btn big" onClick={() => void moveLayout(moving.id, null).then(() => { setMoving(null); refresh(); })}>🧪 The {NAMES.sandbox}</button>
+          </div>
+        </Sheet>
+      )}
+
+      {eventSheet && (
+        <EventSheet
+          event={eventSheet}
+          isNew={!events.some((e) => e.id === eventSheet.id)}
+          onSave={async (e) => {
+            await saveEventInfo(e);
+            setEventSheet(null);
+            refresh();
+          }}
+          onDelete={async (e) => {
+            await deleteEvent(e.id);
+            setEventSheet(null);
+            refresh();
+          }}
+          onClose={() => setEventSheet(null)}
         />
       )}
 
@@ -309,6 +393,7 @@ export default function LayoutsScreen({
           danger
           onOk={async () => {
             await deleteLayout(toDelete.id);
+            await forgetLayout(toDelete.id);
             setToDelete(null);
             refresh();
           }}
@@ -316,5 +401,85 @@ export default function LayoutsScreen({
         />
       )}
     </div>
+  );
+}
+
+
+/** New layout: a name, and which event it belongs to (or the Sandbox). */
+function NewLayoutSheet({ events, initialEvent, onCreate, onClose }: { events: DodgyEvent[]; initialEvent: string; onCreate: (name: string, eventId: string) => void; onClose: () => void }) {
+  const [name, setName] = useState('');
+  const [where, setWhere] = useState(initialEvent);
+  const open = events.filter((e) => e.status !== 'closed' || e.id === initialEvent);
+  return (
+    <Sheet title="New layout" onClose={onClose}>
+      <div className="form-grid">
+        <label className="field-label">Layout name</label>
+        <input className="text-input" autoFocus placeholder="e.g. Main field" value={name} onChange={(e) => setName(e.target.value)} />
+        <label className="field-label">Which event?</label>
+        <select className="text-input" value={where} onChange={(e) => setWhere(e.target.value)}>
+          {open.map((e) => (
+            <option key={e.id} value={e.id}>{e.name}</option>
+          ))}
+          <option value="">{NAMES.sandbox} (no event)</option>
+        </select>
+      </div>
+      <div className="sheet-actions">
+        <button className="btn" onClick={onClose}>Cancel</button>
+        <button className="btn primary" onClick={() => onCreate(name, where)}>Create</button>
+      </div>
+    </Sheet>
+  );
+}
+
+/** An event's details and its status. Status only ever changes with these buttons, never by date. */
+function EventSheet({
+  event,
+  isNew,
+  onSave,
+  onDelete,
+  onClose,
+}: {
+  event: DodgyEvent;
+  isNew: boolean;
+  onSave: (e: DodgyEvent) => void;
+  onDelete: (e: DodgyEvent) => void;
+  onClose: () => void;
+}) {
+  const [e, setE] = useState(event);
+  const set = (patch: Partial<DodgyEvent>) => setE({ ...e, ...patch });
+  const status = (s: EventStatus) => onSave({ ...e, status: s, liveAt: s === 'live' ? Date.now() : e.liveAt, closedAt: s === 'closed' ? Date.now() : e.closedAt });
+  const shown = e.name.trim() ? nameWithYear(e.name, e.start) : '';
+  return (
+    <Sheet title={isNew ? 'New event' : 'Event info'} onClose={onClose}>
+      <div className="form-grid">
+        <label className="field-label">Event name</label>
+        <input className="text-input" autoFocus={isNew} placeholder="e.g. Season Opener 2027" value={e.name} onChange={(x) => set({ name: x.target.value })} />
+        {shown && shown !== e.name.trim() && <p className="muted small">Saved as “{shown}”: events are always told apart by year.</p>}
+        <label className="field-label">Place</label>
+        <input className="text-input" placeholder="e.g. Kissimmee, FL" value={e.place ?? ''} onChange={(x) => set({ place: x.target.value })} />
+        <label className="field-label">First day</label>
+        <input className="text-input" type="date" value={e.start ?? ''} onChange={(x) => set({ start: x.target.value || undefined })} />
+        <label className="field-label">Last day</label>
+        <input className="text-input" type="date" value={e.end ?? ''} onChange={(x) => set({ end: x.target.value || undefined })} />
+        <label className="field-label">Notes</label>
+        <textarea className="text-input" rows={3} value={e.notes ?? ''} onChange={(x) => set({ notes: x.target.value })} />
+      </div>
+      {!isNew && (
+        <div className="event-status">
+          <span className="field-label">Status: <b>{STATUS[e.status]}</b></span>
+          <div className="row gap wrap">
+            {e.status !== 'live' && <button className="btn" onClick={() => status('live')}>● Go live</button>}
+            {e.status !== 'setup' && <button className="btn" onClick={() => status('setup')}>↩ Back to setup</button>}
+            {e.status !== 'closed' && <button className="btn" onClick={() => status('closed')}>✓ Close out</button>}
+            {e.layoutIds.length === 0 && <button className="btn danger-text" onClick={() => onDelete(e)}>🗑️ Delete event</button>}
+          </div>
+          <p className="muted small">Nothing changes by date. An event only moves when you tap one of these.</p>
+        </div>
+      )}
+      <div className="sheet-actions">
+        <button className="btn" onClick={onClose}>Cancel</button>
+        <button className="btn primary" disabled={!e.name.trim()} onClick={() => onSave(e)}>{isNew ? 'Create event' : 'Save'}</button>
+      </div>
+    </Sheet>
   );
 }
