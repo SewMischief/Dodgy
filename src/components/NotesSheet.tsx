@@ -148,7 +148,7 @@ export default function NotesSheet({ layout, me, onMe, onNotes, onClose, flash, 
           }}
         />
       </div>
-      {onlineReady() && <div className="online-box">
+      <div className="online-box">
         <div className="row gap-s wrap">
           <button
             className={'btn toggle' + (online ? ' on' : '')}
@@ -165,6 +165,7 @@ export default function NotesSheet({ layout, me, onMe, onNotes, onClose, flash, 
             <span className={'small sync-status ' + (live ? syncStatus : 'off')}>{online && !teamCodeOk(team) ? 'Needs a team code' : STATUS_TEXT[live ? syncStatus : 'off']}</span>
           )}
         </div>
+        {!onlineReady() && <p className="muted small">Online is saved for later. Share team notes with the file buttons above.</p>}
         {onlineReady() && !codeOpen && teamCodeOk(team) && (
           <div className="row gap-s wrap">
             <span className="small">Team code: <b className="team-code">{team}</b></span>
@@ -183,7 +184,7 @@ export default function NotesSheet({ layout, me, onMe, onNotes, onClose, flash, 
             }}
           />
         )}
-      </div>}
+      </div>
       <p className="muted small">
         {live
           ? 'Team notes sync by themselves for everyone with the same team code and the same layout name. With no internet they wait and go out later. The file buttons still work as a backup. "Just me" notes never leave this iPad.'
