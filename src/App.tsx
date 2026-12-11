@@ -77,7 +77,10 @@ export default function App() {
       if (savedTrackScreen()) setScreen({ name: 'track' });
       else if (last) {
         try {
-          setScreen(JSON.parse(last));
+          const saved = JSON.parse(last);
+          // Scout was renamed Track (Dec 11).
+          if (saved?.title === 'Scout') saved.title = 'Track';
+          setScreen(saved);
         } catch {
           /* ignore */
         }
@@ -135,7 +138,7 @@ export default function App() {
     if (s === 'build' || s === 'plan' || s === 'study') setScreen({ name: 'layouts', mode: s });
     // Play (our practice and games) and Scouting (other teams) both use match tracking.
     else if (s === 'play') setScreen({ name: 'track', start: { name: 'home' }, title: 'Play' });
-    else if (s === 'scout') setScreen({ name: 'track', start: { name: 'home' }, title: 'Scout' });
+    else if (s === 'scout') setScreen({ name: 'track', start: { name: 'home' }, title: 'Track' });
     else setScreen({ name: 'track', start: { name: 'review' }, title: 'Stats' });
   }
 

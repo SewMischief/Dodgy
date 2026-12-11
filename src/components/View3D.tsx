@@ -31,6 +31,8 @@ interface Props {
   /** Study: view only, with the player. Plan (default): layers editable, no player. */
   study?: boolean;
   onStudy?: (on: boolean) => void;
+  /** Build: a quick 3D check of the layout. No layers at all (no lanes, bounces, breakouts or bunker names). */
+  build?: boolean;
   /** Opens the quick note box (Study). */
   onNote?: () => void;
   noteCount?: number;
@@ -47,7 +49,7 @@ const MAX_ZOOM = 10;
 // Full push on the stick crosses the whole 150 ft field in 4 seconds; a small push creeps.
 const SPEED = FIELD_LENGTH / 4;
 
-export default function View3D({ layout, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, study = false, onStudy, onNote, noteCount = 0 }: Props) {
+export default function View3D({ layout, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, study = false, build = false, onStudy, onNote, noteCount = 0 }: Props) {
   const [layersOpen, setLayersOpen] = useState(study);
   const marksRef = useRef<Mark[]>([]);
   marksRef.current = layout.marks ?? [];
@@ -667,15 +669,15 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   useEffect(() => {
     const w = worldRef.current;
     if (!w) return;
-    const marks = [...(layout.marks ?? [])];
+    const marks = build ? [] : [...(layout.marks ?? [])];
     if (draft && draft.points.length >= 4) marks.push({ id: 'draft', layer: draft.layer, points: draft.points });
     const show = draft ? { ...shown, [draft.layer]: true } : shown;
-    w.setOverlays(layout.zones, marks, show, { zones: shows(settings, 'zones'), dead: shows(settings, 'dead') });
-    w.setNames(shows(settings, 'names'));
+    w.setOverlays(layout.zones, marks, show, build ? { zones: true, dead: true } : { zones: shows(settings, 'zones'), dead: shows(settings, 'dead') });
+    w.setNames(!build && shows(settings, 'names'));
     shadowDirtyRef.current = true;
     draftRef.current = draft ? { layer: draft.layer } : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layout.zones, layout.marks, shown, draft, settings.show]);
+  }, [layout.zones, layout.marks, shown, draft, settings.show, build]);
 
   const toggleLayer = (id: MarkLayer) => {
     const next = { ...shown, [id]: !shown[id] };
@@ -806,9 +808,9 @@ export default function View3D({ layout, library, start, settings, onSettings, o
 
       <div className="v3-top">
         <HomeButton />
-        <span className={'section-tag' + (study ? ' study' : ' walk')}>{study ? 'Study' : 'Plan'}</span>
+        <span className={'section-tag' + (study ? ' study' : build ? '' : ' walk')}>{study ? 'Study' : build ? 'Build' : 'Plan'}</span>
         <span className="v3-title">{layout.name}</span>
-        {!study && (
+        {!study && !build && (
           <button className={'btn toggle' + (layersOpen ? ' on' : '')} onClick={() => setLayersOpen(!layersOpen)}>
             <span className="dot" />
             Layers
@@ -850,7 +852,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
             <button className="btn note-btn" onClick={onNote}>📝 Notes {noteCount > 0 && <b>{noteCount}</b>}</button>
             <button className="btn primary" onClick={() => onStudy?.(false)}>✎ Plan (edit)</button>
           </>
-        ) : (
+        ) : build ? null : (
           <button className="btn" onClick={() => onStudy?.(true)}>👁 Study</button>
         )}
         <PageTools page="3d" compact />
@@ -921,7 +923,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           onClose();
         }}
       />
-      <div className={'v3-layers' + (study ? ' study' : '')}>
+      {!build && <div className={'v3-layers' + (study ? ' study' : '')}>
         {study && <span className="study-head">Layers</span>}
         {(study || layersOpen) && LAYERS.map((l) => (
           <div key={l.id} className="v3-layer">
@@ -974,10 +976,10 @@ export default function View3D({ layout, library, start, settings, onSettings, o
             <button className="btn" onClick={() => setDraft(null)}>Cancel</button>
           </div>
         )}
-      </div>
+      </div>}
       {draft && draft.layer !== 'breakout' && <div className="crosshair" />}
       {busy && <div className="v3-toast">{busy}</div>}
-      <div className="v3-hint">{person.shown ? 'Drag the player to move them · hold on them to change pose' : (shown.bounce || shown.lane || shown.breakout ? 'Hold a point on a lane or bounce, then drag to move it · ' : '') + 'Drag to look around · tap the map to jump'}</div>
+      <div className="v3-hint">{person.shown ? 'Drag the player to move them · hold on them to change pose' : (!build && (shown.bounce || shown.lane || shown.breakout) ? 'Hold a point on a lane or bounce, then drag to move it · ' : '') + 'Drag to look around · tap the map to jump'}</div>
     </div>
   );
 }

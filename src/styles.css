@@ -697,3 +697,10 @@ html .stick-knob::after { content: none !important; }
 .photo-panel { width: 320px; }
 .photo-turns .btn { flex: 1; min-height: 44px; padding: 0 6px; }
 .photo-set { min-height: 56px; font-size: 18px; font-weight: 800; }
+
+/* Build: "set" bunkers (green = marked as right) */
+.set-chip { font-size: 13px; font-weight: 800; padding: 6px 10px; border-radius: 10px; background: rgba(61, 220, 132, 0.14); color: #3ddc84; border: 1px solid rgba(61, 220, 132, 0.45); white-space: nowrap; }
+.set-chip.done { background: #2fbf71; color: #fff; border-color: #2fbf71; box-shadow: 0 0 14px rgba(61, 220, 132, 0.55); }
+.btn.set-btn { background: #2fbf71; color: #fff; border-color: #2fbf71; font-weight: 800; }
+.btn.walk-btn.all-set { box-shadow: 0 0 16px rgba(61, 220, 132, 0.7); }
+.draw-tip { align-self: center; padding: 0 6px; }

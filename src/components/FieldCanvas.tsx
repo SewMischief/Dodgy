@@ -45,6 +45,10 @@ interface Props {
   onMarkMove?: (id: string, points: number[], final: boolean) => void;
   /** Field walk: bunkers and zones can't be moved or changed (layers still can). */
   locked?: boolean;
+  /** Build: no layers at all (no lanes, bounces, breakouts or bunker names). Zones always show so they can be edited. */
+  build?: boolean;
+  /** Plan, naming bunkers: locked bunkers can still be tapped to pick one. */
+  tapBunkers?: boolean;
   /** Sun shadows on the field, or null for none. */
   sun?: SunSpot | null;
   /** A field photo under the layout (shown instead of grass). */
@@ -129,7 +133,8 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
     const tr = trRef.current;
     const stage = stageRef.current;
     if (!tr || !stage) return;
-    const node = selected?.kind === 'bunker' && mode === 'edit' && !props.locked ? stage.findOne('#b-' + selected.id) : null;
+    const selB = selected?.kind === 'bunker' ? layout.bunkers.find((b) => b.id === selected.id) : undefined;
+    const node = selB && !selB.set && mode === 'edit' && !props.locked ? stage.findOne('#b-' + selB.id) : null;
     tr.nodes(node ? [node] : []);
     tr.getLayer()?.batchDraw();
   }, [selected, mode, layout.bunkers, props.locked]);
@@ -156,7 +161,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
         gesture.current = { kind: 'photo', startPhoto: props.backdrop, startDist: info.dist, startAngle: info.angle, startZoom: view.zoom, startPan: { x: view.panX, y: view.panY }, startMid: info.mid, startRot: 0 };
         return;
       }
-      let sel = selected?.kind === 'bunker' && mode === 'edit' && !props.locked ? layout.bunkers.find((b) => b.id === selected.id) : undefined;
+      let sel = selected?.kind === 'bunker' && mode === 'edit' && !props.locked ? layout.bunkers.find((b) => b.id === selected.id && !b.set) : undefined;
       // Two fingers on or next to the selected bunker turn it; anywhere else they pinch-zoom the map.
       if (sel) {
         const t = typeById(library, sel.typeId);
@@ -337,7 +342,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
         </Layer>
         <Layer listening={!props.adjustPhoto} opacity={props.adjustPhoto ? 0.55 : 1}>
           <Group {...fieldGroupProps}>
-            {layout.zones.filter((z) => shows(settings, z.dead ? 'dead' : 'zones')).map((z) => (
+            {layout.zones.filter((z) => props.build || shows(settings, z.dead ? 'dead' : 'zones')).map((z) => (
               <ZoneShape
                 key={z.id}
                 zone={z}
@@ -375,9 +380,35 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
             </Group>
           </Layer>
         )}
+        {/* Set bunkers live on their own layer: it is only redrawn when one of them changes, not while others are dragged. */}
+        <Layer listening={!props.adjustPhoto && (mode === 'edit' || !!props.tapBunkers)} opacity={props.adjustPhoto ? 0.55 : 1}>
+          <Group {...fieldGroupProps}>
+            {layout.bunkers.map((b) => {
+              if (!b.set || props.locked) return null;
+              const t = typeById(library, b.typeId);
+              if (!t) return null;
+              return (
+                <BunkerShape
+                  key={b.id}
+                  b={b}
+                  t={t}
+                  settings={settings}
+                  editable={false}
+                  tappable={mode === 'edit'}
+                  isSet
+                  isTwin={false}
+                  selected={selected?.kind === 'bunker' && selected.id === b.id}
+                  onSelect={selectBunker}
+                  onChange={changeBunker}
+                />
+              );
+            })}
+          </Group>
+        </Layer>
         <Layer listening={!props.adjustPhoto} opacity={props.adjustPhoto ? 0.55 : 1}>
           <Group {...fieldGroupProps}>
             {layout.bunkers.map((b) => {
+              if (b.set && !props.locked) return null;
               const t = typeById(library, b.typeId);
               if (!t) return null;
               return (
@@ -387,6 +418,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                   t={t}
                   settings={settings}
                   editable={mode === 'edit' && !props.locked}
+                  tappable={!!props.tapBunkers}
                   isTwin={b.id === twinOfSelected && settings.mirror}
                   selected={selected?.kind === 'bunker' && selected.id === b.id}
                   onSelect={selectBunker}
@@ -427,7 +459,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
         </Layer>
         <Layer listening={!props.adjustPhoto}>
           <Group {...fieldGroupProps}>
-            {marksOf(layout)
+            {!props.build && marksOf(layout)
               .filter((m) => layerShown(settings, m.layer))
               .map((m) => (
                 <MarkShape
@@ -443,11 +475,12 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
         </Layer>
         <Layer listening={false}>
           <Group {...fieldGroupProps}>
-            {shows(settings, 'names') && layout.bunkers.map((b) => {
+            {(settings.showCodes || (!props.build && shows(settings, 'names'))) && layout.bunkers.map((b) => {
               const t = typeById(library, b.typeId);
               if (!t) return null;
               const r = footprintRadius(t, b.orientation);
-              const label = b.name?.trim();
+              // Bunker names are a layer: never in Build, shown in Plan and Study when turned on.
+              const label = !props.build && shows(settings, 'names') ? b.name?.trim() : undefined;
               return (
                 <Group key={b.id} x={b.x} y={b.y}>
                   {settings.showCodes && <CenteredText text={t.code} y={-1} size={2} color="#ffffff" bold outline />}
@@ -455,7 +488,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                 </Group>
               );
             })}
-            {layout.zones.filter((z) => shows(settings, z.dead ? 'dead' : 'zones')).map((z) => {
+            {layout.zones.filter((z) => props.build || shows(settings, z.dead ? 'dead' : 'zones')).map((z) => {
               const [cx, cy] = centroid(z.points);
               return <CenteredText key={z.id} text={z.name} x={cx} y={cy - 1.5} size={3} color="#ffffffcc" bold shadow />;
             })}
@@ -707,6 +740,8 @@ const BunkerShape = memo(function BunkerShape({
   t,
   settings,
   editable,
+  tappable = false,
+  isSet = false,
   isTwin,
   selected,
   onSelect: selectId,
@@ -716,6 +751,8 @@ const BunkerShape = memo(function BunkerShape({
   t: BunkerType;
   settings: Settings;
   editable: boolean;
+  tappable?: boolean;
+  isSet?: boolean;
   isTwin: boolean;
   selected?: boolean;
   onSelect: (id: string) => void;
@@ -751,13 +788,14 @@ const BunkerShape = memo(function BunkerShape({
       rotation={b.rot}
       scaleY={b.flip ? -1 : 1}
       draggable={editable}
-      listening={editable}
+      listening={editable || tappable}
       onDragStart={onSelect}
       onDragMove={(e) => handleDrag(e, false)}
       onDragEnd={(e) => handleDrag(e, true)}
       onTap={onSelect}
       onClick={onSelect}
     >
+      {isSet && <SelectGlow f={f} color={SET_GREEN} />}
       {selected && <SelectGlow f={f} />}
       {f.kind === 'circle' ? (
         <Circle radius={f.r} fill={fill} stroke={stroke} strokeWidth={strokeWidth} hitStrokeWidth={3} {...shadow} />
@@ -854,10 +892,12 @@ function cornerPoints(pts: number[], px: number, py: number): Array<[number, num
 
 /** Soft blue glow around the edges of a selected bunker. */
 const SELECT_BLUE = '#5cb8ff';
+/** Build: a bunker marked as right glows green. */
+const SET_GREEN = '#3ddc84';
 const DEAD_GRAY = '#9a9a9a';
 /** Selected bunker: a soft, blurry blue halo hugging the shape, with a thin light edge (Goldy's pick, look 1). */
-function SelectGlow({ f }: { f: ReturnType<typeof footprint> }) {
-  const halo = { stroke: SELECT_BLUE, shadowColor: SELECT_BLUE, shadowOpacity: 1, listening: false } as const;
+function SelectGlow({ f, color = SELECT_BLUE }: { f: ReturnType<typeof footprint>; color?: string }) {
+  const halo = { stroke: color, shadowColor: color, shadowOpacity: 1, listening: false } as const;
   const rings = [
     { w: 2.4, o: 0.35, blur: 2.2 },
     { w: 1.1, o: 0.55, blur: 1.2 },

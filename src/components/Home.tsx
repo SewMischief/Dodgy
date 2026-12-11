@@ -11,9 +11,9 @@ export type Section = 'build' | 'plan' | 'study' | 'play' | 'scout' | 'stats';
 
 const TILES: { id: Section; icon: HomeIcon; title: string; sub: string}[] = [
   { id: 'build', icon: 'build', title: 'Build', sub: 'Layouts, rosters, teams, bunkers' },
-  { id: 'plan', icon: 'play', title: 'Plan', sub: 'Draw lanes, bounces, breakouts · 2D and 3D' },
+  { id: 'plan', icon: 'play', title: 'Plan', sub: 'Add layers: lanes, bounces, breakouts, names' },
   { id: 'study', icon: 'study', title: 'Study', sub: 'View only: layers, player, 3D walk' },
-  { id: 'scout', icon: 'scout', title: 'Scout', sub: 'Track us and other teams, live' },
+  { id: 'scout', icon: 'scout', title: 'Track', sub: 'Track us and other teams, live' },
   { id: 'stats', icon: 'stats', title: 'Stats', sub: 'Heat maps, K/D, % points played' },
 ];
 

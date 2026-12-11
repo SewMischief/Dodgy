@@ -11,7 +11,7 @@ import './rosters.css';
 
 /**
  * Build › Rosters. Coaches set up every team before the tournament (divisions can have any number of teams), so nobody
- * has to come back here mid-event. Scout uses the same rosters (same tournament data).
+ * has to come back here mid-event. Track uses the same rosters (same tournament data).
  */
 
 const MAX_TEAMS = 128;
@@ -217,7 +217,7 @@ export default function RostersScreen({ onBack }: { onBack: () => void }) {
       {!tour ? (
         <div className="empty">
           <p>No tournaments yet.</p>
-          <p className="muted">Make one for each event, then add the teams from pbleagues.com. Scout uses these rosters during the tournament.</p>
+          <p className="muted">Make one for each event, then add the teams from pbleagues.com. Track uses these rosters during the tournament.</p>
           <button className="btn primary big" onClick={() => setCreating(true)}>+ Tournament</button>
         </div>
       ) : (
