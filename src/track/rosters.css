@@ -114,3 +114,47 @@
 .ro-game-round { min-width: 120px; color: var(--muted); font-size: 13px; }
 .ro-game-opp { flex: 1; font-weight: 600; }
 .ro-game-score { font-variant-numeric: tabular-nums; font-weight: 700; }
+
+/* Stats › Teams grid and team pages */
+.tp-grid-wrap { display: grid; gap: 12px; padding-top: 4px; }
+.tp-search { min-height: 48px; border-radius: 10px; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); font-size: 16px; padding: 0 12px; width: 260px; }
+.tp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.tp-card { display: flex; align-items: center; gap: 12px; text-align: left; min-height: 76px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer; font: inherit; }
+.tp-card.ours { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.tp-card:active { transform: scale(0.98); }
+.tp-card-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.tp-card-name { font-weight: 800; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tp-card-notes { font-size: 13px; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: var(--panel-2); flex: none; }
+
+.team-profile .review-body, .team-profile { padding-bottom: 40px; }
+.tp-hero { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 6px 14px 4px; }
+.tp-hero-text { flex: 1; min-width: 220px; display: grid; gap: 4px; }
+.tp-hero-text h2 { margin: 0; font-size: 28px; }
+.tp-ours { color: var(--accent); }
+.tp-seen { margin-top: 4px; }
+.tp-tiles { margin: 0; }
+.tp-tiles .tile { min-width: 150px; }
+.tp-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; padding: 0 14px; align-items: start; }
+@media (max-width: 900px) { .tp-cols { grid-template-columns: 1fr; } }
+.tp-col { min-width: 0; }
+.tp-col textarea { width: 100%; box-sizing: border-box; border-radius: 12px; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); font: inherit; font-size: 16px; padding: 10px 12px; resize: vertical; }
+.tp-plan { min-height: 120px; border-left: 4px solid var(--accent) !important; }
+.tp-add { display: grid; gap: 8px; }
+.tp-add textarea { min-height: 70px; }
+.tp-add .btn { justify-self: end; }
+.tp-notes { display: grid; gap: 8px; margin-top: 10px; }
+.tp-note { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px 10px; }
+.tp-note-meta { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.tp-note-meta .link-btn { min-height: 36px; }
+.tp-note-text { white-space: pre-wrap; line-height: 1.4; }
+.tp-tracked { width: 100%; border: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; min-height: 48px; }
+.tp-replay { color: var(--accent-2); font-weight: 700; font-size: 14px; }
+.tp-tour { display: block; font-size: 11px; opacity: 0.75; }
+.tp-opp { padding: 0 2px; font-weight: 600; }
+.tp-us-tag { margin-left: 8px; font-size: 11px; font-weight: 900; padding: 2px 6px; border-radius: 6px; background: var(--accent); color: #fff; }
+.ro-game.vs-us { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.tp-roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.tp-player { font: inherit; color: var(--text); text-align: left; cursor: pointer; min-height: 56px; display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+.tp-player-name { font-weight: 600; }
+.tp-player > div { flex: 1; min-width: 0; }
+.tp-hero .btn .ro-badge { border-radius: 7px; margin-right: 6px; vertical-align: middle; }

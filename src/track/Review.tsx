@@ -8,7 +8,6 @@ import { Toast } from '../components/Sheet';
 import FieldView, { useFit } from './FieldView';
 import type { Breakout, Match, Phase, Side, Tournament, TrackPrefs } from './types';
 import { PENALTY_LABEL, PHASES } from './types';
-import './rosters.css';
 import { listMatches, loadBreakouts, loadMatches, loadTournaments, saveMatch } from './store';
 import { combineAll, type Combined } from './merge';
 import { computeStats, kd, lifeBeats, pct, teamIdOf, type Filter, type HeatPt, type PlayerRow } from './stats';
@@ -18,8 +17,11 @@ import { TEAM_COLOR, TEAM_COLOR_HC, sortEvents } from './logic';
 import { csv, exportMatches, safeName, shareDataUrl, shareFile } from './io';
 import type { TrackScreen } from './TrackApp';
 import HomeButton from '../components/HomeButton';
+import { TeamBadge, norm } from './badges';
+import { loadTeamFile, recordOf, teamDirectory } from './teams';
+import './rosters.css';
 
-type Tab = 'results' | 'players' | 'team' | 'heat' | 'replay' | 'combine' | 'export';
+type Tab = 'teams' | 'results' | 'players' | 'team' | 'heat' | 'replay' | 'combine' | 'export';
 type HeatKind = 'breakout' | 'looking' | 'shootingFrom' | 'shotAt';
 const HEAT_LABEL: Record<HeatKind, string> = {
   breakout: 'Where they go off the break',
@@ -34,9 +36,12 @@ interface Props {
   startMatch?: string;
   onBack: () => void;
   go: (s: TrackScreen) => void;
+  startTab?: 'teams';
+  /** This page, so a team page can come back to it. */
+  self?: TrackScreen;
 }
 
-export default function Review({ library, prefs, startMatch, onBack }: Props) {
+export default function Review({ library, prefs, startMatch, startTab, onBack, go, self }: Props) {
   const [tours, setTours] = useState<Tournament[]>([]);
   const [all, setAll] = useState<Match[] | null>(null);
   const [layouts, setLayouts] = useState<Record<string, Layout>>({});
@@ -48,7 +53,7 @@ export default function Review({ library, prefs, startMatch, onBack }: Props) {
   const [playerId, setPlayerId] = useState<string>('');
   const [phase, setPhase] = useState<Phase | ''>('');
   const [side, setSide] = useState<Side | ''>('');
-  const [tab, setTab] = useState<Tab>(startMatch ? 'replay' : 'players');
+  const [tab, setTab] = useState<Tab>(startMatch ? 'replay' : startTab ?? 'teams');
   const [heatKind, setHeatKind] = useState<HeatKind>('breakout');
   const [toast, setToast] = useState<string | null>(null);
   const heatStage = useRef<Konva.Stage>(null);
@@ -88,8 +93,6 @@ export default function Review({ library, prefs, startMatch, onBack }: Props) {
       const tour = t.find((x) => x.id === (sm?.tournamentId ?? t[0]?.id));
       const ours = tour?.teams.find((x) => x.ours);
       if (ours) setTeamId(ours.id);
-      // Nothing tracked yet but the scores are loaded: start on Results.
-      if (!sm && tour?.games?.length && !ms.some((m) => m.tournamentId === tour.id)) setTab('results');
     });
   }, []);
 
@@ -105,6 +108,8 @@ export default function Review({ library, prefs, startMatch, onBack }: Props) {
   const ctx = inScope.map((c) => ({ match: c.match, tour: tours.find((t) => t.id === c.match.tournamentId) }));
   const filter: Filter = { teamId: teamId || undefined, opponentId: oppId || undefined, playerId: playerId || undefined, phase: phase === '' ? undefined : phase, side: side || undefined };
   const stats = useMemo(() => computeStats(ctx, filter), [inScope, tours, teamId, oppId, playerId, phase, side]);
+
+  const openTeam = (key: string) => go({ name: 'team', team: key, back: { name: 'review', tab: 'teams', back: self?.name === 'review' ? self.back : undefined } });
 
   const flash = (t: string) => {
     setToast(t);
@@ -190,6 +195,7 @@ export default function Review({ library, prefs, startMatch, onBack }: Props) {
       <div className="tabs">
         {(
           [
+            ['teams', 'Teams'],
             ['results', 'Results'],
             ['players', 'Players'],
             ['team', 'Team'],
@@ -206,6 +212,7 @@ export default function Review({ library, prefs, startMatch, onBack }: Props) {
       </div>
 
       <div className="review-body">
+        {tab === 'teams' && <TeamsGrid tours={tours} tourId={tourId} matches={combined.map((c) => c.match)} onOpen={openTeam} />}
         {tab === 'results' && <Results tours={tour ? [tour] : tours} teamId={teamId} onTeam={(id) => { setTeamId(id); setPlayerId(''); }} />}
         {tab === 'players' && playerId && stats.players[0] && (
           <PlayerProfile
@@ -223,6 +230,7 @@ export default function Review({ library, prefs, startMatch, onBack }: Props) {
         {tab === 'players' && (
           <PlayersTable
             rows={stats.players}
+            onTeam={(name) => openTeam(norm(name))}
             onPick={(r) => {
               setTeamId(r.teamId);
               setPlayerId(r.playerId);
@@ -366,7 +374,52 @@ export default function Review({ library, prefs, startMatch, onBack }: Props) {
 
 // ---------------------------------------------------------------------------
 
-function PlayersTable({ rows, onPick }: { rows: PlayerRow[]; onPick: (r: PlayerRow) => void }) {
+/** Stats › Teams: every team we've seen, tap one to open its page. */
+function TeamsGrid({ tours, tourId, matches, onOpen }: { tours: Tournament[]; tourId: string; matches: Match[]; onOpen: (key: string) => void }) {
+  const [q, setQ] = useState('');
+  const dir = useMemo(() => teamDirectory(tours, matches), [tours, matches]);
+  const [notes, setNotes] = useState<Record<string, number>>({});
+  useEffect(() => {
+    void Promise.all(dir.map(async (e) => [e.key, await noteCount(e.key)] as const)).then((r) => setNotes(Object.fromEntries(r)));
+  }, [dir]);
+  const inTour = tourId ? dir.filter((e) => e.seen.some((s) => s.tour.id === tourId)) : dir;
+  const list = inTour.filter((e) => !q.trim() || e.key.includes(norm(q)));
+  if (!dir.length) return <p className="muted pad">No teams yet. Add them in Build › Rosters.</p>;
+  return (
+    <div className="tp-grid-wrap">
+      <div className="row gap wrap">
+        <input className="tp-search" value={q} placeholder="Find a team" onChange={(e) => setQ(e.target.value)} />
+        <span className="muted small">{inTour.length} teams{tourId ? ' in this tournament' : ''} · tap one for its page and notes</span>
+      </div>
+      <div className="tp-grid">
+        {list.map((e) => {
+          const vsUs = e.games.filter((g) => g.vsUs);
+          return (
+            <button key={e.key} className={'tp-card' + (e.ours ? ' ours' : '')} onClick={() => onOpen(e.key)}>
+              <TeamBadge name={e.name} size={52} />
+              <span className="tp-card-text">
+                <span className="tp-card-name">{e.ours ? '★ ' : ''}{e.name}</span>
+                <span className="muted small">
+                  {[e.games.length ? recordOf(e.games) : '', vsUs.length ? `${vsUs.length} vs us` : '', e.tracked.length ? `${e.tracked.length} tracked` : ''].filter(Boolean).join(' · ') || e.seen[0]?.tour.name}
+                </span>
+              </span>
+              {notes[e.key] ? <span className="tp-card-notes" title="Notes">📝 {notes[e.key]}</span> : null}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+async function noteCount(key: string): Promise<number> {
+  const f = await loadTeamFile(key);
+  return f.notes.length + (f.plan?.trim() ? 1 : 0);
+}
+
+// ---------------------------------------------------------------------------
+
+function PlayersTable({ rows, onPick, onTeam }: { rows: PlayerRow[]; onPick: (r: PlayerRow) => void; onTeam: (name: string) => void }) {
   const [sort, setSort] = useState<'played' | 'kd' | 'pct' | 'life'>('played');
   const sorted = [...rows].sort((a, b) =>
     sort === 'kd' ? kd(b) - kd(a) : sort === 'pct' ? pct(b.played, b.teamPoints) - pct(a.played, a.teamPoints) : sort === 'life' ? lifeBeats(b) - lifeBeats(a) : b.played - a.played,
@@ -405,7 +458,9 @@ function PlayersTable({ rows, onPick }: { rows: PlayerRow[]; onPick: (r: PlayerR
                   <b>#{r.number}</b> {r.name}
                 </button>
               </td>
-              <td className="muted">{r.team}</td>
+              <td>
+                <button className="link-btn muted" onClick={() => onTeam(r.team)}>{r.team}</button>
+              </td>
               <td className="num-cell big-num">{kd(r).toFixed(2)}</td>
               <td className="num-cell">
                 <div className="mini-bar">

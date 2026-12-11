@@ -5,7 +5,9 @@ export type TrackScreen =
   | { name: 'tour'; id: string; tab?: 'matches' | 'teams' | 'breakouts' }
   | { name: 'match'; id: string; back?: TrackScreen }
   | { name: 'breakout'; layoutId: string; id: string; back: TrackScreen }
-  | { name: 'review'; matchId?: string; back?: TrackScreen };
+  | { name: 'review'; matchId?: string; tab?: 'teams'; back?: TrackScreen }
+  /** Stats › a team's page (team = its name, lowercased). */
+  | { name: 'team'; team: string; player?: string; back?: TrackScreen };
 
 export const KEY = 'dodgy:track:screen';
 
