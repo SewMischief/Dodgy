@@ -973,7 +973,7 @@ function addBackdrop(scene: THREE.Scene, track: <T extends { dispose: () => void
   }
 }
 
-/** Scenery outside the netting, by theme: meadow, forest, beach or desert. Never on the field. */
+/** Scenery outside the netting, by theme: meadow, forest or desert. Never on the field. */
 function addScenery(scene: THREE.Scene, track: <T extends { dispose: () => void }>(x: T) => T) {
   const kind = look.scenery;
   let seed = 7;
@@ -994,14 +994,13 @@ function addScenery(scene: THREE.Scene, track: <T extends { dispose: () => void 
   const statics: THREE.Mesh[] = [];
 
   // Rolling hills on the horizon.
-  const hillColor = { meadow: 0x9cc27a, forest: 0x5e7f45, beach: 0xe8cf98, desert: 0xc98b5e, none: 0x9cc27a }[kind];
+  const hillColor = { meadow: 0x9cc27a, forest: 0x5e7f45, desert: 0xc98b5e, none: 0x9cc27a }[kind];
   const hillGeo = track(new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2));
   const hillMat = mat(hillColor, 1);
   for (let i = 0; i < 18; i++) {
     const a = (i / 18) * Math.PI * 2 + rnd() * 0.3;
     const d = 320 + rnd() * 160;
-    if (kind === 'beach' && Math.sin(a) > 0.2) continue; // open sea on one side
-    const h = add(hillGeo, hillMat, Math.cos(a) * d, -2, Math.sin(a) * d, 110 + rnd() * 90, (kind === 'beach' ? 10 : 22) + rnd() * 30, 90 + rnd() * 70, false);
+    const h = add(hillGeo, hillMat, Math.cos(a) * d, -2, Math.sin(a) * d, 110 + rnd() * 90, 22 + rnd() * 30, 90 + rnd() * 70, false);
     h.rotation.y = rnd() * Math.PI;
   }
 
@@ -1028,22 +1027,6 @@ function addScenery(scene: THREE.Scene, track: <T extends { dispose: () => void 
     const m = pick();
     for (let k = 0; k < 3; k++) add(coneGeo, m, x, (8 + k * 5) * s, z, (7 - k * 1.8) * s, 9 * s, (7 - k * 1.8) * s);
   };
-  const palmTree = (x: number, z: number, s: number) => {
-    const lean = (rnd() - 0.5) * 0.4;
-    for (let k = 0; k < 6; k++) {
-      const seg = add(trunkGeo, trunkMat, x + lean * k * 3 * s, (2 + k * 3.2) * s, z, s * (0.7 - k * 0.05), s * 0.5, s * (0.7 - k * 0.05));
-      seg.rotation.z = -lean;
-    }
-    const topX = x + lean * 18 * s;
-    const topY = 20 * s;
-    const frond = pick();
-    for (let f = 0; f < 7; f++) {
-      const a = (f / 7) * Math.PI * 2;
-      const leaf = add(blobGeo, frond, topX + Math.cos(a) * 4 * s, topY - 1 * s, z + Math.sin(a) * 4 * s, 5 * s, 0.6 * s, 1.6 * s);
-      leaf.rotation.y = -a;
-      leaf.rotation.z = -0.35;
-    }
-  };
   // Saguaro cactus: a tall ribbed trunk with one or two arms bending up.
   const capsule = track(new THREE.CapsuleGeometry(1, 1, 4, 10));
   const cactus = (x: number, z: number, s: number) => {
@@ -1062,31 +1045,17 @@ function addScenery(scene: THREE.Scene, track: <T extends { dispose: () => void 
     }
   };
 
-  const count = kind === 'forest' ? 130 : kind === 'beach' ? 34 : kind === 'desert' ? 46 : 60;
+  const count = kind === 'forest' ? 130 : kind === 'desert' ? 46 : 60;
   for (let i = 0; i < count; i++) {
     const a = rnd() * Math.PI * 2;
     const d = (kind === 'forest' ? 120 : 140) + rnd() * 170;
     const x = Math.cos(a) * d * 1.15;
     const z = Math.sin(a) * d;
     if (!outside(x, z, 30)) continue;
-    if (kind === 'beach' && z > 60) continue; // keep the sea side open
     const s = 0.8 + rnd() * 0.9;
     if (kind === 'forest') (rnd() < 0.8 ? pineTree : roundTree)(x, z, s * 1.2);
-    else if (kind === 'beach') palmTree(x, z, s);
     else if (kind === 'desert') cactus(x, z, s);
     else roundTree(x, z, s);
-  }
-
-  // Sea, for the beach.
-  if (kind === 'beach') {
-    const sea = new THREE.Mesh(track(new THREE.PlaneGeometry(3000, 1400)), mat(0x2fb4c8, 0.15, { metalness: 0.1 }));
-    sea.rotation.x = -Math.PI / 2;
-    sea.position.set(0, 0.05, 160 + 700);
-    scene.add(sea);
-    const foam = new THREE.Mesh(track(new THREE.PlaneGeometry(3000, 8)), mat(0xf6fbff, 0.6));
-    foam.rotation.x = -Math.PI / 2;
-    foam.position.set(0, 0.07, 162);
-    scene.add(foam);
   }
 
   // Red rock mesas on the horizon: flat tops with layered bands.
@@ -1108,10 +1077,10 @@ function addScenery(scene: THREE.Scene, track: <T extends { dispose: () => void 
     }
   }
 
-  // Little flowers (or shells, or sprinkles) on the ground outside the field.
+  // Little flowers (or pebbles) on the ground outside the field.
   const dotGeo = track(new THREE.SphereGeometry(0.35, 8, 6));
   const dotColors =
-    kind === 'forest' ? [0xf3e9d2, 0xd9a441, 0xb5543c] : kind === 'beach' ? [0xfff4ea, 0xffc2b0, 0xf2e2c4] : kind === 'desert' ? [0xb06a45, 0xd9b48a, 0x8fa07a, 0xf2c94c] : [0xfff4f0, 0xffc7d9, 0xffe08a, 0xd9c7ff, 0xffffff];
+    kind === 'forest' ? [0xf3e9d2, 0xd9a441, 0xb5543c] : kind === 'desert' ? [0xb06a45, 0xd9b48a, 0x8fa07a, 0xf2c94c] : [0xfff4f0, 0xffc7d9, 0xffe08a, 0xd9c7ff, 0xffffff];
   const m4 = new THREE.Matrix4();
   for (const c of dotColors) {
     const n = 200;

@@ -14,8 +14,6 @@ const P: Record<string, Pal> = {
  standard:{line:'#2b3a55',frame:'#5aa2ff',paper:'#eef3fa',grid:'#d3deec',tri:'#dbe8ff',triLine:'#1f6fd1',can:'#f7c6c8',canLine:'#d71f26',cap:'#1f6fd1',spot:'#d71f26',arrow:'#7a5a3a',ruler:'#fbf3e4',rulerLine:'#7a5a3a',capF:'#cfe0f7',third:'#fbf3e4',thirdLine:'#b9862f',maroon:'#7d2233'},
  cozy:{line:'#8a5a44',paper:'#fbf1e2',grid:'#ecd9bf',tri:'#e3f0f8',triLine:'#5b97c0',can:'#fbd3c8',canLine:'#ec7b62',cap:'#78b4dc',spot:'#ec7b62',arrow:'#8a5a44',ruler:'#ffe3a3',rulerLine:'#b07a3a',capF:'#e3f0f8',third:'#fff3cf',thirdLine:'#c99a3e',maroon:'#7d2233'},
  woodsy:{line:'#2f6b4f',frame:'#e8a25a',paper:'#f6efdc',grid:'#e2d8bd',tri:'#dcebdf',triLine:'#2f6b4f',can:'#f3cdb8',canLine:'#c8643a',cap:'#2f6b4f',spot:'#c8643a',arrow:'#7a5a3a',ruler:'#e7c48d',rulerLine:'#b9772f',capF:'#dcebdf',third:'#f3e3c0',thirdLine:'#b9772f',maroon:'#6d1f2c'},
- chill:{line:'#2b8f88',paper:'#eaf7f5',grid:'#bfe3df',tri:'#e6ecf5',triLine:'#2b3a55',can:'#cdeeea',canLine:'#3aa8a1',cap:'#2b3a55',spot:'#3aa8a1',arrow:'#7a5a3a',ruler:'#fbf3e4',rulerLine:'#7a5a3a',capF:'#e6ecf5',third:'#fbf3e4',thirdLine:'#b9862f',maroon:'#7d2233'},
- beach:{line:'#2f6f9a',paper:'#fdf3df',grid:'#efdcb8',tri:'#dcefff',triLine:'#2f6f9a',can:'#ffd6c9',canLine:'#ff7a59',cap:'#ffc94a',spot:'#ff7a59',arrow:'#8a5a44',ruler:'#ffe3a3',rulerLine:'#b07a3a',capF:'#dcefff',third:'#fff0c2',thirdLine:'#e0a800',maroon:'#7d2233'},
  blaze:{line:'#2a2a2a',frame:'#c8672f',paper:'#f2eee9',grid:'#ddd6cd',tri:'#ffffff',triLine:'#2a2a2a',can:'#f1cdb6',canLine:'#c8672f',cap:'#2a2a2a',spot:'#c8672f',arrow:'#c8672f',ruler:'#e9d6c6',rulerLine:'#c8672f',capF:'#e4e0db',third:'#e9d6c6',thirdLine:'#8a6a4a',maroon:'#6d1a2a'},
 };
 
