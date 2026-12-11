@@ -50,6 +50,16 @@ export const HOWTO: Record<HowPage, HowTopic[]> = {
   ],
   editor: [
     {
+      icon: '🔒',
+      title: 'Build, then walk',
+      steps: [
+        'A layout has two parts: the Editor, where you place bunkers, and the Field walk, where bunkers are locked so nothing moves by accident.',
+        'When the layout is built, tap “Save & walk ›”. It saves and opens the field walk.',
+        'In the field walk, tap “✎ Edit layout” to change bunkers, then “Save & walk ›” to go back.',
+        'Sight, Sun, Layers and 3D are in the field walk.',
+      ],
+    },
+    {
       icon: '➕',
       title: 'Place and move bunkers',
       steps: [
@@ -73,9 +83,19 @@ export const HOWTO: Record<HowPage, HowTopic[]> = {
       icon: '🔦',
       title: 'Check line of sight',
       steps: [
-        'Tap Sight under the bunker list. A crosshair appears on the field.',
+        'In the field walk, tap Sight at the top. A crosshair appears on the field.',
         'Drag the crosshair to where a player stands. Spots they can’t see go dark.',
         'Tap Sight again to turn it off.',
+      ],
+    },
+    {
+      icon: '☀️',
+      title: 'Place the sun and see shadows',
+      steps: [
+        'In the field walk (or in 3D), tap ☀️ Sun.',
+        'Drag the sun around the sky circle. Near the middle is high in the sky (short shadows); near the edge is low (long shadows).',
+        'The sliders fine-tune height and direction. “Theme’s sun” puts it back.',
+        'Tap ✕ Close to put the control away. The sun stays where you left it, in 2D and 3D.',
       ],
     },
     {
@@ -101,7 +121,7 @@ export const HOWTO: Record<HowPage, HowTopic[]> = {
       icon: '🧊',
       title: 'Walk the field in 3D',
       steps: [
-        'Tap 3D at the top.',
+        'In the field walk, tap 3D at the top, or double-tap the field.',
         'Use the Move stick at the bottom left to walk. Drag anywhere else to look around.',
         'Roll the height wheel next to the Move stick to go up or down. Flick it up for 20 ft, flick down for stand, kneel, then prone.',
         'Tap “‹ Back to 2D” to return.',
@@ -127,6 +147,15 @@ export const HOWTO: Record<HowPage, HowTopic[]> = {
         'Roll the height wheel next to the Move stick. Flick up for 20 ft; flick down for stand, then kneel, then prone.',
         'Tap “Show player” to place a life-size player. Drag them to move them; hold on them to crouch, kneel, then go prone.',
         'Use − and + to set the player’s height.',
+      ],
+    },
+    {
+      icon: '☀️',
+      title: 'Move the sun',
+      steps: [
+        'Tap ☀️ Sun at the top. Shadows turn on.',
+        'Drag the sun around the sky circle: middle = high, edge = low and long shadows.',
+        'Tap ✕ Close when it looks right. The 2D field walk uses the same sun.',
       ],
     },
     {

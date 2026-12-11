@@ -3,7 +3,7 @@ import { familyIndex, look, tint } from '../lib/look';
 import Konva from 'konva';
 import { Arrow, Circle, Ellipse, Group, Layer, Line, Rect, Shape, Stage, Text, Transformer } from 'react-konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
-import type { BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Settings, Zone } from '../lib/types';
+import type { BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Settings, SunSpot, Zone } from '../lib/types';
 import { LAYERS, layerInfo, layerShown, marksOf } from '../lib/marks';
 import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
 import { palette, footprint, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, typeById } from '../lib/library';
@@ -41,6 +41,10 @@ interface Props {
   /** Line of sight: where the viewer stands, or null when sight is off. */
   sight?: { x: number; y: number } | null;
   onSightMove?: (x: number, y: number) => void;
+  /** Field walk: bunkers and zones can't be moved or changed (layers still can). */
+  locked?: boolean;
+  /** Sun shadows on the field, or null for none. */
+  sun?: SunSpot | null;
 }
 
 const MARGIN = 7; // feet of space around the field
@@ -111,10 +115,10 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
     const tr = trRef.current;
     const stage = stageRef.current;
     if (!tr || !stage) return;
-    const node = selected?.kind === 'bunker' && mode === 'edit' ? stage.findOne('#b-' + selected.id) : null;
+    const node = selected?.kind === 'bunker' && mode === 'edit' && !props.locked ? stage.findOne('#b-' + selected.id) : null;
     tr.nodes(node ? [node] : []);
     tr.getLayer()?.batchDraw();
-  }, [selected, mode, layout.bunkers]);
+  }, [selected, mode, layout.bunkers, props.locked]);
 
   // ---- Two-finger gestures: twist rotates the selected bunker, otherwise pinch zooms. ----
   const touchInfo = (t: TouchList) => {
@@ -133,7 +137,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
     if (!gesture.current) {
       stage.find('Group').forEach((n) => n.isDragging() && n.stopDrag());
       if (stage.isDragging()) stage.stopDrag();
-      const sel = selected?.kind === 'bunker' && mode === 'edit' ? layout.bunkers.find((b) => b.id === selected.id) : undefined;
+      const sel = selected?.kind === 'bunker' && mode === 'edit' && !props.locked ? layout.bunkers.find((b) => b.id === selected.id) : undefined;
       gesture.current = {
         kind: sel ? 'twist' : 'pinch',
         startDist: info.dist,
@@ -287,7 +291,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                 key={z.id}
                 zone={z}
                 selected={selected?.kind === 'zone' && selected.id === z.id}
-                editable={mode === 'edit'}
+                editable={mode === 'edit' && !props.locked}
                 onSelect={() => props.onSelect({ kind: 'zone', id: z.id })}
                 onMove={(pts, final) => props.onZoneMove(z.id, pts, final)}
               />
@@ -306,6 +310,13 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
             )}
           </Group>
         </Layer>
+        {props.sun && (
+          <Layer listening={false}>
+            <Group {...fieldGroupProps} clipX={-MARGIN} clipY={-MARGIN} clipWidth={FIELD_LENGTH + MARGIN * 2} clipHeight={FIELD_WIDTH + MARGIN * 2}>
+              <SunShadows layout={layout} library={library} sun={props.sun} />
+            </Group>
+          </Layer>
+        )}
         {props.sight && (
           <Layer listening={false}>
             <Group {...fieldGroupProps} clipX={0} clipY={0} clipWidth={FIELD_LENGTH} clipHeight={FIELD_WIDTH}>
@@ -324,7 +335,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                   b={b}
                   t={t}
                   settings={settings}
-                  editable={mode === 'edit'}
+                  editable={mode === 'edit' && !props.locked}
                   isTwin={b.id === twinOfSelected && settings.mirror}
                   onSelect={() => props.onSelect({ kind: 'bunker', id: b.id })}
                   onChange={(patch, final) => props.onBunkerChange(b.id, patch, final)}
@@ -465,6 +476,70 @@ function worldOutline(b: PlacedBunker, t: BunkerType): number[] {
 }
 
 /** Dark areas the viewer can't see, cast away from the viewer by every tall bunker. */
+/** Shadows cast by the sun: each bunker's outline swept along the shadow direction by its height. */
+const APEX_SHAPES = ['triangle', 'pyramid'];
+function SunShadows({ layout, library, sun }: { layout: Layout; library: BunkerType[]; sun: SunSpot }) {
+  const el = (Math.max(3, Math.min(90, sun.el)) * Math.PI) / 180;
+  const az = (sun.az * Math.PI) / 180;
+  const per = Math.min(14, 1 / Math.tan(el)); // shadow length per foot of height
+  const dx = -Math.sin(az) * per;
+  const dy = -Math.cos(az) * per;
+  const polys: number[][] = [];
+  const push = (pts: number[]) => {
+    let area = 0;
+    const n = pts.length / 2;
+    for (let k = 0; k < n; k++) area += pts[k * 2] * pts[((k + 1) % n) * 2 + 1] - pts[((k + 1) % n) * 2] * pts[k * 2 + 1];
+    if (Math.abs(area) < 0.01) return;
+    if (area > 0) polys.push(pts);
+    else {
+      const r: number[] = [];
+      for (let k = n - 1; k >= 0; k--) r.push(pts[k * 2], pts[k * 2 + 1]);
+      polys.push(r);
+    }
+  };
+  for (const b of layout.bunkers) {
+    const t = typeById(library, b.typeId);
+    if (!t) continue;
+    const h = placedHeight(t, b.orientation);
+    const ox = dx * h;
+    const oy = dy * h;
+    const o = worldOutline(b, t);
+    const n = o.length / 2;
+    push(o);
+    if (APEX_SHAPES.includes(t.shape) && b.orientation === 'upright') {
+      // Pointed top: the shadow narrows to the tip.
+      let cx = 0, cy = 0;
+      for (let i = 0; i < n; i++) (cx += o[i * 2]), (cy += o[i * 2 + 1]);
+      const tx = cx / n + ox, ty = cy / n + oy;
+      for (let i = 0; i < n; i++) push([o[i * 2], o[i * 2 + 1], o[((i + 1) % n) * 2], o[((i + 1) % n) * 2 + 1], tx, ty]);
+      continue;
+    }
+    const top: number[] = [];
+    for (let i = 0; i < n; i++) top.push(o[i * 2] + ox, o[i * 2 + 1] + oy);
+    push(top);
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      push([o[i * 2], o[i * 2 + 1], o[j * 2], o[j * 2 + 1], o[j * 2] + ox, o[j * 2 + 1] + oy, o[i * 2] + ox, o[i * 2 + 1] + oy]);
+    }
+  }
+  return (
+    <Shape
+      listening={false}
+      fill="#000000"
+      opacity={0.32}
+      sceneFunc={(ctx, shape) => {
+        ctx.beginPath();
+        for (const q of polys) {
+          ctx.moveTo(q[0], q[1]);
+          for (let k = 2; k < q.length; k += 2) ctx.lineTo(q[k], q[k + 1]);
+          ctx.closePath();
+        }
+        ctx.fillShape(shape);
+      }}
+    />
+  );
+}
+
 function SightShadows({ layout, library, viewer }: { layout: Layout; library: BunkerType[]; viewer: { x: number; y: number } }) {
   const FAR = 400;
   const quads: number[][] = [];
