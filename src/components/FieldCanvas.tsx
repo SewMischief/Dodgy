@@ -477,16 +477,16 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
         </Layer>
         <Layer listening={false}>
           <Group {...fieldGroupProps}>
-            {(settings.showCodes || (!props.build && shows(settings, 'names'))) && layout.bunkers.map((b) => {
+            {(props.build ? settings.showCodes : shows(settings, 'names')) && layout.bunkers.map((b) => {
               const t = typeById(library, b.typeId);
               if (!t) return null;
-              const r = footprintRadius(t, b.orientation);
-              // Bunker names are a layer: never in Build, shown in Plan and Study when turned on.
-              const label = !props.build && shows(settings, 'names') ? b.name?.trim() : undefined;
+              // Build shows the short type codes. Plan and Study show only the Bunker names layer, right on the
+              // bunker where the code was, and nothing when the layer is off or the bunker has no name (Goldy).
+              const label = props.build ? t.code : b.name?.trim();
+              if (!label) return null;
               return (
                 <Group key={b.id} x={b.x} y={b.y}>
-                  {settings.showCodes && <CenteredText text={t.code} y={-1} size={2} color="#ffffff" bold outline />}
-                  {label && <CenteredText text={label} y={r + 0.6} size={2.5} color="#ffffff" bold outline />}
+                  <CenteredText text={label} y={props.build ? -1 : -1.25} size={props.build ? 2 : 2.5} color="#ffffff" bold outline />
                 </Group>
               );
             })}
