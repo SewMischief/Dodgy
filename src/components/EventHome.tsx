@@ -1,0 +1,275 @@
+import { useEffect, useMemo, useState } from 'react';
+import { listEvents, loadEvent, saveEvent } from '../events/store';
+import type { ChecklistItem, DodgyEvent, EventSummary } from '../events/types';
+import { formatDates } from '../lib/marks';
+import { listLayouts, type LayoutSummary } from '../lib/store';
+import type { Game, Tournament } from '../track/types';
+import { homeIconSvg, type HomeIcon } from '../lib/homeIcons';
+
+/**
+ * Home follows the current event (docs/restructure-plan.md, section 5): a season strip of events, then either the
+ * setting-up view (to-do list and field tools) or, once live, the next game and one big Start tracking button.
+ * Nothing here moves by date: only the Go live, Back to setup, and Close out buttons change an event.
+ */
+
+const CURRENT = 'dodgy:currentEvent';
+const STATUS = { setup: 'Setting up', live: 'Live', closed: 'Closed' } as const;
+const newId = () => Math.random().toString(36).slice(2, 10);
+
+export type LayoutMode = 'build' | 'plan' | 'review';
+
+export interface EventHomeProps {
+  theme: string;
+  onLayout: (id: string, mode: LayoutMode) => void;
+  onTrack: (tourId?: string) => void;
+  onTeam: (key: string) => void;
+  onBuild: () => void;
+}
+
+/** The current event: the live one if there is one, else the one picked last, else the next one being set up. */
+function pickCurrent(list: EventSummary[]): EventSummary | undefined {
+  const live = list.find((e) => e.status === 'live');
+  if (live) return live;
+  const picked = list.find((e) => e.id === localStorage.getItem(CURRENT) && e.status !== 'closed');
+  if (picked) return picked;
+  const setup = list.filter((e) => e.status === 'setup');
+  return [...setup].sort((a, b) => b.updatedAt - a.updatedAt)[0];
+}
+
+interface Live {
+  tour?: Tournament;
+  ours?: string;
+  next?: Game;
+  last?: Game;
+  today: Game[];
+  plan?: string;
+  oppKey?: string;
+}
+
+export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild }: EventHomeProps) {
+  const [list, setList] = useState<EventSummary[] | null>(null);
+  const [cur, setCur] = useState<DodgyEvent | null>(null);
+  const [main, setMain] = useState<LayoutSummary | null>(null);
+  const [live, setLive] = useState<Live | null>(null);
+  const [adding, setAdding] = useState('');
+
+  const load = async (pick?: string) => {
+    const l = await listEvents();
+    setList(l);
+    const c = (pick && l.find((e) => e.id === pick)) || pickCurrent(l);
+    const e = c ? ((await loadEvent(c.id)) ?? null) : null;
+    setCur(e);
+    if (e?.layoutIds[0]) {
+      setMain((await listLayouts()).find((x) => x.id === e.layoutIds[0]) ?? null);
+    } else setMain(null);
+  };
+  useEffect(() => void load(), []);
+
+  // Live: the next game for our team from the event's schedule, the last result, and our plan for that opponent.
+  useEffect(() => {
+    if (!cur || cur.status !== 'live' || !cur.tournamentId) return setLive(null);
+    void (async () => {
+      const [{ loadTournaments }, { loadTeamFile }, { norm }] = await Promise.all([import('../track/store'), import('../track/teams'), import('../track/badges')]);
+      const tour = (await loadTournaments()).find((t) => t.id === cur.tournamentId);
+      const ours = tour?.teams.find((t) => t.ours)?.id;
+      const mine = (tour?.games ?? []).filter((g) => g.a === ours || g.b === ours);
+      const next = mine.find((g) => g.upcoming);
+      const last = [...mine].reverse().find((g) => !g.upcoming);
+      const day = next?.day;
+      const today = mine.filter((g) => (day ? g.day === day : g.upcoming)).slice(0, 6);
+      const oppName = next && tour?.teams.find((t) => t.id === (next.a === ours ? next.b : next.a))?.name;
+      const plan = oppName ? (await loadTeamFile(norm(oppName))).plan : undefined;
+      setLive({ tour, ours, next, last, today, plan, oppKey: oppName ? norm(oppName) : undefined });
+    })();
+  }, [cur]);
+
+  const save = async (e: DodgyEvent) => {
+    const next = { ...e, updatedAt: Date.now() };
+    await saveEvent(next);
+    setCur(next);
+    setList(await listEvents());
+  };
+  const choose = (id: string) => {
+    localStorage.setItem(CURRENT, id);
+    void load(id);
+  };
+  const setStatus = (status: DodgyEvent['status']) =>
+    cur && void save({ ...cur, status, liveAt: status === 'live' ? Date.now() : cur.liveAt, closedAt: status === 'closed' ? Date.now() : cur.closedAt });
+  const tick = (item: ChecklistItem) =>
+    cur && void save({ ...cur, checklist: cur.checklist.map((c) => (c.id === item.id ? { ...c, done: !c.done, doneAt: c.done ? undefined : Date.now() } : c)) });
+  const add = () => {
+    if (!cur || !adding.trim()) return;
+    void save({ ...cur, checklist: [...cur.checklist, { id: newId(), text: adding.trim() }] });
+    setAdding('');
+  };
+
+  const Icon = ({ icon }: { icon: HomeIcon }) => <span className="ev-icon" aria-hidden dangerouslySetInnerHTML={{ __html: homeIconSvg(icon, theme) }} />;
+  const team = (id?: string) => live?.tour?.teams.find((t) => t.id === id)?.name ?? '?';
+  const vs = (g?: Game) => (g ? team(g.a === live?.ours ? g.b : g.a) : '');
+  const score = (g: Game) => {
+    const us = g.a === live?.ours ? g.sa : g.sb;
+    const them = g.a === live?.ours ? g.sb : g.sa;
+    return { text: `${us}–${them}`, won: us > them };
+  };
+  const done = cur ? cur.checklist.filter((c) => c.done).length : 0;
+  const strip = useMemo(() => list ?? [], [list]);
+  if (!list) return <div className="ev-home" />;
+
+  return (
+    <div className="ev-home">
+      {strip.length > 0 && (
+        <div className="ev-strip" role="list" aria-label="Events">
+          {strip.map((e) => (
+            <button key={e.id} role="listitem" className={'ev-card' + (e.id === cur?.id ? ' on' : '') + ' ' + e.status} onClick={() => choose(e.id)}>
+              <b>{e.name}</b>
+              <span>{formatDates(e.start, e.end) || 'No dates yet'}</span>
+              <em className={'event-chip ' + e.status}>{STATUS[e.status]}</em>
+            </button>
+          ))}
+          <button className="ev-card add" onClick={onBuild}>
+            <b>+ New event</b>
+            <span>In Build</span>
+          </button>
+        </div>
+      )}
+
+      {!cur ? (
+        <div className="ev-none">
+          <h2>No event yet</h2>
+          <p className="muted">Start one in Build: name it, add its layout, and it shows up here with its to-do list.</p>
+          <button className="btn primary big" onClick={onBuild}>+ New event</button>
+        </div>
+      ) : cur.status === 'live' ? (
+        <div className="ev-main">
+          <section className="ev-panel ev-event">
+            <div className="ev-kicker">● Live · {cur.name}</div>
+            {live?.next ? (
+              <>
+                <h2 className="ev-title">Next: vs {vs(live.next)}</h2>
+                <p className="muted">{[live.next.day, live.next.time, live.next.field, live.next.round].filter(Boolean).join(' · ')}</p>
+              </>
+            ) : (
+              <h2 className="ev-title">{live?.tour ? 'No games left on the schedule' : 'No schedule for this event yet'}</h2>
+            )}
+            {live?.last && (
+              <p>
+                Last game: vs {vs(live.last)} <em className={score(live.last).won ? 'qi-w' : 'qi-l'}>{score(live.last).won ? 'W' : 'L'} {score(live.last).text}</em>
+              </p>
+            )}
+            {live?.plan && (
+              <div className="ev-plan">
+                <span className="ev-kicker">Our plan</span>
+                <p>{live.plan}</p>
+              </div>
+            )}
+            <button className="btn primary big ev-go" onClick={() => onTrack(cur.tournamentId)}>▶ Start tracking this game</button>
+            <div className="row gap wrap">
+              {live?.next && live.oppKey && <button className="btn" onClick={() => onTeam(live.oppKey!)}>🛡️ {vs(live.next)}’s page</button>}
+              <button className="btn" onClick={() => setStatus('setup')}>↩ Back to setup</button>
+              {live?.tour && !live.next && <button className="btn" onClick={() => setStatus('closed')}>✓ Close out</button>}
+            </div>
+          </section>
+          <section className="ev-side">
+            <div className="ev-panel">
+              <span className="ev-kicker">Today’s games</span>
+              {live?.today.length ? (
+                <ul className="ev-games">
+                  {live.today.map((g, i) => (
+                    <li key={i}>
+                      <span className="muted">{[g.time, g.field].filter(Boolean).join(' · ') || g.round}</span>
+                      <b>vs {vs(g)}</b>
+                      {g.upcoming ? <em className="qi-next">Next</em> : <em className={score(g).won ? 'qi-w' : 'qi-l'}>{score(g).won ? 'W' : 'L'} {score(g).text}</em>}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="muted small">Add the schedule in Build › Rosters › Schedule.</p>
+              )}
+            </div>
+            {main && (
+              <button className="ev-tile" onClick={() => onLayout(main.id, 'review')}>
+                <Icon icon="review" />
+                <span><b>Walk the field</b><span>{main.name}: Review and the 3D walk</span></span>
+              </button>
+            )}
+          </section>
+        </div>
+      ) : (
+        <div className="ev-main">
+          <section className="ev-panel ev-event">
+            <div className="row">
+              <div className="ev-kicker">{cur.status === 'closed' ? 'Closed' : 'Setting up · you’re filling it in'}</div>
+              <span className="spacer" />
+              {cur.checklist.length > 0 && <span className="event-chip">{done} of {cur.checklist.length} ready</span>}
+            </div>
+            <h2 className="ev-title">{cur.name}</h2>
+            <p className="muted">{[formatDates(cur.start, cur.end), cur.place].filter(Boolean).join(' · ') || 'No dates yet'}</p>
+            <div className="ev-kicker">Still to do</div>
+            <ul className="ev-todo">
+              {cur.checklist.filter((c) => !c.done).map((c) => (
+                <li key={c.id}>
+                  <button className="ev-check" onClick={() => tick(c)} aria-label={'Done: ' + c.text}>{c.done ? '✓' : ''}</button>
+                  <span>{c.text}</span>
+                </li>
+              ))}
+              {cur.checklist.length > 0 && done === cur.checklist.length && <li className="muted">Everything’s ready.</li>}
+              {cur.checklist.length === 0 && <li className="muted">Nothing on the list yet. Add what this event needs.</li>}
+            </ul>
+            <div className="row gap">
+              <input className="text-input" placeholder="Add a to-do" value={adding} onChange={(e) => setAdding(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
+              <button className="btn" disabled={!adding.trim()} onClick={add}>Add</button>
+            </div>
+            {done > 0 && (
+              <details className="ev-done">
+                <summary>Done ({done})</summary>
+                <ul className="ev-todo">
+                  {cur.checklist.filter((c) => c.done).map((c) => (
+                    <li key={c.id} className="done">
+                      <button className="ev-check on" onClick={() => tick(c)} aria-label={'Not done: ' + c.text}>✓</button>
+                      <span>{c.text}</span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+            <div className="row gap ev-actions">
+              <button className="btn" onClick={onBuild}>Open the event ›</button>
+              {cur.status === 'closed' ? (
+                <button className="btn" onClick={() => setStatus('setup')}>↩ Reopen</button>
+              ) : (
+                <button className="btn primary" onClick={() => setStatus('live')}>● Go live for the weekend</button>
+              )}
+            </div>
+          </section>
+          <section className="ev-side">
+            {main ? (
+              <>
+                <button className="ev-tile" onClick={() => onLayout(main.id, 'plan')}>
+                  <Icon icon="play" />
+                  <span><b>Plan breakouts</b><span>Lanes, bounces, and breakouts on {main.name}</span></span>
+                </button>
+                <button className="ev-tile" onClick={() => onLayout(main.id, 'review')}>
+                  <Icon icon="review" />
+                  <span><b>Walk the field</b><span>Review and the 3D walk, view only</span></span>
+                </button>
+                <button className="ev-tile" onClick={() => onLayout(main.id, 'build')}>
+                  <Icon icon="build" />
+                  <span><b>Edit the layout</b><span>Fix a bunker before the weekend</span></span>
+                </button>
+              </>
+            ) : (
+              <button className="ev-tile" onClick={onBuild}>
+                <Icon icon="build" />
+                <span><b>Add the layout</b><span>Build it from the posted chart</span></span>
+              </button>
+            )}
+            <button className="ev-tile dim" onClick={() => onTrack(cur.tournamentId)}>
+              <Icon icon="scout" />
+              <span><b>Track</b><span>Takes over this screen when you go live</span></span>
+            </button>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}

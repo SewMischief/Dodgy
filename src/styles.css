@@ -809,3 +809,48 @@ html .v3-top .guide-q { font-size: 26px; }
 .other-divisions > summary { cursor: pointer; font-weight: 700; padding: 10px 4px; color: var(--muted); }
 .guide-safety { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
 .guide-safety h3 { margin: 0; font-size: 16px; }
+
+/* ---------- Home that follows the current event (restructure Phase 2) ---------- */
+.ev-home { flex: 1; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.ev-strip { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 6px; -webkit-overflow-scrolling: touch; }
+.ev-card { flex: 0 0 220px; display: grid; gap: 4px; justify-items: start; text-align: left; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; cursor: pointer; }
+.ev-card b { font-size: 17px; }
+.ev-card span { color: var(--muted); font-size: 14px; }
+.ev-card em { font-style: normal; }
+.ev-card.on { border: 2px solid var(--accent); box-shadow: var(--btn-shadow); }
+.ev-card.closed { opacity: .7; }
+.ev-card.add { border-style: dashed; flex-basis: 150px; }
+.ev-main { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; flex: 1; }
+.ev-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px; display: grid; gap: 10px; align-content: start; }
+.ev-event { border-left: 4px solid var(--accent); }
+.ev-kicker { font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); }
+.ev-title { margin: 0; font-size: 30px; }
+.ev-todo { list-style: none; margin: 0; padding: 0; display: grid; }
+.ev-todo li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 16px; }
+.ev-todo li.done span { text-decoration: line-through; opacity: .6; }
+.ev-check { width: 30px; height: 30px; flex: none; border-radius: 8px; border: 2px solid var(--line); background: var(--panel-2); color: #fff; font-weight: 800; cursor: pointer; }
+.ev-check.on { background: #2fbf71; border-color: #2fbf71; }
+.ev-done summary { cursor: pointer; color: var(--muted); font-weight: 700; padding: 4px 0; }
+.ev-actions { margin-top: 6px; }
+.ev-actions .btn { flex: 1; min-height: 52px; }
+.ev-side { display: grid; gap: 12px; align-content: start; }
+.ev-tile { display: flex; align-items: center; gap: 16px; text-align: left; padding: 14px 18px; border-radius: 18px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; cursor: pointer; box-shadow: var(--btn-shadow); }
+.ev-tile b { display: block; font-size: 22px; font-family: var(--title-font, inherit); }
+.ev-tile span span { color: var(--muted); font-size: 14px; }
+.ev-tile.dim { opacity: .55; }
+.ev-icon { width: 72px; height: 72px; flex: none; display: block; }
+.ev-icon svg { width: 100%; height: 100%; display: block; }
+.ev-go { min-height: 64px; font-size: 20px; }
+.ev-plan { background: var(--panel-2); border-radius: 12px; padding: 10px 12px; }
+.ev-plan p { margin: 4px 0 0; white-space: pre-wrap; }
+.ev-games { list-style: none; margin: 0; padding: 0; }
+.ev-games li { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.ev-games li b { flex: 1; }
+.ev-games em { font-style: normal; }
+.ev-none { text-align: center; padding: 40px 20px; display: grid; gap: 10px; justify-items: center; }
+.ev-dock { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 14px; }
+.ev-dock-btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 64px; font-size: 18px; }
+.ev-dock-btn .menu-icon { width: 40px; height: 40px; }
+@media (max-width: 900px) { .ev-main { grid-template-columns: 1fr; } .ev-dock { grid-template-columns: repeat(3, 1fr); } }
+.ev-games em, .ev-event p em { font-style: normal; font-weight: 800; font-size: 13px; padding: 2px 8px; border-radius: 8px; white-space: nowrap; }
+.ev-event p { margin: 0; }
