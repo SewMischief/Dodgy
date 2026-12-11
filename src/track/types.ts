@@ -26,6 +26,8 @@ export interface Team {
   name: string;
   /** Our own team (Seattle Uprising). */
   ours?: boolean;
+  /** Team photo or logo (data URL), picked in Build › Rosters. */
+  photo?: string;
   players: Player[];
   home?: string;
   coaches?: string[];

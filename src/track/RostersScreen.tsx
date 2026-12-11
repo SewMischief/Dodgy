@@ -32,7 +32,18 @@ const initials = (n: string) =>
     .toUpperCase() || '?';
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
 
-function TeamBadge({ name, size = 40 }: { name: string; size?: number }) {
+/** Logos that ship with the app, used until a team gets its own photo. */
+const BUILT_IN_LOGOS: [RegExp, string][] = [[/uprising/i, 'teams/uprising.png']];
+const teamPhoto = (t: { name: string; photo?: string }) => {
+  if (t.photo) return t.photo;
+  const hit = BUILT_IN_LOGOS.find(([re]) => re.test(t.name));
+  return hit ? import.meta.env.BASE_URL + hit[1] : undefined;
+};
+
+function TeamBadge({ team, size = 40 }: { team: { name: string; photo?: string }; size?: number }) {
+  const { name } = team;
+  const photo = teamPhoto(team);
+  if (photo) return <img className="ro-badge ro-badge-img" src={photo} alt="" style={{ width: size, height: size }} />;
   const h = hueOf(name || '?');
   return (
     <span
@@ -55,7 +66,7 @@ function Avatar({ p, size = 44 }: { p: Player; size?: number }) {
 }
 
 /** Shrinks a picked photo so 24 rosters still fit easily on the iPad. */
-function readPhoto(file: File): Promise<string> {
+function readPhoto(file: File, logo = false): Promise<string> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
@@ -66,6 +77,15 @@ function readPhoto(file: File): Promise<string> {
       c.height = s;
       const ctx = c.getContext('2d');
       if (!ctx) return reject(new Error('no canvas'));
+      if (logo) {
+        // Logos: keep the whole picture (no crop) and any see-through background.
+        const k = s / Math.max(img.width, img.height);
+        const w = img.width * k;
+        const h = img.height * k;
+        ctx.drawImage(img, (s - w) / 2, (s - h) / 2, w, h);
+        URL.revokeObjectURL(url);
+        return resolve(c.toDataURL('image/png'));
+      }
       // Square crop from the middle (a bit high, where faces usually are).
       const side = Math.min(img.width, img.height);
       const sx = (img.width - side) / 2;
@@ -94,6 +114,27 @@ function PhotoButton({ p, size, onPhoto }: { p: Player; size: number; onPhoto: (
           const f = e.target.files?.[0];
           e.target.value = '';
           if (f) onPhoto(await readPhoto(f));
+        }}
+      />
+    </button>
+  );
+}
+
+function TeamPhotoButton({ team, size, onPhoto }: { team: Team; size: number; onPhoto: (url: string) => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  return (
+    <button className="ro-photo" onClick={() => ref.current?.click()} aria-label={`Team photo for ${team.name || 'team'}`} title="Tap to change the team photo">
+      <TeamBadge team={team} size={size} />
+      <span className="ro-cam" aria-hidden="true">📷</span>
+      <input
+        ref={ref}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={async (e) => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (f) onPhoto(await readPhoto(f, true));
         }}
       />
     </button>
@@ -249,7 +290,7 @@ export default function RostersScreen({ onBack }: { onBack: () => void }) {
               <div className="ro-teams">
                 {teams.map((t) => (
                   <button key={t.id} className={'ro-team' + (team?.id === t.id ? ' sel' : '')} onClick={() => setTeamId(t.id)}>
-                    <TeamBadge name={t.name} />
+                    <TeamBadge team={t} />
                     <span className="ro-team-text">
                       <span className="ro-team-name">{t.name || 'New team'}</span>
                       {t.ours ? <span className="ro-ours">Our team</span> : bracketsOf(t).length ? <span className="muted small">{bracketsOf(t).map((b) => b.name).join(' · ')}</span> : null}
@@ -270,7 +311,7 @@ export default function RostersScreen({ onBack }: { onBack: () => void }) {
                     className={'ro-tile' + (t.players.length ? '' : ' empty-tile') + (tileOpen && team?.id === t.id ? ' sel' : '')}
                     onClick={() => (setTeamId(t.id), setTileOpen(true))}
                   >
-                    <TeamBadge name={t.name} size={46} />
+                    <TeamBadge team={t} size={46} />
                     <span className="ro-team-name">{t.name || 'New team'}</span>
                     {t.ours ? <span className="ro-ours">Our team</span> : <span className={'small ' + (t.players.length ? 'muted' : 'ro-needs')}>{t.players.length ? `${t.players.length} players` : 'tap to add'}</span>}
                     {bracketsOf(t).length > 0 && <span className="ro-tags">{bracketsOf(t).map((b) => <span key={b.id} className="ro-tag">{b.name}</span>)}</span>}
@@ -382,7 +423,7 @@ function RosterPanel({
   return (
     <div className={'ro-panel' + (cards ? ' cards' : '')}>
       <div className="ro-panel-head">
-        <TeamBadge name={team.name} size={60} />
+        <TeamPhotoButton team={team} size={60} onPhoto={(photo) => onTeam({ ...team, photo })} />
         <div className="ro-panel-names">
           <input className="ro-name-in" value={team.name} placeholder="Team name" onChange={(e) => onTeam({ ...team, name: e.target.value })} autoFocus={!team.name} />
           <div className="row gap-s wrap">

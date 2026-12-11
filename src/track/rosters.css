@@ -21,6 +21,7 @@
 .ro-chip.small-chip { min-height: 28px; font-size: 13px; padding: 0 8px; }
 
 .ro-badge { display: inline-grid; place-items: center; border-radius: 12px; color: #fff; font-weight: 900; letter-spacing: 0.5px; flex: none; box-shadow: inset 0 1px 0 #ffffff40; }
+.ro-badge-img { display: block; object-fit: contain; background: #0b0f17; padding: 3px; box-sizing: border-box; }
 .ro-av { display: inline-grid; place-items: center; border-radius: 50%; color: #fff; font-weight: 800; flex: none; object-fit: cover; border: 2px solid #ffffff2a; }
 .ro-photo { position: relative; background: none; border: 0; padding: 0; cursor: pointer; flex: none; line-height: 0; }
 .ro-cam { position: absolute; right: -4px; bottom: -4px; width: 22px; height: 22px; border-radius: 50%; background: var(--panel-2); border: 1px solid var(--line); display: grid; place-items: center; font-size: 11px; line-height: 1; }
