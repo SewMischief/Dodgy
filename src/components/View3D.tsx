@@ -855,7 +855,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         ) : build ? null : (
           <button className="btn" onClick={() => onStudy?.(true)}>👁 Study</button>
         )}
-        <PageTools page="3d" compact />
+        <PageTools page={study ? 'study-3d' : build ? 'build-3d' : 'plan-3d'} />
       </div>
 
       <div

@@ -751,7 +751,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
           </button>
         )}
         <button className="btn" onClick={() => setMenu(true)}>⋯</button>
-        <PageTools page="track" compact />
+        <PageTools page="match" />
       </header>
 
       <div className="match-body">

@@ -100,7 +100,7 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
       <button className="btn" onClick={onBack}>‹ Back</button>
       <h1>{entry?.name ?? 'Team'}</h1>
       {editable ? <span className="tp-mode edit">✏️ Editing in Build</span> : <span className="tp-mode">🔒 Locked · change it in Build</span>}
-      <PageTools page="track" />
+      <PageTools page={editable ? 'team-page' : 'stats-team'} />
     </header>
   );
   if (!entry) {

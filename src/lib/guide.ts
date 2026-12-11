@@ -1,0 +1,518 @@
+/**
+ * The ? guide: what everything on each page is, and a first-time setup walk-through per section.
+ * Each spot names one thing you can see. `find` says where it is on screen:
+ *   'btn:Text'  = a button (or tab, chip, select) whose words start with Text
+ *   anything else = a CSS selector
+ * A list tries each in turn. Spots that aren't on screen right now are left out, so the guide
+ * only ever shows what is actually on the page.
+ */
+
+export type GuidePage =
+  | 'home'
+  | 'build-list'
+  | 'plan-list'
+  | 'study-list'
+  | 'build-editor'
+  | 'plan-walk'
+  | 'study-walk'
+  | 'build-3d'
+  | 'plan-3d'
+  | 'study-3d'
+  | 'library'
+  | 'rosters'
+  | 'team-pages'
+  | 'team-page'
+  | 'rules'
+  | 'track-home'
+  | 'track-tour'
+  | 'match'
+  | 'breakout'
+  | 'stats'
+  | 'stats-team';
+
+export type GuideSection = 'home' | 'build' | 'plan' | 'study' | 'track' | 'stats' | 'rules';
+
+export interface GuideSpot {
+  find: string | string[];
+  name: string;
+  text: string;
+}
+
+export interface PageGuide {
+  section: GuideSection;
+  title: string;
+  about: string;
+  spots: GuideSpot[];
+}
+
+export const SECTION_NAMES: Record<GuideSection, string> = {
+  home: 'Getting started',
+  build: 'Build',
+  plan: 'Plan',
+  study: 'Study',
+  track: 'Track',
+  stats: 'Stats',
+  rules: 'Rulebook',
+};
+
+// Things that show on almost every page.
+const HOME_BTN: GuideSpot = { find: '.home-btn', name: 'Home', text: 'Goes straight back to the home page.' };
+const HELP_BTN: GuideSpot = { find: '.guide-btn', name: '? Guide', text: 'This guide. It explains the page you are on, and keeps your fix notes.' };
+const THEME_BTN: GuideSpot = { find: 'btn:Theme', name: 'Theme', text: 'Changes the colors and scenery. Your layouts and stats stay the same.' };
+const MORE_BTN: GuideSpot = { find: ['[aria-label="More"]', 'btn:⋯'], name: '⋯ More', text: 'Extra options for this page.' };
+const COMMON = [HOME_BTN, HELP_BTN];
+
+// Pieces shared by the 2D field pages (Build, Plan, Study).
+const FIELD_2D: GuideSpot = { find: '.konvajs-content canvas', name: 'The field', text: 'Your layout from above. Pinch to zoom, drag with two fingers to move around.' };
+const DIM_2D: GuideSpot = { find: '.dim-btn:first-of-type', name: '2D button', text: 'Shows the flat field from above.' };
+const DIM_3D: GuideSpot = { find: '.dim-btn:last-of-type', name: '3D button', text: 'Walk the field in 3D, life size.' };
+const LAYOUT_NAME: GuideSpot = { find: '.title-btn', name: 'Layout name', text: 'The layout you have open.' };
+const BACK_LAYOUTS: GuideSpot = { find: 'btn:‹ Layouts', name: '‹ Layouts', text: 'Back to the list of layouts.' };
+const SIGHT: GuideSpot = { find: 'btn:Sightlines', name: 'Sightlines', text: 'Drag the crosshair to a spot. Places a player there can’t see go dark.' };
+const SUN: GuideSpot = { find: 'btn:☀️ Sun', name: '☀️ Sun', text: 'Place the sun to see shadows. Middle of the circle = high sun, edge = low sun.' };
+const PICTURE: GuideSpot = { find: 'btn:📷 Picture', name: '📷 Picture', text: 'Saves a picture of what you see, with the tournament name, to share.' };
+const UNDO: GuideSpot = { find: ['btn:↶ Undo', '[aria-label="Undo"]'], name: '↶ Undo', text: 'Takes back your last change. The ↷ next to it puts it back.' };
+
+// 3D pieces.
+const V3: GuideSpot[] = [
+  { find: '.view3d-canvas canvas', name: 'The 3D view', text: 'Drag to look around. Pinch to zoom in.' },
+  { find: '.minimap', name: 'Little map', text: 'Tap a spot to jump there. The arrow shows where you’re looking.' },
+  { find: '.stick', name: 'Move stick', text: 'Push to walk. A small push creeps, a full push runs.' },
+  { find: '.hwheel', name: 'Height wheel', text: 'Flick up or down to change eye height: prone, standing, 20 ft, 50 ft.' },
+  { find: 'btn:Bird', name: 'Bird’s-eye', text: 'Looks straight down at the whole field.' },
+  { find: 'btn:Shadows', name: 'Shadows', text: 'Turns bunker shadows on or off.' },
+  { find: '.dim-btn.on', name: '3D button', text: 'Lit up because you’re in 3D now.' },
+];
+
+export const GUIDES: Record<GuidePage, PageGuide> = {
+  home: {
+    section: 'home',
+    title: 'Home',
+    about: 'The starting page. The big buttons go in the order you work, left to right.',
+    spots: [
+      { find: '.brand-logo', name: 'Dodgy logo', text: 'The app. Tap the house on any page to come back here.' },
+      { find: '.sync-btn', name: 'Sync', text: 'Shares team notes online. It’s gray because online is turned off for now.' },
+      HELP_BTN,
+      { find: '.rules-btn', name: 'Rulebook', text: 'Search the NXL rules. Works with no signal.' },
+      { find: 'btn:Build', name: 'Build', text: 'Make the layout, set up rosters, team pages and the schedule.' },
+      { find: 'btn:Plan', name: 'Plan', text: 'Add layers to a built layout: lanes, bounces, breakouts, zones, names.' },
+      { find: 'btn:Study', name: 'Study', text: 'Look only. Walk the field with all the layers, in 2D or 3D.' },
+      { find: 'btn:Track', name: 'Track', text: 'Track points live, for us and other teams.' },
+      { find: 'btn:Stats', name: 'Stats', text: 'Heat maps, K/D, results, schedule and team pages. Open any time.' },
+      { find: '.menu-posters', name: 'Themes', text: 'Tap a poster to change the look of the whole app.' },
+    ],
+  },
+
+  'build-list': {
+    section: 'build',
+    title: 'Build › Layouts',
+    about: 'Everything you set up before a tournament starts here.',
+    spots: [
+      ...COMMON,
+      THEME_BTN,
+      { find: 'btn:👥 Rosters', name: '👥 Rosters', text: 'Tournaments, teams, players, brackets and the schedule.' },
+      { find: 'btn:🛡️ Team pages', name: '🛡️ Team pages', text: 'Each team’s page: photo, coaches, players, scores and notes. Edit them here.' },
+      { find: 'btn:Bunker library', name: 'Bunker library', text: 'The size of every bunker shape, in feet.' },
+      { find: 'btn:Import', name: 'Import', text: 'Open a layout someone sent you, from a file or a code.' },
+      { find: 'btn:+ New layout', name: '+ New layout', text: 'Start a new field. Name it after the tournament.' },
+      { find: '.layout-open', name: 'A layout', text: 'Tap to open it. It shows the dates, place and how many bunkers.' },
+      { find: '.layout-more', name: '⋯ on a layout', text: 'Edit info, rename, copy, share or delete that layout.' },
+    ],
+  },
+  'plan-list': {
+    section: 'plan',
+    title: 'Plan › Layouts',
+    about: 'Pick a layout to plan. Bunkers are locked here; you add layers on top.',
+    spots: [...COMMON, THEME_BTN, { find: '.layout-open', name: 'A layout', text: 'Tap to open it in Plan.' }],
+  },
+  'study-list': {
+    section: 'study',
+    title: 'Study › Layouts',
+    about: 'Pick a layout to study. Nothing can be changed here, so it’s safe for players.',
+    spots: [...COMMON, THEME_BTN, { find: '.layout-open', name: 'A layout', text: 'Tap to open it in Study.' }],
+  },
+
+  'build-editor': {
+    section: 'build',
+    title: 'Build › Layout',
+    about: 'Put the bunkers where they go on the real field. Only bunkers here; layers go in Plan.',
+    spots: [
+      ...COMMON,
+      BACK_LAYOUTS,
+      { find: '.section-tag', name: 'BUILD tag', text: 'Shows which section you’re in.' },
+      { ...LAYOUT_NAME, text: 'The layout’s name. Tap to rename it.' },
+      { find: '.topbar .set-chip', name: 'Set count', text: 'How many bunkers are set (locked in place), like 12 of 48.' },
+      UNDO,
+      { find: 'btn:🖼 Photo', name: '🖼 Photo', text: 'Put a photo of the real field underneath, to trace bunkers from.' },
+      { find: 'btn:Save & plan', name: 'Save & plan ›', text: 'Saves the layout and opens it in Plan.' },
+      { ...MORE_BTN, text: 'Save now, tournament details, save or send, fit the field to the screen.' },
+      THEME_BTN,
+      { find: '.tray', name: 'Bunker list', text: 'Drag a bunker from here onto the field.' },
+      { find: 'btn:Snap', name: 'Snap', text: 'When on, bunkers gently pull onto the grid lines.' },
+      { find: 'btn:Mirror', name: 'Mirror', text: 'When on, the matching bunker on the other side moves with it.' },
+      { ...FIELD_2D, text: 'Drag a bunker to move it. Tap it for turn, ✓ Set, copy and delete at the bottom.' },
+      { find: '.inspector', name: 'Bunker options', text: 'Turn, set, copy or delete the bunker you tapped.' },
+      DIM_2D,
+      { ...DIM_3D, text: 'Check the layout in 3D. You can’t move bunkers there.' },
+    ],
+  },
+  'plan-walk': {
+    section: 'plan',
+    title: 'Plan › Layout',
+    about: 'Bunkers are locked. Add the layers your team will study.',
+    spots: [
+      ...COMMON,
+      BACK_LAYOUTS,
+      { find: '.section-tag', name: 'PLAN tag', text: 'Shows which section you’re in.' },
+      LAYOUT_NAME,
+      { find: '.notes-chip', name: '📝 Notes', text: 'Notes about this layout, for you or the team.' },
+      UNDO,
+      { find: 'btn:✎ Edit layout', name: '✎ Edit layout', text: 'Back to Build to move bunkers. Then “Save & plan ›” to return.' },
+      { find: 'btn:👁 Study', name: '👁 Study', text: 'See it the way players will, view only.' },
+      SIGHT,
+      SUN,
+      { find: 'btn:Layers', name: 'Layers', text: 'Opens the list of layers on the left.' },
+      PICTURE,
+      { ...MORE_BTN, text: 'Tournament details, save or send, fit the field to the screen.' },
+      THEME_BTN,
+      { find: 'btn:+ Bounce', name: '+ Bounce', text: 'Tap, then drag from the shooter through the bounce spot.' },
+      { find: 'btn:+ Lane', name: '+ Lane', text: 'Tap, then drag from the shooter to the target.' },
+      { find: 'btn:+ Breakout', name: '+ Breakout', text: 'Tap, then drag the path a runner takes off the break.' },
+      { find: 'btn:+ Zone', name: '+ Zone', text: 'Tap, then draw around an area, like the snake corner. Name it.' },
+      { find: 'btn:+ Dead zone', name: '+ Dead zone', text: 'Same as a zone, but gray: a no-go area.' },
+      { find: 'btn:+ Names', name: '+ Names', text: 'Tap, then tap a bunker to give it a call name.' },
+      { ...FIELD_2D, text: 'Bunkers are locked here. Tap a line or zone to change or delete it.' },
+      DIM_2D,
+      DIM_3D,
+    ],
+  },
+  'study-walk': {
+    section: 'study',
+    title: 'Study › Layout',
+    about: 'View only. Turn layers on and off and learn the field.',
+    spots: [
+      ...COMMON,
+      BACK_LAYOUTS,
+      { find: '.section-tag', name: 'STUDY tag', text: 'Shows which section you’re in.' },
+      LAYOUT_NAME,
+      SIGHT,
+      SUN,
+      PICTURE,
+      { find: '.note-btn', name: '📝 Notes', text: 'Read and add notes about this layout.' },
+      { find: 'btn:✎ Plan (edit)', name: '✎ Plan (edit)', text: 'Jump to Plan to change the layers.' },
+      { ...MORE_BTN, text: 'Save or send, fit the field to the screen.' },
+      THEME_BTN,
+      { find: 'btn:Bounce shots', name: 'Bounce shots', text: 'Show or hide bounce shots.' },
+      { find: 'btn:Shooting lanes', name: 'Shooting lanes', text: 'Show or hide shooting lanes.' },
+      { find: 'btn:Breakouts', name: 'Breakouts', text: 'Show or hide breakout routes.' },
+      { find: 'btn:Zones', name: 'Zones', text: 'Show or hide named zones.' },
+      { find: 'btn:Dead zones', name: 'Dead zones', text: 'Show or hide the gray no-go areas.' },
+      { find: 'btn:Bunker names', name: 'Bunker names', text: 'Show or hide the call names on bunkers.' },
+      { ...FIELD_2D, text: 'The layout with the layers you turned on. Nothing moves here.' },
+      DIM_2D,
+      DIM_3D,
+    ],
+  },
+
+  'build-3d': {
+    section: 'build',
+    title: 'Build › 3D check',
+    about: 'Walk the layout in 3D to check it. Bunkers can’t move here.',
+    spots: [...COMMON, ...V3, PICTURE, SUN, THEME_BTN, { ...DIM_2D, text: 'Back to the flat field to keep building.' }],
+  },
+  'plan-3d': {
+    section: 'plan',
+    title: 'Plan › 3D',
+    about: 'Walk the field and mark lanes from where a player really stands.',
+    spots: [
+      ...COMMON,
+      ...V3,
+      { find: 'btn:Layers', name: 'Layers', text: 'Opens the layers. Tap “+ Mark” to mark a lane from where you stand.' },
+      { find: 'btn:+ Mark', name: '+ Mark', text: 'Starts a lane, bounce or breakout right where your camera is.' },
+      { find: 'btn:👁 Study', name: '👁 Study', text: 'See it the way players will, view only.' },
+      SUN,
+      PICTURE,
+      THEME_BTN,
+      { ...DIM_2D, text: 'Back to the flat field.' },
+    ],
+  },
+  'study-3d': {
+    section: 'study',
+    title: 'Study › 3D',
+    about: 'Walk the field at player height and see what each spot can see.',
+    spots: [
+      ...COMMON,
+      ...V3,
+      { find: '.pm-bubble', name: '🧍 Player', text: 'Place a life-size player. Drag to move them; hold to crouch, kneel, go prone.' },
+      { find: '.v3-layers', name: 'Layers', text: 'Show or hide lanes, bounces, breakouts, zones and names.' },
+      { find: '.note-btn', name: '📝 Notes', text: 'Read and add notes about this layout.' },
+      { find: 'btn:✎ Plan (edit)', name: '✎ Plan (edit)', text: 'Jump to Plan to change the layers.' },
+      SUN,
+      PICTURE,
+      THEME_BTN,
+      { ...DIM_2D, text: 'Back to the flat field.' },
+    ],
+  },
+
+  library: {
+    section: 'build',
+    title: 'Build › Bunker library',
+    about: 'The real size of every bunker. Every layout uses these sizes.',
+    spots: [
+      ...COMMON,
+      { find: 'btn:‹ Back', name: '‹ Back', text: 'Back to Build.' },
+      { find: 'btn:Reset sizes', name: 'Reset sizes', text: 'Puts every size back to the starting numbers.' },
+      THEME_BTN,
+      { find: '.lib-card', name: 'A bunker', text: 'Its picture, name and short codes.' },
+      { find: 'label.num', name: 'Size boxes', text: 'Length, width and height in feet. Type a new number to change it.' },
+      { find: '.guess', name: 'est. tag', text: 'Means the number was estimated from photos. It goes away when you type your own.' },
+    ],
+  },
+  rosters: {
+    section: 'build',
+    title: 'Build › Rosters',
+    about: 'Set up each tournament’s teams, players, brackets and schedule before the event.',
+    spots: [
+      ...COMMON,
+      { find: 'btn:‹ Build', name: '‹ Build', text: 'Back to Build.' },
+      { find: '.ro-tour-pick', name: 'Tournament picker', text: 'Pick which tournament and division you are setting up.' },
+      { find: 'btn:+ Tournament', name: '+ Tournament', text: 'Make a new tournament.' },
+      THEME_BTN,
+      { find: 'btn:☰ List', name: '☰ List', text: 'Teams on the left, the picked team on the right.' },
+      { find: 'btn:▦ Tiles', name: '▦ Tiles', text: 'Every team as a tile. Tap one to open it.' },
+      { find: 'btn:📅 Schedule', name: '📅 Schedule', text: 'The game times and fields for this tournament.' },
+      { find: '.ro-filters .ro-chip', name: 'Bracket chips', text: 'Show only one bracket or Sunday round.' },
+      { find: 'btn:📋 Paste from PBLeagues', name: '📋 Paste from PBLeagues', text: 'Copy a team’s roster page on pbleagues.com and paste it here.' },
+      { find: 'btn:📋 Paste schedule', name: '📋 Paste schedule', text: 'Copy the schedule or scores page on pbleagues.com and paste it here.' },
+      { find: 'btn:Brackets', name: 'Brackets', text: 'Make brackets and put teams into them.' },
+      { find: 'btn:+ Team', name: '+ Team', text: 'Add a team by hand (up to 24).' },
+      { find: 'btn:+ Game', name: '+ Game', text: 'Add a game by hand.' },
+      { find: '.ro-team', name: 'Team list', text: 'Tap a team to see and change its players.' },
+      { find: '.ro-name-in', name: 'Team name', text: 'Type to rename the team. The box under it is the home town.' },
+      { find: 'btn:★ Our team', name: '★ Our team', text: 'Marks this team as us (Seattle Uprising).' },
+      { find: 'btn:🛡️ Team page', name: '🛡️ Team page', text: 'Opens this team’s page for notes and photos.' },
+      { find: 'btn:+ Player', name: '+ Player', text: 'Add a player to this team.' },
+      { find: '.ro-photo', name: 'Player photo', text: 'Tap to add a photo from the iPad.' },
+      { find: '.ro-num', name: 'Number', text: 'The player’s jersey number.' },
+      { find: '.ro-pname', name: 'Player name', text: 'Type to change the name. The buttons after it set position and hand.' },
+      { find: '.ro-more', name: '⋯', text: 'Notes, move or delete this player.' },
+      { find: 'btn:Our games', name: 'Our games', text: 'Show only our games in the schedule.' },
+    ],
+  },
+  'team-pages': {
+    section: 'build',
+    title: 'Build › Team pages',
+    about: 'Every team you’ve set up. Tap one to edit its page.',
+    spots: [
+      ...COMMON,
+      { find: 'btn:‹ Back', name: '‹ Back', text: 'Back to Build.' },
+      { find: '.tp-mode', name: 'Editing in Build', text: 'Here you can change everything. Stats shows the same pages locked.' },
+      THEME_BTN,
+      { find: '.filters select', name: 'Tournament picker', text: 'Show teams from one tournament, or every one.' },
+      { find: '.tp-search', name: 'Find a team', text: 'Type part of a name to find a team.' },
+      { find: '.tp-card.ours', name: 'Our team', text: 'Seattle Uprising, with the ★. Our win-loss record is under the name.' },
+      { find: '.tp-card:not(.ours)', name: 'A team', text: 'Tap to open its page. “vs us” counts games against us.' },
+    ],
+  },
+  'team-page': {
+    section: 'build',
+    title: 'Build › Team page',
+    about: 'One team’s page. Everything can be changed here.',
+    spots: [
+      ...COMMON,
+      { find: 'btn:‹ Back', name: '‹ Back', text: 'Back to the list of teams (or the team, from a player).' },
+      { find: '.tp-mode', name: 'Editing in Build', text: 'Changes made here show in Stats too.' },
+      THEME_BTN,
+      { find: '.ro-photo', name: 'Photo or logo', text: 'Tap to add the team’s logo or a photo.' },
+      { find: 'btn:Rename', name: 'Rename', text: 'Change the team’s name.' },
+      { find: '.ro-home-in', name: 'Home town', text: 'Where the team is from.' },
+      { find: '.tp-plan', name: 'Game plan', text: 'The short version: who to watch and where they go off the break.' },
+      { find: 'textarea:not(.tp-plan)', name: 'Add a note', text: 'Type a note. Tap the mic on the keyboard to talk instead.' },
+      { find: 'btn:Save note', name: 'Save note', text: 'Saves the note to this team, for every tournament.' },
+      { find: '.ro-add-name', name: 'Coaches and staff', text: 'Type a name to add a coach or staff member.' },
+      { find: '.tp-opp', name: 'Scores', text: 'Each game’s result. Tap a team name to open its page; ✏️ fixes a score.' },
+      { find: 'btn:+ Player', name: '+ Player', text: 'Add a player to the team.' },
+      { find: '.tp-player', name: 'A player', text: 'Tap to open the player’s page with their stats and notes.' },
+      { find: '.tp-hero-text .btn', name: 'Team button', text: 'Goes back to this player’s team page.' },
+    ],
+  },
+
+  rules: {
+    section: 'rules',
+    title: 'Rulebook',
+    about: 'The NXL rules, searchable, with no signal needed.',
+    spots: [
+      ...COMMON,
+      { find: '.book-seg', name: 'Rulebook picker', text: 'Pro, Divisional or WNXL rules.' },
+      THEME_BTN,
+      { find: '.search-box', name: 'Search', text: 'Type a few words, like “wiping”, or a rule number like 10.3.1.' },
+      { find: 'btn:Topics', name: 'Topics', text: 'The chapters. Tap one to jump to it.' },
+      { find: 'btn:Saved', name: 'Saved', text: 'Rules you starred, highlighted or wrote a note on.' },
+      { find: '.topic', name: 'A chapter', text: 'Tap to jump there. Drag the ⋮⋮ to reorder.' },
+      { find: '.reader', name: 'The rules', text: 'Scroll to read. Each rule has its number in blue.' },
+      { find: ['[aria-label="Bookmark"]', '[aria-label="Remove bookmark"]'], name: '☆ Star', text: 'Saves a rule to your Saved list.' },
+      { find: '.hl-wrap', name: 'Highlighter', text: 'Tap to highlight a rule. Hold to pick a color.' },
+      { find: '[aria-label="Note"]', name: '✎ Note', text: 'Write your own note on a rule.' },
+    ],
+  },
+
+  'track-home': {
+    section: 'track',
+    title: 'Track',
+    about: 'Every tournament you track. Open one to start matches.',
+    spots: [
+      ...COMMON,
+      THEME_BTN,
+      { find: ['btn:Logging as', 'btn:Who is logging'], name: 'Who is logging', text: 'Your name on this iPad, so logs from several staff can be combined.' },
+      { find: 'btn:Import', name: 'Import', text: 'Bring in a tournament or match file another staff member shared.' },
+      { find: 'btn:Review', name: 'Review', text: 'Opens Stats for everything tracked.' },
+      { find: 'btn:+ Tournament', name: '+ Tournament', text: 'Make a new tournament to track.' },
+      { find: '.layout-open', name: 'A tournament', text: 'Tap to open its matches, teams and breakouts.' },
+      { find: 'btn:Delete', name: 'Delete', text: 'Removes the tournament from this iPad.' },
+      { find: '.hc-toggle', name: 'High contrast', text: 'Brighter colors for bright sun.' },
+    ],
+  },
+  'track-tour': {
+    section: 'track',
+    title: 'Track › Tournament',
+    about: 'One tournament: its matches, teams and our breakout plans.',
+    spots: [
+      ...COMMON,
+      { find: 'btn:‹ Back', name: '‹ Back', text: 'Back to all tournaments.' },
+      { find: '.inline-select', name: 'Layout picker', text: 'Pick the field layout, so tracking shows the right bunkers.' },
+      { find: 'btn:Share rosters', name: 'Share rosters', text: 'Sends this tournament’s teams to other staff iPads.' },
+      THEME_BTN,
+      { find: '.ready', name: 'Ready check', text: 'Green ticks mean it’s ready. Fix anything that isn’t ticked.' },
+      { find: 'btn:Matches', name: 'Matches', text: 'Every match tracked here.' },
+      { find: 'btn:Teams', name: 'Teams', text: 'Fix a single player during the tournament.' },
+      { find: 'btn:Our breakouts', name: 'Our breakouts', text: 'Plan our breakouts on this layout.' },
+      { find: 'btn:+ New match', name: '+ New match', text: 'Pick the two teams and their sides, then start.' },
+    ],
+  },
+  match: {
+    section: 'track',
+    title: 'Track › Match',
+    about: 'Track one match, point by point.',
+    spots: [
+      ...COMMON,
+      { find: 'btn:‹', name: '‹ Back', text: 'Back to the tournament. The match is saved as you go.' },
+      { find: '.scoreboard', name: 'Score', text: 'The two teams and the score.' },
+      { find: '.point-select', name: 'Point picker', text: 'Jump to any point of this match.' },
+      UNDO,
+      { ...MORE_BTN, text: 'Notes, share the match, review and replay.' },
+      THEME_BTN,
+      { find: '.chip', name: 'Pick players', text: 'Tap the 5 players on the field for each team.' },
+      { find: 'btn:Start point', name: 'Start point', text: 'Starts the point once both teams have players.' },
+      { find: '.track canvas', name: 'The field', text: 'Drag a player to move them. Tap a player for Out, Penalty and More.' },
+      { find: 'btn:Breakout', name: 'Breakout / Mid game / Close-out', text: 'Which part of the point you are in.' },
+      { find: 'btn:+ Next beat', name: '+ Next beat', text: 'Moves to the next moment of the point. ◀ goes back one.' },
+      { find: 'btn:Insert', name: 'Insert', text: 'Adds a beat you missed, right here.' },
+      { find: 'btn:🎤 Voice', name: '🎤 Voice', text: 'Say what happened instead of tapping.' },
+      { find: '.pchip', name: 'Player circles', text: 'Everyone on the field. Tap one for Out, Penalty and More.' },
+      { find: 'btn:No point', name: 'End the point', text: 'Tap the team that won the point, or “No point”.' },
+    ],
+  },
+  breakout: {
+    section: 'track',
+    title: 'Track › Breakout plan',
+    about: 'Draw where each player runs off the break.',
+    spots: [
+      ...COMMON,
+      { find: 'btn:‹ Done', name: '‹ Done', text: 'Saves and goes back.' },
+      { find: '.title-btn', name: 'Plan name', text: 'Tap to rename this breakout.' },
+      UNDO,
+      THEME_BTN,
+      { find: '.track canvas, .match canvas', name: 'The field', text: 'Drag a player along their route.' },
+    ],
+  },
+  stats: {
+    section: 'stats',
+    title: 'Stats',
+    about: 'Everything tracked, in one place. Use the boxes at the top to narrow it down.',
+    spots: [
+      ...COMMON,
+      { find: 'btn:‹ Back', name: '‹ Back', text: 'Back to where you came from.' },
+      THEME_BTN,
+      { find: '.filters select:first-child', name: 'Filters', text: 'Pick the tournament, match, team, opponent, player, phase and side.' },
+      { find: 'btn:Teams', name: 'Teams', text: 'Every team. Tap one for its page and notes.' },
+      { find: 'btn:Results', name: 'Results', text: 'Scores from every game.' },
+      { find: 'btn:Schedule', name: 'Schedule', text: 'Game times and fields (set up in Build › Rosters).' },
+      { find: 'btn:Players', name: 'Players', text: 'K/D and % points played for each player.' },
+      { find: 'btn:Team', name: 'Team', text: 'Totals for the team you picked.' },
+      { find: 'btn:Heat maps', name: 'Heat maps', text: 'Where players go off the break.' },
+      { find: 'btn:Replay', name: 'Replay', text: 'Watch a tracked point again.' },
+      { find: 'btn:Combine staff logs', name: 'Combine staff logs', text: 'Merges logs from several staff iPads into one.' },
+      { find: 'btn:Export', name: 'Export', text: 'Save the stats as a file to share.' },
+      { find: '.tp-search', name: 'Find a team', text: 'Type part of a name to find a team.' },
+      { find: '.tp-card', name: 'A team', text: 'Tap to open its page. ★ is us.' },
+    ],
+  },
+  'stats-team': {
+    section: 'stats',
+    title: 'Stats › Team page',
+    about: 'A team’s page. Names and scores are locked here; you can still add notes.',
+    spots: [
+      ...COMMON,
+      { find: 'btn:‹ Back', name: '‹ Back', text: 'Back to Stats (or the team, from a player).' },
+      { find: '.tp-mode', name: '🔒 Locked', text: 'Change names, players and scores in Build › Team pages.' },
+      THEME_BTN,
+      { find: '.tp-plan', name: 'Game plan', text: 'Who to watch and where they go off the break.' },
+      { find: 'textarea:not(.tp-plan)', name: 'Add a note', text: 'Type a note. Tap the mic on the keyboard to talk instead.' },
+      { find: 'btn:Save note', name: 'Save note', text: 'Saves the note to this team.' },
+      { find: '.tp-opp', name: 'Scores', text: 'Each game’s result. Tap a team name to open its page.' },
+      { find: '.tp-player', name: 'A player', text: 'Tap for the player’s stats and notes.' },
+      { find: '.tp-hero-text .btn', name: 'Team button', text: 'Goes back to this player’s team page.' },
+    ],
+  },
+};
+
+/** First-time setup, one walk-through per section. Short steps, in order. */
+export const SETUP: Record<GuideSection, string[]> = {
+  home: [
+    'Pick a theme from the posters at the bottom of the home page.',
+    'Build: make the layout and set every bunker.',
+    'Build › Rosters: add the tournament, the teams and the schedule.',
+    'Plan: add zones, names, lanes, bounces and breakouts.',
+    'Track on game day, then check Stats.',
+  ],
+  build: [
+    'Tap “+ New layout” and name it after the tournament.',
+    'Drag bunkers onto the field. Turn on Snap and Mirror to make it quicker.',
+    'Tap each bunker and tap ✓ Set when it’s right, until the top says ✓ All set.',
+    'Go to 👥 Rosters: tap + Tournament, then paste each team from PBLeagues and mark ★ Our team.',
+    'In Rosters, tap 📅 Schedule and paste the schedule from PBLeagues.',
+  ],
+  plan: [
+    'Open the layout you built.',
+    'Add zones and dead zones, then tap “+ Names” to name the bunkers.',
+    'Draw lanes, bounces and breakouts.',
+    'Tap 3D to check them from a player’s height.',
+    'Tap 👁 Study to see it the way players will.',
+  ],
+  study: [
+    'Open a layout.',
+    'Turn the layers on and off on the left.',
+    'Tap 3D, then 🧍 Player, to stand where a player stands.',
+    'Use Sightlines to see what a spot can and can’t see.',
+    'Add notes with 📝 Notes.',
+  ],
+  track: [
+    'Tap “Who is logging?” and add your name.',
+    'Open the tournament and pick its layout under the name.',
+    'Tap + New match, pick the two teams and their sides.',
+    'Tap the 5 players for each team, then Start point. Tap a player when they’re out.',
+    'After each match, tap ⋯ and Share, so other staff can combine logs.',
+  ],
+  stats: [
+    'Pick the tournament with the first box at the top.',
+    'Open Teams and tap a team to add notes and a game plan.',
+    'Check Players and Heat maps.',
+    'If several staff tracked, use Combine staff logs.',
+  ],
+  rules: [
+    'Pick Pro, Divisional or WNXL at the top.',
+    'Type a word or rule number in Search.',
+    'Tap ☆ on a rule to save it, or highlight it.',
+    'Find everything you saved under Saved.',
+  ],
+};
