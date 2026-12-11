@@ -8,6 +8,7 @@ import { parsePbLeagues } from './pbleagues';
 import { POSITIONS, type Bracket, type Player, type Team, type Tournament } from './types';
 import './track.css';
 import './rosters.css';
+import { Avatar, TeamBadge, norm } from './badges';
 
 /**
  * Build › Rosters. Coaches set up every team before the tournament (divisions can have any number of teams), so nobody
@@ -19,40 +20,6 @@ const K_TOUR = 'dodgy:rosters:tour';
 const K_VIEW = 'dodgy:rosters:view';
 
 type View = 'list' | 'tiles';
-
-const HUES = [8, 210, 140, 30, 280, 350, 190, 50, 100, 240, 320, 170];
-const hueOf = (n: string) => HUES[[...n].reduce((a, c) => a + c.charCodeAt(0), 0) % HUES.length];
-const initials = (n: string) =>
-  n
-    .split(/\s+/)
-    .filter((w) => /^[\p{L}\d]/u.test(w))
-    .map((w) => w[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase() || '?';
-const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
-
-function TeamBadge({ name, size = 40 }: { name: string; size?: number }) {
-  const h = hueOf(name || '?');
-  return (
-    <span
-      className="ro-badge"
-      style={{ width: size, height: size, fontSize: size * 0.36, background: `linear-gradient(145deg, hsl(${h} 55% 45%), hsl(${h} 55% 28%))` }}
-      aria-hidden="true"
-    >
-      {initials(name)}
-    </span>
-  );
-}
-
-function Avatar({ p, size = 44 }: { p: Player; size?: number }) {
-  if (p.photo) return <img className="ro-av" src={p.photo} alt="" style={{ width: size, height: size }} />;
-  return (
-    <span className="ro-av" style={{ width: size, height: size, fontSize: size * 0.38, background: `hsl(${hueOf(p.name || '?')} 35% 32%)` }}>
-      {initials(p.name)}
-    </span>
-  );
-}
 
 /** Shrinks a picked photo so 24 rosters still fit easily on the iPad. */
 function readPhoto(file: File): Promise<string> {

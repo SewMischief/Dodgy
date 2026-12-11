@@ -1,0 +1,127 @@
+import { get, set } from 'idb-keyval';
+import { norm } from './badges';
+import type { Match, Player, Team, Tournament } from './types';
+import { computeStats, type PlayerRow } from './stats';
+
+/**
+ * Stats › Teams. A team is matched across tournaments by its name, so notes written about "NY Xtreme" at one event
+ * are still there the next time we play them. Everything stays on this iPad (IndexedDB), like the rest of tracking.
+ */
+
+export interface TeamNote {
+  id: string;
+  text: string;
+  at: number;
+  /** Staff name of whoever wrote it, when known. */
+  by?: string;
+}
+
+export interface TeamFile {
+  key: string;
+  /** The short "how we beat them" box at the top of the page. */
+  plan?: string;
+  notes: TeamNote[];
+  /** Notes on single players, by player name (lowercased) so they carry across tournaments. */
+  players?: Record<string, { notes: TeamNote[] }>;
+  updatedAt: number;
+}
+
+const fileKey = (key: string) => `track:teamfile:${key}`;
+
+export async function loadTeamFile(key: string): Promise<TeamFile> {
+  return ((await get(fileKey(key))) as TeamFile | undefined) ?? { key, notes: [], updatedAt: 0 };
+}
+
+export async function saveTeamFile(f: TeamFile): Promise<void> {
+  await set(fileKey(f.key), { ...f, updatedAt: Date.now() });
+}
+
+export interface TeamGameRow {
+  tour: string;
+  round: string;
+  opponent: string;
+  opponentKey: string;
+  us: number;
+  them: number;
+  result: 'win' | 'loss' | 'tie';
+  /** Played against our own team. */
+  vsUs: boolean;
+}
+
+export interface TeamEntry {
+  key: string;
+  name: string;
+  ours: boolean;
+  home?: string;
+  /** Newest tournament first. */
+  seen: Array<{ tour: Tournament; team: Team }>;
+  games: TeamGameRow[];
+  /** Matches tracked in Dodgy with this team in them. */
+  tracked: Match[];
+}
+
+/** Every team across every tournament, one entry per team name. */
+export function teamDirectory(tours: Tournament[], matches: Match[]): TeamEntry[] {
+  const byKey = new Map<string, TeamEntry>();
+  const sorted = [...tours].sort((a, b) => b.createdAt - a.createdAt);
+  for (const tour of sorted) {
+    const tName = (id: string) => tour.teams.find((t) => t.id === id);
+    for (const team of tour.teams) {
+      if (!team.name.trim()) continue;
+      const key = norm(team.name);
+      let e = byKey.get(key);
+      if (!e) {
+        e = { key, name: team.name.trim(), ours: false, seen: [], games: [], tracked: [] };
+        byKey.set(key, e);
+      }
+      e.ours ||= !!team.ours;
+      e.home ||= team.home;
+      e.seen.push({ tour, team });
+      for (const g of tour.games ?? []) {
+        if (g.a !== team.id && g.b !== team.id) continue;
+        const mine = g.a === team.id;
+        const opp = tName(mine ? g.b : g.a);
+        const us = mine ? g.sa : g.sb;
+        const them = mine ? g.sb : g.sa;
+        e.games.push({
+          tour: tour.name,
+          round: g.round,
+          opponent: opp?.name ?? 'Unknown team',
+          opponentKey: opp ? norm(opp.name) : '',
+          us,
+          them,
+          result: us > them ? 'win' : us < them ? 'loss' : 'tie',
+          vsUs: !!opp?.ours,
+        });
+      }
+      for (const m of matches) if (m.tournamentId === tour.id && (m.teamA === team.id || m.teamB === team.id)) e.tracked.push(m);
+    }
+  }
+  return [...byKey.values()].sort((a, b) => Number(b.ours) - Number(a.ours) || a.name.localeCompare(b.name));
+}
+
+export function recordOf(games: TeamGameRow[]): string {
+  const n = (r: TeamGameRow['result']) => games.filter((g) => g.result === r).length;
+  const t = n('tie');
+  return `${n('win')}-${n('loss')}${t ? '-' + t : ''}`;
+}
+
+/** Newest roster we have for the team (the most recent tournament that lists players). */
+export function latestRoster(e: TeamEntry): Player[] {
+  return e.seen.find((s) => s.team.players.length)?.team.players ?? [];
+}
+
+/** Every tracked match this player was in, added up (player matched by name, since ids differ per tournament). */
+export function playerTotals(e: TeamEntry, playerKey: string): PlayerRow | undefined {
+  let tot: PlayerRow | undefined;
+  for (const m of e.tracked) {
+    const seen = e.seen.find((s) => s.tour.id === m.tournamentId);
+    const pl = seen?.team.players.find((p) => norm(p.name) === playerKey);
+    if (!seen || !pl) continue;
+    const r = computeStats([{ match: m, tour: seen.tour }], { teamId: seen.team.id, playerId: pl.id }).players.find((x) => x.playerId === pl.id);
+    if (!r) continue;
+    if (!tot) tot = { ...r };
+    else for (const k of ['played', 'teamPoints', 'kills', 'deaths', 'survived', 'died', 'beatsLived', 'survivedBreakout', 'penalties'] as const) tot[k] += r[k];
+  }
+  return tot;
+}
