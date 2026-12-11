@@ -66,7 +66,7 @@ export default function TeamsScreen({ start, onBack }: { start?: string; onBack:
 
   return (
     <div className="track">
-      <div className="review">
+      <div className="stats-page">
         <header className="topbar">
           <HomeButton />
           <button className="btn" onClick={onBack}>‹ Back</button>
@@ -77,7 +77,7 @@ export default function TeamsScreen({ start, onBack }: { start?: string; onBack:
         {!tours ? (
           <div className="loading">Loading…</div>
         ) : (
-          <div className="review-body">
+          <div className="stats-body">
             <div className="filters">
               <select value={tourId} onChange={(e) => setTourId(e.target.value)}>
                 <option value="">Every tournament</option>

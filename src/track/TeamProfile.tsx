@@ -105,7 +105,7 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
   );
   if (!entry) {
     return (
-      <div className="review">
+      <div className="stats-page">
         {head}
         <p className="muted pad">This team isn't in any tournament on this iPad anymore.</p>
       </div>
@@ -124,7 +124,7 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
     const pnotes = file.players?.[playerKey]?.notes ?? [];
     const setP = (notes: TeamNote[], now?: boolean) => update({ ...file, players: { ...(file.players ?? {}), [playerKey]: { notes } } }, now);
     return (
-      <div className="review team-profile">
+      <div className="stats-page team-profile">
         {head}
         <PlayerPage
           p={player}
@@ -172,7 +172,7 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
   const [newest, ...older] = byTour;
 
   return (
-    <div className="review team-profile">
+    <div className="stats-page team-profile">
       {head}
       <div className="tp-hero">
         {editable ? (

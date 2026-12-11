@@ -1,4 +1,5 @@
 import type { ViewStyle } from './types';
+import { themeId } from './renames';
 
 /**
  * Themes change only how things look: colors, light, sky, grass, scenery and buttons.
@@ -118,8 +119,8 @@ export const LOOKS: Look[] = [
   STANDARD,
   {
     ...STANDARD,
-    id: 'cozy',
-    name: 'Cozy',
+    id: 'linen',
+    name: 'Linen',
     icon: '☀️',
     blurb: 'Linen, terracotta and sage. Warm, simple and tidy.',
     body: '#b5654a',
@@ -166,8 +167,8 @@ export const LOOKS: Look[] = [
   },
   {
     ...STANDARD,
-    id: 'woodsy',
-    name: 'Woodsy',
+    id: 'lodge',
+    name: 'Lodge',
     icon: '🌲',
     blurb: 'Walnut, leather and brass. A quiet mountain lodge.',
     body: '#9a5b3e',
@@ -265,11 +266,11 @@ export const LOOKS: Look[] = [
 
 export let look: Look = LOOKS[0];
 
-const LIGHT: string[] = ['cozy'];
+const LIGHT: string[] = ['linen'];
 
-/** Candy became Desert, and Desert became Blaze (Dec 11): old picks open as Blaze.
- * Beach and Chill were removed (Dec 11): old picks fall through to Standard. */
-export const lookById = (id: string | undefined) => LOOKS.find((l) => l.id === (id === 'candy' || id === 'desert' ? 'blaze' : id)) ?? LOOKS[0];
+/** Old theme names open as their new ones (src/lib/renames.ts): Cozy is Linen, Woodsy is Lodge, Candy and Desert
+ * are Blaze. Beach and Chill were removed (Dec 11): old picks fall through to Standard. */
+export const lookById = (id: string | undefined) => LOOKS.find((l) => l.id === themeId(id)) ?? LOOKS[0];
 
 export function setLook(id: string | undefined) {
   look = lookById(id);

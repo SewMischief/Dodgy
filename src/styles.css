@@ -349,8 +349,8 @@ html[data-tone='light'] .v3-title, html[data-tone='light'] .v3-hint, html[data-t
 html[data-tone='light'] .eye-label, html[data-tone='light'] .tick span { color: #fff; text-shadow: 0 1px 4px #0009; }
 html[data-tone='light'] .stick { background: #ffffff55; border-color: #ffffffaa; }
 
-/* ---------- Cozy: linen, terracotta and sage (grown up, Dec 11) ---------- */
-html[data-look='cozy'] {
+/* ---------- Linen (was Cozy): linen, terracotta and sage (grown up, Dec 11) ---------- */
+html[data-look='linen'] {
   --bg: #f4efe6; --panel: #fbf8f2; --panel-2: #f1ebe0; --line: #e2d9c9; --text: #3b322b; --muted: #857868;
   --accent: #b5654a; --accent-2: #7d9277; --danger: #b5524a;
   --radius: 10px;
@@ -362,17 +362,17 @@ html[data-look='cozy'] {
   --head-font: 'Iowan Old Style', 'Palatino', Georgia, serif;
   --page-bg: #f4efe6;
 }
-html[data-look='cozy'] .btn { font-weight: 600; }
-html[data-look='cozy'] .topbar { background: #fbf8f2f0; border-bottom: 1px solid #e2d9c9; }
-html[data-look='cozy'] .tray { background: #f8f4ec; border-right: 1px solid #e2d9c9; }
-html[data-look='cozy'] .tray-item { background: #fbf8f2; border-radius: 10px; color: var(--text); }
-html[data-look='cozy'] .field-wrap { background: #e9e1d3; }
-html[data-look='cozy'] .layout-list li, html[data-look='cozy'] .empty { background: #fbf8f2; border: 1px solid #e2d9c9; box-shadow: none; }
-html[data-look='cozy'] .brand h1 { color: #8a4a36; font-weight: 600; }
-html[data-look='cozy'] h1, html[data-look='cozy'] h2 { font-weight: 600; }
+html[data-look='linen'] .btn { font-weight: 600; }
+html[data-look='linen'] .topbar { background: #fbf8f2f0; border-bottom: 1px solid #e2d9c9; }
+html[data-look='linen'] .tray { background: #f8f4ec; border-right: 1px solid #e2d9c9; }
+html[data-look='linen'] .tray-item { background: #fbf8f2; border-radius: 10px; color: var(--text); }
+html[data-look='linen'] .field-wrap { background: #e9e1d3; }
+html[data-look='linen'] .layout-list li, html[data-look='linen'] .empty { background: #fbf8f2; border: 1px solid #e2d9c9; box-shadow: none; }
+html[data-look='linen'] .brand h1 { color: #8a4a36; font-weight: 600; }
+html[data-look='linen'] h1, html[data-look='linen'] h2 { font-weight: 600; }
 
-/* ---------- Woodsy: walnut, leather and brass, a quiet mountain lodge (grown up, Dec 11) ---------- */
-html[data-look='woodsy'] {
+/* ---------- Lodge (was Woodsy): walnut, leather and brass, a quiet mountain lodge (grown up, Dec 11) ---------- */
+html[data-look='lodge'] {
   --bg: #1b1915; --panel: #23201b; --panel-2: #2c2822; --line: #3d372d; --text: #ece4d4; --muted: #a99e88;
   --accent: #b8925a; --accent-2: #7f9a74; --danger: #b5524a;
   --radius: 8px;
@@ -385,14 +385,14 @@ html[data-look='woodsy'] {
   --page-bg: linear-gradient(180deg, #211e19 0%, #1b1915 55%, #161411 100%);
   color-scheme: dark;
 }
-html[data-look='woodsy'] .btn { font-weight: 600; }
-html[data-look='woodsy'] .topbar { background: #1b1915f0; border-bottom: 1px solid #b8925a55; }
-html[data-look='woodsy'] .tray { background: #1f1c18; border-right: 1px solid #3d372d; }
-html[data-look='woodsy'] .tray-item { background: #2b2721; border-radius: 8px; }
-html[data-look='woodsy'] .field-wrap { background: #1b1915; }
-html[data-look='woodsy'] .layout-list li { background: #23201b; border: 1px solid #3d372d; border-left: 3px solid #b8925a; }
-html[data-look='woodsy'] .brand h1 { color: #d9c3a0; letter-spacing: 0.5px; font-weight: 600; }
-html[data-look='woodsy'] h1, html[data-look='woodsy'] h2 { color: #e6d6b8; font-weight: 600; }
+html[data-look='lodge'] .btn { font-weight: 600; }
+html[data-look='lodge'] .topbar { background: #1b1915f0; border-bottom: 1px solid #b8925a55; }
+html[data-look='lodge'] .tray { background: #1f1c18; border-right: 1px solid #3d372d; }
+html[data-look='lodge'] .tray-item { background: #2b2721; border-radius: 8px; }
+html[data-look='lodge'] .field-wrap { background: #1b1915; }
+html[data-look='lodge'] .layout-list li { background: #23201b; border: 1px solid #3d372d; border-left: 3px solid #b8925a; }
+html[data-look='lodge'] .brand h1 { color: #d9c3a0; letter-spacing: 0.5px; font-weight: 600; }
+html[data-look='lodge'] h1, html[data-look='lodge'] h2 { color: #e6d6b8; font-weight: 600; }
 
 /* ---------- Blaze: muted blaze orange and matte black ---------- */
 html[data-look='blaze'] {
@@ -443,8 +443,8 @@ html:not([data-look='standard']) .stick-knob {
   border: 3px solid #fff; box-shadow: 0 5px 0 color-mix(in srgb, var(--accent) 60%, #000), 0 8px 16px #0006;
 }
 html:not([data-look='standard']) .stick-knob::after { font-size: 28px; filter: drop-shadow(0 1px 1px #0006); }
-html[data-look='cozy'] .stick-knob::after { content: '🌼'; }
-html[data-look='woodsy'] .stick-knob::after { content: '🌲'; }
+html[data-look='linen'] .stick-knob::after { content: '🌼'; }
+html[data-look='lodge'] .stick-knob::after { content: '🌲'; }
 html[data-look='blaze'] .stick-knob::after { content: '🟠'; }
 
 .eye { display: none; }
@@ -555,8 +555,8 @@ html:not([data-look='standard']) .hwheel-drum {
 
 /* ---------- 2D / 3D buttons: square and cube, the picked one glows in the theme's color ---------- */
 :root { --dim-on: #2b86e6; --dim-glow: #5cb8ff; --dim-off: #24384a; --dim-off-edge: #152532; --dim-off-text: #8fa3b2; }
-html[data-look='cozy'] { --dim-on: #b5654a; --dim-glow: #b5654a44; --dim-off: #fbf8f2; --dim-off-edge: #e2d9c9; --dim-off-text: #857868; }
-html[data-look='woodsy'] { --dim-on: #b8925a; --dim-glow: #b8925a66; --dim-off: #2b2721; --dim-off-edge: #15130f; --dim-off-text: #a99e88; }
+html[data-look='linen'] { --dim-on: #b5654a; --dim-glow: #b5654a44; --dim-off: #fbf8f2; --dim-off-edge: #e2d9c9; --dim-off-text: #857868; }
+html[data-look='lodge'] { --dim-on: #b8925a; --dim-glow: #b8925a66; --dim-off: #2b2721; --dim-off-edge: #15130f; --dim-off-text: #a99e88; }
 html[data-look='blaze'] { --dim-on: #e8642a; --dim-glow: #ff9a5c; --dim-off: #2a2826; --dim-off-edge: #141312; --dim-off-text: #a99d91; }
 .dim-switch {
   position: fixed; right: 18px; bottom: calc(var(--safe-bottom) + 22px); z-index: 30;
@@ -613,24 +613,24 @@ html .stick-knob::after { content: none !important; }
 .hwheel-hint { display: flex; flex-direction: column; align-items: center; }
 .hwheel-hint small { font-size: 9px; font-weight: 900; letter-spacing: 1px; }
 
-/* ---------- Plan vs Study sections ---------- */
-.section-tag.study { background: #2f9e6b; }
+/* ---------- Plan vs Review sections ---------- */
+.section-tag.review { background: #2f9e6b; }
 .v3-top .section-tag { pointer-events: none; }
-.study-layers { background: var(--glass, #0b1d2acc); padding: 10px; border-radius: 16px; }
-.study-head { font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; opacity: .8; padding: 2px 4px; }
-.v3-layers.study { background: #0b1d2acc; padding: 10px; border-radius: 16px; color: #fff; }
-.v3-layers.study .v3-layer .btn { min-height: 44px; }
+.review-layers { background: var(--glass, #0b1d2acc); padding: 10px; border-radius: 16px; }
+.review-head { font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; opacity: .8; padding: 2px 4px; }
+.v3-layers.review { background: #0b1d2acc; padding: 10px; border-radius: 16px; color: #fff; }
+.v3-layers.review .v3-layer .btn { min-height: 44px; }
 .btn.note-btn { background: #ffe58a; color: #3a2e00; border-color: #e8c84a; }
 .btn.notes-chip b { background: #ffe58a; color: #3a2e00; border-radius: 10px; padding: 0 7px; margin-left: 4px; }
 .note-input { width: 100%; margin: 8px 0 12px; font-size: 17px; resize: vertical; }
 .note-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .note-row .note-text { flex: 1; }
 .note-row.done .note-text { text-decoration: line-through; opacity: .6; }
-/* Plan and Study keep the same header height, so the field stays exactly where it was when switching. */
+/* Plan and Review keep the same header height, so the field stays exactly where it was when switching. */
 .editor .walk-top .top-actions { flex-basis: 100%; min-height: 64px; align-items: center; }
-.v3-layers.study { width: max-content; }
-.v3-layers.study .v3-show { display: grid; gap: 6px; }
-.v3-layers.study .btn { justify-content: flex-start; }
+.v3-layers.review { width: max-content; }
+.v3-layers.review .v3-show { display: grid; gap: 6px; }
+.v3-layers.review .btn { justify-content: flex-start; }
 .btn.note-btn b { background: #3a2e00; color: #ffe58a; border-radius: 10px; padding: 0 7px; margin-left: 4px; }
 .notes-list { max-height: 40vh; overflow-y: auto; margin: 12px 0; }
 .note-tag { font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: var(--panel-2); color: var(--muted, #9ab); white-space: nowrap; }

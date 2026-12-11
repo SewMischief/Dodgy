@@ -44,7 +44,7 @@ interface Props {
   self?: TrackScreen;
 }
 
-export default function Review({ library, prefs, startMatch, startTab, startTour, onBack, go, self }: Props) {
+export default function StatsScreen({ library, prefs, startMatch, startTab, startTour, onBack, go, self }: Props) {
   const [tours, setTours] = useState<Tournament[]>([]);
   const [all, setAll] = useState<Match[] | null>(null);
   const [layouts, setLayouts] = useState<Record<string, Layout>>({});
@@ -112,7 +112,7 @@ export default function Review({ library, prefs, startMatch, startTab, startTour
   const filter: Filter = { teamId: teamId || undefined, opponentId: oppId || undefined, playerId: playerId || undefined, phase: phase === '' ? undefined : phase, side: side || undefined };
   const stats = useMemo(() => computeStats(ctx, filter), [inScope, tours, teamId, oppId, playerId, phase, side]);
 
-  const openTeam = (key: string) => go({ name: 'team', team: key, back: { name: 'review', tab: 'teams', back: self?.name === 'review' ? self.back : undefined } });
+  const openTeam = (key: string) => go({ name: 'team', team: key, back: { name: 'stats', tab: 'teams', back: self?.name === 'stats' ? self.back : undefined } });
 
   const flash = (t: string) => {
     setToast(t);
@@ -135,7 +135,7 @@ export default function Review({ library, prefs, startMatch, startTab, startTour
   const boName = (id: string) => (id ? breakouts.find((b) => b.id === id)?.name ?? 'Deleted breakout' : 'Tracked live / none');
 
   return (
-    <div className="review">
+    <div className="stats-page">
       <header className="topbar">
         <HomeButton />
         <button className="btn" onClick={onBack}>‹ Back</button>
@@ -215,7 +215,7 @@ export default function Review({ library, prefs, startMatch, startTab, startTour
         ))}
       </div>
 
-      <div className="review-body">
+      <div className="stats-body">
         {tab === 'teams' && <TeamsGrid tours={tours} tourId={tourId} matches={combined.map((c) => c.match)} onOpen={openTeam} />}
         {tab === 'schedule' && <ScheduleView tours={tour ? [tour] : tours} />}
         {tab === 'results' && <Results tours={tour ? [tour] : tours} teamId={teamId} onTeam={(id) => { setTeamId(id); setPlayerId(''); }} />}

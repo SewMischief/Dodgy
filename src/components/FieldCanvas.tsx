@@ -490,7 +490,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
             {(props.build ? settings.showCodes : shows(settings, 'names')) && layout.bunkers.map((b) => {
               const t = typeById(library, b.typeId);
               if (!t) return null;
-              // Build shows the short type codes. Plan and Study show only the Bunker names layer, right on the
+              // Build shows the short type codes. Plan and Review show only the Bunker names layer, right on the
               // bunker where the code was, and nothing when the layer is off or the bunker has no name (Goldy).
               const label = props.build ? t.code : b.name?.trim();
               if (!label) return null;

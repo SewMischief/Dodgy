@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { GUIDES, SECTION_NAMES, SETUP, type GuidePage, type GuideSpot } from '../lib/guide';
+import { guideId } from '../lib/renames';
 
 // ---- Which page is showing -------------------------------------------------------------
 // Every page's header says which guide it uses. The newest one on screen wins (so the 3D view,
@@ -52,7 +53,8 @@ const SETUP_KEY = 'dodgy:setupdone';
 
 function loadNotes(): FixNote[] {
   try {
-    return JSON.parse(localStorage.getItem(NOTES_KEY) ?? '[]') as FixNote[];
+    // Fix notes written before Study was renamed Review keep pointing at the same page.
+    return (JSON.parse(localStorage.getItem(NOTES_KEY) ?? '[]') as FixNote[]).map((n) => ({ ...n, page: guideId(n.page) as GuidePage }));
   } catch {
     return [];
   }
@@ -343,7 +345,8 @@ export function GuideSheet({ page, onClose }: { page: GuidePage; onClose: () => 
 // Setup ticks, saved on this iPad.
 function loadSetup(): Record<string, number[]> {
   try {
-    return JSON.parse(localStorage.getItem(SETUP_KEY) ?? '{}');
+    const saved = JSON.parse(localStorage.getItem(SETUP_KEY) ?? '{}') as Record<string, number[]>;
+    return Object.fromEntries(Object.entries(saved).map(([k, v]) => [guideId(k), v]));
   } catch {
     return {};
   }

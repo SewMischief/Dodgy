@@ -126,7 +126,7 @@
 .tp-card-name { font-weight: 800; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tp-card-notes { font-size: 13px; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: var(--panel-2); flex: none; }
 
-.team-profile .review-body, .team-profile { padding-bottom: 40px; }
+.team-profile .stats-body, .team-profile { padding-bottom: 40px; }
 .tp-hero { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 6px 14px 4px; }
 .tp-hero-text { flex: 1; min-width: 220px; display: grid; gap: 4px; }
 .tp-hero-text h2 { margin: 0; font-size: 28px; }

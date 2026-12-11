@@ -82,13 +82,13 @@
 .short-row { margin: 6px 0; align-items: center; flex-wrap: wrap; }
 .match .field-area { position: relative; }
 
-/* Review */
-.review { min-height: 100%; display: flex; flex-direction: column; }
-.review .topbar h1 { flex: none; margin-right: 12px; }
+/* Stats (inside Track) */
+.stats-page { min-height: 100%; display: flex; flex-direction: column; }
+.stats-page .topbar h1 { flex: none; margin-right: 12px; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; }
 .filters select { min-height: 48px; border-radius: 10px; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); font-size: 15px; padding: 0 8px; max-width: 280px; }
-.review .tabs { padding: 0 10px; }
-.review-body { padding: 0 10px 40px; }
+.stats-page .tabs { padding: 0 10px; }
+.stats-body { padding: 0 10px 40px; }
 .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 table.stats { border-collapse: collapse; width: 100%; font-size: 15px; }
 table.stats th, table.stats td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }

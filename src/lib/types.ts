@@ -126,7 +126,7 @@ export interface Layout {
   /** Field walk layers: bounce shots, shooting lanes and breakouts. */
   marks?: Mark[];
   event?: EventInfo;
-  /** Quick ideas jotted down while studying, read later in Plan. */
+  /** Quick ideas jotted down while reviewing, read later in Plan. */
   notes?: LayoutNote[];
   /** Air level for all bunkers (-1 soft to 1 full, 0 normal). */
   air?: number;
@@ -155,7 +155,7 @@ export interface Backdrop {
   set?: boolean;
 }
 
-export type ViewStyle = 'standard' | 'cozy' | 'woodsy' | 'blaze';
+export type ViewStyle = 'standard' | 'linen' | 'lodge' | 'blaze';
 
 export interface Settings {
   /** Who is using this iPad, for the small tag on team notes. */

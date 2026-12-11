@@ -128,7 +128,7 @@ function MatchesTab({ tour, matches, prefs, go, back, refresh, flash }: { tour: 
                 </span>
               </button>
               {notShared && <span className="pill warn">Not shared</span>}
-              <button className="btn ghost" onClick={() => go({ name: 'review', matchId: mine.id, back })}>Stats</button>
+              <button className="btn ghost" onClick={() => go({ name: 'stats', matchId: mine.id, back })}>Stats</button>
               {!mine.imported && (
                 <button
                   className="btn ghost"

@@ -341,7 +341,9 @@ Order: 0 renames, 1a data, 1b Build list, 2 Home and the event workspace, 3 Libr
 
 Ships: Cozy → **Linen** and Woodsy → **Lodge** (ids, names, CSS, home icons, theme posters, guide text, and a
 launch-time map of saved `cozy` and `woodsy` settings), Study → **Review** in the code (section ids, props, CSS
-classes, guide page ids, and a map of any saved `study` value), and field photos stored at most 1600 px at JPEG
+classes, guide page ids, and a map of any saved `study` value), Track's inner stats page renamed from
+`review` to `stats` in the code (so "review" means only the Review section), all old names read through
+`src/lib/renames.ts`, and field photos stored at most 1600 px at JPEG
 quality 0.75 from now on.
 
 Acceptance: someone on Cozy before the update opens the app in Linen with the same colors; no "Study", "Cozy",

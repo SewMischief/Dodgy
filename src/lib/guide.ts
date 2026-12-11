@@ -11,13 +11,13 @@ export type GuidePage =
   | 'home'
   | 'build-list'
   | 'plan-list'
-  | 'study-list'
+  | 'review-list'
   | 'build-editor'
   | 'plan-walk'
-  | 'study-walk'
+  | 'review-walk'
   | 'build-3d'
   | 'plan-3d'
-  | 'study-3d'
+  | 'review-3d'
   | 'library'
   | 'rosters'
   | 'team-pages'
@@ -31,7 +31,7 @@ export type GuidePage =
   | 'stats'
   | 'stats-team';
 
-export type GuideSection = 'home' | 'build' | 'plan' | 'study' | 'track' | 'stats' | 'rules';
+export type GuideSection = 'home' | 'build' | 'plan' | 'review' | 'track' | 'stats' | 'rules';
 
 export interface GuideSpot {
   find: string | string[];
@@ -50,7 +50,7 @@ export const SECTION_NAMES: Record<GuideSection, string> = {
   home: 'Getting started',
   build: 'Build',
   plan: 'Plan',
-  study: 'Review',
+  review: 'Review',
   track: 'Track',
   stats: 'Stats',
   rules: 'Rulebook',
@@ -63,7 +63,7 @@ const THEME_BTN: GuideSpot = { find: 'btn:Theme', name: 'Theme', text: 'Changes 
 const MORE_BTN: GuideSpot = { find: ['[aria-label="More"]', 'btn:⋯'], name: '⋯ More', text: 'Extra options for this page.' };
 const COMMON = [HOME_BTN, HELP_BTN];
 
-// Pieces shared by the 2D field pages (Build, Plan, Study).
+// Pieces shared by the 2D field pages (Build, Plan, Review).
 const FIELD_2D: GuideSpot = { find: '.konvajs-content canvas', name: 'The field', text: 'Your layout from above. Pinch to zoom, drag with two fingers to move around.' };
 const DIM_2D: GuideSpot = { find: '.dim-btn:first-of-type', name: '2D button', text: 'Shows the flat field from above.' };
 const DIM_3D: GuideSpot = { find: '.dim-btn:last-of-type', name: '3D button', text: 'Walk the field in 3D, life size.' };
@@ -128,8 +128,8 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     about: 'Pick a layout to plan. Bunkers are locked here; you add layers on top.',
     spots: [...COMMON, THEME_BTN, { find: '.layout-open', name: 'A layout', text: 'Tap to open it in Plan.' }],
   },
-  'study-list': {
-    section: 'study',
+  'review-list': {
+    section: 'review',
     title: 'Review › Layouts',
     about: 'Pick a layout to review. Nothing can be changed here, so it’s safe for players.',
     spots: [...COMMON, THEME_BTN, { find: '.layout-open', name: 'A layout', text: 'Tap to open it in Review.' }],
@@ -189,8 +189,8 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       DIM_3D,
     ],
   },
-  'study-walk': {
-    section: 'study',
+  'review-walk': {
+    section: 'review',
     title: 'Review › Layout',
     about: 'View only. Turn layers on and off and learn the field.',
     spots: [
@@ -239,8 +239,8 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { ...DIM_2D, text: 'Back to the flat field.' },
     ],
   },
-  'study-3d': {
-    section: 'study',
+  'review-3d': {
+    section: 'review',
     title: 'Review › 3D',
     about: 'Walk the field at player height and see what each spot can see.',
     spots: [
@@ -511,7 +511,7 @@ export const SETUP: Record<GuideSection, string[]> = {
     'Tap 3D to check them from a player’s height.',
     'Tap 👁 Review to see it the way players will.',
   ],
-  study: [
+  review: [
     'Open a layout.',
     'Turn the layers on and off on the left.',
     'Tap 3D, then 🧍 Player, to stand where a player stands.',
