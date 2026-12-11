@@ -62,9 +62,9 @@ export default function Home({ onSection, onRules, settings, onSettings }: { onS
           </div>
         </div>
         <span className="menu-tools">
-          <button className="btn tool-btn sync-btn" disabled={syncing} onClick={() => void sync()}>
+          {onlineReady() && <button className="btn tool-btn sync-btn" disabled={syncing} onClick={() => void sync()}>
             <span className={syncing ? 'spin' : ''}>🔄</span> {syncing ? 'Syncing…' : 'Sync'}
-          </button>
+          </button>}
           <button className="btn tool-btn" onClick={onRules}>📖 Rulebook</button>
           <PageTools page="menu" noTheme />
         </span>
