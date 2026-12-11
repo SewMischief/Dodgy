@@ -7,7 +7,7 @@ import { Confirm, Sheet, TextPrompt } from './Sheet';
 import HomeButton from './HomeButton';
 
 /**
- * The layout list. Build opens a layout in the editor; Study opens it in the field walk.
+ * The layout list. Build opens a layout in the editor; Plan and Study open it in the field walk.
  * The bunker library lives here too (it's seldom used, so it's not on the home page).
  */
 export default function LayoutsScreen({
@@ -17,13 +17,13 @@ export default function LayoutsScreen({
   onRosters,
   onHome,
 }: {
-  mode: 'build' | 'study';
+  mode: 'build' | 'plan' | 'study';
   onOpen: (id: string) => void;
   onLibrary: () => void;
   onRosters?: () => void;
   onHome: () => void;
 }) {
-  const study = mode === 'study';
+  const study = mode !== 'build';
   const [items, setItems] = useState<LayoutSummary[]>([]);
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -68,8 +68,8 @@ export default function LayoutsScreen({
         <div className="brand">
           <HomeButton />
           <div>
-            <h1>{study ? 'Study' : 'Build'}</h1>
-            <p className="muted">{study ? 'Pick a layout to walk: lanes, bounces, breakouts and 3D' : 'Layouts and team rosters for each tournament'}</p>
+            <h1>{mode === 'plan' ? 'Plan' : study ? 'Study' : 'Build'}</h1>
+            <p className="muted">{mode === 'plan' ? 'Pick a layout to plan: draw lanes, bounces and breakouts' : study ? 'Pick a layout to study: view only, with the player and 3D' : 'Layouts and team rosters for each tournament'}</p>
           </div>
         </div>
         <span className="home-tools">
@@ -89,7 +89,7 @@ export default function LayoutsScreen({
       {items.length === 0 ? (
         <div className="empty">
           <p>No layouts yet.</p>
-          <p className="muted">{study ? 'Build a layout first, then come back here to study it.' : 'Start one for each tournament. Everything is saved on this iPad, so it works with no signal.'}</p>
+          <p className="muted">{study ? 'Build a layout first, then come back here.' : 'Start one for each tournament. Everything is saved on this iPad, so it works with no signal.'}</p>
           {!study && <button className="btn primary big" onClick={() => setCreating(true)}>+ New layout</button>}
         </div>
       ) : (

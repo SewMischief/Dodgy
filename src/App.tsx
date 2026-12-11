@@ -17,8 +17,8 @@ import { GoHomeContext } from './components/HomeButton';
 
 type Screen =
   | { name: 'home' }
-  | { name: 'layouts'; mode: 'build' | 'study' }
-  | { name: 'editor'; id: string; walk?: boolean; from?: 'build' | 'study' }
+  | { name: 'layouts'; mode: 'build' | 'plan' | 'study' }
+  | { name: 'editor'; id: string; walk?: boolean; study?: boolean; from?: 'build' | 'plan' | 'study' }
   | { name: 'library' }
   | { name: 'track'; start?: TrackScreen; title?: string }
   | { name: 'rules' }
@@ -106,7 +106,7 @@ export default function App() {
   );
 
   function openSection(s: Section) {
-    if (s === 'build' || s === 'study') setScreen({ name: 'layouts', mode: s });
+    if (s === 'build' || s === 'plan' || s === 'study') setScreen({ name: 'layouts', mode: s });
     // Play (our practice and games) and Scouting (other teams) both use match tracking.
     else if (s === 'play') setScreen({ name: 'track', start: { name: 'home' }, title: 'Play' });
     else if (s === 'scout') setScreen({ name: 'track', start: { name: 'home' }, title: 'Scout' });
@@ -121,7 +121,9 @@ export default function App() {
         key={screen.id}
         layoutId={screen.id}
         walk={screen.walk}
-        onSection={(walk) => setScreen({ name: 'editor', id: screen.id, walk })}
+        study={!!screen.study}
+        onSection={(walk) => setScreen({ ...screen, walk, study: false })}
+        onStudy={(on) => setScreen({ ...screen, walk: true, study: on })}
         library={lib}
         settings={settings}
         onSettings={updateSettings}
@@ -141,8 +143,8 @@ export default function App() {
       <LayoutsScreen
         key={mode}
         mode={mode}
-        // Build opens the editor (or the walk, if it's built); Study always opens the field walk.
-        onOpen={(id) => setScreen({ name: 'editor', id, walk: mode === 'study' ? true : undefined, from: mode })}
+        // Build opens the editor (or Plan, if it's built); Plan and Study always open the field walk.
+        onOpen={(id) => setScreen({ name: 'editor', id, walk: mode === 'build' ? undefined : true, study: mode === 'study', from: mode })}
         onLibrary={() => setScreen({ name: 'library' })}
         onRosters={() => setScreen({ name: 'rosters' })}
         onHome={() => setScreen({ name: 'home' })}

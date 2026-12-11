@@ -94,6 +94,23 @@ export interface EventInfo {
   notes?: string;
 }
 
+/** Who wrote a note: initials plus jersey number for players, or Staff. */
+export interface NoteAuthor {
+  initials: string;
+  staff?: boolean;
+  number?: string;
+}
+
+export interface LayoutNote {
+  id: string;
+  text: string;
+  at: number;
+  done?: boolean;
+  /** Team notes travel with shared note files and layout files; personal notes stay on this iPad. */
+  team?: boolean;
+  by?: NoteAuthor;
+}
+
 export interface Layout {
   id: string;
   name: string; // tournament / layout name
@@ -105,6 +122,8 @@ export interface Layout {
   /** Field walk layers: bounce shots, shooting lanes and breakouts. */
   marks?: Mark[];
   event?: EventInfo;
+  /** Quick ideas jotted down while studying, read later in Plan. */
+  notes?: LayoutNote[];
   /** Air level for all bunkers (-1 soft to 1 full, 0 normal). */
   air?: number;
 }
@@ -112,6 +131,8 @@ export interface Layout {
 export type ViewStyle = 'standard' | 'cozy' | 'woodsy' | 'chill' | 'beach' | 'blaze';
 
 export interface Settings {
+  /** Who is using this iPad, for the small tag on team notes. */
+  me?: NoteAuthor;
   /** How the whole app looks. Visual only: shapes and functions are the same in every style. */
   viewStyle?: ViewStyle;
   /** Starter layouts already added (so a deleted one doesn't come back). */

@@ -3,11 +3,12 @@ import PageTools, { ThemeContext } from './PageTools';
 import { LOOKS, lookById } from '../lib/look';
 import { homeIconSvg, type HomeIcon } from '../lib/homeIcons';
 
-export type Section = 'build' | 'study' | 'play' | 'scout' | 'stats';
+export type Section = 'build' | 'plan' | 'study' | 'play' | 'scout' | 'stats';
 
 const TILES: { id: Section; icon: HomeIcon; title: string; sub: string}[] = [
-  { id: 'build', icon: 'build', title: 'Build', sub: 'Layouts, rosters, bunker library' },
-  { id: 'study', icon: 'study', title: 'Study', sub: 'Lanes, bounces, 3D walk' },
+  { id: 'build', icon: 'build', title: 'Build', sub: 'Layouts, rosters, teams, bunkers' },
+  { id: 'plan', icon: 'play', title: 'Plan', sub: 'Draw lanes, bounces, breakouts · 2D and 3D' },
+  { id: 'study', icon: 'study', title: 'Study', sub: 'View only: layers, player, 3D walk' },
   { id: 'scout', icon: 'scout', title: 'Scout', sub: 'Track us and other teams, live' },
   { id: 'stats', icon: 'stats', title: 'Stats', sub: 'Heat maps, K/D, % points played' },
 ];
