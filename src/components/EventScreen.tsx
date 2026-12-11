@@ -99,7 +99,11 @@ export default function EventScreen({ eventId, onLayout, onTrack, onStats, onRos
       <nav className="tabs ev-tabs" aria-label="Event">
         <button className={'tab' + (tab === 'overview' ? ' on' : '')} onClick={() => setTab('overview')}>Overview</button>
         <button className={'tab' + (tab === 'layouts' ? ' on' : '')} onClick={() => setTab('layouts')}>Layouts</button>
-        <button className="tab" onClick={withTour(() => onRosters())}>Teams ›</button>
+        <button className="tab" onClick={withTour((id) => {
+          // Rosters opens on this event's tournament.
+          if (id) localStorage.setItem('dodgy:rosters:tour', id);
+          onRosters();
+        })}>Teams ›</button>
         <button className="tab" onClick={withTour((id) => onStats(id, 'schedule'))}>Schedule ›</button>
         <button className="tab" onClick={withTour((id) => onTrack(id))}>Track ›</button>
         <button className="tab" onClick={withTour((id) => onStats(id))}>Stats ›</button>

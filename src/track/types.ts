@@ -176,6 +176,8 @@ export interface Breakout {
   id: string;
   layoutId: string;
   name: string;
+  /** Whose breakout this is (team name). Unset = Seattle Uprising (Goldy, Dec 11). */
+  team?: string;
   /** Up to 5 slots; each slot is a list of moves (beat order) and optional aim. */
   slots: Array<{ label: string; steps: Array<{ beat: number; x: number; y: number; tx?: number; ty?: number; shooting?: boolean }> }>;
   updatedAt: number;
