@@ -47,7 +47,7 @@ Bunkers with a `model` in `src/lib/library.ts` use a real shape from an STL file
 built-in guess. To add or replace one:
 
 ```
-node scripts/stl-import.mjs path/to/File.stl <bunker id> [--front=+x|-x|+y|-y] [--tris=1600]
+node scripts/stl-import.mjs path/to/File.stl <bunker id> [--front=+x|-x|+y|-y] [--tris=1600] [--error=0.0025]
 ```
 
 `--front` is the direction in the file that should face the bunker's front (a wedge's tall end,
