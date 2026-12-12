@@ -10,6 +10,8 @@ export default function PlayPanel({
   onView,
   lanes,
   onLanes,
+  sound,
+  onSound,
   drill,
   kind,
   onKind,
@@ -30,6 +32,8 @@ export default function PlayPanel({
   onView: (v: 'behind' | 'eyes') => void;
   lanes: boolean;
   onLanes: () => void;
+  sound: boolean;
+  onSound: () => void;
   drill: Drill;
   kind: DrillKind;
   onKind: (k: DrillKind) => void;
@@ -62,6 +66,10 @@ export default function PlayPanel({
         <button className={'btn toggle small lanes-btn' + (lanes ? ' on' : '')} onClick={onLanes}>
           <span className="dot" />
           Lanes from here
+        </button>
+        <button className={'btn toggle small sound-btn' + (sound ? ' on' : '')} onClick={onSound} aria-pressed={sound}>
+          <span className="dot" />
+          {sound ? '🔊 Sound' : '🔇 Muted'}
         </button>
       </div>
       {drill === 'off' && (
