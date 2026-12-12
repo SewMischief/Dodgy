@@ -230,9 +230,9 @@ function dynastyHurricanesRest(): Point[] {
   add(2, l, [2, 2, 1], 'B');
 
   // Point 3: a Dynasty player is shot running to D3, then Warner crosses into Dynasty's half and gets three, including
-  // Urena on the outside of the clover (Goldy).
+  // Urena on the outside of the clover and the Dynasty player in the back center, "home" (Goldy).
   l = new Logger([URENA, ud(1), ud(2), ud(3), ud(4)], [WARNER, uh(1), uh(2), uh(3), uh(4)]);
-  l.go(0, 1, ud(1), 'D3').go(0, 1, URENA, 'clover outside').go(0, 1, WARNER, 'S3').out(0, 2, ud(1))
+  l.go(0, 1, ud(1), 'D3').go(0, 1, ud(2), 'bc').go(0, 1, URENA, 'clover outside').go(0, 1, WARNER, 'S3').out(0, 2, ud(1))
     .go(1, 1, WARNER, 'their S4').out(1, 2, URENA, WARNER).out(2, 1, ud(2), WARNER).out(2, 1, ud(3), WARNER);
   add(3, l, [2, 2, 1], 'B');
 
