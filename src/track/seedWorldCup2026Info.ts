@@ -6,12 +6,12 @@ import { WC26_TOUR_ID } from './seedWorldCup2026';
  * team pages list World Cup jersey numbers, and the player directory tags some players Snake, Dorito, Back, or
  * Attacker (most are tagged "ALL", which is left blank). Keyed by team and roster spot (1-based, same order as the seed).
  * Left out on purpose: numbers two players share on the site, and players whose first name differs from ours
- * (Stanczak, Luckau, Hussain) until Goldy checks them. Goldy's own numbers always win.
+ * (Luckau, Hussain) until Goldy checks them. Goldy's own numbers always win.
  */
 const INFO: Record<string, Record<number, [number: string, position?: string]>> = {
   legion: { 1: ['11'], 2: ['19', 'Attacker'], 4: ['92', 'Dorito'], 5: ['33'], 6: ['75'], 7: ['9', 'Snake'], 8: ['27', 'Snake'], 9: ['23', 'Attacker'], 11: ['30'], 12: ['15'] },
   damage: { 1: ['4'], 2: ['9', 'Attacker'], 3: ['7'], 4: ['31', 'Dorito'], 5: ['89', 'Snake'], 6: ['23'], 7: ['16', 'Attacker'], 8: ['22'], 9: ['33'], 10: ['10', 'Attacker'], 11: ['18'] },
-  impact: { 1: ['20', 'Dorito'], 2: ['1', 'Snake'], 3: ['57', 'Snake'], 4: ['12'], 5: ['23', 'Attacker'], 6: ['13'], 8: ['28', 'Attacker'], 10: ['24'], 11: ['10'] },
+  impact: { 1: ['20', 'Dorito'], 2: ['1', 'Snake'], 3: ['57', 'Snake'], 4: ['12'], 5: ['23', 'Attacker'], 6: ['13'], 8: ['28', 'Attacker'], 9: ['99'], 10: ['24'], 11: ['10'] },
   heat: { 2: ['', 'Attacker'] },
   aftermath: { 1: ['44'], 2: ['14'], 3: ['7'], 5: ['95', 'Attacker'], 6: ['42'], 7: ['51'], 8: ['34'], 10: ['8'] },
   infamous: { 1: ['53'], 2: ['69'], 3: ['41', 'Attacker'], 4: ['3'], 5: ['88'], 6: ['31', 'Attacker'], 7: ['7', 'Back'], 8: ['4'], 9: ['18'], 10: ['77', 'Snake'] },
@@ -31,7 +31,13 @@ const INFO: Record<string, Record<number, [number: string, position?: string]>> 
   xtreme: { 3: ['88'], 9: ['10'], 11: ['13'] },
 };
 
-/** Fills blank numbers and positions only: anything typed in on the device is kept. */
+/** Goldy's answers to the Pro Paintball DB review (Dec 12): [roster spot id, name as seeded, name to show]. */
+const RENAMES: Array<[string, string, string]> = [
+  // D1: same player; "Rainey" is his nickname (Pro Paintball DB spells it Raney).
+  ['wc26-impact-p9', 'Timothy Stanczak', 'Timothy "Rainey" Stanczak'],
+];
+
+/** Fills blank numbers and positions only, and renames only names nobody edited: anything typed in on the device is kept. */
 export async function addWorldCup2026PlayerInfo(): Promise<void> {
   const tour = (await loadTournaments()).find((t) => t.id === WC26_TOUR_ID);
   if (!tour) return;
@@ -42,8 +48,9 @@ export async function addWorldCup2026PlayerInfo(): Promise<void> {
     const players = t.players.map((p) => {
       const m = /-p(\d+)$/.exec(p.id);
       const [number, position] = (m && info[Number(m[1])]) || [];
-      const next = { ...p, number: p.number || number || '', position: p.position || position };
-      if (next.number === p.number && next.position === p.position) return p;
+      const rename = RENAMES.find(([id, from]) => id === p.id && from === p.name);
+      const next = { ...p, name: rename ? rename[2] : p.name, number: p.number || number || '', position: p.position || position };
+      if (next.name === p.name && next.number === p.number && next.position === p.position) return p;
       changed = true;
       return next;
     });
