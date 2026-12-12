@@ -34,7 +34,8 @@ export type GuidePage =
   | 'sandbox'
   | 'sandbox-shelf'
   | 'library-home'
-  | 'archive';
+  | 'archive'
+  | 'profile';
 
 export type GuideSection = 'home' | 'build' | 'plan' | 'review' | 'track' | 'stats' | 'rules' | 'sandbox' | 'library';
 
@@ -135,6 +136,17 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: 'btn:🏆 History', name: 'History', text: 'Every event, with our record.' },
       { find: 'btn:🧑‍🏫 Staff', name: 'Staff', text: 'Everyone who tracks or coaches. Track uses the same list.' },
       { find: 'btn:🗂 Templates', name: 'Templates', text: 'Ready-made to-do and packing lists for a new event.' },
+    ],
+  },
+  profile: {
+    section: 'home',
+    title: 'Your profile',
+    about: 'Your name and how the app looks and works for you. It stays on this iPad or iPhone only.',
+    spots: [
+      ...COMMON,
+      { find: '.pf-me', name: 'You', text: 'Your name, and the initials and number that tag your team notes.' },
+      { find: '.pf-themes', name: 'Theme', text: 'Changes the colors and scenery. Your layouts and stats stay the same.' },
+      { find: '.pf-play', name: '3D and Play', text: 'Minimap, shot sound, and where the Play controls sit.' },
     ],
   },
   archive: {

@@ -1368,3 +1368,19 @@ html[data-rail='folded'] .side-rail { display: none; }
 html.phone[data-rail='folded'] { --rail-h: 0px; }
 html.phone .fc-bunkers .tray { width: 172px; }
 html.phone .fc-bunkers .tray-img { width: 40px; height: 40px; }
+
+/* ---------- Your profile (tap the side bar logo) ---------- */
+.rail-logo-btn { padding: 0; border: 0; background: none; border-radius: 12px; cursor: pointer; flex: none; margin: 0 0 8px; }
+.rail-logo-btn .rail-logo { margin: 0; display: block; }
+.rail-logo-btn.on { box-shadow: 0 0 0 3px var(--accent-2); }
+html.phone .side-rail .rail-logo-btn { display: none; }
+.pf-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; align-items: start; margin-top: 12px; }
+.pf-body h2 { margin: 0; font-size: 18px; }
+.pf-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; }
+.pf-field > span:first-child { font-weight: 600; }
+.pf-field .text-input { flex: 1; max-width: 260px; }
+.pf-field .text-input.pf-short { max-width: 90px; text-align: center; }
+.pf-theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.pf-theme-grid .theme-choice { width: 100%; }
+.pf-play .menu-row { flex-wrap: wrap; row-gap: 6px; }
+.pf-play .btn.seg { padding-inline: 12px; }
