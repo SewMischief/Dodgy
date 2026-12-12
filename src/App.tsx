@@ -96,6 +96,12 @@ export default function App() {
         s = { ...s, seeded: [...(s.seeded ?? []).filter((f) => f !== 'worldcup-2026-broadcast'), 'worldcup-2026-broadcast-set2'] };
         void saveSettings(s);
       }
+      // Jersey numbers and positions for the 2026 World Cup Pro rosters, from Pro Paintball DB (Dec 12; added once, blanks only).
+      if (!s.seeded?.includes('worldcup-2026-ppdb')) {
+        await (await import('./track/seedWorldCup2026Info')).addWorldCup2026PlayerInfo();
+        s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup-2026-ppdb'] };
+        void saveSettings(s);
+      }
       // The World Cup 2026 Doritos, refitted to the NXL map after the Doritos were resized (Goldy, Dec 12; once).
       if (!s.seeded?.includes('worldcup-2026-doritos-fit')) {
         await (await import('./track/seedWorldCup2026')).fitWorldCup2026Doritos();

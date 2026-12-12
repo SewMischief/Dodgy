@@ -7,7 +7,7 @@ export type TeamKey = 'A' | 'B';
 export type Phase = 0 | 1 | 2;
 export const PHASES = ['Breakout', 'Mid game', 'Close-out'] as const;
 
-export const POSITIONS = ['Snake', 'Dorito', 'Center', 'Back'] as const;
+export const POSITIONS = ['Snake', 'Dorito', 'Center', 'Back', 'Attacker'] as const;
 
 export interface Player {
   id: string;

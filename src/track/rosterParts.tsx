@@ -75,14 +75,17 @@ export function HandPicker({ value, onChange }: { value?: 'L' | 'R'; onChange: (
   );
 }
 
+/** Edits one player. The name is saved when you leave the box (notes follow players by name). Delete sits apart, at the bottom. */
 export function PlayerSheet({ player: p, onChange, onDelete, onClose }: { player: Player; onChange: (p: Player) => void; onDelete: () => void; onClose: () => void }) {
+  const [name, setName] = useState(p.name);
+  const saveName = () => name.trim() !== p.name && onChange({ ...p, name: name.trim() });
   return (
-    <Sheet title={p.name || 'New player'} onClose={onClose}>
+    <Sheet title={p.name || 'New player'} onClose={() => { saveName(); onClose(); }}>
       <div className="row gap">
         <PhotoButton p={p} size={84} onPhoto={(photo) => onChange({ ...p, photo })} />
         <div style={{ flex: 1 }}>
           <label className="field-label">Name</label>
-          <input className="text-input" value={p.name} placeholder="Player name" onChange={(e) => onChange({ ...p, name: e.target.value })} autoFocus={!p.name} />
+          <input className="text-input" value={name} placeholder="Player name" onChange={(e) => setName(e.target.value)} onBlur={saveName} autoFocus={!p.name} />
         </div>
         <div style={{ width: 96 }}>
           <label className="field-label">Number</label>
@@ -93,13 +96,15 @@ export function PlayerSheet({ player: p, onChange, onDelete, onClose }: { player
       <PositionPicker value={p.position} onChange={(position) => onChange({ ...p, position })} />
       <label className="field-label">Shooting hand</label>
       <HandPicker value={p.hand} onChange={(hand) => onChange({ ...p, hand })} />
-      <label className="field-label">Notes</label>
-      <textarea className="text-input" rows={2} value={p.notes ?? ''} onChange={(e) => onChange({ ...p, notes: e.target.value })} />
+      <label className="field-label">Roster note</label>
+      <textarea className="text-input" rows={2} value={p.notes ?? ''} placeholder="One line that shows on the roster" onChange={(e) => onChange({ ...p, notes: e.target.value })} />
       <div className="sheet-actions">
-        {p.photo && <button className="btn ghost" onClick={() => onChange({ ...p, photo: undefined })}>Remove photo</button>}
+        <button className="btn primary" onClick={() => { saveName(); onClose(); }}>Done</button>
+      </div>
+      <div className="sheet-danger">
         <button className="btn ghost danger-text" onClick={onDelete}>Delete player</button>
         <span className="spacer" />
-        <button className="btn primary" onClick={onClose}>Done</button>
+        {p.photo && <button className="btn ghost" onClick={() => onChange({ ...p, photo: undefined })}>Remove photo</button>}
       </div>
     </Sheet>
   );

@@ -1388,3 +1388,5 @@ html.phone .side-rail .rail-logo-btn { display: none; }
 .pf-def { color: var(--muted); font-size: 13px; font-weight: 400; }
 .pf-step b { min-width: 52px; text-align: center; }
 .pf-step .btn { min-width: 44px; }
+/* Delete and other risky buttons sit apart at the bottom of a sheet, away from Done. */
+.sheet-danger { display: flex; gap: 10px; margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--line); }
