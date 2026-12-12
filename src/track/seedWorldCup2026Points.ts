@@ -71,7 +71,7 @@ function point(id: string, lineupA: string[], lineupB: string[], beats: Point['b
 const SPOT: Record<string, [number, number]> = {
   D1: [22, 23], D2: [47, 14], D3: [63, 14], D4: [81, 14], D5: [97, 14], babyD: [35, 18.5],
   can: [9, 35], aloha: [29, 50], tower: [48, 29], bc: [8.5, 60], miniwall: [37.5, 70], wedge: [56.5, 75.5], insert: [9, 81],
-  S1: [19, 97.5], S2: [35.5, 103], clover: [51, 103.5], S3: [66.5, 101.5], 'S3 outside': [69.5, 106.5], S4: [77.5, 101.5], S5: [108.5, 103],
+  S1: [19, 97.5], S2: [35.5, 103], clover: [51, 103.5], 'clover outside': [54, 108.5], S3: [66.5, 101.5], 'S3 outside': [69.5, 106.5], S4: [77.5, 101.5], S5: [108.5, 103],
   dbrick: [71.5, 42], mbrick: [71.5, 67],
   // Only used as "their buzzer": the other team's back line.
   buzzer: [-2.8, 60],
@@ -228,9 +228,10 @@ function dynastyHurricanesRest(): Point[] {
     .go(1, 1, HUR53.id, 'S3 outside').go(1, 2, HUR53.id, 'their S3').note(1, 2, HUR53.id, 'Likely Warner').out(1, 2, URENA, HUR53.id).out(1, 2, HUR53.id, URENA).penalty(1, 2, URENA, 'major');
   add(2, l, [2, 2, 1], 'B');
 
-  // Point 3: a Dynasty player is shot running to D3, then Warner crosses into Dynasty's half and gets three, Urena included.
+  // Point 3: a Dynasty player is shot running to D3, then Warner crosses into Dynasty's half and gets three, including
+  // Urena on the outside of the clover (Goldy).
   l = new Logger([URENA, ud(1), ud(2), ud(3), ud(4)], [WARNER, uh(1), uh(2), uh(3), uh(4)]);
-  l.go(0, 1, ud(1), 'D3').go(0, 1, WARNER, 'S4').out(0, 2, ud(1))
+  l.go(0, 1, ud(1), 'D3').go(0, 1, URENA, 'clover outside').go(0, 1, WARNER, 'S3').out(0, 2, ud(1))
     .go(1, 1, WARNER, 'their S4').out(1, 2, URENA, WARNER).out(2, 1, ud(2), WARNER).out(2, 1, ud(3), WARNER);
   add(3, l, [2, 2, 1], 'B');
 
