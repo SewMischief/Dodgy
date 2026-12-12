@@ -38,8 +38,8 @@ function alignPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean)
 
 /** How far inside a rounded box corner the snap point sits, in feet (about 3 inches). */
 export const CORNER_TUCK = 0.25;
-/** Small cake: how far (ft) the -y back corner's snap point sits behind the widest point, toward the back. */
-const CAKE_BACK_SHIFT = 0.5;
+/** Small cake: where the -y back corner's snap point sits (ft, x then y) from the tucked widest point. */
+const CAKE_BACK_SHIFT: [number, number] = [-0.5, -2 / 12];
 
 /** Shapes whose 3D-file outline is a rounded box: their corners are the corners of that box. */
 const BOXY = new Set(['box', 'wall', 'giantwedge', 'wing', 'pyramid', 'startbase']);
@@ -72,9 +72,9 @@ function cornerPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean
     local = [tip, left, right].map((i) => {
       const x = f.pts[i], y = f.pts[i + 1];
       const n = Math.hypot(x, y) || 1;
-      // Goldy's walk-in (Dec 12): the -y back corner sits 6 in further back than the widest point.
-      const back = i === right && t.id === 'cake' ? CAKE_BACK_SHIFT : 0;
-      return [x - (x / n) * CORNER_TUCK - back, y - (y / n) * CORNER_TUCK] as [number, number];
+      // Goldy's walk-in (Dec 12): the -y back corner sits 6 in further back and 2 in further out.
+      const [bx, by] = i === right && t.id === 'cake' ? CAKE_BACK_SHIFT : [0, 0];
+      return [x - (x / n) * CORNER_TUCK + bx, y - (y / n) * CORNER_TUCK + by] as [number, number];
     });
   }
   const a = (rot * Math.PI) / 180;
