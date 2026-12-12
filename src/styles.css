@@ -977,13 +977,20 @@ html .v3-top .guide-q { font-size: 26px; }
 .drill-clock.ready { font-size: 22px; }
 .drill-clock.done { color: #ffd84a; }
 .shoot-btn {
-  position: absolute; right: 30px; bottom: calc(var(--safe-bottom) + 160px); width: 112px; height: 112px; border-radius: 50%;
-  border: 3px solid #ffffffcc; background: #c62d1fe6; color: #fff; display: grid; place-items: center; align-content: center; gap: 2px;
-  font: 900 16px var(--font, system-ui); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
-  box-shadow: 0 6px 16px #0008;
+  position: absolute; right: 24px; bottom: calc(var(--safe-bottom) + 28px); width: 170px; height: 170px; border-radius: 50%; padding: 0;
+  display: grid; place-items: center; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  /* Same look as the move stick, in red (Goldy). */
+  background: radial-gradient(circle, #ffffff22 0 38%, transparent 39%), radial-gradient(circle at 50% 40%, #d93a2b73, #0005);
+  border: 4px solid #f07a6e; box-shadow: 0 6px 18px #0005, inset 0 0 0 6px #ffffff18;
 }
-.shoot-btn span { font-size: 34px; line-height: 1; }
-.shoot-btn.on { background: #ff4a2e; box-shadow: 0 0 0 3px #ffd84a, 0 0 22px #ffd84aaa; }
+.shoot-knob {
+  width: 68px; height: 68px; border-radius: 50%; display: grid; place-items: center; pointer-events: none;
+  background: radial-gradient(circle at 35% 30%, #ffffffaa 0 18%, transparent 40%), #d93a2b;
+  border: 3px solid #fff; box-shadow: 0 5px 0 #8a2219, 0 8px 16px #0006;
+}
+.shoot-label { position: absolute; bottom: -22px; font: 400 12px var(--font, system-ui); color: #fffc; text-shadow: 0 1px 3px #000; white-space: nowrap; pointer-events: none; }
+.shoot-btn.on { border-color: #ffd84a; box-shadow: 0 0 0 2px #ffd84a, 0 0 22px #ffd84a88; }
+.shoot-btn.on .shoot-knob { background: radial-gradient(circle at 35% 30%, #ffffffaa 0 18%, transparent 40%), #ff4a2e; }
 
 /* ---- Library (Phase 3) ---- */
 .library-home { padding: calc(14px + var(--safe-top)) 16px calc(20px + var(--safe-bottom)); max-width: 1180px; margin: 0 auto; }
@@ -1029,8 +1036,9 @@ html .v3-top .guide-q { font-size: 26px; }
 .lean-arcs { position: absolute; left: -16px; bottom: calc(var(--safe-bottom) + 28px - 40px); pointer-events: none; overflow: visible; }
 .lean-arc { pointer-events: visibleStroke; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .lean-arc path { fill: none; stroke-linecap: round; }
-.lean-arc-edge { stroke: #ffffffaa; stroke-width: 50px; }
-.lean-arc-fill { stroke: #0b1d2a; stroke-opacity: 0.92; stroke-width: 46px; }
+.lean-arc-edge { stroke: color-mix(in srgb, var(--accent-2, #5b8cff) 80%, #fff); stroke-width: 50px; }
+.lean-arc-fill { stroke: color-mix(in srgb, var(--accent-2, #1d4ed8) 40%, #0b1d2a); stroke-opacity: 0.85; stroke-width: 42px; }
+.lean-arc.on .lean-arc-fill { stroke: var(--accent, #1d4ed8); stroke-opacity: 1; }
 .lean-arc text { fill: #fff; font: 800 15px var(--font, system-ui); pointer-events: none; -webkit-user-select: none; user-select: none; }
 .lean-arc.on .lean-arc-edge { stroke: #5cb8ff; stroke-width: 53px; filter: drop-shadow(0 0 6px #5cb8ffaa); }
 .lean-arcs.off { opacity: 0.4; }
@@ -1164,19 +1172,18 @@ html[data-look='clear'] .btn.primary.go-live { background: #c62828; }
 .view3d.playing .lean-arcs { left: calc(24px - 40px); }
 .view3d .play-btns { left: 292px; }
 .view3d .minimap { left: auto; right: 14px; bottom: calc(var(--safe-bottom) + 14px); }
-.view3d .shoot-btn { right: 24px; bottom: calc(var(--safe-bottom) + 28px); width: 124px; height: 124px; }
+.view3d .shoot-btn { right: 24px; bottom: calc(var(--safe-bottom) + 28px); }
 /* Play (Goldy): Shoot sits in the bottom right corner, so the minimap moves up above it until it's dragged somewhere. */
-.view3d.playing .minimap:not(.placed) { bottom: calc(var(--safe-bottom) + 200px); }
-.view3d.playing .zoom-badge { right: 168px; bottom: calc(var(--safe-bottom) + 40px); }
+.view3d.playing .minimap:not(.placed) { bottom: calc(var(--safe-bottom) + 236px); }
+.view3d.playing .zoom-badge { right: 214px; bottom: calc(var(--safe-bottom) + 40px); }
 .view3d .zoom-badge { top: auto; bottom: calc(var(--safe-bottom) + 214px); right: 14px; }
 
 /* ---- Phones only (html.phone is set in index.html when the screen's short side is under 600 px).
    The whole app is already drawn smaller there; these keep the 3D walk's controls from piling up. iPads never match. ---- */
 html.phone .view3d .minimap { bottom: 12px; }
 html.phone .v3-layers { max-height: calc(100% - var(--safe-top) - 90px); overflow-y: auto; }
-html.phone .shoot-btn { width: 92px; height: 92px; }
-html.phone .view3d .shoot-btn { right: 16px; bottom: calc(var(--safe-bottom) + 20px); }
-html.phone .view3d.playing .minimap:not(.placed) { bottom: calc(var(--safe-bottom) + 150px); }
+html.phone .view3d .shoot-btn { right: 16px; bottom: calc(var(--safe-bottom) + 28px); }
+html.phone .view3d.playing .minimap:not(.placed) { bottom: calc(var(--safe-bottom) + 220px); }
 /* Phone held sideways: short screen, so the minimap moves to the top right, under the top row. */
 @media (orientation: landscape) {
   html.phone .view3d .minimap:not(.placed) { left: auto; right: 12px; top: calc(var(--safe-top) + 94px); bottom: auto; }
