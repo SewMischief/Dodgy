@@ -405,10 +405,14 @@ function heatAftermath(): Point[] {
   const L = (a: string[], b: string[]) => new Logger(a, b);
   const HEAT = [BUFTON, DIZON, MICKOWSKI, MOORHEAD, SALDANA];
 
-  // 1: Heat double the back center with Mickowski and send Moorhead snake way. Mazurek is shot off the D side,
-  // then Saldana shoots Green in the snake.
+  // 1 (Heat start left, Goldy): two at home (the back center, one shooting each way), one to the snake-side Aztec
+  // (the back temple, not Snake 1), one to the closer tall tower, and Moorhead up to the mini wall (Snake 3).
+  // Mickowski is one of the two at home. Saldana fights in the snake, Dizon filters toward the D side, so he's put in
+  // the tower and Bufton at home (who's who there is a best guess). Mazurek is shot off the D side, then Saldana shoots Green.
   const p1 = L(HEAT, [MAZUREK, GREEN, ua(1), ua(2), ua(3)]);
-  p1.go(0, 1, MICKOWSKI, 'bc').out(0, 1, MAZUREK).out(0, 2, GREEN, SALDANA);
+  p1.go(0, 1, MICKOWSKI, 'bc').go(0, 1, BUFTON, 'bc').go(0, 1, SALDANA, 'insert').go(0, 1, DIZON, 'aloha').go(0, 1, MOORHEAD, 'S3')
+    .look(0, 1, MICKOWSKI, 'their D3').look(0, 1, BUFTON, 'their S3').note(0, 1, BUFTON, 'Best guess: Bufton at home, Dizon in the tower')
+    .out(0, 1, MAZUREK).out(0, 2, GREEN, SALDANA);
 
   // 2: Moorhead and Woodruff are shot on the break. Dizon gets to D4 and Saldana to Snake 3; Velazquez crawls to D2.
   // Dizon waits on the inside and shoots Doan when he pops up going for Snake 5.
