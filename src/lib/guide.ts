@@ -395,7 +395,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: 'btn:+ Player', name: '+ Player', text: 'Add a player to this team.' },
       { find: '.ro-photo', name: 'Player photo', text: 'Tap to add a photo from the iPad.' },
       { find: '.ro-num', name: 'Number', text: 'The player’s jersey number.' },
-      { find: '.ro-pname', name: 'Player name', text: 'Type to change the name. The buttons after it set position and hand.' },
+      { find: '.ro-pname', name: 'Player name', text: 'Type to change the name. The buttons after it set the position.' },
       { find: '.ro-more', name: '⋯', text: 'Notes, move or delete this player.' },
       { find: 'btn:Our games', name: 'Our games', text: 'Show only our games in the schedule.' },
     ],

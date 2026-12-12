@@ -19,7 +19,6 @@ export interface Player {
   display?: string;
   /** Set up in Build › Rosters (all optional, older files don't have them). */
   position?: string;
-  hand?: 'L' | 'R';
   notes?: string;
   /** Small photo (data URL), picked from the iPad's camera or Photos. */
   photo?: string;

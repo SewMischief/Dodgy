@@ -2,6 +2,7 @@ import { del, get, set } from 'idb-keyval';
 import type { Breakout, Match, Tournament, TrackPrefs } from './types';
 import { loadLayout } from '../lib/store';
 import { marksOf } from '../lib/marks';
+import { dropOldFields } from './oldFields';
 
 // Everything stays on this device (IndexedDB) so tracking works with no signal.
 const K_TOURS = 'track:tournaments';
@@ -28,7 +29,7 @@ export interface MatchSummary {
 
 export async function loadTournaments(): Promise<Tournament[]> {
   const t = ((await get(K_TOURS)) as Tournament[] | undefined) ?? [];
-  return [...t].sort((a, b) => b.updatedAt - a.updatedAt);
+  return t.map(dropOldFields).sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
 export async function saveTournament(t: Tournament): Promise<void> {
