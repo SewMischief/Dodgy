@@ -7,7 +7,7 @@ import { Avatar, TeamBadge, norm } from './badges';
 import { combineAll } from './merge';
 import { listMatches, loadMatches, loadTournaments, saveTournament } from './store';
 import { latestRoster, loadTeamFile, moveTeamFile, playerTotals, recordOf, saveTeamFile, teamDirectory, type TeamEntry, type TeamFile, type TeamGameRow, type TeamNote } from './teams';
-import { HandPicker, People, PhotoButton, PositionPicker, readPhoto } from './rosterParts';
+import { People, PlayerSheet, readPhoto } from './rosterParts';
 import { kd, lifeBeats, pct } from './stats';
 import PbStats from './PbStats';
 import type { Match, Player, Team, Tournament, TrackPrefs } from './types';
@@ -490,46 +490,32 @@ function NotesBox({ notes, me, empty, onChange, onSaved }: { notes: TeamNote[]; 
 
 function PlayerPage({ p, team, teamPhoto, notes, me, editable, onNotes, onTeam, onChange, onDelete, flash }: { p: Player; team: TeamEntry; teamPhoto?: string; notes: TeamNote[]; me?: string; editable: boolean; onNotes: (n: TeamNote[], now?: boolean) => void; onTeam: () => void; onChange: (p: Player) => void; onDelete: () => void; flash: (t: string) => void }) {
   const r = playerTotals(team, norm(p.name));
-  const [name, setName] = useState(p.name);
-  useEffect(() => setName(p.name), [p.name]);
+  // Viewing stays clean: every edit (and Delete) lives in the Edit sheet.
+  const [editing, setEditing] = useState(false);
   return (
     <>
       <div className="tp-hero">
-        {editable ? <PhotoButton p={p} size={84} onPhoto={(photo) => onChange({ ...p, photo })} /> : <Avatar p={p} size={84} />}
+        <Avatar p={p} size={84} />
         <div className="tp-hero-text">
-          {editable ? (
-            <div className="row gap-s">
-              <input className="ro-num tp-num-in" inputMode="numeric" value={p.number} placeholder="#" onChange={(e) => onChange({ ...p, number: e.target.value })} aria-label="Number" />
-              <input className="ro-name-in" value={name} placeholder="Player name" onChange={(e) => setName(e.target.value)} onBlur={() => name.trim() && name !== p.name && onChange({ ...p, name: name.trim() })} />
-            </div>
-          ) : (
-            <h2>{p.number ? `#${p.number} ` : ''}{p.name}</h2>
-          )}
-          {editable ? (
-            <div className="row gap-s wrap">
-              <PositionPicker value={p.position} onChange={(position) => onChange({ ...p, position })} />
-              <HandPicker value={p.hand} onChange={(hand) => onChange({ ...p, hand })} />
-            </div>
-          ) : (
-            <div className="muted">{[p.position, p.hand ? (p.hand === 'L' ? 'Shoots left' : 'Shoots right') : ''].filter(Boolean).join(' · ') || 'No position yet'}</div>
-          )}
+          <h2>{p.number ? `#${p.number} ` : ''}{p.name}</h2>
+          <div className="muted">{[p.position, p.hand ? (p.hand === 'L' ? 'Shoots left' : 'Shoots right') : ''].filter(Boolean).join(' · ') || 'No position yet'}</div>
           <div className="row gap-s wrap tp-seen">
             <button className="btn" onClick={onTeam}>
               <TeamBadge name={team.name} size={26} photo={teamPhoto} /> {team.name}
             </button>
-            {editable && p.photo && <button className="btn ghost" onClick={() => onChange({ ...p, photo: undefined })}>Remove photo</button>}
-            {editable && <button className="btn ghost danger-text" onClick={onDelete}>Delete player</button>}
           </div>
         </div>
+        {editable && (
+          <button className="btn tp-edit-player" onClick={() => setEditing(true)}>
+            ✏️ Edit
+          </button>
+        )}
       </div>
+      {editing && <PlayerSheet player={p} onChange={onChange} onDelete={() => { setEditing(false); onDelete(); }} onClose={() => setEditing(false)} />}
       <div className="tp-cols">
         <section className="tp-col">
-          {(editable || p.notes) && <div className="ro-sec">Roster note</div>}
-          {editable ? (
-            <textarea rows={2} value={p.notes ?? ''} placeholder="One line that shows on the roster" onChange={(e) => onChange({ ...p, notes: e.target.value })} />
-          ) : (
-            p.notes && <div className="tp-note"><div className="tp-note-text">{p.notes}</div></div>
-          )}
+          {p.notes && <div className="ro-sec">Roster note</div>}
+          {p.notes && <div className="tp-note"><div className="tp-note-text">{p.notes}</div></div>}
           <div className="ro-sec">Notes on {p.name.split(' ')[0]} ({notes.length})</div>
           <NotesBox notes={notes} me={me} empty="No notes yet. These stay with this player for every tournament." onChange={onNotes} onSaved={() => flash('Note saved')} />
         </section>

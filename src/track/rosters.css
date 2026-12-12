@@ -227,3 +227,4 @@ select.sc-in { border-style: solid; background: var(--panel-2); }
 .ro-sec a { color: inherit; }
 .pbs-season { cursor: pointer; user-select: none; }
 .pbs-chev { display: inline-block; width: 1em; }
+.tp-edit-player { margin-left: auto; align-self: flex-start; }
