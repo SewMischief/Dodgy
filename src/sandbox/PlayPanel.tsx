@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import type { BreakRep, Rep } from './play';
+import PlayIcon from '../components/PlayIcon';
 
 export type Drill = 'off' | 'placing' | 'ready' | 'running' | 'done';
 export type DrillKind = 'shoot' | 'breakout';
@@ -53,7 +54,7 @@ export default function PlayPanel({
   return (
     <div className="play-panel">
       <div className="play-head">
-        <b>🎮 Play</b>
+        <b className="play-title"><PlayIcon /> Play</b>
         <button className="btn small" onClick={onStop}>✕ Stop</button>
       </div>
       <div className="v3-row">

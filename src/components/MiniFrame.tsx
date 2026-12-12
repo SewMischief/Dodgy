@@ -18,7 +18,7 @@ const load = (): Saved => {
 
 /** The minimap's frame in the 3D walk: drag the grip to put it anywhere on the screen, and the size button makes it smaller.
  *  Until it is moved it sits in its usual corner (set in the CSS). The spot and size are kept on this device. */
-export default function MiniFrame({ children }: { children: ReactNode }) {
+export default function MiniFrame({ children, hidden = false }: { children: ReactNode; hidden?: boolean }) {
   const [saved, setSaved] = useState<Saved>(load);
   const [, setTick] = useState(0);
   const box = useRef<HTMLDivElement>(null);
@@ -42,6 +42,7 @@ export default function MiniFrame({ children }: { children: ReactNode }) {
   const clampY = (y: number) => Math.max(BAR + 4, Math.min(window.innerHeight - height - 4, y));
   const placed = saved.x !== null && saved.y !== null;
   const style: React.CSSProperties = placed ? { width, left: clampX(saved.x!), top: clampY(saved.y!), right: 'auto', bottom: 'auto' } : { width };
+  if (hidden) style.display = 'none';
 
   return (
     <div ref={box} className={'minimap' + (placed ? ' placed' : '')} style={style}>

@@ -26,6 +26,7 @@ import PlayPanel, { ShootButton, type Drill, type DrillKind } from '../sandbox/P
 import { BALL_SPEED, DRAG, FIRE_RATE, GRAVITY, SPRINT_PUSH, aimElevation, stickSpeed, LANE_RAYS, MAX_TARGETS, TARGET_H, TARGET_R, bunkerAt, bunkerLabel, castLanes, inBunker, loadBreakReps, loadReps, loadTargets, outlines, rayDist, saveBreakReps, saveReps, saveTargets, startBox, type BreakRep, type Rep, type Target } from '../sandbox/play';
 import ShoePrints from './ShoePrints';
 import MiniFrame from './MiniFrame';
+import PlayIcon from './PlayIcon';
 
 interface Props {
   layout: Layout;
@@ -73,6 +74,12 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   // Every visit starts at standing eye height.
   const [eye, setEye] = useState(() => eyeFor(settings.personHeight, 'standing'));
   // A sun placed by hand means you want to see shadows.
+  // The minimap can be turned off completely (kept on this device).
+  const [miniOn, setMiniOn] = useState(() => localStorage.getItem('dodgy.minimapOn') !== '0');
+  const toggleMini = () => {
+    localStorage.setItem('dodgy.minimapOn', miniOn ? '0' : '1');
+    setMiniOn(!miniOn);
+  };
   const [shadows, setShadows] = useState(look.shadows || settings.shadows || !!settings.sun);
   const [sunOpen, setSunOpen] = useState(false);
   const [stick, setStick] = useState({ x: 0, y: 0 });
@@ -1109,8 +1116,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         if (body) {
           body.group.position.set(P.x - FIELD_LENGTH / 2, 0, P.y - FIELD_WIDTH / 2);
           body.group.rotation.y = s.yaw + Math.PI / 2;
-          // Tip the whole body sideways from the feet (positive = toward the right).
-          body.group.rotation.x = Math.asin(Math.max(-0.6, Math.min(0.6, leanFt / Math.max(2, eyeH))));
+          // Lean bends at the waist: the legs stay planted and the upper body tips sideways (positive = toward the right).
+          body.upper.rotation.x = Math.asin(Math.max(-0.7, Math.min(0.7, leanFt / Math.max(1.5, eyeH - body.waist))));
           // A little running bounce, and a forward lean that grows with speed.
           P.speedNow += (speed - P.speedNow) * Math.min(1, dt * 8);
           if (P.speedNow > 0.3) {
@@ -1578,7 +1585,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         {canPlay && (
           <button className={'btn toggle play-btn' + (playing ? ' on' : '')} onClick={playing ? stopPlay : startPlay}>
             <span className="dot" />
-            🎮 Play
+            <PlayIcon /> Play
           </button>
         )}
         {review ? (
@@ -1625,14 +1632,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       </div>
 
       {playing ? (
-        <div className="lean-btns">
-          <button className={'lean-btn left' + (lean === -1 ? ' on' : '')} disabled={pose === 'prone'} onClick={() => toggleLean(-1)} aria-label="Lean left">
-            ↖ Lean
-          </button>
-          <button className={'lean-btn right' + (lean === 1 ? ' on' : '')} disabled={pose === 'prone'} onClick={() => toggleLean(1)} aria-label="Lean right">
-            Lean ↗
-          </button>
-        </div>
+        <LeanArcs lean={lean} disabled={pose === 'prone'} onLean={toggleLean} />
       ) : (
         <HeightWheel value={eye} height={person.height} onChange={changeEye} onFlick={flickEye} />
       )}
@@ -1692,7 +1692,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           {zoom.toFixed(1)}× · back to 1×
         </button>
       )}
-      <MiniFrame>
+      <MiniFrame hidden={!miniOn}>
         <canvas ref={miniRef} />
       </MiniFrame>
       {sunOpen && <SunPanel spot={settings.sun} onChange={(sun) => onSettings({ sun })} onClose={() => setSunOpen(false)} />}
@@ -1770,6 +1770,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
                   shadowFn.current(on);
                 },
               },
+              { key: 'minimap', label: 'Minimap', icon: WALK_ICON.minimap, on: miniOn, onClick: toggleMini },
               { key: 'picture', label: 'Picture', icon: WALK_ICON.picture, onClick: () => void takePicture() },
             ],
           },
@@ -1990,6 +1991,40 @@ function VArrow({ up = false }: { up?: boolean }) {
   return (
     <svg className="hwheel-v" width="40" height="14" viewBox="0 0 40 14" aria-hidden="true">
       <polyline points={pts} fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** The two lean buttons, drawn as curved pills hugging the top of the round move stick. */
+function LeanArcs({ lean, disabled, onLean }: { lean: -1 | 0 | 1; disabled: boolean; onLean: (dir: -1 | 1) => void }) {
+  const C = 125;
+  const R = 104;
+  const at = (deg: number) => {
+    const a = (deg * Math.PI) / 180;
+    return `${(C + R * Math.cos(a)).toFixed(1)} ${(C - R * Math.sin(a)).toFixed(1)}`;
+  };
+  // Each arc runs clockwise on screen, so its label reads left to right.
+  const arc = (from: number, to: number) => `M ${at(from)} A ${R} ${R} 0 0 1 ${at(to)}`;
+  const side = (dir: -1 | 1, from: number, to: number, label: string) => (
+    <g
+      className={'lean-arc' + (lean === dir ? ' on' : '')}
+      role="button"
+      aria-label={dir < 0 ? 'Lean left' : 'Lean right'}
+      onClick={() => !disabled && onLean(dir)}
+    >
+      <path id={'lean-path' + dir} d={arc(from, to)} className="lean-arc-edge" />
+      <path d={arc(from, to)} className="lean-arc-fill" />
+      <text dy="4.5">
+        <textPath href={'#lean-path' + dir} startOffset="50%" textAnchor="middle">
+          {label}
+        </textPath>
+      </text>
+    </g>
+  );
+  return (
+    <svg className={'lean-arcs' + (disabled ? ' off' : '')} width={C * 2} height={C * 2} viewBox={`0 0 ${C * 2} ${C * 2}`}>
+      {side(-1, 152, 100, '‹ Lean')}
+      {side(1, 80, 28, 'Lean ›')}
     </svg>
   );
 }

@@ -1025,6 +1025,16 @@ html .v3-top .guide-q { font-size: 26px; }
 .lean-btn.right { right: -10px; }
 .lean-btn.on { border-color: #5cb8ff; box-shadow: 0 0 0 2px #5cb8ff, 0 0 14px #5cb8ffaa; }
 .lean-btn:disabled { opacity: 0.4; }
+/* Lean: two curved pills around the top of the round stick (centred on it: 250 px box, stick 170 px). */
+.lean-arcs { position: absolute; left: -16px; bottom: calc(var(--safe-bottom) + 28px - 40px); pointer-events: none; overflow: visible; }
+.lean-arc { pointer-events: visibleStroke; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.lean-arc path { fill: none; stroke-linecap: round; }
+.lean-arc-edge { stroke: #ffffffaa; stroke-width: 31px; }
+.lean-arc-fill { stroke: #0b1d2a; stroke-opacity: 0.92; stroke-width: 27px; }
+.lean-arc text { fill: #fff; font: 800 13px var(--font, system-ui); pointer-events: none; -webkit-user-select: none; user-select: none; }
+.lean-arc.on .lean-arc-edge { stroke: #5cb8ff; stroke-width: 34px; filter: drop-shadow(0 0 6px #5cb8ffaa); }
+.lean-arcs.off { opacity: 0.4; }
+.lean-arcs.off .lean-arc { pointer-events: none; }
 .stick.sprinting { border-color: #ffd84a; box-shadow: 0 0 0 2px #ffd84a, 0 0 22px #ffd84a88; }
 .stick.sprinting .stick-knob { background: #ffd84a; }
 .stick-label { white-space: nowrap; }
@@ -1148,7 +1158,10 @@ html[data-look='clear'] .btn.primary.go-live { background: #c62828; }
 /* 3D walk, bottom left (Goldy): the height dial in the corner, the joystick just inside it. Minimap bottom right. */
 .view3d .hwheel { left: 16px; }
 .view3d .stick { left: 104px; }
-.view3d .lean-btns { left: 104px; }
+.view3d .lean-arcs { left: calc(104px - 40px); }
+/* Play has no height dial, so the move stick sits in the corner, the same distance in as Shoot on the right (Goldy). */
+.view3d.playing .stick { left: 24px; }
+.view3d.playing .lean-arcs { left: calc(24px - 40px); }
 .view3d .play-btns { left: 292px; }
 .view3d .minimap { left: auto; right: 14px; bottom: calc(var(--safe-bottom) + 14px); }
 .view3d .shoot-btn { right: 24px; bottom: calc(var(--safe-bottom) + 28px); width: 124px; height: 124px; }
@@ -1270,3 +1283,8 @@ html.phone input, html.phone textarea, html.phone select { font-size: 25px; }
 .crash-screen h2 { margin: 0 0 8px; }
 .crash-screen .crash-buttons { display: flex; gap: 10px; justify-content: center; margin: 18px 0; }
 .crash-screen pre { white-space: pre-wrap; text-align: left; font-size: 12px; opacity: 0.7; }
+
+/* Play's controller icon sits on the text line like the emoji did. */
+.play-icon { display: inline-block; vertical-align: -4px; flex-shrink: 0; }
+.play-title { display: inline-flex; align-items: center; gap: 6px; }
+.play-btn { display: inline-flex; align-items: center; gap: 6px; }
