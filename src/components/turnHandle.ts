@@ -6,8 +6,6 @@ import type Konva from 'konva';
  */
 export const turnHandle = {
   moving: false,
-  /** Which arrow design to draw (Goldy is picking one). */
-  design: 'A' as 'A' | 'B' | 'C',
 };
 
 const ORANGE = '#f2552c';
@@ -22,16 +20,33 @@ function arrowHead(ctx: CanvasRenderingContext2D, x: number, y: number, ang: num
   ctx.fill();
 }
 
-/** A curved arrow along a circle from a0 to a1 (radians, clockwise), with a head at the end (and the start if both). */
-function arcArrow(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, a0: number, a1: number, both: boolean, lw: number) {
+/**
+ * Goldy's pick (B, made cleaner): one even arc over the top with a crisp head at each end, so it
+ * says "turn either way". Always drawn upright, whatever way the bunker faces.
+ */
+function twoWayArrow(ctx: CanvasRenderingContext2D, cx: number, cy: number, R: number) {
+  const r = R * 0.5;
+  const y = cy + R * 0.14;
+  const lw = R * 0.15;
+  const head = R * 0.24;
+  // The arc ends where each head starts, so line and head meet cleanly.
+  const a0 = Math.PI * (1 + 0.06);
+  const a1 = Math.PI * (2 - 0.06);
+  const gap = (head * 0.55) / r;
   ctx.lineWidth = lw;
-  ctx.lineCap = 'round';
+  ctx.lineCap = 'butt';
   ctx.beginPath();
-  ctx.arc(cx, cy, r, a0, a1);
+  ctx.arc(cx, y, r, a0 + gap, a1 - gap);
   ctx.stroke();
-  const head = lw * 1.9;
-  arrowHead(ctx, cx + Math.cos(a1) * r, cy + Math.sin(a1) * r, a1 + Math.PI / 2, head);
-  if (both) arrowHead(ctx, cx + Math.cos(a0) * r, cy + Math.sin(a0) * r, a0 - Math.PI / 2, head);
+  // Heads point along the arc, down and out at each end.
+  const tip = (a: number, dir: 1 | -1) => {
+    const tx = cx + Math.cos(a) * r;
+    const ty = y + Math.sin(a) * r;
+    const t = a + (dir * Math.PI) / 2;
+    arrowHead(ctx, tx, ty, t, head);
+  };
+  tip(a1, 1);
+  tip(a0, -1);
 }
 
 function moveCross(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
@@ -57,26 +72,21 @@ export function drawTurnHandle(con: Konva.Context, shape: Konva.Shape) {
   const cy = h / 2;
   const R = Math.min(w, h) / 2;
   ctx.save();
-  const light = turnHandle.design === 'C' && !turnHandle.moving;
-  // Disk with a white rim, so it reads on grass, on photos, and on bunkers.
+  // Keep the icon upright on screen.
+  ctx.translate(cx, cy);
+  ctx.rotate((-shape.getAbsoluteRotation() * Math.PI) / 180);
+  ctx.translate(-cx, -cy);
   ctx.beginPath();
   ctx.arc(cx, cy, R, 0, Math.PI * 2);
-  ctx.fillStyle = turnHandle.moving ? BLUE : light ? '#ffffff' : ORANGE;
+  ctx.fillStyle = turnHandle.moving ? BLUE : ORANGE;
   ctx.fill();
   ctx.lineWidth = 2.5;
-  ctx.strokeStyle = light ? ORANGE : '#ffffff';
+  ctx.strokeStyle = '#ffffff';
   ctx.stroke();
-  const ink = light ? ORANGE : '#ffffff';
-  ctx.strokeStyle = ink;
-  ctx.fillStyle = ink;
-  const r = R * 0.52;
+  ctx.strokeStyle = '#ffffff';
+  ctx.fillStyle = '#ffffff';
   if (turnHandle.moving) moveCross(ctx, cx, cy, R * 0.58);
-  else if (turnHandle.design === 'A') arcArrow(ctx, cx, cy, r, -Math.PI * 0.95, Math.PI * 0.55, false, R * 0.17);
-  else if (turnHandle.design === 'B') arcArrow(ctx, cx, cy + r * 0.45, r * 1.05, -Math.PI * 0.86, -Math.PI * 0.14, true, R * 0.16);
-  else {
-    arcArrow(ctx, cx, cy, r, -Math.PI * 0.9, -Math.PI * 0.2, false, R * 0.15);
-    arcArrow(ctx, cx, cy, r, Math.PI * 0.1, Math.PI * 0.8, false, R * 0.15);
-  }
+  else twoWayArrow(ctx, cx, cy, R);
   ctx.restore();
 }
 
