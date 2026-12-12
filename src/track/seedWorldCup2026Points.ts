@@ -379,7 +379,146 @@ function xFactorJungleCatsRest(): Point[] {
   return pts;
 }
 
-function match(id: string, a: string, b: string, points: Point[]): Match {
+/**
+ * Plays a match's points in order: team A starts on `first`, and sides switch after every point someone wins.
+ * Each entry is [the point's Logger, beats, winner, cause, players team A is short].
+ */
+type Spec = [Logger, Point['beats'], Point['winner'], string?, number?];
+function series(prefix: string, first: 'left' | 'right', specs: Spec[]): Point[] {
+  let side = first;
+  return specs.map(([l, beats, winner, cause = 'Buzzer', shortA], i) => {
+    const p = point(`${prefix}${i + 1}`, l.a, l.b, beats, l.evs, side, winner, cause);
+    if (winner !== 'none') side = side === 'left' ? 'right' : 'left';
+    return shortA ? { ...p, shortA } : p;
+  });
+}
+
+/**
+ * Houston Heat vs Aftermath, wild card set 2 (Heat 5-4 in overtime), from the broadcast. Only what Goldy and the
+ * commentary make clear is logged; the rest stays Unknown or in the start box. Which side Heat started on isn't known yet.
+ */
+function heatAftermath(): Point[] {
+  const BUFTON = P('heat', 1), DIZON = P('heat', 2), KNYAZEV = P('heat', 3), MICKOWSKI = P('heat', 4), MOORHEAD = P('heat', 5), SALDANA = P('heat', 7);
+  const DOAN = P('aftermath', 3), GLADSTONE = P('aftermath', 5), GREEN = P('aftermath', 6), MAZUREK = P('aftermath', 7), STUART = P('aftermath', 8);
+  const VELAZQUEZ = P('aftermath', 9), WOODRUFF = P('aftermath', 10);
+  const uh = (i: number) => UNKNOWN('heat', i), ua = (i: number) => UNKNOWN('aftermath', i);
+  const L = (a: string[], b: string[]) => new Logger(a, b);
+  const HEAT = [BUFTON, DIZON, MICKOWSKI, MOORHEAD, SALDANA];
+
+  // 1: Heat double the back center with Mickowski and send Moorhead snake way. Mazurek is shot off the D side,
+  // then Saldana shoots Green in the snake.
+  const p1 = L(HEAT, [MAZUREK, GREEN, ua(1), ua(2), ua(3)]);
+  p1.go(0, 1, MICKOWSKI, 'bc').out(0, 1, MAZUREK).out(0, 2, GREEN, SALDANA);
+
+  // 2: Moorhead and Woodruff are shot on the break. Dizon gets to D4 and Saldana to Snake 3; Velazquez crawls to D2.
+  // Dizon waits on the inside and shoots Doan when he pops up going for Snake 5.
+  const p2 = L(HEAT, [WOODRUFF, VELAZQUEZ, DOAN, GLADSTONE, ua(1)]);
+  p2.go(0, 1, DIZON, 'D4').go(0, 1, SALDANA, 'S3').go(0, 1, VELAZQUEZ, 'D2')
+    .out(0, 1, MOORHEAD).out(0, 1, WOODRUFF)
+    .look(1, 1, DIZON, 'their S2').out(1, 2, DOAN, DIZON);
+
+  // 3 (Aftermath): Moorhead goes up to the 50 brick on the snake side. Green wraps and shoots Saldana, Stuart gets Mickowski,
+  // and Dizon is caught in the snake. Bufton fills to the back center.
+  const p3 = L(HEAT, [GREEN, STUART, GLADSTONE, ua(1), ua(2)]);
+  p3.go(0, 2, MOORHEAD, 'mbrick').out(1, 1, SALDANA, GREEN).out(1, 2, MICKOWSKI, STUART).out(2, 1, DIZON).go(2, 1, BUFTON, 'bc');
+
+  // 4: Mickowski in the back center shoots Velazquez running wide Dorito side; Stuart fills the can. Saldana shoots
+  // Green trying to wrap the inside, Gladstone shoots Saldana, Stuart is out on the D side, and Moorhead gets Gladstone.
+  const p4 = L(HEAT, [VELAZQUEZ, STUART, GREEN, GLADSTONE, MAZUREK]);
+  p4.go(0, 1, MICKOWSKI, 'bc').look(0, 1, MICKOWSKI, 'D1').out(0, 2, VELAZQUEZ, MICKOWSKI).go(0, 2, STUART, 'can')
+    .out(1, 1, GREEN, SALDANA).out(1, 2, SALDANA, GLADSTONE).out(2, 1, STUART).out(2, 2, GLADSTONE, MOORHEAD);
+
+  // 5 (Aftermath): Knyazev is shot out of the can on the break; Doan dives into Snake 4. Gladstone comes to Snake 5,
+  // wraps, and shoots Mickowski, then Dizon. Gladstone and Stuart walk it in.
+  const p5 = L([KNYAZEV, DIZON, MICKOWSKI, MOORHEAD, SALDANA], [DOAN, GLADSTONE, STUART, VELAZQUEZ, ua(1)]);
+  p5.go(0, 1, KNYAZEV, 'can').go(0, 1, DOAN, 'S4').out(0, 1, KNYAZEV)
+    .go(1, 1, GLADSTONE, 'S5').out(1, 2, MICKOWSKI, GLADSTONE).out(2, 1, DIZON, GLADSTONE);
+
+  // 6 (Aftermath, Heat concede): Stuart goes up the middle to the tower and shoots Saldana; Bufton is out.
+  // Doan wraps and shoots Moorhead; Dizon is caught filling late.
+  const p6 = L(HEAT, [STUART, DOAN, ua(1), ua(2), ua(3)]);
+  p6.out(0, 2, SALDANA, STUART).out(1, 1, BUFTON).out(1, 2, MOORHEAD, DOAN).out(2, 1, DIZON);
+
+  // 7 (Aftermath, Heat concede): Moorhead is shot on the break crawling into the snake, and Knyazev going up.
+  // Dizon gets into D3 and beats Mazurek; Woodruff is in D3. Doan shoots Saldana.
+  const p7 = L([KNYAZEV, DIZON, MOORHEAD, SALDANA, uh(1)], [MAZUREK, WOODRUFF, DOAN, ua(1), ua(2)]);
+  p7.go(0, 1, DIZON, 'D3').go(0, 1, WOODRUFF, 'D3').out(0, 1, MOORHEAD).out(0, 2, KNYAZEV)
+    .out(1, 1, MAZUREK, DIZON).out(2, 1, SALDANA, DOAN);
+
+  // 8: Moorhead gets into Snake 4 off the break and gets one before he's shot. Stuart moves to the Aztec (Snake 1).
+  // Dizon pushes up to D4; Mickowski runs into several guns. Dizon shoots Woodruff, who takes a minor for a hit on his pack.
+  const p8 = L(HEAT, [STUART, WOODRUFF, GLADSTONE, ua(1), ua(2)]);
+  p8.go(0, 1, MOORHEAD, 'S4').out(0, 2, ua(1), MOORHEAD).out(1, 1, MOORHEAD).go(1, 1, STUART, 'S1')
+    .go(1, 2, DIZON, 'D4').out(1, 2, MICKOWSKI).out(2, 2, WOODRUFF, DIZON).penalty(2, 2, WOODRUFF, 'minor');
+
+  // Overtime: Dizon gets to D1, Moorhead to the snake, Green to Snake 4, Woodruff in the tower. Saldana is first out,
+  // Stuart is picked off filling inside, Green is clipped coming around, and Moorhead shoots Gladstone. Mickowski hits the buzzer.
+  const p9 = L(HEAT, [GREEN, WOODRUFF, STUART, GLADSTONE, ua(1)]);
+  p9.go(0, 1, DIZON, 'D1').go(0, 1, GREEN, 'S4').go(0, 1, WOODRUFF, 'tower').out(0, 2, SALDANA)
+    .out(1, 1, STUART).go(1, 2, MOORHEAD, 'S3').out(1, 2, GREEN).out(2, 1, GLADSTONE, MOORHEAD);
+
+  return series('wc26-bc-heat-p', 'left', [
+    [p1, [2, 1, 1], 'A'], [p2, [1, 2, 1], 'A'], [p3, [2, 2, 1], 'B'], [p4, [2, 2, 2], 'A'], [p5, [1, 2, 1], 'B'],
+    [p6, [2, 2, 1], 'B', 'Concede'], [p7, [2, 1, 1], 'B', 'Concede'], [p8, [2, 2, 2], 'A'], [p9, [2, 2, 1], 'A'],
+  ]);
+}
+
+/**
+ * Royal City Sea Dogs vs ALA Warsaw, wild card set 2 (Sea Dogs 5-2), from the broadcast. ALA players stay Unknown
+ * (Goldy doesn't track them). Which side the Sea Dogs started on isn't known yet.
+ */
+function seaDogsAla(): Point[] {
+  const CAMPBELL = P('seadogs', 2), CHANTLER = P('seadogs', 3), CHONG = P('seadogs', 4), KAUS = P('seadogs', 5);
+  const RIZZARDO = P('seadogs', 6), SALMON = P('seadogs', 7), WELTZ = P('seadogs', 9);
+  const us = (i: number) => UNKNOWN('seadogs', i), ua = (i: number) => UNKNOWN('ala', i);
+  const ALA = [ua(1), ua(2), ua(3), ua(4), ua(5)];
+  const L = (a: string[]) => new Logger(a, ALA);
+
+  // 1: Chong is shot early off the snake side, and the Sea Dogs get one of ALA's Dorito side. Salmon is shot out of the middle,
+  // the Sea Dogs shoot ALA's middle player, then Campbell takes over the snake side and gets the last two.
+  const p1 = L([CHONG, SALMON, CAMPBELL, us(1), us(2)]);
+  p1.out(0, 1, CHONG).out(0, 1, ua(1)).out(0, 2, SALMON).out(1, 1, ua(2)).out(1, 2, ua(3), CAMPBELL).out(2, 1, ua(4), CAMPBELL);
+
+  // 2 (ALA): Campbell fights it out on top, and Salmon is the other body to drop inside.
+  const p2 = L([CAMPBELL, SALMON, us(1), us(2), us(3)]);
+  p2.out(1, 2, SALMON);
+
+  // 3: Rizzardo is shot out of D1. Campbell pops the top and wins the fight with ALA's first snake attacker at the insert,
+  // then crawls all the way down the snake.
+  const p3 = L([RIZZARDO, CAMPBELL, SALMON, us(1), us(2)]);
+  p3.go(0, 1, RIZZARDO, 'D1').out(0, 2, RIZZARDO).out(1, 1, ua(1), CAMPBELL);
+
+  // 4: ALA's Dorito player takes a minor. Rizzardo is shot and the Sea Dogs lose another, leaving two on the snake side.
+  // Campbell wins a two-on-two fight, and Weltz cleans up the last body.
+  const p4 = L([RIZZARDO, CAMPBELL, WELTZ, SALMON, us(1)]);
+  p4.penalty(1, 1, ua(1), 'minor').out(1, 1, ua(1), undefined, 'Pulled on penalty').out(1, 2, RIZZARDO).out(1, 2, us(1))
+    .out(2, 1, ua(2), CAMPBELL).out(2, 2, ua(3), WELTZ);
+
+  // 5: Chantler and Kaus are in. ALA's middle player is shot, Campbell comes into Snake 4, Kaus is picked off in the middle,
+  // ALA's setup brick player is shot and takes a minor, and Campbell gets the last one.
+  const p5 = L([CHANTLER, KAUS, CAMPBELL, SALMON, us(1)]);
+  p5.out(1, 1, ua(1)).go(1, 2, CAMPBELL, 'S4').out(1, 2, KAUS).out(2, 1, ua(2)).penalty(2, 1, ua(2), 'minor').out(2, 2, ua(3), CAMPBELL);
+
+  // 6 (ALA): ALA drops a D-side body (maybe a teammate's shot). Chantler takes a penalty that carries over,
+  // so the Sea Dogs start the next point a body down.
+  const p6 = L([CHANTLER, WELTZ, CAMPBELL, us(1), us(2)]);
+  p6.out(0, 2, ua(1)).note(2, 1, CHANTLER, 'Penalty; Sea Dogs start the next point a body down');
+
+  // 7 (ALA concede): the Sea Dogs start with four. Rizzardo is shot after leaving his Dorito, and Chong pops the top
+  // for the inside kill near the end.
+  const p7 = L([CHONG, CHANTLER, RIZZARDO, us(1)]);
+  p7.go(0, 1, RIZZARDO, 'D1').out(1, 2, RIZZARDO).out(2, 1, ua(1), CHONG);
+
+  // 8: no score before time runs out.
+  const p8 = L([us(1), us(2), us(3), us(4), us(5)]);
+
+  return series('wc26-bc-sd-p', 'left', [
+    [p1, [2, 2, 1], 'A'], [p2, [1, 2, 1], 'B'], [p3, [2, 1, 1], 'A'], [p4, [1, 2, 2], 'A'], [p5, [1, 2, 2], 'A'],
+    [p6, [2, 1, 1], 'B'], [p7, [1, 2, 1], 'A', 'Concede', 1], [p8, [1, 1, 1], 'none', 'Time'],
+  ]);
+}
+
+function match(id: string, a: string, b: string, points: Point[], label = LABEL): Match {
   const now = Date.now();
   return {
     id,
@@ -392,13 +531,14 @@ function match(id: string, a: string, b: string, points: Point[]): Match {
     points,
     timeoutsA: 0,
     timeoutsB: 0,
-    label: LABEL,
+    label,
     createdAt: now,
     updatedAt: now,
   };
 }
 
 const LABEL = 'Wild card, set 1 (from the broadcast)';
+const LABEL2 = 'Wild card, set 2 (from the broadcast)';
 
 /** Adds the two broadcast matches once. A copy someone already added points to is left alone. */
 /** Jersey numbers Goldy read off the video (Dec 12). Numbers typed in already are kept. */
@@ -426,12 +566,14 @@ export async function seedWorldCup2026Points(): Promise<void> {
   const list = [
     match('wc26-bc-dyn-hur', 'dynasty', 'hurricanes', [dynastyHurricanes(), ...dynastyHurricanesRest()]),
     match('wc26-bc-xf-jc', 'xfactor', 'junglecats', [xFactorJungleCats(), ...xFactorJungleCatsRest()]),
+    match('wc26-bc-heat-am', 'heat', 'aftermath', heatAftermath(), LABEL2),
+    match('wc26-bc-sd-ala', 'seadogs', 'ala', seaDogsAla(), LABEL2),
   ];
   for (const m of list) {
     const have = await loadMatch(m.id);
     if (!have) await saveMatch(m);
     // Devices that got only point 1 (Dec 12) get all of set 1, with point 1 redrawn to Goldy's bunker numbering,
     // unless someone already logged more points there.
-    else if (have.points.length === 1 && have.points[0].id === m.points[0].id) await saveMatch({ ...have, points: m.points, label: LABEL, updatedAt: Date.now() });
+    else if (have.points.length === 1 && have.points[0].id === m.points[0].id) await saveMatch({ ...have, points: m.points, label: m.label, updatedAt: Date.now() });
   }
 }

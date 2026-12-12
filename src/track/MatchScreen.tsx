@@ -1220,10 +1220,12 @@ function Players({
           <Arrow key={'a' + e.id} points={[e.x, e.y, e.tx ?? e.x, e.ty ?? e.y]} stroke={colors[e.team]} fill={colors[e.team]} strokeWidth={0.4} pointerLength={1.6} pointerWidth={1.6} dash={[1.2, 0.6]} />
         ))}
       {beatEvents
-        .filter((e) => e.kind === 'out' && e.by)
+        .filter((e) => e.kind === 'out' && e.by && !e.spotUnknown)
         .map((e) => {
           const sh = states.get(pkey(e.by!.team, e.by!.player));
-          return sh ? <Arrow key={'s' + e.id} points={[sh.x, sh.y, e.x, e.y]} stroke="#ff4d4d" fill="#ff4d4d" strokeWidth={0.45} pointerLength={1.6} pointerWidth={1.6} /> : null;
+          // No line from a shooter whose spot isn't known (still in the start box).
+          const inBox = sh && (sh.x < 4 || sh.x > FIELD_LENGTH - 4);
+          return sh && !inBox ? <Arrow key={'s' + e.id} points={[sh.x, sh.y, e.x, e.y]} stroke="#ff4d4d" fill="#ff4d4d" strokeWidth={0.45} pointerLength={1.6} pointerWidth={1.6} /> : null;
         })}
       {items.map((s) => {
         const k = pkey(s.team, s.player);
