@@ -1,6 +1,6 @@
 import { flushSync } from 'react-dom';
 import FitBar from './FitBar';
-import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { familyIndex, look, tint } from '../lib/look';
 import Konva from 'konva';
 import { Arrow, Circle, Ellipse, Group, Image as KImage, Layer, Line, Rect, Shape, Stage, Text, Transformer } from 'react-konva';
@@ -9,7 +9,7 @@ import type { Backdrop, BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Setti
 import { LAYERS, layerInfo, layerShown, marksOf, shows } from '../lib/marks';
 import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
 import { palette, footprint, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, typeById } from '../lib/library';
-import { clampToField, magnetSnap, normRot } from '../lib/edit';
+import { clampToField, FREE_TURN, magnetSnap, normRot, setAngleStops, turnTo } from '../lib/edit';
 
 Konva.hitOnDragEnabled = true;
 
@@ -65,6 +65,7 @@ interface Props {
 
 const MARGIN = 7; // feet of space around the field
 const ROT_SNAPS = Array.from({ length: 24 }, (_, i) => i * 15);
+const NO_SNAPS: number[] = [];
 
 const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref) {
   // Steady handlers, so dragging one bunker doesn't redraw all the others.
@@ -75,6 +76,12 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
   const moveMark = useCallback((id: string, pts: number[], final: boolean) => propsRef.current.onMarkMove?.(id, pts, final), []);
   const changeBunker = useCallback((id: string, patch: Partial<PlacedBunker>, final: boolean) => propsRef.current.onBunkerChange(id, patch, final), []);
   const { layout, library, settings, selected, mode } = props;
+  // Snake beams turn free-hand and settle on 15 degree lines or a set beam's angle; others move in 15 degree steps.
+  const selTurn = useMemo(() => {
+    const b = selected?.kind === 'bunker' ? layout.bunkers.find((x) => x.id === selected.id) : undefined;
+    const free = !!b && FREE_TURN.has(b.typeId);
+    return { free, stops: b && free ? setAngleStops(layout.bunkers, b.typeId, b.id) : NO_SNAPS };
+  }, [selected, layout.bunkers]);
   const wrapRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
   const trRef = useRef<Konva.Transformer>(null);
@@ -219,8 +226,8 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
       props.onBackdropChange?.(patch, false);
     } else if (g.kind === 'twist' && g.id) {
       let rot = g.startRot + (info.angle - g.startAngle);
-      // Turning always moves in 15 degree steps (Goldy), so bunkers line up exactly.
-      rot = normRot(Math.round(rot / 15) * 15);
+      // Turning moves in 15 degree steps (Goldy), so bunkers line up exactly. Snake beams can also be fine-tuned.
+      rot = turnTo(rot, selTurn.free, selTurn.stops);
       if (rot !== lastRot.current) {
         lastRot.current = rot;
         props.onBunkerChange(g.id, { rot }, false);
@@ -453,7 +460,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
             resizeEnabled={false}
             rotateEnabled
             enabledAnchors={NO_ANCHORS}
-            rotationSnaps={ROT_SNAPS}
+            rotationSnaps={selTurn.free ? NO_SNAPS : ROT_SNAPS}
             rotationSnapTolerance={7.5}
             anchorSize={36}
             anchorCornerRadius={18}
@@ -467,14 +474,14 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
             onTransform={() => {
               const n = trRef.current?.nodes()[0];
               if (n && selected) {
-                const rot = normRot(Math.round(n.rotation() / 15) * 15);
+                const rot = turnTo(n.rotation(), selTurn.free, selTurn.stops);
                 n.rotation(rot);
                 props.onBunkerChange(selected.id, { rot }, false);
               }
             }}
             onTransformEnd={() => {
               const n = trRef.current?.nodes()[0];
-              if (n && selected) props.onBunkerChange(selected.id, { rot: normRot(Math.round(n.rotation() / 15) * 15) }, true);
+              if (n && selected) props.onBunkerChange(selected.id, { rot: turnTo(n.rotation(), selTurn.free, selTurn.stops) }, true);
             }}
           />
           <Transformer

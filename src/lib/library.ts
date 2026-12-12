@@ -104,9 +104,17 @@ export function migrateBunkers<T extends { bunkers: PlacedBunker[] }>(l: T): T {
   return { ...l, bunkers: l.bunkers.map((b) => (REPLACED[b.typeId] ? { ...b, typeId: REPLACED[b.typeId] } : b)) };
 }
 
+/** Old built-in names that devices saved before a rename. A name Goldy typed themselves is kept. */
+const OLD_NAMES: Record<string, string[]> = {
+  // Goldy (Dec 12): the small wedge is called "Mini wedge" in the bunker list.
+  wedge: ['Wedge'],
+};
+
 export function mergeLibrary(saved: BunkerType[] | undefined): BunkerType[] {
   if (!saved) return DEFAULT_LIBRARY.map((t) => ({ ...t }));
-  const byId = new Map(saved.map((t) => [t.id, t]));
+  const byId = new Map(
+    saved.map((t) => [t.id, OLD_NAMES[t.id]?.includes(t.name.trim()) ? { ...t, name: DEFAULT_LIBRARY.find((d) => d.id === t.id)?.name ?? t.name } : t]),
+  );
   return DEFAULT_LIBRARY.map((d) => {
     const s = byId.get(d.id);
     // Keep names always; keep sizes only where Goldy typed their own numbers.
@@ -151,6 +159,10 @@ export function footprint(t: BunkerType, o: Orientation): Footprint {
   if (o === 'lying' && (t.shape === 'wing' || t.shape === 'giantwedge')) {
     // Wedges lie down by tipping over in the plane of their cut side, so the cut still shows.
     return rect(H, W);
+  }
+  if (o === 'lying' && standsOnSide(t)) {
+    // On its side: stands on a long narrow face, so it's taller than it is wide (Goldy, Dec 12).
+    return rect(W, H);
   }
   if (o === 'lying') {
     // Laid on its side: the side view becomes the footprint.
@@ -202,9 +214,17 @@ export function footprintRadius(t: BunkerType, o: Orientation): number {
   return m;
 }
 
+/**
+ * Blocks (the mini brick) lie on their side standing on a long narrow face, not flat on the
+ * big face, so they stay taller than they are wide.
+ */
+export function standsOnSide(t: BunkerType): boolean {
+  return t.shape === 'box';
+}
+
 /** Height of the bunker as placed, in feet. */
 export function placedHeight(t: BunkerType, o: Orientation): number {
-  if (o === 'lying') return t.shape === 'wing' || t.shape === 'giantwedge' ? t.length : t.width;
+  if (o === 'lying') return t.shape === 'wing' || t.shape === 'giantwedge' || standsOnSide(t) ? t.length : t.width;
   if (o === 'onEnd') return t.length;
   return t.height;
 }

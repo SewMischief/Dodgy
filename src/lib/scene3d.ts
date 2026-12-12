@@ -7,7 +7,7 @@ import { look } from './look';
 import type { BunkerType, Layout, Mark, MarkLayer, Orientation, PlacedBunker, SunSpot, Zone } from './types';
 import { LOB_PEAK, layerInfo, lobHeight, markHeights } from './marks';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
-import { NXL_BLUE, NXL_RED, palette, sideProfile, trianglePts, typeById } from './library';
+import { NXL_BLUE, NXL_RED, palette, sideProfile, standsOnSide, trianglePts, typeById } from './library';
 
 // 3D world: 1 unit = 1 foot. Field center at the origin. Field x -> world x, field y -> world z.
 export const toWorld = (x: number, y: number) => new THREE.Vector3(x - FIELD_LENGTH / 2, 0, y - FIELD_WIDTH / 2);
@@ -336,7 +336,12 @@ export function bunkerGeometry(t: BunkerType, o: Orientation): THREE.BufferGeome
     if (t.shape === 'wing') g.rotateZ(Math.PI / 2);
     // The giant wedge lies on its long side with the slope on top, like the Wg on the World Cup chart.
     else if (t.shape === 'giantwedge') g.rotateZ(-Math.PI / 2);
-    else g.rotateX(Math.PI / 2);
+    else if (standsOnSide(t)) {
+      // The mini brick on its side: its length stands up, its height runs along the ground the same way
+      // the old flat-lying brick did, and its width is the narrow side.
+      g.rotateZ(Math.PI / 2);
+      g.rotateY(Math.PI / 2);
+    } else g.rotateX(Math.PI / 2);
   }
   if (o === 'onEnd') g.rotateZ(Math.PI / 2);
   g.computeBoundingBox();
@@ -380,9 +385,9 @@ function paint(geo: THREE.BufferGeometry, t: BunkerType, o: Orientation): THREE.
   const H = bb.max.y - bb.min.y;
   const info = new Float32Array(n * 4);
   const side = new Float32Array(n);
-  // A can lying on its side keeps its blue top on one end (renders).
+  // A can or mini brick lying on its side keeps its blue top on one end (renders).
   const band = t.shape === 'wing' || t.shape === 'giantwedge' || t.shape === 'wall';
-  const cap = !hasCap(t) ? 0 : band && o !== 'onEnd' ? 3 : t.shape === 'cylinder' && o === 'lying' ? 2 : t.model ? 4 : 1;
+  const cap = !hasCap(t) ? 0 : band && o !== 'onEnd' ? 3 : (t.shape === 'cylinder' || standsOnSide(t)) && o === 'lying' ? 2 : t.model ? 4 : 1;
   const end = endPanel(t, o);
   for (let i = 0; i < n; i++) info.set([cap, H, 0, end], i * 4);
   geo.setAttribute('aBunker', new THREE.BufferAttribute(info, 4));
