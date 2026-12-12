@@ -237,7 +237,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       const next = [...reps, rep];
       setReps(next);
       saveReps(layout.id, next);
-      setBusy(`All down in ${r2.toFixed(2)} s · ${d.hits} of ${d.shots} shots hit`);
+      setBusy(`All hit in ${r2.toFixed(2)} s · ${d.hits} of ${d.shots} shots hit`);
     } else {
       const rep: BreakRep = { id: newId(), at: Date.now(), secs: r2, to: d.to, route: d.route };
       const next = [...breakReps, rep];
