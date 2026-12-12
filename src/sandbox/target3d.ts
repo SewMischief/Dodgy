@@ -28,8 +28,8 @@ export type TargetKit = {
 const RAINBOW = [0, 30, 100, 200, 255, 340];
 
 /**
- * Unlit (looks the same from every side, whatever the sun is doing), with a hue turn: colors keep their
- * brightness and strength, so white stays white and the orange only changes color, never darker.
+ * Unlit (looks the same from every side, whatever the sun is doing), with a hue turn: white stays white and
+ * the colored rings change color at full brightness, never darker.
  */
 function faceMat(tex: THREE.Texture) {
   const hue = { value: 0 };
@@ -49,9 +49,14 @@ vec3 hueTurn(vec3 c, float t) {
   vec3 k = clamp(abs(mod(h + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
   return mn + ch * k;
 }
+// Colored parts at full brightness so they pop; white and gray parts stay as they are.
+vec3 brighten(vec3 c) {
+  float mx = max(c.r, max(c.g, c.b));
+  return mx - min(c.r, min(c.g, c.b)) > 0.15 ? c / mx : c;
+}
 void main() {`,
       )
-      .replace('#include <map_fragment>', '#include <map_fragment>\n\tdiffuseColor.rgb = hueTurn(diffuseColor.rgb, uHue);');
+      .replace('#include <map_fragment>', '#include <map_fragment>\n\tdiffuseColor.rgb = brighten(hueTurn(diffuseColor.rgb, uHue));');
   };
   return m;
 }
