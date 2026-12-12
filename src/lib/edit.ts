@@ -1,5 +1,5 @@
 import type { BunkerType, Layout, Orientation, PlacedBunker, Settings } from './types';
-import { footprint, footprintRadius } from './library';
+import { footprint, footprintRadius, startRot } from './library';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
 import { newId } from './store';
 
@@ -35,6 +35,9 @@ function alignPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean)
   return out;
 }
 
+/** How far inside a rounded box corner the snap point sits, in feet (about 3 inches). */
+export const CORNER_TUCK = 0.25;
+
 /** Shapes whose 3D-file outline is a rounded box: their corners are the corners of that box. */
 const BOXY = new Set(['box', 'wall', 'giantwedge', 'wing', 'pyramid', 'startbase']);
 
@@ -50,7 +53,10 @@ function cornerPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean
       x0 = Math.min(x0, f.pts[i]); x1 = Math.max(x1, f.pts[i]);
       y0 = Math.min(y0, f.pts[i + 1]); y1 = Math.max(y1, f.pts[i + 1]);
     }
-    local = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+    // The vinyl corners are rounded, so the snap point sits a little inside the box corner: the rounded
+    // corner then reaches the grid crossing and overlaps it slightly (Goldy, Dec 12).
+    const d = Math.min(CORNER_TUCK, (x1 - x0) / 4, (y1 - y0) / 4);
+    local = [[x0 + d, y0 + d], [x1 - d, y0 + d], [x1 - d, y1 - d], [x0 + d, y1 - d]];
   }
   const a = (rot * Math.PI) / 180;
   const c = Math.cos(a);
@@ -121,9 +127,10 @@ export function isOnCenterLine(x: number): boolean {
 export function makeBunker(type: BunkerType, x: number, y: number, settings: Settings): PlacedBunker[] {
   let px = x;
   let py = y;
-  if (settings.snap) [px, py] = magnetSnap(px, py, type, type.orientations[0], 0, false, settings.snapStep);
+  const rot = startRot(type);
+  if (settings.snap) [px, py] = magnetSnap(px, py, type, type.orientations[0], rot, false, settings.snapStep);
   [px, py] = clampToField(px, py);
-  const a: PlacedBunker = { id: newId(), typeId: type.id, x: px, y: py, rot: 0, orientation: type.orientations[0] };
+  const a: PlacedBunker = { id: newId(), typeId: type.id, x: px, y: py, rot, orientation: type.orientations[0] };
   if (!settings.mirror || isOnCenterLine(px)) return [a];
   const m = mirrorOf(a);
   const b: PlacedBunker = { ...a, id: newId(), x: m.x, y: m.y, rot: m.rot, flip: m.flip, twinId: a.id };

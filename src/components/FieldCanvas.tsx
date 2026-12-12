@@ -8,7 +8,7 @@ import type { KonvaEventObject } from 'konva/lib/Node';
 import type { Backdrop, BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Settings, SunSpot, Zone } from '../lib/types';
 import { LAYERS, layerInfo, layerShown, marksOf, shows } from '../lib/marks';
 import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
-import { palette, footprint, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, typeById } from '../lib/library';
+import { palette, footprint, wedgeBox, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, slopeBand, typeById } from '../lib/library';
 import { clampToField, magnetSnap, normRot, touchNeighbor, turnRule, turnTo } from '../lib/edit';
 import { drawTurnHandle, hitTurnHandle, turnHandle } from './turnHandle';
 
@@ -989,7 +989,6 @@ const BunkerShape = memo(function BunkerShape({
   const strokeWidth = isTwin ? 0.45 : toon ? 0.42 : 0.22;
   // Cartoon themes: a little sticker shadow under each bunker.
   const shadow = toon ? { shadowColor: look.ink, shadowOffsetX: 0.35, shadowOffsetY: 0.45, shadowOpacity: 0.35, shadowBlur: 0 } : {};
-  const dash = b.orientation === 'lying' ? [0.8, 0.5] : undefined;
 
   const handleDrag = (e: KonvaEventObject<DragEvent>, final: boolean) => {
     const n = e.target;
@@ -1024,11 +1023,11 @@ const BunkerShape = memo(function BunkerShape({
       ) : t.shape === 'triangle' && b.orientation === 'upright' ? (
         <SoftDorito pts={f.pts} fill={fill} stroke={stroke} strokeWidth={strokeWidth} shadow={shadow} />
       ) : (
-        <Line points={f.pts} closed fill={fill} stroke={stroke} strokeWidth={strokeWidth} dash={dash} lineJoin="round" hitStrokeWidth={3} {...shadow} />
+        <Line points={f.pts} closed fill={fill} stroke={stroke} strokeWidth={strokeWidth} lineJoin="round" hitStrokeWidth={3} {...shadow} />
       )}
       {!colorByType && <TopCap t={t} b={b} cap={cap} />}
       {toon && <Shine f={f} />}
-      <DirectionMark t={t} b={b} />
+      <DirectionMark t={t} b={b} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />
       {selected && <SelectEdge f={f} />}
       {/* Bigger invisible grab area so bunkers are easy to pick up with a finger (about 1.5 ft past small ones). */}
       <Circle radius={Math.max(3.5, Math.min(footprintRadius(t, b.orientation) + 1.5, 6))} fill="transparent" />
@@ -1072,15 +1071,89 @@ function TopCap({ t, b, cap }: { t: BunkerType; b: PlacedBunker; cap: string }) 
   return <Line points={f.pts.map((v) => v * k)} closed fill={cap} lineJoin="round" listening={false} />;
 }
 
+/** A darker version of a color (k = 0.7 keeps 70% of each channel). */
+function shadeHex(hex: string, k: number): string {
+  const m = /^#?([0-9a-f]{6})/i.exec(hex);
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v * k).toString(16).padStart(2, '0')).join('');
+}
+
+function lighten(hex: string, k: number): string {
+  const m = /^#?([0-9a-f]{6})/i.exec(hex);
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (255 - v) * k).toString(16).padStart(2, '0')).join('');
+}
+
+/** Hull of points (x, y pairs), for the outline of a shape seen at a slight tilt. */
+function hull2(pts: number[]): number[] {
+  const p: [number, number][] = [];
+  for (let i = 0; i < pts.length; i += 2) p.push([pts[i], pts[i + 1]]);
+  p.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o: number[], a: number[], b: number[]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo: [number, number][] = [];
+  for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  const up: [number, number][] = [];
+  for (const q of p.reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+  return lo.slice(0, -1).concat(up.slice(0, -1)).flat();
+}
+
+/**
+ * A wedge drawn with a slight tilt (Goldy, Dec 12): the ground outline stays exactly where it is (its corners
+ * are what line up on the grid), and the top is drawn a little shifted, by how high each part is, so the
+ * slope's edges show like a faint 3D view. The shift is always toward the top of the screen.
+ */
+function WedgeTilt({ t, b, band, fill, stroke, strokeWidth }: { t: BunkerType; b: PlacedBunker; band: { x0: number; x1: number; down: number; high: number; low: number }; fill: string; stroke: string; strokeWidth: number }) {
+  const f = wedgeBox(t, b.orientation);
+  if (f.kind !== 'poly') return null;
+  // Goldy's pick (M then R): a slight tilt, straight flat faces, the top a little lighter and the slope darker.
+  const k = 0.13;
+  // Screen direction up and a bit left, turned into the bunker's own frame.
+  const a = (-b.rot * Math.PI) / 180;
+  const ang = (Number(globalThis.localStorage?.getItem('ang') ?? 20.4) * Math.PI) / 180;
+  const sx = -Math.sin(ang), sy = -Math.cos(ang);
+  const ox = sx * Math.cos(a) - sy * Math.sin(a);
+  const oy = (sx * Math.sin(a) + sy * Math.cos(a)) * (b.flip ? -1 : 1);
+  const ridge = band.down < 0 ? band.x1 : band.x0;
+  const lowEnd = band.down < 0 ? band.x0 : band.x1;
+  const h = (x: number) => {
+    const u = (x - ridge) / (lowEnd - ridge);
+    return u <= 0 ? band.high : band.high + (band.low - band.high) * Math.min(1, u);
+  };
+  // Outline points with extra points where it crosses the ridge, so the top bends there.
+  const pts: number[] = [];
+  const n = f.pts.length / 2;
+  for (let i = 0; i < n; i++) {
+    const x0 = f.pts[i * 2], y0 = f.pts[i * 2 + 1];
+    const x1 = f.pts[((i + 1) % n) * 2], y1 = f.pts[((i + 1) % n) * 2 + 1];
+    pts.push(x0, y0);
+    if ((x0 - ridge) * (x1 - ridge) < 0) pts.push(ridge, y0 + ((ridge - x0) / (x1 - x0)) * (y1 - y0));
+  }
+  const top = pts.map((v, i) => (i % 2 === 0 ? v + ox * k * h(pts[i]) : v + oy * k * h(pts[i - 1])));
+  const side = hull2([...f.pts, ...top]);
+  // The slope part of the top, and the ridge across it.
+  const slope: number[] = [];
+  for (let i = 0; i < pts.length; i += 2) if ((pts[i] - ridge) * band.down >= -1e-6) slope.push(top[i], top[i + 1]);
+  const ry = pts.filter((_, i) => i % 2 === 1 && Math.abs(pts[i - 1] - ridge) < 1e-6);
+  const ridgeLine = ry.length >= 2 ? [ridge + ox * k * band.high, Math.min(...ry) + oy * k * band.high, ridge + ox * k * band.high, Math.max(...ry) + oy * k * band.high] : null;
+  return (
+    <Group listening={false}>
+      <Line points={side} closed fill={shadeHex(fill, 0.7)} stroke={stroke} strokeWidth={strokeWidth} lineJoin="round" />
+      <Line points={top} closed fill={lighten(fill, 0.12)} stroke={stroke} strokeWidth={strokeWidth} lineJoin="round" />
+      {slope.length >= 6 && <Line points={hull2(slope)} closed fill="#00000038" />}
+      {ridgeLine && <Line points={ridgeLine} stroke={stroke} strokeWidth={strokeWidth} lineCap="round" />}
+    </Group>
+  );
+}
+
 /** Shows which end is tall on wedges and the giant wedge, and marks a giant brick on end. */
-function DirectionMark({ t, b }: { t: BunkerType; b: PlacedBunker }) {
+function DirectionMark({ t, b, fill, stroke, strokeWidth }: { t: BunkerType; b: PlacedBunker; fill: string; stroke: string; strokeWidth: number }) {
   if (b.orientation === 'onEnd') return <Circle radius={1} fill="#ffffff66" listening={false} />;
+  const band = slopeBand(t, b.orientation, b.over);
+  if (band) return <WedgeTilt t={t} b={b} band={band} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />;
   if (b.orientation === 'lying') return null;
   const m = modelOf(t);
-  if (m && t.shape === 'giantwedge' && m.top.length >= 6) {
-    // Darker band over the full-height part of the top, from the 3D file.
-    return <Line points={scaleOutline(m.top, t.length, t.width)} closed fill="#00000040" listening={false} />;
-  }
   if (m && t.shape === 'pyramid') return null;
   if (t.shape === 'wing' || t.shape === 'giantwedge') {
     const prof = sideProfile(t);
