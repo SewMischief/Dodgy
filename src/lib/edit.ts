@@ -47,8 +47,14 @@ export const CORNER_TUCK = 0.25;
 const CAKE_FIT: Record<string, { pt2: [number, number]; pt3: [number, number]; midSide: number; midBack: number }> = {
   cake: { pt2: [-0.5, -2 / 12], pt3: [-0.81, 0.133], midSide: 3 / 12, midBack: 5 / 12 },
 };
-/** Cakes that share another cake's footprint: they use its walked-in points, scaled to their size (Goldy, Dec 12). */
-const CAKE_LIKE: Record<string, string> = { tallcake: 'cake' };
+/**
+ * Cakes that share another cake's footprint: they use its walked-in points, scaled to their size
+ * (Goldy, Dec 12), plus their own small nudges along the front-to-back line (ft): frontBack = front corner
+ * moved toward the back, midFront = back middle moved toward the front.
+ */
+const CAKE_LIKE: Record<string, { like: string; frontBack: number; midFront: number }> = {
+  tallcake: { like: 'cake', frontBack: 2 / 12, midFront: 2 / 12 },
+};
 
 /**
  * The turn (degrees) that points a cake's front corner (corner 2) straight at the other team (+x):
@@ -81,10 +87,15 @@ function cornerPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean
     const d = Math.min(CORNER_TUCK, (x1 - x0) / 4, (y1 - y0) / 4);
     local = [[x0 + d, y0 + d], [x1 - d, y0 + d], [x1 - d, y1 - d], [x0 + d, y1 - d]];
   } else if (t.shape === 'triprism' && CAKE_LIKE[t.id]) {
-    const like = DEFAULT_LIBRARY.find((x) => x.id === CAKE_LIKE[t.id]);
+    const { like: likeId, frontBack, midFront } = CAKE_LIKE[t.id];
+    const like = DEFAULT_LIBRARY.find((x) => x.id === likeId);
     if (like) {
       const k = t.length / like.length;
       local = cornerPoints(like, 'upright', 0).map(([x, y]) => [x * k, y * k] as [number, number]);
+      const [, , front, mid] = local;
+      const ax = mid[0] - front[0], ay = mid[1] - front[1], an = Math.hypot(ax, ay) || 1;
+      local[2] = [front[0] + (ax / an) * frontBack, front[1] + (ay / an) * frontBack];
+      local[3] = [mid[0] - (ax / an) * midFront, mid[1] - (ay / an) * midFront];
     }
   } else if (t.shape === 'triprism') {
     // Cakes: the tip and the two back corners (the widest points), each tucked in toward the middle
