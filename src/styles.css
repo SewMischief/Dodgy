@@ -527,7 +527,7 @@ html:not([data-look='standard']) .hwheel-drum {
 .section-tag.walk { background: var(--accent-2); }
 
 /* ---------- Selected things get a soft blue glow (Goldy, Dec 11) ---------- */
-.on:not(.rk-star):not(.mic):not(.howto-dot):not(.dim-btn),
+.on:not(.rk-star):not(.mic):not(.howto-dot):not(.dim-btn):not(.rail-item):not(.wc-tile):not(.dim-opt),
 .on-accent,
 [aria-selected='true'],
 .theme-choice.on {
@@ -755,7 +755,7 @@ html .stick-knob::after { content: none !important; }
   background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 28px #0009;
 }
 .layout-menu .btn { display: flex; align-items: center !important; align-content: center !important; justify-content: flex-start !important; text-align: left; gap: 10px; min-height: 48px; background: transparent; border: 0; }
-.layout-menu .btn:hover { background: #ffffff14; }
+@media (hover: hover) and (pointer: fine) { .layout-menu .btn:hover { background: #ffffff14; } }
 .layout-menu-catch { position: fixed; inset: 0; z-index: 39; }
 
 /* ---- Home: theme squares in the upper right (two bunker colors + theme icon + name) ---- */
@@ -1214,3 +1214,11 @@ html.phone .app-shell { width: 100vw; overflow: hidden; }
 html.phone .view3d .walk-col:not(.folded) { max-height: calc(100% - var(--safe-top) - 330px); }
 @media (orientation: landscape) { html.phone .view3d .walk-col:not(.folded) { max-height: calc(100% - var(--safe-top) - 250px); } }
 html.phone, html.phone body { touch-action: manipulation; }
+
+/* Feel like an app on a phone (from Emil Kowalski's mobile-native checklist, Dec 11):
+   taps fire right away (no double-tap wait), the page never rubber-bands, and controls never select their text on a long press. */
+html { overscroll-behavior: none; }
+button, a, [role='button'], select { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.app-shell { height: 100dvh; }
+/* Phones are drawn at about 0.65x, so inputs get bigger type: iOS zooms into any input that shows smaller than 16 px. */
+html.phone input, html.phone textarea, html.phone select { font-size: 25px; }

@@ -5,10 +5,10 @@
 export default function DimSwitch({ is3d, onChange }: { is3d: boolean; onChange: (to3d: boolean) => void }) {
   return (
     <div className="dim-seg" role="group" aria-label="2D or 3D">
-      <button className={!is3d ? 'on' : ''} onClick={() => is3d && onChange(false)} aria-pressed={!is3d}>
+      <button className={'dim-opt' + (!is3d ? ' on' : '')} onClick={() => is3d && onChange(false)} aria-pressed={!is3d}>
         2D
       </button>
-      <button className={is3d ? 'on' : ''} onClick={() => !is3d && onChange(true)} aria-pressed={is3d}>
+      <button className={'dim-opt' + (is3d ? ' on' : '')} onClick={() => !is3d && onChange(true)} aria-pressed={is3d}>
         3D
       </button>
     </div>

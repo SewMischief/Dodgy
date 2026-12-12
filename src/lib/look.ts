@@ -311,6 +311,9 @@ export function setLook(id: string | undefined) {
   if (typeof document !== 'undefined') {
     document.documentElement.dataset.look = look.id;
     document.documentElement.dataset.tone = LIGHT.includes(look.id) ? 'light' : 'dark';
+    // The phone's status bar matches the top of the page in each theme.
+    const bar = look.id === 'clear' ? '#fcfaf6' : look.id === 'linen' ? '#fbf8f2' : look.id === 'lodge' ? '#1b1915' : look.id === 'blaze' ? '#161616' : '#0b1d2a';
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', bar);
   }
 }
 
