@@ -318,10 +318,10 @@ function xFactorJungleCatsRest(): Point[] {
 
   // Point 2: X Factor doubles the back center, and Billy is shot going to Snake 4. Jackson counters, bunkers Stephens
   // at the Dorito brick, sits in their can, and is shot by their Dorito player. Roberts D3 then D4, Danner D1, Kovar Snake 3.
-  // Jungle Cat #1 goes to the clover (Snake 2) off the break (Goldy). Roberts runs Tiner down and they trade. Kovar shoots Smith.
-  let l = new Logger([BILLY, JACKSON, KOVAR, ROBERTS, DANNER], [STEPHENS, SMITH, TINER, uj(1), JC1.id]);
+  // Jungle Cat #1, likely Smith, goes to the clover (Snake 2) off the break (Goldy). Roberts runs Tiner down and they trade. Kovar shoots Smith.
+  let l = new Logger([BILLY, JACKSON, KOVAR, ROBERTS, DANNER], [STEPHENS, SMITH, TINER, uj(1), uj(2)]);
   l.go(0, 1, JACKSON, 'bc').go(0, 1, DANNER, 'D1').go(0, 1, ROBERTS, 'D3').go(0, 1, KOVAR, 'S3').go(0, 1, BILLY, 'S2')
-    .go(0, 1, STEPHENS, 'dbrick').go(0, 1, SMITH, 'S3').go(0, 1, TINER, 'D3').go(0, 1, uj(1), 'D1').go(0, 1, JC1.id, 'S2').out(0, 2, BILLY)
+    .go(0, 1, STEPHENS, 'dbrick').go(0, 1, SMITH, 'S2').note(0, 1, SMITH, 'Likely Smith (#1)').go(0, 1, TINER, 'D3').go(0, 1, uj(1), 'D1').out(0, 2, BILLY)
     .go(1, 1, JACKSON, 'dbrick').out(1, 1, STEPHENS, JACKSON).go(1, 2, JACKSON, 'their can').out(1, 2, JACKSON, uj(1))
     .go(1, 2, ROBERTS, 'D4')
     .out(2, 1, TINER, ROBERTS).out(2, 1, ROBERTS, TINER)
@@ -391,7 +391,6 @@ const LABEL = 'Wild card, set 1 (from the broadcast)';
 
 /** Adds the two broadcast matches once. A copy someone already added points to is left alone. */
 const JC32 = { id: UNKNOWN('junglecats', 1), number: '32', name: 'Unknown' };
-const JC1 = { id: 'wc26-junglecats-n1', number: '1', name: 'Unknown' };
 const HUR53 = { id: 'wc26-hurricanes-n53', number: '53', name: 'Unknown' };
 
 export async function seedWorldCup2026Points(): Promise<void> {
@@ -399,7 +398,7 @@ export async function seedWorldCup2026Points(): Promise<void> {
   const tour = (await loadTournaments()).find((t) => t.id === WC26_TOUR_ID);
   if (tour) {
     const teams = tour.teams.map((t) => {
-      if (t.id === 'wc26-junglecats') return { ...t, players: [...t.players, ...[JC32, JC1].filter((n) => !t.players.some((p) => p.id === n.id))] };
+      if (t.id === 'wc26-junglecats') return { ...t, players: [...t.players, ...[JC32].filter((n) => !t.players.some((p) => p.id === n.id))] };
       if (t.id === 'wc26-hurricanes') {
         const players = t.players.map((p) => (p.id === P('hurricanes', 1) && !p.number ? { ...p, number: '20' } : p));
         return { ...t, players: players.some((p) => p.id === HUR53.id) ? players : [...players, HUR53] };
