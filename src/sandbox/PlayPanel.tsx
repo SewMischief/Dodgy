@@ -17,6 +17,7 @@ export default function PlayPanel({
   targetCount,
   onStartDrill,
   onArrange,
+  style,
   onPlace,
   onDonePlacing,
   onCancelDrill,
@@ -39,6 +40,8 @@ export default function PlayPanel({
   onStartDrill: () => void;
   /** Opens Arrange, to drag the stick and Shoot to new spots. */
   onArrange?: () => void;
+  /** Where Arrange put the panel. */
+  style?: React.CSSProperties;
   onPlace: () => void;
   onDonePlacing: () => void;
   onCancelDrill: () => void;
@@ -55,7 +58,7 @@ export default function PlayPanel({
   const best = list.length ? Math.min(...list.map((r) => r.secs)) : 0;
   const shown = (all ? list : list.slice(-4)).slice().reverse();
   return (
-    <div className="play-panel">
+    <div className="play-panel" style={style}>
       <div className="play-head">
         <b className="play-title"><PlayIcon /> Play</b>
         {onArrange && <button className="btn small arrange-btn" onClick={onArrange}>✥ Arrange</button>}

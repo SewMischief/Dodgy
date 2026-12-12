@@ -1329,8 +1329,6 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       mctx.stroke();
     };
     const miniTap = (e: MouseEvent) => {
-      // The map was just picked up and moved, not tapped.
-      if (mini.parentElement?.dataset.moved) return;
       const r = mini.getBoundingClientRect();
       const fx = ((e.clientX - r.left) / r.width) * FIELD_LENGTH;
       const fy = ((e.clientY - r.top) / r.height) * FIELD_WIDTH;
@@ -1692,6 +1690,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           onDeleteRep={deleteRep}
           onStop={stopPlay}
           onArrange={() => setArranging(true)}
+          style={at(spots.panel)}
         />
       )}
       {playing && arranging && <ArrangeControls spots={spots} onChange={setSpots} onDone={() => setArranging(false)} />}
@@ -1708,7 +1707,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           {zoom.toFixed(1)}× · back to 1×
         </button>
       )}
-      <MiniFrame hidden={!miniOn}>
+      <MiniFrame hidden={!miniOn} pos={playing ? spots.minimap : undefined}>
         <canvas ref={miniRef} />
       </MiniFrame>
       {sunOpen && <SunPanel spot={settings.sun} onChange={(sun) => onSettings({ sun })} onClose={() => setSunOpen(false)} />}
