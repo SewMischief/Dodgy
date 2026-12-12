@@ -53,7 +53,7 @@ export const DEFAULT_LIBRARY: BunkerType[] = [
   { id: 'dorito', name: 'Dorito', standard: 'Medium dorito', code: 'MD', shape: 'triangle', orientations: ['upright'], color: '#f0b323', ...fromModel('dorito-full') },
   { id: 'babydorito', name: 'Baby Dorito', standard: 'Small dorito', code: 'SD', shape: 'triangle', orientations: ['upright'], color: '#f5cf5a', ...fromModel('baby-dorito-full') },
   { id: 'snake', name: 'Snake beam', standard: 'Snake beam', code: 'SB', shape: 'beam', orientations: ['upright'], color: '#222831', ...fromModel('snake-beam-full') },
-  { id: 'miniwall', name: 'Mini wall', standard: 'Mini wall', code: 'MWL', shape: 'wall', orientations: ['upright'], color: '#b0472f', ...fromModel('mini-wall-full') },
+  { id: 'miniwall', name: 'Mini wall', standard: 'Mini wall', code: 'MW', shape: 'wall', orientations: ['upright'], color: '#b0472f', ...fromModel('mini-wall-full') },
   { id: 'temple', name: 'Temple', standard: 'Temple', code: 'T', shape: 'pyramid', orientations: ['upright'], color: '#8a3fc1', ...fromModel('temple-full') },
   { id: 'maya', name: 'Maya temple', standard: 'Maya temple', code: 'MT', shape: 'pyramid', orientations: ['upright'], color: '#6b2fa0', ...fromModel('maya-temple-full') },
   { id: 'cake', name: 'Cake', standard: 'Small cake', code: 'Ck', shape: 'triprism', orientations: ['upright'], color: '#e05a8a', ...fromModel('cake-full') },

@@ -38,6 +38,8 @@ function alignPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean)
 
 /** How far inside a rounded box corner the snap point sits, in feet (about 3 inches). */
 export const CORNER_TUCK = 0.25;
+/** Bunkers whose snap corners Goldy set at a different tuck (ft). Mini wall: right on the drawn corner (Dec 12). */
+const CORNER_TUCK_BY_ID: Record<string, number> = { miniwall: 0 };
 /**
  * Cakes have a front (corner 2) and a back (corners 1 to 3, lined up by its middle). Each cake's snap
  * points were walked in by Goldy on the zoomed grid (Dec 12), in feet, in the cake's own frame:
@@ -98,7 +100,7 @@ function cornerPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean
     }
     // The vinyl corners are rounded, so the snap point sits a little inside the box corner: the rounded
     // corner then reaches the grid crossing and overlaps it slightly (Goldy, Dec 12).
-    const d = Math.min(CORNER_TUCK, (x1 - x0) / 4, (y1 - y0) / 4);
+    const d = Math.min(CORNER_TUCK_BY_ID[t.id] ?? CORNER_TUCK, (x1 - x0) / 4, (y1 - y0) / 4);
     local = [[x0 + d, y0 + d], [x1 - d, y0 + d], [x1 - d, y1 - d], [x0 + d, y1 - d]];
   } else if (t.shape === 'triprism' && CAKE_LIKE[t.id]) {
     const { like: likeId, frontBack, midFront } = CAKE_LIKE[t.id];

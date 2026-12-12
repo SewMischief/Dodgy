@@ -635,9 +635,11 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
               // bunker where the code was, and nothing when the layer is off or the bunker has no name (Goldy).
               const label = props.build ? t.code : b.name?.trim();
               if (!label) return null;
+              const fit = props.build ? labelFit(t, b, label) : null;
+              const size = fit ? fit.size : 2.5;
               return (
-                <Group key={b.id} x={b.x} y={b.y}>
-                  <CenteredText text={label} y={props.build ? -1 : -1.25} size={props.build ? 2 : 2.5} color="#ffffff" bold outline />
+                <Group key={b.id} x={b.x} y={b.y} rotation={fit?.turn ? (b.x > FIELD_LENGTH / 2 ? -90 : 90) : 0}>
+                  <CenteredText text={label} y={-size / 2} size={size} color="#ffffff" bold outline />
                 </Group>
               );
             })}
@@ -1400,6 +1402,31 @@ function ZoneShape({ zone, selected, editable, onSelect, onMove }: { zone: Zone;
         ))}
     </Group>
   );
+}
+
+/**
+ * Build's type code fits fully inside the bunker (Goldy, Dec 12): at most 2 ft tall, shrunk to the
+ * bunker's size, and turned to read along a bunker that runs up and down the screen, read from
+ * the bunker's rear (the player behind it, facing the other team).
+ */
+function labelFit(t: BunkerType, b: PlacedBunker, text: string): { size: number; turn: boolean } {
+  const f = footprint(t, b.orientation);
+  let w = 2 * footprintRadius(t, b.orientation);
+  let h = w;
+  if (f.kind === 'poly') {
+    const a = (b.rot * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (let i = 0; i < f.pts.length; i += 2) {
+      const x = f.pts[i] * c - f.pts[i + 1] * s, y = f.pts[i] * s + f.pts[i + 1] * c;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    w = x1 - x0; h = y1 - y0;
+  }
+  const turn = h > w * 1.3;
+  const along = turn ? h : w, across = turn ? w : h;
+  // Bold capitals with their outline run about 0.75 of the font size wide each.
+  const size = Math.min(2, across * 0.6, (along * 0.85) / (0.75 * text.length));
+  return { size, turn };
 }
 
 function CenteredText({ text, x = 0, y = 0, size, color, bold, shadow, outline }: { text: string; x?: number; y?: number; size: number; color: string; bold?: boolean; shadow?: boolean; outline?: boolean }) {
