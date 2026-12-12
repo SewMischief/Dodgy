@@ -3,7 +3,8 @@ import type { Backdrop, BunkerType, EventInfo, Layout, Mark, MarkLayer, PlacedBu
 import { FIELD_LENGTH } from '../lib/types';
 import { deletePhoto, loadLayout, loadPhoto, newId, readPhotoFile, saveLayout, savePhoto } from '../lib/store';
 import PhotoLineUp, { exactBackdrop, fittedBackdrop } from './PhotoPanel';
-import { NXL_2026, cropNxlMap, isNxlMap, mapUrl, readMap, type MapStyle } from '../lib/fieldMaps';
+import { cropNxlMap, isNxlMap, picUrl, readMap, saveFieldPic, type FieldPic } from '../lib/fieldMaps';
+import { NxlLayouts, SavedFields } from './FieldPics';
 import { ORIENTATION_LABEL, PALETTES, displayName, palette, footprintRadius, typeById } from '../lib/library';
 import { duplicateBunker, freeSpot, makeBunker, normRot, removeBunker, updateBunker } from '../lib/edit';
 import { dataUrlToFile, layoutFile, layoutToCode, safeFileName, shareFiles, shareLayoutFile } from '../lib/share';
@@ -62,14 +63,13 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [future, setFuture] = useState<Snapshot[]>([]);
   const [toast, setToast] = useState<string | null>(null);
   const [prompt, setPrompt] = useState<null | { kind: 'rename' } | { kind: 'zoneName'; points: number[] } | { kind: 'renameZone'; id: string } | { kind: 'markName'; id: string }>(null);
-  const [menu, setMenu] = useState<null | 'more' | 'share' | 'layers' | 'event' | 'export' | 'note' | 'notes' | 'maps'>(null);
+  const [menu, setMenu] = useState<null | 'more' | 'share' | 'layers' | 'event' | 'export' | 'note' | 'notes' | 'nxl' | 'saved'>(null);
   const notes = layout?.notes ?? [];
   const openNotes = notes.filter((n) => !n.done).length;
   const [view3d, setView3d] = useState<null | { x: number; y: number }>(null);
   const [ghost, setGhost] = useState<null | { typeId: string; x: number; y: number }>(null);
   const [icons, setIcons] = useState<Record<string, string>>(() => cachedBunkerIcons(library) ?? {});
   const fieldRef = useRef<FieldApi>(null);
-  const [mapStyle, setMapStyle] = useState<MapStyle>('grid');
   const [photoImg, setPhotoImg] = useState<HTMLImageElement | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const dragStartSnap = useRef<Snapshot | null>(null);
@@ -401,8 +401,13 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const changeBackdrop = (patch: Partial<Backdrop>) => {
     const l = layoutRef.current;
     if (!l?.backdrop) return;
-    put({ ...l, backdrop: { ...l.backdrop, ...patch }, updatedAt: Date.now() });
-    if (patch.set) flash('Photo set · drag bunkers on top');
+    const bd = { ...l.backdrop, ...patch };
+    put({ ...l, backdrop: bd, updatedAt: Date.now() });
+    if (patch.set) {
+      flash('Photo set · drag bunkers on top');
+      // Kept in Saved fields under this field's name, for any later field (NXL layouts are already in the Library).
+      if (!bd.nxl) void saveFieldPic(l.name, bd);
+    }
   };
   /** Put a picture under the field. NXL maps are cut to the field and land exactly, already set. */
   const placePhoto = async (read: Promise<{ url: string; w: number; h: number }>) => {
@@ -422,10 +427,26 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       setSelected(null);
       setMode('edit');
       setMenu(null);
-      if (nxl) flash('NXL map placed on the field');
+      if (nxl) flash('NXL layout placed on the field');
     } catch {
       flash('Could not open that picture');
     }
+  };
+  /** A picture from the Library: an NXL layout lands exactly, a saved field lands where it was set. Each gets its own copy. */
+  const placePic = async (p: FieldPic) => {
+    const url = await picUrl(p);
+    const l = layoutRef.current;
+    if (!url || !l) return flash('Could not open that picture');
+    const id = newId();
+    await savePhoto(id, url);
+    const old = l.backdrop;
+    const bd = p.kind === 'nxl' || !p.fit ? exactBackdrop(id, p.w, p.h) : { photo: id, w: p.w, h: p.h, ...p.fit, fade: 0, set: true };
+    put({ ...l, backdrop: { ...bd, fade: old?.fade ?? 0 }, updatedAt: Date.now() });
+    if (old) void deletePhoto(old.photo);
+    setSelected(null);
+    setMode('edit');
+    setMenu(null);
+    flash(p.kind === 'nxl' ? 'NXL layout placed on the field' : 'Saved field placed where it was set');
   };
   const pickPhoto = (file: File | undefined) => file && placePhoto(readPhotoFile(file));
   const removePhoto = () => {
@@ -977,22 +998,17 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         />
       )}
 
-      {menu === 'maps' && (
-        <Sheet title="NXL maps" onClose={() => setMenu(null)}>
-          <div className="seg-row" role="tablist">
-            <button className={'btn seg' + (mapStyle === 'grid' ? ' on' : '')} onClick={() => setMapStyle('grid')}>With grid</button>
-            <button className={'btn seg' + (mapStyle === 'clean' ? ' on' : '')} onClick={() => setMapStyle('clean')}>Clean</button>
-          </div>
-          <p className="muted small">Lands exactly on the field, already set. Your own copy of an NXL map lines up the same way through Upload photo.</p>
-          <div className="map-pick">
-            {NXL_2026.map((m) => (
-              <button key={m.id} className="map-card" onClick={() => void placePhoto(readMap(m, mapStyle))}>
-                <img src={mapUrl(m, mapStyle)} alt="" loading="lazy" />
-                <b>{m.name}</b>
-                <span className="muted small">{m.place} · {m.dates}</span>
-              </button>
-            ))}
-          </div>
+      {menu === 'nxl' && (
+        <Sheet title="NXL layouts" onClose={() => setMenu(null)}>
+          <p className="muted small">Lands exactly on the field, already set. Add new ones in the Library.</p>
+          <NxlLayouts onPickBuiltIn={(m, style) => void placePhoto(readMap(m, style))} onPickPic={(p) => void placePic(p)} />
+        </Sheet>
+      )}
+
+      {menu === 'saved' && (
+        <Sheet title="Saved fields" onClose={() => setMenu(null)}>
+          <p className="muted small">Photos uploaded and set under a layout, in Build or the Sandbox. Each lands where it was set.</p>
+          <SavedFields match={layout.name} onPick={(p) => void placePic(p)} />
         </Sheet>
       )}
 
@@ -1058,7 +1074,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                 )}
                 <div className="photo-btns">
                   <button className="btn" onClick={() => photoInput.current?.click()}>⬆ Upload photo</button>
-                  <button className="btn" onClick={() => setMenu('maps')}>🗺 NXL map…</button>
+                  <button className="btn" onClick={() => setMenu('nxl')}>🗺 NXL layouts</button>
+                  <button className="btn" onClick={() => setMenu('saved')}>📁 Saved fields</button>
                 </div>
                 {layout.backdrop && (
                   <div className="photo-btns">

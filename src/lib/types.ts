@@ -155,6 +155,8 @@ export interface Backdrop {
   hidden?: boolean;
   /** Set in place: locked, bunkers go on top. */
   set?: boolean;
+  /** Came from an NXL layout (already exact), so it isn't kept again under Saved fields. */
+  nxl?: boolean;
 }
 
 export type ViewStyle = 'standard' | 'linen' | 'lodge' | 'blaze';

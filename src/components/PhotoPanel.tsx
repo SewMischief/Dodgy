@@ -12,7 +12,7 @@ export function fittedBackdrop(photo: string, w: number, h: number): Backdrop {
 
 /** A picture that is exactly the field (an NXL map cut to its field): placed and set, nothing to line up. */
 export function exactBackdrop(photo: string, w: number, h: number): Backdrop {
-  return { photo, w, h, x: FIELD_LENGTH / 2, y: FIELD_WIDTH / 2, ftPerPx: FIELD_LENGTH / Math.max(1, w), rot: 0, fade: 0, set: true };
+  return { photo, w, h, x: FIELD_LENGTH / 2, y: FIELD_WIDTH / 2, ftPerPx: FIELD_LENGTH / Math.max(1, w), rot: 0, fade: 0, set: true, nxl: true };
 }
 
 const norm = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180;

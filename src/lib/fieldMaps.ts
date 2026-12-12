@@ -52,3 +52,65 @@ export async function readMap(m: FieldMap, style: MapStyle): Promise<{ url: stri
   const blob = await (await fetch(mapUrl(m, style))).blob();
   return readPhotoFile(blob);
 }
+
+// ---- The picture library on this iPad, shared by Build and the Sandbox ----
+// NXL layouts added in the Library, and Saved fields: a picture someone uploaded and lined up,
+// kept with its line-up under the field's name so it can go under any later field again.
+import { get, set } from 'idb-keyval';
+import { deletePhoto, loadPhoto, newId, savePhoto } from './store';
+import type { Backdrop } from './types';
+
+export interface FieldPic {
+  id: string;
+  kind: 'nxl' | 'field';
+  name: string;
+  /** NXL: place and dates. */
+  sub?: string;
+  /** Picture, stored like layout photos (its own copy). */
+  photo: string;
+  w: number;
+  h: number;
+  /** Saved fields: where it sat on the field. */
+  fit?: Pick<Backdrop, 'x' | 'y' | 'ftPerPx' | 'rot'>;
+  savedAt: number;
+}
+
+const K_PICS = 'fieldpics:index';
+export async function listPics(): Promise<FieldPic[]> {
+  return (((await get(K_PICS)) as FieldPic[] | undefined) ?? []).sort((a, b) => b.savedAt - a.savedAt);
+}
+async function putPics(list: FieldPic[]) {
+  await set(K_PICS, list);
+}
+
+/** Add an NXL layout picture to the Library (cut to the field when it's an NXL map). */
+export async function addNxlPic(name: string, file: Blob): Promise<FieldPic> {
+  let pic = await readPhotoFile(file);
+  if (isNxlMap(pic.w, pic.h)) pic = await cropNxlMap(pic.url, pic.w);
+  const p: FieldPic = { id: newId(), kind: 'nxl', name, photo: newId(), w: pic.w, h: pic.h, savedAt: Date.now() };
+  await savePhoto(p.photo, pic.url);
+  await putPics([p, ...(await listPics())]);
+  return p;
+}
+
+/** Keep a set photo under the field's name (the same name replaces the older one). */
+export async function saveFieldPic(name: string, bd: Backdrop): Promise<void> {
+  const url = await loadPhoto(bd.photo);
+  if (!url) return;
+  const all = await listPics();
+  const key = name.trim().toLowerCase();
+  const old = all.filter((p) => p.kind === 'field' && p.name.trim().toLowerCase() === key);
+  const p: FieldPic = { id: newId(), kind: 'field', name, photo: newId(), w: bd.w, h: bd.h, fit: { x: bd.x, y: bd.y, ftPerPx: bd.ftPerPx, rot: bd.rot }, savedAt: Date.now() };
+  await savePhoto(p.photo, url);
+  await putPics([p, ...all.filter((x) => !old.includes(x))]);
+  for (const o of old) await deletePhoto(o.photo);
+}
+
+export async function deletePic(id: string): Promise<void> {
+  const all = await listPics();
+  const p = all.find((x) => x.id === id);
+  await putPics(all.filter((x) => x.id !== id));
+  if (p) await deletePhoto(p.photo);
+}
+
+export const picUrl = (p: FieldPic) => loadPhoto(p.photo);

@@ -1080,3 +1080,13 @@ html.phone .editor .walk-top .top-actions { min-height: 0; }
 .map-card b { font-size: 15px; }
 .seg-row { display: flex; gap: 8px; margin-bottom: 8px; }
 .map-card a.btn { min-height: 40px; display: grid; place-items: center; text-decoration: none; }
+.map-blank { aspect-ratio: 560 / 424; border-radius: 8px; background: #ffffff18; }
+.pics { display: grid; gap: 10px; }
+.pics-name .text-input { flex: 1; }
+.map-card img { aspect-ratio: auto; max-height: 160px; object-fit: contain; }
+/* Phones: the pickers scroll sideways instead of stacking */
+@media (max-width: 700px) {
+  .sheet .map-pick { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px; padding-bottom: 6px; }
+  .sheet .map-card { flex: 0 0 70%; scroll-snap-align: start; }
+}
+.lib-h { margin: 6px 0 0; font-size: 18px; }

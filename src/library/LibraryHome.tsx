@@ -14,7 +14,8 @@ import { parsePbLeagues } from '../track/pbleagues';
 import { Sheet } from '../components/Sheet';
 import { DEFAULT_TEMPLATES, DIVISIONS, divisionOf, deleteTeam, loadTeams, loadTemplates, newId, saveTeam, saveTemplates } from './store';
 import type { EventTemplate, LibraryTeam } from './types';
-import { NXL_2026, mapUrl, type MapStyle } from '../lib/fieldMaps';
+import { NXL_2026 } from '../lib/fieldMaps';
+import { NxlLayouts, SavedFields } from '../components/FieldPics';
 import '../track/track.css';
 import '../track/rosters.css';
 
@@ -27,7 +28,7 @@ type Tab = 'teams' | 'kits' | 'maps' | 'history' | 'staff' | 'templates';
 const TABS: { id: Tab; icon: string; name: string }[] = [
   { id: 'teams', icon: '👥', name: 'Teams and rosters' },
   { id: 'kits', icon: '🧱', name: 'Bunker kits' },
-  { id: 'maps', icon: '🗺', name: 'Field maps' },
+  { id: 'maps', icon: '🗺', name: 'Field layouts' },
   { id: 'history', icon: '🏆', name: 'History' },
   { id: 'staff', icon: '🧑‍🏫', name: 'Staff' },
   { id: 'templates', icon: '🗂', name: 'Templates' },
@@ -344,27 +345,17 @@ function Templates({ list, onChange }: { list: EventTemplate[]; onChange: (t: Ev
   );
 }
 
-// ---- Field maps ---------------------------------------------------------------------------------
+// ---- Field layouts ------------------------------------------------------------------------------
 
 function FieldMaps() {
-  const [style, setStyle] = useState<MapStyle>('grid');
   return (
     <div className="lib-panel">
-      <p className="muted">NXL 2026 layout maps. Under any layout, ⋯ › Field photo › NXL map puts one exactly on the field.</p>
-      <div className="seg-row" role="tablist">
-        <button className={'btn seg' + (style === 'grid' ? ' on' : '')} onClick={() => setStyle('grid')}>With grid</button>
-        <button className={'btn seg' + (style === 'clean' ? ' on' : '')} onClick={() => setStyle('clean')}>Clean</button>
-      </div>
-      <div className="map-pick">
-        {NXL_2026.map((m) => (
-          <div key={m.id} className="map-card">
-            <img src={mapUrl(m, style)} alt={m.name} loading="lazy" />
-            <b>{m.name}</b>
-            <span className="muted small">{m.place} · {m.dates}</span>
-            <a className="btn" href={mapUrl(m, style)} download={`NXL ${m.name} 2026${style === 'clean' ? ' (clean)' : ''}.jpg`}>Save picture</a>
-          </div>
-        ))}
-      </div>
+      <h3 className="lib-h">🗺 NXL layouts</h3>
+      <p className="muted small">Under any layout in Build or the Sandbox, ⋯ › Field photo › NXL layouts puts one exactly on the field.</p>
+      <NxlLayouts library />
+      <h3 className="lib-h">📁 Saved fields</h3>
+      <p className="muted small">Photos uploaded and set under a layout, kept by the layout's name with where they sat. They stay here after the layout deletes its underlay.</p>
+      <SavedFields library />
     </div>
   );
 }
