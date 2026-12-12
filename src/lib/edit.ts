@@ -42,7 +42,7 @@ export const CORNER_TUCK = 0.25;
  * Bunkers whose snap corners Goldy set at a different tuck (ft, along the length then across it).
  * Mini wall (Dec 12): 1 in in from the drawn ends, 2 in in from the drawn sides, to meet the 3D wall.
  */
-const CORNER_TUCK_BY_ID: Record<string, [number, number]> = { miniwall: [2 / 12, 3 / 12] };
+const CORNER_TUCK_BY_ID: Record<string, [number, number]> = { miniwall: [2 / 12, 3 / 12], giantwedge: [4 / 12, 4 / 12] };
 /**
  * Cakes have a front (corner 2) and a back (corners 1 to 3, lined up by its middle). Each cake's snap
  * points were walked in by Goldy on the zoomed grid (Dec 12), in feet, in the cake's own frame:
