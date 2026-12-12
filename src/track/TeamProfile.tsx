@@ -321,7 +321,7 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
                     {p.number ? <b>#{p.number} </b> : null}
                     {p.name || 'Unnamed'}
                   </div>
-                  <div className="muted small">{[p.position, p.hand ? (p.hand === 'L' ? 'Lefty' : 'Righty') : ''].filter(Boolean).join(' · ')}</div>
+                  <div className="muted small">{p.position}</div>
                 </div>
                 {(file.players?.[norm(p.name)]?.notes.length ?? 0) > 0 && <span className="tp-card-notes">📝 {file.players![norm(p.name)].notes.length}</span>}
               </button>
@@ -514,7 +514,7 @@ function PlayerPage({ p, team, teamPhoto, notes, me, editable, onNotes, onTeam, 
         <Avatar p={p} size={84} />
         <div className="tp-hero-text">
           <h2>{p.number ? `#${p.number} ` : ''}{p.name}</h2>
-          <div className="muted">{[p.position, p.hand ? (p.hand === 'L' ? 'Shoots left' : 'Shoots right') : ''].filter(Boolean).join(' · ') || 'No position yet'}</div>
+          <div className="muted">{p.position || 'No position yet'}</div>
           <div className="row gap-s wrap tp-seen">
             <button className="btn" onClick={onTeam}>
               <TeamBadge name={team.name} size={26} photo={teamPhoto} /> {team.name}

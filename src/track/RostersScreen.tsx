@@ -13,7 +13,7 @@ import './track.css';
 import './rosters.css';
 import { ScheduleEditor, SchedulePasteSheet, newGame } from './ScheduleView';
 import { Avatar, TeamBadge, norm } from './badges';
-import { HandPicker, People, PhotoButton, PlayerSheet, PositionPicker } from './rosterParts';
+import { People, PhotoButton, PlayerSheet, PositionPicker } from './rosterParts';
 
 /**
  * Build › Rosters. Coaches set up every team before the tournament (divisions can have any number of teams), so nobody
@@ -495,7 +495,6 @@ function PlayerRow({ p, onChange, onMore }: { p: Player; onChange: (p: Player) =
       <input className="ro-num" inputMode="numeric" value={p.number} placeholder="#" onChange={(e) => onChange({ ...p, number: e.target.value })} aria-label="Number" />
       <input className="ro-pname" value={p.name} placeholder="Player name" onChange={(e) => onChange({ ...p, name: e.target.value })} autoFocus={!p.name} />
       <PositionPicker value={p.position} onChange={(position) => onChange({ ...p, position })} />
-      <HandPicker value={p.hand} onChange={(hand) => onChange({ ...p, hand })} />
       <button className={'btn ro-more' + (p.notes ? ' has-note' : '')} onClick={onMore} aria-label="Notes, photo and more" title={p.notes || 'Notes, photo, delete'}>
         {p.notes ? '📝' : '⋯'}
       </button>

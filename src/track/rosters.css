@@ -17,7 +17,6 @@
 .ro-chip.on { border-color: var(--sel-blue); color: var(--text); background: color-mix(in srgb, var(--sel-blue) 24%, var(--panel)); box-shadow: 0 0 8px #3fa2ff55; }
 .ro-chip.sunday:not(.on) { border-style: dashed; }
 .ro-chip.dim:not(.on) { opacity: 0.45; }
-.ro-chip.hand { min-width: 44px; }
 .ro-chip.small-chip { min-height: 28px; font-size: 13px; padding: 0 8px; }
 
 .ro-badge { display: inline-grid; place-items: center; border-radius: 12px; color: #fff; font-weight: 900; letter-spacing: 0.5px; flex: none; box-shadow: inset 0 1px 0 #ffffff40; }

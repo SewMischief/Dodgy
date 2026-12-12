@@ -64,18 +64,6 @@ export function PositionPicker({ value, onChange }: { value?: string; onChange: 
   );
 }
 
-export function HandPicker({ value, onChange }: { value?: 'L' | 'R'; onChange: (v?: 'L' | 'R') => void }) {
-  return (
-    <span className="ro-pos" aria-label="Shooting hand">
-      {(['L', 'R'] as const).map((h) => (
-        <button key={h} className={'ro-chip hand' + (value === h ? ' on' : '')} onClick={() => onChange(value === h ? undefined : h)}>
-          {h}
-        </button>
-      ))}
-    </span>
-  );
-}
-
 /** Edits one player. The name is saved when you leave the box (notes follow players by name). Delete sits apart, at the bottom. */
 export function PlayerSheet({ player: p, onChange, onDelete, onClose }: { player: Player; onChange: (p: Player) => void; onDelete: () => void; onClose: () => void }) {
   const [name, setName] = useState(p.name);
@@ -97,8 +85,6 @@ export function PlayerSheet({ player: p, onChange, onDelete, onClose }: { player
       <input className="text-input" value={p.display ?? ''} placeholder={iconName(name)} onChange={(e) => onChange({ ...p, display: e.target.value.trim() ? e.target.value : undefined })} />
       <label className="field-label">Position</label>
       <PositionPicker value={p.position} onChange={(position) => onChange({ ...p, position })} />
-      <label className="field-label">Shooting hand</label>
-      <HandPicker value={p.hand} onChange={(hand) => onChange({ ...p, hand })} />
       <label className="field-label">Roster note</label>
       <textarea className="text-input" rows={2} value={p.notes ?? ''} placeholder="One line that shows on the roster" onChange={(e) => onChange({ ...p, notes: e.target.value })} />
       <div className="sheet-actions">
