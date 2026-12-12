@@ -64,18 +64,18 @@ function dynastyHurricanes(): Point {
     move(0, 1, 'B', RAFFIELD, [146.8, 74, 135, 40, 125, 26]),
     move(0, 1, 'B', BELL, [146.8, 67, 130, 55, 118, 52]),
     move(0, 1, 'B', UNK, [146.8, 60, 136, 62]),
-    move(0, 1, 'B', DYER, [146.8, 53, 132, 88, 114, 98]),
-    move(0, 1, 'B', BRINKMAN, [146.8, 46, 128, 92, 106, 98]),
+    move(0, 1, 'B', DYER, [146.8, 53, 128, 92, 106, 98]),
+    move(0, 1, 'B', BRINKMAN, [146.8, 46, 132, 88, 114, 98]),
     aim(0, 1, 'B', UNK, 136, 62, 40, 98),
-    // Urena pops the top from the snake and shoots Brinkman.
-    out(0, 2, 'B', BRINKMAN, 106, 98, URENA),
+    // Urena pops the top from Snake 4 and shoots Brinkman in their Snake 3 (Goldy, from the video).
+    out(0, 2, 'B', BRINKMAN, 114, 98, URENA),
     // Urena comes past the 50, kills Bell (#20) at the tower, then Raffield on the D side.
     move(1, 1, 'A', URENA, [44, 98, 60, 98, 74, 97, 84, 97]),
     out(1, 2, 'B', RAFFIELD, 125, 26, URENA),
     out(1, 2, 'B', BELL, 118, 52, URENA),
     // Urena runs Dyer down in the snake; the commentators credit him with all five.
-    move(2, 1, 'A', URENA, [84, 97, 100, 96, 112, 96]),
-    out(2, 1, 'B', DYER, 114, 98, URENA),
+    move(2, 1, 'A', URENA, [84, 97, 96, 96, 104, 96]),
+    out(2, 1, 'B', DYER, 106, 98, URENA),
     out(2, 1, 'B', UNK, 136, 62, URENA),
   ]);
 }
