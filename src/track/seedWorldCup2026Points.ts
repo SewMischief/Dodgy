@@ -64,12 +64,13 @@ function point(id: string, lineupA: string[], lineupB: string[], beats: Point['b
  * Named spots on a team's own half, drawn as if that team starts on the left. Each is just behind its bunker
  * (toward the team's own back line). "their X" is the same bunker on the other half, on the side toward the 50.
  * Numbering (Goldy): only real bunkers count, not the snake beams or the baby Dorito, from the back toward the 50.
- * Snake 1 is the temple, 2 the brick behind the clover, 3 the mini wall (the clover is just the clover); D1, D2, and D3 are the Doritos.
+ * Snake 1 is the temple, 2 the brick behind the clover, 3 the mini wall (the clover is just the clover).
+ * On this layout the broadcast counts the baby Dorito: D1, D2 (baby), D3, and D4 (Goldy).
  * Snake 4 is the other team's Snake 3 seen from this side (Goldy), and Snake 5 their Snake 2. The snake insert
- * (the back corner temple) is a best guess. Doritos work the same way: D4 and D5 are their D3 and D2.
+ * (the back corner temple) is a best guess. Doritos work the same way: D5 and D6 are their D4 and D3.
  */
 const SPOT: Record<string, [number, number]> = {
-  D1: [22, 23], D2: [47, 14], D3: [63, 14], D4: [81, 14], D5: [97, 14], babyD: [35, 18.5],
+  D1: [22, 23], D2: [35, 18.5], D3: [47, 14], D4: [63, 14], D5: [81, 14], D6: [97, 14],
   can: [9, 35], aloha: [29, 50], tower: [48, 29], bc: [8.5, 60], miniwall: [37.5, 70], wedge: [56.5, 75.5], insert: [9, 81],
   S1: [19, 97.5], S2: [35.5, 103], clover: [51, 103.5], 'clover outside': [54, 108.5], S3: [66.5, 101.5], 'S3 outside': [69.5, 106.5], S4: [77.5, 101.5], S5: [108.5, 103],
   dbrick: [71.5, 42], mbrick: [71.5, 67],
@@ -332,11 +333,11 @@ function xFactorJungleCatsRest(): Point[] {
 
   // Point 3: McGowan comes in and goes up the middle to the center wedge, then the big brick. Oller is shot filling from
   // the insert, Smith at the back of Snake 3. Tiner (D3) is out and Stephens backfills. The commentary has Bayless walking
-  // D2, D3, D4, but X Factor's box was Ninios #3, Bernacchia #21, Jackson #12, #15, and #22 (Goldy), so the walker is #15 for now.
-  l = new Logger([NINIOS, BILLY, JACKSON, XF15.id, XF22.id], [MCGOWAN, OLLER, TINER, STEPHENS, SMITH]);
-  l.go(0, 1, XF15.id, 'D2').note(0, 1, XF15.id, 'Commentary says Bayless').go(0, 1, MCGOWAN, 'wedge').go(0, 1, OLLER, 'insert').go(0, 1, TINER, 'D3').go(0, 1, STEPHENS, 'D2').go(0, 1, SMITH, 'S3')
+  // D2, D3, D4. X Factor's box was Ninios #3, Bernacchia #21, Jackson #12, #15, and Bayless #22 (Goldy).
+  l = new Logger([NINIOS, BILLY, JACKSON, XF15.id, BAYLESS], [MCGOWAN, OLLER, TINER, STEPHENS, SMITH]);
+  l.go(0, 1, BAYLESS, 'D2').go(0, 1, MCGOWAN, 'wedge').go(0, 1, OLLER, 'insert').go(0, 1, TINER, 'D3').go(0, 1, STEPHENS, 'D2').go(0, 1, SMITH, 'S3')
     .go(0, 2, OLLER, 'S1').out(0, 2, OLLER).out(0, 2, SMITH)
-    .go(1, 1, MCGOWAN, 'mbrick').go(1, 1, XF15.id, 'D3').out(1, 1, TINER).go(1, 2, STEPHENS, 'D1').go(1, 2, XF15.id, 'D4')
+    .go(1, 1, MCGOWAN, 'mbrick').go(1, 1, BAYLESS, 'D3').out(1, 1, TINER).go(1, 2, STEPHENS, 'D1').go(1, 2, BAYLESS, 'D4')
     .out(2, 1, MCGOWAN).out(2, 2, STEPHENS);
   add(3, l, [2, 2, 2]);
 
@@ -395,18 +396,17 @@ const LABEL = 'Wild card, set 1 (from the broadcast)';
 /** Adds the two broadcast matches once. A copy someone already added points to is left alone. */
 const JC32 = { id: UNKNOWN('junglecats', 1), number: '32', name: 'Unknown' };
 const XF15 = { id: 'wc26-xfactor-n15', number: '15', name: 'Unknown' };
-const XF22 = { id: 'wc26-xfactor-n22', number: '22', name: 'Unknown' };
 
 export async function seedWorldCup2026Points(): Promise<void> {
-  // Jersey numbers Goldy read off the video (Dec 12): Drew Bell wore #20 and Kaito Warner #53; X Factor's Ninios #3, Bernacchia #21, and Jackson #12. Numbers typed in already are kept.
+  // Jersey numbers Goldy read off the video (Dec 12): Drew Bell wore #20 and Kaito Warner #53; X Factor's Ninios #3, Bernacchia #21, Jackson #12, and Bayless #22. Numbers typed in already are kept.
   const tour = (await loadTournaments()).find((t) => t.id === WC26_TOUR_ID);
   if (tour) {
     const teams = tour.teams.map((t) => {
       if (t.id === 'wc26-junglecats' && !t.players.some((p) => p.id === JC32.id)) return { ...t, players: [...t.players, JC32] };
       if (t.id === 'wc26-xfactor') {
-        const num: Record<string, string> = { [P('xfactor', 9)]: '3', [P('xfactor', 2)]: '21', [P('xfactor', 6)]: '12' };
+        const num: Record<string, string> = { [P('xfactor', 9)]: '3', [P('xfactor', 2)]: '21', [P('xfactor', 6)]: '12', [P('xfactor', 1)]: '22' };
         const players = t.players.map((p) => (num[p.id] && !p.number ? { ...p, number: num[p.id] } : p));
-        return { ...t, players: [...players, ...[XF15, XF22].filter((n) => !players.some((p) => p.id === n.id))] };
+        return { ...t, players: players.some((p) => p.id === XF15.id) ? players : [...players, XF15] };
       }
       if (t.id === 'wc26-hurricanes') {
         const num: Record<string, string> = { [P('hurricanes', 1)]: '20', [P('hurricanes', 8)]: '53' };
