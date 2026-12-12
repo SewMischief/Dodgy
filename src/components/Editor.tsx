@@ -5,7 +5,7 @@ import { deletePhoto, loadLayout, loadPhoto, newId, readPhotoFile, saveLayout, s
 import PhotoLineUp, { exactBackdrop, fittedBackdrop } from './PhotoPanel';
 import { cropNxlMap, isNxlMap, picUrl, readMap, saveFieldPic, type FieldPic } from '../lib/fieldMaps';
 import { NxlLayouts, SavedFields } from './FieldPics';
-import { ORIENTATION_LABEL, PALETTES, displayName, palette, footprintRadius, typeById } from '../lib/library';
+import { canFlipOver, ORIENTATION_LABEL, PALETTES, displayName, palette, footprintRadius, typeById } from '../lib/library';
 import { duplicateBunker, freeSpot, makeBunker, nextStop, normRot, removeBunker, turnRule, updateBunker } from '../lib/edit';
 import { dataUrlToFile, layoutFile, layoutToCode, safeFileName, shareFiles, shareLayoutFile } from '../lib/share';
 import { LAYERS, formatDates, layerInfo, layerShown, marksOf, pathToMark, shows } from '../lib/marks';
@@ -65,6 +65,9 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   // Plan: naming bunkers (bunker names are a layer, like lanes and breakouts).
   const [naming, setNaming] = useState(false);
   const [selected, setSelected] = useState<Selection>(null);
+  // The rare giant wedge Flip 180° stays hidden behind ⋯ until asked for, per bunker selection.
+  const [showFlip, setShowFlip] = useState(false);
+  useEffect(() => setShowFlip(false), [selected]);
   const [mode, setMode] = useState<'edit' | 'zone' | 'mark'>('edit');
   const [zoneKind, setZoneKind] = useState<'zone' | 'dead'>('zone');
   const [sight, setSight] = useState<{ x: number; y: number } | null>(null);
@@ -702,6 +705,14 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               <div className="row gap-s wrap">
                 <BunkerIcon t={selType} o={selBunker.orientation} size={36} byType={settings.colorByType} />
                 <strong>{selType.name}</strong>
+                {/* Rare (Goldy): a lying giant wedge can be flipped over. Tucked behind ⋯ so it's not normally seen. */}
+                {canFlipOver(selType, selBunker.orientation) && (
+                  showFlip ? (
+                    <button className={'btn seg' + (selBunker.over ? ' on' : '')} onClick={() => onBunkerChange(selBunker.id, { over: !selBunker.over }, true)}>Flip 180°</button>
+                  ) : (
+                    <button className="btn" aria-label="More options" onClick={() => setShowFlip(true)}>⋯</button>
+                  )
+                )}
                 <span className="spacer" />
                 <button className="btn set-btn" onClick={() => setBunker(selBunker.id, true)}>✓ Set</button>
                 {selType.orientations.length > 1 &&

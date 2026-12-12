@@ -9,7 +9,7 @@ import type { Backdrop, BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Setti
 import { LAYERS, layerInfo, layerShown, marksOf, shows } from '../lib/marks';
 import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
 import { palette, footprint, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, typeById } from '../lib/library';
-import { clampToField, magnetSnap, normRot, turnRule, turnTo } from '../lib/edit';
+import { clampToField, magnetSnap, normRot, touchNeighbor, turnRule, turnTo } from '../lib/edit';
 import { drawTurnHandle, hitTurnHandle, turnHandle } from './turnHandle';
 
 Konva.hitOnDragEnabled = true;
@@ -84,6 +84,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
   const selectBunker = useCallback((id: string) => propsRef.current.onSelect({ kind: 'bunker', id }), []);
   const selectMark = useCallback((id: string) => propsRef.current.onSelect({ kind: 'mark', id }), []);
   const moveMark = useCallback((id: string, pts: number[], final: boolean) => propsRef.current.onMarkMove?.(id, pts, final), []);
+  const touchBunker = useCallback((b: PlacedBunker, x: number, y: number) => touchNeighbor(b, x, y, propsRef.current.layout, propsRef.current.library), []);
   const changeBunker = useCallback((id: string, patch: Partial<PlacedBunker>, final: boolean) => propsRef.current.onBunkerChange(id, patch, final), []);
   const { layout, library, settings, selected, mode } = props;
   // Snap on: 30 degree steps (snake beams: free, settling on 15 degree lines). Snap off: exact. Set snake beams add a stop.
@@ -197,6 +198,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
       let x = move.bx + fx - move.fx;
       let y = move.by + fy - move.fy;
       if (b && p.settings.snap) [x, y] = magnetSnap(x, y, t, b.orientation, b.rot, b.flip, p.settings.snapStep);
+      if (b && p.settings.snap) [x, y] = touchNeighbor(b, x, y, p.layout, p.library);
       [x, y] = clampToField(x, y);
       move.x = x;
       move.y = y;
@@ -541,6 +543,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                   paint={paintKey}
                   editable={mode === 'edit' && !props.locked}
                   tappable={!!props.tapBunkers}
+                  touch={touchBunker}
                   isTwin={b.id === twinOfSelected && settings.mirror}
                   selected={selected?.kind === 'bunker' && selected.id === b.id}
                   onSelect={selectBunker}
@@ -938,6 +941,7 @@ const BunkerShape = memo(function BunkerShape({
   selected,
   onSelect: selectId,
   onChange: changeId,
+  touch,
 }: {
   b: PlacedBunker;
   t: BunkerType;
@@ -953,6 +957,8 @@ const BunkerShape = memo(function BunkerShape({
   selected?: boolean;
   onSelect: (id: string) => void;
   onChange: (id: string, patch: Partial<PlacedBunker>, final: boolean) => void;
+  /** Snap: lets a snake beam slide over to touch a close neighbor. Stable callback. */
+  touch?: (b: PlacedBunker, x: number, y: number) => [number, number];
 }) {
   const onSelect = () => selectId(b.id);
   const onChange = (patch: Partial<PlacedBunker>, final: boolean) => changeId(b.id, patch, final);
@@ -971,6 +977,7 @@ const BunkerShape = memo(function BunkerShape({
     let x = n.x();
     let y = n.y();
     if (snapStep) [x, y] = magnetSnap(x, y, t, b.orientation, b.rot, b.flip, snapStep);
+    if (snapStep && touch) [x, y] = touch(b, x, y);
     [x, y] = clampToField(x, y);
     n.position({ x, y });
     onChange({ x, y }, final);
