@@ -1857,7 +1857,6 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           onDeleteRep={deleteRep}
           onStop={stopPlay}
           onArrange={() => setArranging(true)}
-          style={at(spots.panel)}
         />
       )}
       {playing && arranging && <ArrangeControls spots={spots} onChange={setSpots} onDone={() => setArranging(false)} />}

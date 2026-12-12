@@ -533,7 +533,7 @@ html:not([data-look='standard']) .hwheel-drum {
 .section-tag.walk { background: var(--accent-2); }
 
 /* ---------- Selected things get a soft blue glow (Goldy, Dec 11) ---------- */
-.on:not(.rk-star):not(.mic):not(.howto-dot):not(.dim-btn):not(.rail-item):not(.wc-tile):not(.dim-opt),
+.on:not(.rk-star):not(.mic):not(.howto-dot):not(.dim-btn):not(.rail-item):not(.wc-tile):not(.dim-opt):not(.pc-s):not(.pc-ib),
 .on-accent,
 [aria-selected='true'],
 .theme-choice.on {
@@ -943,23 +943,34 @@ html .v3-top .guide-q { font-size: 26px; }
 @media (max-width: 900px) { .sb-grid, .sb-starts { grid-template-columns: 1fr 1fr; } .sb-side { width: 200px; } }
 
 /* ---------- Sandbox play mode (3D Walk): player, lanes from here, breakout drill ---------- */
-.play-panel {
-  position: absolute; left: 14px; top: calc(var(--safe-top) + 74px); display: grid; gap: 8px; width: 320px;
-  background: #0b1d2acc; color: #fff; padding: 10px 12px; border-radius: 16px; border: 1px solid #ffffff30;
-}
-.play-head { display: flex; align-items: center; justify-content: space-between; font-size: 16px; }
+.play-panel { display: grid; gap: 8px; width: 296px; padding: 2px 2px 4px; font-size: 14px; }
+.play-card .fc-body { padding: 0 10px 10px; }
+.pc-top { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; }
+.pc-i { width: 18px; height: 18px; flex: none; }
+.pc-seg { display: inline-flex; background: var(--panel-2); border-radius: 10px; padding: 2px; }
+.pc-seg.pc-wide { display: flex; }
+.pc-wide .pc-s { flex: 1; }
+.pc-s { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font: 600 14px var(--font, system-ui); }
+.pc-s.on { background: var(--panel); color: var(--text); font-weight: 700; box-shadow: 0 1px 3px #00000024; }
+.pc-ib { width: 38px; height: 38px; border-radius: 999px; border: 0; background: var(--panel-2); color: var(--text); display: grid; place-items: center; flex: none; }
+.pc-ib.on { background: var(--text); color: #f4c400; }
+.pc-arrange { margin-left: auto; background: transparent; color: var(--muted); }
+.pc-arrange + .pc-stop { margin-left: 0; }
+.pc-stop { margin-left: auto; background: transparent; color: var(--muted); }
+.pc-ib:active, .pc-s:active, .pc-go:active { transform: scale(.97); }
+.pc-go { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; border: 0; border-radius: 12px; background: var(--text); color: var(--panel); font: 700 15px var(--font, system-ui); }
+.pc-note { font: 600 13px var(--font, system-ui); color: var(--muted); font-variant-numeric: tabular-nums; }
 .play-note { display: grid; gap: 6px; font-size: 14px; line-height: 1.35; }
 .play-note .btn { justify-self: start; }
-.drill-btn { min-height: 48px; font-size: 16px; }
-.play-reps { display: grid; gap: 4px; border-top: 1px solid #ffffff25; padding-top: 8px; }
-.play-reps-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 800; color: #ffffffcc; }
-.play-rep { display: flex; align-items: stretch; border-radius: 10px; background: #ffffff12; }
-.play-rep.on { box-shadow: 0 0 0 1px #5cb8ff, 0 0 10px #5cb8ff88; }
-.play-rep-pick { flex: 1; display: flex; gap: 10px; align-items: center; background: none; border: 0; color: #fff; padding: 8px 10px; text-align: left; font: inherit; font-size: 14px; min-height: 40px; }
+.play-reps { display: grid; gap: 4px; border-top: 1px solid var(--line); padding-top: 8px; }
+.play-reps-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 800; color: var(--muted); }
+.play-rep { display: flex; align-items: stretch; border-radius: 10px; background: var(--panel-2); }
+.play-rep.on { box-shadow: 0 0 0 1px #2a8ad8, 0 0 8px #2a8ad866; }
+.play-rep-pick { flex: 1; display: flex; gap: 10px; align-items: center; background: none; border: 0; color: var(--text); padding: 8px 10px; text-align: left; font: inherit; font-size: 14px; min-height: 40px; }
 .play-rep-pick b { font-variant-numeric: tabular-nums; min-width: 62px; }
-.play-rep-pick b.best { color: #ffd84a; }
-.play-rep-pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px; color: #ffffffcc; }
-.play-rep-x { background: none; border: 0; color: #ffffff99; padding: 0 12px; font-size: 14px; }
+.play-rep-pick b.best { color: #c48a00; }
+.play-rep-pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px; color: var(--muted); }
+.play-rep-x { background: none; border: 0; color: var(--muted); padding: 0 12px; font-size: 14px; }
 .play-btns { position: absolute; left: 206px; bottom: calc(var(--safe-bottom) + 28px); display: grid; gap: 12px; }
 .play-act {
   width: 84px; height: 78px; border-radius: 20px; border: 2px solid #ffffffaa; background: #0b1d2ae6; color: #fff;
@@ -1176,7 +1187,6 @@ html.phone .view3d.playing .minimap:not(.placed) { bottom: calc(var(--safe-botto
 @media (orientation: landscape) {
   html.phone .view3d .minimap:not(.placed) { left: auto; right: 12px; top: calc(var(--safe-top) + 94px); bottom: auto; }
   html.phone .view3d .shoot-btn { right: 16px; bottom: calc(var(--safe-bottom) + 14px); }
-  html.phone .play-panel { max-height: calc(100% - var(--safe-top) - 84px); overflow-y: auto; }
 }
 /* Phone Home: the theme squares drop to their own line instead of running off the edge; room at the bottom for Safari's bar. */
 html.phone .menu-head { flex-wrap: wrap; row-gap: 10px; }
@@ -1189,7 +1199,8 @@ html.phone .v3-top { gap: 8px; }
 html.phone .v3-top .btn { min-height: 44px; padding: 0 12px; font-size: 15px; }
 html.phone .v3-top .home-btn, html.phone .v3-top .guide-btn, html.phone .v3-top .corner-sq { width: 48px; height: 48px; min-width: 48px; min-height: 48px; padding: 0; }
 @media (orientation: portrait) {
-  html.phone .v3-layers, html.phone .play-panel { top: calc(var(--safe-top) + 122px); }
+  html.phone .v3-layers { top: calc(var(--safe-top) + 122px); }
+  html.phone .fc-zone.z-play { top: calc(var(--safe-top) + 122px); }
 }
 /* Phone 3D walk, sideways: the Layers list goes into two columns so it stays clear of the joystick. */
 @media (orientation: landscape) {

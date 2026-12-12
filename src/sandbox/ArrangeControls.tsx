@@ -5,13 +5,12 @@ type Spot = { x: number; y: number };
 export type ControlSpots = Partial<Record<Key, Spot>>;
 const KEY = 'dodgy.playControls.v1';
 
-type Key = 'stick' | 'shoot' | 'minimap' | 'panel';
+type Key = 'stick' | 'shoot' | 'minimap';
 /** Everything Arrange can move (Goldy: "anything moveable gets the glow"). The lean buttons ride along with the stick. */
 const PARTS: Array<{ key: Key; sel: string; label: string }> = [
   { key: 'stick', sel: '.stick', label: 'Move stick' },
   { key: 'shoot', sel: '.shoot-btn', label: 'Shoot' },
   { key: 'minimap', sel: '.minimap', label: 'Minimap' },
-  { key: 'panel', sel: '.play-panel', label: 'Play menu' },
 ];
 
 export function loadSpots(): ControlSpots {
