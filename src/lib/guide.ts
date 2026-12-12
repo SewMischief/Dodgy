@@ -85,7 +85,7 @@ const UNDO: GuideSpot = { find: ['btn:↶ Undo', '[aria-label="Undo"]'], name: '
 // 3D pieces.
 const V3: GuideSpot[] = [
   { find: '.view3d-canvas canvas', name: 'The 3D view', text: 'Drag to look around. Pinch to zoom in.' },
-  { find: '.minimap', name: 'Little map', text: 'Tap a spot to jump there. The arrow shows where you’re looking.' },
+  { find: '.minimap', name: 'Little map', text: 'Tap a spot to jump there. The blue drop points where you’re looking.' },
   { find: '.stick', name: 'Move stick', text: 'Push to walk. A small push creeps, a full push runs.' },
   { find: '.hwheel', name: 'Height wheel', text: 'Flick up or down to change eye height: prone, standing, 20 ft, 50 ft.' },
   { find: 'btn:Bird', name: 'Bird’s-eye', text: 'Looks straight down at the whole field.' },
