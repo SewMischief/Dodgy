@@ -63,8 +63,8 @@ export default function ArrangeControls({ spots, onChange, onDone }: { spots: Co
     <div ref={layer} className="arrange-layer">
       <div className="arrange-bar">
         <span>Drag anything that glows to a new spot</span>
-        <button className="btn small" onClick={() => onChange({})}>↺ Reset</button>
-        <button className="btn primary small" onClick={onDone}>Done</button>
+        <button className="btn small" onClick={() => onChange({})}>↺ Reset to default</button>
+        <button className="btn primary small" onClick={onDone}>Set</button>
       </div>
       {PARTS.map((p) => {
         const r = rects[p.key];
