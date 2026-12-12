@@ -6,8 +6,7 @@ import { WC26_LAYOUT_ID, WC26_TOUR_ID } from './seedWorldCup2026';
  * Both early Sunday wild card matches (set 1) at the 2026 World Cup, logged from the
  * MLPB broadcast commentary (Goldy, Dec 12). Spots are approximate. Players the commentators never
  * named are "Unknown": their ids aren't on the roster, so Track shows them as Unknown. The Jungle Cat who
- * traded with Guest wore #32 (Goldy, from the video), so he's on the roster as "Unknown" #32 until
- * someone knows his name (Build › Rosters).
+ * traded with Guest wore #32, which is Tiner (Goldy, from the video).
  */
 
 type Ev = Omit<TrackEvent, 'id'>;
@@ -170,18 +169,18 @@ function dynastyHurricanes(): Point {
 
 function xFactorJungleCats(): Point {
   const KOVAR = P('xfactor', 7), GUEST = P('xfactor', 5), DANNER = P('xfactor', 4), NINIOS = P('xfactor', 9), BERNACCHIA = P('xfactor', 2);
-  const DIPOLITO = P('junglecats', 2), UNK1 = UNKNOWN('junglecats', 1), UNK2 = UNKNOWN('junglecats', 2), OLLER = P('junglecats', 4), SMITH = P('junglecats', 8);
-  return point('wc26-bc-xf-p1', [KOVAR, GUEST, DANNER, NINIOS, BERNACCHIA], [DIPOLITO, UNK1, UNK2, OLLER, SMITH], [2, 2, 2], [
+  const DIPOLITO = P('junglecats', 2), TINER = P('junglecats', 10), UNK2 = UNKNOWN('junglecats', 2), OLLER = P('junglecats', 4), SMITH = P('junglecats', 8);
+  return point('wc26-bc-xf-p1', [KOVAR, GUEST, DANNER, NINIOS, BERNACCHIA], [DIPOLITO, TINER, UNK2, OLLER, SMITH], [2, 2, 2], [
     // X Factor started on the left and the Jungle Cats on the right (Goldy, from the video).
     // Breakout: Bernacchia to Snake 4 with Kovar and Ninios behind him, Guest launches up to the middle brick, Danner back center.
-    // Jungle Cats: Dipolito Dorito side, #32 in the middle, an unnamed back player, Oller and Smith snake side.
+    // Jungle Cats: Dipolito Dorito side, Tiner (#32) in the middle, an unnamed back player, Oller and Smith snake side.
     move(0, 1, 'A', KOVAR, [3.2, 46, 16, 92, 51, 103.5]),
     move(0, 1, 'A', GUEST, [3.2, 53, 30, 62, 55, 64, 71.5, 67]),
     move(0, 1, 'A', DANNER, [3.2, 60, 8.5, 60]),
     move(0, 1, 'A', NINIOS, [3.2, 67, 16, 92, 35.5, 103]),
     move(0, 1, 'A', BERNACCHIA, [3.2, 74, 20, 94, 52, 106, 66.5, 101.5]),
     move(0, 1, 'B', DIPOLITO, [146.8, 74, 138, 34, 130, 24]),
-    move(0, 1, 'B', UNK1, [146.8, 67, 134, 52, 123, 50]),
+    move(0, 1, 'B', TINER, [146.8, 67, 134, 52, 123, 50]),
     move(0, 1, 'B', UNK2, [146.8, 60, 141.5, 60]),
     move(0, 1, 'B', OLLER, [146.8, 53, 134, 92, 99, 103.5]),
     move(0, 1, 'B', SMITH, [146.8, 46, 130, 94, 98, 106, 83.5, 101.5]),
@@ -191,12 +190,12 @@ function xFactorJungleCats(): Point {
     out(0, 2, 'B', SMITH, 83.5, 101.5, GUEST),
     // A kill from the Aloha tower takes Dipolito (shooter not named).
     out(1, 1, 'B', DIPOLITO, 130, 24),
-    // #32 counters up the middle at Guest; Guest comes around the other way and they trade. The back player shifts to the Dorito side (Goldy's best guess).
-    move(1, 2, 'B', UNK1, [123, 50, 104, 58, 88, 62]),
+    // Tiner (#32) counters up the middle at Guest; Guest comes around the other way and they trade. The back player shifts to the Dorito side (Goldy's best guess).
+    move(1, 2, 'B', TINER, [123, 50, 104, 58, 88, 62]),
     move(1, 2, 'A', GUEST, [71.5, 67, 72, 61, 76, 61]),
     move(1, 2, 'B', UNK2, [141.5, 60, 140, 46, 141.5, 35]),
-    out(1, 2, 'B', UNK1, 88, 62, GUEST),
-    out(1, 2, 'A', GUEST, 76, 61, UNK1),
+    out(1, 2, 'B', TINER, 88, 62, GUEST),
+    out(1, 2, 'A', GUEST, 76, 61, TINER),
     // Bernacchia runs the snake, shoots Oller, then hits the back player, now Dorito side, cross-field (Goldy, from the video).
     move(2, 1, 'A', BERNACCHIA, [66.5, 101.5, 72, 106, 88, 104, 95, 104]),
     out(2, 1, 'B', OLLER, 99, 103.5, BERNACCHIA),
@@ -315,8 +314,8 @@ const xfSide = (n: number) => (n % 2 ? 'left' : 'right');
 function xFactorJungleCatsRest(): Point[] {
   const BAYLESS = P('xfactor', 1), BILLY = P('xfactor', 2), DANNER = P('xfactor', 4), GUEST = P('xfactor', 5), JACKSON = P('xfactor', 6);
   const KOVAR = P('xfactor', 7), NINIOS = P('xfactor', 9), ROBERTS = P('xfactor', 10);
-  const MCGOWAN = P('junglecats', 3), OLLER = P('junglecats', 4), SMITH = P('junglecats', 8), STEPHENS = P('junglecats', 9), TINER = P('junglecats', 10);
-  // Unknown Jungle Cats start at 2: "unknown1" is #32 on the roster.
+  const DIPOLITO = P('junglecats', 2), MCGOWAN = P('junglecats', 3), OLLER = P('junglecats', 4), SMITH = P('junglecats', 8), STEPHENS = P('junglecats', 9), TINER = P('junglecats', 10);
+  // Unknown Jungle Cats start at 2: "unknown1" was #32 (now known to be Tiner).
   const ux = (i: number) => UNKNOWN('xfactor', i), uj = (i: number) => UNKNOWN('junglecats', i + 1);
   const pts: Point[] = [];
   const add = (n: number, l: Logger, beats: Point['beats']) => pts.push(point(`wc26-bc-xf-p${n}`, l.a, l.b, beats, l.evs, xfSide(n)));
@@ -367,15 +366,15 @@ function xFactorJungleCatsRest(): Point[] {
 
   // Point 6: Jackson shoots Dorito way and Danner snake way off the break. The Jungle Cats take a minor and lose one on the fill.
   // Danner goes up the middle, Ninios and Billy go down the snake, Ninios gets the inside kill, and Danner gets the last one.
-  // The Jungle Cats included #32, #7, and Stephens #22 (Goldy). Everyone was out by the end, so deaths are right, but who went
+  // The Jungle Cats included Tiner #32, Dipolito #7, and Stephens #22 (Goldy). Everyone was out by the end, so deaths are right, but who went
   // which way (and the other two) isn't known yet.
-  l = new Logger([JACKSON, DANNER, NINIOS, BILLY, ux(1)], [JC32.id, JC07.id, STEPHENS, uj(2), uj(3)]);
+  l = new Logger([JACKSON, DANNER, NINIOS, BILLY, ux(1)], [TINER, DIPOLITO, STEPHENS, uj(2), uj(3)]);
   l.go(0, 1, JACKSON, 'can').go(0, 1, DANNER, 'insert').look(0, 1, JACKSON, 'their D3').look(0, 1, DANNER, 'their S3')
-    .go(0, 1, STEPHENS, 'wedge').go(0, 1, JC32.id, 'D1')
-    .penalty(0, 2, uj(2), 'minor').out(0, 2, uj(2), undefined, 'Pulled on penalty').out(0, 2, uj(3)).out(0, 2, JC07.id)
+    .go(0, 1, STEPHENS, 'wedge').go(0, 1, TINER, 'D1')
+    .penalty(0, 2, uj(2), 'minor').out(0, 2, uj(2), undefined, 'Pulled on penalty').out(0, 2, uj(3)).out(0, 2, DIPOLITO)
     .go(1, 1, DANNER, 'wedge').go(1, 1, NINIOS, 'S3').go(1, 1, BILLY, 'S4')
     .go(2, 1, NINIOS, 'S5').out(2, 1, STEPHENS, NINIOS).note(2, 1, STEPHENS, 'Which Jungle Cat? Not known')
-    .out(2, 2, JC32.id, DANNER).note(2, 2, JC32.id, 'Which Jungle Cat? Not known');
+    .out(2, 2, TINER, DANNER).note(2, 2, TINER, 'Which Jungle Cat? Not known');
   add(6, l, [2, 2, 2]);
   return pts;
 }
@@ -407,13 +406,11 @@ const NUMBERS: Record<string, string> = {
   [P('dynasty', 2)]: '92', [P('dynasty', 12)]: '44', [P('dynasty', 8)]: '16', [P('dynasty', 11)]: '21',
   [P('hurricanes', 1)]: '20', [P('hurricanes', 8)]: '53',
   [P('xfactor', 9)]: '3', [P('xfactor', 2)]: '21', [P('xfactor', 6)]: '12', [P('xfactor', 1)]: '22', [P('xfactor', 7)]: '52', [P('xfactor', 4)]: '23',
-  [P('junglecats', 9)]: '22',
+  [P('junglecats', 9)]: '22', [P('junglecats', 10)]: '32', [P('junglecats', 2)]: '7', [P('junglecats', 4)]: '21',
 };
-const JC32 = { id: UNKNOWN('junglecats', 1), number: '32', name: 'Unknown' };
-const JC07 = { id: 'wc26-junglecats-n7', number: '7', name: 'Unknown' };
 const XF15 = { id: 'wc26-xfactor-n15', number: '15', name: 'Unknown' };
 /** Players seen in the video whose names aren't known yet. */
-const EXTRA: Record<string, Array<{ id: string; number: string; name: string }>> = { 'wc26-junglecats': [JC32, JC07], 'wc26-xfactor': [XF15] };
+const EXTRA: Record<string, Array<{ id: string; number: string; name: string }>> = { 'wc26-xfactor': [XF15] };
 
 export async function seedWorldCup2026Points(): Promise<void> {
   const tour = (await loadTournaments()).find((t) => t.id === WC26_TOUR_ID);
@@ -421,7 +418,8 @@ export async function seedWorldCup2026Points(): Promise<void> {
     const teams = tour.teams.map((t) => {
       const players = t.players.map((p) => (NUMBERS[p.id] && !p.number ? { ...p, number: NUMBERS[p.id] } : p));
       const extra = (EXTRA[t.id] ?? []).filter((n) => !players.some((p) => p.id === n.id));
-      return { ...t, players: [...players, ...extra] };
+      // PR 103 added #32 as "Unknown"; he's Tiner, so that placeholder goes.
+      return { ...t, players: [...players.filter((p) => p.id !== UNKNOWN('junglecats', 1)), ...extra] };
     });
     await saveTournament({ ...tour, teams, updatedAt: Date.now() });
   }
