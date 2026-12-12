@@ -110,6 +110,22 @@ export function clampToField(x: number, y: number): [number, number] {
   return [Math.min(FIELD_LENGTH, Math.max(0, x)), Math.min(FIELD_WIDTH, Math.max(0, y))];
 }
 
+/** How close a snap corner must be to a grid crossing to count as lined up (feet, about half an inch). */
+export const ALIGN_TOL = 0.05;
+
+/** The grid crossings a bunker's corners sit on exactly (for the green glow under a lined-up corner). */
+export function alignedCrossings(t: BunkerType, b: Pick<PlacedBunker, 'x' | 'y' | 'rot' | 'orientation' | 'flip'>, step: number): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  for (const [cx, cy] of cornerPoints(t, b.orientation, b.rot, b.flip)) {
+    const px = b.x + cx;
+    const py = b.y + cy;
+    const gx = snapValue(px, step);
+    const gy = snapValue(py, step);
+    if (Math.hypot(gx - px, gy - py) <= ALIGN_TOL) out.push([gx, gy]);
+  }
+  return out;
+}
+
 /**
  * NXL layouts are the same from both ends: the snake side stays on the same sideline, so the
  * layout mirrors across the center (50) line. The twin sits at the same distance from the

@@ -9,7 +9,7 @@ import type { Backdrop, BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Setti
 import { LAYERS, layerInfo, layerShown, marksOf, shows } from '../lib/marks';
 import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
 import { palette, footprint, wedgeBox, tiltShape, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, slopeBand, typeById } from '../lib/library';
-import { clampToField, magnetSnap, normRot, touchNeighbor, turnRule, turnTo } from '../lib/edit';
+import { alignedCrossings, clampToField, magnetSnap, normRot, touchNeighbor, turnRule, turnTo } from '../lib/edit';
 import { drawTurnHandle, hitTurnHandle, turnHandle } from './turnHandle';
 
 Konva.hitOnDragEnabled = true;
@@ -501,6 +501,11 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
           {props.sight && (
               <Group {...fieldGroupProps} clipX={0} clipY={0} clipWidth={FIELD_LENGTH} clipHeight={FIELD_WIDTH}>
               <SightShadows bunkers={layout.bunkers} library={library} viewer={props.sight} />
+            </Group>
+          )}
+          {mode === 'edit' && (
+            <Group {...fieldGroupProps} listening={false}>
+              <CornerGlows bunkers={layout.bunkers} library={library} />
             </Group>
           )}
           {/* Set bunkers can't be dragged: only tapped (in Build). */}
@@ -1023,7 +1028,7 @@ const BunkerShape = memo(function BunkerShape({
       ) : t.shape === 'triangle' && b.orientation === 'upright' ? (
         <SoftDorito pts={f.pts} fill={fill} stroke={stroke} strokeWidth={strokeWidth} shadow={shadow} />
       ) : (
-        <Line points={f.pts} closed fill={fill} stroke={stroke} strokeWidth={strokeWidth} lineJoin="round" hitStrokeWidth={3} {...shadow} />
+        <Line points={f.pts} closed fill={fill} stroke={stroke} strokeWidth={strokeWidth} lineJoin="round" hitStrokeWidth={3} opacity={t.shape === 'cylinder' && b.orientation === 'lying' ? 0 : 1} {...shadow} />
       )}
       {!colorByType && <TopCap t={t} b={b} cap={cap} />}
       {toon && <Shine f={f} />}
@@ -1070,6 +1075,37 @@ function TopCap({ t, b, cap }: { t: BunkerType; b: PlacedBunker; cap: string }) 
   if (t.shape === 'wing' || t.shape === 'giantwedge') return null;
   return <Line points={f.pts.map((v) => v * k)} closed fill={cap} lineJoin="round" listening={false} />;
 }
+
+/**
+ * A still green glow under each bunker corner that sits exactly on a grid crossing (Goldy, Dec 12): the
+ * tilted 2D drawing hides the exact corner, so this shows it's lined up. Drawn under the bunkers, no animation.
+ */
+const CornerGlows = memo(function CornerGlows({ bunkers, library }: { bunkers: PlacedBunker[]; library: BunkerType[] }) {
+  const spots = new Map<string, [number, number]>();
+  for (const b of bunkers) {
+    const t = typeById(library, b.typeId);
+    if (!t) continue;
+    for (const p of alignedCrossings(t, b, GRID)) spots.set(p.join(','), p);
+  }
+  // Goldy's pick: a medium soft glow (about 4 ft across) with a long, gradual fade.
+  return (
+    <>
+      {[...spots.values()].map(([x, y]) => (
+        <Circle
+          key={x + ',' + y}
+          x={x}
+          y={y}
+          radius={GLOW_R}
+          fillRadialGradientStartRadius={0}
+          fillRadialGradientEndRadius={GLOW_R}
+          fillRadialGradientColorStops={GLOW_STOPS}
+        />
+      ))}
+    </>
+  );
+});
+const GLOW_R = 2;
+const GLOW_STOPS = [0, '#2ee06aff', 0.2, '#2ee06ad9', 0.45, '#2ee06a8c', 0.7, '#2ee06a40', 0.88, '#2ee06a14', 1, '#2ee06a00'];
 
 /** A darker version of a color (k = 0.7 keeps 70% of each channel). */
 function shadeHex(hex: string, k: number): string {
@@ -1147,10 +1183,23 @@ function WedgeTilt({ t, b, band, fill, stroke, strokeWidth, flatOnly, topFill }:
 }
 
 /** Shows which end is tall on wedges and the giant wedge, and marks a giant brick on end. */
+/** A can on its side drawn as a tube (Goldy's pick K, Dec 12): its real outline, shaded across so it reads round. */
+function CanTube({ t, b, fill, stroke, strokeWidth }: { t: BunkerType; b: PlacedBunker; fill: string; stroke: string; strokeWidth: number }) {
+  const f = footprint(t, b.orientation);
+  if (f.kind !== 'poly') return null;
+  let x0 = Infinity, x1 = -Infinity;
+  for (let i = 0; i < f.pts.length; i += 2) { x0 = Math.min(x0, f.pts[i]); x1 = Math.max(x1, f.pts[i]); }
+  const stops = [0, shadeHex(fill, 0.62), 0.22, fill, 0.42, lighten(fill, 0.35), 0.6, fill, 1, shadeHex(fill, 0.62)];
+  return (
+    <Line points={f.pts} closed listening={false} fillLinearGradientStartPoint={{ x: x0, y: 0 }} fillLinearGradientEndPoint={{ x: x1, y: 0 }} fillLinearGradientColorStops={stops} stroke={stroke} strokeWidth={strokeWidth} lineJoin="round" />
+  );
+}
+
 function DirectionMark({ t, b, fill, cap, stroke, strokeWidth }: { t: BunkerType; b: PlacedBunker; fill: string; cap?: string; stroke: string; strokeWidth: number }) {
   if (b.orientation === 'onEnd') return <Circle radius={1} fill="#ffffff66" listening={false} />;
   const band = slopeBand(t, b.orientation, b.over);
   if (band) return <WedgeTilt t={t} b={b} band={band} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />;
+  if (t.shape === 'cylinder' && b.orientation === 'lying') return <CanTube t={t} b={b} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />;
   if (tiltShape(t, b.orientation)) {
     // A plain block: the whole top is flat at its height.
     const f = footprint(t, b.orientation);

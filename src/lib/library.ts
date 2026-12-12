@@ -272,7 +272,7 @@ export function wedgeBox(t: BunkerType, o: Orientation): Footprint {
 function evenShape(t: BunkerType, o: Orientation): boolean {
   if (t.shape === 'giantwedge') return true;
   // Goldy (Dec 12, pick B): bricks and a lying can get the same block look.
-  return t.shape === 'box' || (t.shape === 'cylinder' && o === 'lying');
+  return t.shape === 'box';
 }
 
 /** Bunkers drawn with the slight tilt (top shifted up by height). */
