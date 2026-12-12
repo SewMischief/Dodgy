@@ -4,6 +4,7 @@
 import { del, get, set } from 'idb-keyval';
 import { loadLayout, saveLayout } from '../lib/store';
 import type { Layout } from '../lib/types';
+import { cleanLayout } from '../lib/importCheck';
 import { listMatches, loadBreakouts, loadMatches, loadTournaments, saveBreakouts, saveMatch, saveTournament } from '../track/store';
 import type { Breakout, Match, Tournament } from '../track/types';
 import { loadAllEvents, loadEvent, saveEvent } from '../events/store';
@@ -118,7 +119,10 @@ export async function packClosedEvents(): Promise<number> {
 
 /** Puts a pack's layouts, breakouts, tournament, and matches back where they were (never overwriting newer copies). */
 async function restore(p: ArchivePack): Promise<void> {
-  for (const l of p.layouts) if (!(await loadLayout(l.id))) await saveLayout(l);
+  for (const raw of p.layouts) {
+    const l = cleanLayout(raw);
+    if (l && !(await loadLayout(l.id))) await saveLayout(l);
+  }
   for (const [id, list] of Object.entries(p.breakouts)) if (!(await loadBreakouts(id)).length) await saveBreakouts(id, list);
   if (p.tournament && !(await loadTournaments()).some((t) => t.id === p.tournament!.id)) await saveTournament(p.tournament);
   const have = new Set((await listMatches()).map((m) => m.id));
@@ -167,7 +171,10 @@ export async function copyAsNew(id: string, checklist: string[]): Promise<DodgyE
     id: rid(), name: `${base} (copy)`, place: p.event.place, status: 'setup', createdAt: now, updatedAt: now, layoutIds: [],
     checklist: checklist.map((text, i) => ({ id: `${now.toString(36)}${i}`, text })),
   };
-  for (const l of p.layouts) {
+  for (const raw of p.layouts) {
+    // Each layout is checked first, so a broken one can't crash the field screens.
+    const l = cleanLayout(raw);
+    if (!l) continue;
     const copy: Layout = { ...l, id: rid(), name: l.name, eventId: ev.id, event: { ...l.event, name: ev.name, start: undefined, end: undefined }, notes: [], createdAt: now, updatedAt: now, savedAt: now };
     await saveLayout(copy);
     if (p.breakouts[l.id]) await saveBreakouts(copy.id, p.breakouts[l.id]);
@@ -181,6 +188,10 @@ export async function copyAsNew(id: string, checklist: string[]): Promise<DodgyE
 export async function importPack(text: string): Promise<ArchiveRow> {
   const p = JSON.parse(text) as ArchivePack;
   if (p?.dodgyArchive !== 1 || !p.event?.id) throw new Error('That isn’t a Dodgy archive file.');
+  // Layouts are checked first, so a broken one can't crash the field screens or the Archive picture.
+  p.layouts = (Array.isArray(p.layouts) ? p.layouts : []).map((l) => cleanLayout(l)).filter((l): l is Layout => !!l);
+  p.matches = Array.isArray(p.matches) ? p.matches : [];
+  p.breakouts = p.breakouts && typeof p.breakouts === 'object' ? p.breakouts : {};
   if (p.tournament && !(await loadTournaments()).some((t) => t.id === p.tournament!.id)) await saveTournament(p.tournament);
   const have = new Set((await listMatches()).map((m) => m.id));
   for (const m of p.matches) if (!have.has(m.id)) await saveMatch(m);
