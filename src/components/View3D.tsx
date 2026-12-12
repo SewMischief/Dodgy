@@ -1318,7 +1318,9 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       mctx.fill();
       mctx.stroke();
     };
-    const miniTap = (e: PointerEvent) => {
+    const miniTap = (e: MouseEvent) => {
+      // The map was just picked up and moved, not tapped.
+      if (mini.parentElement?.dataset.moved) return;
       const r = mini.getBoundingClientRect();
       const fx = ((e.clientX - r.left) / r.width) * FIELD_LENGTH;
       const fy = ((e.clientY - r.top) / r.height) * FIELD_WIDTH;
@@ -1332,7 +1334,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       }
       state.current.pos.copy(toWorld(fx, fy));
     };
-    mini.addEventListener('pointerdown', miniTap);
+    mini.addEventListener('click', miniTap);
 
     // Where the middle of the screen points on the field (a bunker or the ground).
     const ray = new THREE.Raycaster();
@@ -1370,7 +1372,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       window.removeEventListener('pointerdown', poke, true);
       window.removeEventListener('pointermove', poke, true);
       window.removeEventListener('pointerup', poke, true);
-      mini.removeEventListener('pointerdown', miniTap);
+      mini.removeEventListener('click', miniTap);
       if (figureRef.current) {
         world.scene.remove(figureRef.current);
         disposeFigure(figureRef.current);
@@ -1998,7 +2000,7 @@ function VArrow({ up = false }: { up?: boolean }) {
 /** The two lean buttons, drawn as curved pills hugging the top of the round move stick. */
 function LeanArcs({ lean, disabled, onLean }: { lean: -1 | 0 | 1; disabled: boolean; onLean: (dir: -1 | 1) => void }) {
   const C = 125;
-  const R = 104;
+  const R = 108;
   const at = (deg: number) => {
     const a = (deg * Math.PI) / 180;
     return `${(C + R * Math.cos(a)).toFixed(1)} ${(C - R * Math.sin(a)).toFixed(1)}`;
@@ -2014,7 +2016,7 @@ function LeanArcs({ lean, disabled, onLean }: { lean: -1 | 0 | 1; disabled: bool
     >
       <path id={'lean-path' + dir} d={arc(from, to)} className="lean-arc-edge" />
       <path d={arc(from, to)} className="lean-arc-fill" />
-      <text dy="4.5">
+      <text dy="5">
         <textPath href={'#lean-path' + dir} startOffset="50%" textAnchor="middle">
           {label}
         </textPath>
@@ -2023,8 +2025,8 @@ function LeanArcs({ lean, disabled, onLean }: { lean: -1 | 0 | 1; disabled: bool
   );
   return (
     <svg className={'lean-arcs' + (disabled ? ' off' : '')} width={C * 2} height={C * 2} viewBox={`0 0 ${C * 2} ${C * 2}`}>
-      {side(-1, 152, 100, '‹ Lean')}
-      {side(1, 80, 28, 'Lean ›')}
+      {side(-1, 146, 98, '‹ Lean')}
+      {side(1, 82, 34, 'Lean ›')}
     </svg>
   );
 }
