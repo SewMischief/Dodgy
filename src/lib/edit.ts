@@ -40,6 +40,8 @@ function alignPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean)
 export const CORNER_TUCK = 0.25;
 /** Small cake: where the -y back corner's snap point sits (ft, x then y) from the tucked widest point. */
 const CAKE_BACK_SHIFT: [number, number] = [-0.5, -2 / 12];
+/** Small cake: corner 3's snap point nudge (ft, in the cake's own frame). The back middle keeps its place. */
+const CAKE_PT3_SHIFT: [number, number] = [-0.81, 0.133];
 
 /**
  * The turn (degrees) that points a cake's front corner (corner 2) straight at the other team (+x):
@@ -87,8 +89,12 @@ function cornerPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean
       const [bx, by] = i === right && t.id === 'cake' ? CAKE_BACK_SHIFT : [0, 0];
       return [x - (x / n) * CORNER_TUCK + bx, y - (y / n) * CORNER_TUCK + by] as [number, number];
     });
-    // Goldy (Dec 12): the small cake also lines up by the middle of its back (between corners 1 and 3).
-    if (t.id === 'cake') local.push([(local[0][0] + local[1][0]) / 2, (local[0][1] + local[1][1]) / 2]);
+    if (t.id === 'cake') {
+      // Goldy (Dec 12): the small cake also lines up by the middle of its back (between corners 1 and 3).
+      local.push([(local[0][0] + local[1][0]) / 2, (local[0][1] + local[1][1]) / 2]);
+      // Goldy's walk-in for corner 3 (bunker 4 in left and 9 in down under the dot, front facing right).
+      local[1] = [local[1][0] + CAKE_PT3_SHIFT[0], local[1][1] + CAKE_PT3_SHIFT[1]];
+    }
   }
   const a = (rot * Math.PI) / 180;
   const c = Math.cos(a);
