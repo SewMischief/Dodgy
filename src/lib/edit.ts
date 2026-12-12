@@ -67,6 +67,14 @@ export function frontRot(t: BunkerType | undefined): number | null {
   return normRot((-Math.atan2(p2[1] - mid[1], p2[0] - mid[0]) * 180) / Math.PI);
 }
 
+/**
+ * Corner snap nudges walked in by Goldy on the zoomed grid (ft, in the bunker's own frame, one per
+ * outline corner in order). Dorito: tip, then the two back corners (Dec 12).
+ */
+const CORNER_FIT: Record<string, Array<[number, number]>> = {
+  dorito: [[-4 / 12, 0], [1 / 12, -4 / 12], [3 / 12, 4 / 12]],
+};
+
 /** Shapes whose 3D-file outline is a rounded box: their corners are the corners of that box. */
 const BOXY = new Set(['box', 'wall', 'giantwedge', 'wing', 'pyramid', 'startbase']);
 
@@ -75,7 +83,13 @@ function cornerPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean
   const f = tiltShape(t, o) ? wedgeBox(t, o) : footprint(t, o);
   if (f.kind !== 'poly') return [];
   let local: Array<[number, number]> = [];
-  if (f.pts.length <= 16) for (let i = 0; i < f.pts.length; i += 2) local.push([f.pts[i], f.pts[i + 1]]);
+  if (f.pts.length <= 16) {
+    const nudge = CORNER_FIT[t.id];
+    for (let i = 0; i < f.pts.length; i += 2) {
+      const [nx, ny] = nudge?.[i / 2] ?? [0, 0];
+      local.push([f.pts[i] + nx, f.pts[i + 1] + ny]);
+    }
+  }
   else if (BOXY.has(t.shape)) {
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (let i = 0; i < f.pts.length; i += 2) {
