@@ -639,9 +639,15 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       } else gun.set(peek.x - FIELD_LENGTH / 2, gunHeight(), peek.y - FIELD_WIDTH / 2);
       const flat = Math.hypot(aimAt.x - gun.x, aimAt.z - gun.z);
       const line = Math.atan2(aimAt.y - gun.y, flat);
-      let elev = flat > 0.5 ? (skyward ? line : aimElevation(flat, aimAt.y - gun.y)) : -Math.PI / 2;
-      // Never aim the ball higher than a small arc above where you point (no sudden lobs).
-      elev = Math.min(elev, line + 0.2);
+      let elev = line;
+      if (flat <= 0.5) elev = -Math.PI / 2;
+      else if (!skyward) {
+        // Near: arc up so the ball lands on the crosshair. Far (160 to 260 ft): fade that arc out bit by bit,
+        // so the ball's angle never jumps as the crosshair slides up past the far end into the sky.
+        const arc = aimElevation(flat, aimAt.y - gun.y) - line;
+        const fade = Math.min(1, Math.max(0, (260 - aimAt.distanceTo(aimCaster.ray.origin)) / 100));
+        elev = line + Math.min(arc, 0.2) * fade;
+      }
       const az = Math.atan2(aimAt.z - gun.z, aimAt.x - gun.x);
       const dir = new THREE.Vector3(Math.cos(elev) * Math.cos(az), Math.sin(elev), Math.cos(elev) * Math.sin(az));
       let b = balls.find((x) => x.life <= 0);
