@@ -66,10 +66,10 @@ function point(id: string, lineupA: string[], lineupB: string[], beats: Point['b
  * Numbering (Goldy): only real bunkers count, not the snake beams or the baby Dorito, from the back toward the 50.
  * Snake 1 is the temple, 2 the brick behind the clover, 3 the mini wall (the clover is just the clover); D1, D2, and D3 are the Doritos.
  * Snake 4 is the other team's Snake 3 seen from this side (Goldy), and Snake 5 their Snake 2. The snake insert
- * (the back corner temple) and D4 are best guesses.
+ * (the back corner temple) is a best guess. Doritos work the same way: D4 and D5 are their D3 and D2.
  */
 const SPOT: Record<string, [number, number]> = {
-  D1: [22, 23], D2: [47, 14], D3: [63, 14], D4: [81, 14], babyD: [35, 18.5],
+  D1: [22, 23], D2: [47, 14], D3: [63, 14], D4: [81, 14], D5: [97, 14], babyD: [35, 18.5],
   can: [9, 35], aloha: [29, 50], tower: [48, 29], bc: [8.5, 60], miniwall: [37.5, 70], wedge: [56.5, 75.5], insert: [9, 81],
   S1: [19, 97.5], S2: [35.5, 103], clover: [51, 103.5], S3: [66.5, 101.5], 'S3 outside': [69.5, 106.5], S4: [77.5, 101.5], S5: [108.5, 103],
   dbrick: [71.5, 42], mbrick: [71.5, 67],
