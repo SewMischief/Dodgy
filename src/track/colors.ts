@@ -62,9 +62,9 @@ export function matchColors(base: Record<TeamKey, string>, a?: TeamColors, b?: T
   return { A, B };
 }
 
-/** Dark or white text, whichever reads better on the given fill. */
+/** Dark text whenever it reads well on the fill (as on the default blue and orange), else white. */
 export function textOn(fill: string): string {
-  return lum(fill) > 0.18 ? '#05121c' : '#ffffff';
+  return contrast(fill, '#05121c') >= 3 ? '#05121c' : '#ffffff';
 }
 
 /** Color for the arrow and shooting marks: the accent when it stands out, else black or white. */

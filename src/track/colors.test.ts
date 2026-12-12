@@ -24,6 +24,8 @@ test('the jersey number turns white on dark team colors', () => {
   assert.equal(textOn('#ffa41b'), '#05121c');
   assert.equal(textOn('#1a1a1a'), '#ffffff');
   assert.equal(textOn('#7a0019'), '#ffffff');
+  // Dynasty's blue keeps the dark number and arrow, like the approved pictures.
+  assert.equal(textOn('#2463c9'), '#05121c');
 });
 
 test('named teams start with Goldy\'s colors; a saved choice wins', () => {
