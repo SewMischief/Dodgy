@@ -64,13 +64,14 @@ function point(id: string, lineupA: string[], lineupB: string[], beats: Point['b
  * Named spots on a team's own half, drawn as if that team starts on the left. Each is just behind its bunker
  * (toward the team's own back line). "their X" is the same bunker on the other half, on the side toward the 50.
  * Numbering (Goldy): only real bunkers count, not the snake beams or the baby Dorito, from the back toward the 50.
- * Snake 1 is the temple, 2 the brick behind the clover, 3 the mini wall (the clover is just the clover); D1, D2, and D3 are the Doritos. Snake 4/5 and D4 (past the 50)
- * and the snake insert (the back corner temple) are still best guesses.
+ * Snake 1 is the temple, 2 the brick behind the clover, 3 the mini wall (the clover is just the clover); D1, D2, and D3 are the Doritos.
+ * Snake 4 is the other team's Snake 3 seen from this side (Goldy), and Snake 5 their Snake 2. The snake insert
+ * (the back corner temple) and D4 are best guesses.
  */
 const SPOT: Record<string, [number, number]> = {
   D1: [22, 23], D2: [47, 14], D3: [63, 14], D4: [81, 14], babyD: [35, 18.5],
   can: [9, 35], aloha: [29, 50], tower: [48, 29], bc: [8.5, 60], miniwall: [37.5, 70], wedge: [56.5, 75.5], insert: [9, 81],
-  S1: [19, 97.5], S2: [35.5, 103], clover: [51, 103.5], S3: [66.5, 101.5], 'S3 outside': [69.5, 106.5], S4: [77.5, 101.5], S5: [93, 103.5],
+  S1: [19, 97.5], S2: [35.5, 103], clover: [51, 103.5], S3: [66.5, 101.5], 'S3 outside': [69.5, 106.5], S4: [77.5, 101.5], S5: [108.5, 103],
   dbrick: [71.5, 42], mbrick: [71.5, 67],
   // Only used as "their buzzer": the other team's back line.
   buzzer: [-2.8, 60],
