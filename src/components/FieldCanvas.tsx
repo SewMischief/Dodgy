@@ -1,4 +1,5 @@
 import { flushSync } from 'react-dom';
+import FitBar from './FitBar';
 import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { familyIndex, look, tint } from '../lib/look';
 import Konva from 'konva';
@@ -550,9 +551,17 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
           </Group>
         </Layer>
       </Stage>
-      {view.zoom !== 1 && (
-        <button className="btn fit-btn" onClick={() => setView({ zoom: 1, panX: 0, panY: 0 })}>Fit field</button>
-      )}
+      <FitBar
+        onZoom={(k) => {
+          // Zoom in or out around the middle of what's on screen.
+          const [cx, cy] = toField(size.w / 2, size.h / 2);
+          const zoom = Math.min(8, Math.max(0.6, view.zoom * k));
+          const s1 = fitScale * zoom;
+          setView({ zoom, panX: s1 * (FIELD_LENGTH / 2 - cx), panY: s1 * (FIELD_WIDTH / 2 - cy) });
+        }}
+        onFit={() => setView({ zoom: 1, panX: 0, panY: 0 })}
+        fitted={view.zoom === 1 && view.panX === 0 && view.panY === 0}
+      />
       {mode === 'zone' && <div className="hint">Draw around an area with one finger to make a {props.zoneKind === 'dead' ? 'dead zone' : 'zone'}.</div>}
       {mode === 'mark' && props.markLayer && (
         <div className="hint" style={{ borderColor: layerInfo(props.markLayer).color }}>

@@ -504,7 +504,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       THEME_BTN,
       { find: '.chip', name: 'Pick players', text: 'Tap the 5 players on the field for each team.' },
       { find: 'btn:Start point', name: 'Start point', text: 'Starts the point once both teams have players.' },
-      { find: '.track canvas', name: 'The field', text: 'Drag a player to move them. Tap a player for Out, Penalty and More.' },
+      { find: '.track canvas', name: 'The field', text: 'Drag: move · Hold, then drag: aim · Two fingers on a player: move and shoot · X: out · Star: penalty · Circle: pick, then trace route · Pinch open field: zoom. Tap a player for Out, Penalty and More.' },
       { find: 'btn:Breakout', name: 'Breakout / Mid game / Close-out', text: 'Which part of the point you are in.' },
       { find: 'btn:+ Next beat', name: '+ Next beat', text: 'Moves to the next moment of the point. ◀ goes back one.' },
       { find: 'btn:Insert', name: 'Insert', text: 'Adds a beat you missed, right here.' },

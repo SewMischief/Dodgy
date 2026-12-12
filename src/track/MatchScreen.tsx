@@ -890,12 +890,12 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
 
           {point.started && (
             <div className="end-point">
-              <p className="muted small">{point.done ? 'Change the result' : 'End the point'}</p>
+              <p className="muted small">{point.done ? 'Change the result' : 'Who won the point?'}</p>
               <div className="row gap-s">
-                <button className="btn end-a" style={{ borderColor: colors.A }} onClick={() => setEnding({ winner: 'A' })}>
+                <button className="btn end-a" style={{ borderColor: colors.A, background: colors.A }} onClick={() => setEnding({ winner: 'A' })}>
                   {tA?.name ?? 'A'}
                 </button>
-                <button className="btn end-b" style={{ borderColor: colors.B }} onClick={() => setEnding({ winner: 'B' })}>
+                <button className="btn end-b" style={{ borderColor: colors.B, background: colors.B }} onClick={() => setEnding({ winner: 'B' })}>
                   {tB?.name ?? 'B'}
                 </button>
               </div>
