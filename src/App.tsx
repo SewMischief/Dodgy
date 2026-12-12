@@ -89,7 +89,9 @@ export default function App() {
       // The 2026 World Cup layout, traced from the NXL map, and sets 1 and 2 of the Sunday
       // wild card, logged from the broadcast (Goldy, Dec 12; added once, and devices with only point 1 get the rest).
       if (!s.seeded?.includes('worldcup-2026-broadcast-set2')) {
-        if (!s.seeded?.includes('worldcup-2026-broadcast')) await (await import('./track/seedWorldCup2026')).fillWorldCup2026Layout();
+        const wc = await import('./track/seedWorldCup2026');
+        if (!s.seeded?.includes('worldcup-2026-broadcast')) await wc.fillWorldCup2026Layout();
+        await wc.nameWorldCup2026Bunkers();
         await (await import('./track/seedWorldCup2026Points')).seedWorldCup2026Points();
         s = { ...s, seeded: [...(s.seeded ?? []).filter((f) => f !== 'worldcup-2026-broadcast'), 'worldcup-2026-broadcast-set2'] };
         void saveSettings(s);

@@ -70,7 +70,7 @@ function point(id: string, lineupA: string[], lineupB: string[], beats: Point['b
  */
 const SPOT: Record<string, [number, number]> = {
   D1: [22, 23], D2: [35, 18.5], D3: [47, 14], D4: [63, 14], D5: [81, 14], D6: [97, 14],
-  can: [9, 35], aloha: [29, 50], tower: [48, 29], bc: [8.5, 60], miniwall: [37.5, 70], wedge: [56.5, 75.5], insert: [9, 81],
+  can: [9, 35], Dallas: [9, 35], aloha: [29, 50], tower: [48, 29], bc: [8.5, 60], miniwall: [37.5, 70], wedge: [56.5, 75.5], insert: [9, 81], God: [9, 81],
   S1: [19, 97.5], S2: [35.5, 103], clover: [51, 103.5], 'clover outside': [54, 108.5], S3: [66.5, 101.5], 'S3 outside': [69.5, 106.5], S4: [77.5, 101.5], S5: [108.5, 103],
   dbrick: [71.5, 42], mbrick: [71.5, 67],
   // Only used as "their buzzer": the other team's back line.
@@ -395,7 +395,7 @@ function series(prefix: string, first: 'left' | 'right', specs: Spec[]): Point[]
 
 /**
  * Houston Heat vs Aftermath, wild card set 2 (Heat 5-4 in overtime), from the broadcast. Only what Goldy and the
- * commentary make clear is logged; the rest stays Unknown or in the start box. Which side Heat started on isn't known yet.
+ * commentary make clear is logged; the rest stays Unknown or in the start box. Heat started on the left (Goldy).
  */
 function heatAftermath(): Point[] {
   const BUFTON = P('heat', 1), DIZON = P('heat', 2), KNYAZEV = P('heat', 3), MICKOWSKI = P('heat', 4), MOORHEAD = P('heat', 5), SALDANA = P('heat', 7);
@@ -469,7 +469,7 @@ function heatAftermath(): Point[] {
 
 /**
  * Royal City Sea Dogs vs ALA Warsaw, wild card set 2 (Sea Dogs 5-2), from the broadcast. ALA players stay Unknown
- * (Goldy doesn't track them). Which side the Sea Dogs started on isn't known yet.
+ * (Goldy doesn't track them).
  */
 function seaDogsAla(): Point[] {
   const CAMPBELL = P('seadogs', 2), CHANTLER = P('seadogs', 3), CHONG = P('seadogs', 4), KAUS = P('seadogs', 5);
@@ -480,8 +480,12 @@ function seaDogsAla(): Point[] {
 
   // 1: Chong is shot early off the snake side, and the Sea Dogs get one of ALA's Dorito side. Salmon is shot out of the middle,
   // the Sea Dogs shoot ALA's middle player, then Campbell takes over the snake side and gets the last two.
+  // Sea Dogs start right (Goldy). Breakout: two at home (one shooting each way), and one each to the mini wall (Snake 3),
+  // God (the close snake-side Aztec), and Dallas (the close Dorito-side can). Who went where isn't known, except that
+  // the two at home weren't Chong, Salmon, or Campbell.
   const p1 = L([CHONG, SALMON, CAMPBELL, us(1), us(2)]);
-  p1.out(0, 1, CHONG).out(0, 1, ua(1)).out(0, 2, SALMON).out(1, 1, ua(2)).out(1, 2, ua(3), CAMPBELL).out(2, 1, ua(4), CAMPBELL);
+  p1.go(0, 1, us(1), 'bc').go(0, 1, us(2), 'bc').look(0, 1, us(1), 'their D3').look(0, 1, us(2), 'their S3')
+    .out(0, 1, CHONG).out(0, 1, ua(1)).out(0, 2, SALMON).out(1, 1, ua(2)).out(1, 2, ua(3), CAMPBELL).out(2, 1, ua(4), CAMPBELL);
 
   // 2 (ALA): Campbell fights it out on top, and Salmon is the other body to drop inside.
   const p2 = L([CAMPBELL, SALMON, us(1), us(2), us(3)]);
@@ -516,7 +520,7 @@ function seaDogsAla(): Point[] {
   // 8: no score before time runs out.
   const p8 = L([us(1), us(2), us(3), us(4), us(5)]);
 
-  return series('wc26-bc-sd-p', 'left', [
+  return series('wc26-bc-sd-p', 'right', [
     [p1, [2, 2, 1], 'A'], [p2, [1, 2, 1], 'B'], [p3, [2, 1, 1], 'A'], [p4, [1, 2, 2], 'A'], [p5, [1, 2, 2], 'A'],
     [p6, [2, 1, 1], 'B'], [p7, [1, 2, 1], 'A', 'Concede', 1], [p8, [1, 1, 1], 'none', 'Time'],
   ]);

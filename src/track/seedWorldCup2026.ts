@@ -128,9 +128,9 @@ export function worldCup2026Tournament(): Tournament {
 const HALF: Array<[string, number, number, number, PlacedBunker['orientation']?, string?]> = [
   // Dorito side
   ['dorito', 25, 23, 0], ['babydorito', 38, 18.5, 270], ['dorito', 50, 14, 270], ['dorito', 66, 14, 270],
-  ['maya', 51, 29, 0, 'upright', 'Yellow tower'], ['maya', 32, 50, 0], ['can', 12, 35, 0], ['can', 60, 47.5, 0], ['pin', 72, 50, 0],
+  ['maya', 51, 29, 0, 'upright', 'Yellow tower'], ['maya', 32, 50, 0], ['can', 12, 35, 0, 'upright', 'Dallas'], ['can', 60, 47.5, 0], ['pin', 72, 50, 0],
   // Back of the field
-  ['brick', 12, 60, 90, 'upright'], ['temple', 12, 81, 0], ['temple', 22, 97.5, 0],
+  ['brick', 12, 60, 90, 'upright'], ['temple', 12, 81, 0, 'upright', 'God'], ['temple', 22, 97.5, 0],
   // Middle and the angled snake beams
   ['miniwall', 40.5, 70, 90], ['giantwedge', 59.5, 75.5, 0, 'upright', 'Center wedge'],
   ['snake', 44, 77.5, 56], ['snake', 50, 86.5, 56], ['wedge', 55, 92, 0, 'lying'], ['snake', 64.5, 95, 33], ['miniwall', 69.5, 101, 90],
@@ -179,6 +179,21 @@ export async function fillWorldCup2026Layout(): Promise<void> {
   if (!l || l.bunkers.length) return;
   const notes = l.event?.notes?.replace('Field layout not drawn yet.', LAYOUT_NOTE);
   await saveLayout({ ...l, bunkers: wc26Bunkers(), event: l.event ? { ...l.event, notes } : l.event, updatedAt: Date.now() });
+}
+
+/** Goldy's names for bunkers (Dec 12), added to a layout that's already there. A bunker someone named is left alone. */
+export async function nameWorldCup2026Bunkers(): Promise<void> {
+  const l = await loadLayout(WC26_LAYOUT_ID);
+  if (!l?.bunkers.length) return;
+  const named = wc26Bunkers().filter((b) => b.name);
+  let changed = false;
+  const bunkers = l.bunkers.map((b) => {
+    const n = !b.name && named.find((x) => x.typeId === b.typeId && Math.abs(x.x - b.x) < 0.5 && Math.abs(x.y - b.y) < 0.5);
+    if (!n) return b;
+    changed = true;
+    return { ...b, name: n.name };
+  });
+  if (changed) await saveLayout({ ...l, bunkers, updatedAt: Date.now() });
 }
 
 /** Adds the filled-in 2026 World Cup tournament and its (not yet drawn) layout, once. */
