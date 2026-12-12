@@ -6,10 +6,11 @@ import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { loadLayout, newId } from '../lib/store';
 import { Sheet, TextPrompt, Toast } from '../components/Sheet';
 import FieldView, { Label, useFit } from './FieldView';
-import type { Breakout, Match, Phase, Player, Point, PenaltyLevel, Team, TeamKey, Tournament, TrackEvent, TrackPrefs } from './types';
+import type { Breakout, Match, Phase, Player, Point, PenaltyLevel, Side, Team, TeamKey, Tournament, TrackEvent, TrackPrefs } from './types';
 import { OUT_CAUSES, PENALTY_LABEL, PENALTY_PULLED, PHASES, POINT_CAUSES } from './types';
 import { loadBreakouts, loadMatch, loadTournaments, saveBreakouts, saveMatch } from './store';
 import { breakoutFromPoint, breakoutTeam, isUprising, sameTeam, UPRISING } from './logic';
+import PlayerPoint, { facingDeg } from './PlayerPoint';
 import { TEAM_COLOR, TEAM_COLOR_HC, beatList, breakoutBeats, breakoutEvents, dist, lineup, newPoint, other, pkey, score, sideForPoint, sortEvents, stateAt, teamSide, type PlayerState } from './logic';
 import { classify, centroid, crossing, thin } from './gestures';
 import { StaffSheet } from './TrackHome';
@@ -771,6 +772,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
                 route={route?.key}
                 pnum={pnum}
                 ourKey={ourKey}
+                sideA={point.sideA}
               />
               {ink.map((p, i) => (
                 <Line key={i} points={p} stroke="#ffffffb0" strokeWidth={0.5} lineCap="round" lineJoin="round" />
@@ -1184,7 +1186,9 @@ function Players({
   route,
   pnum,
   ourKey,
+  sideA,
 }: {
+  sideA: Side;
   states: Map<string, PlayerState>;
   before: Map<string, PlayerState>;
   beatEvents: TrackEvent[];
@@ -1238,6 +1242,7 @@ function Players({
               </>
             )}
             {shoot && <Circle radius={iconR * 1.4} stroke="#ffffff" strokeWidth={0.3} dash={[0.4, 0.4]} />}
+            <PlayerPoint r={iconR} {...facingDeg(s.face, s.team === 'A' ? sideA : sideA === 'left' ? 'right' : 'left')} fill={s.alive ? colors[s.team] : '#777'} stroke={s.team === ourKey ? '#ffffff' : '#000000'} strokeWidth={0.35} />
             <Circle radius={iconR} fill={s.alive ? colors[s.team] : '#777'} stroke={s.team === ourKey ? '#ffffff' : '#000000'} strokeWidth={0.35} />
             <Label text={pnum(s.team, s.player)} size={iconR * 1.05} color={s.alive ? '#05121c' : '#eee'} bold w={iconR * 4} />
             {!s.alive && (
