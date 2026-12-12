@@ -63,12 +63,14 @@ function point(id: string, lineupA: string[], lineupB: string[], beats: Point['b
 /**
  * Named spots on a team's own half, drawn as if that team starts on the left. Each is just behind its bunker
  * (toward the team's own back line). "their X" is the same bunker on the other half, on the side toward the 50.
- * The snake insert (the back corner temple) and the Snake 1 to 5 spots are best guesses.
+ * Numbering (Goldy): only real bunkers count, not the snake beams or the baby Dorito, from the back toward the 50.
+ * Snake 1 is the brick, 2 the clover, 3 the mini wall; D1, D2, and D3 are the Doritos. Snake 4/5 and D4 (past the 50)
+ * and the snake insert (the back corner temple) are still best guesses.
  */
 const SPOT: Record<string, [number, number]> = {
-  D1: [22, 23], D2: [35, 18.5], D3: [47, 14], D4: [63, 14],
+  D1: [22, 23], D2: [47, 14], D3: [63, 14], D4: [81, 14], babyD: [35, 18.5],
   can: [9, 35], aloha: [29, 50], tower: [48, 29], bc: [8.5, 60], miniwall: [37.5, 70], wedge: [56.5, 75.5], insert: [9, 81],
-  S1: [24, 101.5], S2: [30, 101.5], S3: [36, 101.5], S4: [44, 101.5], S5: [66.5, 101.5], 'S5 outside': [69.5, 106.5],
+  S1: [35.5, 103], S2: [51, 103.5], S3: [66.5, 101.5], 'S3 outside': [69.5, 106.5], S4: [77.5, 101.5], S5: [93, 103.5],
   dbrick: [71.5, 42], mbrick: [71.5, 67],
   // Only used as "their buzzer": the other team's back line.
   buzzer: [-2.8, 60],
@@ -137,26 +139,26 @@ function dynastyHurricanes(): Point {
     // Yarber attacks the big Dorito brick from the middle brick.
     aim(0, 1, 'A', YARBER, 71.5, 67, 82, 52),
     move(0, 1, 'A', GREENSPAN, [3.2, 60, 8.5, 60]),
-    move(0, 1, 'A', OMARA, [3.2, 67, 16, 90, 34, 101.5]),
-    move(0, 1, 'A', URENA, [3.2, 74, 20, 94, 44, 101.5]),
+    move(0, 1, 'A', OMARA, [3.2, 67, 16, 92, 50, 104, 66.5, 101.5]),
+    move(0, 1, 'A', URENA, [3.2, 74, 20, 94, 52, 106, 77.5, 101.5]),
     move(0, 1, 'B', RAFFIELD, [146.8, 74, 138, 34, 130, 24]),
     move(0, 1, 'B', BELL, [146.8, 67, 134, 52, 123, 50]),
     move(0, 1, 'B', UNK, [146.8, 60, 141.5, 60]),
-    move(0, 1, 'B', DYER, [146.8, 53, 130, 94, 106, 101.5]),
-    move(0, 1, 'B', BRINKMAN, [146.8, 46, 134, 90, 114, 101.5]),
+    move(0, 1, 'B', DYER, [146.8, 53, 134, 92, 99, 103.5]),
+    move(0, 1, 'B', BRINKMAN, [146.8, 46, 130, 94, 98, 106, 83.5, 101.5]),
     // The Hurricanes go heavy guns from the back center at the snake; Bell looks Dorito way.
-    aim(0, 1, 'B', UNK, 141.5, 60, 44, 100),
+    aim(0, 1, 'B', UNK, 141.5, 60, 77.5, 100),
     aim(0, 1, 'B', BELL, 123, 50, 113, 38),
     // Urena pops the top from Snake 4 and shoots Brinkman in their Snake 3 (Goldy, from the video).
-    out(0, 2, 'B', BRINKMAN, 114, 101.5, URENA),
+    out(0, 2, 'B', BRINKMAN, 83.5, 101.5, URENA),
     // Urena comes past the 50, kills Bell (#20) at the tower, then Raffield on the D side.
-    move(1, 1, 'A', URENA, [44, 101.5, 60, 101, 74, 102, 84, 101.5]),
-    aim(1, 1, 'A', URENA, 84, 101.5, 96, 90),
+    move(1, 1, 'A', URENA, [77.5, 101.5, 80, 106, 88, 104]),
+    aim(1, 1, 'A', URENA, 88, 104, 100, 90),
     out(1, 2, 'B', BELL, 123, 50, URENA),
     out(1, 2, 'B', RAFFIELD, 130, 24, URENA),
     // Urena comes over the top of Dyer in the snake, then gets the last player: all five are his.
-    move(2, 1, 'A', URENA, [84, 101.5, 96, 101.5, 103, 101.5]),
-    out(2, 1, 'B', DYER, 106, 101.5, URENA),
+    move(2, 1, 'A', URENA, [88, 104, 95, 104]),
+    out(2, 1, 'B', DYER, 99, 103.5, URENA),
     out(2, 1, 'B', UNK, 141.5, 60, URENA),
     // Drawn as if Dynasty started on the left; they actually started on the right (Goldy, from the video).
   ], 'right');
@@ -169,20 +171,20 @@ function xFactorJungleCats(): Point {
     // X Factor started on the left and the Jungle Cats on the right (Goldy, from the video).
     // Breakout: Bernacchia to Snake 4 with Kovar and Ninios behind him, Guest launches up to the middle brick, Danner back center.
     // Jungle Cats: Dipolito Dorito side, #32 in the middle, an unnamed back player, Oller and Smith snake side.
-    move(0, 1, 'A', KOVAR, [3.2, 46, 14, 88, 36, 101.5]),
+    move(0, 1, 'A', KOVAR, [3.2, 46, 16, 92, 51, 103.5]),
     move(0, 1, 'A', GUEST, [3.2, 53, 30, 62, 55, 64, 71.5, 67]),
     move(0, 1, 'A', DANNER, [3.2, 60, 8.5, 60]),
-    move(0, 1, 'A', NINIOS, [3.2, 67, 14, 92, 27, 101.5]),
-    move(0, 1, 'A', BERNACCHIA, [3.2, 74, 20, 94, 44, 101.5]),
+    move(0, 1, 'A', NINIOS, [3.2, 67, 16, 92, 35.5, 103]),
+    move(0, 1, 'A', BERNACCHIA, [3.2, 74, 20, 94, 52, 106, 66.5, 101.5]),
     move(0, 1, 'B', DIPOLITO, [146.8, 74, 138, 34, 130, 24]),
     move(0, 1, 'B', UNK1, [146.8, 67, 134, 52, 123, 50]),
     move(0, 1, 'B', UNK2, [146.8, 60, 141.5, 60]),
-    move(0, 1, 'B', OLLER, [146.8, 53, 134, 90, 114, 101.5]),
-    move(0, 1, 'B', SMITH, [146.8, 46, 130, 94, 106, 101.5]),
+    move(0, 1, 'B', OLLER, [146.8, 53, 134, 92, 99, 103.5]),
+    move(0, 1, 'B', SMITH, [146.8, 46, 130, 94, 98, 106, 83.5, 101.5]),
     // Ninios, in the snake, sends paint over toward the Dorito side.
-    aim(0, 1, 'A', NINIOS, 27, 101.5, 41, 89),
+    aim(0, 1, 'A', NINIOS, 35.5, 103, 49, 89),
     // Guest shoots Smith out of Snake 4.
-    out(0, 2, 'B', SMITH, 106, 101.5, GUEST),
+    out(0, 2, 'B', SMITH, 83.5, 101.5, GUEST),
     // A kill from the Aloha tower takes Dipolito (shooter not named).
     out(1, 1, 'B', DIPOLITO, 130, 24),
     // #32 counters up the middle at Guest; Guest comes around the other way and they trade. The back player shifts to the Dorito side (Goldy's best guess).
@@ -192,8 +194,8 @@ function xFactorJungleCats(): Point {
     out(1, 2, 'B', UNK1, 88, 62, GUEST),
     out(1, 2, 'A', GUEST, 76, 61, UNK1),
     // Bernacchia runs the snake, shoots Oller, then hits the back player, now Dorito side, cross-field (Goldy, from the video).
-    move(2, 1, 'A', BERNACCHIA, [44, 101.5, 70, 101.5, 96, 101.5, 110, 101.5]),
-    out(2, 1, 'B', OLLER, 114, 101.5, BERNACCHIA),
+    move(2, 1, 'A', BERNACCHIA, [66.5, 101.5, 72, 106, 88, 104, 95, 104]),
+    out(2, 1, 'B', OLLER, 99, 103.5, BERNACCHIA),
     out(2, 2, 'B', UNK2, 141.5, 35, BERNACCHIA),
   ]);
 }
@@ -216,13 +218,13 @@ function dynastyHurricanesRest(): Point[] {
     pts.push(point(`wc26-bc-dyn-p${n}`, l.a, l.b, beats, l.evs, dynSide(n), winner, cause));
 
   // Point 2: Greenspan in for Yosh. Yarber is pulled for a false start, and Dyer is shot off the break. Hurricane #53
-  // comes around the outside of his Snake 3 (the mini wall) and trades with the Dynasty player in Dynasty's Snake 3,
-  // maybe Urena, who also gets a penalty (Goldy, from the video).
+  // (likely Warner) goes to his Snake 3 (the mini wall), comes around the outside, and moves up to Dynasty's Snake 3 to
+  // bunker the Dynasty player there, maybe Urena. They trade, and the Dynasty player gets a penalty (Goldy, from the video).
   let l = new Logger([GREENSPAN, YARBER, URENA, ud(1), ud(2)], [DYER, HUR53.id, uh(1), uh(2), uh(3)]);
   l.out(0, 1, YARBER, undefined, 'Pulled on penalty').note(0, 1, YARBER, 'False start')
-    .go(0, 1, URENA, 'S5').go(0, 1, GREENSPAN, 'bc').go(0, 1, HUR53.id, 'S5').note(0, 1, URENA, 'Maybe Urena')
+    .go(0, 1, URENA, 'S3').go(0, 1, GREENSPAN, 'bc').go(0, 1, HUR53.id, 'S3').note(0, 1, URENA, 'Maybe Urena')
     .out(0, 2, DYER)
-    .go(1, 1, HUR53.id, 'S5 outside').out(1, 2, URENA, HUR53.id).out(1, 2, HUR53.id, URENA).penalty(1, 2, URENA, 'major');
+    .go(1, 1, HUR53.id, 'S3 outside').go(1, 2, HUR53.id, 'their S3').note(1, 2, HUR53.id, 'Likely Warner').out(1, 2, URENA, HUR53.id).out(1, 2, HUR53.id, URENA).penalty(1, 2, URENA, 'major');
   add(2, l, [2, 2, 1], 'B');
 
   // Point 3: a Dynasty player is shot running to D3, then Warner crosses into Dynasty's half and gets three, Urena included.
@@ -316,13 +318,13 @@ function xFactorJungleCatsRest(): Point[] {
 
   // Point 2: X Factor doubles the back center, and Billy is shot going to Snake 4. Jackson counters, bunkers Stephens
   // at the Dorito brick, sits in their can, and is shot by their Dorito player. Roberts D3 then D4, Danner D1, Kovar Snake 3.
-  // Tiner comes up and he and Roberts trade. Kovar shoots Smith.
-  let l = new Logger([BILLY, JACKSON, KOVAR, ROBERTS, DANNER], [STEPHENS, SMITH, TINER, uj(1), uj(2)]);
+  // Jungle Cat #1 goes to the clover (Snake 2) off the break (Goldy). Roberts runs Tiner down and they trade. Kovar shoots Smith.
+  let l = new Logger([BILLY, JACKSON, KOVAR, ROBERTS, DANNER], [STEPHENS, SMITH, TINER, uj(1), JC1.id]);
   l.go(0, 1, JACKSON, 'bc').go(0, 1, DANNER, 'D1').go(0, 1, ROBERTS, 'D3').go(0, 1, KOVAR, 'S3').go(0, 1, BILLY, 'S2')
-    .go(0, 1, STEPHENS, 'dbrick').go(0, 1, SMITH, 'S3').go(0, 1, TINER, 'D3').go(0, 1, uj(1), 'D1').out(0, 2, BILLY)
+    .go(0, 1, STEPHENS, 'dbrick').go(0, 1, SMITH, 'S3').go(0, 1, TINER, 'D3').go(0, 1, uj(1), 'D1').go(0, 1, JC1.id, 'S2').out(0, 2, BILLY)
     .go(1, 1, JACKSON, 'dbrick').out(1, 1, STEPHENS, JACKSON).go(1, 2, JACKSON, 'their can').out(1, 2, JACKSON, uj(1))
     .go(1, 2, ROBERTS, 'D4')
-    .go(2, 1, TINER, 'D4').go(2, 1, ROBERTS, 'their D4').out(2, 1, TINER, ROBERTS).out(2, 1, ROBERTS, TINER)
+    .out(2, 1, TINER, ROBERTS).out(2, 1, ROBERTS, TINER)
     .look(2, 2, KOVAR, SMITH).out(2, 2, SMITH, KOVAR);
   add(2, l, [2, 2, 2]);
 
@@ -389,6 +391,7 @@ const LABEL = 'Wild card, set 1 (from the broadcast)';
 
 /** Adds the two broadcast matches once. A copy someone already added points to is left alone. */
 const JC32 = { id: UNKNOWN('junglecats', 1), number: '32', name: 'Unknown' };
+const JC1 = { id: 'wc26-junglecats-n1', number: '1', name: 'Unknown' };
 const HUR53 = { id: 'wc26-hurricanes-n53', number: '53', name: 'Unknown' };
 
 export async function seedWorldCup2026Points(): Promise<void> {
@@ -396,7 +399,7 @@ export async function seedWorldCup2026Points(): Promise<void> {
   const tour = (await loadTournaments()).find((t) => t.id === WC26_TOUR_ID);
   if (tour) {
     const teams = tour.teams.map((t) => {
-      if (t.id === 'wc26-junglecats' && !t.players.some((p) => p.id === JC32.id)) return { ...t, players: [...t.players, JC32] };
+      if (t.id === 'wc26-junglecats') return { ...t, players: [...t.players, ...[JC32, JC1].filter((n) => !t.players.some((p) => p.id === n.id))] };
       if (t.id === 'wc26-hurricanes') {
         const players = t.players.map((p) => (p.id === P('hurricanes', 1) && !p.number ? { ...p, number: '20' } : p));
         return { ...t, players: players.some((p) => p.id === HUR53.id) ? players : [...players, HUR53] };
@@ -412,8 +415,8 @@ export async function seedWorldCup2026Points(): Promise<void> {
   for (const m of list) {
     const have = await loadMatch(m.id);
     if (!have) await saveMatch(m);
-    // Devices that got only point 1 (Dec 12) get the rest of set 1, unless someone already logged more points there.
-    else if (have.points.length === 1 && have.points[0].id === m.points[0].id)
-      await saveMatch({ ...have, points: [...have.points, ...m.points.slice(1)], label: LABEL, updatedAt: Date.now() });
+    // Devices that got only point 1 (Dec 12) get all of set 1, with point 1 redrawn to Goldy's bunker numbering,
+    // unless someone already logged more points there.
+    else if (have.points.length === 1 && have.points[0].id === m.points[0].id) await saveMatch({ ...have, points: m.points, label: LABEL, updatedAt: Date.now() });
   }
 }
