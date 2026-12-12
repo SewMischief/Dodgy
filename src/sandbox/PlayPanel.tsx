@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import FloatCard from '../components/FloatCard';
 import type { BreakRep, Rep } from './play';
 import PlayIcon from '../components/PlayIcon';
+import type { ControlStyle } from './controls';
 
 /** Small line icons (Lucide style) for the Play card. */
 const svg = (d: string) => (
@@ -27,6 +28,8 @@ export type DrillKind = 'shoot' | 'breakout';
 export default function PlayPanel({
   view,
   onView,
+  controls,
+  onControls,
   lanes,
   onLanes,
   sound,
@@ -50,6 +53,8 @@ export default function PlayPanel({
 }: {
   view: 'behind' | 'eyes';
   onView: (v: 'behind' | 'eyes') => void;
+  controls: ControlStyle;
+  onControls: (c: ControlStyle) => void;
   lanes: boolean;
   onLanes: () => void;
   sound: boolean;
@@ -118,6 +123,10 @@ export default function PlayPanel({
       </div>
       {drill === 'off' && (
         <>
+          <span className="pc-seg pc-wide controls-pick" title="Smooth: new stick and gliding camera. Classic: the old stick.">
+            <button className={'pc-s' + (controls === 'smooth' ? ' on' : '')} onClick={() => onControls('smooth')}>Smooth</button>
+            <button className={'pc-s' + (controls === 'classic' ? ' on' : '')} onClick={() => onControls('classic')}>Classic</button>
+          </span>
           <span className="pc-seg pc-wide drill-pick">
             <button className={'pc-s' + (kind === 'shoot' ? ' on' : '')} onClick={() => onKind('shoot')}>{IC.target} Shooting</button>
             <button className={'pc-s' + (kind === 'breakout' ? ' on' : '')} onClick={() => onKind('breakout')}>{IC.run} Breakout</button>

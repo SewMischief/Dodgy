@@ -24,6 +24,8 @@ import HomeButton from './HomeButton';
 import { click, primeSound, setSoundOn, soundOn } from '../sandbox/sound';
 import { disposePlayBody, makePlayBody, makeViewMarker, type PlayBody, type PlayPose } from '../sandbox/marker3d';
 import PlayPanel, { ShootButton, type Drill, type DrillKind } from '../sandbox/PlayPanel';
+import NippleStick from '../sandbox/NippleStick';
+import { CAM_SMOOTH, loadControlStyle, saveControlStyle, type ControlStyle } from '../sandbox/controls';
 import { BALL_SPEED, DRAG, FIRE_RATE, GRAVITY, SPRINT_PUSH, aimElevation, stickSpeed, LANE_RAYS, MAX_TARGETS, TARGET_H, TARGET_R, bunkerAt, bunkerLabel, castLanes, inBunker, loadBreakReps, loadReps, loadTargets, outlines, rayDist, saveBreakReps, saveReps, saveTargets, startBox, type BreakRep, type Rep, type Target } from '../sandbox/play';
 import ShoePrints from './ShoePrints';
 import MiniFrame, { miniOn as miniStartsOn, setMiniOn as keepMiniOn } from './MiniFrame';
@@ -83,6 +85,10 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     setSpotsState(v);
   };
   const [arranging, setArranging] = useState(false);
+  // Smooth (nipplejs + camera-controls) or classic sticks, kept on this device.
+  const [controlStyle, setControlStyleState] = useState<ControlStyle>(loadControlStyle);
+  const styleRef = useRef(controlStyle);
+  styleRef.current = controlStyle;
   const at = (p: { x: number; y: number } | undefined, off = 0): React.CSSProperties | undefined =>
     playing && p ? { left: p.x - off, top: p.y - off, right: 'auto', bottom: 'auto' } : undefined;
   // The minimap can be turned off completely (kept on this device).
@@ -210,6 +216,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   });
   const playApi = useRef({
     attach: (_mod: typeof import('../sandbox/physics')) => {},
+    attachCam: (_mod: typeof import('../sandbox/smoothCam')) => {},
     enter: () => {},
     exit: () => {},
     toStart: () => {},
@@ -252,15 +259,24 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     // The physics engine (Rapier) loads only now, the first time you play.
     setBusy('Getting the game ready…');
     try {
-      const mod = await import('../sandbox/physics');
+      const [mod] = await Promise.all([import('../sandbox/physics'), styleRef.current === 'smooth' && loadSmoothCam()]);
       await mod.loadPhysics();
       playApi.current.attach(mod);
     } catch {
-      // Still playable without it: the older, simpler bumping is used.
+      // Still playable without it: the older, simpler bumping (or the classic camera) is used.
     }
     setBusy('');
     playApi.current.enter();
     setPlaying(true);
+  };
+  // camera-controls loads only for the smooth style (about 12 KB zipped).
+  const loadSmoothCam = () => import('../sandbox/smoothCam').then((m) => playApi.current.attachCam(m));
+  const chooseControls = (c: ControlStyle) => {
+    saveControlStyle(c);
+    setControlStyleState(c);
+    stickEnd();
+    if (c === 'smooth') void loadSmoothCam().catch(() => {});
+    play.current.camSnap = true;
   };
   const stopPlay = () => {
     playApi.current.exit();
@@ -471,6 +487,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     const sbDepth = sbType ? sbType.width : 4;
     // Rapier physics for Play (null until Play first opens, or if it couldn't load).
     let phys: import('../sandbox/physics').Physics | null = null;
+    // camera-controls follow camera (smooth style only; null until it loads).
+    let smoothCam: import('../sandbox/smoothCam').SmoothCam | null = null;
     world.setShadows(look.shadows || settings.shadows || !!settings.sun, renderer);
     shadowFn.current = (on) => {
       world.setShadows(on, renderer);
@@ -776,6 +794,11 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     };
     const physTargets = () => phys?.setTargets(targetMeshes.map((t) => ({ x: t.x - FIELD_LENGTH / 2, z: t.y - FIELD_WIDTH / 2, up: t.up })), TARGET_R, TARGET_H);
     playApi.current = {
+      attachCam: (mod) => {
+        if (smoothCam) return;
+        smoothCam = mod.makeSmoothCam(camera);
+        P.camSnap = true;
+      },
       attach: (mod) => {
         if (phys) return;
         const boxes = sbType
@@ -1283,7 +1306,11 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           const cx = peek.x - FIELD_LENGTH / 2 + bx * behind + rx * shoulder;
           const cz = peek.y - FIELD_WIDTH / 2 + by * behind + rz * shoulder;
           // The camera follows a touch softly, so bumps and stops don't jolt the view.
-          if (P.camSnap) {
+          // Smooth style: camera-controls does the gliding further down, so take the exact spot here.
+          if (smoothCam && styleRef.current === 'smooth') {
+            P.camX = cx;
+            P.camZ = cz;
+          } else if (P.camSnap) {
             P.camX = cx;
             P.camZ = cz;
             P.camSnap = false;
@@ -1344,6 +1371,12 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         // Straight above the field, looking down, the length of the field across the screen.
         camera.position.set(s.pos.x, BIRDS_EYE_HEIGHT, s.pos.z);
         camera.rotation.set(-Math.PI / 2, 0, 0);
+      } else if (P.on && smoothCam && styleRef.current === 'smooth') {
+        // Smooth style: camera-controls glides toward the spot and aim.
+        const cp = Math.cos(s.pitch);
+        const gliding = smoothCam.follow(s.pos.x, s.eye, s.pos.z, -Math.sin(s.yaw) * cp, Math.sin(s.pitch), -Math.cos(s.yaw) * cp, s.roll, CAM_SMOOTH[P.view], P.camSnap, dt);
+        P.camSnap = false;
+        if (gliding) dirtyRef.current = true;
       } else {
         camera.position.set(s.pos.x, s.eye, s.pos.z);
         camera.rotation.set(s.pitch, s.yaw, play.current.on ? s.roll : 0);
@@ -1547,6 +1580,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       }
       phys?.dispose();
       phys = null;
+      smoothCam?.dispose();
+      smoothCam = null;
       if (viewMarker) {
         camera.remove(viewMarker.group);
         world.scene.remove(camera);
@@ -1662,8 +1697,10 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   const stickAt = (e: React.PointerEvent) => {
     const r = stickRef.current!.getBoundingClientRect();
     const R = r.width / 2;
-    let x = (e.clientX - (r.left + R)) / R;
-    let y = (e.clientY - (r.top + R)) / R;
+    return stickTo((e.clientX - (r.left + R)) / R, (e.clientY - (r.top + R)) / R);
+  };
+  /** Both stick styles end here: x right, y down, -1..1. */
+  const stickTo = (x: number, y: number) => {
     const m = Math.hypot(x, y);
     if (m > 1) {
       x /= m;
@@ -1673,21 +1710,30 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     state.current.move = { x, y: -y };
     const g = stickGesture.current;
     if (g) {
+      if (Number.isNaN(g.x0)) {
+        g.x0 = x;
+        g.y0 = y;
+      }
       g.travel = Math.max(g.travel, Math.hypot(x - g.x0, y - g.y0));
       g.x = x;
       g.y = y;
     }
     return { x, y };
   };
+  const stickStart = (x = NaN, y = NaN) => {
+    stickGesture.current = { t0: performance.now(), x0: x, y0: y, x, y, travel: 0, px: play.current.x, py: play.current.y };
+  };
   // Play gestures on the stick: a tap crouches or stands, a quick flick down goes prone, a quick flick up stands.
   const stickGesture = useRef<null | { t0: number; x0: number; y0: number; x: number; y: number; travel: number; px: number; py: number }>(null);
-  const stickEnd = (e?: React.PointerEvent) => {
+  const stickEnd = (released = false) => {
     stickDrag.current = null;
     setStick({ x: 0, y: 0 });
     state.current.move = { x: 0, y: 0 };
     const g = stickGesture.current;
     stickGesture.current = null;
-    if (!g || !playing || !e || e.type !== 'pointerup') return;
+    if (!g || !playing || !released) return;
+    // A touch that never moved (nipplejs only reports moves) is a tap at the center.
+    if (Number.isNaN(g.x0)) g.x0 = g.y0 = g.x = g.y = 0;
     const dur = performance.now() - g.t0;
     const dx = g.x - g.x0;
     const dy = g.y - g.y0;
@@ -1779,6 +1825,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         className={'stick' + (playing && sprinting ? ' sprinting' : '')}
         style={at(spots.stick)}
         onPointerDown={(e) => {
+          // The smooth stick (nipplejs) handles its own touches.
+          if (controlStyle === 'smooth') return;
           stickDrag.current = e.pointerId;
           try {
             (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -1787,17 +1835,21 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           }
           stickGesture.current = null;
           const at = stickAt(e);
-          stickGesture.current = { t0: performance.now(), x0: at.x, y0: at.y, x: at.x, y: at.y, travel: 0, px: play.current.x, py: play.current.y };
+          stickStart(at.x, at.y);
         }}
         onPointerMove={(e) => stickDrag.current === e.pointerId && stickAt(e)}
-        onPointerUp={(e) => stickEnd(e)}
-        onPointerCancel={(e) => stickEnd(e)}
+        onPointerUp={() => stickEnd(true)}
+        onPointerCancel={() => stickEnd()}
       >
         <span className="stick-arrow up">▲</span>
         <span className="stick-arrow down">▼</span>
         <span className="stick-arrow left">◀</span>
         <span className="stick-arrow right">▶</span>
-        <div className="stick-knob" style={{ transform: `translate(${stick.x * 45}px, ${stick.y * 45}px)` }} />
+        {controlStyle === 'smooth' ? (
+          <NippleStick onStart={() => stickStart()} onMove={(x, y) => stickTo(x, -y)} onEnd={() => stickEnd(true)} />
+        ) : (
+          <div className="stick-knob" style={{ transform: `translate(${stick.x * 45}px, ${stick.y * 45}px)` }} />
+        )}
         <span className="stick-label">{playing ? `${pose === 'stand' ? (sprinting ? 'Sprinting' : 'Standing') : pose === 'crouch' ? 'Crouched' : 'Prone'} · tap to ${pose === 'crouch' ? 'stand' : 'crouch'}` : 'Move'}</span>
       </div>
 
@@ -1831,6 +1883,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         <PlayPanel
           view={playView}
           onView={choosePlayView}
+          controls={controlStyle}
+          onControls={chooseControls}
           lanes={lanesOn}
           onLanes={toggleLanes}
           drill={drill}
