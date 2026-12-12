@@ -2014,7 +2014,7 @@ function VArrow({ up = false }: { up?: boolean }) {
 /** The two lean buttons, drawn as curved pills hugging the top of the round move stick. */
 function LeanArcs({ lean, disabled, onLean, style }: { lean: -1 | 0 | 1; disabled: boolean; onLean: (dir: -1 | 1) => void; style?: React.CSSProperties }) {
   const C = 125;
-  const R = 108;
+  const R = 112;
   const at = (deg: number) => {
     const a = (deg * Math.PI) / 180;
     return `${(C + R * Math.cos(a)).toFixed(1)} ${(C - R * Math.sin(a)).toFixed(1)}`;
@@ -2030,7 +2030,7 @@ function LeanArcs({ lean, disabled, onLean, style }: { lean: -1 | 0 | 1; disable
     >
       <path id={'lean-path' + dir} d={arc(from, to)} className="lean-arc-edge" />
       <path d={arc(from, to)} className="lean-arc-fill" />
-      <text dy="5">
+      <text dy="5.5">
         <textPath href={'#lean-path' + dir} startOffset="50%" textAnchor="middle">
           {label}
         </textPath>
@@ -2039,8 +2039,8 @@ function LeanArcs({ lean, disabled, onLean, style }: { lean: -1 | 0 | 1; disable
   );
   return (
     <svg className={'lean-arcs' + (disabled ? ' off' : '')} style={style} width={C * 2} height={C * 2} viewBox={`0 0 ${C * 2} ${C * 2}`}>
-      {side(-1, 146, 98, '‹ Lean')}
-      {side(1, 82, 34, 'Lean ›')}
+      {side(-1, 140, 106, '‹ Lean')}
+      {side(1, 74, 40, 'Lean ›')}
     </svg>
   );
 }

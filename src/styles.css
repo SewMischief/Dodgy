@@ -196,7 +196,7 @@ input, textarea, select { -webkit-user-select: text; user-select: text; font: in
 }
 .minimap { position: absolute; right: 14px; bottom: calc(var(--safe-bottom) + 14px); border: 2px solid #fff8; border-radius: 6px; touch-action: none; z-index: 4; }
 .minimap canvas { display: block; width: 100%; height: auto; border-radius: 4px; }
-.minimap { opacity: 0.72; transition: opacity 0.15s, transform 0.15s; }
+.minimap { opacity: 0.5; transition: opacity 0.15s, transform 0.15s; }
 .minimap.lifted { opacity: 0.95; transform: scale(1.04); box-shadow: 0 8px 24px #000a; }
 .mini-size {
   position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; padding: 0; border-radius: 6px; border: 1px solid #ffffff80;
@@ -1029,10 +1029,10 @@ html .v3-top .guide-q { font-size: 26px; }
 .lean-arcs { position: absolute; left: -16px; bottom: calc(var(--safe-bottom) + 28px - 40px); pointer-events: none; overflow: visible; }
 .lean-arc { pointer-events: visibleStroke; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .lean-arc path { fill: none; stroke-linecap: round; }
-.lean-arc-edge { stroke: #ffffffaa; stroke-width: 40px; }
-.lean-arc-fill { stroke: #0b1d2a; stroke-opacity: 0.92; stroke-width: 36px; }
-.lean-arc text { fill: #fff; font: 800 14px var(--font, system-ui); pointer-events: none; -webkit-user-select: none; user-select: none; }
-.lean-arc.on .lean-arc-edge { stroke: #5cb8ff; stroke-width: 43px; filter: drop-shadow(0 0 6px #5cb8ffaa); }
+.lean-arc-edge { stroke: #ffffffaa; stroke-width: 50px; }
+.lean-arc-fill { stroke: #0b1d2a; stroke-opacity: 0.92; stroke-width: 46px; }
+.lean-arc text { fill: #fff; font: 800 15px var(--font, system-ui); pointer-events: none; -webkit-user-select: none; user-select: none; }
+.lean-arc.on .lean-arc-edge { stroke: #5cb8ff; stroke-width: 53px; filter: drop-shadow(0 0 6px #5cb8ffaa); }
 .lean-arcs.off { opacity: 0.4; }
 .lean-arcs.off .lean-arc { pointer-events: none; }
 .stick.sprinting { border-color: #ffd84a; box-shadow: 0 0 0 2px #ffd84a, 0 0 22px #ffd84a88; }
