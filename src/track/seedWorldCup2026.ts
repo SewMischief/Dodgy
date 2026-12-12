@@ -119,22 +119,25 @@ export function worldCup2026Tournament(): Tournament {
 }
 
 /**
- * One half of the 2026 World Cup field, traced from the NXL map (Dec 12): [type, x, y, rot, orientation].
+ * One half of the 2026 World Cup field, traced from the NXL map (Dec 12): [type, x, y, rot, orientation, name].
+ * Names are Goldy's (Dec 12): the yellow tower is the Maya near the Doritos; the Dorito brick is the brick on
+ * the 50 with pins beside it; the middle brick (also called the snake brick) is the other brick on the 50;
+ * the center wedge is the big wedge near the snake and the middle brick.
  * The other half is its mirror across the 50; bunkers on the 50 (x = 75) aren't mirrored.
  */
-const HALF: Array<[string, number, number, number, PlacedBunker['orientation']?]> = [
+const HALF: Array<[string, number, number, number, PlacedBunker['orientation']?, string?]> = [
   // Dorito side
   ['dorito', 25, 23, 0], ['babydorito', 38, 18.5, 270], ['dorito', 50, 14, 270], ['dorito', 66, 14, 270],
-  ['maya', 51, 29, 0], ['maya', 32, 50, 0], ['can', 12, 35, 0], ['can', 60, 47.5, 0], ['pin', 72, 50, 0],
+  ['maya', 51, 29, 0, 'upright', 'Yellow tower'], ['maya', 32, 50, 0], ['can', 12, 35, 0], ['can', 60, 47.5, 0], ['pin', 72, 50, 0],
   // Back of the field
   ['brick', 12, 60, 90, 'upright'], ['temple', 12, 81, 0], ['temple', 22, 97.5, 0],
   // Middle and the angled snake beams
-  ['miniwall', 40.5, 70, 90], ['giantwedge', 59.5, 75.5, 0, 'upright'],
+  ['miniwall', 40.5, 70, 90], ['giantwedge', 59.5, 75.5, 0, 'upright', 'Center wedge'],
   ['snake', 44, 77.5, 56], ['snake', 50, 86.5, 56], ['wedge', 55, 92, 0, 'lying'], ['snake', 64.5, 95, 33], ['miniwall', 69.5, 101, 90],
   // Snake side
   ['snake', 30, 99.5, 0], ['snake', 40, 99.5, 0], ['brick', 38.5, 103, 90, 'upright'], ['clover', 54, 103.5, 0],
   // On the 50
-  ['pin', 75, 28, 0], ['giantbrick', 75, 42, 90], ['giantbrick', 75, 67, 90], ['pin', 75, 88, 0], ['snake', 75, 99.5, 0],
+  ['pin', 75, 28, 0], ['giantbrick', 75, 42, 90, 'upright', 'Dorito brick'], ['giantbrick', 75, 67, 90, 'upright', 'Middle brick'], ['pin', 75, 88, 0], ['snake', 75, 99.5, 0],
 ];
 
 const LAYOUT_NOTE = 'Field layout traced from the NXL map, so bunker spots are close but not exact.';
@@ -142,16 +145,16 @@ const LAYOUT_NOTE = 'Field layout traced from the NXL map, so bunker spots are c
 export function wc26Bunkers(): PlacedBunker[] {
   const bunkers: PlacedBunker[] = [];
   let i = 0;
-  for (const [typeId, x, y, rot, o] of HALF) {
+  for (const [typeId, x, y, rot, o, name] of HALF) {
     const orientation = o ?? 'upright';
     const a = 'wc26b' + i++;
     if (Math.abs(x - 75) < 1) {
-      bunkers.push({ id: a, typeId, x, y, rot, orientation });
+      bunkers.push({ id: a, typeId, x, y, rot, orientation, name });
       continue;
     }
     const b = 'wc26b' + i++;
-    bunkers.push({ id: a, typeId, x, y, rot, orientation, twinId: b });
-    bunkers.push({ id: b, typeId, x: 150 - x, y, rot: (540 - rot) % 360, orientation, flip: true, twinId: a });
+    bunkers.push({ id: a, typeId, x, y, rot, orientation, name, twinId: b });
+    bunkers.push({ id: b, typeId, x: 150 - x, y, rot: (540 - rot) % 360, orientation, name, flip: true, twinId: a });
   }
   return bunkers;
 }
