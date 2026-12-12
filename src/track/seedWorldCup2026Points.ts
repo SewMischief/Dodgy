@@ -288,12 +288,12 @@ function dynastyHurricanesRest(): Point[] {
   add(8, l, [2, 2, 2], 'B', 'Concede');
 
   // Point 9: Weaver Dorito side, ABJ runs out and around, Omara to the middle. Brinkman (their wedge) catches Urena filling.
-  // Brown is out on a bouncer. Omara goes up the middle and kills Dyer, then Yarber and Weaver shoot the two Dorito-side fills.
+  // Brown is out on a bouncer. Omara goes up to the middle brick (Goldy) and kills Dyer, then Yarber and Weaver shoot the two Dorito-side fills.
   l = new Logger([WEAVER, ABJ, OMARA, URENA, YARBER], [BRINKMAN, BROWN, DYER, uh(1), uh(2)]);
   l.go(0, 1, WEAVER, 'D2').go(0, 1, OMARA, 'miniwall').go(0, 1, YARBER, 'can').go(0, 1, URENA, 'bc')
     .go(0, 1, BRINKMAN, 'wedge').go(0, 1, DYER, 'S3')
     .go(0, 2, URENA, 'aloha').out(0, 2, URENA, BRINKMAN).go(0, 2, ABJ, 'S2').out(0, 2, BROWN).note(0, 2, BROWN, 'Out on a bouncer')
-    .go(1, 1, OMARA, 'wedge').out(1, 2, DYER, OMARA)
+    .go(1, 1, OMARA, 'mbrick').out(1, 2, DYER, OMARA)
     .go(2, 1, uh(1), 'D1').go(2, 1, uh(2), 'D2').out(2, 2, uh(1), YARBER).out(2, 2, uh(2), WEAVER);
   add(9, l, [2, 2, 2], 'A');
 
