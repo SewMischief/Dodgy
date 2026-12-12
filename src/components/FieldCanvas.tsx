@@ -640,13 +640,15 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
               const rotation = fit?.turn ? (b.x > FIELD_LENGTH / 2 ? -90 : 90) : 0;
               if (props.build && t.shape === 'wall' && b.orientation === 'upright' && label.length === 2) {
                 // Mini wall: one letter on each side of the hump (Goldy, Dec 12), read from the rear.
-                const gap = (WALL_HUMP[0] * t.length + t.length / 2) / 4 + 0.25;
+                // Each letter in the middle of its half's top, which sits up-left with the tilt.
+                const gap = (WALL_HUMP[0] * t.length / 2 + t.length / 2) / 2;
+                const lift = 0.13 * WALL_BASE * t.height;
                 const ls = Math.min(2, t.width * 0.6);
                 const a = ((b.rot - rotation) * Math.PI) / 180;
                 // M on the reading left, W on the right.
                 const dir = Math.cos(a) < -0.01 || (Math.abs(Math.cos(a)) <= 0.01 && Math.sin(a) > 0) ? -1 : 1;
                 return (
-                  <Group key={b.id} x={b.x} y={b.y} rotation={rotation}>
+                  <Group key={b.id} x={b.x - 0.35 * lift} y={b.y - 0.94 * lift} rotation={rotation}>
                     {[-1, 1].map((side, i) => (
                       <CenteredText key={i} text={label[i]} x={side * dir * gap * Math.cos(a)} y={side * dir * gap * Math.sin(a) - ls / 2} size={ls} color="#ffffff" bold outline />
                     ))}
