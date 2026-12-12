@@ -72,7 +72,7 @@ export function frontRot(t: BunkerType | undefined): number | null {
  * outline corner in order). Dorito: tip, then the two back corners (Dec 12).
  */
 const CORNER_FIT: Record<string, Array<[number, number]>> = {
-  dorito: [[-4 / 12, 0], [1 / 12, -4 / 12], [3 / 12, 4 / 12]],
+  dorito: [[-4 / 12, 0], [2 / 12, -4 / 12], [2 / 12, 4 / 12]],
 };
 
 /** Shapes whose 3D-file outline is a rounded box: their corners are the corners of that box. */
