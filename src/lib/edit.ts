@@ -42,17 +42,14 @@ export const CORNER_TUCK = 0.25;
 const CAKE_BACK_SHIFT: [number, number] = [-0.5, -2 / 12];
 
 /**
- * The turn (degrees) that points a cake's front corner (corner 2) straight at the other team (+x),
- * with its flat back (corners 1 to 3) square to the grid. Null for bunkers without a front.
+ * The turn (degrees) that points a cake's front corner (corner 2) straight at the other team (+x):
+ * the line from the middle of the back to corner 2 runs along the grid (Goldy, Dec 12), so with the
+ * back middle on a crossing, corner 2 sits on the same grid line. Null for bunkers without a front.
  */
 export function frontRot(t: BunkerType | undefined): number | null {
   if (!t || t.id !== 'cake') return null;
-  const [p1, p3, p2] = cornerPoints(t, 'upright', 0);
-  // The back edge's normal, on the front corner's side.
-  let nx = -(p3[1] - p1[1]);
-  let ny = p3[0] - p1[0];
-  if (nx * (p2[0] - p1[0]) + ny * (p2[1] - p1[1]) < 0) { nx = -nx; ny = -ny; }
-  return normRot((-Math.atan2(ny, nx) * 180) / Math.PI);
+  const [, , p2, mid] = cornerPoints(t, 'upright', 0);
+  return normRot((-Math.atan2(p2[1] - mid[1], p2[0] - mid[0]) * 180) / Math.PI);
 }
 
 /** Shapes whose 3D-file outline is a rounded box: their corners are the corners of that box. */
@@ -302,7 +299,7 @@ function angleGap(a: number, b: number): number {
 export interface TurnRule {
   /** Hard step in degrees, or 0 for a free turn. */
   step: number;
-  /** Where the hard steps start, so a bunker with a front keeps its back square to the grid. */
+  /** Where the hard steps start, so a bunker with a front keeps it on the grid lines. */
   base: number;
   /** Angles a free turn settles on when close (15 degree lines for snake beams, set beams' angles). */
   stops: number[];
