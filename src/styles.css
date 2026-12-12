@@ -1384,3 +1384,7 @@ html.phone .side-rail .rail-logo-btn { display: none; }
 .pf-theme-grid .theme-choice { width: 100%; }
 .pf-play .menu-row { flex-wrap: wrap; row-gap: 6px; }
 .pf-play .btn.seg { padding-inline: 12px; }
+.pf-row { min-height: 48px; }
+.pf-def { color: var(--muted); font-size: 13px; font-weight: 400; }
+.pf-step b { min-width: 52px; text-align: center; }
+.pf-step .btn { min-width: 44px; }
