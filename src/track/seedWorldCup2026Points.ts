@@ -68,7 +68,7 @@ function point(id: string, lineupA: string[], lineupB: string[], beats: Point['b
 const SPOT: Record<string, [number, number]> = {
   D1: [22, 23], D2: [35, 18.5], D3: [47, 14], D4: [63, 14],
   can: [9, 35], aloha: [29, 50], tower: [48, 29], bc: [8.5, 60], miniwall: [37.5, 70], wedge: [56.5, 75.5], insert: [9, 81],
-  S1: [24, 101.5], S2: [30, 101.5], S3: [36, 101.5], S4: [44, 101.5], S5: [66.5, 101.5],
+  S1: [24, 101.5], S2: [30, 101.5], S3: [36, 101.5], S4: [44, 101.5], S5: [66.5, 101.5], 'S5 outside': [69.5, 106.5],
   dbrick: [71.5, 42], mbrick: [71.5, 67],
   // Only used as "their buzzer": the other team's back line.
   buzzer: [-2.8, 60],
@@ -215,13 +215,14 @@ function dynastyHurricanesRest(): Point[] {
   const add = (n: number, l: Logger, beats: Point['beats'], winner: 'A' | 'B', cause = 'Buzzer') =>
     pts.push(point(`wc26-bc-dyn-p${n}`, l.a, l.b, beats, l.evs, dynSide(n), winner, cause));
 
-  // Point 2: Greenspan in for Yosh. Yarber is pulled for a false start, the Hurricanes lose two off the break,
-  // then Warner runs the snake and bunkers Urena in Snake 4 (with a major on Urena).
-  let l = new Logger([GREENSPAN, YARBER, URENA, ud(1), ud(2)], [DYER, WARNER, uh(1), uh(2), uh(3)]);
+  // Point 2: Greenspan in for Yosh. Yarber is pulled for a false start, and Dyer is shot off the break. Hurricane #53
+  // comes around the outside of his Snake 3 (the mini wall) and trades with the Dynasty player in Dynasty's Snake 3,
+  // maybe Urena, who also gets a penalty (Goldy, from the video).
+  let l = new Logger([GREENSPAN, YARBER, URENA, ud(1), ud(2)], [DYER, HUR53.id, uh(1), uh(2), uh(3)]);
   l.out(0, 1, YARBER, undefined, 'Pulled on penalty').note(0, 1, YARBER, 'False start')
-    .go(0, 1, URENA, 'S4').go(0, 1, GREENSPAN, 'bc').go(0, 1, WARNER, 'S3')
-    .out(0, 2, DYER).out(0, 2, uh(1))
-    .go(1, 1, WARNER, 'their S4').out(1, 2, URENA, WARNER).penalty(1, 2, URENA, 'major');
+    .go(0, 1, URENA, 'S5').go(0, 1, GREENSPAN, 'bc').go(0, 1, HUR53.id, 'S5').note(0, 1, URENA, 'Maybe Urena')
+    .out(0, 2, DYER)
+    .go(1, 1, HUR53.id, 'S5 outside').out(1, 2, URENA, HUR53.id).out(1, 2, HUR53.id, URENA).penalty(1, 2, URENA, 'major');
   add(2, l, [2, 2, 1], 'B');
 
   // Point 3: a Dynasty player is shot running to D3, then Warner crosses into Dynasty's half and gets three, Urena included.
@@ -388,6 +389,7 @@ const LABEL = 'Wild card, set 1 (from the broadcast)';
 
 /** Adds the two broadcast matches once. A copy someone already added points to is left alone. */
 const JC32 = { id: UNKNOWN('junglecats', 1), number: '32', name: 'Unknown' };
+const HUR53 = { id: 'wc26-hurricanes-n53', number: '53', name: 'Unknown' };
 
 export async function seedWorldCup2026Points(): Promise<void> {
   // Jersey numbers Goldy read off the video (Dec 12): Drew Bell wore #20. Numbers typed in already are kept.
@@ -395,7 +397,10 @@ export async function seedWorldCup2026Points(): Promise<void> {
   if (tour) {
     const teams = tour.teams.map((t) => {
       if (t.id === 'wc26-junglecats' && !t.players.some((p) => p.id === JC32.id)) return { ...t, players: [...t.players, JC32] };
-      if (t.id === 'wc26-hurricanes') return { ...t, players: t.players.map((p) => (p.id === P('hurricanes', 1) && !p.number ? { ...p, number: '20' } : p)) };
+      if (t.id === 'wc26-hurricanes') {
+        const players = t.players.map((p) => (p.id === P('hurricanes', 1) && !p.number ? { ...p, number: '20' } : p));
+        return { ...t, players: players.some((p) => p.id === HUR53.id) ? players : [...players, HUR53] };
+      }
       return t;
     });
     await saveTournament({ ...tour, teams, updatedAt: Date.now() });
