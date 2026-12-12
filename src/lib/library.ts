@@ -161,6 +161,11 @@ export function footprint(t: BunkerType, o: Orientation): Footprint {
   const W = t.width;
   const H = t.height;
   const real = o === 'upright' ? undefined : turnedOutline(t, o);
+  // Snake beams, mini walls and start boxes: squared-off ends with softly rounded corners (Goldy, Dec 12).
+  if (o === 'upright' && (t.shape === 'beam' || t.shape === 'wall' || t.shape === 'startbase')) {
+    const m = modelOf(t);
+    if (m) return softBox(scaleOutline(m.outline, L, W), SQUARE_END_CORNER);
+  }
   if (evenShape(t, o)) {
     const m = modelOf(t);
     const src = real ?? (m ? { kind: 'poly' as const, pts: scaleOutline(m.outline, L, W) } : undefined);
@@ -255,6 +260,13 @@ export function startRot(t: BunkerType): number {
 // Goldy's picks (Dec 12): wedges are an even block with small round corners (E) and straight sides (R).
 // The box's corners are the bunker's real corners, the same as the 3D shape's, so they line up on grid crossings.
 const EVEN_CORNER = () => 0.35;
+const SQUARE_END_CORNER = 0.45;
+
+/**
+ * Drawn a touch smaller in 2D than their real size, picture only (Goldy, Dec 12): snapping, sight lines
+ * and 3D still use the real size.
+ */
+export const DRAW_SCALE: Record<string, number> = { maya: 0.94, tallcake: 0.94 };
 /** Goldy's pick X: the base bows out a little past the straight top (sides 0.18 ft out). */
 const EVEN_PUFF = () => 0.18;
 /** How much of a lying wedge's length is the flat part in 2D (Goldy's pick T). */

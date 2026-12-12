@@ -8,7 +8,7 @@ import type { KonvaEventObject } from 'konva/lib/Node';
 import type { Backdrop, BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Settings, SunSpot, Zone } from '../lib/types';
 import { LAYERS, layerInfo, layerShown, marksOf, shows } from '../lib/marks';
 import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
-import { palette, footprint, wedgeBox, tiltShape, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, slopeBand, typeById } from '../lib/library';
+import { DRAW_SCALE, palette, footprint, wedgeBox, tiltShape, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, slopeBand, typeById } from '../lib/library';
 import { alignedCrossings, clampToField, magnetSnap, normRot, touchNeighbor, turnRule, turnTo } from '../lib/edit';
 import { drawTurnHandle, hitTurnHandle, turnHandle } from './turnHandle';
 
@@ -1021,6 +1021,7 @@ const BunkerShape = memo(function BunkerShape({
       onTap={onSelect}
       onClick={onSelect}
     >
+      <Group scaleX={DRAW_SCALE[t.id] ?? 1} scaleY={DRAW_SCALE[t.id] ?? 1}>
       {isSet && <SelectGlow f={f} color={SET_GREEN} />}
       {selected && <SelectGlow f={f} />}
       {f.kind === 'circle' ? (
@@ -1034,6 +1035,7 @@ const BunkerShape = memo(function BunkerShape({
       {toon && <Shine f={f} />}
       <DirectionMark t={t} b={b} fill={fill} cap={colorByType ? undefined : cap} stroke={stroke} strokeWidth={strokeWidth} />
       {selected && <SelectEdge f={f} />}
+      </Group>
       {/* Bigger invisible grab area so bunkers are easy to pick up with a finger (about 1.5 ft past small ones). */}
       <Circle radius={Math.max(3.5, Math.min(footprintRadius(t, b.orientation) + 1.5, 6))} fill="transparent" />
     </Group>
