@@ -96,6 +96,12 @@ export default function App() {
         s = { ...s, seeded: [...(s.seeded ?? []).filter((f) => f !== 'worldcup-2026-broadcast'), 'worldcup-2026-broadcast-set2'] };
         void saveSettings(s);
       }
+      // Jersey numbers and positions for the 2026 World Cup Pro rosters, from Pro Paintball DB (Dec 12; added once, blanks only).
+      if (!s.seeded?.includes('worldcup-2026-ppdb')) {
+        await (await import('./track/seedWorldCup2026Info')).addWorldCup2026PlayerInfo();
+        s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup-2026-ppdb'] };
+        void saveSettings(s);
+      }
       // Scores for the 2021 World Cup tournament, so they show in Stats › Results (added once).
       if (!s.seeded?.includes('worldcup-2021-games')) {
         await (await import('./track/seedWorldCup2021')).addWorldCup2021Games();

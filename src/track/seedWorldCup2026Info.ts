@@ -1,0 +1,53 @@
+import { loadTournaments, saveTournament } from './store';
+import { WC26_TOUR_ID } from './seedWorldCup2026';
+
+/**
+ * Jersey numbers and positions for the 2026 World Cup Pro rosters, from Pro Paintball DB (propaintballdb.com, Dec 12):
+ * team pages list World Cup jersey numbers, and the player directory tags some players Snake, Dorito, Back, or
+ * Attacker (most are tagged "ALL", which is left blank). Keyed by team and roster spot (1-based, same order as the seed).
+ * Left out on purpose: numbers two players share on the site, and players whose first name differs from ours
+ * (Stanczak, Luckau, Hussain) until Goldy checks them. Goldy's own numbers always win.
+ */
+const INFO: Record<string, Record<number, [number: string, position?: string]>> = {
+  legion: { 1: ['11'], 2: ['19', 'Attacker'], 4: ['92', 'Dorito'], 5: ['33'], 6: ['75'], 7: ['9', 'Snake'], 8: ['27', 'Snake'], 9: ['23', 'Attacker'], 11: ['30'], 12: ['15'] },
+  damage: { 1: ['4'], 2: ['9', 'Attacker'], 3: ['7'], 4: ['31', 'Dorito'], 5: ['89', 'Snake'], 6: ['23'], 7: ['16', 'Attacker'], 8: ['22'], 9: ['33'], 10: ['10', 'Attacker'], 11: ['18'] },
+  impact: { 1: ['20', 'Dorito'], 2: ['1', 'Snake'], 3: ['57', 'Snake'], 4: ['12'], 5: ['23', 'Attacker'], 6: ['13'], 8: ['28', 'Attacker'], 10: ['24'], 11: ['10'] },
+  heat: { 2: ['', 'Attacker'] },
+  aftermath: { 1: ['44'], 2: ['14'], 3: ['7'], 5: ['95', 'Attacker'], 6: ['42'], 7: ['51'], 8: ['34'], 10: ['8'] },
+  infamous: { 1: ['53'], 2: ['69'], 3: ['41', 'Attacker'], 4: ['3'], 5: ['88'], 6: ['31', 'Attacker'], 7: ['7', 'Back'], 8: ['4'], 9: ['18'], 10: ['77', 'Snake'] },
+  fit: { 1: ['4'], 2: ['10'], 3: ['81'], 5: ['34'], 6: ['12'], 7: ['00'] },
+  xfactor: { 2: ['', 'Snake'], 5: ['7'], 8: ['2'], 9: ['', 'Attacker'], 10: ['45', 'Attacker'] },
+  junglecats: { 6: ['808'] },
+  arsenal: { 1: ['7'], 2: ['02'], 4: ['91', 'Attacker'], 6: ['10'], 7: ['89'], 8: ['15'] },
+  aftershock: { 7: ['30'] },
+  dynasty: { 1: ['13', 'Snake'], 2: ['', 'Attacker'], 3: ['50'], 4: ['3'], 5: ['7'], 6: ['8'], 7: ['18'], 9: ['32'], 10: ['79'] },
+  ironmen: { 1: ['7', 'Snake'], 2: ['12', 'Attacker'], 3: ['17', 'Attacker'], 6: ['', 'Attacker'], 7: ['9'], 8: ['5'], 9: ['29', 'Attacker'] },
+  distortion: { 2: ['7'], 3: ['22'], 4: ['27'], 8: ['47'], 9: ['36'], 10: ['67'], 11: ['23'] },
+  collision: { 1: ['85'], 4: ['5'], 9: ['23'] },
+  hurricanes: { 3: ['56'], 4: ['15'], 5: ['18'], 6: ['26'], 7: ['99', 'Snake'] },
+  seadogs: { 2: ['08'], 3: ['54'], 5: ['17'], 6: ['09'], 7: ['40'], 8: ['11'], 9: ['19'] },
+  uprising: { 1: ['5'], 4: ['00'], 5: ['23'], 7: ['4'], 8: ['21'], 9: ['2'] },
+  leverage: { 1: ['7'], 2: ['1'], 3: ['5'], 4: ['18'], 5: ['4'], 7: ['33'], 8: ['8'] },
+  xtreme: { 3: ['88'], 9: ['10'], 11: ['13'] },
+};
+
+/** Fills blank numbers and positions only: anything typed in on the device is kept. */
+export async function addWorldCup2026PlayerInfo(): Promise<void> {
+  const tour = (await loadTournaments()).find((t) => t.id === WC26_TOUR_ID);
+  if (!tour) return;
+  let changed = false;
+  const teams = tour.teams.map((t) => {
+    const info = INFO[t.id.replace(/^wc26-/, '')];
+    if (!info) return t;
+    const players = t.players.map((p) => {
+      const m = /-p(\d+)$/.exec(p.id);
+      const [number, position] = (m && info[Number(m[1])]) || [];
+      const next = { ...p, number: p.number || number || '', position: p.position || position };
+      if (next.number === p.number && next.position === p.position) return p;
+      changed = true;
+      return next;
+    });
+    return { ...t, players };
+  });
+  if (changed) await saveTournament({ ...tour, teams, updatedAt: Date.now() });
+}
