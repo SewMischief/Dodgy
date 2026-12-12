@@ -9,7 +9,7 @@ import type { Backdrop, BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Setti
 import { LAYERS, layerInfo, layerShown, marksOf, shows } from '../lib/marks';
 import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
 import { DRAW_SCALE, palette, softBox, footprint, wedgeBox, tiltShape, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, slopeBand, typeById } from '../lib/library';
-import { alignedCrossings, clampToField, everyStep, magnetSnap, normRot, touchNeighbor, turnRule, turnTo } from '../lib/edit';
+import { alignedCrossings, alignedEdges, clampToField, everyStep, magnetSnap, normRot, touchNeighbor, turnRule, turnTo } from '../lib/edit';
 import { drawTurnHandle, hitTurnHandle, turnHandle } from './turnHandle';
 
 Konva.hitOnDragEnabled = true;
@@ -1104,14 +1104,34 @@ function TopCap({ t, b, cap }: { t: BunkerType; b: PlacedBunker; cap: string }) 
  */
 const CornerGlows = memo(function CornerGlows({ bunkers, library }: { bunkers: PlacedBunker[]; library: BunkerType[] }) {
   const spots = new Map<string, [number, number]>();
+  const edges = new Map<string, [number, number, number, number]>();
   for (const b of bunkers) {
     const t = typeById(library, b.typeId);
     if (!t) continue;
     for (const p of alignedCrossings(t, b, GRID)) spots.set(p.join(','), p);
+    for (const e of alignedEdges(t, b, GRID)) edges.set(e.join(','), e);
   }
-  // Goldy's pick: a medium soft glow (about 4 ft across) with a long, gradual fade.
+  // Goldy's pick: a medium soft glow (about 4 ft across) with a long, gradual fade. Straight edges on a
+  // grid line get pick D: a thin line with a soft glow, drawn under the bunker like the corner glows.
   return (
     <>
+      {[...edges.entries()].map(([k, [x1, y1, x2, y2]]) => {
+        const len = Math.hypot(x2 - x1, y2 - y1);
+        const ang = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+        return (
+          <Group key={'e' + k} x={x1} y={y1} rotation={ang}>
+            <Rect
+              y={-EDGE_W / 2}
+              width={len}
+              height={EDGE_W}
+              fillLinearGradientStartPoint={{ x: 0, y: 0 }}
+              fillLinearGradientEndPoint={{ x: 0, y: EDGE_W }}
+              fillLinearGradientColorStops={EDGE_STOPS}
+            />
+            <Line points={[0, 0, len, 0]} stroke="#3cf07c" strokeWidth={EDGE_CORE} lineCap="round" />
+          </Group>
+        );
+      })}
       {[...spots.values()].map(([x, y]) => (
         <Circle
           key={x + ',' + y}
@@ -1127,6 +1147,9 @@ const CornerGlows = memo(function CornerGlows({ bunkers, library }: { bunkers: P
   );
 });
 const GLOW_R = 2;
+const EDGE_W = 2;
+const EDGE_CORE = 0.12;
+const EDGE_STOPS = [0, '#2ee06a00', 0.12, '#2ee06a14', 0.25, '#2ee06a40', 0.38, '#2ee06a8c', 0.5, '#2ee06ad9', 0.62, '#2ee06a8c', 0.75, '#2ee06a40', 0.88, '#2ee06a14', 1, '#2ee06a00'];
 const GLOW_STOPS = [0, '#2ee06aff', 0.2, '#2ee06ad9', 0.45, '#2ee06a8c', 0.7, '#2ee06a40', 0.88, '#2ee06a14', 1, '#2ee06a00'];
 
 /** A darker version of a color (k = 0.7 keeps 70% of each channel). */

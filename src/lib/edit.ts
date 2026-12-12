@@ -215,6 +215,30 @@ export function alignedCrossings(t: BunkerType, b: Pick<PlacedBunker, 'x' | 'y' 
 }
 
 /**
+ * Straight edges that lie on a grid line: two neighboring corners on the same line (Goldy, Dec 12,
+ * pick D: a thin green line with a soft glow under the edge). Each is [x1, y1, x2, y2] on the grid.
+ */
+export function alignedEdges(t: BunkerType, b: Pick<PlacedBunker, 'x' | 'y' | 'rot' | 'orientation' | 'flip'>, step: number): Array<[number, number, number, number]> {
+  const pts = cornerPoints(t, b.orientation, b.rot, b.flip).map(([cx, cy]) => [b.x + cx, b.y + cy] as [number, number]);
+  const out: Array<[number, number, number, number]> = [];
+  if (pts.length < 2) return out;
+  const on = (v: number) => Math.abs(snapValue(v, step) - v) <= ALIGN_TOL;
+  for (let i = 0; i < pts.length; i++) {
+    if (pts.length === 2 && i === 1) break;
+    const [ax, ay] = pts[i];
+    const [bx, by] = pts[(i + 1) % pts.length];
+    if (Math.abs(ax - bx) <= ALIGN_TOL && on(ax) && Math.abs(ay - by) > ALIGN_TOL) {
+      const x = snapValue(ax, step);
+      out.push([x, ay, x, by]);
+    } else if (Math.abs(ay - by) <= ALIGN_TOL && on(ay) && Math.abs(ax - bx) > ALIGN_TOL) {
+      const y = snapValue(ay, step);
+      out.push([ax, y, bx, y]);
+    }
+  }
+  return out;
+}
+
+/**
  * NXL layouts are the same from both ends: the snake side stays on the same sideline, so the
  * layout mirrors across the center (50) line. The twin sits at the same distance from the
  * other back line, reflected (rotated and flipped), so a wedge tilted toward the snake on one
