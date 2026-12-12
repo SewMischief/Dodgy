@@ -21,32 +21,32 @@ function arrowHead(ctx: CanvasRenderingContext2D, x: number, y: number, ang: num
 }
 
 /**
- * Goldy's pick (B, made cleaner): one even arc over the top with a crisp head at each end, so it
- * says "turn either way". Always drawn upright, whatever way the bunker faces.
+ * Goldy's pick (Dec 12): two arrows chasing each other around the handle (a modern "turn" icon),
+ * curved along the handle's own circle, with open right-angle heads whose points sit on that circle.
  */
-function twoWayArrow(ctx: CanvasRenderingContext2D, cx: number, cy: number, R: number) {
-  const r = R * 0.5;
-  const y = cy + R * 0.14;
-  const lw = R * 0.15;
-  const head = R * 0.24;
-  // The arc ends where each head starts, so line and head meet cleanly.
-  const a0 = Math.PI * (1 + 0.06);
-  const a1 = Math.PI * (2 - 0.06);
-  const gap = (head * 0.55) / r;
-  ctx.lineWidth = lw;
-  ctx.lineCap = 'butt';
-  ctx.beginPath();
-  ctx.arc(cx, y, r, a0 + gap, a1 - gap);
-  ctx.stroke();
-  // Heads point along the arc, down and out at each end.
-  const tip = (a: number, dir: 1 | -1) => {
-    const tx = cx + Math.cos(a) * r;
-    const ty = y + Math.sin(a) * r;
-    const t = a + (dir * Math.PI) / 2;
-    arrowHead(ctx, tx, ty, t, head);
-  };
-  tip(a1, 1);
-  tip(a0, -1);
+function turnArrows(ctx: CanvasRenderingContext2D, cx: number, cy: number, R: number) {
+  const span = 125;
+  const r = R * 0.52;
+  const leg = R * 0.24;
+  ctx.lineWidth = R * 0.1;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const off of [0, 180]) {
+    const a0 = ((180 + (180 - span) / 2 + off) * Math.PI) / 180;
+    const a1 = a0 + (span * Math.PI) / 180;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, a0, a1);
+    ctx.stroke();
+    const tx = cx + Math.cos(a1) * r;
+    const ty = cy + Math.sin(a1) * r;
+    const back = a1 - (leg * 0.8) / r;
+    const ang = Math.atan2(cy + Math.sin(back) * r - ty, cx + Math.cos(back) * r - tx);
+    ctx.beginPath();
+    ctx.moveTo(tx + Math.cos(ang + Math.PI / 4) * leg, ty + Math.sin(ang + Math.PI / 4) * leg);
+    ctx.lineTo(tx, ty);
+    ctx.lineTo(tx + Math.cos(ang - Math.PI / 4) * leg, ty + Math.sin(ang - Math.PI / 4) * leg);
+    ctx.stroke();
+  }
 }
 
 function moveCross(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
@@ -86,7 +86,7 @@ export function drawTurnHandle(con: Konva.Context, shape: Konva.Shape) {
   ctx.strokeStyle = '#ffffff';
   ctx.fillStyle = '#ffffff';
   if (turnHandle.moving) moveCross(ctx, cx, cy, R * 0.58);
-  else twoWayArrow(ctx, cx, cy, R);
+  else turnArrows(ctx, cx, cy, R);
   ctx.restore();
 }
 
