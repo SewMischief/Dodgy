@@ -8,8 +8,8 @@ import type { KonvaEventObject } from 'konva/lib/Node';
 import type { Backdrop, BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Settings, SunSpot, Zone } from '../lib/types';
 import { LAYERS, layerInfo, layerShown, marksOf, shows } from '../lib/marks';
 import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
-import { palette, footprint, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, typeById } from '../lib/library';
-import { clampToField, magnetSnap, normRot, touchNeighbor, turnRule, turnTo } from '../lib/edit';
+import { DRAW_SCALE, palette, softBox, footprint, wedgeBox, tiltShape, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, slopeBand, typeById } from '../lib/library';
+import { alignedCrossings, alignedEdges, clampToField, everyStep, magnetSnap, normRot, touchNeighbor, turnRule, turnTo } from '../lib/edit';
 import { drawTurnHandle, hitTurnHandle, turnHandle } from './turnHandle';
 
 Konva.hitOnDragEnabled = true;
@@ -65,7 +65,6 @@ interface Props {
 }
 
 const MARGIN = 7; // feet of space around the field
-const ROT_SNAPS = Array.from({ length: 12 }, (_, i) => i * 30);
 const NO_SNAPS: number[] = [];
 /** Hold the turn handle this long without moving, then drag to move the whole bunker (Goldy). */
 const HOLD_MS = 300;
@@ -92,6 +91,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
     const b = selected?.kind === 'bunker' ? layout.bunkers.find((x) => x.id === selected.id) : undefined;
     return turnRule(b?.typeId ?? '', settings.snap, layout.bunkers, b?.id);
   }, [selected, layout.bunkers, settings.snap]);
+  const rotSnaps = useMemo(() => (selTurn.step ? everyStep(selTurn.step, selTurn.base) : NO_SNAPS), [selTurn]);
   const wrapRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
   const trRef = useRef<Konva.Transformer>(null);
@@ -503,6 +503,11 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
               <SightShadows bunkers={layout.bunkers} library={library} viewer={props.sight} />
             </Group>
           )}
+          {mode === 'edit' && (
+            <Group {...fieldGroupProps} listening={false}>
+              <CornerGlows bunkers={layout.bunkers} library={library} />
+            </Group>
+          )}
           {/* Set bunkers can't be dragged: only tapped (in Build). */}
           <Group {...fieldGroupProps} listening={!props.adjustPhoto && (mode === 'edit' || !!props.tapBunkers)} opacity={props.adjustPhoto ? 0.55 : 1}>
             {layout.bunkers.map((b) => {
@@ -557,7 +562,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
             resizeEnabled={false}
             rotateEnabled
             enabledAnchors={NO_ANCHORS}
-            rotationSnaps={selTurn.step === 30 ? ROT_SNAPS : NO_SNAPS}
+            rotationSnaps={rotSnaps}
             anchorStyleFunc={styleAnchor}
             rotateLineVisible={false}
             rotationSnapTolerance={7.5}
@@ -628,11 +633,31 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
               if (!t) return null;
               // Build shows the short type codes. Plan and Review show only the Bunker names layer, right on the
               // bunker where the code was, and nothing when the layer is off or the bunker has no name (Goldy).
-              const label = props.build ? t.code : b.name?.trim();
+              const label = props.build ? (NO_BUILD_CODE.has(t.id) ? '' : t.code) : b.name?.trim();
               if (!label) return null;
+              const fit = props.build ? labelFit(t, b, label) : null;
+              const size = fit ? fit.size : 2.5;
+              const rotation = fit?.turn ? (b.x > FIELD_LENGTH / 2 ? -90 : 90) : 0;
+              if (props.build && t.shape === 'wall' && b.orientation === 'upright' && label.length === 2) {
+                // Mini wall: one letter on each side of the hump (Goldy, Dec 12), read from the rear.
+                // Each letter in the middle of its half's top, which sits up-left with the tilt.
+                const gap = (WALL_HUMP[0] * t.length / 2 + t.length / 2) / 2;
+                const lift = 0.13 * WALL_BASE * t.height;
+                const ls = Math.min(2, t.width * 0.6);
+                const a = ((b.rot - rotation) * Math.PI) / 180;
+                // M on the reading left, W on the right.
+                const dir = Math.cos(a) < -0.01 || (Math.abs(Math.cos(a)) <= 0.01 && Math.sin(a) > 0) ? -1 : 1;
+                return (
+                  <Group key={b.id} x={b.x - 0.35 * lift} y={b.y - 0.94 * lift} rotation={rotation}>
+                    {[-1, 1].map((side, i) => (
+                      <CenteredText key={i} text={label[i]} x={side * dir * gap * Math.cos(a)} y={side * dir * gap * Math.sin(a) - ls / 2} size={ls} color="#ffffff" bold outline />
+                    ))}
+                  </Group>
+                );
+              }
               return (
-                <Group key={b.id} x={b.x} y={b.y}>
-                  <CenteredText text={label} y={props.build ? -1 : -1.25} size={props.build ? 2 : 2.5} color="#ffffff" bold outline />
+                <Group key={b.id} x={b.x} y={b.y} rotation={rotation}>
+                  <CenteredText text={label} y={-size / 2} size={size} color="#ffffff" bold outline />
                 </Group>
               );
             })}
@@ -989,7 +1014,6 @@ const BunkerShape = memo(function BunkerShape({
   const strokeWidth = isTwin ? 0.45 : toon ? 0.42 : 0.22;
   // Cartoon themes: a little sticker shadow under each bunker.
   const shadow = toon ? { shadowColor: look.ink, shadowOffsetX: 0.35, shadowOffsetY: 0.45, shadowOpacity: 0.35, shadowBlur: 0 } : {};
-  const dash = b.orientation === 'lying' ? [0.8, 0.5] : undefined;
 
   const handleDrag = (e: KonvaEventObject<DragEvent>, final: boolean) => {
     const n = e.target;
@@ -1017,6 +1041,7 @@ const BunkerShape = memo(function BunkerShape({
       onTap={onSelect}
       onClick={onSelect}
     >
+      <Group scaleX={DRAW_SCALE[t.id] ?? 1} scaleY={DRAW_SCALE[t.id] ?? 1}>
       {isSet && <SelectGlow f={f} color={SET_GREEN} />}
       {selected && <SelectGlow f={f} />}
       {f.kind === 'circle' ? (
@@ -1024,12 +1049,13 @@ const BunkerShape = memo(function BunkerShape({
       ) : t.shape === 'triangle' && b.orientation === 'upright' ? (
         <SoftDorito pts={f.pts} fill={fill} stroke={stroke} strokeWidth={strokeWidth} shadow={shadow} />
       ) : (
-        <Line points={f.pts} closed fill={fill} stroke={stroke} strokeWidth={strokeWidth} dash={dash} lineJoin="round" hitStrokeWidth={3} {...shadow} />
+        <Line points={f.pts} closed fill={fill} stroke={stroke} strokeWidth={strokeWidth} lineJoin="round" hitStrokeWidth={3} opacity={t.shape === 'cylinder' && b.orientation === 'lying' ? 0 : 1} {...shadow} />
       )}
       {!colorByType && <TopCap t={t} b={b} cap={cap} />}
       {toon && <Shine f={f} />}
-      <DirectionMark t={t} b={b} />
+      <DirectionMark t={t} b={b} fill={fill} cap={colorByType ? undefined : cap} stroke={stroke} strokeWidth={strokeWidth} />
       {selected && <SelectEdge f={f} />}
+      </Group>
       {/* Bigger invisible grab area so bunkers are easy to pick up with a finger (about 1.5 ft past small ones). */}
       <Circle radius={Math.max(3.5, Math.min(footprintRadius(t, b.orientation) + 1.5, 6))} fill="transparent" />
     </Group>
@@ -1072,15 +1098,233 @@ function TopCap({ t, b, cap }: { t: BunkerType; b: PlacedBunker; cap: string }) 
   return <Line points={f.pts.map((v) => v * k)} closed fill={cap} lineJoin="round" listening={false} />;
 }
 
+/**
+ * A still green glow under each bunker corner that sits exactly on a grid crossing (Goldy, Dec 12): the
+ * tilted 2D drawing hides the exact corner, so this shows it's lined up. Drawn under the bunkers, no animation.
+ */
+const CornerGlows = memo(function CornerGlows({ bunkers, library }: { bunkers: PlacedBunker[]; library: BunkerType[] }) {
+  const spots = new Map<string, [number, number]>();
+  const edges = new Map<string, [number, number, number, number]>();
+  for (const b of bunkers) {
+    const t = typeById(library, b.typeId);
+    if (!t) continue;
+    for (const p of alignedCrossings(t, b, GRID)) spots.set(p.join(','), p);
+    for (const e of alignedEdges(t, b, GRID)) edges.set(e.join(','), e);
+  }
+  // The side lights up only when neither of its corners is on a crossing (Goldy, Dec 12).
+  const near = (x: number, y: number) => [...spots.values()].some(([sx, sy]) => Math.hypot(sx - x, sy - y) < 0.1);
+  for (const [k, [x1, y1, x2, y2]] of edges) if (near(x1, y1) || near(x2, y2)) edges.delete(k);
+  // Goldy's pick: a medium soft glow (about 4 ft across) with a long, gradual fade. Straight edges on a
+  // grid line get pick D: a thin line with a soft glow, drawn under the bunker like the corner glows.
+  return (
+    <>
+      {[...edges.entries()].map(([k, [x1, y1, x2, y2]]) => {
+        const len = Math.hypot(x2 - x1, y2 - y1);
+        const ang = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+        return (
+          <Group key={'e' + k} x={x1} y={y1} rotation={ang}>
+            {/* Slices fade toward both ends, so the glow never reaches past the edge (Goldy, Dec 12). */}
+            {EDGE_SLICES.map((f, i) => (
+              <Rect
+                key={i}
+                x={(len * i) / EDGE_SLICES.length}
+                y={-EDGE_W / 2}
+                width={len / EDGE_SLICES.length + 0.01}
+                height={EDGE_W}
+                opacity={f}
+                fillLinearGradientStartPoint={{ x: 0, y: 0 }}
+                fillLinearGradientEndPoint={{ x: 0, y: EDGE_W }}
+                fillLinearGradientColorStops={EDGE_STOPS}
+              />
+            ))}
+            <Line
+              points={[0, 0, len, 0]}
+              strokeWidth={EDGE_CORE}
+              strokeLinearGradientStartPoint={{ x: 0, y: 0 }}
+              strokeLinearGradientEndPoint={{ x: len, y: 0 }}
+              strokeLinearGradientColorStops={EDGE_CORE_STOPS}
+            />
+          </Group>
+        );
+      })}
+      {[...spots.values()].map(([x, y]) => (
+        <Circle
+          key={x + ',' + y}
+          x={x}
+          y={y}
+          radius={GLOW_R}
+          fillRadialGradientStartRadius={0}
+          fillRadialGradientEndRadius={GLOW_R}
+          fillRadialGradientColorStops={GLOW_STOPS}
+        />
+      ))}
+    </>
+  );
+});
+const GLOW_R = 2;
+const EDGE_W = 2;
+const EDGE_CORE = 0.12;
+/** Opacity per slice along an edge line: full in the middle, fading out over the outer quarter at each end. */
+const EDGE_SLICES = Array.from({ length: 32 }, (_, i) => {
+  const t = (i + 0.5) / 32;
+  return Math.min(1, Math.min(t, 1 - t) / 0.25);
+});
+const EDGE_CORE_STOPS = [0, '#3cf07c00', 0.25, '#3cf07cff', 0.75, '#3cf07cff', 1, '#3cf07c00'];
+const EDGE_STOPS = [0, '#2ee06a00', 0.12, '#2ee06a14', 0.25, '#2ee06a40', 0.38, '#2ee06a8c', 0.5, '#2ee06ad9', 0.62, '#2ee06a8c', 0.75, '#2ee06a40', 0.88, '#2ee06a14', 1, '#2ee06a00'];
+const GLOW_STOPS = [0, '#2ee06aff', 0.2, '#2ee06ad9', 0.45, '#2ee06a8c', 0.7, '#2ee06a40', 0.88, '#2ee06a14', 1, '#2ee06a00'];
+
+/** A darker version of a color (k = 0.7 keeps 70% of each channel). */
+function shadeHex(hex: string, k: number): string {
+  const m = /^#?([0-9a-f]{6})/i.exec(hex);
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v * k).toString(16).padStart(2, '0')).join('');
+}
+
+function lighten(hex: string, k: number): string {
+  const m = /^#?([0-9a-f]{6})/i.exec(hex);
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (255 - v) * k).toString(16).padStart(2, '0')).join('');
+}
+
+/** Hull of points (x, y pairs), for the outline of a shape seen at a slight tilt. */
+function hull2(pts: number[]): number[] {
+  const p: [number, number][] = [];
+  for (let i = 0; i < pts.length; i += 2) p.push([pts[i], pts[i + 1]]);
+  p.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o: number[], a: number[], b: number[]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo: [number, number][] = [];
+  for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  const up: [number, number][] = [];
+  for (const q of p.reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+  return lo.slice(0, -1).concat(up.slice(0, -1)).flat();
+}
+
+/**
+ * A wedge drawn with a slight tilt (Goldy, Dec 12): the ground outline stays exactly where it is (its corners
+ * are what line up on the grid), and the top is drawn a little shifted, by how high each part is, so the
+ * slope's edges show like a faint 3D view. The shift is always toward the top of the screen.
+ */
+function WedgeTilt({ t, b, band, fill, stroke, strokeWidth, flatOnly, topFill, outline }: { outline?: number[]; topFill?: string; t: BunkerType; b: PlacedBunker; band: { x0: number; x1: number; down: number; high: number; low: number }; fill: string; stroke: string; strokeWidth: number; flatOnly?: boolean }) {
+  const box = wedgeBox(t, b.orientation);
+  const f = outline ? { kind: 'poly' as const, pts: outline } : box;
+  if (f.kind !== 'poly') return null;
+  // Goldy's pick (M then R): a slight tilt, straight flat faces, the top a little lighter and the slope darker.
+  const k = 0.13;
+  // Screen direction up and a bit left, turned into the bunker's own frame.
+  const a = (-b.rot * Math.PI) / 180;
+  const sx = -0.35, sy = -0.94;
+  const ox = sx * Math.cos(a) - sy * Math.sin(a);
+  const oy = (sx * Math.sin(a) + sy * Math.cos(a)) * (b.flip ? -1 : 1);
+  const ridge = band.down < 0 ? band.x1 : band.x0;
+  const lowEnd = band.down < 0 ? band.x0 : band.x1;
+  const h = (x: number) => {
+    const u = (x - ridge) / (lowEnd - ridge);
+    return u <= 0 ? band.high : band.high + (band.low - band.high) * Math.min(1, u);
+  };
+  // Outline points with extra points where it crosses the ridge, so the top bends there.
+  const pts: number[] = [];
+  const n = f.pts.length / 2;
+  for (let i = 0; i < n; i++) {
+    const x0 = f.pts[i * 2], y0 = f.pts[i * 2 + 1];
+    const x1 = f.pts[((i + 1) % n) * 2], y1 = f.pts[((i + 1) % n) * 2 + 1];
+    pts.push(x0, y0);
+    if ((x0 - ridge) * (x1 - ridge) < 0) pts.push(ridge, y0 + ((ridge - x0) / (x1 - x0)) * (y1 - y0));
+  }
+  const top = pts.map((v, i) => (i % 2 === 0 ? v + ox * k * h(pts[i]) : v + oy * k * h(pts[i - 1])));
+  const side = hull2([...f.pts, ...top]);
+  // The slope part of the top, and the ridge across it.
+  const slope: number[] = [];
+  for (let i = 0; i < pts.length; i += 2) if ((pts[i] - ridge) * band.down >= -1e-6) slope.push(top[i], top[i + 1]);
+  const ry = pts.filter((_, i) => i % 2 === 1 && Math.abs(pts[i - 1] - ridge) < 1e-6);
+  const ridgeLine = ry.length >= 2 ? [ridge + ox * k * band.high, Math.min(...ry) + oy * k * band.high, ridge + ox * k * band.high, Math.max(...ry) + oy * k * band.high] : null;
+  return (
+    <Group listening={false}>
+      <Line points={side} closed fill={shadeHex(fill, 0.7)} stroke={stroke} strokeWidth={strokeWidth} lineJoin="round" />
+      <Line points={top} closed fill={topFill ?? lighten(fill, 0.12)} stroke={stroke} strokeWidth={strokeWidth} lineJoin="round" />
+      {!flatOnly && slope.length >= 6 && <Line points={hull2(slope)} closed fill="#00000038" />}
+      {!flatOnly && ridgeLine && <Line points={ridgeLine} stroke={stroke} strokeWidth={strokeWidth} lineCap="round" />}
+    </Group>
+  );
+}
+
+/** The 3D model's mini wall: a long block about 4/5 as tall as the hump across its middle (Dec 12). */
+const WALL_BASE = 0.8;
+const WALL_HUMP: [number, number] = [0.24, 0.84];
+/** How far (ft) the mini wall's sides bow out, so they read as soft vinyl rather than ruled lines (Goldy). */
+const WALL_PUFF = 0.1;
+
+/**
+ * The mini wall with the slight 3D tilt (Goldy, Dec 12): the long low block, then the raised hump
+ * across its middle with its own short side and a blue top.
+ */
+function WallTilt({ t, b, fill, cap, stroke, strokeWidth }: { t: BunkerType; b: PlacedBunker; fill: string; cap: string; stroke: string; strokeWidth: number }) {
+  const base = WALL_BASE * t.height;
+  const f = wedgeBox(t, b.orientation);
+  let x0 = Infinity, x1 = -Infinity;
+  if (f.kind === 'poly') for (let i = 0; i < f.pts.length; i += 2) { x0 = Math.min(x0, f.pts[i]); x1 = Math.max(x1, f.pts[i]); }
+  const k = 0.13;
+  const a = (-b.rot * Math.PI) / 180;
+  const sx = -0.35, sy = -0.94;
+  const ox = (sx * Math.cos(a) - sy * Math.sin(a)) * k;
+  const oy = (sx * Math.sin(a) + sy * Math.cos(a)) * (b.flip ? -1 : 1) * k;
+  const hl = (WALL_HUMP[0] * t.length) / 2, hw = (WALL_HUMP[1] * t.width) / 2;
+  const hump = softBox([-hl, -hw, hl, -hw, hl, hw, -hl, hw], 0.3, WALL_PUFF);
+  const body = f.kind === 'poly' ? softBox(f.pts, 0.45, WALL_PUFF) : f;
+  if (hump.kind !== 'poly' || body.kind !== 'poly') return null;
+  const at = (h: number) => hump.pts.map((v, i) => v + (i % 2 === 0 ? ox : oy) * h);
+  const low = at(base), high = at(t.height);
+  return (
+    <Group listening={false}>
+      <WedgeTilt t={t} b={b} band={{ x0, x1, down: 1, high: base, low: base }} outline={body.pts} flatOnly fill={fill} stroke={stroke} strokeWidth={strokeWidth} />
+      <Line points={hull2([...low, ...high])} closed fill={shadeHex(fill, 0.7)} stroke={stroke} strokeWidth={strokeWidth} lineJoin="round" />
+      {/* Rounded top: lit in the middle, falling off to the edges (static gradient, no blur). */}
+      <Line
+        points={high}
+        closed
+        fillRadialGradientStartPoint={{ x: ox * t.height - hl * 0.15, y: oy * t.height - hw * 0.15 }}
+        fillRadialGradientEndPoint={{ x: ox * t.height, y: oy * t.height }}
+        fillRadialGradientStartRadius={0}
+        fillRadialGradientEndRadius={Math.max(hl, hw) * 1.15}
+        fillRadialGradientColorStops={[0, lighten(cap, 0.35), 0.5, cap, 1, shadeHex(cap, 0.62)]}
+        stroke={stroke}
+        strokeWidth={strokeWidth}
+        lineJoin="round"
+      />
+    </Group>
+  );
+}
+
 /** Shows which end is tall on wedges and the giant wedge, and marks a giant brick on end. */
-function DirectionMark({ t, b }: { t: BunkerType; b: PlacedBunker }) {
+/** A can on its side drawn as a tube (Goldy's pick K, Dec 12): its real outline, shaded across so it reads round. */
+function CanTube({ t, b, fill, stroke, strokeWidth }: { t: BunkerType; b: PlacedBunker; fill: string; stroke: string; strokeWidth: number }) {
+  const f = footprint(t, b.orientation);
+  if (f.kind !== 'poly') return null;
+  let x0 = Infinity, x1 = -Infinity;
+  for (let i = 0; i < f.pts.length; i += 2) { x0 = Math.min(x0, f.pts[i]); x1 = Math.max(x1, f.pts[i]); }
+  const stops = [0, shadeHex(fill, 0.62), 0.22, fill, 0.42, lighten(fill, 0.35), 0.6, fill, 1, shadeHex(fill, 0.62)];
+  return (
+    <Line points={f.pts} closed listening={false} fillLinearGradientStartPoint={{ x: x0, y: 0 }} fillLinearGradientEndPoint={{ x: x1, y: 0 }} fillLinearGradientColorStops={stops} stroke={stroke} strokeWidth={strokeWidth} lineJoin="round" />
+  );
+}
+
+function DirectionMark({ t, b, fill, cap, stroke, strokeWidth }: { t: BunkerType; b: PlacedBunker; fill: string; cap?: string; stroke: string; strokeWidth: number }) {
   if (b.orientation === 'onEnd') return <Circle radius={1} fill="#ffffff66" listening={false} />;
+  const band = slopeBand(t, b.orientation, b.over);
+  if (band) return <WedgeTilt t={t} b={b} band={band} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />;
+  if (t.shape === 'cylinder' && b.orientation === 'lying') return <CanTube t={t} b={b} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />;
+  if (t.shape === 'wall' && b.orientation === 'upright') return <WallTilt t={t} b={b} fill={fill} cap={cap ?? fill} stroke={stroke} strokeWidth={strokeWidth} />;
+  if (tiltShape(t, b.orientation)) {
+    // A plain block: the whole top is flat at its height.
+    const f = footprint(t, b.orientation);
+    let x0 = Infinity, x1 = -Infinity;
+    if (f.kind === 'poly') for (let i = 0; i < f.pts.length; i += 2) { x0 = Math.min(x0, f.pts[i]); x1 = Math.max(x1, f.pts[i]); }
+    const h = placedHeight(t, b.orientation);
+    return <WedgeTilt t={t} b={b} band={{ x0, x1, down: 1, high: h, low: h }} flatOnly topFill={b.orientation === 'upright' && !t.plain ? cap : undefined} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />;
+  }
   if (b.orientation === 'lying') return null;
   const m = modelOf(t);
-  if (m && t.shape === 'giantwedge' && m.top.length >= 6) {
-    // Darker band over the full-height part of the top, from the 3D file.
-    return <Line points={scaleOutline(m.top, t.length, t.width)} closed fill="#00000040" listening={false} />;
-  }
   if (m && t.shape === 'pyramid') return null;
   if (t.shape === 'wing' || t.shape === 'giantwedge') {
     const prof = sideProfile(t);
@@ -1269,6 +1513,34 @@ function ZoneShape({ zone, selected, editable, onSelect, onMove }: { zone: Zone;
         ))}
     </Group>
   );
+}
+
+/** Bunkers Build shows without a type code: their shapes say what they are (Goldy, Dec 12). */
+const NO_BUILD_CODE = new Set(['clover', 'snake']);
+
+/**
+ * Build's type code fits fully inside the bunker (Goldy, Dec 12): at most 2 ft tall, shrunk to the
+ * bunker's size, and turned to read along a bunker that runs up and down the screen, read from
+ * the bunker's rear (the player behind it, facing the other team).
+ */
+function labelFit(t: BunkerType, b: PlacedBunker, text: string): { size: number; turn: boolean } {
+  const f = footprint(t, b.orientation);
+  let w = 2 * footprintRadius(t, b.orientation);
+  let h = w;
+  if (f.kind === 'poly') {
+    const a = (b.rot * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (let i = 0; i < f.pts.length; i += 2) {
+      const x = f.pts[i] * c - f.pts[i + 1] * s, y = f.pts[i] * s + f.pts[i + 1] * c;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    w = x1 - x0; h = y1 - y0;
+  }
+  const turn = h > w * 1.3;
+  const along = turn ? h : w, across = turn ? w : h;
+  // Bold capitals with their outline run about 0.75 of the font size wide each.
+  const size = Math.min(2, across * 0.6, (along * 0.85) / (0.75 * text.length));
+  return { size, turn };
 }
 
 function CenteredText({ text, x = 0, y = 0, size, color, bold, shadow, outline }: { text: string; x?: number; y?: number; size: number; color: string; bold?: boolean; shadow?: boolean; outline?: boolean }) {

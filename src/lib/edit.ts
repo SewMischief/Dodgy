@@ -1,5 +1,5 @@
 import type { BunkerType, Layout, Orientation, PlacedBunker, Settings } from './types';
-import { footprint, footprintRadius } from './library';
+import { DEFAULT_LIBRARY, footprint, footprintRadius, startRot, tiltShape, wedgeBox } from './library';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
 import { newId } from './store';
 
@@ -20,7 +20,8 @@ export const MAGNET_FT = 2;
 
 /** The points of a bunker that like to line up with the grid: its middle, corners and outer edges. */
 function alignPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean): Array<[number, number]> {
-  const f = footprint(t, o);
+  // Block-look bunkers line up by their real box, not the puffed base that hangs past it.
+  const f = tiltShape(t, o) ? wedgeBox(t, o) : footprint(t, o);
   const local: Array<[number, number]> = [];
   if (f.kind === 'circle') local.push([f.r, 0], [-f.r, 0], [0, f.r], [0, -f.r]);
   else for (let i = 0; i < f.pts.length; i += 2) local.push([f.pts[i], f.pts[i + 1]]);
@@ -35,22 +36,116 @@ function alignPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean)
   return out;
 }
 
+/** How far inside a rounded box corner the snap point sits, in feet (about 3 inches). */
+export const CORNER_TUCK = 0.25;
+/**
+ * Bunkers whose snap corners Goldy set at a different tuck (ft, along the length then across it).
+ * Mini wall (Dec 12): 1 in in from the drawn ends, 2 in in from the drawn sides, to meet the 3D wall.
+ */
+const CORNER_TUCK_BY_ID: Record<string, [number, number]> = { miniwall: [2 / 12, 3 / 12], giantwedge: [4 / 12, 4 / 12] };
+/**
+ * Cakes have a front (corner 2) and a back (corners 1 to 3, lined up by its middle). Each cake's snap
+ * points were walked in by Goldy on the zoomed grid (Dec 12), in feet, in the cake's own frame:
+ * pt2 = front corner nudge, pt3 = corner 3 nudge, midSide = back middle slide toward corner 3,
+ * midBack = back middle shift away from the front.
+ */
+const CAKE_FIT: Record<string, { pt2: [number, number]; pt3: [number, number]; midSide: number; midBack: number }> = {
+  cake: { pt2: [-0.5, -2 / 12], pt3: [-0.81, 0.133], midSide: 3 / 12, midBack: 5 / 12 },
+};
+/**
+ * Cakes that share another cake's footprint: they use its walked-in points, scaled to their size
+ * (Goldy, Dec 12), plus their own small nudges along the front-to-back line (ft): frontBack = front corner
+ * moved toward the back, midFront = back middle moved toward the front.
+ */
+const CAKE_LIKE: Record<string, { like: string; frontBack: number; midFront: number }> = {
+  tallcake: { like: 'cake', frontBack: 2 / 12, midFront: 2 / 12 },
+};
+
+/**
+ * The turn (degrees) that points a cake's front corner (corner 2) straight at the other team (+x):
+ * the line from the middle of the back to corner 2 runs along the grid (Goldy, Dec 12), so with the
+ * back middle on a crossing, corner 2 sits on the same grid line. Null for bunkers without a front.
+ */
+export function frontRot(t: BunkerType | undefined): number | null {
+  if (!t || !(CAKE_FIT[t.id] || CAKE_LIKE[t.id])) return null;
+  const [, , p2, mid] = cornerPoints(t, 'upright', 0);
+  return normRot((-Math.atan2(p2[1] - mid[1], p2[0] - mid[0]) * 180) / Math.PI);
+}
+
+/**
+ * Where the snap point sits from each drawn corner (ft, bunker's own frame, corners in outline order):
+ * on the visible rounded tip of the drawing rather than the sharp math corner (Goldy, Dec 12).
+ */
+const CORNER_INSET: Record<string, Array<[number, number]>> = {
+  dorito: [[-4 / 12, 0], [2 / 12, -4 / 12], [2 / 12, 4 / 12]],
+  babydorito: [[-3 / 12, 0], [-1 / 12, -5 / 12], [-1 / 12, 5 / 12]],
+};
+
 /** Shapes whose 3D-file outline is a rounded box: their corners are the corners of that box. */
 const BOXY = new Set(['box', 'wall', 'giantwedge', 'wing', 'pyramid', 'startbase']);
 
 /** A bunker's real corners on the field (none for round shapes and snake beams). */
 function cornerPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean): Array<[number, number]> {
-  const f = footprint(t, o);
+  const f = tiltShape(t, o) ? wedgeBox(t, o) : footprint(t, o);
   if (f.kind !== 'poly') return [];
   let local: Array<[number, number]> = [];
-  if (f.pts.length <= 16) for (let i = 0; i < f.pts.length; i += 2) local.push([f.pts[i], f.pts[i + 1]]);
+  if (f.pts.length <= 16) {
+    const inset = CORNER_INSET[t.id];
+    for (let i = 0; i < f.pts.length; i += 2) {
+      const [nx, ny] = inset?.[i / 2] ?? [0, 0];
+      local.push([f.pts[i] + nx, f.pts[i + 1] + ny]);
+    }
+  }
   else if (BOXY.has(t.shape)) {
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (let i = 0; i < f.pts.length; i += 2) {
       x0 = Math.min(x0, f.pts[i]); x1 = Math.max(x1, f.pts[i]);
       y0 = Math.min(y0, f.pts[i + 1]); y1 = Math.max(y1, f.pts[i + 1]);
     }
-    local = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+    // The vinyl corners are rounded, so the snap point sits a little inside the box corner: the rounded
+    // corner then reaches the grid crossing and overlaps it slightly (Goldy, Dec 12).
+    const [tx, ty] = CORNER_TUCK_BY_ID[t.id] ?? [CORNER_TUCK, CORNER_TUCK];
+    const dx = Math.min(tx, (x1 - x0) / 4, (y1 - y0) / 4);
+    const dy = Math.min(ty, (x1 - x0) / 4, (y1 - y0) / 4);
+    local = [[x0 + dx, y0 + dy], [x1 - dx, y0 + dy], [x1 - dx, y1 - dy], [x0 + dx, y1 - dy]];
+  } else if (t.shape === 'triprism' && CAKE_LIKE[t.id]) {
+    const { like: likeId, frontBack, midFront } = CAKE_LIKE[t.id];
+    const like = DEFAULT_LIBRARY.find((x) => x.id === likeId);
+    if (like) {
+      const k = t.length / like.length;
+      local = cornerPoints(like, 'upright', 0).map(([x, y]) => [x * k, y * k] as [number, number]);
+      const [, , front, mid] = local;
+      const ax = mid[0] - front[0], ay = mid[1] - front[1], an = Math.hypot(ax, ay) || 1;
+      local[2] = [front[0] + (ax / an) * frontBack, front[1] + (ay / an) * frontBack];
+      local[3] = [mid[0] - (ax / an) * midFront, mid[1] - (ay / an) * midFront];
+    }
+  } else if (t.shape === 'triprism') {
+    // Cakes: the tip and the two back corners (the widest points), each tucked in toward the middle
+    // like the box corners, since the vinyl corners are rounded.
+    let tip = 0, left = 0, right = 0;
+    for (let i = 0; i < f.pts.length; i += 2) {
+      if (f.pts[i] > f.pts[tip]) tip = i;
+      if (f.pts[i + 1] > f.pts[left + 1]) left = i;
+      if (f.pts[i + 1] < f.pts[right + 1]) right = i;
+    }
+    const fit = CAKE_FIT[t.id];
+    local = [tip, left, right].map((i) => {
+      const x = f.pts[i], y = f.pts[i + 1];
+      const n = Math.hypot(x, y) || 1;
+      const [bx, by] = fit && i === right ? fit.pt2 : [0, 0];
+      return [x - (x / n) * CORNER_TUCK + bx, y - (y / n) * CORNER_TUCK + by] as [number, number];
+    });
+    if (fit) {
+      // The back middle: halfway between corners 1 and 3, slid along the back, then pushed back.
+      const ex = local[1][0] - local[0][0], ey = local[1][1] - local[0][1], en = Math.hypot(ex, ey) || 1;
+      const mid: [number, number] = [
+        (local[0][0] + local[1][0]) / 2 + (ex / en) * fit.midSide,
+        (local[0][1] + local[1][1]) / 2 + (ey / en) * fit.midSide,
+      ];
+      const ax = mid[0] - local[2][0], ay = mid[1] - local[2][1], an = Math.hypot(ax, ay) || 1;
+      local.push([mid[0] + (ax / an) * fit.midBack, mid[1] + (ay / an) * fit.midBack]);
+      local[1] = [local[1][0] + fit.pt3[0], local[1][1] + fit.pt3[1]];
+    }
   }
   const a = (rot * Math.PI) / 180;
   const c = Math.cos(a);
@@ -103,6 +198,46 @@ export function clampToField(x: number, y: number): [number, number] {
   return [Math.min(FIELD_LENGTH, Math.max(0, x)), Math.min(FIELD_WIDTH, Math.max(0, y))];
 }
 
+/** How close a snap corner must be to a grid crossing to count as lined up (feet, about half an inch). */
+export const ALIGN_TOL = 0.05;
+
+/** The grid crossings a bunker's corners sit on exactly (for the green glow under a lined-up corner). */
+export function alignedCrossings(t: BunkerType, b: Pick<PlacedBunker, 'x' | 'y' | 'rot' | 'orientation' | 'flip'>, step: number): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  for (const [cx, cy] of cornerPoints(t, b.orientation, b.rot, b.flip)) {
+    const px = b.x + cx;
+    const py = b.y + cy;
+    const gx = snapValue(px, step);
+    const gy = snapValue(py, step);
+    if (Math.hypot(gx - px, gy - py) <= ALIGN_TOL) out.push([gx, gy]);
+  }
+  return out;
+}
+
+/**
+ * Straight edges that lie on a grid line: two neighboring corners on the same line (Goldy, Dec 12,
+ * pick D: a thin green line with a soft glow under the edge). Each is [x1, y1, x2, y2] on the grid.
+ */
+export function alignedEdges(t: BunkerType, b: Pick<PlacedBunker, 'x' | 'y' | 'rot' | 'orientation' | 'flip'>, step: number): Array<[number, number, number, number]> {
+  const pts = cornerPoints(t, b.orientation, b.rot, b.flip).map(([cx, cy]) => [b.x + cx, b.y + cy] as [number, number]);
+  const out: Array<[number, number, number, number]> = [];
+  if (pts.length < 2) return out;
+  const on = (v: number) => Math.abs(snapValue(v, step) - v) <= ALIGN_TOL;
+  for (let i = 0; i < pts.length; i++) {
+    if (pts.length === 2 && i === 1) break;
+    const [ax, ay] = pts[i];
+    const [bx, by] = pts[(i + 1) % pts.length];
+    if (Math.abs(ax - bx) <= ALIGN_TOL && on(ax) && Math.abs(ay - by) > ALIGN_TOL) {
+      const x = snapValue(ax, step);
+      out.push([x, ay, x, by]);
+    } else if (Math.abs(ay - by) <= ALIGN_TOL && on(ay) && Math.abs(ax - bx) > ALIGN_TOL) {
+      const y = snapValue(ay, step);
+      out.push([ax, y, bx, y]);
+    }
+  }
+  return out;
+}
+
 /**
  * NXL layouts are the same from both ends: the snake side stays on the same sideline, so the
  * layout mirrors across the center (50) line. The twin sits at the same distance from the
@@ -121,9 +256,12 @@ export function isOnCenterLine(x: number): boolean {
 export function makeBunker(type: BunkerType, x: number, y: number, settings: Settings): PlacedBunker[] {
   let px = x;
   let py = y;
-  if (settings.snap) [px, py] = magnetSnap(px, py, type, type.orientations[0], 0, false, settings.snapStep);
+  const front = frontRot(type);
+  // A bunker with a front faces the other team: +x on our half, -x past the 50.
+  const rot = front === null ? startRot(type) : normRot(front + (x > CENTER_X ? 180 : 0));
+  if (settings.snap) [px, py] = magnetSnap(px, py, type, type.orientations[0], rot, false, settings.snapStep);
   [px, py] = clampToField(px, py);
-  const a: PlacedBunker = { id: newId(), typeId: type.id, x: px, y: py, rot: 0, orientation: type.orientations[0] };
+  const a: PlacedBunker = { id: newId(), typeId: type.id, x: px, y: py, rot, orientation: type.orientations[0] };
   if (!settings.mirror || isOnCenterLine(px)) return [a];
   const m = mirrorOf(a);
   const b: PlacedBunker = { ...a, id: newId(), x: m.x, y: m.y, rot: m.rot, flip: m.flip, twinId: a.id };
@@ -242,6 +380,8 @@ function angleGap(a: number, b: number): number {
 export interface TurnRule {
   /** Hard step in degrees, or 0 for a free turn. */
   step: number;
+  /** Where the hard steps start, so a bunker with a front keeps it on the grid lines. */
+  base: number;
   /** Angles a free turn settles on when close (15 degree lines for snake beams, set beams' angles). */
   stops: number[];
 }
@@ -252,19 +392,22 @@ export interface TurnRule {
  */
 export function turnRule(typeId: string, snap: boolean, bunkers: PlacedBunker[], selfId?: string): TurnRule {
   const set = setAngleStops(bunkers, typeId, selfId);
-  if (FREE_TURN.has(typeId)) return { step: 0, stops: snap ? [...set, ...everyStep(15)] : set };
-  return snap ? { step: 30, stops: [] } : { step: 0, stops: set };
+  if (FREE_TURN.has(typeId)) return { step: 0, base: 0, stops: snap ? [...set, ...everyStep(15)] : set };
+  const front = frontRot(DEFAULT_LIBRARY.find((t) => t.id === typeId));
+  const flip = bunkers.find((b) => b.id === selfId)?.flip;
+  const base = front === null ? 0 : normRot(flip ? 180 - front : front) % 30;
+  return snap ? { step: 30, base, stops: [] } : { step: 0, base: 0, stops: set };
 }
 
-function everyStep(step: number): number[] {
+export function everyStep(step: number, base = 0): number[] {
   const out: number[] = [];
-  for (let a = 0; a < 360; a += step) out.push(a);
+  for (let a = base; a < 360; a += step) out.push(a);
   return out;
 }
 
 /** Where a turn lands under a rule. */
 export function turnTo(raw: number, rule: TurnRule): number {
-  if (rule.step) return normRot(Math.round(raw / rule.step) * rule.step);
+  if (rule.step) return normRot(Math.round((raw - rule.base) / rule.step) * rule.step + rule.base);
   let best = raw;
   let gap = STOP_PULL;
   for (const s of rule.stops) {
@@ -278,7 +421,7 @@ export function turnTo(raw: number, rule: TurnRule): number {
 /** The next stop clockwise (dir 1) or counter-clockwise (dir -1) for the arrow buttons. */
 export function nextStop(rot: number, dir: 1 | -1, rule: TurnRule): number {
   const r = normRot(rot);
-  const all = [...rule.stops, ...everyStep(rule.step || 15)];
+  const all = [...rule.stops, ...everyStep(rule.step || 15, rule.step ? rule.base : 0)];
   let best = Infinity;
   let pick = r;
   for (const s of all) {

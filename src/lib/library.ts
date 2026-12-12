@@ -12,6 +12,10 @@ export interface ModelInfo {
   top: number[];
   /** The highest point seen from above. */
   peak: number[];
+  /** Seen from the side (x along the length, then the height around its middle). Bunkers that lie down only. */
+  side?: number[];
+  /** Seen from one end (x along the height around its middle, then across). Bunkers that lie down only. */
+  end?: number[];
 }
 export const MODELS = outlines as unknown as Record<string, ModelInfo>;
 
@@ -39,17 +43,17 @@ const EQ = Math.sqrt(3) / 2; // depth of an equilateral triangle per foot of sid
 export const DEFAULT_LIBRARY: BunkerType[] = [
   // Sizes lean large: Goldy said most bunkers looked too small, so when in doubt use the bigger number.
   { id: 'can', name: 'Can', standard: 'Cylinder', code: 'C', shape: 'cylinder', orientations: ['upright', 'lying'], color: '#d8432f', ...fromModel('can-full') },
-  { id: 'pin', name: 'Pin', standard: 'Tree', code: 'Tr', shape: 'cylinder', plain: true, length: 3, width: 3, height: 5.5, orientations: ['upright'], color: '#e48a2a', guesses: [], note: 'Goldy (Dec 12): 3 ft across' },
+  { id: 'pin', name: 'Pin', standard: 'Tree', code: 'P', shape: 'cylinder', plain: true, length: 3, width: 3, height: 5.5, orientations: ['upright'], color: '#e48a2a', guesses: [], note: 'Goldy (Dec 12): 3 ft across' },
   // The mini wedge is the giant wedge made smaller, so it shares the giant wedge's shape and lies down the same way.
-  { id: 'wedge', name: 'Mini wedge', standard: 'Wing', code: 'Wg', shape: 'giantwedge', orientations: ['lying', 'upright'], color: '#2f6fd8', ...fromModel('mini-wedge-full') },
-  { id: 'brick', name: 'Mini brick', standard: 'Brick', code: 'Br', shape: 'box', orientations: ['lying', 'upright'], color: '#1f2a44', ...fromModel('mini-brick-full') },
+  { id: 'wedge', name: 'Mini wedge', standard: 'Wing', code: 'Wing', shape: 'giantwedge', orientations: ['lying', 'upright'], color: '#2f6fd8', ...fromModel('mini-wedge-full') },
+  { id: 'brick', name: 'Mini brick', standard: 'Brick', code: 'Brick', shape: 'box', orientations: ['lying', 'upright'], color: '#1f2a44', ...fromModel('mini-brick-full') },
   { id: 'giantbrick', name: 'Giant brick', standard: 'Giant brick', code: 'GB', shape: 'box', orientations: ['upright', 'onEnd'], color: '#c8312b', ...fromModel('giant-brick-full') },
   { id: 'giantwedge', name: 'Giant wedge', standard: 'Giant wing', code: 'GW', shape: 'giantwedge', orientations: ['lying', 'upright'], color: '#2c3e8f', ...fromModel('giant-wedge-full') },
   { id: 'clover', name: 'Clover', standard: 'Giant plus', code: 'GP', shape: 'plus', orientations: ['upright'], color: '#3d9a4f', ...fromModel('clover-full') },
-  { id: 'dorito', name: 'Dorito', standard: 'Medium dorito', code: 'MD', shape: 'triangle', orientations: ['upright'], color: '#f0b323', ...fromModel('dorito-full') },
+  { id: 'dorito', name: 'Dorito', standard: 'Medium dorito', code: 'D', shape: 'triangle', orientations: ['upright'], color: '#f0b323', ...fromModel('dorito-full') },
   { id: 'babydorito', name: 'Baby Dorito', standard: 'Small dorito', code: 'SD', shape: 'triangle', orientations: ['upright'], color: '#f5cf5a', ...fromModel('baby-dorito-full') },
   { id: 'snake', name: 'Snake beam', standard: 'Snake beam', code: 'SB', shape: 'beam', orientations: ['upright'], color: '#222831', ...fromModel('snake-beam-full') },
-  { id: 'miniwall', name: 'Mini wall', standard: 'Mini wall', code: 'MWL', shape: 'wall', orientations: ['upright'], color: '#b0472f', ...fromModel('mini-wall-full') },
+  { id: 'miniwall', name: 'Mini wall', standard: 'Mini wall', code: 'MW', shape: 'wall', orientations: ['upright'], color: '#b0472f', ...fromModel('mini-wall-full') },
   { id: 'temple', name: 'Temple', standard: 'Temple', code: 'T', shape: 'pyramid', orientations: ['upright'], color: '#8a3fc1', ...fromModel('temple-full') },
   { id: 'maya', name: 'Maya temple', standard: 'Maya temple', code: 'MT', shape: 'pyramid', orientations: ['upright'], color: '#6b2fa0', ...fromModel('maya-temple-full') },
   { id: 'cake', name: 'Cake', standard: 'Small cake', code: 'Ck', shape: 'triprism', orientations: ['upright'], color: '#e05a8a', ...fromModel('cake-full') },
@@ -156,6 +160,18 @@ export function footprint(t: BunkerType, o: Orientation): Footprint {
   const L = t.length;
   const W = t.width;
   const H = t.height;
+  const real = o === 'upright' ? undefined : turnedOutline(t, o);
+  // Snake beams, mini walls and start boxes: squared-off ends with softly rounded corners (Goldy, Dec 12).
+  if (o === 'upright' && (t.shape === 'beam' || t.shape === 'wall' || t.shape === 'startbase')) {
+    const m = modelOf(t);
+    if (m) return softBox(scaleOutline(m.outline, L, W), SQUARE_END_CORNER);
+  }
+  if (evenShape(t, o)) {
+    const m = modelOf(t);
+    const src = real ?? (m ? { kind: 'poly' as const, pts: scaleOutline(m.outline, L, W) } : undefined);
+    if (src && src.kind === 'poly') return softBox(src.pts, EVEN_CORNER(), EVEN_PUFF());
+  }
+  if (real) return real;
   if (o === 'lying' && (t.shape === 'wing' || t.shape === 'giantwedge')) {
     // Wedges lie down by tipping over in the plane of their cut side, so the cut still shows.
     return rect(H, W);
@@ -178,8 +194,13 @@ export function footprint(t: BunkerType, o: Orientation): Footprint {
   switch (t.shape) {
     case 'cylinder':
       return { kind: 'circle', r: L / 2 };
-    case 'triangle':
-      return { kind: 'poly', pts: evenTriangle(L) };
+    case 'triangle': {
+      // Goldy lined the Dorito's corners up with its 3D model on the zoomed grid (Dec 12), so the
+      // drawn triangle is nudged from an even one to the model's real size.
+      const fit = TRIANGLE_FIT[t.id];
+      const pts = evenTriangle(L);
+      return { kind: 'poly', pts: fit ? pts.map((v, i) => v + fit[i]) : pts };
+    }
     case 'triprism':
       return { kind: 'poly', pts: trianglePts(t) };
     case 'plus': {
@@ -192,6 +213,149 @@ export function footprint(t: BunkerType, o: Orientation): Footprint {
     default:
       return rect(L, W);
   }
+}
+
+/**
+ * The real outline from above of a bunker lying down or standing on end, from its 3D file. Turned the
+ * same way scene3d.ts (bunkerGeometry) turns the 3D shape, then centered, so 2D and 3D match.
+ */
+function turnedOutline(t: BunkerType, o: Orientation): Footprint | undefined {
+  const m = modelOf(t);
+  if (!m?.side || !m.end) return undefined;
+  const L = t.length, W = t.width, H = t.height;
+  // Each end point is (height around its middle, across); each side point is (length, height around its middle).
+  const map = (src: number[], fn: (a: number, b: number) => [number, number]) => {
+    const out: number[] = [];
+    for (let i = 0; i < src.length; i += 2) out.push(...fn(src[i], src[i + 1]));
+    return out;
+  };
+  let pts: number[];
+  if (o === 'onEnd' || t.shape === 'wing') pts = map(m.end, (a, b) => [-a * H, b * W]);
+  else if (t.shape === 'giantwedge') pts = map(m.end, (a, b) => [a * H, b * W]);
+  // The mini brick on its side: its width runs along the field, its height across.
+  else if (standsOnSide(t)) pts = map(m.end, (a, b) => [b * W, a * H]);
+  // A can on its side: its length along the field, its height across.
+  else pts = map(m.side, (a, b) => [a * L, b * H]);
+  // Centered on its middle, like the 3D shape.
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (let i = 0; i < pts.length; i += 2) {
+    x0 = Math.min(x0, pts[i]); x1 = Math.max(x1, pts[i]);
+    y0 = Math.min(y0, pts[i + 1]); y1 = Math.max(y1, pts[i + 1]);
+  }
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  return { kind: 'poly', pts: pts.map((v, i) => v - (i % 2 === 0 ? cx : cy)) };
+}
+
+/**
+ * How a new bunker starts turned. Bricks, wedges, and mini walls face their wide flat side toward the other team,
+ * for the most cover for the player behind (Goldy, Dec 12): their long side runs across the field.
+ */
+export function startRot(t: BunkerType): number {
+  if (!(t.shape === 'box' || t.shape === 'wing' || t.shape === 'giantwedge' || t.shape === 'wall')) return 0;
+  const f = footprint(t, t.orientations[0]);
+  if (f.kind !== 'poly') return 0;
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (let i = 0; i < f.pts.length; i += 2) {
+    x0 = Math.min(x0, f.pts[i]); x1 = Math.max(x1, f.pts[i]);
+    y0 = Math.min(y0, f.pts[i + 1]); y1 = Math.max(y1, f.pts[i + 1]);
+  }
+  return x1 - x0 > y1 - y0 ? 90 : 0;
+}
+
+// Goldy's picks (Dec 12): wedges are an even block with small round corners (E) and straight sides (R).
+// The box's corners are the bunker's real corners, the same as the 3D shape's, so they line up on grid crossings.
+const EVEN_CORNER = () => 0.35;
+const SQUARE_END_CORNER = 0.45;
+
+/**
+ * Drawn a touch smaller in 2D than their real size, picture only (Goldy, Dec 12): snapping, sight lines
+ * and 3D still use the real size.
+ */
+export const DRAW_SCALE: Record<string, number> = { maya: 0.94, tallcake: 0.94 };
+/** Goldy's pick X: the base bows out a little past the straight top (sides 0.18 ft out). */
+const EVEN_PUFF = () => 0.18;
+/** How much of a lying wedge's length is the flat part in 2D (Goldy's pick T). */
+const LYING_FLAT = 0.68;
+
+/** The straight-sided block a wedge is drawn from (its top in the tilted 2D drawing), corners on its real corners. */
+export function wedgeBox(t: BunkerType, o: Orientation): Footprint {
+  const m = modelOf(t);
+  const real = o === 'upright' ? undefined : turnedOutline(t, o);
+  const src = real ?? (m ? { kind: 'poly' as const, pts: scaleOutline(m.outline, t.length, t.width) } : footprint(t, o));
+  return src.kind === 'poly' ? softBox(src.pts, EVEN_CORNER()) : src;
+}
+
+/** Bunkers drawn in 2D as an even block rather than their exact 3D outline. */
+function evenShape(t: BunkerType, o: Orientation): boolean {
+  if (t.shape === 'giantwedge') return true;
+  // Goldy (Dec 12, pick B): bricks and a lying can get the same block look.
+  return t.shape === 'box';
+}
+
+/** Bunkers drawn with the slight tilt (top shifted up by height). */
+export function tiltShape(t: BunkerType, o: Orientation): boolean {
+  return evenShape(t, o);
+}
+
+/**
+ * A box with rounded corners (radius r, in feet) around an outline, keeping its size and place. Its
+ * corners stay on the outline's box; with bulge, each side also bows out a little past it.
+ */
+export function softBox(pts: number[], r: number, bulge = 0): Footprint {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (let i = 0; i < pts.length; i += 2) {
+    x0 = Math.min(x0, pts[i]); x1 = Math.max(x1, pts[i]);
+    y0 = Math.min(y0, pts[i + 1]); y1 = Math.max(y1, pts[i + 1]);
+  }
+  const k = Math.min(r, (x1 - x0) / 2, (y1 - y0) / 2);
+  const out: number[] = [];
+  const corners: [number, number, number][] = [[x1 - k, y0 + k, -90], [x1 - k, y1 - k, 0], [x0 + k, y1 - k, 90], [x0 + k, y0 + k, 180]];
+  corners.forEach(([cx, cy, a0], c) => {
+    for (let s = 0; s <= 4; s++) {
+      const a = ((a0 + (90 * s) / 4) * Math.PI) / 180;
+      out.push(cx + Math.cos(a) * k, cy + Math.sin(a) * k);
+    }
+    if (!bulge) return;
+    // The side from this corner to the next, bowed outward.
+    const [nx, ny] = corners[(c + 1) % 4];
+    const a = ((a0 + 90) * Math.PI) / 180;
+    const sx = cx + Math.cos(a) * k, sy = cy + Math.sin(a) * k;
+    const ex = nx + Math.cos(a) * k, ey = ny + Math.sin(a) * k;
+    for (let j = 1; j < 8; j++) {
+      const u = j / 8;
+      const lift = bulge * Math.sin(Math.PI * u);
+      out.push(sx + (ex - sx) * u + Math.cos(a) * lift, sy + (ey - sy) * u + Math.sin(a) * lift);
+    }
+  });
+  return { kind: 'poly', pts: out };
+}
+
+/**
+ * Where a wedge's slanted side is, seen from above, in the bunker's own frame: the slope runs along x
+ * from x0 to x1, and `down` says which way is downhill (-1 or 1). Null when no slope shows from above.
+ * From the side view of the 3D file; both wedge files have their slope at the -x end.
+ */
+export function slopeBand(t: BunkerType, o: Orientation, over = false): { x0: number; x1: number; down: number; high: number; low: number } | null {
+  if (t.shape !== 'giantwedge' || o === 'onEnd' || (o === 'lying' && over)) return null;
+  const m = modelOf(t);
+  const fp = footprint(t, o);
+  if (fp.kind !== 'poly') return null;
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i < fp.pts.length; i += 2) { lo = Math.min(lo, fp.pts[i]); hi = Math.max(hi, fp.pts[i]); }
+  if (!m?.side) return o === 'upright' ? { x0: lo, x1: lo + (hi - lo) * 0.33, down: -1, high: t.height, low: t.height * 0.55 } : null;
+  const sp: [number, number][] = [];
+  for (let i = 0; i < m.side.length; i += 2) sp.push([m.side[i], m.side[i + 1]]);
+  const xmin = Math.min(...sp.map(([x]) => x));
+  // Where the full-height flat top starts, and how high the short end wall reaches (height around its middle).
+  const ridge = Math.min(...sp.filter(([, y]) => y > 0.45).map(([x]) => x));
+  const wall = Math.max(...sp.filter(([x]) => x <= xmin + 0.02).map(([, y]) => y));
+  if (o === 'upright') return { x0: lo, x1: lo + (ridge - xmin) * t.length, down: -1, high: t.height, low: (wall + 0.5) * t.height };
+  // Lying (tipped onto its side): the end wall is the high flat part, and the slope runs down from it.
+  // Goldy (Dec 12, pick T): in 2D the flat part runs about 2/3 of the way, a little past square, so the
+  // slope looks steeper than in the 3D file (2D only, Goldy's choice).
+  void wall;
+  const a = lo + (hi - lo) * LYING_FLAT;
+  return { x0: a, x1: hi, down: 1, high: t.length, low: t.length * (1 - (ridge - xmin)) };
 }
 
 /** A 1 x 1 outline from a 3D file, stretched to the bunker's length and width. */
@@ -241,6 +405,12 @@ export function typeById(lib: BunkerType[], id: string): BunkerType | undefined 
 export function displayName(b: PlacedBunker, t?: BunkerType): string {
   return b.name?.trim() || t?.name || 'Bunker';
 }
+
+/** Corner nudges (ft, x then y per corner) that fit a Dorito's even triangle to its 3D model. */
+const TRIANGLE_FIT: Record<string, number[]> = {
+  dorito: [3 / 12, 0, -6 / 12, -3 / 12, -6 / 12, 3 / 12],
+  babydorito: [3 / 12, 0, -2 / 12, 0, -2 / 12, 0],
+};
 
 /** Dorito base: an upright triangle with its base edge `length` wide and `width` deep, centered on its middle. */
 /** Even (equilateral) triangle with side s, centered, tip pointing along +x. */
