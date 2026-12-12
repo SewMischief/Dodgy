@@ -1235,7 +1235,19 @@ function WallTilt({ t, b, fill, cap, stroke, strokeWidth }: { t: BunkerType; b: 
     <Group listening={false}>
       <WedgeTilt t={t} b={b} band={{ x0, x1, down: 1, high: base, low: base }} outline={body.pts} flatOnly fill={fill} stroke={stroke} strokeWidth={strokeWidth} />
       <Line points={hull2([...low, ...high])} closed fill={shadeHex(fill, 0.7)} stroke={stroke} strokeWidth={strokeWidth} lineJoin="round" />
-      <Line points={high} closed fill={cap} stroke={stroke} strokeWidth={strokeWidth} lineJoin="round" />
+      {/* Rounded top: lit in the middle, falling off to the edges (static gradient, no blur). */}
+      <Line
+        points={high}
+        closed
+        fillRadialGradientStartPoint={{ x: ox * t.height - hl * 0.15, y: oy * t.height - hw * 0.15 }}
+        fillRadialGradientEndPoint={{ x: ox * t.height, y: oy * t.height }}
+        fillRadialGradientStartRadius={0}
+        fillRadialGradientEndRadius={Math.max(hl, hw) * 1.15}
+        fillRadialGradientColorStops={[0, lighten(cap, 0.35), 0.5, cap, 1, shadeHex(cap, 0.62)]}
+        stroke={stroke}
+        strokeWidth={strokeWidth}
+        lineJoin="round"
+      />
     </Group>
   );
 }
