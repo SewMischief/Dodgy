@@ -14,6 +14,8 @@ import { parsePbLeagues } from '../track/pbleagues';
 import { Sheet } from '../components/Sheet';
 import { DEFAULT_TEMPLATES, DIVISIONS, divisionOf, deleteTeam, loadTeams, loadTemplates, newId, saveTeam, saveTemplates } from './store';
 import type { EventTemplate, LibraryTeam } from './types';
+import { NXL_2026 } from '../lib/fieldMaps';
+import { NxlLayouts, SavedFields } from '../components/FieldPics';
 import '../track/track.css';
 import '../track/rosters.css';
 
@@ -22,10 +24,11 @@ import '../track/rosters.css';
  * Teams and rosters, bunker kits, rules, history, staff, and event templates.
  */
 
-type Tab = 'teams' | 'kits' | 'history' | 'staff' | 'templates';
+type Tab = 'teams' | 'kits' | 'maps' | 'history' | 'staff' | 'templates';
 const TABS: { id: Tab; icon: string; name: string }[] = [
   { id: 'teams', icon: '👥', name: 'Teams and rosters' },
   { id: 'kits', icon: '🧱', name: 'Bunker kits' },
+  { id: 'maps', icon: '🗺', name: 'Field layouts' },
   { id: 'history', icon: '🏆', name: 'History' },
   { id: 'staff', icon: '🧑‍🏫', name: 'Staff' },
   { id: 'templates', icon: '🗂', name: 'Templates' },
@@ -70,7 +73,7 @@ export default function LibraryHome({ bunkers, onBunkers, onRules, onTeamPage }:
           {TABS.map((t) => (
             <button key={t.id} className={'lib-tab' + (tab === t.id ? ' on' : '')} onClick={() => { setTab(t.id); setOpen(null); }}>
               <span>{t.icon} {t.name}</span>
-              <b>{t.id === 'teams' ? teams.length : t.id === 'kits' ? 1 : t.id === 'history' ? events.length : t.id === 'staff' ? (prefs?.staff.length ?? 0) : templates.length}</b>
+              <b>{t.id === 'teams' ? teams.length : t.id === 'kits' ? 1 : t.id === 'maps' ? NXL_2026.length : t.id === 'history' ? events.length : t.id === 'staff' ? (prefs?.staff.length ?? 0) : templates.length}</b>
             </button>
           ))}
           <button className="lib-tab" onClick={onRules}><span>📗 Rules</span><b>›</b></button>
@@ -101,6 +104,8 @@ export default function LibraryHome({ bunkers, onBunkers, onRules, onTeamPage }:
               <p className="muted small">A second kit (for a new season’s bunkers) can be added when the league changes them. Layouts keep the kit they were built with.</p>
             </div>
           )}
+
+          {tab === 'maps' && <FieldMaps />}
 
           {tab === 'history' && <History events={events} tours={tours} />}
 
@@ -336,6 +341,21 @@ function Templates({ list, onChange }: { list: EventTemplate[]; onChange: (t: Ev
         <button className="btn" onClick={() => onChange([...list, { id: newId(), name: 'New template', checklist: [], packing: [] }])}>+ Template</button>
         <button className="btn ghost" onClick={() => onChange(DEFAULT_TEMPLATES)}>Back to the starters</button>
       </div>
+    </div>
+  );
+}
+
+// ---- Field layouts ------------------------------------------------------------------------------
+
+function FieldMaps() {
+  return (
+    <div className="lib-panel">
+      <h3 className="lib-h">🗺 NXL layouts</h3>
+      <p className="muted small">Under any layout in Build or the Sandbox, ⋯ › Field photo › NXL layouts puts one exactly on the field.</p>
+      <NxlLayouts library />
+      <h3 className="lib-h">📁 Saved fields</h3>
+      <p className="muted small">Photos uploaded and set under a layout, kept by the layout's name with where they sat. They stay here after the layout deletes its underlay.</p>
+      <SavedFields library />
     </div>
   );
 }

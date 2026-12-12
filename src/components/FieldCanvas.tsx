@@ -78,6 +78,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
   const wrapRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
   const trRef = useRef<Konva.Transformer>(null);
+  const photoTrRef = useRef<Konva.Transformer>(null);
   const [size, setSize] = useState({ w: 800, h: 600 });
   const [view, setView] = useState({ zoom: 1, panX: 0, panY: 0 });
   const [drawing, setDrawing] = useState<number[] | null>(null);
@@ -145,6 +146,15 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
     tr.nodes(node ? [node] : []);
     tr.getLayer()?.batchDraw();
   }, [selected, mode, layout.bunkers, props.locked]);
+
+  // Lining up the field photo: handles on the photo (corners zoom it, the round one turns it).
+  const adjustOn = !!props.adjustPhoto && !!props.backdrop && !!props.backdropImg && !props.backdrop.hidden;
+  useEffect(() => {
+    const tr = photoTrRef.current;
+    const node = adjustOn ? stageRef.current?.findOne('.photo') : null;
+    tr?.nodes(node ? [node] : []);
+    tr?.getLayer()?.batchDraw();
+  }, [adjustOn, props.backdropImg]);
 
   // ---- Two-finger gestures: twist rotates the selected bunker, otherwise pinch zooms. ----
   const touchInfo = (t: TouchList) => {
@@ -465,6 +475,29 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
             onTransformEnd={() => {
               const n = trRef.current?.nodes()[0];
               if (n && selected) props.onBunkerChange(selected.id, { rot: normRot(Math.round(n.rotation() / 15) * 15) }, true);
+            }}
+          />
+          <Transformer
+            ref={photoTrRef}
+            keepRatio
+            rotateEnabled
+            enabledAnchors={PHOTO_ANCHORS}
+            anchorSize={30}
+            anchorCornerRadius={15}
+            anchorStroke="#1e88e5"
+            anchorStrokeWidth={3}
+            anchorFill="#ffffff"
+            borderStroke="#5cb8ff"
+            borderDash={BORDER_DASH}
+            rotateAnchorOffset={40}
+            flipEnabled={false}
+            ignoreStroke
+            onTransformEnd={() => {
+              const n = photoTrRef.current?.nodes()[0];
+              if (!n) return;
+              const k = Math.abs(n.scaleX());
+              n.scaleY(k);
+              props.onBackdropChange?.({ x: n.x(), y: n.y(), ftPerPx: k, rot: n.rotation() }, true);
             }}
           />
         </Layer>
@@ -959,6 +992,7 @@ const DASH_TRACK = [1, 1];
 const DASH_DRAW = [1.5, 1];
 const NO_ANCHORS: string[] = [];
 const BORDER_DASH = [4, 3];
+const PHOTO_ANCHORS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
 /** Selected bunker: a soft, blurry blue halo hugging the shape, with a thin light edge (Goldy's pick, look 1). */
 function SelectGlow({ f, color = SELECT_BLUE }: { f: ReturnType<typeof footprint>; color?: string }) {
   // Still rings, widest and faintest first (no canvas blur: its cost grows with zoom).

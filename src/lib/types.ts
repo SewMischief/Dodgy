@@ -155,6 +155,8 @@ export interface Backdrop {
   hidden?: boolean;
   /** Set in place: locked, bunkers go on top. */
   set?: boolean;
+  /** Came from an NXL layout (already exact), so it isn't kept again under Saved fields. */
+  nxl?: boolean;
 }
 
 export type ViewStyle = 'standard' | 'linen' | 'lodge' | 'blaze' | 'clear';
@@ -188,6 +190,8 @@ export interface Settings {
   sun?: SunSpot;
   /** Sun shadows drawn on the 2D field. */
   sunShadows2d?: boolean;
+  /** Keep the field photo after the layout is saved (normally it's deleted, since it's only for tracing). */
+  keepPhotoAfterSave?: boolean;
   /** What the field walks show besides the mark layers. Unset = shown. */
   show?: { zones?: boolean; dead?: boolean; names?: boolean };
   /** 3D player controls: a bar you can drag anywhere, or a bubble that opens. */

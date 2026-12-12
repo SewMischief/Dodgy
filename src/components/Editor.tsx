@@ -2,7 +2,9 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import type { Backdrop, BunkerType, EventInfo, Layout, Mark, MarkLayer, PlacedBunker, Settings, Zone } from '../lib/types';
 import { FIELD_LENGTH } from '../lib/types';
 import { deletePhoto, loadLayout, loadPhoto, newId, readPhotoFile, saveLayout, savePhoto } from '../lib/store';
-import PhotoPanel, { fittedBackdrop } from './PhotoPanel';
+import PhotoLineUp, { exactBackdrop, fittedBackdrop } from './PhotoPanel';
+import { cropNxlMap, isNxlMap, picUrl, readMap, saveFieldPic, type FieldPic } from '../lib/fieldMaps';
+import { NxlLayouts, SavedFields } from './FieldPics';
 import { ORIENTATION_LABEL, PALETTES, displayName, palette, footprintRadius, typeById } from '../lib/library';
 import { duplicateBunker, freeSpot, makeBunker, normRot, removeBunker, updateBunker } from '../lib/edit';
 import { dataUrlToFile, layoutFile, layoutToCode, safeFileName, shareFiles, shareLayoutFile } from '../lib/share';
@@ -66,14 +68,13 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [future, setFuture] = useState<Snapshot[]>([]);
   const [toast, setToast] = useState<string | null>(null);
   const [prompt, setPrompt] = useState<null | { kind: 'rename' } | { kind: 'zoneName'; points: number[] } | { kind: 'renameZone'; id: string } | { kind: 'markName'; id: string }>(null);
-  const [menu, setMenu] = useState<null | 'more' | 'share' | 'layers' | 'event' | 'export' | 'note' | 'notes'>(null);
+  const [menu, setMenu] = useState<null | 'more' | 'share' | 'layers' | 'event' | 'export' | 'note' | 'notes' | 'nxl' | 'saved'>(null);
   const notes = layout?.notes ?? [];
   const openNotes = notes.filter((n) => !n.done).length;
   const [view3d, setView3d] = useState<null | { x: number; y: number }>(null);
   const [ghost, setGhost] = useState<null | { typeId: string; x: number; y: number }>(null);
   const [icons, setIcons] = useState<Record<string, string>>(() => cachedBunkerIcons(library) ?? {});
   const fieldRef = useRef<FieldApi>(null);
-  const [photoOpen, setPhotoOpen] = useState(false);
   const [photoImg, setPhotoImg] = useState<HTMLImageElement | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const dragStartSnap = useRef<Snapshot | null>(null);
@@ -360,10 +361,17 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const trayTypes = library.filter((t) => t.id !== 'startbase');
 
   const save = async (msg = 'Saved on this iPad') => {
-    const l = { ...layout, savedAt: Date.now() };
+    let l: Layout = { ...layout, savedAt: Date.now() };
+    // "Delete underlay after layout is saved" (on unless turned off): the photo is only for tracing.
+    const old = l.backdrop;
+    if (old && settings.keepPhotoAfterSave !== true) {
+      const { backdrop: _gone, ...rest } = l;
+      l = rest;
+      void deletePhoto(old.photo);
+    }
     put(l);
     await saveLayout(l);
-    flash(msg);
+    flash(old && !l.backdrop ? msg + ' · photo removed' : msg);
   };
 
   const goSection = (toWalk: boolean) => {
@@ -372,7 +380,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     setPast([]);
     setFuture([]);
     setMenu(null);
-    setPhotoOpen(false);
     setNaming(false);
     if (toWalk) {
       void save('Saved · bunkers are locked while you walk');
@@ -399,31 +406,54 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const changeBackdrop = (patch: Partial<Backdrop>) => {
     const l = layoutRef.current;
     if (!l?.backdrop) return;
-    put({ ...l, backdrop: { ...l.backdrop, ...patch }, updatedAt: Date.now() });
+    const bd = { ...l.backdrop, ...patch };
+    put({ ...l, backdrop: bd, updatedAt: Date.now() });
     if (patch.set) {
-      setPhotoOpen(false);
       flash('Photo set · drag bunkers on top');
+      // Kept in Saved fields under this field's name, for any later field (NXL layouts are already in the Library).
+      if (!bd.nxl) void saveFieldPic(l.name, bd);
     }
   };
-  const pickPhoto = async (file: File | undefined) => {
-    if (!file) return;
+  /** Put a picture under the field. NXL maps are cut to the field and land exactly, already set. */
+  const placePhoto = async (read: Promise<{ url: string; w: number; h: number }>) => {
     try {
-      const { url, w, h } = await readPhotoFile(file);
+      let { url, w, h } = await read;
+      const nxl = isNxlMap(w, h);
+      if (nxl) ({ url, w, h } = await cropNxlMap(url, w));
       const id = newId();
       await savePhoto(id, url);
       const l = layoutRef.current;
       if (!l) return;
       const old = l.backdrop;
       // A new photo keeps the old see-through amount.
-      put({ ...l, backdrop: { ...fittedBackdrop(id, w, h), fade: old?.fade ?? 0 }, updatedAt: Date.now() });
+      const bd = nxl ? exactBackdrop(id, w, h) : fittedBackdrop(id, w, h);
+      put({ ...l, backdrop: { ...bd, fade: old?.fade ?? 0 }, updatedAt: Date.now() });
       if (old) void deletePhoto(old.photo);
       setSelected(null);
       setMode('edit');
-      setPhotoOpen(true);
+      setMenu(null);
+      if (nxl) flash('NXL layout placed on the field');
     } catch {
       flash('Could not open that picture');
     }
   };
+  /** A picture from the Library: an NXL layout lands exactly, a saved field lands where it was set. Each gets its own copy. */
+  const placePic = async (p: FieldPic) => {
+    const url = await picUrl(p);
+    const l = layoutRef.current;
+    if (!url || !l) return flash('Could not open that picture');
+    const id = newId();
+    await savePhoto(id, url);
+    const old = l.backdrop;
+    const bd = p.kind === 'nxl' || !p.fit ? exactBackdrop(id, p.w, p.h) : { photo: id, w: p.w, h: p.h, ...p.fit, fade: 0, set: true };
+    put({ ...l, backdrop: { ...bd, fade: old?.fade ?? 0 }, updatedAt: Date.now() });
+    if (old) void deletePhoto(old.photo);
+    setSelected(null);
+    setMode('edit');
+    setMenu(null);
+    flash(p.kind === 'nxl' ? 'NXL layout placed on the field' : 'Saved field placed where it was set');
+  };
+  const pickPhoto = (file: File | undefined) => file && placePhoto(readPhotoFile(file));
   const removePhoto = () => {
     const l = layoutRef.current;
     if (!l?.backdrop) return;
@@ -431,7 +461,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     const { backdrop: _gone, ...rest } = l;
     put({ ...rest, updatedAt: Date.now() });
     void deletePhoto(old);
-    setPhotoOpen(false);
     flash('Photo removed');
   };
   // Build: bunkers marked as right ("set"). Start boxes don't count.
@@ -447,7 +476,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       flash(left === 0 ? 'Every bunker is set · the layout is done' : `Set · ${left} to go`);
     }
   };
-  const adjustingPhoto = !inWalk && photoOpen && !!layout.backdrop && !layout.backdrop.set;
+  const adjustingPhoto = !inWalk && !!layout.backdrop && !layout.backdrop.set && !layout.backdrop.hidden;
 
   const ghostType = ghost ? typeById(library, ghost.typeId) : undefined;
   const ghostPx = ghostType ? footprintRadius(ghostType, 'upright') * 2 * (fieldRef.current?.pxPerFt() ?? 5) : 0;
@@ -501,18 +530,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             </>
           ) : (
             <>
-              <Toggle
-                on={photoOpen || (!!layout.backdrop && !layout.backdrop.hidden)}
-                label="🖼 Photo"
-                onClick={() => {
-                  if (!layout.backdrop) photoInput.current?.click();
-                  else {
-                    setPhotoOpen(!photoOpen);
-                    setMode('edit');
-                    setSelected(null);
-                  }
-                }}
-              />
               {countable.length > 0 && (
                 <span className={'set-chip' + (allSet ? ' done' : '')}>{allSet ? '✓ All set' : `${setCount} of ${countable.length} set`}</span>
               )}
@@ -630,15 +647,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               e.target.value = '';
             }}
           />
-          {!inWalk && photoOpen && layout.backdrop && (
-            <PhotoPanel
-              bd={layout.backdrop}
-              onChange={changeBackdrop}
-              onClose={() => setPhotoOpen(false)}
-              onPick={() => photoInput.current?.click()}
-              onRemove={removePhoto}
-            />
-          )}
+          {adjustingPhoto && layout.backdrop && <PhotoLineUp bd={layout.backdrop} onChange={changeBackdrop} />}
 
           {inWalk && sunOpen && (
             <SunPanel
@@ -965,6 +974,20 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         />
       )}
 
+      {menu === 'nxl' && (
+        <Sheet title="NXL layouts" onClose={() => setMenu(null)}>
+          <p className="muted small">Lands exactly on the field, already set. Add new ones in the Library.</p>
+          <NxlLayouts onPickBuiltIn={(m, style) => void placePhoto(readMap(m, style))} onPickPic={(p) => void placePic(p)} />
+        </Sheet>
+      )}
+
+      {menu === 'saved' && (
+        <Sheet title="Saved fields" onClose={() => setMenu(null)}>
+          <p className="muted small">Photos uploaded and set under a layout, in Build or the Sandbox. Each lands where it was set.</p>
+          <SavedFields match={layout.name} onPick={(p) => void placePic(p)} />
+        </Sheet>
+      )}
+
       {menu === 'more' && (
         <Sheet title="More" onClose={() => setMenu(null)}>
           <div className="menu-list">
@@ -1010,6 +1033,38 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               <span>Show bunker codes</span>
               <input type="checkbox" checked={settings.showCodes} onChange={(e) => onSettings({ showCodes: e.target.checked })} />
             </label>
+            {!inWalk && (
+              <div className="photo-menu">
+                <h3>🖼 Field photo</h3>
+                {layout.backdrop && (
+                  <>
+                    <label className="menu-row">
+                      <span>Show photo under the field</span>
+                      <input type="checkbox" checked={!layout.backdrop.hidden} onChange={(e) => changeBackdrop({ hidden: !e.target.checked })} />
+                    </label>
+                    <label className="menu-row">
+                      <span>See-through {Math.round(layout.backdrop.fade * 100)}%</span>
+                      <input type="range" min={0} max={90} value={Math.round(layout.backdrop.fade * 100)} onChange={(e) => changeBackdrop({ fade: parseInt(e.target.value, 10) / 100 })} />
+                    </label>
+                  </>
+                )}
+                <div className="photo-btns">
+                  <button className="btn" onClick={() => photoInput.current?.click()}>⬆ Upload photo</button>
+                  <button className="btn" onClick={() => setMenu('nxl')}>🗺 NXL layouts</button>
+                  <button className="btn" onClick={() => setMenu('saved')}>📁 Saved fields</button>
+                </div>
+                {layout.backdrop && (
+                  <div className="photo-btns">
+                    <button className="btn" onClick={() => { changeBackdrop({ set: false, hidden: false }); setSelected(null); setMode('edit'); setMenu(null); }}>Line up photo</button>
+                    <button className="btn danger" onClick={() => { removePhoto(); }}>Remove</button>
+                  </div>
+                )}
+                <label className="menu-row">
+                  <span>Delete underlay after layout is saved</span>
+                  <input type="checkbox" checked={settings.keepPhotoAfterSave !== true} onChange={(e) => onSettings({ keepPhotoAfterSave: !e.target.checked })} />
+                </label>
+              </div>
+            )}
             <p className="muted small">
               Last saved: {layout.savedAt ? new Date(layout.savedAt).toLocaleString() : 'not yet'}. Changes also save on their own as you work.
             </p>

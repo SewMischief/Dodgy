@@ -113,7 +113,7 @@ export async function deletePhoto(id: string): Promise<void> {
 }
 
 /** Read a picture file, shrink it to at most `max` pixels on its long side (small, to save space), and return it as a JPEG. */
-export async function readPhotoFile(file: File, max = 1600): Promise<{ url: string; w: number; h: number }> {
+export async function readPhotoFile(file: Blob, max = 1600): Promise<{ url: string; w: number; h: number }> {
   const src = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((ok, fail) => {
