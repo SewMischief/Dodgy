@@ -1,5 +1,5 @@
 import type { BunkerType, Layout, Orientation, PlacedBunker, Settings } from './types';
-import { footprint } from './library';
+import { footprint, footprintRadius } from './library';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
 import { newId } from './store';
 
@@ -150,6 +150,7 @@ export function updateBunker(layout: Layout, id: string, patch: Partial<PlacedBu
         if ('typeId' in patch) tp.typeId = patch.typeId;
         if ('air' in patch) tp.air = patch.air;
         if ('set' in patch) tp.set = patch.set;
+        if ('over' in patch) tp.over = patch.over;
         return { ...b, ...tp };
       }
       return b;
@@ -285,4 +286,79 @@ export function nextStop(rot: number, dir: 1 | -1, rule: TurnRule): number {
     if (d > 0.05 && d < best) { best = d; pick = s; }
   }
   return normRot(pick);
+}
+
+/** How close (in feet) a snake beam must come to a neighbor before Snap makes them touch (Goldy). */
+export const TOUCH_FT = 1.5;
+
+/** A bunker's outline on the field, as [x, y] points (round bunkers as 16 points). */
+export function worldOutline(t: BunkerType, o: Orientation, x: number, y: number, rot: number, flip?: boolean): Array<[number, number]> {
+  const f = footprint(t, o);
+  const local: Array<[number, number]> = [];
+  if (f.kind === 'circle') for (let i = 0; i < 16; i++) local.push([Math.cos((i * Math.PI) / 8) * f.r, Math.sin((i * Math.PI) / 8) * f.r]);
+  else for (let i = 0; i < f.pts.length; i += 2) local.push([f.pts[i], f.pts[i + 1]]);
+  const a = (rot * Math.PI) / 180;
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  return local.map(([lx, ly0]) => {
+    const ly = flip ? -ly0 : ly0;
+    return [x + lx * c - ly * s, y + lx * s + ly * c];
+  });
+}
+
+function inside(p: [number, number], poly: Array<[number, number]>): boolean {
+  let hit = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i];
+    const [xj, yj] = poly[j];
+    if (yi > p[1] !== yj > p[1] && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) hit = !hit;
+  }
+  return hit;
+}
+
+/** Shortest move that brings poly A onto poly B: [dx, dy, distance]. */
+function gapBetween(A: Array<[number, number]>, B: Array<[number, number]>): [number, number, number] {
+  let best: [number, number, number] = [0, 0, Infinity];
+  const test = (P: Array<[number, number]>, Q: Array<[number, number]>, sign: number) => {
+    for (const p of P) {
+      for (let i = 0; i < Q.length; i++) {
+        const q0 = Q[i];
+        const q1 = Q[(i + 1) % Q.length];
+        const ex = q1[0] - q0[0];
+        const ey = q1[1] - q0[1];
+        const len2 = ex * ex + ey * ey || 1;
+        const k = Math.max(0, Math.min(1, ((p[0] - q0[0]) * ex + (p[1] - q0[1]) * ey) / len2));
+        const dx = q0[0] + ex * k - p[0];
+        const dy = q0[1] + ey * k - p[1];
+        const d = Math.hypot(dx, dy);
+        if (d < best[2]) best = [dx * sign, dy * sign, d];
+      }
+    }
+  };
+  test(A, B, 1);
+  test(B, A, -1);
+  return best;
+}
+
+/**
+ * Snake beams are often joined to the bunker next to them (Goldy): with Snap on, a snake beam that
+ * comes within TOUCH_FT of a neighbor slides over to touch it. Already touching or overlapping: left alone.
+ */
+export function touchNeighbor(b: Pick<PlacedBunker, 'id' | 'typeId' | 'orientation' | 'rot' | 'flip'>, x: number, y: number, layout: Layout, library: BunkerType[]): [number, number] {
+  if (b.typeId !== 'snake') return [x, y];
+  const t = library.find((l) => l.id === b.typeId);
+  if (!t) return [x, y];
+  const A = worldOutline(t, b.orientation, x, y, b.rot, b.flip);
+  const reach = Math.max(...A.map(([px, py]) => Math.hypot(px - x, py - y))) + TOUCH_FT;
+  let best: [number, number, number] = [0, 0, TOUCH_FT];
+  for (const o of layout.bunkers) {
+    if (o.id === b.id) continue;
+    const ot = library.find((l) => l.id === o.typeId);
+    if (!ot || Math.hypot(o.x - x, o.y - y) > reach + footprintRadius(ot, o.orientation)) continue;
+    const B = worldOutline(ot, o.orientation, o.x, o.y, o.rot, o.flip);
+    if (A.some((p) => inside(p, B)) || B.some((p) => inside(p, A))) return [x, y];
+    const g = gapBetween(A, B);
+    if (g[2] < best[2]) best = g;
+  }
+  return best[2] < TOUCH_FT ? [x + best[0], y + best[1]] : [x, y];
 }
