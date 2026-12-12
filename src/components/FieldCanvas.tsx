@@ -637,8 +637,24 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
               if (!label) return null;
               const fit = props.build ? labelFit(t, b, label) : null;
               const size = fit ? fit.size : 2.5;
+              const rotation = fit?.turn ? (b.x > FIELD_LENGTH / 2 ? -90 : 90) : 0;
+              if (props.build && t.shape === 'wall' && b.orientation === 'upright' && label.length === 2) {
+                // Mini wall: one letter on each side of the hump (Goldy, Dec 12), read from the rear.
+                const gap = (WALL_HUMP[0] * t.length + t.length / 2) / 4 + 0.25;
+                const ls = Math.min(2, t.width * 0.6);
+                const a = ((b.rot - rotation) * Math.PI) / 180;
+                // M on the reading left, W on the right.
+                const dir = Math.cos(a) < -0.01 || (Math.abs(Math.cos(a)) <= 0.01 && Math.sin(a) > 0) ? -1 : 1;
+                return (
+                  <Group key={b.id} x={b.x} y={b.y} rotation={rotation}>
+                    {[-1, 1].map((side, i) => (
+                      <CenteredText key={i} text={label[i]} x={side * dir * gap * Math.cos(a)} y={side * dir * gap * Math.sin(a) - ls / 2} size={ls} color="#ffffff" bold outline />
+                    ))}
+                  </Group>
+                );
+              }
               return (
-                <Group key={b.id} x={b.x} y={b.y} rotation={fit?.turn ? (b.x > FIELD_LENGTH / 2 ? -90 : 90) : 0}>
+                <Group key={b.id} x={b.x} y={b.y} rotation={rotation}>
                   <CenteredText text={label} y={-size / 2} size={size} color="#ffffff" bold outline />
                 </Group>
               );
@@ -1144,8 +1160,9 @@ function hull2(pts: number[]): number[] {
  * are what line up on the grid), and the top is drawn a little shifted, by how high each part is, so the
  * slope's edges show like a faint 3D view. The shift is always toward the top of the screen.
  */
-function WedgeTilt({ t, b, band, fill, stroke, strokeWidth, flatOnly, topFill }: { topFill?: string; t: BunkerType; b: PlacedBunker; band: { x0: number; x1: number; down: number; high: number; low: number }; fill: string; stroke: string; strokeWidth: number; flatOnly?: boolean }) {
-  const f = wedgeBox(t, b.orientation);
+function WedgeTilt({ t, b, band, fill, stroke, strokeWidth, flatOnly, topFill, outline }: { outline?: number[]; topFill?: string; t: BunkerType; b: PlacedBunker; band: { x0: number; x1: number; down: number; high: number; low: number }; fill: string; stroke: string; strokeWidth: number; flatOnly?: boolean }) {
+  const box = wedgeBox(t, b.orientation);
+  const f = outline ? { kind: 'poly' as const, pts: outline } : box;
   if (f.kind !== 'poly') return null;
   // Goldy's pick (M then R): a slight tilt, straight flat faces, the top a little lighter and the slope darker.
   const k = 0.13;
@@ -1189,6 +1206,8 @@ function WedgeTilt({ t, b, band, fill, stroke, strokeWidth, flatOnly, topFill }:
 /** The 3D model's mini wall: a long block about 4/5 as tall as the hump across its middle (Dec 12). */
 const WALL_BASE = 0.8;
 const WALL_HUMP: [number, number] = [0.24, 0.84];
+/** How far (ft) the mini wall's sides bow out, so they read as soft vinyl rather than ruled lines (Goldy). */
+const WALL_PUFF = 0.1;
 
 /**
  * The mini wall with the slight 3D tilt (Goldy, Dec 12): the long low block, then the raised hump
@@ -1205,13 +1224,14 @@ function WallTilt({ t, b, fill, cap, stroke, strokeWidth }: { t: BunkerType; b: 
   const ox = (sx * Math.cos(a) - sy * Math.sin(a)) * k;
   const oy = (sx * Math.sin(a) + sy * Math.cos(a)) * (b.flip ? -1 : 1) * k;
   const hl = (WALL_HUMP[0] * t.length) / 2, hw = (WALL_HUMP[1] * t.width) / 2;
-  const hump = softBox([-hl, -hw, hl, -hw, hl, hw, -hl, hw], 0.3);
-  if (hump.kind !== 'poly') return null;
+  const hump = softBox([-hl, -hw, hl, -hw, hl, hw, -hl, hw], 0.3, WALL_PUFF);
+  const body = f.kind === 'poly' ? softBox(f.pts, 0.45, WALL_PUFF) : f;
+  if (hump.kind !== 'poly' || body.kind !== 'poly') return null;
   const at = (h: number) => hump.pts.map((v, i) => v + (i % 2 === 0 ? ox : oy) * h);
   const low = at(base), high = at(t.height);
   return (
     <Group listening={false}>
-      <WedgeTilt t={t} b={b} band={{ x0, x1, down: 1, high: base, low: base }} flatOnly fill={fill} stroke={stroke} strokeWidth={strokeWidth} />
+      <WedgeTilt t={t} b={b} band={{ x0, x1, down: 1, high: base, low: base }} outline={body.pts} flatOnly fill={fill} stroke={stroke} strokeWidth={strokeWidth} />
       <Line points={hull2([...low, ...high])} closed fill={shadeHex(fill, 0.7)} stroke={stroke} strokeWidth={strokeWidth} lineJoin="round" />
       <Line points={high} closed fill={cap} stroke={stroke} strokeWidth={strokeWidth} lineJoin="round" />
     </Group>
