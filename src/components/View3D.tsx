@@ -1445,15 +1445,25 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       const py = (PP.on ? PP.y : s.pos.z + FIELD_WIDTH / 2) * k;
       const dx = -Math.sin(s.yaw);
       const dy = -Math.cos(s.yaw);
-      mctx.fillStyle = '#fff';
-      mctx.strokeStyle = '#000';
+      // You: a blue drop whose tip points where you're looking (Goldy's pick, option 5).
+      mctx.save();
+      mctx.translate(px, py);
+      mctx.rotate(Math.atan2(dy, dx));
       mctx.beginPath();
-      mctx.moveTo(px + dx * 9, py + dy * 9);
-      mctx.lineTo(px - dy * 5 - dx * 4, py + dx * 5 - dy * 4);
-      mctx.lineTo(px + dy * 5 - dx * 4, py - dx * 5 - dy * 4);
+      mctx.moveTo(10, 0);
+      mctx.arc(0, 0, 6, 0.8, Math.PI * 2 - 0.8);
       mctx.closePath();
-      mctx.fill();
+      mctx.lineJoin = 'round';
+      mctx.lineWidth = 3;
+      mctx.strokeStyle = '#fff';
       mctx.stroke();
+      mctx.fillStyle = '#1d4ed8';
+      mctx.fill();
+      mctx.beginPath();
+      mctx.arc(0, 0, 2.2, 0, Math.PI * 2);
+      mctx.fillStyle = '#fff';
+      mctx.fill();
+      mctx.restore();
     };
     const miniTap = (e: PointerEvent) => {
       const r = mini.getBoundingClientRect();
