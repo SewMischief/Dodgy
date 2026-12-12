@@ -1,6 +1,8 @@
 // Feature 2: live player tracking. All positions are field feet, same as the layout editor
 // (x along the 150 ft length, 0 = left back line; y across the 120 ft width).
 
+import type { Split } from './iconShape';
+
 export type Side = 'left' | 'right';
 export type TeamKey = 'A' | 'B';
 /** 0 = breakout, 1 = mid game, 2 = close-out. */
@@ -13,6 +15,8 @@ export interface Player {
   id: string;
   number: string;
   name: string;
+  /** Short name under the 2D icon. Unset = the nickname, else the last name. */
+  display?: string;
   /** Set up in Build › Rosters (all optional, older files don't have them). */
   position?: string;
   hand?: 'L' | 'R';
@@ -82,7 +86,7 @@ export interface Tournament {
   updatedAt: number;
 }
 
-export type EventKind = 'move' | 'aim' | 'out' | 'penalty' | 'note';
+export type EventKind = 'move' | 'aim' | 'out' | 'penalty' | 'note' | 'cover';
 export type PenaltyLevel = 'minor' | 'major' | 'gross';
 export const PENALTY_LABEL: Record<PenaltyLevel, string> = { minor: 'Minor', major: 'Major', gross: 'Gross major' };
 export const PENALTY_PULLED: Record<PenaltyLevel, number> = { minor: 1, major: 2, gross: 3 };
@@ -103,6 +107,8 @@ export interface TrackEvent {
   path?: number[];
   /** move: moved while shooting (two-finger drag). */
   shooting?: boolean;
+  /** cover: how they split between two lanes until they move (unset = one way). */
+  split?: Split;
   /** aim: where the line points. */
   tx?: number;
   ty?: number;
@@ -189,4 +195,6 @@ export interface TrackPrefs {
   staff: StaffMember[];
   me?: string;
   highContrast?: boolean;
+  /** Hide the name pills under the 2D player icons. */
+  hideNames?: boolean;
 }

@@ -1,12 +1,14 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import type Konva from 'konva';
-import { Arrow, Circle, Group, Line } from 'react-konva';
+import { Arrow, Group, Line } from 'react-konva';
 import type { BunkerType, Layout } from '../lib/types';
-import FieldView, { Label, useFit } from './FieldView';
+import FieldView, { useFit } from './FieldView';
 import type { Match, TeamKey, Tournament } from './types';
 import { PHASES } from './types';
-import { beatList, pkey, sortEvents, stateAt, teamSide, type PlayerState } from './logic';
-import PlayerPoint, { facingDeg } from './PlayerPoint';
+import { TEAM_COLOR_HC, beatList, pkey, sortEvents, stateAt, teamSide, type PlayerState } from './logic';
+import PlayerIcon from './PlayerIcon';
+import { useTeamColors } from './useTeamColors';
+import { iconName, iconPlan } from './iconShape';
 
 // A simple replay: players glide between the spots that were logged, beat by beat.
 
@@ -38,9 +40,14 @@ interface Props {
   layout?: Layout | null;
   library: BunkerType[];
   colors: Record<TeamKey, string>;
+  /** Show the name pills under the player icons. */
+  names?: boolean;
 }
 
-const Replay = forwardRef<Konva.Stage | null, Props>(function Replay({ match, tour, layout, library, colors }, stageRef) {
+const Replay = forwardRef<Konva.Stage | null, Props>(function Replay({ match, tour, layout, library, colors: base, names = true }, stageRef) {
+  const teamName0 = (key: TeamKey) => tour?.teams.find((x) => x.id === (key === 'A' ? match.teamA : match.teamB))?.name;
+  // Team colors from each team's page; high contrast keeps its own pair.
+  const { colors, ink } = useTeamColors(base, teamName0('A'), teamName0('B'), base === TEAM_COLOR_HC);
   const localStage = useRef<Konva.Stage>(null);
   useImperativeHandle(stageRef, () => localStage.current as Konva.Stage, []);
   const [gif, setGif] = useState<number | null>(null);
@@ -151,10 +158,15 @@ const Replay = forwardRef<Konva.Stage | null, Props>(function Replay({ match, to
   const from = frames[Math.max(0, k)];
   const to = frames[Math.max(0, k) + 1] ?? from;
   const evs = step ? sortEvents(p.events).filter((e) => e.phase === step.phase && e.beat === step.beat) : [];
-  const teamName = (key: TeamKey) => tour?.teams.find((x) => x.id === (key === 'A' ? match.teamA : match.teamB))?.name ?? key;
+  const teamName = (key: TeamKey) => teamName0(key) ?? key;
+  const playerOf = (key: TeamKey, id: string) => tour?.teams.find((x) => x.id === (key === 'A' ? match.teamA : match.teamB))?.players.find((x) => x.id === id);
   const num = (key: TeamKey, id: string) => {
-    const pl = tour?.teams.find((x) => x.id === (key === 'A' ? match.teamA : match.teamB))?.players.find((x) => x.id === id);
+    const pl = playerOf(key, id);
     return pl?.number || pl?.name.slice(0, 2) || '?';
+  };
+  const short = (key: TeamKey, id: string) => {
+    const pl = playerOf(key, id);
+    return pl ? iconName(pl.name, pl.display) : '';
   };
   const iconR = Math.max(2, 14 / fit.scale);
 
@@ -207,12 +219,12 @@ const Replay = forwardRef<Konva.Stage | null, Props>(function Replay({ match, to
             const [x, y] = mv?.path && mv.path.length >= 4 ? along(mv.path, f) : [a.x + (s.x - a.x) * f, a.y + (s.y - a.y) * f];
             const goingOut = a.alive && !s.alive;
             const alive = goingOut ? frac < 0.85 : s.alive;
+            const shoot = !!mv?.shooting || s.aims.length > 0;
+            const upField = teamSide(p, s.team) === 'left' ? 0 : 180;
+            const plan = iconPlan(s.face ?? (shoot ? (upField * Math.PI) / 180 : undefined), upField, s.split, shoot);
             return (
               <Group key={key} x={x} y={y} opacity={alive ? 1 : 0.5}>
-                {mv?.shooting && <Circle radius={iconR * 1.4} stroke="#fff" strokeWidth={0.3} dash={[0.4, 0.4]} />}
-                <PlayerPoint r={iconR} {...facingDeg(s.face, teamSide(p, s.team))} fill={alive ? colors[s.team] : '#777'} stroke="#000" strokeWidth={0.3} />
-                <Circle radius={iconR} fill={alive ? colors[s.team] : '#777'} stroke="#000" strokeWidth={0.3} />
-                <Label text={num(s.team, s.player)} size={iconR} color="#05121c" bold w={iconR * 4} />
+                <PlayerIcon r={iconR} plan={plan} fill={alive ? colors[s.team] : '#777777'} ink={alive ? ink[s.team] : '#111111'} number={num(s.team, s.player)} name={names ? short(s.team, s.player) : undefined} />
                 {!alive && (
                   <>
                     <Line points={[-iconR, -iconR, iconR, iconR]} stroke="#ff3b3b" strokeWidth={0.5} />

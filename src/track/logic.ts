@@ -1,5 +1,6 @@
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { newId } from '../lib/store';
+import type { Split } from './iconShape';
 import type { Breakout, Match, Phase, Point, Side, TeamKey, TrackEvent } from './types';
 
 export const other = (t: TeamKey): TeamKey => (t === 'A' ? 'B' : 'A');
@@ -66,6 +67,8 @@ export interface PlayerState {
   aims: TrackEvent[];
   /** Which way they face (radians), from their last aim since they last moved. Unset = not known. */
   face?: number;
+  /** Split between two lanes, until they move. */
+  split?: Split;
   penalties: TrackEvent[];
 }
 
@@ -94,6 +97,9 @@ export function stateAt(p: Point, phase: Phase, beat: number, exclusive = false)
       s.y = e.y;
       s.lastMove = e;
       s.face = undefined;
+      s.split = undefined;
+    } else if (e.kind === 'cover') {
+      s.split = e.split;
     } else if (e.kind === 'out') {
       s.alive = false;
       s.outEvent = e;

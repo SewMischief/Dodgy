@@ -5,12 +5,14 @@ import type { BunkerType, Layout } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { loadLayout, newId } from '../lib/store';
 import { Sheet, TextPrompt, Toast } from '../components/Sheet';
-import FieldView, { Label, useFit } from './FieldView';
+import FieldView, { useFit } from './FieldView';
 import type { Breakout, Match, Phase, Player, Point, PenaltyLevel, Side, Team, TeamKey, Tournament, TrackEvent, TrackPrefs } from './types';
 import { OUT_CAUSES, PENALTY_LABEL, PENALTY_PULLED, PHASES, POINT_CAUSES } from './types';
 import { loadBreakouts, loadMatch, loadTournaments, saveBreakouts, saveMatch } from './store';
 import { breakoutFromPoint, breakoutTeam, isUprising, sameTeam, UPRISING } from './logic';
-import PlayerPoint, { facingDeg } from './PlayerPoint';
+import PlayerIcon from './PlayerIcon';
+import { useTeamColors } from './useTeamColors';
+import { iconName, iconPlan, SPLITS, type Split } from './iconShape';
 import { TEAM_COLOR, TEAM_COLOR_HC, beatList, breakoutBeats, breakoutEvents, dist, lineup, newPoint, other, pkey, score, sideForPoint, sortEvents, stateAt, teamSide, type PlayerState } from './logic';
 import { classify, centroid, crossing, thin } from './gestures';
 import { StaffSheet } from './TrackHome';
@@ -97,7 +99,6 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const voiceHandler = useRef<(t: string) => void>(() => {});
 
   const hc = !!prefs.highContrast;
-  const colors = hc ? TEAM_COLOR_HC : TEAM_COLOR;
 
   // ---- Load ----
   useEffect(() => {
@@ -193,11 +194,26 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const patchEvent = (eid: string, patch: Partial<TrackEvent>) => setPoint((p) => ({ ...p, events: p.events.map((e) => (e.id === eid ? { ...e, ...patch } : e)) }));
 
   const teamOf = (k: TeamKey): Team | undefined => (match && tour ? tour.teams.find((t) => t.id === (k === 'A' ? match.teamA : match.teamB)) : undefined);
+  // Team colors from each team's page; high contrast keeps its own pair.
+  const { colors, ink: iconInk } = useTeamColors(hc ? TEAM_COLOR_HC : TEAM_COLOR, teamOf('A')?.name, teamOf('B')?.name, hc);
   const playerOf = (k: TeamKey, pid: string): Player | undefined => teamOf(k)?.players.find((p) => p.id === pid);
   const pname = (k: TeamKey, pid: string) => {
     const p = playerOf(k, pid);
     return p ? `#${p.number} ${p.name}`.trim() : 'Unknown';
   };
+  const pshort = (k: TeamKey, pid: string) => {
+    const p = playerOf(k, pid);
+    return p ? iconName(p.name, p.display) : '';
+  };
+  /** Log how a player splits between lanes; one cover per player per beat. */
+  const setCover = (st: PlayerState, split: Split | undefined) =>
+    setPoint((p) => ({
+      ...p,
+      events: [
+        ...p.events.filter((e) => !(e.kind === 'cover' && e.team === st.team && e.player === st.player && e.phase === cur.phase && e.beat === cur.beat)),
+        { id: newId(), phase: cur.phase, beat: cur.beat, kind: 'cover', team: st.team, player: st.player, x: st.x, y: st.y, split, staff },
+      ],
+    }));
   const pnum = (k: TeamKey, pid: string) => {
     const p = playerOf(k, pid);
     if (!p) return '?';
@@ -771,7 +787,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
                 live={live}
                 route={route?.key}
                 pnum={pnum}
-                ourKey={ourKey}
+                pshort={prefs.hideNames ? undefined : pshort}
+                ink={iconInk}
                 sideA={point.sideA}
               />
               {ink.map((p, i) => (
@@ -940,6 +957,18 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
               More…
             </button>
           </div>
+          {popPlayer.alive && (
+            <>
+              <label className="field-label">Covers (until they move)</label>
+              <div className="row gap-s wrap">
+                {SPLITS.map((o) => (
+                  <button key={o.label} className={'btn seg small-btn' + (popPlayer.split === o.v ? ' on' : '')} onClick={() => setCover(popPlayer, o.v)}>
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </Sheet>
       )}
 
@@ -1092,6 +1121,10 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
               <button className="btn" onClick={() => setStaffOpen(true)}>{me?.name ?? 'Pick your name'}</button>
             </div>
             <div className="menu-row">
+              <span>Player names</span>
+              <input type="checkbox" checked={!prefs.hideNames} onChange={(e) => onPrefs({ ...prefs, hideNames: !e.target.checked || undefined })} />
+            </div>
+            <div className="menu-row">
               <span>High contrast colors</span>
               <input type="checkbox" checked={hc} onChange={(e) => onPrefs({ ...prefs, highContrast: e.target.checked })} />
             </div>
@@ -1171,6 +1204,8 @@ export function describe(e: TrackEvent, pname: (k: TeamKey, id: string) => strin
       return `${who} ${PENALTY_LABEL[e.level ?? 'minor'].toLowerCase()} penalty${e.text === 'carry' ? ' (next point)' : ''}`;
     case 'note':
       return `${who}: ${e.text}`;
+    case 'cover':
+      return `${who} covers ${SPLITS.find((x) => x.v === e.split)?.label.toLowerCase() ?? 'one way'}`;
   }
 }
 
@@ -1185,7 +1220,8 @@ function Players({
   live,
   route,
   pnum,
-  ourKey,
+  pshort,
+  ink,
   sideA,
 }: {
   sideA: Side;
@@ -1197,7 +1233,9 @@ function Players({
   live: { key?: string; mode: Gesture['mode']; pts: number[]; shooting: boolean } | null;
   route?: string;
   pnum: (k: TeamKey, id: string) => string;
-  ourKey?: TeamKey;
+  /** Unset when names are hidden. */
+  pshort?: (k: TeamKey, id: string) => string;
+  ink: Record<TeamKey, string>;
 }) {
   const items = [...states.values()];
   return (
@@ -1233,7 +1271,10 @@ function Players({
         const n = live?.pts.length ?? 0;
         const x = dragging ? live!.pts[n - 2] : s.x;
         const y = dragging ? live!.pts[n - 1] : s.y;
-        const shoot = (dragging && live!.shooting) || (s.lastMove?.shooting && beatEvents.includes(s.lastMove));
+        const shoot = (dragging && live!.shooting) || (s.lastMove?.shooting && beatEvents.includes(s.lastMove)) || s.aims.length > 0;
+        const upField = (s.team === 'A' ? sideA : sideA === 'left' ? 'right' : 'left') === 'left' ? 0 : 180;
+        // Shooting on the move with no aim drawn: show it facing up field.
+        const plan = iconPlan(s.face ?? (shoot ? (upField * Math.PI) / 180 : undefined), upField, s.split, !!shoot);
         return (
           <Group key={k} x={x} y={y} opacity={s.alive ? 1 : 0.55}>
             {route === k && (
@@ -1243,10 +1284,7 @@ function Players({
                 <Circle radius={iconR * 1.35} stroke="#5cb8ff" strokeWidth={0.45} opacity={0.9} listening={false} />
               </>
             )}
-            {shoot && <Circle radius={iconR * 1.4} stroke="#ffffff" strokeWidth={0.3} dash={[0.4, 0.4]} />}
-            <PlayerPoint r={iconR} {...facingDeg(s.face, s.team === 'A' ? sideA : sideA === 'left' ? 'right' : 'left')} fill={s.alive ? colors[s.team] : '#777'} stroke={s.team === ourKey ? '#ffffff' : '#000000'} strokeWidth={0.35} />
-            <Circle radius={iconR} fill={s.alive ? colors[s.team] : '#777'} stroke={s.team === ourKey ? '#ffffff' : '#000000'} strokeWidth={0.35} />
-            <Label text={pnum(s.team, s.player)} size={iconR * 1.05} color={s.alive ? '#05121c' : '#eee'} bold w={iconR * 4} />
+            <PlayerIcon r={iconR} plan={plan} fill={s.alive ? colors[s.team] : '#777777'} ink={s.alive ? ink[s.team] : '#111111'} number={pnum(s.team, s.player)} name={pshort?.(s.team, s.player)} />
             {!s.alive && (
               <>
                 <Line points={[-iconR, -iconR, iconR, iconR]} stroke="#ff3b3b" strokeWidth={0.55} />

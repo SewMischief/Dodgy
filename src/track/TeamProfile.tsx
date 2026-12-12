@@ -6,6 +6,7 @@ import { newId } from '../lib/store';
 import { Avatar, TeamBadge, norm } from './badges';
 import { combineAll } from './merge';
 import { listMatches, loadMatches, loadTournaments, saveTournament } from './store';
+import { teamColorsFor } from './colors';
 import { latestRoster, loadTeamFile, moveTeamFile, playerTotals, recordOf, saveTeamFile, teamDirectory, type TeamEntry, type TeamFile, type TeamGameRow, type TeamNote } from './teams';
 import { People, PlayerSheet, readPhoto } from './rosterParts';
 import { kd, lifeBeats, pct } from './stats';
@@ -194,6 +195,21 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
           ) : (
             <div className="muted">{[latest.team.home, latest.team.coaches?.length ? 'Coach ' + latest.team.coaches.join(', ') : ''].filter(Boolean).join(' · ') || 'No home town yet'}</div>
           )}
+          <div className="row gap-s wrap tp-colors">
+            {(['primary', 'secondary', 'accent'] as const).map((k) => {
+              const eff = teamColorsFor(entry.name, file.colors);
+              return (
+                <label key={k} className="tp-color">
+                  <input type="color" value={eff?.[k] ?? (k === 'primary' ? '#3a9dff' : '#ffffff')} onChange={(e) => update({ ...file, colors: { ...eff, [k]: e.target.value } })} />
+                  {k[0].toUpperCase() + k.slice(1)}
+                  {eff?.[k] ? '' : ' (not set)'}
+                </label>
+              );
+            })}
+            {file.colors && (
+              <button className="link-btn small" onClick={() => update({ ...file, colors: undefined }, true)}>Reset colors</button>
+            )}
+          </div>
           <div className="row gap-s wrap tp-seen">
             {entry.seen.map((s) => (
               <span key={s.tour.id} className="ro-tag">{s.tour.name}</span>

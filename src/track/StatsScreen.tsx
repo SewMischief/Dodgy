@@ -297,7 +297,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
                   Save this frame
                 </button>
               </div>
-              <Replay ref={replayStage} match={selected.match} tour={tours.find((t) => t.id === selected.match.tournamentId)} layout={layoutFor(selected.match)} library={library} colors={colors} />
+              <Replay ref={replayStage} match={selected.match} tour={tours.find((t) => t.id === selected.match.tournamentId)} layout={layoutFor(selected.match)} library={library} colors={colors} names={!prefs.hideNames} />
             </>
           ) : (
             <p className="muted pad">Pick one match in the filters above to replay it.</p>
