@@ -762,11 +762,14 @@ const SightShadows = memo(function SightShadows({ bunkers, library, viewer }: { 
       else quads.push(q);
     }
   }
+  // High contrast in every theme (Goldy): what the player can see is lightly brightened, and what they can't goes much darker.
   return (
+    <>
+    <Rect x={0} y={0} width={FIELD_LENGTH} height={FIELD_WIDTH} fill="#ffffff" opacity={0.16} listening={false} />
     <Shape
       listening={false}
       fill="#000000"
-      opacity={0.42}
+      opacity={0.66}
       sceneFunc={(ctx, shape) => {
         ctx.beginPath();
         for (const q of quads) {
@@ -777,6 +780,7 @@ const SightShadows = memo(function SightShadows({ bunkers, library, viewer }: { 
         ctx.fillShape(shape);
       }}
     />
+    </>
   );
 }, sameShadowProps);
 

@@ -27,6 +27,7 @@ import { BALL_SPEED, DRAG, FIRE_RATE, GRAVITY, SPRINT_PUSH, aimElevation, stickS
 import ShoePrints from './ShoePrints';
 import MiniFrame from './MiniFrame';
 import PlayIcon from './PlayIcon';
+import ArrangeControls, { loadSpots, saveSpots, type ControlSpots } from '../sandbox/ArrangeControls';
 
 interface Props {
   layout: Layout;
@@ -74,6 +75,15 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   // Every visit starts at standing eye height.
   const [eye, setEye] = useState(() => eyeFor(settings.personHeight, 'standing'));
   // A sun placed by hand means you want to see shadows.
+  // Play controls Goldy has moved with Arrange (kept on this device).
+  const [spots, setSpotsState] = useState<ControlSpots>(loadSpots);
+  const setSpots = (v: ControlSpots) => {
+    saveSpots(v);
+    setSpotsState(v);
+  };
+  const [arranging, setArranging] = useState(false);
+  const at = (p: { x: number; y: number } | undefined, off = 0): React.CSSProperties | undefined =>
+    playing && p ? { left: p.x - off, top: p.y - off, right: 'auto', bottom: 'auto' } : undefined;
   // The minimap can be turned off completely (kept on this device).
   const [miniOn, setMiniOn] = useState(() => localStorage.getItem('dodgy.minimapOn') !== '0');
   const toggleMini = () => {
@@ -1610,6 +1620,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       <div
         ref={stickRef}
         className={'stick' + (playing && sprinting ? ' sprinting' : '')}
+        style={at(spots.stick)}
         onPointerDown={(e) => {
           stickDrag.current = e.pointerId;
           try {
@@ -1634,7 +1645,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       </div>
 
       {playing ? (
-        <LeanArcs lean={lean} disabled={pose === 'prone'} onLean={toggleLean} />
+        <LeanArcs lean={lean} disabled={pose === 'prone'} onLean={toggleLean} style={at(spots.stick, 40)} />
       ) : (
         <HeightWheel value={eye} height={person.height} onChange={changeEye} onFlick={flickEye} />
       )}
@@ -1645,6 +1656,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       )}
       {playing && (
         <ShootButton
+          style={at(spots.shoot)}
           onFire={(on) => (play.current.firing = on)}
           onLook={(dx, dy) => {
             // Same feel as dragging the field: turn left/right and tilt up/down.
@@ -1679,8 +1691,10 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           onPickRep={pickRep}
           onDeleteRep={deleteRep}
           onStop={stopPlay}
+          onArrange={() => setArranging(true)}
         />
       )}
+      {playing && arranging && <ArrangeControls spots={spots} onChange={setSpots} onDone={() => setArranging(false)} />}
 
       {zoom > 1.05 && (
         <button
@@ -1998,7 +2012,7 @@ function VArrow({ up = false }: { up?: boolean }) {
 }
 
 /** The two lean buttons, drawn as curved pills hugging the top of the round move stick. */
-function LeanArcs({ lean, disabled, onLean }: { lean: -1 | 0 | 1; disabled: boolean; onLean: (dir: -1 | 1) => void }) {
+function LeanArcs({ lean, disabled, onLean, style }: { lean: -1 | 0 | 1; disabled: boolean; onLean: (dir: -1 | 1) => void; style?: React.CSSProperties }) {
   const C = 125;
   const R = 108;
   const at = (deg: number) => {
@@ -2024,7 +2038,7 @@ function LeanArcs({ lean, disabled, onLean }: { lean: -1 | 0 | 1; disabled: bool
     </g>
   );
   return (
-    <svg className={'lean-arcs' + (disabled ? ' off' : '')} width={C * 2} height={C * 2} viewBox={`0 0 ${C * 2} ${C * 2}`}>
+    <svg className={'lean-arcs' + (disabled ? ' off' : '')} style={style} width={C * 2} height={C * 2} viewBox={`0 0 ${C * 2} ${C * 2}`}>
       {side(-1, 146, 98, '‹ Lean')}
       {side(1, 82, 34, 'Lean ›')}
     </svg>

@@ -16,6 +16,7 @@ export default function PlayPanel({
   onKind,
   targetCount,
   onStartDrill,
+  onArrange,
   onPlace,
   onDonePlacing,
   onCancelDrill,
@@ -36,6 +37,8 @@ export default function PlayPanel({
   onKind: (k: DrillKind) => void;
   targetCount: number;
   onStartDrill: () => void;
+  /** Opens Arrange, to drag the stick and Shoot to new spots. */
+  onArrange?: () => void;
   onPlace: () => void;
   onDonePlacing: () => void;
   onCancelDrill: () => void;
@@ -55,6 +58,7 @@ export default function PlayPanel({
     <div className="play-panel">
       <div className="play-head">
         <b className="play-title"><PlayIcon /> Play</b>
+        {onArrange && <button className="btn small arrange-btn" onClick={onArrange}>✥ Arrange</button>}
         <button className="btn small" onClick={onStop}>✕ Stop</button>
       </div>
       <div className="v3-row">
@@ -139,7 +143,7 @@ export default function PlayPanel({
 }
 
 /** Shoot: tap for one paintball, hold to keep firing. While held, dragging the finger turns the view, like dragging the field. Sits on the right, above the 2D/3D switch. */
-export function ShootButton({ onFire, onLook }: { onFire: (on: boolean) => void; onLook?: (dx: number, dy: number) => void }) {
+export function ShootButton({ onFire, onLook, style }: { onFire: (on: boolean) => void; onLook?: (dx: number, dy: number) => void; style?: React.CSSProperties }) {
   const [on, setOn] = useState(false);
   const last = useRef<{ id: number; x: number; y: number } | null>(null);
   const set = (v: boolean) => {
@@ -153,6 +157,7 @@ export function ShootButton({ onFire, onLook }: { onFire: (on: boolean) => void;
   return (
     <button
       className={'shoot-btn' + (on ? ' on' : '')}
+      style={style}
       onPointerDown={(e) => {
         try {
           (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
