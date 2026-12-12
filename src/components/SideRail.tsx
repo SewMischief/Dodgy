@@ -136,7 +136,7 @@ export default function SideRail({ current, onGo }: { current: RailKey; onGo: (k
   }
   return (
     <nav className="side-rail" aria-label="Sections">
-      <img className="rail-logo" src={import.meta.env.BASE_URL + 'app-icon.svg'} alt="" width={40} height={40} />
+      <img className="rail-logo" src={import.meta.env.BASE_URL + 'app-icon.svg'} alt="" width={56} height={56} />
       {MAIN.map(([k, label]) => item(k, label, PHONE_MAIN.includes(k) ? '' : ' wide-only'))}
       <span className="rail-gap" />
       {item('rules', 'Rules', ' wide-only')}
