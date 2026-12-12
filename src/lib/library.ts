@@ -194,8 +194,13 @@ export function footprint(t: BunkerType, o: Orientation): Footprint {
   switch (t.shape) {
     case 'cylinder':
       return { kind: 'circle', r: L / 2 };
-    case 'triangle':
-      return { kind: 'poly', pts: evenTriangle(L) };
+    case 'triangle': {
+      // Goldy lined the Dorito's corners up with its 3D model on the zoomed grid (Dec 12), so the
+      // drawn triangle is nudged from an even one to the model's real size.
+      const fit = TRIANGLE_FIT[t.id];
+      const pts = evenTriangle(L);
+      return { kind: 'poly', pts: fit ? pts.map((v, i) => v + fit[i]) : pts };
+    }
     case 'triprism':
       return { kind: 'poly', pts: trianglePts(t) };
     case 'plus': {
@@ -400,6 +405,11 @@ export function typeById(lib: BunkerType[], id: string): BunkerType | undefined 
 export function displayName(b: PlacedBunker, t?: BunkerType): string {
   return b.name?.trim() || t?.name || 'Bunker';
 }
+
+/** Corner nudges (ft, x then y per corner) that fit a Dorito's even triangle to its 3D model. */
+const TRIANGLE_FIT: Record<string, number[]> = {
+  dorito: [5 / 12, 0, -6 / 12, -3 / 12, -6 / 12, 3 / 12],
+};
 
 /** Dorito base: an upright triangle with its base edge `length` wide and `width` deep, centered on its middle. */
 /** Even (equilateral) triangle with side s, centered, tip pointing along +x. */

@@ -68,11 +68,11 @@ export function frontRot(t: BunkerType | undefined): number | null {
 }
 
 /**
- * Corner snap nudges walked in by Goldy on the zoomed grid (ft, in the bunker's own frame, one per
- * outline corner in order). Dorito: tip, then the two back corners (Dec 12).
+ * Where the snap point sits from each drawn corner (ft, bunker's own frame, corners in outline order):
+ * on the visible rounded tip of the drawing rather than the sharp math corner (Goldy, Dec 12).
  */
-const CORNER_FIT: Record<string, Array<[number, number]>> = {
-  dorito: [[-4 / 12, 0], [-4 / 12, -7 / 12], [-4 / 12, 7 / 12]],
+const CORNER_INSET: Record<string, Array<[number, number]>> = {
+  dorito: [[-4 / 12, 0], [2 / 12, -4 / 12], [2 / 12, 4 / 12]],
 };
 
 /** Shapes whose 3D-file outline is a rounded box: their corners are the corners of that box. */
@@ -84,9 +84,9 @@ function cornerPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean
   if (f.kind !== 'poly') return [];
   let local: Array<[number, number]> = [];
   if (f.pts.length <= 16) {
-    const nudge = CORNER_FIT[t.id];
+    const inset = CORNER_INSET[t.id];
     for (let i = 0; i < f.pts.length; i += 2) {
-      const [nx, ny] = nudge?.[i / 2] ?? [0, 0];
+      const [nx, ny] = inset?.[i / 2] ?? [0, 0];
       local.push([f.pts[i] + nx, f.pts[i + 1] + ny]);
     }
   }
