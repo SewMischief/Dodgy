@@ -1010,7 +1010,7 @@ html .v3-top .guide-q { font-size: 26px; }
 /* Play: lean buttons sit just above the stick's upper corners */
 .lean-btns { position: absolute; left: 24px; bottom: calc(var(--safe-bottom) + 186px); width: 170px; height: 0; }
 .lean-btn {
-  position: absolute; bottom: 0; width: 64px; height: 38px; border-radius: 12px; border: 2px solid #ffffffaa;
+  position: absolute; bottom: 0; width: 64px; height: 44px; border-radius: 12px; border: 2px solid #ffffffaa;
   background: #0b1d2ae6; color: #fff; font: 800 12px var(--font, system-ui); padding: 0; box-shadow: 0 3px 8px #0007;
   touch-action: manipulation; -webkit-user-select: none; user-select: none;
 }
