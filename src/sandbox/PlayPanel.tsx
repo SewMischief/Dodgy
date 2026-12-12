@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { BreakRep, Rep } from './play';
 
 export type Drill = 'off' | 'placing' | 'ready' | 'running' | 'done';
@@ -137,12 +137,17 @@ export default function PlayPanel({
   );
 }
 
-/** Shoot: tap for one paintball, hold to keep firing. Sits on the right, above the 2D/3D switch. */
-export function ShootButton({ onFire }: { onFire: (on: boolean) => void }) {
+/** Shoot: tap for one paintball, hold to keep firing. While held, dragging the finger turns the view, like dragging the field. Sits on the right, above the 2D/3D switch. */
+export function ShootButton({ onFire, onLook }: { onFire: (on: boolean) => void; onLook?: (dx: number, dy: number) => void }) {
   const [on, setOn] = useState(false);
+  const last = useRef<{ id: number; x: number; y: number } | null>(null);
   const set = (v: boolean) => {
     setOn(v);
     onFire(v);
+  };
+  const end = () => {
+    last.current = null;
+    set(false);
   };
   return (
     <button
@@ -153,10 +158,17 @@ export function ShootButton({ onFire }: { onFire: (on: boolean) => void }) {
         } catch {
           /* gone */
         }
+        last.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
         set(true);
       }}
-      onPointerUp={() => set(false)}
-      onPointerCancel={() => set(false)}
+      onPointerMove={(e) => {
+        const l = last.current;
+        if (!l || l.id !== e.pointerId) return;
+        onLook?.(e.clientX - l.x, e.clientY - l.y);
+        last.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      }}
+      onPointerUp={end}
+      onPointerCancel={end}
       onContextMenu={(e) => e.preventDefault()}
     >
       <span>🟡</span>Shoot

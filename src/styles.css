@@ -194,7 +194,14 @@ input, textarea, select { -webkit-user-select: text; user-select: text; font: in
   position: absolute; left: 50%; transform: translate(-50%, 50%); background: var(--accent); color: #fff; font-size: 12px; font-weight: 800;
   padding: 10px 10px; border-radius: 14px; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 8px #0009; font-size: 14px;
 }
-.minimap { position: absolute; right: 14px; bottom: calc(var(--safe-bottom) + 14px); border: 2px solid #fff8; border-radius: 6px; touch-action: none; }
+.minimap { position: absolute; right: 14px; bottom: calc(var(--safe-bottom) + 14px); border: 2px solid #fff8; border-radius: 6px; touch-action: none; z-index: 4; }
+.minimap canvas { display: block; width: 100%; height: auto; border-radius: 4px; }
+.mini-bar { position: absolute; left: -2px; right: -2px; bottom: 100%; margin-bottom: 4px; display: flex; gap: 4px; justify-content: flex-end; }
+.mini-grip, .mini-size {
+  height: 26px; padding: 0 9px; border-radius: 13px; background: #0b1d2acc; border: 1px solid #ffffff40; color: #fff; font: 700 12px var(--font, system-ui);
+  display: inline-flex; align-items: center; white-space: nowrap; flex-shrink: 0; touch-action: none; -webkit-user-select: none; user-select: none; cursor: grab;
+}
+.mini-grip { margin-right: auto; }
 .v3-panel {
   position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-bottom) + 44px);
   background: #0b1d2acc; border: 1px solid #ffffff30; border-radius: 16px; padding: 8px 12px; display: grid; gap: 6px;
@@ -1144,18 +1151,23 @@ html[data-look='clear'] .btn.primary.go-live { background: #c62828; }
 .view3d .lean-btns { left: 104px; }
 .view3d .play-btns { left: 292px; }
 .view3d .minimap { left: auto; right: 14px; bottom: calc(var(--safe-bottom) + 14px); }
-.view3d .shoot-btn { bottom: calc(var(--safe-bottom) + 214px); }
+.view3d .shoot-btn { right: 24px; bottom: calc(var(--safe-bottom) + 28px); width: 124px; height: 124px; }
+/* Play (Goldy): Shoot sits in the bottom right corner, so the minimap moves up above it until it's dragged somewhere. */
+.view3d.playing .minimap:not(.placed) { bottom: calc(var(--safe-bottom) + 200px); }
+.view3d.playing .zoom-badge { right: 168px; bottom: calc(var(--safe-bottom) + 40px); }
 .view3d .zoom-badge { top: auto; bottom: calc(var(--safe-bottom) + 214px); right: 14px; }
 
 /* ---- Phones only (html.phone is set in index.html when the screen's short side is under 600 px).
    The whole app is already drawn smaller there; these keep the 3D walk's controls from piling up. iPads never match. ---- */
-html.phone .view3d .minimap { width: 150px !important; height: auto !important; bottom: 12px; }
+html.phone .view3d .minimap { bottom: 12px; }
 html.phone .v3-layers { max-height: calc(100% - var(--safe-top) - 90px); overflow-y: auto; }
-html.phone .shoot-btn { width: 92px; height: 92px; bottom: calc(var(--safe-bottom) + 112px); }
+html.phone .shoot-btn { width: 92px; height: 92px; }
+html.phone .view3d .shoot-btn { right: 16px; bottom: calc(var(--safe-bottom) + 20px); }
+html.phone .view3d.playing .minimap:not(.placed) { bottom: calc(var(--safe-bottom) + 150px); }
 /* Phone held sideways: short screen, so the minimap moves to the top right, under the top row. */
 @media (orientation: landscape) {
-  html.phone .view3d .minimap { left: auto; right: 12px; top: calc(var(--safe-top) + 64px); bottom: auto; width: 150px !important; }
-  html.phone .shoot-btn { right: 112px; bottom: calc(var(--safe-bottom) + 12px); }
+  html.phone .view3d .minimap:not(.placed) { left: auto; right: 12px; top: calc(var(--safe-top) + 94px); bottom: auto; }
+  html.phone .view3d .shoot-btn { right: 16px; bottom: calc(var(--safe-bottom) + 14px); }
   html.phone .play-panel { max-height: calc(100% - var(--safe-top) - 84px); overflow-y: auto; }
 }
 /* Phone Home: the theme squares drop to their own line instead of running off the edge; room at the bottom for Safari's bar. */

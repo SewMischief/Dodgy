@@ -25,6 +25,7 @@ import { disposePlayBody, makePlayBody, makeViewMarker, type PlayBody, type Play
 import PlayPanel, { ShootButton, type Drill, type DrillKind } from '../sandbox/PlayPanel';
 import { BALL_SPEED, DRAG, FIRE_RATE, GRAVITY, SPRINT_PUSH, aimElevation, stickSpeed, LANE_RAYS, MAX_TARGETS, TARGET_H, TARGET_R, bunkerAt, bunkerLabel, castLanes, inBunker, loadBreakReps, loadReps, loadTargets, outlines, rayDist, saveBreakReps, saveReps, saveTargets, startBox, type BreakRep, type Rep, type Target } from '../sandbox/play';
 import ShoePrints from './ShoePrints';
+import MiniFrame from './MiniFrame';
 
 interface Props {
   layout: Layout;
@@ -1220,8 +1221,6 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     const dpr = Math.min(window.devicePixelRatio, 2);
     mini.width = MW * dpr;
     mini.height = MH * dpr;
-    mini.style.width = MW + 'px';
-    mini.style.height = MH + 'px';
     const k = MW / FIELD_LENGTH;
     // The field and bunkers on the small map are drawn once; each frame only adds the arrow.
     const base = document.createElement('canvas');
@@ -1566,7 +1565,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   }, [sunKey]);
 
   return (
-    <div className="view3d">
+    <div className={'view3d' + (playing ? ' playing' : '')}>
       <div ref={hostRef} className="view3d-canvas" />
       {error && <div className="overlay-loading">{error}</div>}
 
@@ -1642,7 +1641,17 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           {drill === 'ready' ? (drillKind === 'shoot' ? 'Shoot to go' : 'Push to go') : drill === 'done' ? lastSecs : ''}
         </div>
       )}
-      {playing && <ShootButton onFire={(on) => (play.current.firing = on)} />}
+      {playing && (
+        <ShootButton
+          onFire={(on) => (play.current.firing = on)}
+          onLook={(dx, dy) => {
+            // Same feel as dragging the field: turn left/right and tilt up/down.
+            const s = state.current;
+            s.yaw -= (dx * 0.005) / s.zoom;
+            s.pitch = Math.max(-1.45, Math.min(1.45, s.pitch - (dy * 0.005) / s.zoom));
+          }}
+        />
+      )}
       {playing && drill !== 'placing' && <div className="crosshair" />}
       {playing && (
         <PlayPanel
@@ -1683,7 +1692,9 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           {zoom.toFixed(1)}× · back to 1×
         </button>
       )}
-      <canvas ref={miniRef} className="minimap" />
+      <MiniFrame>
+        <canvas ref={miniRef} />
+      </MiniFrame>
       {sunOpen && <SunPanel spot={settings.sun} onChange={(sun) => onSettings({ sun })} onClose={() => setSunOpen(false)} />}
       {review && !playing && <PlayerMenu
         style={settings.playerMenu ?? 'bubble'}
@@ -1786,7 +1797,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         )}
       {draft && draft.layer !== 'breakout' && <div className="crosshair" />}
       {busy && <div className="v3-toast">{busy}</div>}
-      <div className="v3-hint">{playing ? (drill === 'placing' ? 'Tap the field to place a target · drag a target to move it' : 'Push the stick to run · drag to aim · hold Shoot to keep firing') : person.shown ? 'Drag the player to move them · hold on them to change pose' : (!build && (shown.bounce || shown.lane || shown.breakout) ? 'Hold a point on a lane or bounce, then drag to move it · ' : '') + 'Drag to look around · tap the map to jump'}</div>
+      <div className="v3-hint">{playing ? (drill === 'placing' ? 'Tap the field to place a target · drag a target to move it' : 'Push the stick to run · drag to aim · hold Shoot to fire, and drag it to aim while firing') : person.shown ? 'Drag the player to move them · hold on them to change pose' : (!build && (shown.bounce || shown.lane || shown.breakout) ? 'Hold a point on a lane or bounce, then drag to move it · ' : '') + 'Drag to look around · tap the map to jump'}</div>
     </div>
   );
 }
