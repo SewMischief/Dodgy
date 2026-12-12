@@ -43,7 +43,7 @@ const EQ = Math.sqrt(3) / 2; // depth of an equilateral triangle per foot of sid
 export const DEFAULT_LIBRARY: BunkerType[] = [
   // Sizes lean large: Goldy said most bunkers looked too small, so when in doubt use the bigger number.
   { id: 'can', name: 'Can', standard: 'Cylinder', code: 'C', shape: 'cylinder', orientations: ['upright', 'lying'], color: '#d8432f', ...fromModel('can-full') },
-  { id: 'pin', name: 'Pin', standard: 'Tree', code: 'Tr', shape: 'cylinder', plain: true, length: 2.5, width: 2.5, height: 5.5, orientations: ['upright'], color: '#e48a2a', guesses: ['length', 'width'], note: 'Between your 20 inches and the 3 ft the photos suggest' },
+  { id: 'pin', name: 'Pin', standard: 'Tree', code: 'Tr', shape: 'cylinder', plain: true, length: 3, width: 3, height: 5.5, orientations: ['upright'], color: '#e48a2a', guesses: [], note: 'Goldy (Dec 12): 3 ft across' },
   // The mini wedge is the giant wedge made smaller, so it shares the giant wedge's shape and lies down the same way.
   { id: 'wedge', name: 'Mini wedge', standard: 'Wing', code: 'Wg', shape: 'giantwedge', orientations: ['lying', 'upright'], color: '#2f6fd8', ...fromModel('mini-wedge-full') },
   { id: 'brick', name: 'Mini brick', standard: 'Brick', code: 'Br', shape: 'box', orientations: ['lying', 'upright'], color: '#1f2a44', ...fromModel('mini-brick-full') },
@@ -125,7 +125,7 @@ export function mergeLibrary(saved: BunkerType[] | undefined): BunkerType[] {
     if (s && !s.edited) return { ...d, name: s.name };
     // Sizes typed before a bunker got its real 3D shape were for the old guessed shape: start fresh.
     if (s && d.model && s.model !== d.model) return { ...d, name: s.name };
-    return s ? { ...d, name: s.name, length: s.length, width: s.width, height: s.height, topSize: s.topSize ?? d.topSize, color: s.color ?? d.color, guesses: s.guesses ?? d.guesses } : { ...d };
+    return s ? { ...d, name: s.name, edited: true, length: s.length, width: s.width, height: s.height, topSize: s.topSize ?? d.topSize, color: s.color ?? d.color, guesses: s.guesses ?? d.guesses } : { ...d };
   });
 }
 
