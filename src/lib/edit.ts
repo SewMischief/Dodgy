@@ -72,7 +72,7 @@ export function frontRot(t: BunkerType | undefined): number | null {
  * on the visible rounded tip of the drawing rather than the sharp math corner (Goldy, Dec 12).
  */
 const CORNER_INSET: Record<string, Array<[number, number]>> = {
-  dorito: [[-4 / 12, 0], [2 / 12, -4 / 12], [2 / 12, 4 / 12]],
+  dorito: [[-5 / 12, 0], [2 / 12, -4 / 12], [2 / 12, 4 / 12]],
 };
 
 /** Shapes whose 3D-file outline is a rounded box: their corners are the corners of that box. */
