@@ -402,29 +402,26 @@ function match(id: string, a: string, b: string, points: Point[]): Match {
 const LABEL = 'Wild card, set 1 (from the broadcast)';
 
 /** Adds the two broadcast matches once. A copy someone already added points to is left alone. */
+/** Jersey numbers Goldy read off the video (Dec 12). Numbers typed in already are kept. */
+const NUMBERS: Record<string, string> = {
+  [P('dynasty', 2)]: '92', [P('dynasty', 12)]: '44', [P('dynasty', 8)]: '16', [P('dynasty', 11)]: '21',
+  [P('hurricanes', 1)]: '20', [P('hurricanes', 8)]: '53',
+  [P('xfactor', 9)]: '3', [P('xfactor', 2)]: '21', [P('xfactor', 6)]: '12', [P('xfactor', 1)]: '22', [P('xfactor', 7)]: '52', [P('xfactor', 4)]: '23',
+  [P('junglecats', 9)]: '22',
+};
 const JC32 = { id: UNKNOWN('junglecats', 1), number: '32', name: 'Unknown' };
 const JC07 = { id: 'wc26-junglecats-n7', number: '7', name: 'Unknown' };
 const XF15 = { id: 'wc26-xfactor-n15', number: '15', name: 'Unknown' };
+/** Players seen in the video whose names aren't known yet. */
+const EXTRA: Record<string, Array<{ id: string; number: string; name: string }>> = { 'wc26-junglecats': [JC32, JC07], 'wc26-xfactor': [XF15] };
 
 export async function seedWorldCup2026Points(): Promise<void> {
-  // Jersey numbers Goldy read off the video (Dec 12): Drew Bell wore #20 and Kaito Warner #53; X Factor's Ninios #3, Bernacchia #21, Jackson #12, Bayless #22, Kovar #52, and Danner #23; Jungle Cats' Stephens #22 and #7. Numbers typed in already are kept.
   const tour = (await loadTournaments()).find((t) => t.id === WC26_TOUR_ID);
   if (tour) {
     const teams = tour.teams.map((t) => {
-      if (t.id === 'wc26-junglecats') {
-        const players = t.players.map((p) => (p.id === P('junglecats', 9) && !p.number ? { ...p, number: '22' } : p));
-        return { ...t, players: [...players, ...[JC32, JC07].filter((n) => !players.some((p) => p.id === n.id))] };
-      }
-      if (t.id === 'wc26-xfactor') {
-        const num: Record<string, string> = { [P('xfactor', 9)]: '3', [P('xfactor', 2)]: '21', [P('xfactor', 6)]: '12', [P('xfactor', 1)]: '22', [P('xfactor', 7)]: '52', [P('xfactor', 4)]: '23' };
-        const players = t.players.map((p) => (num[p.id] && !p.number ? { ...p, number: num[p.id] } : p));
-        return { ...t, players: players.some((p) => p.id === XF15.id) ? players : [...players, XF15] };
-      }
-      if (t.id === 'wc26-hurricanes') {
-        const num: Record<string, string> = { [P('hurricanes', 1)]: '20', [P('hurricanes', 8)]: '53' };
-        return { ...t, players: t.players.map((p) => (num[p.id] && !p.number ? { ...p, number: num[p.id] } : p)) };
-      }
-      return t;
+      const players = t.players.map((p) => (NUMBERS[p.id] && !p.number ? { ...p, number: NUMBERS[p.id] } : p));
+      const extra = (EXTRA[t.id] ?? []).filter((n) => !players.some((p) => p.id === n.id));
+      return { ...t, players: [...players, ...extra] };
     });
     await saveTournament({ ...tour, teams, updatedAt: Date.now() });
   }
