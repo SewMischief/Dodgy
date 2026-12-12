@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import FloatCard from './FloatCard';
 import { ThemePop } from './PageTools';
 
@@ -157,7 +158,9 @@ export default function SideRail({ current, onGo }: { current: RailKey; onGo: (k
         {ICON.more}
         <span>More</span>
       </button>
-      {pop === 'theme' && <ThemePop rail onClose={() => setPop(null)} />}
+      {/* Drawn on the page, not inside the bar: when the bar is taller than the screen it scrolls, and iPad Safari
+          then clips anything inside it to the bar's 84 px, so the Theme list never showed (Goldy, Dec 12). */}
+      {pop === 'theme' && createPortal(<ThemePop rail onClose={() => setPop(null)} />, document.body)}
       {pop === 'more' && (
         <>
           <div className="pop-backdrop" onPointerDown={() => setPop(null)} />
