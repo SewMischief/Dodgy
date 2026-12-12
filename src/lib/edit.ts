@@ -1,5 +1,5 @@
 import type { BunkerType, Layout, Orientation, PlacedBunker, Settings } from './types';
-import { footprint, footprintRadius, startRot } from './library';
+import { footprint, footprintRadius, startRot, tiltShape, wedgeBox } from './library';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
 import { newId } from './store';
 
@@ -20,7 +20,8 @@ export const MAGNET_FT = 2;
 
 /** The points of a bunker that like to line up with the grid: its middle, corners and outer edges. */
 function alignPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean): Array<[number, number]> {
-  const f = footprint(t, o);
+  // Block-look bunkers line up by their real box, not the puffed base that hangs past it.
+  const f = tiltShape(t, o) ? wedgeBox(t, o) : footprint(t, o);
   const local: Array<[number, number]> = [];
   if (f.kind === 'circle') local.push([f.r, 0], [-f.r, 0], [0, f.r], [0, -f.r]);
   else for (let i = 0; i < f.pts.length; i += 2) local.push([f.pts[i], f.pts[i + 1]]);
@@ -43,7 +44,7 @@ const BOXY = new Set(['box', 'wall', 'giantwedge', 'wing', 'pyramid', 'startbase
 
 /** A bunker's real corners on the field (none for round shapes and snake beams). */
 function cornerPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean): Array<[number, number]> {
-  const f = footprint(t, o);
+  const f = tiltShape(t, o) ? wedgeBox(t, o) : footprint(t, o);
   if (f.kind !== 'poly') return [];
   let local: Array<[number, number]> = [];
   if (f.pts.length <= 16) for (let i = 0; i < f.pts.length; i += 2) local.push([f.pts[i], f.pts[i + 1]]);

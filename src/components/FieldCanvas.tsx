@@ -8,7 +8,7 @@ import type { KonvaEventObject } from 'konva/lib/Node';
 import type { Backdrop, BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Settings, SunSpot, Zone } from '../lib/types';
 import { LAYERS, layerInfo, layerShown, marksOf, shows } from '../lib/marks';
 import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
-import { palette, footprint, wedgeBox, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, slopeBand, typeById } from '../lib/library';
+import { palette, footprint, wedgeBox, tiltShape, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, slopeBand, typeById } from '../lib/library';
 import { clampToField, magnetSnap, normRot, touchNeighbor, turnRule, turnTo } from '../lib/edit';
 import { drawTurnHandle, hitTurnHandle, turnHandle } from './turnHandle';
 
@@ -1027,7 +1027,7 @@ const BunkerShape = memo(function BunkerShape({
       )}
       {!colorByType && <TopCap t={t} b={b} cap={cap} />}
       {toon && <Shine f={f} />}
-      <DirectionMark t={t} b={b} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />
+      <DirectionMark t={t} b={b} fill={fill} cap={colorByType ? undefined : cap} stroke={stroke} strokeWidth={strokeWidth} />
       {selected && <SelectEdge f={f} />}
       {/* Bigger invisible grab area so bunkers are easy to pick up with a finger (about 1.5 ft past small ones). */}
       <Circle radius={Math.max(3.5, Math.min(footprintRadius(t, b.orientation) + 1.5, 6))} fill="transparent" />
@@ -1104,15 +1104,14 @@ function hull2(pts: number[]): number[] {
  * are what line up on the grid), and the top is drawn a little shifted, by how high each part is, so the
  * slope's edges show like a faint 3D view. The shift is always toward the top of the screen.
  */
-function WedgeTilt({ t, b, band, fill, stroke, strokeWidth }: { t: BunkerType; b: PlacedBunker; band: { x0: number; x1: number; down: number; high: number; low: number }; fill: string; stroke: string; strokeWidth: number }) {
+function WedgeTilt({ t, b, band, fill, stroke, strokeWidth, flatOnly, topFill }: { topFill?: string; t: BunkerType; b: PlacedBunker; band: { x0: number; x1: number; down: number; high: number; low: number }; fill: string; stroke: string; strokeWidth: number; flatOnly?: boolean }) {
   const f = wedgeBox(t, b.orientation);
   if (f.kind !== 'poly') return null;
   // Goldy's pick (M then R): a slight tilt, straight flat faces, the top a little lighter and the slope darker.
   const k = 0.13;
   // Screen direction up and a bit left, turned into the bunker's own frame.
   const a = (-b.rot * Math.PI) / 180;
-  const ang = (Number(globalThis.localStorage?.getItem('ang') ?? 20.4) * Math.PI) / 180;
-  const sx = -Math.sin(ang), sy = -Math.cos(ang);
+  const sx = -0.35, sy = -0.94;
   const ox = sx * Math.cos(a) - sy * Math.sin(a);
   const oy = (sx * Math.sin(a) + sy * Math.cos(a)) * (b.flip ? -1 : 1);
   const ridge = band.down < 0 ? band.x1 : band.x0;
@@ -1140,18 +1139,26 @@ function WedgeTilt({ t, b, band, fill, stroke, strokeWidth }: { t: BunkerType; b
   return (
     <Group listening={false}>
       <Line points={side} closed fill={shadeHex(fill, 0.7)} stroke={stroke} strokeWidth={strokeWidth} lineJoin="round" />
-      <Line points={top} closed fill={lighten(fill, 0.12)} stroke={stroke} strokeWidth={strokeWidth} lineJoin="round" />
-      {slope.length >= 6 && <Line points={hull2(slope)} closed fill="#00000038" />}
-      {ridgeLine && <Line points={ridgeLine} stroke={stroke} strokeWidth={strokeWidth} lineCap="round" />}
+      <Line points={top} closed fill={topFill ?? lighten(fill, 0.12)} stroke={stroke} strokeWidth={strokeWidth} lineJoin="round" />
+      {!flatOnly && slope.length >= 6 && <Line points={hull2(slope)} closed fill="#00000038" />}
+      {!flatOnly && ridgeLine && <Line points={ridgeLine} stroke={stroke} strokeWidth={strokeWidth} lineCap="round" />}
     </Group>
   );
 }
 
 /** Shows which end is tall on wedges and the giant wedge, and marks a giant brick on end. */
-function DirectionMark({ t, b, fill, stroke, strokeWidth }: { t: BunkerType; b: PlacedBunker; fill: string; stroke: string; strokeWidth: number }) {
+function DirectionMark({ t, b, fill, cap, stroke, strokeWidth }: { t: BunkerType; b: PlacedBunker; fill: string; cap?: string; stroke: string; strokeWidth: number }) {
   if (b.orientation === 'onEnd') return <Circle radius={1} fill="#ffffff66" listening={false} />;
   const band = slopeBand(t, b.orientation, b.over);
   if (band) return <WedgeTilt t={t} b={b} band={band} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />;
+  if (tiltShape(t, b.orientation)) {
+    // A plain block: the whole top is flat at its height.
+    const f = footprint(t, b.orientation);
+    let x0 = Infinity, x1 = -Infinity;
+    if (f.kind === 'poly') for (let i = 0; i < f.pts.length; i += 2) { x0 = Math.min(x0, f.pts[i]); x1 = Math.max(x1, f.pts[i]); }
+    const h = placedHeight(t, b.orientation);
+    return <WedgeTilt t={t} b={b} band={{ x0, x1, down: 1, high: h, low: h }} flatOnly topFill={b.orientation === 'upright' && !t.plain ? cap : undefined} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />;
+  }
   if (b.orientation === 'lying') return null;
   const m = modelOf(t);
   if (m && t.shape === 'pyramid') return null;

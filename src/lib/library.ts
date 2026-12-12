@@ -254,9 +254,9 @@ export function startRot(t: BunkerType): number {
 
 // Goldy's picks (Dec 12): wedges are an even block with small round corners (E) and straight sides (R).
 // The box's corners are the bunker's real corners, the same as the 3D shape's, so they line up on grid crossings.
-const knob = (k: string, d: number) => Number((globalThis as { localStorage?: Storage }).localStorage?.getItem(k) ?? d);
-const EVEN_CORNER = () => knob('cr', 0.35);
-const EVEN_PUFF = () => knob('pf', 0);
+const EVEN_CORNER = () => 0.35;
+/** Goldy's pick X: the base bows out a little past the straight top (sides 0.18 ft out). */
+const EVEN_PUFF = () => 0.18;
 /** How much of a lying wedge's length is the flat part in 2D (Goldy's pick T). */
 const LYING_FLAT = 0.68;
 
@@ -270,8 +270,14 @@ export function wedgeBox(t: BunkerType, o: Orientation): Footprint {
 
 /** Bunkers drawn in 2D as an even block rather than their exact 3D outline. */
 function evenShape(t: BunkerType, o: Orientation): boolean {
-  void o;
-  return t.shape === 'giantwedge';
+  if (t.shape === 'giantwedge') return true;
+  // Goldy (Dec 12, pick B): bricks and a lying can get the same block look.
+  return t.shape === 'box' || (t.shape === 'cylinder' && o === 'lying');
+}
+
+/** Bunkers drawn with the slight tilt (top shifted up by height). */
+export function tiltShape(t: BunkerType, o: Orientation): boolean {
+  return evenShape(t, o);
 }
 
 /**
