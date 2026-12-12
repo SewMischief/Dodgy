@@ -30,6 +30,7 @@ const EventScreen = lazy(() => import('./components/EventScreen'));
 const SandboxScreen = lazy(() => import('./sandbox/SandboxScreen'));
 const LibraryHome = lazy(() => import('./library/LibraryHome'));
 const ArchiveScreen = lazy(() => import('./archive/ArchiveScreen'));
+const ProfileScreen = lazy(() => import('./components/ProfileScreen'));
 
 type Screen =
   | { name: 'home' }
@@ -38,6 +39,7 @@ type Screen =
   | { name: 'library'; from?: 'libhome' }
   | { name: 'libhome' }
   | { name: 'archive' }
+  | { name: 'profile' }
   | { name: 'track'; start?: TrackScreen; title?: string }
   | { name: 'rules' }
   | { name: 'rosters' }
@@ -300,6 +302,8 @@ export default function App() {
         return 'sandbox';
       case 'rules':
         return 'rules';
+      case 'profile':
+        return 'profile';
       case 'rosters':
       case 'teams':
       case 'hometile':
@@ -312,6 +316,7 @@ export default function App() {
   function goRail(k: RailKey) {
     if (k === 'home') goHome();
     else if (k === 'rules') setScreen({ name: 'rules' });
+    else if (k === 'profile') setScreen({ name: 'profile' });
     else if (k === 'sandbox') setScreen({ name: 'sandbox', open: 'last' });
     else if (k === 'track') {
       localStorage.removeItem('dodgy:track:screen');
@@ -356,6 +361,9 @@ export default function App() {
   }
   if (screen.name === 'archive') {
     return <ArchiveScreen onEvent={(id) => setScreen({ name: 'event', id })} />;
+  }
+  if (screen.name === 'profile') {
+    return <ProfileScreen settings={settings} onSettings={updateSettings} />;
   }
   if (screen.name === 'libhome') {
     return <LibraryHome bunkers={lib} onBunkers={() => setScreen({ name: 'library', from: 'libhome' })} onRules={() => setScreen({ name: 'rules' })} onTeamPage={(team) => setScreen({ name: 'teams', team })} />;

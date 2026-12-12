@@ -1,10 +1,15 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
 /** Sizes the minimap can be, as a share of its normal width. */
-const SIZES = [1, 0.72, 0.5];
+export const SIZES = [1, 0.72, 0.5];
 const KEY = 'dodgy.minimap.v1';
+/** Minimap on or off, kept on this device ('0' = off). */
+export const MINI_ON_KEY = 'dodgy.minimapOn';
+export const miniOn = () => localStorage.getItem(MINI_ON_KEY) !== '0';
+export const setMiniOn = (on: boolean) => localStorage.setItem(MINI_ON_KEY, on ? '1' : '0');
+export const saveMiniSize = (size: number) => localStorage.setItem(KEY, JSON.stringify({ size }));
 
-const loadSize = (): number => {
+export const loadSize = (): number => {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (v && typeof v.size === 'number') return Math.max(0, Math.min(SIZES.length - 1, v.size | 0));
@@ -19,7 +24,7 @@ const loadSize = (): number => {
 export default function MiniFrame({ children, hidden = false, pos }: { children: ReactNode; hidden?: boolean; pos?: { x: number; y: number } }) {
   const [size, setSize] = useState(loadSize);
   useEffect(() => {
-    localStorage.setItem(KEY, JSON.stringify({ size }));
+    saveMiniSize(size);
   }, [size]);
   const phone = document.documentElement.classList.contains('phone');
   const width = Math.round((phone ? 150 : 230) * SIZES[size]);
