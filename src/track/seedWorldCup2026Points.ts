@@ -64,13 +64,13 @@ function point(id: string, lineupA: string[], lineupB: string[], beats: Point['b
  * Named spots on a team's own half, drawn as if that team starts on the left. Each is just behind its bunker
  * (toward the team's own back line). "their X" is the same bunker on the other half, on the side toward the 50.
  * Numbering (Goldy): only real bunkers count, not the snake beams or the baby Dorito, from the back toward the 50.
- * Snake 1 is the brick, 2 the clover, 3 the mini wall; D1, D2, and D3 are the Doritos. Snake 4/5 and D4 (past the 50)
+ * Snake 1 is the temple, 2 the brick behind the clover, 3 the mini wall (the clover is just the clover); D1, D2, and D3 are the Doritos. Snake 4/5 and D4 (past the 50)
  * and the snake insert (the back corner temple) are still best guesses.
  */
 const SPOT: Record<string, [number, number]> = {
   D1: [22, 23], D2: [47, 14], D3: [63, 14], D4: [81, 14], babyD: [35, 18.5],
   can: [9, 35], aloha: [29, 50], tower: [48, 29], bc: [8.5, 60], miniwall: [37.5, 70], wedge: [56.5, 75.5], insert: [9, 81],
-  S1: [35.5, 103], S2: [51, 103.5], S3: [66.5, 101.5], 'S3 outside': [69.5, 106.5], S4: [77.5, 101.5], S5: [93, 103.5],
+  S1: [19, 97.5], S2: [35.5, 103], clover: [51, 103.5], S3: [66.5, 101.5], 'S3 outside': [69.5, 106.5], S4: [77.5, 101.5], S5: [93, 103.5],
   dbrick: [71.5, 42], mbrick: [71.5, 67],
   // Only used as "their buzzer": the other team's back line.
   buzzer: [-2.8, 60],
@@ -318,10 +318,10 @@ function xFactorJungleCatsRest(): Point[] {
 
   // Point 2: X Factor doubles the back center, and Billy is shot going to Snake 4. Jackson counters, bunkers Stephens
   // at the Dorito brick, sits in their can, and is shot by their Dorito player. Roberts D3 then D4, Danner D1, Kovar Snake 3.
-  // Jungle Cat #1, likely Smith, goes to the clover (Snake 2) off the break (Goldy). Roberts runs Tiner down and they trade. Kovar shoots Smith.
+  // Jungle Cat #1, likely Smith, goes to the clover off the break (Goldy). Roberts runs Tiner down and they trade. Kovar shoots Smith.
   let l = new Logger([BILLY, JACKSON, KOVAR, ROBERTS, DANNER], [STEPHENS, SMITH, TINER, uj(1), uj(2)]);
   l.go(0, 1, JACKSON, 'bc').go(0, 1, DANNER, 'D1').go(0, 1, ROBERTS, 'D3').go(0, 1, KOVAR, 'S3').go(0, 1, BILLY, 'S2')
-    .go(0, 1, STEPHENS, 'dbrick').go(0, 1, SMITH, 'S2').note(0, 1, SMITH, 'Likely Smith (#1)').go(0, 1, TINER, 'D3').go(0, 1, uj(1), 'D1').out(0, 2, BILLY)
+    .go(0, 1, STEPHENS, 'dbrick').go(0, 1, SMITH, 'clover').note(0, 1, SMITH, 'Likely Smith (#1)').go(0, 1, TINER, 'D3').go(0, 1, uj(1), 'D1').out(0, 2, BILLY)
     .go(1, 1, JACKSON, 'dbrick').out(1, 1, STEPHENS, JACKSON).go(1, 2, JACKSON, 'their can').out(1, 2, JACKSON, uj(1))
     .go(1, 2, ROBERTS, 'D4')
     .out(2, 1, TINER, ROBERTS).out(2, 1, ROBERTS, TINER)
