@@ -367,12 +367,15 @@ function xFactorJungleCatsRest(): Point[] {
 
   // Point 6: Jackson shoots Dorito way and Danner snake way off the break. The Jungle Cats take a minor and lose one on the fill.
   // Danner goes up the middle, Ninios and Billy go down the snake, Ninios gets the inside kill, and Danner gets the last one.
-  l = new Logger([JACKSON, DANNER, NINIOS, BILLY, ux(1)], [uj(1), uj(2), uj(3), uj(4), uj(5)]);
-  l.go(0, 1, JACKSON, 'can').go(0, 1, DANNER, 'insert').look(0, 1, JACKSON, 'their D2').look(0, 1, DANNER, 'their S3')
-    .go(0, 1, uj(3), 'wedge').go(0, 1, uj(4), 'D1')
-    .penalty(0, 2, uj(1), 'minor').out(0, 2, uj(1), undefined, 'Pulled on penalty').out(0, 2, uj(2))
+  // The Jungle Cats included #32, #7, and Stephens #22 (Goldy). Everyone was out by the end, so deaths are right, but who went
+  // which way (and the other two) isn't known yet.
+  l = new Logger([JACKSON, DANNER, NINIOS, BILLY, ux(1)], [JC32.id, JC07.id, STEPHENS, uj(2), uj(3)]);
+  l.go(0, 1, JACKSON, 'can').go(0, 1, DANNER, 'insert').look(0, 1, JACKSON, 'their D3').look(0, 1, DANNER, 'their S3')
+    .go(0, 1, STEPHENS, 'wedge').go(0, 1, JC32.id, 'D1')
+    .penalty(0, 2, uj(2), 'minor').out(0, 2, uj(2), undefined, 'Pulled on penalty').out(0, 2, uj(3)).out(0, 2, JC07.id)
     .go(1, 1, DANNER, 'wedge').go(1, 1, NINIOS, 'S3').go(1, 1, BILLY, 'S4')
-    .go(2, 1, NINIOS, 'S5').out(2, 1, uj(3), NINIOS).out(2, 2, uj(4), DANNER);
+    .go(2, 1, NINIOS, 'S5').out(2, 1, STEPHENS, NINIOS).note(2, 1, STEPHENS, 'Which Jungle Cat? Not known')
+    .out(2, 2, JC32.id, DANNER).note(2, 2, JC32.id, 'Which Jungle Cat? Not known');
   add(6, l, [2, 2, 2]);
   return pts;
 }
@@ -400,14 +403,18 @@ const LABEL = 'Wild card, set 1 (from the broadcast)';
 
 /** Adds the two broadcast matches once. A copy someone already added points to is left alone. */
 const JC32 = { id: UNKNOWN('junglecats', 1), number: '32', name: 'Unknown' };
+const JC07 = { id: 'wc26-junglecats-n7', number: '7', name: 'Unknown' };
 const XF15 = { id: 'wc26-xfactor-n15', number: '15', name: 'Unknown' };
 
 export async function seedWorldCup2026Points(): Promise<void> {
-  // Jersey numbers Goldy read off the video (Dec 12): Drew Bell wore #20 and Kaito Warner #53; X Factor's Ninios #3, Bernacchia #21, Jackson #12, Bayless #22, Kovar #52, and Danner #23. Numbers typed in already are kept.
+  // Jersey numbers Goldy read off the video (Dec 12): Drew Bell wore #20 and Kaito Warner #53; X Factor's Ninios #3, Bernacchia #21, Jackson #12, Bayless #22, Kovar #52, and Danner #23; Jungle Cats' Stephens #22 and #7. Numbers typed in already are kept.
   const tour = (await loadTournaments()).find((t) => t.id === WC26_TOUR_ID);
   if (tour) {
     const teams = tour.teams.map((t) => {
-      if (t.id === 'wc26-junglecats' && !t.players.some((p) => p.id === JC32.id)) return { ...t, players: [...t.players, JC32] };
+      if (t.id === 'wc26-junglecats') {
+        const players = t.players.map((p) => (p.id === P('junglecats', 9) && !p.number ? { ...p, number: '22' } : p));
+        return { ...t, players: [...players, ...[JC32, JC07].filter((n) => !players.some((p) => p.id === n.id))] };
+      }
       if (t.id === 'wc26-xfactor') {
         const num: Record<string, string> = { [P('xfactor', 9)]: '3', [P('xfactor', 2)]: '21', [P('xfactor', 6)]: '12', [P('xfactor', 1)]: '22', [P('xfactor', 7)]: '52', [P('xfactor', 4)]: '23' };
         const players = t.players.map((p) => (num[p.id] && !p.number ? { ...p, number: num[p.id] } : p));
