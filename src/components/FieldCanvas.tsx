@@ -1123,15 +1123,27 @@ const CornerGlows = memo(function CornerGlows({ bunkers, library }: { bunkers: P
         const ang = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
         return (
           <Group key={'e' + k} x={x1} y={y1} rotation={ang}>
-            <Rect
-              y={-EDGE_W / 2}
-              width={len}
-              height={EDGE_W}
-              fillLinearGradientStartPoint={{ x: 0, y: 0 }}
-              fillLinearGradientEndPoint={{ x: 0, y: EDGE_W }}
-              fillLinearGradientColorStops={EDGE_STOPS}
+            {/* Slices fade toward both ends, so the glow never reaches past the edge (Goldy, Dec 12). */}
+            {EDGE_SLICES.map((f, i) => (
+              <Rect
+                key={i}
+                x={(len * i) / EDGE_SLICES.length}
+                y={-EDGE_W / 2}
+                width={len / EDGE_SLICES.length + 0.01}
+                height={EDGE_W}
+                opacity={f}
+                fillLinearGradientStartPoint={{ x: 0, y: 0 }}
+                fillLinearGradientEndPoint={{ x: 0, y: EDGE_W }}
+                fillLinearGradientColorStops={EDGE_STOPS}
+              />
+            ))}
+            <Line
+              points={[0, 0, len, 0]}
+              strokeWidth={EDGE_CORE}
+              strokeLinearGradientStartPoint={{ x: 0, y: 0 }}
+              strokeLinearGradientEndPoint={{ x: len, y: 0 }}
+              strokeLinearGradientColorStops={EDGE_CORE_STOPS}
             />
-            <Line points={[0, 0, len, 0]} stroke="#3cf07c" strokeWidth={EDGE_CORE} lineCap="round" />
           </Group>
         );
       })}
@@ -1152,6 +1164,12 @@ const CornerGlows = memo(function CornerGlows({ bunkers, library }: { bunkers: P
 const GLOW_R = 2;
 const EDGE_W = 2;
 const EDGE_CORE = 0.12;
+/** Opacity per slice along an edge line: full in the middle, fading out over the outer quarter at each end. */
+const EDGE_SLICES = Array.from({ length: 32 }, (_, i) => {
+  const t = (i + 0.5) / 32;
+  return Math.min(1, Math.min(t, 1 - t) / 0.25);
+});
+const EDGE_CORE_STOPS = [0, '#3cf07c00', 0.25, '#3cf07cff', 0.75, '#3cf07cff', 1, '#3cf07c00'];
 const EDGE_STOPS = [0, '#2ee06a00', 0.12, '#2ee06a14', 0.25, '#2ee06a40', 0.38, '#2ee06a8c', 0.5, '#2ee06ad9', 0.62, '#2ee06a8c', 0.75, '#2ee06a40', 0.88, '#2ee06a14', 1, '#2ee06a00'];
 const GLOW_STOPS = [0, '#2ee06aff', 0.2, '#2ee06ad9', 0.45, '#2ee06a8c', 0.7, '#2ee06a40', 0.88, '#2ee06a14', 1, '#2ee06a00'];
 
