@@ -1066,15 +1066,7 @@ html[data-look='clear'] .dim-seg { background: #e9e4db; border-color: transparen
 .fit-bar .fit-mid.off-fit { color: var(--accent-2); }
 
 /* Field walk options: one column on the left, two tiles wide (3D now, 2D too). */
-.walk-col {
-  position: absolute; left: 12px; top: calc(var(--safe-top) + 72px); z-index: 12; display: grid; gap: 8px; padding: 8px;
-  background: var(--glass, #0b1d2acc); color: var(--text); border: 1px solid var(--line); border-radius: calc(var(--radius, 12px) + 4px);
-  max-height: calc(100% - var(--safe-top) - 290px); overflow-y: auto;
-}
-.walk-col { position: absolute; }
-.wc-hide { position: absolute; top: 6px; right: 8px; border: 0; background: transparent; color: var(--muted); font: 600 12px var(--font, system-ui); padding: 4px; cursor: pointer; }
-.walk-col.folded { padding: 4px; }
-.wc-fold { width: 74px; }
+.walk-col { display: grid; gap: 8px; }
 .wc-head { font-size: 12px; font-weight: 700; color: var(--muted); padding: 0 4px 4px; }
 .wc-grid { display: grid; grid-template-columns: 74px 74px; gap: 4px; }
 .wc-tile {
@@ -1087,10 +1079,7 @@ html[data-look='clear'] .dim-seg { background: #e9e4db; border-color: transparen
 .wc-icon { width: 24px; height: 24px; display: block; }
 .wc-icon svg { width: 24px; height: 24px; display: block; }
 .wc-label { font-size: 12px; font-weight: 600; line-height: 1.1; text-align: center; white-space: nowrap; }
-.view3d .walk-col.playing { left: auto; right: 12px; }
-.walk-col.in-2d { top: 12px; max-height: calc(100% - 84px); }
 .walk-draft { position: absolute; top: calc(var(--safe-top) + 72px); left: 50%; transform: translateX(-50%); z-index: 14; max-width: calc(100% - 420px); }
-html[data-look='standard'] .walk-col { border-color: #ffffff30; color: #fff; }
 html[data-look='standard'] .wc-tile { color: #fff; }
 html[data-look='standard'] .wc-tile.on { color: #fff; background: #2b86e6; box-shadow: none !important; }
 
@@ -1240,9 +1229,6 @@ html.phone .theme-pop.rail { left: 8px; right: 8px; bottom: calc(var(--rail-h) +
 html.phone .rail-more { bottom: calc(var(--rail-h) + 8px); }
 html.phone .rail-more .rail-item { width: 76px; }
 html.phone .app-shell { width: 100vw; overflow: hidden; }
-@media (orientation: portrait) { html.phone .view3d .walk-col { top: calc(var(--safe-top) + 122px); } }
-html.phone .view3d .walk-col:not(.folded) { max-height: calc(100% - var(--safe-top) - 330px); }
-@media (orientation: landscape) { html.phone .view3d .walk-col:not(.folded) { max-height: calc(100% - var(--safe-top) - 250px); } }
 html.phone, html.phone body { touch-action: manipulation; }
 
 /* Feel like an app on a phone (from Emil Kowalski's mobile-native checklist, Dec 11):
@@ -1258,3 +1244,64 @@ html.phone input, html.phone textarea, html.phone select { font-size: 25px; }
 .crash-screen h2 { margin: 0 0 8px; }
 .crash-screen .crash-buttons { display: flex; gap: 10px; justify-content: center; margin: 18px 0; }
 .crash-screen pre { white-space: pre-wrap; text-align: left; font-size: 12px; opacity: 0.7; }
+
+/* ---- Floating menus (Goldy's pick "B", Dec 11): cards you drag anywhere, – folds one into a chip. ---- */
+.fc-zone { position: absolute; inset: 12px; pointer-events: none; z-index: 20; }
+.fc-zone.z-3d { top: calc(var(--safe-top) + 72px); z-index: 12; }
+.fc-zone.z-screen { position: fixed; z-index: 91; left: calc(var(--safe-left, 0px) + 10px); right: 10px; top: calc(var(--safe-top) + 10px); bottom: calc(var(--safe-bottom) + 10px); }
+html[data-focus] .fc-zone.z-screen { display: none; }
+.fc { position: absolute; pointer-events: auto; max-width: 100%; max-height: 100%; display: flex; flex-direction: column; }
+.fc.settling { transition: left .2s cubic-bezier(.23, 1, .32, 1), top .2s cubic-bezier(.23, 1, .32, 1), transform .2s cubic-bezier(.23, 1, .32, 1); }
+.fc-open {
+  background: var(--glass, var(--panel)); color: var(--text); border: 1px solid var(--line); border-radius: calc(var(--radius, 12px) + 4px);
+  box-shadow: 0 8px 24px #0000002e, 0 1px 3px #0000001f; overflow: hidden;
+}
+.z-3d .fc-open { max-height: calc(100% - 210px); }
+.fc.lifted { box-shadow: 0 16px 36px #00000047, 0 2px 6px #00000024; }
+.fc-head { display: flex; align-items: center; gap: 8px; padding: 6px 4px 6px 12px; min-height: 40px; flex: none; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.fc.lifted .fc-head, .fc.lifted .fc-chip { cursor: grabbing; }
+.fc-grip { width: 9px; height: 15px; color: var(--muted); flex: none; }
+.fc-title { flex: 1; font: 700 14px var(--font, system-ui); }
+.fc-fold { width: 36px; height: 32px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; flex: none; }
+.fc-fold svg { width: 20px; height: 20px; }
+.fc-fold:active { background: var(--panel-2); }
+.fc-body { overflow-y: auto; min-height: 0; padding: 0 8px 8px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.fc-chip {
+  display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px 0 8px; border-radius: 999px;
+  background: var(--glass, var(--panel)); color: var(--text); border: 1px solid var(--line); font: 700 15px var(--font, system-ui);
+  box-shadow: 0 4px 14px #00000029, 0 1px 2px #0000001f; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; white-space: nowrap;
+  transition: transform .12s cubic-bezier(.23, 1, .32, 1);
+}
+.fc-chip:active { transform: scale(.97); }
+.fc-chip:focus { outline: none; }
+.fc-chip:focus-visible { box-shadow: 0 0 0 3px var(--accent-2); }
+.fc-ic { width: 32px; height: 32px; border-radius: 999px; background: var(--panel-2); display: grid; place-items: center; flex: none; }
+.fc-ic svg { width: 20px; height: 20px; }
+.fc-logo { width: 30px; height: 30px; flex: none; image-rendering: pixelated; }
+.fc-dots { display: inline-flex; gap: 3px; }
+.fc-dots i { width: 9px; height: 9px; border-radius: 9px; display: block; box-shadow: 0 0 0 1px #0000001a; }
+.fc-thumbs { display: inline-flex; gap: 2px; }
+.fc-thumbs img { width: 30px; height: 30px; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .fc.settling, .fc-chip { transition: none; } }
+html[data-look='standard'] .fc-open, html[data-look='standard'] .fc-chip { border-color: #ffffff30; color: #fff; }
+html[data-look='standard'] .walk-col, html[data-look='standard'] .fc-title { color: #fff; }
+
+/* Bunkers card: two columns of bunkers, Snap + Mirror side by side underneath. */
+.fc-bunkers .fc-body { display: flex; flex-direction: column; padding: 0; }
+.fc-bunkers .tray { width: 196px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 0 6px 6px; background: none !important; border: 0 !important; overflow: visible; flex: none; }
+.fc-bunkers .tray-img { width: 48px; height: 48px; }
+.fc-bunkers .tray-tip { grid-column: 1 / -1; }
+.fc-bunkers .tray-tools { width: auto; grid-template-columns: 1fr 1fr; padding: 6px; position: sticky; bottom: 0; background: var(--glass, var(--panel)); }
+.fc-bunkers .tray-tools .btn { min-height: 42px; font-size: 14px; padding: 0 6px; }
+
+/* Menu (the folded side bar): sections in a small grid. */
+.menu-grid { display: grid; grid-template-columns: repeat(4, 72px); gap: 2px; }
+.menu-grid .rail-item { width: 72px; }
+.menu-backdrop { z-index: 90; }
+
+/* Side bar folded: no column on the left (no tab bar on phones). */
+html[data-rail='folded'] { --rail-w: 0px; }
+html[data-rail='folded'] .side-rail { display: none; }
+html.phone[data-rail='folded'] { --rail-h: 0px; }
+html.phone .fc-bunkers .tray { width: 172px; }
+html.phone .fc-bunkers .tray-img { width: 40px; height: 40px; }

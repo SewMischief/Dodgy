@@ -17,6 +17,7 @@ import { Sheet, TextPrompt, Toast } from './Sheet';
 import SunPanel, { sunOf } from './SunPanel';
 import DimSwitch from './DimSwitch';
 import WalkColumn, { WALK_ICON } from './WalkColumn';
+import FloatCard from './FloatCard';
 
 /** Short names for the walk column's tiles. */
 /** A new field picture starts this see-through (Goldy's preferred level), so there's one less step. */
@@ -34,6 +35,8 @@ import ShoePrints from './ShoePrints';
 
 type Snapshot = Pick<Layout, 'bunkers' | 'zones' | 'marks'>;
 const snap = (l: Layout): Snapshot => ({ bunkers: l.bunkers, zones: l.zones, marks: l.marks });
+/** The folded Bunkers chip shows these three (Goldy: Can, Dorito, Mini wedge). */
+const CHIP_BUNKERS = ['can', 'dorito', 'wedge'];
 const SHOW_SWATCH = { zones: '#5cb8ff', dead: '#8e8e8e', names: '#ffffff' };
 const ZONE_COLORS = ['#ffd24a', '#4ad7ff', '#ff6b9a', '#9bff6b', '#c49bff'];
 const DEAD_COLORS = ['#2b2b2b', '#4a4a4a', '#6b6b6b', '#8e8e8e'];
@@ -237,6 +240,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       const type = typeById(library, d.typeId);
       if (!type) return;
       if (d.active) {
+        // Let go over a menu card or chip: no bunker (it was a slip, not a drop on the field).
+        if ((document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null)?.closest('.fc')) return;
         const p = fieldRef.current?.clientToField(e.clientX, e.clientY);
         if (p && p[0] >= 0 && p[0] <= FIELD_LENGTH) addBunker(type, p[0], p[1]);
       } else {
@@ -545,24 +550,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       </header>
 
       <div className="editor-body">
-        {!inWalk && (
-        <div className="tray-col">
-        <aside className="tray" aria-label="Bunkers">
-          {trayTypes.map((t) => (
-            <button key={t.id} className="tray-item" onPointerDown={(e) => onTrayDown(e, t.id)} title={t.standard}>
-              {icons[t.id] ? <img className="tray-img" src={icons[t.id]} alt="" draggable={false} /> : <BunkerIcon t={t} size={52} byType={settings.colorByType} />}
-              <span>{t.name}</span>
-            </button>
-          ))}
-          <p className="tray-tip muted small">Tap to add, or drag onto the field.</p>
-        </aside>
-        <div className="tray-tools">
-          <Toggle on={settings.snap} label="Snap" onClick={() => onSettings({ snap: !settings.snap })} />
-          <Toggle on={settings.mirror} label="Mirror" onClick={() => onSettings({ mirror: !settings.mirror })} />
-        </div>
-        </div>
-        )}
-
         <main className="field-area">
           <FieldCanvas
             ref={fieldRef}
@@ -593,8 +580,41 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onMarkMove={onMarkMove}
           />
 
+          {!inWalk && (
+            <FloatCard
+              id="bunkers"
+              title="Bunkers"
+              className="fc-bunkers"
+              zoneClass="z-field"
+              start={{ open: !document.documentElement.classList.contains('phone'), fx: 1, fy: 0 }}
+              chip={
+                <>
+                  <span className="fc-thumbs">
+                    {CHIP_BUNKERS.map((id) => (icons[id] ? <img key={id} src={icons[id]} alt="" draggable={false} /> : null))}
+                  </span>
+                  <span className="fc-name">Bunkers</span>
+                </>
+              }
+            >
+              <div className="tray" aria-label="Bunkers">
+                {trayTypes.map((t) => (
+                  <button key={t.id} className="tray-item" onPointerDown={(e) => onTrayDown(e, t.id)} title={t.standard}>
+                    {icons[t.id] ? <img className="tray-img" src={icons[t.id]} alt="" draggable={false} /> : <BunkerIcon t={t} size={44} byType={settings.colorByType} />}
+                    <span>{t.name}</span>
+                  </button>
+                ))}
+                <p className="tray-tip muted small">Tap to add, or drag onto the field.</p>
+              </div>
+              <div className="tray-tools">
+                <Toggle on={settings.snap} label="Snap" onClick={() => onSettings({ snap: !settings.snap })} />
+                <Toggle on={settings.mirror} label="Mirror" onClick={() => onSettings({ mirror: !settings.mirror })} />
+              </div>
+            </FloatCard>
+          )}
+
           {inWalk && (
             <WalkColumn
+              where="2d"
               className="in-2d"
               sections={[
                 {
@@ -602,7 +622,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                   items: [
                     ...LAYERS.map((x) => {
                       const on = layerShown(settings, x.id);
-                      return { key: x.id, label: SHORT[x.id], icon: WALK_ICON.dot(x.color), on, onClick: () => showLayer(x.id, !on) };
+                      return { key: x.id, label: SHORT[x.id], icon: WALK_ICON.dot(x.color), color: x.color, on, onClick: () => showLayer(x.id, !on) };
                     }),
                     ...([
                       ['zones', 'Zones', WALK_ICON.zone],
@@ -610,7 +630,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                       ['names', 'Names', WALK_ICON.names],
                     ] as const).map(([k, label, icon]) => {
                       const on = shows(settings, k);
-                      return { key: k, label, icon, on, onClick: () => onSettings({ show: { ...settings.show, [k]: !on } }) };
+                      return { key: k, label, icon, color: k === 'zones' ? '#5cb8ff' : k === 'dead' ? '#8e8e8e' : undefined, on, onClick: () => onSettings({ show: { ...settings.show, [k]: !on } }) };
                     }),
                   ],
                 },

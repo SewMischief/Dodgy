@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import FloatCard from './FloatCard';
 import { ThemePop } from './PageTools';
 
 /**
@@ -14,7 +15,7 @@ const ic = (d: ReactNode) => (
     {d}
   </svg>
 );
-const ICON: Record<RailKey | 'more' | 'theme', ReactNode> = {
+const ICON: Record<RailKey | 'more' | 'theme' | 'fold' | 'pin', ReactNode> = {
   home: ic(<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />),
   build: ic(<><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18M9 21V9" /></>),
   plan: ic(<><circle cx="5" cy="18" r="2" /><circle cx="19" cy="6" r="2" /><path d="M7 17c6-1 3-9 10-10" strokeDasharray="3 3" /></>),
@@ -26,6 +27,8 @@ const ICON: Record<RailKey | 'more' | 'theme', ReactNode> = {
   sandbox: ic(<><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" /><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" /></>),
   rules: ic(<><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" /><path d="M5 17a3 3 0 0 1 3-3h11" /></>),
   theme: ic(<><circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" /></>),
+  fold: ic(<><path d="M11 6l-6 6 6 6M19 6l-6 6 6 6" /></>),
+  pin: ic(<><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" /></>),
   more: ic(<><circle cx="5" cy="12" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="19" cy="12" r="1.4" /></>),
 };
 
@@ -43,8 +46,37 @@ const MAIN: Array<[RailKey, string]> = [
 /** Phones: these five along the bottom; the rest go under More. */
 const PHONE_MAIN: RailKey[] = ['home', 'build', 'plan', 'track', 'stats'];
 
+const foldKey = () => 'dodgy:rail-folded:' + (document.documentElement.classList.contains('phone') ? 'phone' : 'wide');
+const readFolded = () => {
+  try {
+    return localStorage.getItem(foldKey()) === '1';
+  } catch {
+    return false;
+  }
+};
+
 export default function SideRail({ current, onGo }: { current: RailKey; onGo: (k: RailKey) => void }) {
   const [pop, setPop] = useState<'theme' | 'more' | null>(null);
+  // Folded (Goldy's pick "B", Dec 11): the side bar / phone tab bar becomes a small "Menu" chip you can drag anywhere.
+  const [folded, setFoldedState] = useState(readFolded);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const setFolded = (f: boolean) => {
+    setFoldedState(f);
+    setPop(null);
+    setMenuOpen(false);
+    try {
+      localStorage.setItem(foldKey(), f ? '1' : '0');
+    } catch {
+      /* private mode */
+    }
+  };
+  useEffect(() => {
+    const html = document.documentElement;
+    if (folded) html.dataset.rail = 'folded';
+    else delete html.dataset.rail;
+    // Pages size their fields from their box; tell them the box changed.
+    window.dispatchEvent(new Event('resize'));
+  }, [folded]);
   const item = (k: RailKey, label: string, extra = '') => (
     <button
       key={k}
@@ -60,6 +92,48 @@ export default function SideRail({ current, onGo }: { current: RailKey; onGo: (k
     </button>
   );
   const moreOn = !PHONE_MAIN.includes(current);
+  if (folded) {
+    const go = (k: RailKey, label: string) => (
+      <button key={k} className={'rail-item' + (k === current ? ' on' : '')} onClick={() => { setMenuOpen(false); onGo(k); }} aria-current={k === current ? 'page' : undefined}>
+        {ICON[k]}
+        <span>{label}</span>
+      </button>
+    );
+    return (
+      <>
+        {menuOpen && <div className="pop-backdrop menu-backdrop" onPointerDown={() => setMenuOpen(false)} />}
+        <FloatCard
+          id="menu"
+          title="Go to"
+          className="fc-menu"
+          zoneClass="z-screen"
+          start={{ open: false, fx: 0, fy: 0.5 }}
+          open={menuOpen}
+          onOpenChange={setMenuOpen}
+          chip={
+            <>
+              <img className="fc-logo" src={import.meta.env.BASE_URL + 'favicon.svg'} alt="" width={30} height={30} />
+              <span className="fc-name">Menu</span>
+            </>
+          }
+        >
+          <div className="menu-grid" role="menu">
+            {MAIN.map(([k, label]) => go(k, label))}
+            {go('rules', 'Rules')}
+            <button className="rail-item" onClick={() => { setMenuOpen(false); setPop('theme'); }}>
+              {ICON.theme}
+              <span>Theme</span>
+            </button>
+            <button className="rail-item" onClick={() => setFolded(false)}>
+              {ICON.pin}
+              <span>{document.documentElement.classList.contains('phone') ? 'Tab bar' : 'Side bar'}</span>
+            </button>
+          </div>
+        </FloatCard>
+        {pop === 'theme' && <ThemePop rail onClose={() => setPop(null)} />}
+      </>
+    );
+  }
   return (
     <nav className="side-rail" aria-label="Sections">
       <img className="rail-logo" src={import.meta.env.BASE_URL + 'app-icon.svg'} alt="" width={40} height={40} />
@@ -69,6 +143,10 @@ export default function SideRail({ current, onGo }: { current: RailKey; onGo: (k
       <button className={'rail-item wide-only' + (pop === 'theme' ? ' open' : '')} onClick={() => setPop(pop === 'theme' ? null : 'theme')} aria-expanded={pop === 'theme'}>
         {ICON.theme}
         <span>Theme</span>
+      </button>
+      <button className="rail-item wide-only rail-fold" onClick={() => setFolded(true)} aria-label="Fold the side bar into a Menu chip">
+        {ICON.fold}
+        <span>Fold</span>
       </button>
       <button className={'rail-item phone-only' + (moreOn ? ' on' : '')} onClick={() => setPop(pop === 'more' ? null : 'more')} aria-expanded={pop === 'more'}>
         {ICON.more}
@@ -84,6 +162,10 @@ export default function SideRail({ current, onGo }: { current: RailKey; onGo: (k
             <button className="rail-item" onClick={() => setPop('theme')}>
               {ICON.theme}
               <span>Theme</span>
+            </button>
+            <button className="rail-item" onClick={() => setFolded(true)}>
+              {ICON.fold}
+              <span>Fold bar</span>
             </button>
           </div>
         </>
