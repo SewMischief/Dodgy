@@ -176,3 +176,58 @@ export function freeSpot(layout: Layout, lib: BunkerType[], type: BunkerType, x:
 function footprintRadiusOf(t: BunkerType): number {
   return Math.max(t.length, t.width) / 2;
 }
+
+/** Bunkers that can be turned free-hand between stops (Goldy: snake beams need fine angles). */
+export const FREE_TURN = new Set(['snake']);
+/** How close (in degrees) a free-hand turn must come to a stop before it settles on it. */
+export const STOP_PULL = 4;
+
+/** Extra turning stops for a bunker: the angles of "set" bunkers of the same kind (both ends). */
+export function setAngleStops(bunkers: PlacedBunker[], typeId: string, skipId?: string): number[] {
+  if (!FREE_TURN.has(typeId)) return [];
+  const out: number[] = [];
+  for (const b of bunkers) {
+    if (b.typeId !== typeId || !b.set || b.id === skipId) continue;
+    const r = normRot(b.rot);
+    if (r % 15 === 0) continue;
+    out.push(r, normRot(r + 180));
+  }
+  return out;
+}
+
+function angleGap(a: number, b: number): number {
+  const d = Math.abs(normRot(a) - normRot(b));
+  return Math.min(d, 360 - d);
+}
+
+/**
+ * Where a turn lands. Most bunkers move in hard 15 degree steps. Free-turn bunkers (snake beams)
+ * go anywhere, but settle on a set beam's angle or a 15 degree line when close to one.
+ */
+export function turnTo(raw: number, free: boolean, stops: number[]): number {
+  if (!free) return normRot(Math.round(raw / 15) * 15);
+  let best = raw;
+  let gap = STOP_PULL;
+  for (const s of stops) {
+    const g = angleGap(raw, s);
+    if (g <= gap) { best = s; gap = g; }
+  }
+  if (best !== raw) return normRot(best);
+  const fifteen = Math.round(raw / 15) * 15;
+  if (angleGap(raw, fifteen) <= STOP_PULL) return normRot(fifteen);
+  return normRot(Math.round(raw * 2) / 2);
+}
+
+/** The next stop clockwise (dir 1) or counter-clockwise (dir -1): 15 degree lines plus set angles. */
+export function nextStop(rot: number, dir: 1 | -1, stops: number[]): number {
+  const r = normRot(rot);
+  const all = [...stops];
+  for (let a = 0; a < 360; a += 15) all.push(a);
+  let best = Infinity;
+  let pick = r;
+  for (const s of all) {
+    const d = dir === 1 ? normRot(s - r) : normRot(r - s);
+    if (d > 0.05 && d < best) { best = d; pick = s; }
+  }
+  return normRot(pick);
+}
