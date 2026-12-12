@@ -58,6 +58,20 @@ function cornerPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean
     // corner then reaches the grid crossing and overlaps it slightly (Goldy, Dec 12).
     const d = Math.min(CORNER_TUCK, (x1 - x0) / 4, (y1 - y0) / 4);
     local = [[x0 + d, y0 + d], [x1 - d, y0 + d], [x1 - d, y1 - d], [x0 + d, y1 - d]];
+  } else if (t.shape === 'triprism') {
+    // Cakes: the tip and the two back corners (the widest points), each tucked in toward the middle
+    // like the box corners, since the vinyl corners are rounded.
+    let tip = 0, left = 0, right = 0;
+    for (let i = 0; i < f.pts.length; i += 2) {
+      if (f.pts[i] > f.pts[tip]) tip = i;
+      if (f.pts[i + 1] > f.pts[left + 1]) left = i;
+      if (f.pts[i + 1] < f.pts[right + 1]) right = i;
+    }
+    local = [tip, left, right].map((i) => {
+      const x = f.pts[i], y = f.pts[i + 1];
+      const n = Math.hypot(x, y) || 1;
+      return [x - (x / n) * CORNER_TUCK, y - (y / n) * CORNER_TUCK] as [number, number];
+    });
   }
   const a = (rot * Math.PI) / 180;
   const c = Math.cos(a);
