@@ -46,8 +46,9 @@ export const CORNER_TUCK = 0.25;
  */
 const CAKE_FIT: Record<string, { pt2: [number, number]; pt3: [number, number]; midSide: number; midBack: number }> = {
   cake: { pt2: [-0.5, -2 / 12], pt3: [-0.81, 0.133], midSide: 3 / 12, midBack: 5 / 12 },
-  tallcake: { pt2: [0, 0], pt3: [0, 0], midSide: 0, midBack: 0 },
 };
+/** Cakes that share another cake's footprint: they use its walked-in points, scaled to their size (Goldy, Dec 12). */
+const CAKE_LIKE: Record<string, string> = { tallcake: 'cake' };
 
 /**
  * The turn (degrees) that points a cake's front corner (corner 2) straight at the other team (+x):
@@ -55,7 +56,7 @@ const CAKE_FIT: Record<string, { pt2: [number, number]; pt3: [number, number]; m
  * back middle on a crossing, corner 2 sits on the same grid line. Null for bunkers without a front.
  */
 export function frontRot(t: BunkerType | undefined): number | null {
-  if (!t || !CAKE_FIT[t.id]) return null;
+  if (!t || !(CAKE_FIT[t.id] || CAKE_LIKE[t.id])) return null;
   const [, , p2, mid] = cornerPoints(t, 'upright', 0);
   return normRot((-Math.atan2(p2[1] - mid[1], p2[0] - mid[0]) * 180) / Math.PI);
 }
@@ -79,6 +80,12 @@ function cornerPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean
     // corner then reaches the grid crossing and overlaps it slightly (Goldy, Dec 12).
     const d = Math.min(CORNER_TUCK, (x1 - x0) / 4, (y1 - y0) / 4);
     local = [[x0 + d, y0 + d], [x1 - d, y0 + d], [x1 - d, y1 - d], [x0 + d, y1 - d]];
+  } else if (t.shape === 'triprism' && CAKE_LIKE[t.id]) {
+    const like = DEFAULT_LIBRARY.find((x) => x.id === CAKE_LIKE[t.id]);
+    if (like) {
+      const k = t.length / like.length;
+      local = cornerPoints(like, 'upright', 0).map(([x, y]) => [x * k, y * k] as [number, number]);
+    }
   } else if (t.shape === 'triprism') {
     // Cakes: the tip and the two back corners (the widest points), each tucked in toward the middle
     // like the box corners, since the vinyl corners are rounded.
