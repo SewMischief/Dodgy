@@ -1,0 +1,9 @@
+target-face.png is a flat front picture of "target-large" from Kenney's Blaster Kit (2.1),
+made by rendering the model once (it is not shipped as a 3D model).
+
+Created/distributed by Kenney (www.kenney.nl)
+License: Creative Commons Zero, CC0
+http://creativecommons.org/publicdomain/zero/1.0/
+
+You can use this content for personal, educational, and commercial purposes.
+Crediting 'Kenney' or 'www.kenney.nl' is welcome but not required.

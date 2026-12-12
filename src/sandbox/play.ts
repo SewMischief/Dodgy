@@ -70,9 +70,12 @@ export const DRAG = 0.0063;
 /** Shots per second while Shoot is held. */
 export const FIRE_RATE = 8;
 export const MAX_TARGETS = 3;
-/** A target is a person-sized post: this radius and height, in feet. */
+/** A target is a round face 2 ft across (this radius), its center this high by default, in feet. */
 export const TARGET_R = 1;
-export const TARGET_H = 5.5;
+export const TARGET_Y = 4;
+/** Target height (center) can be set from this to that, in half-foot steps. */
+export const TARGET_Y_MIN = 1.5;
+export const TARGET_Y_MAX = 7;
 /** Number of rays for the lanes fan. More is smoother but slower; 180 is plenty on an iPad. */
 export const LANE_RAYS = 180;
 
@@ -201,6 +204,7 @@ export interface Rep {
 
 const REPS = 'dodgy:shooting:';
 const TARGETS = 'dodgy:targets:';
+const TARGET_HEIGHT = 'dodgy:targetHeight:';
 const MAX_REPS = 60;
 
 function load<T>(key: string, fallback: T): T {
@@ -222,6 +226,12 @@ export const loadReps = (layoutId: string): Rep[] => load(REPS + layoutId, []);
 export const saveReps = (layoutId: string, reps: Rep[]) => save(REPS + layoutId, reps.slice(-MAX_REPS));
 export const loadTargets = (layoutId: string): Target[] => load(TARGETS + layoutId, []);
 export const saveTargets = (layoutId: string, t: Target[]) => save(TARGETS + layoutId, t);
+/** How high the targets' centers stand on this layout, in feet. */
+export const loadTargetHeight = (layoutId: string): number => {
+  const h = load(TARGET_HEIGHT + layoutId, TARGET_Y);
+  return typeof h === 'number' && h >= TARGET_Y_MIN && h <= TARGET_Y_MAX ? h : TARGET_Y;
+};
+export const saveTargetHeight = (layoutId: string, h: number) => save(TARGET_HEIGHT + layoutId, h);
 
 // ---- Breakout drill ----
 
