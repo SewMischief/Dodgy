@@ -62,6 +62,8 @@ export interface PlacedBunker {
   twinId?: string;
   /** Build: marked as right ("set"). Locked with a green glow until it is unset on purpose. */
   set?: boolean;
+  /** Lying giant wedge turned the other way up (rare; Goldy). */
+  over?: boolean;
 }
 
 export interface Zone {

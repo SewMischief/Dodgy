@@ -79,6 +79,7 @@ const BACK_LAYOUTS: GuideSpot = { find: 'btn:‹ Layouts', name: '‹ Layouts', 
 const SIGHT: GuideSpot = { find: 'btn:Sightlines', name: 'Sightlines', text: 'Drag the crosshair to a spot. Places a player there can’t see go dark.' };
 const SUN: GuideSpot = { find: 'btn:☀️ Sun', name: '☀️ Sun', text: 'Place the sun to see shadows. Middle of the circle = high sun, edge = low sun.' };
 const PICTURE: GuideSpot = { find: 'btn:📷 Picture', name: '📷 Picture', text: 'Saves a picture of what you see, with the tournament name, to share.' };
+const CARDS: GuideSpot = { find: ['.fc-head', '.fc-chip'], name: 'Menu cards', text: 'Hold ⠿ and drag to move a card anywhere; let go near an edge and it snaps there. – folds it into a small chip; tap the chip to open it again. Each one remembers where you left it. Fold on the side bar turns it into a Menu chip too.' };
 const UNDO: GuideSpot = { find: ['btn:↶ Undo', '[aria-label="Undo"]'], name: '↶ Undo', text: 'Takes back your last change. The ↷ next to it puts it back.' };
 
 // 3D pieces.
@@ -220,10 +221,11 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: 'btn:Save & plan', name: 'Save & plan ›', text: 'Saves the layout and opens it in Plan.' },
       { ...MORE_BTN, text: 'Save now, tournament details, save or send, fit the field to the screen.' },
       THEME_BTN,
-      { find: '.tray', name: 'Bunker list', text: 'Drag a bunker from here onto the field.' },
-      { find: 'btn:Snap', name: 'Snap', text: 'When on, bunkers gently pull onto the grid lines.' },
+      { find: '.tray', name: 'Bunkers card', text: 'Tap a bunker to add it, or drag it onto the field.' },
+      CARDS,
+      { find: 'btn:Snap', name: 'Snap', text: 'On: bunkers turn in 30° steps, edges snap onto grid lines within about 2 ft, and corners snap onto grid crossings. Off: place and turn exactly.' },
       { find: 'btn:Mirror', name: 'Mirror', text: 'When on, the matching bunker on the other side moves with it.' },
-      { ...FIELD_2D, text: 'Drag a bunker to move it. Tap it for turn, ✓ Set, copy and delete at the bottom.' },
+      { ...FIELD_2D, text: 'Drag a bunker to move it. Tap it for turn, ✓ Set, copy and delete at the bottom. Drag the round arrow to turn it; hold the arrow, then drag, to move it.' },
       { find: '.inspector', name: 'Bunker options', text: 'Turn, set, copy or delete the bunker you tapped.' },
       DIM_2D,
       { ...DIM_3D, text: 'Check the layout in 3D. You can’t move bunkers there.' },
@@ -235,6 +237,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     about: 'Bunkers are locked. Add the layers your team will review.',
     spots: [
       ...COMMON,
+      CARDS,
       BACK_LAYOUTS,
       { find: '.section-tag', name: 'PLAN tag', text: 'Shows which section you’re in.' },
       LAYOUT_NAME,
@@ -265,6 +268,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     about: 'View only. Turn layers on and off and learn the field.',
     spots: [
       ...COMMON,
+      CARDS,
       BACK_LAYOUTS,
       { find: '.section-tag', name: 'REVIEW tag', text: 'Shows which section you’re in.' },
       LAYOUT_NAME,
@@ -299,6 +303,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     about: 'Walk the field and mark lanes from where a player really stands.',
     spots: [
       ...COMMON,
+      CARDS,
       ...V3,
       { find: 'btn:Layers', name: 'Layers', text: 'Opens the layers. Tap “+ Mark” to mark a lane from where you stand.' },
       { find: 'btn:+ Mark', name: '+ Mark', text: 'Starts a lane, bounce or breakout right where your camera is.' },
@@ -315,15 +320,17 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     about: 'Walk the field at player height and see what each spot can see.',
     spots: [
       ...COMMON,
+      CARDS,
       ...V3,
       { find: '.pm-bubble', name: '🧍 Player', text: 'Place a life-size player. Drag to move them; hold to crouch, kneel, go prone.' },
-      { find: '.play-btn', name: 'Play (Sandbox)', text: 'Become a player you steer. A small push on the stick walks, more runs, all the way out sprints. Tap the stick to crouch or stand, flick it down to go prone, flick it up to stand. Drag the view to aim.' },
+      { find: '.play-btn', name: 'Play (Sandbox)', text: 'Become a player you steer. A small push on the stick walks, more runs, all the way out sprints. Tap the stick to crouch or stand, flick it down to go prone, flick it up to stand. Drag the view to aim. You slide along bunkers instead of sticking.' },
       { find: '.stick.sprinting', name: 'Sprinting', text: 'The stick glows yellow when it is pushed all the way out: that is a sprint.' },
       { find: '.lean-btns', name: 'Lean', text: 'Tap ↖ Lean or Lean ↗ to peek out the side of a bunker. Tap it again to stand straight.' },
       { find: '.lanes-btn', name: 'Lanes from here', text: 'Yellow on the ground is everywhere you can see and shoot from where you stand. Gaps are blocked by bunkers.' },
       { find: '.drill-pick', name: 'Pick a drill', text: 'Shooting: knock down up to 3 targets. Breakout: run from the start box to a bunker.' },
       { find: '.drill-btn', name: '⏱ Start the drill', text: 'Shooting: tap the field to place up to 3 targets, then your first shot starts the clock and it stops when every target is down. Breakout: the clock starts when you move and stops when you crouch at a bunker.' },
-      { find: '.shoot-btn', name: '🟡 Shoot', text: 'Fires a paintball from your marker. Tap for one, hold to keep firing. Shots arc up and land where the crosshair points, and bunkers stop them.' },
+      { find: '.shoot-btn', name: '🟡 Shoot', text: 'Fires a paintball from your marker. Tap for one, hold to keep firing. Shots arc to land where the crosshair points; aim at the sky and they fly straight out. Bunkers stop them where they really hit.' },
+      { find: '.sound-btn', name: '🔊 Sound', text: 'A quiet click per shot. Tap to mute or unmute; it remembers.' },
       { find: '.play-reps', name: 'Reps', text: 'Your times on this field for the drill you picked. Shooting reps show hits and shots. Tap a breakout rep to see its route in blue. The best time is in yellow.' },
       { find: '.v3-layers', name: 'Layers', text: 'Show or hide lanes, bounces, breakouts, zones and names.' },
       { find: '.note-btn', name: '📝 Notes', text: 'Read and add notes about this layout.' },

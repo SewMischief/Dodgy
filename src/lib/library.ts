@@ -41,10 +41,10 @@ export const DEFAULT_LIBRARY: BunkerType[] = [
   { id: 'can', name: 'Can', standard: 'Cylinder', code: 'C', shape: 'cylinder', orientations: ['upright', 'lying'], color: '#d8432f', ...fromModel('can-full') },
   { id: 'pin', name: 'Pin', standard: 'Tree', code: 'Tr', shape: 'cylinder', plain: true, length: 2.5, width: 2.5, height: 5.5, orientations: ['upright'], color: '#e48a2a', guesses: ['length', 'width'], note: 'Between your 20 inches and the 3 ft the photos suggest' },
   // The mini wedge is the giant wedge made smaller, so it shares the giant wedge's shape and lies down the same way.
-  { id: 'wedge', name: 'Mini wedge', standard: 'Wing', code: 'Wg', shape: 'giantwedge', orientations: ['upright', 'lying'], color: '#2f6fd8', ...fromModel('mini-wedge-full') },
-  { id: 'brick', name: 'Mini brick', standard: 'Brick', code: 'Br', shape: 'box', orientations: ['upright', 'lying'], color: '#1f2a44', ...fromModel('mini-brick-full') },
+  { id: 'wedge', name: 'Mini wedge', standard: 'Wing', code: 'Wg', shape: 'giantwedge', orientations: ['lying', 'upright'], color: '#2f6fd8', ...fromModel('mini-wedge-full') },
+  { id: 'brick', name: 'Mini brick', standard: 'Brick', code: 'Br', shape: 'box', orientations: ['lying', 'upright'], color: '#1f2a44', ...fromModel('mini-brick-full') },
   { id: 'giantbrick', name: 'Giant brick', standard: 'Giant brick', code: 'GB', shape: 'box', orientations: ['upright', 'onEnd'], color: '#c8312b', ...fromModel('giant-brick-full') },
-  { id: 'giantwedge', name: 'Giant wedge', standard: 'Giant wing', code: 'GW', shape: 'giantwedge', orientations: ['upright', 'lying'], color: '#2c3e8f', ...fromModel('giant-wedge-full') },
+  { id: 'giantwedge', name: 'Giant wedge', standard: 'Giant wing', code: 'GW', shape: 'giantwedge', orientations: ['lying', 'upright'], color: '#2c3e8f', ...fromModel('giant-wedge-full') },
   { id: 'clover', name: 'Clover', standard: 'Giant plus', code: 'GP', shape: 'plus', orientations: ['upright'], color: '#3d9a4f', ...fromModel('clover-full') },
   { id: 'dorito', name: 'Dorito', standard: 'Medium dorito', code: 'MD', shape: 'triangle', orientations: ['upright'], color: '#f0b323', ...fromModel('dorito-full') },
   { id: 'babydorito', name: 'Baby Dorito', standard: 'Small dorito', code: 'SD', shape: 'triangle', orientations: ['upright'], color: '#f5cf5a', ...fromModel('baby-dorito-full') },
@@ -104,9 +104,17 @@ export function migrateBunkers<T extends { bunkers: PlacedBunker[] }>(l: T): T {
   return { ...l, bunkers: l.bunkers.map((b) => (REPLACED[b.typeId] ? { ...b, typeId: REPLACED[b.typeId] } : b)) };
 }
 
+/** Old built-in names that devices saved before a rename. A name Goldy typed themselves is kept. */
+const OLD_NAMES: Record<string, string[]> = {
+  // Goldy (Dec 12): the small wedge is called "Mini wedge" in the bunker list.
+  wedge: ['Wedge'],
+};
+
 export function mergeLibrary(saved: BunkerType[] | undefined): BunkerType[] {
   if (!saved) return DEFAULT_LIBRARY.map((t) => ({ ...t }));
-  const byId = new Map(saved.map((t) => [t.id, t]));
+  const byId = new Map(
+    saved.map((t) => [t.id, OLD_NAMES[t.id]?.includes(t.name.trim()) ? { ...t, name: DEFAULT_LIBRARY.find((d) => d.id === t.id)?.name ?? t.name } : t]),
+  );
   return DEFAULT_LIBRARY.map((d) => {
     const s = byId.get(d.id);
     // Keep names always; keep sizes only where Goldy typed their own numbers.
@@ -151,6 +159,10 @@ export function footprint(t: BunkerType, o: Orientation): Footprint {
   if (o === 'lying' && (t.shape === 'wing' || t.shape === 'giantwedge')) {
     // Wedges lie down by tipping over in the plane of their cut side, so the cut still shows.
     return rect(H, W);
+  }
+  if (o === 'lying' && standsOnSide(t)) {
+    // On its side: stands on a long narrow face, so it's taller than it is wide (Goldy, Dec 12).
+    return rect(W, H);
   }
   if (o === 'lying') {
     // Laid on its side: the side view becomes the footprint.
@@ -202,9 +214,22 @@ export function footprintRadius(t: BunkerType, o: Orientation): number {
   return m;
 }
 
+/**
+ * Blocks (the mini brick) lie on their side standing on a long narrow face, not flat on the
+ * big face, so they stay taller than they are wide.
+ */
+export function standsOnSide(t: BunkerType): boolean {
+  return t.shape === 'box';
+}
+
+/** Only a lying giant wedge can be flipped over (Goldy: rare, so it's tucked away). */
+export function canFlipOver(t: BunkerType, o: Orientation): boolean {
+  return t.id === 'giantwedge' && o === 'lying';
+}
+
 /** Height of the bunker as placed, in feet. */
 export function placedHeight(t: BunkerType, o: Orientation): number {
-  if (o === 'lying') return t.shape === 'wing' || t.shape === 'giantwedge' ? t.length : t.width;
+  if (o === 'lying') return t.shape === 'wing' || t.shape === 'giantwedge' || standsOnSide(t) ? t.length : t.width;
   if (o === 'onEnd') return t.length;
   return t.height;
 }

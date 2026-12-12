@@ -21,6 +21,7 @@ import PageTools from './PageTools';
 import { dataUrlToFile, safeFileName, shareFiles } from '../lib/share';
 import { newId } from '../lib/store';
 import HomeButton from './HomeButton';
+import { click, primeSound, setSoundOn, soundOn } from '../sandbox/sound';
 import { disposePlayBody, makePlayBody, makeViewMarker, type PlayBody, type PlayPose } from '../sandbox/marker3d';
 import PlayPanel, { ShootButton, type Drill, type DrillKind } from '../sandbox/PlayPanel';
 import { BALL_SPEED, DRAG, FIRE_RATE, GRAVITY, SPRINT_PUSH, aimElevation, stickSpeed, LANE_RAYS, MAX_TARGETS, TARGET_H, TARGET_R, bunkerAt, bunkerLabel, castLanes, inBunker, loadBreakReps, loadReps, loadTargets, outlines, rayDist, saveBreakReps, saveReps, saveTargets, startBox, type BreakRep, type Rep, type Target } from '../sandbox/play';
@@ -157,6 +158,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   const [pose, setPose] = useState<PlayPose>('stand');
   const [lean, setLean] = useState<-1 | 0 | 1>(0);
   const [sprinting, setSprinting] = useState(false);
+  const [sound, setSound] = useState(soundOn);
   const [playView, setPlayView] = useState<'behind' | 'eyes'>('behind');
   const [lanesOn, setLanesOn] = useState(true);
   const [drill, setDrill] = useState<Drill>('off');
@@ -177,6 +179,13 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     sprintShown: false,
     speedNow: 0,
     stride: 0,
+    /** Running velocity, feet per second (world x and z). It eases up and down for a smooth start and stop. */
+    vx: 0,
+    vz: 0,
+    /** Smoothed camera spot (Behind view). */
+    camX: 0,
+    camZ: 0,
+    camSnap: true,
     firing: false,
     lastShot: 0,
     view: 'behind' as 'behind' | 'eyes',
@@ -200,10 +209,13 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     },
   });
   const playApi = useRef({
+    attach: (_mod: typeof import('../sandbox/physics')) => {},
     enter: () => {},
     exit: () => {},
     toStart: () => {},
     showRoute: (_r: number[] | null) => {},
+    sync: () => {},
+    setPose: (_p: PlayPose) => {},
     setTargets: (_t: Target[]) => {},
     refresh: () => {},
   });
@@ -234,9 +246,19 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     setDrill('done');
     setTimeout(() => setBusy(''), 2600);
   };
-  const startPlay = () => {
+  const startPlay = async () => {
     if (person.shown) toggleFigure();
     if (birdsEye) toggleBirdsEye();
+    // The physics engine (Rapier) loads only now, the first time you play.
+    setBusy('Getting the game ready…');
+    try {
+      const mod = await import('../sandbox/physics');
+      await mod.loadPhysics();
+      playApi.current.attach(mod);
+    } catch {
+      // Still playable without it: the older, simpler bumping is used.
+    }
+    setBusy('');
     playApi.current.enter();
     setPlaying(true);
   };
@@ -251,6 +273,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   const setPlayPose = (p: PlayPose) => {
     setPose(p);
     play.current.pose = p;
+    playApi.current.setPose(p);
     // No leaning while lying down.
     if (p === 'prone') {
       setLean(0);
@@ -446,6 +469,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     const shapes = outlines(solids);
     const playShapes = outlines(playSolids);
     const sbDepth = sbType ? sbType.width : 4;
+    // Rapier physics for Play (null until Play first opens, or if it couldn't load).
+    let phys: import('../sandbox/physics').Physics | null = null;
     world.setShadows(look.shadows || settings.shadows || !!settings.sun, renderer);
     shadowFn.current = (on) => {
       world.setShadows(on, renderer);
@@ -563,6 +588,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         targetMeshes.push({ m, up: true, x: t.x, y: t.y });
       }
       P.targets = list;
+      physTargets();
       dirtyRef.current = true;
       shadowDirtyRef.current = true;
     };
@@ -609,10 +635,16 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         setDrillLive.current('running');
       }
       if (d && d.kind === 'shoot' && d.phase === 'running') d.shots++;
+      click();
       aimCaster.setFromCamera(new THREE.Vector2(0, 0), camera);
       const hit = aimCaster.intersectObjects([...world.pickables, ...targetMeshes.map((t) => t.m)], false)[0];
+      // Aiming at the sky (nothing under the crosshair): the ball goes exactly where the crosshair points, no lob.
+      let skyward = false;
       if (hit) aimAt.copy(hit.point);
-      else if (!aimCaster.ray.intersectPlane(groundY0, aimAt)) aimAt.copy(aimCaster.ray.origin).addScaledVector(aimCaster.ray.direction, 300);
+      else if (!aimCaster.ray.intersectPlane(groundY0, aimAt) || aimAt.distanceTo(aimCaster.ray.origin) > 260) {
+        aimAt.copy(aimCaster.ray.origin).addScaledVector(aimCaster.ray.direction, 260);
+        skyward = true;
+      }
       // Out of the marker's barrel, aimed a little up so the arc lands where the crosshair points.
       const gun = new THREE.Vector3();
       const body = bodies?.[P.pose];
@@ -624,7 +656,16 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         body.muzzle.getWorldPosition(gun);
       } else gun.set(peek.x - FIELD_LENGTH / 2, gunHeight(), peek.y - FIELD_WIDTH / 2);
       const flat = Math.hypot(aimAt.x - gun.x, aimAt.z - gun.z);
-      const elev = flat > 0.5 ? aimElevation(flat, aimAt.y - gun.y) : -Math.PI / 2;
+      const line = Math.atan2(aimAt.y - gun.y, flat);
+      let elev = line;
+      if (flat <= 0.5) elev = -Math.PI / 2;
+      else if (!skyward) {
+        // Near: arc up so the ball lands on the crosshair. Far (160 to 260 ft): fade that arc out bit by bit,
+        // so the ball's angle never jumps as the crosshair slides up past the far end into the sky.
+        const arc = aimElevation(flat, aimAt.y - gun.y) - line;
+        const fade = Math.min(1, Math.max(0, (260 - aimAt.distanceTo(aimCaster.ray.origin)) / 100));
+        elev = line + Math.min(arc, 0.2) * fade;
+      }
       const az = Math.atan2(aimAt.z - gun.z, aimAt.x - gun.x);
       const dir = new THREE.Vector3(Math.cos(elev) * Math.cos(az), Math.sin(elev), Math.cos(elev) * Math.sin(az));
       let b = balls.find((x) => x.life <= 0);
@@ -642,6 +683,23 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       b.m.visible = true;
       b.tail.scale.setScalar(0.3); // the tail grows in over the first few feet
     };
+    const knock = (t: (typeof targetMeshes)[number]) => {
+      t.up = false;
+      t.m.material = downMat;
+      // Tip over, away from the shooter.
+      t.m.rotation.order = 'YXZ';
+      t.m.rotation.y = Math.atan2(t.x - P.x, t.y - P.y);
+      t.m.rotation.x = Math.PI / 2;
+      shadowDirtyRef.current = true;
+      physTargets();
+      const d = P.drill;
+      if (d && d.kind === 'shoot' && d.phase === 'running') {
+        d.hits++;
+        if (targetMeshes.every((x) => !x.up)) finishTick.current();
+      }
+    };
+    const prevPt = new THREE.Vector3();
+    const segDir = new THREE.Vector3();
     const stepBalls = (dt: number): boolean => {
       let any = false;
       const steps = Math.ceil(dt / 0.004);
@@ -653,9 +711,29 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           const sp = b.v.length();
           b.v.multiplyScalar(1 - DRAG * sp * h);
           b.v.y -= GRAVITY * h;
+          prevPt.copy(b.m.position);
           b.m.position.addScaledVector(b.v, h);
           b.life -= h;
           const p = b.m.position;
+          if (phys) {
+            // Real shapes: check the little stretch the ball just flew for a bunker, net, or target.
+            segDir.subVectors(p, prevPt);
+            const len = segDir.length();
+            const hitR = len > 1e-6 ? phys.cast(prevPt, segDir.divideScalar(len), len) : null;
+            if (hitR) {
+              p.copy(prevPt).addScaledVector(segDir, hitR.dist);
+              b.life = 0;
+              const t = hitR.target >= 0 ? targetMeshes[hitR.target] : null;
+              if (t && t.up) knock(t);
+              else splat(p);
+              continue;
+            }
+            if (p.y <= 0) {
+              b.life = 0;
+              splat(p);
+            }
+            continue;
+          }
           const fx = p.x + FIELD_LENGTH / 2;
           const fy = p.z + FIELD_WIDTH / 2;
           if (p.y <= 0) {
@@ -665,18 +743,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           for (const t of targetMeshes) {
             if (t.up && p.y < TARGET_H && Math.hypot(fx - t.x, fy - t.y) < TARGET_R + 0.14) {
               b.life = 0;
-              t.up = false;
-              t.m.material = downMat;
-              // Tip over, away from the shooter.
-              t.m.rotation.order = 'YXZ';
-              t.m.rotation.y = Math.atan2(t.x - P.x, t.y - P.y);
-              t.m.rotation.x = Math.PI / 2;
-              shadowDirtyRef.current = true;
-              const d = P.drill;
-              if (d && d.kind === 'shoot' && d.phase === 'running') {
-                d.hits++;
-                if (targetMeshes.every((x) => !x.up)) finishTick.current();
-              }
+              knock(t);
             }
           }
           if (b.life > 0 && inBunker(fx, fy, p.y, shapes)) {
@@ -699,13 +766,37 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       if (viewMarker) viewMarker.group.visible = P.on && P.view === 'eyes';
       fan.visible = P.on && P.lanes;
     };
+    const syncPhys = () => {
+      if (!phys) return;
+      phys.place(P.x - FIELD_LENGTH / 2, P.y - FIELD_WIDTH / 2);
+      const q = phys.position();
+      P.x = q.x + FIELD_LENGTH / 2;
+      P.y = q.z + FIELD_WIDTH / 2;
+      P.camSnap = true;
+    };
+    const physTargets = () => phys?.setTargets(targetMeshes.map((t) => ({ x: t.x - FIELD_LENGTH / 2, z: t.y - FIELD_WIDTH / 2, up: t.up })), TARGET_R, TARGET_H);
     playApi.current = {
+      attach: (mod) => {
+        if (phys) return;
+        const boxes = sbType
+          ? [0, 1].map((side) => ({ x: (side ? FIELD_LENGTH - sbType.width / 2 : sbType.width / 2) - FIELD_LENGTH / 2, z: 0, hx: sbType.width / 2, hy: sbType.height / 2, hz: sbType.length / 2 }))
+          : [];
+        phys = mod.makePhysics(world.pickables as THREE.Mesh[], boxes, { x: state.current.pos.x, z: state.current.pos.z }, P.pose);
+        physTargets();
+      },
+      sync: syncPhys,
+      setPose: (p) => {
+        phys?.setPose(p);
+        syncPhys();
+      },
       enter: () => {
         const s = state.current;
         P.on = true;
+        P.vx = P.vz = 0;
         P.x = Math.max(1, Math.min(FIELD_LENGTH - 1, s.pos.x + FIELD_LENGTH / 2));
         P.y = Math.max(1, Math.min(FIELD_WIDTH - 1, s.pos.z + FIELD_WIDTH / 2));
         [P.x, P.y] = pushOut(P.x, P.y, 0, playSolids, 1.2);
+        syncPhys();
         P.lanesDirty = true;
         s.pitch = -0.12;
         showBodies();
@@ -736,6 +827,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         const sb = startBox(P.x, sbDepth);
         P.x = sb.x;
         P.y = sb.y;
+        P.vx = P.vz = 0;
+        syncPhys();
         state.current.yaw = sb.yaw;
         state.current.pitch = -0.12;
         P.lanesDirty = true;
@@ -976,6 +1069,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           const list = targetMeshes.map((t) => ({ x: Math.round(t.x * 10) / 10, y: Math.round(t.y * 10) / 10 }));
           play.current.targets = list;
           setTargetsLive.current(list);
+          physTargets();
           shadowDirtyRef.current = true;
         } else if (play.current.placing) placeTap.current(e.clientX, e.clientY);
         return;
@@ -1058,19 +1152,55 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           setSprintingLive.current(sprintNow);
         }
         let speed = 0;
+        // Where the stick wants to go, then ease the real velocity toward it: quick to start, quicker to stop.
+        let wantX = 0;
+        let wantZ = 0;
         if (push > 0 && !(d && d.kind === 'breakout' && d.phase === 'done')) {
           speed = stickSpeed(push, P.pose);
           const fx = -Math.sin(s.yaw);
           const fz = -Math.cos(s.yaw);
           const rx = Math.cos(s.yaw);
           const rz = -Math.sin(s.yaw);
-          const step = (speed * dt) / Math.max(1e-6, Math.hypot(mx, my));
-          let nx = P.x + (fx * my + rx * mx) * step;
-          let ny = P.y + (fz * my + rz * mx) * step;
-          [nx, ny] = pushOut(nx, ny, 0, playSolids, 1.2);
-          P.x = Math.max(0.8, Math.min(FIELD_LENGTH - 0.8, nx));
-          P.y = Math.max(0.8, Math.min(FIELD_WIDTH - 0.8, ny));
+          const n = Math.max(1e-6, Math.hypot(mx, my));
+          wantX = ((fx * my + rx * mx) / n) * speed;
+          wantZ = ((fz * my + rz * mx) / n) * speed;
+        }
+        {
+          const dvx = wantX - P.vx;
+          const dvz = wantZ - P.vz;
+          const dv = Math.hypot(dvx, dvz);
+          // Speeding up: about a third of a second to full run. Slowing down: about a fifth.
+          const rate = (Math.hypot(wantX, wantZ) > Math.hypot(P.vx, P.vz) ? 48 : 75) * dt;
+          if (dv <= rate) {
+            P.vx = wantX;
+            P.vz = wantZ;
+          } else {
+            P.vx += (dvx / dv) * rate;
+            P.vz += (dvz / dv) * rate;
+          }
+        }
+        if (Math.hypot(P.vx, P.vz) > 0.02 && dt > 0) {
+          if (phys) {
+            const mv = phys.move(P.vx * dt, P.vz * dt);
+            P.x += mv.x;
+            P.y += mv.z;
+            // Bumping a bunker takes the speed out in that direction (no sticky push).
+            P.vx = mv.x / dt;
+            P.vz = mv.z / dt;
+          } else {
+            let [nx, ny] = pushOut(P.x + P.vx * dt, P.y + P.vz * dt, 0, playSolids, 1.2);
+            nx = Math.max(0.8, Math.min(FIELD_LENGTH - 0.8, nx));
+            ny = Math.max(0.8, Math.min(FIELD_WIDTH - 0.8, ny));
+            P.vx = (nx - P.x) / dt;
+            P.vz = (ny - P.y) / dt;
+            P.x = nx;
+            P.y = ny;
+          }
           P.lanesDirty = true;
+        } else {
+          P.vx = P.vz = 0;
+        }
+        if (push > 0) {
           if (d && d.kind === 'breakout' && d.phase === 'ready' && Math.hypot(P.x - d.sx, P.y - d.sy) > 1) {
             d.phase = 'running';
             d.t0 = now;
@@ -1129,7 +1259,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           // Lean bends at the waist: the legs stay planted and the upper body tips sideways (positive = toward the right).
           body.upper.rotation.x = Math.asin(Math.max(-0.7, Math.min(0.7, leanFt / Math.max(1.5, eyeH - body.waist))));
           // A little running bounce, and a forward lean that grows with speed.
-          P.speedNow += (speed - P.speedNow) * Math.min(1, dt * 8);
+          P.speedNow = Math.hypot(P.vx, P.vz);
           if (P.speedNow > 0.3) {
             P.stride += dt * (4 + P.speedNow * 0.45);
             body.group.position.y = P.pose === 'prone' ? 0 : Math.abs(Math.sin(P.stride * Math.PI)) * Math.min(0.25, P.speedNow * 0.015);
@@ -1150,7 +1280,20 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           const behind = Math.min(11, rayDist(peek.x, peek.y, bx, by, eyeH + 2.5, playShapes, false) - 1);
           // Over the right shoulder, so the marker and the crosshair aren't hidden behind the player.
           const shoulder = P.pose === 'prone' ? 1.4 : 2.2;
-          s.pos.set(peek.x - FIELD_LENGTH / 2 + bx * behind + rx * shoulder, 0, peek.y - FIELD_WIDTH / 2 + by * behind + rz * shoulder);
+          const cx = peek.x - FIELD_LENGTH / 2 + bx * behind + rx * shoulder;
+          const cz = peek.y - FIELD_WIDTH / 2 + by * behind + rz * shoulder;
+          // The camera follows a touch softly, so bumps and stops don't jolt the view.
+          if (P.camSnap) {
+            P.camX = cx;
+            P.camZ = cz;
+            P.camSnap = false;
+          } else {
+            const k = 1 - Math.exp(-dt * 16);
+            P.camX += (cx - P.camX) * k;
+            P.camZ += (cz - P.camZ) * k;
+            if (Math.abs(cx - P.camX) + Math.abs(cz - P.camZ) > 0.01) dirtyRef.current = true;
+          }
+          s.pos.set(P.camX, 0, P.camZ);
           s.eye = s.eyeTarget = eyeH + (P.pose === 'prone' ? 3.5 : 2.5);
           s.roll = 0;
         }
@@ -1336,6 +1479,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       if (PP.on) {
         if (PP.drill) return;
         [PP.x, PP.y] = pushOut(Math.max(1, Math.min(FIELD_LENGTH - 1, fx)), Math.max(1, Math.min(FIELD_WIDTH - 1, fy)), 0, playSolids, 1.2);
+        PP.vx = PP.vz = 0;
+        syncPhys();
         PP.lanesDirty = true;
         dirtyRef.current = true;
         return;
@@ -1390,6 +1535,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         world.scene.remove(b.group);
         disposePlayBody(b);
       }
+      phys?.dispose();
+      phys = null;
       if (viewMarker) {
         camera.remove(viewMarker.group);
         world.scene.remove(camera);
@@ -1542,6 +1689,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     // A tap or flick isn't a step: put the player back where they were.
     play.current.x = g.px;
     play.current.y = g.py;
+    play.current.vx = play.current.vz = 0;
+    playApi.current.sync();
     play.current.lanesDirty = true;
     setPlayPose(to);
     setBusy(to === 'prone' ? 'Prone' : to === 'crouch' ? 'Crouch' : 'Stand');
@@ -1655,7 +1804,10 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       {playing && (
         <ShootButton
           style={at(spots.shoot)}
-          onFire={(on) => (play.current.firing = on)}
+          onFire={(on) => {
+            if (on) primeSound();
+            play.current.firing = on;
+          }}
           onLook={(dx, dy) => {
             // Same feel as dragging the field: turn left/right and tilt up/down.
             const s = state.current;
@@ -1683,6 +1835,11 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           onDonePlacing={donePlacing}
           onCancelDrill={cancelDrill}
           onFinish={finishNow}
+          sound={sound}
+          onSound={() => {
+            setSoundOn(!sound);
+            setSound(!sound);
+          }}
           reps={reps}
           breakReps={breakReps}
           routeId={routeId}
@@ -1740,14 +1897,14 @@ export default function View3D({ layout, library, start, settings, onSettings, o
             items: build || playing
               ? []
               : [
-                  ...LAYERS.map((l) => ({ key: l.id, label: SHORT[l.id], icon: WALK_ICON.dot(l.color), on: !!shown[l.id], onClick: () => toggleLayer(l.id) })),
+                  ...LAYERS.map((l) => ({ key: l.id, label: SHORT[l.id], icon: WALK_ICON.dot(l.color), color: l.color, on: !!shown[l.id], onClick: () => toggleLayer(l.id) })),
                   ...([
                     ['zones', 'Zones', WALK_ICON.zone],
                     ['dead', 'Dead zones', WALK_ICON.dead],
                     ['names', 'Names', WALK_ICON.names],
                   ] as const).map(([k, label, icon]) => {
                     const on = shows(settings, k);
-                    return { key: k, label, icon, on, onClick: () => onSettings({ show: { ...settings.show, [k]: !on } }) };
+                    return { key: k, label, icon, color: k === 'zones' ? '#5cb8ff' : k === 'dead' ? '#8e8e8e' : undefined, on, onClick: () => onSettings({ show: { ...settings.show, [k]: !on } }) };
                   }),
                 ],
           },
@@ -1790,7 +1947,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
             ],
           },
         ]}
-        className={playing ? 'playing' : ''}
+        where={playing ? 'play' : '3d'}
       />
         {draft && (
           <div className="v3-draft walk-draft">

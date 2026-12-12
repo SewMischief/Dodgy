@@ -1,6 +1,6 @@
 import { flushSync } from 'react-dom';
 import FitBar from './FitBar';
-import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { familyIndex, look, tint } from '../lib/look';
 import Konva from 'konva';
 import { Arrow, Circle, Ellipse, Group, Image as KImage, Layer, Line, Rect, Shape, Stage, Text, Transformer } from 'react-konva';
@@ -9,7 +9,8 @@ import type { Backdrop, BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Setti
 import { LAYERS, layerInfo, layerShown, marksOf, shows } from '../lib/marks';
 import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
 import { palette, footprint, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, typeById } from '../lib/library';
-import { clampToField, magnetSnap, normRot } from '../lib/edit';
+import { clampToField, magnetSnap, normRot, touchNeighbor, turnRule, turnTo } from '../lib/edit';
+import { drawTurnHandle, hitTurnHandle, turnHandle } from './turnHandle';
 
 Konva.hitOnDragEnabled = true;
 
@@ -64,7 +65,17 @@ interface Props {
 }
 
 const MARGIN = 7; // feet of space around the field
-const ROT_SNAPS = Array.from({ length: 24 }, (_, i) => i * 15);
+const ROT_SNAPS = Array.from({ length: 12 }, (_, i) => i * 30);
+const NO_SNAPS: number[] = [];
+/** Hold the turn handle this long without moving, then drag to move the whole bunker (Goldy). */
+const HOLD_MS = 300;
+/** The turn handle is drawn as a turning arrow (and a move cross while moving). */
+const styleAnchor = (a: Konva.Rect) => {
+  if (a.hasName('rotater')) {
+    a.sceneFunc(drawTurnHandle);
+    a.hitFunc(hitTurnHandle);
+  }
+};
 
 const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref) {
   // Steady handlers, so dragging one bunker doesn't redraw all the others.
@@ -73,8 +84,14 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
   const selectBunker = useCallback((id: string) => propsRef.current.onSelect({ kind: 'bunker', id }), []);
   const selectMark = useCallback((id: string) => propsRef.current.onSelect({ kind: 'mark', id }), []);
   const moveMark = useCallback((id: string, pts: number[], final: boolean) => propsRef.current.onMarkMove?.(id, pts, final), []);
+  const touchBunker = useCallback((b: PlacedBunker, x: number, y: number) => touchNeighbor(b, x, y, propsRef.current.layout, propsRef.current.library), []);
   const changeBunker = useCallback((id: string, patch: Partial<PlacedBunker>, final: boolean) => propsRef.current.onBunkerChange(id, patch, final), []);
   const { layout, library, settings, selected, mode } = props;
+  // Snap on: 30 degree steps (snake beams: free, settling on 15 degree lines). Snap off: exact. Set snake beams add a stop.
+  const selTurn = useMemo(() => {
+    const b = selected?.kind === 'bunker' ? layout.bunkers.find((x) => x.id === selected.id) : undefined;
+    return turnRule(b?.typeId ?? '', settings.snap, layout.bunkers, b?.id);
+  }, [selected, layout.bunkers, settings.snap]);
   const wrapRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
   const trRef = useRef<Konva.Transformer>(null);
@@ -146,6 +163,93 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
     tr.nodes(node ? [node] : []);
     tr.getLayer()?.batchDraw();
   }, [selected, mode, layout.bunkers, props.locked]);
+
+  // Press and hold the turn handle, then drag: moves the whole bunker instead of turning it (a bigger target for fingers).
+  const holdRef = useRef({ props, toField: (cx: number, cy: number): [number, number] => [cx, cy] });
+  holdRef.current = {
+    props,
+    toField: (cx, cy) => {
+      const r = wrapRef.current!.getBoundingClientRect();
+      return toField(cx - r.left, cy - r.top);
+    },
+  };
+  useEffect(() => {
+    const tr = trRef.current;
+    const handle = tr?.findOne<Konva.Rect>('.rotater');
+    if (!tr || !handle) return;
+    let timer = 0;
+    let start: { cx: number; cy: number } | null = null;
+    let move: { id: string; bx: number; by: number; fx: number; fy: number; x: number; y: number } | null = null;
+    const redraw = () => tr.getLayer()?.batchDraw();
+    const point = (e: PointerEvent | TouchEvent): [number, number] => ('touches' in e ? [e.touches[0]?.clientX ?? e.changedTouches[0].clientX, e.touches[0]?.clientY ?? e.changedTouches[0].clientY] : [e.clientX, e.clientY]);
+    const onMove = (e: PointerEvent | TouchEvent) => {
+      const [cx, cy] = point(e);
+      if (start && !move) {
+        // Moved before the hold finished: it's a turn, carry on turning.
+        if (Math.hypot(cx - start.cx, cy - start.cy) > 6) cancel();
+        return;
+      }
+      if (!move) return;
+      e.preventDefault();
+      const { props: p, toField: tf } = holdRef.current;
+      const [fx, fy] = tf(cx, cy);
+      const b = p.layout.bunkers.find((x) => x.id === move!.id);
+      const t = b && p.library.find((x) => x.id === b.typeId);
+      let x = move.bx + fx - move.fx;
+      let y = move.by + fy - move.fy;
+      if (b && p.settings.snap) [x, y] = magnetSnap(x, y, t, b.orientation, b.rot, b.flip, p.settings.snapStep);
+      if (b && p.settings.snap) [x, y] = touchNeighbor(b, x, y, p.layout, p.library);
+      [x, y] = clampToField(x, y);
+      move.x = x;
+      move.y = y;
+      p.onBunkerChange(move.id, { x, y }, false);
+    };
+    const onUp = () => {
+      if (move) holdRef.current.props.onBunkerChange(move.id, { x: move.x, y: move.y }, true);
+      cancel();
+    };
+    const cancel = () => {
+      window.clearTimeout(timer);
+      start = null;
+      move = null;
+      if (turnHandle.moving) {
+        turnHandle.moving = false;
+        redraw();
+      }
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('touchmove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('touchend', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+    const onDown = (e: KonvaEventObject<MouseEvent | TouchEvent>) => {
+      const ev = e.evt as MouseEvent | TouchEvent;
+      const [cx, cy] = 'touches' in ev ? [ev.touches[0].clientX, ev.touches[0].clientY] : [ev.clientX, ev.clientY];
+      start = { cx, cy };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('touchmove', onMove, { passive: false });
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('touchend', onUp);
+      window.addEventListener('pointercancel', onUp);
+      timer = window.setTimeout(() => {
+        const { props: p, toField: tf } = holdRef.current;
+        const sel = p.selected?.kind === 'bunker' ? p.layout.bunkers.find((x) => x.id === p.selected!.id) : undefined;
+        if (!sel || !start) return;
+        // Stop the turn and hand the finger to moving.
+        tr.stopTransform();
+        const [fx, fy] = tf(start.cx, start.cy);
+        move = { id: sel.id, bx: sel.x, by: sel.y, fx, fy, x: sel.x, y: sel.y };
+        turnHandle.moving = true;
+        redraw();
+        navigator.vibrate?.(10);
+      }, HOLD_MS);
+    };
+    handle.on('mousedown.hold touchstart.hold', onDown);
+    return () => {
+      handle.off('.hold');
+      cancel();
+    };
+  }, []);
 
   // Lining up the field photo: handles on the photo (corners zoom it, the round one turns it).
   const adjustOn = !!props.adjustPhoto && !!props.backdrop && !!props.backdropImg && !props.backdrop.hidden;
@@ -219,8 +323,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
       props.onBackdropChange?.(patch, false);
     } else if (g.kind === 'twist' && g.id) {
       let rot = g.startRot + (info.angle - g.startAngle);
-      // Turning always moves in 15 degree steps (Goldy), so bunkers line up exactly.
-      rot = normRot(Math.round(rot / 15) * 15);
+      rot = turnTo(rot, selTurn);
       if (rot !== lastRot.current) {
         lastRot.current = rot;
         props.onBunkerChange(g.id, { rot }, false);
@@ -440,6 +543,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                   paint={paintKey}
                   editable={mode === 'edit' && !props.locked}
                   tappable={!!props.tapBunkers}
+                  touch={touchBunker}
                   isTwin={b.id === twinOfSelected && settings.mirror}
                   selected={selected?.kind === 'bunker' && selected.id === b.id}
                   onSelect={selectBunker}
@@ -453,7 +557,9 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
             resizeEnabled={false}
             rotateEnabled
             enabledAnchors={NO_ANCHORS}
-            rotationSnaps={ROT_SNAPS}
+            rotationSnaps={selTurn.step === 30 ? ROT_SNAPS : NO_SNAPS}
+            anchorStyleFunc={styleAnchor}
+            rotateLineVisible={false}
             rotationSnapTolerance={7.5}
             anchorSize={36}
             anchorCornerRadius={18}
@@ -461,20 +567,20 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
             anchorFill="#f2552c"
             borderStroke="#5cb8ff"
             borderDash={BORDER_DASH}
-            rotateAnchorOffset={34}
+            rotateAnchorOffset={30}
             padding={6}
             flipEnabled={false}
             onTransform={() => {
               const n = trRef.current?.nodes()[0];
               if (n && selected) {
-                const rot = normRot(Math.round(n.rotation() / 15) * 15);
+                const rot = turnTo(n.rotation(), selTurn);
                 n.rotation(rot);
                 props.onBunkerChange(selected.id, { rot }, false);
               }
             }}
             onTransformEnd={() => {
               const n = trRef.current?.nodes()[0];
-              if (n && selected) props.onBunkerChange(selected.id, { rot: normRot(Math.round(n.rotation() / 15) * 15) }, true);
+              if (n && selected) props.onBunkerChange(selected.id, { rot: turnTo(n.rotation(), selTurn) }, true);
             }}
           />
           <Transformer
@@ -854,6 +960,7 @@ const BunkerShape = memo(function BunkerShape({
   selected,
   onSelect: selectId,
   onChange: changeId,
+  touch,
 }: {
   b: PlacedBunker;
   t: BunkerType;
@@ -869,6 +976,8 @@ const BunkerShape = memo(function BunkerShape({
   selected?: boolean;
   onSelect: (id: string) => void;
   onChange: (id: string, patch: Partial<PlacedBunker>, final: boolean) => void;
+  /** Snap: lets a snake beam slide over to touch a close neighbor. Stable callback. */
+  touch?: (b: PlacedBunker, x: number, y: number) => [number, number];
 }) {
   const onSelect = () => selectId(b.id);
   const onChange = (patch: Partial<PlacedBunker>, final: boolean) => changeId(b.id, patch, final);
@@ -887,6 +996,7 @@ const BunkerShape = memo(function BunkerShape({
     let x = n.x();
     let y = n.y();
     if (snapStep) [x, y] = magnetSnap(x, y, t, b.orientation, b.rot, b.flip, snapStep);
+    if (snapStep && touch) [x, y] = touch(b, x, y);
     [x, y] = clampToField(x, y);
     n.position({ x, y });
     onChange({ x, y }, final);

@@ -7,7 +7,7 @@ import { look } from './look';
 import type { BunkerType, Layout, Mark, MarkLayer, Orientation, PlacedBunker, SunSpot, Zone } from './types';
 import { LOB_PEAK, layerInfo, lobHeight, markHeights } from './marks';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
-import { NXL_BLUE, NXL_RED, palette, sideProfile, trianglePts, typeById } from './library';
+import { canFlipOver, NXL_BLUE, NXL_RED, palette, sideProfile, standsOnSide, trianglePts, typeById } from './library';
 
 // 3D world: 1 unit = 1 foot. Field center at the origin. Field x -> world x, field y -> world z.
 export const toWorld = (x: number, y: number) => new THREE.Vector3(x - FIELD_LENGTH / 2, 0, y - FIELD_WIDTH / 2);
@@ -330,15 +330,22 @@ function puffAmount(...dims: number[]): number {
 }
 
 /** Builds a bunker standing on the ground, centered on (0, 0), in its own frame. */
-export function bunkerGeometry(t: BunkerType, o: Orientation): THREE.BufferGeometry {
+export function bunkerGeometry(t: BunkerType, o: Orientation, over = false): THREE.BufferGeometry {
   const g = baseGeometry(t);
   if (o === 'lying') {
     if (t.shape === 'wing') g.rotateZ(Math.PI / 2);
     // The giant wedge lies on its long side with the slope on top, like the Wg on the World Cup chart.
     else if (t.shape === 'giantwedge') g.rotateZ(-Math.PI / 2);
-    else g.rotateX(Math.PI / 2);
+    else if (standsOnSide(t)) {
+      // The mini brick on its side: its length stands up, its height runs along the ground the same way
+      // the old flat-lying brick did, and its width is the narrow side.
+      g.rotateZ(Math.PI / 2);
+      g.rotateY(Math.PI / 2);
+    } else g.rotateX(Math.PI / 2);
   }
   if (o === 'onEnd') g.rotateZ(Math.PI / 2);
+  // Flipped over (giant wedge lying the other way up, Goldy): turned 180 degrees about the ground line.
+  if (over) g.rotateX(Math.PI);
   g.computeBoundingBox();
   const bb = g.boundingBox!;
   // Triangles are already centered on their middle point, like the 2D outline; only lift them.
@@ -380,9 +387,9 @@ function paint(geo: THREE.BufferGeometry, t: BunkerType, o: Orientation): THREE.
   const H = bb.max.y - bb.min.y;
   const info = new Float32Array(n * 4);
   const side = new Float32Array(n);
-  // A can lying on its side keeps its blue top on one end (renders).
+  // A can or mini brick lying on its side keeps its blue top on one end (renders).
   const band = t.shape === 'wing' || t.shape === 'giantwedge' || t.shape === 'wall';
-  const cap = !hasCap(t) ? 0 : band && o !== 'onEnd' ? 3 : t.shape === 'cylinder' && o === 'lying' ? 2 : t.model ? 4 : 1;
+  const cap = !hasCap(t) ? 0 : band && o !== 'onEnd' ? 3 : (t.shape === 'cylinder' || standsOnSide(t)) && o === 'lying' ? 2 : t.model ? 4 : 1;
   const end = endPanel(t, o);
   for (let i = 0; i < n; i++) info.set([cap, H, 0, end], i * 4);
   geo.setAttribute('aBunker', new THREE.BufferAttribute(info, 4));
@@ -463,20 +470,20 @@ function bunkerMaterial(): THREE.Material {
 export type GeoCache = Map<string, THREE.BufferGeometry>;
 
 /** The painted shape for a bunker type, built once and shared by every copy. */
-export function bunkerMesh(t: BunkerType, o: Orientation, cache?: GeoCache): THREE.BufferGeometry {
-  const key = [t.id, o, t.length, t.width, t.height, t.topSize, t.model].join('|');
+export function bunkerMesh(t: BunkerType, o: Orientation, cache?: GeoCache, over = false): THREE.BufferGeometry {
+  const key = [t.id, o, t.length, t.width, t.height, t.topSize, t.model, over].join('|');
   let g = cache?.get(key);
   if (!g) {
-    g = paint(bunkerGeometry(t, o), t, o);
+    g = paint(bunkerGeometry(t, o, over), t, o);
     cache?.set(key, g);
   }
   return g;
 }
 
 
-export function placeBunker(b: Pick<PlacedBunker, 'x' | 'y' | 'rot' | 'orientation' | 'flip'>, t: BunkerType, cache?: GeoCache): THREE.Mesh {
+export function placeBunker(b: Pick<PlacedBunker, 'x' | 'y' | 'rot' | 'orientation' | 'flip' | 'over'>, t: BunkerType, cache?: GeoCache): THREE.Mesh {
   const mat = bunkerMaterial();
-  const mesh = new THREE.Mesh(bunkerMesh(t, b.orientation, cache), mat);
+  const mesh = new THREE.Mesh(bunkerMesh(t, b.orientation, cache, canFlipOver(t, b.orientation) && !!b.over), mat);
   const p = toWorld(b.x, b.y);
   mesh.position.set(p.x, 0, p.z);
   mesh.rotation.y = (-b.rot * Math.PI) / 180;

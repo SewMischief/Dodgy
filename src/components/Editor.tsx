@@ -5,8 +5,8 @@ import { deletePhoto, loadLayout, loadPhoto, newId, readPhotoFile, saveLayout, s
 import PhotoLineUp, { exactBackdrop, fittedBackdrop } from './PhotoPanel';
 import { cropNxlMap, isNxlMap, picUrl, readMap, saveFieldPic, type FieldPic } from '../lib/fieldMaps';
 import { NxlLayouts, SavedFields } from './FieldPics';
-import { ORIENTATION_LABEL, PALETTES, displayName, palette, footprintRadius, typeById } from '../lib/library';
-import { duplicateBunker, freeSpot, makeBunker, normRot, removeBunker, updateBunker } from '../lib/edit';
+import { canFlipOver, ORIENTATION_LABEL, PALETTES, displayName, palette, footprintRadius, typeById } from '../lib/library';
+import { duplicateBunker, freeSpot, makeBunker, nextStop, normRot, removeBunker, turnRule, updateBunker } from '../lib/edit';
 import { dataUrlToFile, layoutFile, layoutToCode, safeFileName, shareFiles, shareLayoutFile } from '../lib/share';
 import { LAYERS, formatDates, layerInfo, layerShown, marksOf, pathToMark, shows } from '../lib/marks';
 import { framePicture } from '../lib/picture';
@@ -17,8 +17,11 @@ import { Sheet, TextPrompt, Toast } from './Sheet';
 import SunPanel, { sunOf } from './SunPanel';
 import DimSwitch from './DimSwitch';
 import WalkColumn, { WALK_ICON } from './WalkColumn';
+import FloatCard from './FloatCard';
 
 /** Short names for the walk column's tiles. */
+/** A new field picture starts this see-through (Goldy's preferred level), so there's one less step. */
+const START_FADE = 0.69;
 const SHORT: Record<string, string> = { bounce: 'Bounce', lane: 'Lanes', breakout: 'Breakouts' };
 const SHORT_ONE: Record<string, string> = { bounce: '+ Bounce', lane: '+ Lane', breakout: '+ Breakout' };
 import NotesSheet from './NotesSheet';
@@ -32,6 +35,8 @@ import ShoePrints from './ShoePrints';
 
 type Snapshot = Pick<Layout, 'bunkers' | 'zones' | 'marks'>;
 const snap = (l: Layout): Snapshot => ({ bunkers: l.bunkers, zones: l.zones, marks: l.marks });
+/** The folded Bunkers chip shows these three (Goldy: Can, Dorito, Mini wedge). */
+const CHIP_BUNKERS = ['can', 'dorito', 'wedge'];
 const SHOW_SWATCH = { zones: '#5cb8ff', dead: '#8e8e8e', names: '#ffffff' };
 const ZONE_COLORS = ['#ffd24a', '#4ad7ff', '#ff6b9a', '#9bff6b', '#c49bff'];
 const DEAD_COLORS = ['#2b2b2b', '#4a4a4a', '#6b6b6b', '#8e8e8e'];
@@ -60,6 +65,9 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   // Plan: naming bunkers (bunker names are a layer, like lanes and breakouts).
   const [naming, setNaming] = useState(false);
   const [selected, setSelected] = useState<Selection>(null);
+  // The rare giant wedge Flip 180° stays hidden behind ⋯ until asked for, per bunker selection.
+  const [showFlip, setShowFlip] = useState(false);
+  useEffect(() => setShowFlip(false), [selected]);
   const [mode, setMode] = useState<'edit' | 'zone' | 'mark'>('edit');
   const [zoneKind, setZoneKind] = useState<'zone' | 'dead'>('zone');
   const [sight, setSight] = useState<{ x: number; y: number } | null>(null);
@@ -235,6 +243,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       const type = typeById(library, d.typeId);
       if (!type) return;
       if (d.active) {
+        // Let go over a menu card or chip: no bunker (it was a slip, not a drop on the field).
+        if ((document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null)?.closest('.fc')) return;
         const p = fieldRef.current?.clientToField(e.clientX, e.clientY);
         if (p && p[0] >= 0 && p[0] <= FIELD_LENGTH) addBunker(type, p[0], p[1]);
       } else {
@@ -427,7 +437,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       const old = l.backdrop;
       // A new photo keeps the old see-through amount.
       const bd = nxl ? exactBackdrop(id, w, h) : fittedBackdrop(id, w, h);
-      put({ ...l, backdrop: { ...bd, fade: old?.fade ?? 0 }, updatedAt: Date.now() });
+      put({ ...l, backdrop: { ...bd, fade: old?.fade ?? START_FADE }, updatedAt: Date.now() });
       if (old) void deletePhoto(old.photo);
       setSelected(null);
       setMode('edit');
@@ -446,7 +456,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     await savePhoto(id, url);
     const old = l.backdrop;
     const bd = p.kind === 'nxl' || !p.fit ? exactBackdrop(id, p.w, p.h) : { photo: id, w: p.w, h: p.h, ...p.fit, fade: 0, set: true };
-    put({ ...l, backdrop: { ...bd, fade: old?.fade ?? 0 }, updatedAt: Date.now() });
+    put({ ...l, backdrop: { ...bd, fade: old?.fade ?? START_FADE }, updatedAt: Date.now() });
     if (old) void deletePhoto(old.photo);
     setSelected(null);
     setMode('edit');
@@ -543,24 +553,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       </header>
 
       <div className="editor-body">
-        {!inWalk && (
-        <div className="tray-col">
-        <aside className="tray" aria-label="Bunkers">
-          {trayTypes.map((t) => (
-            <button key={t.id} className="tray-item" onPointerDown={(e) => onTrayDown(e, t.id)} title={t.standard}>
-              {icons[t.id] ? <img className="tray-img" src={icons[t.id]} alt="" draggable={false} /> : <BunkerIcon t={t} size={52} byType={settings.colorByType} />}
-              <span>{t.name}</span>
-            </button>
-          ))}
-          <p className="tray-tip muted small">Tap to add, or drag onto the field.</p>
-        </aside>
-        <div className="tray-tools">
-          <Toggle on={settings.snap} label="Snap" onClick={() => onSettings({ snap: !settings.snap })} />
-          <Toggle on={settings.mirror} label="Mirror" onClick={() => onSettings({ mirror: !settings.mirror })} />
-        </div>
-        </div>
-        )}
-
         <main className="field-area">
           <FieldCanvas
             ref={fieldRef}
@@ -591,8 +583,41 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onMarkMove={onMarkMove}
           />
 
+          {!inWalk && (
+            <FloatCard
+              id="bunkers"
+              title="Bunkers"
+              className="fc-bunkers"
+              zoneClass="z-field"
+              start={{ open: !document.documentElement.classList.contains('phone'), fx: 1, fy: 0 }}
+              chip={
+                <>
+                  <span className="fc-thumbs">
+                    {CHIP_BUNKERS.map((id) => (icons[id] ? <img key={id} src={icons[id]} alt="" draggable={false} /> : null))}
+                  </span>
+                  <span className="fc-name">Bunkers</span>
+                </>
+              }
+            >
+              <div className="tray" aria-label="Bunkers">
+                {trayTypes.map((t) => (
+                  <button key={t.id} className="tray-item" onPointerDown={(e) => onTrayDown(e, t.id)} title={t.standard}>
+                    {icons[t.id] ? <img className="tray-img" src={icons[t.id]} alt="" draggable={false} /> : <BunkerIcon t={t} size={44} byType={settings.colorByType} />}
+                    <span>{t.name}</span>
+                  </button>
+                ))}
+                <p className="tray-tip muted small">Tap to add, or drag onto the field.</p>
+              </div>
+              <div className="tray-tools">
+                <Toggle on={settings.snap} label="Snap" onClick={() => onSettings({ snap: !settings.snap })} />
+                <Toggle on={settings.mirror} label="Mirror" onClick={() => onSettings({ mirror: !settings.mirror })} />
+              </div>
+            </FloatCard>
+          )}
+
           {inWalk && (
             <WalkColumn
+              where="2d"
               className="in-2d"
               sections={[
                 {
@@ -600,7 +625,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                   items: [
                     ...LAYERS.map((x) => {
                       const on = layerShown(settings, x.id);
-                      return { key: x.id, label: SHORT[x.id], icon: WALK_ICON.dot(x.color), on, onClick: () => showLayer(x.id, !on) };
+                      return { key: x.id, label: SHORT[x.id], icon: WALK_ICON.dot(x.color), color: x.color, on, onClick: () => showLayer(x.id, !on) };
                     }),
                     ...([
                       ['zones', 'Zones', WALK_ICON.zone],
@@ -608,7 +633,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                       ['names', 'Names', WALK_ICON.names],
                     ] as const).map(([k, label, icon]) => {
                       const on = shows(settings, k);
-                      return { key: k, label, icon, on, onClick: () => onSettings({ show: { ...settings.show, [k]: !on } }) };
+                      return { key: k, label, icon, color: k === 'zones' ? '#5cb8ff' : k === 'dead' ? '#8e8e8e' : undefined, on, onClick: () => onSettings({ show: { ...settings.show, [k]: !on } }) };
                     }),
                   ],
                 },
@@ -680,6 +705,14 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               <div className="row gap-s wrap">
                 <BunkerIcon t={selType} o={selBunker.orientation} size={36} byType={settings.colorByType} />
                 <strong>{selType.name}</strong>
+                {/* Rare (Goldy): a lying giant wedge can be flipped over. Tucked behind ⋯ so it's not normally seen. */}
+                {canFlipOver(selType, selBunker.orientation) && (
+                  showFlip ? (
+                    <button className={'btn seg' + (selBunker.over ? ' on' : '')} onClick={() => onBunkerChange(selBunker.id, { over: !selBunker.over }, true)}>Flip 180°</button>
+                  ) : (
+                    <button className="btn" aria-label="More options" onClick={() => setShowFlip(true)}>⋯</button>
+                  )
+                )}
                 <span className="spacer" />
                 <button className="btn set-btn" onClick={() => setBunker(selBunker.id, true)}>✓ Set</button>
                 {selType.orientations.length > 1 &&
@@ -690,9 +723,23 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                   ))}
               </div>
               <div className="row gap-s wrap">
-                <button className="btn" onClick={() => onBunkerChange(selBunker.id, { rot: normRot(Math.round(selBunker.rot / 15) * 15 - 15) }, true)}>⟲ 15°</button>
-                <span className="rot-readout">{Math.round(selBunker.rot)}°</span>
-                <button className="btn" onClick={() => onBunkerChange(selBunker.id, { rot: normRot(Math.round(selBunker.rot / 15) * 15 + 15) }, true)}>⟳ 15°</button>
+                {(() => {
+                  // Snap on: arrows turn 30 degrees (snake beams: to the next 15 degree line or set beam's angle).
+                  // Snap off or a snake beam: ± turns 1 degree for exact angles.
+                  const rule = turnRule(selBunker.typeId, settings.snap, layout.bunkers, selBunker.id);
+                  const turn = (rot: number) => onBunkerChange(selBunker.id, { rot }, true);
+                  const fine = rule.step === 0;
+                  const big = rule.step ? `${rule.step}°` : '';
+                  return (
+                    <>
+                      <button className="btn" aria-label="Turn back to the last stop" onClick={() => turn(nextStop(selBunker.rot, -1, rule))}>⟲ {big}</button>
+                      {fine && <button className="btn" aria-label="Turn back 1 degree" onClick={() => turn(normRot(selBunker.rot - 1))}>−1°</button>}
+                      <span className="rot-readout">{Math.round(selBunker.rot * 10) / 10}°</span>
+                      {fine && <button className="btn" aria-label="Turn on 1 degree" onClick={() => turn(normRot(selBunker.rot + 1))}>+1°</button>}
+                      <button className="btn" aria-label="Turn on to the next stop" onClick={() => turn(nextStop(selBunker.rot, 1, rule))}>⟳ {big}</button>
+                    </>
+                  );
+                })()}
                 <button className="btn" onClick={() => onBunkerChange(selBunker.id, { rot: normRot(selBunker.rot + 90) }, true)}>90°</button>
                 <span className="spacer" />
                 <button

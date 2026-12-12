@@ -1,5 +1,5 @@
 import type { BunkerType, Layout, Orientation, PlacedBunker, Settings } from './types';
-import { footprint } from './library';
+import { footprint, footprintRadius } from './library';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
 import { newId } from './store';
 
@@ -15,8 +15,8 @@ export function snapValue(v: number, step: number): number {
   return Math.round(v / step) * step;
 }
 
-/** How close (in feet) an edge, corner or middle must be to a line before the magnet pulls it in. */
-export const MAGNET_FT = 0.9;
+/** How close (in feet) an edge or corner must be to a line or crossing before Snap pulls it in (Goldy: about 2 ft). */
+export const MAGNET_FT = 2;
 
 /** The points of a bunker that like to line up with the grid: its middle, corners and outer edges. */
 function alignPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean): Array<[number, number]> {
@@ -35,29 +35,67 @@ function alignPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean)
   return out;
 }
 
+/** Shapes whose 3D-file outline is a rounded box: their corners are the corners of that box. */
+const BOXY = new Set(['box', 'wall', 'giantwedge', 'wing', 'pyramid', 'startbase']);
+
+/** A bunker's real corners on the field (none for round shapes and snake beams). */
+function cornerPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean): Array<[number, number]> {
+  const f = footprint(t, o);
+  if (f.kind !== 'poly') return [];
+  let local: Array<[number, number]> = [];
+  if (f.pts.length <= 16) for (let i = 0; i < f.pts.length; i += 2) local.push([f.pts[i], f.pts[i + 1]]);
+  else if (BOXY.has(t.shape)) {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (let i = 0; i < f.pts.length; i += 2) {
+      x0 = Math.min(x0, f.pts[i]); x1 = Math.max(x1, f.pts[i]);
+      y0 = Math.min(y0, f.pts[i + 1]); y1 = Math.max(y1, f.pts[i + 1]);
+    }
+    local = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  }
+  const a = (rot * Math.PI) / 180;
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  return local.map(([lx, ly0]) => {
+    const ly = flip ? -ly0 : ly0;
+    return [lx * c - ly * s, lx * s + ly * c] as [number, number];
+  });
+}
+
 /**
- * A gentle magnet: the bunker moves freely, but when its middle, an edge or a corner comes within
- * about a foot of a grid line, it is pulled onto that line. Each direction is handled on its own.
+ * Snap (Goldy, Dec 12): a corner near a grid crossing goes onto the crossing; otherwise an outer
+ * edge near a grid line goes onto the line (each direction on its own), then the middle. "Near" is
+ * about 2 real feet, less on a fine grid. The 3D field paints the same lines, so edges touch there too.
  */
 export function magnetSnap(x: number, y: number, t: BunkerType | undefined, o: Orientation, rot: number, flip: boolean | undefined, step: number): [number, number] {
+  const tol = Math.min(MAGNET_FT, step * 0.4);
   const pts = t ? alignPoints(t, o, rot, flip) : [[0, 0] as [number, number]];
-  const pull = (v: number, offs: number[]) => {
-    let best = 0;
-    let bestD = MAGNET_FT;
-    for (const off of offs) {
+  const corners = t ? cornerPoints(t, o, rot, flip) : [];
+  let best: [number, number] | null = null;
+  let bestD = tol;
+  for (const [cx, cy] of corners) {
+    const px = x + cx;
+    const py = y + cy;
+    const dx = snapValue(px, step) - px;
+    const dy = snapValue(py, step) - py;
+    const d = Math.hypot(dx, dy);
+    if (d < bestD) { bestD = d; best = [x + dx, y + dy]; }
+  }
+  if (best) return best;
+  const pull = (v: number, edges: number[], mid: number) => {
+    let move = 0;
+    let gap = tol;
+    for (const off of edges) {
       const p = v + off;
       const d = snapValue(p, step) - p;
-      if (Math.abs(d) < Math.abs(bestD)) {
-        best = d;
-        bestD = d;
-      }
+      if (Math.abs(d) < gap) { gap = Math.abs(d); move = d; }
     }
-    return Math.abs(bestD) < MAGNET_FT ? v + best : v;
+    if (gap < tol) return v + move;
+    const d = snapValue(v + mid, step) - (v + mid);
+    return Math.abs(d) < tol ? v + d : v;
   };
-  // Extremes first: the outer edges matter most, then the middle.
   const xs = pts.map((p) => p[0]);
   const ys = pts.map((p) => p[1]);
-  return [pull(x, [Math.min(...xs), Math.max(...xs), ...xs]), pull(y, [Math.min(...ys), Math.max(...ys), ...ys])];
+  return [pull(x, [Math.min(...xs), Math.max(...xs)], 0), pull(y, [Math.min(...ys), Math.max(...ys)], 0)];
 }
 
 /** Rotation magnet: within a few degrees of a 15 degree step, it settles on the step. */
@@ -112,6 +150,7 @@ export function updateBunker(layout: Layout, id: string, patch: Partial<PlacedBu
         if ('typeId' in patch) tp.typeId = patch.typeId;
         if ('air' in patch) tp.air = patch.air;
         if ('set' in patch) tp.set = patch.set;
+        if ('over' in patch) tp.over = patch.over;
         return { ...b, ...tp };
       }
       return b;
@@ -175,4 +214,151 @@ export function freeSpot(layout: Layout, lib: BunkerType[], type: BunkerType, x:
 
 function footprintRadiusOf(t: BunkerType): number {
   return Math.max(t.length, t.width) / 2;
+}
+
+/** Bunkers that can be turned free-hand between stops (Goldy: snake beams need fine angles). */
+export const FREE_TURN = new Set(['snake']);
+/** How close (in degrees) a free-hand turn must come to a stop before it settles on it. */
+export const STOP_PULL = 4;
+
+/** Extra turning stops for a bunker: the angles of "set" bunkers of the same kind (both ends). */
+export function setAngleStops(bunkers: PlacedBunker[], typeId: string, skipId?: string): number[] {
+  if (!FREE_TURN.has(typeId)) return [];
+  const out: number[] = [];
+  for (const b of bunkers) {
+    if (b.typeId !== typeId || !b.set || b.id === skipId) continue;
+    const r = normRot(b.rot);
+    out.push(r, normRot(r + 180));
+  }
+  return out;
+}
+
+function angleGap(a: number, b: number): number {
+  const d = Math.abs(normRot(a) - normRot(b));
+  return Math.min(d, 360 - d);
+}
+
+/** How a bunker turns: in hard steps (Snap on), or free with a few stops it settles on. */
+export interface TurnRule {
+  /** Hard step in degrees, or 0 for a free turn. */
+  step: number;
+  /** Angles a free turn settles on when close (15 degree lines for snake beams, set beams' angles). */
+  stops: number[];
+}
+
+/**
+ * Turning rules (Goldy, Dec 12): Snap on = 30 degree steps; Snap off = exact. Snake beams always turn
+ * free-hand, settling on 15 degree lines (Snap on) and on any set snake beam's angle.
+ */
+export function turnRule(typeId: string, snap: boolean, bunkers: PlacedBunker[], selfId?: string): TurnRule {
+  const set = setAngleStops(bunkers, typeId, selfId);
+  if (FREE_TURN.has(typeId)) return { step: 0, stops: snap ? [...set, ...everyStep(15)] : set };
+  return snap ? { step: 30, stops: [] } : { step: 0, stops: set };
+}
+
+function everyStep(step: number): number[] {
+  const out: number[] = [];
+  for (let a = 0; a < 360; a += step) out.push(a);
+  return out;
+}
+
+/** Where a turn lands under a rule. */
+export function turnTo(raw: number, rule: TurnRule): number {
+  if (rule.step) return normRot(Math.round(raw / rule.step) * rule.step);
+  let best = raw;
+  let gap = STOP_PULL;
+  for (const s of rule.stops) {
+    const g = angleGap(raw, s);
+    if (g <= gap) { best = s; gap = g; }
+  }
+  if (best !== raw) return normRot(best);
+  return normRot(Math.round(raw * 2) / 2);
+}
+
+/** The next stop clockwise (dir 1) or counter-clockwise (dir -1) for the arrow buttons. */
+export function nextStop(rot: number, dir: 1 | -1, rule: TurnRule): number {
+  const r = normRot(rot);
+  const all = [...rule.stops, ...everyStep(rule.step || 15)];
+  let best = Infinity;
+  let pick = r;
+  for (const s of all) {
+    const d = dir === 1 ? normRot(s - r) : normRot(r - s);
+    if (d > 0.05 && d < best) { best = d; pick = s; }
+  }
+  return normRot(pick);
+}
+
+/** How close (in feet) a snake beam must come to a neighbor before Snap makes them touch (Goldy). */
+export const TOUCH_FT = 1.5;
+
+/** A bunker's outline on the field, as [x, y] points (round bunkers as 16 points). */
+export function worldOutline(t: BunkerType, o: Orientation, x: number, y: number, rot: number, flip?: boolean): Array<[number, number]> {
+  const f = footprint(t, o);
+  const local: Array<[number, number]> = [];
+  if (f.kind === 'circle') for (let i = 0; i < 16; i++) local.push([Math.cos((i * Math.PI) / 8) * f.r, Math.sin((i * Math.PI) / 8) * f.r]);
+  else for (let i = 0; i < f.pts.length; i += 2) local.push([f.pts[i], f.pts[i + 1]]);
+  const a = (rot * Math.PI) / 180;
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  return local.map(([lx, ly0]) => {
+    const ly = flip ? -ly0 : ly0;
+    return [x + lx * c - ly * s, y + lx * s + ly * c];
+  });
+}
+
+function inside(p: [number, number], poly: Array<[number, number]>): boolean {
+  let hit = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i];
+    const [xj, yj] = poly[j];
+    if (yi > p[1] !== yj > p[1] && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) hit = !hit;
+  }
+  return hit;
+}
+
+/** Shortest move that brings poly A onto poly B: [dx, dy, distance]. */
+function gapBetween(A: Array<[number, number]>, B: Array<[number, number]>): [number, number, number] {
+  let best: [number, number, number] = [0, 0, Infinity];
+  const test = (P: Array<[number, number]>, Q: Array<[number, number]>, sign: number) => {
+    for (const p of P) {
+      for (let i = 0; i < Q.length; i++) {
+        const q0 = Q[i];
+        const q1 = Q[(i + 1) % Q.length];
+        const ex = q1[0] - q0[0];
+        const ey = q1[1] - q0[1];
+        const len2 = ex * ex + ey * ey || 1;
+        const k = Math.max(0, Math.min(1, ((p[0] - q0[0]) * ex + (p[1] - q0[1]) * ey) / len2));
+        const dx = q0[0] + ex * k - p[0];
+        const dy = q0[1] + ey * k - p[1];
+        const d = Math.hypot(dx, dy);
+        if (d < best[2]) best = [dx * sign, dy * sign, d];
+      }
+    }
+  };
+  test(A, B, 1);
+  test(B, A, -1);
+  return best;
+}
+
+/**
+ * Snake beams are often joined to the bunker next to them (Goldy): with Snap on, a snake beam that
+ * comes within TOUCH_FT of a neighbor slides over to touch it. Already touching or overlapping: left alone.
+ */
+export function touchNeighbor(b: Pick<PlacedBunker, 'id' | 'typeId' | 'orientation' | 'rot' | 'flip'>, x: number, y: number, layout: Layout, library: BunkerType[]): [number, number] {
+  if (b.typeId !== 'snake') return [x, y];
+  const t = library.find((l) => l.id === b.typeId);
+  if (!t) return [x, y];
+  const A = worldOutline(t, b.orientation, x, y, b.rot, b.flip);
+  const reach = Math.max(...A.map(([px, py]) => Math.hypot(px - x, py - y))) + TOUCH_FT;
+  let best: [number, number, number] = [0, 0, TOUCH_FT];
+  for (const o of layout.bunkers) {
+    if (o.id === b.id) continue;
+    const ot = library.find((l) => l.id === o.typeId);
+    if (!ot || Math.hypot(o.x - x, o.y - y) > reach + footprintRadius(ot, o.orientation)) continue;
+    const B = worldOutline(ot, o.orientation, o.x, o.y, o.rot, o.flip);
+    if (A.some((p) => inside(p, B)) || B.some((p) => inside(p, A))) return [x, y];
+    const g = gapBetween(A, B);
+    if (g[2] < best[2]) best = g;
+  }
+  return best[2] < TOUCH_FT ? [x + best[0], y + best[1]] : [x, y];
 }

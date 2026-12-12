@@ -1,7 +1,8 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import FloatCard from './FloatCard';
 
 /**
- * The field walk's options column (Clear layout, Goldy Dec 11): one column on the left, in 2D and in 3D,
+ * The field walk's options (Clear layout, Goldy Dec 11), in 2D and in 3D,
  * holding every walk option: what's shown (lanes, bounce shots, names...), what to draw, and view tools.
  * Small tiles with an icon over a word, like the side bar. Nothing animates.
  */
@@ -53,47 +54,59 @@ export const WALK_ICON = {
   options: svg(<><path d="M4 6h16M4 12h16M4 18h16" /><circle cx="9" cy="6" r="2" fill="currentColor" /><circle cx="15" cy="12" r="2" fill="currentColor" /><circle cx="8" cy="18" r="2" fill="currentColor" /></>),
 };
 
-/** Phones start with the column folded up, so it doesn't cover the field. */
+/** Phones start with the card folded into a chip, so it doesn't cover the field. */
 const startOpen = () => typeof document === 'undefined' || !document.documentElement.classList.contains('phone');
 
-export default function WalkColumn({ sections, className }: { sections: WalkSection[]; className?: string }) {
-  const [open, setOpen] = useState(startOpen);
-  const onCount = sections.reduce((n, s) => n + s.items.filter((i) => i.on && i.key !== 'done').length, 0);
-  if (!open)
-    return (
-      <nav className={'walk-col folded' + (className ? ' ' + className : '')} aria-label="Field walk options">
-        <button className="wc-tile wc-fold" onClick={() => setOpen(true)} aria-expanded={false}>
-          <span className="wc-icon">{WALK_ICON.options}</span>
-          <span className="wc-label">Options{onCount ? ` · ${onCount}` : ''}</span>
-        </button>
-      </nav>
-    );
+/**
+ * The walk options live in a floating card (Goldy's pick "B", Dec 11): drag it by its title anywhere,
+ * – folds it into an "Options" chip whose dots show which layers are on. 2D, 3D, and Play each keep their own spot.
+ */
+export default function WalkColumn({ sections, className, where }: { sections: WalkSection[]; className?: string; where: '2d' | '3d' | 'play' }) {
+  const showing = (sections.find((s) => s.title === 'Show')?.items ?? []).filter((i) => i.on);
+  const chip = (
+    <>
+      <span className="fc-ic">{WALK_ICON.options}</span>
+      <span className="fc-name">Options</span>
+      {showing.length > 0 && (
+        <span className="fc-dots" aria-label={showing.length + ' showing'}>
+          {showing.slice(0, 6).map((i) => (
+            <i key={i.key} style={{ background: i.color ?? 'var(--muted)' }} />
+          ))}
+        </span>
+      )}
+    </>
+  );
   return (
-    <nav className={'walk-col' + (className ? ' ' + className : '')} aria-label="Field walk options">
-      <button className="wc-hide" onClick={() => setOpen(false)} aria-label="Fold up the options">
-        Hide
-      </button>
-      {sections
-        .filter((s) => s.items.length > 0)
-        .map((s) => (
-          <div key={s.title} className="wc-sec">
-            <div className="wc-head">{s.title}</div>
-            <div className="wc-grid">
-              {s.items.map((it) => (
-                <button
-                  key={it.key}
-                  className={'wc-tile' + (it.on ? ' on' : '')}
-                  onClick={it.onClick}
-                  disabled={it.disabled}
-                  aria-pressed={it.on === undefined ? undefined : it.on}
-                >
-                  <span className="wc-icon">{it.icon}</span>
-                  <span className="wc-label">{it.label}</span>
-                </button>
-              ))}
+    <FloatCard
+      id={'walk-' + where}
+      title="Options"
+      chip={chip}
+      start={{ open: where === 'play' ? false : startOpen(), fx: where === 'play' ? 1 : 0, fy: 0 }}
+      zoneClass={where === '2d' ? 'z-field' : 'z-3d'}
+    >
+      <nav className={'walk-col' + (className ? ' ' + className : '')} aria-label="Field walk options">
+        {sections
+          .filter((s) => s.items.length > 0)
+          .map((s) => (
+            <div key={s.title} className="wc-sec">
+              <div className="wc-head">{s.title}</div>
+              <div className="wc-grid">
+                {s.items.map((it) => (
+                  <button
+                    key={it.key}
+                    className={'wc-tile' + (it.on ? ' on' : '')}
+                    onClick={it.onClick}
+                    disabled={it.disabled}
+                    aria-pressed={it.on === undefined ? undefined : it.on}
+                  >
+                    <span className="wc-icon">{it.icon}</span>
+                    <span className="wc-label">{it.label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
-    </nav>
+          ))}
+      </nav>
+    </FloatCard>
   );
 }

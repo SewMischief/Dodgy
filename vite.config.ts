@@ -38,7 +38,15 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,jpg,svg,webmanifest}'],
         // Online sync is parked (PR 32): don't store its 600 KB on the iPad. It still loads from the web if switched on.
-        globIgnores: ['**/firebase-*.js'],
+        // Play mode's physics (~1.6 MB zipped) is only fetched the first time Play opens, then kept for offline.
+        globIgnores: ['**/firebase-*.js', '**/physics-*.js'],
+        runtimeCaching: [
+          {
+            urlPattern: /\/assets\/physics-[^/]+\.js$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'play-physics', expiration: { maxEntries: 2 } },
+          },
+        ],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
     }),
