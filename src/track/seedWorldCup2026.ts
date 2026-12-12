@@ -127,7 +127,7 @@ export function worldCup2026Tournament(): Tournament {
  */
 const HALF: Array<[string, number, number, number, PlacedBunker['orientation']?, string?]> = [
   // Dorito side
-  ['dorito', 25, 23, 0], ['babydorito', 38, 18.5, 270], ['dorito', 50, 14, 270], ['dorito', 66, 14, 270],
+  ['dorito', 22, 24, 0], ['babydorito', 37.5, 19, 270], ['dorito', 50, 14.5, 270], ['dorito', 66.5, 14.5, 270],
   ['maya', 51, 29, 0, 'upright', 'Yellow tower'], ['maya', 32, 50, 0], ['can', 12, 35, 0, 'upright', 'Dallas'], ['can', 60, 47.5, 0], ['pin', 72, 50, 0],
   // Back of the field
   ['brick', 12, 60, 90, 'upright'], ['temple', 12, 81, 0, 'upright', 'God'], ['temple', 22, 97.5, 0],
@@ -192,6 +192,28 @@ export async function nameWorldCup2026Bunkers(): Promise<void> {
     if (!n) return b;
     changed = true;
     return { ...b, name: n.name };
+  });
+  if (changed) await saveLayout({ ...l, bunkers, updatedAt: Date.now() });
+}
+
+/**
+ * The Doritos moved to fit the NXL map after the Dorito (6'0") and baby Dorito (4'8") were resized
+ * (Goldy, Dec 12): the old spots, as [type, x, y], and where each now sits (the same order as HALF).
+ */
+const OLD_DORITOS: Array<[string, number, number]> = [['dorito', 25, 23], ['babydorito', 38, 18.5], ['dorito', 50, 14], ['dorito', 66, 14]];
+
+/** Moves the Doritos of a World Cup 2026 layout already on the device to their refitted spots. One someone moved is left alone. */
+export async function fitWorldCup2026Doritos(): Promise<void> {
+  const l = await loadLayout(WC26_LAYOUT_ID);
+  if (!l?.bunkers.length) return;
+  const spots = HALF.slice(0, OLD_DORITOS.length).map(([, x, y]) => [x, y] as const);
+  let changed = false;
+  const bunkers = l.bunkers.map((b) => {
+    const i = OLD_DORITOS.findIndex(([t, x, y]) => t === b.typeId && Math.abs(y - b.y) < 0.01 && (Math.abs(x - b.x) < 0.01 || Math.abs(150 - x - b.x) < 0.01));
+    if (i < 0) return b;
+    changed = true;
+    const [x, y] = spots[i];
+    return { ...b, x: b.x > 75 ? 150 - x : x, y };
   });
   if (changed) await saveLayout({ ...l, bunkers, updatedAt: Date.now() });
 }

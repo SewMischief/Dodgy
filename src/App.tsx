@@ -102,6 +102,12 @@ export default function App() {
         s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup-2026-ppdb'] };
         void saveSettings(s);
       }
+      // The World Cup 2026 Doritos, refitted to the NXL map after the Doritos were resized (Goldy, Dec 12; once).
+      if (!s.seeded?.includes('worldcup-2026-doritos-fit')) {
+        await (await import('./track/seedWorldCup2026')).fitWorldCup2026Doritos();
+        s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup-2026-doritos-fit'] };
+        void saveSettings(s);
+      }
       // Scores for the 2021 World Cup tournament, so they show in Stats › Results (added once).
       if (!s.seeded?.includes('worldcup-2021-games')) {
         await (await import('./track/seedWorldCup2021')).addWorldCup2021Games();
