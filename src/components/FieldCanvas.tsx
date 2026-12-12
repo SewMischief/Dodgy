@@ -1111,6 +1111,9 @@ const CornerGlows = memo(function CornerGlows({ bunkers, library }: { bunkers: P
     for (const p of alignedCrossings(t, b, GRID)) spots.set(p.join(','), p);
     for (const e of alignedEdges(t, b, GRID)) edges.set(e.join(','), e);
   }
+  // The side lights up only when neither of its corners is on a crossing (Goldy, Dec 12).
+  const near = (x: number, y: number) => [...spots.values()].some(([sx, sy]) => Math.hypot(sx - x, sy - y) < 0.1);
+  for (const [k, [x1, y1, x2, y2]] of edges) if (near(x1, y1) || near(x2, y2)) edges.delete(k);
   // Goldy's pick: a medium soft glow (about 4 ft across) with a long, gradual fade. Straight edges on a
   // grid line get pick D: a thin line with a soft glow, drawn under the bunker like the corner glows.
   return (
