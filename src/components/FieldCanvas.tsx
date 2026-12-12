@@ -633,7 +633,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
               if (!t) return null;
               // Build shows the short type codes. Plan and Review show only the Bunker names layer, right on the
               // bunker where the code was, and nothing when the layer is off or the bunker has no name (Goldy).
-              const label = props.build ? t.code : b.name?.trim();
+              const label = props.build ? (NO_BUILD_CODE.has(t.id) ? '' : t.code) : b.name?.trim();
               if (!label) return null;
               const fit = props.build ? labelFit(t, b, label) : null;
               const size = fit ? fit.size : 2.5;
@@ -1403,6 +1403,9 @@ function ZoneShape({ zone, selected, editable, onSelect, onMove }: { zone: Zone;
     </Group>
   );
 }
+
+/** Bunkers Build shows without a type code: their shapes say what they are (Goldy, Dec 12). */
+const NO_BUILD_CODE = new Set(['clover', 'snake']);
 
 /**
  * Build's type code fits fully inside the bunker (Goldy, Dec 12): at most 2 ft tall, shrunk to the

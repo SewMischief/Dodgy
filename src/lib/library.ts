@@ -43,14 +43,14 @@ const EQ = Math.sqrt(3) / 2; // depth of an equilateral triangle per foot of sid
 export const DEFAULT_LIBRARY: BunkerType[] = [
   // Sizes lean large: Goldy said most bunkers looked too small, so when in doubt use the bigger number.
   { id: 'can', name: 'Can', standard: 'Cylinder', code: 'C', shape: 'cylinder', orientations: ['upright', 'lying'], color: '#d8432f', ...fromModel('can-full') },
-  { id: 'pin', name: 'Pin', standard: 'Tree', code: 'Tr', shape: 'cylinder', plain: true, length: 3, width: 3, height: 5.5, orientations: ['upright'], color: '#e48a2a', guesses: [], note: 'Goldy (Dec 12): 3 ft across' },
+  { id: 'pin', name: 'Pin', standard: 'Tree', code: 'P', shape: 'cylinder', plain: true, length: 3, width: 3, height: 5.5, orientations: ['upright'], color: '#e48a2a', guesses: [], note: 'Goldy (Dec 12): 3 ft across' },
   // The mini wedge is the giant wedge made smaller, so it shares the giant wedge's shape and lies down the same way.
-  { id: 'wedge', name: 'Mini wedge', standard: 'Wing', code: 'Wg', shape: 'giantwedge', orientations: ['lying', 'upright'], color: '#2f6fd8', ...fromModel('mini-wedge-full') },
-  { id: 'brick', name: 'Mini brick', standard: 'Brick', code: 'Br', shape: 'box', orientations: ['lying', 'upright'], color: '#1f2a44', ...fromModel('mini-brick-full') },
+  { id: 'wedge', name: 'Mini wedge', standard: 'Wing', code: 'Wing', shape: 'giantwedge', orientations: ['lying', 'upright'], color: '#2f6fd8', ...fromModel('mini-wedge-full') },
+  { id: 'brick', name: 'Mini brick', standard: 'Brick', code: 'Brick', shape: 'box', orientations: ['lying', 'upright'], color: '#1f2a44', ...fromModel('mini-brick-full') },
   { id: 'giantbrick', name: 'Giant brick', standard: 'Giant brick', code: 'GB', shape: 'box', orientations: ['upright', 'onEnd'], color: '#c8312b', ...fromModel('giant-brick-full') },
   { id: 'giantwedge', name: 'Giant wedge', standard: 'Giant wing', code: 'GW', shape: 'giantwedge', orientations: ['lying', 'upright'], color: '#2c3e8f', ...fromModel('giant-wedge-full') },
   { id: 'clover', name: 'Clover', standard: 'Giant plus', code: 'GP', shape: 'plus', orientations: ['upright'], color: '#3d9a4f', ...fromModel('clover-full') },
-  { id: 'dorito', name: 'Dorito', standard: 'Medium dorito', code: 'MD', shape: 'triangle', orientations: ['upright'], color: '#f0b323', ...fromModel('dorito-full') },
+  { id: 'dorito', name: 'Dorito', standard: 'Medium dorito', code: 'D', shape: 'triangle', orientations: ['upright'], color: '#f0b323', ...fromModel('dorito-full') },
   { id: 'babydorito', name: 'Baby Dorito', standard: 'Small dorito', code: 'SD', shape: 'triangle', orientations: ['upright'], color: '#f5cf5a', ...fromModel('baby-dorito-full') },
   { id: 'snake', name: 'Snake beam', standard: 'Snake beam', code: 'SB', shape: 'beam', orientations: ['upright'], color: '#222831', ...fromModel('snake-beam-full') },
   { id: 'miniwall', name: 'Mini wall', standard: 'Mini wall', code: 'MW', shape: 'wall', orientations: ['upright'], color: '#b0472f', ...fromModel('mini-wall-full') },
