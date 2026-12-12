@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import FloatCard from '../components/FloatCard';
 import type { BreakRep, Rep } from './play';
+import PlayIcon from '../components/PlayIcon';
 
 /** Small line icons (Lucide style) for the Play card. */
 const svg = (d: string) => (
@@ -9,13 +10,13 @@ const svg = (d: string) => (
   </svg>
 );
 const IC = {
-  play: svg('M7 4l13 8-13 8z'),
   stop: svg('M18 6 6 18M6 6l12 12'),
   lanes: svg('M12 20 4 6M12 20 20 6M12 20V4'),
   sound: svg('M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14'),
   mute: svg('M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6'),
   target: svg('M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10M12 11.5v1'),
   run: svg('M14 2.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3M6 20l4-6 3 2 2 4M8 11l3-3 4 2 3 3'),
+  move: svg('M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3'),
   timer: svg('M12 5a8 8 0 1 0 0 16 8 8 0 1 0 0-16M12 9v4l2 2M10 2h4'),
 };
 
@@ -35,6 +36,7 @@ export default function PlayPanel({
   onKind,
   targetCount,
   onStartDrill,
+  onArrange,
   onPlace,
   onDonePlacing,
   onCancelDrill,
@@ -57,6 +59,8 @@ export default function PlayPanel({
   onKind: (k: DrillKind) => void;
   targetCount: number;
   onStartDrill: () => void;
+  /** Opens Arrange, to drag the stick and Shoot to new spots. */
+  onArrange?: () => void;
   onPlace: () => void;
   onDonePlacing: () => void;
   onCancelDrill: () => void;
@@ -84,7 +88,7 @@ export default function PlayPanel({
             : '';
   const chip = (
     <>
-      <span className="fc-ic">{IC.play}</span>
+      <span className="fc-ic"><PlayIcon /></span>
       <span className="fc-name">Play</span>
       {chipNote && <span className="pc-note">{chipNote}</span>}
     </>
@@ -103,6 +107,11 @@ export default function PlayPanel({
         <button className={'pc-ib sound-btn' + (sound ? ' on' : '')} onClick={onSound} aria-pressed={sound} aria-label={sound ? 'Sound on' : 'Muted'} title={sound ? 'Sound on' : 'Muted'}>
           {sound ? IC.sound : IC.mute}
         </button>
+        {onArrange && (
+          <button className="pc-ib pc-arrange arrange-btn" onClick={onArrange} aria-label="Arrange the stick, Shoot, and minimap" title="Arrange">
+            {IC.move}
+          </button>
+        )}
         <button className="pc-ib pc-stop" onClick={onStop} aria-label="Stop playing" title="Stop playing">
           {IC.stop}
         </button>
@@ -181,29 +190,57 @@ export default function PlayPanel({
   );
 }
 
-/** Shoot: tap for one paintball, hold to keep firing. Sits on the right, above the 2D/3D switch. */
-export function ShootButton({ onFire }: { onFire: (on: boolean) => void }) {
+/** Shoot: tap for one paintball, hold to keep firing. While held, dragging the finger turns the view, like dragging the field. Sits on the right, above the 2D/3D switch. */
+export function ShootButton({ onFire, onLook, style }: { onFire: (on: boolean) => void; onLook?: (dx: number, dy: number) => void; style?: React.CSSProperties }) {
   const [on, setOn] = useState(false);
+  // The knob follows the finger a little while aiming, like the move stick's knob.
+  const [knob, setKnob] = useState({ x: 0, y: 0 });
+  const last = useRef<{ id: number; x: number; y: number; x0: number; y0: number } | null>(null);
   const set = (v: boolean) => {
     setOn(v);
     onFire(v);
   };
+  const end = () => {
+    last.current = null;
+    setKnob({ x: 0, y: 0 });
+    set(false);
+  };
   return (
     <button
       className={'shoot-btn' + (on ? ' on' : '')}
+      style={style}
+      aria-label="Shoot"
       onPointerDown={(e) => {
         try {
           (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
         } catch {
           /* gone */
         }
+        last.current = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY };
         set(true);
       }}
-      onPointerUp={() => set(false)}
-      onPointerCancel={() => set(false)}
+      onPointerMove={(e) => {
+        const l = last.current;
+        if (!l || l.id !== e.pointerId) return;
+        onLook?.(e.clientX - l.x, e.clientY - l.y);
+        last.current = { ...l, x: e.clientX, y: e.clientY };
+        const dx = e.clientX - l.x0;
+        const dy = e.clientY - l.y0;
+        const k = Math.min(1, 45 / Math.max(1, Math.hypot(dx, dy)));
+        setKnob({ x: dx * k, y: dy * k });
+      }}
+      onPointerUp={end}
+      onPointerCancel={end}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <span>🟡</span>Shoot
+      <span className="shoot-knob" style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }}>
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="7" />
+          <path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5" />
+          <circle cx="12" cy="12" r="1.3" fill="#fff" />
+        </svg>
+      </span>
+      <span className="shoot-label">Shoot · hold and drag to aim</span>
     </button>
   );
 }

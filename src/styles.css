@@ -194,7 +194,13 @@ input, textarea, select { -webkit-user-select: text; user-select: text; font: in
   position: absolute; left: 50%; transform: translate(-50%, 50%); background: var(--accent); color: #fff; font-size: 12px; font-weight: 800;
   padding: 10px 10px; border-radius: 14px; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 8px #0009; font-size: 14px;
 }
-.minimap { position: absolute; right: 14px; bottom: calc(var(--safe-bottom) + 14px); border: 2px solid #fff8; border-radius: 6px; touch-action: none; }
+.minimap { position: absolute; right: 14px; bottom: calc(var(--safe-bottom) + 14px); border: 2px solid #fff8; border-radius: 6px; touch-action: none; z-index: 4; }
+.minimap canvas { display: block; width: 100%; height: auto; border-radius: 4px; }
+.minimap { opacity: 0.5; }
+.mini-size {
+  position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; padding: 0; border-radius: 6px; border: 1px solid #ffffff80;
+  background: #0b1d2ad9; color: #fff; font: 900 18px/1 var(--font, system-ui); display: grid; place-items: center; touch-action: manipulation;
+}
 .v3-panel {
   position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-bottom) + 44px);
   background: #0b1d2acc; border: 1px solid #ffffff30; border-radius: 16px; padding: 8px 12px; display: grid; gap: 6px;
@@ -937,17 +943,19 @@ html .v3-top .guide-q { font-size: 26px; }
 @media (max-width: 900px) { .sb-grid, .sb-starts { grid-template-columns: 1fr 1fr; } .sb-side { width: 200px; } }
 
 /* ---------- Sandbox play mode (3D Walk): player, lanes from here, breakout drill ---------- */
-.play-panel { display: grid; gap: 8px; width: 288px; padding: 2px 2px 4px; font-size: 14px; }
+.play-panel { display: grid; gap: 8px; width: 296px; padding: 2px 2px 4px; font-size: 14px; }
 .play-card .fc-body { padding: 0 10px 10px; }
-.pc-top { display: flex; align-items: center; gap: 6px; }
+.pc-top { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; }
 .pc-i { width: 18px; height: 18px; flex: none; }
 .pc-seg { display: inline-flex; background: var(--panel-2); border-radius: 10px; padding: 2px; }
 .pc-seg.pc-wide { display: flex; }
 .pc-wide .pc-s { flex: 1; }
 .pc-s { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font: 600 14px var(--font, system-ui); }
 .pc-s.on { background: var(--panel); color: var(--text); font-weight: 700; box-shadow: 0 1px 3px #00000024; }
-.pc-ib { width: 40px; height: 40px; border-radius: 999px; border: 0; background: var(--panel-2); color: var(--text); display: grid; place-items: center; flex: none; }
+.pc-ib { width: 38px; height: 38px; border-radius: 999px; border: 0; background: var(--panel-2); color: var(--text); display: grid; place-items: center; flex: none; }
 .pc-ib.on { background: var(--text); color: #f4c400; }
+.pc-arrange { margin-left: auto; background: transparent; color: var(--muted); }
+.pc-arrange + .pc-stop { margin-left: 0; }
 .pc-stop { margin-left: auto; background: transparent; color: var(--muted); }
 .pc-ib:active, .pc-s:active, .pc-go:active { transform: scale(.97); }
 .pc-go { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; border: 0; border-radius: 12px; background: var(--text); color: var(--panel); font: 700 15px var(--font, system-ui); }
@@ -979,13 +987,20 @@ html .v3-top .guide-q { font-size: 26px; }
 .drill-clock.ready { font-size: 22px; }
 .drill-clock.done { color: #ffd84a; }
 .shoot-btn {
-  position: absolute; right: 30px; bottom: calc(var(--safe-bottom) + 160px); width: 112px; height: 112px; border-radius: 50%;
-  border: 3px solid #ffffffcc; background: #c62d1fe6; color: #fff; display: grid; place-items: center; align-content: center; gap: 2px;
-  font: 900 16px var(--font, system-ui); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
-  box-shadow: 0 6px 16px #0008;
+  position: absolute; right: 24px; bottom: calc(var(--safe-bottom) + 28px); width: 170px; height: 170px; border-radius: 50%; padding: 0;
+  display: grid; place-items: center; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  /* Same look as the move stick, in red (Goldy). */
+  background: radial-gradient(circle, #ffffff22 0 38%, transparent 39%), radial-gradient(circle at 50% 40%, #d93a2b73, #0005);
+  border: 4px solid #f07a6e; box-shadow: 0 6px 18px #0005, inset 0 0 0 6px #ffffff18;
 }
-.shoot-btn span { font-size: 34px; line-height: 1; }
-.shoot-btn.on { background: #ff4a2e; box-shadow: 0 0 0 3px #ffd84a, 0 0 22px #ffd84aaa; }
+.shoot-knob {
+  width: 68px; height: 68px; border-radius: 50%; display: grid; place-items: center; pointer-events: none;
+  background: radial-gradient(circle at 35% 30%, #ffffffaa 0 18%, transparent 40%), #d93a2b;
+  border: 3px solid #fff; box-shadow: 0 5px 0 #8a2219, 0 8px 16px #0006;
+}
+.shoot-label { position: absolute; bottom: -22px; font: 400 12px var(--font, system-ui); color: #fffc; text-shadow: 0 1px 3px #000; white-space: nowrap; pointer-events: none; }
+.shoot-btn.on { border-color: #ffd84a; box-shadow: 0 0 0 2px #ffd84a, 0 0 22px #ffd84a88; }
+.shoot-btn.on .shoot-knob { background: radial-gradient(circle at 35% 30%, #ffffffaa 0 18%, transparent 40%), #ff4a2e; }
 
 /* ---- Library (Phase 3) ---- */
 .library-home { padding: calc(14px + var(--safe-top)) 16px calc(20px + var(--safe-bottom)); max-width: 1180px; margin: 0 auto; }
@@ -1027,6 +1042,17 @@ html .v3-top .guide-q { font-size: 26px; }
 .lean-btn.right { right: -10px; }
 .lean-btn.on { border-color: #5cb8ff; box-shadow: 0 0 0 2px #5cb8ff, 0 0 14px #5cb8ffaa; }
 .lean-btn:disabled { opacity: 0.4; }
+/* Lean: two curved pills around the top of the round stick (centred on it: 250 px box, stick 170 px). */
+.lean-arcs { position: absolute; left: -16px; bottom: calc(var(--safe-bottom) + 28px - 40px); pointer-events: none; overflow: visible; }
+.lean-arc { pointer-events: visibleStroke; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.lean-arc path { fill: none; stroke-linecap: round; }
+.lean-arc-edge { stroke: color-mix(in srgb, var(--accent-2, #5b8cff) 80%, #fff); stroke-width: 50px; }
+.lean-arc-fill { stroke: color-mix(in srgb, var(--accent-2, #1d4ed8) 40%, #0b1d2a); stroke-opacity: 0.85; stroke-width: 42px; }
+.lean-arc.on .lean-arc-fill { stroke: var(--accent, #1d4ed8); stroke-opacity: 1; }
+.lean-arc text { fill: #fff; font: 800 15px var(--font, system-ui); pointer-events: none; -webkit-user-select: none; user-select: none; }
+.lean-arc.on .lean-arc-edge { stroke: #5cb8ff; stroke-width: 53px; filter: drop-shadow(0 0 6px #5cb8ffaa); }
+.lean-arcs.off { opacity: 0.4; }
+.lean-arcs.off .lean-arc { pointer-events: none; }
 .stick.sprinting { border-color: #ffd84a; box-shadow: 0 0 0 2px #ffd84a, 0 0 22px #ffd84a88; }
 .stick.sprinting .stick-knob { background: #ffd84a; }
 .stick-label { white-space: nowrap; }
@@ -1139,21 +1165,28 @@ html[data-look='clear'] .btn.primary.go-live { background: #c62828; }
 /* 3D walk, bottom left (Goldy): the height dial in the corner, the joystick just inside it. Minimap bottom right. */
 .view3d .hwheel { left: 16px; }
 .view3d .stick { left: 104px; }
-.view3d .lean-btns { left: 104px; }
+.view3d .lean-arcs { left: calc(104px - 40px); }
+/* Play has no height dial, so the move stick sits in the corner, the same distance in as Shoot on the right (Goldy). */
+.view3d.playing .stick { left: 24px; }
+.view3d.playing .lean-arcs { left: calc(24px - 40px); }
 .view3d .play-btns { left: 292px; }
 .view3d .minimap { left: auto; right: 14px; bottom: calc(var(--safe-bottom) + 14px); }
-.view3d .shoot-btn { bottom: calc(var(--safe-bottom) + 214px); }
+.view3d .shoot-btn { right: 24px; bottom: calc(var(--safe-bottom) + 28px); }
+/* Play (Goldy): Shoot sits in the bottom right corner, so the minimap moves up above it until it's dragged somewhere. */
+.view3d.playing .minimap:not(.placed) { bottom: calc(var(--safe-bottom) + 236px); }
+.view3d.playing .zoom-badge { right: 214px; bottom: calc(var(--safe-bottom) + 40px); }
 .view3d .zoom-badge { top: auto; bottom: calc(var(--safe-bottom) + 214px); right: 14px; }
 
 /* ---- Phones only (html.phone is set in index.html when the screen's short side is under 600 px).
    The whole app is already drawn smaller there; these keep the 3D walk's controls from piling up. iPads never match. ---- */
-html.phone .view3d .minimap { width: 150px !important; height: auto !important; bottom: 12px; }
+html.phone .view3d .minimap { bottom: 12px; }
 html.phone .v3-layers { max-height: calc(100% - var(--safe-top) - 90px); overflow-y: auto; }
-html.phone .shoot-btn { width: 92px; height: 92px; bottom: calc(var(--safe-bottom) + 112px); }
+html.phone .view3d .shoot-btn { right: 16px; bottom: calc(var(--safe-bottom) + 28px); }
+html.phone .view3d.playing .minimap:not(.placed) { bottom: calc(var(--safe-bottom) + 220px); }
 /* Phone held sideways: short screen, so the minimap moves to the top right, under the top row. */
 @media (orientation: landscape) {
-  html.phone .view3d .minimap { left: auto; right: 12px; top: calc(var(--safe-top) + 64px); bottom: auto; width: 150px !important; }
-  html.phone .shoot-btn { right: 112px; bottom: calc(var(--safe-bottom) + 12px); }
+  html.phone .view3d .minimap:not(.placed) { left: auto; right: 12px; top: calc(var(--safe-top) + 94px); bottom: auto; }
+  html.phone .view3d .shoot-btn { right: 16px; bottom: calc(var(--safe-bottom) + 14px); }
 }
 /* Phone Home: the theme squares drop to their own line instead of running off the edge; room at the bottom for Safari's bar. */
 html.phone .menu-head { flex-wrap: wrap; row-gap: 10px; }
@@ -1253,6 +1286,27 @@ html.phone input, html.phone textarea, html.phone select { font-size: 25px; }
 .crash-screen h2 { margin: 0 0 8px; }
 .crash-screen .crash-buttons { display: flex; gap: 10px; justify-content: center; margin: 18px 0; }
 .crash-screen pre { white-space: pre-wrap; text-align: left; font-size: 12px; opacity: 0.7; }
+
+/* Play's controller icon sits on the text line like the emoji did. */
+.play-icon { display: inline-block; vertical-align: -4px; flex-shrink: 0; }
+.play-title { display: inline-flex; align-items: center; gap: 6px; }
+.play-btn { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Arrange (Play): drag the move stick or Shoot to a new spot. */
+.arrange-btn { margin-left: auto; margin-right: 6px; }
+.arrange-layer { position: absolute; inset: 0; z-index: 30; background: #0b1d2a55; touch-action: none; }
+.arrange-bar {
+  position: absolute; left: 50%; top: 42%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
+  background: #0b1d2aee; color: #fff; border: 1px solid #ffffff40; border-radius: 16px; padding: 8px 10px 8px 16px; font-weight: 700; white-space: nowrap;
+}
+.arrange-ring {
+  /* A plain blue glow outline on each control that can move (Goldy): static, no animation. */
+  position: absolute; border-radius: 50%; border: none;
+  /* Soft all the way out: no hard ring, just a bold glow that fades. */
+  box-shadow: 0 0 18px 6px #8fd2ffee, 0 0 46px 18px #5cb8ffbb, 0 0 90px 36px #5cb8ff66, 0 0 140px 56px #5cb8ff26, inset 0 0 40px 14px #5cb8ffaa;
+  display: grid; place-items: center; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none;
+}
+.arrange-ring span { background: #0b1d2aee; color: #fff; font: 800 13px var(--font, system-ui); padding: 4px 9px; border-radius: 10px; white-space: nowrap; }
 
 /* ---- Floating menus (Goldy's pick "B", Dec 11): cards you drag anywhere, – folds one into a chip. ---- */
 .fc-zone { position: absolute; inset: 12px; pointer-events: none; z-index: 20; }

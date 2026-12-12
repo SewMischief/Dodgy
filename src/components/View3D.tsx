@@ -26,6 +26,9 @@ import { disposePlayBody, makePlayBody, makeViewMarker, type PlayBody, type Play
 import PlayPanel, { ShootButton, type Drill, type DrillKind } from '../sandbox/PlayPanel';
 import { BALL_SPEED, DRAG, FIRE_RATE, GRAVITY, SPRINT_PUSH, aimElevation, stickSpeed, LANE_RAYS, MAX_TARGETS, TARGET_H, TARGET_R, bunkerAt, bunkerLabel, castLanes, inBunker, loadBreakReps, loadReps, loadTargets, outlines, rayDist, saveBreakReps, saveReps, saveTargets, startBox, type BreakRep, type Rep, type Target } from '../sandbox/play';
 import ShoePrints from './ShoePrints';
+import MiniFrame from './MiniFrame';
+import PlayIcon from './PlayIcon';
+import ArrangeControls, { loadSpots, saveSpots, type ControlSpots } from '../sandbox/ArrangeControls';
 
 interface Props {
   layout: Layout;
@@ -73,6 +76,21 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   // Every visit starts at standing eye height.
   const [eye, setEye] = useState(() => eyeFor(settings.personHeight, 'standing'));
   // A sun placed by hand means you want to see shadows.
+  // Play controls Goldy has moved with Arrange (kept on this device).
+  const [spots, setSpotsState] = useState<ControlSpots>(loadSpots);
+  const setSpots = (v: ControlSpots) => {
+    saveSpots(v);
+    setSpotsState(v);
+  };
+  const [arranging, setArranging] = useState(false);
+  const at = (p: { x: number; y: number } | undefined, off = 0): React.CSSProperties | undefined =>
+    playing && p ? { left: p.x - off, top: p.y - off, right: 'auto', bottom: 'auto' } : undefined;
+  // The minimap can be turned off completely (kept on this device).
+  const [miniOn, setMiniOn] = useState(() => localStorage.getItem('dodgy.minimapOn') !== '0');
+  const toggleMini = () => {
+    localStorage.setItem('dodgy.minimapOn', miniOn ? '0' : '1');
+    setMiniOn(!miniOn);
+  };
   const [shadows, setShadows] = useState(look.shadows || settings.shadows || !!settings.sun);
   const [sunOpen, setSunOpen] = useState(false);
   const [stick, setStick] = useState({ x: 0, y: 0 });
@@ -1238,8 +1256,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         if (body) {
           body.group.position.set(P.x - FIELD_LENGTH / 2, 0, P.y - FIELD_WIDTH / 2);
           body.group.rotation.y = s.yaw + Math.PI / 2;
-          // Tip the whole body sideways from the feet (positive = toward the right).
-          body.group.rotation.x = Math.asin(Math.max(-0.6, Math.min(0.6, leanFt / Math.max(2, eyeH))));
+          // Lean bends at the waist: the legs stay planted and the upper body tips sideways (positive = toward the right).
+          body.upper.rotation.x = Math.asin(Math.max(-0.7, Math.min(0.7, leanFt / Math.max(1.5, eyeH - body.waist))));
           // A little running bounce, and a forward lean that grows with speed.
           P.speedNow = Math.hypot(P.vx, P.vz);
           if (P.speedNow > 0.3) {
@@ -1363,8 +1381,6 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     const dpr = Math.min(window.devicePixelRatio, 2);
     mini.width = MW * dpr;
     mini.height = MH * dpr;
-    mini.style.width = MW + 'px';
-    mini.style.height = MH + 'px';
     const k = MW / FIELD_LENGTH;
     // The field and bunkers on the small map are drawn once; each frame only adds the arrow.
     const base = document.createElement('canvas');
@@ -1455,7 +1471,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       mctx.fill();
       mctx.stroke();
     };
-    const miniTap = (e: PointerEvent) => {
+    const miniTap = (e: MouseEvent) => {
       const r = mini.getBoundingClientRect();
       const fx = ((e.clientX - r.left) / r.width) * FIELD_LENGTH;
       const fy = ((e.clientY - r.top) / r.height) * FIELD_WIDTH;
@@ -1471,7 +1487,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       }
       state.current.pos.copy(toWorld(fx, fy));
     };
-    mini.addEventListener('pointerdown', miniTap);
+    mini.addEventListener('click', miniTap);
 
     // Where the middle of the screen points on the field (a bunker or the ground).
     const ray = new THREE.Raycaster();
@@ -1509,7 +1525,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       window.removeEventListener('pointerdown', poke, true);
       window.removeEventListener('pointermove', poke, true);
       window.removeEventListener('pointerup', poke, true);
-      mini.removeEventListener('pointerdown', miniTap);
+      mini.removeEventListener('click', miniTap);
       if (figureRef.current) {
         world.scene.remove(figureRef.current);
         disposeFigure(figureRef.current);
@@ -1715,7 +1731,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   }, [sunKey]);
 
   return (
-    <div className="view3d">
+    <div className={'view3d' + (playing ? ' playing' : '')}>
       <div ref={hostRef} className="view3d-canvas" />
       {error && <div className="overlay-loading">{error}</div>}
 
@@ -1728,7 +1744,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         {canPlay && (
           <button className={'btn toggle play-btn' + (playing ? ' on' : '')} onClick={playing ? stopPlay : startPlay}>
             <span className="dot" />
-            🎮 Play
+            <PlayIcon /> Play
           </button>
         )}
         {review ? (
@@ -1751,6 +1767,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       <div
         ref={stickRef}
         className={'stick' + (playing && sprinting ? ' sprinting' : '')}
+        style={at(spots.stick)}
         onPointerDown={(e) => {
           stickDrag.current = e.pointerId;
           try {
@@ -1775,14 +1792,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       </div>
 
       {playing ? (
-        <div className="lean-btns">
-          <button className={'lean-btn left' + (lean === -1 ? ' on' : '')} disabled={pose === 'prone'} onClick={() => toggleLean(-1)} aria-label="Lean left">
-            ↖ Lean
-          </button>
-          <button className={'lean-btn right' + (lean === 1 ? ' on' : '')} disabled={pose === 'prone'} onClick={() => toggleLean(1)} aria-label="Lean right">
-            Lean ↗
-          </button>
-        </div>
+        <LeanArcs lean={lean} disabled={pose === 'prone'} onLean={toggleLean} style={at(spots.stick, 40)} />
       ) : (
         <HeightWheel value={eye} height={person.height} onChange={changeEye} onFlick={flickEye} />
       )}
@@ -1791,12 +1801,21 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           {drill === 'ready' ? (drillKind === 'shoot' ? 'Shoot to go' : 'Push to go') : drill === 'done' ? lastSecs : ''}
         </div>
       )}
-      {playing && <ShootButton
+      {playing && (
+        <ShootButton
+          style={at(spots.shoot)}
           onFire={(on) => {
             if (on) primeSound();
             play.current.firing = on;
           }}
-        />}
+          onLook={(dx, dy) => {
+            // Same feel as dragging the field: turn left/right and tilt up/down.
+            const s = state.current;
+            s.yaw -= (dx * 0.005) / s.zoom;
+            s.pitch = Math.max(-1.45, Math.min(1.45, s.pitch - (dy * 0.005) / s.zoom));
+          }}
+        />
+      )}
       {playing && drill !== 'placing' && <div className="crosshair" />}
       {playing && (
         <PlayPanel
@@ -1827,8 +1846,10 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           onPickRep={pickRep}
           onDeleteRep={deleteRep}
           onStop={stopPlay}
+          onArrange={() => setArranging(true)}
         />
       )}
+      {playing && arranging && <ArrangeControls spots={spots} onChange={setSpots} onDone={() => setArranging(false)} />}
 
       {zoom > 1.05 && (
         <button
@@ -1842,7 +1863,9 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           {zoom.toFixed(1)}× · back to 1×
         </button>
       )}
-      <canvas ref={miniRef} className="minimap" />
+      <MiniFrame hidden={!miniOn} pos={playing ? spots.minimap : undefined}>
+        <canvas ref={miniRef} />
+      </MiniFrame>
       {sunOpen && <SunPanel spot={settings.sun} onChange={(sun) => onSettings({ sun })} onClose={() => setSunOpen(false)} />}
       {review && !playing && <PlayerMenu
         style={settings.playerMenu ?? 'bubble'}
@@ -1918,6 +1941,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
                   shadowFn.current(on);
                 },
               },
+              { key: 'minimap', label: 'Minimap', icon: WALK_ICON.minimap, on: miniOn, onClick: toggleMini },
               { key: 'picture', label: 'Picture', icon: WALK_ICON.picture, onClick: () => void takePicture() },
             ],
           },
@@ -1945,7 +1969,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         )}
       {draft && draft.layer !== 'breakout' && <div className="crosshair" />}
       {busy && <div className="v3-toast">{busy}</div>}
-      <div className="v3-hint">{playing ? (drill === 'placing' ? 'Tap the field to place a target · drag a target to move it' : 'Push the stick to run · drag to aim · hold Shoot to keep firing') : person.shown ? 'Drag the player to move them · hold on them to change pose' : (!build && (shown.bounce || shown.lane || shown.breakout) ? 'Hold a point on a lane or bounce, then drag to move it · ' : '') + 'Drag to look around · tap the map to jump'}</div>
+      <div className="v3-hint">{playing ? (drill === 'placing' ? 'Tap the field to place a target · drag a target to move it' : 'Push the stick to run · drag to aim · hold Shoot to fire, and drag it to aim while firing') : person.shown ? 'Drag the player to move them · hold on them to change pose' : (!build && (shown.bounce || shown.lane || shown.breakout) ? 'Hold a point on a lane or bounce, then drag to move it · ' : '') + 'Drag to look around · tap the map to jump'}</div>
     </div>
   );
 }
@@ -2138,6 +2162,40 @@ function VArrow({ up = false }: { up?: boolean }) {
   return (
     <svg className="hwheel-v" width="40" height="14" viewBox="0 0 40 14" aria-hidden="true">
       <polyline points={pts} fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** The two lean buttons, drawn as curved pills hugging the top of the round move stick. */
+function LeanArcs({ lean, disabled, onLean, style }: { lean: -1 | 0 | 1; disabled: boolean; onLean: (dir: -1 | 1) => void; style?: React.CSSProperties }) {
+  const C = 125;
+  const R = 112;
+  const at = (deg: number) => {
+    const a = (deg * Math.PI) / 180;
+    return `${(C + R * Math.cos(a)).toFixed(1)} ${(C - R * Math.sin(a)).toFixed(1)}`;
+  };
+  // Each arc runs clockwise on screen, so its label reads left to right.
+  const arc = (from: number, to: number) => `M ${at(from)} A ${R} ${R} 0 0 1 ${at(to)}`;
+  const side = (dir: -1 | 1, from: number, to: number, label: string) => (
+    <g
+      className={'lean-arc' + (lean === dir ? ' on' : '')}
+      role="button"
+      aria-label={dir < 0 ? 'Lean left' : 'Lean right'}
+      onClick={() => !disabled && onLean(dir)}
+    >
+      <path id={'lean-path' + dir} d={arc(from, to)} className="lean-arc-edge" />
+      <path d={arc(from, to)} className="lean-arc-fill" />
+      <text dy="5.5">
+        <textPath href={'#lean-path' + dir} startOffset="50%" textAnchor="middle">
+          {label}
+        </textPath>
+      </text>
+    </g>
+  );
+  return (
+    <svg className={'lean-arcs' + (disabled ? ' off' : '')} style={style} width={C * 2} height={C * 2} viewBox={`0 0 ${C * 2} ${C * 2}`}>
+      {side(-1, 140, 106, '‹ Lean')}
+      {side(1, 74, 40, 'Lean ›')}
     </svg>
   );
 }
