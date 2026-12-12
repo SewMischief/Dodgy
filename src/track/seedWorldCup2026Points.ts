@@ -322,10 +322,10 @@ function xFactorJungleCatsRest(): Point[] {
 
   // Point 2: X Factor doubles the back center, and Billy is shot going to Snake 4. Jackson counters, bunkers Stephens
   // at the Dorito brick, sits in their can, and is shot by their Dorito player. Roberts D3 then D4, Danner D1, Kovar Snake 3.
-  // Jungle Cat #1, likely Smith, goes to the clover off the break (Goldy). Roberts runs Tiner down and they trade. Kovar shoots Smith.
+  // Smith (#1) goes to the clover off the break (Goldy). Roberts runs Tiner down and they trade. Kovar shoots Smith.
   let l = new Logger([BILLY, JACKSON, KOVAR, ROBERTS, DANNER], [STEPHENS, SMITH, TINER, uj(1), uj(2)]);
   l.go(0, 1, JACKSON, 'bc').go(0, 1, DANNER, 'D1').go(0, 1, ROBERTS, 'D3').go(0, 1, KOVAR, 'S3').go(0, 1, BILLY, 'S2')
-    .go(0, 1, STEPHENS, 'dbrick').go(0, 1, SMITH, 'clover').note(0, 1, SMITH, 'Likely Smith (#1)').go(0, 1, TINER, 'D3').go(0, 1, uj(1), 'D1').out(0, 2, BILLY)
+    .go(0, 1, STEPHENS, 'dbrick').go(0, 1, SMITH, 'clover').go(0, 1, TINER, 'D3').go(0, 1, uj(1), 'D1').out(0, 2, BILLY)
     .go(1, 1, JACKSON, 'dbrick').out(1, 1, STEPHENS, JACKSON).go(1, 2, JACKSON, 'their can').out(1, 2, JACKSON, uj(1))
     .go(1, 2, ROBERTS, 'D4')
     .out(2, 1, TINER, ROBERTS).out(2, 1, ROBERTS, TINER)
@@ -406,7 +406,7 @@ const NUMBERS: Record<string, string> = {
   [P('dynasty', 2)]: '92', [P('dynasty', 12)]: '44', [P('dynasty', 8)]: '16', [P('dynasty', 11)]: '21',
   [P('hurricanes', 1)]: '20', [P('hurricanes', 8)]: '53',
   [P('xfactor', 9)]: '3', [P('xfactor', 2)]: '21', [P('xfactor', 6)]: '12', [P('xfactor', 1)]: '22', [P('xfactor', 7)]: '52', [P('xfactor', 4)]: '23',
-  [P('junglecats', 9)]: '22', [P('junglecats', 10)]: '32', [P('junglecats', 2)]: '7', [P('junglecats', 4)]: '21',
+  [P('junglecats', 9)]: '22', [P('junglecats', 10)]: '32', [P('junglecats', 2)]: '7', [P('junglecats', 4)]: '21', [P('junglecats', 8)]: '1',
 };
 const XF15 = { id: 'wc26-xfactor-n15', number: '15', name: 'Unknown' };
 /** Players seen in the video whose names aren't known yet. */
