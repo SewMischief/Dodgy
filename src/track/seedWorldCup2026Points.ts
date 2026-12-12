@@ -109,7 +109,9 @@ class Logger {
   out(phase: Phase, beat: number, p: string, by?: string, cause?: string): this {
     const [x, y] = this.pos.get(p)!;
     const e = out(phase, beat, this.team.get(p)!, p, x, y, by);
-    this.evs.push(cause ? { ...e, cause } : e);
+    // Nobody said where they went, so they're still in the start box: count the out, but keep it off the heat maps.
+    const unknown = x < 4 || x > 146;
+    this.evs.push({ ...e, ...(cause ? { cause } : {}), ...(unknown ? { spotUnknown: true } : {}) });
     return this;
   }
   look(phase: Phase, beat: number, p: string, target: string): this {
