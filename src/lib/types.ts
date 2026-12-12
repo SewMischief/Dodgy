@@ -159,7 +159,7 @@ export interface Backdrop {
   nxl?: boolean;
 }
 
-export type ViewStyle = 'standard' | 'linen' | 'lodge' | 'blaze';
+export type ViewStyle = 'standard' | 'linen' | 'lodge' | 'blaze' | 'clear';
 
 export interface Settings {
   /** Who is using this iPad, for the small tag on team notes. */

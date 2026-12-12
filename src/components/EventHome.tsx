@@ -272,7 +272,7 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
               {cur.status === 'closed' ? (
                 <button className="btn" onClick={() => setStatus('setup')}>↩ Reopen</button>
               ) : (
-                <button className="btn primary" onClick={() => setStatus('live')}>● Go live for the weekend</button>
+                <button className="btn primary go-live" onClick={() => setStatus('live')}>● Go live for the weekend</button>
               )}
             </div>
           </section>

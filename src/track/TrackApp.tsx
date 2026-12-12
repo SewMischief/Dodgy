@@ -26,6 +26,15 @@ export default function TrackApp({ library, start, title, onExit }: { library: B
     // localStorage survives Safari being closed, so the app reopens right where you were.
     localStorage.setItem(KEY, JSON.stringify(screen));
   }, [screen]);
+  // During a match the side bar steps aside so the field gets the whole screen.
+  const focus = screen.name === 'match' || screen.name === 'breakout';
+  useEffect(() => {
+    if (focus) document.documentElement.dataset.focus = 'match';
+    else delete document.documentElement.dataset.focus;
+    return () => {
+      delete document.documentElement.dataset.focus;
+    };
+  }, [focus]);
 
   const updatePrefs = (p: TrackPrefs) => {
     setPrefs(p);

@@ -30,10 +30,19 @@ export default function PageTools({ page, noTheme = false, corner = false }: { p
           <span className="tool-caret" aria-hidden>▾</span>
         </button>
       )}
-      {open === 'theme' && (
+      {open === 'theme' && <ThemePop corner={corner} onClose={() => setOpen(null)} />}
+    </span>
+  );
+}
+
+/** The theme list that pops up from a Theme button (page headers and the side bar). */
+export function ThemePop({ corner = false, rail = false, onClose }: { corner?: boolean; rail?: boolean; onClose: () => void }) {
+  const { theme, setTheme } = useContext(ThemeContext);
+  const cur = lookById(theme);
+  return (
         <>
-          <div className="pop-backdrop" onPointerDown={() => setOpen(null)} />
-          <div className={'theme-pop' + (corner ? ' left' : '')} role="dialog" aria-label="Pick a theme">
+          <div className="pop-backdrop" onPointerDown={() => onClose()} />
+          <div className={'theme-pop' + (corner ? ' left' : '') + (rail ? ' rail' : '')} role="dialog" aria-label="Pick a theme">
             <div className="theme-pop-title">Theme</div>
             {LOOKS.map((l) => (
               <button
@@ -41,7 +50,7 @@ export default function PageTools({ page, noTheme = false, corner = false }: { p
                 className={'theme-choice' + (l.id === cur.id ? ' on' : '')}
                 onClick={() => {
                   setTheme(l.id);
-                  setOpen(null);
+                  onClose();
                 }}
               >
                 <span className="theme-swatch" style={{ background: `linear-gradient(135deg, ${l.body} 0 50%, ${l.cap} 50% 100%)` }} />
@@ -56,7 +65,5 @@ export default function PageTools({ page, noTheme = false, corner = false }: { p
             <p className="theme-note">Themes only change the look. Bunker shapes and everything you can do stay the same.</p>
           </div>
         </>
-      )}
-    </span>
   );
 }

@@ -417,6 +417,30 @@ html[data-look='blaze'] .tray-item { background: #24221f; border-radius: 8px; }
 html[data-look='blaze'] .field-wrap { background: #1c1c1c; }
 html[data-look='blaze'] .layout-list li { background: #1f1e1d; border: 1px solid #3b3734; }
 html[data-look='blaze'] .brand h1 { letter-spacing: 2px; text-transform: uppercase; }
+
+/* ---------- Clear: made to be easy to read. Warm off-white, one blue, light field (Dec 11) ---------- */
+html[data-look='clear'] {
+  --bg: #f1eee8; --panel: #fcfaf6; --panel-2: #f4f1eb; --line: #e3ddd2; --text: #1c1917; --muted: #615a52;
+  --accent: #1d4ed8; --accent-2: #1d4ed8; --danger: #c62828;
+  --sel-blue: #1d4ed8; --sel-glow: 0 0 0 2px #1d4ed8;
+  --radius: 10px;
+  --btn-bg: #fcfaf6; --btn-border: #e3ddd2;
+  --btn-shadow: none; --btn-press: none;
+  --primary-bg: #1d4ed8; --accent-bg: #1d4ed8;
+  --input-bg: #fffefb; --glass: #fcfaf6f2;
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, Helvetica, Arial, sans-serif;
+  --head-font: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, Helvetica, Arial, sans-serif;
+  --page-bg: #f1eee8;
+  font-variant-numeric: tabular-nums;
+}
+html[data-look='clear'] .btn { font-weight: 600; }
+html[data-look='clear'] .btn.seg.on, html[data-look='clear'] .chip.on { color: #fff; }
+html[data-look='clear'] .topbar { background: #fcfaf6; border-bottom: 1px solid #e3ddd2; }
+html[data-look='clear'] .tray { background: #fcfaf6; border-right: 1px solid #e3ddd2; }
+html[data-look='clear'] .tray-item { background: #f4f1eb; border-radius: 10px; color: var(--text); }
+html[data-look='clear'] .field-wrap { background: #f1eee8; }
+html[data-look='clear'] .layout-list li, html[data-look='clear'] .empty { background: #fcfaf6; border: 1px solid #e3ddd2; box-shadow: none; }
+html[data-look='clear'] .brand h1 { color: var(--text); }
 html:not([data-look='standard']) .reader { background: var(--panel); }
 html:not([data-look='standard']) .num input { background: var(--input-bg); color: var(--text); }
 html[data-tone='light'] .overlay-loading { color: #fff; }
@@ -503,7 +527,7 @@ html:not([data-look='standard']) .hwheel-drum {
 .section-tag.walk { background: var(--accent-2); }
 
 /* ---------- Selected things get a soft blue glow (Goldy, Dec 11) ---------- */
-.on:not(.rk-star):not(.mic):not(.howto-dot):not(.dim-btn),
+.on:not(.rk-star):not(.mic):not(.howto-dot):not(.dim-btn):not(.rail-item):not(.wc-tile):not(.dim-opt),
 .on-accent,
 [aria-selected='true'],
 .theme-choice.on {
@@ -731,7 +755,7 @@ html .stick-knob::after { content: none !important; }
   background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 28px #0009;
 }
 .layout-menu .btn { display: flex; align-items: center !important; align-content: center !important; justify-content: flex-start !important; text-align: left; gap: 10px; min-height: 48px; background: transparent; border: 0; }
-.layout-menu .btn:hover { background: #ffffff14; }
+@media (hover: hover) and (pointer: fine) { .layout-menu .btn:hover { background: #ffffff14; } }
 .layout-menu-catch { position: fixed; inset: 0; z-index: 39; }
 
 /* ---- Home: theme squares in the upper right (two bunker colors + theme icon + name) ---- */
@@ -1010,12 +1034,122 @@ html .v3-top .guide-q { font-size: 26px; }
 .arc-msg { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: var(--panel-2); }
 @media (max-width: 900px) { .arc-body { grid-template-columns: 1fr; } }
 
+/* ===================================================================
+   CLEAR LAYOUT (Goldy, Dec 11): one tidy layout for every theme; themes only recolor it.
+   =================================================================== */
+/* 2D / 3D: a small two-part switch in the top bar, same spot in 2D and 3D. */
+.dim-seg { display: inline-flex; flex: none; padding: 3px; gap: 2px; border-radius: calc(var(--radius, 12px) + 2px); background: var(--panel-2); border: 1px solid var(--line); }
+.dim-seg button {
+  min-width: 52px; height: 40px; padding: 0 12px; border: 0; border-radius: var(--radius, 12px); background: transparent;
+  color: var(--muted); font: 700 16px var(--font, system-ui); cursor: pointer;
+}
+.dim-seg button.on { background: var(--accent-2); color: #fff; box-shadow: none !important; }
+.dim-seg button:focus, .wc-tile:focus, .fit-bar button:focus { outline: none; }
+html[data-look='clear'] .dim-seg button.on { background: var(--panel); color: var(--text); box-shadow: 0 1px 3px #1c191733 !important; }
+html[data-look='clear'] .dim-seg { background: #e9e4db; border-color: transparent; }
+.v3-top .dim-seg { background: var(--glass, #0b1d2acc); }
+.v3-spacer { flex: 1; }
+.v3-top .v3-title { flex: none; }
+
+/* "− Fit +" on every 2D field: Fit shows the whole field again. */
+.fit-btn { display: none; }
+.fit-bar {
+  position: absolute; left: 12px; bottom: calc(var(--safe-bottom) + 12px); z-index: 15; display: flex;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius, 12px); box-shadow: 0 2px 8px #0002; overflow: hidden;
+}
+.fit-bar button {
+  height: 46px; min-width: 46px; padding: 0 10px; border: 0; border-right: 1px solid var(--line); background: transparent;
+  color: var(--text); display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: 700 15px var(--font, system-ui); cursor: pointer;
+}
+.fit-bar button:last-child { border-right: 0; }
+.fit-bar svg { width: 20px; height: 20px; }
+.fit-bar .fit-mid.off-fit { color: var(--accent-2); }
+
+/* Field walk options: one column on the left, two tiles wide (3D now, 2D too). */
+.walk-col {
+  position: absolute; left: 12px; top: calc(var(--safe-top) + 72px); z-index: 12; display: grid; gap: 8px; padding: 8px;
+  background: var(--glass, #0b1d2acc); color: var(--text); border: 1px solid var(--line); border-radius: calc(var(--radius, 12px) + 4px);
+  max-height: calc(100% - var(--safe-top) - 290px); overflow-y: auto;
+}
+.walk-col { position: absolute; }
+.wc-hide { position: absolute; top: 6px; right: 8px; border: 0; background: transparent; color: var(--muted); font: 600 12px var(--font, system-ui); padding: 4px; cursor: pointer; }
+.walk-col.folded { padding: 4px; }
+.wc-fold { width: 74px; }
+.wc-head { font-size: 12px; font-weight: 700; color: var(--muted); padding: 0 4px 4px; }
+.wc-grid { display: grid; grid-template-columns: 74px 74px; gap: 4px; }
+.wc-tile {
+  height: 58px; border: 0; border-radius: var(--radius, 12px); background: transparent; color: var(--text);
+  display: grid; justify-items: center; align-content: center; gap: 3px; padding: 4px 2px; cursor: pointer;
+}
+.wc-tile:active { background: var(--panel-2); }
+.wc-tile.on { background: color-mix(in srgb, var(--accent-2) 14%, transparent); color: var(--accent-2); box-shadow: inset 0 0 0 2px var(--accent-2) !important; }
+.wc-tile:disabled { opacity: .4; }
+.wc-icon { width: 24px; height: 24px; display: block; }
+.wc-icon svg { width: 24px; height: 24px; display: block; }
+.wc-label { font-size: 12px; font-weight: 600; line-height: 1.1; text-align: center; white-space: nowrap; }
+.view3d .walk-col.playing { left: auto; right: 12px; }
+.walk-col.in-2d { top: 12px; max-height: calc(100% - 84px); }
+.walk-draft { position: absolute; top: calc(var(--safe-top) + 72px); left: 50%; transform: translateX(-50%); z-index: 14; max-width: calc(100% - 420px); }
+html[data-look='standard'] .walk-col { border-color: #ffffff30; color: #fff; }
+html[data-look='standard'] .wc-tile { color: #fff; }
+html[data-look='standard'] .wc-tile.on { color: #fff; background: #2b86e6; box-shadow: none !important; }
+
+/* Side bar: every section in one column on the left of every page (bottom bar on phones). */
+:root { --rail-w: 84px; }
+html[data-focus] { --rail-w: 0px; }
+.app-shell { display: flex; height: 100%; }
+.app-main { flex: 1; min-width: 0; height: 100%; overflow: auto; position: relative; -webkit-overflow-scrolling: touch; }
+.side-rail {
+  width: var(--rail-w); flex: none; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: calc(var(--safe-top) + 10px) 0 calc(var(--safe-bottom) + 10px); background: var(--panel); border-right: 1px solid var(--line);
+  overflow-y: auto; position: relative; z-index: 85;
+}
+html[data-focus] .side-rail { display: none; }
+.rail-logo { width: 40px; height: 40px; border-radius: 10px; margin: 0 0 8px; flex: none; }
+.rail-item {
+  width: 72px; flex: none; padding: 7px 0 6px; border: 0; border-radius: 10px; background: transparent; color: var(--muted);
+  display: flex; flex-direction: column; align-items: center; gap: 3px; font: 600 12px var(--font, system-ui); cursor: pointer;
+}
+.rail-item svg { width: 24px; height: 24px; }
+.rail-item.on, .rail-item.open { border: 0 !important; background: color-mix(in srgb, var(--accent-2) 14%, transparent); color: var(--accent-2); box-shadow: none !important; }
+.rail-item:focus { outline: none; }
+.rail-gap { flex: 1; min-height: 8px; }
+.rail-item.phone-only { display: none; }
+.theme-pop.rail { position: fixed; left: calc(var(--rail-w) + 8px); right: auto; bottom: calc(var(--safe-bottom) + 12px); top: auto; z-index: 95; }
+.rail-more { position: fixed; z-index: 95; right: 8px; bottom: calc(var(--safe-bottom) + 70px); display: grid; grid-template-columns: repeat(3, 76px); gap: 4px; padding: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 24px #0003; }
+/* The 3D view and the roster drawer cover the page, not the side bar. */
+.view3d { left: var(--rail-w); }
+.ro-drawer { left: var(--rail-w); }
+/* The side bar has Home and Theme, so pages drop their own house and Theme buttons. The ? guide stays. */
+.app-main .home-btn, .app-main .theme-btn, .app-main .theme-corner-btn { display: none !important; }
+/* Home: the side bar already has the logo, Rules, Theme, and every section, so Home shows only today's work. Sync is parked. */
+.menu .brand-mark, .menu .sync-btn, .menu .rules-btn, .menu .theme-corner, .menu .ev-dock { display: none !important; }
+
+/* Track: a big score in the middle of the top bar, team-colored winner buttons; the gesture tips live in the ? guide. */
+.match .scoreboard { font-size: 19px; gap: 12px; }
+.match .scoreboard .score { font-size: 32px; padding: 0 10px; }
+.match .gesture-help { display: none; }
+/* Stats: underline tabs (no glow box) and filters as round chips. */
+.tabs .tab.on { box-shadow: none !important; border-color: transparent !important; border-bottom-color: var(--accent-2) !important; color: var(--accent-2); }
+.filters select { border-radius: 20px; min-height: 42px; background: var(--panel); padding: 0 12px; font-weight: 600; }
+.end-point .btn.end-a, .end-point .btn.end-b { color: #fff; min-height: 52px; font-weight: 700; }
+.end-point > .btn { background: transparent !important; border-color: transparent !important; color: var(--muted); }
+
+/* Red is kept for going live and deleting. */
+html[data-look='clear'] .btn.primary.go-live { background: #c62828; }
+
+/* 3D walk, bottom left (Goldy): the height dial in the corner, the joystick just inside it. Minimap bottom right. */
+.view3d .hwheel { left: 16px; }
+.view3d .stick { left: 104px; }
+.view3d .lean-btns { left: 104px; }
+.view3d .play-btns { left: 292px; }
+.view3d .minimap { left: auto; right: 14px; bottom: calc(var(--safe-bottom) + 14px); }
+.view3d .shoot-btn { bottom: calc(var(--safe-bottom) + 214px); }
+.view3d .zoom-badge { top: auto; bottom: calc(var(--safe-bottom) + 214px); right: 14px; }
+
 /* ---- Phones only (html.phone is set in index.html when the screen's short side is under 600 px).
    The whole app is already drawn smaller there; these keep the 3D walk's controls from piling up. iPads never match. ---- */
-html.phone .dim-switch { right: 12px; bottom: calc(var(--safe-bottom) + 12px); gap: 8px; }
-html.phone .dim-btn { width: 80px; height: 80px; border-radius: 18px; font-size: 19px; }
-html.phone .dim-icon { width: 38px; height: 38px; }
-html.phone .view3d .minimap { width: 170px !important; height: auto !important; bottom: calc(var(--safe-bottom) + 236px); }
+html.phone .view3d .minimap { width: 150px !important; height: auto !important; bottom: 12px; }
 html.phone .v3-layers { max-height: calc(100% - var(--safe-top) - 90px); overflow-y: auto; }
 html.phone .shoot-btn { width: 92px; height: 92px; bottom: calc(var(--safe-bottom) + 112px); }
 /* Phone held sideways: short screen, so the minimap moves to the top right, under the top row. */
@@ -1054,8 +1188,6 @@ html.phone .editor .walk-top .top-actions { min-height: 0; }
 @media (orientation: landscape) {
   /* Sideways there's little height: the header's actions share the title's line when they fit. */
   html.phone .editor .walk-top .top-actions { flex-basis: auto; }
-  html.phone .dim-btn { width: 64px; height: 64px; border-radius: 14px; font-size: 15px; }
-  html.phone .dim-icon { width: 30px; height: 30px; }
 }
 /* The Sandbox group in the Build list is a list like the others (the Sandbox screen's own .sandbox rule was laying it out sideways). */
 .event-group.sandbox { display: grid; height: auto; }
@@ -1090,3 +1222,33 @@ html.phone .editor .walk-top .top-actions { min-height: 0; }
   .sheet .map-card { flex: 0 0 70%; scroll-snap-align: start; }
 }
 .lib-h { margin: 6px 0 0; font-size: 18px; }
+/* ---- Phones: the side bar becomes a bottom tab bar (Home, Build, Plan, Track, Stats, More). ---- */
+html.phone { --rail-w: 0px; --rail-h: calc(64px + var(--safe-bottom)); }
+html.phone[data-focus] { --rail-h: 0px; }
+html.phone .app-shell { flex-direction: column-reverse; }
+html.phone .app-main { height: auto; flex: 1; min-height: 0; }
+html.phone .side-rail {
+  width: 100%; height: var(--rail-h); flex-direction: row; justify-content: space-around; align-items: stretch;
+  padding: 0 4px var(--safe-bottom); border-right: 0; border-top: 1px solid var(--line); overflow: visible;
+}
+html.phone .side-rail .rail-logo, html.phone .side-rail .rail-gap, html.phone .side-rail .wide-only { display: none; }
+html.phone .side-rail .rail-item { width: auto; flex: 1; justify-content: center; }
+html.phone .side-rail .rail-item.phone-only { display: flex; }
+html.phone .view3d { bottom: var(--rail-h); }
+html.phone .ro-drawer { bottom: var(--rail-h); }
+html.phone .theme-pop.rail { left: 8px; right: 8px; bottom: calc(var(--rail-h) + 8px); }
+html.phone .rail-more { bottom: calc(var(--rail-h) + 8px); }
+html.phone .rail-more .rail-item { width: 76px; }
+html.phone .app-shell { width: 100vw; overflow: hidden; }
+@media (orientation: portrait) { html.phone .view3d .walk-col { top: calc(var(--safe-top) + 122px); } }
+html.phone .view3d .walk-col:not(.folded) { max-height: calc(100% - var(--safe-top) - 330px); }
+@media (orientation: landscape) { html.phone .view3d .walk-col:not(.folded) { max-height: calc(100% - var(--safe-top) - 250px); } }
+html.phone, html.phone body { touch-action: manipulation; }
+
+/* Feel like an app on a phone (from Emil Kowalski's mobile-native checklist, Dec 11):
+   taps fire right away (no double-tap wait), the page never rubber-bands, and controls never select their text on a long press. */
+html { overscroll-behavior: none; }
+button, a, [role='button'], select { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.app-shell { height: 100dvh; }
+/* Phones are drawn at about 0.65x, so inputs get bigger type: iOS zooms into any input that shows smaller than 16 px. */
+html.phone input, html.phone textarea, html.phone select { font-size: 25px; }
