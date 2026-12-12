@@ -276,11 +276,11 @@ function dynastyHurricanesRest(): Point[] {
   add(7, l, [2, 2, 2], 'A');
 
   // Point 8: the Hurricanes run D3, put Brinkman in their wedge, and stack guns in the back center. Omara in Snake 2,
-  // Yosh back center on the snake, Urena to Snake 4. Brown fills to the Aloha tower. Frye pops up on the brick and is shot,
+  // Yosh back center on the snake, Urena to Snake 4. Brown fills to the Aloha tower, Bell is in D1 (Goldy). Frye pops up on the brick and is shot,
   // then Urena. Omara runs dry and goes back to Snake 1. Bell takes the big brick, Dyer crosses the 50 and pinches Yosh. Dynasty concede.
   l = new Logger([OMARA, YOSH, URENA, FRYE, WEAVER], [BRINKMAN, BROWN, BELL, DYER, uh(1)]);
   l.go(0, 1, OMARA, 'S2').go(0, 1, YOSH, 'bc').go(0, 1, URENA, 'S4').go(0, 1, FRYE, 'dbrick')
-    .go(0, 1, uh(1), 'D3').go(0, 1, BRINKMAN, 'wedge').go(0, 1, BROWN, 'bc').go(0, 1, DYER, 'S3')
+    .go(0, 1, uh(1), 'D3').go(0, 1, BELL, 'D1').go(0, 1, BRINKMAN, 'wedge').go(0, 1, BROWN, 'bc').go(0, 1, DYER, 'S3')
     .look(0, 2, YOSH, 'S4').out(0, 2, FRYE).go(0, 2, BROWN, 'aloha')
     .out(1, 1, URENA).go(1, 2, OMARA, 'S1')
     .go(2, 1, BELL, 'mbrick').go(2, 1, DYER, 'their S5').out(2, 2, YOSH, DYER);
