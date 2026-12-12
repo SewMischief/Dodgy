@@ -9,6 +9,7 @@ import { listMatches, loadMatches, loadTournaments, saveTournament } from './sto
 import { latestRoster, loadTeamFile, moveTeamFile, playerTotals, recordOf, saveTeamFile, teamDirectory, type TeamEntry, type TeamFile, type TeamGameRow, type TeamNote } from './teams';
 import { HandPicker, People, PhotoButton, PositionPicker, readPhoto } from './rosterParts';
 import { kd, lifeBeats, pct } from './stats';
+import PbStats from './PbStats';
 import type { Match, Player, Team, Tournament, TrackPrefs } from './types';
 import './rosters.css';
 
@@ -546,6 +547,7 @@ function PlayerPage({ p, team, teamPhoto, notes, me, editable, onNotes, onTeam, 
           ) : (
             <p className="muted small">No tracked points with this player yet. Track a match against {team.name} and their numbers show up here.</p>
           )}
+          <PbStats playerId={p.id} />
         </section>
       </div>
     </>

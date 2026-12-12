@@ -217,3 +217,11 @@ select.sc-in { border-style: solid; background: var(--panel-2); }
 /* Add teams from the Library: a compact grid that scrolls on its own, so Add all and Add picked stay in view. */
 .lib-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 6px; max-height: 42vh; overflow-y: auto; margin: 8px 0; }
 .lib-pick .btn { text-align: left; padding: 8px 10px; font-size: 0.92rem; min-height: 0; }
+/* PBLeagues stats on a player page */
+.pbs-wrap { overflow-x: auto; margin-top: 6px; }
+.pbs { width: 100%; border-collapse: collapse; font-size: 14px; }
+.pbs th, .pbs td { padding: 5px 6px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.pbs th:first-child, .pbs td:first-child { text-align: left; white-space: normal; }
+.pbs thead th { font-weight: 600; color: var(--muted, inherit); }
+.pbs-season th { background: var(--panel-2); }
+.ro-sec a { color: inherit; }
