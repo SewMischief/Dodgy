@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { BreakRep, Rep } from './play';
+import PlayIcon from '../components/PlayIcon';
 
 export type Drill = 'off' | 'placing' | 'ready' | 'running' | 'done';
 export type DrillKind = 'shoot' | 'breakout';
@@ -17,6 +18,8 @@ export default function PlayPanel({
   onKind,
   targetCount,
   onStartDrill,
+  onArrange,
+  style,
   onPlace,
   onDonePlacing,
   onCancelDrill,
@@ -39,6 +42,10 @@ export default function PlayPanel({
   onKind: (k: DrillKind) => void;
   targetCount: number;
   onStartDrill: () => void;
+  /** Opens Arrange, to drag the stick and Shoot to new spots. */
+  onArrange?: () => void;
+  /** Where Arrange put the panel. */
+  style?: React.CSSProperties;
   onPlace: () => void;
   onDonePlacing: () => void;
   onCancelDrill: () => void;
@@ -55,9 +62,10 @@ export default function PlayPanel({
   const best = list.length ? Math.min(...list.map((r) => r.secs)) : 0;
   const shown = (all ? list : list.slice(-4)).slice().reverse();
   return (
-    <div className="play-panel">
+    <div className="play-panel" style={style}>
       <div className="play-head">
-        <b>🎮 Play</b>
+        <b className="play-title"><PlayIcon /> Play</b>
+        {onArrange && <button className="btn small arrange-btn" onClick={onArrange}>✥ Arrange</button>}
         <button className="btn small" onClick={onStop}>✕ Stop</button>
       </div>
       <div className="v3-row">
@@ -145,29 +153,57 @@ export default function PlayPanel({
   );
 }
 
-/** Shoot: tap for one paintball, hold to keep firing. Sits on the right, above the 2D/3D switch. */
-export function ShootButton({ onFire }: { onFire: (on: boolean) => void }) {
+/** Shoot: tap for one paintball, hold to keep firing. While held, dragging the finger turns the view, like dragging the field. Sits on the right, above the 2D/3D switch. */
+export function ShootButton({ onFire, onLook, style }: { onFire: (on: boolean) => void; onLook?: (dx: number, dy: number) => void; style?: React.CSSProperties }) {
   const [on, setOn] = useState(false);
+  // The knob follows the finger a little while aiming, like the move stick's knob.
+  const [knob, setKnob] = useState({ x: 0, y: 0 });
+  const last = useRef<{ id: number; x: number; y: number; x0: number; y0: number } | null>(null);
   const set = (v: boolean) => {
     setOn(v);
     onFire(v);
   };
+  const end = () => {
+    last.current = null;
+    setKnob({ x: 0, y: 0 });
+    set(false);
+  };
   return (
     <button
       className={'shoot-btn' + (on ? ' on' : '')}
+      style={style}
+      aria-label="Shoot"
       onPointerDown={(e) => {
         try {
           (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
         } catch {
           /* gone */
         }
+        last.current = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY };
         set(true);
       }}
-      onPointerUp={() => set(false)}
-      onPointerCancel={() => set(false)}
+      onPointerMove={(e) => {
+        const l = last.current;
+        if (!l || l.id !== e.pointerId) return;
+        onLook?.(e.clientX - l.x, e.clientY - l.y);
+        last.current = { ...l, x: e.clientX, y: e.clientY };
+        const dx = e.clientX - l.x0;
+        const dy = e.clientY - l.y0;
+        const k = Math.min(1, 45 / Math.max(1, Math.hypot(dx, dy)));
+        setKnob({ x: dx * k, y: dy * k });
+      }}
+      onPointerUp={end}
+      onPointerCancel={end}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <span>🟡</span>Shoot
+      <span className="shoot-knob" style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }}>
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="7" />
+          <path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5" />
+          <circle cx="12" cy="12" r="1.3" fill="#fff" />
+        </svg>
+      </span>
+      <span className="shoot-label">Shoot · hold and drag to aim</span>
     </button>
   );
 }
