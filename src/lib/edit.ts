@@ -38,14 +38,16 @@ function alignPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean)
 
 /** How far inside a rounded box corner the snap point sits, in feet (about 3 inches). */
 export const CORNER_TUCK = 0.25;
-/** Small cake: where the -y back corner's snap point sits (ft, x then y) from the tucked widest point. */
-const CAKE_BACK_SHIFT: [number, number] = [-0.5, -2 / 12];
-/** Small cake: how far (ft) the back-middle snap point sits behind the middle of corners 1 and 3. */
-const CAKE_MID_BACK = 5 / 12;
-/** Small cake: how far (ft) the back-middle snap point slides along the back toward corner 3. */
-const CAKE_MID_SIDE = 3 / 12;
-/** Small cake: corner 3's snap point nudge (ft, in the cake's own frame). */
-const CAKE_PT3_SHIFT: [number, number] = [-0.81, 0.133];
+/**
+ * Cakes have a front (corner 2) and a back (corners 1 to 3, lined up by its middle). Each cake's snap
+ * points were walked in by Goldy on the zoomed grid (Dec 12), in feet, in the cake's own frame:
+ * pt2 = front corner nudge, pt3 = corner 3 nudge, midSide = back middle slide toward corner 3,
+ * midBack = back middle shift away from the front.
+ */
+const CAKE_FIT: Record<string, { pt2: [number, number]; pt3: [number, number]; midSide: number; midBack: number }> = {
+  cake: { pt2: [-0.5, -2 / 12], pt3: [-0.81, 0.133], midSide: 3 / 12, midBack: 5 / 12 },
+  tallcake: { pt2: [0, 0], pt3: [0, 0], midSide: 0, midBack: 0 },
+};
 
 /**
  * The turn (degrees) that points a cake's front corner (corner 2) straight at the other team (+x):
@@ -53,7 +55,7 @@ const CAKE_PT3_SHIFT: [number, number] = [-0.81, 0.133];
  * back middle on a crossing, corner 2 sits on the same grid line. Null for bunkers without a front.
  */
 export function frontRot(t: BunkerType | undefined): number | null {
-  if (!t || t.id !== 'cake') return null;
+  if (!t || !CAKE_FIT[t.id]) return null;
   const [, , p2, mid] = cornerPoints(t, 'upright', 0);
   return normRot((-Math.atan2(p2[1] - mid[1], p2[0] - mid[0]) * 180) / Math.PI);
 }
@@ -86,26 +88,23 @@ function cornerPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean
       if (f.pts[i + 1] > f.pts[left + 1]) left = i;
       if (f.pts[i + 1] < f.pts[right + 1]) right = i;
     }
+    const fit = CAKE_FIT[t.id];
     local = [tip, left, right].map((i) => {
       const x = f.pts[i], y = f.pts[i + 1];
       const n = Math.hypot(x, y) || 1;
-      // Goldy's walk-in (Dec 12): the -y back corner sits 6 in further back and 2 in further out.
-      const [bx, by] = i === right && t.id === 'cake' ? CAKE_BACK_SHIFT : [0, 0];
+      const [bx, by] = fit && i === right ? fit.pt2 : [0, 0];
       return [x - (x / n) * CORNER_TUCK + bx, y - (y / n) * CORNER_TUCK + by] as [number, number];
     });
-    if (t.id === 'cake') {
-      // Goldy (Dec 12): the small cake also lines up by the middle of its back (between corners 1 and 3).
-      // Goldy's walk-in: the back middle also slides 3 in along the back, toward corner 3.
+    if (fit) {
+      // The back middle: halfway between corners 1 and 3, slid along the back, then pushed back.
       const ex = local[1][0] - local[0][0], ey = local[1][1] - local[0][1], en = Math.hypot(ex, ey) || 1;
       const mid: [number, number] = [
-        (local[0][0] + local[1][0]) / 2 + (ex / en) * CAKE_MID_SIDE,
-        (local[0][1] + local[1][1]) / 2 + (ey / en) * CAKE_MID_SIDE,
+        (local[0][0] + local[1][0]) / 2 + (ex / en) * fit.midSide,
+        (local[0][1] + local[1][1]) / 2 + (ey / en) * fit.midSide,
       ];
-      // Goldy's walk-in: the back middle sits 5 in further back, along the front-to-back line.
       const ax = mid[0] - local[2][0], ay = mid[1] - local[2][1], an = Math.hypot(ax, ay) || 1;
-      local.push([mid[0] + (ax / an) * CAKE_MID_BACK, mid[1] + (ay / an) * CAKE_MID_BACK]);
-      // Goldy's walk-in for corner 3 (bunker 4 in left and 9 in down under the dot, front facing right).
-      local[1] = [local[1][0] + CAKE_PT3_SHIFT[0], local[1][1] + CAKE_PT3_SHIFT[1]];
+      local.push([mid[0] + (ax / an) * fit.midBack, mid[1] + (ay / an) * fit.midBack]);
+      local[1] = [local[1][0] + fit.pt3[0], local[1][1] + fit.pt3[1]];
     }
   }
   const a = (rot * Math.PI) / 180;
