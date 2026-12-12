@@ -26,7 +26,7 @@ import { disposePlayBody, makePlayBody, makeViewMarker, type PlayBody, type Play
 import PlayPanel, { ShootButton, type Drill, type DrillKind } from '../sandbox/PlayPanel';
 import { BALL_SPEED, DRAG, FIRE_RATE, GRAVITY, SPRINT_PUSH, aimElevation, stickSpeed, LANE_RAYS, MAX_TARGETS, TARGET_H, TARGET_R, bunkerAt, bunkerLabel, castLanes, inBunker, loadBreakReps, loadReps, loadTargets, outlines, rayDist, saveBreakReps, saveReps, saveTargets, startBox, type BreakRep, type Rep, type Target } from '../sandbox/play';
 import ShoePrints from './ShoePrints';
-import MiniFrame from './MiniFrame';
+import MiniFrame, { miniOn as miniStartsOn, setMiniOn as keepMiniOn } from './MiniFrame';
 import PlayIcon from './PlayIcon';
 import ArrangeControls, { loadSpots, saveSpots, type ControlSpots } from '../sandbox/ArrangeControls';
 
@@ -86,9 +86,9 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   const at = (p: { x: number; y: number } | undefined, off = 0): React.CSSProperties | undefined =>
     playing && p ? { left: p.x - off, top: p.y - off, right: 'auto', bottom: 'auto' } : undefined;
   // The minimap can be turned off completely (kept on this device).
-  const [miniOn, setMiniOn] = useState(() => localStorage.getItem('dodgy.minimapOn') !== '0');
+  const [miniOn, setMiniOn] = useState(miniStartsOn);
   const toggleMini = () => {
-    localStorage.setItem('dodgy.minimapOn', miniOn ? '0' : '1');
+    keepMiniOn(!miniOn);
     setMiniOn(!miniOn);
   };
   const [shadows, setShadows] = useState(look.shadows || settings.shadows || !!settings.sun);

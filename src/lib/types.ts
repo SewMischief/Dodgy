@@ -166,6 +166,8 @@ export type ViewStyle = 'standard' | 'linen' | 'lodge' | 'blaze' | 'clear';
 export interface Settings {
   /** Who is using this iPad, for the small tag on team notes. */
   me?: NoteAuthor;
+  /** The name on this device's profile page (stays on the device). */
+  myName?: string;
   /** Online mode: team notes sync by themselves over the internet. */
   online?: boolean;
   /** The team code everyone types in to share team notes online. */
