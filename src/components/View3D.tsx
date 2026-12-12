@@ -24,11 +24,12 @@ import HomeButton from './HomeButton';
 import { click, primeSound, setSoundOn, soundOn } from '../sandbox/sound';
 import { disposePlayBody, makePlayBody, makeViewMarker, type PlayBody, type PlayPose } from '../sandbox/marker3d';
 import PlayPanel, { ShootButton, type Drill, type DrillKind } from '../sandbox/PlayPanel';
-import { BALL_SPEED, DRAG, FIRE_RATE, GRAVITY, SPRINT_PUSH, aimElevation, stickSpeed, LANE_RAYS, MAX_TARGETS, TARGET_H, TARGET_R, bunkerAt, bunkerLabel, castLanes, inBunker, loadBreakReps, loadReps, loadTargets, outlines, rayDist, saveBreakReps, saveReps, saveTargets, startBox, type BreakRep, type Rep, type Target } from '../sandbox/play';
+import { BALL_SPEED, DRAG, FIRE_RATE, GRAVITY, SPRINT_PUSH, aimElevation, stickSpeed, LANE_RAYS, MAX_TARGETS, TARGET_R, TARGET_Y, bunkerAt, bunkerLabel, castLanes, inBunker, loadBreakReps, loadReps, loadTargets, outlines, rayDist, saveBreakReps, saveReps, saveTargets, startBox, type BreakRep, type Rep, type Target } from '../sandbox/play';
 import ShoePrints from './ShoePrints';
 import MiniFrame, { miniOn as miniStartsOn, setMiniOn as keepMiniOn } from './MiniFrame';
 import PlayIcon from './PlayIcon';
 import ArrangeControls, { loadSpots, saveSpots, type ControlSpots } from '../sandbox/ArrangeControls';
+import { targetKit } from '../sandbox/target3d';
 
 interface Props {
   layout: Layout;
@@ -559,14 +560,11 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     let routeLine: THREE.Line | null = null;
     let routePts: number[] | null = null;
     const routeMat = new THREE.LineBasicMaterial({ color: 0x5cb8ff, depthTest: false, transparent: true });
-    // Shooting drill targets: person-sized orange posts that tip over when hit.
-    const targetGeo = new THREE.CylinderGeometry(TARGET_R, TARGET_R, TARGET_H, 14);
-    targetGeo.translate(0, TARGET_H / 2, 0);
-    const targetMat = new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.6 });
-    const downMat = new THREE.MeshStandardMaterial({ color: 0x8a8a8a, roughness: 0.8 });
-    const ringGeo = new THREE.TorusGeometry(TARGET_R * 1.02, 0.12, 6, 20);
-    const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const targetMeshes: Array<{ m: THREE.Mesh; up: boolean; x: number; y: number }> = [];
+    // Shooting drill targets: Kenney's big target as a flat picture that turns to face you; it tips over when hit.
+    const kit = targetKit(() => {
+      dirtyRef.current = true;
+    });
+    const targetMeshes: Array<{ m: THREE.Group; up: boolean; x: number; y: number }> = [];
     const clearTargets = () => {
       for (const t of targetMeshes) world.scene.remove(t.m);
       targetMeshes.length = 0;
@@ -575,14 +573,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       clearTargets();
       clearSplats();
       for (const t of list) {
-        const m = new THREE.Mesh(targetGeo, targetMat);
-        // Two white bands so it reads as a target from far away.
-        for (const h of [TARGET_H * 0.45, TARGET_H * 0.75]) {
-          const r = new THREE.Mesh(ringGeo, ringMat);
-          r.rotation.x = Math.PI / 2;
-          r.position.y = h;
-          m.add(r);
-        }
+        const m = kit.make();
         m.position.set(t.x - FIELD_LENGTH / 2, 0, t.y - FIELD_WIDTH / 2);
         world.scene.add(m);
         targetMeshes.push({ m, up: true, x: t.x, y: t.y });
@@ -637,7 +628,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       if (d && d.kind === 'shoot' && d.phase === 'running') d.shots++;
       click();
       aimCaster.setFromCamera(new THREE.Vector2(0, 0), camera);
-      const hit = aimCaster.intersectObjects([...world.pickables, ...targetMeshes.map((t) => t.m)], false)[0];
+      const hit = aimCaster.intersectObjects([...world.pickables, ...targetMeshes.map((t) => kit.faceOf(t.m))], false)[0];
       // Aiming at the sky (nothing under the crosshair): the ball goes exactly where the crosshair points, no lob.
       let skyward = false;
       if (hit) aimAt.copy(hit.point);
@@ -685,11 +676,11 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     };
     const knock = (t: (typeof targetMeshes)[number]) => {
       t.up = false;
-      t.m.material = downMat;
-      // Tip over, away from the shooter.
+      kit.down(t.m);
+      // Tip over backward, away from the shooter, so it lands face up.
       t.m.rotation.order = 'YXZ';
-      t.m.rotation.y = Math.atan2(t.x - P.x, t.y - P.y);
-      t.m.rotation.x = Math.PI / 2;
+      t.m.rotation.y = Math.atan2(P.x - t.x, P.y - t.y);
+      t.m.rotation.x = -Math.PI / 2;
       shadowDirtyRef.current = true;
       physTargets();
       const d = P.drill;
@@ -741,7 +732,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
             splat(p);
           } else if (fx < -30 || fx > FIELD_LENGTH + 30 || fy < -30 || fy > FIELD_WIDTH + 30) b.life = 0;
           for (const t of targetMeshes) {
-            if (t.up && p.y < TARGET_H && Math.hypot(fx - t.x, fy - t.y) < TARGET_R + 0.14) {
+            if (t.up && Math.abs(p.y - TARGET_Y) < TARGET_R && Math.hypot(fx - t.x, fy - t.y) < TARGET_R + 0.14) {
               b.life = 0;
               knock(t);
             }
@@ -774,7 +765,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       P.y = q.z + FIELD_WIDTH / 2;
       P.camSnap = true;
     };
-    const physTargets = () => phys?.setTargets(targetMeshes.map((t) => ({ x: t.x - FIELD_LENGTH / 2, z: t.y - FIELD_WIDTH / 2, up: t.up })), TARGET_R, TARGET_H);
+    const physTargets = () => phys?.setTargets(targetMeshes.map((t) => ({ x: t.x - FIELD_LENGTH / 2, z: t.y - FIELD_WIDTH / 2, up: t.up })), TARGET_R, TARGET_Y);
     playApi.current = {
       attach: (mod) => {
         if (phys) return;
@@ -957,7 +948,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       const PD = play.current;
       if (PD.on && targetMeshes.length && drags.size === 0 && !(PD.drill && PD.drill.phase === 'running')) {
         aim(e);
-        const th = gray.intersectObjects(targetMeshes.map((t) => t.m), true)[0];
+        const th = gray.intersectObjects(targetMeshes.map((t) => kit.faceOf(t.m)), false)[0];
         if (th) {
           let o: THREE.Object3D | null = th.object;
           while (o && !targetMeshes.some((t) => t.m === o)) o = o.parent;
@@ -1367,6 +1358,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         lastDraw = now;
         lastCam = [cam.x, cam.y, cam.z, r.x, r.y, r.z, camera.fov];
         updateMarker();
+        for (const t of targetMeshes) if (t.up) kit.face(t.m, cam);
         renderer.render(world.scene, camera);
         drawMini();
       }
@@ -1561,8 +1553,9 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       routeMat.dispose();
       clearTargets();
       for (const b of balls) world.scene.remove(b.m);
-      for (const x of [targetGeo, ringGeo, ballGeo]) x.dispose();
-      for (const x of [targetMat, downMat, ringMat, ballMat]) x.dispose();
+      kit.dispose();
+      ballGeo.dispose();
+      ballMat.dispose();
       play.current.on = false;
       sceneRef.current = null;
       world.dispose();

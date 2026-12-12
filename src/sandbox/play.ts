@@ -70,9 +70,9 @@ export const DRAG = 0.0063;
 /** Shots per second while Shoot is held. */
 export const FIRE_RATE = 8;
 export const MAX_TARGETS = 3;
-/** A target is a person-sized post: this radius and height, in feet. */
+/** A target is a round face 2 ft across (this radius), its center this high, in feet. */
 export const TARGET_R = 1;
-export const TARGET_H = 5.5;
+export const TARGET_Y = 4;
 /** Number of rays for the lanes fan. More is smoother but slower; 180 is plenty on an iPad. */
 export const LANE_RAYS = 180;
 
