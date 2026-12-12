@@ -1,5 +1,5 @@
 import type { BunkerType, Layout, Orientation, PlacedBunker, Settings } from './types';
-import { footprint, footprintRadius, startRot, tiltShape, wedgeBox } from './library';
+import { DEFAULT_LIBRARY, footprint, footprintRadius, startRot, tiltShape, wedgeBox } from './library';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
 import { newId } from './store';
 
@@ -41,6 +41,20 @@ export const CORNER_TUCK = 0.25;
 /** Small cake: where the -y back corner's snap point sits (ft, x then y) from the tucked widest point. */
 const CAKE_BACK_SHIFT: [number, number] = [-0.5, -2 / 12];
 
+/**
+ * The turn (degrees) that points a cake's front corner (corner 2) straight at the other team (+x),
+ * with its flat back (corners 1 to 3) square to the grid. Null for bunkers without a front.
+ */
+export function frontRot(t: BunkerType | undefined): number | null {
+  if (!t || t.id !== 'cake') return null;
+  const [p1, p3, p2] = cornerPoints(t, 'upright', 0);
+  // The back edge's normal, on the front corner's side.
+  let nx = -(p3[1] - p1[1]);
+  let ny = p3[0] - p1[0];
+  if (nx * (p2[0] - p1[0]) + ny * (p2[1] - p1[1]) < 0) { nx = -nx; ny = -ny; }
+  return normRot((-Math.atan2(ny, nx) * 180) / Math.PI);
+}
+
 /** Shapes whose 3D-file outline is a rounded box: their corners are the corners of that box. */
 const BOXY = new Set(['box', 'wall', 'giantwedge', 'wing', 'pyramid', 'startbase']);
 
@@ -76,6 +90,8 @@ function cornerPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean
       const [bx, by] = i === right && t.id === 'cake' ? CAKE_BACK_SHIFT : [0, 0];
       return [x - (x / n) * CORNER_TUCK + bx, y - (y / n) * CORNER_TUCK + by] as [number, number];
     });
+    // Goldy (Dec 12): the small cake also lines up by the middle of its back (between corners 1 and 3).
+    if (t.id === 'cake') local.push([(local[0][0] + local[1][0]) / 2, (local[0][1] + local[1][1]) / 2]);
   }
   const a = (rot * Math.PI) / 180;
   const c = Math.cos(a);
@@ -162,7 +178,9 @@ export function isOnCenterLine(x: number): boolean {
 export function makeBunker(type: BunkerType, x: number, y: number, settings: Settings): PlacedBunker[] {
   let px = x;
   let py = y;
-  const rot = startRot(type);
+  const front = frontRot(type);
+  // A bunker with a front faces the other team: +x on our half, -x past the 50.
+  const rot = front === null ? startRot(type) : normRot(front + (x > CENTER_X ? 180 : 0));
   if (settings.snap) [px, py] = magnetSnap(px, py, type, type.orientations[0], rot, false, settings.snapStep);
   [px, py] = clampToField(px, py);
   const a: PlacedBunker = { id: newId(), typeId: type.id, x: px, y: py, rot, orientation: type.orientations[0] };
@@ -284,6 +302,8 @@ function angleGap(a: number, b: number): number {
 export interface TurnRule {
   /** Hard step in degrees, or 0 for a free turn. */
   step: number;
+  /** Where the hard steps start, so a bunker with a front keeps its back square to the grid. */
+  base: number;
   /** Angles a free turn settles on when close (15 degree lines for snake beams, set beams' angles). */
   stops: number[];
 }
@@ -294,19 +314,22 @@ export interface TurnRule {
  */
 export function turnRule(typeId: string, snap: boolean, bunkers: PlacedBunker[], selfId?: string): TurnRule {
   const set = setAngleStops(bunkers, typeId, selfId);
-  if (FREE_TURN.has(typeId)) return { step: 0, stops: snap ? [...set, ...everyStep(15)] : set };
-  return snap ? { step: 30, stops: [] } : { step: 0, stops: set };
+  if (FREE_TURN.has(typeId)) return { step: 0, base: 0, stops: snap ? [...set, ...everyStep(15)] : set };
+  const front = frontRot(DEFAULT_LIBRARY.find((t) => t.id === typeId));
+  const flip = bunkers.find((b) => b.id === selfId)?.flip;
+  const base = front === null ? 0 : normRot(flip ? 180 - front : front) % 30;
+  return snap ? { step: 30, base, stops: [] } : { step: 0, base: 0, stops: set };
 }
 
-function everyStep(step: number): number[] {
+export function everyStep(step: number, base = 0): number[] {
   const out: number[] = [];
-  for (let a = 0; a < 360; a += step) out.push(a);
+  for (let a = base; a < 360; a += step) out.push(a);
   return out;
 }
 
 /** Where a turn lands under a rule. */
 export function turnTo(raw: number, rule: TurnRule): number {
-  if (rule.step) return normRot(Math.round(raw / rule.step) * rule.step);
+  if (rule.step) return normRot(Math.round((raw - rule.base) / rule.step) * rule.step + rule.base);
   let best = raw;
   let gap = STOP_PULL;
   for (const s of rule.stops) {
@@ -320,7 +343,7 @@ export function turnTo(raw: number, rule: TurnRule): number {
 /** The next stop clockwise (dir 1) or counter-clockwise (dir -1) for the arrow buttons. */
 export function nextStop(rot: number, dir: 1 | -1, rule: TurnRule): number {
   const r = normRot(rot);
-  const all = [...rule.stops, ...everyStep(rule.step || 15)];
+  const all = [...rule.stops, ...everyStep(rule.step || 15, rule.step ? rule.base : 0)];
   let best = Infinity;
   let pick = r;
   for (const s of all) {

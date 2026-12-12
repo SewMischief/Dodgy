@@ -9,7 +9,7 @@ import type { Backdrop, BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Setti
 import { LAYERS, layerInfo, layerShown, marksOf, shows } from '../lib/marks';
 import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
 import { DRAW_SCALE, palette, footprint, wedgeBox, tiltShape, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, slopeBand, typeById } from '../lib/library';
-import { alignedCrossings, clampToField, magnetSnap, normRot, touchNeighbor, turnRule, turnTo } from '../lib/edit';
+import { alignedCrossings, clampToField, everyStep, magnetSnap, normRot, touchNeighbor, turnRule, turnTo } from '../lib/edit';
 import { drawTurnHandle, hitTurnHandle, turnHandle } from './turnHandle';
 
 Konva.hitOnDragEnabled = true;
@@ -65,7 +65,6 @@ interface Props {
 }
 
 const MARGIN = 7; // feet of space around the field
-const ROT_SNAPS = Array.from({ length: 12 }, (_, i) => i * 30);
 const NO_SNAPS: number[] = [];
 /** Hold the turn handle this long without moving, then drag to move the whole bunker (Goldy). */
 const HOLD_MS = 300;
@@ -92,6 +91,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
     const b = selected?.kind === 'bunker' ? layout.bunkers.find((x) => x.id === selected.id) : undefined;
     return turnRule(b?.typeId ?? '', settings.snap, layout.bunkers, b?.id);
   }, [selected, layout.bunkers, settings.snap]);
+  const rotSnaps = useMemo(() => (selTurn.step ? everyStep(selTurn.step, selTurn.base) : NO_SNAPS), [selTurn]);
   const wrapRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
   const trRef = useRef<Konva.Transformer>(null);
@@ -562,7 +562,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
             resizeEnabled={false}
             rotateEnabled
             enabledAnchors={NO_ANCHORS}
-            rotationSnaps={selTurn.step === 30 ? ROT_SNAPS : NO_SNAPS}
+            rotationSnaps={rotSnaps}
             anchorStyleFunc={styleAnchor}
             rotateLineVisible={false}
             rotationSnapTolerance={7.5}
