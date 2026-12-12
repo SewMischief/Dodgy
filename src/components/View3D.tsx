@@ -23,10 +23,14 @@ import { newId } from '../lib/store';
 import HomeButton from './HomeButton';
 import { click, primeSound, setSoundOn, soundOn } from '../sandbox/sound';
 import { disposePlayBody, makePlayBody, makeViewMarker, type PlayBody, type PlayPose } from '../sandbox/marker3d';
-import PlayPanel, { ShootButton, type Drill, type DrillKind } from '../sandbox/PlayPanel';
+import PlayPanel, { ShootButton, type Drill, type DrillKind, type OppRound } from '../sandbox/PlayPanel';
 import NippleStick from '../sandbox/NippleStick';
 import { CAM_SMOOTH, loadControlStyle, saveControlStyle, type ControlStyle } from '../sandbox/controls';
-import { BALL_SPEED, DRAG, FIRE_RATE, GRAVITY, SPRINT_PUSH, aimElevation, stickSpeed, LANE_RAYS, MAX_TARGETS, TARGET_R, TARGET_Y_MAX, TARGET_Y_MIN, loadTargetHeight, saveTargetHeight, bunkerAt, bunkerLabel, castLanes, inBunker, loadBreakReps, loadReps, loadTargets, outlines, rayDist, saveBreakReps, saveReps, saveTargets, startBox, type BreakRep, type Rep, type Target } from '../sandbox/play';
+import { BALL_SPEED, DRAG, GRAVITY, SPREAD, aimElevation, gauss, hitBody, type Capsule } from '../sandbox/shot';
+import { aimTurn, diveLift, newMove, speedOf, startDive, startSlide, stepMove } from '../sandbox/move';
+import type { Avatar, AvatarKit } from '../sandbox/avatar';
+import type { Opponents } from '../sandbox/opponents';
+import { FIRE_RATE, SPRINT_PUSH, stickSpeed, LANE_RAYS, MAX_TARGETS, TARGET_R, TARGET_Y_MAX, TARGET_Y_MIN, loadTargetHeight, saveTargetHeight, bunkerAt, bunkerLabel, castLanes, inBunker, loadBreakReps, loadReps, loadTargets, outlines, rayDist, saveBreakReps, saveReps, saveTargets, startBox, type BreakRep, type Rep, type Target } from '../sandbox/play';
 import ShoePrints from './ShoePrints';
 import MiniFrame, { miniOn as miniStartsOn, setMiniOn as keepMiniOn } from './MiniFrame';
 import PlayIcon from './PlayIcon';
@@ -65,7 +69,13 @@ const BASE_FOV = 70;
 /** Pinch zoom reaches 10x, about triple a normal camera zoom. */
 const MAX_ZOOM = 10;
 // Full push on the stick crosses the whole 150 ft field in 4 seconds; a small push creeps.
+
 const SPEED = FIELD_LENGTH / 4;
+/** Shots aimed past this far (feet from the eye) lose the arc that lands them on the crosshair, a bit at a time. */
+const SHOT_FADE_START = 120;
+/** How long after running a crouch tap still slides (or a flick down still dives), in ms. */
+const FAST_WINDOW = 600;
+const SHOT_FADE_END = 180;
 
 export default function View3D({ layout, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, review = false, build = false, onReview, onNote, noteCount = 0, sandbox = false }: Props) {
   const marksRef = useRef<Mark[]>([]);
@@ -176,6 +186,10 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   const [targets, setTargets] = useState<Target[]>(() => (sandbox ? loadTargets(layout.id) : []));
   const [targetH, setTargetH] = useState(() => loadTargetHeight(layout.id));
   const clockRef = useRef<HTMLDivElement>(null);
+  // Opponents (A3): a round against computer players, switched on in the Play card.
+  const [opp, setOpp] = useState<OppRound>({ phase: 'off', count: 3, left: 0, note: '' });
+  const setOppLive = useRef(setOpp);
+  const oppClockRef = useRef<HTMLDivElement>(null);
   const play = useRef({
     on: false,
     x: 0,
@@ -187,9 +201,12 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     sprintShown: false,
     speedNow: 0,
     stride: 0,
-    /** Running velocity, feet per second (world x and z). It eases up and down for a smooth start and stop. */
-    vx: 0,
-    vz: 0,
+    /** Running velocity (feet per second, world x and z) and any slide or dive in progress. See sandbox/move.ts. */
+    mv: newMove(),
+    /** The last time you were really running, and which way: a crouch tap or a flick down soon after slides or dives. */
+    fastVx: 0,
+    fastVz: 0,
+    fastAt: -1e9,
     /** Smoothed camera spot (Behind view). */
     camX: 0,
     camZ: 0,
@@ -220,6 +237,9 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   });
   const playApi = useRef({
     attach: (_mod: typeof import('../sandbox/physics')) => {},
+    attachAvatar: (_kit: import('../sandbox/avatar').AvatarKit) => {},
+    startOpps: (_mod: typeof import('../sandbox/opponents'), _count: number): boolean => false,
+    stopOpps: () => {},
     attachCam: (_mod: typeof import('../sandbox/smoothCam')) => {},
     enter: () => {},
     exit: () => {},
@@ -260,18 +280,44 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   const startPlay = async () => {
     if (person.shown) toggleFigure();
     if (birdsEye) toggleBirdsEye();
-    // The physics engine (Rapier) loads only now, the first time you play.
+    // The physics engine (Rapier) and the animated player load only now, the first time you play, side by side.
     setBusy('Getting the game ready…');
-    try {
-      const [mod] = await Promise.all([import('../sandbox/physics'), styleRef.current === 'smooth' && loadSmoothCam()]);
-      await mod.loadPhysics();
-      playApi.current.attach(mod);
-    } catch {
-      // Still playable without it: the older, simpler bumping (or the classic camera) is used.
-    }
+    await Promise.all([
+      (async () => {
+        const [mod] = await Promise.all([import('../sandbox/physics'), styleRef.current === 'smooth' && loadSmoothCam()]);
+        await mod.loadPhysics();
+        playApi.current.attach(mod);
+      })().catch(() => {
+        // Still playable without it: the older, simpler bumping (or the classic camera) is used.
+      }),
+      (async () => {
+        const mod = await import('../sandbox/avatar');
+        playApi.current.attachAvatar(await mod.loadAvatars());
+      })().catch(() => {
+        // Still playable without it: the simple figure is used.
+      }),
+    ]);
     setBusy('');
     playApi.current.enter();
     setPlaying(true);
+  };
+  /** Starts a round against `count` computer opponents. Their code loads only now, the first time. */
+  const startOpponents = async (count: number) => {
+    cancelDrill();
+    setOpp({ phase: 'loading', count, left: 0, note: '' });
+    try {
+      const mod = await import('../sandbox/opponents');
+      if (playApi.current.startOpps(mod, count)) return;
+    } catch {
+      /* couldn't load: fall through */
+    }
+    setOpp({ phase: 'off', count, left: 0, note: '' });
+    setBusy('Opponents need the player model, which didn’t load');
+    setTimeout(() => setBusy(''), 2600);
+  };
+  const stopOpponents = () => {
+    playApi.current.stopOpps();
+    setOpp((o) => ({ ...o, phase: 'off', left: 0, note: '' }));
   };
   // camera-controls loads only for the smooth style (about 10.5 KB zipped).
   const loadSmoothCam = () => import('../sandbox/smoothCam').then((m) => playApi.current.attachCam(m));
@@ -283,6 +329,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     play.current.camSnap = true;
   };
   const stopPlay = () => {
+    stopOpponents();
     playApi.current.exit();
     setPlaying(false);
     setDrill('off');
@@ -301,6 +348,11 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     }
     play.current.lanesDirty = true;
     playApi.current.refresh();
+  };
+  /** A slide ends crouched and a dive ends prone (sandbox/move.ts). */
+  const poseFromMove = useRef<(p: PlayPose) => void>(() => {});
+  poseFromMove.current = (p) => {
+    if (play.current.pose !== p) setPlayPose(p);
   };
   const setPlayCrouch = (on: boolean) => setPlayPose(on ? 'crouch' : 'stand');
   const toggleLean = (dir: -1 | 1) => {
@@ -548,6 +600,12 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     // Only the Sandbox can play, so only the Sandbox builds the player.
     const bodies: Record<PlayPose, PlayBody> | null = sandbox ? { stand: makePlayBody(h, 'stand'), crouch: makePlayBody(h, 'crouch'), prone: makePlayBody(h, 'prone') } : null;
     for (const b of bodies ? Object.values(bodies) : []) world.scene.add(b.group);
+    // The animated player (sandbox/avatar.ts) takes over from the simple figure once its model has loaded.
+    let avatar: Avatar | null = null;
+    let avatarKit: AvatarKit | null = null;
+    let opps: Opponents | null = null;
+    /** The opponents round: when it started, and whether it's over. */
+    const round = { on: false, t0: 0, over: false, shown: '' };
     // Through your eyes, the marker sits in the lower right of the view.
     const viewMarker = sandbox ? makeViewMarker() : null;
     if (viewMarker) {
@@ -628,7 +686,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     const tailMat = new THREE.MeshBasicMaterial({ color: 0xffe680, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide });
     const UP = new THREE.Vector3(0, 1, 0);
     const back = new THREE.Vector3();
-    const balls: Array<{ m: THREE.Mesh; tail: THREE.Mesh; v: THREE.Vector3; life: number }> = [];
+    const balls: Array<{ m: THREE.Mesh; tail: THREE.Mesh; v: THREE.Vector3; life: number; mine: boolean }> = [];
     // Paint splats where balls break, cleared each rep.
     const splatGeo = new THREE.SphereGeometry(0.35, 10, 6);
     const splatMat = new THREE.MeshBasicMaterial({ color: 0xffc400 });
@@ -667,8 +725,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       // Aiming at the sky (nothing under the crosshair): the ball goes exactly where the crosshair points, no lob.
       let skyward = false;
       if (hit) aimAt.copy(hit.point);
-      else if (!aimCaster.ray.intersectPlane(groundY0, aimAt) || aimAt.distanceTo(aimCaster.ray.origin) > 260) {
-        aimAt.copy(aimCaster.ray.origin).addScaledVector(aimCaster.ray.direction, 260);
+      else if (!aimCaster.ray.intersectPlane(groundY0, aimAt) || aimAt.distanceTo(aimCaster.ray.origin) > SHOT_FADE_END) {
+        aimAt.copy(aimCaster.ray.origin).addScaledVector(aimCaster.ray.direction, SHOT_FADE_END);
         skyward = true;
       }
       // Out of the marker's barrel, aimed a little up so the arc lands where the crosshair points.
@@ -677,6 +735,9 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       if (viewMarker && P.view === 'eyes') {
         camera.updateMatrixWorld(true);
         viewMarker.muzzle.getWorldPosition(gun);
+      } else if (avatar) {
+        avatar.group.updateMatrixWorld(true);
+        avatar.muzzle.getWorldPosition(gun);
       } else if (body) {
         body.group.updateMatrixWorld(true);
         body.muzzle.getWorldPosition(gun);
@@ -686,28 +747,68 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       let elev = line;
       if (flat <= 0.5) elev = -Math.PI / 2;
       else if (!skyward) {
-        // Near: arc up so the ball lands on the crosshair. Far (160 to 260 ft): fade that arc out bit by bit,
-        // so the ball's angle never jumps as the crosshair slides up past the far end into the sky.
+        // Near: arc up so the ball lands on the crosshair. Far (SHOT_FADE_START to SHOT_FADE_END ft, about the most a paintball
+        // can reach): fade that arc out bit by bit, so the ball's angle never jumps as the crosshair slides up into the sky.
         const arc = aimElevation(flat, aimAt.y - gun.y) - line;
-        const fade = Math.min(1, Math.max(0, (260 - aimAt.distanceTo(aimCaster.ray.origin)) / 100));
-        elev = line + Math.min(arc, 0.2) * fade;
+        const fade = Math.min(1, Math.max(0, (SHOT_FADE_END - aimAt.distanceTo(aimCaster.ray.origin)) / (SHOT_FADE_END - SHOT_FADE_START)));
+        elev = line + Math.min(arc, 0.5) * fade;
       }
-      const az = Math.atan2(aimAt.z - gun.z, aimAt.x - gun.x);
+      let az = Math.atan2(aimAt.z - gun.z, aimAt.x - gun.x);
+      // Spread: no two balls leave quite the same way (about 1 ft across at 50 ft).
+      elev += gauss() * SPREAD;
+      az += gauss() * SPREAD;
       const dir = new THREE.Vector3(Math.cos(elev) * Math.cos(az), Math.sin(elev), Math.cos(elev) * Math.sin(az));
+      launch(gun, dir, true);
+    };
+    /** Sends one ball from `gun` along `dir` (a unit vector). Yours, or an opponent's. */
+    const launch = (gun: THREE.Vector3, dir: THREE.Vector3, mine: boolean) => {
       let b = balls.find((x) => x.life <= 0);
       if (!b) {
-        if (balls.length >= 40) return;
+        if (balls.length >= 60) return;
         const tail = new THREE.Mesh(tailGeo, tailMat);
-        b = { m: new THREE.Mesh(ballGeo, ballMat), tail, v: new THREE.Vector3(), life: 0 };
+        b = { m: new THREE.Mesh(ballGeo, ballMat), tail, v: new THREE.Vector3(), life: 0, mine };
         b.m.add(tail);
         balls.push(b);
         world.scene.add(b.m);
       }
+      b.mine = mine;
       b.m.position.copy(gun);
       b.v.copy(dir).multiplyScalar(BALL_SPEED);
-      b.life = 2.5;
+      b.life = 4;
       b.m.visible = true;
       b.tail.scale.setScalar(0.3); // the tail grows in over the first few feet
+    };
+    /** Your body for an opponent's ball (scene feet): standing or crouched upright, or lying along where you face. */
+    const myBody = (): Capsule => {
+      const x = peek.x - FIELD_LENGTH / 2;
+      const z = peek.y - FIELD_WIDTH / 2;
+      if (P.pose === 'prone') {
+        const fx = -Math.sin(state.current.yaw);
+        const fz = -Math.cos(state.current.yaw);
+        return { ax: x - fx * 2.4, ay: 0.55, az: z - fz * 2.4, bx: x + fx * 2.6, by: 0.55, bz: z + fz * 2.6, r: 0.6 };
+      }
+      const top = (P.pose === 'crouch' ? 3.6 : h - 0.3) + (P.mv.act === 'dive' ? diveLift(P.mv.t) : 0);
+      return { ax: x, ay: 0.6, az: z, bx: x, by: P.mv.act === 'slide' ? 2 : top, bz: z, r: 0.85 };
+    };
+    /** You got hit: the round is lost. */
+    const playerHit = () => {
+      if (!round.on || round.over) return;
+      round.over = true;
+      avatar?.hit();
+      const secs = (performance.now() - round.t0) / 1000;
+      const left = opps?.left() ?? 0;
+      const total = opps?.total() ?? 0;
+      setOppLive.current((o) => ({ ...o, phase: 'lost', left, note: `You're hit · ${total - left} of ${total} out · ${secs.toFixed(1)} s` }));
+    };
+    /** You hit opponent i. */
+    const oppHit = (i: number) => {
+      if (!opps || !round.on || round.over) return;
+      const left = opps.knock(i);
+      if (left === 0) {
+        round.over = true;
+        const secs = (performance.now() - round.t0) / 1000;
+        setOppLive.current((o) => ({ ...o, phase: 'won', left: 0, note: `You won · all ${opps!.total()} out in ${secs.toFixed(1)} s` }));
+      } else setOppLive.current((o) => ({ ...o, left }));
     };
     /**
      * Every hit spins the target around once, to its next rainbow color; hits during a spin don't count. The first hit counts it as down.
@@ -745,6 +846,40 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           b.m.position.addScaledVector(b.v, h);
           b.life -= h;
           const p = b.m.position;
+          // People first: the ball hits a body if it gets there before any bunker.
+          if (round.on && !round.over) {
+            const bunkerFrac = phys ? (() => {
+              segDir.subVectors(p, prevPt);
+              const len = segDir.length();
+              const r = len > 1e-6 ? phys!.cast(prevPt, segDir.clone().divideScalar(len), len) : null;
+              return r ? r.dist / len : 2;
+            })() : 2;
+            let who = -2;
+            let at = bunkerFrac;
+            if (b.mine && opps) {
+              for (const o of opps.bodies()) {
+                const f = hitBody(prevPt.x, prevPt.y, prevPt.z, p.x, p.y, p.z, o.c);
+                if (f >= 0 && f < at) {
+                  at = f;
+                  who = o.i;
+                }
+              }
+            } else if (!b.mine) {
+              const f = hitBody(prevPt.x, prevPt.y, prevPt.z, p.x, p.y, p.z, myBody());
+              if (f >= 0 && f < at) {
+                at = f;
+                who = -1;
+              }
+            }
+            if (who > -2) {
+              p.lerpVectors(prevPt, p, at);
+              b.life = 0;
+              splat(p);
+              if (who === -1) playerHit();
+              else oppHit(who);
+              continue;
+            }
+          }
           if (phys) {
             // Real shapes: check the little stretch the ball just flew for a bunker, net, or target.
             segDir.subVectors(p, prevPt);
@@ -792,7 +927,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       return any;
     };
     const showBodies = () => {
-      if (bodies) for (const [k, b] of Object.entries(bodies)) b.group.visible = P.on && P.view === 'behind' && P.pose === k;
+      if (bodies) for (const [k, b] of Object.entries(bodies)) b.group.visible = !avatar && P.on && P.view === 'behind' && P.pose === k;
+      if (avatar) avatar.group.visible = P.on && P.view === 'behind';
       if (viewMarker) viewMarker.group.visible = P.on && P.view === 'eyes';
       fan.visible = P.on && P.lanes;
     };
@@ -819,6 +955,45 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         phys = mod.makePhysics(world.pickables as THREE.Mesh[], boxes, { x: state.current.pos.x, z: state.current.pos.z }, P.pose);
         physTargets();
       },
+      startOpps: (mod, count) => {
+        if (!avatarKit) return false;
+        P.drill = null;
+        standTargets([]);
+        clearSplats();
+        playApi.current.toStart();
+        opps ??= mod.makeOpponents({
+          scene: world.scene,
+          kit: avatarKit,
+          heightFt: h,
+          shapes,
+          solids: playSolids,
+          fire: (from, dir) => launch(from, dir, false),
+          boxDepth: sbDepth,
+          player: () => ({ x: peek.x, y: peek.y, chest: P.pose === 'prone' ? 0.6 : P.pose === 'crouch' ? 3 : h * 0.72, speed: speedOf(P.mv) }),
+        });
+        const n = opps.start(count, P.x);
+        round.on = true;
+        round.over = false;
+        round.t0 = performance.now();
+        round.shown = '';
+        setOppLive.current((o) => ({ ...o, phase: 'playing', count, left: n, note: '' }));
+        dirtyRef.current = true;
+        return true;
+      },
+      stopOpps: () => {
+        opps?.clear();
+        round.on = false;
+        round.over = false;
+        dirtyRef.current = true;
+      },
+      attachAvatar: (kit) => {
+        avatarKit = kit;
+        if (avatar || !sandbox) return;
+        avatar = kit.make(h, 0x2f7de1);
+        world.scene.add(avatar.group);
+        showBodies();
+        dirtyRef.current = true;
+      },
       sync: syncPhys,
       setPose: (p) => {
         phys?.setPose(p);
@@ -827,7 +1002,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       enter: () => {
         const s = state.current;
         P.on = true;
-        P.vx = P.vz = 0;
+        P.mv = newMove();
         P.x = Math.max(1, Math.min(FIELD_LENGTH - 1, s.pos.x + FIELD_LENGTH / 2));
         P.y = Math.max(1, Math.min(FIELD_WIDTH - 1, s.pos.z + FIELD_WIDTH / 2));
         [P.x, P.y] = pushOut(P.x, P.y, 0, playSolids, 1.2);
@@ -841,6 +1016,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         const s = state.current;
         P.on = false;
         P.drill = null;
+        opps?.clear();
+        round.on = false;
         P.pose = 'stand';
         P.lean = 0;
         P.leanNow = 0;
@@ -862,7 +1039,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         const sb = startBox(P.x, sbDepth);
         P.x = sb.x;
         P.y = sb.y;
-        P.vx = P.vz = 0;
+        P.mv = newMove();
         syncPhys();
         state.current.yaw = sb.yaw;
         state.current.pitch = -0.12;
@@ -937,7 +1114,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     ro.observe(host);
 
     // Look around by dragging anywhere on the view.
-    const drags = new Map<number, { x: number; y: number }>();
+    const drags = new Map<number, { x: number; y: number; t?: number }>();
     const el = renderer.domElement;
     // Grab the player figure: drag to move, hold to change pose.
     const gray = new THREE.Raycaster();
@@ -1091,9 +1268,16 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         drags.set(e.pointerId, { x: e.clientX, y: e.clientY });
         return;
       }
-      s.yaw -= ((e.clientX - p.x) * 0.005) / s.zoom;
-      s.pitch = Math.max(-1.45, Math.min(1.45, s.pitch - ((e.clientY - p.y) * 0.005) / s.zoom));
-      drags.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (play.current.on) {
+        // Play: slow drags turn finely, quick swipes turn further (sandbox/move.ts aimTurn).
+        const ms = Math.max(4, e.timeStamp - (p.t ?? e.timeStamp - 16));
+        s.yaw -= aimTurn(e.clientX - p.x, ((e.clientX - p.x) / ms) * 1000) / s.zoom;
+        s.pitch = Math.max(-1.45, Math.min(1.45, s.pitch - aimTurn(e.clientY - p.y, ((e.clientY - p.y) / ms) * 1000) / s.zoom));
+      } else {
+        s.yaw -= ((e.clientX - p.x) * 0.005) / s.zoom;
+        s.pitch = Math.max(-1.45, Math.min(1.45, s.pitch - ((e.clientY - p.y) * 0.005) / s.zoom));
+      }
+      drags.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.timeStamp });
     };
     const up = (e: PointerEvent) => {
       if (targetGrab && targetGrab.id === e.pointerId) {
@@ -1200,41 +1384,39 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           wantX = ((fx * my + rx * mx) / n) * speed;
           wantZ = ((fz * my + rz * mx) / n) * speed;
         }
-        {
-          const dvx = wantX - P.vx;
-          const dvz = wantZ - P.vz;
-          const dv = Math.hypot(dvx, dvz);
-          // Speeding up: about a third of a second to full run. Slowing down: about a fifth.
-          const rate = (Math.hypot(wantX, wantZ) > Math.hypot(P.vx, P.vz) ? 48 : 75) * dt;
-          if (dv <= rate) {
-            P.vx = wantX;
-            P.vz = wantZ;
-          } else {
-            P.vx += (dvx / dv) * rate;
-            P.vz += (dvz / dv) * rate;
-          }
-        }
-        if (Math.hypot(P.vx, P.vz) > 0.02 && dt > 0) {
+        // Momentum, slides, and dives (sandbox/move.ts). The stick only steers a slide or dive a little.
+        const ended = stepMove(P.mv, wantX, wantZ, P.mv.act === 'move' ? 0 : Math.max(-1, Math.min(1, mx)), dt);
+        if (ended) poseFromMove.current(ended);
+        const mvNow = P.mv;
+        if (speedOf(mvNow) > 0.02 && dt > 0) {
           if (phys) {
-            const mv = phys.move(P.vx * dt, P.vz * dt);
+            const mv = phys.move(mvNow.vx * dt, mvNow.vz * dt);
             P.x += mv.x;
             P.y += mv.z;
             // Bumping a bunker takes the speed out in that direction (no sticky push).
-            P.vx = mv.x / dt;
-            P.vz = mv.z / dt;
+            mvNow.vx = mv.x / dt;
+            mvNow.vz = mv.z / dt;
           } else {
-            let [nx, ny] = pushOut(P.x + P.vx * dt, P.y + P.vz * dt, 0, playSolids, 1.2);
+            let [nx, ny] = pushOut(P.x + mvNow.vx * dt, P.y + mvNow.vz * dt, 0, playSolids, 1.2);
             nx = Math.max(0.8, Math.min(FIELD_LENGTH - 0.8, nx));
             ny = Math.max(0.8, Math.min(FIELD_WIDTH - 0.8, ny));
-            P.vx = (nx - P.x) / dt;
-            P.vz = (ny - P.y) / dt;
+            mvNow.vx = (nx - P.x) / dt;
+            mvNow.vz = (ny - P.y) / dt;
             P.x = nx;
             P.y = ny;
           }
           P.lanesDirty = true;
+          // Remember your top speed of the last moment (going the way the stick pushes), for a slide or dive just after.
+          const sp = speedOf(mvNow);
+          if (mvNow.act === 'move' && sp > 6 && (push === 0 || wantX * mvNow.vx + wantZ * mvNow.vz > 0) && (now - P.fastAt > FAST_WINDOW || sp >= Math.hypot(P.fastVx, P.fastVz))) {
+            P.fastVx = mvNow.vx;
+            P.fastVz = mvNow.vz;
+            P.fastAt = now;
+          }
         } else {
-          P.vx = P.vz = 0;
+          mvNow.vx = mvNow.vz = 0;
         }
+        if (phys && P.pose === 'prone') phys.face(s.yaw);
         if (push > 0) {
           if (d && d.kind === 'breakout' && d.phase === 'ready' && Math.hypot(P.x - d.sx, P.y - d.sy) > 1) {
             d.phase = 'running';
@@ -1263,6 +1445,16 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           fireRef.current();
         }
         if (stepBalls(dt)) dirtyRef.current = true;
+        if (opps && round.on) {
+          if (!round.over && opps.update(dt)) dirtyRef.current = true;
+          if (!round.over) {
+            const txt = `${opps.left()} left · ${((now - round.t0) / 1000).toFixed(1)} s`;
+            if (txt !== round.shown && oppClockRef.current) {
+              round.shown = txt;
+              oppClockRef.current.textContent = txt;
+            }
+          }
+        }
         // Hit targets spin once in a quarter second (so up to 4 counted hits a second), changing color as they turn.
         for (const t of targetMeshes)
           if (t.spin > 0) {
@@ -1294,14 +1486,20 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         }
         peek.x = P.x + rx * leanFt;
         peek.y = P.y + rz * leanFt;
-        const body = bodies?.[P.pose];
+        P.speedNow = speedOf(P.mv);
+        const body = avatar ? null : bodies?.[P.pose];
+        if (avatar && P.view === 'behind') {
+          avatar.group.position.set(P.x - FIELD_LENGTH / 2, P.mv.act === 'dive' ? diveLift(P.mv.t) : 0, P.y - FIELD_WIDTH / 2);
+          avatar.group.rotation.y = s.yaw;
+          const lean = Math.asin(Math.max(-0.7, Math.min(0.7, leanFt / Math.max(1.5, eyeH - 3))));
+          if (avatar.update(dt, { speed: P.speedNow, pose: P.pose, act: P.mv.act, actT: P.mv.t, pitch: s.pitch, lean })) dirtyRef.current = true;
+        }
         if (body) {
           body.group.position.set(P.x - FIELD_LENGTH / 2, 0, P.y - FIELD_WIDTH / 2);
           body.group.rotation.y = s.yaw + Math.PI / 2;
           // Lean bends at the waist: the legs stay planted and the upper body tips sideways (positive = toward the right).
           body.upper.rotation.x = Math.asin(Math.max(-0.7, Math.min(0.7, leanFt / Math.max(1.5, eyeH - body.waist))));
           // A little running bounce, and a forward lean that grows with speed.
-          P.speedNow = Math.hypot(P.vx, P.vz);
           if (P.speedNow > 0.3) {
             P.stride += dt * (4 + P.speedNow * 0.45);
             body.group.position.y = P.pose === 'prone' ? 0 : Math.abs(Math.sin(P.stride * Math.PI)) * Math.min(0.25, P.speedNow * 0.015);
@@ -1313,7 +1511,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         }
         if (P.view === 'eyes') {
           s.pos.set(peek.x - FIELD_LENGTH / 2, 0, peek.y - FIELD_WIDTH / 2);
-          s.eye = s.eyeTarget = eyeH - Math.abs(leanFt) * 0.15;
+          s.eyeTarget = eyeH - Math.abs(leanFt) * 0.15 + (P.mv.act === 'dive' ? diveLift(P.mv.t) : 0);
           s.roll = -leanFt * 0.1;
         } else {
           // Behind and above the player (over the leaning shoulder); pulled in when a bunker is in the way.
@@ -1340,7 +1538,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
             if (Math.abs(cx - P.camX) + Math.abs(cz - P.camZ) > 0.01) dirtyRef.current = true;
           }
           s.pos.set(P.camX, 0, P.camZ);
-          s.eye = s.eyeTarget = eyeH + (P.pose === 'prone' ? 3.5 : 2.5);
+          s.eyeTarget = eyeH + (P.pose === 'prone' ? 3.5 : 2.5);
           s.roll = 0;
         }
       } else if (mx || my) {
@@ -1384,7 +1582,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         camera.updateProjectionMatrix();
       }
       // Height changes glide rather than jump.
-      if (Math.abs(s.eyeTarget - s.eye) > 0.01) s.eye += (s.eyeTarget - s.eye) * Math.min(1, dt * 7);
+      // (Quicker in Play, so dropping to a crouch or prone feels snappy but never pops.)
+      if (Math.abs(s.eyeTarget - s.eye) > 0.01) s.eye += (s.eyeTarget - s.eye) * Math.min(1, dt * (play.current.on ? 14 : 7));
       else s.eye = s.eyeTarget;
       if (s.birdsEye) {
         // Straight above the field, looking down, the length of the field across the screen.
@@ -1542,7 +1741,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       if (PP.on) {
         if (PP.drill) return;
         [PP.x, PP.y] = pushOut(Math.max(1, Math.min(FIELD_LENGTH - 1, fx)), Math.max(1, Math.min(FIELD_WIDTH - 1, fy)), 0, playSolids, 1.2);
-        PP.vx = PP.vz = 0;
+        PP.mv = newMove();
         syncPhys();
         PP.lanesDirty = true;
         dirtyRef.current = true;
@@ -1600,6 +1799,13 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       }
       phys?.dispose();
       phys = null;
+      opps?.clear();
+      opps = null;
+      if (avatar) {
+        world.scene.remove(avatar.group);
+        avatar.dispose();
+        avatar = null;
+      }
       smoothCam?.dispose();
       smoothCam = null;
       if (viewMarker) {
@@ -1763,10 +1969,22 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     else if (dur < 320 && dy > 0.45 && dy > Math.abs(dx) * 1.2) to = 'prone';
     else if (dur < 320 && -dy > 0.45 && -dy > Math.abs(dx) * 1.2 && pose !== 'stand') to = 'stand';
     if (!to) return;
+    const P = play.current;
+    if (P.mv.act !== 'move') return;
+    // Running: a crouch tap becomes a baseball slide, and a flick down becomes a dive, carrying your speed.
+    const fresh = performance.now() - P.fastAt < FAST_WINDOW;
+    if (fresh && pose === 'stand' && to === 'crouch' && startSlide(P.mv, P.fastVx, P.fastVz)) {
+      setPlayPose('crouch');
+      return;
+    }
+    if (fresh && pose !== 'prone' && to === 'prone' && startDive(P.mv, P.fastVx, P.fastVz)) {
+      setPlayPose('prone');
+      return;
+    }
     // A tap or flick isn't a step: put the player back where they were.
     play.current.x = g.px;
     play.current.y = g.py;
-    play.current.vx = play.current.vz = 0;
+    play.current.mv = newMove();
     playApi.current.sync();
     play.current.lanesDirty = true;
     setPlayPose(to);
@@ -1879,6 +2097,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       ) : (
         <HeightWheel value={eye} height={person.height} onChange={changeEye} onFlick={flickEye} />
       )}
+      {playing && opp.phase === 'playing' && <div ref={oppClockRef} className="drill-clock running" />}
       {playing && drill !== 'off' && drill !== 'placing' && (
         <div key={drill} ref={clockRef} className={'drill-clock ' + drill}>
           {drill === 'ready' ? (drillKind === 'shoot' ? 'Shoot to go' : 'Push to go') : drill === 'done' ? lastSecs : ''}
@@ -1891,11 +2110,11 @@ export default function View3D({ layout, library, start, settings, onSettings, o
             if (on) primeSound();
             play.current.firing = on;
           }}
-          onLook={(dx, dy) => {
-            // Same feel as dragging the field: turn left/right and tilt up/down.
+          onLook={(dx, dy, ms) => {
+            // Same feel as dragging the field: turn left/right and tilt up/down, finer when slow.
             const s = state.current;
-            s.yaw -= (dx * 0.005) / s.zoom;
-            s.pitch = Math.max(-1.45, Math.min(1.45, s.pitch - (dy * 0.005) / s.zoom));
+            s.yaw -= aimTurn(dx, (dx / ms) * 1000) / s.zoom;
+            s.pitch = Math.max(-1.45, Math.min(1.45, s.pitch - aimTurn(dy, (dy / ms) * 1000) / s.zoom));
           }}
         />
       )}
@@ -1934,6 +2153,10 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           onDeleteRep={deleteRep}
           onStop={stopPlay}
           onArrange={() => setArranging(true)}
+          opp={opp}
+          onOppCount={(n) => setOpp((o) => ({ ...o, count: n }))}
+          onOpp={() => void startOpponents(opp.count)}
+          onOppEnd={stopOpponents}
         />
       )}
       {playing && arranging && <ArrangeControls spots={spots} onChange={setSpots} onDone={() => setArranging(false)} />}
