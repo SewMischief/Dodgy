@@ -2,7 +2,7 @@ import { useId } from 'react';
 
 /** Game controller icons for Play, drawn in the same line style as the other icons. Goldy picks one; PLAY_ICON is the one in use. */
 export type PlayIconStyle = 'pad' | 'solid' | 'retro' | 'arcade';
-export const PLAY_ICON: PlayIconStyle = 'pad';
+export const PLAY_ICON: PlayIconStyle = 'solid';
 
 const BODY = 'M7 6.5h10a5 5 0 0 1 4.9 4.1l1 5.4a2.7 2.7 0 0 1-4.7 2.2L15.8 15.8H8.2l-2.4 2.4a2.7 2.7 0 0 1-4.7-2.2l1-5.4A5 5 0 0 1 7 6.5z';
 
