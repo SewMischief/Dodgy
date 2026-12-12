@@ -21,6 +21,8 @@ const winPct = (w: number, pts: number) => (pts ? Math.round((w / pts) * 100) + 
 
 export default function PbStats({ playerId }: { playerId: string }) {
   const [data, setData] = useState<Data | null>(null);
+  /** Seasons tapped open. The newest one starts open; the rest fold into their year row. */
+  const [open, setOpen] = useState<Set<string> | null>(null);
   useEffect(() => {
     let live = true;
     void load().then((d) => live && setData(d));
@@ -57,17 +59,27 @@ export default function PbStats({ playerId }: { playerId: string }) {
             </tr>
           </thead>
           <tbody>
-            {[...seasons].map(([year, list]) => {
+            {[...seasons].map(([year, list], i) => {
               const t = list.reduce((a, r) => [a[0] + r[3], a[1] + r[4], a[2] + r[5], a[3] + r[6]], [0, 0, 0, 0]);
+              const isOpen = open ? open.has(year) : i === 0;
+              const toggle = () => {
+                const next = new Set(open ?? [...seasons.keys()].slice(0, 1));
+                if (isOpen) next.delete(year);
+                else next.add(year);
+                setOpen(next);
+              };
               return [
-                <tr key={year} className="pbs-season">
-                  <th>{year}</th>
+                <tr key={year} className="pbs-season" onClick={toggle} aria-expanded={isOpen}>
+                  <th>
+                    <span className="pbs-chev">{isOpen ? '▾' : '▸'}</span> {year}
+                    {!isOpen && <span className="muted small"> · {list.length} event{list.length === 1 ? '' : 's'}</span>}
+                  </th>
                   <th>{t[0]}</th>
                   <th>{t[1]}–{t[2]}–{t[3]}</th>
                   <th>{pm(t[1] - t[2])}</th>
                   <th>{winPct(t[1], t[0])}</th>
                 </tr>,
-                ...list.map((r) => {
+                ...(isOpen ? list : []).map((r) => {
                   const [name, , league] = data.events[r[0]] ?? ['Event ' + r[0], ''];
                   const team = data.teams[r[1]];
                   return (
