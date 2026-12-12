@@ -1305,8 +1305,9 @@ html.phone input, html.phone textarea, html.phone select { font-size: 25px; }
 }
 .arrange-ring {
   /* A plain blue glow outline on each control that can move (Goldy): static, no animation. */
-  position: absolute; border-radius: 50%; border: 10px solid #8fd2ff;
-  box-shadow: 0 0 0 5px #5cb8ff, 0 0 24px 12px #5cb8ffee, 0 0 56px 26px #5cb8ffaa, 0 0 100px 44px #5cb8ff4d, inset 0 0 34px 10px #5cb8ffaa;
+  position: absolute; border-radius: 50%; border: none;
+  /* Soft all the way out: no hard ring, just a bold glow that fades. */
+  box-shadow: 0 0 18px 6px #8fd2ffee, 0 0 46px 18px #5cb8ffbb, 0 0 90px 36px #5cb8ff66, 0 0 140px 56px #5cb8ff26, inset 0 0 40px 14px #5cb8ffaa;
   display: grid; place-items: center; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none;
 }
 .arrange-ring span { background: #0b1d2aee; color: #fff; font: 800 13px var(--font, system-ui); padding: 4px 9px; border-radius: 10px; white-space: nowrap; }
