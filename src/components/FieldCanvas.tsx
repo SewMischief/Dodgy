@@ -762,14 +762,17 @@ const SightShadows = memo(function SightShadows({ bunkers, library, viewer }: { 
       else quads.push(q);
     }
   }
-  // High contrast in every theme (Goldy): what the player can see is lightly brightened, and what they can't goes much darker.
+  // Clear contrast in every theme (Goldy) without hiding the bunkers: on dark fields what the player can see is lightly
+  // brightened; hidden ground is darker, a little less so on the light field.
+  const f = look.field2d;
+  const light = (parseInt(f.slice(1, 3), 16) * 0.3 + parseInt(f.slice(3, 5), 16) * 0.59 + parseInt(f.slice(5, 7), 16) * 0.11) / 255 > 0.6;
   return (
     <>
-    <Rect x={0} y={0} width={FIELD_LENGTH} height={FIELD_WIDTH} fill="#ffffff" opacity={0.16} listening={false} />
+    {!light && <Rect x={0} y={0} width={FIELD_LENGTH} height={FIELD_WIDTH} fill="#ffffff" opacity={0.12} listening={false} />}
     <Shape
       listening={false}
       fill="#000000"
-      opacity={0.66}
+      opacity={light ? 0.34 : 0.5}
       sceneFunc={(ctx, shape) => {
         ctx.beginPath();
         for (const q of quads) {
