@@ -1,5 +1,23 @@
 import { useState } from 'react';
+import FloatCard from '../components/FloatCard';
 import type { BreakRep, Rep } from './play';
+
+/** Small line icons (Lucide style) for the Play card. */
+const svg = (d: string) => (
+  <svg className="pc-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={d} />
+  </svg>
+);
+const IC = {
+  play: svg('M7 4l13 8-13 8z'),
+  stop: svg('M18 6 6 18M6 6l12 12'),
+  lanes: svg('M12 20 4 6M12 20 20 6M12 20V4'),
+  sound: svg('M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14'),
+  mute: svg('M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6'),
+  target: svg('M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10M12 11.5v1'),
+  run: svg('M14 2.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3M6 20l4-6 3 2 2 4M8 11l3-3 4 2 3 3'),
+  timer: svg('M12 5a8 8 0 1 0 0 16 8 8 0 1 0 0-16M12 9v4l2 2M10 2h4'),
+};
 
 export type Drill = 'off' | 'placing' | 'ready' | 'running' | 'done';
 export type DrillKind = 'shoot' | 'breakout';
@@ -54,31 +72,48 @@ export default function PlayPanel({
   const list: Array<Rep | BreakRep> = kind === 'shoot' ? reps : breakReps;
   const best = list.length ? Math.min(...list.map((r) => r.secs)) : 0;
   const shown = (all ? list : list.slice(-4)).slice().reverse();
+  const chipNote =
+    drill === 'placing'
+      ? `Targets ${targetCount} of 3`
+      : drill === 'ready'
+        ? 'Ready'
+        : drill === 'running'
+          ? 'Go!'
+          : list.length
+            ? `Best ${best.toFixed(2)} s`
+            : '';
+  const chip = (
+    <>
+      <span className="fc-ic">{IC.play}</span>
+      <span className="fc-name">Play</span>
+      {chipNote && <span className="pc-note">{chipNote}</span>}
+    </>
+  );
   return (
+    <FloatCard id="play" title="Play" chip={chip} start={{ open: true, fx: 0, fy: 0 }} zoneClass="z-3d z-play" className="play-card">
     <div className="play-panel">
-      <div className="play-head">
-        <b>🎮 Play</b>
-        <button className="btn small" onClick={onStop}>✕ Stop</button>
-      </div>
-      <div className="v3-row">
-        <button className={'btn seg small' + (view === 'behind' ? ' on' : '')} onClick={() => onView('behind')}>Behind</button>
-        <button className={'btn seg small' + (view === 'eyes' ? ' on' : '')} onClick={() => onView('eyes')}>Eyes</button>
-        <button className={'btn toggle small lanes-btn' + (lanes ? ' on' : '')} onClick={onLanes}>
-          <span className="dot" />
-          Lanes from here
+      <div className="v3-row pc-top">
+        <span className="pc-seg">
+          <button className={'pc-s' + (view === 'behind' ? ' on' : '')} onClick={() => onView('behind')}>Behind</button>
+          <button className={'pc-s' + (view === 'eyes' ? ' on' : '')} onClick={() => onView('eyes')}>Eyes</button>
+        </span>
+        <button className={'pc-ib lanes-btn' + (lanes ? ' on' : '')} onClick={onLanes} aria-pressed={lanes} aria-label="Lanes from here" title="Lanes from here">
+          {IC.lanes}
         </button>
-        <button className={'btn toggle small sound-btn' + (sound ? ' on' : '')} onClick={onSound} aria-pressed={sound}>
-          <span className="dot" />
-          {sound ? '🔊 Sound' : '🔇 Muted'}
+        <button className={'pc-ib sound-btn' + (sound ? ' on' : '')} onClick={onSound} aria-pressed={sound} aria-label={sound ? 'Sound on' : 'Muted'} title={sound ? 'Sound on' : 'Muted'}>
+          {sound ? IC.sound : IC.mute}
+        </button>
+        <button className="pc-ib pc-stop" onClick={onStop} aria-label="Stop playing" title="Stop playing">
+          {IC.stop}
         </button>
       </div>
       {drill === 'off' && (
         <>
-          <div className="v3-row drill-pick">
-            <button className={'btn seg small' + (kind === 'shoot' ? ' on' : '')} onClick={() => onKind('shoot')}>🎯 Shooting</button>
-            <button className={'btn seg small' + (kind === 'breakout' ? ' on' : '')} onClick={() => onKind('breakout')}>🏃 Breakout</button>
-          </div>
-          <button className="btn primary drill-btn" onClick={onStartDrill}>⏱ Start {kind === 'shoot' ? 'shooting' : 'breakout'} drill</button>
+          <span className="pc-seg pc-wide drill-pick">
+            <button className={'pc-s' + (kind === 'shoot' ? ' on' : '')} onClick={() => onKind('shoot')}>{IC.target} Shooting</button>
+            <button className={'pc-s' + (kind === 'breakout' ? ' on' : '')} onClick={() => onKind('breakout')}>{IC.run} Breakout</button>
+          </span>
+          <button className="pc-go drill-btn" onClick={onStartDrill}>{IC.timer} Start {kind === 'shoot' ? 'shooting' : 'breakout'} drill</button>
         </>
       )}
       {drill === 'placing' && (
@@ -113,7 +148,7 @@ export default function PlayPanel({
       )}
       {drill === 'done' && (
         <div className="v3-row">
-          <button className="btn primary drill-btn" onClick={onStartDrill}>↺ Next rep</button>
+          <button className="pc-go" onClick={onStartDrill}>{IC.timer} Next rep</button>
           <button className="btn small" onClick={onCancelDrill}>Done</button>
         </div>
       )}
@@ -142,6 +177,7 @@ export default function PlayPanel({
         </div>
       )}
     </div>
+    </FloatCard>
   );
 }
 
