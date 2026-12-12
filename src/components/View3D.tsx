@@ -269,7 +269,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     playApi.current.enter();
     setPlaying(true);
   };
-  // camera-controls loads only for the smooth style (about 12 KB zipped).
+  // camera-controls loads only for the smooth style (about 10.5 KB zipped).
   const loadSmoothCam = () => import('../sandbox/smoothCam').then((m) => playApi.current.attachCam(m));
   const chooseControls = (c: ControlStyle) => {
     saveControlStyle(c);
