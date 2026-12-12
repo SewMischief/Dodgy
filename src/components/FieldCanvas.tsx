@@ -1204,7 +1204,8 @@ function DirectionMark({ t, b, fill, cap, stroke, strokeWidth }: { t: BunkerType
   const band = slopeBand(t, b.orientation, b.over);
   if (band) return <WedgeTilt t={t} b={b} band={band} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />;
   if (t.shape === 'cylinder' && b.orientation === 'lying') return <CanTube t={t} b={b} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />;
-  if (tiltShape(t, b.orientation)) {
+  // The mini wall gets the same slight 3D tilt as the blocks (Goldy, Dec 12), keeping its own outline and snap corners.
+  if (tiltShape(t, b.orientation) || t.shape === 'wall') {
     // A plain block: the whole top is flat at its height.
     const f = footprint(t, b.orientation);
     let x0 = Infinity, x1 = -Infinity;
