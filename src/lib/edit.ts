@@ -42,6 +42,8 @@ export const CORNER_TUCK = 0.25;
 const CAKE_BACK_SHIFT: [number, number] = [-0.5, -2 / 12];
 /** Small cake: how far (ft) the back-middle snap point sits behind the middle of corners 1 and 3. */
 const CAKE_MID_BACK = 5 / 12;
+/** Small cake: how far (ft) the back-middle snap point slides along the back toward corner 3. */
+const CAKE_MID_SIDE = 3 / 12;
 /** Small cake: corner 3's snap point nudge (ft, in the cake's own frame). */
 const CAKE_PT3_SHIFT: [number, number] = [-0.81, 0.133];
 
@@ -93,7 +95,12 @@ function cornerPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean
     });
     if (t.id === 'cake') {
       // Goldy (Dec 12): the small cake also lines up by the middle of its back (between corners 1 and 3).
-      const mid: [number, number] = [(local[0][0] + local[1][0]) / 2, (local[0][1] + local[1][1]) / 2];
+      // Goldy's walk-in: the back middle also slides 3 in along the back, toward corner 3.
+      const ex = local[1][0] - local[0][0], ey = local[1][1] - local[0][1], en = Math.hypot(ex, ey) || 1;
+      const mid: [number, number] = [
+        (local[0][0] + local[1][0]) / 2 + (ex / en) * CAKE_MID_SIDE,
+        (local[0][1] + local[1][1]) / 2 + (ey / en) * CAKE_MID_SIDE,
+      ];
       // Goldy's walk-in: the back middle sits 5 in further back, along the front-to-back line.
       const ax = mid[0] - local[2][0], ay = mid[1] - local[2][1], an = Math.hypot(ax, ay) || 1;
       local.push([mid[0] + (ax / an) * CAKE_MID_BACK, mid[1] + (ay / an) * CAKE_MID_BACK]);
