@@ -1,13 +1,13 @@
 import type { Bracket, Team, Tournament } from './types';
 import { loadTournaments, saveTournament } from './store';
 import { loadLayout, saveLayout } from '../lib/store';
-import type { Layout } from '../lib/types';
+import type { Layout, PlacedBunker } from '../lib/types';
 
 /**
  * Test case: the 2026 NXL World Cup, Pro X-Ball (Nov 11-15, 2026), filled in from the public
  * PBLeagues event (event 9322): the 24 Pro rosters as checked in, the five prelim brackets, and the
  * Sunday rounds. PBLeagues shows no jersey numbers or positions, so those are left blank. The 2026
- * field layout isn't drawn yet, so it gets its own empty layout that holds the tournament details.
+ * field layout is traced from the NXL map (10 ft grid), so bunker spots are close but not exact.
  */
 
 type Raw = { key: string; name: string; home: string; coaches: string[]; players: string[]; staff: string[]; ours?: boolean };
@@ -77,7 +77,7 @@ const ordinal = (n: number) => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 
 
 export function worldCup2026Notes(): string {
   const lines = [
-    'Pro X-Ball, 24 teams, 5 prelim brackets (from PBLeagues event 9322). Field layout not drawn yet.',
+    'Pro X-Ball, 24 teams, 5 prelim brackets (from PBLeagues event 9322). ' + LAYOUT_NOTE,
     'Champion: Edmonton Impact. Final: Edmonton Impact 8, Red Legion 2.',
     '',
     'Places: ' + PLACES.map((k, i) => `${ordinal(i + 1)} ${nameOf(k)}`).join(', ') + '.',
@@ -118,7 +118,45 @@ export function worldCup2026Tournament(): Tournament {
   return { id: WC26_TOUR_ID, name: 'World Cup 2026', division: 'Pro X-Ball', layoutId: WC26_LAYOUT_ID, teams, brackets, createdAt: now, updatedAt: now };
 }
 
-function emptyLayout(): Layout {
+/**
+ * One half of the 2026 World Cup field, traced from the NXL map (Dec 12): [type, x, y, rot, orientation].
+ * The other half is its mirror across the 50; bunkers on the 50 (x = 75) aren't mirrored.
+ */
+const HALF: Array<[string, number, number, number, PlacedBunker['orientation']?]> = [
+  // Dorito side
+  ['dorito', 25, 23, 0], ['babydorito', 38, 18.5, 270], ['dorito', 50, 14, 270], ['dorito', 66, 14, 270],
+  ['maya', 51, 29, 0], ['maya', 32, 50, 0], ['can', 12, 35, 0], ['can', 60, 47.5, 0], ['pin', 72, 50, 0],
+  // Back of the field
+  ['brick', 12, 60, 90, 'upright'], ['temple', 12, 81, 0], ['temple', 22, 97.5, 0],
+  // Middle and the angled snake beams
+  ['miniwall', 40.5, 70, 90], ['giantwedge', 59.5, 75.5, 0, 'upright'],
+  ['snake', 44, 77.5, 56], ['snake', 50, 86.5, 56], ['wedge', 55, 92, 0, 'lying'], ['snake', 64.5, 95, 33], ['miniwall', 69.5, 101, 90],
+  // Snake side
+  ['snake', 30, 99.5, 0], ['snake', 40, 99.5, 0], ['brick', 38.5, 103, 90, 'upright'], ['clover', 54, 103.5, 0],
+  // On the 50
+  ['pin', 75, 28, 0], ['giantbrick', 75, 42, 90], ['giantbrick', 75, 67, 90], ['pin', 75, 88, 0], ['snake', 75, 99.5, 0],
+];
+
+const LAYOUT_NOTE = 'Field layout traced from the NXL map, so bunker spots are close but not exact.';
+
+export function wc26Bunkers(): PlacedBunker[] {
+  const bunkers: PlacedBunker[] = [];
+  let i = 0;
+  for (const [typeId, x, y, rot, o] of HALF) {
+    const orientation = o ?? 'upright';
+    const a = 'wc26b' + i++;
+    if (Math.abs(x - 75) < 1) {
+      bunkers.push({ id: a, typeId, x, y, rot, orientation });
+      continue;
+    }
+    const b = 'wc26b' + i++;
+    bunkers.push({ id: a, typeId, x, y, rot, orientation, twinId: b });
+    bunkers.push({ id: b, typeId, x: 150 - x, y, rot: (540 - rot) % 360, orientation, flip: true, twinId: a });
+  }
+  return bunkers;
+}
+
+function newLayout(): Layout {
   const now = Date.now();
   return {
     id: WC26_LAYOUT_ID,
@@ -126,15 +164,23 @@ function emptyLayout(): Layout {
     createdAt: now,
     updatedAt: now,
     savedAt: now,
-    bunkers: [],
+    bunkers: wc26Bunkers(),
     zones: [],
     event: { name: 'NXL World Cup', place: 'Kissimmee, FL', start: '2026-11-11', end: '2026-11-15', notes: worldCup2026Notes() },
   };
 }
 
+/** Fills in the World Cup 2026 layout on devices that got the empty one. A layout someone already drew on is left alone. */
+export async function fillWorldCup2026Layout(): Promise<void> {
+  const l = await loadLayout(WC26_LAYOUT_ID);
+  if (!l || l.bunkers.length) return;
+  const notes = l.event?.notes?.replace('Field layout not drawn yet.', LAYOUT_NOTE);
+  await saveLayout({ ...l, bunkers: wc26Bunkers(), event: l.event ? { ...l.event, notes } : l.event, updatedAt: Date.now() });
+}
+
 /** Adds the filled-in 2026 World Cup tournament and its (not yet drawn) layout, once. */
 export async function seedWorldCup2026(): Promise<void> {
-  if (!(await loadLayout(WC26_LAYOUT_ID))) await saveLayout(emptyLayout());
+  if (!(await loadLayout(WC26_LAYOUT_ID))) await saveLayout(newLayout());
   const tours = await loadTournaments();
   if (!tours.some((t) => t.id === WC26_TOUR_ID)) await saveTournament(worldCup2026Tournament());
 }
