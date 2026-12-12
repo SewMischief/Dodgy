@@ -1,0 +1,5 @@
+player.glb: the Play player and its moves.
+Made from Quaternius "Universal Animation Library" 1 and 2 (free Standard versions), CC0 1.0 (public domain).
+https://quaternius.com - https://opengameart.org/content/universal-animation-library-2
+Kept: idle, walk, jog, sprint, crouch, crouch walk, aim up/level/down, hit, slide in/slide/slide out, lie (shown face down for prone).
+Fingers, scale, and most position tracks were dropped and the file is meshopt-compressed to keep it small (about 220 KB).

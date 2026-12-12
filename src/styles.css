@@ -962,6 +962,16 @@ html .v3-top .guide-q { font-size: 26px; }
 .pc-note { font: 600 13px var(--font, system-ui); color: var(--muted); font-variant-numeric: tabular-nums; }
 .play-note { display: grid; gap: 6px; font-size: 14px; line-height: 1.35; }
 .play-note .btn { justify-self: start; }
+.pc-opp { display: flex; gap: 6px; align-items: stretch; }
+.pc-opp .pc-s { min-width: 36px; padding: 0 8px; }
+.pc-opp .opp-btn { flex: 1; min-height: 40px; font-size: 14px; }
+.opp-result { font-size: 15px; }
+.opp-result.won { color: #2f9e44; }
+.opp-result.lost { color: #d8402f; }
+/* Loading bar for opponents: a slim stripe that slides while their code loads. */
+.pc-load { height: 4px; border-radius: 4px; background: var(--panel-2); overflow: hidden; }
+.pc-load i { display: block; width: 40%; height: 100%; border-radius: 4px; background: var(--text); animation: pc-load 0.9s ease-in-out infinite; }
+@keyframes pc-load { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 .play-reps { display: grid; gap: 4px; border-top: 1px solid var(--line); padding-top: 8px; }
 .play-reps-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 800; color: var(--muted); }
 .play-rep { display: flex; align-items: stretch; border-radius: 10px; background: var(--panel-2); }

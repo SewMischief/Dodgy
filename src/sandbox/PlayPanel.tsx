@@ -18,10 +18,14 @@ const IC = {
   run: svg('M14 2.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3M6 20l4-6 3 2 2 4M8 11l3-3 4 2 3 3'),
   move: svg('M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3'),
   timer: svg('M12 5a8 8 0 1 0 0 16 8 8 0 1 0 0-16M12 9v4l2 2M10 2h4'),
+  users: svg('M9 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 1 0 0-7M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14a6 6 0 0 1 3.5 6'),
 };
 
 export type Drill = 'off' | 'placing' | 'ready' | 'running' | 'done';
 export type DrillKind = 'shoot' | 'breakout';
+/** A round against computer opponents. */
+export type OppRound = { phase: 'off' | 'loading' | 'playing' | 'won' | 'lost'; count: number; left: number; note: string };
+const OPP_COUNTS = [1, 3, 5];
 
 /** The Play panel (Sandbox › Walk › 3D): view, lanes from here, and two drills (shooting and breakout) with their reps. */
 export default function PlayPanel({
@@ -47,6 +51,10 @@ export default function PlayPanel({
   onPickRep,
   onDeleteRep,
   onStop,
+  opp,
+  onOppCount,
+  onOpp,
+  onOppEnd,
 }: {
   view: 'behind' | 'eyes';
   onView: (v: 'behind' | 'eyes') => void;
@@ -71,13 +79,21 @@ export default function PlayPanel({
   onPickRep: (r: BreakRep | null) => void;
   onDeleteRep: (id: string) => void;
   onStop: () => void;
+  opp: OppRound;
+  onOppCount: (n: number) => void;
+  onOpp: () => void;
+  onOppEnd: () => void;
 }) {
   const [all, setAll] = useState(false);
   const list: Array<Rep | BreakRep> = kind === 'shoot' ? reps : breakReps;
   const best = list.length ? Math.min(...list.map((r) => r.secs)) : 0;
   const shown = (all ? list : list.slice(-4)).slice().reverse();
   const chipNote =
-    drill === 'placing'
+    opp.phase === 'playing'
+      ? `${opp.left} left`
+      : opp.phase === 'won' || opp.phase === 'lost'
+        ? opp.phase === 'won' ? 'Won' : 'Hit'
+        : drill === 'placing'
       ? `Targets ${targetCount} of 3`
       : drill === 'ready'
         ? 'Ready'
@@ -116,7 +132,40 @@ export default function PlayPanel({
           {IC.stop}
         </button>
       </div>
-      {drill === 'off' && (
+      {opp.phase === 'off' && drill === 'off' && (
+        <div className="v3-row pc-opp">
+          <span className="pc-seg" aria-label="How many opponents">
+            {OPP_COUNTS.map((n) => (
+              <button key={n} className={'pc-s' + (n === opp.count ? ' on' : '')} onClick={() => onOppCount(n)}>{n}</button>
+            ))}
+          </span>
+          <button className="pc-go opp-btn" onClick={onOpp}>{IC.users} Play {opp.count === 1 ? '1 opponent' : `${opp.count} opponents`}</button>
+        </div>
+      )}
+      {opp.phase === 'loading' && (
+        <div className="play-note">
+          <span>Getting opponents ready…</span>
+          <div className="pc-load"><i /></div>
+        </div>
+      )}
+      {opp.phase === 'playing' && (
+        <div className="play-note">
+          <span>They break out from the far start box. Hit them all before they hit you.</span>
+          <div className="v3-row">
+            <button className="btn small" onClick={onOppEnd}>End round</button>
+          </div>
+        </div>
+      )}
+      {(opp.phase === 'won' || opp.phase === 'lost') && (
+        <div className="play-note">
+          <b className={'opp-result ' + opp.phase}>{opp.note}</b>
+          <div className="v3-row">
+            <button className="pc-go" onClick={onOpp}>{IC.users} Again</button>
+            <button className="btn small" onClick={onOppEnd}>Done</button>
+          </div>
+        </div>
+      )}
+      {opp.phase === 'off' && drill === 'off' && (
         <>
           <span className="pc-seg pc-wide drill-pick">
             <button className={'pc-s' + (kind === 'shoot' ? ' on' : '')} onClick={() => onKind('shoot')}>{IC.target} Shooting</button>
@@ -161,7 +210,7 @@ export default function PlayPanel({
           <button className="btn small" onClick={onCancelDrill}>Done</button>
         </div>
       )}
-      {list.length > 0 && (
+      {opp.phase === 'off' && list.length > 0 && (
         <div className="play-reps">
           <div className="play-reps-head">
             <span>{kind === 'shoot' ? 'Shooting' : 'Breakout'} reps ({list.length})</span>
@@ -191,11 +240,11 @@ export default function PlayPanel({
 }
 
 /** Shoot: tap for one paintball, hold to keep firing. While held, dragging the finger turns the view, like dragging the field. Sits on the right, above the 2D/3D switch. */
-export function ShootButton({ onFire, onLook, style }: { onFire: (on: boolean) => void; onLook?: (dx: number, dy: number) => void; style?: React.CSSProperties }) {
+export function ShootButton({ onFire, onLook, style }: { onFire: (on: boolean) => void; onLook?: (dx: number, dy: number, ms: number) => void; style?: React.CSSProperties }) {
   const [on, setOn] = useState(false);
   // The knob follows the finger a little while aiming, like the move stick's knob.
   const [knob, setKnob] = useState({ x: 0, y: 0 });
-  const last = useRef<{ id: number; x: number; y: number; x0: number; y0: number } | null>(null);
+  const last = useRef<{ id: number; x: number; y: number; x0: number; y0: number; t: number } | null>(null);
   const set = (v: boolean) => {
     setOn(v);
     onFire(v);
@@ -216,14 +265,14 @@ export function ShootButton({ onFire, onLook, style }: { onFire: (on: boolean) =
         } catch {
           /* gone */
         }
-        last.current = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY };
+        last.current = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: e.timeStamp };
         set(true);
       }}
       onPointerMove={(e) => {
         const l = last.current;
         if (!l || l.id !== e.pointerId) return;
-        onLook?.(e.clientX - l.x, e.clientY - l.y);
-        last.current = { ...l, x: e.clientX, y: e.clientY };
+        onLook?.(e.clientX - l.x, e.clientY - l.y, Math.max(4, e.timeStamp - l.t));
+        last.current = { ...l, x: e.clientX, y: e.clientY, t: e.timeStamp };
         const dx = e.clientX - l.x0;
         const dy = e.clientY - l.y0;
         const k = Math.min(1, 45 / Math.max(1, Math.hypot(dx, dy)));

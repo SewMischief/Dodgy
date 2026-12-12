@@ -5,12 +5,14 @@ import * as THREE from 'three';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import type { PlayPose } from './marker3d';
 
-/** Player body sizes per pose: capsule half height and radius, in feet. */
+/** Player body sizes per pose: capsule half length and radius, in feet. Standing and crouched stand up; prone lies along the way you face. */
 const CAPSULE: Record<PlayPose, { hh: number; r: number }> = {
   stand: { hh: 2.0, r: 0.85 },
   crouch: { hh: 1.15, r: 0.85 },
-  prone: { hh: 0.05, r: 0.7 },
+  prone: { hh: 2.4, r: 0.55 },
 };
+/** Turns the lying capsule (along local x) to point where you face. */
+const LIE = { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 };
 const GAP = 0.06;
 
 export interface Physics {
@@ -19,6 +21,8 @@ export interface Physics {
   /** Puts the player somewhere directly (spawn, start box, map tap). */
   place(x: number, z: number): void;
   setPose(p: PlayPose): void;
+  /** Points a lying body where you face (yaw as in the camera). Skipped when turning would push into a bunker. */
+  face(yaw: number): void;
   position(): { x: number; z: number };
   /** First thing a segment hits (bunker, wall, or target), ignoring the player. */
   cast(from: THREE.Vector3, dir: THREE.Vector3, len: number): null | { dist: number; target: number };
@@ -71,8 +75,16 @@ export function makePhysics(bunkers: THREE.Mesh[], startBoxes: Array<{ x: number
   ]) world.createCollider(RAPIER.ColliderDesc.cuboid(hx, 10, hz).setTranslation(x, 10, z));
 
   const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(at.x, 0, at.z));
-  let shape = CAPSULE[pose];
-  let col = world.createCollider(RAPIER.ColliderDesc.capsule(shape.hh, shape.r).setTranslation(0, shape.hh + shape.r + GAP, 0), body);
+  const makeCol = (p: PlayPose) => {
+    const c = CAPSULE[p];
+    const d = RAPIER.ColliderDesc.capsule(c.hh, c.r);
+    if (p === 'prone') d.setTranslation(0, c.r + GAP, 0).setRotation(LIE);
+    else d.setTranslation(0, c.hh + c.r + GAP, 0);
+    return world.createCollider(d, body);
+  };
+  let col = makeCol(pose);
+  let lying = pose === 'prone';
+  let yawNow = 0;
   const cc = world.createCharacterController(0.04);
   cc.setSlideEnabled(true);
   cc.setUp({ x: 0, y: 1, z: 0 });
@@ -105,8 +117,29 @@ export function makePhysics(bunkers: THREE.Mesh[], startBoxes: Array<{ x: number
     },
     setPose(p) {
       world.removeCollider(col, false);
-      shape = CAPSULE[p];
-      col = world.createCollider(RAPIER.ColliderDesc.capsule(shape.hh, shape.r).setTranslation(0, shape.hh + shape.r + GAP, 0), body);
+      col = makeCol(p);
+      lying = p === 'prone';
+      yawNow = NaN;
+      if (!lying) body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
+      world.step();
+    },
+    face(yaw) {
+      if (!lying || Math.abs(yaw - yawNow) < 0.01) return;
+      // The lying body's length (local x) should point forward: (-sin yaw, -cos yaw) on the ground.
+      const a = (yaw + Math.PI / 2) / 2;
+      const q = { x: 0, y: Math.sin(a), z: 0, w: Math.cos(a) };
+      const t = body.translation();
+      const c = CAPSULE.prone;
+      // Rotation of the collider in the world = body turn × lying turn.
+      const wq = { x: q.w * LIE.x + q.y * LIE.z, y: q.y * LIE.w, z: q.w * LIE.z - q.y * LIE.x, w: q.w * LIE.w };
+      let blocked = false;
+      world.intersectionsWithShape({ x: t.x, y: c.r + GAP, z: t.z }, wq, new RAPIER.Capsule(c.hh, c.r), () => {
+        blocked = true;
+        return false;
+      }, undefined, undefined, col, body);
+      if (blocked) return;
+      yawNow = yaw;
+      body.setRotation(q, true);
       world.step();
     },
     position() {

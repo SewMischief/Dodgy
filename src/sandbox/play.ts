@@ -24,49 +24,8 @@ export function stickSpeed(push: number, pose: 'stand' | 'crouch' | 'prone'): nu
   return 2 + ease * (RUN_SPEED - 2);
 }
 
-/** Height of a shot when it has gone `dist` feet across the ground, fired at `elev` radians. -Infinity if it falls short. */
-function heightAt(elev: number, dist: number): number {
-  let x = 0;
-  let y = 0;
-  let vx = BALL_SPEED * Math.cos(elev);
-  let vy = BALL_SPEED * Math.sin(elev);
-  const h = 0.004;
-  for (let i = 0; i < 1500; i++) {
-    const v = Math.hypot(vx, vy);
-    vx -= DRAG * v * vx * h;
-    vy -= (DRAG * v * vy + GRAVITY) * h;
-    const nx = x + vx * h;
-    const ny = y + vy * h;
-    if (nx >= dist) return y + ((ny - y) * (dist - x)) / (nx - x || 1);
-    x = nx;
-    y = ny;
-    if (y < -60) break;
-  }
-  return -Infinity;
-}
-
-/**
- * The launch angle (radians above flat) that lands a shot `dist` feet away and `rise` feet higher (negative = lower).
- * Paintballs arc, so this aims a little up. Past the marker's reach it lobs as far as it can.
- */
-export function aimElevation(dist: number, rise: number): number {
-  let lo = Math.atan2(rise, dist) - 0.05;
-  let hi = 0.6;
-  if (heightAt(hi, dist) < rise) return 0.45; // out of reach: a long lob
-  for (let i = 0; i < 14; i++) {
-    const mid = (lo + hi) / 2;
-    if (heightAt(mid, dist) < rise) lo = mid;
-    else hi = mid;
-  }
-  return (lo + hi) / 2;
-}
 /** How close to a bunker counts as "in" it, in feet from its edge. */
 export const IN_BUNKER = 2.5;
-/** Paintball speed (about 280 ft/s at the barrel) and gravity, feet and seconds. */
-export const BALL_SPEED = 280;
-export const GRAVITY = 32.2;
-/** Air drag on a 0.68 caliber paintball (a = -DRAG·|v|·v, per foot). Slows it to about 150 ft/s after 100 ft. */
-export const DRAG = 0.0063;
 /** Shots per second while Shoot is held. */
 export const FIRE_RATE = 8;
 export const MAX_TARGETS = 3;
