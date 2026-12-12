@@ -35,6 +35,7 @@ export default function RostersScreen({ onBack, onTeamPage }: { onBack: () => vo
   const [pastingGames, setPastingGames] = useState(false);
   const [filter, setFilter] = useState<string>('all');
   const [teamId, setTeamId] = useState<string | null>(null);
+  const [delPlayer, setDelPlayer] = useState<string | null>(null);
   const [tileOpen, setTileOpen] = useState(false);
   const [pasting, setPasting] = useState(false);
   const [fromLib, setFromLib] = useState(false);
@@ -303,10 +304,23 @@ export default function RostersScreen({ onBack, onTeamPage }: { onBack: () => vo
           player={team.players.find((p) => p.id === editPlayer)!}
           onChange={(p) => setTeam({ ...team, players: team.players.map((x) => (x.id === p.id ? p : x)) })}
           onDelete={() => {
-            setTeam({ ...team, players: team.players.filter((x) => x.id !== editPlayer) });
+            setDelPlayer(editPlayer);
             setEditPlayer(null);
           }}
           onClose={() => setEditPlayer(null)}
+        />
+      )}
+      {delPlayer && team && (
+        <Confirm
+          title={`Delete ${team.players.find((p) => p.id === delPlayer)?.name || 'this player'}?`}
+          message={`They come off the ${team.name} roster in this tournament. Their notes stay saved.`}
+          okLabel="Delete"
+          danger
+          onOk={() => {
+            setTeam({ ...team, players: team.players.filter((x) => x.id !== delPlayer) });
+            setDelPlayer(null);
+          }}
+          onClose={() => setDelPlayer(null)}
         />
       )}
 
