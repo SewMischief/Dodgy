@@ -331,11 +331,12 @@ function xFactorJungleCatsRest(): Point[] {
   add(2, l, [2, 2, 2]);
 
   // Point 3: McGowan comes in and goes up the middle to the center wedge, then the big brick. Oller is shot filling from
-  // the insert, Smith at the back of Snake 3. Tiner (D3) is out and Stephens backfills. Bayless walks D2, D3, D4.
-  l = new Logger([BAYLESS, ux(1), ux(2), ux(3), ux(4)], [MCGOWAN, OLLER, TINER, STEPHENS, SMITH]);
-  l.go(0, 1, BAYLESS, 'D2').go(0, 1, MCGOWAN, 'wedge').go(0, 1, OLLER, 'insert').go(0, 1, TINER, 'D3').go(0, 1, STEPHENS, 'D2').go(0, 1, SMITH, 'S3')
+  // the insert, Smith at the back of Snake 3. Tiner (D3) is out and Stephens backfills. The commentary has Bayless walking
+  // D2, D3, D4, but X Factor's box was Ninios #3, Bernacchia #21, Jackson #12, #15, and #22 (Goldy), so the walker is #15 for now.
+  l = new Logger([NINIOS, BILLY, JACKSON, XF15.id, XF22.id], [MCGOWAN, OLLER, TINER, STEPHENS, SMITH]);
+  l.go(0, 1, XF15.id, 'D2').note(0, 1, XF15.id, 'Commentary says Bayless').go(0, 1, MCGOWAN, 'wedge').go(0, 1, OLLER, 'insert').go(0, 1, TINER, 'D3').go(0, 1, STEPHENS, 'D2').go(0, 1, SMITH, 'S3')
     .go(0, 2, OLLER, 'S1').out(0, 2, OLLER).out(0, 2, SMITH)
-    .go(1, 1, MCGOWAN, 'mbrick').go(1, 1, BAYLESS, 'D3').out(1, 1, TINER).go(1, 2, STEPHENS, 'D1').go(1, 2, BAYLESS, 'D4')
+    .go(1, 1, MCGOWAN, 'mbrick').go(1, 1, XF15.id, 'D3').out(1, 1, TINER).go(1, 2, STEPHENS, 'D1').go(1, 2, XF15.id, 'D4')
     .out(2, 1, MCGOWAN).out(2, 2, STEPHENS);
   add(3, l, [2, 2, 2]);
 
@@ -393,13 +394,20 @@ const LABEL = 'Wild card, set 1 (from the broadcast)';
 
 /** Adds the two broadcast matches once. A copy someone already added points to is left alone. */
 const JC32 = { id: UNKNOWN('junglecats', 1), number: '32', name: 'Unknown' };
+const XF15 = { id: 'wc26-xfactor-n15', number: '15', name: 'Unknown' };
+const XF22 = { id: 'wc26-xfactor-n22', number: '22', name: 'Unknown' };
 
 export async function seedWorldCup2026Points(): Promise<void> {
-  // Jersey numbers Goldy read off the video (Dec 12): Drew Bell wore #20 and Kaito Warner #53. Numbers typed in already are kept.
+  // Jersey numbers Goldy read off the video (Dec 12): Drew Bell wore #20 and Kaito Warner #53; X Factor's Ninios #3, Bernacchia #21, and Jackson #12. Numbers typed in already are kept.
   const tour = (await loadTournaments()).find((t) => t.id === WC26_TOUR_ID);
   if (tour) {
     const teams = tour.teams.map((t) => {
       if (t.id === 'wc26-junglecats' && !t.players.some((p) => p.id === JC32.id)) return { ...t, players: [...t.players, JC32] };
+      if (t.id === 'wc26-xfactor') {
+        const num: Record<string, string> = { [P('xfactor', 9)]: '3', [P('xfactor', 2)]: '21', [P('xfactor', 6)]: '12' };
+        const players = t.players.map((p) => (num[p.id] && !p.number ? { ...p, number: num[p.id] } : p));
+        return { ...t, players: [...players, ...[XF15, XF22].filter((n) => !players.some((p) => p.id === n.id))] };
+      }
       if (t.id === 'wc26-hurricanes') {
         const num: Record<string, string> = { [P('hurricanes', 1)]: '20', [P('hurricanes', 8)]: '53' };
         return { ...t, players: t.players.map((p) => (num[p.id] && !p.number ? { ...p, number: num[p.id] } : p)) };
