@@ -5,12 +5,13 @@ import { TARGET_R, TARGET_Y } from './play';
 
 /**
  * Sandbox shooting target: Kenney's big target as one flat picture (2 triangles) that turns to face you,
- * on a thin post. 2 ft across, center 4 ft up. The picture is a 3.5 KB PNG.
+ * on a thin post. 2 ft across, its center at a height you pick (4 ft unless changed). The picture is a 3.5 KB PNG.
  */
 export type TargetKit = {
-  make(): THREE.Group;
-  /** Turns a standing target's face toward the camera (around the upright axis only, so it stays level). */
-  face(g: THREE.Group, cam: THREE.Vector3): void;
+  /** A target whose center stands h feet up. */
+  make(h: number): THREE.Group;
+  /** Turns the face toward the camera (around the upright axis only, so it stays level), plus a spin angle. */
+  face(g: THREE.Group, cam: THREE.Vector3, spin: number): void;
   down(g: THREE.Group): void;
   /** The flat face (for aiming and grabbing). */
   faceOf(g: THREE.Group): THREE.Mesh;
@@ -32,7 +33,7 @@ export function targetKit(onReady: () => void): TargetKit {
   postGeo.translate(0, TARGET_Y / 2, 0);
   const postMat = new THREE.MeshStandardMaterial({ color: 0x3a3a3a, roughness: 0.7 });
   return {
-    make() {
+    make(h) {
       if (!loading) {
         loading = true;
         new THREE.ImageLoader().load(faceUrl, (img) => {
@@ -45,15 +46,16 @@ export function targetKit(onReady: () => void): TargetKit {
       const g = new THREE.Group();
       const post = new THREE.Mesh(postGeo, postMat);
       post.castShadow = true;
+      post.scale.y = h / TARGET_Y;
       const f = new THREE.Mesh(faceGeo, upMat);
-      f.position.y = TARGET_Y;
+      f.position.y = h;
       // Tiny lift off the post so the post never pokes through the face.
       f.position.z = 0.08;
       g.add(post, f);
       return g;
     },
-    face(g, cam) {
-      g.rotation.y = Math.atan2(cam.x - g.position.x, cam.z - g.position.z);
+    face(g, cam, spin) {
+      g.rotation.y = Math.atan2(cam.x - g.position.x, cam.z - g.position.z) + spin;
     },
     down(g) {
       (g.children[1] as THREE.Mesh).material = downMat;

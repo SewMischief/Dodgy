@@ -24,7 +24,7 @@ import HomeButton from './HomeButton';
 import { click, primeSound, setSoundOn, soundOn } from '../sandbox/sound';
 import { disposePlayBody, makePlayBody, makeViewMarker, type PlayBody, type PlayPose } from '../sandbox/marker3d';
 import PlayPanel, { ShootButton, type Drill, type DrillKind } from '../sandbox/PlayPanel';
-import { BALL_SPEED, DRAG, FIRE_RATE, GRAVITY, SPRINT_PUSH, aimElevation, stickSpeed, LANE_RAYS, MAX_TARGETS, TARGET_R, TARGET_Y, bunkerAt, bunkerLabel, castLanes, inBunker, loadBreakReps, loadReps, loadTargets, outlines, rayDist, saveBreakReps, saveReps, saveTargets, startBox, type BreakRep, type Rep, type Target } from '../sandbox/play';
+import { BALL_SPEED, DRAG, FIRE_RATE, GRAVITY, SPRINT_PUSH, aimElevation, stickSpeed, LANE_RAYS, MAX_TARGETS, TARGET_R, TARGET_Y_MAX, TARGET_Y_MIN, loadTargetHeight, saveTargetHeight, bunkerAt, bunkerLabel, castLanes, inBunker, loadBreakReps, loadReps, loadTargets, outlines, rayDist, saveBreakReps, saveReps, saveTargets, startBox, type BreakRep, type Rep, type Target } from '../sandbox/play';
 import ShoePrints from './ShoePrints';
 import MiniFrame, { miniOn as miniStartsOn, setMiniOn as keepMiniOn } from './MiniFrame';
 import PlayIcon from './PlayIcon';
@@ -168,6 +168,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   const [breakReps, setBreakReps] = useState<BreakRep[]>(() => (sandbox ? loadBreakReps(layout.id) : []));
   const [routeId, setRouteId] = useState<string | null>(null);
   const [targets, setTargets] = useState<Target[]>(() => (sandbox ? loadTargets(layout.id) : []));
+  const [targetH, setTargetH] = useState(() => loadTargetHeight(layout.id));
   const clockRef = useRef<HTMLDivElement>(null);
   const play = useRef({
     on: false,
@@ -196,6 +197,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     lanesAt: 0,
     placing: false,
     targets: [] as Target[],
+    /** Height of the targets' centers, in feet. */
+    targetH: targetH,
     drill: null as null | {
       kind: DrillKind;
       phase: 'ready' | 'running' | 'done';
@@ -332,6 +335,15 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     P.drill = freshDrill('shoot');
     playApi.current.setTargets(targets);
     setDrill('ready');
+  };
+  /** Raise or lower every target by half a foot. */
+  const nudgeTargetH = (step: number) => {
+    const h = Math.min(TARGET_Y_MAX, Math.max(TARGET_Y_MIN, targetH + step));
+    if (h === targetH) return;
+    setTargetH(h);
+    saveTargetHeight(layout.id, h);
+    play.current.targetH = h;
+    playApi.current.setTargets(play.current.targets);
   };
   const cancelDrill = () => {
     play.current.drill = null;
@@ -560,11 +572,12 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     let routeLine: THREE.Line | null = null;
     let routePts: number[] | null = null;
     const routeMat = new THREE.LineBasicMaterial({ color: 0x5cb8ff, depthTest: false, transparent: true });
-    // Shooting drill targets: Kenney's big target as a flat picture that turns to face you; it tips over when hit.
+    // Shooting drill targets: Kenney's big target as a flat picture that turns to face you; it spins once each time it's hit.
     const kit = targetKit(() => {
       dirtyRef.current = true;
     });
-    const targetMeshes: Array<{ m: THREE.Group; up: boolean; x: number; y: number }> = [];
+    /** spin: how much of the one-turn spin is left, in radians. */
+    const targetMeshes: Array<{ m: THREE.Group; up: boolean; x: number; y: number; spin: number }> = [];
     const clearTargets = () => {
       for (const t of targetMeshes) world.scene.remove(t.m);
       targetMeshes.length = 0;
@@ -573,10 +586,10 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       clearTargets();
       clearSplats();
       for (const t of list) {
-        const m = kit.make();
+        const m = kit.make(P.targetH);
         m.position.set(t.x - FIELD_LENGTH / 2, 0, t.y - FIELD_WIDTH / 2);
         world.scene.add(m);
-        targetMeshes.push({ m, up: true, x: t.x, y: t.y });
+        targetMeshes.push({ m, up: true, x: t.x, y: t.y, spin: 0 });
       }
       P.targets = list;
       physTargets();
@@ -674,15 +687,13 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       b.m.visible = true;
       b.tail.scale.setScalar(0.3); // the tail grows in over the first few feet
     };
+    /** Every hit spins the target around once; the first hit also turns it gray and counts it as down. */
     const knock = (t: (typeof targetMeshes)[number]) => {
+      t.spin = Math.PI * 2;
+      dirtyRef.current = true;
+      if (!t.up) return;
       t.up = false;
       kit.down(t.m);
-      // Tip over backward, away from the shooter, so it lands face up.
-      t.m.rotation.order = 'YXZ';
-      t.m.rotation.y = Math.atan2(P.x - t.x, P.y - t.y);
-      t.m.rotation.x = -Math.PI / 2;
-      shadowDirtyRef.current = true;
-      physTargets();
       const d = P.drill;
       if (d && d.kind === 'shoot' && d.phase === 'running') {
         d.hits++;
@@ -715,7 +726,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
               p.copy(prevPt).addScaledVector(segDir, hitR.dist);
               b.life = 0;
               const t = hitR.target >= 0 ? targetMeshes[hitR.target] : null;
-              if (t && t.up) knock(t);
+              if (t) knock(t);
               else splat(p);
               continue;
             }
@@ -732,7 +743,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
             splat(p);
           } else if (fx < -30 || fx > FIELD_LENGTH + 30 || fy < -30 || fy > FIELD_WIDTH + 30) b.life = 0;
           for (const t of targetMeshes) {
-            if (t.up && Math.abs(p.y - TARGET_Y) < TARGET_R && Math.hypot(fx - t.x, fy - t.y) < TARGET_R + 0.14) {
+            if (Math.abs(p.y - P.targetH) < TARGET_R && Math.hypot(fx - t.x, fy - t.y) < TARGET_R + 0.14) {
               b.life = 0;
               knock(t);
             }
@@ -765,7 +776,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       P.y = q.z + FIELD_WIDTH / 2;
       P.camSnap = true;
     };
-    const physTargets = () => phys?.setTargets(targetMeshes.map((t) => ({ x: t.x - FIELD_LENGTH / 2, z: t.y - FIELD_WIDTH / 2, up: t.up })), TARGET_R, TARGET_Y);
+    const physTargets = () => phys?.setTargets(targetMeshes.map((t) => ({ x: t.x - FIELD_LENGTH / 2, z: t.y - FIELD_WIDTH / 2, y: P.targetH })), TARGET_R);
     playApi.current = {
       attach: (mod) => {
         if (phys) return;
@@ -1219,6 +1230,12 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           fireRef.current();
         }
         if (stepBalls(dt)) dirtyRef.current = true;
+        // Hit targets spin once, in about 0.6 s.
+        for (const t of targetMeshes)
+          if (t.spin > 0) {
+            t.spin = Math.max(0, t.spin - dt * 10);
+            dirtyRef.current = true;
+          }
         // Lanes: recast at most about 8 times a second while moving, and once more when you stop.
         if (P.lanes && (P.lanesDirty || !lanesReady) && (now - P.lanesAt > 120 || push === 0)) {
           P.lanesAt = now;
@@ -1358,7 +1375,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         lastDraw = now;
         lastCam = [cam.x, cam.y, cam.z, r.x, r.y, r.z, camera.fov];
         updateMarker();
-        for (const t of targetMeshes) if (t.up) kit.face(t.m, cam);
+        for (const t of targetMeshes) kit.face(t.m, cam, Math.PI * 2 - t.spin);
         renderer.render(world.scene, camera);
         drawMini();
       }
@@ -1833,6 +1850,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
             pickRep(null);
           }}
           targetCount={targets.length}
+          targetH={targetH}
+          onTargetH={nudgeTargetH}
           onStartDrill={() => startDrill()}
           onPlace={() => startDrill('shoot', true)}
           onDonePlacing={donePlacing}

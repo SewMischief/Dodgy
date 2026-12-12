@@ -23,7 +23,7 @@ export interface Physics {
   /** First thing a segment hits (bunker, wall, or target), ignoring the player. */
   cast(from: THREE.Vector3, dir: THREE.Vector3, len: number): null | { dist: number; target: number };
   /** Targets as solid discs (an upright cylinder of radius r around height y) the player can't run through and balls can hit. */
-  setTargets(list: Array<{ x: number; z: number; up: boolean }>, r: number, y: number): void;
+  setTargets(list: Array<{ x: number; z: number; y: number }>, r: number): void;
   dispose(): void;
 }
 
@@ -120,13 +120,12 @@ export function makePhysics(bunkers: THREE.Mesh[], startBoxes: Array<{ x: number
       if (!hit) return null;
       return { dist: hit.timeOfImpact, target: targetIndex.get(hit.collider.handle) ?? -1 };
     },
-    setTargets(list, r, y) {
+    setTargets(list, r) {
       for (const c of targetCols) world.removeCollider(c, false);
       targetCols = [];
       targetIndex.clear();
       list.forEach((t, i) => {
-        if (!t.up) return;
-        const c = world.createCollider(RAPIER.ColliderDesc.cylinder(r, r).setTranslation(t.x, y, t.z));
+        const c = world.createCollider(RAPIER.ColliderDesc.cylinder(r, r).setTranslation(t.x, t.y, t.z));
         targetCols.push(c);
         targetIndex.set(c.handle, i);
       });
