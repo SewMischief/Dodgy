@@ -26,7 +26,7 @@ import { disposePlayBody, makePlayBody, makeViewMarker, type PlayBody, type Play
 import PlayPanel, { ShootButton, type Drill, type DrillKind, type OppRound } from '../sandbox/PlayPanel';
 import NippleStick from '../sandbox/NippleStick';
 import { CAM_SMOOTH, loadControlStyle, saveControlStyle, type ControlStyle } from '../sandbox/controls';
-import { BALL_SPEED, DRAG, GRAVITY, SPREAD, aimElevation, gauss, hitBody, type Capsule } from '../sandbox/shot';
+import { BALL_SPEED, DRAG, GRAVITY, MAX_LOFT, SPREAD, aimElevation, gauss, hitBody, type Capsule } from '../sandbox/shot';
 import { aimTurn, diveLift, newMove, speedOf, startDive, startSlide, stepMove } from '../sandbox/move';
 import type { Avatar, AvatarKit } from '../sandbox/avatar';
 import type { Opponents } from '../sandbox/opponents';
@@ -72,10 +72,10 @@ const MAX_ZOOM = 10;
 
 const SPEED = FIELD_LENGTH / 4;
 /** Shots aimed past this far (feet from the eye) lose the arc that lands them on the crosshair, a bit at a time. */
-const SHOT_FADE_START = 120;
+const SHOT_FADE_START = 200;
 /** How long after running a crouch tap still slides (or a flick down still dives), in ms. */
 const FAST_WINDOW = 600;
-const SHOT_FADE_END = 180;
+const SHOT_FADE_END = 280;
 
 export default function View3D({ layout, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, review = false, build = false, onReview, onNote, noteCount = 0, sandbox = false }: Props) {
   const marksRef = useRef<Mark[]>([]);
@@ -751,7 +751,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         // can reach): fade that arc out bit by bit, so the ball's angle never jumps as the crosshair slides up into the sky.
         const arc = aimElevation(flat, aimAt.y - gun.y) - line;
         const fade = Math.min(1, Math.max(0, (SHOT_FADE_END - aimAt.distanceTo(aimCaster.ray.origin)) / (SHOT_FADE_END - SHOT_FADE_START)));
-        elev = line + Math.min(arc, 0.5) * fade;
+        elev = Math.min(MAX_LOFT, line + arc * fade);
       }
       let az = Math.atan2(aimAt.z - gun.z, aimAt.x - gun.x);
       // Spread: no two balls leave quite the same way (about 1 ft across at 50 ft).

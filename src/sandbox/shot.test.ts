@@ -1,38 +1,44 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BALL_SPEED, DRAG, SPREAD, aimElevation, gauss, heightAt, hitBody, reach } from './shot.ts';
+import { BALL_SPEED, DRAG, MAX_LOFT, SPREAD, aimElevation, gauss, heightAt, hitBody, reach } from './shot.ts';
 
 test('a paintball leaves at about 300 ft/s', () => {
   assert.equal(BALL_SPEED, 300);
 });
 
-test('the farthest shot from gun height lands about 175 ft away', () => {
-  let best = 0;
-  for (let a = 0; a <= 45; a++) best = Math.max(best, reach((a * Math.PI) / 180, 4));
-  assert.ok(best > 165 && best < 185, `farthest ${best.toFixed(1)} ft`);
+test('the farthest shot (15° up, from gun height) lands about 280 ft away', () => {
+  const r = reach(MAX_LOFT, 4);
+  assert.ok(r > 260 && r < 300, `farthest ${r.toFixed(1)} ft`);
 });
 
-test('drag slows a ball a lot: well under 300 ft/s by 100 ft', () => {
-  // Speed after flying x feet flat is about v0·e^(-DRAG·x).
-  const v100 = BALL_SPEED * Math.exp(-DRAG * 100);
-  assert.ok(v100 < 100, `${v100.toFixed(0)} ft/s at 100 ft`);
+test('drag matches a real chronograph test: about 206 ft/s at 50 ft', () => {
+  // Speed after flying x feet flat is about v0·e^(-DRAG·x). Measured: 290.5 ft/s at the barrel, 205.7 ft/s at 50 ft.
+  const v50 = 290.5 * Math.exp(-DRAG * 50);
+  assert.ok(Math.abs(v50 - 205.7) < 3, `${v50.toFixed(0)} ft/s at 50 ft`);
 });
 
-test('a flat shot from 4 ft drops to the ground before 100 ft', () => {
+test('a flat shot from 4 ft lands about 110 ft away', () => {
   const r = reach(0, 4);
-  assert.ok(r > 70 && r < 100, `flat shot lands at ${r.toFixed(1)} ft`);
+  assert.ok(r > 100 && r < 120, `flat shot lands at ${r.toFixed(1)} ft`);
 });
 
-test('aimElevation lands shots on the spot at 50 and 100 ft', () => {
+test('a break shot from a 5 ft barrel lands 155 ft away at about 2° up', () => {
+  const e = aimElevation(155, -5);
+  const deg = (e * 180) / Math.PI;
+  assert.ok(deg > 1 && deg < 2.5, `${deg.toFixed(2)}°`);
+});
+
+test('aimElevation lands shots on the spot at 50, 100, and 150 ft', () => {
   for (const d of [50, 100, 150]) {
     const e = aimElevation(d, -4);
     assert.ok(Math.abs(heightAt(e, d) + 4) < 0.15, `at ${d} ft`);
   }
 });
 
-test('past reach it lobs at the farthest angle', () => {
-  assert.ok(aimElevation(400, -4) > 0.4);
+test('never lofts more than 15°, even past reach', () => {
+  assert.equal(aimElevation(400, -4), MAX_LOFT);
+  assert.ok(aimElevation(250, 10) <= MAX_LOFT);
 });
 
 test('spread: about 1 ft across at 50 ft and 2 ft across at 100 ft', () => {

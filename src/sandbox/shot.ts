@@ -1,11 +1,16 @@
-// How a paintball flies (Goldy's numbers, Dec 12): about 300 ft/s out of the barrel, heavy drop from gravity and air drag,
-// about 175 ft at the very farthest, and a spread about 1 ft across at 50 ft and 2 ft across at 100 ft.
+// How a paintball flies (Goldy's numbers, Dec 12): a .685 ball of 3 to 3.5 g leaving at about 300 ft/s, real air drag,
+// never lofted more than 15°, and a spread about 1 ft across at 50 ft and 2 ft across at 100 ft.
 // Pure math with no Three.js, so it can be tested on its own. Feet and seconds.
 
 export const BALL_SPEED = 300;
 export const GRAVITY = 32.2;
-/** Air drag (a = -DRAG·|v|·v, per foot), tuned so the farthest shot (at the best angle, from gun height) lands about 175 ft away. */
-export const DRAG = 0.014;
+/**
+ * Air drag (a = -DRAG·|v|·v, per foot). Measured on a real 3 g paintball (chronographs: 290.5 ft/s at the barrel,
+ * 205.7 ft/s at 50 ft), and it matches a smooth .685 sphere. A break shot from a 5 ft barrel lands 155 ft away at about 2° up.
+ */
+export const DRAG = 0.0069;
+/** The most a shot is ever lofted (Goldy: never more than 15°). About 280 ft from gun height. */
+export const MAX_LOFT = (15 * Math.PI) / 180;
 /**
  * Spread: each shot leaves a little off the aim, in a bell curve. This is the standard deviation (radians) on each axis.
  * About 95 in 100 shots land inside a circle 1 ft across at 50 ft (and 2 ft across at 100 ft).
@@ -53,11 +58,11 @@ export function reach(elev: number, drop: number): number {
 
 /**
  * The launch angle (radians above flat) that lands a shot `dist` feet away and `rise` feet higher (negative = lower).
- * Paintballs drop, so this aims a little up. Past the marker's reach it lobs as far as it can.
+ * Paintballs drop, so this aims a little up. Past reach (or needing more than MAX_LOFT) it goes out at MAX_LOFT.
  */
 export function aimElevation(dist: number, rise: number): number {
   let lo = Math.atan2(rise, dist) - 0.05;
-  let hi = 0.47; // about the angle of the farthest shot
+  let hi = MAX_LOFT;
   if (heightAt(hi, dist) < rise) return hi; // out of reach: the farthest lob
   for (let i = 0; i < 14; i++) {
     const mid = (lo + hi) / 2;
