@@ -572,14 +572,18 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     let routeLine: THREE.Line | null = null;
     let routePts: number[] | null = null;
     const routeMat = new THREE.LineBasicMaterial({ color: 0x5cb8ff, depthTest: false, transparent: true });
-    // Shooting drill targets: Kenney's big target as a flat picture that turns to face you; it spins once each time it's hit.
+    // Shooting drill targets: Kenney's big target as a flat picture that turns to face you; each hit spins it once,
+    // sweeping it to the next rainbow color.
     const kit = targetKit(() => {
       dirtyRef.current = true;
     });
-    /** spin: how much of the one-turn spin is left, in radians. */
-    const targetMeshes: Array<{ m: THREE.Group; up: boolean; x: number; y: number; spin: number }> = [];
+    /** spin: how much of the one-turn spin is left, in radians; dir: which way it turns. spins: hits so far (its rainbow color). */
+    const targetMeshes: Array<{ m: THREE.Group; up: boolean; x: number; y: number; spin: number; dir: number; spins: number }> = [];
     const clearTargets = () => {
-      for (const t of targetMeshes) world.scene.remove(t.m);
+      for (const t of targetMeshes) {
+        world.scene.remove(t.m);
+        kit.drop(t.m);
+      }
       targetMeshes.length = 0;
     };
     const standTargets = (list: Target[]) => {
@@ -589,7 +593,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         const m = kit.make(P.targetH);
         m.position.set(t.x - FIELD_LENGTH / 2, 0, t.y - FIELD_WIDTH / 2);
         world.scene.add(m);
-        targetMeshes.push({ m, up: true, x: t.x, y: t.y, spin: 0 });
+        targetMeshes.push({ m, up: true, x: t.x, y: t.y, spin: 0, dir: 1, spins: 0 });
       }
       P.targets = list;
       physTargets();
@@ -687,13 +691,19 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       b.m.visible = true;
       b.tail.scale.setScalar(0.3); // the tail grows in over the first few feet
     };
-    /** Every hit spins the target around once; the first hit also turns it gray and counts it as down. */
-    const knock = (t: (typeof targetMeshes)[number]) => {
+    /**
+     * Every hit spins the target around once, to its next rainbow color; hits during a spin don't count. The first hit counts it as down.
+     * A hit right of center (as the shooter sees it) pushes that side back, so it spins left, and the other way round.
+     */
+    const knock = (t: (typeof targetMeshes)[number], at: THREE.Vector3) => {
+      if (t.spin > 0) return;
       t.spin = Math.PI * 2;
+      const a = t.m.rotation.y;
+      t.dir = (at.x - t.m.position.x) * Math.cos(a) - (at.z - t.m.position.z) * Math.sin(a) >= 0 ? 1 : -1;
+      t.spins++;
       dirtyRef.current = true;
       if (!t.up) return;
       t.up = false;
-      kit.down(t.m);
       const d = P.drill;
       if (d && d.kind === 'shoot' && d.phase === 'running') {
         d.hits++;
@@ -726,7 +736,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
               p.copy(prevPt).addScaledVector(segDir, hitR.dist);
               b.life = 0;
               const t = hitR.target >= 0 ? targetMeshes[hitR.target] : null;
-              if (t) knock(t);
+              if (t) knock(t, p);
               else splat(p);
               continue;
             }
@@ -745,7 +755,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           for (const t of targetMeshes) {
             if (Math.abs(p.y - P.targetH) < TARGET_R && Math.hypot(fx - t.x, fy - t.y) < TARGET_R + 0.14) {
               b.life = 0;
-              knock(t);
+              knock(t, p);
             }
           }
           if (b.life > 0 && inBunker(fx, fy, p.y, shapes)) {
@@ -1230,10 +1240,11 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           fireRef.current();
         }
         if (stepBalls(dt)) dirtyRef.current = true;
-        // Hit targets spin once, in about 0.6 s.
+        // Hit targets spin once in a quarter second (so up to 4 counted hits a second), changing color as they turn.
         for (const t of targetMeshes)
           if (t.spin > 0) {
-            t.spin = Math.max(0, t.spin - dt * 10);
+            t.spin = Math.max(0, t.spin - dt * Math.PI * 8);
+            kit.tint(t.m, t.spins - t.spin / (Math.PI * 2));
             dirtyRef.current = true;
           }
         // Lanes: recast at most about 8 times a second while moving, and once more when you stop.
@@ -1375,7 +1386,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         lastDraw = now;
         lastCam = [cam.x, cam.y, cam.z, r.x, r.y, r.z, camera.fov];
         updateMarker();
-        for (const t of targetMeshes) kit.face(t.m, cam, Math.PI * 2 - t.spin);
+        for (const t of targetMeshes) kit.face(t.m, cam, t.dir * (Math.PI * 2 - t.spin));
         renderer.render(world.scene, camera);
         drawMini();
       }
