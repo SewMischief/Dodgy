@@ -398,7 +398,7 @@ export async function seedWorldCup2026Points(): Promise<void> {
   const tour = (await loadTournaments()).find((t) => t.id === WC26_TOUR_ID);
   if (tour) {
     const teams = tour.teams.map((t) => {
-      if (t.id === 'wc26-junglecats') return { ...t, players: [...t.players, ...[JC32].filter((n) => !t.players.some((p) => p.id === n.id))] };
+      if (t.id === 'wc26-junglecats' && !t.players.some((p) => p.id === JC32.id)) return { ...t, players: [...t.players, JC32] };
       if (t.id === 'wc26-hurricanes') {
         const players = t.players.map((p) => (p.id === P('hurricanes', 1) && !p.number ? { ...p, number: '20' } : p));
         return { ...t, players: players.some((p) => p.id === HUR53.id) ? players : [...players, HUR53] };
