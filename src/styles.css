@@ -148,7 +148,7 @@ input, textarea, select { -webkit-user-select: text; user-select: text; font: in
 
 /* ---------- Sheets ---------- */
 .sheet-backdrop { position: fixed; inset: 0; background: #0009; display: flex; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
-.sheet { width: min(520px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px 18px; box-shadow: 0 20px 60px #000a; }
+.sheet { width: min(520px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px 18px; box-shadow: 0 20px 60px #000a; max-height: calc(100dvh - 40px); overflow-y: auto; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .sheet-head h2 { margin: 0; font-size: 20px; }
 .sheet-head .btn.ghost { width: 60px; height: 60px; min-height: 60px; font-size: 30px; padding: 0; background: var(--panel-2); border-radius: 50%; }
@@ -1059,3 +1059,24 @@ html.phone .editor .walk-top .top-actions { min-height: 0; }
 }
 /* The Sandbox group in the Build list is a list like the others (the Sandbox screen's own .sandbox rule was laying it out sideways). */
 .event-group.sandbox { display: grid; height: auto; }
+
+/* Field photo: lining it up (a small pill over the field) */
+.photo-pill-wrap { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 40; display: grid; justify-items: center; gap: 6px; }
+.photo-pill { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 16px; border-radius: 999px; background: var(--glass, #0b1d2ae6); color: var(--text); border: 1px solid var(--line); box-shadow: 0 10px 30px #0006; white-space: nowrap; }
+.photo-pill .btn { min-height: 44px; border-radius: 999px; padding: 0 14px; }
+.photo-pill .btn.primary { font-weight: 800; }
+.photo-pill-label { font-weight: 700; }
+.photo-pill-pop { display: flex; gap: 8px; padding: 8px 10px; border-radius: 16px; background: var(--glass, #0b1d2ae6); border: 1px solid var(--line); box-shadow: 0 10px 30px #0006; min-width: 280px; }
+.photo-pill-pop input[type='range'] { flex: 1; min-height: 36px; }
+.photo-pill-pop .btn { min-height: 44px; flex: 1; }
+.photo-menu { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 10px; }
+.photo-menu h3 { margin: 0; font-size: 17px; }
+.photo-menu .photo-btns { display: flex; gap: 10px; }
+.photo-menu .photo-btns .btn { flex: 1; }
+.photo-menu .menu-row input[type='range'] { flex: 1; }
+.map-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.map-card { display: grid; gap: 6px; padding: 8px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+.map-card img { width: 100%; border-radius: 8px; display: block; aspect-ratio: 560 / 424; object-fit: cover; background: #fff; }
+.map-card b { font-size: 15px; }
+.seg-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.map-card a.btn { min-height: 40px; display: grid; place-items: center; text-decoration: none; }

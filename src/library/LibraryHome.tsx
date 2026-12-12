@@ -14,6 +14,7 @@ import { parsePbLeagues } from '../track/pbleagues';
 import { Sheet } from '../components/Sheet';
 import { DEFAULT_TEMPLATES, DIVISIONS, divisionOf, deleteTeam, loadTeams, loadTemplates, newId, saveTeam, saveTemplates } from './store';
 import type { EventTemplate, LibraryTeam } from './types';
+import { NXL_2026, mapUrl, type MapStyle } from '../lib/fieldMaps';
 import '../track/track.css';
 import '../track/rosters.css';
 
@@ -22,10 +23,11 @@ import '../track/rosters.css';
  * Teams and rosters, bunker kits, rules, history, staff, and event templates.
  */
 
-type Tab = 'teams' | 'kits' | 'history' | 'staff' | 'templates';
+type Tab = 'teams' | 'kits' | 'maps' | 'history' | 'staff' | 'templates';
 const TABS: { id: Tab; icon: string; name: string }[] = [
   { id: 'teams', icon: '👥', name: 'Teams and rosters' },
   { id: 'kits', icon: '🧱', name: 'Bunker kits' },
+  { id: 'maps', icon: '🗺', name: 'Field maps' },
   { id: 'history', icon: '🏆', name: 'History' },
   { id: 'staff', icon: '🧑‍🏫', name: 'Staff' },
   { id: 'templates', icon: '🗂', name: 'Templates' },
@@ -70,7 +72,7 @@ export default function LibraryHome({ bunkers, onBunkers, onRules, onTeamPage }:
           {TABS.map((t) => (
             <button key={t.id} className={'lib-tab' + (tab === t.id ? ' on' : '')} onClick={() => { setTab(t.id); setOpen(null); }}>
               <span>{t.icon} {t.name}</span>
-              <b>{t.id === 'teams' ? teams.length : t.id === 'kits' ? 1 : t.id === 'history' ? events.length : t.id === 'staff' ? (prefs?.staff.length ?? 0) : templates.length}</b>
+              <b>{t.id === 'teams' ? teams.length : t.id === 'kits' ? 1 : t.id === 'maps' ? NXL_2026.length : t.id === 'history' ? events.length : t.id === 'staff' ? (prefs?.staff.length ?? 0) : templates.length}</b>
             </button>
           ))}
           <button className="lib-tab" onClick={onRules}><span>📗 Rules</span><b>›</b></button>
@@ -101,6 +103,8 @@ export default function LibraryHome({ bunkers, onBunkers, onRules, onTeamPage }:
               <p className="muted small">A second kit (for a new season’s bunkers) can be added when the league changes them. Layouts keep the kit they were built with.</p>
             </div>
           )}
+
+          {tab === 'maps' && <FieldMaps />}
 
           {tab === 'history' && <History events={events} tours={tours} />}
 
@@ -335,6 +339,31 @@ function Templates({ list, onChange }: { list: EventTemplate[]; onChange: (t: Ev
       <div className="row gap">
         <button className="btn" onClick={() => onChange([...list, { id: newId(), name: 'New template', checklist: [], packing: [] }])}>+ Template</button>
         <button className="btn ghost" onClick={() => onChange(DEFAULT_TEMPLATES)}>Back to the starters</button>
+      </div>
+    </div>
+  );
+}
+
+// ---- Field maps ---------------------------------------------------------------------------------
+
+function FieldMaps() {
+  const [style, setStyle] = useState<MapStyle>('grid');
+  return (
+    <div className="lib-panel">
+      <p className="muted">NXL 2026 layout maps. Under any layout, ⋯ › Field photo › NXL map puts one exactly on the field.</p>
+      <div className="seg-row" role="tablist">
+        <button className={'btn seg' + (style === 'grid' ? ' on' : '')} onClick={() => setStyle('grid')}>With grid</button>
+        <button className={'btn seg' + (style === 'clean' ? ' on' : '')} onClick={() => setStyle('clean')}>Clean</button>
+      </div>
+      <div className="map-pick">
+        {NXL_2026.map((m) => (
+          <div key={m.id} className="map-card">
+            <img src={mapUrl(m, style)} alt={m.name} loading="lazy" />
+            <b>{m.name}</b>
+            <span className="muted small">{m.place} · {m.dates}</span>
+            <a className="btn" href={mapUrl(m, style)} download={`NXL ${m.name} 2026${style === 'clean' ? ' (clean)' : ''}.jpg`}>Save picture</a>
+          </div>
+        ))}
       </div>
     </div>
   );
