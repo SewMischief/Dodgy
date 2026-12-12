@@ -345,13 +345,15 @@ function xFactorJungleCatsRest(): Point[] {
 
   // Point 4: Billy gets the first kill, on Smith. Bayless is shot off the Dorito side. Roberts in the
   // yellow tower and Danner in the back center brick are both shot from the Doritos (Goldy).
-  // Billy launches and gets an inside kill at the wedge, then trades with Stephens. Kovar shoots Tiner and is the last one alive.
+  // Billy launches and gets an inside kill at the wedge, then trades with Stephens. Kovar goes to Snake 3, then
+  // back toward his own end, and shoots Tiner as the last one alive (Goldy).
   l = new Logger([BILLY, BAYLESS, ROBERTS, DANNER, KOVAR], [SMITH, STEPHENS, TINER, uj(1), uj(2)]);
-  l.go(0, 1, BILLY, 'S2').go(0, 1, BAYLESS, 'D1').go(0, 1, ROBERTS, 'tower').go(0, 1, DANNER, 'bc')
+  l.go(0, 1, BILLY, 'S2').go(0, 1, BAYLESS, 'D1').go(0, 1, ROBERTS, 'tower').go(0, 1, DANNER, 'bc').go(0, 1, KOVAR, 'S3')
     .go(0, 1, SMITH, 'S3').go(0, 1, STEPHENS, 'D3').go(0, 1, TINER, 'D4').go(0, 1, uj(1), 'wedge')
     .out(0, 2, SMITH, BILLY).out(0, 2, BAYLESS)
     .out(1, 2, ROBERTS).out(1, 2, DANNER)
-    .go(2, 1, BILLY, 'S5').out(2, 1, uj(1), BILLY).out(2, 2, BILLY, STEPHENS).out(2, 2, STEPHENS, BILLY).out(2, 2, TINER, KOVAR);
+    .go(2, 1, BILLY, 'S5').out(2, 1, uj(1), BILLY).out(2, 2, BILLY, STEPHENS).out(2, 2, STEPHENS, BILLY)
+    .go(2, 2, KOVAR, 'S2').out(2, 2, TINER, KOVAR);
   add(4, l, [2, 2, 2]);
 
   // Point 5: the Jungle Cats lose McGowan and a Dorito-side player. Smith gets onto X Factor's half and shoots Kovar, then
