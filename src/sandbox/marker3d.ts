@@ -1,6 +1,6 @@
 // The Play player: the simple figure plus a chunky cartoon paintball marker in their hands.
 import * as THREE from 'three';
-import { makeFigure } from '../lib/figure3d';
+import { FIGURE_LEGS, makeFigure } from '../lib/figure3d';
 
 export type PlayPose = 'stand' | 'crouch' | 'prone';
 
@@ -51,10 +51,21 @@ const HANDS: Record<PlayPose, [number, number, number]> = {
   prone: [2.2, 0.62, 0.3],
 };
 
+/** Where the body bends at the waist in each pose (figure units, facing +x). */
+const WAIST: Record<PlayPose, [number, number]> = {
+  stand: [0, 3.05],
+  crouch: [-0.05, 2.5],
+  prone: [-0.5, 0.5],
+};
+
 export interface PlayBody {
   group: THREE.Group;
   /** Turns with the aim (up and down). */
   gun: THREE.Group;
+  /** Everything above the waist (chest, arms, head, and marker); leaning tips this, the legs stay planted. */
+  upper: THREE.Group;
+  /** Height of the waist above the ground, in feet. */
+  waist: number;
   muzzle: THREE.Object3D;
 }
 
@@ -76,11 +87,22 @@ export function makePlayBody(h: number, pose: PlayPose): PlayBody {
   marker.scale.setScalar(1.25);
   gun.add(marker);
   group.add(gun);
+  // Split at the waist so a lean bends the upper body and the legs stay put.
+  const upper = new THREE.Group();
+  const [wx, wy] = WAIST[pose];
+  const pivot = new THREE.Vector3(wx * s, wy * s, 0);
+  upper.position.copy(pivot);
+  for (const o of [...group.children]) {
+    if ((o as THREE.Mesh).material === FIGURE_LEGS) continue;
+    o.position.sub(pivot);
+    upper.add(o);
+  }
+  group.add(upper);
   // No shadow from the player, so moving never redraws the shadow map.
   group.traverse((o) => ((o as THREE.Mesh).castShadow = false));
   group.rotation.order = 'YXZ';
   group.visible = false;
-  return { group, gun, muzzle: marker.getObjectByName('muzzle')! };
+  return { group, gun, upper, waist: wy * s, muzzle: marker.getObjectByName('muzzle')! };
 }
 
 export function disposePlayBody(b: PlayBody) {

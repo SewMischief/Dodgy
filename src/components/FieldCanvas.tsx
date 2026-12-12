@@ -840,6 +840,12 @@ const SunShadows = memo(function SunShadows({ bunkers, library, sun }: { bunkers
 
 const SightShadows = memo(function SightShadows({ bunkers, library, viewer }: { bunkers: PlacedBunker[]; library: BunkerType[]; viewer: { x: number; y: number } }) {
   const FAR = 400;
+  // The view comes from a body-wide spot, not a single point (Goldy): shadows are cast from the middle and from four
+  // points 1.5 ft out. Ground hidden from all of them is fully dark; ground only some of them can see is lighter.
+  const SPREAD = 1.5;
+  const eyes = [viewer, { x: viewer.x - SPREAD, y: viewer.y }, { x: viewer.x + SPREAD, y: viewer.y }, { x: viewer.x, y: viewer.y - SPREAD }, { x: viewer.x, y: viewer.y + SPREAD }];
+  const sets = eyes.map((v) => castFrom(v));
+  function castFrom(viewer: { x: number; y: number }) {
   const quads: number[][] = [];
   for (const b of bunkers) {
     const t = typeById(library, b.typeId);
@@ -868,11 +874,22 @@ const SightShadows = memo(function SightShadows({ bunkers, library, viewer }: { 
       else quads.push(q);
     }
   }
+  return quads;
+  }
+  // Clear contrast in every theme (Goldy) without hiding the bunkers: on dark fields what the player can see is lightly
+  // brightened; hidden ground is darker, a little less so on the light field.
+  const f = look.field2d;
+  const light = (parseInt(f.slice(1, 3), 16) * 0.3 + parseInt(f.slice(3, 5), 16) * 0.59 + parseInt(f.slice(5, 7), 16) * 0.11) / 255 > 0.6;
   return (
+    <>
+    {!light && <Rect x={0} y={0} width={FIELD_LENGTH} height={FIELD_WIDTH} fill="#ffffff" opacity={0.12} listening={false} />}
+    {sets.map((quads, si) => (
     <Shape
+      key={si}
       listening={false}
       fill="#000000"
-      opacity={0.42}
+      // Each layer's share, so where all five overlap the shade adds up to the same darkness as before.
+      opacity={1 - Math.pow(1 - (light ? 0.34 : 0.5), 1 / sets.length)}
       sceneFunc={(ctx, shape) => {
         ctx.beginPath();
         for (const q of quads) {
@@ -883,6 +900,8 @@ const SightShadows = memo(function SightShadows({ bunkers, library, viewer }: { 
         ctx.fillShape(shape);
       }}
     />
+    ))}
+    </>
   );
 }, sameShadowProps);
 

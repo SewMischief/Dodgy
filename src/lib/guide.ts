@@ -323,7 +323,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       CARDS,
       ...V3,
       { find: '.pm-bubble', name: '🧍 Player', text: 'Place a life-size player. Drag to move them; hold to crouch, kneel, go prone.' },
-      { find: '.play-btn', name: '🎮 Play (Sandbox)', text: 'Become a player you steer. A small push on the stick walks, more runs, all the way out sprints. Tap the stick to crouch or stand, flick it down to go prone, flick it up to stand. Drag the view to aim. You slide along bunkers instead of sticking.' },
+      { find: '.play-btn', name: 'Play (Sandbox)', text: 'Become a player you steer. A small push on the stick walks, more runs, all the way out sprints. Tap the stick to crouch or stand, flick it down to go prone, flick it up to stand. Drag the view to aim. You slide along bunkers instead of sticking.' },
       { find: '.stick.sprinting', name: 'Sprinting', text: 'The stick glows yellow when it is pushed all the way out: that is a sprint.' },
       { find: '.lean-btns', name: 'Lean', text: 'Tap ↖ Lean or Lean ↗ to peek out the side of a bunker. Tap it again to stand straight.' },
       { find: '.lanes-btn', name: 'Lanes from here', text: 'Yellow on the ground is everywhere you can see and shoot from where you stand. Gaps are blocked by bunkers.' },

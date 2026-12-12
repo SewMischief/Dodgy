@@ -16,6 +16,8 @@ export function eyeFor(h: number, pose: Pose): number {
 
 const SKIN = new THREE.MeshStandardMaterial({ color: 0xd9b38c, roughness: 0.8 });
 const KIT = new THREE.MeshStandardMaterial({ color: 0x1b2b44, roughness: 0.7 });
+/** The trousers material: legs are drawn with it, so Play can tell legs from the upper body. */
+export const FIGURE_LEGS = KIT;
 const JERSEY = new THREE.MeshStandardMaterial({ color: 0x1f8a70, roughness: 0.7 });
 const HIT = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
 const MASK = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.4 });
