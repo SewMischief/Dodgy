@@ -15,8 +15,8 @@ export function snapValue(v: number, step: number): number {
   return Math.round(v / step) * step;
 }
 
-/** How close (in feet) an edge, corner or middle must be to a line before the magnet pulls it in. */
-export const MAGNET_FT = 0.9;
+/** How close (in feet) an edge or corner must be to a line or crossing before Snap pulls it in (Goldy: about 2 ft). */
+export const MAGNET_FT = 2;
 
 /** The points of a bunker that like to line up with the grid: its middle, corners and outer edges. */
 function alignPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean): Array<[number, number]> {
@@ -35,29 +35,67 @@ function alignPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean)
   return out;
 }
 
+/** Shapes whose 3D-file outline is a rounded box: their corners are the corners of that box. */
+const BOXY = new Set(['box', 'wall', 'giantwedge', 'wing', 'pyramid', 'startbase']);
+
+/** A bunker's real corners on the field (none for round shapes and snake beams). */
+function cornerPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean): Array<[number, number]> {
+  const f = footprint(t, o);
+  if (f.kind !== 'poly') return [];
+  let local: Array<[number, number]> = [];
+  if (f.pts.length <= 16) for (let i = 0; i < f.pts.length; i += 2) local.push([f.pts[i], f.pts[i + 1]]);
+  else if (BOXY.has(t.shape)) {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (let i = 0; i < f.pts.length; i += 2) {
+      x0 = Math.min(x0, f.pts[i]); x1 = Math.max(x1, f.pts[i]);
+      y0 = Math.min(y0, f.pts[i + 1]); y1 = Math.max(y1, f.pts[i + 1]);
+    }
+    local = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  }
+  const a = (rot * Math.PI) / 180;
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  return local.map(([lx, ly0]) => {
+    const ly = flip ? -ly0 : ly0;
+    return [lx * c - ly * s, lx * s + ly * c] as [number, number];
+  });
+}
+
 /**
- * A gentle magnet: the bunker moves freely, but when its middle, an edge or a corner comes within
- * about a foot of a grid line, it is pulled onto that line. Each direction is handled on its own.
+ * Snap (Goldy, Dec 12): a corner near a grid crossing goes onto the crossing; otherwise an outer
+ * edge near a grid line goes onto the line (each direction on its own), then the middle. "Near" is
+ * about 2 real feet, less on a fine grid. The 3D field paints the same lines, so edges touch there too.
  */
 export function magnetSnap(x: number, y: number, t: BunkerType | undefined, o: Orientation, rot: number, flip: boolean | undefined, step: number): [number, number] {
+  const tol = Math.min(MAGNET_FT, step * 0.4);
   const pts = t ? alignPoints(t, o, rot, flip) : [[0, 0] as [number, number]];
-  const pull = (v: number, offs: number[]) => {
-    let best = 0;
-    let bestD = MAGNET_FT;
-    for (const off of offs) {
+  const corners = t ? cornerPoints(t, o, rot, flip) : [];
+  let best: [number, number] | null = null;
+  let bestD = tol;
+  for (const [cx, cy] of corners) {
+    const px = x + cx;
+    const py = y + cy;
+    const dx = snapValue(px, step) - px;
+    const dy = snapValue(py, step) - py;
+    const d = Math.hypot(dx, dy);
+    if (d < bestD) { bestD = d; best = [x + dx, y + dy]; }
+  }
+  if (best) return best;
+  const pull = (v: number, edges: number[], mid: number) => {
+    let move = 0;
+    let gap = tol;
+    for (const off of edges) {
       const p = v + off;
       const d = snapValue(p, step) - p;
-      if (Math.abs(d) < Math.abs(bestD)) {
-        best = d;
-        bestD = d;
-      }
+      if (Math.abs(d) < gap) { gap = Math.abs(d); move = d; }
     }
-    return Math.abs(bestD) < MAGNET_FT ? v + best : v;
+    if (gap < tol) return v + move;
+    const d = snapValue(v + mid, step) - (v + mid);
+    return Math.abs(d) < tol ? v + d : v;
   };
-  // Extremes first: the outer edges matter most, then the middle.
   const xs = pts.map((p) => p[0]);
   const ys = pts.map((p) => p[1]);
-  return [pull(x, [Math.min(...xs), Math.max(...xs), ...xs]), pull(y, [Math.min(...ys), Math.max(...ys), ...ys])];
+  return [pull(x, [Math.min(...xs), Math.max(...xs)], 0), pull(y, [Math.min(...ys), Math.max(...ys)], 0)];
 }
 
 /** Rotation magnet: within a few degrees of a 15 degree step, it settles on the step. */
@@ -189,7 +227,6 @@ export function setAngleStops(bunkers: PlacedBunker[], typeId: string, skipId?: 
   for (const b of bunkers) {
     if (b.typeId !== typeId || !b.set || b.id === skipId) continue;
     const r = normRot(b.rot);
-    if (r % 15 === 0) continue;
     out.push(r, normRot(r + 180));
   }
   return out;
@@ -200,29 +237,47 @@ function angleGap(a: number, b: number): number {
   return Math.min(d, 360 - d);
 }
 
+/** How a bunker turns: in hard steps (Snap on), or free with a few stops it settles on. */
+export interface TurnRule {
+  /** Hard step in degrees, or 0 for a free turn. */
+  step: number;
+  /** Angles a free turn settles on when close (15 degree lines for snake beams, set beams' angles). */
+  stops: number[];
+}
+
 /**
- * Where a turn lands. Most bunkers move in hard 15 degree steps. Free-turn bunkers (snake beams)
- * go anywhere, but settle on a set beam's angle or a 15 degree line when close to one.
+ * Turning rules (Goldy, Dec 12): Snap on = 30 degree steps; Snap off = exact. Snake beams always turn
+ * free-hand, settling on 15 degree lines (Snap on) and on any set snake beam's angle.
  */
-export function turnTo(raw: number, free: boolean, stops: number[]): number {
-  if (!free) return normRot(Math.round(raw / 15) * 15);
+export function turnRule(typeId: string, snap: boolean, bunkers: PlacedBunker[], selfId?: string): TurnRule {
+  const set = setAngleStops(bunkers, typeId, selfId);
+  if (FREE_TURN.has(typeId)) return { step: 0, stops: snap ? [...set, ...everyStep(15)] : set };
+  return snap ? { step: 30, stops: [] } : { step: 0, stops: set };
+}
+
+function everyStep(step: number): number[] {
+  const out: number[] = [];
+  for (let a = 0; a < 360; a += step) out.push(a);
+  return out;
+}
+
+/** Where a turn lands under a rule. */
+export function turnTo(raw: number, rule: TurnRule): number {
+  if (rule.step) return normRot(Math.round(raw / rule.step) * rule.step);
   let best = raw;
   let gap = STOP_PULL;
-  for (const s of stops) {
+  for (const s of rule.stops) {
     const g = angleGap(raw, s);
     if (g <= gap) { best = s; gap = g; }
   }
   if (best !== raw) return normRot(best);
-  const fifteen = Math.round(raw / 15) * 15;
-  if (angleGap(raw, fifteen) <= STOP_PULL) return normRot(fifteen);
   return normRot(Math.round(raw * 2) / 2);
 }
 
-/** The next stop clockwise (dir 1) or counter-clockwise (dir -1): 15 degree lines plus set angles. */
-export function nextStop(rot: number, dir: 1 | -1, stops: number[]): number {
+/** The next stop clockwise (dir 1) or counter-clockwise (dir -1) for the arrow buttons. */
+export function nextStop(rot: number, dir: 1 | -1, rule: TurnRule): number {
   const r = normRot(rot);
-  const all = [...stops];
-  for (let a = 0; a < 360; a += 15) all.push(a);
+  const all = [...rule.stops, ...everyStep(rule.step || 15)];
   let best = Infinity;
   let pick = r;
   for (const s of all) {

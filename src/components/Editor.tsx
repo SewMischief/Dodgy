@@ -6,7 +6,7 @@ import PhotoLineUp, { exactBackdrop, fittedBackdrop } from './PhotoPanel';
 import { cropNxlMap, isNxlMap, picUrl, readMap, saveFieldPic, type FieldPic } from '../lib/fieldMaps';
 import { NxlLayouts, SavedFields } from './FieldPics';
 import { ORIENTATION_LABEL, PALETTES, displayName, palette, footprintRadius, typeById } from '../lib/library';
-import { duplicateBunker, FREE_TURN, freeSpot, makeBunker, nextStop, normRot, removeBunker, setAngleStops, updateBunker } from '../lib/edit';
+import { duplicateBunker, freeSpot, makeBunker, nextStop, normRot, removeBunker, turnRule, updateBunker } from '../lib/edit';
 import { dataUrlToFile, layoutFile, layoutToCode, safeFileName, shareFiles, shareLayoutFile } from '../lib/share';
 import { LAYERS, formatDates, layerInfo, layerShown, marksOf, pathToMark, shows } from '../lib/marks';
 import { framePicture } from '../lib/picture';
@@ -712,22 +712,23 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                   ))}
               </div>
               <div className="row gap-s wrap">
-                {FREE_TURN.has(selBunker.typeId) ? (
-                  <>
-                    {/* Snake beams: arrows jump to the next stop (15 degree lines and set beams' angles); ± fine-tunes. */}
-                    <button className="btn" aria-label="Turn back to the last stop" onClick={() => onBunkerChange(selBunker.id, { rot: nextStop(selBunker.rot, -1, setAngleStops(layout.bunkers, selBunker.typeId, selBunker.id)) }, true)}>⟲</button>
-                    <button className="btn" aria-label="Turn back 1 degree" onClick={() => onBunkerChange(selBunker.id, { rot: normRot(selBunker.rot - 1) }, true)}>−1°</button>
-                    <span className="rot-readout">{Math.round(selBunker.rot * 10) / 10}°</span>
-                    <button className="btn" aria-label="Turn on 1 degree" onClick={() => onBunkerChange(selBunker.id, { rot: normRot(selBunker.rot + 1) }, true)}>+1°</button>
-                    <button className="btn" aria-label="Turn on to the next stop" onClick={() => onBunkerChange(selBunker.id, { rot: nextStop(selBunker.rot, 1, setAngleStops(layout.bunkers, selBunker.typeId, selBunker.id)) }, true)}>⟳</button>
-                  </>
-                ) : (
-                  <>
-                    <button className="btn" onClick={() => onBunkerChange(selBunker.id, { rot: normRot(Math.round(selBunker.rot / 15) * 15 - 15) }, true)}>⟲ 15°</button>
-                    <span className="rot-readout">{Math.round(selBunker.rot)}°</span>
-                    <button className="btn" onClick={() => onBunkerChange(selBunker.id, { rot: normRot(Math.round(selBunker.rot / 15) * 15 + 15) }, true)}>⟳ 15°</button>
-                  </>
-                )}
+                {(() => {
+                  // Snap on: arrows turn 30 degrees (snake beams: to the next 15 degree line or set beam's angle).
+                  // Snap off or a snake beam: ± turns 1 degree for exact angles.
+                  const rule = turnRule(selBunker.typeId, settings.snap, layout.bunkers, selBunker.id);
+                  const turn = (rot: number) => onBunkerChange(selBunker.id, { rot }, true);
+                  const fine = rule.step === 0;
+                  const big = rule.step ? `${rule.step}°` : '';
+                  return (
+                    <>
+                      <button className="btn" aria-label="Turn back to the last stop" onClick={() => turn(nextStop(selBunker.rot, -1, rule))}>⟲ {big}</button>
+                      {fine && <button className="btn" aria-label="Turn back 1 degree" onClick={() => turn(normRot(selBunker.rot - 1))}>−1°</button>}
+                      <span className="rot-readout">{Math.round(selBunker.rot * 10) / 10}°</span>
+                      {fine && <button className="btn" aria-label="Turn on 1 degree" onClick={() => turn(normRot(selBunker.rot + 1))}>+1°</button>}
+                      <button className="btn" aria-label="Turn on to the next stop" onClick={() => turn(nextStop(selBunker.rot, 1, rule))}>⟳ {big}</button>
+                    </>
+                  );
+                })()}
                 <button className="btn" onClick={() => onBunkerChange(selBunker.id, { rot: normRot(selBunker.rot + 90) }, true)}>90°</button>
                 <span className="spacer" />
                 <button
