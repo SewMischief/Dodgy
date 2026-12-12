@@ -161,7 +161,7 @@ export function computeStats(list: Ctx[], f: Filter): Stats {
             if (a.kind === 'aim') heat.shootingFrom.push({ x: normX(a.x, side), y: a.y });
             if (a.kind === 'move' && a.shooting) heat.shootingFrom.push({ x: normX(a.x, side), y: a.y, shooting: true });
           }
-          if (out && inPhase(out) && out.cause !== 'Pulled on penalty') heat.shotAt.push({ x: normX(out.x, side), y: out.y });
+          if (out && inPhase(out) && out.cause !== 'Pulled on penalty' && !out.spotUnknown) heat.shotAt.push({ x: normX(out.x, side), y: out.y });
         }
         // Credited eliminations only.
         for (const e of evs) {

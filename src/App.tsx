@@ -86,12 +86,14 @@ export default function App() {
         s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup-2026-divisions'] };
         void saveSettings(s);
       }
-      // The 2026 World Cup layout, traced from the NXL map, and the first point of both early Sunday
-      // wild card matches, logged from the broadcast (Goldy, Dec 12; added once).
-      if (!s.seeded?.includes('worldcup-2026-broadcast')) {
-        await (await import('./track/seedWorldCup2026')).fillWorldCup2026Layout();
+      // The 2026 World Cup layout, traced from the NXL map, and sets 1 and 2 of the Sunday
+      // wild card, logged from the broadcast (Goldy, Dec 12; added once, and devices with only point 1 get the rest).
+      if (!s.seeded?.includes('worldcup-2026-broadcast-set2')) {
+        const wc = await import('./track/seedWorldCup2026');
+        if (!s.seeded?.includes('worldcup-2026-broadcast')) await wc.fillWorldCup2026Layout();
+        await wc.nameWorldCup2026Bunkers();
         await (await import('./track/seedWorldCup2026Points')).seedWorldCup2026Points();
-        s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup-2026-broadcast'] };
+        s = { ...s, seeded: [...(s.seeded ?? []).filter((f) => f !== 'worldcup-2026-broadcast'), 'worldcup-2026-broadcast-set2'] };
         void saveSettings(s);
       }
       // Scores for the 2021 World Cup tournament, so they show in Stats › Results (added once).
