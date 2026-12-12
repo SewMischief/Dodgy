@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import type { BunkerType, Settings, ViewStyle } from './lib/types';
 import { DEFAULT_SETTINGS } from './lib/types';
-import { setPalette } from './lib/library';
+import { DEFAULT_LIBRARY, setPalette } from './lib/library';
 import { lookById, setLook } from './lib/look';
 import { ThemeContext } from './components/PageTools';
 import { seedWorldCup } from './lib/seed';
@@ -56,7 +56,8 @@ export default function App() {
 
   useEffect(() => {
     void (async () => {
-      const [lib, s0] = await Promise.all([loadLibrary(), loadSettings()]);
+      const [lib0, s0] = await Promise.all([loadLibrary(), loadSettings()]);
+      let lib = lib0;
       let s = s0;
       // A ready-made World Cup layout, added once (rebuilt Dec 11 from the official chart).
       if (!s.seeded?.includes('worldcup-2021')) {
@@ -89,6 +90,13 @@ export default function App() {
       if (!s.seeded?.includes('worldcup-2021-games')) {
         await (await import('./track/seedWorldCup2021')).addWorldCup2021Games();
         s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup-2021-games'] };
+        void saveSettings(s);
+      }
+      // Goldy (Dec 12): the pin is 3 ft across for everyone. A pin size typed on this device before then is dropped, once.
+      if (!s.seeded?.includes('pin-3ft')) {
+        lib = lib.map((t) => (t.id === 'pin' && t.edited ? { ...DEFAULT_LIBRARY.find((d) => d.id === 'pin')!, name: t.name } : t));
+        void saveLibrary(lib);
+        s = { ...s, seeded: [...(s.seeded ?? []), 'pin-3ft'] };
         void saveSettings(s);
       }
       // Candy and Desert were replaced by Blaze: switch to it, with Blaze's bunker colors.

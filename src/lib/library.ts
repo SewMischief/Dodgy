@@ -121,7 +121,7 @@ export function mergeLibrary(saved: BunkerType[] | undefined): BunkerType[] {
     if (s && !s.edited) return { ...d, name: s.name };
     // Sizes typed before a bunker got its real 3D shape were for the old guessed shape: start fresh.
     if (s && d.model && s.model !== d.model) return { ...d, name: s.name };
-    return s ? { ...d, name: s.name, length: s.length, width: s.width, height: s.height, topSize: s.topSize ?? d.topSize, color: s.color ?? d.color, guesses: s.guesses ?? d.guesses } : { ...d };
+    return s ? { ...d, name: s.name, edited: true, length: s.length, width: s.width, height: s.height, topSize: s.topSize ?? d.topSize, color: s.color ?? d.color, guesses: s.guesses ?? d.guesses } : { ...d };
   });
 }
 
