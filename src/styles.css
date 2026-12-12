@@ -1172,13 +1172,10 @@ html[data-focus] .side-rail { display: none; }
 /* Red is kept for going live and deleting. */
 html[data-look='clear'] .btn.primary.go-live { background: #c62828; }
 
-/* 3D walk, bottom left (Goldy): the height dial in the corner, the joystick just inside it. Minimap bottom right. */
-.view3d .hwheel { left: 16px; }
-.view3d .stick { left: 104px; }
-.view3d .lean-arcs { left: calc(104px - 40px); }
-/* Play has no height dial, so the move stick sits in the corner, the same distance in as Shoot on the right (Goldy). */
-.view3d.playing .stick { left: 24px; }
-.view3d.playing .lean-arcs { left: calc(24px - 40px); }
+/* 3D walk, bottom left (Goldy, Dec 12): the joystick in the corner, the height dial just to its right. Minimap bottom right.
+   Play has no height dial; the stick stays in the corner, the same distance in as Shoot on the right. */
+.view3d .stick { left: 24px; }
+.view3d .hwheel { left: 210px; }
 .view3d .play-btns { left: 292px; }
 .view3d .minimap { left: auto; right: 14px; bottom: calc(var(--safe-bottom) + 14px); }
 .view3d .shoot-btn { right: 24px; bottom: calc(var(--safe-bottom) + 28px); }
