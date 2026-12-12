@@ -24,16 +24,18 @@ import HomeButton from './HomeButton';
 import { click, primeSound, setSoundOn, soundOn } from '../sandbox/sound';
 import { disposePlayBody, makePlayBody, makeViewMarker, type PlayBody, type PlayPose } from '../sandbox/marker3d';
 import PlayPanel, { ShootButton, type Drill, type DrillKind, type OppRound } from '../sandbox/PlayPanel';
-import { BALL_SPEED, DRAG, GRAVITY, SPREAD, aimElevation, gauss } from '../sandbox/shot';
+import NippleStick from '../sandbox/NippleStick';
+import { CAM_SMOOTH, loadControlStyle, saveControlStyle, type ControlStyle } from '../sandbox/controls';
+import { BALL_SPEED, DRAG, GRAVITY, SPREAD, aimElevation, gauss, hitBody, type Capsule } from '../sandbox/shot';
 import { aimTurn, diveLift, newMove, speedOf, startDive, startSlide, stepMove } from '../sandbox/move';
 import type { Avatar, AvatarKit } from '../sandbox/avatar';
 import type { Opponents } from '../sandbox/opponents';
-import { hitBody, type Capsule } from '../sandbox/shot';
-import { FIRE_RATE, SPRINT_PUSH, stickSpeed, LANE_RAYS, MAX_TARGETS, TARGET_H, TARGET_R, bunkerAt, bunkerLabel, castLanes, inBunker, loadBreakReps, loadReps, loadTargets, outlines, rayDist, saveBreakReps, saveReps, saveTargets, startBox, type BreakRep, type Rep, type Target } from '../sandbox/play';
+import { FIRE_RATE, SPRINT_PUSH, stickSpeed, LANE_RAYS, MAX_TARGETS, TARGET_R, TARGET_Y_MAX, TARGET_Y_MIN, loadTargetHeight, saveTargetHeight, bunkerAt, bunkerLabel, castLanes, inBunker, loadBreakReps, loadReps, loadTargets, outlines, rayDist, saveBreakReps, saveReps, saveTargets, startBox, type BreakRep, type Rep, type Target } from '../sandbox/play';
 import ShoePrints from './ShoePrints';
 import MiniFrame, { miniOn as miniStartsOn, setMiniOn as keepMiniOn } from './MiniFrame';
 import PlayIcon from './PlayIcon';
 import ArrangeControls, { loadSpots, saveSpots, type ControlSpots } from '../sandbox/ArrangeControls';
+import { targetKit } from '../sandbox/target3d';
 
 interface Props {
   layout: Layout;
@@ -94,6 +96,10 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     setSpotsState(v);
   };
   const [arranging, setArranging] = useState(false);
+  // Smooth (nipplejs + camera-controls) or classic sticks, kept on this device.
+  const [controlStyle, setControlStyleState] = useState<ControlStyle>(loadControlStyle);
+  const styleRef = useRef(controlStyle);
+  styleRef.current = controlStyle;
   const at = (p: { x: number; y: number } | undefined, off = 0): React.CSSProperties | undefined =>
     playing && p ? { left: p.x - off, top: p.y - off, right: 'auto', bottom: 'auto' } : undefined;
   // The minimap can be turned off completely (kept on this device).
@@ -178,6 +184,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   const [breakReps, setBreakReps] = useState<BreakRep[]>(() => (sandbox ? loadBreakReps(layout.id) : []));
   const [routeId, setRouteId] = useState<string | null>(null);
   const [targets, setTargets] = useState<Target[]>(() => (sandbox ? loadTargets(layout.id) : []));
+  const [targetH, setTargetH] = useState(() => loadTargetHeight(layout.id));
   const clockRef = useRef<HTMLDivElement>(null);
   // Opponents (A3): a round against computer players, switched on in the Play card.
   const [opp, setOpp] = useState<OppRound>({ phase: 'off', count: 3, left: 0, note: '' });
@@ -213,6 +220,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     lanesAt: 0,
     placing: false,
     targets: [] as Target[],
+    /** Height of the targets' centers, in feet. */
+    targetH: targetH,
     drill: null as null | {
       kind: DrillKind;
       phase: 'ready' | 'running' | 'done';
@@ -231,6 +240,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     attachAvatar: (_kit: import('../sandbox/avatar').AvatarKit) => {},
     startOpps: (_mod: typeof import('../sandbox/opponents'), _count: number): boolean => false,
     stopOpps: () => {},
+    attachCam: (_mod: typeof import('../sandbox/smoothCam')) => {},
     enter: () => {},
     exit: () => {},
     toStart: () => {},
@@ -254,7 +264,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       const next = [...reps, rep];
       setReps(next);
       saveReps(layout.id, next);
-      setBusy(`All down in ${r2.toFixed(2)} s · ${d.hits} of ${d.shots} shots hit`);
+      setBusy(`All hit in ${r2.toFixed(2)} s · ${d.hits} of ${d.shots} shots hit`);
     } else {
       const rep: BreakRep = { id: newId(), at: Date.now(), secs: r2, to: d.to, route: d.route };
       const next = [...breakReps, rep];
@@ -274,11 +284,11 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     setBusy('Getting the game ready…');
     await Promise.all([
       (async () => {
-        const mod = await import('../sandbox/physics');
+        const [mod] = await Promise.all([import('../sandbox/physics'), styleRef.current === 'smooth' && loadSmoothCam()]);
         await mod.loadPhysics();
         playApi.current.attach(mod);
       })().catch(() => {
-        // Still playable without it: the older, simpler bumping is used.
+        // Still playable without it: the older, simpler bumping (or the classic camera) is used.
       }),
       (async () => {
         const mod = await import('../sandbox/avatar');
@@ -308,6 +318,15 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   const stopOpponents = () => {
     playApi.current.stopOpps();
     setOpp((o) => ({ ...o, phase: 'off', left: 0, note: '' }));
+  };
+  // camera-controls loads only for the smooth style (about 10.5 KB zipped).
+  const loadSmoothCam = () => import('../sandbox/smoothCam').then((m) => playApi.current.attachCam(m));
+  const chooseControls = (c: ControlStyle) => {
+    saveControlStyle(c);
+    setControlStyleState(c);
+    stickEnd();
+    if (c === 'smooth') void loadSmoothCam().catch(() => {});
+    play.current.camSnap = true;
   };
   const stopPlay = () => {
     stopOpponents();
@@ -384,6 +403,15 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     P.drill = freshDrill('shoot');
     playApi.current.setTargets(targets);
     setDrill('ready');
+  };
+  /** Raise or lower every target by half a foot. */
+  const nudgeTargetH = (step: number) => {
+    const h = Math.min(TARGET_Y_MAX, Math.max(TARGET_Y_MIN, targetH + step));
+    if (h === targetH) return;
+    setTargetH(h);
+    saveTargetHeight(layout.id, h);
+    play.current.targetH = h;
+    playApi.current.setTargets(play.current.targets);
   };
   const cancelDrill = () => {
     play.current.drill = null;
@@ -524,6 +552,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     const sbDepth = sbType ? sbType.width : 4;
     // Rapier physics for Play (null until Play first opens, or if it couldn't load).
     let phys: import('../sandbox/physics').Physics | null = null;
+    // camera-controls follow camera (smooth style only; null until it loads).
+    let smoothCam: import('../sandbox/smoothCam').SmoothCam | null = null;
     world.setShadows(look.shadows || settings.shadows || !!settings.sun, renderer);
     shadowFn.current = (on) => {
       world.setShadows(on, renderer);
@@ -618,33 +648,28 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     let routeLine: THREE.Line | null = null;
     let routePts: number[] | null = null;
     const routeMat = new THREE.LineBasicMaterial({ color: 0x5cb8ff, depthTest: false, transparent: true });
-    // Shooting drill targets: person-sized orange posts that tip over when hit.
-    const targetGeo = new THREE.CylinderGeometry(TARGET_R, TARGET_R, TARGET_H, 14);
-    targetGeo.translate(0, TARGET_H / 2, 0);
-    const targetMat = new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.6 });
-    const downMat = new THREE.MeshStandardMaterial({ color: 0x8a8a8a, roughness: 0.8 });
-    const ringGeo = new THREE.TorusGeometry(TARGET_R * 1.02, 0.12, 6, 20);
-    const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const targetMeshes: Array<{ m: THREE.Mesh; up: boolean; x: number; y: number }> = [];
+    // Shooting drill targets: Kenney's big target as a flat picture that turns to face you; each hit spins it once,
+    // sweeping it to the next rainbow color.
+    const kit = targetKit(() => {
+      dirtyRef.current = true;
+    });
+    /** spin: how much of the one-turn spin is left, in radians; dir: which way it turns. spins: hits so far (its rainbow color). */
+    const targetMeshes: Array<{ m: THREE.Group; up: boolean; x: number; y: number; spin: number; dir: number; spins: number }> = [];
     const clearTargets = () => {
-      for (const t of targetMeshes) world.scene.remove(t.m);
+      for (const t of targetMeshes) {
+        world.scene.remove(t.m);
+        kit.drop(t.m);
+      }
       targetMeshes.length = 0;
     };
     const standTargets = (list: Target[]) => {
       clearTargets();
       clearSplats();
       for (const t of list) {
-        const m = new THREE.Mesh(targetGeo, targetMat);
-        // Two white bands so it reads as a target from far away.
-        for (const h of [TARGET_H * 0.45, TARGET_H * 0.75]) {
-          const r = new THREE.Mesh(ringGeo, ringMat);
-          r.rotation.x = Math.PI / 2;
-          r.position.y = h;
-          m.add(r);
-        }
+        const m = kit.make(P.targetH);
         m.position.set(t.x - FIELD_LENGTH / 2, 0, t.y - FIELD_WIDTH / 2);
         world.scene.add(m);
-        targetMeshes.push({ m, up: true, x: t.x, y: t.y });
+        targetMeshes.push({ m, up: true, x: t.x, y: t.y, spin: 0, dir: 1, spins: 0 });
       }
       P.targets = list;
       physTargets();
@@ -696,7 +721,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       if (d && d.kind === 'shoot' && d.phase === 'running') d.shots++;
       click();
       aimCaster.setFromCamera(new THREE.Vector2(0, 0), camera);
-      const hit = aimCaster.intersectObjects([...world.pickables, ...targetMeshes.map((t) => t.m)], false)[0];
+      const hit = aimCaster.intersectObjects([...world.pickables, ...targetMeshes.map((t) => kit.faceOf(t.m))], false)[0];
       // Aiming at the sky (nothing under the crosshair): the ball goes exactly where the crosshair points, no lob.
       let skyward = false;
       if (hit) aimAt.copy(hit.point);
@@ -785,15 +810,19 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         setOppLive.current((o) => ({ ...o, phase: 'won', left: 0, note: `You won · all ${opps!.total()} out in ${secs.toFixed(1)} s` }));
       } else setOppLive.current((o) => ({ ...o, left }));
     };
-    const knock = (t: (typeof targetMeshes)[number]) => {
+    /**
+     * Every hit spins the target around once, to its next rainbow color; hits during a spin don't count. The first hit counts it as down.
+     * A hit right of center (as the shooter sees it) pushes that side back, so it spins left, and the other way round.
+     */
+    const knock = (t: (typeof targetMeshes)[number], at: THREE.Vector3) => {
+      if (t.spin > 0) return;
+      t.spin = Math.PI * 2;
+      const a = t.m.rotation.y;
+      t.dir = (at.x - t.m.position.x) * Math.cos(a) - (at.z - t.m.position.z) * Math.sin(a) >= 0 ? 1 : -1;
+      t.spins++;
+      dirtyRef.current = true;
+      if (!t.up) return;
       t.up = false;
-      t.m.material = downMat;
-      // Tip over, away from the shooter.
-      t.m.rotation.order = 'YXZ';
-      t.m.rotation.y = Math.atan2(t.x - P.x, t.y - P.y);
-      t.m.rotation.x = Math.PI / 2;
-      shadowDirtyRef.current = true;
-      physTargets();
       const d = P.drill;
       if (d && d.kind === 'shoot' && d.phase === 'running') {
         d.hits++;
@@ -860,7 +889,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
               p.copy(prevPt).addScaledVector(segDir, hitR.dist);
               b.life = 0;
               const t = hitR.target >= 0 ? targetMeshes[hitR.target] : null;
-              if (t && t.up) knock(t);
+              if (t) knock(t, p);
               else splat(p);
               continue;
             }
@@ -877,9 +906,9 @@ export default function View3D({ layout, library, start, settings, onSettings, o
             splat(p);
           } else if (fx < -30 || fx > FIELD_LENGTH + 30 || fy < -30 || fy > FIELD_WIDTH + 30) b.life = 0;
           for (const t of targetMeshes) {
-            if (t.up && p.y < TARGET_H && Math.hypot(fx - t.x, fy - t.y) < TARGET_R + 0.14) {
+            if (Math.abs(p.y - P.targetH) < TARGET_R && Math.hypot(fx - t.x, fy - t.y) < TARGET_R + 0.14) {
               b.life = 0;
-              knock(t);
+              knock(t, p);
             }
           }
           if (b.life > 0 && inBunker(fx, fy, p.y, shapes)) {
@@ -911,8 +940,13 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       P.y = q.z + FIELD_WIDTH / 2;
       P.camSnap = true;
     };
-    const physTargets = () => phys?.setTargets(targetMeshes.map((t) => ({ x: t.x - FIELD_LENGTH / 2, z: t.y - FIELD_WIDTH / 2, up: t.up })), TARGET_R, TARGET_H);
+    const physTargets = () => phys?.setTargets(targetMeshes.map((t) => ({ x: t.x - FIELD_LENGTH / 2, z: t.y - FIELD_WIDTH / 2, y: P.targetH })), TARGET_R);
     playApi.current = {
+      attachCam: (mod) => {
+        if (smoothCam) return;
+        smoothCam = mod.makeSmoothCam(camera);
+        P.camSnap = true;
+      },
       attach: (mod) => {
         if (phys) return;
         const boxes = sbType
@@ -1135,7 +1169,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       const PD = play.current;
       if (PD.on && targetMeshes.length && drags.size === 0 && !(PD.drill && PD.drill.phase === 'running')) {
         aim(e);
-        const th = gray.intersectObjects(targetMeshes.map((t) => t.m), true)[0];
+        const th = gray.intersectObjects(targetMeshes.map((t) => kit.faceOf(t.m)), false)[0];
         if (th) {
           let o: THREE.Object3D | null = th.object;
           while (o && !targetMeshes.some((t) => t.m === o)) o = o.parent;
@@ -1421,6 +1455,13 @@ export default function View3D({ layout, library, start, settings, onSettings, o
             }
           }
         }
+        // Hit targets spin once in a quarter second (so up to 4 counted hits a second), changing color as they turn.
+        for (const t of targetMeshes)
+          if (t.spin > 0) {
+            t.spin = Math.max(0, t.spin - dt * Math.PI * 8);
+            kit.tint(t.m, t.spins - t.spin / (Math.PI * 2));
+            dirtyRef.current = true;
+          }
         // Lanes: recast at most about 8 times a second while moving, and once more when you stop.
         if (P.lanes && (P.lanesDirty || !lanesReady) && (now - P.lanesAt > 120 || push === 0)) {
           P.lanesAt = now;
@@ -1482,7 +1523,11 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           const cx = peek.x - FIELD_LENGTH / 2 + bx * behind + rx * shoulder;
           const cz = peek.y - FIELD_WIDTH / 2 + by * behind + rz * shoulder;
           // The camera follows a touch softly, so bumps and stops don't jolt the view.
-          if (P.camSnap) {
+          // Smooth style: camera-controls does the gliding further down, so take the exact spot here.
+          if (smoothCam && styleRef.current === 'smooth') {
+            P.camX = cx;
+            P.camZ = cz;
+          } else if (P.camSnap) {
             P.camX = cx;
             P.camZ = cz;
             P.camSnap = false;
@@ -1544,6 +1589,12 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         // Straight above the field, looking down, the length of the field across the screen.
         camera.position.set(s.pos.x, BIRDS_EYE_HEIGHT, s.pos.z);
         camera.rotation.set(-Math.PI / 2, 0, 0);
+      } else if (P.on && smoothCam && styleRef.current === 'smooth') {
+        // Smooth style: camera-controls glides toward the spot and aim.
+        const cp = Math.cos(s.pitch);
+        const gliding = smoothCam.follow(s.pos.x, s.eye, s.pos.z, -Math.sin(s.yaw) * cp, Math.sin(s.pitch), -Math.cos(s.yaw) * cp, s.roll, CAM_SMOOTH[P.view], P.camSnap, dt);
+        P.camSnap = false;
+        if (gliding) dirtyRef.current = true;
       } else {
         camera.position.set(s.pos.x, s.eye, s.pos.z);
         camera.rotation.set(s.pitch, s.yaw, play.current.on ? s.roll : 0);
@@ -1567,6 +1618,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         lastDraw = now;
         lastCam = [cam.x, cam.y, cam.z, r.x, r.y, r.z, camera.fov];
         updateMarker();
+        for (const t of targetMeshes) kit.face(t.m, cam, t.dir * (Math.PI * 2 - t.spin));
         renderer.render(world.scene, camera);
         drawMini();
       }
@@ -1754,6 +1806,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         avatar.dispose();
         avatar = null;
       }
+      smoothCam?.dispose();
+      smoothCam = null;
       if (viewMarker) {
         camera.remove(viewMarker.group);
         world.scene.remove(camera);
@@ -1768,8 +1822,9 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       routeMat.dispose();
       clearTargets();
       for (const b of balls) world.scene.remove(b.m);
-      for (const x of [targetGeo, ringGeo, ballGeo]) x.dispose();
-      for (const x of [targetMat, downMat, ringMat, ballMat]) x.dispose();
+      kit.dispose();
+      ballGeo.dispose();
+      ballMat.dispose();
       play.current.on = false;
       sceneRef.current = null;
       world.dispose();
@@ -1869,8 +1924,10 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   const stickAt = (e: React.PointerEvent) => {
     const r = stickRef.current!.getBoundingClientRect();
     const R = r.width / 2;
-    let x = (e.clientX - (r.left + R)) / R;
-    let y = (e.clientY - (r.top + R)) / R;
+    return stickTo((e.clientX - (r.left + R)) / R, (e.clientY - (r.top + R)) / R);
+  };
+  /** Both stick styles end here: x right, y down, -1..1. */
+  const stickTo = (x: number, y: number) => {
     const m = Math.hypot(x, y);
     if (m > 1) {
       x /= m;
@@ -1880,21 +1937,30 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     state.current.move = { x, y: -y };
     const g = stickGesture.current;
     if (g) {
+      if (Number.isNaN(g.x0)) {
+        g.x0 = x;
+        g.y0 = y;
+      }
       g.travel = Math.max(g.travel, Math.hypot(x - g.x0, y - g.y0));
       g.x = x;
       g.y = y;
     }
     return { x, y };
   };
+  const stickStart = (x = NaN, y = NaN) => {
+    stickGesture.current = { t0: performance.now(), x0: x, y0: y, x, y, travel: 0, px: play.current.x, py: play.current.y };
+  };
   // Play gestures on the stick: a tap crouches or stands, a quick flick down goes prone, a quick flick up stands.
   const stickGesture = useRef<null | { t0: number; x0: number; y0: number; x: number; y: number; travel: number; px: number; py: number }>(null);
-  const stickEnd = (e?: React.PointerEvent) => {
+  const stickEnd = (released = false) => {
     stickDrag.current = null;
     setStick({ x: 0, y: 0 });
     state.current.move = { x: 0, y: 0 };
     const g = stickGesture.current;
     stickGesture.current = null;
-    if (!g || !playing || !e || e.type !== 'pointerup') return;
+    if (!g || !playing || !released) return;
+    // A touch that never moved (nipplejs only reports moves) is a tap at the center.
+    if (Number.isNaN(g.x0)) g.x0 = g.y0 = g.x = g.y = 0;
     const dur = performance.now() - g.t0;
     const dx = g.x - g.x0;
     const dy = g.y - g.y0;
@@ -1998,6 +2064,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         className={'stick' + (playing && sprinting ? ' sprinting' : '')}
         style={at(spots.stick)}
         onPointerDown={(e) => {
+          // The smooth stick (nipplejs) handles its own touches.
+          if (controlStyle === 'smooth') return;
           stickDrag.current = e.pointerId;
           try {
             (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -2006,17 +2074,21 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           }
           stickGesture.current = null;
           const at = stickAt(e);
-          stickGesture.current = { t0: performance.now(), x0: at.x, y0: at.y, x: at.x, y: at.y, travel: 0, px: play.current.x, py: play.current.y };
+          stickStart(at.x, at.y);
         }}
         onPointerMove={(e) => stickDrag.current === e.pointerId && stickAt(e)}
-        onPointerUp={(e) => stickEnd(e)}
-        onPointerCancel={(e) => stickEnd(e)}
+        onPointerUp={() => stickEnd(true)}
+        onPointerCancel={() => stickEnd()}
       >
         <span className="stick-arrow up">▲</span>
         <span className="stick-arrow down">▼</span>
         <span className="stick-arrow left">◀</span>
         <span className="stick-arrow right">▶</span>
-        <div className="stick-knob" style={{ transform: `translate(${stick.x * 45}px, ${stick.y * 45}px)` }} />
+        {controlStyle === 'smooth' ? (
+          <NippleStick onStart={() => stickStart()} onMove={(x, y) => stickTo(x, -y)} onEnd={() => stickEnd(true)} />
+        ) : (
+          <div className="stick-knob" style={{ transform: `translate(${stick.x * 45}px, ${stick.y * 45}px)` }} />
+        )}
         <span className="stick-label">{playing ? `${pose === 'stand' ? (sprinting ? 'Sprinting' : 'Standing') : pose === 'crouch' ? 'Crouched' : 'Prone'} · tap to ${pose === 'crouch' ? 'stand' : 'crouch'}` : 'Move'}</span>
       </div>
 
@@ -2051,6 +2123,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         <PlayPanel
           view={playView}
           onView={choosePlayView}
+          controls={controlStyle}
+          onControls={chooseControls}
           lanes={lanesOn}
           onLanes={toggleLanes}
           drill={drill}
@@ -2060,6 +2134,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
             pickRep(null);
           }}
           targetCount={targets.length}
+          targetH={targetH}
+          onTargetH={nudgeTargetH}
           onStartDrill={() => startDrill()}
           onPlace={() => startDrill('shoot', true)}
           onDonePlacing={donePlacing}

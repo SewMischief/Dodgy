@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import FloatCard from '../components/FloatCard';
 import type { BreakRep, Rep } from './play';
 import PlayIcon from '../components/PlayIcon';
+import type { ControlStyle } from './controls';
 
 /** Small line icons (Lucide style) for the Play card. */
 const svg = (d: string) => (
@@ -31,6 +32,8 @@ const OPP_COUNTS = [1, 3, 5];
 export default function PlayPanel({
   view,
   onView,
+  controls,
+  onControls,
   lanes,
   onLanes,
   sound,
@@ -39,6 +42,8 @@ export default function PlayPanel({
   kind,
   onKind,
   targetCount,
+  targetH,
+  onTargetH,
   onStartDrill,
   onArrange,
   onPlace,
@@ -58,6 +63,8 @@ export default function PlayPanel({
 }: {
   view: 'behind' | 'eyes';
   onView: (v: 'behind' | 'eyes') => void;
+  controls: ControlStyle;
+  onControls: (c: ControlStyle) => void;
   lanes: boolean;
   onLanes: () => void;
   sound: boolean;
@@ -66,6 +73,9 @@ export default function PlayPanel({
   kind: DrillKind;
   onKind: (k: DrillKind) => void;
   targetCount: number;
+  /** Height of the targets' centers, in feet, and a half-foot nudge up (1) or down (-1). */
+  targetH: number;
+  onTargetH: (step: number) => void;
   onStartDrill: () => void;
   /** Opens Arrange, to drag the stick and Shoot to new spots. */
   onArrange?: () => void;
@@ -167,6 +177,10 @@ export default function PlayPanel({
       )}
       {opp.phase === 'off' && drill === 'off' && (
         <>
+          <span className="pc-seg pc-wide controls-pick" title="Smooth: new stick and gliding camera. Classic: the old stick.">
+            <button className={'pc-s' + (controls === 'smooth' ? ' on' : '')} onClick={() => onControls('smooth')}>Smooth</button>
+            <button className={'pc-s' + (controls === 'classic' ? ' on' : '')} onClick={() => onControls('classic')}>Classic</button>
+          </span>
           <span className="pc-seg pc-wide drill-pick">
             <button className={'pc-s' + (kind === 'shoot' ? ' on' : '')} onClick={() => onKind('shoot')}>{IC.target} Shooting</button>
             <button className={'pc-s' + (kind === 'breakout' ? ' on' : '')} onClick={() => onKind('breakout')}>{IC.run} Breakout</button>
@@ -177,6 +191,7 @@ export default function PlayPanel({
       {drill === 'placing' && (
         <div className="play-note">
           <span>Tap the field to stand up to <b>3 targets</b> ({targetCount} of 3). Drag one to move it, or tap it to take it away.</span>
+          <TargetHeight h={targetH} onStep={onTargetH} />
           <div className="v3-row">
             <button className="btn primary" disabled={targetCount === 0} onClick={onDonePlacing}>✓ Done placing</button>
             <button className="btn small" onClick={onCancelDrill}>Cancel</button>
@@ -187,7 +202,7 @@ export default function PlayPanel({
         <div className="play-note">
           <span>
             {kind === 'shoot' ? (
-              <>Drag a target to move it. Your first shot starts the clock, and it stops when <b>every target is down</b>.</>
+              <>Drag a target to move it. Your first shot starts the clock, and it stops when <b>every target is hit</b>.</>
             ) : (
               <>Push the stick to go. The clock stops when you <b>crouch at a bunker</b>.</>
             )}
@@ -196,6 +211,7 @@ export default function PlayPanel({
             {kind === 'shoot' && <button className="btn small" onClick={onPlace}>Move targets</button>}
             <button className="btn small" onClick={onCancelDrill}>Cancel</button>
           </div>
+          {kind === 'shoot' && <TargetHeight h={targetH} onStep={onTargetH} />}
         </div>
       )}
       {drill === 'running' && (
@@ -291,5 +307,19 @@ export function ShootButton({ onFire, onLook, style }: { onFire: (on: boolean) =
       </span>
       <span className="shoot-label">Shoot · hold and drag to aim</span>
     </button>
+  );
+}
+
+/** Target height (center, from the ground) with half-foot − and + buttons. */
+function TargetHeight({ h, onStep }: { h: number; onStep: (step: number) => void }) {
+  return (
+    <div className="v3-row">
+      <span>Target height</span>
+      <button className="btn small" onClick={() => onStep(-0.5)} aria-label="Lower the targets">−</button>
+      <b>
+        {Math.floor(h)}'{Math.round((h % 1) * 12)}"
+      </b>
+      <button className="btn small" onClick={() => onStep(0.5)} aria-label="Raise the targets">+</button>
+    </div>
   );
 }

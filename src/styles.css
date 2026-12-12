@@ -1400,3 +1400,16 @@ html.phone .side-rail .rail-logo-btn { display: none; }
 .pf-step .btn { min-width: 44px; }
 /* Delete and other risky buttons sit apart at the bottom of a sheet, away from Done. */
 .sheet-danger { display: flex; gap: 10px; margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--line); }
+
+/* ---- Smooth-style move stick (nipplejs). Same ring; the knob is nipplejs's, dressed like ours. ---- */
+.nipple-zone { position: absolute; inset: 0; border-radius: 50%; touch-action: none; }
+.nipple-zone .front {
+  width: 68px !important; height: 68px !important; margin-left: -34px !important; margin-top: -34px !important;
+  background: #fffc !important; box-shadow: 0 2px 10px #0008; opacity: 1 !important;
+}
+html:not([data-look='standard']) .nipple-zone .front {
+  background: radial-gradient(circle at 35% 30%, #ffffffaa 0 18%, transparent 40%), var(--accent) !important;
+  border: 3px solid #fff; box-sizing: border-box; box-shadow: 0 5px 0 color-mix(in srgb, var(--accent) 60%, #000), 0 8px 16px #0006;
+}
+.stick.sprinting .nipple-zone .front { background: #ffd84a !important; }
+.controls-pick { margin-bottom: 2px; }
