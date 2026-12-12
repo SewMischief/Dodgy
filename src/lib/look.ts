@@ -262,11 +262,45 @@ export const LOOKS: Look[] = [
     poleColor: 0x3a3632,
     scenery: 'none',
   },
+  {
+    ...STANDARD,
+    id: 'clear',
+    name: 'Clear',
+    icon: '👓',
+    blurb: 'Made to be easy to read: warm off-white, plain colors, and a light field so marks stand out.',
+    body: '#c8102e',
+    cap: '#1f5fbf',
+    cartoon: false,
+    family: ['#c8102e', '#c8102e', '#c8102e', '#c8102e', '#c8102e', '#c8102e'],
+    ink: '#1c1917',
+    // Light field: lanes, breakouts and players read clearly on it.
+    field2d: '#e1e7d9',
+    around2d: '#f1eee8',
+    grid2d: '#8f9f8a40',
+    line2d: '#6b7565',
+    label2d: '#615a52',
+    bunkerStroke2d: '#1c1917cc',
+    exposure: 0.9,
+    turf: '#4b8239',
+    stripe: 0.03,
+    grain: 16,
+    clearcoat: 0.15,
+    envMap: 1.2,
+    numberFont: "600 {s}px -apple-system, 'SF Pro Text', system-ui, sans-serif",
+    walls: 0xe9e4da,
+    boards: 0xf1eee8,
+    netColor: 0x3a3630,
+    poleColor: 0x8a8378,
+    scenery: 'none',
+  },
 ];
+
+// Clear goes first in every theme list (Goldy, Dec 11).
+LOOKS.unshift(LOOKS.pop()!);
 
 export let look: Look = LOOKS[0];
 
-const LIGHT: string[] = ['linen'];
+const LIGHT: string[] = ['linen', 'clear'];
 
 /** Old theme names open as their new ones (src/lib/renames.ts): Cozy is Linen, Woodsy is Lodge, Candy and Desert
  * are Blaze. Beach and Chill were removed (Dec 11): old picks fall through to Standard. */

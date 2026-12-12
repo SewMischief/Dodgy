@@ -9,6 +9,7 @@ import { loadLibrary, loadSettings, requestPersistence, saveLibrary, saveSetting
 import Home, { type Section } from './components/Home';
 import { savedTrackScreen, type TrackScreen } from './track/screen';
 import { GoHomeContext } from './components/HomeButton';
+import SideRail, { type RailKey } from './components/SideRail';
 import { upgradeScreen } from './lib/renames';
 import { DEFAULT_SHORTCUTS, liveEvent } from './events/store';
 import type { DodgyEvent } from './events/types';
@@ -271,10 +272,53 @@ export default function App() {
   return (
     <ThemeContext.Provider value={theme}>
       <GoHomeContext.Provider value={goHome}>
-        <Suspense fallback={<div className="loading">Loading…</div>}>{page()}</Suspense>
+        <div className="app-shell">
+          <SideRail current={railKey()} onGo={goRail} />
+          <div className="app-main">
+            <Suspense fallback={<div className="loading">Loading…</div>}>{page()}</Suspense>
+          </div>
+        </div>
       </GoHomeContext.Provider>
     </ThemeContext.Provider>
   );
+
+  /** Which side bar item this screen belongs to. */
+  function railKey(): RailKey {
+    switch (screen.name) {
+      case 'layouts':
+        return screen.mode;
+      case 'editor':
+        return screen.review ? 'review' : screen.walk ? (screen.from === 'review' ? 'review' : 'plan') : screen.from ?? 'build';
+      case 'track':
+        return screen.title === 'Stats' ? 'stats' : 'track';
+      case 'library':
+      case 'libhome':
+        return 'library';
+      case 'archive':
+        return 'archive';
+      case 'sandbox':
+        return 'sandbox';
+      case 'rules':
+        return 'rules';
+      case 'rosters':
+      case 'teams':
+      case 'hometile':
+        return 'build';
+      default:
+        return 'home';
+    }
+  }
+
+  function goRail(k: RailKey) {
+    if (k === 'home') goHome();
+    else if (k === 'rules') setScreen({ name: 'rules' });
+    else if (k === 'sandbox') setScreen({ name: 'sandbox', open: 'last' });
+    else if (k === 'track') {
+      localStorage.removeItem('dodgy:track:screen');
+      setScreen({ name: 'track', start: { name: 'home' }, title: 'Track' });
+    } else if (k === 'stats') setScreen({ name: 'track', start: { name: 'stats' }, title: 'Stats' });
+    else openSection(k);
+  }
 
   function openSection(s: Section) {
     if (s === 'build' || s === 'plan' || s === 'review') setScreen({ name: 'layouts', mode: s });

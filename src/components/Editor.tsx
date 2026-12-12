@@ -14,6 +14,11 @@ import { bunkerIcons, cachedBunkerIcons } from '../lib/iconCache';
 import { Sheet, TextPrompt, Toast } from './Sheet';
 import SunPanel, { sunOf } from './SunPanel';
 import DimSwitch from './DimSwitch';
+import WalkColumn, { WALK_ICON } from './WalkColumn';
+
+/** Short names for the walk column's tiles. */
+const SHORT: Record<string, string> = { bounce: 'Bounce', lane: 'Lanes', breakout: 'Breakouts' };
+const SHORT_ONE: Record<string, string> = { bounce: '+ Bounce', lane: '+ Lane', breakout: '+ Breakout' };
 import NotesSheet from './NotesSheet';
 import { useTeamSync } from '../lib/useTeamSync';
 import { heights2D } from '../lib/bounce';
@@ -486,9 +491,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           )}
           {review ? (
             <>
-              <Toggle on={!!sight} label="Sightlines" onClick={() => setSight(sight ? null : { x: 22, y: 60 })} />
-              <Toggle on={sunOpen || !!settings.sunShadows2d} label="☀️ Sun" onClick={() => setSunOpen(!sunOpen)} />
-              <button className="btn" onClick={() => void exportPicture()}>📷 Picture</button>
               {!sandbox && <button className="btn note-btn" onClick={() => setMenu('notes')}>📝 Notes {openNotes > 0 && <b>{openNotes}</b>}</button>}
               {!sandbox && <button className="btn primary" onClick={() => { setSelected(null); onReview?.(false); }}>✎ Plan (edit)</button>}
             </>
@@ -496,20 +498,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             <>
               {!sandbox && <button className="btn" onClick={() => goSection(false)}>✎ Edit layout</button>}
               {!sandbox && <button className="btn" onClick={() => { setSelected(null); setMode('edit'); setNaming(false); onReview?.(true); }}>👁 Review</button>}
-              <Toggle on={!!sight} label="Sightlines" onClick={() => setSight(sight ? null : { x: 22, y: 60 })} />
-              <Toggle on={sunOpen || !!settings.sunShadows2d} label="☀️ Sun" onClick={() => setSunOpen(!sunOpen)} />
-              <Toggle
-                on={mode !== 'edit' || naming || shows(settings, 'zones') || shows(settings, 'dead') || LAYERS.some((x) => layerShown(settings, x.id)) || shows(settings, 'names')}
-                label={mode !== 'edit' || naming ? 'Done' : 'Layers'}
-                onClick={() => {
-                  if (mode !== 'edit' || naming) {
-                    setMode('edit');
-                    setNaming(false);
-                    setSelected(null);
-                  } else setMenu('layers');
-                }}
-              />
-              <button className="btn" onClick={() => void exportPicture()}>📷 Picture</button>
             </>
           ) : (
             <>
@@ -531,6 +519,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               {!sandbox && <button className={'btn primary walk-btn' + (allSet ? ' all-set' : '')} onClick={() => goSection(true)}>Save &amp; plan ›</button>}
             </>
           )}
+          {!adjustingPhoto && <DimSwitch is3d={false} onChange={(to3d) => to3d && setView3d({ x: 12, y: 60 })} />}
           <button className="btn icon" onClick={() => setMenu('more')} aria-label="More">⋯</button>
           <PageTools page={sandbox ? 'sandbox' : review ? 'review-walk' : inWalk ? 'plan-walk' : 'build-editor'} />
         </div>
@@ -585,64 +574,51 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onMarkMove={onMarkMove}
           />
 
-          {review && (
-            <div className="draw-bar review-layers" aria-label="Layers">
-              <span className="review-head">Layers</span>
-              {LAYERS.map((x) => {
-                const on = layerShown(settings, x.id);
-                return (
-                  <button key={x.id} className={'btn toggle' + (on ? ' on' : '')} onClick={() => showLayer(x.id, !on)}>
-                    <span className="swatch on" style={{ background: x.color }} />
-                    {x.name}
-                  </button>
-                );
-              })}
-              {(
-                [
-                  ['zones', 'Zones', SHOW_SWATCH.zones],
-                  ['dead', 'Dead zones', SHOW_SWATCH.dead],
-                  ['names', 'Bunker names', SHOW_SWATCH.names],
-                ] as const
-              ).map(([k, name, color]) => {
-                const on = shows(settings, k);
-                return (
-                  <button key={k} className={'btn toggle' + (on ? ' on' : '')} onClick={() => onSettings({ show: { ...settings.show, [k]: !on } })}>
-                    <span className="swatch on" style={{ background: color }} />
-                    {name}
-                  </button>
-                );
-              })}
-            </div>
+          {inWalk && (
+            <WalkColumn
+              className="in-2d"
+              sections={[
+                {
+                  title: 'Show',
+                  items: [
+                    ...LAYERS.map((x) => {
+                      const on = layerShown(settings, x.id);
+                      return { key: x.id, label: SHORT[x.id], icon: WALK_ICON.dot(x.color), on, onClick: () => showLayer(x.id, !on) };
+                    }),
+                    ...([
+                      ['zones', 'Zones', WALK_ICON.zone],
+                      ['dead', 'Dead zones', WALK_ICON.dead],
+                      ['names', 'Names', WALK_ICON.names],
+                    ] as const).map(([k, label, icon]) => {
+                      const on = shows(settings, k);
+                      return { key: k, label, icon, on, onClick: () => onSettings({ show: { ...settings.show, [k]: !on } }) };
+                    }),
+                  ],
+                },
+                {
+                  title: mode !== 'edit' || naming ? (naming ? 'Tap a bunker to name it' : 'Drawing') : 'Draw',
+                  items: review
+                    ? []
+                    : mode !== 'edit' || naming
+                      ? [{ key: 'done', label: 'Done', icon: WALK_ICON.done, on: true, onClick: () => { setMode('edit'); setNaming(false); setSelected(null); } }]
+                      : [
+                          ...LAYERS.map((x) => ({ key: 'add-' + x.id, label: SHORT_ONE[x.id], icon: WALK_ICON.plus(x.color), onClick: () => startDraw(x.id) })),
+                          { key: 'add-zone', label: '+ Zone', icon: WALK_ICON.plus(SHOW_SWATCH.zones), onClick: () => startZone('zone') },
+                          { key: 'add-dead', label: '+ Dead zone', icon: WALK_ICON.plus(SHOW_SWATCH.dead), onClick: () => startZone('dead') },
+                          { key: 'add-names', label: '+ Names', icon: WALK_ICON.plus('#6b7280'), onClick: startNaming },
+                        ],
+                },
+                {
+                  title: 'View',
+                  items: [
+                    { key: 'sight', label: 'Sightlines', icon: WALK_ICON.sight, on: !!sight, onClick: () => setSight(sight ? null : { x: 22, y: 60 }) },
+                    { key: 'sun', label: 'Sun', icon: WALK_ICON.sun, on: sunOpen || !!settings.sunShadows2d, onClick: () => setSunOpen(!sunOpen) },
+                    { key: 'picture', label: 'Picture', icon: WALK_ICON.picture, onClick: () => void exportPicture() },
+                  ],
+                },
+              ]}
+            />
           )}
-          {inWalk && !review && (
-            <div className="draw-bar" aria-label="Draw on the field">
-              {mode !== 'edit' || naming ? (
-                <>
-                  <button className="btn primary" onClick={() => { setMode('edit'); setNaming(false); setSelected(null); }}>✓ Done</button>
-                  {naming && <span className="muted small draw-tip">Tap a bunker to name it</span>}
-                </>
-              ) : (
-                <>
-                  {LAYERS.map((x) => (
-                    <button key={x.id} className="btn draw-btn" onClick={() => startDraw(x.id)}>
-                      <span className="swatch on" style={{ background: x.color }} />+ {x.one.replace('Shooting lane', 'Lane').replace('Bounce shot', 'Bounce')}
-                    </button>
-                  ))}
-                  <button className="btn draw-btn" onClick={() => startZone('zone')}>
-                    <span className="swatch on" style={{ background: SHOW_SWATCH.zones }} />+ Zone
-                  </button>
-                  <button className="btn draw-btn" onClick={() => startZone('dead')}>
-                    <span className="swatch on" style={{ background: SHOW_SWATCH.dead }} />+ Dead zone
-                  </button>
-                  <button className="btn draw-btn" onClick={startNaming}>
-                    <span className="swatch on" style={{ background: SHOW_SWATCH.names }} />+ Names
-                  </button>
-                </>
-              )}
-            </div>
-          )}
-          {/* Hidden while a bunker, zone or mark's options are open at the bottom, so it never covers them. */}
-          {!view3d && !adjustingPhoto && !selected && <DimSwitch is3d={false} onChange={(to3d) => to3d && setView3d({ x: 12, y: 60 })} />}
 
           <input
             ref={photoInput}

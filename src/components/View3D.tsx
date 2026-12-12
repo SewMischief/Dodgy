@@ -10,6 +10,11 @@ import { footprintRadius, palette, typeById } from '../lib/library';
 import { GUN_HEIGHT, LAYERS, formatDates, layerInfo, shows } from '../lib/marks';
 import { footprint } from '../lib/library';
 import DimSwitch from './DimSwitch';
+import WalkColumn, { WALK_ICON } from './WalkColumn';
+
+/** Short names for the walk column's tiles. */
+const SHORT: Record<string, string> = { bounce: 'Bounce', lane: 'Lanes', breakout: 'Breakouts' };
+const SHORT_ONE: Record<string, string> = { bounce: '+ Bounce', lane: '+ Lane', breakout: '+ Breakout' };
 import { framePicture } from '../lib/picture';
 import { look } from '../lib/look';
 import PageTools from './PageTools';
@@ -56,7 +61,6 @@ const MAX_ZOOM = 10;
 const SPEED = FIELD_LENGTH / 4;
 
 export default function View3D({ layout, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, review = false, build = false, onReview, onNote, noteCount = 0, sandbox = false }: Props) {
-  const [layersOpen, setLayersOpen] = useState(review);
   const marksRef = useRef<Mark[]>([]);
   marksRef.current = layout.marks ?? [];
   const updateRef = useRef(onUpdateMark);
@@ -392,7 +396,6 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   // Plan has no player: hide it when switching over. The camera stays exactly where it was.
   useEffect(() => {
     if (!review && person.shown) toggleFigure();
-    if (review) setLayersOpen(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [review]);
 
@@ -1572,51 +1575,13 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         <PageTools page={review ? 'review-3d' : build ? 'build-3d' : 'plan-3d'} corner />
         <span className={'section-tag' + (review ? ' review' : build ? '' : ' walk')}>{sandbox ? (review ? 'Walk' : build ? 'Make' : 'Plan') : review ? 'Review' : build ? 'Build' : 'Plan'}</span>
         <span className="v3-title">{layout.name}</span>
-        {!review && !build && (
-          <button className={'btn toggle' + (layersOpen ? ' on' : '')} onClick={() => setLayersOpen(!layersOpen)}>
-            <span className="dot" />
-            Layers
-          </button>
-        )}
+        <span className="v3-spacer" />
         {canPlay && (
           <button className={'btn toggle play-btn' + (playing ? ' on' : '')} onClick={playing ? stopPlay : startPlay}>
             <span className="dot" />
             🎮 Play
           </button>
         )}
-        {!playing && (
-          <button className={'btn toggle' + (birdsEye ? ' on' : '')} onClick={toggleBirdsEye}>
-            <span className="dot" />
-            Bird's-eye
-          </button>
-        )}
-        <button className="btn" onClick={takePicture}>
-          📷 Picture
-        </button>
-        <button
-          className={'btn toggle' + (sunOpen ? ' on' : '')}
-          onClick={() => {
-            if (!sunOpen && !shadows) {
-              setShadows(true);
-              shadowFn.current(true);
-            }
-            setSunOpen(!sunOpen);
-          }}
-        >
-          <span className="dot" />
-          ☀️ Sun
-        </button>
-        <button
-          className={'btn toggle' + (shadows ? ' on' : '')}
-          onClick={() => {
-            const on = !shadows;
-            setShadows(on);
-            shadowFn.current(on);
-          }}
-        >
-          <span className="dot" />
-          Shadows
-        </button>
         {review ? (
           <>
             {!sandbox && <button className="btn note-btn" onClick={onNote}>📝 Notes {noteCount > 0 && <b>{noteCount}</b>}</button>}
@@ -1625,6 +1590,13 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         ) : build ? null : (
           <button className="btn" onClick={() => onReview?.(true)}>{sandbox ? <><ShoePrints /> Walk</> : '👁 Review'}</button>
         )}
+        <DimSwitch
+          is3d
+          onChange={() => {
+            onSettings(look.shadows ? { eyeHeight: eye } : { eyeHeight: eye, shadows });
+            onClose();
+          }}
+        />
       </div>
 
       <div
@@ -1735,49 +1707,66 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           </button>
         </div>
       </PlayerMenu>}
-      <DimSwitch
-        is3d
-        onChange={() => {
-          onSettings(look.shadows ? { eyeHeight: eye } : { eyeHeight: eye, shadows });
-          onClose();
-        }}
+      <WalkColumn
+        sections={[
+          {
+            title: 'Show',
+            items: build || playing
+              ? []
+              : [
+                  ...LAYERS.map((l) => ({ key: l.id, label: SHORT[l.id], icon: WALK_ICON.dot(l.color), on: !!shown[l.id], onClick: () => toggleLayer(l.id) })),
+                  ...([
+                    ['zones', 'Zones', WALK_ICON.zone],
+                    ['dead', 'Dead zones', WALK_ICON.dead],
+                    ['names', 'Names', WALK_ICON.names],
+                  ] as const).map(([k, label, icon]) => {
+                    const on = shows(settings, k);
+                    return { key: k, label, icon, on, onClick: () => onSettings({ show: { ...settings.show, [k]: !on } }) };
+                  }),
+                ],
+          },
+          {
+            title: 'Draw',
+            items: build || playing || !onAddMark || draft || review
+              ? []
+              : LAYERS.map((l) => ({ key: 'add-' + l.id, label: SHORT_ONE[l.id], icon: WALK_ICON.plus(l.color), onClick: () => startMark(l.id) })),
+          },
+          {
+            title: 'View',
+            items: [
+              ...(playing ? [] : [{ key: 'birdseye', label: "Bird's-eye", icon: WALK_ICON.birdseye, on: birdsEye, onClick: toggleBirdsEye }]),
+              {
+                key: 'sun',
+                label: 'Sun',
+                icon: WALK_ICON.sun,
+                on: sunOpen,
+                onClick: () => {
+                  if (!sunOpen && !shadows) {
+                    setShadows(true);
+                    shadowFn.current(true);
+                  }
+                  setSunOpen(!sunOpen);
+                },
+              },
+              {
+                key: 'shadows',
+                label: 'Shadows',
+                icon: WALK_ICON.shadows,
+                on: shadows,
+                onClick: () => {
+                  const on = !shadows;
+                  setShadows(on);
+                  shadowFn.current(on);
+                },
+              },
+              { key: 'picture', label: 'Picture', icon: WALK_ICON.picture, onClick: () => void takePicture() },
+            ],
+          },
+        ]}
+        className={playing ? 'playing' : ''}
       />
-      {!build && !playing && <div className={'v3-layers' + (review ? ' review' : '')}>
-        {review && <span className="review-head">Layers</span>}
-        {(review || layersOpen) && LAYERS.map((l) => (
-          <div key={l.id} className="v3-layer">
-            <button className={'btn toggle' + (shown[l.id] ? ' on' : '')} onClick={() => toggleLayer(l.id)} aria-pressed={!!shown[l.id]}>
-              <span className="dot" style={shown[l.id] ? { background: l.color } : undefined} />
-              {l.name}
-            </button>
-            {onAddMark && !draft && (
-              <button className="btn small" onClick={() => startMark(l.id)} aria-label={'Mark a ' + l.one.toLowerCase()}>
-                + Mark
-              </button>
-            )}
-          </div>
-        ))}
-        {(review || layersOpen) && (
-          <div className="v3-layer v3-show">
-            {(
-              [
-                ['zones', 'Zones'],
-                ['dead', 'Dead zones'],
-                ['names', 'Bunker names'],
-              ] as const
-            ).map(([k, name]) => {
-              const on = shows(settings, k);
-              return (
-                <button key={k} className={'btn toggle small' + (on ? ' on' : '')} onClick={() => onSettings({ show: { ...settings.show, [k]: !on } })}>
-                  <span className="dot" />
-                  {name}
-                </button>
-              );
-            })}
-          </div>
-        )}
         {draft && (
-          <div className="v3-draft">
+          <div className="v3-draft walk-draft">
             <div className="v3-draft-text">
               {layerInfo(draft.layer).one}:{' '}
               {draft.layer === 'breakout'
@@ -1795,7 +1784,6 @@ export default function View3D({ layout, library, start, settings, onSettings, o
             <button className="btn" onClick={() => setDraft(null)}>Cancel</button>
           </div>
         )}
-      </div>}
       {draft && draft.layer !== 'breakout' && <div className="crosshair" />}
       {busy && <div className="v3-toast">{busy}</div>}
       <div className="v3-hint">{playing ? (drill === 'placing' ? 'Tap the field to place a target · drag a target to move it' : 'Push the stick to run · drag to aim · hold Shoot to keep firing') : person.shown ? 'Drag the player to move them · hold on them to change pose' : (!build && (shown.bounce || shown.lane || shown.breakout) ? 'Hold a point on a lane or bounce, then drag to move it · ' : '') + 'Drag to look around · tap the map to jump'}</div>

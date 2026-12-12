@@ -20,7 +20,8 @@
         var k = Math.min(0.75, Math.max(0.6, short / 600)).toFixed(3);
         document.documentElement.classList.add('phone');
         document.querySelector('meta[name=viewport]').setAttribute('content',
-          'initial-scale=' + k + ', minimum-scale=' + k + ', maximum-scale=' + k + ', user-scalable=no, viewport-fit=cover');
+          // Pinch-zoom on the whole page works again (Goldy, Dec 11): out to see more, in to read.
+          'initial-scale=' + k + ', minimum-scale=' + (k * 0.6).toFixed(3) + ', maximum-scale=' + (k * 3).toFixed(3) + ', user-scalable=yes, viewport-fit=cover');
       })();
     </script>
   </head>
