@@ -247,11 +247,11 @@ function turnedOutline(t: BunkerType, o: Orientation): Footprint | undefined {
 }
 
 /**
- * How a new bunker starts turned. Bricks and wedges face their wide flat side toward the other team,
+ * How a new bunker starts turned. Bricks, wedges, and mini walls face their wide flat side toward the other team,
  * for the most cover for the player behind (Goldy, Dec 12): their long side runs across the field.
  */
 export function startRot(t: BunkerType): number {
-  if (!(t.shape === 'box' || t.shape === 'wing' || t.shape === 'giantwedge')) return 0;
+  if (!(t.shape === 'box' || t.shape === 'wing' || t.shape === 'giantwedge' || t.shape === 'wall')) return 0;
   const f = footprint(t, t.orientations[0]);
   if (f.kind !== 'poly') return 0;
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
