@@ -8,7 +8,7 @@ import type { KonvaEventObject } from 'konva/lib/Node';
 import type { Backdrop, BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Settings, SunSpot, Zone } from '../lib/types';
 import { LAYERS, layerInfo, layerShown, marksOf, shows } from '../lib/marks';
 import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
-import { DRAW_SCALE, palette, footprint, wedgeBox, tiltShape, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, slopeBand, typeById } from '../lib/library';
+import { DRAW_SCALE, palette, softBox, footprint, wedgeBox, tiltShape, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, slopeBand, typeById } from '../lib/library';
 import { alignedCrossings, clampToField, everyStep, magnetSnap, normRot, touchNeighbor, turnRule, turnTo } from '../lib/edit';
 import { drawTurnHandle, hitTurnHandle, turnHandle } from './turnHandle';
 
@@ -1186,6 +1186,38 @@ function WedgeTilt({ t, b, band, fill, stroke, strokeWidth, flatOnly, topFill }:
   );
 }
 
+/** The 3D model's mini wall: a long block about 4/5 as tall as the hump across its middle (Dec 12). */
+const WALL_BASE = 0.8;
+const WALL_HUMP: [number, number] = [0.24, 0.84];
+
+/**
+ * The mini wall with the slight 3D tilt (Goldy, Dec 12): the long low block, then the raised hump
+ * across its middle with its own short side and a blue top.
+ */
+function WallTilt({ t, b, fill, cap, stroke, strokeWidth }: { t: BunkerType; b: PlacedBunker; fill: string; cap: string; stroke: string; strokeWidth: number }) {
+  const base = WALL_BASE * t.height;
+  const f = wedgeBox(t, b.orientation);
+  let x0 = Infinity, x1 = -Infinity;
+  if (f.kind === 'poly') for (let i = 0; i < f.pts.length; i += 2) { x0 = Math.min(x0, f.pts[i]); x1 = Math.max(x1, f.pts[i]); }
+  const k = 0.13;
+  const a = (-b.rot * Math.PI) / 180;
+  const sx = -0.35, sy = -0.94;
+  const ox = (sx * Math.cos(a) - sy * Math.sin(a)) * k;
+  const oy = (sx * Math.sin(a) + sy * Math.cos(a)) * (b.flip ? -1 : 1) * k;
+  const hl = (WALL_HUMP[0] * t.length) / 2, hw = (WALL_HUMP[1] * t.width) / 2;
+  const hump = softBox([-hl, -hw, hl, -hw, hl, hw, -hl, hw], 0.3);
+  if (hump.kind !== 'poly') return null;
+  const at = (h: number) => hump.pts.map((v, i) => v + (i % 2 === 0 ? ox : oy) * h);
+  const low = at(base), high = at(t.height);
+  return (
+    <Group listening={false}>
+      <WedgeTilt t={t} b={b} band={{ x0, x1, down: 1, high: base, low: base }} flatOnly fill={fill} stroke={stroke} strokeWidth={strokeWidth} />
+      <Line points={hull2([...low, ...high])} closed fill={shadeHex(fill, 0.7)} stroke={stroke} strokeWidth={strokeWidth} lineJoin="round" />
+      <Line points={high} closed fill={cap} stroke={stroke} strokeWidth={strokeWidth} lineJoin="round" />
+    </Group>
+  );
+}
+
 /** Shows which end is tall on wedges and the giant wedge, and marks a giant brick on end. */
 /** A can on its side drawn as a tube (Goldy's pick K, Dec 12): its real outline, shaded across so it reads round. */
 function CanTube({ t, b, fill, stroke, strokeWidth }: { t: BunkerType; b: PlacedBunker; fill: string; stroke: string; strokeWidth: number }) {
@@ -1204,8 +1236,8 @@ function DirectionMark({ t, b, fill, cap, stroke, strokeWidth }: { t: BunkerType
   const band = slopeBand(t, b.orientation, b.over);
   if (band) return <WedgeTilt t={t} b={b} band={band} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />;
   if (t.shape === 'cylinder' && b.orientation === 'lying') return <CanTube t={t} b={b} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />;
-  // The mini wall gets the same slight 3D tilt as the blocks (Goldy, Dec 12), keeping its own outline and snap corners.
-  if (tiltShape(t, b.orientation) || t.shape === 'wall') {
+  if (t.shape === 'wall' && b.orientation === 'upright') return <WallTilt t={t} b={b} fill={fill} cap={cap ?? fill} stroke={stroke} strokeWidth={strokeWidth} />;
+  if (tiltShape(t, b.orientation)) {
     // A plain block: the whole top is flat at its height.
     const f = footprint(t, b.orientation);
     let x0 = Infinity, x1 = -Infinity;
