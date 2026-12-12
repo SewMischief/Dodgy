@@ -218,14 +218,14 @@ function dynastyHurricanesRest(): Point[] {
   const add = (n: number, l: Logger, beats: Point['beats'], winner: 'A' | 'B', cause = 'Buzzer') =>
     pts.push(point(`wc26-bc-dyn-p${n}`, l.a, l.b, beats, l.evs, dynSide(n), winner, cause));
 
-  // Point 2: Greenspan in for Yosh. Yarber is pulled for a false start, and Dyer is shot off the break. Hurricane #53
-  // (likely Warner) goes to his Snake 3 (the mini wall), comes around the outside, and moves up to Dynasty's Snake 3 to
+  // Point 2: Greenspan in for Yosh. Yarber is pulled for a false start, and Dyer is shot off the break. Warner (#53)
+  // goes to his Snake 3 (the mini wall), comes around the outside, and moves up to Dynasty's Snake 3 to
   // bunker the Dynasty player there, maybe Urena. They trade, and the Dynasty player gets a penalty (Goldy, from the video).
-  let l = new Logger([GREENSPAN, YARBER, URENA, ud(1), ud(2)], [DYER, HUR53.id, uh(1), uh(2), uh(3)]);
+  let l = new Logger([GREENSPAN, YARBER, URENA, ud(1), ud(2)], [DYER, WARNER, uh(1), uh(2), uh(3)]);
   l.out(0, 1, YARBER, undefined, 'Pulled on penalty').note(0, 1, YARBER, 'False start')
-    .go(0, 1, URENA, 'S3').go(0, 1, GREENSPAN, 'bc').go(0, 1, HUR53.id, 'S3').note(0, 1, URENA, 'Maybe Urena')
+    .go(0, 1, URENA, 'S3').go(0, 1, GREENSPAN, 'bc').go(0, 1, WARNER, 'S3').note(0, 1, URENA, 'Maybe Urena')
     .out(0, 2, DYER)
-    .go(1, 1, HUR53.id, 'S3 outside').go(1, 2, HUR53.id, 'their S3').note(1, 2, HUR53.id, 'Likely Warner').out(1, 2, URENA, HUR53.id).out(1, 2, HUR53.id, URENA).penalty(1, 2, URENA, 'major');
+    .go(1, 1, WARNER, 'S3 outside').go(1, 2, WARNER, 'their S3').out(1, 2, URENA, WARNER).out(1, 2, WARNER, URENA).penalty(1, 2, URENA, 'major');
   add(2, l, [2, 2, 1], 'B');
 
   // Point 3: a Dynasty player is shot running to D3, then Warner crosses into Dynasty's half and gets three, including
@@ -393,17 +393,16 @@ const LABEL = 'Wild card, set 1 (from the broadcast)';
 
 /** Adds the two broadcast matches once. A copy someone already added points to is left alone. */
 const JC32 = { id: UNKNOWN('junglecats', 1), number: '32', name: 'Unknown' };
-const HUR53 = { id: 'wc26-hurricanes-n53', number: '53', name: 'Unknown' };
 
 export async function seedWorldCup2026Points(): Promise<void> {
-  // Jersey numbers Goldy read off the video (Dec 12): Drew Bell wore #20. Numbers typed in already are kept.
+  // Jersey numbers Goldy read off the video (Dec 12): Drew Bell wore #20 and Kaito Warner #53. Numbers typed in already are kept.
   const tour = (await loadTournaments()).find((t) => t.id === WC26_TOUR_ID);
   if (tour) {
     const teams = tour.teams.map((t) => {
       if (t.id === 'wc26-junglecats' && !t.players.some((p) => p.id === JC32.id)) return { ...t, players: [...t.players, JC32] };
       if (t.id === 'wc26-hurricanes') {
-        const players = t.players.map((p) => (p.id === P('hurricanes', 1) && !p.number ? { ...p, number: '20' } : p));
-        return { ...t, players: players.some((p) => p.id === HUR53.id) ? players : [...players, HUR53] };
+        const num: Record<string, string> = { [P('hurricanes', 1)]: '20', [P('hurricanes', 8)]: '53' };
+        return { ...t, players: t.players.map((p) => (num[p.id] && !p.number ? { ...p, number: num[p.id] } : p)) };
       }
       return t;
     });
