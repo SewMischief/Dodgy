@@ -5,7 +5,8 @@ import type { BunkerType, Layout } from '../lib/types';
 import FieldView, { Label, useFit } from './FieldView';
 import type { Match, TeamKey, Tournament } from './types';
 import { PHASES } from './types';
-import { beatList, pkey, sortEvents, stateAt, type PlayerState } from './logic';
+import { beatList, pkey, sortEvents, stateAt, teamSide, type PlayerState } from './logic';
+import PlayerPoint, { facingDeg } from './PlayerPoint';
 
 // A simple replay: players glide between the spots that were logged, beat by beat.
 
@@ -209,6 +210,7 @@ const Replay = forwardRef<Konva.Stage | null, Props>(function Replay({ match, to
             return (
               <Group key={key} x={x} y={y} opacity={alive ? 1 : 0.5}>
                 {mv?.shooting && <Circle radius={iconR * 1.4} stroke="#fff" strokeWidth={0.3} dash={[0.4, 0.4]} />}
+                <PlayerPoint r={iconR} {...facingDeg(s.face, teamSide(p, s.team))} fill={alive ? colors[s.team] : '#777'} stroke="#000" strokeWidth={0.3} />
                 <Circle radius={iconR} fill={alive ? colors[s.team] : '#777'} stroke="#000" strokeWidth={0.3} />
                 <Label text={num(s.team, s.player)} size={iconR} color="#05121c" bold w={iconR * 4} />
                 {!alive && (

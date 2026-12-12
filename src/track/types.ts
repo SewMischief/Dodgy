@@ -106,6 +106,8 @@ export interface TrackEvent {
   /** aim: where the line points. */
   tx?: number;
   ty?: number;
+  /** out: where it happened isn't known (logged from commentary). Still counted in stats, left off heat maps. */
+  spotUnknown?: boolean;
   /** out: who shot them, if anyone was credited. */
   by?: { team: TeamKey; player: string };
   cause?: string;

@@ -64,6 +64,8 @@ export interface PlayerState {
   lastMove?: TrackEvent;
   /** Aim lines logged in this exact beat. */
   aims: TrackEvent[];
+  /** Which way they face (radians), from their last aim since they last moved. Unset = not known. */
+  face?: number;
   penalties: TrackEvent[];
 }
 
@@ -91,13 +93,15 @@ export function stateAt(p: Point, phase: Phase, beat: number, exclusive = false)
       s.x = e.x;
       s.y = e.y;
       s.lastMove = e;
+      s.face = undefined;
     } else if (e.kind === 'out') {
       s.alive = false;
       s.outEvent = e;
       s.x = e.x;
       s.y = e.y;
-    } else if (e.kind === 'aim' && o === limit) {
-      s.aims.push(e);
+    } else if (e.kind === 'aim') {
+      if (e.tx !== undefined && e.ty !== undefined) s.face = Math.atan2(e.ty - e.y, e.tx - e.x);
+      if (o === limit) s.aims.push(e);
     } else if (e.kind === 'penalty') {
       s.penalties.push(e);
     }

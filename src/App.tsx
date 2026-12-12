@@ -86,6 +86,22 @@ export default function App() {
         s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup-2026-divisions'] };
         void saveSettings(s);
       }
+      // The 2026 World Cup layout, traced from the NXL map, and sets 1 and 2 of the Sunday
+      // wild card, logged from the broadcast (Goldy, Dec 12; added once, and devices with only point 1 get the rest).
+      if (!s.seeded?.includes('worldcup-2026-broadcast-set2')) {
+        const wc = await import('./track/seedWorldCup2026');
+        if (!s.seeded?.includes('worldcup-2026-broadcast')) await wc.fillWorldCup2026Layout();
+        await wc.nameWorldCup2026Bunkers();
+        await (await import('./track/seedWorldCup2026Points')).seedWorldCup2026Points();
+        s = { ...s, seeded: [...(s.seeded ?? []).filter((f) => f !== 'worldcup-2026-broadcast'), 'worldcup-2026-broadcast-set2'] };
+        void saveSettings(s);
+      }
+      // The World Cup 2026 Doritos, refitted to the NXL map after the Doritos were resized (Goldy, Dec 12; once).
+      if (!s.seeded?.includes('worldcup-2026-doritos-fit')) {
+        await (await import('./track/seedWorldCup2026')).fitWorldCup2026Doritos();
+        s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup-2026-doritos-fit'] };
+        void saveSettings(s);
+      }
       // Scores for the 2021 World Cup tournament, so they show in Stats › Results (added once).
       if (!s.seeded?.includes('worldcup-2021-games')) {
         await (await import('./track/seedWorldCup2021')).addWorldCup2021Games();
