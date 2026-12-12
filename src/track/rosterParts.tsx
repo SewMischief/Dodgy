@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Sheet } from '../components/Sheet';
 import { Avatar } from './badges';
 import { POSITIONS, type Player } from './types';
+import { iconName } from './iconShape';
 
 // Player and staff editing pieces, shared by Build › Rosters and the team pages.
 
@@ -92,6 +93,8 @@ export function PlayerSheet({ player: p, onChange, onDelete, onClose }: { player
           <input className="text-input" inputMode="numeric" value={p.number} placeholder="#" onChange={(e) => onChange({ ...p, number: e.target.value })} />
         </div>
       </div>
+      <label className="field-label">Name on the field</label>
+      <input className="text-input" value={p.display ?? ''} placeholder={iconName(name)} onChange={(e) => onChange({ ...p, display: e.target.value.trim() ? e.target.value : undefined })} />
       <label className="field-label">Position</label>
       <PositionPicker value={p.position} onChange={(position) => onChange({ ...p, position })} />
       <label className="field-label">Shooting hand</label>

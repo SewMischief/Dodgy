@@ -228,3 +228,8 @@ select.sc-in { border-style: solid; background: var(--panel-2); }
 .pbs-season { cursor: pointer; user-select: none; }
 .pbs-chev { display: inline-block; width: 1em; }
 .tp-edit-player { margin-left: auto; align-self: flex-start; }
+
+/* Team colors on the team page (used by the 2D player icons). */
+.tp-colors { margin-top: 6px; align-items: center; }
+.tp-color { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.tp-color input[type='color'] { width: 34px; height: 34px; padding: 0; border: 1px solid #0003; border-radius: 8px; background: none; }

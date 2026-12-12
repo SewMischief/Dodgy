@@ -1,6 +1,7 @@
 import { del, get, set } from 'idb-keyval';
 import { norm } from './badges';
 import type { Match, Player, Team, Tournament } from './types';
+import type { TeamColors } from './colors';
 import { computeStats, type PlayerRow } from './stats';
 
 /**
@@ -22,6 +23,8 @@ export interface TeamFile {
   plan?: string;
   /** Team logo or photo (small data URL), added in Build. */
   photo?: string;
+  /** Team colors picked on the team page; the 2D player icons use them. */
+  colors?: TeamColors;
   notes: TeamNote[];
   /** Notes on single players, by player name (lowercased) so they carry across tournaments. */
   players?: Record<string, { notes: TeamNote[] }>;
@@ -59,7 +62,7 @@ export async function moveTeamFile(from: string, to: string): Promise<void> {
   if (from === to) return;
   const f = await loadTeamFile(from);
   const old = await loadTeamFile(to);
-  await saveTeamFile({ ...f, key: to, notes: [...f.notes, ...old.notes], players: { ...(old.players ?? {}), ...(f.players ?? {}) }, plan: f.plan || old.plan, photo: f.photo ?? old.photo });
+  await saveTeamFile({ ...f, key: to, notes: [...f.notes, ...old.notes], players: { ...(old.players ?? {}), ...(f.players ?? {}) }, plan: f.plan || old.plan, photo: f.photo ?? old.photo, colors: f.colors ?? old.colors });
   await del(fileKey(from));
 }
 
