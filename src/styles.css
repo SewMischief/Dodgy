@@ -1252,3 +1252,9 @@ button, a, [role='button'], select { touch-action: manipulation; -webkit-user-se
 .app-shell { height: 100dvh; }
 /* Phones are drawn at about 0.65x, so inputs get bigger type: iOS zooms into any input that shows smaller than 16 px. */
 html.phone input, html.phone textarea, html.phone select { font-size: 25px; }
+
+/* Safety net shown when a screen crashes (components/CrashScreen.tsx). */
+.crash-screen { max-width: 460px; margin: 15vh auto; padding: 24px; text-align: center; }
+.crash-screen h2 { margin: 0 0 8px; }
+.crash-screen .crash-buttons { display: flex; gap: 10px; justify-content: center; margin: 18px 0; }
+.crash-screen pre { white-space: pre-wrap; text-align: left; font-size: 12px; opacity: 0.7; }

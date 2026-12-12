@@ -1,3 +1,4 @@
+import { cleanLayout } from '../lib/importCheck';
 import type { Layout } from '../lib/types';
 import { loadLayout, newId, saveLayout } from '../lib/store';
 import type { Breakout, Match, Tournament } from './types';
@@ -105,6 +106,8 @@ export async function importAny(text: string, myStaffId?: string): Promise<strin
     if (!it || typeof it !== 'object') continue;
     if (it.dodgy === 'tournament') {
       await mergeTournament(it.tournament);
+      // The layout is checked first, so a broken one can't crash the field screens.
+      it.layout = cleanLayout(it.layout);
       if (it.layout) {
         const have = await loadLayout(it.layout.id);
         if (!have) await saveLayout(it.layout);

@@ -1,5 +1,5 @@
-import type { Layout, LayoutNote, PlacedBunker } from './types';
-import { migrateBunkers } from './library';
+import type { Layout, LayoutNote } from './types';
+import { cleanBunkers, cleanEvent, cleanMarks, cleanNotes, cleanZones } from './importCheck';
 import { newId } from './store';
 
 // Share a layout as a copy-and-paste code or as a .dodgy.json file. Both carry everything:
@@ -28,18 +28,19 @@ export function codeToLayout(text: string): Layout {
   } else {
     data = JSON.parse(t);
   }
-  if (!Array.isArray(data.bunkers)) throw new Error('That does not look like a Dodgy layout.');
+  if (!data || typeof data !== 'object' || !Array.isArray(data.bunkers)) throw new Error('That does not look like a Dodgy layout.');
   const now = Date.now();
+  // Everything from the file is checked first (src/lib/importCheck.ts), so a broken file can't crash a screen.
   return {
     id: newId(),
-    name: (data.name || 'Imported layout') + '',
+    name: (typeof data.name === 'string' && data.name.trim() ? data.name : 'Imported layout').slice(0, 200),
     createdAt: now,
     updatedAt: now,
-    bunkers: migrateBunkers({ bunkers: data.bunkers as PlacedBunker[] }).bunkers,
-    zones: Array.isArray(data.zones) ? data.zones : [],
-    marks: Array.isArray(data.marks) ? data.marks : [],
-    notes: Array.isArray(data.notes) ? (data.notes as LayoutNote[]).filter((n) => n && n.team && typeof n.text === 'string') : [],
-    event: data.event && typeof data.event === 'object' ? data.event : undefined,
+    bunkers: cleanBunkers(data.bunkers),
+    zones: cleanZones(data.zones),
+    marks: cleanMarks(data.marks),
+    notes: cleanNotes(Array.isArray(data.notes) ? (data.notes as unknown[]).filter((n) => !!n && (n as LayoutNote).team === true) : []),
+    event: cleanEvent(data.event),
   };
 }
 
@@ -97,7 +98,7 @@ export function notesFromText(text: string): LayoutNote[] {
   const data = JSON.parse(text);
   const list = Array.isArray(data?.notes) ? data.notes : null;
   if (!list) throw new Error('No team notes in that file.');
-  return (list as LayoutNote[]).filter((n) => n && typeof n.id === 'string' && typeof n.text === 'string').map((n) => ({ ...n, team: true }));
+  return cleanNotes(list);
 }
 
 /** Adds notes that aren't here yet (matched by id) and keeps everything already here. */

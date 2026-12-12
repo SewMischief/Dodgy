@@ -1,0 +1,139 @@
+// Checks a layout or notes file from someone else before it is saved on this iPad.
+// Anything that isn't the right kind of value is dropped, so a broken or odd file can't
+// leave a screen that crashes every time it opens. Values are kept as they are otherwise.
+import type { EventInfo, LayoutNote, Mark, MarkLayer, NoteAuthor, Orientation, PlacedBunker, Zone } from './types';
+import { DEFAULT_LIBRARY, migrateBunkers } from './library';
+
+const MAX_ITEMS = 2000;
+const MAX_POINTS = 2000;
+const MAX_TEXT = 20000;
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+/** A real number within a sane range (no NaN, Infinity, or numbers big enough to hang the 3D view). */
+const num = (v: unknown, lim = 100000): v is number => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= lim;
+const str = (v: unknown, max = 500): string | undefined => (typeof v === 'string' ? v.slice(0, max) : undefined);
+const list = (v: unknown): unknown[] => (Array.isArray(v) ? v.slice(0, MAX_ITEMS) : []);
+const nums = (v: unknown): number[] | null => {
+  if (!Array.isArray(v) || v.length > MAX_POINTS) return null;
+  return v.every((n) => num(n)) ? (v as number[]) : null;
+};
+/** Only plain #rgb / #rrggbb / rgb()-style colors. */
+const color = (v: unknown, fallback: string): string => (typeof v === 'string' && /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\))$/i.test(v.trim()) ? v.trim() : fallback);
+
+const TYPE_IDS = new Set(DEFAULT_LIBRARY.map((t) => t.id));
+const ORIENTATIONS: Orientation[] = ['upright', 'lying', 'onEnd'];
+const LAYERS: MarkLayer[] = ['bounce', 'lane', 'breakout'];
+
+export function cleanBunkers(v: unknown): PlacedBunker[] {
+  const out: PlacedBunker[] = [];
+  for (const b of list(v)) {
+    if (!isObj(b) || typeof b.id !== 'string' || typeof b.typeId !== 'string' || !num(b.x) || !num(b.y)) continue;
+    const p: PlacedBunker = {
+      id: b.id.slice(0, 100),
+      typeId: b.typeId.slice(0, 100),
+      x: b.x,
+      y: b.y,
+      rot: num(b.rot) ? b.rot : 0,
+      orientation: ORIENTATIONS.includes(b.orientation as Orientation) ? (b.orientation as Orientation) : 'upright',
+    };
+    if (typeof b.name === 'string') p.name = b.name.slice(0, 200);
+    if (b.flip === true) p.flip = true;
+    if (num(b.air, 1)) p.air = b.air;
+    if (typeof b.twinId === 'string') p.twinId = b.twinId.slice(0, 100);
+    if (b.set === true) p.set = true;
+    out.push(p);
+  }
+  // Old bunker names become today's, then anything this app doesn't know is left out.
+  return migrateBunkers({ bunkers: out }).bunkers.filter((b) => TYPE_IDS.has(b.typeId));
+}
+
+export function cleanZones(v: unknown): Zone[] {
+  const out: Zone[] = [];
+  for (const z of list(v)) {
+    if (!isObj(z) || typeof z.id !== 'string') continue;
+    const points = nums(z.points);
+    if (!points || points.length < 2 || points.length % 2) continue;
+    const zone: Zone = { id: z.id.slice(0, 100), name: str(z.name, 200) ?? '', points, color: color(z.color, '#5aa2ff') };
+    if (z.dead === true) zone.dead = true;
+    out.push(zone);
+  }
+  return out;
+}
+
+export function cleanMarks(v: unknown): Mark[] {
+  const out: Mark[] = [];
+  for (const m of list(v)) {
+    if (!isObj(m) || typeof m.id !== 'string' || !LAYERS.includes(m.layer as MarkLayer)) continue;
+    const points = nums(m.points);
+    if (!points || points.length < 4 || points.length % 2) continue;
+    const mark: Mark = { id: m.id.slice(0, 100), layer: m.layer as MarkLayer, points };
+    const heights = nums(m.heights);
+    if (heights && heights.length === points.length / 2) mark.heights = heights;
+    if (typeof m.name === 'string') mark.name = m.name.slice(0, 200);
+    out.push(mark);
+  }
+  return out;
+}
+
+export function cleanEvent(v: unknown): EventInfo | undefined {
+  if (!isObj(v)) return undefined;
+  const e: EventInfo = {};
+  for (const k of ['name', 'place', 'start', 'end'] as const) {
+    const s = str(v[k], 200);
+    if (s !== undefined) e[k] = s;
+  }
+  const notes = str(v.notes, MAX_TEXT);
+  if (notes !== undefined) e.notes = notes;
+  return Object.keys(e).length ? e : undefined;
+}
+
+function cleanAuthor(v: unknown): NoteAuthor | undefined {
+  if (!isObj(v) || typeof v.initials !== 'string') return undefined;
+  const a: NoteAuthor = { initials: v.initials.slice(0, 10) };
+  if (v.staff === true) a.staff = true;
+  const n = typeof v.number === 'number' ? String(v.number) : str(v.number, 10);
+  if (n) a.number = n;
+  return a;
+}
+
+/** Team notes from a file: each needs an id and text; everything else is checked or left out. */
+export function cleanNotes(v: unknown): LayoutNote[] {
+  const out: LayoutNote[] = [];
+  const now = Date.now();
+  for (const n of list(v)) {
+    if (!isObj(n) || typeof n.id !== 'string' || typeof n.text !== 'string') continue;
+    const at = num(n.at, 1e13) ? n.at : now;
+    const note: LayoutNote = { id: n.id.slice(0, 100), text: n.text.slice(0, MAX_TEXT), at, team: true };
+    if (n.done === true) note.done = true;
+    const by = cleanAuthor(n.by);
+    if (by) note.by = by;
+    if (num(n.edited, 1e13)) note.edited = n.edited;
+    out.push(note);
+  }
+  return out;
+}
+
+/**
+ * A whole layout that came inside a tournament or archive file: keeps its id and dates,
+ * and checks everything that is drawn. Returns undefined when it isn't a layout at all.
+ */
+export function cleanLayout<T>(v: T): T | undefined {
+  if (!isObj(v) || typeof v.id !== 'string' || !Array.isArray(v.bunkers)) return undefined;
+  const now = Date.now();
+  const l: Record<string, unknown> = {
+    ...v,
+    name: str(v.name, 200) ?? 'Imported layout',
+    createdAt: num(v.createdAt, 1e13) ? v.createdAt : now,
+    updatedAt: num(v.updatedAt, 1e13) ? v.updatedAt : now,
+    bunkers: cleanBunkers(v.bunkers),
+    zones: cleanZones(v.zones),
+    marks: cleanMarks(v.marks),
+    notes: cleanNotes(Array.isArray(v.notes) ? v.notes.filter((n) => isObj(n) && n.team === true) : []),
+    event: cleanEvent(v.event),
+  };
+  if (!num(l.air, 1)) delete l.air;
+  const bd = v.backdrop;
+  const okBackdrop = isObj(bd) && typeof bd.photo === 'string' && ['w', 'h', 'x', 'y', 'ftPerPx', 'rot', 'fade'].every((k) => num(bd[k]));
+  if (!okBackdrop) delete l.backdrop;
+  return l as T;
+}
