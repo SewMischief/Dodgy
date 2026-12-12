@@ -408,7 +408,8 @@ export function displayName(b: PlacedBunker, t?: BunkerType): string {
 
 /** Corner nudges (ft, x then y per corner) that fit a Dorito's even triangle to its 3D model. */
 const TRIANGLE_FIT: Record<string, number[]> = {
-  dorito: [1 / 12, 0, -6 / 12, -3 / 12, -6 / 12, 3 / 12],
+  dorito: [3 / 12, 0, -6 / 12, -3 / 12, -6 / 12, 3 / 12],
+  babydorito: [2 / 12, 0, 2 / 12, 0, 2 / 12, 0],
 };
 
 /** Dorito base: an upright triangle with its base edge `length` wide and `width` deep, centered on its middle. */
