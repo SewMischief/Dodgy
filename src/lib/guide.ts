@@ -79,6 +79,7 @@ const BACK_LAYOUTS: GuideSpot = { find: 'btn:‹ Layouts', name: '‹ Layouts', 
 const SIGHT: GuideSpot = { find: 'btn:Sightlines', name: 'Sightlines', text: 'Drag the crosshair to a spot. Places a player there can’t see go dark.' };
 const SUN: GuideSpot = { find: 'btn:☀️ Sun', name: '☀️ Sun', text: 'Place the sun to see shadows. Middle of the circle = high sun, edge = low sun.' };
 const PICTURE: GuideSpot = { find: 'btn:📷 Picture', name: '📷 Picture', text: 'Saves a picture of what you see, with the tournament name, to share.' };
+const CARDS: GuideSpot = { find: ['.fc-head', '.fc-chip'], name: 'Menu cards', text: 'Hold ⠿ and drag to move a card anywhere; let go near an edge and it snaps there. – folds it into a small chip; tap the chip to open it again. Each one remembers where you left it. Fold on the side bar turns it into a Menu chip too.' };
 const UNDO: GuideSpot = { find: ['btn:↶ Undo', '[aria-label="Undo"]'], name: '↶ Undo', text: 'Takes back your last change. The ↷ next to it puts it back.' };
 
 // 3D pieces.
@@ -220,7 +221,8 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: 'btn:Save & plan', name: 'Save & plan ›', text: 'Saves the layout and opens it in Plan.' },
       { ...MORE_BTN, text: 'Save now, tournament details, save or send, fit the field to the screen.' },
       THEME_BTN,
-      { find: '.tray', name: 'Bunker list', text: 'Drag a bunker from here onto the field.' },
+      { find: '.tray', name: 'Bunkers card', text: 'Tap a bunker to add it, or drag it onto the field.' },
+      CARDS,
       { find: 'btn:Snap', name: 'Snap', text: 'When on, bunkers gently pull onto the grid lines.' },
       { find: 'btn:Mirror', name: 'Mirror', text: 'When on, the matching bunker on the other side moves with it.' },
       { ...FIELD_2D, text: 'Drag a bunker to move it. Tap it for turn, ✓ Set, copy and delete at the bottom.' },
@@ -235,6 +237,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     about: 'Bunkers are locked. Add the layers your team will review.',
     spots: [
       ...COMMON,
+      CARDS,
       BACK_LAYOUTS,
       { find: '.section-tag', name: 'PLAN tag', text: 'Shows which section you’re in.' },
       LAYOUT_NAME,
@@ -265,6 +268,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     about: 'View only. Turn layers on and off and learn the field.',
     spots: [
       ...COMMON,
+      CARDS,
       BACK_LAYOUTS,
       { find: '.section-tag', name: 'REVIEW tag', text: 'Shows which section you’re in.' },
       LAYOUT_NAME,
@@ -299,6 +303,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     about: 'Walk the field and mark lanes from where a player really stands.',
     spots: [
       ...COMMON,
+      CARDS,
       ...V3,
       { find: 'btn:Layers', name: 'Layers', text: 'Opens the layers. Tap “+ Mark” to mark a lane from where you stand.' },
       { find: 'btn:+ Mark', name: '+ Mark', text: 'Starts a lane, bounce or breakout right where your camera is.' },
@@ -315,6 +320,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     about: 'Walk the field at player height and see what each spot can see.',
     spots: [
       ...COMMON,
+      CARDS,
       ...V3,
       { find: '.pm-bubble', name: '🧍 Player', text: 'Place a life-size player. Drag to move them; hold to crouch, kneel, go prone.' },
       { find: '.play-btn', name: '🎮 Play (Sandbox)', text: 'Become a player you steer. A small push on the stick walks, more runs, all the way out sprints. Tap the stick to crouch or stand, flick it down to go prone, flick it up to stand. Drag the view to aim. You slide along bunkers instead of sticking.' },

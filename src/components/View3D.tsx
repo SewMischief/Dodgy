@@ -1873,14 +1873,14 @@ export default function View3D({ layout, library, start, settings, onSettings, o
             items: build || playing
               ? []
               : [
-                  ...LAYERS.map((l) => ({ key: l.id, label: SHORT[l.id], icon: WALK_ICON.dot(l.color), on: !!shown[l.id], onClick: () => toggleLayer(l.id) })),
+                  ...LAYERS.map((l) => ({ key: l.id, label: SHORT[l.id], icon: WALK_ICON.dot(l.color), color: l.color, on: !!shown[l.id], onClick: () => toggleLayer(l.id) })),
                   ...([
                     ['zones', 'Zones', WALK_ICON.zone],
                     ['dead', 'Dead zones', WALK_ICON.dead],
                     ['names', 'Names', WALK_ICON.names],
                   ] as const).map(([k, label, icon]) => {
                     const on = shows(settings, k);
-                    return { key: k, label, icon, on, onClick: () => onSettings({ show: { ...settings.show, [k]: !on } }) };
+                    return { key: k, label, icon, color: k === 'zones' ? '#5cb8ff' : k === 'dead' ? '#8e8e8e' : undefined, on, onClick: () => onSettings({ show: { ...settings.show, [k]: !on } }) };
                   }),
                 ],
           },
@@ -1922,7 +1922,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
             ],
           },
         ]}
-        className={playing ? 'playing' : ''}
+        where={playing ? 'play' : '3d'}
       />
         {draft && (
           <div className="v3-draft walk-draft">
