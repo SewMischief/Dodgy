@@ -1434,7 +1434,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           // Off to the side of the field is fine (a spot to park bunkers while building).
           g.m.position.x = Math.max(-FIELD_LENGTH / 2 - 40, Math.min(FIELD_LENGTH / 2 + 40, gPt.x + g.offX));
           g.m.position.z = Math.max(-FIELD_WIDTH / 2 - 40, Math.min(FIELD_WIDTH / 2 + 40, gPt.z + g.offZ));
-          glowFn.current(g.bid, { x: g.m.position.x + FIELD_LENGTH / 2, y: g.m.position.z + FIELD_WIDTH / 2 });
+          // Snap dots only while building (Make), never in Walk or Play (Goldy).
+          if (editRef.current) glowFn.current(g.bid, { x: g.m.position.x + FIELD_LENGTH / 2, y: g.m.position.z + FIELD_WIDTH / 2 });
           dirtyRef.current = true;
           shadowDirtyRef.current = true;
         }
