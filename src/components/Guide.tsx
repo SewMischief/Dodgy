@@ -1,6 +1,10 @@
 import { lazy, Suspense, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { GuidePage } from '../lib/guide';
 import { loadNotes } from './guideNotes';
+import { applyLabels } from '../lib/labels';
+
+// Control labels start hidden unless turned on in the guide.
+applyLabels();
 
 // The guide itself (all its text) loads only when ? is tapped, so every page opens quicker.
 const GuideSheet = lazy(() => import('./GuideSheet'));

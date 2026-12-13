@@ -3,9 +3,9 @@ import { useEffect, useState, type ReactNode } from 'react';
 /** Sizes the minimap can be, as a share of its normal width. */
 export const SIZES = [1, 0.72, 0.5];
 const KEY = 'dodgy.minimap.v1';
-/** Minimap on or off, kept on this device ('0' = off). */
-export const MINI_ON_KEY = 'dodgy.minimapOn';
-export const miniOn = () => localStorage.getItem(MINI_ON_KEY) !== '0';
+/** Minimap on or off, kept on this device. Off unless turned on (Goldy, Dec 13); a new key so every device starts off. */
+export const MINI_ON_KEY = 'dodgy.minimapOn.v2';
+export const miniOn = () => localStorage.getItem(MINI_ON_KEY) === '1';
 export const setMiniOn = (on: boolean) => localStorage.setItem(MINI_ON_KEY, on ? '1' : '0');
 export const saveMiniSize = (size: number) => localStorage.setItem(KEY, JSON.stringify({ size }));
 

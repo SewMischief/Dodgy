@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useState } from 'react';
 import { GUIDES, SECTION_NAMES, SETUP, type GuidePage, type GuideSpot } from '../lib/guide';
 import { guideId } from '../lib/renames';
+import { labelsOn, setLabelsOn } from '../lib/labels';
 import { loadNotes, saveNotes, NOTES_KEY, SETUP_KEY, type FixNote } from './guideNotes';
 
 export function fixListText(notes: FixNote[]): string {
@@ -99,6 +100,7 @@ export default function GuideSheet({ page, onClose }: { page: GuidePage; onClose
     setSetupAll(next);
     localStorage.setItem(SETUP_KEY, JSON.stringify(next));
   };
+  const [labels, setLabels] = useState(labelsOn);
   const [draft, setDraft] = useState('');
   const [draftSpot, setDraftSpot] = useState<string | undefined>();
   const [toast, setToast] = useState<string | null>(null);
@@ -177,6 +179,10 @@ export default function GuideSheet({ page, onClose }: { page: GuidePage; onClose
         {tab === 'page' && (
           <div className="guide-body">
             <p className="guide-about">{g.about}</p>
+            <label className="guide-labels">
+              <input type="checkbox" checked={labels} onChange={(e) => { setLabelsOn(e.target.checked); setLabels(e.target.checked); }} />
+              Show control labels (Move, Player, Shoot, and tips)
+            </label>
             {spots.length > 0 && (
               <button className="btn primary guide-walk" onClick={() => setTour(0)}>▶ Walk me through this page ({spots.length})</button>
             )}
