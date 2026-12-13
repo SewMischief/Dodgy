@@ -10,6 +10,7 @@ import type { Breakout, Match, Phase, Player, Point, PenaltyLevel, Side, Team, T
 import { OUT_CAUSES, PENALTY_LABEL, PENALTY_PULLED, PHASES, POINT_CAUSES } from './types';
 import { loadBreakouts, loadMatch, loadTournaments, saveBreakouts, saveMatch } from './store';
 import { breakoutFromPoint, breakoutTeam, isUprising, sameTeam, UPRISING } from './logic';
+import { lastChange } from './undoLabel';
 import PlayerIcon from './PlayerIcon';
 import { useTeamColors } from './useTeamColors';
 import { iconName, iconPlan, SPLITS, type Split } from './iconShape';
@@ -77,6 +78,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const [route, setRoute] = useState<{ key: string; t: number } | null>(null);
   const [ending, setEnding] = useState<null | { winner: Point['winner'] }>(null);
   const [menu, setMenu] = useState(false);
+  const [pointSheet, setPointSheet] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [staffOpen, setStaffOpen] = useState(false);
   const [clock, setClock] = useState<{ start: number; acc: number; running: boolean } | null>(null);
@@ -720,6 +722,21 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     }
   };
 
+  // When every player on one side is out, ask who won the point (once per point, so a dismissed ask stays away).
+  const askedEnd = useRef<string | null>(null);
+  useEffect(() => {
+    // Wait until any open player menu is closed, so "who shot them?" can be answered first.
+    if (!point?.started || point.done || pop || askedEnd.current === point.id) return;
+    const gone = (['A', 'B'] as TeamKey[]).find((k) => {
+      const ids = lineup(point, k);
+      return ids.length > 0 && ids.every((pid) => !states.get(pkey(k, pid))?.alive);
+    });
+    if (gone) {
+      askedEnd.current = point.id;
+      setEnding({ winner: other(gone) });
+    }
+  }, [point, states, pop]);
+
   if (!match || !point) return <div className="loading">Loading match…</div>;
 
   const s = score(match, pi);
@@ -734,11 +751,34 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const popPlayer = pop && (pop.kind === 'player' || pop.kind === 'more') ? states.get(pop.key) : undefined;
   const popEvent = pop && (pop.kind === 'out' || pop.kind === 'penalty' || pop.kind === 'event') ? point.events.find((e) => e.id === pop.eventId) : undefined;
 
+  // Each team's players stand on the side of the field they started on this point.
+  const leftK: TeamKey = point.sideA === 'left' ? 'A' : 'B';
+  const teamCol = (k: TeamKey, side: 'left' | 'right') => (
+    <aside className={'team-col ' + side}>
+      <div className="team-col-name">
+        <span className="team-dot" style={{ background: colors[k] }} />
+        <span>{teamOf(k)?.name ?? 'Team ' + k}</span>
+      </div>
+      {lineup(point, k).map((pid) => {
+        const st = states.get(pkey(k, pid));
+        return (
+          <button key={pid} className={'tchip' + (st?.alive ? '' : ' dead')} onClick={() => setPop({ kind: 'player', key: pkey(k, pid) })}>
+            <span className="pchip" style={{ borderColor: colors[k] }}>
+              {pnum(k, pid)}
+            </span>
+            {!prefs.hideNames && <span className="tchip-name">{pshort(k, pid)}</span>}
+          </button>
+        );
+      })}
+    </aside>
+  );
+  const undoLabel = lastChange(past[past.length - 1], match, pi, (e) => describe(e, pname));
+
   return (
     <div className="match">
       <header className="topbar match-top">
         <HomeButton />
-        <button className="btn" onClick={onBack}>‹</button>
+        <button className="btn" onClick={onBack} aria-label="Back">‹</button>
         <div className="scoreboard">
           <span className="team-dot" style={{ background: colors.A }} />
           <b>{tA?.name ?? 'Team A'}</b>
@@ -748,26 +788,29 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
           <b>{tB?.name ?? 'Team B'}</b>
           <span className="team-dot" style={{ background: colors.B }} />
         </div>
-        <select className="point-select" value={pi} onChange={(e) => setPi(Number(e.target.value))}>
-          {match.points.map((p, i) => (
-            <option key={p.id} value={i}>
-              Point {i + 1}
-              {p.done ? (p.winner === 'none' ? ' · no point' : ` · ${p.winner === 'A' ? tA?.name : tB?.name}`) : ''}
-            </option>
-          ))}
-        </select>
-        <button className="btn icon" onClick={undo} disabled={!past.length} aria-label="Undo">↶</button>
-        <button className="btn icon" onClick={redo} disabled={!future.length} aria-label="Redo">↷</button>
+        {!point.started && (
+          <>
+            <select className="point-select" value={pi} onChange={(e) => setPi(Number(e.target.value))} aria-label="Point">
+              {match.points.map((p, i) => (
+                <option key={p.id} value={i}>
+                  Point {i + 1}
+                </option>
+              ))}
+            </select>
+            <button className="btn icon" onClick={undo} disabled={!past.length} aria-label="Undo">↶</button>
+          </>
+        )}
         {clock && (
           <button className="btn clock" onClick={() => setClock(clock.running ? { ...clock, acc: clock.acc + Date.now() - clock.start, running: false } : { ...clock, start: Date.now(), running: true })}>
             {clock.running ? '❚❚' : '▶'} <ClockText clock={clock} />
           </button>
         )}
-        <button className="btn" onClick={() => setMenu(true)}>⋯</button>
+        <button className="btn" onClick={() => setMenu(true)} aria-label="Match menu">⋯</button>
         <PageTools page="match" />
       </header>
 
-      <div className="match-body">
+      <div className={'match-body' + (point.started ? ' tracking' : '')}>
+        {point.started && teamCol(leftK, 'left')}
         <div className="field-area">
           <div
             ref={wrapRef}
@@ -798,6 +841,12 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             </FieldView>
           </div>
 
+          {point.started && (
+            <button className="where-pill" onClick={() => setPointSheet(true)}>
+              Point {pi + 1} · {PHASES[cur.phase]} · beat {cur.beat}
+              {point.done ? ' · done' : ''} ▾
+            </button>
+          )}
           {view.z !== 1 && (
             <button className="btn fit-btn" onClick={() => setView({ z: 1, px: 0, py: 0 })}>
               Fit field
@@ -818,111 +867,115 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
               onStart={startPoint}
             />
           )}
-
-          {point.started && (
-            <div className="phasebar">
-              <div className="seg-group">
-                {PHASES.map((name, i) => (
-                  <button key={name} className={'btn seg' + (cur.phase === i ? ' on' : '')} onClick={() => goPhase(i as Phase)}>
-                    {name}
-                  </button>
-                ))}
-              </div>
-              <div className="beat-ctl">
-                <button className="btn icon" onClick={prevBeat} aria-label="Previous beat">◀</button>
-                <span className="beat-num">Beat {cur.beat}</span>
-                <button className="btn primary next-beat" onClick={nextBeat}>
-                  {cur.beat < maxBeat(point, cur.phase) ? 'Beat ' + (cur.beat + 1) + ' ▶' : '+ Next beat'}
-                </button>
-                <button className="btn" onClick={insertBeat} title="Insert a missed beat here">Insert</button>
-                {voiceSupported() && (
-                  <button className={'btn mic' + (listening ? ' on' : '')} onClick={toggleVoice} aria-label="Voice entry">
-                    {listening ? '● Listening' : '🎤 Voice'}
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
           {listening && <div className="heard">{heard ? `“${heard}”` : 'Say things like “12 out, shot by 4”, “Ollie to snake 1”, “penalty on 7”, “next beat”'}</div>}
           {point.started && !point.done && (
             <div className="gesture-help">Drag: move · Hold, then drag: aim · Two fingers on a player: move and shoot · X: out · Star: penalty · Circle: pick, then trace route · Pinch open field: zoom</div>
           )}
-          {point.done && <div className="hint">Point {pi + 1} is finished. You can still fix it: undo, or tap an action in the list.</div>}
         </div>
+        {point.started && teamCol(other(leftK), 'right')}
 
-        <aside className="side-panel">
-          <div className="side-scroll">
-            <h3>
-              Point {pi + 1} · {tA?.name ?? 'A'} start {point.sideA === 'left' ? 'left' : 'right'}
-            </h3>
-            <p className="muted small">
-              Score before this point {s.A}–{s.B}
-              {point.shortA ? ` · ${tA?.name} ${point.shortA} short` : ''}
-              {point.shortB ? ` · ${tB?.name} ${point.shortB} short` : ''}
-            </p>
-            {(['A', 'B'] as TeamKey[]).map((k) => (
-              <div key={k} className="alive-row">
-                <span className="team-dot" style={{ background: colors[k] }} />
-                {lineup(point, k).map((pid) => {
-                  const st = states.get(pkey(k, pid));
-                  return (
-                    <button key={pid} className={'pchip' + (st?.alive ? '' : ' dead')} style={{ borderColor: colors[k] }} onClick={() => point.started && setPop({ kind: 'player', key: pkey(k, pid) })}>
-                      {pnum(k, pid)}
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
-
-            <h4>
-              {PHASES[cur.phase]}, beat {cur.beat}
-            </h4>
-            {beatEvents.length === 0 && <p className="muted small">Nothing logged in this beat yet.</p>}
-            <ul className="ev-list">
-              {beatEvents.map((e) => (
-                <li key={e.id}>
-                  <button className="ev-row" onClick={() => setPop({ kind: 'event', eventId: e.id })}>
-                    <span className="team-dot" style={{ background: colors[e.team] }} />
-                    <span>{describe(e, pname)}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-
-            <details className="timeline">
-              <summary>Whole point ({point.events.length} actions)</summary>
-              <ol>
-                {bl.map((b) => {
-                  const n = point.events.filter((e) => e.phase === b.phase && e.beat === b.beat).length;
-                  const on = b.phase === cur.phase && b.beat === cur.beat;
-                  return (
-                    <li key={b.phase + ':' + b.beat}>
-                      <button className={'tl-row' + (on ? ' on' : '')} onClick={() => setCur(b)}>
-                        {PHASES[b.phase]} {b.beat} <span className="muted">· {n}</span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
-            </details>
-          </div>
-
-          {point.started && (
-            <div className="end-point">
-              <p className="muted small">{point.done ? 'Change the result' : 'Who won the point?'}</p>
-              <div className="row gap-s">
-                <button className="btn end-a" style={{ borderColor: colors.A, background: colors.A }} onClick={() => setEnding({ winner: 'A' })}>
-                  {tA?.name ?? 'A'}
-                </button>
-                <button className="btn end-b" style={{ borderColor: colors.B, background: colors.B }} onClick={() => setEnding({ winner: 'B' })}>
-                  {tB?.name ?? 'B'}
-                </button>
-              </div>
-              <button className="btn" onClick={() => setEnding({ winner: 'none' })}>No point (same sides)</button>
-            </div>
-          )}
-        </aside>
+        {point.started && (
+          <>
+            <button className="thumb undo" onClick={undo} disabled={!past.length}>
+              <b>↶</b>
+              Undo
+              {undoLabel && <small>{undoLabel}</small>}
+            </button>
+            <HoldButton className="thumb next" onFire={nextBeat}>
+              <b>›</b>
+              Beat {cur.beat + 1}
+              <small>hold</small>
+            </HoldButton>
+          </>
+        )}
       </div>
+
+      {pointSheet && (
+        <Sheet title={`Point ${pi + 1} · ${tA?.name ?? 'A'} start ${point.sideA === 'left' ? 'left' : 'right'}`} onClose={() => setPointSheet(false)}>
+          <p className="muted small">
+            Score before this point {s.A}–{s.B}
+            {point.shortA ? ` · ${tA?.name} ${point.shortA} short` : ''}
+            {point.shortB ? ` · ${tB?.name} ${point.shortB} short` : ''}
+            {point.done ? ' · This point is finished. You can still fix it: undo, or tap an action below.' : ''}
+          </p>
+          <div className="ps-row">
+            <select className="point-select" value={pi} onChange={(e) => setPi(Number(e.target.value))} aria-label="Point">
+              {match.points.map((p, i) => (
+                <option key={p.id} value={i}>
+                  Point {i + 1}
+                  {p.done ? (p.winner === 'none' ? ' · no point' : ` · ${p.winner === 'A' ? tA?.name : tB?.name}`) : ''}
+                </option>
+              ))}
+            </select>
+            <button className="btn" onClick={redo} disabled={!future.length}>↷ Redo</button>
+          </div>
+          <div className="seg-group ps-phases">
+            {PHASES.map((name, i) => (
+              <button key={name} className={'btn seg' + (cur.phase === i ? ' on' : '')} onClick={() => goPhase(i as Phase)}>
+                {name}
+              </button>
+            ))}
+          </div>
+          <div className="ps-row">
+            <button className="btn" onClick={prevBeat}>◀ Back a beat</button>
+            <span className="beat-num">Beat {cur.beat}</span>
+            <button className="btn" onClick={insertBeat}>Insert a missed beat</button>
+            {voiceSupported() && (
+              <button className={'btn mic' + (listening ? ' on' : '')} onClick={toggleVoice} aria-label="Voice entry">
+                {listening ? '● Listening' : '🎤 Voice'}
+              </button>
+            )}
+          </div>
+          <h4 className="ps-h">
+            {PHASES[cur.phase]}, beat {cur.beat}
+          </h4>
+          {beatEvents.length === 0 && <p className="muted small">Nothing logged in this beat yet.</p>}
+          <ul className="ev-list">
+            {beatEvents.map((e) => (
+              <li key={e.id}>
+                <button
+                  className="ev-row"
+                  onClick={() => {
+                    setPointSheet(false);
+                    setPop({ kind: 'event', eventId: e.id });
+                  }}
+                >
+                  <span className="team-dot" style={{ background: colors[e.team] }} />
+                  <span>{describe(e, pname)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <details className="timeline">
+            <summary>Whole point ({point.events.length} actions)</summary>
+            <ol>
+              {bl.map((b) => {
+                const n = point.events.filter((e) => e.phase === b.phase && e.beat === b.beat).length;
+                const on = b.phase === cur.phase && b.beat === cur.beat;
+                return (
+                  <li key={b.phase + ':' + b.beat}>
+                    <button className={'tl-row' + (on ? ' on' : '')} onClick={() => setCur(b)}>
+                      {PHASES[b.phase]} {b.beat} <span className="muted">· {n}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </details>
+          <div className="end-point">
+            <p className="muted small">{point.done ? 'Change the result' : 'Who won the point?'}</p>
+            <div className="end-grid">
+              <button className="btn end-a" style={{ borderColor: colors.A, background: colors.A }} onClick={() => { setPointSheet(false); setEnding({ winner: 'A' }); }}>
+                {tA?.name ?? 'A'}
+              </button>
+              <button className="btn end-b" style={{ borderColor: colors.B, background: colors.B }} onClick={() => { setPointSheet(false); setEnding({ winner: 'B' }); }}>
+                {tB?.name ?? 'B'}
+              </button>
+              <button className="btn" onClick={() => { setPointSheet(false); setEnding({ winner: 'none' }); }}>No point</button>
+            </div>
+          </div>
+        </Sheet>
+      )}
 
       {/* ---- Quick menus ---- */}
       {pop?.kind === 'player' && popPlayer && (
@@ -1584,3 +1637,43 @@ function EventSheet({
   );
 }
 
+/**
+ * A button that fires only after a short hold, so a thumb resting on it while holding the iPad does nothing.
+ * Enter or Space still fire it at once for keyboards.
+ */
+function HoldButton({ className, onFire, children, ms = 250 }: { className: string; onFire: () => void; children: React.ReactNode; ms?: number }) {
+  const timer = useRef(0);
+  const [arming, setArming] = useState(false);
+  const stop = () => {
+    window.clearTimeout(timer.current);
+    setArming(false);
+  };
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  return (
+    <button
+      className={className + (arming ? ' arming' : '')}
+      style={{ ['--hold' as string]: ms + 'ms' }}
+      onPointerDown={(e) => {
+        e.preventDefault();
+        stop();
+        setArming(true);
+        timer.current = window.setTimeout(() => {
+          setArming(false);
+          onFire();
+        }, ms);
+      }}
+      onPointerUp={stop}
+      onPointerLeave={stop}
+      onPointerCancel={stop}
+      onContextMenu={(e) => e.preventDefault()}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onFire();
+        }
+      }}
+    >
+      {children}
+    </button>
+  );
+}
