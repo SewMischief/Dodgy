@@ -52,7 +52,6 @@
 .side-panel h3 { margin: 4px 0; font-size: 16px; }
 .side-panel h4 { margin: 14px 0 6px; font-size: 15px; }
 .side-panel p { margin: 2px 0 8px; }
-.alive-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
 .pchip { min-width: 44px; min-height: 44px; border-radius: 22px; border: 2px solid; background: var(--panel-2); color: var(--text); font-weight: 800; font-size: 15px; cursor: pointer; }
 .pchip.dead { opacity: 0.45; text-decoration: line-through; }
 .ev-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
@@ -64,7 +63,39 @@
 .tl-row.on { background: var(--panel-2); font-weight: 800; }
 .end-point { border-top: 1px solid var(--line); padding: 10px 12px calc(var(--safe-bottom) + 10px); display: grid; gap: 8px; }
 .end-point p { margin: 0; }
-.end-point .row > .btn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; border-width: 2px; }
+.end-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.end-grid > .btn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-width: 2px; min-height: 52px; }
+
+/* Match screen while tracking: players on their own side, one big button under each thumb.
+   Buttons sit in the side columns, never over the field, and are big with wide gaps so a gripping hand can't hit the wrong one. */
+.match-body.tracking { display: grid; grid-template-columns: 150px minmax(0, 1fr) 150px; grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: 'lt field rt' 'undo field next'; }
+.match-body.tracking > .field-area { grid-area: field; min-height: 0; }
+.team-col { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 12px 10px; }
+.team-col.left { grid-area: lt; }
+.team-col.right { grid-area: rt; }
+.team-col-name { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 4px; min-width: 0; }
+.team-col-name span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tchip { display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; color: var(--muted); font-size: 13px; text-align: left; cursor: pointer; min-height: 44px; min-width: 0; }
+.tchip .pchip { display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.tchip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tchip.dead .pchip { opacity: 0.45; text-decoration: line-through; border-color: var(--line) !important; }
+.tchip.dead .tchip-name { opacity: 0.6; }
+.thumb { position: relative; overflow: hidden; margin: 0 12px calc(var(--safe-bottom) + 14px); height: 132px; border-radius: 28px; border: 1.5px solid var(--line); background: var(--panel); color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 18px; font-weight: 800; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform 120ms ease-out; }
+.thumb b { font-size: 30px; line-height: 1; }
+.thumb small { font-size: 12px; font-weight: 600; color: var(--muted); max-width: 100%; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.thumb:active { transform: scale(0.97); }
+.thumb:disabled { opacity: 0.4; }
+.thumb.undo { grid-area: undo; }
+.thumb.next { grid-area: next; background: var(--accent); border-color: var(--accent); color: #fff; }
+.thumb.next small { color: #ffffffcc; }
+/* The hold fills the button from the left, so you can see it's about to go. */
+.thumb.next::before { content: ''; position: absolute; inset: 0; background: #ffffff38; transform: scaleX(0); transform-origin: left; }
+.thumb.next.arming::before { transform: scaleX(1); transition: transform var(--hold, 250ms) linear; }
+.where-pill { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 3; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font-weight: 700; font-size: 15px; white-space: nowrap; cursor: pointer; box-shadow: 0 2px 8px #0001; }
+.ps-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+.ps-phases { margin: 10px 0; }
+.ps-phases .btn { flex: 1; min-height: 52px; }
+.ps-h { margin: 14px 0 6px; font-size: 15px; }
 .big-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .big-actions .btn { min-height: 80px; font-size: 20px; }
 .penalty-btn { background: #6b5a00; border-color: #ffd400; color: #fff6c2; }
@@ -126,7 +157,19 @@ table.stats th { color: var(--muted); font-size: 13px; font-weight: 700; }
   .setup-cols { grid-template-columns: 1fr; }
   .seg-group .btn { padding: 0 10px; font-size: 14px; }
 }
+@media (max-height: 520px) {
+  .match-body.tracking { grid-template-columns: 112px minmax(0, 1fr) 112px; }
+  .thumb { height: 96px; margin: 0 8px calc(var(--safe-bottom) + 8px); border-radius: 22px; font-size: 15px; }
+  .team-col { padding: 6px 8px; gap: 2px; }
+  .tchip-name { display: none; }
+}
 @media (orientation: portrait) {
+  .match-body.tracking { grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) auto auto; grid-template-areas: 'field field' 'lt rt' 'undo next'; }
+  .match-body.tracking .team-col { flex-direction: row; flex-wrap: wrap; align-items: center; overflow: visible; padding: 8px 10px 4px; gap: 4px; }
+  .match-body.tracking .team-col-name { width: 100%; margin: 0; }
+  .match-body.tracking .tchip-name { display: none; }
+  .match-body.tracking .team-col.right { justify-content: flex-end; }
+  .thumb { height: 96px; }
   .match-body { flex-direction: column; }
   .side-panel { width: auto; height: 36%; border-left: 0; border-top: 1px solid var(--line); flex-direction: row; }
   .side-panel .end-point { width: 280px; flex: none; border-top: 0; border-left: 1px solid var(--line); align-content: start; }
