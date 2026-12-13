@@ -4,8 +4,10 @@ import { DEFAULT_SETTINGS } from './lib/types';
 import { DEFAULT_LIBRARY, setPalette } from './lib/library';
 import { lookById, setLook } from './lib/look';
 import { ThemeContext } from './components/PageTools';
-import { seedWorldCup } from './lib/seed';
 import { loadLibrary, loadSettings, requestPersistence, saveLibrary, saveSettings } from './lib/store';
+import { runStartup } from './lib/startup';
+import { STARTUP_STEPS } from './lib/startupSteps';
+import { holdUpdates } from './lib/update';
 import Home, { type Section } from './components/Home';
 import { savedTrackScreen, type TrackScreen } from './track/screen';
 import { GoHomeContext } from './components/HomeButton';
@@ -53,193 +55,34 @@ export default function App() {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [live, setLive] = useState<DodgyEvent | null>(null);
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
+  /** Startup steps that didn't finish this launch (they try again next launch). */
+  const [failed, setFailed] = useState<string[]>([]);
 
   useEffect(() => {
     void (async () => {
-      const [lib0, s0] = await Promise.all([loadLibrary(), loadSettings()]);
-      let lib = lib0;
-      let s = s0;
-      // A ready-made World Cup layout, added once (rebuilt Dec 11 from the official chart).
-      if (!s.seeded?.includes('worldcup-2021')) {
-        await seedWorldCup();
-        s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup', 'worldcup-cans', 'worldcup-2021'] };
-        void saveSettings(s);
+      let saved: [BunkerType[], Settings];
+      try {
+        saved = await Promise.all([loadLibrary(), loadSettings()]);
+      } catch (e) {
+        // Storage can't be read: open with the built-in bunkers and skip the one-time steps, so nothing is redone.
+        console.warn('Saved settings could not be read', e);
+        setFailed(['Reading your saved settings']);
+        setLibrary(DEFAULT_LIBRARY);
+        return;
       }
-      // Test case: the 2021 World Cup Pro tournament with all 20 rosters, brackets, and results (added once).
-      if (!s.seeded?.includes('worldcup-2021-tour')) {
-        // Loaded only the one time it's needed, so it doesn't slow every launch.
-        await (await import('./track/seedWorldCup2021')).seedWorldCup2021();
-        s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup-2021-tour'] };
-        void saveSettings(s);
-      }
-      // Test case: the 2026 World Cup Pro tournament with all 24 rosters, brackets, and Sunday results (added once).
-      if (!s.seeded?.includes('worldcup-2026-tour')) {
-        // Loaded only the one time it's needed, so it doesn't slow every launch.
-        await (await import('./track/seedWorldCup2026')).seedWorldCup2026();
-        s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup-2026-tour'] };
-        void saveSettings(s);
-      }
-      // The 2026 World Cup's other X-Ball divisions (WNXL Pro, Semi-Pro, D2) and every score (added once).
-      if (!s.seeded?.includes('worldcup-2026-divisions')) {
-        // Loaded only the one time it's needed, so it doesn't slow every launch.
-        await (await import('./track/seedWorldCupDivisions')).seedWorldCupDivisions();
-        s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup-2026-divisions'] };
-        void saveSettings(s);
-      }
-      // The 2026 World Cup layout, traced from the NXL map, and sets 1 and 2 of the Sunday
-      // wild card, logged from the broadcast (Goldy, Dec 12-13). Runs once per version; matches nobody has added points to
-      // get the newest seeded points.
-      if (!s.seeded?.includes('worldcup-2026-broadcast-v3')) {
-        const wc = await import('./track/seedWorldCup2026');
-        const old = ['worldcup-2026-broadcast', 'worldcup-2026-broadcast-set2'];
-        if (!s.seeded?.some((f) => old.includes(f))) await wc.fillWorldCup2026Layout();
-        await wc.nameWorldCup2026Bunkers();
-        await (await import('./track/seedWorldCup2026Points')).seedWorldCup2026Points();
-        s = { ...s, seeded: [...(s.seeded ?? []).filter((f) => !old.includes(f)), 'worldcup-2026-broadcast-v3'] };
-        void saveSettings(s);
-      }
-      // Jersey numbers and positions for the 2026 World Cup Pro rosters, from Pro Paintball DB (Dec 12; added once, blanks only).
-      if (!s.seeded?.includes('worldcup-2026-ppdb')) {
-        await (await import('./track/seedWorldCup2026Info')).addWorldCup2026PlayerInfo();
-        s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup-2026-ppdb'] };
-        void saveSettings(s);
-      }
-      // Goldy's Jungle Cats scouting: roster numbers and positions, player notes, and Cincy team notes (Dec 12; once).
-      if (!s.seeded?.includes('jungle-cats-scouting')) {
-        await (await import('./track/seedJungleCats')).addJungleCatsScouting();
-        s = { ...s, seeded: [...(s.seeded ?? []), 'jungle-cats-scouting'] };
-        void saveSettings(s);
-      }
-      // Headshots of the Jungle Cats players, from Goldy's slides (Dec 13; once, keeps photos already picked).
-      if (!s.seeded?.includes('jungle-cats-photos')) {
-        await (await import('./track/seedJungleCats')).addJungleCatsPhotos();
-        s = { ...s, seeded: [...(s.seeded ?? []), 'jungle-cats-photos'] };
-        void saveSettings(s);
-      }
-      // The World Cup 2026 Doritos, refitted to the NXL map after the Doritos were resized (Goldy, Dec 12; once).
-      if (!s.seeded?.includes('worldcup-2026-doritos-fit')) {
-        await (await import('./track/seedWorldCup2026')).fitWorldCup2026Doritos();
-        s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup-2026-doritos-fit'] };
-        void saveSettings(s);
-      }
-      // Scores for the 2021 World Cup tournament, so they show in Stats › Results (added once).
-      if (!s.seeded?.includes('worldcup-2021-games')) {
-        await (await import('./track/seedWorldCup2021')).addWorldCup2021Games();
-        s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup-2021-games'] };
-        void saveSettings(s);
-      }
-      // Goldy (Dec 12): the pin is 3 ft across for everyone. A pin size typed on this device before then is dropped, once.
-      if (!s.seeded?.includes('pin-3ft')) {
-        lib = lib.map((t) => (t.id === 'pin' && t.edited ? { ...DEFAULT_LIBRARY.find((d) => d.id === 'pin')!, name: t.name } : t));
-        void saveLibrary(lib);
-        s = { ...s, seeded: [...(s.seeded ?? []), 'pin-3ft'] };
-        void saveSettings(s);
-      }
-      // Candy and Desert were replaced by Blaze: switch to it, with Blaze's bunker colors.
-      if (s.viewStyle === ('candy' as string) || s.viewStyle === ('desert' as string)) {
-        const d = lookById('blaze');
-        s = { ...s, viewStyle: d.id, bodyColor: d.body, capColor: d.cap };
-        void saveSettings(s);
-      }
-      // Cozy is now Linen, and Woodsy is now Lodge (Dec 11): same look, same colors, new name.
-      if (s.viewStyle === ('cozy' as string) || s.viewStyle === ('woodsy' as string)) {
-        s = { ...s, viewStyle: lookById(s.viewStyle).id };
-        void saveSettings(s);
-      }
-      // Linen and Lodge grew up (Dec 11): anyone still on their old bunker colors gets the new ones.
-      const oldColors: Record<string, [string, string]> = { linen: ['#ec7b62', '#78b4dc'], lodge: ['#c8643a', '#2f6b4f'] };
-      const old = s.viewStyle ? oldColors[s.viewStyle] : undefined;
-      if (old && s.bodyColor === old[0] && s.capColor === old[1]) {
-        const d = lookById(s.viewStyle);
-        s = { ...s, bodyColor: d.body, capColor: d.cap };
-        void saveSettings(s);
-      }
-      // Beach and Chill were removed (Dec 11): switch to Standard, with Standard's bunker colors.
-      if (s.viewStyle === ('beach' as string) || s.viewStyle === ('chill' as string)) {
-        const d = lookById('standard');
-        s = { ...s, viewStyle: d.id, bodyColor: d.body, capColor: d.cap };
-        void saveSettings(s);
-      }
-      // The move to events (docs/restructure-plan.md, section 7): once, after the starter data above.
-      // ?undo-events takes it back out (and keeps it out); ?redo-events lets it run again.
-      const ask = new URLSearchParams(location.search);
-      if (ask.has('undo-events') || ask.has('redo-events')) {
-        if (ask.has('undo-events')) {
-          await (await import('./events/migrate')).undoEvents();
-          s = { ...s, seeded: [...(s.seeded ?? []).filter((x) => x !== 'events-v1' && x !== 'events-v1-off'), 'events-v1-off'] };
-        } else {
-          s = { ...s, seeded: (s.seeded ?? []).filter((x) => x !== 'events-v1-off') };
-        }
-        void saveSettings(s);
-        history.replaceState(null, '', location.pathname);
-      }
-      if (!s.seeded?.includes('events-v1') && !s.seeded?.includes('events-v1-off')) {
-        try {
-          // Loaded only the one time it's needed, so it doesn't slow every launch.
-          await (await import('./events/migrate')).moveToEvents();
-          s = { ...s, seeded: [...(s.seeded ?? []), 'events-v1'] };
-          void saveSettings(s);
-        } catch (e) {
-          console.warn('Move to events did not finish; it will try again next launch.', e);
-        }
-      }
-      // The Library (Phase 3): one team list from every Pro tournament, once. ?undo-library takes it back out.
-      if (ask.has('undo-library')) {
-        await (await import('./library/migrate')).undoLibrary();
-        s = { ...s, seeded: [...(s.seeded ?? []).filter((x) => x !== 'library-v1'), 'library-v1-off'] };
-        void saveSettings(s);
-        history.replaceState(null, '', location.pathname);
-      }
-      if (ask.has('redo-library')) {
-        s = { ...s, seeded: (s.seeded ?? []).filter((x) => x !== 'library-v1-off') };
-        void saveSettings(s);
-        history.replaceState(null, '', location.pathname);
-      }
-      if (s.seeded?.includes('events-v1') && !s.seeded.includes('library-v1') && !s.seeded.includes('library-v1-off')) {
-        try {
-          await (await import('./library/migrate')).buildLibrary();
-          s = { ...s, seeded: [...(s.seeded ?? []), 'library-v1'] };
-          void saveSettings(s);
-        } catch (e) {
-          console.warn('The Library move did not finish; it will try again next launch.', e);
-        }
-      }
-      // World Cup 2025: Pro tournament, a closed event, and its teams in the Library, once.
-      if (s.seeded?.includes('library-v1') && !s.seeded.includes('worldcup-2025')) {
-        try {
-          await (await import('./library/seed2025')).addWorldCup2025();
-          s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup-2025'] };
-          void saveSettings(s);
-        } catch (e) {
-          console.warn('Adding World Cup 2025 did not finish; it will try again next launch.', e);
-        }
-      }
-      // World Cup 2026 Semi-Pro and WNXL teams, once.
-      if (s.seeded?.includes('library-v1') && !s.seeded.includes('library-wc26-divs')) {
-        try {
-          await (await import('./library/seedDivisions2026')).addDivisions2026();
-          s = { ...s, seeded: [...(s.seeded ?? []), 'library-wc26-divs'] };
-          void saveSettings(s);
-        } catch (e) {
-          console.warn('Adding the Semi-Pro and WNXL teams did not finish; it will try again next launch.', e);
-        }
-      }
-      // The 2026 NXL layouts traced from the league's pictures (Tampa Bay, Mid-Atlantic, Midwest, Lonestar), once.
-      if (!s.seeded?.includes('nxl-2026-layouts')) {
-        try {
-          await (await import('./lib/seedNxl2026')).seedNxl2026(!!s.seeded?.includes('events-v1'));
-          s = { ...s, seeded: [...(s.seeded ?? []), 'nxl-2026-layouts'] };
-          void saveSettings(s);
-        } catch (e) {
-          console.warn('Adding the 2026 NXL layouts did not finish; it will try again next launch.', e);
-        }
-      }
+      const [library0, settings0] = saved;
+      // The one-time steps, in order; each catches its own errors (src/lib/startupSteps.ts).
+      const done = await runStartup(STARTUP_STEPS, { settings: settings0, library: library0 }, { settings: saveSettings, library: saveLibrary });
+      const s = done.settings;
+      const lib = done.library;
+      setFailed(done.failed);
       setSettings(s);
       setLibrary(lib);
       void requestPersistence();
       const last = START_LAST;
       const live = await liveEvent().catch(() => undefined);
       setLive(live ?? null);
+      holdUpdates(!!live);
       // Match tracking reopens exactly where it was, even after Safari was closed.
       if (savedTrackScreen()) setScreen({ name: 'track' });
       // A fresh start while an event is live opens where its shortcuts say (the house button still goes Home).
@@ -271,7 +114,13 @@ export default function App() {
 
   // The live event can change on Home or an event page: check again whenever the screen changes (one small read).
   useEffect(() => {
-    void liveEvent().then((e) => setLive(e ?? null)).catch(() => {});
+    void liveEvent()
+      .then((e) => {
+        setLive(e ?? null);
+        // Updates wait while an event is Live (src/lib/update.ts).
+        holdUpdates(!!e);
+      })
+      .catch(() => {});
   }, [screen]);
 
   // Keep the screen awake while an event is live (Screen Wake Lock, Safari 16.4 and later).
@@ -331,6 +180,12 @@ export default function App() {
         <div className="app-shell">
           <SideRail current={railKey()} onGo={goRail} />
           <div className="app-main">
+            {failed.length > 0 && (
+              <p className="startup-failed" role="status">
+                Dodgy couldn’t finish: {failed.join(', ')}. Everything else works, and it will try again next time Dodgy opens.
+                <button className="btn" onClick={() => setFailed([])} aria-label="Close this message">✕</button>
+              </p>
+            )}
             <Suspense fallback={<div className="loading">Loading…</div>}>{page()}</Suspense>
           </div>
         </div>

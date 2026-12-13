@@ -4,8 +4,13 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 // The app is served from https://sewmischief.github.io/Dodgy/ (the repo name, capital D).
 // Relative paths keep it working whatever the folder name is.
+// The build time, as the app version every saved copy carries (src/lib/version.ts). UTC, so it sorts.
+const built = new Date().toISOString();
+const APP_VERSION = `${built.slice(0, 10).replace(/-/g, '.')}.${built.slice(11, 16).replace(':', '')}`;
+
 export default defineConfig({
   base: './',
+  define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
   build: {
     rolldownOptions: {
       output: {
@@ -17,7 +22,8 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // A new version waits until the app says it may update (src/lib/update.ts): never mid-event.
+      registerType: 'prompt',
       includeAssets: ['apple-touch-icon.png', 'favicon.svg', 'app-icon.svg'],
       manifest: {
         name: 'Dodgy',

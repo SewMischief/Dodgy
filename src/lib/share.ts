@@ -1,13 +1,14 @@
 import type { Layout, LayoutNote } from './types';
 import { cleanBunkers, cleanEvent, cleanMarks, cleanNotes, cleanZones } from './importCheck';
 import { newId } from './store';
+import { checkMade, made } from './version';
 
 // Share a layout as a copy-and-paste code or as a .dodgy.json file. Both carry everything:
 // bunkers, zones, field walk layers and the tournament details.
 const PREFIX = 'DODGY1:';
 
 function payload(l: Layout) {
-  return { v: 1, name: l.name, event: l.event, bunkers: l.bunkers, zones: l.zones, marks: l.marks ?? [], notes: (l.notes ?? []).filter((n) => n.team) };
+  return { v: 1, made: made(), name: l.name, event: l.event, bunkers: l.bunkers, zones: l.zones, marks: l.marks ?? [], notes: (l.notes ?? []).filter((n) => n.team) };
 }
 
 export function layoutToCode(l: Layout): string {
@@ -29,6 +30,7 @@ export function codeToLayout(text: string): Layout {
     data = JSON.parse(t);
   }
   if (!data || typeof data !== 'object' || !Array.isArray(data.bunkers)) throw new Error('That does not look like a Dodgy layout.');
+  checkMade(data);
   const now = Date.now();
   // Everything from the file is checked first (src/lib/importCheck.ts), so a broken file can't crash a screen.
   return {
@@ -89,13 +91,14 @@ const NOTES_KIND = 'dodgy-notes';
 
 export function notesFile(l: Layout): File {
   const notes = (l.notes ?? []).filter((n) => n.team);
-  const body = { v: 1, kind: NOTES_KIND, layout: l.name, notes };
+  const body = { v: 1, made: made(), kind: NOTES_KIND, layout: l.name, notes };
   return new File([JSON.stringify(body, null, 2)], safeFileName(l.name) + '-team-notes.dodgy.json', { type: 'application/json' });
 }
 
 /** Reads a team notes file, or the team notes inside a shared layout file. */
 export function notesFromText(text: string): LayoutNote[] {
   const data = JSON.parse(text);
+  checkMade(data);
   const list = Array.isArray(data?.notes) ? data.notes : null;
   if (!list) throw new Error('No team notes in that file.');
   return cleanNotes(list);

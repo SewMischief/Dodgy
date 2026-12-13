@@ -1,11 +1,11 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { registerSW } from 'virtual:pwa-register';
 import App from './App';
 import { CrashScreen } from './components/CrashScreen';
+import { startUpdates } from './lib/update';
 import './styles.css';
 
-registerSW({ immediate: true });
+startUpdates();
 
 // Stop iPad Safari from zooming the whole page on pinch or double tap.
 document.addEventListener('gesturestart', (e) => e.preventDefault());

@@ -1,6 +1,7 @@
 // The Archive (docs/restructure-plan.md, Phase 6): each closed event packed into one small text file.
 // The pack is plain JSON text: easy to read, share, and keep. The event's layouts and breakouts leave the live lists
 // once the pack is checked; its tournament and tracked matches stay live, so Stats and team pages keep counting them.
+import { checkMade, made, type Made } from '../lib/version';
 import { del, get, set } from 'idb-keyval';
 import { loadLayout, saveLayout } from '../lib/store';
 import type { Layout } from '../lib/types';
@@ -16,6 +17,8 @@ const packKey = (id: string) => `archive:${id}`;
 export interface ArchivePack {
   dodgyArchive: 1;
   packedAt: number;
+  /** Which Dodgy packed it (missing on packs from before Plan B step 1). */
+  made?: Made;
   event: DodgyEvent;
   layouts: Layout[];
   breakouts: Record<string, Breakout[]>;
@@ -98,7 +101,7 @@ export async function packEvent(e: DodgyEvent): Promise<void> {
   const tournament = e.tournamentId ? (await loadTournaments()).find((t) => t.id === e.tournamentId) : undefined;
   const matchIds = e.tournamentId ? (await listMatches()).filter((m) => m.tournamentId === e.tournamentId).map((m) => m.id) : [];
   const matches = await loadMatches(matchIds);
-  const pack: ArchivePack = { dodgyArchive: 1, packedAt: Date.now(), event: e, layouts, breakouts, tournament, matches };
+  const pack: ArchivePack = { dodgyArchive: 1, packedAt: Date.now(), made: made(), event: e, layouts, breakouts, tournament, matches };
   await putPack(pack);
   const check = await loadPack(e.id);
   if (!check || check.layouts.length !== layouts.length || check.matches.length !== matches.length) throw new Error('Archive pack did not read back whole');
@@ -188,6 +191,7 @@ export async function copyAsNew(id: string, checklist: string[]): Promise<DodgyE
 export async function importPack(text: string): Promise<ArchiveRow> {
   const p = JSON.parse(text) as ArchivePack;
   if (p?.dodgyArchive !== 1 || !p.event?.id) throw new Error('That isn’t a Dodgy archive file.');
+  checkMade(p);
   // Layouts are checked first, so a broken one can't crash the field screens or the Archive picture.
   p.layouts = (Array.isArray(p.layouts) ? p.layouts : []).map((l) => cleanLayout(l)).filter((l): l is Layout => !!l);
   p.matches = Array.isArray(p.matches) ? p.matches : [];

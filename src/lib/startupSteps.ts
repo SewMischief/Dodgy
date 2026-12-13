@@ -1,0 +1,99 @@
+// Everything Dodgy does once as it opens, in order (run by src/lib/startup.ts). Each step loads its own code
+// only when it has to run, so a normal launch loads none of it.
+import { DEFAULT_LIBRARY } from './library';
+import { lookById } from './look';
+import { hasFlag, withFlags, type StartupStep } from './startup';
+
+/** The starter tournaments that the move to events sorts. */
+const STARTERS = ['worldcup-2021', 'worldcup-2021-tour', 'worldcup-2026-tour', 'worldcup-2026-divisions'];
+
+export const STARTUP_STEPS: StartupStep[] = [
+  // A ready-made World Cup layout (rebuilt Dec 11 from the official chart).
+  { label: 'Adding the World Cup layout', once: 'worldcup-2021', run: async () => (await import('./seed')).seedWorldCup() },
+  // Test case: the 2021 World Cup Pro tournament with all 20 rosters, brackets, and results.
+  { label: 'Adding World Cup 2021', once: 'worldcup-2021-tour', run: async () => (await import('../track/seedWorldCup2021')).seedWorldCup2021() },
+  // Test case: the 2026 World Cup Pro tournament with all 24 rosters, brackets, and Sunday results.
+  { label: 'Adding World Cup 2026', once: 'worldcup-2026-tour', run: async () => (await import('../track/seedWorldCup2026')).seedWorldCup2026() },
+  // The 2026 World Cup's other X-Ball divisions (WNXL Pro, Semi-Pro, D2) and every score.
+  { label: 'Adding the World Cup 2026 divisions', once: 'worldcup-2026-divisions', run: async () => (await import('../track/seedWorldCupDivisions')).seedWorldCupDivisions() },
+  // The 2026 World Cup layout, traced from the NXL map, and sets 1 and 2 of the Sunday wild card, logged from the
+  // broadcast (Goldy, Dec 12-13). Runs once per version; matches nobody has added points to get the newest points.
+  {
+    label: 'Adding the World Cup 2026 broadcast points',
+    once: 'worldcup-2026-broadcast-v3',
+    after: ['worldcup-2026-tour'],
+    run: async ({ settings }) => {
+      const wc = await import('../track/seedWorldCup2026');
+      const old = ['worldcup-2026-broadcast', 'worldcup-2026-broadcast-set2'];
+      if (!old.some((f) => hasFlag(settings, f))) await wc.fillWorldCup2026Layout();
+      await wc.nameWorldCup2026Bunkers();
+      await (await import('../track/seedWorldCup2026Points')).seedWorldCup2026Points();
+      return { settings: withFlags(settings, [], old) };
+    },
+  },
+  // Jersey numbers and positions for the 2026 World Cup Pro rosters, from Pro Paintball DB (Dec 12; blanks only).
+  { label: 'Adding World Cup 2026 player numbers', once: 'worldcup-2026-ppdb', after: ['worldcup-2026-tour'], run: async () => (await import('../track/seedWorldCup2026Info')).addWorldCup2026PlayerInfo() },
+  // Goldy's Jungle Cats scouting: roster numbers and positions, player notes, and Cincy team notes (Dec 12).
+  { label: 'Adding the Jungle Cats scouting', once: 'jungle-cats-scouting', after: ['worldcup-2026-tour'], run: async () => (await import('../track/seedJungleCats')).addJungleCatsScouting() },
+  // Headshots of the Jungle Cats players, from Goldy's slides (Dec 13; keeps photos already picked).
+  { label: 'Adding the Jungle Cats photos', once: 'jungle-cats-photos', after: ['worldcup-2026-tour'], run: async () => (await import('../track/seedJungleCats')).addJungleCatsPhotos() },
+  // The World Cup 2026 Doritos, refitted to the NXL map after the Doritos were resized (Goldy, Dec 12).
+  { label: 'Refitting the World Cup 2026 Doritos', once: 'worldcup-2026-doritos-fit', after: ['worldcup-2026-tour'], run: async () => (await import('../track/seedWorldCup2026')).fitWorldCup2026Doritos() },
+  // Scores for the 2021 World Cup tournament, so they show in Stats › Results.
+  { label: 'Adding the World Cup 2021 scores', once: 'worldcup-2021-games', after: ['worldcup-2021-tour'], run: async () => (await import('../track/seedWorldCup2021')).addWorldCup2021Games() },
+  // Goldy (Dec 12): the pin is 3 ft across for everyone. A pin size typed on this device before then is dropped.
+  {
+    label: 'Setting the pin to 3 ft',
+    once: 'pin-3ft',
+    run: ({ library }) => ({ library: library.map((t) => (t.id === 'pin' && t.edited ? { ...DEFAULT_LIBRARY.find((d) => d.id === 'pin')!, name: t.name } : t)) }),
+  },
+  // Retired themes, quick to check every launch: Candy and Desert became Blaze, Beach and Chill went back to
+  // Standard (each with that theme's bunker colors), Cozy is Linen and Woodsy is Lodge, and Linen and Lodge
+  // users still on the old bunker colors get the new ones (all Dec 11).
+  {
+    label: 'Updating the theme',
+    run: ({ settings: s }) => {
+      const v = s.viewStyle as string | undefined;
+      const swap = v === 'candy' || v === 'desert' ? 'blaze' : v === 'beach' || v === 'chill' ? 'standard' : undefined;
+      if (swap) {
+        const d = lookById(swap);
+        return { settings: { ...s, viewStyle: d.id, bodyColor: d.body, capColor: d.cap } };
+      }
+      if (v === 'cozy' || v === 'woodsy') s = { ...s, viewStyle: lookById(v).id };
+      const old: Record<string, [string, string]> = { linen: ['#ec7b62', '#78b4dc'], lodge: ['#c8643a', '#2f6b4f'] };
+      const was = s.viewStyle ? old[s.viewStyle] : undefined;
+      if (was && s.bodyColor === was[0] && s.capColor === was[1]) {
+        const d = lookById(s.viewStyle);
+        s = { ...s, bodyColor: d.body, capColor: d.cap };
+      }
+      return { settings: s };
+    },
+  },
+  // The move to events (docs/restructure-plan.md, section 7), after the starter data. Archive › Undo a data move
+  // takes it back out (and keeps it out with events-v1-off) or lets it run again.
+  {
+    label: 'Sorting layouts into events',
+    once: 'events-v1',
+    after: STARTERS,
+    when: (s) => !hasFlag(s, 'events-v1-off'),
+    run: async () => void (await (await import('../events/migrate')).moveToEvents()),
+  },
+  // The Library (Phase 3): one team list from every Pro tournament. Undo lives in Archive too.
+  {
+    label: 'Building the Library',
+    once: 'library-v1',
+    after: ['events-v1'],
+    when: (s) => !hasFlag(s, 'library-v1-off'),
+    run: async () => void (await (await import('../library/migrate')).buildLibrary()),
+  },
+  // World Cup 2025: Pro tournament, a closed event, and its teams in the Library.
+  { label: 'Adding World Cup 2025', once: 'worldcup-2025', after: ['library-v1'], run: async () => (await import('../library/seed2025')).addWorldCup2025() },
+  // World Cup 2026 Semi-Pro and WNXL teams.
+  { label: 'Adding the Semi-Pro and WNXL teams', once: 'library-wc26-divs', after: ['library-v1'], run: async () => void (await (await import('../library/seedDivisions2026')).addDivisions2026()) },
+  // The 2026 NXL layouts traced from the league's pictures (Tampa Bay, Mid-Atlantic, Midwest, Lonestar).
+  {
+    label: 'Adding the 2026 NXL layouts',
+    once: 'nxl-2026-layouts',
+    run: async ({ settings }) => (await import('./seedNxl2026')).seedNxl2026(hasFlag(settings, 'events-v1')),
+  },
+];
