@@ -100,6 +100,15 @@ export interface FieldEditApi {
 export const NUDGE_FT = 2 / 12;
 
 const BIRDS_EYE_HEIGHT = 150;
+/** Bird's-eye height that fits the whole field (plus a little room) on this screen shape, never lower than 150 ft. */
+const birdsEyeHeight = (aspect: number) => {
+  const t = Math.tan((BASE_FOV * Math.PI) / 360);
+  // A tall screen turns the field to run up and down it (see birdsEyeYaw).
+  const [across, down] = aspect < 1 ? [FIELD_WIDTH, FIELD_LENGTH] : [FIELD_LENGTH, FIELD_WIDTH];
+  return Math.max(BIRDS_EYE_HEIGHT, (down * 1.1) / (2 * t), (across * 1.1) / (2 * t * aspect));
+};
+/** Bird's-eye turn: on a tall screen (a phone held upright) the field runs up the screen so it fills it. */
+const birdsEyeYaw = (aspect: number) => (aspect < 1 ? Math.PI / 2 : 0);
 const MIN_EYE = 0.5;
 const MAX_EYE = 50;
 /** Flick stops above standing. */
@@ -126,6 +135,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   const photoFn = useRef<(bd: Backdrop | null, img: HTMLImageElement | null) => void>(() => {});
   const glowFn = useRef<(id: string | null, at?: { x: number; y: number }) => void>(() => {});
   const bunkersRef = useRef(layout.bunkers);
+  /** The 3D view's width over height (for the bird's-eye turn on a tall screen). */
+  const aspectRef = useRef(1.5);
   bunkersRef.current = layout.bunkers;
   const marksRef = useRef<Mark[]>([]);
   marksRef.current = layout.marks ?? [];
@@ -1284,6 +1295,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       const h = host.clientHeight;
       renderer.setSize(w, h);
       camera.aspect = w / h;
+      aspectRef.current = camera.aspect;
       camera.updateProjectionMatrix();
     };
     resize();
@@ -1528,9 +1540,13 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         s.pitch = Math.max(-1.45, Math.min(1.45, s.pitch - aimTurn(e.clientY - p.y, ((e.clientY - p.y) / ms) * 1000) / s.zoom));
       } else if (s.birdsEye) {
         // Bird's-eye: one finger slides the field under it.
-        const k = (2 * BIRDS_EYE_HEIGHT * Math.tan((camera.fov * Math.PI) / 360)) / el.clientHeight;
-        s.pos.x -= (e.clientX - p.x) * k;
-        s.pos.z -= (e.clientY - p.y) * k;
+        const k = (2 * birdsEyeHeight(camera.aspect) * Math.tan((camera.fov * Math.PI) / 360)) / el.clientHeight;
+        const by = birdsEyeYaw(camera.aspect);
+        const dx = (e.clientX - p.x) * k;
+        const dy = (e.clientY - p.y) * k;
+        // Screen right = (cos, -sin), screen up = (-sin, -cos) on the ground; the field follows the finger.
+        s.pos.x += -Math.cos(by) * dx - Math.sin(by) * dy;
+        s.pos.z += Math.sin(by) * dx - Math.cos(by) * dy;
       } else {
         s.yaw -= ((e.clientX - p.x) * 0.005) / s.zoom;
         s.pitch = Math.max(-1.45, Math.min(1.45, s.pitch - ((e.clientY - p.y) * 0.005) / s.zoom));
@@ -1898,8 +1914,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       else s.eye = s.eyeTarget;
       if (s.birdsEye) {
         // Straight above the field, looking down, the length of the field across the screen.
-        camera.position.set(s.pos.x, BIRDS_EYE_HEIGHT, s.pos.z);
-        camera.rotation.set(-Math.PI / 2, 0, 0);
+        camera.position.set(s.pos.x, birdsEyeHeight(camera.aspect), s.pos.z);
+        camera.rotation.set(-Math.PI / 2, birdsEyeYaw(camera.aspect), 0);
       } else if (P.on && smoothCam && styleRef.current === 'smooth') {
         // Smooth style: camera-controls glides toward the spot and aim.
         const cp = Math.cos(s.pitch);
@@ -2342,7 +2358,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     // Read the newest layout: held buttons repeat from one press.
     const b = edit && bunkersRef.current.find((x) => x.id === edit.selected);
     if (!edit || !b || b.set) return;
-    const [dx, dy] = nudgeDelta(state.current.yaw, state.current.birdsEye, right, away, NUDGE_FT);
+    const s = state.current;
+    const [dx, dy] = s.birdsEye ? nudgeDelta(birdsEyeYaw(aspectRef.current), false, right, away, NUDGE_FT) : nudgeDelta(s.yaw, false, right, away, NUDGE_FT);
     const r3 = (v: number) => Math.round(v * 1000) / 1000;
     edit.onChange(b.id, { x: r3(b.x + dx), y: r3(b.y + dy) }, true);
   };
@@ -2444,7 +2461,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       <div className="v3-top">
         {edit && <button className="btn sb-list-btn" onClick={edit.onList} aria-label="Your fields">☰</button>}
         <HomeButton />
-        <PageTools page={review ? 'review-3d' : build ? 'build-3d' : 'plan-3d'} corner />
+        <PageTools page={edit ? 'sandbox' : review ? 'review-3d' : build ? 'build-3d' : 'plan-3d'} corner />
         <span className={'section-tag' + (review ? ' review' : build ? '' : ' walk')}>{sandbox ? (review ? 'Walk' : build ? 'Make' : 'Plan') : review ? 'Review' : build ? 'Build' : 'Plan'}</span>
         <span className="v3-title">{layout.name}</span>
         <span className="v3-spacer" />
@@ -2463,7 +2480,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           <>
             <button className="btn" onClick={edit.undo.undo} disabled={!edit.undo.can} aria-label="Undo">↶</button>
             <button className="btn" onClick={edit.undo.redo} disabled={!edit.undo.canRedo} aria-label="Redo">↷</button>
-            <button className={'btn birds-btn' + (birdsEye ? ' on' : '')} onClick={toggleBirdsEye} aria-pressed={birdsEye}>{WALK_ICON.birdseye} Bird's-eye</button>
+            <button className={'btn birds-btn' + (birdsEye ? ' on' : '')} onClick={toggleBirdsEye} aria-pressed={birdsEye}>{WALK_ICON.birdseye} <span className="birds-label">Bird's-eye</span></button>
             <button className="btn" onClick={edit.onWalk}><ShoePrints /> Walk</button>
             <button className="btn icon" onClick={() => setMoreOpen(true)} aria-label="More">⋯</button>
           </>

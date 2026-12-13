@@ -1455,3 +1455,7 @@ html .view3d .bpad .btn.danger { background: var(--danger, #d92d20); color: #fff
 .bpad .bpad-del { align-self: flex-end; }
 .bpad.bpad-tools { display: flex; align-items: center; gap: 12px; padding: 8px 10px; }
 .bpad-side { display: grid; gap: 8px; }
+/* The field: the 3D view leaves room for the ☰ field list, and a bunker dragged from the tray shows over 3D. */
+.sandbox.list-open .view3d { left: calc(var(--rail-w, 0px) + 260px); }
+.drag-ghost { z-index: 95; }
+html.phone .view3d .birds-label { display: none; }

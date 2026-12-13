@@ -121,8 +121,11 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     spots: [
       ...COMMON,
       { find: '.sb-list-btn', name: '☰ Your fields', text: 'Shows or hides your other fields. All fields › at the bottom opens the shelf.' },
-      { find: '.sb-switch', name: 'Make, Walk, Plan', text: 'Make places bunkers, Walk looks around in 2D and 3D, and Plan draws lanes, bounces, and breakouts.' },
-      { find: '.title-btn', name: 'Field name', text: 'Tap to rename this field.' },
+      { find: '.fc-bunkers', name: 'Bunkers', text: 'Tap a bunker to add it in the middle of the view, or drag it onto the field. Snap and Mirror are at the bottom.' },
+      { find: '.bpad-plate', name: 'Nudge pad', text: 'Each tap moves the bunker 2 inches; up is away from you. The corner arrows turn it 1 degree. Hold to keep going.' },
+      { find: '.set-btn', name: '✓ Set', text: 'Locks the bunker in place. Tap it again for its card, where you can name it.' },
+      { find: '.birds-btn', name: "Bird's-eye", text: 'Straight down over the field. A flick up on the height wheel past 50 ft does the same.' },
+      { find: '.hwheel', name: 'Height wheel', text: 'Flick to step from prone up to 50 ft, then bird\'s-eye.' },
     ],
   },
   'library-home': {
