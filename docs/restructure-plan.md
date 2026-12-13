@@ -277,8 +277,8 @@ Run on launch, once, in `src/events/migrate.ts`, and add `'events-v1'` to the `s
    that shares it as a file.
    **Undo:** `undoEvents()` deletes the `event:*` and `events:*` keys, removes `eventId` from the layouts listed
    in `events:undo`, and swaps `'events-v1'` for `'events-v1-off'` in `settings.seeded`, so the move stays
-   undone. Until Phase 1b adds buttons, opening the app with `?undo-events` runs the undo, and `?redo-events` lets
-   the move run again on that launch. The pre-move backup is about 90 KB on today's data.
+   undone. Archive › Undo a data move runs the undo, or lets the move run again next launch (Plan B step 1
+   replaced the old `?undo-events` and `?redo-events` addresses). The pre-move backup is about 90 KB on today's data.
 2. **Pro tournaments become events.** For each `Tournament` whose division is Pro (no `division`, or it matches
    /pro/i and not /wnxl|semi|d\d|div/i), group by `t.event ?? t.name` **plus year** (from the layout's start
    date, else the year in the name, else the year the tournament was created). Each group becomes one `DodgyEvent`
@@ -380,7 +380,7 @@ Ships:
 Acceptance:
 - On a copy of today's data, the migration produces the events listed in section 7, and running it twice changes
   nothing.
-- `backup:pre-events-v1` exists, holds no pictures, and `?undo-events` puts everything back as it was.
+- `backup:pre-events-v1` exists, holds no pictures, and Archive › Undo a data move puts everything back as it was.
 - No layout, tournament, match, breakout, team page, or note is lost; counts before and after match.
 - Nothing changes state by date.
 
@@ -426,7 +426,7 @@ checklist and packing list.
 
 **Done (Dec 11):** Library is the sixth button in Home's dock (`src/library/`). Teams and rosters, split into Pro,
 Semi-Pro, and WNXL; Bunker kits; History; Staff; Templates; and a Rules link. The move (`library-v1`, backup
-`backup:pre-library-v1`, undo `?undo-library`, redo `?redo-library`) builds one team per name from every Pro
+`backup:pre-library-v1`, undo and redo in Archive › Undo a data move) builds one team per name from every Pro
 tournament, newest roster first. World Cup 2026's Semi-Pro (33) and WNXL (12) teams are added once
 (`library-wc26-divs`) by name only: PBLeagues shows those rosters only when signed in, so each team has "Paste from
 PBLeagues". New event has "Start from" a template. Kept simpler than planned, to stay lean: one kit for now (no

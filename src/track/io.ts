@@ -1,5 +1,6 @@
 import { cleanLayout } from '../lib/importCheck';
 import type { Layout } from '../lib/types';
+import { checkMade, made, type Made } from '../lib/version';
 import { loadLayout, newId, saveLayout } from '../lib/store';
 import type { Breakout, Match, Tournament } from './types';
 import { loadBreakouts, loadMatch, loadTournaments, saveBreakouts, saveMatch, saveTournament } from './store';
@@ -9,6 +10,8 @@ import { loadBreakouts, loadMatch, loadTournaments, saveBreakouts, saveMatch, sa
 export interface MatchFile {
   dodgy: 'match';
   v: 1;
+  /** Which Dodgy made it (missing on files from before Plan B step 1). */
+  made?: Made;
   match: Match;
   tournament: Tournament;
 }
@@ -16,12 +19,13 @@ export interface MatchFile {
 export interface TournamentFile {
   dodgy: 'tournament';
   v: 1;
+  made?: Made;
   tournament: Tournament;
   layout?: Layout;
   breakouts?: Breakout[];
 }
 
-type AnyFile = MatchFile | TournamentFile | { dodgy: 'bundle'; v: 1; items: Array<MatchFile | TournamentFile> };
+type AnyFile = MatchFile | TournamentFile | { dodgy: 'bundle'; v: 1; made?: Made; items: Array<MatchFile | TournamentFile> };
 
 export function safeName(s: string) {
   return (s || 'dodgy').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'dodgy';
@@ -70,7 +74,7 @@ export async function shareDataUrl(name: string, dataUrl: string) {
 }
 
 export async function exportMatch(m: Match, t: Tournament): Promise<string> {
-  const f: MatchFile = { dodgy: 'match', v: 1, match: m, tournament: t };
+  const f: MatchFile = { dodgy: 'match', v: 1, made: made(), match: m, tournament: t };
   const res = await shareFile(`${safeName(t.name)}-${safeName(m.label || 'match')}.dodgymatch.json`, JSON.stringify(f));
   if (res !== 'cancelled') await saveMatch({ ...m, sharedAt: Date.now() });
   return res;
@@ -78,7 +82,7 @@ export async function exportMatch(m: Match, t: Tournament): Promise<string> {
 
 export async function exportMatches(ms: Match[], tours: Tournament[]): Promise<string> {
   const items: MatchFile[] = ms.map((m): MatchFile => ({ dodgy: 'match', v: 1, match: m, tournament: tours.find((t) => t.id === m.tournamentId)! })).filter((x) => x.tournament);
-  const res = await shareFile(`dodgy-matches-${new Date().toISOString().slice(0, 10)}.dodgymatch.json`, JSON.stringify({ dodgy: 'bundle', v: 1, items }));
+  const res = await shareFile(`dodgy-matches-${new Date().toISOString().slice(0, 10)}.dodgymatch.json`, JSON.stringify({ dodgy: 'bundle', v: 1, made: made(), items }));
   if (res !== 'cancelled') for (const m of ms) await saveMatch({ ...m, sharedAt: Date.now() });
   return res;
 }
@@ -86,7 +90,7 @@ export async function exportMatches(ms: Match[], tours: Tournament[]): Promise<s
 export async function exportTournament(t: Tournament): Promise<string> {
   const layout = t.layoutId ? await loadLayout(t.layoutId) : undefined;
   const breakouts = t.layoutId ? await loadBreakouts(t.layoutId) : [];
-  const f: TournamentFile = { dodgy: 'tournament', v: 1, tournament: t, layout, breakouts };
+  const f: TournamentFile = { dodgy: 'tournament', v: 1, made: made(), tournament: t, layout, breakouts };
   return shareFile(`${safeName(t.name)}.dodgytournament.json`, JSON.stringify(f));
 }
 
@@ -98,6 +102,7 @@ export async function importAny(text: string, myStaffId?: string): Promise<strin
   } catch {
     throw new Error('That file is not a Dodgy file.');
   }
+  checkMade(data);
   const items = data.dodgy === 'bundle' ? data.items : [data];
   let matches = 0;
   let tours = 0;

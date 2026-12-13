@@ -10,13 +10,16 @@ export const dist = new URL('../../dist/', import.meta.url).pathname;
 
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm' };
 
-/** Starts a server for dist/. Returns its address and a way to stop it. */
-export async function serveDist() {
+/**
+ * Starts a server for dist/. Returns its address and a way to stop it.
+ * `swap(path)` may return other text for a file, as a check that needs a "new version" does.
+ */
+export async function serveDist(swap = () => undefined) {
   const server = createServer((req, res) => {
     const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^\/+/, '') || 'index.html';
     try {
       const file = join(dist, path.endsWith('/') ? path + 'index.html' : path);
-      const body = readFileSync(file);
+      const body = swap(path) ?? readFileSync(file);
       res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' });
       res.end(body);
     } catch {

@@ -838,8 +838,6 @@ html .v3-top .guide-q { font-size: 26px; }
 .event-status { display: grid; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .other-divisions { margin-top: 14px; }
 .other-divisions > summary { cursor: pointer; font-weight: 700; padding: 10px 4px; color: var(--muted); }
-.guide-safety { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
-.guide-safety h3 { margin: 0; font-size: 16px; }
 
 /* ---------- Home that follows the current event (restructure Phase 2) ---------- */
 .ev-home { flex: 1; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
@@ -1064,6 +1062,9 @@ html .v3-top .guide-q { font-size: 26px; }
 .arc-kept { list-style: none; margin: 0; padding: 0; }
 .arc-kept li { padding: 10px 0; border-bottom: 1px solid var(--line); }
 .arc-notes { white-space: pre-line; font-size: 14px; }
+.arc-version { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 10px 0 0; }
+.arc-moves summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.arc-move { align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
 .arc-msg { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: var(--panel-2); }
 @media (max-width: 900px) { .arc-body { grid-template-columns: 1fr; } }
 
@@ -1121,6 +1122,7 @@ html[data-look='standard'] .wc-tile.on { color: #fff; background: #2b86e6; box-s
 html[data-focus] { --rail-w: 0px; }
 .app-shell { display: flex; height: 100%; }
 .app-main { flex: 1; min-width: 0; height: 100%; overflow: auto; position: relative; -webkit-overflow-scrolling: touch; }
+.startup-failed { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin: 8px 12px 0; padding: 8px 8px 8px 14px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); font-size: 14px; }
 .side-rail {
   width: var(--rail-w); flex: none; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px;
   padding: calc(var(--safe-top) + 10px) 0 calc(var(--safe-bottom) + 10px); background: var(--panel); border-right: 1px solid var(--line);

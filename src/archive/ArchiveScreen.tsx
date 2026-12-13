@@ -5,6 +5,9 @@ import { Confirm } from '../components/Sheet';
 import FieldThumb from '../sandbox/FieldThumb';
 import { formatDates } from '../lib/marks';
 import { loadTemplates } from '../library/store';
+import { APP_VERSION } from '../lib/version';
+import { updateHeld, updateNow, useUpdateWaiting } from '../lib/update';
+import type { DataMove, MoveRow } from '../lib/dataMoves';
 import { copyAsNew, importPack, listArchive, loadPack, packClosedEvents, packText, reopen, type ArchivePack, type ArchiveRow } from './store';
 
 /** Archive: closed events, each packed into one small text file. Results still count in Stats. */
@@ -147,6 +150,7 @@ export default function ArchiveScreen({ onEvent }: { onEvent: (id: string) => vo
         />
       )}
       <BackupPanel />
+      <DataMovesPanel />
     </div>
   );
 }
@@ -205,6 +209,7 @@ function BackupPanel() {
         <input ref={pick} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void choose(f); e.target.value = ''; }} />
       </div>
       {msg && <p className="small">{msg}</p>}
+      <VersionLine />
       {restore && (
         <Confirm
           title={restore.undo ? 'Undo the last restore?' : 'Restore this backup?'}
@@ -220,6 +225,66 @@ function BackupPanel() {
         />
       )}
     </section>
+  );
+}
+
+/** Which Dodgy this device runs (every saved copy carries it), and Update now when a new one is waiting. */
+function VersionLine() {
+  const waiting = useUpdateWaiting();
+  return (
+    <p className="small arc-version">
+      <span>This device runs Dodgy <b>{APP_VERSION}</b>.</span>
+      {waiting && (
+        <>
+          <span className="muted">{updateHeld() ? 'A new version is waiting until the Live event is closed.' : 'A new version goes in the next time you switch away from Dodgy.'}</span>
+          <button className="btn" onClick={updateNow}>Update now</button>
+        </>
+      )}
+    </p>
+  );
+}
+
+/** Undo or redo the two big data moves; these were hidden web addresses before Plan B step 1. */
+function DataMovesPanel() {
+  const [moves, setMoves] = useState<MoveRow[]>([]);
+  const [ask, setAsk] = useState<null | { move: DataMove; name: string; undo: boolean }>(null);
+  const [msg, setMsg] = useState('');
+  useEffect(() => void import('../lib/dataMoves').then((d) => d.dataMoves()).then(setMoves), []);
+  const keep = async (move: DataMove) => {
+    const d = await import('../lib/dataMoves');
+    const f = await d.moveBackupFile(move);
+    if (!f) return setMsg('No safety copy on this device.');
+    const r = await (await import('../lib/share')).shareFiles([f], 'Dodgy backup');
+    setMsg(r === 'cancelled' ? '' : 'Safety copy saved.');
+  };
+  return (
+    <details className="lib-panel arc-moves">
+      <summary className="ev-kicker">Undo a data move</summary>
+      <p className="muted small">Each move made a safety copy before it ran. Undoing one puts things back as they were; redoing lets it run again the next time Dodgy opens.</p>
+      {moves.map((m) => (
+        <div key={m.move} className="row gap wrap arc-move">
+          <b>{m.name}</b>
+          <span className="muted small">{m.on ? 'In place' : 'Undone'}</span>
+          <button className="btn" onClick={() => setAsk({ move: m.move, name: m.name, undo: m.on })}>{m.on ? '↩ Undo' : '↪ Redo'}</button>
+          {m.backup && <button className="btn" onClick={() => void keep(m.move)}>⬇ Safety copy</button>}
+        </div>
+      ))}
+      {msg && <p className="small">{msg}</p>}
+      {ask && (
+        <Confirm
+          title={`${ask.undo ? 'Undo' : 'Redo'}: ${ask.name}?`}
+          message={ask.undo ? 'Things go back to how they were before this move. You can redo it later.' : 'It runs again as Dodgy reopens.'}
+          okLabel={ask.undo ? 'Undo' : 'Redo'}
+          danger={ask.undo}
+          onOk={async () => {
+            const d = await import('../lib/dataMoves');
+            await (ask.undo ? d.undoMove(ask.move) : d.redoMove(ask.move));
+            location.reload();
+          }}
+          onClose={() => setAsk(null)}
+        />
+      )}
+    </details>
   );
 }
 

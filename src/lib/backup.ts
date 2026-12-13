@@ -2,11 +2,14 @@
 // settings. Made on demand (Archive › Back up everything) and restored from the same place. Nothing is sent
 // anywhere: the file goes wherever you save or share it.
 import { clear, entries, get, setMany } from 'idb-keyval';
+import { checkMade, made, type Made } from './version.ts';
 
 export interface BackupFile {
   dodgy: 'backup';
   v: 1;
   at: number;
+  /** Which Dodgy made it (missing on backups from before Plan B step 1). */
+  made?: Made;
   idb: Array<[string, unknown]>;
   local: Record<string, string>;
 }
@@ -18,7 +21,7 @@ export async function backupFile(): Promise<File> {
   const all = (await entries()) as Array<[IDBValidKey, unknown]>;
   const idb = all.filter(([k]) => typeof k === 'string' && !skip(k)) as Array<[string, unknown]>;
   const local = localPart(localStorage);
-  const data: BackupFile = { dodgy: 'backup', v: 1, at: Date.now(), idb, local };
+  const data: BackupFile = { dodgy: 'backup', v: 1, at: Date.now(), made: made(), idb, local };
   const d = new Date();
   const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   return new File([JSON.stringify(data)], `dodgy-backup-${day}.json`, { type: 'application/json' });
@@ -28,6 +31,7 @@ export async function backupFile(): Promise<File> {
 export function readBackup(text: string): { file: BackupFile; at: number; items: number } {
   const f = JSON.parse(text) as BackupFile;
   if (!f || f.dodgy !== 'backup' || !Array.isArray(f.idb)) throw new Error('This isn’t a Dodgy backup file.');
+  checkMade(f);
   return { file: f, at: f.at, items: f.idb.length };
 }
 
