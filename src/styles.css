@@ -539,7 +539,7 @@ html:not([data-look='standard']) .hstick {
 .section-tag.walk { background: var(--accent-2); }
 
 /* ---------- Selected things get a soft blue glow (Goldy, Dec 11) ---------- */
-.on:not(.rk-star):not(.mic):not(.howto-dot):not(.dim-btn):not(.rail-item):not(.wc-tile):not(.dim-opt):not(.pc-s):not(.pc-ib),
+.on:not(.rk-star):not(.mic):not(.howto-dot):not(.dim-btn):not(.rail-item):not(.mode-tab):not(.wc-tile):not(.dim-opt):not(.pc-s):not(.pc-ib),
 .on-accent,
 [aria-selected='true'],
 .theme-choice.on {
@@ -877,10 +877,7 @@ html .v3-top .guide-q { font-size: 26px; }
 .ev-games li b { flex: 1; }
 .ev-games em { font-style: normal; }
 .ev-none { text-align: center; padding: 40px 20px; display: grid; gap: 10px; justify-items: center; }
-.ev-dock { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; margin-top: 14px; }
-.ev-dock-btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 64px; font-size: 18px; }
-.ev-dock-btn .menu-icon { width: 40px; height: 40px; }
-@media (max-width: 900px) { .ev-main { grid-template-columns: 1fr; } .ev-dock { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 900px) { .ev-main { grid-template-columns: 1fr; } }
 .ev-games em, .ev-event p em { font-style: normal; font-weight: 800; font-size: 13px; padding: 2px 8px; border-radius: 8px; white-space: nowrap; }
 .ev-event p { margin: 0; }
 .ev-pins { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -1054,7 +1051,6 @@ html .v3-top .guide-q { font-size: 26px; }
 .stick.sprinting .stick-knob { background: #ffd84a; }
 
 /* ---- Archive (Phase 6) ---- */
-.ev-dock-btn { padding-left: 6px; padding-right: 6px; }
 .arc-body { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; align-items: start; }
 .lib-row.on { background: var(--panel-2); box-shadow: inset 3px 0 0 var(--sel-blue); }
 .arc-thumb { width: 100%; height: auto; aspect-ratio: 150 / 120; border-radius: 10px; display: block; }
@@ -1121,7 +1117,17 @@ html[data-look='standard'] .wc-tile.on { color: #fff; background: #2b86e6; box-s
 :root { --rail-w: 84px; }
 html[data-focus] { --rail-w: 0px; }
 .app-shell { display: flex; height: 100%; }
-.app-main { flex: 1; min-width: 0; height: 100%; overflow: auto; position: relative; -webkit-overflow-scrolling: touch; }
+.app-main { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; }
+/* The page scrolls under the mode tabs; pages that fill the screen fill this box. */
+.app-page { flex: 1; min-height: 0; overflow: auto; position: relative; -webkit-overflow-scrolling: touch; }
+/* Plan B step 2: the pages inside the mode you're in, as one row of tabs. */
+.mode-tabs { flex: none; display: flex; align-items: center; gap: 4px; padding: calc(var(--safe-top) + 6px) 12px 6px; background: var(--panel); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.mode-name { font-size: 13px; text-transform: none; color: #fff; background: var(--mode); border-radius: 8px; padding: 6px 10px; margin-right: 6px; flex: none; }
+.mode-tab { flex: none; min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font: 600 15px var(--font, system-ui); cursor: pointer; }
+.mode-tab.on { background: color-mix(in srgb, var(--mode) 14%, transparent); color: var(--text); box-shadow: inset 0 -3px 0 var(--mode); }
+.mode-prep { --mode: #1d6a96; } .mode-live { --mode: #b8860b; } .mode-review { --mode: #2e8b57; }
+.rail-mode.on { background: color-mix(in srgb, var(--mode) 16%, transparent) !important; color: var(--mode) !important; }
+.rail-sep { width: 44px; height: 1px; background: var(--line); margin: 8px 0; flex: none; }
 .startup-failed { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin: 8px 12px 0; padding: 8px 8px 8px 14px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); font-size: 14px; }
 .side-rail {
   width: var(--rail-w); flex: none; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px;
@@ -1147,7 +1153,7 @@ html[data-focus] .side-rail { display: none; }
 /* The side bar has Home and Theme, so pages drop their own house and Theme buttons. The ? guide stays. */
 .app-main .home-btn, .app-main .theme-btn, .app-main .theme-corner-btn { display: none !important; }
 /* Home: the side bar already has the logo, Rules, Theme, and every section, so Home shows only today's work. Sync is parked. */
-.menu .brand-mark, .menu .sync-btn, .menu .rules-btn, .menu .theme-corner, .menu .ev-dock { display: none !important; }
+.menu .brand-mark, .menu .sync-btn, .menu .rules-btn, .menu .theme-corner { display: none !important; }
 
 /* Track: a big score in the middle of the top bar, team-colored winner buttons; the gesture tips live in the ? guide. */
 .match .scoreboard { font-size: 19px; gap: 12px; }
@@ -1253,6 +1259,7 @@ html.phone { --rail-w: 0px; --rail-h: calc(64px + var(--safe-bottom)); }
 html.phone[data-focus] { --rail-h: 0px; }
 html.phone .app-shell { flex-direction: column-reverse; }
 html.phone .app-main { height: auto; flex: 1; min-height: 0; }
+html.phone .mode-tabs { padding-top: calc(var(--safe-top) + 4px); }
 html.phone .side-rail {
   width: 100%; height: var(--rail-h); flex-direction: row; justify-content: space-around; align-items: stretch;
   padding: 0 4px var(--safe-bottom); border-right: 0; border-top: 1px solid var(--line); overflow: visible;

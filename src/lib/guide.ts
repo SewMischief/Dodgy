@@ -65,11 +65,11 @@ export const SECTION_NAMES: Record<GuideSection, string> = {
 };
 
 // Things that show on almost every page.
-const HOME_BTN: GuideSpot = { find: '.home-btn', name: 'Home', text: 'Goes straight back to the home page.' };
+const MODE_TABS: GuideSpot = { find: '.mode-tabs', name: 'Prep, Live, and Review', text: 'The pages inside the mode you are in. The side bar (along the bottom on a phone) switches between Prep, Live, and Review.' };
 const HELP_BTN: GuideSpot = { find: '.guide-btn', name: '? Guide', text: 'This guide. It explains the page you are on, and keeps your fix notes.' };
 const THEME_BTN: GuideSpot = { find: 'btn:Theme', name: 'Theme', text: 'Changes the colors and scenery. Your layouts and stats stay the same.' };
 const MORE_BTN: GuideSpot = { find: ['[aria-label="More"]', 'btn:⋯'], name: '⋯ More', text: 'Extra options for this page.' };
-const COMMON = [HOME_BTN, HELP_BTN];
+const COMMON = [MODE_TABS, HELP_BTN];
 
 // Pieces shared by the 2D field pages (Build, Plan, Review).
 const FIELD_2D: GuideSpot = { find: '.konvajs-content canvas', name: 'The field', text: 'Your layout from above. Pinch to zoom, drag with two fingers to move around.' };
