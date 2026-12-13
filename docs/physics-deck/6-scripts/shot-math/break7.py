@@ -6,9 +6,12 @@ from stream6 import along,DEPTH,WIDTH,BALL,V
 _,_,at=along(V)
 D=[50,100,150]; RUNS=[('fast',1.0),('medium',0.9),('slow',0.8)]; SD=[15,30,60,120]; RATES=[10,10.5,15.4]; FIRST=0.5
 def runner(s,f):  # time to reach s ft from the start box, speed there
-    if s<=30: t=math.sqrt(2*s/15.0); v=15.0*t
-    else: t=2.0+(s-30)/30.0; v=30.0
-    return t/f,v*f
+    # F35 (checker, Dec 13): "f as fast" = f times as fast AT EVERY MOMENT (position x f at the same time), the same meaning as the
+    # dead-zone step model. Acceleration and top speed both scale by f. (Before: time stretched by 1/f, so acceleration scaled by f^2.)
+    s0=s/f
+    if s0<=30: t=math.sqrt(2*s0/15.0); v=15.0*t
+    else: t=2.0+(s0-30)/30.0; v=30.0
+    return t,v*f
 out=[]
 for d in D:
     T,vb=at(d)

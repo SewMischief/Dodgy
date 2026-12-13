@@ -34,7 +34,7 @@ Speed | Speed bleeds away | 100 | 150 | 200 | 250 | 300 | 50 ft | 75 ft | 100 ft
 
 ## 9. How hard it hits (`impact`, picture I)
 
-Impact | How hard it hits | 8.6 | ft·lb | Barrel | 311 lbf | 4.2 | ft·lb | 50 ft | 152 lbf | 2.9 | ft·lb | 75 ft | 106 lbf | 2.1 | ft·lb | 100 ft | 74 lbf | 1.4 | ft·lb | 125 ft | 52 lbf | 1.0 | ft·lb | 150 ft | 36 lbf | Energy (ft·lb) and average force (lbf) for a 3 g ball fired at 290 fps. Force = energy spread over 1/3 inch of ball crush, our guess (no measured source); it is an average, not the peak.
+Impact | How hard it hits | 8.6 | ft·lb · 11.7 J | Barrel | 311 lbf | 4.2 | ft·lb · 5.7 J | 50 ft | 152 lbf | 2.9 | ft·lb · 4.0 J | 75 ft | 106 lbf | 2.1 | ft·lb · 2.8 J | 100 ft | 74 lbf | 1.4 | ft·lb · 1.9 J | 125 ft | 52 lbf | 1.0 | ft·lb · 1.4 J | 150 ft | 36 lbf | Energy (ft·lb and joules) and average force (lbf) for a 3 g ball fired at 290 fps. Force = energy spread over 1/3 inch of ball crush, our guess (no measured source); it is an average, not the peak.
 
 ## 10. Break or bounce (`bounce`, picture J)
 
@@ -138,7 +138,7 @@ Movement · Barrel tilt | A quarter degree is half a foot at 150 ft | +1°: 31 i
 
 ## 35. Tall or flat, the tilt changes (`heights`, picture AI)
 
-Movement · Target height | Tall or flat, the tilt changes | Barrel tilt to hit each target, from a 5 ft shooting height | 50 ft | 75 ft | 100 ft | 125 ft | 150 ft | 6 ft (standing tall) | +1.9° | +2.0° | +2.5° | +3.2° | +4.3° | 5 ft (standing) | +0.7° | +1.2° | +1.9° | +2.8° | +3.9° | 3.5 ft (crouched) | −1.0° | +0.1° | +1.0° | +2.1° | +3.3° | 2 ft (kneeling low) | −2.7° | −1.1° | +0.2° | +1.4° | +2.8° | 18 inches (lying down) | −3.3° | −1.5° | −0.1° | +1.1° | +2.6° | At 150 ft, a player standing 6 ft tall and a player lying down 18 inches high are only 1.7° apart in barrel tilt. Time in the air barely changes: 0.94 s either way. | 3 g .685 at 290 fps, 70°F at sea level. Side view at 150 ft, height drawn 9 times taller than it is. Up is +, down is −.
+Movement · Target height | Tall or flat, the tilt changes | Barrel tilt to hit each target, from a 5 ft shooting height | 50 ft | 75 ft | 100 ft | 125 ft | 150 ft | 6 ft (standing tall) | +1.9° | +2.0° | +2.5° | +3.2° | +4.3° | 5 ft (standing) | +0.7° | +1.2° | +1.9° | +2.8° | +3.9° | 3.5 ft (crouched) | −1.0° | +0.1° | +1.0° | +2.1° | +3.3° | 2 ft (kneeling low) | −2.7° | −1.1° | +0.2° | +1.4° | +2.8° | 18 inches (lying down) | −3.3° | −1.5° | −0.1° | +1.1° | +2.6° | At 150 ft, a player standing 6 ft tall and a player lying down 18 inches high are only 1.7° apart in barrel tilt. Time in the air barely changes: 0.93 to 0.94 s. | 3 g .685 at 290 fps, 70°F at sea level. Side view at 150 ft, height drawn 9 times taller than it is. Up is +, down is −.
 
 ## 36. A chrono swing moves the hit up and down (`chrono-swing`, picture AJ)
 
@@ -170,7 +170,7 @@ Rate of fire · Running through a lane | At 150 ft the lane closes even sooner |
 
 ## 43. Off the break, the lane is full before you get there (`stream-break`, picture AQ)
 
-Rate of fire · Off the break | Off the break, the lane is full before you get there | The race: first ball reaching each lane (shot at 0.5 s) vs a fast runner reaching 5, 10, 20, and 40 yd | 0 s | 1 s | 2 s | 3 s | 4 s | 5 s | aim | first ball at the 50 ft lane, 0.71 s | first ball at the 100 ft lane, 1.01 s | first ball at the 150 ft lane, 1.43 s | 5 yd | 10 yd | 20 yd | 40 yd | 50 ft lane | 10.5/s | 50 ft lane | 15.4/s | 100 ft lane | 10.5/s | 100 ft lane | 15.4/s | 150 ft lane | 10.5/s | 150 ft lane | 15.4/s | 5 yd out of the box | Fast sprinter | 28% | 0% | 24% | 0% | 19% | 0% | Medium sprinter | 20% | 0% | 17% | 0% | 12% | 0% | Slow sprinter | 11% | 0% | 8% | 0% | 3% | 0% | 10 yd or more | Fast sprinter | 46% | 21% | 43% | 16% | 38% | 10% | Medium sprinter | 41% | 14% | 38% | 9% | 33% | 2% | Slow sprinter | 35% | 5% | 32% | 0% | 27% | 0% | Goldy’s break runner: 10 yd in 2.0 s, 20 yd in 3.0 s, 40 yd in 5.0 s (top speed 30 ft/s); medium 90%, slow 80% of that. 5 yd out they’re still speeding up (21, 19, and 17 ft/s), so they block the line longer. Perfect stream, body 15 by 18 inches, 3 g at 290 fps.
+Rate of fire · Off the break | Off the break, the lane is full before you get there | The race: first ball reaching each lane (shot at 0.5 s) vs a fast runner reaching 5, 10, 20, and 40 yd | 0 s | 1 s | 2 s | 3 s | 4 s | 5 s | aim | first ball at the 50 ft lane, 0.71 s | first ball at the 100 ft lane, 1.01 s | first ball at the 150 ft lane, 1.43 s | 5 yd | 10 yd | 20 yd | 40 yd | 50 ft lane | 10.5/s | 50 ft lane | 15.4/s | 100 ft lane | 10.5/s | 100 ft lane | 15.4/s | 150 ft lane | 10.5/s | 150 ft lane | 15.4/s | 5 yd out of the box | Fast sprinter | 28% | 0% | 24% | 0% | 19% | 0% | Medium sprinter | 24% | 0% | 21% | 0% | 16% | 0% | Slow sprinter | 20% | 0% | 16% | 0% | 12% | 0% | 10 yd or more | Fast sprinter | 46% | 21% | 43% | 16% | 38% | 10% | Medium sprinter | 41% | 14% | 38% | 9% | 33% | 2% | Slow sprinter | 35% | 5% | 32% | 0% | 27% | 0% | Goldy’s break runner: 10 yd in 2.0 s, 20 yd in 3.0 s, 40 yd in 5.0 s (top speed 30 ft/s); medium and slow runners are 90% and 80% as fast at every moment. 5 yd out they’re still speeding up (21, 20, and 19 ft/s), so they block the line longer. Perfect stream, body 15 by 18 inches, 3 g at 290 fps.
 
 ## 44. What moves your shot at 150 ft (`cause-effect`, picture AR)
 
@@ -198,7 +198,7 @@ Paint · Speed | Good paint holds its speed | 100 | 200 | 300 fps | 50 ft | 100 
 
 ## 50. 14× the hit at 150 ft (`paint-impact`, picture AX)
 
-Paint · Impact | 14× the hit at 150 ft | 12.3 | 8.3 | 6.2 | Barrel | 7.5 | 4.1 | 2.2 | 50 ft | 4.5 | 2.0 | 0.7 | 100 ft | 2.7 | 1.0 | 0.2 | 150 ft | Green, best | 4 g .690 at 300 fps · 95°F, 1,000 ft up · no wind | White, middle | 3 g .685 at 285 fps · 70°F, sea level · no wind | Red, worst | 2.5 g .680 at 270 fps · 35°F, sea level · 10 mph headwind | Energy in ft·lb, each bar labeled with its own ball’s number. Aimed shots from a 5 ft shooting height to a 3.5 ft target. Green: 4 g .690, 300 fps, 95°F at 1,000 ft. White: 3 g .685, 285 fps, 70°F at sea level. Red: 2.5 g .680, 270 fps, 35°F at sea level, 10 mph headwind. Dry air.
+Paint · Impact | 14× the hit at 150 ft | 12.3 | 16.7 J | 8.3 | 11.3 J | 6.2 | 8.5 J | Barrel | 7.5 | 10.1 J | 4.1 | 5.5 J | 2.2 | 3.0 J | 50 ft | 4.5 | 6.1 J | 2.0 | 2.7 J | 0.7 | 0.9 J | 100 ft | 2.7 | 3.7 J | 1.0 | 1.3 J | 0.2 | 0.3 J | 150 ft | Green, best | 4 g .690 at 300 fps · 95°F, 1,000 ft up · no wind | White, middle | 3 g .685 at 285 fps · 70°F, sea level · no wind | Red, worst | 2.5 g .680 at 270 fps · 35°F, sea level · 10 mph headwind | Energy in ft·lb (joules under each number), each bar labeled with its own ball’s number. Aimed shots from a 5 ft shooting height to a 3.5 ft target. Green: 4 g .690, 300 fps, 95°F at 1,000 ft. White: 3 g .685, 285 fps, 70°F at sea level. Red: 2.5 g .680, 270 fps, 35°F at sea level, 10 mph headwind. Dry air.
 
 ## 51. Good paint breaks more than twice as far (`paint-bounce`, picture AY)
 

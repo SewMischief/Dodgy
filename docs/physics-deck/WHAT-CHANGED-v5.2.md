@@ -1,7 +1,7 @@
-# What changed since v1 (copy-ready, v5.1, Dec 12, 2026)
+# What changed since v1 (copy-ready, v5.2, Dec 12, 2026)
 
 ```
-Paintball physics review package v5.1 (62 slides). Full log: CHANGES-since-v1.md (C1-C43).
+Paintball physics review package v5.2 (62 slides). Full log: CHANGES-since-v1.md (C1-C46).
 v2 C1-C7: bad-day/perfect-day ending, structure A-H, talking notes.
 v3 C8-C16: model3 (Cd fit to chrono, dry air), three reference balls (green/white/red), audit F1-F30 fixes.
 v4 C17-C20: high lobs, lead the runner, chrono swing, weather, balls in the air; J volume 235 cu ft.
@@ -23,4 +23,8 @@ v5.1:
 - C41 Last slide: three rough manim animations (legs, lane closes sooner, ball that never arrives).
 - C42 Discoveries: 9th card, the Earth's spin moves the paint.
 - C43 Animation A in real time (0.93 s for 150 ft, 60 fps).
+v5.2:
+- C44 Checker F36: target-height slide says time in the air is "0.93 to 0.94 s" at 150 ft (was "0.94 s either way").
+- C45 Checker F35 (Goldy confirmed): "X% as fast" = X% as fast at every moment. Off the break, 5 yd out: 21.2 / 20.1 / 19.0 ft/s; chance through at 10.5 bps: 50 ft lane 28 / 24 / 20% (were 28 / 20 / 11%), 100 ft 24 / 21 / 16%, 150 ft 19 / 16 / 12%. 10 yd+ rows unchanged.
+- C46 Joules next to ft-lb on both impact slides: 11.7 / 5.7 / 4.0 / 2.8 / 1.9 / 1.4 J (3 g 290 fps, barrel to 150 ft); three balls at the barrel 16.7 / 11.3 / 8.5 J.
 ```

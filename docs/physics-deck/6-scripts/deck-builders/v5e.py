@@ -117,7 +117,7 @@ def brk():
 <h2>Off the break, the lane is full before you get there</h2>
 <div class="fade" style="margin-top:12px;--i:1;"><p class="lbl">The race: first ball reaching each lane (shot at 0.5 s) vs a fast runner reaching 5, 10, 20, and 40 yd</p>{''.join(g)}</div>
 <div class="rise" style="margin-top:8px;--i:2;"><div style="display:flex;"><p style="width:400px;"></p>{head}</div>{body}</div>
-<p class="foot">Goldy’s break runner: 10 yd in 2.0 s, 20 yd in 3.0 s, 40 yd in 5.0 s (top speed 30 ft/s); medium 90%, slow 80% of that. 5 yd out they’re still speeding up (21, 19, and 17 ft/s), so they block the line longer. Perfect stream, body 15 by 18 inches, 3 g at 290 fps.</p>
+<p class="foot">Goldy’s break runner: 10 yd in 2.0 s, 20 yd in 3.0 s, 40 yd in 5.0 s (top speed 30 ft/s); medium and slow runners are 90% and 80% as fast at every moment. 5 yd out they’re still speeding up (21, 20, and 19 ft/s), so they block the line longer. Perfect stream, body 15 by 18 inches, 3 g at 290 fps.</p>
 </section>''')
 if __name__=='__main__':
     balls_air(); gaps(); how(); run()

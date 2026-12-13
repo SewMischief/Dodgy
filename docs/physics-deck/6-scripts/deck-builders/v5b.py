@@ -162,7 +162,7 @@ def heights():
 <div class="fade" style="width:{W}px;height:{Hh}px;--i:1;">{''.join(g)}</div>
 <div class="rise" style="--i:2;"><p class="lbl">Barrel tilt to hit each target, from a 5 ft shooting height</p>
 <div style="display:flex;margin-top:16px;"><p style="width:300px;"></p>{th}</div>{tb}
-<p class="lede" style="width:880px;margin-top:36px;font-size:28px;">At 150 ft, a player standing 6 ft tall and a player lying down 18 inches high are only {spread:.1f}° apart in barrel tilt. Time in the air barely changes: {H[(6,150)][1]:.2f} s either way.</p></div></div>
+<p class="lede" style="width:880px;margin-top:36px;font-size:28px;">At 150 ft, a player standing 6 ft tall and a player lying down 18 inches high are only {spread:.1f}° apart in barrel tilt. Time in the air barely changes: {min(H[(h,150)][1] for h in (6,5,3.5,2,1.5)):.2f} to {max(H[(h,150)][1] for h in (6,5,3.5,2,1.5)):.2f} s.</p></div></div>
 <p class="foot">3 g .685 at 290 fps, 70°F at sea level. Side view at 150 ft, height drawn 9 times taller than it is. Up is +, down is −.</p>
 </section>''')
 # ---------- chrono: add time in the air ----------
