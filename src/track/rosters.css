@@ -129,6 +129,7 @@
 .tp-hero { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 6px 14px 4px; }
 .tp-hero-text { flex: 1; min-width: 220px; display: grid; gap: 4px; }
 .tp-hero-text h2 { margin: 0; font-size: 28px; }
+.tp-alt-logo { width: 120px; height: auto; border-radius: 10px; }
 .tp-ours { color: var(--accent); }
 .tp-seen { margin-top: 4px; }
 .tp-tiles { margin: 0; }

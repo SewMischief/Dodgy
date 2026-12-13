@@ -3,7 +3,7 @@ import HomeButton from '../components/HomeButton';
 import PageTools from '../components/PageTools';
 import { Confirm, TextPrompt, Toast } from '../components/Sheet';
 import { newId } from '../lib/store';
-import { Avatar, TeamBadge, norm } from './badges';
+import { Avatar, TeamBadge, builtInAltLogo, norm } from './badges';
 import { combineAll } from './merge';
 import { listMatches, loadMatches, loadTournaments, saveTournament } from './store';
 import { teamColorsFor } from './colors';
@@ -172,6 +172,7 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
   // Scores: the newest tournament open, older ones folded away.
   const byTour = entry.seen.map((s) => ({ tour: s.tour, games: entry.games.filter((g) => g.tourId === s.tour.id) }));
   const [newest, ...older] = byTour;
+  const altLogo = builtInAltLogo(entry.name);
 
   return (
     <div className="stats-page team-profile">
@@ -232,6 +233,7 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
             <span className="muted small">Matches we tracked</span>
           </div>
         </div>
+        {altLogo && <img className="tp-alt-logo" src={altLogo} alt={`${entry.name} alternate logo`} loading="lazy" decoding="async" width={120} height={115} />}
       </div>
 
       <div className="tp-cols">
