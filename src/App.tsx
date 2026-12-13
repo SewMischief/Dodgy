@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { BunkerType, Settings, ViewStyle } from './lib/types';
 import { DEFAULT_SETTINGS } from './lib/types';
 import { DEFAULT_LIBRARY, setPalette } from './lib/library';
@@ -12,8 +12,10 @@ import Home, { type Section } from './components/Home';
 import { savedTrackScreen, type TrackScreen } from './track/screen';
 import { GoHomeContext } from './components/HomeButton';
 import SideRail, { type RailKey } from './components/SideRail';
+import ModeTabs from './shell/ModeTabs';
+import { modeTabs, placeOf, startMode, tabOf, type Mode, type Screen } from './shell/modes';
 import { upgradeScreen } from './lib/renames';
-import { DEFAULT_SHORTCUTS, liveEvent } from './events/store';
+import { DEFAULT_SHORTCUTS, listEvents, liveEvent } from './events/store';
 import type { DodgyEvent } from './events/types';
 
 // Read before the app writes its first screen: empty means the app started fresh (not a reload).
@@ -34,27 +36,13 @@ const LibraryHome = lazy(() => import('./library/LibraryHome'));
 const ArchiveScreen = lazy(() => import('./archive/ArchiveScreen'));
 const ProfileScreen = lazy(() => import('./components/ProfileScreen'));
 
-type Screen =
-  | { name: 'home' }
-  | { name: 'layouts'; mode: 'build' | 'plan' | 'review' }
-  | { name: 'editor'; id: string; walk?: boolean; review?: boolean; from?: 'build' | 'plan' | 'review' }
-  | { name: 'library'; from?: 'libhome' }
-  | { name: 'libhome' }
-  | { name: 'archive' }
-  | { name: 'profile' }
-  | { name: 'track'; start?: TrackScreen; title?: string }
-  | { name: 'rules' }
-  | { name: 'rosters' }
-  | { name: 'hometile' }
-  | { name: 'teams'; team?: string }
-  | { name: 'event'; id: string }
-  | { name: 'sandbox'; open: 'last' | 'shelf' | { id: string; mode: 'make' | 'walk' | 'plan' } };
-
 export default function App() {
   const [library, setLibrary] = useState<BunkerType[] | null>(null);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [live, setLive] = useState<DodgyEvent | null>(null);
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
+  /** The page last open in each mode, so switching modes comes back to it. */
+  const lastIn = useRef<Partial<Record<Mode, Screen>>>({});
   /** Startup steps that didn't finish this launch (they try again next launch). */
   const [failed, setFailed] = useState<string[]>([]);
 
@@ -94,7 +82,11 @@ export default function App() {
         else if (to === 'walk3d' && main) setScreen({ name: 'editor', id: main, walk: true, review: true, from: 'review' });
         else if (to === 'schedule') setScreen({ name: 'track', start: { name: 'stats', tab: 'schedule', tourId: live.tournamentId }, title: 'Stats' });
       }
-      else if (last) {
+      // A fresh start with nothing Live: Setting up opens Prep (Home), and Closed or no event opens Review.
+      else if (!last) {
+        if (startMode(await listEvents().catch(() => [])) === 'review') setScreen(modeTabs('review', null)[0].screen);
+      }
+      else {
         try {
           // Older saves may use Study (now Review) and Track's old page names.
           const saved = upgradeScreen<Screen & { title?: string }>(last);
@@ -110,7 +102,9 @@ export default function App() {
 
   useEffect(() => {
     sessionStorage.setItem('dodgy:lastScreen', JSON.stringify(screen));
-  }, [screen]);
+    const p = placeOf(screen, !!live);
+    if (p === 'prep' || p === 'live' || p === 'review') lastIn.current[p] = screen;
+  }, [screen, live]);
 
   // The live event can change on Home or an event page: check again whenever the screen changes (one small read).
   useEffect(() => {
@@ -169,6 +163,8 @@ export default function App() {
     },
   };
   const lib = library;
+  const place = placeOf(screen, !!live);
+  const mode = place === 'prep' || place === 'live' || place === 'review' ? place : null;
   // Home button (upper left on every page): straight home, and tracking won't reopen on relaunch.
   const goHome = () => {
     localStorage.removeItem('dodgy:track:screen');
@@ -178,60 +174,37 @@ export default function App() {
     <ThemeContext.Provider value={theme}>
       <GoHomeContext.Provider value={goHome}>
         <div className="app-shell">
-          <SideRail current={railKey()} onGo={goRail} />
+          <SideRail current={place} onGo={goRail} />
           <div className="app-main">
+            {mode && <ModeTabs mode={mode} tabs={modeTabs(mode, live)} on={tabOf(screen, !!live)} onGo={(t) => goTab(t.screen)} />}
             {failed.length > 0 && (
               <p className="startup-failed" role="status">
                 Dodgy couldn’t finish: {failed.join(', ')}. Everything else works, and it will try again next time Dodgy opens.
                 <button className="btn" onClick={() => setFailed([])} aria-label="Close this message">✕</button>
               </p>
             )}
-            <Suspense fallback={<div className="loading">Loading…</div>}>{page()}</Suspense>
+            <div className="app-page">
+              <Suspense fallback={<div className="loading">Loading…</div>}>{page()}</Suspense>
+            </div>
           </div>
         </div>
       </GoHomeContext.Provider>
     </ThemeContext.Provider>
   );
 
-  /** Which side bar item this screen belongs to. */
-  function railKey(): RailKey {
-    switch (screen.name) {
-      case 'layouts':
-        return screen.mode;
-      case 'editor':
-        return screen.review ? 'review' : screen.walk ? (screen.from === 'review' ? 'review' : 'plan') : screen.from ?? 'build';
-      case 'track':
-        return screen.title === 'Stats' ? 'stats' : 'track';
-      case 'library':
-      case 'libhome':
-        return 'library';
-      case 'archive':
-        return 'archive';
-      case 'sandbox':
-        return 'sandbox';
-      case 'rules':
-        return 'rules';
-      case 'profile':
-        return 'profile';
-      case 'rosters':
-      case 'teams':
-      case 'hometile':
-        return 'build';
-      default:
-        return 'home';
-    }
-  }
-
+  /** A side bar place: a mode reopens the page you last had in it, or its first page. */
   function goRail(k: RailKey) {
-    if (k === 'home') goHome();
-    else if (k === 'rules') setScreen({ name: 'rules' });
+    if (k === 'rules') setScreen({ name: 'rules' });
     else if (k === 'profile') setScreen({ name: 'profile' });
     else if (k === 'sandbox') setScreen({ name: 'sandbox', open: 'last' });
-    else if (k === 'track') {
-      localStorage.removeItem('dodgy:track:screen');
-      setScreen({ name: 'track', start: { name: 'home' }, title: 'Track' });
-    } else if (k === 'stats') setScreen({ name: 'track', start: { name: 'stats' }, title: 'Stats' });
-    else openSection(k);
+    else if (k === 'library') setScreen({ name: 'libhome' });
+    else goTab(lastIn.current[k] ?? modeTabs(k, live)[0].screen);
+  }
+
+  function goTab(s: Screen) {
+    // Track always opens at its start from a tab, not where tracking was left.
+    if (s.name === 'track') localStorage.removeItem('dodgy:track:screen');
+    setScreen(s);
   }
 
   function openSection(s: Section) {
@@ -263,7 +236,7 @@ export default function App() {
     );
   }
   if (screen.name === 'track') {
-    return <TrackApp library={lib} start={screen.start} title={screen.title} onExit={() => setScreen({ name: 'home' })} />;
+    return <TrackApp key={place} library={lib} start={screen.start} title={screen.title} onExit={() => setScreen({ name: 'home' })} />;
   }
   if (screen.name === 'library') {
     return <LibraryScreen library={lib} onChange={updateLibrary} onBack={() => setScreen(screen.from ? { name: screen.from } : { name: 'layouts', mode: 'build' })} />;

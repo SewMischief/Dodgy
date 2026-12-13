@@ -104,15 +104,6 @@ export default function Home({ onSection, onTile, onRules, settings, onSettings,
           <Suspense fallback={<div className="ev-home" />}>
             <EventHome theme={cur} {...ev} />
           </Suspense>
-          {/* The dock: every section, one tap away. */}
-          <nav className="ev-dock" aria-label="Sections">
-            {TILES.map((t) => (
-              <button key={t.id} className="btn ev-dock-btn" onClick={() => onSection(t.id)}>
-                <Icon icon={t.icon} />
-                <b>{t.title}</b>
-              </button>
-            ))}
-          </nav>
         </>
       ) : hasEvents === false ? (
       <div className="menu-main six">
