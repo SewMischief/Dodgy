@@ -4,6 +4,7 @@ import { LOOKS, lookById } from '../lib/look';
 import { palette } from '../lib/library';
 import PageTools, { ThemeContext } from './PageTools';
 import HomeButton from './HomeButton';
+import DevicePanels from './DevicePanels';
 import { SIZES, loadSize, miniOn, saveMiniSize, setMiniOn } from './MiniFrame';
 import { setSoundOn, soundOn } from '../sandbox/sound';
 import { loadSpots, saveSpots } from '../sandbox/ArrangeControls';
@@ -65,7 +66,7 @@ export default function ProfileScreen({ settings, onSettings }: { settings: Sett
           <HomeButton />
           <div>
             <h1>{name.trim() ? name.trim() : 'Your profile'}</h1>
-            <p className="muted">Your own settings. They stay on this device: each iPad or iPhone has its own profile.</p>
+            <p className="muted">Your own settings, plus Back up and Update for this device. They stay on this device: each iPad or iPhone has its own profile.</p>
           </div>
         </div>
         <span className="home-tools">
@@ -108,6 +109,8 @@ export default function ProfileScreen({ settings, onSettings }: { settings: Sett
             </label>
           )}
         </section>
+
+        <DevicePanels />
 
         <section className="lib-panel pf-themes">
           <h2>Look</h2>

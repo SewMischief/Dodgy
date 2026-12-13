@@ -24,6 +24,6 @@ export function checkMade(file: unknown, mine = DATA_VERSION): void {
   const data = typeof m?.data === 'number' ? m.data : 1;
   if (data > mine) {
     const app = typeof m?.app === 'string' ? ` (version ${m.app.slice(0, 20)})` : '';
-    throw new Error(`This file comes from a newer Dodgy${app}. Update this device first: open Dodgy with signal, then Archive › Update now.`);
+    throw new Error(`This file comes from a newer Dodgy${app}. Update this device first: open Dodgy with signal, then Your profile › Update now.`);
   }
 }

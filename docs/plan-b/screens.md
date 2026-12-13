@@ -25,10 +25,10 @@ Step 2 moves screens into place unchanged; later steps rework them.
 | Stats › Combine staff logs | Stats › Combine | Review | Settling staff copies that disagree. |
 | Stats › Export | Stats › Export | Review | |
 | Stats › team page (locked) | Stats › a team | Review | Same page as Build's, locked. |
-| Archive (closed events, Back up everything, Restore) | Side bar › Archive | Review | Back up and Restore are also reachable from Prep in step 2. |
+| Archive (closed events) | Side bar › Archive | Review | |
 | Library home (teams, rosters, kits, staff, templates) | Side bar › Library | Top bar › Library | |
 | Library › Physics deck | Library › Physics deck | Top bar › Library | |
 | Rulebook | Side bar › Rules, or Home › Rules | Top bar › Rules | Live also gets rule help by topic in step 3. |
 | The Field (stand-alone layouts, Play mode, drills) | Side bar › The Field | Top bar › The Field | Stand-alone layouts not tied to an event stay here. |
-| Your profile | Side bar › logo | Top bar › logo | Name and your own settings. |
+| Your profile, with This device: Back up everything, Restore, Undo last restore, version and Update now, Undo a data move | Side bar › logo | Top bar › logo (every mode, Live included) | Moved off Archive so they are reachable while Live. |
 | ? Guide | ? on any page | Every page | |
