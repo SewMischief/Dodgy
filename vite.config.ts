@@ -40,7 +40,7 @@ export default defineConfig({
         // Online sync is parked (PR 32): don't store its 600 KB on the iPad. It still loads from the web if switched on.
         // Play mode's physics (~1.6 MB zipped), animated player (code ~23 KB zipped, model ~220 KB), and opponents
         // are only fetched the first time Play (or opponents) opens, then kept for offline.
-        globIgnores: ['**/firebase-*.js', '**/physics-*.js', '**/avatar-*.js', '**/opponents-*.js'],
+        globIgnores: ['**/firebase-*.js', '**/jungleCatsPhotos-*.js', '**/physics-*.js', '**/avatar-*.js', '**/opponents-*.js'],
         runtimeCaching: [
           {
             urlPattern: /\/assets\/(physics|avatar|opponents)-[^/]+\.js$/,

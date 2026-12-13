@@ -108,6 +108,12 @@ export default function App() {
         s = { ...s, seeded: [...(s.seeded ?? []), 'jungle-cats-scouting'] };
         void saveSettings(s);
       }
+      // Headshots of the Jungle Cats players, from Goldy's slides (Dec 13; once, keeps photos already picked).
+      if (!s.seeded?.includes('jungle-cats-photos')) {
+        await (await import('./track/seedJungleCats')).addJungleCatsPhotos();
+        s = { ...s, seeded: [...(s.seeded ?? []), 'jungle-cats-photos'] };
+        void saveSettings(s);
+      }
       // The World Cup 2026 Doritos, refitted to the NXL map after the Doritos were resized (Goldy, Dec 12; once).
       if (!s.seeded?.includes('worldcup-2026-doritos-fit')) {
         await (await import('./track/seedWorldCup2026')).fitWorldCup2026Doritos();

@@ -67,3 +67,9 @@ export function scoutRoster(team: Team): Team {
   }
   return { ...team, players };
 }
+
+/** Adds the headshots from Goldy's slides (by roster spot), keeping any photo already picked on the device. */
+export function withPhotos(team: Team, photos: Record<string, string>): Team {
+  const spot = (id: string) => /-p(\d+)$/.exec(id)?.[1] ?? '';
+  return { ...team, players: team.players.map((p) => (p.photo || !photos[spot(p.id)] ? p : { ...p, photo: photos[spot(p.id)] })) };
+}

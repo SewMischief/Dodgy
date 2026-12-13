@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SCOUTS, TEAM_NOTE, playerNotes, scoutRoster } from './jungleCatsScouting.ts';
+import { SCOUTS, TEAM_NOTE, playerNotes, scoutRoster, withPhotos } from './jungleCatsScouting.ts';
 import type { Team } from './types';
 
 const roster = ['Justin Bailey', 'Joey Dipolito', 'Michael McGowan', 'Joseph Oller', 'Aaron Pate', 'Alexander Povilaitis', 'Aaron Rios', 'Aaron Smith', 'Davis Stephens', 'Ronny Tiner'];
@@ -39,4 +39,14 @@ test('Jungle Cats: "Tendency????" stays blank, with no question marks anywhere',
   const all = SCOUTS.flatMap(playerNotes).join(' ') + TEAM_NOTE;
   assert.doesNotMatch(all, /\?\?/);
   assert.match(TEAM_NOTE, /^Cincy:/);
+});
+
+test('Jungle Cats: headshots go on by roster spot, and a photo already picked is kept', () => {
+  const base = scoutRoster(team());
+  base.players[1].photo = 'mine';
+  const t = withPhotos(base, { '2': 'slide-dipolito', '3': 'slide-mcgowan', '13': 'slide-ward' });
+  assert.equal(by(t, 'Joey Dipolito').photo, 'mine');
+  assert.equal(by(t, 'Michael "Mike" McGowan').photo, 'slide-mcgowan');
+  assert.equal(by(t, 'John/Wesley Ward').photo, 'slide-ward');
+  assert.equal(by(t, 'Justin Bailey').photo, undefined);
 });
