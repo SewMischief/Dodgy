@@ -582,6 +582,272 @@ function seaDogsAla(): Point[] {
   ]);
 }
 
+/**
+ * Quarterfinals, from the broadcast commentary (the captions) plus Goldy's answers to list D. Only what the commentary
+ * makes clear is logged; who else was on the field stays Unknown, and players nobody placed stay in the start box.
+ */
+function legionDynasty(): Point[] {
+  const MALLOY = P('legion', 1), JOHNSON = P('legion', 3), KARSLIEV = P('legion', 4), KIRILL = P('legion', 6), JRAB = P('legion', 7);
+  const SMOTROV = P('legion', 8), SERGEY = P('legion', 9), VASQUEZ = P('legion', 12);
+  const ABJ = P('dynasty', 2), FRYE = P('dynasty', 6), OMARA = P('dynasty', 8), RAU = P('dynasty', 9), URENA = P('dynasty', 10);
+  const WEAVER = P('dynasty', 11), YARBER = P('dynasty', 12);
+  const ul = (i: number) => UNKNOWN('legion', i), ud = (i: number) => UNKNOWN('dynasty', i);
+  const L = (a: string[], b: string[]) => new Logger(a, b);
+
+  // 1: Legion drop two off the break. Rau gets out to the snake insert and catches one, but takes a minor.
+  const p1 = L([ul(1), ul(2), ul(3), ul(4), ul(5)], [RAU, ud(1), ud(2), ud(3), ud(4)]);
+  p1.out(0, 1, ud(1)).out(0, 1, ud(2)).go(0, 2, RAU, 'insert').penalty(1, 1, RAU, 'minor').out(1, 1, RAU, undefined, 'Pulled on penalty');
+
+  // 2 (Dynasty): Vasquez is picked off running wide on the Dorito side. Weaver goes up the middle and shoots Kirill, crawls
+  // to the inside of the snake behind the little wedge (their Snake 3), and shoots Karsliev, then Sergey in the tower.
+  const p2 = L([VASQUEZ, KIRILL, KARSLIEV, SERGEY, ul(1)], [WEAVER, ud(1), ud(2), ud(3), ud(4)]);
+  p2.go(0, 1, VASQUEZ, 'can').out(0, 1, VASQUEZ).go(0, 1, SERGEY, 'aloha').go(0, 2, WEAVER, 'miniwall')
+    .out(1, 1, KIRILL, WEAVER).go(1, 2, WEAVER, 'S4').out(1, 2, KARSLIEV, WEAVER).out(1, 3, SERGEY, WEAVER);
+
+  // 3: ABJ into the snake, but Weaver is shot early; Legion lose Sergey on the fill. Urena dives into Snake 3, Malloy comes
+  // around and bunkers him, and Urena's major pulls ABJ and Omara. Frye attacks the D side and Rabackoff shoots him.
+  const p3 = L([SERGEY, VASQUEZ, MALLOY, JRAB, ul(1)], [ABJ, WEAVER, URENA, OMARA, FRYE]);
+  p3.go(0, 1, ABJ, 'S2').go(0, 1, VASQUEZ, 'D3').out(0, 1, WEAVER).out(0, 2, SERGEY).go(0, 2, URENA, 'S3')
+    .go(1, 1, MALLOY, 'S4').out(1, 1, URENA, MALLOY).penalty(1, 1, URENA, 'major')
+    .out(1, 1, ABJ, undefined, 'Pulled on penalty').out(1, 1, OMARA, undefined, 'Pulled on penalty').out(1, 2, FRYE, JRAB);
+
+  // 4: Yarber is caught crossing from the Aloha tower to the mini wall. ABJ crosses onto Legion's side and is shot by his
+  // own teammate (Urena), Urena is lost too, Rabackoff threads through the center, and Frye goes last.
+  const p4 = L([JRAB, KARSLIEV, ul(1), ul(2), ul(3)], [YARBER, ABJ, URENA, FRYE, OMARA]);
+  p4.go(0, 1, YARBER, 'aloha').out(0, 2, YARBER).go(1, 1, ABJ, 'S4').out(1, 1, ABJ, undefined, 'Other')
+    .note(1, 1, ABJ, 'Shot by a teammate (Urena)').out(1, 2, URENA).go(2, 1, JRAB, 'mbrick').out(2, 2, FRYE);
+
+  // 5 (Dynasty): all five in alive: Rau D1, Yarber the Dorito brick, Frye D2, Omara the mini wall, Urena Snake 2. Malloy is
+  // picked off going to the mini wall. Rau and Frye move up to D3 and D4, Omara to the wedge, Urena to Snake 4. Rau runs
+  // through the middle and shoots Smotrov and Karsliev, Sergey is shot from the D side, and Urena gets Johnson.
+  const p5 = L([KARSLIEV, MALLOY, SMOTROV, SERGEY, JOHNSON], [RAU, YARBER, FRYE, OMARA, URENA]);
+  p5.go(0, 1, RAU, 'D1').go(0, 1, YARBER, 'dbrick').go(0, 1, FRYE, 'D2').go(0, 1, OMARA, 'miniwall').go(0, 1, URENA, 'S2')
+    .go(0, 1, KARSLIEV, 'S3').go(0, 1, SMOTROV, 'miniwall').go(0, 1, SERGEY, 'bc').go(0, 1, JOHNSON, 'D2').out(0, 2, MALLOY)
+    .go(1, 1, RAU, 'D3').go(1, 1, FRYE, 'D4').go(1, 1, URENA, 'S3').go(1, 2, OMARA, 'wedge').go(1, 2, URENA, 'S4')
+    .go(1, 3, RAU, 'their miniwall').out(1, 3, SMOTROV, RAU).out(1, 3, KARSLIEV, RAU).out(2, 1, SERGEY).out(2, 1, JOHNSON, URENA);
+
+  // 6 (Dynasty): Urena to the mini wall (Snake 3), Malloy up to Snake 4, and Kirill to the Dorito brick. Vasquez is shot off
+  // the D side and Sergey fills D1. Rau comes through and shoots Kirill but is shot by Karsliev, who goes too. Yarber goes up
+  // to the big brick. Malloy is caught retreating, and Yarber shoots Sergey.
+  const p6 = L([MALLOY, KIRILL, VASQUEZ, SERGEY, KARSLIEV], [URENA, YARBER, RAU, FRYE, ud(1)]);
+  p6.go(0, 1, URENA, 'S3').go(0, 1, MALLOY, 'S4').go(0, 1, KIRILL, 'dbrick').out(0, 1, VASQUEZ).go(0, 2, SERGEY, 'D1')
+    .go(0, 2, YARBER, 'miniwall').go(1, 1, RAU, 'their miniwall').out(1, 1, KIRILL, RAU).out(1, 1, RAU, KARSLIEV).out(1, 2, KARSLIEV)
+    .go(1, 2, YARBER, 'dbrick').out(2, 1, MALLOY).out(2, 2, SERGEY, YARBER);
+
+  // 7: Frye makes it into D1, but Yarber is shot going up the middle and ABJ crossing into the 50. Karsliev owns the 50,
+  // wraps, and shoots Omara in the mini wall. Frye tries a last attack and is shot.
+  const p7 = L([KARSLIEV, ul(1), ul(2), ul(3), ul(4)], [FRYE, YARBER, ABJ, OMARA, ud(1)]);
+  p7.go(0, 1, FRYE, 'D1').go(0, 1, OMARA, 'miniwall').out(0, 2, YARBER).out(1, 1, ABJ).go(1, 1, KARSLIEV, 'mbrick')
+    .out(2, 1, OMARA, KARSLIEV).out(2, 2, FRYE);
+
+  // 8 (Dynasty): ABJ and Karsliev both make it to Snake 3, and Omara to the wedge. Sergey takes one off the break. ABJ shoots
+  // Karsliev and is shot by Malloy. Dynasty shoot Rabackoff, Vasquez moves up and trades with Frye, and Yarber (with Omara)
+  // catches Malloy reloading at the snake insert.
+  const p8 = L([JRAB, SERGEY, KARSLIEV, MALLOY, VASQUEZ], [ABJ, OMARA, FRYE, YARBER, ud(1)]);
+  p8.go(0, 1, ABJ, 'S3').go(0, 1, KARSLIEV, 'S3').go(0, 1, OMARA, 'wedge').go(0, 1, MALLOY, 'S1').out(0, 2, SERGEY)
+    .out(1, 1, KARSLIEV, ABJ).out(1, 1, ABJ, MALLOY).out(1, 2, JRAB).out(1, 2, VASQUEZ, FRYE).out(1, 2, FRYE, VASQUEZ)
+    .go(2, 1, MALLOY, 'insert').out(2, 1, MALLOY, YARBER);
+
+  // 9: Frye is shot on the break going to D1. Malloy gets through the gap and trades with ABJ. Urena, Rabackoff, and Smotrov
+  // move up; Vasquez slides into D4, Weaver gets to D1, Omara the wedge, Smotrov the mini wall, and Urena backs up to
+  // Snake 2. Rabackoff shoots Omara, and Legion finish Weaver and Urena.
+  const p9 = L([MALLOY, JRAB, SMOTROV, VASQUEZ, ul(1)], [FRYE, ABJ, URENA, WEAVER, OMARA]);
+  p9.go(0, 1, FRYE, 'D1').out(0, 1, FRYE).go(0, 1, MALLOY, 'S1').go(0, 1, ABJ, 'S2').out(0, 2, MALLOY, ABJ).out(0, 2, ABJ, MALLOY)
+    .go(1, 1, URENA, 'S3').go(1, 1, SMOTROV, 'miniwall').go(1, 1, VASQUEZ, 'D4').go(1, 2, WEAVER, 'D1').go(1, 2, OMARA, 'wedge')
+    .go(1, 3, URENA, 'S2').out(2, 1, OMARA, JRAB).out(2, 2, WEAVER).out(2, 2, URENA);
+
+  // 10: Frye goes inside-out into D3, then the Dorito brick; Yarber to D2, Omara the Aloha tower, and ABJ into the snake with
+  // Urena behind him. Vasquez is shot. ABJ crosses the gap, two more Legion go, then ABJ. Omara is shot coming through,
+  // and Yarber runs at Smotrov in the can; the refs rule Smotrov shot him first, so Legion win 6-4.
+  const p10 = L([VASQUEZ, SMOTROV, ul(1), ul(2), ul(3)], [FRYE, YARBER, OMARA, ABJ, URENA]);
+  p10.go(0, 1, FRYE, 'D3').go(0, 1, YARBER, 'D2').go(0, 1, OMARA, 'aloha').go(0, 1, ABJ, 'S1').go(0, 1, SMOTROV, 'can')
+    .go(0, 2, FRYE, 'dbrick').go(0, 2, ABJ, 'S3').go(0, 2, URENA, 'S2').out(1, 1, VASQUEZ).go(1, 2, ABJ, 'S4')
+    .out(1, 2, ul(1)).out(1, 2, ul(2)).out(1, 2, ABJ).out(2, 1, OMARA).out(2, 2, YARBER, SMOTROV);
+
+  return series('wc26-qf-leg-p', 'left', [
+    [p1, [2, 1, 1], 'A'], [p2, [2, 3, 1], 'B'], [p3, [2, 2, 1], 'A'], [p4, [2, 2, 2], 'A'], [p5, [2, 3, 1], 'B'],
+    [p6, [2, 2, 2], 'B'], [p7, [2, 1, 2], 'A'], [p8, [2, 2, 1], 'B'], [p9, [2, 3, 2], 'A'], [p10, [2, 2, 2], 'A'],
+  ]);
+}
+
+/** X Factor 3, Ranger Warsaw 2 (X Factor came back from 0-2; time ran out in the sixth point). Ranger started left. */
+function xFactorRanger(): Point[] {
+  const BAYLESS = P('xfactor', 1), BILLY = P('xfactor', 2), DANNER = P('xfactor', 4), GUEST = P('xfactor', 5), JACKSON = P('xfactor', 6);
+  const NINIOS = P('xfactor', 9);
+  const ux = (i: number) => UNKNOWN('xfactor', i), ur = (i: number) => UNKNOWN('ranger', i);
+  const RW = [ur(1), ur(2), ur(3), ur(4), ur(5)];
+  const L = (a: string[]) => new Logger(a, RW);
+
+  // 1 (Ranger): Ranger lose their runner going up and over, but shoot Billy, and Guest catches one too. Ninios gets to
+  // Snake 1 and Bayless to D1. Ranger have the Aloha tower looking snake way, D1, the back center looking Dorito way, and
+  // Snake 3. Bayless moves to D3 with Danner behind him in D2. Ranger's Snake 3 player wraps the inside onto X Factor's
+  // side and shoots Bayless, then backs up to his Snake 4 and shoots Ninios down the wire. Danner goes last.
+  const p1 = L([GUEST, BILLY, DANNER, BAYLESS, NINIOS]);
+  p1.out(0, 1, ur(1)).out(0, 1, BILLY).out(0, 2, GUEST).go(0, 1, NINIOS, 'S1').go(0, 1, BAYLESS, 'D1')
+    .go(0, 1, ur(2), 'aloha').look(0, 1, ur(2), 'their S3').go(0, 1, ur(3), 'D1').go(0, 1, ur(4), 'bc').look(0, 1, ur(4), 'their D3')
+    .go(0, 1, ur(5), 'S3').go(1, 1, BAYLESS, 'D3').go(1, 1, DANNER, 'D2').go(1, 2, ur(5), 'S5').out(1, 2, BAYLESS, ur(5))
+    .go(1, 3, DANNER, 'D1').go(2, 1, ur(5), 'S4').out(2, 1, NINIOS, ur(5)).out(2, 2, DANNER);
+
+  // 2 (Ranger): both snake players get to Snake 3 (Billy for X Factor). Ninios takes a penalty for a loader hit, which pulls
+  // Jackson out of the middle, and X Factor lose another early. Ranger spread across D1, the tower, the back center, Snake 1,
+  // and Snake 3, and slow-play it. Billy pops the top and is shot, and X Factor give up the point.
+  const p2 = L([BILLY, NINIOS, JACKSON, BAYLESS, ux(1)]);
+  p2.go(0, 1, BILLY, 'S3').go(0, 1, ur(1), 'S3').penalty(0, 1, NINIOS, 'minor').out(0, 1, JACKSON, undefined, 'Pulled on penalty')
+    .out(0, 1, ux(1)).go(0, 1, ur(2), 'D1').go(0, 1, ur(3), 'aloha').go(0, 1, ur(4), 'bc').go(0, 1, ur(5), 'S1')
+    .go(1, 1, BAYLESS, 'D3').go(1, 1, ur(1), 'S3 outside').out(1, 2, BILLY);
+
+  // 3 (X Factor): Bayless is lost off the break, but X Factor shoot Ranger's snake insert. Danner holds the back center
+  // looking Dorito way. Ranger back up to Snake 1 and move the Aloha tower player to the mini wall to look down the snake.
+  // Jackson probes the middle, and Ninios joins Billy in the snake. X Factor shoot the body in front of Ninios, but Ninios
+  // is shot from the mini wall; Jackson shoots that player, then the D1 player retreating to the can.
+  const p3 = L([BAYLESS, DANNER, JACKSON, NINIOS, BILLY]);
+  p3.out(0, 1, BAYLESS).go(0, 1, DANNER, 'bc').look(0, 1, DANNER, 'their D3').go(0, 1, BILLY, 'S3').go(0, 1, ur(1), 'insert')
+    .go(0, 1, ur(2), 'aloha').go(0, 1, ur(3), 'D1').go(0, 1, ur(4), 'bc').go(0, 1, ur(5), 'S3').out(0, 2, ur(1))
+    .go(1, 1, ur(5), 'S1').go(1, 1, ur(2), 'miniwall').look(1, 1, ur(2), 'S3').go(1, 1, JACKSON, 'miniwall').go(1, 2, NINIOS, 'S2')
+    .out(2, 1, ur(5)).out(2, 1, NINIOS, ur(2)).out(2, 2, ur(2), JACKSON).go(2, 2, ur(3), 'can').out(2, 2, ur(3), JACKSON);
+
+  // 4 (X Factor): both teams lose their Dorito can off the break. Ranger send two to the bricks on the 50. Billy crosses the
+  // 50 right away and shoots one, fights across to Snake 5 for the inside kill, and gets a third. Ninios gets the last one.
+  const p4 = L([BILLY, NINIOS, ux(1), ux(2), ux(3)]);
+  p4.go(0, 1, ux(1), 'can').out(0, 1, ux(1)).go(0, 1, ur(1), 'can').out(0, 1, ur(1)).go(0, 1, ur(2), 'dbrick').go(0, 1, ur(3), 'mbrick')
+    .go(0, 1, BILLY, 'S4').out(1, 1, ur(3), BILLY).go(1, 2, BILLY, 'S5').out(1, 2, ur(2), BILLY).out(2, 1, ur(4), BILLY)
+    .out(2, 2, ur(5), NINIOS);
+
+  // 5 (X Factor): Bayless is shot off the break, and Ranger lose both their D side players. Danner goes from the tower back
+  // to the can, Jackson fills D2, and Billy and Ninios work the snake. They pinch out the back center and Ranger concede.
+  const p5 = L([BAYLESS, DANNER, JACKSON, BILLY, NINIOS]);
+  p5.out(0, 1, BAYLESS).out(0, 1, ur(1)).out(0, 1, ur(2)).go(0, 1, DANNER, 'aloha').go(0, 1, BILLY, 'S3').go(0, 1, NINIOS, 'S1')
+    .go(0, 1, ur(3), 'bc').go(1, 1, DANNER, 'can').go(1, 1, JACKSON, 'D2').out(2, 1, ur(3));
+
+  // 6 (no point, time): Ranger dive a body into the can. Billy wins a gunfight from Snake 4, and Ranger's D2 player is out on
+  // a bouncer. Ranger push into the big brick, Jackson takes a bouncer in the back center, and time runs out.
+  const p6 = L([BILLY, JACKSON, ux(1), ux(2), ux(3)]);
+  p6.go(0, 1, ur(1), 'can').go(0, 1, BILLY, 'S4').go(0, 1, JACKSON, 'bc').out(1, 1, ur(2), BILLY).go(1, 1, ur(3), 'D2').out(1, 1, ur(3))
+    .go(1, 2, ur(4), 'mbrick').out(2, 1, JACKSON);
+
+  return series('wc26-qf-xf-p', 'right', [
+    [p1, [2, 3, 2], 'B'], [p2, [1, 2, 1], 'B', 'Concede'], [p3, [2, 2, 2], 'A'], [p4, [1, 2, 2], 'A'], [p5, [1, 1, 1], 'A', 'Concede'],
+    [p6, [1, 2, 1], 'none', 'Time'],
+  ]);
+}
+
+/** Damage 3, Heat 1 (time ran out in the fifth point). Damage started left (Goldy). */
+function damageHeat(): Point[] {
+  const BUSIERE = P('damage', 3), EDWARDS = P('damage', 4), GOLDMAN = P('damage', 5), MARGOTT = P('damage', 9), SCHEHR = P('damage', 10);
+  const SMITH = P('damage', 11);
+  const DIZON = P('heat', 2), KNYAZEV = P('heat', 3), MICKOWSKI = P('heat', 4), MOORHEAD = P('heat', 5), SALDANA = P('heat', 7);
+  const BUFTON = P('heat', 1);
+  // "Mouse" is a Damage player the commentary names only by nickname.
+  const MOUSE = UNKNOWN('damage', 1), ud = (i: number) => UNKNOWN('damage', i + 1), uh = (i: number) => UNKNOWN('heat', i);
+  const L = (a: string[], b: string[]) => new Logger(a, b);
+
+  // 1 (Damage): all ten in alive. Edwards backs up the snake, Goldman gets to Snake 3 then Snake 4, and Smith goes to the
+  // wedge, then the brick. Saldana gets to Snake 3 for Heat; Moorhead plays Snake 2, checks Snake 4, and backs off, with
+  // Mickowski filling behind. Moorhead goes up the middle and shoots one, but Mouse gets him; Knyazev and Dizon die, and
+  // Mickowski is picked off crossing. Saldana is the last one left at the buzzer.
+  const p1 = L([EDWARDS, SMITH, GOLDMAN, MOUSE, ud(1)], [SALDANA, MOORHEAD, MICKOWSKI, KNYAZEV, DIZON]);
+  p1.go(0, 1, EDWARDS, 'S1').go(0, 1, GOLDMAN, 'S3').go(0, 2, SMITH, 'wedge').go(0, 1, MOORHEAD, 'S2').go(0, 2, SALDANA, 'S3')
+    .go(1, 1, SMITH, 'mbrick').go(1, 1, GOLDMAN, 'S4').go(1, 1, MICKOWSKI, 'S1').go(1, 2, MOORHEAD, 'their miniwall')
+    .out(1, 2, ud(1), MOORHEAD).out(1, 2, MOORHEAD, MOUSE).out(1, 3, KNYAZEV).out(1, 3, DIZON).out(2, 1, MICKOWSKI);
+
+  // 2 (Damage, Heat concede): Dizon is shot on the break. Busiere and Goldman take the snake, Schehr D3, Margott the back
+  // center. Moorhead crawls from Snake 1 to Snake 2 and Snake 3 with Saldana; Bufton holds the back center. Busiere crosses
+  // into D1. Goldman comes through and shoots Moorhead but is cleaned off, Edwards wins the gunfight with Saldana, Bufton
+  // attacks the D side, and Mickowski goes to the back corner temple. Heat concede the 4-on-2.
+  const p2 = L([BUSIERE, GOLDMAN, MARGOTT, EDWARDS, SCHEHR], [DIZON, MOORHEAD, SALDANA, MICKOWSKI, BUFTON]);
+  p2.out(0, 1, DIZON).go(0, 1, BUSIERE, 'S1').go(0, 1, GOLDMAN, 'S3').go(0, 1, SCHEHR, 'D3').go(0, 1, MARGOTT, 'bc')
+    .go(0, 1, MOORHEAD, 'S1').go(0, 1, SALDANA, 'S3').go(0, 1, BUFTON, 'bc').go(0, 2, MOORHEAD, 'S2').go(1, 1, MOORHEAD, 'S3')
+    .go(1, 1, MICKOWSKI, 'S1').go(1, 2, BUSIERE, 'D1').go(2, 1, GOLDMAN, 'S4').out(2, 1, MOORHEAD, GOLDMAN).out(2, 1, GOLDMAN)
+    .out(2, 1, SALDANA, EDWARDS).go(2, 2, BUFTON, 'D1').go(2, 2, MICKOWSKI, 'God');
+
+  // 3 (Damage): Heat go heavy on the Dorito side with Moorhead and Dizon, but Saldana is shot on the break. Smith gets to the
+  // center wedge, then the brick looking snake way; Margott holds the back center and Damage put a body in the can.
+  // Moorhead crosses from the tower to Snake 3, and Mickowski comes off the snake side. Heat give up the point.
+  const p3 = L([SMITH, GOLDMAN, EDWARDS, MARGOTT, ud(1)], [DIZON, BUFTON, MICKOWSKI, MOORHEAD, SALDANA]);
+  p3.out(0, 1, SALDANA).go(0, 1, MOORHEAD, 'aloha').go(0, 1, DIZON, 'D1').go(0, 1, SMITH, 'wedge').go(0, 1, MARGOTT, 'bc')
+    .go(0, 1, ud(1), 'can').go(1, 1, SMITH, 'mbrick').look(1, 1, SMITH, 'S4').go(1, 1, MOORHEAD, 'S3').out(1, 1, MICKOWSKI);
+
+  // 4 (Heat): Schehr ("Christian") runs and shoots his way to D3, Knyazev gets to D2 then D3 and is caught, and Smith is
+  // caught for the body back. Moorhead holds the back center, Dizon the Dorito tower, Saldana Snake 4, and Goldman the
+  // Damage snake. Busiere bumps back to the can. Moorhead shoots Mouse but Busiere gets him; Dizon comes through and
+  // trades with the back center; Saldana shoots Busiere.
+  const p4 = L([SCHEHR, BUSIERE, GOLDMAN, SMITH, MOUSE], [KNYAZEV, MOORHEAD, DIZON, SALDANA, uh(1)]);
+  p4.go(0, 1, SCHEHR, 'D3').go(0, 1, KNYAZEV, 'D2').go(0, 1, MOORHEAD, 'bc').go(0, 1, DIZON, 'tower').go(0, 1, GOLDMAN, 'S3')
+    .go(0, 1, MOUSE, 'bc').go(0, 2, KNYAZEV, 'D3').go(0, 2, SALDANA, 'S4').out(1, 1, KNYAZEV).out(1, 1, SMITH)
+    .go(1, 2, BUSIERE, 'can').out(2, 1, MOUSE, MOORHEAD).out(2, 1, MOORHEAD, BUSIERE).out(2, 2, DIZON).out(2, 2, BUSIERE, SALDANA);
+
+  // 5 (no point, time): Moorhead gets alive onto Damage's side, Mickowski joins the snake, and Moorhead is shot. Margott is
+  // shot out of the back center, Saldana gets Mouse, Mickowski shoots Schehr on the run, and Smith shoots Mickowski as time
+  // runs out.
+  const p5 = L([MARGOTT, SMITH, SCHEHR, MOUSE, ud(1)], [MOORHEAD, MICKOWSKI, SALDANA, uh(1), uh(2)]);
+  p5.go(0, 1, MOORHEAD, 'S1').go(0, 1, MARGOTT, 'bc').go(1, 1, MOORHEAD, 'S4').go(1, 1, MICKOWSKI, 'S1').out(1, 2, MOORHEAD)
+    .out(2, 1, MARGOTT).out(2, 1, MOUSE, SALDANA).go(2, 1, SMITH, 'tower').go(2, 2, MICKOWSKI, 'S3').out(2, 2, SCHEHR, MICKOWSKI)
+    .out(2, 2, MICKOWSKI, SMITH);
+
+  return series('wc26-qf-dmg-p', 'left', [
+    [p1, [2, 3, 1], 'A'], [p2, [2, 2, 2], 'A', 'Concede'], [p3, [1, 1, 1], 'A'], [p4, [2, 2, 2], 'B'], [p5, [1, 2, 2], 'none', 'Time'],
+  ]);
+}
+
+/** Impact 6, Sea Dogs 0 (mercy rule). Impact started left (Goldy). */
+function impactSeaDogs(): Point[] {
+  const BCORNELL = P('impact', 1), JCORNELL = P('impact', 2), HARMON = P('impact', 4), KELLEY = P('impact', 5), LEIVAL = P('impact', 6);
+  const PARRISH = P('impact', 8), RAINEY = P('impact', 9), VANDERBYL = P('impact', 10), YACHIMEC = P('impact', 11);
+  const CAMPBELL = P('seadogs', 2), CHANTLER = P('seadogs', 3), CHONG = P('seadogs', 4), RIZZARDO = P('seadogs', 6), SALMON = P('seadogs', 7);
+  const ui = (i: number) => UNKNOWN('impact', i), us = (i: number) => UNKNOWN('seadogs', i);
+  const L = (a: string[], b: string[]) => new Logger(a, b);
+
+  // 1: Vanderbyl is shot off the Dorito side, and Rainey is pulled from D3 (a ball broke on him). Harmon and Salmon face
+  // off from the big wedges. Parrish ("LJ") plays the snake with Leival filling Snake 1 behind him; Rizzardo moves up to D4.
+  // Salmon is torched moving up to the brick (Harmon, cross field), and the Sea Dogs lose Rizzardo too. Parrish runs down
+  // and is shot by the Sea Dogs' D3 (Chantler). Leival and Chong trade, and Harmon wins the 1-on-1 with Chantler.
+  const p1 = L([VANDERBYL, RAINEY, HARMON, PARRISH, LEIVAL], [SALMON, RIZZARDO, CHANTLER, CHONG, CAMPBELL]);
+  p1.out(0, 1, VANDERBYL).go(0, 1, RAINEY, 'D3').go(0, 1, HARMON, 'wedge').go(0, 1, PARRISH, 'S3').go(0, 1, SALMON, 'wedge')
+    .go(0, 1, RIZZARDO, 'D3').out(0, 2, RAINEY).go(1, 1, LEIVAL, 'S1').go(1, 1, RIZZARDO, 'D4').go(1, 1, CHANTLER, 'D3')
+    .go(1, 1, CHONG, 'insert').go(1, 2, PARRISH, 'S4').go(1, 3, SALMON, 'mbrick').out(1, 3, SALMON, HARMON).out(1, 3, RIZZARDO)
+    .out(2, 1, CAMPBELL).out(2, 1, PARRISH, CHANTLER).go(2, 2, LEIVAL, 'S3').out(2, 2, CHONG, LEIVAL).out(2, 2, LEIVAL, CHONG)
+    .out(2, 3, CHANTLER, HARMON);
+
+  // 2 (Sea Dogs concede): Impact keep their guns in the pocket and shoot Rizzardo and Campbell off the break, then two more
+  // inside. The Sea Dogs give up the point with Chantler still alive.
+  const p2 = L([ui(1), ui(2), ui(3), ui(4), ui(5)], [RIZZARDO, CAMPBELL, CHANTLER, us(1), us(2)]);
+  p2.out(0, 1, RIZZARDO).out(0, 1, CAMPBELL).out(1, 1, us(1)).out(1, 1, us(2));
+
+  // 3: Impact go up a body on the break. Harmon goes up the middle to the wedge looking Dorito way, Leival and Parrish take
+  // the snake, Vanderbyl the big Dorito-side brick, and Brandon Cornell the can, then D1. Campbell plays Snake 3 and Chong
+  // creeps up the snake. Leival is shot, Parrish takes over Snake 3, and Campbell is shot. Chantler moves from the back
+  // center to the tower and the can and trades. Brandon Cornell launches, shoots Rizzardo, and Chong is shot in the back.
+  const p3 = L([HARMON, LEIVAL, PARRISH, VANDERBYL, BCORNELL], [CAMPBELL, CHONG, CHANTLER, RIZZARDO, us(1)]);
+  p3.out(0, 1, us(1)).go(0, 1, HARMON, 'wedge').look(0, 1, HARMON, 'their D3').go(0, 1, LEIVAL, 'S3').go(0, 1, PARRISH, 'S2')
+    .go(0, 1, VANDERBYL, 'dbrick').go(0, 1, BCORNELL, 'can').go(0, 1, CAMPBELL, 'S3').go(0, 1, CHANTLER, 'bc')
+    .go(0, 2, BCORNELL, 'D1').go(1, 1, CHONG, 'S2').out(1, 2, LEIVAL).go(1, 3, PARRISH, 'S3').out(1, 3, CAMPBELL)
+    .go(2, 1, CHONG, 'S3').go(2, 1, BCORNELL, 'D3').go(2, 1, CHANTLER, 'tower').go(2, 2, CHANTLER, 'can').out(2, 2, CHANTLER)
+    .out(2, 3, RIZZARDO, BCORNELL).out(2, 3, CHONG);
+
+  // 4: The Sea Dogs shoot Justin Cornell going to the can and Leival. Kelley gets into Snake 4 on the break and wins two
+  // gunfights, the first with Chong. Brandon Cornell, from the back center, runs down the D side and shoots Rizzardo.
+  const p4 = L([JCORNELL, KELLEY, LEIVAL, YACHIMEC, BCORNELL], [CHONG, RIZZARDO, us(1), us(2), us(3)]);
+  p4.go(0, 1, JCORNELL, 'can').out(0, 1, JCORNELL).go(0, 1, KELLEY, 'S4').go(0, 1, BCORNELL, 'bc').out(0, 2, LEIVAL)
+    .out(1, 1, CHONG, KELLEY).out(1, 2, us(1), KELLEY).out(2, 1, us(2)).go(2, 2, BCORNELL, 'D3').out(2, 2, RIZZARDO, BCORNELL);
+
+  // 5: Brandon Cornell in the back center again. Campbell holds Snake 4 as Impact cross into their D4. Brandon Cornell comes
+  // through the middle and shoots Campbell, Vanderbyl wraps and shoots Chong, then trades with Rizzardo.
+  const p5 = L([BCORNELL, VANDERBYL, ui(1), ui(2), ui(3)], [CAMPBELL, CHONG, RIZZARDO, us(1), us(2)]);
+  p5.go(0, 1, BCORNELL, 'bc').go(1, 1, CAMPBELL, 'S4').go(1, 2, VANDERBYL, 'D4').out(2, 1, CAMPBELL, BCORNELL).out(2, 1, CHONG, VANDERBYL)
+    .out(2, 2, RIZZARDO, VANDERBYL).out(2, 2, VANDERBYL, RIZZARDO);
+
+  // 6: Rizzardo walks off the Dorito side and Vanderbyl is shot on the break. Kelley plays the snake. Salmon runs into
+  // Impact's back line and trades with Yachimec, Campbell shoots Kelley, Leival is shot, and Brandon Cornell wins the last
+  // 1-on-1 on the D side for the mercy rule.
+  const p6 = L([KELLEY, BCORNELL, VANDERBYL, YACHIMEC, LEIVAL], [RIZZARDO, SALMON, CAMPBELL, us(1), us(2)]);
+  p6.out(0, 1, RIZZARDO).out(0, 1, VANDERBYL).go(0, 1, KELLEY, 'S3').go(0, 1, YACHIMEC, 'bc').go(1, 1, SALMON, 'their bc')
+    .out(1, 1, SALMON, YACHIMEC).out(1, 1, YACHIMEC, SALMON).out(1, 2, KELLEY, CAMPBELL).out(1, 2, LEIVAL).out(2, 1, us(1), BCORNELL);
+
+  return series('wc26-qf-imp-p', 'left', [
+    [p1, [2, 3, 3], 'A'], [p2, [1, 1, 1], 'A', 'Concede'], [p3, [2, 3, 3], 'A'], [p4, [2, 2, 2], 'A'], [p5, [1, 2, 2], 'A'], [p6, [1, 2, 1], 'A'],
+  ]);
+}
+
 function match(id: string, a: string, b: string, points: Point[], label = LABEL): Match {
   const now = Date.now();
   return {
@@ -603,6 +869,7 @@ function match(id: string, a: string, b: string, points: Point[], label = LABEL)
 
 const LABEL = 'Wild card, set 1 (from the broadcast)';
 const LABEL2 = 'Wild card, set 2 (from the broadcast)';
+const LABEL_QF = 'Quarterfinal (from the broadcast)';
 
 /** Adds the two broadcast matches once. A copy someone already added points to is left alone. */
 /** Jersey numbers Goldy read off the video (Dec 12). Numbers typed in already are kept. */
@@ -633,6 +900,10 @@ export async function seedWorldCup2026Points(): Promise<void> {
     match('wc26-bc-xf-jc', 'xfactor', 'junglecats', [xFactorJungleCats(), ...xFactorJungleCatsRest()]),
     match('wc26-bc-heat-am', 'heat', 'aftermath', heatAftermath(), LABEL2),
     match('wc26-bc-sd-ala', 'seadogs', 'ala', seaDogsAla(), LABEL2),
+    match('wc26-qf-leg-dyn', 'legion', 'dynasty', legionDynasty(), LABEL_QF),
+    match('wc26-qf-xf-rw', 'xfactor', 'ranger', xFactorRanger(), LABEL_QF),
+    match('wc26-qf-dmg-heat', 'damage', 'heat', damageHeat(), LABEL_QF),
+    match('wc26-qf-imp-sd', 'impact', 'seadogs', impactSeaDogs(), LABEL_QF),
   ];
   for (const m of list) {
     const have = await loadMatch(m.id);
