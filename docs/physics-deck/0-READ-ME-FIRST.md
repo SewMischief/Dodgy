@@ -1,8 +1,8 @@
-# Paintball physics: review package v5.1 (Dec 12, 2026)
+# Paintball physics: review package v5.2 (Dec 12, 2026)
 
-**v5.1** matches the deck as it stands now (62 slides): v5 plus C39 to C43. New: two fun pages (shoot yourself, with Coriolis; we missed our own error limit), a Coriolis card on "Things that surprised us", and three rough manim animations on the last slide (7-animations/, clip A in real time).
+**v5.2** matches the deck as it stands now (62 slides): v5.1 plus C44 to C46 (checker F35 and F36, joules on the impact slides). v5.1 added C39 to C43: two fun pages (shoot yourself, with Coriolis; we missed our own error limit), a Coriolis card on "Things that surprised us", and three rough manim animations on the last slide (7-animations/, clip A in real time).
 
-**v5** follows Goldy's full review of v4.1: the deck grew from 44 to 62 slides (air one variable at a time, movement, rate of fire, paint size, discoveries, blooper), the checker's Dec 12 bundles were compared row by row, and that check found and fixed a small bug in our drag fit. Everything that changed since v1 is in CHANGES-since-v1.md (v2: C1 to C7, v3: C8 to C16, v4: C17 to C20, v4.1: C21, **v5: C22 to C38, v5.1: C39 to C43**). WHAT-CHANGED-v5.md is a short copy-ready summary.
+**v5** follows Goldy's full review of v4.1: the deck grew from 44 to 62 slides (air one variable at a time, movement, rate of fire, paint size, discoveries, blooper), the checker's Dec 12 bundles were compared row by row, and that check found and fixed a small bug in our drag fit. Everything that changed since v1 is in CHANGES-since-v1.md (v2: C1 to C7, v3: C8 to C16, v4: C17 to C20, v4.1: C21, **v5: C22 to C38, v5.1: C39 to C43, v5.2: C44 to C46**). WHAT-CHANGED-v5.2.md is a short copy-ready summary.
 
 **Error limit (Goldy, C38): 0.02 inch at every distance of 50 ft or more.** 2-checker-compare/ holds 288 shots recomputed with our model against the checker's independent numbers (target heights, 1 mm tip, shooting heights, 116 grid shots with wind from every clock direction, 40 extended-table rows). After C37, every compared value at 50 ft and beyond agrees within 0.003 inch (aim, hit point, and drift); aim angles match to 0.0001°. The only remaining gaps are humid-air rows (different water-vapor formulas), all under 0.002 inch.
 
