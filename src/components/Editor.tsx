@@ -397,7 +397,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     setMenu(null);
     setNaming(false);
     if (toWalk) {
-      void save('Saved · bunkers are locked while you walk');
+      void save(sandbox ? 'Saved' : 'Saved · bunkers are locked while you walk');
     } else {
       setSight(null);
       setSunOpen(false);
@@ -523,6 +523,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         onWalk: () => {
           // Never leave 3D (Goldy): walking opens in 3D too.
           setView3d({ x: 12, y: 60 });
+          goSection(true);
+          setSelected(null);
           onReview?.(true);
         },
         onList: () => sandbox?.onList(),
@@ -1158,6 +1160,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             library={library}
             start={view3d ?? { x: 12, y: 60 }}
             edit={fieldEdit}
+            grab={sandbox && inWalk ? { onChange: onBunkerChange, onMake: () => { goSection(false); onReview?.(false); } } : undefined}
             settings={settings}
             onSettings={onSettings}
             onClose={() => setView3d(null)}

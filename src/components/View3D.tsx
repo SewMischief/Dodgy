@@ -63,6 +63,11 @@ interface Props {
   noteCount?: number;
   /** The field: bunkers are placed, dragged, nudged, turned and removed right here, in bird's-eye or walking. */
   edit?: FieldEdit;
+  /**
+   * The field's Walk: bunkers that aren't set can be grabbed and dragged (not through Play's eyes), and the
+   * Play player pushes them by running into them (Goldy, Dec 13).
+   */
+  grab?: { onChange: (id: string, patch: Partial<PlacedBunker>, final: boolean) => void; onMake: () => void };
   /** Extra controls drawn over the view (the field's Bunkers card). */
   children?: React.ReactNode;
 }
@@ -111,9 +116,11 @@ const SHOT_FADE_START = 180;
 const FAST_WINDOW = 600;
 const SHOT_FADE_END = 260;
 
-export default function View3D({ layout, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, review = false, build = false, onReview, onNote, noteCount = 0, sandbox = false, edit, children }: Props) {
+export default function View3D({ layout, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, review = false, build = false, onReview, onNote, noteCount = 0, sandbox = false, edit, grab, children }: Props) {
   const editRef = useRef(edit);
   editRef.current = edit;
+  const grabRef = useRef(grab);
+  grabRef.current = grab;
   const resyncSolids = useRef<(bunkers: PlacedBunker[]) => void>(() => {});
   /** The field: shows the picked bunker's corner points on the ground (green on a grid crossing). */
   const photoFn = useRef<(bd: Backdrop | null, img: HTMLImageElement | null) => void>(() => {});
@@ -594,6 +601,48 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     let solids = makeSolids(layout.bunkers, library);
     resyncSolids.current = (bunkers) => {
       solids = makeSolids(bunkers, library);
+      phys?.syncBunkers(world.pickables as THREE.Mesh[]);
+    };
+    // The field's Walk: running into a bunker that isn't set shoves it along (heavy, so slower than you).
+    const pushed = new Set<THREE.Object3D>();
+    let pushedAt = 0;
+    const pushBunker = (bx: number, bz: number) => {
+      const blocked = Math.hypot(bx, bz);
+      if (blocked < 0.002) return;
+      const P = play.current;
+      const px = P.x - FIELD_LENGTH / 2;
+      const pz = P.y - FIELD_WIDTH / 2;
+      let best: THREE.Object3D | null = null;
+      let bestD = Infinity;
+      for (const m of world.pickables) {
+        const b = bunkersRef.current.find((x) => x.id === m.userData.bunkerId);
+        const t = b && !b.set ? typeById(library, b.typeId) : undefined;
+        if (!t) continue;
+        const dx = m.position.x - px;
+        const dz = m.position.z - pz;
+        const d = Math.hypot(dx, dz);
+        // In front of you (the way you were blocked) and close enough to touch.
+        if (d < footprintRadius(t, b!.orientation) + 2.5 && dx * bx + dz * bz > 0 && d < bestD) {
+          best = m;
+          bestD = d;
+        }
+      }
+      if (!best) return;
+      best.position.x += bx * 0.6;
+      best.position.z += bz * 0.6;
+      pushed.add(best);
+      pushedAt = performance.now();
+      phys?.syncBunkers(world.pickables as THREE.Mesh[]);
+      shadowDirtyRef.current = true;
+    };
+    /** Saves pushed bunkers once the pushing stops. */
+    const settlePushed = (now: number) => {
+      if (!pushed.size || now - pushedAt < 350) return;
+      for (const m of pushed) {
+        const id = m.userData.bunkerId as string;
+        grabRef.current?.onChange(id, { x: Math.round((m.position.x + FIELD_LENGTH / 2) * 1000) / 1000, y: Math.round((m.position.z + FIELD_WIDTH / 2) * 1000) / 1000 }, true);
+      }
+      pushed.clear();
     };
     const glows = new THREE.Group();
     glows.renderOrder = 11;
@@ -1299,13 +1348,15 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       }
       // The field: touch a bunker to pick it, and drag it straight away (set bunkers stay put).
       const ed = editRef.current;
-      if (ed && !play.current.on && drags.size === 0 && !bunkerGrab) {
+      // In Play, only from behind the player (through your own eyes it would be weird, Goldy).
+      if ((ed || grabRef.current) && !(play.current.on && play.current.view === 'eyes') && drags.size === 0 && !bunkerGrab) {
         aim(e);
         const bh = gray.intersectObjects(world.pickables, false)[0];
         const bid = bh?.object.userData.bunkerId as string | undefined;
-        if (bh && bid) {
-          ed.onSelect(bid);
-          const b = bunkersRef.current.find((x) => x.id === bid);
+        const b = bid ? bunkersRef.current.find((x) => x.id === bid) : undefined;
+        // Walking: set bunkers are just part of the view (look around as usual).
+        if (bh && bid && (ed || (b && !b.set))) {
+          ed?.onSelect(bid);
           if (b && !b.set && gray.ray.intersectPlane(gPlane, gPt)) {
             const m = bh.object;
             bunkerGrab = { id: e.pointerId, bid, m, offX: m.position.x - gPt.x, offZ: m.position.z - gPt.z, x: e.clientX, y: e.clientY, moved: false };
@@ -1478,7 +1529,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       if (bunkerGrab && bunkerGrab.id === e.pointerId) {
         const g = bunkerGrab;
         bunkerGrab = null;
-        const ed = editRef.current;
+        const ed = editRef.current ?? (grabRef.current ? { ...grabRef.current, snap: false } : undefined);
         const b = bunkersRef.current.find((x) => x.id === g.bid);
         if (g.moved && ed && b) {
           let x = g.m.position.x + FIELD_LENGTH / 2;
@@ -1587,6 +1638,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         dirtyRef.current = true;
         shadowDirtyRef.current = true;
       }
+      settlePushed(now);
       let mx = s.move.x;
       let my = s.move.y;
       const k = s.keys;
@@ -1627,6 +1679,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
             const mv = phys.move(mvNow.vx * dt, mvNow.vz * dt);
             P.x += mv.x;
             P.y += mv.z;
+            if (grabRef.current && push > 0) pushBunker(mvNow.vx * dt - mv.x, mvNow.vz * dt - mv.z);
             // Bumping a bunker takes the speed out in that direction (no sticky push).
             mvNow.vx = mv.x / dt;
             mvNow.vz = mv.z / dt;
@@ -2231,7 +2284,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   // The field: keep the 3D bunkers in step with the layout, and light up the picked one (blue) and set ones (green).
   useEffect(() => {
     const w = worldRef.current;
-    if (!edit || !w) return;
+    if ((!edit && !grab) || !w) return;
     w.syncBunkers(layout.bunkers);
     resyncSolids.current(layout.bunkers);
     dirtyRef.current = true;
@@ -2393,7 +2446,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         ) : build ? null : (
           <button className="btn" onClick={() => onReview?.(true)}>{sandbox ? <><ShoePrints /> Walk</> : '👁 Review'}</button>
         )}
-        {!edit && <DimSwitch
+        {grab && <button className="btn" onClick={grab.onMake}>✎ Make</button>}
+        {!edit && !grab && <DimSwitch
           is3d
           onChange={() => {
             onSettings(look.shadows ? { eyeHeight: eye } : { eyeHeight: eye, shadows });
