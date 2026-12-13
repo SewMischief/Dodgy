@@ -24,6 +24,8 @@ import PageTools from './PageTools';
 import { dataUrlToFile, safeFileName, shareFiles } from '../lib/share';
 import { newId } from '../lib/store';
 import HomeButton from './HomeButton';
+import { ModeChip } from '../sandbox/FieldChips';
+import type { SandboxMode } from '../sandbox/store';
 import { click, primeSound, setSoundOn, soundOn } from '../sandbox/sound';
 import { disposePlayBody, makePlayBody, makeViewMarker, type PlayBody, type PlayPose } from '../sandbox/marker3d';
 import PlayPanel, { ShootButton, type Drill, type DrillKind, type OppRound } from '../sandbox/PlayPanel';
@@ -34,7 +36,6 @@ import { aimTurn, diveLift, newMove, speedOf, startDive, startSlide, stepMove } 
 import type { Avatar, AvatarKit } from '../sandbox/avatar';
 import type { Opponents } from '../sandbox/opponents';
 import { FIRE_RATE, SPRINT_PUSH, stickSpeed, LANE_RAYS, MAX_TARGETS, TARGET_R, TARGET_Y_MAX, TARGET_Y_MIN, loadTargetHeight, saveTargetHeight, bunkerAt, bunkerLabel, castLanes, inBunker, loadBreakReps, loadReps, loadTargets, outlines, rayDist, saveBreakReps, saveReps, saveTargets, startBox, type BreakRep, type Rep, type Target } from '../sandbox/play';
-import ShoePrints from './ShoePrints';
 import { climb, groundDistance, nextStop, pitchFor, TILT_ABOVE } from '../lib/heightStick';
 import MiniFrame, { miniOn as miniStartsOn, setMiniOn as keepMiniOn } from './MiniFrame';
 import PlayIcon from './PlayIcon';
@@ -68,7 +69,9 @@ interface Props {
    * The field's Walk: bunkers that aren't set can be grabbed and dragged (not through Play's eyes), and the
    * Play player pushes them by running into them (Goldy, Dec 13).
    */
-  grab?: { onChange: (id: string, patch: Partial<PlacedBunker>, final: boolean) => void; onMake: () => void };
+  grab?: { onChange: (id: string, patch: Partial<PlacedBunker>, final: boolean) => void };
+  /** The Field: one small Make / Walk / Plan chip in place of the top bar (Goldy's pick B, Dec 13). */
+  fieldBar?: { mode: SandboxMode; onMode: (m: SandboxMode) => void; onMore: () => void };
   /** Extra controls drawn over the view (the field's Bunkers card). */
   children?: React.ReactNode;
 }
@@ -82,8 +85,6 @@ export interface FieldEdit {
   onChange: (id: string, patch: Partial<PlacedBunker>, final: boolean) => void;
   onRemove: (id: string) => void;
   onSet: (id: string, set: boolean) => void;
-  onWalk: () => void;
-  onList: () => void;
   /** Opens the field's ⋯ menu (rename, save or send, photo, and the rest). */
   onMore: () => void;
   undo: { can: boolean; canRedo: boolean; undo: () => void; redo: () => void };
@@ -125,7 +126,7 @@ const SHOT_FADE_START = 180;
 const FAST_WINDOW = 600;
 const SHOT_FADE_END = 260;
 
-export default function View3D({ layout, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, review = false, build = false, onReview, onNote, noteCount = 0, sandbox = false, edit, grab, children }: Props) {
+export default function View3D({ layout, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, review = false, build = false, onReview, onNote, noteCount = 0, sandbox = false, edit, grab, fieldBar, children }: Props) {
   const editRef = useRef(edit);
   editRef.current = edit;
   const grabRef = useRef(grab);
@@ -2442,44 +2443,49 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       <div ref={hostRef} className="view3d-canvas" />
       {error && <div className="overlay-loading">{error}</div>}
 
+      {fieldBar ? (
+        <>
+          <PageTools page={edit ? 'sandbox' : review ? 'review-3d' : 'plan-3d'} noTheme />
+          <ModeChip mode={fieldBar.mode} onMode={fieldBar.onMode} onMore={edit ? () => setMoreOpen(true) : fieldBar.onMore}>
+            {canPlay && (
+              <button className={'btn toggle play-btn' + (playing ? ' on' : '')} onClick={playing ? stopPlay : startPlay}>
+                <span className="dot" />
+                <PlayIcon /> <span className="fchip-label">Play</span>
+              </button>
+            )}
+            {edit && (
+              <>
+                <button className="btn icon" onClick={edit.undo.undo} disabled={!edit.undo.can} aria-label="Undo">↶</button>
+                <button className="btn icon" onClick={edit.undo.redo} disabled={!edit.undo.canRedo} aria-label="Redo">↷</button>
+                <button className={'btn birds-btn' + (birdsEye ? ' on' : '')} onClick={toggleBirdsEye} aria-pressed={birdsEye} aria-label="Bird's-eye">{WALK_ICON.birdseye}</button>
+              </>
+            )}
+          </ModeChip>
+        </>
+      ) : (
       <div className="v3-top">
-        {edit && <button className="btn sb-list-btn" onClick={edit.onList} aria-label="Your fields">☰</button>}
         <HomeButton />
-        <PageTools page={edit ? 'sandbox' : review ? 'review-3d' : build ? 'build-3d' : 'plan-3d'} corner />
-        <span className={'section-tag' + (review ? ' review' : build ? '' : ' walk')}>{sandbox ? (review ? 'Walk' : build ? 'Make' : 'Plan') : review ? 'Review' : build ? 'Build' : 'Plan'}</span>
+        <PageTools page={review ? 'review-3d' : build ? 'build-3d' : 'plan-3d'} corner />
+        <span className={'section-tag' + (review ? ' review' : build ? '' : ' walk')}>{review ? 'Review' : build ? 'Build' : 'Plan'}</span>
         <span className="v3-title">{layout.name}</span>
         <span className="v3-spacer" />
-        {canPlay && (
-          <button className={'btn toggle play-btn' + (playing ? ' on' : '')} onClick={playing ? stopPlay : startPlay}>
-            <span className="dot" />
-            <PlayIcon /> Play
-          </button>
-        )}
         {review ? (
           <>
-            {!sandbox && <button className="btn note-btn" onClick={onNote}>📝 Notes {noteCount > 0 && <b>{noteCount}</b>}</button>}
-            <button className="btn primary" onClick={() => onReview?.(false)}>{sandbox ? '✏️ Plan' : '✎ Plan (edit)'}</button>
-          </>
-        ) : edit ? (
-          <>
-            <button className="btn" onClick={edit.undo.undo} disabled={!edit.undo.can} aria-label="Undo">↶</button>
-            <button className="btn" onClick={edit.undo.redo} disabled={!edit.undo.canRedo} aria-label="Redo">↷</button>
-            <button className={'btn birds-btn' + (birdsEye ? ' on' : '')} onClick={toggleBirdsEye} aria-pressed={birdsEye}>{WALK_ICON.birdseye} <span className="birds-label">Bird's-eye</span></button>
-            <button className="btn" onClick={edit.onWalk}><ShoePrints /> Walk</button>
-            <button className="btn icon" onClick={() => setMoreOpen(true)} aria-label="More">⋯</button>
+            <button className="btn note-btn" onClick={onNote}>📝 Notes {noteCount > 0 && <b>{noteCount}</b>}</button>
+            <button className="btn primary" onClick={() => onReview?.(false)}>✎ Plan (edit)</button>
           </>
         ) : build ? null : (
-          <button className="btn" onClick={() => onReview?.(true)}>{sandbox ? <><ShoePrints /> Walk</> : '👁 Review'}</button>
+          <button className="btn" onClick={() => onReview?.(true)}>👁 Review</button>
         )}
-        {grab && <button className="btn" onClick={grab.onMake}>✎ Make</button>}
-        {!edit && !grab && <DimSwitch
+        <DimSwitch
           is3d
           onChange={() => {
             onSettings(look.shadows ? { eyeHeight: eye } : { eyeHeight: eye, shadows });
             onClose();
           }}
-        />}
+        />
       </div>
+      )}
 
       <div
         ref={stickRef}

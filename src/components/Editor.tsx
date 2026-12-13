@@ -31,8 +31,9 @@ import { heights2D } from '../lib/bounce';
 const View3D = lazy(() => import('./View3D'));
 import PageTools from './PageTools';
 import HomeButton from './HomeButton';
-import ShoePrints from './ShoePrints';
 import type { FieldEdit, FieldEditApi } from './View3D';
+import { FieldChip, ModeChip, type FieldList } from '../sandbox/FieldChips';
+import type { SandboxMode } from '../sandbox/store';
 
 type Snapshot = Pick<Layout, 'bunkers' | 'zones' | 'marks'>;
 const snap = (l: Layout): Snapshot => ({ bunkers: l.bunkers, zones: l.zones, marks: l.marks });
@@ -54,8 +55,8 @@ interface Props {
   /** Review: view only (players). Layers can be shown or hidden, nothing can be changed. */
   review?: boolean;
   onReview?: (on: boolean) => void;
-  /** Sandbox: stripped down to Make, Walk, and Plan, with ☰ for the other fields (no team notes or event). */
-  sandbox?: { onList: () => void };
+  /** The Field: stripped down to Make, Walk, and Plan, with two small chips in place of the top bar (no team notes or event). */
+  sandbox?: FieldList;
 }
 
 export default function Editor({ layoutId, library, settings, onSettings, onBack, walk: walkProp, onSection, review = false, onReview, sandbox }: Props) {
@@ -409,6 +410,25 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   /** The field (Sandbox Make): no 2D at all, bunkers are built right in bird's-eye and walking 3D (Goldy, Dec 13). */
   const fieldMake = !!sandbox && !inWalk;
   fieldMakeRef.current = fieldMake;
+  /** The Field's Make, Walk, and Plan (the right chip). Walking out of Make stays in 3D (Goldy: never leave 3D). */
+  const fieldMode: SandboxMode = !inWalk ? 'make' : review ? 'walk' : 'plan';
+  const goFieldMode = (m: SandboxMode) => {
+    if (m === 'make') {
+      if (inWalk) goSection(false);
+      onReview?.(false);
+      return;
+    }
+    if (!inWalk) {
+      setView3d({ x: 12, y: 60 });
+      goSection(true);
+    }
+    setSelected(null);
+    if (m === 'walk') {
+      setMode('edit');
+      setNaming(false);
+    }
+    onReview?.(m === 'walk');
+  };
   if (!fieldMake) api3d.current = null;
 
   const copyCode = async () => {
@@ -520,14 +540,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         onChange: onBunkerChange,
         onRemove: dropBunker,
         onSet: setBunker,
-        onWalk: () => {
-          // Never leave 3D (Goldy): walking opens in 3D too.
-          setView3d({ x: 12, y: 60 });
-          goSection(true);
-          setSelected(null);
-          onReview?.(true);
-        },
-        onList: () => sandbox?.onList(),
         onMore: () => setMenu('more'),
         undo: { can: past.length > 0, canRedo: future.length > 0, undo, redo },
         photo: layout.backdrop ? { bd: layout.backdrop, img: photoImg, adjust: adjustingPhoto, onChange: changeBackdrop } : undefined,
@@ -569,29 +581,31 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
 
   return (
     <div className="editor">
+      {sandbox ? (
+        <>
+          <PageTools page="sandbox" noTheme />
+          <FieldChip id={layout.id} name={layout.name} list={sandbox} onRename={() => setPrompt({ kind: 'rename' })} />
+          {!(view3d || fieldMake) && (
+            <ModeChip mode={fieldMode} onMode={goFieldMode} onMore={() => setMenu('more')}>
+              {!review && (
+                <>
+                  <button className="btn icon" onClick={undo} disabled={past.length === 0} aria-label="Undo">↶</button>
+                  <button className="btn icon" onClick={redo} disabled={future.length === 0} aria-label="Redo">↷</button>
+                </>
+              )}
+            </ModeChip>
+          )}
+        </>
+      ) : (
       <header className={"topbar" + (inWalk ? " walk-top" : "")}>
         <HomeButton />
-        {sandbox ? (
-          <button className="btn sb-list-btn" onClick={sandbox.onList} aria-label="Your fields">☰</button>
-        ) : (
-          <button className="btn" onClick={onBack}>‹ Layouts</button>
-        )}
+        <button className="btn" onClick={onBack}>‹ Layouts</button>
         <div className="row gap-s title-wrap">
-          {!sandbox && <span className={'section-tag' + (review ? ' review' : inWalk ? ' walk' : '')}>{review ? 'Review' : inWalk ? 'Plan' : 'Build'}</span>}
-          <span className="sb-title">
-            <button className="title-btn" onClick={() => (sandbox || !review) && setPrompt({ kind: 'rename' })} title="Rename">
-              {layout.name}
-            </button>
-            {sandbox && <span className="sb-saved">✓ Saved by itself</span>}
-          </span>
-          {sandbox && (
-            <span className="sb-switch" role="group" aria-label="Make, Walk, or Plan">
-              <button className={'btn' + (!inWalk ? ' on' : '')} onClick={() => { if (inWalk) goSection(false); onReview?.(false); }}>✎ Make</button>
-              <button className={'btn' + (inWalk && review ? ' on' : '')} onClick={() => { if (!inWalk) goSection(true); setSelected(null); setMode('edit'); setNaming(false); onReview?.(true); }}><ShoePrints /> Walk</button>
-              <button className={'btn' + (inWalk && !review ? ' on' : '')} onClick={() => { if (!inWalk) goSection(true); setSelected(null); onReview?.(false); }}>✏️ Plan</button>
-            </span>
-          )}
-          {!sandbox && inWalk && !review && (
+          <span className={'section-tag' + (review ? ' review' : inWalk ? ' walk' : '')}>{review ? 'Review' : inWalk ? 'Plan' : 'Build'}</span>
+          <button className="title-btn" onClick={() => !review && setPrompt({ kind: 'rename' })} title="Rename">
+            {layout.name}
+          </button>
+          {inWalk && !review && (
             <button className={'btn notes-chip' + (openNotes ? ' has' : '')} onClick={() => setMenu('notes')}>📝 Notes {openNotes > 0 && <b>{openNotes}</b>}</button>
           )}
         </div>
@@ -606,27 +620,28 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           )}
           {review ? (
             <>
-              {!sandbox && <button className="btn note-btn" onClick={() => setMenu('notes')}>📝 Notes {openNotes > 0 && <b>{openNotes}</b>}</button>}
-              {!sandbox && <button className="btn primary" onClick={() => { setSelected(null); onReview?.(false); }}>✎ Plan (edit)</button>}
+              <button className="btn note-btn" onClick={() => setMenu('notes')}>📝 Notes {openNotes > 0 && <b>{openNotes}</b>}</button>
+              <button className="btn primary" onClick={() => { setSelected(null); onReview?.(false); }}>✎ Plan (edit)</button>
             </>
           ) : inWalk ? (
             <>
-              {!sandbox && <button className="btn" onClick={() => goSection(false)}>✎ Edit layout</button>}
-              {!sandbox && <button className="btn" onClick={() => { setSelected(null); setMode('edit'); setNaming(false); onReview?.(true); }}>👁 Review</button>}
+              <button className="btn" onClick={() => goSection(false)}>✎ Edit layout</button>
+              <button className="btn" onClick={() => { setSelected(null); setMode('edit'); setNaming(false); onReview?.(true); }}>👁 Review</button>
             </>
           ) : (
             <>
               {countable.length > 0 && (
                 <span className={'set-chip' + (allSet ? ' done' : '')}>{allSet ? '✓ All set' : `${setCount} of ${countable.length} set`}</span>
               )}
-              {!sandbox && <button className={'btn primary walk-btn' + (allSet ? ' all-set' : '')} onClick={() => goSection(true)}>Save &amp; plan ›</button>}
+              <button className={'btn primary walk-btn' + (allSet ? ' all-set' : '')} onClick={() => goSection(true)}>Save &amp; plan ›</button>
             </>
           )}
           {!adjustingPhoto && <DimSwitch is3d={false} onChange={(to3d) => to3d && setView3d({ x: 12, y: 60 })} />}
           <button className="btn icon" onClick={() => setMenu('more')} aria-label="More">⋯</button>
-          <PageTools page={sandbox ? 'sandbox' : review ? 'review-walk' : inWalk ? 'plan-walk' : 'build-editor'} />
+          <PageTools page={review ? 'review-walk' : inWalk ? 'plan-walk' : 'build-editor'} />
         </div>
       </header>
+      )}
 
       <div className="editor-body">
         <main className="field-area">
@@ -1073,6 +1088,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           <div className="menu-list">
             {!inWalk && <button className="btn primary" onClick={() => { setMenu(null); void save(); }}>Save now (stay in the editor)</button>}
             {!sandbox && <button className="btn" onClick={() => setMenu('event')}>Tournament details…</button>}
+            {sandbox && !view3d && !fieldMake && <button className="btn" onClick={() => { setMenu(null); setView3d({ x: 12, y: 60 }); }}>Switch to 3D</button>}
             <button className="btn" onClick={() => setMenu('export')}>Save or send (picture, file, code)…</button>
             <button className="btn" onClick={() => { fieldRef.current?.fit(); setMenu(null); }}>Fit field to screen</button>
             <label className="menu-row">
@@ -1160,7 +1176,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             library={library}
             start={view3d ?? { x: 12, y: 60 }}
             edit={fieldEdit}
-            grab={sandbox && inWalk ? { onChange: onBunkerChange, onMake: () => { goSection(false); onReview?.(false); } } : undefined}
+            grab={sandbox && inWalk ? { onChange: onBunkerChange } : undefined}
+            fieldBar={sandbox ? { mode: fieldMode, onMode: goFieldMode, onMore: () => setMenu('more') } : undefined}
             settings={settings}
             onSettings={onSettings}
             onClose={() => setView3d(null)}
