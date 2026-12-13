@@ -433,23 +433,23 @@ function heatAftermath(): Point[] {
     .look(1, 1, DOAN, 'their D4')
     .note(1, 1, BUFTON, "Heat's fifth player, not named")
     .look(1, 2, DIZON, GLADSTONE)
-    .out(1, 3, SALDANA).go(1, 3, MICKOWSKI, 'clover').go(1, 3, DOAN, 'S1')
+    .out(1, 3, SALDANA).note(1, 3, SALDANA, 'Goldy thinks the clover player shot here wore #27').go(1, 3, MICKOWSKI, 'clover').go(1, 3, DOAN, 'S1')
     .go(1, 4, MICKOWSKI, 'S4');
 
   // 3 (Aftermath): Aftermath break to God, the gateway, home, the Alpha (tall middle Maya), and D1 (Goldy). At 11:00 the D1
   // player moves to the baby Dorito and a snake player (Stuart) into Snake 3; the God player goes Snake 1, 2, then the outside
   // of the clover. Moorhead is in the snake-side 50 brick; Stuart moves up to their brick and shoots him at 10:35. Heat then
   // have the Alpha (#18), D1, home, and the clover. Around 10:00 Green moves into Snake 4, wraps,
-  // and bunkers Heat's clover (Saldana, playing 50-50); they trade. The Aftermath clover player follows into Heat's
-  // clover and shoots Heat's God (Mickowski, best guess) and D1 (Dizon, best guess); Stuart is shot too. Bufton (#18)
+  // and bunkers Heat's clover (Saldana, playing 50-50); they trade. Green (#42) went in the snake first; Gladstone takes over,
+  // follows into Heat's clover and shoots Heat's God (Mickowski) and D1 (Dizon); Stuart is shot too. Bufton (#18)
   // survives in the Alpha, goes back home shooting both ways, then runs for God and is the last kill (buzzer at 8:46).
   const p3 = L(HEAT, [GREEN, STUART, GLADSTONE, ua(1), ua(2)]);
-  p3.go(0, 1, BUFTON, 'aloha').go(0, 1, DIZON, 'D1').go(0, 1, MICKOWSKI, 'bc').go(0, 1, ua(1), 'God').go(0, 1, STUART, 'S1').go(0, 1, ua(2), 'bc').go(0, 2, MOORHEAD, 'mbrick')
-    .go(0, 2, ua(1), 'S1').go(0, 2, STUART, 'S3').go(1, 1, ua(1), 'S2').go(1, 1, STUART, 'mbrick').look(1, 1, MOORHEAD, STUART)
-    .out(1, 1, MOORHEAD, STUART).go(1, 1, ua(1), 'clover outside')
+  p3.go(0, 1, BUFTON, 'aloha').go(0, 1, DIZON, 'D1').go(0, 1, MICKOWSKI, 'bc').go(0, 1, GLADSTONE, 'God').go(0, 1, STUART, 'S1').go(0, 1, ua(2), 'bc').go(0, 2, MOORHEAD, 'mbrick')
+    .go(0, 2, GLADSTONE, 'S1').go(0, 2, STUART, 'S3').go(1, 1, GLADSTONE, 'S2').go(1, 1, STUART, 'mbrick').look(1, 1, MOORHEAD, STUART)
+    .out(1, 1, MOORHEAD, STUART).go(1, 1, GLADSTONE, 'clover outside')
     .go(0, 2, SALDANA, 'clover').go(1, 2, GREEN, 'S4').go(1, 2, GREEN, 'their clover outside')
     .out(1, 2, SALDANA, GREEN).out(1, 2, GREEN, SALDANA).go(1, 2, MICKOWSKI, 'God')
-    .go(2, 1, ua(1), 'their clover').out(2, 1, MICKOWSKI, ua(1)).out(2, 1, DIZON, ua(1)).out(2, 1, STUART)
+    .go(2, 1, GLADSTONE, 'their clover').out(2, 1, MICKOWSKI, GLADSTONE).out(2, 1, DIZON, GLADSTONE).out(2, 1, STUART)
     .go(2, 2, BUFTON, 'bc').look(2, 2, BUFTON, 'their D3').look(2, 2, BUFTON, 'their S3')
     .go(2, 3, BUFTON, 'God').out(2, 3, BUFTON);
 
@@ -532,25 +532,25 @@ function seaDogsAla(): Point[] {
     .go(1, 3, CAMPBELL, 'S3').out(1, 4, CHANTLER)
     .out(2, 1, us(1)).out(2, 2, CAMPBELL);
 
-  // 3: Rizzardo is shot out of D1. Campbell pops the top and wins the fight with ALA's first snake attacker at the insert,
-  // then crawls all the way down the snake.
+  // 3 (captions): Rizzardo is shot out of D1, and Campbell fights ALA's first snake attacker. Goldy's watch-along wins below.
   const p3 = L([RIZZARDO, CAMPBELL, SALMON, us(1), us(2)]);
-  // Sea Dogs start right (Goldy, 11:30): one through the gateway toward the snake, Salmon to the tall middle Maya (Alpha)
-  // shooting inside, Rizzardo to D1, and two at home. ALA have Dallas and home shooting D side, God shooting snake side,
-  // and the Alpha shooting D side. Both snake runners are shot in the gateway off the break, so Campbell (who wins the
-  // fight at ALA's insert) is put at home. Then: home to Dallas, Campbell to God then Snake 1, Salmon from the Alpha
-  // through the gateway to Snake 3 and Snake 4, where he's shot; the Dallas player goes to the snake wedge, then the brick
-  // shooting snake side. ALA move up to D3 then D4; their God player dies running to Snake 1 (Campbell, per the captions).
-  // Captions say Rizzardo is shot out of D1, but Goldy still sees D1 later, so that out is left off. Sea Dogs win at 10:38.
-  p3.go(0, 1, RIZZARDO, 'D1').go(0, 1, us(2), 'S1').go(0, 1, SALMON, 'aloha').go(0, 1, us(1), 'bc').go(0, 1, CAMPBELL, 'bc')
-    .look(0, 1, SALMON, 'their aloha').look(0, 1, us(1), 'their D3').look(0, 1, CAMPBELL, 'their S3')
+  // Sea Dogs start right (Goldy, 11:30): Salmon and another at home (Salmon shooting snake side), Campbell (#8) through
+  // the gateway, up the inside of the snake, then to the clover, and one each to the Alpha (tall middle Maya) shooting
+  // inside and D1. ALA have Dallas and home shooting D side, God shooting snake side, and the Alpha shooting D side, and
+  // lose their snake runner off the break. Then the other home player goes to Dallas and Salmon to God; at 11:18 the Alpha
+  // player goes through the gateway into the snake. Campbell moves up to Snake 3 and Snake 4, where he's shot (Goldy thinks).
+  // The Dallas player goes to the snake wedge, then the brick shooting snake side. ALA move up to D3 then D4; their God
+  // player dies running to Snake 1. Rizzardo is shot in D1 right after Salmon moves into the snake.
+  // Sea Dogs win at 10:38.
+  p3.go(0, 1, RIZZARDO, 'D1').go(0, 1, CAMPBELL, 'S1').go(0, 1, us(2), 'aloha').go(0, 1, us(1), 'bc').go(0, 1, SALMON, 'bc')
+    .look(0, 1, us(2), 'their aloha').look(0, 1, us(1), 'their D3').look(0, 1, SALMON, 'their S3')
     .go(0, 1, ua(1), 'God').go(0, 1, ua(2), 'Dallas').go(0, 1, ua(3), 'bc').go(0, 1, ua(4), 'aloha').go(0, 1, ua(5), 'S1')
     .look(0, 1, ua(1), 'their S3').look(0, 1, ua(2), 'their D3').look(0, 1, ua(3), 'their D3').look(0, 1, ua(4), 'their D3')
-    .out(0, 1, us(2)).out(0, 1, ua(5))
-    .go(1, 1, us(1), 'Dallas').go(1, 1, CAMPBELL, 'God').go(1, 1, SALMON, 'S1').go(1, 1, ua(2), 'D3').go(1, 1, ua(3), 'bc')
-    .go(1, 2, SALMON, 'S3').go(1, 2, us(1), 'wedge').go(1, 2, CAMPBELL, 'S1')
-    .go(1, 3, SALMON, 'S4').go(1, 3, ua(2), 'D4').out(1, 3, SALMON)
-    .go(1, 4, us(1), 'mbrick').look(1, 4, us(1), 'their S3').go(1, 4, ua(1), 'S1').out(1, 4, ua(1), CAMPBELL);
+    .out(0, 1, ua(5)).go(0, 2, CAMPBELL, 'S2')
+    .go(1, 1, us(1), 'Dallas').go(1, 1, SALMON, 'God').go(1, 1, us(2), 'S1').go(1, 1, CAMPBELL, 'clover').go(1, 1, ua(2), 'D3')
+    .go(1, 2, CAMPBELL, 'S3').go(1, 2, us(1), 'wedge')
+    .go(1, 3, CAMPBELL, 'S4').go(1, 3, ua(2), 'D4').out(1, 3, CAMPBELL).go(1, 3, SALMON, 'S1')
+    .out(1, 4, RIZZARDO).go(1, 4, us(1), 'mbrick').look(1, 4, us(1), 'their S3').go(1, 4, ua(1), 'S1').out(1, 4, ua(1));
 
   // 4: ALA's Dorito player takes a minor. Rizzardo is shot and the Sea Dogs lose another, leaving two on the snake side.
   // Campbell wins a two-on-two fight, and Weltz cleans up the last body.
