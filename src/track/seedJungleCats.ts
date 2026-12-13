@@ -3,7 +3,7 @@ import { loadTeamFile, saveTeamFile, type TeamNote } from './teams';
 import { norm } from './badges';
 import { newId } from '../library/store';
 import { WC26_TOUR_ID } from './seedWorldCup2026';
-import { SCOUTS, TEAM_NOTE, playerNotes, scoutRoster } from './jungleCatsScouting';
+import { SCOUTS, TEAM_NOTE, playerNotes, scoutRoster, withPhotos } from './jungleCatsScouting';
 
 const NAME = 'Atlanta Jungle Cats';
 
@@ -22,4 +22,13 @@ export async function addJungleCatsScouting(): Promise<void> {
     players[k] = { notes: add(players[k]?.notes ?? [], playerNotes(s)) };
   }
   await saveTeamFile({ ...file, notes: add(file.notes, [TEAM_NOTE]), players });
+}
+
+/** Adds the players' headshots from Goldy's slides once (192 px, like photos picked in the app). */
+export async function addJungleCatsPhotos(): Promise<void> {
+  const tour = (await loadTournaments()).find((t) => t.id === WC26_TOUR_ID);
+  if (!tour?.teams.some((t) => t.id === 'wc26-junglecats')) return;
+  // Loaded only here, so the pictures never slow down a normal launch.
+  const photos = (await import('./data/jungleCatsPhotos.json')).default as Record<string, string>;
+  await saveTournament({ ...tour, teams: tour.teams.map((t) => (t.id === 'wc26-junglecats' ? withPhotos(t, photos) : t)), updatedAt: Date.now() });
 }
