@@ -102,6 +102,18 @@ export default function App() {
         s = { ...s, seeded: [...(s.seeded ?? []), 'worldcup-2026-ppdb'] };
         void saveSettings(s);
       }
+      // Goldy's Jungle Cats scouting: roster numbers and positions, player notes, and Cincy team notes (Dec 12; once).
+      if (!s.seeded?.includes('jungle-cats-scouting')) {
+        await (await import('./track/seedJungleCats')).addJungleCatsScouting();
+        s = { ...s, seeded: [...(s.seeded ?? []), 'jungle-cats-scouting'] };
+        void saveSettings(s);
+      }
+      // Headshots of the Jungle Cats players, from Goldy's slides (Dec 13; once, keeps photos already picked).
+      if (!s.seeded?.includes('jungle-cats-photos')) {
+        await (await import('./track/seedJungleCats')).addJungleCatsPhotos();
+        s = { ...s, seeded: [...(s.seeded ?? []), 'jungle-cats-photos'] };
+        void saveSettings(s);
+      }
       // The World Cup 2026 Doritos, refitted to the NXL map after the Doritos were resized (Goldy, Dec 12; once).
       if (!s.seeded?.includes('worldcup-2026-doritos-fit')) {
         await (await import('./track/seedWorldCup2026')).fitWorldCup2026Doritos();
@@ -208,6 +220,16 @@ export default function App() {
           void saveSettings(s);
         } catch (e) {
           console.warn('Adding the Semi-Pro and WNXL teams did not finish; it will try again next launch.', e);
+        }
+      }
+      // The 2026 NXL layouts traced from the league's pictures (Tampa Bay, Mid-Atlantic, Midwest, Lonestar), once.
+      if (!s.seeded?.includes('nxl-2026-layouts')) {
+        try {
+          await (await import('./lib/seedNxl2026')).seedNxl2026(!!s.seeded?.includes('events-v1'));
+          s = { ...s, seeded: [...(s.seeded ?? []), 'nxl-2026-layouts'] };
+          void saveSettings(s);
+        } catch (e) {
+          console.warn('Adding the 2026 NXL layouts did not finish; it will try again next launch.', e);
         }
       }
       setSettings(s);

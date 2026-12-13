@@ -1,0 +1,37 @@
+// Adds the 2026 NXL layouts we have pictures of (Tampa Bay, Mid-Atlantic, Midwest, Lonestar), each in its own event.
+import { loadLayout, newId, saveLayout } from './store';
+import { NXL_2026_LAYOUTS, type NxlLayout } from './nxlLayouts';
+import { mirrorHalf } from './mirror';
+import type { Layout } from './types';
+import { loadAllEvents, saveEvent } from '../events/store';
+import type { DodgyEvent } from '../events/types';
+
+/** The finished layout, saved at `at` (the event's last day, so these sit with the past events). */
+export function nxlLayout(n: NxlLayout, at: number): Layout {
+  return { id: n.id, name: n.name, createdAt: at, updatedAt: at, savedAt: at, bunkers: mirrorHalf(n.half, n.id + '-'), zones: [], event: { ...n.event } };
+}
+
+/**
+ * Adds each layout that isn't on this device yet. With events on, each goes into the event of the same name
+ * (made if missing, dated to its weekend so it never becomes the current event on Home); with events off, it
+ * stays in the Sandbox with its tournament details.
+ */
+export async function seedNxl2026(withEvents: boolean): Promise<void> {
+  const events = withEvents ? await loadAllEvents() : [];
+  for (const n of NXL_2026_LAYOUTS) {
+    if (await loadLayout(n.id)) continue;
+    const at = Date.parse(`${n.event.end}T20:00:00Z`);
+    const layout = nxlLayout(n, at);
+    if (!withEvents) {
+      await saveLayout(layout);
+      continue;
+    }
+    const key = n.name.toLowerCase();
+    const old = events.find((e) => e.name.trim().toLowerCase() === key);
+    const ev: DodgyEvent = old
+      ? { ...old, layoutIds: [...old.layoutIds, n.id] }
+      : { id: newId(), name: n.name, place: n.event.place, notes: n.event.notes, start: n.event.start, end: n.event.end, status: 'setup', createdAt: at, updatedAt: at, layoutIds: [n.id], checklist: [] };
+    await saveLayout({ ...layout, eventId: ev.id });
+    await saveEvent(ev);
+  }
+}

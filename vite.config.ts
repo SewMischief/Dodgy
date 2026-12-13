@@ -41,7 +41,7 @@ export default defineConfig({
         // Play mode's physics (~1.6 MB zipped), animated player (code ~23 KB zipped, model ~220 KB), and opponents
         // are only fetched the first time Play (or opponents) opens, then kept for offline.
         // The physics deck (Library › Physics deck, ~4 MB of slides, clips, and shot data) is fetched only when opened.
-        globIgnores: ['**/firebase-*.js', '**/physics-*.js', '**/avatar-*.js', '**/opponents-*.js', 'deck/**'],
+        globIgnores: ['**/firebase-*.js', '**/jungleCatsPhotos-*.js', '**/physics-*.js', '**/avatar-*.js', '**/opponents-*.js', 'deck/**'],
         runtimeCaching: [
           {
             urlPattern: /\/assets\/(physics|avatar|opponents)-[^/]+\.js$/,
