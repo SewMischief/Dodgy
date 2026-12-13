@@ -32,6 +32,7 @@ const View3D = lazy(() => import('./View3D'));
 import PageTools from './PageTools';
 import HomeButton from './HomeButton';
 import ShoePrints from './ShoePrints';
+import type { FieldEdit, FieldEditApi } from './View3D';
 
 type Snapshot = Pick<Layout, 'bunkers' | 'zones' | 'marks'>;
 const snap = (l: Layout): Snapshot => ({ bunkers: l.bunkers, zones: l.zones, marks: l.marks });
@@ -83,6 +84,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [ghost, setGhost] = useState<null | { typeId: string; x: number; y: number }>(null);
   const [icons, setIcons] = useState<Record<string, string>>(() => cachedBunkerIcons(library) ?? {});
   const fieldRef = useRef<FieldApi>(null);
+  /** The field's 3D view: where the middle of the screen and a finger land on the field. */
+  const api3d = useRef<FieldEditApi | null>(null);
   const [photoImg, setPhotoImg] = useState<HTMLImageElement | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const dragStartSnap = useRef<Snapshot | null>(null);
@@ -245,10 +248,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       if (d.active) {
         // Let go over a menu card or chip: no bunker (it was a slip, not a drop on the field).
         if ((document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null)?.closest('.fc')) return;
-        const p = fieldRef.current?.clientToField(e.clientX, e.clientY);
+        const p = api3d.current ? api3d.current.toField(e.clientX, e.clientY) : fieldRef.current?.clientToField(e.clientX, e.clientY);
         if (p && p[0] >= 0 && p[0] <= FIELD_LENGTH) addBunker(type, p[0], p[1]);
       } else {
-        const c = fieldRef.current?.visibleCenter() ?? [FIELD_LENGTH / 4, 60];
+        const c = api3d.current?.center() ?? fieldRef.current?.visibleCenter() ?? [FIELD_LENGTH / 4, 60];
         const cur = layoutRef.current;
         const [fx, fy] = cur ? freeSpot(cur, library, type, c[0], c[1], settings.snap ? settings.snapStep : 5) : c;
         addBunker(type, fx, fy);
@@ -401,6 +404,9 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     onSection?.(toWalk);
   };
   const inWalk = walk === true;
+  /** The field (Sandbox Make): no 2D at all, bunkers are built right in bird's-eye and walking 3D (Goldy, Dec 13). */
+  const fieldMake = !!sandbox && !inWalk;
+  if (!fieldMake) api3d.current = null;
 
   const copyCode = async () => {
     const code = layoutToCode(layout);
@@ -491,12 +497,77 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const ghostType = ghost ? typeById(library, ghost.typeId) : undefined;
   const ghostPx = ghostType ? footprintRadius(ghostType, 'upright') * 2 * (fieldRef.current?.pxPerFt() ?? 5) : 0;
 
+  const dupBunker = (id: string) => {
+    const b = layout.bunkers.find((x) => x.id === id);
+    const t = b && typeById(library, b.typeId);
+    if (!t) return;
+    const r = duplicateBunker(layout, id, settings, t);
+    commit(() => r.layout);
+    if (r.newId) setSelected({ kind: 'bunker', id: r.newId });
+  };
+  const dropBunker = (id: string) => {
+    commit((l) => removeBunker(l, id, settings.mirror));
+    setSelected(null);
+  };
+  const fieldEdit: FieldEdit | undefined = fieldMake
+    ? {
+        snap: settings.snap,
+        selected: selected?.kind === 'bunker' ? selected.id : null,
+        onSelect: (id) => setSelected(id ? { kind: 'bunker', id } : null),
+        onChange: onBunkerChange,
+        onRemove: dropBunker,
+        onSet: setBunker,
+        onDuplicate: dupBunker,
+        onWalk: () => {
+          // Never leave 3D (Goldy): walking opens in 3D too.
+          setView3d({ x: 12, y: 60 });
+          onReview?.(true);
+        },
+        onList: () => sandbox?.onList(),
+        onMore: () => setMenu('more'),
+        undo: { can: past.length > 0, canRedo: future.length > 0, undo, redo },
+        api: api3d,
+      }
+    : undefined;
+
+  const trayCard = (
+    <FloatCard
+      id="bunkers"
+      title="Bunkers"
+      className="fc-bunkers"
+      zoneClass={fieldMake ? 'z-3d' : 'z-field'}
+      start={{ open: !document.documentElement.classList.contains('phone'), fx: 1, fy: 0 }}
+      chip={
+        <>
+          <span className="fc-thumbs">
+            {CHIP_BUNKERS.map((id) => (icons[id] ? <img key={id} src={icons[id]} alt="" draggable={false} /> : null))}
+          </span>
+          <span className="fc-name">Bunkers</span>
+        </>
+      }
+    >
+      <div className="tray" aria-label="Bunkers">
+        {trayTypes.map((t) => (
+          <button key={t.id} className="tray-item" onPointerDown={(e) => onTrayDown(e, t.id)} title={t.standard}>
+            {icons[t.id] ? <img className="tray-img" src={icons[t.id]} alt="" draggable={false} /> : <BunkerIcon t={t} size={44} byType={settings.colorByType} />}
+            <span>{t.name}</span>
+          </button>
+        ))}
+        <p className="tray-tip muted small">Tap to add, or drag onto the field.</p>
+      </div>
+      <div className="tray-tools">
+        <Toggle on={settings.snap} label="Snap" onClick={() => onSettings({ snap: !settings.snap })} />
+        <Toggle on={settings.mirror} label="Mirror" onClick={() => onSettings({ mirror: !settings.mirror })} />
+      </div>
+    </FloatCard>
+  );
+
   return (
     <div className="editor">
       <header className={"topbar" + (inWalk ? " walk-top" : "")}>
         <HomeButton />
         {sandbox ? (
-          <button className="btn sb-list-btn" onClick={sandbox.onList} aria-label="Your Sandbox fields">☰</button>
+          <button className="btn sb-list-btn" onClick={sandbox.onList} aria-label="Your fields">☰</button>
         ) : (
           <button className="btn" onClick={onBack}>‹ Layouts</button>
         )}
@@ -554,7 +625,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
 
       <div className="editor-body">
         <main className="field-area">
-          <FieldCanvas
+          {!fieldMake && <FieldCanvas
             ref={fieldRef}
             layout={layout}
             library={library}
@@ -581,39 +652,9 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onMarkDrawn={onMarkDrawn}
             onDoubleTapEmpty={(x, y) => setView3d({ x, y })}
             onMarkMove={onMarkMove}
-          />
+          />}
 
-          {!inWalk && (
-            <FloatCard
-              id="bunkers"
-              title="Bunkers"
-              className="fc-bunkers"
-              zoneClass="z-field"
-              start={{ open: !document.documentElement.classList.contains('phone'), fx: 1, fy: 0 }}
-              chip={
-                <>
-                  <span className="fc-thumbs">
-                    {CHIP_BUNKERS.map((id) => (icons[id] ? <img key={id} src={icons[id]} alt="" draggable={false} /> : null))}
-                  </span>
-                  <span className="fc-name">Bunkers</span>
-                </>
-              }
-            >
-              <div className="tray" aria-label="Bunkers">
-                {trayTypes.map((t) => (
-                  <button key={t.id} className="tray-item" onPointerDown={(e) => onTrayDown(e, t.id)} title={t.standard}>
-                    {icons[t.id] ? <img className="tray-img" src={icons[t.id]} alt="" draggable={false} /> : <BunkerIcon t={t} size={44} byType={settings.colorByType} />}
-                    <span>{t.name}</span>
-                  </button>
-                ))}
-                <p className="tray-tip muted small">Tap to add, or drag onto the field.</p>
-              </div>
-              <div className="tray-tools">
-                <Toggle on={settings.snap} label="Snap" onClick={() => onSettings({ snap: !settings.snap })} />
-                <Toggle on={settings.mirror} label="Mirror" onClick={() => onSettings({ mirror: !settings.mirror })} />
-              </div>
-            </FloatCard>
-          )}
+          {!inWalk && !fieldMake && trayCard}
 
           {inWalk && (
             <WalkColumn
@@ -684,7 +725,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             />
           )}
 
-          {!inWalk && selBunker && selType && selBunker.set && (
+          {!inWalk && !fieldMake && selBunker && selType && selBunker.set && (
             <div className="inspector">
               <div className="row gap-s wrap">
                 <BunkerIcon t={selType} o={selBunker.orientation} size={36} byType={settings.colorByType} />
@@ -700,7 +741,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             </div>
           )}
 
-          {!inWalk && selBunker && selType && !selBunker.set && (
+          {!inWalk && !fieldMake && selBunker && selType && !selBunker.set && (
             <div className="inspector">
               <div className="row gap-s wrap">
                 <BunkerIcon t={selType} o={selBunker.orientation} size={36} byType={settings.colorByType} />
@@ -742,23 +783,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                 })()}
                 <button className="btn" onClick={() => onBunkerChange(selBunker.id, { rot: normRot(selBunker.rot + 90) }, true)}>90°</button>
                 <span className="spacer" />
-                <button
-                  className="btn"
-                  onClick={() => {
-                    const r = duplicateBunker(layout, selBunker.id, settings, selType);
-                    commit(() => r.layout);
-                    if (r.newId) setSelected({ kind: 'bunker', id: r.newId });
-                  }}
-                >
+                <button className="btn" onClick={() => dupBunker(selBunker.id)}>
                   Duplicate
                 </button>
-                <button
-                  className="btn danger"
-                  onClick={() => {
-                    commit((l) => removeBunker(l, selBunker.id, settings.mirror));
-                    setSelected(null);
-                  }}
-                >
+                <button className="btn danger" onClick={() => dropBunker(selBunker.id)}>
                   Delete{settings.mirror && selBunker.twinId ? ' both' : ''}
                 </button>
               </div>
@@ -1030,7 +1058,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
 
       {menu === 'saved' && (
         <Sheet title="Saved fields" onClose={() => setMenu(null)}>
-          <p className="muted small">Photos uploaded and set under a layout, in Build or the Sandbox. Each lands where it was set.</p>
+          <p className="muted small">Photos uploaded and set under a layout, in Build or The Field. Each lands where it was set.</p>
           <SavedFields match={layout.name} onPick={(p) => void placePic(p)} />
         </Sheet>
       )}
@@ -1119,13 +1147,14 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         </Sheet>
       )}
 
-      {view3d && (
+      {(view3d || fieldMake) && (
         <Suspense fallback={<div className="overlay-loading">Loading 3D…</div>}>
           <View3D
-            key={settings.viewStyle ?? 'standard'}
+            key={(settings.viewStyle ?? 'standard') + (fieldMake ? ':field' : '')}
             layout={layout}
             library={library}
-            start={view3d}
+            start={view3d ?? { x: 12, y: 60 }}
+            edit={fieldEdit}
             settings={settings}
             onSettings={onSettings}
             onClose={() => setView3d(null)}
@@ -1141,7 +1170,9 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               if (final) finishLive(fn);
               else live(fn);
             }}
-          />
+          >
+            {fieldMake && trayCard}
+          </View3D>
         </Suspense>
       )}
 

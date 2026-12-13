@@ -57,8 +57,8 @@ export default function SandboxScreen({
   return (
     <div className={'sandbox' + (listOpen ? ' list-open' : '')}>
       {listOpen && (
-        <aside className="sb-side" aria-label="Your Sandbox fields">
-          <div className="ev-kicker">Your Sandbox fields</div>
+        <aside className="sb-side" aria-label="Your fields">
+          <div className="ev-kicker">Your fields</div>
           <button className="sb-new" onClick={() => void newField().then((id) => go(id, 'make'))}>+ New field</button>
           <ul>
             {fields.map((f) => (
@@ -74,7 +74,7 @@ export default function SandboxScreen({
             ))}
           </ul>
           <button className="btn sb-all" onClick={() => setOpen(null)}>All fields ›</button>
-          <p className="muted small">Tap ☰ to hide this list. The Sandbox always opens on the last field you used.</p>
+          <p className="muted small">Tap ☰ to hide this list. The Field always opens on the last field you used.</p>
         </aside>
       )}
       <div className="sb-field">
@@ -138,7 +138,7 @@ function Shelf({ fields, onOpen, refresh }: { fields: LayoutSummary[]; onOpen: (
         <div className="brand">
           <HomeButton />
           <div>
-            <h1>Sandbox</h1>
+            <h1>The Field</h1>
             <p className="muted">Fields that don’t belong to an event. Everything saves by itself.</p>
           </div>
         </div>

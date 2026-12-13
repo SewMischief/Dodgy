@@ -161,7 +161,7 @@ function cornerPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean
  * edge near a grid line goes onto the line (each direction on its own), then the middle. "Near" is
  * about 2 real feet, less on a fine grid. The 3D field paints the same lines, so edges touch there too.
  */
-export function magnetSnap(x: number, y: number, t: BunkerType | undefined, o: Orientation, rot: number, flip: boolean | undefined, step: number): [number, number] {
+export function magnetSnap(x: number, y: number, t: BunkerType | undefined, o: Orientation, rot: number, flip: boolean | undefined, step: number, edges = true): [number, number] {
   const tol = Math.min(MAGNET_FT, step * 0.4);
   const pts = t ? alignPoints(t, o, rot, flip) : [[0, 0] as [number, number]];
   const corners = t ? cornerPoints(t, o, rot, flip) : [];
@@ -176,6 +176,8 @@ export function magnetSnap(x: number, y: number, t: BunkerType | undefined, o: O
     if (d < bestD) { bestD = d; best = [x + dx, y + dy]; }
   }
   if (best) return best;
+  // The field (Goldy, Dec 13): corners only, no pull toward grid lines.
+  if (!edges) return [x, y];
   const pull = (v: number, edges: number[], mid: number) => {
     let move = 0;
     let gap = tol;
@@ -505,3 +507,4 @@ export function touchNeighbor(b: Pick<PlacedBunker, 'id' | 'typeId' | 'orientati
   }
   return best[2] < TOUCH_FT ? [x + best[0], y + best[1]] : [x, y];
 }
+

@@ -43,7 +43,7 @@ const MAIN: Array<[RailKey, string]> = [
   ['stats', 'Stats'],
   ['library', 'Library'],
   ['archive', 'Archive'],
-  ['sandbox', 'Sandbox'],
+  ['sandbox', 'The Field'],
 ];
 /** Phones: these five along the bottom; the rest go under More. */
 const PHONE_MAIN: RailKey[] = ['home', 'build', 'plan', 'track', 'stats'];

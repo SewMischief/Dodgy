@@ -294,7 +294,7 @@ function SandboxPanel({ theme, onSandbox }: { theme: string; onSandbox: EventHom
       <button className="sb-panel-head" onClick={() => onSandbox()}>
         <span className="ev-icon" aria-hidden dangerouslySetInnerHTML={{ __html: homeIconSvg('sandbox', theme) }} />
         <span>
-          <b>Sandbox</b>
+          <b>The Field</b>
           <span className="muted">Just play: make a field, walk it, plan on it</span>
         </span>
       </button>
@@ -310,7 +310,7 @@ function SandboxPanel({ theme, onSandbox }: { theme: string; onSandbox: EventHom
       </div>
       <div className="row gap">
         <button className="btn primary" onClick={newOne}>+ New field</button>
-        <button className="btn" onClick={() => onSandbox()}>Open the Sandbox ›</button>
+        <button className="btn" onClick={() => onSandbox()}>Open The Field ›</button>
       </div>
     </section>
   );

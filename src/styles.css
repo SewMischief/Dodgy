@@ -1410,3 +1410,34 @@ html:not([data-look='standard']) .nipple-zone .front {
 }
 .stick.sprinting .nipple-zone .front { background: #ffd84a !important; }
 .controls-pick { margin-bottom: 2px; }
+
+/* ---------- The field: picked-bunker pad (Sandbox Make, 3D only) ---------- */
+.v3-edit-hint { position: absolute; bottom: calc(var(--safe-bottom) + 14px); right: 16px; font-size: 13px; color: #fffd; text-shadow: 0 1px 3px #000; pointer-events: none; }
+.bpad {
+  position: absolute; right: 12px; bottom: calc(var(--safe-bottom) + 12px); z-index: 15;
+  background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 18px;
+  padding: 10px 12px; box-shadow: 0 10px 30px #0006; display: grid; gap: 8px; max-width: calc(100% - 24px);
+}
+.bpad-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bpad-main { display: flex; align-items: center; gap: 14px; }
+.bpad-turn { display: grid; gap: 8px; }
+/* The nudge pad lies back like a mat on the ground, so up reads as "away from you" (Goldy). */
+.bpad-ground { perspective: 260px; perspective-origin: 50% 0%; padding: 0 6px; }
+.bpad-plate {
+  display: grid; grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(3, 46px); gap: 4px;
+  transform: rotateX(38deg); transform-origin: 50% 70%;
+  background: linear-gradient(#ffffff10, #00000022); border-radius: 14px; padding: 4px;
+  box-shadow: 0 14px 10px -8px #0005;
+}
+.bpad-arrow {
+  border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); color: var(--text);
+  font-size: 20px; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.bpad-arrow:active { background: #2f7bff; color: #fff; }
+.bpad-arrow.up { grid-column: 2; grid-row: 1; }
+.bpad-arrow.left { grid-column: 1; grid-row: 2; }
+.bpad-arrow.right { grid-column: 3; grid-row: 2; }
+.bpad-arrow.down { grid-column: 2; grid-row: 3; }
+.bpad-mid { grid-column: 2; grid-row: 2; display: grid; place-items: center; font-size: 12px; font-weight: 800; opacity: 0.7; }
+html.phone .bpad-main { flex-direction: column; align-items: stretch; }
+html .view3d .bpad .btn.danger { background: var(--danger, #d92d20); color: #fff; border-color: transparent; }

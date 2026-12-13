@@ -356,7 +356,7 @@ function FieldMaps() {
   return (
     <div className="lib-panel">
       <h3 className="lib-h">🗺 NXL layouts</h3>
-      <p className="muted small">Under any layout in Build or the Sandbox, ⋯ › Field photo › NXL layouts puts one exactly on the field.</p>
+      <p className="muted small">Under any layout in Build or The Field, ⋯ › Field photo › NXL layouts puts one exactly on the field.</p>
       <NxlLayouts library />
       <h3 className="lib-h">📁 Saved fields</h3>
       <p className="muted small">Photos uploaded and set under a layout, kept by the layout's name with where they sat. They stay here after the layout deletes its underlay.</p>
