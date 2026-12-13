@@ -1453,3 +1453,5 @@ html .view3d .bpad .btn.danger { background: var(--danger, #d92d20); color: #fff
 .bpad-arrow.spin-l { grid-column: 1; grid-row: 1; font-size: 22px; }
 .bpad-arrow.spin-r { grid-column: 3; grid-row: 1; font-size: 22px; }
 .bpad .bpad-del { align-self: flex-end; }
+.bpad.bpad-tools { display: flex; align-items: center; gap: 12px; padding: 8px 10px; }
+.bpad-side { display: grid; gap: 8px; }

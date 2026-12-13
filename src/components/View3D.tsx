@@ -683,7 +683,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     glowFn.current = (id, at) => {
       glows.clear();
       const b = id ? bunkersRef.current.find((x) => x.id === id) : undefined;
-      const t = b && typeById(library, b.typeId);
+      const t = b && !b.set ? typeById(library, b.typeId) : undefined;
       if (b && t) {
         for (const c of cornerMarks(t, { ...b, ...at }, settings.snapStep || 10)) {
           const m = new THREE.Mesh(c.on ? glowGeo : dotGeo, c.on ? glowOn : dotOff);
@@ -2924,55 +2924,68 @@ function useRepeat() {
 }
 
 /**
- * The field's picked-bunker card: a nudge pad that lies back like it's on the ground (up = away from you,
- * Goldy), with spin arrows in its top corners (1 degree a tap, hold to keep turning), pose, Set and
- * Delete (which heaves it over the net). Goldy took out the step-turn and Duplicate buttons (Dec 13).
+ * The field's picked bunker (Goldy, Dec 13). While it isn't set: just the controls, no card: a nudge pad that
+ * lies back like it's on the ground (up = away from you) with spin arrows in its top corners (1 degree a tap,
+ * hold to keep turning), pose, ✓ Set and Delete (which heaves it over the net). Once it's set: its card, where
+ * it gets a name that stays with the bunker and the layout.
  */
 function BunkerPad({ bunker, library, edit, onNudge, onSpin }: { bunker: PlacedBunker | null; library: BunkerType[]; edit: FieldEdit; onNudge: (right: number, away: number) => void; onSpin: (to: (rot: number) => number) => void }) {
   const hold = useRepeat();
   if (!bunker) return <div className="v3-edit-hint">Tap a bunker to pick it · drag it to move it</div>;
   const t = typeById(library, bunker.typeId);
-  if (bunker.set) {
-    return (
-      <div className="bpad">
-        <div className="bpad-row">
-          <strong>{t?.name ?? 'Bunker'}</strong>
-          <span className="set-chip done">✓ Set</span>
-          <span className="spacer" />
-          <button className="btn" onClick={() => edit.onSet(bunker.id, false)}>Unset to change it</button>
-          <button className="btn icon" aria-label="Done" onClick={() => edit.onSelect(null)}>✕</button>
+  if (bunker.set) return <BunkerCard key={bunker.id} bunker={bunker} name={t?.name ?? 'Bunker'} edit={edit} />;
+  return (
+    <div className="bpad bpad-tools">
+      <div className="bpad-ground" aria-label="Nudge 2 inches">
+        <div className="bpad-plate">
+          <button className="bpad-arrow spin-l" aria-label="Spin left 1 degree" {...hold(() => onSpin((r) => normRot(r - 1)))}>⟲</button>
+          <button className="bpad-arrow up" aria-label="Nudge away" {...hold(() => onNudge(0, 1))}>▲</button>
+          <button className="bpad-arrow spin-r" aria-label="Spin right 1 degree" {...hold(() => onSpin((r) => normRot(r + 1)))}>⟳</button>
+          <button className="bpad-arrow left" aria-label="Nudge left" {...hold(() => onNudge(-1, 0))}>◀</button>
+          <span className="bpad-mid">{Math.round(bunker.rot)}°</span>
+          <button className="bpad-arrow right" aria-label="Nudge right" {...hold(() => onNudge(1, 0))}>▶</button>
+          <button className="bpad-arrow down" aria-label="Nudge toward you" {...hold(() => onNudge(0, -1))}>▼</button>
         </div>
       </div>
-    );
-  }
-  return (
-    <div className="bpad">
-      <div className="bpad-row">
-        <strong>{t?.name ?? 'Bunker'}</strong>
-        <span className="muted small">{Math.round(bunker.rot * 10) / 10}°</span>
+      <div className="bpad-side">
         {t && t.orientations.length > 1 &&
           t.orientations.map((o) => (
             <button key={o} className={'btn seg' + (bunker.orientation === o ? ' on' : '')} onClick={() => edit.onChange(bunker.id, { orientation: o }, true)}>
               {ORIENTATION_LABEL[o]}
             </button>
           ))}
-        <span className="spacer" />
         <button className="btn set-btn" onClick={() => edit.onSet(bunker.id, true)}>✓ Set</button>
+        <button className="btn danger bpad-del" onClick={() => edit.onRemove(bunker.id)}>Delete</button>
+      </div>
+    </div>
+  );
+}
+
+/** A set bunker's card: its name (kept with the bunker and the layout), and Unset to move it again. */
+function BunkerCard({ bunker, name, edit }: { bunker: PlacedBunker; name: string; edit: FieldEdit }) {
+  const [text, setText] = useState(bunker.name ?? '');
+  const save = () => {
+    const v = text.trim();
+    if (v !== (bunker.name ?? '')) edit.onChange(bunker.id, { name: v || undefined }, true);
+  };
+  return (
+    <div className="bpad">
+      <div className="bpad-row">
+        <span className="set-chip done">✓ Set</span>
+        <strong>{name}</strong>
+        <span className="spacer" />
         <button className="btn icon" aria-label="Done" onClick={() => edit.onSelect(null)}>✕</button>
       </div>
-      <div className="bpad-main">
-        <div className="bpad-ground" aria-label="Nudge 2 inches">
-          <div className="bpad-plate">
-            <button className="bpad-arrow spin-l" aria-label="Spin left 1 degree" {...hold(() => onSpin((r) => normRot(r - 1)))}>⟲</button>
-            <button className="bpad-arrow up" aria-label="Nudge away" {...hold(() => onNudge(0, 1))}>▲</button>
-            <button className="bpad-arrow spin-r" aria-label="Spin right 1 degree" {...hold(() => onSpin((r) => normRot(r + 1)))}>⟳</button>
-            <button className="bpad-arrow left" aria-label="Nudge left" {...hold(() => onNudge(-1, 0))}>◀</button>
-            <span className="bpad-mid">2″</span>
-            <button className="bpad-arrow right" aria-label="Nudge right" {...hold(() => onNudge(1, 0))}>▶</button>
-            <button className="bpad-arrow down" aria-label="Nudge toward you" {...hold(() => onNudge(0, -1))}>▼</button>
-          </div>
-        </div>
-        <button className="btn danger bpad-del" onClick={() => edit.onRemove(bunker.id)}>Delete</button>
+      <input
+        className="text-input slim"
+        placeholder="Name it (e.g. Viper)"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={save}
+        onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
+      />
+      <div className="bpad-row">
+        <button className="btn" onClick={() => edit.onSet(bunker.id, false)}>Unset to move it</button>
       </div>
     </div>
   );
