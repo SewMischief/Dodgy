@@ -15,8 +15,17 @@ export const initials = (n: string) =>
 /** Same team name typed slightly differently ("NY  xtreme") still counts as one team. */
 export const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
 
+/** Logos that ship with the app (public/teams), used when no photo was picked. Uprising: fist main, skull alternate (Goldy, Dec 13). */
+const BUILT_IN: Array<{ match: RegExp; main: string; alt?: string }> = [{ match: /\buprising\b/, main: 'uprising.webp', alt: 'uprising-alt.webp' }];
+const logoUrl = (file: string) => import.meta.env.BASE_URL + 'teams/' + file;
+const builtIn = (name: string) => BUILT_IN.find((b) => b.match.test(norm(name)));
+export const builtInLogo = (name: string) => { const b = builtIn(name); return b && logoUrl(b.main); };
+export const builtInAltLogo = (name: string) => { const b = builtIn(name); return b?.alt && logoUrl(b.alt); };
+
 export function TeamBadge({ name, size = 40, photo }: { name: string; size?: number; photo?: string }) {
   if (photo) return <img className="ro-badge" src={photo} alt="" style={{ width: size, height: size, objectFit: 'cover' }} />;
+  const logo = builtInLogo(name);
+  if (logo) return <img className="ro-badge" src={logo} alt="" loading="lazy" decoding="async" width={size} height={size} style={{ width: size, height: size, objectFit: 'contain', background: '#fff' }} />;
   const h = hueOf(name || '?');
   return (
     <span
