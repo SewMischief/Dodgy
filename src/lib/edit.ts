@@ -508,3 +508,15 @@ export function touchNeighbor(b: Pick<PlacedBunker, 'id' | 'typeId' | 'orientati
   return best[2] < TOUCH_FT ? [x + best[0], y + best[1]] : [x, y];
 }
 
+
+/**
+ * The field's snap points on the ground (Goldy, Dec 13): each corner (and a cake's back middle), in field
+ * feet, and whether it sits on a grid crossing (it glows green then).
+ */
+export function cornerMarks(t: BunkerType, b: Pick<PlacedBunker, 'x' | 'y' | 'rot' | 'orientation' | 'flip'>, step: number): Array<{ x: number; y: number; on: boolean }> {
+  return cornerPoints(t, b.orientation, b.rot, b.flip).map(([cx, cy]) => {
+    const x = b.x + cx;
+    const y = b.y + cy;
+    return { x, y, on: Math.hypot(snapValue(x, step) - x, snapValue(y, step) - y) <= ALIGN_TOL };
+  });
+}

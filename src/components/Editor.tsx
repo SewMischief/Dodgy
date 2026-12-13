@@ -526,6 +526,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         onList: () => sandbox?.onList(),
         onMore: () => setMenu('more'),
         undo: { can: past.length > 0, canRedo: future.length > 0, undo, redo },
+        photo: layout.backdrop ? { bd: layout.backdrop, img: photoImg, adjust: adjustingPhoto, onChange: changeBackdrop } : undefined,
         api: api3d,
       }
     : undefined;
@@ -1171,7 +1172,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               else live(fn);
             }}
           >
-            {fieldMake && trayCard}
+            {fieldMake && !adjustingPhoto && trayCard}
+            {fieldMake && adjustingPhoto && layout.backdrop && <PhotoLineUp bd={layout.backdrop} onChange={changeBackdrop} />}
           </View3D>
         </Suspense>
       )}
