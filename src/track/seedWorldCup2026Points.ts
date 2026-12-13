@@ -414,17 +414,44 @@ function heatAftermath(): Point[] {
     .look(0, 1, MICKOWSKI, 'their D3').look(0, 1, BUFTON, 'their S3').note(0, 1, BUFTON, 'Best guess: Bufton at home, Dizon in the tower')
     .out(0, 1, MAZUREK).out(0, 2, GREEN, SALDANA);
 
-  // 2: Moorhead and Woodruff are shot on the break. Dizon gets to D4 and Saldana to Snake 3; Velazquez crawls to D2.
-  // Dizon waits on the inside and shoots Doan when he pops up going for Snake 5.
+  // 2 (Heat on the right, Goldy from the video): Heat break to the baby Dorito (Dizon), the middle Maya, home, God (Moorhead,
+  // shot off the break), and through the gateway toward Snake 3 (Saldana). Aftermath break to D1 (Velazquez), the middle Maya
+  // (Woodruff, shot as he gets there), home and God (both shooting snake side), and the gateway toward Snake 3 (Gladstone).
+  // Heat fill the clover (Saldana, best guess) and God again (Mickowski, who "filled out snake side"); Aftermath's God
+  // player goes to Snake 1, Snake 2, then the outside of the clover. At 12:50: Heat's D4 (Dizon) looks inside, the Maya player
+  // (Heat's fifth, not named) looks snake side, God looks inside toward the Dorito side, and the clover plays both ways.
+  // Aftermath's D3 (Velazquez) looks down the wire, and Gladstone moves from Snake 3 to Snake 4, staying low under the beam.
+  // Dizon shoots across at him. Aftermath's home (Doan) shoots Dorito side. Heat lose their clover player (Saldana); the snake
+  // side player (Mickowski, best guess) fills the clover, then Snake 4. Doan fills out to Snake 1.
   const p2 = L(HEAT, [WOODRUFF, VELAZQUEZ, DOAN, GLADSTONE, ua(1)]);
-  p2.go(0, 1, DIZON, 'D4').go(0, 1, SALDANA, 'S3').go(0, 1, VELAZQUEZ, 'D2')
+  p2.go(0, 1, DIZON, 'D2').go(0, 1, MOORHEAD, 'God').go(0, 1, SALDANA, 'S1').go(0, 1, MICKOWSKI, 'bc').go(0, 1, BUFTON, 'aloha')
+    .go(0, 1, VELAZQUEZ, 'D1').go(0, 1, WOODRUFF, 'aloha').go(0, 1, GLADSTONE, 'S3').go(0, 1, ua(1), 'God').go(0, 1, DOAN, 'bc')
     .out(0, 1, MOORHEAD).out(0, 1, WOODRUFF)
-    .look(1, 1, DIZON, 'their S2').out(1, 2, DOAN, DIZON);
+    .go(0, 2, SALDANA, 'clover').go(0, 2, MICKOWSKI, 'God').go(0, 2, ua(1), 'S1')
+    .go(1, 1, DIZON, 'D4').look(1, 1, DIZON, 'their mbrick').look(1, 1, BUFTON, 'their S3').look(1, 1, MICKOWSKI, 'their aloha')
+    .go(1, 1, VELAZQUEZ, 'D3').look(1, 1, VELAZQUEZ, 'their D2').go(1, 1, GLADSTONE, 'S4').go(1, 1, ua(1), 'clover outside')
+    .look(1, 1, DOAN, 'their D4')
+    .note(1, 1, BUFTON, "Heat's fifth player, not named")
+    .look(1, 2, DIZON, GLADSTONE)
+    .out(1, 3, SALDANA).go(1, 3, MICKOWSKI, 'clover').go(1, 3, DOAN, 'S1')
+    .go(1, 4, MICKOWSKI, 'S4');
 
-  // 3 (Aftermath): Moorhead goes up to the 50 brick on the snake side. Green wraps and shoots Saldana, Stuart gets Mickowski,
-  // and Dizon is caught in the snake. Bufton fills to the back center.
+  // 3 (Aftermath): Aftermath break to God, the gateway, home, the Alpha (tall middle Maya), and D1 (Goldy). At 11:00 the D1
+  // player moves to the baby Dorito and a snake player (Stuart) into Snake 3; the God player goes Snake 1, 2, then the outside
+  // of the clover. Moorhead is in the snake-side 50 brick; Stuart moves up to their brick and shoots him at 10:35. Heat then
+  // have the Alpha (#18), D1, home, and the clover. Around 10:00 Green moves into Snake 4, wraps,
+  // and bunkers Heat's clover (Saldana, playing 50-50); they trade. The Aftermath clover player follows into Heat's
+  // clover and shoots Heat's God (Mickowski, best guess) and D1 (Dizon, best guess); Stuart is shot too. Bufton (#18)
+  // survives in the Alpha, goes back home shooting both ways, then runs for God and is the last kill (buzzer at 8:46).
   const p3 = L(HEAT, [GREEN, STUART, GLADSTONE, ua(1), ua(2)]);
-  p3.go(0, 2, MOORHEAD, 'mbrick').out(1, 1, SALDANA, GREEN).out(1, 2, MICKOWSKI, STUART).out(2, 1, DIZON).go(2, 1, BUFTON, 'bc');
+  p3.go(0, 1, BUFTON, 'aloha').go(0, 1, DIZON, 'D1').go(0, 1, MICKOWSKI, 'bc').go(0, 1, ua(1), 'God').go(0, 1, STUART, 'S1').go(0, 1, ua(2), 'bc').go(0, 2, MOORHEAD, 'mbrick')
+    .go(0, 2, ua(1), 'S1').go(0, 2, STUART, 'S3').go(1, 1, ua(1), 'S2').go(1, 1, STUART, 'mbrick').look(1, 1, MOORHEAD, STUART)
+    .out(1, 1, MOORHEAD, STUART).go(1, 1, ua(1), 'clover outside')
+    .go(0, 2, SALDANA, 'clover').go(1, 2, GREEN, 'S4').go(1, 2, GREEN, 'their clover outside')
+    .out(1, 2, SALDANA, GREEN).out(1, 2, GREEN, SALDANA).go(1, 2, MICKOWSKI, 'God')
+    .go(2, 1, ua(1), 'their clover').out(2, 1, MICKOWSKI, ua(1)).out(2, 1, DIZON, ua(1)).out(2, 1, STUART)
+    .go(2, 2, BUFTON, 'bc').look(2, 2, BUFTON, 'their D3').look(2, 2, BUFTON, 'their S3')
+    .go(2, 3, BUFTON, 'God').out(2, 3, BUFTON);
 
   // 4: Mickowski in the back center shoots Velazquez running wide Dorito side; Stuart fills the can. Saldana shoots
   // Green trying to wrap the inside, Gladstone shoots Saldana, Stuart is out on the D side, and Moorhead gets Gladstone.
@@ -462,7 +489,7 @@ function heatAftermath(): Point[] {
     .out(1, 1, STUART).go(1, 2, MOORHEAD, 'S3').out(1, 2, GREEN).out(2, 1, GLADSTONE, MOORHEAD);
 
   return series('wc26-bc-heat-p', 'left', [
-    [p1, [2, 1, 1], 'A'], [p2, [1, 2, 1], 'A'], [p3, [2, 2, 1], 'B'], [p4, [2, 2, 2], 'A'], [p5, [1, 2, 1], 'B'],
+    [p1, [2, 1, 1], 'A'], [p2, [2, 4, 1], 'A'], [p3, [2, 2, 3], 'B'], [p4, [2, 2, 2], 'A'], [p5, [1, 2, 1], 'B'],
     [p6, [2, 2, 1], 'B', 'Concede'], [p7, [2, 1, 1], 'B', 'Concede'], [p8, [2, 2, 2], 'A'], [p9, [2, 2, 1], 'A'],
   ]);
 }
@@ -488,13 +515,42 @@ function seaDogsAla(): Point[] {
     .out(0, 1, CHONG).out(0, 1, ua(1)).out(0, 2, SALMON).out(1, 1, ua(2)).out(1, 2, ua(3), CAMPBELL).out(2, 1, ua(4), CAMPBELL);
 
   // 2 (ALA): Campbell fights it out on top, and Salmon is the other body to drop inside.
-  const p2 = L([CAMPBELL, SALMON, us(1), us(2), us(3)]);
-  p2.out(1, 2, SALMON);
+  // Sea Dogs start left (Goldy, 13:07): two at home, one each through the gateway, to the middle mini wall, and Dallas
+  // (the fifth maybe God). Who went where isn't known, so only the home pair is placed. ALA: the tall middle Maya, home,
+  // God, and the gateway, then the middle mini wall looking Dorito side. A Sea Dog in Snake 3 crawls back to the clover,
+  // and Salmon comes up the middle. Both teams get a player to the center wedge looking snake side, ALA fills D4 after
+  // losing a brick player, and at 12:22 the Sea Dogs' clover player goes inside to Snake 3. ALA clear the D side and the
+  // middle and hit the buzzer.
+  // #8 (Campbell) is the snake player; #54 (Chantler) is shot later (spot unknown).
+  const p2 = L([CAMPBELL, SALMON, CHANTLER, us(1), us(2)]);
+  p2.go(0, 1, us(1), 'bc').look(0, 1, us(1), 'their D3')
+    .go(0, 1, ua(1), 'aloha').go(0, 1, ua(2), 'bc').go(0, 1, ua(3), 'God')
+    .go(0, 1, CAMPBELL, 'S3').go(0, 2, ua(4), 'miniwall').look(0, 2, ua(4), 'their D3')
+    .go(1, 1, CAMPBELL, 'clover').go(1, 1, SALMON, 'miniwall')
+    .go(1, 1, ua(2), 'wedge').look(1, 1, ua(2), 'S4').go(1, 1, ua(3), 'clover outside').go(1, 1, us(1), 'wedge').look(1, 1, us(1), 'S4')
+    .out(1, 2, SALMON).out(1, 2, ua(4)).go(1, 2, ua(5), 'D4')
+    .go(1, 3, CAMPBELL, 'S3').out(1, 4, CHANTLER)
+    .out(2, 1, us(1)).out(2, 2, CAMPBELL);
 
   // 3: Rizzardo is shot out of D1. Campbell pops the top and wins the fight with ALA's first snake attacker at the insert,
   // then crawls all the way down the snake.
   const p3 = L([RIZZARDO, CAMPBELL, SALMON, us(1), us(2)]);
-  p3.go(0, 1, RIZZARDO, 'D1').out(0, 2, RIZZARDO).out(1, 1, ua(1), CAMPBELL);
+  // Sea Dogs start right (Goldy, 11:30): one through the gateway toward the snake, Salmon to the tall middle Maya (Alpha)
+  // shooting inside, Rizzardo to D1, and two at home. ALA have Dallas and home shooting D side, God shooting snake side,
+  // and the Alpha shooting D side. Both snake runners are shot in the gateway off the break, so Campbell (who wins the
+  // fight at ALA's insert) is put at home. Then: home to Dallas, Campbell to God then Snake 1, Salmon from the Alpha
+  // through the gateway to Snake 3 and Snake 4, where he's shot; the Dallas player goes to the snake wedge, then the brick
+  // shooting snake side. ALA move up to D3 then D4; their God player dies running to Snake 1 (Campbell, per the captions).
+  // Captions say Rizzardo is shot out of D1, but Goldy still sees D1 later, so that out is left off. Sea Dogs win at 10:38.
+  p3.go(0, 1, RIZZARDO, 'D1').go(0, 1, us(2), 'S1').go(0, 1, SALMON, 'aloha').go(0, 1, us(1), 'bc').go(0, 1, CAMPBELL, 'bc')
+    .look(0, 1, SALMON, 'their aloha').look(0, 1, us(1), 'their D3').look(0, 1, CAMPBELL, 'their S3')
+    .go(0, 1, ua(1), 'God').go(0, 1, ua(2), 'Dallas').go(0, 1, ua(3), 'bc').go(0, 1, ua(4), 'aloha').go(0, 1, ua(5), 'S1')
+    .look(0, 1, ua(1), 'their S3').look(0, 1, ua(2), 'their D3').look(0, 1, ua(3), 'their D3').look(0, 1, ua(4), 'their D3')
+    .out(0, 1, us(2)).out(0, 1, ua(5))
+    .go(1, 1, us(1), 'Dallas').go(1, 1, CAMPBELL, 'God').go(1, 1, SALMON, 'S1').go(1, 1, ua(2), 'D3').go(1, 1, ua(3), 'bc')
+    .go(1, 2, SALMON, 'S3').go(1, 2, us(1), 'wedge').go(1, 2, CAMPBELL, 'S1')
+    .go(1, 3, SALMON, 'S4').go(1, 3, ua(2), 'D4').out(1, 3, SALMON)
+    .go(1, 4, us(1), 'mbrick').look(1, 4, us(1), 'their S3').go(1, 4, ua(1), 'S1').out(1, 4, ua(1), CAMPBELL);
 
   // 4: ALA's Dorito player takes a minor. Rizzardo is shot and the Sea Dogs lose another, leaving two on the snake side.
   // Campbell wins a two-on-two fight, and Weltz cleans up the last body.
@@ -521,7 +577,7 @@ function seaDogsAla(): Point[] {
   const p8 = L([us(1), us(2), us(3), us(4), us(5)]);
 
   return series('wc26-bc-sd-p', 'right', [
-    [p1, [2, 2, 1], 'A'], [p2, [1, 2, 1], 'B'], [p3, [2, 1, 1], 'A'], [p4, [1, 2, 2], 'A'], [p5, [1, 2, 2], 'A'],
+    [p1, [2, 2, 1], 'A'], [p2, [2, 4, 2], 'B'], [p3, [2, 4, 1], 'A'], [p4, [1, 2, 2], 'A'], [p5, [1, 2, 2], 'A'],
     [p6, [2, 1, 1], 'B'], [p7, [1, 2, 1], 'A', 'Concede', 1], [p8, [1, 1, 1], 'none', 'Time'],
   ]);
 }
@@ -554,6 +610,7 @@ const NUMBERS: Record<string, string> = {
   [P('dynasty', 2)]: '92', [P('dynasty', 12)]: '44', [P('dynasty', 8)]: '16', [P('dynasty', 11)]: '21',
   [P('hurricanes', 1)]: '20', [P('hurricanes', 8)]: '53',
   [P('xfactor', 9)]: '3', [P('xfactor', 2)]: '21', [P('xfactor', 6)]: '12', [P('xfactor', 1)]: '22', [P('xfactor', 7)]: '52', [P('xfactor', 4)]: '23',
+  [P('heat', 1)]: '18',
   [P('junglecats', 9)]: '22', [P('junglecats', 10)]: '32', [P('junglecats', 2)]: '7', [P('junglecats', 4)]: '21', [P('junglecats', 8)]: '1',
 };
 const XF15 = { id: 'wc26-xfactor-n15', number: '15', name: 'Unknown' };
@@ -580,8 +637,7 @@ export async function seedWorldCup2026Points(): Promise<void> {
   for (const m of list) {
     const have = await loadMatch(m.id);
     if (!have) await saveMatch(m);
-    // Devices that got only point 1 (Dec 12) get all of set 1, with point 1 redrawn to Goldy's bunker numbering,
-    // unless someone already logged more points there.
-    else if (have.points.length === 1 && have.points[0].id === m.points[0].id) await saveMatch({ ...have, points: m.points, label: m.label, updatedAt: Date.now() });
+    // Older seeded copies get the newest points, unless someone added points of their own there.
+    else if (have.points.every((p) => m.points.some((q) => q.id === p.id))) await saveMatch({ ...have, points: m.points, label: m.label, updatedAt: Date.now() });
   }
 }
