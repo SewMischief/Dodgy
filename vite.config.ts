@@ -40,12 +40,24 @@ export default defineConfig({
         // Online sync is parked (PR 32): don't store its 600 KB on the iPad. It still loads from the web if switched on.
         // Play mode's physics (~1.6 MB zipped), animated player (code ~23 KB zipped, model ~220 KB), and opponents
         // are only fetched the first time Play (or opponents) opens, then kept for offline.
-        globIgnores: ['**/firebase-*.js', '**/jungleCatsPhotos-*.js', '**/physics-*.js', '**/avatar-*.js', '**/opponents-*.js'],
+        // The physics deck (Library › Physics deck, ~4 MB of slides, clips, and shot data) is fetched only when opened.
+        globIgnores: ['**/firebase-*.js', '**/jungleCatsPhotos-*.js', '**/physics-*.js', '**/avatar-*.js', '**/opponents-*.js', 'deck/**'],
         runtimeCaching: [
           {
             urlPattern: /\/assets\/(physics|avatar|opponents)-[^/]+\.js$/,
             handler: 'CacheFirst',
             options: { cacheName: 'play-physics', expiration: { maxEntries: 6 } },
+          },
+          {
+            // Slide pictures carry the package version (?v=v5.1), so a new deck replaces them.
+            urlPattern: /\/deck\/.+\.webp(\?.*)?$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'physics-deck', expiration: { maxEntries: 200 } },
+          },
+          {
+            urlPattern: /\/deck\/.+\.json$/,
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'physics-deck-data', expiration: { maxEntries: 4 } },
           },
           {
             urlPattern: /\/play\/[^/]+\.glb$/,

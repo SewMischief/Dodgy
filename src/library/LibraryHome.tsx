@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import HomeButton from '../components/HomeButton';
 import PageTools from '../components/PageTools';
 import { Confirm } from '../components/Sheet';
@@ -19,12 +19,15 @@ import { NxlLayouts, SavedFields } from '../components/FieldPics';
 import '../track/track.css';
 import '../track/rosters.css';
 
+// The physics deck page and its pictures load only when its tab opens.
+const DeckPage = lazy(() => import('./DeckPage'));
+
 /**
  * The Library (docs/restructure-plan.md, Phase 3): the things every event uses, kept current once.
  * Teams and rosters, bunker kits, rules, history, staff, and event templates.
  */
 
-type Tab = 'teams' | 'kits' | 'maps' | 'history' | 'staff' | 'templates';
+type Tab = 'teams' | 'kits' | 'maps' | 'history' | 'staff' | 'templates' | 'deck';
 const TABS: { id: Tab; icon: string; name: string }[] = [
   { id: 'teams', icon: '👥', name: 'Teams and rosters' },
   { id: 'kits', icon: '🧱', name: 'Bunker kits' },
@@ -32,6 +35,7 @@ const TABS: { id: Tab; icon: string; name: string }[] = [
   { id: 'history', icon: '🏆', name: 'History' },
   { id: 'staff', icon: '🧑‍🏫', name: 'Staff' },
   { id: 'templates', icon: '🗂', name: 'Templates' },
+  { id: 'deck', icon: '🎯', name: 'Physics deck' },
 ];
 
 export default function LibraryHome({ bunkers, onBunkers, onRules, onTeamPage }: { bunkers: BunkerType[]; onBunkers: () => void; onRules: () => void; onTeamPage: (key: string) => void }) {
@@ -73,7 +77,7 @@ export default function LibraryHome({ bunkers, onBunkers, onRules, onTeamPage }:
           {TABS.map((t) => (
             <button key={t.id} className={'lib-tab' + (tab === t.id ? ' on' : '')} onClick={() => { setTab(t.id); setOpen(null); }}>
               <span>{t.icon} {t.name}</span>
-              <b>{t.id === 'teams' ? teams.length : t.id === 'kits' ? 1 : t.id === 'maps' ? NXL_2026.length : t.id === 'history' ? events.length : t.id === 'staff' ? (prefs?.staff.length ?? 0) : templates.length}</b>
+              <b>{t.id === 'teams' ? teams.length : t.id === 'kits' ? 1 : t.id === 'maps' ? NXL_2026.length : t.id === 'history' ? events.length : t.id === 'staff' ? (prefs?.staff.length ?? 0) : t.id === 'deck' ? '›' : templates.length}</b>
             </button>
           ))}
           <button className="lib-tab" onClick={onRules}><span>📗 Rules</span><b>›</b></button>
@@ -106,6 +110,7 @@ export default function LibraryHome({ bunkers, onBunkers, onRules, onTeamPage }:
           )}
 
           {tab === 'maps' && <FieldMaps />}
+          {tab === 'deck' && <Suspense fallback={null}><DeckPage /></Suspense>}
 
           {tab === 'history' && <History events={events} tours={tours} />}
 

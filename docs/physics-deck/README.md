@@ -11,3 +11,5 @@ Start here:
 - [1-shot-data/README.txt](1-shot-data/README.txt): what each data file holds.
 
 Raw file links (for AIs that read plain text): replace `blob` with `raw`, or use https://raw.githubusercontent.com/SewMischief/Dodgy/main/docs/physics-deck/<path>.
+
+In the app: Library › Physics deck shows these slides, words, and talking notes, and `src/physics/` reads the shot data (`ballistics.ts` works out any shot with the same model; `deckData.ts` loads the tables in 1-shot-data). After a new package lands here, run `python3 scripts/build-deck.py` to refresh `public/deck/`.
