@@ -210,6 +210,16 @@ export default function App() {
           console.warn('Adding the Semi-Pro and WNXL teams did not finish; it will try again next launch.', e);
         }
       }
+      // The 2026 NXL layouts traced from the league's pictures (Tampa Bay, Mid-Atlantic, Midwest, Lonestar), once.
+      if (!s.seeded?.includes('nxl-2026-layouts')) {
+        try {
+          await (await import('./lib/seedNxl2026')).seedNxl2026(!!s.seeded?.includes('events-v1'));
+          s = { ...s, seeded: [...(s.seeded ?? []), 'nxl-2026-layouts'] };
+          void saveSettings(s);
+        } catch (e) {
+          console.warn('Adding the 2026 NXL layouts did not finish; it will try again next launch.', e);
+        }
+      }
       setSettings(s);
       setLibrary(lib);
       void requestPersistence();
