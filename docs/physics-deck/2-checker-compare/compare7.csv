@@ -1,0 +1,1123 @@
+file,row,field,ours,checker,diff
+1-target-heights,standard 6.0 ft @ 20,aim_deg,3.10436,3.10436,0.00000
+1-target-heights,standard 6.0 ft @ 20,flight_s,0.07430,0.07430,0.00000
+1-target-heights,standard 6.0 ft @ 20,fps,250.91032,250.91032,-0.00000
+1-target-heights,standard 6.0 ft @ 50,aim_deg,1.85334,1.85334,-0.00000
+1-target-heights,standard 6.0 ft @ 50,flight_s,0.20770,0.20770,-0.00000
+1-target-heights,standard 6.0 ft @ 50,fps,202.12286,202.12286,-0.00000
+1-target-heights,standard 5.0 ft @ 20,aim_deg,0.24188,0.24188,-0.00000
+1-target-heights,standard 5.0 ft @ 20,flight_s,0.07419,0.07419,-0.00000
+1-target-heights,standard 5.0 ft @ 20,fps,251.06689,251.06689,-0.00000
+1-target-heights,standard 5.0 ft @ 50,aim_deg,0.70734,0.70734,-0.00000
+1-target-heights,standard 5.0 ft @ 50,flight_s,0.20760,0.20760,-0.00000
+1-target-heights,standard 5.0 ft @ 50,fps,202.25082,202.25082,-0.00000
+1-target-heights,standard 6.0 ft @ 100,aim_deg,2.45908,2.45908,0.00000
+1-target-heights,standard 6.0 ft @ 100,flight_s,0.50578,0.50578,-0.00000
+1-target-heights,standard 6.0 ft @ 100,fps,141.00762,141.00762,-0.00000
+1-target-heights,standard 5.0 ft @ 100,aim_deg,1.88527,1.88527,-0.00000
+1-target-heights,standard 5.0 ft @ 100,flight_s,0.50555,0.50555,-0.00000
+1-target-heights,standard 5.0 ft @ 100,fps,141.13340,141.13340,-0.00000
+1-target-heights,standard 6.0 ft @ 150,aim_deg,4.28973,4.28973,-0.00000
+1-target-heights,standard 6.0 ft @ 150,flight_s,0.93546,0.93546,-0.00000
+1-target-heights,standard 6.0 ft @ 150,fps,98.74348,98.74348,0.00000
+1-target-heights,standard 3.5 ft @ 20,aim_deg,-4.04729,-4.04729,0.00000
+1-target-heights,standard 3.5 ft @ 20,flight_s,0.07438,0.07438,0.00000
+1-target-heights,standard 3.5 ft @ 20,fps,251.13219,251.13219,0.00000
+1-target-heights,standard 3.5 ft @ 50,aim_deg,-1.01123,-1.01123,-0.00000
+1-target-heights,standard 3.5 ft @ 50,flight_s,0.20762,0.20762,0.00000
+1-target-heights,standard 3.5 ft @ 50,fps,202.38800,202.38800,-0.00000
+1-target-heights,standard 5.0 ft @ 150,aim_deg,3.90488,3.90488,0.00000
+1-target-heights,standard 5.0 ft @ 150,flight_s,0.93488,0.93488,0.00000
+1-target-heights,standard 5.0 ft @ 150,fps,98.87836,98.87836,-0.00000
+1-target-heights,standard 3.5 ft @ 100,aim_deg,1.02479,1.02479,0.00000
+1-target-heights,standard 3.5 ft @ 100,flight_s,0.50534,0.50534,0.00000
+1-target-heights,standard 3.5 ft @ 100,fps,141.30284,141.30284,0.00000
+1-target-heights,standard 6.0 ft @ 200,aim_deg,7.81119,7.81119,0.00000
+1-target-heights,standard 6.0 ft @ 200,flight_s,1.56576,1.56576,0.00000
+1-target-heights,standard 6.0 ft @ 200,fps,70.64352,70.64352,-0.00000
+1-target-heights,standard 2.0 ft @ 20,aim_deg,-8.28878,-8.28878,0.00000
+1-target-heights,standard 2.0 ft @ 20,flight_s,0.07503,0.07503,-0.00000
+1-target-heights,standard 2.0 ft @ 20,fps,250.99608,250.99608,0.00000
+1-target-heights,standard 2.0 ft @ 50,aim_deg,-2.72655,-2.72655,0.00000
+1-target-heights,standard 2.0 ft @ 50,flight_s,0.20788,0.20788,-0.00000
+1-target-heights,standard 2.0 ft @ 50,fps,202.45960,202.45960,-0.00000
+1-target-heights,standard 3.5 ft @ 150,aim_deg,3.32798,3.32798,-0.00000
+1-target-heights,standard 3.5 ft @ 150,flight_s,0.93415,0.93415,0.00000
+1-target-heights,standard 3.5 ft @ 150,fps,99.07159,99.07159,0.00000
+1-target-heights,standard 5.0 ft @ 200,aim_deg,7.51503,7.51503,-0.00000
+1-target-heights,standard 5.0 ft @ 200,flight_s,1.56424,1.56424,-0.00000
+1-target-heights,standard 5.0 ft @ 200,fps,70.78858,70.78858,0.00000
+1-target-heights,standard 2.0 ft @ 100,aim_deg,0.16496,0.16496,0.00000
+1-target-heights,standard 2.0 ft @ 100,flight_s,0.50529,0.50529,0.00000
+1-target-heights,standard 2.0 ft @ 100,fps,141.44926,141.44926,-0.00000
+1-target-heights,standard 1.5 ft @ 20,aim_deg,-9.68419,-9.68419,0.00000
+1-target-heights,standard 1.5 ft @ 20,flight_s,0.07534,0.07534,-0.00000
+1-target-heights,standard 1.5 ft @ 20,fps,250.90684,250.90684,-0.00000
+1-target-heights,standard 2.0 ft @ 150,aim_deg,2.75159,2.75159,0.00000
+1-target-heights,standard 2.0 ft @ 150,flight_s,0.93358,0.93358,-0.00000
+1-target-heights,standard 2.0 ft @ 150,fps,99.25397,99.25397,-0.00000
+1-target-heights,standard 3.5 ft @ 200,aim_deg,7.07142,7.07142,0.00000
+1-target-heights,standard 3.5 ft @ 200,flight_s,1.56210,1.56210,-0.00000
+1-target-heights,standard 3.5 ft @ 200,fps,71.00140,71.00140,0.00000
+1-target-heights,standard 1.5 ft @ 50,aim_deg,-3.29706,-3.29706,-0.00000
+1-target-heights,standard 1.5 ft @ 50,flight_s,0.20801,0.20801,-0.00000
+1-target-heights,standard 1.5 ft @ 50,fps,202.46895,202.46895,0.00000
+1-target-heights,standard 1.5 ft @ 100,aim_deg,-0.12143,-0.12143,-0.00000
+1-target-heights,standard 1.5 ft @ 100,flight_s,0.50531,0.50531,0.00000
+1-target-heights,standard 1.5 ft @ 100,fps,141.49296,141.49296,-0.00000
+1-target-heights,green 6.0 ft @ 20,aim_deg,3.08182,3.08182,-0.00000
+1-target-heights,green 6.0 ft @ 20,flight_s,0.07026,0.07026,-0.00000
+1-target-heights,green 6.0 ft @ 20,fps,271.03007,271.03007,-0.00000
+1-target-heights,green 6.0 ft @ 50,aim_deg,1.75635,1.75635,0.00000
+1-target-heights,green 6.0 ft @ 50,flight_s,0.18970,0.18970,0.00000
+1-target-heights,green 6.0 ft @ 50,fps,232.92263,232.92263,0.00000
+1-target-heights,standard 2.0 ft @ 200,aim_deg,6.62861,6.62861,0.00000
+1-target-heights,standard 2.0 ft @ 200,flight_s,1.56015,1.56015,-0.00000
+1-target-heights,standard 2.0 ft @ 200,fps,71.20851,71.20851,-0.00000
+1-target-heights,green 6.0 ft @ 100,aim_deg,2.05136,2.05136,0.00000
+1-target-heights,green 6.0 ft @ 100,flight_s,0.43400,0.43400,0.00000
+1-target-heights,green 6.0 ft @ 100,fps,180.95022,180.95022,-0.00000
+1-target-heights,standard 1.5 ft @ 150,aim_deg,2.55960,2.55960,0.00000
+1-target-heights,standard 1.5 ft @ 150,flight_s,0.93342,0.93342,0.00000
+1-target-heights,standard 1.5 ft @ 150,fps,99.31235,99.31235,-0.00000
+1-target-heights,green 5.0 ft @ 20,aim_deg,0.21935,0.21935,0.00000
+1-target-heights,green 5.0 ft @ 20,flight_s,0.07015,0.07015,0.00000
+1-target-heights,green 5.0 ft @ 20,fps,271.17174,271.17174,0.00000
+1-target-heights,green 5.0 ft @ 50,aim_deg,0.61043,0.61043,-0.00000
+1-target-heights,green 5.0 ft @ 50,flight_s,0.18962,0.18962,-0.00000
+1-target-heights,green 5.0 ft @ 50,fps,233.04282,233.04282,-0.00000
+1-target-heights,green 6.0 ft @ 150,aim_deg,3.11204,3.11204,-0.00000
+1-target-heights,green 6.0 ft @ 150,flight_s,0.74922,0.74922,0.00000
+1-target-heights,green 6.0 ft @ 150,fps,140.70161,140.70161,-0.00000
+1-target-heights,green 5.0 ft @ 100,aim_deg,1.47794,1.47794,-0.00000
+1-target-heights,green 5.0 ft @ 100,flight_s,0.43385,0.43385,0.00000
+1-target-heights,green 5.0 ft @ 100,fps,181.06664,181.06664,-0.00000
+1-target-heights,green 6.0 ft @ 200,aim_deg,4.85261,4.85261,0.00000
+1-target-heights,green 6.0 ft @ 200,flight_s,1.15773,1.15773,-0.00000
+1-target-heights,green 6.0 ft @ 200,fps,109.80102,109.80102,-0.00000
+1-target-heights,green 3.5 ft @ 20,aim_deg,-4.06983,-4.06983,0.00000
+1-target-heights,green 3.5 ft @ 20,flight_s,0.07034,0.07034,-0.00000
+1-target-heights,green 3.5 ft @ 20,fps,271.25591,271.25591,-0.00000
+1-target-heights,green 5.0 ft @ 150,aim_deg,2.72886,2.72886,0.00000
+1-target-heights,green 5.0 ft @ 150,flight_s,0.74892,0.74892,-0.00000
+1-target-heights,green 5.0 ft @ 150,fps,140.82148,140.82148,0.00000
+1-target-heights,green 3.5 ft @ 50,aim_deg,-1.10809,-1.10809,-0.00000
+1-target-heights,green 3.5 ft @ 50,flight_s,0.18965,0.18965,-0.00000
+1-target-heights,green 3.5 ft @ 50,fps,233.17886,233.17886,0.00000
+1-target-heights,standard 1.5 ft @ 200,aim_deg,6.48119,6.48119,0.00000
+1-target-heights,standard 1.5 ft @ 200,flight_s,1.55954,1.55954,-0.00000
+1-target-heights,standard 1.5 ft @ 200,fps,71.27627,71.27627,0.00000
+1-target-heights,green 3.5 ft @ 100,aim_deg,0.61794,0.61794,-0.00000
+1-target-heights,green 3.5 ft @ 100,flight_s,0.43373,0.43373,-0.00000
+1-target-heights,green 3.5 ft @ 100,fps,181.22400,181.22400,0.00000
+1-target-heights,green 2.0 ft @ 20,aim_deg,-8.31137,-8.31137,-0.00000
+1-target-heights,green 2.0 ft @ 20,flight_s,0.07094,0.07094,-0.00000
+1-target-heights,green 2.0 ft @ 20,fps,271.18753,271.18753,-0.00000
+1-target-heights,green 2.0 ft @ 50,aim_deg,-2.82343,-2.82343,0.00000
+1-target-heights,green 2.0 ft @ 50,flight_s,0.18987,0.18987,0.00000
+1-target-heights,green 2.0 ft @ 50,fps,233.26194,233.26194,0.00000
+1-target-heights,green 3.5 ft @ 150,aim_deg,2.15426,2.15426,0.00000
+1-target-heights,green 3.5 ft @ 150,flight_s,0.74856,0.74856,-0.00000
+1-target-heights,green 3.5 ft @ 150,fps,140.99227,140.99227,-0.00000
+1-target-heights,green 5.0 ft @ 200,aim_deg,4.56331,4.56331,-0.00000
+1-target-heights,green 5.0 ft @ 200,flight_s,1.15713,1.15713,-0.00000
+1-target-heights,green 5.0 ft @ 200,fps,109.92728,109.92728,-0.00000
+1-target-heights,green 2.0 ft @ 100,aim_deg,-0.24154,-0.24154,0.00000
+1-target-heights,green 2.0 ft @ 100,flight_s,0.43373,0.43373,-0.00000
+1-target-heights,green 2.0 ft @ 100,fps,181.36067,181.36067,0.00000
+1-target-heights,green 1.5 ft @ 20,aim_deg,-9.70682,-9.70682,0.00000
+1-target-heights,green 1.5 ft @ 20,flight_s,0.07122,0.07122,0.00000
+1-target-heights,green 1.5 ft @ 20,fps,271.13148,271.13148,-0.00000
+1-target-heights,green 1.5 ft @ 50,aim_deg,-3.39397,-3.39397,0.00000
+1-target-heights,green 1.5 ft @ 50,flight_s,0.18999,0.18999,0.00000
+1-target-heights,green 1.5 ft @ 50,fps,233.27791,233.27791,-0.00000
+1-target-heights,green 2.0 ft @ 150,aim_deg,1.57996,1.57996,-0.00000
+1-target-heights,green 2.0 ft @ 150,flight_s,0.74830,0.74830,0.00000
+1-target-heights,green 2.0 ft @ 150,fps,141.15223,141.15223,0.00000
+1-target-heights,green 3.5 ft @ 200,aim_deg,4.12957,4.12957,-0.00000
+1-target-heights,green 3.5 ft @ 200,flight_s,1.15632,1.15632,-0.00000
+1-target-heights,green 3.5 ft @ 200,fps,110.11131,110.11131,0.00000
+1-target-heights,green 1.5 ft @ 100,aim_deg,-0.52785,-0.52785,0.00000
+1-target-heights,green 1.5 ft @ 100,flight_s,0.43376,0.43376,-0.00000
+1-target-heights,green 1.5 ft @ 100,fps,181.40164,181.40164,0.00000
+1-target-heights,white 6.0 ft @ 20,aim_deg,3.11293,3.11293,0.00000
+1-target-heights,white 6.0 ft @ 20,flight_s,0.07560,0.07560,0.00000
+1-target-heights,white 6.0 ft @ 20,fps,246.58043,246.58043,0.00000
+1-target-heights,white 6.0 ft @ 50,aim_deg,1.87840,1.87840,-0.00000
+1-target-heights,white 6.0 ft @ 50,flight_s,0.21135,0.21135,-0.00000
+1-target-heights,white 6.0 ft @ 50,fps,198.63454,198.63454,-0.00000
+1-target-heights,green 2.0 ft @ 200,aim_deg,3.69613,3.69613,0.00000
+1-target-heights,green 2.0 ft @ 200,flight_s,1.15561,1.15561,0.00000
+1-target-heights,green 2.0 ft @ 200,fps,110.28894,110.28894,0.00000
+1-target-heights,green 1.5 ft @ 150,aim_deg,1.38861,1.38861,-0.00000
+1-target-heights,green 1.5 ft @ 150,flight_s,0.74824,0.74824,0.00000
+1-target-heights,green 1.5 ft @ 150,fps,141.20316,141.20316,-0.00000
+1-target-heights,white 6.0 ft @ 100,aim_deg,2.52600,2.52600,-0.00000
+1-target-heights,white 6.0 ft @ 100,flight_s,0.51468,0.51468,-0.00000
+1-target-heights,white 6.0 ft @ 100,fps,138.57866,138.57866,-0.00000
+1-target-heights,white 5.0 ft @ 20,aim_deg,0.25044,0.25044,-0.00000
+1-target-heights,white 5.0 ft @ 20,flight_s,0.07549,0.07549,-0.00000
+1-target-heights,white 5.0 ft @ 20,fps,246.73817,246.73817,0.00000
+1-target-heights,white 5.0 ft @ 50,aim_deg,0.73238,0.73238,0.00000
+1-target-heights,white 5.0 ft @ 50,flight_s,0.21124,0.21124,-0.00000
+1-target-heights,white 5.0 ft @ 50,fps,198.76424,198.76424,-0.00000
+1-target-heights,green 1.5 ft @ 200,aim_deg,3.55173,3.55173,-0.00000
+1-target-heights,green 1.5 ft @ 200,flight_s,1.15540,1.15540,0.00000
+1-target-heights,green 1.5 ft @ 200,fps,110.34673,110.34673,-0.00000
+1-target-heights,white 6.0 ft @ 150,aim_deg,4.42941,4.42941,-0.00000
+1-target-heights,white 6.0 ft @ 150,flight_s,0.95210,0.95210,0.00000
+1-target-heights,white 6.0 ft @ 150,fps,97.07309,97.07309,0.00000
+1-target-heights,white 5.0 ft @ 100,aim_deg,1.95212,1.95212,-0.00000
+1-target-heights,white 5.0 ft @ 100,flight_s,0.51444,0.51444,0.00000
+1-target-heights,white 5.0 ft @ 100,fps,138.70645,138.70645,0.00000
+1-target-heights,white 3.5 ft @ 20,aim_deg,-4.03873,-4.03873,-0.00000
+1-target-heights,white 3.5 ft @ 20,flight_s,0.07569,0.07569,-0.00000
+1-target-heights,white 3.5 ft @ 20,fps,246.80816,246.80816,-0.00000
+1-target-heights,white 6.0 ft @ 200,aim_deg,8.08884,8.08884,-0.00000
+1-target-heights,white 6.0 ft @ 200,flight_s,1.59486,1.59486,-0.00000
+1-target-heights,white 6.0 ft @ 200,fps,69.57656,69.57656,0.00000
+1-target-heights,white 3.5 ft @ 50,aim_deg,-0.98621,-0.98621,0.00000
+1-target-heights,white 3.5 ft @ 50,flight_s,0.21126,0.21126,0.00000
+1-target-heights,white 3.5 ft @ 50,fps,198.90496,198.90496,0.00000
+1-target-heights,white 5.0 ft @ 150,aim_deg,4.04436,4.04436,-0.00000
+1-target-heights,white 5.0 ft @ 150,flight_s,0.95150,0.95150,-0.00000
+1-target-heights,white 5.0 ft @ 150,fps,97.21015,97.21015,0.00000
+1-target-heights,white 3.5 ft @ 100,aim_deg,1.09156,1.09156,0.00000
+1-target-heights,white 3.5 ft @ 100,flight_s,0.51422,0.51422,-0.00000
+1-target-heights,white 3.5 ft @ 100,fps,138.87925,138.87925,-0.00000
+1-target-heights,white 2.0 ft @ 20,aim_deg,-8.28022,-8.28022,0.00000
+1-target-heights,white 2.0 ft @ 20,flight_s,0.07634,0.07634,0.00000
+1-target-heights,white 2.0 ft @ 20,fps,246.68019,246.68019,0.00000
+1-target-heights,white 2.0 ft @ 50,aim_deg,-2.70153,-2.70153,-0.00000
+1-target-heights,white 2.0 ft @ 50,flight_s,0.21152,0.21152,-0.00000
+1-target-heights,white 2.0 ft @ 50,fps,198.98123,198.98123,-0.00000
+1-target-heights,white 5.0 ft @ 200,aim_deg,7.79191,7.79191,0.00000
+1-target-heights,white 5.0 ft @ 200,flight_s,1.59324,1.59324,0.00000
+1-target-heights,white 5.0 ft @ 200,fps,69.72341,69.72341,0.00000
+1-target-heights,white 3.5 ft @ 150,aim_deg,3.46715,3.46715,0.00000
+1-target-heights,white 3.5 ft @ 150,flight_s,0.95072,0.95072,0.00000
+1-target-heights,white 3.5 ft @ 150,fps,97.40681,97.40681,-0.00000
+1-target-heights,white 2.0 ft @ 100,aim_deg,0.23166,0.23166,-0.00000
+1-target-heights,white 2.0 ft @ 100,flight_s,0.51416,0.51416,-0.00000
+1-target-heights,white 2.0 ft @ 100,fps,139.02940,139.02940,0.00000
+1-target-heights,white 1.5 ft @ 20,aim_deg,-9.67563,-9.67563,0.00000
+1-target-heights,white 1.5 ft @ 20,flight_s,0.07666,0.07666,-0.00000
+1-target-heights,white 1.5 ft @ 20,fps,246.59442,246.59442,-0.00000
+1-target-heights,white 1.5 ft @ 50,aim_deg,-3.27205,-3.27205,-0.00000
+1-target-heights,white 1.5 ft @ 50,flight_s,0.21165,0.21165,0.00000
+1-target-heights,white 1.5 ft @ 50,fps,198.99239,198.99239,-0.00000
+1-target-heights,white 2.0 ft @ 150,aim_deg,2.89049,2.89049,-0.00000
+1-target-heights,white 2.0 ft @ 150,flight_s,0.95011,0.95011,-0.00000
+1-target-heights,white 2.0 ft @ 150,fps,97.59277,97.59277,-0.00000
+1-target-heights,white 1.5 ft @ 100,aim_deg,-0.05476,-0.05476,-0.00000
+1-target-heights,white 1.5 ft @ 100,flight_s,0.51418,0.51418,-0.00000
+1-target-heights,white 1.5 ft @ 100,fps,139.07443,139.07443,-0.00000
+1-target-heights,white 3.5 ft @ 200,aim_deg,7.34719,7.34719,0.00000
+1-target-heights,white 3.5 ft @ 200,flight_s,1.59097,1.59097,0.00000
+1-target-heights,white 3.5 ft @ 200,fps,69.93899,69.93899,0.00000
+1-target-heights,red 6.0 ft @ 20,aim_deg,3.13700,3.13700,0.00000
+1-target-heights,red 6.0 ft @ 20,flight_s,0.08232,0.08232,0.00000
+1-target-heights,red 6.0 ft @ 20,fps,219.73685,219.73685,-0.00000
+1-target-heights,red 6.0 ft @ 50,aim_deg,2.04298,2.04298,-0.00000
+1-target-heights,red 6.0 ft @ 50,flight_s,0.24282,0.24282,-0.00000
+1-target-heights,red 6.0 ft @ 50,fps,159.80268,159.80268,-0.00000
+1-target-heights,white 1.5 ft @ 150,aim_deg,2.69840,2.69840,0.00000
+1-target-heights,white 1.5 ft @ 150,flight_s,0.94994,0.94994,-0.00000
+1-target-heights,white 1.5 ft @ 150,fps,97.65238,97.65238,0.00000
+1-target-heights,red 6.0 ft @ 100,aim_deg,3.45139,3.45139,0.00000
+1-target-heights,red 6.0 ft @ 100,flight_s,0.66452,0.66452,0.00000
+1-target-heights,red 6.0 ft @ 100,fps,90.03418,90.03418,0.00000
+1-target-heights,white 2.0 ft @ 200,aim_deg,6.90331,6.90331,0.00000
+1-target-heights,white 2.0 ft @ 200,flight_s,1.58890,1.58890,-0.00000
+1-target-heights,white 2.0 ft @ 200,fps,70.14896,70.14896,-0.00000
+1-target-heights,red 5.0 ft @ 20,aim_deg,0.29055,0.29055,0.00000
+1-target-heights,red 5.0 ft @ 20,flight_s,0.08219,0.08219,0.00000
+1-target-heights,red 5.0 ft @ 20,fps,219.90897,219.90897,0.00000
+1-target-heights,red 5.0 ft @ 50,aim_deg,0.91483,0.91483,-0.00000
+1-target-heights,red 5.0 ft @ 50,flight_s,0.24267,0.24267,0.00000
+1-target-heights,red 5.0 ft @ 50,fps,159.94639,159.94639,0.00000
+1-target-heights,white 1.5 ft @ 200,aim_deg,6.75555,6.75555,-0.00000
+1-target-heights,white 1.5 ft @ 200,flight_s,1.58824,1.58824,0.00000
+1-target-heights,white 1.5 ft @ 200,fps,70.21770,70.21770,0.00000
+1-target-heights,red 6.0 ft @ 150,aim_deg,8.44059,8.44059,0.00000
+1-target-heights,red 6.0 ft @ 150,flight_s,1.48456,1.48456,-0.00000
+1-target-heights,red 6.0 ft @ 150,fps,47.90238,47.90238,-0.00000
+1-target-heights,red 5.0 ft @ 100,aim_deg,2.89848,2.89848,-0.00000
+1-target-heights,red 5.0 ft @ 100,flight_s,0.66403,0.66403,0.00000
+1-target-heights,red 5.0 ft @ 100,fps,90.19360,90.19360,-0.00000
+1-target-heights,red 3.5 ft @ 20,aim_deg,-3.97449,-3.97449,-0.00000
+1-target-heights,red 3.5 ft @ 20,flight_s,0.08241,0.08241,0.00000
+1-target-heights,red 3.5 ft @ 20,fps,219.97683,219.97683,-0.00000
+1-target-heights,red 3.5 ft @ 50,aim_deg,-0.77686,-0.77686,-0.00000
+1-target-heights,red 3.5 ft @ 50,flight_s,0.24268,0.24268,0.00000
+1-target-heights,red 3.5 ft @ 50,fps,160.10495,160.10495,-0.00000
+1-target-heights,red 3.5 ft @ 100,aim_deg,2.06962,2.06962,-0.00000
+1-target-heights,red 3.5 ft @ 100,flight_s,0.66350,0.66350,-0.00000
+1-target-heights,red 3.5 ft @ 100,fps,90.41511,90.41511,-0.00000
+1-target-heights,red 5.0 ft @ 150,aim_deg,8.07024,8.07024,0.00000
+1-target-heights,red 5.0 ft @ 150,flight_s,1.48203,1.48203,-0.00000
+1-target-heights,red 5.0 ft @ 150,fps,48.10137,48.10137,-0.00000
+1-target-heights,red 3.5 ft @ 150,aim_deg,7.51619,7.51619,0.00000
+1-target-heights,red 3.5 ft @ 150,flight_s,1.47853,1.47853,0.00000
+1-target-heights,red 3.5 ft @ 150,fps,48.39287,48.39287,-0.00000
+1-target-heights,red 2.0 ft @ 20,aim_deg,-8.19179,-8.19179,0.00000
+1-target-heights,red 2.0 ft @ 20,flight_s,0.08313,0.08313,0.00000
+1-target-heights,red 2.0 ft @ 20,fps,219.81865,219.81865,0.00000
+1-target-heights,red 2.0 ft @ 50,aim_deg,-2.46517,-2.46517,-0.00000
+1-target-heights,red 2.0 ft @ 50,flight_s,0.24296,0.24296,0.00000
+1-target-heights,red 2.0 ft @ 50,fps,160.19528,160.19528,-0.00000
+1-target-heights,red 2.0 ft @ 100,aim_deg,1.24172,1.24172,0.00000
+1-target-heights,red 2.0 ft @ 100,flight_s,0.66320,0.66320,0.00000
+1-target-heights,red 2.0 ft @ 100,fps,90.61554,90.61554,-0.00000
+1-target-heights,red 1.5 ft @ 20,aim_deg,-9.57911,-9.57911,-0.00000
+1-target-heights,red 1.5 ft @ 20,flight_s,0.08348,0.08348,0.00000
+1-target-heights,red 1.5 ft @ 20,fps,219.71672,219.71672,0.00000
+1-target-heights,red 1.5 ft @ 50,aim_deg,-3.02666,-3.02666,-0.00000
+1-target-heights,red 1.5 ft @ 50,flight_s,0.24312,0.24312,-0.00000
+1-target-heights,red 1.5 ft @ 50,fps,160.21029,160.21029,0.00000
+1-target-heights,red 1.5 ft @ 100,aim_deg,0.96604,0.96604,0.00000
+1-target-heights,red 1.5 ft @ 100,flight_s,0.66316,0.66316,-0.00000
+1-target-heights,red 1.5 ft @ 100,fps,90.67768,90.67768,0.00000
+1-target-heights,red 2.0 ft @ 150,aim_deg,6.96398,6.96398,0.00000
+1-target-heights,red 2.0 ft @ 150,flight_s,1.47540,1.47540,0.00000
+1-target-heights,red 2.0 ft @ 150,fps,48.67603,48.67603,0.00000
+1-target-heights,red 1.5 ft @ 150,aim_deg,6.78034,6.78034,-0.00000
+1-target-heights,red 1.5 ft @ 150,flight_s,1.47444,1.47444,-0.00000
+1-target-heights,red 1.5 ft @ 150,fps,48.76858,48.76858,-0.00000
+2-barrel-tip-1mm,standard @ 50,side_in,1.68729,1.68729,-0.00000
+2-barrel-tip-1mm,standard @ 50,up_in,1.68853,1.68853,0.00000
+2-barrel-tip-1mm,standard @ 50,down_in,-1.68883,-1.68883,-0.00000
+2-barrel-tip-1mm,standard @ 100,side_in,3.37458,3.37458,-0.00000
+2-barrel-tip-1mm,standard @ 100,up_in,3.37129,3.37129,-0.00000
+2-barrel-tip-1mm,standard @ 100,down_in,-3.37176,-3.37176,-0.00000
+2-barrel-tip-1mm,green @ 50,side_in,1.68729,1.68729,-0.00000
+2-barrel-tip-1mm,green @ 50,up_in,1.68855,1.68855,-0.00000
+2-barrel-tip-1mm,green @ 50,down_in,-1.68884,-1.68884,-0.00000
+2-barrel-tip-1mm,standard @ 150,side_in,5.06187,5.06187,-0.00000
+2-barrel-tip-1mm,standard @ 150,up_in,5.02870,5.02870,-0.00000
+2-barrel-tip-1mm,standard @ 150,down_in,-5.02998,-5.02998,-0.00000
+2-barrel-tip-1mm,green @ 100,side_in,3.37458,3.37458,-0.00000
+2-barrel-tip-1mm,green @ 100,up_in,3.37296,3.37296,-0.00000
+2-barrel-tip-1mm,green @ 100,down_in,-3.37334,-3.37334,0.00000
+2-barrel-tip-1mm,white @ 50,side_in,1.68729,1.68729,-0.00000
+2-barrel-tip-1mm,white @ 50,up_in,1.68852,1.68852,-0.00000
+2-barrel-tip-1mm,white @ 50,down_in,-1.68882,-1.68882,0.00000
+2-barrel-tip-1mm,green @ 150,side_in,5.06187,5.06187,-0.00000
+2-barrel-tip-1mm,green @ 150,up_in,5.04816,5.04816,-0.00000
+2-barrel-tip-1mm,green @ 150,down_in,-5.04888,-5.04888,-0.00000
+2-barrel-tip-1mm,white @ 100,side_in,3.37458,3.37458,-0.00000
+2-barrel-tip-1mm,white @ 100,up_in,3.37097,3.37097,0.00000
+2-barrel-tip-1mm,white @ 100,down_in,-3.37145,-3.37145,-0.00000
+2-barrel-tip-1mm,red @ 50,side_in,1.68729,1.68729,-0.00000
+2-barrel-tip-1mm,red @ 50,up_in,1.71543,1.71543,-0.00000
+2-barrel-tip-1mm,red @ 50,down_in,-1.71576,-1.71576,0.00000
+2-barrel-tip-1mm,white @ 150,side_in,5.06187,5.06187,-0.00000
+2-barrel-tip-1mm,white @ 150,up_in,5.02614,5.02614,0.00000
+2-barrel-tip-1mm,white @ 150,down_in,-5.02746,-5.02746,-0.00000
+4-shooting-heights,3.0 ft @ 20,aim_deg,1.67401,1.67401,-0.00000
+4-shooting-heights,3.0 ft @ 20,flight_s,0.07422,0.07422,-0.00000
+4-shooting-heights,3.0 ft @ 20,fps,250.99991,250.99991,-0.00000
+4-shooting-heights,3.0 ft @ 50,aim_deg,1.28039,1.28039,-0.00000
+4-shooting-heights,3.0 ft @ 50,flight_s,0.20763,0.20763,0.00000
+4-shooting-heights,3.0 ft @ 50,fps,202.19049,202.19049,0.00000
+2-barrel-tip-1mm,red @ 100,side_in,3.37458,3.37458,-0.00000
+2-barrel-tip-1mm,red @ 100,up_in,3.50044,3.50044,0.00000
+2-barrel-tip-1mm,red @ 100,down_in,-3.50123,-3.50123,-0.00000
+4-shooting-heights,3.0 ft @ 100,aim_deg,2.17217,2.17217,-0.00000
+4-shooting-heights,3.0 ft @ 100,flight_s,0.50565,0.50565,0.00000
+4-shooting-heights,3.0 ft @ 100,fps,141.07179,141.07179,-0.00000
+4-shooting-heights,3.0 ft @ 150,aim_deg,4.09728,4.09728,0.00000
+4-shooting-heights,3.0 ft @ 150,flight_s,0.93516,0.93516,0.00000
+4-shooting-heights,3.0 ft @ 150,fps,98.81152,98.81152,0.00000
+4-shooting-heights,4.0 ft @ 20,aim_deg,-1.19024,-1.19024,0.00000
+4-shooting-heights,4.0 ft @ 20,flight_s,0.07420,0.07420,0.00000
+4-shooting-heights,4.0 ft @ 20,fps,251.11123,251.11123,0.00000
+2-barrel-tip-1mm,red @ 150,side_in,5.06187,5.06187,-0.00000
+2-barrel-tip-1mm,red @ 150,up_in,5.24066,5.24066,-0.00000
+2-barrel-tip-1mm,red @ 150,down_in,-5.24574,-5.24574,0.00000
+4-shooting-heights,4.0 ft @ 50,aim_deg,0.13431,0.13431,-0.00000
+4-shooting-heights,4.0 ft @ 50,flight_s,0.20758,0.20758,0.00000
+4-shooting-heights,4.0 ft @ 50,fps,202.30385,202.30385,-0.00000
+4-shooting-heights,4.0 ft @ 100,aim_deg,1.59839,1.59839,0.00000
+4-shooting-heights,4.0 ft @ 100,flight_s,0.50546,0.50546,0.00000
+4-shooting-heights,4.0 ft @ 100,fps,141.19244,141.19244,-0.00000
+4-shooting-heights,4.0 ft @ 150,aim_deg,3.71253,3.71253,-0.00000
+4-shooting-heights,4.0 ft @ 150,flight_s,0.93462,0.93462,0.00000
+4-shooting-heights,4.0 ft @ 150,fps,98.94398,98.94398,-0.00000
+4-shooting-heights,3.0 ft @ 200,aim_deg,7.66307,7.66307,-0.00000
+4-shooting-heights,3.0 ft @ 200,flight_s,1.56499,1.56499,-0.00000
+4-shooting-heights,3.0 ft @ 200,fps,70.71637,70.71637,-0.00000
+4-shooting-heights,5.0 ft @ 20,aim_deg,-4.04729,-4.04729,0.00000
+4-shooting-heights,5.0 ft @ 20,flight_s,0.07438,0.07438,0.00000
+4-shooting-heights,5.0 ft @ 20,fps,251.13219,251.13219,0.00000
+4-shooting-heights,5.0 ft @ 50,aim_deg,-1.01123,-1.01123,-0.00000
+4-shooting-heights,5.0 ft @ 50,flight_s,0.20762,0.20762,0.00000
+4-shooting-heights,5.0 ft @ 50,fps,202.38800,202.38800,-0.00000
+4-shooting-heights,5.0 ft @ 100,aim_deg,1.02479,1.02479,0.00000
+4-shooting-heights,5.0 ft @ 100,flight_s,0.50534,0.50534,0.00000
+4-shooting-heights,5.0 ft @ 100,fps,141.30284,141.30284,0.00000
+4-shooting-heights,6.0 ft @ 20,aim_deg,-6.88309,-6.88309,0.00000
+4-shooting-heights,6.0 ft @ 20,flight_s,0.07476,0.07476,0.00000
+4-shooting-heights,6.0 ft @ 20,fps,251.06356,251.06356,-0.00000
+4-shooting-heights,4.0 ft @ 200,aim_deg,7.36707,7.36707,0.00000
+4-shooting-heights,4.0 ft @ 200,flight_s,1.56350,1.56350,0.00000
+4-shooting-heights,4.0 ft @ 200,fps,70.86016,70.86016,-0.00000
+4-shooting-heights,6.0 ft @ 50,aim_deg,-2.15533,-2.15533,0.00000
+4-shooting-heights,6.0 ft @ 50,flight_s,0.20777,0.20777,-0.00000
+4-shooting-heights,6.0 ft @ 50,fps,202.44300,202.44300,-0.00000
+4-shooting-heights,5.0 ft @ 150,aim_deg,3.32798,3.32798,-0.00000
+4-shooting-heights,5.0 ft @ 150,flight_s,0.93415,0.93415,0.00000
+4-shooting-heights,5.0 ft @ 150,fps,99.07159,99.07159,0.00000
+4-shooting-heights,6.0 ft @ 100,aim_deg,0.45148,0.45148,-0.00000
+4-shooting-heights,6.0 ft @ 100,flight_s,0.50529,0.50529,0.00000
+4-shooting-heights,6.0 ft @ 100,fps,141.40301,141.40301,-0.00000
+full-grid,3.5-0.680-270-100F-90RH-20ft-calm-0mph,aim_deg,-4.01620,-4.01620,0.00000
+full-grid,3.5-0.680-270-100F-90RH-20ft-calm-0mph,flight_s,0.07862,0.07861,0.00001
+full-grid,3.5-0.680-270-100F-90RH-20ft-calm-0mph,fps,241.32315,241.32395,-0.00080
+full-grid,3.5-0.680-270-100F-90RH-20ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,3.5-0.680-270-100F-90RH-20ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,3-0.680-290-40F-50RH-75ft-calm-0mph,aim_deg,0.09624,0.09624,-0.00000
+full-grid,3-0.680-290-40F-50RH-75ft-calm-0mph,flight_s,0.34742,0.34742,0.00000
+full-grid,3-0.680-290-40F-50RH-75ft-calm-0mph,fps,165.20281,165.20295,-0.00014
+full-grid,3-0.680-290-40F-50RH-75ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,3-0.680-290-40F-50RH-75ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,3.5-0.690-290-80F-10RH-60ft-calm-0mph,aim_deg,-0.57824,-0.57824,-0.00000
+full-grid,3.5-0.690-290-80F-10RH-60ft-calm-0mph,flight_s,0.25021,0.25021,0.00000
+full-grid,3.5-0.690-290-80F-10RH-60ft-calm-0mph,fps,200.73395,200.73415,-0.00020
+full-grid,3.5-0.690-290-80F-10RH-60ft-calm-0mph,up_in,-0.00000,-0.00000,-0.00000
+full-grid,3.5-0.690-290-80F-10RH-60ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+4-shooting-heights,5.0 ft @ 200,aim_deg,7.07142,7.07142,0.00000
+4-shooting-heights,5.0 ft @ 200,flight_s,1.56210,1.56210,-0.00000
+4-shooting-heights,5.0 ft @ 200,fps,71.00140,71.00140,0.00000
+4-shooting-heights,6.0 ft @ 150,aim_deg,2.94366,2.94366,-0.00000
+4-shooting-heights,6.0 ft @ 150,flight_s,0.93375,0.93375,0.00000
+4-shooting-heights,6.0 ft @ 150,fps,99.19438,99.19438,0.00000
+full-grid,3.5-0.680-300-100F-10RH-70ft-calm-0mph,aim_deg,-0.27266,-0.27266,-0.00000
+full-grid,3.5-0.680-300-100F-10RH-70ft-calm-0mph,flight_s,0.28727,0.28727,0.00000
+full-grid,3.5-0.680-300-100F-10RH-70ft-calm-0mph,fps,200.78172,200.78198,-0.00026
+full-grid,3.5-0.680-300-100F-10RH-70ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,3.5-0.680-300-100F-10RH-70ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,3-0.685-290-60F-50RH-70ft-calm-0mph,aim_deg,-0.11465,-0.11465,-0.00000
+full-grid,3-0.685-290-60F-50RH-70ft-calm-0mph,flight_s,0.31533,0.31533,0.00000
+full-grid,3-0.685-290-60F-50RH-70ft-calm-0mph,fps,173.87075,173.87130,-0.00055
+full-grid,3-0.685-290-60F-50RH-70ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,3-0.685-290-60F-50RH-70ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+4-shooting-heights,6.0 ft @ 200,aim_deg,6.77612,6.77612,0.00000
+4-shooting-heights,6.0 ft @ 200,flight_s,1.56078,1.56078,-0.00000
+4-shooting-heights,6.0 ft @ 200,fps,71.14011,71.14011,-0.00000
+full-grid,3.5-0.690-290-100F-90RH-150ft-calm-0mph,aim_deg,2.64598,2.64591,0.00007
+full-grid,3.5-0.690-290-100F-90RH-150ft-calm-0mph,flight_s,0.82585,0.82584,0.00001
+full-grid,3.5-0.690-290-100F-90RH-150ft-calm-0mph,fps,121.93383,121.93693,-0.00310
+full-grid,3.5-0.690-290-100F-90RH-150ft-calm-0mph,up_in,-0.00000,-0.00000,-0.00000
+full-grid,3.5-0.690-290-100F-90RH-150ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,3-0.685-300-80F-90RH-30ft-calm-0mph,aim_deg,-2.50733,-2.50734,0.00001
+full-grid,3-0.685-300-80F-90RH-30ft-calm-0mph,flight_s,0.11138,0.11138,0.00000
+full-grid,3-0.685-300-80F-90RH-30ft-calm-0mph,fps,243.33535,243.33662,-0.00127
+full-grid,3-0.685-300-80F-90RH-30ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,3-0.685-300-80F-90RH-30ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,3.5-0.680-280-60F-50RH-20ft-calm-0mph,aim_deg,-4.03339,-4.03339,-0.00000
+full-grid,3.5-0.680-280-60F-50RH-20ft-calm-0mph,flight_s,0.07624,0.07624,-0.00000
+full-grid,3.5-0.680-280-60F-50RH-20ft-calm-0mph,fps,247.50626,247.50645,-0.00019
+full-grid,3.5-0.680-280-60F-50RH-20ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,3.5-0.680-280-60F-50RH-20ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,3-0.690-270-40F-10RH-75ft-calm-0mph,aim_deg,0.30730,0.30730,0.00000
+full-grid,3-0.690-270-40F-10RH-75ft-calm-0mph,flight_s,0.37674,0.37674,0.00000
+full-grid,3-0.690-270-40F-10RH-75ft-calm-0mph,fps,151.19188,151.19191,-0.00003
+full-grid,3-0.690-270-40F-10RH-75ft-calm-0mph,up_in,-0.00000,-0.00000,-0.00000
+full-grid,3-0.690-270-40F-10RH-75ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,2.5-0.685-300-60F-90RH-125ft-calm-0mph,aim_deg,2.38623,2.38620,0.00003
+full-grid,2.5-0.685-300-60F-90RH-125ft-calm-0mph,flight_s,0.75806,0.75805,0.00001
+full-grid,2.5-0.685-300-60F-90RH-125ft-calm-0mph,fps,100.83225,100.83348,-0.00123
+full-grid,2.5-0.685-300-60F-90RH-125ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,2.5-0.685-300-60F-90RH-125ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,2.5-0.680-270-80F-10RH-110ft-calm-0mph,aim_deg,2.05973,2.05972,0.00001
+full-grid,2.5-0.680-270-80F-10RH-110ft-calm-0mph,flight_s,0.66858,0.66858,-0.00000
+full-grid,2.5-0.680-270-80F-10RH-110ft-calm-0mph,fps,108.12447,108.12474,-0.00027
+full-grid,2.5-0.680-270-80F-10RH-110ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,2.5-0.680-270-80F-10RH-110ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,3-0.680-290-60F-50RH-100ft-calm-0mph,aim_deg,1.02606,1.02606,0.00000
+full-grid,3-0.680-290-60F-50RH-100ft-calm-0mph,flight_s,0.50557,0.50557,-0.00000
+full-grid,3-0.680-290-60F-50RH-100ft-calm-0mph,fps,141.18993,141.19057,-0.00064
+full-grid,3-0.680-290-60F-50RH-100ft-calm-0mph,up_in,-0.00000,-0.00000,-0.00000
+full-grid,3-0.680-290-60F-50RH-100ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,3.5-0.680-270-40F-90RH-20ft-calm-0mph,aim_deg,-4.01314,-4.01314,-0.00000
+full-grid,3.5-0.680-270-40F-90RH-20ft-calm-0mph,flight_s,0.07926,0.07926,0.00000
+full-grid,3.5-0.680-270-40F-90RH-20ft-calm-0mph,fps,237.48351,237.48359,-0.00008
+full-grid,3.5-0.680-270-40F-90RH-20ft-calm-0mph,up_in,-0.00000,-0.00000,-0.00000
+full-grid,3.5-0.680-270-40F-90RH-20ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,4-0.685-290-80F-10RH-90ft-calm-0mph,aim_deg,0.43683,0.43683,0.00000
+full-grid,4-0.685-290-80F-10RH-90ft-calm-0mph,flight_s,0.39768,0.39768,0.00000
+full-grid,4-0.685-290-80F-10RH-90ft-calm-0mph,fps,180.19789,180.19813,-0.00024
+full-grid,4-0.685-290-80F-10RH-90ft-calm-0mph,up_in,-0.00000,-0.00000,-0.00000
+full-grid,4-0.685-290-80F-10RH-90ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,3.5-0.690-280-100F-10RH-70ft-calm-0mph,aim_deg,-0.12136,-0.12137,0.00001
+full-grid,3.5-0.690-280-100F-10RH-70ft-calm-0mph,flight_s,0.30976,0.30976,-0.00000
+full-grid,3.5-0.690-280-100F-10RH-70ft-calm-0mph,fps,185.20525,185.20550,-0.00025
+full-grid,3.5-0.690-280-100F-10RH-70ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,3.5-0.690-280-100F-10RH-70ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,3.5-0.685-300-80F-50RH-20ft-calm-0mph,aim_deg,-4.06685,-4.06685,0.00000
+full-grid,3.5-0.685-300-80F-50RH-20ft-calm-0mph,flight_s,0.07104,0.07104,-0.00000
+full-grid,3.5-0.685-300-80F-50RH-20ft-calm-0mph,fps,266.01753,266.01798,-0.00045
+full-grid,3.5-0.685-300-80F-50RH-20ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,3.5-0.685-300-80F-50RH-20ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,4-0.680-270-60F-10RH-40ft-calm-0mph,aim_deg,-1.56011,-1.56011,0.00000
+full-grid,4-0.680-270-60F-10RH-40ft-calm-0mph,flight_s,0.16553,0.16553,-0.00000
+full-grid,4-0.680-270-60F-10RH-40ft-calm-0mph,fps,217.46853,217.46859,-0.00006
+full-grid,4-0.680-270-60F-10RH-40ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,4-0.680-270-60F-10RH-40ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,2.5-0.680-270-40F-50RH-20ft-calm-0mph,aim_deg,-4.00292,-4.00292,0.00000
+full-grid,2.5-0.680-270-40F-50RH-20ft-calm-0mph,flight_s,0.08140,0.08140,-0.00000
+full-grid,2.5-0.680-270-40F-50RH-20ft-calm-0mph,fps,225.49153,225.49159,-0.00006
+full-grid,2.5-0.680-270-40F-50RH-20ft-calm-0mph,up_in,-0.00000,-0.00000,-0.00000
+full-grid,2.5-0.680-270-40F-50RH-20ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,4-0.690-280-60F-50RH-90ft-calm-0mph,aim_deg,0.56708,0.56707,0.00001
+full-grid,4-0.690-280-60F-50RH-90ft-calm-0mph,flight_s,0.41741,0.41741,0.00000
+full-grid,4-0.690-280-60F-50RH-90ft-calm-0mph,fps,169.78007,169.78060,-0.00053
+full-grid,4-0.690-280-60F-50RH-90ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,4-0.690-280-60F-50RH-90ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,2.5-0.690-300-100F-90RH-70ft-calm-0mph,aim_deg,-0.14024,-0.14025,0.00001
+full-grid,2.5-0.690-300-100F-90RH-70ft-calm-0mph,flight_s,0.31428,0.31428,-0.00000
+full-grid,2.5-0.690-300-100F-90RH-70ft-calm-0mph,fps,170.05943,170.06228,-0.00285
+full-grid,2.5-0.690-300-100F-90RH-70ft-calm-0mph,up_in,-0.00000,-0.00000,-0.00000
+full-grid,2.5-0.690-300-100F-90RH-70ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,3.5-0.685-280-60F-10RH-100ft-calm-0mph,aim_deg,1.01425,1.01425,-0.00000
+full-grid,3.5-0.685-280-60F-10RH-100ft-calm-0mph,flight_s,0.49743,0.49743,-0.00000
+full-grid,3.5-0.685-280-60F-10RH-100ft-calm-0mph,fps,149.47818,149.47830,-0.00012
+full-grid,3.5-0.685-280-60F-10RH-100ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,3.5-0.685-280-60F-10RH-100ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,3.5-0.690-290-80F-90RH-100ft-calm-0mph,aim_deg,0.85717,0.85714,0.00003
+full-grid,3.5-0.690-290-80F-90RH-100ft-calm-0mph,flight_s,0.47466,0.47465,0.00001
+full-grid,3.5-0.690-290-80F-90RH-100ft-calm-0mph,fps,158.10770,158.11009,-0.00239
+full-grid,3.5-0.690-290-80F-90RH-100ft-calm-0mph,up_in,-0.00000,-0.00000,-0.00000
+full-grid,3.5-0.690-290-80F-90RH-100ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,3.5-0.690-270-100F-10RH-60ft-calm-0mph,aim_deg,-0.45706,-0.45706,-0.00000
+full-grid,3.5-0.690-270-100F-10RH-60ft-calm-0mph,flight_s,0.26681,0.26681,0.00000
+full-grid,3.5-0.690-270-100F-10RH-60ft-calm-0mph,fps,189.47070,189.47091,-0.00021
+full-grid,3.5-0.690-270-100F-10RH-60ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,3.5-0.690-270-100F-10RH-60ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,3-0.690-300-40F-50RH-50ft-calm-0mph,aim_deg,-1.04418,-1.04418,-0.00000
+full-grid,3-0.690-300-40F-50RH-50ft-calm-0mph,flight_s,0.20357,0.20357,-0.00000
+full-grid,3-0.690-300-40F-50RH-50ft-calm-0mph,fps,203.85616,203.85628,-0.00012
+full-grid,3-0.690-300-40F-50RH-50ft-calm-0mph,up_in,-0.00000,-0.00000,-0.00000
+full-grid,3-0.690-300-40F-50RH-50ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,3-0.685-280-100F-50RH-20ft-calm-0mph,aim_deg,-4.03141,-4.03141,-0.00000
+full-grid,3-0.685-280-100F-50RH-20ft-calm-0mph,flight_s,0.07667,0.07667,-0.00000
+full-grid,3-0.685-280-100F-50RH-20ft-calm-0mph,fps,244.77722,244.77776,-0.00054
+full-grid,3-0.685-280-100F-50RH-20ft-calm-0mph,up_in,-0.00000,-0.00000,-0.00000
+full-grid,3-0.685-280-100F-50RH-20ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,2.5-0.690-270-80F-10RH-50ft-calm-0mph,aim_deg,-0.85829,-0.85829,-0.00000
+full-grid,2.5-0.690-270-80F-10RH-50ft-calm-0mph,flight_s,0.23144,0.23144,-0.00000
+full-grid,2.5-0.690-270-80F-10RH-50ft-calm-0mph,fps,175.77564,175.77585,-0.00021
+full-grid,2.5-0.690-270-80F-10RH-50ft-calm-0mph,up_in,-0.00000,-0.00000,-0.00000
+full-grid,2.5-0.690-270-80F-10RH-50ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,2.5-0.685-300-80F-50RH-80ft-calm-0mph,aim_deg,0.28082,0.28081,0.00001
+full-grid,2.5-0.685-300-80F-50RH-80ft-calm-0mph,flight_s,0.38082,0.38082,0.00000
+full-grid,2.5-0.685-300-80F-50RH-80ft-calm-0mph,fps,152.98773,152.98915,-0.00142
+full-grid,2.5-0.685-300-80F-50RH-80ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,2.5-0.685-300-80F-50RH-80ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,3-0.685-300-60F-10RH-90ft-calm-0mph,aim_deg,0.55218,0.55218,-0.00000
+full-grid,3-0.685-300-60F-10RH-90ft-calm-0mph,flight_s,0.42513,0.42513,-0.00000
+full-grid,3-0.685-300-60F-10RH-90ft-calm-0mph,fps,155.14839,155.14852,-0.00013
+full-grid,3-0.685-300-60F-10RH-90ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,3-0.685-300-60F-10RH-90ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,2.5-0.680-300-40F-50RH-20ft-calm-0mph,aim_deg,-4.05728,-4.05728,-0.00000
+full-grid,2.5-0.680-300-40F-50RH-20ft-calm-0mph,flight_s,0.07326,0.07326,0.00000
+full-grid,2.5-0.680-300-40F-50RH-20ft-calm-0mph,fps,250.50801,250.50808,-0.00007
+full-grid,2.5-0.680-300-40F-50RH-20ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,2.5-0.680-300-40F-50RH-20ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,3.5-0.685-290-60F-10RH-30ft-calm-0mph,aim_deg,-2.48806,-2.48806,-0.00000
+full-grid,3.5-0.685-290-60F-10RH-30ft-calm-0mph,flight_s,0.11398,0.11398,-0.00000
+full-grid,3.5-0.685-290-60F-10RH-30ft-calm-0mph,fps,240.21918,240.21924,-0.00006
+full-grid,3.5-0.685-290-60F-10RH-30ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,3.5-0.685-290-60F-10RH-30ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,2.5-0.690-300-40F-10RH-75ft-calm-0mph,aim_deg,0.14879,0.14879,0.00000
+full-grid,2.5-0.690-300-40F-10RH-75ft-calm-0mph,flight_s,0.36158,0.36158,-0.00000
+full-grid,2.5-0.690-300-40F-10RH-75ft-calm-0mph,fps,149.53861,149.53864,-0.00003
+full-grid,2.5-0.690-300-40F-10RH-75ft-calm-0mph,up_in,-0.00000,-0.00000,-0.00000
+full-grid,2.5-0.690-300-40F-10RH-75ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,4-0.690-300-80F-10RH-125ft-calm-0mph,aim_deg,1.42623,1.42623,-0.00000
+full-grid,4-0.690-300-80F-10RH-125ft-calm-0mph,flight_s,0.59435,0.59435,-0.00000
+full-grid,4-0.690-300-80F-10RH-125ft-calm-0mph,fps,153.46967,153.46995,-0.00028
+full-grid,4-0.690-300-80F-10RH-125ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,4-0.690-300-80F-10RH-125ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,2.5-0.680-300-100F-90RH-20ft-calm-0mph,aim_deg,-4.06097,-4.06097,0.00000
+full-grid,2.5-0.680-300-100F-90RH-20ft-calm-0mph,flight_s,0.07241,0.07241,0.00000
+full-grid,2.5-0.680-300-100F-90RH-20ft-calm-0mph,fps,256.25527,256.25646,-0.00119
+full-grid,2.5-0.680-300-100F-90RH-20ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,2.5-0.680-300-100F-90RH-20ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,3.5-0.680-290-100F-90RH-80ft-calm-0mph,aim_deg,0.13802,0.13800,0.00002
+full-grid,3.5-0.680-290-100F-90RH-80ft-calm-0mph,flight_s,0.34856,0.34856,0.00000
+full-grid,3.5-0.680-290-100F-90RH-80ft-calm-0mph,fps,184.93804,184.94050,-0.00246
+full-grid,3.5-0.680-290-100F-90RH-80ft-calm-0mph,up_in,-0.00000,-0.00000,-0.00000
+full-grid,3.5-0.680-290-100F-90RH-80ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,4-0.685-300-40F-10RH-50ft-calm-0mph,aim_deg,-1.09285,-1.09285,0.00000
+full-grid,4-0.685-300-40F-10RH-50ft-calm-0mph,flight_s,0.19303,0.19303,0.00000
+full-grid,4-0.685-300-40F-10RH-50ft-calm-0mph,fps,225.41718,225.41720,-0.00002
+full-grid,4-0.685-300-40F-10RH-50ft-calm-0mph,up_in,-0.00000,-0.00000,-0.00000
+full-grid,4-0.685-300-40F-10RH-50ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,4-0.685-290-100F-90RH-150ft-calm-0mph,aim_deg,2.32854,2.32849,0.00005
+full-grid,4-0.685-290-100F-90RH-150ft-calm-0mph,flight_s,0.77137,0.77136,0.00001
+full-grid,4-0.685-290-100F-90RH-150ft-calm-0mph,fps,137.30245,137.30547,-0.00302
+full-grid,4-0.685-290-100F-90RH-150ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,4-0.685-290-100F-90RH-150ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,2.5-0.690-290-60F-90RH-110ft-calm-0mph,aim_deg,1.81500,1.81497,0.00003
+full-grid,2.5-0.690-290-60F-90RH-110ft-calm-0mph,flight_s,0.64399,0.64399,0.00000
+full-grid,2.5-0.690-290-60F-90RH-110ft-calm-0mph,fps,109.43784,109.43903,-0.00119
+full-grid,2.5-0.690-290-60F-90RH-110ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,2.5-0.690-290-60F-90RH-110ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,4-0.680-270-40F-10RH-125ft-calm-0mph,aim_deg,1.99742,1.99742,0.00000
+full-grid,4-0.680-270-40F-10RH-125ft-calm-0mph,flight_s,0.67310,0.67310,0.00000
+full-grid,4-0.680-270-40F-10RH-125ft-calm-0mph,fps,133.67062,133.67065,-0.00003
+full-grid,4-0.680-270-40F-10RH-125ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,4-0.680-270-40F-10RH-125ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,3-0.685-280-80F-90RH-60ft-calm-0mph,aim_deg,-0.48017,-0.48018,0.00001
+full-grid,3-0.685-280-80F-90RH-60ft-calm-0mph,flight_s,0.26626,0.26626,-0.00000
+full-grid,3-0.685-280-80F-90RH-60ft-calm-0mph,fps,184.23234,184.23427,-0.00193
+full-grid,3-0.685-280-80F-90RH-60ft-calm-0mph,up_in,-0.00000,-0.00000,-0.00000
+full-grid,3-0.685-280-80F-90RH-60ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,3.5-0.690-300-100F-10RH-70ft-calm-0mph,aim_deg,-0.26395,-0.26395,0.00000
+full-grid,3.5-0.690-300-100F-10RH-70ft-calm-0mph,flight_s,0.28911,0.28911,-0.00000
+full-grid,3.5-0.690-300-100F-10RH-70ft-calm-0mph,fps,198.40484,198.40511,-0.00027
+full-grid,3.5-0.690-300-100F-10RH-70ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,3.5-0.690-300-100F-10RH-70ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,2.5-0.685-270-80F-50RH-20ft-calm-0mph,aim_deg,-4.00529,-4.00529,0.00000
+full-grid,2.5-0.685-270-80F-50RH-20ft-calm-0mph,flight_s,0.08090,0.08090,0.00000
+full-grid,2.5-0.685-270-80F-50RH-20ft-calm-0mph,fps,228.16134,228.16187,-0.00053
+full-grid,2.5-0.685-270-80F-50RH-20ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,2.5-0.685-270-80F-50RH-20ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,4-0.685-280-100F-50RH-110ft-calm-0mph,aim_deg,1.16130,1.16128,0.00002
+full-grid,4-0.685-280-100F-50RH-110ft-calm-0mph,flight_s,0.52558,0.52558,0.00000
+full-grid,4-0.685-280-100F-50RH-110ft-calm-0mph,fps,160.83905,160.84050,-0.00145
+full-grid,4-0.685-280-100F-50RH-110ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,4-0.685-280-100F-50RH-110ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,2.5-0.680-300-40F-90RH-50ft-calm-0mph,aim_deg,-1.01066,-1.01066,0.00000
+full-grid,2.5-0.680-300-40F-90RH-50ft-calm-0mph,flight_s,0.21059,0.21059,0.00000
+full-grid,2.5-0.680-300-40F-90RH-50ft-calm-0mph,fps,191.32640,191.32663,-0.00023
+full-grid,2.5-0.680-300-40F-90RH-50ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,2.5-0.680-300-40F-90RH-50ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,4-0.690-270-40F-90RH-110ft-calm-0mph,aim_deg,1.45132,1.45131,0.00001
+full-grid,4-0.690-270-40F-90RH-110ft-calm-0mph,flight_s,0.57021,0.57021,0.00000
+full-grid,4-0.690-270-40F-90RH-110ft-calm-0mph,fps,142.97009,142.97033,-0.00024
+full-grid,4-0.690-270-40F-90RH-110ft-calm-0mph,up_in,-0.00000,-0.00000,-0.00000
+full-grid,4-0.690-270-40F-90RH-110ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,3-0.690-280-40F-90RH-150ft-calm-0mph,aim_deg,3.93904,3.93903,0.00001
+full-grid,3-0.690-280-40F-90RH-150ft-calm-0mph,flight_s,1.01447,1.01447,-0.00000
+full-grid,3-0.690-280-40F-90RH-150ft-calm-0mph,fps,88.70627,88.70653,-0.00026
+full-grid,3-0.690-280-40F-90RH-150ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,3-0.690-280-40F-90RH-150ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,4-0.685-300-40F-10RH-75ft-calm-0mph,aim_deg,-0.10105,-0.10105,-0.00000
+full-grid,4-0.685-300-40F-10RH-75ft-calm-0mph,flight_s,0.31231,0.31231,0.00000
+full-grid,4-0.685-300-40F-10RH-75ft-calm-0mph,fps,195.38533,195.38536,-0.00003
+full-grid,4-0.685-300-40F-10RH-75ft-calm-0mph,up_in,-0.00000,-0.00000,-0.00000
+full-grid,4-0.685-300-40F-10RH-75ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,3.5-0.690-290-100F-10RH-40ft-calm-0mph,aim_deg,-1.63107,-1.63107,-0.00000
+full-grid,3.5-0.690-290-100F-10RH-40ft-calm-0mph,flight_s,0.15570,0.15570,0.00000
+full-grid,3.5-0.690-290-100F-10RH-40ft-calm-0mph,fps,229.00009,229.00027,-0.00018
+full-grid,3.5-0.690-290-100F-10RH-40ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,3.5-0.690-290-100F-10RH-40ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,2.5-0.680-270-100F-90RH-100ft-calm-0mph,aim_deg,1.44439,1.44434,0.00005
+full-grid,2.5-0.680-270-100F-90RH-100ft-calm-0mph,flight_s,0.56410,0.56409,0.00001
+full-grid,2.5-0.680-270-100F-90RH-100ft-calm-0mph,fps,122.98352,122.98636,-0.00284
+full-grid,2.5-0.680-270-100F-90RH-100ft-calm-0mph,up_in,-0.00000,-0.00000,-0.00000
+full-grid,2.5-0.680-270-100F-90RH-100ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,3-0.690-290-60F-10RH-20ft-calm-0mph,aim_deg,-4.04647,-4.04647,0.00000
+full-grid,3-0.690-290-60F-10RH-20ft-calm-0mph,flight_s,0.07457,0.07457,-0.00000
+full-grid,3-0.690-290-60F-10RH-20ft-calm-0mph,fps,249.91989,249.91994,-0.00005
+full-grid,3-0.690-290-60F-10RH-20ft-calm-0mph,up_in,-0.00000,-0.00000,-0.00000
+full-grid,3-0.690-290-60F-10RH-20ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,2.5-0.685-270-100F-10RH-60ft-calm-0mph,aim_deg,-0.35102,-0.35102,0.00000
+full-grid,2.5-0.685-270-100F-10RH-60ft-calm-0mph,flight_s,0.28678,0.28678,0.00000
+full-grid,2.5-0.685-270-100F-10RH-60ft-calm-0mph,fps,165.59502,165.59528,-0.00026
+full-grid,2.5-0.685-270-100F-10RH-60ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,2.5-0.685-270-100F-10RH-60ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,3.5-0.680-290-80F-90RH-100ft-calm-0mph,aim_deg,0.83301,0.83299,0.00002
+full-grid,3.5-0.680-290-80F-90RH-100ft-calm-0mph,flight_s,0.47011,0.47011,0.00000
+full-grid,3.5-0.680-290-80F-90RH-100ft-calm-0mph,fps,160.89065,160.89302,-0.00237
+full-grid,3.5-0.680-290-80F-90RH-100ft-calm-0mph,up_in,-0.00000,-0.00000,-0.00000
+full-grid,3.5-0.680-290-80F-90RH-100ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,2.5-0.690-300-80F-90RH-90ft-calm-0mph,aim_deg,0.69141,0.69138,0.00003
+full-grid,2.5-0.690-300-80F-90RH-90ft-calm-0mph,flight_s,0.45094,0.45094,0.00000
+full-grid,2.5-0.690-300-80F-90RH-90ft-calm-0mph,fps,139.67422,139.67688,-0.00266
+full-grid,2.5-0.690-300-80F-90RH-90ft-calm-0mph,up_in,-0.00000,-0.00000,-0.00000
+full-grid,2.5-0.690-300-80F-90RH-90ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,3.5-0.690-290-80F-90RH-70ft-calm-0mph,aim_deg,-0.18735,-0.18735,0.00000
+full-grid,3.5-0.690-290-80F-90RH-70ft-calm-0mph,flight_s,0.30090,0.30090,-0.00000
+full-grid,3.5-0.690-290-80F-90RH-70ft-calm-0mph,fps,189.64116,189.64317,-0.00201
+full-grid,3.5-0.690-290-80F-90RH-70ft-calm-0mph,up_in,-0.00000,-0.00000,-0.00000
+full-grid,3.5-0.690-290-80F-90RH-70ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,2.5-0.685-300-40F-50RH-30ft-calm-0mph,aim_deg,-2.49028,-2.49028,-0.00000
+full-grid,2.5-0.685-300-40F-50RH-30ft-calm-0mph,flight_s,0.11521,0.11521,-0.00000
+full-grid,2.5-0.685-300-40F-50RH-30ft-calm-0mph,fps,228.03924,228.03933,-0.00009
+full-grid,2.5-0.685-300-40F-50RH-30ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,2.5-0.685-300-40F-50RH-30ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,3-0.690-300-60F-10RH-90ft-calm-0mph,aim_deg,0.56428,0.56428,0.00000
+full-grid,3-0.690-300-60F-10RH-90ft-calm-0mph,flight_s,0.42742,0.42742,0.00000
+full-grid,3-0.690-300-60F-10RH-90ft-calm-0mph,fps,153.65746,153.65758,-0.00012
+full-grid,3-0.690-300-60F-10RH-90ft-calm-0mph,up_in,-0.00000,-0.00000,-0.00000
+full-grid,3-0.690-300-60F-10RH-90ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,3-0.690-290-40F-90RH-90ft-calm-0mph,aim_deg,0.70550,0.70550,0.00000
+full-grid,3-0.690-290-40F-90RH-90ft-calm-0mph,flight_s,0.44845,0.44845,0.00000
+full-grid,3-0.690-290-40F-90RH-90ft-calm-0mph,fps,144.85072,144.85099,-0.00027
+full-grid,3-0.690-290-40F-90RH-90ft-calm-0mph,up_in,-0.00000,-0.00000,-0.00000
+full-grid,3-0.690-290-40F-90RH-90ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,2.5-0.685-280-100F-50RH-125ft-calm-0mph,aim_deg,2.57572,2.57567,0.00005
+full-grid,2.5-0.685-280-100F-50RH-125ft-calm-0mph,flight_s,0.77297,0.77296,0.00001
+full-grid,2.5-0.685-280-100F-50RH-125ft-calm-0mph,fps,102.43041,102.43207,-0.00166
+full-grid,2.5-0.685-280-100F-50RH-125ft-calm-0mph,up_in,-0.00000,-0.00000,-0.00000
+full-grid,2.5-0.685-280-100F-50RH-125ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,4-0.690-290-60F-10RH-110ft-calm-0mph,aim_deg,1.11724,1.11724,-0.00000
+full-grid,4-0.690-290-60F-10RH-110ft-calm-0mph,flight_s,0.52405,0.52405,-0.00000
+full-grid,4-0.690-290-60F-10RH-110ft-calm-0mph,fps,157.09844,157.09856,-0.00012
+full-grid,4-0.690-290-60F-10RH-110ft-calm-0mph,up_in,-0.00000,-0.00000,-0.00000
+full-grid,4-0.690-290-60F-10RH-110ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,2.5-0.680-270-80F-90RH-75ft-1:00-10mph,aim_deg,0.35370,0.35369,0.00001
+full-grid,2.5-0.680-270-80F-90RH-75ft-1:00-10mph,flight_s,0.40193,0.40192,0.00001
+full-grid,2.5-0.680-270-80F-90RH-75ft-1:00-10mph,fps,133.35048,133.35294,-0.00246
+full-grid,2.5-0.680-270-80F-90RH-75ft-1:00-10mph,up_in,-1.71159,-1.71151,-0.00008
+full-grid,2.5-0.680-270-80F-90RH-75ft-1:00-10mph,right_in,-10.43368,-10.43334,-0.00034
+full-grid,3.5-0.685-270-60F-10RH-150ft-calm-0mph,aim_deg,3.39625,3.39625,0.00000
+full-grid,3.5-0.685-270-60F-10RH-150ft-calm-0mph,flight_s,0.92618,0.92618,-0.00000
+full-grid,3.5-0.685-270-60F-10RH-150ft-calm-0mph,fps,105.70456,105.70469,-0.00013
+full-grid,3.5-0.685-270-60F-10RH-150ft-calm-0mph,up_in,-0.00000,0.00000,-0.00000
+full-grid,3.5-0.685-270-60F-10RH-150ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,2.5-0.680-280-80F-10RH-40ft-1:30-5mph,aim_deg,-1.55252,-1.55252,0.00000
+full-grid,2.5-0.680-280-80F-10RH-40ft-1:30-5mph,flight_s,0.17098,0.17098,0.00000
+full-grid,2.5-0.680-280-80F-10RH-40ft-1:30-5mph,fps,197.60450,197.60469,-0.00019
+full-grid,2.5-0.680-280-80F-10RH-40ft-1:30-5mph,up_in,-0.11024,-0.11024,0.00000
+full-grid,2.5-0.680-280-80F-10RH-40ft-1:30-5mph,right_in,-1.71522,-1.71522,-0.00000
+full-grid,2.5-0.680-290-100F-10RH-60ft-7:00-10mph,aim_deg,-0.50019,-0.50019,0.00000
+full-grid,2.5-0.680-290-100F-10RH-60ft-7:00-10mph,flight_s,0.25920,0.25920,-0.00000
+full-grid,2.5-0.680-290-100F-10RH-60ft-7:00-10mph,fps,188.53684,188.53710,-0.00026
+full-grid,2.5-0.680-290-100F-10RH-60ft-7:00-10mph,up_in,0.57423,0.57423,0.00000
+full-grid,2.5-0.680-290-100F-10RH-60ft-7:00-10mph,right_in,4.81258,4.81257,0.00001
+full-grid,2.5-0.680-280-100F-50RH-100ft-10:30-5mph,aim_deg,1.29706,1.29703,0.00003
+full-grid,2.5-0.680-280-100F-50RH-100ft-10:30-5mph,flight_s,0.55928,0.55927,0.00001
+full-grid,2.5-0.680-280-100F-50RH-100ft-10:30-5mph,fps,120.78120,120.78289,-0.00169
+full-grid,2.5-0.680-280-100F-50RH-100ft-10:30-5mph,up_in,-1.58805,-1.58799,-0.00006
+full-grid,2.5-0.680-280-100F-50RH-100ft-10:30-5mph,right_in,12.34367,12.34340,0.00027
+full-grid,3-0.685-270-60F-50RH-150ft-calm-0mph,aim_deg,4.00683,4.00680,0.00003
+full-grid,3-0.685-270-60F-50RH-150ft-calm-0mph,flight_s,1.01460,1.01459,0.00001
+full-grid,3-0.685-270-60F-50RH-150ft-calm-0mph,fps,90.89482,90.89542,-0.00060
+full-grid,3-0.685-270-60F-50RH-150ft-calm-0mph,up_in,-0.00000,-0.00000,-0.00000
+full-grid,3-0.685-270-60F-50RH-150ft-calm-0mph,right_in,0.00000,0.00000,0.00000
+full-grid,2.5-0.685-270-80F-10RH-30ft-8:00-10mph,aim_deg,-2.40976,-2.40976,-0.00000
+full-grid,2.5-0.685-270-80F-10RH-30ft-8:00-10mph,flight_s,0.12570,0.12570,-0.00000
+full-grid,2.5-0.685-270-80F-10RH-30ft-8:00-10mph,fps,212.67886,212.67899,-0.00013
+full-grid,2.5-0.685-270-80F-10RH-30ft-8:00-10mph,up_in,0.09123,0.09123,0.00000
+full-grid,2.5-0.685-270-80F-10RH-30ft-8:00-10mph,right_in,2.26984,2.26983,0.00001
+full-grid,2.5-0.680-300-60F-50RH-80ft-4:00-10mph,aim_deg,0.30125,0.30124,0.00001
+full-grid,2.5-0.680-300-60F-50RH-80ft-4:00-10mph,flight_s,0.37582,0.37582,0.00000
+full-grid,2.5-0.680-300-60F-50RH-80ft-4:00-10mph,fps,157.47434,157.47495,-0.00061
+full-grid,2.5-0.680-300-60F-50RH-80ft-4:00-10mph,up_in,0.84974,0.84973,0.00001
+full-grid,2.5-0.680-300-60F-50RH-80ft-4:00-10mph,right_in,-17.05391,-17.05378,-0.00013
+full-grid,2.5-0.680-280-80F-50RH-125ft-2:00-10mph,aim_deg,2.66168,2.66163,0.00005
+full-grid,2.5-0.680-280-80F-50RH-125ft-2:00-10mph,flight_s,0.82767,0.82766,0.00001
+full-grid,2.5-0.680-280-80F-50RH-125ft-2:00-10mph,fps,90.37592,90.37739,-0.00147
+full-grid,2.5-0.680-280-80F-50RH-125ft-2:00-10mph,up_in,-6.83096,-6.83070,-0.00026
+full-grid,2.5-0.680-280-80F-50RH-125ft-2:00-10mph,right_in,-56.55213,-56.55095,-0.00118
+full-grid,2.5-0.690-270-60F-50RH-20ft-7:00-10mph,aim_deg,-4.00334,-4.00334,-0.00000
+full-grid,2.5-0.690-270-60F-50RH-20ft-7:00-10mph,flight_s,0.08059,0.08059,-0.00000
+full-grid,2.5-0.690-270-60F-50RH-20ft-7:00-10mph,fps,229.99774,229.99797,-0.00023
+full-grid,2.5-0.690-270-60F-50RH-20ft-7:00-10mph,up_in,0.08864,0.08864,-0.00000
+full-grid,2.5-0.690-270-60F-50RH-20ft-7:00-10mph,right_in,0.58493,0.58493,0.00000
+full-grid,2.5-0.685-290-80F-90RH-100ft-5:00-10mph,aim_deg,1.22540,1.22536,0.00004
+full-grid,2.5-0.685-290-80F-90RH-100ft-5:00-10mph,flight_s,0.51222,0.51221,0.00001
+full-grid,2.5-0.685-290-80F-90RH-100ft-5:00-10mph,fps,139.50625,139.50865,-0.00240
+full-grid,2.5-0.685-290-80F-90RH-100ft-5:00-10mph,up_in,3.26099,3.26082,0.00017
+full-grid,2.5-0.685-290-80F-90RH-100ft-5:00-10mph,right_in,-15.39801,-15.39754,-0.00047
+full-grid,2.5-0.690-290-100F-50RH-20ft-10:30-5mph,aim_deg,-4.04388,-4.04388,0.00000
+full-grid,2.5-0.690-290-100F-50RH-20ft-10:30-5mph,flight_s,0.07540,0.07540,-0.00000
+full-grid,2.5-0.690-290-100F-50RH-20ft-10:30-5mph,fps,244.57702,244.57770,-0.00068
+full-grid,2.5-0.690-290-100F-50RH-20ft-10:30-5mph,up_in,-0.03270,-0.03270,0.00000
+full-grid,2.5-0.690-290-100F-50RH-20ft-10:30-5mph,right_in,0.38253,0.38253,0.00000
+full-grid,2.5-0.690-270-80F-50RH-110ft-1:30-5mph,aim_deg,2.11711,2.11707,0.00004
+full-grid,2.5-0.690-270-80F-50RH-110ft-1:30-5mph,flight_s,0.69889,0.69889,0.00000
+full-grid,2.5-0.690-270-80F-50RH-110ft-1:30-5mph,fps,99.44308,99.44449,-0.00141
+full-grid,2.5-0.690-270-80F-50RH-110ft-1:30-5mph,up_in,-3.10858,-3.10847,-0.00011
+full-grid,2.5-0.690-270-80F-50RH-110ft-1:30-5mph,right_in,-17.77891,-17.77856,-0.00035
+full-grid,2.5-0.685-270-80F-90RH-90ft-11:00-10mph,aim_deg,1.05893,1.05889,0.00004
+full-grid,2.5-0.685-270-80F-90RH-90ft-11:00-10mph,flight_s,0.52760,0.52760,0.00000
+full-grid,2.5-0.685-270-80F-90RH-90ft-11:00-10mph,fps,113.30194,113.30456,-0.00262
+full-grid,2.5-0.685-270-80F-90RH-90ft-11:00-10mph,up_in,-3.47163,-3.47143,-0.00020
+full-grid,2.5-0.685-270-80F-90RH-90ft-11:00-10mph,right_in,16.32281,16.32224,0.00057
+full-grid,2.5-0.690-290-40F-10RH-125ft-4:00-5mph,aim_deg,2.81956,2.81956,0.00000
+full-grid,2.5-0.690-290-40F-10RH-125ft-4:00-5mph,flight_s,0.79479,0.79479,0.00000
+full-grid,2.5-0.690-290-40F-10RH-125ft-4:00-5mph,fps,96.26571,96.26574,-0.00003
+full-grid,2.5-0.690-290-40F-10RH-125ft-4:00-5mph,up_in,3.43812,3.43811,0.00001
+full-grid,2.5-0.690-290-40F-10RH-125ft-4:00-5mph,right_in,-28.03712,-28.03711,-0.00001
+full-grid,3-0.680-270-100F-10RH-60ft-1:30-5mph,aim_deg,-0.42165,-0.42165,0.00000
+full-grid,3-0.680-270-100F-10RH-60ft-1:30-5mph,flight_s,0.27628,0.27628,-0.00000
+full-grid,3-0.680-270-100F-10RH-60ft-1:30-5mph,fps,177.25722,177.25747,-0.00025
+full-grid,3-0.680-270-100F-10RH-60ft-1:30-5mph,up_in,-0.23584,-0.23584,-0.00000
+full-grid,3-0.680-270-100F-10RH-60ft-1:30-5mph,right_in,-3.29998,-3.29996,-0.00002
+full-grid,3-0.680-270-60F-10RH-110ft-4:30-5mph,aim_deg,1.76863,1.76863,-0.00000
+full-grid,3-0.680-270-60F-10RH-110ft-4:30-5mph,flight_s,0.60914,0.60914,0.00000
+full-grid,3-0.680-270-60F-10RH-110ft-4:30-5mph,fps,127.75187,127.75198,-0.00011
+full-grid,3-0.680-270-60F-10RH-110ft-4:30-5mph,up_in,1.84745,1.84744,0.00001
+full-grid,3-0.680-270-60F-10RH-110ft-4:30-5mph,right_in,-12.78674,-12.78672,-0.00002
+full-grid,3-0.680-280-100F-10RH-60ft-7:30-5mph,aim_deg,-0.49253,-0.49253,-0.00000
+full-grid,3-0.680-280-100F-10RH-60ft-7:30-5mph,flight_s,0.26148,0.26148,-0.00000
+full-grid,3-0.680-280-100F-10RH-60ft-7:30-5mph,fps,190.79891,190.79914,-0.00023
+full-grid,3-0.680-280-100F-10RH-60ft-7:30-5mph,up_in,0.20363,0.20362,0.00001
+full-grid,3-0.680-280-100F-10RH-60ft-7:30-5mph,right_in,2.99133,2.99132,0.00001
+full-grid,3-0.685-280-100F-50RH-20ft-6:00-5mph,aim_deg,-4.03141,-4.03141,-0.00000
+full-grid,3-0.685-280-100F-50RH-20ft-6:00-5mph,flight_s,0.07638,0.07638,0.00000
+full-grid,3-0.685-280-100F-50RH-20ft-6:00-5mph,fps,246.59958,246.60009,-0.00051
+full-grid,3-0.685-280-100F-50RH-20ft-6:00-5mph,up_in,0.03717,0.03717,0.00000
+full-grid,3-0.685-280-100F-50RH-20ft-6:00-5mph,right_in,-0.00000,-0.00000,-0.00000
+full-grid,3-0.685-290-40F-50RH-40ft-11:00-5mph,aim_deg,-1.60465,-1.60465,0.00000
+full-grid,3-0.685-290-40F-50RH-40ft-11:00-5mph,flight_s,0.16266,0.16266,0.00000
+full-grid,3-0.685-290-40F-50RH-40ft-11:00-5mph,fps,210.47429,210.47439,-0.00010
+full-grid,3-0.685-290-40F-50RH-40ft-11:00-5mph,up_in,-0.11338,-0.11338,0.00000
+full-grid,3-0.685-290-40F-50RH-40ft-11:00-5mph,right_in,1.06254,1.06254,-0.00000
+full-grid,3-0.685-290-60F-10RH-50ft-2:00-5mph,aim_deg,-1.00767,-1.00767,0.00000
+full-grid,3-0.685-290-60F-10RH-50ft-2:00-5mph,flight_s,0.20956,0.20956,-0.00000
+full-grid,3-0.685-290-60F-10RH-50ft-2:00-5mph,fps,198.76230,198.76239,-0.00009
+full-grid,3-0.685-290-60F-10RH-50ft-2:00-5mph,up_in,-0.10080,-0.10080,-0.00000
+full-grid,3-0.685-290-60F-10RH-50ft-2:00-5mph,right_in,-2.79346,-2.79346,0.00000
+full-grid,3-0.685-290-40F-50RH-75ft-7:00-10mph,aim_deg,0.10455,0.10455,0.00000
+full-grid,3-0.685-290-40F-50RH-75ft-7:00-10mph,flight_s,0.33803,0.33803,0.00000
+full-grid,3-0.685-290-40F-50RH-75ft-7:00-10mph,fps,174.55689,174.55702,-0.00013
+full-grid,3-0.685-290-40F-50RH-75ft-7:00-10mph,up_in,1.01560,1.01559,0.00001
+full-grid,3-0.685-290-40F-50RH-75ft-7:00-10mph,right_in,7.30840,7.30838,0.00002
+full-grid,3-0.680-270-80F-90RH-150ft-11:00-10mph,aim_deg,3.73596,3.73586,0.00010
+full-grid,3-0.680-270-80F-90RH-150ft-11:00-10mph,flight_s,1.07542,1.07540,0.00002
+full-grid,3-0.680-270-80F-90RH-150ft-11:00-10mph,fps,80.36572,80.36836,-0.00264
+full-grid,3-0.680-270-80F-90RH-150ft-11:00-10mph,up_in,-20.24138,-20.23985,-0.00153
+full-grid,3-0.680-270-80F-90RH-150ft-11:00-10mph,right_in,43.58881,43.58704,0.00177
+full-grid,3-0.690-290-80F-90RH-75ft-11:00-10mph,aim_deg,0.06518,0.06517,0.00001
+full-grid,3-0.690-290-80F-90RH-75ft-11:00-10mph,flight_s,0.35276,0.35276,0.00000
+full-grid,3-0.690-290-80F-90RH-75ft-11:00-10mph,fps,159.75120,159.75367,-0.00247
+full-grid,3-0.690-290-80F-90RH-75ft-11:00-10mph,up_in,-1.07534,-1.07530,-0.00004
+full-grid,3-0.690-290-80F-90RH-75ft-11:00-10mph,right_in,7.93665,7.93640,0.00025
+full-grid,3-0.685-290-100F-90RH-90ft-1:30-10mph,aim_deg,0.58037,0.58035,0.00002
+full-grid,3-0.685-290-100F-90RH-90ft-1:30-10mph,flight_s,0.43884,0.43883,0.00001
+full-grid,3-0.685-290-100F-90RH-90ft-1:30-10mph,fps,149.73371,149.73673,-0.00302
+full-grid,3-0.685-290-100F-90RH-90ft-1:30-10mph,up_in,-1.43066,-1.43059,-0.00007
+full-grid,3-0.685-290-100F-90RH-90ft-1:30-10mph,right_in,-15.43671,-15.43613,-0.00058
+full-grid,3-0.680-290-100F-10RH-125ft-6:00-5mph,aim_deg,1.91834,1.91833,0.00001
+full-grid,3-0.680-290-100F-10RH-125ft-6:00-5mph,flight_s,0.65417,0.65417,-0.00000
+full-grid,3-0.680-290-100F-10RH-125ft-6:00-5mph,fps,133.87777,133.87809,-0.00032
+full-grid,3-0.680-290-100F-10RH-125ft-6:00-5mph,up_in,2.96920,2.96918,0.00002
+full-grid,3-0.680-290-100F-10RH-125ft-6:00-5mph,right_in,-0.00000,-0.00000,-0.00000
+full-grid,3-0.690-290-100F-90RH-110ft-3:00-10mph,aim_deg,1.33384,1.33380,0.00004
+full-grid,3-0.690-290-100F-90RH-110ft-3:00-10mph,flight_s,0.56373,0.56372,0.00001
+full-grid,3-0.690-290-100F-90RH-110ft-3:00-10mph,fps,138.09319,138.09619,-0.00300
+full-grid,3-0.690-290-100F-90RH-110ft-3:00-10mph,up_in,-0.03928,-0.03927,-0.00001
+full-grid,3-0.690-290-100F-90RH-110ft-3:00-10mph,right_in,-32.43973,-32.43850,-0.00123
+full-grid,3-0.690-300-40F-10RH-100ft-11:00-5mph,aim_deg,0.98397,0.98397,-0.00000
+full-grid,3-0.690-300-40F-10RH-100ft-11:00-5mph,flight_s,0.51674,0.51674,-0.00000
+full-grid,3-0.690-300-40F-10RH-100ft-11:00-5mph,fps,131.53622,131.53625,-0.00003
+full-grid,3-0.690-300-40F-10RH-100ft-11:00-5mph,up_in,-1.52289,-1.52289,-0.00000
+full-grid,3-0.690-300-40F-10RH-100ft-11:00-5mph,right_in,7.90030,7.90030,0.00000
+full-grid,3.5-0.680-270-40F-90RH-75ft-1:00-5mph,aim_deg,0.19807,0.19807,-0.00000
+full-grid,3.5-0.680-270-40F-90RH-75ft-1:00-5mph,flight_s,0.36246,0.36246,0.00000
+full-grid,3.5-0.680-270-40F-90RH-75ft-1:00-5mph,fps,161.89280,161.89302,-0.00022
+full-grid,3.5-0.680-270-40F-90RH-75ft-1:00-5mph,up_in,-0.52527,-0.52526,-0.00001
+full-grid,3.5-0.680-270-40F-90RH-75ft-1:00-5mph,right_in,-3.64036,-3.64035,-0.00001
+full-grid,3.5-0.680-270-60F-50RH-40ft-1:00-10mph,aim_deg,-1.54713,-1.54713,0.00000
+full-grid,3.5-0.680-270-60F-50RH-40ft-1:00-10mph,flight_s,0.17049,0.17049,-0.00000
+full-grid,3.5-0.680-270-60F-50RH-40ft-1:00-10mph,fps,205.24161,205.24197,-0.00036
+full-grid,3.5-0.680-270-60F-50RH-40ft-1:00-10mph,up_in,-0.20604,-0.20604,0.00000
+full-grid,3.5-0.680-270-60F-50RH-40ft-1:00-10mph,right_in,-1.87305,-1.87304,-0.00001
+full-grid,3.5-0.680-270-80F-10RH-60ft-1:00-10mph,aim_deg,-0.45489,-0.45489,0.00000
+full-grid,3.5-0.680-270-80F-10RH-60ft-1:00-10mph,flight_s,0.27298,0.27298,-0.00000
+full-grid,3.5-0.680-270-80F-10RH-60ft-1:00-10mph,fps,181.04060,181.04080,-0.00020
+full-grid,3.5-0.680-270-80F-10RH-60ft-1:00-10mph,up_in,-0.50991,-0.50991,0.00000
+full-grid,3.5-0.680-270-80F-10RH-60ft-1:00-10mph,right_in,-4.26500,-4.26499,-0.00001
+full-grid,3-0.690-290-100F-90RH-150ft-7:30-10mph,aim_deg,3.09617,3.09607,0.00010
+full-grid,3-0.690-290-100F-90RH-150ft-7:30-10mph,flight_s,0.84777,0.84775,0.00002
+full-grid,3-0.690-290-100F-90RH-150ft-7:30-10mph,fps,118.38936,118.39227,-0.00291
+full-grid,3-0.690-290-100F-90RH-150ft-7:30-10mph,up_in,8.81239,8.81176,0.00063
+full-grid,3-0.690-290-100F-90RH-150ft-7:30-10mph,right_in,42.56440,42.56277,0.00163
+full-grid,3.5-0.680-270-80F-50RH-80ft-1:00-5mph,aim_deg,0.35069,0.35068,0.00001
+full-grid,3.5-0.680-270-80F-50RH-80ft-1:00-5mph,flight_s,0.38490,0.38490,-0.00000
+full-grid,3.5-0.680-270-80F-50RH-80ft-1:00-5mph,fps,163.25690,163.25805,-0.00115
+full-grid,3.5-0.680-270-80F-50RH-80ft-1:00-5mph,up_in,-0.56528,-0.56527,-0.00001
+full-grid,3.5-0.680-270-80F-50RH-80ft-1:00-5mph,right_in,-3.80859,-3.80853,-0.00006
+full-grid,3.5-0.680-290-40F-10RH-80ft-6:00-5mph,aim_deg,0.20142,0.20142,0.00000
+full-grid,3.5-0.680-290-40F-10RH-80ft-6:00-5mph,flight_s,0.35514,0.35514,-0.00000
+full-grid,3.5-0.680-290-40F-10RH-80ft-6:00-5mph,fps,179.06711,179.06713,-0.00002
+full-grid,3.5-0.680-290-40F-10RH-80ft-6:00-5mph,up_in,0.56879,0.56879,0.00000
+full-grid,3.5-0.680-290-40F-10RH-80ft-6:00-5mph,right_in,-0.00000,-0.00000,-0.00000
+full-grid,3.5-0.680-290-60F-50RH-75ft-11:00-5mph,aim_deg,0.00216,0.00216,0.00000
+full-grid,3.5-0.680-290-60F-50RH-75ft-11:00-5mph,flight_s,0.33347,0.33347,0.00000
+full-grid,3.5-0.680-290-60F-50RH-75ft-11:00-5mph,fps,177.76347,177.76402,-0.00055
+full-grid,3.5-0.680-290-60F-50RH-75ft-11:00-5mph,up_in,-0.41155,-0.41155,0.00000
+full-grid,3.5-0.680-290-60F-50RH-75ft-11:00-5mph,right_in,3.22289,3.22287,0.00002
+full-grid,3.5-0.685-270-40F-10RH-50ft-7:00-5mph,aim_deg,-0.92249,-0.92249,0.00000
+full-grid,3.5-0.685-270-40F-10RH-50ft-7:00-5mph,flight_s,0.21719,0.21719,0.00000
+full-grid,3.5-0.685-270-40F-10RH-50ft-7:00-5mph,fps,198.27205,198.27207,-0.00002
+full-grid,3.5-0.685-270-40F-10RH-50ft-7:00-5mph,up_in,0.16442,0.16442,-0.00000
+full-grid,3.5-0.685-270-40F-10RH-50ft-7:00-5mph,right_in,1.44111,1.44111,0.00000
+full-grid,3-0.690-300-40F-10RH-150ft-8:00-10mph,aim_deg,3.36352,3.36352,-0.00000
+full-grid,3-0.690-300-40F-10RH-150ft-8:00-10mph,flight_s,0.90137,0.90137,-0.00000
+full-grid,3-0.690-300-40F-10RH-150ft-8:00-10mph,fps,104.44217,104.44220,-0.00003
+full-grid,3-0.690-300-40F-10RH-150ft-8:00-10mph,up_in,8.31503,8.31503,0.00000
+full-grid,3-0.690-300-40F-10RH-150ft-8:00-10mph,right_in,62.57721,62.57719,0.00002
+full-grid,3.5-0.680-290-60F-50RH-100ft-7:00-10mph,aim_deg,0.87183,0.87183,0.00000
+full-grid,3.5-0.680-290-60F-50RH-100ft-7:00-10mph,flight_s,0.46084,0.46083,0.00001
+full-grid,3.5-0.680-290-60F-50RH-100ft-7:00-10mph,fps,167.79779,167.79834,-0.00055
+full-grid,3.5-0.680-290-60F-50RH-100ft-7:00-10mph,up_in,1.83695,1.83693,0.00002
+full-grid,3.5-0.680-290-60F-50RH-100ft-7:00-10mph,right_in,10.67266,10.67258,0.00008
+full-grid,3.5-0.685-290-40F-10RH-40ft-2:00-5mph,aim_deg,-1.62158,-1.62158,0.00000
+full-grid,3.5-0.685-290-40F-10RH-40ft-2:00-5mph,flight_s,0.15836,0.15836,0.00000
+full-grid,3.5-0.685-290-40F-10RH-40ft-2:00-5mph,fps,221.60250,221.60252,-0.00002
+full-grid,3.5-0.685-290-40F-10RH-40ft-2:00-5mph,up_in,-0.05381,-0.05381,-0.00000
+full-grid,3.5-0.685-290-40F-10RH-40ft-2:00-5mph,right_in,-1.53361,-1.53361,0.00000
+full-grid,3.5-0.685-270-100F-90RH-150ft-6:00-10mph,aim_deg,3.10238,3.10230,0.00008
+full-grid,3.5-0.685-270-100F-90RH-150ft-6:00-10mph,flight_s,0.82376,0.82375,0.00001
+full-grid,3.5-0.685-270-100F-90RH-150ft-6:00-10mph,fps,131.02437,131.02697,-0.00260
+full-grid,3.5-0.685-270-100F-90RH-150ft-6:00-10mph,up_in,9.94985,9.94923,0.00062
+full-grid,3.5-0.685-270-100F-90RH-150ft-6:00-10mph,right_in,-0.00000,-0.00000,-0.00000
+full-grid,3.5-0.685-270-40F-50RH-150ft-5:00-10mph,aim_deg,3.53176,3.53175,0.00001
+full-grid,3.5-0.685-270-40F-50RH-150ft-5:00-10mph,flight_s,0.88118,0.88118,0.00000
+full-grid,3.5-0.685-270-40F-50RH-150ft-5:00-10mph,fps,116.95601,116.95614,-0.00013
+full-grid,3.5-0.685-270-40F-50RH-150ft-5:00-10mph,up_in,11.83592,11.83588,0.00004
+full-grid,3.5-0.685-270-40F-50RH-150ft-5:00-10mph,right_in,-29.97518,-29.97512,-0.00006
+full-grid,3.5-0.690-300-80F-90RH-50ft-4:30-10mph,aim_deg,-1.08471,-1.08471,0.00000
+full-grid,3.5-0.690-300-80F-90RH-50ft-4:30-10mph,flight_s,0.19253,0.19253,0.00000
+full-grid,3.5-0.690-300-80F-90RH-50ft-4:30-10mph,fps,226.78829,226.78986,-0.00157
+full-grid,3.5-0.690-300-80F-90RH-50ft-4:30-10mph,up_in,0.19402,0.19401,0.00001
+full-grid,3.5-0.690-300-80F-90RH-50ft-4:30-10mph,right_in,-3.33031,-3.33022,-0.00009
+full-grid,3.5-0.690-290-80F-90RH-125ft-8:00-5mph,aim_deg,1.74847,1.74843,0.00004
+full-grid,3.5-0.690-290-80F-90RH-125ft-8:00-5mph,flight_s,0.63699,0.63698,0.00001
+full-grid,3.5-0.690-290-80F-90RH-125ft-8:00-5mph,fps,139.79937,139.80187,-0.00250
+full-grid,3.5-0.690-290-80F-90RH-125ft-8:00-5mph,up_in,1.24229,1.24223,0.00006
+full-grid,3.5-0.690-290-80F-90RH-125ft-8:00-5mph,right_in,15.88155,15.88105,0.00050
+full-grid,3.5-0.690-280-80F-90RH-150ft-11:00-10mph,aim_deg,3.01174,3.01166,0.00008
+full-grid,3.5-0.690-280-80F-90RH-150ft-11:00-10mph,flight_s,0.94459,0.94458,0.00001
+full-grid,3.5-0.690-280-80F-90RH-150ft-11:00-10mph,fps,97.58025,97.58301,-0.00276
+full-grid,3.5-0.690-280-80F-90RH-150ft-11:00-10mph,up_in,-12.62878,-12.62794,-0.00084
+full-grid,3.5-0.690-280-80F-90RH-150ft-11:00-10mph,right_in,34.35559,34.35430,0.00129
+full-grid,4-0.680-290-60F-50RH-20ft-4:30-5mph,aim_deg,-4.05327,-4.05327,0.00000
+full-grid,4-0.680-290-60F-50RH-20ft-4:30-5mph,flight_s,0.07288,0.07288,0.00000
+full-grid,4-0.680-290-60F-50RH-20ft-4:30-5mph,fps,261.38611,261.38628,-0.00017
+full-grid,4-0.680-290-60F-50RH-20ft-4:30-5mph,up_in,0.02016,0.02016,-0.00000
+full-grid,4-0.680-290-60F-50RH-20ft-4:30-5mph,right_in,-0.23724,-0.23724,0.00000
+full-grid,4-0.685-270-60F-90RH-40ft-1:00-5mph,aim_deg,-1.55925,-1.55925,0.00000
+full-grid,4-0.685-270-60F-90RH-40ft-1:00-5mph,flight_s,0.16668,0.16668,0.00000
+full-grid,4-0.685-270-60F-90RH-40ft-1:00-5mph,fps,214.49129,214.49186,-0.00057
+full-grid,4-0.685-270-60F-90RH-40ft-1:00-5mph,up_in,-0.08652,-0.08652,-0.00000
+full-grid,4-0.685-270-60F-90RH-40ft-1:00-5mph,right_in,-0.79431,-0.79430,-0.00001
+full-grid,4-0.680-280-60F-90RH-75ft-2:00-10mph,aim_deg,0.03099,0.03099,0.00000
+full-grid,4-0.680-280-60F-90RH-75ft-2:00-10mph,flight_s,0.33475,0.33475,-0.00000
+full-grid,4-0.680-280-60F-90RH-75ft-2:00-10mph,fps,181.98552,181.98641,-0.00089
+full-grid,4-0.680-280-60F-90RH-75ft-2:00-10mph,up_in,-0.42939,-0.42938,-0.00001
+full-grid,4-0.680-280-60F-90RH-75ft-2:00-10mph,right_in,-9.93501,-9.93488,-0.00013
+full-grid,4-0.685-280-60F-10RH-30ft-9:00-10mph,aim_deg,-2.46751,-2.46751,0.00000
+full-grid,4-0.685-280-60F-10RH-30ft-9:00-10mph,flight_s,0.11663,0.11663,0.00000
+full-grid,4-0.685-280-60F-10RH-30ft-9:00-10mph,fps,237.44578,237.44582,-0.00004
+full-grid,4-0.685-280-60F-10RH-30ft-9:00-10mph,up_in,-0.00040,-0.00040,0.00000
+full-grid,4-0.685-280-60F-10RH-30ft-9:00-10mph,right_in,1.65289,1.65289,0.00000
+full-grid,4-0.690-270-80F-50RH-40ft-7:30-10mph,aim_deg,-1.56142,-1.56142,0.00000
+full-grid,4-0.690-270-80F-50RH-40ft-7:30-10mph,flight_s,0.16381,0.16381,-0.00000
+full-grid,4-0.690-270-80F-50RH-40ft-7:30-10mph,fps,222.02694,222.02753,-0.00059
+full-grid,4-0.690-270-80F-50RH-40ft-7:30-10mph,up_in,0.12730,0.12730,0.00000
+full-grid,4-0.690-270-80F-50RH-40ft-7:30-10mph,right_in,2.01967,2.01964,0.00003
+full-grid,4-0.680-280-60F-50RH-150ft-7:00-10mph,aim_deg,2.70855,2.70854,0.00001
+full-grid,4-0.680-280-60F-50RH-150ft-7:00-10mph,flight_s,0.78491,0.78491,0.00000
+full-grid,4-0.680-280-60F-50RH-150ft-7:00-10mph,fps,138.31463,138.31520,-0.00057
+full-grid,4-0.680-280-60F-50RH-150ft-7:00-10mph,up_in,7.05244,7.05235,0.00009
+full-grid,4-0.680-280-60F-50RH-150ft-7:00-10mph,right_in,22.91750,22.91733,0.00017
+full-grid,4-0.690-280-100F-50RH-50ft-12:00-10mph,aim_deg,-1.01588,-1.01588,0.00000
+full-grid,4-0.690-280-100F-50RH-50ft-12:00-10mph,flight_s,0.20687,0.20687,0.00000
+full-grid,4-0.690-280-100F-50RH-50ft-12:00-10mph,fps,209.99749,209.99849,-0.00100
+full-grid,4-0.690-280-100F-50RH-50ft-12:00-10mph,up_in,-0.28539,-0.28539,-0.00000
+full-grid,4-0.690-280-100F-50RH-50ft-12:00-10mph,right_in,0.00000,0.00000,0.00000
+full-grid,4-0.690-270-100F-50RH-100ft-1:30-5mph,aim_deg,0.97576,0.97574,0.00002
+full-grid,4-0.690-270-100F-50RH-100ft-1:30-5mph,flight_s,0.49041,0.49041,-0.00000
+full-grid,4-0.690-270-100F-50RH-100ft-1:30-5mph,fps,157.71830,157.71969,-0.00139
+full-grid,4-0.690-270-100F-50RH-100ft-1:30-5mph,up_in,-0.75139,-0.75136,-0.00003
+full-grid,4-0.690-270-100F-50RH-100ft-1:30-5mph,right_in,-7.32534,-7.32519,-0.00015
+full-grid,4-0.685-270-60F-90RH-110ft-10:00-10mph,aim_deg,1.38796,1.38795,0.00001
+full-grid,4-0.685-270-60F-90RH-110ft-10:00-10mph,flight_s,0.57261,0.57261,0.00000
+full-grid,4-0.685-270-60F-90RH-110ft-10:00-10mph,fps,141.37572,141.37678,-0.00106
+full-grid,4-0.685-270-60F-90RH-110ft-10:00-10mph,up_in,-1.72567,-1.72563,-0.00004
+full-grid,4-0.685-270-60F-90RH-110ft-10:00-10mph,right_in,24.49695,24.49661,0.00034
+full-grid,4-0.690-300-40F-10RH-60ft-2:00-5mph,aim_deg,-0.64604,-0.64604,0.00000
+full-grid,4-0.690-300-40F-10RH-60ft-2:00-5mph,flight_s,0.24058,0.24058,0.00000
+full-grid,4-0.690-300-40F-10RH-60ft-2:00-5mph,fps,209.63522,209.63524,-0.00002
+full-grid,4-0.690-300-40F-10RH-60ft-2:00-5mph,up_in,-0.10710,-0.10710,0.00000
+full-grid,4-0.690-300-40F-10RH-60ft-2:00-5mph,right_in,-3.05466,-3.05466,-0.00000
+full-grid,4-0.690-300-100F-50RH-20ft-10:30-5mph,aim_deg,-4.06959,-4.06959,-0.00000
+full-grid,4-0.690-300-100F-50RH-20ft-10:30-5mph,flight_s,0.07053,0.07053,-0.00000
+full-grid,4-0.690-300-100F-50RH-20ft-10:30-5mph,fps,269.81756,269.81803,-0.00047
+full-grid,4-0.690-300-100F-50RH-20ft-10:30-5mph,up_in,-0.01901,-0.01901,-0.00000
+full-grid,4-0.690-300-100F-50RH-20ft-10:30-5mph,right_in,0.22578,0.22578,0.00000
+full-grid,4-0.690-290-60F-10RH-125ft-8:00-10mph,aim_deg,1.62490,1.62490,-0.00000
+full-grid,4-0.690-290-60F-10RH-125ft-8:00-10mph,flight_s,0.60902,0.60902,-0.00000
+full-grid,4-0.690-290-60F-10RH-125ft-8:00-10mph,fps,151.77272,151.77284,-0.00012
+full-grid,4-0.690-290-60F-10RH-125ft-8:00-10mph,up_in,2.01727,2.01726,0.00001
+full-grid,4-0.690-290-60F-10RH-125ft-8:00-10mph,right_in,27.80515,27.80511,0.00004
+full-grid,4-0.690-300-40F-10RH-100ft-3:00-5mph,aim_deg,0.71019,0.71019,0.00000
+full-grid,4-0.690-300-40F-10RH-100ft-3:00-5mph,flight_s,0.45216,0.45216,-0.00000
+full-grid,4-0.690-300-40F-10RH-100ft-3:00-5mph,fps,167.96953,167.96956,-0.00003
+full-grid,4-0.690-300-40F-10RH-100ft-3:00-5mph,up_in,-0.00459,-0.00459,-0.00000
+full-grid,4-0.690-300-40F-10RH-100ft-3:00-5mph,right_in,-10.45436,-10.45436,-0.00000
+full-grid,4-0.690-280-100F-90RH-150ft-1:30-10mph,aim_deg,2.56966,2.56960,0.00006
+full-grid,4-0.690-280-100F-90RH-150ft-1:30-10mph,flight_s,0.84146,0.84145,0.00001
+full-grid,4-0.690-280-100F-90RH-150ft-1:30-10mph,fps,119.99249,119.99562,-0.00313
+full-grid,4-0.690-280-100F-90RH-150ft-1:30-10mph,up_in,-6.43974,-6.43930,-0.00044
+full-grid,4-0.690-280-100F-90RH-150ft-1:30-10mph,right_in,-36.62517,-36.62369,-0.00148
+extended-table,4 g .685 260 @20 tailwind 5 aimed into this wind,aim_deg,-4.00342,-4.00342,-0.00000
+extended-table,4 g .685 260 @20 tailwind 5 aimed into this wind,flight_s,0.08119,0.08119,-0.00000
+extended-table,4 g .685 260 @20 tailwind 5 aimed into this wind,fps,234.94996,234.94996,-0.00000
+extended-table,4 g .685 260 @20 tailwind 5 aimed into this wind,up_in,-0.00000,0.00000,-0.00000
+extended-table,4 g .685 260 @20 tailwind 5 aimed into this wind,right_in,0.00000,0.00000,0.00000
+extended-table,white 285 @140 tailwind 10 aimed into this wind,aim_deg,2.52848,2.52848,-0.00000
+extended-table,white 285 @140 tailwind 10 aimed into this wind,flight_s,0.78372,0.78372,0.00000
+extended-table,white 285 @140 tailwind 10 aimed into this wind,fps,122.15541,122.15541,-0.00000
+extended-table,white 285 @140 tailwind 10 aimed into this wind,up_in,-0.00000,0.00000,-0.00000
+extended-table,white 285 @140 tailwind 10 aimed into this wind,right_in,0.00000,0.00000,0.00000
+extended-table,4 g .685 290 @140 crosswind from left 5 calm-air aim,aim_deg,2.10795,2.10795,-0.00000
+extended-table,4 g .685 290 @140 crosswind from left 5 calm-air aim,flight_s,0.72246,0.72246,0.00000
+extended-table,4 g .685 290 @140 crosswind from left 5 calm-air aim,fps,136.44491,136.44491,-0.00000
+extended-table,4 g .685 290 @140 crosswind from left 5 calm-air aim,up_in,-0.01642,-0.01642,-0.00000
+extended-table,4 g .685 290 @140 crosswind from left 5 calm-air aim,right_in,21.06514,21.06514,0.00000
+extended-table,2.5 g .685 260 @150 headwind 5 calm-air aim,aim_deg,5.43657,5.43657,-0.00000
+extended-table,2.5 g .685 260 @150 headwind 5 calm-air aim,flight_s,1.29451,1.29451,-0.00000
+extended-table,2.5 g .685 260 @150 headwind 5 calm-air aim,fps,62.34429,62.34429,-0.00000
+extended-table,2.5 g .685 260 @150 headwind 5 calm-air aim,up_in,-24.61160,-24.61160,-0.00000
+extended-table,2.5 g .685 260 @150 headwind 5 calm-air aim,right_in,0.00000,0.00000,0.00000
+extended-table,3 g .685 260 @30 headwind 5 calm-air aim,aim_deg,-2.38752,-2.38752,0.00000
+extended-table,3 g .685 260 @30 headwind 5 calm-air aim,flight_s,0.12984,0.12984,-0.00000
+extended-table,3 g .685 260 @30 headwind 5 calm-air aim,fps,206.67699,206.67699,-0.00000
+extended-table,3 g .685 260 @30 headwind 5 calm-air aim,up_in,-0.08650,-0.08650,-0.00000
+extended-table,3 g .685 260 @30 headwind 5 calm-air aim,right_in,0.00000,0.00000,0.00000
+extended-table,4 g .685 290 @120 calm 0 calm-air aim,aim_deg,1.41396,1.41396,0.00000
+extended-table,4 g .685 290 @120 calm 0 calm-air aim,flight_s,0.58265,0.58265,-0.00000
+extended-table,4 g .685 290 @120 calm 0 calm-air aim,fps,151.86153,151.86153,-0.00000
+extended-table,4 g .685 290 @120 calm 0 calm-air aim,up_in,-0.00000,0.00000,-0.00000
+extended-table,4 g .685 290 @120 calm 0 calm-air aim,right_in,0.00000,0.00000,0.00000
+extended-table,3 g .685 260 @140 tailwind 10 aimed into this wind,aim_deg,3.13250,3.13250,-0.00000
+extended-table,3 g .685 260 @140 tailwind 10 aimed into this wind,flight_s,0.85366,0.85366,-0.00000
+extended-table,3 g .685 260 @140 tailwind 10 aimed into this wind,fps,113.06013,113.06013,-0.00000
+extended-table,3 g .685 260 @140 tailwind 10 aimed into this wind,up_in,-0.00000,0.00000,-0.00000
+extended-table,3 g .685 260 @140 tailwind 10 aimed into this wind,right_in,0.00000,0.00000,0.00000
+extended-table,2.5 g .685 250 @30 crosswind from left 10 calm-air aim,aim_deg,-2.33250,-2.33250,0.00000
+extended-table,2.5 g .685 250 @30 crosswind from left 10 calm-air aim,flight_s,0.13717,0.13717,0.00000
+extended-table,2.5 g .685 250 @30 crosswind from left 10 calm-air aim,fps,192.93901,192.93901,0.00000
+extended-table,2.5 g .685 250 @30 crosswind from left 10 calm-air aim,up_in,-0.00108,-0.00108,-0.00000
+extended-table,2.5 g .685 250 @30 crosswind from left 10 calm-air aim,right_in,3.00519,3.00519,0.00000
+extended-table,red 270 @125 crosswind from left 10 calm-air aim,aim_deg,3.27905,3.27905,0.00000
+extended-table,red 270 @125 crosswind from left 10 calm-air aim,flight_s,0.86699,0.86699,0.00000
+extended-table,red 270 @125 crosswind from left 10 calm-air aim,fps,87.43176,87.43176,-0.00000
+extended-table,red 270 @125 crosswind from left 10 calm-air aim,up_in,-0.16639,-0.16639,0.00000
+extended-table,red 270 @125 crosswind from left 10 calm-air aim,right_in,70.97531,70.97531,-0.00000
+extended-table,3.5 g .685 250 @210 tailwind 10 aimed into this wind,aim_deg,7.17823,7.17823,0.00000
+extended-table,3.5 g .685 250 @210 tailwind 10 aimed into this wind,flight_s,1.52260,1.52260,-0.00000
+extended-table,3.5 g .685 250 @210 tailwind 10 aimed into this wind,fps,90.04651,90.04651,-0.00000
+extended-table,3.5 g .685 250 @210 tailwind 10 aimed into this wind,up_in,-0.00000,0.00000,-0.00000
+extended-table,3.5 g .685 250 @210 tailwind 10 aimed into this wind,right_in,0.00000,0.00000,0.00000
+extended-table,3 g .685 300 @160 headwind 5 aimed into this wind,aim_deg,3.97843,3.97843,0.00000
+extended-table,3 g .685 300 @160 headwind 5 aimed into this wind,flight_s,1.06529,1.06529,-0.00000
+extended-table,3 g .685 300 @160 headwind 5 aimed into this wind,fps,85.39607,85.39607,-0.00000
+extended-table,3 g .685 300 @160 headwind 5 aimed into this wind,up_in,-0.00000,0.00000,-0.00000
+extended-table,3 g .685 300 @160 headwind 5 aimed into this wind,right_in,0.00000,0.00000,0.00000
+extended-table,4 g .685 260 @240 tailwind 10 calm-air aim,aim_deg,9.43598,9.43598,0.00000
+extended-table,4 g .685 260 @240 tailwind 10 calm-air aim,flight_s,1.69220,1.69220,0.00000
+extended-table,4 g .685 260 @240 tailwind 10 calm-air aim,fps,92.21116,92.21116,0.00000
+extended-table,4 g .685 260 @240 tailwind 10 calm-air aim,up_in,78.97349,78.97349,-0.00000
+extended-table,4 g .685 260 @240 tailwind 10 calm-air aim,right_in,0.00000,0.00000,0.00000
+extended-table,4 g .685 285 @280 headwind 10 calm-air aim,aim_deg,11.77734,11.77734,-0.00000
+extended-table,2.5 g .685 290 @75 headwind 10 aimed into this wind,aim_deg,0.29716,0.29716,0.00000
+extended-table,2.5 g .685 290 @75 headwind 10 aimed into this wind,flight_s,0.38263,0.38263,-0.00000
+extended-table,2.5 g .685 290 @75 headwind 10 aimed into this wind,fps,137.26478,137.26478,0.00000
+extended-table,2.5 g .685 290 @75 headwind 10 aimed into this wind,up_in,-0.00000,0.00000,-0.00000
+extended-table,2.5 g .685 290 @75 headwind 10 aimed into this wind,right_in,0.00000,0.00000,0.00000
+extended-table,2.5 g .685 300 @230 tailwind 5 aimed into this wind,aim_deg,12.06022,12.06022,-0.00000
+extended-table,2.5 g .685 300 @230 tailwind 5 aimed into this wind,flight_s,2.20666,2.20666,-0.00000
+extended-table,2.5 g .685 300 @230 tailwind 5 aimed into this wind,fps,58.69147,58.69147,0.00000
+extended-table,2.5 g .685 300 @230 tailwind 5 aimed into this wind,up_in,-0.00000,0.00000,-0.00000
+extended-table,2.5 g .685 300 @230 tailwind 5 aimed into this wind,right_in,0.00000,0.00000,0.00000
+extended-table,2.5 g .685 260 @130 crosswind from left 5 calm-air aim,aim_deg,3.72295,3.72295,0.00000
+extended-table,2.5 g .685 260 @130 crosswind from left 5 calm-air aim,flight_s,0.92718,0.92718,0.00000
+extended-table,2.5 g .685 260 @130 crosswind from left 5 calm-air aim,fps,85.37776,85.37776,-0.00000
+extended-table,2.5 g .685 260 @130 crosswind from left 5 calm-air aim,up_in,-0.05064,-0.05064,0.00000
+extended-table,2.5 g .685 260 @130 crosswind from left 5 calm-air aim,right_in,37.49899,37.49899,0.00000
+extended-table,2.5 g .685 300 @20 crosswind from left 10 calm-air aim,aim_deg,-4.05850,-4.05850,-0.00000
+extended-table,2.5 g .685 300 @20 crosswind from left 10 calm-air aim,flight_s,0.07299,0.07299,-0.00000
+extended-table,2.5 g .685 300 @20 crosswind from left 10 calm-air aim,fps,252.34047,252.34047,0.00000
+extended-table,2.5 g .685 300 @20 crosswind from left 10 calm-air aim,up_in,-0.00014,-0.00014,-0.00000
+extended-table,2.5 g .685 300 @20 crosswind from left 10 calm-air aim,right_in,1.08322,1.08322,0.00000
+extended-table,4 g .685 260 @70 tailwind 10 aimed into this wind,aim_deg,-0.03004,-0.03004,0.00000
+extended-table,4 g .685 260 @70 tailwind 10 aimed into this wind,flight_s,0.31931,0.31931,0.00000
+extended-table,4 g .685 260 @70 tailwind 10 aimed into this wind,fps,187.19967,187.19967,-0.00000
+extended-table,4 g .685 260 @70 tailwind 10 aimed into this wind,up_in,-0.00000,0.00000,-0.00000
+extended-table,4 g .685 260 @70 tailwind 10 aimed into this wind,right_in,0.00000,0.00000,0.00000
+extended-table,4 g .685 250 @40 crosswind from left 5 calm-air aim,aim_deg,-1.46278,-1.46278,-0.00000
+extended-table,4 g .685 250 @40 crosswind from left 5 calm-air aim,flight_s,0.17870,0.17870,-0.00000
+extended-table,4 g .685 250 @40 crosswind from left 5 calm-air aim,fps,201.53838,201.53838,0.00000
+extended-table,4 g .685 250 @40 crosswind from left 5 calm-air aim,up_in,-0.00038,-0.00038,-0.00000
+extended-table,4 g .685 250 @40 crosswind from left 5 calm-air aim,right_in,1.64060,1.64060,-0.00000
+extended-table,3.5 g .685 260 @170 headwind 10 aimed into this wind,aim_deg,5.86426,5.86426,-0.00000
+extended-table,3.5 g .685 260 @170 headwind 10 aimed into this wind,flight_s,1.31768,1.31768,0.00000
+extended-table,3.5 g .685 260 @170 headwind 10 aimed into this wind,fps,72.44622,72.44622,-0.00000
+extended-table,3.5 g .685 260 @170 headwind 10 aimed into this wind,up_in,-0.00000,0.00000,-0.00000
+extended-table,3.5 g .685 260 @170 headwind 10 aimed into this wind,right_in,0.00000,0.00000,0.00000
+extended-table,3 g .685 260 @160 headwind 5 calm-air aim,aim_deg,5.02672,5.02672,0.00000
+extended-table,3 g .685 260 @160 headwind 5 calm-air aim,flight_s,1.24379,1.24379,-0.00000
+extended-table,3 g .685 260 @160 headwind 5 calm-air aim,fps,73.49976,73.49976,-0.00000
+extended-table,3 g .685 260 @160 headwind 5 calm-air aim,up_in,-18.74040,-18.74040,0.00000
+extended-table,3 g .685 260 @160 headwind 5 calm-air aim,right_in,0.00000,0.00000,0.00000
+extended-table,green 300 @240 crosswind from left 5 calm-air aim,aim_deg,6.30528,6.30528,0.00000
+extended-table,green 300 @240 crosswind from left 5 calm-air aim,flight_s,1.57177,1.57177,0.00000
+extended-table,green 300 @240 crosswind from left 5 calm-air aim,fps,91.20493,91.20493,-0.00000
+extended-table,green 300 @240 crosswind from left 5 calm-air aim,up_in,-0.11895,-0.11895,-0.00000
+extended-table,green 300 @240 crosswind from left 5 calm-air aim,right_in,67.48771,67.48771,0.00000
+extended-table,4 g .685 260 @120 headwind 10 aimed into this wind,aim_deg,2.14893,2.14893,-0.00000
+extended-table,4 g .685 260 @120 headwind 10 aimed into this wind,flight_s,0.68770,0.68770,-0.00000
+extended-table,4 g .685 260 @120 headwind 10 aimed into this wind,fps,121.69560,121.69560,-0.00000
+extended-table,4 g .685 260 @120 headwind 10 aimed into this wind,up_in,-0.00000,0.00000,-0.00000
+extended-table,4 g .685 260 @120 headwind 10 aimed into this wind,right_in,0.00000,0.00000,0.00000
+extended-table,3 g .685 285 @30 headwind 5 aimed into this wind,aim_deg,-2.45531,-2.45531,0.00000
+extended-table,3 g .685 285 @30 headwind 5 aimed into this wind,flight_s,0.11838,0.11838,0.00000
+extended-table,3 g .685 285 @30 headwind 5 aimed into this wind,fps,226.79655,226.79655,-0.00000
+extended-table,3 g .685 285 @30 headwind 5 aimed into this wind,up_in,-0.00000,0.00000,-0.00000
+extended-table,3 g .685 285 @30 headwind 5 aimed into this wind,right_in,0.00000,0.00000,0.00000
+extended-table,3.5 g .685 280 @160 crosswind from left 10 calm-air aim,aim_deg,3.56277,3.56277,0.00000
+extended-table,3.5 g .685 280 @160 crosswind from left 10 calm-air aim,flight_s,0.97858,0.97858,0.00000
+extended-table,3.5 g .685 280 @160 crosswind from left 10 calm-air aim,fps,105.17399,105.17399,0.00000
+extended-table,3.5 g .685 280 @160 crosswind from left 10 calm-air aim,up_in,-0.17006,-0.17006,-0.00000
+extended-table,3.5 g .685 280 @160 crosswind from left 10 calm-air aim,right_in,71.46437,71.46437,-0.00000
+extended-table,4 g .685 270 @170 tailwind 10 calm-air aim,aim_deg,3.89789,3.89789,-0.00000
+extended-table,4 g .685 270 @170 tailwind 10 calm-air aim,flight_s,0.96127,0.96127,0.00000
+extended-table,4 g .685 270 @170 tailwind 10 calm-air aim,fps,124.97886,124.97886,0.00000
+extended-table,4 g .685 270 @170 tailwind 10 calm-air aim,up_in,14.71785,14.71785,-0.00000
+extended-table,4 g .685 270 @170 tailwind 10 calm-air aim,right_in,0.00000,0.00000,0.00000
+extended-table,3.5 g .685 260 @50 headwind 10 aimed into this wind,aim_deg,-0.83162,-0.83162,0.00000
+extended-table,3.5 g .685 260 @50 headwind 10 aimed into this wind,flight_s,0.23025,0.23025,-0.00000
+extended-table,3.5 g .685 260 @50 headwind 10 aimed into this wind,fps,183.01741,183.01741,0.00000
+extended-table,3.5 g .685 260 @50 headwind 10 aimed into this wind,up_in,-0.00000,0.00000,-0.00000
+extended-table,3.5 g .685 260 @50 headwind 10 aimed into this wind,right_in,0.00000,0.00000,0.00000
+extended-table,4 g .685 300 @190 headwind 10 calm-air aim,aim_deg,3.94471,3.94471,0.00000
+extended-table,4 g .685 300 @190 headwind 10 calm-air aim,flight_s,1.22547,1.22547,-0.00000
+extended-table,4 g .685 300 @190 headwind 10 calm-air aim,fps,89.15493,89.15493,0.00000
+extended-table,4 g .685 300 @190 headwind 10 calm-air aim,up_in,-26.80757,-26.80757,0.00000
+extended-table,4 g .685 300 @190 headwind 10 calm-air aim,right_in,0.00000,0.00000,0.00000
+extended-table,4 g .685 285 @80 headwind 10 aimed into this wind,aim_deg,0.22382,0.22382,-0.00000
+extended-table,4 g .685 285 @80 headwind 10 aimed into this wind,flight_s,0.36169,0.36169,-0.00000
+extended-table,4 g .685 285 @80 headwind 10 aimed into this wind,fps,174.48480,174.48480,-0.00000
+extended-table,4 g .685 285 @80 headwind 10 aimed into this wind,up_in,-0.00000,0.00000,-0.00000
+extended-table,4 g .685 285 @80 headwind 10 aimed into this wind,right_in,0.00000,0.00000,0.00000
+extended-table,4 g .685 290 @150 crosswind from left 5 calm-air aim,aim_deg,2.48282,2.48282,-0.00000
+extended-table,4 g .685 290 @150 crosswind from left 5 calm-air aim,flight_s,0.79833,0.79833,0.00000
+extended-table,4 g .685 290 @150 crosswind from left 5 calm-air aim,fps,129.36028,129.36028,0.00000
+extended-table,4 g .685 290 @150 crosswind from left 5 calm-air aim,up_in,-0.02152,-0.02152,-0.00000
+extended-table,4 g .685 290 @150 crosswind from left 5 calm-air aim,right_in,24.69332,24.69332,-0.00000
+extended-table,4 g .685 260 @160 headwind 5 calm-air aim,aim_deg,3.72193,3.72193,0.00000
+extended-table,4 g .685 260 @160 headwind 5 calm-air aim,flight_s,1.02197,1.02197,-0.00000
+extended-table,4 g .685 260 @160 headwind 5 calm-air aim,fps,101.66164,101.66164,0.00000
+extended-table,4 g .685 260 @160 headwind 5 calm-air aim,up_in,-8.34223,-8.34223,0.00000
+extended-table,4 g .685 260 @160 headwind 5 calm-air aim,right_in,0.00000,0.00000,0.00000
+extended-table,4 g .685 270 @220 calm 0 calm-air aim,aim_deg,7.00453,7.00453,-0.00000
+extended-table,4 g .685 270 @220 calm 0 calm-air aim,flight_s,1.58164,1.58164,-0.00000
+extended-table,4 g .685 270 @220 calm 0 calm-air aim,fps,84.20291,84.20291,-0.00000
+extended-table,4 g .685 270 @220 calm 0 calm-air aim,up_in,-0.00000,0.00000,-0.00000
+extended-table,4 g .685 270 @220 calm 0 calm-air aim,right_in,0.00000,0.00000,0.00000
+extended-table,3 g .685 290 @220 crosswind from left 5 calm-air aim,aim_deg,9.33805,9.33805,-0.00000
+extended-table,3 g .685 290 @220 crosswind from left 5 calm-air aim,flight_s,1.89873,1.89873,-0.00000
+extended-table,3 g .685 290 @220 crosswind from left 5 calm-air aim,fps,63.57480,63.57480,0.00000
+extended-table,3 g .685 290 @220 crosswind from left 5 calm-air aim,up_in,-0.24961,-0.24961,0.00000
+extended-table,3 g .685 290 @220 crosswind from left 5 calm-air aim,right_in,99.43275,99.43275,0.00000

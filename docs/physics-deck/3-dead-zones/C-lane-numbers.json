@@ -1,0 +1,239 @@
+{
+ "One step to the Dorito side": {
+  "shooter_xy": [
+   3.75,
+   57.61
+  ],
+  "first_shot_s": 0.65,
+  "lanes": [
+   {
+    "lane": "Corner temple",
+    "bunker_xy": [
+     132.4,
+     20
+    ],
+    "runner_in_cover_s": 2.31,
+    "first_hit": {
+     "ft_from_their_box": 19.8,
+     "xy": [
+      139.6,
+      41.3
+     ],
+     "runner_there_s": 1.62,
+     "shot_range_ft": 137,
+     "fire_by_s": 0.82
+    },
+    "feet_open_and_in_time": 19.75
+   },
+   {
+    "lane": "Dorito 1",
+    "bunker_xy": [
+     117.9,
+     17
+    ],
+    "runner_in_cover_s": 2.61,
+    "first_hit": {
+     "ft_from_their_box": 21.5,
+     "xy": [
+      134.2,
+      42.0
+     ],
+     "runner_there_s": 1.69,
+     "shot_range_ft": 131,
+     "fire_by_s": 0.94
+    },
+    "feet_open_and_in_time": 27.0
+   },
+   {
+    "lane": "Dorito 2",
+    "bunker_xy": [
+     104.4,
+     13
+    ],
+    "runner_in_cover_s": 2.99,
+    "first_hit": {
+     "ft_from_their_box": 23.5,
+     "xy": [
+      130.4,
+      42.4
+     ],
+     "runner_there_s": 1.77,
+     "shot_range_ft": 128,
+     "fire_by_s": 1.05
+    },
+    "feet_open_and_in_time": 36.5
+   },
+   {
+    "lane": "Snake 1",
+    "bunker_xy": [
+     121,
+     80.3
+    ],
+    "runner_in_cover_s": 1.97,
+    "first_hit": {
+     "ft_from_their_box": 14.8,
+     "xy": [
+      134.5,
+      69.3
+     ],
+     "runner_there_s": 1.4,
+     "shot_range_ft": 131,
+     "fire_by_s": 0.65
+    },
+    "feet_open_and_in_time": 0.5
+   },
+   {
+    "lane": "Baby Dorito",
+    "bunker_xy": [
+     133.1,
+     97
+    ],
+    "runner_in_cover_s": 2.21,
+    "first_hit": {
+     "ft_from_their_box": 29.0,
+     "xy": [
+      136.5,
+      87.4
+     ],
+     "runner_there_s": 1.97,
+     "shot_range_ft": 136,
+     "fire_by_s": 1.17
+    },
+    "feet_open_and_in_time": 7.25
+   },
+   {
+    "lane": "Snake-side brick",
+    "bunker_xy": [
+     118.7,
+     104.3
+    ],
+    "runner_in_cover_s": 2.63,
+    "first_hit": {
+     "ft_from_their_box": 30.8,
+     "xy": [
+      129.9,
+      86.2
+     ],
+     "runner_there_s": 2.02,
+     "shot_range_ft": 129,
+     "fire_by_s": 1.29
+    },
+    "feet_open_and_in_time": 18.5
+   }
+  ]
+ },
+ "One step to the snake side": {
+  "shooter_xy": [
+   3.75,
+   62.39
+  ],
+  "first_shot_s": 0.65,
+  "lanes": [
+   {
+    "lane": "Corner temple",
+    "bunker_xy": [
+     132.4,
+     20
+    ],
+    "runner_in_cover_s": 2.31,
+    "first_hit": {
+     "ft_from_their_box": 24.0,
+     "xy": [
+      138.3,
+      37.3
+     ],
+     "runner_there_s": 1.79,
+     "shot_range_ft": 137,
+     "fire_by_s": 0.99
+    },
+    "feet_open_and_in_time": 15.5
+   },
+   {
+    "lane": "Dorito 1",
+    "bunker_xy": [
+     117.9,
+     17
+    ],
+    "runner_in_cover_s": 2.61,
+    "first_hit": {
+     "ft_from_their_box": 25.8,
+     "xy": [
+      131.9,
+      38.4
+     ],
+     "runner_there_s": 1.85,
+     "shot_range_ft": 130,
+     "fire_by_s": 1.11
+    },
+    "feet_open_and_in_time": 22.75
+   },
+   {
+    "lane": "Dorito 2",
+    "bunker_xy": [
+     104.4,
+     13
+    ],
+    "runner_in_cover_s": 2.99,
+    "first_hit": {
+     "ft_from_their_box": 15.0,
+     "xy": [
+      136.1,
+      48.8
+     ],
+     "runner_there_s": 1.41,
+     "shot_range_ft": 133,
+     "fire_by_s": 0.65
+    },
+    "feet_open_and_in_time": 33.75
+   },
+   {
+    "lane": "Snake 1",
+    "bunker_xy": [
+     121,
+     80.3
+    ],
+    "runner_in_cover_s": 1.97,
+    "first_hit": null,
+    "feet_open_and_in_time": 0.0
+   },
+   {
+    "lane": "Baby Dorito",
+    "bunker_xy": [
+     133.1,
+     97
+    ],
+    "runner_in_cover_s": 2.21,
+    "first_hit": {
+     "ft_from_their_box": 21.8,
+     "xy": [
+      138.8,
+      80.5
+     ],
+     "runner_there_s": 1.7,
+     "shot_range_ft": 136,
+     "fire_by_s": 0.91
+    },
+    "feet_open_and_in_time": 14.5
+   },
+   {
+    "lane": "Snake-side brick",
+    "bunker_xy": [
+     118.7,
+     104.3
+    ],
+    "runner_in_cover_s": 2.63,
+    "first_hit": {
+     "ft_from_their_box": 23.5,
+     "xy": [
+      133.7,
+      80.0
+     ],
+     "runner_there_s": 1.77,
+     "shot_range_ft": 131,
+     "fire_by_s": 1.02
+    },
+    "feet_open_and_in_time": 25.75
+   }
+  ]
+ }
+}

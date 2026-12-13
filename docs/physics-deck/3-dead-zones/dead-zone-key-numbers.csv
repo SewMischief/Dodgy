@@ -1,0 +1,52 @@
+section,item,value,unit,notes
+inputs,ball,"3 g, .685",,
+inputs,muzzle speed,290,fps,F20 standard
+inputs,drag k,0.00715,per ft,"sea level, 70F: chrono fit 0.0069 x 1.037. Deck thread now uses 0.00720 (Cd fit, .685); difference ~0.7%, not re-run at 0.00720"
+inputs,gravity,32.174,ft/s2,
+inputs,shooting height,5.0,ft,
+inputs,aim,"lowest arc to the target, max 15 deg",,
+inputs,"wind, spin",none,,
+inputs,target in the open,5.0,ft,F6: standing or running player
+inputs,low targets (within 4 ft of a bunker),3.5 / 3.0 / 2.5 / 2.0,ft,"behind bunkers 5'1""+ / under 5'1"" / under 4'2"" / snake beams"
+inputs,prone target (snake scene),1.333,ft,"16 in, player lying down in gear"
+inputs,runner model,"7.5 t^2 to 30 ft, then 30 ft/s",,"10 yd 2.0 s, 20 yd 3.0 s, 40 yd 5.0 s; timed from their box center (146, 60)"
+inputs,moving shooter,80% of runner (6 t^2),,
+inputs,one step,2.5 ft in 0.65 s,,F9
+inputs,first shot standing,0.5,s,
+inputs,shooter spot,"x 3.0 ft, y 60 ft",,F10: 3 ft out from the box (model default fixed from 4.0; pictures already used 3.0)
+inputs,"blocking (B, C)","bunkers 6 ft+, only where their surface is 5 ft+",,flat sight line; F8
+inputs,arc tables,"1 ft steps, 1 to 200 ft, interpolated",,"F12 (was 2 ft steps rounded up, to 170 ft)"
+B: Stand and shoot,Corner temple first hittable spot,21.8,ft from their box,"first shot 0.5 s, shooter [3.0, 60.0]"
+B: Stand and shoot,Dorito 1 first hittable spot,23.5,ft from their box,"first shot 0.5 s, shooter [3.0, 60.0]"
+B: Stand and shoot,Dorito 2 first hittable spot,12.5,ft from their box,"first shot 0.5 s, shooter [3.0, 60.0]"
+B: Stand and shoot,Snake 1 first hittable spot,12.2,ft from their box,"first shot 0.5 s, shooter [3.0, 60.0]"
+B: Stand and shoot,Baby Dorito first hittable spot,25.2,ft from their box,"first shot 0.5 s, shooter [3.0, 60.0]"
+B: Stand and shoot,Snake-side brick first hittable spot,27.0,ft from their box,"first shot 0.5 s, shooter [3.0, 60.0]"
+C: One step to the Dorito side,Corner temple first hittable spot,19.8,ft from their box,"first shot 0.65 s, shooter [3.75, 57.61]"
+C: One step to the Dorito side,Dorito 1 first hittable spot,21.5,ft from their box,"first shot 0.65 s, shooter [3.75, 57.61]"
+C: One step to the Dorito side,Dorito 2 first hittable spot,23.5,ft from their box,"first shot 0.65 s, shooter [3.75, 57.61]"
+C: One step to the Dorito side,Snake 1 first hittable spot,14.8,ft from their box,"first shot 0.65 s, shooter [3.75, 57.61]"
+C: One step to the Dorito side,Baby Dorito first hittable spot,29.0,ft from their box,"first shot 0.65 s, shooter [3.75, 57.61]"
+C: One step to the Dorito side,Snake-side brick first hittable spot,30.8,ft from their box,"first shot 0.65 s, shooter [3.75, 57.61]"
+C: One step to the snake side,Corner temple first hittable spot,24.0,ft from their box,"first shot 0.65 s, shooter [3.75, 62.39]"
+C: One step to the snake side,Dorito 1 first hittable spot,25.8,ft from their box,"first shot 0.65 s, shooter [3.75, 62.39]"
+C: One step to the snake side,Dorito 2 first hittable spot,15.0,ft from their box,"first shot 0.65 s, shooter [3.75, 62.39]"
+C: One step to the snake side,Snake 1 first hittable spot,never,ft from their box,"first shot 0.65 s, shooter [3.75, 62.39]"
+C: One step to the snake side,Baby Dorito first hittable spot,21.8,ft from their box,"first shot 0.65 s, shooter [3.75, 62.39]"
+C: One step to the snake side,Snake-side brick first hittable spot,23.5,ft from their box,"first shot 0.65 s, shooter [3.75, 62.39]"
+B,dead zone (closest lanes),about 12,ft,unchanged
+C,dead zone (closest lanes),about 15,ft,was about 22 ft with the old 6 ft move
+shadows D/F,"dead share of their half, lined up","18.9 (1,576 sq ft)",%,was 34%: F6 + F12 + F28
+shadows G,"dead share, five starters with one step","15.0 (1,247 sq ft)",%,was 27%
+shadows H,area opened by the step,about 330,sq ft,"was about 1,050"
+snake J,shooter to player,21,ft,
+snake J,"lowest clearing shot, launch angle",-7.98,deg,same at 280 fps (-7.96)
+snake J,that shot over the player center,1.98 ft (about 8 in over his back),,
+snake J,that shot reaches 16 in,"25.2 ft from shooter, 4.6 ft behind the beam back face",,
+snake J,that shot hits the ground,"33.8 ft from shooter, 11.1 ft behind the beam back face",,slide says 10 ft+ (Goldy)
+snake J,"ground dead zone, 16 in target everywhere",341,sq ft,old rule
+snake J,"ground dead zone, F6 rule",102,sq ft,"16 in within 4 ft of a bunker, 5 ft farther out"
+snake J,dead volume behind the two beams (cake ignored),about 300 (old slide line),cu ft,"space from the ground up to the lowest ball path; footprint 247 sq ft, max height 2.25 ft. Old 360 came from a deleted script and can't be re-checked"
+snake J,"dead volume, beams only, within 4 ft (F6)",about 175 (173),cu ft,ground footprint 91 sq ft; F32
+snake J,"dead volume, beams + cake, within 4 ft (F6, same area as the gray)",about 235 (233; ON SLIDE),cu ft,ground footprint 103 sq ft; F32
+snake J,"dead volume, beams only, anywhere",about 300 (298),cu ft,"footprint 247 sq ft; no 4 ft rule, so it does not match the gray area (F32)"
