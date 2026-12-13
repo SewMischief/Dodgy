@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import type { BunkerType, Layout, Mark, MarkLayer, Settings } from '../lib/types';
+import type { Backdrop, BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Settings } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { buildFieldScene, toWorld } from '../lib/scene3d';
 import SunPanel, { sunOf } from './SunPanel';
 import { makeSolids, pushOut } from '../lib/collide';
 import { POSE_CYCLE, POSE_NAME, disposeFigure, eyeFor, makeFigure, type Pose } from '../lib/figure3d';
-import { footprintRadius, palette, typeById } from '../lib/library';
+import { footprintRadius, ORIENTATION_LABEL, palette, typeById } from '../lib/library';
 import { GUN_HEIGHT, LAYERS, formatDates, layerInfo, shows } from '../lib/marks';
 import { footprint } from '../lib/library';
+import { cornerMarks, magnetSnap, normRot } from '../lib/edit';
+import { nudgeDelta } from '../lib/nudge';
 import DimSwitch from './DimSwitch';
 import WalkColumn, { WALK_ICON } from './WalkColumn';
+import { Sheet } from './Sheet';
 
 /** Short names for the walk column's tiles. */
 const SHORT: Record<string, string> = { bounce: 'Bounce', lane: 'Lanes', breakout: 'Breakouts' };
@@ -59,9 +62,54 @@ interface Props {
   /** Opens the quick note box (Review). */
   onNote?: () => void;
   noteCount?: number;
+  /** The field: bunkers are placed, dragged, nudged, turned and removed right here, in bird's-eye or walking. */
+  edit?: FieldEdit;
+  /**
+   * The field's Walk: bunkers that aren't set can be grabbed and dragged (not through Play's eyes), and the
+   * Play player pushes them by running into them (Goldy, Dec 13).
+   */
+  grab?: { onChange: (id: string, patch: Partial<PlacedBunker>, final: boolean) => void; onMake: () => void };
+  /** Extra controls drawn over the view (the field's Bunkers card). */
+  children?: React.ReactNode;
 }
 
+/** The field's bunker editing (Sandbox Make). */
+export interface FieldEdit {
+  snap: boolean;
+  /** Selected bunker, owned by the editor. */
+  selected: string | null;
+  onSelect: (id: string | null) => void;
+  onChange: (id: string, patch: Partial<PlacedBunker>, final: boolean) => void;
+  onRemove: (id: string) => void;
+  onSet: (id: string, set: boolean) => void;
+  onWalk: () => void;
+  onList: () => void;
+  /** Opens the field's ⋯ menu (rename, save or send, photo, and the rest). */
+  onMore: () => void;
+  undo: { can: boolean; canRedo: boolean; undo: () => void; redo: () => void };
+  /** The field photo under the layout (Goldy: it must work in bird's-eye). While lining it up, fingers move it. */
+  photo?: { bd: Backdrop; img: HTMLImageElement | null; adjust: boolean; onChange: (patch: Partial<Backdrop>) => void };
+  /** Filled in by the view: the field spot in the middle of the screen, and the field spot under a finger. */
+  api: React.MutableRefObject<FieldEditApi | null>;
+}
+export interface FieldEditApi {
+  center: () => [number, number];
+  toField: (clientX: number, clientY: number) => [number, number] | null;
+}
+
+/** One nudge tap moves a bunker this far (Goldy: 2 inches, so 6 taps = 1 foot). */
+export const NUDGE_FT = 2 / 12;
+
 const BIRDS_EYE_HEIGHT = 150;
+/** Bird's-eye height that fits the whole field (plus a little room) on this screen shape, never lower than 150 ft. */
+const birdsEyeHeight = (aspect: number) => {
+  const t = Math.tan((BASE_FOV * Math.PI) / 360);
+  // A tall screen turns the field to run up and down it (see birdsEyeYaw).
+  const [across, down] = aspect < 1 ? [FIELD_WIDTH, FIELD_LENGTH] : [FIELD_LENGTH, FIELD_WIDTH];
+  return Math.max(BIRDS_EYE_HEIGHT, (down * 1.1) / (2 * t), (across * 1.1) / (2 * t * aspect));
+};
+/** Bird's-eye turn: on a tall screen (a phone held upright) the field runs up the screen so it fills it. */
+const birdsEyeYaw = (aspect: number) => (aspect < 1 ? Math.PI / 2 : 0);
 const MIN_EYE = 0.5;
 /** The height stick goes up to bird's-eye height (looking ahead, not down). */
 const MAX_EYE = BIRDS_EYE_HEIGHT;
@@ -77,7 +125,19 @@ const SHOT_FADE_START = 180;
 const FAST_WINDOW = 600;
 const SHOT_FADE_END = 260;
 
-export default function View3D({ layout, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, review = false, build = false, onReview, onNote, noteCount = 0, sandbox = false }: Props) {
+export default function View3D({ layout, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, review = false, build = false, onReview, onNote, noteCount = 0, sandbox = false, edit, grab, children }: Props) {
+  const editRef = useRef(edit);
+  editRef.current = edit;
+  const grabRef = useRef(grab);
+  grabRef.current = grab;
+  const resyncSolids = useRef<(bunkers: PlacedBunker[]) => void>(() => {});
+  /** The field: shows the picked bunker's corner points on the ground (green on a grid crossing). */
+  const photoFn = useRef<(bd: Backdrop | null, img: HTMLImageElement | null) => void>(() => {});
+  const glowFn = useRef<(id: string | null, at?: { x: number; y: number }) => void>(() => {});
+  const bunkersRef = useRef(layout.bunkers);
+  /** The 3D view's width over height (for the bird's-eye turn on a tall screen). */
+  const aspectRef = useRef(1.5);
+  bunkersRef.current = layout.bunkers;
   const marksRef = useRef<Mark[]>([]);
   marksRef.current = layout.marks ?? [];
   const updateRef = useRef(onUpdateMark);
@@ -110,12 +170,15 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   };
   const [shadows, setShadows] = useState(look.shadows || settings.shadows || !!settings.sun);
   const [sunOpen, setSunOpen] = useState(false);
+  /** The field's ⋯ menu: the view options (Sun, Shadows, Minimap, Picture) live here, off the screen (Goldy). */
+  const [moreOpen, setMoreOpen] = useState(false);
   const [stick, setStick] = useState({ x: 0, y: 0 });
   const [error, setError] = useState('');
 
   // Live values read by the render loop.
   const state = useRef({
-    pos: toWorld(start.x, start.y),
+    // The field opens in bird's-eye over the middle of the field.
+    pos: edit ? new THREE.Vector3(0, 0, 0) : toWorld(start.x, start.y),
     // Face the far end of the field from where you stand.
     yaw: start.x < FIELD_LENGTH / 2 ? -Math.PI / 2 : Math.PI / 2,
     pitch: 0,
@@ -123,7 +186,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     eyeTarget: eyeFor(settings.personHeight, 'standing'),
     move: { x: 0, y: 0 },
     keys: new Set<string>(),
-    birdsEye: false,
+    birdsEye: !!edit,
     /** While the height glides up high: how far ahead the view meets the ground, kept steady (0 = off). */
     lookDist: 0,
     ground: null as null | { x: number; z: number },
@@ -139,7 +202,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   const [zoom, setZoom] = useState(1);
   const setZoomLive = useRef<(z: number) => void>(() => {});
   setZoomLive.current = setZoom;
-  const [birdsEye, setBirdsEye] = useState(false);
+  const [birdsEye, setBirdsEye] = useState(!!edit);
   const toggleBirdsEye = () => {
     const s = state.current;
     if (!s.birdsEye) {
@@ -149,6 +212,12 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     } else {
       s.birdsEye = false;
       if (s.ground) s.pos.set(s.ground.x, 0, s.ground.z);
+      else {
+        // The field opened in bird's-eye: come down behind the back line, looking down the field.
+        s.pos.set(-FIELD_LENGTH / 2 - 8, 0, 0);
+        s.yaw = -Math.PI / 2;
+        s.pitch = -0.3;
+      }
     }
     setBirdsEye(s.birdsEye);
   };
@@ -542,7 +611,126 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     const camera = new THREE.PerspectiveCamera(BASE_FOV, 1, 0.1, 5000);
     camera.rotation.order = 'YXZ';
     const world = buildFieldScene(layout, library, renderer, settings.sun);
-    const solids = makeSolids(layout.bunkers, library);
+    let solids = makeSolids(layout.bunkers, library);
+    resyncSolids.current = (bunkers) => {
+      solids = makeSolids(bunkers, library);
+      phys?.syncBunkers(world.pickables as THREE.Mesh[]);
+    };
+    // The field's Walk: run straight into a bunker that isn't set and it sticks to the front of the player,
+    // square and at the same distance, moving with every step until you back away from it (Goldy, Dec 13).
+    const pushed = new Set<THREE.Object3D>();
+    let pushedAt = 0;
+    let stuck: null | { m: THREE.Object3D } = null;
+    const playerAt = () => ({ x: play.current.x - FIELD_LENGTH / 2, z: play.current.y - FIELD_WIDTH / 2 });
+    /** Before the player moves: a stuck bunker goes first, by the same step. Returns false once you back away. */
+    const carryStuck = (dx: number, dz: number) => {
+      if (!stuck) return;
+      if (!world.pickables.includes(stuck.m)) {
+        stuck = null;
+        return;
+      }
+      const step = Math.hypot(dx, dz);
+      if (step < 1e-6) return;
+      const p = playerAt();
+      const ox = stuck.m.position.x - p.x;
+      const oz = stuck.m.position.z - p.z;
+      const on = Math.hypot(ox, oz) || 1;
+      // Backing away (or turning well off it) lets go.
+      if ((dx * ox + dz * oz) / (step * on) < -0.2) {
+        stuck = null;
+        return;
+      }
+      stuck.m.position.x += dx;
+      stuck.m.position.z += dz;
+      pushed.add(stuck.m);
+      pushedAt = performance.now();
+      phys?.syncBunkers(world.pickables as THREE.Mesh[]);
+      shadowDirtyRef.current = true;
+    };
+    /** After the player moves: blocked head-on by a bunker that isn't set? It sticks. */
+    const pushBunker = (bx: number, bz: number) => {
+      if (stuck) return;
+      const blocked = Math.hypot(bx, bz);
+      if (blocked < 0.002) return;
+      const p = playerAt();
+      let best: THREE.Object3D | null = null;
+      let bestD = Infinity;
+      for (const m of world.pickables) {
+        const b = bunkersRef.current.find((x) => x.id === m.userData.bunkerId);
+        const t = b && !b.set ? typeById(library, b.typeId) : undefined;
+        if (!t) continue;
+        const dx = m.position.x - p.x;
+        const dz = m.position.z - p.z;
+        const d = Math.hypot(dx, dz);
+        // Straight ahead (within about 45 degrees of the way you were blocked) and close enough to touch.
+        if (d < footprintRadius(t, b!.orientation) + 2.5 && (dx * bx + dz * bz) / (d * blocked || 1) > 0.7 && d < bestD) {
+          best = m;
+          bestD = d;
+        }
+      }
+      if (best) stuck = { m: best };
+    };
+    /** Saves pushed bunkers once the pushing stops. */
+    const settlePushed = (now: number) => {
+      if (!pushed.size || now - pushedAt < 350) return;
+      for (const m of pushed) {
+        const id = m.userData.bunkerId as string;
+        grabRef.current?.onChange(id, { x: Math.round((m.position.x + FIELD_LENGTH / 2) * 1000) / 1000, y: Math.round((m.position.z + FIELD_WIDTH / 2) * 1000) / 1000 }, true);
+      }
+      pushed.clear();
+    };
+    const glows = new THREE.Group();
+    glows.renderOrder = 11;
+    world.scene.add(glows);
+    const glowGeo = new THREE.CircleGeometry(0.55, 24).rotateX(-Math.PI / 2);
+    const dotGeo = new THREE.CircleGeometry(0.22, 16).rotateX(-Math.PI / 2);
+    const glowOn = new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.85, depthTest: false });
+    const dotOff = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthTest: false });
+    // The field photo: a flat picture just above the grass, see-through like in 2D.
+    const photoMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false });
+    const photoMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), photoMat);
+    photoMesh.renderOrder = 1;
+    photoMesh.visible = false;
+    world.scene.add(photoMesh);
+    let photoImg: HTMLImageElement | null = null;
+    photoFn.current = (bd, img) => {
+      if (img !== photoImg) {
+        photoMat.map?.dispose();
+        photoMat.map = img ? new THREE.Texture(img) : null;
+        if (photoMat.map) {
+          photoMat.map.colorSpace = THREE.SRGBColorSpace;
+          photoMat.map.needsUpdate = true;
+        }
+        photoMat.needsUpdate = true;
+        photoImg = img;
+      }
+      photoMesh.visible = !!(bd && img && !bd.hidden);
+      if (bd) {
+        photoMesh.scale.set(bd.w * bd.ftPerPx, 1, bd.h * bd.ftPerPx);
+        photoMesh.position.set(bd.x - FIELD_LENGTH / 2, 0.04, bd.y - FIELD_WIDTH / 2);
+        photoMesh.rotation.y = (-bd.rot * Math.PI) / 180;
+        photoMat.opacity = 1 - bd.fade;
+      }
+      dirtyRef.current = true;
+    };
+    const ph0 = editRef.current?.photo;
+    photoFn.current(ph0?.bd ?? null, ph0?.img ?? null);
+    glowFn.current = (id, at) => {
+      glows.clear();
+      const b = id ? bunkersRef.current.find((x) => x.id === id) : undefined;
+      const t = b && !b.set ? typeById(library, b.typeId) : undefined;
+      if (b && t) {
+        for (const c of cornerMarks(t, { ...b, ...at }, settings.snapStep || 10)) {
+          const m = new THREE.Mesh(c.on ? glowGeo : dotGeo, c.on ? glowOn : dotOff);
+          m.position.set(c.x - FIELD_LENGTH / 2, 0.06, c.y - FIELD_WIDTH / 2);
+          // From high above, bigger so they still show; close up, true size.
+          m.scale.setScalar(state.current.birdsEye ? Math.max(1, 2.5 / state.current.zoom) : 1);
+          m.renderOrder = 11;
+          glows.add(m);
+        }
+      }
+      dirtyRef.current = true;
+    };
     // Play mode: bunkers you can bump into, with the start boxes too (the player can't walk through them).
     const solidBunkers = layout.bunkers.filter((b) => typeById(library, b.typeId));
     const sbType = typeById(library, 'startbase');
@@ -1109,6 +1297,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       const h = host.clientHeight;
       renderer.setSize(w, h);
       camera.aspect = w / h;
+      aspectRef.current = camera.aspect;
       camera.updateProjectionMatrix();
     };
     resize();
@@ -1136,6 +1325,16 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       }
     };
     let tapAt: null | { id: number; x: number; y: number } = null;
+    // Lining up the field photo: one finger slides it, two fingers zoom and turn it (bunkers can't be touched).
+    let photoLive: Partial<Backdrop> | null = null;
+    let photoDrag: null | { id: number; sx: number; sz: number; bd: Backdrop } = null;
+    let photoPinch: null | { bd: Backdrop; d0: number; a0: number } = null;
+    const pairOf = () => {
+      const [a, b] = [...drags.values()];
+      return { d: Math.hypot(b.x - a.x, b.y - a.y), a: Math.atan2(b.y - a.y, b.x - a.x) };
+    };
+    const showPhoto = (bd: Backdrop) => photoFn.current(bd, editRef.current?.photo?.img ?? null);
+    let bunkerGrab: null | { id: number; bid: string; m: THREE.Object3D; offX: number; offZ: number; x: number; y: number; moved: boolean } = null;
     let targetGrab: null | { id: number; index: number; moved: boolean } = null;
     let grab: null | { id: number; x: number; y: number; moved: boolean; timer: number } = null;
     // Hold a mark's point, then drag it to a new spot (on a bunker or the ground).
@@ -1167,6 +1366,42 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     };
     const down = (e: PointerEvent) => {
       tapAt = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      const ph = editRef.current?.photo;
+      if (ph?.adjust && !play.current.on) {
+        drags.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        capture(e.pointerId);
+        const bd = { ...ph.bd, ...photoLive };
+        if (drags.size === 1) {
+          aim(e);
+          photoDrag = gray.ray.intersectPlane(gPlane, gPt) ? { id: e.pointerId, sx: gPt.x, sz: gPt.z, bd } : null;
+        } else if (drags.size === 2) {
+          photoDrag = null;
+          const { d, a } = pairOf();
+          photoPinch = { bd, d0: Math.max(10, d), a0: a };
+        }
+        tapAt = null;
+        return;
+      }
+      // The field: touch a bunker to pick it, and drag it straight away (set bunkers stay put).
+      const ed = editRef.current;
+      // In Play, only from behind the player (through your own eyes it would be weird, Goldy).
+      if ((ed || grabRef.current) && !(play.current.on && play.current.view === 'eyes') && drags.size === 0 && !bunkerGrab) {
+        aim(e);
+        const bh = gray.intersectObjects(world.pickables, false)[0];
+        const bid = bh?.object.userData.bunkerId as string | undefined;
+        const b = bid ? bunkersRef.current.find((x) => x.id === bid) : undefined;
+        // Walking: set bunkers are just part of the view (look around as usual).
+        if (bh && bid && (ed || (b && !b.set))) {
+          ed?.onSelect(bid);
+          if (b && !b.set && gray.ray.intersectPlane(gPlane, gPt)) {
+            const m = bh.object;
+            bunkerGrab = { id: e.pointerId, bid, m, offX: m.position.x - gPt.x, offZ: m.position.z - gPt.z, x: e.clientX, y: e.clientY, moved: false };
+          }
+          capture(e.pointerId);
+          tapAt = null;
+          return;
+        }
+      }
       // Grab a target by hand and drag it (any time the shooting clock isn't running).
       const PD = play.current;
       if (PD.on && targetMeshes.length && drags.size === 0 && !(PD.drill && PD.drill.phase === 'running')) {
@@ -1212,6 +1447,36 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       capture(e.pointerId);
     };
     const move = (e: PointerEvent) => {
+      const ph = editRef.current?.photo;
+      if (ph?.adjust && drags.has(e.pointerId)) {
+        drags.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (photoPinch && drags.size === 2) {
+          const { d, a } = pairOf();
+          const b0 = photoPinch.bd;
+          photoLive = { ftPerPx: b0.ftPerPx * (d / photoPinch.d0), rot: normRot(b0.rot + ((a - photoPinch.a0) * 180) / Math.PI) };
+        } else if (photoDrag && photoDrag.id === e.pointerId) {
+          aim(e);
+          if (gray.ray.intersectPlane(gPlane, gPt)) photoLive = { x: photoDrag.bd.x + gPt.x - photoDrag.sx, y: photoDrag.bd.y + gPt.z - photoDrag.sz };
+        }
+        if (photoLive) showPhoto({ ...ph.bd, ...photoLive });
+        return;
+      }
+      if (bunkerGrab && bunkerGrab.id === e.pointerId) {
+        const g = bunkerGrab;
+        if (!g.moved && Math.hypot(e.clientX - g.x, e.clientY - g.y) < 8) return;
+        g.moved = true;
+        aim(e);
+        if (gray.ray.intersectPlane(gPlane, gPt)) {
+          // Off to the side of the field is fine (a spot to park bunkers while building).
+          g.m.position.x = Math.max(-FIELD_LENGTH / 2 - 40, Math.min(FIELD_LENGTH / 2 + 40, gPt.x + g.offX));
+          g.m.position.z = Math.max(-FIELD_WIDTH / 2 - 40, Math.min(FIELD_WIDTH / 2 + 40, gPt.z + g.offZ));
+          // Snap dots only while building (Make), never in Walk or Play (Goldy).
+          if (editRef.current) glowFn.current(g.bid, { x: g.m.position.x + FIELD_LENGTH / 2, y: g.m.position.z + FIELD_WIDTH / 2 });
+          dirtyRef.current = true;
+          shadowDirtyRef.current = true;
+        }
+        return;
+      }
       if (targetGrab && targetGrab.id === e.pointerId) {
         const tp = tapAt;
         if (!targetGrab.moved && tp && Math.hypot(e.clientX - tp.x, e.clientY - tp.y) < 10) return;
@@ -1275,6 +1540,15 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         const ms = Math.max(4, e.timeStamp - (p.t ?? e.timeStamp - 16));
         s.yaw -= aimTurn(e.clientX - p.x, ((e.clientX - p.x) / ms) * 1000) / s.zoom;
         s.pitch = Math.max(-1.45, Math.min(1.45, s.pitch - aimTurn(e.clientY - p.y, ((e.clientY - p.y) / ms) * 1000) / s.zoom));
+      } else if (s.birdsEye) {
+        // Bird's-eye: one finger slides the field under it.
+        const k = (2 * birdsEyeHeight(camera.aspect) * Math.tan((camera.fov * Math.PI) / 360)) / el.clientHeight;
+        const by = birdsEyeYaw(camera.aspect);
+        const dx = (e.clientX - p.x) * k;
+        const dy = (e.clientY - p.y) * k;
+        // Screen right = (cos, -sin), screen up = (-sin, -cos) on the ground; the field follows the finger.
+        s.pos.x += -Math.cos(by) * dx - Math.sin(by) * dy;
+        s.pos.z += Math.sin(by) * dx - Math.cos(by) * dy;
       } else {
         s.yaw -= ((e.clientX - p.x) * 0.005) / s.zoom;
         s.pitch = Math.max(-1.45, Math.min(1.45, s.pitch - ((e.clientY - p.y) * 0.005) / s.zoom));
@@ -1282,6 +1556,31 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       drags.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.timeStamp });
     };
     const up = (e: PointerEvent) => {
+      const ph = editRef.current?.photo;
+      if (ph?.adjust && drags.has(e.pointerId)) {
+        drags.delete(e.pointerId);
+        photoDrag = null;
+        photoPinch = null;
+        if (drags.size === 0 && photoLive) {
+          ph.onChange(photoLive);
+          photoLive = null;
+        }
+        return;
+      }
+      if (bunkerGrab && bunkerGrab.id === e.pointerId) {
+        const g = bunkerGrab;
+        bunkerGrab = null;
+        const ed = editRef.current ?? (grabRef.current ? { ...grabRef.current, snap: false } : undefined);
+        const b = bunkersRef.current.find((x) => x.id === g.bid);
+        if (g.moved && ed && b) {
+          let x = g.m.position.x + FIELD_LENGTH / 2;
+          let y = g.m.position.z + FIELD_WIDTH / 2;
+          const onField = x >= 0 && x <= FIELD_LENGTH && y >= 0 && y <= FIELD_WIDTH;
+          if (ed.snap && onField) [x, y] = magnetSnap(x, y, typeById(library, b.typeId), b.orientation, b.rot, b.flip, settings.snapStep || 10, false);
+          ed.onChange(b.id, { x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000 }, true);
+        }
+        return;
+      }
       if (targetGrab && targetGrab.id === e.pointerId) {
         const g = targetGrab;
         targetGrab = null;
@@ -1297,6 +1596,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       }
       const tp = tapAt;
       tapAt = null;
+      if (tp && tp.id === e.pointerId && editRef.current && !play.current.on && Math.hypot(e.clientX - tp.x, e.clientY - tp.y) < 10) editRef.current.onSelect(null);
       if (tp && tp.id === e.pointerId && Math.hypot(e.clientX - tp.x, e.clientY - tp.y) < 10 && play.current.placing) placeTap.current(e.clientX, e.clientY);
       if (pointGrab && pointGrab.id === e.pointerId) {
         clearTimeout(pointGrab.timer);
@@ -1321,6 +1621,26 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       }
       drags.delete(e.pointerId);
     };
+    if (editRef.current) {
+      const groundAt = (nx: number, ny: number): [number, number] | null => {
+        ndc.set(nx, ny);
+        gray.setFromCamera(ndc, camera);
+        return gray.ray.intersectPlane(gPlane, gPt) ? [gPt.x + FIELD_LENGTH / 2, gPt.z + FIELD_WIDTH / 2] : null;
+      };
+      editRef.current.api.current = {
+        center: () => {
+          const s = state.current;
+          // Walking and looking at the sky: 20 ft in front of you instead.
+          const c = groundAt(0, 0) ?? [s.pos.x + FIELD_LENGTH / 2 - Math.sin(s.yaw) * 20, s.pos.z + FIELD_WIDTH / 2 - Math.cos(s.yaw) * 20];
+          return [Math.max(2, Math.min(FIELD_LENGTH - 2, c[0])), Math.max(2, Math.min(FIELD_WIDTH - 2, c[1]))];
+        },
+        toField: (cx, cy) => {
+          const r = el.getBoundingClientRect();
+          if (cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) return null;
+          return groundAt(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+        },
+      };
+    }
     el.addEventListener('pointerdown', down);
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', up);
@@ -1355,6 +1675,11 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       const s = state.current;
+      if (world.tick(dt)) {
+        dirtyRef.current = true;
+        shadowDirtyRef.current = true;
+      }
+      settlePushed(now);
       let mx = s.move.x;
       let my = s.move.y;
       const k = s.keys;
@@ -1392,9 +1717,11 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         const mvNow = P.mv;
         if (speedOf(mvNow) > 0.02 && dt > 0) {
           if (phys) {
+            if (grabRef.current && push > 0) carryStuck(mvNow.vx * dt, mvNow.vz * dt);
             const mv = phys.move(mvNow.vx * dt, mvNow.vz * dt);
             P.x += mv.x;
             P.y += mv.z;
+            if (grabRef.current && push > 0) pushBunker(mvNow.vx * dt - mv.x, mvNow.vz * dt - mv.z);
             // Bumping a bunker takes the speed out in that direction (no sticky push).
             mvNow.vx = mv.x / dt;
             mvNow.vz = mv.z / dt;
@@ -1594,8 +1921,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       }
       if (s.birdsEye) {
         // Straight above the field, looking down, the length of the field across the screen.
-        camera.position.set(s.pos.x, BIRDS_EYE_HEIGHT, s.pos.z);
-        camera.rotation.set(-Math.PI / 2, 0, 0);
+        camera.position.set(s.pos.x, birdsEyeHeight(camera.aspect), s.pos.z);
+        camera.rotation.set(-Math.PI / 2, birdsEyeYaw(camera.aspect), 0);
       } else if (P.on && smoothCam && styleRef.current === 'smooth') {
         // Smooth style: camera-controls glides toward the spot and aim.
         const cp = Math.cos(s.pitch);
@@ -1825,6 +2152,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       for (const x of [splatMat, tailMat]) x.dispose();
       fanGeo.dispose();
       fanMat.dispose();
+      for (const x of [glowGeo, dotGeo, glowOn, dotOff, photoMat, photoMesh.geometry]) x.dispose();
+      photoMat.map?.dispose();
       routeLine?.geometry.dispose();
       routeMat.dispose();
       clearTargets();
@@ -1999,7 +2328,59 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     setTimeout(() => setBusy(''), 700);
   };
 
+  // The field: keep the 3D bunkers in step with the layout, and light up the picked one (blue) and set ones (green).
+  useEffect(() => {
+    const w = worldRef.current;
+    if ((!edit && !grab) || !w) return;
+    w.syncBunkers(layout.bunkers);
+    resyncSolids.current(layout.bunkers);
+    dirtyRef.current = true;
+    shadowDirtyRef.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layout.bunkers]);
+  const photoBd = edit?.photo?.bd ?? null;
+  const photoImgProp = edit?.photo?.img ?? null;
+  useEffect(() => {
+    photoFn.current(photoBd, photoImgProp);
+  }, [photoBd, photoImgProp]);
+  const selId = edit?.selected ?? null;
+  useEffect(() => {
+    const w = worldRef.current;
+    if (!edit || !w) return;
+    for (const m of w.pickables) {
+      const mat = (m as THREE.Mesh).material as THREE.MeshPhysicalMaterial;
+      if (!mat.emissive) continue;
+      const id = m.userData.bunkerId as string;
+      const set = layout.bunkers.find((b) => b.id === id)?.set;
+      mat.emissive.setHex(id === selId ? 0x2f7bff : set ? 0x1f9d55 : 0x000000);
+      mat.emissiveIntensity = id === selId ? 0.45 : 0.22;
+    }
+    glowFn.current(selId);
+    dirtyRef.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selId, layout.bunkers]);
+
+  /** Nudge the picked bunker one step: up = away from you, right = to your right (snapped to the field's lines). */
+  const nudge = (right: number, away: number) => {
+    // Read the newest layout: held buttons repeat from one press.
+    const b = edit && bunkersRef.current.find((x) => x.id === edit.selected);
+    if (!edit || !b || b.set) return;
+    const s = state.current;
+    const [dx, dy] = s.birdsEye ? nudgeDelta(birdsEyeYaw(aspectRef.current), false, right, away, NUDGE_FT) : nudgeDelta(s.yaw, false, right, away, NUDGE_FT);
+    const r3 = (v: number) => Math.round(v * 1000) / 1000;
+    edit.onChange(b.id, { x: r3(b.x + dx), y: r3(b.y + dy) }, true);
+  };
+  const spin = (to: (rot: number) => number) => {
+    const b = edit && bunkersRef.current.find((x) => x.id === edit.selected);
+    if (edit && b && !b.set) edit.onChange(b.id, { rot: to(b.rot) }, true);
+  };
+
   const changeEye = (v: number) => {
+    // The field: bird's-eye sits above Sky on the height stick; pushing down from it comes back to walking.
+    if (edit && state.current.birdsEye) {
+      if (v > MAX_EYE - 3) return;
+      toggleBirdsEye();
+    }
     const e = Math.round(Math.max(MIN_EYE, Math.min(MAX_EYE, v)) * 10) / 10;
     const s = state.current;
     setEye(e);
@@ -2026,14 +2407,45 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sunKey]);
 
+  const birdItem = { key: 'birdseye', label: "Bird's-eye", icon: WALK_ICON.birdseye, on: birdsEye, onClick: toggleBirdsEye };
+  const viewItems: Array<{ key: string; label: string; icon: React.ReactNode; on?: boolean; onClick: () => void }> = [
+              {
+                key: 'sun',
+                label: 'Sun',
+                icon: WALK_ICON.sun,
+                on: sunOpen,
+                onClick: () => {
+                  if (!sunOpen && !shadows) {
+                    setShadows(true);
+                    shadowFn.current(true);
+                  }
+                  setSunOpen(!sunOpen);
+                },
+              },
+              {
+                key: 'shadows',
+                label: 'Shadows',
+                icon: WALK_ICON.shadows,
+                on: shadows,
+                onClick: () => {
+                  const on = !shadows;
+                  setShadows(on);
+                  shadowFn.current(on);
+                },
+              },
+              { key: 'minimap', label: 'Minimap', icon: WALK_ICON.minimap, on: miniOn, onClick: toggleMini },
+              { key: 'picture', label: 'Picture', icon: WALK_ICON.picture, onClick: () => void takePicture() }
+  ];
+
   return (
     <div className={'view3d' + (playing ? ' playing' : '')}>
       <div ref={hostRef} className="view3d-canvas" />
       {error && <div className="overlay-loading">{error}</div>}
 
       <div className="v3-top">
+        {edit && <button className="btn sb-list-btn" onClick={edit.onList} aria-label="Your fields">☰</button>}
         <HomeButton />
-        <PageTools page={review ? 'review-3d' : build ? 'build-3d' : 'plan-3d'} corner />
+        <PageTools page={edit ? 'sandbox' : review ? 'review-3d' : build ? 'build-3d' : 'plan-3d'} corner />
         <span className={'section-tag' + (review ? ' review' : build ? '' : ' walk')}>{sandbox ? (review ? 'Walk' : build ? 'Make' : 'Plan') : review ? 'Review' : build ? 'Build' : 'Plan'}</span>
         <span className="v3-title">{layout.name}</span>
         <span className="v3-spacer" />
@@ -2048,16 +2460,25 @@ export default function View3D({ layout, library, start, settings, onSettings, o
             {!sandbox && <button className="btn note-btn" onClick={onNote}>📝 Notes {noteCount > 0 && <b>{noteCount}</b>}</button>}
             <button className="btn primary" onClick={() => onReview?.(false)}>{sandbox ? '✏️ Plan' : '✎ Plan (edit)'}</button>
           </>
+        ) : edit ? (
+          <>
+            <button className="btn" onClick={edit.undo.undo} disabled={!edit.undo.can} aria-label="Undo">↶</button>
+            <button className="btn" onClick={edit.undo.redo} disabled={!edit.undo.canRedo} aria-label="Redo">↷</button>
+            <button className={'btn birds-btn' + (birdsEye ? ' on' : '')} onClick={toggleBirdsEye} aria-pressed={birdsEye}>{WALK_ICON.birdseye} <span className="birds-label">Bird's-eye</span></button>
+            <button className="btn" onClick={edit.onWalk}><ShoePrints /> Walk</button>
+            <button className="btn icon" onClick={() => setMoreOpen(true)} aria-label="More">⋯</button>
+          </>
         ) : build ? null : (
           <button className="btn" onClick={() => onReview?.(true)}>{sandbox ? <><ShoePrints /> Walk</> : '👁 Review'}</button>
         )}
-        <DimSwitch
+        {grab && <button className="btn" onClick={grab.onMake}>✎ Make</button>}
+        {!edit && !grab && <DimSwitch
           is3d
           onChange={() => {
             onSettings(look.shadows ? { eyeHeight: eye } : { eyeHeight: eye, shadows });
             onClose();
           }}
-        />
+        />}
       </div>
 
       <div
@@ -2096,9 +2517,11 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       {playing ? (
         <LeanArcs lean={lean} disabled={pose === 'prone'} onLean={toggleLean} style={at(spots.stick, 40)} />
       ) : (
-        <HeightStick value={eye} height={person.height} onChange={changeEye} />
+        <HeightStick value={edit && birdsEye ? MAX_EYE : eye} height={person.height} onChange={changeEye} birds={edit ? { on: birdsEye, toggle: toggleBirdsEye } : undefined} />
       )}
       {playing && opp.phase === 'playing' && <div ref={oppClockRef} className="drill-clock running" />}
+      {edit && !edit.photo?.adjust && <BunkerPad bunker={layout.bunkers.find((b) => b.id === edit.selected) ?? null} library={library} edit={edit} onNudge={nudge} onSpin={spin} />}
+      {children}
       {playing && drill !== 'off' && drill !== 'placing' && (
         <div key={drill} ref={clockRef} className={'drill-clock ' + drill}>
           {drill === 'ready' ? (drillKind === 'shoot' ? 'Shoot to go' : 'Push to go') : drill === 'done' ? lastSecs : ''}
@@ -2200,7 +2623,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           </button>
         </div>
       </PlayerMenu>}
-      <WalkColumn
+      {!edit && <WalkColumn
         sections={[
           {
             title: 'Show',
@@ -2227,38 +2650,27 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           {
             title: 'View',
             items: [
-              ...(playing ? [] : [{ key: 'birdseye', label: "Bird's-eye", icon: WALK_ICON.birdseye, on: birdsEye, onClick: toggleBirdsEye }]),
-              {
-                key: 'sun',
-                label: 'Sun',
-                icon: WALK_ICON.sun,
-                on: sunOpen,
-                onClick: () => {
-                  if (!sunOpen && !shadows) {
-                    setShadows(true);
-                    shadowFn.current(true);
-                  }
-                  setSunOpen(!sunOpen);
-                },
-              },
-              {
-                key: 'shadows',
-                label: 'Shadows',
-                icon: WALK_ICON.shadows,
-                on: shadows,
-                onClick: () => {
-                  const on = !shadows;
-                  setShadows(on);
-                  shadowFn.current(on);
-                },
-              },
-              { key: 'minimap', label: 'Minimap', icon: WALK_ICON.minimap, on: miniOn, onClick: toggleMini },
-              { key: 'picture', label: 'Picture', icon: WALK_ICON.picture, onClick: () => void takePicture() },
+              ...(playing ? [] : [birdItem]),
+              ...viewItems,
             ],
           },
         ]}
         where={playing ? 'play' : '3d'}
-      />
+      />}
+      {edit && moreOpen && (
+        <Sheet title="More" onClose={() => setMoreOpen(false)}>
+          <div className="v3-more-grid">
+            {viewItems.map((i) => (
+              <button key={i.key} className={'btn' + (i.on ? ' on' : '')} onClick={() => { i.onClick(); if (i.key === 'picture' || i.key === 'sun') setMoreOpen(false); }}>
+                <span className="v3-more-ic">{i.icon}</span> {i.label}
+              </button>
+            ))}
+          </div>
+          <div className="menu-list" style={{ marginTop: 12 }}>
+            <button className="btn" onClick={() => { setMoreOpen(false); edit.onMore(); }}>Field settings (name, photo, save or send, snap, colors)…</button>
+          </div>
+        </Sheet>
+      )}
         {draft && (
           <div className="v3-draft walk-draft">
             <div className="v3-draft-text">
@@ -2280,7 +2692,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         )}
       {draft && draft.layer !== 'breakout' && <div className="crosshair" />}
       {busy && <div className="v3-toast">{busy}</div>}
-      <div className={'v3-hint' + (playing && drill === 'placing' ? ' keep' : '')}>{playing ? (drill === 'placing' ? 'Tap the field to place a target · drag a target to move it' : 'Push the stick to run · drag to aim · hold Shoot to fire, and drag it to aim while firing') : person.shown ? 'Drag the player to move them · hold on them to change pose' : (!build && (shown.bounce || shown.lane || shown.breakout) ? 'Hold a point on a lane or bounce, then drag to move it · ' : '') + 'Drag to look around · tap the map to jump'}</div>
+      {!edit && <div className={'v3-hint' + (playing && drill === 'placing' ? ' keep' : '')}>{playing ? (drill === 'placing' ? 'Tap the field to place a target · drag a target to move it' : 'Push the stick to run · drag to aim · hold Shoot to fire, and drag it to aim while firing') : person.shown ? 'Drag the player to move them · hold on them to change pose' : (!build && (shown.bounce || shown.lane || shown.breakout) ? 'Hold a point on a lane or bounce, then drag to move it · ' : '') + 'Drag to look around · tap the map to jump'}</div>}
     </div>
   );
 }
@@ -2323,7 +2735,7 @@ const KNOB_TRAVEL = 44;
  * Height stick, styled like the Move stick (Goldy, Dec 13). Tap ▲ or ▼ for the next stop.
  * Drag the middle label up or down to rise or sink: further = faster; it springs back to the middle on let go.
  */
-function HeightStick({ value, height, onChange }: { value: number; height: number; onChange: (v: number) => void }) {
+function HeightStick({ value, height, onChange, birds }: { value: number; height: number; onChange: (v: number) => void; birds?: { on: boolean; toggle: () => void } }) {
   const [off, setOff] = useState(0);
   const [held, setHeld] = useState(false);
   const live = useRef({ val: value, off: 0, id: -1, y0: 0, raf: 0, t: 0 });
@@ -2354,7 +2766,15 @@ function HeightStick({ value, height, onChange }: { value: number; height: numbe
     setOff(0);
     setHeld(false);
   };
-  const step = (dir: 1 | -1) => onChange(nextStop(stops.map((s) => s.v), value, dir));
+  const step = (dir: 1 | -1) => {
+    // The field: one more ▲ from Sky is bird's-eye; ▼ from bird's-eye comes back to Sky.
+    if (birds && (birds.on || (dir > 0 && value >= MAX_EYE - 0.15))) {
+      if (birds.on === dir < 0) birds.toggle();
+      if (birds.on && dir < 0) onChange(MAX_EYE);
+      return;
+    }
+    onChange(nextStop(stops.map((s) => s.v), value, dir));
+  };
   return (
     <div className="hstick">
       <button className="hstick-arrow up" aria-label="Next height up" onClick={() => step(1)}>▲</button>
@@ -2392,7 +2812,7 @@ function HeightStick({ value, height, onChange }: { value: number; height: numbe
         onPointerCancel={end}
       >
         <b>{value < 10 ? value.toFixed(1) : Math.round(value)} ft</b>
-        <span>{held && off < -4 ? '▲ rising' : held && off > 4 ? '▼ lowering' : name || ' '}</span>
+        <span>{held && off < -4 ? '▲ rising' : held && off > 4 ? '▼ lowering' : birds?.on ? "Bird's-eye" : name || ' '}</span>
       </div>
     </div>
   );
@@ -2521,5 +2941,97 @@ function LeanArcs({ lean, disabled, onLean, style }: { lean: -1 | 0 | 1; disable
       {side(-1, 140, 106, '‹ Lean')}
       {side(1, 74, 40, 'Lean ›')}
     </svg>
+  );
+}
+
+/** Repeats while held: one step at once, then quicker steps after a short wait. */
+function useRepeat() {
+  const timer = useRef(0);
+  const stop = () => window.clearTimeout(timer.current);
+  useEffect(() => stop, []);
+  return (fn: () => void) => ({
+    onPointerDown: (e: React.PointerEvent) => {
+      e.preventDefault();
+      fn();
+      let wait = 380;
+      const again = () => {
+        fn();
+        wait = Math.max(60, wait * 0.75);
+        timer.current = window.setTimeout(again, wait);
+      };
+      stop();
+      timer.current = window.setTimeout(again, wait);
+    },
+    onPointerUp: stop,
+    onPointerLeave: stop,
+    onPointerCancel: stop,
+  });
+}
+
+/**
+ * The field's picked bunker (Goldy, Dec 13). While it isn't set: just the controls, no card: a nudge pad that
+ * lies back like it's on the ground (up = away from you) with spin arrows in its top corners (1 degree a tap,
+ * hold to keep turning), pose, ✓ Set and Delete (which heaves it over the net). Once it's set: its card, where
+ * it gets a name that stays with the bunker and the layout.
+ */
+function BunkerPad({ bunker, library, edit, onNudge, onSpin }: { bunker: PlacedBunker | null; library: BunkerType[]; edit: FieldEdit; onNudge: (right: number, away: number) => void; onSpin: (to: (rot: number) => number) => void }) {
+  const hold = useRepeat();
+  if (!bunker) return <div className="v3-edit-hint">Tap a bunker to pick it · drag it to move it</div>;
+  const t = typeById(library, bunker.typeId);
+  if (bunker.set) return <BunkerCard key={bunker.id} bunker={bunker} name={t?.name ?? 'Bunker'} edit={edit} />;
+  return (
+    <div className="bpad bpad-tools">
+      <div className="bpad-ground" aria-label="Nudge 2 inches">
+        <div className="bpad-plate">
+          <button className="bpad-arrow spin-l" aria-label="Spin left 1 degree" {...hold(() => onSpin((r) => normRot(r - 1)))}>⟲</button>
+          <button className="bpad-arrow up" aria-label="Nudge away" {...hold(() => onNudge(0, 1))}>▲</button>
+          <button className="bpad-arrow spin-r" aria-label="Spin right 1 degree" {...hold(() => onSpin((r) => normRot(r + 1)))}>⟳</button>
+          <button className="bpad-arrow left" aria-label="Nudge left" {...hold(() => onNudge(-1, 0))}>◀</button>
+          <span className="bpad-mid">{Math.round(bunker.rot)}°</span>
+          <button className="bpad-arrow right" aria-label="Nudge right" {...hold(() => onNudge(1, 0))}>▶</button>
+          <button className="bpad-arrow down" aria-label="Nudge toward you" {...hold(() => onNudge(0, -1))}>▼</button>
+        </div>
+      </div>
+      <div className="bpad-side">
+        {t && t.orientations.length > 1 &&
+          t.orientations.map((o) => (
+            <button key={o} className={'btn seg' + (bunker.orientation === o ? ' on' : '')} onClick={() => edit.onChange(bunker.id, { orientation: o }, true)}>
+              {ORIENTATION_LABEL[o]}
+            </button>
+          ))}
+        <button className="btn set-btn" onClick={() => edit.onSet(bunker.id, true)}>✓ Set</button>
+        <button className="btn danger bpad-del" onClick={() => edit.onRemove(bunker.id)}>Delete</button>
+      </div>
+    </div>
+  );
+}
+
+/** A set bunker's card: its name (kept with the bunker and the layout), and Unset to move it again. */
+function BunkerCard({ bunker, name, edit }: { bunker: PlacedBunker; name: string; edit: FieldEdit }) {
+  const [text, setText] = useState(bunker.name ?? '');
+  const save = () => {
+    const v = text.trim();
+    if (v !== (bunker.name ?? '')) edit.onChange(bunker.id, { name: v || undefined }, true);
+  };
+  return (
+    <div className="bpad">
+      <div className="bpad-row">
+        <span className="set-chip done">✓ Set</span>
+        <strong>{name}</strong>
+        <span className="spacer" />
+        <button className="btn icon" aria-label="Done" onClick={() => edit.onSelect(null)}>✕</button>
+      </div>
+      <input
+        className="text-input slim"
+        placeholder="Name it (e.g. Viper)"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={save}
+        onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
+      />
+      <div className="bpad-row">
+        <button className="btn" onClick={() => edit.onSet(bunker.id, false)}>Unset to move it</button>
+      </div>
+    </div>
   );
 }

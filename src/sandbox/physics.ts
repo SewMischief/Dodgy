@@ -28,6 +28,8 @@ export interface Physics {
   cast(from: THREE.Vector3, dir: THREE.Vector3, len: number): null | { dist: number; target: number };
   /** Targets as solid discs (an upright cylinder of radius r around height y) the player can't run through and balls can hit. */
   setTargets(list: Array<{ x: number; z: number; y: number }>, r: number): void;
+  /** The field: bunkers were added, removed, moved, or pushed. Brings the solid shapes in line with the meshes. */
+  syncBunkers(bunkers: THREE.Mesh[]): void;
   dispose(): void;
 }
 
@@ -44,13 +46,15 @@ export function loadPhysics(): Promise<void> {
 export function makePhysics(bunkers: THREE.Mesh[], startBoxes: Array<{ x: number; z: number; hx: number; hy: number; hz: number }>, at: { x: number; z: number }, pose: PlayPose): Physics {
   const world = new RAPIER.World({ x: 0, y: 0, z: 0 });
   const v = new THREE.Vector3();
-  for (const m of bunkers) {
-    m.updateMatrixWorld(true);
+  // Each bunker's real shape in its own frame (scale and flip baked in), placed and turned like its mesh,
+  // so a moved or pushed bunker only needs a new position.
+  const shapes = new Map<THREE.Mesh, { col: RAPIER.Collider; geo: THREE.BufferGeometry; sz: number }>();
+  const addBunker = (m: THREE.Mesh) => {
     const g = m.geometry;
     const pos = g.attributes.position;
     const verts = new Float32Array(pos.count * 3);
     for (let i = 0; i < pos.count; i++) {
-      v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+      v.fromBufferAttribute(pos, i).multiply(m.scale);
       verts[i * 3] = v.x;
       verts[i * 3 + 1] = v.y;
       verts[i * 3 + 2] = v.z;
@@ -61,8 +65,17 @@ export function makePhysics(bunkers: THREE.Mesh[], startBoxes: Array<{ x: number
       idx = new Uint32Array(pos.count);
       for (let i = 0; i < pos.count; i++) idx[i] = i;
     }
-    world.createCollider(RAPIER.ColliderDesc.trimesh(verts, idx));
-  }
+    const col = world.createCollider(RAPIER.ColliderDesc.trimesh(verts, idx));
+    shapes.set(m, { col, geo: g, sz: m.scale.z });
+    placeBunker(m);
+  };
+  const placeBunker = (m: THREE.Mesh) => {
+    const sh = shapes.get(m);
+    if (!sh) return;
+    sh.col.setTranslation({ x: m.position.x, y: m.position.y, z: m.position.z });
+    sh.col.setRotation({ x: m.quaternion.x, y: m.quaternion.y, z: m.quaternion.z, w: m.quaternion.w });
+  };
+  for (const m of bunkers) addBunker(m);
   for (const b of startBoxes) world.createCollider(RAPIER.ColliderDesc.cuboid(b.hx, b.hy, b.hz).setTranslation(b.x, b.hy, b.z));
   // Nets just outside the field's edges.
   const L = FIELD_LENGTH / 2;
@@ -162,6 +175,19 @@ export function makePhysics(bunkers: THREE.Mesh[], startBoxes: Array<{ x: number
         targetCols.push(c);
         targetIndex.set(c.handle, i);
       });
+      world.step();
+    },
+    syncBunkers(list) {
+      const keep = new Set(list);
+      for (const [m, sh] of shapes) {
+        if (keep.has(m) && sh.geo === m.geometry && sh.sz === m.scale.z) continue;
+        world.removeCollider(sh.col, false);
+        shapes.delete(m);
+      }
+      for (const m of list) {
+        if (shapes.has(m)) placeBunker(m);
+        else addBunker(m);
+      }
       world.step();
     },
     dispose() {

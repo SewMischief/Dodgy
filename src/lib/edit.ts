@@ -84,6 +84,39 @@ const CORNER_INSET: Record<string, Array<[number, number]>> = {
 /** Shapes whose 3D-file outline is a rounded box: their corners are the corners of that box. */
 const BOXY = new Set(['box', 'wall', 'giantwedge', 'wing', 'pyramid', 'startbase']);
 
+/**
+ * The middle of a bunker's flat back (Goldy, Dec 13: every bunker with a flat back gets one, a common
+ * spot to line up). Triangles: the side across from the tip. Boxes: the side toward its own back line
+ * (the bunker's -x side; symmetrical bunkers just use that one). Cakes already have theirs in their
+ * corners, and round shapes and snake beams have none. Same frame and turn as cornerPoints.
+ */
+function backPoint(t: BunkerType, o: Orientation, rot: number, flip?: boolean): [number, number] | null {
+  if (CAKE_FIT[t.id] || CAKE_LIKE[t.id] || t.shape === 'triprism') return null;
+  const pts = cornerPoints(t, o, 0, false);
+  let local: [number, number] | null = null;
+  if (pts.length === 3) {
+    // The tip is the corner farthest from the middle of the other two.
+    let best = -1;
+    for (let i = 0; i < 3; i++) {
+      const a = pts[(i + 1) % 3];
+      const b = pts[(i + 2) % 3];
+      const m: [number, number] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const d = Math.hypot(pts[i][0] - m[0], pts[i][1] - m[1]);
+      if (d > best) { best = d; local = m; }
+    }
+  } else if (pts.length === 4 && BOXY.has(t.shape)) {
+    const x0 = Math.min(...pts.map((p) => p[0]));
+    const ys = pts.map((p) => p[1]);
+    local = [x0, (Math.min(...ys) + Math.max(...ys)) / 2];
+  }
+  if (!local) return null;
+  const a = (rot * Math.PI) / 180;
+  const c = Math.cos(a);
+  const sn = Math.sin(a);
+  const ly = flip ? -local[1] : local[1];
+  return [local[0] * c - ly * sn, local[0] * sn + ly * c];
+}
+
 /** A bunker's real corners on the field (none for round shapes and snake beams). */
 function cornerPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean): Array<[number, number]> {
   const f = tiltShape(t, o) ? wedgeBox(t, o) : footprint(t, o);
@@ -161,10 +194,13 @@ function cornerPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean
  * edge near a grid line goes onto the line (each direction on its own), then the middle. "Near" is
  * about 2 real feet, less on a fine grid. The 3D field paints the same lines, so edges touch there too.
  */
-export function magnetSnap(x: number, y: number, t: BunkerType | undefined, o: Orientation, rot: number, flip: boolean | undefined, step: number): [number, number] {
+export function magnetSnap(x: number, y: number, t: BunkerType | undefined, o: Orientation, rot: number, flip: boolean | undefined, step: number, edges = true): [number, number] {
   const tol = Math.min(MAGNET_FT, step * 0.4);
   const pts = t ? alignPoints(t, o, rot, flip) : [[0, 0] as [number, number]];
   const corners = t ? cornerPoints(t, o, rot, flip) : [];
+  // The field also lines up the middle of a flat back.
+  const back = t && !edges ? backPoint(t, o, rot, flip) : null;
+  if (back) corners.push(back);
   let best: [number, number] | null = null;
   let bestD = tol;
   for (const [cx, cy] of corners) {
@@ -176,6 +212,8 @@ export function magnetSnap(x: number, y: number, t: BunkerType | undefined, o: O
     if (d < bestD) { bestD = d; best = [x + dx, y + dy]; }
   }
   if (best) return best;
+  // The field (Goldy, Dec 13): corners only, no pull toward grid lines.
+  if (!edges) return [x, y];
   const pull = (v: number, edges: number[], mid: number) => {
     let move = 0;
     let gap = tol;
@@ -504,4 +542,20 @@ export function touchNeighbor(b: Pick<PlacedBunker, 'id' | 'typeId' | 'orientati
     if (g[2] < best[2]) best = g;
   }
   return best[2] < TOUCH_FT ? [x + best[0], y + best[1]] : [x, y];
+}
+
+
+/**
+ * The field's snap points on the ground (Goldy, Dec 13): each corner and the middle of a flat back, in field
+ * feet, and whether it sits on a grid crossing (it glows green then).
+ */
+export function cornerMarks(t: BunkerType, b: Pick<PlacedBunker, 'x' | 'y' | 'rot' | 'orientation' | 'flip'>, step: number): Array<{ x: number; y: number; on: boolean }> {
+  const pts = cornerPoints(t, b.orientation, b.rot, b.flip);
+  const back = backPoint(t, b.orientation, b.rot, b.flip);
+  if (back) pts.push(back);
+  return pts.map(([cx, cy]) => {
+    const x = b.x + cx;
+    const y = b.y + cy;
+    return { x, y, on: Math.hypot(snapValue(x, step) - x, snapValue(y, step) - y) <= ALIGN_TOL };
+  });
 }

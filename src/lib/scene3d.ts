@@ -481,6 +481,11 @@ export function bunkerMesh(t: BunkerType, o: Orientation, cache?: GeoCache, over
 }
 
 
+/** Everything that changes how a placed bunker looks or sits; the field rebuilds only bunkers whose key changed. */
+export const bunkerKey = (b: PlacedBunker) => `${b.x},${b.y},${b.rot},${shapeKey(b)}`;
+/** The parts that change the mesh itself (not just where it sits). */
+export const shapeKey = (b: PlacedBunker) => `${b.typeId},${b.orientation},${b.flip ? 1 : 0},${b.over ? 1 : 0},${b.name ?? ''},${b.air ?? ''}`;
+
 export function placeBunker(b: Pick<PlacedBunker, 'x' | 'y' | 'rot' | 'orientation' | 'flip' | 'over'>, t: BunkerType, cache?: GeoCache): THREE.Mesh {
   const mat = bunkerMaterial();
   const mesh = new THREE.Mesh(bunkerMesh(t, b.orientation, cache, canFlipOver(t, b.orientation) && !!b.over), mat);
@@ -784,8 +789,12 @@ export interface FieldScene {
   handles: () => THREE.Object3D[];
   /** Shows or hides the names printed on the bunkers. */
   setNames: (on: boolean) => void;
-  /** Things you can aim at when marking in 3D: the bunkers. */
+  /** Things you can aim at when marking in 3D: the bunkers. Each carries userData.bunkerId. */
   pickables: THREE.Object3D[];
+  /** The field: brings the bunkers in line with the layout. Removed bunkers are heaved over the net. */
+  syncBunkers: (bunkers: PlacedBunker[]) => void;
+  /** Runs the flying bunkers; true while any are still in the air. */
+  tick: (dt: number) => boolean;
   dispose: () => void;
 }
 
@@ -1266,6 +1275,9 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
     const m = placeBunker(b, t, cache);
     track(m.material as THREE.Material);
     m.userData.ownAir = b.air;
+    m.userData.bunkerId = b.id;
+    m.userData.key = bunkerKey(b);
+    m.userData.shapeKey = shapeKey(b);
     bunkerMeshes.push(m);
     scene.add(m);
     addSideLabels(m, t, b, labelMats);
@@ -1290,7 +1302,9 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
   };
 
   /** The layout's air level for all bunkers; a bunker with its own level keeps it. */
+  let airAll = 0;
   const setAir = (all: number) => {
+    airAll = all;
     for (const m of bunkerMeshes) {
       const own = m.userData.ownAir as number | undefined;
       const a = own ?? all;
@@ -1301,6 +1315,80 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
         c.position.copy(c.userData.base).add(new THREE.Vector3(k.x * Math.max(a, -0.6), k.y * a, k.z * Math.max(a, -0.6)));
       }
     }
+  };
+
+  // ---- The field: live bunker changes, and removed bunkers thrown over the net ----
+  const flying: Array<{ m: THREE.Mesh; t: number; from: THREE.Vector3; to: THREE.Vector3; spin: THREE.Vector3 }> = [];
+  const throwOut = (m: THREE.Mesh) => {
+    const from = m.position.clone();
+    // Over the nearest net: sideline or back line, whichever is closer, and well past it.
+    const toSide = FIELD_WIDTH / 2 - Math.abs(from.z);
+    const toEnd = FIELD_LENGTH / 2 - Math.abs(from.x);
+    const to = from.clone();
+    if (toSide <= toEnd) to.z = Math.sign(from.z || 1) * (FIELD_WIDTH / 2 + 22);
+    else to.x = Math.sign(from.x || 1) * (FIELD_LENGTH / 2 + 22);
+    flying.push({ m, t: 0, from, to, spin: new THREE.Vector3(1.6 + Math.random() * 0.6, (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.6) });
+  };
+  const syncBunkers = (bunkers: PlacedBunker[]) => {
+    const want = new Map(bunkers.map((b) => [b.id, b]));
+    for (let i = bunkerMeshes.length - 1; i >= 0; i--) {
+      const m = bunkerMeshes[i];
+      const b = want.get(m.userData.bunkerId as string);
+      if (b && m.userData.key === bunkerKey(b)) {
+        want.delete(b.id);
+        continue;
+      }
+      bunkerMeshes.splice(i, 1);
+      const sameShape = b && m.userData.shapeKey === shapeKey(b);
+      if (!b) throwOut(m);
+      else if (sameShape) {
+        // Only moved or turned: keep the mesh.
+        const p = toWorld(b.x, b.y);
+        m.position.set(p.x, 0, p.z);
+        m.rotation.y = (-b.rot * Math.PI) / 180;
+        m.userData.key = bunkerKey(b);
+        bunkerMeshes.push(m);
+        want.delete(b.id);
+      } else {
+        scene.remove(m);
+        (m.material as THREE.Material).dispose();
+      }
+    }
+    for (const b of want.values()) {
+      const t = typeById(library, b.typeId);
+      if (!t) continue;
+      const m = placeBunker(b, t, cache);
+      m.userData.ownAir = b.air;
+      m.userData.bunkerId = b.id;
+      m.userData.key = bunkerKey(b);
+      m.userData.shapeKey = shapeKey(b);
+      const air = (m.material as THREE.Material).userData.air as { value: number } | undefined;
+      if (air) air.value = b.air ?? airAll;
+      bunkerMeshes.push(m);
+      scene.add(m);
+      addSideLabels(m, t, b, labelMats);
+    }
+  };
+  /** Like a heavy balloon: a slow, high lob, tumbling end over end, a little bounce, then it's gone. */
+  const FLY = 2.4;
+  const tick = (dt: number) => {
+    for (let i = flying.length - 1; i >= 0; i--) {
+      const f = flying[i];
+      f.t += dt;
+      const k = Math.min(1, f.t / FLY);
+      const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      f.m.position.lerpVectors(f.from, f.to, e);
+      f.m.position.y = Math.sin(Math.PI * k) * 24;
+      f.m.rotation.x += f.spin.x * dt;
+      f.m.rotation.y += f.spin.y * dt;
+      f.m.rotation.z += f.spin.z * dt;
+      if (f.t > FLY + 0.8) {
+        scene.remove(f.m);
+        (f.m.material as THREE.Material).dispose();
+        flying.splice(i, 1);
+      }
+    }
+    return flying.length > 0;
   };
 
   let overlays: THREE.Group | null = null;
@@ -1347,6 +1435,8 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
     handles,
     setNames,
     pickables: bunkerMeshes,
+    syncBunkers,
+    tick,
     dispose: () => {
       if (overlays) disposeTree(overlays);
       env.dispose();
