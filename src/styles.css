@@ -1450,3 +1450,6 @@ html .view3d .bpad .btn.danger { background: var(--danger, #d92d20); color: #fff
 .view3d .birds-btn { gap: 6px; }
 .view3d .birds-btn svg { width: 20px; height: 20px; }
 .view3d .birds-btn.on { box-shadow: inset 0 0 0 2px var(--accent, #2f7bff); }
+.bpad-arrow.spin-l { grid-column: 1; grid-row: 1; font-size: 22px; }
+.bpad-arrow.spin-r { grid-column: 3; grid-row: 1; font-size: 22px; }
+.bpad .bpad-del { align-self: flex-end; }

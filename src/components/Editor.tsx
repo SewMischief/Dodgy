@@ -86,6 +86,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const fieldRef = useRef<FieldApi>(null);
   /** The field's 3D view: where the middle of the screen and a finger land on the field. */
   const api3d = useRef<FieldEditApi | null>(null);
+  const fieldMakeRef = useRef(false);
   const [photoImg, setPhotoImg] = useState<HTMLImageElement | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const dragStartSnap = useRef<Snapshot | null>(null);
@@ -220,7 +221,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   );
 
   const addBunker = (type: BunkerType, x: number, y: number) => {
-    const made = makeBunker(type, x, y, settings);
+    // The field: lying down whenever a bunker can lie down (Goldy, Dec 13: upright ones are seldom used).
+    const made = makeBunker(fieldMakeRef.current && type.orientations.includes('lying') ? { ...type, orientations: ['lying', ...type.orientations.filter((o) => o !== 'lying')] } : type, x, y, settings);
     commit((l) => ({ ...l, bunkers: [...l.bunkers, ...made] }));
     setSelected({ kind: 'bunker', id: made[0].id });
     setMode('edit');
@@ -406,6 +408,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const inWalk = walk === true;
   /** The field (Sandbox Make): no 2D at all, bunkers are built right in bird's-eye and walking 3D (Goldy, Dec 13). */
   const fieldMake = !!sandbox && !inWalk;
+  fieldMakeRef.current = fieldMake;
   if (!fieldMake) api3d.current = null;
 
   const copyCode = async () => {
@@ -517,7 +520,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         onChange: onBunkerChange,
         onRemove: dropBunker,
         onSet: setBunker,
-        onDuplicate: dupBunker,
         onWalk: () => {
           // Never leave 3D (Goldy): walking opens in 3D too.
           setView3d({ x: 12, y: 60 });

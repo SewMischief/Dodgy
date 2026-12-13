@@ -6,10 +6,10 @@ import { buildFieldScene, toWorld } from '../lib/scene3d';
 import SunPanel, { sunOf } from './SunPanel';
 import { makeSolids, pushOut } from '../lib/collide';
 import { POSE_CYCLE, POSE_NAME, disposeFigure, eyeFor, makeFigure, type Pose } from '../lib/figure3d';
-import { footprintRadius, palette, typeById } from '../lib/library';
+import { footprintRadius, ORIENTATION_LABEL, palette, typeById } from '../lib/library';
 import { GUN_HEIGHT, LAYERS, formatDates, layerInfo, shows } from '../lib/marks';
 import { footprint } from '../lib/library';
-import { cornerMarks, magnetSnap, nextStop, normRot, turnRule } from '../lib/edit';
+import { cornerMarks, magnetSnap, normRot } from '../lib/edit';
 import { nudgeDelta } from '../lib/nudge';
 import DimSwitch from './DimSwitch';
 import WalkColumn, { WALK_ICON } from './WalkColumn';
@@ -76,7 +76,6 @@ export interface FieldEdit {
   onChange: (id: string, patch: Partial<PlacedBunker>, final: boolean) => void;
   onRemove: (id: string) => void;
   onSet: (id: string, set: boolean) => void;
-  onDuplicate: (id: string) => void;
   onWalk: () => void;
   onList: () => void;
   /** Opens the field's ⋯ menu (rename, save or send, photo, and the rest). */
@@ -2442,7 +2441,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         <HeightWheel value={edit && birdsEye ? MAX_EYE : eye} height={person.height} onChange={changeEye} onFlick={flickEye} label={edit && birdsEye ? "Bird's-eye" : undefined} />
       )}
       {playing && opp.phase === 'playing' && <div ref={oppClockRef} className="drill-clock running" />}
-      {edit && !edit.photo?.adjust && <BunkerPad bunker={layout.bunkers.find((b) => b.id === edit.selected) ?? null} library={library} bunkers={layout.bunkers} edit={edit} onNudge={nudge} onSpin={spin} />}
+      {edit && !edit.photo?.adjust && <BunkerPad bunker={layout.bunkers.find((b) => b.id === edit.selected) ?? null} library={library} edit={edit} onNudge={nudge} onSpin={spin} />}
       {children}
       {playing && drill !== 'off' && drill !== 'placing' && (
         <div key={drill} ref={clockRef} className={'drill-clock ' + drill}>
@@ -2871,9 +2870,10 @@ function useRepeat() {
 
 /**
  * The field's picked-bunker card: a nudge pad that lies back like it's on the ground (up = away from you,
- * Goldy), turn buttons, Set, Duplicate and Delete (which heaves it over the net).
+ * Goldy), with spin arrows in its top corners (1 degree a tap, hold to keep turning), pose, Set and
+ * Delete (which heaves it over the net). Goldy took out the step-turn and Duplicate buttons (Dec 13).
  */
-function BunkerPad({ bunker, library, bunkers, edit, onNudge, onSpin }: { bunker: PlacedBunker | null; library: BunkerType[]; bunkers: PlacedBunker[]; edit: FieldEdit; onNudge: (right: number, away: number) => void; onSpin: (to: (rot: number) => number) => void }) {
+function BunkerPad({ bunker, library, edit, onNudge, onSpin }: { bunker: PlacedBunker | null; library: BunkerType[]; edit: FieldEdit; onNudge: (right: number, away: number) => void; onSpin: (to: (rot: number) => number) => void }) {
   const hold = useRepeat();
   if (!bunker) return <div className="v3-edit-hint">Tap a bunker to pick it · drag it to move it</div>;
   const t = typeById(library, bunker.typeId);
@@ -2890,12 +2890,17 @@ function BunkerPad({ bunker, library, bunkers, edit, onNudge, onSpin }: { bunker
       </div>
     );
   }
-  const rule = turnRule(bunker.typeId, edit.snap, bunkers, bunker.id);
-  const big = rule.step ? `${rule.step}°` : '';
   return (
     <div className="bpad">
       <div className="bpad-row">
         <strong>{t?.name ?? 'Bunker'}</strong>
+        <span className="muted small">{Math.round(bunker.rot * 10) / 10}°</span>
+        {t && t.orientations.length > 1 &&
+          t.orientations.map((o) => (
+            <button key={o} className={'btn seg' + (bunker.orientation === o ? ' on' : '')} onClick={() => edit.onChange(bunker.id, { orientation: o }, true)}>
+              {ORIENTATION_LABEL[o]}
+            </button>
+          ))}
         <span className="spacer" />
         <button className="btn set-btn" onClick={() => edit.onSet(bunker.id, true)}>✓ Set</button>
         <button className="btn icon" aria-label="Done" onClick={() => edit.onSelect(null)}>✕</button>
@@ -2903,26 +2908,16 @@ function BunkerPad({ bunker, library, bunkers, edit, onNudge, onSpin }: { bunker
       <div className="bpad-main">
         <div className="bpad-ground" aria-label="Nudge 2 inches">
           <div className="bpad-plate">
+            <button className="bpad-arrow spin-l" aria-label="Spin left 1 degree" {...hold(() => onSpin((r) => normRot(r - 1)))}>⟲</button>
             <button className="bpad-arrow up" aria-label="Nudge away" {...hold(() => onNudge(0, 1))}>▲</button>
+            <button className="bpad-arrow spin-r" aria-label="Spin right 1 degree" {...hold(() => onSpin((r) => normRot(r + 1)))}>⟳</button>
             <button className="bpad-arrow left" aria-label="Nudge left" {...hold(() => onNudge(-1, 0))}>◀</button>
             <span className="bpad-mid">2″</span>
             <button className="bpad-arrow right" aria-label="Nudge right" {...hold(() => onNudge(1, 0))}>▶</button>
             <button className="bpad-arrow down" aria-label="Nudge toward you" {...hold(() => onNudge(0, -1))}>▼</button>
           </div>
         </div>
-        <div className="bpad-turn">
-          <div className="bpad-row">
-            {big && <button className="btn" aria-label="Turn back to the last stop" onClick={() => onSpin((r) => nextStop(r, -1, rule))}>⟲ {big}</button>}
-            <button className="btn" aria-label="Turn back 1 degree" {...hold(() => onSpin((r) => normRot(r - 1)))}>−1°</button>
-            <span className="rot-readout">{Math.round(bunker.rot * 10) / 10}°</span>
-            <button className="btn" aria-label="Turn on 1 degree" {...hold(() => onSpin((r) => normRot(r + 1)))}>+1°</button>
-            {big && <button className="btn" aria-label="Turn on to the next stop" onClick={() => onSpin((r) => nextStop(r, 1, rule))}>⟳ {big}</button>}
-          </div>
-          <div className="bpad-row">
-            <button className="btn" onClick={() => edit.onDuplicate(bunker.id)}>Duplicate</button>
-            <button className="btn danger" onClick={() => edit.onRemove(bunker.id)}>Delete</button>
-          </div>
-        </div>
+        <button className="btn danger bpad-del" onClick={() => edit.onRemove(bunker.id)}>Delete</button>
       </div>
     </div>
   );
