@@ -183,6 +183,7 @@ input, textarea, select { -webkit-user-select: text; user-select: text; font: in
   position: absolute; left: 24px; bottom: calc(var(--safe-bottom) + 28px); width: 170px; height: 170px; border-radius: 50%;
   background: #0006; border: 2px solid #fff6; touch-action: none; display: grid; place-items: center;
 }
+.stick-label { position: absolute; bottom: -22px; font-size: 12px; color: #fffc; text-shadow: 0 1px 3px #000; white-space: nowrap; }
 .stick-knob { width: 68px; height: 68px; border-radius: 50%; background: #fffc; box-shadow: 0 2px 10px #0008; pointer-events: none; }
 .eye { position: absolute; right: 14px; top: calc(var(--safe-top) + 80px); bottom: calc(var(--safe-bottom) + 160px); width: 90px; display: flex; flex-direction: column; align-items: center; }
 .eye-label { font-size: 12px; font-weight: 700; text-shadow: 0 1px 3px #000; margin-bottom: 8px; text-align: center; }
@@ -352,7 +353,7 @@ html[data-tone='light'] .toast { background: var(--text); color: var(--panel); }
 html[data-tone='light'] .sheet-backdrop { background: #3a2a3a59; }
 html[data-tone='light'] .sheet { box-shadow: 0 24px 60px #3a2a3a40; }
 html[data-tone='light'] .error, html[data-tone='light'] .danger-text { color: #c4443a; }
-html[data-tone='light'] .v3-title, html[data-tone='light'] .v3-hint,
+html[data-tone='light'] .v3-title, html[data-tone='light'] .v3-hint, html[data-tone='light'] .stick-label,
 html[data-tone='light'] .eye-label, html[data-tone='light'] .tick span { color: #fff; text-shadow: 0 1px 4px #0009; }
 html[data-tone='light'] .stick { background: #ffffff55; border-color: #ffffffaa; }
 
@@ -635,6 +636,7 @@ html .dim-btn.on {
 }
 .pm-bubble.on { border-color: #5cb8ff; box-shadow: 0 0 0 2px #5cb8ff, 0 0 18px #5cb8ffaa; }
 .pm-icon { font-size: 26px; line-height: 1; }
+.pm-text { font-size: 12px; font-weight: 700; }
 .pm-style { border-top: 1px solid #ffffff20; padding-top: 6px; }
 .view3d .v3-panel { display: none; }
 .v3-show { flex-wrap: wrap; max-width: 360px; }
@@ -1404,3 +1406,9 @@ html:not([data-look='standard']) .nipple-zone .front {
 }
 .stick.sprinting .nipple-zone .front { background: #ffd84a !important; }
 .controls-pick { margin-bottom: 2px; }
+
+.shoot-label { position: absolute; bottom: -22px; font: 400 12px var(--font, system-ui); color: #fffc; text-shadow: 0 1px 3px #000; white-space: nowrap; pointer-events: none; }
+/* White labels under the 3D controls and the hint line: off unless turned on in the ? guide (Goldy, Dec 13). */
+html:not([data-labels='on']) :is(.stick-label, .shoot-label, .pm-text, .v3-hint:not(.keep)) { display: none; }
+.guide-labels { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 10px; font-weight: 600; }
+.guide-labels input { width: 22px; height: 22px; accent-color: var(--accent); }

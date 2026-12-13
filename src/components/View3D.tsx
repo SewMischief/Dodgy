@@ -2090,6 +2090,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         ) : (
           <div className="stick-knob" style={{ transform: `translate(${stick.x * 45}px, ${stick.y * 45}px)` }} />
         )}
+        <span className="stick-label">{playing ? `${pose === 'stand' ? (sprinting ? 'Sprinting' : 'Standing') : pose === 'crouch' ? 'Crouched' : 'Prone'} · tap to ${pose === 'crouch' ? 'stand' : 'crouch'}` : 'Move'}</span>
       </div>
 
       {playing ? (
@@ -2279,8 +2280,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         )}
       {draft && draft.layer !== 'breakout' && <div className="crosshair" />}
       {busy && <div className="v3-toast">{busy}</div>}
-      {/* No white hint text on screen (Goldy, Dec 13), except while placing targets. */}
-      {playing && drill === 'placing' && <div className="v3-hint">Tap the field to place a target · drag a target to move it</div>}
+      <div className={'v3-hint' + (playing && drill === 'placing' ? ' keep' : '')}>{playing ? (drill === 'placing' ? 'Tap the field to place a target · drag a target to move it' : 'Push the stick to run · drag to aim · hold Shoot to fire, and drag it to aim while firing') : person.shown ? 'Drag the player to move them · hold on them to change pose' : (!build && (shown.bounce || shown.lane || shown.breakout) ? 'Hold a point on a lane or bounce, then drag to move it · ' : '') + 'Drag to look around · tap the map to jump'}</div>
     </div>
   );
 }
@@ -2483,7 +2483,8 @@ function PlayerMenu({
         onPointerCancel={(e) => end(e)}
         aria-label="Player options (drag to move)"
       >
-        <span className="pm-icon">{open ? '✕' : '🧍'}</span>
+        <span className="pm-icon">🧍</span>
+        <span className="pm-text">{open ? 'Close' : 'Player'}</span>
       </button>
     </div>
   );
