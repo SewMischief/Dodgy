@@ -1,0 +1,12 @@
+beam_front_face_ft,dead_zone_ft_from_5ft8,dead_zone_ft_from_5ft0,notes
+10,4.5,5.6,"3 g .685 at 290 fps, 70F sea level, k 0.00721; beam 2.5 ft tall, 2.3 ft deep; lowest arc that clears the whole top; distance from BACK face to where it first drops to 16 in"
+20,7.8,9.7,"3 g .685 at 290 fps, 70F sea level, k 0.00721; beam 2.5 ft tall, 2.3 ft deep; lowest arc that clears the whole top; distance from BACK face to where it first drops to 16 in"
+30,10.5,12.9,"3 g .685 at 290 fps, 70F sea level, k 0.00721; beam 2.5 ft tall, 2.3 ft deep; lowest arc that clears the whole top; distance from BACK face to where it first drops to 16 in"
+40,12.6,15.1,"3 g .685 at 290 fps, 70F sea level, k 0.00721; beam 2.5 ft tall, 2.3 ft deep; lowest arc that clears the whole top; distance from BACK face to where it first drops to 16 in"
+50,13.9,16.2,"3 g .685 at 290 fps, 70F sea level, k 0.00721; beam 2.5 ft tall, 2.3 ft deep; lowest arc that clears the whole top; distance from BACK face to where it first drops to 16 in"
+75,14.2,15.7,"3 g .685 at 290 fps, 70F sea level, k 0.00721; beam 2.5 ft tall, 2.3 ft deep; lowest arc that clears the whole top; distance from BACK face to where it first drops to 16 in"
+40,12.2,,"sensitivity: 3.0 g at 260 fps, 5 ft 8 in"
+40,12.8,,"sensitivity: 3.0 g at 300 fps, 5 ft 8 in"
+40,12.3,,"sensitivity: 3.5 g at 260 fps, 5 ft 8 in"
+40,12.9,,"sensitivity: 3.5 g at 300 fps, 5 ft 8 in"
+15,,7.7,"15 ft beam, 5 ft 0 in shooting height"

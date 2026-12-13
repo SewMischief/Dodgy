@@ -1,0 +1,239 @@
+section,item,ball,target_ft,v3_value,unit,exact_inputs,other_ai_draft,v3_minus_other
+shot,aim (up +),green,50,-1.108,deg,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",-1.11,+0.002
+shot,flight time,green,50,0.1896,s,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",0.19,-0.0004
+shot,arrives,green,50,233.18,fps,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",233,+0.18
+shot,peak height,green,50,5.0,ft,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",5.0,+0
+shot,energy at target,green,50,7.452,ft*lb,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",7.46,-0.008
+shot,"force (avg, 1/3 in crush guess)",green,50,268.3,lbf,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",,
+shot,crosswind drift (5 mph),green,50,2.02,in,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",2.0,+0.02
+shot,aim (up +),green,75,-0.141,deg,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",,
+shot,flight time,green,75,0.304,s,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",,
+shot,arrives,green,75,205.56,fps,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",,
+shot,peak height,green,75,5.0,ft,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",,
+shot,energy at target,green,75,5.791,ft*lb,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",,
+shot,"force (avg, 1/3 in crush guess)",green,75,208.5,lbf,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",,
+shot,crosswind drift (5 mph),green,75,4.75,in,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",,
+shot,aim (up +),green,100,0.618,deg,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",0.62,-0.002
+shot,flight time,green,100,0.4337,s,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",0.434,-0.0003
+shot,arrives,green,100,181.23,fps,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",181,+0.23
+shot,peak height,green,100,5.15,ft,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",5.15,+0
+shot,energy at target,green,100,4.501,ft*lb,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",4.51,-0.009
+shot,"force (avg, 1/3 in crush guess)",green,100,162.0,lbf,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",,
+shot,crosswind drift (5 mph),green,100,8.84,in,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",8.8,+0.04
+shot,aim (up +),green,125,1.357,deg,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",,
+shot,flight time,green,125,0.5811,s,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",,
+shot,arrives,green,125,159.82,fps,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",,
+shot,peak height,green,125,5.65,ft,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",,
+shot,energy at target,green,125,3.5,ft*lb,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",,
+shot,"force (avg, 1/3 in crush guess)",green,125,126.0,lbf,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",,
+shot,crosswind drift (5 mph),green,125,14.46,in,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",,
+shot,aim (up +),green,150,2.154,deg,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",2.15,+0.004
+shot,flight time,green,150,0.7485,s,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",0.748,+0.0005
+shot,arrives,green,150,141.0,fps,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",141,+0
+shot,peak height,green,150,6.51,ft,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",6.51,+0
+shot,energy at target,green,150,2.725,ft*lb,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",2.73,-0.005
+shot,"force (avg, 1/3 in crush guess)",green,150,98.1,lbf,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",,
+shot,crosswind drift (5 mph),green,150,21.85,in,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",21.8,+0.05
+shot,aim (up +),white,50,-0.986,deg,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",-0.99,+0.004
+shot,flight time,white,50,0.2113,s,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",0.211,+0.0003
+shot,arrives,white,50,198.91,fps,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",199,-0.09
+shot,peak height,white,50,5.0,ft,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",5.0,+0
+shot,energy at target,white,50,4.067,ft*lb,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",4.07,-0.003
+shot,"force (avg, 1/3 in crush guess)",white,50,146.4,lbf,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,crosswind drift (5 mph),white,50,3.15,in,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",3.1,+0.05
+shot,aim (up +),white,75,0.117,deg,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,flight time,white,75,0.3491,s,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,arrives,white,75,166.18,fps,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,peak height,white,75,5.01,ft,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,energy at target,white,75,2.838,ft*lb,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,"force (avg, 1/3 in crush guess)",white,75,102.2,lbf,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,crosswind drift (5 mph),white,75,7.56,in,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,aim (up +),white,100,1.091,deg,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",1.09,+0.001
+shot,flight time,white,100,0.5142,s,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",0.514,+0.0002
+shot,arrives,white,100,138.89,fps,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",139,-0.11
+shot,peak height,white,100,5.38,ft,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",5.38,+0
+shot,energy at target,white,100,1.983,ft*lb,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",1.99,-0.007
+shot,"force (avg, 1/3 in crush guess)",white,100,71.4,lbf,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,crosswind drift (5 mph),white,100,14.37,in,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",14.4,-0.03
+shot,aim (up +),white,125,2.164,deg,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,flight time,white,125,0.7124,s,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,arrives,white,125,116.19,fps,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,peak height,white,125,6.29,ft,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,energy at target,white,125,1.387,ft*lb,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,"force (avg, 1/3 in crush guess)",white,125,49.9,lbf,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,crosswind drift (5 mph),white,125,24.07,in,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,aim (up +),white,150,3.467,deg,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",3.46,+0.007
+shot,flight time,white,150,0.9507,s,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",0.95,+0.0007
+shot,arrives,white,150,97.41,fps,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",97.5,-0.09
+shot,peak height,white,150,7.9,ft,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",7.9,+0
+shot,energy at target,white,150,0.975,ft*lb,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",0.98,-0.005
+shot,"force (avg, 1/3 in crush guess)",white,150,35.1,lbf,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,crosswind drift (5 mph),white,150,37.28,in,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",37.2,+0.08
+shot,aim (up +),red,50,-0.777,deg,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",-0.78,+0.003
+shot,flight time,red,50,0.2427,s,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",0.243,-0.0003
+shot,arrives,red,50,160.11,fps,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",160,+0.11
+shot,peak height,red,50,5.0,ft,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",5.0,+0
+shot,energy at target,red,50,2.196,ft*lb,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",2.2,-0.004
+shot,"force (avg, 1/3 in crush guess)",red,50,79.0,lbf,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",,
+shot,crosswind drift (10 mph),red,50,8.73,in,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",8.7,+0.03
+shot,aim (up +),red,75,0.587,deg,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",,
+shot,flight time,red,75,0.4227,s,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",,
+shot,arrives,red,75,121.28,fps,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",,
+shot,peak height,red,75,5.1,ft,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",,
+shot,energy at target,red,75,1.26,ft*lb,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",,
+shot,"force (avg, 1/3 in crush guess)",red,75,45.4,lbf,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",,
+shot,crosswind drift (10 mph),red,75,21.35,in,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",,
+shot,aim (up +),red,100,2.069,deg,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",2.07,-0.001
+shot,flight time,red,100,0.6635,s,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",0.663,+0.0005
+shot,arrives,red,100,90.42,fps,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",90.5,-0.08
+shot,peak height,red,100,6.03,ft,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",6.02,+0.01
+shot,energy at target,red,100,0.7,ft*lb,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",0.7,+0
+shot,"force (avg, 1/3 in crush guess)",red,100,25.2,lbf,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",,
+shot,crosswind drift (10 mph),red,100,41.42,in,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",41.4,+0.02
+shot,aim (up +),red,125,4.136,deg,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",,
+shot,flight time,red,125,0.9946,s,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",,
+shot,arrives,red,125,66.23,fps,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",,
+shot,peak height,red,125,8.28,ft,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",,
+shot,energy at target,red,125,0.376,ft*lb,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",,
+shot,"force (avg, 1/3 in crush guess)",red,125,13.5,lbf,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",,
+shot,crosswind drift (10 mph),red,125,70.97,in,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",,
+shot,aim (up +),red,150,7.515,deg,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",7.5,+0.015
+shot,flight time,red,150,1.4784,s,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",1.476,+0.0024
+shot,arrives,red,150,48.4,fps,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",48.5,-0.1
+shot,peak height,red,150,13.41,ft,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",13.4,+0.01
+shot,energy at target,red,150,0.201,ft*lb,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",0.2,+0.001
+shot,"force (avg, 1/3 in crush guess)",red,150,7.2,lbf,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",,
+shot,crosswind drift (10 mph),red,150,112.81,in,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",112.6,+0.21
+shot,aim (up +),standard,50,-1.011,deg,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,flight time,standard,50,0.2076,s,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",0.208,-0.0004
+shot,arrives,standard,50,202.39,fps,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",202,+0.39
+shot,peak height,standard,50,5.0,ft,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,energy at target,standard,50,4.21,ft*lb,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,"force (avg, 1/3 in crush guess)",standard,50,151.6,lbf,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,crosswind drift (5 mph),standard,50,3.1,in,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,aim (up +),standard,75,0.073,deg,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,flight time,standard,75,0.343,s,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,arrives,standard,75,169.09,fps,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,peak height,standard,75,5.0,ft,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,energy at target,standard,75,2.939,ft*lb,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,"force (avg, 1/3 in crush guess)",standard,75,105.8,lbf,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,crosswind drift (5 mph),standard,75,7.43,in,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,aim (up +),standard,100,1.025,deg,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,flight time,standard,100,0.5053,s,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",0.505,+0.0003
+shot,arrives,standard,100,141.31,fps,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",141,+0.31
+shot,peak height,standard,100,5.35,ft,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,energy at target,standard,100,2.052,ft*lb,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,"force (avg, 1/3 in crush guess)",standard,100,73.9,lbf,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,crosswind drift (5 mph),standard,100,14.12,in,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,aim (up +),standard,125,2.066,deg,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,flight time,standard,125,0.7,s,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,arrives,standard,125,118.2,fps,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,peak height,standard,125,6.22,ft,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,energy at target,standard,125,1.436,ft*lb,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,"force (avg, 1/3 in crush guess)",standard,125,51.7,lbf,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,crosswind drift (5 mph),standard,125,23.66,in,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,aim (up +),standard,150,3.328,deg,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,flight time,standard,150,0.9341,s,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",0.934,+0.0001
+shot,arrives,standard,150,99.08,fps,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",99,+0.08
+shot,peak height,standard,150,7.78,ft,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,energy at target,standard,150,1.009,ft*lb,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,"force (avg, 1/3 in crush guess)",standard,150,36.3,lbf,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+shot,crosswind drift (5 mph),standard,150,36.62,in,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+break,aimed shot first under 80 fps,green,,269.7,ft,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind)",270,-0.3
+break,aimed shot first under 80 fps,white,,178.9,ft,"3 g .685, 285 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",179,-0.1
+break,aimed shot first under 80 fps,red,,110.0,ft,"2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind, aimed into it (drift: 10 mph crosswind, aimed for calm air)",110,+0
+break,aimed shot first under 80 fps,standard,,181.4,ft,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+break,green max aimed reach within 15 deg,green,,320+,ft,"4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind (drift: 5 mph crosswind); aimed shots still possible at 320 ft (curve stops at 320), so 80 fps at 270 ft is a real crossing, not the 15 deg limit",,
+break,aimed shot first under 80 fps,2.5 g .685 at 290,,150.5,ft,"70F sea level, no wind",,
+break,aimed shot first under 80 fps,3.0 g .685 at 290,,181.3,ft,"70F sea level, no wind",,
+break,aimed shot first under 80 fps,3.5 g .685 at 290,,212.6,ft,"70F sea level, no wind",,
+break,"+10 fps reach gain (3 g, 280 to 300)",,,4.9,ft,70F sea level,,
+break,Brass Fetcher check: 3 g from 280 fps aimed at 185 ft arrives at,,,75.6,fps,70F sea level; source reports ~80 fps (anecdotal),,
+cause-effect 150 ft,5 mph crosswind,standard 3 g 290,150,36.62424,in,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+cause-effect 150 ft,"3.5 g paint, same aim",standard 3 g 290,150,16.14063,in,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+cause-effect 150 ft,Barrel tilted 0.5° high,standard 3 g 290,150,15.60125,in,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+cause-effect 150 ft,Ball with 10% more drag,standard 3 g 290,150,13.23640,in,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+cause-effect 150 ft,5 mph headwind,standard 3 g 290,150,9.61583,in,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+cause-effect 150 ft,10 fps slower (280),standard 3 g 290,150,8.91944,in,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+cause-effect 150 ft,1 mm wobble at the tip,standard 3 g 290,150,5.06187,in,"3 g .685, 290 fps, 70F, sea level, dry air, no wind (drift: 5 mph crosswind)",,
+paint cause-effect 150 ft,5 mph crosswind (sideways),green,150,21.848,"in (+ high, - low)","4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind; calm-air aim",,
+paint cause-effect 150 ft,Barrel tilted 0.5 deg high,green,150,15.663,"in (+ high, - low)","4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind; calm-air aim",,
+paint cause-effect 150 ft,"Paint 0.5 g heavier, same aim",green,150,5.844,"in (+ high, - low)","4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind; calm-air aim",,
+paint cause-effect 150 ft,10% more drag,green,150,-5.766,"in (+ high, - low)","4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind; calm-air aim",,
+paint cause-effect 150 ft,5 mph headwind,green,150,-3.518,"in (+ high, - low)","4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind; calm-air aim",,
+paint cause-effect 150 ft,10 fps slower,green,150,-6.013,"in (+ high, - low)","4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind; calm-air aim",,
+paint cause-effect 150 ft,5 mph crosswind (sideways),white,150,37.277,"in (+ high, - low)","3 g .685, 285 fps, 70F, sea level, dry air, no wind; calm-air aim",,
+paint cause-effect 150 ft,Barrel tilted 0.5 deg high,white,150,15.593,"in (+ high, - low)","3 g .685, 285 fps, 70F, sea level, dry air, no wind; calm-air aim",,
+paint cause-effect 150 ft,"Paint 0.5 g heavier, same aim",white,150,16.719,"in (+ high, - low)","3 g .685, 285 fps, 70F, sea level, dry air, no wind; calm-air aim",,
+paint cause-effect 150 ft,10% more drag,white,150,-13.712,"in (+ high, - low)","3 g .685, 285 fps, 70F, sea level, dry air, no wind; calm-air aim",,
+paint cause-effect 150 ft,5 mph headwind,white,150,-10.146,"in (+ high, - low)","3 g .685, 285 fps, 70F, sea level, dry air, no wind; calm-air aim",,
+paint cause-effect 150 ft,10 fps slower,white,150,-9.409,"in (+ high, - low)","3 g .685, 285 fps, 70F, sea level, dry air, no wind; calm-air aim",,
+paint cause-effect 150 ft,5 mph crosswind (sideways),red,150,56.308,"in (+ high, - low)","2.5 g .680, 270 fps, 35F, sea level, dry air; calm-air aim",,
+paint cause-effect 150 ft,Barrel tilted 0.5 deg high,red,150,15.414,"in (+ high, - low)","2.5 g .680, 270 fps, 35F, sea level, dry air; calm-air aim",,
+paint cause-effect 150 ft,"Paint 0.5 g heavier, same aim",red,150,37.797,"in (+ high, - low)","2.5 g .680, 270 fps, 35F, sea level, dry air; calm-air aim",,
+paint cause-effect 150 ft,10% more drag,red,150,-28.533,"in (+ high, - low)","2.5 g .680, 270 fps, 35F, sea level, dry air; calm-air aim",,
+paint cause-effect 150 ft,5 mph headwind,red,150,-26.560,"in (+ high, - low)","2.5 g .680, 270 fps, 35F, sea level, dry air; calm-air aim",,
+paint cause-effect 150 ft,10 fps slower,red,150,-14.791,"in (+ high, - low)","2.5 g .680, 270 fps, 35F, sea level, dry air; calm-air aim",,
+snake 2D,"dead zone behind back face, 5 ft 8 in shooting height",3 g 290,10,4.5,ft,"beam 2.5 ft tall, 2.3 ft deep, front face at B; lowest arc clearing whole top; 16 in target; 70F sea level",,
+snake 2D,"dead zone behind back face, 5 ft 0 in shooting height",3 g 290,10,5.6,ft,same,,
+snake 2D,"dead zone behind back face, 5 ft 8 in shooting height",3 g 290,20,7.8,ft,"beam 2.5 ft tall, 2.3 ft deep, front face at B; lowest arc clearing whole top; 16 in target; 70F sea level",,
+snake 2D,"dead zone behind back face, 5 ft 0 in shooting height",3 g 290,20,9.7,ft,same,,
+snake 2D,"dead zone behind back face, 5 ft 8 in shooting height",3 g 290,30,10.5,ft,"beam 2.5 ft tall, 2.3 ft deep, front face at B; lowest arc clearing whole top; 16 in target; 70F sea level",,
+snake 2D,"dead zone behind back face, 5 ft 0 in shooting height",3 g 290,30,12.9,ft,same,,
+snake 2D,"dead zone behind back face, 5 ft 8 in shooting height",3 g 290,40,12.6,ft,"beam 2.5 ft tall, 2.3 ft deep, front face at B; lowest arc clearing whole top; 16 in target; 70F sea level",,
+snake 2D,"dead zone behind back face, 5 ft 0 in shooting height",3 g 290,40,15.1,ft,same,,
+snake 2D,"dead zone behind back face, 5 ft 8 in shooting height",3 g 290,50,13.9,ft,"beam 2.5 ft tall, 2.3 ft deep, front face at B; lowest arc clearing whole top; 16 in target; 70F sea level",,
+snake 2D,"dead zone behind back face, 5 ft 0 in shooting height",3 g 290,50,16.2,ft,same,,
+snake 2D,"dead zone behind back face, 5 ft 8 in shooting height",3 g 290,75,14.2,ft,"beam 2.5 ft tall, 2.3 ft deep, front face at B; lowest arc clearing whole top; 16 in target; 70F sea level",,
+snake 2D,"dead zone behind back face, 5 ft 0 in shooting height",3 g 290,75,15.7,ft,same,,
+bad day perfect,flight time,,150,0.7485,s,"4.0 g 0.69, 300 fps, 95F, 1000 ft, headwind 0 mph",,
+bad day perfect,arrives,,150,141.00,fps,"4.0 g 0.69, 300 fps, 95F, 1000 ft, headwind 0 mph",,
+bad day perfect,energy,,150,2.725,ft*lb,"4.0 g 0.69, 300 fps, 95F, 1000 ft, headwind 0 mph",,
+bad day perfect,aimed shot first under 80 fps,,,270,ft,"4.0 g 0.69, 300 fps, 95F, 1000 ft, headwind 0 mph",,
+bad day light,flight time,,150,0.9561,s,"2.5 g 0.68, 300 fps, 95F, 1000 ft, headwind 0 mph",,
+bad day light,arrives,,150,93.21,fps,"2.5 g 0.68, 300 fps, 95F, 1000 ft, headwind 0 mph",,
+bad day light,energy,,150,0.744,ft*lb,"2.5 g 0.68, 300 fps, 95F, 1000 ft, headwind 0 mph",,
+bad day light,aimed shot first under 80 fps,,,171,ft,"2.5 g 0.68, 300 fps, 95F, 1000 ft, headwind 0 mph",,
+bad day slow,flight time,,150,1.0640,s,"2.5 g 0.68, 270 fps, 95F, 1000 ft, headwind 0 mph",,
+bad day slow,arrives,,150,84.20,fps,"2.5 g 0.68, 270 fps, 95F, 1000 ft, headwind 0 mph",,
+bad day slow,energy,,150,0.607,ft*lb,"2.5 g 0.68, 270 fps, 95F, 1000 ft, headwind 0 mph",,
+bad day slow,aimed shot first under 80 fps,,,157,ft,"2.5 g 0.68, 270 fps, 95F, 1000 ft, headwind 0 mph",,
+bad day air,flight time,,150,1.1975,s,"2.5 g 0.68, 270 fps, 35F, 0 ft, headwind 0 mph",,
+bad day air,arrives,,150,70.19,fps,"2.5 g 0.68, 270 fps, 35F, 0 ft, headwind 0 mph",,
+bad day air,energy,,150,0.422,ft*lb,"2.5 g 0.68, 270 fps, 35F, 0 ft, headwind 0 mph",,
+bad day air,aimed shot first under 80 fps,,,135,ft,"2.5 g 0.68, 270 fps, 35F, 0 ft, headwind 0 mph",,
+bad day wind,flight time,,150,1.4784,s,"2.5 g 0.68, 270 fps, 35F, 0 ft, headwind 10 mph",,
+bad day wind,arrives,,150,48.40,fps,"2.5 g 0.68, 270 fps, 35F, 0 ft, headwind 10 mph",,
+bad day wind,energy,,150,0.201,ft*lb,"2.5 g 0.68, 270 fps, 35F, 0 ft, headwind 10 mph",,
+bad day wind,aimed shot first under 80 fps,,,110,ft,"2.5 g 0.68, 270 fps, 35F, 0 ft, headwind 10 mph",,
+dead zone (dead-zone thread): B: Stand and shoot,Corner temple first hittable spot,,,21.8,ft from their box,"drag k 0.00715 (not re-run at 0.00721); first shot 0.5 s, shooter [3.0, 60.0]",,
+dead zone (dead-zone thread): B: Stand and shoot,Dorito 1 first hittable spot,,,23.5,ft from their box,"drag k 0.00715 (not re-run at 0.00721); first shot 0.5 s, shooter [3.0, 60.0]",,
+dead zone (dead-zone thread): B: Stand and shoot,Dorito 2 first hittable spot,,,12.5,ft from their box,"drag k 0.00715 (not re-run at 0.00721); first shot 0.5 s, shooter [3.0, 60.0]",,
+dead zone (dead-zone thread): B: Stand and shoot,Snake 1 first hittable spot,,,12.2,ft from their box,"drag k 0.00715 (not re-run at 0.00721); first shot 0.5 s, shooter [3.0, 60.0]",,
+dead zone (dead-zone thread): B: Stand and shoot,Baby Dorito first hittable spot,,,25.2,ft from their box,"drag k 0.00715 (not re-run at 0.00721); first shot 0.5 s, shooter [3.0, 60.0]",,
+dead zone (dead-zone thread): B: Stand and shoot,Snake-side brick first hittable spot,,,27.0,ft from their box,"drag k 0.00715 (not re-run at 0.00721); first shot 0.5 s, shooter [3.0, 60.0]",,
+dead zone (dead-zone thread): C: One step to the Dorito side,Corner temple first hittable spot,,,19.8,ft from their box,"drag k 0.00715 (not re-run at 0.00721); first shot 0.65 s, shooter [3.75, 57.61]",,
+dead zone (dead-zone thread): C: One step to the Dorito side,Dorito 1 first hittable spot,,,21.5,ft from their box,"drag k 0.00715 (not re-run at 0.00721); first shot 0.65 s, shooter [3.75, 57.61]",,
+dead zone (dead-zone thread): C: One step to the Dorito side,Dorito 2 first hittable spot,,,23.5,ft from their box,"drag k 0.00715 (not re-run at 0.00721); first shot 0.65 s, shooter [3.75, 57.61]",,
+dead zone (dead-zone thread): C: One step to the Dorito side,Snake 1 first hittable spot,,,14.8,ft from their box,"drag k 0.00715 (not re-run at 0.00721); first shot 0.65 s, shooter [3.75, 57.61]",,
+dead zone (dead-zone thread): C: One step to the Dorito side,Baby Dorito first hittable spot,,,29.0,ft from their box,"drag k 0.00715 (not re-run at 0.00721); first shot 0.65 s, shooter [3.75, 57.61]",,
+dead zone (dead-zone thread): C: One step to the Dorito side,Snake-side brick first hittable spot,,,30.8,ft from their box,"drag k 0.00715 (not re-run at 0.00721); first shot 0.65 s, shooter [3.75, 57.61]",,
+dead zone (dead-zone thread): C: One step to the snake side,Corner temple first hittable spot,,,24.0,ft from their box,"drag k 0.00715 (not re-run at 0.00721); first shot 0.65 s, shooter [3.75, 62.39]",,
+dead zone (dead-zone thread): C: One step to the snake side,Dorito 1 first hittable spot,,,25.8,ft from their box,"drag k 0.00715 (not re-run at 0.00721); first shot 0.65 s, shooter [3.75, 62.39]",,
+dead zone (dead-zone thread): C: One step to the snake side,Dorito 2 first hittable spot,,,15.0,ft from their box,"drag k 0.00715 (not re-run at 0.00721); first shot 0.65 s, shooter [3.75, 62.39]",,
+dead zone (dead-zone thread): C: One step to the snake side,Snake 1 first hittable spot,,,never,ft from their box,"drag k 0.00715 (not re-run at 0.00721); first shot 0.65 s, shooter [3.75, 62.39]",,
+dead zone (dead-zone thread): C: One step to the snake side,Baby Dorito first hittable spot,,,21.8,ft from their box,"drag k 0.00715 (not re-run at 0.00721); first shot 0.65 s, shooter [3.75, 62.39]",,
+dead zone (dead-zone thread): C: One step to the snake side,Snake-side brick first hittable spot,,,23.5,ft from their box,"drag k 0.00715 (not re-run at 0.00721); first shot 0.65 s, shooter [3.75, 62.39]",,
+dead zone (dead-zone thread): B,dead zone (closest lanes),,,about 12,ft,drag k 0.00715 (not re-run at 0.00721); unchanged,,
+dead zone (dead-zone thread): C,dead zone (closest lanes),,,about 15,ft,drag k 0.00715 (not re-run at 0.00721); was about 22 ft with the old 6 ft move,,
+dead zone (dead-zone thread): shadows D/F,"dead share of their half, lined up",,,"18.9 (1,576 sq ft)",%,drag k 0.00715 (not re-run at 0.00721); was 34%: F6 + F12 + F28,,
+dead zone (dead-zone thread): shadows G,"dead share, five starters with one step",,,"15.0 (1,247 sq ft)",%,drag k 0.00715 (not re-run at 0.00721); was 27%,,
+dead zone (dead-zone thread): shadows H,area opened by the step,,,about 330,sq ft,"drag k 0.00715 (not re-run at 0.00721); was about 1,050",,
+dead zone (dead-zone thread): snake J,shooter to player,,,21,ft,drag k 0.00715 (not re-run at 0.00721); ,,
+dead zone (dead-zone thread): snake J,"lowest clearing shot, launch angle",,,-7.98,deg,drag k 0.00715 (not re-run at 0.00721); same at 280 fps (-7.96),,
+dead zone (dead-zone thread): snake J,that shot over the player center,,,1.98 ft (about 8 in over his back),,drag k 0.00715 (not re-run at 0.00721); ,,
+dead zone (dead-zone thread): snake J,that shot reaches 16 in,,,"25.2 ft from shooter, 4.6 ft behind the beam back face",,drag k 0.00715 (not re-run at 0.00721); ,,
+dead zone (dead-zone thread): snake J,that shot hits the ground,,,"33.8 ft from shooter, 11.1 ft behind the beam back face",,drag k 0.00715 (not re-run at 0.00721); slide says 10 ft+ (Goldy),,
+dead zone (dead-zone thread): snake J,"ground dead zone, 16 in target everywhere",,,341,sq ft,drag k 0.00715 (not re-run at 0.00721); old rule,,
+dead zone (dead-zone thread): snake J,"ground dead zone, F6 rule",,,102,sq ft,"drag k 0.00715 (not re-run at 0.00721); 16 in within 4 ft of a bunker, 5 ft farther out",,
+dead zone (dead-zone thread): snake J,dead volume behind the two beams (cake ignored),,,about 300,cu ft,"drag k 0.00715 (not re-run at 0.00721); space from the ground up to the lowest ball path; footprint 247 sq ft, max height 2.25 ft. Old 360 came from a deleted script and can't be re-checked",,
