@@ -603,37 +603,59 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       solids = makeSolids(bunkers, library);
       phys?.syncBunkers(world.pickables as THREE.Mesh[]);
     };
-    // The field's Walk: running into a bunker that isn't set shoves it along (heavy, so slower than you).
+    // The field's Walk: run straight into a bunker that isn't set and it sticks to the front of the player,
+    // square and at the same distance, moving with every step until you back away from it (Goldy, Dec 13).
     const pushed = new Set<THREE.Object3D>();
     let pushedAt = 0;
+    let stuck: null | { m: THREE.Object3D } = null;
+    const playerAt = () => ({ x: play.current.x - FIELD_LENGTH / 2, z: play.current.y - FIELD_WIDTH / 2 });
+    /** Before the player moves: a stuck bunker goes first, by the same step. Returns false once you back away. */
+    const carryStuck = (dx: number, dz: number) => {
+      if (!stuck) return;
+      if (!world.pickables.includes(stuck.m)) {
+        stuck = null;
+        return;
+      }
+      const step = Math.hypot(dx, dz);
+      if (step < 1e-6) return;
+      const p = playerAt();
+      const ox = stuck.m.position.x - p.x;
+      const oz = stuck.m.position.z - p.z;
+      const on = Math.hypot(ox, oz) || 1;
+      // Backing away (or turning well off it) lets go.
+      if ((dx * ox + dz * oz) / (step * on) < -0.2) {
+        stuck = null;
+        return;
+      }
+      stuck.m.position.x += dx;
+      stuck.m.position.z += dz;
+      pushed.add(stuck.m);
+      pushedAt = performance.now();
+      phys?.syncBunkers(world.pickables as THREE.Mesh[]);
+      shadowDirtyRef.current = true;
+    };
+    /** After the player moves: blocked head-on by a bunker that isn't set? It sticks. */
     const pushBunker = (bx: number, bz: number) => {
+      if (stuck) return;
       const blocked = Math.hypot(bx, bz);
       if (blocked < 0.002) return;
-      const P = play.current;
-      const px = P.x - FIELD_LENGTH / 2;
-      const pz = P.y - FIELD_WIDTH / 2;
+      const p = playerAt();
       let best: THREE.Object3D | null = null;
       let bestD = Infinity;
       for (const m of world.pickables) {
         const b = bunkersRef.current.find((x) => x.id === m.userData.bunkerId);
         const t = b && !b.set ? typeById(library, b.typeId) : undefined;
         if (!t) continue;
-        const dx = m.position.x - px;
-        const dz = m.position.z - pz;
+        const dx = m.position.x - p.x;
+        const dz = m.position.z - p.z;
         const d = Math.hypot(dx, dz);
-        // In front of you (the way you were blocked) and close enough to touch.
-        if (d < footprintRadius(t, b!.orientation) + 2.5 && dx * bx + dz * bz > 0 && d < bestD) {
+        // Straight ahead (within about 45 degrees of the way you were blocked) and close enough to touch.
+        if (d < footprintRadius(t, b!.orientation) + 2.5 && (dx * bx + dz * bz) / (d * blocked || 1) > 0.7 && d < bestD) {
           best = m;
           bestD = d;
         }
       }
-      if (!best) return;
-      best.position.x += bx * 0.6;
-      best.position.z += bz * 0.6;
-      pushed.add(best);
-      pushedAt = performance.now();
-      phys?.syncBunkers(world.pickables as THREE.Mesh[]);
-      shadowDirtyRef.current = true;
+      if (best) stuck = { m: best };
     };
     /** Saves pushed bunkers once the pushing stops. */
     const settlePushed = (now: number) => {
@@ -1677,6 +1699,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         const mvNow = P.mv;
         if (speedOf(mvNow) > 0.02 && dt > 0) {
           if (phys) {
+            if (grabRef.current && push > 0) carryStuck(mvNow.vx * dt, mvNow.vz * dt);
             const mv = phys.move(mvNow.vx * dt, mvNow.vz * dt);
             P.x += mv.x;
             P.y += mv.z;
