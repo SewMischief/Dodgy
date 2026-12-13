@@ -305,7 +305,6 @@ export function ShootButton({ onFire, onLook, style }: { onFire: (on: boolean) =
           <circle cx="12" cy="12" r="1.3" fill="#fff" />
         </svg>
       </span>
-      <span className="shoot-label">Shoot · hold and drag to aim</span>
     </button>
   );
 }

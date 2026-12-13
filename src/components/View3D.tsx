@@ -32,6 +32,7 @@ import type { Avatar, AvatarKit } from '../sandbox/avatar';
 import type { Opponents } from '../sandbox/opponents';
 import { FIRE_RATE, SPRINT_PUSH, stickSpeed, LANE_RAYS, MAX_TARGETS, TARGET_R, TARGET_Y_MAX, TARGET_Y_MIN, loadTargetHeight, saveTargetHeight, bunkerAt, bunkerLabel, castLanes, inBunker, loadBreakReps, loadReps, loadTargets, outlines, rayDist, saveBreakReps, saveReps, saveTargets, startBox, type BreakRep, type Rep, type Target } from '../sandbox/play';
 import ShoePrints from './ShoePrints';
+import { climb, groundDistance, nextStop, pitchFor, TILT_ABOVE } from '../lib/heightStick';
 import MiniFrame, { miniOn as miniStartsOn, setMiniOn as keepMiniOn } from './MiniFrame';
 import PlayIcon from './PlayIcon';
 import ArrangeControls, { loadSpots, saveSpots, type ControlSpots } from '../sandbox/ArrangeControls';
@@ -62,9 +63,8 @@ interface Props {
 
 const BIRDS_EYE_HEIGHT = 150;
 const MIN_EYE = 0.5;
-const MAX_EYE = 50;
-/** Flick stops above standing. */
-const HIGH_STOPS = [20, 50];
+/** The height stick goes up to bird's-eye height (looking ahead, not down). */
+const MAX_EYE = BIRDS_EYE_HEIGHT;
 const BASE_FOV = 70;
 /** Pinch zoom reaches 10x, about triple a normal camera zoom. */
 const MAX_ZOOM = 10;
@@ -124,6 +124,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     move: { x: 0, y: 0 },
     keys: new Set<string>(),
     birdsEye: false,
+    /** While the height glides up high: how far ahead the view meets the ground, kept steady (0 = off). */
+    lookDist: 0,
     ground: null as null | { x: number; z: number },
     paused: false,
     zoom: 1,
@@ -1585,6 +1587,11 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       // (Quicker in Play, so dropping to a crouch or prone feels snappy but never pops.)
       if (Math.abs(s.eyeTarget - s.eye) > 0.01) s.eye += (s.eyeTarget - s.eye) * Math.min(1, dt * (play.current.on ? 14 : 7));
       else s.eye = s.eyeTarget;
+      // Up high, tilt down as you rise so the same spot on the field stays in view (Sky looks down at the field).
+      if (s.lookDist) {
+        s.pitch = pitchFor(s.eye, s.lookDist);
+        if (s.eye === s.eyeTarget) s.lookDist = 0;
+      }
       if (s.birdsEye) {
         // Straight above the field, looking down, the length of the field across the screen.
         camera.position.set(s.pos.x, BIRDS_EYE_HEIGHT, s.pos.z);
@@ -1994,16 +2001,10 @@ export default function View3D({ layout, library, start, settings, onSettings, o
 
   const changeEye = (v: number) => {
     const e = Math.round(Math.max(MIN_EYE, Math.min(MAX_EYE, v)) * 10) / 10;
+    const s = state.current;
     setEye(e);
-    state.current.eyeTarget = e;
-  };
-
-  /** Flicks step through four stops: prone, standing, 20 ft, 50 ft. One stop per flick. */
-  const flickEye = (dir: 1 | -1, from: number) => {
-    const h = person.height;
-    const stops = [eyeFor(h, 'prone'), eyeFor(h, 'standing'), ...HIGH_STOPS];
-    if (dir > 0) changeEye(stops.find((v) => v > from + 0.15) ?? stops[stops.length - 1]);
-    else changeEye([...stops].reverse().find((v) => v < from - 0.15) ?? stops[0]);
+    s.lookDist = Math.max(s.eye, e) > TILT_ABOVE && !play.current.on ? groundDistance(s.eye, s.pitch) : 0;
+    s.eyeTarget = e;
   };
 
   // Move the sun as it is dragged; re-light the bunkers from the new sky once it settles.
@@ -2089,13 +2090,12 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         ) : (
           <div className="stick-knob" style={{ transform: `translate(${stick.x * 45}px, ${stick.y * 45}px)` }} />
         )}
-        <span className="stick-label">{playing ? `${pose === 'stand' ? (sprinting ? 'Sprinting' : 'Standing') : pose === 'crouch' ? 'Crouched' : 'Prone'} · tap to ${pose === 'crouch' ? 'stand' : 'crouch'}` : 'Move'}</span>
       </div>
 
       {playing ? (
         <LeanArcs lean={lean} disabled={pose === 'prone'} onLean={toggleLean} style={at(spots.stick, 40)} />
       ) : (
-        <HeightWheel value={eye} height={person.height} onChange={changeEye} onFlick={flickEye} />
+        <HeightStick value={eye} height={person.height} onChange={changeEye} />
       )}
       {playing && opp.phase === 'playing' && <div ref={oppClockRef} className="drill-clock running" />}
       {playing && drill !== 'off' && drill !== 'placing' && (
@@ -2279,7 +2279,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         )}
       {draft && draft.layer !== 'breakout' && <div className="crosshair" />}
       {busy && <div className="v3-toast">{busy}</div>}
-      <div className="v3-hint">{playing ? (drill === 'placing' ? 'Tap the field to place a target · drag a target to move it' : 'Push the stick to run · drag to aim · hold Shoot to fire, and drag it to aim while firing') : person.shown ? 'Drag the player to move them · hold on them to change pose' : (!build && (shown.bounce || shown.lane || shown.breakout) ? 'Hold a point on a lane or bounce, then drag to move it · ' : '') + 'Drag to look around · tap the map to jump'}</div>
+      {/* No white hint text on screen (Goldy, Dec 13), except while placing targets. */}
+      {playing && drill === 'placing' && <div className="v3-hint">Tap the field to place a target · drag a target to move it</div>}
     </div>
   );
 }
@@ -2302,74 +2303,97 @@ function rubber(raw: number): number {
  * Height wheel beside the Move stick. Roll it to rise or sink gradually.
  * A quick flick moves one stop up or down: prone, standing, 20 ft, 50 ft.
  */
-function HeightWheel({ value, height, onChange, onFlick }: { value: number; height: number; onChange: (v: number) => void; onFlick: (dir: 1 | -1, from: number) => void }) {
-  const [spin, setSpin] = useState(0);
-  const g = useRef<null | { id: number; startVal: number; startY: number; t0: number; val: number; lastY: number; samples: Array<{ y: number; t: number }> }>(null);
-  const stop = (v: number) => {
-    const near = (a: number) => Math.abs(v - a) < 0.2;
-    if (near(eyeFor(height, 'standing'))) return 'Stand';
-    if (near(eyeFor(height, 'crouch'))) return 'Crouch';
-    if (near(eyeFor(height, 'kneeling'))) return 'Kneel';
-    if (near(eyeFor(height, 'prone'))) return 'Prone';
-    if (Math.abs(v - 20) < 0.2) return '20 ft';
-    if (v >= MAX_EYE - 0.05) return '50 ft';
-    return 'Eye height';
+/** The height stops, low to high, for the ▲ and ▼ taps. */
+function heightStops(h: number): Array<{ v: number; name: string }> {
+  return [
+    { v: eyeFor(h, 'prone'), name: 'Prone' },
+    { v: eyeFor(h, 'kneeling'), name: 'Kneel' },
+    { v: eyeFor(h, 'crouch'), name: 'Crouch' },
+    { v: eyeFor(h, 'standing'), name: 'Stand' },
+    { v: 20, name: '' },
+    { v: 50, name: '' },
+    { v: MAX_EYE, name: 'Sky' },
+  ];
+}
+
+/** How far the knob can travel from the middle, in px. */
+const KNOB_TRAVEL = 44;
+
+/**
+ * Height stick, styled like the Move stick (Goldy, Dec 13). Tap ▲ or ▼ for the next stop.
+ * Drag the middle label up or down to rise or sink: further = faster; it springs back to the middle on let go.
+ */
+function HeightStick({ value, height, onChange }: { value: number; height: number; onChange: (v: number) => void }) {
+  const [off, setOff] = useState(0);
+  const [held, setHeld] = useState(false);
+  const live = useRef({ val: value, off: 0, id: -1, y0: 0, raf: 0, t: 0 });
+  // While held, keep the unrounded height here so slow pushes near the ground still move.
+  if (live.current.id < 0) live.current.val = value;
+  const change = useRef(onChange);
+  change.current = onChange;
+  useEffect(() => () => cancelAnimationFrame(live.current.raf), []);
+  const stops = heightStops(height);
+  const name = stops.find((s) => Math.abs(s.v - value) < 0.2)?.name ?? '';
+  const tick = (now: number) => {
+    const L = live.current;
+    const dt = Math.min(0.05, (now - L.t) / 1000);
+    L.t = now;
+    const v = climb(L.val, -L.off / KNOB_TRAVEL, dt, MIN_EYE, MAX_EYE);
+    if (v !== L.val) {
+      L.val = v;
+      change.current(v);
+    }
+    L.raf = requestAnimationFrame(tick);
   };
   const end = (e: React.PointerEvent) => {
-    const d = g.current;
-    if (!d || d.id !== e.pointerId) return;
-    g.current = null;
-    const now = performance.now();
-    // A short, quick swipe is a flick.
-    const total = d.startY - e.clientY;
-    if (now - d.t0 < 260 && Math.abs(total) > 24) return onFlick(total > 0 ? 1 : -1, d.startVal);
-    const recent = d.samples.filter((p) => now - p.t < 110);
-    if (recent.length >= 2) {
-      const a = recent[0];
-      const b = recent[recent.length - 1];
-      const v = (a.y - b.y) / Math.max(1, b.t - a.t); // px per ms, up is positive
-      const travel = Math.abs(a.y - b.y);
-      if (Math.abs(v) > 0.6 && travel > 12) onFlick(v > 0 ? 1 : -1, d.startVal);
-    }
+    const L = live.current;
+    if (L.id !== e.pointerId) return;
+    L.id = -1;
+    L.off = 0;
+    cancelAnimationFrame(L.raf);
+    setOff(0);
+    setHeld(false);
   };
+  const step = (dir: 1 | -1) => onChange(nextStop(stops.map((s) => s.v), value, dir));
   return (
-    <div className="hwheel">
-      <div className="hwheel-value">{value.toFixed(1)} ft</div>
+    <div className="hstick">
+      <button className="hstick-arrow up" aria-label="Next height up" onClick={() => step(1)}>▲</button>
+      <div className="hstick-lines" />
+      <button className="hstick-arrow down" aria-label="Next height down" onClick={() => step(-1)}>▼</button>
       <div
-        className="hwheel-drum"
-        style={{ backgroundPositionY: spin + 'px' }}
+        className={'hstick-knob' + (held ? ' held' : '')}
+        style={{ transform: `translate(-50%, calc(-50% + ${off}px))` }}
+        role="slider"
+        aria-label="Eye height (drag up or down)"
+        aria-valuemin={MIN_EYE}
+        aria-valuemax={MAX_EYE}
+        aria-valuenow={value}
         onPointerDown={(e) => {
           try {
             (e.target as HTMLElement).setPointerCapture(e.pointerId);
           } catch {
             /* pointer already gone */
           }
-          g.current = { id: e.pointerId, startVal: value, startY: e.clientY, t0: performance.now(), val: value, lastY: e.clientY, samples: [{ y: e.clientY, t: performance.now() }] };
+          const L = live.current;
+          L.id = e.pointerId;
+          L.y0 = e.clientY;
+          L.t = performance.now();
+          setHeld(true);
+          cancelAnimationFrame(L.raf);
+          L.raf = requestAnimationFrame(tick);
         }}
         onPointerMove={(e) => {
-          const d = g.current;
-          if (!d || d.id !== e.pointerId) return;
-          const dy = d.lastY - e.clientY;
-          d.lastY = e.clientY;
-          d.samples.push({ y: e.clientY, t: performance.now() });
-          if (d.samples.length > 12) d.samples.shift();
-          // Fine steps near the ground, bigger steps up high.
-          d.val = Math.max(MIN_EYE, Math.min(MAX_EYE, d.val + dy * (d.val > 8 ? 0.15 : 0.06)));
-          setSpin((s) => s - dy);
-          onChange(d.val);
+          const L = live.current;
+          if (L.id !== e.pointerId) return;
+          L.off = Math.max(-KNOB_TRAVEL, Math.min(KNOB_TRAVEL, e.clientY - L.y0));
+          setOff(L.off);
         }}
         onPointerUp={end}
         onPointerCancel={end}
-        role="slider"
-        aria-label="Eye height"
-        aria-valuemin={MIN_EYE}
-        aria-valuemax={MAX_EYE}
-        aria-valuenow={value}
       >
-        <span className="hwheel-hint up"><VArrow up /><small>UP</small></span>
-        <span className="hwheel-hint down"><small>DOWN</small><VArrow /></span>
+        <b>{value < 10 ? value.toFixed(1) : Math.round(value)} ft</b>
+        <span>{held && off < -4 ? '▲ rising' : held && off > 4 ? '▼ lowering' : name || ' '}</span>
       </div>
-      <div className="hwheel-label">{stop(value)}</div>
     </div>
   );
 }
@@ -2459,20 +2483,9 @@ function PlayerMenu({
         onPointerCancel={(e) => end(e)}
         aria-label="Player options (drag to move)"
       >
-        <span className="pm-icon">🧍</span>
-        <span className="pm-text">{open ? 'Close' : 'Player'}</span>
+        <span className="pm-icon">{open ? '✕' : '🧍'}</span>
       </button>
     </div>
-  );
-}
-
-/** Slim wide V for the height dial (Goldy picked "1 Slim V", Dec 11). */
-function VArrow({ up = false }: { up?: boolean }) {
-  const pts = up ? '2.5,11.5 20,2.5 37.5,11.5' : '2.5,2.5 20,11.5 37.5,2.5';
-  return (
-    <svg className="hwheel-v" width="40" height="14" viewBox="0 0 40 14" aria-hidden="true">
-      <polyline points={pts} fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
   );
 }
 

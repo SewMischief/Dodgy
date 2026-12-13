@@ -88,7 +88,7 @@ const V3: GuideSpot[] = [
   { find: '.view3d-canvas canvas', name: 'The 3D view', text: 'Drag to look around. Pinch to zoom in.' },
   { find: '.minimap', name: 'Little map', text: 'Tap a spot to jump there. The blue drop points where you’re looking.' },
   { find: '.stick', name: 'Move stick', text: 'Push to walk. A small push creeps, a full push runs.' },
-  { find: '.hwheel', name: 'Height wheel', text: 'Flick up or down to change eye height: prone, standing, 20 ft, 50 ft.' },
+  { find: '.hstick', name: 'Height stick', text: 'Tap ▲ or ▼ for the next height: prone, kneel, crouch, stand, 20 ft, 50 ft, sky. Or hold the label and push it up or down to rise or sink; it springs back when you let go.' },
   { find: 'btn:Bird', name: 'Bird’s-eye', text: 'Looks straight down at the whole field.' },
   { find: 'btn:Shadows', name: 'Shadows', text: 'Turns bunker shadows on or off.' },
   { find: '.dim-btn.on', name: '3D button', text: 'Lit up because you’re in 3D now.' },
