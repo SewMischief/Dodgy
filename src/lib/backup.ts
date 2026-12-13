@@ -3,7 +3,7 @@
 // anywhere: the file goes wherever you save or share it.
 import { clear, entries, get, setMany } from 'idb-keyval';
 
-interface BackupFile {
+export interface BackupFile {
   dodgy: 'backup';
   v: 1;
   at: number;
@@ -17,11 +17,7 @@ const skip = (k: string) => k === 'bunker-icons' || k.startsWith('backup:');
 export async function backupFile(): Promise<File> {
   const all = (await entries()) as Array<[IDBValidKey, unknown]>;
   const idb = all.filter(([k]) => typeof k === 'string' && !skip(k)) as Array<[string, unknown]>;
-  const local: Record<string, string> = {};
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (k?.startsWith('dodgy:') && k !== 'dodgy:track:screen') local[k] = localStorage.getItem(k) ?? '';
-  }
+  const local = localPart(localStorage);
   const data: BackupFile = { dodgy: 'backup', v: 1, at: Date.now(), idb, local };
   const d = new Date();
   const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -35,17 +31,40 @@ export function readBackup(text: string): { file: BackupFile; at: number; items:
   return { file: f, at: f.at, items: f.idb.length };
 }
 
+/** This device's own saved settings (localStorage keys starting "dodgy:"), minus where Track was left open. */
+export function localPart(store: Pick<Storage, 'length' | 'key' | 'getItem'>): Record<string, string> {
+  const local: Record<string, string> = {};
+  for (let i = 0; i < store.length; i++) {
+    const k = store.key(i);
+    if (k?.startsWith('dodgy:') && k !== 'dodgy:track:screen') local[k] = store.getItem(k) ?? '';
+  }
+  return local;
+}
+
 /**
- * Puts the iPad back exactly as the backup was. What's here now is kept first as 'backup:before-restore', so a
- * restore can be undone by restoring that (Archive keeps the button).
+ * What a restore writes, worked out without touching anything. The device is kept first as
+ * 'backup:before-restore' (both stores, so undoing a restore brings its settings back too), older safety
+ * copies stay, and the settings end up exactly as the file had them.
  */
-export async function restoreBackup(f: BackupFile): Promise<void> {
-  const now = (await entries()) as Array<[IDBValidKey, unknown]>;
-  const safety = now.filter(([k]) => typeof k === 'string' && !skip(k));
+export function restorePlan(now: Array<[IDBValidKey, unknown]>, nowLocal: Record<string, string>, f: BackupFile, at = Date.now()) {
+  const safety = now.filter(([k]) => typeof k === 'string' && !skip(k)) as Array<[string, unknown]>;
   const keepBackups = now.filter(([k]) => typeof k === 'string' && k.startsWith('backup:') && k !== 'backup:before-restore');
+  const before: BackupFile = { dodgy: 'backup', v: 1, at, idb: safety, local: nowLocal };
+  const local = Object.fromEntries(Object.entries(f.local ?? {}).filter(([k]) => k.startsWith('dodgy:')));
+  return {
+    idb: [...keepBackups, ['backup:before-restore', before], ...f.idb] as Array<[IDBValidKey, unknown]>,
+    removeLocal: Object.keys(nowLocal).filter((k) => !(k in local)),
+    local,
+  };
+}
+
+/** Puts the device back exactly as the backup was. Archive keeps an "Undo last restore" button. */
+export async function restoreBackup(f: BackupFile): Promise<void> {
+  const plan = restorePlan((await entries()) as Array<[IDBValidKey, unknown]>, localPart(localStorage), f);
   await clear();
-  await setMany([...keepBackups, ['backup:before-restore', { dodgy: 'backup', v: 1, at: Date.now(), idb: safety, local: {} }], ...f.idb]);
-  for (const [k, v] of Object.entries(f.local ?? {})) if (k.startsWith('dodgy:')) localStorage.setItem(k, v);
+  await setMany(plan.idb);
+  for (const k of plan.removeLocal) localStorage.removeItem(k);
+  for (const [k, v] of Object.entries(plan.local)) localStorage.setItem(k, v);
 }
 
 /** The iPad as it was just before the last restore, if there was one. */

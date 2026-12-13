@@ -41,6 +41,13 @@ npm run dev
 npm run build
 ```
 
+Checks on simulated devices (Chromium, from the machine's Playwright), run after `npm run build`:
+
+```
+node scripts/e2e/measure.mjs [--device="Pixel 7"]     # startup time and download size
+node scripts/e2e/backup-restore.mjs                   # a backup made on one device restores on another, and undo works
+```
+
 ## Real bunker shapes from 3D-printer files
 
 Bunkers with a `model` in `src/lib/library.ts` use a real shape from an STL file instead of a

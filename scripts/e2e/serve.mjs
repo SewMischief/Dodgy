@@ -1,0 +1,28 @@
+// Shared by the scripts in this folder: serves the built app (dist/) on a local port, and loads Playwright
+// from the machine (it isn't a project dependency, so the app's own install stays lean).
+import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
+import { extname, join, normalize } from 'node:path';
+import { createRequire } from 'node:module';
+
+export const { chromium, devices } = createRequire(import.meta.url)('playwright');
+export const dist = new URL('../../dist/', import.meta.url).pathname;
+
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm' };
+
+/** Starts a server for dist/. Returns its address and a way to stop it. */
+export async function serveDist() {
+  const server = createServer((req, res) => {
+    const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^\/+/, '') || 'index.html';
+    try {
+      const file = join(dist, path.endsWith('/') ? path + 'index.html' : path);
+      const body = readFileSync(file);
+      res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' });
+      res.end(body);
+    } catch {
+      res.writeHead(404).end();
+    }
+  });
+  await new Promise((r) => server.listen(0, r));
+  return { url: `http://127.0.0.1:${server.address().port}/`, close: () => server.close() };
+}
