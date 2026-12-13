@@ -2,6 +2,7 @@ import type { Bracket, Team, Tournament } from './types';
 import { loadTournaments, saveTournament } from './store';
 import { loadLayout, saveLayout } from '../lib/store';
 import type { Layout, PlacedBunker } from '../lib/types';
+import { mirrorHalf, type HalfRow } from '../lib/mirror';
 
 /**
  * Test case: the 2026 NXL World Cup, Pro X-Ball (Nov 11-15, 2026), filled in from the public
@@ -125,7 +126,7 @@ export function worldCup2026Tournament(): Tournament {
  * the center wedge is the big wedge near the snake and the middle brick.
  * The other half is its mirror across the 50; bunkers on the 50 (x = 75) aren't mirrored.
  */
-const HALF: Array<[string, number, number, number, PlacedBunker['orientation']?, string?]> = [
+const HALF: HalfRow[] = [
   // Dorito side
   ['dorito', 22, 24, 0], ['babydorito', 37.5, 19, 270], ['dorito', 50, 14.5, 270], ['dorito', 66.5, 14.5, 270],
   ['maya', 51, 29, 0, 'upright', 'Yellow tower'], ['maya', 32, 50, 0], ['can', 12, 35, 0, 'upright', 'Dallas'], ['can', 60, 47.5, 0], ['pin', 72, 50, 0],
@@ -143,20 +144,7 @@ const HALF: Array<[string, number, number, number, PlacedBunker['orientation']?,
 const LAYOUT_NOTE = 'Field layout traced from the NXL map, so bunker spots are close but not exact.';
 
 export function wc26Bunkers(): PlacedBunker[] {
-  const bunkers: PlacedBunker[] = [];
-  let i = 0;
-  for (const [typeId, x, y, rot, o, name] of HALF) {
-    const orientation = o ?? 'upright';
-    const a = 'wc26b' + i++;
-    if (Math.abs(x - 75) < 1) {
-      bunkers.push({ id: a, typeId, x, y, rot, orientation, name });
-      continue;
-    }
-    const b = 'wc26b' + i++;
-    bunkers.push({ id: a, typeId, x, y, rot, orientation, name, twinId: b });
-    bunkers.push({ id: b, typeId, x: 150 - x, y, rot: (540 - rot) % 360, orientation, name, flip: true, twinId: a });
-  }
-  return bunkers;
+  return mirrorHalf(HALF, 'wc26b');
 }
 
 function newLayout(): Layout {

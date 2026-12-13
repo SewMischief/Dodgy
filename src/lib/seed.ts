@@ -1,5 +1,6 @@
-import type { Layout, PlacedBunker } from './types';
+import type { Layout } from './types';
 import { loadLayout, newId, saveLayout } from './store';
+import { mirrorHalf, type HalfRow } from './mirror';
 
 /**
  * Goldy's World Cup layout: NXL World Cup, Kissimmee, Nov 2021. Rebuilt from the official field
@@ -8,7 +9,7 @@ import { loadLayout, newId, saveLayout } from './store';
  * T = temple, C = can, Wg = giant wedge lying down, GB = giant brick, SB = snake beam,
  * TCK = tall cake, Ck = cake, Br = the low walls with a raised middle (mini walls in the render).
  */
-const HALF: Array<[string, number, number, number, PlacedBunker['orientation']?]> = [
+const HALF: HalfRow[] = [
   // Dorito arc at the top
   ['dorito', 27, 23.5, 0], ['babydorito', 40, 18.5, 0], ['dorito', 53.5, 17, 270], ['dorito', 66.5, 13, 270],
   ['pin', 60, 30, 0],
@@ -30,19 +31,7 @@ const HALF: Array<[string, number, number, number, PlacedBunker['orientation']?]
 export const WORLD_CUP_ID = 'worldcup';
 
 export function worldCupLayout(): Layout {
-  const bunkers: PlacedBunker[] = [];
-  let i = 0;
-  for (const [typeId, x, y, rot, o] of HALF) {
-    const orientation = o ?? 'upright';
-    const a = 'wc' + i++;
-    if (Math.abs(x - 75) < 1) {
-      bunkers.push({ id: a, typeId, x, y, rot, orientation });
-      continue;
-    }
-    const b = 'wc' + i++;
-    bunkers.push({ id: a, typeId, x, y, rot, orientation, twinId: b });
-    bunkers.push({ id: b, typeId, x: 150 - x, y, rot: (540 - rot) % 360, orientation, flip: true, twinId: a });
-  }
+  const bunkers = mirrorHalf(HALF, 'wc');
   const now = Date.now();
   return {
     id: WORLD_CUP_ID,
