@@ -69,7 +69,7 @@ export const STARTUP_STEPS: StartupStep[] = [
       return { settings: s };
     },
   },
-  // The move to events (docs/restructure-plan.md, section 7), after the starter data. Archive › Undo a data move
+  // The move to events (docs/restructure-plan.md, section 7), after the starter data. Your profile › Undo a data move
   // takes it back out (and keeps it out with events-v1-off) or lets it run again.
   {
     label: 'Sorting layouts into events',
@@ -78,7 +78,7 @@ export const STARTUP_STEPS: StartupStep[] = [
     when: (s) => !hasFlag(s, 'events-v1-off'),
     run: async () => void (await (await import('../events/migrate')).moveToEvents()),
   },
-  // The Library (Phase 3): one team list from every Pro tournament. Undo lives in Archive too.
+  // The Library (Phase 3): one team list from every Pro tournament. Undo lives on Your profile too.
   {
     label: 'Building the Library',
     once: 'library-v1',

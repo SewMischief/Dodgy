@@ -1,5 +1,5 @@
 // One file with everything on this iPad: layouts, events, tournaments, matches, Library, notes, photos, and
-// settings. Made on demand (Archive › Back up everything) and restored from the same place. Nothing is sent
+// settings. Made on demand (Your profile › Back up everything) and restored from the same place. Nothing is sent
 // anywhere: the file goes wherever you save or share it.
 import { clear, entries, get, setMany } from 'idb-keyval';
 import { checkMade, made, type Made } from './version.ts';

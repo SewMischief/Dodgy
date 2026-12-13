@@ -1,9 +1,9 @@
 // Plan B step 1 checks, on the built app (run after `npm run build`):
 //   node scripts/e2e/startup.mjs [--device="Pixel 7"]
 // 1. A startup step forced to fail still opens the app, with a plain message, and runs again next launch.
-// 2. While an event is Live, a new version waits (no reload) and Archive offers Update now; it goes in when tapped.
+// 2. While an event is Live, a new version waits (no reload) and Your profile offers Update now; it goes in when tapped.
 // 3. With no event Live, a new version goes in the next time Dodgy is out of sight.
-// 4. Archive › Undo a data move: undo the Library, then redo it, and it comes back the same.
+// 4. Your profile › Undo a data move: undo the Library, then redo it, and it comes back the same.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, devices, dist, serveDist } from './serve.mjs';
@@ -62,7 +62,7 @@ const goLive = (page) =>
       }),
   );
 
-const openArchive = (page) => page.evaluate(() => [...document.querySelectorAll('.side-rail button')].find((b) => b.textContent.trim() === 'Archive')?.click());
+const openProfile = (page) => page.evaluate(() => document.querySelector('.side-rail .rail-logo-btn')?.click());
 
 /** A fresh device with the service worker in charge. */
 async function installed() {
@@ -91,10 +91,10 @@ async function newVersion(page) {
   await page.waitForSelector('.app-shell');
   await page.evaluate(() => (window.__sameLoad = true));
   await newVersion(page);
-  await openArchive(page);
+  await openProfile(page);
   const waiting = page.getByText('A new version is waiting until the Live event is closed.');
   await waiting.waitFor({ timeout: 15000 }).catch(() => {});
-  check(await waiting.isVisible(), `with "${name}" Live, the new version waits and Archive says so`);
+  check(await waiting.isVisible(), `with "${name}" Live, the new version waits and Your profile says so`);
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
     document.dispatchEvent(new Event('visibilitychange'));
@@ -111,10 +111,10 @@ async function newVersion(page) {
 {
   const { ctx, page } = await installed();
   await newVersion(page);
-  await openArchive(page);
+  await openProfile(page);
   const soon = page.getByText('A new version goes in the next time you switch away from Dodgy.');
   await soon.waitFor({ timeout: 15000 }).catch(() => {});
-  check(await soon.isVisible(), 'with no event Live, Archive says the new version goes in at the next switch away');
+  check(await soon.isVisible(), 'with no event Live, Your profile says the new version goes in at the next switch away');
   const reloaded = page.waitForEvent('load', { timeout: 15000 }).then(() => true, () => false);
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
@@ -124,7 +124,7 @@ async function newVersion(page) {
   await ctx.close();
 }
 
-// 4. Archive › Undo a data move: undo the Library, then redo it.
+// 4. Your profile › Undo a data move: undo the Library, then redo it.
 const teams = (page) =>
   page.evaluate(
     () =>
@@ -143,7 +143,7 @@ const teams = (page) =>
   await page.waitForSelector('.app-shell');
   const before = await teams(page);
   const move = async (label, ok) => {
-    await openArchive(page);
+    await openProfile(page);
     await page.getByText('Undo a data move').click();
     await page.locator('.arc-move', { hasText: 'The Library team list' }).getByRole('button', { name: label }).click();
     await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: ok, exact: true }).click()]);

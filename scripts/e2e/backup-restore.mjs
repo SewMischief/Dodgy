@@ -1,5 +1,5 @@
 // Plan B step 0: a full backup made on one device restores on a second, brand-new device, and Undo puts the
-// second device back. Uses the real buttons in Archive. Run after `npm run build`:
+// second device back. Uses the real buttons on Your profile. Run after `npm run build`:
 //   node scripts/e2e/backup-restore.mjs [--from="iPad Pro 11"] [--to="Pixel 7"]
 import { readFileSync } from 'node:fs';
 import { chromium, devices, serveDist } from './serve.mjs';
@@ -36,10 +36,10 @@ const dump = (page) =>
       }),
   );
 
-async function openArchive(page) {
+async function openProfile(page) {
   await page.waitForSelector('.app-shell');
-  // On a phone, Archive sits under the side bar's More/Menu; the rail button exists either way.
-  await page.evaluate(() => [...document.querySelectorAll('.side-rail button')].find((b) => b.textContent.trim() === 'Archive')?.click());
+  // Back up lives on Your profile (the logo), reachable from every screen.
+  await page.evaluate(() => document.querySelector('.side-rail .rail-logo-btn')?.click());
   await page.getByRole('button', { name: /Back up everything/ }).waitFor();
 }
 
@@ -54,7 +54,7 @@ const fail = (m) => {
 const one = await browser.newContext({ ...devices[from], acceptDownloads: true, serviceWorkers: 'block' });
 const p1 = await one.newPage();
 await p1.goto(server.url);
-await openArchive(p1);
+await openProfile(p1);
 await p1.evaluate(() => localStorage.setItem('dodgy:rosters:tour', 'step0-check'));
 const [download] = await Promise.all([p1.waitForEvent('download'), p1.getByRole('button', { name: /Back up everything/ }).click()]);
 const file = await download.path();
@@ -65,7 +65,7 @@ console.log(`${from}: backup made, ${Math.round(readFileSync(file).length / 1024
 const two = await browser.newContext({ ...devices[to], serviceWorkers: 'block' });
 const p2 = await two.newPage();
 await p2.goto(server.url);
-await openArchive(p2);
+await openProfile(p2);
 await p2.evaluate(() => localStorage.setItem('dodgy:only-on-device-2', 'yes'));
 const own = await dump(p2);
 await p2.locator('input[type=file][accept=".json,application/json"]').setInputFiles(file);
@@ -81,7 +81,7 @@ if (d2.length) fail(`settings differ after restore: ${d2.join(', ')}`);
 if (!d1.length && !d2.length) console.log(`${to}: restored, all ${Object.keys(got.idb).length} items and ${Object.keys(got.local).length} settings match`);
 
 // Undo the restore: device 2 goes back to its own data and settings.
-await openArchive(p2);
+await openProfile(p2);
 await p2.getByRole('button', { name: /Undo last restore/ }).click();
 await Promise.all([p2.waitForEvent('load'), p2.getByRole('button', { name: 'Restore', exact: true }).click()]);
 await p2.waitForSelector('.app-shell');

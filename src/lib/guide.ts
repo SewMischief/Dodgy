@@ -148,6 +148,10 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     spots: [
       ...COMMON,
       { find: '.pf-me', name: 'You', text: 'Your name, and the initials and number that tag your team notes.' },
+      { find: 'btn:💾 Back up everything', name: 'Back up everything', text: 'One file with everything on this iPad. Save it to Files or iCloud Drive.' },
+      { find: 'btn:Restore from a backup', name: 'Restore', text: 'Puts this iPad back exactly as a backup file was. You can undo it.' },
+      { find: '.arc-version', name: 'Version', text: 'Which Dodgy this device runs. Update now appears when a new one is waiting.' },
+      { find: '.arc-moves', name: 'Undo a data move', text: 'Takes a big data move back out, or lets it run again. Each kept a safety copy.' },
       { find: '.pf-themes', name: 'Theme', text: 'Changes the colors and scenery. Your layouts and stats stay the same.' },
       { find: '.pf-play', name: '3D and Play', text: 'Minimap, shot sound, and where the Play controls sit.' },
     ],
@@ -162,8 +166,6 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: 'btn:↩ Reopen', name: 'Reopen', text: 'Puts the event back in Build, setting up, with its layouts.' },
       { find: 'btn:⧉ Copy', name: 'Copy as new event', text: 'A new event with the same fields and a fresh to-do list. Good for next year.' },
       { find: 'btn:⬆ Share', name: 'Share file', text: 'Sends the event as one small text file. Import archive file reads it on another iPad.' },
-      { find: 'btn:💾 Back up everything', name: 'Back up everything', text: 'One file with everything on this iPad. Save it to Files or iCloud Drive.' },
-      { find: 'btn:Restore from a backup', name: 'Restore', text: 'Puts this iPad back exactly as a backup file was. You can undo it.' },
     ],
   },
   'sandbox-shelf': {

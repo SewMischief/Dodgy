@@ -1,7 +1,7 @@
 // App updates (Plan B step 1). A new version downloads in the background, then waits:
 // - no event Live: it goes in the next time Dodgy is out of sight (switched away from or locked), so it never
 //   reloads in the middle of what's on screen;
-// - an event Live: it waits until the event closes, or until someone taps Update now in Archive.
+// - an event Live: it waits until the event closes, or until someone taps Update now on Your profile.
 // Until the app has checked for a Live event, updates wait too, so a launch mid-event never updates.
 // Note: if every Dodgy window is closed, the browser itself may start the new version on the next open.
 import { useSyncExternalStore } from 'react';

@@ -1,4 +1,4 @@
-// Undo or redo the two big data moves (Archive › Undo a data move). These replace the hidden web addresses
+// Undo or redo the two big data moves (Your profile › Undo a data move). These replace the hidden web addresses
 // (?undo-events, ?redo-events, ?undo-library, ?redo-library) that were easy to trigger by mistake.
 // Each changes the one-time step flags (src/lib/startupSteps.ts); the app then reloads so startup sees them.
 import { get } from 'idb-keyval';
