@@ -120,7 +120,8 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     about: 'Just play: make a field, walk it, and plan on it. Everything saves by itself.',
     spots: [
       ...COMMON,
-      { find: '.sb-list-btn', name: '☰ Your fields', text: 'Shows or hides your other fields. All fields › at the bottom opens the shelf.' },
+      { find: '.fchip-field', name: 'Field name chip', text: 'Tap for your other fields, + New field, All fields (the shelf), Rename, and this guide.' },
+      { find: '.fchip-mode', name: 'Make · Walk · Plan', text: 'Switch what you are doing. ⋯ has the rest: field settings, save or send, and more.' },
       { find: '.fc-bunkers', name: 'Bunkers', text: 'Tap a bunker to add it in the middle of the view, or drag it onto the field. Snap and Mirror are at the bottom.' },
       { find: '.bpad-plate', name: 'Nudge pad', text: 'Each tap moves the bunker 2 inches; up is away from you. The corner arrows turn it 1 degree. Hold to keep going.' },
       { find: '.set-btn', name: '✓ Set', text: 'Locks the bunker in place. Tap it again for its card, where you can name it.' },

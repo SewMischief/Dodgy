@@ -68,6 +68,17 @@ export function GuideButton({ big = false }: { big?: boolean }) {
   );
 }
 
+/** The guide for the page on screen, opened from a menu instead of the ? button (The Field's chip). */
+export function GuideLauncher({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const page = useCurrentPage();
+  if (!open) return null;
+  return (
+    <Suspense fallback={null}>
+      <GuideSheet page={page} onClose={onClose} />
+    </Suspense>
+  );
+}
+
 function useOpenNoteCount(page: GuidePage, open: boolean) {
   // Re-read whenever the guide closes, so the little number stays right.
   return useMemo(() => (open ? 0 : loadNotes().filter((n) => n.page === page && !n.done).length), [page, open]);

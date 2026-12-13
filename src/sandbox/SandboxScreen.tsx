@@ -15,8 +15,8 @@ import ShoePrints from '../components/ShoePrints';
 const Editor = lazy(() => import('../components/Editor'));
 
 /**
- * The Sandbox (Goldy's pick, A and C together): it opens straight into the last field (C), with the other fields in a
- * ☰ side list that ends with "All fields ›", which opens the shelf of every field (A). Make, Walk, and Plan only.
+ * The Field (Goldy's pick, A and C together): it opens straight into the last field (C). The other fields, New, and
+ * "All fields ›" (the shelf, A) are in the field's name chip, top left (Goldy's pick B, Dec 13). Make, Walk, and Plan only.
  */
 export default function SandboxScreen({
   library,
@@ -34,7 +34,6 @@ export default function SandboxScreen({
   const [open, setOpen] = useState<{ id: string; mode: SandboxMode } | null>(() =>
     start === 'shelf' ? null : start === 'last' ? lastField() : start,
   );
-  const [listOpen, setListOpen] = useState(true);
   const refresh = () => void listSandbox().then(setFields);
   useEffect(refresh, []);
   // A remembered field that was deleted or moved to an event: show the shelf instead.
@@ -55,28 +54,7 @@ export default function SandboxScreen({
   if (!open) return <Shelf fields={fields} onOpen={go} refresh={refresh} />;
 
   return (
-    <div className={'sandbox' + (listOpen ? ' list-open' : '')}>
-      {listOpen && (
-        <aside className="sb-side" aria-label="Your fields">
-          <div className="ev-kicker">Your fields</div>
-          <button className="sb-new" onClick={() => void newField().then((id) => go(id, 'make'))}>+ New field</button>
-          <ul>
-            {fields.map((f) => (
-              <li key={f.id}>
-                <button className={'sb-item' + (f.id === open.id ? ' on' : '')} onClick={() => go(f.id, f.id === open.id ? open.mode : 'walk')}>
-                  <FieldThumb id={f.id} />
-                  <span>
-                    <b>{f.name}</b>
-                    <span className="muted small">{f.id === open.id ? 'Open now' : savedWhen({ savedAt: f.updatedAt })}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <button className="btn sb-all" onClick={() => setOpen(null)}>All fields ›</button>
-          <p className="muted small">Tap ☰ to hide this list. The Field always opens on the last field you used.</p>
-        </aside>
-      )}
+    <div className="sandbox">
       <div className="sb-field">
         <Suspense fallback={<div className="loading">Loading…</div>}>
           <Editor
@@ -90,7 +68,12 @@ export default function SandboxScreen({
             review={open.mode === 'walk'}
             onSection={(walk) => go(open.id, walk ? 'plan' : 'make')}
             onReview={(on) => go(open.id, on ? 'walk' : open.mode === 'make' ? 'make' : 'plan')}
-            sandbox={{ onList: () => setListOpen(!listOpen) }}
+            sandbox={{
+              fields,
+              onPick: (id) => id !== open.id && go(id, 'walk'),
+              onNew: () => void newField().then((id) => go(id, 'make')),
+              onAll: () => setOpen(null),
+            }}
           />
         </Suspense>
       </div>

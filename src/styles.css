@@ -912,20 +912,11 @@ html .v3-top .guide-q { font-size: 26px; }
 .sb-recent-card.add { border: 2px dashed var(--accent); border-radius: 12px; place-items: center; color: var(--accent); font-weight: 800; min-height: 110px; }
 .field-thumb { display: block; }
 .sandbox { height: 100%; display: flex; }
-.sb-side { width: 260px; flex: none; overflow-y: auto; padding: calc(var(--safe-top) + 12px) 12px 16px; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
-.sb-side ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.sb-new { border: 2px dashed var(--accent); border-radius: 12px; background: none; color: var(--accent); font: inherit; font-weight: 800; min-height: 52px; cursor: pointer; }
 .sb-item { width: 100%; display: flex; gap: 10px; align-items: center; text-align: left; padding: 8px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); color: inherit; font: inherit; cursor: pointer; }
 .sb-item.on { border: 2px solid var(--accent); }
 .sb-item .field-thumb { width: 70px; height: 56px; border-radius: 6px; flex: none; }
 .sb-item span { display: grid; gap: 2px; }
-.sb-all { min-height: 48px; }
 .sb-field { flex: 1; min-width: 0; height: 100%; }
-.sb-title { display: grid; }
-.sb-saved { font-size: 12px; color: #3fbf6f; font-weight: 700; padding-left: 8px; }
-.sb-switch { display: inline-flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--line); }
-.sb-switch .btn { min-height: 44px; border: 0; background: none; box-shadow: none; }
-.sb-switch .btn.on { background: var(--accent); color: #fff; }
 .sb-starts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
 .sb-start { display: flex; align-items: center; gap: 14px; text-align: left; padding: 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--panel); color: inherit; font: inherit; cursor: pointer; }
 .sb-start:first-child { border: 2px solid var(--accent); }
@@ -939,7 +930,7 @@ html .v3-top .guide-q { font-size: 26px; }
 .sb-card-head > span { flex: 1; display: grid; gap: 2px; }
 .sb-card-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .sb-empty { padding: 20px 4px; }
-@media (max-width: 900px) { .sb-grid, .sb-starts { grid-template-columns: 1fr 1fr; } .sb-side { width: 200px; } }
+@media (max-width: 900px) { .sb-grid, .sb-starts { grid-template-columns: 1fr 1fr; } }
 
 /* ---------- Sandbox play mode (3D Walk): player, lanes from here, breakout drill ---------- */
 .play-panel { display: grid; gap: 8px; width: 296px; padding: 2px 2px 4px; font-size: 14px; }
@@ -1195,7 +1186,6 @@ html.phone .view3d.playing .minimap:not(.placed) { bottom: calc(var(--safe-botto
 html.phone .menu-head { flex-wrap: wrap; row-gap: 10px; }
 html.phone .menu { padding-bottom: calc(var(--safe-bottom) + 90px); }
 /* Phone Sandbox: a narrower field list leaves more room for the field. */
-html.phone .sb-side { width: 170px; }
 /* Phone 3D walk, upright: the top row may take two lines, so the Layers and Play panels start below it. */
 html.phone .v3-top { flex-wrap: wrap; row-gap: 8px; }
 html.phone .v3-top { gap: 8px; }
@@ -1448,8 +1438,7 @@ html .view3d .bpad .btn.danger { background: var(--danger, #d92d20); color: #fff
 .bpad .bpad-del { align-self: flex-end; }
 .bpad.bpad-tools { display: flex; align-items: center; gap: 12px; padding: 8px 10px; }
 .bpad-side { display: grid; gap: 8px; }
-/* The field: the 3D view leaves room for the ☰ field list, and a bunker dragged from the tray shows over 3D. */
-.sandbox.list-open .view3d { left: calc(var(--rail-w, 0px) + 260px); }
+/* A bunker dragged from the tray shows over 3D. */
 .drag-ghost { z-index: 95; }
 html.phone .view3d .birds-label { display: none; }
 .shoot-label { position: absolute; bottom: -22px; font: 400 12px var(--font, system-ui); color: #fffc; text-shadow: 0 1px 3px #000; white-space: nowrap; pointer-events: none; }
@@ -1457,3 +1446,41 @@ html.phone .view3d .birds-label { display: none; }
 html:not([data-labels='on']) :is(.stick-label, .shoot-label, .pm-text, .v3-hint:not(.keep)) { display: none; }
 .guide-labels { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 10px; font-weight: 600; }
 .guide-labels input { width: 22px; height: 22px; accent-color: var(--accent); }
+
+/* The Field's two chips (Goldy's pick B, Dec 13): the field's name top left, Make / Walk / Plan + ⋯ top right.
+   They float over 2D and 3D, so the field gets nearly the whole screen. */
+.fchip { color: var(--text); position: fixed; z-index: 85; top: calc(var(--safe-top) + 10px); display: flex; align-items: center; gap: 6px; padding: 5px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 4px 14px #0002; font: inherit; }
+.fchip-field { left: calc(var(--rail-w, 0px) + 10px); max-width: min(46vw, 320px); padding-right: 14px; cursor: pointer; text-align: left; }
+.fchip-field:active { transform: scale(0.97); }
+.fchip-ic { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--panel-2); display: grid; place-items: center; font-size: 17px; }
+.fchip-name { display: grid; min-width: 0; line-height: 1.15; }
+.fchip-name b { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fchip-name small { font-size: 11px; font-weight: 700; color: #16a34a; }
+.fchip-caret { flex: none; opacity: .6; }
+.fchip-mode { right: 10px; }
+html .fchip.fchip .btn { min-height: 40px; border: 0; background: none; box-shadow: none; border-radius: 999px; padding: 0 12px; gap: 6px; }
+html .fchip.fchip .btn.icon { width: 40px; padding: 0; }
+.fchip-seg { display: inline-flex; padding: 2px; border-radius: 999px; background: var(--panel-2); }
+html .fchip.fchip .fchip-seg .btn.on { background: var(--accent); color: #fff; }
+html .fchip.fchip .play-btn.on { box-shadow: inset 0 0 0 2px var(--accent); }
+html .fchip.fchip .birds-btn.on { box-shadow: inset 0 0 0 2px var(--accent); }
+.fchip .birds-btn svg { width: 20px; height: 20px; }
+html .fchip.fchip .fchip-more { width: 40px; padding: 0; font-size: 20px; }
+.fchip-catch { position: fixed; inset: 0; z-index: 86; }
+.fchip-menu { position: fixed; z-index: 87; top: calc(var(--safe-top) + 62px); left: calc(var(--rail-w, 0px) + 10px); width: min(300px, calc(100vw - 20px)); max-height: calc(100dvh - var(--safe-top) - 80px); overflow-y: auto; display: grid; gap: 6px; padding: 10px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 10px 30px #0003; transform-origin: top left; animation: fchip-in .16s cubic-bezier(.23, 1, .32, 1); }
+.fchip-menu.right { left: auto; right: 10px; width: 220px; transform-origin: top right; }
+.fchip-menu hr { border: 0; border-top: 1px solid var(--line); margin: 2px 0; width: 100%; }
+.fchip-list { display: grid; gap: 6px; }
+.fchip-menu .btn.fchip-row { justify-content: flex-start; text-align: left; min-height: 44px; border: 0; background: none; box-shadow: none; color: inherit; }
+.fchip-menu .btn.fchip-row.fchip-new { color: var(--accent); font-weight: 800; }
+@keyframes fchip-in { from { opacity: 0; transform: scale(.96); } }
+@media (prefers-reduced-motion: reduce) { .fchip-menu { animation: none; } }
+/* Room under the chips: the 2D field and the floating cards start below them. */
+.sandbox .editor-body { padding-top: calc(var(--safe-top) + 58px); }
+.sandbox .fc-zone.z-3d { top: calc(var(--safe-top) + 62px); }
+html.phone .fchip-label { display: none; }
+/* Phones: the name chip is just ☰ (the open field is first in its menu), so both chips fit on one line. */
+html.phone .fchip-field { padding: 4px; }
+html.phone .fchip-field :is(.fchip-name, .fchip-caret) { display: none; }
+html.phone .fchip-mode { gap: 2px; }
+html.phone .fchip.fchip .btn { padding: 0 10px; }
