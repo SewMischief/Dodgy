@@ -1,63 +1,41 @@
-// How a paintball flies (Goldy's numbers, Dec 12): about 300 ft/s out of the barrel, heavy drop from gravity and air drag,
-// about 175 ft at the very farthest, and a spread about 1 ft across at 50 ft and 2 ft across at 100 ft.
-// Pure math with no Three.js, so it can be tested on its own. Feet and seconds.
+// How a paintball flies in Play: the physics deck's math (src/physics/ballistics.ts). 300 ft/s out of the barrel, the deck's
+// drag for a 3 g .685 ball at 70°F and sea level, aimed no higher than 15°, and a spread about 1 ft across at 50 ft and 2 ft
+// across at 100 ft. Pure math with no Three.js, so it can be tested on its own. Feet and seconds.
+import { G, dragK, fly } from '../physics/ballistics.ts';
 
 export const BALL_SPEED = 300;
-export const GRAVITY = 32.2;
-/** Air drag (a = -DRAG·|v|·v, per foot), tuned so the farthest shot (at the best angle, from gun height) lands about 175 ft away. */
-export const DRAG = 0.014;
+export const GRAVITY = G;
+/** Air drag (a = -DRAG·|v|·v, per foot): the deck's k for 3 g .685 at 70°F, sea level (0.0072081). Goldy's pick, Dec 13. */
+export const DRAG = dragK();
+/** The highest a shot is ever aimed (Goldy: never more than 15° up), as in the deck. */
+export const MAX_LOFT = (15 * Math.PI) / 180;
 /**
  * Spread: each shot leaves a little off the aim, in a bell curve. This is the standard deviation (radians) on each axis.
  * About 95 in 100 shots land inside a circle 1 ft across at 50 ft (and 2 ft across at 100 ft).
  */
 export const SPREAD = 0.5 / 50 / 2.45;
 
-/** Height of a shot when it has gone `dist` feet across the ground, fired at `elev` radians. -Infinity if it falls short. */
+const deg = (rad: number) => (rad * 180) / Math.PI;
+
+/** Height of a shot (relative to where it left) when it has gone `dist` feet across the ground, fired at `elev` radians. */
 export function heightAt(elev: number, dist: number): number {
-  let x = 0;
-  let y = 0;
-  let vx = BALL_SPEED * Math.cos(elev);
-  let vy = BALL_SPEED * Math.sin(elev);
-  const h = 0.004;
-  for (let i = 0; i < 2000; i++) {
-    const v = Math.hypot(vx, vy);
-    vx -= DRAG * v * vx * h;
-    vy -= (DRAG * v * vy + GRAVITY) * h;
-    const nx = x + vx * h;
-    const ny = y + vy * h;
-    if (nx >= dist) return y + ((ny - y) * (dist - x)) / (nx - x || 1);
-    x = nx;
-    y = ny;
-    if (y < -60) break;
-  }
-  return -Infinity;
+  return fly(BALL_SPEED, DRAG, deg(elev), dist, { height: 0, ground: false, dt: 1e-3 })?.y ?? -Infinity;
 }
 
-/** How far a shot goes before it comes down to `drop` feet below the barrel (gun height = 4 ft means drop 4 to reach the ground). */
+/** How far a shot goes before it comes down to `drop` feet below the barrel (shooting height 5 ft means drop 5 to reach the ground). */
 export function reach(elev: number, drop: number): number {
   let x = 0;
-  let y = 0;
-  let vx = BALL_SPEED * Math.cos(elev);
-  let vy = BALL_SPEED * Math.sin(elev);
-  const h = 0.002;
-  for (let i = 0; i < 10000; i++) {
-    const v = Math.hypot(vx, vy);
-    vx -= DRAG * v * vx * h;
-    vy -= (DRAG * v * vy + GRAVITY) * h;
-    x += vx * h;
-    y += vy * h;
-    if (y <= -drop) return x;
-  }
+  fly(BALL_SPEED, DRAG, deg(elev), 1e4, { height: drop, dt: 1e-3, onStep: (p) => (x = p.x) });
   return x;
 }
 
 /**
  * The launch angle (radians above flat) that lands a shot `dist` feet away and `rise` feet higher (negative = lower).
- * Paintballs drop, so this aims a little up. Past the marker's reach it lobs as far as it can.
+ * Paintballs drop, so this aims a little up. Past reach it aims at the 15° limit.
  */
 export function aimElevation(dist: number, rise: number): number {
   let lo = Math.atan2(rise, dist) - 0.05;
-  let hi = 0.47; // about the angle of the farthest shot
+  let hi = MAX_LOFT;
   if (heightAt(hi, dist) < rise) return hi; // out of reach: the farthest lob
   for (let i = 0; i < 14; i++) {
     const mid = (lo + hi) / 2;

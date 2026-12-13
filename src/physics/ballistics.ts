@@ -63,28 +63,36 @@ export function fly(
   const wx = wind.tail ?? 0;
   const wz = wind.right ?? 0;
   const a = (aimDeg * Math.PI) / 180;
-  let s = [0, height, 0, fps * Math.cos(a), fps * Math.sin(a), 0];
+  // State: position x, y, z and velocity u, v, w. Plain numbers (no arrays) so a shot takes well under a millisecond.
+  let x = 0, y = height, z = 0, u = fps * Math.cos(a), v = fps * Math.sin(a), w = 0;
   let t = 0;
   let peak = height;
-  const f = (q: number[]) => {
-    const rx = q[3] - wx, ry = q[4], rz = q[5] - wz;
-    const r = Math.sqrt(rx * rx + ry * ry + rz * rz);
-    return [q[3], q[4], q[5], -k * r * rx, -k * r * ry - G, -k * r * rz];
-  };
-  const add = (q: number[], d: number[], h: number) => q.map((x, i) => x + d[i] * h);
+  const h2 = dt / 2, h6 = dt / 6;
   for (;;) {
-    const k1 = f(s), k2 = f(add(s, k1, dt / 2)), k3 = f(add(s, k2, dt / 2)), k4 = f(add(s, k3, dt));
-    const n = s.map((x, i) => x + (dt * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i])) / 6);
-    if (n[0] >= dist) {
-      const q = (dist - s[0]) / (n[0] - s[0]);
-      const p = s.map((x, i) => x + q * (n[i] - x));
-      return { x: dist, y: p[1], z: p[2], t: t + q * dt, v: Math.hypot(p[3], p[4], p[5]), peak, fall: (Math.atan2(-p[4], p[3]) * 180) / Math.PI };
+    // RK4 on the velocity (drag depends on airspeed only); position follows the same stages.
+    let rx = u - wx, ry = v, rz = w - wz, r = Math.sqrt(rx * rx + ry * ry + rz * rz);
+    const a1u = -k * r * rx, a1v = -k * r * ry - G, a1w = -k * r * rz;
+    const u2 = u + a1u * h2, v2 = v + a1v * h2, w2 = w + a1w * h2;
+    rx = u2 - wx; ry = v2; rz = w2 - wz; r = Math.sqrt(rx * rx + ry * ry + rz * rz);
+    const a2u = -k * r * rx, a2v = -k * r * ry - G, a2w = -k * r * rz;
+    const u3 = u + a2u * h2, v3 = v + a2v * h2, w3 = w + a2w * h2;
+    rx = u3 - wx; ry = v3; rz = w3 - wz; r = Math.sqrt(rx * rx + ry * ry + rz * rz);
+    const a3u = -k * r * rx, a3v = -k * r * ry - G, a3w = -k * r * rz;
+    const u4 = u + a3u * dt, v4 = v + a3v * dt, w4 = w + a3w * dt;
+    rx = u4 - wx; ry = v4; rz = w4 - wz; r = Math.sqrt(rx * rx + ry * ry + rz * rz);
+    const a4u = -k * r * rx, a4v = -k * r * ry - G, a4w = -k * r * rz;
+    const nx = x + h6 * (u + 2 * u2 + 2 * u3 + u4), ny = y + h6 * (v + 2 * v2 + 2 * v3 + v4), nz = z + h6 * (w + 2 * w2 + 2 * w3 + w4);
+    const nu = u + h6 * (a1u + 2 * a2u + 2 * a3u + a4u), nv = v + h6 * (a1v + 2 * a2v + 2 * a3v + a4v), nw = w + h6 * (a1w + 2 * a2w + 2 * a3w + a4w);
+    if (nx >= dist) {
+      const q = (dist - x) / (nx - x);
+      const pu = u + q * (nu - u), pv = v + q * (nv - v), pw = w + q * (nw - w);
+      return { x: dist, y: y + q * (ny - y), z: z + q * (nz - z), t: t + q * dt, v: Math.sqrt(pu * pu + pv * pv + pw * pw), peak, fall: (Math.atan2(-pv, pu) * 180) / Math.PI };
     }
-    if ((ground && n[1] < 0) || t > 30) return null;
-    s = n;
+    if ((ground && ny < 0) || t > 30) return null;
+    x = nx; y = ny; z = nz; u = nu; v = nv; w = nw;
     t += dt;
-    peak = Math.max(peak, s[1]);
-    onStep?.({ x: s[0], y: s[1], z: s[2], t, v: Math.hypot(s[3], s[4], s[5]) });
+    if (y > peak) peak = y;
+    onStep?.({ x, y, z, t, v: Math.sqrt(u * u + v * v + w * w) });
   }
 }
 
