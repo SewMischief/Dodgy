@@ -139,6 +139,7 @@ function DataMovesPanel() {
           {m.backup && <button className="btn" onClick={() => void keep(m.move)}>⬇ Safety copy</button>}
         </div>
       ))}
+      <LastMerge />
       <IdCheck />
       {msg && <p className="small">{msg}</p>}
       {ask && (
@@ -186,6 +187,36 @@ function IdCheck() {
             <button className="btn primary" onClick={() => setReport(null)}>Done</button>
           </div>
         </Sheet>
+      )}
+    </div>
+  );
+}
+
+/** Plan B step 5: the last time two teams or people with the same PBLeagues number were merged, with its undo. */
+function LastMerge() {
+  const [last, setLast] = useState<{ at: number; what: string } | undefined>();
+  const [ask, setAsk] = useState(false);
+  useEffect(() => {
+    void import('../lib/pblRun').then((r) => r.lastMerge()).then(setLast);
+  }, []);
+  if (!last) return null;
+  return (
+    <div className="row gap wrap arc-move">
+      <b>Merged {last.what}</b>
+      <span className="muted small">{new Date(last.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>
+      <button className="btn" onClick={() => setAsk(true)}>↩ Undo</button>
+      {ask && (
+        <Confirm
+          title={`Undo: merged ${last.what}?`}
+          message="The Library, tournaments, and team pages go back to just before the merge. Changes to them since then go back too."
+          okLabel="Undo"
+          danger
+          onOk={async () => {
+            await (await import('../lib/pblRun')).undoMerge();
+            location.reload();
+          }}
+          onClose={() => setAsk(false)}
+        />
       )}
     </div>
   );

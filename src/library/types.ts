@@ -10,6 +10,8 @@ export interface LibraryTeam {
   ours?: boolean;
   /** 'Pro X-Ball' (the default when missing), 'Semi-Pro X-Ball', or 'WNXL Pro X-Ball', as PBLeagues names them. */
   division?: string;
+  /** Its PBLeagues number: a searchable label only. The Dodgy ID (id) never changes (Plan B step 5). */
+  pbl?: string;
   players: Player[];
   /** People from older rosters, kept so their notes and stats still line up (Plan B step 4). */
   former?: Player[];

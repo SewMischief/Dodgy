@@ -3,6 +3,7 @@ import { Sheet } from '../components/Sheet';
 import { Avatar } from './badges';
 import { POSITIONS, type Player } from './types';
 import { iconName } from './iconShape';
+import { cleanPbl, type PblKind } from '../lib/pbl';
 
 // Player and staff editing pieces, shared by Build › Rosters and the team pages.
 
@@ -65,7 +66,8 @@ export function PositionPicker({ value, onChange }: { value?: string; onChange: 
 }
 
 /** Edits one player. The name is saved when you leave the box (notes follow players by name). Delete sits apart, at the bottom. */
-export function PlayerSheet({ player: p, onChange, onDelete, onClose }: { player: Player; onChange: (p: Player) => void; onDelete: () => void; onClose: () => void }) {
+/** pbl: show the PBLeagues number field (the Library's rosters, Plan B step 5). */
+export function PlayerSheet({ player: p, pbl, onChange, onDelete, onClose }: { player: Player; pbl?: boolean; onChange: (p: Player) => void; onDelete: () => void; onClose: () => void }) {
   const [name, setName] = useState(p.name);
   const saveName = () => name.trim() !== p.name && onChange({ ...p, name: name.trim() });
   return (
@@ -81,6 +83,7 @@ export function PlayerSheet({ player: p, onChange, onDelete, onClose }: { player
           <input className="text-input" inputMode="numeric" value={p.number} placeholder="#" onChange={(e) => onChange({ ...p, number: e.target.value })} />
         </div>
       </div>
+      {pbl && <PblField kind="player" value={p.pbl} onChange={(v) => onChange({ ...p, pbl: v })} />}
       <label className="field-label">Name on the field</label>
       <input className="text-input" value={p.display ?? ''} placeholder={iconName(name)} onChange={(e) => onChange({ ...p, display: e.target.value.trim() ? e.target.value : undefined })} />
       <label className="field-label">Position</label>
@@ -128,3 +131,16 @@ export function People({ title, names, onChange }: { title: string; names: strin
   );
 }
 
+/**
+ * A PBLeagues number (Plan B step 5). For a player only the first 5 digits are kept as they're typed, so the
+ * private last 4 never reach the app.
+ */
+export function PblField({ kind, value, onChange }: { kind: PblKind; value?: string; onChange: (v: string | undefined) => void }) {
+  return (
+    <>
+      <label className="field-label">PBLeagues number</label>
+      <input className="text-input" inputMode="numeric" value={value ?? ''} placeholder={kind === 'player' ? 'First 5 digits' : 'Team number'} onChange={(e) => onChange(cleanPbl(e.target.value, kind))} />
+      {kind === 'player' && <p className="muted small">Only the first 5 digits are kept. The last 4 are private and never saved.</p>}
+    </>
+  );
+}
