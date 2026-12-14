@@ -47,6 +47,8 @@ export interface IdPlan {
   eventNames: Array<{ kind: 'layout' | 'tournament'; id: string; name: string; has: string; event: string }>;
 }
 
+const NUMBERED = /\bd\d|div(ision)?\s*\d/i;
+
 /** Pro teams match Pro teams; Semi-Pro and WNXL keep to their own division. */
 const group = (division?: string) => (isPro({ division } as Tournament) ? 'pro' : norm(division ?? ''));
 
@@ -73,6 +75,8 @@ export function planIds(input: IdInput, newId: () => string, now = Date.now()): 
   // Teams and players, newest tournament first, so the newest spelling of a former player wins.
   const tours = [...input.tours].sort((a, b) => b.createdAt - a.createdAt);
   for (const tour of tours) {
+    // Numbered divisions (Division 2 and so on) stay out of the IDs for now (Goldy, Dec 13): their notes keep names.
+    if (NUMBERED.test(tour.division ?? '')) continue;
     for (const team of tour.teams) {
       if (!team.name.trim()) continue;
       const k = (isPro(tour) ? 'pro' : norm(tour.division ?? '')) + '|' + norm(team.name);
