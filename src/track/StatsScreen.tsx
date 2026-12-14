@@ -19,7 +19,7 @@ import { TEAM_COLOR, TEAM_COLOR_HC, sortEvents } from './logic';
 import { csv, exportMatches, safeName, shareDataUrl, shareFile } from './io';
 import type { TrackScreen } from './screen';
 import HomeButton from '../components/HomeButton';
-import { norm } from './badges';
+import { norm } from '../lib/names';
 import TeamsGrid from './TeamsGrid';
 import './rosters.css';
 

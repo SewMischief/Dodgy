@@ -2,7 +2,7 @@
 // Update now, Import, the storage meter, the Ready check, and Undo a data move. They live on Your profile,
 // which the logo opens from every screen and every mode, so they're reachable while an event is Live.
 import { useEffect, useRef, useState } from 'react';
-import { Confirm } from './Sheet';
+import { Confirm, Sheet } from './Sheet';
 import ThisDevice from './ThisDevice';
 import { APP_VERSION } from '../lib/version';
 import { updateHeld, updateNow, useUpdateWaiting } from '../lib/update';
@@ -139,6 +139,7 @@ function DataMovesPanel() {
           {m.backup && <button className="btn" onClick={() => void keep(m.move)}>⬇ Safety copy</button>}
         </div>
       ))}
+      <IdCheck />
       {msg && <p className="small">{msg}</p>}
       {ask && (
         <Confirm
@@ -155,5 +156,37 @@ function DataMovesPanel() {
         />
       )}
     </details>
+  );
+}
+
+/**
+ * Plan B step 4's dry run: what giving every team and player a permanent ID would do on this device. It changes
+ * nothing, and the report can be copied into a chat.
+ */
+function IdCheck() {
+  const [report, setReport] = useState<string[] | null>(null);
+  const [copied, setCopied] = useState(false);
+  const run = async () => {
+    const [{ dryRun }, { idReport }] = await Promise.all([import('../lib/idMoveRun'), import('../lib/idMove')]);
+    setReport(idReport(await dryRun()));
+  };
+  return (
+    <div className="id-check">
+      <div className="row gap wrap arc-move">
+        <b>Permanent IDs for teams and players (coming next)</b>
+        <button className="btn" onClick={() => void run()}>🔍 Check the ID move</button>
+      </div>
+      {report && (
+        <Sheet title="ID move: dry run" onClose={() => setReport(null)}>
+          <ul className="id-report">
+            {report.map((r) => <li key={r}>{r}</li>)}
+          </ul>
+          <div className="sheet-actions">
+            <button className="btn" onClick={() => void navigator.clipboard?.writeText(report.join('\n')).then(() => setCopied(true))}>{copied ? '✓ Copied' : '📋 Copy the report'}</button>
+            <button className="btn primary" onClick={() => setReport(null)}>Done</button>
+          </div>
+        </Sheet>
+      )}
+    </div>
   );
 }

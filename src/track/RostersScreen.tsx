@@ -12,7 +12,8 @@ import { POSITIONS, playedGames, type Bracket, type Player, type Team, type Tour
 import './track.css';
 import './rosters.css';
 import { ScheduleEditor, SchedulePasteSheet, newGame } from './ScheduleView';
-import { Avatar, TeamBadge, norm } from './badges';
+import { Avatar, TeamBadge } from './badges';
+import { norm } from '../lib/names';
 import { People, PhotoButton, PlayerSheet, PositionPicker } from './rosterParts';
 
 /**

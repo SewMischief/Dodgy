@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { TeamBadge, norm } from './badges';
+import { TeamBadge } from './badges';
+import { norm } from '../lib/names';
 import { loadTeamFile, recordOf, teamDirectory } from './teams';
 import type { Match, Tournament } from './types';
 import './rosters.css';

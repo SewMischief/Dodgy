@@ -1,4 +1,4 @@
-import { norm } from './badges';
+import { norm } from '../lib/names';
 import type { Bracket, Game, Team, Tournament } from './types';
 import { newId } from '../lib/store';
 

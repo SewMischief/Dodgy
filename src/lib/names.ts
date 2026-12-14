@@ -11,3 +11,6 @@ export const NAMES = {
   track: 'Track',
   stats: 'Stats',
 } as const;
+
+/** A name as a matching key: lowercase, single spaces, trimmed ("NY  Xtreme " → "ny xtreme"). */
+export const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
