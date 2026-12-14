@@ -1503,3 +1503,13 @@ html.phone .fchip-field { padding: 4px; }
 html.phone .fchip-field :is(.fchip-name, .fchip-caret) { display: none; }
 html.phone .fchip-mode { gap: 2px; }
 html.phone .fchip.fchip .btn { padding: 0 10px; }
+
+/* Plan B step 3: Live. */
+.ev-live-tools .btn { min-height: 44px; }
+.practice-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; padding: 6px 8px 6px 14px; background: color-mix(in srgb, #b8860b 22%, var(--panel)); border-bottom: 1px solid color-mix(in srgb, #b8860b 50%, var(--line)); font-weight: 600; font-size: 14px; }
+.menu-more > summary { cursor: pointer; padding: 6px 0; font-weight: 600; }
+.broadcast { display: grid; gap: 4px; padding-bottom: 6px; }
+/* Outdoor look: high contrast on Live's pages, easy to read in bright sun. */
+.app-page.outdoor { --text: #000; --muted: #1f2a30; --line: #000; --panel: #fff; --panel-2: #fff; --bg: #fff; --page-bg: #fff; --btn-bg: #fff; --btn-border: #000; background: #fff; color: #000; font-weight: 500; }
+.app-page.outdoor .btn, .app-page.outdoor .ev-panel { border-width: 2px; }
+.app-page.outdoor .btn.primary { background: #000; color: #fff; border-color: #000; }

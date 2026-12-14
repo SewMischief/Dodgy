@@ -37,6 +37,17 @@ test('Home is Live while an event is Live, and Prep otherwise', () => {
 test('each tab opens a screen that lives in its own mode', () => {
   for (const mode of ['prep', 'live', 'review'] as const) {
     // Home counts as Live only while an event is Live, so Live's tabs are checked with one Live.
-    for (const t of modeTabs(mode, { id: 'e' })) assert.equal(placeOf(t.screen, mode === 'live'), mode, t.key);
+    for (const t of modeTabs(mode, { id: 'e', layoutIds: ['l'] })) {
+      assert.equal(placeOf(t.screen, mode === 'live'), mode, t.key);
+      assert.equal(tabOf(t.screen, mode === 'live'), t.key, t.key);
+    }
   }
+});
+
+test('Live has a Field tab for the live event layout, view only', () => {
+  assert.deepEqual(modeTabs('live', { id: 'e', tournamentId: 't', layoutIds: ['l1', 'l2'] }).map((t) => t.key), ['now', 'track', 'field']);
+  const field = modeTabs('live', { id: 'e', layoutIds: ['l1'] }).find((t) => t.key === 'field')!.screen;
+  assert.deepEqual(field, { name: 'editor', id: 'l1', walk: true, review: true, live: true });
+  // The same layout opened from Review stays in Review.
+  assert.equal(placeOf({ name: 'editor', id: 'l1', walk: true, review: true, from: 'review' }, true), 'review');
 });

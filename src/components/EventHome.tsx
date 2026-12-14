@@ -6,6 +6,7 @@ import { listLayouts, type LayoutSummary } from '../lib/store';
 import type { Game, Tournament } from '../track/types';
 import { homeIconSvg, type HomeIcon } from '../lib/homeIcons';
 import FieldThumb from '../sandbox/FieldThumb';
+import { setOutdoor, useOutdoor } from '../track/outdoor';
 
 /**
  * Home follows the current event (docs/restructure-plan.md, section 5): a season strip of events, then either the
@@ -28,6 +29,11 @@ export interface EventHomeProps {
   onEvent: (id: string) => void;
   onStats: (tourId?: string, tab?: 'schedule' | 'teams') => void;
   onSandbox: (open?: { id: string; mode: 'make' | 'walk' | 'plan' } | 'shelf') => void;
+  /** Live › Field: the layout, view only. */
+  onField: (id: string) => void;
+  /** Opens a game (or the practice game) in Track. */
+  onMatch: (id: string) => void;
+  onRules: () => void;
 }
 
 /** The current event: the live one if there is one, else the one picked last, else the next one being set up. */
@@ -50,7 +56,7 @@ interface Live {
   oppKey?: string;
 }
 
-export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, onEvent, onStats, onSandbox }: EventHomeProps) {
+export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, onEvent, onStats, onSandbox, onField, onMatch, onRules }: EventHomeProps) {
   const [list, setList] = useState<EventSummary[] | null>(null);
   const [cur, setCur] = useState<DodgyEvent | null>(null);
   const [main, setMain] = useState<LayoutSummary | null>(null);
@@ -87,6 +93,15 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
     })();
   }, [cur]);
 
+  const trackNext = async () => {
+    const { trackGame } = await import('../track/liveActions');
+    const id = cur?.tournamentId && live?.next ? await trackGame(cur.tournamentId, live.next) : undefined;
+    if (id) onMatch(id);
+    else onTrack(cur?.tournamentId);
+  };
+  // A pretend game on this event's layout: nothing in it reaches stats, the Library, or Close out.
+  const practice = async () => onMatch(await (await import('../track/liveActions')).startPractice(cur?.layoutIds[0]));
+
   const save = async (e: DodgyEvent) => {
     let next = { ...e, updatedAt: Date.now() };
     // Going live: the event needs its tournament, so Track and the live Home have games to show.
@@ -114,7 +129,7 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
   const pin = (kind: string) => {
     if (!cur) return;
     const main = cur.layoutIds[0];
-    if (kind === 'walk3d' && main) onLayout(main, 'review');
+    if (kind === 'walk3d' && main) (cur.status === 'live' ? onField(main) : onLayout(main, 'review'));
     else if (kind === 'breakout' && main) onLayout(main, 'plan');
     else if (kind === 'layout' && main) onLayout(main, 'build');
     else if (kind === 'schedule') onStats(cur.tournamentId, 'schedule');
@@ -192,7 +207,14 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
                 <p>{live.plan}</p>
               </div>
             )}
-            <button className="btn primary big ev-go" onClick={() => onTrack(cur.tournamentId)}>▶ Start tracking this game</button>
+            {/* One tap: this device's copy of the next game, with both teams filled in (or a new one). */}
+            <button className="btn primary big ev-go" onClick={() => void trackNext()}>{live?.next ? `▶ Track this game: vs ${vs(live.next)}` : '▶ Start tracking'}</button>
+            <div className="row gap wrap ev-live-tools">
+              {main && <button className="btn" onClick={() => onField(main.id)}>🗺️ Field view</button>}
+              <button className="btn" onClick={onRules}>📖 Rule help</button>
+              <button className="btn" onClick={() => void practice()}>🎯 Practice game</button>
+              <OutdoorSwitch />
+            </div>
             <div className="row gap wrap">
               {live?.next && live.oppKey && <button className="btn" onClick={() => onTeam(live.oppKey!)}>🛡️ {vs(live.next)}’s page</button>}
               <button className="btn" onClick={() => setStatus('setup')}>↩ Back to setup</button>
@@ -214,7 +236,6 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
                 <p className="muted small">Add the schedule in Build › Rosters › Schedule.</p>
               )}
             </div>
-            {main && <button className="btn" onClick={() => onLayout(main.id, 'review')}>👁 Walk the field: {main.name}</button>}
           </section>
           <SandboxPanel theme={theme} onSandbox={onSandbox} />
         </div>
@@ -313,5 +334,16 @@ function SandboxPanel({ theme, onSandbox }: { theme: string; onSandbox: EventHom
         <button className="btn" onClick={() => onSandbox()}>Open The Field ›</button>
       </div>
     </section>
+  );
+}
+
+
+/** The outdoor look: high contrast for bright sun, on Live, Track, and Stats (one switch, remembered). */
+function OutdoorSwitch() {
+  const on = useOutdoor();
+  return (
+    <button className={'btn' + (on ? ' on' : '')} aria-pressed={on} onClick={() => void setOutdoor(!on)}>
+      ☀️ Outdoor look{on ? ': on' : ''}
+    </button>
   );
 }

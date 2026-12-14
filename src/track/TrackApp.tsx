@@ -7,6 +7,7 @@ import TournamentScreen from './TournamentScreen';
 import MatchScreen from './MatchScreen';
 import BreakoutEditor from './BreakoutEditor';
 import GameOverBar from './GameOverBar';
+import { outdoorChanged } from './outdoor';
 import './track.css';
 
 const StatsScreen = lazy(() => import('./StatsScreen'));
@@ -37,6 +38,7 @@ export default function TrackApp({ library, start, title, onScreen, onExit }: { 
 
   const updatePrefs = (p: TrackPrefs) => {
     setPrefs(p);
+    outdoorChanged(!!p.highContrast);
     void savePrefs(p);
   };
 

@@ -3,6 +3,7 @@ import type { Breakout, Match, Tournament, TrackPrefs } from './types';
 import { loadLayout } from '../lib/store';
 import { marksOf } from '../lib/marks';
 import { dropOldFields } from './oldFields';
+import { PRACTICE_ID } from './liveGame';
 
 // Everything stays on this device (IndexedDB) so tracking works with no signal.
 const K_TOURS = 'track:tournaments';
@@ -27,9 +28,11 @@ export interface MatchSummary {
   createdAt: number;
 }
 
-export async function loadTournaments(): Promise<Tournament[]> {
+
+/** Every real tournament. Pass `practice` to include the practice one (screens that open a game by id). */
+export async function loadTournaments(practice = false): Promise<Tournament[]> {
   const t = ((await get(K_TOURS)) as Tournament[] | undefined) ?? [];
-  return t.map(dropOldFields).sort((a, b) => b.updatedAt - a.updatedAt);
+  return t.filter((x) => practice || x.id !== PRACTICE_ID).map(dropOldFields).sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
 export async function saveTournament(t: Tournament): Promise<void> {
@@ -66,9 +69,10 @@ export function summarize(m: Match): MatchSummary {
   };
 }
 
-export async function listMatches(): Promise<MatchSummary[]> {
+/** Every real match. Pass `practice` to include practice games. */
+export async function listMatches(practice = false): Promise<MatchSummary[]> {
   const idx = ((await get(K_MATCH_INDEX)) as MatchSummary[] | undefined) ?? [];
-  return [...idx].sort((a, b) => b.createdAt - a.createdAt);
+  return idx.filter((m) => practice || m.tournamentId !== PRACTICE_ID).sort((a, b) => b.createdAt - a.createdAt);
 }
 
 export async function loadMatch(id: string): Promise<Match | undefined> {

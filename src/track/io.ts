@@ -153,7 +153,7 @@ export async function importAny(text: string, myStaffId?: string): Promise<strin
 
 /** Same tournament on two iPads: keep one tournament, add any teams or players that are missing. */
 async function mergeTournament(t: Tournament) {
-  const all = await loadTournaments();
+  const all = await loadTournaments(true);
   const mine = all.find((x) => x.id === t.id);
   if (!mine) {
     await saveTournament(t);

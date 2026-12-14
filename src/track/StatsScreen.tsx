@@ -9,7 +9,8 @@ import FieldView, { useFit } from './FieldView';
 import type { Breakout, Match, Phase, Side, Tournament, TrackPrefs } from './types';
 import { PENALTY_LABEL, PHASES, playedGames } from './types';
 import ScheduleView from './ScheduleView';
-import { listMatches, loadBreakouts, loadMatches, loadTournaments, saveMatch } from './store';
+import { PRACTICE_ID } from './liveGame';
+import { listMatches, loadBreakouts, loadMatch, loadMatches, loadTournaments, saveMatch } from './store';
 import { combineAll, type Combined } from './merge';
 import { computeStats, kd, lifeBeats, pct, teamIdOf, type Filter, type HeatPt, type PlayerRow } from './stats';
 import { HeatDots, HeatLayer } from './Heat';
@@ -64,9 +65,11 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
   const colors = prefs.highContrast ? TEAM_COLOR_HC : TEAM_COLOR;
 
   const reload = async () => {
-    const t = await loadTournaments();
+    // A practice game shows its own review; real stats never include practice.
+    const practice = !!startMatch && (await loadMatch(startMatch))?.tournamentId === PRACTICE_ID;
+    const t = await loadTournaments(practice);
     setTours(t);
-    const idx = await listMatches();
+    const idx = await listMatches(practice);
     const ms = await loadMatches(idx.map((m) => m.id));
     setAll(ms);
     const lids = new Set<string>();

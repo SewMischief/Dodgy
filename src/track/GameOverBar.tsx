@@ -10,7 +10,7 @@ export default function GameOverBar({ matchId, onLive }: { matchId: string; onLi
   const [game, setGame] = useState<{ m: Match; t: Tournament } | null>(null);
   const [msg, setMsg] = useState('');
   useEffect(() => {
-    void Promise.all([loadMatch(matchId), loadTournaments()]).then(([m, ts]) => {
+    void Promise.all([loadMatch(matchId), loadTournaments(true)]).then(([m, ts]) => {
       const t = m && ts.find((x) => x.id === m.tournamentId);
       if (m && t) setGame({ m, t });
     });

@@ -117,10 +117,15 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
         </>
       )}
 
-      <label className="row gap hc-toggle">
-        <input type="checkbox" checked={!!prefs.highContrast} onChange={(e) => onPrefs({ ...prefs, highContrast: e.target.checked })} />
-        High contrast colors
-      </label>
+      <div className="row gap wrap hc-toggle">
+        <label className="row gap">
+          <input type="checkbox" checked={!!prefs.highContrast} onChange={(e) => onPrefs({ ...prefs, highContrast: e.target.checked })} />
+          ☀️ Outdoor look (high contrast)
+        </label>
+        <button className="btn" onClick={() => void import('./liveActions').then((a) => a.startPractice()).then((id) => go({ name: 'match', id, back: { name: 'home' } }))}>
+          🎯 Practice game
+        </button>
+      </div>
 
       {creating && (
         <NewTournament
