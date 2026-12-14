@@ -8,7 +8,7 @@ import { norm } from '../lib/names';
 import { combineAll } from './merge';
 import { listMatches, loadMatches, loadTournaments, saveTournament } from './store';
 import { teamColorsFor } from './colors';
-import { latestRoster, loadTeamFile, moveTeamFile, playerTotals, recordOf, saveTeamFile, teamDirectory, type TeamEntry, type TeamFile, type TeamGameRow, type TeamNote } from './teams';
+import { findPlayer, findTeam, latestRoster, loadTeamFile, moveTeamFile, playerKey as pkey, playerTotals, recordOf, saveTeamFile, teamDirectory, type TeamEntry, type TeamFile, type TeamGameRow, type TeamNote } from './teams';
 import { People, PlayerSheet, readPhoto } from './rosterParts';
 import { kd, lifeBeats, pct } from './stats';
 import PbStats from './PbStats';
@@ -46,11 +46,15 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
       setTours(await loadTournaments());
       const idx = await listMatches();
       setMatches(combineAll(await loadMatches(idx.map((m) => m.id))).map((c) => c.match));
-      setFile(await loadTeamFile(teamKey));
     })();
   }, [teamKey]);
 
-  const entry = useMemo(() => (tours ? teamDirectory(tours, matches).find((e) => e.key === teamKey) ?? null : undefined), [tours, matches, teamKey]);
+  // Found by permanent ID, or by name for older links (Plan B step 4); its page and notes live under its key.
+  const entry = useMemo(() => (tours ? findTeam(teamDirectory(tours, matches), teamKey) ?? null : undefined), [tours, matches, teamKey]);
+  const fileKey = entry?.key ?? teamKey;
+  useEffect(() => {
+    if (entry !== undefined) void loadTeamFile(fileKey).then(setFile);
+  }, [fileKey, entry === undefined]); // eslint-disable-line react-hooks/exhaustive-deps
   const names = useMemo(() => {
     const n = new Map<string, string>();
     for (const t of tours ?? []) for (const tm of t.teams) n.set(tm.id, tm.name);
@@ -122,10 +126,11 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
   const tracked = entry.tracked.map((m) => trackedRow(m, entry, names));
   const setPlayer = (p: Player) => changeTeam(rosterSeen.tour.id, rosterSeen.team.id, (t) => ({ ...t, players: t.players.map((x) => (x.id === p.id ? p : x)) }));
 
-  const player = playerKey ? roster.find((p) => norm(p.name) === playerKey) : undefined;
+  const player = playerKey ? findPlayer(roster, playerKey) : undefined;
   if (player && playerKey) {
-    const pnotes = file.players?.[playerKey]?.notes ?? [];
-    const setP = (notes: TeamNote[], now?: boolean) => update({ ...file, players: { ...(file.players ?? {}), [playerKey]: { notes } } }, now);
+    const pk = pkey(player);
+    const pnotes = file.players?.[pk]?.notes ?? [];
+    const setP = (notes: TeamNote[], now?: boolean) => update({ ...file, players: { ...(file.players ?? {}), [pk]: { notes } } }, now);
     return (
       <div className="stats-page team-profile">
         {head}
@@ -139,14 +144,14 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
           onNotes={setP}
           onTeam={() => onPlayer(undefined)}
           onChange={(p) => {
-            // Notes follow the player by name, so move them when the name changes.
-            const nk = norm(p.name);
-            if (nk && nk !== playerKey && file.players?.[playerKey]) {
-              const { [playerKey]: moved, ...rest } = file.players;
+            // A player with a permanent ID keeps their notes through a rename; before IDs, notes follow the name.
+            const nk = pkey(p);
+            if (nk && nk !== pk && file.players?.[pk]) {
+              const { [pk]: moved, ...rest } = file.players;
               update({ ...file, players: { ...rest, [nk]: moved } }, true);
             }
             setPlayer(p);
-            if (nk && nk !== playerKey) onPlayer(nk);
+            if (nk && nk !== pk) onPlayer(nk);
           }}
           onDelete={() => setDelPlayer(player)}
           flash={flash}
@@ -306,9 +311,10 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
               <button
                 className="btn small-btn tp-edit-btn"
                 onClick={() => {
-                  const p: Player = { id: newId(), number: '', name: 'New player ' + (roster.length + 1) };
+                  const id = newId();
+                  const p: Player = { id, pid: rosterSeen.team.lib ? id : undefined, number: '', name: 'New player ' + (roster.length + 1) };
                   changeTeam(rosterSeen.tour.id, rosterSeen.team.id, (t) => ({ ...t, players: [...t.players, p] }));
-                  onPlayer(norm(p.name));
+                  onPlayer(pkey(p));
                 }}
               >
                 + Player
@@ -317,7 +323,7 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
           </div>
           <div className="tp-roster">
             {roster.map((p) => (
-              <button key={p.id} className="tp-player" onClick={() => p.name && onPlayer(norm(p.name))}>
+              <button key={p.id} className="tp-player" onClick={() => p.name && onPlayer(pkey(p))}>
                 <Avatar p={p} size={44} />
                 <div>
                   <div className="tp-player-name">
@@ -326,7 +332,7 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
                   </div>
                   <div className="muted small">{p.position}</div>
                 </div>
-                {(file.players?.[norm(p.name)]?.notes.length ?? 0) > 0 && <span className="tp-card-notes">📝 {file.players![norm(p.name)].notes.length}</span>}
+                {(file.players?.[pkey(p)]?.notes.length ?? 0) > 0 && <span className="tp-card-notes">📝 {file.players![pkey(p)].notes.length}</span>}
               </button>
             ))}
             {roster.length === 0 && <p className="muted small">No players yet.{editable ? ' Tap + Player.' : ' Add them in Build.'}</p>}
@@ -345,8 +351,17 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
             setRenaming(false);
             if (!name || name === entry.name) return;
             for (const s of entry.seen) changeTeam(s.tour.id, s.team.id, (t) => ({ ...t, name }));
-            await moveTeamFile(entry.key, norm(name));
-            onTeam(norm(name));
+            const lib = entry.seen.find((s) => s.team.lib)?.team.lib;
+            if (lib) {
+              // A team with a permanent ID keeps its page; the Library's name changes too, so it's renamed in one place.
+              const { loadTeams, saveTeam } = await import('../library/store');
+              const lt = (await loadTeams()).find((t) => t.id === lib);
+              if (lt) await saveTeam({ ...lt, name });
+              onTeam(entry.key);
+            } else {
+              await moveTeamFile(entry.key, norm(name));
+              onTeam(norm(name));
+            }
           }}
           onClose={() => setRenaming(false)}
         />
@@ -508,7 +523,7 @@ function NotesBox({ notes, me, empty, onChange, onSaved }: { notes: TeamNote[]; 
 }
 
 function PlayerPage({ p, team, teamPhoto, notes, me, editable, onNotes, onTeam, onChange, onDelete, flash }: { p: Player; team: TeamEntry; teamPhoto?: string; notes: TeamNote[]; me?: string; editable: boolean; onNotes: (n: TeamNote[], now?: boolean) => void; onTeam: () => void; onChange: (p: Player) => void; onDelete: () => void; flash: (t: string) => void }) {
-  const r = playerTotals(team, norm(p.name));
+  const r = playerTotals(team, pkey(p));
   // Viewing stays clean: every edit (and Delete) lives in the Edit sheet.
   const [editing, setEditing] = useState(false);
   return (

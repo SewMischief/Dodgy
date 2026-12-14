@@ -79,7 +79,7 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
   useEffect(() => {
     if (!cur || cur.status !== 'live' || !cur.tournamentId) return setLive(null);
     void (async () => {
-      const [{ loadTournaments }, { loadTeamFile }, { norm }] = await Promise.all([import('../track/store'), import('../track/teams'), import('../lib/names')]);
+      const [{ loadTournaments }, { loadTeamFile, teamKey }] = await Promise.all([import('../track/store'), import('../track/teams')]);
       const tour = (await loadTournaments()).find((t) => t.id === cur.tournamentId);
       const ours = tour?.teams.find((t) => t.ours)?.id;
       const mine = (tour?.games ?? []).filter((g) => g.a === ours || g.b === ours);
@@ -87,9 +87,10 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
       const last = [...mine].reverse().find((g) => !g.upcoming);
       const day = next?.day;
       const today = mine.filter((g) => (day ? g.day === day : g.upcoming)).slice(0, 6);
-      const oppName = next && tour?.teams.find((t) => t.id === (next.a === ours ? next.b : next.a))?.name;
-      const plan = oppName ? (await loadTeamFile(norm(oppName))).plan : undefined;
-      setLive({ tour, ours, next, last, today, plan, oppKey: oppName ? norm(oppName) : undefined });
+      const opp = next && tour?.teams.find((t) => t.id === (next.a === ours ? next.b : next.a));
+      const oppKey = opp && teamKey(opp);
+      const plan = oppKey ? (await loadTeamFile(oppKey)).plan : undefined;
+      setLive({ tour, ours, next, last, today, plan, oppKey });
     })();
   }, [cur]);
 

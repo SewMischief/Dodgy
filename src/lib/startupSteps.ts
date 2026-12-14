@@ -90,6 +90,18 @@ export const STARTUP_STEPS: StartupStep[] = [
   { label: 'Adding World Cup 2025', once: 'worldcup-2025', after: ['library-v1'], run: async () => (await import('../library/seed2025')).addWorldCup2025() },
   // World Cup 2026 Semi-Pro and WNXL teams.
   { label: 'Adding the Semi-Pro and WNXL teams', once: 'library-wc26-divs', after: ['library-v1'], run: async () => void (await (await import('../library/seedDivisions2026')).addDivisions2026()) },
+  // Plan B step 4: permanent IDs for teams and players, after the Library is whole. Never while an event is Live:
+  // it waits for the next launch with nothing Live. Your profile › Undo a data move takes it back out.
+  {
+    label: 'Giving teams and players permanent IDs',
+    after: ['library-v1', 'worldcup-2025', 'library-wc26-divs'],
+    when: (s) => !hasFlag(s, 'ids-v1') && !hasFlag(s, 'ids-v1-off'),
+    run: async ({ settings }) => {
+      if (await (await import('../events/store')).liveEvent()) return;
+      await (await import('./idMoveRun')).moveIds();
+      return { settings: withFlags(settings, ['ids-v1']) };
+    },
+  },
   // The 2026 NXL layouts traced from the league's pictures (Tampa Bay, Mid-Atlantic, Midwest, Lonestar).
   {
     label: 'Adding the 2026 NXL layouts',

@@ -216,7 +216,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
 
   const teamOf = (k: TeamKey): Team | undefined => (match && tour ? tour.teams.find((t) => t.id === (k === 'A' ? match.teamA : match.teamB)) : undefined);
   // Team colors from each team's page; high contrast keeps its own pair.
-  const { colors, ink: iconInk } = useTeamColors(hc ? TEAM_COLOR_HC : TEAM_COLOR, teamOf('A')?.name, teamOf('B')?.name, hc);
+  const { colors, ink: iconInk } = useTeamColors(hc ? TEAM_COLOR_HC : TEAM_COLOR, teamOf('A') ?? undefined, teamOf('B') ?? undefined, hc);
   const playerOf = (k: TeamKey, pid: string): Player | undefined => teamOf(k)?.players.find((p) => p.id === pid);
   const pname = (k: TeamKey, pid: string) => {
     const p = playerOf(k, pid);

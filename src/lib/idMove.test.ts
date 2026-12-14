@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { idReport, planIds, type IdInput } from './idMove.ts';
+import { applyPlan, idReport, planIds, type IdInput } from './idMove.ts';
 import type { Tournament } from '../track/types';
 
 const tour = (id: string, createdAt: number, teams: Tournament['teams'], extra: Partial<Tournament> = {}): Tournament => ({ id, name: id, teams, createdAt, updatedAt: createdAt, ...extra });
@@ -85,4 +85,30 @@ test('Division 2 and other numbered divisions are left out of the IDs', () => {
   const p = planIds(inp, ids, 5);
   assert.ok(!p.newTeams.some((t) => t.name === 'Brand New D2'));
   assert.ok(!p.teamLinks.some((l) => l.tourId === 'd2'));
+});
+
+test('the move links everything, keeps every note, and moves each page once', () => {
+  n = 0;
+  const inp = base();
+  const plan = planIds(inp, ids, 5);
+  const files = {
+    'ny xtreme': { key: 'ny xtreme', plan: 'Push the snake', notes: [{ id: 'n1' }], players: { 'nick last': { notes: [{ id: 'a' }] }, 'old timer': { notes: [{ id: 'b' }] }, 'who is this': { notes: [{ id: 'c' }] } } },
+    'a team we never played': { key: 'a team we never played', notes: [] },
+  };
+  const out = applyPlan(plan, { tours: inp.tours, library: inp.library, files, events: inp.events });
+  const ny26 = out.tours.find((t) => t.id === 't26')!.teams.find((t) => t.id === 'a')!;
+  assert.equal(ny26.lib, 'L-ny');
+  assert.equal(ny26.players[0].pid, 'P-nick');
+  assert.equal(out.tours.find((t) => t.id === 't26')!.event, 'World Cup 2026');
+  assert.deepEqual(out.library.find((t) => t.id === 'L-ny')!.former!.map((p) => p.name), ['Old Timer']);
+  assert.ok(out.library.some((t) => t.name === 'Jungle Cats'));
+  const page = out.write['id:L-ny'];
+  assert.equal(page.plan, 'Push the snake');
+  assert.deepEqual(Object.keys(page.players!).sort(), ['id:P-nick', 'id:old1', 'who is this']);
+  assert.deepEqual(out.drop, ['ny xtreme']);
+  assert.deepEqual(out.layoutNames, [{ id: 'l1', name: 'World Cup 2026' }]);
+  // Running it again on the moved data changes nothing more: no new teams, no second former player.
+  const again = planIds({ ...inp, tours: out.tours, library: out.library, files: [] }, ids, 5);
+  assert.equal(again.newTeams.length, 0);
+  assert.equal(again.former.length, 0);
 });

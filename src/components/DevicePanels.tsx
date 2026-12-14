@@ -173,7 +173,7 @@ function IdCheck() {
   return (
     <div className="id-check">
       <div className="row gap wrap arc-move">
-        <b>Permanent IDs for teams and players (coming next)</b>
+        <b>Permanent IDs: what the move does on this device</b>
         <button className="btn" onClick={() => void run()}>🔍 Check the ID move</button>
       </div>
       {report && (

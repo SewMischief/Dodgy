@@ -44,9 +44,9 @@ export async function saveTeam(team: LibraryTeam): Promise<void> {
   const updated = tours.map((t) => {
     if (!ids.has(t.id) || !isPro(t)) return t;
     const teams = t.teams.map((tm) => {
-      if (norm(tm.name) !== next.key && norm(tm.name) !== team.key) return tm;
+      if (tm.lib !== next.id && norm(tm.name) !== next.key && norm(tm.name) !== team.key) return tm;
       changed = true;
-      return { ...tm, name: next.name, ours: next.ours, players: next.players, home: next.home ?? tm.home, coaches: next.coaches ?? tm.coaches, staff: next.staff ?? tm.staff };
+      return { ...tm, lib: next.id, name: next.name, ours: next.ours, players: next.players.map((p) => ({ ...p, pid: p.pid ?? p.id })), home: next.home ?? tm.home, coaches: next.coaches ?? tm.coaches, staff: next.staff ?? tm.staff };
     });
     return teams === t.teams ? t : { ...t, teams, updatedAt: Date.now() };
   });

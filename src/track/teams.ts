@@ -33,6 +33,13 @@ export interface TeamFile {
 
 const fileKey = (key: string) => `track:teamfile:${key}`;
 
+/** Where a team's page and notes live: its permanent ID once it has one (Plan B step 4), else its name. */
+export const teamKey = (t: { name: string; lib?: string }) => (t.lib ? 'id:' + t.lib : norm(t.name));
+/** Where a player's notes live: their permanent ID once they have one, else their name. */
+export const playerKey = (p: { name: string; pid?: string }) => (p.pid ? 'id:' + p.pid : norm(p.name));
+/** A player by key, or by name (older links and saved places still use names). */
+export const findPlayer = <P extends { name: string; pid?: string }>(list: P[], key: string) => list.find((p) => playerKey(p) === key) ?? list.find((p) => norm(p.name) === key);
+
 export async function loadTeamFile(key: string): Promise<TeamFile> {
   return ((await get(fileKey(key))) as TeamFile | undefined) ?? { key, notes: [], updatedAt: 0 };
 }
@@ -86,7 +93,7 @@ export function teamDirectory(tours: Tournament[], matches: Match[]): TeamEntry[
     const tName = (id: string) => tour.teams.find((t) => t.id === id);
     for (const team of tour.teams) {
       if (!team.name.trim()) continue;
-      const key = norm(team.name);
+      const key = teamKey(team);
       let e = byKey.get(key);
       if (!e) {
         e = { key, name: team.name.trim(), ours: false, seen: [], games: [], tracked: [] };
@@ -108,7 +115,7 @@ export function teamDirectory(tours: Tournament[], matches: Match[]): TeamEntry[
           mine,
           round: g.round,
           opponent: opp?.name ?? 'Unknown team',
-          opponentKey: opp ? norm(opp.name) : '',
+          opponentKey: opp ? teamKey(opp) : '',
           us,
           them,
           result: us > them ? 'win' : us < them ? 'loss' : 'tie',
@@ -119,6 +126,11 @@ export function teamDirectory(tours: Tournament[], matches: Match[]): TeamEntry[
     }
   }
   return [...byKey.values()].sort((a, b) => Number(b.ours) - Number(a.ours) || a.name.localeCompare(b.name));
+}
+
+/** A team by key, or by name (older links and saved places still use names). */
+export function findTeam(dir: TeamEntry[], key: string): TeamEntry | undefined {
+  return dir.find((e) => e.key === key) ?? dir.find((e) => norm(e.name) === key);
 }
 
 export function recordOf(games: TeamGameRow[]): string {
@@ -132,12 +144,12 @@ export function latestRoster(e: TeamEntry): Player[] {
   return e.seen.find((s) => s.team.players.length)?.team.players ?? [];
 }
 
-/** Every tracked match this player was in, added up (player matched by name, since ids differ per tournament). */
-export function playerTotals(e: TeamEntry, playerKey: string): PlayerRow | undefined {
+/** Every tracked match this player was in, added up (matched by permanent ID, or by name before IDs). */
+export function playerTotals(e: TeamEntry, key: string): PlayerRow | undefined {
   let tot: PlayerRow | undefined;
   for (const m of e.tracked) {
     const seen = e.seen.find((s) => s.tour.id === m.tournamentId);
-    const pl = seen?.team.players.find((p) => norm(p.name) === playerKey);
+    const pl = seen && findPlayer(seen.team.players, key);
     if (!seen || !pl) continue;
     const r = computeStats([{ match: m, tour: seen.tour }], { teamId: seen.team.id, playerId: pl.id }).players.find((x) => x.playerId === pl.id);
     if (!r) continue;
