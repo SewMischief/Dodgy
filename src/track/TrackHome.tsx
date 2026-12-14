@@ -6,7 +6,7 @@ import type { Tournament, TrackPrefs } from './types';
 import { isPro } from '../events/pro';
 import { deleteTournament, listMatches, loadTournaments, saveTournament, type MatchSummary } from './store';
 import { importAny } from './io';
-import type { TrackScreen } from './TrackApp';
+import type { TrackScreen } from './screen';
 import HomeButton from '../components/HomeButton';
 
 export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title?: string; prefs: TrackPrefs; onPrefs: (p: TrackPrefs) => void; go: (s: TrackScreen) => void; onExit: () => void }) {

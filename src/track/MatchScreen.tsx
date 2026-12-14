@@ -18,7 +18,7 @@ import { TEAM_COLOR, TEAM_COLOR_HC, beatList, breakoutBeats, breakoutEvents, dis
 import { classify, centroid, crossing, thin } from './gestures';
 import { StaffSheet } from './TrackHome';
 import { makeRecognizer, parseVoice, placesFrom, voiceSupported, type VoicePlayer } from './voice';
-import type { TrackScreen } from './TrackApp';
+import type { TrackScreen } from './screen';
 import HomeButton from '../components/HomeButton';
 
 interface Props {
@@ -171,6 +171,18 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     matchRef.current = next;
     void saveMatch(next);
   }, []);
+
+  /** Game over (Plan B step 2): saved on this device first, then this game opens in Review. */
+  const gameOver = async () => {
+    const m = matchRef.current;
+    if (!m) return;
+    const next = { ...m, endedAt: Date.now(), updatedAt: Date.now() };
+    matchRef.current = next;
+    setMatch(next);
+    await saveMatch(next);
+    setMenu(false);
+    go({ name: 'stats', matchId: next.id, tourId: next.tournamentId, ended: true, back: { name: 'match', id: next.id } });
+  };
 
   const undo = () => {
     if (!past.length || !match) return;
@@ -1152,6 +1164,11 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       {menu && (
         <Sheet title="Match" onClose={() => setMenu(false)}>
           <div className="menu-list">
+            {match.endedAt ? (
+              <button className="btn" onClick={() => commit((m) => ({ ...m, endedAt: undefined }))}>↩ Reopen this game (it was marked over)</button>
+            ) : (
+              <button className="btn primary game-over-btn" onClick={() => void gameOver()}>✓ Game over: save and review it</button>
+            )}
             <div className="menu-row">
               <span>Timeouts</span>
               <span className="row gap-s">

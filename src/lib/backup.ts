@@ -35,12 +35,12 @@ export function readBackup(text: string): { file: BackupFile; at: number; items:
   return { file: f, at: f.at, items: f.idb.length };
 }
 
-/** This device's own saved settings (localStorage keys starting "dodgy:"), minus where Track was left open. */
+/** This device's own saved settings (localStorage keys starting "dodgy:"), minus where the app was left open. */
 export function localPart(store: Pick<Storage, 'length' | 'key' | 'getItem'>): Record<string, string> {
   const local: Record<string, string> = {};
   for (let i = 0; i < store.length; i++) {
     const k = store.key(i);
-    if (k?.startsWith('dodgy:') && k !== 'dodgy:track:screen') local[k] = store.getItem(k) ?? '';
+    if (k?.startsWith('dodgy:') && k !== 'dodgy:place' && k !== 'dodgy:track:screen') local[k] = store.getItem(k) ?? '';
   }
   return local;
 }

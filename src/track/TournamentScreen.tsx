@@ -8,7 +8,7 @@ import { UPRISING, breakoutTeam, isUprising, sameTeam } from './logic';
 import { deleteMatch, listMatches, loadBreakouts, loadMatch, loadTournaments, saveBreakouts, saveMatch, saveTournament, type MatchSummary } from './store';
 import { exportMatch, exportTournament } from './io';
 import { matchKey, newPoint } from './logic';
-import type { TrackScreen } from './TrackApp';
+import type { TrackScreen } from './screen';
 import HomeButton from '../components/HomeButton';
 
 type Tab = 'matches' | 'teams' | 'breakouts';
@@ -129,6 +129,7 @@ function MatchesTab({ tour, matches, prefs, go, back, refresh, flash }: { tour: 
                   {mine.imported && ' · from another iPad'}
                 </span>
               </button>
+              {!mine.imported && <span className="saved-badge">✓ Saved on this device</span>}
               {notShared && <span className="pill warn">Not shared</span>}
               <button className="btn ghost" onClick={() => go({ name: 'stats', matchId: mine.id, back })}>Stats</button>
               {!mine.imported && (
