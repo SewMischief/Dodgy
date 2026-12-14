@@ -1,7 +1,7 @@
 // World Cup 2026 (PBLeagues event 9322): the Semi-Pro and WNXL teams, added to the Library once.
 // PBLeagues only shows these rosters to signed-in users, so the players are left for the coaches to paste in.
 import { get, set } from 'idb-keyval';
-import { norm } from '../track/badges';
+import { norm } from '../lib/names';
 import { K_TEAMS, newId } from './store';
 import type { LibraryTeam } from './types';
 

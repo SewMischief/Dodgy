@@ -1,6 +1,6 @@
 import { loadTournaments, saveTournament } from './store';
 import { loadTeamFile, saveTeamFile, type TeamNote } from './teams';
-import { norm } from './badges';
+import { norm } from '../lib/names';
 import { newId } from '../library/store';
 import { WC26_TOUR_ID } from './seedWorldCup2026';
 import { SCOUTS, TEAM_NOTE, playerNotes, scoutRoster, withPhotos } from './jungleCatsScouting';

@@ -1,7 +1,7 @@
 // World Cup 2025 (PBLeagues event 8928), added once: the Pro tournament, a closed event for it, and its teams in the
 // Library (Pro with rosters; Semi-Pro and WNXL by name, since PBLeagues hides those rosters unless signed in).
 import { get, set } from 'idb-keyval';
-import { norm } from '../track/badges';
+import { norm } from '../lib/names';
 import { loadTournaments } from '../track/store';
 import { WC25_TOUR_ID, seedWorldCup2025, worldCup2025Notes } from '../track/seedWorldCup2025';
 import { loadAllEvents, saveEvent } from '../events/store';

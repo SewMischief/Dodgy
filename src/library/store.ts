@@ -1,6 +1,6 @@
 // Library storage on the iPad (IndexedDB), and keeping open events' rosters in step with it.
 import { del, get, set } from 'idb-keyval';
-import { norm } from '../track/badges';
+import { norm } from '../lib/names';
 import type { Tournament } from '../track/types';
 import { loadAllEvents, saveEvent } from '../events/store';
 import { isPro } from '../events/pro';

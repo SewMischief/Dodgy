@@ -1,5 +1,5 @@
 import { del, get, set } from 'idb-keyval';
-import { norm } from './badges';
+import { norm } from '../lib/names';
 import type { Match, Player, Team, Tournament } from './types';
 import type { TeamColors } from './colors';
 import { computeStats, type PlayerRow } from './stats';

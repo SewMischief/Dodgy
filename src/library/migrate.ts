@@ -1,7 +1,7 @@
 // The one-time Library move (library-v1): one team list from every Pro tournament, newest roster first.
 // Backs up first, changes no tournament, and can be undone.
 import { del, get, set } from 'idb-keyval';
-import { norm } from '../track/badges';
+import { norm } from '../lib/names';
 import type { Tournament } from '../track/types';
 import { loadAllEvents, saveEvent } from '../events/store';
 import { isPro } from '../events/pro';

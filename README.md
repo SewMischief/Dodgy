@@ -52,6 +52,7 @@ node scripts/e2e/gameover.mjs                         # Game over saves, opens R
 node scripts/e2e/profile.mjs                          # Import, storage meter, and Ready check
 node scripts/e2e/live.mjs                             # Live: next game in one tap, Field, outdoor look, practice, broadcast time
 node scripts/e2e/voice.mjs                            # hold to talk (fake mic), typed and attached notes, backups with or without clips
+node scripts/e2e/idcheck.mjs                          # step 4 dry run: the ID move report, and nothing changes
 ```
 
 ## Real bunker shapes from 3D-printer files

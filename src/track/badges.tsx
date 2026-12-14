@@ -1,4 +1,5 @@
 import type { Player } from './types';
+import { norm } from '../lib/names';
 
 // Team badges and player pictures, shared by Build › Rosters and the team pages in Stats.
 
@@ -13,7 +14,6 @@ export const initials = (n: string) =>
     .slice(0, 2)
     .toUpperCase() || '?';
 /** Same team name typed slightly differently ("NY  xtreme") still counts as one team. */
-export const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
 
 /** Logos that ship with the app (public/teams), used when no photo was picked. Uprising: fist main, skull alternate (Goldy, Dec 13). */
 const BUILT_IN: Array<{ match: RegExp; main: string; alt?: string }> = [{ match: /\buprising\b/, main: 'uprising.webp', alt: 'uprising-alt.webp' }];

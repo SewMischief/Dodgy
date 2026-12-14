@@ -79,7 +79,7 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
   useEffect(() => {
     if (!cur || cur.status !== 'live' || !cur.tournamentId) return setLive(null);
     void (async () => {
-      const [{ loadTournaments }, { loadTeamFile }, { norm }] = await Promise.all([import('../track/store'), import('../track/teams'), import('../track/badges')]);
+      const [{ loadTournaments }, { loadTeamFile }, { norm }] = await Promise.all([import('../track/store'), import('../track/teams'), import('../lib/names')]);
       const tour = (await loadTournaments()).find((t) => t.id === cur.tournamentId);
       const ours = tour?.teams.find((t) => t.ours)?.id;
       const mine = (tour?.games ?? []).filter((g) => g.a === ours || g.b === ours);

@@ -1523,3 +1523,4 @@ html.phone .fchip.fchip .btn { padding: 0 10px; }
 .note-text { width: 100%; resize: vertical; }
 .file-btn { display: inline-flex; margin: 8px 0; cursor: pointer; }
 .voice-clips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; }
+.id-report { display: grid; gap: 8px; padding-left: 18px; } .id-check { margin-top: 6px; }

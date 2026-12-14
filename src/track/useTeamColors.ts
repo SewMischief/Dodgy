@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { norm } from './badges';
+import { norm } from '../lib/names';
 import { inkOn, matchColors, teamColorsFor, type TeamColors } from './colors';
 import { loadTeamFile } from './teams';
 import type { TeamKey } from './types';
