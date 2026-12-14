@@ -1128,6 +1128,13 @@ html[data-focus] { --rail-w: 0px; }
 .mode-prep { --mode: #1d6a96; } .mode-live { --mode: #b8860b; } .mode-review { --mode: #2e8b57; }
 .rail-mode.on { background: color-mix(in srgb, var(--mode) 16%, transparent) !important; color: var(--mode) !important; }
 .rail-sep { width: 44px; height: 1px; background: var(--line); margin: 8px 0; flex: none; }
+.storage-meter { display: grid; gap: 6px; margin-top: 10px; }
+.meter { display: block; height: 8px; border-radius: 4px; background: var(--panel-2); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--accent-2); }
+.ready-version { font-size: 30px; font-weight: 800; margin: 0 0 4px; }
+.ready-list { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 8px; }
+.ready-list li { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--panel-2); }
+.ready-list .pass b { color: #1c7a46; } .ready-list .fail b { color: #b42318; } .ready-list .unknown b { color: var(--muted); }
 .game-over { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 12px 0; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, #2e8b57 12%, var(--panel)); border: 1px solid color-mix(in srgb, #2e8b57 40%, var(--line)); }
 .game-over-gap { flex: 1; }
 .saved-badge { font-size: 13px; font-weight: 700; color: #1c7a46; background: color-mix(in srgb, #2e8b57 16%, transparent); border-radius: 999px; padding: 3px 10px; white-space: nowrap; }

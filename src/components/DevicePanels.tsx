@@ -1,26 +1,31 @@
-// "This device" (Plan B, after step 1): Back up everything, Restore, Undo last restore, the app version with
-// Update now, and Undo a data move. They live on Your profile, which the logo opens from every screen and every
-// mode, so they're reachable while an event is Live.
+// "This device" (Plan B steps 1 and 2): Back up everything, Restore, Undo last restore, the app version with
+// Update now, Import, the storage meter, the Ready check, and Undo a data move. They live on Your profile,
+// which the logo opens from every screen and every mode, so they're reachable while an event is Live.
 import { useEffect, useRef, useState } from 'react';
 import { Confirm } from './Sheet';
+import ThisDevice from './ThisDevice';
 import { APP_VERSION } from '../lib/version';
 import { updateHeld, updateNow, useUpdateWaiting } from '../lib/update';
 import type { DataMove, MoveRow } from '../lib/dataMoves';
 
+type Restore = { text: string; at: number; items: number; undo?: boolean };
+
 export default function DevicePanels() {
+  // A backup brought in by Import asks the same "Restore?" question as Restore from a backup.
+  const [restore, setRestore] = useState<Restore | null>(null);
   return (
     <>
-      <BackupPanel />
+      <BackupPanel restore={restore} setRestore={setRestore} />
+      <ThisDevice onRestore={setRestore} />
       <DataMovesPanel />
     </>
   );
 }
 
 /** One file with everything on this iPad (Goldy, Dec 11): back up in one tap, restore from the same file. */
-function BackupPanel() {
+function BackupPanel({ restore, setRestore }: { restore: Restore | null; setRestore: (r: Restore | null) => void }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
-  const [restore, setRestore] = useState<null | { text: string; at: number; items: number; undo?: boolean }>(null);
   const [canUndo, setCanUndo] = useState(false);
   const pick = useRef<HTMLInputElement>(null);
   useEffect(() => {
