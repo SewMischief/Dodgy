@@ -1,4 +1,5 @@
 import { WatchAt } from './BroadcastFields';
+import PointNotes from './PointNotes';
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import type Konva from 'konva';
 import { Arrow, Group, Line } from 'react-konva';
@@ -205,6 +206,7 @@ const Replay = forwardRef<Konva.Stage | null, Props>(function Replay({ match, to
           {gif !== null ? `Making GIF ${gif}%` : 'Save as GIF'}
         </button>
       </div>
+      <PointNotes matchId={match.id} pointId={p?.id} />
       <input className="scrub" type="range" min={0} max={steps.length} step={0.01} value={t} onChange={(e) => { setPlaying(false); setT(Number(e.target.value)); }} />
       <div className="replay-field" ref={wrapRef}>
         <FieldView ref={localStage} fit={fit} layout={layout} library={library}>

@@ -2,7 +2,8 @@
 // The Ready check is a button you tap before a weekend, never a reminder. Without sync a device can't see the
 // others, so it shows its own version in large type for the staff to compare by eye.
 import { useEffect, useRef, useState } from 'react';
-import { Sheet } from './Sheet';
+import { Confirm, Sheet } from './Sheet';
+import { cleanupPlan, clipBytes, type GameNote } from '../track/gameNotes';
 import { APP_VERSION } from '../lib/version';
 import { loadSettings } from '../lib/store';
 
@@ -74,6 +75,7 @@ export default function ThisDevice({ onRestore }: { onRestore: (b: { text: strin
           {used.quota > 0 && <span className="meter"><i style={{ width: `${Math.min(100, Math.max(1, (used.used / used.quota) * 100))}%` }} /></span>}
         </div>
       )}
+      <VoiceClips />
       {checks && (
         <Sheet title="Ready check" onClose={() => setChecks(null)}>
           <p className="ready-version">Dodgy {APP_VERSION}</p>
@@ -92,5 +94,42 @@ export default function ThisDevice({ onRestore }: { onRestore: (b: { text: strin
         </Sheet>
       )}
     </section>
+  );
+}
+
+/**
+ * Old audio cleanup (Plan B step 3a): clips already packed in a Close out clear in one tap; any other clip asks
+ * first, so a Close out never loses one. Kept (📌) clips always stay.
+ */
+function VoiceClips() {
+  const [notes, setNotes] = useState<GameNote[] | null>(null);
+  const [ask, setAsk] = useState(false);
+  const store = () => import('../track/gameNotesStore');
+  const reload = () => void store().then((s) => s.listNotes()).then(setNotes);
+  useEffect(reload, []);
+  if (!notes || !notes.some((n) => n.kind === 'clip' && !n.cleared)) return null;
+  const plan = cleanupPlan(notes);
+  const size = (l: GameNote[]) => mb(clipBytes(l));
+  const clear = async (l: GameNote[]) => {
+    await (await store()).clearAudio(l.map((n) => n.id));
+    setAsk(false);
+    reload();
+  };
+  return (
+    <div className="voice-clips">
+      <span className="small">Voice clips use <b>{size(notes)}</b>.</span>
+      {plan.free.length > 0 && <button className="btn" onClick={() => void clear(plan.free)}>🧹 Clear {plan.free.length} already in a Close out ({size(plan.free)})</button>}
+      {plan.ask.length > 0 && <button className="btn" onClick={() => setAsk(true)}>Clear {plan.ask.length} not closed out yet…</button>}
+      {ask && (
+        <Confirm
+          title="Clear these clips?"
+          message={`${plan.ask.length} clips (${size(plan.ask)}) aren’t in a Close out yet, so their audio would be gone for good. Their words stay. Kept clips stay.`}
+          okLabel="Clear them"
+          danger
+          onOk={() => void clear(plan.ask)}
+          onClose={() => setAsk(false)}
+        />
+      )}
+    </div>
   );
 }

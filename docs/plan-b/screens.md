@@ -41,3 +41,13 @@ Step 2 moves screens into place unchanged; later steps rework them.
 | Live › Field | Live tab, when the event has a layout | The event's main layout, view only. |
 | Practice game | Live › Now, or Live › Track | A pretend game on our roster copy. Never in lists, stats, the Library, or Close out. End practice clears it. |
 | Broadcast time | A game's ⋯ menu | Optional video link and stream time per point. Review's replay shows Watch at that time. |
+
+## Added in step 3a (talk, type, or attach)
+
+| Screen | Where | Notes |
+|---|---|---|
+| 🎙 Hold to talk | A game's top bar | Records a clip (works offline) and writes the words when there's signal. Never parsed into taps. |
+| 📝 Add a note | A game's ⋯ menu | Type, paste, or attach a text or voice file. Lands at this point and beat. |
+| Talk and notes in Review | Stats › Replay, under the controls | Play a clip, add its words, 📌 Keep it. |
+| Voice clips and cleanup | Your profile › Bring in and check | Size used; clear clips already in a Close out, or ask first for others. Back up has a With voice clips switch. |
+

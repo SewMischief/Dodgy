@@ -8,6 +8,8 @@ import type { Layout } from '../lib/types';
 import { cleanLayout } from '../lib/importCheck';
 import { listMatches, loadBreakouts, loadMatches, loadTournaments, saveBreakouts, saveMatch, saveTournament } from '../track/store';
 import type { Breakout, Match, Tournament } from '../track/types';
+import { cleanNotes, type GameNote } from '../track/gameNotes';
+import { markPacked, packNotes, restoreNotes } from '../track/gameNotesStore';
 import { loadAllEvents, loadEvent, saveEvent } from '../events/store';
 import type { DodgyEvent } from '../events/types';
 
@@ -24,6 +26,8 @@ export interface ArchivePack {
   breakouts: Record<string, Breakout[]>;
   tournament?: Tournament;
   matches: Match[];
+  /** The games' talk and notes, with clip audio (Plan B step 3a; missing on older packs). */
+  notes?: Array<{ note: GameNote; audio?: string }>;
 }
 
 export interface ArchiveRow {
@@ -101,10 +105,13 @@ export async function packEvent(e: DodgyEvent): Promise<void> {
   const tournament = e.tournamentId ? (await loadTournaments()).find((t) => t.id === e.tournamentId) : undefined;
   const matchIds = e.tournamentId ? (await listMatches()).filter((m) => m.tournamentId === e.tournamentId).map((m) => m.id) : [];
   const matches = await loadMatches(matchIds);
-  const pack: ArchivePack = { dodgyArchive: 1, packedAt: Date.now(), made: made(), event: e, layouts, breakouts, tournament, matches };
+  const notes = await packNotes(matchIds);
+  const pack: ArchivePack = { dodgyArchive: 1, packedAt: Date.now(), made: made(), event: e, layouts, breakouts, tournament, matches, notes };
   await putPack(pack);
   const check = await loadPack(e.id);
-  if (!check || check.layouts.length !== layouts.length || check.matches.length !== matches.length) throw new Error('Archive pack did not read back whole');
+  if (!check || check.layouts.length !== layouts.length || check.matches.length !== matches.length || (check.notes?.length ?? 0) !== notes.length) throw new Error('Archive pack did not read back whole');
+  // Its clips are safe in the pack now, so the audio cleanup may clear them from the device.
+  await markPacked(notes.filter((n) => n.audio).map((n) => n.note.id));
   for (const l of layouts) await removeLayoutLive(l.id);
 }
 
@@ -130,6 +137,7 @@ async function restore(p: ArchivePack): Promise<void> {
   if (p.tournament && !(await loadTournaments()).some((t) => t.id === p.tournament!.id)) await saveTournament(p.tournament);
   const have = new Set((await listMatches()).map((m) => m.id));
   for (const m of p.matches) if (!have.has(m.id)) await saveMatch(m);
+  if (p.notes?.length) await restoreNotes(p.notes);
 }
 
 /** Brings a pack's things back and drops the pack. The event record itself is left to the caller. */
@@ -196,9 +204,11 @@ export async function importPack(text: string): Promise<ArchiveRow> {
   p.layouts = (Array.isArray(p.layouts) ? p.layouts : []).map((l) => cleanLayout(l)).filter((l): l is Layout => !!l);
   p.matches = Array.isArray(p.matches) ? p.matches : [];
   p.breakouts = p.breakouts && typeof p.breakouts === 'object' ? p.breakouts : {};
+  p.notes = cleanNotes(p.notes);
   if (p.tournament && !(await loadTournaments()).some((t) => t.id === p.tournament!.id)) await saveTournament(p.tournament);
   const have = new Set((await listMatches()).map((m) => m.id));
   for (const m of p.matches) if (!have.has(m.id)) await saveMatch(m);
+  await restoreNotes(p.notes);
   if (!(await loadEvent(p.event.id))) await saveEvent({ ...p.event, status: 'closed' });
   const size = await putPack(p);
   return rowOf(p, size);

@@ -51,6 +51,7 @@ node scripts/e2e/screens.mjs                          # every section opens on i
 node scripts/e2e/gameover.mjs                         # Game over saves, opens Review, and Back to Live is one tap
 node scripts/e2e/profile.mjs                          # Import, storage meter, and Ready check
 node scripts/e2e/live.mjs                             # Live: next game in one tap, Field, outdoor look, practice, broadcast time
+node scripts/e2e/voice.mjs                            # hold to talk (fake mic), typed and attached notes, backups with or without clips
 ```
 
 ## Real bunker shapes from 3D-printer files
