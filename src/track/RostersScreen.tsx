@@ -733,7 +733,8 @@ function NewTournament({ tours, layouts, onCreate, onClose }: { tours: Tournamen
 
 /** A Library team as a fresh tournament team (its own copy of the roster, like a pasted one). */
 function fromLibrary(t: LibraryTeam): Team {
-  return { id: newId(), name: t.name, ours: !!t.ours || /seattle uprising/i.test(t.name), players: t.players.map((p) => ({ ...p })), home: t.home, coaches: t.coaches, staff: t.staff };
+  // Linked by permanent ID (Plan B step 4): the team to its Library team, each player to their Library player.
+  return { id: newId(), lib: t.id, name: t.name, ours: !!t.ours || /seattle uprising/i.test(t.name), players: t.players.map((p) => ({ ...p, pid: p.pid ?? p.id })), home: t.home, coaches: t.coaches, staff: t.staff };
 }
 
 /** Add teams from the Library: all of this division, the same teams as the last tournament, or one at a time. */

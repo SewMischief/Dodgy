@@ -70,7 +70,7 @@ export function planIds(input: IdInput, newId: () => string, now = Date.now()): 
     return list && (plan.twins.find((t) => t.ids.includes(list[0].id))?.picked ?? list[0].id);
   };
   const byId = new Map<string, LibraryTeam>();
-  for (const t of input.library) byId.set(t.id, { ...t, players: [...t.players] });
+  for (const t of input.library) byId.set(t.id, { ...t, players: [...t.players, ...(t.former ?? [])] });
 
   // Teams and players, newest tournament first, so the newest spelling of a former player wins.
   const tours = [...input.tours].sort((a, b) => b.createdAt - a.createdAt);
@@ -93,7 +93,7 @@ export function planIds(input: IdInput, newId: () => string, now = Date.now()): 
       plan.teamLinks.push({ tourId: tour.id, teamId: team.id, lib: id });
       const lt = byId.get(id)!;
       for (const p of team.players) {
-        const found = p.name.trim() ? lt.players.find((x) => norm(x.name) === norm(p.name)) : lt.players.find((x) => !x.name.trim() && x.number === p.number);
+        const found = (p.pid && lt.players.find((x) => x.id === p.pid)) || (p.name.trim() ? lt.players.find((x) => norm(x.name) === norm(p.name)) : lt.players.find((x) => !x.name.trim() && x.number === p.number));
         let pid = found?.id;
         if (!pid) {
           // Keeps the tournament's own player id when it's free, so the same old roster always gets the same id.
@@ -156,4 +156,57 @@ export function idReport(p: IdPlan): string[] {
   if (p.eventNames.length) out.push(`Event names that drifted: ${list(p.eventNames.map((e) => `${e.name}: "${e.has || 'none'}" → "${e.event}"`))}.`);
   out.push('Nothing was changed.');
   return out;
+}
+
+export interface IdFiles {
+  [key: string]: { key: string; players?: Record<string, { notes: unknown[] }>; [k: string]: unknown };
+}
+
+/**
+ * The move itself, worked out in memory from the plan: new tournaments, Library, team pages, and event-name fixes.
+ * The caller writes them only after a safety copy is saved. Nothing here is lost: notes that match no player stay
+ * under their name in the moved page, and pages that match no team are left alone.
+ */
+export function applyPlan(
+  plan: IdPlan,
+  now: { tours: Tournament[]; library: LibraryTeam[]; files: IdFiles; events: Array<{ id: string; name: string; tournamentId?: string }> },
+) {
+  const link = new Map(plan.teamLinks.map((l) => [l.tourId + '|' + l.teamId, l.lib]));
+  const pids = new Map(plan.playerLinks.map((l) => [l.tourId + '|' + l.teamId + '|' + l.playerId, l.pid]));
+  const eventOf = new Map(now.events.filter((e) => e.tournamentId).map((e) => [e.tournamentId!, e.name]));
+  const tours = now.tours.map((t) => ({
+    ...t,
+    event: plan.eventNames.some((e) => e.kind === 'tournament' && e.id === t.id) ? eventOf.get(t.id) : t.event,
+    teams: t.teams.map((tm) => {
+      const lib = link.get(t.id + '|' + tm.id);
+      if (!lib) return tm;
+      return { ...tm, lib, players: tm.players.map((p) => ({ ...p, pid: pids.get(t.id + '|' + tm.id + '|' + p.id) ?? p.pid })) };
+    }),
+  }));
+  const former = new Map<string, Player[]>();
+  for (const f of plan.former) former.set(f.lib, [...(former.get(f.lib) ?? []), f.player]);
+  const withFormer = (t: LibraryTeam) => {
+    const add = (former.get(t.id) ?? []).filter((p) => !(t.former ?? []).some((x) => x.id === p.id));
+    return add.length ? { ...t, former: [...(t.former ?? []), ...add] } : t;
+  };
+  const library = [...now.library, ...plan.newTeams.filter((t) => !now.library.some((x) => x.id === t.id))].map(withFormer);
+  const write: IdFiles = {};
+  const drop: string[] = [];
+  for (const m of plan.fileMoves) {
+    const old = now.files[m.from];
+    if (!old) continue;
+    const to = 'id:' + m.to;
+    const players: Record<string, { notes: unknown[] }> = {};
+    for (const [name, v] of Object.entries(old.players ?? {})) {
+      const k = m.players[name] ? 'id:' + m.players[name] : name;
+      players[k] = { notes: [...(players[k]?.notes ?? []), ...v.notes] };
+    }
+    // Two spellings of one team both had a page: one page with every note from both.
+    const there = write[to] ?? now.files[to];
+    if (there) for (const [k, v] of Object.entries(there.players ?? {})) players[k] = { notes: [...v.notes, ...(players[k]?.notes ?? [])] };
+    write[to] = there ? { ...old, ...there, key: to, notes: [...((there.notes as unknown[]) ?? []), ...((old.notes as unknown[]) ?? [])], players } : { ...old, key: to, players };
+    drop.push(m.from);
+  }
+  const layoutNames = plan.eventNames.filter((e) => e.kind === 'layout').map((e) => ({ id: e.id, name: e.event }));
+  return { tours, library, write, drop, layoutNames };
 }

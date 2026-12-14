@@ -11,6 +11,8 @@ export interface LibraryTeam {
   /** 'Pro X-Ball' (the default when missing), 'Semi-Pro X-Ball', or 'WNXL Pro X-Ball', as PBLeagues names them. */
   division?: string;
   players: Player[];
+  /** People from older rosters, kept so their notes and stats still line up (Plan B step 4). */
+  former?: Player[];
   home?: string;
   coaches?: string[];
   staff?: string[];

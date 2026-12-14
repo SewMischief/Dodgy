@@ -53,6 +53,7 @@ node scripts/e2e/profile.mjs                          # Import, storage meter, a
 node scripts/e2e/live.mjs                             # Live: next game in one tap, Field, outdoor look, practice, broadcast time
 node scripts/e2e/voice.mjs                            # hold to talk (fake mic), typed and attached notes, backups with or without clips
 node scripts/e2e/idcheck.mjs                          # step 4 dry run: the ID move report, and nothing changes
+node scripts/e2e/ids.mjs                              # step 4: the ID move runs once with a safety copy; Undo and Redo; waits while Live
 ```
 
 ## Real bunker shapes from 3D-printer files

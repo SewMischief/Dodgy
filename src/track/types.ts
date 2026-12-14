@@ -13,6 +13,8 @@ export const POSITIONS = ['Snake', 'Dorito', 'Center', 'Back', 'Attacker'] as co
 
 export interface Player {
   id: string;
+  /** Their permanent Dodgy ID, the same in every tournament (Plan B step 4). Missing when not linked yet. */
+  pid?: string;
   number: string;
   name: string;
   /** Short name under the 2D icon. Unset = the nickname, else the last name. */
@@ -27,6 +29,8 @@ export interface Player {
 export interface Team {
   id: string;
   name: string;
+  /** Its permanent Dodgy ID: the Library team's id (Plan B step 4). Missing on teams not linked yet. */
+  lib?: string;
   /** Our own team (Seattle Uprising). */
   ours?: boolean;
   players: Player[];

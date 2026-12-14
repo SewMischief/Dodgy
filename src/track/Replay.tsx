@@ -47,9 +47,10 @@ interface Props {
 }
 
 const Replay = forwardRef<Konva.Stage | null, Props>(function Replay({ match, tour, layout, library, colors: base, names = true }, stageRef) {
-  const teamName0 = (key: TeamKey) => tour?.teams.find((x) => x.id === (key === 'A' ? match.teamA : match.teamB))?.name;
+  const teamOf = (key: TeamKey) => tour?.teams.find((x) => x.id === (key === 'A' ? match.teamA : match.teamB));
+  const teamName0 = (key: TeamKey) => teamOf(key)?.name;
   // Team colors from each team's page; high contrast keeps its own pair.
-  const { colors, ink } = useTeamColors(base, teamName0('A'), teamName0('B'), base === TEAM_COLOR_HC);
+  const { colors, ink } = useTeamColors(base, teamOf('A'), teamOf('B'), base === TEAM_COLOR_HC);
   const localStage = useRef<Konva.Stage>(null);
   useImperativeHandle(stageRef, () => localStage.current as Konva.Stage, []);
   const [gif, setGif] = useState<number | null>(null);
