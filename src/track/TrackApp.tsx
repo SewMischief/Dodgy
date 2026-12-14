@@ -6,26 +6,25 @@ import TrackHome from './TrackHome';
 import TournamentScreen from './TournamentScreen';
 import MatchScreen from './MatchScreen';
 import BreakoutEditor from './BreakoutEditor';
+import GameOverBar from './GameOverBar';
 import './track.css';
 
 const StatsScreen = lazy(() => import('./StatsScreen'));
 const TeamProfile = lazy(() => import('./TeamProfile'));
 
-import { KEY, savedTrackScreen, type TrackScreen } from './screen';
+import type { TrackScreen } from './screen';
 
-export { savedTrackScreen, type TrackScreen };
-
-export default function TrackApp({ library, start, title, onExit }: { library: BunkerType[]; start?: TrackScreen; title?: string; onExit: () => void }) {
-  const [screen, setScreen] = useState<TrackScreen>(start ?? savedTrackScreen() ?? { name: 'home' });
+export default function TrackApp({ library, start, title, onScreen, onExit }: { library: BunkerType[]; start?: TrackScreen; title?: string; onScreen: (s: TrackScreen) => void; onExit: () => void }) {
+  const [screen, setScreen] = useState<TrackScreen>(start ?? { name: 'home' });
   const [prefs, setPrefs] = useState<TrackPrefs | null>(null);
 
   useEffect(() => {
     void loadPrefs().then(setPrefs);
   }, []);
   useEffect(() => {
-    // localStorage survives Safari being closed, so the app reopens right where you were.
-    localStorage.setItem(KEY, JSON.stringify(screen));
-  }, [screen]);
+    // The app saves where Track is as part of its one saved place, so it reopens right here.
+    onScreen(screen);
+  }, [screen]); // eslint-disable-line react-hooks/exhaustive-deps
   // During a match the side bar steps aside so the field gets the whole screen.
   const focus = screen.name === 'match' || screen.name === 'breakout';
   useEffect(() => {
@@ -42,10 +41,7 @@ export default function TrackApp({ library, start, title, onExit }: { library: B
   };
 
   const go = setScreen;
-  const exit = () => {
-    localStorage.removeItem(KEY);
-    onExit();
-  };
+  const exit = onExit;
 
   if (!prefs) return <div className="loading">Loading…</div>;
   const hc = prefs.highContrast ? ' hc' : '';
@@ -60,6 +56,7 @@ export default function TrackApp({ library, start, title, onExit }: { library: B
       {screen.name === 'breakout' && <BreakoutEditor key={screen.id} layoutId={screen.layoutId} id={screen.id} library={library} onBack={() => go(screen.back)} />}
       {screen.name === 'stats' && (
         <Suspense fallback={<div className="loading">Loading stats…</div>}>
+          {screen.ended && screen.matchId && <GameOverBar matchId={screen.matchId} onLive={(id) => go({ name: 'tour', id })} />}
           <StatsScreen library={library} prefs={prefs} startMatch={screen.matchId} startTab={screen.tab} startTour={screen.tourId} onBack={() => (screen.back ? go(screen.back) : exit())} go={go} self={screen} />
         </Suspense>
       )}

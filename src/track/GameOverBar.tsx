@@ -1,0 +1,33 @@
+import { useEffect, useState } from 'react';
+import type { Match, Tournament } from './types';
+import { loadMatch, loadTournaments } from './store';
+
+/**
+ * Shown on a game's Review page right after Game over (Plan B step 2): the game is saved on this device,
+ * Back to Live is one tap, and a backup of just this game is one more (part of finishing, never a reminder).
+ */
+export default function GameOverBar({ matchId, onLive }: { matchId: string; onLive: (tourId: string) => void }) {
+  const [game, setGame] = useState<{ m: Match; t: Tournament } | null>(null);
+  const [msg, setMsg] = useState('');
+  useEffect(() => {
+    void Promise.all([loadMatch(matchId), loadTournaments()]).then(([m, ts]) => {
+      const t = m && ts.find((x) => x.id === m.tournamentId);
+      if (m && t) setGame({ m, t });
+    });
+  }, [matchId]);
+  if (!game) return null;
+  const backup = async () => {
+    const { exportMatch } = await import('./io');
+    const r = await exportMatch(game.m, game.t);
+    setMsg(r === 'cancelled' ? '' : 'This game is backed up.');
+  };
+  return (
+    <div className="game-over" role="status">
+      <b>Game over</b>
+      <span className="saved-badge">✓ Saved on this device</span>
+      <span className="game-over-gap" />
+      {msg ? <span className="muted small">{msg}</span> : <button className="btn" onClick={() => void backup()}>💾 Back up this game</button>}
+      <button className="btn primary" onClick={() => onLive(game.t.id)}>↩ Back to Live</button>
+    </div>
+  );
+}

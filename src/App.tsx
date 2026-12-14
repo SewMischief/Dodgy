@@ -9,17 +9,17 @@ import { runStartup } from './lib/startup';
 import { STARTUP_STEPS } from './lib/startupSteps';
 import { holdUpdates } from './lib/update';
 import Home, { type Section } from './components/Home';
-import { savedTrackScreen, type TrackScreen } from './track/screen';
 import { GoHomeContext } from './components/HomeButton';
 import SideRail, { type RailKey } from './components/SideRail';
 import ModeTabs from './shell/ModeTabs';
 import { modeTabs, placeOf, startMode, tabOf, type Mode, type Screen } from './shell/modes';
-import { upgradeScreen } from './lib/renames';
+import { loadPlace, openAt, reopened, savePlace } from './shell/place';
 import { DEFAULT_SHORTCUTS, listEvents, liveEvent } from './events/store';
 import type { DodgyEvent } from './events/types';
 
-// Read before the app writes its first screen: empty means the app started fresh (not a reload).
-const START_LAST = sessionStorage.getItem('dodgy:lastScreen');
+// Read before the app saves its first screen: where it was, and whether this is a reload or a fresh start.
+const SAVED_PLACE = loadPlace(localStorage);
+const RELOAD = reopened(sessionStorage);
 
 // Each section loads when it's first opened, so the app starts quicker.
 const LayoutsScreen = lazy(() => import('./components/LayoutsScreen'));
@@ -67,14 +67,14 @@ export default function App() {
       setSettings(s);
       setLibrary(lib);
       void requestPersistence();
-      const last = START_LAST;
       const live = await liveEvent().catch(() => undefined);
       setLive(live ?? null);
       holdUpdates(!!live);
-      // Match tracking reopens exactly where it was, even after Safari was closed.
-      if (savedTrackScreen()) setScreen({ name: 'track' });
-      // A fresh start while an event is live opens where its shortcuts say (the house button still goes Home).
-      else if (!last && live) {
+      // One saved place: a reload, or a game being tracked, reopens exactly where it was.
+      const back = openAt(SAVED_PLACE, RELOAD);
+      if (back) setScreen(back);
+      // A fresh start while an event is live opens where its shortcuts say.
+      else if (live) {
         const to = { ...DEFAULT_SHORTCUTS, ...live.shortcuts }.openTo;
         const main = live.layoutIds[0];
         if (to === 'event') setScreen({ name: 'event', id: live.id });
@@ -83,25 +83,12 @@ export default function App() {
         else if (to === 'schedule') setScreen({ name: 'track', start: { name: 'stats', tab: 'schedule', tourId: live.tournamentId }, title: 'Stats' });
       }
       // A fresh start with nothing Live: Setting up opens Prep (Home), and Closed or no event opens Review.
-      else if (!last) {
-        if (startMode(await listEvents().catch(() => [])) === 'review') setScreen(modeTabs('review', null)[0].screen);
-      }
-      else {
-        try {
-          // Older saves may use Study (now Review) and Track's old page names.
-          const saved = upgradeScreen<Screen & { title?: string }>(last);
-          // Scout was renamed Track (Dec 11).
-          if (saved?.title === 'Scout') saved.title = 'Track';
-          setScreen(saved);
-        } catch {
-          /* ignore */
-        }
-      }
+      else if (startMode(await listEvents().catch(() => [])) === 'review') setScreen(modeTabs('review', null)[0].screen);
     })();
   }, []);
 
   useEffect(() => {
-    sessionStorage.setItem('dodgy:lastScreen', JSON.stringify(screen));
+    savePlace(localStorage, screen);
     const p = placeOf(screen, !!live);
     if (p === 'prep' || p === 'live' || p === 'review') lastIn.current[p] = screen;
   }, [screen, live]);
@@ -165,11 +152,8 @@ export default function App() {
   const lib = library;
   const place = placeOf(screen, !!live);
   const mode = place === 'prep' || place === 'live' || place === 'review' ? place : null;
-  // Home button (upper left on every page): straight home, and tracking won't reopen on relaunch.
-  const goHome = () => {
-    localStorage.removeItem('dodgy:track:screen');
-    setScreen({ name: 'home' });
-  };
+  // Home button (pages that still have one): straight home.
+  const goHome = () => setScreen({ name: 'home' });
   return (
     <ThemeContext.Provider value={theme}>
       <GoHomeContext.Provider value={goHome}>
@@ -202,8 +186,6 @@ export default function App() {
   }
 
   function goTab(s: Screen) {
-    // Track always opens at its start from a tab, not where tracking was left.
-    if (s.name === 'track') localStorage.removeItem('dodgy:track:screen');
     setScreen(s);
   }
 
@@ -236,7 +218,8 @@ export default function App() {
     );
   }
   if (screen.name === 'track') {
-    return <TrackApp key={place} library={lib} start={screen.start} title={screen.title} onExit={() => setScreen({ name: 'home' })} />;
+    // Track's own pages are part of the one saved place (the app keeps where Track is, not Track itself).
+    return <TrackApp key={place} library={lib} start={screen.start} title={screen.title} onScreen={(start) => setScreen({ ...screen, start })} onExit={() => setScreen({ name: 'home' })} />;
   }
   if (screen.name === 'library') {
     return <LibraryScreen library={lib} onChange={updateLibrary} onBack={() => setScreen(screen.from ? { name: screen.from } : { name: 'layouts', mode: 'build' })} />;

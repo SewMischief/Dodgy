@@ -176,6 +176,8 @@ export interface Match {
   imported?: boolean;
   /** Choices made when two staff disagreed: conflict id -> match copy id that wins. */
   picks?: Record<string, string>;
+  /** When Game over was tapped (Plan B step 2). Undo game over clears it. */
+  endedAt?: number;
 }
 
 /** A saved breakout for our own team: a set of beats for five slots, drawn for the left side. */
