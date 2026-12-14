@@ -4,7 +4,9 @@ import PageTools from '../components/PageTools';
 import { Confirm } from '../components/Sheet';
 import { Avatar, TeamBadge } from '../track/badges';
 import { norm } from '../lib/names';
-import { People, PlayerSheet } from '../track/rosterParts';
+import { PblField, People, PlayerSheet } from '../track/rosterParts';
+import { pblMatch, samePlayers, sameTeams } from '../lib/pbl';
+import MergeSheet, { sameIds, sameName, type Same } from './MergeSheet';
 import { loadPrefs, loadTournaments, savePrefs } from '../track/store';
 import type { Player, Tournament, TrackPrefs } from '../track/types';
 import { loadAllEvents } from '../events/store';
@@ -57,6 +59,38 @@ export default function LibraryHome({ bunkers, onBunkers, onRules, onTeamPage }:
     void loadTemplates().then(setTemplates);
   }, []);
   const [open, setOpen] = useState<LibraryTeam | null>(null);
+  // Plan B step 5: teams or people that share a PBLeagues number with the one just saved, asked one at a time.
+  const [same, setSame] = useState<Same[]>([]);
+  const [msg, setMsg] = useState('');
+  const save = async (t: LibraryTeam) => {
+    await saveTeam(t);
+    setOpen({ ...t, key: norm(t.name) });
+    refresh();
+    const { loadApart } = await import('../lib/pblRun');
+    const [all, apart] = await Promise.all([loadTeams(), loadApart()]);
+    const me = all.find((x) => x.id === t.id) ?? t;
+    setSame([...sameTeams(all, me, apart).map((b): Same => ({ kind: 'team', a: me, b })), ...samePlayers(all, me, apart).map(({ mine, other }): Same => ({ kind: 'player', a: mine, b: other }))]);
+  };
+  const answer = async (keep: 'a' | 'b' | 'apart' | 'later') => {
+    const s = same[0];
+    const run = await import('../lib/pblRun');
+    const [a, b] = sameIds(s);
+    if (keep === 'apart') await run.keepApart(a, b);
+    else if (keep !== 'later') {
+      const [k, d] = keep === 'a' ? [a, b] : [b, a];
+      const what = `${sameName(s, keep)} and ${sameName(s, keep === 'a' ? 'b' : 'a')}`;
+      await run.merge(s.kind, k, d, what);
+      setMsg(`Merged ${what}. Undo it in Your profile › Undo a data move.`);
+      const all = await loadTeams();
+      // The open team may be the one that folded away; show the one that was kept.
+      setOpen((o) => (o ? all.find((x) => x.id === o.id) ?? (s.kind === 'team' ? all.find((x) => x.id === k) ?? null : null) : o));
+      refresh();
+      // Later questions may be about the people just merged; ask again from fresh data next save.
+      setSame([]);
+      return;
+    }
+    setSame(keep === 'later' ? [] : same.slice(1));
+  };
 
   return (
     <div className="home library-home">
@@ -88,7 +122,8 @@ export default function LibraryHome({ bunkers, onBunkers, onRules, onTeamPage }:
           {tab === 'teams' && (open ? (
             <TeamEditor
               team={open}
-              onSave={async (t) => { await saveTeam(t); setOpen({ ...t, key: norm(t.name) }); refresh(); }}
+              key={open.id + open.updatedAt}
+              onSave={save}
               onDelete={async () => { await deleteTeam(open.id); setOpen(null); refresh(); }}
               onBack={() => setOpen(null)}
               onTeamPage={() => onTeamPage(open.key)}
@@ -96,6 +131,9 @@ export default function LibraryHome({ bunkers, onBunkers, onRules, onTeamPage }:
           ) : (
             <TeamList teams={teams} tours={tours} events={events} onOpen={setOpen} onAdd={(division) => setOpen({ id: newId(), key: '', name: '', division, players: [], updatedAt: Date.now() })} />
           ))}
+
+          {tab === 'teams' && msg && <p className="small lib-msg" role="status">{msg}</p>}
+          {tab === 'teams' && same[0] && <MergeSheet same={same[0]} left={same.length} onKeep={(k) => void answer(k)} onApart={() => void answer('apart')} onClose={() => void answer('later')} />}
 
           {tab === 'kits' && (
             <div className="lib-panel">
@@ -169,11 +207,12 @@ function TeamList({ teams, tours, events, onOpen, onAdd }: { teams: LibraryTeam[
     return m;
   }, [tours]);
   const eventsOf = (t: LibraryTeam) => events.filter((e) => e.entries?.some((x) => x.teamId === t.id)).length;
-  const shown = teams.filter((t) => divisionOf(t) === div).filter((t) => !q.trim() || t.name.toLowerCase().includes(q.toLowerCase()) || t.players.some((p) => p.name.toLowerCase().includes(q.toLowerCase())));
+  const hit = (name: string, pbl?: string) => name.toLowerCase().includes(q.toLowerCase()) || pblMatch(pbl, q);
+  const shown = teams.filter((t) => divisionOf(t) === div).filter((t) => !q.trim() || hit(t.name, t.pbl) || t.players.some((p) => hit(p.name, p.pbl)));
   return (
     <div className="lib-panel">
       <div className="row gap">
-        <input className="text-input" placeholder="Search teams and players" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="text-input" placeholder="Search teams, players, or PBLeagues numbers" value={q} onChange={(e) => setQ(e.target.value)} />
         <button className="btn primary" onClick={() => onAdd(div)}>+ Add team</button>
       </div>
       <div className="lib-divs" role="tablist" aria-label="Division">
@@ -191,7 +230,7 @@ function TeamList({ teams, tours, events, onOpen, onAdd }: { teams: LibraryTeam[
           {shown.map((t) => (
             <tr key={t.id} onClick={() => onOpen(t)} className="lib-row">
               <td><TeamBadge name={t.name} size={36} /></td>
-              <td><b>{t.ours ? '★ ' : ''}{t.name}</b>{t.ours && <div className="muted small">Our team</div>}</td>
+              <td><b>{t.ours ? '★ ' : ''}{t.name}</b>{(t.ours || t.pbl) && <div className="muted small">{[t.ours && 'Our team', t.pbl && `PBLeagues ${t.pbl}`].filter(Boolean).join(' · ')}</div>}</td>
               <td>{t.players.length ? `${t.players.length} players` : <span className="muted">Not pasted in yet</span>}</td>
               <td>{eventsOf(t)}</td>
               <td className="muted">{t.ours ? '—' : lastVsUs.get(t.key) ?? '—'}</td>
@@ -235,6 +274,7 @@ function TeamEditor({ team, onSave, onDelete, onBack, onTeamPage }: { team: Libr
       <select className="text-input" value={divisionOf(t)} onChange={(e) => setT({ ...t, division: e.target.value })}>
         {DIVISIONS.map((d) => <option key={d.id} value={d.id}>{d.id}</option>)}
       </select>
+      <PblField kind="team" value={t.pbl} onChange={(pbl) => setT({ ...t, pbl })} />
       <label className="field-label">Home</label>
       <input className="text-input" value={t.home ?? ''} placeholder="City" onChange={(e) => setT({ ...t, home: e.target.value || undefined })} />
       <div className="row"><b>Roster · {t.players.length}</b><span className="spacer" /><button className="btn" onClick={() => putPlayer({ id: newId(), number: '', name: '' })}>+ Player</button></div>
@@ -245,7 +285,7 @@ function TeamEditor({ team, onSave, onDelete, onBack, onTeamPage }: { team: Libr
               <Avatar p={p} size={40} />
               <b>#{p.number || '–'}</b>
               <span>{p.name || 'No name'}</span>
-              <span className="muted small">{p.position ?? ''}</span>
+              <span className="muted small">{[p.position, p.pbl && `PBL ${p.pbl}`].filter(Boolean).join(' · ')}</span>
             </button>
           </li>
         ))}
@@ -253,7 +293,7 @@ function TeamEditor({ team, onSave, onDelete, onBack, onTeamPage }: { team: Libr
       <People title="Coaches" names={t.coaches ?? []} onChange={(coaches) => setT({ ...t, coaches })} />
       <People title="Staff" names={t.staff ?? []} onChange={(staff) => setT({ ...t, staff })} />
       {team.key && <button className="btn ghost danger-text" onClick={() => setDel(true)}>Delete team from the Library</button>}
-      {player && <PlayerSheet player={player} onChange={putPlayer} onDelete={() => { setT({ ...t, players: t.players.filter((x) => x.id !== player.id) }); setPlayer(null); }} onClose={() => setPlayer(null)} />}
+      {player && <PlayerSheet player={player} pbl onChange={putPlayer} onDelete={() => { setT({ ...t, players: t.players.filter((x) => x.id !== player.id) }); setPlayer(null); }} onClose={() => setPlayer(null)} />}
       {paste && <PasteSheet onClose={() => setPaste(false)} onPaste={(text) => {
         const r = parsePbLeagues(text);
         const have = new Set(t.players.map((p) => norm(p.name)));

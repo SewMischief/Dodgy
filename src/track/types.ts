@@ -15,6 +15,8 @@ export interface Player {
   id: string;
   /** Their permanent Dodgy ID, the same in every tournament (Plan B step 4). Missing when not linked yet. */
   pid?: string;
+  /** The first 5 digits of their PBLeagues number, a searchable label (Plan B step 5). The last 4 are never kept. */
+  pbl?: string;
   number: string;
   name: string;
   /** Short name under the 2D icon. Unset = the nickname, else the last name. */
