@@ -46,6 +46,11 @@ Checks on simulated devices (Chromium, from the machine's Playwright), run after
 ```
 node scripts/e2e/measure.mjs [--device="Pixel 7"]     # startup time and download size
 node scripts/e2e/backup-restore.mjs                   # a backup made on one device restores on another, and undo works
+node scripts/e2e/startup.mjs                          # a failing startup step still opens the app; updates wait while Live
+node scripts/e2e/screens.mjs                          # every section opens on iPad, iPhone, and Android
+node scripts/e2e/gameover.mjs                         # Game over saves, opens Review, and Back to Live is one tap
+node scripts/e2e/profile.mjs                          # Import, storage meter, and Ready check
+node scripts/e2e/live.mjs                             # Live: next game in one tap, Field, outdoor look, practice, broadcast time
 ```
 
 ## Real bunker shapes from 3D-printer files

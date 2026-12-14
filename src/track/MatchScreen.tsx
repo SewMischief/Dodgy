@@ -9,6 +9,8 @@ import FieldView, { useFit } from './FieldView';
 import type { Breakout, Match, Phase, Player, Point, PenaltyLevel, Side, Team, TeamKey, Tournament, TrackEvent, TrackPrefs } from './types';
 import { OUT_CAUSES, PENALTY_LABEL, PENALTY_PULLED, PHASES, POINT_CAUSES } from './types';
 import { loadBreakouts, loadMatch, loadTournaments, saveBreakouts, saveMatch } from './store';
+import { PRACTICE_ID } from './liveGame';
+import BroadcastFields from './BroadcastFields';
 import { breakoutFromPoint, breakoutTeam, isUprising, sameTeam, UPRISING } from './logic';
 import { lastChange } from './undoLabel';
 import PlayerIcon from './PlayerIcon';
@@ -107,7 +109,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     void (async () => {
       const m = await loadMatch(id);
       if (!m) return;
-      const tours = await loadTournaments();
+      const tours = await loadTournaments(true);
       const t = tours.find((x) => x.id === m.tournamentId) ?? null;
       setTour(t);
       const lid = m.layoutId ?? t?.layoutId;
@@ -788,6 +790,12 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
 
   return (
     <div className="match">
+      {match.tournamentId === PRACTICE_ID && (
+        <p className="practice-bar" role="status">
+          🎯 Practice game: nothing here counts.
+          <button className="btn" onClick={() => void import('./liveActions').then((a) => a.endPractice()).then(onBack)}>End practice</button>
+        </p>
+      )}
       <header className="topbar match-top">
         <HomeButton />
         <button className="btn" onClick={onBack} aria-label="Back">‹</button>
@@ -1194,8 +1202,18 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
               <span>Player names</span>
               <input type="checkbox" checked={!prefs.hideNames} onChange={(e) => onPrefs({ ...prefs, hideNames: !e.target.checked || undefined })} />
             </div>
+            <details className="menu-more">
+              <summary>📺 Broadcast time (optional)</summary>
+              <BroadcastFields
+                key={point.id}
+                video={match.video}
+                stream={point.stream}
+                onVideo={(video) => video !== match.video && commit((m) => ({ ...m, video }))}
+                onStream={(stream) => stream !== point.stream && setPoint((p) => ({ ...p, stream }))}
+              />
+            </details>
             <div className="menu-row">
-              <span>High contrast colors</span>
+              <span>☀️ Outdoor look (high contrast)</span>
               <input type="checkbox" checked={hc} onChange={(e) => onPrefs({ ...prefs, highContrast: e.target.checked })} />
             </div>
             <button className="btn" onClick={() => go({ name: 'stats', matchId: match.id, back: { name: 'match', id: match.id } })}>Stats and replay for this match</button>

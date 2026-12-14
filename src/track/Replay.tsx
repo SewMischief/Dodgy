@@ -1,3 +1,4 @@
+import { WatchAt } from './BroadcastFields';
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import type Konva from 'konva';
 import { Arrow, Group, Line } from 'react-konva';
@@ -198,6 +199,7 @@ const Replay = forwardRef<Konva.Stage | null, Props>(function Replay({ match, to
           </button>
         ))}
         <span className="muted">{step ? `${PHASES[step.phase]}, beat ${step.beat}` : ''}</span>
+        <WatchAt video={match.video} stream={p?.stream} />
         <span className="spacer" />
         <button className="btn" disabled={gif !== null} onClick={() => void makeGif()}>
           {gif !== null ? `Making GIF ${gif}%` : 'Save as GIF'}

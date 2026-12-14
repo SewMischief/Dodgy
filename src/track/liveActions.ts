@@ -1,0 +1,62 @@
+// The Live page's one-tap actions (Plan B step 3). Loaded only when tapped.
+import { newId } from '../lib/store';
+import { matchKey, newPoint } from './logic';
+import { PRACTICE_ID, gameMatch, ownCopy, practiceMatch, practiceTour } from './liveGame';
+import { deleteMatch, deleteTournament, listMatches, loadPrefs, loadTournaments, saveMatch, saveTournament } from './store';
+import type { Game, Match } from './types';
+
+/** Opens this device's copy of a scheduled game, or starts it with both teams filled in. Returns the match id. */
+export async function trackGame(tourId: string, g: Game): Promise<string | undefined> {
+  const tour = (await loadTournaments()).find((t) => t.id === tourId);
+  const gm = tour && gameMatch(tour, g);
+  if (!tour || !gm) return undefined;
+  const key = matchKey(tour.id, gm.teamA, gm.teamB, gm.label);
+  const have = ownCopy(await listMatches(), key);
+  if (have) return have.id;
+  const prefs = await loadPrefs();
+  const now = Date.now();
+  const m: Match = {
+    id: newId(),
+    key,
+    tournamentId: tour.id,
+    layoutId: tour.layoutId,
+    teamA: gm.teamA,
+    teamB: gm.teamB,
+    pitA: 'left',
+    points: [],
+    timeoutsA: 0,
+    timeoutsB: 0,
+    staff: prefs.me,
+    staffName: prefs.staff.find((s) => s.id === prefs.me)?.name,
+    watching: 'both',
+    label: gm.label || undefined,
+    createdAt: now,
+    updatedAt: now,
+  };
+  m.points.push(newPoint(m));
+  await saveMatch(m);
+  return m.id;
+}
+
+/** A fresh practice game on the given layout: any earlier practice game is cleared first. */
+export async function startPractice(layoutId?: string): Promise<string> {
+  await endPractice();
+  const tours = await loadTournaments();
+  const ours = tours.flatMap((t) => t.teams).find((t) => t.ours);
+  // Track's own Practice button has no event: use the newest tournament's layout.
+  layoutId ??= tours.find((t) => t.layoutId)?.layoutId;
+  const now = Date.now();
+  const tour = { ...practiceTour(ours, now), layoutId };
+  await saveTournament(tour);
+  const m = practiceMatch(tour, newId(), now);
+  m.layoutId = layoutId;
+  m.points.push(newPoint(m));
+  await saveMatch(m);
+  return m.id;
+}
+
+/** Clears every practice game. Real games are never touched. */
+export async function endPractice(): Promise<void> {
+  for (const m of await listMatches(true)) if (m.tournamentId === PRACTICE_ID) await deleteMatch(m.id);
+  await deleteTournament(PRACTICE_ID);
+}

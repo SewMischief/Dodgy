@@ -147,6 +147,8 @@ export interface Point {
   beats: [number, number, number];
   started?: boolean;
   done?: boolean;
+  /** Where this point starts in the game's video, in seconds (Plan B step 3, optional). */
+  stream?: number;
 }
 
 export interface Match {
@@ -178,6 +180,8 @@ export interface Match {
   picks?: Record<string, string>;
   /** When Game over was tapped (Plan B step 2). Undo game over clears it. */
   endedAt?: number;
+  /** The game's video link (YouTube or any link), so Review can open it at a point's stream time. */
+  video?: string;
 }
 
 /** A saved breakout for our own team: a set of beats for five slots, drawn for the left side. */

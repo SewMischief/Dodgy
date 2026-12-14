@@ -14,6 +14,7 @@ import SideRail, { type RailKey } from './components/SideRail';
 import ModeTabs from './shell/ModeTabs';
 import { modeTabs, placeOf, startMode, tabOf, type Mode, type Screen } from './shell/modes';
 import { loadPlace, openAt, reopened, savePlace } from './shell/place';
+import { loadOutdoor, useOutdoor } from './track/outdoor';
 import { DEFAULT_SHORTCUTS, listEvents, liveEvent } from './events/store';
 import type { DodgyEvent } from './events/types';
 
@@ -45,6 +46,8 @@ export default function App() {
   const lastIn = useRef<Partial<Record<Mode, Screen>>>({});
   /** Startup steps that didn't finish this launch (they try again next launch). */
   const [failed, setFailed] = useState<string[]>([]);
+  /** Live's outdoor look (high contrast for bright sun), shared with Track's switch. */
+  const outdoor = useOutdoor();
 
   useEffect(() => {
     void (async () => {
@@ -67,6 +70,7 @@ export default function App() {
       setSettings(s);
       setLibrary(lib);
       void requestPersistence();
+      void loadOutdoor().catch(() => {});
       const live = await liveEvent().catch(() => undefined);
       setLive(live ?? null);
       holdUpdates(!!live);
@@ -79,7 +83,7 @@ export default function App() {
         const main = live.layoutIds[0];
         if (to === 'event') setScreen({ name: 'event', id: live.id });
         else if (to === 'track-next') setScreen({ name: 'track', start: live.tournamentId ? { name: 'tour', id: live.tournamentId } : { name: 'home' }, title: 'Track' });
-        else if (to === 'walk3d' && main) setScreen({ name: 'editor', id: main, walk: true, review: true, from: 'review' });
+        else if (to === 'walk3d' && main) setScreen({ name: 'editor', id: main, walk: true, review: true, live: true });
         else if (to === 'schedule') setScreen({ name: 'track', start: { name: 'stats', tab: 'schedule', tourId: live.tournamentId }, title: 'Stats' });
       }
       // A fresh start with nothing Live: Setting up opens Prep (Home), and Closed or no event opens Review.
@@ -167,7 +171,7 @@ export default function App() {
                 <button className="btn" onClick={() => setFailed([])} aria-label="Close this message">✕</button>
               </p>
             )}
-            <div className="app-page">
+            <div className={'app-page' + (mode === 'live' && outdoor ? ' outdoor' : '')}>
               <Suspense fallback={<div className="loading">Loading…</div>}>{page()}</Suspense>
             </div>
           </div>
@@ -213,7 +217,7 @@ export default function App() {
         library={lib}
         settings={settings}
         onSettings={updateSettings}
-        onBack={() => setScreen({ name: 'layouts', mode: screen.from ?? 'build' })}
+        onBack={() => setScreen(screen.live ? { name: 'home' } : { name: 'layouts', mode: screen.from ?? 'build' })}
       />
     );
   }
@@ -286,6 +290,9 @@ export default function App() {
         onEvent: (id) => setScreen({ name: 'event', id }),
         onStats: (tourId, tab) => setScreen({ name: 'track', start: { name: 'stats', tab, tourId }, title: 'Stats' }),
         onSandbox: (open) => setScreen({ name: 'sandbox', open: open ?? 'last' }),
+        onField: (id) => setScreen({ name: 'editor', id, walk: true, review: true, live: true }),
+        onMatch: (id) => setScreen({ name: 'track', start: { name: 'match', id, back: { name: 'home' } }, title: 'Track' }),
+        onRules: () => setScreen({ name: 'rules' }),
       }} />
   );
   }

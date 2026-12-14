@@ -28,7 +28,16 @@ Step 2 moves screens into place unchanged; later steps rework them.
 | Archive (closed events) | Side bar › Archive | Review | |
 | Library home (teams, rosters, kits, staff, templates) | Side bar › Library | Top bar › Library | |
 | Library › Physics deck | Library › Physics deck | Top bar › Library | |
-| Rulebook | Side bar › Rules, or Home › Rules | Top bar › Rules | Live also gets rule help by topic in step 3. |
+| Rulebook | Side bar › Rules, or Home › Rules | Top bar › Rules | Live › Now › Rule help opens it too (step 3). |
 | The Field (stand-alone layouts, Play mode, drills) | Side bar › The Field | Top bar › The Field | Stand-alone layouts not tied to an event stay here. |
 | Your profile, with This device: Back up everything, Restore, Undo last restore, version and Update now, Undo a data move | Side bar › logo | Top bar › logo (every mode, Live included) | Moved off Archive so they are reachable while Live. |
 | ? Guide | ? on any page | Every page | |
+
+## Added in step 3 (Live)
+
+| Screen | Where | Notes |
+|---|---|---|
+| Live › Now | Live, first tab, while an event is Live | One tap tracks the next game with both teams filled in (the same tap reopens it). Field view, Rule help, Practice game, and Outdoor look sit under it. |
+| Live › Field | Live tab, when the event has a layout | The event's main layout, view only. |
+| Practice game | Live › Now, or Live › Track | A pretend game on our roster copy. Never in lists, stats, the Library, or Close out. End practice clears it. |
+| Broadcast time | A game's ⋯ menu | Optional video link and stream time per point. Review's replay shows Watch at that time. |

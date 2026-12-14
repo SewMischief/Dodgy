@@ -20,9 +20,9 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
   const [layouts, setLayouts] = useState<LayoutSummary[]>([]);
   const [toast, setToast] = useState<string | null>(null);
 
-  const refresh = () => void listMatches().then((all) => setMatches(all.filter((m) => m.tournamentId === id)));
+  const refresh = () => void listMatches(true).then((all) => setMatches(all.filter((m) => m.tournamentId === id)));
   useEffect(() => {
-    void loadTournaments().then((all) => setTour(all.find((t) => t.id === id) ?? null));
+    void loadTournaments(true).then((all) => setTour(all.find((t) => t.id === id) ?? null));
     void listLayouts().then(setLayouts);
     refresh();
   }, [id]);
