@@ -55,8 +55,12 @@ export async function startPractice(layoutId?: string): Promise<string> {
   return m.id;
 }
 
-/** Clears every practice game. Real games are never touched. */
+/** Clears every practice game and its notes. Real games are never touched. */
 export async function endPractice(): Promise<void> {
-  for (const m of await listMatches(true)) if (m.tournamentId === PRACTICE_ID) await deleteMatch(m.id);
+  const gone = new Set((await listMatches(true)).filter((m) => m.tournamentId === PRACTICE_ID).map((m) => m.id));
+  for (const id of gone) await deleteMatch(id);
+  // Its talk and notes go too.
+  const notes = await import('./gameNotesStore');
+  for (const n of await notes.listNotes()) if (gone.has(n.matchId)) await notes.deleteNote(n.id);
   await deleteTournament(PRACTICE_ID);
 }

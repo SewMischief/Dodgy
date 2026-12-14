@@ -3,6 +3,7 @@
 // anywhere: the file goes wherever you save or share it.
 import { clear, entries, get, setMany } from 'idb-keyval';
 import { checkMade, made, type Made } from './version.ts';
+import { withoutClips } from '../track/gameNotes.ts';
 
 export interface BackupFile {
   dodgy: 'backup';
@@ -17,9 +18,11 @@ export interface BackupFile {
 /** Caches and older safety copies: not needed in a backup (they rebuild or are backups themselves). */
 const skip = (k: string) => k === 'bunker-icons' || k.startsWith('backup:');
 
-export async function backupFile(): Promise<File> {
+/** clips: false leaves the voice clips' audio out for a smaller file (their notes and words stay). */
+export async function backupFile({ clips = true } = {}): Promise<File> {
   const all = (await entries()) as Array<[IDBValidKey, unknown]>;
-  const idb = all.filter(([k]) => typeof k === 'string' && !skip(k)) as Array<[string, unknown]>;
+  const kept = all.filter(([k]) => typeof k === 'string' && !skip(k)) as Array<[string, unknown]>;
+  const idb = clips ? kept : withoutClips(kept);
   const local = localPart(localStorage);
   const data: BackupFile = { dodgy: 'backup', v: 1, at: Date.now(), made: made(), idb, local };
   const d = new Date();

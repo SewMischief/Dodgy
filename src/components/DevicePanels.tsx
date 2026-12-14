@@ -31,12 +31,13 @@ function BackupPanel({ restore, setRestore }: { restore: Restore | null; setRest
   useEffect(() => {
     void import('../lib/backup').then((b) => b.beforeRestore()).then((x) => setCanUndo(!!x));
   }, []);
+  const [clips, setClips] = useState(true);
   const backup = async () => {
     setBusy(true);
     try {
       const { backupFile } = await import('../lib/backup');
       const { shareFiles } = await import('../lib/share');
-      const f = await backupFile();
+      const f = await backupFile({ clips });
       const r = await shareFiles([f], 'Dodgy backup');
       setMsg(r === 'cancelled' ? '' : `Backup made (${(f.size / 1024 / 1024).toFixed(1)} MB). Keep it in Files or iCloud Drive.`);
     } catch (e) {
@@ -60,6 +61,9 @@ function BackupPanel({ restore, setRestore }: { restore: Restore | null; setRest
       <p className="muted small">One file with all your layouts, events, rosters, matches, notes, photos, and settings. Save it to Files or iCloud Drive. Restoring puts this iPad back exactly as the file was.</p>
       <div className="row gap wrap">
         <button className="btn primary" disabled={busy} onClick={() => void backup()}>💾 Back up everything</button>
+        <label className="row gap small">
+          <input type="checkbox" checked={clips} onChange={(e) => setClips(e.target.checked)} /> With voice clips
+        </label>
         <button className="btn" onClick={() => pick.current?.click()}>Restore from a backup…</button>
         {canUndo && (
           <button

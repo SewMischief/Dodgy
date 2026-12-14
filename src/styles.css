@@ -1513,3 +1513,13 @@ html.phone .fchip.fchip .btn { padding: 0 10px; }
 .app-page.outdoor { --text: #000; --muted: #1f2a30; --line: #000; --panel: #fff; --panel-2: #fff; --bg: #fff; --page-bg: #fff; --btn-bg: #fff; --btn-border: #000; background: #fff; color: #000; font-weight: 500; }
 .app-page.outdoor .btn, .app-page.outdoor .ev-panel { border-width: 2px; }
 .app-page.outdoor .btn.primary { background: #000; color: #fff; border-color: #000; }
+
+/* Plan B step 3a: talk, type, or attach. */
+.btn.talk { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.btn.talk.on { background: #c0392b; border-color: #c0392b; color: #fff; }
+.point-notes { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 6px; }
+.point-notes li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 10px; border-radius: 10px; background: var(--panel-2); }
+.point-notes audio { height: 32px; max-width: 100%; }
+.note-text { width: 100%; resize: vertical; }
+.file-btn { display: inline-flex; margin: 8px 0; cursor: pointer; }
+.voice-clips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; }

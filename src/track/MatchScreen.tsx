@@ -11,6 +11,8 @@ import { OUT_CAUSES, PENALTY_LABEL, PENALTY_PULLED, PHASES, POINT_CAUSES } from 
 import { loadBreakouts, loadMatch, loadTournaments, saveBreakouts, saveMatch } from './store';
 import { PRACTICE_ID } from './liveGame';
 import BroadcastFields from './BroadcastFields';
+import HoldToTalk from './HoldToTalk';
+import NoteSheet from './NoteSheet';
 import { breakoutFromPoint, breakoutTeam, isUprising, sameTeam, UPRISING } from './logic';
 import { lastChange } from './undoLabel';
 import PlayerIcon from './PlayerIcon';
@@ -80,6 +82,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const [route, setRoute] = useState<{ key: string; t: number } | null>(null);
   const [ending, setEnding] = useState<null | { winner: Point['winner'] }>(null);
   const [menu, setMenu] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
   const [pointSheet, setPointSheet] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [staffOpen, setStaffOpen] = useState(false);
@@ -205,6 +208,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   };
 
   const point = match?.points[pi];
+  /** Where a note made right now lands: this point, at the beat on screen. */
+  const here = () => ({ matchId: id, pointId: matchRef.current?.points[pi]?.id ?? '', phase: cur.phase, beat: cur.beat });
   const setPoint = (fn: (p: Point) => Point) => commit((m) => ({ ...m, points: m.points.map((p, i) => (i === pi ? fn(p) : p)) }));
   const addEvents = (evs: TrackEvent[]) => setPoint((p) => ({ ...p, events: [...p.events, ...evs] }));
   const patchEvent = (eid: string, patch: Partial<TrackEvent>) => setPoint((p) => ({ ...p, events: p.events.map((e) => (e.id === eid ? { ...e, ...patch } : e)) }));
@@ -825,6 +830,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             {clock.running ? '❚❚' : '▶'} <ClockText clock={clock} />
           </button>
         )}
+        <HoldToTalk where={here} onSaved={(n) => flash(n.kind === 'clip' ? `🎙 Saved${n.text ? ': “' + n.text.slice(0, 40) + '”' : ' (audio only)'}` : '📝 Saved')} onError={flash} />
         <button className="btn" onClick={() => setMenu(true)} aria-label="Match menu">⋯</button>
         <PageTools page="match" />
       </header>
@@ -1202,6 +1208,15 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
               <span>Player names</span>
               <input type="checkbox" checked={!prefs.hideNames} onChange={(e) => onPrefs({ ...prefs, hideNames: !e.target.checked || undefined })} />
             </div>
+            <button
+              className="btn"
+              onClick={() => {
+                setMenu(false);
+                setNoteOpen(true);
+              }}
+            >
+              📝 Add a note: type, paste, or attach a file
+            </button>
             <details className="menu-more">
               <summary>📺 Broadcast time (optional)</summary>
               <BroadcastFields
@@ -1257,6 +1272,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
           </div>
         </Sheet>
       )}
+      {noteOpen && <NoteSheet where={here()} onSaved={() => flash('📝 Saved')} onClose={() => setNoteOpen(false)} />}
       {staffOpen && <StaffSheet prefs={prefs} onPrefs={onPrefs} onClose={() => setStaffOpen(false)} />}
       <Toast text={toast} />
     </div>
