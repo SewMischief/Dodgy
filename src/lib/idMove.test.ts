@@ -78,3 +78,11 @@ test('the dry run reads plainly and says nothing changed', () => {
   assert.match(r.join('\n'), /Left as they are \(no team by that name\): a team we never played\./);
   assert.equal(r[r.length - 1], 'Nothing was changed.');
 });
+
+test('Division 2 and other numbered divisions are left out of the IDs', () => {
+  const inp = base();
+  inp.tours.push(tour('d2', 2026, [{ id: 'z', name: 'Brand New D2', players: [{ id: 'z1', number: '3', name: 'Zed' }] }], { division: 'Division 2 X-Ball' }));
+  const p = planIds(inp, ids, 5);
+  assert.ok(!p.newTeams.some((t) => t.name === 'Brand New D2'));
+  assert.ok(!p.teamLinks.some((l) => l.tourId === 'd2'));
+});
