@@ -2,11 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { ensureTournament, listEvents, loadEvent, saveEvent } from '../events/store';
 import type { ChecklistItem, DodgyEvent, EventSummary } from '../events/types';
 import { formatDates } from '../lib/marks';
-import { listLayouts, type LayoutSummary } from '../lib/store';
+import { listLayouts, loadLayout, type LayoutSummary } from '../lib/store';
 import type { Game, Tournament } from '../track/types';
 import { homeIconSvg, type HomeIcon } from '../lib/homeIcons';
 import FieldThumb from '../sandbox/FieldThumb';
 import { setOutdoor, useOutdoor } from '../track/outdoor';
+import { thingsLeft, type Fix, type Left } from '../events/thingsLeft';
 
 /**
  * Home follows the current event (docs/restructure-plan.md, section 5): a season strip of events, then either the
@@ -34,6 +35,8 @@ export interface EventHomeProps {
   /** Opens a game (or the practice game) in Track. */
   onMatch: (id: string) => void;
   onRules: () => void;
+  /** Prep: Rosters (and its Schedule view) for this event's tournament. */
+  onRosters: () => void;
 }
 
 /** The current event: the live one if there is one, else the one picked last, else the next one being set up. */
@@ -56,12 +59,15 @@ interface Live {
   oppKey?: string;
 }
 
-export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, onEvent, onStats, onSandbox, onField, onMatch, onRules }: EventHomeProps) {
+export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, onEvent, onStats, onSandbox, onField, onMatch, onRules, onRosters }: EventHomeProps) {
   const [list, setList] = useState<EventSummary[] | null>(null);
   const [cur, setCur] = useState<DodgyEvent | null>(null);
   const [main, setMain] = useState<LayoutSummary | null>(null);
   const [live, setLive] = useState<Live | null>(null);
   const [adding, setAdding] = useState('');
+  // Prep: what's left, from the event's real data, and the event's layouts.
+  const [left, setLeft] = useState<Left[] | null>(null);
+  const [layouts, setLayouts] = useState<LayoutSummary[]>([]);
 
   const load = async (pick?: string) => {
     const l = await listEvents();
@@ -93,6 +99,33 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
       setLive({ tour, ours, next, last, today, plan, oppKey });
     })();
   }, [cur]);
+
+  useEffect(() => {
+    if (!cur || cur.status === 'live') return setLeft(null);
+    void (async () => {
+      const { loadTournaments } = await import('../track/store');
+      const lay = cur.layoutIds[0] ? await loadLayout(cur.layoutIds[0]) : undefined;
+      const tour = cur.tournamentId ? (await loadTournaments()).find((t) => t.id === cur.tournamentId) : undefined;
+      setLeft(thingsLeft({ main: lay && { bunkers: lay.bunkers.length, breakouts: (lay.marks ?? []).filter((m) => m.layer === 'breakout').length }, tour }));
+      const all = await listLayouts();
+      setLayouts(cur.layoutIds.map((id) => all.find((l) => l.id === id)).filter((l): l is LayoutSummary => !!l));
+    })();
+  }, [cur]);
+  const fix = async (f: Fix) => {
+    if (!cur) return;
+    if (f === 'add-layout') return onBuild();
+    if (f === 'build' || f === 'plan') return main && onLayout(main.id, f);
+    // Rosters and Schedule open on this event's tournament (made now if the event has none yet).
+    const e = await ensureTournament(cur);
+    localStorage.setItem('dodgy:rosters:tour', e.tournamentId!);
+    localStorage.setItem('dodgy:rosters:view', f === 'schedule' ? 'schedule' : 'list');
+    onRosters();
+  };
+  const share = async (id: string) => {
+    const { shareLayoutFile } = await import('../lib/share');
+    const l = await loadLayout(id);
+    if (l) await shareLayoutFile(l);
+  };
 
   const trackNext = async () => {
     const { trackGame } = await import('../track/liveActions');
@@ -250,7 +283,18 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
             </div>
             <h2 className="ev-title">{cur.name}</h2>
             <p className="muted">{[formatDates(cur.start, cur.end), cur.place].filter(Boolean).join(' · ') || 'No dates yet'}</p>
-            <div className="ev-kicker">Still to do</div>
+            {cur.status !== 'closed' && left && (
+              <div className={'ev-left' + (left.length ? '' : ' ready')}>
+                <b>{left.length ? `${left.length} ${left.length === 1 ? 'thing' : 'things'} left` : '✓ Layout, rosters, and schedule are set'}</b>
+                {left.map((x) => (
+                  <button key={x.id} className="ev-left-item" onClick={() => void fix(x.fix)}>
+                    <span>{x.text}{x.detail && <span className="muted small"> · {x.detail}</span>}</span>
+                    <span aria-hidden>›</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="ev-kicker">To-do list</div>
             <ul className="ev-todo">
               {cur.checklist.filter((c) => !c.done).map((c) => (
                 <li key={c.id}>
@@ -278,17 +322,24 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
                 </ul>
               </details>
             )}
-            <div className="ev-tools">
-              {main ? (
-                <>
-                  <button className="btn" onClick={() => onLayout(main.id, 'plan')}><Icon icon="play" /> Plan breakouts</button>
-                  <button className="btn" onClick={() => onLayout(main.id, 'review')}><Icon icon="review" /> Walk the field</button>
-                  <button className="btn" onClick={() => onLayout(main.id, 'build')}><Icon icon="build" /> Edit the layout</button>
-                </>
-              ) : (
-                <button className="btn" onClick={onBuild}><Icon icon="build" /> Add the layout</button>
-              )}
-            </div>
+            <div className="ev-kicker">Layouts</div>
+            {layouts.length ? (
+              <ul className="ev-layouts">
+                {layouts.map((l, i) => (
+                  <li key={l.id}>
+                    <b>{l.name}{i === 0 && <span className="muted small"> · main field</span>}</b>
+                    <span className="ev-ltools">
+                      <button className="btn" onClick={() => onLayout(l.id, 'build')}><Icon icon="build" /> Build</button>
+                      <button className="btn" onClick={() => onLayout(l.id, 'plan')}><Icon icon="play" /> Plan</button>
+                      <button className="btn" onClick={() => onLayout(l.id, 'review')}><Icon icon="review" /> 3D walk</button>
+                      <button className="btn" onClick={() => void share(l.id)}>⤴ Share</button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="ev-tools"><button className="btn" onClick={onBuild}><Icon icon="build" /> Add the layout</button></div>
+            )}
             <div className="row gap ev-actions">
               <button className="btn" onClick={() => onEvent(cur.id)}>Open the event ›</button>
               {cur.status === 'closed' ? (

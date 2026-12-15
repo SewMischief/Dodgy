@@ -293,6 +293,7 @@ export default function App() {
         onField: (id) => setScreen({ name: 'editor', id, walk: true, review: true, live: true }),
         onMatch: (id) => setScreen({ name: 'track', start: { name: 'match', id, back: { name: 'home' } }, title: 'Track' }),
         onRules: () => setScreen({ name: 'rules' }),
+        onRosters: () => setScreen({ name: 'rosters' }),
       }} />
   );
   }
