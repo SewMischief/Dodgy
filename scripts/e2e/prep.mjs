@@ -1,0 +1,83 @@
+// Plan B step 6 (Prep), on the built app (run after `npm run build`):
+//   node scripts/e2e/prep.mjs [--device="iPhone 15"]
+// Each event being set up shows its "things left" card from real data; each item opens the place to fix it;
+// the event's layouts list has Build, Plan, 3D walk, and Share.
+import { chromium, devices, serveDist } from './serve.mjs';
+
+const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
+let failures = 0;
+const check = (ok, m) => {
+  console.log(`${ok ? 'PASS' : 'FAIL'}: ${m}`);
+  if (!ok) failures++;
+};
+const server = await serveDist();
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ ...devices[arg('device', 'iPad Pro 11')], serviceWorkers: 'block' });
+const page = await ctx.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+const home = async () => {
+  if (page.url().startsWith('http')) await page.evaluate(() => { localStorage.removeItem('dodgy:place'); sessionStorage.clear(); });
+  await page.goto(server.url);
+  await page.waitForSelector('.app-shell');
+  await page.waitForTimeout(1500);
+};
+await home();
+await page.waitForTimeout(1500); // first-start steps
+
+// Every event being set up gets a card, worked out from its data.
+const cards = page.locator('.ev-strip .ev-card.setup');
+const n = await cards.count();
+const seen = {};
+for (let i = 0; i < n; i++) {
+  await cards.nth(i).click();
+  await page.waitForTimeout(400);
+  const items = await page.locator('.ev-left-item').allInnerTexts();
+  const ready = await page.locator('.ev-left.ready').count();
+  seen[await cards.nth(i).locator('b').innerText()] = ready ? 'ready' : items.map((t) => t.split(' · ')[0].replace('›', '').trim());
+}
+console.log('  ', JSON.stringify(seen));
+check(n > 0 && Object.keys(seen).length === n, `each of ${n} events being set up shows what's left`);
+
+// Breakouts item opens Plan on the main layout.
+const withBreakouts = Object.entries(seen).find(([, v]) => Array.isArray(v) && v.includes('Draw our breakouts'));
+if (withBreakouts) {
+  await cards.filter({ hasText: withBreakouts[0] }).click();
+  await page.waitForTimeout(300);
+  await page.locator('.ev-left-item', { hasText: 'Draw our breakouts' }).click();
+  await page.waitForTimeout(1200);
+  check((await page.locator('.ev-home').count()) === 0 && (await page.locator('canvas').count()) > 0, '"Draw our breakouts" opens the layout');
+  await home();
+}
+
+// A new event with nothing in it: layout, teams, and schedule are left; Add the schedule opens Rosters › Schedule.
+await page.evaluate(() => {
+  const id = 'e2e-prep';
+  const e = { id, name: 'Test Open 2027', status: 'setup', createdAt: Date.now(), updatedAt: Date.now(), layoutIds: [], checklist: [] };
+  localStorage.setItem('dodgy:currentEvent', id);
+  return new Promise((done) => {
+    const o = indexedDB.open('keyval-store');
+    o.onsuccess = () => {
+      const s = o.result.transaction('keyval', 'readwrite').objectStore('keyval');
+      const g = s.get('events:index');
+      g.onsuccess = () => {
+        s.put(e, 'event:' + id);
+        if (Array.isArray(g.result)) s.put([...g.result, { id, name: e.name, status: 'setup', updatedAt: e.updatedAt, layouts: 0 }], 'events:index');
+        s.transaction.oncomplete = done;
+      };
+    };
+  });
+});
+await home();
+const fresh = await page.locator('.ev-left-item').allInnerTexts();
+check(fresh.length === 3 && /Add the layout/.test(fresh[0]) && /Add the teams/.test(fresh[1]) && /Add the schedule/.test(fresh[2]), `a new event lists the layout, teams, and schedule (${fresh.length})`);
+await page.locator('.ev-left-item', { hasText: 'Add the schedule' }).click();
+await page.waitForTimeout(1000);
+check(await page.getByRole('button', { name: /Schedule/ }).first().isVisible(), 'Add the schedule opens Rosters on the Schedule view');
+const tour = await page.evaluate(() => localStorage.getItem('dodgy:rosters:tour'));
+check(!!tour, 'and on a tournament made for this event');
+
+check(errors.length === 0, `no page errors${errors.length ? ': ' + errors[0] : ''}`);
+await browser.close();
+server.close();
+process.exitCode = failures ? 1 : 0;

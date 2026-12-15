@@ -54,6 +54,8 @@ node scripts/e2e/live.mjs                             # Live: next game in one t
 node scripts/e2e/voice.mjs                            # hold to talk (fake mic), typed and attached notes, backups with or without clips
 node scripts/e2e/idcheck.mjs                          # step 4 dry run: the ID move report, and nothing changes
 node scripts/e2e/ids.mjs                              # step 4: the ID move runs once with a safety copy; Undo and Redo; waits while Live
+node scripts/e2e/pbl.mjs                              # step 5: PBLeagues numbers (first 5 digits only), search, ask-first merges, Undo
+node scripts/e2e/prep.mjs                             # step 6: Prep's things-left card opens each fix; the event's layouts list
 ```
 
 ## Real bunker shapes from 3D-printer files

@@ -1529,3 +1529,12 @@ html.phone .fchip.fchip .btn { padding: 0 10px; }
 .merge-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); text-align: center; }
 .merge-card .btn { margin-top: auto; width: 100%; }
 .lib-msg { margin: 0 0 8px; padding: 8px 12px; border-radius: 10px; background: var(--panel-2); }
+/* Prep (Plan B step 6): things left, from the event's real data, and the event's layouts. */
+.ev-left { display: grid; gap: 4px; margin: 8px 0 14px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, #e0a100 16%, var(--panel-2)); }
+.ev-left.ready { background: color-mix(in srgb, #1f9d55 14%, var(--panel-2)); }
+.ev-left-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; padding: 6px 4px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--text); font: inherit; text-align: left; }
+.ev-layouts { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
+.ev-layouts li { display: grid; gap: 6px; }
+.ev-ltools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.ev-ltools .btn { min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 13px; }
+.ev-ltools .ev-icon { width: 28px; height: 28px; }
