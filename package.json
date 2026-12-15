@@ -21,6 +21,7 @@
     "firebase": "^12.19.0",
     "gifenc": "^1.0.3",
     "idb-keyval": "^6.3.0",
+    "jsqr": "^1.4.0",
     "konva": "^10.14.0",
     "minisearch": "^7.2.0",
     "nipplejs": "^1.0.4",

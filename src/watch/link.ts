@@ -42,9 +42,13 @@ async function squeeze(text: string, dir: 'in' | 'out'): Promise<Uint8Array> {
   return new Uint8Array(await new Response(body).arrayBuffer());
 }
 
-/** The part after the #, packed with the browser's own free compression. */
+/** Text packed with the browser's own free compression, as link-safe letters. */
+export const packText = async (text: string) => b64url(await squeeze(text, 'in'));
+export const unpackText = async (packed: string) => new TextDecoder().decode(await squeeze(packed, 'out'));
+
+/** The part after the #. */
 export async function packEvent(e: WatchEvent): Promise<string> {
-  return 'w=' + b64url(await squeeze(JSON.stringify(e), 'in'));
+  return 'w=' + (await packText(JSON.stringify(e)));
 }
 
 /** Reads a watcher link's # part back, checking its shape. Returns null for anything that isn't one. */
@@ -52,7 +56,7 @@ export async function unpackEvent(hash: string): Promise<WatchEvent | null> {
   const m = hash.replace(/^#/, '').match(/^w=([A-Za-z0-9_-]{8,20000})$/);
   if (!m) return null;
   try {
-    const e = JSON.parse(new TextDecoder().decode(await squeeze(m[1], 'out'))) as WatchEvent;
+    const e = JSON.parse(await unpackText(m[1])) as WatchEvent;
     return checkEvent(e) ? e : null;
   } catch {
     return null;

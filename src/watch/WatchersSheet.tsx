@@ -1,18 +1,10 @@
 // Watchers in the stands (Plan B step 8), the coach's side: each game gets its own watcher link and QR code, and the
 // whole schedule gets one link to text. Loads only when opened.
 import { useEffect, useState } from 'react';
-import qrcode from 'qrcode-generator';
 import { Sheet } from '../components/Sheet';
 import type { Tournament } from '../track/types';
 import { packEvent, watchEvent, watchUrl, type Scope } from './link';
-
-/** A QR code as an SVG, sized for a phone to scan off a screen. */
-function Qr({ text }: { text: string }) {
-  const q = qrcode(0, 'L');
-  q.addData(text);
-  q.make();
-  return <div className="wq-code" role="img" aria-label="QR code for the watcher link" dangerouslySetInnerHTML={{ __html: q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }) }} />;
-}
+import Qr from './Qr';
 
 export default function WatchersSheet({ tour, onClose }: { tour: Tournament; onClose: () => void }) {
   const [scope, setScope] = useState<Scope | null>(null);
@@ -66,7 +58,7 @@ export default function WatchersSheet({ tour, onClose }: { tour: Tournament; onC
         <>
           <button className="btn" onClick={() => { setScope(null); setMsg(''); }}>‹ All games</button>
           <h3>{label}</h3>
-          {url && (url.length <= 1800 ? <Qr text={url} /> : <p className="muted">This link is too long for a QR code. Text it instead.</p>)}
+          {url && (url.length <= 1800 ? <Qr text={url} label="QR code for the watcher link" /> : <p className="muted">This link is too long for a QR code. Text it instead.</p>)}
           <p className="muted small">{url.length} characters{scope === 'full' ? '. Too long for an easy QR code, so this one goes by text.' : ''}</p>
           <div className="sheet-actions">
             {url && <a className="btn" href={url} target="_blank" rel="noopener">Try it</a>}
