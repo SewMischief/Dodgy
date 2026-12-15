@@ -1,5 +1,5 @@
 // The three modes (Plan B step 2): Prep, Live, and Review. Every screen belongs to one mode, or to the top bar
-// (Library, The Field, Rules, and Your profile), which every mode can reach. docs/plan-b/screens.md is the table.
+// (Library, Fields, Rules, and Your profile), which every mode can reach. docs/plan-b/screens.md is the table.
 import type { TrackScreen } from '../track/screen';
 
 export type Mode = 'prep' | 'live' | 'review';
@@ -8,7 +8,7 @@ export type Place = Mode | 'library' | 'sandbox' | 'rules' | 'profile';
 export type Screen =
   | { name: 'home' }
   | { name: 'layouts'; mode: 'build' | 'plan' | 'review' }
-  | { name: 'editor'; id: string; walk?: boolean; review?: boolean; from?: 'build' | 'plan' | 'review'; live?: boolean }
+  | { name: 'editor'; id: string; walk?: boolean; review?: boolean; from?: 'build' | 'plan' | 'review' | 'fields'; live?: boolean }
   | { name: 'library'; from?: 'libhome' }
   | { name: 'libhome' }
   | { name: 'archive' }
@@ -37,7 +37,8 @@ export function placeOf(s: Screen, live: boolean): Place {
     case 'layouts':
       return s.mode === 'review' ? 'review' : 'prep';
     case 'editor':
-      // Live › Field: the live event's layout, view only.
+      // Live › Field: the live event's layout, view only. Opened from Fields: it stays in Fields.
+      if (s.from === 'fields') return 'sandbox';
       return s.live ? 'live' : s.review || s.from === 'review' ? 'review' : 'prep';
     case 'track':
       return s.title === 'Stats' || s.start?.name === 'stats' || s.start?.name === 'team' ? 'review' : 'live';

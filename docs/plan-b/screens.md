@@ -51,3 +51,9 @@ Step 2 moves screens into place unchanged; later steps rework them.
 | Talk and notes in Review | Stats › Replay, under the controls | Play a clip, add its words, 📌 Keep it. |
 | Voice clips and cleanup | Your profile › Bring in and check | Size used; clear clips already in a Close out, or ask first for others. Back up has a With voice clips switch. |
 
+
+## Fields as its own home (Dec 15, step 1)
+
+| Screen | Where | Notes |
+|---|---|---|
+| Fields (was The Field) | Side bar › Fields | Every layout in one place: free fields, then each event's fields with its status. Build, Walk, Plan, and Try on a copy on each event field. An event field opened here stays in Fields and Back returns here. |

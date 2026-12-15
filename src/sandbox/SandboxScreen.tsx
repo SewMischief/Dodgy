@@ -9,13 +9,17 @@ import { loadAllEvents, moveLayout } from '../events/store';
 import type { DodgyEvent } from '../events/types';
 import type { BunkerType, Settings } from '../lib/types';
 import FieldThumb from './FieldThumb';
-import { copyToSandbox, lastField, listEventFields, listSandbox, newField, rememberField, type SandboxMode } from './store';
+import { copyToSandbox, lastField, listEventFields, listSandbox, newField, rememberField, type EventField, type SandboxMode } from './store';
 import ShoePrints from '../components/ShoePrints';
 
 const Editor = lazy(() => import('../components/Editor'));
 
+/** How an event's field opens from Fields: Build (the editor), Plan, or Walk. */
+export type EventFieldMode = 'build' | 'plan' | 'walk';
+
 /**
- * The Field (Goldy's pick, A and C together): it opens straight into the last field (C). The other fields, New, and
+ * Fields (Goldy, Dec 15: "make the field layout its own thing"): every layout in one home. Free fields open here
+ * (Goldy's pick, A and C together): it opens straight into the last field (C). The other fields, New, and
  * "All fields ›" (the shelf, A) are in the field's name chip, top left (Goldy's pick B, Dec 13). Make, Walk, and Plan only.
  */
 export default function SandboxScreen({
@@ -23,12 +27,15 @@ export default function SandboxScreen({
   settings,
   onSettings,
   start,
+  onEventField,
 }: {
   library: BunkerType[];
   settings: Settings;
   onSettings: (p: Partial<Settings>) => void;
   /** 'last' = the last field (or the shelf if there is none), 'shelf', or a field to open. */
   start: 'last' | 'shelf' | { id: string; mode: SandboxMode };
+  /** An event's field: it opens in the full editor, with its event details and notes. */
+  onEventField: (id: string, mode: EventFieldMode) => void;
 }) {
   const [fields, setFields] = useState<LayoutSummary[] | null>(null);
   const [open, setOpen] = useState<{ id: string; mode: SandboxMode } | null>(() =>
@@ -51,7 +58,7 @@ export default function SandboxScreen({
   };
 
   if (!fields) return <div className="home" />;
-  if (!open) return <Shelf fields={fields} onOpen={go} refresh={refresh} />;
+  if (!open) return <Shelf fields={fields} onOpen={go} onEventField={onEventField} refresh={refresh} />;
 
   return (
     <div className="sandbox">
@@ -81,8 +88,13 @@ export default function SandboxScreen({
   );
 }
 
-/** A: the shelf of every Sandbox field, with Make, Walk, and Plan on each and three ways to start. */
-function Shelf({ fields, onOpen, refresh }: { fields: LayoutSummary[]; onOpen: (id: string, mode: SandboxMode) => void; refresh: () => void }) {
+const STATUS: Record<EventField['status'], string> = { setup: 'Setting up', live: 'Live', closed: 'Closed' };
+
+/** A: the shelf of every field: free fields first (Make, Walk, Plan), then each event's fields, with three ways to start. */
+function Shelf({ fields, onOpen, onEventField, refresh }: { fields: LayoutSummary[]; onOpen: (id: string, mode: SandboxMode) => void; onEventField: (id: string, mode: EventFieldMode) => void; refresh: () => void }) {
+  const [eventFields, setEventFields] = useState<EventField[]>([]);
+  useEffect(() => void listEventFields().then(setEventFields), []);
+  const tryCopy = (id: string) => void copyToSandbox(id).then((copy) => copy && onOpen(copy, 'make'));
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [copying, setCopying] = useState<Array<LayoutSummary & { eventName: string }> | null>(null);
   const [moving, setMoving] = useState<{ f: LayoutSummary; events: DodgyEvent[] } | null>(null);
@@ -121,8 +133,8 @@ function Shelf({ fields, onOpen, refresh }: { fields: LayoutSummary[]; onOpen: (
         <div className="brand">
           <HomeButton />
           <div>
-            <h1>The Field</h1>
-            <p className="muted">Fields that don’t belong to an event. Everything saves by itself.</p>
+            <h1>Fields</h1>
+            <p className="muted">Every layout in one place. Free fields touch nothing else; everything saves by itself.</p>
           </div>
         </div>
         <span className="home-tools">
@@ -149,6 +161,7 @@ function Shelf({ fields, onOpen, refresh }: { fields: LayoutSummary[]; onOpen: (
         </button>
       </div>
 
+      <h2 className="sb-group">Free fields</h2>
       {fields.length === 0 ? (
         <p className="muted sb-empty">No fields yet. Start one above.</p>
       ) : (
@@ -186,6 +199,8 @@ function Shelf({ fields, onOpen, refresh }: { fields: LayoutSummary[]; onOpen: (
           ))}
         </div>
       )}
+
+      {eventFields.length > 0 && <EventFields list={eventFields} onOpen={onEventField} onCopy={tryCopy} />}
 
       {copying && (
         <Sheet title="Copy an event field" onClose={() => setCopying(null)}>
@@ -257,5 +272,43 @@ function Shelf({ fields, onOpen, refresh }: { fields: LayoutSummary[]; onOpen: (
         </Sheet>
       )}
     </div>
+  );
+}
+
+/** Each event's fields, grouped by event, newest event first. Try on a copy makes a free field that touches nothing. */
+function EventFields({ list, onOpen, onCopy }: { list: EventField[]; onOpen: (id: string, mode: EventFieldMode) => void; onCopy: (id: string) => void }) {
+  const groups = new Map<string, EventField[]>();
+  for (const f of list) groups.set(f.eventId, [...(groups.get(f.eventId) ?? []), f]);
+  return (
+    <>
+      {[...groups.values()].map((fs) => (
+        <section key={fs[0].eventId} className="sb-event">
+          <h2 className="sb-group">
+            {fs[0].eventName} <span className={'sb-tag ' + fs[0].status}>{STATUS[fs[0].status]}</span>
+          </h2>
+          <div className="sb-grid">
+            {fs.map((f) => (
+              <div key={f.id} className="sb-card">
+                <button className="sb-card-pic" onClick={() => onOpen(f.id, 'walk')} aria-label={'Open ' + f.name}>
+                  <FieldThumb id={f.id} />
+                </button>
+                <div className="sb-card-head">
+                  <span>
+                    <b>{f.name}</b>
+                    <span className="muted small">{f.count} bunkers · {savedWhen({ savedAt: f.updatedAt })}</span>
+                  </span>
+                </div>
+                <div className="sb-card-modes">
+                  <button className="btn" onClick={() => onOpen(f.id, 'build')}>✎ Build</button>
+                  <button className="btn" onClick={() => onOpen(f.id, 'walk')}><ShoePrints /> Walk</button>
+                  <button className="btn" onClick={() => onOpen(f.id, 'plan')}>✏️ Plan</button>
+                </div>
+                <button className="btn sb-try" onClick={() => onCopy(f.id)}>⎘ Try on a copy</button>
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
+    </>
   );
 }

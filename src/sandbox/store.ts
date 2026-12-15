@@ -2,6 +2,8 @@
 import { listLayouts, loadLayout, loadPhoto, newId, savePhoto, saveLayout, type LayoutSummary } from '../lib/store';
 import { loadAllEvents } from '../events/store';
 import type { Layout } from '../lib/types';
+import { eventFieldsOf, type EventField } from './fields';
+export type { EventField };
 
 const LAST = 'dodgy:sandbox:last';
 export type SandboxMode = 'make' | 'walk' | 'plan';
@@ -13,11 +15,12 @@ export async function listSandbox(): Promise<LayoutSummary[]> {
   return all.filter((l) => !inEvents.has(l.id));
 }
 
-/** Fields that belong to an event, for "Copy an event field". */
-export async function listEventFields(): Promise<Array<LayoutSummary & { eventName: string }>> {
+/** Fields that belong to an event (Fields' event groups and "Copy an event field"), newest event first. */
+export async function listEventFields(): Promise<EventField[]> {
   const [all, events] = await Promise.all([listLayouts(), loadAllEvents()]);
-  return events.flatMap((e) => e.layoutIds.map((id) => all.find((l) => l.id === id)).filter((l): l is LayoutSummary => !!l).map((l) => ({ ...l, eventName: e.name })));
+  return eventFieldsOf(all, events);
 }
+
 
 export function lastField(): { id: string; mode: SandboxMode } | null {
   try {

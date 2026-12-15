@@ -41,7 +41,7 @@ export async function bringIn(text: string, staffId?: string): Promise<BringInRe
     case 'layout': {
       const l = (await import('./share')).codeToLayout(text);
       await (await import('./store')).saveLayout(l);
-      return { message: `Layout “${l.name}” added to The Field.` };
+      return { message: `Layout “${l.name}” added to Fields.` };
     }
     case 'notes':
       return { message: 'That’s a team notes file. Open the layout it belongs to, then Notes › 📥 Add team notes from a file.' };

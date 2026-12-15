@@ -1579,3 +1579,10 @@ html.phone .fchip.fchip .btn { padding: 0 10px; }
 .wi-new { font-size: 11px; font-weight: 800; text-transform: uppercase; color: #fff; background: #d2453a; border-radius: 999px; padding: 1px 7px; }
 .scan-video { width: 100%; max-height: 50vh; border-radius: 12px; background: #000; object-fit: cover; }
 .scan-progress { font-size: 18px; text-align: center; }
+
+/* Fields (Dec 15): free fields and each event's fields in one home. */
+.sb-group { display: flex; align-items: center; gap: 8px; margin: 18px 0 10px; font-size: 1.05rem; }
+.sb-tag { font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--line); color: var(--ink); }
+.sb-tag.live { background: #b45309; color: #fff; }
+.sb-tag.setup { background: #1d4ed8; color: #fff; }
+.sb-try { width: 100%; }

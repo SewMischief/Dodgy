@@ -49,6 +49,8 @@ interface Props {
   settings: Settings;
   onSettings: (p: Partial<Settings>) => void;
   onBack: () => void;
+  /** What Back says (default "Layouts"; "Fields" when opened from Fields). */
+  backLabel?: string;
   /** Open in the field walk (true) or the layout editor (false). Unset = walk if the layout has bunkers. */
   walk?: boolean;
   onSection?: (walk: boolean) => void;
@@ -59,7 +61,7 @@ interface Props {
   sandbox?: FieldList;
 }
 
-export default function Editor({ layoutId, library, settings, onSettings, onBack, walk: walkProp, onSection, review = false, onReview, sandbox }: Props) {
+export default function Editor({ layoutId, library, settings, onSettings, onBack, backLabel = 'Layouts', walk: walkProp, onSection, review = false, onReview, sandbox }: Props) {
   const [layout, setLayout] = useState<Layout | null>(null);
   // Two sections: the editor builds the layout; the field walk locks the bunkers and has the walk tools.
   const [walk, setWalkState] = useState<boolean | null>(walkProp ?? null);
@@ -599,7 +601,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       ) : (
       <header className={"topbar" + (inWalk ? " walk-top" : "")}>
         <HomeButton />
-        <button className="btn" onClick={onBack}>‹ Layouts</button>
+        <button className="btn" onClick={onBack}>‹ {backLabel}</button>
         <div className="row gap-s title-wrap">
           <span className={'section-tag' + (review ? ' review' : inWalk ? ' walk' : '')}>{review ? 'Review' : inWalk ? 'Plan' : 'Build'}</span>
           <button className="title-btn" onClick={() => !review && setPrompt({ kind: 'rename' })} title="Rename">
@@ -1078,7 +1080,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
 
       {menu === 'saved' && (
         <Sheet title="Saved fields" onClose={() => setMenu(null)}>
-          <p className="muted small">Photos uploaded and set under a layout, in Build or The Field. Each lands where it was set.</p>
+          <p className="muted small">Photos uploaded and set under a layout, in Build or Fields. Each lands where it was set.</p>
           <SavedFields match={layout.name} onPick={(p) => void placePic(p)} />
         </Sheet>
       )}
