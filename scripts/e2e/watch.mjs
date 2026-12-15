@@ -57,7 +57,9 @@ await fan.getByRole('button', { name: 'Add', exact: true }).click();
 await fan.locator('.w-row .w-primary').first().click();
 check((await fan.locator('.w-score b').first().innerText()) === '1', 'the score moves on for the next point');
 await fan.getByRole('button', { name: 'Jump in here' }).click();
-await fan.getByPlaceholder('What’s happening?').fill('they switched to a zone');
+// A long note (random letters don't pack small), so sending back takes several QR codes.
+const noise = Array.from({ length: 1500 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)]).join('');
+await fan.getByPlaceholder('What’s happening?').fill('they switched to a zone ' + noise);
 await fan.getByRole('button', { name: 'Save note' }).click();
 await fan.getByRole('button', { name: '‹ Games' }).click();
 await fan.getByRole('button', { name: /Note about a team/ }).click();
@@ -109,6 +111,27 @@ check(await page.getByText('New from watchers (1)').isVisible(), "the team note 
 await page.getByRole('button', { name: 'Keep', exact: true }).click();
 await page.waitForTimeout(300);
 check(!(await page.getByText('New from watchers').isVisible()) && (await page.getByText('coach calls the breaks from the pit').isVisible()), 'Keep adds it to the team notes');
+
+// Sending back by QR codes, read with Scan (from photos here, since the test browser has no camera).
+await fan.getByRole('button', { name: /Send by QR codes/ }).click();
+await fan.waitForSelector('.wq-code svg');
+const total = +(await fan.locator('.w-center b').innerText()).match(/of (\d+)/)[1];
+if (total > 1) await fan.getByRole('button', { name: 'Pause' }).click();
+const shots = [];
+for (let i = 0; i < total; i++) {
+  const f = `/tmp/dodgy-e2e-qr-${i}.png`;
+  await fan.locator('.wq-code').screenshot({ path: f });
+  shots.push(f);
+  if (total > 1) await fan.getByRole('button', { name: 'Next ›' }).click();
+}
+console.log(`  QR codes to send back: ${total}`);
+await page.evaluate(() => document.querySelector('.side-rail .rail-logo-btn')?.click());
+await page.waitForSelector('.this-device');
+await page.getByRole('button', { name: /Scan watcher QR codes/ }).click();
+await page.locator('.sheet input[type=file]').setInputFiles(shots.reverse());
+await page.waitForTimeout(1500);
+check(total > 1 && (await page.getByText(/Scouting from Sam Fan added/).last().isVisible()), `Scan reads the ${total} QR codes, in any order, and brings the copy in`);
+await page.getByRole('button', { name: 'Done' }).click();
 
 await fan.goto(new URL('watch.html#nope', server.url).href);
 await fan.reload();

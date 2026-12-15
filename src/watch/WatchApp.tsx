@@ -1,10 +1,13 @@
 // The watcher page: a fan opens a link (or scans a QR code) and scouts any game on the schedule, with simple taps
 // (who's out, and when) and short notes. Everything stays on their phone until they tap Send.
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { emptyCopy, nextStart, type WatchCopy, type WatchGame, type WatchPoint } from './copy';
 import { unpackEvent, type WatchEvent } from './link';
 
-type View = { name: 'list' } | { name: 'game'; g: number } | { name: 'note' };
+type View = { name: 'list' } | { name: 'game'; g: number } | { name: 'note' } | { name: 'qr' };
+
+// The QR maker loads only when a watcher sends by QR codes.
+const QrSend = lazy(() => import('./QrSend'));
 
 const devId = () => {
   let d = localStorage.getItem('dodgy-watch:dev');
@@ -34,6 +37,7 @@ export default function WatchApp() {
   if (!ev || !copy) return <p className="w-pad">This isn’t a Dodgy watcher link. Ask the coach to send it again.</p>;
 
   if (view.name === 'game') return <GameView ev={ev} copy={copy} g={view.g} onSave={save} onBack={() => setView({ name: 'list' })} />;
+  if (view.name === 'qr') return <Suspense fallback={<p className="w-pad">Packing…</p>}><QrSend copy={copy} onBack={() => setView({ name: 'list' })} /></Suspense>;
   if (view.name === 'note') return <TeamNote ev={ev} copy={copy} onSave={save} onBack={() => setView({ name: 'list' })} />;
 
   const days = [...new Set(ev.g.map((g) => g[3]))];
@@ -63,6 +67,7 @@ export default function WatchApp() {
       <div className="w-bar">
         <button className="w-btn" onClick={() => setView({ name: 'note' })}>📝 Note about a team</button>
         <SendButton ev={ev} copy={copy} ready={done > 0 || copy.notes.length > 0} />
+        <button className="w-btn w-qr" disabled={!(done > 0 || copy.notes.length > 0)} onClick={() => setView({ name: 'qr' })}>▦ Send by QR codes (no signal needed)</button>
       </div>
     </div>
   );

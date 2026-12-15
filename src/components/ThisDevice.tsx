@@ -1,11 +1,14 @@
 // Your profile › This device (Plan B step 2): Import for any Dodgy file, the storage meter, and the Ready check.
 // The Ready check is a button you tap before a weekend, never a reminder. Without sync a device can't see the
 // others, so it shows its own version in large type for the staff to compare by eye.
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Confirm, Sheet } from './Sheet';
 import { cleanupPlan, clipBytes, type GameNote } from '../track/gameNotes';
 import { APP_VERSION } from '../lib/version';
 import { loadSettings } from '../lib/store';
+
+// Scan (Plan B step 8): the camera QR reader loads only when it opens.
+const ScanSheet = lazy(() => import('../watch/ScanSheet'));
 
 const mb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 
@@ -40,6 +43,7 @@ export default function ThisDevice({ onRestore }: { onRestore: (b: { text: strin
   const [used, setUsed] = useState<{ used: number; quota: number } | null>(null);
   const [checks, setChecks] = useState<Check[] | null>(null);
   const pick = useRef<HTMLInputElement>(null);
+  const [scan, setScan] = useState(false);
   useEffect(() => {
     void navigator.storage?.estimate?.().then((e) => setUsed({ used: e.usage ?? 0, quota: e.quota ?? 0 }));
   }, []);
@@ -62,9 +66,10 @@ export default function ThisDevice({ onRestore }: { onRestore: (b: { text: strin
   return (
     <section className="lib-panel this-device">
       <div className="ev-kicker">Bring in and check</div>
-      <p className="muted small">Import takes any Dodgy file from AirDrop, Messages, or Files (a match, tournament, layout, archive, or backup) and puts it where it belongs.</p>
+      <p className="muted small">Import takes any Dodgy file from AirDrop, Messages, or Files (a match, tournament, layout, archive, backup, or a watcher’s scouting) and puts it where it belongs.</p>
       <div className="row gap wrap">
         <button className="btn primary" onClick={() => pick.current?.click()}>📥 Import a file…</button>
+        <button className="btn" onClick={() => setScan(true)}>📷 Scan watcher QR codes</button>
         <button className="btn" onClick={() => void readyChecks().then(setChecks)}>✓ Ready check</button>
         <input ref={pick} type="file" multiple hidden onChange={(e) => { const fs = [...(e.target.files ?? [])]; if (fs.length) void bring(fs); e.target.value = ''; }} />
       </div>
@@ -76,6 +81,11 @@ export default function ThisDevice({ onRestore }: { onRestore: (b: { text: strin
         </div>
       )}
       <VoiceClips />
+      {scan && (
+        <Suspense fallback={null}>
+          <ScanSheet onClose={() => setScan(false)} />
+        </Suspense>
+      )}
       {checks && (
         <Sheet title="Ready check" onClose={() => setChecks(null)}>
           <p className="ready-version">Dodgy {APP_VERSION}</p>
