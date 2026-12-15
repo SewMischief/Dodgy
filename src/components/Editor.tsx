@@ -13,7 +13,7 @@ import { framePicture } from '../lib/picture';
 import FieldCanvas, { type FieldApi, type Selection } from './FieldCanvas';
 import BunkerIcon from './BunkerIcon';
 import { bunkerIcons, cachedBunkerIcons } from '../lib/iconCache';
-import { Sheet, TextPrompt, Toast } from './Sheet';
+import { Confirm, Sheet, TextPrompt, Toast } from './Sheet';
 import SunPanel, { sunOf } from './SunPanel';
 import DimSwitch from './DimSwitch';
 import WalkColumn, { WALK_ICON } from './WalkColumn';
@@ -33,6 +33,7 @@ import PageTools from './PageTools';
 import HomeButton from './HomeButton';
 import type { FieldEdit, FieldEditApi } from './View3D';
 import { FieldChip, ModeChip, type FieldList } from '../sandbox/FieldChips';
+import { fieldLocked, lockMessage } from '../lib/fieldLock';
 import type { SandboxMode } from '../sandbox/store';
 
 type Snapshot = Pick<Layout, 'bunkers' | 'zones' | 'marks'>;
@@ -66,6 +67,9 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   // Two sections: the editor builds the layout; the field walk locks the bunkers and has the walk tools.
   const [walk, setWalkState] = useState<boolean | null>(walkProp ?? null);
   const [sunOpen, setSunOpen] = useState(false);
+  /** Fields step 2: an event's saved field is locked; "Unlock to fix" opens Build for this visit only. */
+  const [unlocked, setUnlocked] = useState(false);
+  const [asking, setAsking] = useState(false);
   // Plan: naming bunkers (bunker names are a layer, like lanes and breakouts).
   const [naming, setNaming] = useState(false);
   const [selected, setSelected] = useState<Selection>(null);
@@ -112,7 +116,17 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   useEffect(() => {
     void loadLayout(layoutId).then((l) => {
       setLayout(l ?? null);
-      if (l) setWalkState((w) => w ?? l.bunkers.length > 0);
+      if (!l) return;
+      // A locked field asked to open in Build opens in Plan, with the unlock question on top.
+      const locked = fieldLocked(l) && !sandbox;
+      setWalkState((w) => {
+        const to = w ?? l.bunkers.length > 0;
+        if (!to && locked) {
+          setAsking(true);
+          return true;
+        }
+        return to;
+      });
     });
   }, [layoutId]);
 
@@ -393,6 +407,12 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   };
 
   const goSection = (toWalk: boolean) => {
+    // Into Build on a locked field: ask first (Unlock to fix).
+    if (!toWalk && !unlocked && layout && !sandbox && fieldLocked(layout)) {
+      setAsking(true);
+      return;
+    }
+    if (toWalk) setUnlocked(false);
     setSelected(null);
     setMode('edit');
     setPast([]);
@@ -627,7 +647,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             </>
           ) : inWalk ? (
             <>
-              <button className="btn" onClick={() => goSection(false)}>✎ Edit layout</button>
+              <button className="btn" onClick={() => goSection(false)}>{!sandbox && fieldLocked(layout) ? '🔒 Unlock to fix' : '✎ Edit layout'}</button>
               <button className="btn" onClick={() => { setSelected(null); setMode('edit'); setNaming(false); onReview?.(true); }}>👁 Review</button>
             </>
           ) : (
@@ -1202,6 +1222,25 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         </Suspense>
       )}
 
+      {asking && (
+        <Confirm
+          title="🔒 Field in use"
+          message={lockMessage(layout)}
+          okLabel="Unlock to fix"
+          onOk={() => {
+            setAsking(false);
+            setUnlocked(true);
+            setSelected(null);
+            setMode('edit');
+            setNaming(false);
+            setSight(null);
+            setSunOpen(false);
+            setWalkState(false);
+            onSection?.(false);
+          }}
+          onClose={() => setAsking(false)}
+        />
+      )}
       <Toast text={toast} />
     </div>
   );
