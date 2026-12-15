@@ -117,7 +117,8 @@ export default function HoldToTalk({ where, onSaved, onError }: { where: () => W
       onPointerCancel={stop}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {on ? '● Talking' : '🎙 Hold to talk'}
+      {on ? '●' : '🎙'}
+      <span className="talk-words">{on ? ' Talking' : ' Hold to talk'}</span>
     </button>
   );
 }

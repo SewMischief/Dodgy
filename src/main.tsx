@@ -3,13 +3,11 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import { CrashScreen } from './components/CrashScreen';
 import { startUpdates } from './lib/update';
+import { startPageZoom } from './shell/pageZoom';
 import './styles.css';
 
 startUpdates();
-
-// Stop iPad Safari from zooming the whole page on pinch or double tap.
-document.addEventListener('gesturestart', (e) => e.preventDefault());
-document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
+startPageZoom();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

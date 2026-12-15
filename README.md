@@ -59,6 +59,7 @@ node scripts/e2e/prep.mjs                             # step 6: Prep's things-le
 node scripts/e2e/pages.mjs                            # step 6a: Info and Scouting tabs, remembered tab, heat maps, print shows both
 node scripts/e2e/review.mjs                           # step 7: Review › Games, staff copies lined up by score, to settle, Replay
 node scripts/e2e/watch.mjs                            # step 8: per-game QR and link, the watcher page, Send (file or QR codes), Import, Scan, From watchers, Leave out, team inbox
+node scripts/e2e/textsize.mjs [--device="iPhone SE (3rd gen)"] # step 9: no tiny words, no text box under 16 px, nothing wider than the screen, on 34 pages
 ```
 
 ## Real bunker shapes from 3D-printer files

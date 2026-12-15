@@ -222,22 +222,24 @@ function TeamList({ teams, tours, events, onOpen, onAdd }: { teams: LibraryTeam[
           </button>
         ))}
       </div>
-      <table className="stats lib-table">
-        <thead>
-          <tr><th /><th>Team</th><th>Roster</th><th>Events</th><th>Last played us</th></tr>
-        </thead>
-        <tbody>
-          {shown.map((t) => (
-            <tr key={t.id} onClick={() => onOpen(t)} className="lib-row">
-              <td><TeamBadge name={t.name} size={36} /></td>
-              <td><b>{t.ours ? '★ ' : ''}{t.name}</b>{(t.ours || t.pbl) && <div className="muted small">{[t.ours && 'Our team', t.pbl && `PBLeagues ${t.pbl}`].filter(Boolean).join(' · ')}</div>}</td>
-              <td>{t.players.length ? `${t.players.length} players` : <span className="muted">Not pasted in yet</span>}</td>
-              <td>{eventsOf(t)}</td>
-              <td className="muted">{t.ours ? '—' : lastVsUs.get(t.key) ?? '—'}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="table-scroll">
+        <table className="stats lib-table">
+          <thead>
+            <tr><th /><th>Team</th><th>Roster</th><th>Events</th><th>Last played us</th></tr>
+          </thead>
+          <tbody>
+            {shown.map((t) => (
+              <tr key={t.id} onClick={() => onOpen(t)} className="lib-row">
+                <td><TeamBadge name={t.name} size={36} /></td>
+                <td><b>{t.ours ? '★ ' : ''}{t.name}</b>{(t.ours || t.pbl) && <div className="muted small">{[t.ours && 'Our team', t.pbl && `PBLeagues ${t.pbl}`].filter(Boolean).join(' · ')}</div>}</td>
+                <td>{t.players.length ? `${t.players.length} players` : <span className="muted">Not pasted in yet</span>}</td>
+                <td>{eventsOf(t)}</td>
+                <td className="muted">{t.ours ? '—' : lastVsUs.get(t.key) ?? '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <p className="muted small">{div === DIVISIONS[0].id ? 'A Pro roster change here reaches every open event. Closed events keep the roster they were played with.' : 'Teams from World Cup 2026. PBLeagues only shows these rosters when you’re signed in: open a team and tap Paste from PBLeagues.'}</p>
     </div>
   );
@@ -341,20 +343,22 @@ function History({ events, tours }: { events: DodgyEvent[]; tours: Tournament[] 
   });
   return (
     <div className="lib-panel">
-      <table className="stats lib-table">
-        <thead><tr><th>Event</th><th>When</th><th>Status</th><th>Teams</th><th>Our record</th></tr></thead>
-        <tbody>
-          {rows.map(({ e, record, teams }) => (
-            <tr key={e.id}>
-              <td><b>{e.name}</b></td>
-              <td className="muted">{formatDates(e.start, e.end) || '—'}</td>
-              <td><span className={'event-chip ' + e.status}>{e.status === 'setup' ? 'Setting up' : e.status === 'live' ? 'Live' : 'Closed'}</span></td>
-              <td>{teams}</td>
-              <td><b>{record}</b></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="table-scroll">
+        <table className="stats lib-table">
+          <thead><tr><th>Event</th><th>When</th><th>Status</th><th>Teams</th><th>Our record</th></tr></thead>
+          <tbody>
+            {rows.map(({ e, record, teams }) => (
+              <tr key={e.id}>
+                <td><b>{e.name}</b></td>
+                <td className="muted">{formatDates(e.start, e.end) || '—'}</td>
+                <td><span className={'event-chip ' + e.status}>{e.status === 'setup' ? 'Setting up' : e.status === 'live' ? 'Live' : 'Closed'}</span></td>
+                <td>{teams}</td>
+                <td><b>{record}</b></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <p className="muted small">Closed events still count here and in Stats.</p>
     </div>
   );
