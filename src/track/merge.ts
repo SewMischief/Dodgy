@@ -1,8 +1,10 @@
 import type { Match, Point, TeamKey, TrackEvent } from './types';
 import { flipSide, lineup, other } from './logic';
+import { pointSlots } from './pointMatch';
 
 // Several staff log the same match on their own iPads. Their copies share a match key.
 // Nothing is overwritten: the combined view picks, for each player in each point, whose log to use.
+// Points are lined up by the score at their start (src/track/pointMatch.ts), so a missed point leaves a gap.
 
 export interface ConflictOption {
   copyId: string;
@@ -49,6 +51,7 @@ function align(base: Match, c: Match): Match {
       breakoutA: p.breakoutB,
       breakoutB: p.breakoutA,
       winner: p.winner === 'A' || p.winner === 'B' ? swapK(p.winner) : p.winner,
+      start: p.start && [p.start[1], p.start[0]],
       events: p.events.map(swapEv),
     })),
   };
@@ -67,19 +70,23 @@ export function combine(copies: Match[]): Combined {
   const all = sorted.map((c) => align(base, c));
   const picks = { ...(base.picks ?? {}) };
   for (const c of all) Object.assign(picks, c.picks ?? {}, base.picks ?? {});
-  const n = Math.max(...all.map((c) => c.points.length));
+  const slots = pointSlots(all);
   const conflicts: Conflict[] = [];
   const points: Point[] = [];
 
-  for (let i = 0; i < n; i++) {
-    const have = all.filter((c) => c.points[i]);
+  for (let i = 0; i < slots.length; i++) {
+    // Each copy's own point for this slot.
+    const at = new Map<Match, Point>();
+    all.forEach((c, k) => slots[i][k] >= 0 && at.set(c, c.points[slots[i][k]]));
+    const pt = (c: Match) => at.get(c)!;
+    const have = all.filter((c) => at.has(c));
     if (!have.length) continue;
     // Point result and players: the first copy that finished the point.
-    const head = have.find((c) => c.points[i].done) ?? have[0];
-    const hp = head.points[i];
+    const head = have.find((c) => pt(c).done) ?? have[0];
+    const hp = pt(head);
     const merged: Point = { ...hp, events: [], beats: [...hp.beats] as Point['beats'] };
     for (const c of have) {
-      const p = c.points[i];
+      const p = pt(c);
       if (!merged.lineupA.length && p.lineupA.length) merged.lineupA = p.lineupA;
       if (!merged.lineupB.length && p.lineupB.length) merged.lineupB = p.lineupB;
       merged.beats = merged.beats.map((b, k) => Math.max(b, p.beats[k])) as Point['beats'];
@@ -89,11 +96,11 @@ export function combine(copies: Match[]): Combined {
     (['A', 'B'] as TeamKey[]).forEach((T) => {
       const owner = have.find((c) => c.watching === T) ?? have.find((c) => c.watching === 'both') ?? have[0];
       const players = new Set<string>(lineup(merged, T));
-      for (const c of have) for (const e of c.points[i].events) if (e.team === T) players.add(e.player);
+      for (const c of have) for (const e of pt(c).events) if (e.team === T) players.add(e.player);
       for (const P of players) {
-        const withEv = have.filter((c) => c.points[i].events.some((e) => e.team === T && e.player === P));
+        const withEv = have.filter((c) => pt(c).events.some((e) => e.team === T && e.player === P));
         if (!withEv.length) continue;
-        const evsOf = (c: Match) => c.points[i].events.filter((e) => e.team === T && e.player === P);
+        const evsOf = (c: Match) => pt(c).events.filter((e) => e.team === T && e.player === P);
         const id = `${i}:${T}:${P}`;
         let chosen = picks[id] && withEv.some((c) => c.id === picks[id]) ? picks[id] : withEv.includes(owner) ? owner.id : withEv[0].id;
         if (withEv.length > 1) {
@@ -117,7 +124,7 @@ export function combine(copies: Match[]): Combined {
     for (const e of merged.events) {
       if (e.kind !== 'out' || e.by) continue;
       for (const c of have) {
-        const o = c.points[i].events.find((x) => x.kind === 'out' && x.team === e.team && x.player === e.player && x.by);
+        const o = pt(c).events.find((x) => x.kind === 'out' && x.team === e.team && x.player === e.player && x.by);
         if (o) {
           e.by = o.by;
           break;

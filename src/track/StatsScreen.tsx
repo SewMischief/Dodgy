@@ -37,7 +37,7 @@ interface Props {
   startMatch?: string;
   onBack: () => void;
   go: (s: TrackScreen) => void;
-  startTab?: 'teams' | 'schedule';
+  startTab?: 'teams' | 'schedule' | 'combine';
   /** Open with this tournament picked. */
   startTour?: string;
   /** This page, so a team page can come back to it. */
