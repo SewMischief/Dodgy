@@ -86,21 +86,23 @@ export default function ArchiveScreen({ onEvent }: { onEvent: (id: string) => vo
       ) : (
         <div className="arc-body">
           <section className="lib-panel">
-            <table className="stats lib-table">
-              <thead>
-                <tr><th>Event</th><th>Our record</th><th>Kept</th><th>Size</th></tr>
-              </thead>
-              <tbody>
-                {rows?.map((r) => (
-                  <tr key={r.id} className={'lib-row' + (r.id === openId ? ' on' : '')} onClick={() => setOpenId(r.id)}>
-                    <td><b>{r.name}</b><div className="muted small">{[formatDates(r.start, r.end), r.place].filter(Boolean).join(' · ')}</div></td>
-                    <td><b>{r.record || '—'}</b></td>
-                    <td className="small">{kept(r)}</td>
-                    <td className="muted">{size(r.size)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="table-scroll">
+              <table className="stats lib-table">
+                <thead>
+                  <tr><th>Event</th><th>Our record</th><th>Kept</th><th>Size</th></tr>
+                </thead>
+                <tbody>
+                  {rows?.map((r) => (
+                    <tr key={r.id} className={'lib-row' + (r.id === openId ? ' on' : '')} onClick={() => setOpenId(r.id)}>
+                      <td><b>{r.name}</b><div className="muted small">{[formatDates(r.start, r.end), r.place].filter(Boolean).join(' · ')}</div></td>
+                      <td><b>{r.record || '—'}</b></td>
+                      <td className="small">{kept(r)}</td>
+                      <td className="muted">{size(r.size)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>
 
           {row && (

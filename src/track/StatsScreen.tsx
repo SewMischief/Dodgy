@@ -398,53 +398,55 @@ function PlayersTable({ rows, onPick, onTeam }: { rows: PlayerRow[]; onPick: (r:
   );
   return (
     <div className="table-wrap">
-      <table className="stats">
-        <thead>
-          <tr>
-            <th>Player</th>
-            <th>Team</th>
-            {th('kd', 'K/D')}
-            {th('pct', '% points played')}
-            {th('played', 'Points')}
-            <th>Elims (credited)</th>
-            <th>Times out</th>
-            <th>Survived / died</th>
-            {th('life', 'Life (beats)')}
-            <th>Lived past breakout</th>
-            <th>Penalties</th>
-          </tr>
-        </thead>
-        <tbody>
-          {sorted.map((r) => (
-            <tr key={r.teamId + r.playerId}>
-              <td>
-                <button className="link-btn" onClick={() => onPick(r)}>
-                  <b>#{r.number}</b> {r.name}
-                </button>
-              </td>
-              <td>
-                <button className="link-btn muted" onClick={() => onTeam(r.team)}>{r.team}</button>
-              </td>
-              <td className="num-cell big-num">{kd(r).toFixed(2)}</td>
-              <td className="num-cell">
-                <div className="mini-bar">
-                  <span style={{ width: pct(r.played, r.teamPoints) + '%' }} />
-                </div>
-                {pct(r.played, r.teamPoints)}%
-              </td>
-              <td className="num-cell">{r.played}</td>
-              <td className="num-cell">{r.kills}</td>
-              <td className="num-cell">{r.deaths}</td>
-              <td className="num-cell">
-                {r.survived} / {r.died}
-              </td>
-              <td className="num-cell">{lifeBeats(r).toFixed(1)}</td>
-              <td className="num-cell">{pct(r.survivedBreakout, r.played)}%</td>
-              <td className="num-cell">{r.penalties}</td>
+      <div className="table-scroll">
+        <table className="stats">
+          <thead>
+            <tr>
+              <th>Player</th>
+              <th>Team</th>
+              {th('kd', 'K/D')}
+              {th('pct', '% points played')}
+              {th('played', 'Points')}
+              <th>Elims (credited)</th>
+              <th>Times out</th>
+              <th>Survived / died</th>
+              {th('life', 'Life (beats)')}
+              <th>Lived past breakout</th>
+              <th>Penalties</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {sorted.map((r) => (
+              <tr key={r.teamId + r.playerId}>
+                <td>
+                  <button className="link-btn" onClick={() => onPick(r)}>
+                    <b>#{r.number}</b> {r.name}
+                  </button>
+                </td>
+                <td>
+                  <button className="link-btn muted" onClick={() => onTeam(r.team)}>{r.team}</button>
+                </td>
+                <td className="num-cell big-num">{kd(r).toFixed(2)}</td>
+                <td className="num-cell">
+                  <div className="mini-bar">
+                    <span style={{ width: pct(r.played, r.teamPoints) + '%' }} />
+                  </div>
+                  {pct(r.played, r.teamPoints)}%
+                </td>
+                <td className="num-cell">{r.played}</td>
+                <td className="num-cell">{r.kills}</td>
+                <td className="num-cell">{r.deaths}</td>
+                <td className="num-cell">
+                  {r.survived} / {r.died}
+                </td>
+                <td className="num-cell">{lifeBeats(r).toFixed(1)}</td>
+                <td className="num-cell">{pct(r.survivedBreakout, r.played)}%</td>
+                <td className="num-cell">{r.penalties}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <p className="muted small pad">
         K/D counts only eliminations where a shooter was credited. Life is how many beats a player lasted on average (a full point counts every beat).
       </p>
@@ -716,36 +718,38 @@ function ResultsFor({ tour, label, teamId, onTeam, sort, setSort }: { tour: Tour
         </div>
       )}
       <div className="table-wrap">
-        <table className="stats">
-          <thead>
-            <tr>
-              <th>Team</th>
-              {th('bracket', 'Bracket')}
-              <th>Games</th>
-              {th('pct', 'W-L-T')}
-              <th>Win %</th>
-              {th('pf', 'Points won')}
-              <th>Points lost</th>
-              {th('diff', '+/-')}
-            </tr>
-          </thead>
-          <tbody>
-            {sorted.map((r) => (
-              <tr key={r.id} className={r.id === teamId ? 'on' : ''}>
-                <td>
-                  <button className="link-btn" onClick={() => onTeam(r.id)}>{r.ours ? '★ ' : ''}{r.name}</button>
-                </td>
-                <td className="muted">{r.bracket}</td>
-                <td className="num-cell">{r.played}</td>
-                <td className="num-cell big-num">{r.won}-{r.lost}{r.tied ? '-' + r.tied : ''}</td>
-                <td className="num-cell">{Math.round(pct(r) * 100)}%</td>
-                <td className="num-cell">{r.pf}</td>
-                <td className="num-cell">{r.pa}</td>
-                <td className="num-cell">{r.pf - r.pa > 0 ? '+' : ''}{r.pf - r.pa}</td>
+        <div className="table-scroll">
+          <table className="stats">
+            <thead>
+              <tr>
+                <th>Team</th>
+                {th('bracket', 'Bracket')}
+                <th>Games</th>
+                {th('pct', 'W-L-T')}
+                <th>Win %</th>
+                {th('pf', 'Points won')}
+                <th>Points lost</th>
+                {th('diff', '+/-')}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {sorted.map((r) => (
+                <tr key={r.id} className={r.id === teamId ? 'on' : ''}>
+                  <td>
+                    <button className="link-btn" onClick={() => onTeam(r.id)}>{r.ours ? '★ ' : ''}{r.name}</button>
+                  </td>
+                  <td className="muted">{r.bracket}</td>
+                  <td className="num-cell">{r.played}</td>
+                  <td className="num-cell big-num">{r.won}-{r.lost}{r.tied ? '-' + r.tied : ''}</td>
+                  <td className="num-cell">{Math.round(pct(r) * 100)}%</td>
+                  <td className="num-cell">{r.pf}</td>
+                  <td className="num-cell">{r.pa}</td>
+                  <td className="num-cell">{r.pf - r.pa > 0 ? '+' : ''}{r.pf - r.pa}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );
