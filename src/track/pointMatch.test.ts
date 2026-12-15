@@ -23,8 +23,13 @@ test('a copy that missed a point leaves a gap instead of shifting the rest', () 
   assert.deepEqual(pointSlots([{ points: pts('AAB') }, { points: missed }]), [[0, 0], [1, -1], [2, 1]]);
 });
 
+test('copies with the same number of points line up as they are, even if one forgot a winner', () => {
+  assert.deepEqual(pointSlots([{ points: pts('AAB') }, { points: [{ winner: 'A' }, {}, { winner: 'B' }] }]), [[0, 0], [1, 1], [2, 2]]);
+});
+
 test('a point with no score falls back to its order within that score', () => {
   assert.deepEqual(pointSlots([{ points: pts('A-B') }, { points: pts('AB') }]), [[0, 0], [1, 1], [2, -1]]);
+  assert.deepEqual(pointSlots([{ points: pts('A-BA') }, { points: pts('A-A') }]), [[0, 0], [1, 1], [2, 2], [3, -1]]);
 });
 
 test('a point only another copy has is put in score order', () => {
