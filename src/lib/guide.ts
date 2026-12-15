@@ -266,6 +266,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: '.notes-chip', name: '📝 Notes', text: 'Notes about this layout, for you or the team.' },
       UNDO,
       { find: 'btn:✎ Edit layout', name: '✎ Edit layout', text: 'Back to Build to move bunkers. Then “Save & plan ›” to return.' },
+      { find: 'btn:🔒 Unlock to fix', name: '🔒 Unlock to fix', text: 'An event uses this field, so its bunkers are locked. Unlock to move a bunker or two; every lane, breakout, and name stays put. Save & plan locks it again.' },
       { find: 'btn:👁 Review', name: '👁 Review', text: 'See it the way players will, view only.' },
       SIGHT,
       SUN,
