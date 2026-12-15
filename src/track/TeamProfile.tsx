@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import HomeButton from '../components/HomeButton';
 import PageTools from '../components/PageTools';
 import { Confirm, TextPrompt, Toast } from '../components/Sheet';
@@ -8,12 +8,42 @@ import { norm } from '../lib/names';
 import { combineAll } from './merge';
 import { listMatches, loadMatches, loadTournaments, saveTournament } from './store';
 import { teamColorsFor } from './colors';
-import { findPlayer, findTeam, latestRoster, loadTeamFile, moveTeamFile, playerKey as pkey, playerTotals, recordOf, saveTeamFile, teamDirectory, type TeamEntry, type TeamFile, type TeamGameRow, type TeamNote } from './teams';
+import { findPlayer, findTeam, latestRoster, loadTeamFile, moveTeamFile, playerKey as pkey, playerScout, recordOf, saveTeamFile, teamDirectory, type TeamEntry, type TeamFile, type TeamGameRow, type TeamNote } from './teams';
 import { People, PlayerSheet, readPhoto } from './rosterParts';
+import { iconName } from './iconShape';
 import { kd, lifeBeats, pct } from './stats';
 import PbStats from './PbStats';
 import type { Match, Player, Team, Tournament, TrackPrefs } from './types';
 import './rosters.css';
+
+// The heat maps (and the field drawing they need) load only when a player's Scouting tab shows them.
+const PlayerHeat = lazy(() => import('./PlayerHeat'));
+
+/**
+ * Plan B step 6a: team and player pages each have Info (who they are) and Scouting (how they play). The tab is
+ * remembered while Dodgy is open. Printing shows both, so a team's page works on paper with a dead battery.
+ */
+type Tab = 'info' | 'scout';
+let lastTab: Tab = 'scout';
+function useTab(): [Tab, (t: Tab) => void] {
+  const [tab, setTab] = useState(lastTab);
+  return [tab, (t) => setTab((lastTab = t))];
+}
+function Tabs({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
+  return (
+    <div className="tp-tabs no-print" role="tablist" aria-label="Page">
+      {(['info', 'scout'] as const).map((t) => (
+        <button key={t} role="tab" aria-selected={tab === t} className={'chip' + (tab === t ? ' on' : '')} onClick={() => onTab(t)}>
+          {t === 'info' ? 'Info' : 'Scouting'}
+        </button>
+      ))}
+      <span className="spacer" />
+      <button className="btn" onClick={() => window.print()}>🖨 Print or PDF</button>
+    </div>
+  );
+}
+/** One tab's content. The other tab's stays in the page, hidden, so printing shows everything. */
+const pane = (on: boolean, name: string) => 'tp-cols tp-pane' + (on ? '' : ' tp-off') + ' tp-' + name;
 
 /**
  * A team's page, and its players' pages. In Build everything can be changed (names, photos, roster, coaches, staff,
@@ -38,6 +68,7 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
   const [toast, setToast] = useState<string | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [delPlayer, setDelPlayer] = useState<Player | null>(null);
+  const [tab, setTab] = useTab();
   const saveTimer = useRef<number | undefined>(undefined);
   const me = prefs?.staff.find((s) => s.id === prefs.me)?.name;
 
@@ -223,26 +254,11 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
             ))}
           </div>
         </div>
-        <div className="tiles tp-tiles">
-          {!entry.ours && (
-            <div className="tile">
-              <span className="tile-num">{vsUs.length ? recordOf(vsUs.map((g) => ({ ...g, result: flip(g.result) }))) : '—'}</span>
-              <span className="muted small">Our record vs them</span>
-            </div>
-          )}
-          <div className="tile">
-            <span className="tile-num">{newest?.games.length ? recordOf(newest.games) : '—'}</span>
-            <span className="muted small">Their record, {newest?.tour.name ?? 'newest event'}</span>
-          </div>
-          <div className="tile">
-            <span className="tile-num">{tracked.length}</span>
-            <span className="muted small">Matches we tracked</span>
-          </div>
-        </div>
         {altLogo && <img className="tp-alt-logo" src={altLogo} alt={`${entry.name} alternate logo`} loading="lazy" decoding="async" width={120} height={115} />}
       </div>
 
-      <div className="tp-cols">
+      <Tabs tab={tab} onTab={setTab} />
+      <div className={pane(tab === 'scout', 'scout')}>
         <section className="tp-col">
           <div className="ro-sec">Game plan against them</div>
           <textarea
@@ -254,21 +270,24 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
           />
           <div className="ro-sec">Notes ({file.notes.length})</div>
           <NotesBox notes={file.notes} me={me} empty="No notes yet. Anything you write here stays with this team for every tournament." onChange={(notes, now) => update({ ...file, notes }, now)} onSaved={() => flash('Note saved')} />
-          {editable && (
-            <div className="ro-people">
-              <People title="Coaches" names={latest.team.coaches ?? []} onChange={(coaches) => changeTeam(latest.tour.id, latest.team.id, (t) => ({ ...t, coaches }))} />
-              <People title="Staff" names={latest.team.staff ?? []} onChange={(staff) => changeTeam(latest.tour.id, latest.team.id, (t) => ({ ...t, staff }))} />
-            </div>
-          )}
-          {!editable && (latest.team.staff?.length ?? 0) > 0 && (
-            <>
-              <div className="ro-sec">Staff</div>
-              <p className="muted small">{latest.team.staff!.join(', ')}</p>
-            </>
-          )}
         </section>
-
         <section className="tp-col">
+          <div className="tiles tp-tiles">
+            {!entry.ours && (
+              <div className="tile">
+                <span className="tile-num">{vsUs.length ? recordOf(vsUs.map((g) => ({ ...g, result: flip(g.result) }))) : '—'}</span>
+                <span className="muted small">Our record vs them</span>
+              </div>
+            )}
+            <div className="tile">
+              <span className="tile-num">{newest?.games.length ? recordOf(newest.games) : '—'}</span>
+              <span className="muted small">Their record, {newest?.tour.name ?? 'newest event'}</span>
+            </div>
+            <div className="tile">
+              <span className="tile-num">{tracked.length}</span>
+              <span className="muted small">Matches we tracked</span>
+            </div>
+          </div>
           {tracked.length > 0 && onReplay && (
             <>
               <div className="ro-sec">Matches we tracked</div>
@@ -305,6 +324,10 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
             </details>
           ))}
 
+        </section>
+      </div>
+      <div className={pane(tab === 'info', 'info')}>
+        <section className="tp-col">
           <div className="ro-sec">
             Roster ({roster.length}) · {rosterSeen.tour.name}
             {editable && (
@@ -337,6 +360,21 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
             ))}
             {roster.length === 0 && <p className="muted small">No players yet.{editable ? ' Tap + Player.' : ' Add them in Build.'}</p>}
           </div>
+        </section>
+        <section className="tp-col">
+          {editable && (
+            <div className="ro-people">
+              <People title="Coaches" names={latest.team.coaches ?? []} onChange={(coaches) => changeTeam(latest.tour.id, latest.team.id, (t) => ({ ...t, coaches }))} />
+              <People title="Staff" names={latest.team.staff ?? []} onChange={(staff) => changeTeam(latest.tour.id, latest.team.id, (t) => ({ ...t, staff }))} />
+            </div>
+          )}
+          {!editable && (latest.team.staff?.length ?? 0) > 0 && (
+            <>
+              <div className="ro-sec">Staff</div>
+              <p className="muted small">{latest.team.staff!.join(', ')}</p>
+            </>
+          )}
+          {!editable && !latest.team.coaches?.length && !latest.team.staff?.length && <p className="muted small">No coaches or staff yet.</p>}
         </section>
       </div>
 
@@ -523,9 +561,11 @@ function NotesBox({ notes, me, empty, onChange, onSaved }: { notes: TeamNote[]; 
 }
 
 function PlayerPage({ p, team, teamPhoto, notes, me, editable, onNotes, onTeam, onChange, onDelete, flash }: { p: Player; team: TeamEntry; teamPhoto?: string; notes: TeamNote[]; me?: string; editable: boolean; onNotes: (n: TeamNote[], now?: boolean) => void; onTeam: () => void; onChange: (p: Player) => void; onDelete: () => void; flash: (t: string) => void }) {
-  const r = playerTotals(team, pkey(p));
+  const scout = useMemo(() => playerScout(team, pkey(p)), [team, p]);
+  const r = scout.row;
   // Viewing stays clean: every edit (and Delete) lives in the Edit sheet.
   const [editing, setEditing] = useState(false);
+  const [tab, setTab] = useTab();
   return (
     <>
       <div className="tp-hero">
@@ -546,10 +586,9 @@ function PlayerPage({ p, team, teamPhoto, notes, me, editable, onNotes, onTeam, 
         )}
       </div>
       {editing && <PlayerSheet player={p} onChange={onChange} onDelete={() => { setEditing(false); onDelete(); }} onClose={() => setEditing(false)} />}
-      <div className="tp-cols">
+      <Tabs tab={tab} onTab={setTab} />
+      <div className={pane(tab === 'scout', 'scout')}>
         <section className="tp-col">
-          {p.notes && <div className="ro-sec">Roster note</div>}
-          {p.notes && <div className="tp-note"><div className="tp-note-text">{p.notes}</div></div>}
           <div className="ro-sec">Notes on {p.name.split(' ')[0]} ({notes.length})</div>
           <NotesBox notes={notes} me={me} empty="No notes yet. These stay with this player for every tournament." onChange={onNotes} onSaved={() => flash('Note saved')} />
         </section>
@@ -567,7 +606,27 @@ function PlayerPage({ p, team, teamPhoto, notes, me, editable, onNotes, onTeam, 
           ) : (
             <p className="muted small">No tracked points with this player yet. Track a match against {team.name} and their numbers show up here.</p>
           )}
+          {(scout.breakout.length > 0 || scout.shotAt.length > 0) && (
+            <Suspense fallback={null}>
+              <PlayerHeat breakout={scout.breakout} shotAt={scout.shotAt} layoutId={scout.layoutId} />
+            </Suspense>
+          )}
           <PbStats playerId={p.id} />
+        </section>
+      </div>
+      <div className={pane(tab === 'info', 'info')}>
+        <section className="tp-col">
+          <div className="ro-sec">About</div>
+          <dl className="tp-facts">
+            <dt>Name</dt><dd>{p.name}</dd>
+            <dt>Number</dt><dd>{p.number || '—'}</dd>
+            <dt>Name on the field</dt><dd>{p.display || iconName(p.name)}</dd>
+            <dt>Position</dt><dd>{p.position || '—'}</dd>
+            <dt>Team</dt><dd>{team.name}</dd>
+            {p.pbl && <><dt>PBLeagues</dt><dd>{p.pbl}</dd></>}
+          </dl>
+          {p.notes && <div className="ro-sec">Roster note</div>}
+          {p.notes && <div className="tp-note"><div className="tp-note-text">{p.notes}</div></div>}
         </section>
       </div>
     </>

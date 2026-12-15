@@ -2,7 +2,7 @@ import { del, get, set } from 'idb-keyval';
 import { norm } from '../lib/names';
 import type { Match, Player, Team, Tournament } from './types';
 import type { TeamColors } from './colors';
-import { computeStats, type PlayerRow } from './stats';
+import { computeStats, type HeatPt, type PlayerRow } from './stats';
 
 /**
  * Stats › Teams. A team is matched across tournaments by its name, so notes written about "NY Xtreme" at one event
@@ -145,16 +145,29 @@ export function latestRoster(e: TeamEntry): Player[] {
 }
 
 /** Every tracked match this player was in, added up (matched by permanent ID, or by name before IDs). */
-export function playerTotals(e: TeamEntry, key: string): PlayerRow | undefined {
-  let tot: PlayerRow | undefined;
+/** A player's scouting from the matches we tracked: their totals, and where they go off the break and get shot. */
+export interface PlayerScout {
+  row?: PlayerRow;
+  breakout: HeatPt[];
+  shotAt: HeatPt[];
+  /** The newest tracked tournament's layout, to draw the heat maps on. */
+  layoutId?: string;
+}
+
+export function playerScout(e: TeamEntry, key: string): PlayerScout {
+  const out: PlayerScout = { breakout: [], shotAt: [] };
   for (const m of e.tracked) {
     const seen = e.seen.find((s) => s.tour.id === m.tournamentId);
     const pl = seen && findPlayer(seen.team.players, key);
     if (!seen || !pl) continue;
-    const r = computeStats([{ match: m, tour: seen.tour }], { teamId: seen.team.id, playerId: pl.id }).players.find((x) => x.playerId === pl.id);
+    const st = computeStats([{ match: m, tour: seen.tour }], { teamId: seen.team.id, playerId: pl.id });
+    out.breakout.push(...st.heat.breakout);
+    out.shotAt.push(...st.heat.shotAt);
+    out.layoutId ??= seen.tour.layoutId;
+    const r = st.players.find((x) => x.playerId === pl.id);
     if (!r) continue;
-    if (!tot) tot = { ...r };
-    else for (const k of ['played', 'teamPoints', 'kills', 'deaths', 'survived', 'died', 'beatsLived', 'survivedBreakout', 'penalties'] as const) tot[k] += r[k];
+    if (!out.row) out.row = { ...r };
+    else for (const k of ['played', 'teamPoints', 'kills', 'deaths', 'survived', 'died', 'beatsLived', 'survivedBreakout', 'penalties'] as const) out.row[k] += r[k];
   }
-  return tot;
+  return out;
 }
