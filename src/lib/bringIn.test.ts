@@ -9,6 +9,7 @@ test('Import tells every Dodgy file apart', () => {
   assert.equal(kindOf(JSON.stringify({ dodgy: 'bundle', v: 1, items: [] })), 'track');
   assert.equal(kindOf(JSON.stringify({ dodgyArchive: 1, event: {} })), 'archive');
   assert.equal(kindOf(JSON.stringify({ v: 1, kind: 'dodgy-notes', notes: [] })), 'notes');
+  assert.equal(kindOf(JSON.stringify({ v: 1, kind: 'dodgy-watch', games: [] })), 'watch');
   assert.equal(kindOf(JSON.stringify({ v: 1, name: 'x', bunkers: [] })), 'layout');
   assert.equal(kindOf('  DODGY1:abc'), 'layout');
 });

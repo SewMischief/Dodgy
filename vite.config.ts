@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { fileURLToPath } from 'node:url';
 
 // The app is served from https://sewmischief.github.io/Dodgy/ (the repo name, capital D).
 // Relative paths keep it working whatever the folder name is.
@@ -13,6 +14,8 @@ export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
   build: {
     rolldownOptions: {
+      // The watcher page (Plan B step 8) is its own small page, so fans don't load the whole app.
+      input: { main: fileURLToPath(new URL('./index.html', import.meta.url)), watch: fileURLToPath(new URL('./watch.html', import.meta.url)) },
       output: {
         // Name the online-sync code so the offline copy can leave it out while online mode is parked.
         chunkFileNames: (c) => (c.moduleIds.some((id) => /[\\/]node_modules[\\/]@?firebase[\\/]/.test(id)) ? 'assets/firebase-[hash].js' : 'assets/[name]-[hash].js'),
