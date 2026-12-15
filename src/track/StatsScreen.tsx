@@ -5,7 +5,6 @@ import type { BunkerType, Layout } from '../lib/types';
 import { loadLayout } from '../lib/store';
 import { typeById, displayName } from '../lib/library';
 import { Toast } from '../components/Sheet';
-import FieldView, { useFit } from './FieldView';
 import type { Breakout, Match, Phase, Side, Tournament, TrackPrefs } from './types';
 import { PENALTY_LABEL, PHASES, playedGames } from './types';
 import ScheduleView from './ScheduleView';
@@ -13,7 +12,7 @@ import { PRACTICE_ID } from './liveGame';
 import { listMatches, loadBreakouts, loadMatch, loadMatches, loadTournaments, saveMatch } from './store';
 import { combineAll, type Combined } from './merge';
 import { computeStats, kd, lifeBeats, pct, teamIdOf, type Filter, type HeatPt, type PlayerRow } from './stats';
-import { HeatDots, HeatLayer } from './Heat';
+import HeatField from './HeatField';
 import Replay from './Replay';
 import { TEAM_COLOR, TEAM_COLOR_HC, sortEvents } from './logic';
 import { csv, exportMatches, safeName, shareDataUrl, shareFile } from './io';
@@ -551,16 +550,6 @@ function TeamPanel({ t, boName, matches }: { t: NonNullable<ReturnType<typeof co
   );
 }
 
-function HeatField({ stageRef, pts, layout, library, dots, small }: { stageRef?: React.RefObject<Konva.Stage | null>; pts: HeatPt[]; layout?: Layout; library: BunkerType[]; dots?: boolean; small?: boolean }) {
-  const [ref, fit] = useFit();
-  return (
-    <div className={'heat-field' + (small ? ' small' : '')} ref={ref}>
-      <FieldView ref={stageRef} fit={fit} layout={layout} library={library} under={<HeatLayer pts={pts} />}>
-        {dots && <HeatDots pts={pts} />}
-      </FieldView>
-    </div>
-  );
-}
 
 function FavoriteBunkers({ pts, layout, library }: { pts: HeatPt[]; layout: Layout; library: BunkerType[] }) {
   const counts = new Map<string, number>();

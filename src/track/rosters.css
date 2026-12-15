@@ -233,3 +233,18 @@ select.sc-in { border-style: solid; background: var(--panel-2); }
 .tp-colors { margin-top: 6px; align-items: center; }
 .tp-color { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
 .tp-color input[type='color'] { width: 34px; height: 34px; padding: 0; border: 1px solid #0003; border-radius: 8px; background: none; }
+
+/* Plan B step 6a: Info and Scouting tabs on team and player pages. */
+.tp-tabs { display: flex; align-items: center; gap: 8px; margin: 4px 0 10px; }
+.tp-off { display: none; }
+.tp-facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0 0 12px; }
+.tp-facts dt { color: var(--muted, #667); }
+.tp-facts dd { margin: 0; font-weight: 600; }
+
+/* Paper backup: printing a team or player page shows both tabs, with no buttons or app bars. */
+@media print {
+  .no-print, .topbar, .side-rail, .mode-bar, .mode-tabs, .btn, .tp-add { display: none !important; }
+  .tp-off { display: grid !important; }
+  .tp-pane { break-inside: auto; }
+  body, .stats-page { background: #fff !important; color: #000 !important; overflow: visible !important; height: auto !important; }
+}
