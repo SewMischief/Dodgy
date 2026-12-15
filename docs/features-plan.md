@@ -7,6 +7,11 @@ Goldy asked for these on Dec 11, 2026:
 1. **Shareable layout links** that open a layout straight into 3D walk, as a Sandbox option.
 2. **Offline field mode**, so everything for the current event works with no signal.
 
+**Update, Dec 15:** since this was written, main has moved to Plan B (`docs/plan-b/`). Two offline pieces have
+already shipped there: app updates held while Live (PR #128), and a storage meter and Ready check on Your profile
+(PR #132). When offline mode is built, start from those rather than the event Overview card shown below. Share
+links are not built yet.
+
 Not in this plan, by Goldy's call on Dec 11:
 - The playable player and drills: skipped for now.
 - Sun at game time: skipped for now, because the field's direction isn't known until later. A hand-placed sun
