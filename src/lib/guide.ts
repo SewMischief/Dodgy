@@ -60,7 +60,7 @@ export const SECTION_NAMES: Record<GuideSection, string> = {
   track: 'Track',
   stats: 'Stats',
   rules: 'Rulebook',
-  sandbox: 'The Field',
+  sandbox: 'Fields',
   library: 'Library',
 };
 
@@ -116,7 +116,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
 
   sandbox: {
     section: 'sandbox',
-    title: 'The Field › A field',
+    title: 'Fields › A field',
     about: 'Just play: make a field, walk it, and plan on it. Everything saves by itself.',
     spots: [
       ...COMMON,
@@ -173,13 +173,15 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
   },
   'sandbox-shelf': {
     section: 'sandbox',
-    title: 'The Field › All fields',
-    about: 'Every field that doesn’t belong to an event. Tap one to drop back into it.',
+    title: 'Fields › All fields',
+    about: 'Every layout in one place: your free fields first, then each event’s fields. Tap one to drop back into it.',
     spots: [
       ...COMMON,
       { find: '.sb-starts', name: 'Start a field', text: 'A blank field, a copy of an event field, or lanes only with no bunkers.' },
       { find: '.sb-card', name: 'A field', text: 'Make, Walk, or Plan it. ⋯ has rename, share, duplicate, move to an event, and delete.' },
       { find: 'btn:Import', name: 'Import', text: 'Open a field someone sent you, from a file or a code.' },
+      { find: '.sb-event', name: 'Event fields', text: 'Each event’s fields, with its status. Build, Walk, or Plan opens the event’s own field.' },
+      { find: 'btn:⎘ Try on a copy', name: 'Try on a copy', text: 'A free copy with the same bunkers and plans. Change it any way you like; the event’s field stays as it is.' },
     ],
   },
   event: {
@@ -205,12 +207,12 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: 'btn:Bunker library', name: 'Bunker library', text: 'The size of every bunker shape, in feet.' },
       { find: 'btn:Import', name: 'Import', text: 'Open a layout someone sent you, from a file or a code.' },
       { find: 'btn:+ New event', name: '+ New event', text: 'Start a new event: its name, place, and dates. The year is added for you.' },
-      { find: 'btn:+ New layout', name: '+ New layout', text: 'Start a new field, in an event or in The Field.' },
+      { find: 'btn:+ New layout', name: '+ New layout', text: 'Start a new field, in an event or in Fields.' },
       { find: '.event-head', name: 'An event', text: 'Each event with its layouts under it. The chip shows Setting up, Live, or Closed.' },
       { find: 'btn:✏️ Event', name: '✏️ Event', text: 'The event’s name, place, dates, and notes, plus Go live, Back to setup, and Close out. Nothing changes by date.' },
       { find: '.layout-open', name: 'A layout', text: 'Tap to open it. It shows the dates, place and how many bunkers.' },
-      { find: '.layout-more', name: '⋯ on a layout', text: 'Event info, rename, copy, share, move to another event or The Field, or delete.' },
-      { find: '.event-group.sandbox', name: 'The Field', text: 'Layouts that belong to no event: drills, ideas, and lanes.' },
+      { find: '.layout-more', name: '⋯ on a layout', text: 'Event info, rename, copy, share, move to another event or Fields, or delete.' },
+      { find: '.event-group.sandbox', name: 'Fields', text: 'Layouts that belong to no event: drills, ideas, and lanes.' },
     ],
   },
   'plan-list': {
@@ -343,7 +345,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       CARDS,
       ...V3,
       { find: '.pm-bubble', name: '🧍 Player', text: 'Place a life-size player. Drag to move them; hold to crouch, kneel, go prone.' },
-      { find: '.play-btn', name: 'Play (The Field)', text: 'Become a player you steer. A small push on the stick walks, more runs, all the way out sprints. Tap the stick to crouch or stand, flick it down to go prone, flick it up to stand. Drag the view to aim. You slide along bunkers instead of sticking.' },
+      { find: '.play-btn', name: 'Play (Fields)', text: 'Become a player you steer. A small push on the stick walks, more runs, all the way out sprints. Tap the stick to crouch or stand, flick it down to go prone, flick it up to stand. Drag the view to aim. You slide along bunkers instead of sticking.' },
       { find: '.stick.sprinting', name: 'Sprinting', text: 'The stick glows yellow when it is pushed all the way out: that is a sprint.' },
       { find: '.lean-btns', name: 'Lean', text: 'Tap ↖ Lean or Lean ↗ to peek out the side of a bunker. Tap it again to stand straight.' },
       { find: '.lanes-btn', name: 'Lanes from here', text: 'Yellow on the ground is everywhere you can see and shoot from where you stand. Gaps are blocked by bunkers.' },
@@ -636,7 +638,7 @@ export const SETUP: Record<GuideSection, string[]> = {
     'If several staff tracked, use Combine staff logs.',
   ],
   sandbox: [
-    'Tap The Field on Home, then + New field.',
+    'Tap Fields in the side bar, then + New field.',
     'Make: drag bunkers onto the field.',
     'Walk: look around in 2D, then tap 3D.',
     'Plan: draw a lane, a bounce, or a breakout.',

@@ -218,7 +218,8 @@ export default function App() {
         library={lib}
         settings={settings}
         onSettings={updateSettings}
-        onBack={() => setScreen(screen.live ? { name: 'home' } : { name: 'layouts', mode: screen.from ?? 'build' })}
+        backLabel={screen.from === 'fields' ? 'Fields' : undefined}
+        onBack={() => setScreen(screen.live ? { name: 'home' } : screen.from === 'fields' ? { name: 'sandbox', open: 'shelf' } : { name: 'layouts', mode: screen.from ?? 'build' })}
       />
     );
   }
@@ -259,7 +260,8 @@ export default function App() {
     );
   }
   if (screen.name === 'sandbox') {
-    return <SandboxScreen library={lib} settings={settings} onSettings={updateSettings} start={screen.open} />;
+    // An event's field opens in the full editor (event details, notes, photo), and Back comes home to Fields.
+    return <SandboxScreen library={lib} settings={settings} onSettings={updateSettings} start={screen.open} onEventField={(id, m) => setScreen({ name: 'editor', id, walk: m !== 'build', review: m === 'walk', from: 'fields' })} />;
   }
   if (screen.name === 'event') {
     return (

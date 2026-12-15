@@ -38,7 +38,7 @@ const MAIN: Array<[RailKey, string]> = [
   ['live', 'Live'],
   ['review', 'Review'],
   ['library', 'Library'],
-  ['sandbox', 'The Field'],
+  ['sandbox', 'Fields'],
 ];
 /** Phones: the three modes along the bottom; the rest go under More. */
 const PHONE_MAIN: RailKey[] = ['prep', 'live', 'review'];

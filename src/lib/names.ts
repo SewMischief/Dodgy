@@ -3,7 +3,7 @@
 export const NAMES = {
   events: 'Events',
   library: 'Library',
-  sandbox: 'The Field',
+  sandbox: 'Fields',
   archive: 'Archive',
   build: 'Build',
   plan: 'Plan',
