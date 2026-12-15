@@ -35,6 +35,7 @@ const EventScreen = lazy(() => import('./components/EventScreen'));
 const SandboxScreen = lazy(() => import('./sandbox/SandboxScreen'));
 const LibraryHome = lazy(() => import('./library/LibraryHome'));
 const ArchiveScreen = lazy(() => import('./archive/ArchiveScreen'));
+const ReviewHome = lazy(() => import('./review/ReviewHome'));
 const ProfileScreen = lazy(() => import('./components/ProfileScreen'));
 
 export default function App() {
@@ -227,6 +228,10 @@ export default function App() {
   }
   if (screen.name === 'library') {
     return <LibraryScreen library={lib} onChange={updateLibrary} onBack={() => setScreen(screen.from ? { name: screen.from } : { name: 'layouts', mode: 'build' })} />;
+  }
+  if (screen.name === 'review') {
+    const stats = (start: { matchId?: string; tab?: 'combine'; tourId?: string }) => setScreen({ name: 'track', start: { name: 'stats', ...start }, title: 'Stats' });
+    return <ReviewHome onReplay={(matchId) => stats({ matchId })} onSettle={(tourId) => stats({ tab: 'combine', tourId })} onStats={(tourId) => stats({ tourId })} />;
   }
   if (screen.name === 'archive') {
     return <ArchiveScreen onEvent={(id) => setScreen({ name: 'event', id })} />;

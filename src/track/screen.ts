@@ -6,6 +6,6 @@ export type TrackScreen =
   | { name: 'match'; id: string; back?: TrackScreen }
   | { name: 'breakout'; layoutId: string; id: string; back: TrackScreen }
   /** ended: opened by Game over, so the page shows the game-over bar with Back to Live. */
-  | { name: 'stats'; matchId?: string; tab?: 'teams' | 'schedule'; tourId?: string; back?: TrackScreen; ended?: boolean }
+  | { name: 'stats'; matchId?: string; tab?: 'teams' | 'schedule' | 'combine'; tourId?: string; back?: TrackScreen; ended?: boolean }
   /** Stats › a team's page (team = its name, lowercased). */
   | { name: 'team'; team: string; player?: string; back?: TrackScreen };

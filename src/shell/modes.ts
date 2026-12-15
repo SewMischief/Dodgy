@@ -12,6 +12,7 @@ export type Screen =
   | { name: 'library'; from?: 'libhome' }
   | { name: 'libhome' }
   | { name: 'archive' }
+  | { name: 'review' }
   | { name: 'profile' }
   | { name: 'track'; start?: TrackScreen; title?: string }
   | { name: 'rules' }
@@ -41,6 +42,7 @@ export function placeOf(s: Screen, live: boolean): Place {
     case 'track':
       return s.title === 'Stats' || s.start?.name === 'stats' || s.start?.name === 'team' ? 'review' : 'live';
     case 'archive':
+    case 'review':
       return 'review';
     case 'library':
     case 'libhome':
@@ -79,6 +81,7 @@ export function modeTabs(mode: Mode, live: { id: string; tournamentId?: string; 
       ...(field ? [{ key: 'field', label: 'Field', screen: { name: 'editor', id: field, walk: true, review: true, live: true } } as ModeTab] : []),
     ];
   return [
+    { key: 'games', label: 'Games', screen: { name: 'review' } },
     { key: 'stats', label: 'Stats', screen: { name: 'track', start: { name: 'stats', tourId: tour }, title: 'Stats' } },
     { key: 'walk', label: 'Field walk', screen: { name: 'layouts', mode: 'review' } },
     { key: 'archive', label: 'Archive', screen: { name: 'archive' } },
@@ -105,6 +108,8 @@ export function tabOf(s: Screen, live: boolean): string | undefined {
       return placeOf(s, live) === 'review' ? 'stats' : 'track';
     case 'archive':
       return 'archive';
+    case 'review':
+      return 'games';
     default:
       return undefined;
   }

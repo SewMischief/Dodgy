@@ -57,6 +57,7 @@ node scripts/e2e/ids.mjs                              # step 4: the ID move runs
 node scripts/e2e/pbl.mjs                              # step 5: PBLeagues numbers (first 5 digits only), search, ask-first merges, Undo
 node scripts/e2e/prep.mjs                             # step 6: Prep's things-left card opens each fix; the event's layouts list
 node scripts/e2e/pages.mjs                            # step 6a: Info and Scouting tabs, remembered tab, heat maps, print shows both
+node scripts/e2e/review.mjs                           # step 7: Review › Games, staff copies lined up by score, to settle, Replay
 ```
 
 ## Real bunker shapes from 3D-printer files

@@ -155,6 +155,8 @@ export interface Point {
   done?: boolean;
   /** Where this point starts in the game's video, in seconds (Plan B step 3, optional). */
   stream?: number;
+  /** The score [team A, team B] when this point started, as on the scoreboard. Unset = counted from earlier points. */
+  start?: [number, number];
 }
 
 export interface Match {
