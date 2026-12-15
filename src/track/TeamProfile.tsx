@@ -13,6 +13,7 @@ import { People, PlayerSheet, readPhoto } from './rosterParts';
 import { iconName } from './iconShape';
 import { kd, lifeBeats, pct } from './stats';
 import PbStats from './PbStats';
+import Inbox from '../watch/Inbox';
 import type { Match, Player, Team, Tournament, TrackPrefs } from './types';
 import './rosters.css';
 
@@ -268,6 +269,7 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
             onChange={(e) => update({ ...file, plan: e.target.value })}
             onBlur={() => update(file, true)}
           />
+          <Inbox names={[entry.name, ...entry.seen.map((s) => s.team.name)]} onKeep={(text, by, at) => update({ ...file, notes: [{ id: newId(), text, at, by: 'Watcher: ' + by }, ...file.notes] }, true)} />
           <div className="ro-sec">Notes ({file.notes.length})</div>
           <NotesBox notes={file.notes} me={me} empty="No notes yet. Anything you write here stays with this team for every tournament." onChange={(notes, now) => update({ ...file, notes }, now)} onSaved={() => flash('Note saved')} />
         </section>

@@ -73,6 +73,43 @@ const copy = JSON.parse(await readFile(await dl.path(), 'utf8'));
 check(copy.kind === 'dodgy-watch' && copy.by === 'Sam Fan' && copy.games[0].points.length === 1 && copy.games[0].points[0].outs.length === 1 && copy.games[0].points[0].outs[0].s >= 1, 'Send gives a copy with the point, the out (seconds into the point), and the name');
 check(copy.games[0].jumps.length === 1 && copy.notes.length === 1, 'and the jump-in note and the team note');
 
+// Back on the coach's device: Import the file, then Review › Games shows it, and the team's page has the note.
+await page.goto(server.url);
+await page.waitForSelector('.app-shell');
+await page.evaluate(() => document.querySelector('.side-rail .rail-logo-btn')?.click());
+await page.waitForSelector('.this-device');
+await page.locator('.this-device input[type=file]').setInputFiles(await dl.path());
+await page.waitForTimeout(800);
+check(await page.getByText(/Scouting from Sam Fan added: 1 game and 1 team note/).isVisible(), 'Import takes the watcher file in');
+await page.evaluate(() => [...document.querySelectorAll('.side-rail button')].find((b) => b.textContent.trim() === 'Review')?.click());
+await page.locator('.mode-tab', { hasText: 'Games' }).click();
+await page.waitForSelector('.review-home');
+await page.evaluate((ev) => localStorage.setItem('dodgy:review:tour', ev), copy.ev);
+await page.locator('.mode-tab', { hasText: 'Stats' }).click();
+await page.locator('.mode-tab', { hasText: 'Games' }).click();
+await page.waitForTimeout(800);
+const watched = page.locator('.rv-games li', { hasText: '1 of 1 watchers' });
+check(await watched.isVisible(), 'Review › Games lists the game under From watchers');
+await watched.locator('button').click();
+await page.waitForSelector('.wg-points li');
+check(await page.locator('.wg-outs li').count() === 1 && (await page.getByText('snake side rush').isVisible()), 'it shows the out and the point note');
+await page.getByRole('button', { name: 'Leave out' }).click();
+await page.waitForTimeout(300);
+check(await page.getByRole('button', { name: 'Add back' }).isVisible() && (await page.locator('.wg-points li').count()) === 0, 'a watcher can be left out, and added back');
+await page.getByRole('button', { name: 'Add back' }).click();
+await page.locator('.sheet [aria-label="Close"]').click();
+// The team note waits in that team's inbox.
+await page.evaluate(() => { localStorage.removeItem('dodgy:place'); });
+await page.evaluate(() => [...document.querySelectorAll('.side-rail button')].find((b) => b.textContent.trim() === 'Prep')?.click());
+await page.locator('.mode-tab', { hasText: 'Team pages' }).click();
+await page.waitForTimeout(800);
+await page.getByText(copy.notes[0].team, { exact: true }).first().click();
+await page.waitForSelector('.tp-tabs');
+check(await page.getByText('New from watchers (1)').isVisible(), "the team note waits, marked new, on the team's Scouting tab");
+await page.getByRole('button', { name: 'Keep', exact: true }).click();
+await page.waitForTimeout(300);
+check(!(await page.getByText('New from watchers').isVisible()) && (await page.getByText('coach calls the breaks from the pit').isVisible()), 'Keep adds it to the team notes');
+
 await fan.goto(new URL('watch.html#nope', server.url).href);
 await fan.reload();
 await fan.waitForTimeout(500);
