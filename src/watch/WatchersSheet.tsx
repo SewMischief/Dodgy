@@ -1,0 +1,80 @@
+// Watchers in the stands (Plan B step 8), the coach's side: each game gets its own watcher link and QR code, and the
+// whole schedule gets one link to text. Loads only when opened.
+import { useEffect, useState } from 'react';
+import qrcode from 'qrcode-generator';
+import { Sheet } from '../components/Sheet';
+import type { Tournament } from '../track/types';
+import { packEvent, watchEvent, watchUrl, type Scope } from './link';
+
+/** A QR code as an SVG, sized for a phone to scan off a screen. */
+function Qr({ text }: { text: string }) {
+  const q = qrcode(0, 'L');
+  q.addData(text);
+  q.make();
+  return <div className="wq-code" role="img" aria-label="QR code for the watcher link" dangerouslySetInnerHTML={{ __html: q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }) }} />;
+}
+
+export default function WatchersSheet({ tour, onClose }: { tour: Tournament; onClose: () => void }) {
+  const [scope, setScope] = useState<Scope | null>(null);
+  const [url, setUrl] = useState('');
+  const [msg, setMsg] = useState('');
+  const ours = tour.teams.find((t) => t.ours)?.id;
+  const name = (id: string) => tour.teams.find((t) => t.id === id)?.name ?? '?';
+  // Games still to play come first; played ones can still be scouted from video.
+  const games = (tour.games ?? []).map((g, i) => ({ g, i })).sort((x, y) => Number(!x.g.upcoming) - Number(!y.g.upcoming));
+  useEffect(() => {
+    if (!scope) return setUrl('');
+    void packEvent(watchEvent(tour, scope)).then((p) => setUrl(watchUrl(new URL('./', location.href).href, p)));
+  }, [scope, tour]);
+  const share = async () => {
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'Dodgy: scout a game', url });
+        return;
+      }
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return;
+    }
+    await navigator.clipboard?.writeText(url);
+    setMsg('Link copied. Paste it in a text.');
+  };
+  const label = scope === 'full' ? 'Every game, with rosters' : scope === 'schedule' ? 'Every game, schedule only' : scope ? `${name(tour.games![scope.game].a)} vs ${name(tour.games![scope.game].b)}` : '';
+
+  return (
+    <Sheet title="Watchers in the stands" onClose={onClose}>
+      {!scope ? (
+        <>
+          <p className="muted">Fans scan a game’s QR code (or open a link you text them) and scout it for us on their phone. They only get the schedule, team names, and jersey numbers with short names. Nothing else leaves this device.</p>
+          <div className="row gap wrap">
+            <button className="btn" onClick={() => setScope('full')}>📲 Link for every game</button>
+            <button className="btn" onClick={() => setScope('schedule')}>📅 Schedule only</button>
+          </div>
+          <div className="ev-kicker">One game</div>
+          <ul className="wq-games">
+            {games.map(({ g, i }) => (
+              <li key={i}>
+                <button onClick={() => setScope({ game: i })}>
+                  <b>{name(g.a)} vs {name(g.b)}</b>
+                  <span className="muted small">{[g.day, g.time, g.field, g.round].filter(Boolean).join(' · ')}{g.a === ours || g.b === ours ? ' · our game' : ''}{g.upcoming ? '' : ' · played'}</span>
+                </button>
+              </li>
+            ))}
+            {!games.length && <li className="muted">No schedule yet. Add it in Rosters › Schedule.</li>}
+          </ul>
+        </>
+      ) : (
+        <>
+          <button className="btn" onClick={() => { setScope(null); setMsg(''); }}>‹ All games</button>
+          <h3>{label}</h3>
+          {url && (url.length <= 1800 ? <Qr text={url} /> : <p className="muted">This link is too long for a QR code. Text it instead.</p>)}
+          <p className="muted small">{url.length} characters{scope === 'full' ? '. Too long for an easy QR code, so this one goes by text.' : ''}</p>
+          <div className="sheet-actions">
+            {url && <a className="btn" href={url} target="_blank" rel="noopener">Try it</a>}
+            <button className="btn primary" disabled={!url} onClick={() => void share()}>⤴ Share link</button>
+          </div>
+          {msg && <p className="small">{msg}</p>}
+        </>
+      )}
+    </Sheet>
+  );
+}

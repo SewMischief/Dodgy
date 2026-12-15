@@ -1,0 +1,83 @@
+// Plan B step 8 (watchers), on the built app (run after `npm run build`):
+//   node scripts/e2e/watch.mjs [--device="Pixel 7"]
+// Prep › Watchers makes a QR code and link per game; the link opens the small watcher page with only public info;
+// a watcher scouts a point, adds a team note, and sends a copy back as a file.
+import { readFile } from 'node:fs/promises';
+import { chromium, devices, serveDist } from './serve.mjs';
+
+const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
+let failures = 0;
+const check = (ok, m) => {
+  console.log(`${ok ? 'PASS' : 'FAIL'}: ${m}`);
+  if (!ok) failures++;
+};
+const server = await serveDist();
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ ...devices[arg('device', 'iPad Pro 11')], serviceWorkers: 'block', acceptDownloads: true });
+const page = await ctx.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(server.url);
+await page.waitForSelector('.app-shell');
+await page.waitForTimeout(2500);
+
+// The coach's side: World Cup 2026 is being set up and has a schedule.
+await page.locator('.ev-strip .ev-card', { hasText: 'World Cup 2026' }).click();
+await page.getByRole('button', { name: /Watchers in the stands/ }).click();
+await page.locator('.wq-games button').first().click();
+await page.waitForSelector('.wq-code svg');
+check(true, 'a game gets its own QR code');
+const url = await page.getByRole('link', { name: 'Try it' }).getAttribute('href');
+const hash = url.split('#')[1];
+console.log(`  one-game link: ${url.length} characters`);
+check(/watch\.html#w=/.test(url) && url.length < 1000, 'its link opens the watcher page, with the game packed after the #');
+
+// The watcher's side, on their own phone (a fresh browser, nothing from the app).
+const fan = await (await browser.newContext({ ...devices['iPhone 15'], acceptDownloads: true })).newPage();
+const bytes = [];
+fan.on('response', async (r) => { try { bytes.push((await r.body()).length); } catch { /* redirects */ } });
+fan.on('pageerror', (e) => errors.push('watcher: ' + e.message));
+await fan.goto(new URL('watch.html#' + hash, server.url).href);
+await fan.waitForSelector('.w-game');
+await fan.waitForTimeout(500);
+const kb = bytes.reduce((a, b) => a + b, 0) / 1024;
+console.log(`  watcher page download: ${kb.toFixed(0)} KB (uncompressed)`);
+check(!(await fan.evaluate(() => 'serviceWorker' in navigator && navigator.serviceWorker.controller)), 'the watcher page installs nothing');
+check(!/notes|photo|data:image/.test(await fan.evaluate(() => decodeURIComponent(location.hash))), 'the link carries no notes or photos');
+check(await fan.locator('.w-game').count() === 1, 'it shows the one game');
+
+await fan.getByPlaceholder(/Your name/).fill('Sam Fan');
+await fan.locator('.w-game').click();
+await fan.getByRole('button', { name: '▶ Point starts' }).click();
+await fan.waitForTimeout(1100);
+await fan.locator('.w-player').first().click();
+check(await fan.locator('.w-player.out').count() === 1, 'tapping a player marks them out');
+await fan.getByPlaceholder('Note on this point').fill('snake side rush');
+await fan.getByRole('button', { name: 'Add', exact: true }).click();
+await fan.locator('.w-row .w-primary').first().click();
+check((await fan.locator('.w-score b').first().innerText()) === '1', 'the score moves on for the next point');
+await fan.getByRole('button', { name: 'Jump in here' }).click();
+await fan.getByPlaceholder('What’s happening?').fill('they switched to a zone');
+await fan.getByRole('button', { name: 'Save note' }).click();
+await fan.getByRole('button', { name: '‹ Games' }).click();
+await fan.getByRole('button', { name: /Note about a team/ }).click();
+await fan.getByPlaceholder('What did you see?').fill('coach calls the breaks from the pit');
+await fan.getByRole('button', { name: 'Save note' }).click();
+
+await fan.reload();
+await fan.waitForSelector('.w-game');
+check((await fan.locator('.w-game em').innerText()).includes('1 points'), 'their scouting is still there after a reload');
+
+const [dl] = await Promise.all([fan.waitForEvent('download'), fan.getByRole('button', { name: /Send to the coach/ }).click()]);
+const copy = JSON.parse(await readFile(await dl.path(), 'utf8'));
+check(copy.kind === 'dodgy-watch' && copy.by === 'Sam Fan' && copy.games[0].points.length === 1 && copy.games[0].points[0].outs.length === 1 && copy.games[0].points[0].outs[0].s >= 1, 'Send gives a copy with the point, the out (seconds into the point), and the name');
+check(copy.games[0].jumps.length === 1 && copy.notes.length === 1, 'and the jump-in note and the team note');
+
+await fan.goto(new URL('watch.html#nope', server.url).href);
+await fan.reload();
+await fan.waitForTimeout(500);
+check(await fan.getByText('isn’t a Dodgy watcher link').isVisible(), 'a broken link shows a plain message');
+check(errors.length === 0, `no page errors${errors.length ? ': ' + errors[0] : ''}`);
+await browser.close();
+server.close();
+process.exitCode = failures ? 1 : 0;

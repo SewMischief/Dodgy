@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { ensureTournament, listEvents, loadEvent, saveEvent } from '../events/store';
 import type { ChecklistItem, DodgyEvent, EventSummary } from '../events/types';
 import { formatDates } from '../lib/marks';
@@ -14,6 +14,9 @@ import { thingsLeft, type Fix, type Left } from '../events/thingsLeft';
  * setting-up view (to-do list and field tools) or, once live, the next game and one big Start tracking button.
  * Nothing here moves by date: only the Go live, Back to setup, and Close out buttons change an event.
  */
+
+// Watchers in the stands (Plan B step 8): its QR maker loads only when the sheet opens.
+const WatchersSheet = lazy(() => import('../watch/WatchersSheet'));
 
 const CURRENT = 'dodgy:currentEvent';
 const STATUS = { setup: 'Setting up', live: 'Live', closed: 'Closed' } as const;
@@ -68,6 +71,8 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
   // Prep: what's left, from the event's real data, and the event's layouts.
   const [left, setLeft] = useState<Left[] | null>(null);
   const [layouts, setLayouts] = useState<LayoutSummary[]>([]);
+  const [prepTour, setPrepTour] = useState<Tournament | undefined>();
+  const [watchers, setWatchers] = useState(false);
 
   const load = async (pick?: string) => {
     const l = await listEvents();
@@ -106,6 +111,7 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
       const { loadTournaments } = await import('../track/store');
       const lay = cur.layoutIds[0] ? await loadLayout(cur.layoutIds[0]) : undefined;
       const tour = cur.tournamentId ? (await loadTournaments()).find((t) => t.id === cur.tournamentId) : undefined;
+      setPrepTour(tour);
       setLeft(thingsLeft({ main: lay && { bunkers: lay.bunkers.length, breakouts: (lay.marks ?? []).filter((m) => m.layer === 'breakout').length }, tour }));
       const all = await listLayouts();
       setLayouts(cur.layoutIds.map((id) => all.find((l) => l.id === id)).filter((l): l is LayoutSummary => !!l));
@@ -247,6 +253,7 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
               {main && <button className="btn" onClick={() => onField(main.id)}>🗺️ Field view</button>}
               <button className="btn" onClick={onRules}>📖 Rule help</button>
               <button className="btn" onClick={() => void practice()}>🎯 Practice game</button>
+              {(live?.tour?.games?.length ?? 0) > 0 && <button className="btn" onClick={() => setWatchers(true)}>👀 Watchers</button>}
               <OutdoorSwitch />
             </div>
             <div className="row gap wrap">
@@ -340,6 +347,9 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
             ) : (
               <div className="ev-tools"><button className="btn" onClick={onBuild}><Icon icon="build" /> Add the layout</button></div>
             )}
+            {cur.status !== 'closed' && (prepTour?.games?.length ?? 0) > 0 && (
+              <button className="btn" onClick={() => setWatchers(true)}>👀 Watchers in the stands: QR codes and links</button>
+            )}
             <div className="row gap ev-actions">
               <button className="btn" onClick={() => onEvent(cur.id)}>Open the event ›</button>
               {cur.status === 'closed' ? (
@@ -351,6 +361,11 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
           </section>
           <SandboxPanel theme={theme} onSandbox={onSandbox} />
         </div>
+      )}
+      {watchers && (live?.tour ?? prepTour) && (
+        <Suspense fallback={null}>
+          <WatchersSheet tour={(live?.tour ?? prepTour)!} onClose={() => setWatchers(false)} />
+        </Suspense>
       )}
     </div>
   );

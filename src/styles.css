@@ -1550,3 +1550,8 @@ html.phone .fchip.fchip .btn { padding: 0 10px; }
 .rv-result.win { color: #1c7a46; }
 .rv-result.loss { color: #b3261e; }
 @media (max-width: 600px) { .rv-games .saved-badge { display: none; } }
+/* Watchers in the stands (Plan B step 8): one QR code per game. */
+.wq-games { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 50vh; overflow: auto; }
+.wq-games button { width: 100%; display: grid; gap: 2px; padding: 8px 12px; text-align: left; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font: inherit; }
+.wq-code { width: min(320px, 80vw); margin: 8px auto; padding: 10px; background: #fff; border-radius: 12px; }
+.wq-code svg { display: block; width: 100%; height: auto; }
