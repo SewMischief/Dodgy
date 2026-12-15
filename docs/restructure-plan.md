@@ -338,6 +338,9 @@ IndexedDB `keyval-store` key `settings` to include `viewStyle` (and `bodyColor` 
 Order: 0 renames, 1a data, 1b Build list, 2 Home and the event workspace, 3 Library, 4 Travel, 5 Sandbox,
 6 Archive, 7 Online.
 
+Added Dec 11 (see [features-plan.md](features-plan.md)): 2b offline field mode and 5b share links from the
+Sandbox.
+
 Done so far: Phase 0 (PR #66), Phase 1a (PR #67), and Phase 1b (Build, Plan, and Review lists grouped by event;
 the Track list and Rosters picker put Pro first; the backup and undo buttons live in Build's ? guide). Phase 2 part one (the Home in section 5, with a dock of Build, Plan, Review, Track, and Stats until
 Library and Archive exist; Home keeps the old section tiles while there are no events) is done too. Part two is done
