@@ -10,8 +10,6 @@
 export type GuidePage =
   | 'home'
   | 'build-list'
-  | 'plan-list'
-  | 'review-list'
   | 'build-editor'
   | 'plan-walk'
   | 'review-walk'
@@ -196,13 +194,11 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
   },
   'build-list': {
     section: 'build',
-    title: 'Build › Layouts',
-    about: 'Everything you set up before a tournament starts here.',
+    title: 'Prep › Event setup',
+    about: 'Your events and the layouts in each. A layout opens in Fields.',
     spots: [
       ...COMMON,
       THEME_BTN,
-      { find: 'btn:👥 Rosters', name: '👥 Rosters', text: 'Tournaments, teams, players, brackets and the schedule.' },
-      { find: 'btn:🛡️ Team pages', name: '🛡️ Team pages', text: 'Each team’s page: photo, coaches, players, scores and notes. Edit them here.' },
       { find: 'btn:📅 Home tile', name: '📅 Home tile', text: 'Pick what the schedule tile on the home page shows.' },
       { find: 'btn:Bunker library', name: 'Bunker library', text: 'The size of every bunker shape, in feet.' },
       { find: 'btn:Import', name: 'Import', text: 'Open a layout someone sent you, from a file or a code.' },
@@ -210,24 +206,11 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: 'btn:+ New layout', name: '+ New layout', text: 'Start a new field, in an event or in Fields.' },
       { find: '.event-head', name: 'An event', text: 'Each event with its layouts under it. The chip shows Setting up, Live, or Closed.' },
       { find: 'btn:✏️ Event', name: '✏️ Event', text: 'The event’s name, place, dates, and notes, plus Go live, Back to setup, and Close out. Nothing changes by date.' },
-      { find: '.layout-open', name: 'A layout', text: 'Tap to open it. It shows the dates, place and how many bunkers.' },
+      { find: '.layout-open', name: 'A layout', text: 'Tap to open it in Fields. It shows the dates, place and how many bunkers.' },
       { find: '.layout-more', name: '⋯ on a layout', text: 'Event info, rename, copy, share, move to another event or Fields, or delete.' },
       { find: '.event-group.sandbox', name: 'Fields', text: 'Layouts that belong to no event: drills, ideas, and lanes.' },
     ],
   },
-  'plan-list': {
-    section: 'plan',
-    title: 'Plan › Layouts',
-    about: 'Pick a layout to plan. Bunkers are locked here; you add layers on top.',
-    spots: [...COMMON, THEME_BTN, { find: '.layout-open', name: 'A layout', text: 'Tap to open it in Plan.' }],
-  },
-  'review-list': {
-    section: 'review',
-    title: 'Review › Layouts',
-    about: 'Pick a layout to review. Nothing can be changed here, so it’s safe for players.',
-    spots: [...COMMON, THEME_BTN, { find: '.layout-open', name: 'A layout', text: 'Tap to open it in Review.' }],
-  },
-
   'build-editor': {
     section: 'build',
     title: 'Build › Layout',

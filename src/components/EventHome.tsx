@@ -219,7 +219,7 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
         <div className="ev-main">
         <div className="ev-panel ev-none">
           <h2>No event yet</h2>
-          <p className="muted">Start one in Build: name it, add its layout, and it shows up here with its to-do list.</p>
+          <p className="muted">Start one in Event setup: name it, add its layout, and it shows up here with its to-do list.</p>
           <button className="btn primary big" onClick={onBuild}>+ New event</button>
         </div>
           <SandboxPanel theme={theme} onSandbox={onSandbox} />

@@ -25,7 +25,7 @@ export function loadPlace(local: Store): Screen | null {
     const place = s ? upgradeScreen<Screen & { title?: string }>(s) : null;
     // Scout was renamed Track (Dec 11).
     if (place?.name === 'track' && place.title === 'Scout') place.title = 'Track';
-    return place;
+    return place && fieldsPlace(place);
   } catch {
     return null;
   }
@@ -56,4 +56,18 @@ export function openAt(place: Screen | null, reload: boolean): Screen | null {
   if (!place) return null;
   if (reload) return place;
   return place.name === 'track' && place.start?.name === 'match' ? place : null;
+}
+
+/**
+ * Fields step 4 (Dec 15): the Plan and Field walk lists are gone and every field opens in Fields. A place saved before
+ * that reopens in Fields instead (the Build list is now Event setup).
+ */
+export function fieldsPlace(place: Screen): Screen {
+  const p = place as Screen & { mode?: string; from?: string };
+  if (p.name === 'layouts') return p.mode && p.mode !== 'build' ? { name: 'sandbox', open: 'shelf' } : { name: 'layouts' };
+  if (p.name === 'editor' && 'from' in p) {
+    const { from: _gone, ...rest } = p;
+    return rest as Screen;
+  }
+  return place;
 }

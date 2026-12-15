@@ -11,8 +11,8 @@ test('the mode follows the event on a fresh start', () => {
 
 test('every screen has exactly one home', () => {
   const screens: Screen[] = [
-    { name: 'home' }, { name: 'event', id: 'e' }, { name: 'layouts', mode: 'build' }, { name: 'layouts', mode: 'plan' }, { name: 'layouts', mode: 'review' },
-    { name: 'editor', id: 'l' }, { name: 'editor', id: 'l', walk: true, from: 'plan' }, { name: 'editor', id: 'l', walk: true, review: true, from: 'review' },
+    { name: 'home' }, { name: 'event', id: 'e' }, { name: 'layouts' },
+    { name: 'editor', id: 'l' }, { name: 'editor', id: 'l', walk: true }, { name: 'editor', id: 'l', walk: true, review: true },
     { name: 'rosters' }, { name: 'teams' }, { name: 'hometile' }, { name: 'track', title: 'Track' }, { name: 'track', start: { name: 'stats' }, title: 'Stats' },
     { name: 'archive' }, { name: 'library' }, { name: 'libhome' }, { name: 'sandbox', open: 'last' }, { name: 'rules' }, { name: 'profile' },
   ];
@@ -44,10 +44,12 @@ test('each tab opens a screen that lives in its own mode', () => {
   }
 });
 
-test('Live has a Field tab for the live event layout, view only', () => {
-  assert.deepEqual(modeTabs('live', { id: 'e', tournamentId: 't', layoutIds: ['l1', 'l2'] }).map((t) => t.key), ['now', 'track', 'field']);
-  const field = modeTabs('live', { id: 'e', layoutIds: ['l1'] }).find((t) => t.key === 'field')!.screen;
-  assert.deepEqual(field, { name: 'editor', id: 'l1', walk: true, review: true, live: true });
-  // The same layout opened from Review stays in Review.
-  assert.equal(placeOf({ name: 'editor', id: 'l1', walk: true, review: true, from: 'review' }, true), 'review');
+test('Fields step 4: every field opens in Fields; only Live keeps its view of the live field', () => {
+  assert.deepEqual(modeTabs('prep', null).map((t) => t.key), ['events', 'rosters', 'teams']);
+  assert.deepEqual(modeTabs('live', { id: 'e', tournamentId: 't', layoutIds: ['l1'] }).map((t) => t.key), ['now', 'track']);
+  assert.deepEqual(modeTabs('review', null).map((t) => t.key), ['games', 'stats', 'archive']);
+  assert.equal(placeOf({ name: 'editor', id: 'l1', walk: true, review: true }, true), 'sandbox');
+  assert.equal(placeOf({ name: 'editor', id: 'l1', walk: true, review: true, live: true }, true), 'live');
+  assert.equal(tabOf({ name: 'editor', id: 'l1', walk: true, review: true, live: true }, true), 'now');
+  assert.equal(tabOf({ name: 'layouts' }, false), 'events');
 });
