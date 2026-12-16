@@ -1,10 +1,11 @@
 import { flushSync } from 'react-dom';
 import FitBar from './FitBar';
-import { forwardRef, memo, useCallback, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import { forwardRef, memo, useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { familyIndex, look, tint } from '../lib/look';
 import Konva from 'konva';
 import { Arrow, Circle, Ellipse, Group, Image as KImage, Layer, Line, Rect, Shape, Stage, Text } from 'react-konva';
-import { CONE_EDGE, CONE_MID, SLOW_NOTE, heatMap, laneLook, shooters, slowText } from '../lib/laneLook';
+import { CONE_EDGE, CONE_MID, SLOW_NOTE, WIND_COLOR, heatMap, laneLook, shooters, slowText } from '../lib/laneLook';
+import { laneAz, windLane, windNote, type MatchWind } from '../weather/windLane';
 import { laneFlight, slowAt } from '../physics/lanes';
 import { markHeights } from '../lib/marks';
 import type { KonvaEventObject } from 'konva/lib/Node';
@@ -65,7 +66,11 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
   const selectMark = useCallback((id: string) => propsRef.current.onSelect({ kind: 'mark', id }), []);
   const moveMark = useCallback((id: string, pts: number[], final: boolean) => propsRef.current.onMarkMove?.(id, pts, final), []);
   const { layout, library, settings, selected, mode } = props;
-  const lanes = laneLook(settings);
+  const lanes0 = laneLook(settings, layout.site);
+  // Same wind, same object, so the marks (memo) don't all redraw on every render.
+  const windKey = lanes0.wind ? JSON.stringify(lanes0.wind) : '';
+  const wind = useMemo(() => lanes0.wind, [windKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lanes = { ...lanes0, wind };
   const wrapRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
   const [size, setSize] = useState({ w: 800, h: 600 });
@@ -335,6 +340,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                     m={m}
                     cones={lanes.cones}
                     bounce={lanes.bounce}
+                    wind={lanes.wind}
                     selected={false}
                     editable={mode === 'edit'}
                     onSelect={selectMark}
@@ -370,6 +376,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                     m={m}
                     cones={lanes.cones}
                     bounce={lanes.bounce}
+                    wind={lanes.wind}
                     selected
                     editable={mode === 'edit'}
                     onSelect={selectMark}
@@ -1167,7 +1174,7 @@ function HeatImage({ marks, bounce, groupProps }: { marks: Mark[]; bounce: numbe
 
 /** One field walk mark: lanes and bounce shots are arrows, breakouts are smooth paths. */
 // Memo'd: drawing a new mark or dragging one point doesn't redraw all the others.
-const MarkShape = memo(function MarkShape({ m, cones, bounce, selected, editable, onSelect: selectId, onMove: moveId }: { m: Mark; cones: boolean; bounce: number; selected: boolean; editable: boolean; onSelect: (id: string) => void; onMove: (id: string, pts: number[], final: boolean) => void }) {
+const MarkShape = memo(function MarkShape({ m, cones, bounce, wind, selected, editable, onSelect: selectId, onMove: moveId }: { m: Mark; cones: boolean; bounce: number; wind: MatchWind | null; selected: boolean; editable: boolean; onSelect: (id: string) => void; onMove: (id: string, pts: number[], final: boolean) => void }) {
   const onSelect = () => selectId(m.id);
   const onMove = (pts: number[], final: boolean) => moveId(m.id, pts, final);
   const info = layerInfo(m.layer);
@@ -1204,6 +1211,18 @@ const MarkShape = memo(function MarkShape({ m, cones, bounce, selected, editable
   const flight = m.layer === 'lane' && n === 4 ? (() => { const h = markHeights(m); return laneFlight(Math.hypot(p[2] - p[0], p[3] - p[1]), h[0], h[1]); })() : null;
   const slow = flight ? slowAt(flight, bounce) : null;
   const lane2d = flight ? laneShape2d(p, flight.spread.side, slow) : null;
+  // Match weather on: where the paint really goes in that wind, from the same aim (blue, Weather card's wind color).
+  const windy = flight && wind ? (() => {
+    const h = markHeights(m);
+    const path = windLane(Math.hypot(p[2] - p[0], p[3] - p[1]), h[0], h[1], laneAz(p[0], p[1], p[2], p[3]), wind);
+    if (!path) return null;
+    const dx = p[2] - p[0], dy = p[3] - p[1], len = Math.hypot(dx, dy) || 1;
+    const rx = -dy / len, ry = dx / len; // shooter's right on the 2D field
+    const pts: number[] = [];
+    for (const q of path) pts.push(p[0] + dx * q.f + rx * q.side, p[1] + dy * q.f + ry * q.side);
+    const end = path[path.length - 1].side;
+    return { pts, end, x: pts[pts.length - 2], y: pts[pts.length - 1] };
+  })() : null;
   if (m.layer === 'lane' && n === 4 && !cones) {
     const dx = p[2] - p[0], dy = p[3] - p[1];
     const len = Math.hypot(dx, dy) || 1;
@@ -1282,6 +1301,14 @@ const MarkShape = memo(function MarkShape({ m, cones, bounce, selected, editable
       <Circle x={p[0]} y={p[1]} radius={0.9} fill={info.color} stroke="#00000080" strokeWidth={0.15} listening={false} />
       {m.layer === 'bounce' && n > 4 && <Circle x={p[2]} y={p[3]} radius={0.7} fill="#ffffff" stroke={info.color} strokeWidth={0.3} listening={false} />}
       {m.name && <CenteredText text={m.name} x={p[0]} y={p[1] - 3.4} size={2.2} color={info.color} bold shadow />}
+      {windy && (
+        <>
+          <Line points={windy.pts} stroke="#00000055" strokeWidth={0.75} lineCap="round" lineJoin="round" listening={false} perfectDrawEnabled={false} />
+          <Line points={windy.pts} stroke={WIND_COLOR} strokeWidth={0.5} lineCap="round" lineJoin="round" listening={false} perfectDrawEnabled={false} />
+          <Circle x={windy.x} y={windy.y} radius={0.9} fill={WIND_COLOR} stroke="#ffffff" strokeWidth={0.2} listening={false} />
+          <CenteredText text={windNote(windy.end)} x={Math.min(FIELD_LENGTH - 9, Math.max(9, windy.x))} y={windy.y - 3} size={1.8} color={WIND_COLOR} bold outline />
+        </>
+      )}
       {flight && slow !== null && <CenteredText text={slowText(flight.fps)} x={Math.min(FIELD_LENGTH - 11, Math.max(11, p[2]))} y={p[3] + 2} size={1.8} color={SLOW_NOTE} bold outline />}
       {/* Selected: drag any point to move it. */}
       {editable &&

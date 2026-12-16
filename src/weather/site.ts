@@ -20,5 +20,8 @@ export function cleanSite(v: unknown): FieldSite | undefined {
   }
   if (typeof v.north === 'number' && Number.isFinite(v.north)) out.north = ((v.north % 360) + 360) % 360;
   if (typeof v.on === 'string' && v.on) out.on = v.on.slice(0, 200);
+  const a = v.air;
+  if (isObj(a) && num(a.tempF, 200) && num(a.rh, 1) && num(a.elevFt, 30000) && num(a.windMph, 200) && num(a.windFrom, 360))
+    out.air = { tempF: a.tempF, rh: Math.abs(a.rh), elevFt: a.elevFt, windMph: Math.abs(a.windMph), windFrom: a.windFrom };
   return Object.keys(out).length ? out : undefined;
 }

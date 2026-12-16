@@ -1,6 +1,7 @@
 // Shared by the 2D and 3D field walks: the lane options (simple line or 3D cone) and the break/bounce heat map.
 import { BOUNCE_CHOICES, BOUNCE_FPS, LANE_FPS, MAX_LANE, arriveFps, bounceDistance } from '../physics/lanes.ts';
-import type { Mark, Settings } from './types.ts';
+import type { FieldSite, Mark, Settings } from './types.ts';
+import { matchWind, type MatchWind } from '../weather/windLane.ts';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types.ts';
 
 export interface LaneLook {
@@ -10,8 +11,12 @@ export interface LaneLook {
   heat: boolean;
   /** Paint might bounce under this speed: 100, or 130 / 160 for bouncier paint (Goldy). */
   bounce: number;
+  /** The field's match wind, while a match's weather is on: lanes also show where the paint really goes. */
+  wind: MatchWind | null;
 }
-export const laneLook = (s: Settings): LaneLook => ({ cones: !!s.lanes?.cones, heat: !!s.lanes?.heat, bounce: s.lanes?.bounce ?? BOUNCE_FPS });
+export const laneLook = (s: Settings, site?: FieldSite): LaneLook => ({ cones: !!s.lanes?.cones, heat: !!s.lanes?.heat, bounce: s.lanes?.bounce ?? BOUNCE_FPS, wind: matchWind(site) });
+/** Blue, like the wind arrow in the Weather card. */
+export const WIND_COLOR = '#1d6fd8';
 /** The next choice for "paint bounces under", for the tile that steps through them. */
 export const nextBounce = (fps: number) => BOUNCE_CHOICES[(BOUNCE_CHOICES.indexOf(fps as (typeof BOUNCE_CHOICES)[number]) + 1) % BOUNCE_CHOICES.length];
 
