@@ -1,0 +1,33 @@
+# What changed since v1 (copy-ready, v5.3, Dec 12, 2026)
+
+```
+Paintball physics review package v5.3 (64 slides). Full log: CHANGES-since-v1.md (C1-C49).
+v2 C1-C7: bad-day/perfect-day ending, structure A-H, talking notes.
+v3 C8-C16: model3 (Cd fit to chrono, dry air), three reference balls (green/white/red), audit F1-F30 fixes.
+v4 C17-C20: high lobs, lead the runner, chrono swing, weather, balls in the air; J volume 235 cu ft.
+v4.1 C21: 2D snake slides at one 5 ft shooting height (5.6 / 9.7 / 12.9 ft).
+v5:
+- C22-C29 Goldy's full review: cover at 300 fps; flight time as true-scale legs + dials; level shot lands 117 ft; air section one variable per slide (temp, elevation, humidity, head/tail wind, side wind, 10% more drag, weather, hot-day twist); movement (1 mm tip, barrel tilt, target heights); chrono adds time in the air; "inches" spelled out; methods, cheat sheet, and bad day as infographics.
+- C30 Elevation: sea level, 1,000 ft, Salt Lake City 4,226 ft (+16.2 in at 150 ft), Denver 5,280 ft (+19.5 in).
+- C31 Rate of fire 10 / 10.5 / 15.4 bps: gaps 100 / 95 / 65 ms; space gap shrinks in flight (10 bps: 29 ft at the barrel, 9.9 ft at 150 ft); sprinters 30/25/20 ft/s at 100 ft: chance through 46/43/16%, 37/34/3%, 24/20/0%; never through above 18.4 / 15.9 / 13.2 bps.
+- C32 Paint size .680 -> .690 = +4.5% weight; checker summary compared (match).
+- C33 Same at 150 ft (never through above 17.0 / 14.8 / 12.4 bps) and off the break (every lane full before a runner arrives).
+- C34 "Things that surprised us" slide.
+- C35 Checker bundles A+B: 288 rows recomputed, all match; stall guard for steep headwind lobs.
+- C36 Blooper on the high-lob slide: a near-vertical lob into a 10 mph headwind lands 78 ft behind the shooter.
+- C37 Drag-fit fix: fit now ends exactly at 50 ft. Cd 0.497466 -> 0.497503 (+0.007%). No slide number changes; CSVs change in the last decimals. Checker rows now agree within 0.003 inch.
+- C38 Error limit: 0.02 inch at 50 ft and beyond (methods slide). All 288 compared shots pass.
+v5.1:
+- C39 Fun page "Can you shoot yourself?": 1 inch target at the barrel tip. Calm 290 fps straight up (0.004 deg east for Earth's spin); 5 mph: 5.1 deg into the wind; 10 mph Denver 280 fps: 9.2 deg. Infinite combos, ~1 deg per mph; window 0.01 deg; +0.1 mph = 10 in miss. Coriolis (3D model, drag): 0.36 in west in Seattle 47.6 N, 0.54 at the equator. Back down at 65 fps after 7.3 s.
+- C40 Fun page: we missed our own 0.02 in limit by 0.09 in (C37 bug).
+- C41 Last slide: three rough manim animations (legs, lane closes sooner, ball that never arrives).
+- C42 Discoveries: 9th card, the Earth's spin moves the paint.
+- C43 Animation A in real time (0.93 s for 150 ft, 60 fps).
+v5.2:
+- C44 Checker F36: target-height slide says time in the air is "0.93 to 0.94 s" at 150 ft (was "0.94 s either way").
+- C45 Checker F35 (Goldy confirmed): "X% as fast" = X% as fast at every moment. Off the break, 5 yd out: 21.2 / 20.1 / 19.0 ft/s; chance through at 10.5 bps: 50 ft lane 28 / 24 / 20% (were 28 / 20 / 11%), 100 ft 24 / 21 / 16%, 150 ft 19 / 16 / 12%. 10 yd+ rows unchanged.
+- C46 Joules next to ft-lb on both impact slides: 11.7 / 5.7 / 4.0 / 2.8 / 1.9 / 1.4 J (3 g 290 fps, barrel to 150 ft); three balls at the barrel 16.7 / 11.3 / 8.5 J.
+v5.3:
+- C47 Two barrel slides after "The ball and the barrel": 0 to 290 fps in 8 ms (3 g, 14 in, even push: 7.4 lb, 1,120 g; 145 fps at 4 ms / 3.5 in; 8.6 ft-lb at the tip), and heavier paint needs a harder push (290 fps: 7.4 / 8.0 / 8.6 / 9.3 / 9.9 lb for 3 to 4 g; same push after a paint switch: 290 / 279 / 268 / 259 / 251 fps, worst case). Data 18 and 19.
+- C48-C49 Barrel animation: 0.2 s per millisecond, short pause, loops (the picture shows its last frame).
+```
