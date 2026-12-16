@@ -136,6 +136,18 @@ export interface Layout {
   air?: number;
   /** A photo under the field in Build, for tracing a layout from a picture. */
   backdrop?: Backdrop;
+  /** Where the field is and which way it lies, for the real sun, wind, and weather (list build A3). */
+  site?: FieldSite;
+}
+
+/** The field's real spot on Earth and its angle, and the match whose weather is on. */
+export interface FieldSite {
+  /** Town or venue, as found (or "Here" from the iPad's location). */
+  place?: { name: string; lat: number; lon: number; tz: string };
+  /** The field direction (same angle as the sun's "az") that points to true north. Unset = not pointed yet. */
+  north?: number;
+  /** Weather on for this match (its key) or picked time ("YYYY-MM-DDTHH:MM"). Unset = off. */
+  on?: string;
 }
 
 /** A field photo placed under the layout. The picture itself is stored apart (photo:<id>). */
