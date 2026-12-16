@@ -1,4 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import EyeButton, { EyeClosed, useHidden } from '../components/EyeButton';
+import { teamKey } from '../track/teams';
+import { hiddenCount, visible } from '../lib/hidden';
 import HomeButton from '../components/HomeButton';
 import PageTools from '../components/PageTools';
 import { Confirm } from '../components/Sheet';
@@ -186,9 +189,14 @@ export default function LibraryHome({ bunkers, onBunkers, onRules, onTeamPage }:
 
 // ---- Teams --------------------------------------------------------------------------------------
 
+/** The same key team pages and Stats use, so a team hidden here is hidden in Stats too. */
+const hideKey = (t: LibraryTeam) => teamKey({ name: t.name, lib: t.id });
+
 function TeamList({ teams, tours, events, onOpen, onAdd }: { teams: LibraryTeam[]; tours: Tournament[]; events: DodgyEvent[]; onOpen: (t: LibraryTeam) => void; onAdd: (division: string) => void }) {
   const [q, setQ] = useState('');
   const [div, setDiv] = useState(DIVISIONS[0].id);
+  const [picking, setPicking] = useState(false);
+  const { hidden, toggle } = useHidden('teams');
   // Our last game against each team, newest tournament first.
   const lastVsUs = useMemo(() => {
     const m = new Map<string, string>();
@@ -208,17 +216,22 @@ function TeamList({ teams, tours, events, onOpen, onAdd }: { teams: LibraryTeam[
   }, [tours]);
   const eventsOf = (t: LibraryTeam) => events.filter((e) => e.entries?.some((x) => x.teamId === t.id)).length;
   const hit = (name: string, pbl?: string) => name.toLowerCase().includes(q.toLowerCase()) || pblMatch(pbl, q);
-  const shown = teams.filter((t) => divisionOf(t) === div).filter((t) => !q.trim() || hit(t.name, t.pbl) || t.players.some((p) => hit(p.name, p.pbl)));
+  const inDiv = teams.filter((t) => divisionOf(t) === div);
+  const found = inDiv.filter((t) => !q.trim() || hit(t.name, t.pbl) || t.players.some((p) => hit(p.name, p.pbl)));
+  const shown = visible(found, hideKey, hidden, picking, !!q.trim());
+  const nHidden = hiddenCount(inDiv, hideKey, hidden);
   return (
     <div className="lib-panel">
       <div className="row gap">
         <input className="text-input" placeholder="Search teams, players, or PBLeagues numbers" value={q} onChange={(e) => setQ(e.target.value)} />
+        <EyeButton picking={picking} count={nHidden} onClick={() => setPicking(!picking)} />
         <button className="btn primary" onClick={() => onAdd(div)}>+ Add team</button>
       </div>
+      {picking && <p className="muted small eye-hint">Tap teams to hide them on this device. Tap again to bring one back. Nothing is deleted.</p>}
       <div className="lib-divs" role="tablist" aria-label="Division">
         {DIVISIONS.map((d) => (
           <button key={d.id} role="tab" aria-selected={div === d.id} className={'chip' + (div === d.id ? ' on' : '')} onClick={() => setDiv(d.id)}>
-            {d.short} <b>{teams.filter((t) => divisionOf(t) === d.id).length}</b>
+            {d.short} <b>{teams.filter((t) => divisionOf(t) === d.id && (picking || !hidden.has(hideKey(t)))).length}</b>
           </button>
         ))}
       </div>
@@ -229,8 +242,8 @@ function TeamList({ teams, tours, events, onOpen, onAdd }: { teams: LibraryTeam[
           </thead>
           <tbody>
             {shown.map((t) => (
-              <tr key={t.id} onClick={() => onOpen(t)} className="lib-row">
-                <td><TeamBadge name={t.name} size={36} /></td>
+              <tr key={t.id} onClick={() => (picking ? toggle(hideKey(t)) : onOpen(t))} className={'lib-row' + (hidden.has(hideKey(t)) ? ' is-hidden' : '')}>
+                <td>{hidden.has(hideKey(t)) ? <span className="eye-mark" title="Hidden on this device"><EyeClosed /></span> : <TeamBadge name={t.name} size={36} />}</td>
                 <td><b>{t.ours ? '★ ' : ''}{t.name}</b>{(t.ours || t.pbl) && <div className="muted small">{[t.ours && 'Our team', t.pbl && `PBLeagues ${t.pbl}`].filter(Boolean).join(' · ')}</div>}</td>
                 <td>{t.players.length ? `${t.players.length} players` : <span className="muted">Not pasted in yet</span>}</td>
                 <td>{eventsOf(t)}</td>
@@ -240,7 +253,7 @@ function TeamList({ teams, tours, events, onOpen, onAdd }: { teams: LibraryTeam[
           </tbody>
         </table>
       </div>
-      <p className="muted small">{div === DIVISIONS[0].id ? 'A Pro roster change here reaches every open event. Closed events keep the roster they were played with.' : 'Teams from World Cup 2026. PBLeagues only shows these rosters when you’re signed in: open a team and tap Paste from PBLeagues.'}</p>
+      <p className="muted small">{nHidden > 0 && !picking ? `${nHidden} hidden on this device (tap the glowing eye to see them). ` : ''}{div === DIVISIONS[0].id ? 'A Pro roster change here reaches every open event. Closed events keep the roster they were played with.' : 'Teams from World Cup 2026. PBLeagues only shows these rosters when you’re signed in: open a team and tap Paste from PBLeagues.'}</p>
     </div>
   );
 }
