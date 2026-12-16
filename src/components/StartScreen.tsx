@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { liveEvent } from '../events/store';
+import { listEvents, liveEvent, loadEvent } from '../events/store';
+import { CURRENT_EVENT, leadEvent } from '../events/pick';
 import type { DodgyEvent } from '../events/types';
 import { formatDates } from '../lib/marks';
 import FieldThumb from '../sandbox/FieldThumb';
@@ -8,8 +9,8 @@ import { GuideButton, useGuidePage } from './Guide';
 /**
  * Home (Goldy's picks, Dec 15: the menu of four "H", drawn as "Lodge by day" Q). Two states:
  * - During a tournament (an event is Live): that event's layout, with Plan, Scout, and Review.
- * - Normal days: no specific layout, just one big Fields door (Goldy, Dec 15: "give me FIELD and that's it");
- *   the layouts, their options, and New layout are inside Fields.
+ * - Normal days: laid out like the tournament view, but a big Fields button takes the layout's place (Goldy, Dec 15:
+ *   "Like R"); the layouts, their options, and New layout are inside Fields. Plan opens the event being set up.
  * Library and Rules are in the menu; the ? guide sits top right. The colors are fixed (warm paper, walnut, forest green) whatever the theme,
  * with a few faint woodsy touches: wood grain menu, topo lines, stitched cards, and a pine ridge.
  */
@@ -44,10 +45,16 @@ export interface StartProps {
 export default function StartScreen(p: StartProps) {
   useGuidePage('home');
   const [live, setLive] = useState<DodgyEvent | null | undefined>(undefined);
+  /** Normal days: the event Plan opens (the one picked last, else the newest being set up). */
+  const [next, setNext] = useState<DodgyEvent | null>(null);
   useEffect(() => {
     void liveEvent()
       .catch(() => undefined)
       .then((e) => setLive(e ?? null));
+    void (async () => {
+      const lead = leadEvent(await listEvents(), localStorage.getItem(CURRENT_EVENT));
+      if (lead && lead.status !== 'closed') setNext((await loadEvent(lead.id)) ?? null);
+    })().catch(() => {});
   }, []);
   if (live === undefined) return <div className="start" />;
   const door = (k: 'plan' | 'scout' | 'review', tint: string, title: string, sub: string, go: () => void) => (
@@ -95,6 +102,11 @@ export default function StartScreen(p: StartProps) {
               <b>Fields</b>
               <span>Build a layout, or pick one to walk around on</span>
             </button>
+            <div className="start-doors">
+              {door('plan', 'sage', 'Plan', next ? 'For ' + next.name : 'Breakouts and lanes', () => (next?.layoutIds[0] ? p.onPlan(next.layoutIds[0]) : p.onEvents()))}
+              {door('scout', 'walnut', 'Scout', 'Track a game', p.onScout)}
+              {door('review', 'plum', 'Review', 'Games and stats', p.onReview)}
+            </div>
           </>
         )}
       </div>

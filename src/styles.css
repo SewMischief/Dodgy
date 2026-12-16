@@ -1626,11 +1626,11 @@ html.phone .start-door > span:last-child { font-size: 12px; }
 html.phone .start-door-icon svg { width: 26px; height: 26px; }
 .start-guide { position: absolute; top: calc(var(--safe-top) + 14px); right: 16px; z-index: 1; }
 .start-title { padding-right: 56px; }
-.start-fields { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 340px; padding: 32px; color: var(--lday-text); font: inherit; cursor: pointer; transition: transform 120ms ease-out; }
+.start-fields { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 280px; padding: 32px; color: var(--lday-text); font: inherit; cursor: pointer; transition: transform 120ms ease-out; }
 .start-fields:active { transform: scale(0.99); }
 .start-fields-icon { color: var(--lday-green); }
 .start-fields-icon svg { width: 72px; height: 72px; stroke-width: 1.4; }
 .start-fields b { font: 600 40px Georgia, 'Iowan Old Style', Palatino, serif; }
 .start-fields > span:last-child { color: var(--lday-muted); font-size: 16px; }
-html.phone .start-fields { min-height: 260px; }
+html.phone .start-fields { min-height: 220px; }
 html.phone .start-fields b { font-size: 32px; }
