@@ -1,0 +1,38 @@
+// Refresh site (Goldy, Dec 15): get the newest Dodgy right now. It drops the saved offline copy of the app's files
+// (service worker and its caches) and reloads on Home. Saved layouts, events, rosters, and settings live in the
+// device's database and local storage, which this never touches.
+
+import { PLACE_KEY } from '../shell/place.ts';
+
+type Deps = {
+  online: () => boolean;
+  /** Can the site be reached right now? (So the offline copy is never dropped while there's no internet.) */
+  reachable: () => Promise<boolean>;
+  unregister: () => Promise<unknown>;
+  clearCaches: () => Promise<unknown>;
+  goHome: () => void;
+  reload: () => void;
+};
+
+export type RefreshResult = 'reloading' | 'offline';
+
+export async function refreshSite(d: Deps = browser()): Promise<RefreshResult> {
+  if (!d.online() || !(await d.reachable().catch(() => false))) return 'offline';
+  await d.unregister().catch(() => {});
+  await d.clearCaches().catch(() => {});
+  d.goHome();
+  d.reload();
+  return 'reloading';
+}
+
+function browser(): Deps {
+  return {
+    online: () => navigator.onLine,
+    reachable: async () => (await fetch('./index.html', { cache: 'no-store' })).ok,
+    unregister: async () => Promise.all(((await navigator.serviceWorker?.getRegistrations()) ?? []).map((r) => r.unregister())),
+    clearCaches: async () => ('caches' in window ? Promise.all((await caches.keys()).map((k) => caches.delete(k))) : []),
+    // A reload reopens the saved place (src/shell/place.ts), so save Home as the place first.
+    goHome: () => localStorage.setItem(PLACE_KEY, JSON.stringify({ name: 'start' })),
+    reload: () => location.reload(),
+  };
+}
