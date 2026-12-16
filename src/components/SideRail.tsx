@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import FloatCard from './FloatCard';
 import { ThemePop } from './PageTools';
+import { APP_VERSION } from '../lib/version';
 
 /**
  * The side bar (Clear layout, Goldy Dec 11): every section in one fixed column on the left of every page,
@@ -21,7 +22,8 @@ const ic = (d: ReactNode) => (
 );
 /** The places the menu shows (Prep, Live, and Review open from Home). */
 type Shown = 'start' | 'sandbox' | 'library' | 'rules' | 'profile';
-const ICON: Record<Shown | 'more' | 'theme' | 'fold' | 'pin', ReactNode> = {
+const ICON: Record<Shown | 'more' | 'theme' | 'fold' | 'pin' | 'refresh', ReactNode> = {
+  refresh: ic(<><path d="M20 11a8 8 0 0 0-14.6-4.5M4 13a8 8 0 0 0 14.6 4.5" /><path d="M5 3v4h4M19 21v-4h-4" /></>),
   start: ic(<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />),
   library: ic(<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.5-3.5 1z" />),
   sandbox: ic(<><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" /><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" /></>),
@@ -55,6 +57,23 @@ const readFolded = () => {
 };
 
 export default function SideRail({ current, onGo }: { current: RailKey; onGo: (k: RailKey) => void }) {
+  // Refresh site (Goldy, Dec 15): the newest Dodgy right now, back on Home; saved data stays.
+  const [refresh, setRefresh] = useState<'idle' | 'busy' | 'offline'>('idle');
+  const doRefresh = () => {
+    setRefresh('busy');
+    void import('../lib/refresh').then((r) => r.refreshSite()).then((res) => {
+      if (res === 'offline') {
+        setRefresh('offline');
+        window.setTimeout(() => setRefresh('idle'), 3000);
+      }
+    });
+  };
+  const refreshBtn = (extra = '') => (
+    <button className={'rail-item' + extra} onClick={doRefresh} disabled={refresh === 'busy'} title={'Get the newest Dodgy (this one is ' + APP_VERSION + ')'}>
+      {ICON.refresh}
+      <span>{refresh === 'offline' ? 'No internet' : refresh === 'busy' ? 'Refreshing' : 'Refresh site'}</span>
+    </button>
+  );
   const [pop, setPop] = useState<'theme' | 'more' | null>(null);
   // Folded (Goldy's pick "B", Dec 11): the side bar / phone tab bar becomes a small "Menu" chip you can drag anywhere.
   const [folded, setFoldedState] = useState(readFolded);
@@ -121,6 +140,7 @@ export default function SideRail({ current, onGo }: { current: RailKey; onGo: (k
           <div className="menu-grid" role="menu">
             {MAIN.map(([k, label]) => go(k, label))}
             {go('profile', 'Profile')}
+            {refreshBtn()}
             <button className="rail-item" onClick={() => { setMenuOpen(false); setPop('theme'); }}>
               {ICON.theme}
               <span>Theme</span>
@@ -143,6 +163,7 @@ export default function SideRail({ current, onGo }: { current: RailKey; onGo: (k
       </button>
       {MAIN.map(([k, label]) => item(k, label))}
       <span className="rail-gap" />
+      {refreshBtn(' wide-only')}
       <button className={'rail-item wide-only' + (pop === 'theme' ? ' open' : '')} onClick={() => setPop(pop === 'theme' ? null : 'theme')} aria-expanded={pop === 'theme'}>
         {ICON.theme}
         <span>Theme</span>
@@ -163,6 +184,7 @@ export default function SideRail({ current, onGo }: { current: RailKey; onGo: (k
           <div className="pop-backdrop" onPointerDown={() => setPop(null)} />
           <div className="rail-more" role="menu">
             {item('profile', 'Profile')}
+            {refreshBtn()}
             <button className="rail-item" onClick={() => setPop('theme')}>
               {ICON.theme}
               <span>Theme</span>
