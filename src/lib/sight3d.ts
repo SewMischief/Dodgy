@@ -109,7 +109,7 @@ export function makeSight3d(scene: THREE.Scene): Sight3d {
   /**
    * One opp's beam: a fan of rays across their view width, each running level to the first bunker as tall as
    * their eyes (or the net). Up and down it opens as their round view cone does, cut off by the ground; its top follows a
-   * real paintball shot arc, drawn as a white line. It fades out toward its end; its sides are walls,
+   * real paintball shot arc, drawn as a white line. Even strength all the way; its sides are walls,
    * so standing inside it tints the view a little (you're in their sight).
    */
   const BEAM_STEPS = 10;
@@ -139,8 +139,6 @@ export function makeSight3d(scene: THREE.Scene): Sight3d {
       const th = -half + (2 * half * i) / n;
       const a = (w.dir * Math.PI) / 180 + th;
       const reach = beamReach(w, (a * 180) / Math.PI, w.eye, blockers);
-      const phi = Math.acos(Math.min(1, Math.cos(half) / Math.max(1e-6, Math.cos(th))));
-      const t = Math.tan(phi);
       // Arc shapes come from 5 ft distance steps (stretched to fit), so a handful of flights covers every ray
       // and they're kept between changes: turning an opp costs nothing new.
       const path = reach > 1 ? laneFlight(Math.max(5, Math.round(reach / 5) * 5), w.eye, BODY)?.path ?? null : null;
@@ -149,9 +147,10 @@ export function makeSight3d(scene: THREE.Scene): Sight3d {
         const r = (reach * j) / BEAM_STEPS;
         const x = p0.x + Math.cos(a) * r;
         const z = p0.z + Math.sin(a) * r;
-        // Fades out toward its end, like a flashlight beam, so it never walls off the view.
-        const f = alpha * (1 - 0.5 * (j / BEAM_STEPS));
-        const low = Math.max(0.04, w.eye - r * t);
+        // Even all the way out: near or far doesn't change what they see (Goldy).
+        const f = alpha;
+        // They look down freely, so the beam reaches the ground everywhere (near or far doesn't matter).
+        const low = 0.04;
         const high = Math.max(low, arcAt(path, j / BEAM_STEPS));
         pos.push(x, high, z, x, low, z);
         line.push(x, high, z);
@@ -163,7 +162,7 @@ export function makeSight3d(scene: THREE.Scene): Sight3d {
     for (let i = 0; i < n; i++)
       for (let j = 0; j < BEAM_STEPS; j++)
         for (const k of [0, 1]) quad(at(i, j, k), at(i + 1, j, k), at(i + 1, j + 1, k), at(i, j + 1, k));
-    // The two sides (the far end stays open: the beam just fades out there).
+    // The two sides (the far end stays open).
     for (const i of [0, n]) for (let j = 0; j < BEAM_STEPS; j++) quad(at(i, j, 0), at(i, j + 1, 0), at(i, j + 1, 1), at(i, j, 1));
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

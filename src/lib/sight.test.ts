@@ -32,12 +32,13 @@ test('Lying prone, the same short bunker hides much more', () => {
   assert.equal(canSee(w, 0.8, low, 95, 60), false);
 });
 
-test('The cone starts a little in front of the eye, where the ground first comes into view', () => {
-  const o = coneOutline(w, EYE);
-  const mid = o.length / 4; // the middle near point
-  const nx = o[Math.floor(mid / 2) * 2] - w.x;
-  // Straight ahead, a 90° cone held level reaches the ground one eye-height out.
-  assert.ok(Math.abs(nx - EYE) < 0.5, `near edge at ${nx}`);
+test('Near or far makes no difference: an opp sees a player right in front of them and across the field', () => {
+  assert.equal(seenState(w, EYE, [], 22, 60, 5.3), 'seen');
+  assert.equal(seenState(w, EYE, [], 21, 60.2, 2), 'seen');
+  assert.equal(seenState(w, EYE, [], 148, 60, 5.3), 'seen');
+  assert.equal(canSee(w, EYE, [], 21, 60), true);
+  // Still only within their view width: 50° off to the side of a 90° view is out.
+  assert.equal(seenState(w, EYE, [], 30, 60 + Math.tan((50 * Math.PI) / 180) * 10, 5.3), 'hidden');
 });
 
 test('Hidden pieces all wind the same way, so one fill covers them evenly', () => {

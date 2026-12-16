@@ -38,28 +38,18 @@ export function freeColor(list: Opp[]): string {
 }
 
 /**
- * The ground a flashlight held at eye height and pointed level lights up: a circular cone, so on the ground
- * it starts a little way out in front and opens to the full width further away. Returns a closed outline
- * (x, y pairs) in field feet.
+ * The ground inside their view: a wedge from their feet, as wide as their view width. Near or far doesn't
+ * matter (Goldy: "if they can see you, they can see you"), only the side-to-side angle and the bunkers.
+ * Returns a closed outline (x, y pairs) in field feet. `_eye` is kept for callers; the wedge doesn't use it.
  */
-export function coneOutline(w: Pick<Opp, 'x' | 'y' | 'dir' | 'width'>, eye: number, range = SIGHT_RANGE, steps = 24): number[] {
+export function coneOutline(w: Pick<Opp, 'x' | 'y' | 'dir' | 'width'>, _eye: number, range = SIGHT_RANGE, steps = 24): number[] {
   const half = ((Math.min(w.width, 170) / 2) * Math.PI) / 180;
   const dir = (w.dir * Math.PI) / 180;
-  const ch = Math.cos(half);
-  const near: number[] = [];
-  const far: number[] = [];
+  const out = [w.x, w.y];
   for (let i = 0; i <= steps; i++) {
-    const th = -half + (2 * half * i) / steps;
-    const c = Math.cos(th);
-    // Ground at sideways angle th and distance d is in the cone when d·cos(th) / √(d² + eye²) ≥ cos(half).
-    const gap = c * c - ch * ch;
-    const d = gap <= 1e-6 ? range : Math.min(range, (eye * ch) / Math.sqrt(gap));
-    const a = dir + th;
-    near.push(w.x + Math.cos(a) * d, w.y + Math.sin(a) * d);
-    far.push(w.x + Math.cos(a) * range, w.y + Math.sin(a) * range);
+    const a = dir - half + (2 * half * i) / steps;
+    out.push(w.x + Math.cos(a) * range, w.y + Math.sin(a) * range);
   }
-  const out = [...near];
-  for (let i = far.length - 2; i >= 0; i -= 2) out.push(far[i], far[i + 1]);
   return out;
 }
 
@@ -216,19 +206,19 @@ export function beamReach(at: { x: number; y: number }, dirDeg: number, eye: num
 // ---- Can they see you? ----
 
 /**
- * True when an opp sees the spot (px, py) at height ph (feet): it's inside their round view cone, and the
- * straight line from their eyes to it passes over every bunker on the way (a paintball's line, so if they
- * see it they can shoot at it).
+ * True when an opp sees the spot (px, py) at height ph (feet): it's within their view width side to side (they
+ * look up and down freely, so near or far doesn't matter), and the straight line from their eyes to it passes
+ * over every bunker on the way (a paintball's line, so if they see it they can shoot at it).
  */
 export function seesPoint(w: Pick<Opp, 'x' | 'y' | 'dir' | 'width'>, eye: number, blockers: SightBlocker[], px: number, py: number, ph: number): boolean {
   const dx = px - w.x;
   const dy = py - w.y;
   const dz = ph - eye;
-  const len = Math.hypot(dx, dy, dz);
-  if (len < 0.5) return true;
+  const flat = Math.hypot(dx, dy);
+  if (flat < 0.5) return true;
   const a = (w.dir * Math.PI) / 180;
   const half = ((Math.min(w.width, 170) / 2) * Math.PI) / 180;
-  if ((dx * Math.cos(a) + dy * Math.sin(a)) / len < Math.cos(half)) return false;
+  if ((dx * Math.cos(a) + dy * Math.sin(a)) / flat < Math.cos(half) - 1e-9) return false;
   for (const b of blockers) {
     const o = b.outline;
     const n = o.length / 2;
