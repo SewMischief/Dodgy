@@ -34,7 +34,12 @@ async function freshPoint() {
   await page.getByRole('button', { name: '+ New match' }).click();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await page.waitForSelector('.match');
-  for (const col of [0, 1]) for (let i = 0; i < 5; i++) await page.locator('.setup-col').nth(col).locator('.chip').nth(i).click();
+  // Pick-B: tap each team's name and pick 5.
+  for (const side of ['left', 'right']) {
+    await page.locator(`.team-col.${side} .pick-btn`).click();
+    // The 5th pick closes the list by itself.
+    for (let i = 0; i < 5; i++) await page.locator('.pick-panel .pk-row').nth(0).click();
+  }
   await page.getByRole('button', { name: 'Start point' }).click();
   await page.waitForTimeout(800);
   const cdp = await ctx.newCDPSession(page);

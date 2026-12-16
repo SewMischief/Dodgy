@@ -156,3 +156,17 @@ test('the game clock times every beat, so held time is real seconds', () => {
   assert.deepEqual([a1.tPts, a1.secs, a1.secsOf], [5, 150, 200]);
   assert.deepEqual(held(a1), { share: 0.75, by: 'time' });
 });
+
+test('"I don\'t know" blanks never become a player row: the team counts them, the card says not named', () => {
+  // Two different points, each with an unknown "?1" in the snake. They are not the same person, so no "?1" row.
+  const mk = () => ({
+    ...point([ev({ phase: 0, beat: 1, kind: 'move', team: 'A', player: '?1', x: 40, y: 100 }), ev({ phase: 0, beat: 1, kind: 'out', team: 'B', player: 'b1', x: 100, y: 15, by: { team: 'A', player: '?1' } })], 'A', [1, 0, 0]),
+    lineupA: ['a1', '?1'],
+  });
+  const c = bunkerCard(['snake'], spots, [{ match: match([mk(), mk()]), tour }]);
+  assert.equal(c.players.some((r) => r.playerId === '?1'), false);
+  assert.equal(c.players.some((r) => r.playerId === 'a1' && r.kills > 0), false);
+  assert.equal(c.unknown.unnamed, 2);
+  const up = c.teams.find((r) => r.teamId === 'up');
+  assert.ok(up && up.points === 2 && up.kills === 2);
+});

@@ -30,6 +30,8 @@ import { StaffSheet } from './TrackHome';
 import { makeRecognizer, parseVoice, placesFrom, voiceSupported, type VoicePlayer } from './voice';
 import type { TrackScreen } from './screen';
 import { GuideLauncher } from '../components/Guide';
+import PickPanel from './PickPanel';
+import { isUnknown, nameUnknown } from './unknown';
 
 interface Props {
   id: string;
@@ -98,6 +100,9 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const [guide, setGuide] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
   const [pointSheet, setPointSheet] = useState(false);
+  // Pick-B: which team's player picker is open (from its name over the roster), and each team's breakout choice.
+  const [pickOpen, setPickOpen] = useState<TeamKey | null>(null);
+  const [bos, setBos] = useState<Record<TeamKey, string>>({ A: '', B: '' });
   const [note, setNote] = useState<string | null>(null);
   const [staffOpen, setStaffOpen] = useState(false);
   const [wrapRef, baseFit, wrapEl] = useFit();
@@ -143,6 +148,14 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       setCur(end);
     })();
   }, [id]);
+
+  // A new point: the player picker closes and each team's breakout choice is that point's own.
+  const pointId = match?.points[pi]?.id;
+  useEffect(() => {
+    const p = match?.points[pi];
+    setPickOpen(null);
+    setBos({ A: p?.breakoutA ?? '', B: p?.breakoutB ?? '' });
+  }, [pointId]);
 
   // ---- Keep the screen awake while tracking ----
   useEffect(() => {
@@ -275,6 +288,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const { colors, ink: iconInk } = useTeamColors(hc ? TEAM_COLOR_HC : TEAM_COLOR, teamOf('A') ?? undefined, teamOf('B') ?? undefined, hc);
   const playerOf = (k: TeamKey, pid: string): Player | undefined => teamOf(k)?.players.find((p) => p.id === pid);
   const pname = (k: TeamKey, pid: string) => {
+    if (isUnknown(pid)) return 'Unknown player';
     const p = playerOf(k, pid);
     return p ? `#${p.number} ${p.name}`.trim() : 'Unknown';
   };
@@ -841,15 +855,21 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const popPlayer = pop && pop.kind === 'more' ? states.get(pop.key) : undefined;
   const popEvent = pop && (pop.kind === 'out' || pop.kind === 'penalty' || pop.kind === 'event') ? point.events.find((e) => e.id === pop.eventId) : undefined;
 
+  // Each team picks from its own breakouts (no team on a breakout = Seattle Uprising).
+  const breakoutsFor = (k: TeamKey) => breakouts.filter((b) => sameTeam(breakoutTeam(b), teamOf(k)?.name) || (k === ourKey && !b.team));
   // Each team's players stand on the side of the field they started on this point.
   const leftK: TeamKey = point.sideA === 'left' ? 'A' : 'B';
   const teamCol = (k: TeamKey, side: 'left' | 'right') => (
     <aside className={'team-col ' + side}>
-      <div className="team-col-name">
+      {/* Tap the name to pick who is on (Pick-B); it folds back here after Done. */}
+      <button className={'team-col-name pick-btn' + (pickOpen === k ? ' open' : '')} style={{ borderColor: colors[k] }} onClick={() => setPickOpen(pickOpen === k ? null : k)} aria-expanded={pickOpen === k}>
         <span className="team-dot" style={{ background: colors[k] }} />
-        <span className="tc-name">{teamOf(k)?.name ?? 'Team ' + k}</span>
+        <span className="tc-name">
+          {teamOf(k)?.name ?? 'Team ' + k} {pickOpen === k ? '▴' : '▾'}
+        </span>
         <b className="tc-score">{final[k]}</b>
-      </div>
+      </button>
+      {!point.started && lineup(point, k).length === 0 && <p className="pick-hint">Tap the name to pick players</p>}
       {lineup(point, k).map((pid) => {
         const st = states.get(pkey(k, pid));
         const w = watched(point, k, pid, ord(cur.phase, cur.beat));
@@ -860,7 +880,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             onTap={() => select(sel === pkey(k, pid) ? null : pkey(k, pid))}
             onHold={() => toggleWatchFor({ team: k, player: pid })}
           >
-            <span className="pchip" style={{ borderColor: colors[k] }}>
+            <span className={'pchip' + (isUnknown(pid) ? ' unk' : '')} style={isUnknown(pid) ? undefined : { borderColor: colors[k] }}>
               {pnum(k, pid)}
             </span>
             {!prefs.hideNames && <span className="tchip-name">{pshort(k, pid)}</span>}
@@ -979,28 +999,20 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
           </button>
         )}
         {!point.started && (
-          <span className="score head-score" aria-label={`${tA?.name ?? 'Team A'} ${final.A}, ${tB?.name ?? 'Team B'} ${final.B}`}>
-            {final.A} – {final.B}
-          </span>
-        )}
-        {!point.started && (
-          <>
-            <select className="point-select" value={pi} onChange={(e) => setPi(Number(e.target.value))} aria-label="Point">
-              {match.points.map((p, i) => (
-                <option key={p.id} value={i}>
-                  Point {i + 1}
-                </option>
-              ))}
-            </select>
-            <button className="btn icon" onClick={undo} disabled={!past.length} aria-label="Undo">↶</button>
-          </>
+          <select className="point-select" value={pi} onChange={(e) => setPi(Number(e.target.value))} aria-label="Point">
+            {match.points.map((p, i) => (
+              <option key={p.id} value={i}>
+                Point {i + 1}
+              </option>
+            ))}
+          </select>
         )}
         <HoldToTalk where={talkWhere} onSaved={talkSaved} onError={flash} />
         <PageTools page="match" />
       </header>
 
-      <div className={'match-body' + (point.started ? ' tracking' : '')}>
-        {point.started && teamCol(leftK, 'left')}
+      <div className="match-body tracking">
+        {teamCol(leftK, 'left')}
         <div className="field-area">
           <div
             ref={wrapRef}
@@ -1038,35 +1050,53 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
               Fit field
             </button>
           )}
-          {!point.started && (
-            <PointSetup
-              match={match}
-              point={point}
-              pointIndex={pi}
-              tA={tA}
-              tB={tB}
-              colors={colors}
-              breakouts={breakouts}
-              ourKey={ourKey}
-              onLineup={(k, ids) => setPoint((p) => (k === 'A' ? { ...p, lineupA: ids } : { ...p, lineupB: ids }))}
-              onShort={(k, n) => setPoint((p) => (k === 'A' ? { ...p, shortA: n || undefined } : { ...p, shortB: n || undefined }))}
-              onStart={startPoint}
-            />
-          )}
           {listening && <div className="heard">{heard ? `“${heard}”` : 'Say things like “12 out, shot by 4”, “Ollie to snake 1”, “penalty on 7”, “next moment”'}</div>}
           {point.started && !point.done && (
             <div className="gesture-help">Tap a player: select · Drag: move · Hold Shoot and draw from a player: shot · Selected: draw a line for their shot, X for out, star for penalty, tap a bunker to send them · Two fingers on a player: move and shoot · Pinch open field: zoom</div>
           )}
         </div>
-        {point.started && teamCol(other(leftK), 'right')}
+        {teamCol(other(leftK), 'right')}
+        {pickOpen && (
+          <PickPanel
+            k={pickOpen}
+            team={teamOf(pickOpen)}
+            ids={lineup(point, pickOpen)}
+            short={(pickOpen === 'A' ? point.shortA : point.shortB) ?? 0}
+            color={colors[pickOpen]}
+            // The list opens on the far side, so the team's own start box stays in view as icons land there.
+            side={pickOpen === leftK ? 'right' : 'left'}
+            started={!!point.started}
+            breakouts={breakoutsFor(pickOpen)}
+            bo={bos[pickOpen]}
+            onIds={(ids) => setPoint((p) => (pickOpen === 'A' ? { ...p, lineupA: ids } : { ...p, lineupB: ids }))}
+            onShort={(n) => setPoint((p) => (pickOpen === 'A' ? { ...p, shortA: n || undefined } : { ...p, shortB: n || undefined }))}
+            onBo={(id) => setBos((x) => ({ ...x, [pickOpen]: id }))}
+            onName={(blank, pid) => setPoint((p) => nameUnknown(p, pickOpen, blank, pid))}
+            onClose={() => setPickOpen(null)}
+          />
+        )}
 
+        <button className="thumb undo" onClick={undo} disabled={!past.length}>
+          <b>↶</b>
+          Undo
+          {undoLabel && <small>{undoLabel}</small>}
+        </button>
+        {!point.started && (
+          <button
+            className="thumb next start"
+            disabled={!point.lineupA.length || !point.lineupB.length}
+            onClick={() => {
+              setPickOpen(null);
+              startPoint(bos.A || undefined, bos.B || undefined);
+            }}
+          >
+            <b>›</b>
+            Start point
+            <small>{point.lineupA.length && point.lineupB.length ? 'tap' : 'pick players'}</small>
+          </button>
+        )}
         {point.started && (
           <>
-            <button className="thumb undo" onClick={undo} disabled={!past.length}>
-              <b>↶</b>
-              Undo
-              {undoLabel && <small>{undoLabel}</small>}
-            </button>
             <ShootButton
               onChange={(on) => {
                 shootRef.current = on;
@@ -1553,123 +1583,6 @@ function Players({
 }
 
 // ---------------------------------------------------------------------------
-
-function PointSetup({
-  match,
-  point,
-  pointIndex,
-  tA,
-  tB,
-  colors,
-  breakouts,
-  ourKey,
-  onLineup,
-  onShort,
-  onStart,
-}: {
-  match: Match;
-  point: Point;
-  pointIndex: number;
-  tA?: Team;
-  tB?: Team;
-  colors: Record<TeamKey, string>;
-  breakouts: Breakout[];
-  ourKey?: TeamKey;
-  onLineup: (k: TeamKey, ids: string[]) => void;
-  onShort: (k: TeamKey, n: number) => void;
-  onStart: (bA?: string, bB?: string) => void;
-}) {
-  // Each team picks from its own breakouts (no team on a breakout = Seattle Uprising).
-  const [bos, setBos] = useState<Record<TeamKey, string>>({ A: point.breakoutA ?? '', B: point.breakoutB ?? '' });
-  const listFor = (k: TeamKey, t?: Team) => breakouts.filter((b) => sameTeam(breakoutTeam(b), t?.name) || (k === ourKey && !b.team));
-  const side = sideForPoint(match, pointIndex);
-  const col = (k: TeamKey, t?: Team) => {
-    const ids = lineup(point, k);
-    const short = (k === 'A' ? point.shortA : point.shortB) ?? 0;
-    const max = 5 - short;
-    return (
-      <div className="setup-col" key={k}>
-        <h3>
-          <span className="team-dot" style={{ background: colors[k] }} /> {t?.name ?? 'Team ' + k}
-          <span className="muted small"> · starts {(k === 'A' ? side : side === 'left' ? 'right' : 'left') === 'left' ? 'left' : 'right'}</span>
-        </h3>
-        <p className="muted small">
-          Tap {max} players ({ids.length}/{max})
-          {ids.length > 0 && (
-            <button className="link-btn" onClick={() => onLineup(k, [])}>
-              Clear
-            </button>
-          )}
-        </p>
-        <div className="chips">
-          {(t?.players ?? []).map((p) => {
-            const on = ids.includes(p.id);
-            return (
-              <button
-                key={p.id}
-                className={'chip' + (on ? ' on' : '')}
-                style={on ? { background: colors[k], borderColor: colors[k] } : undefined}
-                onClick={() => onLineup(k, on ? ids.filter((x) => x !== p.id) : ids.length < max ? [...ids, p.id] : ids)}
-              >
-                #{p.number} {p.name}
-              </button>
-            );
-          })}
-          {(t?.players.length ?? 0) === 0 && <p className="muted small">No roster for this team yet. Add players in the tournament's Teams tab.</p>}
-        </div>
-        <div className="row gap-s short-row">
-          <span className="muted small">Starting short (penalty)</span>
-          {[0, 1, 2, 3].map((n) => (
-            <button
-              key={n}
-              className={'btn seg small-btn' + (short === n ? ' on' : '')}
-              onClick={() => {
-                onShort(k, n);
-                if (ids.length > 5 - n) onLineup(k, ids.slice(0, 5 - n));
-              }}
-            >
-              {n}
-            </button>
-          ))}
-        </div>
-        {bos[k] && (
-          <p className="small order-hint">
-            Tap players in breakout order: {breakouts.find((b) => b.id === bos[k])?.slots.map((sl, i) => `${i + 1}. ${sl.label}${ids[i] ? ' = ' + (t?.players.find((p) => p.id === ids[i])?.name ?? '') : ''}`).join(' · ')}
-          </p>
-        )}
-        {listFor(k, t).length > 0 && (
-          <div className="row gap-s wrap">
-            <span className="muted small">Breakout</span>
-            <button className={'btn seg small-btn' + (bos[k] === '' ? ' on' : '')} onClick={() => setBos((x) => ({ ...x, [k]: '' }))}>
-              Track live
-            </button>
-            {listFor(k, t).map((b) => (
-              <button key={b.id} className={'btn seg small-btn' + (bos[k] === b.id ? ' on' : '')} onClick={() => setBos((x) => ({ ...x, [k]: b.id }))}>
-                {b.name}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-    );
-  };
-  const ready = point.lineupA.length > 0 && point.lineupB.length > 0;
-  return (
-    <div className="point-setup">
-      <h2>Point {pointIndex + 1}: who is playing?</h2>
-      <div className="setup-cols">
-        {col('A', tA)}
-        {col('B', tB)}
-      </div>
-      <div className="row gap">
-        <span className="spacer muted small">{ready ? '' : 'Pick at least one player for each team.'}</span>
-        <button className="btn primary big" disabled={!ready} onClick={() => onStart(bos.A || undefined, bos.B || undefined)}>
-          Start point
-        </button>
-      </div>
-    </div>
-  );
-}
 
 function OutSheet({
   e,

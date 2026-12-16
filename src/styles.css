@@ -341,7 +341,6 @@ html:not([data-look='standard']) .view3d .btn, html:not([data-look='standard']) 
 }
 html:not([data-look='standard']) .view3d .btn.primary { background: var(--primary-bg); }
 html:not([data-look='standard']) .view3d .btn.seg.on { background: var(--accent-2); }
-html:not([data-look='standard']) .point-setup { background: var(--bg); }
 html:not([data-look='standard']) .eye-thumb { background: var(--accent); }
 html:not([data-look='standard']) .brand h1 { color: var(--accent); }
 

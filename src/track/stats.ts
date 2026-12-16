@@ -1,5 +1,6 @@
 import type { Match, Phase, Point, Side, TeamKey, Tournament, TrackEvent, PenaltyLevel } from './types';
 import { beatList, evOrder, lineup, normX, sortEvents, teamSide } from './logic';
+import { isUnknown } from './unknown';
 
 export interface Filter {
   teamId?: string;
@@ -133,6 +134,8 @@ export function computeStats(list: Ctx[], f: Filter): Stats {
 
         for (const pid of ids) {
           if (f.playerId && f.playerId !== pid) continue;
+          // An "I don't know" blank counts for the team only, never as a player row.
+          if (isUnknown(pid)) continue;
           const r = row(k, pid);
           r.played++;
           if (!seenIn.has(r)) seenIn.set(r, new Set());
@@ -172,6 +175,7 @@ export function computeStats(list: Ctx[], f: Filter): Stats {
         for (const e of evs) {
           if (e.kind !== 'out' || !e.by || e.by.team !== k || !inPhase(e)) continue;
           if (f.playerId && f.playerId !== e.by.player) continue;
+          if (isUnknown(e.by.player)) continue;
           row(k, e.by.player).kills++;
         }
 
