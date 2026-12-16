@@ -846,7 +846,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     <aside className={'team-col ' + side}>
       <div className="team-col-name">
         <span className="team-dot" style={{ background: colors[k] }} />
-        <span>{teamOf(k)?.name ?? 'Team ' + k}</span>
+        <span className="tc-name">{teamOf(k)?.name ?? 'Team ' + k}</span>
+        <b className="tc-score">{final[k]}</b>
       </div>
       {lineup(point, k).map((pid) => {
         const st = states.get(pkey(k, pid));
@@ -964,14 +965,22 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       <header className="topbar match-top">
         <HomeButton />
         <button className="btn" onClick={onBack} aria-label="Back">‹</button>
-        {/* Only the score up top: each team's name sits big over its own roster (Goldy, Dec 15, Time-E). */}
-        <div className="scoreboard" aria-label={`${tA?.name ?? 'Team A'} ${final.A}, ${tB?.name ?? 'Team B'} ${final.B}`}>
-          <span className="team-dot" style={{ background: colors.A }} />
-          <span className="score">
+        {/* The big game clock lives in the header (Goldy, Dec 15, Time-F); each score sits with its team over its roster. */}
+        <ClockStrip clock={match.gameClock} onSet={scrubTo} onRun={(run) => saveClock(runClock(match.gameClock, run, Date.now()))} />
+        {point.started && (
+          <button className="where-pill" onClick={() => setPointSheet(true)}>
+            <span className="wp-long">Point </span>
+            <span className="wp-short">P</span>
+            {pi + 1} · {PHASES[cur.phase]} · moment {cur.beat}
+            {point.done ? ' · done' : ''}
+            {watchNote && <span className="watch-note"> · 👁 {watchNote}</span>} ▾
+          </button>
+        )}
+        {!point.started && (
+          <span className="score head-score" aria-label={`${tA?.name ?? 'Team A'} ${final.A}, ${tB?.name ?? 'Team B'} ${final.B}`}>
             {final.A} – {final.B}
           </span>
-          <span className="team-dot" style={{ background: colors.B }} />
-        </div>
+        )}
         {!point.started && (
           <>
             <select className="point-select" value={pi} onChange={(e) => setPi(Number(e.target.value))} aria-label="Point">
@@ -988,8 +997,6 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
         <button className="btn" onClick={() => setMenu(true)} aria-label="Match menu">⋯</button>
         <PageTools page="match" />
       </header>
-
-      <ClockStrip clock={match.gameClock} onSet={scrubTo} onRun={(run) => saveClock(runClock(match.gameClock, run, Date.now()))} />
 
       <div className={'match-body' + (point.started ? ' tracking' : '')}>
         {point.started && teamCol(leftK, 'left')}
@@ -1024,13 +1031,6 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             </FieldView>
           </div>
 
-          {point.started && (
-            <button className="where-pill" onClick={() => setPointSheet(true)}>
-              Point {pi + 1} · {PHASES[cur.phase]} · moment {cur.beat}
-              {point.done ? ' · done' : ''}
-              {watchNote && <span className="watch-note"> · 👁 {watchNote}</span>} ▾
-            </button>
-          )}
           {point.started && !point.done && bar}
           {view.z !== 1 && (
             <button className="btn fit-btn" onClick={() => setView({ z: 1, px: 0, py: 0 })}>

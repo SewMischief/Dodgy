@@ -1163,8 +1163,6 @@ html[data-focus] .side-rail, html[data-focus] .mode-tabs { display: none; }
 .menu .brand-mark, .menu .sync-btn, .menu .rules-btn, .menu .theme-corner { display: none !important; }
 
 /* Track: a big score in the middle of the top bar, team-colored winner buttons; the gesture tips live in the ? guide. */
-.match .scoreboard { font-size: 19px; gap: 12px; }
-.match .scoreboard .score { font-size: 32px; padding: 0 10px; }
 .match .gesture-help { display: none; }
 /* Stats: underline tabs (no glow box) and filters as round chips. */
 .tabs .tab.on { box-shadow: none !important; border-color: transparent !important; border-bottom-color: var(--accent-2) !important; color: var(--accent-2); }
