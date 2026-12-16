@@ -7,8 +7,9 @@ import './deck.css';
  * offline precache: the slide list loads when this page opens, and each picture only when it scrolls into view.
  */
 
-interface Slide { n: number; id: string; title: string; text: string; notes: string }
-interface Deck { version: string; slides: Slide[]; anims: string[] }
+// clip: this slide is a film in the deck; deck/anim/<id>.mp4 plays it here (loaded only when tapped).
+interface Slide { n: number; id: string; title: string; text: string; notes: string; clip?: boolean }
+interface Deck { version: string; slides: Slide[] }
 
 const BASE = `${import.meta.env.BASE_URL}deck/`;
 // ?v= keeps the offline copy in step with the package: a new version fetches fresh pictures.
@@ -85,11 +86,9 @@ function Viewer({ deck, at, onAt, onClose }: { deck: Deck; at: number; onAt: (i:
       >
         <img key={s.n} src={pic(s.n, 'slides')} alt={s.title} width={1280} height={720} decoding="async" draggable={false} />
       </div>
-      {s.id === 'anim-examples' && deck.anims.length > 0 && (
-        <div className="deck-anims">
-          {deck.anims.map((a) => (
-            <video key={a} src={`${BASE}anim/${a}.mp4`} poster={`${BASE}anim/${a}.webp?v=${ver}`} controls playsInline preload="none" />
-          ))}
+      {s.clip && (
+        <div className="deck-film">
+          <video key={s.id} src={`${BASE}anim/${s.id}.mp4?v=${ver}`} poster={`${BASE}anim/${s.id}.webp?v=${ver}`} controls loop muted playsInline preload="none" aria-label={`${s.title}, film`} />
         </div>
       )}
       <div className="deck-words">

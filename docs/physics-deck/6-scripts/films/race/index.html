@@ -1,0 +1,39 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@600&family=Inter:wght@400;600&display=block">
+<style>html,body{margin:0;background:#0C1A14}canvas{display:block}</style></head><body><canvas id="c"></canvas>
+<script src="lib.js"></script><script>
+// Deck-B (Goldy, Dec 16): ghost race of the three reference balls to 150 ft, split times at each checkpoint, racing-game style.
+const GREEN='#39FF14',WHITE='#F2EEE6',RED='#FF2A2A';
+const BALLS=[['green',GREEN,'Green · best paint, best day'],['white',WHITE,'White · middle'],['red',RED,'Red · worst paint, worst day']];
+const X=d=>150+d*1480/150, LY=[170,320,470], CPS=[50,75,100,125,150];
+const TL=timeline(1.4785); window.DUR=TL.DUR; boot();
+function dAt(T,tt){if(tt>=T[150])return 150;let i=0;while(T[i+1]<=tt)i++;return i+(tt-T[i])/(T[i+1]-T[i])}
+function chip(x,y,s,bg,fg,a){if(a<=0)return;g.globalAlpha=Math.min(1,a);g.font='600 30px Oswald';const w=g.measureText(s).width+24;g.fillStyle=bg;g.beginPath();g.roundRect(x-w/2,y-30,w,42,10);g.fill();g.globalAlpha=1;txt(s,x,y+1,'600 30px Oswald',fg,'center',a)}
+window.render=t=>{
+ g.setTransform(1,0,0,1,0,0);g.fillStyle=INK;g.fillRect(0,0,W,H);if(!D)return;
+ const {tt,mode,alpha,real}=TL.at(t);
+ // track
+ BALLS.forEach((b,i)=>{const y=LY[i];g.fillStyle='rgba(183,200,190,.06)';g.fillRect(X(0),y-46,X(150)-X(0),92);
+  line([[X(0),y-46],[X(150),y-46]],'rgba(183,200,190,.25)',2);line([[X(0),y+46],[X(150),y+46]],'rgba(183,200,190,.25)',2);
+  txt(b[2],X(0),y-58,'600 24px Inter',MIST,'left')});
+ // checkpoints + finish
+ CPS.forEach(d=>{const x=X(d);if(d==150){for(let k=0;k<14;k++)for(let m=0;m<2;m++){g.fillStyle=(k+m)%2?PAPER:INK;g.fillRect(x-8+m*8,LY[0]-46+k*((LY[2]-LY[0]+92)/14),8,(LY[2]-LY[0]+92)/14)}}
+  else line([[x,LY[0]-46],[x,LY[2]+46]],'rgba(108,195,240,.45)',3,[8,8]);
+  txt(d+' ft',x,LY[2]+96,'600 36px Oswald',d==150?PAPER:MIST)});
+ txt('Gun',X(0),LY[2]+96,'600 36px Oswald',MIST);
+ // balls
+ const g0=D.green.T;
+ BALLS.forEach((b,i)=>{const T=D[b[0]].T,y=LY[i],d=dAt(T,tt);
+  // trail
+  g.globalAlpha=alpha;const tr=g.createLinearGradient(X(Math.max(0,d-25)),0,X(d),0);tr.addColorStop(0,'rgba(0,0,0,0)');tr.addColorStop(1,b[1]);g.strokeStyle=tr;g.lineWidth=6;g.lineCap='round';g.beginPath();g.moveTo(X(Math.max(0,d-25)),y);g.lineTo(X(d),y);g.stroke();g.globalAlpha=1;
+  dot(X(d),y,14,b[1],INK,3,alpha);
+  // splits
+  CPS.forEach(cp=>{if(tt>=T[cp]){const a=alpha*Math.min(1,(tt-T[cp])*(real?8:2));const x=X(cp)-(cp==150?60:0);
+   if(i==0)chip(x,y-8,T[cp].toFixed(2),'#17391A',GREEN,a);
+   else chip(x,y-8,'+'+(T[cp]-g0[cp]).toFixed(2),'#3A1B1B',i==1?WHITE:RED,a)}});
+ });
+ const fin=tt>=D.red.T[150];
+ clock(Math.min(tt,D.red.T[150]),mode,true);
+ if(tt>=D.red.T[150]){const a=alpha*Math.min(1,(tt-D.red.T[150])*(real?3:1.5));txt('Red finishes '+(D.red.T[150]-g0[150]).toFixed(2)+' s behind green',W/2+60,52,'600 34px Oswald',RED,'center',a)}
+};
+</script></body></html>

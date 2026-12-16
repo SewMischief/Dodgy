@@ -1,8 +1,8 @@
-# Paintball physics: review package v5.3 (Dec 12, 2026)
+# Paintball physics: review package v5.4 (Dec 16, 2026)
 
-**v5.3** matches the deck as it stands now (64 slides): two barrel slides after "The ball and the barrel" (C47 to C49: the ball's 8 ms in the barrel, animated in the deck, and push by paint weight; data 18 and 19). v5.2 added C44 to C46 (checker F35 and F36, joules on the impact slides). v5.1 added C39 to C43: two fun pages (shoot yourself, with Coriolis; we missed our own error limit), a Coriolis card on "Things that surprised us", and three rough manim animations on the last slide (7-animations/, clip A in real time).
+**v5.4** matches the deck as it stands now (69 slides): eleven looping films (C50 to C53; 7-animations/, one per video slide, named by slide id) and Goldy's Dec 15-16 comments (launch, flight time, arcs, lobs in 3D, barrel film, one snake-beam film, wind joystick, real-curve heights). **v5.3** added two barrel slides after "The ball and the barrel" (C47 to C49: the ball's 8 ms in the barrel, animated in the deck, and push by paint weight; data 18 and 19). v5.2 added C44 to C46 (checker F35 and F36, joules on the impact slides). v5.1 added C39 to C43: two fun pages (shoot yourself, with Coriolis; we missed our own error limit), a Coriolis card on "Things that surprised us", and three rough manim animations on the last slide (7-animations/, clip A in real time).
 
-**v5** follows Goldy's full review of v4.1: the deck grew from 44 to 62 slides (air one variable at a time, movement, rate of fire, paint size, discoveries, blooper), the checker's Dec 12 bundles were compared row by row, and that check found and fixed a small bug in our drag fit. Everything that changed since v1 is in CHANGES-since-v1.md (v2: C1 to C7, v3: C8 to C16, v4: C17 to C20, v4.1: C21, **v5: C22 to C38, v5.1: C39 to C43, v5.2: C44 to C46, v5.3: C47 to C49**). WHAT-CHANGED-v5.3.md is a short copy-ready summary.
+**v5** follows Goldy's full review of v4.1: the deck grew from 44 to 62 slides (air one variable at a time, movement, rate of fire, paint size, discoveries, blooper), the checker's Dec 12 bundles were compared row by row, and that check found and fixed a small bug in our drag fit. Everything that changed since v1 is in CHANGES-since-v1.md (v2: C1 to C7, v3: C8 to C16, v4: C17 to C20, v4.1: C21, **v5: C22 to C38, v5.1: C39 to C43, v5.2: C44 to C46, v5.3: C47 to C49, v5.4: C50 to C53**). WHAT-CHANGED-v5.4.md is a short copy-ready summary.
 
 **Error limit (Goldy, C38): 0.02 inch at every distance of 50 ft or more.** 2-checker-compare/ holds 288 shots recomputed with our model against the checker's independent numbers (target heights, 1 mm tip, shooting heights, 116 grid shots with wind from every clock direction, 40 extended-table rows). After C37, every compared value at 50 ft and beyond agrees within 0.003 inch (aim, hit point, and drift); aim angles match to 0.0001°. The only remaining gaps are humid-air rows (different water-vapor formulas), all under 0.002 inch.
 
@@ -18,8 +18,8 @@ Please check the math, the assumptions, and whether each number on the slides ma
 | 2-checker-compare | NEW: compare7.csv / compare7.json, our model vs the checker's bundle, row by row. |
 | 3-dead-zones | Dead-zone thread's key numbers with inputs, lane numbers, README, 3D snake layout (unchanged since v4.1). |
 | 4-snake-beam | 2D snake beam dead zones, 5 ft shooting height (unchanged since v4.1). |
-| 5-deck-text-and-pictures | Every word on every slide (slide-text.md), talking notes, and a picture of each of the 64 slides. |
-| 7-animations | NEW: the three example clips (mp4, 720p, H.264) with stills, and examples.py (manim Community 0.22, free and open source). |
+| 5-deck-text-and-pictures | Every word on every slide (slide-text.md), talking notes, and a picture of each of the 69 slides. |
+| 7-animations | The eleven slide films (mp4, H.264, 60 fps), named by slide id, each with a still. Made with Lemo-Opuscar (free, open source); film sources in 6-scripts/films/. |
 | 6-scripts | shot-math (model3.py, test_model3.py, every data script), deck-builders (v5 slide builders and pack5.py), dead-zone (see its RUN.md). |
 
 ## The model, in one place

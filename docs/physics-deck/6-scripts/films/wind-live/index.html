@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@600&family=Inter:wght@400;600&display=block">
+<style>html,body{margin:0;background:#0C1A14}canvas{display:block}</style></head><body><canvas id="c"></canvas>
+<script src="lib.js"></script><script>
+// Deck-D (Goldy, Dec 16): a 5 mph crosswind, seen from above. Five shots aimed as if there were no wind; each ball drifts on its real path.
+const X=d=>120+d*1400/150, ROW=[110,210,310,410,510], ZS=2.5; // 2.5 px per inch sideways (3x bigger than downrange)
+const TL=timeline(0.9343); window.DUR=TL.DUR; boot();
+window.render=t=>{
+ g.setTransform(1,0,0,1,0,0);g.fillStyle=INK;g.fillRect(0,0,W,H);if(!D)return;
+ const {tt,mode,alpha,real}=TL.at(t);
+ // wind streaks drift down, always moving (screen time)
+ for(let i=0;i<46;i++){const x=40+((i*397)%1700),ph=((t*0.55+i*0.137)%1);const y=40+ph*560;g.globalAlpha=0.16*Math.sin(ph*Math.PI);line([[x,y],[x,y+38]],COOL,2);g.globalAlpha=1}
+ txt('Wind 5 mph',W-10,600,'600 28px Inter',COOL,'right');line([[W-205,566],[W-205,598]],COOL,3);g.fillStyle=COOL;g.beginPath();g.moveTo(W-215,592);g.lineTo(W-195,592);g.lineTo(W-205,608);g.fill();
+ D.shots.forEach((s,i)=>{const y0=ROW[i]-30;
+  line([[X(0),y0],[X(s.d),y0]],'rgba(183,200,190,.3)',2,[6,10]);
+  // target: spread circle + bullseye
+  const sp=(s.d<=50?6:s.d<=100?6+(s.d-50)/50*6:12+(s.d-100)/50*6);
+  g.globalAlpha=.5;g.beginPath();g.arc(X(s.d),y0,sp*ZS,0,7);g.strokeStyle=MIST;g.lineWidth=2;g.stroke();g.globalAlpha=1;
+  dot(X(s.d),y0,5,MIST);
+  txt(s.d+' ft',X(s.d)+56,y0+10,'600 30px Oswald',MIST,'left');
+  const o=upto(s.pts,tt);g.globalAlpha=alpha;line(o.map(p=>[X(p[1]),y0+p[2]*ZS]),PAINT,4);g.globalAlpha=1;
+  const p=o[o.length-1];dot(X(p[1]),y0+p[2]*ZS,9,PAINT,INK,3,alpha);
+  if(tt>=s.T){const a=alpha*Math.min(1,(tt-s.T)*(real?8:2));txt(Math.round(s.z)+' inches',X(s.d)+56,y0+44,'600 32px Oswald',PAINT,'left',a)}
+ });
+ ROW.forEach(r=>dot(X(0),r-30,8,PAPER));txt('Gun',X(0),ROW[4]+40,'600 28px Oswald',MIST);
+ clock(Math.min(tt,D.shots[4].T),mode,true);
+};
+</script></body></html>
