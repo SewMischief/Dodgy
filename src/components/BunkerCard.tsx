@@ -156,7 +156,7 @@ function HeldNum({ w }: { w: Watched }) {
   const h = held(w);
   if (!h) return <Num big="–" label={`held: not enough watched data (needs ${MIN_SEEN} points from ${MIN_GAMES} games)`} />;
   const big = Math.round(h.share * 100) + '%';
-  return h.by === 'time' ? <Num big={big} label={`of watched time held (${fmtSecs(w.secs)} of ${fmtSecs(w.secsOf)})`} /> : <Num big={big} label={`of watched beats held (${w.wBeats} of ${w.wOf} beats)`} />;
+  return h.by === 'time' ? <Num big={big} label={`of watched time held (${fmtSecs(w.secs)} of ${fmtSecs(w.secsOf)})`} /> : <Num big={big} label={`of watched moments held (${w.wBeats} of ${w.wOf} moments)`} />;
 }
 
 /** A row's held cell before there's enough: what was seen, and why there's no percent yet. */
@@ -167,7 +167,7 @@ function thin(r: UseRow): string {
 
 /** Says up front what the held numbers come from. */
 function watchLine(w: Watched, points: number): string {
-  const timed = w.secsOf > 0 ? `, ${fmtSecs(w.secsOf)} of it timed by a real clock${w.tPts < w.wPts ? ` (${w.tPts} of ${w.wPts} points, so held uses beats)` : ''}` : '';
+  const timed = w.secsOf > 0 ? `, ${fmtSecs(w.secsOf)} of it timed by a real clock${w.tPts < w.wPts ? ` (${w.tPts} of ${w.wPts} points, so held uses moments)` : ''}` : '';
   const left = points - w.wPts;
   return `👁 Held counts only watched time: ${w.wPts} point${w.wPts === 1 ? '' : 's'} with everyone watched${timed}.${left ? ` ${left} not fully watched, so they're left out, not counted as empty.` : ''}`;
 }

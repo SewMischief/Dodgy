@@ -232,7 +232,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     else commit((m) => ({ ...m, watchAll: on || undefined, points: m.points.map((p, i) => (i === pi ? toggleWatch(p, undefined, at) : p)) }));
     const pl = who && playerOf(who.team, who.player);
     const name = !who ? 'everyone' : pl ? `${pl.number ? '#' + pl.number + ' ' : ''}${iconName(pl.name, pl.display)}` : 'this player';
-    flash(on ? `👁 Watching ${name} from this beat` : `Stopped watching ${name} from this beat`);
+    flash(on ? `👁 Watching ${name} from this moment` : `Stopped watching ${name} from this moment`);
   };
   const addEvents = (evs: TrackEvent[]) => setPoint((p) => ({ ...p, events: [...p.events, ...evs] }));
   const patchEvent = (eid: string, patch: Partial<TrackEvent>) => setPoint((p) => ({ ...p, events: p.events.map((e) => (e.id === eid ? { ...e, ...patch } : e)) }));
