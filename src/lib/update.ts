@@ -17,6 +17,14 @@ const tell = () => seen.forEach((f) => f());
 export function startUpdates() {
   apply = registerSW({
     immediate: true,
+    // An app kept open (or resumed from the iPad's app switcher) never reloads, so look for a new version each time
+    // Dodgy comes back on screen, not only at launch.
+    onRegisteredSW(_url, r) {
+      if (!r) return;
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') void r.update().catch(() => {});
+      });
+    },
     onNeedRefresh() {
       waiting = true;
       tell();
