@@ -52,6 +52,7 @@ export const WALK_ICON = {
   dead: svg(<><rect x="4" y="5" width="16" height="14" rx="2" /><path d="M8 19l8-14M4 15l6-10M14 19l6-10" /></>),
   names: svg(<><path d="M4 18l4.5-12L13 18M5.8 14h5.4" /><path d="M15 12.5a2.5 2.5 0 1 1 5 0V18M20 15.5c-3.5-.5-5 .2-5 1.3 0 1.4 2.6 1.6 5-.3" /></>),
   birdseye: svg(<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />),
+  weather: svg(<><path d="M7 17h9a4 4 0 0 0 .5-8 5.5 5.5 0 0 0-10.6 1.6A3.2 3.2 0 0 0 7 17z" /><path d="M4 21h9M15 21h3" /></>),
   sun: svg(<><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5" /></>),
   shadows: svg(<><circle cx="10" cy="10" r="6" /><path d="M14 20c4 0 7-1.3 7-3s-3-3-7-3" /></>),
   minimap: svg(<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M12 5v14" /><path d="M7 14l2-4 2 4z" /></>),
