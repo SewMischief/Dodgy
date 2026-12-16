@@ -47,7 +47,7 @@ export const CORNER_TUCK = 0.25;
  * where Goldy lined up each 3D corner on its dot separately (Dec 15).
  */
 const CORNER_NUDGE: Record<string, Array<[number, number]>> = {
-  'wedge:lying': [[-3 / 12, 0], [0, 0], [0, 0], [0, 0]],
+  'wedge:lying': [[-3 / 12, -1 / 12], [2 / 12, 0], [2 / 12, 0], [-3 / 12, 0]],
 };
 const CORNER_TUCK_BY_ID: Record<string, [number, number]> = { miniwall: [2 / 12, 3 / 12], giantwedge: [4 / 12, 4 / 12], maya: [5 / 12, 5 / 12] };
 /**
