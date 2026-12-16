@@ -1125,8 +1125,6 @@ html[data-focus] { --rail-w: 0px; }
 .mode-tab { flex: none; min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font: 600 15px var(--font, system-ui); cursor: pointer; }
 .mode-tab.on { background: color-mix(in srgb, var(--mode) 14%, transparent); color: var(--text); box-shadow: inset 0 -3px 0 var(--mode); }
 .mode-prep { --mode: #1d6a96; } .mode-live { --mode: #b8860b; } .mode-review { --mode: #2e8b57; }
-.rail-mode.on { background: color-mix(in srgb, var(--mode) 16%, transparent) !important; color: var(--mode) !important; }
-.rail-sep { width: 44px; height: 1px; background: var(--line); margin: 8px 0; flex: none; }
 .storage-meter { display: grid; gap: 6px; margin-top: 10px; }
 .meter { display: block; height: 8px; border-radius: 4px; background: var(--panel-2); overflow: hidden; }
 .meter i { display: block; height: 100%; background: var(--accent-2); }
@@ -1583,3 +1581,56 @@ html.phone .fchip.fchip .btn { padding: 0 10px; }
 .sb-tag.live { background: #b45309; color: #fff; }
 .sb-tag.setup { background: #1d4ed8; color: #fff; }
 .sb-try { width: 100%; }
+
+/* ---------- Home (Goldy's picks Dec 15: menu of four "H", drawn "Lodge by day" Q). Fixed colors whatever the theme:
+   warm paper, walnut text, forest green; faint woodsy touches. Nothing animates. ---------- */
+.app-shell[data-home] {
+  --lday-bg: #f3ede1; --lday-panel: #fbf7ef; --lday-line: #e2d8c6; --lday-text: #2e261d; --lday-muted: #7a6c5a;
+  --lday-green: #3f5a49; --lday-rail: #efe7d8; --lday-on: #e2e9dc;
+}
+.app-shell[data-home] .side-rail {
+  background: var(--lday-rail) repeating-linear-gradient(90deg, transparent 0 7px, #2e261d08 7px 8px, transparent 8px 13px, #2e261d05 13px 14px);
+  border-color: var(--lday-line); color: var(--lday-muted);
+}
+.app-shell[data-home] .side-rail .rail-item { color: var(--lday-muted); }
+.app-shell[data-home] .side-rail .rail-item.on { background: var(--lday-on); color: var(--lday-text); box-shadow: inset 3px 0 0 var(--lday-green); }
+html.phone .app-shell[data-home] .side-rail .rail-item.on { box-shadow: inset 0 3px 0 var(--lday-green); }
+.start { position: relative; height: 100%; overflow-x: hidden; overflow-y: auto; background: var(--lday-bg); color: var(--lday-text); font-family: 'Avenir Next', 'Helvetica Neue', system-ui, sans-serif; }
+.start-topo { position: absolute; right: -40px; top: -30px; width: 420px; height: 300px; fill: none; stroke: var(--lday-green); stroke-width: 1.2; opacity: 0.22; pointer-events: none; }
+.start-ridge { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 70px; fill: var(--lday-green); opacity: 0.16; pointer-events: none; }
+.start-body { position: relative; max-width: 980px; margin: 0 auto; padding: calc(var(--safe-top) + 24px) 30px 90px; display: flex; flex-direction: column; gap: 14px; }
+.start-kicker { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--lday-green); }
+.start-kicker svg { width: 14px; height: 14px; stroke-width: 2; }
+.start-title { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.start-title h1 { margin: 0; font: 600 30px Georgia, 'Iowan Old Style', Palatino, serif; color: var(--lday-text); }
+.start-sub { margin: -10px 0 0; color: var(--lday-muted); }
+.start-link { background: none; border: 0; padding: 8px 0; color: var(--lday-green); font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.start-card { background: var(--lday-panel); border: 1px solid var(--lday-line); border-radius: 10px; outline: 1px dashed #3f5a4955; outline-offset: -6px; }
+.start-big-field { display: flex; justify-content: center; padding: 12px; cursor: pointer; }
+.start-big-field .field-thumb { width: 100%; max-width: 560px; height: auto; aspect-ratio: 150 / 120; border-radius: 6px; }
+.start-layouts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 16px; }
+.start-layout { display: flex; flex-direction: column; gap: 8px; background: none; border: 0; padding: 0; color: var(--lday-text); font: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.start-layout .field-thumb { width: 100%; height: auto; aspect-ratio: 150 / 120; border-radius: 6px; }
+.start-layout b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.start-new-box { width: 100%; aspect-ratio: 150 / 120; border: 1.5px dashed #7a6c5a88; border-radius: 6px; display: grid; place-items: center; color: var(--lday-green); }
+.start-new-box svg { width: 32px; height: 32px; }
+.start-doors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.start-door { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 18px; border: 1px solid var(--lday-line); border-radius: 10px; outline: 1px dashed #3f5a4955; outline-offset: -6px; color: var(--lday-text); font: inherit; text-align: left; cursor: pointer; transition: transform 120ms ease-out; }
+.start-door:active { transform: scale(0.98); }
+.start-door-icon svg { width: 30px; height: 30px; }
+.start-door b { font: 600 22px Georgia, 'Iowan Old Style', Palatino, serif; }
+.start-door > span:last-child { font-size: 14px; color: var(--lday-muted); }
+.start-door.tint-sage { background: #e3ebdd; } .start-door.tint-sage .start-door-icon { color: #3f5a49; }
+.start-door.tint-walnut { background: #f1e4d2; } .start-door.tint-walnut .start-door-icon { color: #8a5a3c; }
+.start-door.tint-plum { background: #ece3e6; } .start-door.tint-plum .start-door-icon { color: #7a4d63; }
+html.phone .start-body { padding: calc(var(--safe-top) + 16px) 16px 80px; gap: 12px; }
+html.phone .start-title h1 { font-size: 25px; }
+html.phone .start-layouts { gap: 10px; padding: 12px; }
+html.phone .start-layout b { font-size: 13px; }
+html.phone .start-doors { gap: 8px; }
+html.phone .start-door { padding: 12px 10px; gap: 4px; }
+html.phone .start-door b { font-size: 18px; }
+html.phone .start-door > span:last-child { font-size: 12px; }
+html.phone .start-door-icon svg { width: 26px; height: 26px; }
+.start-guide { position: absolute; top: calc(var(--safe-top) + 14px); right: 16px; z-index: 1; }
+.start-title { padding-right: 56px; }

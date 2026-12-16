@@ -1,20 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { modeTabs, placeOf, startMode, tabOf, type Screen } from './modes.ts';
-
-test('the mode follows the event on a fresh start', () => {
-  assert.equal(startMode([{ status: 'setup' }, { status: 'live' }]), 'live');
-  assert.equal(startMode([{ status: 'closed' }, { status: 'setup' }]), 'prep');
-  assert.equal(startMode([{ status: 'closed' }]), 'review');
-  assert.equal(startMode([]), 'review');
-});
+import { modeTabs, placeOf, tabOf, type Screen } from './modes.ts';
 
 test('every screen has exactly one home', () => {
   const screens: Screen[] = [
     { name: 'home' }, { name: 'event', id: 'e' }, { name: 'layouts' },
     { name: 'editor', id: 'l' }, { name: 'editor', id: 'l', walk: true }, { name: 'editor', id: 'l', walk: true, review: true },
     { name: 'rosters' }, { name: 'teams' }, { name: 'hometile' }, { name: 'track', title: 'Track' }, { name: 'track', start: { name: 'stats' }, title: 'Stats' },
-    { name: 'archive' }, { name: 'library' }, { name: 'libhome' }, { name: 'sandbox', open: 'last' }, { name: 'rules' }, { name: 'profile' },
+    { name: 'archive' }, { name: 'library' }, { name: 'libhome' }, { name: 'sandbox', open: 'last' }, { name: 'rules' }, { name: 'profile' }, { name: 'start' },
   ];
   for (const s of screens) {
     const place = placeOf(s, false);
@@ -52,4 +45,10 @@ test('Fields step 4: every field opens in Fields; only Live keeps its view of th
   assert.equal(placeOf({ name: 'editor', id: 'l1', walk: true, review: true, live: true }, true), 'live');
   assert.equal(tabOf({ name: 'editor', id: 'l1', walk: true, review: true, live: true }, true), 'now');
   assert.equal(tabOf({ name: 'layouts' }, false), 'events');
+});
+
+test('Home sits outside every mode, so no mode tabs show on it', () => {
+  assert.equal(placeOf({ name: 'start' }, false), 'start');
+  assert.equal(placeOf({ name: 'start' }, true), 'start');
+  assert.equal(tabOf({ name: 'start' }, false), undefined);
 });

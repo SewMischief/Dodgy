@@ -3,9 +3,11 @@
 import type { TrackScreen } from '../track/screen';
 
 export type Mode = 'prep' | 'live' | 'review';
-export type Place = Mode | 'library' | 'sandbox' | 'rules' | 'profile';
+export type Place = Mode | 'start' | 'library' | 'sandbox' | 'rules' | 'profile';
 
 export type Screen =
+  /** Home (Goldy's pick H, Dec 15): the live event's layout during a tournament, Fields on normal days. */
+  | { name: 'start' }
   | { name: 'home' }
   /** Event setup: events, their layouts, and new events (Fields step 4: Plan and Field walk lists are gone). */
   | { name: 'layouts' }
@@ -29,6 +31,8 @@ export const MODE_NAMES: Record<Mode, string> = { prep: 'Prep', live: 'Live', re
 /** Where a screen lives. Home is the Live page while an event is Live, and Prep's event page otherwise. */
 export function placeOf(s: Screen, live: boolean): Place {
   switch (s.name) {
+    case 'start':
+      return 'start';
     case 'home':
       return live ? 'live' : 'prep';
     case 'event':
@@ -110,11 +114,4 @@ export function tabOf(s: Screen, live: boolean): string | undefined {
     default:
       return undefined;
   }
-}
-
-/** Where Dodgy opens on a fresh start: the mode follows the event. */
-export function startMode(events: Array<{ status: string }>): Mode {
-  if (events.some((e) => e.status === 'live')) return 'live';
-  if (events.some((e) => e.status === 'setup')) return 'prep';
-  return 'review';
 }
