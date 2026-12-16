@@ -2,14 +2,14 @@ import { useRef, useState } from 'react';
 import { SPEECH_BPS, pickMime, type GameNote } from './gameNotes';
 import { makeRecognizer } from './voice';
 
-type Where = Pick<GameNote, 'matchId' | 'pointId' | 'phase' | 'beat'>;
+type Where = Pick<GameNote, 'matchId' | 'pointId' | 'phase' | 'beat' | 'who'>;
 
 /**
  * Hold to talk (Plan B step 3a): while held, the mic records a clip (works offline), and Safari's or Chrome's free
  * speech writes the words down when there's signal. Let go and both are saved on the game's timeline. It has its own
  * state, so the tap buttons never wait on it.
  */
-export default function HoldToTalk({ where, onSaved, onError }: { where: () => Where; onSaved: (n: GameNote) => void; onError: (msg: string) => void }) {
+export default function HoldToTalk({ where, onSaved, onError, label = 'Hold to talk' }: { where: () => Where; onSaved: (n: GameNote) => void; onError: (msg: string) => void; label?: string }) {
   const [on, setOn] = useState(false);
   const run = useRef<{ stop: () => void } | null>(null);
 
@@ -108,7 +108,7 @@ export default function HoldToTalk({ where, onSaved, onError }: { where: () => W
   return (
     <button
       className={'btn talk' + (on ? ' on' : '')}
-      aria-label="Hold to talk"
+      aria-label={label}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
         void start();
@@ -118,7 +118,7 @@ export default function HoldToTalk({ where, onSaved, onError }: { where: () => W
       onContextMenu={(e) => e.preventDefault()}
     >
       {on ? '●' : '🎙'}
-      <span className="talk-words">{on ? ' Talking' : ' Hold to talk'}</span>
+      <span className="talk-words">{on ? ' Talking' : ' ' + label}</span>
     </button>
   );
 }

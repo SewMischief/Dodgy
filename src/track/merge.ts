@@ -60,7 +60,7 @@ function align(base: Match, c: Match): Match {
 const outSummary = (evs: TrackEvent[]) => {
   const o = evs.find((e) => e.kind === 'out');
   const phase = ['breakout', 'mid game', 'close-out'];
-  return o ? `Out in ${phase[o.phase]}, beat ${o.beat}` : 'Not marked out';
+  return o ? `Out in ${phase[o.phase]}, moment ${o.beat}` : 'Not marked out';
 };
 
 export function combine(copies: Match[]): Combined {
