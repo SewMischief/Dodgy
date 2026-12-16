@@ -15,6 +15,8 @@ Shot data v5. Model: 6-scripts/shot-math/model3.py (Cd 0.497503 chrono fit, dry 
 14-balls-in-air.csv  10 / 10.5 / 15.4 balls per second: balls in the air, time gap, space gap at the target.
 15-air-one-variable.csv  one air change at a time (temperature, elevation incl. Salt Lake City and Denver, humidity at 90F, head/tail wind, 10% more drag) vs the 70F sea-level calm aim.
 16-rate-of-fire-crossing.csv  sprinters 30/25/20 ft/s crossing a perfect stream at 50/100/150 ft: chance through (formula and 4,000-run Monte Carlo).
+18-barrel-force-by-weight.csv  push needed in a 14 in barrel by ball weight (2.5 to 4 g) and exit speed: average force (lb), acceleration (g), time in barrel (ms), energy. Even push assumed.
+19-paint-switch-expected-fps.csv  chronoed with 3 g, switched to heavier paint, same push: expected fps (worst case).
 17-off-the-break.csv Goldy's break runner (15 ft/s^2 to 30 ft/s) crossing lanes after 15/30/60/120 ft of running; first ball at 0.5 s.
 v5-*.json            raw outputs of data5.py, stream6.py, break7.py, checker7.py.
 shot-data-v5.xlsx    every CSV as a sheet.

@@ -19,6 +19,7 @@ import WeatherPanel from './WeatherPanel';
 import DimSwitch from './DimSwitch';
 import WalkColumn, { WALK_ICON, laneItems } from './WalkColumn';
 import FloatCard from './FloatCard';
+import BunkerCard from './BunkerCard';
 import { drawSlide } from '../slides/draw';
 import { slideHeading, slideKeys } from '../slides/info';
 import { addSlide } from '../slides/store';
@@ -94,6 +95,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   // Play asked for from Make or Plan: starts once the 3D walk is open.
   const [wantPlay, setWantPlay] = useState(false);
   const [selected, setSelected] = useState<Selection>(null);
+  /** Plan and Review: the bunker whose card is open (hold a bunker). */
+  const [cardId, setCardId] = useState<string | null>(null);
   const [mode, setMode] = useState<'edit' | 'zone' | 'mark'>('edit');
   const [zoneKind, setZoneKind] = useState<'zone' | 'dead'>('zone');
   const [sight, setSight] = useState<{ x: number; y: number } | null>(null);
@@ -705,7 +708,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             layout={layout}
             library={library}
             settings={settings}
-            selected={selected}
+            selected={cardId && !naming ? { kind: 'bunker', id: cardId } : selected}
             mode={mode}
             zoneKind={zoneKind}
             sight={sight}
@@ -713,7 +716,12 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             zonesEditable={!review && !naming}
             sun={settings.sunShadows2d ? sunOf(settings.sun) : null}
             onSightMove={(x, y) => setSight({ x, y })}
-            onSelect={(sel) => setSelected(review || (sel && sel.kind !== 'mark' && sel.kind !== 'zone' && !(naming && sel.kind === 'bunker')) ? null : sel)}
+            onHoldBunker={mode === 'edit' && !naming ? (id) => { setSelected(null); setCardId(id); } : undefined}
+            onSelect={(sel) => {
+              // Holding a bunker opens its card (Goldy: hold, not tap, lowers mistakes); ✕ or a tap elsewhere closes it.
+              setCardId(null);
+              setSelected(review || (sel && sel.kind !== 'mark' && sel.kind !== 'zone' && !(naming && sel.kind === 'bunker')) ? null : sel);
+            }}
             onZoneMove={onZoneMove}
             onZoneDrawn={(points) => setPrompt({ kind: 'zoneName', points })}
             markLayer={markLayer}
@@ -721,6 +729,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onDoubleTapEmpty={(x, y) => setView3d({ x, y })}
             onMarkMove={onMarkMove}
           />}
+
+          {inWalk && cardId && !naming && <BunkerCard layout={layout} library={library} bunkerId={cardId} onClose={() => setCardId(null)} />}
 
           {inWalk && (
             <WalkColumn
