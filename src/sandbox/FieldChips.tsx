@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import PlayIcon from '../components/PlayIcon';
 import type { LayoutSummary } from '../lib/store';
 import { savedWhen } from '../components/LayoutsScreen';
 import { GuideLauncher } from '../components/Guide';
@@ -66,12 +67,16 @@ export function FieldChip({ id, name, list, onRename }: { id: string; name: stri
 }
 
 /**
- * The right chip: Make, Walk, and Plan, then whatever the view needs right now (undo, Bird's-eye, Play), then ⋯.
- * 2D/3D lives under ⋯.
+ * The right chip: Make, Walk, Plan, and Play (Goldy, Dec 15), then whatever the view needs right now (undo,
+ * Bird's-eye), then ⋯. 2D/3D lives under ⋯.
  */
-export function ModeChip({ mode, onMode, children, onMore, menu }: {
+export function ModeChip({ mode, onMode, playing = false, onPlay, children, onMore, menu }: {
   mode: SandboxMode;
   onMode: (m: SandboxMode) => void;
+  /** Play is on: it lights instead of Walk, and any other tap stops it. */
+  playing?: boolean;
+  /** Play: the playable player on this field. */
+  onPlay?: () => void;
   children?: ReactNode;
   /** ⋯ opens the view's own More sheet... */
   onMore?: () => void;
@@ -79,18 +84,25 @@ export function ModeChip({ mode, onMode, children, onMore, menu }: {
   menu?: Array<{ label: string; onClick: () => void }>;
 }) {
   const [open, setOpen] = useState(false);
+  const seg = (m: SandboxMode, icon: ReactNode, label: string) => {
+    const on = !playing && mode === m;
+    return (
+      <button className={'btn' + (on ? ' on' : '')} onClick={() => !on && onMode(m)} aria-pressed={on}>
+        {icon} <span className="fchip-label">{label}</span>
+      </button>
+    );
+  };
   return (
     <div className="fchip fchip-mode">
-      <span className="fchip-seg" role="group" aria-label="Make, Walk, or Plan">
-        <button className={'btn' + (mode === 'make' ? ' on' : '')} onClick={() => mode !== 'make' && onMode('make')} aria-pressed={mode === 'make'}>
-          <span aria-hidden>✎</span> <span className="fchip-label">Make</span>
-        </button>
-        <button className={'btn' + (mode === 'walk' ? ' on' : '')} onClick={() => mode !== 'walk' && onMode('walk')} aria-pressed={mode === 'walk'}>
-          <ShoePrints /> <span className="fchip-label">Walk</span>
-        </button>
-        <button className={'btn' + (mode === 'plan' ? ' on' : '')} onClick={() => mode !== 'plan' && onMode('plan')} aria-pressed={mode === 'plan'}>
-          <span aria-hidden>✏️</span> <span className="fchip-label">Plan</span>
-        </button>
+      <span className="fchip-seg" role="group" aria-label="Make, Walk, Plan, or Play">
+        {seg('make', <span aria-hidden>✎</span>, 'Make')}
+        {seg('walk', <ShoePrints />, 'Walk')}
+        {seg('plan', <span aria-hidden>✏️</span>, 'Plan')}
+        {onPlay && (
+          <button className={'btn play-seg' + (playing ? ' on' : '')} onClick={onPlay} aria-pressed={playing}>
+            <PlayIcon size={16} /> <span className="fchip-label">Play</span>
+          </button>
+        )}
       </span>
       {children}
       <button className="btn fchip-more" onClick={() => (onMore ? onMore() : setOpen(!open))} aria-label="More" aria-expanded={open}>⋯</button>

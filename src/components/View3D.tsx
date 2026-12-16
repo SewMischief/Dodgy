@@ -39,7 +39,6 @@ import type { Opponents } from '../sandbox/opponents';
 import { FIRE_RATE, SPRINT_PUSH, stickSpeed, LANE_RAYS, MAX_TARGETS, TARGET_R, TARGET_Y_MAX, TARGET_Y_MIN, loadTargetHeight, saveTargetHeight, bunkerAt, bunkerLabel, castLanes, inBunker, loadBreakReps, loadReps, loadTargets, outlines, rayDist, saveBreakReps, saveReps, saveTargets, startBox, type BreakRep, type Rep, type Target } from '../sandbox/play';
 import { climb, groundDistance, nextStop, pitchFor, TILT_ABOVE } from '../lib/heightStick';
 import MiniFrame, { miniOn as miniStartsOn, setMiniOn as keepMiniOn } from './MiniFrame';
-import PlayIcon from './PlayIcon';
 import ArrangeControls, { loadSpots, saveSpots, type ControlSpots } from '../sandbox/ArrangeControls';
 import { targetKit } from '../sandbox/target3d';
 
@@ -72,7 +71,13 @@ interface Props {
    */
   grab?: { onChange: (id: string, patch: Partial<PlacedBunker>, final: boolean) => void };
   /** The Field: one small Make / Walk / Plan chip in place of the top bar (Goldy's pick B, Dec 13). */
-  fieldBar?: { mode: SandboxMode; onMode: (m: SandboxMode) => void; onMore: () => void };
+  fieldBar?: {
+    mode: SandboxMode;
+    onMode: (m: SandboxMode) => void;
+    onMore: () => void;
+    /** Play from Make or Plan: the editor goes to Walk and asks (want) for play to start, then done() clears it. */
+    play?: { want: boolean; ask: () => void; done: () => void };
+  };
   /** Extra controls drawn over the view (the field's Bunkers card). */
   children?: React.ReactNode;
   /** Set: the view sits under the page's own top bar (an event layout's Build), from this many px down, with no top bar of its own. */
@@ -405,6 +410,14 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     if (c === 'smooth') void loadSmoothCam().catch(() => {});
     play.current.camSnap = true;
   };
+  // Play tapped in Make or Plan: once the editor has switched to Walk, start playing.
+  const wantPlay = !!fieldBar?.play?.want;
+  useEffect(() => {
+    if (!wantPlay || !canPlay || playing) return;
+    fieldBar?.play?.done();
+    void startPlay();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantPlay, canPlay]);
   const stopPlay = () => {
     stopOpponents();
     playApi.current.exit();
@@ -2525,13 +2538,16 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       {top !== undefined ? null : fieldBar ? (
         <>
           <PageTools page={edit ? 'sandbox' : review ? 'review-3d' : 'plan-3d'} noTheme />
-          <ModeChip mode={fieldBar.mode} onMode={fieldBar.onMode} onMore={edit ? () => setMoreOpen(true) : fieldBar.onMore}>
-            {canPlay && (
-              <button className={'btn toggle play-btn' + (playing ? ' on' : '')} onClick={playing ? stopPlay : startPlay}>
-                <span className="dot" />
-                <PlayIcon /> <span className="fchip-label">Play</span>
-              </button>
-            )}
+          <ModeChip
+            mode={fieldBar.mode}
+            onMode={(m) => {
+              if (playing) stopPlay();
+              if (m !== fieldBar.mode) fieldBar.onMode(m);
+            }}
+            playing={playing}
+            onPlay={fieldBar.play && (playing ? stopPlay : canPlay ? () => void startPlay() : fieldBar.play.ask)}
+            onMore={edit ? () => setMoreOpen(true) : fieldBar.onMore}
+          >
             {edit && (
               <>
                 <button className="btn icon" onClick={edit.undo.undo} disabled={!edit.undo.can} aria-label="Undo">↶</button>

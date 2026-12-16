@@ -119,7 +119,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     spots: [
       ...COMMON,
       { find: '.fchip-field', name: 'Field name chip', text: 'Tap for your other fields, + New field, All fields (the shelf), Rename, and this guide.' },
-      { find: '.fchip-mode', name: 'Make · Walk · Plan', text: 'Switch what you are doing. ⋯ has the rest: field settings, save or send, and more.' },
+      { find: '.fchip-mode', name: 'Make · Walk · Plan · Play', text: 'Switch what you are doing. Play puts you on the field as a player. ⋯ has the rest: field settings, save or send, and more.' },
       { find: '.fc-bunkers', name: 'Bunkers', text: 'Tap a bunker to add it in the middle of the view, or drag it onto the field. Snap and Mirror are at the bottom.' },
       { find: '.bpad-plate', name: 'Nudge pad', text: 'Each tap moves the bunker 2 inches; up is away from you. The corner arrows turn it: 30° a tap with Snap on, 1° with Snap off. Hold to keep going.' },
       { find: '.set-btn', name: '✓ Set', text: 'Locks the bunker in place. Tap it again for its card, where you can name it.' },
