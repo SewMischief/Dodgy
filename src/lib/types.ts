@@ -148,6 +148,19 @@ export interface FieldSite {
   north?: number;
   /** Weather on for this match (its key) or picked time ("YYYY-MM-DDTHH:MM"). Unset = off. */
   on?: string;
+  /** The forecast over that match, kept so lanes bend with its wind (also with no signal). */
+  air?: SiteAir;
+}
+
+/** The air over a match: what moves the paint. */
+export interface SiteAir {
+  tempF: number;
+  /** Relative humidity 0-1. */
+  rh: number;
+  elevFt: number;
+  windMph: number;
+  /** Where the wind comes from, compass bearing. */
+  windFrom: number;
 }
 
 /** A field photo placed under the layout. The picture itself is stored apart (photo:<id>). */

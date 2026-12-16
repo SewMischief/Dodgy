@@ -26,7 +26,7 @@ export interface Spread {
 }
 
 /** Lowest-arc aim that reaches the end of the lane; capped at 30° so very long lanes still get an arc. */
-function laneAim(dist: number, h0: number, h1: number): number | null {
+export function laneAim(dist: number, h0: number, h1: number): number | null {
   return aim(LANE_FPS, K, dist, { target: h1, height: h0, cap: 30 });
 }
 

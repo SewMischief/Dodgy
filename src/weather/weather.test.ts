@@ -117,3 +117,20 @@ test('a shared field file keeps a good site and drops a bad one', async () => {
   assert.equal(cleanSite({ place: { lat: 200, lon: 0, tz: 'x' } }), undefined);
   assert.equal(cleanSite({ place: { name: 'A', lat: 1, lon: 1, tz: 'Not/AZone' } })?.place?.tz, 'UTC');
 });
+
+test('lanes bend with the match wind, along the lane, only while a match is on', async () => {
+  const { windLane, matchWind, laneAz } = await import('./windLane.ts');
+  const air = { tempF: 70, rh: 0, elevFt: 0, windMph: 12, windFrom: 180 };
+  assert.equal(matchWind({ air, north: 180 }), null); // no match on
+  assert.equal(matchWind({ on: 'x', air }), null); // north not set
+  const w = matchWind({ on: 'x', air, north: 180 })!;
+  // North up the screen, wind from the south blows up: a lane shot to the right (+x) drifts left (up), more at the end.
+  const az = laneAz(10, 60, 110, 60);
+  assert.equal(az, 90);
+  const p = windLane(100, 4, 3, az, w)!;
+  assert.ok(p[p.length - 1].side < -2, String(p[p.length - 1].side));
+  assert.ok(Math.abs(p[5].side) < Math.abs(p[p.length - 1].side));
+  // Shot straight up the screen into that wind: no sideways drift.
+  const into = windLane(100, 4, 3, laneAz(50, 100, 50, 0), w)!;
+  assert.ok(Math.abs(into[into.length - 1].side) < 1e-6);
+});

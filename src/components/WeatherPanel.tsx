@@ -79,6 +79,14 @@ export default function WeatherPanel({
   }, [place?.lat, place?.lon, onStart]);
 
   const air = wx && typeof wx === 'object' ? wx : null;
+  // Keep the match's air on the field, so the lanes in 2D and 3D bend with its wind (also later, with no signal).
+  const kept = air ? { tempF: Math.round(air.tempF), rh: Math.round(air.rh * 100) / 100, elevFt: Math.round(air.elevFt), windMph: Math.round(air.windMph * 10) / 10, windFrom: Math.round(air.windFrom) } : undefined;
+  const keptKey = wx === 'wait' ? null : JSON.stringify(kept ?? null);
+  useEffect(() => {
+    if (keptKey === null || keptKey === JSON.stringify(site.air ?? null)) return;
+    set({ air: kept });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [keptKey]);
   const drift = useMemo(() => (air && north !== undefined ? { down: driftAlong(air, north, 90), across: driftAlong(air, north, 0) } : null), [air, north]);
 
   const here = () => {
@@ -140,7 +148,7 @@ export default function WeatherPanel({
       <div className="wx-matches">
         {slots.length === 0 && <div className="wx-note">No Uprising match times yet (Schedule). Pick a time instead:</div>}
         {slots.map((s) => (
-          <button key={s.key} className={'wx-match' + (site.on === s.key ? ' on' : '')} aria-pressed={site.on === s.key} onClick={() => set({ on: site.on === s.key ? undefined : s.key })}>
+          <button key={s.key} className={'wx-match' + (site.on === s.key ? ' on' : '')} aria-pressed={site.on === s.key} onClick={() => set(site.on === s.key ? { on: undefined, air: undefined } : { on: s.key })}>
             {s.label}
           </button>
         ))}
@@ -150,7 +158,7 @@ export default function WeatherPanel({
             type="datetime-local"
             className="text-input slim"
             value={site.on && !slots.some((s) => s.key === site.on) ? site.on : ''}
-            onChange={(e) => set({ on: e.target.value || undefined })}
+            onChange={(e) => set(e.target.value ? { on: e.target.value } : { on: undefined, air: undefined })}
           />
         </label>
       </div>
