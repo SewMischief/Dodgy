@@ -93,3 +93,9 @@ Rebuilt independently in this thread from the audit findings Goldy shared, then 
 - New slide wind-joystick after the wind slide: 100 ft target, 5 s loop of wind 1–5 mph turning through every direction; live landing dot (up to ~12 in sideways, <2 in up/down).
 - Heights: picture rebuilt from model3 paths (they were real; now verified), with ft scale, distance ticks, ground, target labels, and shooter.
 - Rule: only real or true-to-scale curves. Deck 69 slides, version 1797416283-3e92. Film sources: source/films/.
+
+## C54 (Dec 16, 2026) — Goldy's notes (2:42 AM PT)
+- paint-question: "Most real shots land between green and white"; lines also = 300 / 285 / 270 fps (best, good, horrible); a rental marker with cheap paint shoots the red line.
+- paint-bounce: blue band, 80 fps line, and "under 80 fps" labels removed; retitled "Good paint keeps its speed and its punch"; dots + fps labels on the lines; table of speed, ft·lb, and J at barrel/50/100/150 ft (green 300→141 fps, 12.3→2.7 ft·lb; white 285→97, 8.3→1.0; red 270→48, 6.2→0.2).
+- New slide "splatter" after cause-effect: 3.5 g .690 at 290 fps, 5 ft shooting height, 5 ft target at 120 ft, true scale. Wind 5 mph from 8 sides (across 17.9 in; corners 12.1–13.2 in; head 2.3 in low; tail 2.0 high; 2.5 mph rings), speed 280/285/295/300 fps (−4.2/−2.1/+2.0/+3.8 in), 35°F −2.7, 95°F +1.6, 1,000 ft +1.3, Denver +6.1 in. Calm: 0.62 s, 137 fps. Data /tmp/splat/splat.json (source/films/splat/).
+- "close" slide deleted; new last slide "logo-end" (Dodgy face logo on a paper tile). Deck 70 slides, version 1797418038-6d51.

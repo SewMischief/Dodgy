@@ -1,4 +1,4 @@
-# Talking notes (v5.4)
+# Talking notes (v5.5)
 
 ## 1. 0.90 seconds, 150 feet
 
@@ -303,93 +303,102 @@ Put it all side by side, at 150 feet, for a 3 gram ball at 290.
 Crosswind: 37 inches. Heavier 3.5 gram paint with the same aim: 16. Half a degree of tilt: 16. A batch with 10% more drag: 13. Headwind: 10. Ten fps slower: 9. One millimeter at the tip: 5.
 Every one of these is bigger than most people think. Pause here.
 
-## 52. So, just how big of a deal is paint?
+## 52. A perfect shot still moves
+
+Here's what the field does to a perfect shot. Same ball, same marker, same aim, every time: a 3.5 gram .690 at 290, dead center on a 5 foot target 120 feet away.
+Wind first. A 5 mph breeze straight across moves it about 18 inches, two heads wide. From a front or back corner, about 12 to 13 inches. A head or tail wind barely moves it sideways, but it drops it about 2 inches, or lifts it 2.
+Now the right side, same scale. 10 fps slow on the chrono: 4 inches low. 10 fast: almost 4 high. A cold 35 degree morning: almost 3 inches low. A 95 degree afternoon: an inch and a half high. Denver: 6 inches high.
+None of that is the player. The shot was perfect.
+
+## 53. So, just how big of a deal is paint?
 
 Pause. Then ask it straight.
 "So, just how big of a deal is paint?"
 Meet three balls. Green, the best: 4 gram, .690 paint at 300 fps on a hot day, 95 degrees, 1,000 feet up. White, the middle: 3 gram, .685 at 285, a mild 70 degree day at sea level. Red, the worst: 2.5 gram, .680 at 270, a cold 35 degree morning at sea level, into a 10 mph wind.
 Same gun, same aim. Every slide from here shows all three.
+Most of our real shots land somewhere between green and white. Think of the lines as 300, 285, and 270 fps too: best, good, and horrible. A rental marker with Walmart paint shoots the red line.
 
-## 53. A slightly bigger ball is a lot heavier
+## 54. A slightly bigger ball is a lot heavier
 
 Here's a number that surprises people. Go from .680 to .690 paint. That's only one and a half percent wider.
 But with the same shell and fill, the ball is about four and a half percent heavier: a 3 gram ball becomes 3.13 grams. Weight grows with the cube of the size. The face the air pushes on only grows with the square: 3%.
 So a bigger ball with the same fill flies like a slightly heavier ball, about 1 fps faster at 150 feet per percent. But a bigger ball at the same weight is slower: about 2 fps per percent. Size hurts about twice as much as weight helps.
 
-## 54. Light paint is a kite
+## 55. Light paint is a kite
 
 Wind. Green and white get the same 5 mph crosswind; red gets 10.
 At 150 feet: green moves 22 inches, white 37, red 113. That's over nine feet. Light paint is a kite.
 
-## 55. Better paint is harder to push around
+## 56. Better paint is harder to push around
 
 The same list of troubles, now for all three balls, each in its own air.
 The light red ball gets pushed around by almost everything: 38 inches from paint half a gram heavier than you expected, 29 from 10% more drag, 27 from a 5 mph headwind. Green shrugs most of those off: 6 inches or less.
 The barrel tilt is the one thing paint can't fix: half a degree is still about 16 inches for every ball. Aim is still on you.
 
-## 56. Good paint holds its speed
+## 57. Good paint holds its speed
 
 Speed. Green holds on: still 141 fps at 150 feet. White, 97. Red, 48.
 Red only started 30 fps slower. Light paint, cold air, and a headwind did the rest. Green is going almost three times as fast at the end.
 
-## 57. The race to 150 ft
+## 58. The race to 150 ft
 
 Think of a racing game with ghost cars. Green leads. At every checkpoint, white and red show how far behind green they are.
 At 50 feet red is only six hundredths of a second back. By 150 feet it's almost three quarters of a second back.
 Green gets there in 0.75 seconds. Red takes 1.48, nearly twice as long.
 
-## 58. 14× the hit at 150 ft
+## 59. 14× the hit at 150 ft
 
 Hit. Each bar has its own number. At the barrel, green carries 12.3 foot-pounds, red 6.2. At 150 feet green still has 2.7. Red has 0.2.
 Fourteen times the hit. That's the difference between a mark and a bounce.
 
-## 59. Good paint breaks more than twice as far
+## 60. Good paint keeps its speed and its punch
 
-And here's the bounce line again, the same anecdotal 80 fps.
-Green stays above it out to about 270 feet. White drops under at 179. Red at just 110.
-Good paint breaks more than twice as far.
+Same three balls, aimed at each distance. Watch the speed and the punch.
+Out of the barrel, green carries 12.3 foot-pounds, white 8.3, red 6.2.
+At 100 feet: green still has 181 fps and 4.5 foot-pounds. White 139 and 2. Red is down to 90 fps and under 1 foot-pound.
+At 150 feet, green arrives at 141 fps with 2.7 foot-pounds. Red barely gets there at 48 fps with a fifth of a foot-pound. That's a ball that's going to bounce.
 
-## 60. Good paint, perfect day
+## 61. Good paint, perfect day
 
 Now let's stack the deck, one thing at a time.
 Start with the green ball: 4 gram, .690 paint at 300, on a hot day, 95 degrees, 1,000 feet up, no wind. At 150 feet: 0.75 seconds, 141 fps, 2.7 foot-pounds. It stays over 80 fps out to 270 feet.
 The lane on top is a race: we'll freeze it the moment green lands, and see where the other ball is. "Now let's ruin it."
 
-## 61. Step 1: lighter paint
+## 62. Step 1: lighter paint
 
 Step one: cheap, light paint. 2.5 grams, .680, same 300 fps, same hot air.
 When green lands, the orange ball is still 21 feet out. It arrives at 93 fps, and energy drops by almost three-quarters. One change.
 
-## 62. Step 2: slower
+## 63. Step 2: slower
 
 Step two: the gun's a little slow. 270 fps.
 Now it's 29 feet behind, over a second in the air, arriving at 84 fps. Look at the dial: right on top of the bounce line.
 
-## 63. Step 3: cold, dense air
+## 64. Step 3: cold, dense air
 
 Step three: the air. We leave the hot day for a 35 degree morning at sea level. Cold air is dense: about 16% more drag.
 36 feet behind. It takes 1.2 seconds and arrives at 70 fps, in the blue band, under 80 fps. On a mask, maybe it breaks. On a pod or a vest, it's more likely bouncing.
 
-## 64. Step 4: a 10 mph headwind
+## 65. Step 4: a 10 mph headwind
 
 Step four: a 10 mph wind, blowing straight at you. This is now the red ball.
 When green lands, red is still 43 feet out. 1.48 seconds. 48 fps. A fifth of a foot-pound. It's under 80 fps from just 110 feet.
 Pause on this one.
 
-## 65. Same gun. Same aim. A different sport.
+## 66. Same gun. Same aim. A different sport.
 
 All of it, side by side.
 Green, good paint on a good day: 0.75 seconds, 141 fps, 2.7 foot-pounds, breaks out to 270 feet.
 Red, bad paint on a bad day: 1.48 seconds, 48 fps, 0.2 foot-pounds, under 80 fps past 110 feet. Turn that wind sideways and red lands over 9 feet off target; green, about 3 and a half.
 Fourteen times less energy. Same gun, same aim. It's a different sport.
 
-## 66. Things that surprised us
+## 67. Things that surprised us
 
 Before we wrap up, the things that surprised us most.
 The one I like best: a lane is harder to run through at 150 feet than at 100. You'd think the far end is easier, but the ball is slower out there, so it spends longer crossing your body.
 The last 50 feet take twice as long as the first. Hot days help the paint. Humid air is lighter. .690 paint is four and a half percent heavier than .680. A level barrel puts the ball in the dirt. The stream gets denser as it flies. And a crosswind moves the ball without slowing it down. Even the Earth's spin shows up: shoot straight up in Seattle and the ball lands a third of an inch west.
 
-## 67. Can you shoot yourself? Three ways
+## 68. Can you shoot yourself? Three ways
 
 Just for fun. Goldy asked: can you shoot a ball straight up and have it come back and hit you? Target: a one inch circle at your barrel tip.
 Yes, three ways. On a calm day, straight up. In a 5 mph breeze, lean about 5 degrees into the wind and the wind carries it back to you. In 10 mph of wind in Denver at 280, lean about 9 degrees.
@@ -398,15 +407,14 @@ But look how exact it is: a hundredth of a degree. Your barrel tip has to hold s
 And yes, the Coriolis effect matters, a little. While the ball is up there for seven seconds, the Earth turns under it. In Seattle it lands about a third of an inch west. At the equator it's half an inch, enough to miss a one inch target all by itself.
 It comes back down at about 65 fps, so it would probably just bounce off your mask.
 
-## 68. We missed our own error limit
+## 69. We missed our own error limit
 
 One more confession. We set our own error limit: two hundredths of an inch, for every shot 50 feet and out, checked against a second AI that rebuilt all the math on its own.
 Then we missed it. By nine hundredths of an inch, on aim angles way out at 230 to 280 feet.
 The culprit: when we fit the drag to the chrono test, our math stopped one tiny time step, a ten-thousandth of a second, past the 50 foot mark. Drag came out seven thousandths of a percent low.
 We fixed it. Now all 288 shots agree within three thousandths of an inch, and not one number on any slide changed.
 
-## 69. The paint you shootmatters most.
+## 70. Dodgy
 
-Bring it home.
-"Wind moves the ball. Your aim moves the ball. A millimeter at the barrel tip moves the ball. But nothing moves it as much as what you put in the hopper."
-"The paint you shoot matters most." Pause. Thank them.
+That's the flight of a paintball. Thank them.
+Everything in this deck lives in Dodgy, our team's app, under Library, Physics deck.

@@ -1,4 +1,4 @@
-# Every word on every slide (v5.4)
+# Every word on every slide (v5.5)
 
 ## 1. 0.90 seconds, 150 feet (`cover`, picture A)
 
@@ -204,74 +204,78 @@ Rate of fire · Off the break | Off the break, the lane is full before you get t
 
 Cause and effect | What moves your shot at 150 ft | 5 mph crosswind | 37 inches | sideways | 3.5 g paint, same aim | 16 inches | high | Barrel tilted 0.5° high | 16 inches | high | Ball with 10% more drag | 13 inches | low | 5 mph headwind | 10 inches | low | 10 fps slower (280) | 9 inches | low | 1 mm wobble at the tip | 5 inches | any way | Each change on its own, against a 3 g ball at 290 fps aimed dead center. For scale, typical spread at 150 ft is about 18 inches either way (a field estimate, not measured).
 
-## 52. So, just how big of a deal is paint? (`paint-question`, picture AZ)
+## 52. A perfect shot still moves (`splatter`, picture AZ)
 
-So, just how big of a deal is paint? | Meet three balls. Same gun, same aim. The paint, the speed, and the day change. | Green, best | 4 g .690 at 300 fps | 95°F, 1,000 ft up | no wind | White, middle | 3 g .685 at 285 fps | 70°F, sea level | no wind | Red, worst | 2.5 g .680 at 270 fps | 35°F, sea level | 10 mph headwind
+Every shot · same ball, same aim | A perfect shot still moves | One 3.5 g .690 ball at 290 fps, aimed dead center at a 5 ft target 120 ft away from a 5 ft shooting height. Change one thing, and here is where it lands. | Wind, 5 mph from every side | · small ring = 2.5 mph | 18 in | 12 in | 6 in | 0 | 6 in | 12 in | 18 in | 9 in: about a head | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | Calm day | Speed | 300 fps | 3.8 in high | 295 fps | 2.0 in high | 285 fps | 2.1 in low | 280 fps | 4.2 in low | Air temp | 95°F | 1.6 in high | 35°F | 2.7 in low | Elevation | Denver, 5,280 ft | 6.1 in high | 1,000 ft | 1.3 in high | 1 | From the right | 17.9 in left | 2 | Front right | 13.2 in left, 1.6 in low | 3 | Headwind | 2.3 in low | 4 | Front left | 13.2 in right, 1.6 in low | 5 | From the left | 17.9 in right | 6 | Back left | 12.1 in right, 1.4 in high | 7 | Tailwind | 2.0 in high | 8 | Back right | 12.1 in left, 1.4 in high | Drawn to true scale, 1 inch = 1 inch both ways, seen from the shooter. Each splat is one shot from our model with only that one thing changed from a calm 70°F day at sea level (0.62 s in the air, arrives at 137 fps). Splats drawn about 1.6 in across; the ball is 0.69 in.
 
-## 53. A slightly bigger ball is a lot heavier (`paint-size`, picture BA)
+## 53. So, just how big of a deal is paint? (`paint-question`, picture BA)
+
+So, just how big of a deal is paint? | Meet three balls. Same gun, same aim. The paint, the speed, and the day change. | Green, best | 4 g .690 at 300 fps | 95°F, 1,000 ft up | no wind | White, middle | 3 g .685 at 285 fps | 70°F, sea level | no wind | Red, worst | 2.5 g .680 at 270 fps | 35°F, sea level | 10 mph headwind | Most real shots land | between green | and | white | . | The lines are also 300, 285, and 270 fps: the best ball, a good one, and a horrible one. A rental marker with cheap store-bought paint shoots the | red line | .
+
+## 54. A slightly bigger ball is a lot heavier (`paint-size`, picture BB)
 
 Paint · Size and weight | A slightly bigger ball is a lot heavier | Going from .680 to .690 paint, with the same shell and fill, a 3 g ball becomes 3.13 g. Weight grows with the cube of the size; the face the air pushes on only grows with the square. | Diameter | .680 to .690 inches | +1.5% | Front face | what the air pushes on | +3.0% | Weight | same shell and fill | +4.5% | +1.0 fps | 1% heavier, same size, at 150 ft | −2.1 fps | 1% wider, same weight: size hurts about twice as much as weight helps | +1.0 fps | 1% wider with the same fill: it flies like a 1% heavier ball | (0.690 ÷ 0.680)³ = 1.045; (0.690 ÷ 0.680)² = 1.030. Speed changes at 150 ft for 3 g .685 at 290 fps, aimed, 70°F sea level. Same numbers as the checker AI’s bundle.
 
-## 54. Light paint is a kite (`paint-wind`, picture BB)
+## 55. Light paint is a kite (`paint-wind`, picture BC)
 
 Paint · Wind | Light paint is a kite | 50 ft | 2 inches | 3 inches | 9 inches | 75 ft | 5 inches | 8 inches | 21 inches | 100 ft | 9 inches | 14 inches | 41 inches | 125 ft | 14 inches | 24 inches | 71 inches | 150 ft | 22 inches | 37 inches | 113 inches | 9.4 ft | Red pushed sideways at 150 ft by a 10 mph crosswind. | Green and white get a 5 mph crosswind; red gets 10 mph. | Sideways push of a shot aimed for calm air, then the crosswind added. Green: 4 g .690, 300 fps, 95°F, 1,000 ft. White: 3 g .685, 285 fps, 70°F, sea level. Red: 2.5 g .680, 270 fps, 35°F, sea level.
 
-## 55. Better paint is harder to push around (`paint-cause`, picture BC)
+## 56. Better paint is harder to push around (`paint-cause`, picture BD)
 
 Paint · Cause and effect | Better paint is harder to push around | 5 mph crosswind | 22 inches | sideways | 37 inches | 56 inches | Barrel tilted 0.5° high | 16 inches | high | 16 inches | 15 inches | Paint 0.5 g heavier, same aim | 6 inches | high | 17 inches | 38 inches | Ball with 10% more drag | 6 inches | low | 14 inches | 29 inches | 5 mph headwind | 4 inches | low | 10 inches | 27 inches | 10 fps slower | 6 inches | low | 9 inches | 15 inches | Each change on its own at 150 ft, each ball in its own air and aimed for calm air (red without its headwind). Tilt moves all three about the same. A 1 mm wobble at the tip is about 5 inches for any ball. Green: 4 g .690, 300 fps, 95°F at 1,000 ft. White: 3 g .685, 285 fps, 70°F at sea level. Red: 2.5 g .680, 270 fps, 35°F at sea level. Dry air.
 
-## 56. Good paint holds its speed (`paint-speed`, picture BD)
+## 57. Good paint holds its speed (`paint-speed`, picture BE)
 
 Paint · Speed | Good paint holds its speed | 100 | 200 | 300 fps | 50 ft | 100 ft | 150 ft | 141 fps | 97 fps | 48 fps | 2.9× | as fast at 150 ft: green arrives at 141 fps, red at 48. | Red starts only 30 fps slower. Light paint, cold air, and a headwind do the rest. | Speed along one aimed 150 ft shot. Green: 4 g .690, 300 fps, 95°F at 1,000 ft. White: 3 g .685, 285 fps, 70°F at sea level. Red: 2.5 g .680, 270 fps, 35°F at sea level, 10 mph headwind. Dry air.
 
-## 57. The race to 150 ft (`paint-race`, picture BE)
+## 58. The race to 150 ft (`paint-race`, picture BF)
 
 Paint · Race | The race to 150 ft | One aimed 150 ft shot for each ball, real time, then 4 times slower. Green: 4 g .690, 300 fps, 95°F at 1,000 ft. White: 3 g .685, 285 fps, 70°F at sea level. Red: 2.5 g .680, 270 fps, 35°F at sea level, 10 mph headwind. Chips: green’s time, and how far behind the others are.
 
-## 58. 14× the hit at 150 ft (`paint-impact`, picture BF)
+## 59. 14× the hit at 150 ft (`paint-impact`, picture BG)
 
 Paint · Impact | 14× the hit at 150 ft | 12.3 | 16.7 J | 8.3 | 11.3 J | 6.2 | 8.5 J | Barrel | 7.5 | 10.1 J | 4.1 | 5.5 J | 2.2 | 3.0 J | 50 ft | 4.5 | 6.1 J | 2.0 | 2.7 J | 0.7 | 0.9 J | 100 ft | 2.7 | 3.7 J | 1.0 | 1.3 J | 0.2 | 0.3 J | 150 ft | Green, best | 4 g .690 at 300 fps · 95°F, 1,000 ft up · no wind | White, middle | 3 g .685 at 285 fps · 70°F, sea level · no wind | Red, worst | 2.5 g .680 at 270 fps · 35°F, sea level · 10 mph headwind | Energy in ft·lb (joules under each number), each bar labeled with its own ball’s number. Aimed shots from a 5 ft shooting height to a 3.5 ft target. Green: 4 g .690, 300 fps, 95°F at 1,000 ft. White: 3 g .685, 285 fps, 70°F at sea level. Red: 2.5 g .680, 270 fps, 35°F at sea level, 10 mph headwind. Dry air.
 
-## 59. Good paint breaks more than twice as far (`paint-bounce`, picture BG)
+## 60. Good paint keeps its speed and its punch (`paint-bounce`, picture BH)
 
-Paint · Break or bounce | Good paint breaks more than twice as far | 100 | 200 | 300 fps | 50 ft | 100 ft | 150 ft | 200 ft | 250 ft | 300 ft | 270 ft | 179 ft | 110 ft | Under 80 fps: more likely to bounce (one anecdotal source) | Green, best | 4 g .690 at 300 fps · 95°F, 1,000 ft up · no wind | White, middle | 3 g .685 at 285 fps · 70°F, sea level · no wind | Red, worst | 2.5 g .680 at 270 fps · 35°F, sea level · 10 mph headwind | Each line is a shot aimed at that distance. It stops where the aim would pass 15°. | Arrival speed of shots aimed at a 3.5 ft target from a 5 ft shooting height. Red is aimed into its 10 mph headwind.
+Paint · Speed and punch | Good paint keeps its speed and its punch | 181 fps | 141 fps | 139 fps | 97 fps | 90 fps | 48 fps | 100 | 200 | 300 fps | 50 ft | 100 ft | 150 ft | 200 ft | 250 ft | 300 ft | Green, best | 4 g .690 · 300 fps · 95°F, 1,000 ft up · no wind | Barrel | 300 fps · 12.3 ft·lb · 16.7 J | 50 ft | 233 fps · 7.5 ft·lb · 10.1 J | 100 ft | 181 fps · 4.5 ft·lb · 6.1 J | 150 ft | 141 fps · 2.7 ft·lb · 3.7 J | White, middle | 3 g .685 · 285 fps · 70°F, sea level · no wind | Barrel | 285 fps · 8.3 ft·lb · 11.3 J | 50 ft | 199 fps · 4.1 ft·lb · 5.5 J | 100 ft | 139 fps · 2.0 ft·lb · 2.7 J | 150 ft | 97 fps · 1.0 ft·lb · 1.3 J | Red, worst | 2.5 g .680 · 270 fps · 35°F, sea level · 10 mph headwind | Barrel | 270 fps · 6.2 ft·lb · 8.5 J | 50 ft | 160 fps · 2.2 ft·lb · 3.0 J | 100 ft | 90 fps · 0.7 ft·lb · 0.9 J | 150 ft | 48 fps · 0.2 ft·lb · 0.3 J | Arrival speed of shots aimed at a 3.5 ft target from a 5 ft shooting height, from our model. Each line stops where the aim would pass 15°. Red is aimed into its 10 mph headwind. Energy in foot-pounds and joules.
 
-## 60. Good paint, perfect day (`bad-0`, picture BH)
+## 61. Good paint, perfect day (`bad-0`, picture BI)
 
 Bad paint, bad day | Good paint, perfect day | The green ball: 4 g, .690 paint at 300 fps. Hot, thin air, 95°F and 1,000 ft up. No wind. | Light paint | Slower | Cold, dense air | 10 mph headwind | 0 ft | 50 ft | 100 ft | 150 ft | Green covers 150 ft in 0.75 s. | Speed at 150 ft | 141 | fps | Energy left at 150 ft | 2.7 | ft·lb | Stays over 80 fps out to | 0 | 300 ft | 270 | ft | Aimed shots from a 5 ft shooting height to a 3.5 ft target 150 ft away, dry air, no spread. Blue band: under 80 fps. Each block: a quarter ft·lb. | Green: good paint, perfect day.
 
-## 61. Step 1: lighter paint (`bad-1`, picture BI)
+## 62. Step 1: lighter paint (`bad-1`, picture BJ)
 
 Bad paint, bad day · 1 of 4 | Step 1: lighter paint | Swap in cheap 2.5 g, .680 paint. Same 300 fps, same hot air. | Light paint | Slower | Cold, dense air | 10 mph headwind | 0 ft | 50 ft | 100 ft | 150 ft | 21 ft behind | When green lands at 0.75 s, the bad-day ball is still 21 ft short. It lands at 0.96 s. | Speed at 150 ft | 141 | fps | 93 | fps | Energy left at 150 ft | 2.7 | ft·lb | 0.7 | ft·lb | Stays over 80 fps out to | 0 | 300 ft | 270 | ft | 171 | ft | Aimed shots from a 5 ft shooting height to a 3.5 ft target 150 ft away, dry air, no spread. Blue band: under 80 fps. Each block: a quarter ft·lb. | Green: good paint, perfect day. | Orange: the bad day so far.
 
-## 62. Step 2: slower (`bad-2`, picture BJ)
+## 63. Step 2: slower (`bad-2`, picture BK)
 
 Bad paint, bad day · 2 of 4 | Step 2: slower | Drop the gun to 270 fps. | Light paint | Slower | Cold, dense air | 10 mph headwind | 0 ft | 50 ft | 100 ft | 150 ft | 29 ft behind | When green lands at 0.75 s, the bad-day ball is still 29 ft short. It lands at 1.06 s. | Speed at 150 ft | 141 | fps | 84 | fps | Energy left at 150 ft | 2.7 | ft·lb | 0.6 | ft·lb | Stays over 80 fps out to | 0 | 300 ft | 270 | ft | 157 | ft | Aimed shots from a 5 ft shooting height to a 3.5 ft target 150 ft away, dry air, no spread. Blue band: under 80 fps. Each block: a quarter ft·lb. | Green: good paint, perfect day. | Orange: the bad day so far.
 
-## 63. Step 3: cold, dense air (`bad-3`, picture BK)
+## 64. Step 3: cold, dense air (`bad-3`, picture BL)
 
 Bad paint, bad day · 3 of 4 | Step 3: cold, dense air | Move to a 35°F morning at sea level. Cold air is dense: about 16% more drag than the hot day. | Light paint | Slower | Cold, dense air | 10 mph headwind | 0 ft | 50 ft | 100 ft | 150 ft | 36 ft behind | When green lands at 0.75 s, the bad-day ball is still 36 ft short. It lands at 1.20 s. | Speed at 150 ft | 141 | fps | 70 | fps | Energy left at 150 ft | 2.7 | ft·lb | 0.4 | ft·lb | Stays over 80 fps out to | 0 | 300 ft | 270 | ft | 135 | ft | Aimed shots from a 5 ft shooting height to a 3.5 ft target 150 ft away, dry air, no spread. Blue band: under 80 fps. Each block: a quarter ft·lb. | Green: good paint, perfect day. | Orange: the bad day so far.
 
-## 64. Step 4: a 10 mph headwind (`bad-4`, picture BL)
+## 65. Step 4: a 10 mph headwind (`bad-4`, picture BM)
 
 Bad paint, bad day · 4 of 4 | Step 4: a 10 mph headwind | Add a 10 mph wind blowing straight at you. This is now the red ball. | Light paint | Slower | Cold, dense air | 10 mph headwind | 0 ft | 50 ft | 100 ft | 150 ft | 43 ft behind | When green lands at 0.75 s, the red ball is still 43 ft short. It lands at 1.48 s. | Speed at 150 ft | 141 | fps | 48 | fps | Energy left at 150 ft | 2.7 | ft·lb | 0.2 | ft·lb | Stays over 80 fps out to | 0 | 300 ft | 270 | ft | 110 | ft | Aimed shots from a 5 ft shooting height to a 3.5 ft target 150 ft away, dry air, no spread. Blue band: under 80 fps. Each block: a quarter ft·lb. | Green: good paint, perfect day. | Red: bad paint, bad day.
 
-## 65. Same gun. Same aim. A different sport. (`bad-final`, picture BM)
+## 66. Same gun. Same aim. A different sport. (`bad-final`, picture BN)
 
 Bad paint, bad day · All of it | Same gun. Same aim. A different sport. | red at 0.75 s | 0 ft | 50 ft | 100 ft | 150 ft | Time to 150 ft | 0.75 | s | 1.48 | s | Arrives at | 141 | fps | 48 | fps | Energy left | 2.7 | ft·lb | 0.2 | ft·lb | Turn the 10 mph wind sideways | Green drifts 3.6 ft. | Red drifts 9.4 ft. | A player is about 1.5 ft wide. | The red shot takes 2.0× as long, hits with 14× less energy, and is under 80 fps past 110 ft. | Green: 4 g .690 at 300 fps, 95°F at 1,000 ft, no wind. | Red: 2.5 g .680 at 270 fps, 35°F at sea level, 10 mph headwind. | 150 ft, aimed shots, dry air, no spread.
 
-## 66. Things that surprised us (`discoveries`, picture BN)
+## 67. Things that surprised us (`discoveries`, picture BO)
 
-Interesting discoveries | Things that surprised us | At 150 ft the lane closes sooner | Slower paint (99 fps) spends longer crossing a runner. Fast sprinter at 10.5 balls a second: 43% through at 100 ft, 38% at 150. | Slides 47 to 49 | The last 50 ft take twice as long | 0.21 s for the first 50 ft, 0.43 s for the last 50. Same distance, 2.1× the time. | Slides 5 and 6 | A hot day helps the paint | Cold air is denser and drags harder. Cheap paint arrives at 70 fps on a 35°F morning and 84 fps on a 95°F afternoon. | Slide 37 | Humid air is lighter, not heavier | Water vapor weighs less than the air it replaces. Muggy air has slightly less drag, but under 2%. | Slide 30 | .690 paint is 4.5% heavier than .680 | Only 1.5% wider, but weight grows with the cube of the size: 3 g becomes 3.13 g. | Slide 53 | A level barrel hits the dirt | Shoot from 5 ft with the barrel dead level and the ball lands at 117 ft. You always aim up past about 75 ft. | Slides 7 and 8 | The stream gets denser as it flies | At 10 balls a second the gap stays 100 ms the whole way, but the space shrinks from 29 ft at the barrel to 10 ft at 150 ft. | Slide 45 | The Earth’s spin moves the paint | Shoot straight up and the planet turns under the ball for 7 seconds: it lands 0.36 inch west in Seattle, 0.54 at the equator. | Slide 67 | A crosswind moves the ball, not its speed | A 10 mph side wind pushes a 150 ft shot 73 inches sideways but slows it only 0.3 fps. | Slides 32 and 34
+Interesting discoveries | Things that surprised us | At 150 ft the lane closes sooner | Slower paint (99 fps) spends longer crossing a runner. Fast sprinter at 10.5 balls a second: 43% through at 100 ft, 38% at 150. | Slides 47 to 49 | The last 50 ft take twice as long | 0.21 s for the first 50 ft, 0.43 s for the last 50. Same distance, 2.1× the time. | Slides 5 and 6 | A hot day helps the paint | Cold air is denser and drags harder. Cheap paint arrives at 70 fps on a 35°F morning and 84 fps on a 95°F afternoon. | Slide 37 | Humid air is lighter, not heavier | Water vapor weighs less than the air it replaces. Muggy air has slightly less drag, but under 2%. | Slide 30 | .690 paint is 4.5% heavier than .680 | Only 1.5% wider, but weight grows with the cube of the size: 3 g becomes 3.13 g. | Slide 54 | A level barrel hits the dirt | Shoot from 5 ft with the barrel dead level and the ball lands at 117 ft. You always aim up past about 75 ft. | Slides 7 and 8 | The stream gets denser as it flies | At 10 balls a second the gap stays 100 ms the whole way, but the space shrinks from 29 ft at the barrel to 10 ft at 150 ft. | Slide 45 | The Earth’s spin moves the paint | Shoot straight up and the planet turns under the ball for 7 seconds: it lands 0.36 inch west in Seattle, 0.54 at the equator. | Slide 68 | A crosswind moves the ball, not its speed | A 10 mph side wind pushes a 150 ft shot 73 inches sideways but slows it only 0.3 fps. | Slides 32 and 34
 
-## 67. Can you shoot yourself? Three ways (`fun-self`, picture BO)
+## 68. Can you shoot yourself? Three ways (`fun-self`, picture BP)
 
 Just for fun | Can you shoot yourself? Three ways | 1. Calm day, 290 fps | Straight up | Lean it just 0.004° east to cancel the Earth's spin. Up 212 ft and back in 7.3 s. | 2. 5 mph breeze, 290 fps | 5.1° into the wind | The wind carries it back to you. Up 210 ft, back in 7.3 s. | 3. 10 mph wind in Denver, 280 fps | 9.2° into the wind | Thin air, higher climb: 229 ft, back in 7.6 s. | How many combos? | Infinite | Every speed and every steady wind has exactly one tilt that works: about 1° into the wind per mph. All 42 we tried (270 to 300 fps, 0 to 10 mph) work. | How exact? | 0.01° | The whole 1 inch target is a 0.01° window. The barrel tip must hold still to 0.03 mm, under half a hair. The wind must hold to 0.005 mph: 0.1 mph more misses by 10 inches. | Coriolis? | 0.36 inch | Yes, a little. The Earth turns under the ball while it is up, so a straight-up shot lands 0.36 inch west in Seattle. At the equator it is 0.54 inch: enough to miss a 1 inch target on its own. | Target: a 1 inch circle at the barrel tip, 5 ft up. 3 g .685 paint, 70°F unless stated. Wind is steady and the same at every height (real wind is not). Seattle, 47.6° N. It comes back down at about 65 fps, slow enough to probably bounce off your mask.
 
-## 68. We missed our own error limit (`fun-limit`, picture BP)
+## 69. We missed our own error limit (`fun-limit`, picture BQ)
 
 Just for fun | We missed our own error limit | We set the bar | 0.02 inch | Our own error limit for every shot 50 ft and out, checked against a second AI that rebuilt the math on its own. | Then we missed it | 0.09 inch | Our aim angles were off by up to 0.09 inch at 230 to 280 ft. Not much, but more than our own limit. | The culprit | 0.0001 s | Our drag fit stopped one tiny time step past the 50 ft chrono mark, so drag came out 0.007% low. | 0.003 inch | After the fix, all 288 shots we compared agree within 0.003 inch. Not one number on any slide changed.
 
-## 69. The paint you shootmatters most. (`close`, picture BQ)
+## 70. Dodgy (`logo-end`, picture BR)
 
-The takeaway | The paint you shoot | matters most. | Wind, aim, and a millimeter at the tip all move the ball. But nothing moves it as much as what you put in the hopper.
+Dodgy

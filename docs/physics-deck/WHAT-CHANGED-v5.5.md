@@ -1,7 +1,7 @@
-# What changed since v1 (copy-ready, v5.4, Dec 16, 2026)
+# What changed since v1 (copy-ready, v5.5, Dec 16, 2026)
 
 ```
-Paintball physics review package v5.4 (69 slides). Full log: CHANGES-since-v1.md (C1-C53).
+Paintball physics review package v5.5 (70 slides). Full log: CHANGES-since-v1.md (C1-C54).
 v2 C1-C7: bad-day/perfect-day ending, structure A-H, talking notes.
 v3 C8-C16: model3 (Cd fit to chrono, dry air), three reference balls (green/white/red), audit F1-F30 fixes.
 v4 C17-C20: high lobs, lead the runner, chrono swing, weather, balls in the air; J volume 235 cu ft.
@@ -34,4 +34,6 @@ v5.4:
 - C50-C51 Eleven looping films made with Lemo-Opuscar (real model paths, true scale or a stated stretch): arcs-live, lob-live, wind-live, lead-live, stream-lane-live (100 vs 150 ft), paint-race; manim examples page retired.
 - C52 Launch: 14-inch PE barrel, 200 mph = 293.3 fps, 2.5-4 g range, 8.6 -> 1.0 ft-lb (11.7 J ~ baseball dropped 27 ft; 1.4 J ~ 3 ft). Flight time as a film + to-scale bars; ft grid and to-scale shooter on arcs; high-lob table 89 -> 0 deg; new lob-wind-3d (1 mph from 24 directions; landing patch 1x1 ft flat to 17x17 ft straight up).
 - C53 Barrel film (real time, then 250x slower). Snake slides 10/20/30 ft merged into one film (beam 10 -> 50 ft: 5.6 / 9.7 / 12.9 / 15.1 / 16.2 ft dead zone). New wind-joystick slide (100 ft, 5 s loop, wind 1-5 mph from every direction, up to ~12 in sideways). Heights rebuilt from model paths with ft scale. Rule: only real or true-to-scale curves.
+v5.5:
+- C54 Paint slides: most real shots land between green and white; lines = 300 / 285 / 270 fps (rental + cheap paint = red). Speed-and-punch slide without the 80 fps band, lines labeled with fps, ft-lb, and J. New true-scale splatter chart (3.5 g .690, 290 fps, 120 ft, 5 ft target): 5 mph side wind 17.9 in, corners 12-13 in, head/tail ~2 in, +/-10 fps ~4 in, 35F -2.7 in, 95F +1.6 in, Denver +6.1 in (data 20). Last slide is now the Dodgy logo.
 ```
