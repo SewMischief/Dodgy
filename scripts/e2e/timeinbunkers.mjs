@@ -77,18 +77,24 @@ check((await chip.getAttribute('class')).includes('watched'), 'holding a playerâ
 check(((await page.locator('.where-pill').textContent()) ?? '').includes('watching 1'), 'the top pill says how many are watched');
 let m = await lastMatch();
 check(m.points[0].watch?.length === 1 && m.points[0].watch[0].from === 1, 'the watch is saved on the point from this beat');
-check((await page.locator('.sheet').count()) === 0, 'a hold does not also open the player menu');
+check((await page.locator('.sheet').count()) === 0 && (await page.locator('.sel-bar').count()) === 0, 'a hold does not also tap (select) the player');
 if (shots) await page.screenshot({ path: `${shots}/track-watch.png` });
 // The same hold again on the same beat leaves nothing behind.
 await hold(chip);
 m = await lastMatch();
 check(!m.points[0].watch && !(await chip.getAttribute('class')).includes('watched'), 'holding again on the same beat removes it');
-// A tap still opens the player's menu.
+// A tap still selects the player, and their bar has a Watch button that does the same as the hold.
 await chip.click();
 await page.waitForTimeout(300);
-check((await page.locator('.sheet, .pop, .popover').count()) > 0, 'a quick tap still opens the player menu');
+check((await page.locator('.sel-bar').count()) === 1 && !(await chip.getAttribute('class')).includes('watched'), 'a quick tap selects (no watch)');
+await page.locator('.sel-watch').click();
+await page.waitForTimeout(200);
+check((await chip.getAttribute('class')).includes('watched') && ((await page.locator('.sel-watch').textContent()) ?? '').includes('Watching'), 'Watch on the selected playerâ€™s bar watches them');
+await page.locator('.sel-watch').click();
+await page.waitForTimeout(200);
+check(!(await chip.getAttribute('class')).includes('watched'), 'tapped again, it stops');
+await page.locator('.sel-x').click();
 await closeSheets();
-await page.keyboard.press('Escape');
 
 // The big game clock: always up top; started here (the test game skipped Start point, which starts it on its own).
 check((await page.locator('.clock-strip .cs-time').textContent()) === '0:00', 'the big game clock shows up top');

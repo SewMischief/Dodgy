@@ -602,7 +602,7 @@ function PlayerPage({ p, team, teamPhoto, notes, me, editable, onNotes, onTeam, 
               <div className="tile"><span className="tile-num">{kd(r).toFixed(2)}</span><span className="muted small">K/D ({r.kills} / {r.deaths})</span></div>
               <PctTile n={r.played} of={r.teamPoints} games={r.games} label="Points played" />
               <div className="tile"><span className="tile-num">{r.survived}–{r.died}</span><span className="muted small">Points survived–died</span></div>
-              <div className="tile"><span className="tile-num">{lifeBeats(r).toFixed(1)}</span><span className="muted small">Beats lived on average</span></div>
+              <div className="tile"><span className="tile-num">{lifeBeats(r).toFixed(1)}</span><span className="muted small">Moments lived on average</span></div>
               <PctTile n={r.survivedBreakout} of={r.played} games={r.games} label="Lived past the breakout" />
               <div className="tile"><span className="tile-num">{r.penalties}</span><span className="muted small">Penalties</span></div>
             </div>

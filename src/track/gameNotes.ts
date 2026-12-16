@@ -13,6 +13,8 @@ export interface GameNote {
   /** When it was made (phone clock). */
   at: number;
   text?: string;
+  /** The player it's about: the one selected on the field when it was made (name as shown then). */
+  who?: string;
   /** Clips only: length, type, and size of the audio. */
   ms?: number;
   mime?: string;

@@ -12,6 +12,7 @@ import { loadBreakouts, loadMatch, loadTournaments, saveBreakouts, saveMatch } f
 import { PRACTICE_ID } from './liveGame';
 import BroadcastFields from './BroadcastFields';
 import HoldToTalk from './HoldToTalk';
+import type { GameNote } from './gameNotes';
 import NoteSheet from './NoteSheet';
 import { breakoutFromPoint, breakoutTeam, isUprising, sameTeam, UPRISING } from './logic';
 import { lastChange } from './undoLabel';
@@ -23,6 +24,8 @@ import { useTeamColors } from './useTeamColors';
 import { iconName, iconPlan, SPLITS, type Split } from './iconShape';
 import { TEAM_COLOR, TEAM_COLOR_HC, beatList, breakoutBeats, breakoutEvents, dist, lineup, newPoint, other, pkey, score, sideForPoint, sortEvents, stateAt, teamSide, type PlayerState } from './logic';
 import { classify, centroid, crossing, thin } from './gestures';
+import { bunkerAt, markTarget, runSpot, type PlacedOutline, type Spot } from './select';
+import { footprint, typeById } from '../lib/library';
 import { StaffSheet } from './TrackHome';
 import { makeRecognizer, parseVoice, placesFrom, voiceSupported, type VoicePlayer } from './voice';
 import type { TrackScreen } from './screen';
@@ -38,7 +41,6 @@ interface Props {
 }
 
 type Popover =
-  | { kind: 'player'; key: string }
   | { kind: 'out'; eventId: string }
   | { kind: 'penalty'; eventId: string }
   | { kind: 'more'; key: string }
@@ -54,7 +56,6 @@ interface Gesture {
   sx: number; // screen start
   sy: number;
   shooting: boolean;
-  hold?: number;
   lastX?: number;
   lastY?: number;
 }
@@ -66,6 +67,10 @@ interface RecentStroke {
   moveId?: string;
   key?: string;
   from?: [number, number];
+  /** When the stroke was the selected player's shot, the aim it logged (undone if it turns out to be half of an X). */
+  aimId?: string;
+  /** The "shot at" memory from before that aim, put back if the aim is undone. */
+  aimWas?: { shooter: string; target: string; t: number } | null;
 }
 
 export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }: Props) {
@@ -82,7 +87,12 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const [toast, setToast] = useState<string | null>(null);
   const [live, setLive] = useState<{ key?: string; mode: Gesture['mode']; pts: number[]; shooting: boolean } | null>(null);
   const [ink, setInk] = useState<number[][]>([]);
-  const [route, setRoute] = useState<{ key: string; t: number } | null>(null);
+  /** The selected player (tap them): marks drawn anywhere go to them, and the bar shows their actions. */
+  const [sel, setSel] = useState<string | null>(null);
+  const [coversOpen, setCoversOpen] = useState(false);
+  /** True while a thumb holds Shoot: a line from a player is their shot, not a move. */
+  const shootRef = useRef(false);
+  const [shootOn, setShootOn] = useState(false);
   const [ending, setEnding] = useState<null | { winner: Point['winner'] }>(null);
   const [menu, setMenu] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
@@ -287,6 +297,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     return p.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
   };
 
+  // A new point starts with nobody selected.
+  useEffect(() => setSel(null), [pi]);
   const states = useMemo(() => (point ? stateAt(point, cur.phase, cur.beat) : new Map<string, PlayerState>()), [point, cur]);
   const before = useMemo(() => (point ? stateAt(point, cur.phase, cur.beat, true) : new Map<string, PlayerState>()), [point, cur]);
   const beatEvents = useMemo(() => (point ? sortEvents(point.events).filter((e) => e.phase === cur.phase && e.beat === cur.beat) : []), [point, cur]);
@@ -320,7 +332,6 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     const e: TrackEvent = { id: newId(), phase: cur.phase, beat: cur.beat, kind: 'out', team: s.team, player: s.player, x: at?.[0] ?? s.x, y: at?.[1] ?? s.y, by, cause: by ? 'Shot' : undefined, staff };
     setPoint((p) => ({ ...p, events: [...p.events.filter((x) => x.id !== removeId), e] }));
     lastOut.current = { eventId: e.id, key: pkey(s.team, s.player), t: Date.now() };
-    setRoute(null);
     flash(`${pname(s.team, s.player)} out${by ? ', shot by ' + pname(by.team, by.player) : ''}`);
     return e;
   };
@@ -340,6 +351,44 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     return undefined;
   };
 
+  /** Everyone on the field, for working out whose mark it is. */
+  const spots = (): Spot[] => [...states.values()].map((st) => ({ key: pkey(st.team, st.player), x: st.x, y: st.y, alive: st.alive }));
+  const selState = sel ? states.get(sel) : undefined;
+  /** The bunkers' outlines on the field, for "tap a bunker to send the selected player there". */
+  const placed = useMemo<PlacedOutline[]>(
+    () =>
+      (layout?.bunkers ?? []).flatMap((b) => {
+        const t = typeById(library, b.typeId);
+        if (!t || t.shape === 'startbase') return [];
+        return [{ id: b.id, x: b.x, y: b.y, rot: b.rot, flip: b.flip, outline: footprint(t, b.orientation) }];
+      }),
+    [layout, library],
+  );
+
+  /** Log a shot (an aim) from a player toward a spot: at an opponent if it ends on one, else a lane that way. */
+  const logAim = (s: PlayerState, to: [number, number]) => {
+    if (dist(to[0], to[1], s.x, s.y) < 2) return undefined;
+    const [tx, ty] = clampF(to[0], to[1]);
+    const id = newId();
+    addEvents([{ id, phase: cur.phase, beat: cur.beat, kind: 'aim', team: s.team, player: s.player, x: s.x, y: s.y, tx, ty, staff }]);
+    const tgt = playerAt(tx, ty);
+    if (tgt && tgt.team !== s.team) lastAim.current = { shooter: pkey(s.team, s.player), target: pkey(tgt.team, tgt.player), t: Date.now() };
+    return id;
+  };
+
+  /** Send a player straight to a bunker, tucked behind it on the side they came from. */
+  const runTo = (s: PlayerState, b: PlacedOutline) => {
+    const [x, y] = clampF(...runSpot(b, [s.x, s.y]));
+    addEvents([{ id: newId(), phase: cur.phase, beat: cur.beat, kind: 'move', team: s.team, player: s.player, x, y, path: [s.x, s.y, x, y], staff }]);
+    const name = layout?.bunkers.find((x) => x.id === b.id)?.name;
+    flash(`${pname(s.team, s.player)} to ${name ?? 'that bunker'}`);
+  };
+
+  const select = (key: string | null) => {
+    setSel(key);
+    setCoversOpen(false);
+  };
+
   /** Finish a stroke drawn with one finger or the Pencil. */
   const finishStroke = (g: Gesture) => {
     const pts = g.pts;
@@ -347,26 +396,25 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     const end: [number, number] = [pts[n - 2], pts[n - 1]];
     const now = Date.now();
     const prev = recent.current && now - recent.current.t < 1600 ? recent.current : null;
+    const shape = classify(pts);
 
     // An X: this stroke crosses the one just before it.
-    if ((g.mode === 'ink' || g.mode === 'move') && prev && classify(pts) === 'line') {
+    if ((g.mode === 'ink' || g.mode === 'move') && prev && shape === 'line') {
       const c = crossing(prev.pts, pts);
       if (c) {
-        // If the first half of the X dragged a player, put them back and mark them out where they were.
-        let target: PlayerState | undefined;
-        let at: [number, number] | undefined;
-        if (prev.moveId && prev.key && prev.from && dist(c[0], c[1], prev.from[0], prev.from[1]) < hitR * 1.6) {
-          target = before.get(prev.key) ?? states.get(prev.key);
-          at = prev.from;
-        } else if (g.mode === 'move' && g.key) {
-          target = states.get(g.key);
-        } else {
-          target = playerAt(c[0], c[1], states, true, hitR * 1.4);
-        }
+        // The middle of the X decides who is out, judged from where everyone stood before the X's first stroke
+        // dragged anyone: in a bunched start box that first touch often lands on a neighbour (found Dec 16).
+        // An X on open field puts out the selected player.
+        const moved = prev.moveId && prev.key && prev.from ? { key: prev.key, from: prev.from } : undefined;
+        const hit = markTarget(c, spots(), hitR * 1.4, moved);
+        const target = hit ? states.get(hit.key) : selState?.alive ? selState : undefined;
         if (target) {
+          const at = moved && hit && moved.key === hit.key ? moved.from : undefined;
+          // The X's first stroke was a shot by the selected player: that shot never happened.
+          if (prev.aimId) lastAim.current = prev.aimWas ?? null;
           recent.current = null;
           setInk([]);
-          logOut(target, recentAimAt(target), at ?? [target.x, target.y], prev.moveId);
+          logOut(target, recentAimAt(target), at, prev.moveId ?? prev.aimId);
           return;
         }
       }
@@ -375,21 +423,15 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     if (g.mode === 'move' && g.key) {
       const s = states.get(g.key);
       if (!s) return;
-      // A star or circle that happened to start on the player is still a star or circle.
-      const shape = classify(pts);
+      // A star or circle that happened to start on a player is still a star or circle, about whoever is in its middle.
       if (shape === 'star' || shape === 'circle') {
         const [cx, cy] = centroid(pts);
-        if (dist(cx, cy, s.x, s.y) < hitR * 2) {
+        const hit = markTarget([cx, cy], spots(), hitR * 2);
+        const t = hit && states.get(hit.key);
+        if (hit && t) {
           recent.current = null;
-          if (shape === 'star') logPenalty(s);
-          else {
-            const shooter = recentAimAt(s);
-            if (shooter) logOut(s, shooter);
-            else {
-              setRoute({ key: g.key, t: now });
-              flash(`${pname(s.team, s.player)} picked. Trace their route, or draw a line to who shot them.`);
-            }
-          }
+          if (shape === 'star') logPenalty(t);
+          else select(hit.key);
           return;
         }
       }
@@ -402,20 +444,15 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       return;
     }
 
+    // Holding Shoot: the line is this player's shot.
     if (g.mode === 'aim' && g.key) {
       const s = states.get(g.key);
-      if (!s) return;
-      if (dist(end[0], end[1], s.x, s.y) < 2) return;
-      const [tx, ty] = clampF(end[0], end[1]);
-      addEvents([{ id: newId(), phase: cur.phase, beat: cur.beat, kind: 'aim', team: s.team, player: s.player, x: s.x, y: s.y, tx, ty, staff }]);
-      const tgt = playerAt(tx, ty);
-      if (tgt && tgt.team !== s.team) lastAim.current = { shooter: g.key, target: pkey(tgt.team, tgt.player), t: now };
+      if (s) logAim(s, end);
       recent.current = null;
       return;
     }
 
     // Free drawing (not started on a player).
-    const shape = classify(pts);
     const startP = [pts[0], pts[1]] as [number, number];
 
     // A line from a player just marked out back to the shooter gives shooter credit.
@@ -435,50 +472,29 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       }
     }
 
-    // After circling a player: a line to an opponent means "shot by them"; anything else is their route.
-    if (route && now - route.t < 20000) {
-      const s = states.get(route.key);
-      if (s && s.alive && dist(startP[0], startP[1], s.x, s.y) < hitR * 2.2) {
-        const shooter = playerAt(end[0], end[1]);
-        if (shooter && shooter.team !== s.team && shape === 'line') {
-          logOut(s, { team: shooter.team, player: shooter.player });
-        } else {
-          const [x, y] = clampF(end[0], end[1]);
-          addEvents([{ id: newId(), phase: cur.phase, beat: cur.beat, kind: 'move', team: s.team, player: s.player, x, y, path: thin([s.x, s.y, ...pts]), staff }]);
-          flash(`Route logged for ${pname(s.team, s.player)}`);
-        }
-        setRoute(null);
+    // A circle round a player selects them; a star over one (or anywhere, with someone selected) is a penalty.
+    if (shape === 'circle' || shape === 'star') {
+      const [cx, cy] = centroid(pts);
+      const hit = markTarget([cx, cy], spots(), hitR * 2);
+      const t = hit ? states.get(hit.key) : shape === 'star' && selState?.alive ? selState : undefined;
+      if (t) {
         setInk([]);
         recent.current = null;
+        if (shape === 'star') logPenalty(t);
+        else select(pkey(t.team, t.player));
         return;
       }
     }
 
-    if (shape === 'circle') {
-      const [cx, cy] = centroid(pts);
-      const s = playerAt(cx, cy, states, true, hitR * 2);
-      if (s) {
-        const shooter = recentAimAt(s);
-        if (shooter) {
-          // Aim line at them, then a circle round them: out, shot by the aimer.
-          logOut(s, shooter);
-        } else {
-          setRoute({ key: pkey(s.team, s.player), t: now });
-          flash(`${pname(s.team, s.player)} picked. Trace their route, or draw a line to who shot them.`);
-        }
-        setInk([]);
-        recent.current = null;
-        return;
-      }
-    }
-
-    if (shape === 'star') {
-      const [cx, cy] = centroid(pts);
-      const s = playerAt(cx, cy, states, true, hitR * 2);
-      if (s) {
-        setInk([]);
-        recent.current = null;
-        logPenalty(s);
+    // With a player selected, a line drawn anywhere is their shot (Goldy, Dec 16). It stays on screen briefly:
+    // a second stroke across it makes an X instead, and the shot is taken back.
+    if (shape === 'line' && selState?.alive) {
+      const aimWas = lastAim.current;
+      const aimId = logAim(selState, end);
+      if (aimId) {
+        recent.current = { pts, t: now, aimId, aimWas };
+        setInk([pts]);
+        window.setTimeout(() => setInk((cur) => (cur[0] === pts ? [] : cur)), 1600);
         return;
       }
     }
@@ -510,28 +526,18 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       if (g.key && (g.mode === 'pending' || g.mode === 'move')) {
         g.shooting = true;
         g.mode = 'move';
-        window.clearTimeout(g.hold);
         gestures.current.set(e.pointerId, { id: e.pointerId, type: 'second', mode: 'pending', pts: [], t0: Date.now(), sx: e.clientX, sy: e.clientY, shooting: true });
         setLive((l) => (l ? { ...l, shooting: true, mode: 'move' } : l));
         return;
       }
     }
     const hit = playerAt(x, y);
-    const key = hit ? pkey(hit.team, hit.player) : undefined;
-    const g: Gesture = { id: e.pointerId, type: e.pointerType, mode: 'ink', key, pts: [x, y], t0: Date.now(), sx: e.clientX, sy: e.clientY, shooting: false };
-    if (hit) {
-      if (e.pointerType === 'pen') g.mode = 'aim';
-      else {
-        g.mode = 'pending';
-        g.hold = window.setTimeout(() => {
-          if (g.mode === 'pending') {
-            g.mode = 'aim';
-            (navigator as Navigator & { vibrate?: (n: number) => void }).vibrate?.(15);
-            setLive({ key, mode: 'aim', pts: g.pts.slice(), shooting: false });
-          }
-        }, 450);
-      }
-    }
+    // Holding Shoot: a line from a player (or from anywhere, with someone selected) is a shot.
+    // Otherwise touching a player and dragging always moves them (Goldy, Dec 16).
+    const shooter = shootRef.current ? (hit ?? (selState?.alive ? selState : undefined)) : undefined;
+    const who = shooter ?? hit;
+    const key = who ? pkey(who.team, who.player) : undefined;
+    const g: Gesture = { id: e.pointerId, type: e.pointerType, mode: shooter ? 'aim' : hit ? 'pending' : 'ink', key, pts: [x, y], t0: Date.now(), sx: e.clientX, sy: e.clientY, shooting: false };
     gestures.current.set(e.pointerId, g);
     setLive({ key, mode: g.mode, pts: g.pts.slice(), shooting: false });
   };
@@ -567,10 +573,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     const n = g.pts.length;
     if (Math.hypot(x - g.pts[n - 2], y - g.pts[n - 1]) < 0.25) return;
     g.pts.push(x, y);
-    if (g.mode === 'pending' && Math.hypot(e.clientX - g.sx, e.clientY - g.sy) > 9) {
-      g.mode = 'move';
-      window.clearTimeout(g.hold);
-    }
+    if (g.mode === 'pending' && Math.hypot(e.clientX - g.sx, e.clientY - g.sy) > 9) g.mode = 'move';
     setLive({ key: g.key, mode: g.mode, pts: g.pts.slice(), shooting: g.shooting });
   };
 
@@ -582,18 +585,20 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     const g = gestures.current.get(e.pointerId);
     gestures.current.delete(e.pointerId);
     if (!g || g.type === 'second') return;
-    window.clearTimeout(g.hold);
     // Drop any helper finger too.
     for (const [k, o] of gestures.current) if (o.type === 'second') gestures.current.delete(k);
     setLive(null);
     if (e.type === 'pointercancel') return;
     if (g.mode === 'pending') {
-      // A tap on a player opens the quick menu.
-      if (g.key) setPop({ kind: 'player', key: g.key });
+      // A tap on a player selects them (or unselects them, if they already were).
+      if (g.key) select(sel === g.key ? null : g.key);
       return;
     }
     if (g.mode === 'ink' && g.pts.length <= 4) {
-      setRoute(null);
+      // A tap with someone selected: on a bunker sends them there; on open field unselects them.
+      const b = bunkerAt(g.pts[0], g.pts[1], placed);
+      if (b && selState?.alive) runTo(selState, b);
+      else select(null);
       return;
     }
     finishStroke(g);
@@ -657,7 +662,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       const shifted = shiftForInsert(p, cur.phase, cur.beat);
       return { ...shifted, beats, events: p.events.map((e) => (e.phase === cur.phase && e.beat >= cur.beat ? { ...e, beat: e.beat + 1 } : e)) };
     });
-    flash('Empty beat added here. Later actions moved one beat on.');
+    flash('Empty moment added here. Later actions moved one moment on.');
   };
 
   // ---- Points ----
@@ -716,10 +721,10 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     });
     const names = { A: teamOf('A')?.name ?? 'team a', B: teamOf('B')?.name ?? 'team b' };
     const cmds = parseVoice(text, players, placesFrom(layout, library), names);
-    // A spoken action with no name goes to the player being drawn, or the one picked with a circle.
+    // A spoken action with no name goes to the player being drawn, or the selected one.
     let activeKey: string | undefined;
     for (const g of gestures.current.values()) if (g.key) activeKey = g.key;
-    activeKey = activeKey ?? route?.key;
+    activeKey = activeKey ?? sel ?? undefined;
     const resolve = (w?: VoicePlayer) => (w ? states.get(pkey(w.team, w.player)) : activeKey ? states.get(activeKey) : undefined);
     if (!cmds.length) {
       flash(`Heard “${text}” but didn't catch an action`);
@@ -832,7 +837,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const ourKey: TeamKey | undefined = tA?.ours ? 'A' : tB?.ours ? 'B' : isUprising(tA?.name) ? 'A' : isUprising(tB?.name) ? 'B' : undefined;
   const me = prefs.staff.find((x) => x.id === prefs.me);
 
-  const popPlayer = pop && (pop.kind === 'player' || pop.kind === 'more') ? states.get(pop.key) : undefined;
+  const popPlayer = pop && pop.kind === 'more' ? states.get(pop.key) : undefined;
   const popEvent = pop && (pop.kind === 'out' || pop.kind === 'penalty' || pop.kind === 'event') ? point.events.find((e) => e.id === pop.eventId) : undefined;
 
   // Each team's players stand on the side of the field they started on this point.
@@ -849,8 +854,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
         return (
           <HoldChip
             key={pid}
-            className={'tchip' + (st?.alive ? '' : ' dead') + (w ? ' watched' : '')}
-            onTap={() => setPop({ kind: 'player', key: pkey(k, pid) })}
+            className={'tchip' + (st?.alive ? '' : ' dead') + (sel === pkey(k, pid) ? ' selected' : '') + (w ? ' watched' : '')}
+            onTap={() => select(sel === pkey(k, pid) ? null : pkey(k, pid))}
             onHold={() => toggleWatchFor({ team: k, player: pid })}
           >
             <span className="pchip" style={{ borderColor: colors[k] }}>
@@ -872,6 +877,81 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
         return n ? `watching ${n}` : '';
       })();
   const undoLabel = lastChange(past[past.length - 1], match, pi, (e) => describe(e, pname));
+  // Talk lands on this point and beat, and on the selected player if there is one.
+  const talkWhere = () => ({ ...here(), who: selState ? pname(selState.team, selState.player) : undefined });
+  const talkSaved = (n: GameNote) => flash(n.kind === 'clip' ? `🎙 Saved${n.text ? ': “' + n.text.slice(0, 40) + '”' : ' (audio only)'}` : '📝 Saved');
+  const bar = selState && (
+    <div className="sel-bar" role="toolbar" aria-label={`${pname(selState.team, selState.player)} selected`}>
+      {coversOpen && selState.alive && (
+        <div className="sel-covers">
+          <span className="muted small">Covers (until they move)</span>
+          {SPLITS.map((o) => (
+            <button
+              key={o.label}
+              className={'btn seg small-btn' + (selState.split === o.v ? ' on' : '')}
+              onClick={() => {
+                setCover(selState, o.v);
+                setCoversOpen(false);
+              }}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="sel-row">
+        <span className="sel-name">
+          <span className="team-dot" style={{ background: colors[selState.team] }} />
+          {pname(selState.team, selState.player)}
+        </span>
+        {selState.alive ? (
+          <button
+            className="btn sel-out"
+            onClick={() => {
+              const e = logOut(selState, recentAimAt(selState));
+              setPop({ kind: 'out', eventId: e.id });
+            }}
+          >
+            Out
+          </button>
+        ) : (
+          <button
+            className="btn"
+            onClick={() => {
+              const oid = selState.outEvent?.id;
+              setPoint((p) => ({ ...p, events: p.events.filter((x) => x.id !== oid) }));
+            }}
+          >
+            Back in
+          </button>
+        )}
+        <button className="btn sel-pen" onClick={() => logPenalty(selState)}>
+          Penalty
+        </button>
+        {selState.alive && (
+          <button className={'btn' + (coversOpen ? ' on' : '')} onClick={() => setCoversOpen((o) => !o)}>
+            Covers ▾
+          </button>
+        )}
+        {(() => {
+          // E3: watch this player from this moment on (the same as holding their circle).
+          const on = watched(point, selState.team, selState.player, ord(cur.phase, cur.beat));
+          return (
+            <button className={'btn sel-watch' + (on ? ' on' : '')} onClick={() => toggleWatchFor({ team: selState.team, player: selState.player })}>
+              👁 {on ? 'Watching' : 'Watch'}
+            </button>
+          );
+        })()}
+        <HoldToTalk where={talkWhere} onSaved={talkSaved} onError={flash} label="Voice note" />
+        <button className="btn" onClick={() => setPop({ kind: 'more', key: pkey(selState.team, selState.player) })}>
+          More…
+        </button>
+        <button className="btn sel-x" onClick={() => select(null)} aria-label="Unselect">
+          ✕
+        </button>
+      </div>
+    </div>
+  );
 
   return (
     <div className="match">
@@ -904,7 +984,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             <button className="btn icon" onClick={undo} disabled={!past.length} aria-label="Undo">↶</button>
           </>
         )}
-        <HoldToTalk where={here} onSaved={(n) => flash(n.kind === 'clip' ? `🎙 Saved${n.text ? ': “' + n.text.slice(0, 40) + '”' : ' (audio only)'}` : '📝 Saved')} onError={flash} />
+        <HoldToTalk where={talkWhere} onSaved={talkSaved} onError={flash} />
         <button className="btn" onClick={() => setMenu(true)} aria-label="Match menu">⋯</button>
         <PageTools page="match" />
       </header>
@@ -916,7 +996,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
         <div className="field-area">
           <div
             ref={wrapRef}
-            className="field-wrap"
+            className={'field-wrap' + (shootOn ? ' shooting' : '')}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
@@ -930,7 +1010,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
                 colors={colors}
                 iconR={iconR}
                 live={live}
-                route={route?.key}
+                selected={sel ?? undefined}
                 pnum={pnum}
                 pshort={prefs.hideNames ? undefined : pshort}
                 ink={iconInk}
@@ -946,11 +1026,12 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
 
           {point.started && (
             <button className="where-pill" onClick={() => setPointSheet(true)}>
-              Point {pi + 1} · {PHASES[cur.phase]} · beat {cur.beat}
+              Point {pi + 1} · {PHASES[cur.phase]} · moment {cur.beat}
               {point.done ? ' · done' : ''}
               {watchNote && <span className="watch-note"> · 👁 {watchNote}</span>} ▾
             </button>
           )}
+          {point.started && !point.done && bar}
           {view.z !== 1 && (
             <button className="btn fit-btn" onClick={() => setView({ z: 1, px: 0, py: 0 })}>
               Fit field
@@ -971,9 +1052,9 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
               onStart={startPoint}
             />
           )}
-          {listening && <div className="heard">{heard ? `“${heard}”` : 'Say things like “12 out, shot by 4”, “Ollie to snake 1”, “penalty on 7”, “next beat”'}</div>}
+          {listening && <div className="heard">{heard ? `“${heard}”` : 'Say things like “12 out, shot by 4”, “Ollie to snake 1”, “penalty on 7”, “next moment”'}</div>}
           {point.started && !point.done && (
-            <div className="gesture-help">Drag: move · Hold, then drag: aim · Two fingers on a player: move and shoot · X: out · Star: penalty · Circle: pick, then trace route · Pinch open field: zoom</div>
+            <div className="gesture-help">Tap a player: select · Drag: move · Hold Shoot and draw from a player: shot · Selected: draw a line for their shot, X for out, star for penalty, tap a bunker to send them · Two fingers on a player: move and shoot · Pinch open field: zoom</div>
           )}
         </div>
         {point.started && teamCol(other(leftK), 'right')}
@@ -985,9 +1066,15 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
               Undo
               {undoLabel && <small>{undoLabel}</small>}
             </button>
+            <ShootButton
+              onChange={(on) => {
+                shootRef.current = on;
+                setShootOn(on);
+              }}
+            />
             <HoldButton className="thumb next" onFire={nextBeat}>
               <b>›</b>
-              Beat {cur.beat + 1}
+              Moment {cur.beat + 1}
               <small>hold</small>
             </HoldButton>
           </>
@@ -1024,12 +1111,12 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             <button className={'btn watch-all' + (everyoneWatched(point, atNow) ? ' on' : '')} onClick={() => toggleWatchFor()}>
               👁 Watch everyone{everyoneWatched(point, atNow) ? ': on' : ''}
             </button>
-            <span className="muted small">Only watched time counts in percents. Stays on for new points until you turn it off. Hold a player's circle to watch just them.</span>
+            <span className="muted small">Only watched time counts in percents. Stays on for new points until you turn it off. Hold a player's circle, or tap Watch on their bar, to watch just them.</span>
           </div>
           <div className="ps-row">
-            <button className="btn" onClick={prevBeat}>◀ Back a beat</button>
-            <span className="beat-num">Beat {cur.beat}</span>
-            <button className="btn" onClick={insertBeat}>Insert a missed beat</button>
+            <button className="btn" onClick={prevBeat}>◀ Back a moment</button>
+            <span className="beat-num">Moment {cur.beat}</span>
+            <button className="btn" onClick={insertBeat}>Insert a missed moment</button>
             {voiceSupported() && (
               <button className={'btn mic' + (listening ? ' on' : '')} onClick={toggleVoice} aria-label="Voice entry">
                 {listening ? '● Listening' : '🎤 Voice'}
@@ -1037,9 +1124,9 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             )}
           </div>
           <h4 className="ps-h">
-            {PHASES[cur.phase]}, beat {cur.beat}
+            {PHASES[cur.phase]}, moment {cur.beat}
           </h4>
-          {beatEvents.length === 0 && <p className="muted small">Nothing logged in this beat yet.</p>}
+          {beatEvents.length === 0 && <p className="muted small">Nothing logged in this moment yet.</p>}
           <ul className="ev-list">
             {beatEvents.map((e) => (
               <li key={e.id}>
@@ -1088,53 +1175,6 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       )}
 
       {/* ---- Quick menus ---- */}
-      {pop?.kind === 'player' && popPlayer && (
-        <Sheet title={pname(popPlayer.team, popPlayer.player)} onClose={() => setPop(null)}>
-          <div className="big-actions">
-            {popPlayer.alive ? (
-              <button
-                className="btn danger big"
-                onClick={() => {
-                  const e = logOut(popPlayer, recentAimAt(popPlayer));
-                  setPop({ kind: 'out', eventId: e.id });
-                }}
-              >
-                Out
-              </button>
-            ) : (
-              <button
-                className="btn big"
-                onClick={() => {
-                  const id = popPlayer.outEvent?.id;
-                  setPoint((p) => ({ ...p, events: p.events.filter((x) => x.id !== id) }));
-                  setPop(null);
-                }}
-              >
-                Back in (not out)
-              </button>
-            )}
-            <button className="btn big penalty-btn" onClick={() => logPenalty(popPlayer)}>
-              Penalty
-            </button>
-            <button className="btn big" onClick={() => setPop({ kind: 'more', key: pop.key })}>
-              More…
-            </button>
-          </div>
-          {popPlayer.alive && (
-            <>
-              <label className="field-label">Covers (until they move)</label>
-              <div className="row gap-s wrap">
-                {SPLITS.map((o) => (
-                  <button key={o.label} className={'btn seg small-btn' + (popPlayer.split === o.v ? ' on' : '')} onClick={() => setCover(popPlayer, o.v)}>
-                    {o.label}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-        </Sheet>
-      )}
-
       {pop?.kind === 'more' && popPlayer && (
         <Sheet title={pname(popPlayer.team, popPlayer.player)} onClose={() => setPop(null)}>
           <div className="menu-list">
@@ -1404,7 +1444,7 @@ function Players({
   colors,
   iconR,
   live,
-  route,
+  selected,
   pnum,
   pshort,
   ink,
@@ -1420,7 +1460,8 @@ function Players({
   colors: Record<TeamKey, string>;
   iconR: number;
   live: { key?: string; mode: Gesture['mode']; pts: number[]; shooting: boolean } | null;
-  route?: string;
+  /** The selected player: a cyan ring (yellow is kept for watched players). */
+  selected?: string;
   pnum: (k: TeamKey, id: string) => string;
   /** Unset when names are hidden. */
   pshort?: (k: TeamKey, id: string) => string;
@@ -1466,11 +1507,10 @@ function Players({
         const plan = iconPlan(s.face ?? (shoot ? (upField * Math.PI) / 180 : undefined), upField, s.split, !!shoot);
         return (
           <Group key={k} x={x} y={y} opacity={s.alive ? 1 : 0.55}>
-            {route === k && (
+            {selected === k && (
               <>
-                {/* Soft blue glow around the picked player. */}
-                <Circle radius={iconR * 1.55} stroke="#5cb8ff" strokeWidth={iconR * 0.9} opacity={0.22} listening={false} />
-                <Circle radius={iconR * 1.35} stroke="#5cb8ff" strokeWidth={0.45} opacity={0.9} listening={false} />
+                <Circle radius={iconR * 1.6} stroke="#06b6d4" strokeWidth={iconR * 0.8} opacity={0.25} listening={false} />
+                <Circle radius={iconR * 1.35} stroke="#06b6d4" strokeWidth={iconR * 0.3} listening={false} />
               </>
             )}
             {isWatched(s.team, s.player) && <Circle radius={iconR * 1.2} stroke="#facc15" strokeWidth={iconR * 0.28} listening={false} />}
@@ -1748,8 +1788,8 @@ function EventSheet({
         {PHASES[e.phase]}, beat {e.beat}
       </p>
       <div className="row gap wrap">
-        <button className="btn" disabled={e.beat <= 1} onClick={() => onPatch({ beat: e.beat - 1 })}>◀ Earlier beat</button>
-        <button className="btn" onClick={() => onPatch({ beat: e.beat + 1 })}>{e.beat >= maxBeat ? 'New later beat ▶' : 'Later beat ▶'}</button>
+        <button className="btn" disabled={e.beat <= 1} onClick={() => onPatch({ beat: e.beat - 1 })}>◀ Earlier moment</button>
+        <button className="btn" onClick={() => onPatch({ beat: e.beat + 1 })}>{e.beat >= maxBeat ? 'New later moment ▶' : 'Later moment ▶'}</button>
       </div>
       <div className="row gap wrap">
         {PHASES.map((name, i) => (
@@ -1771,6 +1811,44 @@ function EventSheet({
         <button className="btn primary" onClick={onClose}>Done</button>
       </div>
     </Sheet>
+  );
+}
+
+/**
+ * Shoot (Goldy, Dec 16): hold it with a thumb, and a line drawn from a player is their shot. It turns on only
+ * after a short hold, like Next beat, so a thumb resting on it while holding the iPad does nothing.
+ */
+function ShootButton({ onChange, ms = 250 }: { onChange: (on: boolean) => void; ms?: number }) {
+  const timer = useRef(0);
+  const [state, setState] = useState<'off' | 'arming' | 'on'>('off');
+  const stop = () => {
+    window.clearTimeout(timer.current);
+    setState('off');
+    onChange(false);
+  };
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  return (
+    <button
+      className={'thumb shoot' + (state === 'off' ? '' : ' ' + state)}
+      style={{ ['--hold' as string]: ms + 'ms' }}
+      aria-pressed={state === 'on'}
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        setState('arming');
+        timer.current = window.setTimeout(() => {
+          setState('on');
+          onChange(true);
+          (navigator as Navigator & { vibrate?: (n: number) => void }).vibrate?.(15);
+        }, ms);
+      }}
+      onPointerUp={stop}
+      onPointerCancel={stop}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <b>◎</b>
+      Shoot
+      <small>{state === 'on' ? 'on: draw' : 'hold'}</small>
+    </button>
   );
 }
 

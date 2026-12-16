@@ -176,11 +176,11 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
           <div className="phasebar">
             <div className="beat-ctl">
               <button className="btn icon" disabled={beat <= 1} onClick={() => setBeat(beat - 1)}>◀</button>
-              <span className="beat-num">Breakout beat {beat}</span>
-              <button className="btn primary next-beat" onClick={() => setBeat(beat + 1)}>{beat < maxBeat ? `Beat ${beat + 1} ▶` : '+ Next beat'}</button>
+              <span className="beat-num">Breakout moment {beat}</span>
+              <button className="btn primary next-beat" onClick={() => setBeat(beat + 1)}>{beat < maxBeat ? `Moment ${beat + 1} ▶` : '+ Next moment'}</button>
             </div>
           </div>
-          <div className="gesture-help">Drag a player to where they go this beat · Hold then drag to aim · Things in the same beat happen together</div>
+          <div className="gesture-help">Drag a player to where they go this moment · Hold then drag to aim · Things in the same moment happen together</div>
         </div>
         <aside className="side-panel">
           <div className="side-scroll">
@@ -196,7 +196,7 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
               <>
                 <button className="btn" onClick={() => setRenaming(slot)}>Rename {cur.label} (e.g. Snake, Dorito)</button>
                 <h4>
-                  {cur.label}, beat {beat}
+                  {cur.label}, moment {beat}
                 </h4>
                 {stepHere ? (
                   <div className="menu-list">
@@ -211,18 +211,18 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
                       className="btn danger"
                       onClick={() => save({ ...b, slots: b.slots.map((s, i) => (i === slot ? { ...s, steps: s.steps.filter((q) => q.beat !== beat) } : s)) })}
                     >
-                      Remove this beat's move
+                      Remove this moment's move
                     </button>
                   </div>
                 ) : (
-                  <p className="muted small">No move this beat. Drag {cur.label} on the field.</p>
+                  <p className="muted small">No move this moment. Drag {cur.label} on the field.</p>
                 )}
-                <h4>All of {cur.label}'s beats</h4>
+                <h4>All of {cur.label}'s moments</h4>
                 <ol className="small">
                   {[...cur.steps].sort((a, c) => a.beat - c.beat).map((st) => (
                     <li key={st.beat}>
                       <button className="link-btn" onClick={() => setBeat(st.beat)}>
-                        Beat {st.beat}: moves{st.shooting ? ' shooting' : ''}{st.tx !== undefined ? ', aims' : ''}
+                        Moment {st.beat}: moves{st.shooting ? ' shooting' : ''}{st.tx !== undefined ? ', aims' : ''}
                       </button>
                     </li>
                   ))}

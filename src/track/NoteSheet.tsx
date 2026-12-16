@@ -27,7 +27,7 @@ export default function NoteSheet({ where, onSaved, onClose }: { where: Where; o
   };
   return (
     <Sheet title="Add a note" onClose={onClose}>
-      <p className="muted small">It lands on this point’s timeline, at this beat.</p>
+      <p className="muted small">It lands on this point’s timeline, at this moment.</p>
       <textarea className="text-input note-text" rows={4} placeholder="Type or paste a note" value={text} onChange={(e) => setText(e.target.value)} />
       <label className="btn file-btn">
         📎 Attach a text or voice file

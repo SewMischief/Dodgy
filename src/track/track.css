@@ -72,7 +72,7 @@ html.phone .scoreboard .score { padding: 0; }
 
 /* Match screen while tracking: players on their own side, one big button under each thumb.
    Buttons sit in the side columns, never over the field, and are big with wide gaps so a gripping hand can't hit the wrong one. */
-.match-body.tracking { display: grid; grid-template-columns: 150px minmax(0, 1fr) 150px; grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: 'lt field rt' 'undo field next'; }
+.match-body.tracking { display: grid; grid-template-columns: 150px minmax(0, 1fr) 150px; grid-template-rows: minmax(0, 1fr) auto auto; grid-template-areas: 'lt field rt' 'undo field rt' 'shoot field next'; }
 .match-body.tracking > .field-area { grid-area: field; min-height: 0; }
 .team-col { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 12px 10px; }
 .team-col.left { grid-area: lt; }
@@ -90,7 +90,24 @@ html.phone .scoreboard .score { padding: 0; }
 .thumb small { font-size: 12px; font-weight: 600; color: var(--muted); max-width: 100%; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .thumb:active { transform: scale(0.97); }
 .thumb:disabled { opacity: 0.4; }
-.thumb.undo { grid-area: undo; }
+.thumb.undo { grid-area: undo; height: 112px; margin-bottom: 10px; }
+/* Shoot sits under the left thumb, below Undo (Goldy, Dec 16). Held: lines from players are shots. */
+.thumb.shoot { grid-area: shoot; background: #dc2626; border-color: #dc2626; color: #fff; }
+.thumb.shoot small { color: #ffffffcc; }
+.thumb.shoot::before { content: ''; position: absolute; inset: 0; background: #ffffff38; transform: scaleX(0); transform-origin: left; }
+.thumb.shoot.arming::before { transform: scaleX(1); transition: transform var(--hold, 250ms) linear; }
+.thumb.shoot.on { background: #991b1b; border-color: #fff; box-shadow: 0 0 0 3px #dc2626; }
+.match .field-wrap.shooting::after { content: ''; position: absolute; inset: 0; border: 4px solid #dc2626; pointer-events: none; }
+/* The selected player's bar: between the thumbs, over the field's bottom edge, never a sheet over the field. */
+.sel-bar { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 3; max-width: calc(100% - 16px); display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 16px; background: #111; border: 2px solid #06b6d4; box-shadow: 0 4px 16px #0004; }
+.sel-row, .sel-covers { display: flex; align-items: center; gap: 6px; overflow-x: auto; }
+.sel-covers { flex-wrap: wrap; padding: 2px 4px; }
+.sel-covers .muted { color: #cbd5e1; }
+.sel-name { display: flex; align-items: center; gap: 6px; color: #fff; font-weight: 800; font-size: 15px; white-space: nowrap; padding: 0 6px; }
+.sel-bar .btn { min-height: 44px; white-space: nowrap; }
+.sel-bar .btn.sel-out { background: #dc2626; border-color: #dc2626; color: #fff; }
+.sel-bar .btn.sel-pen { background: #f59e0b; border-color: #f59e0b; color: #111; }
+.tchip.selected .pchip { box-shadow: 0 0 0 3px #06b6d4; }
 .thumb.next { grid-area: next; background: var(--accent); border-color: var(--accent); color: #fff; }
 .thumb.next small { color: #ffffffcc; }
 /* The hold fills the button from the left, so you can see it's about to go. */
@@ -166,17 +183,18 @@ table.stats th { color: var(--muted); font-size: 13px; font-weight: 700; }
 }
 @media (max-height: 520px) {
   .match-body.tracking { grid-template-columns: 112px minmax(0, 1fr) 112px; }
-  .thumb { height: 96px; margin: 0 8px calc(var(--safe-bottom) + 8px); border-radius: 22px; font-size: 15px; }
+  .thumb { height: 80px; margin: 0 8px calc(var(--safe-bottom) + 8px); border-radius: 22px; font-size: 15px; }
+  .thumb.undo { height: 80px; margin-bottom: 6px; }
   .team-col { padding: 6px 8px; gap: 2px; }
   .tchip-name { display: none; }
 }
 @media (orientation: portrait) {
-  .match-body.tracking { grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) auto auto; grid-template-areas: 'field field' 'lt rt' 'undo next'; }
+  .match-body.tracking { grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) auto auto auto; grid-template-areas: 'field field' 'lt rt' 'undo .' 'shoot next'; }
   .match-body.tracking .team-col { flex-direction: row; flex-wrap: wrap; align-items: center; overflow: visible; padding: 8px 10px 4px; gap: 4px; }
   .match-body.tracking .team-col-name { width: 100%; margin: 0; }
   .match-body.tracking .tchip-name { display: none; }
   .match-body.tracking .team-col.right { justify-content: flex-end; }
-  .thumb { height: 96px; }
+  .thumb, .thumb.undo { height: 96px; }
   .match-body { flex-direction: column; }
   .side-panel { width: auto; height: 36%; border-left: 0; border-top: 1px solid var(--line); flex-direction: row; }
   .side-panel .end-point { width: 280px; flex: none; border-top: 0; border-left: 1px solid var(--line); align-content: start; }
@@ -227,3 +245,5 @@ html.phone .cs-time { font-size: 26px; }
 html.phone .cs-run { min-width: 40px; min-height: 34px; padding: 2px 8px; font-size: 14px; }
 html.phone .cs-tape { height: 34px; }
 html.phone .team-col-name { font-size: 15px; }
+.btn.sel-watch.on { background: #fef3c7; border-color: #facc15; }
+.tchip.selected.watched .pchip { box-shadow: 0 0 0 3px #facc15, 0 0 0 6px #06b6d4; }

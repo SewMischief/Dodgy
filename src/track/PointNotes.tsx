@@ -28,7 +28,8 @@ export default function PointNotes({ matchId, pointId }: { matchId: string; poin
       {notes.map((n) => (
         <li key={n.id}>
           <span className="muted small">
-            {n.kind === 'clip' ? '🎙' : '📝'} {PHASE[n.phase] ?? ''}, beat {n.beat} {secs(n.ms)}
+            {n.kind === 'clip' ? '🎙' : '📝'} {PHASE[n.phase] ?? ''}, moment {n.beat} {secs(n.ms)}
+            {n.who ? ` · ${n.who}` : ''}
           </span>
           {n.text ? <span>“{n.text}”</span> : n.kind === 'clip' ? <WordsBox onSave={(text) => void patch(n.id, { text })} /> : null}
           {n.kind === 'clip' &&
