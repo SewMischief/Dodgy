@@ -13,7 +13,8 @@ import { alignedCrossings, alignedEdges, cornerMarks, magnetSnap, normRot, nextS
 import { edgeFade, linedUp } from '../lib/linedUp';
 import { nudgeDelta } from '../lib/nudge';
 import DimSwitch from './DimSwitch';
-import WalkColumn, { WALK_ICON } from './WalkColumn';
+import WalkColumn, { WALK_ICON, laneItems } from './WalkColumn';
+import { laneLook } from '../lib/laneLook';
 import { Sheet } from './Sheet';
 
 /** Short names for the walk column's tiles. */
@@ -2347,12 +2348,12 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     const marks = build ? [] : [...(layout.marks ?? [])];
     if (draft && draft.points.length >= 4) marks.push({ id: 'draft', layer: draft.layer, points: draft.points });
     const show = draft ? { ...shown, [draft.layer]: true } : shown;
-    w.setOverlays(layout.zones, marks, show, build ? { zones: false, dead: false } : { zones: shows(settings, 'zones'), dead: shows(settings, 'dead') });
+    w.setOverlays(layout.zones, marks, show, build ? { zones: false, dead: false } : { zones: shows(settings, 'zones'), dead: shows(settings, 'dead') }, laneLook(settings));
     w.setNames(!build && shows(settings, 'names'));
     shadowDirtyRef.current = true;
     draftRef.current = draft ? { layer: draft.layer } : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layout.zones, layout.marks, shown, draft, settings.show, build]);
+  }, [layout.zones, layout.marks, shown, draft, settings.show, settings.lanes, build]);
 
   const toggleLayer = (id: MarkLayer) => {
     const next = { ...shown, [id]: !shown[id] };
@@ -2827,6 +2828,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
                     const on = shows(settings, k);
                     return { key: k, label, icon, color: k === 'zones' ? '#5cb8ff' : k === 'dead' ? '#8e8e8e' : undefined, on, onClick: () => onSettings({ show: { ...settings.show, [k]: !on } }) };
                   }),
+                  ...laneItems(settings, onSettings, !!shown.lane),
                 ],
           },
           {
