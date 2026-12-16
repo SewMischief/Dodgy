@@ -15,6 +15,7 @@ import BunkerIcon from './BunkerIcon';
 import { bunkerIcons, cachedBunkerIcons } from '../lib/iconCache';
 import { Confirm, Sheet, TextPrompt, Toast } from './Sheet';
 import SunPanel, { sunOf } from './SunPanel';
+import WeatherPanel from './WeatherPanel';
 import DimSwitch from './DimSwitch';
 import WalkColumn, { WALK_ICON, laneItems } from './WalkColumn';
 import FloatCard from './FloatCard';
@@ -72,6 +73,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   // Two sections: the editor builds the layout; the field walk locks the bunkers and has the walk tools.
   const [walk, setWalkState] = useState<boolean | null>(walkProp ?? null);
   const [sunOpen, setSunOpen] = useState(false);
+  /** Field weather (list build A3), opened inside the Options card. */
+  const [wxOpen, setWxOpen] = useState(false);
   /** Fields step 2: an event's saved field is locked; "Unlock to fix" opens Build for this visit only. */
   const [unlocked, setUnlocked] = useState(false);
   /** The event layout's top bar: Build's 3D editor sits just under it. */
@@ -772,9 +775,23 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                 },
                 {
                   title: 'View',
+                  extra: wxOpen && (
+                    <WeatherPanel
+                      layout={layout}
+                      readOnly={review}
+                      settings={settings}
+                      onSettings={onSettings}
+                      onSite={(site) => {
+                        if (layout.site?.on && !site.on) onSettings({ sun: undefined });
+                        setLayout((l) => (l ? { ...l, site, updatedAt: Date.now() } : l));
+                      }}
+                    />
+                  ),
+                  extraName: 'weather',
                   items: [
                     { key: 'sight', label: 'Sightlines', icon: WALK_ICON.sight, on: !!sight, onClick: () => setSight(sight ? null : { x: 22, y: 60 }) },
                     { key: 'sun', label: 'Sun', icon: WALK_ICON.sun, on: sunOpen || !!settings.sunShadows2d, onClick: () => setSunOpen(!sunOpen) },
+                    { key: 'weather', label: 'Weather', icon: WALK_ICON.weather, on: wxOpen || !!layout.site?.on, onClick: () => setWxOpen(!wxOpen) },
                     { key: 'slide', label: 'Slide', icon: WALK_ICON.picture, onClick: () => void takeSlide() },
                   ],
                 },

@@ -3,6 +3,7 @@
 // leave a screen that crashes every time it opens. Values are kept as they are otherwise.
 import type { EventInfo, LayoutNote, Mark, MarkLayer, NoteAuthor, Orientation, PlacedBunker, Zone } from './types';
 import { DEFAULT_LIBRARY, migrateBunkers } from './library';
+import { cleanSite } from '../weather/site';
 
 const MAX_ITEMS = 2000;
 const MAX_POINTS = 2000;
@@ -135,5 +136,9 @@ export function cleanLayout<T>(v: T): T | undefined {
   const bd = v.backdrop;
   const okBackdrop = isObj(bd) && typeof bd.photo === 'string' && ['w', 'h', 'x', 'y', 'ftPerPx', 'rot', 'fade'].every((k) => num(bd[k]));
   if (!okBackdrop) delete l.backdrop;
+  const site = cleanSite(v.site);
+  if (site) l.site = site;
+  else delete l.site;
   return l as T;
 }
+
