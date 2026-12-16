@@ -1,12 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import type { Backdrop, BunkerType, EventInfo, Layout, Mark, MarkLayer, PlacedBunker, Settings, Zone } from '../lib/types';
+import type { Backdrop, BunkerType, EventInfo, Layout, MarkLayer, PlacedBunker, Settings, Zone } from '../lib/types';
 import { FIELD_LENGTH } from '../lib/types';
 import { deletePhoto, loadLayout, loadPhoto, newId, readPhotoFile, saveLayout, savePhoto } from '../lib/store';
 import PhotoLineUp, { exactBackdrop, fittedBackdrop } from './PhotoPanel';
 import { cropNxlMap, isNxlMap, picUrl, readMap, saveFieldPic, type FieldPic } from '../lib/fieldMaps';
 import { NxlLayouts, SavedFields } from './FieldPics';
-import { canFlipOver, ORIENTATION_LABEL, PALETTES, displayName, palette, footprintRadius, typeById } from '../lib/library';
-import { duplicateBunker, freeSpot, makeBunker, nextStop, normRot, removeBunker, turnRule, updateBunker } from '../lib/edit';
+import { PALETTES, displayName, palette, footprintRadius, typeById } from '../lib/library';
+import { freeSpot, makeBunker, removeBunker, updateBunker } from '../lib/edit';
 import { dataUrlToFile, layoutFile, layoutToCode, safeFileName, shareFiles, shareLayoutFile } from '../lib/share';
 import { LAYERS, formatDates, layerInfo, layerShown, marksOf, pathToMark, shows } from '../lib/marks';
 import { framePicture } from '../lib/picture';
@@ -85,9 +85,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   // Plan: naming bunkers (bunker names are a layer, like lanes and breakouts).
   const [naming, setNaming] = useState(false);
   const [selected, setSelected] = useState<Selection>(null);
-  // The rare giant wedge Flip 180° stays hidden behind ⋯ until asked for, per bunker selection.
-  const [showFlip, setShowFlip] = useState(false);
-  useEffect(() => setShowFlip(false), [selected]);
   const [mode, setMode] = useState<'edit' | 'zone' | 'mark'>('edit');
   const [zoneKind, setZoneKind] = useState<'zone' | 'dead'>('zone');
   const [sight, setSight] = useState<{ x: number; y: number } | null>(null);
@@ -105,7 +102,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const fieldRef = useRef<FieldApi>(null);
   /** The field's 3D view: where the middle of the screen and a finger land on the field. */
   const api3d = useRef<FieldEditApi | null>(null);
-  const fieldMakeRef = useRef(false);
   const [photoImg, setPhotoImg] = useState<HTMLImageElement | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const dragStartSnap = useRef<Snapshot | null>(null);
@@ -250,8 +246,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   );
 
   const addBunker = (type: BunkerType, x: number, y: number) => {
-    // The field: lying down whenever a bunker can lie down (Goldy, Dec 13: upright ones are seldom used).
-    const made = makeBunker(fieldMakeRef.current && type.orientations.includes('lying') ? { ...type, orientations: ['lying', ...type.orientations.filter((o) => o !== 'lying')] } : type, x, y, settings);
+    // Lying down whenever a bunker can lie down (Goldy, Dec 13: upright ones are seldom used).
+    const made = makeBunker(type.orientations.includes('lying') ? { ...type, orientations: ['lying', ...type.orientations.filter((o) => o !== 'lying')] } : type, x, y, settings);
     commit((l) => ({ ...l, bunkers: [...l.bunkers, ...made] }));
     setSelected({ kind: 'bunker', id: made[0].id });
     setMode('edit');
@@ -279,10 +275,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       if (d.active) {
         // Let go over a menu card or chip: no bunker (it was a slip, not a drop on the field).
         if ((document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null)?.closest('.fc')) return;
-        const p = api3d.current ? api3d.current.toField(e.clientX, e.clientY) : fieldRef.current?.clientToField(e.clientX, e.clientY);
+        const p = api3d.current?.toField(e.clientX, e.clientY);
         if (p && p[0] >= 0 && p[0] <= FIELD_LENGTH) addBunker(type, p[0], p[1]);
       } else {
-        const c = api3d.current?.center() ?? fieldRef.current?.visibleCenter() ?? [FIELD_LENGTH / 4, 60];
+        const c = api3d.current?.center() ?? [FIELD_LENGTH / 4, 60];
         const cur = layoutRef.current;
         const [fx, fy] = cur ? freeSpot(cur, library, type, c[0], c[1], settings.snap ? settings.snapStep : 5) : c;
         addBunker(type, fx, fy);
@@ -446,7 +442,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
    * fields; Dec 15 "Yes, 3D everywhere" for event layouts too).
    */
   const fieldMake = !inWalk;
-  fieldMakeRef.current = fieldMake;
   /** The Field's Make, Walk, and Plan (the right chip). Walking out of Make stays in 3D (Goldy: never leave 3D). */
   const fieldMode: SandboxMode = !inWalk ? 'make' : review ? 'walk' : 'plan';
   const goFieldMode = (m: SandboxMode) => {
@@ -555,16 +550,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const adjustingPhoto = !inWalk && !!layout.backdrop && !layout.backdrop.set && !layout.backdrop.hidden;
 
   const ghostType = ghost ? typeById(library, ghost.typeId) : undefined;
-  const ghostPx = ghostType ? footprintRadius(ghostType, 'upright') * 2 * (fieldRef.current?.pxPerFt() ?? 5) : 0;
+  const ghostPx = ghostType ? footprintRadius(ghostType, 'upright') * 2 * 5 : 0;
 
-  const dupBunker = (id: string) => {
-    const b = layout.bunkers.find((x) => x.id === id);
-    const t = b && typeById(library, b.typeId);
-    if (!t) return;
-    const r = duplicateBunker(layout, id, settings, t);
-    commit(() => r.layout);
-    if (r.newId) setSelected({ kind: 'bunker', id: r.newId });
-  };
   const dropBunker = (id: string) => {
     commit((l) => removeBunker(l, id, settings.mirror));
     setSelected(null);
@@ -682,7 +669,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
 
       <div className="editor-body">
         <main className="field-area">
-          {!fieldMake && <FieldCanvas
+          {inWalk && <FieldCanvas
             ref={fieldRef}
             layout={layout}
             library={library}
@@ -690,19 +677,12 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             selected={selected}
             mode={mode}
             zoneKind={zoneKind}
-            sight={inWalk ? sight : null}
-            locked={inWalk}
-            build={!inWalk}
-            tapBunkers={inWalk && !review && naming}
-            zonesEditable={inWalk && !review && !naming}
-            sun={inWalk && settings.sunShadows2d ? sunOf(settings.sun) : null}
-            backdrop={inWalk ? null : layout.backdrop}
-            backdropImg={photoImg}
-            adjustPhoto={adjustingPhoto}
-            onBackdropChange={(patch) => changeBackdrop(patch)}
+            sight={sight}
+            tapBunkers={!review && naming}
+            zonesEditable={!review && !naming}
+            sun={settings.sunShadows2d ? sunOf(settings.sun) : null}
             onSightMove={(x, y) => setSight({ x, y })}
-            onSelect={(sel) => setSelected(review || (inWalk && sel && sel.kind !== 'mark' && sel.kind !== 'zone' && !(naming && sel.kind === 'bunker')) ? null : sel)}
-            onBunkerChange={onBunkerChange}
+            onSelect={(sel) => setSelected(review || (sel && sel.kind !== 'mark' && sel.kind !== 'zone' && !(naming && sel.kind === 'bunker')) ? null : sel)}
             onZoneMove={onZoneMove}
             onZoneDrawn={(points) => setPrompt({ kind: 'zoneName', points })}
             markLayer={markLayer}
@@ -710,8 +690,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onDoubleTapEmpty={(x, y) => setView3d({ x, y })}
             onMarkMove={onMarkMove}
           />}
-
-          {!inWalk && !fieldMake && trayCard}
 
           {inWalk && (
             <WalkColumn
@@ -770,8 +748,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               e.target.value = '';
             }}
           />
-          {adjustingPhoto && layout.backdrop && <PhotoLineUp bd={layout.backdrop} onChange={changeBackdrop} />}
-
           {inWalk && sunOpen && (
             <SunPanel
               spot={settings.sun}
@@ -780,78 +756,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               show2d={!!settings.sunShadows2d}
               onShow2d={(on) => onSettings({ sunShadows2d: on })}
             />
-          )}
-
-          {!inWalk && !fieldMake && selBunker && selType && selBunker.set && (
-            <div className="inspector">
-              <div className="row gap-s wrap">
-                <BunkerIcon t={selType} o={selBunker.orientation} size={36} byType={settings.colorByType} />
-                <strong>{selType.name}</strong>
-                <span className="set-chip done">✓ Set</span>
-                <span className="spacer" />
-                <button className="btn" onClick={() => setBunker(selBunker.id, false)}>Unset to change it</button>
-              </div>
-              <p className="muted small">
-                This bunker is set, so it can't be moved or turned by accident.
-                {settings.mirror && selBunker.twinId ? ' Its mirror twin is set too.' : ''}
-              </p>
-            </div>
-          )}
-
-          {!inWalk && !fieldMake && selBunker && selType && !selBunker.set && (
-            <div className="inspector">
-              <div className="row gap-s wrap">
-                <BunkerIcon t={selType} o={selBunker.orientation} size={36} byType={settings.colorByType} />
-                <strong>{selType.name}</strong>
-                {/* Rare (Goldy): a lying giant wedge can be flipped over. Tucked behind ⋯ so it's not normally seen. */}
-                {canFlipOver(selType, selBunker.orientation) && (
-                  showFlip ? (
-                    <button className={'btn seg' + (selBunker.over ? ' on' : '')} onClick={() => onBunkerChange(selBunker.id, { over: !selBunker.over }, true)}>Flip 180°</button>
-                  ) : (
-                    <button className="btn" aria-label="More options" onClick={() => setShowFlip(true)}>⋯</button>
-                  )
-                )}
-                <span className="spacer" />
-                <button className="btn set-btn" onClick={() => setBunker(selBunker.id, true)}>✓ Set</button>
-                {selType.orientations.length > 1 &&
-                  selType.orientations.map((o) => (
-                    <button key={o} className={'btn seg' + (selBunker.orientation === o ? ' on' : '')} onClick={() => onBunkerChange(selBunker.id, { orientation: o }, true)}>
-                      {ORIENTATION_LABEL[o]}
-                    </button>
-                  ))}
-              </div>
-              <div className="row gap-s wrap">
-                {(() => {
-                  // Snap on: arrows turn 30 degrees (snake beams: to the next 15 degree line or set beam's angle).
-                  // Snap off or a snake beam: ± turns 1 degree for exact angles.
-                  const rule = turnRule(selBunker.typeId, settings.snap, layout.bunkers, selBunker.id);
-                  const turn = (rot: number) => onBunkerChange(selBunker.id, { rot }, true);
-                  const fine = rule.step === 0;
-                  const big = rule.step ? `${rule.step}°` : '';
-                  return (
-                    <>
-                      <button className="btn" aria-label="Turn back to the last stop" onClick={() => turn(nextStop(selBunker.rot, -1, rule))}>⟲ {big}</button>
-                      {fine && <button className="btn" aria-label="Turn back 1 degree" onClick={() => turn(normRot(selBunker.rot - 1))}>−1°</button>}
-                      <span className="rot-readout">{Math.round(selBunker.rot * 10) / 10}°</span>
-                      {fine && <button className="btn" aria-label="Turn on 1 degree" onClick={() => turn(normRot(selBunker.rot + 1))}>+1°</button>}
-                      <button className="btn" aria-label="Turn on to the next stop" onClick={() => turn(nextStop(selBunker.rot, 1, rule))}>⟳ {big}</button>
-                    </>
-                  );
-                })()}
-                <button className="btn" onClick={() => onBunkerChange(selBunker.id, { rot: normRot(selBunker.rot + 90) }, true)}>90°</button>
-                <span className="spacer" />
-                <button className="btn" onClick={() => dupBunker(selBunker.id)}>
-                  Duplicate
-                </button>
-                <button className="btn danger" onClick={() => dropBunker(selBunker.id)}>
-                  Delete{settings.mirror && selBunker.twinId ? ' both' : ''}
-                </button>
-              </div>
-              <p className="muted small">
-                {selType.name} · drag to move · twist two fingers or use the round handle to turn
-                {settings.mirror && selBunker.twinId ? ' · its mirror twin is outlined in yellow' : ''}
-              </p>
-            </div>
           )}
 
           {inWalk && !review && naming && selBunker && selType && (
@@ -1125,9 +1029,9 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           <div className="menu-list">
             {!inWalk && <button className="btn primary" onClick={() => { setMenu(null); void save(); }}>Save now (stay in the editor)</button>}
             {!sandbox && <button className="btn" onClick={() => setMenu('event')}>Tournament details…</button>}
-            {sandbox && !view3d && !fieldMake && <button className="btn" onClick={() => { setMenu(null); setView3d({ x: 12, y: 60 }); }}>Switch to 3D</button>}
+            {sandbox && inWalk && !view3d && <button className="btn" onClick={() => { setMenu(null); setView3d({ x: 12, y: 60 }); }}>Switch to 3D</button>}
             <button className="btn" onClick={() => setMenu('export')}>Save or send (picture, file, code)…</button>
-            <button className="btn" onClick={() => { fieldRef.current?.fit(); setMenu(null); }}>Fit field to screen</button>
+            {inWalk && <button className="btn" onClick={() => { fieldRef.current?.fit(); setMenu(null); }}>Fit field to screen</button>}
             <label className="menu-row">
               <span>Snap magnet pulls to</span>
               <select value={settings.snapStep} onChange={(e) => onSettings({ snapStep: parseFloat(e.target.value) })}>

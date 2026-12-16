@@ -1,16 +1,15 @@
 import { flushSync } from 'react-dom';
 import FitBar from './FitBar';
-import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, memo, useCallback, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { familyIndex, look, tint } from '../lib/look';
 import Konva from 'konva';
-import { Arrow, Circle, Ellipse, Group, Image as KImage, Layer, Line, Rect, Shape, Stage, Text, Transformer } from 'react-konva';
+import { Arrow, Circle, Ellipse, Group, Layer, Line, Rect, Shape, Stage, Text } from 'react-konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
-import type { Backdrop, BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Settings, SunSpot, Zone } from '../lib/types';
-import { LAYERS, layerInfo, layerShown, marksOf, shows } from '../lib/marks';
+import type { BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Settings, SunSpot, Zone } from '../lib/types';
+import { layerInfo, layerShown, marksOf, shows } from '../lib/marks';
 import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
 import { DRAW_SCALE, palette, softBox, footprint, wedgeBox, tiltShape, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, slopeBand, typeById } from '../lib/library';
-import { alignedCrossings, alignedEdges, clampToField, everyStep, magnetSnap, normRot, touchNeighbor, turnRule, turnTo } from '../lib/edit';
-import { drawTurnHandle, hitTurnHandle, turnHandle } from './turnHandle';
+import { clampToField } from '../lib/edit';
 
 Konva.hitOnDragEnabled = true;
 
@@ -35,7 +34,6 @@ interface Props {
   markLayer?: MarkLayer;
   onMarkDrawn?: (layer: MarkLayer, points: number[]) => void;
   onSelect: (s: Selection) => void;
-  onBunkerChange: (id: string, patch: Partial<PlacedBunker>, final: boolean) => void;
   onZoneMove: (id: string, points: number[], final: boolean) => void;
   onZoneDrawn: (points: number[]) => void;
   /** Which kind of zone a drawing makes. */
@@ -46,35 +44,15 @@ interface Props {
   onSightMove?: (x: number, y: number) => void;
   /** A mark's points were dragged (selected mark, handles). */
   onMarkMove?: (id: string, points: number[], final: boolean) => void;
-  /** Field walk: bunkers and zones can't be moved or changed (layers still can). */
-  locked?: boolean;
-  /** Build: no layers at all (no lanes, bounces, breakouts, bunker names, zones or dead zones). */
-  build?: boolean;
   /** Plan: zones and dead zones are layers, so they can be changed while bunkers are locked. */
   zonesEditable?: boolean;
   /** Plan, naming bunkers: locked bunkers can still be tapped to pick one. */
   tapBunkers?: boolean;
   /** Sun shadows on the field, or null for none. */
   sun?: SunSpot | null;
-  /** A field photo under the layout (shown instead of grass). */
-  backdrop?: Backdrop | null;
-  backdropImg?: HTMLImageElement | null;
-  /** Photo is being placed: one finger moves it, two fingers zoom and turn it. Bunkers can't be touched. */
-  adjustPhoto?: boolean;
-  onBackdropChange?: (patch: Partial<Backdrop>, final: boolean) => void;
 }
 
 const MARGIN = 7; // feet of space around the field
-const NO_SNAPS: number[] = [];
-/** Hold the turn handle this long without moving, then drag to move the whole bunker (Goldy). */
-const HOLD_MS = 300;
-/** The turn handle is drawn as a turning arrow (and a move cross while moving). */
-const styleAnchor = (a: Konva.Rect) => {
-  if (a.hasName('rotater')) {
-    a.sceneFunc(drawTurnHandle);
-    a.hitFunc(hitTurnHandle);
-  }
-};
 
 const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref) {
   // Steady handlers, so dragging one bunker doesn't redraw all the others.
@@ -83,25 +61,13 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
   const selectBunker = useCallback((id: string) => propsRef.current.onSelect({ kind: 'bunker', id }), []);
   const selectMark = useCallback((id: string) => propsRef.current.onSelect({ kind: 'mark', id }), []);
   const moveMark = useCallback((id: string, pts: number[], final: boolean) => propsRef.current.onMarkMove?.(id, pts, final), []);
-  const touchBunker = useCallback((b: PlacedBunker, x: number, y: number) => touchNeighbor(b, x, y, propsRef.current.layout, propsRef.current.library), []);
-  const changeBunker = useCallback((id: string, patch: Partial<PlacedBunker>, final: boolean) => propsRef.current.onBunkerChange(id, patch, final), []);
   const { layout, library, settings, selected, mode } = props;
-  // Snap on: 30 degree steps (snake beams: free, settling on 15 degree lines). Snap off: exact. Set snake beams add a stop.
-  const selTurn = useMemo(() => {
-    const b = selected?.kind === 'bunker' ? layout.bunkers.find((x) => x.id === selected.id) : undefined;
-    return turnRule(b?.typeId ?? '', settings.snap, layout.bunkers, b?.id);
-  }, [selected, layout.bunkers, settings.snap]);
-  const rotSnaps = useMemo(() => (selTurn.step ? everyStep(selTurn.step, selTurn.base) : NO_SNAPS), [selTurn]);
   const wrapRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
-  const trRef = useRef<Konva.Transformer>(null);
-  const photoTrRef = useRef<Konva.Transformer>(null);
   const [size, setSize] = useState({ w: 800, h: 600 });
   const [view, setView] = useState({ zoom: 1, panX: 0, panY: 0 });
   const [drawing, setDrawing] = useState<number[] | null>(null);
-  const gesture = useRef<null | { kind: 'pinch' | 'twist' | 'photo'; startPhoto?: Backdrop; startDist: number; startAngle: number; startZoom: number; startPan: { x: number; y: number }; startMid: { x: number; y: number }; startRot: number; id?: string }>(null);
-  const lastRot = useRef<number | null>(null);
-  const lastPhoto = useRef<Partial<Backdrop> | null>(null);
+  const gesture = useRef<null | { startDist: number; startZoom: number; startPan: { x: number; y: number }; startMid: { x: number; y: number } }>(null);
   const pendingView = useRef<{ zoom: number; panX: number; panY: number } | null>(null);
 
   useLayoutEffect(() => {
@@ -135,10 +101,6 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
     picture: (pxPerFt = 16) => {
       const st = stageRef.current;
       if (!st) return null;
-      // Hide the rotate handle while taking the picture.
-      const tr = trRef.current;
-      const had = tr?.nodes() ?? [];
-      tr?.nodes([]);
       const m = 9;
       const url = st.toDataURL({
         x: originX - m * scale,
@@ -148,119 +110,12 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
         pixelRatio: pxPerFt / scale,
         mimeType: 'image/png',
       });
-      tr?.nodes(had);
       return url;
     },
   }));
 
-  // Attach the rotate handle to the selected bunker.
-  useEffect(() => {
-    const tr = trRef.current;
-    const stage = stageRef.current;
-    if (!tr || !stage) return;
-    const selB = selected?.kind === 'bunker' ? layout.bunkers.find((b) => b.id === selected.id) : undefined;
-    const node = selB && !selB.set && mode === 'edit' && !props.locked ? stage.findOne('#b-' + selB.id) : null;
-    tr.nodes(node ? [node] : []);
-    tr.getLayer()?.batchDraw();
-  }, [selected, mode, layout.bunkers, props.locked]);
 
-  // Press and hold the turn handle, then drag: moves the whole bunker instead of turning it (a bigger target for fingers).
-  const holdRef = useRef({ props, toField: (cx: number, cy: number): [number, number] => [cx, cy] });
-  holdRef.current = {
-    props,
-    toField: (cx, cy) => {
-      const r = wrapRef.current!.getBoundingClientRect();
-      return toField(cx - r.left, cy - r.top);
-    },
-  };
-  useEffect(() => {
-    const tr = trRef.current;
-    const handle = tr?.findOne<Konva.Rect>('.rotater');
-    if (!tr || !handle) return;
-    let timer = 0;
-    let start: { cx: number; cy: number } | null = null;
-    let move: { id: string; bx: number; by: number; fx: number; fy: number; x: number; y: number } | null = null;
-    const redraw = () => tr.getLayer()?.batchDraw();
-    const point = (e: PointerEvent | TouchEvent): [number, number] => ('touches' in e ? [e.touches[0]?.clientX ?? e.changedTouches[0].clientX, e.touches[0]?.clientY ?? e.changedTouches[0].clientY] : [e.clientX, e.clientY]);
-    const onMove = (e: PointerEvent | TouchEvent) => {
-      const [cx, cy] = point(e);
-      if (start && !move) {
-        // Moved before the hold finished: it's a turn, carry on turning.
-        if (Math.hypot(cx - start.cx, cy - start.cy) > 6) cancel();
-        return;
-      }
-      if (!move) return;
-      e.preventDefault();
-      const { props: p, toField: tf } = holdRef.current;
-      const [fx, fy] = tf(cx, cy);
-      const b = p.layout.bunkers.find((x) => x.id === move!.id);
-      const t = b && p.library.find((x) => x.id === b.typeId);
-      let x = move.bx + fx - move.fx;
-      let y = move.by + fy - move.fy;
-      if (b && p.settings.snap) [x, y] = magnetSnap(x, y, t, b.orientation, b.rot, b.flip, p.settings.snapStep);
-      if (b && p.settings.snap) [x, y] = touchNeighbor(b, x, y, p.layout, p.library);
-      [x, y] = clampToField(x, y);
-      move.x = x;
-      move.y = y;
-      p.onBunkerChange(move.id, { x, y }, false);
-    };
-    const onUp = () => {
-      if (move) holdRef.current.props.onBunkerChange(move.id, { x: move.x, y: move.y }, true);
-      cancel();
-    };
-    const cancel = () => {
-      window.clearTimeout(timer);
-      start = null;
-      move = null;
-      if (turnHandle.moving) {
-        turnHandle.moving = false;
-        redraw();
-      }
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('touchmove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('touchend', onUp);
-      window.removeEventListener('pointercancel', onUp);
-    };
-    const onDown = (e: KonvaEventObject<MouseEvent | TouchEvent>) => {
-      const ev = e.evt as MouseEvent | TouchEvent;
-      const [cx, cy] = 'touches' in ev ? [ev.touches[0].clientX, ev.touches[0].clientY] : [ev.clientX, ev.clientY];
-      start = { cx, cy };
-      window.addEventListener('pointermove', onMove);
-      window.addEventListener('touchmove', onMove, { passive: false });
-      window.addEventListener('pointerup', onUp);
-      window.addEventListener('touchend', onUp);
-      window.addEventListener('pointercancel', onUp);
-      timer = window.setTimeout(() => {
-        const { props: p, toField: tf } = holdRef.current;
-        const sel = p.selected?.kind === 'bunker' ? p.layout.bunkers.find((x) => x.id === p.selected!.id) : undefined;
-        if (!sel || !start) return;
-        // Stop the turn and hand the finger to moving.
-        tr.stopTransform();
-        const [fx, fy] = tf(start.cx, start.cy);
-        move = { id: sel.id, bx: sel.x, by: sel.y, fx, fy, x: sel.x, y: sel.y };
-        turnHandle.moving = true;
-        redraw();
-        navigator.vibrate?.(10);
-      }, HOLD_MS);
-    };
-    handle.on('mousedown.hold touchstart.hold', onDown);
-    return () => {
-      handle.off('.hold');
-      cancel();
-    };
-  }, []);
-
-  // Lining up the field photo: handles on the photo (corners zoom it, the round one turns it).
-  const adjustOn = !!props.adjustPhoto && !!props.backdrop && !!props.backdropImg && !props.backdrop.hidden;
-  useEffect(() => {
-    const tr = photoTrRef.current;
-    const node = adjustOn ? stageRef.current?.findOne('.photo') : null;
-    tr?.nodes(node ? [node] : []);
-    tr?.getLayer()?.batchDraw();
-  }, [adjustOn, props.backdropImg]);
-
-  // ---- Two-finger gestures: twist rotates the selected bunker, otherwise pinch zooms. ----
+  // ---- Two-finger gestures: pinch zooms. ----
   const touchInfo = (t: TouchList) => {
     const r = wrapRef.current!.getBoundingClientRect();
     const a = { x: t[0].clientX - r.left, y: t[0].clientY - r.top };
@@ -276,59 +131,12 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
     const info = touchInfo(t);
     if (!gesture.current) {
       stage.find('Group').forEach((n) => n.isDragging() && n.stopDrag());
-      stage.find('.photo').forEach((n) => n.isDragging() && n.stopDrag());
       if (stage.isDragging()) stage.stopDrag();
-      if (props.adjustPhoto && props.backdrop) {
-        gesture.current = { kind: 'photo', startPhoto: props.backdrop, startDist: info.dist, startAngle: info.angle, startZoom: view.zoom, startPan: { x: view.panX, y: view.panY }, startMid: info.mid, startRot: 0 };
-        return;
-      }
-      let sel = selected?.kind === 'bunker' && mode === 'edit' && !props.locked ? layout.bunkers.find((b) => b.id === selected.id && !b.set) : undefined;
-      // Two fingers on or next to the selected bunker turn it; anywhere else they pinch-zoom the map.
-      if (sel) {
-        const t = typeById(library, sel.typeId);
-        const [mx, my] = toField(info.mid.x, info.mid.y);
-        const reach = (t ? footprintRadius(t, sel.orientation) : 3) + 4;
-        if (Math.hypot(mx - sel.x, my - sel.y) > reach) sel = undefined;
-      }
-      gesture.current = {
-        kind: sel ? 'twist' : 'pinch',
-        startDist: info.dist,
-        startAngle: info.angle,
-        startZoom: view.zoom,
-        startPan: { x: view.panX, y: view.panY },
-        startMid: info.mid,
-        startRot: sel?.rot ?? 0,
-        id: sel?.id,
-      };
+      gesture.current = { startDist: info.dist, startZoom: view.zoom, startPan: { x: view.panX, y: view.panY }, startMid: info.mid };
       return;
     }
-    const g = gesture.current;
-    if (g.kind === 'photo' && g.startPhoto) {
-      // Pinch zooms the photo, twist turns it, and the spot between the fingers stays under the fingers.
-      const p0 = g.startPhoto;
-      const k = Math.min(20, Math.max(0.05, info.dist / g.startDist));
-      const da = info.angle - g.startAngle;
-      const [m0x, m0y] = toField(g.startMid.x, g.startMid.y);
-      const [m1x, m1y] = toField(info.mid.x, info.mid.y);
-      const r = (da * Math.PI) / 180;
-      const vx = (p0.x - m0x) * k;
-      const vy = (p0.y - m0y) * k;
-      const patch = {
-        ftPerPx: p0.ftPerPx * k,
-        rot: normAngle(p0.rot + da),
-        x: m1x + vx * Math.cos(r) - vy * Math.sin(r),
-        y: m1y + vx * Math.sin(r) + vy * Math.cos(r),
-      };
-      lastPhoto.current = patch;
-      props.onBackdropChange?.(patch, false);
-    } else if (g.kind === 'twist' && g.id) {
-      let rot = g.startRot + (info.angle - g.startAngle);
-      rot = turnTo(rot, selTurn);
-      if (rot !== lastRot.current) {
-        lastRot.current = rot;
-        props.onBunkerChange(g.id, { rot }, false);
-      }
-    } else {
+    {
+      const g = gesture.current;
       const zoom = Math.min(8, Math.max(0.6, (g.startZoom * info.dist) / g.startDist));
       // Keep the point between the fingers under the fingers.
       const s0 = fitScale * g.startZoom;
@@ -362,14 +170,9 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
 
   const onTouchEnd = (e: KonvaEventObject<TouchEvent>) => {
     if (e.evt.touches.length < 2 && gesture.current) {
-      const g = gesture.current;
       gesture.current = null;
-      if (g.kind === 'twist' && g.id && lastRot.current !== null) props.onBunkerChange(g.id, { rot: lastRot.current }, true);
-      if (g.kind === 'photo' && lastPhoto.current) props.onBackdropChange?.(lastPhoto.current, true);
-      if (g.kind === 'pinch' && pendingView.current) settleStage(pendingView.current);
+      if (pendingView.current) settleStage(pendingView.current);
       pendingView.current = null;
-      lastRot.current = null;
-      lastPhoto.current = null;
     }
   };
 
@@ -438,7 +241,6 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
 
   const paintKey = look.id + palette.body + palette.cap;
   const fieldGroupProps = { x: originX, y: originY, scaleX: scale, scaleY: scale };
-  const twinOfSelected = selected?.kind === 'bunker' ? layout.bunkers.find((b) => b.id === selected.id)?.twinId : undefined;
 
   return (
     <div ref={wrapRef} className="field-wrap">
@@ -446,7 +248,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
         ref={stageRef}
         width={size.w}
         height={size.h}
-        draggable={mode === 'edit' && !props.adjustPhoto}
+        draggable={mode === 'edit'}
         onDragEnd={onStageDragEnd}
         onTouchMove={(e) => {
           onTouchMove(e);
@@ -471,23 +273,18 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
           <Group {...fieldGroupProps}>
             <Rect name="bg" x={-MARGIN} y={-MARGIN} width={FIELD_LENGTH + MARGIN * 2} height={FIELD_WIDTH + MARGIN * 2} fill={look.around2d} />
             <Rect name="bg" x={0} y={0} width={FIELD_LENGTH} height={FIELD_WIDTH} fill={look.field2d} />
-            {props.backdrop && props.backdropImg && !props.backdrop.hidden && (
-              <Group clipX={-MARGIN} clipY={-MARGIN} clipWidth={FIELD_LENGTH + MARGIN * 2} clipHeight={FIELD_WIDTH + MARGIN * 2} listening={!!props.adjustPhoto}>
-                <PhotoBackdrop bd={props.backdrop} img={props.backdropImg} adjust={!!props.adjustPhoto} onChange={props.onBackdropChange} />
-              </Group>
-            )}
             <FieldLines lookId={look.id} />
             {(['left', 'right'] as const).map((side) => (
               <StartBase key={side} side={side} t={typeById(library, 'startbase')!} />
             ))}
           </Group>
-          <Group {...fieldGroupProps} listening={!props.adjustPhoto} opacity={props.adjustPhoto ? 0.55 : 1}>
-            {layout.zones.filter((z) => !props.build && shows(settings, z.dead ? 'dead' : 'zones')).map((z) => (
+          <Group {...fieldGroupProps}>
+            {layout.zones.filter((z) => shows(settings, z.dead ? 'dead' : 'zones')).map((z) => (
               <ZoneShape
                 key={z.id}
                 zone={z}
                 selected={selected?.kind === 'zone' && selected.id === z.id}
-                editable={mode === 'edit' && (!props.locked || !!props.zonesEditable)}
+                editable={mode === 'edit' && !!props.zonesEditable}
                 onSelect={() => props.onSelect({ kind: 'zone', id: z.id })}
                 onMove={(pts, final) => props.onZoneMove(z.id, pts, final)}
               />
@@ -503,15 +300,9 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
               <SightShadows bunkers={layout.bunkers} library={library} viewer={props.sight} />
             </Group>
           )}
-          {mode === 'edit' && (
-            <Group {...fieldGroupProps} listening={false}>
-              <CornerGlows bunkers={layout.bunkers} library={library} />
-            </Group>
-          )}
-          {/* Set bunkers can't be dragged: only tapped (in Build). */}
-          <Group {...fieldGroupProps} listening={!props.adjustPhoto && (mode === 'edit' || !!props.tapBunkers)} opacity={props.adjustPhoto ? 0.55 : 1}>
+          {/* Bunkers are locked here (they're built in 3D); Plan can tap one to name it. */}
+          <Group {...fieldGroupProps} listening={!!props.tapBunkers}>
             {layout.bunkers.map((b) => {
-              if (!b.set || props.locked) return null;
               const t = typeById(library, b.typeId);
               if (!t) return null;
               return (
@@ -520,101 +311,18 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                   b={b}
                   t={t}
                   colorByType={settings.colorByType}
-                  snapStep={settings.snap ? settings.snapStep : 0}
                   paint={paintKey}
-                  editable={false}
-                  tappable={mode === 'edit'}
-                  isSet
-                  isTwin={false}
-                  selected={selected?.kind === 'bunker' && selected.id === b.id}
-                  onSelect={selectBunker}
-                  onChange={changeBunker}
-                />
-              );
-            })}
-          </Group>
-          <Group {...fieldGroupProps} listening={!props.adjustPhoto} opacity={props.adjustPhoto ? 0.55 : 1}>
-            {layout.bunkers.map((b) => {
-              if (b.set && !props.locked) return null;
-              const t = typeById(library, b.typeId);
-              if (!t) return null;
-              return (
-                <BunkerShape
-                  key={b.id}
-                  b={b}
-                  t={t}
-                  colorByType={settings.colorByType}
-                  snapStep={settings.snap ? settings.snapStep : 0}
-                  paint={paintKey}
-                  editable={mode === 'edit' && !props.locked}
                   tappable={!!props.tapBunkers}
-                  touch={touchBunker}
-                  isTwin={b.id === twinOfSelected && settings.mirror}
                   selected={selected?.kind === 'bunker' && selected.id === b.id}
                   onSelect={selectBunker}
-                  onChange={changeBunker}
                 />
               );
             })}
           </Group>
-          <Transformer
-            ref={trRef}
-            resizeEnabled={false}
-            rotateEnabled
-            enabledAnchors={NO_ANCHORS}
-            rotationSnaps={rotSnaps}
-            anchorStyleFunc={styleAnchor}
-            rotateLineVisible={false}
-            rotationSnapTolerance={7.5}
-            anchorSize={36}
-            anchorCornerRadius={18}
-            anchorStroke="#ffffff"
-            anchorFill="#f2552c"
-            borderStroke="#5cb8ff"
-            borderDash={BORDER_DASH}
-            rotateAnchorOffset={30}
-            padding={6}
-            flipEnabled={false}
-            onTransform={() => {
-              const n = trRef.current?.nodes()[0];
-              if (n && selected) {
-                const rot = turnTo(n.rotation(), selTurn);
-                n.rotation(rot);
-                props.onBunkerChange(selected.id, { rot }, false);
-              }
-            }}
-            onTransformEnd={() => {
-              const n = trRef.current?.nodes()[0];
-              if (n && selected) props.onBunkerChange(selected.id, { rot: turnTo(n.rotation(), selTurn) }, true);
-            }}
-          />
-          <Transformer
-            ref={photoTrRef}
-            keepRatio
-            rotateEnabled
-            enabledAnchors={PHOTO_ANCHORS}
-            anchorSize={30}
-            anchorCornerRadius={15}
-            anchorStroke="#1e88e5"
-            anchorStrokeWidth={3}
-            anchorFill="#ffffff"
-            borderStroke="#5cb8ff"
-            borderDash={BORDER_DASH}
-            rotateAnchorOffset={40}
-            flipEnabled={false}
-            ignoreStroke
-            onTransformEnd={() => {
-              const n = photoTrRef.current?.nodes()[0];
-              if (!n) return;
-              const k = Math.abs(n.scaleX());
-              n.scaleY(k);
-              props.onBackdropChange?.({ x: n.x(), y: n.y(), ftPerPx: k, rot: n.rotation() }, true);
-            }}
-          />
         </Layer>
-        <Layer listening={!props.adjustPhoto}>
+        <Layer>
           <Group {...fieldGroupProps}>
-              {!props.build && marksOf(layout)
+              {marksOf(layout)
                 .filter((m) => layerShown(settings, m.layer) && !(selected?.kind === 'mark' && selected.id === m.id))
                 .map((m) => (
                   <MarkShape
@@ -628,49 +336,26 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                 ))}
           </Group>
           <Group {...fieldGroupProps} listening={false}>
-            {(props.build ? settings.showCodes : shows(settings, 'names')) && layout.bunkers.map((b) => {
-              const t = typeById(library, b.typeId);
-              if (!t) return null;
-              // Build shows the short type codes. Plan and Review show only the Bunker names layer, right on the
-              // bunker where the code was, and nothing when the layer is off or the bunker has no name (Goldy).
-              const label = props.build ? (NO_BUILD_CODE.has(t.id) ? '' : t.code) : b.name?.trim();
-              if (!label) return null;
-              const fit = props.build ? labelFit(t, b, label) : null;
-              const size = fit ? fit.size : 2.5;
-              const rotation = fit?.turn ? (b.x > FIELD_LENGTH / 2 ? -90 : 90) : 0;
-              if (props.build && t.shape === 'wall' && b.orientation === 'upright' && label.length === 2) {
-                // Mini wall: one letter on each side of the hump (Goldy, Dec 12), read from the rear.
-                // Each letter in the middle of its half's top, which sits up-left with the tilt.
-                const gap = (WALL_HUMP[0] * t.length / 2 + t.length / 2) / 2;
-                const lift = 0.13 * WALL_BASE * t.height;
-                const ls = Math.min(2, t.width * 0.6);
-                const a = ((b.rot - rotation) * Math.PI) / 180;
-                // M on the reading left, W on the right.
-                const dir = Math.cos(a) < -0.01 || (Math.abs(Math.cos(a)) <= 0.01 && Math.sin(a) > 0) ? -1 : 1;
-                return (
-                  <Group key={b.id} x={b.x - 0.35 * lift} y={b.y - 0.94 * lift} rotation={rotation}>
-                    {[-1, 1].map((side, i) => (
-                      <CenteredText key={i} text={label[i]} x={side * dir * gap * Math.cos(a)} y={side * dir * gap * Math.sin(a) - ls / 2} size={ls} color="#ffffff" bold outline />
-                    ))}
-                  </Group>
-                );
-              }
+            {/* Plan and Review show the Bunker names layer, right on the bunker, and nothing when it's off (Goldy). */}
+            {shows(settings, 'names') && layout.bunkers.map((b) => {
+              const label = b.name?.trim();
+              if (!label || !typeById(library, b.typeId)) return null;
               return (
-                <Group key={b.id} x={b.x} y={b.y} rotation={rotation}>
-                  <CenteredText text={label} y={-size / 2} size={size} color="#ffffff" bold outline />
+                <Group key={b.id} x={b.x} y={b.y}>
+                  <CenteredText text={label} y={-1.25} size={2.5} color="#ffffff" bold outline />
                 </Group>
               );
             })}
-            {layout.zones.filter((z) => !props.build && shows(settings, z.dead ? 'dead' : 'zones')).map((z) => {
+            {layout.zones.filter((z) => shows(settings, z.dead ? 'dead' : 'zones')).map((z) => {
               const [cx, cy] = centroid(z.points);
               return <CenteredText key={z.id} text={z.name} x={cx} y={cy - 1.5} size={3} color="#ffffffcc" bold shadow />;
             })}
           </Group>
         </Layer>
         {/* The selected mark, the line being drawn, and the sight player: only this small layer redraws while a finger moves them. */}
-        <Layer listening={!props.adjustPhoto}>
+        <Layer>
           <Group {...fieldGroupProps}>
-              {!props.build && marksOf(layout)
+              {marksOf(layout)
                 .filter((m) => layerShown(settings, m.layer) && selected?.kind === 'mark' && selected.id === m.id)
                 .map((m) => (
                   <MarkShape
@@ -737,31 +422,6 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
 });
 
 export default FieldCanvas;
-
-const normAngle = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180;
-
-/** The field photo. While being placed, one finger drags it. */
-function PhotoBackdrop({ bd, img, adjust, onChange }: { bd: Backdrop; img: HTMLImageElement; adjust: boolean; onChange?: (patch: Partial<Backdrop>, final: boolean) => void }) {
-  return (
-    <KImage
-      name="photo"
-      image={img}
-      x={bd.x}
-      y={bd.y}
-      width={bd.w}
-      height={bd.h}
-      offsetX={bd.w / 2}
-      offsetY={bd.h / 2}
-      scaleX={bd.ftPerPx}
-      scaleY={bd.ftPerPx}
-      rotation={bd.rot}
-      opacity={1 - bd.fade}
-      draggable={adjust}
-      onDragMove={(e) => onChange?.({ x: e.target.x(), y: e.target.y() }, false)}
-      onDragEnd={(e) => onChange?.({ x: e.target.x(), y: e.target.y() }, true)}
-    />
-  );
-}
 
 /** Bunkers shorter than this don't block sight (snake beams, low cakes). */
 const SIGHT_MIN_HEIGHT = 3;
@@ -977,54 +637,28 @@ const BunkerShape = memo(function BunkerShape({
   b,
   t,
   colorByType,
-  snapStep,
-  editable,
   tappable = false,
-  isSet = false,
-  isTwin,
   selected,
   onSelect: selectId,
-  onChange: changeId,
-  touch,
 }: {
   b: PlacedBunker;
   t: BunkerType;
   colorByType: boolean;
-  /** Snap step in feet, or 0 when snap is off. */
-  snapStep: number;
   /** Theme and bunker colors: only here so a theme change redraws the bunkers (layer toggles don't). */
   paint: string;
-  editable: boolean;
   tappable?: boolean;
-  isSet?: boolean;
-  isTwin: boolean;
   selected?: boolean;
   onSelect: (id: string) => void;
-  onChange: (id: string, patch: Partial<PlacedBunker>, final: boolean) => void;
-  /** Snap: lets a snake beam slide over to touch a close neighbor. Stable callback. */
-  touch?: (b: PlacedBunker, x: number, y: number) => [number, number];
 }) {
   const onSelect = () => selectId(b.id);
-  const onChange = (patch: Partial<PlacedBunker>, final: boolean) => changeId(b.id, patch, final);
   const f = footprint(t, b.orientation);
   const toon = look.cartoon && !colorByType && t.shape !== 'startbase';
   const fill = colorByType ? t.color : t.shape === 'startbase' ? '#f4f4f4' : toon ? look.family[familyIndex(t.shape)] : palette.body;
   const cap = toon ? tint(fill, 0.45) : palette.cap;
-  const stroke = isTwin ? '#ffd24a' : look.bunkerStroke2d;
-  const strokeWidth = isTwin ? 0.45 : toon ? 0.42 : 0.22;
+  const stroke = look.bunkerStroke2d;
+  const strokeWidth = toon ? 0.42 : 0.22;
   // Cartoon themes: a little sticker shadow under each bunker.
   const shadow = toon ? { shadowColor: look.ink, shadowOffsetX: 0.35, shadowOffsetY: 0.45, shadowOpacity: 0.35, shadowBlur: 0 } : {};
-
-  const handleDrag = (e: KonvaEventObject<DragEvent>, final: boolean) => {
-    const n = e.target;
-    let x = n.x();
-    let y = n.y();
-    if (snapStep) [x, y] = magnetSnap(x, y, t, b.orientation, b.rot, b.flip, snapStep);
-    if (snapStep && touch) [x, y] = touch(b, x, y);
-    [x, y] = clampToField(x, y);
-    n.position({ x, y });
-    onChange({ x, y }, final);
-  };
 
   return (
     <Group
@@ -1033,16 +667,11 @@ const BunkerShape = memo(function BunkerShape({
       y={b.y}
       rotation={b.rot}
       scaleY={b.flip ? -1 : 1}
-      draggable={editable}
-      listening={editable || tappable}
-      onDragStart={onSelect}
-      onDragMove={(e) => handleDrag(e, false)}
-      onDragEnd={(e) => handleDrag(e, true)}
+      listening={tappable}
       onTap={onSelect}
       onClick={onSelect}
     >
       <Group scaleX={DRAW_SCALE[t.id] ?? 1} scaleY={DRAW_SCALE[t.id] ?? 1}>
-      {isSet && <SelectGlow f={f} color={SET_GREEN} />}
       {selected && <SelectGlow f={f} />}
       {f.kind === 'circle' ? (
         <Circle radius={f.r} fill={fill} stroke={stroke} strokeWidth={strokeWidth} hitStrokeWidth={3} {...shadow} />
@@ -1056,7 +685,7 @@ const BunkerShape = memo(function BunkerShape({
       <DirectionMark t={t} b={b} fill={fill} cap={colorByType ? undefined : cap} stroke={stroke} strokeWidth={strokeWidth} />
       {selected && <SelectEdge f={f} />}
       </Group>
-      {/* Bigger invisible grab area so bunkers are easy to pick up with a finger (about 1.5 ft past small ones). */}
+      {/* Bigger invisible tap area so bunkers are easy to pick with a finger (about 1.5 ft past small ones). */}
       <Circle radius={Math.max(3.5, Math.min(footprintRadius(t, b.orientation) + 1.5, 6))} fill="transparent" />
     </Group>
   );
@@ -1098,80 +727,6 @@ function TopCap({ t, b, cap }: { t: BunkerType; b: PlacedBunker; cap: string }) 
   return <Line points={f.pts.map((v) => v * k)} closed fill={cap} lineJoin="round" listening={false} />;
 }
 
-/**
- * A still green glow under each bunker corner that sits exactly on a grid crossing (Goldy, Dec 12): the
- * tilted 2D drawing hides the exact corner, so this shows it's lined up. Drawn under the bunkers, no animation.
- */
-const CornerGlows = memo(function CornerGlows({ bunkers, library }: { bunkers: PlacedBunker[]; library: BunkerType[] }) {
-  const spots = new Map<string, [number, number]>();
-  const edges = new Map<string, [number, number, number, number]>();
-  for (const b of bunkers) {
-    const t = typeById(library, b.typeId);
-    if (!t) continue;
-    for (const p of alignedCrossings(t, b, GRID)) spots.set(p.join(','), p);
-    for (const e of alignedEdges(t, b, GRID)) edges.set(e.join(','), e);
-  }
-  // The side lights up only when neither of its corners is on a crossing (Goldy, Dec 12).
-  const near = (x: number, y: number) => [...spots.values()].some(([sx, sy]) => Math.hypot(sx - x, sy - y) < 0.1);
-  for (const [k, [x1, y1, x2, y2]] of edges) if (near(x1, y1) || near(x2, y2)) edges.delete(k);
-  // Goldy's pick: a medium soft glow (about 4 ft across) with a long, gradual fade. Straight edges on a
-  // grid line get pick D: a thin line with a soft glow, drawn under the bunker like the corner glows.
-  return (
-    <>
-      {[...edges.entries()].map(([k, [x1, y1, x2, y2]]) => {
-        const len = Math.hypot(x2 - x1, y2 - y1);
-        const ang = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
-        return (
-          <Group key={'e' + k} x={x1} y={y1} rotation={ang}>
-            {/* Slices fade toward both ends, so the glow never reaches past the edge (Goldy, Dec 12). */}
-            {EDGE_SLICES.map((f, i) => (
-              <Rect
-                key={i}
-                x={(len * i) / EDGE_SLICES.length}
-                y={-EDGE_W / 2}
-                width={len / EDGE_SLICES.length + 0.01}
-                height={EDGE_W}
-                opacity={f}
-                fillLinearGradientStartPoint={{ x: 0, y: 0 }}
-                fillLinearGradientEndPoint={{ x: 0, y: EDGE_W }}
-                fillLinearGradientColorStops={EDGE_STOPS}
-              />
-            ))}
-            <Line
-              points={[0, 0, len, 0]}
-              strokeWidth={EDGE_CORE}
-              strokeLinearGradientStartPoint={{ x: 0, y: 0 }}
-              strokeLinearGradientEndPoint={{ x: len, y: 0 }}
-              strokeLinearGradientColorStops={EDGE_CORE_STOPS}
-            />
-          </Group>
-        );
-      })}
-      {[...spots.values()].map(([x, y]) => (
-        <Circle
-          key={x + ',' + y}
-          x={x}
-          y={y}
-          radius={GLOW_R}
-          fillRadialGradientStartRadius={0}
-          fillRadialGradientEndRadius={GLOW_R}
-          fillRadialGradientColorStops={GLOW_STOPS}
-        />
-      ))}
-    </>
-  );
-});
-const GLOW_R = 2;
-const EDGE_W = 2;
-const EDGE_CORE = 0.12;
-/** Opacity per slice along an edge line: full in the middle, fading out over the outer quarter at each end. */
-const EDGE_SLICES = Array.from({ length: 32 }, (_, i) => {
-  const t = (i + 0.5) / 32;
-  return Math.min(1, Math.min(t, 1 - t) / 0.25);
-});
-const EDGE_CORE_STOPS = [0, '#3cf07c00', 0.25, '#3cf07cff', 0.75, '#3cf07cff', 1, '#3cf07c00'];
-const EDGE_STOPS = [0, '#2ee06a00', 0.12, '#2ee06a14', 0.25, '#2ee06a40', 0.38, '#2ee06a8c', 0.5, '#2ee06ad9', 0.62, '#2ee06a8c', 0.75, '#2ee06a40', 0.88, '#2ee06a14', 1, '#2ee06a00'];
-const GLOW_STOPS = [0, '#2ee06aff', 0.2, '#2ee06ad9', 0.45, '#2ee06a8c', 0.7, '#2ee06a40', 0.88, '#2ee06a14', 1, '#2ee06a00'];
 
 /** A darker version of a color (k = 0.7 keeps 70% of each channel). */
 function shadeHex(hex: string, k: number): string {
@@ -1342,30 +897,11 @@ function DirectionMark({ t, b, fill, cap, stroke, strokeWidth }: { t: BunkerType
   return null;
 }
 
-/** Base corners of a pointed bunker: outline points that stick out furthest from the peak. */
-function cornerPoints(pts: number[], px: number, py: number): Array<[number, number]> {
-  const n = pts.length / 2;
-  const d = (i: number) => Math.hypot(pts[((i + n) % n) * 2] - px, pts[((i + n) % n) * 2 + 1] - py);
-  const out: Array<[number, number]> = [];
-  const w = Math.max(2, Math.round(n / 8));
-  for (let i = 0; i < n; i++) {
-    let best = true;
-    for (let k = 1; k <= w && best; k++) if (d(i - k) > d(i) || d(i + k) >= d(i)) best = false;
-    if (best) out.push([pts[i * 2], pts[i * 2 + 1]]);
-  }
-  return out;
-}
-
 /** Soft blue glow around the edges of a selected bunker. */
 const SELECT_BLUE = '#5cb8ff';
-/** Build: a bunker marked as right glows green. */
-const SET_GREEN = '#3ddc84';
 const DEAD_GRAY = '#9a9a9a';
 const DASH_TRACK = [1, 1];
 const DASH_DRAW = [1.5, 1];
-const NO_ANCHORS: string[] = [];
-const BORDER_DASH = [4, 3];
-const PHOTO_ANCHORS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
 /** Selected bunker: a soft, blurry blue halo hugging the shape, with a thin light edge (Goldy's pick, look 1). */
 function SelectGlow({ f, color = SELECT_BLUE }: { f: ReturnType<typeof footprint>; color?: string }) {
   // Still rings, widest and faintest first (no canvas blur: its cost grows with zoom).
@@ -1513,34 +1049,6 @@ function ZoneShape({ zone, selected, editable, onSelect, onMove }: { zone: Zone;
         ))}
     </Group>
   );
-}
-
-/** Bunkers Build shows without a type code: their shapes say what they are (Goldy, Dec 12). */
-const NO_BUILD_CODE = new Set(['clover', 'snake']);
-
-/**
- * Build's type code fits fully inside the bunker (Goldy, Dec 12): at most 2 ft tall, shrunk to the
- * bunker's size, and turned to read along a bunker that runs up and down the screen, read from
- * the bunker's rear (the player behind it, facing the other team).
- */
-function labelFit(t: BunkerType, b: PlacedBunker, text: string): { size: number; turn: boolean } {
-  const f = footprint(t, b.orientation);
-  let w = 2 * footprintRadius(t, b.orientation);
-  let h = w;
-  if (f.kind === 'poly') {
-    const a = (b.rot * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
-    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-    for (let i = 0; i < f.pts.length; i += 2) {
-      const x = f.pts[i] * c - f.pts[i + 1] * s, y = f.pts[i] * s + f.pts[i + 1] * c;
-      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
-    }
-    w = x1 - x0; h = y1 - y0;
-  }
-  const turn = h > w * 1.3;
-  const along = turn ? h : w, across = turn ? w : h;
-  // Bold capitals with their outline run about 0.75 of the font size wide each.
-  const size = Math.min(2, across * 0.6, (along * 0.85) / (0.75 * text.length));
-  return { size, turn };
 }
 
 function CenteredText({ text, x = 0, y = 0, size, color, bold, shadow, outline }: { text: string; x?: number; y?: number; size: number; color: string; bold?: boolean; shadow?: boolean; outline?: boolean }) {
