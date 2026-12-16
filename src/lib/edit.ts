@@ -42,6 +42,13 @@ export const CORNER_TUCK = 0.25;
  * Bunkers whose snap corners Goldy set at a different tuck (ft, along the length then across it).
  * Mini wall (Dec 12): 1 in in from the drawn ends, 2 in in from the drawn sides, to meet the 3D wall.
  */
+/**
+ * One-off nudges (ft, bunker's own frame) for single corners of boxy bunkers, keyed by id and pose,
+ * where Goldy lined up each 3D corner on its dot separately (Dec 15).
+ */
+const CORNER_NUDGE: Record<string, Array<[number, number]>> = {
+  'wedge:lying': [[-3 / 12, 0], [0, 0], [0, 0], [0, 0]],
+};
 const CORNER_TUCK_BY_ID: Record<string, [number, number]> = { miniwall: [2 / 12, 3 / 12], giantwedge: [4 / 12, 4 / 12], maya: [5 / 12, 5 / 12] };
 /**
  * Cakes have a front (corner 2) and a back (corners 1 to 3, lined up by its middle). Each cake's snap
@@ -141,6 +148,8 @@ function cornerPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean
     const dx = Math.min(tx, (x1 - x0) / 4, (y1 - y0) / 4);
     const dy = Math.min(ty, (x1 - x0) / 4, (y1 - y0) / 4);
     local = [[x0 + dx, y0 + dy], [x1 - dx, y0 + dy], [x1 - dx, y1 - dy], [x0 + dx, y1 - dy]];
+    const nudge = CORNER_NUDGE[t.id + ':' + o];
+    if (nudge) local = local.map(([x, y], i) => [x + (nudge[i]?.[0] ?? 0), y + (nudge[i]?.[1] ?? 0)] as [number, number]);
   } else if (t.shape === 'triprism' && CAKE_LIKE[t.id]) {
     const { like: likeId, frontBack, midFront } = CAKE_LIKE[t.id];
     const like = DEFAULT_LIBRARY.find((x) => x.id === likeId);
