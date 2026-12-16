@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import EyeButton, { EyeClosed, useHidden } from '../components/EyeButton';
+import EyeButton, { EyeOff, useHidden } from '../components/EyeButton';
 import { teamKey } from '../track/teams';
 import { hiddenCount, visible } from '../lib/hidden';
 import HomeButton from '../components/HomeButton';
@@ -243,7 +243,7 @@ function TeamList({ teams, tours, events, onOpen, onAdd }: { teams: LibraryTeam[
           <tbody>
             {shown.map((t) => (
               <tr key={t.id} onClick={() => (picking ? toggle(hideKey(t)) : onOpen(t))} className={'lib-row' + (hidden.has(hideKey(t)) ? ' is-hidden' : '')}>
-                <td>{hidden.has(hideKey(t)) ? <span className="eye-mark" title="Hidden on this device"><EyeClosed /></span> : <TeamBadge name={t.name} size={36} />}</td>
+                <td>{hidden.has(hideKey(t)) ? <span className="eye-mark" title="Hidden on this device"><EyeOff /></span> : <TeamBadge name={t.name} size={36} />}</td>
                 <td><b>{t.ours ? '★ ' : ''}{t.name}</b>{(t.ours || t.pbl) && <div className="muted small">{[t.ours && 'Our team', t.pbl && `PBLeagues ${t.pbl}`].filter(Boolean).join(' · ')}</div>}</td>
                 <td>{t.players.length ? `${t.players.length} players` : <span className="muted">Not pasted in yet</span>}</td>
                 <td>{eventsOf(t)}</td>

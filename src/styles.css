@@ -1713,7 +1713,7 @@ html.phone .bunker-card { top: auto; bottom: calc(var(--safe-bottom) + 8px); lef
 .wx-drift td div:first-child { font-weight: 700; }
 .wc-only { display: block; margin: 6px 0 0 auto; min-height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--panel-2); color: var(--text); font: 700 13px var(--font, system-ui); }
 
-/* Eye button: hide things on this device (closed glowing eye = some hidden). */
+/* Eye button: hide things on this device (glowing slashed eye = some hidden). */
 .eye-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 48px; min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; flex: none; }
 .eye-btn svg { width: 24px; height: 24px; }
 .eye-btn { --eye-glow: #f59e0b; }

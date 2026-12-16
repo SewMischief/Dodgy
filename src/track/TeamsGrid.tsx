@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { TeamBadge } from './badges';
 import { norm } from '../lib/names';
 import { loadTeamFile, recordOf, teamDirectory } from './teams';
-import EyeButton, { EyeClosed, useHidden } from '../components/EyeButton';
+import EyeButton, { EyeOff, useHidden } from '../components/EyeButton';
 import { hiddenCount, visible } from '../lib/hidden';
 import type { Match, Tournament } from './types';
 import './rosters.css';
@@ -44,7 +44,7 @@ export default function TeamsGrid({ tours, tourId, matches, onOpen }: { tours: T
                 </span>
               </span>
               {notes[e.key]?.n && !picking ? <span className="tp-card-notes" title="Notes">📝 {notes[e.key].n}</span> : null}
-              {hidden.has(e.key) && <span className="eye-mark" title="Hidden on this device"><EyeClosed /></span>}
+              {hidden.has(e.key) && <span className="eye-mark" title="Hidden on this device"><EyeOff /></span>}
             </button>
           );
         })}
