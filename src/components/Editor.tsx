@@ -69,6 +69,18 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [sunOpen, setSunOpen] = useState(false);
   /** Fields step 2: an event's saved field is locked; "Unlock to fix" opens Build for this visit only. */
   const [unlocked, setUnlocked] = useState(false);
+  /** The event layout's top bar: Build's 3D editor sits just under it. */
+  const topRef = useRef<HTMLElement>(null);
+  const [topBottom, setTopBottom] = useState(0);
+  useEffect(() => {
+    const el = topRef.current;
+    if (!el) return;
+    const fit = () => setTopBottom(el.getBoundingClientRect().bottom);
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
   const [asking, setAsking] = useState(false);
   // Plan: naming bunkers (bunker names are a layer, like lanes and breakouts).
   const [naming, setNaming] = useState(false);
@@ -429,8 +441,11 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     onSection?.(toWalk);
   };
   const inWalk = walk === true;
-  /** The field (Sandbox Make): no 2D at all, bunkers are built right in bird's-eye and walking 3D (Goldy, Dec 13). */
-  const fieldMake = !!sandbox && !inWalk;
+  /**
+   * Building a field: no 2D at all, bunkers are built right in bird's-eye and walking 3D (Goldy, Dec 13 for free
+   * fields; Dec 15 "Yes, 3D everywhere" for event layouts too).
+   */
+  const fieldMake = !inWalk;
   fieldMakeRef.current = fieldMake;
   /** The Field's Make, Walk, and Plan (the right chip). Walking out of Make stays in 3D (Goldy: never leave 3D). */
   const fieldMode: SandboxMode = !inWalk ? 'make' : review ? 'walk' : 'plan';
@@ -619,7 +634,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           )}
         </>
       ) : (
-      <header className={"topbar" + (inWalk ? " walk-top" : "")}>
+      <header ref={topRef} className={"topbar" + (inWalk ? " walk-top" : "")}>
         <HomeButton />
         <button className="btn" onClick={onBack}>‹ {backLabel}</button>
         <div className="row gap-s title-wrap">
@@ -658,7 +673,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               <button className={'btn primary walk-btn' + (allSet ? ' all-set' : '')} onClick={() => goSection(true)}>Save &amp; plan ›</button>
             </>
           )}
-          {!adjustingPhoto && <DimSwitch is3d={false} onChange={(to3d) => to3d && setView3d({ x: 12, y: 60 })} />}
+          {inWalk && <DimSwitch is3d={false} onChange={(to3d) => to3d && setView3d({ x: 12, y: 60 })} />}
           <button className="btn icon" onClick={() => setMenu('more')} aria-label="More">⋯</button>
           <PageTools page={review ? 'review-walk' : inWalk ? 'plan-walk' : 'build-editor'} />
         </div>
@@ -1200,6 +1215,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             edit={fieldEdit}
             grab={sandbox && inWalk ? { onChange: onBunkerChange } : undefined}
             fieldBar={sandbox ? { mode: fieldMode, onMode: goFieldMode, onMore: () => setMenu('more') } : undefined}
+            // An event layout's Build keeps its own top bar (Back, Undo, set count, Save & plan); 3D sits under it.
+            top={!sandbox && fieldMake ? topBottom : undefined}
             settings={settings}
             onSettings={onSettings}
             onClose={() => setView3d(null)}
