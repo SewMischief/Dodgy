@@ -3,7 +3,7 @@ import json,csv,sys
 from model3 import *
 MPH=5280/3600
 BALLS={
-'green':dict(m=4.0,cal=0.690,v=300,TF=95,elev=1000,wind_mph=0,wind_dir='none',desc='Best: 4 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind'),
+'green':dict(m=3.5,cal=0.690,v=300,TF=95,elev=1000,wind_mph=0,wind_dir='none',desc='Best: 3.5 g .690, 300 fps, 95F, 1,000 ft, dry air, no wind'),
 'white':dict(m=3.0,cal=0.685,v=285,TF=70,elev=0,wind_mph=0,wind_dir='none',desc='Middle: 3 g .685, 285 fps, 70F, sea level, dry air, no wind'),
 'red':dict(m=2.5,cal=0.680,v=270,TF=35,elev=0,wind_mph=10,wind_dir='head',desc='Worst: 2.5 g .680, 270 fps, 35F, sea level, dry air, 10 mph headwind (crosswind on wind charts)'),
 'standard':dict(m=3.0,cal=0.685,v=290,TF=70,elev=0,wind_mph=0,wind_dir='none',desc='Deck standard: 3 g .685, 290 fps, 70F, sea level, dry air, no wind')}

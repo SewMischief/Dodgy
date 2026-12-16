@@ -5,7 +5,7 @@ Shot data v5. Model: 6-scripts/shot-math/model3.py (Cd 0.497503 chrono fit, dry 
 4-aim-and-spread.csv barrel tip moves 1-10 mm (pivot at back of 14 in barrel); spread = typical field estimate, not measured.
 5-cause-and-effect-150ft.csv  3 g at 290: one change at a time.
 7-break-or-bounce.csv aimed arrival speed 50-400 ft for 2.5/3/3.5 g at 270-300 fps; each list stops at the 15 deg limit.
-8-three-balls-key-numbers.csv / 8-three-balls-curves.json  green, white, red, and the 3 g 290 standard.
+8-three-balls-key-numbers.csv / 8-three-balls-curves.json  green (3.5 g since v5.6, the ASTM max), white, red, and the 3 g 290 standard.
 8-three-balls-cause-effect-150ft.csv / paint3.json  paint-section numbers.
 9-bad-day-steps.csv / bad-day-v3.json  green made worse one step at a time until it is red; air twist.
 10-high-lobs.csv     tilts 0-89.3 deg at 290 fps: peak, landing, hang time, fall angle.
@@ -22,3 +22,6 @@ Shot data v5. Model: 6-scripts/shot-math/model3.py (Cd 0.497503 chrono fit, dry 
 v5-*.json            raw outputs of data5.py, stream6.py, break7.py, checker7.py.
 shot-data-v5.xlsx    every CSV as a sheet.
 v5-hitself.json      shoot-yourself fun page (hitself.py): three ways, 42-combo grid, Coriolis by latitude.
+21-drop-throw-shoot.csv  v5.6: a 3 g ball dropped (3-20 ft, terminal), thrown straight down from 5 ft (40/60/80 mph), and shot (290 fps, at 50/100/150 ft and the barrel): fps, ft-lb, J, force (1/3 in crush guess).
+22-bore-685-vs-693-150ft.csv  v5.6: two 3.5 g balls (.685 and .693) at 290 fps, same aim, 150 ft: where each lands per scenario, inches.
+18/19 (v5.6) now cover 2.5-3.5 g (3.5 g is the ASTM F1979 maximum).

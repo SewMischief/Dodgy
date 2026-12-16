@@ -11,7 +11,7 @@ def thin(P,step=0.004):
     if o[-1] is not P[-1]: o.append(P[-1])
     return o
 # B race: three reference balls, aimed 150 ft shot, time at every foot
-B={'green':(4.0,.690,300,95,1000,0),'white':(3.0,.685,285,70,0,0),'red':(2.5,.680,270,35,0,10)}
+B={'green':(3.5,.690,300,95,1000,0),'white':(3.0,.685,285,70,0,0),'red':(2.5,.680,270,35,0,10)}
 race={}
 for n,(m,cal,v,TF,el,hw) in B.items():
     k=kball(m,cal,TF,el); w=(-hw*MPH,0.0); a=aim(v,k,150,wind=w); P=path(v,k,a,wind=w,dt=1e-4,xmax=150.5)
