@@ -32,12 +32,11 @@
 /* Live tracking screen */
 .match { height: 100%; display: flex; flex-direction: column; }
 .match-top { flex-wrap: nowrap; }
-.head-score { flex: 1; text-align: center; font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .team-dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; flex: none; vertical-align: middle; }
 .point-select { min-height: 48px; border-radius: 10px; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); font-size: 16px; padding: 0 8px; max-width: 200px; }
 /* Phones: an icon-only mic, so the clock gets the width. */
 html.phone .talk-words { display: none; }
-.match-body { flex: 1; min-height: 0; display: flex; }
+.match-body { flex: 1; min-height: 0; display: flex; position: relative; }
 .match .field-area { display: flex; flex-direction: column; }
 .match .field-wrap { position: relative; inset: auto; flex: 1; min-height: 0; }
 .phasebar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; background: var(--panel); border-top: 1px solid var(--line); flex-wrap: wrap; }
@@ -121,13 +120,6 @@ html.phone .talk-words { display: none; }
 .flag-major, .flag-gross { background: #c3262b; border-color: #ff4d4d; color: #fff; }
 .flag-gross { box-shadow: inset 0 0 0 4px #000; }
 
-.point-setup { position: absolute; inset: 0; bottom: 0; background: #0b1d2af0; overflow-y: auto; padding: 16px; z-index: 5; }
-.point-setup h2 { margin: 0 0 10px; }
-.setup-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 12px; }
-.setup-col { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
-.setup-col h3 { margin: 0 0 4px; font-size: 18px; }
-.setup-col p { margin: 0; }
-.short-row { margin: 6px 0; align-items: center; flex-wrap: wrap; }
 .match .field-area { position: relative; }
 
 /* Stats (inside Track) */
@@ -173,7 +165,6 @@ table.stats th { color: var(--muted); font-size: 13px; font-weight: 700; }
 
 @media (max-width: 900px) {
   .side-panel { width: 240px; }
-  .setup-cols { grid-template-columns: 1fr; }
   .seg-group .btn { padding: 0 10px; font-size: 14px; }
 }
 @media (max-height: 520px) {
@@ -199,7 +190,6 @@ table.stats th { color: var(--muted); font-size: 13px; font-weight: 700; }
 }
 
 .track .toast { bottom: auto; top: calc(var(--safe-top) + 76px); }
-.order-hint { margin: 6px 0 0; color: #ffe08a; }
 .profile { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 12px; }
 .profile h2 { margin: 0; font-size: 22px; }
 .profile-maps { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -260,3 +250,40 @@ html.phone .where-pill .wp-short { display: inline; }
 .btn.sel-watch.on { background: #fef3c7; border-color: #facc15; }
 .tchip.selected.watched .pchip { box-shadow: 0 0 0 3px #facc15, 0 0 0 6px #06b6d4; }
 .match-menu-btn { min-width: 46px; font-size: 20px; }
+
+/* Pick-B (Goldy, Dec 16): tap the team name to pick who is on; the list folds back into the name after Done. */
+.team-col-name.pick-btn { background: var(--panel); border: 1.5px solid; border-radius: 12px; padding: 4px 8px; font: inherit; font-weight: 700; color: var(--text); cursor: pointer; text-align: left; min-height: 44px; }
+.team-col-name.pick-btn.open { box-shadow: 0 0 0 3px var(--accent); }
+.pick-hint { margin: 4px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
+.pchip.unk { border-style: dashed !important; border-color: var(--muted) !important; color: var(--muted); }
+.pick-panel { position: absolute; z-index: 30; top: 8px; width: min(340px, 92%); max-height: calc(100% - 16px); overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--panel); color: var(--text); border: 1.5px solid var(--line); border-radius: 16px; box-shadow: 0 12px 32px #0005; }
+.pick-panel.left { left: 8px; }
+.pick-panel.right { right: 8px; }
+.pk-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 16px; }
+.pk-count { font-size: 13px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.pk-unk { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 10px; border: 2px dashed var(--muted); border-radius: 12px; font-weight: 700; }
+.pk-step { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.pk-step .btn { min-width: 44px; min-height: 40px; font-size: 20px; padding: 0; }
+.pk-list { display: grid; gap: 6px; }
+.pk-row { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 8px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--panel-2); color: var(--text); font: inherit; font-weight: 700; font-size: 15px; text-align: left; cursor: pointer; }
+.pk-row.on { color: #fff; }
+.pk-row .pk-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk-num { display: inline-flex; flex: none; width: 32px; height: 32px; border-radius: 16px; border: 2px solid var(--line); align-items: center; justify-content: center; font-size: 13px; background: var(--panel); color: var(--text); }
+.pk-num.unk { border-style: dashed; border-color: var(--muted); }
+.pk-name-row { display: flex; align-items: center; gap: 8px; }
+.pk-name-row select { flex: 1; min-height: 44px; font-size: 16px; }
+.pk-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pk-hint { margin: 0; color: var(--muted); }
+.pk-done { min-height: 44px; flex: none; position: sticky; bottom: 0; }
+.thumb.next.start:disabled { opacity: 0.45; }
+@media (max-height: 520px) {
+  .pick-panel { width: min(460px, 80%); gap: 5px; padding: 8px; }
+  .pk-list { grid-template-columns: 1fr 1fr; gap: 4px; }
+  .pk-list.one { grid-template-columns: 1fr; }
+  .pk-row { min-height: 38px; font-size: 13px; padding: 2px 6px; }
+  .pk-num { width: 28px; height: 28px; font-size: 12px; }
+  .pk-head { font-size: 14px; }
+  .pk-unk { padding: 2px 2px 2px 8px; font-size: 13px; }
+  .pk-step .btn { min-height: 34px; min-width: 40px; }
+  .team-col-name.pick-btn { padding: 2px 4px; min-height: 0; }
+}

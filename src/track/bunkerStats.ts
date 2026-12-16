@@ -6,6 +6,7 @@
 
 import type { Match, Phase, Point, Side, TeamKey, Tournament, TrackEvent } from './types';
 import { beatSeconds, enough, everyoneWatched, ord, pointSeconds, watched } from './watch.ts';
+import { isUnknown } from './unknown.ts';
 
 /** A bunker on the layout, as the card needs it: where it is and how far its sides reach. */
 export interface BunkerSpot {
@@ -302,8 +303,10 @@ export function bunkerCard(ids: string[], spots: BunkerSpot[], list: Ctx[]): Bun
   const share = (r: UseRow) => held(r)?.share ?? -1;
   const byShare = (a: UseRow, b: UseRow) => share(b) - share(a) || b.points - a.points;
   card.teams = [...teams.values()].filter((r) => r.points || r.died || r.kills).sort(byShare);
-  card.players = [...players.values()].filter((r) => r.points || r.died || r.kills).sort(byShare);
-  card.unknown.unnamed = card.players.filter((r) => r.name === 'Unknown').length;
+  const used = [...players.values()].filter((r) => r.points || r.died || r.kills);
+  // "I don't know" blanks (?1, ?2) are a different person each point: never a row, only counted as not named.
+  card.players = used.filter((r) => !isUnknown(r.playerId ?? '')).sort(byShare);
+  card.unknown.unnamed = card.players.filter((r) => r.name === 'Unknown').length + used.filter((r) => isUnknown(r.playerId ?? '')).reduce((n, r) => n + Math.max(1, r.points), 0);
 
   return card;
 }
