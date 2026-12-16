@@ -15,7 +15,8 @@ import HoldToTalk from './HoldToTalk';
 import NoteSheet from './NoteSheet';
 import { breakoutFromPoint, breakoutTeam, isUprising, sameTeam, UPRISING } from './logic';
 import { lastChange } from './undoLabel';
-import { clockKey, everyoneWatched, gameWatched, ord, setGameWatched, shiftForInsert, toggleWatch, watched } from './watch';
+import { clockKey, clockMs, everyoneWatched, gameWatched, momentAt, ord, runClock, setClockMs, setGameWatched, shiftForInsert, slotsIn, toggleWatch, watched, type GameClock } from './watch';
+import ClockStrip from './ClockStrip';
 import { makeHold } from '../lib/hold';
 import PlayerIcon from './PlayerIcon';
 import { useTeamColors } from './useTeamColors';
@@ -88,7 +89,6 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const [pointSheet, setPointSheet] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [staffOpen, setStaffOpen] = useState(false);
-  const [clock, setClock] = useState<{ start: number; acc: number; running: boolean } | null>(null);
   const [wrapRef, baseFit, wrapEl] = useFit();
   const [view, setView] = useState({ z: 1, px: 0, py: 0 });
   const pinch = useRef<null | { pts: Map<number, [number, number]>; d0: number; m0: [number, number]; v0: { z: number; px: number; py: number } }>(null);
@@ -193,19 +193,22 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
 
   const undo = () => {
     if (!past.length || !match) return;
-    const prev = past[past.length - 1];
+    // The game clock isn't a logged action, so undo leaves it where it is.
+    const prev = { ...past[past.length - 1], gameClock: match.gameClock };
     setPast(past.slice(0, -1));
     setFuture([match, ...future]);
     setMatch(prev);
+    matchRef.current = prev;
     void saveMatch({ ...prev, updatedAt: Date.now() });
     if (pi >= prev.points.length) setPi(prev.points.length - 1);
   };
   const redo = () => {
     if (!future.length || !match) return;
-    const nxt = future[0];
+    const nxt = { ...future[0], gameClock: match.gameClock };
     setFuture(future.slice(1));
     setPast([...past, match]);
     setMatch(nxt);
+    matchRef.current = nxt;
     void saveMatch({ ...nxt, updatedAt: Date.now() });
   };
 
@@ -213,8 +216,27 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   /** Where a note made right now lands: this point, at the beat on screen. */
   const here = () => ({ matchId: id, pointId: matchRef.current?.points[pi]?.id ?? '', phase: cur.phase, beat: cur.beat });
   const setPoint = (fn: (p: Point) => Point) => commit((m) => ({ ...m, points: m.points.map((p, i) => (i === pi ? fn(p) : p)) }));
-  /** The game clock right now, only while it runs (E3: beats are timed only by a real, running clock). */
-  const clockNow = () => (clock?.running ? clock.acc + Date.now() - clock.start : undefined);
+  /** The big game clock's time now, once it has been started (E3: moments are timed only by the game clock). */
+  const clockNow = () => (matchRef.current?.gameClock ? clockMs(matchRef.current.gameClock, Date.now()) : undefined);
+  /** The clock is saved with the game but kept out of undo: undo is for what was logged. */
+  const saveClock = (c: GameClock) => {
+    const m = matchRef.current;
+    if (!m) return;
+    const next = { ...m, gameClock: c };
+    matchRef.current = next;
+    setMatch(next);
+    void saveMatch(next);
+  };
+  /** Flicked to a time: fixed live, or rewound; the field follows to the moment going on at that time. */
+  const scrubTo = (ms: number) => {
+    saveClock(setClockMs(matchRef.current?.gameClock, ms, Date.now()));
+    const p = matchRef.current?.points[pi];
+    const at = p && momentAt(p, beatList(p), ms);
+    if (at && (at.phase !== cur.phase || at.beat !== cur.beat)) {
+      setCur(at);
+      flash(`Back to ${PHASES[at.phase]}, moment ${at.beat}`);
+    }
+  };
   const stamp = (p: Point, key: string): Point => {
     const t = clockNow();
     return t === undefined ? p : { ...p, clock: { ...p.clock, [key]: t } };
@@ -594,6 +616,20 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const nextBeat = () => {
     if (!point) return;
     const mb = maxBeat(point, cur.phase);
+    // After a rewind: the clock sits before the next moment, so a new moment is slotted in here, in time order.
+    const t = clockNow();
+    if (cur.beat < mb && slotsIn(point, cur.phase, cur.beat, t)) {
+      const nb = cur.beat + 1;
+      setPoint((p) => {
+        const beats = [...p.beats] as Point['beats'];
+        beats[cur.phase] = maxBeat(p, cur.phase) + 1;
+        const shifted = shiftForInsert(p, cur.phase, nb, t);
+        return { ...shifted, beats, events: p.events.map((e) => (e.phase === cur.phase && e.beat >= nb ? { ...e, beat: e.beat + 1 } : e)) };
+      });
+      setCur({ ...cur, beat: nb });
+      flash(`New moment slotted in at ${fmtMs(t!)}`);
+      return;
+    }
     if (cur.beat < mb) {
       setCur({ ...cur, beat: cur.beat + 1 });
       return;
@@ -626,6 +662,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
 
   // ---- Points ----
   const startPoint = (bA?: string, bB?: string) => {
+    // The game clock runs on its own from the first point (Goldy: "Adjustable, but still runs auto").
+    if (!matchRef.current?.gameClock) saveClock(runClock(undefined, true, Date.now()));
     setPoint((p) => {
       let events = p.events.filter((e) => !e.fromBreakout);
       let b0 = p.beats[0];
@@ -846,13 +884,12 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       <header className="topbar match-top">
         <HomeButton />
         <button className="btn" onClick={onBack} aria-label="Back">‹</button>
-        <div className="scoreboard">
+        {/* Only the score up top: each team's name sits big over its own roster (Goldy, Dec 15, Time-E). */}
+        <div className="scoreboard" aria-label={`${tA?.name ?? 'Team A'} ${final.A}, ${tB?.name ?? 'Team B'} ${final.B}`}>
           <span className="team-dot" style={{ background: colors.A }} />
-          <b>{tA?.name ?? 'Team A'}</b>
           <span className="score">
             {final.A} – {final.B}
           </span>
-          <b>{tB?.name ?? 'Team B'}</b>
           <span className="team-dot" style={{ background: colors.B }} />
         </div>
         {!point.started && (
@@ -867,15 +904,12 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             <button className="btn icon" onClick={undo} disabled={!past.length} aria-label="Undo">↶</button>
           </>
         )}
-        {clock && (
-          <button className="btn clock" onClick={() => setClock(clock.running ? { ...clock, acc: clock.acc + Date.now() - clock.start, running: false } : { ...clock, start: Date.now(), running: true })}>
-            {clock.running ? '❚❚' : '▶'} <ClockText clock={clock} />
-          </button>
-        )}
         <HoldToTalk where={here} onSaved={(n) => flash(n.kind === 'clip' ? `🎙 Saved${n.text ? ': “' + n.text.slice(0, 40) + '”' : ' (audio only)'}` : '📝 Saved')} onError={flash} />
         <button className="btn" onClick={() => setMenu(true)} aria-label="Match menu">⋯</button>
         <PageTools page="match" />
       </header>
+
+      <ClockStrip clock={match.gameClock} onSet={scrubTo} onRun={(run) => saveClock(runClock(match.gameClock, run, Date.now()))} />
 
       <div className={'match-body' + (point.started ? ' tracking' : '')}>
         {point.started && teamCol(leftK, 'left')}
@@ -1258,12 +1292,6 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
               </button>
             </div>
             <div className="menu-row">
-              <span>Game clock (optional)</span>
-              <button className="btn" onClick={() => setClock(clock ? null : { start: Date.now(), acc: 0, running: true })}>
-                {clock ? 'Hide clock' : 'Show clock'}
-              </button>
-            </div>
-            <div className="menu-row">
               <span>Logging as</span>
               <button className="btn" onClick={() => setStaffOpen(true)}>{me?.name ?? 'Pick your name'}</button>
             </div>
@@ -1344,18 +1372,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   );
 }
 
-/** The running game clock. Only this little label ticks, not the whole tracking screen. */
-function ClockText({ clock }: { clock: { start: number; acc: number; running: boolean } }) {
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    if (!clock.running) return;
-    const h = window.setInterval(() => setTick((n) => n + 1), 500);
-    return () => window.clearInterval(h);
-  }, [clock.running]);
-  return <>{fmtClock(clock.acc + (clock.running ? Date.now() - clock.start : 0))}</>;
-}
-
-function fmtClock(ms: number) {
+function fmtMs(ms: number) {
   const s = Math.floor(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }

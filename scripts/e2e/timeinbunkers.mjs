@@ -90,10 +90,25 @@ check((await page.locator('.sheet, .pop, .popover').count()) > 0, 'a quick tap s
 await closeSheets();
 await page.keyboard.press('Escape');
 
-// The game clock stamps beats while it runs.
-await page.getByRole('button', { name: 'Match menu' }).click();
-await page.getByRole('button', { name: 'Show clock' }).click();
+// The big game clock: always up top; started here (the test game skipped Start point, which starts it on its own).
+check((await page.locator('.clock-strip .cs-time').textContent()) === '0:00', 'the big game clock shows up top');
+await page.locator('.cs-run').click();
+await page.waitForTimeout(200);
+m = await lastMatch();
+check(m.gameClock?.at !== undefined, 'the clock runs on its own once started');
+const tape = await page.locator('.cs-tape').boundingBox();
+// Flick the strip left 400 px (8 px a second): 50 seconds later. The finger runs off the strip, and it still counts.
+await page.mouse.move(tape.x + 200, tape.y + 20);
+await page.mouse.down();
+await page.mouse.move(tape.x, tape.y + 20, { steps: 5 });
+await page.mouse.move(tape.x - 200, tape.y + 20, { steps: 5 });
+await page.waitForTimeout(150);
+await page.mouse.up();
+await page.waitForTimeout(300);
+const shown = await page.locator('.cs-time').textContent();
+check(/^0:5\d$/.test(shown), `dragging the strip sets the clock, and it keeps running (${shown})`);
 // Video end time for this point.
+await page.getByRole('button', { name: 'Match menu' }).click();
 await page.locator('.menu-more summary').click();
 await page.getByPlaceholder('1:23:45').fill('10:00');
 await page.getByPlaceholder('1:24:30').fill('10:41');
@@ -104,7 +119,50 @@ await page.waitForTimeout(300);
 await hold(page.locator('.thumb.next'), 500);
 m = await lastMatch();
 check(m.points[0].stream === 600 && m.points[0].streamEnd === 641, 'the point’s video start and end are saved (41 seconds long)');
-check(typeof m.points[0].clock?.['0:2'] === 'number', 'a new beat is stamped with the running game clock');
+check(typeof m.points[0].clock?.['0:2'] === 'number' && m.points[0].clock['0:2'] >= 50000, 'a new moment is stamped with the game clock');
+if (shots) await page.screenshot({ path: `${shots}/clock-strip.png` });
+
+// Rewind: moments 1, 2, and 3 at 0:00, 0:10, and 0:20; the clock paused at 0:30. Flick back 15 s and hold Next:
+// the field goes back to moment 2, and a new moment slots in at 0:15, before the old moment 3.
+await idb(async (get, put) => {
+  const m = await get('track:match:e3test');
+  m.points[0] = { ...m.points[0], beats: [3, 0, 0], clock: { '0:1': 0, '0:2': 10000, '0:3': 20000 } };
+  m.points[0].events = [{ id: 'mv3', phase: 0, beat: 3, kind: 'move', team: 'A', player: m.points[0].lineupA[0], x: 40, y: 40 }];
+  m.gameClock = { acc: 30000 };
+  await put('track:match:e3test', m);
+});
+await page.reload();
+await page.waitForSelector('.match .tchip', { timeout: 10000 });
+await closeSheets();
+const tape2 = await page.locator('.cs-tape').boundingBox();
+await page.mouse.move(tape2.x + 300, tape2.y + 20);
+await page.mouse.down();
+await page.mouse.move(tape2.x + 360, tape2.y + 20, { steps: 4 });
+await page.mouse.move(tape2.x + 420, tape2.y + 20, { steps: 4 });
+await page.waitForTimeout(150);
+await page.mouse.up();
+await page.waitForTimeout(400);
+check((await page.locator('.cs-time').textContent()) === '0:15', 'flicked back to 0:15');
+check(((await page.locator('.where-pill').textContent()) ?? '').includes('moment 2') || ((await page.locator('.where-pill').textContent()) ?? '').includes('beat 2'), 'the field goes back to the moment going on at 0:15');
+await hold(page.locator('.thumb.next'), 500);
+m = await lastMatch();
+const c = m.points[0].clock;
+check(c['0:3'] === 15000 && c['0:4'] === 20000 && m.points[0].events.find((e) => e.id === 'mv3')?.beat === 4, 'Next slots a new moment in at 0:15; the old moment 3 moves to 4 and keeps its time');
+await page.locator('.where-pill').click();
+await page.locator('.end-a').click();
+await page.waitForTimeout(300);
+const done0 = page.locator('.sheet button', { hasText: /Done|Save|Next point|Buzzer/ }).first();
+if (await done0.count()) await done0.click();
+await page.waitForTimeout(400);
+// Back to point 1 for the rest.
+await idb(async (get, put) => {
+  const m = await get('track:match:e3test');
+  m.points = [{ ...m.points[0], done: false, winner: undefined, clock: { ...m.points[0].clock, end: undefined } }];
+  await put('track:match:e3test', m);
+});
+await page.reload();
+await page.waitForSelector('.match .tchip', { timeout: 10000 });
+await closeSheets();
 
 // Watch everyone, from the top pill: on now, and on in the next point.
 await page.locator('.where-pill').click();

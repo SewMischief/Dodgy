@@ -212,6 +212,8 @@ export interface Match {
   video?: string;
   /** "Watch everyone" is on: it carries into each new point until turned off (E3). */
   watchAll?: boolean;
+  /** The big game clock at the top of Track: ms counted so far, and when it last started running (unset = paused). */
+  gameClock?: { acc: number; at?: number };
 }
 
 /** A saved breakout for our own team: a set of beats for five slots, drawn for the left side. */

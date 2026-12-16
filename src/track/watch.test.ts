@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { beatSeconds, enough, everyoneWatched, gameWatched, notEnough, ord, pointSeconds, setGameWatched, shiftForInsert, toggleWatch, watched } from './watch.ts';
+import { beatSeconds, clockMs, momentAt, runClock, setClockMs, slotsIn, enough, everyoneWatched, gameWatched, notEnough, ord, pointSeconds, setGameWatched, shiftForInsert, toggleWatch, watched } from './watch.ts';
 import type { Match, Point } from './types.ts';
 
 const blank = (): Point => ({ id: 'p', sideA: 'left', lineupA: ['a1', 'a2'], lineupB: ['b1'], events: [], beats: [2, 2, 0] });
@@ -27,6 +27,27 @@ test('watch everyone covers every player, and stops on its own toggle', () => {
   p = toggleWatch(p, undefined, ord(1, 1));
   assert.equal(everyoneWatched(p, ord(1, 1)), false);
   assert.ok(everyoneWatched(p, ord(0, 2)));
+});
+
+test('a moment slotted in after a rewind is stamped, and later stamps move with their moments', () => {
+  const p0: Point = { ...blank(), clock: { '0:1': 0, '0:2': 2000, '1:1': 4000, '1:2': 6000, end: 9000 } };
+  const p = shiftForInsert(p0, 1, 2, 5000);
+  assert.deepEqual(p.clock, { '0:1': 0, '0:2': 2000, '1:1': 4000, '1:2': 5000, '1:3': 6000, end: 9000 });
+  const beats = [{ phase: 0 as const, beat: 1 }, { phase: 0 as const, beat: 2 }, { phase: 1 as const, beat: 1 }, { phase: 1 as const, beat: 2 }];
+  assert.deepEqual(momentAt(p0, beats, 5000), { phase: 1, beat: 1 }, 'the clock at 0:05 is in mid game moment 1');
+  assert.equal(slotsIn(p0, 1, 1, 5000), true, 'Next there slots a new moment in');
+  assert.equal(slotsIn(p0, 1, 1, 7000), false, 'past the next stamp, Next just steps on');
+  assert.equal(slotsIn(p0, 1, 1, undefined), false);
+});
+
+test('the game clock runs on its own, can be set while running, and pauses', () => {
+  let c = runClock(undefined, true, 1000);
+  assert.equal(clockMs(c, 4000), 3000);
+  c = setClockMs(c, 60000, 4000);
+  assert.equal(clockMs(c, 5000), 61000, 'set, and still running');
+  c = runClock(c, false, 6000);
+  assert.equal(clockMs(c, 99000), 62000, 'paused');
+  assert.equal(clockMs(setClockMs(c, -5, 0), 0), 0, 'never below zero');
 });
 
 test('a squeezed-in beat moves watch marks and drops the beat clock, which can no longer be trusted', () => {

@@ -77,7 +77,7 @@ check(((await go.textContent()) ?? '').includes(setup?.opp ?? '?'), `the big but
 // One tap: the game opens with both teams filled in.
 await go.click();
 await page.waitForSelector('.match', { timeout: 10000 }).catch(() => {});
-const top = (await page.locator('.match-top').textContent().catch(() => '')) ?? '';
+const top = (await page.locator('.match').textContent().catch(() => '')) ?? '';
 check(top.includes(setup?.ours ?? '?') && top.includes(setup?.opp ?? '?'), 'one tap opens the next game with both teams filled in');
 await closeSheets();
 

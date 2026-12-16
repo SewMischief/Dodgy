@@ -40,16 +40,56 @@ export function toggleWatch(p: Point, who: { team: TeamKey; player: string } | u
   return { ...p, watch: next.length ? next : undefined };
 }
 
-/** A beat squeezed in at this spot: watch marks and clock stamps from here on in this phase move one beat later. */
-export function shiftForInsert(p: Point, phase: Phase, beat: number): Point {
+/**
+ * A moment squeezed in at this spot: watch marks and clock stamps from here on in this phase move one moment later.
+ * With the game clock's time (a rewind, Goldy Dec 15), the new moment is stamped and every stamp stays true. Without
+ * one, the new moment has no real time, so the point's moment clock can no longer be trusted: only its start and end stay.
+ */
+export function shiftForInsert(p: Point, phase: Phase, beat: number, t?: number): Point {
   const at = ord(phase, beat);
   const end = ord(phase, 999);
   const sh = (n: number) => (n >= at && n <= end ? n + 1 : n);
   const watch = p.watch?.map((s) => ({ ...s, from: sh(s.from), until: s.until === undefined ? undefined : sh(s.until) }));
-  // The squeezed-in beat has no real time, so the point's beat clock can no longer be trusted. Its start and end stay.
-  const clock = p.clock ? Object.fromEntries(Object.entries(p.clock).filter(([k]) => k === 'end' || k === '0:1')) : undefined;
+  if (!p.clock) return { ...p, watch, clock: t === undefined ? undefined : { [clockKey(phase, beat)]: t } };
+  if (t === undefined) return { ...p, watch, clock: Object.fromEntries(Object.entries(p.clock).filter(([k]) => k === 'end' || (k === '0:1' && at > ord(0, 1)))) };
+  const clock: Record<string, number> = {};
+  for (const [k, v] of Object.entries(p.clock)) {
+    const [ph, b] = k.split(':').map(Number);
+    clock[k === 'end' || ph !== phase || b < beat ? k : clockKey(ph as Phase, b + 1)] = v;
+  }
+  clock[clockKey(phase, beat)] = t;
   return { ...p, watch, clock };
 }
+
+/** The moment that was going on at game clock time t: the last one stamped at or before it. */
+export function momentAt(p: Point, beats: Array<{ phase: Phase; beat: number }>, t: number): { phase: Phase; beat: number } | undefined {
+  let best: { phase: Phase; beat: number } | undefined;
+  for (const b of beats) {
+    const s = p.clock?.[clockKey(b.phase, b.beat)];
+    if (s !== undefined && s <= t) best = b;
+  }
+  return best;
+}
+
+/**
+ * Next, after a rewind: when the clock sits between this moment and the next stamped one, the new move belongs in
+ * between, so a new moment is slotted in there instead of stepping onto the later one.
+ */
+export function slotsIn(p: Point, phase: Phase, beat: number, t: number | undefined): boolean {
+  if (t === undefined) return false;
+  const next = p.clock?.[clockKey(phase, beat + 1)];
+  const here = p.clock?.[clockKey(phase, beat)];
+  return next !== undefined && t < next && (here === undefined || t > here);
+}
+
+/** The game clock (Goldy, Dec 15: big, runs on its own, flick to fix or rewind). at = when it last started running. */
+export interface GameClock {
+  acc: number;
+  at?: number;
+}
+export const clockMs = (c: GameClock | undefined, now: number) => (c ? Math.max(0, c.acc + (c.at !== undefined ? now - c.at : 0)) : 0);
+export const setClockMs = (c: GameClock | undefined, ms: number, now: number): GameClock => ({ acc: Math.max(0, ms), at: c?.at !== undefined ? now : undefined });
+export const runClock = (c: GameClock | undefined, run: boolean, now: number): GameClock => ({ acc: clockMs(c, now), at: run ? now : undefined });
 
 export const clockKey = (phase: Phase, beat: number) => `${phase}:${beat}`;
 
