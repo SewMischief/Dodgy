@@ -279,6 +279,14 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   const [opps, setOppsState] = useState<Opp[]>(() => loadOpps(layout.id));
   const [oppsOpen, setOppsOpen] = useState(false);
   const [simple, setSimpleState] = useState(() => localStorage.getItem('dodgy:opps:simple') === '1');
+  // The beam in the air: 0 off, or how see-through it is.
+  const [beam, setBeamState] = useState(() => Number(localStorage.getItem('dodgy:opps:beam') ?? '0') || 0);
+  const beamRef = useRef(beam);
+  beamRef.current = beam;
+  const setBeam = (v: number) => {
+    localStorage.setItem('dodgy:opps:beam', String(v));
+    setBeamState(v);
+  };
   const sightRef = useRef<Sight3d | null>(null);
   const oppList = opps.map((w) => ({ ...w, eye: eyeFor(settings.personHeight, w.pose) }));
   const oppRef = useRef(oppList);
@@ -312,10 +320,10 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       return t ? [{ outline: placedOutline(b, t), height: placedHeight(t, b.orientation) }] : [];
     });
     paintSight({ simple: pics.simple, color: simpleRef.current ? undefined : pics.color }, oppRef.current, blockers);
-    sightRef.current?.set(oppRef.current, simpleRef.current ? pics.simple : pics.color);
+    sightRef.current?.set(oppRef.current, simpleRef.current ? pics.simple : pics.color, { alpha: beamRef.current, blockers, white: simpleRef.current });
     dirtyRef.current = true;
   };
-  const oppKey = JSON.stringify(oppList) + simple;
+  const oppKey = JSON.stringify(oppList) + simple + beam;
   useEffect(repaintSight, [oppKey, layout.bunkers]);
   const clockRef = useRef<HTMLDivElement>(null);
   // Opponents (A3): a round against computer players, switched on in the Play card.
@@ -2579,6 +2587,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     <OppPanel
       list={opps}
       simple={simple}
+      beam={beam}
+      onBeam={setBeam}
       onAdd={addOpp}
       onChange={(id, patch) => setOpps(opps.map((w) => (w.id === id ? { ...w, ...patch } : w)))}
       onMoveHere={(id) => setOpps(opps.map((w) => (w.id === id ? { ...w, ...mySpot() } : w)))}

@@ -2,6 +2,13 @@ import { useState } from 'react';
 import { WALK_ICON } from './WalkColumn';
 import { MAX_OPPS, OPP_COLORS, OPP_WIDTHS, type Opp, type OppPose } from '../lib/sight';
 
+/** The beam in the air, from off to clearer (Goldy wanted it "super transparent"). */
+const BEAMS: Array<[number, string]> = [
+  [0, 'No beam'],
+  [0.07, 'Faint beam'],
+  [0.15, 'Clear beam'],
+];
+
 const POSES: Array<[OppPose, string]> = [
   ['standing', 'Stand'],
   ['kneeling', 'Kneel'],
@@ -17,6 +24,8 @@ const POSES: Array<[OppPose, string]> = [
 export default function OppPanel({
   list,
   simple,
+  beam,
+  onBeam,
   onAdd,
   onChange,
   onMoveHere,
@@ -25,6 +34,9 @@ export default function OppPanel({
 }: {
   list: Opp[];
   simple: boolean;
+  /** The see-through beam in the air: 0 off, else its strength. */
+  beam: number;
+  onBeam: (v: number) => void;
   onAdd: () => void;
   onChange: (id: string, patch: Partial<Opp>) => void;
   onMoveHere: (id: string) => void;
@@ -85,6 +97,11 @@ export default function OppPanel({
       <span className="pc-seg pc-wide" aria-label="Look on the field">
         <button className={'pc-s' + (!simple ? ' on' : '')} onClick={() => onSimple(false)}>Colors</button>
         <button className={'pc-s' + (simple ? ' on' : '')} onClick={() => onSimple(true)}>Simple</button>
+      </span>
+      <span className="pc-seg pc-wide" aria-label="Beam in the air">
+        {BEAMS.map(([v, label]) => (
+          <button key={label} className={'pc-s' + (beam === v ? ' on' : '')} onClick={() => onBeam(v)}>{label}</button>
+        ))}
       </span>
     </div>
   );

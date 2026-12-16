@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canSee, coneOutline, freeColor, hiddenGround, OPP_COLORS, type SightBlocker, type Opp } from './sight.ts';
+import { beamReach, canSee, coneOutline, freeColor, hiddenGround, OPP_COLORS, type SightBlocker, type Opp } from './sight.ts';
 
 const w: Opp = { id: 'a', x: 20, y: 60, dir: 0, width: 90, pose: 'standing', on: true, color: OPP_COLORS[0] };
 const EYE = 5.3;
@@ -52,4 +52,13 @@ test('Hidden pieces all wind the same way, so one fill covers them evenly', () =
 test('A new opp gets the first color nobody is using', () => {
   assert.equal(freeColor([w]), OPP_COLORS[1]);
   assert.equal(freeColor([]), OPP_COLORS[0]);
+});
+
+test('The beam stops at the first bunker as tall as the eyes, and at the field edge', () => {
+  // Facing +x from x 20: the 6 ft block's near side is at x 48.
+  assert.ok(Math.abs(beamReach(w, 0, EYE, [square(50, 60, 6)]) - 28) < 0.01);
+  // A 2 ft block is seen over: the beam runs on to the far end of the field (x 150).
+  assert.ok(Math.abs(beamReach(w, 0, EYE, [square(50, 60, 2)]) - 130) < 0.01);
+  // Facing -x, the back edge is 20 ft away.
+  assert.ok(Math.abs(beamReach(w, 180, EYE, []) - 20) < 0.01);
 });

@@ -174,3 +174,41 @@ export function saveOpps(layoutId: string, list: Opp[]) {
     /* private mode: just don't remember */
   }
 }
+
+// ---- The beam: their view drawn in the air ----
+
+/**
+ * How far an opp can see level at eye height in one direction (degrees), in feet: to the first bunker as tall
+ * as their eyes, or to the edge of the field. Shorter bunkers don't stop it (they're seen over).
+ */
+export function beamReach(at: { x: number; y: number }, dirDeg: number, eye: number, blockers: SightBlocker[], length = 150, width = 120): number {
+  const a = (dirDeg * Math.PI) / 180;
+  const dx = Math.cos(a);
+  const dy = Math.sin(a);
+  // To the field's edge first.
+  let best = Infinity;
+  if (dx > 1e-9) best = Math.min(best, (length - at.x) / dx);
+  if (dx < -1e-9) best = Math.min(best, -at.x / dx);
+  if (dy > 1e-9) best = Math.min(best, (width - at.y) / dy);
+  if (dy < -1e-9) best = Math.min(best, -at.y / dy);
+  if (!Number.isFinite(best) || best < 0) best = 0;
+  for (const b of blockers) {
+    if (b.height < eye) continue;
+    const o = b.outline;
+    const n = o.length / 2;
+    if (inside(o, at.x, at.y)) continue;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const ex = o[j * 2] - o[i * 2];
+      const ey = o[j * 2 + 1] - o[i * 2 + 1];
+      const den = dx * ey - dy * ex;
+      if (Math.abs(den) < 1e-12) continue;
+      const qx = o[i * 2] - at.x;
+      const qy = o[i * 2 + 1] - at.y;
+      const t = (qx * ey - qy * ex) / den;
+      const u = (qx * dy - qy * dx) / den;
+      if (t > 0 && u >= 0 && u <= 1 && t < best) best = t;
+    }
+  }
+  return best;
+}
