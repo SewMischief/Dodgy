@@ -106,5 +106,6 @@ Rebuilt independently in this thread from the audit findings Goldy shared, then 
 - New slide "rules": ASTM F1979 (.650-.709 in, 3.5 g max, pH 4-8, 10/10 break at 80 ft from 260-300 fps) + NXL 2026 (300 fps and penalties, 10.5 bps, must break, ASTM paint).
 - New slide "drop-throw": drop 4/10/20 ft, terminal 67 fps, thrown down 40/60/80 mph from 5 ft, shot at 150/100/50 ft and barrel; fps, ft-lb, J, lb (1/3 in crush guess); ASTM break band 146-169 fps.
 - New slide "bore-size": .685 vs .693, both 3.5 g, 290 fps, 150 ft, true-scale target; .693 lands 1.4-2.5 in lower.
-- App (branch, not live): Shot tile Best = 3.5 g .690 300 fps, Good = 3.25 g .688 295 fps.
+- App (live, PR 169): Shot tile Best = 3.5 g .690 300 fps, Good = 3.25 g .688 295 fps.
 - Deck 73 slides, version 1797419554-4c06.
+- C56 (Dec 16): first AND last slide = massive Dodgy face (no word under it), red stamps "ROUGH DRAFT" and "NOT FOR PUBLIC RELEASE" (dodgy-cover, dodgy-end; logo-end removed). Deck 74 slides, version 1797420887-16b0.
