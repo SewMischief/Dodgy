@@ -44,6 +44,11 @@ import { climb, groundDistance, nextStop, pitchFor, TILT_ABOVE } from '../lib/he
 import MiniFrame, { miniOn as miniStartsOn, setMiniOn as keepMiniOn } from './MiniFrame';
 import ArrangeControls, { loadSpots, saveSpots, type ControlSpots } from '../sandbox/ArrangeControls';
 import { targetKit } from '../sandbox/target3d';
+import OppPanel from './OppPanel';
+import { freeColor, loadOpps, saveOpps, MAX_OPPS, type Opp } from '../lib/sight';
+import { makeSight3d, type Sight3d } from '../lib/sight3d';
+import { paintSight } from '../lib/sightPaint';
+import { placedHeight, placedOutline } from '../lib/library';
 
 interface Props {
   layout: Layout;
@@ -270,6 +275,56 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   const [routeId, setRouteId] = useState<string | null>(null);
   const [targets, setTargets] = useState<Target[]>(() => (sandbox ? loadTargets(layout.id) : []));
   const [targetH, setTargetH] = useState(() => loadTargetHeight(layout.id));
+  // Opps ("opponent paintball player", sight cones): up to five players on the field whose light shows what they see.
+  const [opps, setOppsState] = useState<Opp[]>(() => loadOpps(layout.id));
+  const [oppsOpen, setOppsOpen] = useState(false);
+  const [simple, setSimpleState] = useState(() => localStorage.getItem('dodgy:opps:simple') === '1');
+  // The beam in the air: 0 off, or how see-through it is.
+  const [beam, setBeamState] = useState(() => Number(localStorage.getItem('dodgy:opps:beam') ?? '0') || 0);
+  const beamRef = useRef(beam);
+  beamRef.current = beam;
+  const setBeam = (v: number) => {
+    localStorage.setItem('dodgy:opps:beam', String(v));
+    setBeamState(v);
+  };
+  const sightRef = useRef<Sight3d | null>(null);
+  const oppList = opps.map((w) => ({ ...w, eye: eyeFor(settings.personHeight, w.pose) }));
+  const oppRef = useRef(oppList);
+  oppRef.current = oppList;
+  const simpleRef = useRef(simple);
+  simpleRef.current = simple;
+  const setOpps = (list: Opp[]) => {
+    saveOpps(layout.id, list);
+    setOppsState(list);
+  };
+  const setSimple = (on: boolean) => {
+    localStorage.setItem('dodgy:opps:simple', on ? '1' : '0');
+    setSimpleState(on);
+  };
+  /** Where you stand and which way you look, in field feet and degrees. */
+  const mySpot = () => {
+    const s = state.current;
+    return { x: Math.round((s.pos.x + FIELD_LENGTH / 2) * 10) / 10, y: Math.round((s.pos.z + FIELD_WIDTH / 2) * 10) / 10, dir: Math.round((Math.atan2(-Math.cos(s.yaw), -Math.sin(s.yaw)) * 180) / Math.PI) };
+  };
+  const addOpp = () => {
+    if (opps.length >= MAX_OPPS) return;
+    setOpps([...opps, { id: newId(), ...mySpot(), width: 90, pose: 'standing', on: true, color: freeColor(opps) }]);
+  };
+  // What they see, painted once per change: in their colors or simple (the 3D field's choice), and always
+  // simple for the minimap (Goldy).
+  const sightPic = useRef<{ color: HTMLCanvasElement; simple: HTMLCanvasElement } | null>(null);
+  const repaintSight = () => {
+    const pics = (sightPic.current ??= { color: document.createElement('canvas'), simple: document.createElement('canvas') });
+    const blockers = bunkersRef.current.flatMap((b) => {
+      const t = typeById(library, b.typeId);
+      return t ? [{ outline: placedOutline(b, t), height: placedHeight(t, b.orientation) }] : [];
+    });
+    paintSight({ simple: pics.simple, color: simpleRef.current ? undefined : pics.color }, oppRef.current, blockers);
+    sightRef.current?.set(oppRef.current, simpleRef.current ? pics.simple : pics.color, { beam: beamRef.current, blockers, white: simpleRef.current });
+    dirtyRef.current = true;
+  };
+  const oppKey = JSON.stringify(oppList) + simple + beam;
+  useEffect(repaintSight, [oppKey, layout.bunkers]);
   const clockRef = useRef<HTMLDivElement>(null);
   // Opponents (A3): a round against computer players, switched on in the Play card.
   const [opp, setOpp] = useState<OppRound>({ phase: 'off', count: 3, left: 0, note: '' });
@@ -838,6 +893,9 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     // camera-controls follow camera (smooth style only; null until it loads).
     let smoothCam: import('../sandbox/smoothCam').SmoothCam | null = null;
     world.setShadows(look.shadows || settings.shadows || !!settings.sun, renderer);
+    const sight = makeSight3d(world.scene);
+    sightRef.current = sight;
+    repaintSight();
     shadowFn.current = (on) => {
       world.setShadows(on, renderer);
       shadowDirtyRef.current = true;
@@ -1763,6 +1821,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
     let lastFig = '';
+    let lastSeenKey = '';
     window.addEventListener('pointerdown', poke, true);
     window.addEventListener('pointermove', poke, true);
     window.addEventListener('pointerup', poke, true);
@@ -2028,6 +2087,18 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         camera.position.set(s.pos.x, s.eye, s.pos.z);
         camera.rotation.set(s.pitch, s.yaw, play.current.on ? s.roll : 0);
       }
+      // Opps' "can they see you?" markers: worked out again only when you've moved a quarter foot or changed height.
+      if (oppRef.current.length) {
+        const PPs = play.current;
+        const head = Math.min(s.eye, eyeFor(settings.personHeight, 'standing'));
+        const me = PPs.on ? { x: PPs.x, y: PPs.y, head: eyeFor(settings.personHeight, 'standing') } : { x: s.pos.x + FIELD_LENGTH / 2, y: s.pos.z + FIELD_WIDTH / 2, head };
+        const key = `${Math.round(me.x * 4)},${Math.round(me.y * 4)},${Math.round(me.head * 4)}`;
+        if (key !== lastSeenKey) {
+          lastSeenKey = key;
+          sight.setPlayer(me);
+          dirtyRef.current = true;
+        }
+      }
       // Skip the draw when nothing moved; still refresh now and then just in case.
       const cam = camera.position;
       const r = camera.rotation;
@@ -2069,6 +2140,26 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     base.height = mini.height;
     const bctx = base.getContext('2d')!;
     let baseKey = '';
+    /** Opps on the minimap: what they see (always the simple look), then their spots with a tick where they look. */
+    const drawOpps = () => {
+      const wl = oppRef.current;
+      if (!wl.length) return;
+      if (sightPic.current && wl.some((w) => w.on)) mctx.drawImage(sightPic.current.simple, 0, 0, MW, MH);
+      for (const w of wl) {
+        const a = (w.dir * Math.PI) / 180;
+        mctx.lineWidth = 1.6;
+        mctx.strokeStyle = '#fff';
+        mctx.beginPath();
+        mctx.moveTo(w.x * k, w.y * k);
+        mctx.lineTo((w.x + Math.cos(a) * 9) * k, (w.y + Math.sin(a) * 9) * k);
+        mctx.stroke();
+        mctx.beginPath();
+        mctx.arc(w.x * k, w.y * k, 3.6, 0, Math.PI * 2);
+        mctx.fillStyle = w.color;
+        mctx.fill();
+        mctx.stroke();
+      }
+    };
     const drawMini = () => {
       const key = look.field2d + palette.body;
       if (key !== baseKey) {
@@ -2111,6 +2202,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       mctx.setTransform(1, 0, 0, 1, 0, 0);
       mctx.drawImage(base, 0, 0);
       mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawOpps();
       const s = state.current;
       const PP = play.current;
       if (PP.on && PP.lanes && lanesReady) {
@@ -2258,6 +2350,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       ballMat.dispose();
       play.current.on = false;
       sceneRef.current = null;
+      sight.dispose();
+      sightRef.current = null;
       world.dispose();
       renderer.dispose();
       // Hand the graphics memory back right away (Safari only allows a few 3D views at once).
@@ -2502,6 +2596,19 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   }, [sunKey]);
 
   const birdItem = { key: 'birdseye', label: "Bird's-eye", icon: WALK_ICON.birdseye, on: birdsEye, onClick: toggleBirdsEye };
+  const oppPanel = oppsOpen && !playing ? (
+    <OppPanel
+      list={opps}
+      simple={simple}
+      beam={beam}
+      onBeam={setBeam}
+      onAdd={addOpp}
+      onChange={(id, patch) => setOpps(opps.map((w) => (w.id === id ? { ...w, ...patch } : w)))}
+      onMoveHere={(id) => setOpps(opps.map((w) => (w.id === id ? { ...w, ...mySpot() } : w)))}
+      onRemove={(id) => setOpps(opps.filter((w) => w.id !== id))}
+      onSimple={setSimple}
+    />
+  ) : null;
   const viewItems: Array<{ key: string; label: string; icon: React.ReactNode; on?: boolean; onClick: () => void }> = [
               {
                 key: 'sun',
@@ -2527,6 +2634,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
                   shadowFn.current(on);
                 },
               },
+              { key: 'opps', label: 'Opps', icon: WALK_ICON.opp, on: oppsOpen || opps.some((w) => w.on), onClick: () => setOppsOpen(!oppsOpen) },
               { key: 'minimap', label: 'Minimap', icon: WALK_ICON.minimap, on: miniOn, onClick: toggleMini },
               { key: 'slide', label: 'Slide', icon: WALK_ICON.picture, onClick: () => void takeSlide() }
   ];
@@ -2757,6 +2865,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
               ...(playing ? [] : [birdItem]),
               ...viewItems,
             ],
+            extra: oppPanel,
+            extraName: 'Opps',
           },
         ]}
         where={playing ? 'play' : '3d'}
@@ -2770,6 +2880,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
               </button>
             ))}
           </div>
+          {oppPanel}
           <div className="menu-list" style={{ marginTop: 12 }}>
             <button className="btn" onClick={() => { setMoreOpen(false); edit.onMore(); }}>Field settings (name, photo, save or send, snap, colors)…</button>
           </div>
