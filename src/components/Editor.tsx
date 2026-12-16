@@ -16,7 +16,7 @@ import { bunkerIcons, cachedBunkerIcons } from '../lib/iconCache';
 import { Confirm, Sheet, TextPrompt, Toast } from './Sheet';
 import SunPanel, { sunOf } from './SunPanel';
 import DimSwitch from './DimSwitch';
-import WalkColumn, { WALK_ICON } from './WalkColumn';
+import WalkColumn, { WALK_ICON, laneItems } from './WalkColumn';
 import FloatCard from './FloatCard';
 
 /** Short names for the walk column's tiles. */
@@ -719,6 +719,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                       const on = shows(settings, k);
                       return { key: k, label, icon, color: k === 'zones' ? '#5cb8ff' : k === 'dead' ? '#8e8e8e' : undefined, on, onClick: () => onSettings({ show: { ...settings.show, [k]: !on } }) };
                     }),
+                    ...laneItems(settings, onSettings, layerShown(settings, 'lane')),
                   ],
                 },
                 {

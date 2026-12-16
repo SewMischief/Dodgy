@@ -5,7 +5,9 @@ import { modelGeometry } from './models3d';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { look } from './look';
 import type { BunkerType, Layout, Mark, MarkLayer, Orientation, PlacedBunker, SunSpot, Zone } from './types';
-import { LOB_PEAK, layerInfo, lobHeight, markHeights } from './marks';
+import { layerInfo, markHeights } from './marks';
+import { CONE_EDGE, CONE_MID, SLOW_NOTE, heatMap, shooters, slowText, type LaneLook } from './laneLook';
+import { laneFlight, slowAt, type LaneFlight } from '../physics/lanes';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
 import { canFlipOver, NXL_BLUE, NXL_RED, palette, sideProfile, standsOnSide, trianglePts, typeById } from './library';
 
@@ -784,7 +786,7 @@ export interface FieldScene {
   setSun: (spot: SunSpot, refreshLight?: boolean) => void;
   setAir: (all: number) => void;
   /** Redraws the zones and the shown field walk layers on the field. */
-  setOverlays: (zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, show?: { zones: boolean; dead: boolean }) => void;
+  setOverlays: (zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, show?: { zones: boolean; dead: boolean }, lane?: LaneLook) => void;
   /** Grab handles on the shown marks' points. */
   handles: () => THREE.Object3D[];
   /** Shows or hides the names printed on the bunkers. */
@@ -833,9 +835,7 @@ function textPlane(text: string, color: string, heightFt: number): THREE.Mesh {
   return m;
 }
 
-/** Height (ft) of each point of a mark: lanes at gun height, bounce shots dip to the ground. */
-
-function markObject(m: Mark): THREE.Group {
+function markObject(m: Mark, lane: LaneLook): THREE.Group {
   const g = new THREE.Group();
   const color = new THREE.Color(layerInfo(m.layer).color);
   const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false });
@@ -844,25 +844,45 @@ function markObject(m: Mark): THREE.Group {
   for (let i = 0; i < m.points.length; i += 2) pts.push(new THREE.Vector3(m.points[i] - FIELD_LENGTH / 2, hs[i / 2], m.points[i + 1] - FIELD_WIDTH / 2));
   if (pts.length < 2) return g;
   let path: THREE.Curve<THREE.Vector3>;
-  if (m.layer === 'lane' && pts.length === 2) {
-    // A lob: the ball rises to 8 ft, then drops onto the landing spot a bit more steeply than it rose.
-    // It stays in the upright plane over the straight line between the two points (no lean to the side).
-    const a = pts[0], b = pts[1];
-    const peak = Math.max(LOB_PEAK, Math.max(a.y, b.y) + 0.5);
-    const arc: THREE.Vector3[] = [];
-    for (let k = 0; k <= 40; k++) {
-      const t = k / 40;
-      const p = a.clone().lerp(b, t);
-      p.y = lobHeight(t, a.y, b.y, peak);
-      arc.push(p);
-    }
-    path = new THREE.CatmullRomCurve3(arc, false, 'centripetal');
-  } else path = m.layer === 'breakout' && pts.length > 2 ? new THREE.CatmullRomCurve3(pts, false, 'centripetal') : polyCurve(pts);
   // Lanes are drawn wider so they read from across the field (Goldy).
-  const radius = m.layer === 'breakout' ? 0.35 : m.layer === 'lane' ? 0.32 : 0.12;
-  g.add(new THREE.Mesh(new THREE.TubeGeometry(path, Math.max(32, pts.length * 24), radius, 8, false), mat));
+  let radius = m.layer === 'breakout' ? 0.35 : m.layer === 'lane' ? 0.32 : 0.12;
+  const flight = m.layer === 'lane' && pts.length === 2 ? laneFlight(Math.hypot(pts[1].x - pts[0].x, pts[1].z - pts[0].z), pts[0].y, pts[1].y) : null;
+  if (flight) {
+    // The real ball: 290 fps, aimed the lowest way that reaches the end (deck physics, src/physics/lanes.ts).
+    const a = pts[0], b = pts[1];
+    const at = (f: number, y: number) => new THREE.Vector3(a.x + (b.x - a.x) * f, y, a.z + (b.z - a.z) * f);
+    const arc = flight.path.map((p) => at(p.f, p.y));
+    path = new THREE.CatmullRomCurve3(arc, false, 'centripetal');
+    const slow = slowAt(flight, lane.bounce);
+    if (lane.cones) {
+      radius = 0.11;
+      laneCone(g, a, b, flight, at);
+    }
+    // Past the point where it slows under 100 fps, the line goes faint: it might bounce there.
+    const mainMat = lane.cones ? new THREE.MeshBasicMaterial({ color: CONE_MID, transparent: true, opacity: 0.95, depthWrite: false }) : mat;
+    const fastArc = slow === null ? arc : arc.filter((_, i) => flight.path[i].f <= slow).concat(at(slow, yAt(flight, slow)));
+    if (fastArc.length >= 2) g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(fastArc, false, 'centripetal'), 64, radius, 8, false), mainMat));
+    if (slow !== null) {
+      // Under 100 fps the lane goes dotted: it might bounce there (Goldy).
+      const dots = new THREE.CatmullRomCurve3([at(slow, yAt(flight, slow)), ...arc.filter((_, i) => flight.path[i].f > slow)], false, 'centripetal');
+      const count = Math.max(3, Math.round(dots.getLength() / 1.6));
+      const dotGeo = new THREE.SphereGeometry(radius * 1.3, 8, 6);
+      const ball = new THREE.InstancedMesh(dotGeo, mainMat, count);
+      const mtx = new THREE.Matrix4();
+      for (let k = 0; k < count; k++) ball.setMatrixAt(k, mtx.makeTranslation(dots.getPoint(k / (count - 1))));
+      g.add(ball);
+      const note = textPlane(slowText(flight.fps), SLOW_NOTE, 1.3);
+      note.position.set(b.x, 0.09, b.z + 2.4);
+      g.add(note);
+    }
+  } else if (m.layer === 'lane' && pts.length === 2) {
+    // Out of reach for 290 fps paint: a straight dashed line only.
+    path = polyCurve(pts);
+  } else path = m.layer === 'breakout' && pts.length > 2 ? new THREE.CatmullRomCurve3(pts, false, 'centripetal') : polyCurve(pts);
+  if (m.layer !== 'lane') g.add(new THREE.Mesh(new THREE.TubeGeometry(path, Math.max(32, pts.length * 24), radius, 8, false), mat));
+  else if (!flight) g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color, dashSize: 1.5, gapSize: 1 })).computeLineDistances());
   if (m.layer === 'lane') {
-    // Faint track on the ground under the lob, so you can see where it travels.
+    // Faint track on the ground under the arc, so you can see where it travels.
     const ground = pts.map((p) => new THREE.Vector3(p.x, 0.07, p.z));
     g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(ground), new THREE.LineDashedMaterial({ color, dashSize: 1, gapSize: 1, transparent: true, opacity: 0.6 })).computeLineDistances());
     // Landing spot ring.
@@ -906,6 +926,69 @@ function markObject(m: Mark): THREE.Group {
   return g;
 }
 
+/** Height of the calm-air arc at f (0-1 along the lane). */
+function yAt(flight: LaneFlight, f: number): number {
+  const p = flight.path;
+  for (let i = 1; i < p.length; i++) if (p[i].f >= f) return p[i - 1].y + ((p[i].y - p[i - 1].y) * (f - p[i - 1].f)) / (p[i].f - p[i - 1].f || 1);
+  return p[p.length - 1].y;
+}
+
+/**
+ * The 3D shot cone (Goldy: "red/white/red lines"): the white calm-air line is drawn by the caller; here go the
+ * two red edge lines where a 0 to 2 mph breeze from any side can push the ball, and a faint skin between them
+ * that is also as tall as the breeze can lift or drop it. Read from the table worked out beforehand.
+ */
+function laneCone(g: THREE.Group, a: THREE.Vector3, b: THREE.Vector3, flight: LaneFlight, at: (f: number, y: number) => THREE.Vector3) {
+  const side = new THREE.Vector3(-(b.z - a.z), 0, b.x - a.x).normalize();
+  const sp = flight.spread;
+  const n = sp.side.length - 1;
+  const spreadAt = (f: number, arr: number[]) => {
+    const q = Math.min(n, f * n), i = Math.floor(q), j = Math.min(n, i + 1);
+    return arr[i] + (arr[j] - arr[i]) * (q - i);
+  };
+  const steps = 40, around = 16;
+  const left: THREE.Vector3[] = [], right: THREE.Vector3[] = [];
+  const pos: number[] = [];
+  for (let k = 0; k <= steps; k++) {
+    const f = k / steps;
+    const c = at(f, yAt(flight, f));
+    const s = spreadAt(f, sp.side), up = spreadAt(f, sp.up), down = spreadAt(f, sp.down);
+    left.push(c.clone().addScaledVector(side, -s));
+    right.push(c.clone().addScaledVector(side, s));
+    for (let r = 0; r <= around; r++) {
+      const t = (r / around) * Math.PI * 2;
+      const lift = Math.sin(t) >= 0 ? up : down;
+      const p = c.clone().addScaledVector(side, Math.cos(t) * s);
+      p.y += Math.sin(t) * Math.max(lift, 0.02);
+      pos.push(p.x, p.y, p.z);
+    }
+  }
+  const idx: number[] = [];
+  for (let k = 0; k < steps; k++)
+    for (let r = 0; r < around; r++) {
+      const i = k * (around + 1) + r, j = i + around + 1;
+      idx.push(i, j, i + 1, i + 1, j, j + 1);
+    }
+  const skin = new THREE.BufferGeometry();
+  skin.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  skin.setIndex(idx);
+  g.add(new THREE.Mesh(skin, new THREE.MeshBasicMaterial({ color: CONE_EDGE, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false })));
+  const edge = new THREE.MeshBasicMaterial({ color: CONE_EDGE, transparent: true, opacity: 0.95, depthWrite: false });
+  for (const line of [left, right]) g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line), 40, 0.07, 6, false), edge));
+}
+
+/** The break/bounce heat map, laid on the field. */
+function heatObject(marks: Mark[], bounce: number): THREE.Mesh | null {
+  const c = heatMap(shooters(marks), bounce);
+  if (!c) return null;
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(FIELD_LENGTH, FIELD_WIDTH).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+  m.position.y = 0.04;
+  m.renderOrder = 1;
+  return m;
+}
+
 /** Straight pieces between points. */
 function polyCurve(pts: THREE.Vector3[]): THREE.Curve<THREE.Vector3> {
   const path = new THREE.CurvePath<THREE.Vector3>();
@@ -926,8 +1009,12 @@ function disposeTree(o: THREE.Object3D) {
   });
 }
 
-function buildOverlays(zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, show: { zones: boolean; dead: boolean }): THREE.Group {
+function buildOverlays(zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, show: { zones: boolean; dead: boolean }, lane: LaneLook): THREE.Group {
   const g = new THREE.Group();
+  if (lane.heat && shown.lane) {
+    const heat = heatObject(marks.filter((m) => m.id !== 'draft'), lane.bounce);
+    if (heat) g.add(heat);
+  }
   for (const z of zones) {
     if (!(z.dead ? show.dead : show.zones)) continue;
     const loop = smoothLoop(z.points);
@@ -953,7 +1040,7 @@ function buildOverlays(zones: Zone[], marks: Mark[], shown: Partial<Record<MarkL
     label.renderOrder = 2;
     g.add(label);
   }
-  for (const m of marks) if (shown[m.layer]) g.add(markObject(m));
+  for (const m of marks) if (shown[m.layer]) g.add(markObject(m, lane));
   return g;
 }
 
@@ -1392,12 +1479,12 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
   };
 
   let overlays: THREE.Group | null = null;
-  const setOverlays = (zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, show = { zones: true, dead: true }) => {
+  const setOverlays = (zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, show = { zones: true, dead: true }, lane: LaneLook = { cones: false, heat: false, bounce: 100 }) => {
     if (overlays) {
       scene.remove(overlays);
       disposeTree(overlays);
     }
-    overlays = buildOverlays(zones, marks, shown, show);
+    overlays = buildOverlays(zones, marks, shown, show, lane);
     scene.add(overlays);
   };
   const handles = () => {
