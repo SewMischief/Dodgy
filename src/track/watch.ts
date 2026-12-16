@@ -6,7 +6,7 @@
 // - Counts first: a percent shows only after MIN_SEEN sightings from MIN_GAMES games.
 // Pure, so it is tested on its own.
 
-import type { Phase, Point, TeamKey, WatchSpan } from './types';
+import type { Match, Phase, Point, TeamKey, WatchSpan } from './types';
 
 export const MIN_SEEN = 5;
 export const MIN_GAMES = 2;
@@ -93,4 +93,22 @@ export function notEnough(seen: number, games: number): string {
 export function fmtSecs(s: number): string {
   const r = Math.round(s);
   return `${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`;
+}
+
+/** Every point of the game watched start to end (the whole-game button's "on" state). */
+export function gameWatched(m: Match): boolean {
+  return m.points.length > 0 && m.points.every((p) => !!p.watch?.some((s) => !s.team && s.from <= ord(0, 1) && s.until === undefined));
+}
+
+/**
+ * The match menu's whole-game button (Goldy, Dec 15): for a game tracked fully, every point is marked watched
+ * start to end. Pressed again, it takes those marks off; a player's own watch marks are kept either way.
+ */
+export function setGameWatched(m: Match, on: boolean): Match {
+  const points = m.points.map((p) => {
+    const own = (p.watch ?? []).filter((s) => s.team);
+    const watch = on ? [{ from: ord(0, 1) }, ...own] : own;
+    return { ...p, watch: watch.length ? watch : undefined };
+  });
+  return { ...m, points };
 }

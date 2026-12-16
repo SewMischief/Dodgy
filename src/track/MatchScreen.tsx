@@ -15,7 +15,7 @@ import HoldToTalk from './HoldToTalk';
 import NoteSheet from './NoteSheet';
 import { breakoutFromPoint, breakoutTeam, isUprising, sameTeam, UPRISING } from './logic';
 import { lastChange } from './undoLabel';
-import { clockKey, everyoneWatched, ord, shiftForInsert, toggleWatch, watched } from './watch';
+import { clockKey, everyoneWatched, gameWatched, ord, setGameWatched, shiftForInsert, toggleWatch, watched } from './watch';
 import { makeHold } from '../lib/hold';
 import PlayerIcon from './PlayerIcon';
 import { useTeamColors } from './useTeamColors';
@@ -1243,6 +1243,19 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
                   {tB?.name}: {match.timeoutsB} +
                 </button>
               </span>
+            </div>
+            <div className="menu-row">
+              <span>👁 Whole game watched (only if you tracked every point fully)</span>
+              <button
+                className={'btn watch-game' + (gameWatched(match) ? ' on' : '')}
+                onClick={() => {
+                  const on = !gameWatched(match);
+                  commit((m) => setGameWatched(m, on));
+                  flash(on ? '👁 Every point of this game marked watched' : 'Whole-game watch taken off');
+                }}
+              >
+                {gameWatched(match) ? 'On: tap to take off' : 'Mark it'}
+              </button>
             </div>
             <div className="menu-row">
               <span>Game clock (optional)</span>

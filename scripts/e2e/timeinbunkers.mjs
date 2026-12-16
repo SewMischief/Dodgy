@@ -124,6 +124,24 @@ m = await lastMatch();
 check(m.watchAll === true && m.points[1]?.watch?.[0]?.from === 1 && !m.points[1].watch[0].team, 'Watch everyone carries into the next point');
 check(typeof m.points[0].clock?.end === 'number', 'the point’s end is stamped with the game clock');
 
+// The whole-game button in the match menu marks every point watched, and takes it off again.
+await page.evaluate(() => localStorage.setItem('dodgy:place', JSON.stringify({ name: 'track', start: { name: 'match', id: 'e3test' }, title: 'Track' })));
+await page.reload();
+await page.waitForSelector('.match', { timeout: 10000 });
+await page.waitForTimeout(500);
+await closeSheets();
+await page.getByRole('button', { name: 'Match menu' }).click();
+await page.locator('.watch-game').click();
+await page.waitForTimeout(300);
+m = await lastMatch();
+check(m.points.every((p) => p.watch?.some((s) => !s.team && s.from === 1 && s.until === undefined)), 'Whole game watched marks every point start to end');
+if (shots) await page.screenshot({ path: `${shots}/watch-game.png` });
+await page.locator('.watch-game').click();
+await page.waitForTimeout(300);
+m = await lastMatch();
+check(m.points.every((p) => !p.watch?.some((s) => !s.team)), 'pressed again, it takes those marks off');
+await closeSheets();
+
 // The bunker card: the seeded World Cup 2026 games were never marked watched, so no held percent shows, only counts.
 await page.evaluate(() => localStorage.setItem('dodgy:place', JSON.stringify({ name: 'editor', id: 'worldcup-2026', review: true })));
 await page.reload();

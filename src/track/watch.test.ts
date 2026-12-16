@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { beatSeconds, enough, everyoneWatched, notEnough, ord, pointSeconds, shiftForInsert, toggleWatch, watched } from './watch.ts';
-import type { Point } from './types.ts';
+import { beatSeconds, enough, everyoneWatched, gameWatched, notEnough, ord, pointSeconds, setGameWatched, shiftForInsert, toggleWatch, watched } from './watch.ts';
+import type { Match, Point } from './types.ts';
 
 const blank = (): Point => ({ id: 'p', sideA: 'left', lineupA: ['a1', 'a2'], lineupB: ['b1'], events: [], beats: [2, 2, 0] });
 
@@ -58,4 +58,17 @@ test('a percent needs 5 sightings from 2 games', () => {
   assert.equal(enough(5, 2), true);
   assert.equal(notEnough(1, 1), 'not enough data (needs 5)');
   assert.equal(notEnough(6, 1), 'all in 1 game · needs 2+ games');
+});
+
+test('the whole-game button marks every point watched start to end, and takes it off again', () => {
+  const own = toggleWatch(blank(), { team: 'A', player: 'a1' }, ord(1, 1));
+  const m: Match = { id: 'm', key: 'k', tournamentId: 't', teamA: 'x', teamB: 'y', pitA: 'left', points: [own, blank()], timeoutsA: 0, timeoutsB: 0, createdAt: 0, updatedAt: 0 };
+  assert.equal(gameWatched(m), false);
+  const on = setGameWatched(m, true);
+  assert.equal(gameWatched(on), true);
+  assert.ok(everyoneWatched(on.points[1], ord(0, 1)) && everyoneWatched(on.points[1], ord(2, 9)));
+  const off = setGameWatched(on, false);
+  assert.equal(gameWatched(off), false);
+  assert.equal(off.points[1].watch, undefined);
+  assert.ok(watched(off.points[0], 'A', 'a1', ord(1, 2)), "a player's own watch stays");
 });
