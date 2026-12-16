@@ -95,7 +95,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   // Play asked for from Make or Plan: starts once the 3D walk is open.
   const [wantPlay, setWantPlay] = useState(false);
   const [selected, setSelected] = useState<Selection>(null);
-  /** Plan and Review: the bunker whose card is open (tap a bunker). */
+  /** Plan and Review: the bunker whose card is open (hold a bunker). */
   const [cardId, setCardId] = useState<string | null>(null);
   const [mode, setMode] = useState<'edit' | 'zone' | 'mark'>('edit');
   const [zoneKind, setZoneKind] = useState<'zone' | 'dead'>('zone');
@@ -712,18 +712,13 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             mode={mode}
             zoneKind={zoneKind}
             sight={sight}
-            tapBunkers={(!review && naming) || mode === 'edit'}
+            tapBunkers={!review && naming}
             zonesEditable={!review && !naming}
             sun={settings.sunShadows2d ? sunOf(settings.sun) : null}
             onSightMove={(x, y) => setSight({ x, y })}
+            onHoldBunker={mode === 'edit' && !naming ? (id) => { setSelected(null); setCardId(id); } : undefined}
             onSelect={(sel) => {
-              // Tapping a bunker (not naming) opens its card; ✕ or tapping anything else closes it.
-              // (A touch fires both tap and click, so a second tap on the same bunker must not toggle it shut.)
-              if (sel?.kind === 'bunker' && !naming) {
-                setSelected(null);
-                setCardId(sel.id);
-                return;
-              }
+              // Holding a bunker opens its card (Goldy: hold, not tap, lowers mistakes); ✕ or a tap elsewhere closes it.
               setCardId(null);
               setSelected(review || (sel && sel.kind !== 'mark' && sel.kind !== 'zone' && !(naming && sel.kind === 'bunker')) ? null : sel);
             }}

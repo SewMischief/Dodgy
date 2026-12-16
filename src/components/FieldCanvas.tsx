@@ -1,6 +1,6 @@
 import { flushSync } from 'react-dom';
 import FitBar from './FitBar';
-import { forwardRef, memo, useCallback, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { familyIndex, look, tint } from '../lib/look';
 import Konva from 'konva';
 import { Arrow, Circle, Ellipse, Group, Image as KImage, Layer, Line, Rect, Shape, Stage, Text } from 'react-konva';
@@ -13,6 +13,7 @@ import { layerInfo, layerShown, marksOf, shows } from '../lib/marks';
 import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
 import { DRAW_SCALE, palette, placedOutline, softBox, footprint, wedgeBox, tiltShape, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, slopeBand, typeById } from '../lib/library';
 import { clampToField } from '../lib/edit';
+import { makeHold } from '../lib/hold';
 
 Konva.hitOnDragEnabled = true;
 
@@ -51,6 +52,8 @@ interface Props {
   zonesEditable?: boolean;
   /** Plan, naming bunkers: locked bunkers can still be tapped to pick one. */
   tapBunkers?: boolean;
+  /** Plan and Review: holding a bunker opens its card (a tap does nothing, to lower mistakes). */
+  onHoldBunker?: (id: string) => void;
   /** Sun shadows on the field, or null for none. */
   sun?: SunSpot | null;
 }
@@ -63,6 +66,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
   propsRef.current = props;
   const selectBunker = useCallback((id: string) => propsRef.current.onSelect({ kind: 'bunker', id }), []);
   const selectMark = useCallback((id: string) => propsRef.current.onSelect({ kind: 'mark', id }), []);
+  const holdBunker = useCallback((id: string) => propsRef.current.onHoldBunker?.(id), []);
   const moveMark = useCallback((id: string, pts: number[], final: boolean) => propsRef.current.onMarkMove?.(id, pts, final), []);
   const { layout, library, settings, selected, mode } = props;
   const lanes = laneLook(settings);
@@ -306,7 +310,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
           )}
           {lanes.heat && layerShown(settings, 'lane') && <HeatImage marks={marksOf(layout)} bounce={lanes.bounce} groupProps={fieldGroupProps} />}
           {/* Bunkers are locked here (they're built in 3D); Plan can tap one to name it. */}
-          <Group {...fieldGroupProps} listening={!!props.tapBunkers}>
+          <Group {...fieldGroupProps} listening={!!props.tapBunkers || !!props.onHoldBunker}>
             {layout.bunkers.map((b) => {
               const t = typeById(library, b.typeId);
               if (!t) return null;
@@ -320,6 +324,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                   tappable={!!props.tapBunkers}
                   selected={selected?.kind === 'bunker' && selected.id === b.id}
                   onSelect={selectBunker}
+                  onHold={props.onHoldBunker ? holdBunker : undefined}
                 />
               );
             })}
@@ -629,6 +634,7 @@ const BunkerShape = memo(function BunkerShape({
   tappable = false,
   selected,
   onSelect: selectId,
+  onHold,
 }: {
   b: PlacedBunker;
   t: BunkerType;
@@ -638,8 +644,20 @@ const BunkerShape = memo(function BunkerShape({
   tappable?: boolean;
   selected?: boolean;
   onSelect: (id: string) => void;
+  onHold?: (id: string) => void;
 }) {
   const onSelect = () => selectId(b.id);
+  const hold = useMemo(() => (onHold ? makeHold(() => onHold(b.id)) : undefined), [onHold, b.id]);
+  useEffect(() => () => hold?.cancel(), [hold]);
+  const holdProps = hold
+    ? {
+        onPointerDown: (e: Konva.KonvaEventObject<PointerEvent>) => hold.down(e.evt.clientX, e.evt.clientY),
+        onPointerMove: (e: Konva.KonvaEventObject<PointerEvent>) => hold.move(e.evt.clientX, e.evt.clientY),
+        onPointerUp: hold.cancel,
+        onPointerLeave: hold.cancel,
+        onPointerCancel: hold.cancel,
+      }
+    : {};
   const f = footprint(t, b.orientation);
   const toon = look.cartoon && !colorByType && t.shape !== 'startbase';
   const fill = colorByType ? t.color : t.shape === 'startbase' ? '#f4f4f4' : toon ? look.family[familyIndex(t.shape)] : palette.body;
@@ -656,9 +674,10 @@ const BunkerShape = memo(function BunkerShape({
       y={b.y}
       rotation={b.rot}
       scaleY={b.flip ? -1 : 1}
-      listening={tappable}
-      onTap={onSelect}
-      onClick={onSelect}
+      listening={tappable || !!hold}
+      onTap={tappable ? onSelect : undefined}
+      onClick={tappable ? onSelect : undefined}
+      {...holdProps}
     >
       <Group scaleX={DRAW_SCALE[t.id] ?? 1} scaleY={DRAW_SCALE[t.id] ?? 1}>
       {selected && <SelectGlow f={f} />}
