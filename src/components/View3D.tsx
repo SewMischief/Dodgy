@@ -13,8 +13,9 @@ import { alignedCrossings, alignedEdges, cornerMarks, magnetSnap, normRot, nextS
 import { edgeFade, linedUp } from '../lib/linedUp';
 import { nudgeDelta } from '../lib/nudge';
 import DimSwitch from './DimSwitch';
-import WalkColumn, { WALK_ICON, laneItems } from './WalkColumn';
-import { laneLook } from '../lib/laneLook';
+import WalkColumn, { WALK_ICON, laneItems, shotItem } from './WalkColumn';
+import ShotPanel from './ShotPanel';
+import { lanePaint, laneLook, shooterHeight } from '../lib/laneLook';
 import { Sheet } from './Sheet';
 
 /** Short names for the walk column's tiles. */
@@ -278,6 +279,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   // Opps ("opponent paintball player", sight cones): up to five players on the field whose light shows what they see.
   const [opps, setOppsState] = useState<Opp[]>(() => loadOpps(layout.id));
   const [oppsOpen, setOppsOpen] = useState(false);
+  const [shotOpen, setShotOpen] = useState(false);
   const [simple, setSimpleState] = useState(() => localStorage.getItem('dodgy:opps:simple') === '1');
   // The beam in the air: 0 off, or how see-through it is.
   const [beam, setBeamState] = useState(() => Number(localStorage.getItem('dodgy:opps:beam') ?? '0') || 0);
@@ -288,7 +290,11 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     setBeamState(v);
   };
   const sightRef = useRef<Sight3d | null>(null);
-  const oppList = opps.map((w) => ({ ...w, eye: eyeFor(settings.personHeight, w.pose) }));
+  // Opps stand as tall as the Shot card's shooter, and their beams fly its paint.
+  const oppList = opps.map((w) => ({ ...w, eye: eyeFor(shooterHeight(settings), w.pose) }));
+  const paint = lanePaint(settings);
+  const paintRef = useRef(paint);
+  paintRef.current = paint;
   const oppRef = useRef(oppList);
   oppRef.current = oppList;
   const simpleRef = useRef(simple);
@@ -320,10 +326,10 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       return t ? [{ outline: placedOutline(b, t), height: placedHeight(t, b.orientation) }] : [];
     });
     paintSight({ simple: pics.simple, color: simpleRef.current ? undefined : pics.color }, oppRef.current, blockers);
-    sightRef.current?.set(oppRef.current, simpleRef.current ? pics.simple : pics.color, { beam: beamRef.current, blockers, white: simpleRef.current });
+    sightRef.current?.set(oppRef.current, simpleRef.current ? pics.simple : pics.color, { beam: beamRef.current, blockers, white: simpleRef.current, paint: paintRef.current });
     dirtyRef.current = true;
   };
-  const oppKey = JSON.stringify(oppList) + simple + beam;
+  const oppKey = JSON.stringify(oppList) + simple + beam + '|' + paint;
   useEffect(repaintSight, [oppKey, layout.bunkers]);
   const clockRef = useRef<HTMLDivElement>(null);
   // Opponents (A3): a round against computer players, switched on in the Play card.
@@ -2374,7 +2380,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     shadowDirtyRef.current = true;
     draftRef.current = draft ? { layer: draft.layer } : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layout.zones, layout.marks, shown, draft, settings.show, settings.lanes, build, layout.site]);
+  }, [layout.zones, layout.marks, shown, draft, settings.show, settings.lanes, settings.shot, settings.personHeight, build, layout.site]);
 
   const toggleLayer = (id: MarkLayer) => {
     const next = { ...shown, [id]: !shown[id] };
@@ -2851,7 +2857,10 @@ export default function View3D({ layout, library, start, settings, onSettings, o
                     return { key: k, label, icon, color: k === 'zones' ? '#5cb8ff' : k === 'dead' ? '#8e8e8e' : undefined, on, onClick: () => onSettings({ show: { ...settings.show, [k]: !on } }) };
                   }),
                   ...laneItems(settings, onSettings, !!shown.lane),
+                  shotItem(settings, shotOpen, () => setShotOpen(!shotOpen)),
                 ],
+            extra: shotOpen && !build && !playing ? <ShotPanel settings={settings} onSettings={onSettings} /> : null,
+            extraName: 'shot',
           },
           {
             title: 'Draw',

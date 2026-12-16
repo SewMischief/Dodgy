@@ -225,6 +225,11 @@ export interface Settings {
   show?: { zones?: boolean; dead?: boolean; names?: boolean };
   /** Shooting lanes: red/white/red cones instead of a simple line, and the break/bounce heat map. Unset = off. */
   lanes?: { cones?: boolean; heat?: boolean; bounce?: number };
+  /**
+   * The Shot card (Goldy, Dec 16): the shooter's height (ft, the whole player; unset = personHeight) and the paint
+   * (index into PAINTS, 0 best/green line to 4 worst/red line; unset = standard). Lanes and opps' beams use both.
+   */
+  shot?: { height?: number; paint?: number };
   /** 3D player controls: a bar you can drag anywhere, or a bubble that opens. */
   playerMenu?: 'bar' | 'bubble';
   /** Where the 3D player bar or bubble sits (px from the left and bottom). */

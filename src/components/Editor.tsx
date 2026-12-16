@@ -17,7 +17,8 @@ import { Confirm, Sheet, TextPrompt, Toast } from './Sheet';
 import SunPanel, { sunOf } from './SunPanel';
 import WeatherPanel from './WeatherPanel';
 import DimSwitch from './DimSwitch';
-import WalkColumn, { WALK_ICON, laneItems } from './WalkColumn';
+import WalkColumn, { WALK_ICON, laneItems, shotItem } from './WalkColumn';
+import ShotPanel from './ShotPanel';
 import FloatCard from './FloatCard';
 import BunkerCard from './BunkerCard';
 import { drawSlide } from '../slides/draw';
@@ -75,6 +76,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [sunOpen, setSunOpen] = useState(false);
   /** Field weather (list build A3), opened inside the Options card. */
   const [wxOpen, setWxOpen] = useState(false);
+  const [shotOpen, setShotOpen] = useState(false);
   /** Fields step 2: an event's saved field is locked; "Unlock to fix" opens Build for this visit only. */
   const [unlocked, setUnlocked] = useState(false);
   /** The event layout's top bar: Build's 3D editor sits just under it. */
@@ -753,7 +755,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                       return { key: k, label, icon, color: k === 'zones' ? '#5cb8ff' : k === 'dead' ? '#8e8e8e' : undefined, on, onClick: () => onSettings({ show: { ...settings.show, [k]: !on } }) };
                     }),
                     ...laneItems(settings, onSettings, layerShown(settings, 'lane')),
+                    shotItem(settings, shotOpen, () => setShotOpen(!shotOpen)),
                   ],
+                  extra: shotOpen && <ShotPanel settings={settings} onSettings={onSettings} />,
+                  extraName: 'shot',
                 },
                 {
                   title: mode !== 'edit' || naming ? (naming ? 'Tap a bunker to name it' : 'Drawing') : 'Draw',

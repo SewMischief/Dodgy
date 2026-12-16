@@ -313,7 +313,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
               <SightShadows bunkers={layout.bunkers} library={library} viewer={props.sight} />
             </Group>
           )}
-          {lanes.heat && layerShown(settings, 'lane') && <HeatImage marks={marksOf(layout)} bounce={lanes.bounce} groupProps={fieldGroupProps} />}
+          {lanes.heat && layerShown(settings, 'lane') && <HeatImage marks={marksOf(layout)} bounce={lanes.bounce} paint={lanes.paint} groupProps={fieldGroupProps} />}
           {/* Bunkers are locked here (they're built in 3D); Plan can tap one to name it. */}
           <Group {...fieldGroupProps} listening={!!props.tapBunkers || !!props.onHoldBunker}>
             {layout.bunkers.map((b) => {
@@ -346,6 +346,8 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                     cones={lanes.cones}
                     bounce={lanes.bounce}
                     wind={lanes.wind}
+                    paint={lanes.paint}
+                    gun={lanes.gun}
                     selected={false}
                     editable={mode === 'edit'}
                     onSelect={selectMark}
@@ -382,6 +384,8 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                     cones={lanes.cones}
                     bounce={lanes.bounce}
                     wind={lanes.wind}
+                    paint={lanes.paint}
+                    gun={lanes.gun}
                     selected
                     editable={mode === 'edit'}
                     onSelect={selectMark}
@@ -1181,8 +1185,8 @@ function laneShape2d(p: number[], side: number[], slowAt: number | null) {
 }
 
 /** The break/bounce heat map: one picture, drawn once per set of shooters (src/lib/laneLook.ts). */
-function HeatImage({ marks, bounce, groupProps }: { marks: Mark[]; bounce: number; groupProps: Record<string, unknown> }) {
-  const c = heatMap(shooters(marks), bounce);
+function HeatImage({ marks, bounce, paint, groupProps }: { marks: Mark[]; bounce: number; paint: number; groupProps: Record<string, unknown> }) {
+  const c = heatMap(shooters(marks), bounce, paint);
   if (!c) return null;
   return (
     <Group {...groupProps} listening={false}>
@@ -1193,7 +1197,7 @@ function HeatImage({ marks, bounce, groupProps }: { marks: Mark[]; bounce: numbe
 
 /** One field walk mark: lanes and bounce shots are arrows, breakouts are smooth paths. */
 // Memo'd: drawing a new mark or dragging one point doesn't redraw all the others.
-const MarkShape = memo(function MarkShape({ m, cones, bounce, wind, selected, editable, onSelect: selectId, onMove: moveId }: { m: Mark; cones: boolean; bounce: number; wind: MatchWind | null; selected: boolean; editable: boolean; onSelect: (id: string) => void; onMove: (id: string, pts: number[], final: boolean) => void }) {
+const MarkShape = memo(function MarkShape({ m, cones, bounce, wind, paint, gun, selected, editable, onSelect: selectId, onMove: moveId }: { m: Mark; cones: boolean; bounce: number; wind: MatchWind | null; paint: number; gun: number; selected: boolean; editable: boolean; onSelect: (id: string) => void; onMove: (id: string, pts: number[], final: boolean) => void }) {
   const onSelect = () => selectId(m.id);
   const onMove = (pts: number[], final: boolean) => moveId(m.id, pts, final);
   const info = layerInfo(m.layer);
@@ -1227,13 +1231,13 @@ const MarkShape = memo(function MarkShape({ m, cones, bounce, wind, selected, ed
   // (Goldy liked the arch, just a bit less than it was).
   let lob: number[] | null = null;
   // Real shot data (src/physics/lanes.ts): speed at the end, the 0 to 2 mph spread, and where it drops under 100 fps.
-  const flight = m.layer === 'lane' && n === 4 ? (() => { const h = markHeights(m); return laneFlight(Math.hypot(p[2] - p[0], p[3] - p[1]), h[0], h[1]); })() : null;
+  const flight = m.layer === 'lane' && n === 4 ? (() => { const h = markHeights(m, gun); return laneFlight(Math.hypot(p[2] - p[0], p[3] - p[1]), h[0], h[1], paint); })() : null;
   const slow = flight ? slowAt(flight, bounce) : null;
   const lane2d = flight ? laneShape2d(p, flight.spread.side, slow) : null;
   // Match weather on: where the paint really goes in that wind, from the same aim (blue, Weather card's wind color).
   const windy = flight && wind ? (() => {
-    const h = markHeights(m);
-    const path = windLane(Math.hypot(p[2] - p[0], p[3] - p[1]), h[0], h[1], laneAz(p[0], p[1], p[2], p[3]), wind);
+    const h = markHeights(m, gun);
+    const path = windLane(Math.hypot(p[2] - p[0], p[3] - p[1]), h[0], h[1], laneAz(p[0], p[1], p[2], p[3]), wind, paint);
     if (!path) return null;
     const dx = p[2] - p[0], dy = p[3] - p[1], len = Math.hypot(dx, dy) || 1;
     const rx = -dy / len, ry = dx / len; // shooter's right on the 2D field

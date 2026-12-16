@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import type { Settings } from '../lib/types';
-import { BOUNCE_FPS } from '../physics/lanes';
+import { BOUNCE_FPS, STD_PAINT } from '../physics/lanes';
 import { nextBounce } from '../lib/laneLook';
 import FloatCard from './FloatCard';
 
@@ -62,6 +62,7 @@ export const WALK_ICON = {
   done: svg(<path d="M5 12l5 5 9-10" />),
   cone: svg(<><path d="M3 12l18-7M3 12l18 7" stroke="#ff3b30" /><path d="M3 12h18" /></>),
   heat: svg(<><circle cx="7" cy="12" r="2" fill="currentColor" /><path d="M11 7a7 7 0 0 1 0 10M15 4.5a11 11 0 0 1 0 15M19 2.5a14 14 0 0 1 0 19" /></>),
+  shot: svg(<><circle cx="16" cy="12" r="4.5" /><path d="M3 9h6M2 12h7M3 15h6" /></>),
   bounceAt: svg(<><path d="M3 18h18" /><path d="M5 6l5 12 4-7 3 4" strokeDasharray="2 2.5" /></>),
   options: svg(<><path d="M4 6h16M4 12h16M4 18h16" /><circle cx="9" cy="6" r="2" fill="currentColor" /><circle cx="15" cy="12" r="2" fill="currentColor" /><circle cx="8" cy="18" r="2" fill="currentColor" /></>),
 };
@@ -149,4 +150,10 @@ export function laneItems(settings: Settings, onSettings: (p: Partial<Settings>)
     // Paint bounces under 100, 130, or 160 fps (Goldy): each tap steps to the next.
     { key: 'bounce', label: `Bounces <${l.bounce ?? BOUNCE_FPS}`, icon: WALK_ICON.bounceAt, color: '#e0592a', on: (l.bounce ?? BOUNCE_FPS) !== BOUNCE_FPS, onClick: () => onSettings({ lanes: { ...l, bounce: nextBounce(l.bounce ?? BOUNCE_FPS) } }) },
   ];
+}
+
+/** The Shot tile: opens the shooter height and paint controls (ShotPanel). Lit while open or set off the standard. */
+export function shotItem(settings: Settings, open: boolean, toggle: () => void): WalkItem {
+  const set = settings.shot?.height !== undefined || (settings.shot?.paint ?? STD_PAINT) !== STD_PAINT;
+  return { key: 'shot', label: 'Shot', icon: WALK_ICON.shot, color: '#39c46a', on: open || set, onClick: toggle };
 }
