@@ -29,7 +29,7 @@ import { footprint, typeById } from '../lib/library';
 import { StaffSheet } from './TrackHome';
 import { makeRecognizer, parseVoice, placesFrom, voiceSupported, type VoicePlayer } from './voice';
 import type { TrackScreen } from './screen';
-import HomeButton from '../components/HomeButton';
+import { GuideLauncher } from '../components/Guide';
 
 interface Props {
   id: string;
@@ -95,6 +95,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const [shootOn, setShootOn] = useState(false);
   const [ending, setEnding] = useState<null | { winner: Point['winner'] }>(null);
   const [menu, setMenu] = useState(false);
+  const [guide, setGuide] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
   const [pointSheet, setPointSheet] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -963,7 +964,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
         </p>
       )}
       <header className="topbar match-top">
-        <HomeButton />
+        {/* One menu button holds the guide and the match menu (Goldy, Dec 15, T2), so the clock gets the width. */}
+        <button className="btn match-menu-btn" onClick={() => setMenu(true)} aria-label="Match menu">☰</button>
         <button className="btn" onClick={onBack} aria-label="Back">‹</button>
         {/* The big game clock lives in the header (Goldy, Dec 15, Time-F); each score sits with its team over its roster. */}
         <ClockStrip clock={match.gameClock} onSet={scrubTo} onRun={(run) => saveClock(runClock(match.gameClock, run, Date.now()))} />
@@ -994,7 +996,6 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
           </>
         )}
         <HoldToTalk where={talkWhere} onSaved={talkSaved} onError={flash} />
-        <button className="btn" onClick={() => setMenu(true)} aria-label="Match menu">⋯</button>
         <PageTools page="match" />
       </header>
 
@@ -1302,6 +1303,15 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       {menu && (
         <Sheet title="Match" onClose={() => setMenu(false)}>
           <div className="menu-list">
+            <button
+              className="btn"
+              onClick={() => {
+                setMenu(false);
+                setGuide(true);
+              }}
+            >
+              ❓ Help and how-to
+            </button>
             {match.endedAt ? (
               <button className="btn" onClick={() => commit((m) => ({ ...m, endedAt: undefined }))}>↩ Reopen this game (it was marked over)</button>
             ) : (
@@ -1407,6 +1417,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       )}
       {noteOpen && <NoteSheet where={here()} onSaved={() => flash('📝 Saved')} onClose={() => setNoteOpen(false)} />}
       {staffOpen && <StaffSheet prefs={prefs} onPrefs={onPrefs} onClose={() => setStaffOpen(false)} />}
+      <GuideLauncher open={guide} onClose={() => setGuide(false)} />
       <Toast text={toast} />
     </div>
   );

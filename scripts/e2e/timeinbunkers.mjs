@@ -188,6 +188,16 @@ m = await lastMatch();
 check(m.watchAll === true && m.points[1]?.watch?.[0]?.from === 1 && !m.points[1].watch[0].team, 'Watch everyone carries into the next point');
 check(typeof m.points[0].clock?.end === 'number', 'the point’s end is stamped with the game clock');
 
+// One ☰ button holds the guide and the match menu (no separate ? or ⋯).
+check((await page.locator('.match-top .guide-btn').count()) === 0 && (await page.locator('.match-menu-btn').count()) === 1, 'one ☰ menu button in the header, no separate ?');
+await page.locator('.match-menu-btn').click();
+await page.getByRole('button', { name: /Help and how-to/ }).click();
+await page.waitForTimeout(600);
+const gtext = await page.evaluate(() => document.body.innerText);
+check(/Track one match, point by point|Track › Match/.test(gtext), 'Help and how-to opens the guide for this screen');
+if (shots) await page.screenshot({ path: `${shots}/guide.png` });
+await closeSheets();
+
 // The whole-game button in the match menu marks every point watched, and takes it off again.
 await page.evaluate(() => localStorage.setItem('dodgy:place', JSON.stringify({ name: 'track', start: { name: 'match', id: 'e3test' }, title: 'Track' })));
 await page.reload();
