@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { Settings } from '../lib/types';
 import FloatCard from './FloatCard';
 
 /**
@@ -51,6 +52,8 @@ export const WALK_ICON = {
   picture: svg(<><path d="M4 7h3l2-3h6l2 3h3v13H4z" /><circle cx="12" cy="13" r="4" /></>),
   sight: svg(<><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>),
   done: svg(<path d="M5 12l5 5 9-10" />),
+  cone: svg(<><path d="M3 12l18-7M3 12l18 7" stroke="#ff3b30" /><path d="M3 12h18" /></>),
+  heat: svg(<><circle cx="7" cy="12" r="2" fill="currentColor" /><path d="M11 7a7 7 0 0 1 0 10M15 4.5a11 11 0 0 1 0 15M19 2.5a14 14 0 0 1 0 19" /></>),
   options: svg(<><path d="M4 6h16M4 12h16M4 18h16" /><circle cx="9" cy="6" r="2" fill="currentColor" /><circle cx="15" cy="12" r="2" fill="currentColor" /><circle cx="8" cy="18" r="2" fill="currentColor" /></>),
 };
 
@@ -109,4 +112,14 @@ export default function WalkColumn({ sections, className, where }: { sections: W
       </nav>
     </FloatCard>
   );
+}
+
+/** The lane options, shown while lanes are: simple line or 3D cone, and the break/bounce heat map (Goldy's list build A1). */
+export function laneItems(settings: Settings, onSettings: (p: Partial<Settings>) => void, lanesShown: boolean): WalkItem[] {
+  if (!lanesShown) return [];
+  const l = settings.lanes ?? {};
+  return [
+    { key: 'cones', label: 'Cones', icon: WALK_ICON.cone, color: '#ff3b30', on: !!l.cones, onClick: () => onSettings({ lanes: { ...l, cones: !l.cones } }) },
+    { key: 'heat', label: 'Break range', icon: WALK_ICON.heat, color: '#1f9e89', on: !!l.heat, onClick: () => onSettings({ lanes: { ...l, heat: !l.heat } }) },
+  ];
 }

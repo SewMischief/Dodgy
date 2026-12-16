@@ -198,6 +198,8 @@ export interface Settings {
   keepPhotoAfterSave?: boolean;
   /** What the field walks show besides the mark layers. Unset = shown. */
   show?: { zones?: boolean; dead?: boolean; names?: boolean };
+  /** Shooting lanes: red/white/red cones instead of a simple line, and the break/bounce heat map. Unset = off. */
+  lanes?: { cones?: boolean; heat?: boolean };
   /** 3D player controls: a bar you can drag anywhere, or a bubble that opens. */
   playerMenu?: 'bar' | 'bubble';
   /** Where the 3D player bar or bubble sits (px from the left and bottom). */
