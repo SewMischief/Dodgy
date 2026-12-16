@@ -1,0 +1,61 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { beatSeconds, enough, everyoneWatched, notEnough, ord, pointSeconds, shiftForInsert, toggleWatch, watched } from './watch.ts';
+import type { Point } from './types.ts';
+
+const blank = (): Point => ({ id: 'p', sideA: 'left', lineupA: ['a1', 'a2'], lineupB: ['b1'], events: [], beats: [2, 2, 0] });
+
+test('hold to watch a player from this beat on, hold again to stop', () => {
+  let p = toggleWatch(blank(), { team: 'A', player: 'a1' }, ord(0, 2));
+  assert.equal(watched(p, 'A', 'a1', ord(0, 1)), false, 'not before it started');
+  assert.equal(watched(p, 'A', 'a1', ord(1, 2)), true);
+  assert.equal(watched(p, 'A', 'a2', ord(1, 2)), false, 'only that player');
+  p = toggleWatch(p, { team: 'A', player: 'a1' }, ord(1, 2));
+  assert.equal(watched(p, 'A', 'a1', ord(1, 1)), true);
+  assert.equal(watched(p, 'A', 'a1', ord(1, 2)), false, 'stopped from this beat on');
+});
+
+test('a mis-tap held again on the same beat leaves nothing behind', () => {
+  const p = toggleWatch(toggleWatch(blank(), { team: 'B', player: 'b1' }, ord(1, 1)), { team: 'B', player: 'b1' }, ord(1, 1));
+  assert.equal(p.watch, undefined);
+});
+
+test('watch everyone covers every player, and stops on its own toggle', () => {
+  let p = toggleWatch(blank(), undefined, ord(0, 1));
+  assert.ok(everyoneWatched(p, ord(1, 1)));
+  assert.ok(watched(p, 'B', 'b1', ord(1, 1)));
+  p = toggleWatch(p, undefined, ord(1, 1));
+  assert.equal(everyoneWatched(p, ord(1, 1)), false);
+  assert.ok(everyoneWatched(p, ord(0, 2)));
+});
+
+test('a squeezed-in beat moves watch marks and drops the beat clock, which can no longer be trusted', () => {
+  const p0: Point = { ...toggleWatch(blank(), { team: 'A', player: 'a1' }, ord(1, 2)), clock: { '0:1': 0, '0:2': 2000, '1:1': 4000, '1:2': 6000, end: 9000 } };
+  const p = shiftForInsert(p0, 1, 1);
+  assert.equal(p.watch![0].from, ord(1, 3));
+  assert.deepEqual(p.clock, { '0:1': 0, end: 9000 });
+  assert.equal(pointSeconds(p), 9);
+});
+
+test('beat seconds come only from a full set of clock stamps, never guessed', () => {
+  const beats = [{ phase: 0 as const, beat: 1 }, { phase: 0 as const, beat: 2 }, { phase: 1 as const, beat: 1 }];
+  const p: Point = { ...blank(), clock: { '0:1': 1000, '0:2': 4000, '1:1': 5000, end: 11000 } };
+  assert.deepEqual(beatSeconds(p, beats), [3, 1, 6]);
+  assert.equal(beatSeconds({ ...p, clock: { '0:1': 1000, '1:1': 5000, end: 11000 } }, beats), undefined, 'one beat not stamped');
+  assert.equal(beatSeconds({ ...p, clock: { '0:1': 1000, '0:2': 4000, '1:1': 5000 } }, beats), undefined, 'no end');
+});
+
+test("a point's true length: game clock first, else the video's start and end", () => {
+  assert.equal(pointSeconds({ ...blank(), clock: { '0:1': 2000, end: 47000 } }), 45);
+  assert.equal(pointSeconds({ ...blank(), stream: 600, streamEnd: 652 }), 52);
+  assert.equal(pointSeconds({ ...blank(), stream: 600 }), undefined);
+  assert.equal(pointSeconds({ ...blank(), stream: 600, streamEnd: 590 }), undefined, 'end before start is a typo, not a time');
+});
+
+test('a percent needs 5 sightings from 2 games', () => {
+  assert.equal(enough(1, 1), false);
+  assert.equal(enough(5, 1), false);
+  assert.equal(enough(5, 2), true);
+  assert.equal(notEnough(1, 1), 'not enough data (needs 5)');
+  assert.equal(notEnough(6, 1), 'all in 1 game · needs 2+ games');
+});

@@ -157,6 +157,26 @@ export interface Point {
   stream?: number;
   /** The score [team A, team B] when this point started, as on the scoreboard. Unset = counted from earlier points. */
   start?: [number, number];
+  /** Where this point ends in the game's video, in seconds (E3: with stream, the point's true length). */
+  streamEnd?: number;
+  /**
+   * Who was fully watched, and when (E3, Goldy Dec 15: no false data). Only watched stretches feed percents;
+   * anything else is "not seen", never "didn't do it".
+   */
+  watch?: WatchSpan[];
+  /**
+   * The game clock (ms) when each beat began, keyed "phase:beat", plus "end" when the point ended. Stamped only
+   * while the game clock is running; a beat with no stamp is simply not timed.
+   */
+  clock?: Record<string, number>;
+}
+
+/** A stretch of a point someone fully watched. No team = everyone on the field. From/until are beat order numbers (phase * 1000 + beat); until is the first beat not watched. */
+export interface WatchSpan {
+  team?: TeamKey;
+  player?: string;
+  from: number;
+  until?: number;
 }
 
 export interface Match {
@@ -190,6 +210,8 @@ export interface Match {
   endedAt?: number;
   /** The game's video link (YouTube or any link), so Review can open it at a point's stream time. */
   video?: string;
+  /** "Watch everyone" is on: it carries into each new point until turned off (E3). */
+  watchAll?: boolean;
 }
 
 /** A saved breakout for our own team: a set of beats for five slots, drawn for the left side. */

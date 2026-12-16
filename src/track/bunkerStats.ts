@@ -1,9 +1,11 @@
 // Bunker cards (list item A4, Goldy Dec 15): how a set bunker was used in the games tracked on its layout.
 // Who played it, how long it was held, who died out of it, who shot from it, and how points went when a team held it.
-// Time is counted in tracked beats: Track logs beats, not seconds, so "held 40%" means 40% of the beats tracked.
+// Held % uses only watched stretches (E3, src/track/watch.ts): real seconds when the clock or video gives them, else
+// watched beats. Counts ("seen") use everything logged, since a logged sighting is a fact; a missing one is "not seen".
 // Pure (no store, no drawing), so it is tested on its own and only runs when a card is opened.
 
 import type { Match, Phase, Point, Side, TeamKey, Tournament, TrackEvent } from './types';
+import { beatSeconds, enough, everyoneWatched, ord, pointSeconds, watched } from './watch.ts';
 
 /** A bunker on the layout, as the card needs it: where it is and how far its sides reach. */
 export interface BunkerSpot {
@@ -17,7 +19,35 @@ export interface BunkerSpot {
 /** How far outside a bunker's footprint a player still counts as playing it (feet). */
 export const REACH = 4;
 
-export interface UseRow {
+/** What the watched stretches say (E3). Percents come only from these. */
+export interface Watched {
+  /** Points with at least one watched beat, and how many of those they were seen in it. */
+  wPts: number;
+  wIn: number;
+  /** Watched beats in it, of watched beats. */
+  wBeats: number;
+  wOf: number;
+  /** Real seconds in it, of real watched seconds, and from how many points. */
+  secs: number;
+  secsOf: number;
+  tPts: number;
+  /** Games the watched (and timed) points came from. */
+  wGames: number;
+  tGames: number;
+}
+
+/** A point a number came from, so it can be checked. */
+export interface SeenIn {
+  matchId: string;
+  label: string;
+  point: number;
+  video?: string;
+  stream?: number;
+}
+
+export interface UseRow extends Watched {
+  /** Points they were seen in it. */
+  seenIn: SeenIn[];
   /** Team id from the tournament roster. */
   teamId: string;
   team: string;
@@ -41,6 +71,8 @@ export interface UseRow {
 }
 
 export interface BunkerCard {
+  /** Held while everyone on the field was watched. */
+  w: Watched;
   /** Tracked points on this layout (with at least one beat). */
   points: number;
   /** Points someone played it. */
@@ -65,7 +97,7 @@ interface Live {
   alive: boolean;
 }
 
-const order = (phase: Phase, beat: number) => phase * 1000 + beat;
+const order = ord;
 const sideOf = (p: Point, t: TeamKey): Side => (t === 'A' ? p.sideA : p.sideA === 'left' ? 'right' : 'left');
 
 /** Start box spots, the same as Track's (src/track/logic.ts startSpot). */
@@ -113,9 +145,10 @@ export function bunkerCard(ids: string[], spots: BunkerSpot[], list: Ctx[]): Bun
     const b = bunkerFor(x, y, spots);
     return !!b && mine.has(b);
   };
-  const card: BunkerCard = { points: 0, used: 0, beats: 0, held: 0, breakout: 0, died: 0, kills: 0, teams: [], players: [], unknown: { outsNoSpot: 0, unnamed: 0, noShooter: 0 } };
+  const card: BunkerCard = { w: blankW(), points: 0, used: 0, beats: 0, held: 0, breakout: 0, died: 0, kills: 0, teams: [], players: [], unknown: { outsNoSpot: 0, unnamed: 0, noShooter: 0 } };
   const teams = new Map<string, UseRow>();
   const players = new Map<string, UseRow>();
+  const gamesOf = new Map<Watched, { w: Set<string>; t: Set<string> }>();
   const row = (map: Map<string, UseRow>, key: string, base: () => UseRow) => {
     let r = map.get(key);
     if (!r) map.set(key, (r = base()));
@@ -136,6 +169,22 @@ export function bunkerCard(ids: string[], spots: BunkerSpot[], list: Ctx[]): Bun
     for (const p of m.points) {
       const list = beats(p);
       if (!list.length) continue;
+      const pointNo = m.points.indexOf(p) + 1;
+      const secs = beatSeconds(p, list);
+      const len = secs ? undefined : pointSeconds(p);
+      // This point's watched beats for each row (player, team, or the whole card), folded in at the end.
+      const acc = new Map<Watched, { wb: number; hb: number; sec: number; secOf: number }>();
+      const tick = (w: Watched, isWatched: boolean, held: boolean, i: number) => {
+        if (!isWatched) return;
+        let a = acc.get(w);
+        if (!a) acc.set(w, (a = { wb: 0, hb: 0, sec: 0, secOf: 0 }));
+        a.wb++;
+        if (held) a.hb++;
+        if (secs) {
+          a.secOf += secs[i];
+          if (held) a.sec += secs[i];
+        }
+      };
       card.points++;
       card.beats += list.length;
       // Everyone's own time on the layout, for their share held.
@@ -156,7 +205,7 @@ export function bunkerCard(ids: string[], spots: BunkerSpot[], list: Ctx[]): Bun
       const inPoint = new Set<string>();
       const teamsIn = new Set<TeamKey>();
       let reachedEarly = false;
-      for (const { phase, beat } of list) {
+      for (const [i, { phase, beat }] of list.entries()) {
         const now = order(phase, beat);
         // Beat-by-beat: moves land, then anyone in the bunker alive at the end of the beat holds it.
         while (ei < evs.length && order(evs[ei].phase, evs[ei].beat) <= now) {
@@ -191,6 +240,7 @@ export function bunkerCard(ids: string[], spots: BunkerSpot[], list: Ctx[]): Bun
           if (!inPoint.has(key)) {
             inPoint.add(key);
             pr.points++;
+            pr.seenIn.push({ matchId: m.id, label: m.label ?? '', point: pointNo, video: m.video, stream: p.stream });
             if (phase === 0) {
               pr.breakout++;
               reachedEarly = true;
@@ -201,6 +251,7 @@ export function bunkerCard(ids: string[], spots: BunkerSpot[], list: Ctx[]): Bun
             teamsIn.add(s.team);
             const tr = teamRow(s.team);
             tr.points++;
+            tr.seenIn.push({ matchId: m.id, label: m.label ?? '', point: pointNo, video: m.video, stream: p.stream });
             if (phase === 0) tr.breakout++;
             if (p.winner === s.team) tr.won++;
           }
@@ -208,22 +259,74 @@ export function bunkerCard(ids: string[], spots: BunkerSpot[], list: Ctx[]): Bun
         if (here.length) card.held++;
         // Team beats: a beat counts once per team, however many of them are in it.
         new Set(here.map((s) => s.team)).forEach((t) => teamRow(t).beats++);
+        // Watched beats: a player when they're watched; a team or the whole field only when everyone alive is.
+        const all = everyoneWatched(p, now);
+        const alive = [...live.values()].filter((s) => s.alive);
+        const w = (s: Live) => all || watched(p, s.team, s.player, now);
+        for (const s of live.values()) tick(playerRow(s.team, s.player), w(s), s.alive && here.includes(s), i);
+        (['A', 'B'] as TeamKey[]).forEach((t) => {
+          const mine = alive.filter((s) => s.team === t);
+          tick(teamRow(t), all || (mine.length > 0 && mine.every(w)), here.some((s) => s.team === t), i);
+        });
+        tick(card.w, all || (alive.length > 0 && alive.every(w)), here.length > 0, i);
+      }
+      // Fold this point's watched beats in. Seconds come only from a real clock: per beat, or the whole point when
+      // it was watched start to end and they held it all of it or none of it. Anything else isn't timed.
+      for (const [w, a] of acc) {
+        const g = gamesOf.get(w) ?? { w: new Set<string>(), t: new Set<string>() };
+        gamesOf.set(w, g);
+        w.wPts++;
+        w.wOf += a.wb;
+        w.wBeats += a.hb;
+        if (a.hb) w.wIn++;
+        g.w.add(m.id);
+        let timed: [number, number] | undefined;
+        if (secs) timed = [a.sec, a.secOf];
+        else if (len !== undefined && a.wb === list.length && (a.hb === 0 || a.hb === a.wb)) timed = [a.hb ? len : 0, len];
+        if (timed) {
+          w.secs += timed[0];
+          w.secsOf += timed[1];
+          w.tPts++;
+          g.t.add(m.id);
+        }
       }
       if (inPoint.size) card.used++;
       if (reachedEarly) card.breakout++;
     }
   }
-  // Most time in it first, as a share of their own time (teams tracked more often don't win by volume).
-  const byShare = (a: UseRow, b: UseRow) => b.beats / (b.of || 1) - a.beats / (a.of || 1) || b.points - a.points;
+  for (const [w, g] of gamesOf) {
+    w.wGames = g.w.size;
+    w.tGames = g.t.size;
+  }
+  // Rows with a real held share first, most time in it first; then the rest by how often they were seen in it.
+  const share = (r: UseRow) => held(r)?.share ?? -1;
+  const byShare = (a: UseRow, b: UseRow) => share(b) - share(a) || b.points - a.points;
   card.teams = [...teams.values()].filter((r) => r.points || r.died || r.kills).sort(byShare);
   card.players = [...players.values()].filter((r) => r.points || r.died || r.kills).sort(byShare);
   card.unknown.unnamed = card.players.filter((r) => r.name === 'Unknown').length;
+
   return card;
 }
 
+function blankW(): Watched {
+  return { wPts: 0, wIn: 0, wBeats: 0, wOf: 0, secs: 0, secsOf: 0, tPts: 0, wGames: 0, tGames: 0 };
+}
+
 function blank(teamId: string, team: string): UseRow {
-  return { teamId, team, points: 0, beats: 0, of: 0, breakout: 0, died: 0, kills: 0, won: 0 };
+  return { ...blankW(), seenIn: [], teamId, team, points: 0, beats: 0, of: 0, breakout: 0, died: 0, kills: 0, won: 0 };
 }
 
 /** "40%", or "–" when nothing was tracked. */
 export const pct = (n: number, of: number) => (of > 0 ? Math.round((100 * n) / of) + '%' : '–');
+
+/**
+ * Held, as a share of watched time, only once there's enough of it (E3): real seconds when every watched point was
+ * timed, else watched beats. Seconds from only some points would lean wrong: a point held part of the way can't be
+ * timed from a start and end alone, so it would drop out and leave only the all-or-nothing points.
+ * Undefined = not enough data, so no percent is shown.
+ */
+export function held(w: Watched): { share: number; by: 'time' | 'beats' } | undefined {
+  if (w.secsOf > 0 && w.tPts === w.wPts && enough(w.tPts, w.tGames)) return { share: w.secs / w.secsOf, by: 'time' };
+  if (w.wOf > 0 && enough(w.wPts, w.wGames)) return { share: w.wBeats / w.wOf, by: 'beats' };
+  return undefined;
+}

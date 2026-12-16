@@ -11,6 +11,8 @@ import ScheduleView from './ScheduleView';
 import { PRACTICE_ID } from './liveGame';
 import { listMatches, loadBreakouts, loadMatch, loadMatches, loadTournaments, saveMatch } from './store';
 import { combineAll, type Combined } from './merge';
+import PctTile from './PctTile';
+import { enough } from './watch';
 import { computeStats, kd, lifeBeats, pct, teamIdOf, type Filter, type HeatPt, type PlayerRow } from './stats';
 import HeatField from './HeatField';
 import Replay from './Replay';
@@ -428,10 +430,16 @@ function PlayersTable({ rows, onPick, onTeam }: { rows: PlayerRow[]; onPick: (r:
                 </td>
                 <td className="num-cell big-num">{kd(r).toFixed(2)}</td>
                 <td className="num-cell">
-                  <div className="mini-bar">
-                    <span style={{ width: pct(r.played, r.teamPoints) + '%' }} />
-                  </div>
-                  {pct(r.played, r.teamPoints)}%
+                  {enough(r.teamPoints, r.games) ? (
+                    <>
+                      <div className="mini-bar">
+                        <span style={{ width: pct(r.played, r.teamPoints) + '%' }} />
+                      </div>
+                      {pct(r.played, r.teamPoints)}%
+                    </>
+                  ) : (
+                    <span className="muted">{r.played} of {r.teamPoints}</span>
+                  )}
                 </td>
                 <td className="num-cell">{r.played}</td>
                 <td className="num-cell">{r.kills}</td>
@@ -440,7 +448,7 @@ function PlayersTable({ rows, onPick, onTeam }: { rows: PlayerRow[]; onPick: (r:
                   {r.survived} / {r.died}
                 </td>
                 <td className="num-cell">{lifeBeats(r).toFixed(1)}</td>
-                <td className="num-cell">{pct(r.survivedBreakout, r.played)}%</td>
+                <td className="num-cell">{enough(r.played, r.games) ? `${pct(r.survivedBreakout, r.played)}%` : <span className="muted">{r.survivedBreakout} of {r.played}</span>}</td>
                 <td className="num-cell">{r.penalties}</td>
               </tr>
             ))}
@@ -469,10 +477,7 @@ function PlayerProfile({ r, heat, layout, library, onTeam, onAll }: { r: PlayerR
           <span className="tile-num">{kd(r).toFixed(2)}</span>
           <span className="muted small">K/D ({r.kills} credited / {r.deaths} out)</span>
         </div>
-        <div className="tile">
-          <span className="tile-num">{pct(r.played, r.teamPoints)}%</span>
-          <span className="muted small">Points played ({r.played} of {r.teamPoints})</span>
-        </div>
+        <PctTile n={r.played} of={r.teamPoints} games={r.games} label="Points played" />
         <div className="tile">
           <span className="tile-num">{r.survived}–{r.died}</span>
           <span className="muted small">Points survived–died</span>

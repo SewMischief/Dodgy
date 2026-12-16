@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bunkerCard, bunkerFor, pct, type BunkerSpot } from './bunkerStats.ts';
+import { bunkerCard, bunkerFor, held, pct, type BunkerSpot } from './bunkerStats.ts';
+import { ord, toggleWatch } from './watch.ts';
 import type { Match, Point, Tournament, TrackEvent } from './types.ts';
 
 const spots: BunkerSpot[] = [
@@ -101,4 +102,57 @@ test('an untracked layout says nothing instead of zero percent', () => {
   assert.equal(c.points, 0);
   assert.equal(pct(c.held, c.beats), '–');
   assert.equal(pct(1, 3), '33%');
+});
+
+// E3 (Goldy, Dec 15): no false data. Percents come only from watched stretches, with enough sightings.
+
+const mk = (id: string, points: Point[]): Match => ({ ...match(points), id, key: id });
+
+test('unwatched points count as seen, but never feed a held percent', () => {
+  const p = point([ev({ phase: 0, beat: 1, kind: 'move', team: 'A', player: 'a1', x: 40, y: 100 })], 'A', [2, 0, 0]);
+  const c = bunkerCard(['snake'], spots, [{ match: mk('m1', [p]), tour }]);
+  const a1 = c.players.find((r) => r.playerId === 'a1')!;
+  assert.equal(a1.points, 1, 'seen in it once');
+  assert.equal(a1.wPts, 0, 'nothing watched');
+  assert.equal(held(a1), undefined, 'so no percent');
+  assert.deepEqual(a1.seenIn.map((s) => s.point), [1], 'and the point it came from');
+});
+
+test('only watched beats count, and one watched player does not make the team watched', () => {
+  // a1 is in the snake for both beats; only a1 is watched, from beat 2.
+  const p = toggleWatch(point([ev({ phase: 0, beat: 1, kind: 'move', team: 'A', player: 'a1', x: 40, y: 100 })], 'A', [2, 0, 0]), { team: 'A', player: 'a1' }, ord(0, 2));
+  const c = bunkerCard(['snake'], spots, [{ match: mk('m1', [p]), tour }]);
+  const a1 = c.players.find((r) => r.playerId === 'a1')!;
+  assert.deepEqual([a1.wPts, a1.wIn, a1.wBeats, a1.wOf], [1, 1, 1, 1]);
+  assert.equal(c.teams[0].wPts, 0, 'a2 was not watched, so the team was not fully seen');
+  assert.equal(c.w.wPts, 0);
+});
+
+test('a percent shows after 5 watched points from 2 games; seconds come from the video only for whole-point holds', () => {
+  // Five watched points in two games. a1 holds the snake the whole point in three; in two they move there on beat 2.
+  const whole = () => toggleWatch({ ...point([ev({ phase: 0, beat: 1, kind: 'move', team: 'A', player: 'a1', x: 40, y: 100 })], 'A', [2, 0, 0]), stream: 100, streamEnd: 140 }, undefined, ord(0, 1));
+  const half = () => toggleWatch({ ...point([ev({ phase: 0, beat: 2, kind: 'move', team: 'A', player: 'a1', x: 40, y: 100 })], 'A', [2, 0, 0]), stream: 100, streamEnd: 130 }, undefined, ord(0, 1));
+  const games = [{ match: mk('g1', [whole(), whole(), half()]), tour }, { match: mk('g2', [whole(), half()]), tour }];
+  const a1 = bunkerCard(['snake'], spots, games).players.find((r) => r.playerId === 'a1')!;
+  assert.deepEqual([a1.wPts, a1.wGames, a1.wBeats, a1.wOf], [5, 2, 8, 10]);
+  // Half-point holds can't be timed from a start and end alone, so only the three whole points have seconds.
+  assert.deepEqual([a1.tPts, a1.secs, a1.secsOf], [3, 120, 120]);
+  // Seconds from only the all-or-nothing points would leave out the part-way holds, so it uses watched beats.
+  assert.deepEqual(held(a1), { share: 0.8, by: 'beats' });
+  // Four games' worth from one game is still not enough.
+  const one = bunkerCard(['snake'], spots, [{ match: mk('g1', [whole(), whole(), whole(), whole(), whole()]), tour }]).players.find((r) => r.playerId === 'a1')!;
+  assert.equal(held(one), undefined);
+});
+
+test('the game clock times every beat, so held time is real seconds', () => {
+  const timed = (g: string) =>
+    toggleWatch(
+      { ...point([ev({ phase: 0, beat: 2, kind: 'move', team: 'A', player: 'a1', x: 40, y: 100 })], 'A', [2, 0, 0]), clock: { '0:1': 0, '0:2': 10000, end: 40000 }, id: g },
+      undefined,
+      ord(0, 1),
+    );
+  const games = [{ match: mk('g1', [timed('1'), timed('2'), timed('3')]), tour }, { match: mk('g2', [timed('4'), timed('5')]), tour }];
+  const a1 = bunkerCard(['snake'], spots, games).players.find((r) => r.playerId === 'a1')!;
+  assert.deepEqual([a1.tPts, a1.secs, a1.secsOf], [5, 150, 200]);
+  assert.deepEqual(held(a1), { share: 0.75, by: 'time' });
 });
