@@ -1,0 +1,48 @@
+import { useState } from 'react';
+import FloatCard from '../components/FloatCard';
+import { shareFiles } from '../lib/share';
+import { clearSlides, removeSlide, slideFiles, useSlides } from './store';
+
+/**
+ * Slides waiting to go into a meeting deck (list item C2). "Slide" in the field's menu adds the view here;
+ * Share sends them all at once to the share sheet (Save to Photos or Files, Keynote, AirDrop). Shows only
+ * while there are slides. A card you can drag, and fold to a chip.
+ */
+export default function SlideTray({ zoneClass }: { zoneClass: string }) {
+  const slides = useSlides();
+  const [note, setNote] = useState('');
+  if (!slides.length) return null;
+  const n = slides.length;
+  const share = async () => {
+    const r = await shareFiles(slideFiles(), n === 1 ? 'Field slide' : 'Field slides');
+    if (r !== 'cancelled') {
+      setNote(r === 'shared' ? 'Shared' : 'Saved');
+      setTimeout(() => setNote(''), 1600);
+    }
+  };
+  return (
+    <FloatCard
+      id="slides"
+      title={`Slides (${n})`}
+      chip={<span className="st-chip">Slides <b>{n}</b></span>}
+      start={{ open: true, fx: 1, fy: 0 }}
+      className="fc-slides"
+      zoneClass={zoneClass}
+    >
+      <div className="st-body">
+        <div className="st-row">
+          {slides.map((s, i) => (
+            <div key={s.id} className="st-thumb">
+              <img src={s.url} alt={`Slide ${i + 1}`} />
+              <button className="st-x" aria-label={`Remove slide ${i + 1}`} onClick={() => removeSlide(s.id)}>×</button>
+            </div>
+          ))}
+        </div>
+        <div className="st-actions">
+          <button className="btn" onClick={clearSlides}>Clear</button>
+          <button className="btn primary" onClick={() => void share()}>{note || (n === 1 ? 'Share 1 slide' : `Share ${n} slides`)}</button>
+        </div>
+      </div>
+    </FloatCard>
+  );
+}

@@ -18,6 +18,10 @@ import SunPanel, { sunOf } from './SunPanel';
 import DimSwitch from './DimSwitch';
 import WalkColumn, { WALK_ICON, laneItems } from './WalkColumn';
 import FloatCard from './FloatCard';
+import { drawSlide } from '../slides/draw';
+import { slideHeading, slideKeys } from '../slides/info';
+import { addSlide } from '../slides/store';
+import SlideTray from '../slides/SlideTray';
 
 /** Short names for the walk column's tiles. */
 /** A new field picture starts this see-through (Goldy's preferred level), so there's one less step. */
@@ -391,6 +395,22 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     if (r !== 'cancelled') flash(r === 'shared' ? 'Shared' : 'Picture saved');
   };
 
+  /** Field slides (list item C2): the 2D layout, whole, as a 16:9 slide in the tray. */
+  const takeSlide = async () => {
+    setSelected(null);
+    await new Promise((r) => setTimeout(r, 50));
+    const url = fieldRef.current?.picture(16);
+    if (!url) return flash('Could not make the slide');
+    const { title, sub } = slideHeading(layout);
+    const keys = slideKeys(layout, (id) => layerShown(settings, id));
+    try {
+      const n = addSlide(await drawSlide(url, null, { title, sub, keys, fit: 'whole' }), title);
+      flash(n < 0 ? 'The tray is full: share or clear it first' : `Slide ${n} added`);
+    } catch {
+      flash('Could not make the slide');
+    }
+  };
+
   const exportEverything = async () => {
     setMenu(null);
     const pic = await layoutPicture();
@@ -740,12 +760,13 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                   items: [
                     { key: 'sight', label: 'Sightlines', icon: WALK_ICON.sight, on: !!sight, onClick: () => setSight(sight ? null : { x: 22, y: 60 }) },
                     { key: 'sun', label: 'Sun', icon: WALK_ICON.sun, on: sunOpen || !!settings.sunShadows2d, onClick: () => setSunOpen(!sunOpen) },
-                    { key: 'picture', label: 'Picture', icon: WALK_ICON.picture, onClick: () => void exportPicture() },
+                    { key: 'slide', label: 'Slide', icon: WALK_ICON.picture, onClick: () => void takeSlide() },
                   ],
                 },
               ]}
             />
           )}
+          {!(view3d || fieldMake) && <SlideTray zoneClass="z-field" />}
 
           <input
             ref={photoInput}
@@ -995,7 +1016,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             <button className="btn primary" onClick={() => void exportEverything()}>Everything: layout file and picture</button>
             <button className="btn" onClick={() => void copyCode()}>Copy layout code</button>
           </div>
-          <p className="muted small">The picture shows the shown layers and zones. For a 3D picture, open 3D and tap Picture.</p>
+          <p className="muted small">The picture shows the shown layers and zones. For meeting slides, tap Slide in Options (2D or 3D).</p>
         </Sheet>
       )}
 

@@ -20,10 +20,12 @@ import { Sheet } from './Sheet';
 /** Short names for the walk column's tiles. */
 const SHORT: Record<string, string> = { bounce: 'Bounce', lane: 'Lanes', breakout: 'Breakouts' };
 const SHORT_ONE: Record<string, string> = { bounce: '+ Bounce', lane: '+ Lane', breakout: '+ Breakout' };
-import { framePicture } from '../lib/picture';
+import { drawSlide } from '../slides/draw';
+import { slideHeading, slideKeys } from '../slides/info';
+import { addSlide } from '../slides/store';
+import SlideTray from '../slides/SlideTray';
 import { look } from '../lib/look';
 import PageTools from './PageTools';
-import { dataUrlToFile, safeFileName, shareFiles } from '../lib/share';
 import { newId } from '../lib/store';
 import HomeButton from './HomeButton';
 import { ModeChip } from '../sandbox/FieldChips';
@@ -187,7 +189,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   };
   const [shadows, setShadows] = useState(look.shadows || settings.shadows || !!settings.sun);
   const [sunOpen, setSunOpen] = useState(false);
-  /** The field's ⋯ menu: the view options (Sun, Shadows, Minimap, Picture) live here, off the screen (Goldy). */
+  /** The field's ⋯ menu: the view options (Sun, Shadows, Minimap, Slide) live here, off the screen (Goldy). */
   const [moreOpen, setMoreOpen] = useState(false);
   const [stick, setStick] = useState({ x: 0, y: 0 });
   const [error, setError] = useState('');
@@ -2401,25 +2403,23 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     else setDraft({ ...draft, points, heights });
   };
 
-  const takePicture = async () => {
+  /** Field slides (list item C2): this view as a 16:9 slide, with the minimap and the layers showing, into the tray. */
+  const takeSlide = async () => {
     const url = shotRef.current();
     if (!url) return;
-    setBusy('Making picture…');
-    state.current.paused = true;
+    setBusy('Making slide…');
     try {
-      const ev = layout.event ?? {};
-      const sub = [formatDates(ev.start, ev.end), ev.place].filter(Boolean).join(' · ');
-      const framed = await framePicture(url, ev.name || layout.name, sub || (ev.name ? layout.name : ''));
-      const file = await dataUrlToFile(framed, safeFileName(ev.name || layout.name) + '-3d.png');
-      state.current.paused = false;
-      await shareFiles([file], layout.name);
-      setBusy('');
+      const { title, sub } = slideHeading(layout);
+      const keys = slideKeys(layout, (id) => !!shown[id]);
+      const blob = await drawSlide(url, miniOn ? miniRef.current : null, { title, sub, keys, fit: 'fill' });
+      const n = addSlide(blob, title);
+      setBusy(n < 0 ? 'The tray is full: share or clear it first' : `Slide ${n} added`);
     } catch {
-      state.current.paused = false;
-      setBusy('Could not make the picture');
-      setTimeout(() => setBusy(''), 1600);
+      setBusy('Could not make the slide');
     }
+    setTimeout(() => setBusy(''), 1600);
   };
+
 
   // ---- Move stick ----
   const stickDrag = useRef<number | null>(null);
@@ -2613,7 +2613,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
               },
               { key: 'opps', label: 'Opps', icon: WALK_ICON.opp, on: oppsOpen || opps.some((w) => w.on), onClick: () => setOppsOpen(!oppsOpen) },
               { key: 'minimap', label: 'Minimap', icon: WALK_ICON.minimap, on: miniOn, onClick: toggleMini },
-              { key: 'picture', label: 'Picture', icon: WALK_ICON.picture, onClick: () => void takePicture() }
+              { key: 'slide', label: 'Slide', icon: WALK_ICON.picture, onClick: () => void takeSlide() }
   ];
 
   return (
@@ -2787,6 +2787,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       <MiniFrame hidden={!miniOn} pos={playing ? spots.minimap : undefined}>
         <canvas ref={miniRef} />
       </MiniFrame>
+      {!playing && <SlideTray zoneClass="z-3d" />}
       {sunOpen && <SunPanel spot={settings.sun} onChange={(sun) => onSettings({ sun })} onClose={() => setSunOpen(false)} />}
       {review && !playing && <PlayerMenu
         style={settings.playerMenu ?? 'bubble'}
@@ -2851,7 +2852,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         <Sheet title="More" onClose={() => setMoreOpen(false)}>
           <div className="v3-more-grid">
             {viewItems.map((i) => (
-              <button key={i.key} className={'btn' + (i.on ? ' on' : '')} onClick={() => { i.onClick(); if (i.key === 'picture' || i.key === 'sun') setMoreOpen(false); }}>
+              <button key={i.key} className={'btn' + (i.on ? ' on' : '')} onClick={() => { i.onClick(); if (i.key === 'slide' || i.key === 'sun') setMoreOpen(false); }}>
                 <span className="v3-more-ic">{i.icon}</span> {i.label}
               </button>
             ))}

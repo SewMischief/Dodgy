@@ -77,7 +77,7 @@ const LAYOUT_NAME: GuideSpot = { find: '.title-btn', name: 'Layout name', text: 
 const BACK_LAYOUTS: GuideSpot = { find: 'btn:‹ Layouts', name: '‹ Layouts', text: 'Back to the list of layouts.' };
 const SIGHT: GuideSpot = { find: 'btn:Sightlines', name: 'Sightlines', text: 'Drag the crosshair to a spot. Places a player there can’t see go dark.' };
 const SUN: GuideSpot = { find: 'btn:☀️ Sun', name: '☀️ Sun', text: 'Place the sun to see shadows. Middle of the circle = high sun, edge = low sun.' };
-const PICTURE: GuideSpot = { find: 'btn:📷 Picture', name: '📷 Picture', text: 'Saves a picture of what you see, with the tournament name, to share.' };
+const PICTURE: GuideSpot = { find: 'btn:Slide', name: 'Slide', text: 'Adds what you see to the slide tray as a 16:9 slide for meeting decks. Share sends them all at once.' };
 const CARDS: GuideSpot = { find: ['.fc-head', '.fc-chip'], name: 'Menu cards', text: 'Hold ⠿ and drag to move a card anywhere; let go near an edge and it snaps there. – folds it into a small chip; tap the chip to open it again. Each one remembers where you left it. Fold on the side bar turns it into a Menu chip too.' };
 const UNDO: GuideSpot = { find: ['btn:↶ Undo', '[aria-label="Undo"]'], name: '↶ Undo', text: 'Takes back your last change. The ↷ next to it puts it back.' };
 

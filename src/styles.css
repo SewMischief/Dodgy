@@ -1648,3 +1648,15 @@ html.phone .start-fields-pic { width: 160px; height: 128px; }
 .opp-row .pc-s { padding: 0 8px; }
 .opp-add { flex: 1; padding: 0 10px; }
 .wc-only { display: block; margin: 6px 0 0 auto; min-height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--panel-2); color: var(--text); font: 700 13px var(--font, system-ui); }
+
+/* ---- Field slides tray (list item C2): slides waiting to be shared into a meeting deck. ---- */
+.st-body { padding: 0 10px 10px; display: flex; flex-direction: column; gap: 8px; }
+.st-row { display: flex; gap: 8px; overflow-x: auto; max-width: min(640px, 80vw); padding-top: 2px; }
+.st-thumb { position: relative; flex: none; }
+.st-thumb img { display: block; width: 128px; height: 72px; border-radius: 8px; border: 1px solid var(--line); object-fit: cover; }
+.st-x { position: absolute; top: -2px; right: -2px; width: 28px; height: 28px; border-radius: 14px; border: 0; background: #000000b0; color: #fff; font: 700 17px/1 system-ui; cursor: pointer; }
+.st-actions { display: flex; gap: 8px; justify-content: flex-end; }
+html .st-actions .btn { white-space: nowrap; }
+.st-chip b { margin-left: 4px; }
+html.phone .st-thumb img { width: 96px; height: 54px; }
+html.phone .st-row { max-width: 62vw; }
