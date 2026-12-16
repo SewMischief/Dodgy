@@ -16,7 +16,7 @@ const PLACES = ['Prep', 'Live', 'Review', 'Library', 'The Field', 'Rules', 'Your
 // Pages a level or two down, as [name, place, ...taps]. A tap that finds nothing fails the page.
 const DEEP = [
   ['Event page', 'Prep', 'tab:Events', 'text:Open the event'],
-  ['Layout editor', 'Prep', 'tab:Layouts', 'css:.layout-open'],
+  ['Layout editor', 'Fields', 'css:.sb-card-pic'],
   ['Team page › Scouting', 'Prep', 'tab:Team pages', 'css:.tp-card', 'text:Scouting'],
   ['Team page › Info', 'Prep', 'tab:Team pages', 'css:.tp-card', 'text:Info'],
   ['Player page', 'Prep', 'tab:Team pages', 'css:.tp-card', 'text:Info', 'css:.tp-player'],

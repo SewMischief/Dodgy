@@ -9,7 +9,7 @@ import { POSE_CYCLE, POSE_NAME, disposeFigure, eyeFor, makeFigure, type Pose } f
 import { footprintRadius, ORIENTATION_LABEL, palette, typeById } from '../lib/library';
 import { GUN_HEIGHT, LAYERS, formatDates, layerInfo, shows } from '../lib/marks';
 import { footprint } from '../lib/library';
-import { alignedCrossings, alignedEdges, cornerMarks, magnetSnap, normRot } from '../lib/edit';
+import { alignedCrossings, alignedEdges, cornerMarks, magnetSnap, normRot, nextStop as nextTurnStop, touchNeighbor, turnRule } from '../lib/edit';
 import { edgeFade, linedUp } from '../lib/linedUp';
 import { nudgeDelta } from '../lib/nudge';
 import DimSwitch from './DimSwitch';
@@ -1654,6 +1654,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           let y = g.m.position.z + FIELD_WIDTH / 2;
           const onField = x >= 0 && x <= FIELD_LENGTH && y >= 0 && y <= FIELD_WIDTH;
           if (ed.snap && onField) [x, y] = magnetSnap(x, y, typeById(library, b.typeId), b.orientation, b.rot, b.flip, settings.snapStep || 10, false);
+          // Snap on: a snake beam that comes close to a neighbor slides over to touch it, as Build did (Goldy).
+          if (ed.snap && onField) [x, y] = touchNeighbor(b, x, y, { bunkers: bunkersRef.current }, library);
           ed.onChange(b.id, { x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000 }, true);
         }
         return;
@@ -2603,7 +2605,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         <HeightStick value={edit && birdsEye ? MAX_EYE : eye} height={person.height} onChange={changeEye} birds={edit ? { on: birdsEye, toggle: toggleBirdsEye } : undefined} />
       )}
       {playing && opp.phase === 'playing' && <div ref={oppClockRef} className="drill-clock running" />}
-      {edit && !edit.photo?.adjust && <BunkerPad bunker={layout.bunkers.find((b) => b.id === edit.selected) ?? null} library={library} edit={edit} onNudge={nudge} onSpin={spin} />}
+      {edit && !edit.photo?.adjust && <BunkerPad bunker={layout.bunkers.find((b) => b.id === edit.selected) ?? null} bunkers={layout.bunkers} library={library} edit={edit} onNudge={nudge} onSpin={spin} />}
       {children}
       {playing && drill !== 'off' && drill !== 'placing' && (
         <div key={drill} ref={clockRef} className={'drill-clock ' + drill}>
@@ -3057,18 +3059,23 @@ function useRepeat() {
  * hold to keep turning), pose, ✓ Set and Delete (which heaves it over the net). Once it's set: its card, where
  * it gets a name that stays with the bunker and the layout.
  */
-function BunkerPad({ bunker, library, edit, onNudge, onSpin }: { bunker: PlacedBunker | null; library: BunkerType[]; edit: FieldEdit; onNudge: (right: number, away: number) => void; onSpin: (to: (rot: number) => number) => void }) {
+function BunkerPad({ bunker, bunkers, library, edit, onNudge, onSpin }: { bunker: PlacedBunker | null; bunkers: PlacedBunker[]; library: BunkerType[]; edit: FieldEdit; onNudge: (right: number, away: number) => void; onSpin: (to: (rot: number) => number) => void }) {
   const hold = useRepeat();
   if (!bunker) return <div className="v3-edit-hint">Tap a bunker to pick it · drag it to move it</div>;
   const t = typeById(library, bunker.typeId);
   if (bunker.set) return <BunkerCard key={bunker.id} bunker={bunker} name={t?.name ?? 'Bunker'} edit={edit} />;
+  // Snap on turns to the next stop (30 degrees; snake beams the 15 degree lines and set beams' angles), as Build did.
+  // Snap off turns 1 degree a tap for exact angles.
+  const rule = edit.snap ? turnRule(bunker.typeId, true, bunkers, bunker.id) : null;
+  const turn = (dir: 1 | -1) => onSpin((r) => (rule ? nextTurnStop(r, dir, rule) : normRot(r + dir)));
+  const by = rule ? (rule.step ? `${rule.step} degrees` : 'to the next line') : '1 degree';
   return (
     <div className="bpad bpad-tools">
       <div className="bpad-ground" aria-label="Nudge 2 inches">
         <div className="bpad-plate">
-          <button className="bpad-arrow spin-l" aria-label="Spin left 1 degree" {...hold(() => onSpin((r) => normRot(r - 1)))}>⟲</button>
+          <button className="bpad-arrow spin-l" aria-label={'Spin left ' + by} {...hold(() => turn(-1))}>⟲</button>
           <button className="bpad-arrow up" aria-label="Nudge away" {...hold(() => onNudge(0, 1))}>▲</button>
-          <button className="bpad-arrow spin-r" aria-label="Spin right 1 degree" {...hold(() => onSpin((r) => normRot(r + 1)))}>⟳</button>
+          <button className="bpad-arrow spin-r" aria-label={'Spin right ' + by} {...hold(() => turn(1))}>⟳</button>
           <button className="bpad-arrow left" aria-label="Nudge left" {...hold(() => onNudge(-1, 0))}>◀</button>
           <span className="bpad-mid">{Math.round(bunker.rot)}°</span>
           <button className="bpad-arrow right" aria-label="Nudge right" {...hold(() => onNudge(1, 0))}>▶</button>

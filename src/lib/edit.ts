@@ -348,19 +348,6 @@ export function removeBunker(layout: Layout, id: string, mirror: boolean): Layou
   };
 }
 
-export function duplicateBunker(layout: Layout, id: string, settings: Settings, type: BunkerType): { layout: Layout; newId?: string } {
-  const src = layout.bunkers.find((b) => b.id === id);
-  if (!src) return { layout };
-  const off = settings.snap ? settings.snapStep : 3;
-  const made = makeBunker(type, src.x + (src.x < CENTER_X ? off : -off), src.y + off, settings);
-  made[0] = { ...made[0], rot: src.rot, orientation: src.orientation, flip: src.flip };
-  if (made[1]) {
-    const m = mirrorOf(made[0]);
-    made[1] = { ...made[1], rot: m.rot, flip: m.flip, orientation: src.orientation };
-  }
-  return { layout: { ...layout, bunkers: [...layout.bunkers, ...made] }, newId: made[0].id };
-}
-
 /**
  * A free spot near (x, y) for a tapped-in bunker, so new bunkers do not pile on top of each
  * other. Stays off the center line so mirroring makes a twin.
@@ -394,9 +381,6 @@ function footprintRadiusOf(t: BunkerType): number {
 
 /** Bunkers that can be turned free-hand between stops (Goldy: snake beams need fine angles). */
 export const FREE_TURN = new Set(['snake']);
-/** How close (in degrees) a free-hand turn must come to a stop before it settles on it. */
-export const STOP_PULL = 4;
-
 /** Extra turning stops for a bunker: the angles of "set" bunkers of the same kind (both ends). */
 export function setAngleStops(bunkers: PlacedBunker[], typeId: string, skipId?: string): number[] {
   if (!FREE_TURN.has(typeId)) return [];
@@ -407,11 +391,6 @@ export function setAngleStops(bunkers: PlacedBunker[], typeId: string, skipId?: 
     out.push(r, normRot(r + 180));
   }
   return out;
-}
-
-function angleGap(a: number, b: number): number {
-  const d = Math.abs(normRot(a) - normRot(b));
-  return Math.min(d, 360 - d);
 }
 
 /** How a bunker turns: in hard steps (Snap on), or free with a few stops it settles on. */
@@ -441,19 +420,6 @@ export function everyStep(step: number, base = 0): number[] {
   const out: number[] = [];
   for (let a = base; a < 360; a += step) out.push(a);
   return out;
-}
-
-/** Where a turn lands under a rule. */
-export function turnTo(raw: number, rule: TurnRule): number {
-  if (rule.step) return normRot(Math.round((raw - rule.base) / rule.step) * rule.step + rule.base);
-  let best = raw;
-  let gap = STOP_PULL;
-  for (const s of rule.stops) {
-    const g = angleGap(raw, s);
-    if (g <= gap) { best = s; gap = g; }
-  }
-  if (best !== raw) return normRot(best);
-  return normRot(Math.round(raw * 2) / 2);
 }
 
 /** The next stop clockwise (dir 1) or counter-clockwise (dir -1) for the arrow buttons. */
@@ -525,7 +491,7 @@ function gapBetween(A: Array<[number, number]>, B: Array<[number, number]>): [nu
  * Snake beams are often joined to the bunker next to them (Goldy): with Snap on, a snake beam that
  * comes within TOUCH_FT of a neighbor slides over to touch it. Already touching or overlapping: left alone.
  */
-export function touchNeighbor(b: Pick<PlacedBunker, 'id' | 'typeId' | 'orientation' | 'rot' | 'flip'>, x: number, y: number, layout: Layout, library: BunkerType[]): [number, number] {
+export function touchNeighbor(b: Pick<PlacedBunker, 'id' | 'typeId' | 'orientation' | 'rot' | 'flip'>, x: number, y: number, layout: Pick<Layout, 'bunkers'>, library: BunkerType[]): [number, number] {
   if (b.typeId !== 'snake') return [x, y];
   const t = library.find((l) => l.id === b.typeId);
   if (!t) return [x, y];
