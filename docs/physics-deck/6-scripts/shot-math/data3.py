@@ -15,8 +15,8 @@ def ce_job(i):
     if i==4: return ('10 fps slower (280)',(off(a=a,v=280)['y']-3.5)*12,'low')
     if i==5: return ('5 mph headwind',(off(a=a,wind=(-5*MPH,0))['y']-3.5)*12,'low')
     if i==6: return ('1 mm wobble at the tip',150*12*math.tan(math.atan(1/355.6)),'any way')
-GREEN=dict(m=4.0,cal=0.690,v=300,TF=95,elev=1000)
-STEPS=[('perfect','Good paint, perfect day (green)',4.0,0.690,300,95,1000,0),
+GREEN=dict(m=3.5,cal=0.690,v=300,TF=95,elev=1000)
+STEPS=[('perfect','Good paint, perfect day (green)',3.5,0.690,300,95,1000,0),
 ('light','Light paint: 2.5 g .680',2.5,0.680,300,95,1000,0),
 ('slow','Slower: 270 fps',2.5,0.680,270,95,1000,0),
 ('air','Cold, dense air: 35°F at sea level',2.5,0.680,270,35,0,0),

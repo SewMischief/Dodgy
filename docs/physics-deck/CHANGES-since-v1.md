@@ -99,3 +99,12 @@ Rebuilt independently in this thread from the audit findings Goldy shared, then 
 - paint-bounce: blue band, 80 fps line, and "under 80 fps" labels removed; retitled "Good paint keeps its speed and its punch"; dots + fps labels on the lines; table of speed, ft·lb, and J at barrel/50/100/150 ft (green 300→141 fps, 12.3→2.7 ft·lb; white 285→97, 8.3→1.0; red 270→48, 6.2→0.2).
 - New slide "splatter" after cause-effect: 3.5 g .690 at 290 fps, 5 ft shooting height, 5 ft target at 120 ft, true scale. Wind 5 mph from 8 sides (across 17.9 in; corners 12.1–13.2 in; head 2.3 in low; tail 2.0 high; 2.5 mph rings), speed 280/285/295/300 fps (−4.2/−2.1/+2.0/+3.8 in), 35°F −2.7, 95°F +1.6, 1,000 ft +1.3, Denver +6.1 in. Calm: 0.62 s, 137 fps. Data /tmp/splat/splat.json (source/films/splat/).
 - "close" slide deleted; new last slide "logo-end" (Dodgy face logo on a paper tile). Deck 70 slides, version 1797418038-6d51.
+
+## C55 (Dec 16, 2026): legal 3.5 g cap, rules, drop/throw, .685 vs .693
+- Green "best" ball is now 3.5 g .690 300 fps (ASTM F1979-17 max 3.5 g; was 4 g). k 0.005773. At 150 ft: 0.80 s, 127 fps, 1.9 ft-lb; 80 fps reach 234 ft; 5 mph crosswind 26 in. Redone: paint-wind, paint-cause, paint-impact, paint-speed, paint-bounce, paint-question, paint-race film, bad-0 to bad-4, bad-final.
+- launch: paint range 2.5 to 3.5 g (legal max). methods: 2.5 to 3.5 g. barrel-weight: rows 2.5 to 3.5 g; 2.5 g after a 3 g chrono leaves ~318 fps.
+- New slide "rules": ASTM F1979 (.650-.709 in, 3.5 g max, pH 4-8, 10/10 break at 80 ft from 260-300 fps) + NXL 2026 (300 fps and penalties, 10.5 bps, must break, ASTM paint).
+- New slide "drop-throw": drop 4/10/20 ft, terminal 67 fps, thrown down 40/60/80 mph from 5 ft, shot at 150/100/50 ft and barrel; fps, ft-lb, J, lb (1/3 in crush guess); ASTM break band 146-169 fps.
+- New slide "bore-size": .685 vs .693, both 3.5 g, 290 fps, 150 ft, true-scale target; .693 lands 1.4-2.5 in lower.
+- App (branch, not live): Shot tile Best = 3.5 g .690 300 fps, Good = 3.25 g .688 295 fps.
+- Deck 73 slides, version 1797419554-4c06.

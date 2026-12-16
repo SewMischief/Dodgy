@@ -8,7 +8,7 @@ import SPREAD from './laneSpread.json' with { type: 'json' };
 
 /**
  * The paint a lane or an opp's beam is shot with (Goldy, Dec 16): five steps from the deck's GREEN line (best paint:
- * 4 g, .690, 300 fps) to its RED line (worst paint: 2.5 g, .680, 270 fps), with the deck's standard 3 g .685 at
+ * 3.5 g, .690, 300 fps: the heaviest ball the ASTM F1979 paint standard allows) to its RED line (worst paint: 2.5 g, .680, 270 fps), with the deck's standard 3 g .685 at
  * 290 fps in the middle. Ball and speed only: the air (heat, height, wind) comes from the field's match weather.
  */
 export interface Paint {
@@ -20,8 +20,8 @@ export interface Paint {
   color: string;
 }
 export const PAINTS: readonly Paint[] = [
-  { name: 'Best', grams: 4, caliber: 0.69, fps: 300, color: '#39FF14' },
-  { name: 'Good', grams: 3.5, caliber: 0.688, fps: 295, color: '#a6e22e' },
+  { name: 'Best', grams: 3.5, caliber: 0.69, fps: 300, color: '#39FF14' },
+  { name: 'Good', grams: 3.25, caliber: 0.688, fps: 295, color: '#a6e22e' },
   { name: 'Standard', grams: 3, caliber: 0.685, fps: 290, color: '#ffffff' },
   { name: 'Weak', grams: 2.75, caliber: 0.683, fps: 280, color: '#ff9a3c' },
   { name: 'Worst', grams: 2.5, caliber: 0.68, fps: 270, color: '#FF2A2A' },

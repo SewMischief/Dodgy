@@ -4,7 +4,7 @@ import json,csv,sys
 from multiprocessing import Pool
 from model3 import *
 MPH=5280/3600
-B={'green':dict(m=4.0,cal=0.690,v=300,TF=95,elev=1000,head=0,cross=5),
+B={'green':dict(m=3.5,cal=0.690,v=300,TF=95,elev=1000,head=0,cross=5),
    'white':dict(m=3.0,cal=0.685,v=285,TF=70,elev=0,head=0,cross=5),
    'red':dict(m=2.5,cal=0.680,v=270,TF=35,elev=0,head=10,cross=10)}
 def job(name):
