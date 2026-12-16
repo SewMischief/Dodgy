@@ -1646,3 +1646,31 @@ html .st-actions .btn { white-space: nowrap; }
 .st-chip b { margin-left: 4px; }
 html.phone .st-thumb img { width: 96px; height: 54px; }
 html.phone .st-row { max-width: 62vw; }
+
+/* Field weather (list build A3), opened inside the walk's Options card under the Weather tile */
+.wx-panel { display: grid; gap: 8px; width: 330px; margin-top: 6px; padding: 8px 2px 2px; border-top: 1px solid var(--line, #0000001a); font-size: 14px; }
+.wx-dial { display: block; margin: 0 auto; touch-action: none; }
+.wx-field { fill: #4f8a3c; stroke: #2f5a24; stroke-width: 2; }
+.wx-grid { stroke: #ffffff33; stroke-width: 1; }
+.wx-mid { stroke: #ffffffaa; stroke-width: 1.5; }
+.wx-north line { stroke: #d92d20; stroke-width: 3; stroke-linecap: round; }
+.wx-north circle { fill: #d92d20; }
+.wx-north text { fill: #fff; font: 800 14px var(--font, system-ui); }
+.wx-wind line { stroke: #1d6fd8; stroke-width: 6; stroke-linecap: round; }
+.wx-wind path { fill: #1d6fd8; }
+.wx-sun { fill: #ffcc33; stroke: #c78a00; stroke-width: 2; }
+.wx-hint { fill: #fff; font: 700 13px var(--font, system-ui); }
+.wx-row, .wx-line, .wx-pick { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.wx-q { flex: 1; min-width: 80px; }
+.wx-note { color: var(--muted); font-size: 13px; }
+.wx-small { min-height: 36px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--panel-2); color: var(--text); font: 600 13px var(--font, system-ui); }
+.wx-matches { display: grid; gap: 6px; }
+.wx-match { min-height: 40px; padding: 0 12px; text-align: left; border: 0; border-radius: 10px; background: var(--panel-2); color: var(--text); font: 600 14px var(--font, system-ui); }
+.wx-match.on { background: var(--accent, #1d6fd8); color: #fff; }
+.wx-now { display: grid; gap: 6px; padding-top: 6px; border-top: 1px solid var(--line, #0000001a); }
+.wx-big { font-weight: 800; font-size: 16px; }
+.wx-drift { width: 100%; border-collapse: collapse; font-size: 13px; text-align: center; }
+.wx-drift th, .wx-drift td { padding: 4px 2px; border-bottom: 1px solid var(--line, #0000001a); }
+.wx-drift tbody th { text-align: left; white-space: nowrap; }
+.wx-drift td div:first-child { font-weight: 700; }
+.wc-only { display: block; margin: 6px 0 0 auto; min-height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--panel-2); color: var(--text); font: 700 13px var(--font, system-ui); }
