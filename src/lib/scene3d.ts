@@ -863,10 +863,14 @@ function markObject(m: Mark, lane: LaneLook): THREE.Group {
     const fastArc = slow === null ? arc : arc.filter((_, i) => flight.path[i].f <= slow).concat(at(slow, yAt(flight, slow)));
     if (fastArc.length >= 2) g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(fastArc, false, 'centripetal'), 64, radius, 8, false), mainMat));
     if (slow !== null) {
-      const slowArc = [at(slow, yAt(flight, slow)), ...arc.filter((_, i) => flight.path[i].f > slow)];
-      const faint = mainMat.clone();
-      faint.opacity = 0.35;
-      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(slowArc, false, 'centripetal'), 24, radius, 8, false), faint));
+      // Under 100 fps the lane goes dotted: it might bounce there (Goldy).
+      const dots = new THREE.CatmullRomCurve3([at(slow, yAt(flight, slow)), ...arc.filter((_, i) => flight.path[i].f > slow)], false, 'centripetal');
+      const count = Math.max(3, Math.round(dots.getLength() / 1.6));
+      const dotGeo = new THREE.SphereGeometry(radius * 1.3, 8, 6);
+      const ball = new THREE.InstancedMesh(dotGeo, mainMat, count);
+      const mtx = new THREE.Matrix4();
+      for (let k = 0; k < count; k++) ball.setMatrixAt(k, mtx.makeTranslation(dots.getPoint(k / (count - 1))));
+      g.add(ball);
       const note = textPlane(slowText(flight.fps), SLOW_NOTE, 1.3);
       note.position.set(b.x, 0.09, b.z + 2.4);
       g.add(note);

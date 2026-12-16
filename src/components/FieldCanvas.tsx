@@ -1225,9 +1225,11 @@ const MarkShape = memo(function MarkShape({ m, cones, selected, editable, onSele
     const dx = p[2] - p[0], dy = p[3] - p[1];
     const len = Math.hypot(dx, dy) || 1;
     const bow = Math.min(4, len * 0.08);
-    // Bow toward the top of the screen (like seeing the arc from the side).
+    // Bow away from the field's middle line, like seeing the arc from the side: up for lanes in the top half,
+    // down for lanes in the bottom half, so the two halves mirror (Goldy).
     let nx = -dy / len, ny = dx / len;
-    if (ny > 0) (nx = -nx), (ny = -ny);
+    const bottom = (p[1] + p[3]) / 2 > FIELD_WIDTH / 2;
+    if (bottom ? ny < 0 : ny > 0) (nx = -nx), (ny = -ny);
     const cx = (p[0] + p[2]) / 2 + nx * bow * 2, cy = (p[1] + p[3]) / 2 + ny * bow * 2;
     lob = [];
     for (let k = 0; k <= 16; k++) {
@@ -1251,14 +1253,37 @@ const MarkShape = memo(function MarkShape({ m, cones, selected, editable, onSele
           <Line points={lane2d.left} stroke={CONE_EDGE} strokeWidth={0.3} listening={false} perfectDrawEnabled={false} />
           <Line points={lane2d.right} stroke={CONE_EDGE} strokeWidth={0.3} listening={false} perfectDrawEnabled={false} />
           {under(lane2d.fast, 0.45)}
-          <Arrow {...common} points={lane2d.fast.concat(lane2d.slow.slice(2))} stroke={CONE_MID} fill={CONE_MID} strokeWidth={0.45} />
-          {lane2d.slow.length > 2 && <Line points={lane2d.slow} stroke="#00000066" strokeWidth={0.6} dash={[0.8, 0.8]} listening={false} perfectDrawEnabled={false} />}
+          {lane2d.slow.length ? (
+            <>
+              <Line {...common} points={lane2d.fast} stroke={CONE_MID} strokeWidth={0.45} />
+              <Arrow {...common} points={lane2d.slow} stroke={CONE_MID} fill={CONE_MID} strokeWidth={0.45} dash={[0.01, 0.9]} dashEnabled />
+            </>
+          ) : (
+            <Arrow {...common} points={lane2d.fast} stroke={CONE_MID} fill={CONE_MID} strokeWidth={0.45} />
+          )}
+          
         </>
       ) : lob ? (
         <>
           <Line points={p} stroke={info.color + '8c'} strokeWidth={0.25} dash={DASH_TRACK} listening={false} perfectDrawEnabled={false} />
-          {under(lob, selected ? 1.4 : 1.1)}
-          <Arrow {...common} points={lob} strokeWidth={selected ? 1.4 : 1.1} pointerLength={3} pointerWidth={3.2} />
+          {(() => {
+            // Under 100 fps the lane goes dotted: it might bounce there (Goldy).
+            const cut = flight?.slowAt == null ? lob.length : Math.max(4, (Math.round(flight.slowAt * (lob.length / 2 - 1)) + 1) * 2);
+            const fast = lob.slice(0, cut), slow = lob.slice(Math.max(0, cut - 2));
+            const sw = selected ? 1.4 : 1.1;
+            return slow.length > 2 && cut < lob.length ? (
+              <>
+                {under(fast, sw)}
+                <Line {...common} points={fast} strokeWidth={sw} />
+                <Arrow {...common} points={slow} strokeWidth={sw * 0.8} dash={[0.01, sw * 1.6]} dashEnabled pointerLength={3} pointerWidth={3.2} />
+              </>
+            ) : (
+              <>
+                {under(lob, sw)}
+                <Arrow {...common} points={lob} strokeWidth={sw} pointerLength={3} pointerWidth={3.2} />
+              </>
+            );
+          })()}
         </>
       ) : m.layer === 'breakout' ? (
         <>
