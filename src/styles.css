@@ -1646,3 +1646,27 @@ html .st-actions .btn { white-space: nowrap; }
 .st-chip b { margin-left: 4px; }
 html.phone .st-thumb img { width: 96px; height: 54px; }
 html.phone .st-row { max-width: 62vw; }
+
+/* Bunker card (list item A4): tap a bunker in Plan or Review. */
+.bunker-card {
+  position: absolute; right: 10px; top: 10px; z-index: 40;
+  width: min(380px, calc(100% - 20px)); max-height: 70%; overflow: auto;
+  background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius, 12px);
+  padding: 10px 12px; box-shadow: 0 8px 24px #0004; font-size: 14px;
+}
+.bc-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.bc-head b { font-size: 16px; }
+.bc-nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 8px; }
+.bc-num { display: grid; text-align: center; gap: 2px; }
+.bc-num b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.bc-num span { font-size: 10.5px; line-height: 1.15; color: var(--muted); }
+.bc-tabs { display: flex; gap: 4px; margin-bottom: 4px; }
+.bc-tab { flex: 1; padding: 5px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: inherit; font-size: 13px; }
+.bc-tab.on { background: var(--panel-2, #0002); color: var(--text); font-weight: 600; }
+.bc-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.bc-table th { font-size: 11px; color: var(--muted); font-weight: 600; text-align: right; padding: 3px 4px; }
+.bc-table td { text-align: right; padding: 4px; border-top: 1px solid var(--line); }
+.bc-table th:first-child, .bc-table td:first-child { text-align: left; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bc-note { margin: 6px 0 0; line-height: 1.3; }
+/* Phones: a bottom sheet over the zoom bar, so the field above stays in view. */
+html.phone .bunker-card { top: auto; bottom: calc(var(--safe-bottom) + 8px); left: 8px; right: 8px; width: auto; max-height: 58%; }

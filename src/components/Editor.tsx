@@ -18,6 +18,7 @@ import SunPanel, { sunOf } from './SunPanel';
 import DimSwitch from './DimSwitch';
 import WalkColumn, { WALK_ICON, laneItems } from './WalkColumn';
 import FloatCard from './FloatCard';
+import BunkerCard from './BunkerCard';
 import { drawSlide } from '../slides/draw';
 import { slideHeading, slideKeys } from '../slides/info';
 import { addSlide } from '../slides/store';
@@ -91,6 +92,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   // Play asked for from Make or Plan: starts once the 3D walk is open.
   const [wantPlay, setWantPlay] = useState(false);
   const [selected, setSelected] = useState<Selection>(null);
+  /** Plan and Review: the bunker whose card is open (tap a bunker). */
+  const [cardId, setCardId] = useState<string | null>(null);
   const [mode, setMode] = useState<'edit' | 'zone' | 'mark'>('edit');
   const [zoneKind, setZoneKind] = useState<'zone' | 'dead'>('zone');
   const [sight, setSight] = useState<{ x: number; y: number } | null>(null);
@@ -702,15 +705,25 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             layout={layout}
             library={library}
             settings={settings}
-            selected={selected}
+            selected={cardId && !naming ? { kind: 'bunker', id: cardId } : selected}
             mode={mode}
             zoneKind={zoneKind}
             sight={sight}
-            tapBunkers={!review && naming}
+            tapBunkers={(!review && naming) || mode === 'edit'}
             zonesEditable={!review && !naming}
             sun={settings.sunShadows2d ? sunOf(settings.sun) : null}
             onSightMove={(x, y) => setSight({ x, y })}
-            onSelect={(sel) => setSelected(review || (sel && sel.kind !== 'mark' && sel.kind !== 'zone' && !(naming && sel.kind === 'bunker')) ? null : sel)}
+            onSelect={(sel) => {
+              // Tapping a bunker (not naming) opens its card; ✕ or tapping anything else closes it.
+              // (A touch fires both tap and click, so a second tap on the same bunker must not toggle it shut.)
+              if (sel?.kind === 'bunker' && !naming) {
+                setSelected(null);
+                setCardId(sel.id);
+                return;
+              }
+              setCardId(null);
+              setSelected(review || (sel && sel.kind !== 'mark' && sel.kind !== 'zone' && !(naming && sel.kind === 'bunker')) ? null : sel);
+            }}
             onZoneMove={onZoneMove}
             onZoneDrawn={(points) => setPrompt({ kind: 'zoneName', points })}
             markLayer={markLayer}
@@ -718,6 +731,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onDoubleTapEmpty={(x, y) => setView3d({ x, y })}
             onMarkMove={onMarkMove}
           />}
+
+          {inWalk && cardId && !naming && <BunkerCard layout={layout} library={library} bunkerId={cardId} onClose={() => setCardId(null)} />}
 
           {inWalk && (
             <WalkColumn
