@@ -6,7 +6,8 @@ import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { look } from './look';
 import type { BunkerType, Layout, Mark, MarkLayer, Orientation, PlacedBunker, SunSpot, Zone } from './types';
 import { layerInfo, markHeights } from './marks';
-import { CONE_EDGE, CONE_MID, SLOW_NOTE, heatMap, shooters, slowText, type LaneLook } from './laneLook';
+import { CONE_EDGE, CONE_MID, SLOW_NOTE, WIND_COLOR, heatMap, shooters, slowText, type LaneLook } from './laneLook';
+import { laneAz, windLane, windNote } from '../weather/windLane';
 import { laneFlight, slowAt, type LaneFlight } from '../physics/lanes';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
 import { canFlipOver, NXL_BLUE, NXL_RED, palette, sideProfile, standsOnSide, trianglePts, typeById } from './library';
@@ -875,6 +876,23 @@ function markObject(m: Mark, lane: LaneLook): THREE.Group {
       note.position.set(b.x, 0.09, b.z + 2.4);
       g.add(note);
     }
+    // Match weather on: where the paint really goes in that wind (blue), from the same aim.
+    const windy = lane.wind ? windLane(Math.hypot(b.x - a.x, b.z - a.z), a.y, b.y, laneAz(a.x, a.z, b.x, b.z), lane.wind) : null;
+    if (windy) {
+      const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+      const rx = -(b.z - a.z) / len, rz = (b.x - a.x) / len;
+      const blown = windy.map((q) => at(q.f, q.y).add(new THREE.Vector3(rx * q.side, 0, rz * q.side)));
+      const windMat = new THREE.MeshBasicMaterial({ color: WIND_COLOR, transparent: true, opacity: 0.95, depthWrite: false });
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(blown, false, 'centripetal'), 64, 0.16, 8, false), windMat));
+      const end = blown[blown.length - 1];
+      const spot = new THREE.Mesh(new THREE.RingGeometry(0.6, 1.0, 24), new THREE.MeshBasicMaterial({ color: WIND_COLOR, side: THREE.DoubleSide, depthWrite: false }));
+      spot.rotation.x = -Math.PI / 2;
+      spot.position.set(end.x, 0.09, end.z);
+      g.add(spot);
+      const note = textPlane(windNote(windy[windy.length - 1].side), WIND_COLOR, 1.3);
+      note.position.set(end.x, 0.09, end.z - 2.4);
+      g.add(note);
+    }
   } else if (m.layer === 'lane' && pts.length === 2) {
     // Out of reach for 290 fps paint: a straight dashed line only.
     path = polyCurve(pts);
@@ -1479,7 +1497,7 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
   };
 
   let overlays: THREE.Group | null = null;
-  const setOverlays = (zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, show = { zones: true, dead: true }, lane: LaneLook = { cones: false, heat: false, bounce: 100 }) => {
+  const setOverlays = (zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, show = { zones: true, dead: true }, lane: LaneLook = { cones: false, heat: false, bounce: 100, wind: null }) => {
     if (overlays) {
       scene.remove(overlays);
       disposeTree(overlays);

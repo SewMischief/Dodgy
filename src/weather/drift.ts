@@ -7,14 +7,8 @@ import { windFor } from './field.ts';
 export const DRIFT_DISTANCES = [50, 100, 150] as const;
 const FPS = 290, HEIGHT = 5, TARGET = 3.5;
 
-export interface MatchAir {
-  tempF: number;
-  rh: number; // 0-1
-  elevFt: number;
-  windMph: number;
-  /** Where the wind comes from, compass bearing. */
-  windFrom: number;
-}
+export type { SiteAir as MatchAir } from '../lib/types';
+import type { SiteAir as MatchAir } from '../lib/types';
 
 export interface Drift {
   dist: number;

@@ -2275,12 +2275,12 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     const marks = build ? [] : [...(layout.marks ?? [])];
     if (draft && draft.points.length >= 4) marks.push({ id: 'draft', layer: draft.layer, points: draft.points });
     const show = draft ? { ...shown, [draft.layer]: true } : shown;
-    w.setOverlays(layout.zones, marks, show, build ? { zones: false, dead: false } : { zones: shows(settings, 'zones'), dead: shows(settings, 'dead') }, laneLook(settings));
+    w.setOverlays(layout.zones, marks, show, build ? { zones: false, dead: false } : { zones: shows(settings, 'zones'), dead: shows(settings, 'dead') }, laneLook(settings, layout.site));
     w.setNames(!build && shows(settings, 'names'));
     shadowDirtyRef.current = true;
     draftRef.current = draft ? { layer: draft.layer } : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layout.zones, layout.marks, shown, draft, settings.show, settings.lanes, build]);
+  }, [layout.zones, layout.marks, shown, draft, settings.show, settings.lanes, build, layout.site]);
 
   const toggleLayer = (id: MarkLayer) => {
     const next = { ...shown, [id]: !shown[id] };
