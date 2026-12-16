@@ -41,6 +41,11 @@ import { climb, groundDistance, nextStop, pitchFor, TILT_ABOVE } from '../lib/he
 import MiniFrame, { miniOn as miniStartsOn, setMiniOn as keepMiniOn } from './MiniFrame';
 import ArrangeControls, { loadSpots, saveSpots, type ControlSpots } from '../sandbox/ArrangeControls';
 import { targetKit } from '../sandbox/target3d';
+import SightPanel from './SightPanel';
+import { freeColor, loadWatchers, saveWatchers, MAX_WATCHERS, type Watcher } from '../lib/sight';
+import { makeSight3d, type Sight3d } from '../lib/sight3d';
+import { paintSight } from '../lib/sightPaint';
+import { placedHeight, placedOutline } from '../lib/library';
 
 interface Props {
   layout: Layout;
@@ -267,6 +272,48 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   const [routeId, setRouteId] = useState<string | null>(null);
   const [targets, setTargets] = useState<Target[]>(() => (sandbox ? loadTargets(layout.id) : []));
   const [targetH, setTargetH] = useState(() => loadTargetHeight(layout.id));
+  // Watchers (sight cones): up to five people on the field whose flashlight shows what they can see.
+  const [watchers, setWatchersState] = useState<Watcher[]>(() => loadWatchers(layout.id));
+  const [sightOpen, setSightOpen] = useState(false);
+  const [dusk, setDuskState] = useState(() => localStorage.getItem('dodgy:watchers:dusk') !== '0');
+  const sightRef = useRef<Sight3d | null>(null);
+  const watchList = watchers.map((w) => ({ ...w, eye: eyeFor(settings.personHeight, w.pose) }));
+  const watchRef = useRef(watchList);
+  watchRef.current = watchList;
+  const duskRef = useRef(dusk);
+  duskRef.current = dusk;
+  const setWatchers = (list: Watcher[]) => {
+    saveWatchers(layout.id, list);
+    setWatchersState(list);
+  };
+  const setDusk = (on: boolean) => {
+    localStorage.setItem('dodgy:watchers:dusk', on ? '1' : '0');
+    setDuskState(on);
+  };
+  /** Where you stand and which way you look, in field feet and degrees. */
+  const mySpot = () => {
+    const s = state.current;
+    return { x: Math.round((s.pos.x + FIELD_LENGTH / 2) * 10) / 10, y: Math.round((s.pos.z + FIELD_WIDTH / 2) * 10) / 10, dir: Math.round((Math.atan2(-Math.cos(s.yaw), -Math.sin(s.yaw)) * 180) / Math.PI) };
+  };
+  const addWatcher = () => {
+    if (watchers.length >= MAX_WATCHERS) return;
+    setWatchers([...watchers, { id: newId(), ...mySpot(), width: 90, pose: 'standing', on: true, color: freeColor(watchers) }]);
+  };
+  // What they see, painted once per change and shared by the 3D field and the minimap.
+  const sightPic = useRef<HTMLCanvasElement | null>(null);
+  const repaintSight = () => {
+    const pic = (sightPic.current ??= document.createElement('canvas'));
+    const blockers = bunkersRef.current.flatMap((b) => {
+      const t = typeById(library, b.typeId);
+      return t ? [{ outline: placedOutline(b, t), height: placedHeight(t, b.orientation) }] : [];
+    });
+    paintSight(pic, watchRef.current, blockers);
+    sightRef.current?.set(watchRef.current, { dusk: duskRef.current }, pic);
+    shadowDirtyRef.current = true;
+    dirtyRef.current = true;
+  };
+  const watchKey = JSON.stringify(watchList) + dusk;
+  useEffect(repaintSight, [watchKey, layout.bunkers]);
   const clockRef = useRef<HTMLDivElement>(null);
   // Opponents (A3): a round against computer players, switched on in the Play card.
   const [opp, setOpp] = useState<OppRound>({ phase: 'off', count: 3, left: 0, note: '' });
@@ -835,8 +882,13 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     // camera-controls follow camera (smooth style only; null until it loads).
     let smoothCam: import('../sandbox/smoothCam').SmoothCam | null = null;
     world.setShadows(look.shadows || settings.shadows || !!settings.sun, renderer);
+    const sight = makeSight3d(world.scene, renderer);
+    sightRef.current = sight;
+    repaintSight();
     shadowFn.current = (on) => {
       world.setShadows(on, renderer);
+      // Lit flashlights need the shadow maps even with the sun's shadows off.
+      sight.keepShadows(on);
       shadowDirtyRef.current = true;
     };
     sceneRef.current = world.scene;
@@ -2066,6 +2118,26 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     base.height = mini.height;
     const bctx = base.getContext('2d')!;
     let baseKey = '';
+    /** Watchers on the minimap: what they see (the shared picture), then their spots with a tick where they look. */
+    const drawWatchers = () => {
+      const wl = watchRef.current;
+      if (!wl.length) return;
+      if (sightPic.current && wl.some((w) => w.on)) mctx.drawImage(sightPic.current, 0, 0, MW, MH);
+      for (const w of wl) {
+        const a = (w.dir * Math.PI) / 180;
+        mctx.lineWidth = 1.6;
+        mctx.strokeStyle = '#fff';
+        mctx.beginPath();
+        mctx.moveTo(w.x * k, w.y * k);
+        mctx.lineTo((w.x + Math.cos(a) * 9) * k, (w.y + Math.sin(a) * 9) * k);
+        mctx.stroke();
+        mctx.beginPath();
+        mctx.arc(w.x * k, w.y * k, 3.6, 0, Math.PI * 2);
+        mctx.fillStyle = w.color;
+        mctx.fill();
+        mctx.stroke();
+      }
+    };
     const drawMini = () => {
       const key = look.field2d + palette.body;
       if (key !== baseKey) {
@@ -2108,6 +2180,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       mctx.setTransform(1, 0, 0, 1, 0, 0);
       mctx.drawImage(base, 0, 0);
       mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawWatchers();
       const s = state.current;
       const PP = play.current;
       if (PP.on && PP.lanes && lanesReady) {
@@ -2255,6 +2328,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       ballMat.dispose();
       play.current.on = false;
       sceneRef.current = null;
+      sight.dispose();
+      sightRef.current = null;
       world.dispose();
       renderer.dispose();
       // Hand the graphics memory back right away (Safari only allows a few 3D views at once).
@@ -2526,6 +2601,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
                   shadowFn.current(on);
                 },
               },
+              { key: 'watchers', label: 'Watchers', icon: WALK_ICON.watchers, on: sightOpen || watchers.some((w) => w.on), onClick: () => setSightOpen(!sightOpen) },
               { key: 'minimap', label: 'Minimap', icon: WALK_ICON.minimap, on: miniOn, onClick: toggleMini },
               { key: 'picture', label: 'Picture', icon: WALK_ICON.picture, onClick: () => void takePicture() }
   ];
@@ -2701,6 +2777,17 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       <MiniFrame hidden={!miniOn} pos={playing ? spots.minimap : undefined}>
         <canvas ref={miniRef} />
       </MiniFrame>
+      {sightOpen && !playing && (
+        <SightPanel
+          list={watchers}
+          dusk={dusk}
+          onAdd={addWatcher}
+          onChange={(id, patch) => setWatchers(watchers.map((w) => (w.id === id ? { ...w, ...patch } : w)))}
+          onMoveHere={(id) => setWatchers(watchers.map((w) => (w.id === id ? { ...w, ...mySpot() } : w)))}
+          onRemove={(id) => setWatchers(watchers.filter((w) => w.id !== id))}
+          onDusk={setDusk}
+        />
+      )}
       {sunOpen && <SunPanel spot={settings.sun} onChange={(sun) => onSettings({ sun })} onClose={() => setSunOpen(false)} />}
       {review && !playing && <PlayerMenu
         style={settings.playerMenu ?? 'bubble'}

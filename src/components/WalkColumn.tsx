@@ -50,6 +50,7 @@ export const WALK_ICON = {
   minimap: svg(<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M12 5v14" /><path d="M7 14l2-4 2 4z" /></>),
   picture: svg(<><path d="M4 7h3l2-3h6l2 3h3v13H4z" /><circle cx="12" cy="13" r="4" /></>),
   sight: svg(<><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>),
+  watchers: svg(<><circle cx="5" cy="12" r="2.5" /><path d="M8 10.6L21 5v14L8 13.4" /></>),
   done: svg(<path d="M5 12l5 5 9-10" />),
   options: svg(<><path d="M4 6h16M4 12h16M4 18h16" /><circle cx="9" cy="6" r="2" fill="currentColor" /><circle cx="15" cy="12" r="2" fill="currentColor" /><circle cx="8" cy="18" r="2" fill="currentColor" /></>),
 };

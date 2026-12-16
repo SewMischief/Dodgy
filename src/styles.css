@@ -1634,3 +1634,11 @@ html.phone .start-door-icon svg { width: 26px; height: 26px; }
 html.phone .start-fields { min-height: 220px; }
 html.phone .start-fields b { font-size: 32px; }
 html.phone .start-fields-pic { width: 160px; height: 128px; }
+
+/* Watchers card (sight cones in the 3D walk) */
+.sight-panel { width: 340px; }
+.sight-row { display: grid; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid var(--line, #0000001a); }
+.sight-dot { width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center; font: 800 13px var(--font, system-ui); color: #111; flex: none; box-shadow: inset 0 0 0 2px #ffffffaa; }
+.sight-row .pc-ib svg { width: 20px; height: 20px; }
+.sight-row .pc-s { padding: 0 8px; }
+.sight-panel .pc-go { flex: 1; padding: 0 10px; }
