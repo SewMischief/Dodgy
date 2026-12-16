@@ -84,6 +84,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [asking, setAsking] = useState(false);
   // Plan: naming bunkers (bunker names are a layer, like lanes and breakouts).
   const [naming, setNaming] = useState(false);
+  // Play asked for from Make or Plan: starts once the 3D walk is open.
+  const [wantPlay, setWantPlay] = useState(false);
   const [selected, setSelected] = useState<Selection>(null);
   const [mode, setMode] = useState<'edit' | 'zone' | 'mark'>('edit');
   const [zoneKind, setZoneKind] = useState<'zone' | 'dead'>('zone');
@@ -444,6 +446,12 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const fieldMake = !inWalk;
   /** The Field's Make, Walk, and Plan (the right chip). Walking out of Make stays in 3D (Goldy: never leave 3D). */
   const fieldMode: SandboxMode = !inWalk ? 'make' : review ? 'walk' : 'plan';
+  // Play (Goldy, Dec 15): the last of Make, Walk, Plan, Play. From Make or Plan it goes to Walk in 3D, then plays.
+  const askPlay = () => {
+    setWantPlay(true);
+    if (inWalk && !view3d) setView3d({ x: 12, y: 60 });
+    goFieldMode('walk');
+  };
   const goFieldMode = (m: SandboxMode) => {
     if (m === 'make') {
       if (inWalk) goSection(false);
@@ -610,7 +618,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           <PageTools page="sandbox" noTheme />
           <FieldChip id={layout.id} name={layout.name} list={sandbox} onRename={() => setPrompt({ kind: 'rename' })} />
           {!(view3d || fieldMake) && (
-            <ModeChip mode={fieldMode} onMode={goFieldMode} onMore={() => setMenu('more')}>
+            <ModeChip mode={fieldMode} onMode={goFieldMode} onPlay={askPlay} onMore={() => setMenu('more')}>
               {!review && (
                 <>
                   <button className="btn icon" onClick={undo} disabled={past.length === 0} aria-label="Undo">↶</button>
@@ -1118,7 +1126,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             start={view3d ?? { x: 12, y: 60 }}
             edit={fieldEdit}
             grab={sandbox && inWalk ? { onChange: onBunkerChange } : undefined}
-            fieldBar={sandbox ? { mode: fieldMode, onMode: goFieldMode, onMore: () => setMenu('more') } : undefined}
+            fieldBar={sandbox ? { mode: fieldMode, onMode: goFieldMode, onMore: () => setMenu('more'), play: { want: wantPlay, ask: askPlay, done: () => setWantPlay(false) } } : undefined}
             // An event layout's Build keeps its own top bar (Back, Undo, set count, Save & plan); 3D sits under it.
             top={!sandbox && fieldMake ? topBottom : undefined}
             settings={settings}
