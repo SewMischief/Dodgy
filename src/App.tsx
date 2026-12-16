@@ -9,13 +9,14 @@ import { runStartup } from './lib/startup';
 import { STARTUP_STEPS } from './lib/startupSteps';
 import { holdUpdates } from './lib/update';
 import Home, { type Section } from './components/Home';
+import StartScreen from './components/StartScreen';
 import { GoHomeContext } from './components/HomeButton';
 import SideRail, { type RailKey } from './components/SideRail';
 import ModeTabs from './shell/ModeTabs';
-import { modeTabs, placeOf, startMode, tabOf, type Mode, type Screen } from './shell/modes';
+import { modeTabs, placeOf, tabOf, type Mode, type Screen } from './shell/modes';
 import { loadPlace, openAt, reopened, savePlace } from './shell/place';
 import { loadOutdoor, useOutdoor } from './track/outdoor';
-import { DEFAULT_SHORTCUTS, listEvents, liveEvent } from './events/store';
+import { DEFAULT_SHORTCUTS, liveEvent } from './events/store';
 import type { DodgyEvent } from './events/types';
 
 // Read before the app saves its first screen: where it was, and whether this is a reload or a fresh start.
@@ -42,7 +43,8 @@ export default function App() {
   const [library, setLibrary] = useState<BunkerType[] | null>(null);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [live, setLive] = useState<DodgyEvent | null>(null);
-  const [screen, setScreen] = useState<Screen>({ name: 'home' });
+  // A fresh start opens on Home (Dec 15), unless a reload or a live event's own start setting says otherwise.
+  const [screen, setScreen] = useState<Screen>({ name: 'start' });
   /** The page last open in each mode, so switching modes comes back to it. */
   const lastIn = useRef<Partial<Record<Mode, Screen>>>({});
   /** Startup steps that didn't finish this launch (they try again next launch). */
@@ -87,8 +89,6 @@ export default function App() {
         else if (to === 'walk3d' && main) setScreen({ name: 'editor', id: main, walk: true, review: true, live: true });
         else if (to === 'schedule') setScreen({ name: 'track', start: { name: 'stats', tab: 'schedule', tourId: live.tournamentId }, title: 'Stats' });
       }
-      // A fresh start with nothing Live: Setting up opens Prep (Home), and Closed or no event opens Review.
-      else if (startMode(await listEvents().catch(() => [])) === 'review') setScreen(modeTabs('review', null)[0].screen);
     })();
   }, []);
 
@@ -158,11 +158,12 @@ export default function App() {
   const place = placeOf(screen, !!live);
   const mode = place === 'prep' || place === 'live' || place === 'review' ? place : null;
   // Home button (pages that still have one): straight home.
-  const goHome = () => setScreen({ name: 'home' });
+  const goHome = () => setScreen({ name: 'start' });
   return (
     <ThemeContext.Provider value={theme}>
       <GoHomeContext.Provider value={goHome}>
-        <div className="app-shell">
+        {/* Home wears its own Lodge-by-day colors, menu included (Goldy's pick Q, Dec 15). */}
+        <div className="app-shell" data-home={place === 'start' ? 'lodge-day' : undefined}>
           <SideRail current={place} onGo={goRail} />
           <div className="app-main">
             {mode && <ModeTabs mode={mode} tabs={modeTabs(mode, live)} on={tabOf(screen, !!live)} onGo={(t) => goTab(t.screen)} />}
@@ -183,7 +184,8 @@ export default function App() {
 
   /** A side bar place: a mode reopens the page you last had in it, or its first page. */
   function goRail(k: RailKey) {
-    if (k === 'rules') setScreen({ name: 'rules' });
+    if (k === 'start') setScreen({ name: 'start' });
+    else if (k === 'rules') setScreen({ name: 'rules' });
     else if (k === 'profile') setScreen({ name: 'profile' });
     else if (k === 'sandbox') setScreen({ name: 'sandbox', open: 'last' });
     else if (k === 'library') setScreen({ name: 'libhome' });
@@ -207,6 +209,17 @@ export default function App() {
 
   function page() {
 
+  if (screen.name === 'start') {
+    return (
+      <StartScreen
+        onPlan={(id) => setScreen({ name: 'editor', id, walk: true })}
+        onScout={() => goRail('live')}
+        onReview={() => goRail('review')}
+        onEvents={() => setScreen({ name: 'home' })}
+        onFields={() => setScreen({ name: 'sandbox', open: 'shelf' })}
+      />
+    );
+  }
   if (screen.name === 'editor') {
     return (
       <Editor

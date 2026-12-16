@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import FloatCard from './FloatCard';
 import { ThemePop } from './PageTools';
@@ -6,7 +6,7 @@ import { ThemePop } from './PageTools';
 /**
  * The side bar (Clear layout, Goldy Dec 11): every section in one fixed column on the left of every page,
  * so things are always in the same place. On phones the same bar sits along the bottom with the
- * five main sections and a More menu. Plain icons and words; nothing animates.
+ * same four places and a More menu. Plain icons and words; nothing animates.
  */
 import type { Place } from '../shell/modes';
 
@@ -19,10 +19,10 @@ const ic = (d: ReactNode) => (
     {d}
   </svg>
 );
-const ICON: Record<RailKey | 'more' | 'theme' | 'fold' | 'pin', ReactNode> = {
-  prep: ic(<><rect x="4" y="4" width="16" height="17" rx="2" /><path d="M9 4V2.5h6V4M8 11l2.5 2.5L16 8M8 17h8" /></>),
-  live: ic(<><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.5" /></>),
-  review: ic(<path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />),
+/** The places the menu shows (Prep, Live, and Review open from Home). */
+type Shown = 'start' | 'sandbox' | 'library' | 'rules' | 'profile';
+const ICON: Record<Shown | 'more' | 'theme' | 'fold' | 'pin', ReactNode> = {
+  start: ic(<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />),
   library: ic(<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.5-3.5 1z" />),
   sandbox: ic(<><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" /><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" /></>),
   profile: ic(<><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4.5 4.2-7 8-7s7 2.5 8 7" /></>),
@@ -33,15 +33,17 @@ const ICON: Record<RailKey | 'more' | 'theme' | 'fold' | 'pin', ReactNode> = {
   more: ic(<><circle cx="5" cy="12" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="19" cy="12" r="1.4" /></>),
 };
 
-const MAIN: Array<[RailKey, string]> = [
-  ['prep', 'Prep'],
-  ['live', 'Live'],
-  ['review', 'Review'],
-  ['library', 'Library'],
+/**
+ * The menu of four (Goldy's pick "H", Dec 15): Home, Fields, Library, and Rules, the same on iPad and iPhone.
+ * Prep, Live, and Review open from Home (Plan, Scout, Review, and Change event), and light Home while open.
+ */
+const MAIN: Array<[Shown, string]> = [
+  ['start', 'Home'],
   ['sandbox', 'Fields'],
+  ['library', 'Library'],
+  ['rules', 'Rules'],
 ];
-/** Phones: the three modes along the bottom; the rest go under More. */
-const PHONE_MAIN: RailKey[] = ['prep', 'live', 'review'];
+const UNDER_HOME: RailKey[] = ['start', 'prep', 'live', 'review'];
 
 const foldKey = () => 'dodgy:rail-folded:' + (document.documentElement.classList.contains('phone') ? 'phone' : 'wide');
 const readFolded = () => {
@@ -74,24 +76,26 @@ export default function SideRail({ current, onGo }: { current: RailKey; onGo: (k
     // Pages size their fields from their box; tell them the box changed.
     window.dispatchEvent(new Event('resize'));
   }, [folded]);
-  const item = (k: RailKey, label: string, extra = '') => (
+  // Home stays lit on the pages it opens (Prep, Live, and Review).
+  const lit = (k: RailKey) => k === current || (k === 'start' && UNDER_HOME.includes(current));
+  const item = (k: Shown, label: string, extra = '') => (
     <button
       key={k}
-      className={'rail-item' + (k === current ? ' on' : '') + (PHONE_MAIN.includes(k) ? ' rail-mode mode-' + k : '') + extra}
+      className={'rail-item' + (lit(k) ? ' on' : '') + extra}
       onClick={() => {
         setPop(null);
         onGo(k);
       }}
-      aria-current={k === current ? 'page' : undefined}
+      aria-current={lit(k) ? 'page' : undefined}
     >
       {ICON[k]}
       <span>{label}</span>
     </button>
   );
-  const moreOn = !PHONE_MAIN.includes(current);
+  const moreOn = current === 'profile';
   if (folded) {
-    const go = (k: RailKey, label: string) => (
-      <button key={k} className={'rail-item' + (k === current ? ' on' : '')} onClick={() => { setMenuOpen(false); onGo(k); }} aria-current={k === current ? 'page' : undefined}>
+    const go = (k: Shown, label: string) => (
+      <button key={k} className={'rail-item' + (lit(k) ? ' on' : '')} onClick={() => { setMenuOpen(false); onGo(k); }} aria-current={lit(k) ? 'page' : undefined}>
         {ICON[k]}
         <span>{label}</span>
       </button>
@@ -116,7 +120,6 @@ export default function SideRail({ current, onGo }: { current: RailKey; onGo: (k
         >
           <div className="menu-grid" role="menu">
             {MAIN.map(([k, label]) => go(k, label))}
-            {go('rules', 'Rules')}
             {go('profile', 'Profile')}
             <button className="rail-item" onClick={() => { setMenuOpen(false); setPop('theme'); }}>
               {ICON.theme}
@@ -138,14 +141,8 @@ export default function SideRail({ current, onGo }: { current: RailKey; onGo: (k
       <button className={'rail-logo-btn' + (current === 'profile' ? ' on' : '')} onClick={() => { setPop(null); onGo('profile'); }} aria-label="Your profile" title="Your profile">
         <img className="rail-logo" src={import.meta.env.BASE_URL + 'app-icon.svg'} alt="" width={56} height={56} />
       </button>
-      {MAIN.map(([k, label], i) => (
-        <Fragment key={k}>
-          {i === PHONE_MAIN.length && <span className="rail-sep wide-only" />}
-          {item(k, label, PHONE_MAIN.includes(k) ? '' : ' wide-only')}
-        </Fragment>
-      ))}
+      {MAIN.map(([k, label]) => item(k, label))}
       <span className="rail-gap" />
-      {item('rules', 'Rules', ' wide-only')}
       <button className={'rail-item wide-only' + (pop === 'theme' ? ' open' : '')} onClick={() => setPop(pop === 'theme' ? null : 'theme')} aria-expanded={pop === 'theme'}>
         {ICON.theme}
         <span>Theme</span>
@@ -165,8 +162,6 @@ export default function SideRail({ current, onGo }: { current: RailKey; onGo: (k
         <>
           <div className="pop-backdrop" onPointerDown={() => setPop(null)} />
           <div className="rail-more" role="menu">
-            {MAIN.filter(([k]) => !PHONE_MAIN.includes(k)).map(([k, label]) => item(k, label))}
-            {item('rules', 'Rules')}
             {item('profile', 'Profile')}
             <button className="rail-item" onClick={() => setPop('theme')}>
               {ICON.theme}
