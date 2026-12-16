@@ -16,6 +16,9 @@ import type { GameNote } from './gameNotes';
 import NoteSheet from './NoteSheet';
 import { breakoutFromPoint, breakoutTeam, isUprising, sameTeam, UPRISING } from './logic';
 import { lastChange } from './undoLabel';
+import { clockKey, clockMs, everyoneWatched, gameWatched, momentAt, ord, runClock, setClockMs, setGameWatched, shiftForInsert, slotsIn, toggleWatch, watched, type GameClock } from './watch';
+import ClockStrip from './ClockStrip';
+import { makeHold } from '../lib/hold';
 import PlayerIcon from './PlayerIcon';
 import { useTeamColors } from './useTeamColors';
 import { iconName, iconPlan, SPLITS, type Split } from './iconShape';
@@ -26,7 +29,7 @@ import { footprint, typeById } from '../lib/library';
 import { StaffSheet } from './TrackHome';
 import { makeRecognizer, parseVoice, placesFrom, voiceSupported, type VoicePlayer } from './voice';
 import type { TrackScreen } from './screen';
-import HomeButton from '../components/HomeButton';
+import { GuideLauncher } from '../components/Guide';
 
 interface Props {
   id: string;
@@ -92,11 +95,11 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const [shootOn, setShootOn] = useState(false);
   const [ending, setEnding] = useState<null | { winner: Point['winner'] }>(null);
   const [menu, setMenu] = useState(false);
+  const [guide, setGuide] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
   const [pointSheet, setPointSheet] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [staffOpen, setStaffOpen] = useState(false);
-  const [clock, setClock] = useState<{ start: number; acc: number; running: boolean } | null>(null);
   const [wrapRef, baseFit, wrapEl] = useFit();
   const [view, setView] = useState({ z: 1, px: 0, py: 0 });
   const pinch = useRef<null | { pts: Map<number, [number, number]>; d0: number; m0: [number, number]; v0: { z: number; px: number; py: number } }>(null);
@@ -201,19 +204,22 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
 
   const undo = () => {
     if (!past.length || !match) return;
-    const prev = past[past.length - 1];
+    // The game clock isn't a logged action, so undo leaves it where it is.
+    const prev = { ...past[past.length - 1], gameClock: match.gameClock };
     setPast(past.slice(0, -1));
     setFuture([match, ...future]);
     setMatch(prev);
+    matchRef.current = prev;
     void saveMatch({ ...prev, updatedAt: Date.now() });
     if (pi >= prev.points.length) setPi(prev.points.length - 1);
   };
   const redo = () => {
     if (!future.length || !match) return;
-    const nxt = future[0];
+    const nxt = { ...future[0], gameClock: match.gameClock };
     setFuture(future.slice(1));
     setPast([...past, match]);
     setMatch(nxt);
+    matchRef.current = nxt;
     void saveMatch({ ...nxt, updatedAt: Date.now() });
   };
 
@@ -221,6 +227,46 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   /** Where a note made right now lands: this point, at the beat on screen. */
   const here = () => ({ matchId: id, pointId: matchRef.current?.points[pi]?.id ?? '', phase: cur.phase, beat: cur.beat });
   const setPoint = (fn: (p: Point) => Point) => commit((m) => ({ ...m, points: m.points.map((p, i) => (i === pi ? fn(p) : p)) }));
+  /** The big game clock's time now, once it has been started (E3: moments are timed only by the game clock). */
+  const clockNow = () => (matchRef.current?.gameClock ? clockMs(matchRef.current.gameClock, Date.now()) : undefined);
+  /** The clock is saved with the game but kept out of undo: undo is for what was logged. */
+  const saveClock = (c: GameClock) => {
+    const m = matchRef.current;
+    if (!m) return;
+    const next = { ...m, gameClock: c };
+    matchRef.current = next;
+    setMatch(next);
+    void saveMatch(next);
+  };
+  /** Flicked to a time: fixed live, or rewound; the field follows to the moment going on at that time. */
+  const scrubTo = (ms: number) => {
+    saveClock(setClockMs(matchRef.current?.gameClock, ms, Date.now()));
+    const p = matchRef.current?.points[pi];
+    const at = p && momentAt(p, beatList(p), ms);
+    if (at && (at.phase !== cur.phase || at.beat !== cur.beat)) {
+      setCur(at);
+      flash(`Back to ${PHASES[at.phase]}, moment ${at.beat}`);
+    }
+  };
+  const stamp = (p: Point, key: string): Point => {
+    const t = clockNow();
+    return t === undefined ? p : { ...p, clock: { ...p.clock, [key]: t } };
+  };
+  /** Hold a player's circle: watch them from this beat on, or stop (E3). Undo takes it back. */
+  const toggleWatchFor = (who?: { team: TeamKey; player: string }) => {
+    if (!point) return;
+    const at = ord(cur.phase, cur.beat);
+    if (who && everyoneWatched(point, at)) {
+      flash('Everyone is watched now. Turn off Watch everyone in the top pill first.');
+      return;
+    }
+    const on = who ? !watched(point, who.team, who.player, at) : !everyoneWatched(point, at);
+    if (who) setPoint((p) => toggleWatch(p, who, at));
+    else commit((m) => ({ ...m, watchAll: on || undefined, points: m.points.map((p, i) => (i === pi ? toggleWatch(p, undefined, at) : p)) }));
+    const pl = who && playerOf(who.team, who.player);
+    const name = !who ? 'everyone' : pl ? `${pl.number ? '#' + pl.number + ' ' : ''}${iconName(pl.name, pl.display)}` : 'this player';
+    flash(on ? `👁 Watching ${name} from this moment` : `Stopped watching ${name} from this moment`);
+  };
   const addEvents = (evs: TrackEvent[]) => setPoint((p) => ({ ...p, events: [...p.events, ...evs] }));
   const patchEvent = (eid: string, patch: Partial<TrackEvent>) => setPoint((p) => ({ ...p, events: p.events.map((e) => (e.id === eid ? { ...e, ...patch } : e)) }));
 
@@ -568,7 +614,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       setPoint((p) => {
         const beats = [...p.beats] as Point['beats'];
         beats[ph] = 1;
-        return { ...p, beats };
+        return stamp({ ...p, beats }, clockKey(ph, 1));
       });
     }
     setCur({ phase: ph, beat: Math.max(1, mb) });
@@ -576,6 +622,20 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const nextBeat = () => {
     if (!point) return;
     const mb = maxBeat(point, cur.phase);
+    // After a rewind: the clock sits before the next moment, so a new moment is slotted in here, in time order.
+    const t = clockNow();
+    if (cur.beat < mb && slotsIn(point, cur.phase, cur.beat, t)) {
+      const nb = cur.beat + 1;
+      setPoint((p) => {
+        const beats = [...p.beats] as Point['beats'];
+        beats[cur.phase] = maxBeat(p, cur.phase) + 1;
+        const shifted = shiftForInsert(p, cur.phase, nb, t);
+        return { ...shifted, beats, events: p.events.map((e) => (e.phase === cur.phase && e.beat >= nb ? { ...e, beat: e.beat + 1 } : e)) };
+      });
+      setCur({ ...cur, beat: nb });
+      flash(`New moment slotted in at ${fmtMs(t!)}`);
+      return;
+    }
     if (cur.beat < mb) {
       setCur({ ...cur, beat: cur.beat + 1 });
       return;
@@ -584,7 +644,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     setPoint((p) => {
       const beats = [...p.beats] as Point['beats'];
       beats[cur.phase] = Math.max(beats[cur.phase], nb);
-      return { ...p, beats };
+      return stamp({ ...p, beats }, clockKey(cur.phase, nb));
     });
     setCur({ ...cur, beat: nb });
   };
@@ -600,13 +660,16 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     setPoint((p) => {
       const beats = [...p.beats] as Point['beats'];
       beats[cur.phase] = maxBeat(p, cur.phase) + 1;
-      return { ...p, beats, events: p.events.map((e) => (e.phase === cur.phase && e.beat >= cur.beat ? { ...e, beat: e.beat + 1 } : e)) };
+      const shifted = shiftForInsert(p, cur.phase, cur.beat);
+      return { ...shifted, beats, events: p.events.map((e) => (e.phase === cur.phase && e.beat >= cur.beat ? { ...e, beat: e.beat + 1 } : e)) };
     });
     flash('Empty moment added here. Later actions moved one moment on.');
   };
 
   // ---- Points ----
   const startPoint = (bA?: string, bB?: string) => {
+    // The game clock runs on its own from the first point (Goldy: "Adjustable, but still runs auto").
+    if (!matchRef.current?.gameClock) saveClock(runClock(undefined, true, Date.now()));
     setPoint((p) => {
       let events = p.events.filter((e) => !e.fromBreakout);
       let b0 = p.beats[0];
@@ -618,18 +681,21 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       };
       add('A', bA);
       add('B', bB);
-      return { ...p, started: true, breakoutA: bA, breakoutB: bB, events, beats: [b0, p.beats[1], p.beats[2]] };
+      return stamp({ ...p, started: true, breakoutA: bA, breakoutB: bB, events, beats: [b0, p.beats[1], p.beats[2]] }, clockKey(0, 1));
     });
     setCur({ phase: 0, beat: 1 });
   };
 
   const endPoint = (winner: Point['winner'], cause?: string, nextSame = true) => {
     commit((m) => {
-      const pts = m.points.map((p, i) => (i === pi ? { ...p, winner, cause, done: true } : p));
+      // The point's end is stamped once (a changed result later keeps the real end).
+      const pts = m.points.map((p, i) => (i === pi ? { ...(p.clock?.end === undefined ? stamp(p, 'end') : p), winner, cause, done: true } : p));
       let m2: Match = { ...m, points: pts };
       if (pi === m.points.length - 1) {
         const prev = pts[pi];
         const np = newPoint(m2, nextSame ? prev : undefined);
+        // Watch everyone carries into each new point until it's turned off.
+        if (m.watchAll) np.watch = [{ from: ord(0, 1) }];
         // Penalties that carry over: start short.
         const carry = (k: TeamKey) => prev.events.filter((e) => e.kind === 'penalty' && e.team === k && e.text === 'carry').reduce((n, e) => n + PENALTY_PULLED[e.level ?? 'minor'], 0);
         np.shortA = carry('A') || undefined;
@@ -781,21 +847,37 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     <aside className={'team-col ' + side}>
       <div className="team-col-name">
         <span className="team-dot" style={{ background: colors[k] }} />
-        <span>{teamOf(k)?.name ?? 'Team ' + k}</span>
+        <span className="tc-name">{teamOf(k)?.name ?? 'Team ' + k}</span>
+        <b className="tc-score">{final[k]}</b>
       </div>
       {lineup(point, k).map((pid) => {
         const st = states.get(pkey(k, pid));
+        const w = watched(point, k, pid, ord(cur.phase, cur.beat));
         return (
-          <button key={pid} className={'tchip' + (st?.alive ? '' : ' dead') + (sel === pkey(k, pid) ? ' selected' : '')} onClick={() => select(sel === pkey(k, pid) ? null : pkey(k, pid))}>
+          <HoldChip
+            key={pid}
+            className={'tchip' + (st?.alive ? '' : ' dead') + (sel === pkey(k, pid) ? ' selected' : '') + (w ? ' watched' : '')}
+            onTap={() => select(sel === pkey(k, pid) ? null : pkey(k, pid))}
+            onHold={() => toggleWatchFor({ team: k, player: pid })}
+          >
             <span className="pchip" style={{ borderColor: colors[k] }}>
               {pnum(k, pid)}
             </span>
             {!prefs.hideNames && <span className="tchip-name">{pshort(k, pid)}</span>}
-          </button>
+            {w && <span className="watch-eye" aria-label="watched">👁</span>}
+          </HoldChip>
         );
       })}
     </aside>
   );
+  // How many are watched at this beat, for the top pill.
+  const atNow = ord(cur.phase, cur.beat);
+  const watchNote = everyoneWatched(point, atNow)
+    ? 'everyone'
+    : (() => {
+        const n = (['A', 'B'] as TeamKey[]).reduce((t, k) => t + lineup(point, k).filter((pid) => watched(point, k, pid, atNow)).length, 0);
+        return n ? `watching ${n}` : '';
+      })();
   const undoLabel = lastChange(past[past.length - 1], match, pi, (e) => describe(e, pname));
   // Talk lands on this point and beat, and on the selected player if there is one.
   const talkWhere = () => ({ ...here(), who: selState ? pname(selState.team, selState.player) : undefined });
@@ -853,6 +935,15 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             Covers ▾
           </button>
         )}
+        {(() => {
+          // E3: watch this player from this moment on (the same as holding their circle).
+          const on = watched(point, selState.team, selState.player, ord(cur.phase, cur.beat));
+          return (
+            <button className={'btn sel-watch' + (on ? ' on' : '')} onClick={() => toggleWatchFor({ team: selState.team, player: selState.player })}>
+              👁 {on ? 'Watching' : 'Watch'}
+            </button>
+          );
+        })()}
         <HoldToTalk where={talkWhere} onSaved={talkSaved} onError={flash} label="Voice note" />
         <button className="btn" onClick={() => setPop({ kind: 'more', key: pkey(selState.team, selState.player) })}>
           More…
@@ -873,17 +964,25 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
         </p>
       )}
       <header className="topbar match-top">
-        <HomeButton />
+        {/* One menu button holds the guide and the match menu (Goldy, Dec 15, T2), so the clock gets the width. */}
+        <button className="btn match-menu-btn" onClick={() => setMenu(true)} aria-label="Match menu">☰</button>
         <button className="btn" onClick={onBack} aria-label="Back">‹</button>
-        <div className="scoreboard">
-          <span className="team-dot" style={{ background: colors.A }} />
-          <b>{tA?.name ?? 'Team A'}</b>
-          <span className="score">
+        {/* The big game clock lives in the header (Goldy, Dec 15, Time-F); each score sits with its team over its roster. */}
+        <ClockStrip clock={match.gameClock} onSet={scrubTo} onRun={(run) => saveClock(runClock(match.gameClock, run, Date.now()))} />
+        {point.started && (
+          <button className="where-pill" onClick={() => setPointSheet(true)}>
+            <span className="wp-long">Point </span>
+            <span className="wp-short">P</span>
+            {pi + 1} · {PHASES[cur.phase]} · moment {cur.beat}
+            {point.done ? ' · done' : ''}
+            {watchNote && <span className="watch-note"> · 👁 {watchNote}</span>} ▾
+          </button>
+        )}
+        {!point.started && (
+          <span className="score head-score" aria-label={`${tA?.name ?? 'Team A'} ${final.A}, ${tB?.name ?? 'Team B'} ${final.B}`}>
             {final.A} – {final.B}
           </span>
-          <b>{tB?.name ?? 'Team B'}</b>
-          <span className="team-dot" style={{ background: colors.B }} />
-        </div>
+        )}
         {!point.started && (
           <>
             <select className="point-select" value={pi} onChange={(e) => setPi(Number(e.target.value))} aria-label="Point">
@@ -896,13 +995,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             <button className="btn icon" onClick={undo} disabled={!past.length} aria-label="Undo">↶</button>
           </>
         )}
-        {clock && (
-          <button className="btn clock" onClick={() => setClock(clock.running ? { ...clock, acc: clock.acc + Date.now() - clock.start, running: false } : { ...clock, start: Date.now(), running: true })}>
-            {clock.running ? '❚❚' : '▶'} <ClockText clock={clock} />
-          </button>
-        )}
         <HoldToTalk where={talkWhere} onSaved={talkSaved} onError={flash} />
-        <button className="btn" onClick={() => setMenu(true)} aria-label="Match menu">⋯</button>
         <PageTools page="match" />
       </header>
 
@@ -930,6 +1023,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
                 pshort={prefs.hideNames ? undefined : pshort}
                 ink={iconInk}
                 sideA={point.sideA}
+                isWatched={(k, pid) => watched(point, k, pid, ord(cur.phase, cur.beat))}
               />
               {ink.map((p, i) => (
                 <Line key={i} points={p} stroke="#ffffffb0" strokeWidth={0.5} lineCap="round" lineJoin="round" />
@@ -938,12 +1032,6 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             </FieldView>
           </div>
 
-          {point.started && (
-            <button className="where-pill" onClick={() => setPointSheet(true)}>
-              Point {pi + 1} · {PHASES[cur.phase]} · moment {cur.beat}
-              {point.done ? ' · done' : ''} ▾
-            </button>
-          )}
           {point.started && !point.done && bar}
           {view.z !== 1 && (
             <button className="btn fit-btn" onClick={() => setView({ z: 1, px: 0, py: 0 })}>
@@ -1019,6 +1107,12 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
                 {name}
               </button>
             ))}
+          </div>
+          <div className="ps-row">
+            <button className={'btn watch-all' + (everyoneWatched(point, atNow) ? ' on' : '')} onClick={() => toggleWatchFor()}>
+              👁 Watch everyone{everyoneWatched(point, atNow) ? ': on' : ''}
+            </button>
+            <span className="muted small">Only watched time counts in percents. Stays on for new points until you turn it off. Hold a player's circle, or tap Watch on their bar, to watch just them.</span>
           </div>
           <div className="ps-row">
             <button className="btn" onClick={prevBeat}>◀ Back a moment</button>
@@ -1209,6 +1303,15 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       {menu && (
         <Sheet title="Match" onClose={() => setMenu(false)}>
           <div className="menu-list">
+            <button
+              className="btn"
+              onClick={() => {
+                setMenu(false);
+                setGuide(true);
+              }}
+            >
+              ❓ Help and how-to
+            </button>
             {match.endedAt ? (
               <button className="btn" onClick={() => commit((m) => ({ ...m, endedAt: undefined }))}>↩ Reopen this game (it was marked over)</button>
             ) : (
@@ -1226,9 +1329,16 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
               </span>
             </div>
             <div className="menu-row">
-              <span>Game clock (optional)</span>
-              <button className="btn" onClick={() => setClock(clock ? null : { start: Date.now(), acc: 0, running: true })}>
-                {clock ? 'Hide clock' : 'Show clock'}
+              <span>👁 Whole game watched (only if you tracked every point fully)</span>
+              <button
+                className={'btn watch-game' + (gameWatched(match) ? ' on' : '')}
+                onClick={() => {
+                  const on = !gameWatched(match);
+                  commit((m) => setGameWatched(m, on));
+                  flash(on ? '👁 Every point of this game marked watched' : 'Whole-game watch taken off');
+                }}
+              >
+                {gameWatched(match) ? 'On: tap to take off' : 'Mark it'}
               </button>
             </div>
             <div className="menu-row">
@@ -1254,6 +1364,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
                 key={point.id}
                 video={match.video}
                 stream={point.stream}
+                streamEnd={point.streamEnd}
+                onStreamEnd={(streamEnd) => streamEnd !== point.streamEnd && setPoint((p) => ({ ...p, streamEnd }))}
                 onVideo={(video) => video !== match.video && commit((m) => ({ ...m, video }))}
                 onStream={(stream) => stream !== point.stream && setPoint((p) => ({ ...p, stream }))}
               />
@@ -1305,23 +1417,13 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       )}
       {noteOpen && <NoteSheet where={here()} onSaved={() => flash('📝 Saved')} onClose={() => setNoteOpen(false)} />}
       {staffOpen && <StaffSheet prefs={prefs} onPrefs={onPrefs} onClose={() => setStaffOpen(false)} />}
+      <GuideLauncher open={guide} onClose={() => setGuide(false)} />
       <Toast text={toast} />
     </div>
   );
 }
 
-/** The running game clock. Only this little label ticks, not the whole tracking screen. */
-function ClockText({ clock }: { clock: { start: number; acc: number; running: boolean } }) {
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    if (!clock.running) return;
-    const h = window.setInterval(() => setTick((n) => n + 1), 500);
-    return () => window.clearInterval(h);
-  }, [clock.running]);
-  return <>{fmtClock(clock.acc + (clock.running ? Date.now() - clock.start : 0))}</>;
-}
-
-function fmtClock(ms: number) {
+function fmtMs(ms: number) {
   const s = Math.floor(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
@@ -1358,8 +1460,11 @@ function Players({
   pshort,
   ink,
   sideA,
+  isWatched,
 }: {
   sideA: Side;
+  /** E3: a yellow ring on players being watched at this beat. */
+  isWatched: (k: TeamKey, id: string) => boolean;
   states: Map<string, PlayerState>;
   before: Map<string, PlayerState>;
   beatEvents: TrackEvent[];
@@ -1419,6 +1524,7 @@ function Players({
                 <Circle radius={iconR * 1.35} stroke="#06b6d4" strokeWidth={iconR * 0.3} listening={false} />
               </>
             )}
+            {isWatched(s.team, s.player) && <Circle radius={iconR * 1.2} stroke="#facc15" strokeWidth={iconR * 0.28} listening={false} />}
             <PlayerIcon r={iconR} plan={plan} fill={s.alive ? colors[s.team] : '#777777'} ink={s.alive ? ink[s.team] : '#111111'} number={pnum(s.team, s.player)} name={pshort?.(s.team, s.player)} />
             {!s.alive && (
               <>
@@ -1761,6 +1867,41 @@ function ShootButton({ onChange, ms = 250 }: { onChange: (on: boolean) => void; 
  * A button that fires only after a short hold, so a thumb resting on it while holding the iPad does nothing.
  * Enter or Space still fire it at once for keyboards.
  */
+/** A team-column chip: a tap opens the player's menu, a hold (watch on or off) doesn't also tap. */
+function HoldChip({ className, onTap, onHold, children }: { className: string; onTap: () => void; onHold: () => void; children: React.ReactNode }) {
+  const fired = useRef(false);
+  const onHoldRef = useRef(onHold);
+  onHoldRef.current = onHold;
+  const hold = useMemo(
+    () =>
+      makeHold(() => {
+        fired.current = true;
+        onHoldRef.current();
+      }),
+    [],
+  );
+  return (
+    <button
+      className={className}
+      onPointerDown={(e) => {
+        fired.current = false;
+        hold.down(e.clientX, e.clientY);
+      }}
+      onPointerMove={(e) => hold.move(e.clientX, e.clientY)}
+      onPointerUp={() => hold.cancel()}
+      onPointerCancel={() => hold.cancel()}
+      onPointerLeave={() => hold.cancel()}
+      onContextMenu={(e) => e.preventDefault()}
+      onClick={() => {
+        if (!fired.current) onTap();
+        fired.current = false;
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
 function HoldButton({ className, onFire, children, ms = 250 }: { className: string; onFire: () => void; children: React.ReactNode; ms?: number }) {
   const timer = useRef(0);
   const [arming, setArming] = useState(false);

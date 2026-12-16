@@ -17,6 +17,8 @@ export interface PlayerRow {
   number: string;
   team: string;
   played: number;
+  /** Games they were seen playing in (E3: a percent needs sightings from 2+ games). */
+  games: number;
   teamPoints: number;
   kills: number;
   deaths: number;
@@ -88,6 +90,7 @@ export function computeStats(list: Ctx[], f: Filter): Stats {
   }
   let matches = 0;
   let pointsCount = 0;
+  const seenIn = new Map<PlayerRow, Set<string>>();
 
   for (const { match: m, tour } of list) {
     const keys = (['A', 'B'] as TeamKey[]).filter((k) => !f.teamId || teamIdOf(m, k) === f.teamId);
@@ -104,7 +107,7 @@ export function computeStats(list: Ctx[], f: Filter): Stats {
       let r = rows.get(id);
       if (!r) {
         const i = info(k, pid);
-        r = { teamId: teamIdOf(m, k), playerId: pid, ...i, played: 0, teamPoints: 0, kills: 0, deaths: 0, survived: 0, died: 0, beatsLived: 0, survivedBreakout: 0, penalties: 0 };
+        r = { teamId: teamIdOf(m, k), playerId: pid, ...i, played: 0, games: 0, teamPoints: 0, kills: 0, deaths: 0, survived: 0, died: 0, beatsLived: 0, survivedBreakout: 0, penalties: 0 };
         rows.set(id, r);
       }
       return r;
@@ -132,6 +135,8 @@ export function computeStats(list: Ctx[], f: Filter): Stats {
           if (f.playerId && f.playerId !== pid) continue;
           const r = row(k, pid);
           r.played++;
+          if (!seenIn.has(r)) seenIn.set(r, new Set());
+          seenIn.get(r)!.add(m.id);
           const out = evs.find((e) => e.kind === 'out' && e.team === k && e.player === pid);
           if (out) {
             r.died++;
@@ -203,6 +208,7 @@ export function computeStats(list: Ctx[], f: Filter): Stats {
   let players = [...rows.values()].filter((r) => r.played > 0 || r.kills > 0);
   if (f.playerId) players = players.filter((r) => r.playerId === f.playerId);
   players.sort((a, b) => b.played - a.played || b.kills - a.kills);
+  for (const [r, g] of seenIn) r.games = g.size;
   return { players, team, heat, matches, points: pointsCount };
 }
 

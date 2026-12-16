@@ -509,8 +509,8 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     spots: [
       ...COMMON,
       { find: 'btn:‹', name: '‹ Back', text: 'Back to the tournament. The match is saved as you go.' },
-      { find: '.scoreboard', name: 'Score', text: 'The two teams and the score.' },
-      { ...MORE_BTN, text: 'Notes, share the match, stats and replay.' },
+      { find: '.match-menu-btn', name: '☰ Menu', text: 'Help and how-to, game over, timeouts, whole game watched, notes, broadcast time, stats and replay.' },
+      { find: '.clock-strip', name: 'Game clock', text: 'Runs on its own from the first point. Flick the strip to fix the time or rewind it; tap ❚❚ when you pause the video. Rewinding takes the field back to that moment, and holding Next there slots a new moment in at that time.' },
       THEME_BTN,
       { find: '.chip', name: 'Pick players', text: 'Tap the 5 players on the field for each team.' },
       { find: '.point-select', name: 'Point picker', text: 'Jump to any point of this match.' },
@@ -522,7 +522,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: '.thumb.shoot', name: '◎ Shoot', text: 'Big button under your left thumb. Hold it a quarter second and keep holding: a line you draw from a player is their shot, at an opponent if it ends on one, otherwise a lane that way. Let go and drags move players again.' },
       { find: '.sel-bar', name: 'Selected player', text: 'The player you tapped. Out, Penalty, Covers, Voice note and More act on them; ✕ or a tap on open field unselects.' },
       { find: '.thumb.next', name: 'Next moment', text: 'Big button under your right thumb. Hold it for a quarter second to move to the next moment, so a resting thumb can’t tap it by mistake.' },
-      { find: '.team-col', name: 'Players', text: 'Each team’s players on the side they started. Crossed out = out. Tap one for Out, Penalty and More.' },
+      { find: '.team-col', name: 'Players', text: 'Each team’s name and score over its players, on the side they started. Crossed out = out. Tap one to select them; hold one to watch them (yellow ring), so their time counts in percents.' },
     ],
   },
   breakout: {
@@ -614,7 +614,7 @@ export const SETUP: Record<GuideSection, string[]> = {
     'Open the tournament and pick its layout under the name.',
     'Tap + New match, pick the two teams and their sides.',
     'Tap the 5 players for each team, then Start point. Tap a player when they’re out.',
-    'After each match, tap ⋯ and Share, so other staff can combine logs.',
+    'After each match, tap ☰ and Share, so other staff can combine logs.',
   ],
   stats: [
     'Pick the tournament with the first box at the top.',

@@ -11,7 +11,8 @@ import { teamColorsFor } from './colors';
 import { findPlayer, findTeam, latestRoster, loadTeamFile, moveTeamFile, playerKey as pkey, playerScout, recordOf, saveTeamFile, teamDirectory, type TeamEntry, type TeamFile, type TeamGameRow, type TeamNote } from './teams';
 import { People, PlayerSheet, readPhoto } from './rosterParts';
 import { iconName } from './iconShape';
-import { kd, lifeBeats, pct } from './stats';
+import { kd, lifeBeats } from './stats';
+import PctTile from './PctTile';
 import PbStats from './PbStats';
 import Inbox from '../watch/Inbox';
 import type { Match, Player, Team, Tournament, TrackPrefs } from './types';
@@ -599,10 +600,10 @@ function PlayerPage({ p, team, teamPhoto, notes, me, editable, onNotes, onTeam, 
           {r ? (
             <div className="tiles">
               <div className="tile"><span className="tile-num">{kd(r).toFixed(2)}</span><span className="muted small">K/D ({r.kills} / {r.deaths})</span></div>
-              <div className="tile"><span className="tile-num">{pct(r.played, r.teamPoints)}%</span><span className="muted small">Points played ({r.played} of {r.teamPoints})</span></div>
+              <PctTile n={r.played} of={r.teamPoints} games={r.games} label="Points played" />
               <div className="tile"><span className="tile-num">{r.survived}–{r.died}</span><span className="muted small">Points survived–died</span></div>
               <div className="tile"><span className="tile-num">{lifeBeats(r).toFixed(1)}</span><span className="muted small">Moments lived on average</span></div>
-              <div className="tile"><span className="tile-num">{pct(r.survivedBreakout, r.played)}%</span><span className="muted small">Lived past the breakout</span></div>
+              <PctTile n={r.survivedBreakout} of={r.played} games={r.games} label="Lived past the breakout" />
               <div className="tile"><span className="tile-num">{r.penalties}</span><span className="muted small">Penalties</span></div>
             </div>
           ) : (
@@ -634,3 +635,4 @@ function PlayerPage({ p, team, teamPhoto, notes, me, editable, onNotes, onTeam, 
     </>
   );
 }
+

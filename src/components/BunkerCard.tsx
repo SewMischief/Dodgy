@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import type { BunkerType, Layout } from '../lib/types';
 import { footprintRadius, typeById } from '../lib/library';
 import { listMatches, loadMatches, loadTournaments } from '../track/store';
-import { bunkerCard, pct, type BunkerSpot, type Ctx, type UseRow } from '../track/bunkerStats';
+import { bunkerCard, held, type BunkerSpot, type Ctx, type UseRow, type Watched } from '../track/bunkerStats';
+import { fmtSecs, MIN_GAMES, MIN_SEEN, notEnough } from '../track/watch';
+import { WatchAt } from '../track/BroadcastFields';
 
 interface Props {
   layout: Layout;
@@ -28,6 +30,7 @@ type By = 'teams' | 'players';
 export default function BunkerCard({ layout, library, bunkerId, onClose }: Props) {
   const [games, setGames] = useState<Ctx[] | null>(null);
   const [by, setBy] = useState<By>('teams');
+  const [open, setOpen] = useState<string | null>(null);
   useEffect(() => {
     let p = cache.get(layout.id);
     if (!p) cache.set(layout.id, (p = gamesOn(layout.id)));
@@ -71,12 +74,13 @@ export default function BunkerCard({ layout, library, bunkerId, onClose }: Props
         <p className="muted small">No games tracked on this layout yet.</p>
       ) : (
         <>
+          <p className="bc-watch">{watchLine(card.w, card.points)}</p>
           <div className="bc-nums">
-            <Num big={pct(card.held, card.beats)} label="of moments held" />
-            <Num big={pct(card.used, card.points)} label={`of points played (${card.used}/${card.points})`} />
-            <Num big={String(card.breakout)} label="got here on the break" />
-            <Num big={String(card.died)} label="died in it" />
-            <Num big={String(card.kills)} label="kills from it" />
+            <HeldNum w={card.w} />
+            <Num big={`${card.used} of ${card.points}`} label="points someone was seen in it" />
+            <Num big={String(card.breakout)} label="got here on the break (seen)" />
+            <Num big={String(card.died)} label="died in it (seen)" />
+            <Num big={String(card.kills)} label="kills from it (seen)" />
           </div>
           <div className="bc-tabs" role="tablist">
             {(['teams', 'players'] as By[]).map((k) => (
@@ -92,24 +96,42 @@ export default function BunkerCard({ layout, library, bunkerId, onClose }: Props
               <thead>
                 <tr>
                   <th>{by === 'teams' ? 'Team' : 'Player'}</th>
-                  <th title="Share of their own tracked moments spent in it">Held</th>
-                  <th title="Points they played it">Pts</th>
+                  <th title="Share of their own watched time spent in it">Held</th>
+                  <th title="Points they were seen in it">Seen</th>
                   <th title="Died in it">Died</th>
                   <th title="Kills from it">Kills</th>
-                  <th title="Points won when they played it">Won</th>
+                  <th title="Points won, of the points they were seen in it">Won</th>
                 </tr>
               </thead>
               <tbody>
-                {rows.slice(0, 8).map((r) => (
-                  <tr key={r.teamId + (r.playerId ?? '')}>
-                    <td>{label(r, by)}</td>
-                    <td>{pct(r.beats, r.of)}</td>
-                    <td>{r.points}</td>
-                    <td>{r.died}</td>
-                    <td>{r.kills}</td>
-                    <td>{pct(r.won, r.points)}</td>
-                  </tr>
-                ))}
+                {rows.slice(0, 8).flatMap((r) => {
+                  const k = r.teamId + (r.playerId ?? '');
+                  const h = held(r);
+                  const rowsOut = [
+                    <tr key={k} className={'bc-row' + (open === k ? ' open' : '')} onClick={() => setOpen(open === k ? null : k)}>
+                      <td>{label(r, by)}</td>
+                      {h ? <td><b>{Math.round(h.share * 100)}%</b></td> : <td className="bc-thin">{thin(r)}</td>}
+                      <td>{r.points}</td>
+                      <td>{r.died}</td>
+                      <td>{r.kills}</td>
+                      <td className="bc-nowrap">{r.won}/{r.points}</td>
+                    </tr>,
+                  ];
+                  if (open === k)
+                    rowsOut.push(
+                      <tr key={k + ':pts'} className="bc-pts">
+                        <td colSpan={6}>
+                          <span className="muted small">Seen in it:</span>
+                          {r.seenIn.map((s, i) => (
+                            <span key={i} className="bc-pt">
+                              {s.label ? s.label + ' · ' : ''}Point {s.point} <WatchAt video={s.video} stream={s.stream} />
+                            </span>
+                          ))}
+                        </td>
+                      </tr>,
+                    );
+                  return rowsOut;
+                })}
               </tbody>
             </table>
           )}
@@ -129,6 +151,27 @@ function Num({ big, label }: { big: string; label: string }) {
   );
 }
 
+/** The card's big held number: a percent only with enough watched data, else plainly not enough. */
+function HeldNum({ w }: { w: Watched }) {
+  const h = held(w);
+  if (!h) return <Num big="–" label={`held: not enough watched data (needs ${MIN_SEEN} points from ${MIN_GAMES} games)`} />;
+  const big = Math.round(h.share * 100) + '%';
+  return h.by === 'time' ? <Num big={big} label={`of watched time held (${fmtSecs(w.secs)} of ${fmtSecs(w.secsOf)})`} /> : <Num big={big} label={`of watched moments held (${w.wBeats} of ${w.wOf} moments)`} />;
+}
+
+/** A row's held cell before there's enough: what was seen, and why there's no percent yet. */
+function thin(r: UseRow): string {
+  if (!r.wPts) return 'not watched yet';
+  return `in it ${r.wIn} of ${r.wPts} watched · ${notEnough(r.wPts, r.wGames)}`;
+}
+
+/** Says up front what the held numbers come from. */
+function watchLine(w: Watched, points: number): string {
+  const timed = w.secsOf > 0 ? `, ${fmtSecs(w.secsOf)} of it timed by a real clock${w.tPts < w.wPts ? ` (${w.tPts} of ${w.wPts} points, so held uses moments)` : ''}` : '';
+  const left = points - w.wPts;
+  return `👁 Held counts only watched time: ${w.wPts} point${w.wPts === 1 ? '' : 's'} with everyone watched${timed}.${left ? ` ${left} not fully watched, so they're left out, not counted as empty.` : ''}`;
+}
+
 function label(r: UseRow, by: By): string {
   if (by === 'teams') return r.team;
   return (r.number ? `#${r.number} ` : '') + (r.name ?? 'Unknown') + ` · ${r.team}`;
@@ -136,7 +179,7 @@ function label(r: UseRow, by: By): string {
 
 /** Says plainly what the tracked games can't tell. */
 function notKnown(c: NonNullable<ReturnType<typeof bunkerCard>>): string {
-  const bits = [`From ${c.points} tracked points. Held = share of their own tracked moments (not seconds).`];
+  const bits = [`From ${c.points} tracked points. Seen = logged. Not logged is "not seen", never "didn't do it". Tap a row to see its points.`];
   if (c.unknown.outsNoSpot) bits.push(`${c.unknown.outsNoSpot} outs on this layout had no spot logged, so they can't count here.`);
   if (c.unknown.unnamed) bits.push(`${c.unknown.unnamed} player${c.unknown.unnamed > 1 ? 's' : ''} not named.`);
   if (c.unknown.noShooter) bits.push(`${c.unknown.noShooter} death${c.unknown.noShooter > 1 ? 's' : ''} here had no shooter logged.`);
