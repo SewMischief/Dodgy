@@ -10,8 +10,6 @@
 export type GuidePage =
   | 'home'
   | 'build-list'
-  | 'plan-list'
-  | 'review-list'
   | 'build-editor'
   | 'plan-walk'
   | 'review-walk'
@@ -121,9 +119,9 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     spots: [
       ...COMMON,
       { find: '.fchip-field', name: 'Field name chip', text: 'Tap for your other fields, + New field, All fields (the shelf), Rename, and this guide.' },
-      { find: '.fchip-mode', name: 'Make · Walk · Plan', text: 'Switch what you are doing. ⋯ has the rest: field settings, save or send, and more.' },
+      { find: '.fchip-mode', name: 'Make · Walk · Plan · Play', text: 'Switch what you are doing. Play puts you on the field as a player. ⋯ has the rest: field settings, save or send, and more.' },
       { find: '.fc-bunkers', name: 'Bunkers', text: 'Tap a bunker to add it in the middle of the view, or drag it onto the field. Snap and Mirror are at the bottom.' },
-      { find: '.bpad-plate', name: 'Nudge pad', text: 'Each tap moves the bunker 2 inches; up is away from you. The corner arrows turn it 1 degree. Hold to keep going.' },
+      { find: '.bpad-plate', name: 'Nudge pad', text: 'Each tap moves the bunker 2 inches; up is away from you. The corner arrows turn it: 30° a tap with Snap on, 1° with Snap off. Hold to keep going.' },
       { find: '.set-btn', name: '✓ Set', text: 'Locks the bunker in place. Tap it again for its card, where you can name it.' },
       { find: '.birds-btn', name: "Bird's-eye", text: 'Straight down over the field. One more ▲ on the height stick past Sky does the same.' },
     ],
@@ -196,13 +194,11 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
   },
   'build-list': {
     section: 'build',
-    title: 'Build › Layouts',
-    about: 'Everything you set up before a tournament starts here.',
+    title: 'Prep › Event setup',
+    about: 'Your events and the layouts in each. A layout opens in Fields.',
     spots: [
       ...COMMON,
       THEME_BTN,
-      { find: 'btn:👥 Rosters', name: '👥 Rosters', text: 'Tournaments, teams, players, brackets and the schedule.' },
-      { find: 'btn:🛡️ Team pages', name: '🛡️ Team pages', text: 'Each team’s page: photo, coaches, players, scores and notes. Edit them here.' },
       { find: 'btn:📅 Home tile', name: '📅 Home tile', text: 'Pick what the schedule tile on the home page shows.' },
       { find: 'btn:Bunker library', name: 'Bunker library', text: 'The size of every bunker shape, in feet.' },
       { find: 'btn:Import', name: 'Import', text: 'Open a layout someone sent you, from a file or a code.' },
@@ -210,28 +206,15 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: 'btn:+ New layout', name: '+ New layout', text: 'Start a new field, in an event or in Fields.' },
       { find: '.event-head', name: 'An event', text: 'Each event with its layouts under it. The chip shows Setting up, Live, or Closed.' },
       { find: 'btn:✏️ Event', name: '✏️ Event', text: 'The event’s name, place, dates, and notes, plus Go live, Back to setup, and Close out. Nothing changes by date.' },
-      { find: '.layout-open', name: 'A layout', text: 'Tap to open it. It shows the dates, place and how many bunkers.' },
+      { find: '.layout-open', name: 'A layout', text: 'Tap to open it in Fields. It shows the dates, place and how many bunkers.' },
       { find: '.layout-more', name: '⋯ on a layout', text: 'Event info, rename, copy, share, move to another event or Fields, or delete.' },
       { find: '.event-group.sandbox', name: 'Fields', text: 'Layouts that belong to no event: drills, ideas, and lanes.' },
     ],
   },
-  'plan-list': {
-    section: 'plan',
-    title: 'Plan › Layouts',
-    about: 'Pick a layout to plan. Bunkers are locked here; you add layers on top.',
-    spots: [...COMMON, THEME_BTN, { find: '.layout-open', name: 'A layout', text: 'Tap to open it in Plan.' }],
-  },
-  'review-list': {
-    section: 'review',
-    title: 'Review › Layouts',
-    about: 'Pick a layout to review. Nothing can be changed here, so it’s safe for players.',
-    spots: [...COMMON, THEME_BTN, { find: '.layout-open', name: 'A layout', text: 'Tap to open it in Review.' }],
-  },
-
   'build-editor': {
     section: 'build',
     title: 'Build › Layout',
-    about: 'Put the bunkers where they go on the real field. Only bunkers here; layers go in Plan.',
+    about: 'Put the bunkers where they go on the real field, in 3D or from bird’s-eye. Only bunkers here; layers go in Plan.',
     spots: [
       ...COMMON,
       BACK_LAYOUTS,
@@ -245,12 +228,11 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       THEME_BTN,
       { find: '.tray', name: 'Bunkers card', text: 'Tap a bunker to add it, or drag it onto the field.' },
       CARDS,
-      { find: 'btn:Snap', name: 'Snap', text: 'On: bunkers turn in 30° steps, edges snap onto grid lines within about 2 ft, and corners snap onto grid crossings. Off: place and turn exactly.' },
+      { find: 'btn:Snap', name: 'Snap', text: 'On: the turn arrows go 30° a tap (snake beams to the next 15° line), corners snap onto grid crossings, and snake beams slide over to touch a neighbor. Off: place and turn exactly, 1° a tap.' },
       { find: 'btn:Mirror', name: 'Mirror', text: 'When on, the matching bunker on the other side moves with it.' },
-      { ...FIELD_2D, text: 'Drag a bunker to move it. Tap it for turn, ✓ Set, copy and delete at the bottom. Drag the round arrow to turn it; hold the arrow, then drag, to move it.' },
-      { find: '.inspector', name: 'Bunker options', text: 'Turn, set, copy or delete the bunker you tapped.' },
-      DIM_2D,
-      { ...DIM_3D, text: 'Check the layout in 3D. You can’t move bunkers there.' },
+      { find: '.bpad-plate', name: 'Nudge pad', text: 'Each tap moves the bunker 2 inches; up is away from you. The corner arrows turn it. Hold to keep going.' },
+      { find: '.set-btn', name: '✓ Set', text: 'Locks the bunker in place. Tap it again for its card, where you can name it or unset it.' },
+      { find: '.hstick', name: "Height stick and bird's-eye", text: "▲ past Sky looks straight down over the field: the way to line up bunkers and the field photo. ▼ comes back to walking." },
     ],
   },
   'plan-walk': {

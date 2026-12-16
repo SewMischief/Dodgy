@@ -9,7 +9,8 @@ import { POSE_CYCLE, POSE_NAME, disposeFigure, eyeFor, makeFigure, type Pose } f
 import { footprintRadius, ORIENTATION_LABEL, palette, typeById } from '../lib/library';
 import { GUN_HEIGHT, LAYERS, formatDates, layerInfo, shows } from '../lib/marks';
 import { footprint } from '../lib/library';
-import { cornerMarks, magnetSnap, normRot } from '../lib/edit';
+import { alignedCrossings, alignedEdges, cornerMarks, magnetSnap, normRot, nextStop as nextTurnStop, touchNeighbor, turnRule } from '../lib/edit';
+import { edgeFade, linedUp } from '../lib/linedUp';
 import { nudgeDelta } from '../lib/nudge';
 import DimSwitch from './DimSwitch';
 import WalkColumn, { WALK_ICON } from './WalkColumn';
@@ -38,7 +39,6 @@ import type { Opponents } from '../sandbox/opponents';
 import { FIRE_RATE, SPRINT_PUSH, stickSpeed, LANE_RAYS, MAX_TARGETS, TARGET_R, TARGET_Y_MAX, TARGET_Y_MIN, loadTargetHeight, saveTargetHeight, bunkerAt, bunkerLabel, castLanes, inBunker, loadBreakReps, loadReps, loadTargets, outlines, rayDist, saveBreakReps, saveReps, saveTargets, startBox, type BreakRep, type Rep, type Target } from '../sandbox/play';
 import { climb, groundDistance, nextStop, pitchFor, TILT_ABOVE } from '../lib/heightStick';
 import MiniFrame, { miniOn as miniStartsOn, setMiniOn as keepMiniOn } from './MiniFrame';
-import PlayIcon from './PlayIcon';
 import ArrangeControls, { loadSpots, saveSpots, type ControlSpots } from '../sandbox/ArrangeControls';
 import { targetKit } from '../sandbox/target3d';
 
@@ -71,9 +71,17 @@ interface Props {
    */
   grab?: { onChange: (id: string, patch: Partial<PlacedBunker>, final: boolean) => void };
   /** The Field: one small Make / Walk / Plan chip in place of the top bar (Goldy's pick B, Dec 13). */
-  fieldBar?: { mode: SandboxMode; onMode: (m: SandboxMode) => void; onMore: () => void };
+  fieldBar?: {
+    mode: SandboxMode;
+    onMode: (m: SandboxMode) => void;
+    onMore: () => void;
+    /** Play from Make or Plan: the editor goes to Walk and asks (want) for play to start, then done() clears it. */
+    play?: { want: boolean; ask: () => void; done: () => void };
+  };
   /** Extra controls drawn over the view (the field's Bunkers card). */
   children?: React.ReactNode;
+  /** Set: the view sits under the page's own top bar (an event layout's Build), from this many px down, with no top bar of its own. */
+  top?: number;
 }
 
 /** The field's bunker editing (Sandbox Make). */
@@ -126,7 +134,7 @@ const SHOT_FADE_START = 180;
 const FAST_WINDOW = 600;
 const SHOT_FADE_END = 260;
 
-export default function View3D({ layout, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, review = false, build = false, onReview, onNote, noteCount = 0, sandbox = false, edit, grab, fieldBar, children }: Props) {
+export default function View3D({ layout, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, review = false, build = false, onReview, onNote, noteCount = 0, sandbox = false, edit, grab, fieldBar, children, top }: Props) {
   const editRef = useRef(edit);
   editRef.current = edit;
   const grabRef = useRef(grab);
@@ -135,6 +143,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   /** The field: shows the picked bunker's corner points on the ground (green on a grid crossing). */
   const photoFn = useRef<(bd: Backdrop | null, img: HTMLImageElement | null) => void>(() => {});
   const glowFn = useRef<(id: string | null, at?: { x: number; y: number }) => void>(() => {});
+  /** The field: green glows under lined-up corners and faded lines under lined-up sides, on every bunker. */
+  const linedFn = useRef<(bunkers: PlacedBunker[]) => void>(() => {});
   const bunkersRef = useRef(layout.bunkers);
   /** The 3D view's width over height (for the bird's-eye turn on a tall screen). */
   const aspectRef = useRef(1.5);
@@ -400,6 +410,14 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     if (c === 'smooth') void loadSmoothCam().catch(() => {});
     play.current.camSnap = true;
   };
+  // Play tapped in Make or Plan: once the editor has switched to Walk, start playing.
+  const wantPlay = !!fieldBar?.play?.want;
+  useEffect(() => {
+    if (!wantPlay || !canPlay || playing) return;
+    fieldBar?.play?.done();
+    void startPlay();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantPlay, canPlay]);
   const stopPlay = () => {
     stopOpponents();
     playApi.current.exit();
@@ -732,6 +750,77 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       }
       dirtyRef.current = true;
     };
+    // Lined-up marks (Goldy's picks from 2D, Dec 12): a medium soft glow about 4 ft across under each corner on a
+    // grid crossing, and pick D under a side on a grid line: a thin line with a soft glow, faded at both ends.
+    const lined = new THREE.Group();
+    world.scene.add(lined);
+    const linedTex = (w: number, h: number, paint: (g: CanvasRenderingContext2D) => void) => {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      paint(c.getContext('2d')!);
+      const tx = new THREE.CanvasTexture(c);
+      tx.colorSpace = THREE.SRGBColorSpace;
+      return tx;
+    };
+    // Added light (not painted over), so the green reads on green grass; drawn over the bunker's foot from above.
+    const spotMat = new THREE.MeshBasicMaterial({
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+      blending: THREE.AdditiveBlending,
+      map: linedTex(64, 64, (g) => {
+        const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+        for (const [at, a] of [[0, 1], [0.2, 0.85], [0.45, 0.55], [0.7, 0.25], [0.88, 0.08], [1, 0]]) r.addColorStop(at, `rgba(90,255,140,${a})`);
+        g.fillStyle = r;
+        g.fillRect(0, 0, 64, 64);
+      }),
+    });
+    const edgeMat = new THREE.MeshBasicMaterial({
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+      blending: THREE.AdditiveBlending,
+      map: linedTex(128, 32, (g) => {
+        const v = g.createLinearGradient(0, 0, 0, 32);
+        for (const [at, a] of [[0, 0], [0.25, 0.25], [0.4, 0.55], [0.5, 0.85], [0.6, 0.55], [0.75, 0.25], [1, 0]]) v.addColorStop(at, `rgba(90,255,140,${a})`);
+        g.fillStyle = v;
+        g.fillRect(0, 0, 128, 32);
+        g.fillStyle = 'rgb(170,255,190)';
+        g.fillRect(0, 15, 128, 2);
+        // Fade both ends (the glow never reaches past the side).
+        g.globalCompositeOperation = 'destination-in';
+        const f = g.createLinearGradient(0, 0, 128, 0);
+        for (let i = 0; i <= 8; i++) f.addColorStop(i / 8, `rgba(0,0,0,${edgeFade(i / 8)})`);
+        g.fillStyle = f;
+        g.fillRect(0, 0, 128, 32);
+      }),
+    });
+    const spotGeo = new THREE.PlaneGeometry(4, 4).rotateX(-Math.PI / 2);
+    const edgeGeo = new THREE.PlaneGeometry(1, 2).rotateX(-Math.PI / 2);
+    linedFn.current = (bunkers) => {
+      lined.clear();
+      if (!editRef.current) return;
+      const step = settings.snapStep || 10;
+      const kinds = bunkers.map((b) => ({ b, t: typeById(library, b.typeId) })).filter((k): k is { b: PlacedBunker; t: BunkerType } => !!k.t);
+      const marks = linedUp(kinds, (k) => alignedCrossings(k.t, k.b, step), (k) => alignedEdges(k.t, k.b, step));
+      for (const [x, y] of marks.spots) {
+        const m = new THREE.Mesh(spotGeo, spotMat);
+        m.position.set(x - FIELD_LENGTH / 2, 0.05, y - FIELD_WIDTH / 2);
+        m.renderOrder = 2;
+        lined.add(m);
+      }
+      for (const [x1, y1, x2, y2] of marks.edges) {
+        const m = new THREE.Mesh(edgeGeo, edgeMat);
+        m.scale.x = Math.hypot(x2 - x1, y2 - y1);
+        m.position.set((x1 + x2) / 2 - FIELD_LENGTH / 2, 0.05, (y1 + y2) / 2 - FIELD_WIDTH / 2);
+        m.rotation.y = -Math.atan2(y2 - y1, x2 - x1);
+        m.renderOrder = 2;
+        lined.add(m);
+      }
+      dirtyRef.current = true;
+    };
+    linedFn.current(bunkersRef.current);
     // Play mode: bunkers you can bump into, with the start boxes too (the player can't walk through them).
     const solidBunkers = layout.bunkers.filter((b) => typeById(library, b.typeId));
     const sbType = typeById(library, 'startbase');
@@ -1578,6 +1667,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           let y = g.m.position.z + FIELD_WIDTH / 2;
           const onField = x >= 0 && x <= FIELD_LENGTH && y >= 0 && y <= FIELD_WIDTH;
           if (ed.snap && onField) [x, y] = magnetSnap(x, y, typeById(library, b.typeId), b.orientation, b.rot, b.flip, settings.snapStep || 10, false);
+          // Snap on: a snake beam that comes close to a neighbor slides over to touch it, as Build did (Goldy).
+          if (ed.snap && onField) [x, y] = touchNeighbor(b, x, y, { bunkers: bunkersRef.current }, library);
           ed.onChange(b.id, { x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000 }, true);
         }
         return;
@@ -2153,7 +2244,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       for (const x of [splatMat, tailMat]) x.dispose();
       fanGeo.dispose();
       fanMat.dispose();
-      for (const x of [glowGeo, dotGeo, glowOn, dotOff, photoMat, photoMesh.geometry]) x.dispose();
+      for (const x of [glowGeo, dotGeo, glowOn, dotOff, photoMat, photoMesh.geometry, spotGeo, edgeGeo, spotMat, edgeMat, spotMat.map!, edgeMat.map!]) x.dispose();
       photoMat.map?.dispose();
       routeLine?.geometry.dispose();
       routeMat.dispose();
@@ -2335,6 +2426,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     if ((!edit && !grab) || !w) return;
     w.syncBunkers(layout.bunkers);
     resyncSolids.current(layout.bunkers);
+    linedFn.current(layout.bunkers);
     dirtyRef.current = true;
     shadowDirtyRef.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2439,20 +2531,23 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   ];
 
   return (
-    <div className={'view3d' + (playing ? ' playing' : '')}>
+    <div className={'view3d' + (playing ? ' playing' : '') + (top !== undefined ? ' under-top' : '')} style={top !== undefined ? { top } : undefined}>
       <div ref={hostRef} className="view3d-canvas" />
       {error && <div className="overlay-loading">{error}</div>}
 
-      {fieldBar ? (
+      {top !== undefined ? null : fieldBar ? (
         <>
           <PageTools page={edit ? 'sandbox' : review ? 'review-3d' : 'plan-3d'} noTheme />
-          <ModeChip mode={fieldBar.mode} onMode={fieldBar.onMode} onMore={edit ? () => setMoreOpen(true) : fieldBar.onMore}>
-            {canPlay && (
-              <button className={'btn toggle play-btn' + (playing ? ' on' : '')} onClick={playing ? stopPlay : startPlay}>
-                <span className="dot" />
-                <PlayIcon /> <span className="fchip-label">Play</span>
-              </button>
-            )}
+          <ModeChip
+            mode={fieldBar.mode}
+            onMode={(m) => {
+              if (playing) stopPlay();
+              if (m !== fieldBar.mode) fieldBar.onMode(m);
+            }}
+            playing={playing}
+            onPlay={fieldBar.play && (playing ? stopPlay : canPlay ? () => void startPlay() : fieldBar.play.ask)}
+            onMore={edit ? () => setMoreOpen(true) : fieldBar.onMore}
+          >
             {edit && (
               <>
                 <button className="btn icon" onClick={edit.undo.undo} disabled={!edit.undo.can} aria-label="Undo">↶</button>
@@ -2526,7 +2621,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         <HeightStick value={edit && birdsEye ? MAX_EYE : eye} height={person.height} onChange={changeEye} birds={edit ? { on: birdsEye, toggle: toggleBirdsEye } : undefined} />
       )}
       {playing && opp.phase === 'playing' && <div ref={oppClockRef} className="drill-clock running" />}
-      {edit && !edit.photo?.adjust && <BunkerPad bunker={layout.bunkers.find((b) => b.id === edit.selected) ?? null} library={library} edit={edit} onNudge={nudge} onSpin={spin} />}
+      {edit && !edit.photo?.adjust && <BunkerPad bunker={layout.bunkers.find((b) => b.id === edit.selected) ?? null} bunkers={layout.bunkers} library={library} edit={edit} onNudge={nudge} onSpin={spin} />}
       {children}
       {playing && drill !== 'off' && drill !== 'placing' && (
         <div key={drill} ref={clockRef} className={'drill-clock ' + drill}>
@@ -2980,18 +3075,23 @@ function useRepeat() {
  * hold to keep turning), pose, ✓ Set and Delete (which heaves it over the net). Once it's set: its card, where
  * it gets a name that stays with the bunker and the layout.
  */
-function BunkerPad({ bunker, library, edit, onNudge, onSpin }: { bunker: PlacedBunker | null; library: BunkerType[]; edit: FieldEdit; onNudge: (right: number, away: number) => void; onSpin: (to: (rot: number) => number) => void }) {
+function BunkerPad({ bunker, bunkers, library, edit, onNudge, onSpin }: { bunker: PlacedBunker | null; bunkers: PlacedBunker[]; library: BunkerType[]; edit: FieldEdit; onNudge: (right: number, away: number) => void; onSpin: (to: (rot: number) => number) => void }) {
   const hold = useRepeat();
   if (!bunker) return <div className="v3-edit-hint">Tap a bunker to pick it · drag it to move it</div>;
   const t = typeById(library, bunker.typeId);
   if (bunker.set) return <BunkerCard key={bunker.id} bunker={bunker} name={t?.name ?? 'Bunker'} edit={edit} />;
+  // Snap on turns to the next stop (30 degrees; snake beams the 15 degree lines and set beams' angles), as Build did.
+  // Snap off turns 1 degree a tap for exact angles.
+  const rule = edit.snap ? turnRule(bunker.typeId, true, bunkers, bunker.id) : null;
+  const turn = (dir: 1 | -1) => onSpin((r) => (rule ? nextTurnStop(r, dir, rule) : normRot(r + dir)));
+  const by = rule ? (rule.step ? `${rule.step} degrees` : 'to the next line') : '1 degree';
   return (
     <div className="bpad bpad-tools">
       <div className="bpad-ground" aria-label="Nudge 2 inches">
         <div className="bpad-plate">
-          <button className="bpad-arrow spin-l" aria-label="Spin left 1 degree" {...hold(() => onSpin((r) => normRot(r - 1)))}>⟲</button>
+          <button className="bpad-arrow spin-l" aria-label={'Spin left ' + by} {...hold(() => turn(-1))}>⟲</button>
           <button className="bpad-arrow up" aria-label="Nudge away" {...hold(() => onNudge(0, 1))}>▲</button>
-          <button className="bpad-arrow spin-r" aria-label="Spin right 1 degree" {...hold(() => onSpin((r) => normRot(r + 1)))}>⟳</button>
+          <button className="bpad-arrow spin-r" aria-label={'Spin right ' + by} {...hold(() => turn(1))}>⟳</button>
           <button className="bpad-arrow left" aria-label="Nudge left" {...hold(() => onNudge(-1, 0))}>◀</button>
           <span className="bpad-mid">{Math.round(bunker.rot)}°</span>
           <button className="bpad-arrow right" aria-label="Nudge right" {...hold(() => onNudge(1, 0))}>▶</button>

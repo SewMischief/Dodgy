@@ -135,14 +135,14 @@ export default function EventScreen({ eventId, onLayout, onTrack, onStats, onRos
               {e.status !== 'setup' && <button className="btn" onClick={() => status('setup')}>↩ Back to setup</button>}
               {e.status !== 'closed' && <button className="btn" onClick={() => status('closed')}>✓ Close out</button>}
             </div>
-            <button className="btn" onClick={onBuild}>✏️ Name, place, and dates (in Build)</button>
+            <button className="btn" onClick={onBuild}>✏️ Name, place, and dates (in Event setup)</button>
           </section>
         </div>
       )}
 
       {tab === 'layouts' && (
         <div className="ev-panel">
-          {mine.length === 0 && <p className="muted">No layouts in this event yet. Add one in Build.</p>}
+          {mine.length === 0 && <p className="muted">No layouts in this event yet. Add one in Event setup.</p>}
           <ul className="ev-layouts">
             {mine.map((l, i) => (
               <li key={l.id}>
@@ -158,7 +158,7 @@ export default function EventScreen({ eventId, onLayout, onTrack, onStats, onRos
               </li>
             ))}
           </ul>
-          <button className="btn" onClick={onBuild}>+ Add or move layouts (in Build)</button>
+          <button className="btn" onClick={onBuild}>+ Add or move layouts (in Event setup)</button>
         </div>
       )}
 

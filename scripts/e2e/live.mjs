@@ -1,7 +1,7 @@
 // Plan B step 3 checks (Live), on the built app (run after `npm run build`):
 //   node scripts/e2e/live.mjs [--device="Pixel 7"]
 // The seeded World Cup 2026 event is made Live with one game still to play, then: the next game opens in one tap
-// with both teams filled in (and the same tap reopens it), Live has Now, Track, and Field, Rule help, the outdoor
+// with both teams filled in (and the same tap reopens it), Live has Now and Track (Now › Field view shows the field), Rule help, the outdoor
 // look, a practice game that never reaches real lists, and broadcast time saved on the point.
 import { chromium, devices, serveDist } from './serve.mjs';
 
@@ -70,7 +70,7 @@ await page.evaluate(() => { localStorage.removeItem('dodgy:place'); sessionStora
 await page.reload();
 await page.waitForSelector('.ev-go', { timeout: 10000 }).catch(() => {});
 check((await modeName()) === 'Live', 'a fresh start with an event Live opens Live');
-check(JSON.stringify(await tabs()) === JSON.stringify(setup?.layout ? ['Now', 'Track', 'Field'] : ['Now', 'Track']), `Live's tabs are ${(await tabs()).join(', ')}`);
+check(JSON.stringify(await tabs()) === JSON.stringify(['Now', 'Track']), `Live's tabs are ${(await tabs()).join(', ')}`);
 const go = page.locator('.ev-go');
 check(((await go.textContent()) ?? '').includes(setup?.opp ?? '?'), `the big button names the next game: "${await go.textContent()}"`);
 
@@ -116,9 +116,9 @@ check(again === 1, 'tapping it again reopens the same game, with no second copy'
 // Field, Rule help, and the outdoor look.
 await toNow();
 if (setup?.layout) {
-  await page.locator('.mode-tab', { hasText: 'Field' }).click();
+  await page.getByRole('button', { name: /Field view/ }).click();
   await page.waitForTimeout(1500);
-  check((await modeName()) === 'Live' && (await page.locator('.mode-tab.on').textContent()) === 'Field', 'Field shows the event’s layout and stays in Live');
+  check((await modeName()) === 'Live' && (await page.locator('.mode-tab.on').textContent()) === 'Now', 'Now › Field view shows the event’s layout and stays in Live');
 }
 await page.locator('.mode-tab', { hasText: 'Now' }).click();
 await page.getByRole('button', { name: /Rule help/ }).click();
