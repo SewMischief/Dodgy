@@ -18,11 +18,15 @@ export const shows = (s: Settings, what: 'zones' | 'dead' | 'names') => s.show?.
 export const GUN_HEIGHT = 4;
 
 /** Heights of a mark's points: saved ones, or defaults by layer. */
-export function markHeights(m: Mark): number[] {
+/**
+ * Heights of a mark's points, ft. `gun`: where a lane's paint leaves from, the Shot card's shooter (a lane's start is
+ * always the shooter's gun; only its end height is the lane's own).
+ */
+export function markHeights(m: Mark, gun = GUN_HEIGHT): number[] {
   const n = m.points.length / 2;
+  if (m.layer === 'lane') return Array.from({ length: n }, (_, i) => (i === 0 ? gun : m.heights?.length === n ? m.heights[i] : 3));
   if (m.heights && m.heights.length === n) return m.heights;
   if (m.layer === 'breakout') return Array(n).fill(0.35);
-  if (m.layer === 'lane') return Array.from({ length: n }, (_, i) => (i === 0 ? GUN_HEIGHT : 3));
   return Array(n).fill(GUN_HEIGHT);
 }
 

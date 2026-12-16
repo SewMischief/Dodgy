@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { toWorld } from './scene3d';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
-import { laneFlight, type LanePoint } from '../physics/lanes';
+import { STD_PAINT, laneFlight, type LanePoint } from '../physics/lanes';
 import { beamReach, seenState, type Opp, type SeenState, type SightBlocker } from './sight';
 
 /**
@@ -16,7 +16,7 @@ export interface Sight3d {
    * in the air as a see-through beam from their eyes (alpha = how see-through), stopped by bunkers as tall as
    * their eyes; `white` draws it in one color for the Simple look.
    */
-  set: (list: Array<Opp & { eye: number }>, ground: HTMLCanvasElement, opts: { blockers: SightBlocker[]; beam: number; white: boolean }) => void;
+  set: (list: Array<Opp & { eye: number }>, ground: HTMLCanvasElement, opts: { blockers: SightBlocker[]; beam: number; white: boolean; paint?: number }) => void;
   /**
    * Where the player is (field feet, eyes `head` feet up), or null for nobody. Each opp's floating marker then
    * shows whether they can see (and so shoot) them. Cheap: call it only when the player moved.
@@ -113,10 +113,10 @@ export function makeSight3d(scene: THREE.Scene): Sight3d {
    * so standing inside it tints the view a little (you're in their sight).
    */
   const BEAM_STEPS = 10;
-  const addBeam = (w: Opp & { eye: number }, alpha: number, blockers: SightBlocker[], white: boolean) => {
+  const addBeam = (w: Opp & { eye: number }, alpha: number, blockers: SightBlocker[], white: boolean, paint: number) => {
     const half = (Math.min(w.width, 170) / 2) * (Math.PI / 180);
     const n = Math.max(8, Math.round(w.width / 2));
-    // The top follows a normal paintball shot (Goldy): the real 290 fps lane arc from their gun at eye height to
+    // The top follows a real paintball shot (Goldy): the lane arc of the Shot card's paint, from their gun at eye height to
     // a player's body (3 ft up) where the beam ends, the same one the lanes use. Out of reach: level at eye height.
     const BODY = 3;
     const arcAt = (path: LanePoint[] | null, f: number) => {
@@ -141,7 +141,7 @@ export function makeSight3d(scene: THREE.Scene): Sight3d {
       const reach = beamReach(w, (a * 180) / Math.PI, w.eye, blockers);
       // Arc shapes come from 5 ft distance steps (stretched to fit), so a handful of flights covers every ray
       // and they're kept between changes: turning an opp costs nothing new.
-      const path = reach > 1 ? laneFlight(Math.max(5, Math.round(reach / 5) * 5), w.eye, BODY)?.path ?? null : null;
+      const path = reach > 1 ? laneFlight(Math.max(5, Math.round(reach / 5) * 5), w.eye, BODY, paint)?.path ?? null : null;
       const line: number[] = [];
       for (let j = 0; j <= BEAM_STEPS; j++) {
         const r = (reach * j) / BEAM_STEPS;
@@ -212,7 +212,7 @@ export function makeSight3d(scene: THREE.Scene): Sight3d {
     clear();
     markers = [];
     lastBlockers = opts.blockers;
-    if (opts.beam > 0) for (const w of list) if (w.on) addBeam(w, opts.beam, opts.blockers, opts.white);
+    if (opts.beam > 0) for (const w of list) if (w.on) addBeam(w, opts.beam, opts.blockers, opts.white, opts.paint ?? STD_PAINT);
     if (!groundTex || groundTex.image !== ground) {
       groundTex?.dispose();
       groundTex = new THREE.CanvasTexture(ground);

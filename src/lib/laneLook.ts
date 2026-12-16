@@ -1,5 +1,6 @@
 // Shared by the 2D and 3D field walks: the lane options (simple line or 3D cone) and the break/bounce heat map.
-import { BOUNCE_CHOICES, BOUNCE_FPS, LANE_FPS, MAX_LANE, arriveFps, bounceDistance } from '../physics/lanes.ts';
+import { BOUNCE_CHOICES, BOUNCE_FPS, STD_PAINT, arriveFps, bounceDistance, maxLane, paintFps } from '../physics/lanes.ts';
+import { GUN_HEIGHT } from './marks.ts';
 import type { FieldSite, Mark, Settings } from './types.ts';
 import { matchWind, type MatchWind } from '../weather/windLane.ts';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types.ts';
@@ -13,8 +14,29 @@ export interface LaneLook {
   bounce: number;
   /** The field's match wind, while a match's weather is on: lanes also show where the paint really goes. */
   wind: MatchWind | null;
+  /** Which of PAINTS the lanes and opps' beams are shot with (Shot card): 0 best (green line) to 4 worst (red line). */
+  paint: number;
+  /** Where a lane's paint leaves from, ft, unless the lane has its own heights (Shot card's shooter height). */
+  gun: number;
 }
-export const laneLook = (s: Settings, site?: FieldSite): LaneLook => ({ cones: !!s.lanes?.cones, heat: !!s.lanes?.heat, bounce: s.lanes?.bounce ?? BOUNCE_FPS, wind: matchWind(site) });
+
+/** Shooter height (the whole player, ft) when the Shot card hasn't set one: the player height in Profile. */
+export const shooterHeight = (s: Settings) => s.shot?.height ?? s.personHeight;
+/**
+ * Where a lane's paint leaves from: two thirds of the shooter's height, shooting from cover (4 ft for a 6 ft
+ * shooter, what lanes always used).
+ */
+export const gunFor = (height: number) => Math.round(((height * GUN_HEIGHT) / 6) * 100) / 100;
+export const lanePaint = (s: Settings) => s.shot?.paint ?? STD_PAINT;
+
+export const laneLook = (s: Settings, site?: FieldSite): LaneLook => ({
+  cones: !!s.lanes?.cones,
+  heat: !!s.lanes?.heat,
+  bounce: s.lanes?.bounce ?? BOUNCE_FPS,
+  wind: matchWind(site),
+  paint: lanePaint(s),
+  gun: gunFor(shooterHeight(s)),
+});
 /** Blue, like the wind arrow in the Weather card. */
 export const WIND_COLOR = '#1d6fd8';
 /** The next choice for "paint bounces under", for the tile that steps through them. */
@@ -51,9 +73,9 @@ const EDGE = [150, 214, 200];
 const BOUNCE = [224, 89, 42];
 
 /** Color for an arrival speed, [r, g, b, alpha 0-255]: pale teal near 100 fps to deep teal at full speed. */
-export function heatColor(fps: number, bounce = BOUNCE_FPS): [number, number, number, number] {
+export function heatColor(fps: number, bounce = BOUNCE_FPS, paint = STD_PAINT): [number, number, number, number] {
   if (fps >= bounce) {
-    const q = Math.min(1, (fps - bounce) / (LANE_FPS - 50 - bounce));
+    const q = Math.min(1, (fps - bounce) / (paintFps(paint) - 50 - bounce));
     const c = EDGE.map((e, i) => Math.round(e + (FAST[i] - e) * q));
     return [c[0], c[1], c[2], Math.round(70 + 80 * q)];
   }
@@ -65,9 +87,10 @@ export function heatColor(fps: number, bounce = BOUNCE_FPS): [number, number, nu
  * The heat map over the whole field (2 px per ft, field x across, field y down): each spot gets the speed paint
  * arrives at from the nearest shooter. Drawn once per set of shooters and kept, so moving around costs nothing.
  */
-export function heatMap(spots: Array<[number, number]>, bounce = BOUNCE_FPS): HTMLCanvasElement | null {
+export function heatMap(spots: Array<[number, number]>, bounce = BOUNCE_FPS, paint = STD_PAINT): HTMLCanvasElement | null {
   if (!spots.length || typeof document === 'undefined') return null;
-  const key = bounce + '|' + spots.map((s) => s.join(',')).join(';');
+  const key = bounce + '|' + paint + '|' + spots.map((s) => s.join(',')).join(';');
+  const MAX_LANE = maxLane(paint);
   if (key === heatKey && heatCanvas) return heatCanvas;
   const w = FIELD_LENGTH * PX, h = FIELD_WIDTH * PX;
   const c = document.createElement('canvas');
@@ -77,7 +100,7 @@ export function heatMap(spots: Array<[number, number]>, bounce = BOUNCE_FPS): HT
   const img = ctx.createImageData(w, h);
   // Speed by whole foot, looked up instead of worked out per pixel.
   const lut: number[] = [];
-  for (let d = 0; d <= MAX_LANE + 1; d++) lut.push(arriveFps(d));
+  for (let d = 0; d <= MAX_LANE + 1; d++) lut.push(arriveFps(d, paint));
   const near = new Float32Array(w * h);
   for (let py = 0; py < h; py++)
     for (let px = 0; px < w; px++) {
@@ -91,7 +114,7 @@ export function heatMap(spots: Array<[number, number]>, bounce = BOUNCE_FPS): HT
     if (d > MAX_LANE) continue;
     const f = d | 0;
     const fps = lut[f] + (lut[f + 1] - lut[f]) * (d - f);
-    const [r, g, b, a] = heatColor(fps, bounce);
+    const [r, g, b, a] = heatColor(fps, bounce, paint);
     img.data.set([r, g, b, a], i * 4);
   }
   ctx.putImageData(img, 0, 0);
@@ -99,7 +122,7 @@ export function heatMap(spots: Array<[number, number]>, bounce = BOUNCE_FPS): HT
   // One ring per shooter, cut where another shooter is closer.
   const rings: Array<[number, number, string]> = [[200, 1, '#ffffff66'], [bounce, 2, '#ffffffee']];
   if (bounce < 150) rings.splice(1, 0, [150, 1, '#ffffff99']);
-  for (const [fps, width, color] of rings) ring(spots, bounceDistance(fps), width, color, ctx);
+  for (const [fps, width, color] of rings) ring(spots, bounceDistance(fps, paint), width, color, ctx);
   heatKey = key;
   heatCanvas = c;
   return c;
