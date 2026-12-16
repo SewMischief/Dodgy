@@ -212,3 +212,49 @@ export function beamReach(at: { x: number; y: number }, dirDeg: number, eye: num
   }
   return best;
 }
+
+// ---- Can they see you? ----
+
+/**
+ * True when an opp sees the spot (px, py) at height ph (feet): it's inside their round view cone, and the
+ * straight line from their eyes to it passes over every bunker on the way (a paintball's line, so if they
+ * see it they can shoot at it).
+ */
+export function seesPoint(w: Pick<Opp, 'x' | 'y' | 'dir' | 'width'>, eye: number, blockers: SightBlocker[], px: number, py: number, ph: number): boolean {
+  const dx = px - w.x;
+  const dy = py - w.y;
+  const dz = ph - eye;
+  const len = Math.hypot(dx, dy, dz);
+  if (len < 0.5) return true;
+  const a = (w.dir * Math.PI) / 180;
+  const half = ((Math.min(w.width, 170) / 2) * Math.PI) / 180;
+  if ((dx * Math.cos(a) + dy * Math.sin(a)) / len < Math.cos(half)) return false;
+  for (const b of blockers) {
+    const o = b.outline;
+    const n = o.length / 2;
+    // Standing inside a bunker's outline (theirs or yours) doesn't count it.
+    if (inside(o, w.x, w.y) || inside(o, px, py)) continue;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const ex = o[j * 2] - o[i * 2];
+      const ey = o[j * 2 + 1] - o[i * 2 + 1];
+      const den = dx * ey - dy * ex;
+      if (Math.abs(den) < 1e-12) continue;
+      const qx = o[i * 2] - w.x;
+      const qy = o[i * 2 + 1] - w.y;
+      const t = (qx * ey - qy * ex) / den;
+      const u = (qx * dy - qy * dx) / den;
+      if (t > 0 && t < 1 && u >= 0 && u <= 1 && eye + dz * t <= b.height) return false;
+    }
+  }
+  return true;
+}
+
+export type SeenState = 'seen' | 'head' | 'hidden';
+
+/** What an opp sees of a player standing at (px, py) with eyes at `head` feet: all of them, only their head, or nothing. */
+export function seenState(w: Pick<Opp, 'x' | 'y' | 'dir' | 'width'>, eye: number, blockers: SightBlocker[], px: number, py: number, head: number): SeenState {
+  const top = seesPoint(w, eye, blockers, px, py, head);
+  const body = seesPoint(w, eye, blockers, px, py, head * 0.55);
+  return body ? 'seen' : top ? 'head' : 'hidden';
+}

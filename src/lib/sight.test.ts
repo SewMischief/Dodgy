@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { beamReach, canSee, coneOutline, freeColor, hiddenGround, OPP_COLORS, type SightBlocker, type Opp } from './sight.ts';
+import { beamReach, canSee, coneOutline, seenState, freeColor, hiddenGround, OPP_COLORS, type SightBlocker, type Opp } from './sight.ts';
 
 const w: Opp = { id: 'a', x: 20, y: 60, dir: 0, width: 90, pose: 'standing', on: true, color: OPP_COLORS[0] };
 const EYE = 5.3;
@@ -61,4 +61,13 @@ test('The beam stops at the first bunker as tall as the eyes, and at the field e
   assert.ok(Math.abs(beamReach(w, 0, EYE, [square(50, 60, 2)]) - 130) < 0.01);
   // Facing -x, the back edge is 20 ft away.
   assert.ok(Math.abs(beamReach(w, 180, EYE, []) - 20) < 0.01);
+});
+
+test('An opp sees a player in the open, only the head over a low bunker, and nothing behind a tall one', () => {
+  assert.equal(seenState(w, EYE, [], 80, 60, 5.3), 'seen');
+  // A 3.5 ft bunker just in front of the player: body hidden, head seen.
+  assert.equal(seenState(w, EYE, [square(76, 60, 3.5)], 80, 60, 5.3), 'head');
+  assert.equal(seenState(w, EYE, [square(50, 60, 6)], 80, 60, 5.3), 'hidden');
+  // Behind them: not in their view at all.
+  assert.equal(seenState(w, EYE, [], 5, 60, 5.3), 'hidden');
 });

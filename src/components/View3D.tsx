@@ -320,7 +320,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       return t ? [{ outline: placedOutline(b, t), height: placedHeight(t, b.orientation) }] : [];
     });
     paintSight({ simple: pics.simple, color: simpleRef.current ? undefined : pics.color }, oppRef.current, blockers);
-    sightRef.current?.set(oppRef.current, simpleRef.current ? pics.simple : pics.color, { alpha: beamRef.current, blockers, white: simpleRef.current });
+    sightRef.current?.set(oppRef.current, simpleRef.current ? pics.simple : pics.color, { beam: beamRef.current, blockers, white: simpleRef.current });
     dirtyRef.current = true;
   };
   const oppKey = JSON.stringify(oppList) + simple + beam;
@@ -1821,6 +1821,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
     let lastFig = '';
+    let lastSeenKey = '';
     window.addEventListener('pointerdown', poke, true);
     window.addEventListener('pointermove', poke, true);
     window.addEventListener('pointerup', poke, true);
@@ -2085,6 +2086,18 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       } else {
         camera.position.set(s.pos.x, s.eye, s.pos.z);
         camera.rotation.set(s.pitch, s.yaw, play.current.on ? s.roll : 0);
+      }
+      // Opps' "can they see you?" markers: worked out again only when you've moved a quarter foot or changed height.
+      if (oppRef.current.length) {
+        const PPs = play.current;
+        const head = Math.min(s.eye, eyeFor(settings.personHeight, 'standing'));
+        const me = PPs.on ? { x: PPs.x, y: PPs.y, head: eyeFor(settings.personHeight, 'standing') } : { x: s.pos.x + FIELD_LENGTH / 2, y: s.pos.z + FIELD_WIDTH / 2, head };
+        const key = `${Math.round(me.x * 4)},${Math.round(me.y * 4)},${Math.round(me.head * 4)}`;
+        if (key !== lastSeenKey) {
+          lastSeenKey = key;
+          sight.setPlayer(me);
+          dirtyRef.current = true;
+        }
       }
       // Skip the draw when nothing moved; still refresh now and then just in case.
       const cam = camera.position;
