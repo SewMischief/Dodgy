@@ -11,7 +11,7 @@ import type { KonvaEventObject } from 'konva/lib/Node';
 import type { BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Settings, SunSpot, Zone } from '../lib/types';
 import { layerInfo, layerShown, marksOf, shows } from '../lib/marks';
 import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
-import { DRAW_SCALE, palette, softBox, footprint, wedgeBox, tiltShape, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, slopeBand, typeById } from '../lib/library';
+import { DRAW_SCALE, palette, placedOutline, softBox, footprint, wedgeBox, tiltShape, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, slopeBand, typeById } from '../lib/library';
 import { clampToField } from '../lib/edit';
 
 Konva.hitOnDragEnabled = true;
@@ -435,26 +435,6 @@ export default FieldCanvas;
 /** Bunkers shorter than this don't block sight (snake beams, low cakes). */
 const SIGHT_MIN_HEIGHT = 3;
 
-/** A bunker's outline on the field, in field feet (flip, turn and position applied). */
-function worldOutline(b: PlacedBunker, t: BunkerType): number[] {
-  const f = footprint(t, b.orientation);
-  let local: number[];
-  if (f.kind === 'circle') {
-    local = [];
-    for (let i = 0; i < 16; i++) local.push(Math.cos((i / 16) * Math.PI * 2) * f.r, Math.sin((i / 16) * Math.PI * 2) * f.r);
-  } else local = f.pts;
-  const a = (b.rot * Math.PI) / 180;
-  const c = Math.cos(a);
-  const sn = Math.sin(a);
-  const out: number[] = [];
-  for (let i = 0; i < local.length; i += 2) {
-    const px = local[i];
-    const py = b.flip ? -local[i + 1] : local[i + 1];
-    out.push(b.x + px * c - py * sn, b.y + px * sn + py * c);
-  }
-  return out;
-}
-
 /** Dark areas the viewer can't see, cast away from the viewer by every tall bunker. */
 /** Shadows cast by the sun: each bunker's outline swept along the shadow direction by its height. */
 const APEX_SHAPES = ['triangle', 'pyramid'];
@@ -495,7 +475,7 @@ const SunShadows = memo(function SunShadows({ bunkers, library, sun }: { bunkers
     const h = placedHeight(t, b.orientation);
     const ox = dx * h;
     const oy = dy * h;
-    const o = worldOutline(b, t);
+    const o = placedOutline(b, t);
     const n = o.length / 2;
     push(o);
     if (APEX_SHAPES.includes(t.shape) && b.orientation === 'upright') {
@@ -544,7 +524,7 @@ const SightShadows = memo(function SightShadows({ bunkers, library, viewer }: { 
   for (const b of bunkers) {
     const t = typeById(library, b.typeId);
     if (!t || placedHeight(t, b.orientation) < SIGHT_MIN_HEIGHT) continue;
-    const o = worldOutline(b, t);
+    const o = placedOutline(b, t);
     const n = o.length / 2;
     // Viewer standing inside a bunker's outline: skip it.
     let inside = false;

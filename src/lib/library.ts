@@ -424,3 +424,23 @@ export function trianglePts(t: BunkerType): number[] {
   const D = t.width;
   return [(2 * D) / 3, 0, -D / 3, L / 2, -D / 3, -L / 2];
 }
+
+/** A bunker's outline on the field, in field feet (flip, turn and position applied). */
+export function placedOutline(b: PlacedBunker, t: BunkerType): number[] {
+  const f = footprint(t, b.orientation);
+  let local: number[];
+  if (f.kind === 'circle') {
+    local = [];
+    for (let i = 0; i < 16; i++) local.push(Math.cos((i / 16) * Math.PI * 2) * f.r, Math.sin((i / 16) * Math.PI * 2) * f.r);
+  } else local = f.pts;
+  const a = (b.rot * Math.PI) / 180;
+  const c = Math.cos(a);
+  const sn = Math.sin(a);
+  const out: number[] = [];
+  for (let i = 0; i < local.length; i += 2) {
+    const px = local[i];
+    const py = b.flip ? -local[i + 1] : local[i + 1];
+    out.push(b.x + px * c - py * sn, b.y + px * sn + py * c);
+  }
+  return out;
+}

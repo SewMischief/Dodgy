@@ -7,6 +7,7 @@ import type { Game, Tournament } from '../track/types';
 import { homeIconSvg, type HomeIcon } from '../lib/homeIcons';
 import FieldThumb from '../sandbox/FieldThumb';
 import { setOutdoor, useOutdoor } from '../track/outdoor';
+import { CURRENT_EVENT, leadEvent } from '../events/pick';
 import { thingsLeft, type Fix, type Left } from '../events/thingsLeft';
 
 /**
@@ -18,7 +19,7 @@ import { thingsLeft, type Fix, type Left } from '../events/thingsLeft';
 // Watchers in the stands (Plan B step 8): its QR maker loads only when the sheet opens.
 const WatchersSheet = lazy(() => import('../watch/WatchersSheet'));
 
-const CURRENT = 'dodgy:currentEvent';
+const CURRENT = CURRENT_EVENT;
 const STATUS = { setup: 'Setting up', live: 'Live', closed: 'Closed' } as const;
 const newId = () => Math.random().toString(36).slice(2, 10);
 
@@ -42,15 +43,8 @@ export interface EventHomeProps {
   onRosters: () => void;
 }
 
-/** The current event: the live one if there is one, else the one picked last, else the next one being set up. */
-function pickCurrent(list: EventSummary[]): EventSummary | undefined {
-  const live = list.find((e) => e.status === 'live');
-  if (live) return live;
-  const picked = list.find((e) => e.id === localStorage.getItem(CURRENT) && e.status !== 'closed');
-  if (picked) return picked;
-  const setup = list.filter((e) => e.status === 'setup');
-  return [...setup].sort((a, b) => b.updatedAt - a.updatedAt)[0];
-}
+/** The current event: the live one, else the one picked last, else the newest one being set up (src/events/pick.ts). */
+const pickCurrent = (list: EventSummary[]) => leadEvent(list, localStorage.getItem(CURRENT));
 
 interface Live {
   tour?: Tournament;
