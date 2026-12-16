@@ -216,9 +216,7 @@ export default function App() {
         onScout={() => goRail('live')}
         onReview={() => goRail('review')}
         onEvents={() => setScreen({ name: 'home' })}
-        onWalk={(id, free) => setScreen(!id ? { name: 'sandbox', open: 'last' } : free ? { name: 'sandbox', open: { id, mode: 'walk' } } : { name: 'editor', id, walk: true, review: true })}
-        onBuild={() => setScreen({ name: 'sandbox', open: 'shelf' })}
-        onMake={(id) => setScreen({ name: 'sandbox', open: { id, mode: 'make' } })}
+        onFields={() => setScreen({ name: 'sandbox', open: 'shelf' })}
       />
     );
   }

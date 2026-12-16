@@ -2,16 +2,14 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { liveEvent } from '../events/store';
 import type { DodgyEvent } from '../events/types';
 import { formatDates } from '../lib/marks';
-import { listLayouts } from '../lib/store';
 import FieldThumb from '../sandbox/FieldThumb';
-import { listSandbox, newField } from '../sandbox/store';
-import { recentLayouts, type Recent } from '../sandbox/recent';
 import { GuideButton, useGuidePage } from './Guide';
 
 /**
  * Home (Goldy's picks, Dec 15: the menu of four "H", drawn as "Lodge by day" Q). Two states:
  * - During a tournament (an event is Live): that event's layout, with Plan, Scout, and Review.
- * - Normal days: no specific layout. Fields leads: pick a layout to walk around on, or build a new one.
+ * - Normal days: no specific layout, just one big Fields door (Goldy, Dec 15: "give me FIELD and that's it");
+ *   the layouts, their options, and New layout are inside Fields.
  * Library and Rules are in the menu; the ? guide sits top right. The colors are fixed (warm paper, walnut, forest green) whatever the theme,
  * with a few faint woodsy touches: wood grain menu, topo lines, stitched cards, and a pine ridge.
  */
@@ -26,9 +24,8 @@ const ICON = {
   plan: ic(<><path d="M4 20l4-12 4 6 4-9 4 15" /><circle cx="8" cy="8" r="1.5" /></>),
   scout: ic(<><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4h6v3H9zM9 13l2 2 4-4" /></>),
   review: ic(<path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />),
-  build: ic(<><rect x="2.5" y="5" width="19" height="14" rx="2" /><path d="M12 5v14" /><circle cx="7" cy="12" r="1.6" /><path d="M16.5 10l2 3.2h-4z" /></>),
-  walk: ic(<><circle cx="13" cy="4.5" r="1.6" /><path d="M10 21l2-6 3 3v3M9 12l2-4 4 2 2 3M11 8l-3 4" /></>),
-  plus: ic(<path d="M12 5v14M5 12h14" />),
+  // Same cube as Fields in the menu.
+  fields: ic(<><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" /><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" /></>),
   pine: ic(<><path d="M12 2l5 7h-3l4 6h-4l3 5H7l3-5H6l4-6H7z" /><path d="M12 20v2" /></>),
 };
 
@@ -40,26 +37,20 @@ export interface StartProps {
   onReview: () => void;
   /** Change event / Events: Prep › Events. */
   onEvents: () => void;
-  /** Fields: walk a layout (a free one in Fields, an event's in its own editor), build (the shelf), or make a new one. */
-  onWalk: (id?: string, free?: boolean) => void;
-  onBuild: () => void;
-  onMake: (id: string) => void;
+  /** Fields: its own page lists the layouts, their options, and New. */
+  onFields: () => void;
 }
 
 export default function StartScreen(p: StartProps) {
   useGuidePage('home');
   const [live, setLive] = useState<DodgyEvent | null | undefined>(undefined);
-  const [recent, setRecent] = useState<Recent[]>([]);
   useEffect(() => {
     void liveEvent()
       .catch(() => undefined)
       .then((e) => setLive(e ?? null));
-    void Promise.all([listSandbox(), listLayouts()])
-      .then(([free, all]) => setRecent(recentLayouts(free, all)))
-      .catch(() => {});
   }, []);
   if (live === undefined) return <div className="start" />;
-  const door = (k: 'plan' | 'scout' | 'review' | 'walk' | 'build', tint: string, title: string, sub: string, go: () => void) => (
+  const door = (k: 'plan' | 'scout' | 'review', tint: string, title: string, sub: string, go: () => void) => (
     <button className={'start-door tint-' + tint} onClick={go}>
       <span className="start-door-icon">{ICON[k]}</span>
       <b>{title}</b>
@@ -95,29 +86,15 @@ export default function StartScreen(p: StartProps) {
           </>
         ) : (
           <>
-            <div className="start-kicker">{ICON.pine} No tournament on</div>
             <div className="start-title">
-              <h1>Fields</h1>
+              <div className="start-kicker">{ICON.pine} No tournament on</div>
               <button className="start-link" onClick={p.onEvents}>Events ›</button>
             </div>
-            <p className="start-sub">Build a layout, or pick one to walk around on</p>
-            <div className="start-card start-layouts">
-              {recent.map((l) => (
-                <button key={l.id} className="start-layout" onClick={() => p.onWalk(l.id, l.free)}>
-                  <FieldThumb id={l.id} tone="lodge" />
-                  <b>{l.name}</b>
-                </button>
-              ))}
-              <button className="start-layout start-new" onClick={() => void newField('New layout').then(p.onMake)}>
-                <span className="start-new-box">{ICON.plus}</span>
-                <b>New layout</b>
-              </button>
-            </div>
-            <div className="start-doors">
-              {door('walk', 'sage', 'Walk', 'Last layout, in 3D', () => p.onWalk())}
-              {door('build', 'walnut', 'Build', 'Make or change one', p.onBuild)}
-              {door('review', 'plum', 'Review', 'Past games and stats', p.onReview)}
-            </div>
+            <button className="start-card start-fields" onClick={p.onFields}>
+              <span className="start-fields-icon">{ICON.fields}</span>
+              <b>Fields</b>
+              <span>Build a layout, or pick one to walk around on</span>
+            </button>
           </>
         )}
       </div>
