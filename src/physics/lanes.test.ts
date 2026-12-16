@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MPH, dragK, fly, shot } from './ballistics.ts';
-import { BOUNCE_FPS, arriveFps, bounceDistance, laneFlight, spreadFor, windSpread } from './lanes.ts';
+import { BOUNCE_FPS, arriveFps, bounceDistance, laneFlight, slowAt, spreadFor, windSpread } from './lanes.ts';
 
 test('the spread table is what the script makes (rerun scripts/lane-spread.ts if the model changes)', () => {
   for (const d of [10, 75, 150, 250]) {
@@ -34,10 +34,11 @@ test('arrival speed matches an aimed deck shot', () => {
 test('290 fps paint drops under 100 fps a bit before 150 ft', () => {
   const d = bounceDistance();
   assert.ok(d > 140 && d < 150, String(d));
-  assert.equal(laneFlight(120)!.slowAt, null);
+  assert.equal(slowAt(laneFlight(120)!), null);
   const far = laneFlight(170)!;
   assert.ok(far.fps < BOUNCE_FPS);
-  assert.ok(far.slowAt! > 0.8 && far.slowAt! < 0.9, String(far.slowAt));
+  const at = slowAt(far)!;
+  assert.ok(at > 0.8 && at < 0.9, String(at));
 });
 
 test('the arc starts at the gun and ends on the target height', () => {
@@ -50,4 +51,12 @@ test('the arc starts at the gun and ends on the target height', () => {
 
 test('out of reach past the table', () => {
   assert.equal(laneFlight(400), null);
+});
+
+test('bouncier paint: the slow part starts sooner at 130 and 160 fps', () => {
+  const f = laneFlight(140)!;
+  assert.equal(slowAt(f, 100), null);
+  const a130 = slowAt(f, 130)!, a160 = slowAt(f, 160)!;
+  assert.ok(a160 < a130 && a130 < 1, `${a160} ${a130}`);
+  assert.ok(bounceDistance(160) < bounceDistance(130) && bounceDistance(130) < bounceDistance(100));
 });

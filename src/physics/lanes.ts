@@ -8,8 +8,9 @@ import SPREAD from './laneSpread.json' with { type: 'json' };
 
 /** Speed out of the barrel for lanes: the deck's standard 290 fps, 3 g .685 ball, 70°F, sea level. */
 export const LANE_FPS = 290;
-/** Under this speed on arrival the ball might bounce instead of breaking (Goldy). */
+/** Under this speed on arrival the ball might bounce instead of breaking (Goldy). Bouncier paint: 130 or 160. */
 export const BOUNCE_FPS = 100;
+export const BOUNCE_CHOICES = [100, 130, 160] as const;
 /** Breeze for the spread: 0 to this many mph, any direction, at random. Real weather comes later (list build A3). */
 export const SPREAD_MPH = 2;
 /** Points along a lane where the spread is kept: 0 (shooter), 0.1, ... 1 (end). */
@@ -115,8 +116,6 @@ export interface LaneFlight {
   peak: number;
   /** The calm-air arc, about every 2 ft. */
   path: LanePoint[];
-  /** Where along the lane (0-1) the ball drops under 100 fps, or null if it never does. */
-  slowAt: number | null;
   spread: Spread;
 }
 
@@ -144,16 +143,20 @@ export function laneFlight(dist: number, h0 = 4, h1 = 3): LaneFlight | null {
       },
     })!;
     path.push({ f: 1, y: end.y, v: end.v });
-    let slowAt: number | null = null;
-    for (let i = 1; i < path.length; i++)
-      if (path[i].v < BOUNCE_FPS) {
-        const p = path[i - 1], q = path[i];
-        slowAt = p.f + ((q.f - p.f) * (p.v - BOUNCE_FPS)) / (p.v - q.v);
-        break;
-      }
-    out = { aimDeg: a, time: end.t, fps: end.v, peak: end.peak, path, slowAt, spread: spreadFor(dist) };
+    out = { aimDeg: a, time: end.t, fps: end.v, peak: end.peak, path, spread: spreadFor(dist) };
   }
   if (cache.size > 400) cache.clear();
   cache.set(key, out);
   return out;
+}
+
+/** Where along the lane (0-1) the ball drops under `bounce` fps, or null if it never does. */
+export function slowAt(flight: LaneFlight, bounce = BOUNCE_FPS): number | null {
+  const path = flight.path;
+  for (let i = 1; i < path.length; i++)
+    if (path[i].v < bounce) {
+      const p = path[i - 1], q = path[i];
+      return p.f + ((q.f - p.f) * (p.v - bounce)) / (p.v - q.v);
+    }
+  return null;
 }

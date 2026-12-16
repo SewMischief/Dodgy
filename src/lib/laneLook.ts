@@ -1,5 +1,5 @@
 // Shared by the 2D and 3D field walks: the lane options (simple line or 3D cone) and the break/bounce heat map.
-import { BOUNCE_FPS, LANE_FPS, MAX_LANE, arriveFps, bounceDistance } from '../physics/lanes.ts';
+import { BOUNCE_CHOICES, BOUNCE_FPS, LANE_FPS, MAX_LANE, arriveFps, bounceDistance } from '../physics/lanes.ts';
 import type { Mark, Settings } from './types.ts';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types.ts';
 
@@ -8,8 +8,12 @@ export interface LaneLook {
   cones: boolean;
   /** The break/bounce heat map around every shown lane's shooter. */
   heat: boolean;
+  /** Paint might bounce under this speed: 100, or 130 / 160 for bouncier paint (Goldy). */
+  bounce: number;
 }
-export const laneLook = (s: Settings): LaneLook => ({ cones: !!s.lanes?.cones, heat: !!s.lanes?.heat });
+export const laneLook = (s: Settings): LaneLook => ({ cones: !!s.lanes?.cones, heat: !!s.lanes?.heat, bounce: s.lanes?.bounce ?? BOUNCE_FPS });
+/** The next choice for "paint bounces under", for the tile that steps through them. */
+export const nextBounce = (fps: number) => BOUNCE_CHOICES[(BOUNCE_CHOICES.indexOf(fps as (typeof BOUNCE_CHOICES)[number]) + 1) % BOUNCE_CHOICES.length];
 
 /** Spread edges (red) and the calm-air line (white). */
 export const CONE_EDGE = '#ff3b30';
@@ -42,13 +46,13 @@ const EDGE = [150, 214, 200];
 const BOUNCE = [224, 89, 42];
 
 /** Color for an arrival speed, [r, g, b, alpha 0-255]: pale teal near 100 fps to deep teal at full speed. */
-export function heatColor(fps: number): [number, number, number, number] {
-  if (fps >= BOUNCE_FPS) {
-    const q = Math.min(1, (fps - BOUNCE_FPS) / (LANE_FPS - 50 - BOUNCE_FPS));
+export function heatColor(fps: number, bounce = BOUNCE_FPS): [number, number, number, number] {
+  if (fps >= bounce) {
+    const q = Math.min(1, (fps - bounce) / (LANE_FPS - 50 - bounce));
     const c = EDGE.map((e, i) => Math.round(e + (FAST[i] - e) * q));
     return [c[0], c[1], c[2], Math.round(70 + 80 * q)];
   }
-  const q = Math.min(1, (BOUNCE_FPS - fps) / 40);
+  const q = Math.min(1, (bounce - fps) / 40);
   return [BOUNCE[0], BOUNCE[1], BOUNCE[2], Math.round(70 + 100 * q)];
 }
 
@@ -56,9 +60,9 @@ export function heatColor(fps: number): [number, number, number, number] {
  * The heat map over the whole field (2 px per ft, field x across, field y down): each spot gets the speed paint
  * arrives at from the nearest shooter. Drawn once per set of shooters and kept, so moving around costs nothing.
  */
-export function heatMap(spots: Array<[number, number]>): HTMLCanvasElement | null {
+export function heatMap(spots: Array<[number, number]>, bounce = BOUNCE_FPS): HTMLCanvasElement | null {
   if (!spots.length || typeof document === 'undefined') return null;
-  const key = spots.map((s) => s.join(',')).join(';');
+  const key = bounce + '|' + spots.map((s) => s.join(',')).join(';');
   if (key === heatKey && heatCanvas) return heatCanvas;
   const w = FIELD_LENGTH * PX, h = FIELD_WIDTH * PX;
   const c = document.createElement('canvas');
@@ -82,13 +86,15 @@ export function heatMap(spots: Array<[number, number]>): HTMLCanvasElement | nul
     if (d > MAX_LANE) continue;
     const f = d | 0;
     const fps = lut[f] + (lut[f + 1] - lut[f]) * (d - f);
-    const [r, g, b, a] = heatColor(fps);
+    const [r, g, b, a] = heatColor(fps, bounce);
     img.data.set([r, g, b, a], i * 4);
   }
   ctx.putImageData(img, 0, 0);
-  // Thin rings where paint arrives at 200 and 150 fps, and a stronger one at 100 fps, where it might bounce.
+  // Thin rings where paint arrives at 200 and 150 fps, and a stronger one where it might bounce.
   // One ring per shooter, cut where another shooter is closer.
-  for (const [fps, width, color] of [[200, 1, '#ffffff66'], [150, 1, '#ffffff99'], [BOUNCE_FPS, 2, '#ffffffee']] as const) ring(spots, bounceDistance(fps), width, color, ctx);
+  const rings: Array<[number, number, string]> = [[200, 1, '#ffffff66'], [bounce, 2, '#ffffffee']];
+  if (bounce < 150) rings.splice(1, 0, [150, 1, '#ffffff99']);
+  for (const [fps, width, color] of rings) ring(spots, bounceDistance(fps), width, color, ctx);
   heatKey = key;
   heatCanvas = c;
   return c;

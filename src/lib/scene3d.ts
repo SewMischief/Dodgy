@@ -7,7 +7,7 @@ import { look } from './look';
 import type { BunkerType, Layout, Mark, MarkLayer, Orientation, PlacedBunker, SunSpot, Zone } from './types';
 import { layerInfo, markHeights } from './marks';
 import { CONE_EDGE, CONE_MID, SLOW_NOTE, heatMap, shooters, slowText, type LaneLook } from './laneLook';
-import { laneFlight, type LaneFlight } from '../physics/lanes';
+import { laneFlight, slowAt, type LaneFlight } from '../physics/lanes';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
 import { canFlipOver, NXL_BLUE, NXL_RED, palette, sideProfile, standsOnSide, trianglePts, typeById } from './library';
 
@@ -853,7 +853,7 @@ function markObject(m: Mark, lane: LaneLook): THREE.Group {
     const at = (f: number, y: number) => new THREE.Vector3(a.x + (b.x - a.x) * f, y, a.z + (b.z - a.z) * f);
     const arc = flight.path.map((p) => at(p.f, p.y));
     path = new THREE.CatmullRomCurve3(arc, false, 'centripetal');
-    const slow = flight.slowAt;
+    const slow = slowAt(flight, lane.bounce);
     if (lane.cones) {
       radius = 0.11;
       laneCone(g, a, b, flight, at);
@@ -978,8 +978,8 @@ function laneCone(g: THREE.Group, a: THREE.Vector3, b: THREE.Vector3, flight: La
 }
 
 /** The break/bounce heat map, laid on the field. */
-function heatObject(marks: Mark[]): THREE.Mesh | null {
-  const c = heatMap(shooters(marks));
+function heatObject(marks: Mark[], bounce: number): THREE.Mesh | null {
+  const c = heatMap(shooters(marks), bounce);
   if (!c) return null;
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -1012,7 +1012,7 @@ function disposeTree(o: THREE.Object3D) {
 function buildOverlays(zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, show: { zones: boolean; dead: boolean }, lane: LaneLook): THREE.Group {
   const g = new THREE.Group();
   if (lane.heat && shown.lane) {
-    const heat = heatObject(marks.filter((m) => m.id !== 'draft'));
+    const heat = heatObject(marks.filter((m) => m.id !== 'draft'), lane.bounce);
     if (heat) g.add(heat);
   }
   for (const z of zones) {
@@ -1479,7 +1479,7 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
   };
 
   let overlays: THREE.Group | null = null;
-  const setOverlays = (zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, show = { zones: true, dead: true }, lane: LaneLook = { cones: false, heat: false }) => {
+  const setOverlays = (zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, show = { zones: true, dead: true }, lane: LaneLook = { cones: false, heat: false, bounce: 100 }) => {
     if (overlays) {
       scene.remove(overlays);
       disposeTree(overlays);

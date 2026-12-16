@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Settings } from '../lib/types';
+import { BOUNCE_FPS } from '../physics/lanes';
+import { nextBounce } from '../lib/laneLook';
 import FloatCard from './FloatCard';
 
 /**
@@ -54,6 +56,7 @@ export const WALK_ICON = {
   done: svg(<path d="M5 12l5 5 9-10" />),
   cone: svg(<><path d="M3 12l18-7M3 12l18 7" stroke="#ff3b30" /><path d="M3 12h18" /></>),
   heat: svg(<><circle cx="7" cy="12" r="2" fill="currentColor" /><path d="M11 7a7 7 0 0 1 0 10M15 4.5a11 11 0 0 1 0 15M19 2.5a14 14 0 0 1 0 19" /></>),
+  bounceAt: svg(<><path d="M3 18h18" /><path d="M5 6l5 12 4-7 3 4" strokeDasharray="2 2.5" /></>),
   options: svg(<><path d="M4 6h16M4 12h16M4 18h16" /><circle cx="9" cy="6" r="2" fill="currentColor" /><circle cx="15" cy="12" r="2" fill="currentColor" /><circle cx="8" cy="18" r="2" fill="currentColor" /></>),
 };
 
@@ -121,5 +124,7 @@ export function laneItems(settings: Settings, onSettings: (p: Partial<Settings>)
   return [
     { key: 'cones', label: 'Cones', icon: WALK_ICON.cone, color: '#ff3b30', on: !!l.cones, onClick: () => onSettings({ lanes: { ...l, cones: !l.cones } }) },
     { key: 'heat', label: 'Break range', icon: WALK_ICON.heat, color: '#1f9e89', on: !!l.heat, onClick: () => onSettings({ lanes: { ...l, heat: !l.heat } }) },
+    // Paint bounces under 100, 130, or 160 fps (Goldy): each tap steps to the next.
+    { key: 'bounce', label: `Bounces <${l.bounce ?? BOUNCE_FPS}`, icon: WALK_ICON.bounceAt, color: '#e0592a', on: (l.bounce ?? BOUNCE_FPS) !== BOUNCE_FPS, onClick: () => onSettings({ lanes: { ...l, bounce: nextBounce(l.bounce ?? BOUNCE_FPS) } }) },
   ];
 }

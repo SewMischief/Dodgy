@@ -5,7 +5,7 @@ import { familyIndex, look, tint } from '../lib/look';
 import Konva from 'konva';
 import { Arrow, Circle, Ellipse, Group, Image as KImage, Layer, Line, Rect, Shape, Stage, Text } from 'react-konva';
 import { CONE_EDGE, CONE_MID, SLOW_NOTE, heatMap, laneLook, shooters, slowText } from '../lib/laneLook';
-import { laneFlight } from '../physics/lanes';
+import { laneFlight, slowAt } from '../physics/lanes';
 import { markHeights } from '../lib/marks';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import type { BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Settings, SunSpot, Zone } from '../lib/types';
@@ -304,7 +304,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
               <SightShadows bunkers={layout.bunkers} library={library} viewer={props.sight} />
             </Group>
           )}
-          {lanes.heat && layerShown(settings, 'lane') && <HeatImage marks={marksOf(layout)} groupProps={fieldGroupProps} />}
+          {lanes.heat && layerShown(settings, 'lane') && <HeatImage marks={marksOf(layout)} bounce={lanes.bounce} groupProps={fieldGroupProps} />}
           {/* Bunkers are locked here (they're built in 3D); Plan can tap one to name it. */}
           <Group {...fieldGroupProps} listening={!!props.tapBunkers}>
             {layout.bunkers.map((b) => {
@@ -334,6 +334,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                     key={m.id}
                     m={m}
                     cones={lanes.cones}
+                    bounce={lanes.bounce}
                     selected={false}
                     editable={mode === 'edit'}
                     onSelect={selectMark}
@@ -368,6 +369,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                     key={m.id}
                     m={m}
                     cones={lanes.cones}
+                    bounce={lanes.bounce}
                     selected
                     editable={mode === 'edit'}
                     onSelect={selectMark}
@@ -1173,8 +1175,8 @@ function laneShape2d(p: number[], side: number[], slowAt: number | null) {
 }
 
 /** The break/bounce heat map: one picture, drawn once per set of shooters (src/lib/laneLook.ts). */
-function HeatImage({ marks, groupProps }: { marks: Mark[]; groupProps: Record<string, unknown> }) {
-  const c = heatMap(shooters(marks));
+function HeatImage({ marks, bounce, groupProps }: { marks: Mark[]; bounce: number; groupProps: Record<string, unknown> }) {
+  const c = heatMap(shooters(marks), bounce);
   if (!c) return null;
   return (
     <Group {...groupProps} listening={false}>
@@ -1185,7 +1187,7 @@ function HeatImage({ marks, groupProps }: { marks: Mark[]; groupProps: Record<st
 
 /** One field walk mark: lanes and bounce shots are arrows, breakouts are smooth paths. */
 // Memo'd: drawing a new mark or dragging one point doesn't redraw all the others.
-const MarkShape = memo(function MarkShape({ m, cones, selected, editable, onSelect: selectId, onMove: moveId }: { m: Mark; cones: boolean; selected: boolean; editable: boolean; onSelect: (id: string) => void; onMove: (id: string, pts: number[], final: boolean) => void }) {
+const MarkShape = memo(function MarkShape({ m, cones, bounce, selected, editable, onSelect: selectId, onMove: moveId }: { m: Mark; cones: boolean; bounce: number; selected: boolean; editable: boolean; onSelect: (id: string) => void; onMove: (id: string, pts: number[], final: boolean) => void }) {
   const onSelect = () => selectId(m.id);
   const onMove = (pts: number[], final: boolean) => moveId(m.id, pts, final);
   const info = layerInfo(m.layer);
@@ -1220,7 +1222,8 @@ const MarkShape = memo(function MarkShape({ m, cones, selected, editable, onSele
   let lob: number[] | null = null;
   // Real shot data (src/physics/lanes.ts): speed at the end, the 0 to 2 mph spread, and where it drops under 100 fps.
   const flight = m.layer === 'lane' && n === 4 ? (() => { const h = markHeights(m); return laneFlight(Math.hypot(p[2] - p[0], p[3] - p[1]), h[0], h[1]); })() : null;
-  const lane2d = flight ? laneShape2d(p, flight.spread.side, flight.slowAt) : null;
+  const slow = flight ? slowAt(flight, bounce) : null;
+  const lane2d = flight ? laneShape2d(p, flight.spread.side, slow) : null;
   if (m.layer === 'lane' && n === 4 && !cones) {
     const dx = p[2] - p[0], dy = p[3] - p[1];
     const len = Math.hypot(dx, dy) || 1;
@@ -1268,14 +1271,14 @@ const MarkShape = memo(function MarkShape({ m, cones, selected, editable, onSele
           <Line points={p} stroke={info.color + '8c'} strokeWidth={0.25} dash={DASH_TRACK} listening={false} perfectDrawEnabled={false} />
           {(() => {
             // Under 100 fps the lane goes dotted: it might bounce there (Goldy).
-            const cut = flight?.slowAt == null ? lob.length : Math.max(4, (Math.round(flight.slowAt * (lob.length / 2 - 1)) + 1) * 2);
-            const fast = lob.slice(0, cut), slow = lob.slice(Math.max(0, cut - 2));
+            const cut = slow === null ? lob.length : Math.max(4, (Math.round(slow * (lob.length / 2 - 1)) + 1) * 2);
+            const fast = lob.slice(0, cut), dotted = lob.slice(Math.max(0, cut - 2));
             const sw = selected ? 1.4 : 1.1;
-            return slow.length > 2 && cut < lob.length ? (
+            return dotted.length > 2 && cut < lob.length ? (
               <>
                 {under(fast, sw)}
                 <Line {...common} points={fast} strokeWidth={sw} />
-                <Arrow {...common} points={slow} strokeWidth={sw * 0.8} dash={[0.01, sw * 1.6]} dashEnabled pointerLength={3} pointerWidth={3.2} />
+                <Arrow {...common} points={dotted} strokeWidth={sw * 0.8} dash={[0.01, sw * 1.6]} dashEnabled pointerLength={3} pointerWidth={3.2} />
               </>
             ) : (
               <>
@@ -1299,7 +1302,7 @@ const MarkShape = memo(function MarkShape({ m, cones, selected, editable, onSele
       <Circle x={p[0]} y={p[1]} radius={0.9} fill={info.color} stroke="#00000080" strokeWidth={0.15} listening={false} />
       {m.layer === 'bounce' && n > 4 && <Circle x={p[2]} y={p[3]} radius={0.7} fill="#ffffff" stroke={info.color} strokeWidth={0.3} listening={false} />}
       {m.name && <CenteredText text={m.name} x={p[0]} y={p[1] - 3.4} size={2.2} color={info.color} bold shadow />}
-      {flight && flight.slowAt !== null && <CenteredText text={slowText(flight.fps)} x={Math.min(FIELD_LENGTH - 11, Math.max(11, p[2]))} y={p[3] + 2} size={1.8} color={SLOW_NOTE} bold outline />}
+      {flight && slow !== null && <CenteredText text={slowText(flight.fps)} x={Math.min(FIELD_LENGTH - 11, Math.max(11, p[2]))} y={p[3] + 2} size={1.8} color={SLOW_NOTE} bold outline />}
       {/* Selected: drag any point to move it. */}
       {editable &&
         selected &&
