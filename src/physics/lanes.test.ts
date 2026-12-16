@@ -63,7 +63,8 @@ test('bouncier paint: the slow part starts sooner at 130 and 160 fps', () => {
 
 test('paint from the green line to the red line: better paint arrives faster, goes farther, and drifts less', () => {
   assert.equal(PAINTS.length, 5);
-  assert.deepEqual([PAINTS[0].grams, PAINTS[0].caliber, PAINTS[0].fps], [4, 0.69, 300], 'green line = deck best ball');
+  assert.deepEqual([PAINTS[0].grams, PAINTS[0].caliber, PAINTS[0].fps], [3.5, 0.69, 300], 'green line = deck best ball');
+  assert.ok(PAINTS.every((p) => p.grams <= 3.5), 'no paint over the ASTM F1979 3.5 g limit');
   assert.deepEqual([PAINTS[4].grams, PAINTS[4].caliber, PAINTS[4].fps], [2.5, 0.68, 270], 'red line = deck worst ball');
   assert.equal(paintFps(STD_PAINT), 290);
   for (let p = 1; p < PAINTS.length; p++) {
