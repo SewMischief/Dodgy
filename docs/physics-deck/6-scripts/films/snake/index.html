@@ -1,0 +1,44 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@600&family=Inter:wght@400;600&display=block">
+<style>html,body{margin:0;background:#0C1A14}canvas{display:block}</style></head><body><canvas id="c"></canvas>
+<script src="lib.js"></script><script>
+// Snake beam dead zone as the beam moves from 10 to 50 ft (Goldy, Dec 16: combine slides 23 to 25 into one animation).
+// Real lowest clearing arcs (3 g at 290 fps, 5 ft shooting height, beam 2.5 ft tall x 2.3 ft deep, 16 in lying player). Height x2.3.
+const SIL=[["circle", [0.18, 5.47, 0.37]], ["poly", [[-0.36, 5.0], [0.36, 5.0], [0.32, 3.0], [-0.32, 3.0]]], ["poly", [[0.02, 3.1], [0.34, 3.0], [0.78, 0.12], [0.48, 0.08]]], ["poly", [[-0.32, 3.0], [0.0, 3.05], [-0.52, 0.12], [-0.84, 0.12]]], ["poly", [[0.42, 0.0], [1.05, 0.0], [1.0, 0.16], [0.46, 0.18]]], ["poly", [[-0.9, 0.0], [-0.3, 0.0], [-0.34, 0.17], [-0.86, 0.18]]], ["poly", [[0.1, 4.85], [0.3, 4.95], [1.45, 5.1], [1.4, 4.9]]], ["poly", [[-0.1, 4.75], [0.1, 4.9], [0.78, 4.98], [0.74, 4.78]]], ["poly", [[0.35, 4.9], [1.55, 4.9], [1.55, 5.12], [0.35, 5.12]]], ["poly", [[1.55, 4.96], [2.72, 4.96], [2.72, 5.04], [1.55, 5.04]]], ["poly", [[0.5, 4.72], [0.7, 4.72], [0.62, 4.9], [0.45, 4.9]]]],SIL_TIP=2.72;
+const SX=19.5,SY=SX*2.3,X=d=>210+d*SX,GY=560,Y=h=>GY-h*SY;
+const STOPS=[10,20,30,40,50],HOLD=1.4,MOVE=1.0,BACK=1.4;
+window.DUR=+(STOPS.length*HOLD+(STOPS.length-1)*MOVE+BACK).toFixed(2); boot();
+const ease=u=>u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+function Bat(t){let s=0;for(let i=0;i<STOPS.length;i++){if(t<s+HOLD)return STOPS[i];s+=HOLD;if(i<STOPS.length-1){if(t<s+MOVE)return STOPS[i]+(STOPS[i+1]-STOPS[i])*ease((t-s)/MOVE);s+=MOVE}}return 50-40*ease(Math.min(1,(t-s)/BACK))}
+function yAt(pts,x){let lo=0,hi=pts.length-1;if(x<=pts[0][0])return pts[0][1];if(x>=pts[hi][0])return pts[hi][1];while(hi-lo>1){const m=(lo+hi)>>1;if(pts[m][0]<=x)lo=m;else hi=m}const a=pts[lo],b=pts[hi];return a[1]+(x-a[0])/(b[0]-a[0])*(b[1]-a[1])}
+window.render=t=>{
+ g.setTransform(1,0,0,1,0,0);g.fillStyle=INK;g.fillRect(0,0,W,H);if(!D)return;
+ const B=Bat(t),R=D.rows,f=(B-R[0].B)/0.5,i=Math.max(0,Math.min(R.length-2,Math.floor(f))),q=Math.min(1,Math.max(0,f-i)),r0=R[i],r1=R[i+1];
+ const dz=r0.dz+q*(r1.dz-r0.dz),end=B+D.DEPTH+dz;
+ // grid: heights in ft, distance ticks every 10 ft
+ for(let h=1;h<=7;h++){line([[X(0),Y(h)],[X(70),Y(h)]],'rgba(183,200,190,.12)',1.5);txt(h+' ft',X(70)+12,Y(h)+7,'400 20px Inter',MIST,'left')}
+ line([[0,GY],[X(70),GY]],'rgba(183,200,190,.6)',3);txt('Ground',X(70)+12,GY+7,'600 20px Inter',MIST,'left');
+ for(let d=0;d<=70;d+=10){line([[X(d),GY],[X(d),GY+12]],'rgba(183,200,190,.6)',2);txt(d+' ft',X(d),GY+40,'600 24px Oswald',PAPER)}
+ // shooter at the height scale
+ {const xc=X(0)-SIL_TIP*SY;g.fillStyle='rgba(183,200,190,.55)';for(const [k,a] of SIL){g.beginPath();if(k=='circle')g.arc(xc+a[0]*SY,Y(a[1]),a[2]*SY,0,7);else a.forEach((p,j)=>j?g.lineTo(xc+p[0]*SY,Y(p[1])):g.moveTo(xc+p[0]*SY,Y(p[1])));g.fill()}}
+ // dead zone band (ground up to 16 in) and lying player
+ g.fillStyle='rgba(108,195,240,.22)';g.fillRect(X(B+D.DEPTH),Y(16/12),(end-B-D.DEPTH)*SX,(16/12)*SY);
+ g.fillStyle='rgba(108,195,240,.85)';g.beginPath();g.roundRect(X(B+D.DEPTH+0.4),Y(1.05),Math.min(5.8,dz-0.6)*SX,0.95*SY,12);g.fill();
+ // beam
+ g.fillStyle='#3A4A40';g.strokeStyle=MIST;g.lineWidth=2;g.fillRect(X(B),Y(D.TOP),D.DEPTH*SX,D.TOP*SY);g.strokeRect(X(B),Y(D.TOP),D.DEPTH*SX,D.TOP*SY);
+ // lowest clearing arc (blend of the two nearest real arcs), to the ground
+ const pts=[];for(let x=0;x<=end+0.01;x+=0.25){const y=yAt(r0.pts,x)*(1-q)+yAt(r1.pts,x)*q;pts.push([X(x),Y(y)])}pts.push([X(end),Y(16/12)]);
+ line(pts,PAINT,5);dot(X(end),Y(16/12),9,PAINT,INK,3);
+ // dead zone dimension
+ const y1=GY+92;line([[X(B+D.DEPTH),y1],[X(end),y1]],COOL,3);line([[X(B+D.DEPTH),y1-10],[X(B+D.DEPTH),y1+10]],COOL,3);line([[X(end),y1-10],[X(end),y1+10]],COOL,3);
+ txt(dz.toFixed(1)+' ft dead zone',(X(B+D.DEPTH)+X(end))/2,y1-14,'600 30px Oswald',COOL);
+ // readout
+ txt('Snake beam '+Math.round(B)+' ft out',X(0)+40,60,'600 52px Oswald',PAPER,'left');
+ txt('Lowest shot that clears it comes down to a lying player (16 in) '+dz.toFixed(1)+' ft behind the beam',X(0)+40,98,'400 24px Inter',MIST,'left');
+ // mini chart: dead zone vs beam distance (real), moving dot
+ const cx0=1240,cy0=185,cw=380,ch=130,cxs=b=>cx0+(b-8)/(52-8)*cw,cys=v=>cy0-v/18*ch;
+ g.fillStyle='rgba(183,200,190,.08)';g.beginPath();g.roundRect(cx0-30,cy0-ch-50,cw+70,ch+100,14);g.fill();
+ line(R.map(r=>[cxs(r.B),cys(r.dz)]),COOL,3);[10,20,30,40,50].forEach(b=>{txt(b+'',cxs(b),cy0+26,'400 18px Inter',MIST)});
+ [5,10,15].forEach(v=>{line([[cx0,cys(v)],[cx0+cw,cys(v)]],'rgba(183,200,190,.12)',1);txt(v+' ft',cx0-6,cys(v)+6,'400 16px Inter',MIST,'right')});txt('Beam distance (ft) → dead zone (ft)',cx0-10,cy0-ch-22,'600 20px Inter',MIST,'left');dot(cxs(B),cys(dz),9,PAINT,INK,2);
+};
+</script></body></html>

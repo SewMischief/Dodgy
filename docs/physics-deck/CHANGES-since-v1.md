@@ -71,3 +71,25 @@ Rebuilt independently in this thread from the audit findings Goldy shared, then 
 - C47 (Dec 15, 4:17 PM PT, Goldy: "add the B2 stuff... super cool infographic, animated"): two rough slides after "The ball and the barrel". "barrel" = 0 to 290 fps in 8 ms, animated (ball accelerates down a 14 in barrel slowed 300x, a dot per millisecond, four stage cards: air hits 7.4 lb / 1,120 g; 4 ms at 3.5 in 145 fps; 8 ms tip 290 fps 8.6 ft-lb; after the tip only drag and gravity). "barrel-weight" = push for 290 fps 7.4 / 8.0 / 8.6 / 9.3 / 9.9 lb (3 to 4 g, +33%), and same push switched paint 290 / 279 / 268 / 259 / 251 fps (worst case). Even push over 14 in assumed. Numbers checked from v=290, L=14 in. Builder source/v6a.py (adds .brl-* rules to deck.css). Deck 64 slides, version 1797380255-8179.
 - C48 (Dec 15, 4:39 PM PT, Goldy): barrel animation = 0.5 s per millisecond (500x slower, ~4 s down the barrel). Deck version 1797381601-453e.
 - C49 (Dec 15, 5:46 PM PT, Goldy): barrel animation = 0.2 s per millisecond (200x slower), 0.8 s pause at the start, loops every 3.7 s (SMIL ball, air fill, and millisecond dots; stage cards stay). Removed the old .brl-gas/.brl-dot CSS.
+- v5.3 LIVE (Dec 15, 8:40 PM PT, Goldy 'Physics deck ok refresh'): PR 160 merged (1b958f2), Library + docs/physics-deck at 64 slides with barrel slides, data 18-19. Package review-package-v5.3 + zip.
+
+## C50 (Dec 16, 2026) — Deck-A live arcs slide (rough)
+- New slide "arcs-live" after "arcs" ("Aim higher to reach farther"): five aimed shots (50-150 ft) and one dead-level shot fly their real paths in real time, then 4x slower, looping. Same model3 numbers as the arcs slide (0.21/0.34/0.51/0.70/0.93 s; level lands 117 ft at 0.63 s). Made with Lemo-Opuscar's frame renderer; clip 829 KB H.264, still 106 KB. Film source: source/films/arcs-live/. Not in the app's Library yet.
+
+## C51 (Dec 16, 2026) — animated slides with Lemo-Opuscar (Goldy: "update the whole deck where you can")
+- Five new looping video slides, same model3 numbers as their static partners: lob-live after high-lob (all tilts true scale in real time + the 89.3° headwind blooper, lands 78 ft behind); wind-live after wind (5 mph crosswind from above: 3/7/14/24/37 in); lead-live after lead-runner (30 ft/s sprinter, leads 6/10/15/21/28 ft, true scale); stream-lane-live after stream-run-150 (same runner and timing at 100 vs 150 ft, 6× slower; lane shut 57% vs 62% of every gap); paint-race after paint-speed (green/white/red ghost race with split times; red 0.73 s behind green at 150 ft).
+- Retired the rough manim "anim-examples" page and its section (its three ideas are now real slides). Discoveries slide numbers updated to the new order. arcs-live nudged to center.
+- Clips 0.66 to 0.98 MB each (H.264, 60 fps), stills 84 to 138 KB. Sources: source/films/ (mkdata.py, v6b.py). Deck 69 slides, version 1797414757-acf0. App Library not changed.
+
+## C52 (Dec 16, 2026) — Goldy's 9 deck comments (slides 2 to 6 as of Dec 15)
+- Launch: "All our math uses a standard 14-inch PE barrel"; "(200 mph is 293.3 fps)"; paint-weight range bar 2.5 to 4 g (3 g ours); energy 8.6 → 1.0 ft·lb with analogies (11.7 J ≈ baseball dropped 27 ft; 1.4 J at 150 ft ≈ baseball dropped 3 ft; 90 mph fastball ≈ 117 J).
+- Flight-time: now a film (true scale, shooter to scale, dot per 0.1 s, a stopwatch per 50 ft leg). Flight-time-2: rebuilt as to-scale distance vs time bars.
+- Arcs + arcs-live: height grid in ft, "Ground" label, 5'10" shooter silhouette drawn at the height scale.
+- High lob: axis labels no longer overlap, "Lands" → "Distance", table runs 89° down to 0°; lob-live film matches.
+- New slide lob-wind-3d: the lobs in 3D with a 1 mph wind from 24 directions; cones = space the balls fill; landing patches 1×1 ft (0°) to 17×17 ft (89°). True scale.
+## C53 (Dec 16, 2026) — Goldy's chat notes (2:11 AM PT)
+- Barrel: new acceleration film (real time, then 250× slower; live ms / fps / inches; even push assumed as before).
+- Snake slides 10/20/30 ft merged into one animated slide "snake-beam" (beam 10 → 50 ft, real lowest clearing arcs, dead zone 5.6/9.7/12.9/15.1/16.2 ft, mini chart).
+- New slide wind-joystick after the wind slide: 100 ft target, 5 s loop of wind 1–5 mph turning through every direction; live landing dot (up to ~12 in sideways, <2 in up/down).
+- Heights: picture rebuilt from model3 paths (they were real; now verified), with ft scale, distance ticks, ground, target labels, and shooter.
+- Rule: only real or true-to-scale curves. Deck 69 slides, version 1797416283-3e92. Film sources: source/films/.

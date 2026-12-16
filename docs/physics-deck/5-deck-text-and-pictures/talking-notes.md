@@ -1,4 +1,4 @@
-# Talking notes (v5)
+# Talking notes (v5.4)
 
 ## 1. 0.90 seconds, 150 feet
 
@@ -10,12 +10,13 @@ For the rest of the talk we use 290 fps, a typical tournament speed, unless a sl
 ## 2. The ball and the barrel
 
 Meet the ball. Just over two-thirds of an inch across, about 3 grams, a gelatin shell full of fill.
-It leaves a 14 inch barrel at 290 fps, about 198 mph, from a 5 ft shooting height.
-At the barrel it carries 8.6 foot-pounds of energy. That's the most it will ever have. "From here, the air starts taking it away, and it never gives it back."
+It leaves the barrel at 290 fps, about 198 mph, from a 5 ft shooting height. For reference, 200 mph would be 293.3 fps.
+At the barrel it carries 8.6 foot-pounds of energy, 11.7 joules. That's about the same as a baseball dropped off a two-story roof, 27 feet. By the time it reaches someone 150 feet away off the break, it's down to 1 foot-pound: a baseball dropped from waist height. "The air takes it away, and it never gives it back."
+One more thing: paint varies. The balls in this deck run from 2.5 to 4 grams, and all our math uses a standard 14 inch barrel.
 
 ## 3. 0 to 290 fps in 8 milliseconds
 
-This all happens in 8 thousandths of a second, so we slowed it down 200 times: each millisecond takes a fifth of a second, and it loops.
+First, real time. Blink and you miss it: the whole trip takes 8 thousandths of a second, and a blink takes 100 to 400. So we slow it down 250 times: each millisecond takes a quarter of a second.
 The valve opens and air shoves the ball from a dead stop with about 7 and a half pounds of force. That sounds small, but the ball weighs 3 grams, so it's about 1,100 times its own weight.
 Look at the dots: one per millisecond. They're bunched at the start and spread out at the end. After 4 milliseconds, half the time, it has only gone 3 and a half inches, a quarter of the barrel, and it's doing 145 fps.
 At 8 milliseconds it leaves the tip at 290 fps with 8.6 foot-pounds. That's the most energy it will ever have.
@@ -35,9 +36,9 @@ Each white dot is a tenth of a second. Watch them crowd together at the far end.
 
 ## 6. The last 50 feet take 2.1× as long as the first
 
-Same idea, as clocks. Each dial is half a second.
-"Every leg is the same 50 feet. The last one takes 2.1 times as long as the first." The ball is slower out there, so the far end of the field eats almost half the clock.
-That's why long shots feel like you're leading a runner forever: you are.
+Same idea, side by side. The top bar is distance: three equal 50 foot legs.
+The bottom bar is time, drawn to scale. The first 50 feet take 0.21 seconds. The middle, 0.30. The last, 0.43. "Same distance, 2.1 times as long."
+The ball is slower out there, so the far end of the field eats almost half the clock. That's why long shots feel like you're leading a runner forever: you are.
 
 ## 7. Aim higher to reach farther
 
@@ -45,38 +46,56 @@ Gravity. To hit a target at chest height, you aim slightly down at 50 feet, abou
 The dashed blue line is the barrel dead level. Gravity pulls it into the dirt at 117 feet.
 The height here is stretched 6 times so you can see it. In real life, at 150 feet the ball rises to about 7.8 feet, under three feet over the shooting height. Small angles, big results.
 
-## 8. But a high lob does come down steep
+## 8. Aim higher to reach farther
+
+Watch them all leave together. The 50 foot shot is there in a fifth of a second. The 150 foot shot takes almost a full second, nearly five times as long for three times the distance, because the ball keeps slowing down.
+The blue one is aimed dead level. Gravity puts it in the dirt at 117 feet after 0.63 seconds.
+Then the same thing again, four times slower, so you can see the long shots float up and come back down.
+
+## 9. But a high lob does come down steep
 
 "But what if you really lob it?" Fair question. Same ball, same 290 fps, now tilted way up.
 At 30 degrees it climbs 81 feet, stays up more than 4 seconds, and comes down at 67 degrees. That is steep enough to drop behind cover. It just lands 282 feet away.
 Point straight up and it climbs over 200 feet and hangs for 7 seconds. So yes, paint can fall steeply. Just never on a target you can see from a normal lane, in any time that matters.
 One more, for fun. We tried this lob into a 10 mph headwind and our computer just... hung. It was waiting for the ball to reach the target, and it never does. The wind blows it back and it lands 78 feet behind you. We had to teach the math to give up.
 
-## 9. Why a flat shot can’t drop behind a bunker
+## 10. Every lob, in real time
+
+Here they all are, live. The flat shot is in the dirt before the others have even started to turn over.
+The 30 degree lob goes farthest, 282 feet, but it takes more than four seconds.
+And the dashed one is our blooper: nearly straight up into a 10 mph headwind. It comes down 78 feet behind you.
+
+## 11. Add a 1 mph breeze, from any direction
+
+Same lobs, now in 3D, with the faintest breeze you can imagine: 1 mile an hour, from any direction.
+Every cone is 24 flights, one for each wind direction. A flat shot barely notices; it lands inside a one foot patch. The 30 degree lob lands anywhere in an 11 by 9 foot patch. Straight up, 17 by 17.
+The longer the ball hangs, the more the air gets to move it. Lobs don't just come down late. They come down somewhere you can't predict.
+
+## 12. Why a flat shot can’t drop behind a bunker
 
 A myth: "just lob it over the bunker." Here's every normal tilt drawn to true scale, no stretch.
 A 150 foot shot comes down at only about 8 degrees. Flat. Even at 15 degrees it only falls at about 41 degrees, and it lands 250 feet away, way past your target.
 With the flat shots players really use, you can only hit what sticks out.
 
-## 10. Speed bleeds away
+## 13. Speed bleeds away
 
 Here's why. The ball starts at 290 fps and arrives at 150 feet doing 99. It has lost two-thirds of its speed.
 Energy goes with speed squared, so only 12% of the energy is left at 150 feet.
 The dashed blue line is 3.5 gram paint: heavier paint holds its speed better, 115 fps at 150 feet. Keep that in mind. It comes back at the end.
 
-## 11. How hard it hits
+## 14. How hard it hits
 
 How hard does it hit? At the barrel, 8.6 foot-pounds. At 50 feet, 4.2. At 150 feet, just 1.0.
 The small numbers underneath are average force while the ball squishes. We guessed a third of an inch of crush; nobody has measured it, so treat those as rough. 311 pounds-force at the barrel, 36 at 150 feet.
 "That's why a close shot leaves a welt, and a long one sometimes just taps you."
 
-## 12. Break or bounce
+## 15. Break or bounce
 
 And that leads to the big problem: paint that bounces.
 Brass Fetcher, a ballistics tester, reports that about 80 fps is enough to break JT Elite on a polycarbonate face shield. That's the white line. It's one anecdotal source, not a rule. Our guess is that hard targets break paint easier than skin or soft gear.
 Fired at 290, light 2.5 gram paint drops under 80 fps at about 150 feet. 3 gram at 181. 3.5 gram at 213. Each extra 10 fps buys about 5 feet. Angles matter too: a 45 degree glancing hit keeps 71% of the speed into the target, but only half the energy.
 
-## 13. Thousands of shots, none of them fired
+## 16. Thousands of shots, none of them fired
 
 Quick word on how we know all this. Nobody fired thousands of balls here. We calculated them.
 Once the ball leaves the barrel, only two things act on it: drag pushes back along its path, gravity pulls it down. We add those up ten thousand times a second.
@@ -85,270 +104,292 @@ Be honest about the limits. No spin: that's probably the biggest missing piece p
 The blue line under the check is our error limit: 0.02 inch, for every shot 50 feet and beyond. A second AI rebuilt all of this math on its own, without our code. We compared 288 shots, and every one lands within that limit of ours.
 All the data and code are in the package if you want to check us.
 
-## 14. Every distance at a glance
+## 17. Every distance at a glance
 
 Here's everything on one page, for a 3 gram ball at 290. Each row has its own icon and bar: tilt, time, arrival speed, energy, how far a 5 mph side wind pushes it, and what 1 millimeter at the barrel tip costs you.
 Don't read it all. Point at the 150 ft column: almost a second in the air, 99 fps, about one foot-pound left, and three feet of wind drift.
 "Now let's use this to find where you can't be shot."
 
-## 15. Stand and shoot
+## 18. Stand and shoot
 
 Off the break at the Midwest Open in Cincinnati. Both teams' shooters stand within a foot of their spot and fire their first ball at half a second.
 Blue is the dead zone: places a runner reaches before the first ball can. It's about 12 feet out from their box.
 Orange is where you can hit them; brighter means more time to spare. Black bands are blocked by tall bunkers. These timing pictures use a simple flat sight line, because the question is "who gets there first"; the shadow slides coming up use full ball paths, because the question there is "can paint reach this spot at all".
 
-## 16. One step first, then shoot
+## 19. One step first, then shoot
 
 Now the shooters take one step first, two and a half feet, to get a better lane. Even one step costs time: the first shot goes at 0.65 seconds instead of 0.5.
 The dead zone grows from about 12 feet to about 15. Every step you take before you shoot is ground the runner gets for free.
 
-## 17. Shadows: where paint can’t reach
+## 20. Shadows: where paint can’t reach
 
 Different question: forget timing. Where can paint never reach at all?
 Shooters lined all along both start boxes fire at once. Solid blue is a shadow no one on the box can hit. Soft blue, only some spots can. Near a bunker, within 4 feet, the target is a player tucked in: crouched behind tall bunkers, lower behind small ones, 2 feet behind a snake beam. Out in the open, it's a standing player, 5 feet.
 About 19% of their half is dead from a lined-up start.
 
-## 18. Shadows in 3D: one side
+## 21. Shadows in 3D: one side
 
 Same thing in 3D, one side only, using the real bunker shapes from our app.
 Look how far some shadows stretch behind tall bunkers, and how the Dorito shadows follow the slope: the tip blocks, the slanted sides get shot over.
 
-## 19. What one step buys you
+## 22. What one step buys you
 
 Here's exactly what that one step opened: orange. About 330 square feet, mostly thin slivers along shadow edges and behind tall bunkers near the box.
 Blue is still dead no matter what. "Know which is which, and you know where to run, and where to shoot."
 
-## 20. Shadows in 3D: five starters, one step
+## 23. Shadows in 3D: five starters, one step
 
 Now give five starters one step: two and a half feet forward or sideways, in 0.65 seconds, before they fire.
 The dead area on their half drops from 19% to 15%. One step changes the picture.
 
-## 21. The farther the beam, the bigger its dead zone
+## 24. The farther the beam, the bigger its dead zone
 
 The snake beam. Two and a half feet tall, about 2.3 feet deep, and a player lying behind it is about 16 inches high in gear.
 The shooter is 10 feet from the front of the beam. The lowest ball that clears the whole top needs 5.6 feet past the back of the beam to come down to 16 inches, shooting from 5 feet.
-
-## 22. The farther the beam, the bigger its dead zone
-
 Back up to 20 feet and the dead zone grows to almost 10 feet. The farther you are, the flatter the ball comes in, and the more ground hides behind the beam.
-
-## 23. The farther the beam, the bigger its dead zone
-
 At 30 feet it's almost 13 feet of safe ground behind the beam. That's a whole player plus room to crawl.
 The table on the right goes out to 75 feet. Past about 50, it stops growing much. Paint weight and speed matter only a little here: about a foot of difference at 40 feet.
 
-## 24. What the shooter sees
+## 25. What the shooter sees
 
 Let's see it for real. This is what the shooter sees: two snake beams and a cake. A player is lying right there behind the beam, and there's nothing to shoot at.
 
-## 25. What’s really there
+## 26. What’s really there
 
 Drop down to his level. Here's what's really there. The lowest ball that can clear the beam flies right over his back, about 8 inches over.
 It only gets down to his height about 4 feet past him.
 
-## 26. Flat on the ground, out of reach
+## 27. Flat on the ground, out of reach
 
 Pull back and you see the whole thing. 15 balls along the lowest possible path: it passes 8 inches over the player.
 That gray patch is the dead zone, about 235 cubic feet of space behind the beams and the cake, from the ground up to the lowest ball path, where a lying player simply cannot be hit from that spot. Paint lands 10-plus feet straight back.
 "Flat on the ground, out of reach."
 
-## 27. Cold air drags harder
+## 28. Cold air drags harder
 
 Now the air, one thing at a time. Temperature first.
 Cold air is thicker, so the ball has to push through more of it. A 20 degree morning has about 10% more drag than a 70 degree day. Aim like it's a nice day and you land 14 inches low at 150 feet.
 A 95 degree afternoon goes the other way: about 5 inches high.
 
-## 28. Thin mountain air carries the ball
+## 29. Thin mountain air carries the ball
 
 Elevation above sea level. Every thousand feet up, the air gets about 3 to 4% thinner.
 Two places teams really play: Salt Lake City, about 4,200 feet, and Denver, about 5,300. In Denver the drag is about 18% lower. A shot aimed like at sea level lands 20 inches high at 150 feet, and the ball stays over 80 fps out to 222 feet instead of 181. Salt Lake City: 16 inches high.
 "If you travel to a mountain event, your long shots will sail."
 
-## 29. Humid air is lighter, a little
+## 30. Humid air is lighter, a little
 
 Humidity. Everyone thinks muggy air is heavy. It's actually a little lighter: water vapor weighs less than the air it replaces.
 But it barely matters. Even fully humid at 90 degrees, it's under 2% less drag: about two inches at 150 feet.
 
-## 30. Wind in your face drops the shot
+## 31. Wind in your face drops the shot
 
 Wind blowing along the shot. A headwind adds to the air the ball has to push through.
 10 mph in your face drops a 150 foot shot 22 inches and slows it to 79 fps, under the bounce line. A 10 mph tailwind carries it 14 inches high.
 Next: the same breeze from the side.
 
-## 31. A 5 mph breeze
+## 32. A 5 mph breeze
 
 Now, what moves your shot. Start with a light 5 mph breeze, from the side.
 Circles are a typical field estimate of the gun's spread, not measured, all to one scale. The orange dot is where the center shot lands: 3 inches at 50 feet, 14 at 100, 37 at 150.
 From 100 feet out, a breeze you can barely feel moves the paint more than the gun's own spread.
 
-## 32. What does “10% more drag” look like?
+## 33. Wind that won’t sit still
+
+Real wind doesn't hold still. Here's five seconds of a light, shifty breeze, between one and five miles an hour, coming from every direction in turn.
+The dot is where your ball lands at 100 feet if you fire at that moment. Watch it wander: up to a foot to either side, but hardly up or down.
+That's why a ball that hit last time can miss this time, with the same aim.
+
+## 34. Watch the breeze push it
+
+Same breeze, now moving. The wind doesn't shove the ball at the end. It pushes the whole way, and the longer the ball is up, the more it bends.
+3 inches at 50 feet, 14 at 100, and 37 at 150. That last one is a full body width.
+
+## 35. What does “10% more drag” look like?
 
 We keep saying "10% more drag." What does that actually mean?
 Any one of these does it: a 22 degree day instead of 70; a fatter ball, .718 instead of .685; a lighter ball, 2.73 grams instead of 3; or a rougher shell with seams and dents.
 Each one alone puts a 150 foot shot about 13 inches low and slows it to 89 fps.
 
-## 33. Cold, hot, and high fields
+## 36. Cold, hot, and high fields
 
 Here's the whole air section in one table. A cold 40 degree morning has about 6% more drag: the same aim lands 8 inches low at 150 feet.
 A hot day helps a little. But altitude is the big one. At 5,000 feet, a hot day has a fifth less drag, the ball arrives 23 fps faster, and a shot aimed like at home goes almost 2 feet high.
 
-## 34. A hot day helps the paint
+## 37. A hot day helps the paint
 
 One twist, because it surprises everyone.
 Which day is worse for paint: a 35 degree morning at sea level, or a 95 degree afternoon a thousand feet up? It's the cold one. Same cheap paint, no wind: 70 fps versus 84.
 Cold air is about 16% denser, so it drags harder. Humidity barely matters. The sweaty summer day is the easier day for the ball.
 
-## 35. One millimeter at the barrel tip
+## 38. One millimeter at the barrel tip
 
 Now the barrel. Move the tip one millimeter, about the thickness of a credit card.
 That's 1.7 inches of miss at 50 feet and 5 at 150. Rule of thumb: 1 mm is about an inch for every 30 feet. A 5 mm twitch while you snap out is 25 inches at 150 feet.
 Fine print: that assumes the barrel pivots at its back end. In real life you pivot at your hands or body, so the same tip movement misses a bit less.
 
-## 36. A quarter degree is half a foot at 150 ft
+## 39. A quarter degree is half a foot at 150 ft
 
 Now movement. Tilt the barrel off the right aim, up or down.
 A quarter of a degree is about 8 inches at 150 feet. Half a degree, 16. A full degree, 31 inches: past a player's whole body.
 At 50 feet the same quarter degree is only 3 inches. The farther the target, the steadier you have to be.
 
-## 37. Tall or flat, the tilt changes
+## 40. Tall or flat, the tilt changes
 
 Target height. A player standing 6 feet tall, standing, crouched, kneeling low, or lying down at 18 inches.
 At 150 feet, from a 5 foot shooting height, the tilt goes from 4.3 degrees for the tall player down to 2.6 for the one lying down. Only 1.7 degrees apart.
 Time in the air barely changes. The distance sets the clock, not the height.
 
-## 38. A chrono swing moves the hit up and down
+## 41. A chrono swing moves the hit up and down
 
 Your gun isn't perfect either. Every chrono has some swing from shot to shot.
 Aim for 290. If a ball comes out 5 fps fast or slow, it lands about 4 inches high or low at 150 feet. 10 fps off, about 8 or 9 inches. Up close it barely matters: half an inch at 50 feet.
 Now look at the top: time in the air. 300 fps gets there in 0.90 seconds, 280 takes 0.97. That's 7 hundredths of a second, and a running player covers about 2 feet in that time.
 Keep that in mind for the next slide: time in the air is what you lead a runner by.
 
-## 39. Lead the runner, a lot
+## 42. Lead the runner, a lot
 
 Now the target moves. A player at a full sprint covers about 30 feet every second.
 While your ball flies 100 feet, he moves 15 feet. At 150 feet, 28 feet. That's not a small lead, it's several body lengths.
 Shoot where he's going, not where he is.
 
-## 40. A wall of paint you can’t see
+## 43. Shoot where he’s going
+
+Now watch it happen. Every ball is aimed at the X, where the runner will be, not where he is.
+At 50 feet that's 6 feet ahead of him. At 150 feet it's 28 feet, a long way in front of someone you can see right now.
+
+## 44. A wall of paint you can’t see
 
 Rate of fire. A ball takes almost a second to cross 150 feet, so a steady stream stacks up in the air.
 At 10 balls a second there are about 9 in the air on a 150 foot shot; at 10.5, about 10; at 15.4, about 14. And they bunch up near the end, because they slow down.
 
-## 41. The gap in time holds. The gap in space shrinks.
+## 45. The gap in time holds. The gap in space shrinks.
 
 Here's the subtle part. The gap in time never changes: at 10 a second, the balls arrive 100 milliseconds apart, same as they left the barrel.
 But the gap in space shrinks. Leaving the barrel they're 29 feet apart. By 150 feet, under 10. The stream gets denser as it goes.
 And a real gun's chrono swing makes the gaps uneven, by about 10 milliseconds at 150 feet, so sometimes a bigger hole opens up.
 
-## 42. Can a runner slip between two balls?
+## 46. Can a runner slip between two balls?
 
 How did we work out whether a runner gets through? Five steps.
 One: time between balls is 1 divided by the rate. Two: the runner's danger window is how long the body blocks the line, about 60 milliseconds for a medium sprinter. Three: the runner arrives at a random moment, so the chance to get through is 1 minus rate times window. Four: when the window is as long as the gap, nobody gets through. Five: we checked it with 4,000 random crossings per case, with a real chrono swing, and it matched.
 
-## 43. 15.4 balls a second shuts the lane on most runners
+## 47. 15.4 balls a second shuts the lane on most runners
 
 So, can you run through a lane? At 10 balls a second, 100 feet out, a fast sprinter gets through about half the time. A slow one, about a quarter.
 At 15.4 a second, the slow sprinter never makes it, the medium one almost never, and even a fast sprinter only about one time in six.
 Big caveat: this is a perfect stream. Real spread thins it out, so real chances are better. But it shows why a fast, steady lane shuts down runners.
 
-## 44. At 150 ft the lane closes even sooner
+## 48. At 150 ft the lane closes even sooner
 
 Same question at 150 feet. The ball is slower out here, about 99 fps, so it spends longer crossing a body, and the window grows.
 At 10.5 a second: fast sprinter 38%, medium 29%, slow 15%. At 15.4, only the fast sprinter has any chance, about one in ten.
 
-## 45. Off the break, the lane is full before you get there
+## 49. Why the lane closes sooner at 150 ft
+
+Same runner, same timing, three tries, at 100 feet and at 150 feet.
+Watch try two. At 100 feet the ball zips past his shoulders just before he gets there. At 150 feet the ball is slower, still crossing in front of him, and he's hit.
+Out of every gap between balls, the lane is shut 57 percent of the time at 100 feet, and 62 percent at 150.
+
+## 50. Off the break, the lane is full before you get there
 
 Now off the break. The shooter's first ball leaves at half a second. It reaches a 50 foot lane at 0.71 seconds, a 100 foot lane at 1.01, a 150 foot lane at 1.43.
 A fast runner is only 5 yards out at 1.41 seconds. So every lane is already full by the time anyone gets there.
 And 5 yards out, runners are still speeding up, so they're in the line longer. At 15.4 balls a second, nobody crosses a lane that close to the box. Ten yards or more out, they're at top speed and the chances look like the last two slides.
 
-## 46. What moves your shot at 150 ft
+## 51. What moves your shot at 150 ft
 
 Put it all side by side, at 150 feet, for a 3 gram ball at 290.
 Crosswind: 37 inches. Heavier 3.5 gram paint with the same aim: 16. Half a degree of tilt: 16. A batch with 10% more drag: 13. Headwind: 10. Ten fps slower: 9. One millimeter at the tip: 5.
 Every one of these is bigger than most people think. Pause here.
 
-## 47. So, just how big of a deal is paint?
+## 52. So, just how big of a deal is paint?
 
 Pause. Then ask it straight.
 "So, just how big of a deal is paint?"
 Meet three balls. Green, the best: 4 gram, .690 paint at 300 fps on a hot day, 95 degrees, 1,000 feet up. White, the middle: 3 gram, .685 at 285, a mild 70 degree day at sea level. Red, the worst: 2.5 gram, .680 at 270, a cold 35 degree morning at sea level, into a 10 mph wind.
 Same gun, same aim. Every slide from here shows all three.
 
-## 48. A slightly bigger ball is a lot heavier
+## 53. A slightly bigger ball is a lot heavier
 
 Here's a number that surprises people. Go from .680 to .690 paint. That's only one and a half percent wider.
 But with the same shell and fill, the ball is about four and a half percent heavier: a 3 gram ball becomes 3.13 grams. Weight grows with the cube of the size. The face the air pushes on only grows with the square: 3%.
 So a bigger ball with the same fill flies like a slightly heavier ball, about 1 fps faster at 150 feet per percent. But a bigger ball at the same weight is slower: about 2 fps per percent. Size hurts about twice as much as weight helps.
 
-## 49. Light paint is a kite
+## 54. Light paint is a kite
 
 Wind. Green and white get the same 5 mph crosswind; red gets 10.
 At 150 feet: green moves 22 inches, white 37, red 113. That's over nine feet. Light paint is a kite.
 
-## 50. Better paint is harder to push around
+## 55. Better paint is harder to push around
 
 The same list of troubles, now for all three balls, each in its own air.
 The light red ball gets pushed around by almost everything: 38 inches from paint half a gram heavier than you expected, 29 from 10% more drag, 27 from a 5 mph headwind. Green shrugs most of those off: 6 inches or less.
 The barrel tilt is the one thing paint can't fix: half a degree is still about 16 inches for every ball. Aim is still on you.
 
-## 51. Good paint holds its speed
+## 56. Good paint holds its speed
 
 Speed. Green holds on: still 141 fps at 150 feet. White, 97. Red, 48.
 Red only started 30 fps slower. Light paint, cold air, and a headwind did the rest. Green is going almost three times as fast at the end.
 
-## 52. 14× the hit at 150 ft
+## 57. The race to 150 ft
+
+Think of a racing game with ghost cars. Green leads. At every checkpoint, white and red show how far behind green they are.
+At 50 feet red is only six hundredths of a second back. By 150 feet it's almost three quarters of a second back.
+Green gets there in 0.75 seconds. Red takes 1.48, nearly twice as long.
+
+## 58. 14× the hit at 150 ft
 
 Hit. Each bar has its own number. At the barrel, green carries 12.3 foot-pounds, red 6.2. At 150 feet green still has 2.7. Red has 0.2.
 Fourteen times the hit. That's the difference between a mark and a bounce.
 
-## 53. Good paint breaks more than twice as far
+## 59. Good paint breaks more than twice as far
 
 And here's the bounce line again, the same anecdotal 80 fps.
 Green stays above it out to about 270 feet. White drops under at 179. Red at just 110.
 Good paint breaks more than twice as far.
 
-## 54. Good paint, perfect day
+## 60. Good paint, perfect day
 
 Now let's stack the deck, one thing at a time.
 Start with the green ball: 4 gram, .690 paint at 300, on a hot day, 95 degrees, 1,000 feet up, no wind. At 150 feet: 0.75 seconds, 141 fps, 2.7 foot-pounds. It stays over 80 fps out to 270 feet.
 The lane on top is a race: we'll freeze it the moment green lands, and see where the other ball is. "Now let's ruin it."
 
-## 55. Step 1: lighter paint
+## 61. Step 1: lighter paint
 
 Step one: cheap, light paint. 2.5 grams, .680, same 300 fps, same hot air.
 When green lands, the orange ball is still 21 feet out. It arrives at 93 fps, and energy drops by almost three-quarters. One change.
 
-## 56. Step 2: slower
+## 62. Step 2: slower
 
 Step two: the gun's a little slow. 270 fps.
 Now it's 29 feet behind, over a second in the air, arriving at 84 fps. Look at the dial: right on top of the bounce line.
 
-## 57. Step 3: cold, dense air
+## 63. Step 3: cold, dense air
 
 Step three: the air. We leave the hot day for a 35 degree morning at sea level. Cold air is dense: about 16% more drag.
 36 feet behind. It takes 1.2 seconds and arrives at 70 fps, in the blue band, under 80 fps. On a mask, maybe it breaks. On a pod or a vest, it's more likely bouncing.
 
-## 58. Step 4: a 10 mph headwind
+## 64. Step 4: a 10 mph headwind
 
 Step four: a 10 mph wind, blowing straight at you. This is now the red ball.
 When green lands, red is still 43 feet out. 1.48 seconds. 48 fps. A fifth of a foot-pound. It's under 80 fps from just 110 feet.
 Pause on this one.
 
-## 59. Same gun. Same aim. A different sport.
+## 65. Same gun. Same aim. A different sport.
 
 All of it, side by side.
 Green, good paint on a good day: 0.75 seconds, 141 fps, 2.7 foot-pounds, breaks out to 270 feet.
 Red, bad paint on a bad day: 1.48 seconds, 48 fps, 0.2 foot-pounds, under 80 fps past 110 feet. Turn that wind sideways and red lands over 9 feet off target; green, about 3 and a half.
 Fourteen times less energy. Same gun, same aim. It's a different sport.
 
-## 60. Things that surprised us
+## 66. Things that surprised us
 
 Before we wrap up, the things that surprised us most.
 The one I like best: a lane is harder to run through at 150 feet than at 100. You'd think the far end is easier, but the ball is slower out there, so it spends longer crossing your body.
 The last 50 feet take twice as long as the first. Hot days help the paint. Humid air is lighter. .690 paint is four and a half percent heavier than .680. A level barrel puts the ball in the dirt. The stream gets denser as it flies. And a crosswind moves the ball without slowing it down. Even the Earth's spin shows up: shoot straight up in Seattle and the ball lands a third of an inch west.
 
-## 61. Can you shoot yourself? Three ways
+## 67. Can you shoot yourself? Three ways
 
 Just for fun. Goldy asked: can you shoot a ball straight up and have it come back and hit you? Target: a one inch circle at your barrel tip.
 Yes, three ways. On a calm day, straight up. In a 5 mph breeze, lean about 5 degrees into the wind and the wind carries it back to you. In 10 mph of wind in Denver at 280, lean about 9 degrees.
@@ -357,19 +398,15 @@ But look how exact it is: a hundredth of a degree. Your barrel tip has to hold s
 And yes, the Coriolis effect matters, a little. While the ball is up there for seven seconds, the Earth turns under it. In Seattle it lands about a third of an inch west. At the equator it's half an inch, enough to miss a one inch target all by itself.
 It comes back down at about 65 fps, so it would probably just bounce off your mask.
 
-## 62. We missed our own error limit
+## 68. We missed our own error limit
 
 One more confession. We set our own error limit: two hundredths of an inch, for every shot 50 feet and out, checked against a second AI that rebuilt all the math on its own.
 Then we missed it. By nine hundredths of an inch, on aim angles way out at 230 to 280 feet.
 The culprit: when we fit the drag to the chrono test, our math stopped one tiny time step, a ten-thousandth of a second, past the 50 foot mark. Drag came out seven thousandths of a percent low.
 We fixed it. Now all 288 shots agree within three thousandths of an inch, and not one number on any slide changed.
 
-## 63. The paint you shootmatters most.
+## 69. The paint you shootmatters most.
 
 Bring it home.
 "Wind moves the ball. Your aim moves the ball. A millimeter at the barrel tip moves the ball. But nothing moves it as much as what you put in the hopper."
 "The paint you shoot matters most." Pause. Thank them.
-
-## 64. Three rough animations, made with manim
-
-For review only: three rough animations made with manim, the free animation library, from the deck's own numbers. A: the three 50 foot legs in real time. B: why the lane closes sooner at 150 feet. C: the ball that never arrives.

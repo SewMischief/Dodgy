@@ -1,0 +1,31 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@600&family=Inter:wght@400;600&display=block">
+<style>html,body{margin:0;background:#0C1A14}canvas{display:block}</style></head><body><canvas id="c"></canvas>
+<script src="lib.js"></script><script>
+// Wind joystick (Goldy, Dec 16): a 100 ft target and 5 seconds of wind that keeps changing, 1 to 5 mph from every direction.
+// The dot is where a ball fired at that moment lands (aimed for no wind). Real model numbers, loops seamlessly.
+window.DUR=5.0; boot();
+const TX=900,TY=300,PX=14; // 11 px per inch on the target face
+function at(t){const f=D.f,L=D.L;t=((t%L)+L)%L;const x=t/L*(f.length-1),i=Math.floor(x),q=x-i,a=f[i],b=f[Math.min(i+1,f.length-1)];return a.map((v,j)=>v+q*(b[j]-v))}
+window.render=t=>{
+ g.setTransform(1,0,0,1,0,0);g.fillStyle=INK;g.fillRect(0,0,W,H);if(!D)return;
+ // target face, seen from the shooter: rings every 6 inches, 1 in grid ticks
+ for(let r=18;r>=6;r-=6){g.beginPath();g.arc(TX,TY,r*PX,0,7);g.strokeStyle=r==6?'rgba(242,238,230,.55)':'rgba(183,200,190,.25)';g.lineWidth=2;g.stroke();txt(r+' in',TX+r*PX*0.7071+8,TY-r*PX*0.7071-6,'400 18px Inter',MIST,'left')}
+ line([[TX-280,TY],[TX+280,TY]],'rgba(183,200,190,.2)',1.5);line([[TX,TY-280],[TX,TY+280]],'rgba(183,200,190,.2)',1.5);
+ dot(TX,TY,6,PAPER);txt('Aim point, 100 ft',TX,TY+290,'600 22px Inter',MIST);
+ // trail (last 0.8 s) and live dot
+ for(let k=48;k>=1;k--){const p=at(t-k/60);dot(TX+p[3]*PX,TY-p[4]*PX,5,PAINT,null,0,0.5*(1-k/48))}
+ const p=at(t);dot(TX+p[3]*PX,TY-p[4]*PX,14,PAINT,INK,3);
+ // wind dial (left), seen from above, downrange = up
+ const cx=270,cy=290,R=150;g.beginPath();g.arc(cx,cy,R,0,7);g.strokeStyle='rgba(108,195,240,.35)';g.lineWidth=2;g.stroke();
+ for(let m=1;m<=5;m++){g.beginPath();g.arc(cx,cy,R*m/5,0,7);g.strokeStyle='rgba(108,195,240,.12)';g.stroke()}
+ txt('Downrange',cx,cy-R-14,'600 20px Inter',MIST);txt('Wind, seen from above',cx,cy+R+40,'600 22px Inter',MIST);
+ const s=p[1],th=p[2],L=R*s/5,ax=Math.sin(th)*L,ay=-Math.cos(th)*L;
+ line([[cx,cy],[cx+ax,cy+ay]],COOL,6);const an=Math.atan2(ay,ax);g.fillStyle=COOL;g.beginPath();g.moveTo(cx+ax+Math.cos(an)*16,cy+ay+Math.sin(an)*16);g.lineTo(cx+ax+Math.cos(an+2.4)*18,cy+ay+Math.sin(an+2.4)*18);g.lineTo(cx+ax+Math.cos(an-2.4)*18,cy+ay+Math.sin(an-2.4)*18);g.fill();
+ // readouts (right)
+ const rx=1300;txt(s.toFixed(1)+' mph',rx,170,'600 72px Oswald',COOL,'left');txt('wind right now (1 to 5 mph)',rx,206,'400 22px Inter',MIST,'left');
+ const side=p[3],up=p[4];txt(Math.abs(side).toFixed(0)+' in '+(side>=0?'right':'left'),rx,320,'600 64px Oswald',PAINT,'left');
+ txt(Math.abs(up).toFixed(1)+' in '+(up>=0?'high':'low'),rx,392,'600 44px Oswald',PAPER,'left');txt('where the ball lands at 100 ft',rx,428,'400 22px Inter',MIST,'left');
+ txt('Live · 5 s loop',rx,520,'600 24px Inter',PAINT,'left');
+};
+</script></body></html>
