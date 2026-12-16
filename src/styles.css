@@ -1712,3 +1712,17 @@ html.phone .bunker-card { top: auto; bottom: calc(var(--safe-bottom) + 8px); lef
 .wx-drift tbody th { text-align: left; white-space: nowrap; }
 .wx-drift td div:first-child { font-weight: 700; }
 .wc-only { display: block; margin: 6px 0 0 auto; min-height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--panel-2); color: var(--text); font: 700 13px var(--font, system-ui); }
+
+/* Eye button: hide things on this device (glowing slashed eye = some hidden). */
+.eye-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 48px; min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; flex: none; }
+.eye-btn svg { width: 24px; height: 24px; }
+.eye-btn { --eye-glow: #f59e0b; }
+.eye-btn.shut { color: #b45309; background: #fff7e6; border-color: var(--eye-glow); box-shadow: 0 0 0 1px var(--eye-glow) inset, 0 0 16px rgba(245, 158, 11, 0.55); }
+.eye-btn.shut svg { filter: drop-shadow(0 0 3px rgba(245, 158, 11, 0.8)); }
+.eye-btn.picking { background: var(--sel-blue); border-color: var(--sel-blue); color: #fff; }
+.eye-btn:active { transform: scale(0.97); }
+.eye-hint { flex-basis: 100%; }
+.is-hidden { opacity: 0.4; }
+.eye-mark { display: inline-flex; width: 22px; height: 22px; color: var(--muted); flex: none; }
+.eye-mark svg { width: 22px; height: 22px; }
+.is-hidden .eye-mark { color: #b45309; }
