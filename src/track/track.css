@@ -252,7 +252,7 @@ html.phone .where-pill .wp-short { display: inline; }
 .match-menu-btn { min-width: 46px; font-size: 20px; }
 
 /* Pick-B (Goldy, Dec 16): tap the team name to pick who is on; the list folds back into the name after Done. */
-.team-col-name.pick-btn { background: var(--panel); border: 1.5px solid; border-radius: 12px; padding: 4px 8px; font: inherit; font-weight: 700; color: var(--text); cursor: pointer; text-align: left; min-height: 44px; }
+.team-col-name.pick-btn { background: var(--panel); border: 1.5px solid; border-radius: 12px; padding: 4px 6px; font: inherit; font-size: 18px; font-weight: 700; color: var(--text); cursor: pointer; text-align: left; min-height: 44px; }
 .team-col-name.pick-btn.open { box-shadow: 0 0 0 3px var(--accent); }
 .pick-hint { margin: 4px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
 .pchip.unk { border-style: dashed !important; border-color: var(--muted) !important; color: var(--muted); }
@@ -270,6 +270,10 @@ html.phone .where-pill .wp-short { display: inline; }
 .pk-row .pk-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pk-num { display: inline-flex; flex: none; width: 32px; height: 32px; border-radius: 16px; border: 2px solid var(--line); align-items: center; justify-content: center; font-size: 13px; background: var(--panel); color: var(--text); }
 .pk-num.unk { border-style: dashed; border-color: var(--muted); }
+.pk-picked { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pk-picked .pk-num { position: relative; width: 40px; height: 40px; border-radius: 20px; font-weight: 800; cursor: pointer; padding: 0; }
+.pk-picked .pk-num small { position: absolute; right: -4px; bottom: -4px; font-size: 10px; background: var(--accent); color: #fff; border-radius: 8px; padding: 0 4px; }
+.pk-row:disabled { opacity: 0.45; }
 .pk-name-row { display: flex; align-items: center; gap: 8px; }
 .pk-name-row select { flex: 1; min-height: 44px; font-size: 16px; }
 .pk-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -277,13 +281,15 @@ html.phone .where-pill .wp-short { display: inline; }
 .pk-done { min-height: 44px; flex: none; position: sticky; bottom: 0; }
 .thumb.next.start:disabled { opacity: 0.45; }
 @media (max-height: 520px) {
-  .pick-panel { width: min(460px, 80%); gap: 5px; padding: 8px; }
+  .pick-panel { width: 58%; gap: 5px; padding: 8px; }
   .pk-list { grid-template-columns: 1fr 1fr; gap: 4px; }
   .pk-list.one { grid-template-columns: 1fr; }
   .pk-row { min-height: 38px; font-size: 13px; padding: 2px 6px; }
   .pk-num { width: 28px; height: 28px; font-size: 12px; }
+  .pk-picked .pk-num { width: 34px; height: 34px; }
   .pk-head { font-size: 14px; }
   .pk-unk { padding: 2px 2px 2px 8px; font-size: 13px; }
   .pk-step .btn { min-height: 34px; min-width: 40px; }
   .team-col-name.pick-btn { padding: 2px 4px; min-height: 0; }
 }
+.pick-btn .team-dot { display: none; }

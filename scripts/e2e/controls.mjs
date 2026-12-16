@@ -34,11 +34,11 @@ async function freshPoint() {
   await page.getByRole('button', { name: '+ New match' }).click();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await page.waitForSelector('.match');
-  // Pick-B: tap each team's name, pick 5, Done.
+  // Pick-B: tap each team's name and pick 5.
   for (const side of ['left', 'right']) {
     await page.locator(`.team-col.${side} .pick-btn`).click();
-    for (let i = 0; i < 5; i++) await page.locator('.pick-panel .pk-row').nth(i).click();
-    await page.locator('.pick-panel').getByRole('button', { name: 'Done' }).click();
+    // The 5th pick closes the list by itself.
+    for (let i = 0; i < 5; i++) await page.locator('.pick-panel .pk-row').nth(0).click();
   }
   await page.getByRole('button', { name: 'Start point' }).click();
   await page.waitForTimeout(800);

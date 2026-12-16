@@ -1063,7 +1063,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             ids={lineup(point, pickOpen)}
             short={(pickOpen === 'A' ? point.shortA : point.shortB) ?? 0}
             color={colors[pickOpen]}
-            side={pickOpen === leftK ? 'left' : 'right'}
+            // The list opens on the far side, so the team's own start box stays in view as icons land there.
+            side={pickOpen === leftK ? 'right' : 'left'}
             started={!!point.started}
             breakouts={breakoutsFor(pickOpen)}
             bo={bos[pickOpen]}

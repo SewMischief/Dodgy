@@ -49,6 +49,15 @@ export default function PickPanel({
   const blanks = ids.filter(isUnknown);
   const free = players.filter((p) => !ids.includes(p.id));
   const b = breakouts.find((x) => x.id === bo);
+  const numOf = (pid: string) => {
+    const p = players.find((x) => x.id === pid);
+    return p ? p.number || initials(p.name) : '?';
+  };
+  // Goldy (Dec 16): save taps. The 5th pick (a ? counts) closes the list by itself.
+  const pick = (next: string[]) => {
+    onIds(next);
+    if (next.length >= max && next.length > ids.length) onClose();
+  };
   const label = (pid: string) => {
     const p = players.find((x) => x.id === pid);
     return p ? `${p.number ? '#' + p.number + ' ' : ''}${p.name}` : '?';
@@ -70,28 +79,32 @@ export default function PickPanel({
                 −
               </button>
               <b>{unk}</b>
-              <button className="btn" aria-label="One more I don't know" disabled={ids.length >= max} onClick={() => onIds(withUnknowns(ids, unk + 1, max))}>
+              <button className="btn" aria-label="One more I don't know" disabled={ids.length >= max} onClick={() => pick(withUnknowns(ids, unk + 1, max))}>
                 +
               </button>
             </span>
           </div>
+          {/* Picked players leave the list (their icons go on the start box); tap one here to take it back. */}
+          {ids.length > 0 && (
+            <div className="pk-picked" aria-label="Picked">
+              {ids.map((pid, i) => (
+                <button key={pid} className={'pk-num' + (isUnknown(pid) ? ' unk' : '')} style={isUnknown(pid) ? undefined : { borderColor: color }} onClick={() => onIds(ids.filter((x) => x !== pid))} aria-label={`Take back ${isUnknown(pid) ? 'a ?' : label(pid)}`}>
+                  {isUnknown(pid) ? '?' : numOf(pid)}
+                  {b?.slots[i] && <small>{i + 1}</small>}
+                </button>
+              ))}
+              <span className="muted small">tap to take back</span>
+            </div>
+          )}
           <div className="pk-list">
-            {players.map((p) => {
-              const on = ids.includes(p.id);
-              const order = b && on ? named.indexOf(p.id) : -1;
-              return (
-                <button
-                  key={p.id}
-                  className={'pk-row' + (on ? ' on' : '')}
-                  style={on ? { background: color, borderColor: color } : undefined}
-                  onClick={() => onIds(togglePlayer(ids, p.id, max))}
-                >
+            {players
+              .filter((p) => !ids.includes(p.id))
+              .map((p) => (
+                <button key={p.id} className="pk-row" disabled={ids.length >= max && !unk} onClick={() => pick(togglePlayer(ids, p.id, max))}>
                   <span className="pk-num" style={{ borderColor: color }}>{p.number || initials(p.name)}</span>
                   <span className="pk-name">{p.name}</span>
-                  {on && <span aria-hidden>{order >= 0 && b?.slots[order] ? ` ${order + 1}. ${b.slots[order].label}` : ' ✓'}</span>}
                 </button>
-              );
-            })}
+              ))}
             {players.length === 0 && <p className="muted small">No roster for this team yet. Add players in the tournament's Teams tab, or use I don't know.</p>}
           </div>
           <div className="pk-opts">
