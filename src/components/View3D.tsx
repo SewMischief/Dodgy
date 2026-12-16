@@ -9,7 +9,8 @@ import { POSE_CYCLE, POSE_NAME, disposeFigure, eyeFor, makeFigure, type Pose } f
 import { footprintRadius, ORIENTATION_LABEL, palette, typeById } from '../lib/library';
 import { GUN_HEIGHT, LAYERS, formatDates, layerInfo, shows } from '../lib/marks';
 import { footprint } from '../lib/library';
-import { cornerMarks, magnetSnap, normRot } from '../lib/edit';
+import { alignedCrossings, alignedEdges, cornerMarks, magnetSnap, normRot } from '../lib/edit';
+import { edgeFade, linedUp } from '../lib/linedUp';
 import { nudgeDelta } from '../lib/nudge';
 import DimSwitch from './DimSwitch';
 import WalkColumn, { WALK_ICON } from './WalkColumn';
@@ -74,6 +75,8 @@ interface Props {
   fieldBar?: { mode: SandboxMode; onMode: (m: SandboxMode) => void; onMore: () => void };
   /** Extra controls drawn over the view (the field's Bunkers card). */
   children?: React.ReactNode;
+  /** Set: the view sits under the page's own top bar (an event layout's Build), from this many px down, with no top bar of its own. */
+  top?: number;
 }
 
 /** The field's bunker editing (Sandbox Make). */
@@ -126,7 +129,7 @@ const SHOT_FADE_START = 180;
 const FAST_WINDOW = 600;
 const SHOT_FADE_END = 260;
 
-export default function View3D({ layout, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, review = false, build = false, onReview, onNote, noteCount = 0, sandbox = false, edit, grab, fieldBar, children }: Props) {
+export default function View3D({ layout, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, review = false, build = false, onReview, onNote, noteCount = 0, sandbox = false, edit, grab, fieldBar, children, top }: Props) {
   const editRef = useRef(edit);
   editRef.current = edit;
   const grabRef = useRef(grab);
@@ -135,6 +138,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   /** The field: shows the picked bunker's corner points on the ground (green on a grid crossing). */
   const photoFn = useRef<(bd: Backdrop | null, img: HTMLImageElement | null) => void>(() => {});
   const glowFn = useRef<(id: string | null, at?: { x: number; y: number }) => void>(() => {});
+  /** The field: green glows under lined-up corners and faded lines under lined-up sides, on every bunker. */
+  const linedFn = useRef<(bunkers: PlacedBunker[]) => void>(() => {});
   const bunkersRef = useRef(layout.bunkers);
   /** The 3D view's width over height (for the bird's-eye turn on a tall screen). */
   const aspectRef = useRef(1.5);
@@ -732,6 +737,77 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       }
       dirtyRef.current = true;
     };
+    // Lined-up marks (Goldy's picks from 2D, Dec 12): a medium soft glow about 4 ft across under each corner on a
+    // grid crossing, and pick D under a side on a grid line: a thin line with a soft glow, faded at both ends.
+    const lined = new THREE.Group();
+    world.scene.add(lined);
+    const linedTex = (w: number, h: number, paint: (g: CanvasRenderingContext2D) => void) => {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      paint(c.getContext('2d')!);
+      const tx = new THREE.CanvasTexture(c);
+      tx.colorSpace = THREE.SRGBColorSpace;
+      return tx;
+    };
+    // Added light (not painted over), so the green reads on green grass; drawn over the bunker's foot from above.
+    const spotMat = new THREE.MeshBasicMaterial({
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+      blending: THREE.AdditiveBlending,
+      map: linedTex(64, 64, (g) => {
+        const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+        for (const [at, a] of [[0, 1], [0.2, 0.85], [0.45, 0.55], [0.7, 0.25], [0.88, 0.08], [1, 0]]) r.addColorStop(at, `rgba(90,255,140,${a})`);
+        g.fillStyle = r;
+        g.fillRect(0, 0, 64, 64);
+      }),
+    });
+    const edgeMat = new THREE.MeshBasicMaterial({
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+      blending: THREE.AdditiveBlending,
+      map: linedTex(128, 32, (g) => {
+        const v = g.createLinearGradient(0, 0, 0, 32);
+        for (const [at, a] of [[0, 0], [0.25, 0.25], [0.4, 0.55], [0.5, 0.85], [0.6, 0.55], [0.75, 0.25], [1, 0]]) v.addColorStop(at, `rgba(90,255,140,${a})`);
+        g.fillStyle = v;
+        g.fillRect(0, 0, 128, 32);
+        g.fillStyle = 'rgb(170,255,190)';
+        g.fillRect(0, 15, 128, 2);
+        // Fade both ends (the glow never reaches past the side).
+        g.globalCompositeOperation = 'destination-in';
+        const f = g.createLinearGradient(0, 0, 128, 0);
+        for (let i = 0; i <= 8; i++) f.addColorStop(i / 8, `rgba(0,0,0,${edgeFade(i / 8)})`);
+        g.fillStyle = f;
+        g.fillRect(0, 0, 128, 32);
+      }),
+    });
+    const spotGeo = new THREE.PlaneGeometry(4, 4).rotateX(-Math.PI / 2);
+    const edgeGeo = new THREE.PlaneGeometry(1, 2).rotateX(-Math.PI / 2);
+    linedFn.current = (bunkers) => {
+      lined.clear();
+      if (!editRef.current) return;
+      const step = settings.snapStep || 10;
+      const kinds = bunkers.map((b) => ({ b, t: typeById(library, b.typeId) })).filter((k): k is { b: PlacedBunker; t: BunkerType } => !!k.t);
+      const marks = linedUp(kinds, (k) => alignedCrossings(k.t, k.b, step), (k) => alignedEdges(k.t, k.b, step));
+      for (const [x, y] of marks.spots) {
+        const m = new THREE.Mesh(spotGeo, spotMat);
+        m.position.set(x - FIELD_LENGTH / 2, 0.05, y - FIELD_WIDTH / 2);
+        m.renderOrder = 2;
+        lined.add(m);
+      }
+      for (const [x1, y1, x2, y2] of marks.edges) {
+        const m = new THREE.Mesh(edgeGeo, edgeMat);
+        m.scale.x = Math.hypot(x2 - x1, y2 - y1);
+        m.position.set((x1 + x2) / 2 - FIELD_LENGTH / 2, 0.05, (y1 + y2) / 2 - FIELD_WIDTH / 2);
+        m.rotation.y = -Math.atan2(y2 - y1, x2 - x1);
+        m.renderOrder = 2;
+        lined.add(m);
+      }
+      dirtyRef.current = true;
+    };
+    linedFn.current(bunkersRef.current);
     // Play mode: bunkers you can bump into, with the start boxes too (the player can't walk through them).
     const solidBunkers = layout.bunkers.filter((b) => typeById(library, b.typeId));
     const sbType = typeById(library, 'startbase');
@@ -2153,7 +2229,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       for (const x of [splatMat, tailMat]) x.dispose();
       fanGeo.dispose();
       fanMat.dispose();
-      for (const x of [glowGeo, dotGeo, glowOn, dotOff, photoMat, photoMesh.geometry]) x.dispose();
+      for (const x of [glowGeo, dotGeo, glowOn, dotOff, photoMat, photoMesh.geometry, spotGeo, edgeGeo, spotMat, edgeMat, spotMat.map!, edgeMat.map!]) x.dispose();
       photoMat.map?.dispose();
       routeLine?.geometry.dispose();
       routeMat.dispose();
@@ -2335,6 +2411,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     if ((!edit && !grab) || !w) return;
     w.syncBunkers(layout.bunkers);
     resyncSolids.current(layout.bunkers);
+    linedFn.current(layout.bunkers);
     dirtyRef.current = true;
     shadowDirtyRef.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2439,11 +2516,11 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   ];
 
   return (
-    <div className={'view3d' + (playing ? ' playing' : '')}>
+    <div className={'view3d' + (playing ? ' playing' : '') + (top !== undefined ? ' under-top' : '')} style={top !== undefined ? { top } : undefined}>
       <div ref={hostRef} className="view3d-canvas" />
       {error && <div className="overlay-loading">{error}</div>}
 
-      {fieldBar ? (
+      {top !== undefined ? null : fieldBar ? (
         <>
           <PageTools page={edit ? 'sandbox' : review ? 'review-3d' : 'plan-3d'} noTheme />
           <ModeChip mode={fieldBar.mode} onMode={fieldBar.onMode} onMore={edit ? () => setMoreOpen(true) : fieldBar.onMore}>
