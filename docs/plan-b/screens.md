@@ -57,3 +57,13 @@ Step 2 moves screens into place unchanged; later steps rework them.
 | Screen | Where | Notes |
 |---|---|---|
 | Fields (was The Field) | Side bar › Fields | Every layout in one place: free fields, then each event's fields with its status. Build, Walk, Plan, and Try on a copy on each event field. An event field opened here stays in Fields and Back returns here. |
+
+## Fields step 4 (Dec 15): one door to every field
+
+| Screen | Where | Notes |
+|---|---|---|
+| Event setup (was Build › Layouts) | Prep › Events › + New event, Name/place/dates, or Add or move layouts | Events and their layouts, New event, Import, Bunker library, Home tile. A layout opens in Fields. |
+| Prep tabs | Events, Rosters, Team pages | Layouts and Plan tabs are gone: every field opens in Fields. |
+| Review tabs | Games, Stats, Archive | Field walk is gone: Walk a field in Fields (view only from an event's 3D walk). |
+| Live tabs | Now, Track | The Field tab is gone; Now › Field view still opens the live event's field, view only. |
+| Old saved places | | A place in the old Plan or Field walk list reopens in Fields. |

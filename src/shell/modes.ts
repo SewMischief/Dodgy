@@ -7,8 +7,10 @@ export type Place = Mode | 'library' | 'sandbox' | 'rules' | 'profile';
 
 export type Screen =
   | { name: 'home' }
-  | { name: 'layouts'; mode: 'build' | 'plan' | 'review' }
-  | { name: 'editor'; id: string; walk?: boolean; review?: boolean; from?: 'build' | 'plan' | 'review' | 'fields'; live?: boolean }
+  /** Event setup: events, their layouts, and new events (Fields step 4: Plan and Field walk lists are gone). */
+  | { name: 'layouts' }
+  /** A field open in the editor. It lives in Fields, except Live's view of the live event's field. */
+  | { name: 'editor'; id: string; walk?: boolean; review?: boolean; live?: boolean }
   | { name: 'library'; from?: 'libhome' }
   | { name: 'libhome' }
   | { name: 'archive' }
@@ -35,11 +37,10 @@ export function placeOf(s: Screen, live: boolean): Place {
     case 'hometile':
       return 'prep';
     case 'layouts':
-      return s.mode === 'review' ? 'review' : 'prep';
+      return 'prep';
     case 'editor':
-      // Live › Field: the live event's layout, view only. Opened from Fields: it stays in Fields.
-      if (s.from === 'fields') return 'sandbox';
-      return s.live ? 'live' : s.review || s.from === 'review' ? 'review' : 'prep';
+      // Live's field view (the live event's layout, view only) stays in Live; every other field is in Fields.
+      return s.live ? 'live' : 'sandbox';
     case 'track':
       return s.title === 'Stats' || s.start?.name === 'stats' || s.start?.name === 'team' ? 'review' : 'live';
     case 'archive':
@@ -66,12 +67,9 @@ export interface ModeTab {
 /** The pages inside each mode, in the order the team works. */
 export function modeTabs(mode: Mode, live: { id: string; tournamentId?: string; layoutIds?: string[] } | null): ModeTab[] {
   const tour = live?.tournamentId;
-  const field = live?.layoutIds?.[0];
   if (mode === 'prep')
     return [
       { key: 'events', label: 'Events', screen: { name: 'home' } },
-      { key: 'build', label: 'Layouts', screen: { name: 'layouts', mode: 'build' } },
-      { key: 'plan', label: 'Plan', screen: { name: 'layouts', mode: 'plan' } },
       { key: 'rosters', label: 'Rosters', screen: { name: 'rosters' } },
       { key: 'teams', label: 'Team pages', screen: { name: 'teams' } },
     ];
@@ -79,12 +77,10 @@ export function modeTabs(mode: Mode, live: { id: string; tournamentId?: string; 
     return [
       ...(live ? [{ key: 'now', label: 'Now', screen: { name: 'home' } } as ModeTab] : []),
       { key: 'track', label: 'Track', screen: { name: 'track', start: tour ? { name: 'tour', id: tour } : { name: 'home' }, title: 'Track' } },
-      ...(field ? [{ key: 'field', label: 'Field', screen: { name: 'editor', id: field, walk: true, review: true, live: true } } as ModeTab] : []),
     ];
   return [
     { key: 'games', label: 'Games', screen: { name: 'review' } },
     { key: 'stats', label: 'Stats', screen: { name: 'track', start: { name: 'stats', tourId: tour }, title: 'Stats' } },
-    { key: 'walk', label: 'Field walk', screen: { name: 'layouts', mode: 'review' } },
     { key: 'archive', label: 'Archive', screen: { name: 'archive' } },
   ];
 }
@@ -97,14 +93,14 @@ export function tabOf(s: Screen, live: boolean): string | undefined {
     case 'event':
       return 'events';
     case 'layouts':
-      return s.mode === 'review' ? 'walk' : s.mode;
+      return 'events';
     case 'editor':
-      return s.live ? 'field' : s.review || s.from === 'review' ? 'walk' : s.walk ? 'plan' : 'build';
+      return s.live ? 'now' : undefined;
     case 'rosters':
     case 'teams':
       return s.name;
     case 'hometile':
-      return 'build';
+      return 'events';
     case 'track':
       return placeOf(s, live) === 'review' ? 'stats' : 'track';
     case 'archive':

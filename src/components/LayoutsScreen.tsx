@@ -38,27 +38,18 @@ export function savedWhen(s: { savedAt?: number; start?: string }, now = Date.no
 }
 
 /**
- * The layout list. Build opens a layout in the editor; Plan and Review open it in the field walk.
- * The bunker library lives here too (it's seldom used, so it's not on the home page).
+ * Event setup (Fields step 4, Dec 15): each event with its layouts, new events, and event details. A layout opens in
+ * Fields. The bunker library lives here too (it's seldom used, so it's not on the home page).
  */
 export default function LayoutsScreen({
-  mode,
   onOpen,
   onLibrary,
-  onRosters,
-  onTeams,
   onHomeTile,
-  onHome,
 }: {
-  mode: 'build' | 'plan' | 'review';
   onOpen: (id: string) => void;
   onLibrary: () => void;
-  onRosters?: () => void;
-  onTeams?: () => void;
-  onHomeTile?: () => void;
-  onHome: () => void;
+  onHomeTile: () => void;
 }) {
-  const viewOnly = mode !== 'build';
   const [items, setItems] = useState<LayoutSummary[]>([]);
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -181,36 +172,32 @@ export default function LayoutsScreen({
         <div className="brand">
           <HomeButton />
           <div>
-            <h1>{mode === 'plan' ? 'Plan' : viewOnly ? 'Review' : 'Build'}</h1>
-            <p className="muted">{mode === 'plan' ? 'Pick a layout to plan: draw lanes, bounces and breakouts' : viewOnly ? 'Pick a layout to review: view only, with the player and 3D' : 'Layouts and team rosters for each tournament'}</p>
+            <h1>Event setup</h1>
+            <p className="muted">Your events and the layouts in each. A layout opens in Fields.</p>
           </div>
         </div>
         <span className="home-tools">
-          <PageTools page={`${mode}-list`} />
+          <PageTools page="build-list" />
         </span>
-        {!viewOnly && (
-          <div className="row gap">
-            {onRosters && <button className="btn blue" onClick={onRosters}>👥 Rosters</button>}
-            {onTeams && mode === 'build' && <button className="btn blue" onClick={onTeams}>🛡️ Team pages</button>}
-            {onHomeTile && mode === 'build' && <button className="btn blue" onClick={onHomeTile}>📅 Home tile</button>}
-            <span className="spacer" />
-            <button className="btn" onClick={onLibrary}>Bunker library</button>
-            <button className="btn" onClick={() => setImporting(true)}>Import</button>
-            <button className="btn" onClick={() => setEventSheet(blankEvent())}>+ New event</button>
-            <button className="btn primary" onClick={() => startNew()}>+ New layout</button>
-          </div>
-        )}
+        <div className="row gap">
+          <button className="btn blue" onClick={onHomeTile}>📅 Home tile</button>
+          <span className="spacer" />
+          <button className="btn" onClick={onLibrary}>Bunker library</button>
+          <button className="btn" onClick={() => setImporting(true)}>Import</button>
+          <button className="btn" onClick={() => setEventSheet(blankEvent())}>+ New event</button>
+          <button className="btn primary" onClick={() => startNew()}>+ New layout</button>
+        </div>
       </header>
 
       {items.length === 0 && events.length === 0 ? (
         <div className="empty">
           <p>No layouts yet.</p>
-          <p className="muted">{viewOnly ? 'Build a layout first, then come back here.' : 'Start one for each tournament. Everything is saved on this iPad, so it works with no signal.'}</p>
-          {!viewOnly && <button className="btn primary big" onClick={() => startNew()}>+ New layout</button>}
+          <p className="muted">Start one for each tournament. Everything is saved on this iPad, so it works with no signal.</p>
+          <button className="btn primary big" onClick={() => startNew()}>+ New layout</button>
         </div>
       ) : (
         <div className="event-groups">
-          {groups.map((g) => (g.layouts.length > 0 || !viewOnly) && (
+          {groups.map((g) => (
             <section key={g.event?.id ?? 'sandbox'} className={'event-group' + (g.event ? ' status-' + g.event.status : ' sandbox')}>
               <div className="event-head">
                 <div className="event-title">
@@ -220,8 +207,8 @@ export default function LayoutsScreen({
                   </span>
                 </div>
                 {g.event && <span className={'event-chip ' + g.event.status}>{STATUS[g.event.status]}</span>}
-                {g.event && !viewOnly && <button className="btn ghost" onClick={() => setEventSheet(g.event!)}>✏️ Event</button>}
-                {!viewOnly && <button className="btn ghost" onClick={() => startNew(g.event?.id ?? '')}>+ Layout</button>}
+                {g.event && <button className="btn ghost" onClick={() => setEventSheet(g.event!)}>✏️ Event</button>}
+                <button className="btn ghost" onClick={() => startNew(g.event?.id ?? '')}>+ Layout</button>
               </div>
               {g.layouts.length === 0 ? (
                 <p className="muted small event-empty">{g.event ? 'No layouts in this event yet.' : 'Nothing here.'}</p>
@@ -236,11 +223,9 @@ export default function LayoutsScreen({
                     {s.count} bunkers · {savedWhen(s)}
                   </span>
                 </button>
-                {!viewOnly && (
-                  <button className="btn ghost layout-more" aria-label={'More for ' + s.name} aria-expanded={menuFor === s.id} onClick={() => setMenuFor(menuFor === s.id ? null : s.id)}>
-                    ⋯
-                  </button>
-                )}
+                <button className="btn ghost layout-more" aria-label={'More for ' + s.name} aria-expanded={menuFor === s.id} onClick={() => setMenuFor(menuFor === s.id ? null : s.id)}>
+                  ⋯
+                </button>
                 {menuFor === s.id && (
                   <>
                     <div className="layout-menu-catch" onPointerDown={() => setMenuFor(null)} />
