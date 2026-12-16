@@ -72,7 +72,7 @@ export default function BunkerCard({ layout, library, bunkerId, onClose }: Props
       ) : (
         <>
           <div className="bc-nums">
-            <Num big={pct(card.held, card.beats)} label="of beats held" />
+            <Num big={pct(card.held, card.beats)} label="of moments held" />
             <Num big={pct(card.used, card.points)} label={`of points played (${card.used}/${card.points})`} />
             <Num big={String(card.breakout)} label="got here on the break" />
             <Num big={String(card.died)} label="died in it" />
@@ -92,7 +92,7 @@ export default function BunkerCard({ layout, library, bunkerId, onClose }: Props
               <thead>
                 <tr>
                   <th>{by === 'teams' ? 'Team' : 'Player'}</th>
-                  <th title="Share of their own tracked beats spent in it">Held</th>
+                  <th title="Share of their own tracked moments spent in it">Held</th>
                   <th title="Points they played it">Pts</th>
                   <th title="Died in it">Died</th>
                   <th title="Kills from it">Kills</th>
@@ -136,7 +136,7 @@ function label(r: UseRow, by: By): string {
 
 /** Says plainly what the tracked games can't tell. */
 function notKnown(c: NonNullable<ReturnType<typeof bunkerCard>>): string {
-  const bits = [`From ${c.points} tracked points. Held = share of their own tracked beats (not seconds).`];
+  const bits = [`From ${c.points} tracked points. Held = share of their own tracked moments (not seconds).`];
   if (c.unknown.outsNoSpot) bits.push(`${c.unknown.outsNoSpot} outs on this layout had no spot logged, so they can't count here.`);
   if (c.unknown.unnamed) bits.push(`${c.unknown.unnamed} player${c.unknown.unnamed > 1 ? 's' : ''} not named.`);
   if (c.unknown.noShooter) bits.push(`${c.unknown.noShooter} death${c.unknown.noShooter > 1 ? 's' : ''} here had no shooter logged.`);

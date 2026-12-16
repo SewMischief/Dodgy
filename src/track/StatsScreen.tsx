@@ -325,7 +325,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
             <button
               className="btn"
               onClick={async () => {
-                const rows = [['Team', 'Number', 'Player', 'Points played', 'Team points', '% points played', 'Credited eliminations', 'Times out', 'K/D', 'Survived', 'Died', 'Avg beats lived', 'Penalties']];
+                const rows = [['Team', 'Number', 'Player', 'Points played', 'Team points', '% points played', 'Credited eliminations', 'Times out', 'K/D', 'Survived', 'Died', 'Avg moments lived', 'Penalties']];
                 for (const r of stats.players) rows.push([r.team, r.number, r.name, String(r.played), String(r.teamPoints), String(pct(r.played, r.teamPoints)), String(r.kills), String(r.deaths), kd(r).toFixed(2), String(r.survived), String(r.died), lifeBeats(r).toFixed(1), String(r.penalties)]);
                 await shareFile('dodgy-player-stats.csv', csv(rows), 'text/csv');
               }}
@@ -335,7 +335,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
             <button
               className="btn"
               onClick={async () => {
-                const rows: Array<Array<string | number | undefined>> = [['Tournament', 'Match', 'Point', 'Winner', 'Phase', 'Beat', 'Team', 'Number', 'Player', 'Action', 'X ft', 'Y ft', 'Aim X', 'Aim Y', 'Shot by', 'How', 'Penalty', 'Logged by']];
+                const rows: Array<Array<string | number | undefined>> = [['Tournament', 'Match', 'Point', 'Winner', 'Phase', 'Moment', 'Team', 'Number', 'Player', 'Action', 'X ft', 'Y ft', 'Aim X', 'Aim Y', 'Shot by', 'How', 'Penalty', 'Logged by']];
                 for (const { match: m, tour: t } of ctx) {
                   const name = (tid: string, pid?: string) => {
                     const p = teamsById.get(tid)?.players.find((x) => x.id === pid);
@@ -410,7 +410,7 @@ function PlayersTable({ rows, onPick, onTeam }: { rows: PlayerRow[]; onPick: (r:
               <th>Elims (credited)</th>
               <th>Times out</th>
               <th>Survived / died</th>
-              {th('life', 'Life (beats)')}
+              {th('life', 'Life (moments)')}
               <th>Lived past breakout</th>
               <th>Penalties</th>
             </tr>
@@ -479,7 +479,7 @@ function PlayerProfile({ r, heat, layout, library, onTeam, onAll }: { r: PlayerR
         </div>
         <div className="tile">
           <span className="tile-num">{lifeBeats(r).toFixed(1)}</span>
-          <span className="muted small">Beats lived on average</span>
+          <span className="muted small">Moments lived on average</span>
         </div>
         <div className="tile">
           <span className="tile-num">{r.penalties}</span>

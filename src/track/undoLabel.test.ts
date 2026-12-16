@@ -34,6 +34,6 @@ test('a removed action and a point result are told apart', () => {
   assert.equal(lastChange(m([pt([e1])]), m([pt([e1], { done: true, winner: 'A' }), pt([])]), 0, say), 'Point result');
 });
 
-test('a beat added by Next beat is named', () => {
-  assert.equal(lastChange(m([pt([])]), m([pt([], { beats: [2, 0, 0] })]), 0, say), 'New beat');
+test('a moment added by Next moment is named', () => {
+  assert.equal(lastChange(m([pt([])]), m([pt([], { beats: [2, 0, 0] })]), 0, say), 'New moment');
 });

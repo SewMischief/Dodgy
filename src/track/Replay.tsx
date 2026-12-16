@@ -114,7 +114,7 @@ const Replay = forwardRef<Konva.Stage | null, Props>(function Replay({ match, to
       const ctx = c.getContext('2d')!;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       const st = steps[Math.min(steps.length - 1, Math.floor(f / perBeat))];
-      const label = `${teamName('A')} v ${teamName('B')} · Point ${pi + 1} · ${PHASES[st.phase]}, beat ${st.beat}`;
+      const label = `${teamName('A')} v ${teamName('B')} · Point ${pi + 1} · ${PHASES[st.phase]}, moment ${st.beat}`;
       ctx.font = `bold ${Math.round(c.width / 40)}px -apple-system, system-ui, Helvetica, Arial, sans-serif`;
       const tw = ctx.measureText(label).width;
       ctx.fillStyle = 'rgba(0,0,0,0.65)';
@@ -193,14 +193,14 @@ const Replay = forwardRef<Konva.Stage | null, Props>(function Replay({ match, to
         >
           {playing ? '❚❚ Pause' : '▶ Play'}
         </button>
-        <button className="btn" onClick={() => { setPlaying(false); setT(Math.max(0, Math.ceil(t) - 1)); }}>◀ Beat</button>
-        <button className="btn" onClick={() => { setPlaying(false); setT(Math.min(steps.length, Math.floor(t) + 1)); }}>Beat ▶</button>
+        <button className="btn" onClick={() => { setPlaying(false); setT(Math.max(0, Math.ceil(t) - 1)); }}>◀ Moment</button>
+        <button className="btn" onClick={() => { setPlaying(false); setT(Math.min(steps.length, Math.floor(t) + 1)); }}>Moment ▶</button>
         {[0.5, 1, 2].map((s) => (
           <button key={s} className={'btn seg small-btn' + (speed === s ? ' on' : '')} onClick={() => setSpeed(s)}>
             {s}×
           </button>
         ))}
-        <span className="muted">{step ? `${PHASES[step.phase]}, beat ${step.beat}` : ''}</span>
+        <span className="muted">{step ? `${PHASES[step.phase]}, moment ${step.beat}` : ''}</span>
         <WatchAt video={match.video} stream={p?.stream} />
         <span className="spacer" />
         <button className="btn" disabled={gif !== null} onClick={() => void makeGif()}>

@@ -142,7 +142,7 @@ export function parseVoice(raw: string, players: VoicePlayer[], places: VoicePla
   const text = ' ' + wordsToDigits(raw).replace(/[.,!?]/g, ' ') + ' ';
   const cmds: VoiceCommand[] = [];
   if (/\b(undo|scratch that)\b/.test(text)) return [{ kind: 'undo' }];
-  if (/\bnext beat\b/.test(text)) cmds.push({ kind: 'nextBeat' });
+  if (/\bnext (beat|moment)\b/.test(text)) cmds.push({ kind: 'nextBeat' });
   if (/\bmid ?game\b/.test(text)) cmds.push({ kind: 'phase', phase: 1 });
   else if (/\bclose ?out\b/.test(text)) cmds.push({ kind: 'phase', phase: 2 });
   else if (/\bbreak ?out\b/.test(text) && !/\b(out|hit|eliminated)\b/.test(text.replace(/break ?out/g, ''))) cmds.push({ kind: 'phase', phase: 0 });

@@ -14,6 +14,6 @@ export function lastChange(prev: Match | undefined, now: Match, pi: number, desc
   if (changed.length) return describe(changed[changed.length - 1]);
   if (a.events.length > b.events.length) return 'Removed action';
   if (a.started !== b.started) return 'Point start';
-  if (a.beats.some((n, i) => n !== b.beats[i])) return 'New beat';
+  if (a.beats.some((n, i) => n !== b.beats[i])) return 'New moment';
   return 'Last change';
 }
