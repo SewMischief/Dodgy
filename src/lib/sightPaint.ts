@@ -1,32 +1,38 @@
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
-import { coneOutline, hiddenGround, type SightBlocker, type Watcher } from './sight';
+import { coneOutline, hiddenGround, type Opp, type SightBlocker } from './sight';
 
 /**
- * Paints what the lit watchers see onto one field-sized picture: their color where they can see the ground,
- * and a dark shade inside their view where a bunker hides it. Ground any one of them can see is never shaded,
- * even inside another one's hidden part. The same picture lies on the 3D field and, shrunk, on the minimap,
- * so the two always match. Painted once per change.
+ * Paints what the lit opps see onto field-sized pictures, worked out once per change:
+ * - `color`: each opp's own color where they see the ground, dark where a bunker hides it inside their view.
+ * - `simple`: one color, like the 2D Sightlines (Goldy liked its simplicity): seen ground lightly brightened,
+ *   hidden ground darker. The minimap always uses this one.
+ * Ground any one of them can see is never shaded, even inside another one's hidden part.
  */
 export const SIGHT_PX_PER_FT = 4;
 
-export function paintSight(out: HTMLCanvasElement, list: Array<Watcher & { eye: number }>, blockers: SightBlocker[]): boolean {
+export function paintSight(outs: { color?: HTMLCanvasElement; simple?: HTMLCanvasElement }, list: Array<Opp & { eye: number }>, blockers: SightBlocker[]) {
   const k = SIGHT_PX_PER_FT;
   const W = FIELD_LENGTH * k;
   const H = FIELD_WIDTH * k;
-  if (out.width !== W) out.width = W;
-  if (out.height !== H) out.height = H;
-  const c = out.getContext('2d')!;
-  c.setTransform(1, 0, 0, 1, 0, 0);
-  c.clearRect(0, 0, W, H);
+  const pics = [outs.color, outs.simple].filter((c): c is HTMLCanvasElement => !!c);
+  for (const c of pics) {
+    if (c.width !== W) c.width = W;
+    if (c.height !== H) c.height = H;
+    const x = c.getContext('2d')!;
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.clearRect(0, 0, W, H);
+  }
   const lit = list.filter((w) => w.on);
-  if (!lit.length) return false;
-  const dark = document.createElement('canvas');
-  dark.width = W;
-  dark.height = H;
+  if (!lit.length || !pics.length) return;
+  const canvas = () => {
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    return c;
+  };
+  const dark = canvas();
   const d = dark.getContext('2d')!;
-  const one = document.createElement('canvas');
-  one.width = W;
-  one.height = H;
+  const one = canvas();
   const o = one.getContext('2d')!;
   const path = (x: CanvasRenderingContext2D, pts: number[]) => {
     x.moveTo(pts[0], pts[1]);
@@ -47,14 +53,13 @@ export function paintSight(out: HTMLCanvasElement, list: Array<Watcher & { eye: 
     d.fill('nonzero');
     d.restore();
   }
-  // 2. Each view's seen ground in its color (worked out twice, so no extra full-size copies are kept):
-  // first to wipe it off the dark layer, then to paint it on top.
-  const seenOf = (v: (typeof views)[number]) => {
+  // 2. Each view's seen ground (worked out again when painting, so no extra full-size copies are kept).
+  const seenOf = (v: (typeof views)[number], fill: string) => {
     o.globalCompositeOperation = 'source-over';
     o.setTransform(1, 0, 0, 1, 0, 0);
     o.clearRect(0, 0, W, H);
     o.setTransform(k, 0, 0, k, 0, 0);
-    o.fillStyle = v.w.color;
+    o.fillStyle = fill;
     o.beginPath();
     path(o, v.cone);
     o.fill();
@@ -64,18 +69,32 @@ export function paintSight(out: HTMLCanvasElement, list: Array<Watcher & { eye: 
     o.fill('nonzero');
     o.globalCompositeOperation = 'source-over';
   };
+  // Seen ground of every view together, in white: wipes the dark layer and is the simple look's light part.
+  const seen = canvas();
+  const s = seen.getContext('2d')!;
+  for (const v of views) {
+    seenOf(v, '#fff');
+    s.drawImage(one, 0, 0);
+  }
   d.setTransform(1, 0, 0, 1, 0, 0);
   d.globalCompositeOperation = 'destination-out';
-  for (const v of views) {
-    seenOf(v);
-    d.drawImage(one, 0, 0);
+  d.drawImage(seen, 0, 0);
+  if (outs.simple) {
+    const c = outs.simple.getContext('2d')!;
+    c.globalAlpha = 0.5;
+    c.drawImage(dark, 0, 0);
+    c.globalAlpha = 0.22;
+    c.drawImage(seen, 0, 0);
+    c.globalAlpha = 1;
   }
-  c.globalAlpha = 0.5;
-  c.drawImage(dark, 0, 0);
-  for (const v of views) {
-    seenOf(v);
-    c.drawImage(one, 0, 0);
+  if (outs.color) {
+    const c = outs.color.getContext('2d')!;
+    c.globalAlpha = 0.5;
+    c.drawImage(dark, 0, 0);
+    for (const v of views) {
+      seenOf(v, v.w.color);
+      c.drawImage(one, 0, 0);
+    }
+    c.globalAlpha = 1;
   }
-  c.globalAlpha = 1;
-  return true;
 }

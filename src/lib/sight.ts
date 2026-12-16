@@ -1,5 +1,5 @@
 /**
- * Watchers (Goldy's list item A2): up to five people stood on the field, each looking one way with a set
+ * Opps (Goldy's list item A2): up to five people stood on the field, each looking one way with a set
  * view width. Turned on, each one lights what it can see like a flashlight, so you can walk the field from
  * the other side and know what that spot sees and what it can't. Bunkers block the view.
  *
@@ -7,9 +7,9 @@
  * Field feet: x along the length, y across the width. Angles are in degrees, 0 = +x, 90 = +y.
  */
 
-export type WatchPose = 'standing' | 'kneeling' | 'prone';
+export type OppPose = 'standing' | 'kneeling' | 'prone';
 
-export interface Watcher {
+export interface Opp {
   id: string;
   x: number;
   y: number;
@@ -17,24 +17,24 @@ export interface Watcher {
   dir: number;
   /** How wide they see, in degrees (the whole cone, edge to edge). */
   width: number;
-  pose: WatchPose;
+  pose: OppPose;
   /** The flashlight: on shows what they see. */
   on: boolean;
   /** Their color on the field and the minimap. */
   color: string;
 }
 
-export const MAX_WATCHERS = 5;
-export const WATCH_WIDTHS = [60, 90, 120] as const;
-/** One color per watcher slot, bright enough to read on every theme's field and on the minimap. */
-export const WATCH_COLORS = ['#ffd84a', '#ff6bd6', '#4ae0ff', '#8cff5a', '#ff9a3c'];
+export const MAX_OPPS = 5;
+export const OPP_WIDTHS = [60, 90, 120] as const;
+/** Colors to pick from (Goldy: each player can have their own), bright enough on every theme's field. New opps take the first free one. */
+export const OPP_COLORS = ['#ffd84a', '#ff6bd6', '#4ae0ff', '#8cff5a', '#ff9a3c', '#b18cff', '#ff4d4d', '#ffffff'];
 /** How far the view reaches, in feet (past the far corner of a 150 by 120 field). */
 export const SIGHT_RANGE = 200;
 
-/** A free color for a new watcher: the first slot color no one is using. */
-export function freeColor(list: Watcher[]): string {
+/** A free color for a new opp: the first slot color no one is using. */
+export function freeColor(list: Opp[]): string {
   const used = new Set(list.map((w) => w.color));
-  return WATCH_COLORS.find((c) => !used.has(c)) ?? WATCH_COLORS[list.length % WATCH_COLORS.length];
+  return OPP_COLORS.find((c) => !used.has(c)) ?? OPP_COLORS[list.length % OPP_COLORS.length];
 }
 
 /**
@@ -42,7 +42,7 @@ export function freeColor(list: Watcher[]): string {
  * it starts a little way out in front and opens to the full width further away. Returns a closed outline
  * (x, y pairs) in field feet.
  */
-export function coneOutline(w: Pick<Watcher, 'x' | 'y' | 'dir' | 'width'>, eye: number, range = SIGHT_RANGE, steps = 24): number[] {
+export function coneOutline(w: Pick<Opp, 'x' | 'y' | 'dir' | 'width'>, eye: number, range = SIGHT_RANGE, steps = 24): number[] {
   const half = ((Math.min(w.width, 170) / 2) * Math.PI) / 180;
   const dir = (w.dir * Math.PI) / 180;
   const ch = Math.cos(half);
@@ -123,7 +123,7 @@ export function hiddenGround(at: { x: number; y: number; dir?: number; width?: n
 }
 
 /** True when the ground spot (px, py) can be seen: inside the cone and not hidden by a bunker. */
-export function canSee(w: Watcher, eye: number, blockers: SightBlocker[], px: number, py: number): boolean {
+export function canSee(w: Opp, eye: number, blockers: SightBlocker[], px: number, py: number): boolean {
   if (!inside(coneOutline(w, eye), px, py)) return false;
   return !hiddenGround(w, eye, blockers).some((p) => inside(p, px, py));
 }
@@ -154,19 +154,19 @@ function inside(o: number[], x: number, y: number): boolean {
 
 // ---- Kept on this device, per field ----
 
-const key = (layoutId: string) => `dodgy:watchers:${layoutId}`;
+const key = (layoutId: string) => `dodgy:opps:${layoutId}`;
 
-export function loadWatchers(layoutId: string): Watcher[] {
+export function loadOpps(layoutId: string): Opp[] {
   try {
     const raw = localStorage.getItem(key(layoutId));
-    const list = raw ? (JSON.parse(raw) as Watcher[]) : [];
-    return Array.isArray(list) ? list.filter((w) => w && Number.isFinite(w.x) && Number.isFinite(w.y)).slice(0, MAX_WATCHERS) : [];
+    const list = raw ? (JSON.parse(raw) as Opp[]) : [];
+    return Array.isArray(list) ? list.filter((w) => w && Number.isFinite(w.x) && Number.isFinite(w.y)).slice(0, MAX_OPPS) : [];
   } catch {
     return [];
   }
 }
 
-export function saveWatchers(layoutId: string, list: Watcher[]) {
+export function saveOpps(layoutId: string, list: Opp[]) {
   try {
     if (list.length) localStorage.setItem(key(layoutId), JSON.stringify(list));
     else localStorage.removeItem(key(layoutId));

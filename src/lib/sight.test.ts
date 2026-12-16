@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canSee, coneOutline, freeColor, hiddenGround, WATCH_COLORS, type SightBlocker, type Watcher } from './sight.ts';
+import { canSee, coneOutline, freeColor, hiddenGround, OPP_COLORS, type SightBlocker, type Opp } from './sight.ts';
 
-const w: Watcher = { id: 'a', x: 20, y: 60, dir: 0, width: 90, pose: 'standing', on: true, color: WATCH_COLORS[0] };
+const w: Opp = { id: 'a', x: 20, y: 60, dir: 0, width: 90, pose: 'standing', on: true, color: OPP_COLORS[0] };
 const EYE = 5.3;
-// A 4 by 4 ft block, 30 ft in front of the watcher.
+// A 4 by 4 ft block, 30 ft in front of the opp.
 const square = (cx: number, cy: number, h: number): SightBlocker => ({ outline: [cx - 2, cy - 2, cx + 2, cy - 2, cx + 2, cy + 2, cx - 2, cy + 2], height: h });
 
-test('A watcher sees ahead inside the cone and nothing behind or far off to the side', () => {
+test('An opp sees ahead inside the cone and nothing behind or far off to the side', () => {
   assert.equal(canSee(w, EYE, [], 60, 60), true);
   assert.equal(canSee(w, EYE, [], 5, 60), false);
   assert.equal(canSee(w, EYE, [], 30, 100), false);
@@ -49,7 +49,7 @@ test('Hidden pieces all wind the same way, so one fill covers them evenly', () =
   }
 });
 
-test('A new watcher gets the first color nobody is using', () => {
-  assert.equal(freeColor([w]), WATCH_COLORS[1]);
-  assert.equal(freeColor([]), WATCH_COLORS[0]);
+test('A new opp gets the first color nobody is using', () => {
+  assert.equal(freeColor([w]), OPP_COLORS[1]);
+  assert.equal(freeColor([]), OPP_COLORS[0]);
 });

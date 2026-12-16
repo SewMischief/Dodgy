@@ -42,8 +42,8 @@ import { climb, groundDistance, nextStop, pitchFor, TILT_ABOVE } from '../lib/he
 import MiniFrame, { miniOn as miniStartsOn, setMiniOn as keepMiniOn } from './MiniFrame';
 import ArrangeControls, { loadSpots, saveSpots, type ControlSpots } from '../sandbox/ArrangeControls';
 import { targetKit } from '../sandbox/target3d';
-import SightPanel from './SightPanel';
-import { freeColor, loadWatchers, saveWatchers, MAX_WATCHERS, type Watcher } from '../lib/sight';
+import OppPanel from './OppPanel';
+import { freeColor, loadOpps, saveOpps, MAX_OPPS, type Opp } from '../lib/sight';
 import { makeSight3d, type Sight3d } from '../lib/sight3d';
 import { paintSight } from '../lib/sightPaint';
 import { placedHeight, placedOutline } from '../lib/library';
@@ -273,48 +273,48 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   const [routeId, setRouteId] = useState<string | null>(null);
   const [targets, setTargets] = useState<Target[]>(() => (sandbox ? loadTargets(layout.id) : []));
   const [targetH, setTargetH] = useState(() => loadTargetHeight(layout.id));
-  // Watchers (sight cones): up to five people on the field whose flashlight shows what they can see.
-  const [watchers, setWatchersState] = useState<Watcher[]>(() => loadWatchers(layout.id));
-  const [sightOpen, setSightOpen] = useState(false);
-  const [dusk, setDuskState] = useState(() => localStorage.getItem('dodgy:watchers:dusk') !== '0');
+  // Opps ("opponent paintball player", sight cones): up to five players on the field whose light shows what they see.
+  const [opps, setOppsState] = useState<Opp[]>(() => loadOpps(layout.id));
+  const [oppsOpen, setOppsOpen] = useState(false);
+  const [simple, setSimpleState] = useState(() => localStorage.getItem('dodgy:opps:simple') === '1');
   const sightRef = useRef<Sight3d | null>(null);
-  const watchList = watchers.map((w) => ({ ...w, eye: eyeFor(settings.personHeight, w.pose) }));
-  const watchRef = useRef(watchList);
-  watchRef.current = watchList;
-  const duskRef = useRef(dusk);
-  duskRef.current = dusk;
-  const setWatchers = (list: Watcher[]) => {
-    saveWatchers(layout.id, list);
-    setWatchersState(list);
+  const oppList = opps.map((w) => ({ ...w, eye: eyeFor(settings.personHeight, w.pose) }));
+  const oppRef = useRef(oppList);
+  oppRef.current = oppList;
+  const simpleRef = useRef(simple);
+  simpleRef.current = simple;
+  const setOpps = (list: Opp[]) => {
+    saveOpps(layout.id, list);
+    setOppsState(list);
   };
-  const setDusk = (on: boolean) => {
-    localStorage.setItem('dodgy:watchers:dusk', on ? '1' : '0');
-    setDuskState(on);
+  const setSimple = (on: boolean) => {
+    localStorage.setItem('dodgy:opps:simple', on ? '1' : '0');
+    setSimpleState(on);
   };
   /** Where you stand and which way you look, in field feet and degrees. */
   const mySpot = () => {
     const s = state.current;
     return { x: Math.round((s.pos.x + FIELD_LENGTH / 2) * 10) / 10, y: Math.round((s.pos.z + FIELD_WIDTH / 2) * 10) / 10, dir: Math.round((Math.atan2(-Math.cos(s.yaw), -Math.sin(s.yaw)) * 180) / Math.PI) };
   };
-  const addWatcher = () => {
-    if (watchers.length >= MAX_WATCHERS) return;
-    setWatchers([...watchers, { id: newId(), ...mySpot(), width: 90, pose: 'standing', on: true, color: freeColor(watchers) }]);
+  const addOpp = () => {
+    if (opps.length >= MAX_OPPS) return;
+    setOpps([...opps, { id: newId(), ...mySpot(), width: 90, pose: 'standing', on: true, color: freeColor(opps) }]);
   };
-  // What they see, painted once per change and shared by the 3D field and the minimap.
-  const sightPic = useRef<HTMLCanvasElement | null>(null);
+  // What they see, painted once per change: in their colors or simple (the 3D field's choice), and always
+  // simple for the minimap (Goldy).
+  const sightPic = useRef<{ color: HTMLCanvasElement; simple: HTMLCanvasElement } | null>(null);
   const repaintSight = () => {
-    const pic = (sightPic.current ??= document.createElement('canvas'));
+    const pics = (sightPic.current ??= { color: document.createElement('canvas'), simple: document.createElement('canvas') });
     const blockers = bunkersRef.current.flatMap((b) => {
       const t = typeById(library, b.typeId);
       return t ? [{ outline: placedOutline(b, t), height: placedHeight(t, b.orientation) }] : [];
     });
-    paintSight(pic, watchRef.current, blockers);
-    sightRef.current?.set(watchRef.current, { dusk: duskRef.current }, pic);
-    shadowDirtyRef.current = true;
+    paintSight({ simple: pics.simple, color: simpleRef.current ? undefined : pics.color }, oppRef.current, blockers);
+    sightRef.current?.set(oppRef.current, simpleRef.current ? pics.simple : pics.color);
     dirtyRef.current = true;
   };
-  const watchKey = JSON.stringify(watchList) + dusk;
-  useEffect(repaintSight, [watchKey, layout.bunkers]);
+  const oppKey = JSON.stringify(oppList) + simple;
+  useEffect(repaintSight, [oppKey, layout.bunkers]);
   const clockRef = useRef<HTMLDivElement>(null);
   // Opponents (A3): a round against computer players, switched on in the Play card.
   const [opp, setOpp] = useState<OppRound>({ phase: 'off', count: 3, left: 0, note: '' });
@@ -883,13 +883,11 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     // camera-controls follow camera (smooth style only; null until it loads).
     let smoothCam: import('../sandbox/smoothCam').SmoothCam | null = null;
     world.setShadows(look.shadows || settings.shadows || !!settings.sun, renderer);
-    const sight = makeSight3d(world.scene, renderer);
+    const sight = makeSight3d(world.scene);
     sightRef.current = sight;
     repaintSight();
     shadowFn.current = (on) => {
       world.setShadows(on, renderer);
-      // Lit flashlights need the shadow maps even with the sun's shadows off.
-      sight.keepShadows(on);
       shadowDirtyRef.current = true;
     };
     sceneRef.current = world.scene;
@@ -2119,11 +2117,11 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     base.height = mini.height;
     const bctx = base.getContext('2d')!;
     let baseKey = '';
-    /** Watchers on the minimap: what they see (the shared picture), then their spots with a tick where they look. */
-    const drawWatchers = () => {
-      const wl = watchRef.current;
+    /** Opps on the minimap: what they see (always the simple look), then their spots with a tick where they look. */
+    const drawOpps = () => {
+      const wl = oppRef.current;
       if (!wl.length) return;
-      if (sightPic.current && wl.some((w) => w.on)) mctx.drawImage(sightPic.current, 0, 0, MW, MH);
+      if (sightPic.current && wl.some((w) => w.on)) mctx.drawImage(sightPic.current.simple, 0, 0, MW, MH);
       for (const w of wl) {
         const a = (w.dir * Math.PI) / 180;
         mctx.lineWidth = 1.6;
@@ -2181,7 +2179,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       mctx.setTransform(1, 0, 0, 1, 0, 0);
       mctx.drawImage(base, 0, 0);
       mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawWatchers();
+      drawOpps();
       const s = state.current;
       const PP = play.current;
       if (PP.on && PP.lanes && lanesReady) {
@@ -2577,6 +2575,17 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   }, [sunKey]);
 
   const birdItem = { key: 'birdseye', label: "Bird's-eye", icon: WALK_ICON.birdseye, on: birdsEye, onClick: toggleBirdsEye };
+  const oppPanel = oppsOpen && !playing ? (
+    <OppPanel
+      list={opps}
+      simple={simple}
+      onAdd={addOpp}
+      onChange={(id, patch) => setOpps(opps.map((w) => (w.id === id ? { ...w, ...patch } : w)))}
+      onMoveHere={(id) => setOpps(opps.map((w) => (w.id === id ? { ...w, ...mySpot() } : w)))}
+      onRemove={(id) => setOpps(opps.filter((w) => w.id !== id))}
+      onSimple={setSimple}
+    />
+  ) : null;
   const viewItems: Array<{ key: string; label: string; icon: React.ReactNode; on?: boolean; onClick: () => void }> = [
               {
                 key: 'sun',
@@ -2602,7 +2611,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
                   shadowFn.current(on);
                 },
               },
-              { key: 'watchers', label: 'Watchers', icon: WALK_ICON.watchers, on: sightOpen || watchers.some((w) => w.on), onClick: () => setSightOpen(!sightOpen) },
+              { key: 'opps', label: 'Opps', icon: WALK_ICON.opp, on: oppsOpen || opps.some((w) => w.on), onClick: () => setOppsOpen(!oppsOpen) },
               { key: 'minimap', label: 'Minimap', icon: WALK_ICON.minimap, on: miniOn, onClick: toggleMini },
               { key: 'picture', label: 'Picture', icon: WALK_ICON.picture, onClick: () => void takePicture() }
   ];
@@ -2778,17 +2787,6 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       <MiniFrame hidden={!miniOn} pos={playing ? spots.minimap : undefined}>
         <canvas ref={miniRef} />
       </MiniFrame>
-      {sightOpen && !playing && (
-        <SightPanel
-          list={watchers}
-          dusk={dusk}
-          onAdd={addWatcher}
-          onChange={(id, patch) => setWatchers(watchers.map((w) => (w.id === id ? { ...w, ...patch } : w)))}
-          onMoveHere={(id) => setWatchers(watchers.map((w) => (w.id === id ? { ...w, ...mySpot() } : w)))}
-          onRemove={(id) => setWatchers(watchers.filter((w) => w.id !== id))}
-          onDusk={setDusk}
-        />
-      )}
       {sunOpen && <SunPanel spot={settings.sun} onChange={(sun) => onSettings({ sun })} onClose={() => setSunOpen(false)} />}
       {review && !playing && <PlayerMenu
         style={settings.playerMenu ?? 'bubble'}
@@ -2843,6 +2841,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
               ...(playing ? [] : [birdItem]),
               ...viewItems,
             ],
+            extra: oppPanel,
+            extraName: 'Opps',
           },
         ]}
         where={playing ? 'play' : '3d'}
@@ -2856,6 +2856,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
               </button>
             ))}
           </div>
+          {oppPanel}
           <div className="menu-list" style={{ marginTop: 12 }}>
             <button className="btn" onClick={() => { setMoreOpen(false); edit.onMore(); }}>Field settings (name, photo, save or send, snap, colors)…</button>
           </div>
