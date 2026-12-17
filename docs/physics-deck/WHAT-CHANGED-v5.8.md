@@ -1,7 +1,7 @@
 # What changed since v1 (copy-ready, v5.8, Dec 17, 2026)
 
 ```
-Paintball physics review package v5.8 (75 slides). Full log: CHANGES-since-v1.md (C1-C60).
+Paintball physics review package v5.8 (76 slides). Full log: CHANGES-since-v1.md (C1-C62).
 v2 C1-C7: bad-day/perfect-day ending, structure A-H, talking notes.
 v3 C8-C16: model3 (Cd fit to chrono, dry air), three reference balls (green/white/red), audit F1-F30 fixes.
 v4 C17-C20: high lobs, lead the runner, chrono swing, weather, balls in the air; J volume 235 cu ft.
@@ -46,3 +46,5 @@ v5.8:
 - C59 Rule card adds the Bunkerkings CTRL light bar (an active aiming aid) as worse than a fixed bubble level; launch slide says "3 g, average".
 - C60 Every slide's talking notes now end with its full test setup and every number on the slide (sightline slides 22-27 pending their redo).
 ```
+- C61 (sightline thread) Shadow map redone for 3 v 3 at Cincinnati (19% of their half dead, 15% after one step each); new 3D slow-motion flyover film after shadows-step.
+- C62 Review fixes R1-R9: lying-down target 16 in on the target-height slide (tilts -3.5/-1.6/-0.2/+1.1/+2.5°); snake 3D slides "1 of 3" to "3 of 3"; notes fixed on drop-throw (115 fps ~ 130 ft), snake-beam (10-50 ft film), balls-air, wind-live, lob-wind-10, no-lob, wind, and speed; order: no-lob after arcs-live, discoveries and fun slides before paint, paint/bore size before "how big of a deal is paint?", so the deck ends on "Same gun. Same aim. A different sport."

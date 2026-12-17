@@ -126,3 +126,20 @@ Rebuilt independently in this thread from the audit findings Goldy shared, then 
 
 ## C60 (Dec 17, 2026): notes carry every test variable and number
 - 67 slides' notes end with "TEST SETUP:" (ball size, weight, speed, height, target, air, wind), "EVERYTHING ON THIS SLIDE, WORD FOR WORD:", and, for films and pictures, "THE PICTURE OR FILM SHOWS:"; paint-race and both wind-cone slides add "FILM NUMBERS:". Slides 22-27 (sightline redo in progress), the two Dodgy stamp slides skipped. Builder /tmp/notes_setup.py (copy in source/notes_setup.py). Teleprompter text: physics-deck/teleprompter-notes.md. Deck 1797489777-0d9a.
+
+## C62 (Dec 17, 2026): 3 v 3 sightlines (sightline thread)
+- Found why the old overhead dead-zone/shadow pictures (slides 22-27) looked wrong: the old scene pointed every Dorito tip at the 50, the baby Doritos sideways, and the giant wedges the wrong way. New pictures use the app's own Midwest Open 2026 layout and placed meshes (sightlines-3man/scripts/).
+- shadows (slide 24): new 3-shooter map (left, center, and right at our box). 1,580 sq ft (18.9%) of their half dead from the box, 1,283 sq ft (15.3%) after one 2.5 ft step each, ~326 sq ft opens. model3 drag k 0.0072081, same target-height rules.
+- New slide "flyover-3v3" after shadows-step: 3D slow-motion drone flyover (6x slower, 1080p): ours to home (covering snake), D1, and God; theirs to Dallas, home (looking snake side), and God (God = snake-side Maya, Goldy's pick). 75° views that turn (max 120°/s) to see the most field; players stop half behind their bunkers; blue = what ours see, red = what theirs see, yellow icon = seen. Low-key line: "We can now see blind spots before playing a point."
+- Still old (not yet redone): dead-zone, dead-zone-move, shadows-3d, step-gain, shadows-step pictures.
+- Deck 76 slides, version 1797491892-89c9. Teleprompter notes updated (slides 24 and 28; later slides renumbered).
+
+## C62 (Dec 17, 2026): review fixes Deck-R1 to R9 (Goldy tapped "Fix Deck-R1 to R9")
+- R1 heights: lying-down target is now 16 in (was 18), to match the snake slides. Model3, 3 g .685 at 290 fps, 5 ft shooting height: tilt -3.5/-1.6/-0.2/+1.1/+2.5° at 50/75/100/125/150 ft; 6 ft vs 16 in now 1.8° apart (was 1.7); path, dot, label, table, lede, and notes redone.
+- R2 snake 3D slides: "(1 of 3)", "(2 of 3)", "(3 of 3)".
+- R3 drop-throw notes: 115 fps is like a shot arriving at about 130 ft (model: 115.7 fps at 128 ft), was "a bit past 100 feet".
+- R4 snake-beam notes rewritten for the 10-50 ft film: 5.6/9.7/12.9/15.1/16.2 ft dead zone; no 75 ft table.
+- R5 balls-air notes: picture shows 10, 10, and 15 balls at one instant; time average about 9, 10, and 14 (9.3/9.8/14.4).
+- R6 notes: wind-live 37 in = "about two body widths"; lob-wind-10 CTRL sentence un-garbled; no-lob opens with the myth, blue line after; wind opener "Wind." (was stale "Now, what moves your shot"); speed opener "Back to normal shots, and speed."
+- R7-R9 order: no-lob right after arcs-live; discoveries, fun-self, and fun-limit before the paint section; paint-size and bore-size before paint-question (section s6 starts at paint-size). Deck ends on bad-final, then the rough-draft stamp. Discoveries slide numbers redone (text and notes; renum.py now fixes notes too).
+- Kept the sightline thread's C61 (shadows, flyover-3v3). Deck 76 slides, version 1797491917-f571. Teleprompter file and PDF (76 pages) redone.
