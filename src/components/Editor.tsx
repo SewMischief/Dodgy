@@ -67,9 +67,11 @@ interface Props {
   onReview?: (on: boolean) => void;
   /** The Field: stripped down to Make, Walk, and Plan, with two small chips in place of the top bar (no team notes or event). */
   sandbox?: FieldList;
+  /** Open straight into the 3D walk (Home's Walk in 3D). */
+  open3d?: boolean;
 }
 
-export default function Editor({ layoutId, library, settings, onSettings, onBack, backLabel = 'Layouts', walk: walkProp, onSection, review = false, onReview, sandbox }: Props) {
+export default function Editor({ layoutId, library, settings, onSettings, onBack, backLabel = 'Layouts', walk: walkProp, onSection, review = false, onReview, sandbox, open3d }: Props) {
   const [layout, setLayout] = useState<Layout | null>(null);
   // Two sections: the editor builds the layout; the field walk locks the bunkers and has the walk tools.
   const [walk, setWalkState] = useState<boolean | null>(walkProp ?? null);
@@ -110,7 +112,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [menu, setMenu] = useState<null | 'more' | 'share' | 'layers' | 'event' | 'export' | 'note' | 'notes' | 'nxl' | 'saved'>(null);
   const notes = layout?.notes ?? [];
   const openNotes = notes.filter((n) => !n.done).length;
-  const [view3d, setView3d] = useState<null | { x: number; y: number }>(null);
+  const [view3d, setView3d] = useState<null | { x: number; y: number }>(open3d ? { x: 12, y: 60 } : null);
   const [ghost, setGhost] = useState<null | { typeId: string; x: number; y: number }>(null);
   const [icons, setIcons] = useState<Record<string, string>>(() => cachedBunkerIcons(library) ?? {});
   const fieldRef = useRef<FieldApi>(null);
