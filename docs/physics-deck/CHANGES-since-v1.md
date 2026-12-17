@@ -109,3 +109,7 @@ Rebuilt independently in this thread from the audit findings Goldy shared, then 
 - App (live, PR 169): Shot tile Best = 3.5 g .690 300 fps, Good = 3.25 g .688 295 fps.
 - Deck 73 slides, version 1797419554-4c06.
 - C56 (Dec 16): first AND last slide = massive Dodgy face (no word under it), red stamps "ROUGH DRAFT" and "NOT FOR PUBLIC RELEASE" (dodgy-cover, dodgy-end; logo-end removed). Deck 74 slides, version 1797420887-16b0.
+
+## C57 (Dec 17, 2026): note fixes F37-F44 (Goldy: "do it your way, skip F45")
+- F37 tilt title "A quarter degree is 8 inches at 150 ft". F38 no-lob "15° is the steepest on this slide"; methods "aimed shots up to 15°, lobs to 90°". F39 paint-cause green 0.5 g row "(4 g, over the legal max)". F40 cover "a mild, calm day" (0.90 s; perfect day is 0.80 s). F41 high-lob table 89.3°. F42 atmo-drag ".718 ... not legal, for scale". F43 fun-limit "Aimed shots landed up to 0.09 inch off". F44 flight-time and flight-time-2 foot "Legs rounded, total 0.934 s". F45 skipped.
+- Deck version 1797487423-b2d1, 74 slides. PDF: physics-deck/pdf/paintball-physics-deck-v5.8-rough-draft.pdf.
