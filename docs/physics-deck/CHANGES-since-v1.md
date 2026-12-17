@@ -123,3 +123,6 @@ Rebuilt independently in this thread from the audit findings Goldy shared, then 
 ## C59 (Dec 17, 2026)
 - lob-wind-10 rule card adds: the Bunkerkings CTRL hopper's light bar is worse than a bubble level (bubble level = mechanical, fixed; CTRL light bar senses the barrel angle = active aiming aid; Bunkerkings calls it a training tool, not for use while playing). Gyro not confirmed: Bunkerkings' page says the light bar "senses the precise angle" but names no sensor.
 - launch (slide 3): "3 g, ours" -> "3 g, average".
+
+## C60 (Dec 17, 2026): notes carry every test variable and number
+- 67 slides' notes end with "TEST SETUP:" (ball size, weight, speed, height, target, air, wind), "EVERYTHING ON THIS SLIDE, WORD FOR WORD:", and, for films and pictures, "THE PICTURE OR FILM SHOWS:"; paint-race and both wind-cone slides add "FILM NUMBERS:". Slides 22-27 (sightline redo in progress), the two Dodgy stamp slides skipped. Builder /tmp/notes_setup.py (copy in source/notes_setup.py). Teleprompter text: physics-deck/teleprompter-notes.md. Deck 1797489777-0d9a.
