@@ -12,6 +12,8 @@ const APP_VERSION = `${built.slice(0, 10).replace(/-/g, '.')}.${built.slice(11, 
 export default defineConfig({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
+  // The voice worker (src/track/listen) is its own module file, fetched only the first time the mic is used.
+  worker: { format: 'es' },
   build: {
     rolldownOptions: {
       // The watcher page (Plan B step 8) is its own small page, so fans don't load the whole app.
@@ -50,7 +52,9 @@ export default defineConfig({
         // Play mode's physics (~1.6 MB zipped), animated player (code ~23 KB zipped, model ~220 KB), and opponents
         // are only fetched the first time Play (or opponents) opens, then kept for offline.
         // The physics deck (Library › Physics deck, ~4 MB of slides, clips, and shot data) is fetched only when opened.
-        globIgnores: ['**/firebase-*.js', '**/jungleCatsPhotos-*.js', '**/physics-*.js', '**/avatar-*.js', '**/opponents-*.js', 'deck/**'],
+        // Voice (Scout's hold to talk): its worker loads on first use; the model (~96 MB) sits in its own cache
+        // ("dodgy-voice-v1", src/track/listen), never in the app's, so app updates don't fetch it again.
+        globIgnores: ['**/firebase-*.js', '**/jungleCatsPhotos-*.js', '**/physics-*.js', '**/avatar-*.js', '**/opponents-*.js', '**/voiceWorker-*.js', 'deck/**', 'voice/**'],
         runtimeCaching: [
           {
             urlPattern: /\/assets\/(physics|avatar|opponents)-[^/]+\.js$/,
@@ -67,6 +71,11 @@ export default defineConfig({
             urlPattern: /\/deck\/.+\.json$/,
             handler: 'StaleWhileRevalidate',
             options: { cacheName: 'physics-deck-data', expiration: { maxEntries: 4 } },
+          },
+          {
+            urlPattern: /\/assets\/voiceWorker-[^/]+\.js$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'voice-worker', expiration: { maxEntries: 2 } },
           },
           {
             urlPattern: /\/play\/[^/]+\.glb$/,

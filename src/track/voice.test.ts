@@ -1,0 +1,179 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { callsFrom, parseVoice, splitCalls, type Ctx, type VoicePlayer } from './voice.ts';
+
+const P = (team: 'A' | 'B', player: string, number: string, name: string): VoicePlayer => ({ team, player, number, name, alive: true });
+const players = [
+  P('A', 'a1', '7', 'Alec Holland'),
+  P('A', 'a2', '12', 'Shane Howe'),
+  P('A', 'a3', '4', 'Austin Woodward'),
+  P('A', 'a4', '21', 'Ben Challenger'),
+  P('B', 'b1', '12', 'Zach Moran'),
+  P('B', 'b2', '9', 'Ricky Moran'),
+  P('B', 'b3', '33', 'Travis Baskin'),
+];
+const ctx: Ctx = {
+  players,
+  places: [
+    { name: 'snake 1', x: 40, y: 10 },
+    { name: 'snake', x: 50, y: 10 },
+    { name: 'dorito', x: 60, y: 110 },
+    { name: 'cake', x: 75, y: 60 },
+  ],
+  teamNames: { A: 'Seattle Uprising', B: 'New Jersey Leverage' },
+  us: 'A',
+};
+const kinds = (t: string, c: Ctx = ctx) => parseVoice(t, c).cmds.map((x) => x.kind);
+
+test('a move names the player and the bunker', () => {
+  const c = parseVoice('Ben Challenger to snake one.', ctx);
+  assert.equal(c.why, undefined);
+  assert.deepEqual(c.cmds.map((x) => x.kind), ['move']);
+  const m = c.cmds[0] as { who: VoicePlayer; to: { name: string } };
+  assert.equal(m.who.name, 'Ben Challenger');
+  assert.equal(m.to.name, 'snake 1');
+});
+
+test('a last name alone is enough when only one player has it', () => {
+  const c = parseVoice('Then Challenger to snake 1.', ctx);
+  assert.equal((c.cmds[0] as { who: VoicePlayer }).who.name, 'Ben Challenger');
+});
+
+test('never guesses: a number two players wear stays plain text', () => {
+  const c = parseVoice('12 out at the cake', ctx);
+  assert.deepEqual(c.cmds, []);
+  assert.match(c.why ?? '', /more than one player/);
+});
+
+test('saying the team settles a shared number', () => {
+  const c = parseVoice('Number 12 from Leverage is out', ctx);
+  assert.equal((c.cmds[0] as { who: VoicePlayer }).who.name, 'Zach Moran');
+});
+
+test('a shared last name stays plain text', () => {
+  assert.match(parseVoice('Moran to the cake', ctx).why ?? '', /more than one/);
+  assert.equal((parseVoice('Ricky Moran to the cake', ctx).cmds[0] as { who: VoicePlayer }).who.name, 'Ricky Moran');
+});
+
+test('out, with who shot them', () => {
+  const c = parseVoice('Travis Baskin got shot by Austin Woodward', ctx);
+  const o = c.cmds[0] as { kind: string; who: VoicePlayer; by: VoicePlayer };
+  assert.equal(o.kind, 'out');
+  assert.equal(o.who.name, 'Travis Baskin');
+  assert.equal(o.by.name, 'Austin Woodward');
+});
+
+test('a call with no one named uses the selected player, or asks', () => {
+  assert.match(parseVoice('out at the dorito', ctx).why ?? '', /Who is out/);
+  assert.deepEqual(kinds('out at the dorito', { ...ctx, who: players[0] }), ['out']);
+});
+
+test('penalty, phase words, and the winner', () => {
+  assert.deepEqual(kinds('Penalty on Alec Holland'), ['penalty']);
+  assert.deepEqual(kinds('Mid game, Shane Howe was eliminated at the cake'), ['phase', 'out']);
+  assert.deepEqual(parseVoice('We won the point.', ctx).cmds, [{ kind: 'won', team: 'A' }]);
+  assert.deepEqual(parseVoice('They took the point', ctx).cmds, [{ kind: 'won', team: 'B' }]);
+  assert.deepEqual(parseVoice('Leverage won the point', ctx).cmds, [{ kind: 'won', team: 'B' }]);
+});
+
+test('nonsense stays plain text', () => {
+  const c = parseVoice('Penil de Anjor Eden', ctx);
+  assert.deepEqual(c.cmds, []);
+  assert.ok(c.why);
+});
+
+test('a retelling splits into calls', () => {
+  const said =
+    'Off the break, Alec Holland ran to the snake and Shane Howe took the Dorito. Number 12 from Leverage got shot by Austin Woodward on the break. Midgame, Ricky Moran was eliminated at the cake. We won the point.';
+  assert.deepEqual(splitCalls(said, ctx), [
+    'Off the break, Alec Holland ran to the snake',
+    'Shane Howe took the Dorito.',
+    'Number 12 from Leverage got shot by Austin Woodward on the break.',
+    'Midgame, Ricky Moran was eliminated at the cake.',
+    'We won the point.',
+  ]);
+  const calls = callsFrom(said, ctx);
+  assert.deepEqual(
+    calls.map((c) => c.cmds.map((x) => x.kind).join('+')),
+    ['phase+move', 'move', 'phase+out', 'phase+out', 'won'],
+  );
+});
+
+test('a piece that names no one is its own line; a short tail stays with its call', () => {
+  assert.deepEqual(splitCalls('Shot by Austin Woodward and it bounced', ctx), ['Shot by Austin Woodward', 'it bounced']);
+  assert.deepEqual(splitCalls('Alec Holland to the snake, shooting.', ctx), ['Alec Holland to the snake, shooting.']);
+});
+
+test('words about players who aren’t on the field never glue onto someone’s call', () => {
+  const said = 'Shane Howe took the Dorito, numbered well from leverage but shot blasting Nobody on the break, Nathan Schroder was eliminated at the kick';
+  const calls = callsFrom(said, ctx);
+  assert.deepEqual(calls.map((c) => c.cmds.map((x) => x.kind).join('+') || 'text'), ['move', 'text', 'text']);
+});
+
+test('a run-on retelling with only commas still splits, and never pins one call on the wrong player', () => {
+  // What the model really heard from a sample retelling.
+  const said = 'Shane Howe took the Dorito, numbered well from leverage but shot blasting Woodward on the break, mid game, Ricky Moran was eliminated at the cake, we went the point.';
+  assert.deepEqual(splitCalls(said, ctx), [
+    'Shane Howe took the Dorito',
+    'numbered well from leverage but shot blasting Woodward on the break',
+    'mid game, Ricky Moran was eliminated at the cake',
+    'we went the point.',
+  ]);
+  const calls = callsFrom(said, ctx);
+  // "shot blasting Woodward" (really "shot by Austin Woodward"): Woodward did the shooting, so never "Woodward out".
+  assert.deepEqual(calls[1].cmds, []);
+  assert.match(calls[1].why ?? '', /Who is out/);
+  assert.deepEqual(calls[2].cmds.map((c) => c.kind), ['phase', 'out']);
+  assert.ok(calls[3].why, '"we went the point" is not understood, so it stays plain text');
+});
+
+test('two players on the same side of a call stays plain text', () => {
+  assert.match(parseVoice('Alec Holland and Shane Howe out', ctx).why ?? '', /Two players/);
+});
+
+test('mirrored fields: "snake 1" is in the player’s own half, and a plain name with several asks which', () => {
+  const c: Ctx = {
+    ...ctx,
+    players: [{ ...players[0], side: 'left' }, { ...players[4], side: 'right' }],
+    places: [
+      { name: 'snake 1', base: 'snake', side: 'left', x: 40, y: 10 },
+      { name: 'snake 2', base: 'snake', side: 'left', x: 60, y: 10 },
+      { name: 'snake 1', base: 'snake', side: 'right', x: 110, y: 10 },
+      { name: 'snake 2', base: 'snake', side: 'right', x: 90, y: 10 },
+      { name: 'cake', base: 'cake', side: 'mid', x: 75, y: 60 },
+    ],
+  };
+  const a = parseVoice('Alec Holland to snake 1', c).cmds[0] as { to: { x: number } };
+  const b = parseVoice('Zach Moran to snake 1', c).cmds[0] as { to: { x: number } };
+  assert.equal(a.to.x, 40);
+  assert.equal(b.to.x, 110);
+  assert.match(parseVoice('Alec Holland to the snake', c).why ?? '', /Which snake/);
+  assert.deepEqual(kinds('Zach Moran to the cake', c), ['move']);
+});
+
+test('a player named like a bunker ("Practice Snake") is only found by full name', () => {
+  const c: Ctx = { ...ctx, players: [...players, P('B', 'b9', '2', 'Practice Snake')] };
+  const call = parseVoice('Off the break, Alec Holland ran to the snake', c);
+  assert.deepEqual(call.cmds.map((x) => x.kind), ['phase', 'move']);
+  assert.equal((call.cmds[1] as { who: VoicePlayer }).who.name, 'Alec Holland');
+});
+
+test('a part of the point alone is fine; with words it didn’t catch, it stays plain text', () => {
+  assert.deepEqual(kinds('Mid game.'), ['phase']);
+  assert.match(parseVoice('mid game, we went the point', ctx).why ?? '', /Didn’t catch/);
+});
+
+test('"Ben Challenger, the Snake one." is one call, and the 1 is the snake’s, not player number 1', () => {
+  const c: Ctx = { ...ctx, players: [...players, P('B', 'b9', '1', 'Practice Snake')] };
+  assert.deepEqual(splitCalls('Ben Challenger, the Snake one.', c), ['Ben Challenger, the Snake one.']);
+  const [call] = callsFrom('Ben Challenger, the Snake one.', c);
+  assert.equal((call.cmds[0] as { who: VoicePlayer }).who.name, 'Ben Challenger');
+  // "number 1" still means the player.
+  assert.equal((parseVoice('Number 1 to the cake', c).cmds[0] as { who: VoicePlayer }).who.name, 'Practice Snake');
+});
+
+test('an out with no name never joins a call that already says what someone did', () => {
+  const said = 'Shane Howe took the Dorito, numbered well from leverage but shot Boston Nobody on the break';
+  const calls = callsFrom(said, ctx);
+  assert.deepEqual(calls.map((c) => c.cmds.map((x) => x.kind).join('+') || 'text'), ['move', 'text']);
+});

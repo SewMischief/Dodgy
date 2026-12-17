@@ -27,7 +27,10 @@ import { classify, centroid, crossing, thin } from './gestures';
 import { bunkerAt, markTarget, runSpot, type PlacedOutline, type Spot } from './select';
 import { footprint, typeById } from '../lib/library';
 import { StaffSheet } from './TrackHome';
-import { makeRecognizer, parseVoice, placesFrom, voiceSupported, type VoicePlayer } from './voice';
+import { hintWords, parseVoice, splitCalls, type Ctx, type VoicePlayer } from './voice';
+import { placesFrom } from './voicePlaces';
+import { planCalls } from './voicePlan';
+import VoiceCheck, { type Talk } from './VoiceCheck';
 import type { TrackScreen } from './screen';
 import { GuideLauncher } from '../components/Guide';
 import PickPanel from './PickPanel';
@@ -117,11 +120,11 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const toastTimer = useRef(0);
   const matchRef = useRef<Match | null>(null);
   matchRef.current = match;
-  const [listening, setListening] = useState(false);
-  const [heard, setHeard] = useState('');
-  const recRef = useRef<ReturnType<typeof makeRecognizer>>(null);
-  const listeningRef = useRef(false);
-  const voiceHandler = useRef<(t: string) => void>(() => {});
+  // Voice calls and retellings waiting to be checked (first one shows), and their sound for listening.
+  const [talks, setTalks] = useState<Talk[]>([]);
+  const [talkOpen, setTalkOpen] = useState(false);
+  const [voiceMb, setVoiceMb] = useState(96);
+  const sounds = useRef(new Map<string, Blob>());
 
   const hc = !!prefs.highContrast;
 
@@ -176,14 +179,6 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       void lock?.release().catch(() => {});
     };
   }, []);
-
-  useEffect(
-    () => () => {
-      listeningRef.current = false;
-      recRef.current?.abort();
-    },
-    [],
-  );
 
   const flash = (t: string) => {
     setToast(t);
@@ -727,103 +722,82 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     setEnding(null);
   };
 
-  // ---- Voice entry ----
-  voiceHandler.current = (text: string) => {
-    if (!point?.started || point.done || !match) return;
-    const players: VoicePlayer[] = [...states.values()].map((st) => {
-      const pl = playerOf(st.team, st.player);
-      return { team: st.team, player: st.player, number: pl?.number ?? '', name: pl?.name ?? '', alive: st.alive };
-    });
+  // ---- Voice (Goldy's pick Voice-C: the phone listens offline) ----
+  /** Names that may be said in this point: its players, the field's bunkers, both teams. */
+  const voiceCtx = (p: Point, selKey?: string): Ctx => {
+    const players: VoicePlayer[] = (['A', 'B'] as TeamKey[]).flatMap((k) =>
+      lineup(p, k).map((pid) => {
+        const pl = playerOf(k, pid);
+        return { team: k, player: pid, number: pl?.number ?? '', name: pl?.name ?? '', alive: true, side: teamSide(p, k) };
+      }),
+    );
     const names = { A: teamOf('A')?.name ?? 'team a', B: teamOf('B')?.name ?? 'team b' };
-    const cmds = parseVoice(text, players, placesFrom(layout, library), names);
-    // A spoken action with no name goes to the player being drawn, or the selected one.
-    let activeKey: string | undefined;
-    for (const g of gestures.current.values()) if (g.key) activeKey = g.key;
-    activeKey = activeKey ?? sel ?? undefined;
-    const resolve = (w?: VoicePlayer) => (w ? states.get(pkey(w.team, w.player)) : activeKey ? states.get(activeKey) : undefined);
-    if (!cmds.length) {
-      flash(`Heard “${text}” but didn't catch an action`);
-      return;
+    const us = isUprising(names.A) ? 'A' : isUprising(names.B) ? 'B' : undefined;
+    return { players, places: placesFrom(layout, library), teamNames: names, us, who: players.find((v) => pkey(v.team, v.player) === selKey) };
+  };
+  const talkPoint = (t: Talk) => matchRef.current?.points.find((p) => p.id === t.note.pointId);
+  const talkPlan = (t: Talk, lines: string[]) => {
+    const p = talkPoint(t);
+    const ctx = p ? voiceCtx(p, t.selKey) : undefined;
+    const calls = ctx ? lines.map((l) => parseVoice(l, ctx)) : [];
+    // A retelling starts at the break; live calls land on the moment they were made.
+    const start = t.mode === 'retell' ? { phase: 0 as Phase, beat: 1 } : { phase: t.note.phase as Phase, beat: t.note.beat };
+    return planCalls(p ?? (point as Point), calls, start, { staff, pname, teamName: (k) => teamOf(k)?.name ?? k });
+  };
+  const patchTalk = (noteId: string, patch: Partial<Talk>) => setTalks((ts) => ts.map((t) => (t.note.id === noteId ? { ...t, ...patch } : t)));
+  const listenTo = async (t: Talk) => {
+    const blob = sounds.current.get(t.note.id);
+    if (!blob) return patchTalk(t.note.id, { state: 'failed', error: 'recording missing' });
+    const v = await import('./listen');
+    if (!(await v.voiceOnPhone())) {
+      setVoiceMb(await v.voiceSizeMb());
+      return patchTalk(t.note.id, { state: 'need-model' });
     }
-    for (const c of cmds) {
-      if (c.kind === 'undo') undo();
-      else if (c.kind === 'nextBeat') nextBeat();
-      else if (c.kind === 'phase') goPhase(c.phase);
-      else if (c.kind === 'out') {
-        const st = resolve(c.who);
-        if (st?.alive) logOut(st, c.by ? { team: c.by.team, player: c.by.player } : recentAimAt(st));
-        else flash(`Heard “${text}”: who is out?`);
-      } else if (c.kind === 'penalty') {
-        const st = resolve(c.who);
-        if (st?.alive) logPenalty(st);
-        else flash(`Heard “${text}”: who got the penalty?`);
-      } else if (c.kind === 'shotBy') {
-        const lo = lastOut.current;
-        if (lo) {
-          patchEvent(lo.eventId, { by: { team: c.by.team, player: c.by.player }, cause: 'Shot' });
-          flash(`Shot by ${pname(c.by.team, c.by.player)}`);
-        }
-      } else if (c.kind === 'move') {
-        const st = resolve(c.who);
-        if (!st?.alive) {
-          flash(`Heard “${text}”: who went to ${c.to.name}?`);
-          continue;
-        }
-        // Stand just on the near side of the bunker, toward their own end.
-        const startLeft = teamSide(point, st.team) === 'left';
-        const [x, y] = clampF(c.to.x + (startLeft ? -3 : 3), c.to.y);
-        addEvents([{ id: newId(), phase: cur.phase, beat: cur.beat, kind: 'move', team: st.team, player: st.player, x, y, path: [st.x, st.y, x, y], shooting: c.shooting || undefined, staff }]);
-        flash(`${pname(st.team, st.player)} to ${c.to.name}`);
-      }
+    patchTalk(t.note.id, { state: 'listening' });
+    try {
+      const p = talkPoint(t);
+      const heard = await v.hear(blob, p ? hintWords(voiceCtx(p)) : []);
+      const ctx = p ? voiceCtx(p, t.selKey) : undefined;
+      const lines = heard.text && ctx ? splitCalls(heard.text, ctx) : [];
+      patchTalk(t.note.id, { state: 'heard', lines, secs: heard.ms / 1000 });
+      const { patchNote } = await import('./gameNotesStore');
+      await patchNote(t.note.id, { heard: heard.text || undefined, text: heard.text || undefined });
+    } catch (e) {
+      patchTalk(t.note.id, { state: 'failed', error: String((e as Error)?.message ?? e) });
     }
   };
-
-  const toggleVoice = () => {
-    if (listeningRef.current) {
-      listeningRef.current = false;
-      setListening(false);
-      recRef.current?.stop();
-      return;
-    }
-    const r = makeRecognizer();
-    if (!r) {
-      flash('Voice entry needs Safari on iPad (iPadOS 14.5 or newer).');
-      return;
-    }
-    recRef.current = r;
-    r.onresult = (e) => {
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const res = e.results[i];
-        const t = res[0].transcript.trim();
-        setHeard(t);
-        if (res.isFinal && t) voiceHandler.current(t);
-      }
-    };
-    r.onerror = (e) => {
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-        listeningRef.current = false;
-        setListening(false);
-        flash('Voice is blocked. Allow the microphone for this site in Settings, then try again.');
-      }
-    };
-    // Safari stops listening after a pause; start again while voice is on.
-    r.onend = () => {
-      if (listeningRef.current) {
-        try {
-          r.start();
-        } catch {
-          /* already starting */
-        }
-      }
-    };
-    listeningRef.current = true;
-    setListening(true);
-    setHeard('');
+  const getVoiceModel = async (t: Talk) => {
+    const v = await import('./listen');
+    patchTalk(t.note.id, { state: 'getting', progress: [0, voiceMb * 1e6] });
     try {
-      r.start();
-    } catch {
-      /* ignore */
+      await v.loadVoice((got, total) => patchTalk(t.note.id, { progress: [got, total] }));
+      for (const x of talks) void listenTo(x.note.id === t.note.id ? t : x);
+    } catch (e) {
+      patchTalk(t.note.id, { state: 'failed', error: String((e as Error)?.message ?? e) });
     }
+  };
+  const endTalk = async (t: Talk, lines: string[]) => {
+    sounds.current.delete(t.note.id);
+    setTalks((ts) => ts.filter((x) => x.note.id !== t.note.id));
+    setTalkOpen(talks.length > 1);
+    const text = lines.map((l) => l.trim()).filter(Boolean).join('\n');
+    const { patchNote } = await import('./gameNotesStore');
+    await patchNote(t.note.id, { text: text || undefined });
+  };
+  /** Adds the ticked calls in one step (one Undo takes them all back). Never removes or changes what's logged. */
+  const addTalk = (t: Talk, lines: string[], picked: string[]) => {
+    const plan = talkPlan(t, picked);
+    const pid = t.note.pointId;
+    if (plan.events.length)
+      commit((m) => ({ ...m, points: m.points.map((p) => (p.id === pid ? { ...p, events: [...p.events, ...plan.events], beats: plan.beats } : p)) }));
+    const isHere = point?.id === pid;
+    if (isHere && t.mode === 'live') setCur(plan.end);
+    if (plan.winner) {
+      if (isHere && !point?.done) setEnding({ winner: plan.winner });
+      else flash('Set who won in the point menu');
+    }
+    flash(`🎙 Added ${plan.rows.filter((r) => r.status === 'add').length} from your ${t.mode === 'retell' ? 'telling' : 'calls'}`);
+    void endTalk(t, lines);
   };
 
   // When every player on one side is out, ask who won the point (once per point, so a dismissed ask stays away).
@@ -901,7 +875,14 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const undoLabel = lastChange(past[past.length - 1], match, pi, (e) => describe(e, pname));
   // Talk lands on this point and beat, and on the selected player if there is one.
   const talkWhere = () => ({ ...here(), who: selState ? pname(selState.team, selState.player) : undefined });
-  const talkSaved = (n: GameNote) => flash(n.kind === 'clip' ? `🎙 Saved${n.text ? ': “' + n.text.slice(0, 40) + '”' : ' (audio only)'}` : '📝 Saved');
+  // Live calls during a point; once it's done (or before it starts), talking tells what happened.
+  const talkSaved = (mode?: Talk['mode']) => (n: GameNote, sound: Blob) => {
+    sounds.current.set(n.id, sound);
+    const t: Talk = { note: n, mode: mode ?? (point?.started && !point.done ? 'live' : 'retell'), state: 'listening', selKey: sel ?? undefined };
+    setTalks((ts) => [...ts, t]);
+    if (t.mode === 'retell') setTalkOpen(true);
+    void listenTo(t);
+  };
   const bar = selState && (
     <div className="sel-bar" role="toolbar" aria-label={`${pname(selState.team, selState.player)} selected`}>
       {coversOpen && selState.alive && (
@@ -964,7 +945,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             </button>
           );
         })()}
-        <HoldToTalk where={talkWhere} onSaved={talkSaved} onError={flash} label="Voice note" />
+        <HoldToTalk where={talkWhere} onSaved={talkSaved('live')} onError={flash} label="Talk" />
         <button className="btn" onClick={() => setPop({ kind: 'more', key: pkey(selState.team, selState.player) })}>
           More…
         </button>
@@ -1007,7 +988,12 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             ))}
           </select>
         )}
-        <HoldToTalk where={talkWhere} onSaved={talkSaved} onError={flash} />
+        {talks.length > 0 && (
+          <button className={'btn talk-pill' + (talks.some((t) => t.state === 'heard' || t.state === 'need-model') ? ' ready' : '')} onClick={() => setTalkOpen(true)}>
+            🎙 {talks[0].state === 'listening' ? 'Listening…' : talks[0].state === 'getting' ? 'Getting voice…' : `Check${talks.length > 1 ? ' ' + talks.length : ''}`}
+          </button>
+        )}
+        <HoldToTalk where={talkWhere} onSaved={talkSaved()} onError={flash} label={point.started && !point.done ? 'Hold to talk' : 'Hold: tell what happened'} />
         <PageTools page="match" />
       </header>
 
@@ -1050,7 +1036,6 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
               Fit field
             </button>
           )}
-          {listening && <div className="heard">{heard ? `“${heard}”` : 'Say things like “12 out, shot by 4”, “Ollie to snake 1”, “penalty on 7”, “next moment”'}</div>}
           {point.started && !point.done && (
             <div className="gesture-help">Tap a player: select · Drag: move · Hold Shoot and draw from a player: shot · Selected: draw a line for their shot, X for out, star for penalty, tap a bunker to send them · Two fingers on a player: move and shoot · Pinch open field: zoom</div>
           )}
@@ -1148,11 +1133,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             <button className="btn" onClick={prevBeat}>◀ Back a moment</button>
             <span className="beat-num">Moment {cur.beat}</span>
             <button className="btn" onClick={insertBeat}>Insert a missed moment</button>
-            {voiceSupported() && (
-              <button className={'btn mic' + (listening ? ' on' : '')} onClick={toggleVoice} aria-label="Voice entry">
-                {listening ? '● Listening' : '🎤 Voice'}
-              </button>
-            )}
+            <HoldToTalk where={() => ({ ...here(), who: undefined })} onSaved={talkSaved('retell')} onError={flash} label="Hold: tell what happened" className="retell" />
           </div>
           <h4 className="ps-h">
             {PHASES[cur.phase]}, moment {cur.beat}
@@ -1203,6 +1184,20 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             </div>
           </div>
         </Sheet>
+      )}
+
+      {talkOpen && talks[0] && (
+        <VoiceCheck
+          key={talks[0].note.id}
+          talk={talks[0]}
+          sizeMb={voiceMb}
+          pointLabel={`point ${(match.points.findIndex((p) => p.id === talks[0].note.pointId) + 1) || pi + 1}`}
+          plan={(lines) => talkPlan(talks[0], lines)}
+          onGetModel={() => void getVoiceModel(talks[0])}
+          onAdd={(lines, picked) => addTalk(talks[0], lines, picked)}
+          onKeep={(lines) => void endTalk(talks[0], lines)}
+          onClose={() => setTalkOpen(false)}
+        />
       )}
 
       {/* ---- Quick menus ---- */}

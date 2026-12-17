@@ -1,5 +1,6 @@
-// Talk, type, or attach (Plan B step 3a): notes on a game's timeline. A note is a voice clip (with its words when
-// there was signal) or text (typed, pasted, or from a text file). Spoken words never become tracked taps.
+// Talk, type, or attach (Plan B step 3a): notes on a game's timeline. A note is a voice clip (with the words the
+// phone heard offline) or text (typed, pasted, or from a text file). Spoken calls become tracked actions only after
+// the person checks them (src/track/VoiceCheck.tsx); the clip and its words always stay.
 // Pure rules here; src/track/gameNotesStore.ts saves them.
 
 export interface GameNote {
@@ -12,7 +13,10 @@ export interface GameNote {
   beat: number;
   /** When it was made (phone clock). */
   at: number;
+  /** The words: what the phone heard, as fixed by the person. */
   text?: string;
+  /** What the phone's own listening heard, word for word, before any fix (kept for honesty). */
+  heard?: string;
   /** The player it's about: the one selected on the field when it was made (name as shown then). */
   who?: string;
   /** Clips only: length, type, and size of the audio. */
