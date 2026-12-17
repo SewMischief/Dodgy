@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { byDay, dayLabel, groupCopies, inProgress, scheduledMatch, upNext } from './matchList.ts';
+import { byDay, dayLabel, groupCopies, inProgress, playingNext, scheduledMatch, upNext } from './matchList.ts';
 import type { MatchSummary } from './store.ts';
 import type { Tournament } from './types.ts';
 
@@ -48,3 +48,12 @@ test('splits rows by the day they started', () => {
     assert.deepEqual(byDay(g, now).map((d) => d.day), ['Today', 'Yesterday']);
   });
 
+
+test('playing next lists each team in the next games once, earliest first', () => {
+  assert.deepEqual(playingNext(tour, 2), [
+    { teamId: 'd', when: 'Fri 9:00 AM' },
+    { teamId: 'h', when: 'Fri 9:00 AM' },
+    { teamId: 'u', when: 'Sat 10:20 AM' },
+  ]);
+  assert.deepEqual(playingNext({ ...tour, games: [] }), []);
+});
