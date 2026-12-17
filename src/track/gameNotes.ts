@@ -17,6 +17,8 @@ export interface GameNote {
   text?: string;
   /** What the phone's own listening heard, word for word, before any fix (kept for honesty). */
   heard?: string;
+  /** A general note about the whole point (said or typed at its end) or the whole game. Match notes have no point. */
+  general?: 'point' | 'match';
   /** The player it's about: the one selected on the field when it was made (name as shown then). */
   who?: string;
   /** Clips only: length, type, and size of the audio. */

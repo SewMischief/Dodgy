@@ -304,6 +304,7 @@ html.phone .where-pill .wp-short { display: inline; }
 .vc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .vc-row { border: 1px solid var(--line, #ffffff30); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
 .vc-row.add { border-color: #22c55e; }
+.vc-row.fix { border-color: #f59e0b; }
 .vc-row.skip { border-style: dashed; }
 .vc-call { display: flex; align-items: center; gap: 10px; font-size: 16px; min-height: 32px; }
 .vc-call input { width: 24px; height: 24px; flex: none; }
