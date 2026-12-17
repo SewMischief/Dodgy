@@ -1,11 +1,11 @@
-# Paintball physics deck: review package v5.7
+# Paintball physics deck: review package v5.8
 
 The data, slide text, talking notes, slide pictures, animations, and scripts behind the paintball physics slide deck (74 slides). It is reference material only; nothing here is part of the Dodgy app.
 
 Start here:
 - [0-READ-ME-FIRST.md](0-READ-ME-FIRST.md): what's in each folder, and the model in one place.
-- [WHAT-CHANGED-v5.7.md](WHAT-CHANGED-v5.7.md): short summary of every change since v1.
-- [CHANGES-since-v1.md](CHANGES-since-v1.md): the full change log (C1 to C54).
+- [WHAT-CHANGED-v5.8.md](WHAT-CHANGED-v5.8.md): short summary of every change since v1.
+- [CHANGES-since-v1.md](CHANGES-since-v1.md): the full change log (C1 to C57).
 - [5-deck-text-and-pictures/slide-text.md](5-deck-text-and-pictures/slide-text.md): every word on every slide.
 - [5-deck-text-and-pictures/talking-notes.md](5-deck-text-and-pictures/talking-notes.md): the speaker notes.
 - [1-shot-data/README.txt](1-shot-data/README.txt): what each data file holds.

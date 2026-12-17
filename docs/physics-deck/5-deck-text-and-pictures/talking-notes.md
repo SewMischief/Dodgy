@@ -7,7 +7,7 @@ Rough draft of the paintball physics deck, from Dodgy, our team's app. Not for p
 ## 2. 0.90 seconds, 150 feet
 
 Open quiet. Point at the dots.
-"This is one paintball on an ideal day: fired at 300 feet per second, no wind. Each dot is a tenth of a second. Watch the spacing: wide at the start, tight at the end. It's slowing down the whole way."
+"This is one paintball on a mild, calm day: fired at 300 feet per second, no wind. Each dot is a tenth of a second. Watch the spacing: wide at the start, tight at the end. It's slowing down the whole way."
 "It takes 0.90 seconds to cross 150 feet. In that time a player can take three steps. Tonight is about everything that happens in that second, and why most of it is decided before you pull the trigger."
 For the rest of the talk we use 290 fps, a typical tournament speed, unless a slide says otherwise.
 
@@ -227,7 +227,7 @@ Same breeze, now moving. The wind doesn't shove the ball at the end. It pushes t
 ## 38. What does “10% more drag” look like?
 
 We keep saying "10% more drag." What does that actually mean?
-Any one of these does it: a 22 degree day instead of 70; a fatter ball, .718 instead of .685; a lighter ball, 2.73 grams instead of 3; or a rougher shell with seams and dents.
+Any one of these does it: a 22 degree day instead of 70; a fatter ball, .718 instead of .685 (too big to be legal, but it shows the scale); a lighter ball, 2.73 grams instead of 3; or a rougher shell with seams and dents.
 Each one alone puts a 150 foot shot about 13 inches low and slows it to 89 fps.
 
 ## 39. Cold, hot, and high fields
@@ -247,7 +247,7 @@ Now the barrel. Move the tip one millimeter, about the thickness of a credit car
 That's 1.7 inches of miss at 50 feet and 5 at 150. Rule of thumb: 1 mm is about an inch for every 30 feet. A 5 mm twitch while you snap out is 25 inches at 150 feet.
 Fine print: that assumes the barrel pivots at its back end. In real life you pivot at your hands or body, so the same tip movement misses a bit less.
 
-## 42. A quarter degree is half a foot at 150 ft
+## 42. A quarter degree is 8 inches at 150 ft
 
 Now movement. Tilt the barrel off the right aim, up or down.
 A quarter of a degree is about 8 inches at 150 feet. Half a degree, 16. A full degree, 31 inches: past a player's whole body.
@@ -358,7 +358,7 @@ At 150 feet: green moves 26 inches, white 37, red 113. That's over nine feet. Li
 ## 60. Better paint is harder to push around
 
 The same list of troubles, now for all three balls, each in its own air.
-The light red ball gets pushed around by almost everything: 38 inches from paint half a gram heavier than you expected, 29 from 10% more drag, 27 from a 5 mph headwind. Green shrugs most of those off: 8 inches or less.
+The light red ball gets pushed around by almost everything: 38 inches from paint half a gram heavier than you expected, 29 from 10% more drag, 27 from a 5 mph headwind. Green shrugs most of those off: 8 inches or less. (Half a gram heavier puts green at 4 grams, over the legal max, so that row is only for comparison.)
 The barrel tilt is the one thing paint can't fix: half a degree is still about 16 inches for every ball. Aim is still on you.
 
 ## 61. Good paint holds its speed
@@ -436,7 +436,7 @@ It comes back down at about 65 fps, so it would probably just bounce off your ma
 ## 73. We missed our own error limit
 
 One more confession. We set our own error limit: two hundredths of an inch, for every shot 50 feet and out, checked against a second AI that rebuilt all the math on its own.
-Then we missed it. By nine hundredths of an inch, on aim angles way out at 230 to 280 feet.
+Then we missed it. By nine hundredths of an inch, on aimed shots way out at 230 to 280 feet.
 The culprit: when we fit the drag to the chrono test, our math stopped one tiny time step, a ten-thousandth of a second, past the 50 foot mark. Drag came out seven thousandths of a percent low.
 We fixed it. Now all 288 shots agree within three thousandths of an inch, and not one number on any slide changed.
 

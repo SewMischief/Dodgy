@@ -18,3 +18,18 @@ test('every slide has its picture and thumbnail, and every film slide has its fi
   }
   assert.ok(deck.slides.some((s) => s.clip), 'at least one film slide');
 });
+
+// Checker review F37-F45 (Dec 17): wording that contradicted other slides must not come back.
+test('slide words agree with the rest of the deck', () => {
+  const all = deck.slides as unknown as { n: number; title: string; text: string; notes: string }[];
+  const by = (n: number) => all.find((s) => s.n === n)!;
+  assert.match(by(42).title, /8 inches/, 'a quarter degree is 8 inches at 150 ft, not half a foot');
+  for (const s of all) {
+    const words = `${s.title} ${s.text} ${s.notes}`;
+    assert.doesNotMatch(words, /steepest tilt in these models|15° at most/, `slide ${s.n}: lobs go to 90°`);
+    assert.doesNotMatch(words, /ideal day/, `slide ${s.n}: the perfect day is the green ball, 0.80 s`);
+    assert.doesNotMatch(words, /aim angles were off by/, `slide ${s.n}: angles aren't in inches`);
+  }
+  assert.match(by(60).text, /4 g, over the legal max/, 'green + 0.5 g is over 3.5 g');
+  assert.match(by(11).text, /89\.3°/);
+});

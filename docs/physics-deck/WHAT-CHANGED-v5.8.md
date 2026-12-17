@@ -1,7 +1,7 @@
-# What changed since v1 (copy-ready, v5.7, Dec 16, 2026)
+# What changed since v1 (copy-ready, v5.8, Dec 17, 2026)
 
 ```
-Paintball physics review package v5.7 (74 slides). Full log: CHANGES-since-v1.md (C1-C56).
+Paintball physics review package v5.8 (74 slides). Full log: CHANGES-since-v1.md (C1-C57).
 v2 C1-C7: bad-day/perfect-day ending, structure A-H, talking notes.
 v3 C8-C16: model3 (Cd fit to chrono, dry air), three reference balls (green/white/red), audit F1-F30 fixes.
 v4 C17-C20: high lobs, lead the runner, chrono swing, weather, balls in the air; J volume 235 cu ft.
@@ -40,4 +40,6 @@ v5.6:
 - C55 Green best ball capped at 3.5 g .690 300 fps (ASTM F1979 max; was 4 g): at 150 ft 0.80 s, 127 fps, 1.9 ft-lb; under 80 fps past 234 ft; 5 mph crosswind 26 in. Launch and paint-weight slides now 2.5-3.5 g (2.5 g after a 3 g chrono leaves ~318 fps). New slides: rules (ASTM + NXL 2026), drop/throw/shoot (dropped ball tops out at 67 fps; 80 mph throw 115 fps; shot at 150 ft 99 fps; data 21), .685 vs .693 at 150 ft (.693 lands 1.4-2.5 in lower; data 22). App Shot tile: Best 3.5 g, Good 3.25 g.
 v5.7:
 - C56 First and last slide: massive Dodgy face stamped ROUGH DRAFT and NOT FOR PUBLIC RELEASE (replaces the logo end slide).
+v5.8:
+- C57 Checker review F37-F45, wording only: slide 42 title 8 inches (was half a foot); 15° limit wording on 14 and 19; slide 60 green +0.5 g = 4 g, over the legal max; cover "mild, calm day"; 89.3° on slide 11; .718 not legal (38); aimed shots 0.09 inch off (73); legs rounded, total 0.934 s (7, 8); barrel still at 8.0 ms (4).
 ```

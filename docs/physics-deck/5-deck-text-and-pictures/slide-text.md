@@ -6,7 +6,7 @@ Rough draft | Not for public release
 
 ## 2. 0.90 seconds, 150 feet (`cover`, picture B)
 
-0.1 s | 0.9 s | 150 ft | The physics of a paintball | 0.90 seconds, 150 feet | One ball on an ideal day: fired at 300 feet per second, no wind. Each dot marks a tenth of a second, and watch how they bunch up.
+0.1 s | 0.9 s | 150 ft | The physics of a paintball | 0.90 seconds, 150 feet | One ball on a mild, calm day: fired at 300 feet per second, no wind. Each dot marks a tenth of a second, and watch how they bunch up.
 
 ## 3. The ball and the barrel (`launch`, picture C)
 
@@ -26,11 +26,11 @@ Launch · The rules | What the paint and the gun are allowed to do | The paint �
 
 ## 7. Same 50 feet, more and more time (`flight-time`, picture G)
 
-Time | Same 50 feet, more and more time | One aimed shot, drawn to true scale (height and distance the same, shooter too): 3 g .685 ball at 290 fps from a 5 ft shooting height to a 3.5 ft target 150 ft away, 70°F at sea level. Real time, then 4 times slower. Total 0.93 s.
+Time | Same 50 feet, more and more time | One aimed shot, drawn to true scale (height and distance the same, shooter too): 3 g .685 ball at 290 fps from a 5 ft shooting height to a 3.5 ft target 150 ft away, 70°F at sea level. Real time, then 4 times slower. Total 0.934 s; legs rounded.
 
 ## 8. The last 50 feet take 2.1× as long as the first (`flight-time-2`, picture H)
 
-Time | The last 50 feet take 2.1× as long as the first | Distance: three equal legs | First 50 ft | Middle 50 ft | Last 50 ft | Time: not equal at all · 0.93 s in total | 0.21 s | First 50 ft | · averages 240 fps | 0.30 s | Middle 50 ft | · averages 168 fps | 0.43 s | Last 50 ft | · averages 117 fps | Every leg is the same 50 feet. The ball just keeps slowing down, so the far end of the field eats almost half the clock: 0.43 of 0.93 seconds. | Bar lengths are to scale: distance on top, time below. Same shot as the slide before: 3 g at 290 fps to a 3.5 ft target 150 ft away, 70°F at sea level.
+Time | The last 50 feet take 2.1× as long as the first | Distance: three equal legs | First 50 ft | Middle 50 ft | Last 50 ft | Time: not equal at all · 0.93 s in total | 0.21 s | First 50 ft | · averages 240 fps | 0.30 s | Middle 50 ft | · averages 168 fps | 0.43 s | Last 50 ft | · averages 117 fps | Every leg is the same 50 feet. The ball just keeps slowing down, so the far end of the field eats almost half the clock: 0.43 of 0.93 seconds. | Bar lengths are to scale: distance on top, time below. Same shot as the slide before: 3 g at 290 fps to a 3.5 ft target 150 ft away, 70°F at sea level. Legs rounded to 0.01 s; the total is 0.934 s.
 
 ## 9. Aim higher to reach farther (`arcs`, picture I)
 
@@ -42,7 +42,7 @@ Gravity · Live | Aim higher to reach farther | Every ball on its real path, at 
 
 ## 11. But a high lob does come down steep (`high-lob`, picture K)
 
-Gravity | But a high lob does come down steep | 0 ft | 100 ft | 200 ft | 300 ft | 100 ft up | 200 ft up | Tilt | Peak | Distance | In the air | Falls at | 89° | 212 ft | 6 ft | 7.4 s | 90° | 75° | 201 ft | 117 ft | 7.2 s | 87° | 60° | 172 ft | 205 ft | 6.5 s | 83° | 45° | 129 ft | 261 ft | 5.5 s | 78° | 30° | 81 ft | 282 ft | 4.3 s | 67° | 15° | 34 ft | 257 ft | 2.7 s | 43° | 0° | 5 ft | 117 ft | 0.6 s | 7° | Tilt to 30° and the ball comes down at 67°, steep enough to drop behind cover, but 282 ft away after more than 4 seconds. | BLOOPER | We lobbed one nearly straight up into a 10 mph headwind, and our aiming math hung, waiting for it to arrive. It never does: the wind blows it back to land 78 feet | behind | you. | Drawn to true scale. 3 g at 290 fps from a 5 ft shooting height, no wind. Dots mark each second. The last shot is tilted 89.3°, nearly straight up, and lands 6 ft away.
+Gravity | But a high lob does come down steep | 0 ft | 100 ft | 200 ft | 300 ft | 100 ft up | 200 ft up | Tilt | Peak | Distance | In the air | Falls at | 89.3° | 212 ft | 6 ft | 7.4 s | 90° | 75° | 201 ft | 117 ft | 7.2 s | 87° | 60° | 172 ft | 205 ft | 6.5 s | 83° | 45° | 129 ft | 261 ft | 5.5 s | 78° | 30° | 81 ft | 282 ft | 4.3 s | 67° | 15° | 34 ft | 257 ft | 2.7 s | 43° | 0° | 5 ft | 117 ft | 0.6 s | 7° | Tilt to 30° and the ball comes down at 67°, steep enough to drop behind cover, but 282 ft away after more than 4 seconds. | BLOOPER | We lobbed one nearly straight up into a 10 mph headwind, and our aiming math hung, waiting for it to arrive. It never does: the wind blows it back to land 78 feet | behind | you. | Drawn to true scale. 3 g at 290 fps from a 5 ft shooting height, no wind. Dots mark each second. The last shot is tilted 89.3°, nearly straight up, and lands 6 ft away.
 
 ## 12. Every lob, in real time (`lob-live`, picture L)
 
@@ -54,7 +54,7 @@ Gravity · Wind · 3D | Add a 1 mph breeze, from any direction | True scale, rea
 
 ## 14. Why a flat shot can’t drop behind a bunker (`no-lob`, picture N)
 
-Gravity | Why a flat shot can’t drop behind a bunker | 150 ft target | 3.3° tilt | back to target height at 150 ft, falling at 8° | 5° tilt | back to target height at 176 ft, falling at 13° | 10° tilt | back to target height at 225 ft, falling at 27° | 15° tilt | back to target height at 253 ft, falling at 41° | A 150 ft shot comes down at only about 8°. To fall steeply enough to drop in behind cover, the ball has to go so high it lands far past the target. | Drawn to true scale, no height stretch. 3 g at 290 fps; 15° is the steepest tilt in these models.
+Gravity | Why a flat shot can’t drop behind a bunker | 150 ft target | 3.3° tilt | back to target height at 150 ft, falling at 8° | 5° tilt | back to target height at 176 ft, falling at 13° | 10° tilt | back to target height at 225 ft, falling at 27° | 15° tilt | back to target height at 253 ft, falling at 41° | A 150 ft shot comes down at only about 8°. To fall steeply enough to drop in behind cover, the ball has to go so high it lands far past the target. | Drawn to true scale, no height stretch. 3 g at 290 fps; 15° is the steepest tilt on this slide.
 
 ## 15. Speed bleeds away (`speed`, picture O)
 
@@ -74,7 +74,7 @@ Impact | Break or bounce | 100 | 200 | 300 fps | 50 ft | 100 ft | 150 ft | 200 f
 
 ## 19. Thousands of shots, none of them fired (`methods`, picture S)
 
-How we did it | Thousands of shots, none of them fired | Motion | Drag | Gravity | Only two forces act on the ball once it leaves the barrel: drag pushes back along its path, and gravity pulls it down. We add them up 10,000 times a second, for every shot. | The ball | 3 g, .685 paint (2.5 to 3.5 g in the slides) | The shot | 290 fps from a 5 ft shooting height, aimed at a 3.5 ft target, 15° at most | The air | Temperature, elevation, wind, and humidity set how thick the air is | The check | Drag fit to a real chrono: 290.5 to 205.7 fps over 50 ft | ±0.02 inch | error limit at 50 ft+ | The answer | Time, speed, height, drift, and energy at every foot | Limits: no spin, no shot-to-shot speed swing, drag held steady; crush depth and spread are estimates. Drag Cd 0.497 from a chrono test at 1,000 ft, 70°F (mcarterbrown, First Strike thread); k = 0.00721 per ft for 3 g .685 at sea level.
+How we did it | Thousands of shots, none of them fired | Motion | Drag | Gravity | Only two forces act on the ball once it leaves the barrel: drag pushes back along its path, and gravity pulls it down. We add them up 10,000 times a second, for every shot. | The ball | 3 g, .685 paint (2.5 to 3.5 g in the slides) | The shot | 290 fps from a 5 ft shooting height, aimed at a 3.5 ft target, up to 15° (lobs to 90°) | The air | Temperature, elevation, wind, and humidity set how thick the air is | The check | Drag fit to a real chrono: 290.5 to 205.7 fps over 50 ft | ±0.02 inch | error limit at 50 ft+ | The answer | Time, speed, height, drift, and energy at every foot | Limits: no spin, no shot-to-shot speed swing, drag held steady; crush depth and spread are estimates. Drag Cd 0.497 from a chrono test at 1,000 ft, 70°F (mcarterbrown, First Strike thread); k = 0.00721 per ft for 3 g .685 at sea level.
 
 ## 20. Every distance at a glance (`cheat-sheet`, picture T)
 
@@ -150,7 +150,7 @@ Wind · Live | Watch the breeze push it | Seen from above. 5 mph wind from the s
 
 ## 38. What does “10% more drag” look like? (`atmo-drag`, picture AL)
 
-Air · Drag | What does “10% more drag” look like? | Any of these four does it. Each one alone adds the same 10% drag to a 3 g ball at 290 fps. | Colder, denser air | A 22°F day instead of 70°F (air 10% denser) | A fatter ball | .718 paint instead of .685 (5% wider) | A lighter ball | 2.73 g instead of 3 g, same size | A rougher shell | Seams, dimples, or dents: about 10% more air resistance (we can't measure this one) | 13 | inches low | at 150 ft, with a normal-day aim | +0.06 | s | longer in the air (1.00 s) | 89 | fps | at 150 ft, down from 99 | Drag k = air density × drag coefficient × ball area ÷ (2 × mass), so each change above raises k by 10%. 3 g .685 at 290 fps, 70°F at sea level, aimed shots to a 3.5 ft target.
+Air · Drag | What does “10% more drag” look like? | Any of these four does it. Each one alone adds the same 10% drag to a 3 g ball at 290 fps. | Colder, denser air | A 22°F day instead of 70°F (air 10% denser) | A fatter ball | .718 paint instead of .685 (5% wider) (not legal, for scale) | A lighter ball | 2.73 g instead of 3 g, same size | A rougher shell | Seams, dimples, or dents: about 10% more air resistance (we can't measure this one) | 13 | inches low | at 150 ft, with a normal-day aim | +0.06 | s | longer in the air (1.00 s) | 89 | fps | at 150 ft, down from 99 | Drag k = air density × drag coefficient × ball area ÷ (2 × mass), so each change above raises k by 10%. 3 g .685 at 290 fps, 70°F at sea level, aimed shots to a 3.5 ft target.
 
 ## 39. Cold, hot, and high fields (`weather`, picture AM)
 
@@ -164,9 +164,9 @@ Plot twist | A hot day helps the paint | 35°F, sea level | 70 fps | at 150 ft, 
 
 Movement · Barrel tip | One millimeter at the barrel tip | 14-inch barrel | 1.7 inches | 50 ft | 2.5 inches | 75 ft | 3.4 inches | 100 ft | 4.2 inches | 125 ft | 5.1 inches | 150 ft | Rule of thumb: 1 mm of wobble at the tip is about 1 inch of miss for every 30 ft. A 5 mm twitch misses by 25 inches at 150 ft. | Assumes the barrel pivots at its back end, 14 inches behind the tip. Real wobble pivots at your hands or body, so the same tip movement misses a bit less. Pure angle, before wind or spread. Misses drawn larger than life.
 
-## 42. A quarter degree is half a foot at 150 ft (`tilt`, picture AP)
+## 42. A quarter degree is 8 inches at 150 ft (`tilt`, picture AP)
 
-Movement · Barrel tilt | A quarter degree is half a foot at 150 ft | +1°: 31 inches | −1°: 31 inches | +0.5°: 16 inches | −0.5°: 16 inches | +0.25°: 8 inches | −0.25°: 8 inches | 50 ft | 75 ft | 100 ft | 125 ft | 150 ft | Tilt the barrel up or down from the right aim and the miss grows in a straight line: about 8 inches per quarter degree at 150 ft, 3 at 50 ft. A full degree is 31 inches at 150 ft, past a player's whole body. | Orange: tilted up. Blue: tilted down. Miss in inches, 3 g at 290 fps aimed for a 3.5 ft target, 70°F at sea level. Height drawn larger than life.
+Movement · Barrel tilt | A quarter degree is 8 inches at 150 ft | +1°: 31 inches | −1°: 31 inches | +0.5°: 16 inches | −0.5°: 16 inches | +0.25°: 8 inches | −0.25°: 8 inches | 50 ft | 75 ft | 100 ft | 125 ft | 150 ft | Tilt the barrel up or down from the right aim and the miss grows in a straight line: about 8 inches per quarter degree at 150 ft, 3 at 50 ft. A full degree is 31 inches at 150 ft, past a player's whole body. | Orange: tilted up. Blue: tilted down. Miss in inches, 3 g at 290 fps aimed for a 3.5 ft target, 70°F at sea level. Height drawn larger than life.
 
 ## 43. Tall or flat, the tilt changes (`heights`, picture AQ)
 
@@ -238,7 +238,7 @@ Paint · Wind | Light paint is a kite | 50 ft | 2 inches | 3 inches | 9 inches |
 
 ## 60. Better paint is harder to push around (`paint-cause`, picture BH)
 
-Paint · Cause and effect | Better paint is harder to push around | 5 mph crosswind | 26 inches | sideways | 37 inches | 56 inches | Barrel tilted 0.5° high | 16 inches | high | 16 inches | 15 inches | Paint 0.5 g heavier, same aim | 8 inches | high | 17 inches | 38 inches | Ball with 10% more drag | 8 inches | low | 14 inches | 29 inches | 5 mph headwind | 5 inches | low | 10 inches | 27 inches | 10 fps slower | 7 inches | low | 9 inches | 15 inches | Each change on its own at 150 ft, each ball in its own air and aimed for calm air (red without its headwind). Tilt moves all three about the same. A 1 mm wobble at the tip is about 5 inches for any ball. Green: 3.5 g .690, 300 fps, 95°F at 1,000 ft. White: 3 g .685, 285 fps, 70°F at sea level. Red: 2.5 g .680, 270 fps, 35°F at sea level. Dry air.
+Paint · Cause and effect | Better paint is harder to push around | 5 mph crosswind | 26 inches | sideways | 37 inches | 56 inches | Barrel tilted 0.5° high | 16 inches | high | 16 inches | 15 inches | Paint 0.5 g heavier, same aim | 8 inches | high · 4 g, over the legal max | 17 inches | 38 inches | Ball with 10% more drag | 8 inches | low | 14 inches | 29 inches | 5 mph headwind | 5 inches | low | 10 inches | 27 inches | 10 fps slower | 7 inches | low | 9 inches | 15 inches | Each change on its own at 150 ft, each ball in its own air and aimed for calm air (red without its headwind). Tilt moves all three about the same. A 1 mm wobble at the tip is about 5 inches for any ball. Green: 3.5 g .690, 300 fps, 95°F at 1,000 ft. White: 3 g .685, 285 fps, 70°F at sea level. Red: 2.5 g .680, 270 fps, 35°F at sea level. Dry air.
 
 ## 61. Good paint holds its speed (`paint-speed`, picture BI)
 
@@ -290,7 +290,7 @@ Just for fun | Can you shoot yourself? Three ways | 1. Calm day, 290 fps | Strai
 
 ## 73. We missed our own error limit (`fun-limit`, picture BU)
 
-Just for fun | We missed our own error limit | We set the bar | 0.02 inch | Our own error limit for every shot 50 ft and out, checked against a second AI that rebuilt the math on its own. | Then we missed it | 0.09 inch | Our aim angles were off by up to 0.09 inch at 230 to 280 ft. Not much, but more than our own limit. | The culprit | 0.0001 s | Our drag fit stopped one tiny time step past the 50 ft chrono mark, so drag came out 0.007% low. | 0.003 inch | After the fix, all 288 shots we compared agree within 0.003 inch. Not one number on any slide changed.
+Just for fun | We missed our own error limit | We set the bar | 0.02 inch | Our own error limit for every shot 50 ft and out, checked against a second AI that rebuilt the math on its own. | Then we missed it | 0.09 inch | Our aimed shots landed up to 0.09 inch off at 230 to 280 ft. Not much, but more than our own limit. | The culprit | 0.0001 s | Our drag fit stopped one tiny time step past the 50 ft chrono mark, so drag came out 0.007% low. | 0.003 inch | After the fix, all 288 shots we compared agree within 0.003 inch. Not one number on any slide changed.
 
 ## 74. Dodgy: rough draft, not for public release (`dodgy-end`, picture BV)
 
