@@ -109,3 +109,55 @@ Rebuilt independently in this thread from the audit findings Goldy shared, then 
 - App (live, PR 169): Shot tile Best = 3.5 g .690 300 fps, Good = 3.25 g .688 295 fps.
 - Deck 73 slides, version 1797419554-4c06.
 - C56 (Dec 16): first AND last slide = massive Dodgy face (no word under it), red stamps "ROUGH DRAFT" and "NOT FOR PUBLIC RELEASE" (dodgy-cover, dodgy-end; logo-end removed). Deck 74 slides, version 1797420887-16b0.
+
+## C57 (Dec 17, 2026): note fixes F37-F44 (Goldy: "do it your way, skip F45")
+- F37 tilt title "A quarter degree is 8 inches at 150 ft". F38 no-lob "15° is the steepest on this slide"; methods "aimed shots up to 15°, lobs to 90°". F39 paint-cause green 0.5 g row "(4 g, over the legal max)". F40 cover "a mild, calm day" (0.90 s; perfect day is 0.80 s). F41 high-lob table 89.3°. F42 atmo-drag ".718 ... not legal, for scale". F43 fun-limit "Aimed shots landed up to 0.09 inch off". F44 flight-time and flight-time-2 foot "Legs rounded, total 0.934 s". F45 skipped.
+- Deck version 1797487423-b2d1, 74 slides. PDF: physics-deck/pdf/paintball-physics-deck-v5.8-rough-draft.pdf.
+
+## C58 (Dec 17, 2026): 10 mph cones and a level shot
+- New slide "lob-wind-10" after lob-wind-3d: same 3D lobs and 1 mph cones, plus 10 mph cones in green (model3 drag, 24 directions). 10 mph landing patches: 0° 10x7 ft, 15° 71x53, 30° 113x93, 45° 143x125, 60° 162x149, 75° 170x164, 89.3° 168x168 (78 ft behind to 90 ft in front). Film source physics-deck/source/films/cone10/.
+- Rule card on it (Goldy's wording, then "Checked: NXL rule 6.8.5 bans any equipment the rules don't expressly allow, unless the Ultimate Referee says yes. So the level needs a ref's OK. Reading the wind yourself is fine.").
+- no-lob: blue 0° (level) line: down to 3.5 ft target height at 73 ft, falling at 3°, ground at 117 ft.
+- Deck 75 slides, version 1797488108-315c. PDF rebuilt (75 pages).
+
+## C59 (Dec 17, 2026)
+- lob-wind-10 rule card adds: the Bunkerkings CTRL hopper's light bar is worse than a bubble level (bubble level = mechanical, fixed; CTRL light bar senses the barrel angle = active aiming aid; Bunkerkings calls it a training tool, not for use while playing). Gyro not confirmed: Bunkerkings' page says the light bar "senses the precise angle" but names no sensor.
+- launch (slide 3): "3 g, ours" -> "3 g, average".
+
+## C60 (Dec 17, 2026): notes carry every test variable and number
+- 67 slides' notes end with "TEST SETUP:" (ball size, weight, speed, height, target, air, wind), "EVERYTHING ON THIS SLIDE, WORD FOR WORD:", and, for films and pictures, "THE PICTURE OR FILM SHOWS:"; paint-race and both wind-cone slides add "FILM NUMBERS:". Slides 22-27 (sightline redo in progress), the two Dodgy stamp slides skipped. Builder /tmp/notes_setup.py (copy in source/notes_setup.py). Teleprompter text: physics-deck/teleprompter-notes.md. Deck 1797489777-0d9a.
+
+## C61 (Dec 17, 2026): 3 v 3 sightlines (sightline thread)
+- Found why the old overhead dead-zone/shadow pictures (slides 22-27) looked wrong: the old scene pointed every Dorito tip at the 50, the baby Doritos sideways, and the giant wedges the wrong way. New pictures use the app's own Midwest Open 2026 layout and placed meshes (sightlines-3man/scripts/).
+- shadows (slide 24): new 3-shooter map (left, center, and right at our box). 1,580 sq ft (18.9%) of their half dead from the box, 1,283 sq ft (15.3%) after one 2.5 ft step each, ~326 sq ft opens. model3 drag k 0.0072081, same target-height rules.
+- New slide "flyover-3v3" after shadows-step: 3D slow-motion drone flyover (6x slower, 1080p): ours to home (covering snake), D1, and God; theirs to Dallas, home (looking snake side), and God (God = snake-side Maya, Goldy's pick). 75° views that turn (max 120°/s) to see the most field; players stop half behind their bunkers; blue = what ours see, red = what theirs see, yellow icon = seen. Low-key line: "We can now see blind spots before playing a point."
+- Still old (not yet redone): dead-zone, dead-zone-move, shadows-3d, step-gain, shadows-step pictures.
+- Deck 76 slides, version 1797491892-89c9. Teleprompter notes updated (slides 24 and 28; later slides renumbered).
+
+## C62 (Dec 17, 2026): review fixes Deck-R1 to R9 (Goldy tapped "Fix Deck-R1 to R9")
+- R1 heights: lying-down target is now 16 in (was 18), to match the snake slides. Model3, 3 g .685 at 290 fps, 5 ft shooting height: tilt -3.5/-1.6/-0.2/+1.1/+2.5° at 50/75/100/125/150 ft; 6 ft vs 16 in now 1.8° apart (was 1.7); path, dot, label, table, lede, and notes redone.
+- R2 snake 3D slides: "(1 of 3)", "(2 of 3)", "(3 of 3)".
+- R3 drop-throw notes: 115 fps is like a shot arriving at about 130 ft (model: 115.7 fps at 128 ft), was "a bit past 100 feet".
+- R4 snake-beam notes rewritten for the 10-50 ft film: 5.6/9.7/12.9/15.1/16.2 ft dead zone; no 75 ft table.
+- R5 balls-air notes: picture shows 10, 10, and 15 balls at one instant; time average about 9, 10, and 14 (9.3/9.8/14.4).
+- R6 notes: wind-live 37 in = "about two body widths"; lob-wind-10 CTRL sentence un-garbled; no-lob opens with the myth, blue line after; wind opener "Wind." (was stale "Now, what moves your shot"); speed opener "Back to normal shots, and speed."
+- R7-R9 order: no-lob right after arcs-live; discoveries, fun-self, and fun-limit before the paint section; paint-size and bore-size before paint-question (section s6 starts at paint-size). Deck ends on bad-final, then the rough-draft stamp. Discoveries slide numbers redone (text and notes; renum.py now fixes notes too).
+- Kept the sightline thread's C61 (shadows, flyover-3v3). Deck 76 slides, version 1797491917-f571. Teleprompter file and PDF (76 pages) redone.
+
+## C63 (Dec 17, 2026): rest of the 3 v 3 sightline slides (sightline thread)
+- dead-zone (22) "Stand and shoot": 3 starters, app layout. Runners hittable from 12 to 13 ft out, about 1.3 s; dead zone about 12 ft straight out from the box.
+- dead-zone-move (23) "One step first, then shoot": one 2.5 ft step each (0.65 s). Dead zone 12 ft becomes 14 ft; runners hittable 14 to 16 ft out, about 1.4 s.
+- shadows-3d (25), step-gain (26), shadows-step (27, retitled "Shadows in 3D: three starters, one step"): new 3D pictures from the app's meshes and the 3-shooter shadow maps (19% dead from the box, 15% after the step, ~326 sq ft opens).
+- Same model as C61 (k 0.0072081, 3 g .685, 290 fps, 5 ft shooting height). Notes blocks redone. No slides added or moved. Slide 23 now says the step costs 0.15 s, and its notes say this dead zone (time, near their box) is not the shadows (angles, behind bunkers). Earlier rough "~15 ft" was the farthest dead point, not straight out. Version 1797492207-2a0d. Library copy and PDF not touched.
+
+
+## C64 (Dec 17, 2026): lying down = 18 in, new closing line, flyover wording (Goldy, Dec 16, 11:35 PM PT)
+- R1 reversed: a lying player is 18 in everywhere (Goldy: "R1 make it 18"). heights back to 18 in: -3.3/-1.5/-0.1/+1.1/+2.6° at 50-150 ft, 6 ft vs 18 in 1.7° apart, 0.93-0.94 s.
+- snake-beam film redone at 18 in (source/films/snake/data.json, model3 via snake3.py, tgt 1.5 ft): dead zone behind the back face at 10/20/30/40/50 ft = 4.8/8.3/11.1/13.1/14.1 ft (was 5.6/9.7/12.9/15.1/16.2). 40 ft spread over 3-3.5 g and 260-300 fps: 12.4-13.4 ft (about a foot).
+- Snake 3D pictures J1, J2, J re-rendered at 18 in by the dead-zone thread (break-dead-zone/J-18in-changes.md): lowest shot over the player 6 in (was 8); gets down to 18 in about 3 ft past him (3.8 ft behind the back face; was 4.6); lands 11.15 ft behind the back face ("10 ft+" unchanged); gray F6 area 98 sq ft (was 102); launch -7.95° (was -7.98); dead volume about 235 cu ft (unchanged).
+- bad-final: "Same gun. Same aim. One misses the target." (was "A different sport."), notes to match.
+- flyover-3v3: "We can now see potential blind spots before playing a point." + "We will eventually be able to plot any scenario we want."
+- Deck version 1797493286-2ca3, 76 slides. Teleprompter file, PDF, and Library branch redone.
+
+## C65 (Dec 17, 2026): shadows disclaimer (Goldy)
+- shadows (slide 24): small italic line under the numbers and in the notes: "Note: These bunkers are not modeled accurately. Everything is approximate. For now." Deck version 1797493835-5343.
