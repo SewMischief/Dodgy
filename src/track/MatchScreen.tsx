@@ -31,6 +31,7 @@ import { hintWords, parseVoice, splitCalls, type Ctx, type VoicePlayer } from '.
 import { placesFrom } from './voicePlaces';
 import { planCalls } from './voicePlan';
 import VoiceCheck, { type Talk } from './VoiceCheck';
+import type { PlanRow } from './voicePlan';
 import type { TrackScreen } from './screen';
 import { GuideLauncher } from '../components/Guide';
 import PickPanel from './PickPanel';
@@ -102,6 +103,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const [menu, setMenu] = useState(false);
   const [guide, setGuide] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
+  const [generalNote, setGeneralNote] = useState<null | 'point' | 'match'>(null);
+  const [overOpen, setOverOpen] = useState(false);
   const [pointSheet, setPointSheet] = useState(false);
   // Pick-B: which team's player picker is open (from its name over the roster), and each team's breakout choice.
   const [pickOpen, setPickOpen] = useState<TeamKey | null>(null);
@@ -735,14 +738,46 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     const us = isUprising(names.A) ? 'A' : isUprising(names.B) ? 'B' : undefined;
     return { players, places: placesFrom(layout, library), teamNames: names, us, who: players.find((v) => pkey(v.team, v.player) === selKey) };
   };
-  const talkPoint = (t: Talk) => matchRef.current?.points.find((p) => p.id === t.note.pointId);
+  // Game notes have no point: their hints and splitting use the latest point's players.
+  const talkPoint = (t: Talk) => {
+    const pts = matchRef.current?.points ?? [];
+    return t.general === 'match' ? [...pts].reverse().find((p) => p.started) ?? pts[pts.length - 1] : pts.find((p) => p.id === t.note.pointId);
+  };
+  /** What the lines would do, point by point (game notes can fix any point they name: "point 3, ..."). */
   const talkPlan = (t: Talk, lines: string[]) => {
-    const p = talkPoint(t);
-    const ctx = p ? voiceCtx(p, t.selKey) : undefined;
-    const calls = ctx ? lines.map((l) => parseVoice(l, ctx)) : [];
+    const pts = matchRef.current?.points ?? [];
+    const opts = { staff, pname, teamName: (k: TeamKey) => teamOf(k)?.name ?? k, general: !!t.general || t.mode === 'retell', placeName: placeNameAt };
     // A retelling starts at the break; live calls land on the moment they were made.
     const start = t.mode === 'retell' ? { phase: 0 as Phase, beat: 1 } : { phase: t.note.phase as Phase, beat: t.note.beat };
-    return planCalls(p ?? (point as Point), calls, start, { staff, pname, teamName: (k) => teamOf(k)?.name ?? k });
+    if (t.general !== 'match') {
+      const p = talkPoint(t) ?? (point as Point);
+      const ctx = voiceCtx(p, t.selKey);
+      const plan = planCalls(p, lines.map((l) => parseVoice(l, ctx)), start, opts);
+      return { rows: plan.rows, parts: [{ pid: p.id, plan }] };
+    }
+    const rows: PlanRow[] = [];
+    const parts: Array<{ pid: string; plan: ReturnType<typeof planCalls> }> = [];
+    for (const line of lines) {
+      const n = Number(line.match(/\bpoint (?:number )?(\d{1,2})\b/i)?.[1] ?? 0);
+      const p = n ? pts[n - 1] : undefined;
+      if (!p) {
+        rows.push(n ? { status: 'skip', label: line, why: `There’s no point ${n}` } : { status: 'note', label: 'Note' });
+        continue;
+      }
+      const plan = planCalls(p, [parseVoice(line, voiceCtx(p))], start, opts);
+      rows.push(...plan.rows.map((r) => ({ ...r, label: r.status === 'note' ? r.label : `Point ${n} · ${r.label}` })));
+      parts.push({ pid: p.id, plan });
+    }
+    return { rows, parts };
+  };
+  /** A bunker's spoken name at a spot, for "not the snake" in a fix label. */
+  const placeNameAt = (x: number, y: number) => {
+    let best: { name: string; d: number } | undefined;
+    for (const pl of placesFrom(layout, library)) {
+      const d = Math.hypot(pl.x - x, pl.y - y);
+      if (d < 6 && (!best || d < best.d || (d === best.d && pl.name.length > best.name.length))) best = { name: pl.name, d };
+    }
+    return best?.name;
   };
   const patchTalk = (noteId: string, patch: Partial<Talk>) => setTalks((ts) => ts.map((t) => (t.note.id === noteId ? { ...t, ...patch } : t)));
   const listenTo = async (t: Talk) => {
@@ -757,6 +792,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     try {
       const p = talkPoint(t);
       const heard = await v.hear(blob, p ? hintWords(voiceCtx(p)) : []);
+      if (!sounds.current.has(t.note.id)) return; // closed while listening: the clip stays as a note
       const ctx = p ? voiceCtx(p, t.selKey) : undefined;
       const lines = heard.text && ctx ? splitCalls(heard.text, ctx) : [];
       patchTalk(t.note.id, { state: 'heard', lines, secs: heard.ms / 1000 });
@@ -784,20 +820,47 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     const { patchNote } = await import('./gameNotesStore');
     await patchNote(t.note.id, { text: text || undefined });
   };
-  /** Adds the ticked calls in one step (one Undo takes them all back). Never removes or changes what's logged. */
+  /**
+   * Saves the ticked lines in one step (one Undo takes them all back). Calls only add; a fix to something already
+   * saved happens only when the person ticked that line.
+   */
   const addTalk = (t: Talk, lines: string[], picked: string[]) => {
-    const plan = talkPlan(t, picked);
-    const pid = t.note.pointId;
-    if (plan.events.length)
-      commit((m) => ({ ...m, points: m.points.map((p) => (p.id === pid ? { ...p, events: [...p.events, ...plan.events], beats: plan.beats } : p)) }));
-    const isHere = point?.id === pid;
-    if (isHere && t.mode === 'live') setCur(plan.end);
-    if (plan.winner) {
-      if (isHere && !point?.done) setEnding({ winner: plan.winner });
-      else flash('Set who won in the point menu');
-    }
-    flash(`🎙 Added ${plan.rows.filter((r) => r.status === 'add').length} from your ${t.mode === 'retell' ? 'telling' : 'calls'}`);
+    const { rows, parts } = talkPlan(t, picked);
+    let askWinner: Point['winner'] | undefined;
+    commit((m) => ({
+      ...m,
+      points: m.points.map((p) => {
+        const part = parts.find((x) => x.pid === p.id);
+        if (!part) return p;
+        const { plan } = part;
+        let events = p.events.filter((e) => !plan.removes.includes(e.id)).map((e) => {
+          const fix = plan.patches.find((x) => x.id === e.id);
+          return fix ? { ...e, ...fix.patch } : e;
+        });
+        events = [...events, ...plan.events];
+        let winner = p.winner;
+        if (plan.winner) {
+          // A finished point's result changes here; a point still going asks how it ended, as a tap would.
+          if (p.done) winner = plan.winner;
+          else if (p.id === point?.id) askWinner = plan.winner;
+        }
+        return { ...p, events, beats: plan.beats, winner };
+      }),
+    }));
+    const here0 = parts.find((x) => x.pid === point?.id);
+    if (here0 && t.mode === 'live') setCur(here0.plan.end);
+    if (askWinner) setEnding({ winner: askWinner });
+    const n = (s: PlanRow['status']) => rows.filter((r) => r.status === s).length;
+    flash(`🎙 ${[n('add') && `Added ${n('add')}`, n('fix') && `changed ${n('fix')}`].filter(Boolean).join(', ') || 'Notes saved'}`);
     void endTalk(t, lines);
+  };
+  /** A typed general note goes through the same check, so fixes in it are offered too. */
+  const typedNote = (n: GameNote) => {
+    if (!n.general || !n.text) return flash('📝 Saved');
+    const p = n.general === 'match' ? undefined : matchRef.current?.points.find((x) => x.id === n.pointId);
+    const ctx = voiceCtx(p ?? (point as Point));
+    setTalks((ts) => [...ts, { note: n, mode: 'retell', general: n.general, state: 'heard', lines: splitCalls(n.text!, ctx) }]);
+    setTalkOpen(true);
   };
 
   // When every player on one side is out, ask who won the point (once per point, so a dismissed ask stays away).
@@ -876,9 +939,13 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   // Talk lands on this point and beat, and on the selected player if there is one.
   const talkWhere = () => ({ ...here(), who: selState ? pname(selState.team, selState.player) : undefined });
   // Live calls during a point; once it's done (or before it starts), talking tells what happened.
-  const talkSaved = (mode?: Talk['mode']) => (n: GameNote, sound: Blob) => {
+  const talkSaved = (mode?: Talk['mode'], general?: Talk['general']) => (n: GameNote, sound: Blob) => {
     sounds.current.set(n.id, sound);
-    const t: Talk = { note: n, mode: mode ?? (point?.started && !point.done ? 'live' : 'retell'), state: 'listening', selKey: sel ?? undefined };
+    const m = mode ?? (point?.started && !point.done ? 'live' : 'retell');
+    // Telling about a point after it (or at its end) is that point's general notes.
+    const g = general ?? (m === 'retell' ? 'point' : undefined);
+    if (g) void import('./gameNotesStore').then((s) => s.patchNote(n.id, { general: g }));
+    const t: Talk = { note: { ...n, general: g }, mode: m, general: g, state: 'listening', selKey: sel ?? undefined };
     setTalks((ts) => [...ts, t]);
     if (t.mode === 'retell') setTalkOpen(true);
     void listenTo(t);
@@ -1133,7 +1200,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             <button className="btn" onClick={prevBeat}>◀ Back a moment</button>
             <span className="beat-num">Moment {cur.beat}</span>
             <button className="btn" onClick={insertBeat}>Insert a missed moment</button>
-            <HoldToTalk where={() => ({ ...here(), who: undefined })} onSaved={talkSaved('retell')} onError={flash} label="Hold: tell what happened" className="retell" />
+            <HoldToTalk where={() => ({ ...here(), who: undefined })} onSaved={talkSaved('retell', 'point')} onError={flash} label="Hold: tell what happened" className="retell" />
           </div>
           <h4 className="ps-h">
             {PHASES[cur.phase]}, moment {cur.beat}
@@ -1318,6 +1385,11 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
               </button>
             ))}
           </div>
+          <p className="muted small">Anything else about this point? Talk or type it; fixes are shown to check.</p>
+          <div className="row gap-s">
+            <HoldToTalk where={() => ({ ...here(), who: undefined })} onSaved={talkSaved('retell', 'point')} onError={flash} label="Hold: point notes" className="retell" />
+            <button className="btn" onClick={() => setGeneralNote('point')}>📝 Type</button>
+          </div>
           <div className="sheet-actions">
             <button className="btn" onClick={() => endPoint(ending.winner, undefined, false)}>Save, new players</button>
             <button className="btn primary" onClick={() => endPoint(ending.winner)}>Save, same players</button>
@@ -1340,7 +1412,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             {match.endedAt ? (
               <button className="btn" onClick={() => commit((m) => ({ ...m, endedAt: undefined }))}>↩ Reopen this game (it was marked over)</button>
             ) : (
-              <button className="btn primary game-over-btn" onClick={() => void gameOver()}>✓ Game over: save and review it</button>
+              <button className="btn primary game-over-btn" onClick={() => (setMenu(false), setOverOpen(true))}>✓ Game over: save and review it</button>
             )}
             <div className="menu-row">
               <span>Timeouts</span>
@@ -1441,6 +1513,32 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
         </Sheet>
       )}
       {noteOpen && <NoteSheet where={here()} onSaved={() => flash('📝 Saved')} onClose={() => setNoteOpen(false)} />}
+      {generalNote && (
+        <NoteSheet
+          where={generalNote === 'match' ? { ...here(), pointId: '', phase: 0, beat: 0 } : here()}
+          general={generalNote}
+          onSaved={typedNote}
+          onClose={() => setGeneralNote(null)}
+        />
+      )}
+      {overOpen && (
+        <Sheet title="Game over" onClose={() => setOverOpen(false)}>
+          <p className="muted small">Notes on the whole game? Talk or type them. Say “point 3, …” to fix something in a point; fixes are shown to check.</p>
+          <div className="row gap-s">
+            <HoldToTalk where={() => ({ ...here(), pointId: '', phase: 0, beat: 0, who: undefined })} onSaved={talkSaved('retell', 'match')} onError={flash} label="Hold: game notes" className="retell" />
+            <button className="btn" onClick={() => setGeneralNote('match')}>📝 Type</button>
+          </div>
+          <div className="sheet-actions">
+            <button className="btn" onClick={() => setOverOpen(false)}>Not yet</button>
+            {talks.length ? (
+              // Notes still being listened to or checked would be lost on leaving: check them first.
+              <button className="btn primary" onClick={() => (setOverOpen(false), setTalkOpen(true))}>Check your notes first</button>
+            ) : (
+              <button className="btn primary" onClick={() => (setOverOpen(false), void gameOver())}>Save and review it</button>
+            )}
+          </div>
+        </Sheet>
+      )}
       {staffOpen && <StaffSheet prefs={prefs} onPrefs={onPrefs} onClose={() => setStaffOpen(false)} />}
       <GuideLauncher open={guide} onClose={() => setGuide(false)} />
       <Toast text={toast} />

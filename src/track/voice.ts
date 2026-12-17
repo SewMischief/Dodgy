@@ -53,7 +53,10 @@ export interface VoicePlace {
 export type VoiceCommand =
   | { kind: 'out'; who: VoicePlayer; by?: VoicePlayer }
   | { kind: 'penalty'; who: VoicePlayer }
-  | { kind: 'move'; who: VoicePlayer; to: VoicePlace; shooting: boolean }
+  | { kind: 'move'; who: VoicePlayer; to: VoicePlace; shooting: boolean; fix?: boolean }
+  /** Corrections ("Moran wasn't out", "no penalty on 7"): shown for the person to confirm, never applied alone. */
+  | { kind: 'notOut'; who: VoicePlayer }
+  | { kind: 'noPenalty'; who: VoicePlayer }
   | { kind: 'phase'; phase: Phase }
   | { kind: 'nextBeat' }
   | { kind: 'undo' }
@@ -82,9 +85,9 @@ export function findPlayers(text: string, players: VoicePlayer[], teamNames: Rec
   const unsure: string[] = [];
   const team = teamSaid(text, teamNames);
   for (const m of text.matchAll(/\b(number |#)?(\d{1,3})\b/g)) {
-    // "snake 1", "dorito 2": a number right after a bunker word is the bunker's, not a player's.
+    // "snake 1", "dorito 2", "point 3": a number right after a bunker word or "point" isn't a player's.
     const before = text.slice(0, m.index).trim().split(/\s+/).pop() ?? '';
-    if (!m[1] && placeWords.has(before)) continue;
+    if (!m[1] && (placeWords.has(before) || before === 'point' || before === 'moment')) continue;
     let cands = players.filter((p) => p.number === m[2]);
     if (team && cands.length > 1) cands = cands.filter((p) => p.team === team);
     if (cands.length === 1) found.push({ p: cands[0], at: m.index ?? 0 });
@@ -126,6 +129,10 @@ export interface Ctx {
 export interface Call {
   said: string;
   cmds: VoiceCommand[];
+  /** "Point 3, ...": the point it's about (1 = first), when said. */
+  point?: number;
+  /** It named a player (so a call that wasn't understood isn't just talk). */
+  named?: boolean;
   /** Set when it isn't understood: the reason, in plain words. */
   why?: string;
 }
@@ -136,10 +143,15 @@ const OUT_WORDS = /\b(out|hit|eliminated|dead|gone|shot|tagged|bounced)\b/;
 
 export function parseVoice(raw: string, ctx: Ctx): Call {
   const said = raw.trim();
-  const text = ' ' + wordsToDigits(raw.replace(/[.,!?;:]/g, ' ')).replace(/\s+/g, ' ') + ' ';
+  let text = ' ' + wordsToDigits(raw.replace(/[.,!?;:]/g, ' ').replace(/[’']/g, '')).replace(/\s+/g, ' ') + ' ';
+  // "Point 3, ..." names the point; its number is never a player's.
+  const pm = text.match(/\b(?:in |on )?point (?:number )?(\d{1,2})\b/);
+  const point = pm ? Number(pm[1]) : undefined;
+  if (pm) text = text.replace(pm[0], ' ');
   const cmds: VoiceCommand[] = [];
-  const done = (why?: string): Call => (why ? { said, cmds: [], why } : { said, cmds });
-  if (/\b(undo|scratch that)\b/.test(text)) return { said, cmds: [{ kind: 'undo' }] };
+  let named = false;
+  const done = (why?: string): Call => (why ? { said, cmds: [], why, point, named } : { said, cmds, point, named });
+  if (/\b(undo|scratch that)\b/.test(text)) return { said, cmds: [{ kind: 'undo' }], point };
   if (/\bnext (beat|moment)\b/.test(text)) cmds.push({ kind: 'nextBeat' });
   const noPhaseWords = text.replace(/break ?out|close ?out/g, '');
   if (/\bmid ?game\b/.test(text)) cmds.push({ kind: 'phase', phase: 1 });
@@ -159,6 +171,7 @@ export function parseVoice(raw: string, ctx: Ctx): Call {
   }
 
   const { found, unsure } = findPlayers(text, ctx.players, ctx.teamNames, placeWords(ctx));
+  named = found.length > 0 || unsure.length > 0;
   if (unsure.length) return done(`“${unsure[0]}” fits more than one player`);
   const byIdx = text.search(/\b(shot by|by|from)\b/);
   const whos = [...new Set(found.filter((f) => byIdx < 0 || f.at < byIdx).map((f) => f.p))];
@@ -166,6 +179,21 @@ export function parseVoice(raw: string, ctx: Ctx): Call {
   const whoF = whos[0];
   const by = byIdx >= 0 ? found.find((f) => f.at > byIdx)?.p : undefined;
   const who = whoF ?? ctx.who;
+
+  // Corrections: "Moran wasnt out", "Moran was still alive", "no penalty on 7".
+  const NEG = /\b(wasnt|was not|werent|isnt|never|didnt|did not|no|not)\b/;
+  if (whoF && NEG.test(text) && (OUT_WORDS.test(noPhaseWords) || /\bstill alive\b|\bback in\b/.test(text)) && !/\bshot by\b/.test(text)) {
+    cmds.push({ kind: 'notOut', who: whoF });
+    return done();
+  }
+  if (whoF && /\b(still alive|back in)\b/.test(text)) {
+    cmds.push({ kind: 'notOut', who: whoF });
+    return done();
+  }
+  if (whoF && NEG.test(text) && /\b(penalty|flag|flagged)\b/.test(text)) {
+    cmds.push({ kind: 'noPenalty', who: whoF });
+    return done();
+  }
 
   if (OUT_WORDS.test(noPhaseWords)) {
     // "Moran out", "Moran got shot": the name comes first. "...shot Woodward" could mean Woodward did the shooting.
@@ -187,24 +215,29 @@ export function parseVoice(raw: string, ctx: Ctx): Call {
   // Longest place name said wins ("snake 1" beats "snake"), in the player's own half or the middle.
   const isSaid = (n: string) => text.includes(' ' + wordsToDigits(n) + ' ') || text.includes(' ' + n + ' ');
   const mine = ctx.places.filter((pl) => !pl.side || !who?.side || pl.side === 'mid' || pl.side === who.side);
-  const place = mine.filter((pl) => isSaid(pl.name)).sort((a, b) => b.name.length - a.name.length)[0];
+  // "Holland went to snake 2, not snake 1": only places said before the "not" count.
+  const notAt = text.search(/\b(not|instead of)\b/);
+  const before = notAt >= 0 ? text.slice(0, notAt) + ' ' : text;
+  const placeSaid = (n: string) => before.includes(' ' + wordsToDigits(n) + ' ') || before.includes(' ' + n + ' ');
+  const place = mine.filter((pl) => placeSaid(pl.name)).sort((a, b) => b.name.length - a.name.length)[0];
   if (place) {
     if (!who) return done(`Who went to ${place.name}?`);
-    cmds.push({ kind: 'move', who, to: place, shooting: /\b(shooting|firing|laning|lane)\b/.test(text) });
+    const fix = notAt >= 0 || /\b(actually|instead|correction|really)\b/.test(text);
+    cmds.push({ kind: 'move', who, to: place, shooting: /\b(shooting|firing|laning|lane)\b/.test(text), fix: fix || undefined });
     return done();
   }
   const which = mine.find((pl) => pl.base && isSaid(pl.base));
   if (which) return done(`Which ${which.base}? Say ${which.base} 1, 2…`);
   if (found.length && !cmds.length) return done('Didn’t catch where or what');
   // Only a part of the point ("mid game") is fine alone; with other words it said something we didn't catch.
-  const rest = text.replace(/\b(off|on|the|break ?out|break|horn|mid ?game|close ?out|end ?game|next|moment|beat|then|and|after|that)\b/g, '').trim();
+  const rest = text.replace(/\b(off|on|in|the|break ?out|break|horn|mid ?game|close ?out|end ?game|next|moment|beat|then|and|after|that)\b/g, '').trim();
   if (cmds.length && rest) return done('Didn’t catch a call');
   return cmds.length ? done() : done('Didn’t catch a call');
 }
 
-const PHASE_LEAD = /^(off the (break|horn)|on the break|break ?out|mid ?game|close ?out|end ?game|then|and then|after that)\b/i;
+const PHASE_LEAD = /^(off the (break|horn)|on the break|break ?out|mid ?game|close ?out|end ?game|then|and then|after that|(in |on )?point (number )?\w+)\b|^(actually|correction|wait|sorry|no|oh)\.?$/i;
 /** Short add-ons that belong to the call before them. */
-const TAIL = /^(shooting|firing|laning|(still )?alive|(on|off) the (break|horn)|in (the )?(breakout|mid ?game|close ?out)|at the \w+( \d+)?)\.?$/i;
+const TAIL = /^(shooting|firing|laning|(still )?alive|(on|off) the (break|horn)|in (the )?(breakout|mid ?game|close ?out)|at the \w+( \w+)?|(not|instead of) (the )?[\w ]{1,24})\.?$/i;
 
 /**
  * Splits what was heard into calls, at each sentence end, comma, "and", or "then" ("Holland to the snake and Howe
@@ -225,13 +258,16 @@ export function splitCalls(text: string, ctx: Ctx): string[] {
     return OUT_WORDS.test(w) || /\b(penalty|flag)\b/.test(w) || ctx.places.some((pl) => w.includes(' ' + pl.name + ' '));
   };
   const out: string[] = [];
+  // "Point 1. Seattle lost the point.": a lead-in said as its own sentence carries into the next one.
+  let carry = '';
   for (const sentence of text.split(/(?<=[.!?;])\s+|\n+/)) {
     const pieces = sentence
       .split(/\s*,\s*|\s+(?:and then|and|then)\s+/i)
       .map((x) => x.trim())
       .filter(Boolean);
     const calls: string[] = [];
-    let lead = '';
+    let lead = carry;
+    carry = '';
     for (const piece of pieces) {
       if (standsAlone(piece)) {
         calls.push((lead ? lead + ', ' : '') + piece);
@@ -243,10 +279,11 @@ export function splitCalls(text: string, ctx: Ctx): string[] {
     }
     if (lead) {
       if (calls.length) calls[calls.length - 1] += ', ' + lead;
-      else calls.push(lead);
+      else carry = lead.replace(/[.!?;]+$/, '');
     }
     out.push(...calls);
   }
+  if (carry) out.push(carry);
   return out.map((c) => c.replace(/^[,\s]+|[,\s]+$/g, '')).filter(Boolean);
 }
 

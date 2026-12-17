@@ -63,12 +63,12 @@ test('never wipes: an out already logged shows as already in, and nothing is add
   assert.equal(plan.events.length, 0);
 });
 
-test('a winner that clashes with the saved one stays plain text', () => {
+test('a winner that clashes with the saved one is a change to confirm, not applied alone', () => {
   const p = { ...point(), winner: 'B' as const, done: true };
   const plan = planCalls(p as never, callsFrom('We won the point', ctx), { phase: 0, beat: 1 }, opts);
-  assert.equal(plan.rows[0].status, 'skip');
-  assert.match(plan.rows[0].why!, /Already saved as New Jersey Leverage/);
-  assert.equal(plan.winner, undefined);
+  assert.equal(plan.rows[0].status, 'fix');
+  assert.match(plan.rows[0].label, /^Change: Point to Seattle Uprising · was New Jersey Leverage/);
+  assert.equal(plan.winner, 'A');
 });
 
 test('a move for someone out by then stays plain text, with no half-added parts', () => {
@@ -89,7 +89,59 @@ test('places are named per half, counted from that half’s start', async () => 
   const { placesFrom } = await import('./voicePlaces.ts');
   const lib = [{ id: 'snake', name: 'Snake beam', shape: 'beam' }, { id: 'cake', name: 'Cake', shape: 'cake' }, { id: 'sb', name: 'Start', shape: 'startbase' }];
   const B = (typeId: string, x: number, name?: string) => ({ id: typeId + x, typeId, x, y: 10, rotation: 0, name });
-  const layout = { bunkers: [B('snake', 60), B('snake', 40), B('snake', 90), B('snake', 110), B('cake', 75), B('sb', 2), B('cake', 30, 'God')], zones: [] };
+  const layout = { bunkers: [B('snake', 60), B('snake', 40), B('snake', 90), B('snake', 110), B('snake', 75), B('cake', 75), B('sb', 2), B('cake', 30, 'God')], zones: [] };
   const got = placesFrom(layout as never, lib as never).map((p) => `${p.name}@${p.x}:${p.side}`).sort();
-  assert.deepEqual(got, ['cake 1@75:mid', 'cake@75:mid', 'god 1@30:left', 'god@30:left', 'snake 1@110:right', 'snake 1@40:left', 'snake 2@60:left', 'snake 2@90:right']);
+  assert.deepEqual(got, ['cake 50@75:mid', 'cake@75:mid', 'god 1@30:left', 'god@30:left', 'snake 1@110:right', 'snake 1@40:left', 'snake 2@60:left', 'snake 2@90:right', 'snake 50@75:mid']);
+});
+
+const logged = () => ({
+  ...point(),
+  events: [
+    { id: 'm1', phase: 0 as const, beat: 1, kind: 'move' as const, team: 'A' as const, player: 'a1', x: 47, y: 10, path: [5, 10, 47, 10] },
+    { id: 'o1', phase: 1 as const, beat: 1, kind: 'out' as const, team: 'B' as const, player: 'b1', x: 100, y: 50, by: { team: 'A' as const, player: 'a1' } },
+    { id: 'p1', phase: 1 as const, beat: 1, kind: 'penalty' as const, team: 'A' as const, player: 'a2', x: 30, y: 50 },
+  ],
+});
+const plan2 = (said: string) => planCalls(logged() as never, callsFrom(said, ctx), { phase: 0, beat: 1 }, { ...opts, general: true, placeName: (x: number) => (x === 47 ? 'snake' : undefined) });
+
+test('spoken corrections become changes to confirm: back in, no penalty, who shot, where they went', () => {
+  const a = plan2('Zach Moran wasn’t out.');
+  assert.equal(a.rows[0].status, 'fix');
+  assert.deepEqual(a.removes, ['o1']);
+  assert.match(a.rows[0].label, /back in \(takes back the out at Mid game 1\)/);
+
+  const b = plan2('No penalty on Austin Woodward.');
+  assert.equal(b.rows[0].status, 'fix');
+  assert.deepEqual(b.removes, ['p1']);
+
+  const c = plan2('Zach Moran was shot by Austin Woodward.');
+  assert.equal(c.rows[0].status, 'fix');
+  assert.deepEqual(c.patches, [{ id: 'o1', patch: { by: { team: 'A', player: 'a2' }, cause: 'Shot' } }]);
+
+  const d = plan2('Actually Alec Holland went to the cake, not the snake.');
+  assert.equal(d.rows[0].status, 'fix');
+  assert.equal(d.patches[0].id, 'm1');
+  assert.match(d.rows[0].label, /Alec Holland to cake, not snake/);
+  assert.equal(d.events.length, 0, 'a fix changes the saved move, never adds a second one');
+});
+
+test('fixing a breakout move with no route keeps it routeless (no made-up start)', () => {
+  const pt = logged();
+  delete (pt.events[0] as { path?: number[] }).path;
+  const d = planCalls(pt as never, callsFrom('Actually Alec Holland went to the cake, not the snake.', ctx), { phase: 0, beat: 1 }, { ...opts, general: true });
+  assert.equal(d.rows[0].status, 'fix');
+  assert.equal('path' in d.patches[0].patch, false);
+});
+
+test('general notes: plain words are the note; the same shooter again is already in', () => {
+  const g = plan2('They were slow off the break and loud on the snake side.');
+  assert.ok(g.rows.length && g.rows.every((r) => r.status === 'note'));
+  assert.equal(plan2('Zach Moran was shot by Alec Holland').rows[0].status, 'already');
+});
+
+test('"point 3" names the point, and its 3 is never player number 3', async () => {
+  const { parseVoice } = await import('./voice.ts');
+  const c = parseVoice('Point 3, Alec Holland was not out', { ...ctx, players: [...ctx.players, { team: 'B', player: 'b3', number: '3', name: 'Somebody Else', alive: true }] });
+  assert.equal(c.point, 3);
+  assert.deepEqual(c.cmds.map((x) => x.kind), ['notOut']);
 });
