@@ -334,7 +334,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: '.shoot-btn', name: '🟡 Shoot', text: 'Fires a paintball from your marker. Tap for one, hold to keep firing. Shots arc to land where the crosshair points; aim at the sky and they fly straight out. Bunkers stop them where they really hit.' },
       { find: '.sound-btn', name: 'Sound', text: 'A quiet click per shot. Tap the speaker to mute or unmute; it remembers.' },
       { find: '.play-reps', name: 'Reps', text: 'Your times on this field for the drill you picked. Shooting reps show hits and shots. Tap a breakout rep to see its route in blue. The best time is in yellow.' },
-      { find: '.v3-layers', name: 'Layers', text: 'Show or hide lanes, bounces, breakouts, zones and names.' },
+      { find: '.walk-col', name: 'Options', text: 'Show or hide lanes, bounces, breakouts, zones and names.' },
       { find: '.note-btn', name: '📝 Notes', text: 'Read and add notes about this layout.' },
       { find: 'btn:✎ Plan (edit)', name: '✎ Plan (edit)', text: 'Jump to Plan to change the layers.' },
       SUN,
