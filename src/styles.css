@@ -1548,14 +1548,13 @@ html.phone .fchip.fchip .btn { padding: 0 10px; }
 .rv-head { align-items: center; margin-bottom: 10px; }
 .rv-settle { display: grid; gap: 2px; width: 100%; text-align: left; margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, #d2453a 40%, var(--line)); background: color-mix(in srgb, #d2453a 10%, var(--panel)); color: var(--text); font: inherit; }
 .rv-games { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.rv-games button { width: 100%; display: grid; grid-template-columns: auto 1fr auto auto; grid-template-areas: "res name badge go" "res info badge go"; align-items: center; gap: 2px 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; text-align: left; }
+.rv-games button { width: 100%; display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "res name go" "res info go"; align-items: center; gap: 2px 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; text-align: left; }
 .rv-games .rv-result { grid-area: res; font-weight: 800; font-size: 18px; min-width: 4.5em; }
 .rv-games b { grid-area: name; }
 .rv-games .muted { grid-area: info; }
-.rv-games .saved-badge { grid-area: badge; }
+.rv-games [aria-hidden] { grid-area: go; }
 .rv-result.win { color: #1c7a46; }
 .rv-result.loss { color: #b3261e; }
-@media (max-width: 600px) { .rv-games .saved-badge { display: none; } }
 /* Watchers in the stands (Plan B step 8): one QR code per game. */
 .wq-games { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 50vh; overflow: auto; }
 .wq-games button { width: 100%; display: grid; gap: 2px; padding: 8px 12px; text-align: left; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font: inherit; }
