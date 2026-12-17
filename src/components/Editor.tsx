@@ -17,7 +17,8 @@ import { Confirm, Sheet, TextPrompt, Toast } from './Sheet';
 import SunPanel, { sunOf } from './SunPanel';
 import WeatherPanel from './WeatherPanel';
 import DimSwitch from './DimSwitch';
-import WalkColumn, { WALK_ICON, laneItems, shotItem } from './WalkColumn';
+import { GuideLauncher } from './Guide';
+import WalkColumn, { WALK_ICON, WalkSections, laneItems, shotItem, type WalkSection } from './WalkColumn';
 import ShotPanel from './ShotPanel';
 import FloatCard from './FloatCard';
 import BunkerCard from './BunkerCard';
@@ -47,6 +48,11 @@ type Snapshot = Pick<Layout, 'bunkers' | 'zones' | 'marks'>;
 const snap = (l: Layout): Snapshot => ({ bunkers: l.bunkers, zones: l.zones, marks: l.marks });
 /** The folded Bunkers chip shows these three (Goldy: Can, Dorito, Mini wedge). */
 const CHIP_BUNKERS = ['can', 'dorito', 'wedge'];
+/** What the Show menu button says: the layers that are on (Plan on a phone). */
+const showingNames = (items: Array<{ label: string; on?: boolean }>) => {
+  const on = items.filter((i) => i.on).map((i) => i.label);
+  return on.length === 0 ? 'nothing' : on.length <= 3 ? on.join(', ') : on.slice(0, 2).join(', ') + ' +' + (on.length - 2);
+};
 const SHOW_SWATCH = { zones: '#5cb8ff', dead: '#8e8e8e', names: '#ffffff' };
 const ZONE_COLORS = ['#ffd24a', '#4ad7ff', '#ff6b9a', '#9bff6b', '#c49bff'];
 const DEAD_COLORS = ['#2b2b2b', '#4a4a4a', '#6b6b6b', '#8e8e8e'];
@@ -112,6 +118,9 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [menu, setMenu] = useState<null | 'more' | 'share' | 'layers' | 'event' | 'export' | 'note' | 'notes' | 'nxl' | 'saved'>(null);
   const notes = layout?.notes ?? [];
   const openNotes = notes.filter((n) => !n.done).length;
+  /** Plan on a phone: the Show menu, and the guide opened from ⋯. */
+  const [showOpen, setShowOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [view3d, setView3d] = useState<null | { x: number; y: number }>(open3d ? { x: 12, y: 60 } : null);
   const [ghost, setGhost] = useState<null | { typeId: string; x: number; y: number }>(null);
   const [icons, setIcons] = useState<Record<string, string>>(() => cachedBunkerIcons(library) ?? {});
@@ -641,8 +650,69 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     </FloatCard>
   );
 
+  /** Plan on a phone (Goldy's pick Plan-C, Dec 16): one top row, and a Show menu and Draw row at the bottom, in thumb reach. */
+  const planPhone = document.documentElement.classList.contains('phone') && inWalk && !review && !sandbox;
+  const walkSections: WalkSection[] = [
+            {
+              title: 'Show',
+              items: [
+                ...LAYERS.map((x) => {
+                  const on = layerShown(settings, x.id);
+                  return { key: x.id, label: SHORT[x.id], icon: WALK_ICON.dot(x.color), color: x.color, on, onClick: () => showLayer(x.id, !on) };
+                }),
+                ...([
+                  ['zones', 'Zones', WALK_ICON.zone],
+                  ['dead', 'Dead zones', WALK_ICON.dead],
+                  ['names', 'Names', WALK_ICON.names],
+                ] as const).map(([k, label, icon]) => {
+                  const on = shows(settings, k);
+                  return { key: k, label, icon, color: k === 'zones' ? '#5cb8ff' : k === 'dead' ? '#8e8e8e' : undefined, on, onClick: () => onSettings({ show: { ...settings.show, [k]: !on } }) };
+                }),
+                ...laneItems(settings, onSettings, layerShown(settings, 'lane')),
+                shotItem(settings, shotOpen, () => setShotOpen(!shotOpen)),
+              ],
+              extra: shotOpen && <ShotPanel settings={settings} onSettings={onSettings} />,
+              extraName: 'shot',
+            },
+            {
+              title: mode !== 'edit' || naming ? (naming ? 'Tap a bunker to name it' : 'Drawing') : 'Draw',
+              items: review
+                ? []
+                : mode !== 'edit' || naming
+                  ? [{ key: 'done', label: 'Done', icon: WALK_ICON.done, on: true, onClick: () => { setMode('edit'); setNaming(false); setSelected(null); } }]
+                  : [
+                      ...LAYERS.map((x) => ({ key: 'add-' + x.id, label: SHORT_ONE[x.id], icon: WALK_ICON.plus(x.color), onClick: () => startDraw(x.id) })),
+                      { key: 'add-zone', label: '+ Zone', icon: WALK_ICON.plus(SHOW_SWATCH.zones), onClick: () => startZone('zone') },
+                      { key: 'add-dead', label: '+ Dead zone', icon: WALK_ICON.plus(SHOW_SWATCH.dead), onClick: () => startZone('dead') },
+                      { key: 'add-names', label: '+ Names', icon: WALK_ICON.plus('#6b7280'), onClick: startNaming },
+                    ],
+            },
+            {
+              title: 'View',
+              extra: wxOpen && (
+                <WeatherPanel
+                  layout={layout}
+                  readOnly={review}
+                  settings={settings}
+                  onSettings={onSettings}
+                  onSite={(site) => {
+                    if (layout.site?.on && !site.on) onSettings({ sun: undefined });
+                    setLayout((l) => (l ? { ...l, site, updatedAt: Date.now() } : l));
+                  }}
+                />
+              ),
+              extraName: 'weather',
+              items: [
+                { key: 'sight', label: 'Sightlines', icon: WALK_ICON.sight, on: !!sight, onClick: () => setSight(sight ? null : { x: 22, y: 60 }) },
+                { key: 'sun', label: 'Sun', icon: WALK_ICON.sun, on: sunOpen || !!settings.sunShadows2d, onClick: () => setSunOpen(!sunOpen) },
+                { key: 'weather', label: 'Weather', icon: WALK_ICON.weather, on: wxOpen || !!layout.site?.on, onClick: () => setWxOpen(!wxOpen) },
+                { key: 'slide', label: 'Slide', icon: WALK_ICON.picture, onClick: () => void takeSlide() },
+              ],
+            },
+          ];
+
   return (
-    <div className="editor">
+    <div className={'editor' + (planPhone ? ' plan-phone' : '')}>
       {sandbox ? (
         <>
           <PageTools page="sandbox" noTheme />
@@ -661,7 +731,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       ) : (
       <header ref={topRef} className={"topbar" + (inWalk ? " walk-top" : "")}>
         <HomeButton />
-        <button className="btn" onClick={onBack}>‹ {backLabel}</button>
+        <button className="btn" onClick={onBack} aria-label={"Back to " + backLabel}>‹<span className="lbl"> {backLabel}</span></button>
         <div className="row gap-s title-wrap">
           <span className={'section-tag' + (review ? ' review' : inWalk ? ' walk' : '')}>{review ? 'Review' : inWalk ? 'Plan' : 'Build'}</span>
           <button className="title-btn" onClick={() => !review && setPrompt({ kind: 'rename' })} title="Rename">
@@ -677,7 +747,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               <button className="btn undo-big" onClick={undo} disabled={past.length === 0} aria-label="Undo">
                 <span className="undo-arrow">↶</span><span className="lbl"> Undo</span>
               </button>
-              <button className="btn icon" onClick={redo} disabled={future.length === 0} aria-label="Redo">↷</button>
+              <button className="btn icon redo-btn" onClick={redo} disabled={future.length === 0} aria-label="Redo">↷</button>
             </>
           )}
           {review ? (
@@ -690,7 +760,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               <button className="btn lock-btn" onClick={() => goSection(false)} aria-label={!sandbox && fieldLocked(layout) ? 'Unlock to fix' : 'Edit layout'}>
                 {!sandbox && fieldLocked(layout) ? '🔒' : '✎'}<span className="lbl">{!sandbox && fieldLocked(layout) ? ' Unlock to fix' : ' Edit layout'}</span>
               </button>
-              <button className="btn" onClick={() => { setSelected(null); setMode('edit'); setNaming(false); onReview?.(true); }} aria-label="Review">👁<span className="lbl"> Review</span></button>
+              <button className="btn review-btn" onClick={() => { setSelected(null); setMode('edit'); setNaming(false); onReview?.(true); }} aria-label="Review">👁<span className="lbl"> Review</span></button>
             </>
           ) : (
             <>
@@ -738,70 +808,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
 
           {inWalk && cardId && !naming && <BunkerCard layout={layout} library={library} bunkerId={cardId} onClose={() => setCardId(null)} />}
 
-          {inWalk && (
-            <WalkColumn
-              where="2d"
-              className="in-2d"
-              sections={[
-                {
-                  title: 'Show',
-                  items: [
-                    ...LAYERS.map((x) => {
-                      const on = layerShown(settings, x.id);
-                      return { key: x.id, label: SHORT[x.id], icon: WALK_ICON.dot(x.color), color: x.color, on, onClick: () => showLayer(x.id, !on) };
-                    }),
-                    ...([
-                      ['zones', 'Zones', WALK_ICON.zone],
-                      ['dead', 'Dead zones', WALK_ICON.dead],
-                      ['names', 'Names', WALK_ICON.names],
-                    ] as const).map(([k, label, icon]) => {
-                      const on = shows(settings, k);
-                      return { key: k, label, icon, color: k === 'zones' ? '#5cb8ff' : k === 'dead' ? '#8e8e8e' : undefined, on, onClick: () => onSettings({ show: { ...settings.show, [k]: !on } }) };
-                    }),
-                    ...laneItems(settings, onSettings, layerShown(settings, 'lane')),
-                    shotItem(settings, shotOpen, () => setShotOpen(!shotOpen)),
-                  ],
-                  extra: shotOpen && <ShotPanel settings={settings} onSettings={onSettings} />,
-                  extraName: 'shot',
-                },
-                {
-                  title: mode !== 'edit' || naming ? (naming ? 'Tap a bunker to name it' : 'Drawing') : 'Draw',
-                  items: review
-                    ? []
-                    : mode !== 'edit' || naming
-                      ? [{ key: 'done', label: 'Done', icon: WALK_ICON.done, on: true, onClick: () => { setMode('edit'); setNaming(false); setSelected(null); } }]
-                      : [
-                          ...LAYERS.map((x) => ({ key: 'add-' + x.id, label: SHORT_ONE[x.id], icon: WALK_ICON.plus(x.color), onClick: () => startDraw(x.id) })),
-                          { key: 'add-zone', label: '+ Zone', icon: WALK_ICON.plus(SHOW_SWATCH.zones), onClick: () => startZone('zone') },
-                          { key: 'add-dead', label: '+ Dead zone', icon: WALK_ICON.plus(SHOW_SWATCH.dead), onClick: () => startZone('dead') },
-                          { key: 'add-names', label: '+ Names', icon: WALK_ICON.plus('#6b7280'), onClick: startNaming },
-                        ],
-                },
-                {
-                  title: 'View',
-                  extra: wxOpen && (
-                    <WeatherPanel
-                      layout={layout}
-                      readOnly={review}
-                      settings={settings}
-                      onSettings={onSettings}
-                      onSite={(site) => {
-                        if (layout.site?.on && !site.on) onSettings({ sun: undefined });
-                        setLayout((l) => (l ? { ...l, site, updatedAt: Date.now() } : l));
-                      }}
-                    />
-                  ),
-                  extraName: 'weather',
-                  items: [
-                    { key: 'sight', label: 'Sightlines', icon: WALK_ICON.sight, on: !!sight, onClick: () => setSight(sight ? null : { x: 22, y: 60 }) },
-                    { key: 'sun', label: 'Sun', icon: WALK_ICON.sun, on: sunOpen || !!settings.sunShadows2d, onClick: () => setSunOpen(!sunOpen) },
-                    { key: 'weather', label: 'Weather', icon: WALK_ICON.weather, on: wxOpen || !!layout.site?.on, onClick: () => setWxOpen(!wxOpen) },
-                    { key: 'slide', label: 'Slide', icon: WALK_ICON.picture, onClick: () => void takeSlide() },
-                  ],
-                },
-              ]}
-            />
-          )}
+          {inWalk && !planPhone && <WalkColumn where="2d" className="in-2d" sections={walkSections} />}
           {!(view3d || fieldMake) && <SlideTray zoneClass="z-field" />}
 
           <input
@@ -904,6 +911,55 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           )}
         </main>
       </div>
+
+      {planPhone && !view3d && (
+        <div className="plan-bar">
+          {showOpen && (
+            <>
+              <div className="plan-show-backdrop" onPointerDown={() => setShowOpen(false)} />
+              <div className="plan-show-pop" role="dialog" aria-label="Show">
+                <WalkSections sections={walkSections.filter((x) => x.title !== walkSections[1].title)} className="in-2d" />
+              </div>
+            </>
+          )}
+          <div className="plan-bar-row">
+            <button className={'plan-show-btn' + (showOpen ? ' on' : '')} onClick={() => setShowOpen(!showOpen)} aria-expanded={showOpen}>
+              {WALK_ICON.sight}
+              <span>Show: {showingNames(walkSections[0].items)} ▾</span>
+            </button>
+            <button className="plan-bar-ib" onClick={redo} disabled={future.length === 0} aria-label="Redo">↷</button>
+          </div>
+          <div className="plan-draw" role="group" aria-label="Draw">
+            {mode !== 'edit' || naming ? (
+              <>
+                <span className="plan-drawing">{naming ? 'Tap a bunker to name it' : mode === 'zone' ? 'Drawing a ' + (zoneKind === 'dead' ? 'dead zone' : 'zone') : 'Drawing ' + layerInfo(markLayer).one.toLowerCase() + 's'}</span>
+                <button className="plan-tool on" onClick={() => { setMode('edit'); setNaming(false); setSelected(null); }}>
+                  <span className="wc-icon">{WALK_ICON.done}</span>Done
+                </button>
+              </>
+            ) : (
+              <>
+                {[...LAYERS].reverse().map((x) => (
+                  <button key={x.id} className="plan-tool" onClick={() => startDraw(x.id)}>
+                    <span className="wc-icon">{WALK_ICON.plus(x.color)}</span>
+                    {SHORT_ONE[x.id].slice(2)}
+                  </button>
+                ))}
+                <button className="plan-tool" onClick={() => startZone('zone')}>
+                  <span className="wc-icon">{WALK_ICON.plus(SHOW_SWATCH.zones)}</span>Zone
+                </button>
+                <button className="plan-tool" onClick={startNaming}>
+                  <span className="wc-icon">{WALK_ICON.plus('#6b7280')}</span>Names
+                </button>
+              </>
+            )}
+            <button className="plan-tool" onClick={undo} disabled={past.length === 0} aria-label="Undo">
+              <span className="plan-undo">↶</span>Undo
+            </button>
+          </div>
+        </div>
+      )}
+      <GuideLauncher open={guideOpen} onClose={() => setGuideOpen(false)} />
 
       {ghost && ghostType && (
         <div className="drag-ghost" style={{ left: ghost.x, top: ghost.y }}>
@@ -1093,6 +1149,15 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       {menu === 'more' && (
         <Sheet title="More" onClose={() => setMenu(null)}>
           <div className="menu-list">
+            {planPhone && (
+              <>
+                <button className="btn" onClick={() => setMenu('notes')}>📝 Notes{openNotes > 0 ? ` (${openNotes})` : ''}</button>
+                <button className="btn" onClick={() => { setMenu(null); setSelected(null); setMode('edit'); setNaming(false); onReview?.(true); }}>👁 Review (look only)</button>
+                <button className="btn" onClick={() => { setMenu(null); goSection(false); }}>{fieldLocked(layout) ? '🔒 Unlock to fix' : '✎ Edit layout'}</button>
+                <button className="btn" onClick={() => startZone('dead')}>+ Dead zone</button>
+                <button className="btn" onClick={() => { setMenu(null); setGuideOpen(true); }}>? Guide for this page</button>
+              </>
+            )}
             {!inWalk && <button className="btn primary" onClick={() => { setMenu(null); void save(); }}>Save now (stay in the editor)</button>}
             {!sandbox && <button className="btn" onClick={() => setMenu('event')}>Tournament details…</button>}
             {sandbox && inWalk && !view3d && <button className="btn" onClick={() => { setMenu(null); setView3d({ x: 12, y: 60 }); }}>Switch to 3D</button>}

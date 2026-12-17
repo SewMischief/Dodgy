@@ -77,11 +77,6 @@ const startOpen = () => typeof document === 'undefined' || !document.documentEle
  */
 export default function WalkColumn({ sections, className, where }: { sections: WalkSection[]; className?: string; where: '2d' | '3d' | 'play' }) {
   const showing = (sections.find((s) => s.title === 'Show')?.items ?? []).filter((i) => i.on);
-  // While a section's extra controls are open, the rest of the card can fold away, leaving just them.
-  const [only, setOnly] = useState(false);
-  const open = sections.find((s) => s.extra);
-  if (only && !open) setOnly(false);
-  const focused = only && !!open;
   const chip = (
     <>
       <span className="fc-ic">{WALK_ICON.options}</span>
@@ -103,6 +98,19 @@ export default function WalkColumn({ sections, className, where }: { sections: W
       start={{ open: where === '3d' && startOpen(), fx: where === 'play' ? 1 : 0, fy: 0 }}
       zoneClass={where === '2d' ? 'z-field' : 'z-3d'}
     >
+      <WalkSections sections={sections} className={className} />
+    </FloatCard>
+  );
+}
+
+/** The options' sections as tiles, in the floating card or in Plan's Show menu on phones (Goldy's pick Plan-C). */
+export function WalkSections({ sections, className }: { sections: WalkSection[]; className?: string }) {
+  // While a section's extra controls are open, the rest can fold away, leaving just them.
+  const [only, setOnly] = useState(false);
+  const open = sections.find((s) => s.extra);
+  if (only && !open) setOnly(false);
+  const focused = only && !!open;
+  return (
       <nav className={'walk-col' + (className ? ' ' + className : '')} aria-label="Field walk options">
         {focused && open ? (
           <div className="wc-sec">
@@ -137,7 +145,6 @@ export default function WalkColumn({ sections, className, where }: { sections: W
             </div>
           ))}
       </nav>
-    </FloatCard>
   );
 }
 
