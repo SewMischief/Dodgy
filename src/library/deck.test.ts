@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 // public/deck is made by scripts/build-deck.py; the Library viewer expects these files for every slide.
 const deck = JSON.parse(readFileSync('public/deck/deck.json', 'utf8')) as { slides: { n: number; id: string; clip?: boolean }[] };
 
-test('every slide has its picture and thumbnail, and every film slide has its film and poster', () => {
+test('every slide has its picture and thumbnail, and every film slide has its film', () => {
   assert.ok(deck.slides.length > 0);
   for (const s of deck.slides) {
     const nn = String(s.n).padStart(2, '0');
@@ -13,8 +13,27 @@ test('every slide has its picture and thumbnail, and every film slide has its fi
     assert.ok(existsSync(`public/deck/thumbs/${nn}.webp`), `slide ${s.n} thumbnail`);
     if (s.clip) {
       assert.ok(existsSync(`public/deck/anim/${s.id}.mp4`), `${s.id} film`);
-      assert.ok(existsSync(`public/deck/anim/${s.id}.webp`), `${s.id} poster`);
     }
   }
   assert.ok(deck.slides.some((s) => s.clip), 'at least one film slide');
+});
+
+test('every film slide says where its film sits on the slide', () => {
+  for (const s of deck.slides as { id: string; clip?: boolean; box?: number[] }[]) {
+    if (!s.clip) continue;
+    assert.equal(s.box?.length, 4, `${s.id} box`);
+    const [x, y, w, h] = s.box!;
+    assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= 1.0001 && y + h <= 1.0001, `${s.id} box inside the slide`);
+  }
+});
+
+test('the single slides fold into parts that keep every slide once, in deck order', async () => {
+  const { groupSlides, DECK_PARTS } = await import('./deckSections.ts');
+  const parts = groupSlides(deck.slides);
+  assert.deepEqual(parts.flatMap((p) => p.slides.map((s) => s.n)), deck.slides.map((s) => s.n));
+  for (const p of parts) assert.equal(deck.slides[p.first], p.slides[0]);
+  // A part whose first slide is gone from the deck would quietly merge into the one before: catch it here.
+  for (const p of DECK_PARTS) assert.ok(deck.slides.some((s) => s.id === p.start), `part "${p.name}" starts at ${p.start}`);
+  // Slides that come before any part's start still land in the first part.
+  assert.equal(groupSlides([{ id: 'x' }, { id: 'launch' }])[0].slides.length, 1);
 });

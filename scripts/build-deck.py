@@ -6,14 +6,15 @@ Run from the repo root after a new package lands in docs/physics-deck/:
 Needs Pillow (pip install pillow). Writes public/deck/:
   slides/NN.webp   1280 px slide pictures, review frame cropped off (opened one at a time)
   thumbs/NN.webp   400 px pictures for the slide grid
-  anim/<id>.mp4    each video slide's film, with a <id>.webp poster (played only when tapped)
-  deck.json        titles, slide words, and talking notes
+  anim/<id>.mp4    each video slide's film (the slideshow plays it in place on its slide)
+  deck.json        titles, slide words, talking notes, and where each film sits on its slide
   shot-data.json   every CSV in 1-shot-data, as columns and rows
 None of it is in the offline precache; each file is cached the first time it is opened.
 """
 import csv, json, re, shutil, sys
 from pathlib import Path
 from PIL import Image
+import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 PKG = ROOT / 'docs' / 'physics-deck'
@@ -27,6 +28,22 @@ def sections(md):
     for m in re.finditer(r'^## (\d+)\. (.+?)\n(.*?)(?=^## \d+\. |\Z)', md, re.S | re.M):
         out[int(m.group(1))] = (m.group(2).strip(), m.group(3).strip())
     return out
+
+def film_box(slide, still):
+    """Where the film's still sits on the 1920x1080 slide, as [x, y, w, h] fractions, so the slideshow plays the film
+    in place. Stills are drawn 1:1 on the slide; a full-size still covers the whole slide."""
+    W, H = slide.size
+    w, h = still.size
+    if w >= W or h >= H:
+        return [0, 0, 1, 1]
+    a = np.asarray(slide.convert('L'), dtype=np.float32)
+    b = np.asarray(still.convert('L'), dtype=np.float32)
+    def err(x, y, k):
+        return np.abs(a[y:y + h:k, x:x + w:k] - b[::k, ::k]).mean()
+    _, x0, y0 = min((err(x, y, 4), x, y) for y in range(0, H - h + 1, 4) for x in range(0, W - w + 1, 8))
+    _, x, y = min((err(x, y, 2), x, y) for y in range(max(0, y0 - 4), min(H - h, y0 + 4) + 1)
+                  for x in range(max(0, x0 - 8), min(W - w, x0 + 8) + 1))
+    return [round(x / W, 5), round(y / H, 5), round(w / W, 5), round(h / H, 5)]
 
 def num(s):
     try:
@@ -55,13 +72,13 @@ def main():
         im.resize((1280, round(1280 * im.height / im.width)), Image.LANCZOS).save(OUT / 'slides' / f'{n:02d}.webp', quality=74, method=6)
         im.resize((400, round(400 * im.height / im.width)), Image.LANCZOS).save(OUT / 'thumbs' / f'{n:02d}.webp', quality=60, method=6)
         slide = {'n': n, 'id': sid, 'title': title, 'text': body, 'notes': notes.get(n, ('', ''))[1]}
-        # A video slide's film is 7-animations/<id>.mp4, with still-<id>.jpg as its poster.
+        # A video slide's film is 7-animations/<id>.mp4; still-<id>.jpg (a frame of it) finds where it sits on the slide.
         mp4 = PKG / '7-animations' / f'{sid}.mp4'
         if mp4.exists():
             shutil.copy(mp4, OUT / 'anim' / mp4.name)
             still = Image.open(mp4.with_name(f'still-{sid}.jpg')).convert('RGB')
-            still.resize((960, round(960 * still.height / still.width)), Image.LANCZOS).save(OUT / 'anim' / f'{sid}.webp', quality=65)
             slide['clip'] = True
+            slide['box'] = film_box(im, still)
         slides.append(slide)
     version = re.search(r'v[\d.]+', (PKG / 'README.md').read_text()).group(0)
     (OUT / 'deck.json').write_text(json.dumps({'version': version, 'slides': slides}, ensure_ascii=False, separators=(',', ':')))
