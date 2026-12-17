@@ -11,7 +11,7 @@ import { matchKey, newPoint } from './logic';
 import type { TrackScreen } from './screen';
 import HomeButton from '../components/HomeButton';
 import { GuideButton } from '../components/Guide';
-import { byDay, groupCopies, inProgress, scheduledMatch, upNext, type MatchGroup } from './matchList';
+import { byDay, groupCopies, inProgress, playingNext, scheduledMatch, upNext, type MatchGroup } from './matchList';
 import type { Game } from './types';
 
 type Tab = 'matches' | 'teams' | 'breakouts';
@@ -114,7 +114,7 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
       </div>
 
       {tab === 'matches' && <MatchesTab tour={tour} matches={matches} prefs={prefs} go={go} back={back} refresh={refresh} flash={flash} phone={phone} />}
-      {tab === 'teams' && <TeamsTab tour={tour} onTeams={(teams) => update({ teams })} />}
+      {tab === 'teams' && <TeamsTab tour={tour} onTeams={(teams) => update({ teams })} phone={phone} />}
       {tab === 'breakouts' && <BreakoutsTab tour={tour} go={go} back={back} />}
       <Toast text={toast} />
     </div>
@@ -370,63 +370,130 @@ function NewMatch({ tour, existing, prefs, game, onCreate, onClose }: { tour: To
 
 // ---------------------------------------------------------------------------
 
-function TeamsTab({ tour, onTeams }: { tour: Tournament; onTeams: (t: Team[]) => void }) {
+function TeamsTab({ tour, onTeams, phone }: { tour: Tournament; onTeams: (t: Team[]) => void; phone: boolean }) {
   const [openId, setOpenId] = useState<string | null>(null);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [allOpen, setAllOpen] = useState(false);
   const [toDelete, setToDelete] = useState<Team | null>(null);
   const teams = tour.teams;
-  const setTeam = (t: Team) => onTeams(teams.map((x) => (x.id === t.id ? t : x)));
+  // Seattle Uprising is always ours (Goldy, Dec 17: "We know our team"), so nobody marks it.
+  const setTeam = (t: Team) => onTeams(teams.map((x) => (x.id === t.id ? { ...t, ours: isUprising(t.name) } : x)));
+  const addTeam = () => {
+    const t: Team = { id: newId(), name: '', players: [] };
+    onTeams([...teams, t]);
+    setOpenId(t.id);
+    setEditId(t.id);
+    setAllOpen(true);
+  };
+
+  const editor = (t: Team) => (
+    <>
+      <input className="name-input" value={t.name} placeholder="Team name" onChange={(e) => setTeam({ ...t, name: e.target.value })} autoFocus={!t.name} />
+      <RosterEditor team={t} onChange={setTeam} onDone={() => setEditId(null)} onDelete={() => setToDelete(t)} />
+    </>
+  );
+  const confirm = toDelete && (
+    <Confirm
+      title="Delete team?"
+      message={`Remove “${toDelete.name || 'this team'}” from this tournament?`}
+      okLabel="Delete"
+      danger
+      onOk={() => {
+        onTeams(teams.filter((x) => x.id !== toDelete.id));
+        setToDelete(null);
+        setOpenId(null);
+        setEditId(null);
+      }}
+      onClose={() => setToDelete(null)}
+    />
+  );
+
+  if (phone) {
+    // Phone (Goldy's pick Scout-G): Playing next open on top, All teams folded, a team unfolds its roster in place.
+    const next = playingNext(tour).map((n) => ({ ...n, team: teams.find((t) => t.id === n.teamId) })).filter((n) => n.team);
+    const az = [...teams].sort((x, y) => (x.name || '~').localeCompare(y.name || '~'));
+    const row = (t: Team, when?: string) => {
+      const open = openId === t.id;
+      return (
+        <li key={t.id} className={'team-fold' + (open ? ' open' : '')}>
+          <button className="team-fold-head" onClick={() => { setOpenId(open ? null : t.id); setEditId(null); }} aria-expanded={open}>
+            <span className="team-av" aria-hidden>{initials(t.name)}</span>
+            <span className="spacer">
+              <b>{t.name || 'New team'}</b>
+              <small className="muted">{t.players.length} player{t.players.length === 1 ? '' : 's'}{when ? ` · ${when}` : ''}</small>
+            </span>
+            <span className="team-chev" aria-hidden>›</span>
+          </button>
+          {open && (editId === t.id ? (
+            <div className="team-fold-body">{editor(t)}</div>
+          ) : (
+            <div className="team-fold-body">
+              <div className="team-roster">
+                {t.players.map((p) => (
+                  <span key={p.id}><b>{p.number ? '#' + p.number : '–'}</b> {p.name}</span>
+                ))}
+                {!t.players.length && <span className="muted">No players yet.</span>}
+              </div>
+              <button className="btn ghost team-edit" onClick={() => setEditId(t.id)}>Edit roster</button>
+            </div>
+          ))}
+        </li>
+      );
+    };
+    return (
+      <>
+        {next.length > 0 && (
+          <details className="fold" open>
+            <summary>Playing next</summary>
+            <ul className="team-folds">{next.map((n) => row(n.team!, n.when))}</ul>
+          </details>
+        )}
+        <details className="fold" open={allOpen || !next.length} onToggle={(e) => setAllOpen((e.currentTarget as HTMLDetailsElement).open)}>
+          <summary>All teams<span className="fold-count">{teams.length}</span></summary>
+          <ul className="team-folds">{az.map((t) => row(t))}</ul>
+        </details>
+        {!editId && (
+          <div className="thumb-cta">
+            <button className="btn big primary" disabled={teams.length >= 128} onClick={addTeam}>+ Team</button>
+          </div>
+        )}
+        {confirm}
+      </>
+    );
+  }
 
   return (
     <>
       <div className="row gap section-head">
-        <p className="muted small spacer">Type them in from the pbleagues.com rosters. Mark Seattle Uprising as ours.</p>
-        <button
-          className="btn primary"
-          disabled={teams.length >= 128}
-          onClick={() => {
-            const t: Team = { id: newId(), name: '', players: [], ours: teams.length === 0 };
-            onTeams([...teams, t]);
-            setOpenId(t.id);
-          }}
-        >
+        <p className="muted small spacer">Type them in from the pbleagues.com rosters.</p>
+        <button className="btn primary" disabled={teams.length >= 128} onClick={addTeam}>
           + Team
         </button>
       </div>
       <div className="team-grid">
         {teams.map((t) => (
           <div key={t.id} className={'team-card' + (t.ours ? ' ours' : '')}>
-            <div className="row gap">
-              <input className="name-input spacer" value={t.name} placeholder="Team name" onChange={(e) => setTeam({ ...t, name: e.target.value })} />
-              <button className={'btn small-btn' + (t.ours ? ' seg on' : '')} onClick={() => onTeams(teams.map((x) => ({ ...x, ours: x.id === t.id ? !t.ours : false })))}>
-                {t.ours ? '★ Ours' : 'Ours?'}
-              </button>
-            </div>
-            {openId === t.id ? (
-              <RosterEditor team={t} onChange={setTeam} onDone={() => setOpenId(null)} onDelete={() => setToDelete(t)} />
+            {editId === t.id ? (
+              editor(t)
             ) : (
-              <button className="roster-peek" onClick={() => setOpenId(t.id)}>
-                {t.players.length ? t.players.map((p) => `#${p.number} ${p.name}`).join(', ') : 'No players yet. Tap to add.'}
-              </button>
+              <>
+                <input className="name-input" value={t.name} placeholder="Team name" onChange={(e) => setTeam({ ...t, name: e.target.value })} />
+                <button className="roster-peek" onClick={() => setEditId(t.id)}>
+                  {t.players.length ? t.players.map((p) => `#${p.number} ${p.name}`).join(', ') : 'No players yet. Tap to add.'}
+                </button>
+              </>
             )}
           </div>
         ))}
       </div>
-      {toDelete && (
-        <Confirm
-          title="Delete team?"
-          message={`Remove “${toDelete.name || 'this team'}” from this tournament?`}
-          okLabel="Delete"
-          danger
-          onOk={() => {
-            onTeams(teams.filter((x) => x.id !== toDelete.id));
-            setToDelete(null);
-            setOpenId(null);
-          }}
-          onClose={() => setToDelete(null)}
-        />
-      )}
+      {confirm}
     </>
   );
+}
+
+/** "Red Legion" -> "RL", for the team's square in the phone list. */
+function initials(name: string): string {
+  return name.trim().split(/\s+/).map((w) => w[0] ?? '').join('').slice(0, 2).toUpperCase() || '?';
 }
 
 /** Read lines like "12 John Smith" or "#12, John Smith" or "John Smith 12". */

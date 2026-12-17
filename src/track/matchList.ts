@@ -61,3 +61,17 @@ export function byDay(groups: MatchGroup[], now: number): Array<{ day: string; g
   }
   return out;
 }
+
+/**
+ * Teams in the next scheduled games (Teams tab on phones, Goldy's pick Scout-G): the first `games` unplayed games (2 by default, so the list fits a phone)
+ * in schedule order, each team once, with when its next game is.
+ */
+export function playingNext(tour: Tournament, games = 2): Array<{ teamId: string; when: string }> {
+  const out: Array<{ teamId: string; when: string }> = [];
+  const next = (tour.games ?? []).filter((g) => g.upcoming).sort((a, b) => whenKey(a) - whenKey(b)).slice(0, games);
+  for (const g of next) {
+    const when = [g.day, g.time].filter(Boolean).join(' ');
+    for (const id of [g.a, g.b]) if (!out.some((x) => x.teamId === id)) out.push({ teamId: id, when });
+  }
+  return out;
+}
