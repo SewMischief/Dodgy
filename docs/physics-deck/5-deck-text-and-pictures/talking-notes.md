@@ -274,24 +274,24 @@ FILM NUMBERS: dead 1,580 sq ft (18.9%) from the box, 1,282.5 sq ft (15.3%) after
 Here's the whole break from above, six times slower. Ours in blue go to home, D1, and God. Theirs in red go to Dallas, home, and God. Their home runs straight upfield, looking snake side the whole way.
 The colors on the ground are what each team can see. Watch them shift as players move through the bunkers. When a player's icon turns yellow, the other team can see them right now.
 Right off the horn nearly everyone is in sight. By about a second and a half everyone is tucked in, and only the players locking down lanes, half out of their bunkers, are still seen.
-We can now see blind spots before playing a point.
+We can now see potential blind spots before playing a point. We will eventually be able to plot any scenario we want.
 
 TEST SETUP: 6x slower. Real bunker shapes. Each player sees 75° wide from a 5 ft eye, turning to see as much field as possible; both homes look snake side. Runners: 10 yd 2.0 s, 20 yd 3.0 s. Players stop half behind their bunkers.
-EVERYTHING ON THIS SLIDE, WORD FOR WORD: Off the break · Midwest Open, Cincinnati · 3 v 3; Who can see whom, in slow motion; We can now see blind spots before playing a point.
+EVERYTHING ON THIS SLIDE, WORD FOR WORD: Off the break · Midwest Open, Cincinnati · 3 v 3; Who can see whom, in slow motion; We can now see potential blind spots before playing a point.; We will eventually be able to plot any scenario we want.
 THE PICTURE OR FILM SHOWS: A slow drone flyover of the Cincinnati layout in 3D. Our three (blue) break to home, D1, and God; their three (red) break to Dallas, home, and God. The ground shows what each team can see: blue for ours, shades of red for theirs. A player's icon turns yellow only while the other team can see them.
 FILM NUMBERS: 3.4 s of play shown in 20 s. View 75° wide, turns at most 120° per second; our home looks 30° to 90° toward the snake side, their home 100° to 160°. Eye 5 ft. Ground target 5 ft in the open; within 4 ft of a bunker 3'6", 3'0", 2'6", or 2'0" by bunker height. All six tucked in by about 1.5 s; our God and their Dallas and God stay seen, half out of their bunkers.
 
 ## 29. The farther the beam, the bigger its dead zone
 
-The snake beam. Two and a half feet tall, about 2.3 feet deep, and a player lying behind it is about 16 inches high in gear.
-Watch the beam move out from 10 to 50 feet. At 10 feet from the shooter, the lowest ball that clears the whole top needs 5.6 feet past the back of the beam to come down to 16 inches, shooting from 5 feet.
-At 20 feet the dead zone grows to 9.7 feet. The farther you are, the flatter the ball comes in, and the more ground hides behind the beam.
-At 30 feet it's 12.9 feet of safe ground behind the beam. That's a whole player plus room to crawl.
-At 40 feet it's 15.1, and at 50 feet 16.2. Past about 40 it stops growing much. Paint weight and speed matter only a little here: about a foot of difference at 40 feet.
+The snake beam. Two and a half feet tall, about 2.3 feet deep, and a player lying behind it is about 18 inches high in gear.
+Watch the beam move out from 10 to 50 feet. At 10 feet from the shooter, the lowest ball that clears the whole top needs 4.8 feet past the back of the beam to come down to 18 inches, shooting from 5 feet.
+At 20 feet the dead zone grows to 8.3 feet. The farther you are, the flatter the ball comes in, and the more ground hides behind the beam.
+At 30 feet it's 11.1 feet of safe ground behind the beam. That's a whole player plus room to crawl.
+At 40 feet it's 13.1, and at 50 feet 14.1. Past about 40 it stops growing much. Paint weight and speed matter only a little here: about a foot of difference at 40 feet.
 
-TEST SETUP: Feet behind the beam’s back face (beam 2.3 ft deep) where the lowest shot that clears its whole top first drops to 16 inches, a player lying down in gear. 3 g at 290 fps from a 5 ft shooting height; 3 to 3.5 g at 260 to 300 fps changes it by about a foot at 40 ft. Real arcs from our model; height drawn 2.3 times taller than distance, shooter to the height scale.
+TEST SETUP: Feet behind the beam’s back face (beam 2.3 ft deep) where the lowest shot that clears its whole top first drops to 18 inches, a player lying down in gear. 3 g at 290 fps from a 5 ft shooting height; 3 to 3.5 g at 260 to 300 fps changes it by about a foot at 40 ft. Real arcs from our model; height drawn 2.3 times taller than distance, shooter to the height scale.
 EVERYTHING ON THIS SLIDE, WORD FOR WORD: Blind zones · Snake beam; The farther the beam, the bigger its dead zone.
-THE PICTURE OR FILM SHOWS: Side view: a snake beam moves from 10 to 50 ft out. The lowest shot that clears it, from a 5 ft shooting height, comes down to a lying player 5.6 ft behind the beam at 10 ft, 9.7 at 20, 12.9 at 30, 15.1 at 40, and 16.2 at 50. A small chart tracks the dead zone.
+THE PICTURE OR FILM SHOWS: Side view: a snake beam moves from 10 to 50 ft out. The lowest shot that clears it, from a 5 ft shooting height, comes down to a lying player 4.8 ft behind the beam at 10 ft, 8.3 at 20, 11.1 at 30, 13.1 at 40, and 14.1 at 50. A small chart tracks the dead zone.
 
 ## 30. What the shooter sees
 
@@ -303,12 +303,12 @@ THE PICTURE OR FILM SHOWS: The shooter's own view from 21 ft away at a 5 ft shoo
 
 ## 31. What’s really there
 
-Drop down to his level. Here's what's really there. The lowest ball that can clear the beam flies right over his back, about 8 inches over.
+Drop down to his level. Here's what's really there. The lowest ball that can clear the beam flies right over his back, about 6 inches over.
 It only gets down to his height about 4 feet past him.
 
 TEST SETUP: Two 10 ft snake beams, a cake against the far side near the end. Shooter about 21 ft from the player, 5 ft shooting height, 3 g ball at 290 fps, lowest arc. Real bunker shapes from the app.
-EVERYTHING ON THIS SLIDE, WORD FOR WORD: Dead zones · Hiding behind a snake beam (2 of 3); What’s really there; The lowest ball that clears the beam still flies over him. It only gets down to 16 inches about 4 ft past him.; Dead zone: 16-inch player, within 4 ft of cover; The shot: 10 balls, real path; Rings: every 5 ft from the shooter.
-THE PICTURE OR FILM SHOWS: The same scene from behind the beam: a 5 ft 10 in snake player lies flat behind two snake beams next to a cake. The lowest shot that clears the beam passes 8 in over his back. The dark gray dead zone, where a 16 in target can't be hit, covers him. The shooter stands 21 ft away.
+EVERYTHING ON THIS SLIDE, WORD FOR WORD: Dead zones · Hiding behind a snake beam (2 of 3); What’s really there; The lowest ball that clears the beam still flies over him. It only gets down to 18 inches about 3 ft past him.; Dead zone: 18-inch player, within 4 ft of cover; The shot: 10 balls, real path; Rings: every 5 ft from the shooter.
+THE PICTURE OR FILM SHOWS: The same scene from behind the beam: a 5 ft 10 in snake player lies flat behind two snake beams next to a cake. The lowest shot that clears the beam passes 6 in over his back. The dark gray dead zone, where an 18 in target can't be hit, covers him. The shooter stands 21 ft away.
 
 ## 32. Flat on the ground, out of reach
 
@@ -317,8 +317,8 @@ That gray patch is the dead zone, about 235 cubic feet of space behind the beams
 "Flat on the ground, out of reach."
 
 TEST SETUP: Two 10 ft snake beams, a cake against the far side near the end. Shooter about 21 ft from the player, 5 ft shooting height, 3 g ball at 290 fps, lowest arc. Real bunker shapes from the app. Every spot on the ground was tested with the real ball flight.
-EVERYTHING ON THIS SLIDE, WORD FOR WORD: Dead zones · Hiding behind a snake beam (3 of 3); Flat on the ground, out of reach; Dead zone: there are about 235 cubic feet of dead zone behind the bunkers, from the ground up to the lowest ball path.; Dead zone: 16-inch player, within 4 ft of cover; The shot: 15 balls, real path; Rings: every 5 ft from the shooter.
-THE PICTURE OR FILM SHOWS: Wide view with distance rings from the shooter, 5 to 30 ft. The shot’s 15 orange balls cross the beam and pass 8 in over the 5 ft 10 in snake player lying behind it. The dark gray dead zone stretches behind the beams and cake.
+EVERYTHING ON THIS SLIDE, WORD FOR WORD: Dead zones · Hiding behind a snake beam (3 of 3); Flat on the ground, out of reach; Dead zone: there are about 235 cubic feet of dead zone behind the bunkers, from the ground up to the lowest ball path.; Dead zone: 18-inch player, within 4 ft of cover; The shot: 15 balls, real path; Rings: every 5 ft from the shooter.
+THE PICTURE OR FILM SHOWS: Wide view with distance rings from the shooter, 5 to 30 ft. The shot’s 15 orange balls cross the beam and pass 6 in over the 5 ft 10 in snake player lying behind it. The dark gray dead zone stretches behind the beams and cake.
 
 ## 33. Cold air drags harder
 
@@ -429,12 +429,12 @@ EVERYTHING ON THIS SLIDE, WORD FOR WORD: Movement · Barrel tilt; A quarter degr
 
 ## 45. Tall or flat, the tilt changes
 
-Target height. A player standing 6 feet tall, standing, crouched, kneeling low, or lying down at 16 inches.
-At 150 feet, from a 5 foot shooting height, the tilt goes from 4.3 degrees for the tall player down to 2.5 for the one lying down. Only 1.8 degrees apart.
+Target height. A player standing 6 feet tall, standing, crouched, kneeling low, or lying down at 18 inches.
+At 150 feet, from a 5 foot shooting height, the tilt goes from 4.3 degrees for the tall player down to 2.6 for the one lying down. Only 1.7 degrees apart.
 Time in the air barely changes. The distance sets the clock, not the height.
 
 TEST SETUP: 3 g .685 at 290 fps, 70°F at sea level. Side view at 150 ft: real flight paths from our model, with height drawn 9 times taller than distance (the shooter is drawn to the height scale). Up is +, down is −.
-EVERYTHING ON THIS SLIDE, WORD FOR WORD: Movement · Target height; Tall or flat, the tilt changes; 2 ft; 4 ft; 6 ft; 8 ft; 10 ft; 0 ft; 50 ft; 100 ft; 150 ft; Ground; 6 ft; 5 ft; 3.5 ft; 2 ft; 16 in; Barrel tilt to hit each target, from a 5 ft shooting height; 50 ft; 75 ft; 100 ft; 125 ft; 150 ft; 6 ft (standing tall); +1.9°; +2.0°; +2.5°; +3.2°; +4.3°; 5 ft (standing); +0.7°; +1.2°; +1.9°; +2.8°; +3.9°; 3.5 ft (crouched); −1.0°; +0.1°; +1.0°; +2.1°; +3.3°; 2 ft (kneeling low); −2.7°; −1.1°; +0.2°; +1.4°; +2.8°; 16 inches (lying down); −3.5°; −1.6°; −0.2°; +1.1°; +2.5°; At 150 ft, a player standing 6 ft tall and a player lying down 16 inches high are only 1.8° apart in barrel tilt. Time in the air barely changes: 0.93 to 0.94 s.
+EVERYTHING ON THIS SLIDE, WORD FOR WORD: Movement · Target height; Tall or flat, the tilt changes; 2 ft; 4 ft; 6 ft; 8 ft; 10 ft; 0 ft; 50 ft; 100 ft; 150 ft; Ground; 6 ft; 5 ft; 3.5 ft; 2 ft; 18 in; Barrel tilt to hit each target, from a 5 ft shooting height; 50 ft; 75 ft; 100 ft; 125 ft; 150 ft; 6 ft (standing tall); +1.9°; +2.0°; +2.5°; +3.2°; +4.3°; 5 ft (standing); +0.7°; +1.2°; +1.9°; +2.8°; +3.9°; 3.5 ft (crouched); −1.0°; +0.1°; +1.0°; +2.1°; +3.3°; 2 ft (kneeling low); −2.7°; −1.1°; +0.2°; +1.4°; +2.8°; 18 inches (lying down); −3.3°; −1.5°; −0.1°; +1.1°; +2.6°; At 150 ft, a player standing 6 ft tall and a player lying down 18 inches high are only 1.7° apart in barrel tilt. Time in the air barely changes: 0.93 to 0.94 s.
 
 ## 46. A chrono swing moves the hit up and down
 
@@ -701,15 +701,15 @@ Pause on this one.
 TEST SETUP: Aimed shots from a 5 ft shooting height to a 3.5 ft target 150 ft away, dry air, no spread. Blue band: under 80 fps. Each block: a quarter ft·lb. Green: good paint, perfect day. Red: bad paint, bad day.
 EVERYTHING ON THIS SLIDE, WORD FOR WORD: Bad paint, bad day · 4 of 4; Step 4: a 10 mph headwind; Add a 10 mph wind blowing straight at you. This is now the red ball.; Light paint; Slower; Cold, dense air; 10 mph headwind; 0 ft; 50 ft; 100 ft; 150 ft; 40 ft behind; When green lands at 0.80 s, the red ball is still 40 ft short. It lands at 1.48 s.; Speed at 150 ft; 127; fps; 48; fps; Energy left at 150 ft; 1.9; ft·lb; 0.2; ft·lb; Stays over 80 fps out to; 0; 300 ft; 234; ft; 110; ft.
 
-## 75. Same gun. Same aim. A different sport.
+## 75. Same gun. Same aim. One misses the target.
 
 All of it, side by side.
 Green, good paint on a good day: 0.80 seconds, 127 fps, 1.9 foot-pounds, breaks out to 234 feet.
 Red, bad paint on a bad day: 1.48 seconds, 48 fps, 0.2 foot-pounds, under 80 fps past 110 feet. Turn that wind sideways and red lands over 9 feet off target; green, about 4.
-Ten times less energy. Same gun, same aim. It's a different sport.
+Ten times less energy. Same gun, same aim. One misses the target.
 
 TEST SETUP: Green: 3.5 g .690 at 300 fps, 95°F at 1,000 ft, no wind. Red: 2.5 g .680 at 270 fps, 35°F at sea level, 10 mph headwind. 150 ft, aimed shots, dry air, no spread.
-EVERYTHING ON THIS SLIDE, WORD FOR WORD: Bad paint, bad day · All of it; Same gun. Same aim. A different sport.; red at 0.80 s; 0 ft; 50 ft; 100 ft; 150 ft; Time to 150 ft; 0.80; s; 1.48; s; Arrives at; 127; fps; 48; fps; Energy left; 1.9; ft·lb; 0.2; ft·lb; Turn the 10 mph wind sideways; Green drifts 4.3 ft.; Red drifts 9.4 ft.; A player is about 1.5 ft wide.; The red shot takes 1.9× as long, hits with 10× less energy, and is under 80 fps past 110 ft.
+EVERYTHING ON THIS SLIDE, WORD FOR WORD: Bad paint, bad day · All of it; Same gun. Same aim. One misses the target.; red at 0.80 s; 0 ft; 50 ft; 100 ft; 150 ft; Time to 150 ft; 0.80; s; 1.48; s; Arrives at; 127; fps; 48; fps; Energy left; 1.9; ft·lb; 0.2; ft·lb; Turn the 10 mph wind sideways; Green drifts 4.3 ft.; Red drifts 9.4 ft.; A player is about 1.5 ft wide.; The red shot takes 1.9× as long, hits with 10× less energy, and is under 80 fps past 110 ft.
 
 ## 76. Dodgy: rough draft, not for public release
 

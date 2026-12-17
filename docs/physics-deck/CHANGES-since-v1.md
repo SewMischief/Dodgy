@@ -150,3 +150,11 @@ Rebuilt independently in this thread from the audit findings Goldy shared, then 
 - shadows-3d (25), step-gain (26), shadows-step (27, retitled "Shadows in 3D: three starters, one step"): new 3D pictures from the app's meshes and the 3-shooter shadow maps (19% dead from the box, 15% after the step, ~326 sq ft opens).
 - Same model as C61 (k 0.0072081, 3 g .685, 290 fps, 5 ft shooting height). Notes blocks redone. No slides added or moved. Slide 23 now says the step costs 0.15 s, and its notes say this dead zone (time, near their box) is not the shadows (angles, behind bunkers). Earlier rough "~15 ft" was the farthest dead point, not straight out. Version 1797492207-2a0d. Library copy and PDF not touched.
 
+
+## C64 (Dec 17, 2026): lying down = 18 in, new closing line, flyover wording (Goldy, Dec 16, 11:35 PM PT)
+- R1 reversed: a lying player is 18 in everywhere (Goldy: "R1 make it 18"). heights back to 18 in: -3.3/-1.5/-0.1/+1.1/+2.6° at 50-150 ft, 6 ft vs 18 in 1.7° apart, 0.93-0.94 s.
+- snake-beam film redone at 18 in (source/films/snake/data.json, model3 via snake3.py, tgt 1.5 ft): dead zone behind the back face at 10/20/30/40/50 ft = 4.8/8.3/11.1/13.1/14.1 ft (was 5.6/9.7/12.9/15.1/16.2). 40 ft spread over 3-3.5 g and 260-300 fps: 12.4-13.4 ft (about a foot).
+- Snake 3D pictures J1, J2, J re-rendered at 18 in by the dead-zone thread (break-dead-zone/J-18in-changes.md): lowest shot over the player 6 in (was 8); gets down to 18 in about 3 ft past him (3.8 ft behind the back face; was 4.6); lands 11.15 ft behind the back face ("10 ft+" unchanged); gray F6 area 98 sq ft (was 102); launch -7.95° (was -7.98); dead volume about 235 cu ft (unchanged).
+- bad-final: "Same gun. Same aim. One misses the target." (was "A different sport."), notes to match.
+- flyover-3v3: "We can now see potential blind spots before playing a point." + "We will eventually be able to plot any scenario we want."
+- Deck version 1797493286-2ca3, 76 slides. Teleprompter file, PDF, and Library branch redone.
