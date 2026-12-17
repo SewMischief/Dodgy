@@ -14,7 +14,8 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
   const [matches, setMatches] = useState<MatchSummary[]>([]);
   const [layouts, setLayouts] = useState<LayoutSummary[]>([]);
   const [creating, setCreating] = useState(false);
-  const [staffOpen, setStaffOpen] = useState(!prefs.me);
+  // Opens only from its button (review R3, Dec 17): it used to pop up every visit until a name was picked.
+  const [staffOpen, setStaffOpen] = useState(false);
   const [toDelete, setToDelete] = useState<Tournament | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -34,7 +35,6 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
   };
 
   const me = prefs.staff.find((s) => s.id === prefs.me);
-  const unshared = matches.filter((m) => !m.imported && m.staff === prefs.me && (!m.sharedAt || m.sharedAt < m.updatedAt)).length;
 
   return (
     <div className="home">
@@ -57,11 +57,6 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
         <PageTools page="track-home" />
       </header>
 
-      {unshared > 0 && (
-        <p className="banner">
-          {unshared} match{unshared > 1 ? 'es have' : ' has'} changes not shared yet. Open the tournament and tap Share on each match, so the other staff can combine it.
-        </p>
-      )}
 
       {tours.length === 0 ? (
         <div className="empty">
@@ -86,7 +81,7 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
                     {t.teams.length} teams · {n} match{n === 1 ? '' : 'es'} · {lay ? lay.name : 'No layout picked'}
                   </span>
                 </button>
-                <button className="btn ghost danger-text" onClick={() => setToDelete(t)}>Delete</button>
+                <button className="btn ghost quiet-del" onClick={() => setToDelete(t)} aria-label="Delete">🗑</button>
               </li>
             );
           })}
@@ -106,7 +101,7 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
                     {t.teams.length} teams · {n} match{n === 1 ? '' : 'es'} · {lay ? lay.name : 'No layout picked'}
                   </span>
                 </button>
-                <button className="btn ghost danger-text" onClick={() => setToDelete(t)}>Delete</button>
+                <button className="btn ghost quiet-del" onClick={() => setToDelete(t)} aria-label="Delete">🗑</button>
               </li>
             );
           })}

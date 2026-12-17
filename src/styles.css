@@ -64,6 +64,8 @@ input, textarea, select { -webkit-user-select: text; user-select: text; font: in
 .btn.big { min-height: 54px; font-size: 18px; padding: 0 22px; }
 .btn.seg.on { background: var(--accent-2); border-color: var(--accent-2); color: #04121c; }
 .danger-text { color: #ff8a8a; }
+/* List rows: a quiet trash button (the confirm step says Delete in red). */
+.btn.quiet-del { opacity: .55; font-size: 17px; }
 .btn.toggle { display: inline-flex; align-items: center; gap: 7px; }
 .btn.toggle .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); }
 .btn.toggle.on { border-color: var(--accent-2); }

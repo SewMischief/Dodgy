@@ -127,10 +127,9 @@ function MatchesTab({ tour, matches, prefs, go, back, refresh, flash }: { tour: 
                   {mine.points} point{mine.points === 1 ? '' : 's'} · {new Date(mine.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
                   {copies.length > 1 && ` · ${copies.length} staff logs`}
                   {mine.imported && ' · from another iPad'}
+                  {notShared && ' · not shared yet'}
                 </span>
               </button>
-              {!mine.imported && <span className="saved-badge">✓ Saved on this device</span>}
-              {notShared && <span className="pill warn">Not shared</span>}
               <button className="btn ghost" onClick={() => go({ name: 'stats', matchId: mine.id, back })}>Stats</button>
               {!mine.imported && (
                 <button
@@ -146,7 +145,7 @@ function MatchesTab({ tour, matches, prefs, go, back, refresh, flash }: { tour: 
                   Share
                 </button>
               )}
-              <button className="btn ghost danger-text" onClick={() => setToDelete(mine)}>Delete</button>
+              <button className="btn ghost quiet-del" onClick={() => setToDelete(mine)} aria-label="Delete">🗑</button>
             </li>
           );
         })}
