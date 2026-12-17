@@ -570,7 +570,7 @@ html:not([data-look='standard']) .hstick {
 .section-tag.walk { background: var(--accent-2); }
 
 /* ---------- Selected things get a soft blue glow (Goldy, Dec 11) ---------- */
-.on:not(.rk-star):not(.mic):not(.howto-dot):not(.dim-btn):not(.rail-item):not(.mode-tab):not(.wc-tile):not(.dim-opt):not(.pc-s):not(.pc-ib),
+.on:not(.rk-star):not(.mic):not(.howto-dot):not(.dim-btn):not(.rail-item):not(.mode-tab):not(.wc-tile):not(.dim-opt):not(.pc-s):not(.pc-ib):not(.seg-tab),
 .on-accent,
 [aria-selected='true'],
 .theme-choice.on {

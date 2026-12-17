@@ -10,6 +10,9 @@ import { exportMatch, exportTournament } from './io';
 import { matchKey, newPoint } from './logic';
 import type { TrackScreen } from './screen';
 import HomeButton from '../components/HomeButton';
+import { GuideButton } from '../components/Guide';
+import { byDay, groupCopies, inProgress, scheduledMatch, upNext, type MatchGroup } from './matchList';
+import type { Game } from './types';
 
 type Tab = 'matches' | 'teams' | 'breakouts';
 
@@ -19,6 +22,8 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
   const [matches, setMatches] = useState<MatchSummary[]>([]);
   const [layouts, setLayouts] = useState<LayoutSummary[]>([]);
   const [toast, setToast] = useState<string | null>(null);
+  const [menu, setMenu] = useState(false);
+  const phone = document.documentElement.classList.contains('phone');
 
   const refresh = () => void listMatches(true).then((all) => setMatches(all.filter((m) => m.tournamentId === id)));
   useEffect(() => {
@@ -44,47 +49,71 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
   if (!tour) return <div className="loading">Loading…</div>;
   const back: TrackScreen = { name: 'tour', id, tab };
 
+  const layoutPick = (
+    <select className="inline-select" value={tour.layoutId ?? ''} onChange={(e) => update({ layoutId: e.target.value || undefined })}>
+      <option value="">No layout picked</option>
+      {layouts.map((l) => (
+        <option key={l.id} value={l.id}>Layout: {l.name}</option>
+      ))}
+    </select>
+  );
+  const shareRosters = async () => {
+    const r = await exportTournament(tour);
+    if (r !== 'cancelled') flash('Tournament file ready to send to the other staff');
+  };
+  const ready = <ReadyCheck tour={tour} prefs={prefs} hasLayout={!!layouts.find((l) => l.id === tour.layoutId)} compact={phone} />;
+
   return (
-    <div className="home">
+    <div className={'home' + (phone ? ' tour-phone' : '')}>
+      {phone ? (
+        /* Phone (Scout-C): one header row, everything else in the ⋯ sheet. */
+        <header className="tour-phone-head">
+          <button className="btn icon-sq" onClick={() => go({ name: 'home' })} aria-label="Back">‹</button>
+          <div className="spacer tour-phone-title">
+            <h1>{tour.name}</h1>
+            {layoutPick}
+          </div>
+          <button className="btn icon-sq" onClick={() => setMenu(true)} aria-label="More">⋯</button>
+          <PageTools page="track-tour" noTheme />
+        </header>
+      ) : (
       <header className="home-head">
         <div className="brand">
           <HomeButton />
           <button className="btn" onClick={() => go({ name: 'home' })}>‹ Back</button>
           <div>
             <h1>{tour.name}</h1>
-            <select className="inline-select" value={tour.layoutId ?? ''} onChange={(e) => update({ layoutId: e.target.value || undefined })}>
-              <option value="">No layout picked</option>
-              {layouts.map((l) => (
-                <option key={l.id} value={l.id}>Layout: {l.name}</option>
-              ))}
-            </select>
+            {layoutPick}
           </div>
         </div>
         <div className="row gap">
-          <button
-            className="btn"
-            onClick={async () => {
-              const r = await exportTournament(tour);
-              if (r !== 'cancelled') flash('Tournament file ready to send to the other staff');
-            }}
-          >
+          <button className="btn" onClick={() => void shareRosters()}>
             Share rosters
           </button>
         </div>
         <PageTools page="track-tour" />
       </header>
+      )}
 
-      <ReadyCheck tour={tour} prefs={prefs} hasLayout={!!layouts.find((l) => l.id === tour.layoutId)} />
+      {ready}
+      {menu && (
+        <Sheet title={tour.name} onClose={() => setMenu(false)}>
+          <div className="sheet-list">
+            <button className="btn" onClick={() => { setMenu(false); void shareRosters(); }}>Share rosters</button>
+            <span className="row gap"><GuideButton /> Guide and notes for this page</span>
+          </div>
+        </Sheet>
+      )}
 
-      <div className="tabs">
+      <div className={phone ? 'tabs seg-tabs' : 'tabs'}>
         {(['matches', 'teams', 'breakouts'] as Tab[]).map((t) => (
-          <button key={t} className={'tab' + (tab === t ? ' on' : '')} onClick={() => setTab(t)}>
-            {t === 'matches' ? 'Matches' : t === 'teams' ? `Teams (${tour.teams.length})` : 'Breakouts'}
+          <button key={t} className={'tab' + (phone ? ' seg-tab' : '') + (tab === t ? ' on' : '')} onClick={() => setTab(t)}>
+            {t === 'matches' ? 'Matches' : t === 'teams' ? (phone ? `Teams ${tour.teams.length}` : `Teams (${tour.teams.length})`) : 'Breakouts'}
           </button>
         ))}
       </div>
 
-      {tab === 'matches' && <MatchesTab tour={tour} matches={matches} prefs={prefs} go={go} back={back} refresh={refresh} flash={flash} />}
+      {tab === 'matches' && <MatchesTab tour={tour} matches={matches} prefs={prefs} go={go} back={back} refresh={refresh} flash={flash} phone={phone} />}
       {tab === 'teams' && <TeamsTab tour={tour} onTeams={(teams) => update({ teams })} />}
       {tab === 'breakouts' && <BreakoutsTab tour={tour} go={go} back={back} />}
       <Toast text={toast} />
@@ -94,80 +123,57 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
 
 // ---------------------------------------------------------------------------
 
-function MatchesTab({ tour, matches, prefs, go, back, refresh, flash }: { tour: Tournament; matches: MatchSummary[]; prefs: TrackPrefs; go: (s: TrackScreen) => void; back: TrackScreen; refresh: () => void; flash: (t: string) => void }) {
-  const [creating, setCreating] = useState(false);
+function MatchesTab({ tour, matches, prefs, go, back, refresh, flash, phone }: { tour: Tournament; matches: MatchSummary[]; prefs: TrackPrefs; go: (s: TrackScreen) => void; back: TrackScreen; refresh: () => void; flash: (t: string) => void; phone: boolean }) {
+  const [creating, setCreating] = useState<{ game?: Game } | null>(null);
   const [toDelete, setToDelete] = useState<MatchSummary | null>(null);
+  const [rowMenu, setRowMenu] = useState<MatchGroup | null>(null);
   const teamName = (tid: string) => tour.teams.find((t) => t.id === tid)?.name ?? 'Unknown team';
+  const shortName = (tid: string) => shortTeam(teamName(tid));
 
   // Group copies of the same match from different staff.
-  const groups = useMemo(() => {
-    const g = new Map<string, MatchSummary[]>();
-    for (const m of matches) g.set(m.key, [...(g.get(m.key) ?? []), m]);
-    return [...g.values()];
-  }, [matches]);
+  const groups = useMemo(() => groupCopies(matches), [matches]);
+  const next = useMemo(() => (phone ? upNext(tour, matches) : undefined), [phone, tour, matches]);
 
-  return (
+  const share = async (mine: MatchSummary) => {
+    const m = await loadMatch(mine.id);
+    if (!m) return;
+    const r = await exportMatch(m, tour);
+    if (r !== 'cancelled') flash('Match file ready to send');
+    refresh();
+  };
+  const open = (mine: MatchSummary) => go({ name: 'match', id: mine.id, back });
+
+  const sheets = (
     <>
-      <div className="row gap section-head">
-        <p className="muted small spacer">Each staff member logs on their own iPad, then taps Share. Import the files on any iPad and Stats combines them.</p>
-        <button className="btn primary" onClick={() => setCreating(true)} disabled={tour.teams.length < 2}>+ New match</button>
-      </div>
-      {tour.teams.length < 2 && <p className="muted pad">Add at least two teams first (Teams tab).</p>}
-      <ul className="layout-list">
-        {groups.map((copies) => {
-          const mine = copies.find((c) => !c.imported) ?? copies[0];
-          const notShared = !mine.imported && (!mine.sharedAt || mine.sharedAt < mine.updatedAt);
-          return (
-            <li key={mine.key} className="match-row">
-              <button className="layout-open" onClick={() => go({ name: 'match', id: mine.id, back })}>
-                <span className="layout-name">
-                  {teamName(mine.teamA)} {mine.scoreA} – {mine.scoreB} {teamName(mine.teamB)}
-                </span>
-                <span className="muted small">
-                  {mine.points} point{mine.points === 1 ? '' : 's'} · {new Date(mine.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
-                  {copies.length > 1 && ` · ${copies.length} staff logs`}
-                  {mine.imported && ' · from another iPad'}
-                  {notShared && ' · not shared yet'}
-                </span>
-              </button>
-              <button className="btn ghost" onClick={() => go({ name: 'stats', matchId: mine.id, back })}>Stats</button>
-              {!mine.imported && (
-                <button
-                  className="btn ghost"
-                  onClick={async () => {
-                    const m = await loadMatch(mine.id);
-                    if (!m) return;
-                    const r = await exportMatch(m, tour);
-                    if (r !== 'cancelled') flash('Match file ready to send');
-                    refresh();
-                  }}
-                >
-                  Share
-                </button>
-              )}
-              <button className="btn ghost quiet-del" onClick={() => setToDelete(mine)} aria-label="Delete">🗑</button>
-            </li>
-          );
-        })}
-      </ul>
-
       {creating && (
         <NewMatch
           tour={tour}
           existing={matches}
           prefs={prefs}
-          onClose={() => setCreating(false)}
+          game={creating.game}
+          onClose={() => setCreating(null)}
           onCreate={async (m) => {
             await saveMatch(m);
-            setCreating(false);
+            setCreating(null);
             go({ name: 'match', id: m.id, back });
           }}
         />
       )}
+      {rowMenu && (
+        <Sheet title={`${shortName(rowMenu.mine.teamA)} ${rowMenu.mine.scoreA}–${rowMenu.mine.scoreB} ${shortName(rowMenu.mine.teamB)}`} onClose={() => setRowMenu(null)}>
+          <div className="sheet-list">
+            <button className="btn" onClick={() => go({ name: 'stats', matchId: rowMenu.mine.id, back })}>Stats</button>
+            {!rowMenu.mine.imported && (
+              <button className="btn" onClick={() => { const m = rowMenu.mine; setRowMenu(null); void share(m); }}>Share with staff</button>
+            )}
+            <button className="btn danger-text" onClick={() => { setToDelete(rowMenu.mine); setRowMenu(null); }}>Delete this phone's log</button>
+          </div>
+        </Sheet>
+      )}
       {toDelete && (
         <Confirm
           title="Delete match?"
-          message="This removes this iPad's log of the match. Copies on other iPads are not touched."
+          message="This removes this device's log of the match. Copies on other devices are not touched."
           okLabel="Delete"
           danger
           onOk={async () => {
@@ -180,14 +186,107 @@ function MatchesTab({ tour, matches, prefs, go, back, refresh, flash }: { tour: 
       )}
     </>
   );
+
+  if (phone) {
+    // Phone (Goldy, Dec 17): the present only. Scouted matches (Game over tapped) stay on the iPad list and in Stats.
+    const live = groups.filter(inProgress);
+    const nm = next && scheduledMatch(tour, next);
+    return (
+      <>
+        {tour.teams.length < 2 && <p className="muted pad">Add at least two teams first (Teams tab).</p>}
+        {next && nm && (
+          <div className="up-next">
+            <small>UP NEXT{[next.field, next.day, next.time].filter(Boolean).map((x) => ' · ' + x).join('')}</small>
+            <b>{shortName(nm.teamA)} vs {shortName(nm.teamB)}</b>
+            <button className="btn" onClick={() => setCreating({ game: next })}>Start scouting</button>
+          </div>
+        )}
+        {byDay(live, Date.now()).map(({ day, groups: gs }) => (
+          <section key={day}>
+            <h3 className="day-head">{day}</h3>
+            <ul className="match-rows">
+              {gs.map((g) => (
+                <li key={g.mine.key}>
+                  <button className="match-open" onClick={() => open(g.mine)}>
+                    <b>
+                      {shortName(g.mine.teamA)} <span className="score">{g.mine.scoreA}–{g.mine.scoreB}</span> {shortName(g.mine.teamB)}
+                    </b>
+                    <small className="muted">
+                      {g.mine.points} point{g.mine.points === 1 ? '' : 's'} · {new Date(g.mine.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+                      {g.copies.length > 1 && ` · ${g.copies.length} staff logs`}
+                    </small>
+                  </button>
+                  <button className="btn ghost row-more" onClick={() => setRowMenu(g)} aria-label="More for this match">⋯</button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+        {!live.length && <p className="muted pad small">No match being scouted. Scouted matches are on the iPad list and in Stats.</p>}
+        <div className="thumb-cta">
+          <button className={'btn big' + (next ? '' : ' primary')} onClick={() => setCreating({})} disabled={tour.teams.length < 2}>
+            {next ? '+ Other match' : '+ New match'}
+          </button>
+        </div>
+        {sheets}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <div className="row gap section-head">
+        <p className="muted small spacer">Each staff member logs on their own iPad, then taps Share. Import the files on any iPad and Stats combines them.</p>
+        <button className="btn primary" onClick={() => setCreating({})} disabled={tour.teams.length < 2}>+ New match</button>
+      </div>
+      {tour.teams.length < 2 && <p className="muted pad">Add at least two teams first (Teams tab).</p>}
+      <ul className="layout-list">
+        {groups.map(({ mine, copies }) => {
+          const notShared = !mine.imported && (!mine.sharedAt || mine.sharedAt < mine.updatedAt);
+          return (
+            <li key={mine.key} className="match-row">
+              <button className="layout-open" onClick={() => open(mine)}>
+                <span className="layout-name">
+                  {teamName(mine.teamA)} {mine.scoreA} – {mine.scoreB} {teamName(mine.teamB)}
+                </span>
+                <span className="muted small">
+                  {mine.points} point{mine.points === 1 ? '' : 's'} · {new Date(mine.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+                  {copies.length > 1 && ` · ${copies.length} staff logs`}
+                  {mine.imported && ' · from another iPad'}
+                  {notShared && ' · not shared yet'}
+                </span>
+              </button>
+              <button className="btn ghost" onClick={() => go({ name: 'stats', matchId: mine.id, back })}>Stats</button>
+              {!mine.imported && (
+                <button className="btn ghost" onClick={() => void share(mine)}>
+                  Share
+                </button>
+              )}
+              <button className="btn ghost quiet-del" onClick={() => setToDelete(mine)} aria-label="Delete">🗑</button>
+            </li>
+          );
+        })}
+      </ul>
+      {sheets}
+    </>
+  );
 }
 
-function NewMatch({ tour, existing, prefs, onCreate, onClose }: { tour: Tournament; existing: MatchSummary[]; prefs: TrackPrefs; onCreate: (m: Match) => void; onClose: () => void }) {
+/** "Seattle Uprising" -> "Uprising": the last word of a team's name, or the last two for short last words. */
+function shortTeam(name: string): string {
+  const w = name.trim().split(/\s+/);
+  if (w.length <= 1) return name;
+  const last = w[w.length - 1];
+  return last.length <= 4 && w.length > 2 ? w.slice(-2).join(' ') : last;
+}
+
+function NewMatch({ tour, existing, prefs, game, onCreate, onClose }: { tour: Tournament; existing: MatchSummary[]; prefs: TrackPrefs; game?: Game; onCreate: (m: Match) => void; onClose: () => void }) {
   const ours = tour.teams.find((t) => t.ours);
-  const [a, setA] = useState(ours?.id ?? tour.teams[0]?.id ?? '');
-  const [b, setB] = useState(tour.teams.find((t) => t.id !== (ours?.id ?? tour.teams[0]?.id))?.id ?? '');
+  const preset = game && scheduledMatch(tour, game);
+  const [a, setA] = useState(preset?.teamA ?? ours?.id ?? tour.teams[0]?.id ?? '');
+  const [b, setB] = useState(preset?.teamB ?? tour.teams.find((t) => t.id !== (ours?.id ?? tour.teams[0]?.id))?.id ?? '');
   const [pitA, setPitA] = useState<Side>('left');
-  const [label, setLabel] = useState('');
+  const [label, setLabel] = useState(preset?.label ?? '');
   const [watching, setWatching] = useState<TeamKey | 'both'>('both');
   const key = matchKey(tour.id, a, b, label);
   const dup = existing.some((m) => m.key === key && !m.imported);
@@ -222,7 +321,7 @@ function NewMatch({ tour, existing, prefs, onCreate, onClose }: { tour: Tourname
       </div>
       <label className="field-label">Match name (so other staff's logs of the same match line up)</label>
       <input className="text-input" value={label} placeholder="e.g. Prelim 2, Sunday 10am" onChange={(e) => setLabel(e.target.value)} />
-      <label className="field-label">I'm watching</label>
+      <label className="field-label">I'm scouting</label>
       <div className="row gap">
         {(['A', 'B', 'both'] as const).map((w) => (
           <button key={w} className={'btn seg' + (watching === w ? ' on' : '')} onClick={() => setWatching(w)}>
@@ -475,8 +574,9 @@ function BreakoutsTab({ tour, go, back }: { tour: Tournament; go: (s: TrackScree
 }
 
 /** A quick check that this iPad has everything it needs at the field with no signal. */
-function ReadyCheck({ tour, prefs, hasLayout }: { tour: Tournament; prefs: TrackPrefs; hasLayout: boolean }) {
+function ReadyCheck({ tour, prefs, hasLayout, compact }: { tour: Tournament; prefs: TrackPrefs; hasLayout: boolean; compact?: boolean }) {
   const [sw, setSw] = useState<boolean | null>(null);
+  const [more, setMore] = useState(false);
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return setSw(false);
     void navigator.serviceWorker.getRegistration().then((r) => setSw(!!r?.active));
@@ -489,6 +589,16 @@ function ReadyCheck({ tour, prefs, hasLayout }: { tour: Tournament; prefs: Track
     [!!sw, sw ? 'App saved for offline' : 'App not saved for offline yet (open it once with signal)'],
   ];
   const ok = items.every(([g]) => g);
+  if (compact && !more) {
+    // Phone: nothing when all is ready, else one line that opens the full list.
+    const bad = items.filter(([g]) => !g);
+    if (!bad.length || sw === null) return null;
+    return (
+      <button className="ready-line" onClick={() => setMore(true)}>
+        ⚠ {bad.length === 1 ? '1 thing' : `${bad.length} things`} before no signal: {bad.map(([, t]) => t.replace(/ \(.*\)$/, '').toLowerCase()).join(', ')} ›
+      </button>
+    );
+  }
   return (
     <div className={'ready' + (ok ? ' ok' : '')}>
       <b>{ok ? '✓ Ready for no signal' : 'Ready for no signal?'}</b>

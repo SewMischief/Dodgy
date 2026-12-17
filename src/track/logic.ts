@@ -208,7 +208,4 @@ export function normX(x: number, side: Side) {
   return side === 'left' ? x : mirrorX(x);
 }
 
-export function matchKey(tournamentId: string, teamA: string, teamB: string, label?: string): string {
-  const pair = [teamA, teamB].sort().join('-');
-  return `${tournamentId}:${pair}:${(label || '').trim().toLowerCase()}`;
-}
+export { matchKey } from './keys';

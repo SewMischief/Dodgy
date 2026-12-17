@@ -1,0 +1,50 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { byDay, dayLabel, groupCopies, inProgress, scheduledMatch, upNext } from './matchList.ts';
+import type { MatchSummary } from './store.ts';
+import type { Tournament } from './types.ts';
+
+const tour: Tournament = {
+  id: 't',
+  name: 'World Cup',
+  teams: [
+    { id: 'u', name: 'Seattle Uprising', ours: true, players: [] },
+    { id: 'd', name: 'Tampa Bay Damage', players: [] },
+    { id: 'h', name: 'Houston Heat', players: [] },
+  ],
+  games: [
+    { round: 'Bracket A', a: 'd', b: 'u', sa: 0, sb: 0, day: 'Sat', time: '10:20 AM', field: 'Field 2', upcoming: true },
+    { round: 'Bracket A', a: 'd', b: 'h', sa: 0, sb: 0, day: 'Fri', time: '9:00 AM', upcoming: true },
+    { round: 'Bracket A', a: 'u', b: 'h', sa: 5, sb: 2, day: 'Thu', time: '8:00 AM' },
+  ],
+  createdAt: 0,
+  updatedAt: 0,
+};
+
+const sum = (over: Partial<MatchSummary>): MatchSummary => ({ id: 'm', key: 'k', tournamentId: 't', teamA: 'u', teamB: 'h', scoreA: 0, scoreB: 0, points: 0, updatedAt: 0, createdAt: 0, ...over });
+
+test('up next is the earliest unplayed game with no match on this device', () => {
+    assert.equal(upNext(tour, [])?.time, '9:00 AM');
+    const fri = scheduledMatch(tour, tour.games![1]);
+    assert.equal(upNext(tour, [sum({ key: fri.key })])?.time, '10:20 AM');
+  });
+
+test('puts our team as A and names the match like the Live page does, so staff copies line up', () => {
+    const m = scheduledMatch(tour, tour.games![0]);
+    assert.deepEqual([m.teamA, m.teamB], ['u', 'd']);
+    assert.equal(m.label, 'Bracket A · Sat · 10:20 AM');
+  });
+
+test('hides a match once Game over is tapped on any copy (scouted), and keeps the rest', () => {
+    const groups = groupCopies([sum({ id: '1', key: 'a' }), sum({ id: '2', key: 'b', endedAt: 5 }), sum({ id: '3', key: 'c' }), sum({ id: '4', key: 'c', imported: true, endedAt: 9 })]);
+    assert.deepEqual(groups.filter(inProgress).map((g) => g.mine.id), ['1']);
+  });
+
+test('splits rows by the day they started', () => {
+    const now = new Date(2026, 11, 17, 12).getTime();
+    assert.equal(dayLabel(new Date(2026, 11, 17, 7).getTime(), now), 'Today');
+    assert.equal(dayLabel(new Date(2026, 11, 16, 23).getTime(), now), 'Yesterday');
+    const g = groupCopies([sum({ id: '1', key: 'a', createdAt: now - 1000 }), sum({ id: '2', key: 'b', createdAt: now - 86_400_000 })]);
+    assert.deepEqual(byDay(g, now).map((d) => d.day), ['Today', 'Yesterday']);
+  });
+

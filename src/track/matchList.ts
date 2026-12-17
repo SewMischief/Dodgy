@@ -1,0 +1,63 @@
+// The phone's match list (Goldy's pick Scout-C, Dec 17): the next scheduled game on top, then only the matches
+// still being scouted on this device, split by day. Scouted matches (Game over tapped) stay on the iPad list and
+// in Stats; nothing is deleted. Pure helpers; TournamentScreen draws them.
+import type { Game, Tournament } from './types.ts';
+import type { MatchSummary } from './store.ts';
+import { matchKey, whenKey } from './keys.ts';
+import { gameLabel } from './liveGame.ts';
+
+/** Copies of the same match from different staff, one group each, newest first. `mine` is this device's copy. */
+export interface MatchGroup {
+  mine: MatchSummary;
+  copies: MatchSummary[];
+}
+
+export function groupCopies(matches: MatchSummary[]): MatchGroup[] {
+  const g = new Map<string, MatchSummary[]>();
+  for (const m of matches) g.set(m.key, [...(g.get(m.key) ?? []), m]);
+  return [...g.values()].map((copies) => ({ mine: copies.find((c) => !c.imported) ?? copies[0], copies }));
+}
+
+/** Still being scouted: Game over hasn't been tapped on any copy. */
+export const inProgress = (g: MatchGroup): boolean => !g.copies.some((c) => c.endedAt);
+
+/** The key a scheduled game's match gets, so every staff copy of it lines up. Our team is A (blue) when we play. */
+export function scheduledMatch(tour: Tournament, g: Game): { teamA: string; teamB: string; label: string; key: string } {
+  const ours = tour.teams.find((t) => t.ours)?.id;
+  const [teamA, teamB] = g.b === ours ? [g.b, g.a] : [g.a, g.b];
+  const label = gameLabel(g);
+  return { teamA, teamB, label, key: matchKey(tour.id, teamA, teamB, label) };
+}
+
+/** The first game in the schedule that hasn't been played and has no match on this device yet. */
+export function upNext(tour: Tournament, matches: MatchSummary[]): Game | undefined {
+  const started = new Set(matches.map((m) => m.key));
+  return (tour.games ?? [])
+    .filter((g) => g.upcoming)
+    .sort((a, b) => whenKey(a) - whenKey(b))
+    .find((g) => !started.has(scheduledMatch(tour, g).key));
+}
+
+/** "Today", "Yesterday", or a short date, for the day a match was started. */
+export function dayLabel(at: number, now: number): string {
+  const day = (t: number) => {
+    const d = new Date(t);
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  };
+  const diff = Math.round((day(now) - day(at)) / 86_400_000);
+  if (diff === 0) return 'Today';
+  if (diff === 1) return 'Yesterday';
+  return new Date(at).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+/** Groups split by the day they were started, newest day first, keeping the given order inside each day. */
+export function byDay(groups: MatchGroup[], now: number): Array<{ day: string; groups: MatchGroup[] }> {
+  const out: Array<{ day: string; groups: MatchGroup[] }> = [];
+  for (const g of groups) {
+    const day = dayLabel(g.mine.createdAt, now);
+    const last = out[out.length - 1];
+    if (last?.day === day) last.groups.push(g);
+    else out.push({ day, groups: [g] });
+  }
+  return out;
+}
