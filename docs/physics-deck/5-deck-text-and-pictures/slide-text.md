@@ -90,7 +90,7 @@ Off the break · Midwest Open, Cincinnati · 3 v 3 | Stand and shoot | Our three
 
 ## 23. One step first, then shoot (`dead-zone-move`, picture W)
 
-Off the break · Midwest Open, Cincinnati · 3 v 3 | One step first, then shoot | Each takes one 2.5 ft step: left toward the Doritos, center forward, right toward the snake. First shot 0.65 s. | Blue | = dead zone: they get there before your first ball | Orange | = part of the lane where a runner can be hit | Dead zone: 12 ft becomes 14 ft | Runners now hittable from 14 to 16 ft out, about 1.4 s into the run. | One step = 2.5 ft at 80% of runner speed (6t²): 0.65 s. Runners: 10 yd in 2.0 s, 20 yd in 3.0 s. 3 g ball at 290 fps, 5 ft shooting height.
+Off the break · Midwest Open, Cincinnati · 3 v 3 | One step first, then shoot | Each takes one 2.5 ft step: left toward the Doritos, center forward, right toward the snake. First shot 0.65 s. | Blue | = dead zone: they get there before your first ball | Orange | = part of the lane where a runner can be hit | Dead zone: 12 ft becomes 14 ft | The step costs 0.15 s, so runners get farther before your first ball. Now hittable from 14 to 16 ft out, about 1.4 s into the run. | One step = 2.5 ft at 80% of runner speed (6t²): 0.65 s. Runners: 10 yd in 2.0 s, 20 yd in 3.0 s. 3 g ball at 290 fps, 5 ft shooting height.
 
 ## 24. Shadows: where paint can’t reach (`shadows`, picture X)
 

@@ -220,10 +220,10 @@ FILM NUMBERS: shooters 3 ft from our back line at 56.5, 60, and 63.5 ft across (
 ## 23. One step first, then shoot
 
 Now each of our three takes one step first, two and a half feet, to get a better lane. Even one step costs time: the first shot goes at 0.65 seconds instead of 0.5.
-The dead zone grows from about 12 feet to about 14. The runners become hittable 14 to 16 feet out instead of 12 or 13. Every step you take before you shoot is ground the runner gets for free.
+The dead zone grows from about 12 feet to about 14. The runners become hittable 14 to 16 feet out instead of 12 or 13. Every step you take before you shoot is ground the runner gets for free. This dead zone is about time, near their box. The shadows on the next slides are about angles, behind bunkers, and those do shrink when you step.
 
 TEST SETUP: One step = 2.5 ft at 80% of runner speed (6t²): 0.65 s. Runners: 10 yd in 2.0 s, 20 yd in 3.0 s. 3 g ball at 290 fps, 5 ft shooting height.
-EVERYTHING ON THIS SLIDE, WORD FOR WORD: Off the break · Midwest Open, Cincinnati · 3 v 3; One step first, then shoot; Each takes one 2.5 ft step: left toward the Doritos, center forward, right toward the snake. First shot 0.65 s.; Blue = dead zone: they get there before your first ball; Orange = part of the lane where a runner can be hit; Dead zone: 12 ft becomes 14 ft; Runners now hittable from 14 to 16 ft out, about 1.4 s into the run.
+EVERYTHING ON THIS SLIDE, WORD FOR WORD: Off the break · Midwest Open, Cincinnati · 3 v 3; One step first, then shoot; Each takes one 2.5 ft step: left toward the Doritos, center forward, right toward the snake. First shot 0.65 s.; Blue = dead zone: they get there before your first ball; Orange = part of the lane where a runner can be hit; Dead zone: 12 ft becomes 14 ft; The step costs 0.15 s, so runners get farther before your first ball. Now hittable from 14 to 16 ft out, about 1.4 s into the run.
 THE PICTURE OR FILM SHOWS: Same top-down view, but each of our three takes one 2.5 ft step before shooting: left toward the Doritos, center forward, right toward the snake. The first shot goes at 0.65 s, so the blue dead zone around their box grows to about 14 ft and each runner becomes hittable a little later.
 FILM NUMBERS: after the step, shooters at (3, 54), (5.5, 60), and (3, 66) ft. Dorito-side runner hittable 16 ft out (1.4 s); center 14 ft (1.4 s); snake-side 15 ft (1.4 s). Dead zone 14.0 ft straight out (was 11.9).
 
