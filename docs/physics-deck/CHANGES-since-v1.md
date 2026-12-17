@@ -127,7 +127,7 @@ Rebuilt independently in this thread from the audit findings Goldy shared, then 
 ## C60 (Dec 17, 2026): notes carry every test variable and number
 - 67 slides' notes end with "TEST SETUP:" (ball size, weight, speed, height, target, air, wind), "EVERYTHING ON THIS SLIDE, WORD FOR WORD:", and, for films and pictures, "THE PICTURE OR FILM SHOWS:"; paint-race and both wind-cone slides add "FILM NUMBERS:". Slides 22-27 (sightline redo in progress), the two Dodgy stamp slides skipped. Builder /tmp/notes_setup.py (copy in source/notes_setup.py). Teleprompter text: physics-deck/teleprompter-notes.md. Deck 1797489777-0d9a.
 
-## C62 (Dec 17, 2026): 3 v 3 sightlines (sightline thread)
+## C61 (Dec 17, 2026): 3 v 3 sightlines (sightline thread)
 - Found why the old overhead dead-zone/shadow pictures (slides 22-27) looked wrong: the old scene pointed every Dorito tip at the 50, the baby Doritos sideways, and the giant wedges the wrong way. New pictures use the app's own Midwest Open 2026 layout and placed meshes (sightlines-3man/scripts/).
 - shadows (slide 24): new 3-shooter map (left, center, and right at our box). 1,580 sq ft (18.9%) of their half dead from the box, 1,283 sq ft (15.3%) after one 2.5 ft step each, ~326 sq ft opens. model3 drag k 0.0072081, same target-height rules.
 - New slide "flyover-3v3" after shadows-step: 3D slow-motion drone flyover (6x slower, 1080p): ours to home (covering snake), D1, and God; theirs to Dallas, home (looking snake side), and God (God = snake-side Maya, Goldy's pick). 75° views that turn (max 120°/s) to see the most field; players stop half behind their bunkers; blue = what ours see, red = what theirs see, yellow icon = seen. Low-key line: "We can now see blind spots before playing a point."
@@ -143,3 +143,10 @@ Rebuilt independently in this thread from the audit findings Goldy shared, then 
 - R6 notes: wind-live 37 in = "about two body widths"; lob-wind-10 CTRL sentence un-garbled; no-lob opens with the myth, blue line after; wind opener "Wind." (was stale "Now, what moves your shot"); speed opener "Back to normal shots, and speed."
 - R7-R9 order: no-lob right after arcs-live; discoveries, fun-self, and fun-limit before the paint section; paint-size and bore-size before paint-question (section s6 starts at paint-size). Deck ends on bad-final, then the rough-draft stamp. Discoveries slide numbers redone (text and notes; renum.py now fixes notes too).
 - Kept the sightline thread's C61 (shadows, flyover-3v3). Deck 76 slides, version 1797491917-f571. Teleprompter file and PDF (76 pages) redone.
+
+## C63 (Dec 17, 2026): rest of the 3 v 3 sightline slides (sightline thread)
+- dead-zone (22) "Stand and shoot": 3 starters, app layout. Runners hittable from 12 to 13 ft out, about 1.3 s; dead zone about 12 ft straight out from the box.
+- dead-zone-move (23) "One step first, then shoot": one 2.5 ft step each (0.65 s). Dead zone 12 ft becomes 14 ft; runners hittable 14 to 16 ft out, about 1.4 s.
+- shadows-3d (25), step-gain (26), shadows-step (27, retitled "Shadows in 3D: three starters, one step"): new 3D pictures from the app's meshes and the 3-shooter shadow maps (19% dead from the box, 15% after the step, ~326 sq ft opens).
+- Same model as C61 (k 0.0072081, 3 g .685, 290 fps, 5 ft shooting height). Notes blocks redone. No slides added or moved. Slide 23 now says the step costs 0.15 s, and its notes say this dead zone (time, near their box) is not the shadows (angles, behind bunkers). Earlier rough "~15 ft" was the farthest dead point, not straight out. Version 1797492207-2a0d. Library copy and PDF not touched.
+

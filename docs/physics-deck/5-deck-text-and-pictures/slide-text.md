@@ -86,11 +86,11 @@ Cheat sheet | Every distance at a glance | 50 ft | 75 ft | 100 ft | 125 ft | 150
 
 ## 22. Stand and shoot (`dead-zone`, picture V)
 
-Off the break · Midwest Open, Cincinnati | Stand and shoot | Both shooters stay within a foot of their spot. First shot at 0.5 s. | Blue | = dead zone: they get there before your first ball | Orange | = hit zone (brighter = more time) | Black bands = blocked by bunkers 6 ft or taller | Dim bunkers = under 6 ft, you shoot over them | Blue drop | = where the shot comes from; its tip points at the other start box | Dead zone about 12 ft. Runners: 10 yd in 2.0 s, 20 yd in 3.0 s, 40 yd in 5.0 s. 3 g ball at 290 fps.
+Off the break · Midwest Open, Cincinnati · 3 v 3 | Stand and shoot | Our three stay within a foot of their spot. First shot at 0.5 s. | Blue | = dead zone: they get there before your first ball | Orange | = part of the lane where a runner can be hit | Thin lines = each shooter's lowest shot path to the first spot they can hit | Hittable from 12 to 13 ft out | About 1.3 s into the run. Dead zone about 12 ft straight out from their box. | Runners: 10 yd in 2.0 s, 20 yd in 3.0 s, 40 yd in 5.0 s. 3 g ball at 290 fps, 5 ft shooting height, 5 ft running target. Shots arc over bunkers under 6 ft.
 
 ## 23. One step first, then shoot (`dead-zone-move`, picture W)
 
-Off the break · Midwest Open, Cincinnati | One step first, then shoot | One 2.5 ft step to the Dorito side. First shot 0.65 s. | One 2.5 ft step to the snake side. First shot 0.65 s. | Blue | = dead zone: they get there before your first ball | Orange | = hit zone (brighter = more time) | Black bands = blocked by bunkers 6 ft or taller | Dim bunkers = under 6 ft, you shoot over them | Blue drop | = where the shot comes from; its tip points at the other start box | Dead zone grows from about 12 ft to about 15 ft. One step = 2.5 ft at 80% of runner speed (6t²): 0.65 s.
+Off the break · Midwest Open, Cincinnati · 3 v 3 | One step first, then shoot | Each takes one 2.5 ft step: left toward the Doritos, center forward, right toward the snake. First shot 0.65 s. | Blue | = dead zone: they get there before your first ball | Orange | = part of the lane where a runner can be hit | Dead zone: 12 ft becomes 14 ft | Runners now hittable from 14 to 16 ft out, about 1.4 s into the run. | One step = 2.5 ft at 80% of runner speed (6t²): 0.65 s. Runners: 10 yd in 2.0 s, 20 yd in 3.0 s. 3 g ball at 290 fps, 5 ft shooting height.
 
 ## 24. Shadows: where paint can’t reach (`shadows`, picture X)
 
@@ -98,15 +98,15 @@ Off the break · Midwest Open, Cincinnati · 3 v 3 | Shadows: where paint can’
 
 ## 25. Shadows in 3D: one side (`shadows-3d`, picture Y)
 
-Off the break · Midwest Open, Cincinnati | Shadows in 3D: one side | Shooters along one start box (blue drops), 5 ft shooting height. Low targets only within 4 ft of a bunker (set by that bunker); a 5 ft standing player in the open. | Solid blue | = dead: no shooter can hit it | Soft blue | = partly: only some spots can | Dark = open: every shooter can | Real bunker shapes from the app. Low arc only, 3 g at 290 fps.
+Off the break · Midwest Open, Cincinnati · 3 v 3 | Shadows in 3D: one side | Our three at the box (left, center, and right), 5 ft shooting height. Same shadows as the slide before, in 3D. | Solid blue | = none of the 3 can hit it | Lighter blue | = only 1 or 2 can | Turf = all 3 can | Within 4 ft of a bunker, target: 3'6" behind tall bunkers, 3'0" under 5'1", 2'6" under 4'2", 2'0" behind snake beams. Farther out: 5 ft. Low arc, 3 g at 290 fps. Real bunker shapes from the app.
 
 ## 26. What one step buys you (`step-gain`, picture Z)
 
-Off the break · Midwest Open, Cincinnati | What one step buys you | Orange = dead when lined up on the box, hittable after one step. Blue = still dead. | Orange | = opened up by the step | Blue | = still dead | About 330 sq ft opens up, mostly thin slivers along shadow edges and behind tall bunkers near the box.
+Off the break · Midwest Open, Cincinnati · 3 v 3 | What one step buys you | Orange = dead from the box, hittable after one step each. Blue = still dead. | Orange | = opened up by the step | Blue | = still dead | About 326 sq ft opens up, mostly thin slivers along shadow edges. One step: left toward the Doritos, center forward, right toward the snake, 2.5 ft each. Within 4 ft of a bunker, target: 3'6" behind tall bunkers, 3'0" under 5'1", 2'6" under 4'2", 2'0" behind snake beams. Farther out: 5 ft. Low arc, 3 g at 290 fps. Real bunker shapes from the app.
 
-## 27. Shadows in 3D: five starters, one step (`shadows-step`, picture AA)
+## 27. Shadows in 3D: three starters, one step (`shadows-step`, picture AA)
 
-Off the break · Midwest Open, Cincinnati | Shadows in 3D: five starters, one step | 5 starters, each takes one 2.5 ft step from the box (forward or sideways) in 0.65 s, then fires. | Solid blue | = dead: no shooter can hit it | Soft blue | = partly: only some spots can | Dark = open: every shooter can | Dead on their half drops from 19% to 15%. Same shooting height, target heights, and real bunker shapes.
+Off the break · Midwest Open, Cincinnati · 3 v 3 | Shadows in 3D: three starters, one step | Each of the 3 takes one 2.5 ft step in 0.65 s, then fires. | Solid blue | = none of the 3 can hit it | Lighter blue | = only 1 or 2 can | Turf = all 3 can | Dead on their half drops from 19% to 15%. Within 4 ft of a bunker, target: 3'6" behind tall bunkers, 3'0" under 5'1", 2'6" under 4'2", 2'0" behind snake beams. Farther out: 5 ft. Low arc, 3 g at 290 fps. Real bunker shapes from the app.
 
 ## 28. Who can see whom, in slow motion (`flyover-3v3`, picture AB)
 
