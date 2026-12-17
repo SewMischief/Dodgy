@@ -321,7 +321,7 @@ function NewMatch({ tour, existing, prefs, game, onCreate, onClose }: { tour: To
       </div>
       <label className="field-label">Match name (so other staff's logs of the same match line up)</label>
       <input className="text-input" value={label} placeholder="e.g. Prelim 2, Sunday 10am" onChange={(e) => setLabel(e.target.value)} />
-      <label className="field-label">I'm watching</label>
+      <label className="field-label">I'm scouting</label>
       <div className="row gap">
         {(['A', 'B', 'both'] as const).map((w) => (
           <button key={w} className={'btn seg' + (watching === w ? ' on' : '')} onClick={() => setWatching(w)}>
