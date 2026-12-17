@@ -10,8 +10,11 @@ import type { Phase, Point, TeamKey, TrackEvent } from './types';
 import type { Call } from './voice';
 
 export interface PlanRow {
-  /** add = will be added; already = it's in already; skip = stays plain text (why says why). */
-  status: 'add' | 'already' | 'skip';
+  /**
+   * add = will be added; fix = changes something already saved (off until the person ticks it); already = it's in
+   * already; note = a general note, kept as text; skip = stays plain text (why says why).
+   */
+  status: 'add' | 'fix' | 'already' | 'note' | 'skip';
   label: string;
   why?: string;
 }
@@ -23,8 +26,12 @@ export interface Plan {
   /** Where the screen should be after (the last moment a call landed on). */
   end: { phase: Phase; beat: number };
   winner?: TeamKey | 'none';
+  /** Fixes: saved actions to take back, and saved actions to change. */
+  removes: string[];
+  patches: Array<{ id: string; patch: Partial<TrackEvent> }>;
 }
 
+const PH_SHORT = ['Breakout', 'Mid game', 'Close-out'];
 const clamp = (x: number, y: number): [number, number] => [Math.max(0, Math.min(FIELD_LENGTH, x)), Math.max(0, Math.min(FIELD_WIDTH, y))];
 
 /**
@@ -35,7 +42,7 @@ export function planCalls(
   point: Point,
   calls: Call[],
   start: { phase: Phase; beat: number },
-  opts: { staff?: string; pname: (k: TeamKey, id: string) => string; teamName: (k: TeamKey) => string; newId?: () => string },
+  opts: { staff?: string; pname: (k: TeamKey, id: string) => string; teamName: (k: TeamKey) => string; newId?: () => string; general?: boolean; placeName?: (x: number, y: number) => string | undefined },
 ): Plan {
   const id = opts.newId ?? newId;
   const events: TrackEvent[] = [];
@@ -43,17 +50,25 @@ export function planCalls(
   let phase = start.phase;
   let beat = Math.max(1, start.beat);
   let winner: TeamKey | 'none' | undefined;
+  const removes: string[] = [];
+  const patches: Plan['patches'] = [];
   const rows: PlanRow[] = [];
+  const saved = (kind: TrackEvent['kind'], k: TeamKey, pid: string) => point.events.filter((e) => e.kind === kind && e.team === k && e.player === pid && !removes.includes(e.id));
+  const when = (e: TrackEvent) => `${PH_SHORT[e.phase]} ${e.beat}`;
   const now = () => stateAt({ ...point, events: [...point.events, ...events] }, phase, beat);
   const PH = ['Breakout', 'Mid game', 'Close-out'];
 
   for (const c of calls) {
     if (c.why || !c.cmds.length) {
-      rows.push({ status: 'skip', label: c.said, why: c.why ?? 'Didn’t catch a call' });
+      const why = c.why ?? 'Didn’t catch a call';
+      // In general notes, words that aren't a call are simply the note.
+      // (Talk that names no player, like "their snake player was slow", is just the note.)
+      if (opts.general && (!c.named || why === 'Didn’t catch a call')) rows.push({ status: 'note', label: 'Note' });
+      else rows.push({ status: 'skip', label: c.said, why });
       continue;
     }
     const parts: string[] = [];
-    const undoTo = { n: events.length, beats: [...beats] as Point['beats'], phase, beat };
+    const undoTo = { n: events.length, beats: [...beats] as Point['beats'], phase, beat, r: removes.length, p: patches.length, w: winner };
     let status: PlanRow['status'] = 'add';
     let why: string | undefined;
     for (const cmd of c.cmds) {
@@ -71,12 +86,13 @@ export function planCalls(
         why = 'Use the Undo button';
       } else if (cmd.kind === 'won') {
         const name = cmd.team === 'none' ? 'No point' : `Point to ${opts.teamName(cmd.team)}`;
+        parts.push(name);
         if (point.winner && point.winner !== cmd.team) {
-          status = 'skip';
-          why = `Already saved as ${point.winner === 'none' ? 'no point' : opts.teamName(point.winner)}. Change it in the point menu.`;
+          status = 'fix';
+          winner = cmd.team;
+          parts.push(`was ${point.winner === 'none' ? 'no point' : opts.teamName(point.winner)}`);
         } else if (point.winner === cmd.team) status = 'already';
         else winner = cmd.team;
-        parts.push(name);
       } else if (cmd.kind === 'shotBy') {
         const last = [...events].reverse().find((e) => e.kind === 'out' && !e.by);
         if (!last) {
@@ -93,8 +109,38 @@ export function planCalls(
         if (!st) {
           status = 'skip';
           why = `${who} isn’t on the field this point`;
+        } else if (cmd.kind === 'notOut') {
+          const outs = saved('out', st.team, st.player);
+          if (!outs.length) {
+            if (status === 'add') status = 'already';
+            parts.push(`${who} not out`);
+          } else {
+            status = 'fix';
+            removes.push(...outs.map((e) => e.id));
+            parts.push(`${who} back in (takes back the out at ${when(outs[0])})`);
+          }
+        } else if (cmd.kind === 'noPenalty') {
+          const pens = saved('penalty', st.team, st.player);
+          if (!pens.length) {
+            if (status === 'add') status = 'already';
+            parts.push(`No penalty on ${who}`);
+          } else if (pens.length > 1) {
+            status = 'skip';
+            why = `${who} has ${pens.length} penalties: fix it on the field`;
+          } else {
+            status = 'fix';
+            removes.push(pens[0].id);
+            parts.push(`Take back the penalty on ${who} (${when(pens[0])})`);
+          }
         } else if (cmd.kind === 'out') {
-          if (!st.alive) {
+          const out = saved('out', st.team, st.player)[0];
+          const byKey = (b?: { team: TeamKey; player: string }) => (b ? b.team + b.player : '');
+          if (out && cmd.by && byKey(out.by) !== byKey(cmd.by)) {
+            // Said who shot them, and it's not who's saved: a fix to confirm.
+            status = 'fix';
+            patches.push({ id: out.id, patch: { by: { team: cmd.by.team, player: cmd.by.player }, cause: 'Shot' } });
+            parts.push(`Shot by ${opts.pname(cmd.by.team, cmd.by.player)}, not ${out.by ? opts.pname(out.by.team, out.by.player) : 'no one'} (${who})`);
+          } else if (out || !st.alive) {
             if (status === 'add') status = 'already';
             parts.push(`${who} out`);
           } else {
@@ -104,6 +150,21 @@ export function planCalls(
         } else if (cmd.kind === 'penalty') {
           events.push({ id: id(), phase, beat, kind: 'penalty', team: st.team, player: st.player, x: st.x, y: st.y, level: 'minor', pulled: [], staff: opts.staff });
           parts.push(`Penalty on ${who}`);
+        } else if (cmd.kind === 'move' && cmd.fix && saved('move', st.team, st.player).length) {
+          // "Holland went to snake 2, not snake 1": change the saved move, if there's just one to change.
+          const moves = saved('move', st.team, st.player);
+          if (moves.length > 1) {
+            status = 'skip';
+            why = `${who} moved ${moves.length} times this point: fix it on the field`;
+          } else {
+            const m = moves[0];
+            const [x, y] = clamp(cmd.to.x + (teamSide(point, st.team) === 'left' ? -3 : 3), cmd.to.y);
+            status = 'fix';
+            // A move with no route (a breakout) stays without one, rather than drawing a made-up start.
+            patches.push({ id: m.id, patch: { x, y, ...(m.path ? { path: [...m.path.slice(0, 2), x, y] } : {}) } });
+            const was = opts.placeName?.(m.x, m.y);
+            parts.push(`${who} to ${cmd.to.name}${was ? `, not ${was}` : ''} (${when(m)})`);
+          }
         } else if (cmd.kind === 'move') {
           if (!st.alive) {
             status = 'skip';
@@ -119,13 +180,16 @@ export function planCalls(
     }
     // A skipped call adds nothing: take back what its other parts added.
     if (status === 'skip') {
+      removes.length = undoTo.r;
+      patches.length = undoTo.p;
+      winner = undoTo.w;
       events.length = undoTo.n;
       beats.splice(0, 3, ...undoTo.beats);
       phase = undoTo.phase;
       beat = undoTo.beat;
       rows.push({ status, label: c.said, why });
     }
-    else rows.push({ status, label: parts.join(' · ') });
+    else rows.push({ status, label: (status === 'fix' ? 'Change: ' : '') + parts.join(' · ') });
   }
-  return { rows, events, beats, end: { phase, beat }, winner };
+  return { rows, events, beats, end: { phase, beat }, winner, removes, patches };
 }
