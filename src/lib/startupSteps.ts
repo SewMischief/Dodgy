@@ -1,7 +1,7 @@
 // Everything Dodgy does once as it opens, in order (run by src/lib/startup.ts). Each step loads its own code
 // only when it has to run, so a normal launch loads none of it.
 import { DEFAULT_LIBRARY } from './library';
-import { lookById } from './look';
+import { lookById, toLodgeDay } from './look';
 import { hasFlag, withFlags, type StartupStep } from './startup';
 
 /** The starter tournaments that the move to events sorts. */
@@ -68,6 +68,12 @@ export const STARTUP_STEPS: StartupStep[] = [
       }
       return { settings: s };
     },
+  },
+  // Lodge day (Goldy's pick J, Dec 16: "Make it so"): everyone moves to the new look once; Theme can still change it.
+  {
+    label: 'Switching to Lodge day',
+    once: 'look-lodgeday',
+    run: ({ settings }) => ({ settings: toLodgeDay(settings) }),
   },
   // The move to events (docs/restructure-plan.md, section 7), after the starter data. Your profile › Undo a data move
   // takes it back out (and keeps it out with events-v1-off) or lets it run again.

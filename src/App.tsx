@@ -213,6 +213,7 @@ export default function App() {
     return (
       <StartScreen
         onPlan={(id) => setScreen({ name: 'editor', id, walk: true })}
+        onWalk3d={(id) => setScreen({ name: 'editor', id, walk: true, review: true, in3d: true })}
         onScout={() => goRail('live')}
         onReview={() => goRail('review')}
         onEvents={() => setScreen({ name: 'home' })}
@@ -225,6 +226,7 @@ export default function App() {
       <Editor
         key={screen.id}
         layoutId={screen.id}
+        open3d={screen.in3d}
         walk={screen.walk}
         review={!!screen.review}
         onSection={(walk) => setScreen({ ...screen, walk, review: false })}

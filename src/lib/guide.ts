@@ -96,19 +96,16 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
   home: {
     section: 'home',
     title: 'Home',
-    about: 'The starting page. The big buttons go in the order you work, left to right.',
+    about: 'The layout is the home page. Tap it to plan on it; everything else is at the bottom, in reach of your thumb.',
     spots: [
-      { find: '.brand-logo', name: 'Dodgy logo', text: 'The app. Tap the house on any page to come back here.' },
-      { find: '.sync-btn', name: 'Sync', text: 'Shares team notes online. It’s gray because online is turned off for now.' },
+      { find: '.start-event', name: 'Event', text: 'The event that is Live, or the one being set up next. Tap it to change events.' },
       HELP_BTN,
-      { find: '.rules-btn', name: 'Rulebook', text: 'Search the NXL rules. Works with no signal.' },
-      { find: 'btn:Build', name: 'Build', text: 'Make the layout, set up rosters, team pages and the schedule.' },
-      { find: 'btn:Plan', name: 'Plan', text: 'Add layers to a built layout: lanes, bounces, breakouts, zones, names.' },
-      { find: 'btn:Review', name: 'Review', text: 'Look only. Walk the field with all the layers, in 2D or 3D.' },
+      { find: '.start-field', name: 'Layout', text: 'The event’s main field. Tap it to open Plan on it. With no event layout yet, this opens Fields.' },
+      { find: 'btn:Walk in 3D', name: 'Walk in 3D', text: 'Walk the layout in 3D, look only.' },
+      { find: 'btn:Change field', name: 'Change field', text: 'Opens Fields: every layout, and New.' },
+      { find: 'btn:Plan', name: 'Plan', text: 'Breakouts, lanes, zones, and names on the layout.' },
       { find: 'btn:Scout', name: 'Scout', text: 'Track points live, for us and other teams.' },
-      { find: 'btn:Stats', name: 'Stats', text: 'Heat maps, K/D, results, schedule and team pages. Open any time.' },
-      { find: '.schedule-tile', name: 'Your tile', text: 'Shows our schedule, next game, record or a note. Set it up in Build › 📅 Home tile.' },
-      { find: '.theme-corner', name: 'Themes', text: 'Tap a square to change the look of the whole app. The one in use glows blue.' },
+      { find: 'btn:Review', name: 'Review', text: 'Games and stats.' },
     ],
   },
 
@@ -582,7 +579,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
 /** First-time setup, one walk-through per section. Short steps, in order. */
 export const SETUP: Record<GuideSection, string[]> = {
   home: [
-    'Pick a theme from the squares in the top right of the home page.',
+    'Pick a look under Theme in the menu (Lodge day is the default).',
     'Build: make the layout and set every bunker.',
     'Build › Rosters: add the tournament, the teams and the schedule.',
     'Plan: add zones, names, lanes, bounces and breakouts.',

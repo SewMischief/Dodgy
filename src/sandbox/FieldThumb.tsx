@@ -5,7 +5,8 @@ import { DEFAULT_LIBRARY, palette, placedOutline, typeById } from '../lib/librar
 
 const MARK = { lane: '#ffd24a', bounce: '#5ad1ff', breakout: '#ff7ad9' } as const;
 /** Home's Lodge-by-day colors (Goldy's pick Q, Dec 15): sage field, walnut bunkers. */
-const LODGE = { field: '#7d9670', grid: '#ffffff2e', mid: '#ffffff99', body: '#9a6a52', edge: '#2e261d66' };
+/** Home's light field (Lodge by day, Goldy's pick J): the same light grass as the 2D field, in the bunker colors. */
+const DAY = { field: '#e1e7d9', grid: '#8f9f8a59', mid: '#6b7565aa' };
 const GRID: number[] = [];
 for (let f = 10; f < Math.max(FIELD_LENGTH, FIELD_WIDTH); f += 10) GRID.push(f);
 
@@ -13,11 +14,11 @@ for (let f = 10; f < Math.max(FIELD_LENGTH, FIELD_WIDTH); f += 10) GRID.push(f);
  * A small top-down picture of a field: drawn, not stored, so it costs no space. Bunkers keep their real outlines
  * (Goldy: always real-world shapes), and the grid is 10 ft squares.
  */
-export default function FieldThumb({ id, className, layout, tone }: { id: string; className?: string; layout?: Layout; tone?: 'lodge' }) {
+export default function FieldThumb({ id, className, layout, tone }: { id: string; className?: string; layout?: Layout; tone?: 'day' }) {
   const [loaded, setL] = useState<Layout | null>(null);
   useEffect(() => { if (!layout) void loadLayout(id).then((x) => setL(x ?? null)); }, [id, layout]);
   const l = layout ?? loaded;
-  const c = tone === 'lodge' ? LODGE : { field: '#4f7a3e', grid: '#ffffff1f', mid: '#ffffffaa', body: palette.body, edge: palette.cap };
+  const c = tone === 'day' ? { ...DAY, body: palette.body, edge: palette.cap } : { field: '#4f7a3e', grid: '#ffffff1f', mid: '#ffffffaa', body: palette.body, edge: palette.cap };
   return (
     <svg className={'field-thumb ' + (className ?? '')} viewBox={`0 0 ${FIELD_LENGTH} ${FIELD_WIDTH}`} preserveAspectRatio="xMidYMid meet" aria-hidden>
       <rect width={FIELD_LENGTH} height={FIELD_WIDTH} fill={c.field} />

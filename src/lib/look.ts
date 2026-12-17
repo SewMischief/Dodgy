@@ -1,5 +1,5 @@
-import type { ViewStyle } from './types';
-import { themeId } from './renames';
+import type { Settings, ViewStyle } from './types';
+import { themeId } from './renames.ts';
 
 /**
  * Themes change only how things look: colors, light, sky, grass, scenery and buttons.
@@ -298,9 +298,32 @@ export const LOOKS: Look[] = [
 // Clear goes first in every theme list (Goldy, Dec 11).
 LOOKS.unshift(LOOKS.pop()!);
 
+/**
+ * Lodge day (Goldy's pick J, Dec 16): Home's Lodge-by-day look across the whole app. Warm paper, walnut text,
+ * forest green, stitched edges; the same light field, bunkers, and 3D as Clear. First in every list, and the default.
+ */
+LOOKS.unshift({
+  ...LOOKS[0],
+  id: 'lodgeday',
+  name: 'Lodge day',
+  icon: '🏕️',
+  blurb: 'Warm paper, walnut and forest green, with stitched edges. Light and easy to read.',
+  around2d: '#f3ede1',
+  label2d: '#7a6c5a',
+  bunkerStroke2d: '#2e261dcc',
+  walls: 0xebe3d4,
+  boards: 0xf3ede1,
+});
+
 export let look: Look = LOOKS[0];
 
-const LIGHT: string[] = ['linen', 'clear'];
+/** The one-time move to Lodge day (Goldy's pick J, Dec 16), with its bunker colors. Theme can still change it after. */
+export function toLodgeDay(s: Settings): Settings {
+  const d = lookById('lodgeday');
+  return { ...s, viewStyle: d.id, bodyColor: d.body, capColor: d.cap };
+}
+
+const LIGHT: string[] = ['linen', 'clear', 'lodgeday'];
 
 /** Old theme names open as their new ones (src/lib/renames.ts): Cozy is Linen, Woodsy is Lodge, Candy and Desert
  * are Blaze. Beach and Chill were removed (Dec 11): old picks fall through to Standard. */
@@ -312,7 +335,7 @@ export function setLook(id: string | undefined) {
     document.documentElement.dataset.look = look.id;
     document.documentElement.dataset.tone = LIGHT.includes(look.id) ? 'light' : 'dark';
     // The phone's status bar matches the top of the page in each theme.
-    const bar = look.id === 'clear' ? '#fcfaf6' : look.id === 'linen' ? '#fbf8f2' : look.id === 'lodge' ? '#1b1915' : look.id === 'blaze' ? '#161616' : '#0b1d2a';
+    const bar = look.id === 'lodgeday' ? '#f3ede1' : look.id === 'clear' ? '#fcfaf6' : look.id === 'linen' ? '#fbf8f2' : look.id === 'lodge' ? '#1b1915' : look.id === 'blaze' ? '#161616' : '#0b1d2a';
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', bar);
   }
 }
