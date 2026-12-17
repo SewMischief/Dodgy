@@ -1,4 +1,4 @@
-// Which team Stats opens on (review R5, Dec 17): ours only when we're in the games it counts. Before, it always
+// Which team Stats opens on (review R5, Dec 16): ours only when we're in the games it counts. Before, it always
 // opened on the Uprising, so an event where we only scouted other teams read "0 matches · 0 team-points counted".
 import type { Match, Tournament } from './types';
 

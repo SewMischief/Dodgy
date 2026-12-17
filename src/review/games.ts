@@ -40,7 +40,7 @@ export function gameRows(combined: Combined[], tour: Tournament, notesByMatch: M
         key: c.key,
         matchId: m.id,
         ours: mine,
-        opponent: name(!mine || weA ? (mine ? m.teamB : m.teamA) : m.teamA),
+        opponent: name(!mine ? m.teamA : weA ? m.teamB : m.teamA),
         other: mine ? '' : name(m.teamB),
         us,
         them,

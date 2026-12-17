@@ -14,7 +14,7 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
   const [matches, setMatches] = useState<MatchSummary[]>([]);
   const [layouts, setLayouts] = useState<LayoutSummary[]>([]);
   const [creating, setCreating] = useState(false);
-  // Opens only from its button (review R3, Dec 17): it used to pop up every visit until a name was picked.
+  // Opens only from its button (review R3, Dec 16): it used to pop up every visit until a name was picked.
   const [staffOpen, setStaffOpen] = useState(false);
   const [toDelete, setToDelete] = useState<Tournament | null>(null);
   const [toast, setToast] = useState<string | null>(null);

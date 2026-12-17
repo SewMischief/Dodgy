@@ -68,7 +68,7 @@ export const WALK_ICON = {
 };
 
 /** Phones start with the card folded into a chip, so it doesn't cover the field. The 2D card starts folded on
- * every device: open on an iPad it covered the left bunkers and the zoom buttons (review R2, Dec 17). */
+ * every device: open on an iPad it covered the left bunkers and the zoom buttons (review R2, Dec 16). */
 const startOpen = () => typeof document === 'undefined' || !document.documentElement.classList.contains('phone');
 
 /**

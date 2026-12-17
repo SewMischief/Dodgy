@@ -532,7 +532,7 @@ const SunShadows = memo(function SunShadows({ bunkers, library, sun }: { bunkers
 
 const SightShadows = memo(function SightShadows({ bunkers, library, viewer }: { bunkers: PlacedBunker[]; library: BunkerType[]; viewer: { x: number; y: number } }) {
   // Far enough to leave the field from any spot on it (the diagonal is ~192 ft). It was 400 ft, which made every
-  // shadow piece twice as long as needed for the canvas to fill (review R6, Dec 17).
+  // shadow piece twice as long as needed for the canvas to fill (review R6, Dec 16).
   const FAR = 200;
   // The view comes from a body-wide spot, not a single point (Goldy): shadows are cast from the middle and from four
   // points 1.5 ft out. Ground hidden from all of them is fully dark; ground only some of them can see is lighter.
@@ -560,7 +560,7 @@ const SightShadows = memo(function SightShadows({ bunkers, library, viewer }: { 
       const ax = o[i * 2], ay = o[i * 2 + 1];
       const bx = o[((i + 1) % n) * 2], by = o[((i + 1) % n) * 2 + 1];
       // Edges facing the viewer cast shade that the back edges and the bunker itself already cover: skip them
-      // (half the pieces, same picture; review R6, Dec 17).
+      // (half the pieces, same picture; review R6, Dec 16).
       if (((bx - ax) * (viewer.y - ay) - (by - ay) * (viewer.x - ax)) * wind > 0) continue;
       const da = Math.hypot(ax - viewer.x, ay - viewer.y) || 1;
       const db = Math.hypot(bx - viewer.x, by - viewer.y) || 1;
@@ -582,7 +582,7 @@ const SightShadows = memo(function SightShadows({ bunkers, library, viewer }: { 
   const light = (parseInt(f.slice(1, 3), 16) * 0.3 + parseInt(f.slice(3, 5), 16) * 0.59 + parseInt(f.slice(5, 7), 16) * 0.11) / 255 > 0.6;
   // The five shade layers are painted once into a small picture (6 px per foot) and that picture is drawn on the
   // field, instead of filling hundreds of overlapping shadow pieces at full screen size on every redraw
-  // (review R6, Dec 17: turning Sightlines on took 0.6 to 0.7 s on a 4x slower CPU).
+  // (review R6, Dec 16: turning Sightlines on took 0.6 to 0.7 s on a 4x slower CPU).
   const pic = useMemo(() => {
     const W = FIELD_LENGTH + MARGIN * 2;
     const H = FIELD_WIDTH + MARGIN * 2;
