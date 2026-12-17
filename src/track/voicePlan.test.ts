@@ -1,0 +1,95 @@
+import { test, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { register } from 'node:module';
+
+// The app's own files import each other without ".ts" (and JSON plainly); let Node load them the way Vite does.
+register(
+  'data:text/javascript,' +
+    encodeURIComponent(`export async function resolve(s, c, next) {
+  try { return await next(s, c); } catch (e) { if (s.startsWith('.') && !/\\.[a-z]+$/.test(s)) return next(s + '.ts', c); throw e; }
+}
+export async function load(u, c, next) { return next(u, u.endsWith('.json') ? { ...c, importAttributes: { type: 'json' } } : c); }`),
+);
+
+type Mod = typeof import('./voicePlan.ts');
+type V = typeof import('./voice.ts');
+let planCalls: Mod['planCalls'];
+let callsFrom: V['callsFrom'];
+before(async () => {
+  ({ planCalls } = await import('./voicePlan.ts'));
+  ({ callsFrom } = await import('./voice.ts'));
+});
+
+const players = [
+  { team: 'A' as const, player: 'a1', number: '7', name: 'Alec Holland', alive: true },
+  { team: 'A' as const, player: 'a2', number: '4', name: 'Austin Woodward', alive: true },
+  { team: 'B' as const, player: 'b1', number: '12', name: 'Zach Moran', alive: true },
+];
+const ctx = {
+  players,
+  places: [
+    { name: 'snake', x: 50, y: 10 },
+    { name: 'cake', x: 75, y: 60 },
+  ],
+  teamNames: { A: 'Seattle Uprising', B: 'New Jersey Leverage' },
+  us: 'A' as const,
+};
+const point = () => ({
+  id: 'p1',
+  sideA: 'left' as const,
+  lineupA: ['a1', 'a2'],
+  lineupB: ['b1'],
+  events: [] as never[],
+  beats: [1, 0, 0] as [number, number, number],
+  started: true,
+});
+let n = 0;
+const opts = { pname: (_k: string, id: string) => players.find((p) => p.player === id)!.name, teamName: (k: string) => (k === 'A' ? 'Seattle Uprising' : 'New Jersey Leverage'), newId: () => 'e' + n++ };
+
+test('a retelling adds moves and outs at the phase said, and the winner', () => {
+  const p = point();
+  const plan = planCalls(p, callsFrom('Alec Holland ran to the snake. Mid game, Zach Moran got shot by Austin Woodward. We won the point.', ctx), { phase: 0, beat: 1 }, opts);
+  assert.deepEqual(plan.rows.map((r) => r.status), ['add', 'add', 'add']);
+  assert.deepEqual(plan.events.map((e) => [e.kind, e.player, e.phase]), [['move', 'a1', 0], ['out', 'b1', 1]]);
+  assert.deepEqual(plan.events[1].by, { team: 'A', player: 'a2' });
+  assert.equal(plan.winner, 'A');
+  assert.deepEqual(plan.beats, [1, 1, 0]);
+});
+
+test('never wipes: an out already logged shows as already in, and nothing is added', () => {
+  const p = { ...point(), events: [{ id: 'x', phase: 0 as const, beat: 1, kind: 'out' as const, team: 'B' as const, player: 'b1', x: 0, y: 0 }] };
+  const plan = planCalls(p as never, callsFrom('Zach Moran is out', ctx), { phase: 0, beat: 1 }, opts);
+  assert.equal(plan.rows[0].status, 'already');
+  assert.equal(plan.events.length, 0);
+});
+
+test('a winner that clashes with the saved one stays plain text', () => {
+  const p = { ...point(), winner: 'B' as const, done: true };
+  const plan = planCalls(p as never, callsFrom('We won the point', ctx), { phase: 0, beat: 1 }, opts);
+  assert.equal(plan.rows[0].status, 'skip');
+  assert.match(plan.rows[0].why!, /Already saved as New Jersey Leverage/);
+  assert.equal(plan.winner, undefined);
+});
+
+test('a move for someone out by then stays plain text, with no half-added parts', () => {
+  const plan = planCalls(point(), callsFrom('Zach Moran is out. Mid game, Zach Moran to the cake.', ctx), { phase: 0, beat: 1 }, opts);
+  assert.deepEqual(plan.rows.map((r) => r.status), ['add', 'skip']);
+  assert.match(plan.rows[1].why!, /already out/);
+  assert.equal(plan.events.length, 1);
+  assert.deepEqual(plan.beats, [1, 0, 0]);
+});
+
+test('not understood stays plain text', () => {
+  const plan = planCalls(point(), callsFrom('Penil de Anjor Eden', ctx), { phase: 0, beat: 1 }, opts);
+  assert.equal(plan.rows[0].status, 'skip');
+  assert.equal(plan.events.length, 0);
+});
+
+test('places are named per half, counted from that half’s start', async () => {
+  const { placesFrom } = await import('./voicePlaces.ts');
+  const lib = [{ id: 'snake', name: 'Snake beam', shape: 'beam' }, { id: 'cake', name: 'Cake', shape: 'cake' }, { id: 'sb', name: 'Start', shape: 'startbase' }];
+  const B = (typeId: string, x: number, name?: string) => ({ id: typeId + x, typeId, x, y: 10, rotation: 0, name });
+  const layout = { bunkers: [B('snake', 60), B('snake', 40), B('snake', 90), B('snake', 110), B('cake', 75), B('sb', 2), B('cake', 30, 'God')], zones: [] };
+  const got = placesFrom(layout as never, lib as never).map((p) => `${p.name}@${p.x}:${p.side}`).sort();
+  assert.deepEqual(got, ['cake 1@75:mid', 'cake@75:mid', 'god 1@30:left', 'god@30:left', 'snake 1@110:right', 'snake 1@40:left', 'snake 2@60:left', 'snake 2@90:right']);
+});
