@@ -71,9 +71,12 @@ export default function DeckPage() {
 type Fs = HTMLElement & { webkitRequestFullscreen?: () => void };
 type FsDoc = Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => void };
 
-/** Full-screen slideshow: tap the right side or swipe left for the next slide, tap the left side to go back. */
+/**
+ * Full-screen slideshow: the slide fills the screen, with only ‹ › and one folded menu (count, Notes, go to a part,
+ * Close) on top. Swiping also moves. Installed to the Home Screen, the iPhone shows it edge to edge.
+ */
 function Slideshow({ deck, at, onAt, onClose }: { deck: Deck; at: number; onAt: (i: number) => void; onClose: () => void }) {
-  const [bar, setBar] = useState(true);
+  const [menu, setMenu] = useState(false);
   const [sheet, setSheet] = useState<'notes' | 'words' | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const down = useRef<{ x: number; y: number } | null>(null);
@@ -81,7 +84,8 @@ function Slideshow({ deck, at, onAt, onClose }: { deck: Deck; at: number; onAt: 
   const last = deck.slides.length - 1;
   const go = (d: number) => onAt(Math.min(last, Math.max(0, at + d)));
 
-  // Real full screen where the browser allows it (iPad, computers); iPhone Safari keeps its bars, the page still fills.
+  // Real full screen where the browser allows it (iPad, computers). A plain Safari tab on iPhone can't, so it keeps
+  // Safari's bars; the Home Screen app has none.
   useEffect(() => {
     const el = root.current as Fs | null;
     try {
@@ -89,21 +93,11 @@ function Slideshow({ deck, at, onAt, onClose }: { deck: Deck; at: number; onAt: 
       if (p instanceof Promise) p.catch(() => {});
     } catch { /* not allowed here */ }
     const d = document as FsDoc;
-    const onFs = () => { if (!document.fullscreenElement && !d.webkitFullscreenElement) setBar(true); };
-    document.addEventListener('fullscreenchange', onFs);
     return () => {
-      document.removeEventListener('fullscreenchange', onFs);
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       else if (d.webkitFullscreenElement) d.webkitExitFullscreen?.();
     };
   }, []);
-
-  // The top bar fades out 3 s after it appears; tapping the top edge brings it back.
-  useEffect(() => {
-    if (!bar || sheet) return;
-    const t = setTimeout(() => setBar(false), 3000);
-    return () => clearTimeout(t);
-  }, [bar, sheet, at]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -129,11 +123,8 @@ function Slideshow({ deck, at, onAt, onClose }: { deck: Deck; at: number; onAt: 
           down.current = null;
           if (!st) return;
           const dx = e.clientX - st.x;
-          if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.clientY - st.y)) return go(dx < 0 ? 1 : -1);
-          if (Math.abs(dx) > 12) return;
-          const box = e.currentTarget.getBoundingClientRect();
-          if (e.clientY - box.top < Math.max(56, box.height * 0.15)) return setBar((b) => !b);
-          go(e.clientX - box.left < box.width * 0.3 ? -1 : 1);
+          if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.clientY - st.y)) go(dx < 0 ? 1 : -1);
+          else if (Math.abs(dx) < 12) setMenu(false);
         }}
       >
         <div className="ss-slide">
@@ -148,24 +139,34 @@ function Slideshow({ deck, at, onAt, onClose }: { deck: Deck; at: number; onAt: 
           )}
         </div>
       </div>
-      <div className={`ss-bar${bar || sheet ? '' : ' off'}`}>
-        <button className="btn" onClick={onClose}>✕ Close</button>
-        <span className="ss-count">{s.n} / {deck.slides.length}</span>
-        <button className={`btn${sheet ? ' primary' : ''}`} onClick={() => setSheet(sheet ? null : 'notes')}>Notes</button>
-        <button className="btn" onClick={() => go(-1)} disabled={at === 0} aria-label="Previous slide">‹</button>
-        <button className="btn" onClick={() => go(1)} disabled={at === last} aria-label="Next slide">›</button>
+      <button className="ss-btn ss-back" onClick={() => go(-1)} disabled={at === 0} aria-label="Previous slide">‹</button>
+      <button className="ss-btn ss-next" onClick={() => go(1)} disabled={at === last} aria-label="Next slide">›</button>
+      <div className={`ss-menu${menu ? ' open' : ''}`}>
+        <button className="ss-btn" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label="Menu">{menu ? '✕' : '☰'}</button>
+        {menu && (
+          <div className="ss-menu-card">
+            <div className="ss-count">Slide {s.n} of {deck.slides.length}</div>
+            <button className="btn" onClick={onClose}>Close slideshow</button>
+            <button className="btn" onClick={() => { setSheet(sheet ? null : 'notes'); setMenu(false); }}>{sheet ? 'Hide notes' : 'Notes'}</button>
+            <div className="ss-parts">
+              {groupSlides(deck.slides).map((p) => (
+                <button key={p.first} className={at >= p.first && at < p.first + p.slides.length ? 'on' : ''} onClick={() => { onAt(p.first); setMenu(false); }}>{p.name}</button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
       {sheet && (
         <div className="ss-sheet">
           <div className="seg" role="tablist">
             <button className={sheet === 'notes' ? 'on' : ''} onClick={() => setSheet('notes')}>Talking notes</button>
             <button className={sheet === 'words' ? 'on' : ''} onClick={() => setSheet('words')}>Words on the slide</button>
+            <button onClick={() => setSheet(null)} aria-label="Hide notes">✕</button>
           </div>
           <h3>{s.title}</h3>
           {(sheet === 'notes' ? s.notes : s.text.replace(/ \| /g, '\n')).split('\n').filter(Boolean).map((l, i) => <p key={i}>{l}</p>)}
         </div>
       )}
-      <div className="ss-progress" style={{ width: `${((at + 1) / deck.slides.length) * 100}%` }} />
     </div>
   );
 }
