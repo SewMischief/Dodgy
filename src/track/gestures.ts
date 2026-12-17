@@ -1,11 +1,5 @@
 // Simple shape recognition for strokes drawn on the field: X (two crossing lines), star, circle, line.
 
-export interface Stroke {
-  pts: number[]; // flat x,y in field feet
-  t0: number;
-  t1: number;
-}
-
 export type StrokeShape = 'line' | 'circle' | 'star' | 'scribble';
 
 export function pathLength(pts: number[]): number {

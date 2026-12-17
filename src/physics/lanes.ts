@@ -34,8 +34,6 @@ export const paintK = (p = STD_PAINT) => dragK(paintOf(p));
 /** Speed out of the barrel for a paint (290 fps for the standard one). */
 export const paintFps = (p = STD_PAINT) => paintOf(p).fps;
 
-/** Speed out of the barrel for standard lanes: the deck's standard 290 fps, 3 g .685 ball, 70°F, sea level. */
-export const LANE_FPS = PAINTS[STD_PAINT].fps;
 /** Under this speed on arrival the ball might bounce instead of breaking (Goldy). Bouncier paint: 130 or 160. */
 export const BOUNCE_FPS = 100;
 export const BOUNCE_CHOICES = [100, 130, 160] as const;
