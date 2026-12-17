@@ -177,3 +177,27 @@ test('an out with no name never joins a call that already says what someone did'
   const calls = callsFrom(said, ctx);
   assert.deepEqual(calls.map((c) => c.cmds.map((x) => x.kind).join('+') || 'text'), ['move', 'text']);
 });
+
+test('"Point 3, ..." leads into the call after it', () => {
+  assert.deepEqual(splitCalls('Point 3, Alec Holland wasn’t out.', ctx), ['Point 3, Alec Holland wasn’t out.']);
+});
+
+test('"Actually, X went to snake 2, not snake 1." stays one correction', () => {
+  const c: Ctx = { ...ctx, places: [{ name: 'snake 1', base: 'snake', x: 40, y: 10 }, { name: 'snake 2', base: 'snake', x: 60, y: 10 }] };
+  const said = 'Actually, Ben Challenger went to snake 2, not snake 1. Their snake player was slow off the break.';
+  assert.deepEqual(splitCalls(said, c), ['Actually, Ben Challenger went to snake 2, not snake 1.', 'Their snake player was slow off the break.']);
+  const [fix, note] = callsFrom(said, c);
+  const m = fix.cmds[0] as { kind: string; to: { name: string }; fix?: boolean };
+  assert.equal(m.kind, 'move');
+  assert.equal(m.to.name, 'snake 2');
+  assert.equal(m.fix, true);
+  assert.equal(note.named, false);
+});
+
+test('"Point 1." as its own sentence leads into the next one', () => {
+  assert.deepEqual(splitCalls('Point 1. Seattle lost the point. They like the snake side.', ctx), ['Point 1, Seattle lost the point.', 'They like the snake side.']);
+  assert.deepEqual(splitCalls('Mid game.', ctx), ['Mid game']);
+  // Even when a player wears number 1.
+  const c: Ctx = { ...ctx, players: [...players, P('B', 'b9', '1', 'Practice Snake')] };
+  assert.deepEqual(splitCalls('Point 1. Seattle lost the point.', c), ['Point 1, Seattle lost the point.']);
+});

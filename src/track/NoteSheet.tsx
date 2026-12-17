@@ -5,12 +5,12 @@ import { MAX_ATTACH_BYTES, attachKind, type GameNote } from './gameNotes';
 type Where = Pick<GameNote, 'matchId' | 'pointId' | 'phase' | 'beat'>;
 
 /** Type or paste a note, or attach a text file or a voice file from another app. It lands at this point and beat. */
-export default function NoteSheet({ where, onSaved, onClose }: { where: Where; onSaved: (n: GameNote) => void; onClose: () => void }) {
+export default function NoteSheet({ where, general, onSaved, onClose }: { where: Where; general?: GameNote['general']; onSaved: (n: GameNote) => void; onClose: () => void }) {
   const [text, setText] = useState('');
   const [msg, setMsg] = useState('');
   const save = async (n: Omit<GameNote, 'id' | keyof Where | 'at'>, audio?: string) => {
     const { addNote } = await import('./gameNotesStore');
-    onSaved(await addNote({ ...where, at: Date.now(), ...n }, audio));
+    onSaved(await addNote({ ...where, at: Date.now(), general, ...n }, audio));
     onClose();
   };
   const attach = async (f: File) => {
@@ -26,8 +26,8 @@ export default function NoteSheet({ where, onSaved, onClose }: { where: Where; o
     await save({ kind: 'clip', mime: f.type || 'audio/mp4', bytes: f.size, text: undefined }, audio);
   };
   return (
-    <Sheet title="Add a note" onClose={onClose}>
-      <p className="muted small">It lands on this point’s timeline, at this moment.</p>
+    <Sheet title={general === 'match' ? 'Notes on the whole game' : general ? 'Notes on this point' : 'Add a note'} onClose={onClose}>
+      <p className="muted small">{general === 'match' ? 'Kept with the game. Write “point 3, …” to fix something in a point.' : general ? 'Kept with this point. Fixes in it are shown to check.' : 'It lands on this point’s timeline, at this moment.'}</p>
       <textarea className="text-input note-text" rows={4} placeholder="Type or paste a note" value={text} onChange={(e) => setText(e.target.value)} />
       <label className="btn file-btn">
         📎 Attach a text or voice file

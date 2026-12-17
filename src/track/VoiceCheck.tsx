@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Sheet } from '../components/Sheet';
 import type { GameNote } from './gameNotes';
-import type { Plan } from './voicePlan';
+import type { PlanRow } from './voicePlan';
 
 export interface Talk {
   note: GameNote;
@@ -16,6 +16,8 @@ export interface Talk {
   error?: string;
   /** The player selected while talking, for a call that names no one. */
   selKey?: string;
+  /** General notes for the whole point or game: plain words are the note, and spoken fixes are offered. */
+  general?: 'point' | 'match';
 }
 
 /**
@@ -34,7 +36,7 @@ export default function VoiceCheck({
 }: {
   talk: Talk;
   sizeMb: number;
-  plan: (lines: string[]) => Plan;
+  plan: (lines: string[]) => { rows: PlanRow[] };
   onGetModel: () => void;
   onAdd: (lines: string[], picked: string[]) => void;
   onKeep: (lines: string[]) => void;
@@ -42,7 +44,8 @@ export default function VoiceCheck({
   pointLabel: string;
 }) {
   const [lines, setLines] = useState<string[]>(talk.lines ?? []);
-  const [off, setOff] = useState<Set<number>>(new Set());
+  // Calls start ticked; changes to saved data start unticked (the person opts in to each fix).
+  const [flip, setFlip] = useState<Set<number>>(new Set());
   const [audio, setAudio] = useState<string | undefined>();
   useEffect(() => setLines(talk.lines ?? []), [talk.lines]);
   useEffect(() => {
@@ -53,13 +56,16 @@ export default function VoiceCheck({
     };
   }, [talk.note.id]);
   const shown = useMemo(() => plan(lines), [plan, lines]);
-  const picked = lines.filter((_, i) => shown.rows[i]?.status === 'add' && !off.has(i));
-  const title = talk.mode === 'retell' ? `Your telling of ${pointLabel}` : `Calls heard · ${pointLabel}`;
+  const isOn = (i: number) => (shown.rows[i]?.status === 'add') !== flip.has(i);
+  const picked = lines.filter((_, i) => (shown.rows[i]?.status === 'add' || shown.rows[i]?.status === 'fix') && isOn(i));
+  const fixes = lines.filter((_, i) => shown.rows[i]?.status === 'fix' && isOn(i)).length;
+  const title = talk.general === 'match' ? 'Notes on the whole game' : talk.mode === 'retell' ? `Notes on ${pointLabel}` : `Calls heard · ${pointLabel}`;
 
   return (
     <Sheet title={title} onClose={onClose}>
       <div className="vc">
         {audio && <audio className="vc-audio" controls src={audio} preload="none" />}
+        {talk.general === 'match' && talk.state === 'heard' && <p className="muted small">Say “point 3, …” to fix something in a point.</p>}
         {talk.state === 'need-model' && (
           <div className="vc-get">
             <p>
@@ -86,16 +92,16 @@ export default function VoiceCheck({
             <ol className="vc-list">
               {lines.map((line, i) => {
                 const r = shown.rows[i];
-                const on = r?.status === 'add' && !off.has(i);
+                const on = isOn(i);
                 return (
                   <li key={i} className={'vc-row ' + (r?.status ?? 'skip')}>
-                    {r?.status === 'add' ? (
+                    {r?.status === 'add' || r?.status === 'fix' ? (
                       <label className="vc-call">
                         <input
                           type="checkbox"
                           checked={on}
                           onChange={() =>
-                            setOff((s) => {
+                            setFlip((s) => {
                               const n = new Set(s);
                               if (n.has(i)) n.delete(i);
                               else n.add(i);
@@ -105,6 +111,11 @@ export default function VoiceCheck({
                         />
                         <span className="vc-label">{r.label}</span>
                       </label>
+                    ) : r?.status === 'note' ? (
+                      <span className="vc-call">
+                        <span className="vc-tick">📝</span>
+                        <span className="vc-label muted">Note</span>
+                      </span>
                     ) : r?.status === 'already' ? (
                       <span className="vc-call">
                         <span className="vc-tick">✓</span>
@@ -128,13 +139,18 @@ export default function VoiceCheck({
                 );
               })}
             </ol>
-            <p className="muted small">Fix any words above and the call updates. Plain text and the recording stay with the point.</p>
+            <p className="muted small">
+              Fix any words above and the call updates. A change to something already saved stays off until you tick it. All the words{talk.note.kind === 'clip' ? ' and the recording' : ''} stay
+              with the {talk.general === 'match' ? 'game' : 'point'}.
+            </p>
           </>
         )}
         <div className="vc-actions">
           {talk.state === 'heard' && picked.length > 0 && (
             <button className="btn primary" onClick={() => onAdd(lines, picked)}>
-              Add {picked.length} {picked.length === 1 ? 'call' : 'calls'}
+              {picked.length - fixes > 0 && `Add ${picked.length - fixes}`}
+              {picked.length - fixes > 0 && fixes > 0 && ' · '}
+              {fixes > 0 && `Change ${fixes}`}
             </button>
           )}
           {talk.state === 'getting' || talk.state === 'listening' ? (
@@ -143,7 +159,7 @@ export default function VoiceCheck({
             </button>
           ) : (
             <button className="btn" onClick={() => onKeep(lines)}>
-              {talk.state === 'heard' && picked.length ? 'Just keep as a note' : talk.state === 'need-model' ? 'Not now' : 'Done'}
+              {talk.state === 'heard' && picked.length ? 'Just keep the words' : talk.state === 'need-model' ? 'Not now' : 'Done'}
             </button>
           )}
         </div>
