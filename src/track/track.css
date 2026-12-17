@@ -12,6 +12,7 @@
 .section-head { margin: 0 0 10px; align-items: flex-start; }
 .section-head p { margin: 4px 0 0; }
 .pill { flex: none; font-size: 12px; font-weight: 800; padding: 4px 8px; border-radius: 10px; white-space: nowrap; }
+.pill.warn { background: #5a4a12; color: #ffd86b; }
 .match-row .layout-open { min-width: 0; }
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
