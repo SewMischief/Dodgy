@@ -60,6 +60,8 @@ interface Props {
 }
 
 const MARGIN = 7; // feet of space around the field
+/** Pixels per foot of the Sightlines shade picture. */
+const SHADE_PX = 6;
 
 const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref) {
   // Steady handlers, so dragging one bunker doesn't redraw all the others.
@@ -529,12 +531,14 @@ const SunShadows = memo(function SunShadows({ bunkers, library, sun }: { bunkers
 }, sameShadowProps);
 
 const SightShadows = memo(function SightShadows({ bunkers, library, viewer }: { bunkers: PlacedBunker[]; library: BunkerType[]; viewer: { x: number; y: number } }) {
-  const FAR = 400;
+  // Far enough to leave the field from any spot on it (the diagonal is ~192 ft). It was 400 ft, which made every
+  // shadow piece twice as long as needed for the canvas to fill (review R6, Dec 17).
+  const FAR = 200;
   // The view comes from a body-wide spot, not a single point (Goldy): shadows are cast from the middle and from four
   // points 1.5 ft out. Ground hidden from all of them is fully dark; ground only some of them can see is lighter.
   const SPREAD = 1.5;
   const eyes = [viewer, { x: viewer.x - SPREAD, y: viewer.y }, { x: viewer.x + SPREAD, y: viewer.y }, { x: viewer.x, y: viewer.y - SPREAD }, { x: viewer.x, y: viewer.y + SPREAD }];
-  const sets = eyes.map((v) => castFrom(v));
+  const sets = useMemo(() => eyes.map((v) => castFrom(v)), [bunkers, library, viewer.x, viewer.y]); // eslint-disable-line react-hooks/exhaustive-deps
   function castFrom(viewer: { x: number; y: number }) {
   const quads: number[][] = [];
   for (const b of bunkers) {
@@ -549,9 +553,15 @@ const SightShadows = memo(function SightShadows({ bunkers, library, viewer }: { 
       if (yi > viewer.y !== yj > viewer.y && viewer.x < ((xj - xi) * (viewer.y - yi)) / (yj - yi) + xi) inside = !inside;
     }
     if (inside) continue;
+    // Which way the outline winds, so each edge knows its outside.
+    let wind = 0;
+    for (let i = 0, j = n - 1; i < n; j = i++) wind += o[j * 2] * o[i * 2 + 1] - o[i * 2] * o[j * 2 + 1];
     for (let i = 0; i < n; i++) {
       const ax = o[i * 2], ay = o[i * 2 + 1];
       const bx = o[((i + 1) % n) * 2], by = o[((i + 1) % n) * 2 + 1];
+      // Edges facing the viewer cast shade that the back edges and the bunker itself already cover: skip them
+      // (half the pieces, same picture; review R6, Dec 17).
+      if (((bx - ax) * (viewer.y - ay) - (by - ay) * (viewer.x - ax)) * wind > 0) continue;
       const da = Math.hypot(ax - viewer.x, ay - viewer.y) || 1;
       const db = Math.hypot(bx - viewer.x, by - viewer.y) || 1;
       const q = [ax, ay, bx, by, bx + ((bx - viewer.x) / db) * FAR, by + ((by - viewer.y) / db) * FAR, ax + ((ax - viewer.x) / da) * FAR, ay + ((ay - viewer.y) / da) * FAR];
@@ -570,27 +580,36 @@ const SightShadows = memo(function SightShadows({ bunkers, library, viewer }: { 
   // brightened; hidden ground is darker, a little less so on the light field.
   const f = look.field2d;
   const light = (parseInt(f.slice(1, 3), 16) * 0.3 + parseInt(f.slice(3, 5), 16) * 0.59 + parseInt(f.slice(5, 7), 16) * 0.11) / 255 > 0.6;
+  // The five shade layers are painted once into a small picture (6 px per foot) and that picture is drawn on the
+  // field, instead of filling hundreds of overlapping shadow pieces at full screen size on every redraw
+  // (review R6, Dec 17: turning Sightlines on took 0.6 to 0.7 s on a 4x slower CPU).
+  const pic = useMemo(() => {
+    const W = FIELD_LENGTH + MARGIN * 2;
+    const H = FIELD_WIDTH + MARGIN * 2;
+    const c = document.createElement('canvas');
+    c.width = Math.round(W * SHADE_PX);
+    c.height = Math.round(H * SHADE_PX);
+    const g = c.getContext('2d');
+    if (!g) return c;
+    g.setTransform(SHADE_PX, 0, 0, SHADE_PX, MARGIN * SHADE_PX, MARGIN * SHADE_PX);
+    // Each layer's share, so where all five overlap the shade adds up to the same darkness as before.
+    g.globalAlpha = 1 - Math.pow(1 - (light ? 0.34 : 0.5), 1 / sets.length);
+    g.fillStyle = '#000000';
+    for (const quads of sets) {
+      g.beginPath();
+      for (const q of quads) {
+        g.moveTo(q[0], q[1]);
+        for (let k = 2; k < 8; k += 2) g.lineTo(q[k], q[k + 1]);
+        g.closePath();
+      }
+      g.fill();
+    }
+    return c;
+  }, [sets, light]);
   return (
     <>
     {!light && <Rect x={0} y={0} width={FIELD_LENGTH} height={FIELD_WIDTH} fill="#ffffff" opacity={0.12} listening={false} />}
-    {sets.map((quads, si) => (
-    <Shape
-      key={si}
-      listening={false}
-      fill="#000000"
-      // Each layer's share, so where all five overlap the shade adds up to the same darkness as before.
-      opacity={1 - Math.pow(1 - (light ? 0.34 : 0.5), 1 / sets.length)}
-      sceneFunc={(ctx, shape) => {
-        ctx.beginPath();
-        for (const q of quads) {
-          ctx.moveTo(q[0], q[1]);
-          for (let k = 2; k < 8; k += 2) ctx.lineTo(q[k], q[k + 1]);
-          ctx.closePath();
-        }
-        ctx.fillShape(shape);
-      }}
-    />
-    ))}
+    <KImage image={pic} x={-MARGIN} y={-MARGIN} width={FIELD_LENGTH + MARGIN * 2} height={FIELD_WIDTH + MARGIN * 2} listening={false} perfectDrawEnabled={false} />
     </>
   );
 }, sameShadowProps);
