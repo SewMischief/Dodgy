@@ -9,7 +9,8 @@ import { newId } from '../lib/store';
  * Teams are matched against the teams already in the tournament.
  */
 
-export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+import { DAYS } from './keys';
+export { DAYS, whenKey } from './keys';
 export const SUNDAY_ROUNDS = ['Round of 16', 'Ocho-finals', 'Quarterfinals', 'Semifinals', 'Third place', 'Final'];
 
 const TIME = /\b(\d{1,2}):(\d{2})\s*([AaPp])\.?\s*[Mm]\b/g;
@@ -208,16 +209,4 @@ export function bracketsFromGames(brackets: Bracket[], games: Game[]): Bracket[]
     }
   }
   return out;
-}
-
-/** Sort key: day of the week, then time. Games without a day go last. */
-export function whenKey(g: Game): number {
-  const d = g.day ? DAYS.findIndex((x) => g.day!.startsWith(x)) : -1;
-  const m = g.time?.match(/(\d{1,2}):(\d{2})\s*([AP])M/i);
-  let min = 0;
-  if (m) {
-    min = (Number(m[1]) % 12) * 60 + Number(m[2]);
-    if (m[3].toUpperCase() === 'P') min += 720;
-  }
-  return (d < 0 ? 9 : d) * 2000 + min;
 }

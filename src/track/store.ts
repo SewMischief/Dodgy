@@ -26,6 +26,10 @@ export interface MatchSummary {
   updatedAt: number;
   sharedAt?: number;
   createdAt: number;
+  /** When Game over was tapped on this copy (unset = still being scouted). */
+  endedAt?: number;
+  /** Summary format; older summaries lack endedAt and are filled in once by listMatches. */
+  v?: number;
 }
 
 
@@ -66,12 +70,21 @@ export function summarize(m: Match): MatchSummary {
     updatedAt: m.updatedAt,
     sharedAt: m.sharedAt,
     createdAt: m.createdAt,
+    endedAt: m.endedAt,
+    v: SUMMARY_V,
   };
 }
 
+const SUMMARY_V = 2;
+
 /** Every real match. Pass `practice` to include practice games. */
 export async function listMatches(practice = false): Promise<MatchSummary[]> {
-  const idx = ((await get(K_MATCH_INDEX)) as MatchSummary[] | undefined) ?? [];
+  let idx = ((await get(K_MATCH_INDEX)) as MatchSummary[] | undefined) ?? [];
+  // Summaries saved before Game over was listed: read those matches once and save fresh summaries.
+  if (idx.some((m) => m.v !== SUMMARY_V)) {
+    idx = await Promise.all(idx.map(async (s) => (s.v === SUMMARY_V ? s : (await loadMatch(s.id).then((m) => m && summarize(m))) ?? { ...s, v: SUMMARY_V })));
+    await set(K_MATCH_INDEX, idx);
+  }
   return idx.filter((m) => practice || m.tournamentId !== PRACTICE_ID).sort((a, b) => b.createdAt - a.createdAt);
 }
 
