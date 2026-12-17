@@ -94,19 +94,19 @@ Off the break · Midwest Open, Cincinnati · 3 v 3 | One step first, then shoot 
 
 ## 24. Shadows: where paint can’t reach (`shadows`, picture X)
 
-Off the break · Midwest Open, Cincinnati · 3 v 3 | Shadows: where paint can’t reach | Our three fire from the start box (left, center, and right) at a 5 ft shooting height. | Solid blue | = dead: none of the 3 can hit it | Lighter blue | = only 1 or 2 of them can | Turf = all 3 can | 19% of their half is dead | 1,580 sq ft. After one 2.5 ft step each: 15%. | Note: These bunkers are not modeled accurately. Everything is approximate. For now. | Within 4 ft of a bunker, target: 3'6" behind tall bunkers, 3'0" under 5'1", 2'6" under 4'2", 2'0" behind snake beams. Farther out: 5 ft. Low arc, 3 g at 290 fps. Real bunker shapes from the app.
+Off the break · Midwest Open, Cincinnati · 3 v 3 | Shadows: where paint can’t reach | Our three fire from the start box (left, center, and right) at a 5 ft shooting height. | Solid blue | = dead: none of the 3 can hit it | Lighter blue | = only 1 or 2 of them can | Turf = all 3 can | 25% of their half is dead | 2,098 sq ft. After one 2.5 ft step each: 21%. | Note: These bunkers are not modeled accurately. Everything is approximate. For now. | One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
 
 ## 25. Shadows in 3D: one side (`shadows-3d`, picture Y)
 
-Off the break · Midwest Open, Cincinnati · 3 v 3 | Shadows in 3D: one side | Our three at the box (left, center, and right), 5 ft shooting height. Same shadows as the slide before, in 3D. | Solid blue | = none of the 3 can hit it | Lighter blue | = only 1 or 2 can | Turf = all 3 can | Within 4 ft of a bunker, target: 3'6" behind tall bunkers, 3'0" under 5'1", 2'6" under 4'2", 2'0" behind snake beams. Farther out: 5 ft. Low arc, 3 g at 290 fps. Real bunker shapes from the app.
+Off the break · Midwest Open, Cincinnati · 3 v 3 | Shadows in 3D: one side | Our three at the box (left, center, and right), 5 ft shooting height. Same shadows as the slide before, in 3D. | Solid blue | = none of the 3 can hit it | Lighter blue | = only 1 or 2 can | Turf = all 3 can | One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
 
 ## 26. What one step buys you (`step-gain`, picture Z)
 
-Off the break · Midwest Open, Cincinnati · 3 v 3 | What one step buys you | Orange = dead from the box, hittable after one step each. Blue = still dead. | Orange | = opened up by the step | Blue | = still dead | About 326 sq ft opens up, mostly thin slivers along shadow edges. One step: left toward the Doritos, center forward, right toward the snake, 2.5 ft each. Within 4 ft of a bunker, target: 3'6" behind tall bunkers, 3'0" under 5'1", 2'6" under 4'2", 2'0" behind snake beams. Farther out: 5 ft. Low arc, 3 g at 290 fps. Real bunker shapes from the app.
+Off the break · Midwest Open, Cincinnati · 3 v 3 | What one step buys you | Orange = dead from the box, hittable after one step each. Blue = still dead. | Orange | = opened up by the step | Blue | = still dead | About 470 sq ft opens up, mostly thin slivers along shadow edges. One step: left toward the Doritos, center forward, right toward the snake, 2.5 ft each. One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
 
 ## 27. Shadows in 3D: three starters, one step (`shadows-step`, picture AA)
 
-Off the break · Midwest Open, Cincinnati · 3 v 3 | Shadows in 3D: three starters, one step | Each of the 3 takes one 2.5 ft step in 0.65 s, then fires. | Solid blue | = none of the 3 can hit it | Lighter blue | = only 1 or 2 can | Turf = all 3 can | Dead on their half drops from 19% to 15%. Within 4 ft of a bunker, target: 3'6" behind tall bunkers, 3'0" under 5'1", 2'6" under 4'2", 2'0" behind snake beams. Farther out: 5 ft. Low arc, 3 g at 290 fps. Real bunker shapes from the app.
+Off the break · Midwest Open, Cincinnati · 3 v 3 | Shadows in 3D: three starters, one step | Each of the 3 takes one 2.5 ft step in 0.65 s, then fires. | Solid blue | = none of the 3 can hit it | Lighter blue | = only 1 or 2 can | Turf = all 3 can | Dead on their half drops from 25% to 21%. One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
 
 ## 28. Who can see whom, in slow motion (`flyover-3v3`, picture AB)
 

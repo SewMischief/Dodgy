@@ -230,45 +230,45 @@ FILM NUMBERS: after the step, shooters at (3, 54), (5.5, 60), and (3, 66) ft. Do
 ## 24. Shadows: where paint can’t reach
 
 Different question: forget timing. Where can paint never reach at all?
-Our three shooters, left, center, and right, fire from the start box. Solid blue is a shadow none of them can hit. The lighter blues, only one or two can. Near a bunker, within 4 feet, the target is a player tucked in: crouched behind tall bunkers, lower behind small ones, 2 feet behind a snake beam. Out in the open, it's a standing player, 5 feet.
-About 19% of their half is dead from the box. One step each takes it to 15%.
+Our three shooters, left, center, and right, fire from the start box. Solid blue is a shadow none of them can hit. The lighter blues, only one or two can. The target is the same everywhere: a crouched player, 3 and a half feet tall.
+About 25% of their half is dead from the box. One step each takes it to 21%.
 Note: These bunkers are not modeled accurately. Everything is approximate. For now.
 
-TEST SETUP: Within 4 ft of a bunker, target: 3'6" behind tall bunkers, 3'0" under 5'1", 2'6" under 4'2", 2'0" behind snake beams. Farther out: 5 ft. Low arc, 3 g at 290 fps. Real bunker shapes from the app.
-EVERYTHING ON THIS SLIDE, WORD FOR WORD: Off the break · Midwest Open, Cincinnati · 3 v 3; Shadows: where paint can’t reach; Our three fire from the start box (left, center, and right) at a 5 ft shooting height.; Solid blue = dead: none of the 3 can hit it; Lighter blue = only 1 or 2 of them can; Turf = all 3 can; 19% of their half is dead; 1,580 sq ft. After one 2.5 ft step each: 15%.; Note: These bunkers are not modeled accurately. Everything is approximate. For now.
+TEST SETUP: One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
+EVERYTHING ON THIS SLIDE, WORD FOR WORD: Off the break · Midwest Open, Cincinnati · 3 v 3; Shadows: where paint can’t reach; Our three fire from the start box (left, center, and right) at a 5 ft shooting height.; Solid blue = dead: none of the 3 can hit it; Lighter blue = only 1 or 2 of them can; Turf = all 3 can; 25% of their half is dead; 2,098 sq ft. After one 2.5 ft step each: 21%.; Note: These bunkers are not modeled accurately. Everything is approximate. For now.
 THE PICTURE OR FILM SHOWS: Top-down view of the NXL Cincinnati layout with our three shooters (left, center, and right) at our start box. On their half, solid blue is dead (none of the three can hit it), lighter blues are spots only one or two can hit, and turf is open to all three.
-FILM NUMBERS: shooters at 3 ft from our back line, 3.5 ft apart (left on the Dorito side); dead on their half 1,580 sq ft (18.9%) from the box, 1,283 sq ft (15.3%) after one 2.5 ft step each (left toward the Doritos, center forward, right toward the snake); the step opens about 326 sq ft. Drag k 0.0072081 per ft (3 g .685, sea level, 70°F).
+FILM NUMBERS: shooters at 3 ft from our back line, 3.5 ft apart (left on the Dorito side); target 3.5 ft (crouched) everywhere; dead on their half 2,098 sq ft (25%) from the box, 1,738 sq ft (21%) after one 2.5 ft step each (left toward the Doritos, center forward, right toward the snake); the step opens about 470 sq ft and closes about 110. Drag k 0.0072081 per ft (3 g .685, sea level, 70°F).
 
 ## 25. Shadows in 3D: one side
 
 Same shadows, now in 3D, with the real bunker shapes from our app.
 Look how far some shadows stretch behind the tall bunkers, and how the Dorito shadows follow the slope: the tip blocks, the slanted sides get shot over.
-About 19% of their half is dead from the box.
+The target is a crouched player, 3 and a half feet, everywhere. About 25% of their half is dead from the box.
 
-TEST SETUP: Within 4 ft of a bunker, target: 3'6" behind tall bunkers, 3'0" under 5'1", 2'6" under 4'2", 2'0" behind snake beams. Farther out: 5 ft. Low arc, 3 g at 290 fps. Real bunker shapes from the app.
+TEST SETUP: One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
 EVERYTHING ON THIS SLIDE, WORD FOR WORD: Off the break · Midwest Open, Cincinnati · 3 v 3; Shadows in 3D: one side; Our three at the box (left, center, and right), 5 ft shooting height. Same shadows as the slide before, in 3D.; Solid blue = none of the 3 can hit it; Lighter blue = only 1 or 2 can; Turf = all 3 can
 THE PICTURE OR FILM SHOWS: The Cincinnati layout in 3D with real bunker shapes, seen from the snake-side corner behind our start box. Our three shooters stand at the box; a see-through blue layer on their half shows where paint can’t reach: solid where none of the three can hit, lighter where only one or two can.
-FILM NUMBERS: dead on their half 1,580 sq ft (18.9%) from the box; shooters at 3 ft from our back line, 56.5, 60, and 63.5 ft across.
+FILM NUMBERS: target 3.5 ft (crouched) everywhere; dead on their half 2,098 sq ft (25%) from the box; shooters at 3 ft from our back line, 56.5, 60, and 63.5 ft across.
 
 ## 26. What one step buys you
 
-Here is exactly what one step each opened: orange. About 326 square feet, mostly thin slivers along shadow edges.
+Here is exactly what one step each opened: orange. About 470 square feet, mostly thin slivers along shadow edges.
 Blue is still dead no matter what. "Know which is which, and you know where to run, and where to shoot."
 
-TEST SETUP: About 326 sq ft opens up, mostly thin slivers along shadow edges. One step: left toward the Doritos, center forward, right toward the snake, 2.5 ft each. Within 4 ft of a bunker, target: 3'6" behind tall bunkers, 3'0" under 5'1", 2'6" under 4'2", 2'0" behind snake beams. Farther out: 5 ft. Low arc, 3 g at 290 fps. Real bunker shapes from the app.
+TEST SETUP: About 470 sq ft opens up, mostly thin slivers along shadow edges. One step: left toward the Doritos, center forward, right toward the snake, 2.5 ft each. One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
 EVERYTHING ON THIS SLIDE, WORD FOR WORD: Off the break · Midwest Open, Cincinnati · 3 v 3; What one step buys you; Orange = dead from the box, hittable after one step each. Blue = still dead.; Orange = opened up by the step; Blue = still dead
 THE PICTURE OR FILM SHOWS: Same 3D view. Orange slivers along shadow edges show ground that is dead from the box but hittable after each of our three takes one step; blue shows ground that stays dead.
-FILM NUMBERS: opens 325.5 sq ft; 28 sq ft that was hittable from the box goes dead after the step; still dead 1,282.5 sq ft.
+FILM NUMBERS: target 3.5 ft (crouched) everywhere; opens about 470 sq ft; about 110 sq ft that was hittable from the box goes dead after the step; still dead 1,738 sq ft.
 
 ## 27. Shadows in 3D: three starters, one step
 
 Now give our three one step each: two and a half feet, in 0.65 seconds, before they fire. Left steps toward the Doritos, center steps forward, right steps toward the snake.
-The dead area on their half drops from 19% to 15%. One step changes the picture.
+The dead area on their half drops from 25% to 21%. One step changes the picture.
 
-TEST SETUP: Dead on their half drops from 19% to 15%. Within 4 ft of a bunker, target: 3'6" behind tall bunkers, 3'0" under 5'1", 2'6" under 4'2", 2'0" behind snake beams. Farther out: 5 ft. Low arc, 3 g at 290 fps. Real bunker shapes from the app.
+TEST SETUP: Dead on their half drops from 25% to 21%. One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
 EVERYTHING ON THIS SLIDE, WORD FOR WORD: Off the break · Midwest Open, Cincinnati · 3 v 3; Shadows in 3D: three starters, one step; Each of the 3 takes one 2.5 ft step in 0.65 s, then fires.; Solid blue = none of the 3 can hit it; Lighter blue = only 1 or 2 can; Turf = all 3 can
 THE PICTURE OR FILM SHOWS: Same 3D view after each of our three takes one 2.5 ft step (left toward the Doritos, center forward, right toward the snake) before firing; the blue shadow layer shrinks a little.
-FILM NUMBERS: dead 1,580 sq ft (18.9%) from the box, 1,282.5 sq ft (15.3%) after the step; stepped shooters at (3, 54), (5.5, 60), and (3, 66) ft.
+FILM NUMBERS: target 3.5 ft (crouched) everywhere; dead 2,098 sq ft (25%) from the box, 1,738 sq ft (21%) after the step; stepped shooters at (3, 54), (5.5, 60), and (3, 66) ft.
 
 ## 28. Who can see whom, in slow motion
 

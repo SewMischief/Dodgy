@@ -166,3 +166,8 @@ Rebuilt independently in this thread from the audit findings Goldy shared, then 
 - lob-wind-10 (slide 15): removed the whole RULE CHECK bubble (mortar line, NXL rule 6.8.5 bubble-level note, and the Bunkerkings CTRL hopper light-bar comparison) and the matching notes paragraphs.
 - lob-wind-3d (slide 14) and lob-wind-10 (slide 15): films redone with a true-scale white outline of a regulation 150 x 120 ft field, shooter at the middle of the back line, dashed line = the 50. Notes say where the lobs land against it (1 mph: only the flat shot, the 75 deg lob at ~117 ft, and the straight-up lob land on it; 10 mph: the 75 deg lob spreads 32 to 202 ft out and 82 ft either side, straight up lands up to 78 ft behind the back line or 84 ft to the side).
 - Deck version 1797495208-d5cb, 76 slides.
+
+## C67 (Dec 17, 2026): one shadow target height, crouched 3'6" (Goldy)
+- shadows, shadows-3d, shadows-step, step-gain: the adjusted target heights (3'6" behind tall bunkers, 3'0" under 5'1", 2'6" under 4'2", 2'0" behind snake beams, 5 ft farther out) are gone. One target everywhere: a crouched player, 3'6". Real layout, app bunker meshes, model3 (k 0.0072081), 3 g at 290 fps, 5 ft shooting height, low arc.
+- New pictures from the sightline thread (sightlines-3man/one-height/full/). Dead on their half: 2,098 sq ft (25%) from the box (was 1,580, 19%); 1,738 sq ft (21%) after one 2.5 ft step each (was 15%); the step opens about 470 sq ft (was about 326) and closes about 110.
+- Disclaimer on shadows unchanged. Deck version 1797499100-ea65.
