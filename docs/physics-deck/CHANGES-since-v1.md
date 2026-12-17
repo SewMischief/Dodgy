@@ -158,3 +158,6 @@ Rebuilt independently in this thread from the audit findings Goldy shared, then 
 - bad-final: "Same gun. Same aim. One misses the target." (was "A different sport."), notes to match.
 - flyover-3v3: "We can now see potential blind spots before playing a point." + "We will eventually be able to plot any scenario we want."
 - Deck version 1797493286-2ca3, 76 slides. Teleprompter file, PDF, and Library branch redone.
+
+## C65 (Dec 17, 2026): shadows disclaimer (Goldy)
+- shadows (slide 24): small italic line under the numbers and in the notes: "Note: These bunkers are not modeled accurately. Everything is approximate. For now." Deck version 1797493835-5343.

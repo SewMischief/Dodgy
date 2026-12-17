@@ -1,7 +1,7 @@
 # What changed since v1 (copy-ready, v5.8, Dec 17, 2026)
 
 ```
-Paintball physics review package v5.8 (76 slides). Full log: CHANGES-since-v1.md (C1-C64).
+Paintball physics review package v5.8 (76 slides). Full log: CHANGES-since-v1.md (C1-C65).
 v2 C1-C7: bad-day/perfect-day ending, structure A-H, talking notes.
 v3 C8-C16: model3 (Cd fit to chrono, dry air), three reference balls (green/white/red), audit F1-F30 fixes.
 v4 C17-C20: high lobs, lead the runner, chrono swing, weather, balls in the air; J volume 235 cu ft.
@@ -50,3 +50,4 @@ v5.8:
 - C62 Review fixes R1-R9 (R1 later reversed in C64); snake 3D slides "1 of 3" to "3 of 3"; notes fixed on drop-throw (115 fps ~ 130 ft), snake-beam (10-50 ft film), balls-air, wind-live, lob-wind-10, no-lob, wind, and speed; order: no-lob after arcs-live, discoveries and fun slides before paint, paint/bore size before "how big of a deal is paint?", so the deck ends on "Same gun. Same aim. A different sport."
 - C63 (sightline thread) Slides 22-27 redone for 3 v 3 at Cincinnati: stand-and-shoot and one-step dead zones (about 12 ft, then 14 ft), 3D shadows, what one step buys (~326 sq ft), and "Shadows in 3D: three starters, one step".
 - C64 Lying down is 18 in everywhere (Goldy reversed R1): target-height slide back to 18 in, snake film redone (4.8/8.3/11.1/13.1/14.1 ft at 10-50 ft), snake 3D pictures redone (6 in over the player, 98 sq ft gray, 235 cu ft unchanged). Closing line "Same gun. Same aim. One misses the target." Flyover: "potential blind spots" and "We will eventually be able to plot any scenario we want."
+- C65 Shadows slide: "Note: These bunkers are not modeled accurately. Everything is approximate. For now."

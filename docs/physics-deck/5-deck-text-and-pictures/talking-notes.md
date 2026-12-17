@@ -232,9 +232,10 @@ FILM NUMBERS: after the step, shooters at (3, 54), (5.5, 60), and (3, 66) ft. Do
 Different question: forget timing. Where can paint never reach at all?
 Our three shooters, left, center, and right, fire from the start box. Solid blue is a shadow none of them can hit. The lighter blues, only one or two can. Near a bunker, within 4 feet, the target is a player tucked in: crouched behind tall bunkers, lower behind small ones, 2 feet behind a snake beam. Out in the open, it's a standing player, 5 feet.
 About 19% of their half is dead from the box. One step each takes it to 15%.
+Note: These bunkers are not modeled accurately. Everything is approximate. For now.
 
 TEST SETUP: Within 4 ft of a bunker, target: 3'6" behind tall bunkers, 3'0" under 5'1", 2'6" under 4'2", 2'0" behind snake beams. Farther out: 5 ft. Low arc, 3 g at 290 fps. Real bunker shapes from the app.
-EVERYTHING ON THIS SLIDE, WORD FOR WORD: Off the break · Midwest Open, Cincinnati · 3 v 3; Shadows: where paint can’t reach; Our three fire from the start box (left, center, and right) at a 5 ft shooting height.; Solid blue = dead: none of the 3 can hit it; Lighter blue = only 1 or 2 of them can; Turf = all 3 can; 19% of their half is dead; 1,580 sq ft. After one 2.5 ft step each: 15%.
+EVERYTHING ON THIS SLIDE, WORD FOR WORD: Off the break · Midwest Open, Cincinnati · 3 v 3; Shadows: where paint can’t reach; Our three fire from the start box (left, center, and right) at a 5 ft shooting height.; Solid blue = dead: none of the 3 can hit it; Lighter blue = only 1 or 2 of them can; Turf = all 3 can; 19% of their half is dead; 1,580 sq ft. After one 2.5 ft step each: 15%.; Note: These bunkers are not modeled accurately. Everything is approximate. For now.
 THE PICTURE OR FILM SHOWS: Top-down view of the NXL Cincinnati layout with our three shooters (left, center, and right) at our start box. On their half, solid blue is dead (none of the three can hit it), lighter blues are spots only one or two can hit, and turf is open to all three.
 FILM NUMBERS: shooters at 3 ft from our back line, 3.5 ft apart (left on the Dorito side); dead on their half 1,580 sq ft (18.9%) from the box, 1,283 sq ft (15.3%) after one 2.5 ft step each (left toward the Doritos, center forward, right toward the snake); the step opens about 326 sq ft. Drag k 0.0072081 per ft (3 g .685, sea level, 70°F).
 
