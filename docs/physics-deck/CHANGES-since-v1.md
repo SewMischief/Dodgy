@@ -113,3 +113,9 @@ Rebuilt independently in this thread from the audit findings Goldy shared, then 
 ## C57 (Dec 17, 2026): note fixes F37-F44 (Goldy: "do it your way, skip F45")
 - F37 tilt title "A quarter degree is 8 inches at 150 ft". F38 no-lob "15° is the steepest on this slide"; methods "aimed shots up to 15°, lobs to 90°". F39 paint-cause green 0.5 g row "(4 g, over the legal max)". F40 cover "a mild, calm day" (0.90 s; perfect day is 0.80 s). F41 high-lob table 89.3°. F42 atmo-drag ".718 ... not legal, for scale". F43 fun-limit "Aimed shots landed up to 0.09 inch off". F44 flight-time and flight-time-2 foot "Legs rounded, total 0.934 s". F45 skipped.
 - Deck version 1797487423-b2d1, 74 slides. PDF: physics-deck/pdf/paintball-physics-deck-v5.8-rough-draft.pdf.
+
+## C58 (Dec 17, 2026): 10 mph cones and a level shot
+- New slide "lob-wind-10" after lob-wind-3d: same 3D lobs and 1 mph cones, plus 10 mph cones in green (model3 drag, 24 directions). 10 mph landing patches: 0° 10x7 ft, 15° 71x53, 30° 113x93, 45° 143x125, 60° 162x149, 75° 170x164, 89.3° 168x168 (78 ft behind to 90 ft in front). Film source physics-deck/source/films/cone10/.
+- Rule card on it (Goldy's wording, then "Checked: NXL rule 6.8.5 bans any equipment the rules don't expressly allow, unless the Ultimate Referee says yes. So the level needs a ref's OK. Reading the wind yourself is fine.").
+- no-lob: blue 0° (level) line: down to 3.5 ft target height at 73 ft, falling at 3°, ground at 117 ft.
+- Deck 75 slides, version 1797488108-315c. PDF rebuilt (75 pages).

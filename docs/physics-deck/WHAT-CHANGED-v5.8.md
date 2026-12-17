@@ -1,7 +1,7 @@
 # What changed since v1 (copy-ready, v5.8, Dec 17, 2026)
 
 ```
-Paintball physics review package v5.8 (74 slides). Full log: CHANGES-since-v1.md (C1-C57).
+Paintball physics review package v5.8 (75 slides). Full log: CHANGES-since-v1.md (C1-C58).
 v2 C1-C7: bad-day/perfect-day ending, structure A-H, talking notes.
 v3 C8-C16: model3 (Cd fit to chrono, dry air), three reference balls (green/white/red), audit F1-F30 fixes.
 v4 C17-C20: high lobs, lead the runner, chrono swing, weather, balls in the air; J volume 235 cu ft.
@@ -42,4 +42,5 @@ v5.7:
 - C56 First and last slide: massive Dodgy face stamped ROUGH DRAFT and NOT FOR PUBLIC RELEASE (replaces the logo end slide).
 v5.8:
 - C57 Wording fixes F37-F44: tilt title 8 inches per quarter degree at 150 ft; 15 deg = steepest on the no-lob slide, aimed shots up to 15 deg and lobs to 90 deg; green +0.5 g row = 4 g, over the legal max; cover = a mild, calm day; lob table 89.3 deg; .718 paint not legal, for scale; aimed shots landed up to 0.09 inch off; legs rounded, total 0.934 s.
+- C58 New slide: 10 mph cones in green next to the 1 mph ones (0° 10x7 ft ... straight up 168x168 ft), with an NXL 6.8.5 rule check on bubble levels. Flat-shot slide adds a blue level (0°) line: target height at 73 ft, ground at 117 ft.
 ```
