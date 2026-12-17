@@ -148,7 +148,7 @@ export default function RostersScreen({ onBack, onTeamPage }: { onBack: () => vo
       {!tour ? (
         <div className="empty">
           <p>No tournaments yet.</p>
-          <p className="muted">Make one for each event, then add the teams from pbleagues.com. Track uses these rosters during the tournament.</p>
+          <p className="muted">Make one for each event, then add the teams from pbleagues.com. Scout uses these rosters during the tournament.</p>
           <button className="btn primary big" onClick={() => setCreating(true)}>+ Tournament</button>
         </div>
       ) : (

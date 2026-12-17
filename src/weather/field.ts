@@ -12,8 +12,6 @@ const wrap = (d: number) => ((d % 360) + 360) % 360;
 
 /** A compass bearing turned into the field's own direction. */
 export const bearingToAz = (bearing: number, north: number) => wrap(north - bearing);
-/** The field direction turned into a compass bearing. */
-export const azToBearing = (az: number, north: number) => wrap(north - az);
 
 /** The iPad compass, held with its top edge pointing down the field (left base toward the far base, +x). */
 export const northFromHeading = (heading: number) => wrap(90 + heading);

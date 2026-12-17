@@ -33,7 +33,7 @@ async function readyChecks(): Promise<Check[]> {
   return [
     { name: 'Data kept safe', ok: !!persisted, note: persisted ? 'This device won’t clear Dodgy’s data to save space.' : 'Add Dodgy to the Home Screen and open it from there; the device may clear data otherwise.' },
     { name: 'Works with no signal', ok: offline, note: offline ? 'Dodgy is stored for offline use.' : 'Open Dodgy once with signal, then reopen it.' },
-    { name: 'Microphone allowed', ok: mic, note: mic === null ? 'This browser can’t say until the mic is first used. Try voice entry once in Track.' : mic ? 'Voice entry can listen.' : 'Allow the microphone for Dodgy in Settings.' },
+    { name: 'Microphone allowed', ok: mic, note: mic === null ? 'This browser can’t say until the mic is first used. Try voice entry once in Scout.' : mic ? 'Voice entry can listen.' : 'Allow the microphone for Dodgy in Settings.' },
     { name: 'Starting data in place', ok: !!s?.seeded?.includes('events-v1'), note: s?.seeded?.includes('events-v1') ? 'Events and the Library are set up.' : 'Reopen Dodgy so it can finish setting up.' },
   ];
 }

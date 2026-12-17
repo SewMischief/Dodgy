@@ -74,12 +74,12 @@ export default function ReviewHome({ onReplay, onSettle, onStats }: { onReplay: 
         )}
       </header>
       {!tours ? null : !tour ? (
-        <p className="muted pad">No tracked games yet. Track a game in Live and it shows up here.</p>
+        <p className="muted pad">No tracked games yet. Track a game in Scout and it shows up here.</p>
       ) : (
         <div className="pad">
           <div className="row gap wrap rv-head">
             <h2 className="spacer">{tour.name}</h2>
-            {rows && rows.length > 0 && <span className="event-chip">Our record {record(rows)}</span>}
+            {rows?.some((r) => r.ours) && <span className="event-chip">Our record {record(rows)}</span>}
             <button className="btn" onClick={() => onStats(tour.id)}>📊 Stats</button>
           </div>
           {settle > 0 && (
@@ -92,12 +92,15 @@ export default function ReviewHome({ onReplay, onSettle, onStats }: { onReplay: 
             {rows?.map((r) => (
               <li key={r.key}>
                 <button onClick={() => onReplay(r.matchId)}>
-                  <span className={'rv-result ' + r.result}>{r.result === 'win' ? 'W' : r.result === 'loss' ? 'L' : 'T'} {r.us}–{r.them}</span>
-                  <b>vs {r.opponent}</b>
+                  {r.ours ? (
+                    <span className={'rv-result ' + r.result}>{r.result === 'win' ? 'W' : r.result === 'loss' ? 'L' : 'T'} {r.us}–{r.them}</span>
+                  ) : (
+                    <span className="rv-result">{r.us}–{r.them}</span>
+                  )}
+                  <b>{r.ours ? `vs ${r.opponent}` : `${r.opponent} v ${r.other}`}</b>
                   <span className="muted small">
                     {[`${r.points} points`, r.copies > 1 && `${r.copies} staff copies`, r.notes > 0 && `📝 ${r.notes}`, r.toSettle > 0 && `${r.toSettle} to settle`].filter(Boolean).join(' · ')}
                   </span>
-                  <span className="saved-badge">✓ Saved on this device</span>
                   <span aria-hidden>›</span>
                 </button>
               </li>

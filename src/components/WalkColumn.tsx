@@ -67,7 +67,8 @@ export const WALK_ICON = {
   options: svg(<><path d="M4 6h16M4 12h16M4 18h16" /><circle cx="9" cy="6" r="2" fill="currentColor" /><circle cx="15" cy="12" r="2" fill="currentColor" /><circle cx="8" cy="18" r="2" fill="currentColor" /></>),
 };
 
-/** Phones start with the card folded into a chip, so it doesn't cover the field. */
+/** Phones start with the card folded into a chip, so it doesn't cover the field. The 2D card starts folded on
+ * every device: open on an iPad it covered the left bunkers and the zoom buttons (review R2, Dec 16). */
 const startOpen = () => typeof document === 'undefined' || !document.documentElement.classList.contains('phone');
 
 /**
@@ -96,10 +97,10 @@ export default function WalkColumn({ sections, className, where }: { sections: W
   );
   return (
     <FloatCard
-      id={'walk-' + where}
+      id={'walk-' + where + (where === '2d' ? '-v2' : '')}
       title="Options"
       chip={chip}
-      start={{ open: where === 'play' ? false : startOpen(), fx: where === 'play' ? 1 : 0, fy: 0 }}
+      start={{ open: where === '3d' && startOpen(), fx: where === 'play' ? 1 : 0, fy: 0 }}
       zoneClass={where === '2d' ? 'z-field' : 'z-3d'}
     >
       <nav className={'walk-col' + (className ? ' ' + className : '')} aria-label="Field walk options">

@@ -17,3 +17,15 @@ test('games read from our side, newest first, with notes and things to settle', 
   ]);
   assert.equal(record(rows), '1–1');
 });
+
+test('other teams\' games are never our wins or losses', () => {
+  // The bug (Dec 16 review): scouted games between two other teams showed as our wins ("Our record 8–0").
+  const rows = gameRows([comb(match('s1', 'c', 'x', 'AAA', 1)), comb(match('s2', 'x', 'c', 'AB', 2)), comb(match('m', 'c', 'u', 'AB', 3))], tour, new Map());
+  assert.deepEqual(rows.map((r) => [r.ours, r.opponent, r.other, r.us, r.them]), [
+    [true, 'Jungle Cats', '', 1, 1],
+    [false, 'Xtreme', 'Jungle Cats', 1, 1],
+    [false, 'Jungle Cats', 'Xtreme', 3, 0],
+  ]);
+  assert.equal(record(rows), '0–0');
+  assert.equal(record(rows.filter((r) => !r.ours)), '0–0');
+});

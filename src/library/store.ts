@@ -1,5 +1,5 @@
 // Library storage on the iPad (IndexedDB), and keeping open events' rosters in step with it.
-import { del, get, set } from 'idb-keyval';
+import { get, set } from 'idb-keyval';
 import { norm } from '../lib/names';
 import type { Tournament } from '../track/types';
 import { loadAllEvents, saveEvent } from '../events/store';
@@ -84,7 +84,4 @@ export async function loadTemplates(): Promise<EventTemplate[]> {
 }
 export async function saveTemplates(t: EventTemplate[]): Promise<void> {
   await set(K_TEMPLATES, t);
-}
-export async function resetTemplates(): Promise<void> {
-  await del(K_TEMPLATES);
 }

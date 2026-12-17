@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { startTeam } from './startTeam';
 import PageTools from '../components/PageTools';
 import type Konva from 'konva';
 import type { BunkerType, Layout } from '../lib/types';
@@ -98,8 +99,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
         setMatchKey(sm.key);
       } else if (t[0]) setTourId(t[0].id);
       const tour = t.find((x) => x.id === (sm?.tournamentId ?? t[0]?.id));
-      const ours = tour?.teams.find((x) => x.ours);
-      if (ours) setTeamId(ours.id);
+      setTeamId(startTeam(tour, ms, sm));
     });
   }, []);
 

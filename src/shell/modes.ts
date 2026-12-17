@@ -80,7 +80,7 @@ export function modeTabs(mode: Mode, live: { id: string; tournamentId?: string; 
   if (mode === 'live')
     return [
       ...(live ? [{ key: 'now', label: 'Now', screen: { name: 'home' } } as ModeTab] : []),
-      { key: 'track', label: 'Track', screen: { name: 'track', start: tour ? { name: 'tour', id: tour } : { name: 'home' }, title: 'Track' } },
+      { key: 'track', label: 'Scout', screen: { name: 'track', start: tour ? { name: 'tour', id: tour } : { name: 'home' }, title: 'Scout' } },
     ];
   return [
     { key: 'games', label: 'Games', screen: { name: 'review' } },

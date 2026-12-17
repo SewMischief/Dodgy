@@ -105,7 +105,7 @@ export default function EventScreen({ eventId, onLayout, onTrack, onStats, onRos
           onRosters();
         })}>Teams ›</button>
         <button className="tab" onClick={withTour((id) => onStats(id, 'schedule'))}>Schedule ›</button>
-        <button className="tab" onClick={withTour((id) => onTrack(id))}>Track ›</button>
+        <button className="tab" onClick={withTour((id) => onTrack(id))}>Scout ›</button>
         <button className="tab" onClick={withTour((id) => onStats(id))}>Stats ›</button>
         <button className={'tab' + (tab === 'notes' ? ' on' : '')} onClick={() => setTab('notes')}>Notes</button>
         <button className={'tab' + (tab === 'shortcuts' ? ' on' : '')} onClick={() => setTab('shortcuts')}>⚡ Shortcuts</button>

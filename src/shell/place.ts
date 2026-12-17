@@ -17,14 +17,14 @@ export function loadPlace(local: Store): Screen | null {
     if (old) {
       local.removeItem(OLD_TRACK_KEY);
       const start = upgradeScreen<NonNullable<Extract<Screen, { name: 'track' }>['start']>>(old);
-      const place: Screen = { name: 'track', start, title: 'Track' };
+      const place: Screen = { name: 'track', start, title: 'Scout' };
       local.setItem(PLACE_KEY, JSON.stringify(place));
       return place;
     }
     const s = local.getItem(PLACE_KEY);
     const place = s ? upgradeScreen<Screen & { title?: string }>(s) : null;
-    // Scout was renamed Track (Dec 11).
-    if (place?.name === 'track' && place.title === 'Scout') place.title = 'Track';
+    // Tracking was called Track from Dec 11 and is Scout again everywhere (Goldy, Dec 16).
+    if (place?.name === 'track' && place.title === 'Track') place.title = 'Scout';
     return place && fieldsPlace(place);
   } catch {
     return null;
