@@ -1,7 +1,7 @@
 # What changed since v1 (copy-ready, v5.8, Dec 17, 2026)
 
 ```
-Paintball physics review package v5.8 (76 slides). Full log: CHANGES-since-v1.md (C1-C66).
+Paintball physics review package v5.8 (76 slides). Full log: CHANGES-since-v1.md (C1-C67).
 v2 C1-C7: bad-day/perfect-day ending, structure A-H, talking notes.
 v3 C8-C16: model3 (Cd fit to chrono, dry air), three reference balls (green/white/red), audit F1-F30 fixes.
 v4 C17-C20: high lobs, lead the runner, chrono swing, weather, balls in the air; J volume 235 cu ft.
@@ -52,3 +52,4 @@ v5.8:
 - C64 Lying down is 18 in everywhere (Goldy reversed R1): target-height slide back to 18 in, snake film redone (4.8/8.3/11.1/13.1/14.1 ft at 10-50 ft), snake 3D pictures redone (6 in over the player, 98 sq ft gray, 235 cu ft unchanged). Closing line "Same gun. Same aim. One misses the target." Flyover: "potential blind spots" and "We will eventually be able to plot any scenario we want."
 - C65 Shadows slide: "Note: These bunkers are not modeled accurately. Everything is approximate. For now."
 - C66 10 mph lob slide: the whole RULE CHECK bubble (mortar line, NXL 6.8.5 bubble-level note, and CTRL hopper light-bar comparison) removed, with its notes. Both lob wind cone films (slides 14 and 15) now show a true-scale regulation 150 x 120 ft field outline, shooter at the middle of the back line, dashed 50.
+- C67 Shadow slides (24 to 27): one target height everywhere, a crouched player 3'6" (no adjusted heights). Dead on their half 25% from the box (2,098 sq ft), 21% after one step; the step opens about 470 sq ft.
