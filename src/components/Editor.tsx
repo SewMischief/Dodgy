@@ -666,14 +666,14 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             {layout.name}
           </button>
           {inWalk && !review && (
-            <button className={'btn notes-chip' + (openNotes ? ' has' : '')} onClick={() => setMenu('notes')}>📝 Notes {openNotes > 0 && <b>{openNotes}</b>}</button>
+            <button className={'btn notes-chip' + (openNotes ? ' has' : '')} onClick={() => setMenu('notes')} aria-label="Notes">📝<span className="lbl"> Notes</span> {openNotes > 0 && <b>{openNotes}</b>}</button>
           )}
         </div>
         <div className="row gap-s top-actions">
           {!review && (
             <>
               <button className="btn undo-big" onClick={undo} disabled={past.length === 0} aria-label="Undo">
-                <span className="undo-arrow">↶</span> Undo
+                <span className="undo-arrow">↶</span><span className="lbl"> Undo</span>
               </button>
               <button className="btn icon" onClick={redo} disabled={future.length === 0} aria-label="Redo">↷</button>
             </>
@@ -685,8 +685,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             </>
           ) : inWalk ? (
             <>
-              <button className="btn" onClick={() => goSection(false)}>{!sandbox && fieldLocked(layout) ? '🔒 Unlock to fix' : '✎ Edit layout'}</button>
-              <button className="btn" onClick={() => { setSelected(null); setMode('edit'); setNaming(false); onReview?.(true); }}>👁 Review</button>
+              <button className="btn lock-btn" onClick={() => goSection(false)} aria-label={!sandbox && fieldLocked(layout) ? 'Unlock to fix' : 'Edit layout'}>
+                {!sandbox && fieldLocked(layout) ? '🔒' : '✎'}<span className="lbl">{!sandbox && fieldLocked(layout) ? ' Unlock to fix' : ' Edit layout'}</span>
+              </button>
+              <button className="btn" onClick={() => { setSelected(null); setMode('edit'); setNaming(false); onReview?.(true); }} aria-label="Review">👁<span className="lbl"> Review</span></button>
             </>
           ) : (
             <>

@@ -656,8 +656,19 @@ html .stick-knob::after { content: none !important; }
 .note-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .note-row .note-text { flex: 1; }
 .note-row.done .note-text { text-decoration: line-through; opacity: .6; }
-/* Plan and Review keep the same header height, so the field stays exactly where it was when switching. */
+/* Plan and Review keep the same header height, so the field stays exactly where it was when switching.
+   Wide screens fit the title and the actions on one line (review R2, Dec 17); narrower ones use two. */
 .editor .walk-top .top-actions { flex-basis: 100%; min-height: 64px; align-items: center; }
+@media (min-width: 1100px) {
+  .editor .walk-top { min-height: 80px; flex-wrap: nowrap; }
+  .editor .walk-top .top-actions { flex-basis: auto; min-height: 0; flex-wrap: nowrap; }
+  .editor .walk-top .title-wrap { min-width: 0; flex: 1 1 auto; flex-wrap: nowrap; }
+  .editor .walk-top .btn.undo-big { min-width: 0; min-height: 52px; }
+}
+/* Up to a 12.9-inch iPad's width, Notes and Unlock show their icons only, so the layout name keeps its room. */
+@media (min-width: 1100px) and (max-width: 1300px) {
+  .editor .walk-top .notes-chip .lbl, .editor .walk-top .lock-btn .lbl { display: none; }
+}
 .v3-layers.review { width: max-content; }
 .v3-layers.review .v3-show { display: grid; gap: 6px; }
 .v3-layers.review .btn { justify-content: flex-start; }
@@ -1220,8 +1231,14 @@ html.phone .editor .topbar .btn { min-height: 42px; padding: 0 11px; font-size: 
 html.phone .editor .topbar .btn.icon { width: 42px; padding: 0; }
 html.phone .editor .topbar .btn.undo-big { min-height: 42px; min-width: 0; font-size: 16px; }
 html.phone .editor .walk-top .top-actions { min-height: 0; }
+/* Phones: icons only on Plan's buttons, so the header is two rows upright (was four) and one sideways (review R2, Dec 17). */
+html.phone .editor .walk-top .lbl { display: none; }
+html.phone .editor .walk-top .title-wrap { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; }
+html.phone .editor .walk-top .title-btn { font-size: 16px; padding: 0 2px; }
+html.phone .editor .walk-top .top-actions { flex-wrap: nowrap; gap: 6px; }
 @media (orientation: landscape) {
-  /* Sideways there's little height: the header's actions share the title's line when they fit. */
+  /* Sideways there's little height: the header's actions share the title's line. */
+  html.phone .editor .walk-top { flex-wrap: nowrap; }
   html.phone .editor .walk-top .top-actions { flex-basis: auto; }
 }
 /* The Sandbox group in the Build list is a list like the others (the Sandbox screen's own .sandbox rule was laying it out sideways). */
