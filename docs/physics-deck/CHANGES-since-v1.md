@@ -119,3 +119,7 @@ Rebuilt independently in this thread from the audit findings Goldy shared, then 
 - Rule card on it (Goldy's wording, then "Checked: NXL rule 6.8.5 bans any equipment the rules don't expressly allow, unless the Ultimate Referee says yes. So the level needs a ref's OK. Reading the wind yourself is fine.").
 - no-lob: blue 0° (level) line: down to 3.5 ft target height at 73 ft, falling at 3°, ground at 117 ft.
 - Deck 75 slides, version 1797488108-315c. PDF rebuilt (75 pages).
+
+## C59 (Dec 17, 2026)
+- lob-wind-10 rule card adds: the Bunkerkings CTRL hopper's light bar is worse than a bubble level (bubble level = mechanical, fixed; CTRL light bar senses the barrel angle = active aiming aid; Bunkerkings calls it a training tool, not for use while playing). Gyro not confirmed: Bunkerkings' page says the light bar "senses the precise angle" but names no sensor.
+- launch (slide 3): "3 g, ours" -> "3 g, average".

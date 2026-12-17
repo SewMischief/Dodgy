@@ -10,7 +10,7 @@ Rough draft | Not for public release
 
 ## 3. The ball and the barrel (`launch`, picture C)
 
-Launch | The ball and the barrel | All our math uses a standard 14-inch PE barrel. | 0.685 inch (17.4 mm) across, shown big | 290 fps | About 198 mph as it leaves the barrel at a 5 ft shooting height. (200 mph is 293.3 fps.) | 3 grams | 2.5 g | 3 g, ours | 3.5 g, legal max | Paint runs 2.5 to 3.5 g (the legal max) by brand and batch. Heavier paint keeps its speed better. | 8.6 | → | 1.0 ft·lb | At the barrel, 11.7 joules: about a baseball dropped from 27 ft. At 150 ft off the break, 1.4 joules: a baseball dropped from 3 ft. A 90 mph fastball carries about 117 joules.
+Launch | The ball and the barrel | All our math uses a standard 14-inch PE barrel. | 0.685 inch (17.4 mm) across, shown big | 290 fps | About 198 mph as it leaves the barrel at a 5 ft shooting height. (200 mph is 293.3 fps.) | 3 grams | 2.5 g | 3 g, average | 3.5 g, legal max | Paint runs 2.5 to 3.5 g (the legal max) by brand and batch. Heavier paint keeps its speed better. | 8.6 | → | 1.0 ft·lb | At the barrel, 11.7 joules: about a baseball dropped from 27 ft. At 150 ft off the break, 1.4 joules: a baseball dropped from 3 ft. A 90 mph fastball carries about 117 joules.
 
 ## 4. 0 to 290 fps in 8 milliseconds (`barrel`, picture D)
 
@@ -54,7 +54,7 @@ Gravity · Wind · 3D | Add a 1 mph breeze, from any direction | True scale, rea
 
 ## 14. Now make it 10 mph (`lob-wind-10`, picture N)
 
-Gravity · Wind · 3D | Now make it 10 mph | RULE CHECK | There is no rule against knowing the wind, installing a bubble level onto your marker, and creating the first .68 cal mortar in NXL history. Maybe. | Checked: NXL rule 6.8.5 bans any equipment the rules don't expressly allow, unless the Ultimate Referee says yes. So the level needs a ref's OK. Reading the wind yourself is fine. | True scale, real time. Same lobs as the slide before (3 g at 290 fps, 5 ft shooting height). Each tilt is flown 24 times at 1 mph (orange) and 24 times at 10 mph (green), with the wind from every 15°; each cone is the space those balls fill.
+Gravity · Wind · 3D | Now make it 10 mph | RULE CHECK | There is no rule against knowing the wind, installing a bubble level onto your marker, and creating the first .68 cal mortar in NXL history. Maybe. | Checked: NXL rule 6.8.5 bans equipment the rules don't expressly allow unless the Ultimate Referee says yes, so the level needs a ref's OK. Reading the wind yourself is fine. | The Bunkerkings CTRL hopper's light bar is worse: a 3D bubble level is mechanical and fixed, while the CTRL's light bar senses the barrel angle, an active aiming aid (its maker calls it a training tool). | True scale, real time. Same lobs as the slide before (3 g at 290 fps, 5 ft shooting height). Each tilt is flown 24 times at 1 mph (orange) and 24 times at 10 mph (green), with the wind from every 15°; each cone is the space those balls fill.
 
 ## 15. Why a flat shot can’t drop behind a bunker (`no-lob`, picture O)
 

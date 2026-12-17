@@ -87,6 +87,7 @@ The longer the ball hangs, the more the air gets to move it. Lobs don't just com
 Same picture, same lobs. Now turn the breeze up to 10 miles an hour, still from any direction. The green cones are the 10 mile an hour ones.
 Ten times the wind, about ten times the patch. The flat shot's one foot patch grows to 10 by 7. The 30 degree lob lands anywhere in 113 by 93 feet. Straight up, 168 by 168: from 78 feet behind you to 90 feet in front.
 So could you read the wind, bolt a bubble level to your marker, and lob paint like a mortar? NXL rule 6.8.5 says any equipment the rules don't expressly allow is banned unless the Ultimate Referee OKs it. So the level needs a ref's yes. Reading the wind with your own eyes is fine.
+And the Bunkerkings CTRL hopper's light bar is worse than a bubble level. A 3D bubble level is a mechanical, fixed device. The CTRL's light bar senses the angle from the back center to the corner: an active aiming aid. Bunkerkings calls it a training tool, not something to use while playing.
 
 ## 15. Why a flat shot can’t drop behind a bunker
 
