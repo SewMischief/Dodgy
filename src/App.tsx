@@ -85,7 +85,7 @@ export default function App() {
         const to = { ...DEFAULT_SHORTCUTS, ...live.shortcuts }.openTo;
         const main = live.layoutIds[0];
         if (to === 'event') setScreen({ name: 'event', id: live.id });
-        else if (to === 'track-next') setScreen({ name: 'track', start: live.tournamentId ? { name: 'tour', id: live.tournamentId } : { name: 'home' }, title: 'Track' });
+        else if (to === 'track-next') setScreen({ name: 'track', start: live.tournamentId ? { name: 'tour', id: live.tournamentId } : { name: 'home' }, title: 'Scout' });
         else if (to === 'walk3d' && main) setScreen({ name: 'editor', id: main, walk: true, review: true, live: true });
         else if (to === 'schedule') setScreen({ name: 'track', start: { name: 'stats', tab: 'schedule', tourId: live.tournamentId }, title: 'Stats' });
       }
@@ -203,7 +203,7 @@ export default function App() {
     else if (s === 'play') setScreen({ name: 'track', start: { name: 'home' }, title: 'Play' });
     else if (s === 'library') setScreen({ name: 'libhome' });
     else if (s === 'archive') setScreen({ name: 'archive' });
-    else if (s === 'scout') setScreen({ name: 'track', start: { name: 'home' }, title: 'Track' });
+    else if (s === 'scout') setScreen({ name: 'track', start: { name: 'home' }, title: 'Scout' });
     else setScreen({ name: 'track', start: { name: 'stats' }, title: 'Stats' });
   }
 
@@ -276,7 +276,7 @@ export default function App() {
       <EventScreen
         eventId={screen.id}
         onLayout={(id, mode) => setScreen({ name: 'editor', id, walk: mode !== 'build', review: mode === 'review' })}
-        onTrack={(tourId) => setScreen({ name: 'track', start: tourId ? { name: 'tour', id: tourId } : { name: 'home' }, title: 'Track' })}
+        onTrack={(tourId) => setScreen({ name: 'track', start: tourId ? { name: 'tour', id: tourId } : { name: 'home' }, title: 'Scout' })}
         onStats={(tourId, tab) => setScreen({ name: 'track', start: { name: 'stats', tab: tab === 'teams' ? 'teams' : tab, tourId }, title: 'Stats' })}
         onRosters={() => setScreen({ name: 'rosters' })}
         onBuild={() => setScreen({ name: 'layouts' })}
@@ -299,14 +299,14 @@ export default function App() {
     <Home onSection={openSection} onTile={(where, tourId) => setScreen(where === 'rosters' ? { name: 'rosters' } : { name: 'track', start: { name: 'stats', tab: where === 'schedule' ? 'schedule' : undefined, tourId }, title: 'Stats' })} onRules={() => setScreen({ name: 'rules' })} settings={settings} onSettings={updateSettings}
       events={{
         onLayout: (id, mode) => setScreen({ name: 'editor', id, walk: mode !== 'build', review: mode === 'review' }),
-        onTrack: (tourId) => setScreen({ name: 'track', start: tourId ? { name: 'tour', id: tourId } : { name: 'home' }, title: 'Track' }),
+        onTrack: (tourId) => setScreen({ name: 'track', start: tourId ? { name: 'tour', id: tourId } : { name: 'home' }, title: 'Scout' }),
         onTeam: (key) => setScreen({ name: 'track', start: { name: 'team', team: key }, title: 'Stats' }),
         onBuild: () => setScreen({ name: 'layouts' }),
         onEvent: (id) => setScreen({ name: 'event', id }),
         onStats: (tourId, tab) => setScreen({ name: 'track', start: { name: 'stats', tab, tourId }, title: 'Stats' }),
         onSandbox: (open) => setScreen({ name: 'sandbox', open: open ?? 'last' }),
         onField: (id) => setScreen({ name: 'editor', id, walk: true, review: true, live: true }),
-        onMatch: (id) => setScreen({ name: 'track', start: { name: 'match', id, back: { name: 'home' } }, title: 'Track' }),
+        onMatch: (id) => setScreen({ name: 'track', start: { name: 'match', id, back: { name: 'home' } }, title: 'Scout' }),
         onRules: () => setScreen({ name: 'rules' }),
         onRosters: () => setScreen({ name: 'rosters' }),
       }} />

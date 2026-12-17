@@ -8,7 +8,7 @@ export const NAMES = {
   build: 'Build',
   plan: 'Plan',
   review: 'Review',
-  track: 'Track',
+  track: 'Scout',
   stats: 'Stats',
 } as const;
 

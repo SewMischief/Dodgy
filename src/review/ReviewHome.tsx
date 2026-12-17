@@ -74,7 +74,7 @@ export default function ReviewHome({ onReplay, onSettle, onStats }: { onReplay: 
         )}
       </header>
       {!tours ? null : !tour ? (
-        <p className="muted pad">No tracked games yet. Track a game in Live and it shows up here.</p>
+        <p className="muted pad">No tracked games yet. Track a game in Scout and it shows up here.</p>
       ) : (
         <div className="pad">
           <div className="row gap wrap rv-head">

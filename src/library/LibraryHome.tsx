@@ -158,7 +158,7 @@ export default function LibraryHome({ bunkers, onBunkers, onRules, onTeamPage }:
 
           {tab === 'staff' && prefs && (
             <div className="lib-panel">
-              <p className="muted">Everyone who tracks or coaches. The same list Track uses for “Who is logging?”.</p>
+              <p className="muted">Everyone who tracks or coaches. The same list Scout uses for “Who is logging?”.</p>
               <People
                 title="Staff"
                 names={prefs.staff.map((s) => s.name)}

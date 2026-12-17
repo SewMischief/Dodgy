@@ -55,7 +55,7 @@ export const SECTION_NAMES: Record<GuideSection, string> = {
   build: 'Build',
   plan: 'Plan',
   review: 'Review',
-  track: 'Track',
+  track: 'Scout',
   stats: 'Stats',
   rules: 'Rulebook',
   sandbox: 'Fields',
@@ -105,7 +105,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: 'btn:Build', name: 'Build', text: 'Make the layout, set up rosters, team pages and the schedule.' },
       { find: 'btn:Plan', name: 'Plan', text: 'Add layers to a built layout: lanes, bounces, breakouts, zones, names.' },
       { find: 'btn:Review', name: 'Review', text: 'Look only. Walk the field with all the layers, in 2D or 3D.' },
-      { find: 'btn:Track', name: 'Track', text: 'Track points live, for us and other teams.' },
+      { find: 'btn:Scout', name: 'Scout', text: 'Track points live, for us and other teams.' },
       { find: 'btn:Stats', name: 'Stats', text: 'Heat maps, K/D, results, schedule and team pages. Open any time.' },
       { find: '.schedule-tile', name: 'Your tile', text: 'Shows our schedule, next game, record or a note. Set it up in Build › 📅 Home tile.' },
       { find: '.theme-corner', name: 'Themes', text: 'Tap a square to change the look of the whole app. The one in use glows blue.' },
@@ -135,7 +135,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: 'btn:👥 Teams', name: 'Teams and rosters', text: 'Every team, with its players. Tap a team to change its roster. Open events get the change too.' },
       { find: 'btn:🧱 Bunker kits', name: 'Bunker kits', text: 'The real size of every bunker. Every layout uses the kit.' },
       { find: 'btn:🏆 History', name: 'History', text: 'Every event, with our record.' },
-      { find: 'btn:🧑‍🏫 Staff', name: 'Staff', text: 'Everyone who tracks or coaches. Track uses the same list.' },
+      { find: 'btn:🧑‍🏫 Staff', name: 'Staff', text: 'Everyone who tracks or coaches. Scout uses the same list.' },
       { find: 'btn:🗂 Templates', name: 'Templates', text: 'Ready-made to-do and packing lists for a new event.' },
     ],
   },
@@ -188,7 +188,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     about: 'Everything for one event in one place. Nothing here moves by date.',
     spots: [
       ...COMMON,
-      { find: '.ev-tabs', name: 'Tabs', text: 'Overview, Layouts, and Notes are here. Teams, Schedule, Track, and Stats open those screens for this event.' },
+      { find: '.ev-tabs', name: 'Tabs', text: 'Overview, Layouts, and Notes are here. Teams, Schedule, Scout, and Stats open those screens for this event.' },
       { find: 'btn:⚡ Shortcuts', name: '⚡ Shortcuts', text: 'Where the app opens while live, keep the screen awake, a field-side theme, and pins on Home.' },
     ],
   },
@@ -471,7 +471,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
 
   'track-home': {
     section: 'track',
-    title: 'Track',
+    title: 'Scout',
     about: 'Every tournament you track. Open one to start matches.',
     spots: [
       ...COMMON,
@@ -487,7 +487,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
   },
   'track-tour': {
     section: 'track',
-    title: 'Track › Tournament',
+    title: 'Scout › Tournament',
     about: 'One tournament: its matches, teams and our breakout plans.',
     spots: [
       ...COMMON,
@@ -504,7 +504,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
   },
   match: {
     section: 'track',
-    title: 'Track › Match',
+    title: 'Scout › Match',
     about: 'Track one match, point by point.',
     spots: [
       ...COMMON,
@@ -527,7 +527,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
   },
   breakout: {
     section: 'track',
-    title: 'Track › Breakout plan',
+    title: 'Scout › Breakout plan',
     about: 'Draw where each player runs off the break.',
     spots: [
       ...COMMON,

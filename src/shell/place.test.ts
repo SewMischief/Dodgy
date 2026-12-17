@@ -16,13 +16,13 @@ test('one saved place: what is saved comes back', () => {
 test("Track's old saved page is taken over once, and the old key goes", () => {
   const s = store();
   s.m.set('dodgy:track:screen', JSON.stringify({ name: 'match', id: 'm1' }));
-  assert.deepEqual(loadPlace(s), { name: 'track', start: { name: 'match', id: 'm1' }, title: 'Track' });
+  assert.deepEqual(loadPlace(s), { name: 'track', start: { name: 'match', id: 'm1' }, title: 'Scout' });
   assert.ok(!s.m.has('dodgy:track:screen'));
   assert.ok(s.m.has(PLACE_KEY));
 });
 
 test('a fresh start reopens only a game being tracked; a reload reopens anything', () => {
-  const match = { name: 'track', start: { name: 'match', id: 'm1' }, title: 'Track' } as const;
+  const match = { name: 'track', start: { name: 'match', id: 'm1' }, title: 'Scout' } as const;
   assert.deepEqual(openAt(match, false), match);
   assert.equal(openAt({ name: 'archive' }, false), null);
   assert.deepEqual(openAt({ name: 'archive' }, true), { name: 'archive' });
@@ -43,8 +43,8 @@ test('forgetting clears both the place and the old Track key', () => {
   assert.equal(s.m.size, 0);
 });
 
-test('an old saved Scout page reads as Track', () => {
+test('a saved Track page reads as Scout (Goldy, Dec 16: Scout everywhere)', () => {
   const s = store();
-  s.m.set(PLACE_KEY, JSON.stringify({ name: 'track', title: 'Scout' }));
-  assert.equal((loadPlace(s) as { title?: string }).title, 'Track');
+  s.m.set(PLACE_KEY, JSON.stringify({ name: 'track', title: 'Track' }));
+  assert.equal((loadPlace(s) as { title?: string }).title, 'Scout');
 });
