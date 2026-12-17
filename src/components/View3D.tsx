@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { Backdrop, BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Settings } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
@@ -164,6 +164,21 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   updateRef.current = onUpdateMark;
   const draftRef = useRef<null | { layer: MarkLayer }>(null);
   const hostRef = useRef<HTMLDivElement>(null);
+  // On phones the top row wraps to two or three lines (a long layout name on an iPhone SE takes three), so its
+  // height isn't fixed. Its real bottom goes into --v3-under, and the floating cards (Options, Play) start below it
+  // instead of under a one-line guess. Only measured when the row changes size, never per frame.
+  const topRowRef = useCallback((row: HTMLDivElement | null) => {
+    const box = row?.parentElement;
+    if (!row || !box) return;
+    const put = () => box.style.setProperty('--v3-under', row.offsetTop + row.offsetHeight + 'px');
+    put();
+    const ro = new ResizeObserver(put);
+    ro.observe(row);
+    return () => {
+      ro.disconnect();
+      box.style.removeProperty('--v3-under');
+    };
+  }, []);
   const miniRef = useRef<HTMLCanvasElement>(null);
   const stickRef = useRef<HTMLDivElement>(null);
   // Every visit starts at standing eye height.
@@ -2673,7 +2688,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
           </ModeChip>
         </>
       ) : (
-      <div className="v3-top">
+      <div ref={topRowRef} className="v3-top">
         <HomeButton />
         <PageTools page={review ? 'review-3d' : build ? 'build-3d' : 'plan-3d'} corner />
         <span className={'section-tag' + (review ? ' review' : build ? '' : ' walk')}>{review ? 'Review' : build ? 'Build' : 'Plan'}</span>
