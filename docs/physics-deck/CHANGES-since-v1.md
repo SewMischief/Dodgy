@@ -161,3 +161,8 @@ Rebuilt independently in this thread from the audit findings Goldy shared, then 
 
 ## C65 (Dec 17, 2026): shadows disclaimer (Goldy)
 - shadows (slide 24): small italic line under the numbers and in the notes: "Note: These bunkers are not modeled accurately. Everything is approximate. For now." Deck version 1797493835-5343.
+
+## C66 (Dec 17, 2026): CTRL bubble out, regulation field on the lob cones (Goldy)
+- lob-wind-10 (slide 15): removed the whole RULE CHECK bubble (mortar line, NXL rule 6.8.5 bubble-level note, and the Bunkerkings CTRL hopper light-bar comparison) and the matching notes paragraphs.
+- lob-wind-3d (slide 14) and lob-wind-10 (slide 15): films redone with a true-scale white outline of a regulation 150 x 120 ft field, shooter at the middle of the back line, dashed line = the 50. Notes say where the lobs land against it (1 mph: only the flat shot, the 75 deg lob at ~117 ft, and the straight-up lob land on it; 10 mph: the 75 deg lob spreads 32 to 202 ft out and 82 ft either side, straight up lands up to 78 ft behind the back line or 84 ft to the side).
+- Deck version 1797495208-d5cb, 76 slides.

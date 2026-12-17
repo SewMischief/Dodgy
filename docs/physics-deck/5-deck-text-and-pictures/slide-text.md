@@ -54,11 +54,11 @@ Gravity · Live | Every lob, in real time | True scale, real time. 3 g at 290 fp
 
 ## 14. Add a 1 mph breeze, from any direction (`lob-wind-3d`, picture N)
 
-Gravity · Wind · 3D | Add a 1 mph breeze, from any direction | True scale, real time. Same lobs as the slide before (3 g at 290 fps, 5 ft shooting height). Each tilt is flown 24 times, with a 1 mph wind from every 15°; the cone is the space those balls fill. White dot: the flight for the wind shown on the dial.
+Gravity · Wind · 3D | Add a 1 mph breeze, from any direction | True scale, real time. Same lobs as before: 3 g at 290 fps, 5 ft shooting height. 24 flights per tilt, 1 mph wind from every 15°; the cone is the space they fill. White dot: the flight for the dial’s wind. White outline: regulation 150 × 120 ft field, shooter at the middle of the back line; dashed = the 50.
 
 ## 15. Now make it 10 mph (`lob-wind-10`, picture O)
 
-Gravity · Wind · 3D | Now make it 10 mph | RULE CHECK | There is no rule against knowing the wind, installing a bubble level onto your marker, and creating the first .68 cal mortar in NXL history. Maybe. | Checked: NXL rule 6.8.5 bans equipment the rules don't expressly allow unless the Ultimate Referee says yes, so the level needs a ref's OK. Reading the wind yourself is fine. | The Bunkerkings CTRL hopper's light bar is worse: a 3D bubble level is mechanical and fixed, while the CTRL's light bar senses the barrel angle, an active aiming aid (its maker calls it a training tool). | True scale, real time. Same lobs as the slide before (3 g at 290 fps, 5 ft shooting height). Each tilt is flown 24 times at 1 mph (orange) and 24 times at 10 mph (green), with the wind from every 15°; each cone is the space those balls fill.
+Gravity · Wind · 3D | Now make it 10 mph | True scale, real time. Same lobs as before: 3 g at 290 fps, 5 ft shooting height. 24 flights per tilt at 1 mph (orange) and at 10 mph (green), wind from every 15°; each cone is the space they fill. White outline: regulation 150 × 120 ft field, shooter at the middle of the back line; dashed = the 50.
 
 ## 16. Speed bleeds away (`speed`, picture P)
 
