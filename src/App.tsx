@@ -251,13 +251,13 @@ export default function App() {
     return <ReviewHome onReplay={(matchId) => stats({ matchId })} onSettle={(tourId) => stats({ tab: 'combine', tourId })} onStats={(tourId) => stats({ tourId })} />;
   }
   if (screen.name === 'archive') {
-    return <ArchiveScreen onEvent={(id) => setScreen({ name: 'event', id })} />;
+    return <ArchiveScreen onEvent={(id) => setScreen({ name: 'event', id })} onTour={(id) => setScreen({ name: 'track', start: { name: 'tour', id }, title: 'Scout' })} />;
   }
   if (screen.name === 'profile') {
     return <ProfileScreen settings={settings} onSettings={updateSettings} />;
   }
   if (screen.name === 'libhome') {
-    return <LibraryHome bunkers={lib} onBunkers={() => setScreen({ name: 'library', from: 'libhome' })} onRules={() => setScreen({ name: 'rules' })} onTeamPage={(team) => setScreen({ name: 'teams', team })} />;
+    return <LibraryHome bunkers={lib} onBunkers={() => setScreen({ name: 'library', from: 'libhome' })} onRules={() => setScreen({ name: 'rules' })} onArchive={() => setScreen({ name: 'archive' })} onTeamPage={(team) => setScreen({ name: 'teams', team })} />;
   }
   if (screen.name === 'layouts') {
     return (

@@ -44,7 +44,7 @@ const TABS: { id: Tab; icon: string; name: string }[] = [
   { id: 'deck', icon: '🎯', name: 'Physics deck' },
 ];
 
-export default function LibraryHome({ bunkers, onBunkers, onRules, onTeamPage }: { bunkers: BunkerType[]; onBunkers: () => void; onRules: () => void; onTeamPage: (key: string) => void }) {
+export default function LibraryHome({ bunkers, onBunkers, onRules, onArchive, onTeamPage }: { bunkers: BunkerType[]; onBunkers: () => void; onRules: () => void; onArchive: () => void; onTeamPage: (key: string) => void }) {
   const [tab, setTab] = useState<Tab>('teams');
   const [teams, setTeams] = useState<LibraryTeam[]>([]);
   const [tours, setTours] = useState<Tournament[]>([]);
@@ -119,6 +119,8 @@ export default function LibraryHome({ bunkers, onBunkers, onRules, onTeamPage }:
             </button>
           ))}
           <button className="lib-tab" onClick={onRules}><span>📗 Rules</span><b>›</b></button>
+          {/* Old events and old scouting live in the Archive (Goldy, Dec 17). */}
+          <button className="lib-tab" onClick={onArchive}><span>🗄 Archive</span><b>›</b></button>
         </nav>
 
         <section className="lib-main">

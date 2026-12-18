@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import PageTools from '../components/PageTools';
 import { listLayouts, newId, type LayoutSummary } from '../lib/store';
 import { Confirm, Sheet, Toast } from '../components/Sheet';
@@ -8,6 +8,9 @@ import { deleteTournament, listMatches, loadTournaments, saveTournament, type Ma
 import { importAny } from './io';
 import type { TrackScreen } from './screen';
 import HomeButton from '../components/HomeButton';
+import { GuideButton } from '../components/Guide';
+import { splitScout } from './matchList';
+import { leadTourId } from './scoutNow';
 
 export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title?: string; prefs: TrackPrefs; onPrefs: (p: TrackPrefs) => void; go: (s: TrackScreen) => void; onExit: () => void }) {
   const [tours, setTours] = useState<Tournament[]>([]);
@@ -19,6 +22,11 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
   const [toDelete, setToDelete] = useState<Tournament | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  // Phones (Goldy's pick Scout-M, Dec 17): the event on now as one card, everything else folded, extras in ⋯.
+  const phone = document.documentElement.classList.contains('phone');
+  const [leadTour, setLeadTour] = useState<string>();
+  const [menu, setMenu] = useState(false);
+  const [rowMenu, setRowMenu] = useState<Tournament | null>(null);
 
   const refresh = () => {
     void loadTournaments().then(setTours);
@@ -27,6 +35,7 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
   useEffect(() => {
     refresh();
     void listLayouts().then(setLayouts);
+    void leadTourId().then(setLeadTour).catch(() => {});
   }, []);
 
   const flash = (t: string) => {
@@ -35,9 +44,86 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
   };
 
   const me = prefs.staff.find((s) => s.id === prefs.me);
+  const practice = () => void import('./liveActions').then((a) => a.startPractice()).then((id) => go({ name: 'match', id, back: { name: 'home' } }));
+  const facts = (t: Tournament) => {
+    const lay = layouts.find((l) => l.id === t.layoutId);
+    const n = matches.filter((m) => m.tournamentId === t.id).length;
+    return `${t.teams.length} teams · ${n} match${n === 1 ? '' : 'es'} · ${lay ? lay.name : 'No layout picked'}`;
+  };
 
-  return (
-    <div className="home">
+  // One tournament at a time (Goldy, Dec 17): Scout shows the event on now and its other divisions. Older
+  // tournaments live in the Archive (Library › Archive), where they still open.
+  const { now, current } = splitScout(tours, leadTour, isPro);
+  let body: ReactNode;
+  if (phone) {
+    const divisions = current.filter((t) => t !== now);
+    const fold = (label: string, list: Tournament[]) =>
+      list.length === 0 ? null : (
+        <details className="fold">
+          <summary>
+            {label} <span className="fold-count">{list.length}</span>
+          </summary>
+          <ul className="match-rows">
+            {list.map((t) => (
+              <li key={t.id}>
+                <button className="match-open" onClick={() => go({ name: 'tour', id: t.id })}>
+                  <b>{t.name}{t.division && !isPro(t) ? ` · ${t.division}` : ''}</b>
+                  <small className="muted">{facts(t)}</small>
+                </button>
+                <button className="btn ghost row-more" onClick={() => setRowMenu(t)} aria-label={'More for ' + t.name}>⋯</button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      );
+    body = (
+      <>
+        <header className="tour-phone-head">
+          <h1 className="spacer">{title ?? 'Scout'}</h1>
+          <button className="btn icon-sq" onClick={() => setMenu(true)} aria-label="More">⋯</button>
+          <PageTools page="track-home" noTheme />
+        </header>
+        {now ? (
+          <button className="now-card" onClick={() => go({ name: 'tour', id: now.id })}>
+            <small>NOW</small>
+            <b>{now.name}</b>
+            <span>{facts(now)}</span>
+          </button>
+        ) : (
+          <div className="empty">
+            <p>No tournaments yet.</p>
+            <button className="btn primary big" onClick={() => setCreating(true)}>+ Tournament</button>
+          </div>
+        )}
+        {fold('Other divisions', divisions)}
+        {menu && (
+          <Sheet title="Scout" onClose={() => setMenu(false)}>
+            <div className="sheet-list">
+              <button className="btn" onClick={() => go({ name: 'stats', back: { name: 'home' } })}>Stats</button>
+              <button className="btn" onClick={() => { setMenu(false); fileRef.current?.click(); }}>Import a staff file</button>
+              <button className="btn" onClick={() => { setMenu(false); setStaffOpen(true); }}>{me ? 'Logging as ' + me.name : 'Who is logging: pick your name'}</button>
+              <button className="btn" onClick={() => { setMenu(false); setCreating(true); }}>+ Tournament</button>
+              <button className="btn" onClick={practice}>🎯 Practice game</button>
+              <label className="btn row gap">
+                <input type="checkbox" checked={!!prefs.highContrast} onChange={(e) => onPrefs({ ...prefs, highContrast: e.target.checked })} />
+                ☀️ Outdoor look
+              </label>
+              <span className="row gap"><GuideButton /> Guide and notes for this page</span>
+            </div>
+          </Sheet>
+        )}
+        {rowMenu && (
+          <Sheet title={rowMenu.name} onClose={() => setRowMenu(null)}>
+            <div className="sheet-list">
+              <button className="btn danger-text" onClick={() => { setToDelete(rowMenu); setRowMenu(null); }}>Delete tournament</button>
+            </div>
+          </Sheet>
+        )}
+      </>
+    );
+  } else
+    body = (
+      <>
       <header className="home-head">
         <div className="brand">
           <HomeButton />
@@ -67,7 +153,7 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
       ) : (
         <>
           {/* Pro first; other divisions are kept but set aside for later (restructure plan). */}
-          {[tours.filter(isPro), tours.filter((t) => !isPro(t))].map((list, i) =>
+          {[current.filter(isPro), current.filter((t) => !isPro(t))].map((list, i) =>
             list.length === 0 ? null : i === 0 ? (
               <ul key="pro" className="layout-list">
                 {list.map((t) => {
@@ -117,10 +203,16 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
           <input type="checkbox" checked={!!prefs.highContrast} onChange={(e) => onPrefs({ ...prefs, highContrast: e.target.checked })} />
           ☀️ Outdoor look (high contrast)
         </label>
-        <button className="btn" onClick={() => void import('./liveActions').then((a) => a.startPractice()).then((id) => go({ name: 'match', id, back: { name: 'home' } }))}>
+        <button className="btn" onClick={practice}>
           🎯 Practice game
         </button>
       </div>
+      </>
+    );
+
+  return (
+    <div className="home">
+      {body}
 
       {creating && (
         <NewTournament

@@ -5,10 +5,25 @@ import { Confirm } from '../components/Sheet';
 import FieldThumb from '../sandbox/FieldThumb';
 import { formatDates } from '../lib/marks';
 import { loadTemplates } from '../library/store';
+import { isPro } from '../events/pro';
+import { deleteTournament, listMatches, loadTournaments, type MatchSummary } from '../track/store';
+import { splitScout } from '../track/matchList';
+import { leadTourId } from '../track/scoutNow';
+import type { Tournament } from '../track/types';
 import { copyAsNew, importPack, listArchive, loadPack, packClosedEvents, packText, reopen, type ArchivePack, type ArchiveRow } from './store';
 
 /** Archive: closed events, each packed into one small text file. Results still count in Stats. */
-export default function ArchiveScreen({ onEvent }: { onEvent: (id: string) => void }) {
+export default function ArchiveScreen({ onEvent, onTour }: { onEvent: (id: string) => void; onTour: (id: string) => void }) {
+  // Old scouting (Goldy, Dec 17): Scout covers one tournament at a time, so older tournaments open from here.
+  const [old, setOld] = useState<Tournament[]>([]);
+  const [oldMatches, setOldMatches] = useState<MatchSummary[]>([]);
+  const [toDelete, setToDelete] = useState<Tournament | null>(null);
+  const loadOld = async () => {
+    const [tours, lead] = await Promise.all([loadTournaments(), leadTourId().catch(() => undefined)]);
+    setOld(splitScout(tours, lead, isPro).old.sort((a, b) => b.name.localeCompare(a.name, undefined, { numeric: true })));
+    setOldMatches(await listMatches());
+  };
+  useEffect(() => void loadOld().catch(() => {}), []);
   const [rows, setRows] = useState<ArchiveRow[] | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [pack, setPack] = useState<ArchivePack | null>(null);
@@ -78,6 +93,32 @@ export default function ArchiveScreen({ onEvent }: { onEvent: (id: string) => vo
       </header>
       {msg && <p className="arc-msg">{msg}</p>}
 
+      {old.length > 0 && (
+        <section className="lib-panel arc-old">
+          <h3 className="lib-h">Old scouting</h3>
+          <div className="table-scroll">
+            <table className="stats lib-table">
+              <tbody>
+                {old.map((t) => {
+                  const n = oldMatches.filter((m) => m.tournamentId === t.id).length;
+                  return (
+                    <tr key={t.id} className="lib-row" onClick={() => onTour(t.id)}>
+                      <td>
+                        <b>{t.name}{t.division && !isPro(t) ? ` · ${t.division}` : ''}</b>
+                        <div className="muted small">{t.teams.length} teams · {n} match{n === 1 ? '' : 'es'}</div>
+                      </td>
+                      <td className="arc-del">
+                        <button className="btn ghost quiet-del" onClick={(e) => { e.stopPropagation(); setToDelete(t); }} aria-label={'Delete ' + t.name}>🗑</button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
       {rows && rows.length === 0 ? (
         <div className="lib-panel">
           <p><b>Nothing here yet.</b></p>
@@ -133,6 +174,20 @@ export default function ArchiveScreen({ onEvent }: { onEvent: (id: string) => vo
             </section>
           )}
         </div>
+      )}
+      {toDelete && (
+        <Confirm
+          title="Delete tournament?"
+          message={`“${toDelete.name}” and its rosters will be removed from this device. Its matches stay in Stats.`}
+          okLabel="Delete"
+          danger
+          onOk={async () => {
+            await deleteTournament(toDelete.id);
+            setToDelete(null);
+            await loadOld();
+          }}
+          onClose={() => setToDelete(null)}
+        />
       )}
       {ask === 'reopen' && row && (
         <Confirm
