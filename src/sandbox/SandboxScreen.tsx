@@ -12,6 +12,8 @@ import FieldThumb from './FieldThumb';
 import { copyToSandbox, lastField, listEventFields, listSandbox, newField, rememberField, type EventField, type SandboxMode } from './store';
 import ShoePrints from '../components/ShoePrints';
 import { forgetFieldView, loadFieldView } from './fieldView';
+import { GuideButton } from '../components/Guide';
+import { SOLO } from '../lib/solo';
 
 const Editor = lazy(() => import('../components/Editor'));
 
@@ -115,7 +117,9 @@ const STATUS: Record<EventField['status'], string> = { setup: 'Setting up', live
 /** The shelf (Home-B): your last field big with Make, Walk, and Plan, the rest in a row, New field, and each event's fields folded. */
 function Shelf({ fields, onOpen, onEventField, refresh }: { fields: LayoutSummary[]; onOpen: (id: string, mode: SandboxMode) => void; onEventField: (id: string, mode: EventFieldMode) => void; refresh: () => void }) {
   const [eventFields, setEventFields] = useState<EventField[]>([]);
-  useEffect(() => void listEventFields().then(setEventFields), []);
+  useEffect(() => {
+    if (!SOLO) void listEventFields().then(setEventFields);
+  }, []);
   const tryCopy = (id: string) => void copyToSandbox(id).then((copy) => copy && onOpen(copy, 'make'));
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [copying, setCopying] = useState<Array<LayoutSummary & { eventName: string }> | null>(null);
@@ -161,9 +165,10 @@ function Shelf({ fields, onOpen, onEventField, refresh }: { fields: LayoutSummar
     <div className="home sb-shelf fh">
       <header className="home-head">
         <div className="brand">
-          <HomeButton />
+          {/* The public field program has no Home: Fields is the whole program. */}
+          {SOLO ? <GuideButton /> : <HomeButton />}
           <div>
-            <h1>Fields</h1>
+            <h1>{SOLO ? 'Dodgy Field' : 'Fields'}</h1>
           </div>
         </div>
         <span className="home-tools">
@@ -190,7 +195,7 @@ function Shelf({ fields, onOpen, onEventField, refresh }: { fields: LayoutSummar
       ) : (
         <button className="fh-first" onClick={() => setStarting(true)}>
           <b>Start your first field</b>
-          <span className="muted">A blank NXL field, lanes only, a copy of an event field, or one someone sent you.</span>
+          <span className="muted">{SOLO ? 'A blank NXL field, lanes only, or one someone sent you.' : 'A blank NXL field, lanes only, a copy of an event field, or one someone sent you.'}</span>
         </button>
       )}
 
@@ -227,14 +232,14 @@ function Shelf({ fields, onOpen, onEventField, refresh }: { fields: LayoutSummar
               <button className="btn" onClick={pick(() => setRenaming(f))}>🏷️ Rename</button>
               <button className="btn" onClick={pick(() => void loadLayout(f.id).then((l) => l && shareLayoutFile(l)))}>📤 Share file</button>
               <button className="btn" onClick={pick(() => void duplicate(f))}>📄 Duplicate</button>
-              <button className="btn" onClick={pick(() => void loadAllEvents().then((events) => setMoving({ f, events })))}>📦 Move to an event</button>
+              {!SOLO && <button className="btn" onClick={pick(() => void loadAllEvents().then((events) => setMoving({ f, events })))}>📦 Move to an event</button>}
               <button className="btn danger-text" onClick={pick(() => setToDelete(f))}>🗑️ Delete</button>
             </div>
           </Sheet>
         );
       })()}
 
-      {eventFields.length > 0 && (
+      {!SOLO && eventFields.length > 0 && (
         <details className="fh-events">
           <summary>Event fields <span className="muted small">{eventFields.length}</span></summary>
           <EventFields list={eventFields} onOpen={onEventField} onCopy={tryCopy} />
@@ -252,10 +257,12 @@ function Shelf({ fields, onOpen, onEventField, refresh }: { fields: LayoutSummar
               <span className="sb-start-icon">〰</span>
               <span><b>Lanes only</b><span className="muted">No bunkers, just draw</span></span>
             </button>
-            <button className="sb-start" onClick={start(() => void listEventFields().then(setCopying))}>
-              <span className="sb-start-icon">⎘</span>
-              <span><b>Copy an event field</b><span className="muted">A field from one of your events</span></span>
-            </button>
+            {!SOLO && (
+              <button className="sb-start" onClick={start(() => void listEventFields().then(setCopying))}>
+                <span className="sb-start-icon">⎘</span>
+                <span><b>Copy an event field</b><span className="muted">A field from one of your events</span></span>
+              </button>
+            )}
             <button className="sb-start" onClick={start(() => setImporting(true))}>
               <span className="sb-start-icon">⤓</span>
               <span><b>Import</b><span className="muted">A field someone sent you</span></span>
