@@ -5,6 +5,8 @@ import { Confirm, Sheet, TextPrompt } from '../components/Sheet';
 import { savedWhen } from '../components/LayoutsScreen';
 import { deleteLayout, loadLayout, newId, saveLayout, type LayoutSummary } from '../lib/store';
 import { codeToLayout, shareLayoutFile } from '../lib/share';
+import { textToSpot, type Spot } from '../slides/spot';
+import { fieldFor, openFiles } from '../slides/open';
 import { loadAllEvents, moveLayout } from '../events/store';
 import type { DodgyEvent } from '../events/types';
 import type { BunkerType, Settings } from '../lib/types';
@@ -42,9 +44,11 @@ export default function SandboxScreen({
   onEventField: (id: string, mode: EventFieldMode) => void;
 }) {
   const [fields, setFields] = useState<LayoutSummary[] | null>(null);
-  const [open, setOpen] = useState<{ id: string; mode: SandboxMode } | null>(() =>
-    start === 'shelf' ? null : start === 'last' ? lastField() : start,
+  const [open, setOpen] = useState<{ id: string; mode: SandboxMode; spot?: Spot } | null>(() =>
+    textToSpot(location.hash) ? null : start === 'shelf' ? null : start === 'last' ? lastField() : start,
   );
+  /** A slide's link opened the app (its QR code scanned): what to tell you if its layout isn't here. */
+  const [linkNote, setLinkNote] = useState('');
   const refresh = () => void listSandbox().then(setFields);
   useEffect(refresh, []);
   // A remembered field that was deleted or moved to an event: show the shelf instead.
@@ -52,25 +56,52 @@ export default function SandboxScreen({
     if (fields && open && !fields.some((f) => f.id === open.id)) setOpen(null);
   }, [fields, open]);
 
-  const go = (id: string, mode: SandboxMode) => {
+  const go = (id: string, mode: SandboxMode, spot?: Spot) => {
     rememberField(id, mode);
     // Load the list first, so a brand-new field is in it before it opens.
     void listSandbox().then((f) => {
       setFields(f);
-      setOpen({ id, mode });
+      setOpen({ id, mode, spot });
     });
   };
 
+  // Opened from a slide's QR code (Slide-A): stand on its spot in the field it shows.
+  useEffect(() => {
+    const spot = textToSpot(location.hash);
+    if (!spot) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    void fieldFor(spot.key).then((id) => {
+      if (id) go(id, 'walk', spot);
+      else setLinkNote("That slide's layout isn't on this device yet. Tap New field, then Import, and pick the pack's files.");
+    });
+    // Once, at startup.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   if (!fields) return <div className="home" />;
-  if (!open) return <Shelf fields={fields} onOpen={go} onEventField={onEventField} refresh={refresh} />;
+  if (!open)
+    return (
+      <>
+        <Shelf fields={fields} onOpen={go} onEventField={onEventField} refresh={refresh} />
+        {linkNote && (
+          <Sheet title="Open a slide" onClose={() => setLinkNote('')}>
+            <p>{linkNote}</p>
+            <div className="sheet-actions">
+              <button className="btn primary" onClick={() => setLinkNote('')}>OK</button>
+            </div>
+          </Sheet>
+        )}
+      </>
+    );
 
   return (
     <div className="sandbox">
       <div className="sb-field">
         <Suspense fallback={<div className="loading">Loading…</div>}>
           <Editor
-            key={open.id}
+            key={open.id + (open.spot ? ':slide' : '')}
             layoutId={open.id}
+            spot={open.spot}
             library={library}
             settings={settings}
             onSettings={onSettings}
@@ -115,7 +146,7 @@ function HeroPicture({ id }: { id: string }) {
 const STATUS: Record<EventField['status'], string> = { setup: 'Setting up', live: 'Live', closed: 'Closed' };
 
 /** The shelf (Home-B): your last field big with Make, Walk, and Plan, the rest in a row, New field, and each event's fields folded. */
-function Shelf({ fields, onOpen, onEventField, refresh }: { fields: LayoutSummary[]; onOpen: (id: string, mode: SandboxMode) => void; onEventField: (id: string, mode: EventFieldMode) => void; refresh: () => void }) {
+function Shelf({ fields, onOpen, onEventField, refresh }: { fields: LayoutSummary[]; onOpen: (id: string, mode: SandboxMode, spot?: Spot) => void; onEventField: (id: string, mode: EventFieldMode) => void; refresh: () => void }) {
   const [eventFields, setEventFields] = useState<EventField[]>([]);
   useEffect(() => {
     if (!SOLO) void listEventFields().then(setEventFields);
@@ -265,7 +296,7 @@ function Shelf({ fields, onOpen, onEventField, refresh }: { fields: LayoutSummar
             )}
             <button className="sb-start" onClick={start(() => setImporting(true))}>
               <span className="sb-start-icon">⤓</span>
-              <span><b>Import</b><span className="muted">A field someone sent you</span></span>
+              <span><b>Import</b><span className="muted">A pack, slide, or layout someone sent you</span></span>
             </button>
           </div>
         </Sheet>
@@ -330,15 +361,34 @@ function Shelf({ fields, onOpen, onEventField, refresh }: { fields: LayoutSummar
       )}
 
       {importing && (
-        <Sheet title="Import a field" onClose={() => setImporting(false)}>
-          <label className="field-label">Paste a layout code</label>
-          <textarea ref={pasteRef} className="text-input" rows={4} placeholder="DODGY1:…" />
+        <Sheet title="Import" onClose={() => setImporting(false)}>
+          <button className="btn primary sb-choose" onClick={() => fileRef.current?.click()}>Choose files…</button>
+          <p className="muted small">A whole pack (slides and the layout file), one slide, or a layout file. A slide opens right where it was taken.</p>
           {importError && <p className="error">{importError}</p>}
-          <div className="sheet-actions">
-            <button className="btn" onClick={() => fileRef.current?.click()}>Choose a file…</button>
-            <button className="btn primary" onClick={() => void finishImport(pasteRef.current?.value ?? '')}>Import code</button>
-          </div>
-          <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) await finishImport(await f.text()); }} />
+          <details className="ss-more">
+            <summary>Paste a layout code</summary>
+            <textarea ref={pasteRef} className="text-input" rows={4} placeholder="DODGY1:…" />
+            <div className="sheet-actions">
+              <button className="btn" onClick={() => void finishImport(pasteRef.current?.value ?? '')}>Import code</button>
+            </div>
+          </details>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".json,application/json,image/*"
+            multiple
+            hidden
+            onChange={async (e) => {
+              const files = [...(e.target.files ?? [])];
+              e.target.value = '';
+              if (!files.length) return;
+              const r = await openFiles(files);
+              if (r.id) {
+                setImporting(false);
+                onOpen(r.id, 'walk', r.spot);
+              } else setImportError(r.error ?? 'Could not open that.');
+            }}
+          />
         </Sheet>
       )}
     </div>

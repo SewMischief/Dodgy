@@ -1872,3 +1872,19 @@ html.phone .editor.plan-phone .walk-top .top-actions { flex-basis: auto; margin-
 .team-lock .error { color: #b3261e; margin: 0; }
 html .team-lock .text-input { background: #fffdf8; color: #2e261d; border: 1px solid #e2d8c6; }
 html .team-lock .btn.primary { background: #3f5a49; border-color: #3f5a49; color: #fff; }
+
+/* Save or send on Fields (Goldy's pick Slide-A): take a slide, send a pack, send the layout. */
+.ss-list { display: grid; gap: 10px; }
+.ss-item { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.ss-item.primary { border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
+.ss-item:disabled { opacity: .55; cursor: default; }
+.ss-item:not(:disabled):active { transform: scale(.98); }
+.ss-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: var(--panel-2); }
+.ss-icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ss-text { flex: 1; display: grid; gap: 2px; }
+.ss-text b { font-size: 16px; }
+.ss-text small { color: var(--muted); font-size: 13px; }
+.ss-count { flex: none; min-width: 28px; padding: 2px 8px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 700; text-align: center; }
+.ss-more { margin-top: 12px; }
+.ss-more summary { cursor: pointer; color: var(--muted); font-weight: 600; padding: 6px 0; }
+.sb-choose { width: 100%; min-height: 48px; }

@@ -1,3 +1,4 @@
+import qrcode from 'qrcode-generator';
 import { BODY, EDGE, HEAD, SLIDE_H, SLIDE_W, containRect, coverCrop, miniRect } from './layout';
 
 export interface SlideKey {
@@ -12,6 +13,8 @@ export interface SlideInfo {
   keys: SlideKey[];
   /** 'fill' for the 3D view (cut to fit), 'whole' for the 2D layout (every bunker kept). */
   fit: 'fill' | 'whole';
+  /** Slide-A: a card bottom right with a QR code that opens the app on the spot the slide was taken from. */
+  spot?: { link: string; words: string; app: string };
 }
 
 const FONT = 'system-ui, -apple-system, sans-serif';
@@ -65,9 +68,10 @@ export async function drawSlide(picture: string, mini: HTMLCanvasElement | null,
     ctx.restore();
   }
 
-  // Minimap inset on a white card.
+  // Minimap inset on a white card (moved up top when the QR card takes the corner).
   if (mini && mini.width > 0 && mini.height > 0) {
     const m = miniRect(mini.width, mini.height);
+    if (info.spot) m.y = HEAD + EDGE;
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
     ctx.roundRect(m.x - 10, m.y - 10, m.w + 20, m.h + 20, 16);
@@ -97,5 +101,41 @@ export async function drawSlide(picture: string, mini: HTMLCanvasElement | null,
     });
   }
 
+  if (info.spot) drawSpotCard(ctx, info.spot);
+
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('No slide'))), 'image/jpeg', 0.9));
+}
+
+/** The QR card: what the view is, how to open it, and the code itself (black on white, with its quiet edge). */
+function drawSpotCard(ctx: CanvasRenderingContext2D, spot: NonNullable<SlideInfo['spot']>) {
+  const q = qrcode(0, 'M');
+  q.addData(spot.link);
+  q.make();
+  const n = q.getModuleCount();
+  const cell = Math.max(4, Math.floor(232 / n));
+  const qs = cell * n;
+  const pad = 30;
+  ctx.font = `700 30px ${FONT}`;
+  const lines = [spot.words, `Scan or open in ${spot.app} to walk here`];
+  ctx.font = `600 26px ${FONT}`;
+  const tw = Math.max(...lines.map((t) => ctx.measureText(t).width)) + 10;
+  const w = pad * 3 + tw + qs;
+  const h = qs + pad * 2;
+  const x = SLIDE_W - EDGE - w;
+  const y = SLIDE_H - EDGE - h;
+  ctx.fillStyle = '#fbf8f1';
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 18);
+  ctx.fill();
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#2e261d';
+  ctx.font = `700 30px ${FONT}`;
+  ctx.fillText(lines[0], x + pad, y + h / 2 - 22);
+  ctx.fillStyle = '#6d6151';
+  ctx.font = `600 26px ${FONT}`;
+  ctx.fillText(lines[1], x + pad, y + h / 2 + 22);
+  const qx = x + w - pad - qs;
+  const qy = y + pad;
+  ctx.fillStyle = '#000000';
+  for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (q.isDark(r, col)) ctx.fillRect(qx + col * cell, qy + r * cell, cell, cell);
 }
