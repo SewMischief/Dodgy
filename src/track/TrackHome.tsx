@@ -27,6 +27,7 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
   const phone = document.documentElement.classList.contains('phone');
   const [leadTour, setLeadTour] = useState<string>();
   const [menu, setMenu] = useState(false);
+  const [switching, setSwitching] = useState(false);
   const [rowMenu, setRowMenu] = useState<Tournament | null>(null);
 
   const refresh = () => {
@@ -59,7 +60,12 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
   let body: ReactNode;
   if (phone) {
     const now = nowTour(tours, leadTour, isPro);
+    // One tournament at a time (Goldy, Dec 17): old events are hidden; only this event's other divisions fold below,
+    // and Switch tournament in ⋯ is the way to another one.
+    const eventOf = (t: Tournament) => t.event ?? t.name;
     const rest = tours.filter((t) => t !== now);
+    const divisions = now ? rest.filter((t) => eventOf(t) === eventOf(now)) : [];
+    const others = rest.filter((t) => !divisions.includes(t));
     const fold = (label: string, list: Tournament[]) =>
       list.length === 0 ? null : (
         <details className="fold">
@@ -98,14 +104,14 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
             <button className="btn primary big" onClick={() => setCreating(true)}>+ Tournament</button>
           </div>
         )}
-        {fold('Other events', rest.filter(isPro))}
-        {fold('Other divisions', rest.filter((t) => !isPro(t)))}
+        {fold('Other divisions', divisions)}
         {menu && (
           <Sheet title="Scout" onClose={() => setMenu(false)}>
             <div className="sheet-list">
               <button className="btn" onClick={() => go({ name: 'stats', back: { name: 'home' } })}>Stats</button>
               <button className="btn" onClick={() => { setMenu(false); fileRef.current?.click(); }}>Import a staff file</button>
               <button className="btn" onClick={() => { setMenu(false); setStaffOpen(true); }}>{me ? 'Logging as ' + me.name : 'Who is logging: pick your name'}</button>
+              {others.length > 0 && <button className="btn" onClick={() => { setMenu(false); setSwitching(true); }}>Switch tournament</button>}
               <button className="btn" onClick={() => { setMenu(false); setCreating(true); }}>+ Tournament</button>
               <button className="btn" onClick={practice}>🎯 Practice game</button>
               <label className="btn row gap">
@@ -114,6 +120,21 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
               </label>
               <span className="row gap"><GuideButton /> Guide and notes for this page</span>
             </div>
+          </Sheet>
+        )}
+        {switching && (
+          <Sheet title="Switch tournament" onClose={() => setSwitching(false)}>
+            <ul className="match-rows">
+              {others.map((t) => (
+                <li key={t.id}>
+                  <button className="match-open" onClick={() => go({ name: 'tour', id: t.id })}>
+                    <b>{t.name}{t.division && !isPro(t) ? ` · ${t.division}` : ''}</b>
+                    <small className="muted">{facts(t)}</small>
+                  </button>
+                  <button className="btn ghost row-more" onClick={() => { setSwitching(false); setRowMenu(t); }} aria-label={'More for ' + t.name}>⋯</button>
+                </li>
+              ))}
+            </ul>
           </Sheet>
         )}
         {rowMenu && (
