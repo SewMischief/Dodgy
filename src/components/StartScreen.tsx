@@ -1,16 +1,17 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { listEvents, liveEvent, loadEvent } from '../events/store';
-import { CURRENT_EVENT, leadEvent } from '../events/pick';
+import { homeEvent } from '../events/homeEvent';
 import type { DodgyEvent } from '../events/types';
 import FieldThumb from '../sandbox/FieldThumb';
-import { GuideButton, useGuidePage } from './Guide';
+import { useGuidePage } from './Guide';
+import { useHomeLabel } from './DodgyMenu';
 
 /**
- * Home, "Field first" in Lodge by day (Goldy's picks I and J, Dec 16): the layout IS the home screen.
- * - Top: the event (Live, or the one being set up next); tap it to change events.
- * - The event's main layout; tap it to Plan on it. With no event layout, a Fields button takes its place.
- * - Bottom, in thumb reach: Walk in 3D and Change field, then Plan, Scout, and Review.
- * Fields, Library, and Rules are in the menu (side bar on iPad, tab bar on iPhone).
+ * Home (Goldy's pick from AC's outdoor package, Dec 18): the field, as big as the screen allows, and four big
+ * buttons in thumb reach: Plan, Scout, Review, and 3D. Everything else is in the Dodgy menu (top left).
+ * - The field is the event's main layout (the Live event, or the one being set up next); tap it to Plan on it.
+ *   With no event layout, a Fields button takes its place.
+ * - The event's name shows over the field only when turned on in the Dodgy menu (off by default).
+ * - Sideways and on iPad, the buttons stand in a column beside the field.
  */
 
 const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -24,8 +25,6 @@ const ICON = {
   scout: ic(<><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4h6v3H9zM9 13l2 2 4-4" /></>),
   review: ic(<path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />),
   walk: ic(<><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" /><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" /></>),
-  fields: ic(<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M12 5v14M3 12h3M18 12h3" /></>),
-  pine: ic(<><path d="M12 2l5 7h-3l4 6h-4l3 5H7l3-5H6l4-6H7z" /><path d="M12 20v2" /></>),
 };
 
 export interface StartProps {
@@ -36,7 +35,7 @@ export interface StartProps {
   /** Scout: Live's Now page. */
   onScout: () => void;
   onReview: () => void;
-  /** Change event: Prep › Events. */
+  /** Events (Prep): Plan goes here when there's no event layout yet. */
   onEvents: () => void;
   /** Fields: its own page lists the layouts, their options, and New. */
   onFields: () => void;
@@ -44,22 +43,17 @@ export interface StartProps {
 
 export default function StartScreen(p: StartProps) {
   useGuidePage('home');
-  const [live, setLive] = useState<DodgyEvent | null | undefined>(undefined);
-  /** Normal days: the event being set up (the one picked last, else the newest). */
-  const [next, setNext] = useState<DodgyEvent | null>(null);
+  const [home, setHome] = useState<{ ev: DodgyEvent | null; live: boolean } | undefined>(undefined);
+  const [label] = useHomeLabel();
   useEffect(() => {
-    void liveEvent()
-      .catch(() => undefined)
-      .then((e) => setLive(e ?? null));
-    void (async () => {
-      const lead = leadEvent(await listEvents(), localStorage.getItem(CURRENT_EVENT));
-      if (lead && lead.status !== 'closed') setNext((await loadEvent(lead.id)) ?? null);
-    })().catch(() => {});
+    void homeEvent()
+      .catch(() => ({ ev: null, live: false }))
+      .then(setHome);
   }, []);
-  if (live === undefined) return <div className="start" />;
-  const ev = live ?? next;
+  if (home === undefined) return <div className="start" />;
+  const ev = home.ev;
   const main = ev?.layoutIds[0];
-  const mode = (k: 'plan' | 'scout' | 'review', title: string, go: () => void) => (
+  const mode = (k: keyof typeof ICON, title: string, go: () => void) => (
     <button className="start-mode" onClick={go}>
       {ICON[k]}
       <span>{title}</span>
@@ -67,45 +61,25 @@ export default function StartScreen(p: StartProps) {
   );
   return (
     <div className="start">
-      <Ridge />
-      <div className="start-bar">
-        <button className="start-event" onClick={p.onEvents} aria-label="Change event">
-          <b>{ev ? ev.name : 'No event yet'} <span aria-hidden="true">▾</span></b>
-          <span>
-            {ICON.pine} {live ? 'Live this weekend' : ev ? 'Next up · Off season' : 'Off season · Events'}
-          </span>
-        </button>
-        <GuideButton />
-      </div>
-      {main ? (
-        <button className="start-field" onClick={() => p.onPlan(main)} aria-label={'Plan on ' + ev!.name}>
-          <FieldThumb id={main} tone="day" />
-        </button>
-      ) : (
-        <button className="start-field start-fields" onClick={p.onFields}>
-          <FieldsPic />
-          <b>Fields</b>
-          <span>Build a layout, or pick one to walk around on</span>
-        </button>
-      )}
-      <div className="start-dock">
-        <div className="start-tools">
-          {main && (
-            <button className="start-tool" onClick={() => p.onWalk3d(main)}>
-              {ICON.walk}
-              <span>Walk in 3D</span>
-            </button>
-          )}
-          <button className="start-tool" onClick={p.onFields}>
-            {ICON.fields}
-            <span>{main ? 'Change field' : 'Fields'}</span>
+      <div className="start-top">
+        {label && ev && <b className="start-label">{ev.name}</b>}
+        {main ? (
+          <button className="start-field" onClick={() => p.onPlan(main)} aria-label={'Plan on ' + ev!.name}>
+            <FieldThumb id={main} tone="day" fill />
           </button>
-        </div>
-        <div className="start-modes">
-          {mode('plan', 'Plan', () => (main ? p.onPlan(main) : p.onEvents()))}
-          {mode('scout', 'Scout', p.onScout)}
-          {mode('review', 'Review', p.onReview)}
-        </div>
+        ) : (
+          <button className="start-field start-fields" onClick={p.onFields}>
+            <FieldsPic />
+            <b>Fields</b>
+            <span>Build a layout, or pick one to walk around on</span>
+          </button>
+        )}
+      </div>
+      <div className="start-modes">
+        {mode('plan', 'Plan', () => (main ? p.onPlan(main) : p.onEvents()))}
+        {mode('scout', 'Scout', p.onScout)}
+        {mode('review', 'Review', p.onReview)}
+        {mode('walk', '3D', () => (main ? p.onWalk3d(main) : p.onFields()))}
       </div>
     </div>
   );
@@ -135,15 +109,6 @@ function FieldsPic() {
         <circle cx="56" cy="90" r="3" />
         <circle cx="94" cy="30" r="3" />
       </g>
-    </svg>
-  );
-}
-
-/** The faint pine ridge along the bottom. Drawn once, never animated. */
-function Ridge() {
-  return (
-    <svg className="start-ridge" viewBox="0 0 902 70" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M0 70V50l30-18 20 12 26-30 22 22 18-10 30 24 40-36 22 20 26-14 34 26 30-22 24 14 28-30 26 24 22-8 36 26 30-30 24 18 26-12 30 22 28-28 22 16 30-20 26 26 34-32 22 22 26-10 30 20 24-16 28 18 34-30 26 28 22-12 30 20 24-14V70z" />
     </svg>
   );
 }
