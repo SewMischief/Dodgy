@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { GUESTS, nameKey, signIn, signedIn } from './guests.ts';
+import { GUESTS, HOLD_MS, letIn, nameKey, signIn, signedIn } from './guests.ts';
 
 const mem = () => {
   const m = new Map<string, string>();
@@ -29,4 +29,12 @@ test('the add-a-name script makes the same key as the app', async () => {
   const line = execFileSync('node', ['scripts/guest-key.mjs', 'Nick', 'Last']).toString();
   assert.ok(line.includes(await nameKey('nick last')));
   assert.ok(line.includes('// Nick Last'));
+});
+
+test('holding the logo for 10 full seconds opens Dodgy on that device, with no name', () => {
+  assert.equal(HOLD_MS, 10_000);
+  const s = mem();
+  assert.equal(signedIn(s, []), null);
+  letIn(s);
+  assert.equal(signedIn(s, [])?.name, '');
 });

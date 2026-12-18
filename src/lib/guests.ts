@@ -15,6 +15,9 @@ export const GUESTS: readonly string[] = [
 export const GUEST_SALT = 'dodgy-guest-v1';
 export const GUEST_ROUNDS = 210_000;
 const ME = 'dodgy:guest';
+/** Goldy's back door (Dec 18): holding the Dodgy logo on the lock for 10 full seconds lets you in, no name needed. */
+export const HOLD_MS = 10_000;
+const HELD = 'held-logo';
 
 /** Case, extra spaces, and spaces at the ends don't matter: "Nick  Last " is "nick last". */
 export const plainName = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
@@ -36,7 +39,7 @@ export interface Guest {
 export function signedIn(store: Pick<Storage, 'getItem'>, list: readonly string[] = GUESTS): Guest | null {
   try {
     const g = JSON.parse(store.getItem(ME) ?? 'null') as Guest | null;
-    return g && list.includes(g.key) ? g : null;
+    return g && (list.includes(g.key) || g.key === HELD) ? g : null;
   } catch {
     return null;
   }
@@ -47,6 +50,13 @@ export async function signIn(name: string, store: Pick<Storage, 'setItem'>, list
   const key = await nameKey(name);
   if (!list.includes(key)) return null;
   const g = { key, name: name.trim().replace(/\s+/g, ' ') };
+  store.setItem(ME, JSON.stringify(g));
+  return g;
+}
+
+/** The back door: someone held the logo for 10 seconds. Remembered on this device like a name. */
+export function letIn(store: Pick<Storage, 'setItem'>): Guest {
+  const g = { key: HELD, name: '' };
   store.setItem(ME, JSON.stringify(g));
   return g;
 }
