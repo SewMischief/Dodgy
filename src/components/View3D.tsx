@@ -30,6 +30,8 @@ import PageTools from './PageTools';
 import { newId } from '../lib/store';
 import HomeButton from './HomeButton';
 import { ModeChip } from '../sandbox/FieldChips';
+import { useFieldMenuSections } from '../sandbox/FieldMenu';
+import { saveFieldView, shrinkView } from '../sandbox/fieldView';
 import type { SandboxMode } from '../sandbox/store';
 import { click, primeSound, setSoundOn, soundOn } from '../sandbox/sound';
 import { disposePlayBody, makePlayBody, makeViewMarker, type PlayBody, type PlayPose } from '../sandbox/marker3d';
@@ -83,7 +85,8 @@ interface Props {
   fieldBar?: {
     mode: SandboxMode;
     onMode: (m: SandboxMode) => void;
-    onMore: () => void;
+    /** ⋯; left out on Fields, where the one field menu holds everything. */
+    onMore?: () => void;
     /** Play from Make or Plan: the editor goes to Walk and asks (want) for play to start, then done() clears it. */
     play?: { want: boolean; ask: () => void; done: () => void };
   };
@@ -2321,6 +2324,16 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     return () => {
       worldRef.current = null;
       pickRef.current = () => null;
+      // Fields shows each free field's last 3D view, big (Goldy's pick Home-B): keep a small picture of it.
+      if (sandbox) {
+        try {
+          renderer.render(world.scene, camera);
+          const jpeg = shrinkView(renderer.domElement);
+          if (jpeg) void saveFieldView(layout.id, jpeg).catch(() => {});
+        } catch {
+          // No picture this time; Fields shows the drawn field instead.
+        }
+      }
       shotRef.current = () => null;
       cancelAnimationFrame(raf);
       ro.disconnect();
@@ -2659,6 +2672,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
               { key: 'minimap', label: 'Minimap', icon: WALK_ICON.minimap, on: miniOn, onClick: toggleMini },
               { key: 'slide', label: 'Slide', icon: WALK_ICON.picture, onClick: () => void takeSlide() }
   ];
+  // On Fields, Make's view tools go in the one field menu (Goldy's pick Menu-D) instead of a More sheet.
+  const inMenu = useFieldMenuSections('make-3d', edit ? [{ title: 'View', items: viewItems, extra: oppPanel, extraName: 'Opps' }] : []);
 
   return (
     <div className={'view3d' + (playing ? ' playing' : '') + (top !== undefined ? ' under-top' : '')} style={top !== undefined ? { top } : undefined}>
@@ -2676,7 +2691,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
             }}
             playing={playing}
             onPlay={fieldBar.play && (playing ? stopPlay : canPlay ? () => void startPlay() : fieldBar.play.ask)}
-            onMore={edit ? () => setMoreOpen(true) : fieldBar.onMore}
+            onMore={inMenu ? undefined : edit ? () => setMoreOpen(true) : fieldBar.onMore}
           >
             {edit && (
               <>
