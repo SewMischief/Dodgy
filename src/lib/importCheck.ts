@@ -55,7 +55,6 @@ export function cleanZones(v: unknown): Zone[] {
     const points = nums(z.points);
     if (!points || points.length < 2 || points.length % 2) continue;
     const zone: Zone = { id: z.id.slice(0, 100), name: str(z.name, 200) ?? '', points, color: color(z.color, '#5aa2ff') };
-    if (z.dead === true) zone.dead = true;
     out.push(zone);
   }
   return out;

@@ -12,9 +12,8 @@ import { DEFAULT_SETTINGS as D } from '../lib/types';
 import { LAYERS, layerShown, shows } from '../lib/marks';
 
 const SIZE_NAMES = ['Big', 'Medium', 'Small'];
-const SHOWS: Array<['zones' | 'dead' | 'names', string]> = [
+const SHOWS: Array<['zones' | 'names', string]> = [
   ['zones', 'Show zones'],
-  ['dead', 'Show dead zones'],
   ['names', 'Show bunker names'],
 ];
 const same = (a: string | undefined, b: string) => (a ?? '').toLowerCase() === b.toLowerCase();

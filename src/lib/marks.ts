@@ -12,8 +12,21 @@ export const layerShown = (s: Settings, id: MarkLayer) => !!s.layers?.[id];
 
 export const marksOf = (l: Layout) => l.marks ?? [];
 
-/** Shown unless turned off: zones, dead zones and bunker names in the field walks. */
-export const shows = (s: Settings, what: 'zones' | 'dead' | 'names') => s.show?.[what] !== false;
+/** Dead zones are gone (Goldy, Dec 17): ones drawn before stay as ordinary zones, in the color they had. */
+export function plainZones<T extends { zones: Zone[] }>(l: T): T {
+  if (!l.zones.some((z) => 'dead' in z)) return l;
+  return { ...l, zones: l.zones.map(({ id, name, points, color }) => ({ id, name, points, color })) };
+}
+
+/** Drops the old "show dead zones" switch from saved settings. */
+export function plainShow(s: Settings): Settings {
+  if (!s.show || !('dead' in s.show)) return s;
+  const { dead: _gone, ...show } = s.show as Settings['show'] & { dead?: boolean };
+  return { ...s, show };
+}
+
+/** Shown unless turned off: zones and bunker names in the field walks. */
+export const shows = (s: Settings, what: 'zones' | 'names') => s.show?.[what] !== false;
 
 export const GUN_HEIGHT = 4;
 

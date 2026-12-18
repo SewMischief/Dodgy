@@ -41,15 +41,13 @@ interface Props {
   onSelect: (s: Selection) => void;
   onZoneMove: (id: string, points: number[], final: boolean) => void;
   onZoneDrawn: (points: number[]) => void;
-  /** Which kind of zone a drawing makes. */
-  zoneKind?: 'zone' | 'dead';
   onDoubleTapEmpty: (x: number, y: number) => void;
   /** Line of sight: where the viewer stands, or null when sight is off. */
   sight?: { x: number; y: number } | null;
   onSightMove?: (x: number, y: number) => void;
   /** A mark's points were dragged (selected mark, handles). */
   onMarkMove?: (id: string, points: number[], final: boolean) => void;
-  /** Plan: zones and dead zones are layers, so they can be changed while bunkers are locked. */
+  /** Plan: zones are layers, so they can be changed while bunkers are locked. */
   zonesEditable?: boolean;
   /** Plan, naming bunkers: locked bunkers can still be tapped to pick one. */
   tapBunkers?: boolean;
@@ -294,7 +292,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
             ))}
           </Group>
           <Group {...fieldGroupProps}>
-            {layout.zones.filter((z) => shows(settings, z.dead ? 'dead' : 'zones')).map((z) => (
+            {layout.zones.filter((z) => shows(settings, 'zones')).map((z) => (
               <ZoneShape
                 key={z.id}
                 zone={z}
@@ -368,7 +366,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                 </Group>
               );
             })}
-            {layout.zones.filter((z) => shows(settings, z.dead ? 'dead' : 'zones')).map((z) => {
+            {layout.zones.filter((z) => shows(settings, 'zones')).map((z) => {
               const [cx, cy] = centroid(z.points);
               return <CenteredText key={z.id} text={z.name} x={cx} y={cy - 1.5} size={3} color="#ffffffcc" bold shadow />;
             })}
@@ -438,7 +436,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
         onFit={() => setView({ zoom: 1, panX: 0, panY: 0 })}
         fitted={view.zoom === 1 && view.panX === 0 && view.panY === 0}
       />
-      {mode === 'zone' && <div className="hint">Draw around an area with one finger to make a {props.zoneKind === 'dead' ? 'dead zone' : 'zone'}.</div>}
+      {mode === 'zone' && <div className="hint">Draw around an area with one finger to make a zone.</div>}
       {mode === 'mark' && props.markLayer && (
         <div className="hint" style={{ borderColor: layerInfo(props.markLayer).color }}>
           {layerInfo(props.markLayer).name}: {layerInfo(props.markLayer).how}
@@ -937,7 +935,6 @@ function DirectionMark({ t, b, fill, cap, stroke, strokeWidth }: { t: BunkerType
 
 /** Soft blue glow around the edges of a selected bunker. */
 const SELECT_BLUE = '#5cb8ff';
-const DEAD_GRAY = '#9a9a9a';
 const DASH_TRACK = [1, 1];
 const DASH_DRAW = [1.5, 1];
 /** Selected bunker: a soft, blurry blue halo hugging the shape, with a thin light edge (Goldy's pick, look 1). */
@@ -1061,11 +1058,10 @@ function ZoneShape({ zone, selected, editable, onSelect, onMove }: { zone: Zone;
   return (
     <Group>
       <Group draggable={editable && selected} listening={editable} onDragMove={(e) => moved(e, false)} onDragEnd={(e) => moved(e, true)} onTap={onSelect} onClick={onSelect}>
-        {/* Soft border: a wide faint stroke under a thinner dashed one. Dead zones are darker. */}
-        {/* Soft glowing border: blue for zones, gray for dead zones (Goldy). Brighter when selected. */}
-        <Line points={zone.points} closed tension={0.45} stroke={(zone.dead ? DEAD_GRAY : SELECT_BLUE) + (selected ? '30' : '1c')} strokeWidth={selected ? 4.2 : 3.4} lineJoin="round" listening={false} perfectDrawEnabled={false} />
-        <Line name="zone" points={zone.points} closed tension={0.45} fill={zone.color + (zone.dead ? '70' : '30')} stroke={(zone.dead ? DEAD_GRAY : SELECT_BLUE) + (selected ? '70' : '38')} strokeWidth={selected ? 2.6 : 2} lineJoin="round" perfectDrawEnabled={false} />
-        <Line name="zone" points={zone.points} closed tension={0.45} stroke={zone.dead ? '#d0d0d0' : '#bfe9ff'} strokeWidth={selected ? 0.4 : 0.25} lineJoin="round" />
+        {/* Soft glowing blue border (Goldy). Brighter when selected. */}
+        <Line points={zone.points} closed tension={0.45} stroke={SELECT_BLUE + (selected ? '30' : '1c')} strokeWidth={selected ? 4.2 : 3.4} lineJoin="round" listening={false} perfectDrawEnabled={false} />
+        <Line name="zone" points={zone.points} closed tension={0.45} fill={zone.color + '30'} stroke={SELECT_BLUE + (selected ? '70' : '38')} strokeWidth={selected ? 2.6 : 2} lineJoin="round" perfectDrawEnabled={false} />
+        <Line name="zone" points={zone.points} closed tension={0.45} stroke="#bfe9ff" strokeWidth={selected ? 0.4 : 0.25} lineJoin="round" />
       </Group>
       {/* Stretch handles: drag a dot to pull that part of the zone. */}
       {editable &&
@@ -1077,7 +1073,7 @@ function ZoneShape({ zone, selected, editable, onSelect, onMove }: { zone: Zone;
             y={zone.points[i * 2 + 1]}
             radius={1.3}
             fill="#ffffff"
-            stroke={zone.dead ? '#222' : zone.color}
+            stroke={zone.color}
             strokeWidth={0.45}
             hitStrokeWidth={2.5}
             draggable

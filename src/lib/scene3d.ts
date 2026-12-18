@@ -787,7 +787,7 @@ export interface FieldScene {
   setSun: (spot: SunSpot, refreshLight?: boolean) => void;
   setAir: (all: number) => void;
   /** Redraws the zones and the shown field walk layers on the field. */
-  setOverlays: (zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, show?: { zones: boolean; dead: boolean }, lane?: LaneLook) => void;
+  setOverlays: (zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, showZones?: boolean, lane?: LaneLook) => void;
   /** Grab handles on the shown marks' points. */
   handles: () => THREE.Object3D[];
   /** Shows or hides the names printed on the bunkers. */
@@ -1027,14 +1027,13 @@ function disposeTree(o: THREE.Object3D) {
   });
 }
 
-function buildOverlays(zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, show: { zones: boolean; dead: boolean }, lane: LaneLook): THREE.Group {
+function buildOverlays(zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, showZones: boolean, lane: LaneLook): THREE.Group {
   const g = new THREE.Group();
   if (lane.heat && shown.lane) {
     const heat = heatObject(marks.filter((m) => m.id !== 'draft'), lane.bounce, lane.paint);
     if (heat) g.add(heat);
   }
-  for (const z of zones) {
-    if (!(z.dead ? show.dead : show.zones)) continue;
+  for (const z of showZones ? zones : []) {
     const loop = smoothLoop(z.points);
     if (loop.length < 3) continue;
     const shape = new THREE.Shape(loop);
@@ -1497,12 +1496,12 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
   };
 
   let overlays: THREE.Group | null = null;
-  const setOverlays = (zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, show = { zones: true, dead: true }, lane: LaneLook = { cones: false, heat: false, bounce: 100, wind: null, paint: STD_PAINT, gun: GUN_HEIGHT }) => {
+  const setOverlays = (zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, showZones = true, lane: LaneLook = { cones: false, heat: false, bounce: 100, wind: null, paint: STD_PAINT, gun: GUN_HEIGHT }) => {
     if (overlays) {
       scene.remove(overlays);
       disposeTree(overlays);
     }
-    overlays = buildOverlays(zones, marks, shown, show, lane);
+    overlays = buildOverlays(zones, marks, shown, showZones, lane);
     scene.add(overlays);
   };
   const handles = () => {
