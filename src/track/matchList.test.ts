@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { byDay, dayLabel, groupCopies, inProgress, nowTour, playingNext, scheduledMatch, upNext } from './matchList.ts';
+import { byDay, dayLabel, groupCopies, inProgress, nowTour, playingNext, scheduledMatch, splitScout, upNext } from './matchList.ts';
 import type { MatchSummary } from './store.ts';
 import type { Tournament } from './types.ts';
 
@@ -66,4 +66,14 @@ test('nowTour leads with Home\'s event, else the newest main one', () => {
   assert.equal(nowTour(list, 'gone', main)?.id, 'new');
   assert.equal(nowTour([t('wnxl', 9, 'WNXL')], undefined, main)?.id, 'wnxl');
   assert.equal(nowTour([], undefined, main), undefined);
+});
+
+test('splitScout keeps the event on now and its divisions, the rest is old', () => {
+  const t = (id: string, name: string, updatedAt: number, division?: string): Tournament => ({ id, name, teams: [], createdAt: 0, updatedAt, division });
+  const list = [t('wc21', 'World Cup 2021', 1), t('wc26', 'World Cup 2026', 5), t('wc26w', 'World Cup 2026', 9, 'WNXL'), t('wc25', 'World Cup 2025', 3)];
+  const s = splitScout(list, undefined, (x) => !x.division);
+  assert.equal(s.now?.id, 'wc26');
+  assert.deepEqual(s.current.map((x) => x.id), ['wc26', 'wc26w']);
+  assert.deepEqual(s.old.map((x) => x.id), ['wc21', 'wc25']);
+  assert.deepEqual(splitScout([], undefined, () => true), { now: undefined, current: [], old: [] });
 });

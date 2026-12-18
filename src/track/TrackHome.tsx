@@ -9,9 +9,8 @@ import { importAny } from './io';
 import type { TrackScreen } from './screen';
 import HomeButton from '../components/HomeButton';
 import { GuideButton } from '../components/Guide';
-import { listEvents, loadEvent } from '../events/store';
-import { CURRENT_EVENT, leadEvent } from '../events/pick';
-import { nowTour } from './matchList';
+import { splitScout } from './matchList';
+import { leadTourId } from './scoutNow';
 
 export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title?: string; prefs: TrackPrefs; onPrefs: (p: TrackPrefs) => void; go: (s: TrackScreen) => void; onExit: () => void }) {
   const [tours, setTours] = useState<Tournament[]>([]);
@@ -27,7 +26,6 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
   const phone = document.documentElement.classList.contains('phone');
   const [leadTour, setLeadTour] = useState<string>();
   const [menu, setMenu] = useState(false);
-  const [switching, setSwitching] = useState(false);
   const [rowMenu, setRowMenu] = useState<Tournament | null>(null);
 
   const refresh = () => {
@@ -37,11 +35,7 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
   useEffect(() => {
     refresh();
     void listLayouts().then(setLayouts);
-    if (phone)
-      void (async () => {
-        const lead = leadEvent(await listEvents(), localStorage.getItem(CURRENT_EVENT));
-        if (lead) setLeadTour((await loadEvent(lead.id))?.tournamentId);
-      })().catch(() => {});
+    void leadTourId().then(setLeadTour).catch(() => {});
   }, []);
 
   const flash = (t: string) => {
@@ -57,15 +51,12 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
     return `${t.teams.length} teams · ${n} match${n === 1 ? '' : 'es'} · ${lay ? lay.name : 'No layout picked'}`;
   };
 
+  // One tournament at a time (Goldy, Dec 17): Scout shows the event on now and its other divisions. Older
+  // tournaments live in the Archive (Library › Archive), where they still open.
+  const { now, current } = splitScout(tours, leadTour, isPro);
   let body: ReactNode;
   if (phone) {
-    const now = nowTour(tours, leadTour, isPro);
-    // One tournament at a time (Goldy, Dec 17): old events are hidden; only this event's other divisions fold below,
-    // and Switch tournament in ⋯ is the way to another one.
-    const eventOf = (t: Tournament) => t.event ?? t.name;
-    const rest = tours.filter((t) => t !== now);
-    const divisions = now ? rest.filter((t) => eventOf(t) === eventOf(now)) : [];
-    const others = rest.filter((t) => !divisions.includes(t));
+    const divisions = current.filter((t) => t !== now);
     const fold = (label: string, list: Tournament[]) =>
       list.length === 0 ? null : (
         <details className="fold">
@@ -111,7 +102,6 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
               <button className="btn" onClick={() => go({ name: 'stats', back: { name: 'home' } })}>Stats</button>
               <button className="btn" onClick={() => { setMenu(false); fileRef.current?.click(); }}>Import a staff file</button>
               <button className="btn" onClick={() => { setMenu(false); setStaffOpen(true); }}>{me ? 'Logging as ' + me.name : 'Who is logging: pick your name'}</button>
-              {others.length > 0 && <button className="btn" onClick={() => { setMenu(false); setSwitching(true); }}>Switch tournament</button>}
               <button className="btn" onClick={() => { setMenu(false); setCreating(true); }}>+ Tournament</button>
               <button className="btn" onClick={practice}>🎯 Practice game</button>
               <label className="btn row gap">
@@ -120,21 +110,6 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
               </label>
               <span className="row gap"><GuideButton /> Guide and notes for this page</span>
             </div>
-          </Sheet>
-        )}
-        {switching && (
-          <Sheet title="Switch tournament" onClose={() => setSwitching(false)}>
-            <ul className="match-rows">
-              {others.map((t) => (
-                <li key={t.id}>
-                  <button className="match-open" onClick={() => go({ name: 'tour', id: t.id })}>
-                    <b>{t.name}{t.division && !isPro(t) ? ` · ${t.division}` : ''}</b>
-                    <small className="muted">{facts(t)}</small>
-                  </button>
-                  <button className="btn ghost row-more" onClick={() => { setSwitching(false); setRowMenu(t); }} aria-label={'More for ' + t.name}>⋯</button>
-                </li>
-              ))}
-            </ul>
           </Sheet>
         )}
         {rowMenu && (
@@ -178,7 +153,7 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
       ) : (
         <>
           {/* Pro first; other divisions are kept but set aside for later (restructure plan). */}
-          {[tours.filter(isPro), tours.filter((t) => !isPro(t))].map((list, i) =>
+          {[current.filter(isPro), current.filter((t) => !isPro(t))].map((list, i) =>
             list.length === 0 ? null : i === 0 ? (
               <ul key="pro" className="layout-list">
                 {list.map((t) => {

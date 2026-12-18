@@ -86,3 +86,14 @@ export function nowTour(tours: Tournament[], leadId: string | undefined, main: (
   const newest = (l: Tournament[]) => [...l].sort((a, b) => b.updatedAt - a.updatedAt)[0];
   return newest(tours.filter(main)) ?? newest(tours);
 }
+
+/**
+ * Scout covers one tournament at a time (Goldy, Dec 17): the one on now and its event's other divisions. Everything
+ * else is old and lives in the Archive.
+ */
+export function splitScout(tours: Tournament[], leadId: string | undefined, main: (t: Tournament) => boolean) {
+  const now = nowTour(tours, leadId, main);
+  const eventOf = (t: Tournament) => t.event ?? t.name;
+  const current = now ? tours.filter((t) => eventOf(t) === eventOf(now)) : [];
+  return { now, current, old: tours.filter((t) => !current.includes(t)) };
+}

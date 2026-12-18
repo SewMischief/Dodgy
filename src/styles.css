@@ -1096,6 +1096,10 @@ html .v3-top .guide-q { font-size: 26px; }
 .arc-version { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 10px 0 0; }
 .arc-moves summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
 .arc-move { align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+.arc-old { margin: 0 0 16px; }
+.arc-old .lib-h { margin-top: 0; }
+.arc-old .lib-row { cursor: pointer; }
+.arc-del { width: 52px; text-align: right; }
 .arc-msg { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: var(--panel-2); }
 @media (max-width: 900px) { .arc-body { grid-template-columns: 1fr; } }
 
