@@ -168,7 +168,7 @@ function Shelf({ fields, onOpen, onEventField, refresh }: { fields: LayoutSummar
           {/* The public field program has no Home: Fields is the whole program. */}
           {SOLO ? <GuideButton /> : <HomeButton />}
           <div>
-            <h1>{SOLO ? 'Dodgy Field' : 'Fields'}</h1>
+            <h1>{SOLO ? 'Field Day' : 'Fields'}</h1>
           </div>
         </div>
         <span className="home-tools">
