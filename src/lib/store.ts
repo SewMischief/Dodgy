@@ -1,4 +1,4 @@
-import { formatDates } from './marks';
+import { formatDates, plainShow, plainZones } from './marks';
 import { get, set, del } from 'idb-keyval';
 import type { BunkerType, Layout, Settings } from './types';
 import { DEFAULT_SETTINGS } from './types';
@@ -36,7 +36,7 @@ export async function listLayouts(): Promise<LayoutSummary[]> {
 
 export async function loadLayout(id: string): Promise<Layout | undefined> {
   const l = (await get(layoutKey(id))) as Layout | undefined;
-  return l && migrateBunkers(l);
+  return l && plainZones(migrateBunkers(l));
 }
 
 export async function saveLayout(l: Layout): Promise<void> {
@@ -76,7 +76,7 @@ export async function saveLibrary(lib: BunkerType[]): Promise<void> {
 
 export async function loadSettings(): Promise<Settings> {
   const s = (await get(K_SETTINGS)) as Partial<Settings> | undefined;
-  return { ...DEFAULT_SETTINGS, ...(s ?? {}) };
+  return plainShow({ ...DEFAULT_SETTINGS, ...(s ?? {}) });
 }
 
 export async function saveSettings(s: Settings): Promise<void> {

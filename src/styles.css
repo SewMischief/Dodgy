@@ -1776,7 +1776,7 @@ html.phone .bunker-card { top: auto; bottom: calc(var(--safe-bottom) + 8px); lef
 .bunker-card .bc-nowrap { white-space: nowrap; }
 
 /* ---------- Plan on a phone (Goldy's pick Plan-C, Dec 16): one top row (back, title, 2D/3D, ⋯); Notes, Review, the
-   lock, the guide, and Dead zone are in ⋯. At the bottom, in thumb reach: a Show menu and a Draw row. ---------- */
+   lock, and the guide are in ⋯. At the bottom, in thumb reach: a Show menu and a Draw row. ---------- */
 html.phone .editor.plan-phone .walk-top { flex-wrap: nowrap; min-height: 0; }
 html.phone .editor.plan-phone .walk-top .home-btn,
 html.phone .editor.plan-phone .walk-top .guide-btn,

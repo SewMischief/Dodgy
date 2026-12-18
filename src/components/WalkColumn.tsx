@@ -49,7 +49,6 @@ export const WALK_ICON = {
     </svg>
   ),
   zone: svg(<rect x="4" y="5" width="16" height="14" rx="2" strokeDasharray="3 3" />),
-  dead: svg(<><rect x="4" y="5" width="16" height="14" rx="2" /><path d="M8 19l8-14M4 15l6-10M14 19l6-10" /></>),
   names: svg(<><path d="M4 18l4.5-12L13 18M5.8 14h5.4" /><path d="M15 12.5a2.5 2.5 0 1 1 5 0V18M20 15.5c-3.5-.5-5 .2-5 1.3 0 1.4 2.6 1.6 5-.3" /></>),
   birdseye: svg(<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />),
   weather: svg(<><path d="M7 17h9a4 4 0 0 0 .5-8 5.5 5.5 0 0 0-10.6 1.6A3.2 3.2 0 0 0 7 17z" /><path d="M4 21h9M15 21h3" /></>),

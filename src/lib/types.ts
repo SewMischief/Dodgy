@@ -71,8 +71,6 @@ export interface Zone {
   name: string;
   points: number[]; // flat [x1, y1, x2, y2, ...] in feet
   color: string;
-  /** A dead zone: drawn and used like a zone, but always in grays. */
-  dead?: boolean;
 }
 
 /** Field walk layers, saved with the layout and shared by all staff. */
@@ -222,7 +220,7 @@ export interface Settings {
   /** Keep the field photo after the layout is saved (normally it's deleted, since it's only for tracing). */
   keepPhotoAfterSave?: boolean;
   /** What the field walks show besides the mark layers. Unset = shown. */
-  show?: { zones?: boolean; dead?: boolean; names?: boolean };
+  show?: { zones?: boolean; names?: boolean };
   /** Shooting lanes: red/white/red cones instead of a simple line, and the break/bounce heat map. Unset = off. */
   lanes?: { cones?: boolean; heat?: boolean; bounce?: number };
   /**

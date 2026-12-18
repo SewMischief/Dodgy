@@ -53,9 +53,8 @@ const showingNames = (items: Array<{ label: string; on?: boolean }>) => {
   const on = items.filter((i) => i.on).map((i) => i.label);
   return on.length === 0 ? 'nothing' : on.length <= 3 ? on.join(', ') : on.slice(0, 2).join(', ') + ' +' + (on.length - 2);
 };
-const SHOW_SWATCH = { zones: '#5cb8ff', dead: '#8e8e8e', names: '#ffffff' };
+const SHOW_SWATCH = { zones: '#5cb8ff', names: '#ffffff' };
 const ZONE_COLORS = ['#ffd24a', '#4ad7ff', '#ff6b9a', '#9bff6b', '#c49bff'];
-const DEAD_COLORS = ['#2b2b2b', '#4a4a4a', '#6b6b6b', '#8e8e8e'];
 
 interface Props {
   layoutId: string;
@@ -108,7 +107,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   /** Plan and Review: the bunker whose card is open (hold a bunker). */
   const [cardId, setCardId] = useState<string | null>(null);
   const [mode, setMode] = useState<'edit' | 'zone' | 'mark'>('edit');
-  const [zoneKind, setZoneKind] = useState<'zone' | 'dead'>('zone');
   const [sight, setSight] = useState<{ x: number; y: number } | null>(null);
   const [markLayer, setMarkLayer] = useState<MarkLayer>('lane');
   const [past, setPast] = useState<Snapshot[]>([]);
@@ -369,12 +367,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     setMenu(null);
   };
 
-  // Zones and dead zones are Plan layers too.
-  const startZone = (kind: 'zone' | 'dead') => {
-    const key = kind === 'dead' ? 'dead' : 'zones';
-    if (!shows(settings, key)) onSettings({ show: { ...settings.show, [key]: true } });
+  // Zones are Plan layers too.
+  const startZone = () => {
+    if (!shows(settings, 'zones')) onSettings({ show: { ...settings.show, zones: true } });
     setNaming(false);
-    setZoneKind(kind);
     setMode('zone');
     setSelected(null);
     setMenu(null);
@@ -662,11 +658,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                 }),
                 ...([
                   ['zones', 'Zones', WALK_ICON.zone],
-                  ['dead', 'Dead zones', WALK_ICON.dead],
                   ['names', 'Names', WALK_ICON.names],
                 ] as const).map(([k, label, icon]) => {
                   const on = shows(settings, k);
-                  return { key: k, label, icon, color: k === 'zones' ? '#5cb8ff' : k === 'dead' ? '#8e8e8e' : undefined, on, onClick: () => onSettings({ show: { ...settings.show, [k]: !on } }) };
+                  return { key: k, label, icon, color: k === 'zones' ? '#5cb8ff' : undefined, on, onClick: () => onSettings({ show: { ...settings.show, [k]: !on } }) };
                 }),
                 ...laneItems(settings, onSettings, layerShown(settings, 'lane')),
                 shotItem(settings, shotOpen, () => setShotOpen(!shotOpen)),
@@ -682,8 +677,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                   ? [{ key: 'done', label: 'Done', icon: WALK_ICON.done, on: true, onClick: () => { setMode('edit'); setNaming(false); setSelected(null); } }]
                   : [
                       ...LAYERS.map((x) => ({ key: 'add-' + x.id, label: SHORT_ONE[x.id], icon: WALK_ICON.plus(x.color), onClick: () => startDraw(x.id) })),
-                      { key: 'add-zone', label: '+ Zone', icon: WALK_ICON.plus(SHOW_SWATCH.zones), onClick: () => startZone('zone') },
-                      { key: 'add-dead', label: '+ Dead zone', icon: WALK_ICON.plus(SHOW_SWATCH.dead), onClick: () => startZone('dead') },
+                      { key: 'add-zone', label: '+ Zone', icon: WALK_ICON.plus(SHOW_SWATCH.zones), onClick: startZone },
                       { key: 'add-names', label: '+ Names', icon: WALK_ICON.plus('#6b7280'), onClick: startNaming },
                     ],
             },
@@ -786,7 +780,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             settings={settings}
             selected={cardId && !naming ? { kind: 'bunker', id: cardId } : selected}
             mode={mode}
-            zoneKind={zoneKind}
             sight={sight}
             tapBunkers={!review && naming}
             zonesEditable={!review && !naming}
@@ -857,7 +850,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               <div className="row gap-s wrap">
                 <strong className="zone-name">{selZone.name}</strong>
                 <button className="btn" onClick={() => setPrompt({ kind: 'renameZone', id: selZone.id })}>Rename</button>
-                {(selZone.dead ? DEAD_COLORS : ZONE_COLORS).map((c) => (
+                {ZONE_COLORS.map((c) => (
                   <button
                     key={c}
                     className={'swatch' + (selZone.color === c ? ' on' : '')}
@@ -877,7 +870,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                   Delete zone
                 </button>
               </div>
-              <p className="muted small">{selZone.dead ? 'Dead zone. ' : ''}Drag the zone to move it, or drag the white dots to stretch it. Moves and shots logged inside it get its name.</p>
+              <p className="muted small">Drag the zone to move it, or drag the white dots to stretch it. Moves and shots logged inside it get its name.</p>
             </div>
           )}
 
@@ -932,7 +925,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           <div className="plan-draw" role="group" aria-label="Draw">
             {mode !== 'edit' || naming ? (
               <>
-                <span className="plan-drawing">{naming ? 'Tap a bunker to name it' : mode === 'zone' ? 'Drawing a ' + (zoneKind === 'dead' ? 'dead zone' : 'zone') : 'Drawing ' + layerInfo(markLayer).one.toLowerCase() + 's'}</span>
+                <span className="plan-drawing">{naming ? 'Tap a bunker to name it' : mode === 'zone' ? 'Drawing a zone' : 'Drawing ' + layerInfo(markLayer).one.toLowerCase() + 's'}</span>
                 <button className="plan-tool on" onClick={() => { setMode('edit'); setNaming(false); setSelected(null); }}>
                   <span className="wc-icon">{WALK_ICON.done}</span>Done
                 </button>
@@ -945,7 +938,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                     {SHORT_ONE[x.id].slice(2)}
                   </button>
                 ))}
-                <button className="plan-tool" onClick={() => startZone('zone')}>
+                <button className="plan-tool" onClick={startZone}>
                   <span className="wc-icon">{WALK_ICON.plus(SHOW_SWATCH.zones)}</span>Zone
                 </button>
                 <button className="plan-tool" onClick={startNaming}>
@@ -981,14 +974,11 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       )}
       {prompt?.kind === 'zoneName' && (
         <TextPrompt
-          title={zoneKind === 'dead' ? 'Name this dead zone' : 'Name this zone'}
-          placeholder={zoneKind === 'dead' ? 'e.g. No-go corner' : 'e.g. Gateway'}
-          okLabel={zoneKind === 'dead' ? 'Add dead zone' : 'Add zone'}
+          title="Name this zone"
+          placeholder="e.g. Gateway"
+          okLabel="Add zone"
           onOk={(v) => {
-            const dead = zoneKind === 'dead';
-            const z: Zone = dead
-              ? { id: newId(), name: v.trim() || 'Dead zone', points: prompt.points, color: DEAD_COLORS[0], dead: true }
-              : { id: newId(), name: v.trim() || 'Zone', points: prompt.points, color: ZONE_COLORS[layout.zones.length % ZONE_COLORS.length] };
+            const z: Zone = { id: newId(), name: v.trim() || 'Zone', points: prompt.points, color: ZONE_COLORS[layout.zones.length % ZONE_COLORS.length] };
             commit((l) => ({ ...l, zones: [...l.zones, z] }));
             setPrompt(null);
           }}
@@ -1050,7 +1040,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             {(
               [
                 ['zones', 'Zones', SHOW_SWATCH.zones],
-                ['dead', 'Dead zones', SHOW_SWATCH.dead],
                 ['names', 'Bunker names', SHOW_SWATCH.names],
               ] as const
             ).map(([k, name, color]) => {
@@ -1060,7 +1049,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                   <span className="swatch on" style={{ background: color }} />
                   <span className="layer-name">{name}</span>
                   <Toggle on={on} label={on ? 'Shown' : 'Hidden'} onClick={() => onSettings({ show: { ...settings.show, [k]: !on } })} />
-                  <button className="btn primary" disabled={!on} onClick={() => (k === 'names' ? startNaming() : startZone(k === 'dead' ? 'dead' : 'zone'))}>
+                  <button className="btn primary" disabled={!on} onClick={() => (k === 'names' ? startNaming() : startZone())}>
                     {k === 'names' ? 'Name' : 'Draw'}
                   </button>
                 </div>
@@ -1154,7 +1143,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                 <button className="btn" onClick={() => setMenu('notes')}>📝 Notes{openNotes > 0 ? ` (${openNotes})` : ''}</button>
                 <button className="btn" onClick={() => { setMenu(null); setSelected(null); setMode('edit'); setNaming(false); onReview?.(true); }}>👁 Review (look only)</button>
                 <button className="btn" onClick={() => { setMenu(null); goSection(false); }}>{fieldLocked(layout) ? '🔒 Unlock to fix' : '✎ Edit layout'}</button>
-                <button className="btn" onClick={() => startZone('dead')}>+ Dead zone</button>
                 <button className="btn" onClick={() => { setMenu(null); setGuideOpen(true); }}>? Guide for this page</button>
               </>
             )}

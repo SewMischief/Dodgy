@@ -2390,7 +2390,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     const marks = build ? [] : [...(layout.marks ?? [])];
     if (draft && draft.points.length >= 4) marks.push({ id: 'draft', layer: draft.layer, points: draft.points });
     const show = draft ? { ...shown, [draft.layer]: true } : shown;
-    w.setOverlays(layout.zones, marks, show, build ? { zones: false, dead: false } : { zones: shows(settings, 'zones'), dead: shows(settings, 'dead') }, laneLook(settings, layout.site));
+    w.setOverlays(layout.zones, marks, show, !build && shows(settings, 'zones'), laneLook(settings, layout.site));
     w.setNames(!build && shows(settings, 'names'));
     shadowDirtyRef.current = true;
     draftRef.current = draft ? { layer: draft.layer } : null;
@@ -2865,11 +2865,10 @@ export default function View3D({ layout, library, start, settings, onSettings, o
                   ...LAYERS.map((l) => ({ key: l.id, label: SHORT[l.id], icon: WALK_ICON.dot(l.color), color: l.color, on: !!shown[l.id], onClick: () => toggleLayer(l.id) })),
                   ...([
                     ['zones', 'Zones', WALK_ICON.zone],
-                    ['dead', 'Dead zones', WALK_ICON.dead],
                     ['names', 'Names', WALK_ICON.names],
                   ] as const).map(([k, label, icon]) => {
                     const on = shows(settings, k);
-                    return { key: k, label, icon, color: k === 'zones' ? '#5cb8ff' : k === 'dead' ? '#8e8e8e' : undefined, on, onClick: () => onSettings({ show: { ...settings.show, [k]: !on } }) };
+                    return { key: k, label, icon, color: k === 'zones' ? '#5cb8ff' : undefined, on, onClick: () => onSettings({ show: { ...settings.show, [k]: !on } }) };
                   }),
                   ...laneItems(settings, onSettings, !!shown.lane),
                   shotItem(settings, shotOpen, () => setShotOpen(!shotOpen)),
