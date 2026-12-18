@@ -12,9 +12,10 @@ const built = new Date().toISOString();
 const APP_VERSION = `${built.slice(0, 10).replace(/-/g, '.')}.${built.slice(11, 16).replace(':', '')}`;
 
 /**
- * The public field program (Goldy, Dec 17): the same code, built a second time with only Fields switched on, into
- * dist/field/, so it lives at https://sewmischief.github.io/Dodgy/field/ with its own name, its own offline copy,
- * and its own saved data. Nothing from public/ goes with it except the icons (no team pictures, deck, or voice).
+ * Field Day, the public field program (Goldy, Dec 17): the same code, built a second time with only Fields switched
+ * on (`npm run build:field`, into dist-field/). The SewMischief/fieldday repo builds it from this repo's main and
+ * publishes it at https://sewmischief.github.io/fieldday/, with its own name, offline copy, and saved data.
+ * Nothing from public/ goes with it except the icons (no team pictures, deck, or voice).
  */
 const FIELD_FILES = ['favicon.svg', 'app-icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 function fieldFiles(): Plugin {
@@ -25,7 +26,7 @@ function fieldFiles(): Plugin {
     },
     // field.html is the program's front page.
     closeBundle() {
-      renameSync(new URL('./dist/field/field.html', import.meta.url), new URL('./dist/field/index.html', import.meta.url));
+      renameSync(new URL('./dist-field/field.html', import.meta.url), new URL('./dist-field/index.html', import.meta.url));
     },
   };
 }
@@ -38,7 +39,7 @@ const field = defineConfig({
     alias: [{ find: /^idb-keyval$/, replacement: fileURLToPath(new URL('./src/field/idb.ts', import.meta.url)) }],
   },
   build: {
-    outDir: 'dist/field',
+    outDir: 'dist-field',
     emptyOutDir: true,
     rolldownOptions: {
       input: { field: fileURLToPath(new URL('./field.html', import.meta.url)) },
@@ -51,8 +52,8 @@ const field = defineConfig({
     VitePWA({
       registerType: 'prompt',
       manifest: {
-        name: 'Dodgy Field',
-        short_name: 'Dodgy Field',
+        name: 'Field Day',
+        short_name: 'Field Day',
         description: 'Build a paintball layout, walk it in 3D, and plan it.',
         theme_color: '#f3ede1',
         background_color: '#f3ede1',
@@ -67,7 +68,7 @@ const field = defineConfig({
         ],
       },
       workbox: {
-        cacheId: 'dodgy-field',
+        cacheId: 'fieldday',
         // Play (physics, the animated player, opponents) is off in the field program, and online sync is parked:
         // their code is never fetched, so the offline copy leaves it out.
         globIgnores: ['**/firebase-*.js', '**/physics-*.js', '**/avatar-*.js', '**/opponents-*.js'],
@@ -123,7 +124,7 @@ const dodgy = defineConfig({
         // The physics deck (Library › Physics deck, ~4 MB of slides, clips, and shot data) is fetched only when opened.
         // Voice (Scout's hold to talk): its worker loads on first use; the model (~96 MB) sits in its own cache
         // ("dodgy-voice-v1", src/track/listen), never in the app's, so app updates don't fetch it again.
-        // The field program (dist/field/) has its own offline copy, and its pages are never Dodgy's.
+        // /Dodgy/field/ is only the moved-away notice for Field Day's old address (public/field/), never Dodgy.
         navigateFallbackDenylist: [/\/field\//],
         globIgnores: ['field/**', '**/firebase-*.js', '**/jungleCatsPhotos-*.js', '**/physics-*.js', '**/avatar-*.js', '**/opponents-*.js', '**/voiceWorker-*.js', 'deck/**', 'voice/**'],
         runtimeCaching: [
