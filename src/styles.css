@@ -1862,3 +1862,14 @@ html.phone .editor.plan-phone .walk-top .top-actions { flex-basis: auto; margin-
   html.phone .plan-tool .wc-icon svg { width: 20px; height: 20px; }
   html.phone .plan-show-pop { right: auto; width: 360px; max-height: 70vh; }
 }
+
+/* Dodgy's guest list (Name-A, Dec 17): your name, once per device. */
+.team-lock { min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: #f3ede1; color: #2e261d; }
+.team-lock form { width: min(360px, 100%); display: grid; gap: 12px; justify-items: center; text-align: center; }
+.team-lock h1 { margin: 0; font-family: Georgia, 'Iowan Old Style', serif; font-weight: 600; }
+.team-lock .text-input { width: 100%; font-size: 17px; min-height: 48px; text-align: center; }
+.team-lock .btn { width: 100%; min-height: 48px; }
+.team-lock .muted { color: #7a6c5a; }
+.team-lock .error { color: #b3261e; margin: 0; }
+html .team-lock .text-input { background: #fffdf8; color: #2e261d; border: 1px solid #e2d8c6; }
+html .team-lock .btn.primary { background: #3f5a49; border-color: #3f5a49; color: #fff; }
