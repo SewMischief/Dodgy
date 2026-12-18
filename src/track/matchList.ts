@@ -75,3 +75,14 @@ export function playingNext(tour: Tournament, games = 2): Array<{ teamId: string
   }
   return out;
 }
+
+/**
+ * The event the phone's Scout list leads with (Goldy's pick Scout-M): the one Home leads with when it has a tournament,
+ * else the newest main-division one, else the newest of all.
+ */
+export function nowTour(tours: Tournament[], leadId: string | undefined, main: (t: Tournament) => boolean): Tournament | undefined {
+  const lead = tours.find((t) => t.id === leadId);
+  if (lead) return lead;
+  const newest = (l: Tournament[]) => [...l].sort((a, b) => b.updatedAt - a.updatedAt)[0];
+  return newest(tours.filter(main)) ?? newest(tours);
+}

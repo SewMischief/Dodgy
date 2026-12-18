@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { byDay, dayLabel, groupCopies, inProgress, playingNext, scheduledMatch, upNext } from './matchList.ts';
+import { byDay, dayLabel, groupCopies, inProgress, nowTour, playingNext, scheduledMatch, upNext } from './matchList.ts';
 import type { MatchSummary } from './store.ts';
 import type { Tournament } from './types.ts';
 
@@ -56,4 +56,14 @@ test('playing next lists each team in the next games once, earliest first', () =
     { teamId: 'u', when: 'Sat 10:20 AM' },
   ]);
   assert.deepEqual(playingNext({ ...tour, games: [] }), []);
+});
+
+test('nowTour leads with Home\'s event, else the newest main one', () => {
+  const t = (id: string, updatedAt: number, division?: string): Tournament => ({ id, name: id, teams: [], createdAt: 0, updatedAt, division });
+  const list = [t('old', 1), t('new', 5), t('wnxl', 9, 'WNXL')];
+  const main = (x: Tournament) => !x.division;
+  assert.equal(nowTour(list, 'old', main)?.id, 'old');
+  assert.equal(nowTour(list, 'gone', main)?.id, 'new');
+  assert.equal(nowTour([t('wnxl', 9, 'WNXL')], undefined, main)?.id, 'wnxl');
+  assert.equal(nowTour([], undefined, main), undefined);
 });
