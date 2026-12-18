@@ -1,40 +1,31 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { GUESTS, HOLD_MS, letIn, nameKey, signIn, signedIn } from './guests.ts';
+import { HOLD_MS, REFUSALS, isOpen, letIn, refusal } from './guests.ts';
 
 const mem = () => {
   const m = new Map<string, string>();
   return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
 };
 
-test('Goldy is on the guest list from the first build, so they can never be locked out', async () => {
-  assert.ok(GUESTS.includes(await nameKey('Goldy')));
-});
-
-test('only approved names open Dodgy, once per device; case and extra spaces don’t matter', async () => {
-  const list = [await nameKey('Nick Last')];
-  const s = mem();
-  assert.equal(signedIn(s, list), null);
-  assert.equal(await signIn('Someone Else', s, list), null);
-  assert.equal(signedIn(s, list), null);
-  const g = await signIn('  nick   LAST ', s, list);
-  assert.equal(g?.name, 'nick LAST');
-  assert.deepEqual(signedIn(s, list), g);
-  // Taking the name off the list locks that device again.
-  assert.equal(signedIn(s, []), null);
-});
-
-test('the add-a-name script makes the same key as the app', async () => {
-  const line = execFileSync('node', ['scripts/guest-key.mjs', 'Nick', 'Last']).toString();
-  assert.ok(line.includes(await nameKey('nick last')));
-  assert.ok(line.includes('// Nick Last'));
-});
-
-test('holding the logo for 10 full seconds opens Dodgy on that device, with no name', () => {
+test('Dodgy stays locked until the logo is held for 10 full seconds, then stays open on that device', () => {
   assert.equal(HOLD_MS, 10_000);
   const s = mem();
-  assert.equal(signedIn(s, []), null);
+  assert.equal(isOpen(s), false);
   letIn(s);
-  assert.equal(signedIn(s, [])?.name, '');
+  assert.equal(isOpen(s), true);
+});
+
+test('a name saved by the old guest list does not open Dodgy', () => {
+  const s = mem();
+  s.setItem('dodgy:guest', JSON.stringify({ key: 'abc123', name: 'Goldy' }));
+  assert.equal(isOpen(s), false);
+  s.setItem('dodgy:guest', 'not json');
+  assert.equal(isOpen(s), false);
+});
+
+test('each try at a name gets the next funny refusal, going round the list', () => {
+  assert.equal(refusal(0), REFUSALS[0]);
+  assert.equal(refusal(1), REFUSALS[1]);
+  assert.equal(refusal(REFUSALS.length), REFUSALS[0]);
+  assert.equal(new Set(REFUSALS).size, REFUSALS.length);
 });

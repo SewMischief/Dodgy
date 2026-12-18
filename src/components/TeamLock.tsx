@@ -1,24 +1,17 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { HOLD_MS, letIn, signIn, signedIn } from '../lib/guests';
+import { HOLD_MS, isOpen, letIn, refusal } from '../lib/guests';
 
 /**
- * Dodgy's guest list (Goldy's pick Name-A, look per Goldy Dec 18): big logo, one name box, Open. Nothing else on
- * screen. Holding the logo for 10 full seconds also lets you in, with no countdown or hint.
+ * Dodgy's lock (Goldy, Dec 18): big logo, one name box, Open. No name opens Dodgy; the only way in is holding the
+ * logo for 10 full seconds, with no countdown or hint.
  */
 export default function TeamLock({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(() => !!signedIn(localStorage));
+  const [open, setOpen] = useState(() => isOpen(localStorage));
   const [name, setName] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [tries, setTries] = useState(-1);
   const [wrong, setWrong] = useState(false);
   const hold = useRef<number | undefined>(undefined);
   if (open) return <>{children}</>;
-  const submit = async () => {
-    setBusy(true);
-    const g = await signIn(name, localStorage).catch(() => null);
-    setBusy(false);
-    setWrong(!g);
-    if (g) setOpen(true);
-  };
   const letGo = () => window.clearTimeout(hold.current);
   const press = () => {
     letGo();
@@ -32,7 +25,8 @@ export default function TeamLock({ children }: { children: ReactNode }) {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          void submit();
+          setTries((t) => t + 1);
+          setWrong(true);
         }}
       >
         <img
@@ -60,8 +54,8 @@ export default function TeamLock({ children }: { children: ReactNode }) {
             setWrong(false);
           }}
         />
-        {wrong && <p className="error" role="alert">That name isn't on the list.</p>}
-        <button className="btn primary" type="submit" disabled={busy || !name.trim()}>{busy ? 'Checking…' : 'Open'}</button>
+        {wrong && <p className="error" role="alert">{refusal(tries)}</p>}
+        <button className="btn primary" type="submit" disabled={!name.trim()}>Open</button>
       </form>
     </div>
   );
