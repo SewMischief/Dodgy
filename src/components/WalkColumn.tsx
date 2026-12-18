@@ -3,6 +3,7 @@ import type { Settings } from '../lib/types';
 import { BOUNCE_FPS, STD_PAINT } from '../physics/lanes';
 import { nextBounce } from '../lib/laneLook';
 import FloatCard from './FloatCard';
+import { useFieldMenuSections } from '../sandbox/FieldMenu';
 
 /**
  * The field walk's options (Clear layout, Goldy Dec 11), in 2D and in 3D,
@@ -75,6 +76,9 @@ const startOpen = () => typeof document === 'undefined' || !document.documentEle
  * – folds it into an "Options" chip whose dots show which layers are on. 2D, 3D, and Play each keep their own spot.
  */
 export default function WalkColumn({ sections, className, where }: { sections: WalkSection[]; className?: string; where: '2d' | '3d' | 'play' }) {
+  // On Fields the one field menu holds these (Goldy's pick Menu-D); Play keeps its own small card.
+  const inMenu = useFieldMenuSections('walk-' + where, where === 'play' ? [] : sections);
+  if (inMenu && where !== 'play') return null;
   const showing = (sections.find((s) => s.title === 'Show')?.items ?? []).filter((i) => i.on);
   const chip = (
     <>
