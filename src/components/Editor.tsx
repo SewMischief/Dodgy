@@ -1162,7 +1162,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               }}
             >
               <span className="ss-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg></span>
-              <span className="ss-text"><b>Take a slide</b><small>A picture of exactly what you see now</small></span>
+              <span className="ss-text"><b>Take a slide</b><small>A clean picture of the field from where you stand, no buttons</small></span>
             </button>
             <button
               className="ss-item"
