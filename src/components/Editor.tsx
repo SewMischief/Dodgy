@@ -24,7 +24,8 @@ import FloatCard from './FloatCard';
 import BunkerCard from './BunkerCard';
 import { drawSlide } from '../slides/draw';
 import { slideHeading, slideKeys } from '../slides/info';
-import { addSlide } from '../slides/store';
+import { addSlide, slideFiles, useSlides } from '../slides/store';
+import { layoutKey, spotLink, spotWords, type Spot } from '../slides/spot';
 import SlideTray from '../slides/SlideTray';
 
 /** Short names for the walk column's tiles. */
@@ -76,9 +77,11 @@ interface Props {
   sandbox?: FieldList;
   /** Open straight into the 3D walk (Home's Walk in 3D). */
   open3d?: boolean;
+  /** Opened from a slide (Slide-A): start on the spot it was taken from. */
+  spot?: Spot;
 }
 
-export default function Editor({ layoutId, library, settings, onSettings, onBack, backLabel = 'Layouts', walk: walkProp, onSection, review = false, onReview, sandbox, open3d }: Props) {
+export default function Editor({ layoutId, library, settings, onSettings, onBack, backLabel = 'Layouts', walk: walkProp, onSection, review = false, onReview, sandbox, open3d, spot }: Props) {
   const [layout, setLayout] = useState<Layout | null>(null);
   // Two sections: the editor builds the layout; the field walk locks the bunkers and has the walk tools.
   const [walk, setWalkState] = useState<boolean | null>(walkProp ?? null);
@@ -123,7 +126,12 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   /** Plan on a phone: the Show menu, and the guide opened from ⋯. */
   const [showOpen, setShowOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
-  const [view3d, setView3d] = useState<null | { x: number; y: number }>(open3d ? { x: 12, y: 60 } : null);
+  const [view3d, setView3d] = useState<null | { x: number; y: number }>(open3d || (spot && spot.view !== 'flat') ? { x: 12, y: 60 } : null);
+  /** The slide's spot, used once: closing 3D and coming back starts the usual way. */
+  const [fromSlide, setFromSlide] = useState(spot && spot.view !== 'flat' ? spot : undefined);
+  /** The 3D view's own "take a slide", for Save or send (Slide-A). */
+  const slide3d = useRef<null | (() => Promise<void>)>(null);
+  const slideCount = useSlides().length;
   const [ghost, setGhost] = useState<null | { typeId: string; x: number; y: number }>(null);
   const [icons, setIcons] = useState<Record<string, string>>(() => cachedBunkerIcons(library) ?? {});
   const fieldRef = useRef<FieldApi>(null);
@@ -423,7 +431,9 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     const { title, sub } = slideHeading(layout);
     const keys = slideKeys(layout, (id) => layerShown(settings, id));
     try {
-      const n = addSlide(await drawSlide(url, null, { title, sub, keys, fit: 'whole' }), title);
+      const at: Spot = { key: layoutKey(layout), view: 'flat', x: 75, y: 60, eye: 0.5, yaw: 0, pitch: -90 };
+      const spotCard = sandbox ? { link: spotLink(at, location.href), words: spotWords(at), app: SOLO ? 'Field Day' : 'Dodgy' } : undefined;
+      const n = addSlide(await drawSlide(url, null, { title, sub, keys, fit: 'whole', spot: spotCard }), title);
       flash(n < 0 ? 'The tray is full: share or clear it first' : `Slide ${n} added`);
     } catch {
       flash('Could not make the slide');
@@ -1141,7 +1151,55 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         </Sheet>
       )}
 
-      {menu === 'export' && (
+      {menu === 'export' && sandbox && (
+        <Sheet title="Save or send" onClose={() => setMenu(null)}>
+          <div className="ss-list">
+            <button
+              className="ss-item primary"
+              onClick={() => {
+                setMenu(null);
+                void (view3d && slide3d.current ? slide3d.current() : takeSlide());
+              }}
+            >
+              <span className="ss-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg></span>
+              <span className="ss-text"><b>Take a slide</b><small>A clean picture of the field from where you stand, no buttons</small></span>
+            </button>
+            <button
+              className="ss-item"
+              disabled={!slideCount}
+              onClick={async () => {
+                setMenu(null);
+                const r = await shareFiles([...slideFiles(), layoutFile(layout)], layout.name);
+                if (r !== 'cancelled') flash(r === 'shared' ? 'Pack sent' : 'Pack saved');
+              }}
+            >
+              <span className="ss-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5" /><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg></span>
+              <span className="ss-text"><b>Send a pack</b><small>{slideCount ? 'Your slides plus the layout, for teammates' : 'Take a slide first'}</small></span>
+              {slideCount > 0 && <span className="ss-count">{slideCount}</span>}
+            </button>
+            <button
+              className="ss-item"
+              onClick={async () => {
+                setMenu(null);
+                const r = await shareLayoutFile(layout);
+                if (r !== 'cancelled') flash(r === 'shared' ? 'Shared' : 'File saved');
+              }}
+            >
+              <span className="ss-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z" /><path d="M12 22V12M21 7l-9 5-9-5" /></svg></span>
+              <span className="ss-text"><b>Send the layout only</b><small>Bunkers, names, breakouts, lanes, bounces</small></span>
+            </button>
+          </div>
+          <details className="ss-more">
+            <summary>More ways</summary>
+            <div className="menu-list">
+              <button className="btn" onClick={() => void exportPicture()}>Picture of the layout</button>
+              <button className="btn" onClick={() => void copyCode()}>Copy layout code</button>
+            </div>
+          </details>
+        </Sheet>
+      )}
+
+      {menu === 'export' && !sandbox && (
         <Sheet title="Save or send this layout" onClose={() => setMenu(null)}>
           <div className="menu-list">
             <button className="btn" onClick={() => void exportPicture()}>Picture of the layout</button>
@@ -1265,7 +1323,12 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             top={!sandbox && fieldMake ? topBottom : undefined}
             settings={settings}
             onSettings={onSettings}
-            onClose={() => setView3d(null)}
+            onClose={() => {
+              setView3d(null);
+              setFromSlide(undefined);
+            }}
+            spot={fromSlide}
+            slideRef={slide3d}
             review={review}
             build={!inWalk}
             sandbox={!!sandbox}

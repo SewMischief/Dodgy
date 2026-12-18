@@ -24,6 +24,8 @@ const SHORT_ONE: Record<string, string> = { bounce: '+ Bounce', lane: '+ Lane', 
 import { drawSlide } from '../slides/draw';
 import { slideHeading, slideKeys } from '../slides/info';
 import { addSlide } from '../slides/store';
+import { layoutKey, spotLink, spotWords, type Spot } from '../slides/spot';
+import { SOLO } from '../lib/solo';
 import SlideTray from '../slides/SlideTray';
 import { look } from '../lib/look';
 import PageTools from './PageTools';
@@ -94,6 +96,10 @@ interface Props {
   children?: React.ReactNode;
   /** Set: the view sits under the page's own top bar (an event layout's Build), from this many px down, with no top bar of its own. */
   top?: number;
+  /** Opened from a slide (Slide-A): start exactly where the slide was taken, then walk freely. */
+  spot?: Spot;
+  /** Hands this view's "take a slide" to the editor's Save or send sheet. */
+  slideRef?: React.MutableRefObject<null | (() => Promise<void>)>;
 }
 
 /** The field's bunker editing (Sandbox Make). */
@@ -146,7 +152,7 @@ const SHOT_FADE_START = 180;
 const FAST_WINDOW = 600;
 const SHOT_FADE_END = 260;
 
-export default function View3D({ layout, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, review = false, build = false, onReview, onNote, noteCount = 0, sandbox = false, edit, grab, fieldBar, children, top }: Props) {
+export default function View3D({ layout, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, review = false, build = false, onReview, onNote, noteCount = 0, sandbox = false, edit, grab, fieldBar, children, top, spot, slideRef }: Props) {
   const editRef = useRef(edit);
   editRef.current = edit;
   const grabRef = useRef(grab);
@@ -185,7 +191,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   const miniRef = useRef<HTMLCanvasElement>(null);
   const stickRef = useRef<HTMLDivElement>(null);
   // Every visit starts at standing eye height.
-  const [eye, setEye] = useState(() => eyeFor(settings.personHeight, 'standing'));
+  const walkSpot = spot?.view === 'walk' ? spot : null;
+  const [eye, setEye] = useState(() => walkSpot?.eye ?? eyeFor(settings.personHeight, 'standing'));
   // A sun placed by hand means you want to see shadows.
   // Play controls Goldy has moved with Arrange (kept on this device).
   const [spots, setSpotsState] = useState<ControlSpots>(loadSpots);
@@ -216,15 +223,16 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   // Live values read by the render loop.
   const state = useRef({
     // The field opens in bird's-eye over the middle of the field.
-    pos: edit ? new THREE.Vector3(0, 0, 0) : toWorld(start.x, start.y),
+    // (Opened from a slide: right where it was taken.)
+    pos: walkSpot ? toWorld(walkSpot.x, walkSpot.y) : edit || spot ? new THREE.Vector3(0, 0, 0) : toWorld(start.x, start.y),
     // Face the far end of the field from where you stand.
-    yaw: start.x < FIELD_LENGTH / 2 ? -Math.PI / 2 : Math.PI / 2,
-    pitch: 0,
-    eye: eyeFor(settings.personHeight, 'standing'),
-    eyeTarget: eyeFor(settings.personHeight, 'standing'),
+    yaw: walkSpot ? (walkSpot.yaw * Math.PI) / 180 : start.x < FIELD_LENGTH / 2 ? -Math.PI / 2 : Math.PI / 2,
+    pitch: walkSpot ? (walkSpot.pitch * Math.PI) / 180 : 0,
+    eye: walkSpot?.eye ?? eyeFor(settings.personHeight, 'standing'),
+    eyeTarget: walkSpot?.eye ?? eyeFor(settings.personHeight, 'standing'),
     move: { x: 0, y: 0 },
     keys: new Set<string>(),
-    birdsEye: !!edit,
+    birdsEye: spot ? spot.view !== 'walk' : !!edit,
     /** While the height glides up high: how far ahead the view meets the ground, kept steady (0 = off). */
     lookDist: 0,
     ground: null as null | { x: number; z: number },
@@ -240,7 +248,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   const [zoom, setZoom] = useState(1);
   const setZoomLive = useRef<(z: number) => void>(() => {});
   setZoomLive.current = setZoom;
-  const [birdsEye, setBirdsEye] = useState(!!edit);
+  const [birdsEye, setBirdsEye] = useState(spot ? spot.view !== 'walk' : !!edit);
   const toggleBirdsEye = () => {
     const s = state.current;
     if (!s.birdsEye) {
@@ -274,7 +282,14 @@ export default function View3D({ layout, library, start, settings, onSettings, o
   const shotRef = useRef<() => string | null>(() => null);
   const [shown, setShown] = useState<Partial<Record<MarkLayer, boolean>>>(settings.layers ?? {});
   const [draft, setDraft] = useState<{ layer: MarkLayer; points: number[]; heights?: number[] } | null>(null);
-  const [busy, setBusy] = useState('');
+  const [busy, setBusy] = useState(walkSpot ? "You're standing where the slide was taken. Walk anywhere to see the rest." : '');
+  useEffect(() => {
+    if (!walkSpot) return;
+    const t = setTimeout(() => setBusy(''), 4500);
+    return () => clearTimeout(t);
+    // Once, when the view opens from a slide.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const setBusyRef = useRef(setBusy);
   const [person, setPerson] = useState<{ height: number; pose: Pose; shown: boolean }>({ height: settings.personHeight, pose: 'standing', shown: false });
 
@@ -2458,6 +2473,22 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     else setDraft({ ...draft, points, heights });
   };
 
+  useEffect(() => {
+    if (!slideRef) return;
+    slideRef.current = () => takeSlideRef.current();
+    return () => {
+      slideRef.current = null;
+    };
+  }, [slideRef]);
+  /** Where the camera is now, for the slide's QR code (Slide-A): open the slide and you're standing right here. */
+  const hereSpot = () => {
+    const st = state.current;
+    const at: Spot = st.birdsEye
+      ? { key: layoutKey(layout), view: 'top', x: FIELD_LENGTH / 2, y: FIELD_WIDTH / 2, eye: 0.5, yaw: 0, pitch: -90 }
+      : { key: layoutKey(layout), view: 'walk', x: st.pos.x + FIELD_LENGTH / 2, y: st.pos.z + FIELD_WIDTH / 2, eye: st.eyeTarget, yaw: (st.yaw * 180) / Math.PI, pitch: (st.pitch * 180) / Math.PI };
+    return { link: spotLink(at, location.href), words: spotWords(at), app: SOLO ? 'Field Day' : 'Dodgy' };
+  };
+
   /** Field slides (list item C2): this view as a 16:9 slide, with the minimap and the layers showing, into the tray. */
   const takeSlide = async () => {
     const url = shotRef.current();
@@ -2466,7 +2497,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     try {
       const { title, sub } = slideHeading(layout);
       const keys = slideKeys(layout, (id) => !!shown[id]);
-      const blob = await drawSlide(url, miniOn ? miniRef.current : null, { title, sub, keys, fit: 'fill' });
+      const blob = await drawSlide(url, miniOn ? miniRef.current : null, { title, sub, keys, fit: 'fill', spot: sandbox ? hereSpot() : undefined });
       const n = addSlide(blob, title);
       setBusy(n < 0 ? 'The tray is full: share or clear it first' : `Slide ${n} added`);
     } catch {
@@ -2474,6 +2505,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     }
     setTimeout(() => setBusy(''), 1600);
   };
+  const takeSlideRef = useRef(takeSlide);
+  takeSlideRef.current = takeSlide;
 
 
   // ---- Move stick ----

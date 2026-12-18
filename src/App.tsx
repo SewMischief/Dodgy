@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { textToSpot } from './slides/spot';
 import type { BunkerType, Settings, ViewStyle } from './lib/types';
 import { DEFAULT_SETTINGS } from './lib/types';
 import { DEFAULT_LIBRARY, setPalette } from './lib/library';
@@ -44,7 +45,8 @@ export default function App() {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [live, setLive] = useState<DodgyEvent | null>(null);
   // A fresh start opens on Home (Dec 15), unless a reload or a live event's own start setting says otherwise.
-  const [screen, setScreen] = useState<Screen>({ name: 'start' });
+  // A field slide's QR code opens the app on Fields, which takes you to the slide's spot (Slide-A).
+  const [screen, setScreen] = useState<Screen>(() => (textToSpot(location.hash) ? { name: 'sandbox', open: 'last' } : { name: 'start' }));
   /** The page last open in each mode, so switching modes comes back to it. */
   const lastIn = useRef<Partial<Record<Mode, Screen>>>({});
   /** Startup steps that didn't finish this launch (they try again next launch). */
