@@ -44,6 +44,7 @@ import type { FieldEdit, FieldEditApi } from './View3D';
 import { ModeChip, type FieldList } from '../sandbox/FieldChips';
 import { FieldMenu, FieldMenuContext, makeFieldMenuStore } from '../sandbox/FieldMenu';
 import { SOLO } from '../lib/solo';
+import { DM_ICON, useDodgyItems, type PageItem } from './DodgyMenu';
 import { fieldLocked, lockMessage } from '../lib/fieldLock';
 import type { SandboxMode } from '../sandbox/store';
 
@@ -331,6 +332,24 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       window.removeEventListener('pointercancel', cancel);
     };
   });
+
+  // The Dodgy menu holds what ⋯ used to (Fields has its own field menu instead).
+  const dodgyItems: PageItem[] | null = sandbox || !layout
+    ? null
+    : [
+        ...(walk && !review
+          ? [
+              { key: 'notes', label: 'Notes', icon: DM_ICON.note, onClick: () => setMenu('notes') },
+              { key: 'look', label: 'Review', icon: DM_ICON.eye, onClick: () => { setSelected(null); setMode('edit'); setNaming(false); onReview?.(true); } },
+              fieldLocked(layout)
+                ? { key: 'fix', label: 'Unlock to fix', icon: DM_ICON.lock, onClick: () => goSection(false) }
+                : { key: 'fix', label: 'Edit layout', icon: DM_ICON.edit, onClick: () => goSection(false) },
+            ]
+          : []),
+        { key: 'send', label: 'Save or send', icon: DM_ICON.send, onClick: () => setMenu('export') },
+        { key: 'more', label: 'More options', icon: DM_ICON.more, onClick: () => setMenu('more') },
+      ];
+  useDodgyItems(dodgyItems);
 
   if (!layout) {
     return (
@@ -836,7 +855,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             </>
           )}
           {inWalk && <DimSwitch is3d={false} onChange={(to3d) => to3d && setView3d({ x: 12, y: 60 })} />}
-          <button className="btn icon" onClick={() => setMenu('more')} aria-label="More">⋯</button>
           <PageTools page={review ? 'review-walk' : inWalk ? 'plan-walk' : 'build-editor'} />
         </div>
       </header>

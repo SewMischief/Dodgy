@@ -4,6 +4,7 @@ import { savedWhen } from '../components/LayoutsScreen';
 import { GuideLauncher } from '../components/Guide';
 import type { WalkItem, WalkSection } from '../components/WalkColumn';
 import FieldThumb from './FieldThumb';
+import { DodgyButton, DodgyNavContext, DodgyShared } from '../components/DodgyMenu';
 import type { FieldMenuStore } from './fieldMenuStore';
 
 export { makeFieldMenuStore } from './fieldMenuStore';
@@ -49,13 +50,27 @@ export interface FieldMenuProps {
 export function FieldMenu(p: FieldMenuProps) {
   const [open, setOpen] = useState(false);
   const [guide, setGuide] = useState(false);
+  // In Dodgy this menu IS the Dodgy menu on Fields: the Dodgy button, plus Go to and More at the bottom.
+  // Field Day (no Dodgy menu) keeps the plain round button.
+  const inDodgy = !!useContext(DodgyNavContext);
+  useEffect(() => {
+    if (!inDodgy) return;
+    document.documentElement.dataset.fieldmenu = '';
+    return () => {
+      delete document.documentElement.dataset.fieldmenu;
+    };
+  }, [inDodgy]);
   return (
     <>
-      <button className="fm-btn" onClick={() => setOpen(true)} aria-label={'Menu for ' + p.name} aria-expanded={open}>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 7h16M4 12h16M4 17h10" />
-        </svg>
-      </button>
+      {inDodgy ? (
+        <DodgyButton onClick={() => setOpen(true)} open={open} label={'Menu for ' + p.name} />
+      ) : (
+        <button className="fm-btn" onClick={() => setOpen(true)} aria-label={'Menu for ' + p.name} aria-expanded={open}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h10" />
+          </svg>
+        </button>
+      )}
       {open && <FieldSheet {...p} onClose={() => setOpen(false)} onGuide={() => { setOpen(false); setGuide(true); }} />}
       <GuideLauncher open={guide} onClose={() => setGuide(false)} />
     </>
@@ -169,6 +184,7 @@ function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, 
             {view && <button className="btn" onClick={onGuide}>? Guide</button>}
           </div>
         )}
+        <DodgyShared onClose={onClose} />
       </div>
     </div>
   );

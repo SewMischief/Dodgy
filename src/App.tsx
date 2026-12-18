@@ -12,9 +12,10 @@ import { holdUpdates } from './lib/update';
 import Home, { type Section } from './components/Home';
 import StartScreen from './components/StartScreen';
 import { GoHomeContext } from './components/HomeButton';
-import SideRail, { type RailKey } from './components/SideRail';
+import DodgyMenu, { DodgyNavContext, type GoKey } from './components/DodgyMenu';
+import { homeEvent } from './events/homeEvent';
 import ModeTabs from './shell/ModeTabs';
-import { modeTabs, placeOf, tabOf, type Mode, type Screen } from './shell/modes';
+import { modeTabs, placeOf, tabOf, type Mode, type Place, type Screen } from './shell/modes';
 import { loadPlace, openAt, reopened, savePlace } from './shell/place';
 import { loadOutdoor, useOutdoor } from './track/outdoor';
 import { DEFAULT_SHORTCUTS, liveEvent } from './events/store';
@@ -166,7 +167,8 @@ export default function App() {
       <GoHomeContext.Provider value={goHome}>
         {/* Home wears its own Lodge-by-day colors, menu included (Goldy's pick Q, Dec 15). */}
         <div className="app-shell" data-home={place === 'start' ? 'lodge-day' : undefined}>
-          <SideRail current={place} onGo={goRail} />
+          <DodgyNavContext.Provider value={{ current: place, go: goMenu }}>
+          <DodgyMenu />
           <div className="app-main">
             {mode && <ModeTabs mode={mode} tabs={modeTabs(mode, live)} on={tabOf(screen, !!live)} onGo={(t) => goTab(t.screen)} />}
             {failed.length > 0 && (
@@ -179,13 +181,24 @@ export default function App() {
               <Suspense fallback={<div className="loading">Loading…</div>}>{page()}</Suspense>
             </div>
           </div>
+          </DodgyNavContext.Provider>
         </div>
       </GoHomeContext.Provider>
     </ThemeContext.Provider>
   );
 
-  /** A side bar place: a mode reopens the page you last had in it, or its first page. */
-  function goRail(k: RailKey) {
+  /** The Dodgy menu's Go to and More. Plan opens the event's main layout, like Home's Plan button. */
+  function goMenu(k: GoKey) {
+    if (k === 'events') setScreen({ name: 'home' });
+    else if (k === 'plan')
+      void homeEvent()
+        .then(({ ev }) => setScreen(ev?.layoutIds[0] ? { name: 'editor', id: ev.layoutIds[0], walk: true } : { name: 'home' }))
+        .catch(() => setScreen({ name: 'home' }));
+    else goRail(k);
+  }
+
+  /** A menu place: a mode reopens the page you last had in it, or its first page. */
+  function goRail(k: Place) {
     if (k === 'start') setScreen({ name: 'start' });
     else if (k === 'rules') setScreen({ name: 'rules' });
     else if (k === 'profile') setScreen({ name: 'profile' });
