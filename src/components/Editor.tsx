@@ -42,6 +42,7 @@ import HomeButton from './HomeButton';
 import type { FieldEdit, FieldEditApi } from './View3D';
 import { ModeChip, type FieldList } from '../sandbox/FieldChips';
 import { FieldMenu, FieldMenuContext, makeFieldMenuStore } from '../sandbox/FieldMenu';
+import { SOLO } from '../lib/solo';
 import { fieldLocked, lockMessage } from '../lib/fieldLock';
 import type { SandboxMode } from '../sandbox/store';
 
@@ -686,7 +687,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             },
             {
               title: 'View',
-              extra: wxOpen && (
+              extra: !SOLO && wxOpen && (
                 <WeatherPanel
                   layout={layout}
                   readOnly={review}
@@ -702,7 +703,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               items: [
                 { key: 'sight', label: 'Sightlines', icon: WALK_ICON.sight, on: !!sight, onClick: () => setSight(sight ? null : { x: 22, y: 60 }) },
                 { key: 'sun', label: 'Sun', icon: WALK_ICON.sun, on: sunOpen || !!settings.sunShadows2d, onClick: () => setSunOpen(!sunOpen) },
-                { key: 'weather', label: 'Weather', icon: WALK_ICON.weather, on: wxOpen || !!layout.site?.on, onClick: () => setWxOpen(!wxOpen) },
+                // The public field program keeps it simple: no weather (Goldy, Dec 17).
+                ...(SOLO ? [] : [{ key: 'weather', label: 'Weather', icon: WALK_ICON.weather, on: wxOpen || !!layout.site?.on, onClick: () => setWxOpen(!wxOpen) }]),
                 { key: 'slide', label: 'Slide', icon: WALK_ICON.picture, onClick: () => void takeSlide() },
               ],
             },
@@ -771,7 +773,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             settings={fieldSettings}
           />
           {!(view3d || fieldMake) && (
-            <ModeChip mode={fieldMode} onMode={goFieldMode} onPlay={askPlay}>
+            <ModeChip mode={fieldMode} onMode={goFieldMode} onPlay={SOLO ? undefined : askPlay}>
               {!review && (
                 <>
                   <button className="btn icon" onClick={undo} disabled={past.length === 0} aria-label="Undo">↶</button>
@@ -1258,7 +1260,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             start={view3d ?? { x: 12, y: 60 }}
             edit={fieldEdit}
             grab={sandbox && inWalk ? { onChange: onBunkerChange } : undefined}
-            fieldBar={sandbox ? { mode: fieldMode, onMode: goFieldMode, play: { want: wantPlay, ask: askPlay, done: () => setWantPlay(false) } } : undefined}
+            fieldBar={sandbox ? { mode: fieldMode, onMode: goFieldMode, play: SOLO ? undefined : { want: wantPlay, ask: askPlay, done: () => setWantPlay(false) } } : undefined}
             // An event layout's Build keeps its own top bar (Back, Undo, set count, Save & plan); 3D sits under it.
             top={!sandbox && fieldMake ? topBottom : undefined}
             settings={settings}

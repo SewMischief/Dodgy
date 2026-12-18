@@ -1447,6 +1447,8 @@ html[data-look='standard'] .walk-col, html[data-look='standard'] .fc-title { col
 
 /* Side bar folded: no column on the left (no tab bar on phones). */
 html[data-rail='folded'] { --rail-w: 0px; }
+/* The public field program (field.html): no side bar or tab bar. */
+html[data-solo] { --rail-w: 0px; --rail-h: 0px; }
 html[data-rail='folded'] .side-rail { display: none; }
 html.phone[data-rail='folded'] { --rail-h: 0px; }
 html.phone .fc-bunkers .tray { width: 172px; }

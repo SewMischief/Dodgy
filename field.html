@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=4, viewport-fit=cover" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="theme-color" content="#f3ede1" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Dodgy Field" />
+    <meta property="og:title" content="Dodgy Field" />
+    <meta property="og:description" content="Build a paintball layout, walk it in 3D, and plan it. Free, no account, saved on your device." />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <title>Dodgy Field</title>
+    <script>
+      // Same phone layout as Dodgy (index.html). The field program has no side bar or tab bar.
+      if (Math.min(screen.width, screen.height) < 600) document.documentElement.classList.add('phone');
+      document.documentElement.dataset.solo = '';
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./src/field/main.tsx"></script>
+  </body>
+</html>

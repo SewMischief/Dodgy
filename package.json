@@ -4,7 +4,8 @@
   "description": "Paintball App (practice)",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && vite build --mode field",
+    "build:dodgy": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "rules:update": "node scripts/extract-rules.mjs",

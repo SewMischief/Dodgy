@@ -1,0 +1,65 @@
+import { useEffect, useState } from 'react';
+import type { BunkerType, Settings, ViewStyle } from '../lib/types';
+import { DEFAULT_SETTINGS } from '../lib/types';
+import { DEFAULT_LIBRARY, setPalette } from '../lib/library';
+import { lookById, setLook } from '../lib/look';
+import { loadLibrary, loadSettings, requestPersistence, saveSettings } from '../lib/store';
+import { ThemeContext } from '../components/PageTools';
+import SandboxScreen from '../sandbox/SandboxScreen';
+
+/** New visitors start in Lodge by day, Dodgy's own default (Goldy's pick J). */
+const FIRST: Partial<Settings> = (() => {
+  const l = lookById('lodgeday');
+  return { viewStyle: l.id, bodyColor: l.body, capColor: l.cap };
+})();
+
+/**
+ * The public field program (Goldy, Dec 17): Dodgy's Fields on its own. Build a layout, walk it, and plan it.
+ * Nothing else from Dodgy loads: no events, rosters, scouting, or one-time data steps.
+ */
+export default function FieldApp() {
+  const [library, setLibrary] = useState<BunkerType[] | null>(null);
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const [lib, s] = await Promise.all([loadLibrary(), loadSettings()]);
+        setSettings(s.viewStyle ? s : { ...s, ...FIRST });
+        setLibrary(lib);
+      } catch {
+        setSettings({ ...DEFAULT_SETTINGS, ...FIRST });
+        setLibrary(DEFAULT_LIBRARY);
+      }
+      void requestPersistence();
+    })();
+  }, []);
+
+  const updateSettings = (patch: Partial<Settings>) =>
+    setSettings((prev) => {
+      const next = { ...prev, ...patch };
+      void saveSettings(next);
+      return next;
+    });
+  const theme = {
+    theme: settings.viewStyle,
+    setTheme: (id: ViewStyle) => {
+      const l = lookById(id);
+      updateSettings({ viewStyle: l.id, bodyColor: l.body, capColor: l.cap });
+    },
+  };
+
+  setPalette(settings.bodyColor, settings.capColor);
+  setLook(settings.viewStyle);
+
+  if (!library) return <div className="loading">Loading…</div>;
+  return (
+    <ThemeContext.Provider value={theme}>
+      <div className="app-shell">
+        <div className="app-main">
+          <SandboxScreen library={library} settings={settings} onSettings={updateSettings} start="last" onEventField={() => {}} />
+        </div>
+      </div>
+    </ThemeContext.Provider>
+  );
+}
