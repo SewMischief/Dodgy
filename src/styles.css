@@ -942,14 +942,8 @@ html .v3-top .guide-q { font-size: 26px; }
 .sb-recent-card.add { border: 2px dashed var(--accent); border-radius: 12px; place-items: center; color: var(--accent); font-weight: 800; min-height: 110px; }
 .field-thumb { display: block; }
 .sandbox { height: 100%; display: flex; }
-.sb-item { width: 100%; display: flex; gap: 10px; align-items: center; text-align: left; padding: 8px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); color: inherit; font: inherit; cursor: pointer; }
-.sb-item.on { border: 2px solid var(--accent); }
-.sb-item .field-thumb { width: 70px; height: 56px; border-radius: 6px; flex: none; }
-.sb-item span { display: grid; gap: 2px; }
 .sb-field { flex: 1; min-width: 0; height: 100%; }
-.sb-starts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
 .sb-start { display: flex; align-items: center; gap: 14px; text-align: left; padding: 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--panel); color: inherit; font: inherit; cursor: pointer; }
-.sb-start:first-child { border: 2px solid var(--accent); }
 .sb-start span { display: grid; gap: 2px; }
 .sb-start-icon { width: 52px; height: 52px; border-radius: 12px; background: var(--panel-2); display: grid !important; place-items: center; font-size: 26px; flex: none; }
 .sb-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
@@ -959,8 +953,34 @@ html .v3-top .guide-q { font-size: 26px; }
 .sb-card-head { display: flex; align-items: center; gap: 6px; }
 .sb-card-head > span { flex: 1; display: grid; gap: 2px; }
 .sb-card-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.sb-empty { padding: 20px 4px; }
-@media (max-width: 900px) { .sb-grid, .sb-starts { grid-template-columns: 1fr 1fr; } }
+/* Fields home (Goldy's pick Home-B, Dec 17): the last field big, in 3D, with Make, Walk, and Plan under it; the rest in a row. */
+.fh { max-width: 760px; margin: 0 auto; }
+.fh-hero { position: relative; border-radius: 20px; overflow: hidden; background: var(--panel); box-shadow: 0 1px 0 var(--line), 0 8px 24px #2e261d14; }
+.fh-hero-pic { position: relative; display: block; width: 100%; padding: 0; border: 0; background: var(--panel-2); cursor: pointer; }
+.fh-hero-img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--panel-2); }
+.fh-hero-text { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 2px; padding: 28px 14px 12px; text-align: left; color: #fff; background: linear-gradient(transparent, #0008); }
+.fh-hero-text b { font-size: 20px; text-shadow: 0 1px 6px #0006; }
+.fh-hero-text small { font-size: 13px; opacity: .92; }
+.fh-hero-dots { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #0006; color: #fff; font-size: 20px; cursor: pointer; }
+.fh-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px; }
+.fh-modes .btn { min-height: 50px; border-radius: 14px; font-size: 16px; }
+.fh-first { display: grid; gap: 6px; width: 100%; padding: 28px 18px; border-radius: 20px; border: 2px dashed var(--accent); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.fh-first b { font-size: 20px; }
+.fh-head { font-family: var(--font, inherit); font-size: 13px; font-weight: 600; color: var(--muted); margin: 20px 2px 8px; }
+.fh-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
+.fh-card { flex: none; width: 160px; scroll-snap-align: start; display: grid; align-content: start; border-radius: 16px; overflow: hidden; background: var(--panel); box-shadow: 0 1px 0 var(--line); }
+.fh-card-pic { padding: 0; border: 0; background: none; cursor: pointer; }
+.fh-card-pic .field-thumb { display: block; width: 100%; aspect-ratio: 4 / 3; }
+.fh-card-head { display: flex; align-items: center; gap: 4px; padding: 6px 4px 8px 10px; }
+.fh-card-head > span { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.fh-card-head b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fh-add { width: 96px; place-items: center; align-content: center; gap: 6px; min-height: 150px; border: 0; color: var(--accent); font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; }
+.fh-add svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.fh-events { margin-top: 18px; }
+.fh-events > summary { cursor: pointer; padding: 10px 2px; font-weight: 700; }
+.fh-starts { display: grid; gap: 10px; }
+.fh .btn:active, .fh-card-pic:active, .fh-hero-pic:active { transform: scale(.98); }
+@media (max-width: 900px) { .sb-grid { grid-template-columns: 1fr 1fr; } }
 
 /* ---------- Sandbox play mode (3D Walk): player, lanes from here, breakout drill ---------- */
 .play-panel { display: grid; gap: 8px; width: 296px; padding: 2px 2px 4px; font-size: 14px; }
@@ -1520,13 +1540,6 @@ html:not([data-labels='on']) :is(.stick-label, .shoot-label, .pm-text, .v3-hint:
 /* The Field's two chips (Goldy's pick B, Dec 13): the field's name top left, Make / Walk / Plan + ⋯ top right.
    They float over 2D and 3D, so the field gets nearly the whole screen. */
 .fchip { color: var(--text); position: fixed; z-index: 85; top: calc(var(--safe-top) + 10px); display: flex; align-items: center; gap: 6px; padding: 5px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 4px 14px #0002; font: inherit; }
-.fchip-field { left: calc(var(--rail-w, 0px) + 10px); max-width: min(46vw, 320px); padding-right: 14px; cursor: pointer; text-align: left; }
-.fchip-field:active { transform: scale(0.97); }
-.fchip-ic { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--panel-2); display: grid; place-items: center; font-size: 17px; }
-.fchip-name { display: grid; min-width: 0; line-height: 1.15; }
-.fchip-name b { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fchip-name small { font-size: 11px; font-weight: 700; color: #16a34a; }
-.fchip-caret { flex: none; opacity: .6; }
 .fchip-mode { right: 10px; }
 html .fchip.fchip .btn { min-height: 40px; border: 0; background: none; box-shadow: none; border-radius: 999px; padding: 0 12px; gap: 6px; }
 html .fchip.fchip .btn.icon { width: 40px; padding: 0; }
@@ -1538,21 +1551,56 @@ html .fchip.fchip .fchip-more { width: 40px; padding: 0; font-size: 20px; }
 .fchip-catch { position: fixed; inset: 0; z-index: 86; }
 .fchip-menu { position: fixed; z-index: 87; top: calc(var(--safe-top) + 62px); left: calc(var(--rail-w, 0px) + 10px); width: min(300px, calc(100vw - 20px)); max-height: calc(100dvh - var(--safe-top) - 80px); overflow-y: auto; display: grid; gap: 6px; padding: 10px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 10px 30px #0003; transform-origin: top left; animation: fchip-in .16s cubic-bezier(.23, 1, .32, 1); }
 .fchip-menu.right { left: auto; right: 10px; width: 220px; transform-origin: top right; }
-.fchip-menu hr { border: 0; border-top: 1px solid var(--line); margin: 2px 0; width: 100%; }
-.fchip-list { display: grid; gap: 6px; }
 .fchip-menu .btn.fchip-row { justify-content: flex-start; text-align: left; min-height: 44px; border: 0; background: none; box-shadow: none; color: inherit; }
-.fchip-menu .btn.fchip-row.fchip-new { color: var(--accent); font-weight: 800; }
 @keyframes fchip-in { from { opacity: 0; transform: scale(.96); } }
 @media (prefers-reduced-motion: reduce) { .fchip-menu { animation: none; } }
 /* Room under the chips: the 2D field and the floating cards start below them. */
 .sandbox .editor-body { padding-top: calc(var(--safe-top) + 58px); }
 .sandbox .fc-zone.z-3d { top: calc(var(--safe-top) + 62px); }
 html.phone .fchip-label { display: none; }
-/* Phones: the name chip is just ☰ (the open field is first in its menu), so both chips fit on one line. */
-html.phone .fchip-field { padding: 4px; }
-html.phone .fchip-field :is(.fchip-name, .fchip-caret) { display: none; }
 html.phone .fchip-mode { gap: 2px; }
 html.phone .fchip.fchip .btn { padding: 0 10px; }
+
+/* Fields' one menu (Goldy's pick Menu-D, Dec 17): a round button opens a sheet from the bottom, in thumb reach. */
+.fm-btn { position: fixed; z-index: 85; top: calc(var(--safe-top) + 10px); left: calc(var(--rail-w, 0px) + 10px); width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 4px 14px #0002; color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .16s cubic-bezier(.23, 1, .32, 1); }
+.fm-btn:active { transform: scale(.94); }
+.fm-btn svg, .fm-sheet svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.fm-backdrop { position: fixed; inset: 0; z-index: 120; background: #1e1a1447; display: flex; align-items: flex-end; justify-content: center; animation: fm-fade .2s ease-out; }
+.fm-sheet { width: min(560px, 100%); max-height: calc(100dvh - var(--safe-top) - 64px); overflow-y: auto; overscroll-behavior: contain; background: var(--panel); color: var(--text); border-radius: 22px 22px 0 0; padding: 8px 16px calc(16px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 30px #2e261d2e; animation: fm-up .28s cubic-bezier(.32, .72, 0, 1); }
+.fm-handle { width: 38px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 12px; }
+.fm-field { display: flex; align-items: center; gap: 12px; }
+.fm-thumb { flex: none; width: 56px; height: 44px; border-radius: 9px; overflow: hidden; box-shadow: inset 0 0 0 1px #0001; }
+.fm-thumb.small { width: 48px; height: 38px; }
+.fm-thumb .field-thumb { width: 100%; height: 100%; display: block; }
+.fm-name { display: grid; min-width: 0; line-height: 1.2; text-align: left; }
+.fm-name b { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fm-name small { font-size: 13px; color: var(--muted); }
+.fm-link { margin-left: auto; flex: none; display: flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 4px 0 10px; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
+.fm-link svg { width: 18px; height: 18px; transition: transform .2s; }
+.fm-link svg.up { transform: rotate(90deg); }
+.fm-switch { display: grid; gap: 6px; margin-top: 10px; padding: 8px; border-radius: 16px; background: var(--panel-2); }
+.fm-other { display: flex; align-items: center; gap: 10px; padding: 6px; border: 0; border-radius: 12px; background: var(--panel); color: inherit; font: inherit; cursor: pointer; }
+.fm-other .fm-name b { font-size: 15px; }
+.fm-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.fm-acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 6px; }
+.fm-act { display: flex; flex-direction: column; align-items: center; gap: 5px; min-height: 64px; justify-content: center; border: 0; border-radius: 14px; background: var(--panel-2); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.fm-act:active, .fm-tile:active, .fm-other:active { transform: scale(.97); }
+.fm-sec h3 { font-family: var(--font, inherit); font-size: 13px; font-weight: 600; color: var(--muted); margin: 14px 2px 8px; }
+.fm-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.fm-tile { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 9px 2px 8px; min-height: 62px; border: 0; border-radius: 14px; background: var(--input-bg, var(--panel)); box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; line-height: 1.15; text-align: center; cursor: pointer; }
+.fm-tile.on { background: var(--lday-on, color-mix(in srgb, var(--accent) 16%, var(--panel))); box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--text); }
+.fm-tile:disabled { opacity: .45; }
+.fm-tile-ic { width: 22px; height: 22px; display: grid; place-items: center; }
+.fm-tile-ic svg { width: 22px; height: 22px; }
+.fm-extra { margin-top: 10px; }
+.fm-fold { width: 100%; margin-top: 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 14px; border: 0; border-radius: 14px; background: var(--panel-2); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.fm-fold b { display: block; font-size: 15px; }
+.fm-fold small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.fm-fold svg.up { transform: rotate(180deg); }
+.fm-settings { display: grid; gap: 8px; padding: 10px 2px 0; }
+@keyframes fm-up { from { transform: translateY(100%); } }
+@keyframes fm-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fm-backdrop, .fm-sheet { animation: none; } }
 
 /* Plan B step 3: Live. */
 .ev-live-tools .btn { min-height: 44px; }

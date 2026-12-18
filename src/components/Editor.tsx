@@ -40,7 +40,8 @@ const View3D = lazy(() => import('./View3D'));
 import PageTools from './PageTools';
 import HomeButton from './HomeButton';
 import type { FieldEdit, FieldEditApi } from './View3D';
-import { FieldChip, ModeChip, type FieldList } from '../sandbox/FieldChips';
+import { ModeChip, type FieldList } from '../sandbox/FieldChips';
+import { FieldMenu, FieldMenuContext, makeFieldMenuStore } from '../sandbox/FieldMenu';
 import { fieldLocked, lockMessage } from '../lib/fieldLock';
 import type { SandboxMode } from '../sandbox/store';
 
@@ -115,6 +116,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [future, setFuture] = useState<Snapshot[]>([]);
   const [toast, setToast] = useState<string | null>(null);
   const [prompt, setPrompt] = useState<null | { kind: 'rename' } | { kind: 'zoneName'; points: number[] } | { kind: 'renameZone'; id: string } | { kind: 'markName'; id: string }>(null);
+  // Fields' one menu (Menu-D) gathers the open view's options here.
+  const [fieldMenu] = useState(makeFieldMenuStore);
   const [menu, setMenu] = useState<null | 'more' | 'share' | 'layers' | 'event' | 'export' | 'note' | 'notes' | 'nxl' | 'saved'>(null);
   const notes = layout?.notes ?? [];
   const openNotes = notes.filter((n) => !n.done).length;
@@ -711,14 +714,70 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             },
           ];
 
+  /** Snap, bunker colors, and codes: in ⋯ More, and folded at the bottom of Fields' one menu. */
+  const fieldSettings = (
+    <>
+      <label className="menu-row">
+        <span>Snap magnet pulls to</span>
+        <select value={settings.snapStep} onChange={(e) => onSettings({ snapStep: parseFloat(e.target.value) })}>
+          <option value={10}>Grid lines (every 10 ft)</option>
+          <option value={5}>Grid lines and halfway (every 5 ft)</option>
+          <option value={2.5}>Every 2.5 ft</option>
+          <option value={1}>Every foot</option>
+        </select>
+      </label>
+      <div className="menu-row">
+        <span>Bunker colors</span>
+        <select
+          value={PALETTES.findIndex((p) => p.body === palette.body && p.cap === palette.cap)}
+          onChange={(e) => {
+            const p = PALETTES[parseInt(e.target.value, 10)];
+            if (p) onSettings({ bodyColor: p.body, capColor: p.cap });
+          }}
+        >
+          {PALETTES.map((p, i) => (
+            <option key={p.name} value={i}>{p.name}</option>
+          ))}
+          <option value={-1} disabled>Custom</option>
+        </select>
+      </div>
+      <div className="menu-row">
+        <span>Body</span>
+        <input type="color" value={palette.body} onChange={(e) => onSettings({ bodyColor: e.target.value })} aria-label="Body color" />
+        <span>Tops and ends</span>
+        <input type="color" value={palette.cap} onChange={(e) => onSettings({ capColor: e.target.value })} aria-label="Top and end color" />
+      </div>
+      <label className="menu-row">
+        <span>Color each bunker type differently (2D)</span>
+        <input type="checkbox" checked={settings.colorByType} onChange={(e) => onSettings({ colorByType: e.target.checked })} />
+      </label>
+      <label className="menu-row">
+        <span>Show bunker codes</span>
+        <input type="checkbox" checked={settings.showCodes} onChange={(e) => onSettings({ showCodes: e.target.checked })} />
+      </label>
+    </>
+  );
+
   return (
+    <FieldMenuContext.Provider value={sandbox ? fieldMenu : null}>
     <div className={'editor' + (planPhone ? ' plan-phone' : '')}>
       {sandbox ? (
         <>
           <PageTools page="sandbox" noTheme />
-          <FieldChip id={layout.id} name={layout.name} list={sandbox} onRename={() => setPrompt({ kind: 'rename' })} />
+          <FieldMenu
+            id={layout.id}
+            name={layout.name}
+            fields={sandbox.fields}
+            onPick={sandbox.onPick}
+            onNew={sandbox.onNew}
+            onAll={sandbox.onAll}
+            onRename={() => setPrompt({ kind: 'rename' })}
+            onSend={() => setMenu('export')}
+            view={fieldMake ? undefined : { is3d: !!view3d, onSwitch: () => setView3d(view3d ? null : { x: 12, y: 60 }) }}
+            settings={fieldSettings}
+          />
           {!(view3d || fieldMake) && (
-            <ModeChip mode={fieldMode} onMode={goFieldMode} onPlay={askPlay} onMore={() => setMenu('more')}>
+            <ModeChip mode={fieldMode} onMode={goFieldMode} onPlay={askPlay}>
               {!review && (
                 <>
                   <button className="btn icon" onClick={undo} disabled={past.length === 0} aria-label="Undo">↶</button>
@@ -808,7 +867,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
 
           {inWalk && cardId && !naming && <BunkerCard layout={layout} library={library} bunkerId={cardId} onClose={() => setCardId(null)} />}
 
-          {inWalk && !planPhone && <WalkColumn where="2d" className="in-2d" sections={walkSections} />}
+          {inWalk && !planPhone && !view3d && <WalkColumn where="2d" className="in-2d" sections={walkSections} />}
           {!(view3d || fieldMake) && <SlideTray zoneClass="z-field" />}
 
           <input
@@ -1160,47 +1219,9 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             )}
             {!inWalk && <button className="btn primary" onClick={() => { setMenu(null); void save(); }}>Save now (stay in the editor)</button>}
             {!sandbox && <button className="btn" onClick={() => setMenu('event')}>Tournament details…</button>}
-            {sandbox && inWalk && !view3d && <button className="btn" onClick={() => { setMenu(null); setView3d({ x: 12, y: 60 }); }}>Switch to 3D</button>}
             <button className="btn" onClick={() => setMenu('export')}>Save or send (picture, file, code)…</button>
             {inWalk && <button className="btn" onClick={() => { fieldRef.current?.fit(); setMenu(null); }}>Fit field to screen</button>}
-            <label className="menu-row">
-              <span>Snap magnet pulls to</span>
-              <select value={settings.snapStep} onChange={(e) => onSettings({ snapStep: parseFloat(e.target.value) })}>
-                <option value={10}>Grid lines (every 10 ft)</option>
-                <option value={5}>Grid lines and halfway (every 5 ft)</option>
-                <option value={2.5}>Every 2.5 ft</option>
-                <option value={1}>Every foot</option>
-              </select>
-            </label>
-            <div className="menu-row">
-              <span>Bunker colors</span>
-              <select
-                value={PALETTES.findIndex((p) => p.body === palette.body && p.cap === palette.cap)}
-                onChange={(e) => {
-                  const p = PALETTES[parseInt(e.target.value, 10)];
-                  if (p) onSettings({ bodyColor: p.body, capColor: p.cap });
-                }}
-              >
-                {PALETTES.map((p, i) => (
-                  <option key={p.name} value={i}>{p.name}</option>
-                ))}
-                <option value={-1} disabled>Custom</option>
-              </select>
-            </div>
-            <div className="menu-row">
-              <span>Body</span>
-              <input type="color" value={palette.body} onChange={(e) => onSettings({ bodyColor: e.target.value })} aria-label="Body color" />
-              <span>Tops and ends</span>
-              <input type="color" value={palette.cap} onChange={(e) => onSettings({ capColor: e.target.value })} aria-label="Top and end color" />
-            </div>
-            <label className="menu-row">
-              <span>Color each bunker type differently (2D)</span>
-              <input type="checkbox" checked={settings.colorByType} onChange={(e) => onSettings({ colorByType: e.target.checked })} />
-            </label>
-            <label className="menu-row">
-              <span>Show bunker codes</span>
-              <input type="checkbox" checked={settings.showCodes} onChange={(e) => onSettings({ showCodes: e.target.checked })} />
-            </label>
+            {fieldSettings}
             {!inWalk && (
               <div className="photo-menu">
                 <h3>🖼 Field photo</h3>
@@ -1249,7 +1270,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             start={view3d ?? { x: 12, y: 60 }}
             edit={fieldEdit}
             grab={sandbox && inWalk ? { onChange: onBunkerChange } : undefined}
-            fieldBar={sandbox ? { mode: fieldMode, onMode: goFieldMode, onMore: () => setMenu('more'), play: { want: wantPlay, ask: askPlay, done: () => setWantPlay(false) } } : undefined}
+            fieldBar={sandbox ? { mode: fieldMode, onMode: goFieldMode, play: { want: wantPlay, ask: askPlay, done: () => setWantPlay(false) } } : undefined}
             // An event layout's Build keeps its own top bar (Back, Undo, set count, Save & plan); 3D sits under it.
             top={!sandbox && fieldMake ? topBottom : undefined}
             settings={settings}
@@ -1295,6 +1316,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       )}
       <Toast text={toast} />
     </div>
+    </FieldMenuContext.Provider>
   );
 }
 

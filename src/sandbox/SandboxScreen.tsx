@@ -11,6 +11,7 @@ import type { BunkerType, Settings } from '../lib/types';
 import FieldThumb from './FieldThumb';
 import { copyToSandbox, lastField, listEventFields, listSandbox, newField, rememberField, type EventField, type SandboxMode } from './store';
 import ShoePrints from '../components/ShoePrints';
+import { forgetFieldView, loadFieldView } from './fieldView';
 
 const Editor = lazy(() => import('../components/Editor'));
 
@@ -20,7 +21,8 @@ export type EventFieldMode = 'build' | 'plan' | 'walk';
 /**
  * Fields (Goldy, Dec 15: "make the field layout its own thing"): every layout in one home. Free fields open here
  * (Goldy's pick, A and C together): it opens straight into the last field (C). The other fields, New, and
- * "All fields ›" (the shelf, A) are in the field's name chip, top left (Goldy's pick B, Dec 13). Make, Walk, and Plan only.
+ * All fields (the shelf: your last field big, Goldy's pick Home-B, Dec 17) are in the one field menu, top left
+ * (Goldy's pick Menu-D, Dec 17). Make, Walk, and Plan only.
  */
 export default function SandboxScreen({
   library,
@@ -88,9 +90,29 @@ export default function SandboxScreen({
   );
 }
 
+/** Fields opens on your last field (Goldy's pick Home-B): the one you opened last, or else the newest. */
+function pickHero(fields: LayoutSummary[]): LayoutSummary | undefined {
+  const last = lastField();
+  return fields.find((f) => f.id === last?.id) ?? [...fields].sort((a, b) => b.updatedAt - a.updatedAt)[0];
+}
+
+/** The field's last 3D view, or the drawn field until it has one. */
+function HeroPicture({ id }: { id: string }) {
+  const [src, setSrc] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    let on = true;
+    void loadFieldView(id).then((v) => on && setSrc(v ?? null)).catch(() => on && setSrc(null));
+    return () => {
+      on = false;
+    };
+  }, [id]);
+  if (src === undefined) return <span className="fh-hero-img" />;
+  return src ? <img className="fh-hero-img" src={src} alt="" /> : <FieldThumb id={id} className="fh-hero-img" />;
+}
+
 const STATUS: Record<EventField['status'], string> = { setup: 'Setting up', live: 'Live', closed: 'Closed' };
 
-/** A: the shelf of every field: free fields first (Make, Walk, Plan), then each event's fields, with three ways to start. */
+/** The shelf (Home-B): your last field big with Make, Walk, and Plan, the rest in a row, New field, and each event's fields folded. */
 function Shelf({ fields, onOpen, onEventField, refresh }: { fields: LayoutSummary[]; onOpen: (id: string, mode: SandboxMode) => void; onEventField: (id: string, mode: EventFieldMode) => void; refresh: () => void }) {
   const [eventFields, setEventFields] = useState<EventField[]>([]);
   useEffect(() => void listEventFields().then(setEventFields), []);
@@ -101,6 +123,7 @@ function Shelf({ fields, onOpen, onEventField, refresh }: { fields: LayoutSummar
   const [renaming, setRenaming] = useState<LayoutSummary | null>(null);
   const [toDelete, setToDelete] = useState<LayoutSummary | null>(null);
   const [importing, setImporting] = useState(false);
+  const [starting, setStarting] = useState(false);
   const [importError, setImportError] = useState('');
   const pasteRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -127,80 +150,119 @@ function Shelf({ fields, onOpen, onEventField, refresh }: { fields: LayoutSummar
     }
   };
 
+  const hero = pickHero(fields);
+  const others = fields.filter((f) => f.id !== hero?.id);
+  const start = (fn: () => void) => () => {
+    setStarting(false);
+    fn();
+  };
+
   return (
-    <div className="home sb-shelf">
+    <div className="home sb-shelf fh">
       <header className="home-head">
         <div className="brand">
           <HomeButton />
           <div>
             <h1>Fields</h1>
-            <p className="muted">Every layout in one place. Free fields touch nothing else; everything saves by itself.</p>
           </div>
         </div>
         <span className="home-tools">
           <PageTools page="sandbox-shelf" />
         </span>
-        <div className="row gap">
-          <span className="spacer" />
-          <button className="btn" onClick={() => setImporting(true)}>Import</button>
-        </div>
       </header>
 
-      <div className="sb-starts">
-        <button className="sb-start" onClick={() => void newField().then((id) => onOpen(id, 'make'))}>
-          <span className="sb-start-icon">▢</span>
-          <span><b>Blank field</b><span className="muted">Empty NXL field, start placing</span></span>
-        </button>
-        <button className="sb-start" onClick={() => void listEventFields().then(setCopying)}>
-          <span className="sb-start-icon">⎘</span>
-          <span><b>Copy an event field</b><span className="muted">A field from one of your events</span></span>
-        </button>
-        <button className="sb-start" onClick={() => void newField('Lanes only').then((id) => onOpen(id, 'plan'))}>
-          <span className="sb-start-icon">〰</span>
-          <span><b>Lanes only</b><span className="muted">No bunkers, just draw</span></span>
-        </button>
-      </div>
-
-      <h2 className="sb-group">Free fields</h2>
-      {fields.length === 0 ? (
-        <p className="muted sb-empty">No fields yet. Start one above.</p>
+      {hero ? (
+        <section className="fh-hero">
+          <button className="fh-hero-pic" onClick={() => onOpen(hero.id, 'walk')} aria-label={'Walk ' + hero.name}>
+            <HeroPicture id={hero.id} />
+            <span className="fh-hero-text">
+              <b>{hero.name}</b>
+              <small>{hero.count} bunkers · {savedWhen({ savedAt: hero.updatedAt })}</small>
+            </span>
+          </button>
+          <button className="fh-hero-dots" aria-label={'More for ' + hero.name} onClick={() => setMenuFor(hero.id)}>⋯</button>
+          <div className="fh-modes">
+            <button className="btn" onClick={() => onOpen(hero.id, 'make')}>✎ Make</button>
+            <button className="btn primary" onClick={() => onOpen(hero.id, 'walk')}><ShoePrints /> Walk</button>
+            <button className="btn" onClick={() => onOpen(hero.id, 'plan')}>✏️ Plan</button>
+          </div>
+        </section>
       ) : (
-        <div className="sb-grid">
-          {fields.map((f) => (
-            <div key={f.id} className="sb-card">
-              <button className="sb-card-pic" onClick={() => onOpen(f.id, 'walk')} aria-label={'Open ' + f.name}>
-                <FieldThumb id={f.id} />
-              </button>
-              <div className="sb-card-head">
-                <span>
-                  <b>{f.name}</b>
-                  <span className="muted small">{f.count} bunkers · {savedWhen({ savedAt: f.updatedAt })}</span>
-                </span>
-                <button className="btn ghost" aria-label={'More for ' + f.name} onClick={() => setMenuFor(menuFor === f.id ? null : f.id)}>⋯</button>
-              </div>
-              {menuFor === f.id && (
-                <>
-                  <div className="layout-menu-catch" onPointerDown={() => setMenuFor(null)} />
-                  <div className="layout-menu" role="menu">
-                    <button className="btn" role="menuitem" onClick={pick(() => setRenaming(f))}>🏷️ Rename</button>
-                    <button className="btn" role="menuitem" onClick={pick(() => void loadLayout(f.id).then((l) => l && shareLayoutFile(l)))}>📤 Share file</button>
-                    <button className="btn" role="menuitem" onClick={pick(() => void duplicate(f))}>📄 Duplicate</button>
-                    <button className="btn" role="menuitem" onClick={pick(() => void loadAllEvents().then((events) => setMoving({ f, events })))}>📦 Move to an event</button>
-                    <button className="btn danger-text" role="menuitem" onClick={pick(() => setToDelete(f))}>🗑️ Delete</button>
-                  </div>
-                </>
-              )}
-              <div className="sb-card-modes">
-                <button className="btn" onClick={() => onOpen(f.id, 'make')}>✎ Make</button>
-                <button className="btn" onClick={() => onOpen(f.id, 'walk')}><ShoePrints /> Walk</button>
-                <button className="btn" onClick={() => onOpen(f.id, 'plan')}>✏️ Plan</button>
-              </div>
-            </div>
-          ))}
-        </div>
+        <button className="fh-first" onClick={() => setStarting(true)}>
+          <b>Start your first field</b>
+          <span className="muted">A blank NXL field, lanes only, a copy of an event field, or one someone sent you.</span>
+        </button>
       )}
 
-      {eventFields.length > 0 && <EventFields list={eventFields} onOpen={onEventField} onCopy={tryCopy} />}
+      {fields.length > 0 && (<>
+      <h2 className="fh-head">Your fields</h2>
+      <div className="fh-row">
+        {others.map((f) => (
+          <div key={f.id} className="fh-card">
+            <button className="fh-card-pic" onClick={() => onOpen(f.id, 'walk')} aria-label={'Open ' + f.name}>
+              <FieldThumb id={f.id} />
+            </button>
+            <div className="fh-card-head">
+              <span>
+                <b>{f.name}</b>
+                <span className="muted small">{f.count} bunkers</span>
+              </span>
+              <button className="btn ghost" aria-label={'More for ' + f.name} onClick={() => setMenuFor(menuFor === f.id ? null : f.id)}>⋯</button>
+            </div>
+          </div>
+        ))}
+        <button className="fh-card fh-add" onClick={() => setStarting(true)} aria-label="New field">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+          <span>New field</span>
+        </button>
+      </div>
+      </>)}
+
+      {menuFor && (() => {
+        const f = fields.find((x) => x.id === menuFor);
+        if (!f) return null;
+        return (
+          <Sheet title={f.name} onClose={() => setMenuFor(null)}>
+            <div className="menu-list">
+              <button className="btn" onClick={pick(() => setRenaming(f))}>🏷️ Rename</button>
+              <button className="btn" onClick={pick(() => void loadLayout(f.id).then((l) => l && shareLayoutFile(l)))}>📤 Share file</button>
+              <button className="btn" onClick={pick(() => void duplicate(f))}>📄 Duplicate</button>
+              <button className="btn" onClick={pick(() => void loadAllEvents().then((events) => setMoving({ f, events })))}>📦 Move to an event</button>
+              <button className="btn danger-text" onClick={pick(() => setToDelete(f))}>🗑️ Delete</button>
+            </div>
+          </Sheet>
+        );
+      })()}
+
+      {eventFields.length > 0 && (
+        <details className="fh-events">
+          <summary>Event fields <span className="muted small">{eventFields.length}</span></summary>
+          <EventFields list={eventFields} onOpen={onEventField} onCopy={tryCopy} />
+        </details>
+      )}
+
+      {starting && (
+        <Sheet title="New field" onClose={() => setStarting(false)}>
+          <div className="fh-starts">
+            <button className="sb-start" onClick={start(() => void newField().then((id) => onOpen(id, 'make')))}>
+              <span className="sb-start-icon">▢</span>
+              <span><b>Blank field</b><span className="muted">Empty NXL field, start placing</span></span>
+            </button>
+            <button className="sb-start" onClick={start(() => void newField('Lanes only').then((id) => onOpen(id, 'plan')))}>
+              <span className="sb-start-icon">〰</span>
+              <span><b>Lanes only</b><span className="muted">No bunkers, just draw</span></span>
+            </button>
+            <button className="sb-start" onClick={start(() => void listEventFields().then(setCopying))}>
+              <span className="sb-start-icon">⎘</span>
+              <span><b>Copy an event field</b><span className="muted">A field from one of your events</span></span>
+            </button>
+            <button className="sb-start" onClick={start(() => setImporting(true))}>
+              <span className="sb-start-icon">⤓</span>
+              <span><b>Import</b><span className="muted">A field someone sent you</span></span>
+            </button>
+          </div>
+        </Sheet>
+      )}
 
       {copying && (
         <Sheet title="Copy an event field" onClose={() => setCopying(null)}>
@@ -252,6 +314,7 @@ function Shelf({ fields, onOpen, onEventField, refresh }: { fields: LayoutSummar
           danger
           onOk={async () => {
             await deleteLayout(toDelete.id);
+            void forgetFieldView(toDelete.id);
             setToDelete(null);
             refresh();
           }}
