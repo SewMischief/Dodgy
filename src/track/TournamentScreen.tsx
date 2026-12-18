@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import PageTools from '../components/PageTools';
-import { listLayouts, newId, type LayoutSummary } from '../lib/store';
+import { listLayouts, loadLayout, newId, type LayoutSummary } from '../lib/store';
+import type { Layout } from '../lib/types';
 import { Confirm, Sheet, Toast } from '../components/Sheet';
 import type { Breakout, Match, Player, Side, Team, TeamKey, Tournament, TrackPrefs } from './types';
 import { isPlanBreakout } from './store';
@@ -10,6 +11,7 @@ import { exportMatch, exportTournament } from './io';
 import { matchKey, newPoint } from './logic';
 import type { TrackScreen } from './screen';
 import HomeButton from '../components/HomeButton';
+import FieldThumb from '../sandbox/FieldThumb';
 import { GuideButton } from '../components/Guide';
 import { byDay, groupCopies, inProgress, playingNext, scheduledMatch, upNext, type MatchGroup } from './matchList';
 import type { Game } from './types';
@@ -115,7 +117,7 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
 
       {tab === 'matches' && <MatchesTab tour={tour} matches={matches} prefs={prefs} go={go} back={back} refresh={refresh} flash={flash} phone={phone} />}
       {tab === 'teams' && <TeamsTab tour={tour} onTeams={(teams) => update({ teams })} phone={phone} />}
-      {tab === 'breakouts' && <BreakoutsTab tour={tour} go={go} back={back} />}
+      {tab === 'breakouts' && <BreakoutsTab tour={tour} go={go} back={back} phone={phone} />}
       <Toast text={toast} />
     </div>
   );
@@ -554,7 +556,7 @@ function RosterEditor({ team, onChange, onDone, onDelete }: { team: Team; onChan
 
 // ---------------------------------------------------------------------------
 
-function BreakoutsTab({ tour, go, back }: { tour: Tournament; go: (s: TrackScreen) => void; back: TrackScreen }) {
+function BreakoutsTab({ tour, go, back, phone }: { tour: Tournament; go: (s: TrackScreen) => void; back: TrackScreen; phone: boolean }) {
   const [list, setList] = useState<Breakout[]>([]);
   const [toDelete, setToDelete] = useState<Breakout | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -563,9 +565,11 @@ function BreakoutsTab({ tour, go, back }: { tour: Tournament; go: (s: TrackScree
   const ourName = tour.teams.find((t) => t.ours)?.name || tour.teams.find((t) => isUprising(t.name))?.name || UPRISING;
   const names = [ourName, ...tour.teams.map((t) => t.name.trim()).filter((n) => n && !sameTeam(n, ourName))];
   const [team, setTeam] = useState(ourName);
+  const [layout, setLayout] = useState<Layout | undefined>();
   useEffect(() => {
     if (layoutId) void loadBreakouts(layoutId).then(setList);
-  }, [layoutId]);
+    if (layoutId && phone) void loadLayout(layoutId).then(setLayout);
+  }, [layoutId, phone]);
   if (!layoutId) return <p className="muted pad">Pick this tournament's layout first (under the name at the top). Breakouts are saved with the layout.</p>;
   const ours = sameTeam(team, ourName);
   const mine = list.filter((b) => sameTeam(breakoutTeam(b), team) || (ours && (!b.team || isUprising(breakoutTeam(b)))));
@@ -577,6 +581,74 @@ function BreakoutsTab({ tour, go, back }: { tour: Tournament; go: (s: TrackScree
     }
     go({ name: 'breakout', layoutId, id: b.id, back: { ...back, tab: 'breakouts' } as TrackScreen });
   };
+  const add = async () => {
+    const b: Breakout = {
+      id: newId(),
+      layoutId,
+      name: `Breakout ${mine.length + 1}`,
+      team: ours ? undefined : team,
+      slots: Array.from({ length: 5 }, (_, i) => ({ label: `P${i + 1}`, steps: [] })),
+      updatedAt: Date.now(),
+    };
+    await saveBreakouts(layoutId, [...list, b]);
+    go({ name: 'breakout', layoutId, id: b.id, back: { ...back, tab: 'breakouts' } as TrackScreen });
+  };
+  const confirm = toDelete && (
+    <Confirm
+      title="Delete breakout?"
+      message={`Remove “${toDelete.name}”? Points already logged keep their moves.`}
+      okLabel="Delete"
+      danger
+      onOk={async () => {
+        const next = list.filter((x) => x.id !== toDelete.id);
+        await saveBreakouts(layoutId, next);
+        setList(next);
+        setToDelete(null);
+      }}
+      onClose={() => setToDelete(null)}
+    />
+  );
+
+  if (phone) {
+    // Phone (Goldy's pick Scout-K): one team at a time. Chips for ours and the teams playing next, All for the rest;
+    // each breakout is a picture of our half with every runner's path.
+    const chips = [ourName, ...playingNext(tour).map((n) => tour.teams.find((t) => t.id === n.teamId)?.name.trim() ?? '').filter((n) => n && !sameTeam(n, ourName))];
+    if (!chips.some((n) => sameTeam(n, team))) chips.push(team);
+    const short = (n: string) => (sameTeam(n, ourName) ? 'Uprising' : n);
+    return (
+      <>
+        <div className="team-chips">
+          {[...new Set(chips)].map((n) => (
+            <button key={n} className={'chip' + (sameTeam(n, team) ? ' on' : '')} onClick={() => setTeam(n)}>{short(n)}</button>
+          ))}
+          <select className="chip chip-select" value="" onChange={(e) => e.target.value && setTeam(e.target.value)} aria-label="All teams">
+            <option value="">All ▾</option>
+            {names.map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </div>
+        {mine.length === 0 && <p className="muted pad">No breakouts for {short(team)} on this layout yet.</p>}
+        <ul className="bo-grid">
+          {mine.map((b) => (
+            <li key={b.id}>
+              <button className="bo-card" onClick={() => open(b)}>
+                <FieldThumb id={layoutId} layout={layout} tone="day" view={[0, 0, 80, 120]} className="bo-pic">
+                  <BreakoutLines b={b} />
+                </FieldThumb>
+                <span>{isPlanBreakout(b) ? 'From Plan' : b.name}</span>
+              </button>
+              {!isPlanBreakout(b) && <button className="btn ghost bo-del" onClick={() => setToDelete(b)} aria-label={'Delete ' + b.name}>✕</button>}
+            </li>
+          ))}
+        </ul>
+        <div className="thumb-cta">
+          <button className="btn big primary" onClick={() => void add()}>+ Breakout for {short(team)}</button>
+        </div>
+        {confirm}
+        <Toast text={toast} />
+      </>
+    );
+  }
+
   return (
     <>
       <div className="row gap section-head">
@@ -586,21 +658,7 @@ function BreakoutsTab({ tour, go, back }: { tour: Tournament; go: (s: TrackScree
           ))}
         </select>
         <span className="spacer" />
-        <button
-          className="btn primary"
-          onClick={async () => {
-            const b: Breakout = {
-              id: newId(),
-              layoutId,
-              name: `Breakout ${mine.length + 1}`,
-              team: ours ? undefined : team,
-              slots: Array.from({ length: 5 }, (_, i) => ({ label: `P${i + 1}`, steps: [] })),
-              updatedAt: Date.now(),
-            };
-            await saveBreakouts(layoutId, [...list, b]);
-            go({ name: 'breakout', layoutId, id: b.id, back: { ...back, tab: 'breakouts' } as TrackScreen });
-          }}
-        >
+        <button className="btn primary" onClick={() => void add()}>
           + Breakout
         </button>
       </div>
@@ -620,23 +678,30 @@ function BreakoutsTab({ tour, go, back }: { tour: Tournament; go: (s: TrackScree
           </li>
         ))}
       </ul>
-      {toDelete && (
-        <Confirm
-          title="Delete breakout?"
-          message={`Remove “${toDelete.name}”? Points already logged keep their moves.`}
-          okLabel="Delete"
-          danger
-          onOk={async () => {
-            const next = list.filter((x) => x.id !== toDelete.id);
-            await saveBreakouts(layoutId, next);
-            setList(next);
-            setToDelete(null);
-          }}
-          onClose={() => setToDelete(null)}
-        />
-      )}
+      {confirm}
       <Toast text={toast} />
     </>
+  );
+}
+
+const RUNNER = ['#2563eb', '#ea580c', '#16a34a', '#9333ea', '#0891b2'];
+
+/** Each runner's path in a breakout, in field feet, with a dot where they end up. */
+function BreakoutLines({ b }: { b: Breakout }) {
+  return (
+    <g>
+      {b.slots.map((s, i) => {
+        const pts = [...s.steps].sort((x, y) => x.beat - y.beat);
+        if (!pts.length) return null;
+        const end = pts[pts.length - 1];
+        return (
+          <g key={i}>
+            {pts.length > 1 && <polyline points={pts.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke={RUNNER[i % 5]} strokeWidth={1.4} strokeLinejoin="round" />}
+            <circle cx={end.x} cy={end.y} r={2.4} fill={RUNNER[i % 5]} stroke="#fff" strokeWidth={0.6} />
+          </g>
+        );
+      })}
+    </g>
   );
 }
 
