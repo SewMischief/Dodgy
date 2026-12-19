@@ -1659,6 +1659,24 @@ html.phone .start-fields-pic { width: 150px; height: 120px; }
 .opp-add { flex: 1; padding: 0 10px; }
 .wc-only { display: block; margin: 6px 0 0 auto; min-height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--panel-2); color: var(--text); font: 700 13px var(--font, system-ui); }
 
+/* Exp-E (Goldy, Dec 18): the tile that opened more controls grows into a box across both columns, holding them.
+   The card keeps its width; the box takes the tile's own color. */
+.wc-grid:has(> .wc-grow) { grid-template-columns: repeat(2, minmax(74px, 1fr)); }
+.wc-grow { grid-column: 1 / -1; width: min-content; min-width: 100%; box-sizing: border-box; border: 2px solid var(--grow, var(--accent-2)); border-radius: 12px; background: color-mix(in srgb, var(--grow, var(--accent-2)) 10%, var(--panel)); padding: 6px 6px 6px; }
+.wc-grow-head { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+.wc-grow-head .wc-icon { color: var(--grow, var(--accent-2)); }
+.wc-grow-x { margin-left: auto; width: 32px; height: 32px; border: 0; border-radius: 999px; background: var(--panel-2); color: var(--text); font: 700 15px var(--font, system-ui); display: grid; place-items: center; }
+.wc-grow-x:active { transform: scale(.97); }
+.wc-grow .wx-panel { margin: 0; padding: 6px 0 0; border-top: 0; }
+.wc-grow .opp-panel { width: auto; margin: 0; padding: 6px 0 0; border-top: 0; gap: 6px; font-size: 13px; }
+.wc-grow .opp-note { font-size: 12px; line-height: 1.25; }
+.wc-grow .shot-name { width: 100%; margin: 0; }
+.wc-grow .shot-val { flex: 1; }
+.wc-grow .pc-ib { width: 34px; height: 34px; }
+.wc-grow .shot-paints { flex-wrap: wrap; gap: 2px; }
+.wc-grow .shot-paints .pc-s { flex: 1 1 30%; min-height: 32px; padding: 0 2px; font-size: 12px; gap: 3px; }
+.wc-grow .wc-only { min-height: 28px; font-size: 12px; }
+
 /* ---- Field slides tray (list item C2): slides waiting to be shared into a meeting deck. ---- */
 .st-body { padding: 0 10px 10px; display: flex; flex-direction: column; gap: 8px; }
 .st-row { display: flex; gap: 8px; overflow-x: auto; max-width: min(640px, 80vw); padding-top: 2px; }
@@ -1721,7 +1739,6 @@ html.phone .bunker-card { top: auto; bottom: calc(var(--safe-bottom) + 8px); lef
 .wx-drift th, .wx-drift td { padding: 4px 2px; border-bottom: 1px solid var(--line, #0000001a); }
 .wx-drift tbody th { text-align: left; white-space: nowrap; }
 .wx-drift td div:first-child { font-weight: 700; }
-.wc-only { display: block; margin: 6px 0 0 auto; min-height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--panel-2); color: var(--text); font: 700 13px var(--font, system-ui); }
 
 /* Eye button: hide things on this device (glowing slashed eye = some hidden). */
 .eye-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 48px; min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; flex: none; }
