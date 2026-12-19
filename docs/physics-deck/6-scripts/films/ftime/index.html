@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset="utf-8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@600&family=Inter:wght@400;600&display=block">
+<style>@font-face{font-family:Lexend;font-weight:100 900;font-display:block;src:url(../lexend.woff2) format('woff2')}</style>
 <style>html,body{margin:0;background:#F2EEE6}canvas{display:block}</style></head><body><canvas id="c"></canvas>
 <script src="lib.js"></script><script>
 // Flight-time infographic (Goldy comment, Dec 15: "Animate this, infographic style to teach the concept"). One aimed 150 ft shot,
@@ -12,7 +12,7 @@ window.render=t=>{
  const {tt,mode,alpha,real}=TL.at(t); const B=[0,D.T50,D.T100,D.T150];
  // ground + ticks every 10 ft
  line([[40,GY],[X(150)+40,GY]],'rgba(74,90,80,.55)',3);
- for(let d=0;d<=150;d+=10){const big=d%50==0;line([[X(d),GY],[X(d),GY+(big?18:9)]],'rgba(74,90,80,.6)',big?3:2);if(big)txt(d+' ft',X(d),GY+48,'600 30px Oswald',TXT)}
+ for(let d=0;d<=150;d+=10){const big=d%50==0;line([[X(d),GY],[X(d),GY+(big?18:9)]],'rgba(74,90,80,.6)',big?3:2);if(big)txt(d+' ft',X(d),GY+48,'600 30px Lexend',TXT)}
  // shooter, true scale
  {const xc=X(0)-SIL_TIP*S;g.fillStyle='rgba(20,35,27,.85)';for(const [k,a] of SIL){g.beginPath();if(k=='circle')g.arc(xc+a[0]*S,Y(a[1]),a[2]*S,0,7);else a.forEach((p,j)=>j?g.lineTo(xc+p[0]*S,Y(p[1])):g.moveTo(xc+p[0]*S,Y(p[1])));g.fill()}}
  // target
@@ -27,11 +27,11 @@ window.render=t=>{
  for(let L=0;L<3;L++){const x0=X(L*50)+8,x1=X((L+1)*50)-8,cx=(x0+x1)/2,on=tt>B[L],done=tt>=B[L+1];
   const run=Math.max(0,Math.min(tt,B[L+1])-B[L]);
   line([[x0,GY+80],[x0,GY+92],[x1,GY+92],[x1,GY+80]],on?COLS[L]:'rgba(74,90,80,.3)',4);
-  txt(run.toFixed(2)+' s',cx,GY+196,'600 96px Oswald',on?COLS[L]:'rgba(74,90,80,.25)','center',alpha);
-  txt(NAMES[L],cx,GY+240,'600 28px Inter',on?TXT:'rgba(74,90,80,.4)','center',alpha);
-  if(done&&L>0){const r=(B[L+1]-B[L])/(B[1]);txt(r.toFixed(1)+'× the first',cx,GY+276,'600 24px Inter',COLS[L],'center',alpha*Math.min(1,(tt-B[L+1])*(real?6:2)))}
+  txt(run.toFixed(2)+' s',cx,GY+196,'600 96px Lexend',on?COLS[L]:'rgba(74,90,80,.25)','center',alpha);
+  txt(NAMES[L],cx,GY+240,'600 28px Lexend',on?TXT:'rgba(74,90,80,.4)','center',alpha);
+  if(done&&L>0){const r=(B[L+1]-B[L])/(B[1]);txt(r.toFixed(1)+'× the first',cx,GY+276,'600 24px Lexend',COLS[L],'center',alpha*Math.min(1,(tt-B[L+1])*(real?6:2)))}
  }
- txt('Each white dot is a tenth of a second',X(0),46,'600 26px Inter',SOFT,'left');
+ txt('Each white dot is a tenth of a second',X(0),46,'600 26px Lexend',SOFT,'left');
  clock(Math.min(tt,D.T150),mode,false);
 };
 </script></body></html>

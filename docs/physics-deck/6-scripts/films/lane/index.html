@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset="utf-8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@600&family=Inter:wght@400;600&display=block">
+<style>@font-face{font-family:Lexend;font-weight:100 900;font-display:block;src:url(../lexend.woff2) format('woff2')}</style>
 <style>html,body{margin:0;background:#0C1A14}canvas{display:block}</style></head><body><canvas id="c"></canvas>
 <script src="lib.js"></script><script>
 // Deck-C (Goldy, Dec 16): why the lane closes sooner at 150 ft. Same runner, same timing, same 10.5 balls a second, at 100 ft and 150 ft.
@@ -16,7 +16,7 @@ window.render=ts=>{
  const t=ts/SLOW, endA=Math.min(1,Math.max(0,(window.DUR-ts)/0.3));
  P.forEach((p,k)=>{const ox=p.ox,L=ox-410,Rr=ox+410,Y0=300,y=f=>Y0-f*PX,xx=f=>ox+f*PX;
   g.fillStyle='rgba(183,200,190,.05)';g.fillRect(L,100,820,400);
-  txt(p.d+' ft from the gun',ox,52,'600 40px Oswald',PAPER);txt('ball passing at '+Math.round(p.v)+' fps',ox,84,'600 24px Inter',MIST);
+  txt(p.d+' ft from the gun',ox,52,'600 40px Lexend',PAPER);txt('ball passing at '+Math.round(p.v)+' fps',ox,84,'600 24px Lexend',MIST);
   // stream line
   line([[L,Y0],[Rr,Y0]],'rgba(255,122,31,.25)',2,[6,8]);
   g.save();g.beginPath();g.rect(L,100,820,400);g.clip();
@@ -28,17 +28,17 @@ window.render=ts=>{
    g.globalAlpha=a;g.fillStyle=isHit?'#3A1B1B':'#183424';g.strokeStyle=isHit?PAINT:GREEN;g.lineWidth=3;g.beginPath();g.roundRect(xx(-BW/2),yy-BD/2*PX,BW*PX,BD*PX,12);g.fill();g.stroke();
    if(isHit){for(let q=0;q<7;q++){const an=q*0.9;dot(xx(0)+Math.cos(an)*14*((q%3)+1)/2,yy+Math.sin(an)*10*((q%2)+1)/2,6+q%3*2,PAINT,null,0,a)}}
    g.globalAlpha=1;
-   const lab=isHit?'HIT':(ry>BD/2+0.3?'THROUGH':'');if(lab)txt(lab,xx(BW/2)+20,yy+10,'600 32px Oswald',isHit?PAINT:GREEN,'left',a);
-   txt('Try '+(j+1),xx(-BW/2)-20,yy+9,'600 24px Inter',MIST,'right',a)});
+   const lab=isHit?'HIT':(ry>BD/2+0.3?'THROUGH':'');if(lab)txt(lab,xx(BW/2)+20,yy+10,'600 32px Lexend',isHit?PAINT:GREEN,'left',a);
+   txt('Try '+(j+1),xx(-BW/2)-20,yy+9,'600 24px Lexend',MIST,'right',a)});
   // balls
   for(let i=-5;i<=90;i++){const x=p.v*(t-(p.t0+i/R));if(x<-14||x>14)continue;dot(xx(x),Y0,8,PAINT,INK,2,endA)}
   g.restore();
-  txt('Through: '+thru+' of '+done,ox,540,'600 30px Oswald',PAPER,'center',endA);
+  txt('Through: '+thru+' of '+done,ox,540,'600 30px Lexend',PAPER,'center',endA);
   // gap bar
   const bw=700,bx=ox-350,by=566;g.fillStyle='#3A1B1B';g.fillRect(bx,by,bw*p.shut,26);g.fillStyle='#17391A';g.fillRect(bx+bw*p.shut,by,bw*(1-p.shut),26);
   g.strokeStyle='rgba(183,200,190,.4)';g.lineWidth=2;g.strokeRect(bx,by,bw,26);
-  txt('Shut '+Math.round(p.shut*100)+'% of every gap',bx,by+60,'600 26px Inter',PAINT,'left');txt('open '+Math.round((1-p.shut)*100)+'%',bx+bw,by+60,'600 26px Inter',GREEN,'right');
+  txt('Shut '+Math.round(p.shut*100)+'% of every gap',bx,by+60,'600 26px Lexend',PAINT,'left');txt('open '+Math.round((1-p.shut)*100)+'%',bx+bw,by+60,'600 26px Lexend',GREEN,'right');
  });
- txt(SLOW+'× slower',W/2,52,'600 28px Inter',COOL);txt('10.5 balls a second',W/2,84,'600 22px Inter',MIST);
+ txt(SLOW+'× slower',W/2,52,'600 28px Lexend',COOL);txt('10.5 balls a second',W/2,84,'600 22px Lexend',MIST);
 };
 </script></body></html>

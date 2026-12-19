@@ -31,6 +31,9 @@ function fieldFiles(): Plugin {
   };
 }
 
+/** Font files not in the offline copy (Lexend's accent letters, Public Sans): kept the first time they are used. */
+const FONT_CACHE = { urlPattern: /\/assets\/[^/]+\.woff2$/, handler: 'CacheFirst' as const, options: { cacheName: 'fonts', expiration: { maxEntries: 8 } } };
+
 const field = defineConfig({
   base: './',
   publicDir: false,
@@ -72,7 +75,9 @@ const field = defineConfig({
         // Play (physics, the animated player, opponents) is off in the field program, and online sync is parked:
         // their code is never fetched, so the offline copy leaves it out.
         globIgnores: ['**/firebase-*.js', '**/physics-*.js', '**/avatar-*.js', '**/opponents-*.js'],
-        globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'],
+        // Lexend (the app font) is stored for offline; the accent-letter file and Public Sans are kept once first used.
+        globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}', 'assets/lexend-latin-wght-*.woff2'],
+        runtimeCaching: [FONT_CACHE],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
     }),
@@ -117,7 +122,8 @@ const dodgy = defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,jpg,svg,webmanifest}'],
+        // Lexend (the app font) is stored for offline; the accent-letter file and Public Sans are kept once first used.
+        globPatterns: ['**/*.{js,css,html,png,jpg,svg,webmanifest}', 'assets/lexend-latin-wght-*.woff2'],
         // Online sync is parked (PR 32): don't store its 600 KB on the iPad. It still loads from the web if switched on.
         // Play mode's physics (~1.6 MB zipped), animated player (code ~23 KB zipped, model ~220 KB), and opponents
         // are only fetched the first time Play (or opponents) opens, then kept for offline.
@@ -128,6 +134,7 @@ const dodgy = defineConfig({
         navigateFallbackDenylist: [/\/field\//],
         globIgnores: ['field/**', '**/firebase-*.js', '**/jungleCatsPhotos-*.js', '**/physics-*.js', '**/avatar-*.js', '**/opponents-*.js', '**/voiceWorker-*.js', 'deck/**', 'voice/**'],
         runtimeCaching: [
+          FONT_CACHE,
           {
             urlPattern: /\/assets\/(physics|avatar|opponents)-[^/]+\.js$/,
             handler: 'CacheFirst',

@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset="utf-8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@600&family=Inter:wght@400;600&display=block">
+<style>@font-face{font-family:Lexend;font-weight:100 900;font-display:block;src:url(../lexend.woff2) format('woff2')}</style>
 <style>html,body{margin:0;background:#F2EEE6}canvas{display:block}</style></head><body><canvas id="c"></canvas>
 <script>
 // Deck-A (Goldy, Dec 16): "Aim higher to reach farther", every ball on its real path in real time, then 4x slower.
@@ -12,7 +12,7 @@ const P0=0.6, T1=0.94, HOLD1=1.4, FADE=0.4, SLOW=4, HOLD2=1.8;
 const SIL=[["circle", [0.18, 5.47, 0.37]], ["poly", [[-0.36, 5.0], [0.36, 5.0], [0.32, 3.0], [-0.32, 3.0]]], ["poly", [[0.02, 3.1], [0.34, 3.0], [0.78, 0.12], [0.48, 0.08]]], ["poly", [[-0.32, 3.0], [0.0, 3.05], [-0.52, 0.12], [-0.84, 0.12]]], ["poly", [[0.42, 0.0], [1.05, 0.0], [1.0, 0.16], [0.46, 0.18]]], ["poly", [[-0.9, 0.0], [-0.3, 0.0], [-0.34, 0.17], [-0.86, 0.18]]], ["poly", [[0.1, 4.85], [0.3, 4.95], [1.45, 5.1], [1.4, 4.9]]], ["poly", [[-0.1, 4.75], [0.1, 4.9], [0.78, 4.98], [0.74, 4.78]]], ["poly", [[0.35, 4.9], [1.55, 4.9], [1.55, 5.12], [0.35, 5.12]]], ["poly", [[1.55, 4.96], [2.72, 4.96], [2.72, 5.04], [1.55, 5.04]]], ["poly", [[0.5, 4.72], [0.7, 4.72], [0.62, 4.9], [0.45, 4.9]]]],SIL_TIP=2.72;
 const S2=P0+T1+HOLD1+FADE; window.DUR=+(S2+T1*SLOW+HOLD2).toFixed(2);
 let D=null;
-fetch('data.json').then(r=>r.json()).then(j=>{D=j;return document.fonts.ready}).then(()=>Promise.all([document.fonts.load('600 44px Oswald'),document.fonts.load('600 28px Inter'),document.fonts.load('400 24px Inter')])).then(()=>{window.READY=true});
+fetch('data.json').then(r=>r.json()).then(j=>{D=j;return document.fonts.ready}).then(()=>Promise.all([document.fonts.load('600 44px Lexend'),document.fonts.load('600 28px Lexend'),document.fonts.load('400 24px Lexend')])).then(()=>{window.READY=true});
 function upto(pts,tt){const o=[];for(const p of pts){if(p[0]<=tt)o.push(p);else{const q=o[o.length-1]||pts[0];const f=(tt-q[0])/(p[0]-q[0]);o.push([tt,q[1]+f*(p[1]-q[1]),q[2]+f*(p[2]-q[2])]);break}}return o}
 function txt(s,x,y,font,col,align='center',a=1){g.globalAlpha=a;g.font=font;g.fillStyle=col;g.textAlign=align;g.textBaseline='alphabetic';g.fillText(s,x,y);g.globalAlpha=1}
 window.render=t=>{
@@ -26,16 +26,16 @@ window.render=t=>{
   g.strokeStyle='rgba(74,90,80,.5)';g.lineWidth=2;g.beginPath();g.moveTo(0,500);g.lineTo(W,500);g.stroke();
   g.setLineDash([6,10]);g.strokeStyle='rgba(74,90,80,.35)';g.beginPath();g.moveTo(X(0),Y(5));g.lineTo(X(150),Y(5));g.stroke();g.setLineDash([]);
   D.shots.forEach((s,i)=>{const x=X(s.d);g.strokeStyle='rgba(74,90,80,.45)';g.lineWidth=4;g.lineCap='round';g.beginPath();g.moveTo(x,500);g.lineTo(x,Y(3.5));g.stroke();
-    txt(s.d+' ft',x,536+16,'600 44px Oswald','#14231B');
-    txt((s.a<0?'−':'+')+Math.abs(s.a).toFixed(1)+'°',x,326,'600 28px Inter','#B84A08');});
+    txt(s.d+' ft',x,536+16,'600 44px Lexend','#14231B');
+    txt((s.a<0?'−':'+')+Math.abs(s.a).toFixed(1)+'°',x,326,'600 28px Lexend','#B84A08');});
 
   // height grid in ft, ground label, and the shooter drawn to the height scale
-  for(let h=1;h<=8;h++){g.strokeStyle='rgba(74,90,80,.12)';g.lineWidth=1.5;g.beginPath();g.moveTo(X(0),Y(h));g.lineTo(1664,Y(h));g.stroke();txt(h+' ft',1682,Y(h)+7,'400 20px Inter','#4A5A50','left')}
-  txt('Ground',1682,Y(0)-8,'600 20px Inter','#4A5A50','left');
+  for(let h=1;h<=8;h++){g.strokeStyle='rgba(74,90,80,.12)';g.lineWidth=1.5;g.beginPath();g.moveTo(X(0),Y(h));g.lineTo(1664,Y(h));g.stroke();txt(h+' ft',1682,Y(h)+7,'400 20px Lexend','#4A5A50','left')}
+  txt('Ground',1682,Y(0)-8,'600 20px Lexend','#4A5A50','left');
   {const S=64.16,xc=X(0)-SIL_TIP*S;g.fillStyle='rgba(20,35,27,.85)';for(const [k,a] of SIL){g.beginPath();if(k=='circle')g.arc(xc+a[0]*S,Y(a[1]),a[2]*S,0,7);else a.forEach((p,j)=>j?g.lineTo(xc+p[0]*S,Y(p[1])):g.moveTo(xc+p[0]*S,Y(p[1])));g.fill()}}
-  txt('Shooting height',X(0)-170,Y(5.84)-44,'400 24px Inter','#4A5A50','center');txt('5 ft',X(0)-170,Y(5.84)-14,'600 24px Inter','#14231B','center');
+  txt('Shooting height',X(0)-170,Y(5.84)-44,'400 24px Lexend','#4A5A50','center');txt('5 ft',X(0)-170,Y(5.84)-14,'600 24px Lexend','#14231B','center');
 
-  txt('Barrel dead level (0°):',X(0)+175,442,'600 26px Inter','#2F8FC4','left');txt('hits the ground at 117 ft',X(0)+175,474,'600 26px Inter','#2F8FC4','left');
+  txt('Barrel dead level (0°):',X(0)+175,442,'600 26px Lexend','#2F8FC4','left');txt('hits the ground at 117 ft',X(0)+175,474,'600 26px Lexend','#2F8FC4','left');
   // level shot (dashed blue)
   const lv=upto(D.level.pts,tt);g.globalAlpha=alpha;g.setLineDash([14,10]);g.strokeStyle='#6CC3F0';g.lineWidth=5;g.lineCap='round';g.beginPath();lv.forEach((p,j)=>j?g.lineTo(X(p[1]),Y(p[2])):g.moveTo(X(p[1]),Y(p[2])));g.stroke();g.setLineDash([]);
   // aimed shots
@@ -46,12 +46,12 @@ window.render=t=>{
   // balls + arrival times
   const ball=(x,y,col)=>{g.globalAlpha=alpha;g.beginPath();g.arc(x,y,11,0,7);g.fillStyle=col;g.fill();g.lineWidth=3;g.strokeStyle='#14231B';g.stroke();g.globalAlpha=1};
   const lp=lv[lv.length-1];ball(X(lp[1]),Y(lp[2]),'#6CC3F0');
-  if(tt>=D.level.T)txt(D.level.T.toFixed(2)+' s',X(D.level.land),470,'600 34px Oswald','#2F8FC4','center',alpha*Math.min(1,(tt-D.level.T)*(mode=='Real time'?8:2)));
+  if(tt>=D.level.T)txt(D.level.T.toFixed(2)+' s',X(D.level.land),470,'600 34px Lexend','#2F8FC4','center',alpha*Math.min(1,(tt-D.level.T)*(mode=='Real time'?8:2)));
   D.shots.forEach((s,i)=>{const o=upto(s.pts,tt),p=o[o.length-1];ball(X(p[1]),Y(p[2]),COL[i]);
-    if(tt>=s.T)txt(s.T.toFixed(2)+' s',X(s.d),Y(3.5)-26,'600 34px Oswald','#14231B','center',alpha*Math.min(1,(tt-s.T)*(mode=='Real time'?8:2)));});
+    if(tt>=s.T)txt(s.T.toFixed(2)+' s',X(s.d),Y(3.5)-26,'600 34px Lexend','#14231B','center',alpha*Math.min(1,(tt-s.T)*(mode=='Real time'?8:2)));});
   // clock
-  const shown=Math.min(tt,D.shots[4].T);txt(shown.toFixed(2)+' s',W-150,40,'600 56px Oswald','#14231B','right');
-  txt(mode,W-150,74,'600 24px Inter',mode=='Real time'?'#B84A08':'#2F8FC4','right');
+  const shown=Math.min(tt,D.shots[4].T);txt(shown.toFixed(2)+' s',W-150,40,'600 56px Lexend','#14231B','right');
+  txt(mode,W-150,74,'600 24px Lexend',mode=='Real time'?'#B84A08':'#2F8FC4','right');
 };
 window.TEXTS=()=>[];
 </script></body></html>

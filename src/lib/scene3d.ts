@@ -1,3 +1,4 @@
+import { uiFont } from './font';
 import * as THREE from 'three';
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -655,7 +656,7 @@ function fieldTexture(renderer: THREE.WebGLRenderer): THREE.CanvasTexture {
       ctx.save();
       ctx.translate(fx(x), fy(y));
       if (flip) ctx.rotate(Math.PI);
-      ctx.font = look.numberFont.replace('{s}', String(size * PX));
+      ctx.font = look.numberFont.replace('{s}', String(size * PX)).replace('{f}', uiFont());
       ctx.fillText(text, 0, 0);
       ctx.restore();
     };
@@ -696,7 +697,7 @@ function labelMaterial(text: string, mats: Map<string, THREE.MeshBasicMaterial>)
   if (mat) return mat;
   const c = document.createElement('canvas');
   const ctx = c.getContext('2d')!;
-  const font = "800 64px 'Arial Rounded MT Bold', 'SF Pro Rounded', ui-rounded, 'Trebuchet MS', system-ui, sans-serif";
+  const font = `800 64px ${uiFont()}`;
   ctx.font = font;
   const w = Math.ceil(ctx.measureText(text).width) + 24;
   c.width = Math.min(1024, w);
@@ -825,7 +826,7 @@ function smoothLoop(points: number[]): THREE.Vector2[] {
 function textPlane(text: string, color: string, heightFt: number): THREE.Mesh {
   const c = document.createElement('canvas');
   const ctx = c.getContext('2d')!;
-  const font = "800 72px system-ui, -apple-system, 'Helvetica Neue', sans-serif";
+  const font = `800 72px ${uiFont()}`;
   ctx.font = font;
   c.width = Math.min(2048, Math.ceil(ctx.measureText(text).width) + 40);
   c.height = 100;

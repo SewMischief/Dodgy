@@ -1,3 +1,4 @@
+import { uiFont } from '../lib/font';
 import { WatchAt } from './BroadcastFields';
 import PointNotes from './PointNotes';
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
@@ -115,7 +116,7 @@ const Replay = forwardRef<Konva.Stage | null, Props>(function Replay({ match, to
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       const st = steps[Math.min(steps.length - 1, Math.floor(f / perBeat))];
       const label = `${teamName('A')} v ${teamName('B')} · Point ${pi + 1} · ${PHASES[st.phase]}, moment ${st.beat}`;
-      ctx.font = `bold ${Math.round(c.width / 40)}px -apple-system, system-ui, Helvetica, Arial, sans-serif`;
+      ctx.font = `bold ${Math.round(c.width / 40)}px ${uiFont()}`;
       const tw = ctx.measureText(label).width;
       ctx.fillStyle = 'rgba(0,0,0,0.65)';
       ctx.fillRect(8, 8, tw + 20, c.width / 40 + 14);

@@ -4,7 +4,7 @@ import type { BunkerType, Settings, ViewStyle } from './lib/types';
 import { DEFAULT_SETTINGS } from './lib/types';
 import { DEFAULT_LIBRARY, setPalette } from './lib/library';
 import { lookById, setLook } from './lib/look';
-import { ThemeContext } from './components/PageTools';
+import { ThemeContext, useFontPick } from './components/PageTools';
 import { loadLibrary, loadSettings, requestPersistence, saveLibrary, saveSettings } from './lib/store';
 import { runStartup } from './lib/startup';
 import { STARTUP_STEPS } from './lib/startupSteps';
@@ -44,6 +44,7 @@ const ProfileScreen = lazy(() => import('./components/ProfileScreen'));
 export default function App() {
   const [library, setLibrary] = useState<BunkerType[] | null>(null);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const fontPick = useFontPick();
   const [live, setLive] = useState<DodgyEvent | null>(null);
   // A fresh start opens on Home (Dec 15), unless a reload or a live event's own start setting says otherwise.
   // A field slide's QR code opens the app on Fields, which takes you to the slide's spot (Slide-A).
@@ -150,6 +151,7 @@ export default function App() {
   if (!library) return <div className="loading"><img className="brand-logo" src={import.meta.env.BASE_URL + 'app-icon.svg'} alt="Dodgy" width={96} height={96} style={{ margin: '0 auto' }} />Loading…</div>;
 
   const theme = {
+    ...fontPick,
     theme: settings.viewStyle,
     // A theme also sets the bunker colors; the color picker can still change them afterward.
     setTheme: (id: ViewStyle) => {

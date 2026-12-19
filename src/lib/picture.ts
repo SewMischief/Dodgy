@@ -1,3 +1,5 @@
+import { uiFont } from './font';
+
 /** Puts a title bar (tournament name, dates and place) above a field picture. */
 export async function framePicture(url: string, title: string, sub: string): Promise<string> {
   const img = await new Promise<HTMLImageElement>((res, rej) => {
@@ -17,11 +19,11 @@ export async function framePicture(url: string, title: string, sub: string): Pro
   ctx.fillStyle = '#ffffff';
   ctx.textBaseline = 'middle';
   const pad = head * 0.4;
-  ctx.font = `800 ${Math.round(head * 0.42)}px system-ui, -apple-system, sans-serif`;
+  ctx.font = `800 ${Math.round(head * 0.42)}px ${uiFont()}`;
   ctx.fillText(title, pad, sub ? head * 0.38 : head * 0.5, c.width - pad * 3 - head * 0.8);
   if (sub) {
     ctx.fillStyle = '#b9d6c2';
-    ctx.font = `600 ${Math.round(head * 0.26)}px system-ui, -apple-system, sans-serif`;
+    ctx.font = `600 ${Math.round(head * 0.26)}px ${uiFont()}`;
     ctx.fillText(sub, pad, head * 0.75, c.width - pad * 3 - head * 0.8);
   }
   // The Dodgy logo in the top right corner (falls back to the word if the logo can't load).
@@ -43,7 +45,7 @@ export async function framePicture(url: string, title: string, sub: string): Pro
   } else {
     ctx.fillStyle = '#ffffff99';
     ctx.textAlign = 'right';
-    ctx.font = `700 ${Math.round(head * 0.24)}px system-ui, -apple-system, sans-serif`;
+    ctx.font = `700 ${Math.round(head * 0.24)}px ${uiFont()}`;
     ctx.fillText('Dodgy', c.width - pad, head * 0.5);
   }
   return c.toDataURL('image/png');

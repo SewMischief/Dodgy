@@ -64,8 +64,9 @@ export interface Look {
   scenery: Scenery;
 }
 
-const SERIF = "600 {s}px 'Iowan Old Style', 'Palatino', Georgia, serif";
-const ROUNDED = "700 {s}px ui-rounded, 'SF Pro Rounded', 'Arial Rounded MT Bold', system-ui, sans-serif";
+// Bunker-side numbers keep each theme's weight; the family is always the app font ({f}, src/lib/font.ts).
+const SERIF = '600 {s}px {f}';
+const ROUNDED = '700 {s}px {f}';
 
 const STANDARD: Look = {
   id: 'standard',
@@ -104,7 +105,7 @@ const STANDARD: Look = {
   stripe: 0.05,
   grain: 34,
   lineColor: 'rgba(255,255,255,0.75)',
-  numberFont: "italic 600 {s}px Georgia, 'Times New Roman', serif",
+  numberFont: 'italic 600 {s}px {f}',
   roughness: 0.3,
   clearcoat: 0.35,
   envMap: 1.6,
@@ -251,7 +252,7 @@ export const LOOKS: Look[] = [
     stripe: 0.05,
     grain: 28,
     lineColor: 'rgba(239,230,220,0.8)',
-    numberFont: "700 {s}px 'Avenir Next', 'Helvetica Neue', system-ui, sans-serif",
+    numberFont: '700 {s}px {f}',
     // Matte vinyl: rougher, less shine.
     roughness: 0.6,
     clearcoat: 0.08,
@@ -286,7 +287,7 @@ export const LOOKS: Look[] = [
     grain: 16,
     clearcoat: 0.15,
     envMap: 1.2,
-    numberFont: "600 {s}px -apple-system, 'SF Pro Text', system-ui, sans-serif",
+    numberFont: '600 {s}px {f}',
     walls: 0xe9e4da,
     boards: 0xf1eee8,
     netColor: 0x3a3630,

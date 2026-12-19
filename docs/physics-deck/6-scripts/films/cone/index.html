@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset="utf-8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@600&family=Inter:wght@400;600&display=block">
+<style>@font-face{font-family:Lexend;font-weight:100 900;font-display:block;src:url(../lexend.woff2) format('woff2')}</style>
 <style>html,body{margin:0;background:#0C1A14}canvas{display:block}</style></head><body><canvas id="c"></canvas>
 <script src="lib.js"></script><script>
 // 1 mph wind from any direction, in 3D (Goldy comment, Dec 15). The same lobs as the slide before, 3 g at 290 fps, true scale.
@@ -13,7 +13,7 @@ function setCam(t){const ph=(42+10*Math.sin(2*Math.PI*t/window.DUR))*Math.PI/180
  const f=[C[0]-cam[0],C[1]-cam[1],C[2]-cam[2]],n=Math.hypot(...f);fw=f.map(v=>v/n);
  const U=[0,1,0];let r=[U[1]*fw[2]-U[2]*fw[1],U[2]*fw[0]-U[0]*fw[2],U[0]*fw[1]-U[1]*fw[0]];const m=Math.hypot(...r);rt=r.map(v=>v/m);
  up=[fw[1]*rt[2]-fw[2]*rt[1],fw[2]*rt[0]-fw[0]*rt[2],fw[0]*rt[1]-fw[1]*rt[0]]}
-function P(x,y,z){const d=[x-cam[0],y-cam[1],z-cam[2]];const zc=d[0]*fw[0]+d[1]*fw[1]+d[2]*fw[2];return[W/2+F*(d[0]*rt[0]+d[1]*rt[1]+d[2]*rt[2])/zc-20,H/2-15-F*(d[0]*up[0]+d[1]*up[1]+d[2]*up[2])/zc]}
+function P(x,y,z){const d=[x-cam[0],y-cam[1],z-cam[2]];const zc=d[0]*fw[0]+d[1]*fw[1]+d[2]*fw[2];return[W/2+F*(d[0]*rt[0]+d[1]*rt[1]+d[2]*rt[2])/zc-20,H/2-75-F*(d[0]*up[0]+d[1]*up[1]+d[2]*up[2])/zc]}
 const pp=q=>P(q[1],q[2],q[3]);
 function rayAt(r,k){return r[Math.min(k,r.length-1)]}
 window.render=t=>{
@@ -23,7 +23,10 @@ window.render=t=>{
  g.strokeStyle='rgba(183,200,190,.10)';g.lineWidth=1.2;
  for(let x=-20;x<=310;x+=10){const a=P(x,0,-40),b=P(x,0,40);g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke()}
  for(let z=-40;z<=40;z+=10){const a=P(-20,0,z),b=P(310,0,z);g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke()}
- [100,200,300].forEach(x=>{const q=P(x,0,-46);txt(x+' ft',q[0],q[1]+26,'600 24px Oswald',MIST)});
+ [100,200,300].forEach(x=>{const q=P(x,0,-46);txt(x+' ft',q[0],q[1]+26,'600 24px Lexend',MIST)});
+ // regulation NXL field, 150 x 120 ft, true scale: shooter at the middle of our back line, the 50 dashed
+ {const fc='rgba(242,238,230,.85)';const F4=[[0,-60],[150,-60],[150,60],[0,60]];g.strokeStyle=fc;g.lineWidth=3;g.setLineDash([]);g.beginPath();F4.forEach((q,j)=>{const p=P(q[0],0,q[1]);j?g.lineTo(...p):g.moveTo(...p)});g.closePath();g.stroke();
+  line([P(75,0,-60),P(75,0,60)],'rgba(242,238,230,.6)',2,[10,8]);const lb=P(150,0,-60);txt('Regulation field, 150 × 120 ft',lb[0]+14,lb[1]+8,'600 22px Lexend',PAPER,'left')}
  // shooter post at 5 ft
  line([P(0,0,0),P(0,5,0)],PAPER,4);
  const th=2*Math.PI*((t/2.4)%1), jf=th/(2*Math.PI)*24, j0=Math.floor(jf)%24, j1=(j0+1)%24, fr=jf-Math.floor(jf);
@@ -44,14 +47,14 @@ window.render=t=>{
  });
  // wind dial (direction the wind blows toward, seen from above, downrange = up)
  const cx=120,cy=150,rr=62;g.strokeStyle='rgba(108,195,240,.5)';g.lineWidth=2;g.beginPath();g.arc(cx,cy,rr,0,7);g.stroke();
- txt('Downrange',cx,cy-rr-14,'600 20px Inter',MIST);const ax=Math.sin(th)*rr*0.85,ay=-Math.cos(th)*rr*0.85;
+ txt('Downrange',cx,cy-rr-14,'600 20px Lexend',MIST);const ax=Math.sin(th)*rr*0.85,ay=-Math.cos(th)*rr*0.85;
  line([[cx-ax,cy-ay],[cx+ax,cy+ay]],COOL,5);const an=Math.atan2(ay,ax);g.fillStyle=COOL;g.beginPath();g.moveTo(cx+ax+Math.cos(an)*14,cy+ay+Math.sin(an)*14);g.lineTo(cx+ax+Math.cos(an+2.4)*16,cy+ay+Math.sin(an+2.4)*16);g.lineTo(cx+ax+Math.cos(an-2.4)*16,cy+ay+Math.sin(an-2.4)*16);g.fill();
- txt('1 mph wind',cx,cy+rr+36,'600 26px Inter',COOL);txt('from every direction',cx,cy+rr+64,'400 22px Inter',MIST);
+ txt('1 mph wind',cx,cy+rr+36,'600 26px Lexend',COOL);txt('from every direction',cx,cy+rr+64,'400 22px Lexend',MIST);
  // legend: landing spread
- const lx=W-430;txt('Where it lands, 1 mph from any side',lx,48,'600 24px Inter',PAPER,'left');
+ const lx=W-455;txt('Where it lands, 1 mph from any side',lx,48,'600 24px Lexend',PAPER,'left');
  D.tilts.slice().reverse().forEach((s,r)=>{const i=6-r,y=92+r*40,up=tt>=s.center[s.center.length-1][0];dot(lx+8,y-8,8,COL[i]);
-  txt((s.a==89.3?'89°':s.a+'°'),lx+28,y,'600 26px Oswald',PAPER,'left');
-  txt(up?Math.round(s.dx)+' ft long × '+Math.round(s.dz)+' ft wide':'…',lx+100,y,'600 24px Inter',up?MIST:'rgba(183,200,190,.4)','left')});
- txt(Math.min(tt,T1).toFixed(1)+' s',W-20,H-60,'600 48px Oswald',PAPER,'right');txt('Real time',W-20,H-28,'600 22px Inter',PAINT,'right');
+  txt((s.a==89.3?'89°':s.a+'°'),lx+28,y,'600 26px Lexend',PAPER,'left');
+  txt(up?Math.round(s.dx)+' ft long × '+Math.round(s.dz)+' ft wide':'…',lx+100,y,'600 24px Lexend',up?MIST:'rgba(183,200,190,.4)','left')});
+ txt(Math.min(tt,T1).toFixed(1)+' s',W-20,H-60,'600 48px Lexend',PAPER,'right');txt('Real time',W-20,H-28,'600 22px Lexend',PAINT,'right');
 };
 </script></body></html>

@@ -18,6 +18,8 @@
   "homepage": "https://github.com/sewmischief/dodgy#readme",
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
+    "@fontsource-variable/lexend": "^5.3.1",
+    "@fontsource-variable/public-sans": "^5.3.1",
     "camera-controls": "^3.1.2",
     "firebase": "^12.19.0",
     "gifenc": "^1.0.3",

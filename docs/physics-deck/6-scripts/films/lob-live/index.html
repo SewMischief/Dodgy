@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset="utf-8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@600&family=Inter:wght@400;600&display=block">
+<style>@font-face{font-family:Lexend;font-weight:100 900;font-display:block;src:url(../lexend.woff2) format('woff2')}</style>
 <style>html,body{margin:0;background:#F2EEE6}canvas{display:block}</style></head><body><canvas id="c"></canvas>
 <script src="lib.js"></script><script>
 // Deck-E (Goldy, Dec 16): every lob at once, true scale, real time. Plus the blooper: 89.3 deg into a 10 mph headwind lands behind you.
@@ -11,9 +11,9 @@ window.render=t=>{
  const {tt,alpha}=TL.at(t);
  // grid every 50 ft (true scale)
  g.strokeStyle='rgba(74,90,80,.12)';g.lineWidth=1.5;for(let x=-100;x<=300;x+=50){g.beginPath();g.moveTo(X(x),GY);g.lineTo(X(x),Y(225));g.stroke()}
- for(let h=50;h<=200;h+=50){g.beginPath();g.moveTo(X(-100),Y(h));g.lineTo(X(300),Y(h));g.stroke();txt(h+' ft up',X(-100)-10,Y(h)+8,'400 20px Inter',SOFT,'right')}
+ for(let h=50;h<=200;h+=50){g.beginPath();g.moveTo(X(-100),Y(h));g.lineTo(X(300),Y(h));g.stroke();txt(h+' ft up',X(-100)-10,Y(h)+8,'400 20px Lexend',SOFT,'right')}
  line([[X(-100),GY],[X(300),GY]],'rgba(74,90,80,.6)',3);
- [-100,0,100,200,300].forEach(x=>txt((x<0?'−':'')+Math.abs(x)+' ft',X(x),GY+30,'600 24px Oswald',SOFT));
+ [-100,0,100,200,300].forEach(x=>txt((x<0?'−':'')+Math.abs(x)+' ft',X(x),GY+30,'600 24px Lexend',SOFT));
  const all=D.shots.concat([D.blooper]);
  all.forEach((s,i)=>{const bl=i==7,o=upto(s.pts,tt),col=bl?PAINTDK:COL[i];
   g.globalAlpha=alpha;line(o.map(p=>[X(p[1]),Y(p[2])]),col,bl?4:4,bl?[12,10]:null);
@@ -24,11 +24,11 @@ window.render=t=>{
  });
  dot(X(0),Y(5),7,TXT);
  // table
- const tx=1310;txt('Tilt',tx,150,'600 22px Inter',SOFT,'left');txt('Peak',tx+120,150,'600 22px Inter',SOFT,'left');txt('Distance',tx+220,150,'600 22px Inter',SOFT,'left');txt('Air time',tx+330,150,'600 22px Inter',SOFT,'left');
+ const tx=1310;txt('Tilt',tx,150,'600 22px Lexend',SOFT,'left');txt('Peak',tx+120,150,'600 22px Lexend',SOFT,'left');txt('Distance',tx+220,150,'600 22px Lexend',SOFT,'left');txt('Air time',tx+330,150,'600 22px Lexend',SOFT,'left');
  const rows=[6,5,4,3,2,1,0,7];rows.forEach((i,r)=>{const s=all[i],y=196+r*46,bl=i==7,col=bl?PAINTDK:COL[i],up=tt>=s.T,a=up?alpha*Math.min(1,(tt-s.T)*6):0.0;
-  dot(tx-20,y-8,7,col);txt((bl?'89.3° + 10 mph headwind':s.a+'°'),tx,y,'600 26px Oswald',TXT,'left',bl?1:1);
-  if(!bl){txt(Math.round(s.peak)+' ft',tx+120,y,'600 26px Oswald',TXT,'left',a);txt(Math.round(s.land)+' ft',tx+220,y,'600 26px Oswald',TXT,'left',a);txt(s.T.toFixed(1)+' s',tx+330,y,'600 26px Oswald',TXT,'left',a)}
-  else txt('lands '+Math.round(-s.land)+' ft BEHIND you',tx,y+36,'600 26px Oswald',PAINTDK,'left',a)});
- txt(Math.min(tt,7.38).toFixed(1)+' s',W-10,60,'600 56px Oswald',TXT,'right');txt('Real time',W-10,94,'600 24px Inter',PAINTDK,'right');
+  dot(tx-20,y-8,7,col);txt((bl?'89.3° + 10 mph headwind':s.a+'°'),tx,y,'600 26px Lexend',TXT,'left',bl?1:1);
+  if(!bl){txt(Math.round(s.peak)+' ft',tx+120,y,'600 26px Lexend',TXT,'left',a);txt(Math.round(s.land)+' ft',tx+220,y,'600 26px Lexend',TXT,'left',a);txt(s.T.toFixed(1)+' s',tx+330,y,'600 26px Lexend',TXT,'left',a)}
+  else txt('lands '+Math.round(-s.land)+' ft BEHIND you',tx,y+36,'600 26px Lexend',PAINTDK,'left',a)});
+ txt(Math.min(tt,7.38).toFixed(1)+' s',W-10,60,'600 56px Lexend',TXT,'right');txt('Real time',W-10,94,'600 24px Lexend',PAINTDK,'right');
 };
 </script></body></html>
