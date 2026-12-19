@@ -1,0 +1,33 @@
+/**
+ * Bird's-eye framing. The camera looks straight down; on a tall screen (a phone held upright) the field turns to run
+ * up the screen. The field is fitted into the clear band between the top row and the joystick, then moved up into
+ * that band, so the joystick and height stick no longer cover the bottom of it (Field Day review FD-R4, Dec 19).
+ */
+export interface BirdsEyeBand {
+  /** Pixels covered at the top (the mode bar) and bottom (the joystick and height stick). */
+  top: number;
+  bottom: number;
+}
+
+export interface BirdsEyeFrame {
+  /** Camera height in feet. */
+  height: number;
+  /** How far the field's middle sits above the screen's middle, in feet on the ground. */
+  up: number;
+}
+
+export function birdsEyeFrame(w: number, h: number, fovDeg: number, length: number, width: number, band: BirdsEyeBand, minHeight: number): BirdsEyeFrame {
+  const t = Math.tan((fovDeg * Math.PI) / 360);
+  const aspect = w / h;
+  const [across, down] = aspect < 1 ? [width, length] : [length, width];
+  // The band only counts on a tall screen, where the controls sit under the field; never let it squeeze below half.
+  const top = aspect < 1 ? band.top : 0;
+  const bottom = aspect < 1 ? band.bottom : 0;
+  const clear = Math.max(h / 2, h - top - bottom);
+  // A little room around the field: less on a tall screen, where every pixel of width counts.
+  const room = aspect < 1 ? 1.06 : 1.1;
+  // Feet that fit on the whole screen height at camera height H are 2·H·t; the field's length must fit the clear part.
+  const height = Math.max(minHeight, (down * room * h) / (2 * t * clear), (across * room) / (2 * t * aspect));
+  const ftPerPx = (2 * height * t) / h;
+  return { height, up: ((bottom - top) / 2) * ftPerPx };
+}

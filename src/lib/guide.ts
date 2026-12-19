@@ -64,7 +64,7 @@ export const SECTION_NAMES: Record<GuideSection, string> = {
 
 // Things that show on almost every page.
 const MODE_TABS: GuideSpot = { find: '.mode-tabs', name: 'Prep, Live, and Review', text: 'The pages inside the mode you are in. The side bar (along the bottom on a phone) switches between Prep, Live, and Review.' };
-const HELP_BTN: GuideSpot = { find: '.guide-btn', name: '? Guide', text: 'This guide. It explains the page you are on, and keeps your fix notes.' };
+const HELP_BTN: GuideSpot = { find: '.guide-btn', name: '? Guide', text: 'This guide. It explains the page you are on, and keeps your notes.' };
 const THEME_BTN: GuideSpot = { find: 'btn:Theme', name: 'Theme', text: 'Changes the colors and scenery. Your layouts and stats stay the same.' };
 const MORE_BTN: GuideSpot = { find: ['[aria-label="More"]', 'btn:⋯'], name: '⋯ More', text: 'Extra options for this page.' };
 const COMMON = [MODE_TABS, HELP_BTN];
@@ -112,11 +112,12 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
   sandbox: {
     section: 'sandbox',
     title: 'Fields › A field',
-    about: 'Just play: make a field, walk it, and plan on it. Everything saves by itself.',
+    about: 'Make a field, walk it, and plan on it. Everything saves by itself.',
     spots: [
       ...COMMON,
-      { find: '.fchip-field', name: 'Field name chip', text: 'Tap for your other fields, + New field, All fields (the shelf), Rename, and this guide.' },
-      { find: '.fchip-mode', name: 'Make · Walk · Plan · Play', text: 'Switch what you are doing. Play puts you on the field as a player. ⋯ has the rest: field settings, save or send, and more.' },
+      { find: '.fm-btn', name: '☰ Field menu', text: 'Your other fields (Switch), New field, Save or send, the views, and field settings. In Plan it also has the layers and their + buttons.' },
+      { find: '.fchip-mode', name: 'Make · Walk · Plan', text: 'Switch what you are doing: Make places bunkers, Walk looks around, Plan draws lanes, bounces, and breakouts.' },
+      { find: '.fm-plan', name: 'Plan tools', text: 'Draw a lane, a bounce, or a breakout right here. The ☰ menu shows or hides each layer.' },
       { find: '.fc-bunkers', name: 'Bunkers', text: 'Tap a bunker to add it in the middle of the view, or drag it onto the field. Snap and Mirror are at the bottom.' },
       { find: '.bpad-plate', name: 'Nudge pad', text: 'Each tap moves the bunker 2 inches; up is away from you. The corner arrows turn it: 30° a tap with Snap on, 1° with Snap off. Hold to keep going.' },
       { find: '.set-btn', name: '✓ Set', text: 'Locks the bunker in place. Tap it again for its card, where you can name it.' },
@@ -172,10 +173,10 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     about: 'Every layout in one place: your free fields first, then each event’s fields. Tap one to drop back into it.',
     spots: [
       ...COMMON,
-      { find: '.sb-starts', name: 'Start a field', text: 'A blank field, a copy of an event field, or lanes only with no bunkers.' },
-      { find: '.sb-card', name: 'A field', text: 'Make, Walk, or Plan it. ⋯ has rename, share, duplicate, move to an event, and delete.' },
-      { find: 'btn:Import', name: 'Import', text: 'Open a field someone sent you, from a file or a code.' },
-      { find: '.sb-event', name: 'Event fields', text: 'Each event’s fields, with its status. Build, Walk, or Plan opens the event’s own field.' },
+      { find: '.fh-hero', name: 'Your last field', text: 'The field you used last. Make, Walk, or Plan opens it; ⋯ has rename, share, duplicate, move to an event, and delete.' },
+      { find: '.fh-first', name: 'Start a field', text: 'A blank field, lanes only, a copy of an event field, or one someone sent you.' },
+      { find: '.fh-card', name: 'Your fields', text: 'Your other fields. Tap one to walk it; + starts a new one.' },
+      { find: '.fh-events', name: 'Event fields', text: 'Each event’s fields, with its status. Build, Walk, or Plan opens the event’s own field.' },
       { find: 'btn:⎘ Try on a copy', name: 'Try on a copy', text: 'A free copy with the same bunkers and plans. Change it any way you like; the event’s field stays as it is.' },
     ],
   },
@@ -619,11 +620,11 @@ export const SETUP: Record<GuideSection, string[]> = {
     'If several staff tracked, use Combine staff logs.',
   ],
   sandbox: [
-    'Tap Fields in the side bar, then + New field.',
-    'Make: drag bunkers onto the field.',
-    'Walk: look around in 2D, then tap 3D.',
+    'Open Fields from the Dodgy menu, then + New field.',
+    'Make: tap or drag bunkers onto the field, then ✓ Set each one.',
+    'Walk: look around, and walk the field at player height.',
     'Plan: draw a lane, a bounce, or a breakout.',
-    'Tap ☰, then All fields › to see every field.',
+    'Tap ☰, then Switch to see every field.',
   ],
   library: [
     'Tap Library in the row at the bottom of Home.',
@@ -638,3 +639,47 @@ export const SETUP: Record<GuideSection, string[]> = {
     'Find everything you saved under Saved.',
   ],
 };
+
+/**
+ * Field Day (the public field program, SOLO build) has no events, side bar, notes list, or Play, and strangers use
+ * it (Field Day review FD-R2, Dec 19): its own words for the two Fields pages and their first-time steps.
+ */
+export const FIELD_DAY_GUIDES: Partial<Record<GuidePage, PageGuide>> = {
+  sandbox: {
+    ...GUIDES.sandbox,
+    title: 'A field',
+    spots: GUIDES.sandbox.spots.filter((s) => s !== MODE_TABS).map((s) => (s === HELP_BTN ? { ...HELP_BTN, text: 'This guide. It explains the page you are on.' } : s)),
+  },
+  'sandbox-shelf': {
+    section: 'sandbox',
+    title: 'Your fields',
+    about: 'Every field you made or opened, newest first. Tap one to drop back into it. Everything stays on this device.',
+    spots: [
+      { ...HELP_BTN, text: 'This guide. It explains the page you are on.' },
+      { find: '.fh-hero', name: 'Your last field', text: 'The field you used last. Make, Walk, or Plan opens it; ⋯ has rename, share, duplicate, and delete.' },
+      { find: '.fh-first', name: 'Start a field', text: 'A blank field, lanes only with no bunkers, or one someone sent you.' },
+      { find: '.fh-card', name: 'Your fields', text: 'Your other fields. Tap one to walk it; + starts a new one.' },
+    ],
+  },
+};
+
+export const FIELD_DAY_SETUP: string[] = [
+  'Tap Start your first field, then Blank field.',
+  'Make: tap or drag bunkers onto the field, then ✓ Set each one.',
+  'Walk: look around, and walk the field at player height.',
+  'Plan: draw a lane, a bounce, or a breakout.',
+  'Tap ☰ for your other fields, Save or send, and Slide.',
+];
+
+/** The guide for a page: Field Day's own words where it has them. */
+export function guideFor(page: GuidePage, solo: boolean): PageGuide {
+  return (solo && FIELD_DAY_GUIDES[page]) || GUIDES[page];
+}
+
+export function setupFor(section: GuideSection, solo: boolean): string[] {
+  return solo && section === 'sandbox' ? FIELD_DAY_SETUP : SETUP[section];
+}
+
+export function sectionName(section: GuideSection, solo: boolean): string {
+  return solo && section === 'sandbox' ? 'Field Day' : SECTION_NAMES[section];
+}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { Backdrop, BunkerType, FieldSite, Layout, Mark, MarkLayer, PlacedBunker, Settings } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
+import { birdsEyeFrame, type BirdsEyeBand } from '../lib/birdsEye';
 import { buildFieldScene, toWorld } from '../lib/scene3d';
 import { sunOf } from './SunDial';
 import WeatherPanel from './WeatherPanel';
@@ -132,13 +133,8 @@ export interface FieldEditApi {
 export const NUDGE_FT = 2 / 12;
 
 const BIRDS_EYE_HEIGHT = 150;
-/** Bird's-eye height that fits the whole field (plus a little room) on this screen shape, never lower than 150 ft. */
-const birdsEyeHeight = (aspect: number) => {
-  const t = Math.tan((BASE_FOV * Math.PI) / 360);
-  // A tall screen turns the field to run up and down it (see birdsEyeYaw).
-  const [across, down] = aspect < 1 ? [FIELD_WIDTH, FIELD_LENGTH] : [FIELD_LENGTH, FIELD_WIDTH];
-  return Math.max(BIRDS_EYE_HEIGHT, (down * 1.1) / (2 * t), (across * 1.1) / (2 * t * aspect));
-};
+/** Bird's-eye height and shift that fit the whole field (plus a little room) on this screen, clear of the controls. */
+const birdsEyeFit = (w: number, h: number, band: BirdsEyeBand) => birdsEyeFrame(w, h, BASE_FOV, FIELD_LENGTH, FIELD_WIDTH, band, BIRDS_EYE_HEIGHT);
 /** Bird's-eye turn: on a tall screen (a phone held upright) the field runs up the screen so it fills it. */
 const birdsEyeYaw = (aspect: number) => (aspect < 1 ? Math.PI / 2 : 0);
 const MIN_EYE = 0.5;
@@ -194,6 +190,25 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   }, []);
   const miniRef = useRef<HTMLCanvasElement>(null);
   const stickRef = useRef<HTMLDivElement>(null);
+  // Bird's-eye keeps the field between the top row and the joystick (FD-R4): what they cover, measured on resize.
+  const bandRef = useRef<BirdsEyeBand>({ top: 0, bottom: 0 });
+  const measureBand = () => {
+    const host = hostRef.current;
+    if (!host) return;
+    const box = host.getBoundingClientRect();
+    const row = host.parentElement?.querySelector('.v3-top') ?? document.querySelector('.fchip-mode');
+    const stick = stickRef.current?.getBoundingClientRect();
+    bandRef.current = {
+      top: row ? Math.max(0, row.getBoundingClientRect().bottom - box.top) : 0,
+      bottom: stick && stick.height ? Math.max(0, box.bottom - stick.top) : 0,
+    };
+  };
+  // The top row and joystick can mount after the canvas: measure again after each render, and redraw if it moved.
+  useEffect(() => {
+    const was = bandRef.current;
+    measureBand();
+    if (was.top !== bandRef.current.top || was.bottom !== bandRef.current.bottom) dirtyRef.current = true;
+  });
   // Every visit starts at standing eye height.
   const walkSpot = spot?.view === 'walk' ? spot : null;
   const [eye, setEye] = useState(() => walkSpot?.eye ?? eyeFor(settings.personHeight, 'standing'));
@@ -1494,6 +1509,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       camera.aspect = w / h;
       aspectRef.current = camera.aspect;
       camera.updateProjectionMatrix();
+      measureBand();
     };
     resize();
     const ro = new ResizeObserver(resize);
@@ -1737,7 +1753,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         s.pitch = Math.max(-1.45, Math.min(1.45, s.pitch - aimTurn(e.clientY - p.y, ((e.clientY - p.y) / ms) * 1000) / s.zoom));
       } else if (s.birdsEye) {
         // Bird's-eye: one finger slides the field under it.
-        const k = (2 * birdsEyeHeight(camera.aspect) * Math.tan((camera.fov * Math.PI) / 360)) / el.clientHeight;
+        const k = (2 * birdsEyeFit(el.clientWidth, el.clientHeight, bandRef.current).height * Math.tan((camera.fov * Math.PI) / 360)) / el.clientHeight;
         const by = birdsEyeYaw(camera.aspect);
         const dx = (e.clientX - p.x) * k;
         const dy = (e.clientY - p.y) * k;
@@ -2119,8 +2135,11 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       }
       if (s.birdsEye) {
         // Straight above the field, looking down, the length of the field across the screen.
-        camera.position.set(s.pos.x, birdsEyeHeight(camera.aspect), s.pos.z);
-        camera.rotation.set(-Math.PI / 2, birdsEyeYaw(camera.aspect), 0);
+        // On an upright phone the field sits up in the clear band above the joystick (birdsEyeFrame).
+        const f = birdsEyeFit(host.clientWidth, host.clientHeight, bandRef.current);
+        const by = birdsEyeYaw(camera.aspect);
+        camera.position.set(s.pos.x + Math.sin(by) * f.up, f.height, s.pos.z + Math.cos(by) * f.up);
+        camera.rotation.set(-Math.PI / 2, by, 0);
       } else if (P.on && smoothCam && styleRef.current === 'smooth') {
         // Smooth style: camera-controls glides toward the spot and aim.
         const cp = Math.cos(s.pitch);

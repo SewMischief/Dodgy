@@ -1,4 +1,5 @@
 import type { WalkSection } from '../components/WalkColumn';
+import type { LayoutSummary } from '../lib/store';
 
 /** Where the open view's options go. A small store, so handing them over doesn't redraw the field. */
 export interface FieldMenuStore {
@@ -24,4 +25,12 @@ export function makeFieldMenuStore(): FieldMenuStore {
       return () => fns.delete(fn);
     },
   };
+}
+
+/**
+ * The field list as the menu shows it, with the open field's bunker count taken from the field itself. The saved
+ * list is read once when the field opens, so it said "0 bunkers" right after bunkers went on (Field Day review FD-R5).
+ */
+export function liveFields(fields: LayoutSummary[], id: string, count: number): LayoutSummary[] {
+  return fields.map((f) => (f.id === id && f.count !== count ? { ...f, count } : f));
 }

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import type { LayoutSummary } from '../lib/store';
 import { savedWhen } from '../components/LayoutsScreen';
 import { GuideLauncher } from '../components/Guide';
@@ -6,6 +6,7 @@ import type { WalkItem, WalkSection } from '../components/WalkColumn';
 import FieldThumb from './FieldThumb';
 import { DodgyButton, DodgyNavContext, DodgyShared } from '../components/DodgyMenu';
 import type { FieldMenuStore } from './fieldMenuStore';
+import { mergeAdds } from '../lib/walkGrow';
 
 export { makeFieldMenuStore } from './fieldMenuStore';
 
@@ -45,6 +46,8 @@ export interface FieldMenuProps {
   view?: { is3d: boolean; onSwitch: () => void };
   /** The field settings (snap, colors, codes), folded at the bottom. */
   settings: ReactNode;
+  /** Plan is open: its + Lane, + Bounce, and + Breakout also sit on the field, not only in this menu (FD-R3). */
+  planBar?: boolean;
 }
 
 export function FieldMenu(p: FieldMenuProps) {
@@ -71,6 +74,7 @@ export function FieldMenu(p: FieldMenuProps) {
           </svg>
         </button>
       )}
+      {p.planBar && !open && <PlanBar />}
       {open && <FieldSheet {...p} onClose={() => setOpen(false)} onGuide={() => { setOpen(false); setGuide(true); }} />}
       <GuideLauncher open={guide} onClose={() => setGuide(false)} />
     </>
@@ -83,6 +87,7 @@ function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, 
   const [switching, setSwitching] = useState(false);
   const [more, setMore] = useState(false);
   const me = fields.find((f) => f.id === id);
+  const merged = mergeAdds(sections);
   const then = (fn: () => void) => () => {
     onClose();
     fn();
@@ -153,23 +158,48 @@ function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, 
         </div>
 
         {sections
+          // Goldy's pick Exp-P (Dec 18), as on the Options card: each layer is one row with a small + to add one,
+          // and the Draw section goes away (Field Day review FD-R3).
+          .map((s, n) => (n === merged.drawAt ? { ...s, items: merged.leftover } : s))
           .filter((s) => s.items.length > 0 || s.extra)
-          .map((s) => (
-            <section key={s.title} className="fm-sec">
-              <h3>{s.title === 'Show' ? 'Show on the field' : s.title}</h3>
-              {s.items.length > 0 && (
-                <div className="fm-grid">
-                  {s.items.map((it) => (
-                    <button key={it.key} className={'fm-tile' + (it.on ? ' on' : '')} onClick={tap(it)} disabled={it.disabled} aria-pressed={it.on === undefined ? undefined : it.on}>
-                      <span className="fm-tile-ic" style={it.color && it.on ? { color: it.color } : undefined}>{it.icon}</span>
-                      <span>{it.label}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-              {s.extra && <div className="fm-extra">{s.extra}</div>}
-            </section>
-          ))}
+          .map((s) => {
+            const rows = s.items.filter((it) => merged.adds.has(it));
+            const rest = s.items.filter((it) => !merged.adds.has(it));
+            return (
+              <section key={s.title} className="fm-sec">
+                <h3>{s.title === 'Show' ? 'Show on the field' : s.title}</h3>
+                {rows.length > 0 && (
+                  <div className="fm-rows">
+                    {rows.map((it) => {
+                      const add = merged.adds.get(it)!;
+                      return (
+                        <div key={it.key} className="fm-row" style={it.color ? ({ '--c': it.color } as CSSProperties) : undefined}>
+                          <button className={'fm-tile' + (it.on ? ' on' : '')} onClick={tap(it)} disabled={it.disabled} aria-pressed={it.on}>
+                            <span className="fm-tile-ic" style={it.color && it.on ? { color: it.color } : undefined}>{it.icon}</span>
+                            <span>{it.label}</span>
+                          </button>
+                          <button className="fm-add" onClick={tap(add)} disabled={add.disabled} aria-label={'Add ' + add.label.replace(/^\+\s*/, '')}>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg>
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                {rest.length > 0 && (
+                  <div className="fm-grid">
+                    {rest.map((it) => (
+                      <button key={it.key} className={'fm-tile' + (it.on ? ' on' : '')} onClick={tap(it)} disabled={it.disabled} aria-pressed={it.on === undefined ? undefined : it.on}>
+                        <span className="fm-tile-ic" style={it.color && it.on ? { color: it.color } : undefined}>{it.icon}</span>
+                        <span>{it.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {s.extra && <div className="fm-extra">{s.extra}</div>}
+              </section>
+            );
+          })}
 
         <button className="fm-fold" onClick={() => setMore(!more)} aria-expanded={more}>
           <span>
@@ -192,3 +222,24 @@ function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, 
 
 const noSub = () => () => {};
 const none = (): WalkSection[] => [];
+
+/**
+ * Plan's tools on the field itself (Field Day review FD-R3, Dec 19): Plan looked just like Walk, because + Lane,
+ * + Bounce, and + Breakout lived only in the ☰ menu. While drawing, the view's own Done bar takes over.
+ */
+function PlanBar() {
+  const store = useContext(FieldMenuContext);
+  const sections = useSyncExternalStore(store?.subscribe ?? noSub, store?.get ?? none);
+  const { drawAt } = mergeAdds(sections);
+  if (drawAt < 0) return null;
+  return (
+    <div className="fm-plan" role="group" aria-label="Plan tools">
+      {sections[drawAt].items.map((it) => (
+        <button key={it.key} className="fm-plan-add" onClick={it.onClick} disabled={it.disabled}>
+          {it.icon}
+          <span>{it.label.replace(/^\+\s*/, '')}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
