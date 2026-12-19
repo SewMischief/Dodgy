@@ -8,6 +8,7 @@ import { CONE_EDGE, CONE_MID, SLOW_NOTE, WIND_COLOR, heatMap, laneLook, shooters
 import { laneAz, windLane, windNote, type MatchWind } from '../weather/windLane';
 import { laneFlight, slowAt } from '../physics/lanes';
 import { markHeights } from '../lib/marks';
+import { labelParts, type NameSide, type Named } from '../lib/nameLabels';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import type { BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Settings, SunSpot, Zone } from '../lib/types';
 import { layerInfo, layerShown, marksOf, shows } from '../lib/marks';
@@ -357,18 +358,14 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
           </Group>
           <Group {...fieldGroupProps} listening={false}>
             {/* Plan and Review show the Bunker names layer, right on the bunker, and nothing when it's off (Goldy). */}
+            {/* Each name can differ per team's end and be nudged and turned (src/lib/nameLabels.ts). */}
             {shows(settings, 'names') && layout.bunkers.map((b) => {
-              const label = b.name?.trim();
-              if (!label || !typeById(library, b.typeId)) return null;
-              return (
-                <Group key={b.id} x={b.x} y={b.y}>
-                  <CenteredText text={label} y={-1.25} size={2.5} color="#ffffff" bold outline />
-                </Group>
-              );
+              if (!typeById(library, b.typeId)) return null;
+              return <NameLabel key={b.id} item={b} x={b.x} y={b.y} size={2.5} side={settings.nameSide} flip={settings.nameFlip} />;
             })}
             {layout.zones.filter((z) => shows(settings, 'zones')).map((z) => {
               const [cx, cy] = centroid(z.points);
-              return <CenteredText key={z.id} text={z.name} x={cx} y={cy - 1.5} size={3} color="#ffffffcc" bold shadow />;
+              return <NameLabel key={z.id} item={z} x={cx} y={cy} size={3} side={settings.nameSide} flip={settings.nameFlip} zone />;
             })}
           </Group>
         </Layer>
@@ -1081,6 +1078,29 @@ function ZoneShape({ zone, selected, editable, onSelect, onMove }: { zone: Zone;
             onDragEnd={(e) => stretch(i, e, true)}
           />
         ))}
+    </Group>
+  );
+}
+
+/** A bunker's or zone's name: nudged and turned as set, one end's or both, flipped to face the ends if asked. */
+function NameLabel({ item, x, y, size, side, flip, zone }: { item: Named; x: number; y: number; size: number; side?: NameSide; flip?: boolean; zone?: boolean }) {
+  const parts = labelParts(item, side, flip);
+  if (!parts.length) return null;
+  const at = item.nameAt;
+  return (
+    <Group x={x + (at?.dx ?? 0)} y={y + (at?.dy ?? 0)} rotation={at?.rot ?? 0}>
+      {parts.map((p, i) => {
+        const lines = p.text.split('\n').length;
+        return (
+          <Group key={i} x={p.dx} rotation={p.rot}>
+            {zone ? (
+              <CenteredText text={p.text} y={(-size / 2) * lines} size={size} color="#ffffffcc" bold shadow />
+            ) : (
+              <CenteredText text={p.text} y={(-size / 2) * lines} size={size} color="#ffffff" bold outline />
+            )}
+          </Group>
+        );
+      })}
     </Group>
   );
 }

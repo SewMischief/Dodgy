@@ -1845,3 +1845,11 @@ html[data-fieldmenu] .dm-global { display: none; }
 .fm-fold span.up svg { transform: rotate(180deg); }
 .dm-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 0 4px; font-weight: 600; }
 .dm-switch { width: 22px; height: 22px; }html:not([data-fieldmenu]) .v3-top { left: calc(env(safe-area-inset-left) + 74px); }
+/* Bunker and zone names: two ends, nudge and 15° turn (NameControls.tsx). */
+.name-ctl { display: grid; gap: 8px; width: 100%; }
+.name-ins { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.name-ins label { display: grid; gap: 2px; min-width: 0; }
+.name-move { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.name-move .btn.icon { min-width: 40px; min-height: 40px; font-size: 18px; }
+.name-sides { margin: 0; }
+.name-sides .btn { min-height: 36px; padding: 0 14px; }

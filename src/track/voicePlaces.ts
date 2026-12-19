@@ -42,7 +42,9 @@ export function placesFrom(layout: Layout | null | undefined, library: BunkerTyp
     const t = typeById(library, b.typeId);
     if (!t || t.shape === 'startbase') continue;
     // A bunker's own name ("God", "Dallas") wins; otherwise the names people say for its type.
-    const names = b.name?.trim() ? [b.name.trim().toLowerCase()] : (SPOKEN[t.id] ?? [displayName(b, t).trim().toLowerCase()]);
+    // Both ends' names count (Goldy: a bunker can have one name per side).
+    const own = [...new Set([b.name, b.name2].map((n) => n?.trim().toLowerCase()).filter((n): n is string => !!n))];
+    const names = own.length ? own : (SPOKEN[t.id] ?? [displayName(b, t).trim().toLowerCase()]);
     for (const n of names) {
       const k = n + '|' + half(b.x);
       groups.set(k, [...(groups.get(k) ?? []), { x: b.x, y: b.y }]);
@@ -57,8 +59,10 @@ export function placesFrom(layout: Layout | null | undefined, library: BunkerTyp
       x += z.points[i];
       y += z.points[i + 1];
     }
-    const k = z.name.trim().toLowerCase() + '|' + half(x / n);
-    groups.set(k, [...(groups.get(k) ?? []), { x: x / n, y: y / n }]);
+    for (const name of new Set([z.name, z.name2].map((v) => v?.trim().toLowerCase()).filter((v): v is string => !!v))) {
+      const k = name + '|' + half(x / n);
+      groups.set(k, [...(groups.get(k) ?? []), { x: x / n, y: y / n }]);
+    }
   }
   const out: VoicePlace[] = [];
   for (const [k, list] of groups) {

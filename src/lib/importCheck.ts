@@ -4,6 +4,7 @@
 import type { EventInfo, LayoutNote, Mark, MarkLayer, NoteAuthor, Orientation, PlacedBunker, Zone } from './types';
 import { DEFAULT_LIBRARY, migrateBunkers } from './library';
 import { cleanSite } from '../weather/site';
+import { cleanNameAt } from './nameLabels';
 
 const MAX_ITEMS = 2000;
 const MAX_POINTS = 2000;
@@ -38,6 +39,8 @@ export function cleanBunkers(v: unknown): PlacedBunker[] {
       orientation: ORIENTATIONS.includes(b.orientation as Orientation) ? (b.orientation as Orientation) : 'upright',
     };
     if (typeof b.name === 'string') p.name = b.name.slice(0, 200);
+    if (typeof b.name2 === 'string') p.name2 = b.name2.slice(0, 200);
+    if (cleanNameAt(b.nameAt)) p.nameAt = cleanNameAt(b.nameAt);
     if (b.flip === true) p.flip = true;
     if (num(b.air, 1)) p.air = b.air;
     if (typeof b.twinId === 'string') p.twinId = b.twinId.slice(0, 100);
@@ -55,6 +58,8 @@ export function cleanZones(v: unknown): Zone[] {
     const points = nums(z.points);
     if (!points || points.length < 2 || points.length % 2) continue;
     const zone: Zone = { id: z.id.slice(0, 100), name: str(z.name, 200) ?? '', points, color: color(z.color, '#5aa2ff') };
+    if (typeof z.name2 === 'string') zone.name2 = z.name2.slice(0, 200);
+    if (cleanNameAt(z.nameAt)) zone.nameAt = cleanNameAt(z.nameAt);
     out.push(zone);
   }
   return out;

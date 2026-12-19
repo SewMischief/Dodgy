@@ -1,3 +1,4 @@
+import { nextSide, sideLabel } from '../lib/nameLabels';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { Settings } from '../lib/types';
 import { BOUNCE_FPS, STD_PAINT } from '../physics/lanes';
@@ -179,6 +180,17 @@ export function laneItems(settings: Settings, onSettings: (p: Partial<Settings>)
     // Paint bounces under 100, 130, or 160 fps (Goldy): each tap steps to the next.
     { key: 'bounce', label: `Bounces <${l.bounce ?? BOUNCE_FPS}`, icon: WALK_ICON.bounceAt, color: '#e0592a', on: (l.bounce ?? BOUNCE_FPS) !== BOUNCE_FPS, onClick: () => onSettings({ lanes: { ...l, bounce: nextBounce(l.bounce ?? BOUNCE_FPS) } }) },
   ];
+}
+
+/** Which end's names show (Goldy's Name-B2): each tap steps All, Side 1, Side 2. */
+export function nameSideItem(settings: Settings, onSettings: (p: Partial<Settings>) => void): WalkItem {
+  const s = settings.nameSide;
+  return { key: 'name-side', label: s === 1 || s === 2 ? sideLabel(s) : 'All sides', icon: WALK_ICON.names, on: s === 1 || s === 2, onClick: () => onSettings({ nameSide: nextSide(s) }) };
+}
+
+/** Flip: each end's name reads upright from that end (2D). */
+export function nameFlipItem(settings: Settings, onSettings: (p: Partial<Settings>) => void): WalkItem {
+  return { key: 'name-flip', label: 'Flip names', icon: WALK_ICON.names, on: !!settings.nameFlip, onClick: () => onSettings({ nameFlip: !settings.nameFlip }) };
 }
 
 /** The Shot tile: opens the shooter height and paint controls (ShotPanel). Lit while open or set off the standard. */
