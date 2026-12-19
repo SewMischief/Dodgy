@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { Settings } from '../lib/types';
 import { BOUNCE_FPS, STD_PAINT } from '../physics/lanes';
 import { nextBounce } from '../lib/laneLook';
 import FloatCard from './FloatCard';
 import { useFieldMenuSections } from '../sandbox/FieldMenu';
+import { growOwner } from '../lib/walkGrow';
 
 /**
  * The field walk's options (Clear layout, Goldy Dec 11), in 2D and in 3D,
@@ -122,31 +123,48 @@ export function WalkSections({ sections, className }: { sections: WalkSection[];
           </div>
         ) : sections
           .filter((s) => s.items.length > 0)
-          .map((s) => (
-            <div key={s.title} className="wc-sec">
-              <div className="wc-head">{s.title}</div>
-              <div className="wc-grid">
-                {s.items.map((it) => (
-                  <button
-                    key={it.key}
-                    className={'wc-tile' + (it.on ? ' on' : '')}
-                    onClick={it.onClick}
-                    disabled={it.disabled}
-                    aria-pressed={it.on === undefined ? undefined : it.on}
-                  >
-                    <span className="wc-icon">{it.icon}</span>
-                    <span className="wc-label">{it.label}</span>
-                  </button>
-                ))}
+          .map((s) => {
+            // Goldy's pick Exp-E (Dec 18): the tile that opened the extra grows into a box holding it, so it's
+            // plain which controls belong to which tile, and the card keeps its width.
+            const owner = s.extra ? growOwner(s) : undefined;
+            return (
+              <div key={s.title} className="wc-sec">
+                <div className="wc-head">{s.title}</div>
+                <div className="wc-grid">
+                  {s.items.map((it) =>
+                    it === owner ? (
+                      <div key={it.key} className="wc-grow" role="group" aria-label={it.label} style={it.color ? ({ '--grow': it.color } as CSSProperties) : undefined}>
+                        <div className="wc-grow-head">
+                          <span className="wc-icon">{it.icon}</span>
+                          <b>{it.label}</b>
+                          <button className="wc-grow-x" onClick={it.onClick} aria-label={'Close ' + it.label}>✕</button>
+                        </div>
+                        {s.extra}
+                        <button className="wc-only" onClick={() => setOnly(true)}>Only {s.extraName ?? 'this'} ›</button>
+                      </div>
+                    ) : (
+                      <button
+                        key={it.key}
+                        className={'wc-tile' + (it.on ? ' on' : '')}
+                        onClick={it.onClick}
+                        disabled={it.disabled}
+                        aria-pressed={it.on === undefined ? undefined : it.on}
+                      >
+                        <span className="wc-icon">{it.icon}</span>
+                        <span className="wc-label">{it.label}</span>
+                      </button>
+                    ),
+                  )}
+                </div>
+                {s.extra && !owner && (
+                  <>
+                    <button className="wc-only" onClick={() => setOnly(true)}>Only {s.extraName ?? 'this'} ›</button>
+                    {s.extra}
+                  </>
+                )}
               </div>
-              {s.extra && (
-                <>
-                  <button className="wc-only" onClick={() => setOnly(true)}>Only {s.extraName ?? 'this'} ›</button>
-                  {s.extra}
-                </>
-              )}
-            </div>
-          ))}
+            );
+          })}
       </nav>
   );
 }
