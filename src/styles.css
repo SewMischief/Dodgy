@@ -1147,10 +1147,20 @@ html[data-look='clear'] .dim-seg, html[data-look='lodgeday'] .dim-seg { backgrou
 .fit-bar svg { width: 20px; height: 20px; }
 .fit-bar .fit-mid.off-fit { color: var(--accent-2); }
 
-/* Field walk options: one column on the left, two tiles wide (3D now, 2D too). */
+/* Field walk options: one column on the left, about 1.5 tiles wide (Goldy's pick Exp-P, Dec 18): layers are rows
+   with a small + to add one, everything else sits two to a row. */
 .walk-col { display: grid; gap: 8px; }
 .wc-head { font-size: 12px; font-weight: 700; color: var(--muted); padding: 0 4px 4px; }
-.wc-grid { display: grid; grid-template-columns: 74px 74px; gap: 4px; }
+.wc-grid { display: grid; grid-template-columns: 64px 64px; gap: 3px; }
+.wc-grid .wc-label { white-space: normal; font-size: 11px; line-height: 1.05; }
+.wc-rows { display: grid; gap: 3px; margin-bottom: 3px; }
+.wc-row { display: flex; gap: 3px; min-width: 0; }
+.wc-row .wc-tile { flex: 1; min-width: 0; height: 40px; display: flex; align-items: center; justify-content: flex-start; gap: 5px; padding: 0 5px; }
+.wc-row .wc-icon, .wc-row .wc-icon svg { width: 20px; height: 20px; }
+.wc-add { flex: none; width: 30px; border: 0; border-radius: var(--radius, 12px); background: color-mix(in srgb, var(--c, var(--muted)) 18%, var(--panel-2)); color: var(--c, var(--text)); display: grid; place-items: center; cursor: pointer; }
+.wc-add svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; }
+.wc-add:active { transform: scale(.97); }
+.wc-add:disabled { opacity: .4; }
 .wc-tile {
   height: 58px; border: 0; border-radius: var(--radius, 12px); background: transparent; color: var(--text);
   display: grid; justify-items: center; align-content: center; gap: 3px; padding: 4px 2px; cursor: pointer;
@@ -1661,8 +1671,9 @@ html.phone .start-fields-pic { width: 150px; height: 120px; }
 
 /* Exp-E (Goldy, Dec 18): the tile that opened more controls grows into a box across both columns, holding them.
    The card keeps its width; the box takes the tile's own color. */
-.wc-grid:has(> .wc-grow) { grid-template-columns: repeat(2, minmax(74px, 1fr)); }
-.wc-grow { grid-column: 1 / -1; width: min-content; min-width: 100%; box-sizing: border-box; border: 2px solid var(--grow, var(--accent-2)); border-radius: 12px; background: color-mix(in srgb, var(--grow, var(--accent-2)) 10%, var(--panel)); padding: 6px 6px 6px; }
+/* Weather's field picture needs room, so only it widens the card. */
+.wc-grid:has(> .wc-grow .wx-panel) { grid-template-columns: repeat(2, minmax(64px, 1fr)); }
+.wc-grow { grid-column: 1 / -1; min-width: 0; box-sizing: border-box; border: 2px solid var(--grow, var(--accent-2)); border-radius: 12px; background: color-mix(in srgb, var(--grow, var(--accent-2)) 10%, var(--panel)); padding: 6px 4px; }
 .wc-grow-head { display: flex; align-items: center; gap: 6px; font-size: 14px; }
 .wc-grow-head .wc-icon { color: var(--grow, var(--accent-2)); }
 .wc-grow-x { margin-left: auto; width: 32px; height: 32px; border: 0; border-radius: 999px; background: var(--panel-2); color: var(--text); font: 700 15px var(--font, system-ui); display: grid; place-items: center; }
@@ -1671,10 +1682,11 @@ html.phone .start-fields-pic { width: 150px; height: 120px; }
 .wc-grow .opp-panel { width: auto; margin: 0; padding: 6px 0 0; border-top: 0; gap: 6px; font-size: 13px; }
 .wc-grow .opp-note { font-size: 12px; line-height: 1.25; }
 .wc-grow .shot-name { width: 100%; margin: 0; }
-.wc-grow .shot-val { flex: 1; }
+.wc-grow .shot-val { flex: 1; min-width: 0; }
+.wc-grow .opp-line { gap: 4px; }
 .wc-grow .pc-ib { width: 34px; height: 34px; }
 .wc-grow .shot-paints { flex-wrap: wrap; gap: 2px; }
-.wc-grow .shot-paints .pc-s { flex: 1 1 30%; min-height: 32px; padding: 0 2px; font-size: 12px; gap: 3px; }
+.wc-grow .shot-paints .pc-s { flex: 1 1 40%; min-height: 32px; padding: 0 2px; font-size: 12px; gap: 3px; }
 .wc-grow .wc-only { min-height: 28px; font-size: 12px; }
 
 /* ---- Field slides tray (list item C2): slides waiting to be shared into a meeting deck. ---- */
