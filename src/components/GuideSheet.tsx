@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useState } from 'react';
-import { GUIDES, SECTION_NAMES, SETUP, type GuidePage, type GuideSpot } from '../lib/guide';
+import { GUIDES, guideFor, sectionName, setupFor, type GuidePage, type GuideSpot } from '../lib/guide';
+import { SOLO } from '../lib/solo';
 import { guideId } from '../lib/renames';
 import { labelsOn, setLabelsOn } from '../lib/labels';
 import { loadNotes, saveNotes, NOTES_KEY, SETUP_KEY, type FixNote } from './guideNotes';
@@ -71,7 +72,7 @@ function locate(s: GuideSpot, taken: Set<Element>): Element | null {
 type Tab = 'page' | 'setup' | 'notes';
 
 export default function GuideSheet({ page, onClose }: { page: GuidePage; onClose: () => void }) {
-  const g = GUIDES[page];
+  const g = guideFor(page, SOLO);
   const [tab, setTab] = useState<Tab>('page');
   const [notes, setNotesState] = useState<FixNote[]>(loadNotes);
   const setNotes = (n: FixNote[]) => {
@@ -156,14 +157,14 @@ export default function GuideSheet({ page, onClose }: { page: GuidePage; onClose
   }
 
   const setupDone = setupAll[g.section] ?? [];
-  const steps = SETUP[g.section];
+  const steps = setupFor(g.section, SOLO);
 
   return (
     <div className="guide-layer" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <aside className="guide-panel" role="dialog" aria-label="Guide">
         <div className="guide-head">
           <div>
-            <div className="guide-where">{SECTION_NAMES[g.section]}</div>
+            <div className="guide-where">{sectionName(g.section, SOLO)}</div>
             <h2>{g.title}</h2>
           </div>
           <button className="btn ghost" onClick={onClose} aria-label="Close">✕</button>
@@ -171,9 +172,12 @@ export default function GuideSheet({ page, onClose }: { page: GuidePage; onClose
         <div className="guide-tabs">
           <button className={'guide-tab' + (tab === 'page' ? ' on' : '')} onClick={() => setTab('page')}>This page</button>
           <button className={'guide-tab' + (tab === 'setup' ? ' on' : '')} onClick={() => setTab('setup')}>First-time setup</button>
-          <button className={'guide-tab' + (tab === 'notes' ? ' on' : '')} onClick={() => setTab('notes')}>
-            My notes{pageNotes.filter((n) => !n.done).length > 0 && <b className="guide-tab-count">{pageNotes.filter((n) => !n.done).length}</b>}
-          </button>
+          {/* Field Day has no fix list: the notes tab is Dodgy's own (FD-R2). */}
+          {!SOLO && (
+            <button className={'guide-tab' + (tab === 'notes' ? ' on' : '')} onClick={() => setTab('notes')}>
+              My notes{pageNotes.filter((n) => !n.done).length > 0 && <b className="guide-tab-count">{pageNotes.filter((n) => !n.done).length}</b>}
+            </button>
+          )}
         </div>
 
         {tab === 'page' && (
@@ -181,7 +185,7 @@ export default function GuideSheet({ page, onClose }: { page: GuidePage; onClose
             <p className="guide-about">{g.about}</p>
             <label className="guide-labels">
               <input type="checkbox" checked={labels} onChange={(e) => { setLabelsOn(e.target.checked); setLabels(e.target.checked); }} />
-              Show control labels (Move, Player, Shoot, and tips)
+              {SOLO ? 'Show control labels and tips' : 'Show control labels (Move, Player, Shoot, and tips)'}
             </label>
             {spots.length > 0 && (
               <button className="btn primary guide-walk" onClick={() => setTour(0)}>▶ Walk me through this page ({spots.length})</button>
@@ -205,7 +209,7 @@ export default function GuideSheet({ page, onClose }: { page: GuidePage; onClose
 
         {tab === 'setup' && (
           <div className="guide-body">
-            <p className="guide-about">Doing {SECTION_NAMES[g.section] === 'Getting started' ? 'this' : SECTION_NAMES[g.section]} for the first time? Follow these in order and tick them off.</p>
+            <p className="guide-about">Doing {g.section === 'home' ? 'this' : sectionName(g.section, SOLO)} for the first time? Follow these in order and tick them off.</p>
             <ol className="guide-setup">
               {steps.map((s, i) => {
                 const done = setupDone.includes(i);
@@ -222,9 +226,9 @@ export default function GuideSheet({ page, onClose }: { page: GuidePage; onClose
           </div>
         )}
 
-        {tab === 'notes' && (
+        {tab === 'notes' && !SOLO && (
           <div className="guide-body">
-            <p className="guide-about">Jot down anything on this page to fix or change. Notes stay on this iPad.</p>
+            <p className="guide-about">Jot down anything on this page to fix or change. Notes stay on this device.</p>
             {draftSpot && (
               <div className="guide-about-chip">
                 About: <b>{draftSpot}</b> <button className="link-btn" onClick={() => setDraftSpot(undefined)}>✕</button>

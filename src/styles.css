@@ -1159,6 +1159,9 @@ html[data-look='clear'] .dim-seg, html[data-look='lodgeday'] .dim-seg { backgrou
 .wc-icon svg { width: 24px; height: 24px; display: block; }
 .wc-label { font-size: 12px; font-weight: 600; line-height: 1.1; text-align: center; white-space: nowrap; }
 .walk-draft { position: absolute; top: calc(var(--safe-top) + 72px); left: 50%; transform: translateX(-50%); z-index: 14; max-width: calc(100% - 420px); }
+/* A narrow screen has no room for 420px of side controls: the lane steps squeezed into a 22px column on an upright
+   iPhone (found fixing FD-R3). There the card takes the width, under the top row. */
+@media (max-width: 760px) { .walk-draft { width: max-content; max-width: calc(100% - 24px); } }
 html[data-look='standard'] .wc-tile { color: #fff; }
 html[data-look='standard'] .wc-tile.on { color: #fff; background: #2b86e6; box-shadow: none !important; }
 
@@ -1359,6 +1362,9 @@ html[data-focus] .fc-zone.z-screen { display: none; }
   box-shadow: 0 8px 24px #0000002e, 0 1px 3px #0000001f; overflow: hidden;
 }
 .z-3d .fc-open { max-height: calc(100% - 210px); }
+/* A sideways phone keeps its joystick and height stick on the left, so a card on the right may use the whole height
+   (the 210px kept clear for the joystick squashed the Bunkers list shut, Field Day review FD-R1). */
+@media (orientation: landscape) and (max-height: 500px) { .z-3d .fc-open { max-height: 100%; } }
 .fc.lifted { box-shadow: 0 16px 36px #00000047, 0 2px 6px #00000024; }
 .fc-head { display: flex; align-items: center; gap: 8px; padding: 6px 4px 6px 12px; min-height: 40px; flex: none; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .fc.lifted .fc-head, .fc.lifted .fc-chip { cursor: grabbing; }
@@ -1500,7 +1506,10 @@ html .fchip.fchip .fchip-more { width: 40px; padding: 0; font-size: 20px; }
 /* Room under the chips: the 2D field and the floating cards start below them. */
 .sandbox .editor-body { padding-top: calc(var(--safe-top) + 58px); }
 .sandbox .fc-zone.z-3d { top: calc(var(--safe-top) + 62px); }
-html.phone .fchip-label { display: none; }
+/* Phones: the word sits small under each icon, so Make, Walk, and Plan say what they are and the bar still fits
+   (Field Day review FD-R4: icons alone meant nothing to someone new). */
+html.phone .fchip .fchip-seg .btn { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; line-height: 1.05; }
+html.phone .fchip-seg .fchip-label { font-size: 10px; font-weight: 700; }
 html.phone .fchip-mode { gap: 2px; }
 html.phone .fchip.fchip .btn { padding: 0 10px; }
 
@@ -1535,6 +1544,21 @@ html.phone .fchip.fchip .btn { padding: 0 10px; }
 .fm-tile:disabled { opacity: .45; }
 .fm-tile-ic { width: 22px; height: 22px; display: grid; place-items: center; }
 .fm-tile-ic svg { width: 22px; height: 22px; }
+/* Layer rows with a small + (Exp-P, as on the Options card), two to a row in the field menu. */
+.fm-rows { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 8px; }
+.fm-row { display: flex; gap: 6px; min-width: 0; }
+.fm-row .fm-tile { flex: 1; min-width: 0; flex-direction: row; justify-content: flex-start; gap: 8px; min-height: 48px; padding: 0 10px; }
+.fm-add { flex: none; width: 44px; border: 0; border-radius: 14px; background: color-mix(in srgb, var(--c, var(--muted)) 18%, var(--panel-2)); color: var(--c, var(--text)); display: grid; place-items: center; cursor: pointer; }
+.fm-add svg { width: 18px; height: 18px; stroke-width: 2.8; }
+.fm-add:active { transform: scale(.97); }
+.fm-add:disabled { opacity: .4; }
+/* Plan's tools on the field (FD-R3): bottom right, clear of the joystick and height stick on the left. */
+.fm-plan { position: fixed; z-index: 84; right: calc(env(safe-area-inset-right) + 12px); bottom: calc(var(--safe-bottom, 0px) + 24px); display: flex; flex-direction: column; gap: 8px; }
+.fm-plan-add { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: 700 14px var(--font); box-shadow: 0 4px 14px #0002; cursor: pointer; }
+.fm-plan-add svg { width: 22px; height: 22px; }
+.fm-plan-add:active { transform: scale(.97); }
+/* Upright phone: small squares with the word under the + so they stay right of the height stick. */
+@media (orientation: portrait) { html.phone .fm-plan-add { flex-direction: column; justify-content: center; gap: 2px; width: 64px; min-height: 52px; padding: 4px 2px; border-radius: 14px; font-size: 11px; } }
 .fm-extra { margin-top: 10px; }
 .fm-fold { width: 100%; margin-top: 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 14px; border: 0; border-radius: 14px; background: var(--panel-2); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .fm-fold b { display: block; font-size: 15px; }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeFieldMenuStore } from './fieldMenuStore.ts';
+import { liveFields, makeFieldMenuStore } from './fieldMenuStore.ts';
 
 const sec = (title: string) => ({ title, items: [] });
 
@@ -21,4 +21,16 @@ test('the field menu lists each open view’s options, and drops a view’s when
   s.set('make-3d', null);
   assert.equal(calls, 4);
   assert.deepEqual(s.get(), []);
+});
+
+// Field Day review FD-R5 (Dec 19): the ☰ menu said "0 bunkers" right after bunkers went on the field.
+test('the menu counts the open field’s bunkers as they are now', () => {
+  const saved = [
+    { id: 'a', name: 'New field', updatedAt: 1, count: 0, event: '', start: '' },
+    { id: 'b', name: 'Other', updatedAt: 1, count: 5, event: '', start: '' },
+  ];
+  const now = liveFields(saved, 'a', 12);
+  assert.equal(now[0].count, 12);
+  assert.equal(now[1], saved[1]);
+  assert.equal(liveFields(saved, 'b', 5)[1], saved[1]);
 });

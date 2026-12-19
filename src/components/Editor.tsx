@@ -45,6 +45,7 @@ import HomeButton from './HomeButton';
 import type { FieldEdit, FieldEditApi } from './View3D';
 import { ModeChip, type FieldList } from '../sandbox/FieldChips';
 import { FieldMenu, FieldMenuContext, makeFieldMenuStore } from '../sandbox/FieldMenu';
+import { liveFields } from '../sandbox/fieldMenuStore';
 import { SOLO } from '../lib/solo';
 import { DM_ICON, useDodgyItems, type PageItem } from './DodgyMenu';
 import { fieldLocked, lockMessage } from '../lib/fieldLock';
@@ -806,7 +807,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           <FieldMenu
             id={layout.id}
             name={layout.name}
-            fields={sandbox.fields}
+            fields={liveFields(sandbox.fields, layout.id, layout.bunkers.length)}
             onPick={sandbox.onPick}
             onNew={sandbox.onNew}
             onAll={sandbox.onAll}
@@ -814,6 +815,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onSend={() => setMenu('export')}
             view={fieldMake ? undefined : { is3d: !!view3d, onSwitch: () => setView3d(view3d ? null : { x: 12, y: 60 }) }}
             settings={fieldSettings}
+            planBar={fieldMode === 'plan'}
           />
           {!(view3d || fieldMake) && (
             <ModeChip mode={fieldMode} onMode={goFieldMode} onPlay={SOLO ? undefined : askPlay}>
