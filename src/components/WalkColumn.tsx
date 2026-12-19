@@ -1,11 +1,11 @@
 import { nextSide, sideLabel } from '../lib/nameLabels';
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Settings } from '../lib/types';
 import { BOUNCE_FPS, STD_PAINT } from '../physics/lanes';
 import { nextBounce } from '../lib/laneLook';
 import FloatCard from './FloatCard';
 import { useFieldMenuSections } from '../sandbox/FieldMenu';
-import { growOwner } from '../lib/walkGrow';
+import { growOwner, mergeAdds } from '../lib/walkGrow';
 
 /**
  * The field walk's options (Clear layout, Goldy Dec 11), in 2D and in 3D,
@@ -114,6 +114,18 @@ export function WalkSections({ sections, className }: { sections: WalkSection[];
   const open = sections.find((s) => s.extra);
   if (only && !open) setOnly(false);
   const focused = only && !!open;
+  // Goldy's pick Exp-P (Dec 18): each layer is one row with a small + to add one; the Draw section goes away.
+  const merged = mergeAdds(sections);
+  // While drawing, the Draw section holds only Done: keep the layer rows (their + dimmed) so the card keeps its shape.
+  const rowKeys = useRef<Set<string>>(new Set());
+  if (merged.drawAt >= 0) rowKeys.current = new Set([...merged.adds.keys()].map((i) => i.key));
+  const drawing = merged.drawAt < 0 && rowKeys.current.size > 0 && sections.some((s) => s.items.some((i) => i.key === 'done'));
+  const kept = new Set<WalkItem>();
+  if (drawing) {
+    const seen = new Set<string>();
+    for (const it of sections.flatMap((x) => x.items)) if (rowKeys.current.has(it.key) && !seen.has(it.key)) (seen.add(it.key), kept.add(it));
+  }
+  const isRow = (it: WalkItem) => merged.adds.has(it) || kept.has(it);
   return (
       <nav className={'walk-col' + (className ? ' ' + className : '')} aria-label="Field walk options">
         {focused && open ? (
@@ -122,40 +134,51 @@ export function WalkSections({ sections, className }: { sections: WalkSection[];
             {open.extra}
           </div>
         ) : sections
+          .map((s, n) => (n === merged.drawAt ? { ...s, items: merged.leftover } : s))
           .filter((s) => s.items.length > 0)
           .map((s) => {
             // Goldy's pick Exp-E (Dec 18): the tile that opened the extra grows into a box holding it, so it's
             // plain which controls belong to which tile, and the card keeps its width.
             const owner = s.extra ? growOwner(s) : undefined;
+            const rows = s.items.filter(isRow);
+            const rest = s.items.filter((it) => !isRow(it));
             return (
               <div key={s.title} className="wc-sec">
                 <div className="wc-head">{s.title}</div>
-                <div className="wc-grid">
-                  {s.items.map((it) =>
-                    it === owner ? (
-                      <div key={it.key} className="wc-grow" role="group" aria-label={it.label} style={it.color ? ({ '--grow': it.color } as CSSProperties) : undefined}>
-                        <div className="wc-grow-head">
-                          <span className="wc-icon">{it.icon}</span>
-                          <b>{it.label}</b>
-                          <button className="wc-grow-x" onClick={it.onClick} aria-label={'Close ' + it.label}>✕</button>
+                {rows.length > 0 && (
+                  <div className="wc-rows">
+                    {rows.map((it) => {
+                      const add = merged.adds.get(it);
+                      return (
+                        <div key={it.key} className="wc-row" style={it.color ? ({ '--c': it.color } as CSSProperties) : undefined}>
+                          <WalkTile it={it} />
+                          <button className="wc-add" onClick={add?.onClick} disabled={!add || add.disabled} aria-label={'Add ' + (add?.label ?? it.label).replace(/^\+\s*/, '')}>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg>
+                          </button>
                         </div>
-                        {s.extra}
-                        <button className="wc-only" onClick={() => setOnly(true)}>Only {s.extraName ?? 'this'} ›</button>
-                      </div>
-                    ) : (
-                      <button
-                        key={it.key}
-                        className={'wc-tile' + (it.on ? ' on' : '')}
-                        onClick={it.onClick}
-                        disabled={it.disabled}
-                        aria-pressed={it.on === undefined ? undefined : it.on}
-                      >
-                        <span className="wc-icon">{it.icon}</span>
-                        <span className="wc-label">{it.label}</span>
-                      </button>
-                    ),
-                  )}
-                </div>
+                      );
+                    })}
+                  </div>
+                )}
+                {rest.length > 0 && (
+                  <div className="wc-grid">
+                    {rest.map((it) =>
+                      it === owner ? (
+                        <div key={it.key} className="wc-grow" role="group" aria-label={it.label} style={it.color ? ({ '--grow': it.color } as CSSProperties) : undefined}>
+                          <div className="wc-grow-head">
+                            <span className="wc-icon">{it.icon}</span>
+                            <b>{it.label}</b>
+                            <button className="wc-grow-x" onClick={it.onClick} aria-label={'Close ' + it.label}>✕</button>
+                          </div>
+                          {s.extra}
+                          <button className="wc-only" onClick={() => setOnly(true)}>Only {s.extraName ?? 'this'} ›</button>
+                        </div>
+                      ) : (
+                        <WalkTile key={it.key} it={it} />
+                      ),
+                    )}
+                  </div>
+                )}
                 {s.extra && !owner && (
                   <>
                     <button className="wc-only" onClick={() => setOnly(true)}>Only {s.extraName ?? 'this'} ›</button>
@@ -166,6 +189,15 @@ export function WalkSections({ sections, className }: { sections: WalkSection[];
             );
           })}
       </nav>
+  );
+}
+
+function WalkTile({ it }: { it: WalkItem }) {
+  return (
+    <button className={'wc-tile' + (it.on ? ' on' : '')} onClick={it.onClick} disabled={it.disabled} aria-pressed={it.on === undefined ? undefined : it.on}>
+      <span className="wc-icon">{it.icon}</span>
+      <span className="wc-label">{it.label}</span>
+    </button>
   );
 }
 
