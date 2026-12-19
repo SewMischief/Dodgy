@@ -13,7 +13,8 @@ import { alignedCrossings, alignedEdges, cornerMarks, magnetSnap, normRot, nextS
 import { edgeFade, linedUp } from '../lib/linedUp';
 import { nudgeDelta } from '../lib/nudge';
 import DimSwitch from './DimSwitch';
-import WalkColumn, { WALK_ICON, laneItems, shotItem } from './WalkColumn';
+import NameControls from './NameControls';
+import WalkColumn, { WALK_ICON, laneItems, nameSideItem, shotItem } from './WalkColumn';
 import ShotPanel from './ShotPanel';
 import { lanePaint, laneLook, shooterHeight } from '../lib/laneLook';
 import { Sheet } from './Sheet';
@@ -2418,12 +2419,12 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     const marks = build ? [] : [...(layout.marks ?? [])];
     if (draft && draft.points.length >= 4) marks.push({ id: 'draft', layer: draft.layer, points: draft.points });
     const show = draft ? { ...shown, [draft.layer]: true } : shown;
-    w.setOverlays(layout.zones, marks, show, !build && shows(settings, 'zones'), laneLook(settings, layout.site));
-    w.setNames(!build && shows(settings, 'names'));
+    w.setOverlays(layout.zones, marks, show, !build && shows(settings, 'zones'), laneLook(settings, layout.site), settings.nameSide);
+    w.setNames(!build && shows(settings, 'names'), settings.nameSide);
     shadowDirtyRef.current = true;
     draftRef.current = draft ? { layer: draft.layer } : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layout.zones, layout.marks, shown, draft, settings.show, settings.lanes, settings.shot, settings.personHeight, build, layout.site]);
+  }, [layout.zones, layout.marks, shown, draft, settings.show, settings.nameSide, settings.lanes, settings.shot, settings.personHeight, build, layout.site]);
 
   const toggleLayer = (id: MarkLayer) => {
     const next = { ...shown, [id]: !shown[id] };
@@ -2918,6 +2919,7 @@ export default function View3D({ layout, library, start, settings, onSettings, o
                     const on = shows(settings, k);
                     return { key: k, label, icon, color: k === 'zones' ? '#5cb8ff' : undefined, on, onClick: () => onSettings({ show: { ...settings.show, [k]: !on } }) };
                   }),
+                  ...(shows(settings, 'names') || shows(settings, 'zones') ? [nameSideItem(settings, onSettings)] : []),
                   ...laneItems(settings, onSettings, !!shown.lane),
                   shotItem(settings, shotOpen, () => setShotOpen(!shotOpen)),
                 ],
@@ -3297,12 +3299,12 @@ function BunkerPad({ bunker, bunkers, library, edit, onNudge, onSpin }: { bunker
   );
 }
 
-/** A set bunker's card: its name (kept with the bunker and the layout), and Unset to move it again. */
+/** A set bunker's card: its names, one per team's end (kept with the bunker and the layout), and Unset to move it again. */
 function BunkerCard({ bunker, name, edit }: { bunker: PlacedBunker; name: string; edit: FieldEdit }) {
-  const [text, setText] = useState(bunker.name ?? '');
+  const [text, setText] = useState({ name: bunker.name ?? '', name2: bunker.name2 ?? '' });
   const save = () => {
-    const v = text.trim();
-    if (v !== (bunker.name ?? '')) edit.onChange(bunker.id, { name: v || undefined }, true);
+    const v = { name: text.name.trim() || undefined, name2: text.name2.trim() || undefined };
+    if (v.name !== bunker.name || v.name2 !== bunker.name2) edit.onChange(bunker.id, v, true);
   };
   return (
     <div className="bpad">
@@ -3312,14 +3314,9 @@ function BunkerCard({ bunker, name, edit }: { bunker: PlacedBunker; name: string
         <span className="spacer" />
         <button className="btn icon" aria-label="Done" onClick={() => edit.onSelect(null)}>✕</button>
       </div>
-      <input
-        className="text-input slim"
-        placeholder="Name it (e.g. Viper)"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={save}
-        onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
-      />
+      <div onBlur={save} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}>
+        <NameControls item={text} place={false} onChange={(p) => setText((t) => ({ name: p.name ?? t.name, name2: 'name2' in p ? p.name2 ?? '' : t.name2 }))} />
+      </div>
       <div className="bpad-row">
         <button className="btn" onClick={() => edit.onSet(bunker.id, false)}>Unset to move it</button>
       </div>

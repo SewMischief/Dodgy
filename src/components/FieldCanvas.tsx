@@ -8,6 +8,7 @@ import { CONE_EDGE, CONE_MID, SLOW_NOTE, WIND_COLOR, heatMap, laneLook, shooters
 import { laneAz, windLane, windNote, type MatchWind } from '../weather/windLane';
 import { laneFlight, slowAt } from '../physics/lanes';
 import { markHeights } from '../lib/marks';
+import { labelText } from '../lib/nameLabels';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import type { BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Settings, SunSpot, Zone } from '../lib/types';
 import { layerInfo, layerShown, marksOf, shows } from '../lib/marks';
@@ -357,18 +358,27 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
           </Group>
           <Group {...fieldGroupProps} listening={false}>
             {/* Plan and Review show the Bunker names layer, right on the bunker, and nothing when it's off (Goldy). */}
+            {/* Each name can differ per team's end and be nudged and turned (src/lib/nameLabels.ts). */}
             {shows(settings, 'names') && layout.bunkers.map((b) => {
-              const label = b.name?.trim();
+              const label = labelText(b, settings.nameSide);
               if (!label || !typeById(library, b.typeId)) return null;
+              const at = b.nameAt;
+              const lines = label.split('\n').length;
               return (
-                <Group key={b.id} x={b.x} y={b.y}>
-                  <CenteredText text={label} y={-1.25} size={2.5} color="#ffffff" bold outline />
+                <Group key={b.id} x={b.x + (at?.dx ?? 0)} y={b.y + (at?.dy ?? 0)} rotation={at?.rot ?? 0}>
+                  <CenteredText text={label} y={-1.25 * lines} size={2.5} color="#ffffff" bold outline />
                 </Group>
               );
             })}
             {layout.zones.filter((z) => shows(settings, 'zones')).map((z) => {
               const [cx, cy] = centroid(z.points);
-              return <CenteredText key={z.id} text={z.name} x={cx} y={cy - 1.5} size={3} color="#ffffffcc" bold shadow />;
+              const label = labelText(z, settings.nameSide);
+              const at = z.nameAt;
+              return (
+                <Group key={z.id} x={cx + (at?.dx ?? 0)} y={cy + (at?.dy ?? 0)} rotation={at?.rot ?? 0}>
+                  <CenteredText text={label} y={-1.5 * label.split('\n').length} size={3} color="#ffffffcc" bold shadow />
+                </Group>
+              );
             })}
           </Group>
         </Layer>

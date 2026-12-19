@@ -11,6 +11,7 @@ import { laneAz, windLane, windNote } from '../weather/windLane';
 import { STD_PAINT, laneFlight, slowAt, type LaneFlight } from '../physics/lanes';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
 import { canFlipOver, NXL_BLUE, NXL_RED, palette, sideProfile, standsOnSide, trianglePts, typeById } from './library';
+import { labelText, nameFor, sideFacing, type NameSide } from './nameLabels';
 
 // 3D world: 1 unit = 1 foot. Field center at the origin. Field x -> world x, field y -> world z.
 export const toWorld = (x: number, y: number) => new THREE.Vector3(x - FIELD_LENGTH / 2, 0, y - FIELD_WIDTH / 2);
@@ -487,7 +488,7 @@ export function bunkerMesh(t: BunkerType, o: Orientation, cache?: GeoCache, over
 /** Everything that changes how a placed bunker looks or sits; the field rebuilds only bunkers whose key changed. */
 export const bunkerKey = (b: PlacedBunker) => `${b.x},${b.y},${b.rot},${shapeKey(b)}`;
 /** The parts that change the mesh itself (not just where it sits). */
-export const shapeKey = (b: PlacedBunker) => `${b.typeId},${b.orientation},${b.flip ? 1 : 0},${b.over ? 1 : 0},${b.name ?? ''},${b.air ?? ''}`;
+export const shapeKey = (b: PlacedBunker) => `${b.typeId},${b.orientation},${b.flip ? 1 : 0},${b.over ? 1 : 0},${b.name ?? ''},${b.name2 ?? ''},${b.air ?? ''}`;
 
 export function placeBunker(b: Pick<PlacedBunker, 'x' | 'y' | 'rot' | 'orientation' | 'flip' | 'over'>, t: BunkerType, cache?: GeoCache): THREE.Mesh {
   const mat = bunkerMaterial();
@@ -687,6 +688,7 @@ function netTexture(): THREE.CanvasTexture {
 // ---- Painted-on name labels, where a logo would normally go ----
 
 const labelGeo = new THREE.PlaneGeometry(1, 1);
+const UP = new THREE.Vector3(0, 1, 0);
 const ray = new THREE.Raycaster();
 
 function labelMaterial(text: string, mats: Map<string, THREE.MeshBasicMaterial>): THREE.MeshBasicMaterial {
@@ -737,19 +739,19 @@ function airMoveAt(geo: THREE.BufferGeometry, face: THREE.Face, point: THREE.Vec
 }
 
 /** Finds two spots on the bunker's sides (found by aiming at it) and lays its Bunker names layer name flat on them. */
-function addSideLabels(mesh: THREE.Mesh, t: BunkerType, b: PlacedBunker, mats: Map<string, THREE.MeshBasicMaterial>) {
+function addSideLabels(mesh: THREE.Mesh, t: BunkerType, b: PlacedBunker, mats: Map<string, THREE.MeshBasicMaterial>, side?: NameSide) {
+  for (const c of [...mesh.children]) if (c.userData.nameLabel) mesh.remove(c);
   if (t.shape === 'startbase') return;
   // Only the names from the Bunker names layer go on the bunkers (Goldy); a bunker with no name gets no text.
-  const name = b.name?.trim();
-  if (!name) return;
-  const text = name.toUpperCase();
+  // Each face shows the name of the end it looks toward (Goldy's Name-A2), or the one end picked in Show.
+  if (!nameFor(b, 1) && !nameFor(b, 2)) return;
   const geo = mesh.geometry;
   geo.computeBoundingBox();
   const bb = geo.boundingBox!;
   const H = bb.max.y - bb.min.y;
   const size = bb.getSize(new THREE.Vector3());
   const probe = new THREE.Mesh(geo);
-  const mat = labelMaterial(text, mats);
+  const turn = (-b.rot * Math.PI) / 180;
   const y = H * (t.shape === 'triangle' || t.shape === 'pyramid' ? 0.33 : t.shape === 'wall' ? 0.45 : 0.5);
   const dirs: THREE.Vector3[] = t.shape === 'triangle' ? [new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI), new THREE.Vector3(Math.cos(Math.PI / 3), 0, Math.sin(Math.PI / 3))]
     : t.shape === 'beam' || size.x > size.z * 1.2 ? [new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, -1)]
@@ -759,6 +761,13 @@ function addSideLabels(mesh: THREE.Mesh, t: BunkerType, b: PlacedBunker, mats: M
     ray.set(from, d);
     const hit = ray.intersectObject(probe, false)[0];
     if (!hit || !hit.face) continue;
+    // Which end this face looks toward, in the field (the mesh is turned, and mirrored twins are flipped).
+    const out = hit.face.normal.clone();
+    if (b.flip) out.z *= -1;
+    out.applyAxisAngle(UP, turn);
+    const text = nameFor(b, side === 1 || side === 2 ? side : sideFacing(out.x)).toUpperCase();
+    if (!text) continue;
+    const mat = labelMaterial(text, mats);
     // Label width fits the face it sits on.
     const across = Math.abs(d.x) > 0.5 ? size.z : size.x;
     const height = Math.min(0.9, H * 0.18, (across * 0.75) / mat.userData.aspect);
@@ -772,6 +781,7 @@ function addSideLabels(mesh: THREE.Mesh, t: BunkerType, b: PlacedBunker, mats: M
     label.renderOrder = 2;
     // Remember how this spot moves with the air (same math as the shader), so the label rides on the bulge.
     label.userData.base = label.position.clone();
+    label.userData.nameLabel = true;
     label.userData.move = airMoveAt(geo, hit.face, hit.point, H, airTravel(t));
 
     mesh.add(label);
@@ -787,11 +797,11 @@ export interface FieldScene {
   setSun: (spot: SunSpot, refreshLight?: boolean) => void;
   setAir: (all: number) => void;
   /** Redraws the zones and the shown field walk layers on the field. */
-  setOverlays: (zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, showZones?: boolean, lane?: LaneLook) => void;
+  setOverlays: (zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, showZones?: boolean, lane?: LaneLook, nameSide?: NameSide) => void;
   /** Grab handles on the shown marks' points. */
   handles: () => THREE.Object3D[];
   /** Shows or hides the names printed on the bunkers. */
-  setNames: (on: boolean) => void;
+  setNames: (on: boolean, side?: NameSide) => void;
   /** Things you can aim at when marking in 3D: the bunkers. Each carries userData.bunkerId. */
   pickables: THREE.Object3D[];
   /** The field: brings the bunkers in line with the layout. Removed bunkers are heaved over the net. */
@@ -1027,7 +1037,7 @@ function disposeTree(o: THREE.Object3D) {
   });
 }
 
-function buildOverlays(zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, showZones: boolean, lane: LaneLook): THREE.Group {
+function buildOverlays(zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, showZones: boolean, lane: LaneLook, nameSide?: NameSide): THREE.Group {
   const g = new THREE.Group();
   if (lane.heat && shown.lane) {
     const heat = heatObject(marks.filter((m) => m.id !== 'draft'), lane.bounce, lane.paint);
@@ -1052,8 +1062,12 @@ function buildOverlays(zones: Zone[], marks: Mark[], shown: Partial<Record<MarkL
       cy += z.points[i + 1];
     }
     const n = z.points.length / 2;
-    const label = textPlane(z.name, '#ffffff', 2.4);
-    label.position.set(cx / n - FIELD_LENGTH / 2, 0.08, cy / n - FIELD_WIDTH / 2);
+    const text = labelText(z, nameSide).replace('\n', ' / ');
+    if (!text) continue;
+    const label = textPlane(text, '#ffffff', 2.4);
+    const at = z.nameAt;
+    label.position.set(cx / n + (at?.dx ?? 0) - FIELD_LENGTH / 2, 0.08, cy / n + (at?.dy ?? 0) - FIELD_WIDTH / 2);
+    label.rotation.z = (-(at?.rot ?? 0) * Math.PI) / 180;
     label.renderOrder = 2;
     g.add(label);
   }
@@ -1372,6 +1386,14 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
   // The layout's bunkers. Same-shaped bunkers share one built shape.
   const labelMats = new Map<string, THREE.MeshBasicMaterial>();
   const bunkerMeshes: THREE.Mesh[] = [];
+  let nameSide: NameSide | undefined;
+  let namesOn = true;
+  const relabel = (m: THREE.Mesh) => {
+    const p = m.userData.placed as { b: PlacedBunker; t: BunkerType } | undefined;
+    if (!p) return;
+    addSideLabels(m, p.t, p.b, labelMats, nameSide);
+    for (const c of m.children) if (c.userData.nameLabel) c.visible = namesOn;
+  };
   const cache: GeoCache = new Map();
   for (const b of layout.bunkers) {
     const t = typeById(library, b.typeId);
@@ -1382,6 +1404,7 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
     m.userData.bunkerId = b.id;
     m.userData.key = bunkerKey(b);
     m.userData.shapeKey = shapeKey(b);
+    m.userData.placed = { b, t };
     bunkerMeshes.push(m);
     scene.add(m);
     addSideLabels(m, t, b, labelMats);
@@ -1451,6 +1474,9 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
         m.position.set(p.x, 0, p.z);
         m.rotation.y = (-b.rot * Math.PI) / 180;
         m.userData.key = bunkerKey(b);
+        // A turn can change which end each face looks toward, so its names are put on again.
+        m.userData.placed = { ...m.userData.placed, b };
+        relabel(m);
         bunkerMeshes.push(m);
         want.delete(b.id);
       } else {
@@ -1468,9 +1494,10 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
       m.userData.shapeKey = shapeKey(b);
       const air = (m.material as THREE.Material).userData.air as { value: number } | undefined;
       if (air) air.value = b.air ?? airAll;
+      m.userData.placed = { b, t };
       bunkerMeshes.push(m);
       scene.add(m);
-      addSideLabels(m, t, b, labelMats);
+      relabel(m);
     }
   };
   /** Like a heavy balloon: a slow, high lob, tumbling end over end, a little bounce, then it's gone. */
@@ -1496,12 +1523,12 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
   };
 
   let overlays: THREE.Group | null = null;
-  const setOverlays = (zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, showZones = true, lane: LaneLook = { cones: false, heat: false, bounce: 100, wind: null, paint: STD_PAINT, gun: GUN_HEIGHT }) => {
+  const setOverlays = (zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, showZones = true, lane: LaneLook = { cones: false, heat: false, bounce: 100, wind: null, paint: STD_PAINT, gun: GUN_HEIGHT }, nameSide?: NameSide) => {
     if (overlays) {
       scene.remove(overlays);
       disposeTree(overlays);
     }
-    overlays = buildOverlays(zones, marks, shown, showZones, lane);
+    overlays = buildOverlays(zones, marks, shown, showZones, lane, nameSide);
     scene.add(overlays);
   };
   const handles = () => {
@@ -1509,8 +1536,13 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
     overlays?.traverse((o) => o.userData.handle && out.push(o));
     return out;
   };
-  const setNames = (on: boolean) => {
-    for (const m of bunkerMeshes) for (const c of m.children) if (c.userData.base) c.visible = on;
+  const setNames = (on: boolean, side?: NameSide) => {
+    namesOn = on;
+    if (side !== nameSide) {
+      nameSide = side;
+      for (const m of bunkerMeshes) relabel(m);
+    }
+    for (const m of bunkerMeshes) for (const c of m.children) if (c.userData.nameLabel) c.visible = on;
   };
 
   const setSun = (spot: SunSpot, refreshLight = false) => {
