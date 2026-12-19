@@ -180,6 +180,55 @@ export function DodgyShared({ onClose }: { onClose: () => void }) {
   );
 }
 
+/**
+ * Field Day's share of the Dodgy menu's More (Goldy, Dec 18: "I want to switch themes. But can't"): Theme (with the
+ * Font pick), Guide, and Refresh site. The rest of More (Fields, Library, Rules, Profile) and Go to are Dodgy's own.
+ */
+export function FieldDayShared({ onClose }: { onClose: () => void }) {
+  const [more, setMore] = useState(false);
+  const [theme, setTheme] = useState(false);
+  const [guide, setGuide] = useState(false);
+  const [refresh, setRefresh] = useState<'idle' | 'busy' | 'offline'>('idle');
+  const doRefresh = () => {
+    setRefresh('busy');
+    void import('../lib/refresh').then((r) => r.refreshSite()).then((res) => {
+      if (res === 'offline') {
+        setRefresh('offline');
+        window.setTimeout(() => setRefresh('idle'), 3000);
+      }
+    });
+  };
+  return (
+    <>
+      <button className="fm-fold" onClick={() => setMore(!more)} aria-expanded={more}>
+        <span>
+          <b>More</b>
+          <small>Theme, font, Guide, and Refresh site</small>
+        </span>
+        <span className={more ? 'up' : ''}>{DM_ICON.down}</span>
+      </button>
+      {more && (
+        <div className="fm-grid dm-more">
+          <button className="fm-tile" onClick={() => setTheme(true)}>
+            <span className="fm-tile-ic">{DM_ICON.theme}</span>
+            Theme
+          </button>
+          <button className="fm-tile" onClick={() => setGuide(true)}>
+            <span className="fm-tile-ic">{DM_ICON.guide}</span>
+            Guide
+          </button>
+          <button className="fm-tile" onClick={doRefresh} disabled={refresh === 'busy'} title={'Get the newest Field Day (this one is ' + APP_VERSION + ')'}>
+            <span className="fm-tile-ic">{DM_ICON.refresh}</span>
+            {refresh === 'offline' ? 'No internet' : refresh === 'busy' ? 'Refreshing' : 'Refresh site'}
+          </button>
+        </div>
+      )}
+      {theme && createPortal(<ThemePop rail onClose={() => { setTheme(false); onClose(); }} />, document.body)}
+      <GuideLauncher open={guide} onClose={() => setGuide(false)} />
+    </>
+  );
+}
+
 /** The app's one menu, on every page but Fields (which has its own) and a match (full screen). */
 export default function DodgyMenu() {
   const nav = useContext(DodgyNavContext);

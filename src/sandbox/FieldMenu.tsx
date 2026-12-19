@@ -4,7 +4,7 @@ import { savedWhen } from '../components/LayoutsScreen';
 import { GuideLauncher } from '../components/Guide';
 import type { WalkItem, WalkSection } from '../components/WalkColumn';
 import FieldThumb from './FieldThumb';
-import { DodgyButton, DodgyNavContext, DodgyShared } from '../components/DodgyMenu';
+import { DodgyButton, DodgyNavContext, DodgyShared, FieldDayShared } from '../components/DodgyMenu';
 import type { FieldMenuStore } from './fieldMenuStore';
 import { mergeAdds } from '../lib/walkGrow';
 
@@ -88,6 +88,7 @@ function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, 
   const [more, setMore] = useState(false);
   const me = fields.find((f) => f.id === id);
   const merged = mergeAdds(sections);
+  const inDodgy = !!useContext(DodgyNavContext);
   const then = (fn: () => void) => () => {
     onClose();
     fn();
@@ -214,7 +215,8 @@ function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, 
             {view && <button className="btn" onClick={onGuide}>? Guide</button>}
           </div>
         )}
-        <DodgyShared onClose={onClose} />
+        {/* Dodgy's Go to and More; Field Day (no Dodgy menu) gets its own More: Theme, font, Guide, Refresh site. */}
+        {inDodgy ? <DodgyShared onClose={onClose} /> : <FieldDayShared onClose={onClose} />}
       </div>
     </div>
   );

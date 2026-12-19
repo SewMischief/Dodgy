@@ -1191,7 +1191,8 @@ html[data-focus] .mode-tabs, html[data-focus] .dm-global { display: none; }
 .theme-pop.rail { position: fixed; left: 8px; right: auto; bottom: calc(var(--safe-bottom) + 12px); top: auto; z-index: 130; }
 html.phone .theme-pop.rail { right: 8px; }
 /* The side bar has Home and Theme, so pages drop their own house and Theme buttons. The ? guide stays. */
-.app-main .home-btn, .app-main .theme-btn, .app-main .theme-corner-btn { display: none !important; }
+/* Field Day (.solo) has no Dodgy menu, so it keeps them (Goldy, Dec 18: "I want to switch themes. But can't"). */
+.app-shell:not(.solo) .app-main :is(.home-btn, .theme-btn, .theme-corner-btn) { display: none !important; }
 /* Home: the side bar already has the logo, Rules, Theme, and every section, so Home shows only today's work. Sync is parked. */
 .menu .brand-mark, .menu .sync-btn, .menu .rules-btn, .menu .theme-corner { display: none !important; }
 
