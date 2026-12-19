@@ -57,7 +57,8 @@ export default function FieldApp() {
   if (!library) return <div className="loading">Loading…</div>;
   return (
     <ThemeContext.Provider value={theme}>
-      <div className="app-shell">
+      {/* "solo": Field Day has no side bar, so its pages keep their own Theme button (styles.css). */}
+      <div className="app-shell solo">
         <div className="app-main">
           <SandboxScreen library={library} settings={settings} onSettings={updateSettings} start="last" onEventField={() => {}} />
         </div>

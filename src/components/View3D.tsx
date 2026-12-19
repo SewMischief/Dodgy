@@ -2442,7 +2442,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     const marks = build ? [] : [...(layout.marks ?? [])];
     if (draft && draft.points.length >= 4) marks.push({ id: 'draft', layer: draft.layer, points: draft.points });
     const show = draft ? { ...shown, [draft.layer]: true } : shown;
-    w.setOverlays(layout.zones, marks, show, !build && shows(settings, 'zones'), laneLook(settings, layout.site), settings.nameSide);
+    w.setOverlays(layout.zones, marks, show, !build && shows(settings, 'zones'), laneLook(settings, layout.site, !SOLO), settings.nameSide);
     w.setNames(!build && shows(settings, 'names'), settings.nameSide);
     shadowDirtyRef.current = true;
     draftRef.current = draft ? { layer: draft.layer } : null;
@@ -2708,7 +2708,6 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     <WeatherPanel
       layout={layout}
       readOnly={review}
-      simple={SOLO || !onSite}
       settings={settings}
       onSettings={onSettings}
       shadows={shadows}
@@ -2721,8 +2720,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   const viewItems: Array<{ key: string; label: string; icon: React.ReactNode; on?: boolean; onClick: () => void }> = [
               {
                 key: 'weather',
-                label: SOLO ? 'Sun' : 'Weather',
-                icon: SOLO ? WALK_ICON.sun : WALK_ICON.weather,
+                label: 'Weather',
+                icon: WALK_ICON.weather,
                 on: wxOpen || shadows || !!layout.site?.on,
                 onClick: () => {
                   setWxOpen(!wxOpen);

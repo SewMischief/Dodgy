@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { heatColor, shooters } from './laneLook.ts';
+import { heatColor, laneLook, shooters } from './laneLook.ts';
 
 test('heat map colors: teal where paint breaks, orange-red under 100 fps', () => {
   const [r1, g1] = heatColor(250);
@@ -18,4 +18,12 @@ test('one shooter spot per place, lanes only', () => {
     { id: 'd', layer: 'lane', points: [6, 78, 100, 108] },
   ]);
   assert.deepEqual(s, [[6, 45], [6, 78]]);
+});
+
+// Goldy (Dec 18): Field Day gets Weather but leaves out wind-bent lanes; Dodgy keeps them.
+test('lanes bend with the field wind only where wind-bent lanes are on', () => {
+  const s = { personHeight: 6 } as Parameters<typeof laneLook>[0];
+  const site = { on: '2026-12-26T14:00', north: 90, air: { tempF: 44, rh: 0.8, elevFt: 50, windMph: 11, windFrom: 200 } };
+  assert.ok(laneLook(s, site).wind);
+  assert.equal(laneLook(s, site, false).wind, null);
 });

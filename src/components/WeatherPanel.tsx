@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FieldSite, Layout, Settings } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
-import { loadEvent } from '../events/store';
-import { loadTournaments } from '../track/store';
 import { sunAt } from '../weather/sun';
 import { azVec, bearingToAz, compassName, northFromHeading, sunSpotOf } from '../weather/field';
 import { driftAlong, type Drift } from '../weather/drift';
@@ -10,13 +8,15 @@ import { findPlace, hourly, overMatch, type MatchWeather, type Place } from '../
 import { ourMatches, MATCH_MIN, type MatchSlot } from '../weather/matches';
 import { addMinutes, venueMoment } from '../weather/time';
 import SunDial from './SunDial';
+import { SOLO } from '../lib/solo';
 
 /**
  * Weather (list build A3), opened out of the walk's Options card (no new menus, Goldy). It holds the sun and the
  * shadows too (Goldy, Dec 18: "combine them to Weather, and have the sun be a part of it"): the sun is set by hand,
  * or from a date and time. Set up once per field: where it is and which way it lies. Then each of our matches is a
  * weather preset (start to an hour later) that turns on with a tap: real sun and shadows, wind, and shot drift at
- * 50, 100, 150 ft. The public field program keeps it simple: the sun by hand and shadows only (Goldy, Dec 17).
+ * 50, 100, 150 ft. Field Day (the public field program) has the whole panel too (Goldy, Dec 18, "Full-A Weather"),
+ * with any date and time only: it has no teams or events, so no match presets.
  */
 export default function WeatherPanel({
   layout,
@@ -26,7 +26,6 @@ export default function WeatherPanel({
   shadows,
   onShadows,
   readOnly,
-  simple,
 }: {
   layout: Layout;
   onSite?: (s: FieldSite) => void;
@@ -36,10 +35,9 @@ export default function WeatherPanel({
   shadows: boolean;
   onShadows: (on: boolean) => void;
   readOnly?: boolean;
-  simple?: boolean;
 }) {
   const site = layout.site ?? {};
-  const [byTime, setByTime] = useState(() => !simple && !!site.on);
+  const [byTime, setByTime] = useState(() => !!onSite && !!site.on);
   const handSun = (
     <div className="wx-panel">
       <div className="wx-line">
@@ -47,7 +45,7 @@ export default function WeatherPanel({
           <span className="dot" />
           Shadows
         </button>
-        {!simple && (
+        {onSite && (
           <div className="seg-row wx-seg" role="tablist" aria-label="Set the sun">
             <button className={'btn seg' + (!byTime ? ' on' : '')} role="tab" aria-selected={!byTime} onClick={() => goHand()}>By hand</button>
             <button className={'btn seg' + (byTime ? ' on' : '')} role="tab" aria-selected={byTime} onClick={() => setByTime(true)}>Date & time</button>
@@ -65,7 +63,7 @@ export default function WeatherPanel({
     setByTime(false);
     if (site.on && onSite) onSite({ ...site, on: undefined, air: undefined });
   };
-  if (simple || !byTime || !onSite) return handSun;
+  if (!byTime || !onSite) return handSun;
   return <TimePanel layout={layout} onSite={onSite} settings={settings} onSettings={onSettings} readOnly={readOnly} top={handSun} />;
 }
 
@@ -94,10 +92,13 @@ function TimePanel({
   const [note, setNote] = useState<string | null>(null);
   const [changing, setChanging] = useState(false);
 
-  // Our scheduled matches at this field's event.
+  // Our scheduled matches at this field's event. Field Day has no teams or events: any date and time only.
   useEffect(() => {
+    if (SOLO) return;
     let live = true;
     void (async () => {
+      // Loaded only here, so Field Day's build never carries Dodgy's events or scouting.
+      const [{ loadEvent }, { loadTournaments }] = await Promise.all([import('../events/store'), import('../track/store')]);
       const ev = layout.eventId ? await loadEvent(layout.eventId) : undefined;
       const tours = await loadTournaments();
       const tour = tours.find((t) => t.id === ev?.tournamentId) ?? tours.find((t) => t.layoutId === layout.id && t.teams.some((x) => x.ours));
@@ -154,7 +155,7 @@ function TimePanel({
     setNote('Finding you…');
     navigator.geolocation.getCurrentPosition(
       (p) => {
-        set({ place: { name: 'Here (iPad location)', lat: +p.coords.latitude.toFixed(5), lon: +p.coords.longitude.toFixed(5), tz: Intl.DateTimeFormat().resolvedOptions().timeZone } });
+        set({ place: { name: 'Here (this device’s location)', lat: +p.coords.latitude.toFixed(5), lon: +p.coords.longitude.toFixed(5), tz: Intl.DateTimeFormat().resolvedOptions().timeZone } });
         setNote(null);
       },
       () => setNote('Location is off for this app. Search the town instead.'),
@@ -186,7 +187,7 @@ function TimePanel({
           ) : wx === 'wait' ? (
             <div className="wx-note">Getting the forecast…</div>
           ) : wx === 'far' ? (
-            <div className="wx-note">Too far out for a forecast (about 16 days). The sun and shadows are set for the match.</div>
+            <div className="wx-note">Too far out for a forecast (about 16 days). The sun and shadows are set for that time.</div>
           ) : wx === null ? (
             <div className="wx-note">No forecast (no signal?). The sun and shadows are still right.</div>
           ) : air ? (
@@ -207,9 +208,9 @@ function TimePanel({
 
       <FieldDial north={north} onNorth={editing ? (n) => set({ north: n }) : undefined} wind={air} sun={settings.sun && site.on ? settings.sun : undefined} />
 
-      <div className="wc-head">Our matches (start to +1 hour)</div>
+      {!SOLO && <div className="wc-head">Our matches (start to +1 hour)</div>}
       <div className="wx-matches">
-        {slots.length === 0 && <div className="wx-note">No Uprising match times yet (Schedule). Pick a time instead:</div>}
+        {SOLO ? <div className="wc-head">Date and time (the hour after it)</div> : slots.length === 0 && <div className="wx-note">No Uprising match times yet (Schedule). Pick a time instead:</div>}
         {slots.map((s) => (
           <button key={s.key} className={'wx-match' + (site.on === s.key ? ' on' : '')} aria-pressed={site.on === s.key} onClick={() => (site.on === s.key ? off() : set({ on: s.key }))}>
             {s.label}
@@ -257,7 +258,7 @@ function TimePanel({
             <button className="wx-small" onClick={() => north !== undefined && set({ north: (north + 5) % 360 })} disabled={north === undefined}>+5°</button>
             <Compass onHeading={(h) => set({ north: Math.round(northFromHeading(h)) })} onNote={setNote} />
           </div>
-          {north === undefined && <div className="wx-note">Drag the N arrow toward north. Or stand at the left base, point the iPad's top at the far base, and tap Compass.</div>}
+          {north === undefined && <div className="wx-note">Drag the N arrow toward north. Or stand at the left base, point the top of the iPad or iPhone at the far base, and tap Compass.</div>}
         </>
       )}
       {note && <div className="wx-note">{note}</div>}
