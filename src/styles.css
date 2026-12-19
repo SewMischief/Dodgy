@@ -1145,7 +1145,8 @@ html[data-look='clear'] .dim-seg, html[data-look='lodgeday'] .dim-seg { backgrou
 .wc-head { font-size: 12px; font-weight: 700; color: var(--muted); padding: 0 4px 4px; }
 .wc-grid { display: grid; grid-template-columns: 64px 64px; gap: 3px; }
 .wc-grid .wc-label { white-space: normal; font-size: 11px; line-height: 1.05; }
-.wc-rows { display: grid; gap: 3px; margin-bottom: 3px; }
+.wc-rows { display: grid; gap: 3px; margin-bottom: 3px; max-width: 131px; }
+.wc-grid:not(:has(> .wc-grow)) { justify-content: start; }
 .wc-row { display: flex; gap: 3px; min-width: 0; }
 .wc-row .wc-tile { flex: 1; min-width: 0; height: 40px; display: flex; align-items: center; justify-content: flex-start; gap: 5px; padding: 0 5px; }
 .wc-row .wc-icon, .wc-row .wc-icon svg { width: 20px; height: 20px; }
