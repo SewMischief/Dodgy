@@ -14,7 +14,7 @@ import FieldCanvas, { type FieldApi, type Selection } from './FieldCanvas';
 import BunkerIcon from './BunkerIcon';
 import { bunkerIcons, cachedBunkerIcons } from '../lib/iconCache';
 import { Confirm, Sheet, TextPrompt, Toast } from './Sheet';
-import SunPanel, { sunOf } from './SunPanel';
+import { sunOf } from './SunDial';
 import WeatherPanel from './WeatherPanel';
 import DimSwitch from './DimSwitch';
 import { GuideLauncher } from './Guide';
@@ -86,8 +86,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [layout, setLayout] = useState<Layout | null>(null);
   // Two sections: the editor builds the layout; the field walk locks the bunkers and has the walk tools.
   const [walk, setWalkState] = useState<boolean | null>(walkProp ?? null);
-  const [sunOpen, setSunOpen] = useState(false);
-  /** Field weather (list build A3), opened inside the Options card. */
+  /** Weather (list build A3, with the sun and shadows in it), opened inside the Options card. */
   const [wxOpen, setWxOpen] = useState(false);
   const [shotOpen, setShotOpen] = useState(false);
   /** Fields step 2: an event's saved field is locked; "Unlock to fix" opens Build for this visit only. */
@@ -501,7 +500,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       void save(sandbox ? 'Saved' : 'Saved · bunkers are locked while you walk');
     } else {
       setSight(null);
-      setSunOpen(false);
+      setWxOpen(false);
     }
     setWalkState(toWalk);
     onSection?.(toWalk);
@@ -716,24 +715,30 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             },
             {
               title: 'View',
-              extra: !SOLO && wxOpen && (
+              extra: wxOpen && (
                 <WeatherPanel
                   layout={layout}
                   readOnly={review}
+                  simple={SOLO}
                   settings={settings}
                   onSettings={onSettings}
-                  onSite={(site) => {
-                    if (layout.site?.on && !site.on) onSettings({ sun: undefined });
-                    setLayout((l) => (l ? { ...l, site, updatedAt: Date.now() } : l));
-                  }}
+                  shadows={!!settings.sunShadows2d}
+                  onShadows={(on) => onSettings({ sunShadows2d: on })}
+                  onSite={(site) => setLayout((l) => (l ? { ...l, site, updatedAt: Date.now() } : l))}
                 />
               ),
               extraName: 'weather',
               items: [
                 { key: 'sight', label: 'Sightlines', icon: WALK_ICON.sight, on: !!sight, onClick: () => setSight(sight ? null : { x: 22, y: 60 }) },
-                { key: 'sun', label: 'Sun', icon: WALK_ICON.sun, on: sunOpen || !!settings.sunShadows2d, onClick: () => setSunOpen(!sunOpen) },
-                // The public field program keeps it simple: no weather (Goldy, Dec 17).
-                ...(SOLO ? [] : [{ key: 'weather', label: 'Weather', icon: WALK_ICON.weather, on: wxOpen || !!layout.site?.on, onClick: () => setWxOpen(!wxOpen) }]),
+                // One Weather tile holds the sun and shadows (Goldy, Dec 18). The public field program keeps it simple:
+                // the sun by hand and shadows, no forecast (Goldy, Dec 17), so there it stays called Sun.
+                {
+                  key: 'weather',
+                  label: SOLO ? 'Sun' : 'Weather',
+                  icon: SOLO ? WALK_ICON.sun : WALK_ICON.weather,
+                  on: wxOpen || !!layout.site?.on || !!settings.sunShadows2d,
+                  onClick: () => setWxOpen(!wxOpen),
+                },
                 { key: 'slide', label: 'Slide', icon: WALK_ICON.picture, onClick: () => void takeSlide() },
               ],
             },
@@ -903,15 +908,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               e.target.value = '';
             }}
           />
-          {inWalk && sunOpen && (
-            <SunPanel
-              spot={settings.sun}
-              onChange={(sun) => onSettings({ sun, sunShadows2d: true })}
-              onClose={() => setSunOpen(false)}
-              show2d={!!settings.sunShadows2d}
-              onShow2d={(on) => onSettings({ sunShadows2d: on })}
-            />
-          )}
 
           {inWalk && !review && naming && selBunker && selType && (
             <div className="inspector">
@@ -1332,6 +1328,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           <View3D
             key={(settings.viewStyle ?? 'standard') + (fieldMake ? ':field' : '')}
             layout={layout}
+            onSite={inWalk ? (site) => setLayout((l) => (l ? { ...l, site, updatedAt: Date.now() } : l)) : undefined}
             library={library}
             start={view3d ?? { x: 12, y: 60 }}
             edit={fieldEdit}
@@ -1378,7 +1375,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             setMode('edit');
             setNaming(false);
             setSight(null);
-            setSunOpen(false);
+            setWxOpen(false);
             setWalkState(false);
             onSection?.(false);
           }}

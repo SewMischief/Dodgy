@@ -537,15 +537,7 @@ html:not([data-look='standard']) .hstick {
 .zoom-badge { position: absolute; right: 14px; top: calc(var(--safe-top) + 74px); background: #0b1d2acc; font-weight: 800; font-variant-numeric: tabular-nums; }
 
 /* ---------- Sun: place it anywhere in the sky ---------- */
-.sun-panel {
-  position: absolute; right: 12px; top: calc(var(--safe-top) + 76px); z-index: 40; width: 300px;
-  background: var(--glass, #0b1d2ae6); color: var(--text); border: 1px solid var(--line); border-radius: 18px;
-  padding: 10px 12px 12px; display: grid; gap: 8px; box-shadow: 0 10px 30px #0006;
-}
-.view3d .sun-panel { background: #0b1d2ae6; color: #fff; border-color: #ffffff30; }
-.sun-head { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; }
-.sun-head .muted { grid-column: 1; }
-.sun-close { grid-row: 1 / span 2; grid-column: 2; min-height: 48px; font-weight: 700; }
+.sun-box { display: grid; gap: 6px; }
 .sun-dial { margin: 0 auto; touch-action: none; cursor: grab; }
 .sun-sky { fill: #7fb7e8; stroke: #ffffffaa; stroke-width: 2; }
 .sun-ring { fill: none; stroke: #ffffff70; stroke-width: 1; stroke-dasharray: 3 4; }
@@ -1696,6 +1688,9 @@ html.phone .st-row { max-width: 62vw; }
 html.phone .bunker-card { top: auto; bottom: calc(var(--safe-bottom) + 8px); left: 8px; right: 8px; width: auto; max-height: 58%; }
 
 /* Field weather (list build A3), opened inside the walk's Options card under the Weather tile */
+.wx-seg { margin: 0; gap: 4px; }
+.wx-seg .btn.seg { min-height: 36px; padding: 0 10px; font-size: 13px; }
+.wx-panel + .wx-time { margin-top: 0; }
 .wx-panel { display: grid; gap: 8px; width: 330px; margin-top: 6px; padding: 8px 2px 2px; border-top: 1px solid var(--line, #0000001a); font-size: 14px; }
 .wx-dial { display: block; margin: 0 auto; touch-action: none; }
 .wx-field { fill: #4f8a3c; stroke: #2f5a24; stroke-width: 2; }

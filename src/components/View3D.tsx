@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import type { Backdrop, BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Settings } from '../lib/types';
+import type { Backdrop, BunkerType, FieldSite, Layout, Mark, MarkLayer, PlacedBunker, Settings } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { buildFieldScene, toWorld } from '../lib/scene3d';
-import SunPanel, { sunOf } from './SunPanel';
+import { sunOf } from './SunDial';
+import WeatherPanel from './WeatherPanel';
 import { makeSolids, pushOut } from '../lib/collide';
 import { POSE_CYCLE, POSE_NAME, disposeFigure, eyeFor, makeFigure, type Pose } from '../lib/figure3d';
 import { footprintRadius, ORIENTATION_LABEL, palette, typeById } from '../lib/library';
@@ -71,6 +72,8 @@ interface Props {
   /** Sandbox: Make, Walk, and Plan names, and no team notes. */
   sandbox?: boolean;
   onReview?: (on: boolean) => void;
+  /** Where the field is and its match weather (Weather's date and time); without it, the sun is set by hand only. */
+  onSite?: (s: FieldSite) => void;
   /** Build: a quick 3D check of the layout. No layers at all (no lanes, bounces, breakouts or bunker names). */
   build?: boolean;
   /** Opens the quick note box (Review). */
@@ -152,7 +155,7 @@ const SHOT_FADE_START = 180;
 const FAST_WINDOW = 600;
 const SHOT_FADE_END = 260;
 
-export default function View3D({ layout, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, review = false, build = false, onReview, onNote, noteCount = 0, sandbox = false, edit, grab, fieldBar, children, top, spot, slideRef }: Props) {
+export default function View3D({ layout, onSite, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, review = false, build = false, onReview, onNote, noteCount = 0, sandbox = false, edit, grab, fieldBar, children, top, spot, slideRef }: Props) {
   const editRef = useRef(edit);
   editRef.current = edit;
   const grabRef = useRef(grab);
@@ -214,8 +217,9 @@ export default function View3D({ layout, library, start, settings, onSettings, o
     setMiniOn(!miniOn);
   };
   const [shadows, setShadows] = useState(look.shadows || settings.shadows || !!settings.sun);
-  const [sunOpen, setSunOpen] = useState(false);
-  /** The field's ⋯ menu: the view options (Sun, Shadows, Minimap, Slide) live here, off the screen (Goldy). */
+  /** Weather, with the sun and shadows in it (Goldy, Dec 18), opened inside the View section. */
+  const [wxOpen, setWxOpen] = useState(false);
+  /** The field's ⋯ menu: the view options (Weather, Minimap, Slide) live here, off the screen (Goldy). */
   const [moreOpen, setMoreOpen] = useState(false);
   const [stick, setStick] = useState({ x: 0, y: 0 });
   const [error, setError] = useState('');
@@ -2676,37 +2680,41 @@ export default function View3D({ layout, library, start, settings, onSettings, o
       onSimple={setSimple}
     />
   ) : null;
+  const setShadowsOn = (on: boolean) => {
+    setShadows(on);
+    shadowFn.current(on);
+  };
+  const wxPanel = wxOpen && !playing ? (
+    <WeatherPanel
+      layout={layout}
+      readOnly={review}
+      simple={SOLO || !onSite}
+      settings={settings}
+      onSettings={onSettings}
+      shadows={shadows}
+      onShadows={setShadowsOn}
+      onSite={onSite}
+    />
+  ) : null;
+  const viewExtra = wxPanel ?? oppPanel;
+  const viewExtraName = wxPanel ? 'weather' : 'Opps';
   const viewItems: Array<{ key: string; label: string; icon: React.ReactNode; on?: boolean; onClick: () => void }> = [
               {
-                key: 'sun',
-                label: 'Sun',
-                icon: WALK_ICON.sun,
-                on: sunOpen,
+                key: 'weather',
+                label: SOLO ? 'Sun' : 'Weather',
+                icon: SOLO ? WALK_ICON.sun : WALK_ICON.weather,
+                on: wxOpen || shadows || !!layout.site?.on,
                 onClick: () => {
-                  if (!sunOpen && !shadows) {
-                    setShadows(true);
-                    shadowFn.current(true);
-                  }
-                  setSunOpen(!sunOpen);
+                  setWxOpen(!wxOpen);
+                  setOppsOpen(false);
                 },
               },
-              {
-                key: 'shadows',
-                label: 'Shadows',
-                icon: WALK_ICON.shadows,
-                on: shadows,
-                onClick: () => {
-                  const on = !shadows;
-                  setShadows(on);
-                  shadowFn.current(on);
-                },
-              },
-              { key: 'opps', label: 'Opps', icon: WALK_ICON.opp, on: oppsOpen || opps.some((w) => w.on), onClick: () => setOppsOpen(!oppsOpen) },
+              { key: 'opps', label: 'Opps', icon: WALK_ICON.opp, on: oppsOpen || opps.some((w) => w.on), onClick: () => (setOppsOpen(!oppsOpen), setWxOpen(false)) },
               { key: 'minimap', label: 'Minimap', icon: WALK_ICON.minimap, on: miniOn, onClick: toggleMini },
               { key: 'slide', label: 'Slide', icon: WALK_ICON.picture, onClick: () => void takeSlide() }
   ];
   // On Fields, Make's view tools go in the one field menu (Goldy's pick Menu-D) instead of a More sheet.
-  const inMenu = useFieldMenuSections('make-3d', edit ? [{ title: 'View', items: viewItems, extra: oppPanel, extraName: 'Opps' }] : []);
+  const inMenu = useFieldMenuSections('make-3d', edit ? [{ title: 'View', items: viewItems, extra: viewExtra, extraName: viewExtraName }] : []);
 
   return (
     <div className={'view3d' + (playing ? ' playing' : '') + (top !== undefined ? ' under-top' : '')} style={top !== undefined ? { top } : undefined}>
@@ -2880,7 +2888,6 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         <canvas ref={miniRef} />
       </MiniFrame>
       {!playing && <SlideTray zoneClass="z-3d" />}
-      {sunOpen && <SunPanel spot={settings.sun} onChange={(sun) => onSettings({ sun })} onClose={() => setSunOpen(false)} />}
       {review && !playing && <PlayerMenu
         style={settings.playerMenu ?? 'bubble'}
         pos={settings.playerMenuPos}
@@ -2936,8 +2943,8 @@ export default function View3D({ layout, library, start, settings, onSettings, o
               ...(playing ? [] : [birdItem]),
               ...viewItems,
             ],
-            extra: oppPanel,
-            extraName: 'Opps',
+            extra: viewExtra,
+            extraName: viewExtraName,
           },
         ]}
         where={playing ? 'play' : '3d'}
@@ -2946,12 +2953,12 @@ export default function View3D({ layout, library, start, settings, onSettings, o
         <Sheet title="More" onClose={() => setMoreOpen(false)}>
           <div className="v3-more-grid">
             {viewItems.map((i) => (
-              <button key={i.key} className={'btn' + (i.on ? ' on' : '')} onClick={() => { i.onClick(); if (i.key === 'slide' || i.key === 'sun') setMoreOpen(false); }}>
+              <button key={i.key} className={'btn' + (i.on ? ' on' : '')} onClick={() => { i.onClick(); if (i.key === 'slide') setMoreOpen(false); }}>
                 <span className="v3-more-ic">{i.icon}</span> {i.label}
               </button>
             ))}
           </div>
-          {oppPanel}
+          {viewExtra}
           <div className="menu-list" style={{ marginTop: 12 }}>
             <button className="btn" onClick={() => { setMoreOpen(false); edit.onMore(); }}>Field settings (name, photo, save or send, snap, colors)…</button>
           </div>
