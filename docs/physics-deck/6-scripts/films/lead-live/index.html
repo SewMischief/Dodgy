@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset="utf-8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@600&family=Inter:wght@400;600&display=block">
+<style>@font-face{font-family:Lexend;font-weight:100 900;font-display:block;src:url(../lexend.woff2) format('woff2')}</style>
 <style>html,body{margin:0;background:#0C1A14}canvas{display:block}</style></head><body><canvas id="c"></canvas>
 <script src="lib.js"></script><script>
 // Deck-F (Goldy, Dec 16): leading a sprinter (30 ft/s), seen from above, true scale. Each ball is aimed where the runner will be.
@@ -10,9 +10,9 @@ window.render=t=>{
  const {tt,mode,alpha,real}=TL.at(t);
  // 10 ft grid
  g.strokeStyle='rgba(183,200,190,.07)';g.lineWidth=1.5;for(let x=0;x<=150;x+=10){g.beginPath();g.moveTo(X(x),Z(0));g.lineTo(X(x),Z(30));g.stroke()}for(let z=0;z<=30;z+=10){g.beginPath();g.moveTo(X(0),Z(z));g.lineTo(X(150),Z(z));g.stroke()}
- dot(X(0),Z0,10,PAPER);txt('You',X(0),Z0+44,'600 28px Oswald',MIST);
+ dot(X(0),Z0,10,PAPER);txt('You',X(0),Z0+44,'600 28px Lexend',MIST);
  D.shots.forEach(s=>{const x=X(s.d);
-  txt(s.d+' ft',x,Z0+44,'600 28px Oswald',MIST);
+  txt(s.d+' ft',x,Z0+44,'600 28px Lexend',MIST);
   // aim mark where he will be
   g.strokeStyle='rgba(255,122,31,.6)';g.lineWidth=3;const zx=Z(s.lead);g.beginPath();g.moveTo(x-10,zx-10);g.lineTo(x+10,zx+10);g.moveTo(x+10,zx-10);g.lineTo(x-10,zx+10);g.stroke();
   line([[X(0),Z0],[x,zx]],'rgba(255,122,31,.18)',2,[6,10]);
@@ -25,10 +25,10 @@ window.render=t=>{
   if(tt<s.T)dot(X(bx),Z(s.lead*bx/s.d),8,PAINT,INK,2,alpha);
   else{const a=Math.min(1,(tt-s.T)*(real?8:2));for(let q=0;q<6;q++){const an=q*1.05;dot(x+Math.cos(an)*12,zx+Math.sin(an)*12,6,PAINT,null,0,a*alpha)}
    const lx=x+(s.d==150?-24:24),al=s.d==150?'right':'left';
-   txt(Math.round(s.lead)+' ft lead',lx,zx+(s.d==150?54:38),'600 30px Oswald',PAPER,al,a*alpha);
-   txt('in '+s.T.toFixed(2)+' s',lx,zx+(s.d==150?82:66),'600 22px Inter',MIST,al,a*alpha)}
+   txt(Math.round(s.lead)+' ft lead',lx,zx+(s.d==150?54:38),'600 30px Lexend',PAPER,al,a*alpha);
+   txt('in '+s.T.toFixed(2)+' s',lx,zx+(s.d==150?82:66),'600 22px Lexend',MIST,al,a*alpha)}
  });
- txt('Runner at 30 ft/s',X(0),Z(28)+6,'600 26px Inter',COOL,'left');txt('X = where you aim',X(0),Z(28)+40,'600 26px Inter',PAINT,'left');
+ txt('Runner at 30 ft/s',X(0),Z(28)+6,'600 26px Lexend',COOL,'left');txt('X = where you aim',X(0),Z(28)+40,'600 26px Lexend',PAINT,'left');
  clock(Math.min(tt,D.shots[4].T),mode,true);
 };
 </script></body></html>

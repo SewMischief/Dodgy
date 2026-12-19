@@ -1,0 +1,67 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>@font-face{font-family:Lexend;font-weight:100 900;font-display:block;src:url(../lexend.woff2) format('woff2')}</style>
+<style>html,body{margin:0;background:#0C1A14}canvas{display:block}</style></head><body><canvas id="c"></canvas>
+<script src="lib.js"></script><script>
+// 1 mph AND 10 mph wind from any direction, in 3D (Goldy, Dec 17: 10 mph cones in green). The same lobs as the slide before, 3 g at 290 fps, true scale.
+// For each tilt, 24 flights with a 1 mph wind from 24 directions (every 15 deg). The cone is the space those 24 balls fill.
+const GRN='#39FF14';const COL=['#F2B07E','#EE9A5A','#F08638','#FF7A1F','#E2650F','#C9560B','#A9470A'];
+const T1=7.383, HOLD=2.6; window.DUR=+(0.6+T1+HOLD).toFixed(2); boot();
+const C=[130,55,0], R=640, F=1090;
+let cam,fw,rt,up;
+function setCam(t){const ph=(42+10*Math.sin(2*Math.PI*t/window.DUR))*Math.PI/180, th=24*Math.PI/180;
+ cam=[C[0]-R*Math.sin(ph)*Math.cos(th),C[1]+R*Math.sin(th),C[2]-R*Math.cos(ph)*Math.cos(th)];
+ const f=[C[0]-cam[0],C[1]-cam[1],C[2]-cam[2]],n=Math.hypot(...f);fw=f.map(v=>v/n);
+ const U=[0,1,0];let r=[U[1]*fw[2]-U[2]*fw[1],U[2]*fw[0]-U[0]*fw[2],U[0]*fw[1]-U[1]*fw[0]];const m=Math.hypot(...r);rt=r.map(v=>v/m);
+ up=[fw[1]*rt[2]-fw[2]*rt[1],fw[2]*rt[0]-fw[0]*rt[2],fw[0]*rt[1]-fw[1]*rt[0]]}
+function P(x,y,z){const d=[x-cam[0],y-cam[1],z-cam[2]];const zc=d[0]*fw[0]+d[1]*fw[1]+d[2]*fw[2];return[W/2+F*(d[0]*rt[0]+d[1]*rt[1]+d[2]*rt[2])/zc-170,H/2-15-F*(d[0]*up[0]+d[1]*up[1]+d[2]*up[2])/zc]}
+const pp=q=>P(q[1],q[2],q[3]);
+function rayAt(r,k){return r[Math.min(k,r.length-1)]}
+window.render=t=>{
+ g.setTransform(1,0,0,1,0,0);g.fillStyle=INK;g.fillRect(0,0,W,H);if(!D)return;setCam(t);
+ const tt=Math.max(0,t-0.6), endA=Math.min(1,Math.max(0,(window.DUR-t)/0.3));
+ // ground grid, 10 ft squares
+ g.strokeStyle='rgba(183,200,190,.10)';g.lineWidth=1.2;
+ for(let x=-90;x<=350;x+=10){const a=P(x,0,-90),b=P(x,0,90);g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke()}
+ for(let z=-90;z<=90;z+=10){const a=P(-90,0,z),b=P(350,0,z);g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke()}
+ [0,100,200,300].forEach(x=>{const q=P(x,0,-96);txt(x+' ft',q[0],q[1]+26,'600 24px Lexend',MIST)});
+ // regulation NXL field, 150 x 120 ft, true scale: shooter at the middle of our back line, the 50 dashed
+ {const fc='rgba(242,238,230,.85)';const F4=[[0,-60],[150,-60],[150,60],[0,60]];g.strokeStyle=fc;g.lineWidth=3;g.setLineDash([]);g.beginPath();F4.forEach((q,j)=>{const p=P(q[0],0,q[1]);j?g.lineTo(...p):g.moveTo(...p)});g.closePath();g.stroke();
+  line([P(75,0,-60),P(75,0,60)],'rgba(242,238,230,.6)',2,[10,8]);const lb=P(150,0,-60);txt('Regulation field, 150 × 120 ft',lb[0]+30,lb[1]+112,'600 22px Lexend',PAPER,'left')}
+ // shooter post at 5 ft
+ line([P(0,0,0),P(0,5,0)],PAPER,4);
+ const th=2*Math.PI*((t/2.4)%1), jf=th/(2*Math.PI)*24, j0=Math.floor(jf)%24, j1=(j0+1)%24, fr=jf-Math.floor(jf);
+ D.tilts.forEach((s,i)=>{const col=COL[i],n=s.center.length;const kNow=Math.min(n-1,Math.floor(tt/0.05));
+  // 10 mph cone, green
+  {const R10=s.rays10;g.globalAlpha=.55*endA;
+   if(tt>=s.center[n-1][0]){const pts=R10.map(r=>pp(r[r.length-1]));g.globalAlpha=.16*endA;g.fillStyle=GRN;g.beginPath();pts.forEach((p,j)=>j?g.lineTo(...p):g.moveTo(...p));g.closePath();g.fill();g.globalAlpha=.8*endA;g.strokeStyle=GRN;g.lineWidth=2;g.stroke()}
+   g.globalAlpha=.5*endA;
+   for(let k=10;k<=kNow;k+=10){g.beginPath();R10.forEach((r,j)=>{const p=pp(rayAt(r,k));j?g.lineTo(...p):g.moveTo(...p)});g.closePath();g.strokeStyle=GRN;g.lineWidth=1.3;g.stroke()}
+   for(let j=0;j<24;j+=3){const r=R10[j];line(r.slice(0,Math.min(r.length,kNow+1)).map(pp),GRN,1)}
+   g.globalAlpha=1}
+  // landing footprint
+  if(tt>=s.center[n-1][0]){const pts=s.rays.map(r=>pp(r[r.length-1]));g.globalAlpha=.28*endA;g.fillStyle=col;g.beginPath();pts.forEach((p,j)=>j?g.lineTo(...p):g.moveTo(...p));g.closePath();g.fill();g.globalAlpha=endA;g.strokeStyle=col;g.lineWidth=2.5;g.stroke();g.globalAlpha=1}
+  // cone: rings every 0.5 s, and lines along every 3rd flight
+  g.globalAlpha=.75*endA;
+  for(let k=10;k<=kNow;k+=10){g.beginPath();s.rays.forEach((r,j)=>{const p=pp(rayAt(r,k));j?g.lineTo(...p):g.moveTo(...p)});g.closePath();g.strokeStyle=col;g.lineWidth=1.6;g.stroke()}
+  for(let j=0;j<24;j+=3){const r=s.rays[j];const seg=r.slice(0,Math.min(r.length,kNow+1)).map(pp);line(seg,col,1)}
+  g.globalAlpha=endA;
+  // centre path (no wind)
+  line(s.center.slice(0,kNow+1).map(pp),col,3);
+  // the flight for the wind direction shown on the dial, highlighted
+  const ra=s.rays[j0],rb=s.rays[j1];const k=Math.min(kNow,Math.min(ra.length,rb.length)-1);const qa=rayAt(ra,kNow),qb=rayAt(rb,kNow);
+  const q=[0,qa[1]+fr*(qb[1]-qa[1]),qa[2]+fr*(qb[2]-qa[2]),qa[3]+fr*(qb[3]-qa[3])];const bp=pp(q);dot(bp[0],bp[1],7,PAPER,INK,2,endA);
+  g.globalAlpha=1;
+ });
+ // wind dial (direction the wind blows toward, seen from above, downrange = up)
+ const cx=120,cy=150,rr=62;g.strokeStyle='rgba(108,195,240,.5)';g.lineWidth=2;g.beginPath();g.arc(cx,cy,rr,0,7);g.stroke();
+ txt('Downrange',cx,cy-rr-14,'600 20px Lexend',MIST);const ax=Math.sin(th)*rr*0.85,ay=-Math.cos(th)*rr*0.85;
+ line([[cx-ax,cy-ay],[cx+ax,cy+ay]],COOL,5);const an=Math.atan2(ay,ax);g.fillStyle=COOL;g.beginPath();g.moveTo(cx+ax+Math.cos(an)*14,cy+ay+Math.sin(an)*14);g.lineTo(cx+ax+Math.cos(an+2.4)*16,cy+ay+Math.sin(an+2.4)*16);g.lineTo(cx+ax+Math.cos(an-2.4)*16,cy+ay+Math.sin(an-2.4)*16);g.fill();
+ txt('1 mph wind',cx,cy+rr+36,'600 26px Lexend',PAINT);txt('10 mph wind',cx,cy+rr+66,'600 26px Lexend',GRN);txt('from every direction',cx,cy+rr+94,'400 22px Lexend',MIST);
+ // legend: landing spread
+ const lx=W-560;txt('Where it lands, wind from any side',lx,48,'600 24px Lexend',PAPER,'left');txt('1 mph',lx+114,74,'600 20px Lexend',PAINT,'left');txt('10 mph',lx+344,74,'600 20px Lexend',GRN,'left');
+ D.tilts.slice().reverse().forEach((s,r)=>{const i=6-r,y=110+r*40,up=tt>=s.center[s.center.length-1][0];dot(lx+8,y-8,8,COL[i]);
+  txt((s.a==89.3?'89.3°':s.a+'°'),lx+28,y,'600 26px Lexend',PAPER,'left');
+  txt(up?Math.round(s.dx)+' × '+Math.round(s.dz)+' ft':'…',lx+114,y,'600 24px Lexend',up?MIST:'rgba(183,200,190,.4)','left');txt(up?Math.round(s.dx10)+' × '+Math.round(s.dz10)+' ft':'…',lx+344,y,'600 24px Lexend',up?GRN:'rgba(57,255,20,.35)','left')});
+ txt(Math.min(tt,T1).toFixed(1)+' s',W-20,H-60,'600 48px Lexend',PAPER,'right');txt('Real time',W-20,H-28,'600 22px Lexend',PAINT,'right');
+};
+</script></body></html>

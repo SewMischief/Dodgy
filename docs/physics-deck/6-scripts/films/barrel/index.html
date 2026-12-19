@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset="utf-8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@600&family=Inter:wght@400;600&display=block">
+<style>@font-face{font-family:Lexend;font-weight:100 900;font-display:block;src:url(../lexend.woff2) format('woff2')}</style>
 <style>html,body{margin:0;background:#0C1A14}canvas{display:block}</style></head><body><canvas id="c"></canvas>
 <script src="lib.js"></script><script>
 // Ball accelerating down a 14 in barrel (Goldy, Dec 16: new animation, timing that makes sense).
@@ -16,24 +16,24 @@ window.render=t=>{
  else if(t<S2){ms=(t-S1)*1000/SLOW;mode=SLOW+'× slower'}else{ms=T;mode=SLOW+'× slower';after=(t-S2)*1000/SLOW*1}
  const fade=t<S1&&t>S1-0.25?(S1-t)/0.25:1, endA=Math.min(1,(window.DUR-t)/0.3);
  // inch ruler
- for(let i=0;i<=14;i++){line([[BX+i*PXI,BY-62],[BX+i*PXI,BY-(i%2?54:48)]],MIST,2);if(i%2==0)txt(i+(i==14?' in':''),BX+i*PXI,BY-70,'400 22px Inter',MIST)}
+ for(let i=0;i<=14;i++){line([[BX+i*PXI,BY-62],[BX+i*PXI,BY-(i%2?54:48)]],MIST,2);if(i%2==0)txt(i+(i==14?' in':''),BX+i*PXI,BY-70,'400 22px Lexend',MIST)}
  // valve + barrel
- g.fillStyle='#2A3F34';g.beginPath();g.roundRect(BX-110,BY-46,110,92,10);g.fill();txt('valve',BX-55,BY+78,'400 22px Inter',MIST);
+ g.fillStyle='#2A3F34';g.beginPath();g.roundRect(BX-110,BY-46,110,92,10);g.fill();txt('valve',BX-55,BY+78,'400 22px Lexend',MIST);
  g.fillStyle='#132A20';g.fillRect(BX,BY-46,L*PXI,92);g.strokeStyle=MIST;g.lineWidth=3;g.strokeRect(BX,BY-46,L*PXI,92);
  // air behind the ball
  const x=xin(ms);let bx=BX+BR+x*PXI*((L*PXI-2*BR)/(L*PXI));
  if(after>0)bx+=after/1000*V*12*PXI*(t<S1?0.02:1);       // after the tip it keeps going at 290 fps
  const airW=Math.min(bx-BX,L*PXI);const gr=g.createLinearGradient(BX,0,BX+L*PXI,0);gr.addColorStop(0,'rgba(108,195,240,.12)');gr.addColorStop(1,'rgba(108,195,240,.5)');g.fillStyle=gr;g.fillRect(BX,BY-39,airW,78);
  // a dot for every millisecond passed
- for(let k=0;k<=8;k++){if(k>ms+1e-6)break;const xx=BX+BR+xin(k)*PXI*((L*PXI-2*BR)/(L*PXI));dot(xx,BY+108,7,k==0?PAPER:PAINT,null,0,fade);if(k!=1)txt(k+'',xx,BY+148,'400 20px Inter',MIST,'center',fade)}
- txt('ms',BX-30,BY+148,'400 20px Inter',MIST,'right');
+ for(let k=0;k<=8;k++){if(k>ms+1e-6)break;const xx=BX+BR+xin(k)*PXI*((L*PXI-2*BR)/(L*PXI));dot(xx,BY+108,7,k==0?PAPER:PAINT,null,0,fade);if(k!=1)txt(k+'',xx,BY+148,'400 20px Lexend',MIST,'center',fade)}
+ txt('ms',BX-30,BY+148,'400 20px Lexend',MIST,'right');
  // ball
  const ba=(t>P0+REAL&&t<S1)?0:(t>=S2?Math.max(0,1-(t-S2)/OUT):1);g.save();g.globalAlpha=ba;const bg=g.createRadialGradient(bx-BR*0.3,BY-BR*0.35,2,bx,BY,BR);bg.addColorStop(0,'#FFC9A0');bg.addColorStop(.55,PAINT);bg.addColorStop(1,'#A8430A');g.fillStyle=bg;g.beginPath();g.arc(bx,BY,BR,0,7);g.fill();g.restore();g.globalAlpha=1;
  // readouts
- const rx=W-24;txt(Math.min(ms,T).toFixed(1)+' ms',rx,BY-20,'600 64px Oswald',PAPER,'right');
- txt(Math.round(vfps(ms))+' fps',rx,BY+54,'600 64px Oswald',PAINT,'right');txt(Math.min(x,L).toFixed(1)+' in down the barrel',rx,BY+92,'400 22px Inter',MIST,'right');
- txt(mode,BX-110,BY-100+0,'600 26px Inter',mode=='Real time'?PAINT:COOL,'left');
- if(mode=='Real time'&&t>P0+REAL)txt('Already gone: the whole trip takes 8 ms. A blink takes about 100 to 400 ms.',BX+190,BY-100,'400 24px Inter',PAPER,'left',fade);
- if(mode!='Real time')txt('Each millisecond takes a quarter second',BX+190,BY-100,'400 24px Inter',MIST,'left');
+ const rx=W-24;txt(Math.min(ms,T).toFixed(1)+' ms',rx,BY-20,'600 54px Lexend',PAPER,'right');
+ txt(Math.round(vfps(ms))+' fps',rx,BY+54,'600 54px Lexend',PAINT,'right');txt(Math.min(x,L).toFixed(1)+' in down the barrel',rx,BY+92,'400 22px Lexend',MIST,'right');
+ txt(mode,BX-110,BY-100+0,'600 26px Lexend',mode=='Real time'?PAINT:COOL,'left');
+ if(mode=='Real time'&&t>P0+REAL)txt('Already gone: the whole trip takes 8 ms. A blink takes about 100 to 400 ms.',BX+190,BY-100,'400 24px Lexend',PAPER,'left',fade);
+ if(mode!='Real time')txt('Each millisecond takes a quarter second',BX+190,BY-100,'400 24px Lexend',MIST,'left');
 };
 </script></body></html>
