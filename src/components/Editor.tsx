@@ -18,8 +18,10 @@ import SunPanel, { sunOf } from './SunPanel';
 import WeatherPanel from './WeatherPanel';
 import DimSwitch from './DimSwitch';
 import { GuideLauncher } from './Guide';
-import WalkColumn, { WALK_ICON, WalkSections, laneItems, shotItem, type WalkSection } from './WalkColumn';
+import WalkColumn, { WALK_ICON, WalkSections, laneItems, nameFlipItem, nameSideItem, shotItem, type WalkSection } from './WalkColumn';
 import ShotPanel from './ShotPanel';
+import NameControls, { NameSideChips } from './NameControls';
+import type { Named } from '../lib/nameLabels';
 import FloatCard from './FloatCard';
 import BunkerCard from './BunkerCard';
 import { drawSlide } from '../slides/draw';
@@ -118,7 +120,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [past, setPast] = useState<Snapshot[]>([]);
   const [future, setFuture] = useState<Snapshot[]>([]);
   const [toast, setToast] = useState<string | null>(null);
-  const [prompt, setPrompt] = useState<null | { kind: 'rename' } | { kind: 'zoneName'; points: number[] } | { kind: 'renameZone'; id: string } | { kind: 'markName'; id: string }>(null);
+  const [prompt, setPrompt] = useState<null | { kind: 'rename' } | { kind: 'zoneName'; points: number[] } | { kind: 'markName'; id: string }>(null);
   // Fields' one menu (Menu-D) gathers the open view's options here.
   const [fieldMenu] = useState(makeFieldMenuStore);
   const [menu, setMenu] = useState<null | 'more' | 'share' | 'layers' | 'event' | 'export' | 'note' | 'notes' | 'nxl' | 'saved'>(null);
@@ -398,6 +400,12 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     setMenu(null);
   };
 
+  /** Typing a name saves as you go; a nudge or turn is one undo step. */
+  const nameEdit = (list: 'bunkers' | 'zones', id: string, patch: Partial<Named>) => {
+    const apply = (l: Layout): Layout => ({ ...l, [list]: (l[list] as Array<Named & { id: string }>).map((x) => (x.id === id ? { ...x, ...patch } : x)), updatedAt: Date.now() });
+    if ('nameAt' in patch) commit(apply);
+    else put(apply(layout));
+  };
   // Zones are Plan layers too.
   const startZone = () => {
     if (!shows(settings, 'zones')) onSettings({ show: { ...settings.show, zones: true } });
@@ -696,6 +704,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                   const on = shows(settings, k);
                   return { key: k, label, icon, color: k === 'zones' ? '#5cb8ff' : undefined, on, onClick: () => onSettings({ show: { ...settings.show, [k]: !on } }) };
                 }),
+                ...(shows(settings, 'names') || shows(settings, 'zones') ? [nameSideItem(settings, onSettings), nameFlipItem(settings, onSettings)] : []),
                 ...laneItems(settings, onSettings, layerShown(settings, 'lane')),
                 shotItem(settings, shotOpen, () => setShotOpen(!shotOpen)),
               ],
@@ -917,28 +926,25 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             <div className="inspector">
               <div className="row gap-s wrap">
                 <BunkerIcon t={selType} o={selBunker.orientation} size={36} byType={settings.colorByType} />
-                <input
-                  className="text-input slim"
-                  placeholder={`Name it (e.g. Viper) · ${selType.name}`}
-                  key={selBunker.id}
-                  value={selBunker.name ?? ''}
-                  autoFocus
-                  onChange={(e) => {
-                    const name = e.target.value;
-                    put({ ...layout, bunkers: layout.bunkers.map((b) => (b.id === selBunker.id ? { ...b, name } : b)), updatedAt: Date.now() });
-                  }}
-                />
-                {settings.mirror && selBunker.twinId && <span className="muted small">Its mirror twin keeps its own name.</span>}
+                <strong>{displayName(selBunker, selType)}</strong>
+                {settings.mirror && selBunker.twinId && <span className="muted small">Its mirror twin keeps its own names.</span>}
               </div>
-              <p className="muted small">{displayName(selBunker, selType)} · bunker names are a layer: turn them on or off in Layers.</p>
+              <NameControls
+                key={selBunker.id}
+                item={selBunker}
+                autoFocus
+                hint={`Name it (e.g. Viper) · ${selType.name}`}
+                onChange={(patch) => nameEdit('bunkers', selBunker.id, patch)}
+              />
+              <NameSideChips side={settings.nameSide} onSide={(nameSide) => onSettings({ nameSide })} flip={settings.nameFlip} onFlip={(nameFlip) => onSettings({ nameFlip })} />
+              <p className="muted small">Side 1 is the name from the left end, side 2 from the right. Names are a layer: turn them on or off in Layers.</p>
             </div>
           )}
 
           {inWalk && !review && selZone && (
             <div className="inspector">
               <div className="row gap-s wrap">
-                <strong className="zone-name">{selZone.name}</strong>
-                <button className="btn" onClick={() => setPrompt({ kind: 'renameZone', id: selZone.id })}>Rename</button>
+                <strong className="zone-name">Zone</strong>
                 {ZONE_COLORS.map((c) => (
                   <button
                     key={c}
@@ -959,6 +965,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                   Delete zone
                 </button>
               </div>
+              <NameControls key={selZone.id} item={selZone} onChange={(patch) => nameEdit('zones', selZone.id, patch)} />
               <p className="muted small">Drag the zone to move it, or drag the white dots to stretch it. Moves and shots logged inside it get its name.</p>
             </div>
           )}
@@ -1074,18 +1081,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           onClose={() => setPrompt(null)}
         />
       )}
-      {prompt?.kind === 'renameZone' && (
-        <TextPrompt
-          title="Rename zone"
-          initial={layout.zones.find((z) => z.id === prompt.id)?.name}
-          okLabel="Rename"
-          onOk={(v) => {
-            commit((l) => ({ ...l, zones: l.zones.map((z) => (z.id === prompt.id ? { ...z, name: v.trim() || z.name } : z)) }));
-            setPrompt(null);
-          }}
-          onClose={() => setPrompt(null)}
-        />
-      )}
 
       {prompt?.kind === 'markName' && (
         <TextPrompt
@@ -1145,6 +1140,12 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               );
             })}
           </div>
+          {(shows(settings, 'names') || shows(settings, 'zones')) && (
+            <>
+              <p className="muted small">Which names show:</p>
+              <NameSideChips side={settings.nameSide} onSide={(nameSide) => onSettings({ nameSide })} flip={settings.nameFlip} onFlip={(nameFlip) => onSettings({ nameFlip })} />
+            </>
+          )}
           <p className="muted small">Tip: you can also mark these while walking the field in 3D.</p>
         </Sheet>
       )}
