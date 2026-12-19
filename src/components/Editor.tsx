@@ -18,7 +18,7 @@ import SunPanel, { sunOf } from './SunPanel';
 import WeatherPanel from './WeatherPanel';
 import DimSwitch from './DimSwitch';
 import { GuideLauncher } from './Guide';
-import WalkColumn, { WALK_ICON, WalkSections, laneItems, nameSideItem, shotItem, type WalkSection } from './WalkColumn';
+import WalkColumn, { WALK_ICON, WalkSections, laneItems, nameFlipItem, nameSideItem, shotItem, type WalkSection } from './WalkColumn';
 import ShotPanel from './ShotPanel';
 import NameControls, { NameSideChips } from './NameControls';
 import type { Named } from '../lib/nameLabels';
@@ -704,7 +704,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                   const on = shows(settings, k);
                   return { key: k, label, icon, color: k === 'zones' ? '#5cb8ff' : undefined, on, onClick: () => onSettings({ show: { ...settings.show, [k]: !on } }) };
                 }),
-                ...(shows(settings, 'names') || shows(settings, 'zones') ? [nameSideItem(settings, onSettings)] : []),
+                ...(shows(settings, 'names') || shows(settings, 'zones') ? [nameSideItem(settings, onSettings), nameFlipItem(settings, onSettings)] : []),
                 ...laneItems(settings, onSettings, layerShown(settings, 'lane')),
                 shotItem(settings, shotOpen, () => setShotOpen(!shotOpen)),
               ],
@@ -936,7 +936,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                 hint={`Name it (e.g. Viper) · ${selType.name}`}
                 onChange={(patch) => nameEdit('bunkers', selBunker.id, patch)}
               />
-              <NameSideChips side={settings.nameSide} onSide={(nameSide) => onSettings({ nameSide })} />
+              <NameSideChips side={settings.nameSide} onSide={(nameSide) => onSettings({ nameSide })} flip={settings.nameFlip} onFlip={(nameFlip) => onSettings({ nameFlip })} />
               <p className="muted small">Side 1 is the name from the left end, side 2 from the right. Names are a layer: turn them on or off in Layers.</p>
             </div>
           )}
@@ -1143,7 +1143,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           {(shows(settings, 'names') || shows(settings, 'zones')) && (
             <>
               <p className="muted small">Which names show:</p>
-              <NameSideChips side={settings.nameSide} onSide={(nameSide) => onSettings({ nameSide })} />
+              <NameSideChips side={settings.nameSide} onSide={(nameSide) => onSettings({ nameSide })} flip={settings.nameFlip} onFlip={(nameFlip) => onSettings({ nameFlip })} />
             </>
           )}
           <p className="muted small">Tip: you can also mark these while walking the field in 3D.</p>

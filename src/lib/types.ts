@@ -233,6 +233,8 @@ export interface Settings {
   show?: { zones?: boolean; names?: boolean };
   /** Which end's bunker and zone names show (Goldy's pick Name-B2): Side 1, Side 2, or All (unset). */
   nameSide?: NameSide;
+  /** Flip: each end's name turned to read upright from that end (Goldy, Dec 18). */
+  nameFlip?: boolean;
   /** Shooting lanes: red/white/red cones instead of a simple line, and the break/bounce heat map. Unset = off. */
   lanes?: { cones?: boolean; heat?: boolean; bounce?: number };
   /**

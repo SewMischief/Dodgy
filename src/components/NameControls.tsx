@@ -1,7 +1,7 @@
 import { nudge, sideLabel, type NameAt, type NameSide, type Named } from '../lib/nameLabels';
 
 /** Side 1, Side 2, or All: which end's names show (Goldy's pick Name-B2). */
-export function NameSideChips({ side, onSide }: { side: NameSide | undefined; onSide: (s: NameSide) => void }) {
+export function NameSideChips({ side, onSide, flip, onFlip }: { side: NameSide | undefined; onSide: (s: NameSide) => void; flip?: boolean; onFlip: (on: boolean) => void }) {
   return (
     <div className="seg-row name-sides" role="tablist" aria-label="Which names show">
       {([1, 2, 'all'] as const).map((s) => (
@@ -9,6 +9,9 @@ export function NameSideChips({ side, onSide }: { side: NameSide | undefined; on
           {sideLabel(s)}
         </button>
       ))}
+      <button className={'btn seg' + (flip ? ' on' : '')} aria-pressed={!!flip} title="Each end's name reads upright from that end" onClick={() => onFlip(!flip)}>
+        ⇄ Flip
+      </button>
     </div>
   );
 }

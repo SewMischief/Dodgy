@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanNameAt, labelText, nameFor, nextSide, nudge, sideFacing } from './nameLabels.ts';
+import { cleanNameAt, labelParts, labelText, nameFor, nextSide, nudge, sideFacing } from './nameLabels.ts';
 
 test('uses each end its own name, and one name for both when only one is set', () => {
   assert.equal(nameFor({ name: 'Viper', name2: 'Dallas' }, 1), 'Viper');
@@ -35,4 +35,14 @@ test('a shared file keeps a sane label nudge and turn, and drops a bad one', () 
   assert.equal(cleanNameAt({ dx: 999, dy: 0, rot: 0 }), undefined);
   assert.equal(cleanNameAt({ dx: '1', dy: 0, rot: 0 }), undefined);
   assert.equal(cleanNameAt(null), undefined);
+});
+
+test('Flip turns each end\'s name to read upright from its own end', () => {
+  assert.deepEqual(labelParts({ name: 'Viper', name2: 'Dallas' }, 'all', false), [{ text: 'Viper\nDallas', rot: 0, dx: 0 }]);
+  assert.deepEqual(labelParts({ name: 'Viper', name2: 'Dallas' }, 'all', true), [
+    { text: 'Viper', rot: 90, dx: -1.6 },
+    { text: 'Dallas', rot: -90, dx: 1.6 },
+  ]);
+  assert.deepEqual(labelParts({ name: 'Home' }, 2, true), [{ text: 'Home', rot: -90, dx: 0 }]);
+  assert.deepEqual(labelParts({}, 'all', true), []);
 });

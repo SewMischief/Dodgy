@@ -170,6 +170,11 @@ export function nameSideItem(settings: Settings, onSettings: (p: Partial<Setting
   return { key: 'name-side', label: s === 1 || s === 2 ? sideLabel(s) : 'All sides', icon: WALK_ICON.names, on: s === 1 || s === 2, onClick: () => onSettings({ nameSide: nextSide(s) }) };
 }
 
+/** Flip: each end's name reads upright from that end (2D). */
+export function nameFlipItem(settings: Settings, onSettings: (p: Partial<Settings>) => void): WalkItem {
+  return { key: 'name-flip', label: 'Flip names', icon: WALK_ICON.names, on: !!settings.nameFlip, onClick: () => onSettings({ nameFlip: !settings.nameFlip }) };
+}
+
 /** The Shot tile: opens the shooter height and paint controls (ShotPanel). Lit while open or set off the standard. */
 export function shotItem(settings: Settings, open: boolean, toggle: () => void): WalkItem {
   const set = settings.shot?.height !== undefined || (settings.shot?.paint ?? STD_PAINT) !== STD_PAINT;

@@ -37,6 +37,31 @@ export function labelText(n: Named, side: NameSide | undefined): string {
   return a === b ? a : `${a}\n${b}`;
 }
 
+/** One piece of a drawn label: its text, turn (degrees), and sideways shift along the field (feet). */
+export interface LabelPart {
+  text: string;
+  rot: number;
+  dx: number;
+}
+
+/** Gap between the two ends' names when Flip shows both (feet from the middle). */
+export const FLIP_GAP = 1.6;
+
+/**
+ * What a 2D label draws. Flip (Goldy, Dec 18: "so they can be read correctly from each end of the same page") turns
+ * each end's name to read upright from that end: side 1 (left end) turned 90°, side 2 turned -90°, side by side.
+ */
+export function labelParts(n: Named, side: NameSide | undefined, flip: boolean | undefined): LabelPart[] {
+  if (!flip) {
+    const text = labelText(n, side);
+    return text ? [{ text, rot: 0, dx: 0 }] : [];
+  }
+  const ends: Array<1 | 2> = side === 1 || side === 2 ? [side] : [1, 2];
+  return ends
+    .map((e) => ({ text: nameFor(n, e), rot: e === 1 ? 90 : -90, dx: ends.length > 1 ? (e === 1 ? -FLIP_GAP : FLIP_GAP) : 0 }))
+    .filter((p) => p.text);
+}
+
 /** The face of a bunker that looks toward an end: x of its outward direction (field feet), < 0 = toward side 1. */
 export const sideFacing = (dirX: number): 1 | 2 => (dirX < 0 ? 1 : 2);
 
