@@ -729,7 +729,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                 <WeatherPanel
                   layout={layout}
                   readOnly={review}
-                  simple={SOLO}
                   settings={settings}
                   onSettings={onSettings}
                   shadows={!!settings.sunShadows2d}
@@ -744,8 +743,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                 // the sun by hand and shadows, no forecast (Goldy, Dec 17), so there it stays called Sun.
                 {
                   key: 'weather',
-                  label: SOLO ? 'Sun' : 'Weather',
-                  icon: SOLO ? WALK_ICON.sun : WALK_ICON.weather,
+                  label: 'Weather',
+                  icon: WALK_ICON.weather,
                   on: wxOpen || !!layout.site?.on || !!settings.sunShadows2d,
                   onClick: () => setWxOpen(!wxOpen),
                 },

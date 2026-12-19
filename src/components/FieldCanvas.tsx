@@ -5,6 +5,7 @@ import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayou
 import { familyIndex, look, tint } from '../lib/look';
 import Konva from 'konva';
 import { Arrow, Circle, Ellipse, Group, Image as KImage, Layer, Line, Rect, Shape, Stage, Text } from 'react-konva';
+import { SOLO } from '../lib/solo';
 import { CONE_EDGE, CONE_MID, SLOW_NOTE, WIND_COLOR, heatMap, laneLook, shooters, slowText } from '../lib/laneLook';
 import { laneAz, windLane, windNote, type MatchWind } from '../weather/windLane';
 import { laneFlight, slowAt } from '../physics/lanes';
@@ -72,7 +73,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
   const holdBunker = useCallback((id: string) => propsRef.current.onHoldBunker?.(id), []);
   const moveMark = useCallback((id: string, pts: number[], final: boolean) => propsRef.current.onMarkMove?.(id, pts, final), []);
   const { layout, library, settings, selected, mode } = props;
-  const lanes0 = laneLook(settings, layout.site);
+  const lanes0 = laneLook(settings, layout.site, !SOLO);
   // Same wind, same object, so the marks (memo) don't all redraw on every render.
   const windKey = lanes0.wind ? JSON.stringify(lanes0.wind) : '';
   const wind = useMemo(() => lanes0.wind, [windKey]); // eslint-disable-line react-hooks/exhaustive-deps

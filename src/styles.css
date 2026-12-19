@@ -1516,7 +1516,9 @@ html.phone .fchip.fchip .btn { padding: 0 10px; }
 /* Fields' one menu (Goldy's pick Menu-D, Dec 17): a round button opens a sheet from the bottom, in thumb reach. */
 .fm-btn { position: fixed; z-index: 85; top: calc(var(--safe-top) + 10px); left: 10px; width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 4px 14px #0002; color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .16s cubic-bezier(.23, 1, .32, 1); }
 .fm-btn:active { transform: scale(.94); }
-.fm-btn svg, .fm-sheet svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+/* Icon size for the menu's own icons only: the Weather and Sun dials inside it (.fm-extra) keep their own size and
+   colors (they shrank to 22px here). */
+.fm-btn svg, .fm-sheet svg:not(.fm-extra svg) { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .fm-backdrop { position: fixed; inset: 0; z-index: 120; background: #1e1a1447; display: flex; align-items: flex-end; justify-content: center; animation: fm-fade .2s ease-out; }
 .fm-sheet { width: min(560px, 100%); max-height: calc(100dvh - var(--safe-top) - 64px); overflow-y: auto; overscroll-behavior: contain; background: var(--panel); color: var(--text); border-radius: 22px 22px 0 0; padding: 8px 16px calc(16px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 30px #2e261d2e; animation: fm-up .28s cubic-bezier(.32, .72, 0, 1); }
 .fm-handle { width: 38px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 12px; }
