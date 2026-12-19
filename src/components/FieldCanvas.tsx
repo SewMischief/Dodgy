@@ -1,3 +1,4 @@
+import { uiFont } from '../lib/font';
 import { flushSync } from 'react-dom';
 import FitBar from './FitBar';
 import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -1116,7 +1117,7 @@ function CenteredText({ text, x = 0, y = 0, size, color, bold, shadow, outline }
       text={text}
       fontSize={size}
       fontStyle={bold ? 'bold' : 'normal'}
-      fontFamily="-apple-system, system-ui, Helvetica, Arial, sans-serif"
+      fontFamily={uiFont()}
       fill={color}
       stroke={outline ? '#000000' : shadow ? '#000000aa' : undefined}
       strokeWidth={outline ? size * 0.16 : shadow ? size * 0.12 : 0}

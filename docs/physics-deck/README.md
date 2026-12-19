@@ -1,4 +1,4 @@
-# Paintball physics deck: review package v5.8
+# Paintball physics deck: review package v5.9
 
 The data, slide text, talking notes, slide pictures, animations, and scripts behind the paintball physics slide deck (75 slides). It is reference material only; nothing here is part of the Dodgy app.
 

@@ -1,3 +1,4 @@
+import { uiFont } from '../lib/font';
 import { forwardRef, memo, useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { look } from '../lib/look';
 import Konva from 'konva';
@@ -151,7 +152,7 @@ export function Label({ text, x = 0, y = 0, size, color, bold, w = 30 }: { text:
       text={text}
       fontSize={size}
       fontStyle={bold ? 'bold' : 'normal'}
-      fontFamily="-apple-system, system-ui, Helvetica, Arial, sans-serif"
+      fontFamily={uiFont()}
       fill={color}
       listening={false}
     />

@@ -4,7 +4,7 @@ import { DEFAULT_SETTINGS } from '../lib/types';
 import { DEFAULT_LIBRARY, setPalette } from '../lib/library';
 import { lookById, setLook } from '../lib/look';
 import { loadLibrary, loadSettings, requestPersistence, saveSettings } from '../lib/store';
-import { ThemeContext } from '../components/PageTools';
+import { ThemeContext, useFontPick } from '../components/PageTools';
 import SandboxScreen from '../sandbox/SandboxScreen';
 
 /** New visitors start in Lodge by day, Dodgy's own default (Goldy's pick J). */
@@ -20,6 +20,7 @@ const FIRST: Partial<Settings> = (() => {
 export default function FieldApp() {
   const [library, setLibrary] = useState<BunkerType[] | null>(null);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const fontPick = useFontPick();
 
   useEffect(() => {
     void (async () => {
@@ -42,6 +43,7 @@ export default function FieldApp() {
       return next;
     });
   const theme = {
+    ...fontPick,
     theme: settings.viewStyle,
     setTheme: (id: ViewStyle) => {
       const l = lookById(id);

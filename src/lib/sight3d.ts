@@ -1,3 +1,4 @@
+import { uiFont } from './font';
 import * as THREE from 'three';
 import { toWorld } from './scene3d';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
@@ -72,7 +73,7 @@ function seenTexture(state: SeenState): THREE.CanvasTexture {
     x.fill();
   }
   x.fillStyle = '#fff';
-  x.font = '800 30px system-ui, -apple-system, sans-serif';
+  x.font = `800 30px ${uiFont()}`;
   x.textAlign = 'center';
   x.textBaseline = 'middle';
   x.fillText(L.text, 166, 42);

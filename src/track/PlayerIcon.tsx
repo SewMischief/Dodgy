@@ -1,3 +1,4 @@
+import { uiFont } from '../lib/font';
 import { Circle, Group, Line, Rect, Text } from 'react-konva';
 import { Label } from './FieldView';
 import { textOn } from './colors';
@@ -6,14 +7,13 @@ import { ARROW, ARROW_40, CHEVRONS, FILL_EDGE, OUTLINE, POINT, R, type IconPlan 
 const INK = '#111';
 /** Soft drop shadow under the outline, as in the approved pictures. */
 const SHADOW = { shadowColor: '#000', shadowBlur: 5, shadowOffsetX: 1.5, shadowOffsetY: 3, shadowOpacity: 0.3 };
-const FONT = '-apple-system, system-ui, Helvetica, Arial, sans-serif';
 
 let measureCtx: CanvasRenderingContext2D | null | undefined;
 /** Width of bold text at a 100px font, so the name pill fits its name. */
 function textWidth(s: string): number {
   if (measureCtx === undefined) measureCtx = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
   if (!measureCtx) return s.length * 60;
-  measureCtx.font = `bold 100px ${FONT}`;
+  measureCtx.font = `bold 100px ${uiFont()}`;
   return measureCtx.measureText(s).width;
 }
 
@@ -56,7 +56,7 @@ export default function PlayerIcon({ r, plan, fill, ink = INK, number, name }: {
       {name && (
         <Group y={r * 1.67} listening={false}>
           <Rect x={-pillW / 2} y={-r * 0.47} width={pillW} height={r * 0.93} cornerRadius={r * 0.47} fill={INK} opacity={0.78} />
-          <Text x={-pillW / 2} y={-fs / 2} width={pillW} align="center" text={name} fontSize={fs} fontStyle="bold" fontFamily={FONT} fill="#fff" />
+          <Text x={-pillW / 2} y={-fs / 2} width={pillW} align="center" text={name} fontSize={fs} fontStyle="bold" fontFamily={uiFont()} fill="#fff" />
         </Group>
       )}
     </>

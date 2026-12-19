@@ -1,3 +1,4 @@
+import { uiFont } from '../lib/font';
 import qrcode from 'qrcode-generator';
 import { BODY, EDGE, HEAD, SLIDE_H, SLIDE_W, containRect, coverCrop, miniRect } from './layout';
 
@@ -17,7 +18,6 @@ export interface SlideInfo {
   spot?: { link: string; words: string; app: string };
 }
 
-const FONT = 'system-ui, -apple-system, sans-serif';
 const DARK = '#10251a';
 
 const loadImage = (src: string) =>
@@ -50,11 +50,11 @@ export async function drawSlide(picture: string, mini: HTMLCanvasElement | null,
   // Title bar.
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#ffffff';
-  ctx.font = `800 50px ${FONT}`;
+  ctx.font = `800 50px ${uiFont()}`;
   ctx.fillText(info.title, 44, info.sub ? HEAD * 0.4 : HEAD * 0.5, SLIDE_W - 300);
   if (info.sub) {
     ctx.fillStyle = '#b9d6c2';
-    ctx.font = `600 26px ${FONT}`;
+    ctx.font = `600 26px ${uiFont()}`;
     ctx.fillText(info.sub, 44, HEAD * 0.8, SLIDE_W - 300);
   }
   const logo = await loadImage(import.meta.env.BASE_URL + 'app-icon.svg');
@@ -81,7 +81,7 @@ export async function drawSlide(picture: string, mini: HTMLCanvasElement | null,
 
   // Layers key.
   if (info.keys.length) {
-    ctx.font = `700 28px ${FONT}`;
+    ctx.font = `700 28px ${uiFont()}`;
     const widths = info.keys.map((k) => ctx.measureText(k.label).width);
     const w = widths.reduce((a, b) => a + b + 76, 12);
     const y = SLIDE_H - EDGE - 32;
@@ -115,9 +115,9 @@ function drawSpotCard(ctx: CanvasRenderingContext2D, spot: NonNullable<SlideInfo
   const cell = Math.max(4, Math.floor(232 / n));
   const qs = cell * n;
   const pad = 30;
-  ctx.font = `700 30px ${FONT}`;
+  ctx.font = `700 30px ${uiFont()}`;
   const lines = [spot.words, `Scan or open in ${spot.app} to walk here`];
-  ctx.font = `600 26px ${FONT}`;
+  ctx.font = `600 26px ${uiFont()}`;
   const tw = Math.max(...lines.map((t) => ctx.measureText(t).width)) + 10;
   const w = pad * 3 + tw + qs;
   const h = qs + pad * 2;
@@ -129,10 +129,10 @@ function drawSpotCard(ctx: CanvasRenderingContext2D, spot: NonNullable<SlideInfo
   ctx.fill();
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#2e261d';
-  ctx.font = `700 30px ${FONT}`;
+  ctx.font = `700 30px ${uiFont()}`;
   ctx.fillText(lines[0], x + pad, y + h / 2 - 22);
   ctx.fillStyle = '#6d6151';
-  ctx.font = `600 26px ${FONT}`;
+  ctx.font = `600 26px ${uiFont()}`;
   ctx.fillText(lines[1], x + pad, y + h / 2 + 22);
   const qx = x + w - pad - qs;
   const qy = y + pad;
