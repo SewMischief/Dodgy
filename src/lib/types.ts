@@ -1,3 +1,5 @@
+import type { NameAt, NameSide } from './nameLabels';
+
 // Field coordinates are in feet. x runs along the 150 ft length (0 = left back line),
 // y runs along the 120 ft width (0 = top sideline as drawn on screen).
 export const FIELD_LENGTH = 150;
@@ -54,6 +56,10 @@ export interface PlacedBunker {
   rot: number;
   orientation: Orientation;
   name?: string;
+  /** The name seen from the other end (side 2); unset = the same name from both ends (src/lib/nameLabels.ts). */
+  name2?: string;
+  /** Its name label nudged and turned (Goldy). */
+  nameAt?: NameAt;
   /** Flipped over (mirror image). Mirrored twins are flipped. */
   flip?: boolean;
   /** This bunker's own air level (-1 soft to 1 full). Unset = follows the layout's level. */
@@ -69,6 +75,10 @@ export interface PlacedBunker {
 export interface Zone {
   id: string;
   name: string;
+  /** The name seen from the other end (side 2); unset = the same name from both ends. */
+  name2?: string;
+  /** Its name label nudged and turned. */
+  nameAt?: NameAt;
   points: number[]; // flat [x1, y1, x2, y2, ...] in feet
   color: string;
 }
@@ -221,6 +231,10 @@ export interface Settings {
   keepPhotoAfterSave?: boolean;
   /** What the field walks show besides the mark layers. Unset = shown. */
   show?: { zones?: boolean; names?: boolean };
+  /** Which end's bunker and zone names show (Goldy's pick Name-B2): Side 1, Side 2, or All (unset). */
+  nameSide?: NameSide;
+  /** Flip: each end's name turned to read upright from that end (Goldy, Dec 18). */
+  nameFlip?: boolean;
   /** Shooting lanes: red/white/red cones instead of a simple line, and the break/bounce heat map. Unset = off. */
   lanes?: { cones?: boolean; heat?: boolean; bounce?: number };
   /**

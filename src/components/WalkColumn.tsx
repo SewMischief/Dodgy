@@ -1,9 +1,11 @@
-import { useState, type ReactNode } from 'react';
+import { nextSide, sideLabel } from '../lib/nameLabels';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { Settings } from '../lib/types';
 import { BOUNCE_FPS, STD_PAINT } from '../physics/lanes';
 import { nextBounce } from '../lib/laneLook';
 import FloatCard from './FloatCard';
 import { useFieldMenuSections } from '../sandbox/FieldMenu';
+import { growOwner } from '../lib/walkGrow';
 
 /**
  * The field walk's options (Clear layout, Goldy Dec 11), in 2D and in 3D,
@@ -121,31 +123,48 @@ export function WalkSections({ sections, className }: { sections: WalkSection[];
           </div>
         ) : sections
           .filter((s) => s.items.length > 0)
-          .map((s) => (
-            <div key={s.title} className="wc-sec">
-              <div className="wc-head">{s.title}</div>
-              <div className="wc-grid">
-                {s.items.map((it) => (
-                  <button
-                    key={it.key}
-                    className={'wc-tile' + (it.on ? ' on' : '')}
-                    onClick={it.onClick}
-                    disabled={it.disabled}
-                    aria-pressed={it.on === undefined ? undefined : it.on}
-                  >
-                    <span className="wc-icon">{it.icon}</span>
-                    <span className="wc-label">{it.label}</span>
-                  </button>
-                ))}
+          .map((s) => {
+            // Goldy's pick Exp-E (Dec 18): the tile that opened the extra grows into a box holding it, so it's
+            // plain which controls belong to which tile, and the card keeps its width.
+            const owner = s.extra ? growOwner(s) : undefined;
+            return (
+              <div key={s.title} className="wc-sec">
+                <div className="wc-head">{s.title}</div>
+                <div className="wc-grid">
+                  {s.items.map((it) =>
+                    it === owner ? (
+                      <div key={it.key} className="wc-grow" role="group" aria-label={it.label} style={it.color ? ({ '--grow': it.color } as CSSProperties) : undefined}>
+                        <div className="wc-grow-head">
+                          <span className="wc-icon">{it.icon}</span>
+                          <b>{it.label}</b>
+                          <button className="wc-grow-x" onClick={it.onClick} aria-label={'Close ' + it.label}>✕</button>
+                        </div>
+                        {s.extra}
+                        <button className="wc-only" onClick={() => setOnly(true)}>Only {s.extraName ?? 'this'} ›</button>
+                      </div>
+                    ) : (
+                      <button
+                        key={it.key}
+                        className={'wc-tile' + (it.on ? ' on' : '')}
+                        onClick={it.onClick}
+                        disabled={it.disabled}
+                        aria-pressed={it.on === undefined ? undefined : it.on}
+                      >
+                        <span className="wc-icon">{it.icon}</span>
+                        <span className="wc-label">{it.label}</span>
+                      </button>
+                    ),
+                  )}
+                </div>
+                {s.extra && !owner && (
+                  <>
+                    <button className="wc-only" onClick={() => setOnly(true)}>Only {s.extraName ?? 'this'} ›</button>
+                    {s.extra}
+                  </>
+                )}
               </div>
-              {s.extra && (
-                <>
-                  <button className="wc-only" onClick={() => setOnly(true)}>Only {s.extraName ?? 'this'} ›</button>
-                  {s.extra}
-                </>
-              )}
-            </div>
-          ))}
+            );
+          })}
       </nav>
   );
 }
@@ -160,6 +179,17 @@ export function laneItems(settings: Settings, onSettings: (p: Partial<Settings>)
     // Paint bounces under 100, 130, or 160 fps (Goldy): each tap steps to the next.
     { key: 'bounce', label: `Bounces <${l.bounce ?? BOUNCE_FPS}`, icon: WALK_ICON.bounceAt, color: '#e0592a', on: (l.bounce ?? BOUNCE_FPS) !== BOUNCE_FPS, onClick: () => onSettings({ lanes: { ...l, bounce: nextBounce(l.bounce ?? BOUNCE_FPS) } }) },
   ];
+}
+
+/** Which end's names show (Goldy's Name-B2): each tap steps All, Side 1, Side 2. */
+export function nameSideItem(settings: Settings, onSettings: (p: Partial<Settings>) => void): WalkItem {
+  const s = settings.nameSide;
+  return { key: 'name-side', label: s === 1 || s === 2 ? sideLabel(s) : 'All sides', icon: WALK_ICON.names, on: s === 1 || s === 2, onClick: () => onSettings({ nameSide: nextSide(s) }) };
+}
+
+/** Flip: each end's name reads upright from that end (2D). */
+export function nameFlipItem(settings: Settings, onSettings: (p: Partial<Settings>) => void): WalkItem {
+  return { key: 'name-flip', label: 'Flip names', icon: WALK_ICON.names, on: !!settings.nameFlip, onClick: () => onSettings({ nameFlip: !settings.nameFlip }) };
 }
 
 /** The Shot tile: opens the shooter height and paint controls (ShotPanel). Lit while open or set off the standard. */
