@@ -9,24 +9,80 @@ import { driftAlong, type Drift } from '../weather/drift';
 import { findPlace, hourly, overMatch, type MatchWeather, type Place } from '../weather/forecast';
 import { ourMatches, MATCH_MIN, type MatchSlot } from '../weather/matches';
 import { addMinutes, venueMoment } from '../weather/time';
+import SunDial from './SunDial';
 
 /**
- * Field weather (list build A3), opened out of the walk's Options card (no new menus, Goldy).
- * Set up once per field: where it is and which way it lies. Then each of our matches is a weather preset
- * (start to an hour later) that turns on with a tap: real sun and shadows, wind, and shot drift at 50, 100, 150 ft.
+ * Weather (list build A3), opened out of the walk's Options card (no new menus, Goldy). It holds the sun and the
+ * shadows too (Goldy, Dec 18: "combine them to Weather, and have the sun be a part of it"): the sun is set by hand,
+ * or from a date and time. Set up once per field: where it is and which way it lies. Then each of our matches is a
+ * weather preset (start to an hour later) that turns on with a tap: real sun and shadows, wind, and shot drift at
+ * 50, 100, 150 ft. The public field program keeps it simple: the sun by hand and shadows only (Goldy, Dec 17).
  */
 export default function WeatherPanel({
   layout,
   onSite,
   settings,
   onSettings,
+  shadows,
+  onShadows,
   readOnly,
+  simple,
+}: {
+  layout: Layout;
+  onSite?: (s: FieldSite) => void;
+  settings: Settings;
+  onSettings: (p: Partial<Settings>) => void;
+  /** Whether shadows are drawn (2D field, or the 3D walk). */
+  shadows: boolean;
+  onShadows: (on: boolean) => void;
+  readOnly?: boolean;
+  simple?: boolean;
+}) {
+  const site = layout.site ?? {};
+  const [byTime, setByTime] = useState(() => !simple && !!site.on);
+  const handSun = (
+    <div className="wx-panel">
+      <div className="wx-line">
+        <button className={'btn toggle' + (shadows ? ' on' : '')} onClick={() => onShadows(!shadows)} aria-pressed={shadows}>
+          <span className="dot" />
+          Shadows
+        </button>
+        {!simple && (
+          <div className="seg-row wx-seg" role="tablist" aria-label="Set the sun">
+            <button className={'btn seg' + (!byTime ? ' on' : '')} role="tab" aria-selected={!byTime} onClick={() => goHand()}>By hand</button>
+            <button className={'btn seg' + (byTime ? ' on' : '')} role="tab" aria-selected={byTime} onClick={() => setByTime(true)}>Date & time</button>
+          </div>
+        )}
+      </div>
+      {!byTime && <SunDial spot={settings.sun} onChange={(sun) => {
+            onSettings({ sun });
+            if (!shadows) onShadows(true);
+          }} />}
+    </div>
+  );
+  // By hand: the match's weather is let go, and its sun stays where it was as a start.
+  const goHand = () => {
+    setByTime(false);
+    if (site.on && onSite) onSite({ ...site, on: undefined, air: undefined });
+  };
+  if (simple || !byTime || !onSite) return handSun;
+  return <TimePanel layout={layout} onSite={onSite} settings={settings} onSettings={onSettings} readOnly={readOnly} top={handSun} />;
+}
+
+function TimePanel({
+  layout,
+  onSite,
+  settings,
+  onSettings,
+  readOnly,
+  top,
 }: {
   layout: Layout;
   onSite: (s: FieldSite) => void;
   settings: Settings;
   onSettings: (p: Partial<Settings>) => void;
   readOnly?: boolean;
+  top: React.ReactNode;
 }) {
   const site = layout.site ?? {};
   const place = site.place;
@@ -53,6 +109,11 @@ export default function WeatherPanel({
   }, [layout.id, layout.eventId, layout.event?.start]);
 
   const set = (p: Partial<FieldSite>) => onSite({ ...site, ...p });
+  // No match picked: back to the theme's sun.
+  const off = () => {
+    set({ on: undefined, air: undefined });
+    onSettings({ sun: undefined });
+  };
   const onStart = site.on ? (slots.find((s) => s.key === site.on)?.start ?? (/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(site.on) ? site.on : null)) : null;
   const mid = onStart ? addMinutes(onStart, MATCH_MIN / 2) : null;
   const sky = place && mid ? sunAt(venueMoment(mid, place.tz), place.lat, place.lon) : null;
@@ -115,7 +176,9 @@ export default function WeatherPanel({
   const editing = !readOnly && (!setUp || changing);
 
   return (
-    <div className="wx-panel">
+    <>
+    {top}
+    <div className="wx-panel wx-time">
       {site.on && (
         <div className="wx-now">
           {!place ? (
@@ -148,7 +211,7 @@ export default function WeatherPanel({
       <div className="wx-matches">
         {slots.length === 0 && <div className="wx-note">No Uprising match times yet (Schedule). Pick a time instead:</div>}
         {slots.map((s) => (
-          <button key={s.key} className={'wx-match' + (site.on === s.key ? ' on' : '')} aria-pressed={site.on === s.key} onClick={() => set(site.on === s.key ? { on: undefined, air: undefined } : { on: s.key })}>
+          <button key={s.key} className={'wx-match' + (site.on === s.key ? ' on' : '')} aria-pressed={site.on === s.key} onClick={() => (site.on === s.key ? off() : set({ on: s.key }))}>
             {s.label}
           </button>
         ))}
@@ -158,7 +221,7 @@ export default function WeatherPanel({
             type="datetime-local"
             className="text-input slim"
             value={site.on && !slots.some((s) => s.key === site.on) ? site.on : ''}
-            onChange={(e) => set(e.target.value ? { on: e.target.value } : { on: undefined, air: undefined })}
+            onChange={(e) => (e.target.value ? set({ on: e.target.value }) : off())}
           />
         </label>
       </div>
@@ -199,6 +262,7 @@ export default function WeatherPanel({
       )}
       {note && <div className="wx-note">{note}</div>}
     </div>
+    </>
   );
 }
 
