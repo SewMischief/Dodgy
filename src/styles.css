@@ -1542,6 +1542,8 @@ html.phone .fchip.fchip .btn { padding: 0 10px; }
 .fm-act:active, .fm-tile:active, .fm-other:active { transform: scale(.97); }
 .fm-sec h3 { font-family: var(--font, inherit); font-size: 13px; font-weight: 600; color: var(--muted); margin: 14px 2px 8px; }
 .fm-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+/* Go to has five: Home, Plan, Scout, Review, and Fields (Goldy, Dec 18), in one row. */
+.dm-goto .fm-grid { grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .fm-tile { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 9px 2px 8px; min-height: 62px; border: 0; border-radius: 14px; background: var(--input-bg, var(--panel)); box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; line-height: 1.15; text-align: center; cursor: pointer; }
 .fm-tile.on { background: var(--lday-on, color-mix(in srgb, var(--accent) 16%, var(--panel))); box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--text); }
 .fm-tile:disabled { opacity: .45; }

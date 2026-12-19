@@ -145,18 +145,19 @@ export function DodgyShared({ onClose }: { onClose: () => void }) {
           {tile('plan', 'Plan')}
           {tile('live', 'Scout')}
           {tile('review', 'Review')}
+          {/* Goldy (Dec 18): "Put fields as a main menu item." */}
+          {tile('sandbox', 'Fields')}
         </div>
       </div>
       <button className="fm-fold" onClick={() => setMore(!more)} aria-expanded={more}>
         <span>
           <b>More</b>
-          <small>Fields, Library, Rules, Profile, Theme, Guide, and Refresh site</small>
+          <small>Library, Rules, Profile, Theme, Guide, and Refresh site</small>
         </span>
         <span className={more ? 'up' : ''}>{DM_ICON.down}</span>
       </button>
       {more && (
         <div className="fm-grid dm-more">
-          {tile('sandbox', 'Fields')}
           {tile('library', 'Library')}
           {tile('rules', 'Rules')}
           {tile('profile', 'Profile')}
@@ -182,7 +183,7 @@ export function DodgyShared({ onClose }: { onClose: () => void }) {
 
 /**
  * Field Day's share of the Dodgy menu's More (Goldy, Dec 18: "I want to switch themes. But can't"): Theme (with the
- * Font pick), Guide, and Refresh site. The rest of More (Fields, Library, Rules, Profile) and Go to are Dodgy's own.
+ * Font pick), Guide, and Refresh site. Go to (with Fields) and the rest of More (Library, Rules, Profile) are Dodgy's own.
  */
 export function FieldDayShared({ onClose }: { onClose: () => void }) {
   const [more, setMore] = useState(false);
