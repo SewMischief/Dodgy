@@ -92,7 +92,7 @@ export default function Home({ onSection, onTile, onRules, settings, onSettings,
               aria-label={l.name + ' theme' + (l.id === cur ? ' (in use)' : '')}
               style={{ background: `linear-gradient(135deg, ${l.body} 0 50%, ${l.cap} 50% 100%)` }}
             >
-              <span className="theme-sq-icon" aria-hidden>{l.id === 'standard' ? '🏟️' : l.icon}</span>
+              <span className="theme-sq-icon" aria-hidden>{l.icon}</span>
               <span className="theme-sq-name">{l.name}</span>
             </button>
           ))}

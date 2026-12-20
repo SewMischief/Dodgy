@@ -2,6 +2,7 @@
 // only when it has to run, so a normal launch loads none of it.
 import { DEFAULT_LIBRARY } from './library';
 import { lookById, toLodgeDay } from './look';
+import { OLD_THEME } from './renames';
 import { hasFlag, withFlags, type StartupStep } from './startup';
 
 /** The starter tournaments that the move to events sorts. */
@@ -49,26 +50,15 @@ export const STARTUP_STEPS: StartupStep[] = [
     once: 'pin-3ft',
     run: ({ library }) => ({ library: library.map((t) => (t.id === 'pin' && t.edited ? { ...DEFAULT_LIBRARY.find((d) => d.id === 'pin')!, name: t.name } : t)) }),
   },
-  // Retired themes, quick to check every launch: Candy and Desert became Blaze, Beach and Chill went back to
-  // Standard (each with that theme's bunker colors), Cozy is Linen and Woodsy is Lodge, and Linen and Lodge
-  // users still on the old bunker colors get the new ones (all Dec 11).
+  // Retired themes, quick to check every launch: a saved old theme (Standard, Linen, Blaze, and older names, retired
+  // Dec 11 and Dec 20) switches to its new one (src/lib/renames.ts) with that theme's bunker colors.
   {
     label: 'Updating the theme',
     run: ({ settings: s }) => {
       const v = s.viewStyle as string | undefined;
-      const swap = v === 'candy' || v === 'desert' ? 'blaze' : v === 'beach' || v === 'chill' ? 'standard' : undefined;
-      if (swap) {
-        const d = lookById(swap);
-        return { settings: { ...s, viewStyle: d.id, bodyColor: d.body, capColor: d.cap } };
-      }
-      if (v === 'cozy' || v === 'woodsy') s = { ...s, viewStyle: lookById(v).id };
-      const old: Record<string, [string, string]> = { linen: ['#ec7b62', '#78b4dc'], lodge: ['#c8643a', '#2f6b4f'] };
-      const was = s.viewStyle ? old[s.viewStyle] : undefined;
-      if (was && s.bodyColor === was[0] && s.capColor === was[1]) {
-        const d = lookById(s.viewStyle);
-        s = { ...s, bodyColor: d.body, capColor: d.cap };
-      }
-      return { settings: s };
+      if (!v || !(v in OLD_THEME)) return { settings: s };
+      const d = lookById(v);
+      return { settings: { ...s, viewStyle: d.id, bodyColor: d.body, capColor: d.cap } };
     },
   },
   // Lodge day (Goldy's pick J, Dec 16: "Make it so"): everyone moves to the new look once; Theme can still change it.

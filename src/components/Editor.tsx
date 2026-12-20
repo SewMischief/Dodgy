@@ -1311,7 +1311,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       {(view3d || fieldMake) && (
         <Suspense fallback={<div className="overlay-loading">Loading 3D…</div>}>
           <View3D
-            key={(settings.viewStyle ?? 'standard') + (fieldMake ? ':field' : '')}
+            key={(settings.viewStyle ?? 'lodgeday') + (fieldMake ? ':field' : '')}
             layout={layout}
             onSite={inWalk ? (site) => setLayout((l) => (l ? { ...l, site, updatedAt: Date.now() } : l)) : undefined}
             library={library}

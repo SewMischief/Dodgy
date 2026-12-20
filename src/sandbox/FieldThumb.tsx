@@ -3,9 +3,9 @@ import { FIELD_LENGTH, FIELD_WIDTH, type Layout } from '../lib/types';
 import { loadLayout } from '../lib/store';
 import { DEFAULT_LIBRARY, palette, placedOutline, typeById } from '../lib/library';
 import { HOME_VIEW } from './homeView';
+import { look, OUTDOOR } from '../lib/look';
 
 const MARK = { lane: '#ffd24a', bounce: '#5ad1ff', breakout: '#ff7ad9' } as const;
-/** Home's Lodge-by-day colors (Goldy's pick Q, Dec 15): sage field, walnut bunkers. */
 /** Home's light field (Lodge by day, Goldy's pick J): the same light grass as the 2D field, in the bunker colors. */
 const DAY = { field: '#e1e7d9', grid: '#8f9f8a59', mid: '#6b7565aa' };
 const GRID: number[] = [];
@@ -27,7 +27,8 @@ export default function FieldThumb({ id, className, layout, tone, view, fill, ch
   const box = view ?? (fill ? HOME_VIEW : [0, 0, FIELD_LENGTH, FIELD_WIDTH]);
   // Filling: grass and grid reach well past the field, so the box never shows a border.
   const o = fill ? 150 : 0;
-  const c = tone === 'day' ? { ...DAY, body: palette.body, edge: palette.cap } : { field: '#4f7a3e', grid: '#ffffff1f', mid: '#ffffffaa', body: palette.body, edge: palette.cap };
+  const day = OUTDOOR.includes(look.id) ? { field: look.field2d, grid: look.grid2d, mid: look.line2d } : DAY;
+  const c = tone === 'day' ? { ...day, body: palette.body, edge: palette.cap } : { field: '#4f7a3e', grid: '#ffffff1f', mid: '#ffffffaa', body: palette.body, edge: palette.cap };
   return (
     <svg className={'field-thumb ' + (className ?? '')} viewBox={box.join(' ')} preserveAspectRatio="xMidYMid meet" aria-hidden>
       <rect x={-o} y={-o} width={FIELD_LENGTH + 2 * o} height={FIELD_WIDTH + 2 * o} fill={c.field} />

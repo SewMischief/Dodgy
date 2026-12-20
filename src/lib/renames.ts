@@ -1,8 +1,12 @@
 // Old names that may still be saved on an iPad, and what they are called now (Dec 11 renames).
 // Everything that reads saved data passes it through here, so nobody loses a setting or a note.
 
-/** Theme ids: Cozy is now Linen, and Woodsy is now Lodge (same looks). Candy and Desert became Blaze. */
-export const OLD_THEME: Record<string, string> = { cozy: 'linen', woodsy: 'lodge', candy: 'blaze', desert: 'blaze' };
+/** Theme ids: Woodsy is now Lodge (same look). Standard, Linen (was Cozy), and Blaze (was Candy and Desert) were
+ * retired on Dec 20 (Goldy): the warm ones open as Lodge day, and Blaze's orange and black opens as DBS tribute. */
+export const OLD_THEME: Record<string, string> = {
+  woodsy: 'lodge', cozy: 'lodgeday', linen: 'lodgeday', standard: 'lodgeday', beach: 'lodgeday', chill: 'lodgeday',
+  blaze: 'dbs', candy: 'dbs', desert: 'dbs',
+};
 export const themeId = (id: string | undefined): string | undefined => (id && OLD_THEME[id]) || id;
 
 /** Guide pages and sections: Study is now Review. */

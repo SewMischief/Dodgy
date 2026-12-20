@@ -11,12 +11,13 @@ type Pal = {
   capF: string; third: string; thirdLine: string; maroon: string;
 };
 const P: Record<string, Pal> = {
- standard:{line:'#2b3a55',frame:'#5aa2ff',paper:'#eef3fa',grid:'#d3deec',tri:'#dbe8ff',triLine:'#1f6fd1',can:'#f7c6c8',canLine:'#d71f26',cap:'#1f6fd1',spot:'#d71f26',arrow:'#7a5a3a',ruler:'#fbf3e4',rulerLine:'#7a5a3a',capF:'#cfe0f7',third:'#fbf3e4',thirdLine:'#b9862f',maroon:'#7d2233'},
- linen:{line:'#6b5446',paper:'#faf6ef',grid:'#e8dfd0',tri:'#e4e9ee',triLine:'#5d7489',can:'#efd6cb',canLine:'#b5654a',cap:'#5d7489',spot:'#b5654a',arrow:'#6b5446',ruler:'#eedcb8',rulerLine:'#9a7a4a',capF:'#e4e9ee',third:'#f3ead6',thirdLine:'#9a7a4a',maroon:'#6a2a30'},
  lodge:{line:'#3a3128',frame:'#b8925a',paper:'#efe7d6',grid:'#ddd2bc',tri:'#dfe4d8',triLine:'#3f5a49',can:'#e6cdbd',canLine:'#9a5b3e',cap:'#3f5a49',spot:'#9a5b3e',arrow:'#6b5640',ruler:'#e2cfa8',rulerLine:'#8a6c40',capF:'#dfe4d8',third:'#ece0c6',thirdLine:'#8a6c40',maroon:'#5e2a2a'},
  clear:{line:'#3b3630',frame:'#1d4ed8',paper:'#fcfaf6',grid:'#e6e0d6',tri:'#e8eefc',triLine:'#1d4ed8',can:'#f6d5d9',canLine:'#c8102e',cap:'#1f5fbf',spot:'#c8102e',arrow:'#615a52',ruler:'#f1e6cf',rulerLine:'#8a7a5a',capF:'#dbe4f6',third:'#e6f0e4',thirdLine:'#3f7a4a',maroon:'#7a1a2a'},
  lodgeday:{line:'#2e261d',frame:'#3f5a49',paper:'#fbf7ef',grid:'#e2d8c6',tri:'#e2e9dc',triLine:'#3f5a49',can:'#f6d5d9',canLine:'#c8102e',cap:'#1f5fbf',spot:'#c8102e',arrow:'#7a6c5a',ruler:'#efe2c8',rulerLine:'#8a6a3c',capF:'#e4ecf8',third:'#f1e4d2',thirdLine:'#8a5a3c',maroon:'#6a2a30'},
- blaze:{line:'#2a2a2a',frame:'#c8672f',paper:'#f2eee9',grid:'#ddd6cd',tri:'#ffffff',triLine:'#2a2a2a',can:'#f1cdb6',canLine:'#c8672f',cap:'#2a2a2a',spot:'#c8672f',arrow:'#c8672f',ruler:'#e9d6c6',rulerLine:'#c8672f',capF:'#e4e0db',third:'#e9d6c6',thirdLine:'#8a6a4a',maroon:'#6d1a2a'},
+ sunmax:{line:'#111111',frame:'#111111',paper:'#ffffff',grid:'#e6e6e6',tri:'#fff4cc',triLine:'#111111',can:'#fff4cc',canLine:'#111111',cap:'#e8b30d',spot:'#111111',arrow:'#555555',ruler:'#fff4cc',rulerLine:'#111111',capF:'#fff4cc',third:'#f2f2f2',thirdLine:'#111111',maroon:'#111111'},
+ dbs:{line:'#0f1012',frame:'#ff7a00',paper:'#dbe2c3',grid:'#c4ccab',tri:'#ffe0c2',triLine:'#ff7a00',can:'#ffd2a8',canLine:'#ff5a10',cap:'#0f1012',spot:'#ff7a00',arrow:'#3a3b3e',ruler:'#ffe0c2',rulerLine:'#ff7a00',capF:'#ffe0c2',third:'#e9ecdc',thirdLine:'#0f1012',maroon:'#ff2a13'},
+ eink:{line:'#111111',frame:'#111111',paper:'#f4f2ea',grid:'#dcd8cc',tri:'#f4f2ea',triLine:'#111111',can:'#f4f2ea',canLine:'#111111',cap:'#111111',spot:'#111111',arrow:'#555555',ruler:'#ebe8de',rulerLine:'#111111',capF:'#ebe8de',third:'#ebe8de',thirdLine:'#111111',maroon:'#111111'},
+ whiteblack:{line:'#111111',frame:'#ffffff',paper:'#ffffff',grid:'#e0e0e0',tri:'#f2f2f2',triLine:'#111111',can:'#f2f2f2',canLine:'#111111',cap:'#555555',spot:'#111111',arrow:'#777777',ruler:'#eeeeee',rulerLine:'#111111',capF:'#eeeeee',third:'#f2f2f2',thirdLine:'#111111',maroon:'#333333'},
 };
 
 const svg = (b: string) =>`<svg viewBox="0 0 100 100" style="overflow:visible" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${b}</svg>`;
@@ -73,5 +74,5 @@ const ICONS: Record<HomeIcon, (k: Pal) => string> = {
 
 /** The SVG markup for one home icon in the given theme. */
 export function homeIconSvg(icon: HomeIcon, theme: string | undefined): string {
-  return ICONS[icon](P[theme ?? 'standard'] ?? P.standard);
+  return ICONS[icon](P[theme ?? 'lodgeday'] ?? P.lodgeday);
 }
