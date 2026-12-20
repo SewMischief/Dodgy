@@ -87,7 +87,7 @@ const V3: GuideSpot[] = [
   { find: '.minimap', name: 'Little map', text: 'Tap a spot to jump there. The blue drop points where you’re looking.' },
   { find: '.stick', name: 'Move stick', text: 'Push to walk. A small push creeps, a full push runs.' },
   { find: '.hstick', name: 'Height stick', text: 'Tap ▲ or ▼ for the next height: prone, kneel, crouch, stand, 20 ft, 50 ft, sky. Or hold the label and push it up or down to rise or sink; it springs back when you let go.' },
-  { find: 'btn:Bird', name: 'Bird’s-eye', text: 'Looks straight down at the whole field.' },
+  { find: 'btn:Overhead', name: 'Overhead View', text: 'Looks straight down at the whole field.' },
   { find: 'btn:Shadows', name: 'Shadows', text: 'Turns bunker shadows on or off.' },
   { find: '.dim-btn.on', name: '3D button', text: 'Lit up because you’re in 3D now.' },
 ];
@@ -121,7 +121,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: '.fc-bunkers', name: 'Bunkers', text: 'Tap a bunker to add it in the middle of the view, or drag it onto the field. Snap and Mirror are at the bottom.' },
       { find: '.bpad-plate', name: 'Nudge pad', text: 'Each tap moves the bunker 2 inches; up is away from you. The corner arrows turn it: 30° a tap with Snap on, 1° with Snap off. Hold to keep going.' },
       { find: '.set-btn', name: '✓ Set', text: 'Locks the bunker in place. Tap it again for its card, where you can name it.' },
-      { find: '.birds-btn', name: "Bird's-eye", text: 'Straight down over the field. One more ▲ on the height stick past Sky does the same.' },
+      { find: '.birds-btn', name: 'Overhead View', text: 'Straight down over the field. One more ▲ on the height stick past Sky does the same.' },
     ],
   },
   'library-home': {

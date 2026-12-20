@@ -18,7 +18,7 @@ import { sunOf } from './SunDial';
 import WeatherPanel from './WeatherPanel';
 import DimSwitch from './DimSwitch';
 import { GuideLauncher } from './Guide';
-import WalkColumn, { WALK_ICON, WalkSections, laneItems, nameFlipItem, nameSideItem, shotItem, type WalkSection } from './WalkColumn';
+import WalkColumn, { OPTIONS, SHOW_LAYERS, WALK_ICON, laneItems, nameFlipItem, nameSideItem, shotItem, type WalkSection } from './WalkColumn';
 import ShotPanel from './ShotPanel';
 import NameControls, { NameSideChips } from './NameControls';
 import type { Named } from '../lib/nameLabels';
@@ -33,7 +33,8 @@ import SlideTray from '../slides/SlideTray';
 /** Short names for the walk column's tiles. */
 /** A new field picture starts this see-through (Goldy's preferred level), so there's one less step. */
 const START_FADE = 0.69;
-const SHORT: Record<string, string> = { bounce: 'Bounce', lane: 'Lanes', breakout: 'Breakouts' };
+// Goldy's layer names (Dec 19): Bounce Shots, Shooting Lanes, and Breakout Plan.
+const SHORT: Record<string, string> = { bounce: 'Bounce Shots', lane: 'Shooting Lanes', breakout: 'Breakout Plan' };
 const SHORT_ONE: Record<string, string> = { bounce: '+ Bounce', lane: '+ Lane', breakout: '+ Breakout' };
 import NotesSheet from './NotesSheet';
 import { useTeamSync } from '../lib/useTeamSync';
@@ -47,7 +48,7 @@ import { ModeChip, type FieldList } from '../sandbox/FieldChips';
 import { FieldMenu, FieldMenuContext, makeFieldMenuStore } from '../sandbox/FieldMenu';
 import { liveFields } from '../sandbox/fieldMenuStore';
 import { SOLO } from '../lib/solo';
-import { DM_ICON, useDodgyItems, type PageItem } from './DodgyMenu';
+import { DM_ICON, dodgySections, useDodgyItems, type PageItem } from './DodgyMenu';
 import { fieldLocked, lockMessage } from '../lib/fieldLock';
 import type { SandboxMode } from '../sandbox/store';
 
@@ -55,11 +56,6 @@ type Snapshot = Pick<Layout, 'bunkers' | 'zones' | 'marks'>;
 const snap = (l: Layout): Snapshot => ({ bunkers: l.bunkers, zones: l.zones, marks: l.marks });
 /** The folded Bunkers chip shows these three (Goldy: Can, Dorito, Mini wedge). */
 const CHIP_BUNKERS = ['can', 'dorito', 'wedge'];
-/** What the Show menu button says: the layers that are on (Plan on a phone). */
-const showingNames = (items: Array<{ label: string; on?: boolean }>) => {
-  const on = items.filter((i) => i.on).map((i) => i.label);
-  return on.length === 0 ? 'nothing' : on.length <= 3 ? on.join(', ') : on.slice(0, 2).join(', ') + ' +' + (on.length - 2);
-};
 const SHOW_SWATCH = { zones: '#5cb8ff', names: '#ffffff' };
 const ZONE_COLORS = ['#ffd24a', '#4ad7ff', '#ff6b9a', '#9bff6b', '#c49bff'];
 
@@ -127,7 +123,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const notes = layout?.notes ?? [];
   const openNotes = notes.filter((n) => !n.done).length;
   /** Plan on a phone: the Show menu, and the guide opened from ⋯. */
-  const [showOpen, setShowOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [view3d, setView3d] = useState<null | { x: number; y: number }>(open3d || (spot && spot.view !== 'flat') ? { x: 12, y: 60 } : null);
   /** The slide's spot, used once: closing 3D and coming back starts the usual way. */
@@ -687,11 +682,11 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     </FloatCard>
   );
 
-  /** Plan on a phone (Goldy's pick Plan-C, Dec 16): one top row, and a Show menu and Draw row at the bottom, in thumb reach. */
+  /** Plan on a phone (Goldy's pick Plan-C, Dec 16): one top row and the Draw row at the bottom, in thumb reach; the layers are in the Dodgy menu. */
   const planPhone = document.documentElement.classList.contains('phone') && inWalk && !review && !sandbox;
   const walkSections: WalkSection[] = [
             {
-              title: 'Show',
+              title: SHOW_LAYERS,
               items: [
                 ...LAYERS.map((x) => {
                   const on = layerShown(settings, x.id);
@@ -699,7 +694,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                 }),
                 ...([
                   ['zones', 'Zones', WALK_ICON.zone],
-                  ['names', 'Names', WALK_ICON.names],
+                  ['names', 'Labels', WALK_ICON.names],
                 ] as const).map(([k, label, icon]) => {
                   const on = shows(settings, k);
                   return { key: k, label, icon, color: k === 'zones' ? '#5cb8ff' : undefined, on, onClick: () => onSettings({ show: { ...settings.show, [k]: !on } }) };
@@ -724,7 +719,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                     ],
             },
             {
-              title: 'View',
+              title: OPTIONS,
               extra: wxOpen && (
                 <WeatherPanel
                   layout={layout}
@@ -748,7 +743,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                   on: wxOpen || !!layout.site?.on || !!settings.sunShadows2d,
                   onClick: () => setWxOpen(!wxOpen),
                 },
-                { key: 'slide', label: 'Slide', icon: WALK_ICON.picture, onClick: () => void takeSlide() },
+                { key: 'slide', label: 'Make slide', icon: WALK_ICON.picture, onClick: () => void takeSlide() },
               ],
             },
           ];
@@ -798,7 +793,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   );
 
   return (
-    <FieldMenuContext.Provider value={sandbox ? fieldMenu : null}>
+    <FieldMenuContext.Provider value={sandbox ? fieldMenu : dodgySections}>
     <div className={'editor' + (planPhone ? ' plan-phone' : '')}>
       {sandbox ? (
         <>
@@ -905,7 +900,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
 
           {inWalk && cardId && !naming && <BunkerCard layout={layout} library={library} bunkerId={cardId} onClose={() => setCardId(null)} />}
 
-          {inWalk && !planPhone && !view3d && <WalkColumn where="2d" className="in-2d" sections={walkSections} />}
+          {inWalk && !view3d && <WalkColumn where="2d" className="in-2d" sections={walkSections} />}
           {!(view3d || fieldMake) && <SlideTray zoneClass="z-field" />}
 
           <input
@@ -1000,21 +995,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
 
       {planPhone && !view3d && (
         <div className="plan-bar">
-          {showOpen && (
-            <>
-              <div className="plan-show-backdrop" onPointerDown={() => setShowOpen(false)} />
-              <div className="plan-show-pop" role="dialog" aria-label="Show">
-                <WalkSections sections={walkSections.filter((x) => x.title !== walkSections[1].title)} className="in-2d" />
-              </div>
-            </>
-          )}
-          <div className="plan-bar-row">
-            <button className={'plan-show-btn' + (showOpen ? ' on' : '')} onClick={() => setShowOpen(!showOpen)} aria-expanded={showOpen}>
-              {WALK_ICON.sight}
-              <span>Show: {showingNames(walkSections[0].items)} ▾</span>
-            </button>
-            <button className="plan-bar-ib" onClick={redo} disabled={future.length === 0} aria-label="Redo">↷</button>
-          </div>
           <div className="plan-draw" role="group" aria-label="Draw">
             {mode !== 'edit' || naming ? (
               <>
@@ -1041,6 +1021,9 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             )}
             <button className="plan-tool" onClick={undo} disabled={past.length === 0} aria-label="Undo">
               <span className="plan-undo">↶</span>Undo
+            </button>
+            <button className="plan-tool" onClick={redo} disabled={future.length === 0} aria-label="Redo">
+              <span className="plan-undo">↷</span>Redo
             </button>
           </div>
         </div>
