@@ -1,4 +1,8 @@
-import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { clampOffset, loadOffset, saveOffset, type Offset } from '../lib/logoPos';
+import { setHomeBg, setHomePicture, setHomeSlides, useHomeBg } from '../lib/homeBg';
+import { listLayouts, type LayoutSummary } from '../lib/store';
+import { useSlides } from '../slides/store';
 import { createPortal } from 'react-dom';
 import { ThemePop } from './PageTools';
 import { GuideLauncher } from './Guide';
@@ -108,8 +112,63 @@ export const DM_ICON = {
 
 /** The round Dodgy button. Fields' field menu uses it too. */
 export function DodgyButton({ onClick, open, label = 'Dodgy menu' }: { onClick: () => void; open: boolean; label?: string }) {
+  // Hold and drag to move it (Goldy's outdoor keepers, Dec 18); a tap still opens the menu, which opens from the corner,
+  // so the button goes home while the menu is open.
+  const [off, setOff] = useState<Offset>(loadOffset);
+  const [dragging, setDragging] = useState(false);
+  const hold = useRef<{ timer: number; x: number; y: number; ox: number; oy: number; moved: boolean } | null>(null);
+  useEffect(() => () => window.clearTimeout(hold.current?.timer), []);
+  const at = open ? { x: 0, y: 0 } : off;
   return (
-    <button className="dm-btn" onClick={onClick} aria-label={label} aria-expanded={open}>
+    <button
+      className={'dm-btn' + (dragging ? ' dragging' : '')}
+      style={at.x || at.y ? { transform: `translate(${at.x}px, ${at.y}px)` } : undefined}
+      onPointerDown={(e) => {
+        if (open) return;
+        const h = { timer: 0, x: e.clientX, y: e.clientY, ox: off.x, oy: off.y, moved: false };
+        h.timer = window.setTimeout(() => {
+          setDragging(true);
+          (e.target as Element).setPointerCapture?.(e.pointerId);
+        }, 450);
+        hold.current = h;
+      }}
+      onPointerMove={(e) => {
+        const h = hold.current;
+        if (!h) return;
+        if (!dragging) {
+          // Moving before the hold is done is a scroll or a slip, not a drag.
+          if (Math.hypot(e.clientX - h.x, e.clientY - h.y) > 10) window.clearTimeout(h.timer);
+          return;
+        }
+        h.moved = true;
+        setOff({ x: h.ox + e.clientX - h.x, y: h.oy + e.clientY - h.y });
+      }}
+      onPointerUp={() => {
+        const h = hold.current;
+        if (h) window.clearTimeout(h.timer);
+        if (dragging) {
+          const o = clampOffset(off, window.innerWidth, window.innerHeight);
+          setOff(o);
+          saveOffset(o);
+        }
+        setDragging(false);
+      }}
+      onPointerCancel={() => {
+        window.clearTimeout(hold.current?.timer);
+        hold.current = null;
+        setDragging(false);
+      }}
+      onContextMenu={(e) => e.preventDefault()}
+      onClick={() => {
+        // A drag isn't a tap.
+        const h = hold.current;
+        hold.current = null;
+        if (h?.moved) return;
+        onClick();
+      }}
+      aria-label={label}
+      aria-expanded={open}
+    >
       <img src={import.meta.env.BASE_URL + 'app-icon.svg'} alt="" width={44} height={44} draggable={false} />
     </button>
   );
@@ -300,11 +359,64 @@ function DodgySheet({ items, sections, onHome, onClose }: { items: PageItem[]; s
               <span>Show the event name</span>
               <input type="checkbox" className="dm-switch" checked={label} onChange={(e) => setLabel(e.target.checked)} />
             </label>
+            <HomeBgPick />
           </div>
         )}
         <MenuSections sections={sections} fold={fold} onFold={setFold} onClose={onClose} />
         <DodgyShared onClose={onClose} fold={fold} onFold={setFold} />
       </div>
+    </div>
+  );
+}
+
+/** Home screen › Background (Goldy's outdoor keepers, Dec 18, picture B6): active tournament by default. */
+function HomeBgPick() {
+  const bg = useHomeBg();
+  const tray = useSlides();
+  const [layouts, setLayouts] = useState<LayoutSummary[] | null>(null);
+  const [err, setErr] = useState('');
+  const row = (on: boolean, text: string, go: () => void, disabled = false) => (
+    <button className={'fm-li dm-radio' + (on ? ' on' : '')} role="radio" aria-checked={on} disabled={disabled} onClick={go}>
+      <span className="dm-dot" aria-hidden />
+      {text}
+    </button>
+  );
+  const name = layouts?.find((l) => bg.kind === 'layout' && l.id === bg.id)?.name;
+  return (
+    <div className="dm-bg" role="radiogroup" aria-label="Background">
+      <small className="dm-bg-h">Background</small>
+      {row(bg.kind === 'event', 'Active tournament', () => setHomeBg({ kind: 'event' }))}
+      {row(bg.kind === 'layout', bg.kind === 'layout' && name ? `Layout: ${name}` : 'Pick a layout…', () => void listLayouts().then(setLayouts))}
+      {layouts && (
+        <div className="dm-bg-list">
+          {layouts.length === 0 && <small className="dm-bg-h">No layouts yet</small>}
+          {layouts.slice(0, 30).map((l) => (
+            <button key={l.id} className={'fm-li' + (bg.kind === 'layout' && bg.id === l.id ? ' on' : '')} onClick={() => { setHomeBg({ kind: 'layout', id: l.id }); setLayouts(null); }}>
+              {l.name}
+            </button>
+          ))}
+        </div>
+      )}
+      {row(
+        bg.kind === 'slides',
+        bg.kind === 'slides' ? `Slide show: ${bg.name}` : tray.length ? `Slide show of my ${tray.length} slides` : 'Slide show (make slides first)',
+        () => void setHomeSlides(tray.map((t) => t.blob), 'My slides').catch(() => setErr('Could not save the slides')),
+        !tray.length && bg.kind !== 'slides',
+      )}
+      <label className={'fm-li dm-radio' + (bg.kind === 'picture' ? ' on' : '')}>
+        <span className="dm-dot" aria-hidden />
+        {bg.kind === 'picture' ? 'My picture (tap to change)' : 'My picture…'}
+        <input
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void setHomePicture(f).catch(() => setErr('Could not save the picture'));
+          }}
+        />
+      </label>
+      {err && <small className="dm-bg-h">{err}</small>}
     </div>
   );
 }

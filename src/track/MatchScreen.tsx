@@ -367,6 +367,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   /** Everyone on the field, for working out whose mark it is. */
   const spots = (): Spot[] => [...states.values()].map((st) => ({ key: pkey(st.team, st.player), x: st.x, y: st.y, alive: st.alive }));
   const selState = sel ? states.get(sel) : undefined;
+  const phone = typeof document !== 'undefined' && document.documentElement.classList.contains('phone');
   /** The bunkers' outlines on the field, for "tap a bunker to send the selected player there". */
   const placed = useMemo<PlacedOutline[]>(
     () =>
@@ -1155,11 +1156,35 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
                 setShootOn(on);
               }}
             />
-            <HoldButton className="thumb next" onFire={nextBeat}>
-              <b>›</b>
-              Moment {cur.beat + 1}
-              <small>hold</small>
-            </HoldButton>
+            {/* N5 (Goldy's outdoor keepers, Dec 18): on a phone, a picked player turns the one huge button into Out for
+                them; with nobody picked it's the next moment. */}
+            {phone && selState?.alive ? (
+              <button
+                className="thumb next elim"
+                onClick={() => {
+                  const e = logOut(selState, recentAimAt(selState));
+                  setPop({ kind: 'out', eventId: e.id });
+                }}
+              >
+                <b>Out #{pnum(selState.team, selState.player)}</b>
+                <small>{pname(selState.team, selState.player)} · tap = out</small>
+              </button>
+            ) : (
+              <HoldButton className="thumb next" onFire={nextBeat}>
+                <b>›</b>
+                Moment {cur.beat + 1}
+                <small>hold</small>
+              </HoldButton>
+            )}
+            {phone && !point.done && (
+              <div className="won-row" role="group" aria-label="Who won the point">
+                {(ourKey ? [ourKey, other(ourKey)] : (['A', 'B'] as TeamKey[])).map((k) => (
+                  <button key={k} className={'btn won-' + (k === ourKey ? 'us' : 'them')} style={{ borderColor: colors[k] }} onClick={() => setEnding({ winner: k })}>
+                    {ourKey ? (k === ourKey ? 'We won' : 'They won') : `${teamOf(k)?.name ?? k} won`}
+                  </button>
+                ))}
+              </div>
+            )}
           </>
         )}
       </div>

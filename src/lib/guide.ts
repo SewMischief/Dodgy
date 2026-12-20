@@ -115,7 +115,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     about: 'Make a field, walk it, and plan on it. Everything saves by itself.',
     spots: [
       ...COMMON,
-      { find: '.dm-btn', name: 'Dodgy menu', text: 'Drops down from the logo: your other fields (Switch), New field, Save or send, the views, and field settings. In Plan it also has the layers and their + buttons.' },
+      { find: '.dm-btn', name: 'Dodgy menu', text: 'Drops down from the logo (hold and drag the logo to move it): your other fields (Switch), New field, Save or send, the views, and field settings. In Plan it also has the layers and their + buttons.' },
       { find: '.dm-btn', name: 'Build · Walk · Plan', text: 'In the Dodgy menu, beside the logo: Build places bunkers, Walk looks around, Plan draws lanes, bounces, and breakouts.' },
       { find: '.fm-plan', name: 'Plan tools', text: 'Draw a lane, a bounce, or a breakout right here. The Dodgy menu shows or hides each layer.' },
       { find: '.fc-bunkers', name: 'Bunkers', text: 'Tap a bunker to add it in the middle of the view, or drag it onto the field. Snap and Mirror are at the bottom.' },
