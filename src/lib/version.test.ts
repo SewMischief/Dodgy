@@ -15,3 +15,8 @@ test('a copy from a newer data version is refused in plain words', () => {
 test('a copy from an older data version still reads', () => {
   assert.doesNotThrow(() => checkMade({ made: { app: 'x', data: 1 } }, 2));
 });
+
+test('the release number reads like v2.1 (Goldy, Dec 20)', async () => {
+  const { RELEASE } = await import('./version.ts');
+  assert.match(RELEASE, /^v\d+\.\d+(\.\d+)?$/);
+});
