@@ -635,9 +635,9 @@ const FieldLines = memo(function FieldLines(_: { lookId: string }) {
     <Group listening={false}>
       {lines}
       {/* The center line at 75 ft (the 50), which falls in the middle of a grid square. */}
-      <Line points={[mid, 0, mid, FIELD_WIDTH]} stroke="#ffffffd0" strokeWidth={0.45} dash={[2, 1.2]} />
+      <Line points={[mid, 0, mid, FIELD_WIDTH]} stroke="#ffffffd0" strokeWidth={0.45} dash={[0.01, 1.2]} lineCap="round" />
       {/* The long center line at 60 ft, the same as the 50 (Goldy, Dec 20). */}
-      <Line points={[0, FIELD_WIDTH / 2, FIELD_LENGTH, FIELD_WIDTH / 2]} stroke="#ffffffd0" strokeWidth={0.45} dash={[2, 1.2]} />
+      <Line points={[0, FIELD_WIDTH / 2, FIELD_LENGTH, FIELD_WIDTH / 2]} stroke="#ffffffd0" strokeWidth={0.45} dash={[0.01, 1.2]} lineCap="round" />
       <CenteredText text="75" x={mid} y={-4.8} size={2.8} color={look.label2d} bold />
       <Rect x={0} y={0} width={FIELD_LENGTH} height={FIELD_WIDTH} stroke={look.line2d} strokeWidth={0.5} />
       {labels}

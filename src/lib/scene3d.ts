@@ -648,6 +648,10 @@ function fieldTexture(renderer: THREE.WebGLRenderer): THREE.CanvasTexture {
     ctx.strokeStyle = '#f2f2ec';
     ctx.lineWidth = 0.26 * PX;
     ctx.strokeRect(fx(0), fy(0), FIELD_LENGTH * PX, FIELD_WIDTH * PX);
+    // Both center lines dotted (Goldy, Dec 20).
+    ctx.setLineDash([0.01, 1.1 * PX]);
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 0.4 * PX;
     ctx.beginPath();
     ctx.moveTo(fx(FIELD_LENGTH / 2), fy(0));
     ctx.lineTo(fx(FIELD_LENGTH / 2), fy(FIELD_WIDTH));

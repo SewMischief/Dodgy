@@ -6,6 +6,7 @@ import PhotoLineUp, { exactBackdrop, fittedBackdrop } from './PhotoPanel';
 import { cropNxlMap, isNxlMap, picUrl, readMap, saveFieldPic, type FieldPic } from '../lib/fieldMaps';
 import { NxlLayouts, SavedFields } from './FieldPics';
 import { displayName, isSolid, NXL_BLUE, NXL_RED, palette, SOLID_GRAY, footprintRadius, typeById } from '../lib/library';
+import { inPicker } from '../lib/kit';
 import { endsOnCancel, type TrayDrag } from '../lib/trayDrag';
 import { freeSpot, makeBunker, removeBunker, SNAP_FT, updateBunker } from '../lib/edit';
 import { dataUrlToFile, layoutFile, layoutToCode, safeFileName, shareFiles, shareLayoutFile } from '../lib/share';
@@ -474,7 +475,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   };
 
   const setEvent = (patch: Partial<EventInfo>) => put({ ...layout, event: { ...layout.event, ...patch }, updatedAt: Date.now() });
-  const trayTypes = library.filter((t) => t.id !== 'startbase');
+  const trayTypes = library.filter(inPicker);
 
   const save = async (msg = 'Saved on this iPad') => {
     let l: Layout = { ...layout, savedAt: Date.now() };
