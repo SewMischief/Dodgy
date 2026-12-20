@@ -857,10 +857,62 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     };
     const ph0 = editRef.current?.photo;
     photoFn.current(ph0?.bd ?? null, ph0?.img ?? null);
+    // The picked bunker's blue glow around its foot (Goldy, Dec 20), one texture per shape and turn.
+    const haloMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false });
+    const halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), haloMat);
+    halo.renderOrder = 3;
+    halo.visible = false;
+    world.scene.add(halo);
+    let haloKey = '';
+    const HALO_PAD = 4;
+    const HALO_PX = 24;
+    const showHalo = (b: PlacedBunker | undefined, t: BunkerType | undefined, at?: { x: number; y: number }) => {
+      halo.visible = !!(b && t);
+      if (!b || !t) return;
+      const key = [b.typeId, b.orientation, b.rot, b.flip].join(':');
+      if (key !== haloKey) {
+        haloKey = key;
+        const o = placedOutline({ ...b, x: 0, y: 0 }, t);
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        for (let i = 0; i < o.length; i += 2) {
+          minX = Math.min(minX, o[i]); maxX = Math.max(maxX, o[i]);
+          minY = Math.min(minY, o[i + 1]); maxY = Math.max(maxY, o[i + 1]);
+        }
+        const w = maxX - minX + HALO_PAD * 2;
+        const h = maxY - minY + HALO_PAD * 2;
+        const c = document.createElement('canvas');
+        c.width = Math.ceil(w * HALO_PX);
+        c.height = Math.ceil(h * HALO_PX);
+        const g = c.getContext('2d')!;
+        const path = () => {
+          g.beginPath();
+          for (let i = 0; i < o.length; i += 2) g.lineTo((o[i] - minX + HALO_PAD) * HALO_PX, (o[i + 1] - minY + HALO_PAD) * HALO_PX);
+          g.closePath();
+        };
+        g.lineJoin = 'round';
+        g.shadowColor = 'rgba(47,123,255,1)';
+        g.shadowBlur = 2 * HALO_PX;
+        g.strokeStyle = 'rgba(90,160,255,1)';
+        g.lineWidth = 0.9 * HALO_PX;
+        path();
+        for (let i = 0; i < 3; i++) g.stroke();
+        haloMat.map?.dispose();
+        haloMat.map = new THREE.CanvasTexture(c);
+        haloMat.map.colorSpace = THREE.SRGBColorSpace;
+        haloMat.needsUpdate = true;
+        halo.scale.set(w, 1, h);
+        halo.userData.cx = (minX + maxX) / 2;
+        halo.userData.cy = (minY + maxY) / 2;
+      }
+      const x = at?.x ?? b.x;
+      const y = at?.y ?? b.y;
+      halo.position.set(x + halo.userData.cx - FIELD_LENGTH / 2, 0.07, y + halo.userData.cy - FIELD_WIDTH / 2);
+    };
     glowFn.current = (id, at) => {
       glows.clear();
       const b = id ? bunkersRef.current.find((x) => x.id === id) : undefined;
       const t = b && !b.set ? typeById(library, b.typeId) : undefined;
+      showHalo(b, t, at);
       if (b && t) {
         for (const c of cornerMarks(t, { ...b, ...at }, SNAP_FT)) {
           const m = new THREE.Mesh(c.on ? glowGeo : dotGeo, c.on ? glowOn : dotOff);
@@ -1688,7 +1740,21 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           g.m.position.x = Math.max(-FIELD_LENGTH / 2 - 40, Math.min(FIELD_LENGTH / 2 + 40, gPt.x + g.offX));
           g.m.position.z = Math.max(-FIELD_WIDTH / 2 - 40, Math.min(FIELD_WIDTH / 2 + 40, gPt.z + g.offZ));
           // Snap dots only while building (Make), never in Walk or Play (Goldy).
-          if (editRef.current) glowFn.current(g.bid, { x: g.m.position.x + FIELD_LENGTH / 2, y: g.m.position.z + FIELD_WIDTH / 2 });
+          const ed = editRef.current;
+          if (ed) {
+            let x = g.m.position.x + FIELD_LENGTH / 2;
+            let y = g.m.position.z + FIELD_WIDTH / 2;
+            const b = bunkersRef.current.find((k) => k.id === g.bid);
+            // The magnet pulls while dragging, not only on letting go (Goldy, Dec 20: "I didn't feel the magnetic pull").
+            if (ed.snap && b && x >= 0 && x <= FIELD_LENGTH && y >= 0 && y <= FIELD_WIDTH) {
+              [x, y] = magnetSnap(x, y, typeById(library, b.typeId), b.orientation, b.rot, b.flip, SNAP_FT, false);
+              g.m.position.x = x - FIELD_LENGTH / 2;
+              g.m.position.z = y - FIELD_WIDTH / 2;
+            }
+            glowFn.current(g.bid, { x, y });
+            // The green lined-up glow follows the drag too.
+            if (b) linedFn.current(bunkersRef.current.map((k) => (k.id === b.id ? { ...k, x, y } : k)));
+          }
           dirtyRef.current = true;
           shadowDirtyRef.current = true;
         }
@@ -2637,8 +2703,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       if (!mat.emissive) continue;
       const id = m.userData.bunkerId as string;
       const set = layout.bunkers.find((b) => b.id === id)?.set;
-      mat.emissive.setHex(id === selId ? 0x2f7bff : set ? 0x1f9d55 : 0x000000);
-      mat.emissiveIntensity = id === selId ? 0.45 : 0.22;
+      mat.emissive.setHex(set && id !== selId ? 0x1f9d55 : 0x000000);
+      mat.emissiveIntensity = 0.22;
     }
     glowFn.current(selId);
     dirtyRef.current = true;

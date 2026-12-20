@@ -629,7 +629,7 @@ function fieldTexture(renderer: THREE.WebGLRenderer): THREE.CanvasTexture {
     }
     ctx.putImageData(img, 0, 0);
     grassDetail(ctx, W, H, PX);
-    // Grid: thin, soft painted lines that sit in the grass. Boundary and center line a little stronger.
+    // Grid: thin, soft painted lines that sit in the grass. Boundary and both center lines a little stronger.
     ctx.save();
     ctx.globalAlpha = 0.5;
     ctx.strokeStyle = look.lineColor;
@@ -651,6 +651,9 @@ function fieldTexture(renderer: THREE.WebGLRenderer): THREE.CanvasTexture {
     ctx.beginPath();
     ctx.moveTo(fx(FIELD_LENGTH / 2), fy(0));
     ctx.lineTo(fx(FIELD_LENGTH / 2), fy(FIELD_WIDTH));
+    // The long center line at 60 ft, as thick as the 50 (Goldy, Dec 20).
+    ctx.moveTo(fx(0), fy(FIELD_WIDTH / 2));
+    ctx.lineTo(fx(FIELD_LENGTH), fy(FIELD_WIDTH / 2));
     ctx.stroke();
     ctx.restore();
     // Numbers along both sidelines, readable from that sideline.

@@ -219,6 +219,8 @@ export interface Settings {
   capColor?: string;
   /** Split colors swap on the mirrored twins past the 50 (Goldy, Dec 20: "the split should be able to mirror"). */
   mirrorColors?: boolean;
+  /** Picking a theme also sets its bunker colors (Goldy, Dec 20: "Normally not checked"). Off = colors stay. */
+  themeColors?: boolean;
   showCodes: boolean;
   /** 2D only: color each bunker type differently instead of the NXL red with blue tops. */
   colorByType: boolean;

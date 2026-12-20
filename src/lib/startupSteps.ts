@@ -1,7 +1,7 @@
 // Everything Dodgy does once as it opens, in order (run by src/lib/startup.ts). Each step loads its own code
 // only when it has to run, so a normal launch loads none of it.
 import { DEFAULT_LIBRARY } from './library';
-import { lookById, toLodgeDay } from './look';
+import { themePick, toLodgeDay } from './look';
 import { OLD_THEME } from './renames';
 import { hasFlag, withFlags, type StartupStep } from './startup';
 
@@ -57,8 +57,7 @@ export const STARTUP_STEPS: StartupStep[] = [
     run: ({ settings: s }) => {
       const v = s.viewStyle as string | undefined;
       if (!v || !(v in OLD_THEME)) return { settings: s };
-      const d = lookById(v);
-      return { settings: { ...s, viewStyle: d.id, bodyColor: d.body, capColor: d.cap } };
+      return { settings: { ...s, ...themePick(v, s) } };
     },
   },
   // Lodge day (Goldy's pick J, Dec 16: "Make it so"): everyone moves to the new look once; Theme can still change it.
