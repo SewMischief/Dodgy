@@ -58,13 +58,13 @@ export default function PageTools({ page, noTheme = false, corner = false }: { p
 }
 
 /** The theme list that pops up from a Theme button (page headers and the side bar). */
-export function ThemePop({ corner = false, rail = false, onClose }: { corner?: boolean; rail?: boolean; onClose: () => void }) {
+export function ThemePop({ corner = false, rail = false, page = false, onClose }: { corner?: boolean; rail?: boolean; page?: boolean; onClose: () => void }) {
   const { theme, setTheme, themeColors, setThemeColors, font = fontId(), setFont } = useContext(ThemeContext);
   const cur = lookById(theme);
   return (
         <>
-          <div className="pop-backdrop" onPointerDown={() => onClose()} />
-          <div className={'theme-pop' + (corner ? ' left' : '') + (rail ? ' rail' : '')} role="dialog" aria-label="Pick a theme">
+          {!page && <div className="pop-backdrop" onPointerDown={() => onClose()} />}
+          <div className={'theme-pop' + (corner ? ' left' : '') + (rail ? ' rail' : '') + (page ? ' in-menu' : '')} role="dialog" aria-label="Pick a theme">
             <div className="theme-pop-title">Theme</div>
             {LOOKS.map((l) => (
               <button

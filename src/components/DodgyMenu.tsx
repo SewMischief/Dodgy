@@ -3,7 +3,6 @@ import { clampOffset, loadOffset, saveOffset, type Offset } from '../lib/logoPos
 import { setHomeBg, setHomePicture, setHomeSlides, useHomeBg } from '../lib/homeBg';
 import { listLayouts, type LayoutSummary } from '../lib/store';
 import { useSlides } from '../slides/store';
-import { createPortal } from 'react-dom';
 import { ThemePop } from './PageTools';
 import { GuideLauncher } from './Guide';
 import { APP_VERSION } from '../lib/version';
@@ -13,6 +12,7 @@ import type { WalkSection } from './WalkColumn';
 import type { Place } from '../shell/modes';
 import { makeFieldMenuStore } from '../sandbox/fieldMenuStore';
 import { FIRST_FOLD, MenuSections } from '../sandbox/FieldMenu';
+import { MenuPage } from './Sheet';
 
 /**
  * The Dodgy menu (Goldy's pick from AC's outdoor package, Dec 18): one round Dodgy button, top left, is the whole
@@ -249,7 +249,11 @@ export function DodgyShared({ onClose, fold, onFold }: { onClose: () => void } &
           </button>
         </div>
       )}
-      {theme && createPortal(<ThemePop rail onClose={() => setTheme(false)} />, document.body)}
+      {theme && (
+        <MenuPage title="Theme" onClose={() => setTheme(false)}>
+          <ThemePop page onClose={() => setTheme(false)} />
+        </MenuPage>
+      )}
       <GuideLauncher open={guide} onClose={() => setGuide(false)} />
     </>
   );
@@ -294,7 +298,11 @@ export function FieldDayShared({ onClose, fold, onFold }: { onClose: () => void 
           </button>
         </div>
       )}
-      {theme && createPortal(<ThemePop rail onClose={() => { setTheme(false); onClose(); }} />, document.body)}
+      {theme && (
+        <MenuPage title="Theme" onClose={() => setTheme(false)}>
+          <ThemePop page onClose={() => setTheme(false)} />
+        </MenuPage>
+      )}
       <GuideLauncher open={guide} onClose={() => setGuide(false)} />
     </>
   );

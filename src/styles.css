@@ -1969,3 +1969,14 @@ html.tablet .sandbox .fc-zone.z-3d { top: calc(var(--safe-top) + 96px); }
 
 /* The release number (Goldy, Dec 20): small white text in the lower left corner, under the joystick, always shown. */
 .version-tag { position: fixed; z-index: 400; left: calc(env(safe-area-inset-left) + 8px); bottom: calc(var(--safe-bottom) + 2px); font: 600 10px/1 var(--font); color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; opacity: 0.85; pointer-events: none; }
+
+/* A pop-up opened from the Dodgy menu gets its own page inside the menu, sliding in, with Back (Goldy's pick B, Dec 20). */
+.fm-sheet:has(> .fm-page) > :not(.fm-page) { display: none !important; }
+.fm-page { animation: fm-page-in .22s cubic-bezier(.23, 1, .32, 1); }
+@keyframes fm-page-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.fm-back { display: flex; align-items: center; gap: 6px; padding: 6px 4px 10px; border: 0; background: none; color: var(--text); font: 700 16px var(--font); cursor: pointer; }
+.fm-back span { font-size: 24px; line-height: 1; }
+html .sheet.in-menu { position: static; width: auto; max-width: none; max-height: none; margin: 0; padding: 0; box-shadow: none; background: none; animation: none; transform: none; border: 0; }
+.sheet.in-menu .sheet-head { margin-bottom: 8px; }
+@media (prefers-reduced-motion: reduce) { .fm-page { animation: none; } }
+html .theme-pop.in-menu { position: static; width: auto; max-height: none; margin: 0; padding: 0; box-shadow: none; background: none; border: 0; }
