@@ -1,7 +1,6 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import PlayIcon from '../components/PlayIcon';
 import type { LayoutSummary } from '../lib/store';
-import ShoePrints from '../components/ShoePrints';
 import type { SandboxMode } from './store';
 
 /** What the field menu needs from Fields: the other fields and how to open them. */
@@ -12,9 +11,82 @@ export interface FieldList {
   onAll: () => void;
 }
 
+/** The field's modes, handed to the Dodgy menu: Build, Walk, and Plan bubble out beside the logo (Goldy, Dec 19). */
+interface Modes {
+  mode: SandboxMode;
+  onMode: (m: SandboxMode) => void;
+  playing: boolean;
+  onPlay?: () => void;
+}
+let modes: Modes | null = null;
+const modeSubs = new Set<() => void>();
+const setModes = (m: Modes | null) => {
+  modes = m;
+  modeSubs.forEach((f) => f());
+};
+
+const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+/** Modern one-color icons (Goldy, Dec 19): a hammer for Build, steps for Walk, a clipboard for Plan. */
+export const MODE_ICON = {
+  make: (
+    <svg viewBox="0 0 24 24" {...S} aria-hidden="true">
+      <path d="M14 4l6 6-2.5 2.5-6-6zM11.5 6.5L4 14l2 2 7.5-7.5M6 16l-2 4 4-2" />
+    </svg>
+  ),
+  walk: (
+    <svg viewBox="0 0 24 24" {...S} aria-hidden="true">
+      <path d="M8 3.5c1.6 0 2.4 1.6 2.2 3.6l-.3 3.4c-.1 1.1-1 1.9-2.1 1.8-1.1 0-1.9-1-1.8-2.1l.3-3.6C6.5 4.9 6.8 3.5 8 3.5zM7 15h3l-.2 2.2a1.5 1.5 0 0 1-3 0z" />
+      <path d="M16 8.5c1.2 0 1.5 1.4 1.7 3.1l.3 3.6c.1 1.1-.7 2.1-1.8 2.1-1.1.1-2-.7-2.1-1.8l-.3-3.4c-.2-2 .6-3.6 2.2-3.6zM14.2 19.5h3l-.2 1a1.5 1.5 0 0 1-2.9 0z" />
+    </svg>
+  ),
+  plan: (
+    <svg viewBox="0 0 24 24" {...S} aria-hidden="true">
+      <rect x="5" y="4.5" width="14" height="16.5" rx="2" />
+      <path d="M9 3h6v3H9zM8.5 11l2 2M10.5 11l-2 2M13.5 15.5a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0M10 17l3-3" />
+    </svg>
+  ),
+};
+
+/** Build, Walk, and Plan (and Play in Dodgy), round like the logo, in a row after Home while the menu is open. */
+export function ModeBubbles({ from, onClose }: { from: number; onClose: () => void }) {
+  const m = useSyncExternalStore(
+    (f) => {
+      modeSubs.add(f);
+      return () => modeSubs.delete(f);
+    },
+    () => modes,
+  );
+  if (!m) return null;
+  const list: Array<[string, ReactNode, string, boolean, () => void]> = [
+    ['make', MODE_ICON.make, 'Build', !m.playing && m.mode === 'make', () => m.onMode('make')],
+    ['walk', MODE_ICON.walk, 'Walk', !m.playing && m.mode === 'walk', () => m.onMode('walk')],
+    ['plan', MODE_ICON.plan, 'Plan', !m.playing && m.mode === 'plan', () => m.onMode('plan')],
+  ];
+  if (m.onPlay) list.push(['play', <PlayIcon key="p" size={20} />, 'Play', m.playing, m.onPlay]);
+  return (
+    <>
+      {list.map(([k, icon, label, on, go], i) => (
+        <button
+          key={k}
+          className={'dm-bubble' + (on ? ' on' : '')}
+          style={{ left: `calc(env(safe-area-inset-left) + ${from + i * 64}px)`, animationDelay: i * 30 + 'ms' }}
+          onClick={() => {
+            onClose();
+            if (!on || k === 'play') go();
+          }}
+          aria-pressed={on}
+        >
+          {icon}
+          <small>{label}</small>
+        </button>
+      ))}
+    </>
+  );
+}
+
 /**
- * The mode chip: Make, Walk, Plan, and Play (Goldy, Dec 15), then whatever the view needs right now (undo,
- * Bird's-eye), then ⋯. 2D/3D lives under ⋯.
+ * The mode chip: what the view needs right now (undo, redo), then ⋯. Build, Walk, Plan, and Play moved into the
+ * Dodgy menu (Goldy, Dec 19: "put the build/walk/plan switcher (top right) into the dodgy menu").
  */
 export function ModeChip({ mode, onMode, playing = false, onPlay, children, onMore, menu }: {
   mode: SandboxMode;
@@ -30,26 +102,13 @@ export function ModeChip({ mode, onMode, playing = false, onPlay, children, onMo
   menu?: Array<{ label: string; onClick: () => void }>;
 }) {
   const [open, setOpen] = useState(false);
-  const seg = (m: SandboxMode, icon: ReactNode, label: string) => {
-    const on = !playing && mode === m;
-    return (
-      <button className={'btn' + (on ? ' on' : '')} onClick={() => !on && onMode(m)} aria-pressed={on}>
-        {icon} <span className="fchip-label">{label}</span>
-      </button>
-    );
-  };
+  useEffect(() => {
+    setModes({ mode, onMode, playing, onPlay });
+  });
+  useEffect(() => () => setModes(null), []);
+  if (!children && !onMore && !menu) return null;
   return (
     <div className="fchip fchip-mode">
-      <span className="fchip-seg" role="group" aria-label="Make, Walk, Plan, or Play">
-        {seg('make', <span aria-hidden>✎</span>, 'Make')}
-        {seg('walk', <ShoePrints />, 'Walk')}
-        {seg('plan', <span aria-hidden>✏️</span>, 'Plan')}
-        {onPlay && (
-          <button className={'btn play-seg' + (playing ? ' on' : '')} onClick={onPlay} aria-pressed={playing}>
-            <PlayIcon size={16} /> <span className="fchip-label">Play</span>
-          </button>
-        )}
-      </span>
       {children}
       {(onMore || menu) && <button className="btn fchip-more" onClick={() => (onMore ? onMore() : setOpen(!open))} aria-label="More" aria-expanded={open}>⋯</button>}
       {open && menu && (

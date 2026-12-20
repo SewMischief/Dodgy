@@ -30,13 +30,17 @@ import { slideHeading, slideKeys } from '../slides/info';
 import { addSlide } from '../slides/store';
 import { layoutKey, spotLink, spotWords, type Spot } from '../slides/spot';
 import { SOLO } from '../lib/solo';
+
+/** The Player tile in Options. Field Day keeps the player's code but not the tile (Goldy, Dec 18: "leave the
+ * functionality to be turned on later (by me)"): set this to true there to turn it back on. */
+const PLAYER_TILE = !SOLO;
 import SlideTray from '../slides/SlideTray';
 import { look } from '../lib/look';
 import PageTools from './PageTools';
 import { newId } from '../lib/store';
 import HomeButton from './HomeButton';
 import { ModeChip } from '../sandbox/FieldChips';
-import { useFieldMenuSections } from '../sandbox/FieldMenu';
+import { DimButton, useFieldMenuSections } from '../sandbox/FieldMenu';
 import { saveFieldView, shrinkView } from '../sandbox/fieldView';
 import type { SandboxMode } from '../sandbox/store';
 import { click, primeSound, setSoundOn, soundOn } from '../sandbox/sound';
@@ -333,6 +337,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   // Opps ("opponent paintball player", sight cones): up to five players on the field whose light shows what they see.
   const [opps, setOppsState] = useState<Opp[]>(() => loadOpps(layout.id));
   const [oppsOpen, setOppsOpen] = useState(false);
+  const [playerOpen, setPlayerOpen] = useState(false);
   const [shotOpen, setShotOpen] = useState(false);
   const [simple, setSimpleState] = useState(() => localStorage.getItem('dodgy:opps:simple') === '1');
   // The beam in the air: 0 off, or how see-through it is.
@@ -2716,8 +2721,29 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       onSite={onSite}
     />
   ) : null;
-  const viewExtra = wxPanel ?? oppPanel;
-  const viewExtraName = wxPanel ? 'weather' : 'Opps';
+  // The player (Goldy, Dec 19: "add the player button with the shadow view that can be turned on or off") is a tile in
+  // Options; its pose, height, and show switch grow out of it like Weather. Off in Field Day until Goldy turns it on.
+  const playerPanel = playerOpen && PLAYER_TILE && review && !playing ? (
+    <div className="v3-player">
+        <div className="v3-row">
+          {POSE_CYCLE.map((p) => (
+            <button key={p} className={'btn seg' + (person.pose === p ? ' on' : '')} onClick={() => choosePose(p)}>
+              {POSE_NAME[p]}
+            </button>
+          ))}
+        </div>
+        <div className="v3-row">
+          <button className="btn icon" onClick={() => changeHeight(-1 / 12)} aria-label="Shorter">−</button>
+          <span className="v3-height">{feetInches(person.height)}</span>
+          <button className="btn icon" onClick={() => changeHeight(1 / 12)} aria-label="Taller">+</button>
+          <button className={'btn' + (person.shown ? ' on-accent' : '')} onClick={toggleFigure}>
+            {person.shown ? 'Hide player' : 'Show player'}
+          </button>
+        </div>
+    </div>
+  ) : null;
+  const viewExtra = wxPanel ?? oppPanel ?? playerPanel;
+  const viewExtraName = wxPanel ? 'weather' : oppPanel ? 'Opps' : 'player';
   const miniItem = { key: 'minimap', label: 'Minimap', icon: WALK_ICON.minimap, on: miniOn, onClick: toggleMini };
   const viewItems: Array<{ key: string; label: string; icon: React.ReactNode; on?: boolean; onClick: () => void }> = [
               {
@@ -2728,16 +2754,20 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
                 onClick: () => {
                   setWxOpen(!wxOpen);
                   setOppsOpen(false);
+                  setPlayerOpen(false);
                 },
               },
               // Opps stay for now: they're saved with the field, so without this tile saved sight cones couldn't be
               // turned off (Dodgy's review, Dec 20). Goldy asked to take them out of Walk; raised with Goldy.
-              { key: 'opps', label: 'Opps', icon: WALK_ICON.opp, on: oppsOpen || opps.some((w) => w.on), onClick: () => (setOppsOpen(!oppsOpen), setWxOpen(false)) },
+              { key: 'opps', label: 'Opps', icon: WALK_ICON.opp, on: oppsOpen || opps.some((w) => w.on), onClick: () => (setOppsOpen(!oppsOpen), setWxOpen(false), setPlayerOpen(false)) },
+              ...(PLAYER_TILE && review && !playing
+                ? [{ key: 'player', label: 'Player', icon: WALK_ICON.player, on: playerOpen || person.shown, onClick: () => (setPlayerOpen(!playerOpen), setWxOpen(false), setOppsOpen(false)) }]
+                : []),
               miniItem,
               { key: 'slide', label: 'Make slide', icon: WALK_ICON.picture, onClick: () => void takeSlide() }
   ];
   // On Fields, Make's view tools go in the one field menu (Goldy's pick Menu-D) instead of a More sheet.
-  const inMenu = useFieldMenuSections('make-3d', edit ? [{ title: OPTIONS, items: viewItems, extra: viewExtra, extraName: viewExtraName }] : []);
+  const inMenu = useFieldMenuSections('make-3d', edit ? [{ title: OPTIONS, items: [birdItem, ...viewItems], extra: viewExtra, extraName: viewExtraName }] : []);
 
   return (
     <div className={'view3d' + (playing ? ' playing' : '') + (top !== undefined ? ' under-top' : '')} style={top !== undefined ? { top } : undefined}>
@@ -2761,10 +2791,14 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
               <>
                 <button className="btn icon" onClick={edit.undo.undo} disabled={!edit.undo.can} aria-label="Undo">↶</button>
                 <button className="btn icon" onClick={edit.undo.redo} disabled={!edit.undo.canRedo} aria-label="Redo">↷</button>
-                <button className={'btn birds-btn' + (birdsEye ? ' on' : '')} onClick={toggleBirdsEye} aria-pressed={birdsEye} aria-label="Overhead View">{WALK_ICON.birdseye}</button>
               </>
             )}
           </ModeChip>
+          {edit && (
+            <div className="fm-plan">
+              <DimButton is3d={!birdsEye} onSwitch={toggleBirdsEye} label={birdsEye ? 'Walk view (3D)' : 'Overhead View (2D)'} />
+            </div>
+          )}
         </>
       ) : (
       <div ref={topRowRef} className="v3-top">
@@ -2911,28 +2945,6 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         <canvas ref={miniRef} />
       </MiniFrame>
       {!playing && <SlideTray zoneClass="z-3d" />}
-      {review && !playing && <PlayerMenu
-        style={settings.playerMenu ?? 'bubble'}
-        pos={settings.playerMenuPos}
-        onStyle={(st) => onSettings({ playerMenu: st })}
-        onPos={(pos) => onSettings({ playerMenuPos: pos })}
-      >
-        <div className="v3-row">
-          {POSE_CYCLE.map((p) => (
-            <button key={p} className={'btn seg' + (person.pose === p ? ' on' : '')} onClick={() => choosePose(p)}>
-              {POSE_NAME[p]}
-            </button>
-          ))}
-        </div>
-        <div className="v3-row">
-          <button className="btn icon" onClick={() => changeHeight(-1 / 12)} aria-label="Shorter">−</button>
-          <span className="v3-height">{feetInches(person.height)}</span>
-          <button className="btn icon" onClick={() => changeHeight(1 / 12)} aria-label="Taller">+</button>
-          <button className={'btn' + (person.shown ? ' on-accent' : '')} onClick={toggleFigure}>
-            {person.shown ? 'Hide player' : 'Show player'}
-          </button>
-        </div>
-      </PlayerMenu>}
       {!edit && <WalkColumn
         sections={[
           {
@@ -3142,93 +3154,6 @@ function HeightStick({ value, height, onChange, birds }: { value: number; height
  * a bar you hold by its grip and drag anywhere, or a round bubble that opens up (drag the bubble to move it).
  * Where it sits is remembered.
  */
-function PlayerMenu({
-  style,
-  pos,
-  onStyle,
-  onPos,
-  children,
-}: {
-  style: 'bar' | 'bubble';
-  pos?: { x: number; y: number };
-  onStyle: (s: 'bar' | 'bubble') => void;
-  onPos: (p: { x: number; y: number }) => void;
-  children: React.ReactNode;
-}) {
-  const [open, setOpen] = useState(false);
-  const [at, setAt] = useState(pos ?? { x: 300, y: 30 });
-  const drag = useRef<null | { id: number; sx: number; sy: number; ox: number; oy: number; moved: boolean }>(null);
-  const start = (e: React.PointerEvent) => {
-    drag.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: at.x, oy: at.y, moved: false };
-    try {
-      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    } catch {
-      /* gone */
-    }
-  };
-  const move = (e: React.PointerEvent) => {
-    const d = drag.current;
-    if (!d || d.id !== e.pointerId) return;
-    const dx = e.clientX - d.sx;
-    const dy = e.clientY - d.sy;
-    if (!d.moved && Math.hypot(dx, dy) < 8) return;
-    d.moved = true;
-    setAt({
-      x: Math.max(4, Math.min(window.innerWidth - 80, d.ox + dx)),
-      y: Math.max(4, Math.min(window.innerHeight - 80, d.oy - dy)),
-    });
-  };
-  const end = (e: React.PointerEvent, tap?: () => void) => {
-    const d = drag.current;
-    if (!d || d.id !== e.pointerId) return;
-    drag.current = null;
-    if (d.moved) onPos(at);
-    else tap?.();
-  };
-  const switcher = (
-    <div className="v3-row pm-style">
-      <span className="muted small">Show as</span>
-      <button className={'btn seg small' + (style === 'bar' ? ' on' : '')} onClick={() => onStyle('bar')}>Bar</button>
-      <button className={'btn seg small' + (style === 'bubble' ? ' on' : '')} onClick={() => onStyle('bubble')}>Bubble</button>
-    </div>
-  );
-  if (style === 'bar') {
-    return (
-      <div className="pm-bar" style={{ left: at.x, bottom: at.y }}>
-        <div className="pm-grip" onPointerDown={start} onPointerMove={move} onPointerUp={(e) => end(e)} onPointerCancel={(e) => end(e)} aria-label="Hold and drag to move">
-          ⠿
-        </div>
-        <div className="pm-body">
-          <span className="v3-label">Player</span>
-          {children}
-          {switcher}
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div className="pm-bubble-wrap" style={{ left: at.x, bottom: at.y }}>
-      {open && (
-        <div className="pm-pop">
-          {children}
-          {switcher}
-        </div>
-      )}
-      <button
-        className={'pm-bubble' + (open ? ' on' : '')}
-        onPointerDown={start}
-        onPointerMove={move}
-        onPointerUp={(e) => end(e, () => setOpen(!open))}
-        onPointerCancel={(e) => end(e)}
-        aria-label="Player options (drag to move)"
-      >
-        <span className="pm-icon">🧍</span>
-        <span className="pm-text">{open ? 'Close' : 'Player'}</span>
-      </button>
-    </div>
-  );
-}
-
 /** The two lean buttons, drawn as curved pills hugging the top of the round move stick. */
 function LeanArcs({ lean, disabled, onLean, style }: { lean: -1 | 0 | 1; disabled: boolean; onLean: (dir: -1 | 1) => void; style?: React.CSSProperties }) {
   const C = 125;

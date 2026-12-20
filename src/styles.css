@@ -633,21 +633,6 @@ html .dim-btn.on {
 .btn.toggle.on { box-shadow: 0 0 0 1px #5cb8ff, 0 0 14px #5cb8ff88; border-color: #5cb8ff; }
 .btn.toggle.on .dot { background: #5cb8ff; border-color: #5cb8ff; box-shadow: 0 0 8px #5cb8ff; }
 
-/* ---------- 3D player controls: draggable bar or bubble ---------- */
-.pm-bar, .pm-bubble-wrap { position: absolute; z-index: 25; }
-.pm-bar { display: flex; align-items: stretch; background: #0b1d2acc; border: 1px solid #ffffff30; border-radius: 16px; box-shadow: 0 6px 18px #0006; max-width: calc(100vw - 40px); }
-.pm-grip { display: grid; place-items: center; width: 34px; font-size: 22px; color: #ffffffb0; cursor: grab; touch-action: none; border-right: 1px solid #ffffff20; }
-.pm-body { display: grid; gap: 6px; padding: 8px 12px; }
-.pm-bubble-wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.pm-pop { display: grid; gap: 6px; padding: 10px 12px; background: #0b1d2ae6; border: 1px solid #ffffff30; border-radius: 16px; box-shadow: 0 0 0 1px #5cb8ff55, 0 8px 22px #0008; }
-.pm-bubble {
-  width: 72px; height: 72px; border-radius: 50%; border: 2px solid #ffffffaa; background: #0b1d2ae6; color: #fff;
-  display: grid; place-items: center; align-content: center; gap: 0; touch-action: none; cursor: grab; box-shadow: 0 6px 16px #0007;
-}
-.pm-bubble.on { border-color: #5cb8ff; box-shadow: 0 0 0 2px #5cb8ff, 0 0 18px #5cb8ffaa; }
-.pm-icon { font-size: 26px; line-height: 1; }
-.pm-text { font-size: 12px; font-weight: 700; }
-.pm-style { border-top: 1px solid #ffffff20; padding-top: 6px; }
 .view3d .v3-panel { display: none; }
 /* The minimap sits above the 2D/3D switch. */
 .view3d .minimap { bottom: calc(var(--safe-bottom) + 160px); }
@@ -1470,9 +1455,6 @@ html .view3d .bpad .btn.danger { background: var(--danger, #d92d20); color: #fff
 .v3-more-grid .btn.on { box-shadow: inset 0 0 0 2px var(--accent, #2f7bff); }
 .v3-more-ic { display: inline-grid; width: 24px; height: 24px; }
 .v3-more-ic svg { width: 24px; height: 24px; }
-.view3d .birds-btn { gap: 6px; }
-.view3d .birds-btn svg { width: 20px; height: 20px; }
-.view3d .birds-btn.on { box-shadow: inset 0 0 0 2px var(--accent, #2f7bff); }
 .bpad-arrow.spin-l { grid-column: 1; grid-row: 1; font-size: 22px; }
 .bpad-arrow.spin-r { grid-column: 3; grid-row: 1; font-size: 22px; }
 .bpad .bpad-del { align-self: flex-end; }
@@ -1493,10 +1475,6 @@ html:not([data-labels='on']) :is(.stick-label, .shoot-label, .pm-text, .v3-hint:
 .fchip-mode { right: 10px; }
 html .fchip.fchip .btn { min-height: 40px; border: 0; background: none; box-shadow: none; border-radius: 999px; padding: 0 12px; gap: 6px; }
 html .fchip.fchip .btn.icon { width: 40px; padding: 0; }
-.fchip-seg { display: inline-flex; padding: 2px; border-radius: 999px; background: var(--panel-2); }
-html .fchip.fchip .fchip-seg .btn.on { background: var(--accent); color: #fff; }
-html .fchip.fchip .birds-btn.on { box-shadow: inset 0 0 0 2px var(--accent); }
-.fchip .birds-btn svg { width: 20px; height: 20px; }
 html .fchip.fchip .fchip-more { width: 40px; padding: 0; font-size: 20px; }
 .fchip-catch { position: fixed; inset: 0; z-index: 86; }
 .fchip-menu { position: fixed; z-index: 87; top: calc(var(--safe-top) + 62px); left: 10px; width: min(300px, calc(100vw - 20px)); max-height: calc(100dvh - var(--safe-top) - 80px); overflow-y: auto; display: grid; gap: 6px; padding: 10px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 10px 30px #0003; transform-origin: top left; animation: fchip-in .16s cubic-bezier(.23, 1, .32, 1); }
@@ -1509,8 +1487,6 @@ html .fchip.fchip .fchip-more { width: 40px; padding: 0; font-size: 20px; }
 .sandbox .fc-zone.z-3d { top: calc(var(--safe-top) + 62px); }
 /* Phones: the word sits small under each icon, so Make, Walk, and Plan say what they are and the bar still fits
    (Field Day review FD-R4: icons alone meant nothing to someone new). */
-html.phone .fchip .fchip-seg .btn { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; line-height: 1.05; }
-html.phone .fchip-seg .fchip-label { font-size: 10px; font-weight: 700; }
 html.phone .fchip-mode { gap: 2px; }
 html.phone .fchip.fchip .btn { padding: 0 10px; }
 
@@ -1893,3 +1869,9 @@ html.phone .fm-count { display: none; }
 .fm-icons { grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .fm-icons .fm-tile { min-height: 54px; padding: 7px 1px 6px; font-size: 10.5px; border-radius: 10px; }
 .fm-li > span:last-child { min-width: 0; }
+/* 2D ⇄ 3D, bottom right where the player button was (Goldy, Dec 19); Plan's + buttons stack above it. */
+.fm-plan { flex-direction: column-reverse; align-items: flex-end; }
+.fm-dim { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; border: 3px solid #1c1917; background: var(--panel); color: var(--text); font: 800 17px var(--font); box-shadow: 0 4px 14px #0003; cursor: pointer; }
+.fm-dim:active { transform: scale(.94); }
+.v3-player { display: grid; gap: 8px; }
+.fh-modes .btn svg { width: 18px; height: 18px; flex: none; }

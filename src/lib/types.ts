@@ -242,10 +242,6 @@ export interface Settings {
    * (index into PAINTS, 0 best/green line to 4 worst/red line; unset = standard). Lanes and opps' beams use both.
    */
   shot?: { height?: number; paint?: number };
-  /** 3D player controls: a bar you can drag anywhere, or a bubble that opens. */
-  playerMenu?: 'bar' | 'bubble';
-  /** Where the 3D player bar or bubble sits (px from the left and bottom). */
-  playerMenuPos?: { x: number; y: number };
 }
 
 /** A spot in the sky: direction around the field (0-360, same as the 3D sky) and height above the horizon (degrees). */
