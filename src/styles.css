@@ -1453,6 +1453,7 @@ html .nipple-zone .front {
 .bpad-arrow.down { grid-column: 2; grid-row: 3; }
 .bpad-mid { grid-column: 2; grid-row: 2; display: grid; place-items: center; font-size: 12px; font-weight: 800; opacity: 0.7; }
 html .view3d .bpad .btn.danger { background: var(--danger, #d92d20); color: #fff; border-color: transparent; }
+html .view3d .bpad .btn.set-btn { background: #2fbf71; color: #fff; border-color: transparent; }
 .view3d .photo-pill-wrap { top: calc(var(--safe-top) + 72px); }
 .v3-more-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .v3-more-grid .btn { justify-content: flex-start; gap: 8px; min-height: 56px; }
