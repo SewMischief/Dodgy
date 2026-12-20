@@ -11,7 +11,7 @@ import { CONE_EDGE, CONE_MID, SLOW_NOTE, WIND_COLOR, heatMap, shooters, slowText
 import { laneAz, windLane, windNote } from '../weather/windLane';
 import { STD_PAINT, laneFlight, slowAt, type LaneFlight } from '../physics/lanes';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
-import { canFlipOver, NXL_BLUE, NXL_RED, palette, sideProfile, standsOnSide, trianglePts, typeById } from './library';
+import { canFlipOver, colorsOf, NXL_BLUE, NXL_RED, palette, sideProfile, standsOnSide, trianglePts, typeById } from './library';
 import { labelText, nameFor, sideFacing, type NameSide } from './nameLabels';
 
 // 3D world: 1 unit = 1 foot. Field center at the origin. Field x -> world x, field y -> world z.
@@ -412,10 +412,10 @@ export function setBunkerColors(body: string, cap: string) {
 }
 
 /** Colors each bunker: body color, with its top and end panels in the second color. */
-export function patchBunkerMaterial(mat: THREE.Material): THREE.Material {
+export function patchBunkerMaterial(mat: THREE.Material, own?: { body: { value: THREE.Color }; cap: { value: THREE.Color } }): THREE.Material {
   mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uBody = bodyColor;
-    shader.uniforms.uCapColor = capColor;
+    shader.uniforms.uBody = own?.body ?? bodyColor;
+    shader.uniforms.uCapColor = own?.cap ?? capColor;
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
@@ -465,10 +465,15 @@ varying float vObjH;`,
   return mat;
 }
 
-function bunkerMaterial(): THREE.Material {
+function bunkerMaterial(b?: Pick<PlacedBunker, 'x' | 'twinId' | 'body' | 'cap'>): THREE.Material {
+  // A bunker's own colors, or a mirrored twin's swapped ones (the shared colors the other way round, so a
+  // color change still reaches it).
+  const c = b ? colorsOf(b) : undefined;
+  const own = !c ? undefined : c.swapped ? { body: capColor, cap: bodyColor } : b!.body || b!.cap ? { body: { value: new THREE.Color(c.body) }, cap: { value: new THREE.Color(c.cap) } } : undefined;
   // Glossy inflatable vinyl, like the renders: smooth, with bright soft highlights.
   return patchBunkerMaterial(
     new THREE.MeshPhysicalMaterial({ roughness: look.roughness, metalness: 0, clearcoat: look.clearcoat, clearcoatRoughness: 0.2, envMapIntensity: look.envMap }),
+    own,
   );
 }
 
@@ -489,10 +494,10 @@ export function bunkerMesh(t: BunkerType, o: Orientation, cache?: GeoCache, over
 /** Everything that changes how a placed bunker looks or sits; the field rebuilds only bunkers whose key changed. */
 export const bunkerKey = (b: PlacedBunker) => `${b.x},${b.y},${b.rot},${shapeKey(b)}`;
 /** The parts that change the mesh itself (not just where it sits). */
-export const shapeKey = (b: PlacedBunker) => `${b.typeId},${b.orientation},${b.flip ? 1 : 0},${b.over ? 1 : 0},${b.name ?? ''},${b.name2 ?? ''},${b.air ?? ''}`;
+export const shapeKey = (b: PlacedBunker) => `${b.typeId},${b.orientation},${b.flip ? 1 : 0},${b.over ? 1 : 0},${b.name ?? ''},${b.name2 ?? ''},${b.air ?? ''},${b.body ?? ''},${b.cap ?? ''},${colorsOf(b).swapped ? 1 : 0}`;
 
-export function placeBunker(b: Pick<PlacedBunker, 'x' | 'y' | 'rot' | 'orientation' | 'flip' | 'over'>, t: BunkerType, cache?: GeoCache): THREE.Mesh {
-  const mat = bunkerMaterial();
+export function placeBunker(b: Pick<PlacedBunker, 'x' | 'y' | 'rot' | 'orientation' | 'flip' | 'over' | 'twinId' | 'body' | 'cap'>, t: BunkerType, cache?: GeoCache): THREE.Mesh {
+  const mat = bunkerMaterial(b);
   const mesh = new THREE.Mesh(bunkerMesh(t, b.orientation, cache, canFlipOver(t, b.orientation) && !!b.over), mat);
   const p = toWorld(b.x, b.y);
   mesh.position.set(p.x, 0, p.z);

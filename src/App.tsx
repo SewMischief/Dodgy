@@ -143,7 +143,7 @@ export default function App() {
   };
 
   // Bunker colors: the body and the tops/ends can be changed, but each stays in its place.
-  setPalette(settings.bodyColor, settings.capColor);
+  setPalette(settings.bodyColor, settings.capColor, settings.mirrorColors);
   // View style: visual only.
   // A live event can switch to a field-side theme; the user's own theme comes back when it isn't live.
   setLook(live?.shortcuts?.field?.sunTheme ?? settings.viewStyle);

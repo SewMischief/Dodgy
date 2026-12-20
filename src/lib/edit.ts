@@ -11,6 +11,9 @@ export function normRot(r: number): number {
   return Math.round(v * 10) / 10;
 }
 
+/** Snap puts bunker corners on the 10 ft grid lines (Goldy, Dec 20: "just the bunker corners on the lines"). */
+export const SNAP_FT = 10;
+
 export function snapValue(v: number, step: number): number {
   return Math.round(v / step) * step;
 }
@@ -307,7 +310,7 @@ export function makeBunker(type: BunkerType, x: number, y: number, settings: Set
   const front = frontRot(type);
   // A bunker with a front faces the other team: +x on our half, -x past the 50.
   const rot = front === null ? startRot(type) : normRot(front + (x > CENTER_X ? 180 : 0));
-  if (settings.snap) [px, py] = magnetSnap(px, py, type, type.orientations[0], rot, false, settings.snapStep);
+  if (settings.snap) [px, py] = magnetSnap(px, py, type, type.orientations[0], rot, false, SNAP_FT, false);
   [px, py] = clampToField(px, py);
   const a: PlacedBunker = { id: newId(), typeId: type.id, x: px, y: py, rot, orientation: type.orientations[0] };
   if (!settings.mirror || isOnCenterLine(px)) return [a];

@@ -64,31 +64,10 @@ export const DEFAULT_LIBRARY: BunkerType[] = [
 
 // The NXL look from the layout renders: red bunkers with blue tops.
 // Colors from Goldy's newest layout renders: bright red bodies, lighter blue tops and end panels.
-export const NXL_RED = '#e3191b';
-export const NXL_BLUE = '#2b86e6';
+import { NXL_BLUE, NXL_RED } from './bunkerColors.ts';
+export { NXL_BLUE, NXL_RED };
 
-export interface Palette {
-  name: string;
-  body: string;
-  cap: string;
-}
-
-/** Ready-made color pairs. Only the colors change; tops and end panels stay where they are. */
-export const PALETTES: Palette[] = [
-  { name: 'Red with blue tops (NXL)', body: NXL_RED, cap: NXL_BLUE },
-  { name: 'Blue with red tops', body: NXL_BLUE, cap: NXL_RED },
-  { name: 'Yellow with black tops', body: '#f2c418', cap: '#222222' },
-  { name: 'White with red tops', body: '#f1f1f1', cap: NXL_RED },
-  { name: 'Black with white tops', body: '#2a2a2a', cap: '#efefef' },
-];
-
-/** The colors in use right now (set from Settings). */
-export const palette = { body: NXL_RED, cap: NXL_BLUE };
-
-export function setPalette(body?: string, cap?: string) {
-  palette.body = body || NXL_RED;
-  palette.cap = cap || NXL_BLUE;
-}
+export { colorsOf, isSolid, palette, setPalette, SOLID_GRAY } from './bunkerColors.ts';
 
 export const ORIENTATION_LABEL: Record<Orientation, string> = {
   upright: 'Upright',

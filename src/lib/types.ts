@@ -70,6 +70,9 @@ export interface PlacedBunker {
   set?: boolean;
   /** Lying giant wedge turned the other way up (rare; Goldy). */
   over?: boolean;
+  /** Its own colors (a bunker placed on its own, not mirrored; Goldy, Dec 20). Unset = the field's. */
+  body?: string;
+  cap?: string;
 }
 
 export interface Zone {
@@ -211,10 +214,11 @@ export interface Settings {
   seeded?: string[];
   snap: boolean;
   mirror: boolean;
-  snapStep: number; // feet
-  /** Bunker body color; tops and end panels use capColor. Unset = NXL red and blue. */
+  /** Bunker body color; tops and end panels use capColor. Unset = NXL red and blue. The same two = Solid. */
   bodyColor?: string;
   capColor?: string;
+  /** Split colors swap on the mirrored twins past the 50 (Goldy, Dec 20: "the split should be able to mirror"). */
+  mirrorColors?: boolean;
   showCodes: boolean;
   /** 2D only: color each bunker type differently instead of the NXL red with blue tops. */
   colorByType: boolean;
@@ -253,7 +257,6 @@ export interface SunSpot {
 export const DEFAULT_SETTINGS: Settings = {
   snap: true,
   mirror: true,
-  snapStep: 10,
   showCodes: true,
   colorByType: false,
   eyeHeight: 5.5,
