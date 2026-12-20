@@ -1,5 +1,6 @@
 import type { BunkerType, Orientation, PlacedBunker } from './types';
 import outlines from './shapes/outlines.json';
+import { fixPose } from './poses';
 
 /** What the 2D editor needs from a bunker's 3D-printer file (made by scripts/stl-import.mjs). */
 export interface ModelInfo {
@@ -42,7 +43,7 @@ const EQ = Math.sqrt(3) / 2; // depth of an equilateral triangle per foot of sid
 
 export const DEFAULT_LIBRARY: BunkerType[] = [
   // Sizes lean large: Goldy said most bunkers looked too small, so when in doubt use the bigger number.
-  { id: 'can', name: 'Can', standard: 'Cylinder', code: 'C', shape: 'cylinder', orientations: ['upright', 'lying'], color: '#d8432f', ...fromModel('can-full') },
+  { id: 'can', name: 'Can', standard: 'Cylinder', code: 'C', shape: 'cylinder', orientations: ['upright'], color: '#d8432f', ...fromModel('can-full') },
   { id: 'pin', name: 'Pin', standard: 'Tree', code: 'P', shape: 'cylinder', plain: true, length: 3, width: 3, height: 5.5, orientations: ['upright'], color: '#e48a2a', guesses: [], note: 'Goldy (Dec 12): 3 ft across' },
   // The mini wedge is the giant wedge made smaller, so it shares the giant wedge's shape and lies down the same way.
   { id: 'wedge', name: 'Mini wedge', standard: 'Wing', code: 'Wing', shape: 'giantwedge', orientations: ['lying', 'upright'], color: '#2f6fd8', ...fromModel('mini-wedge-full') },
@@ -87,10 +88,15 @@ const REPLACED: Record<string, string> = {
   miniwedge: 'wedge',
 };
 
-/** Points old bunkers in a saved or shared layout at the bunkers that replaced them. */
+/** Points old bunkers in a saved or shared layout at the bunkers that replaced them, in a pose they can take. */
 export function migrateBunkers<T extends { bunkers: PlacedBunker[] }>(l: T): T {
-  if (!l.bunkers.some((b) => REPLACED[b.typeId])) return l;
-  return { ...l, bunkers: l.bunkers.map((b) => (REPLACED[b.typeId] ? { ...b, typeId: REPLACED[b.typeId] } : b)) };
+  const fix = (b: PlacedBunker): PlacedBunker => {
+    const typeId = REPLACED[b.typeId] ?? b.typeId;
+    const moved = typeId === b.typeId ? b : { ...b, typeId };
+    return fixPose(moved, DEFAULT_LIBRARY.find((t) => t.id === typeId)?.orientations);
+  };
+  const bunkers = l.bunkers.map(fix);
+  return bunkers.every((b, i) => b === l.bunkers[i]) ? l : { ...l, bunkers };
 }
 
 /** Old built-in names that devices saved before a rename. A name Goldy typed themselves is kept. */
@@ -273,7 +279,7 @@ export function wedgeBox(t: BunkerType, o: Orientation): Footprint {
 /** Bunkers drawn in 2D as an even block rather than their exact 3D outline. */
 function evenShape(t: BunkerType, o: Orientation): boolean {
   if (t.shape === 'giantwedge') return true;
-  // Goldy (Dec 12, pick B): bricks and a lying can get the same block look.
+  // Goldy (Dec 12, pick B): bricks get the block look.
   return t.shape === 'box';
 }
 

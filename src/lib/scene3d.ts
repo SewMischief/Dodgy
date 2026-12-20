@@ -346,7 +346,7 @@ export function bunkerGeometry(t: BunkerType, o: Orientation, over = false): THR
       // the old flat-lying brick did, and its width is the narrow side.
       g.rotateZ(Math.PI / 2);
       g.rotateY(Math.PI / 2);
-    } else g.rotateX(Math.PI / 2);
+    }
   }
   if (o === 'onEnd') g.rotateZ(Math.PI / 2);
   // Flipped over (giant wedge lying the other way up, Goldy): turned 180 degrees about the ground line.
@@ -392,9 +392,9 @@ function paint(geo: THREE.BufferGeometry, t: BunkerType, o: Orientation): THREE.
   const H = bb.max.y - bb.min.y;
   const info = new Float32Array(n * 4);
   const side = new Float32Array(n);
-  // A can or mini brick lying on its side keeps its blue top on one end (renders).
+  // A mini brick lying on its side keeps its blue top on one end (renders).
   const band = t.shape === 'wing' || t.shape === 'giantwedge' || t.shape === 'wall';
-  const cap = !hasCap(t) ? 0 : band && o !== 'onEnd' ? 3 : (t.shape === 'cylinder' || standsOnSide(t)) && o === 'lying' ? 2 : t.model ? 4 : 1;
+  const cap = !hasCap(t) ? 0 : band && o !== 'onEnd' ? 3 : standsOnSide(t) && o === 'lying' ? 2 : t.model ? 4 : 1;
   const end = endPanel(t, o);
   for (let i = 0; i < n; i++) info.set([cap, H, 0, end], i * 4);
   geo.setAttribute('aBunker', new THREE.BufferAttribute(info, 4));

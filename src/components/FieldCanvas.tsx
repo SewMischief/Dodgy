@@ -716,7 +716,7 @@ const BunkerShape = memo(function BunkerShape({
       ) : t.shape === 'triangle' && b.orientation === 'upright' ? (
         <SoftDorito pts={f.pts} fill={fill} stroke={stroke} strokeWidth={strokeWidth} shadow={shadow} />
       ) : (
-        <Line points={f.pts} closed fill={fill} stroke={stroke} strokeWidth={strokeWidth} lineJoin="round" hitStrokeWidth={3} opacity={t.shape === 'cylinder' && b.orientation === 'lying' ? 0 : 1} {...shadow} />
+        <Line points={f.pts} closed fill={fill} stroke={stroke} strokeWidth={strokeWidth} lineJoin="round" hitStrokeWidth={3} {...shadow} />
       )}
       {!colorByType && <TopCap t={t} b={b} cap={cap} />}
       {toon && <Shine f={f} />}
@@ -890,23 +890,10 @@ function WallTilt({ t, b, fill, cap, stroke, strokeWidth }: { t: BunkerType; b: 
 }
 
 /** Shows which end is tall on wedges and the giant wedge, and marks a giant brick on end. */
-/** A can on its side drawn as a tube (Goldy's pick K, Dec 12): its real outline, shaded across so it reads round. */
-function CanTube({ t, b, fill, stroke, strokeWidth }: { t: BunkerType; b: PlacedBunker; fill: string; stroke: string; strokeWidth: number }) {
-  const f = footprint(t, b.orientation);
-  if (f.kind !== 'poly') return null;
-  let x0 = Infinity, x1 = -Infinity;
-  for (let i = 0; i < f.pts.length; i += 2) { x0 = Math.min(x0, f.pts[i]); x1 = Math.max(x1, f.pts[i]); }
-  const stops = [0, shadeHex(fill, 0.62), 0.22, fill, 0.42, lighten(fill, 0.35), 0.6, fill, 1, shadeHex(fill, 0.62)];
-  return (
-    <Line points={f.pts} closed listening={false} fillLinearGradientStartPoint={{ x: x0, y: 0 }} fillLinearGradientEndPoint={{ x: x1, y: 0 }} fillLinearGradientColorStops={stops} stroke={stroke} strokeWidth={strokeWidth} lineJoin="round" />
-  );
-}
-
 function DirectionMark({ t, b, fill, cap, stroke, strokeWidth }: { t: BunkerType; b: PlacedBunker; fill: string; cap?: string; stroke: string; strokeWidth: number }) {
   if (b.orientation === 'onEnd') return <Circle radius={1} fill="#ffffff66" listening={false} />;
   const band = slopeBand(t, b.orientation, b.over);
   if (band) return <WedgeTilt t={t} b={b} band={band} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />;
-  if (t.shape === 'cylinder' && b.orientation === 'lying') return <CanTube t={t} b={b} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />;
   if (t.shape === 'wall' && b.orientation === 'upright') return <WallTilt t={t} b={b} fill={fill} cap={cap ?? fill} stroke={stroke} strokeWidth={strokeWidth} />;
   if (tiltShape(t, b.orientation)) {
     // A plain block: the whole top is flat at its height.
