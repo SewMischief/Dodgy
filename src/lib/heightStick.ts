@@ -17,6 +17,11 @@ export function climb(from: number, push: number, dt: number, min: number, max: 
   return Math.max(min, Math.min(max, v));
 }
 
+/** Keyboard height (Goldy, Dec 20): hold E to rise, C to sink, like W A S D move you. Both or neither = stay. */
+export function keyClimb(keys: Set<string>): -1 | 0 | 1 {
+  return ((keys.has('e') ? 1 : 0) - (keys.has('c') ? 1 : 0)) as -1 | 0 | 1;
+}
+
 /** Rising or sinking above this height (ft) tilts the view to keep the same spot on the ground in sight. */
 export const TILT_ABOVE = 10;
 

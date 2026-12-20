@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { climb, groundDistance, nextStop, pitchFor } from './heightStick.ts';
+import { climb, groundDistance, keyClimb, nextStop, pitchFor } from './heightStick.ts';
 
 const STOPS = [0.9, 3.4, 4.2, 5.2, 20, 50, 150];
 
@@ -46,4 +46,15 @@ test('rising keeps the same ground spot in view, so Sky looks down at the field'
   assert.ok(Math.abs(groundDistance(150, sky) - d) < 1e-9);
   // Looking at a near spot from up high keeps it near.
   assert.equal(groundDistance(50, pitchFor(50, 30)), 30);
+});
+
+test('E rises and C sinks, like W A S D; both or neither stays put', () => {
+  assert.equal(keyClimb(new Set(['e'])), 1);
+  assert.equal(keyClimb(new Set(['c'])), -1);
+  assert.equal(keyClimb(new Set(['e', 'c'])), 0);
+  assert.equal(keyClimb(new Set(['w', 'a'])), 0);
+  // Held E from prone keeps climbing even in tiny frame steps (the unrounded height is kept).
+  let h = 0.9;
+  for (let i = 0; i < 60; i++) h = climb(h, keyClimb(new Set(['e'])), 1 / 60, 0.5, 150);
+  assert.ok(h > 1.5, `rose to ${h}`);
 });
