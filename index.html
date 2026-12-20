@@ -15,6 +15,9 @@
       // Phones get the phone layout (tab bar along the bottom), drawn at real size (Plan B step 9).
       // An iPad's short side is 744 px or more, so iPads never get here.
       if (Math.min(screen.width, screen.height) < 600) document.documentElement.classList.add('phone');
+      // iPads get the phone's menus and layout too (Goldy, Dec 20: "make the iPad site look the same as the phones,
+      // with the menus"), with the menu buttons drawn bigger (tablet).
+      else if (navigator.maxTouchPoints > 1 && /iPad|Macintosh/.test(navigator.userAgent)) document.documentElement.classList.add('phone', 'tablet');
     </script>
   </head>
   <body>
