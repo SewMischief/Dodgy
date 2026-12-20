@@ -134,15 +134,7 @@ export default function ProfileScreen({ settings, onSettings }: { settings: Sett
 
         <section className="lib-panel">
           <h2>Build</h2>
-          <Check label="Snap to the grid" on={settings.snap} def={D.snap} set={(snap) => onSettings({ snap })} />
-          <Row label="Snap magnet pulls to" def={settings.snapStep === D.snapStep}>
-            <select value={settings.snapStep} onChange={(e) => onSettings({ snapStep: parseFloat(e.target.value) })}>
-              <option value={10}>Every 10 ft</option>
-              <option value={5}>Every 5 ft</option>
-              <option value={2.5}>Every 2.5 ft</option>
-              <option value={1}>Every foot</option>
-            </select>
-          </Row>
+          <Check label="Snap bunker corners to lines" on={settings.snap} def={D.snap} set={(snap) => onSettings({ snap })} />
           <Check label="Mirror (place both sides at once)" on={settings.mirror} def={D.mirror} set={(mirror) => onSettings({ mirror })} />
           <Check label="Show bunker codes" on={settings.showCodes} def={D.showCodes} set={(showCodes) => onSettings({ showCodes })} />
           <Check label="Color each bunker type differently (2D)" on={settings.colorByType} def={D.colorByType} set={(colorByType) => onSettings({ colorByType })} />

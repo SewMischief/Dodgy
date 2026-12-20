@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { FIELD_LENGTH, FIELD_WIDTH, type Layout } from '../lib/types';
 import { loadLayout } from '../lib/store';
-import { DEFAULT_LIBRARY, palette, placedOutline, typeById } from '../lib/library';
+import { colorsOf, DEFAULT_LIBRARY, palette, placedOutline, typeById } from '../lib/library';
 import { HOME_VIEW } from './homeView';
 import { look, OUTDOOR } from '../lib/look';
 
@@ -28,7 +28,7 @@ export default function FieldThumb({ id, className, layout, tone, view, fill, ch
   // Filling: grass and grid reach well past the field, so the box never shows a border.
   const o = fill ? 150 : 0;
   const day = OUTDOOR.includes(look.id) ? { field: look.field2d, grid: look.grid2d, mid: look.line2d } : DAY;
-  const c = tone === 'day' ? { ...day, body: palette.body, edge: palette.cap } : { field: '#4f7a3e', grid: '#ffffff1f', mid: '#ffffffaa', body: palette.body, edge: palette.cap };
+  const c = tone === 'day' ? day : { field: '#4f7a3e', grid: '#ffffff1f', mid: '#ffffffaa' };
   return (
     <svg className={'field-thumb ' + (className ?? '')} viewBox={box.join(' ')} preserveAspectRatio="xMidYMid meet" aria-hidden>
       <rect x={-o} y={-o} width={FIELD_LENGTH + 2 * o} height={FIELD_WIDTH + 2 * o} fill={c.field} />
@@ -41,9 +41,9 @@ export default function FieldThumb({ id, className, layout, tone, view, fill, ch
       {l?.bunkers.map((b) => {
         const t = typeById(DEFAULT_LIBRARY, b.typeId);
         return t ? (
-          <polygon key={b.id} points={placedOutline(b, t).join(' ')} fill={c.body} stroke={c.edge} strokeWidth={0.4} />
+          <polygon key={b.id} points={placedOutline(b, t).join(' ')} fill={colorsOf(b).body} stroke={colorsOf(b).cap} strokeWidth={0.4} />
         ) : (
-          <circle key={b.id} cx={b.x} cy={b.y} r={2.2} fill={c.body} stroke={c.edge} strokeWidth={0.4} />
+          <circle key={b.id} cx={b.x} cy={b.y} r={2.2} fill={palette.body} stroke={palette.cap} strokeWidth={0.4} />
         );
       })}
       {children}

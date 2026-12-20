@@ -5,7 +5,7 @@ import Konva from 'konva';
 import { Circle, Group, Layer, Line, Rect, Stage, Text } from 'react-konva';
 import type { BunkerType, Layout } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
-import { footprint, palette, typeById } from '../lib/library';
+import { colorsOf, footprint, palette, typeById } from '../lib/library';
 
 // A still picture of the field and its bunkers, with whatever the tracking screen draws on top.
 // Touches are handled by the parent on the wrapping div, not by Konva, so gestures stay in our hands.
@@ -64,7 +64,7 @@ const FieldView = forwardRef<Konva.Stage, Props>(function FieldView({ fit, layou
         </Layer>
       )}
       <Layer listening={false} opacity={dim ? 0.55 : 1}>
-        <FieldBunkers ox={fit.ox} oy={fit.oy} scale={fit.scale} layout={layout} library={library} paint={look.id + palette.body} />
+        <FieldBunkers ox={fit.ox} oy={fit.oy} scale={fit.scale} layout={layout} library={library} paint={look.id + palette.body + palette.cap + palette.mirror} />
       </Layer>
       <Layer listening={false}>
         <Group {...g}>{children}</Group>
@@ -101,9 +101,9 @@ const FieldBunkers = memo(function FieldBunkers({ ox, oy, scale, layout, library
         return (
           <Group key={b.id} x={b.x} y={b.y} rotation={b.rot} scaleY={b.flip ? -1 : 1}>
             {f.kind === 'circle' ? (
-              <Circle radius={f.r} fill={palette.body} stroke={look.bunkerStroke2d} strokeWidth={0.2} />
+              <Circle radius={f.r} fill={colorsOf(b).body} stroke={look.bunkerStroke2d} strokeWidth={0.2} />
             ) : (
-              <Line points={f.pts} closed fill={palette.body} stroke={look.bunkerStroke2d} strokeWidth={0.2} lineJoin="round" />
+              <Line points={f.pts} closed fill={colorsOf(b).body} stroke={look.bunkerStroke2d} strokeWidth={0.2} lineJoin="round" />
             )}
           </Group>
         );

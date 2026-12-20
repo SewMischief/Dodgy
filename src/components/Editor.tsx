@@ -5,8 +5,8 @@ import { deletePhoto, loadLayout, loadPhoto, newId, readPhotoFile, saveLayout, s
 import PhotoLineUp, { exactBackdrop, fittedBackdrop } from './PhotoPanel';
 import { cropNxlMap, isNxlMap, picUrl, readMap, saveFieldPic, type FieldPic } from '../lib/fieldMaps';
 import { NxlLayouts, SavedFields } from './FieldPics';
-import { PALETTES, displayName, palette, footprintRadius, typeById } from '../lib/library';
-import { freeSpot, makeBunker, removeBunker, updateBunker } from '../lib/edit';
+import { displayName, isSolid, NXL_BLUE, NXL_RED, palette, SOLID_GRAY, footprintRadius, typeById } from '../lib/library';
+import { freeSpot, makeBunker, removeBunker, SNAP_FT, updateBunker } from '../lib/edit';
 import { dataUrlToFile, layoutFile, layoutToCode, safeFileName, shareFiles, shareLayoutFile } from '../lib/share';
 import { LAYERS, formatDates, layerInfo, layerShown, marksOf, pathToMark, shows } from '../lib/marks';
 import { framePicture } from '../lib/picture';
@@ -313,7 +313,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       } else {
         const c = api3d.current?.center() ?? [FIELD_LENGTH / 4, 60];
         const cur = layoutRef.current;
-        const [fx, fy] = cur ? freeSpot(cur, library, type, c[0], c[1], settings.snap ? settings.snapStep : 5) : c;
+        const [fx, fy] = cur ? freeSpot(cur, library, type, c[0], c[1], settings.snap ? SNAP_FT : 5) : c;
         addBunker(type, fx, fy);
       }
     };
@@ -748,48 +748,44 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             },
           ];
 
-  /** Snap, bunker colors, and codes: in ⋯ More, and folded at the bottom of Fields' one menu. */
+  const solid = isSolid(palette.body, palette.cap);
+  const swatch = (label: string, value: string, set: (v: string) => void) => (
+    <label className="fs-color">
+      <span className="fs-dot" style={{ background: value }} />
+      {label}
+      <input type="color" value={value} onChange={(e) => set(e.target.value)} aria-label={label + ' color'} />
+    </label>
+  );
+  const sw = (label: string, on: boolean, set: (on: boolean) => void) => (
+    <label className="dm-row fs-row">
+      <span>{label}</span>
+      <input type="checkbox" className="dm-switch" checked={on} onChange={(e) => set(e.target.checked)} />
+    </label>
+  );
+  /** Field settings (Goldy, Dec 20): snap, bunker color (Solid or Split), and codes. In Fields' one menu and ⋯ More. */
   const fieldSettings = (
-    <>
-      <label className="menu-row">
-        <span>Snap magnet pulls to</span>
-        <select value={settings.snapStep} onChange={(e) => onSettings({ snapStep: parseFloat(e.target.value) })}>
-          <option value={10}>Grid lines (every 10 ft)</option>
-          <option value={5}>Grid lines and halfway (every 5 ft)</option>
-          <option value={2.5}>Every 2.5 ft</option>
-          <option value={1}>Every foot</option>
-        </select>
-      </label>
-      <div className="menu-row">
-        <span>Bunker colors</span>
-        <select
-          value={PALETTES.findIndex((p) => p.body === palette.body && p.cap === palette.cap)}
-          onChange={(e) => {
-            const p = PALETTES[parseInt(e.target.value, 10)];
-            if (p) onSettings({ bodyColor: p.body, capColor: p.cap });
-          }}
-        >
-          {PALETTES.map((p, i) => (
-            <option key={p.name} value={i}>{p.name}</option>
-          ))}
-          <option value={-1} disabled>Custom</option>
-        </select>
+    <div className="fs">
+      {sw('Snap bunker corners to lines', settings.snap, (snap) => onSettings({ snap }))}
+      <small className="fs-h">Bunker color</small>
+      <div className="fs-seg" role="group" aria-label="Bunker color">
+        <button className={'fs-chip' + (solid ? ' on' : '')} onClick={() => !solid && onSettings({ bodyColor: SOLID_GRAY, capColor: SOLID_GRAY })}>Solid</button>
+        <button className={'fs-chip' + (solid ? '' : ' on')} onClick={() => solid && onSettings({ bodyColor: NXL_RED, capColor: NXL_BLUE })}>Split</button>
       </div>
-      <div className="menu-row">
-        <span>Body</span>
-        <input type="color" value={palette.body} onChange={(e) => onSettings({ bodyColor: e.target.value })} aria-label="Body color" />
-        <span>Tops and ends</span>
-        <input type="color" value={palette.cap} onChange={(e) => onSettings({ capColor: e.target.value })} aria-label="Top and end color" />
+      <div className="fs-colors">
+        {solid
+          ? swatch('Color', palette.body, (c) => onSettings({ bodyColor: c, capColor: c }))
+          : (
+            <>
+              {swatch('Body', palette.body, (c) => onSettings({ bodyColor: c }))}
+              {swatch('Tops', palette.cap, (c) => onSettings({ capColor: c }))}
+            </>
+          )}
       </div>
-      <label className="menu-row">
-        <span>Color each bunker type differently (2D)</span>
-        <input type="checkbox" checked={settings.colorByType} onChange={(e) => onSettings({ colorByType: e.target.checked })} />
-      </label>
-      <label className="menu-row">
-        <span>Show bunker codes</span>
-        <input type="checkbox" checked={settings.showCodes} onChange={(e) => onSettings({ showCodes: e.target.checked })} />
-      </label>
-    </>
+      {!solid && sw('Mirror colors on the other side', !!settings.mirrorColors, (mirrorColors) => onSettings({ mirrorColors }))}
+      <small className="fs-note">Placed on its own (not mirrored)? Pick the bunker to give it its own colors.</small>
+      {sw('A color per bunker type (2D)', settings.colorByType, (colorByType) => onSettings({ colorByType }))}
+      {sw('Bunker codes', settings.showCodes, (showCodes) => onSettings({ showCodes }))}
+    </div>
   );
 
   return (
@@ -1311,7 +1307,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       {(view3d || fieldMake) && (
         <Suspense fallback={<div className="overlay-loading">Loading 3D…</div>}>
           <View3D
-            key={(settings.viewStyle ?? 'lodgeday') + (fieldMake ? ':field' : '')}
+            key={(settings.viewStyle ?? 'lodgeday') + palette.body + palette.cap + (settings.mirrorColors ? ':mc' : '') + (fieldMake ? ':field' : '')}
             layout={layout}
             onSite={inWalk ? (site) => setLayout((l) => (l ? { ...l, site, updatedAt: Date.now() } : l)) : undefined}
             library={library}

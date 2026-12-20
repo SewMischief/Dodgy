@@ -15,7 +15,7 @@ import type { KonvaEventObject } from 'konva/lib/Node';
 import type { BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Settings, SunSpot, Zone } from '../lib/types';
 import { layerInfo, layerShown, marksOf, shows } from '../lib/marks';
 import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
-import { DRAW_SCALE, palette, placedOutline, softBox, footprint, wedgeBox, tiltShape, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, slopeBand, typeById } from '../lib/library';
+import { colorsOf, DRAW_SCALE, palette, placedOutline, softBox, footprint, wedgeBox, tiltShape, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, slopeBand, typeById } from '../lib/library';
 import { clampToField } from '../lib/edit';
 import { makeHold } from '../lib/hold';
 
@@ -255,7 +255,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
     settleStage({ ...view, panX: view.panX + st.x(), panY: view.panY + st.y() });
   };
 
-  const paintKey = look.id + palette.body + palette.cap;
+  const paintKey = look.id + palette.body + palette.cap + palette.mirror;
   const fieldGroupProps = { x: originX, y: originY, scaleX: scale, scaleY: scale };
 
   return (
@@ -687,8 +687,9 @@ const BunkerShape = memo(function BunkerShape({
     : {};
   const f = footprint(t, b.orientation);
   const toon = look.cartoon && !colorByType && t.shape !== 'startbase';
-  const fill = colorByType ? t.color : t.shape === 'startbase' ? '#f4f4f4' : toon ? look.family[familyIndex(t.shape)] : palette.body;
-  const cap = toon ? tint(fill, 0.45) : palette.cap;
+  const own = colorsOf(b);
+  const fill = colorByType ? t.color : t.shape === 'startbase' ? '#f4f4f4' : toon ? look.family[familyIndex(t.shape)] : own.body;
+  const cap = toon ? tint(fill, 0.45) : own.cap;
   const stroke = look.bunkerStroke2d;
   const strokeWidth = toon ? 0.42 : 0.22;
   // Cartoon themes: a little sticker shadow under each bunker.

@@ -8,10 +8,10 @@ import { sunOf } from './SunDial';
 import WeatherPanel from './WeatherPanel';
 import { makeSolids, pushOut } from '../lib/collide';
 import { POSE_CYCLE, POSE_NAME, disposeFigure, eyeFor, makeFigure, type Pose } from '../lib/figure3d';
-import { footprintRadius, ORIENTATION_LABEL, palette, typeById } from '../lib/library';
+import { colorsOf, footprintRadius, isSolid, ORIENTATION_LABEL, palette, typeById } from '../lib/library';
 import { GUN_HEIGHT, LAYERS, formatDates, layerInfo, shows } from '../lib/marks';
 import { footprint } from '../lib/library';
-import { alignedCrossings, alignedEdges, cornerMarks, magnetSnap, normRot, nextStop as nextTurnStop, touchNeighbor, turnRule } from '../lib/edit';
+import { alignedCrossings, alignedEdges, cornerMarks, magnetSnap, SNAP_FT, normRot, nextStop as nextTurnStop, touchNeighbor, turnRule } from '../lib/edit';
 import { edgeFade, linedUp } from '../lib/linedUp';
 import { nudgeDelta } from '../lib/nudge';
 import DimSwitch from './DimSwitch';
@@ -862,7 +862,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       const b = id ? bunkersRef.current.find((x) => x.id === id) : undefined;
       const t = b && !b.set ? typeById(library, b.typeId) : undefined;
       if (b && t) {
-        for (const c of cornerMarks(t, { ...b, ...at }, settings.snapStep || 10)) {
+        for (const c of cornerMarks(t, { ...b, ...at }, SNAP_FT)) {
           const m = new THREE.Mesh(c.on ? glowGeo : dotGeo, c.on ? glowOn : dotOff);
           m.position.set(c.x - FIELD_LENGTH / 2, 0.06, c.y - FIELD_WIDTH / 2);
           // From high above, bigger so they still show; close up, true size.
@@ -924,7 +924,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     linedFn.current = (bunkers) => {
       lined.clear();
       if (!editRef.current) return;
-      const step = settings.snapStep || 10;
+      const step = SNAP_FT;
       const kinds = bunkers.map((b) => ({ b, t: typeById(library, b.typeId) })).filter((k): k is { b: PlacedBunker; t: BunkerType } => !!k.t);
       const marks = linedUp(kinds, (k) => alignedCrossings(k.t, k.b, step), (k) => alignedEdges(k.t, k.b, step));
       for (const [x, y] of marks.spots) {
@@ -1793,7 +1793,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           let x = g.m.position.x + FIELD_LENGTH / 2;
           let y = g.m.position.z + FIELD_WIDTH / 2;
           const onField = x >= 0 && x <= FIELD_LENGTH && y >= 0 && y <= FIELD_WIDTH;
-          if (ed.snap && onField) [x, y] = magnetSnap(x, y, typeById(library, b.typeId), b.orientation, b.rot, b.flip, settings.snapStep || 10, false);
+          if (ed.snap && onField) [x, y] = magnetSnap(x, y, typeById(library, b.typeId), b.orientation, b.rot, b.flip, SNAP_FT, false);
           // Snap on: a snake beam that comes close to a neighbor slides over to touch it, as Build did (Goldy).
           if (ed.snap && onField) [x, y] = touchNeighbor(b, x, y, { bunkers: bunkersRef.current }, library);
           ed.onChange(b.id, { x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000 }, true);
@@ -3248,6 +3248,7 @@ function BunkerPad({ bunker, bunkers, library, edit, onNudge, onSpin }: { bunker
               {ORIENTATION_LABEL[o]}
             </button>
           ))}
+        <OwnColors bunker={bunker} edit={edit} />
         <button className="btn set-btn" onClick={() => edit.onSet(bunker.id, true)}>✓ Set</button>
         <button className="btn danger bpad-del" onClick={() => edit.onRemove(bunker.id)}>Delete</button>
       </div>
@@ -3274,8 +3275,40 @@ function BunkerCard({ bunker, name, edit }: { bunker: PlacedBunker; name: string
         <NameControls item={text} place={false} onChange={(p) => setText((t) => ({ name: p.name ?? t.name, name2: 'name2' in p ? p.name2 ?? '' : t.name2 }))} />
       </div>
       <div className="bpad-row">
+        <OwnColors bunker={bunker} edit={edit} />
         <button className="btn" onClick={() => edit.onSet(bunker.id, false)}>Unset to move it</button>
       </div>
     </div>
+  );
+}
+
+/**
+ * A bunker placed on its own (not mirrored) can have its own colors (Goldy, Dec 20): the field's Solid or Split,
+ * picked here. Reset goes back to the field's colors.
+ */
+function OwnColors({ bunker, edit }: { bunker: PlacedBunker; edit: FieldEdit }) {
+  if (bunker.twinId) return null;
+  const c = colorsOf(bunker);
+  const solid = isSolid(palette.body, palette.cap);
+  const pick = (label: string, value: string, set: (v: string) => void) => (
+    <label className="fs-color small" aria-label={label}>
+      <span className="fs-dot" style={{ background: value }} />
+      <input type="color" value={value} onChange={(e) => set(e.target.value)} />
+    </label>
+  );
+  return (
+    <span className="own-colors">
+      {solid
+        ? pick('Its color', c.body, (v) => edit.onChange(bunker.id, { body: v, cap: v }, true))
+        : (
+          <>
+            {pick('Its body color', c.body, (v) => edit.onChange(bunker.id, { body: v, cap: c.cap }, true))}
+            {pick('Its tops color', c.cap, (v) => edit.onChange(bunker.id, { body: c.body, cap: v }, true))}
+          </>
+        )}
+      {(bunker.body || bunker.cap) && (
+        <button className="btn small-btn" onClick={() => edit.onChange(bunker.id, { body: undefined, cap: undefined }, true)}>Field colors</button>
+      )}
+    </span>
   );
 }

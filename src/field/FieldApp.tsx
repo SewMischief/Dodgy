@@ -51,7 +51,7 @@ export default function FieldApp() {
     },
   };
 
-  setPalette(settings.bodyColor, settings.capColor);
+  setPalette(settings.bodyColor, settings.capColor, settings.mirrorColors);
   setLook(settings.viewStyle);
 
   if (!library) return <div className="loading">Loading…</div>;
