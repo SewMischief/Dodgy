@@ -408,48 +408,6 @@ export function setAngleStops(bunkers: PlacedBunker[], typeId: string, skipId?: 
   return out;
 }
 
-/** How a bunker turns: in hard steps (Snap on), or free with a few stops it settles on. */
-export interface TurnRule {
-  /** Hard step in degrees, or 0 for a free turn. */
-  step: number;
-  /** Where the hard steps start, so a bunker with a front keeps it on the grid lines. */
-  base: number;
-  /** Angles a free turn settles on when close (15 degree lines for snake beams, set beams' angles). */
-  stops: number[];
-}
-
-/**
- * Turning rules (Goldy, Dec 12): Snap on = 30 degree steps; Snap off = exact. Snake beams always turn
- * free-hand, settling on 15 degree lines (Snap on) and on any set snake beam's angle.
- */
-export function turnRule(typeId: string, snap: boolean, bunkers: PlacedBunker[], selfId?: string): TurnRule {
-  const set = setAngleStops(bunkers, typeId, selfId);
-  if (FREE_TURN.has(typeId)) return { step: 0, base: 0, stops: snap ? [...set, ...everyStep(15)] : set };
-  const front = frontRot(DEFAULT_LIBRARY.find((t) => t.id === typeId));
-  const flip = bunkers.find((b) => b.id === selfId)?.flip;
-  const base = front === null ? 0 : normRot(flip ? 180 - front : front) % 30;
-  return snap ? { step: 30, base, stops: [] } : { step: 0, base: 0, stops: set };
-}
-
-export function everyStep(step: number, base = 0): number[] {
-  const out: number[] = [];
-  for (let a = base; a < 360; a += step) out.push(a);
-  return out;
-}
-
-/** The next stop clockwise (dir 1) or counter-clockwise (dir -1) for the arrow buttons. */
-export function nextStop(rot: number, dir: 1 | -1, rule: TurnRule): number {
-  const r = normRot(rot);
-  const all = [...rule.stops, ...everyStep(rule.step || 15, rule.step ? rule.base : 0)];
-  let best = Infinity;
-  let pick = r;
-  for (const s of all) {
-    const d = dir === 1 ? normRot(s - r) : normRot(r - s);
-    if (d > 0.05 && d < best) { best = d; pick = s; }
-  }
-  return normRot(pick);
-}
-
 /** How close (in feet) a snake beam must come to a neighbor before Snap makes them touch (Goldy). */
 export const TOUCH_FT = 1.5;
 

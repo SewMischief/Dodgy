@@ -22,6 +22,7 @@ test('the field menu’s icon size leaves the Weather and Sun dials alone (they 
   assert.doesNotMatch(css, /\.fm-sheet svg \{ width: 22px/);
 });
 
-test('the 2D/3D button hides while a picked bunker’s pad is open, so it never covers Set and Delete (iPad, Dec 20)', () => {
-  assert.match(css, /body:has\(\.bpad\) \.fm-plan \{ display: none; \}/);
+test('the picked bunker’s ring never blocks a drag on the field; only its bubbles take taps (Dec 20)', () => {
+  assert.match(css, /\.bb \{ position: fixed;[^}]*pointer-events: none;/);
+  assert.match(css, /\.bb-b \{[^}]*pointer-events: auto;/);
 });

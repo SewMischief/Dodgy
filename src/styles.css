@@ -697,7 +697,6 @@ html .stick-knob::after { content: none !important; }
 /* Build: "set" bunkers (green = marked as right) */
 .set-chip { font-size: 13px; font-weight: 800; padding: 6px 10px; border-radius: 10px; background: rgba(61, 220, 132, 0.14); color: #3ddc84; border: 1px solid rgba(61, 220, 132, 0.45); white-space: nowrap; }
 .set-chip.done { background: #2fbf71; color: #fff; border-color: #2fbf71; box-shadow: 0 0 14px rgba(61, 220, 132, 0.55); }
-.btn.set-btn { background: #2fbf71; color: #fff; border-color: #2fbf71; font-weight: 800; }
 .btn.walk-btn.all-set { box-shadow: 0 0 16px rgba(61, 220, 132, 0.7); }
 .draw-tip { align-self: center; padding: 0 6px; }
 
@@ -1426,45 +1425,14 @@ html .nipple-zone .front {
 .stick.sprinting .nipple-zone .front { background: #ffd84a !important; }
 .controls-pick { margin-bottom: 2px; }
 
-/* ---------- The field: picked-bunker pad (Sandbox Make, 3D only) ---------- */
+/* ---------- The field: picked bunker's bubbles (Build, 3D only; Goldy, Dec 20) ---------- */
 .v3-edit-hint { position: absolute; bottom: calc(var(--safe-bottom) + 14px); right: 16px; font-size: 13px; color: #fffd; text-shadow: 0 1px 3px #000; pointer-events: none; }
-.bpad {
-  position: absolute; right: 12px; bottom: calc(var(--safe-bottom) + 12px); z-index: 15;
-  background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 18px;
-  padding: 10px 12px; box-shadow: 0 10px 30px #0006; display: grid; gap: 8px; max-width: calc(100% - 24px);
-}
-.bpad-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-/* The nudge pad lies back like a mat on the ground, so up reads as "away from you" (Goldy). */
-.bpad-ground { perspective: 260px; perspective-origin: 50% 0%; padding: 0 6px; }
-.bpad-plate {
-  display: grid; grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(3, 46px); gap: 4px;
-  transform: rotateX(38deg); transform-origin: 50% 70%;
-  background: linear-gradient(#ffffff10, #00000022); border-radius: 14px; padding: 4px;
-  box-shadow: 0 14px 10px -8px #0005;
-}
-.bpad-arrow {
-  border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); color: var(--text);
-  font-size: 20px; touch-action: none; user-select: none; -webkit-user-select: none;
-}
-.bpad-arrow:active { background: #2f7bff; color: #fff; }
-.bpad-arrow.up { grid-column: 2; grid-row: 1; }
-.bpad-arrow.left { grid-column: 1; grid-row: 2; }
-.bpad-arrow.right { grid-column: 3; grid-row: 2; }
-.bpad-arrow.down { grid-column: 2; grid-row: 3; }
-.bpad-mid { grid-column: 2; grid-row: 2; display: grid; place-items: center; font-size: 12px; font-weight: 800; opacity: 0.7; }
-html .view3d .bpad .btn.danger { background: var(--danger, #d92d20); color: #fff; border-color: transparent; }
-html .view3d .bpad .btn.set-btn { background: #2fbf71; color: #fff; border-color: transparent; }
 .view3d .photo-pill-wrap { top: calc(var(--safe-top) + 72px); }
 .v3-more-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .v3-more-grid .btn { justify-content: flex-start; gap: 8px; min-height: 56px; }
 .v3-more-grid .btn.on { box-shadow: inset 0 0 0 2px var(--accent, #2f7bff); }
 .v3-more-ic { display: inline-grid; width: 24px; height: 24px; }
 .v3-more-ic svg { width: 24px; height: 24px; }
-.bpad-arrow.spin-l { grid-column: 1; grid-row: 1; font-size: 22px; }
-.bpad-arrow.spin-r { grid-column: 3; grid-row: 1; font-size: 22px; }
-.bpad .bpad-del { align-self: flex-end; }
-.bpad.bpad-tools { display: flex; align-items: center; gap: 12px; padding: 8px 10px; }
-.bpad-side { display: grid; gap: 8px; }
 /* A bunker dragged from the tray shows over 3D. */
 .drag-ghost { z-index: 95; }
 html.phone .view3d .birds-label { display: none; }
@@ -1489,7 +1457,7 @@ html .fchip.fchip .fchip-more { width: 40px; padding: 0; font-size: 20px; }
 @media (prefers-reduced-motion: reduce) { .fchip-menu { animation: none; } }
 /* Room under the chips: the 2D field and the floating cards start below them. */
 .sandbox .editor-body { padding-top: calc(var(--safe-top) + 58px); }
-.sandbox .fc-zone.z-3d { top: calc(var(--safe-top) + 62px); }
+.sandbox .fc-zone.z-3d { top: calc(var(--safe-top) + 72px); }
 /* Phones: the word sits small under each icon, so Make, Walk, and Plan say what they are and the bar still fits
    (Field Day review FD-R4: icons alone meant nothing to someone new). */
 html.phone .fchip-mode { gap: 2px; }
@@ -1925,7 +1893,6 @@ html.tablet .fm-sheet { max-height: calc((100dvh - var(--safe-top) - 86px * 1.4 
 .fs .dm-switch:checked::after, .theme-colors .dm-switch:checked::after { transform: translateX(18px); }
 /* The picked bunker's pad sits bottom right: the 2D/3D button steps aside while it's open (Goldy's iPad, Dec 20:
    the 3D button covered Set and Delete). */
-body:has(.bpad) .fm-plan { display: none; }
 /* The underlay in the Fields menu (Goldy, Dec 20): the fold already names it; buttons two to a row. */
 .fm-settings .photo-menu h3 { display: none; }
 .fm-settings .photo-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -1959,3 +1926,40 @@ body:has(.sheet-backdrop) .dm-btn, body:has(.guide-layer) .dm-btn { visibility: 
 .guide-panel { border-left: 0; box-shadow: -10px 0 30px #2e261d38; }
 .guide-head h2 { font-size: 18px; }
 .guide-tab { border: 0; border-radius: 6px; min-height: 40px; font-size: 13px; }
+
+/* The picked bunker's bubbles: a ring around it, the blue turn bubble riding the ring, red delete, green hammer. */
+.bb { position: fixed; z-index: 15; width: 0; height: 0; pointer-events: none; --r: 46px; font-family: inherit; }
+.bb-ring { position: absolute; left: calc(var(--r) * -1); top: calc(var(--r) * -1); width: calc(var(--r) * 2); height: calc(var(--r) * 2); border: 3px dashed #2f7bffcc; border-radius: 50%; box-sizing: border-box; }
+.bb-mark { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #1d1d1b55; }
+.bb-b { position: absolute; left: -19px; top: -19px; width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 3px solid #fff; color: #fff; font: 700 18px/1 var(--font); display: grid; place-items: center; box-shadow: 0 2px 6px #0005; pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.bb-b:active { filter: brightness(1.12); }
+.bb-turn { background: #2f7bff; z-index: 2; cursor: grab; }
+.bb-del { background: #b3261e; transform: translate(calc((var(--r) + 24px) * 0.72), calc((var(--r) + 24px) * -0.72)); }
+.bb-stake { background: #2e7d4f; transform: translateY(calc(var(--r) + 26px)); }
+.bb-stake.up { background: #e0a800; transform: translateY(34px); }
+.bb-pose { background: #5f6b73; transform: translate(calc((var(--r) + 24px) * -0.72), calc((var(--r) + 24px) * -0.72)); }
+.bb-pose .bb-lbl { top: auto; bottom: 100%; margin: 0 0 3px; }
+.bb-paint { background: #fffc; transform: translate(calc((var(--r) + 14px) * -0.72), calc((var(--r) + 14px) * 0.72)); width: auto; min-width: 38px; border-radius: 19px; left: auto; right: 0; padding: 0 4px; }
+.bb-paint .own-colors { display: flex; align-items: center; gap: 2px; }
+.bb-paint .small-btn { display: none; }
+.bb-lbl { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 3px; white-space: nowrap; font: 700 12px/1.2 var(--font); color: #fff; text-shadow: 0 1px 3px #000, 0 0 6px #000; pointer-events: none; }
+
+/* Undo and Redo: round, the Dodgy logo's size and ring, top right (Goldy, Dec 20). Redo only after an undo. */
+.ur-circles { position: fixed; z-index: 121; top: calc(var(--safe-top) + 8px); right: calc(env(safe-area-inset-right) + 8px); display: grid; gap: 10px; }
+.ur-c { width: 56px; height: 56px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 700 26px/1 var(--font); border: 3px solid #1c1917; box-shadow: 0 0 0 3px #fff inset, 0 4px 14px #0003; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ur-c.undo { background: #b8483f; }
+.ur-c.redo { background: #4f8a5b; }
+.ur-c:disabled { opacity: 0.45; }
+html.tablet .ur-circles { zoom: 1.4; }
+body:has(.sheet-backdrop) .ur-circles { visibility: hidden; }
+
+/* Build's bunker cards: bigger pictures, then Grid, 45°, and Mirror as three small checks in one row. */
+.fc-bunkers .tray-item { padding: 4px 2px; gap: 0; }
+.fc-bunkers .tray-img { width: 64px; height: 64px; }
+html.phone .fc-bunkers .tray-img { width: 52px; height: 52px; }
+.fc-bunkers .tray-tools.tray-checks { grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+.tray-check { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 2px; border: 0; border-radius: 4px; background: var(--panel-2, #efe8da); color: var(--text); font: 700 12px/1.1 var(--font); cursor: pointer; }
+.tray-check .box { width: 20px; height: 20px; border-radius: 4px; display: grid; place-items: center; font-size: 13px; color: #fff; background: transparent; box-shadow: inset 0 0 0 2px var(--line, #0004); }
+.tray-check.checked .box { background: #2e7d4f; box-shadow: none; }
+/* Build's left side starts under the Dodgy logo (bigger on iPad), so the Bunkers card never sits under it. */
+html.tablet .sandbox .fc-zone.z-3d { top: calc(var(--safe-top) + 96px); }

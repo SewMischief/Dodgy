@@ -214,6 +214,8 @@ export interface Settings {
   seeded?: string[];
   snap: boolean;
   mirror: boolean;
+  /** Build's turn bubble clicks onto each 45° mark (Goldy, Dec 20: on by default; off = free turning). */
+  turn45?: boolean;
   /** Bunker body color; tops and end panels use capColor. Unset = NXL red and blue. The same two = Solid. */
   bodyColor?: string;
   capColor?: string;
