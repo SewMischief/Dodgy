@@ -79,7 +79,7 @@ const SIGHT: GuideSpot = { find: 'btn:Sightlines', name: 'Sightlines', text: 'Dr
 const SUN: GuideSpot = { find: 'btn:☀️ Sun', name: '☀️ Sun', text: 'Place the sun to see shadows. Middle of the circle = high sun, edge = low sun.' };
 const PICTURE: GuideSpot = { find: 'btn:Slide', name: 'Slide', text: 'Adds what you see to the slide tray as a 16:9 slide for meeting decks. Share sends them all at once.' };
 const CARDS: GuideSpot = { find: ['.fc-head', '.fc-chip'], name: 'Menu cards', text: 'Hold ⠿ and drag to move a card anywhere; let go near an edge and it snaps there. – folds it into a small chip; tap the chip to open it again. Each one remembers where you left it. Fold on the side bar turns it into a Menu chip too.' };
-const UNDO: GuideSpot = { find: ['btn:↶ Undo', '[aria-label="Undo"]'], name: '↶ Undo', text: 'Takes back your last change. The ↷ next to it puts it back.' };
+const UNDO: GuideSpot = { find: ['[aria-label="Undo"]'], name: 'Undo', text: 'Takes back your last change. Redo next to it puts it back.' };
 
 // 3D pieces.
 const V3: GuideSpot[] = [
@@ -515,7 +515,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: '.track canvas', name: 'The field', text: 'Tap a player to select them: a bar shows Out, Penalty, Covers, Talk and More. Drag a player: move. Hold Shoot (under Undo) and draw from a player: their shot, at an opponent or a lane. With someone selected, draw anywhere: a line is their shot, X is out, star is penalty, and a tap on a bunker sends them there. Two fingers on a player: move and shoot · Pinch open field: zoom.' },
       { find: '.match-top .btn.talk', name: 'Hold to talk', text: 'Hold and say calls like “Ben Challenger to snake 1”, “42 out, shot by Cole Scott”, or “penalty on 7”. After a point, hold and just tell what happened. The phone listens offline (one download the first time), then shows what it heard to check: anything it didn’t understand stays plain text to fix, and the recording is kept.' },
       { find: '.where-pill', name: 'Point, part, and moment', text: 'Where you are. Tap it to jump to another point, switch Breakout / Mid game / Close-out, go back a moment, insert a missed moment, hold to tell what happened, redo, see every action, or pick who won the point.' },
-      { find: '.thumb.undo', name: '↶ Undo', text: 'Big button above Shoot, on the left. Takes back your last change; the small line says what that was. Redo is in the point menu.' },
+      { find: '.thumb.undo', name: 'Undo', text: 'Big button above Shoot, on the left. Takes back your last change; the small line says what that was. Redo is in the point menu.' },
       { find: '.thumb.shoot', name: '◎ Shoot', text: 'Big button under your left thumb. Hold it a quarter second and keep holding: a line you draw from a player is their shot, at an opponent if it ends on one, otherwise a lane that way. Let go and drags move players again.' },
       { find: '.sel-bar', name: 'Selected player', text: 'The player you tapped. Out, Penalty, Covers, Talk and More act on them; ✕ or a tap on open field unselects.' },
       { find: '.thumb.next', name: 'Next moment', text: 'Big button under your right thumb. Hold it for a quarter second to move to the next moment, so a resting thumb can’t tap it by mistake.' },

@@ -256,8 +256,8 @@ export function DodgyShared({ onClose, fold, onFold }: { onClose: () => void } &
 }
 
 /**
- * Field Day's share of the Dodgy menu's More (Goldy, Dec 18: "I want to switch themes. But can't"): Theme (with the
- * Font pick), Guide, and Refresh site. Go to (with Fields) and the rest of More (Library, Rules, Profile) are Dodgy's own.
+ * Field Day's share of the Dodgy menu's More (Goldy, Dec 18: "I want to switch themes. But can't"), under App settings
+ * (Goldy, Dec 20; was Other): Theme (with the Font pick), Guide, and Refresh site. Go to (with Fields) and the rest of More (Library, Rules, Profile) are Dodgy's own.
  */
 export function FieldDayShared({ onClose, fold, onFold }: { onClose: () => void } & FoldProps) {
   const [theme, setTheme] = useState(false);
@@ -275,7 +275,7 @@ export function FieldDayShared({ onClose, fold, onFold }: { onClose: () => void 
   return (
     <>
       <button className="fm-fold dm-other" onClick={() => onFold?.(fold === 'other' ? null : 'other')} aria-expanded={fold === 'other'}>
-        <b>Other</b>
+        <b>App settings</b>
         <span className={fold === 'other' ? 'up' : ''}>{DM_ICON.down}</span>
       </button>
       {fold === 'other' && (

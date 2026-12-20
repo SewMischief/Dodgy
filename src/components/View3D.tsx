@@ -309,6 +309,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   const projRef = useRef<(x: number, y: number, h: number) => [number, number] | null>(() => null);
   /** Moves the picked bunker's bubbles after each redraw. */
   const bubbleSync = useRef<() => void>(() => {});
+  /** Where a bunker is while it's being dragged, so its bubbles ride along with it (Goldy, Dec 20). */
+  const dragSpot = useRef<{ id: string; x: number; y: number } | null>(null);
   const shotRef = useRef<() => string | null>(() => null);
   const [shown, setShown] = useState<Partial<Record<MarkLayer, boolean>>>(settings.layers ?? {});
   const [draft, setDraft] = useState<{ layer: MarkLayer; points: number[]; heights?: number[] } | null>(null);
@@ -1757,6 +1759,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
               g.m.position.z = y - FIELD_WIDTH / 2;
             }
             glowFn.current(g.bid, { x, y });
+            dragSpot.current = { id: g.bid, x, y };
             // The green lined-up glow follows the drag too.
             if (b) linedFn.current(bunkersRef.current.map((k) => (k.id === b.id ? { ...k, x, y } : k)));
           }
@@ -1858,6 +1861,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       if (bunkerGrab && bunkerGrab.id === e.pointerId) {
         const g = bunkerGrab;
         bunkerGrab = null;
+        dragSpot.current = null;
         const ed = editRef.current ?? (grabRef.current ? { ...grabRef.current, snap: false } : undefined);
         const b = bunkersRef.current.find((x) => x.id === g.bid);
         if (g.moved && ed && b) {
@@ -2937,7 +2941,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         <HeightStick value={edit && birdsEye ? MAX_EYE : eye} height={person.height} onChange={changeEye} birds={edit ? { on: birdsEye, toggle: toggleBirdsEye } : undefined} />
       )}
       {playing && opp.phase === 'playing' && <div ref={oppClockRef} className="drill-clock running" />}
-      {edit && !edit.photo?.adjust && <BunkerBubbles bunker={layout.bunkers.find((b) => b.id === edit.selected) ?? null} bunkers={layout.bunkers} library={library} edit={edit} proj={projRef} sync={bubbleSync} dirty={dirtyRef} />}
+      {edit && !edit.photo?.adjust && <BunkerBubbles bunker={layout.bunkers.find((b) => b.id === edit.selected) ?? null} bunkers={layout.bunkers} library={library} edit={edit} proj={projRef} sync={bubbleSync} dirty={dirtyRef} spot={dragSpot} />}
       {children}
       {playing && drill !== 'off' && drill !== 'placing' && (
         <div key={drill} ref={clockRef} className={'drill-clock ' + drill}>
@@ -3267,7 +3271,7 @@ function LeanArcs({ lean, disabled, onLean, style }: { lean: -1 | 0 | 1; disable
  * on). Red ✕ deletes, the green hammer stakes it down. A staked bunker shows only the yellow hammer, to pull up the
  * stakes. Bunkers that lie down or stand up get a gray bubble for that, and one placed on its own gets its colors.
  */
-function BunkerBubbles({ bunker, bunkers, library, edit, proj, sync, dirty }: {
+function BunkerBubbles({ bunker, bunkers, library, edit, proj, sync, dirty, spot }: {
   bunker: PlacedBunker | null;
   bunkers: PlacedBunker[];
   library: BunkerType[];
@@ -3275,6 +3279,7 @@ function BunkerBubbles({ bunker, bunkers, library, edit, proj, sync, dirty }: {
   proj: React.MutableRefObject<(x: number, y: number, h: number) => [number, number] | null>;
   sync: React.MutableRefObject<() => void>;
   dirty: React.MutableRefObject<boolean>;
+  spot: React.MutableRefObject<{ id: string; x: number; y: number } | null>;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const live = useRef(bunker);
@@ -3283,7 +3288,9 @@ function BunkerBubbles({ bunker, bunkers, library, edit, proj, sync, dirty }: {
   const t = bunker ? typeById(library, bunker.typeId) : undefined;
 
   // Screen angle (degrees, clockwise from right) of the bunker's facing at a turn, and the ring's middle and size.
-  const ringOf = (b: PlacedBunker) => {
+  const ringOf = (placed: PlacedBunker) => {
+    const sp = spot.current;
+    const b = sp && sp.id === placed.id ? { ...placed, x: sp.x, y: sp.y } : placed;
     const ty = typeById(library, b.typeId);
     const R = (ty ? footprintRadius(ty, b.orientation) : 3) + 1.5;
     const c = proj.current(b.x, b.y, 0);

@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { fileURLToPath } from 'node:url';
-import { readFileSync, renameSync } from 'node:fs';
+import { readdirSync, readFileSync, renameSync } from 'node:fs';
 import type { Plugin } from 'vite';
 
 // The app is served from https://sewmischief.github.io/Dodgy/ (the repo name, capital D).
@@ -15,9 +15,11 @@ const APP_VERSION = `${built.slice(0, 10).replace(/-/g, '.')}.${built.slice(11, 
  * Field Day, the public field program (Goldy, Dec 17): the same code, built a second time with only Fields switched
  * on (`npm run build:field`, into dist-field/). The SewMischief/fieldday repo builds it from this repo's main and
  * publishes it at https://sewmischief.github.io/fieldday/, with its own name, offline copy, and saved data.
- * Nothing from public/ goes with it except the icons (no team pictures, deck, or voice).
+ * Nothing from public/ goes with it except the icons and the 2026 NXL field pictures (the underlay's World Cup example
+ * and NXL layouts; Goldy, Dec 20: they were missing, so they opened on no device). No team pictures, deck, or voice.
  */
-const FIELD_FILES = ['favicon.svg', 'app-icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
+const NXL_MAPS = readdirSync(new URL('./public/maps/nxl-2026/', import.meta.url)).map((f) => 'maps/nxl-2026/' + f);
+const FIELD_FILES = ['favicon.svg', 'app-icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', ...NXL_MAPS];
 function fieldFiles(): Plugin {
   return {
     name: 'dodgy-field-files',
@@ -76,7 +78,7 @@ const field = defineConfig({
         // their code is never fetched, so the offline copy leaves it out.
         globIgnores: ['**/firebase-*.js', '**/physics-*.js', '**/avatar-*.js', '**/opponents-*.js'],
         // Lexend (the app font) is stored for offline; the accent-letter file and Public Sans are kept once first used.
-        globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}', 'assets/lexend-latin-wght-*.woff2'],
+        globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}', 'assets/lexend-latin-wght-*.woff2', 'maps/nxl-2026/world-cup-grid.jpg'],
         runtimeCaching: [FONT_CACHE],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },

@@ -54,6 +54,7 @@ import { SOLO } from '../lib/solo';
 import { DM_ICON, dodgySections, useDodgyItems, type PageItem } from './DodgyMenu';
 import { fieldLocked, lockMessage } from '../lib/fieldLock';
 import type { SandboxMode } from '../sandbox/store';
+import { RedoIcon, UndoIcon } from './UndoIcon';
 
 type Snapshot = Pick<Layout, 'bunkers' | 'zones' | 'marks'>;
 const snap = (l: Layout): Snapshot => ({ bunkers: l.bunkers, zones: l.zones, marks: l.marks });
@@ -863,8 +864,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             <ModeChip mode={fieldMode} onMode={goFieldMode} onPlay={SOLO ? undefined : askPlay}>
               {!review && (
                 <>
-                  <button className="btn icon" onClick={undo} disabled={past.length === 0} aria-label="Undo">↶</button>
-                  <button className="btn icon" onClick={redo} disabled={future.length === 0} aria-label="Redo">↷</button>
+                  <button className="btn icon" onClick={undo} disabled={past.length === 0} aria-label="Undo"><UndoIcon /></button>
+                  <button className="btn icon" onClick={redo} disabled={future.length === 0} aria-label="Redo"><RedoIcon /></button>
                 </>
               )}
             </ModeChip>
@@ -887,9 +888,9 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           {!review && (
             <>
               <button className="btn undo-big" onClick={undo} disabled={past.length === 0} aria-label="Undo">
-                <span className="undo-arrow">↶</span><span className="lbl"> Undo</span>
+                <span className="undo-arrow"><UndoIcon /></span><span className="lbl"> Undo</span>
               </button>
-              <button className="btn icon redo-btn" onClick={redo} disabled={future.length === 0} aria-label="Redo">↷</button>
+              <button className="btn icon redo-btn" onClick={redo} disabled={future.length === 0} aria-label="Redo"><RedoIcon /></button>
             </>
           )}
           {review ? (
@@ -1068,10 +1069,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               </>
             )}
             <button className="plan-tool" onClick={undo} disabled={past.length === 0} aria-label="Undo">
-              <span className="plan-undo">↶</span>Undo
+              <span className="plan-undo"><UndoIcon /></span>Undo
             </button>
             <button className="plan-tool" onClick={redo} disabled={future.length === 0} aria-label="Redo">
-              <span className="plan-undo">↷</span>Redo
+              <span className="plan-undo"><RedoIcon /></span>Redo
             </button>
           </div>
         </div>
