@@ -39,6 +39,10 @@ const svg = (d: ReactNode) => (
   </svg>
 );
 
+/** The menu's two section names (Goldy, Dec 19: "Show Layers", and "don't call these view, call them Options"). */
+export const SHOW_LAYERS = 'Show Layers';
+export const OPTIONS = 'Options';
+
 export const WALK_ICON = {
   dot: (color: string) => (
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -80,7 +84,7 @@ export default function WalkColumn({ sections, className, where }: { sections: W
   // On Fields the one field menu holds these (Goldy's pick Menu-D); Play keeps its own small card.
   const inMenu = useFieldMenuSections('walk-' + where, where === 'play' ? [] : sections);
   if (inMenu && where !== 'play') return null;
-  const showing = (sections.find((s) => s.title === 'Show')?.items ?? []).filter((i) => i.on);
+  const showing = (sections.find((s) => s.title === SHOW_LAYERS)?.items ?? []).filter((i) => i.on);
   const chip = (
     <>
       <span className="fc-ic">{WALK_ICON.options}</span>
@@ -227,5 +231,5 @@ export function nameFlipItem(settings: Settings, onSettings: (p: Partial<Setting
 /** The Shot tile: opens the shooter height and paint controls (ShotPanel). Lit while open or set off the standard. */
 export function shotItem(settings: Settings, open: boolean, toggle: () => void): WalkItem {
   const set = settings.shot?.height !== undefined || (settings.shot?.paint ?? STD_PAINT) !== STD_PAINT;
-  return { key: 'shot', label: 'Shot', icon: WALK_ICON.shot, color: '#39c46a', on: open || set, onClick: toggle };
+  return { key: 'shot', label: 'Shot Dynamics', icon: WALK_ICON.shot, color: '#39c46a', on: open || set, onClick: toggle };
 }

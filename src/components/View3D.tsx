@@ -16,13 +16,14 @@ import { edgeFade, linedUp } from '../lib/linedUp';
 import { nudgeDelta } from '../lib/nudge';
 import DimSwitch from './DimSwitch';
 import NameControls from './NameControls';
-import WalkColumn, { WALK_ICON, laneItems, nameSideItem, shotItem } from './WalkColumn';
+import WalkColumn, { OPTIONS, SHOW_LAYERS, WALK_ICON, laneItems, nameSideItem, shotItem } from './WalkColumn';
 import ShotPanel from './ShotPanel';
 import { lanePaint, laneLook, shooterHeight } from '../lib/laneLook';
 import { Sheet } from './Sheet';
 
 /** Short names for the walk column's tiles. */
-const SHORT: Record<string, string> = { bounce: 'Bounce', lane: 'Lanes', breakout: 'Breakouts' };
+// Goldy's layer names (Dec 19): Bounce Shots, Shooting Lanes, and Breakout Plan.
+const SHORT: Record<string, string> = { bounce: 'Bounce Shots', lane: 'Shooting Lanes', breakout: 'Breakout Plan' };
 const SHORT_ONE: Record<string, string> = { bounce: '+ Bounce', lane: '+ Lane', breakout: '+ Breakout' };
 import { drawSlide } from '../slides/draw';
 import { slideHeading, slideKeys } from '../slides/info';
@@ -2686,7 +2687,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sunKey]);
 
-  const birdItem = { key: 'birdseye', label: "Bird's-eye", icon: WALK_ICON.birdseye, on: birdsEye, onClick: toggleBirdsEye };
+  const birdItem = { key: 'birdseye', label: 'Overhead View', icon: WALK_ICON.birdseye, on: birdsEye, onClick: toggleBirdsEye };
   const oppPanel = oppsOpen && !playing ? (
     <OppPanel
       list={opps}
@@ -2717,6 +2718,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   ) : null;
   const viewExtra = wxPanel ?? oppPanel;
   const viewExtraName = wxPanel ? 'weather' : 'Opps';
+  const miniItem = { key: 'minimap', label: 'Minimap', icon: WALK_ICON.minimap, on: miniOn, onClick: toggleMini };
   const viewItems: Array<{ key: string; label: string; icon: React.ReactNode; on?: boolean; onClick: () => void }> = [
               {
                 key: 'weather',
@@ -2728,12 +2730,14 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
                   setOppsOpen(false);
                 },
               },
+              // Opps stay for now: they're saved with the field, so without this tile saved sight cones couldn't be
+              // turned off (Dodgy's review, Dec 20). Goldy asked to take them out of Walk; raised with Goldy.
               { key: 'opps', label: 'Opps', icon: WALK_ICON.opp, on: oppsOpen || opps.some((w) => w.on), onClick: () => (setOppsOpen(!oppsOpen), setWxOpen(false)) },
-              { key: 'minimap', label: 'Minimap', icon: WALK_ICON.minimap, on: miniOn, onClick: toggleMini },
-              { key: 'slide', label: 'Slide', icon: WALK_ICON.picture, onClick: () => void takeSlide() }
+              miniItem,
+              { key: 'slide', label: 'Make slide', icon: WALK_ICON.picture, onClick: () => void takeSlide() }
   ];
   // On Fields, Make's view tools go in the one field menu (Goldy's pick Menu-D) instead of a More sheet.
-  const inMenu = useFieldMenuSections('make-3d', edit ? [{ title: 'View', items: viewItems, extra: viewExtra, extraName: viewExtraName }] : []);
+  const inMenu = useFieldMenuSections('make-3d', edit ? [{ title: OPTIONS, items: viewItems, extra: viewExtra, extraName: viewExtraName }] : []);
 
   return (
     <div className={'view3d' + (playing ? ' playing' : '') + (top !== undefined ? ' under-top' : '')} style={top !== undefined ? { top } : undefined}>
@@ -2757,7 +2761,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
               <>
                 <button className="btn icon" onClick={edit.undo.undo} disabled={!edit.undo.can} aria-label="Undo">↶</button>
                 <button className="btn icon" onClick={edit.undo.redo} disabled={!edit.undo.canRedo} aria-label="Redo">↷</button>
-                <button className={'btn birds-btn' + (birdsEye ? ' on' : '')} onClick={toggleBirdsEye} aria-pressed={birdsEye} aria-label="Bird's-eye">{WALK_ICON.birdseye}</button>
+                <button className={'btn birds-btn' + (birdsEye ? ' on' : '')} onClick={toggleBirdsEye} aria-pressed={birdsEye} aria-label="Overhead View">{WALK_ICON.birdseye}</button>
               </>
             )}
           </ModeChip>
@@ -2932,14 +2936,14 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       {!edit && <WalkColumn
         sections={[
           {
-            title: 'Show',
+            title: SHOW_LAYERS,
             items: build || playing
               ? []
               : [
                   ...LAYERS.map((l) => ({ key: l.id, label: SHORT[l.id], icon: WALK_ICON.dot(l.color), color: l.color, on: !!shown[l.id], onClick: () => toggleLayer(l.id) })),
                   ...([
                     ['zones', 'Zones', WALK_ICON.zone],
-                    ['names', 'Names', WALK_ICON.names],
+                    ['names', 'Labels', WALK_ICON.names],
                   ] as const).map(([k, label, icon]) => {
                     const on = shows(settings, k);
                     return { key: k, label, icon, color: k === 'zones' ? '#5cb8ff' : undefined, on, onClick: () => onSettings({ show: { ...settings.show, [k]: !on } }) };
@@ -2947,6 +2951,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
                   ...(shows(settings, 'names') || shows(settings, 'zones') ? [nameSideItem(settings, onSettings)] : []),
                   ...laneItems(settings, onSettings, !!shown.lane),
                   shotItem(settings, shotOpen, () => setShotOpen(!shotOpen)),
+                  // Minimap is a layer (Goldy, Dec 19).
+                  miniItem,
                 ],
             extra: shotOpen && !build && !playing ? <ShotPanel settings={settings} onSettings={onSettings} /> : null,
             extraName: 'shot',
@@ -2958,10 +2964,10 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
               : LAYERS.map((l) => ({ key: 'add-' + l.id, label: SHORT_ONE[l.id], icon: WALK_ICON.plus(l.color), onClick: () => startMark(l.id) })),
           },
           {
-            title: 'View',
+            title: OPTIONS,
             items: [
               ...(playing ? [] : [birdItem]),
-              ...viewItems,
+              ...viewItems.filter((i) => i.key !== 'minimap' || playing || build),
             ],
             extra: viewExtra,
             extraName: viewExtraName,
@@ -3125,7 +3131,7 @@ function HeightStick({ value, height, onChange, birds }: { value: number; height
         onPointerCancel={end}
       >
         <b>{value < 10 ? value.toFixed(1) : Math.round(value)} ft</b>
-        <span>{held && off < -4 ? '▲ rising' : held && off > 4 ? '▼ lowering' : birds?.on ? "Bird's-eye" : name || ' '}</span>
+        <span>{held && off < -4 ? '▲ rising' : held && off > 4 ? '▼ lowering' : birds?.on ? 'Overhead' : name || ' '}</span>
       </div>
     </div>
   );

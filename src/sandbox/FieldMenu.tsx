@@ -2,9 +2,9 @@ import { createContext, useContext, useEffect, useState, useSyncExternalStore, t
 import type { LayoutSummary } from '../lib/store';
 import { savedWhen } from '../components/LayoutsScreen';
 import { GuideLauncher } from '../components/Guide';
-import type { WalkItem, WalkSection } from '../components/WalkColumn';
+import { OPTIONS, type WalkItem, type WalkSection } from '../components/WalkColumn';
 import FieldThumb from './FieldThumb';
-import { DodgyButton, DodgyNavContext, DodgyShared, FieldDayShared, HomeBubble, type Fold } from '../components/DodgyMenu';
+import { DM_ICON, DodgyButton, DodgyNavContext, DodgyShared, FieldDayShared, HomeBubble, type Fold, type FoldProps } from '../components/DodgyMenu';
 import type { FieldMenuStore } from './fieldMenuStore';
 import { mergeAdds } from '../lib/walkGrow';
 
@@ -77,18 +77,12 @@ function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, 
   const store = useContext(FieldMenuContext);
   const sections = useSyncExternalStore(store?.subscribe ?? noSub, store?.get ?? none);
   const [switching, setSwitching] = useState(false);
-  const [fold, setFold] = useState<Fold>(null);
+  const [fold, setFold] = useState<Fold>(FIRST_FOLD);
   const me = fields.find((f) => f.id === id);
-  const merged = mergeAdds(sections);
   const inDodgy = !!useContext(DodgyNavContext);
   const then = (fn: () => void) => () => {
     onClose();
     fn();
-  };
-  // A tile that turns something on or off stays here; one that starts something (draw, slide) closes the menu.
-  const tap = (it: WalkItem) => () => {
-    if (it.on === undefined) onClose();
-    it.onClick();
   };
   return (
     <div className="fm-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -150,49 +144,7 @@ function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, 
           )}
         </div>
 
-        {sections
-          // Goldy's pick Exp-P (Dec 18), as on the Options card: each layer is one row with a small + to add one,
-          // and the Draw section goes away (Field Day review FD-R3).
-          .map((s, n) => (n === merged.drawAt ? { ...s, items: merged.leftover } : s))
-          .filter((s) => s.items.length > 0 || s.extra)
-          .map((s) => {
-            const rows = s.items.filter((it) => merged.adds.has(it));
-            const rest = s.items.filter((it) => !merged.adds.has(it));
-            return (
-              <section key={s.title} className="fm-sec">
-                <h3>{s.title === 'Show' ? 'Show on the field' : s.title}</h3>
-                {rows.length > 0 && (
-                  <div className="fm-rows">
-                    {rows.map((it) => {
-                      const add = merged.adds.get(it)!;
-                      return (
-                        <div key={it.key} className="fm-row" style={it.color ? ({ '--c': it.color } as CSSProperties) : undefined}>
-                          <button className={'fm-tile' + (it.on ? ' on' : '')} onClick={tap(it)} disabled={it.disabled} aria-pressed={it.on}>
-                            <span className="fm-tile-ic" style={it.color && it.on ? { color: it.color } : undefined}>{it.icon}</span>
-                            <span>{it.label}</span>
-                          </button>
-                          <button className="fm-add" onClick={tap(add)} disabled={add.disabled} aria-label={'Add ' + add.label.replace(/^\+\s*/, '')}>
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg>
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-                {rest.length > 0 && (
-                  <div className="fm-grid">
-                    {rest.map((it) => (
-                      <button key={it.key} className={'fm-tile' + (it.on ? ' on' : '')} onClick={tap(it)} disabled={it.disabled} aria-pressed={it.on === undefined ? undefined : it.on}>
-                        <span className="fm-tile-ic" style={it.color && it.on ? { color: it.color } : undefined}>{it.icon}</span>
-                        <span>{it.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {s.extra && <div className="fm-extra">{s.extra}</div>}
-              </section>
-            );
-          })}
+        <MenuSections sections={sections} fold={fold} onFold={setFold} onClose={onClose} />
 
         <button className="fm-fold" onClick={() => setFold(fold === 'settings' ? null : 'settings')} aria-expanded={fold === 'settings'}>
           <span>
@@ -211,6 +163,73 @@ function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, 
         {inDodgy ? <DodgyShared onClose={onClose} fold={fold} onFold={setFold} /> : <FieldDayShared onClose={onClose} fold={fold} onFold={setFold} />}
       </div>
     </div>
+  );
+}
+
+/** The menu opens with its first group (usually Show Layers) unfolded; the rest stay folded until opened. */
+export const FIRST_FOLD = 'first';
+
+/**
+ * The view's options in the drop-down (Fields, and Plan and Review in Dodgy): Show Layers and Options each fold, one
+ * open at a time with Field settings and Other (Goldy, Dec 19). Layers are full-width rows, each with a small + to add
+ * one (Goldy's pick Exp-P); Options are a row of icon tiles.
+ */
+export function MenuSections({ sections, onClose, fold, onFold }: { sections: WalkSection[]; onClose: () => void } & FoldProps) {
+  const merged = mergeAdds(sections);
+  // A tile that turns something on or off stays here; one that starts something (draw, slide) closes the menu.
+  const tap = (it: WalkItem) => () => {
+    if (it.on === undefined) onClose();
+    it.onClick();
+  };
+  return (
+    <>
+      {sections
+        .map((s, n) => (n === merged.drawAt ? { ...s, items: merged.leftover } : s))
+        .filter((s) => s.items.length > 0 || s.extra)
+        .map((s, n) => {
+          const rows = s.items.filter((it) => merged.adds.has(it));
+          const rest = s.items.filter((it) => !merged.adds.has(it));
+          const key = 'sec:' + s.title;
+          const open = fold === key || (fold === FIRST_FOLD && n === 0);
+          return (
+            <section key={s.title} className="fm-sec">
+              <button className="fm-fold fm-sec-fold" onClick={() => onFold?.(open ? null : key)} aria-expanded={open}>
+                <b>{s.title}</b>
+                <span className={open ? 'up' : ''}>{DM_ICON.down}</span>
+              </button>
+              {open && rows.length > 0 && (
+                <div className="fm-rows">
+                  {rows.map((it) => {
+                    const add = merged.adds.get(it)!;
+                    return (
+                      <div key={it.key} className="fm-row" style={it.color ? ({ '--c': it.color } as CSSProperties) : undefined}>
+                        <button className={'fm-tile' + (it.on ? ' on' : '')} onClick={tap(it)} disabled={it.disabled} aria-pressed={it.on}>
+                          <span className="fm-tile-ic" style={it.color && it.on ? { color: it.color } : undefined}>{it.icon}</span>
+                          <span>{it.label}</span>
+                        </button>
+                        <button className="fm-add" onClick={tap(add)} disabled={add.disabled} aria-label={'Add ' + add.label.replace(/^\+\s*/, '')}>
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+              {open && rest.length > 0 && (
+                <div className={s.title === OPTIONS ? 'fm-grid fm-icons' : 'fm-list'}>
+                  {rest.map((it) => (
+                    <button key={it.key} className={(s.title === OPTIONS ? 'fm-tile' : 'fm-li') + (it.on ? ' on' : '')} onClick={tap(it)} disabled={it.disabled} aria-pressed={it.on === undefined ? undefined : it.on}>
+                      <span className="fm-tile-ic" style={it.color && it.on ? { color: it.color } : undefined}>{it.icon}</span>
+                      <span>{it.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {open && s.extra && <div className="fm-extra">{s.extra}</div>}
+            </section>
+          );
+        })}
+    </>
   );
 }
 

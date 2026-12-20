@@ -5,7 +5,10 @@ import { GuideLauncher } from './Guide';
 import { APP_VERSION } from '../lib/version';
 import { homeEvent } from '../events/homeEvent';
 import type { DodgyEvent } from '../events/types';
+import type { WalkSection } from './WalkColumn';
 import type { Place } from '../shell/modes';
+import { makeFieldMenuStore } from '../sandbox/fieldMenuStore';
+import { FIRST_FOLD, MenuSections } from '../sandbox/FieldMenu';
 
 /**
  * The Dodgy menu (Goldy's pick from AC's outdoor package, Dec 18): one round Dodgy button, top left, is the whole
@@ -31,6 +34,9 @@ export interface PageItem {
   icon: ReactNode;
   onClick: () => void;
 }
+
+/** Plan's and Review's layers and options, handed to the Dodgy menu the same way Fields hands them to its own. */
+export const dodgySections = makeFieldMenuStore();
 
 /* This page's items, handed to the menu while the page is open (the same way Fields hands its options to Menu-D). */
 let pageItems: PageItem[] = [];
@@ -240,21 +246,22 @@ export default function DodgyMenu() {
   const nav = useContext(DodgyNavContext);
   const [open, setOpen] = useState(false);
   const items = useSyncExternalStore(subscribe, () => pageItems);
+  const sections = useSyncExternalStore(dodgySections.subscribe, dodgySections.get);
   return (
     <>
       <div className="dm-global">
         <DodgyButton open={open} onClick={() => setOpen(!open)} />
       </div>
-      {open && nav && <DodgySheet items={items} onHome={nav.current === 'start'} onClose={() => setOpen(false)} />}
+      {open && nav && <DodgySheet items={items} sections={sections} onHome={nav.current === 'start'} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function DodgySheet({ items, onHome, onClose }: { items: PageItem[]; onHome: boolean; onClose: () => void }) {
+function DodgySheet({ items, sections, onHome, onClose }: { items: PageItem[]; sections: WalkSection[]; onHome: boolean; onClose: () => void }) {
   const nav = useContext(DodgyNavContext)!;
   const [ev, setEv] = useState<{ ev: DodgyEvent | null; live: boolean } | null>(null);
   const [label, setLabel] = useHomeLabel();
-  const [fold, setFold] = useState<Fold>(null);
+  const [fold, setFold] = useState<Fold>(FIRST_FOLD);
   useEffect(() => {
     void homeEvent().then(setEv).catch(() => setEv({ ev: null, live: false }));
   }, []);
@@ -295,6 +302,7 @@ function DodgySheet({ items, onHome, onClose }: { items: PageItem[]; onHome: boo
             </label>
           </div>
         )}
+        <MenuSections sections={sections} fold={fold} onFold={setFold} onClose={onClose} />
         <DodgyShared onClose={onClose} fold={fold} onFold={setFold} />
       </div>
     </div>
