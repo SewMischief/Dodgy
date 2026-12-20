@@ -115,9 +115,9 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     about: 'Make a field, walk it, and plan on it. Everything saves by itself.',
     spots: [
       ...COMMON,
-      { find: '.fm-btn', name: '☰ Field menu', text: 'Your other fields (Switch), New field, Save or send, the views, and field settings. In Plan it also has the layers and their + buttons.' },
+      { find: '.dm-btn', name: 'Dodgy menu', text: 'Drops down from the logo: your other fields (Switch), New field, Save or send, the views, and field settings. In Plan it also has the layers and their + buttons.' },
       { find: '.fchip-mode', name: 'Make · Walk · Plan', text: 'Switch what you are doing: Make places bunkers, Walk looks around, Plan draws lanes, bounces, and breakouts.' },
-      { find: '.fm-plan', name: 'Plan tools', text: 'Draw a lane, a bounce, or a breakout right here. The ☰ menu shows or hides each layer.' },
+      { find: '.fm-plan', name: 'Plan tools', text: 'Draw a lane, a bounce, or a breakout right here. The Dodgy menu shows or hides each layer.' },
       { find: '.fc-bunkers', name: 'Bunkers', text: 'Tap a bunker to add it in the middle of the view, or drag it onto the field. Snap and Mirror are at the bottom.' },
       { find: '.bpad-plate', name: 'Nudge pad', text: 'Each tap moves the bunker 2 inches; up is away from you. The corner arrows turn it: 30° a tap with Snap on, 1° with Snap off. Hold to keep going.' },
       { find: '.set-btn', name: '✓ Set', text: 'Locks the bunker in place. Tap it again for its card, where you can name it.' },
@@ -620,11 +620,11 @@ export const SETUP: Record<GuideSection, string[]> = {
     'If several staff tracked, use Combine staff logs.',
   ],
   sandbox: [
-    'Open Fields from the Dodgy menu, then + New field.',
+    'Open Fields from the Dodgy menu (under Other), then + New field.',
     'Make: tap or drag bunkers onto the field, then ✓ Set each one.',
     'Walk: look around, and walk the field at player height.',
     'Plan: draw a lane, a bounce, or a breakout.',
-    'Tap ☰, then Switch to see every field.',
+    'Tap the Dodgy logo, then Switch to see every field.',
   ],
   library: [
     'Tap Library in the row at the bottom of Home.',
@@ -668,7 +668,7 @@ export const FIELD_DAY_SETUP: string[] = [
   'Make: tap or drag bunkers onto the field, then ✓ Set each one.',
   'Walk: look around, and walk the field at player height.',
   'Plan: draw a lane, a bounce, or a breakout.',
-  'Tap ☰ for your other fields, Save or send, and Slide.',
+  'Tap the Dodgy logo for your other fields, Save or send, and Slide.',
 ];
 
 /** The guide for a page: Field Day's own words where it has them. */

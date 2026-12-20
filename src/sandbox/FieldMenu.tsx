@@ -4,15 +4,15 @@ import { savedWhen } from '../components/LayoutsScreen';
 import { GuideLauncher } from '../components/Guide';
 import type { WalkItem, WalkSection } from '../components/WalkColumn';
 import FieldThumb from './FieldThumb';
-import { DodgyButton, DodgyNavContext, DodgyShared, FieldDayShared } from '../components/DodgyMenu';
+import { DodgyButton, DodgyNavContext, DodgyShared, FieldDayShared, HomeBubble, type Fold } from '../components/DodgyMenu';
 import type { FieldMenuStore } from './fieldMenuStore';
 import { mergeAdds } from '../lib/walkGrow';
 
 export { makeFieldMenuStore } from './fieldMenuStore';
 
 /**
- * The field's one menu (Goldy's pick Menu-D, Dec 17): a round button at the top left opens a sheet from the
- * bottom, in thumb reach, with the field still showing above it. It holds what used to be three menus: the
+ * The field's one menu (Goldy's pick Menu-D, Dec 17; a drop-down from the Dodgy logo since Dec 19): the round
+ * Dodgy button at the top left drops it down, with the field still showing beside it. It holds what used to be three menus: the
  * field chip (your fields, new, rename, guide), the Options card (what shows, what to draw, view tools), and ⋯
  * (save or send, 2D/3D, and the field settings, folded at the bottom).
  *
@@ -53,8 +53,7 @@ export interface FieldMenuProps {
 export function FieldMenu(p: FieldMenuProps) {
   const [open, setOpen] = useState(false);
   const [guide, setGuide] = useState(false);
-  // In Dodgy this menu IS the Dodgy menu on Fields: the Dodgy button, plus Go to and More at the bottom.
-  // Field Day (no Dodgy menu) keeps the plain round button.
+  // In Dodgy this menu IS the Dodgy menu on Fields, with Other at the bottom; Field Day gets its own Other.
   const inDodgy = !!useContext(DodgyNavContext);
   useEffect(() => {
     if (!inDodgy) return;
@@ -65,15 +64,8 @@ export function FieldMenu(p: FieldMenuProps) {
   }, [inDodgy]);
   return (
     <>
-      {inDodgy ? (
-        <DodgyButton onClick={() => setOpen(true)} open={open} label={'Menu for ' + p.name} />
-      ) : (
-        <button className="fm-btn" onClick={() => setOpen(true)} aria-label={'Menu for ' + p.name} aria-expanded={open}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 7h16M4 12h16M4 17h10" />
-          </svg>
-        </button>
-      )}
+      {/* The Dodgy logo button, in Field Day too (Goldy, Dec 18: "Put the dodgy logo menu back. On fieldday"). */}
+      <DodgyButton onClick={() => setOpen(!open)} open={open} label={'Menu for ' + p.name} />
       {p.planBar && !open && <PlanBar />}
       {open && <FieldSheet {...p} onClose={() => setOpen(false)} onGuide={() => { setOpen(false); setGuide(true); }} />}
       <GuideLauncher open={guide} onClose={() => setGuide(false)} />
@@ -85,7 +77,7 @@ function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, 
   const store = useContext(FieldMenuContext);
   const sections = useSyncExternalStore(store?.subscribe ?? noSub, store?.get ?? none);
   const [switching, setSwitching] = useState(false);
-  const [more, setMore] = useState(false);
+  const [fold, setFold] = useState<Fold>(null);
   const me = fields.find((f) => f.id === id);
   const merged = mergeAdds(sections);
   const inDodgy = !!useContext(DodgyNavContext);
@@ -100,13 +92,13 @@ function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, 
   };
   return (
     <div className="fm-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+      <HomeBubble onClose={onClose} />
       <div className="fm-sheet" role="dialog" aria-label="Field menu">
-        <div className="fm-handle" aria-hidden />
         <div className="fm-field">
           <span className="fm-thumb"><FieldThumb id={id} /></span>
           <span className="fm-name">
             <b>{name}</b>
-            <small>{me ? `${me.count} bunkers · ` : ''}saved by itself</small>
+            <small>{me ? <span className="fm-count">{me.count} bunkers · </span> : null}saved by itself</small>
           </span>
           <button className="fm-link" onClick={() => setSwitching(!switching)} aria-expanded={switching}>
             {switching ? 'Close' : 'Switch'}
@@ -202,21 +194,21 @@ function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, 
             );
           })}
 
-        <button className="fm-fold" onClick={() => setMore(!more)} aria-expanded={more}>
+        <button className="fm-fold" onClick={() => setFold(fold === 'settings' ? null : 'settings')} aria-expanded={fold === 'settings'}>
           <span>
             <b>Field settings</b>
             <small>Snap, bunker colors, bunker codes{view ? '' : ', guide'}</small>
           </span>
-          <svg viewBox="0 0 24 24" aria-hidden="true" className={more ? 'up' : ''}><path d="M6 9l6 6 6-6" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true" className={fold === 'settings' ? 'up' : ''}><path d="M6 9l6 6 6-6" /></svg>
         </button>
-        {more && (
+        {fold === 'settings' && (
           <div className="fm-settings">
             {settings}
             {view && <button className="btn" onClick={onGuide}>? Guide</button>}
           </div>
         )}
         {/* Dodgy's Go to and More; Field Day (no Dodgy menu) gets its own More: Theme, font, Guide, Refresh site. */}
-        {inDodgy ? <DodgyShared onClose={onClose} /> : <FieldDayShared onClose={onClose} />}
+        {inDodgy ? <DodgyShared onClose={onClose} fold={fold} onFold={setFold} /> : <FieldDayShared onClose={onClose} fold={fold} onFold={setFold} />}
       </div>
     </div>
   );

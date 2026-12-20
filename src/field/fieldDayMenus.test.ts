@@ -17,7 +17,14 @@ test('Field Day’s field menu has Theme (with the font pick), Guide, and Refres
   const menu = read('../components/DodgyMenu.tsx');
   const fd = menu.slice(menu.indexOf('export function FieldDayShared'), menu.indexOf('export default function DodgyMenu'));
   for (const w of ['Theme', 'Guide', 'Refresh site', '<ThemePop']) assert.ok(fd.includes(w), w);
-  assert.match(read('../sandbox/FieldMenu.tsx'), /inDodgy \? <DodgyShared onClose=\{onClose\} \/> : <FieldDayShared onClose=\{onClose\} \/>/);
+  assert.match(read('../sandbox/FieldMenu.tsx'), /inDodgy \? <DodgyShared onClose=\{onClose\} fold=\{fold\} onFold=\{setFold\} \/> : <FieldDayShared onClose=\{onClose\} fold=\{fold\} onFold=\{setFold\} \/>/);
   // The font pick shows in ThemePop only when the app hands over setFont: Field Day does.
   assert.match(read('./FieldApp.tsx'), /\.\.\.fontPick/);
+});
+
+// Goldy (Dec 18): "Put the dodgy logo menu back." "On fieldday": the round Dodgy logo, not a plain ☰.
+test('Field Day’s field menu wears the Dodgy logo button', () => {
+  const fm = read('../sandbox/FieldMenu.tsx');
+  assert.match(fm, /<DodgyButton onClick=\{\(\) => setOpen\(!open\)\}/);
+  assert.doesNotMatch(fm, /className="fm-btn"/);
 });
