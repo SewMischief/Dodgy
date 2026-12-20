@@ -21,3 +21,7 @@ test('the field menu’s icon size leaves the Weather and Sun dials alone (they 
   assert.match(css, /\.dm-bubble svg, \.fm-sheet svg:not\(\.fm-extra svg\) \{ width: 22px;/);
   assert.doesNotMatch(css, /\.fm-sheet svg \{ width: 22px/);
 });
+
+test('the 2D/3D button hides while a picked bunker’s pad is open, so it never covers Set and Delete (iPad, Dec 20)', () => {
+  assert.match(css, /body:has\(\.bpad\) \.fm-plan \{ display: none; \}/);
+});

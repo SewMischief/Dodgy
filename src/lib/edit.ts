@@ -2,6 +2,7 @@ import type { BunkerType, Layout, Orientation, PlacedBunker, Settings } from './
 import { DEFAULT_LIBRARY, footprint, footprintRadius, startRot, tiltShape, wedgeBox } from './library';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
 import { newId } from './store';
+import { doritoRot } from './doritoFacing';
 
 export const CENTER_X = FIELD_LENGTH / 2;
 
@@ -309,7 +310,8 @@ export function makeBunker(type: BunkerType, x: number, y: number, settings: Set
   let py = y;
   const front = frontRot(type);
   // A bunker with a front faces the other team: +x on our half, -x past the 50.
-  const rot = front === null ? startRot(type) : normRot(front + (x > CENTER_X ? 180 : 0));
+  // Doritos point at the 50 from either half (Goldy, Dec 20: "flip the default Dorito direction").
+  const rot = front !== null ? normRot(front + (x > CENTER_X ? 180 : 0)) : type.shape === 'triangle' ? doritoRot(x) : startRot(type);
   if (settings.snap) [px, py] = magnetSnap(px, py, type, type.orientations[0], rot, false, SNAP_FT, false);
   [px, py] = clampToField(px, py);
   const a: PlacedBunker = { id: newId(), typeId: type.id, x: px, y: py, rot, orientation: type.orientations[0] };

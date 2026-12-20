@@ -6,6 +6,7 @@ import PhotoLineUp, { exactBackdrop, fittedBackdrop } from './PhotoPanel';
 import { cropNxlMap, isNxlMap, picUrl, readMap, saveFieldPic, type FieldPic } from '../lib/fieldMaps';
 import { NxlLayouts, SavedFields } from './FieldPics';
 import { displayName, isSolid, NXL_BLUE, NXL_RED, palette, SOLID_GRAY, footprintRadius, typeById } from '../lib/library';
+import { endsOnCancel, type TrayDrag } from '../lib/trayDrag';
 import { freeSpot, makeBunker, removeBunker, SNAP_FT, updateBunker } from '../lib/edit';
 import { dataUrlToFile, layoutFile, layoutToCode, safeFileName, shareFiles, shareLayoutFile } from '../lib/share';
 import { LAYERS, formatDates, layerInfo, layerShown, marksOf, pathToMark, shows } from '../lib/marks';
@@ -287,7 +288,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   };
 
   // ---- Tray: tap to add in the middle of the view, or drag a bunker onto the field ----
-  const trayDrag = useRef<null | { typeId: string; sx: number; sy: number; active: boolean; id: number }>(null);
+  const trayDrag = useRef<TrayDrag | null>(null);
   const onTrayDown = (e: React.PointerEvent, typeId: string) => {
     trayDrag.current = { typeId, sx: e.clientX, sy: e.clientY, active: false, id: e.pointerId };
   };
@@ -318,7 +319,9 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       }
     };
     const cancel = (e: PointerEvent) => {
-      if (trayDrag.current?.id === e.pointerId && !trayDrag.current.active) trayDrag.current = null;
+      if (!endsOnCancel(trayDrag.current, e.pointerId)) return;
+      trayDrag.current = null;
+      setGhost(null);
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
