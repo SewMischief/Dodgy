@@ -4,6 +4,7 @@ import type { DodgyEvent } from '../events/types';
 import FieldThumb from '../sandbox/FieldThumb';
 import { useGuidePage } from './Guide';
 import { useHomeLabel } from './DodgyMenu';
+import { homeBlobs, useHomeBg } from '../lib/homeBg';
 
 /**
  * Home (Goldy's pick from AC's outdoor package, Dec 18): the field, as big as the screen allows, and four big
@@ -45,14 +46,34 @@ export default function StartScreen(p: StartProps) {
   useGuidePage('home');
   const [home, setHome] = useState<{ ev: DodgyEvent | null; live: boolean } | undefined>(undefined);
   const [label] = useHomeLabel();
+  const bg = useHomeBg();
+  const [pics, setPics] = useState<string[]>([]);
   useEffect(() => {
     void homeEvent()
       .catch(() => ({ ev: null, live: false }))
       .then(setHome);
   }, []);
+  // Your picture or slide show (picked in the Dodgy menu): loaded from this device.
+  useEffect(() => {
+    let urls: string[] = [];
+    let live = true;
+    void homeBlobs(bg)
+      .catch(() => [])
+      .then((bs) => {
+        if (!live) return;
+        urls = bs.map((b) => URL.createObjectURL(b));
+        setPics(urls);
+      });
+    return () => {
+      live = false;
+      urls.forEach((u) => URL.revokeObjectURL(u));
+    };
+  }, [bg]);
   if (home === undefined) return <div className="start" />;
   const ev = home.ev;
   const main = ev?.layoutIds[0];
+  // A picked layout shows (and opens) instead of the event's.
+  const shown = bg.kind === 'layout' ? bg.id : main;
   const mode = (k: keyof typeof ICON, title: string, go: () => void) => (
     <button className="start-mode" onClick={go}>
       {ICON[k]}
@@ -63,9 +84,19 @@ export default function StartScreen(p: StartProps) {
     <div className="start">
       <div className="start-top">
         {label && ev && <b className="start-label">{ev.name}</b>}
-        {main ? (
-          <button className="start-field" onClick={() => p.onPlan(main)} aria-label={'Plan on ' + ev!.name}>
-            <FieldThumb id={main} tone="day" fill />
+        {pics.length > 0 && bg.kind === 'slides' ? (
+          <div className="start-field start-show" aria-label={bg.name}>
+            {pics.map((u) => (
+              <img key={u} src={u} alt="" />
+            ))}
+          </div>
+        ) : pics.length > 0 ? (
+          <button className="start-field" onClick={() => (main ? p.onPlan(main) : p.onFields())} aria-label={main ? 'Plan on ' + ev!.name : 'Fields'}>
+            <img className="start-pic" src={pics[0]} alt="" />
+          </button>
+        ) : shown ? (
+          <button className="start-field" onClick={() => p.onPlan(shown)} aria-label={bg.kind === 'layout' ? 'Plan on this layout' : 'Plan on ' + ev!.name}>
+            <FieldThumb key={shown} id={shown} tone="day" fill />
           </button>
         ) : (
           <button className="start-field start-fields" onClick={p.onFields}>

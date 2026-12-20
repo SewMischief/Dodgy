@@ -301,7 +301,7 @@ input, textarea, select { -webkit-user-select: text; user-select: text; font: in
    Each theme sets colors and shapes through these variables.
    =================================================================== */
 :root {
-  --radius: 12px;
+  --radius: 4px;
   --btn-bg: var(--panel-2);
   --btn-border: var(--line);
   --btn-shadow: none;
@@ -333,11 +333,11 @@ html .btn.toggle.on { border-color: var(--accent-2); }
 html .text-input, html .menu-row select, html select {
   background: var(--input-bg); color: var(--text); border-color: var(--line); border-radius: var(--radius);
 }
-html .sheet { border-radius: calc(var(--radius) + 10px); }
-html .layout-list li, html .empty, html .lib-card { border-radius: calc(var(--radius) + 6px); }
+html .sheet { border-radius: calc(var(--radius) + 4px); }
+html .layout-list li, html .empty, html .lib-card { border-radius: calc(var(--radius) + 2px); }
 html .inspector, html .v3-panel, html .v3-draft, html .theme-pop {
   /* Plain see-through panels: a live blur behind them would be redrawn every time the view moves. */
-  background: var(--glass); color: var(--text); border-radius: calc(var(--radius) + 8px);
+  background: var(--glass); color: var(--text); border-radius: calc(var(--radius) + 2px);
 }
 html .view3d .btn, html .v3-top .page-tools .btn {
   background: var(--glass);
@@ -363,7 +363,7 @@ html[data-tone='light'] .stick { background: #ffffff55; border-color: #ffffffaa;
 html[data-look='lodge'] {
   --bg: #1b1915; --panel: #23201b; --panel-2: #2c2822; --line: #3d372d; --text: #ece4d4; --muted: #a99e88;
   --accent: #b8925a; --accent-2: #7f9a74; --danger: #b5524a;
-  --radius: 8px;
+  --radius: 4px;
   --btn-bg: #2b2721; --btn-border: #3d372d;
   --btn-shadow: inset 0 1px 0 #ffffff0d; --btn-press: none;
   --primary-bg: #b8925a; --primary-text: #1b1712; --accent-bg: #3f5a49;
@@ -386,7 +386,7 @@ html[data-look='clear'] {
   --bg: #f1eee8; --panel: #fcfaf6; --panel-2: #f4f1eb; --line: #e3ddd2; --text: #1c1917; --muted: #615a52;
   --accent: #1d4ed8; --accent-2: #1d4ed8; --danger: #c62828;
   --sel-blue: #1d4ed8; --sel-glow: 0 0 0 2px #1d4ed8;
-  --radius: 10px;
+  --radius: 4px;
   --btn-bg: #fcfaf6; --btn-border: #e3ddd2;
   --btn-shadow: none; --btn-press: none;
   --primary-bg: #1d4ed8; --accent-bg: #1d4ed8;
@@ -408,7 +408,7 @@ html[data-look='lodgeday'] {
   --bg: #f3ede1; --panel: #fbf7ef; --panel-2: #efe7d8; --line: #e2d8c6; --text: #2e261d; --muted: #6f6150;
   --accent: #3f5a49; --accent-2: #3f5a49; --danger: #b3261e;
   --sel-blue: #3f5a49; --sel-glow: 0 0 0 2px #3f5a49;
-  --radius: 10px;
+  --radius: 4px;
   --btn-bg: #fbf7ef; --btn-border: #e2d8c6;
   --btn-shadow: none; --btn-press: none;
   --primary-bg: #3f5a49; --accent-bg: #3f5a49;
@@ -602,7 +602,7 @@ html .hstick {
 .menu-main { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; flex: 1; min-height: 0; }
 .menu-tile {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding: 24px 14px; min-height: 180px; text-align: center;
-  background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: calc(var(--radius) + 12px);
+  background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: calc(var(--radius) + 4px);
   font: inherit; cursor: pointer; box-shadow: var(--btn-shadow);
 }
 .menu-tile:active { transform: translateY(2px); box-shadow: var(--btn-press); }
@@ -1522,7 +1522,7 @@ html.phone .fchip.fchip .btn { padding: 0 10px; }
    colors (they shrank to 22px here). */
 .dm-bubble svg, .fm-sheet svg:not(.fm-extra svg) { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .fm-backdrop { position: fixed; inset: 0; z-index: 120; background: #1e1a1424; display: flex; align-items: flex-start; justify-content: flex-start; padding: calc(var(--safe-top) + 70px) 0 0 calc(env(safe-area-inset-left) + 8px); animation: fm-fade .16s ease-out; }
-.fm-sheet { width: min(300px, calc(100vw - 16px)); max-height: calc(100dvh - var(--safe-top) - 86px - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; background: var(--panel); color: var(--text); border-radius: 16px; padding: 10px 10px 12px; box-shadow: 0 10px 30px #2e261d38, 0 0 0 1px var(--line); transform-origin: 22px -12px; animation: fm-drop .2s cubic-bezier(.23, 1, .32, 1); }
+.fm-sheet { width: min(300px, calc(100vw - 16px)); max-height: calc(100dvh - var(--safe-top) - 86px - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; background: var(--panel); color: var(--text); border-radius: 6px; padding: 10px 10px 12px; box-shadow: 0 10px 30px #2e261d38, 0 0 0 1px var(--line); transform-origin: 22px -12px; animation: fm-drop .2s cubic-bezier(.23, 1, .32, 1); }
 .fm-field { display: flex; align-items: center; gap: 12px; }
 .fm-thumb { flex: none; width: 56px; height: 44px; border-radius: 9px; overflow: hidden; box-shadow: inset 0 0 0 1px #0001; }
 .fm-thumb.small { width: 48px; height: 38px; }
@@ -1543,7 +1543,7 @@ html.phone .fchip.fchip .btn { padding: 0 10px; }
 .fm-sec h3 { font-family: var(--font, inherit); font-size: 13px; font-weight: 600; color: var(--muted); margin: 10px 2px 6px; }
 .fm-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 /* Go to has five: Home, Plan, Scout, Review, and Fields (Goldy, Dec 18), in one row. */
-.fm-tile { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 9px 2px 8px; min-height: 62px; border: 0; border-radius: 14px; background: var(--input-bg, var(--panel)); box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; line-height: 1.15; text-align: center; cursor: pointer; }
+.fm-tile { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 9px 2px 8px; min-height: 62px; border: 0; border-radius: 4px; background: var(--input-bg, var(--panel)); box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; line-height: 1.15; text-align: center; cursor: pointer; }
 .fm-tile.on { background: var(--lday-on, color-mix(in srgb, var(--accent) 16%, var(--panel))); box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--text); }
 .fm-tile:disabled { opacity: .45; }
 .fm-tile-ic { width: 22px; height: 22px; display: grid; place-items: center; }
@@ -1569,7 +1569,8 @@ html.phone .fchip.fchip .btn { padding: 0 10px; }
 .fm-fold small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
 .fm-fold svg.up { transform: rotate(180deg); }
 .fm-settings { display: grid; gap: 8px; padding: 10px 2px 0; }
-@keyframes fm-drop { from { opacity: 0; transform: scale(.92) translateY(-8px); } }
+/* Menus slide in from the edge (Goldy's outdoor keepers, Dec 18). */
+@keyframes fm-drop { from { opacity: 0; transform: translateX(-104%); } }
 @keyframes fm-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .fm-backdrop, .fm-sheet, .dm-bubble { animation: none; } }
 
@@ -1860,7 +1861,18 @@ html .team-lock .btn.primary { background: #3f5a49; border-color: #3f5a49; color
 
 /* The Dodgy menu (AC's outdoor package, Dec 18): one round Dodgy button, top left, opens Menu-D's sheet. */
 .dm-btn { position: fixed; z-index: 121; top: calc(var(--safe-top) + 8px); left: calc(env(safe-area-inset-left) + 8px); width: 56px; height: 56px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 3px solid #1c1917; box-shadow: 0 4px 14px #0003; cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; transition: transform .16s cubic-bezier(.23, 1, .32, 1); }
-.dm-btn:active { transform: scale(.94); }
+.dm-btn:active:not([style]) { transform: scale(.94); }
+.dm-btn { touch-action: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.dm-bg { display: grid; gap: 2px; margin-top: 6px; }
+.dm-bg-h { color: var(--muted); font-size: 12px; padding: 0 10px; }
+.dm-bg-list { display: grid; gap: 2px; max-height: 180px; overflow-y: auto; margin-left: 18px; }
+.dm-radio .dm-dot { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; }
+.dm-radio.on .dm-dot { background: radial-gradient(circle, var(--accent) 0 40%, transparent 46%); border-color: var(--accent); }
+.dm-radio:disabled { opacity: .5; }
+.start-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.start-show { position: absolute; inset: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; }
+.start-show img { flex: none; width: 100%; height: 100%; object-fit: contain; scroll-snap-align: center; background: var(--lday-bg); }
+.dm-btn.dragging { box-shadow: 0 10px 24px #0006; transition: none; }
 .dm-btn img { width: 44px; height: 44px; border-radius: 50%; display: block; pointer-events: none; }
 html[data-fieldmenu] .dm-global { display: none; }
 /* Room for the button on the pages' top rows. */
@@ -1882,7 +1894,7 @@ html[data-fieldmenu] .dm-global { display: none; }
 /* The drop-down (Goldy, Dec 19): full-width rows in Other, the round Home button beside the logo while it's open,
    and the bunker count only where there's room (not on phones). */
 .fm-list { display: grid; gap: 2px; padding-top: 4px; }
-.fm-li { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
+.fm-li { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 4px; background: none; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
 .fm-li:active { background: var(--panel-2); }
 .fm-li.on { background: var(--lday-on, color-mix(in srgb, var(--accent) 16%, var(--panel))); }
 .fm-li:disabled { opacity: .45; }
@@ -1902,7 +1914,7 @@ html.phone .fm-count { display: none; }
 .fm-sec-fold b { font-size: 14px; }
 .fm-sec-fold + * { margin-top: 6px; }
 .fm-icons { grid-template-columns: repeat(4, 1fr); gap: 4px; }
-.fm-icons .fm-tile { min-height: 54px; padding: 7px 1px 6px; font-size: 10.5px; border-radius: 10px; }
+.fm-icons .fm-tile { min-height: 54px; padding: 7px 1px 6px; font-size: 10.5px; border-radius: 4px; }
 .fm-li > span:last-child { min-width: 0; }
 /* 2D ⇄ 3D, bottom right where the player button was (Goldy, Dec 19); Plan's + buttons stack above it. */
 .fm-plan { flex-direction: column-reverse; align-items: flex-end; }

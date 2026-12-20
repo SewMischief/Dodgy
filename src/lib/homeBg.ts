@@ -1,0 +1,72 @@
+import { useSyncExternalStore } from 'react';
+import { del, get, set } from 'idb-keyval';
+
+/**
+ * Home's background (Goldy's outdoor keepers, Dec 18, picture B6), picked in the Dodgy menu: the active
+ * tournament's field (the default), a layout, a slide show of your slides, or your own picture.
+ */
+export type HomeBg = { kind: 'event' } | { kind: 'layout'; id: string } | { kind: 'slides'; name: string } | { kind: 'picture' };
+
+const KEY = 'dodgy:home-bg';
+const PICTURE = 'home-bg-picture';
+const SLIDES = 'home-bg-slides';
+const subs = new Set<() => void>();
+let cache: { raw: string | null; bg: HomeBg } | undefined;
+
+export function parseHomeBg(raw: string | null): HomeBg {
+  try {
+    const b = JSON.parse(raw ?? '') as HomeBg;
+    if (b?.kind === 'layout' && typeof b.id === 'string') return b;
+    if (b?.kind === 'slides') return { kind: 'slides', name: typeof b.name === 'string' ? b.name : 'My slides' };
+    if (b?.kind === 'picture') return b;
+  } catch {
+    /* nothing saved */
+  }
+  return { kind: 'event' };
+}
+
+const read = (): HomeBg => {
+  const raw = localStorage.getItem(KEY);
+  if (!cache || cache.raw !== raw) cache = { raw, bg: parseHomeBg(raw) };
+  return cache.bg;
+};
+
+export function useHomeBg(): HomeBg {
+  return useSyncExternalStore(
+    (f) => {
+      subs.add(f);
+      return () => subs.delete(f);
+    },
+    read,
+  );
+}
+
+export function setHomeBg(b: HomeBg) {
+  try {
+    if (b.kind === 'event') localStorage.removeItem(KEY);
+    else localStorage.setItem(KEY, JSON.stringify(b));
+  } catch {
+    /* private mode */
+  }
+  subs.forEach((f) => f());
+}
+
+/** Your own picture, kept on this device only. */
+export async function setHomePicture(file: Blob) {
+  await set(PICTURE, file);
+  await del(SLIDES);
+  setHomeBg({ kind: 'picture' });
+}
+
+/** The slides in the tray become Home's slide show (the tray itself isn't saved). */
+export async function setHomeSlides(blobs: Blob[], name: string) {
+  await set(SLIDES, blobs);
+  await del(PICTURE);
+  setHomeBg({ kind: 'slides', name });
+}
+
+export async function homeBlobs(b: HomeBg): Promise<Blob[]> {
+  if (b.kind === 'picture') return [((await get(PICTURE)) as Blob | undefined)].filter((x): x is Blob => !!x);
+  if (b.kind === 'slides') return ((await get(SLIDES)) as Blob[] | undefined) ?? [];
+  return [];
+}
