@@ -3282,7 +3282,7 @@ function useRepeat() {
 /**
  * The field's picked bunker (Goldy, Dec 13). While it isn't set: just the controls, no card: a nudge pad that
  * lies back like it's on the ground (up = away from you) with spin arrows in its top corners (1 degree a tap,
- * hold to keep turning), pose, ✓ Set and Delete (which heaves it over the net). Once it's set: its card, where
+ * hold to keep turning), pose, Stake it down (Goldy, Dec 20; was ✓ Set) and Delete (which heaves it over the net). Once it's set: its card, where
  * it gets a name that stays with the bunker and the layout.
  */
 function BunkerPad({ bunker, bunkers, library, edit, onNudge, onSpin }: { bunker: PlacedBunker | null; bunkers: PlacedBunker[]; library: BunkerType[]; edit: FieldEdit; onNudge: (right: number, away: number) => void; onSpin: (to: (rot: number) => number) => void }) {
@@ -3316,14 +3316,14 @@ function BunkerPad({ bunker, bunkers, library, edit, onNudge, onSpin }: { bunker
             </button>
           ))}
         <OwnColors bunker={bunker} edit={edit} />
-        <button className="btn set-btn" onClick={() => edit.onSet(bunker.id, true)}>✓ Set</button>
+        <button className="btn set-btn" onClick={() => edit.onSet(bunker.id, true)}>Stake it down</button>
         <button className="btn danger bpad-del" onClick={() => edit.onRemove(bunker.id)}>Delete</button>
       </div>
     </div>
   );
 }
 
-/** A set bunker's card: its names, one per team's end (kept with the bunker and the layout), and Unset to move it again. */
+/** A set bunker's card: its names, one per team's end (kept with the bunker and the layout), and Pull up the stakes to move it again. */
 function BunkerCard({ bunker, name, edit }: { bunker: PlacedBunker; name: string; edit: FieldEdit }) {
   const [text, setText] = useState({ name: bunker.name ?? '', name2: bunker.name2 ?? '' });
   const save = () => {
@@ -3333,7 +3333,7 @@ function BunkerCard({ bunker, name, edit }: { bunker: PlacedBunker; name: string
   return (
     <div className="bpad">
       <div className="bpad-row">
-        <span className="set-chip done">✓ Set</span>
+        <span className="set-chip done">Staked down</span>
         <strong>{name}</strong>
         <span className="spacer" />
         <button className="btn icon" aria-label="Done" onClick={() => edit.onSelect(null)}>✕</button>
@@ -3343,7 +3343,7 @@ function BunkerCard({ bunker, name, edit }: { bunker: PlacedBunker; name: string
       </div>
       <div className="bpad-row">
         <OwnColors bunker={bunker} edit={edit} />
-        <button className="btn" onClick={() => edit.onSet(bunker.id, false)}>Unset to move it</button>
+        <button className="btn" onClick={() => edit.onSet(bunker.id, false)}>Pull up the stakes</button>
       </div>
     </div>
   );

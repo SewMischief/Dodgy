@@ -627,7 +627,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       const l = layoutRef.current;
       const left = l ? l.bunkers.filter((b) => !b.set && typeById(library, b.typeId)?.shape !== 'startbase').length : 1;
       setSelected(null);
-      flash(left === 0 ? 'Every bunker is set · the layout is done' : `Set · ${left} to go`);
+      flash(left === 0 ? 'Every bunker is staked down · the layout is done' : `Staked down · ${left} to go`);
     }
   };
   const adjustingPhoto = !inWalk && !!layout.backdrop && !layout.backdrop.set && !layout.backdrop.hidden;
@@ -895,7 +895,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           ) : (
             <>
               {countable.length > 0 && (
-                <span className={'set-chip' + (allSet ? ' done' : '')}>{allSet ? '✓ All set' : `${setCount} of ${countable.length} set`}</span>
+                <span className={'set-chip' + (allSet ? ' done' : '')}>{allSet ? '✓ All staked down' : `${setCount} of ${countable.length} staked`}</span>
               )}
               <button className={'btn primary walk-btn' + (allSet ? ' all-set' : '')} onClick={() => goSection(true)}>Save &amp; plan ›</button>
             </>
