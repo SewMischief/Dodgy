@@ -34,7 +34,8 @@ export default function FieldThumb({ id, className, layout, tone, view, fill, ch
       <rect x={-o} y={-o} width={FIELD_LENGTH + 2 * o} height={FIELD_WIDTH + 2 * o} fill={c.field} />
       <path d={(fill ? WIDE : GRID).map((f) => (fill ? `M${f} ${-o}V${FIELD_WIDTH + o}M${-o} ${f}H${FIELD_LENGTH + o}` : (f < FIELD_LENGTH ? `M${f} 0V${FIELD_WIDTH}` : '') + (f < FIELD_WIDTH ? `M0 ${f}H${FIELD_LENGTH}` : ''))).join('')} stroke={c.grid} strokeWidth={0.35} />
       {fill && <rect width={FIELD_LENGTH} height={FIELD_WIDTH} fill="none" stroke={c.mid} strokeWidth={0.8} />}
-      <line x1={FIELD_LENGTH / 2} y1={-o} x2={FIELD_LENGTH / 2} y2={FIELD_WIDTH + o} stroke={c.mid} strokeWidth={0.6} strokeDasharray="3 3" />
+      <line x1={FIELD_LENGTH / 2} y1={-o} x2={FIELD_LENGTH / 2} y2={FIELD_WIDTH + o} stroke={c.mid} strokeWidth={0.6} strokeDasharray="0.01 2" strokeLinecap="round" />
+      <line x1={-o} y1={FIELD_WIDTH / 2} x2={FIELD_LENGTH + o} y2={FIELD_WIDTH / 2} stroke={c.mid} strokeWidth={0.6} strokeDasharray="0.01 2" strokeLinecap="round" />
       {l?.marks?.map((m) => (
         <polyline key={m.id} points={m.points.join(' ')} fill="none" stroke={MARK[m.layer]} strokeWidth={0.9} opacity={0.85} />
       ))}

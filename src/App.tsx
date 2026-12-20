@@ -3,7 +3,7 @@ import { textToSpot } from './slides/spot';
 import type { BunkerType, Settings, ViewStyle } from './lib/types';
 import { DEFAULT_SETTINGS } from './lib/types';
 import { DEFAULT_LIBRARY, setPalette } from './lib/library';
-import { lookById, setLook } from './lib/look';
+import { setLook, themePick } from './lib/look';
 import { ThemeContext, useFontPick } from './components/PageTools';
 import { loadLibrary, loadSettings, requestPersistence, saveLibrary, saveSettings } from './lib/store';
 import { runStartup } from './lib/startup';
@@ -153,11 +153,9 @@ export default function App() {
   const theme = {
     ...fontPick,
     theme: settings.viewStyle,
-    // A theme also sets the bunker colors; the color picker can still change them afterward.
-    setTheme: (id: ViewStyle) => {
-      const l = lookById(id);
-      updateSettings({ viewStyle: l.id, bodyColor: l.body, capColor: l.cap });
-    },
+    setTheme: (id: ViewStyle) => updateSettings(themePick(id, settings)),
+    themeColors: !!settings.themeColors,
+    setThemeColors: (themeColors: boolean) => updateSettings({ themeColors }),
   };
   const lib = library;
   const place = placeOf(screen, !!live);

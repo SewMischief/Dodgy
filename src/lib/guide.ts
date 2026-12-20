@@ -120,7 +120,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: '.fm-plan', name: 'Plan tools', text: 'Draw a lane, a bounce, or a breakout right here. The Dodgy menu shows or hides each layer.' },
       { find: '.fc-bunkers', name: 'Bunkers', text: 'Tap a bunker to add it in the middle of the view, or drag it onto the field. Snap and Mirror are at the bottom.' },
       { find: '.bpad-plate', name: 'Nudge pad', text: 'Each tap moves the bunker 2 inches; up is away from you. The corner arrows turn it: 30° a tap with Snap on, 1° with Snap off. Hold to keep going.' },
-      { find: '.set-btn', name: '✓ Set', text: 'Locks the bunker in place. Tap it again for its card, where you can name it.' },
+      { find: '.set-btn', name: 'Stake it down', text: 'Locks the bunker in place. Tap it again for its card, where you can name it.' },
       { find: '.fm-dim', name: '2D / 3D', text: 'Bottom right. In Build it switches to Overhead View, straight down over the field; one more ▲ on the height stick past Sky does the same.' },
     ],
   },
@@ -218,7 +218,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       BACK_LAYOUTS,
       { find: '.section-tag', name: 'BUILD tag', text: 'Shows which section you’re in.' },
       { ...LAYOUT_NAME, text: 'The layout’s name. Tap to rename it.' },
-      { find: '.topbar .set-chip', name: 'Set count', text: 'How many bunkers are set (locked in place), like 12 of 48.' },
+      { find: '.topbar .set-chip', name: 'Staked count', text: 'How many bunkers are staked down (locked in place), like 12 of 48.' },
       UNDO,
       { find: 'btn:🖼 Photo', name: '🖼 Photo', text: 'Put a photo of the real field underneath, to trace bunkers from.' },
       { find: 'btn:Save & plan', name: 'Save & plan ›', text: 'Saves the layout and opens it in Plan.' },
@@ -229,7 +229,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: 'btn:Snap', name: 'Snap', text: 'On: the turn arrows go 30° a tap (snake beams to the next 15° line), corners snap onto grid crossings, and snake beams slide over to touch a neighbor. Off: place and turn exactly, 1° a tap.' },
       { find: 'btn:Mirror', name: 'Mirror', text: 'When on, the matching bunker on the other side moves with it.' },
       { find: '.bpad-plate', name: 'Nudge pad', text: 'Each tap moves the bunker 2 inches; up is away from you. The corner arrows turn it. Hold to keep going.' },
-      { find: '.set-btn', name: '✓ Set', text: 'Locks the bunker in place. Tap it again for its card, where you can name it or unset it.' },
+      { find: '.set-btn', name: 'Stake it down', text: 'Locks the bunker in place. Tap it again for its card, where you can name it or pull up the stakes.' },
       { find: '.hstick', name: "Height stick and bird's-eye", text: "▲ past Sky looks straight down over the field: the way to line up bunkers and the field photo. ▼ comes back to walking." },
     ],
   },
@@ -580,7 +580,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
 export const SETUP: Record<GuideSection, string[]> = {
   home: [
     'Pick a look under Theme in the menu (Lodge day is the default).',
-    'Build: make the layout and set every bunker.',
+    'Build: make the layout and stake down every bunker.',
     'Build › Rosters: add the tournament, the teams and the schedule.',
     'Plan: add zones, names, lanes, bounces and breakouts.',
     'Track on game day, then check Stats.',
@@ -588,7 +588,7 @@ export const SETUP: Record<GuideSection, string[]> = {
   build: [
     'Tap “+ New layout” and name it after the tournament.',
     'Drag bunkers onto the field. Turn on Snap and Mirror to make it quicker.',
-    'Tap each bunker and tap ✓ Set when it’s right, until the top says ✓ All set.',
+    'Tap each bunker and tap Stake it down when it’s right, until every bunker is staked down.',
     'Go to 👥 Rosters: tap + Tournament, then paste each team from PBLeagues and mark ★ Our team.',
     'In Rosters, tap 📅 Schedule and paste the schedule from PBLeagues.',
   ],
@@ -621,7 +621,7 @@ export const SETUP: Record<GuideSection, string[]> = {
   ],
   sandbox: [
     'Open Fields from the Dodgy menu (under Other), then + New field.',
-    'Build: tap or drag bunkers onto the field, then ✓ Set each one.',
+    'Build: tap or drag bunkers onto the field, then stake each one down.',
     'Walk: look around, and walk the field at player height.',
     'Plan: draw a lane, a bounce, or a breakout.',
     'Tap the Dodgy logo, then Switch to see every field.',
@@ -665,7 +665,7 @@ export const FIELD_DAY_GUIDES: Partial<Record<GuidePage, PageGuide>> = {
 
 export const FIELD_DAY_SETUP: string[] = [
   'Tap Start your first field, then Blank field.',
-  'Build: tap or drag bunkers onto the field, then ✓ Set each one.',
+  'Build: tap or drag bunkers onto the field, then stake each one down.',
   'Walk: look around, and walk the field at player height.',
   'Plan: draw a lane, a bounce, or a breakout.',
   'Tap the Dodgy logo for your other fields, Save or send, and Slide.',

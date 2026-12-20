@@ -312,6 +312,12 @@ export const OUTDOOR: string[] = ['sunmax', 'dbs', 'eink', 'whiteblack'];
 
 export let look: Look = LOOKS[0];
 
+/** Picking a theme: its bunker colors come along only with "Bunker colors match theme" on (Goldy, Dec 20). */
+export function themePick(id: ViewStyle | string, s: Pick<Settings, 'themeColors'>): Partial<Settings> {
+  const l = lookById(id);
+  return s.themeColors ? { viewStyle: l.id, bodyColor: l.body, capColor: l.cap } : { viewStyle: l.id };
+}
+
 /** The one-time move to Lodge day (Goldy's pick J, Dec 16), with its bunker colors. Theme can still change it after. */
 export function toLodgeDay(s: Settings): Settings {
   const d = lookById('lodgeday');

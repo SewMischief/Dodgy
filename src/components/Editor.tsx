@@ -3,9 +3,11 @@ import type { Backdrop, BunkerType, EventInfo, Layout, MarkLayer, PlacedBunker, 
 import { FIELD_LENGTH } from '../lib/types';
 import { deletePhoto, loadLayout, loadPhoto, newId, readPhotoFile, saveLayout, savePhoto } from '../lib/store';
 import PhotoLineUp, { exactBackdrop, fittedBackdrop } from './PhotoPanel';
-import { cropNxlMap, isNxlMap, picUrl, readMap, saveFieldPic, type FieldPic } from '../lib/fieldMaps';
+import { cropNxlMap, isNxlMap, NXL_2026, picUrl, readMap, saveFieldPic, type FieldPic } from '../lib/fieldMaps';
 import { NxlLayouts, SavedFields } from './FieldPics';
 import { displayName, isSolid, NXL_BLUE, NXL_RED, palette, SOLID_GRAY, footprintRadius, typeById } from '../lib/library';
+import { inPicker } from '../lib/kit';
+import { endsOnCancel, type TrayDrag } from '../lib/trayDrag';
 import { freeSpot, makeBunker, removeBunker, SNAP_FT, updateBunker } from '../lib/edit';
 import { dataUrlToFile, layoutFile, layoutToCode, safeFileName, shareFiles, shareLayoutFile } from '../lib/share';
 import { LAYERS, formatDates, layerInfo, layerShown, marksOf, pathToMark, shows } from '../lib/marks';
@@ -287,7 +289,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   };
 
   // ---- Tray: tap to add in the middle of the view, or drag a bunker onto the field ----
-  const trayDrag = useRef<null | { typeId: string; sx: number; sy: number; active: boolean; id: number }>(null);
+  const trayDrag = useRef<TrayDrag | null>(null);
   const onTrayDown = (e: React.PointerEvent, typeId: string) => {
     trayDrag.current = { typeId, sx: e.clientX, sy: e.clientY, active: false, id: e.pointerId };
   };
@@ -318,7 +320,9 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       }
     };
     const cancel = (e: PointerEvent) => {
-      if (trayDrag.current?.id === e.pointerId && !trayDrag.current.active) trayDrag.current = null;
+      if (!endsOnCancel(trayDrag.current, e.pointerId)) return;
+      trayDrag.current = null;
+      setGhost(null);
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -471,7 +475,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   };
 
   const setEvent = (patch: Partial<EventInfo>) => put({ ...layout, event: { ...layout.event, ...patch }, updatedAt: Date.now() });
-  const trayTypes = library.filter((t) => t.id !== 'startbase');
+  const trayTypes = library.filter(inPicker);
 
   const save = async (msg = 'Saved on this iPad') => {
     let l: Layout = { ...layout, savedAt: Date.now() };
@@ -623,7 +627,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       const l = layoutRef.current;
       const left = l ? l.bunkers.filter((b) => !b.set && typeById(library, b.typeId)?.shape !== 'startbase').length : 1;
       setSelected(null);
-      flash(left === 0 ? 'Every bunker is set · the layout is done' : `Set · ${left} to go`);
+      flash(left === 0 ? 'Every bunker is staked down · the layout is done' : `Staked down · ${left} to go`);
     }
   };
   const adjustingPhoto = !inWalk && !!layout.backdrop && !layout.backdrop.set && !layout.backdrop.hidden;
@@ -762,6 +766,41 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       <input type="checkbox" className="dm-switch" checked={on} onChange={(e) => set(e.target.checked)} />
     </label>
   );
+  /** The underlay (field photo) controls: in ⋯ More on event pages, and in the Fields menu (Goldy, Dec 20), with the
+   * World Cup 2026 map one tap away as an example. */
+  const underlayMenu = (
+    <div className="photo-menu">
+      <h3>Underlay (field photo)</h3>
+      {layout.backdrop && (
+        <>
+          <label className="menu-row">
+            <span>Show photo under the field</span>
+            <input type="checkbox" checked={!layout.backdrop.hidden} onChange={(e) => changeBackdrop({ hidden: !e.target.checked })} />
+          </label>
+          <label className="menu-row">
+            <span>See-through {Math.round(layout.backdrop.fade * 100)}%</span>
+            <input type="range" min={0} max={90} value={Math.round(layout.backdrop.fade * 100)} onChange={(e) => changeBackdrop({ fade: parseInt(e.target.value, 10) / 100 })} />
+          </label>
+        </>
+      )}
+      <div className="photo-btns">
+        <button className="btn" onClick={() => void placePhoto(readMap(NXL_2026[0], 'grid'))}>World Cup 2026 (example)</button>
+      <button className="btn" onClick={() => photoInput.current?.click()}>Upload photo</button>
+        <button className="btn" onClick={() => setMenu('nxl')}>NXL layouts</button>
+        <button className="btn" onClick={() => setMenu('saved')}>Saved fields</button>
+      </div>
+      {layout.backdrop && (
+        <div className="photo-btns">
+          <button className="btn" onClick={() => { changeBackdrop({ set: false, hidden: false }); setSelected(null); setMode('edit'); setMenu(null); }}>Line up photo</button>
+          <button className="btn danger" onClick={() => { removePhoto(); }}>Remove</button>
+        </div>
+      )}
+      <label className="menu-row">
+        <span>Delete underlay after layout is saved</span>
+        <input type="checkbox" checked={settings.keepPhotoAfterSave !== true} onChange={(e) => onSettings({ keepPhotoAfterSave: !e.target.checked })} />
+      </label>
+    </div>
+  );
   /** Field settings (Goldy, Dec 20): snap, bunker color (Solid or Split), and codes. In Fields' one menu and ⋯ More. */
   const fieldSettings = (
     <div className="fs">
@@ -805,6 +844,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onSend={() => setMenu('export')}
             view={fieldMake ? undefined : { is3d: !!view3d, onSwitch: () => setView3d(view3d ? null : { x: 12, y: 60 }) }}
             settings={fieldSettings}
+            underlay={fieldMake ? underlayMenu : undefined}
             planBar={fieldMode === 'plan'}
           />
           {!(view3d || fieldMake) && (
@@ -855,7 +895,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           ) : (
             <>
               {countable.length > 0 && (
-                <span className={'set-chip' + (allSet ? ' done' : '')}>{allSet ? '✓ All set' : `${setCount} of ${countable.length} set`}</span>
+                <span className={'set-chip' + (allSet ? ' done' : '')}>{allSet ? '✓ All staked down' : `${setCount} of ${countable.length} staked`}</span>
               )}
               <button className={'btn primary walk-btn' + (allSet ? ' all-set' : '')} onClick={() => goSection(true)}>Save &amp; plan ›</button>
             </>
@@ -1254,10 +1294,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           <div className="menu-list">
             {planPhone && (
               <>
-                <button className="btn" onClick={() => setMenu('notes')}>📝 Notes{openNotes > 0 ? ` (${openNotes})` : ''}</button>
-                <button className="btn" onClick={() => { setMenu(null); setSelected(null); setMode('edit'); setNaming(false); onReview?.(true); }}>👁 Review (look only)</button>
-                <button className="btn" onClick={() => { setMenu(null); goSection(false); }}>{fieldLocked(layout) ? '🔒 Unlock to fix' : '✎ Edit layout'}</button>
-                <button className="btn" onClick={() => { setMenu(null); setGuideOpen(true); }}>? Guide for this page</button>
+                <button className="btn" onClick={() => setMenu('notes')}>Notes{openNotes > 0 ? ` (${openNotes})` : ''}</button>
+                <button className="btn" onClick={() => { setMenu(null); setSelected(null); setMode('edit'); setNaming(false); onReview?.(true); }}>Review (look only)</button>
+                <button className="btn" onClick={() => { setMenu(null); goSection(false); }}>{fieldLocked(layout) ? 'Unlock to fix' : 'Edit layout'}</button>
+                <button className="btn" onClick={() => { setMenu(null); setGuideOpen(true); }}>Guide for this page</button>
               </>
             )}
             {!inWalk && <button className="btn primary" onClick={() => { setMenu(null); void save(); }}>Save now (stay in the editor)</button>}
@@ -1266,36 +1306,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             {inWalk && <button className="btn" onClick={() => { fieldRef.current?.fit(); setMenu(null); }}>Fit field to screen</button>}
             {fieldSettings}
             {!inWalk && (
-              <div className="photo-menu">
-                <h3>🖼 Field photo</h3>
-                {layout.backdrop && (
-                  <>
-                    <label className="menu-row">
-                      <span>Show photo under the field</span>
-                      <input type="checkbox" checked={!layout.backdrop.hidden} onChange={(e) => changeBackdrop({ hidden: !e.target.checked })} />
-                    </label>
-                    <label className="menu-row">
-                      <span>See-through {Math.round(layout.backdrop.fade * 100)}%</span>
-                      <input type="range" min={0} max={90} value={Math.round(layout.backdrop.fade * 100)} onChange={(e) => changeBackdrop({ fade: parseInt(e.target.value, 10) / 100 })} />
-                    </label>
-                  </>
-                )}
-                <div className="photo-btns">
-                  <button className="btn" onClick={() => photoInput.current?.click()}>⬆ Upload photo</button>
-                  <button className="btn" onClick={() => setMenu('nxl')}>🗺 NXL layouts</button>
-                  <button className="btn" onClick={() => setMenu('saved')}>📁 Saved fields</button>
-                </div>
-                {layout.backdrop && (
-                  <div className="photo-btns">
-                    <button className="btn" onClick={() => { changeBackdrop({ set: false, hidden: false }); setSelected(null); setMode('edit'); setMenu(null); }}>Line up photo</button>
-                    <button className="btn danger" onClick={() => { removePhoto(); }}>Remove</button>
-                  </div>
-                )}
-                <label className="menu-row">
-                  <span>Delete underlay after layout is saved</span>
-                  <input type="checkbox" checked={settings.keepPhotoAfterSave !== true} onChange={(e) => onSettings({ keepPhotoAfterSave: !e.target.checked })} />
-                </label>
-              </div>
+              underlayMenu
             )}
             <p className="muted small">
               Last saved: {layout.savedAt ? new Date(layout.savedAt).toLocaleString() : 'not yet'}. Changes also save on their own as you work.

@@ -121,7 +121,8 @@ function Grid() {
   return (
     <Group>
       {lines}
-      <Line points={[FIELD_LENGTH / 2, 0, FIELD_LENGTH / 2, FIELD_WIDTH]} stroke="#ffffffb0" strokeWidth={0.4} dash={[2, 1.2]} />
+      <Line points={[FIELD_LENGTH / 2, 0, FIELD_LENGTH / 2, FIELD_WIDTH]} stroke="#ffffffb0" strokeWidth={0.4} dash={[0.01, 1.2]} lineCap="round" />
+      <Line points={[0, FIELD_WIDTH / 2, FIELD_LENGTH, FIELD_WIDTH / 2]} stroke="#ffffffb0" strokeWidth={0.4} dash={[0.01, 1.2]} lineCap="round" />
       <Rect x={0} y={0} width={FIELD_LENGTH} height={FIELD_WIDTH} stroke="#ffffff" strokeWidth={0.5} />
     </Group>
   );

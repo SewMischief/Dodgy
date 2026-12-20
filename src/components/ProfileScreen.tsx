@@ -124,6 +124,10 @@ export default function ProfileScreen({ settings, onSettings }: { settings: Sett
               </button>
             ))}
           </div>
+          <label className="dm-row theme-colors">
+            <span>Bunker colors match theme</span>
+            <input type="checkbox" className="dm-switch" checked={!!settings.themeColors} onChange={(e) => onSettings({ themeColors: e.target.checked })} />
+          </label>
           <Row label="Bunker colors" def={!settings.bodyColor || (same(settings.bodyColor, cur.body) && same(settings.capColor, cur.cap))}>
             <span className="row gap">
               <input type="color" value={palette.body} onChange={(e) => onSettings({ bodyColor: e.target.value })} aria-label="Body color" />

@@ -6,7 +6,7 @@ import type { GuidePage } from '../lib/guide';
 import { useGuidePage } from './Guide';
 
 /** The current theme and a way to change it, for every page. */
-export const ThemeContext = createContext<{ theme?: ViewStyle; setTheme: (t: ViewStyle) => void; font?: FontId; setFont?: (f: FontId) => void }>({ setTheme: () => {} });
+export const ThemeContext = createContext<{ theme?: ViewStyle; setTheme: (t: ViewStyle) => void; themeColors?: boolean; setThemeColors?: (on: boolean) => void; font?: FontId; setFont?: (f: FontId) => void }>({ setTheme: () => {} });
 
 /** The app's font pick for ThemeContext. Canvas text (field labels, 3D signs) drawn before the font file arrived used
  * the fallback, so the app draws once more when it is ready. */
@@ -59,7 +59,7 @@ export default function PageTools({ page, noTheme = false, corner = false }: { p
 
 /** The theme list that pops up from a Theme button (page headers and the side bar). */
 export function ThemePop({ corner = false, rail = false, onClose }: { corner?: boolean; rail?: boolean; onClose: () => void }) {
-  const { theme, setTheme, font = fontId(), setFont } = useContext(ThemeContext);
+  const { theme, setTheme, themeColors, setThemeColors, font = fontId(), setFont } = useContext(ThemeContext);
   const cur = lookById(theme);
   return (
         <>
@@ -84,6 +84,12 @@ export function ThemePop({ corner = false, rail = false, onClose }: { corner?: b
                 </span>
               </button>
             ))}
+            {setThemeColors && (
+              <label className="dm-row theme-colors">
+                <span>Bunker colors match theme</span>
+                <input type="checkbox" className="dm-switch" checked={!!themeColors} onChange={(e) => setThemeColors(e.target.checked)} />
+              </label>
+            )}
             {setFont && (
               <div className="font-pick" role="group" aria-label="Font">
                 <div className="theme-pop-title">Font</div>

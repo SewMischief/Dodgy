@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import type { Backdrop, BunkerType, FieldSite, Layout, Mark, MarkLayer, PlacedBunker, Settings } from '../lib/types';
+import type { Backdrop, BunkerType, FieldSite, Layout, Mark, MarkLayer, Orientation, PlacedBunker, Settings } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { birdsEyeFrame, type BirdsEyeBand } from '../lib/birdsEye';
 import { buildFieldScene, toWorld } from '../lib/scene3d';
@@ -8,7 +8,8 @@ import { sunOf } from './SunDial';
 import WeatherPanel from './WeatherPanel';
 import { makeSolids, pushOut } from '../lib/collide';
 import { POSE_CYCLE, POSE_NAME, disposeFigure, eyeFor, makeFigure, type Pose } from '../lib/figure3d';
-import { colorsOf, footprintRadius, isSolid, ORIENTATION_LABEL, palette, typeById } from '../lib/library';
+import { colorsOf, footprintRadius, isSolid, orientationLabel, palette, typeById } from '../lib/library';
+import { keepFacing } from '../lib/orientTurn';
 import { GUN_HEIGHT, LAYERS, formatDates, layerInfo, shows } from '../lib/marks';
 import { footprint } from '../lib/library';
 import { alignedCrossings, alignedEdges, cornerMarks, magnetSnap, SNAP_FT, normRot, nextStop as nextTurnStop, touchNeighbor, turnRule } from '../lib/edit';
@@ -858,10 +859,62 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     };
     const ph0 = editRef.current?.photo;
     photoFn.current(ph0?.bd ?? null, ph0?.img ?? null);
+    // The picked bunker's blue glow around its foot (Goldy, Dec 20), one texture per shape and turn.
+    const haloMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false });
+    const halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), haloMat);
+    halo.renderOrder = 3;
+    halo.visible = false;
+    world.scene.add(halo);
+    let haloKey = '';
+    const HALO_PAD = 4;
+    const HALO_PX = 24;
+    const showHalo = (b: PlacedBunker | undefined, t: BunkerType | undefined, at?: { x: number; y: number }) => {
+      halo.visible = !!(b && t);
+      if (!b || !t) return;
+      const key = [b.typeId, b.orientation, b.rot, b.flip].join(':');
+      if (key !== haloKey) {
+        haloKey = key;
+        const o = placedOutline({ ...b, x: 0, y: 0 }, t);
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        for (let i = 0; i < o.length; i += 2) {
+          minX = Math.min(minX, o[i]); maxX = Math.max(maxX, o[i]);
+          minY = Math.min(minY, o[i + 1]); maxY = Math.max(maxY, o[i + 1]);
+        }
+        const w = maxX - minX + HALO_PAD * 2;
+        const h = maxY - minY + HALO_PAD * 2;
+        const c = document.createElement('canvas');
+        c.width = Math.ceil(w * HALO_PX);
+        c.height = Math.ceil(h * HALO_PX);
+        const g = c.getContext('2d')!;
+        const path = () => {
+          g.beginPath();
+          for (let i = 0; i < o.length; i += 2) g.lineTo((o[i] - minX + HALO_PAD) * HALO_PX, (o[i + 1] - minY + HALO_PAD) * HALO_PX);
+          g.closePath();
+        };
+        g.lineJoin = 'round';
+        g.shadowColor = 'rgba(47,123,255,1)';
+        g.shadowBlur = 2 * HALO_PX;
+        g.strokeStyle = 'rgba(90,160,255,1)';
+        g.lineWidth = 0.9 * HALO_PX;
+        path();
+        for (let i = 0; i < 3; i++) g.stroke();
+        haloMat.map?.dispose();
+        haloMat.map = new THREE.CanvasTexture(c);
+        haloMat.map.colorSpace = THREE.SRGBColorSpace;
+        haloMat.needsUpdate = true;
+        halo.scale.set(w, 1, h);
+        halo.userData.cx = (minX + maxX) / 2;
+        halo.userData.cy = (minY + maxY) / 2;
+      }
+      const x = at?.x ?? b.x;
+      const y = at?.y ?? b.y;
+      halo.position.set(x + halo.userData.cx - FIELD_LENGTH / 2, 0.07, y + halo.userData.cy - FIELD_WIDTH / 2);
+    };
     glowFn.current = (id, at) => {
       glows.clear();
       const b = id ? bunkersRef.current.find((x) => x.id === id) : undefined;
       const t = b && !b.set ? typeById(library, b.typeId) : undefined;
+      showHalo(b, t, at);
       if (b && t) {
         for (const c of cornerMarks(t, { ...b, ...at }, SNAP_FT)) {
           const m = new THREE.Mesh(c.on ? glowGeo : dotGeo, c.on ? glowOn : dotOff);
@@ -1689,7 +1742,21 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           g.m.position.x = Math.max(-FIELD_LENGTH / 2 - 40, Math.min(FIELD_LENGTH / 2 + 40, gPt.x + g.offX));
           g.m.position.z = Math.max(-FIELD_WIDTH / 2 - 40, Math.min(FIELD_WIDTH / 2 + 40, gPt.z + g.offZ));
           // Snap dots only while building (Make), never in Walk or Play (Goldy).
-          if (editRef.current) glowFn.current(g.bid, { x: g.m.position.x + FIELD_LENGTH / 2, y: g.m.position.z + FIELD_WIDTH / 2 });
+          const ed = editRef.current;
+          if (ed) {
+            let x = g.m.position.x + FIELD_LENGTH / 2;
+            let y = g.m.position.z + FIELD_WIDTH / 2;
+            const b = bunkersRef.current.find((k) => k.id === g.bid);
+            // The magnet pulls while dragging, not only on letting go (Goldy, Dec 20: "I didn't feel the magnetic pull").
+            if (ed.snap && b && x >= 0 && x <= FIELD_LENGTH && y >= 0 && y <= FIELD_WIDTH) {
+              [x, y] = magnetSnap(x, y, typeById(library, b.typeId), b.orientation, b.rot, b.flip, SNAP_FT, false);
+              g.m.position.x = x - FIELD_LENGTH / 2;
+              g.m.position.z = y - FIELD_WIDTH / 2;
+            }
+            glowFn.current(g.bid, { x, y });
+            // The green lined-up glow follows the drag too.
+            if (b) linedFn.current(bunkersRef.current.map((k) => (k.id === b.id ? { ...k, x, y } : k)));
+          }
           dirtyRef.current = true;
           shadowDirtyRef.current = true;
         }
@@ -2651,8 +2718,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       if (!mat.emissive) continue;
       const id = m.userData.bunkerId as string;
       const set = layout.bunkers.find((b) => b.id === id)?.set;
-      mat.emissive.setHex(id === selId ? 0x2f7bff : set ? 0x1f9d55 : 0x000000);
-      mat.emissiveIntensity = id === selId ? 0.45 : 0.22;
+      mat.emissive.setHex(set && id !== selId ? 0x1f9d55 : 0x000000);
+      mat.emissiveIntensity = 0.22;
     }
     glowFn.current(selId);
     dirtyRef.current = true;
@@ -3230,7 +3297,7 @@ function useRepeat() {
 /**
  * The field's picked bunker (Goldy, Dec 13). While it isn't set: just the controls, no card: a nudge pad that
  * lies back like it's on the ground (up = away from you) with spin arrows in its top corners (1 degree a tap,
- * hold to keep turning), pose, ✓ Set and Delete (which heaves it over the net). Once it's set: its card, where
+ * hold to keep turning), pose, Stake it down (Goldy, Dec 20; was ✓ Set) and Delete (which heaves it over the net). Once it's set: its card, where
  * it gets a name that stays with the bunker and the layout.
  */
 function BunkerPad({ bunker, bunkers, library, edit, onNudge, onSpin }: { bunker: PlacedBunker | null; bunkers: PlacedBunker[]; library: BunkerType[]; edit: FieldEdit; onNudge: (right: number, away: number) => void; onSpin: (to: (rot: number) => number) => void }) {
@@ -3259,19 +3326,19 @@ function BunkerPad({ bunker, bunkers, library, edit, onNudge, onSpin }: { bunker
       <div className="bpad-side">
         {t && t.orientations.length > 1 &&
           t.orientations.map((o) => (
-            <button key={o} className={'btn seg' + (bunker.orientation === o ? ' on' : '')} onClick={() => edit.onChange(bunker.id, { orientation: o }, true)}>
-              {ORIENTATION_LABEL[o]}
+            <button key={o} className={'btn seg' + (bunker.orientation === o ? ' on' : '')} onClick={() => edit.onChange(bunker.id, { orientation: o, rot: turnFor(t, bunker, o) }, true)}>
+              {orientationLabel(t, o)}
             </button>
           ))}
         <OwnColors bunker={bunker} edit={edit} />
-        <button className="btn set-btn" onClick={() => edit.onSet(bunker.id, true)}>✓ Set</button>
+        <button className="btn set-btn" onClick={() => edit.onSet(bunker.id, true)}>Stake it down</button>
         <button className="btn danger bpad-del" onClick={() => edit.onRemove(bunker.id)}>Delete</button>
       </div>
     </div>
   );
 }
 
-/** A set bunker's card: its names, one per team's end (kept with the bunker and the layout), and Unset to move it again. */
+/** A set bunker's card: its names, one per team's end (kept with the bunker and the layout), and Pull up the stakes to move it again. */
 function BunkerCard({ bunker, name, edit }: { bunker: PlacedBunker; name: string; edit: FieldEdit }) {
   const [text, setText] = useState({ name: bunker.name ?? '', name2: bunker.name2 ?? '' });
   const save = () => {
@@ -3281,7 +3348,7 @@ function BunkerCard({ bunker, name, edit }: { bunker: PlacedBunker; name: string
   return (
     <div className="bpad">
       <div className="bpad-row">
-        <span className="set-chip done">✓ Set</span>
+        <span className="set-chip done">Staked down</span>
         <strong>{name}</strong>
         <span className="spacer" />
         <button className="btn icon" aria-label="Done" onClick={() => edit.onSelect(null)}>✕</button>
@@ -3291,7 +3358,7 @@ function BunkerCard({ bunker, name, edit }: { bunker: PlacedBunker; name: string
       </div>
       <div className="bpad-row">
         <OwnColors bunker={bunker} edit={edit} />
-        <button className="btn" onClick={() => edit.onSet(bunker.id, false)}>Unset to move it</button>
+        <button className="btn" onClick={() => edit.onSet(bunker.id, false)}>Pull up the stakes</button>
       </div>
     </div>
   );
@@ -3326,4 +3393,13 @@ function OwnColors({ bunker, edit }: { bunker: PlacedBunker; edit: FieldEdit }) 
       )}
     </span>
   );
+}
+
+/** The turn that keeps a bunker's long side where it was when it lies down or stands up (Goldy, Dec 20). */
+function turnFor(t: BunkerType, b: PlacedBunker, o: Orientation): number {
+  const pts = (x: Orientation) => {
+    const f = footprint(t, x);
+    return f.kind === 'poly' ? f.pts : [];
+  };
+  return o === b.orientation ? b.rot : keepFacing(b.rot, pts(b.orientation), pts(o));
 }

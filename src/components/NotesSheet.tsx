@@ -108,8 +108,8 @@ export default function NotesSheet({ layout, me, onMe, onNotes, onClose, flash, 
         </div>
       ) : (
         <div className="row gap-s wrap">
-          <button className="btn" disabled={!text.trim()} onClick={() => add(false)}>🔒 Save for me</button>
-          <button className="btn primary" disabled={!text.trim()} onClick={shareToTeam}>👥 Share to team</button>
+          <button className="btn" disabled={!text.trim()} onClick={() => add(false)}>Save for me</button>
+          <button className="btn primary" disabled={!text.trim()} onClick={shareToTeam}>Share to team</button>
           {me?.initials && (
             <button className="btn ghost small who-chip" onClick={() => { setWho(me); setAskWho(true); }} title="Change who you are">
               You: {authorTag(me)}
@@ -134,8 +134,8 @@ export default function NotesSheet({ layout, me, onMe, onNotes, onClose, flash, 
       </div>
 
       <div className="row gap-s wrap notes-share">
-        <button className="btn" onClick={() => void sendTeam()}>📤 Send team notes</button>
-        <button className="btn" onClick={() => fileRef.current?.click()}>📥 Add team notes from a file</button>
+        <button className="btn" onClick={() => void sendTeam()}>Send team notes</button>
+        <button className="btn" onClick={() => fileRef.current?.click()}>Add team notes from a file</button>
         <input
           ref={fileRef}
           type="file"
@@ -159,7 +159,7 @@ export default function NotesSheet({ layout, me, onMe, onNotes, onClose, flash, 
               onOnline(true, team);
             }}
           >
-            <span className="dot" /> 🌐 Online {online ? 'on' : 'off'}
+            <span className="dot" /> Online {online ? 'on' : 'off'}
           </button>
           {onlineReady() && (
             <span className={'small sync-status ' + (live ? syncStatus : 'off')}>{online && !teamCodeOk(team) ? 'Needs a team code' : STATUS_TEXT[live ? syncStatus : 'off']}</span>

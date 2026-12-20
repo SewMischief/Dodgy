@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import PageTools from './PageTools';
 import type { BunkerType } from '../lib/types';
-import { DEFAULT_LIBRARY, ORIENTATION_LABEL } from '../lib/library';
+import { DEFAULT_LIBRARY, orientationLabel } from '../lib/library';
 import BunkerIcon from './BunkerIcon';
 import { Confirm } from './Sheet';
 import HomeButton from './HomeButton';
@@ -64,7 +64,7 @@ export default function LibraryScreen({ library, onChange, onBack }: { library: 
               <div className="lib-body">
                 <input className="name-input" value={t.name} onChange={(e) => setName(t.id, e.target.value)} />
                 <div className="muted small">
-                  {t.standard} · {t.code} · {t.orientations.map((o) => ORIENTATION_LABEL[o]).join(', ')}
+                  {t.standard} · {t.code} · {t.orientations.map((o) => orientationLabel(t, o)).join(', ')}
                 </div>
                 <div className="dims">
                   <Num label={l1} value={t.length} guess={t.guesses.includes('length')} onChange={(v) => setNum(t.id, 'length', v)} />

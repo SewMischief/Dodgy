@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { BunkerType, Settings, ViewStyle } from '../lib/types';
 import { DEFAULT_SETTINGS } from '../lib/types';
 import { DEFAULT_LIBRARY, setPalette } from '../lib/library';
-import { lookById, setLook } from '../lib/look';
+import { lookById, setLook, themePick } from '../lib/look';
 import { loadLibrary, loadSettings, requestPersistence, saveSettings } from '../lib/store';
 import { ThemeContext, useFontPick } from '../components/PageTools';
 import SandboxScreen from '../sandbox/SandboxScreen';
@@ -45,10 +45,9 @@ export default function FieldApp() {
   const theme = {
     ...fontPick,
     theme: settings.viewStyle,
-    setTheme: (id: ViewStyle) => {
-      const l = lookById(id);
-      updateSettings({ viewStyle: l.id, bodyColor: l.body, capColor: l.cap });
-    },
+    setTheme: (id: ViewStyle) => updateSettings(themePick(id, settings)),
+    themeColors: !!settings.themeColors,
+    setThemeColors: (themeColors: boolean) => updateSettings({ themeColors }),
   };
 
   setPalette(settings.bodyColor, settings.capColor, settings.mirrorColors);
