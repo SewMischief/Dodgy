@@ -1515,14 +1515,11 @@ html.phone .fchip-mode { gap: 2px; }
 html.phone .fchip.fchip .btn { padding: 0 10px; }
 
 /* Fields' one menu (Goldy's pick Menu-D, Dec 17): a round button opens a sheet from the bottom, in thumb reach. */
-.fm-btn { position: fixed; z-index: 85; top: calc(var(--safe-top) + 10px); left: 10px; width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 4px 14px #0002; color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .16s cubic-bezier(.23, 1, .32, 1); }
-.fm-btn:active { transform: scale(.94); }
 /* Icon size for the menu's own icons only: the Weather and Sun dials inside it (.fm-extra) keep their own size and
    colors (they shrank to 22px here). */
-.fm-btn svg, .fm-sheet svg:not(.fm-extra svg) { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.fm-backdrop { position: fixed; inset: 0; z-index: 120; background: #1e1a1447; display: flex; align-items: flex-end; justify-content: center; animation: fm-fade .2s ease-out; }
-.fm-sheet { width: min(560px, 100%); max-height: calc(100dvh - var(--safe-top) - 64px); overflow-y: auto; overscroll-behavior: contain; background: var(--panel); color: var(--text); border-radius: 22px 22px 0 0; padding: 8px 16px calc(16px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 30px #2e261d2e; animation: fm-up .28s cubic-bezier(.32, .72, 0, 1); }
-.fm-handle { width: 38px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 12px; }
+.dm-bubble svg, .fm-sheet svg:not(.fm-extra svg) { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.fm-backdrop { position: fixed; inset: 0; z-index: 120; background: #1e1a1424; display: flex; align-items: flex-start; justify-content: flex-start; padding: calc(var(--safe-top) + 70px) 0 0 calc(env(safe-area-inset-left) + 8px); animation: fm-fade .16s ease-out; }
+.fm-sheet { width: min(300px, calc(100vw - 16px)); max-height: calc(100dvh - var(--safe-top) - 86px - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; background: var(--panel); color: var(--text); border-radius: 16px; padding: 10px 10px 12px; box-shadow: 0 10px 30px #2e261d38, 0 0 0 1px var(--line); transform-origin: 22px -12px; animation: fm-drop .2s cubic-bezier(.23, 1, .32, 1); }
 .fm-field { display: flex; align-items: center; gap: 12px; }
 .fm-thumb { flex: none; width: 56px; height: 44px; border-radius: 9px; overflow: hidden; box-shadow: inset 0 0 0 1px #0001; }
 .fm-thumb.small { width: 48px; height: 38px; }
@@ -1537,23 +1534,22 @@ html.phone .fchip.fchip .btn { padding: 0 10px; }
 .fm-other { display: flex; align-items: center; gap: 10px; padding: 6px; border: 0; border-radius: 12px; background: var(--panel); color: inherit; font: inherit; cursor: pointer; }
 .fm-other .fm-name b { font-size: 15px; }
 .fm-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.fm-acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 6px; }
-.fm-act { display: flex; flex-direction: column; align-items: center; gap: 5px; min-height: 64px; justify-content: center; border: 0; border-radius: 14px; background: var(--panel-2); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.fm-acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 4px; }
+.fm-act { display: flex; flex-direction: column; align-items: center; gap: 5px; min-height: 56px; justify-content: center; border: 0; border-radius: 12px; background: var(--panel-2); color: var(--text); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .fm-act:active, .fm-tile:active, .fm-other:active { transform: scale(.97); }
-.fm-sec h3 { font-family: var(--font, inherit); font-size: 13px; font-weight: 600; color: var(--muted); margin: 14px 2px 8px; }
-.fm-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.fm-sec h3 { font-family: var(--font, inherit); font-size: 13px; font-weight: 600; color: var(--muted); margin: 10px 2px 6px; }
+.fm-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 /* Go to has five: Home, Plan, Scout, Review, and Fields (Goldy, Dec 18), in one row. */
-.dm-goto .fm-grid { grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .fm-tile { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 9px 2px 8px; min-height: 62px; border: 0; border-radius: 14px; background: var(--input-bg, var(--panel)); box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; line-height: 1.15; text-align: center; cursor: pointer; }
 .fm-tile.on { background: var(--lday-on, color-mix(in srgb, var(--accent) 16%, var(--panel))); box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--text); }
 .fm-tile:disabled { opacity: .45; }
 .fm-tile-ic { width: 22px; height: 22px; display: grid; place-items: center; }
 .fm-tile-ic svg { width: 22px; height: 22px; }
 /* Layer rows with a small + (Exp-P, as on the Options card), two to a row in the field menu. */
-.fm-rows { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 8px; }
+.fm-rows { display: grid; gap: 4px; margin-bottom: 6px; }
 .fm-row { display: flex; gap: 6px; min-width: 0; }
-.fm-row .fm-tile { flex: 1; min-width: 0; flex-direction: row; justify-content: flex-start; gap: 8px; min-height: 48px; padding: 0 10px; }
-.fm-add { flex: none; width: 44px; border: 0; border-radius: 14px; background: color-mix(in srgb, var(--c, var(--muted)) 18%, var(--panel-2)); color: var(--c, var(--text)); display: grid; place-items: center; cursor: pointer; }
+.fm-row .fm-tile { flex: 1; min-width: 0; flex-direction: row; justify-content: flex-start; gap: 8px; min-height: 36px; padding: 0 8px; }
+.fm-add { flex: none; width: 40px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--c, var(--muted)) 18%, var(--panel-2)); color: var(--c, var(--text)); display: grid; place-items: center; cursor: pointer; }
 .fm-add svg { width: 18px; height: 18px; stroke-width: 2.8; }
 .fm-add:active { transform: scale(.97); }
 .fm-add:disabled { opacity: .4; }
@@ -1565,14 +1561,14 @@ html.phone .fchip.fchip .btn { padding: 0 10px; }
 /* Upright phone: small squares with the word under the + so they stay right of the height stick. */
 @media (orientation: portrait) { html.phone .fm-plan-add { flex-direction: column; justify-content: center; gap: 2px; width: 64px; min-height: 52px; padding: 4px 2px; border-radius: 14px; font-size: 11px; } }
 .fm-extra { margin-top: 10px; }
-.fm-fold { width: 100%; margin-top: 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 14px; border: 0; border-radius: 14px; background: var(--panel-2); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.fm-fold { width: 100%; margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border: 0; border-radius: 12px; background: var(--panel-2); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .fm-fold b { display: block; font-size: 15px; }
 .fm-fold small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
 .fm-fold svg.up { transform: rotate(180deg); }
 .fm-settings { display: grid; gap: 8px; padding: 10px 2px 0; }
-@keyframes fm-up { from { transform: translateY(100%); } }
+@keyframes fm-drop { from { opacity: 0; transform: scale(.92) translateY(-8px); } }
 @keyframes fm-fade { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .fm-backdrop, .fm-sheet { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .fm-backdrop, .fm-sheet, .dm-bubble { animation: none; } }
 
 /* Plan B step 3: Live. */
 .ev-live-tools .btn { min-height: 44px; }
@@ -1864,7 +1860,7 @@ html .team-lock .btn.primary { background: #3f5a49; border-color: #3f5a49; color
 .sb-choose { width: 100%; min-height: 48px; }
 
 /* The Dodgy menu (AC's outdoor package, Dec 18): one round Dodgy button, top left, opens Menu-D's sheet. */
-.dm-btn { position: fixed; z-index: 86; top: calc(var(--safe-top) + 8px); left: calc(env(safe-area-inset-left) + 8px); width: 56px; height: 56px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 3px solid #1c1917; box-shadow: 0 4px 14px #0003; cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; transition: transform .16s cubic-bezier(.23, 1, .32, 1); }
+.dm-btn { position: fixed; z-index: 121; top: calc(var(--safe-top) + 8px); left: calc(env(safe-area-inset-left) + 8px); width: 56px; height: 56px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 3px solid #1c1917; box-shadow: 0 4px 14px #0003; cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; transition: transform .16s cubic-bezier(.23, 1, .32, 1); }
 .dm-btn:active { transform: scale(.94); }
 .dm-btn img { width: 44px; height: 44px; border-radius: 50%; display: block; pointer-events: none; }
 html[data-fieldmenu] .dm-global { display: none; }
@@ -1884,3 +1880,20 @@ html[data-fieldmenu] .dm-global { display: none; }
 .name-move .btn.icon { min-width: 40px; min-height: 40px; font-size: 18px; }
 .name-sides { margin: 0; }
 .name-sides .btn { min-height: 36px; padding: 0 14px; }
+/* The drop-down (Goldy, Dec 19): full-width rows in Other, the round Home button beside the logo while it's open,
+   and the bunker count only where there's room (not on phones). */
+.fm-list { display: grid; gap: 2px; padding-top: 4px; }
+.fm-li { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
+.fm-li:active { background: var(--panel-2); }
+.fm-li.on { background: var(--lday-on, color-mix(in srgb, var(--accent) 16%, var(--panel))); }
+.fm-li:disabled { opacity: .45; }
+.fm-li .fm-tile-ic, .fm-li .fm-tile-ic svg { width: 20px; height: 20px; }
+.dm-other { justify-content: space-between; }
+.dm-other b { font-size: 14px; }
+.dm-bubble { position: fixed; z-index: 121; top: calc(var(--safe-top) + 8px); width: 56px; height: 56px; padding: 0; border-radius: 50%; display: grid; place-items: center; align-content: center; gap: 0; background: var(--panel); color: var(--text); border: 3px solid #1c1917; box-shadow: 0 4px 14px #0003; font: inherit; cursor: pointer; animation: dm-pop .2s cubic-bezier(.23, 1, .32, 1) both; }
+.dm-bubble svg { width: 22px; height: 22px; }
+.dm-bubble small { font-size: 9px; font-weight: 700; line-height: 1; margin-top: 1px; }
+.dm-bubble.on { background: var(--lday-on, color-mix(in srgb, var(--accent) 22%, var(--panel))); }
+.dm-bubble:active { transform: scale(.94); }
+@keyframes dm-pop { from { opacity: 0; transform: translateX(-24px) scale(.6); } }
+html.phone .fm-count { display: none; }

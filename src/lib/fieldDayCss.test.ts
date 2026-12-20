@@ -19,6 +19,6 @@ test('the lane steps card fits an upright phone (it was squeezed to a 22px colum
 });
 
 test('the field menu’s icon size leaves the Weather and Sun dials alone (they shrank to 22px)', () => {
-  assert.match(css, /\.fm-btn svg, \.fm-sheet svg:not\(\.fm-extra svg\) \{ width: 22px;/);
+  assert.match(css, /\.dm-bubble svg, \.fm-sheet svg:not\(\.fm-extra svg\) \{ width: 22px;/);
   assert.doesNotMatch(css, /\.fm-sheet svg \{ width: 22px/);
 });
