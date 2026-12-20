@@ -13,6 +13,7 @@ import type { BunkerType, Settings } from '../lib/types';
 import FieldThumb from './FieldThumb';
 import { copyToSandbox, lastField, listEventFields, listSandbox, newField, rememberField, type EventField, type SandboxMode } from './store';
 import ShoePrints from '../components/ShoePrints';
+import { MODE_ICON } from './FieldChips';
 import { forgetFieldView, loadFieldView } from './fieldView';
 import { GuideButton } from '../components/Guide';
 import { SOLO } from '../lib/solo';
@@ -26,7 +27,7 @@ export type EventFieldMode = 'build' | 'plan' | 'walk';
  * Fields (Goldy, Dec 15: "make the field layout its own thing"): every layout in one home. Free fields open here
  * (Goldy's pick, A and C together): it opens straight into the last field (C). The other fields, New, and
  * All fields (the shelf: your last field big, Goldy's pick Home-B, Dec 17) are in the one field menu, top left
- * (Goldy's pick Menu-D, Dec 17). Make, Walk, and Plan only.
+ * (Goldy's pick Menu-D, Dec 17). Build, Walk, and Plan only.
  */
 export default function SandboxScreen({
   library,
@@ -145,7 +146,7 @@ function HeroPicture({ id }: { id: string }) {
 
 const STATUS: Record<EventField['status'], string> = { setup: 'Setting up', live: 'Live', closed: 'Closed' };
 
-/** The shelf (Home-B): your last field big with Make, Walk, and Plan, the rest in a row, New field, and each event's fields folded. */
+/** The shelf (Home-B): your last field big with Build, Walk, and Plan, the rest in a row, New field, and each event's fields folded. */
 function Shelf({ fields, onOpen, onEventField, refresh }: { fields: LayoutSummary[]; onOpen: (id: string, mode: SandboxMode, spot?: Spot) => void; onEventField: (id: string, mode: EventFieldMode) => void; refresh: () => void }) {
   const [eventFields, setEventFields] = useState<EventField[]>([]);
   useEffect(() => {
@@ -218,9 +219,9 @@ function Shelf({ fields, onOpen, onEventField, refresh }: { fields: LayoutSummar
           </button>
           <button className="fh-hero-dots" aria-label={'More for ' + hero.name} onClick={() => setMenuFor(hero.id)}>⋯</button>
           <div className="fh-modes">
-            <button className="btn" onClick={() => onOpen(hero.id, 'make')}>✎ Make</button>
-            <button className="btn primary" onClick={() => onOpen(hero.id, 'walk')}><ShoePrints /> Walk</button>
-            <button className="btn" onClick={() => onOpen(hero.id, 'plan')}>✏️ Plan</button>
+            <button className="btn" onClick={() => onOpen(hero.id, 'make')}>{MODE_ICON.make} Build</button>
+            <button className="btn primary" onClick={() => onOpen(hero.id, 'walk')}>{MODE_ICON.walk} Walk</button>
+            <button className="btn" onClick={() => onOpen(hero.id, 'plan')}>{MODE_ICON.plan} Plan</button>
           </div>
         </section>
       ) : (

@@ -9,9 +9,8 @@ test('FD-R1: on a sideways phone the floating cards may use the whole height (th
   assert.match(css, /@media \(orientation: landscape\) and \(max-height: 500px\) \{ \.z-3d \.fc-open \{ max-height: 100%; \} \}/);
 });
 
-test('FD-R4: phones show the words Make, Walk, and Plan (no rule hides them)', () => {
-  assert.doesNotMatch(css, /\.fchip-label \{ display: none/);
-  assert.match(css, /html\.phone \.fchip \.fchip-seg \.btn \{[^}]*flex-direction: column/);
+test('FD-R4: the mode bubbles show the words Build, Walk, and Plan under their icons', () => {
+  assert.match(css, /\.dm-bubble small \{ font-size: 9px;/);
 });
 
 test('the lane steps card fits an upright phone (it was squeezed to a 22px column)', () => {

@@ -116,12 +116,12 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     spots: [
       ...COMMON,
       { find: '.dm-btn', name: 'Dodgy menu', text: 'Drops down from the logo: your other fields (Switch), New field, Save or send, the views, and field settings. In Plan it also has the layers and their + buttons.' },
-      { find: '.fchip-mode', name: 'Make · Walk · Plan', text: 'Switch what you are doing: Make places bunkers, Walk looks around, Plan draws lanes, bounces, and breakouts.' },
+      { find: '.dm-btn', name: 'Build · Walk · Plan', text: 'In the Dodgy menu, beside the logo: Build places bunkers, Walk looks around, Plan draws lanes, bounces, and breakouts.' },
       { find: '.fm-plan', name: 'Plan tools', text: 'Draw a lane, a bounce, or a breakout right here. The Dodgy menu shows or hides each layer.' },
       { find: '.fc-bunkers', name: 'Bunkers', text: 'Tap a bunker to add it in the middle of the view, or drag it onto the field. Snap and Mirror are at the bottom.' },
       { find: '.bpad-plate', name: 'Nudge pad', text: 'Each tap moves the bunker 2 inches; up is away from you. The corner arrows turn it: 30° a tap with Snap on, 1° with Snap off. Hold to keep going.' },
       { find: '.set-btn', name: '✓ Set', text: 'Locks the bunker in place. Tap it again for its card, where you can name it.' },
-      { find: '.birds-btn', name: 'Overhead View', text: 'Straight down over the field. One more ▲ on the height stick past Sky does the same.' },
+      { find: '.fm-dim', name: '2D / 3D', text: 'Bottom right. In Build it switches to Overhead View, straight down over the field; one more ▲ on the height stick past Sky does the same.' },
     ],
   },
   'library-home': {
@@ -173,7 +173,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     about: 'Every layout in one place: your free fields first, then each event’s fields. Tap one to drop back into it.',
     spots: [
       ...COMMON,
-      { find: '.fh-hero', name: 'Your last field', text: 'The field you used last. Make, Walk, or Plan opens it; ⋯ has rename, share, duplicate, move to an event, and delete.' },
+      { find: '.fh-hero', name: 'Your last field', text: 'The field you used last. Build, Walk, or Plan opens it; ⋯ has rename, share, duplicate, move to an event, and delete.' },
       { find: '.fh-first', name: 'Start a field', text: 'A blank field, lanes only, a copy of an event field, or one someone sent you.' },
       { find: '.fh-card', name: 'Your fields', text: 'Your other fields. Tap one to walk it; + starts a new one.' },
       { find: '.fh-events', name: 'Event fields', text: 'Each event’s fields, with its status. Build, Walk, or Plan opens the event’s own field.' },
@@ -323,7 +323,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       ...COMMON,
       CARDS,
       ...V3,
-      { find: '.pm-bubble', name: '🧍 Player', text: 'Place a life-size player. Drag to move them; hold to crouch, kneel, go prone.' },
+      { find: 'btn:Player', name: 'Player', text: 'In the Dodgy menu’s Options: place a life-size player, pick a pose, and set their height.' },
       { find: '.play-btn', name: 'Play (Fields)', text: 'Become a player you steer. A small push on the stick walks, more runs, all the way out sprints. Tap the stick to crouch or stand, flick it down to go prone, flick it up to stand. Drag the view to aim. You slide along bunkers instead of sticking.' },
       { find: '.stick.sprinting', name: 'Sprinting', text: 'The stick glows yellow when it is pushed all the way out: that is a sprint.' },
       { find: '.lean-btns', name: 'Lean', text: 'Tap ↖ Lean or Lean ↗ to peek out the side of a bunker. Tap it again to stand straight.' },
@@ -621,7 +621,7 @@ export const SETUP: Record<GuideSection, string[]> = {
   ],
   sandbox: [
     'Open Fields from the Dodgy menu (under Other), then + New field.',
-    'Make: tap or drag bunkers onto the field, then ✓ Set each one.',
+    'Build: tap or drag bunkers onto the field, then ✓ Set each one.',
     'Walk: look around, and walk the field at player height.',
     'Plan: draw a lane, a bounce, or a breakout.',
     'Tap the Dodgy logo, then Switch to see every field.',
@@ -656,7 +656,7 @@ export const FIELD_DAY_GUIDES: Partial<Record<GuidePage, PageGuide>> = {
     about: 'Every field you made or opened, newest first. Tap one to drop back into it. Everything stays on this device.',
     spots: [
       { ...HELP_BTN, text: 'This guide. It explains the page you are on.' },
-      { find: '.fh-hero', name: 'Your last field', text: 'The field you used last. Make, Walk, or Plan opens it; ⋯ has rename, share, duplicate, and delete.' },
+      { find: '.fh-hero', name: 'Your last field', text: 'The field you used last. Build, Walk, or Plan opens it; ⋯ has rename, share, duplicate, and delete.' },
       { find: '.fh-first', name: 'Start a field', text: 'A blank field, lanes only with no bunkers, or one someone sent you.' },
       { find: '.fh-card', name: 'Your fields', text: 'Your other fields. Tap one to walk it; + starts a new one.' },
     ],
@@ -665,7 +665,7 @@ export const FIELD_DAY_GUIDES: Partial<Record<GuidePage, PageGuide>> = {
 
 export const FIELD_DAY_SETUP: string[] = [
   'Tap Start your first field, then Blank field.',
-  'Make: tap or drag bunkers onto the field, then ✓ Set each one.',
+  'Build: tap or drag bunkers onto the field, then ✓ Set each one.',
   'Walk: look around, and walk the field at player height.',
   'Plan: draw a lane, a bounce, or a breakout.',
   'Tap the Dodgy logo for your other fields, Save or send, and Slide.',
