@@ -26,3 +26,7 @@ test('the picked bunker’s ring never blocks a drag on the field; only its bubb
   assert.match(css, /\.bb \{ position: fixed;[^}]*pointer-events: none;/);
   assert.match(css, /\.bb-b \{[^}]*pointer-events: auto;/);
 });
+
+test('Weather and Opps panels fit inside the menu on a phone (they were 330px wide and scrolled sideways, Dec 20)', () => {
+  assert.match(css, /\.fm-extra \.wx-panel, \.fm-extra \.opp-panel \{ width: auto; min-width: 0; \}/);
+});

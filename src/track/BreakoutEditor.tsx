@@ -10,6 +10,7 @@ import type { Breakout } from './types';
 import { loadBreakouts, saveBreakouts } from './store';
 import { startSpot } from './logic';
 import HomeButton from '../components/HomeButton';
+import { UndoIcon } from '../components/UndoIcon';
 
 // Draw one of our breakouts from the left end. Each of the 5 slots gets moves beat by beat.
 
@@ -135,7 +136,7 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
             void loadBreakouts(layoutId).then((all) => saveBreakouts(layoutId, all.map((x) => (x.id === prev.id ? prev : x))));
           }}
         >
-          ↶
+          <UndoIcon />
         </button>
         <PageTools page="breakout" />
       </header>

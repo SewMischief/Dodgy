@@ -20,6 +20,7 @@ import { loadPlace, openAt, reopened, savePlace } from './shell/place';
 import { loadOutdoor, useOutdoor } from './track/outdoor';
 import { DEFAULT_SHORTCUTS, liveEvent } from './events/store';
 import type { DodgyEvent } from './events/types';
+import VersionTag from './components/VersionTag';
 
 // Read before the app saves its first screen: where it was, and whether this is a reload or a fresh start.
 const SAVED_PLACE = loadPlace(localStorage);
@@ -169,6 +170,7 @@ export default function App() {
         <div className="app-shell" data-home={place === 'start' ? 'lodge-day' : undefined}>
           <DodgyNavContext.Provider value={{ current: place, go: goMenu }}>
           <DodgyMenu />
+          <VersionTag />
           <div className="app-main">
             {mode && <ModeTabs mode={mode} tabs={modeTabs(mode, live)} on={tabOf(screen, !!live)} onGo={(t) => goTab(t.screen)} />}
             {failed.length > 0 && (

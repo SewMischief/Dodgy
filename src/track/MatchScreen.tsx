@@ -36,6 +36,7 @@ import type { TrackScreen } from './screen';
 import { GuideLauncher } from '../components/Guide';
 import PickPanel from './PickPanel';
 import { isUnknown, nameUnknown } from './unknown';
+import { RedoIcon, UndoIcon } from '../components/UndoIcon';
 
 interface Props {
   id: string;
@@ -1130,7 +1131,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
         )}
 
         <button className="thumb undo" onClick={undo} disabled={!past.length}>
-          <b>↶</b>
+          <b><UndoIcon size={26} /></b>
           Undo
           {undoLabel && <small>{undoLabel}</small>}
         </button>
@@ -1206,7 +1207,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
                 </option>
               ))}
             </select>
-            <button className="btn" onClick={redo} disabled={!future.length}>↷ Redo</button>
+            <button className="btn" onClick={redo} disabled={!future.length}><RedoIcon size={18} /> Redo</button>
           </div>
           <div className="seg-group ps-phases">
             {PHASES.map((name, i) => (

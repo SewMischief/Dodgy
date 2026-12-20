@@ -1509,7 +1509,9 @@ html.phone .fchip.fchip .btn { padding: 0 10px; }
 .fm-plan-add:active { transform: scale(.97); }
 /* Upright phone: small squares with the word under the + so they stay right of the height stick. */
 @media (orientation: portrait) { html.phone .fm-plan-add { flex-direction: column; justify-content: center; gap: 2px; width: 64px; min-height: 52px; padding: 4px 2px; border-radius: 14px; font-size: 11px; } }
-.fm-extra { margin-top: 10px; }
+.fm-extra { margin-top: 10px; min-width: 0; }
+/* A tile's panel in the menu (Weather, Opps) fits the menu's width: never a sideways scroll on a phone (Goldy, Dec 20). */
+.fm-extra .wx-panel, .fm-extra .opp-panel { width: auto; min-width: 0; }
 .fm-fold { width: 100%; margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border: 0; border-radius: 12px; background: var(--panel-2); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .fm-fold b { display: block; font-size: 15px; }
 .fm-fold small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
@@ -1937,6 +1939,7 @@ body:has(.sheet-backdrop) .dm-btn, body:has(.guide-layer) .dm-btn { visibility: 
 .bb-del { background: #b3261e; transform: translate(calc((var(--r) + 24px) * 0.72), calc((var(--r) + 24px) * -0.72)); }
 .bb-stake { background: #2e7d4f; transform: translateY(calc(var(--r) + 26px)); }
 .bb-stake.up { background: #e0a800; transform: translateY(34px); }
+.bb-done { background: #2e7d4f; transform: translateY(calc(var(--r) + 26px)); }
 .bb-pose { background: #5f6b73; transform: translate(calc((var(--r) + 24px) * -0.72), calc((var(--r) + 24px) * -0.72)); }
 .bb-pose .bb-lbl { top: auto; bottom: 100%; margin: 0 0 3px; }
 .bb-paint { background: #fffc; transform: translate(calc((var(--r) + 14px) * -0.72), calc((var(--r) + 14px) * 0.72)); width: auto; min-width: 38px; border-radius: 19px; left: auto; right: 0; padding: 0 4px; }
@@ -1963,3 +1966,17 @@ html.phone .fc-bunkers .tray-img { width: 52px; height: 52px; }
 .tray-check.checked .box { background: #2e7d4f; box-shadow: none; }
 /* Build's left side starts under the Dodgy logo (bigger on iPad), so the Bunkers card never sits under it. */
 html.tablet .sandbox .fc-zone.z-3d { top: calc(var(--safe-top) + 96px); }
+
+/* The release number (Goldy, Dec 20): small white text in the lower left corner, under the joystick, always shown. */
+.version-tag { position: fixed; z-index: 400; left: calc(env(safe-area-inset-left) + 8px); bottom: calc(var(--safe-bottom) + 2px); font: 600 10px/1 var(--font); color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; opacity: 0.85; pointer-events: none; }
+
+/* A pop-up opened from the Dodgy menu gets its own page inside the menu, sliding in, with Back (Goldy's pick B, Dec 20). */
+.fm-sheet:has(> .fm-page) > :not(.fm-page) { display: none !important; }
+.fm-page { animation: fm-page-in .22s cubic-bezier(.23, 1, .32, 1); }
+@keyframes fm-page-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.fm-back { display: flex; align-items: center; gap: 6px; padding: 6px 4px 10px; border: 0; background: none; color: var(--text); font: 700 16px var(--font); cursor: pointer; }
+.fm-back span { font-size: 24px; line-height: 1; }
+html .sheet.in-menu { position: static; width: auto; max-width: none; max-height: none; margin: 0; padding: 0; box-shadow: none; background: none; animation: none; transform: none; border: 0; }
+.sheet.in-menu .sheet-head { margin-bottom: 8px; }
+@media (prefers-reduced-motion: reduce) { .fm-page { animation: none; } }
+html .theme-pop.in-menu { position: static; width: auto; max-height: none; margin: 0; padding: 0; box-shadow: none; background: none; border: 0; }

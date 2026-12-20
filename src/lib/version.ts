@@ -10,6 +10,12 @@ declare const __APP_VERSION__: string | undefined;
 export const APP_VERSION: string = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev';
 export const DATA_VERSION = 1;
 
+/**
+ * The release number shown small in the lower left of every page (Goldy, Dec 20: until the official launch, so a
+ * glance says whether this is the newest or the page needs a refresh). Goes up with every change that goes live.
+ */
+export const RELEASE = 'v2.1';
+
 export interface Made {
   app: string;
   data: number;

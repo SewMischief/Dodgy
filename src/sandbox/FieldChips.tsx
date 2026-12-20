@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react
 import PlayIcon from '../components/PlayIcon';
 import type { LayoutSummary } from '../lib/store';
 import type { SandboxMode } from './store';
+import { RedoIcon, UndoIcon } from '../components/UndoIcon';
 
 /** What the field menu needs from Fields: the other fields and how to open them. */
 export interface FieldList {
@@ -132,8 +133,8 @@ export function ModeChip({ mode, onMode, playing = false, onPlay, children, onMo
 export function UndoCircles({ undo }: { undo: { can: boolean; canRedo: boolean; undo: () => void; redo: () => void } }) {
   return (
     <div className="ur-circles">
-      <button className="ur-c undo" onClick={undo.undo} disabled={!undo.can} aria-label="Undo">↶</button>
-      {undo.canRedo && <button className="ur-c redo" onClick={undo.redo} aria-label="Redo">↷</button>}
+      <button className="ur-c undo" onClick={undo.undo} disabled={!undo.can} aria-label="Undo"><UndoIcon size={28} /></button>
+      {undo.canRedo && <button className="ur-c redo" onClick={undo.redo} aria-label="Redo"><RedoIcon size={28} /></button>}
     </div>
   );
 }

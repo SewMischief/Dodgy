@@ -6,6 +6,7 @@ import { lookById, setLook, themePick } from '../lib/look';
 import { loadLibrary, loadSettings, requestPersistence, saveSettings } from '../lib/store';
 import { ThemeContext, useFontPick } from '../components/PageTools';
 import SandboxScreen from '../sandbox/SandboxScreen';
+import VersionTag from '../components/VersionTag';
 
 /** New visitors start in Lodge by day, Dodgy's own default (Goldy's pick J). */
 const FIRST: Partial<Settings> = (() => {
@@ -58,6 +59,7 @@ export default function FieldApp() {
     <ThemeContext.Provider value={theme}>
       {/* "solo": Field Day has no side bar, so its pages keep their own Theme button (styles.css). */}
       <div className="app-shell solo">
+        <VersionTag />
         <div className="app-main">
           <SandboxScreen library={library} settings={settings} onSettings={updateSettings} start="last" onEventField={() => {}} />
         </div>

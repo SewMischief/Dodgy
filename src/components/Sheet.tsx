@@ -1,6 +1,61 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
+/** The Dodgy menu, when it's down: found after the page updates, so a button that closes the menu as it opens a pop-up doesn't count. */
+function useOpenMenu(onClose: () => void): HTMLElement | null {
+  const [menu, setMenu] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => setMenu(document.querySelector<HTMLElement>('.fm-sheet')), []);
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    if (!menu) return;
+    // Closing the menu closes its page too.
+    const gone = new MutationObserver(() => {
+      if (!menu.isConnected) close.current();
+    });
+    gone.observe(document.body, { childList: true, subtree: true });
+    return () => gone.disconnect();
+  }, [menu]);
+  return menu;
+}
+
+/** A pop-up's own page inside the Dodgy menu, sliding in, with Back (Goldy's pick B, Dec 20). */
+function PageIn({ menu, title, onClose, children }: { menu: HTMLElement; title: string; onClose: () => void; children: ReactNode }) {
+  return createPortal(
+    <div className="fm-page" role="dialog" aria-label={title}>
+      <button className="fm-back" onClick={onClose}>
+        <span aria-hidden="true">‹</span> Back
+      </button>
+      {children}
+    </div>,
+    menu,
+  );
+}
+
+/** Something that opens from the Dodgy menu and only ever shows as a page inside it (Theme). */
+export function MenuPage({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const menu = useOpenMenu(onClose);
+  return menu ? <PageIn menu={menu} title={title} onClose={onClose}>{children}</PageIn> : null;
+}
+
+/**
+ * A pop-up sheet. Opened while the Dodgy menu is down, it slides onto its own page inside the menu, with a back
+ * arrow, instead of opening behind it (Goldy's pick B, Dec 20). Closing the menu closes it too.
+ */
 export function Sheet({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
+  const menu = useOpenMenu(onClose);
+  if (menu) {
+    return (
+      <PageIn menu={menu} title={title} onClose={onClose}>
+        <div className="sheet in-menu">
+          <div className="sheet-head">
+            <h2>{title}</h2>
+          </div>
+          {children}
+        </div>
+      </PageIn>
+    );
+  }
   return (
     <div className="sheet-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="sheet" role="dialog" aria-label={title}>

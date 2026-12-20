@@ -137,6 +137,11 @@ export interface FieldEditApi {
   toField: (clientX: number, clientY: number) => [number, number] | null;
 }
 
+/** How close (feet) a touch must land to an opp's spot to pick it up. */
+const OPP_TOUCH_FT = 3;
+/** ...or this close on screen (pixels). */
+const OPP_TOUCH_PX = 28;
+
 const BIRDS_EYE_HEIGHT = 150;
 /** Bird's-eye height and shift that fit the whole field (plus a little room) on this screen, clear of the controls. */
 const birdsEyeFit = (w: number, h: number, band: BirdsEyeBand) => birdsEyeFrame(w, h, BASE_FOV, FIELD_LENGTH, FIELD_WIDTH, band, BIRDS_EYE_HEIGHT);
@@ -309,6 +314,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   const projRef = useRef<(x: number, y: number, h: number) => [number, number] | null>(() => null);
   /** Moves the picked bunker's bubbles after each redraw. */
   const bubbleSync = useRef<() => void>(() => {});
+  /** Where a bunker is while it's being dragged, so its bubbles ride along with it (Goldy, Dec 20). */
+  const dragSpot = useRef<{ id: string; x: number; y: number } | null>(null);
   const shotRef = useRef<() => string | null>(() => null);
   const [shown, setShown] = useState<Partial<Record<MarkLayer, boolean>>>(settings.layers ?? {});
   const [draft, setDraft] = useState<{ layer: MarkLayer; points: number[]; heights?: number[] } | null>(null);
@@ -342,6 +349,9 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   // Opps ("opponent paintball player", sight cones): up to five players on the field whose light shows what they see.
   const [opps, setOppsState] = useState<Opp[]>(() => loadOpps(layout.id));
   const [oppsOpen, setOppsOpen] = useState(false);
+  // The picked opp on the 3D field (Goldy, Dec 20): its bubbles turn it or take it off; dragging it moves it.
+  const [oppPick, setOppPick] = useState<string | null>(null);
+  const oppFn = useRef<{ pick: (id: string | null) => void; move: (id: string, x: number, y: number, final: boolean) => void }>({ pick: () => {}, move: () => {} });
   const [playerOpen, setPlayerOpen] = useState(false);
   const [shotOpen, setShotOpen] = useState(false);
   const [simple, setSimpleState] = useState(() => localStorage.getItem('dodgy:opps:simple') === '1');
@@ -376,6 +386,15 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     const s = state.current;
     return { x: Math.round((s.pos.x + FIELD_LENGTH / 2) * 10) / 10, y: Math.round((s.pos.z + FIELD_WIDTH / 2) * 10) / 10, dir: Math.round((Math.atan2(-Math.cos(s.yaw), -Math.sin(s.yaw)) * 180) / Math.PI) };
   };
+  oppFn.current = {
+    pick: (id) => setOppPick(id),
+    move: (id, x, y, final) => {
+      const list = opps.map((w) => (w.id === id ? { ...w, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 } : w));
+      if (final) setOpps(list);
+      else setOppsState(list);
+    },
+  };
+  const pickedOpp = oppPick ? opps.find((w) => w.id === oppPick) : undefined;
   const addOpp = () => {
     if (opps.length >= MAX_OPPS) return;
     setOpps([...opps, { id: newId(), ...mySpot(), width: 90, pose: 'standing', on: true, color: freeColor(opps) }]);
@@ -1610,6 +1629,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     const showPhoto = (bd: Backdrop) => photoFn.current(bd, editRef.current?.photo?.img ?? null);
     let bunkerGrab: null | { id: number; bid: string; m: THREE.Object3D; offX: number; offZ: number; x: number; y: number; moved: boolean } = null;
     let targetGrab: null | { id: number; index: number; moved: boolean } = null;
+    let oppGrab: null | { id: number; oid: string; offX: number; offY: number; x: number; y: number; moved: boolean; at: [number, number] | null } = null;
     let grab: null | { id: number; x: number; y: number; moved: boolean; timer: number } = null;
     // Hold a mark's point, then drag it to a new spot (on a bunker or the ground).
     let pointGrab: null | { id: number; x: number; y: number; markId: string; index: number; active: boolean; timer: number; last?: Mark } = null;
@@ -1667,6 +1687,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         // Walking: set bunkers are just part of the view (look around as usual).
         if (bh && bid && (ed || (b && !b.set))) {
           ed?.onSelect(bid);
+          oppFn.current.pick(null);
           if (b && !b.set && gray.ray.intersectPlane(gPlane, gPt)) {
             const m = bh.object;
             bunkerGrab = { id: e.pointerId, bid, m, offX: m.position.x - gPt.x, offZ: m.position.z - gPt.z, x: e.clientX, y: e.clientY, moved: false };
@@ -1674,6 +1695,31 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           capture(e.pointerId);
           tapAt = null;
           return;
+        }
+      }
+      // Touch an opp to pick it, and drag it to move it (Goldy, Dec 20: "drag, move, and rotate the opps while in 3d").
+      const ol = oppRef.current;
+      if (ol.length && drags.size === 0 && !(play.current.on && play.current.view === 'eyes')) {
+        aim(e);
+        if (gray.ray.intersectPlane(gPlane, gPt)) {
+          const fx = gPt.x + FIELD_LENGTH / 2;
+          const fy = gPt.z + FIELD_WIDTH / 2;
+          let best: (typeof ol)[number] | null = null;
+          let near = OPP_TOUCH_FT;
+          for (const o of ol) {
+            // Close on the field, or close on screen (from bird's-eye an opp is only a few pixels wide).
+            const sp = projRef.current(o.x, o.y, 0);
+            const d = Math.min(Math.hypot(o.x - fx, o.y - fy), sp ? (Math.hypot(sp[0] - e.clientX, sp[1] - e.clientY) / OPP_TOUCH_PX) * OPP_TOUCH_FT : Infinity);
+            if (d < near) [near, best] = [d, o];
+          }
+          if (best) {
+            oppGrab = { id: e.pointerId, oid: best.id, offX: best.x - fx, offY: best.y - fy, x: e.clientX, y: e.clientY, moved: false, at: null };
+            oppFn.current.pick(best.id);
+            editRef.current?.onSelect(null);
+            capture(e.pointerId);
+            tapAt = null;
+            return;
+          }
         }
       }
       // Grab a target by hand and drag it (any time the shooting clock isn't running).
@@ -1757,11 +1803,25 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
               g.m.position.z = y - FIELD_WIDTH / 2;
             }
             glowFn.current(g.bid, { x, y });
+            dragSpot.current = { id: g.bid, x, y };
             // The green lined-up glow follows the drag too.
             if (b) linedFn.current(bunkersRef.current.map((k) => (k.id === b.id ? { ...k, x, y } : k)));
           }
           dirtyRef.current = true;
           shadowDirtyRef.current = true;
+        }
+        return;
+      }
+      if (oppGrab && oppGrab.id === e.pointerId) {
+        const g = oppGrab;
+        if (!g.moved && Math.hypot(e.clientX - g.x, e.clientY - g.y) < 8) return;
+        g.moved = true;
+        aim(e);
+        if (gray.ray.intersectPlane(gPlane, gPt)) {
+          const x = Math.max(1, Math.min(FIELD_LENGTH - 1, gPt.x + FIELD_LENGTH / 2 + g.offX));
+          const y = Math.max(1, Math.min(FIELD_WIDTH - 1, gPt.z + FIELD_WIDTH / 2 + g.offY));
+          g.at = [x, y];
+          oppFn.current.move(g.oid, x, y, false);
         }
         return;
       }
@@ -1858,6 +1918,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       if (bunkerGrab && bunkerGrab.id === e.pointerId) {
         const g = bunkerGrab;
         bunkerGrab = null;
+        dragSpot.current = null;
         const ed = editRef.current ?? (grabRef.current ? { ...grabRef.current, snap: false } : undefined);
         const b = bunkersRef.current.find((x) => x.id === g.bid);
         if (g.moved && ed && b) {
@@ -1869,6 +1930,12 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           if (ed.snap && onField) [x, y] = touchNeighbor(b, x, y, { bunkers: bunkersRef.current }, library);
           ed.onChange(b.id, { x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000 }, true);
         }
+        return;
+      }
+      if (oppGrab && oppGrab.id === e.pointerId) {
+        const g = oppGrab;
+        oppGrab = null;
+        if (g.moved && g.at) oppFn.current.move(g.oid, g.at[0], g.at[1], true);
         return;
       }
       if (targetGrab && targetGrab.id === e.pointerId) {
@@ -1887,6 +1954,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       const tp = tapAt;
       tapAt = null;
       if (tp && tp.id === e.pointerId && editRef.current && !play.current.on && Math.hypot(e.clientX - tp.x, e.clientY - tp.y) < 10) editRef.current.onSelect(null);
+      if (tp && tp.id === e.pointerId && Math.hypot(e.clientX - tp.x, e.clientY - tp.y) < 10) oppFn.current.pick(null);
       if (tp && tp.id === e.pointerId && Math.hypot(e.clientX - tp.x, e.clientY - tp.y) < 10 && play.current.placing) placeTap.current(e.clientX, e.clientY);
       if (pointGrab && pointGrab.id === e.pointerId) {
         clearTimeout(pointGrab.timer);
@@ -2937,7 +3005,19 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         <HeightStick value={edit && birdsEye ? MAX_EYE : eye} height={person.height} onChange={changeEye} birds={edit ? { on: birdsEye, toggle: toggleBirdsEye } : undefined} />
       )}
       {playing && opp.phase === 'playing' && <div ref={oppClockRef} className="drill-clock running" />}
-      {edit && !edit.photo?.adjust && <BunkerBubbles bunker={layout.bunkers.find((b) => b.id === edit.selected) ?? null} bunkers={layout.bunkers} library={library} edit={edit} proj={projRef} sync={bubbleSync} dirty={dirtyRef} />}
+      {pickedOpp && (
+        <OppBubbles
+          opp={pickedOpp}
+          turn45={edit?.turn45 ?? true}
+          onTurn={(dir, final) => (final ? setOpps : setOppsState)(opps.map((w) => (w.id === pickedOpp.id ? { ...w, dir } : w)))}
+          onRemove={() => (setOpps(opps.filter((w) => w.id !== pickedOpp.id)), setOppPick(null))}
+          onDone={() => setOppPick(null)}
+          proj={projRef}
+          sync={bubbleSync}
+          dirty={dirtyRef}
+        />
+      )}
+      {edit && !edit.photo?.adjust && !pickedOpp && <BunkerBubbles bunker={layout.bunkers.find((b) => b.id === edit.selected) ?? null} bunkers={layout.bunkers} library={library} edit={edit} proj={projRef} sync={bubbleSync} dirty={dirtyRef} spot={dragSpot} />}
       {children}
       {playing && drill !== 'off' && drill !== 'placing' && (
         <div key={drill} ref={clockRef} className={'drill-clock ' + drill}>
@@ -3261,51 +3341,57 @@ function LeanArcs({ lean, disabled, onLean, style }: { lean: -1 | 0 | 1; disable
   );
 }
 
+type Proj = React.MutableRefObject<(x: number, y: number, h: number) => [number, number] | null>;
+
 /**
- * The picked bunker's bubbles (Goldy, Dec 20, roughs L and M): no card, just round buttons on the field around it.
- * The blue bubble rides a ring around the bunker: drag it around to turn (it clicks onto each 45° mark when 45° is
- * on). Red ✕ deletes, the green hammer stakes it down. A staked bunker shows only the yellow hammer, to pull up the
- * stakes. Bunkers that lie down or stand up get a gray bubble for that, and one placed on its own gets its colors.
+ * Round buttons around something picked on the field (Goldy, Dec 20, roughs L and M): a dashed ring around it with
+ * the blue turn bubble riding the ring (drag it around to turn; with 45° on it clicks onto each 45° mark), plus the
+ * other bubbles passed in. The ring follows it on screen every redraw, and while it's being dragged.
  */
-function BunkerBubbles({ bunker, bunkers, library, edit, proj, sync, dirty }: {
-  bunker: PlacedBunker | null;
-  bunkers: PlacedBunker[];
-  library: BunkerType[];
-  edit: FieldEdit;
-  proj: React.MutableRefObject<(x: number, y: number, h: number) => [number, number] | null>;
+function RingBubbles({ at, R, rot, turn, turn45, stops, proj, sync, dirty, children }: {
+  /** Where it stands (field feet), read fresh at every redraw. */
+  at: () => { x: number; y: number } | null;
+  /** Ring size in feet. */
+  R: number;
+  rot: number;
+  /** Turning: the new angle, and whether the finger has let go. Leave out for things that don't turn. */
+  turn?: (rot: number, final: boolean) => void;
+  turn45: boolean;
+  stops?: () => number[];
+  proj: Proj;
   sync: React.MutableRefObject<() => void>;
   dirty: React.MutableRefObject<boolean>;
+  children?: React.ReactNode;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const live = useRef(bunker);
-  live.current = bunker;
+  const live = useRef({ at, R, rot });
+  live.current = { at, R, rot };
   const drag = useRef<null | { id: number; rot0: number; a0: number; sign: 1 | -1; rot: number }>(null);
-  const t = bunker ? typeById(library, bunker.typeId) : undefined;
 
-  // Screen angle (degrees, clockwise from right) of the bunker's facing at a turn, and the ring's middle and size.
-  const ringOf = (b: PlacedBunker) => {
-    const ty = typeById(library, b.typeId);
-    const R = (ty ? footprintRadius(ty, b.orientation) : 3) + 1.5;
-    const c = proj.current(b.x, b.y, 0);
+  // The ring's middle and size on screen, and the screen angle (degrees, clockwise from right) of a facing.
+  const ringOf = () => {
+    const { at: where, R: r } = live.current;
+    const p0 = where();
+    if (!p0) return null;
+    const c = proj.current(p0.x, p0.y, 0);
     if (!c) return null;
-    const at = (deg: number) => {
-      const r = (deg * Math.PI) / 180;
-      const p = proj.current(b.x + Math.cos(r) * R, b.y + Math.sin(r) * R, 0);
+    const angle = (deg: number) => {
+      const a = (deg * Math.PI) / 180;
+      const p = proj.current(p0.x + Math.cos(a) * r, p0.y + Math.sin(a) * r, 0);
       return p ? (Math.atan2(p[1] - c[1], p[0] - c[0]) * 180) / Math.PI : 0;
     };
     let px = 0;
-    for (const [dx, dy] of [[R, 0], [0, R]]) {
-      const p = proj.current(b.x + dx, b.y + dy, 0);
+    for (const [dx, dy] of [[r, 0], [0, r]]) {
+      const p = proj.current(p0.x + dx, p0.y + dy, 0);
       if (p) px = Math.max(px, Math.hypot(p[0] - c[0], p[1] - c[1]));
     }
-    return { c, at, px: Math.min(150, Math.max(46, px)) };
+    return { c, angle, px: Math.min(150, Math.max(46, px)) };
   };
 
   sync.current = () => {
     const el = rootRef.current;
-    const b = live.current;
-    if (!el || !b) return;
-    const ring = ringOf(b);
+    if (!el) return;
+    const ring = ringOf();
     if (!ring) {
       el.style.visibility = 'hidden';
       return;
@@ -3320,74 +3406,105 @@ function BunkerBubbles({ bunker, bunkers, library, edit, proj, sync, dirty }: {
       const r = (deg * Math.PI) / 180;
       k.style.transform = `translate(${Math.cos(r) * ring.px}px, ${Math.sin(r) * ring.px}px)`;
     };
-    place('.bb-turn', ring.at(b.rot));
-    if (edit.turn45) for (let i = 0; i < 8; i++) place(`.bb-mark[data-i="${i}"]`, ring.at(i * 45));
+    place('.bb-turn', ring.angle(drag.current?.rot ?? live.current.rot));
+    if (turn45) for (let i = 0; i < 8; i++) place(`.bb-mark[data-i="${i}"]`, ring.angle(i * 45));
   };
   useEffect(() => {
     dirty.current = true;
     sync.current();
   });
+  useEffect(() => () => {
+    sync.current = () => {};
+  }, [sync]);
 
-  if (!bunker) return <div key="hint" className="v3-edit-hint">Tap a bunker to pick it · drag it to move it</div>;
-
-  const turnDown = (e: React.PointerEvent) => {
-    const ring = ringOf(bunker);
+  const fingerAngle = (e: React.PointerEvent, c: [number, number]) => (Math.atan2(e.clientY - c[1], e.clientX - c[0]) * 180) / Math.PI;
+  const down = (e: React.PointerEvent) => {
+    const ring = ringOf();
     if (!ring) return;
     e.preventDefault();
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    const d = normDeg(ring.at(bunker.rot + 1) - ring.at(bunker.rot));
-    drag.current = { id: e.pointerId, rot0: bunker.rot, a0: (Math.atan2(e.clientY - ring.c[1], e.clientX - ring.c[0]) * 180) / Math.PI, sign: d < 180 ? 1 : -1, rot: bunker.rot };
+    const r0 = live.current.rot;
+    const d = normDeg(ring.angle(r0 + 1) - ring.angle(r0));
+    drag.current = { id: e.pointerId, rot0: r0, a0: fingerAngle(e, ring.c), sign: d < 180 ? 1 : -1, rot: r0 };
   };
-  const turnMove = (e: React.PointerEvent) => {
+  const move = (e: React.PointerEvent) => {
     const g = drag.current;
-    const b = live.current;
-    if (!g || g.id !== e.pointerId || !b) return;
-    const ring = ringOf(b);
+    if (!g || g.id !== e.pointerId || !turn) return;
+    const ring = ringOf();
     if (!ring) return;
-    const a = (Math.atan2(e.clientY - ring.c[1], e.clientX - ring.c[0]) * 180) / Math.PI;
-    const rot = magnetTurn(dragTurn(g.rot0, g.a0, a, g.sign), edit.turn45, setAngleStops(bunkers, b.typeId, b.id));
+    const rot = magnetTurn(dragTurn(g.rot0, g.a0, fingerAngle(e, ring.c), g.sign), turn45, stops?.() ?? []);
     if (rot !== g.rot) {
-      if (edit.turn45 && rot % 45 === 0) click();
+      if (turn45 && rot % 45 === 0) click();
       g.rot = rot;
-      edit.onChange(b.id, { rot }, false);
+      turn(rot, false);
     }
   };
-  const turnUp = (e: React.PointerEvent) => {
+  const up = (e: React.PointerEvent) => {
     const g = drag.current;
     if (!g || g.id !== e.pointerId) return;
     drag.current = null;
-    if (live.current) edit.onChange(live.current.id, { rot: g.rot }, true);
+    turn?.(g.rot, true);
   };
 
-  const hammer = (
-    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-      <g transform="rotate(-40 12 12)" fill="currentColor">
-        <rect x="5" y="3" width="14" height="6" rx="1.5" />
-        <rect x="10.5" y="8" width="3" height="14" rx="1.5" />
-      </g>
-    </svg>
+  return (
+    <div key="bb" ref={rootRef} className="bb">
+      <div className="bb-ring" />
+      {turn && turn45 && Array.from({ length: 8 }, (_, i) => <i key={i} className="bb-mark" data-i={i} />)}
+      {turn && <button className="bb-b bb-turn" aria-label="Drag around to turn" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>↻</button>}
+      {children}
+    </div>
   );
+}
 
+const HAMMER = (
+  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+    <g transform="rotate(-40 12 12)" fill="currentColor">
+      <rect x="5" y="3" width="14" height="6" rx="1.5" />
+      <rect x="10.5" y="8" width="3" height="14" rx="1.5" />
+    </g>
+  </svg>
+);
+
+/**
+ * The picked bunker's bubbles (Goldy, Dec 20, roughs L and M): turn, red ✕ deletes, the green hammer stakes it down.
+ * A staked bunker shows only the yellow hammer, to pull up the stakes. Bunkers that lie down or stand up get a gray
+ * bubble for that, and one placed on its own gets its colors.
+ */
+function BunkerBubbles({ bunker, bunkers, library, edit, proj, sync, dirty, spot }: {
+  bunker: PlacedBunker | null;
+  bunkers: PlacedBunker[];
+  library: BunkerType[];
+  edit: FieldEdit;
+  proj: Proj;
+  sync: React.MutableRefObject<() => void>;
+  dirty: React.MutableRefObject<boolean>;
+  spot: React.MutableRefObject<{ id: string; x: number; y: number } | null>;
+}) {
+  if (!bunker) return <div key="hint" className="v3-edit-hint">Tap a bunker to pick it · drag it to move it</div>;
+  const t = typeById(library, bunker.typeId);
+  const at = () => {
+    const sp = spot.current;
+    return sp && sp.id === bunker.id ? sp : bunker;
+  };
+  const R = (t ? footprintRadius(t, bunker.orientation) : 3) + 1.5;
+  const ring = { at, R, rot: bunker.rot, turn45: edit.turn45, proj, sync, dirty };
   if (bunker.set) {
     return (
-      <div key="bb" ref={rootRef} className="bb">
+      <RingBubbles {...ring}>
         <button className="bb-b bb-stake up" onClick={() => edit.onSet(bunker.id, false)} aria-label="Pull up the stakes">
-          {hammer}
+          {HAMMER}
           <span className="bb-lbl">Pull up stakes</span>
         </button>
-      </div>
+      </RingBubbles>
     );
   }
   const other = t && t.orientations.length > 1 ? t.orientations.find((o) => o !== bunker.orientation) : undefined;
   return (
-    <div key="bb" ref={rootRef} className="bb">
-      <div className="bb-ring" />
-      {edit.turn45 && Array.from({ length: 8 }, (_, i) => <i key={i} className="bb-mark" data-i={i} />)}
-      <button className="bb-b bb-turn" aria-label="Drag around to turn" onPointerDown={turnDown} onPointerMove={turnMove} onPointerUp={turnUp} onPointerCancel={turnUp}>↻</button>
+    <RingBubbles {...ring} turn={(rot, final) => edit.onChange(bunker.id, { rot }, final)} stops={() => setAngleStops(bunkers, bunker.typeId, bunker.id)}>
       <button className="bb-b bb-del" onClick={() => edit.onRemove(bunker.id)} aria-label="Delete">✕</button>
       <button className="bb-b bb-stake" onClick={() => edit.onSet(bunker.id, true)} aria-label="Stake it down">
-        {hammer}
+        {HAMMER}
         <span className="bb-lbl">Stake Down</span>
       </button>
       {t && other && (
@@ -3400,7 +3517,29 @@ function BunkerBubbles({ bunker, bunkers, library, edit, proj, sync, dirty }: {
           <OwnColors bunker={bunker} edit={edit} />
         </span>
       )}
-    </div>
+    </RingBubbles>
+  );
+}
+
+/**
+ * A picked opp's bubbles (Goldy, Dec 20: "drag, move, and rotate the opps while in 3d"): drag the opp itself to
+ * move it, the blue bubble turns which way it looks (the ring clicks onto 45° marks), red ✕ takes it off the field.
+ */
+function OppBubbles({ opp, turn45, onTurn, onRemove, onDone, proj, sync, dirty }: {
+  opp: Opp;
+  turn45: boolean;
+  onTurn: (dir: number, final: boolean) => void;
+  onRemove: () => void;
+  onDone: () => void;
+  proj: Proj;
+  sync: React.MutableRefObject<() => void>;
+  dirty: React.MutableRefObject<boolean>;
+}) {
+  return (
+    <RingBubbles at={() => opp} R={3} rot={opp.dir} turn={onTurn} turn45={turn45} proj={proj} sync={sync} dirty={dirty}>
+      <button className="bb-b bb-del" onClick={onRemove} aria-label="Take the opp off">✕</button>
+      <button className="bb-b bb-done" onClick={onDone} aria-label="Done">✓<span className="bb-lbl">Done</span></button>
+    </RingBubbles>
   );
 }
 
