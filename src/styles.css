@@ -1929,3 +1929,32 @@ body:has(.bpad) .fm-plan { display: none; }
 .fm-settings .photo-menu h3 { display: none; }
 .fm-settings .photo-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .fm-settings .photo-btns .btn { min-width: 0; }
+
+/* ---- Every sheet and pop-up in the new menu style (Goldy, Dec 20: "update the ones we missed") ----
+   Same look as the Dodgy drop-down: cream panel, slight corners, a small ✕, rows instead of boxed buttons,
+   switches instead of checkboxes, and quiet section titles. One place, so all the app's sheets match. */
+html .sheet { width: min(440px, 100%); border-radius: 6px; padding: 12px 12px 14px; border: 0; box-shadow: 0 10px 30px #2e261d38, 0 0 0 1px var(--line); animation: fm-drop .2s cubic-bezier(.23, 1, .32, 1); }
+.sheet-backdrop { background: #0006; }
+.sheet-head { margin-bottom: 6px; padding-left: 4px; }
+.sheet-head h2 { font-size: 18px; font-weight: 700; }
+html .sheet-head .btn.ghost { width: 40px; height: 40px; min-height: 40px; font-size: 18px; border-radius: 4px; background: var(--panel-2); }
+.sheet h3, .photo-menu h3 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 12px 4px 4px; }
+.sheet .btn { border-radius: 6px; }
+/* Lists of choices read as rows, like the drop-down's list. */
+.sheet .menu-list, .sheet .sheet-list { gap: 2px; }
+.sheet .menu-list > .btn:not(.primary):not(.danger), .sheet .sheet-list > .btn:not(.primary):not(.danger) { justify-content: flex-start; text-align: left; min-height: 46px; padding: 0 12px; border: 0; background: none; font-size: 15px; font-weight: 600; }
+.sheet .menu-list > .btn:not(.primary):not(.danger):active, .sheet .sheet-list > .btn:not(.primary):not(.danger):active { background: var(--panel-2); transform: none; }
+.sheet .menu-list > .btn.primary, .sheet .menu-list > .btn.danger { min-height: 46px; }
+/* On/off settings are switches, everywhere a sheet or menu row has one. */
+.sheet input[type='checkbox'], .menu-row input[type='checkbox'], .guide-panel input[type='checkbox'] { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 46px; height: 28px; margin: 0; border-radius: 14px; background: color-mix(in srgb, var(--muted) 35%, var(--panel)); cursor: pointer; transition: background .15s; }
+.sheet input[type='checkbox']::after, .menu-row input[type='checkbox']::after, .guide-panel input[type='checkbox']::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #0003; transition: transform .15s; }
+.sheet input[type='checkbox']:checked, .menu-row input[type='checkbox']:checked, .guide-panel input[type='checkbox']:checked { background: var(--accent); }
+.sheet input[type='checkbox']:checked::after, .menu-row input[type='checkbox']:checked::after, .guide-panel input[type='checkbox']:checked::after { transform: translateX(18px); }
+.sheet .menu-row { min-height: 48px; padding: 0 4px; font-weight: 600; }
+.sheet .text-input, .sheet input[type='text'], .sheet input[type='date'], .sheet textarea, .sheet select { border-radius: 6px; }
+/* A sheet or the guide covers the Dodgy button while it's open (it sat on top of their titles on phones). */
+body:has(.sheet-backdrop) .dm-btn, body:has(.guide-layer) .dm-btn { visibility: hidden; }
+/* The guide in the same style. */
+.guide-panel { border-left: 0; box-shadow: -10px 0 30px #2e261d38; }
+.guide-head h2 { font-size: 18px; }
+.guide-tab { border: 0; border-radius: 6px; min-height: 40px; font-size: 13px; }

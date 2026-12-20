@@ -1432,12 +1432,12 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
                 setGuide(true);
               }}
             >
-              ❓ Help and how-to
+              Help and how-to
             </button>
             {match.endedAt ? (
-              <button className="btn" onClick={() => commit((m) => ({ ...m, endedAt: undefined }))}>↩ Reopen this game (it was marked over)</button>
+              <button className="btn" onClick={() => commit((m) => ({ ...m, endedAt: undefined }))}>Reopen this game (it was marked over)</button>
             ) : (
-              <button className="btn primary game-over-btn" onClick={() => (setMenu(false), setOverOpen(true))}>✓ Game over: save and review it</button>
+              <button className="btn primary game-over-btn" onClick={() => (setMenu(false), setOverOpen(true))}>Game over: save and review it</button>
             )}
             <div className="menu-row">
               <span>Timeouts</span>
@@ -1451,7 +1451,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
               </span>
             </div>
             <div className="menu-row">
-              <span>👁 Whole game watched (only if you tracked every point fully)</span>
+              <span>Whole game watched (only if you tracked every point fully)</span>
               <button
                 className={'btn watch-game' + (gameWatched(match) ? ' on' : '')}
                 onClick={() => {
@@ -1478,10 +1478,10 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
                 setNoteOpen(true);
               }}
             >
-              📝 Add a note: type, paste, or attach a file
+              Add a note: type, paste, or attach a file
             </button>
             <details className="menu-more">
-              <summary>📺 Broadcast time (optional)</summary>
+              <summary>Broadcast time (optional)</summary>
               <BroadcastFields
                 key={point.id}
                 video={match.video}
@@ -1493,7 +1493,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
               />
             </details>
             <div className="menu-row">
-              <span>☀️ Outdoor look (high contrast)</span>
+              <span>Outdoor look (high contrast)</span>
               <input type="checkbox" checked={hc} onChange={(e) => onPrefs({ ...prefs, highContrast: e.target.checked })} />
             </div>
             <button className="btn" onClick={() => go({ name: 'stats', matchId: match.id, back: { name: 'match', id: match.id } })}>Stats and replay for this match</button>

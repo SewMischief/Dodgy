@@ -103,10 +103,10 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
               <button className="btn" onClick={() => { setMenu(false); fileRef.current?.click(); }}>Import a staff file</button>
               <button className="btn" onClick={() => { setMenu(false); setStaffOpen(true); }}>{me ? 'Logging as ' + me.name : 'Who is logging: pick your name'}</button>
               <button className="btn" onClick={() => { setMenu(false); setCreating(true); }}>+ Tournament</button>
-              <button className="btn" onClick={practice}>🎯 Practice game</button>
-              <label className="btn row gap">
+              <button className="btn" onClick={practice}>Practice game</button>
+              <label className="menu-row">
+                <span>Outdoor look</span>
                 <input type="checkbox" checked={!!prefs.highContrast} onChange={(e) => onPrefs({ ...prefs, highContrast: e.target.checked })} />
-                ☀️ Outdoor look
               </label>
               <span className="row gap"><GuideButton /> Guide and notes for this page</span>
             </div>

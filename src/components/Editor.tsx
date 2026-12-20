@@ -770,7 +770,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
    * World Cup 2026 map one tap away as an example. */
   const underlayMenu = (
     <div className="photo-menu">
-      <h3>🖼 Underlay (field photo)</h3>
+      <h3>Underlay (field photo)</h3>
       {layout.backdrop && (
         <>
           <label className="menu-row">
@@ -785,9 +785,9 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       )}
       <div className="photo-btns">
         <button className="btn" onClick={() => void placePhoto(readMap(NXL_2026[0], 'grid'))}>World Cup 2026 (example)</button>
-      <button className="btn" onClick={() => photoInput.current?.click()}>⬆ Upload photo</button>
-        <button className="btn" onClick={() => setMenu('nxl')}>🗺 NXL layouts</button>
-        <button className="btn" onClick={() => setMenu('saved')}>📁 Saved fields</button>
+      <button className="btn" onClick={() => photoInput.current?.click()}>Upload photo</button>
+        <button className="btn" onClick={() => setMenu('nxl')}>NXL layouts</button>
+        <button className="btn" onClick={() => setMenu('saved')}>Saved fields</button>
       </div>
       {layout.backdrop && (
         <div className="photo-btns">
@@ -1294,10 +1294,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           <div className="menu-list">
             {planPhone && (
               <>
-                <button className="btn" onClick={() => setMenu('notes')}>📝 Notes{openNotes > 0 ? ` (${openNotes})` : ''}</button>
-                <button className="btn" onClick={() => { setMenu(null); setSelected(null); setMode('edit'); setNaming(false); onReview?.(true); }}>👁 Review (look only)</button>
-                <button className="btn" onClick={() => { setMenu(null); goSection(false); }}>{fieldLocked(layout) ? '🔒 Unlock to fix' : '✎ Edit layout'}</button>
-                <button className="btn" onClick={() => { setMenu(null); setGuideOpen(true); }}>? Guide for this page</button>
+                <button className="btn" onClick={() => setMenu('notes')}>Notes{openNotes > 0 ? ` (${openNotes})` : ''}</button>
+                <button className="btn" onClick={() => { setMenu(null); setSelected(null); setMode('edit'); setNaming(false); onReview?.(true); }}>Review (look only)</button>
+                <button className="btn" onClick={() => { setMenu(null); goSection(false); }}>{fieldLocked(layout) ? 'Unlock to fix' : 'Edit layout'}</button>
+                <button className="btn" onClick={() => { setMenu(null); setGuideOpen(true); }}>Guide for this page</button>
               </>
             )}
             {!inWalk && <button className="btn primary" onClick={() => { setMenu(null); void save(); }}>Save now (stay in the editor)</button>}
