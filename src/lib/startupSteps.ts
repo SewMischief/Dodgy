@@ -39,6 +39,8 @@ export const STARTUP_STEPS: StartupStep[] = [
   { label: 'Adding the Jungle Cats photos', once: 'jungle-cats-photos', after: ['worldcup-2026-tour'], run: async () => (await import('../track/seedJungleCats')).addJungleCatsPhotos() },
   // The World Cup 2026 Doritos, refitted to the NXL map after the Doritos were resized (Goldy, Dec 12).
   { label: 'Refitting the World Cup 2026 Doritos', once: 'worldcup-2026-doritos-fit', after: ['worldcup-2026-tour'], run: async () => (await import('../track/seedWorldCup2026')).fitWorldCup2026Doritos() },
+  // The World Cup 2026 Center wedge lies down, long side across the field (Goldy's pick C, Dec 20). Copies nobody changed.
+  { label: 'Laying the World Cup 2026 center wedge down', once: 'worldcup-2026-center-wedge', after: ['worldcup-2026-tour'], run: async () => (await import('../track/seedWorldCup2026')).layWorldCup2026CenterWedge() },
   // Scores for the 2021 World Cup tournament, so they show in Stats › Results.
   { label: 'Adding the World Cup 2021 scores', once: 'worldcup-2021-games', after: ['worldcup-2021-tour'], run: async () => (await import('../track/seedWorldCup2021')).addWorldCup2021Games() },
   // Goldy (Dec 12): the pin is 3 ft across for everyone. A pin size typed on this device before then is dropped.

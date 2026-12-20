@@ -3,6 +3,7 @@ import { loadTournaments, saveTournament } from './store';
 import { loadLayout, saveLayout } from '../lib/store';
 import type { Layout, PlacedBunker } from '../lib/types';
 import { mirrorHalf, type HalfRow } from '../lib/mirror';
+import { CENTER_WEDGE, layCenterWedge } from './wc26Wedge';
 
 /**
  * Test case: the 2026 NXL World Cup, Pro X-Ball (Nov 11-15, 2026), filled in from the public
@@ -133,7 +134,7 @@ const HALF: HalfRow[] = [
   // Back of the field
   ['brick', 12, 60, 90, 'upright'], ['temple', 12, 81, 0, 'upright', 'God'], ['temple', 22, 97.5, 0],
   // Middle and the angled snake beams
-  ['miniwall', 40.5, 70, 90], ['giantwedge', 59.5, 75.5, 0, 'upright', 'Center wedge'],
+  ['miniwall', 40.5, 70, 90], ['giantwedge', CENTER_WEDGE.x, CENTER_WEDGE.y, CENTER_WEDGE.rot, CENTER_WEDGE.orientation, 'Center wedge'],
   ['snake', 44, 77.5, 56], ['snake', 50, 86.5, 56], ['wedge', 55, 92, 0, 'lying'], ['snake', 64.5, 95, 33], ['miniwall', 69.5, 101, 90],
   // Snake side
   ['snake', 30, 99.5, 0], ['snake', 40, 99.5, 0], ['brick', 38.5, 103, 90, 'upright'], ['clover', 54, 103.5, 0],
@@ -204,6 +205,14 @@ export async function fitWorldCup2026Doritos(): Promise<void> {
     return { ...b, x: b.x > 75 ? 150 - x : x, y };
   });
   if (changed) await saveLayout({ ...l, bunkers, updatedAt: Date.now() });
+}
+
+/** Lays the Center wedge down on a World Cup 2026 layout already on the device (Goldy, Dec 20). One someone changed is left alone. */
+export async function layWorldCup2026CenterWedge(): Promise<void> {
+  const l = await loadLayout(WC26_LAYOUT_ID);
+  if (!l?.bunkers.length) return;
+  const bunkers = layCenterWedge(l.bunkers);
+  if (bunkers !== l.bunkers) await saveLayout({ ...l, bunkers, updatedAt: Date.now() });
 }
 
 /** Adds the filled-in 2026 World Cup tournament and its (not yet drawn) layout, once. */
