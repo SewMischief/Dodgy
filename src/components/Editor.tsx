@@ -6,7 +6,8 @@ import PhotoLineUp, { exactBackdrop, fittedBackdrop } from './PhotoPanel';
 import { cropNxlMap, isNxlMap, NXL_2026, picUrl, readMap, saveFieldPic, type FieldPic } from '../lib/fieldMaps';
 import { NxlLayouts, SavedFields } from './FieldPics';
 import { displayName, isSolid, NXL_BLUE, NXL_RED, palette, SOLID_GRAY, footprintRadius, typeById } from '../lib/library';
-import { inPicker } from '../lib/kit';
+import { inPicker, pickerSort } from '../lib/kit';
+import { unmirror } from '../lib/turnHandle';
 import { endsOnCancel, type TrayDrag } from '../lib/trayDrag';
 import { freeSpot, makeBunker, removeBunker, SNAP_FT, updateBunker } from '../lib/edit';
 import { dataUrlToFile, layoutFile, layoutToCode, safeFileName, shareFiles, shareLayoutFile } from '../lib/share';
@@ -475,7 +476,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   };
 
   const setEvent = (patch: Partial<EventInfo>) => put({ ...layout, event: { ...layout.event, ...patch }, updatedAt: Date.now() });
-  const trayTypes = library.filter(inPicker);
+  const trayTypes = pickerSort(library.filter(inPicker));
 
   const save = async (msg = 'Saved on this iPad') => {
     let l: Layout = { ...layout, savedAt: Date.now() };
@@ -642,6 +643,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const fieldEdit: FieldEdit | undefined = fieldMake
     ? {
         snap: settings.snap,
+        turn45: settings.turn45 !== false,
         selected: selected?.kind === 'bunker' ? selected.id : null,
         onSelect: (id) => setSelected(id ? { kind: 'bunker', id } : null),
         onChange: onBunkerChange,
@@ -654,13 +656,22 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       }
     : undefined;
 
+  // Mirror off with a mirrored bunker picked (Goldy, Dec 20): its twin goes and the picked one stays, on its own.
+  const toggleMirror = () => {
+    const id = selected?.kind === 'bunker' ? selected.id : null;
+    if (settings.mirror && id && layout.bunkers.find((b) => b.id === id)?.twinId) {
+      commit((l) => ({ ...l, bunkers: unmirror(l.bunkers, id) }));
+      flash('Mirror off · its twin is gone');
+    }
+    onSettings({ mirror: !settings.mirror });
+  };
   const trayCard = (
     <FloatCard
-      id="bunkers"
+      id="bunkers-left"
       title="Bunkers"
       className="fc-bunkers"
       zoneClass={fieldMake ? 'z-3d' : 'z-field'}
-      start={{ open: !document.documentElement.classList.contains('phone'), fx: 1, fy: 0 }}
+      start={{ open: !document.documentElement.classList.contains('phone') || document.documentElement.classList.contains('tablet'), fx: 0, fy: 0 }}
       chip={
         <>
           <span className="fc-thumbs">
@@ -679,9 +690,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         ))}
         <p className="tray-tip muted small">Tap to add, or drag onto the field.</p>
       </div>
-      <div className="tray-tools">
-        <Toggle on={settings.snap} label="Snap" onClick={() => onSettings({ snap: !settings.snap })} />
-        <Toggle on={settings.mirror} label="Mirror" onClick={() => onSettings({ mirror: !settings.mirror })} />
+      <div className="tray-tools tray-checks">
+        <Check on={settings.snap} label="Grid" onClick={() => onSettings({ snap: !settings.snap })} />
+        <Check on={settings.turn45 !== false} label="45°" onClick={() => onSettings({ turn45: settings.turn45 === false })} />
+        <Check on={settings.mirror} label="Mirror" onClick={toggleMirror} />
       </div>
     </FloatCard>
   );
@@ -1377,6 +1389,16 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       <Toast text={toast} />
     </div>
     </FieldMenuContext.Provider>
+  );
+}
+
+/** A small check (Build's Grid, 45°, and Mirror under the bunker cards, Goldy, Dec 20). */
+function Check({ on, label, onClick }: { on: boolean; label: string; onClick: () => void }) {
+  return (
+    <button className={'tray-check' + (on ? ' checked' : '')} onClick={onClick} role="checkbox" aria-checked={on}>
+      <span className="box">{on ? '✓' : ''}</span>
+      {label}
+    </button>
   );
 }
 

@@ -12,9 +12,8 @@ import { colorsOf, footprintRadius, isSolid, orientationLabel, palette, typeById
 import { keepFacing } from '../lib/orientTurn';
 import { GUN_HEIGHT, LAYERS, formatDates, layerInfo, shows } from '../lib/marks';
 import { footprint } from '../lib/library';
-import { alignedCrossings, alignedEdges, cornerMarks, magnetSnap, SNAP_FT, normRot, nextStop as nextTurnStop, touchNeighbor, turnRule } from '../lib/edit';
+import { alignedCrossings, alignedEdges, cornerMarks, magnetSnap, SNAP_FT, normRot, setAngleStops, touchNeighbor } from '../lib/edit';
 import { edgeFade, linedUp } from '../lib/linedUp';
-import { nudgeDelta } from '../lib/nudge';
 import DimSwitch from './DimSwitch';
 import NameControls from './NameControls';
 import WalkColumn, { OPTIONS, SHOW_LAYERS, WALK_ICON, laneItems, nameSideItem, shotItem } from './WalkColumn';
@@ -40,7 +39,8 @@ import { look } from '../lib/look';
 import PageTools from './PageTools';
 import { newId } from '../lib/store';
 import HomeButton from './HomeButton';
-import { ModeChip } from '../sandbox/FieldChips';
+import { ModeChip, UndoCircles } from '../sandbox/FieldChips';
+import { dragTurn, magnetTurn, normDeg } from '../lib/turnHandle';
 import { DimButton, useFieldMenuSections } from '../sandbox/FieldMenu';
 import { saveFieldView, shrinkView } from '../sandbox/fieldView';
 import type { SandboxMode } from '../sandbox/store';
@@ -116,6 +116,8 @@ interface Props {
 /** The field's bunker editing (Sandbox Make). */
 export interface FieldEdit {
   snap: boolean;
+  /** The turn bubble clicks onto each 45° mark. */
+  turn45: boolean;
   /** Selected bunker, owned by the editor. */
   selected: string | null;
   onSelect: (id: string | null) => void;
@@ -134,9 +136,6 @@ export interface FieldEditApi {
   center: () => [number, number];
   toField: (clientX: number, clientY: number) => [number, number] | null;
 }
-
-/** One nudge tap moves a bunker this far (Goldy: 2 inches, so 6 taps = 1 foot). */
-export const NUDGE_FT = 2 / 12;
 
 const BIRDS_EYE_HEIGHT = 150;
 /** Bird's-eye height and shift that fit the whole field (plus a little room) on this screen, clear of the controls. */
@@ -306,6 +305,10 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     dirtyRef.current = true;
   });
   const pickRef = useRef<() => { x: number; y: number; h: number } | null>(() => null);
+  /** Field spot (feet, height) to screen point, filled in by the scene; null when behind you. */
+  const projRef = useRef<(x: number, y: number, h: number) => [number, number] | null>(() => null);
+  /** Moves the picked bunker's bubbles after each redraw. */
+  const bubbleSync = useRef<() => void>(() => {});
   const shotRef = useRef<() => string | null>(() => null);
   const [shown, setShown] = useState<Partial<Record<MarkLayer, boolean>>>(settings.layers ?? {});
   const [draft, setDraft] = useState<{ layer: MarkLayer; points: number[]; heights?: number[] } | null>(null);
@@ -2271,6 +2274,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         for (const t of targetMeshes) kit.face(t.m, cam, t.dir * (Math.PI * 2 - t.spin));
         renderer.render(world.scene, camera);
         drawMini();
+        bubbleSync.current();
       }
       raf = requestAnimationFrame(tick);
     };
@@ -2426,6 +2430,13 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     const ray = new THREE.Raycaster();
     const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     const hitPt = new THREE.Vector3();
+    const pv = new THREE.Vector3();
+    projRef.current = (x, y, h) => {
+      pv.set(x - FIELD_LENGTH / 2, h, y - FIELD_WIDTH / 2).project(camera);
+      if (pv.z > 1) return null;
+      const rc = renderer.domElement.getBoundingClientRect();
+      return [rc.left + ((pv.x + 1) / 2) * rc.width, rc.top + ((1 - pv.y) / 2) * rc.height];
+    };
     pickRef.current = () => {
       ray.setFromCamera(new THREE.Vector2(0, 0), camera);
       const hits = ray.intersectObjects(world.pickables, false);
@@ -2726,21 +2737,6 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selId, layout.bunkers]);
 
-  /** Nudge the picked bunker one step: up = away from you, right = to your right (snapped to the field's lines). */
-  const nudge = (right: number, away: number) => {
-    // Read the newest layout: held buttons repeat from one press.
-    const b = edit && bunkersRef.current.find((x) => x.id === edit.selected);
-    if (!edit || !b || b.set) return;
-    const s = state.current;
-    const [dx, dy] = s.birdsEye ? nudgeDelta(birdsEyeYaw(aspectRef.current), false, right, away, NUDGE_FT) : nudgeDelta(s.yaw, false, right, away, NUDGE_FT);
-    const r3 = (v: number) => Math.round(v * 1000) / 1000;
-    edit.onChange(b.id, { x: r3(b.x + dx), y: r3(b.y + dy) }, true);
-  };
-  const spin = (to: (rot: number) => number) => {
-    const b = edit && bunkersRef.current.find((x) => x.id === edit.selected);
-    if (edit && b && !b.set) edit.onChange(b.id, { rot: to(b.rot) }, true);
-  };
-
   const changeEye = (v: number) => {
     // The field: bird's-eye sits above Sky on the height stick; pushing down from it comes back to walking.
     if (edit && state.current.birdsEye) {
@@ -2869,13 +2865,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
             onPlay={fieldBar.play && (playing ? stopPlay : canPlay ? () => void startPlay() : fieldBar.play.ask)}
             onMore={inMenu ? undefined : edit ? () => setMoreOpen(true) : fieldBar.onMore}
           >
-            {edit && (
-              <>
-                <button className="btn icon" onClick={edit.undo.undo} disabled={!edit.undo.can} aria-label="Undo">↶</button>
-                <button className="btn icon" onClick={edit.undo.redo} disabled={!edit.undo.canRedo} aria-label="Redo">↷</button>
-              </>
-            )}
           </ModeChip>
+          {edit && <UndoCircles undo={edit.undo} />}
           {edit && (
             <div className="fm-plan">
               <DimButton is3d={!birdsEye} onSwitch={toggleBirdsEye} label={birdsEye ? 'Walk view (3D)' : 'Overhead View (2D)'} />
@@ -2946,7 +2937,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         <HeightStick value={edit && birdsEye ? MAX_EYE : eye} height={person.height} onChange={changeEye} birds={edit ? { on: birdsEye, toggle: toggleBirdsEye } : undefined} />
       )}
       {playing && opp.phase === 'playing' && <div ref={oppClockRef} className="drill-clock running" />}
-      {edit && !edit.photo?.adjust && <BunkerPad bunker={layout.bunkers.find((b) => b.id === edit.selected) ?? null} bunkers={layout.bunkers} library={library} edit={edit} onNudge={nudge} onSpin={spin} />}
+      {edit && !edit.photo?.adjust && <BunkerBubbles bunker={layout.bunkers.find((b) => b.id === edit.selected) ?? null} bunkers={layout.bunkers} library={library} edit={edit} proj={projRef} sync={bubbleSync} dirty={dirtyRef} />}
       {children}
       {playing && drill !== 'off' && drill !== 'placing' && (
         <div key={drill} ref={clockRef} className={'drill-clock ' + drill}>
@@ -3270,96 +3261,145 @@ function LeanArcs({ lean, disabled, onLean, style }: { lean: -1 | 0 | 1; disable
   );
 }
 
-/** Repeats while held: one step at once, then quicker steps after a short wait. */
-function useRepeat() {
-  const timer = useRef(0);
-  const stop = () => window.clearTimeout(timer.current);
-  useEffect(() => stop, []);
-  return (fn: () => void) => ({
-    onPointerDown: (e: React.PointerEvent) => {
-      e.preventDefault();
-      fn();
-      let wait = 380;
-      const again = () => {
-        fn();
-        wait = Math.max(60, wait * 0.75);
-        timer.current = window.setTimeout(again, wait);
-      };
-      stop();
-      timer.current = window.setTimeout(again, wait);
-    },
-    onPointerUp: stop,
-    onPointerLeave: stop,
-    onPointerCancel: stop,
-  });
-}
-
 /**
- * The field's picked bunker (Goldy, Dec 13). While it isn't set: just the controls, no card: a nudge pad that
- * lies back like it's on the ground (up = away from you) with spin arrows in its top corners (1 degree a tap,
- * hold to keep turning), pose, Stake it down (Goldy, Dec 20; was ✓ Set) and Delete (which heaves it over the net). Once it's set: its card, where
- * it gets a name that stays with the bunker and the layout.
+ * The picked bunker's bubbles (Goldy, Dec 20, roughs L and M): no card, just round buttons on the field around it.
+ * The blue bubble rides a ring around the bunker: drag it around to turn (it clicks onto each 45° mark when 45° is
+ * on). Red ✕ deletes, the green hammer stakes it down. A staked bunker shows only the yellow hammer, to pull up the
+ * stakes. Bunkers that lie down or stand up get a gray bubble for that, and one placed on its own gets its colors.
  */
-function BunkerPad({ bunker, bunkers, library, edit, onNudge, onSpin }: { bunker: PlacedBunker | null; bunkers: PlacedBunker[]; library: BunkerType[]; edit: FieldEdit; onNudge: (right: number, away: number) => void; onSpin: (to: (rot: number) => number) => void }) {
-  const hold = useRepeat();
-  if (!bunker) return <div className="v3-edit-hint">Tap a bunker to pick it · drag it to move it</div>;
-  const t = typeById(library, bunker.typeId);
-  if (bunker.set) return <BunkerCard key={bunker.id} bunker={bunker} name={t?.name ?? 'Bunker'} edit={edit} />;
-  // Snap on turns to the next stop (30 degrees; snake beams the 15 degree lines and set beams' angles), as Build did.
-  // Snap off turns 1 degree a tap for exact angles.
-  const rule = edit.snap ? turnRule(bunker.typeId, true, bunkers, bunker.id) : null;
-  const turn = (dir: 1 | -1) => onSpin((r) => (rule ? nextTurnStop(r, dir, rule) : normRot(r + dir)));
-  const by = rule ? (rule.step ? `${rule.step} degrees` : 'to the next line') : '1 degree';
-  return (
-    <div className="bpad bpad-tools">
-      <div className="bpad-ground" aria-label="Nudge 2 inches">
-        <div className="bpad-plate">
-          <button className="bpad-arrow spin-l" aria-label={'Spin left ' + by} {...hold(() => turn(-1))}>⟲</button>
-          <button className="bpad-arrow up" aria-label="Nudge away" {...hold(() => onNudge(0, 1))}>▲</button>
-          <button className="bpad-arrow spin-r" aria-label={'Spin right ' + by} {...hold(() => turn(1))}>⟳</button>
-          <button className="bpad-arrow left" aria-label="Nudge left" {...hold(() => onNudge(-1, 0))}>◀</button>
-          <span className="bpad-mid">{Math.round(bunker.rot)}°</span>
-          <button className="bpad-arrow right" aria-label="Nudge right" {...hold(() => onNudge(1, 0))}>▶</button>
-          <button className="bpad-arrow down" aria-label="Nudge toward you" {...hold(() => onNudge(0, -1))}>▼</button>
-        </div>
-      </div>
-      <div className="bpad-side">
-        {t && t.orientations.length > 1 &&
-          t.orientations.map((o) => (
-            <button key={o} className={'btn seg' + (bunker.orientation === o ? ' on' : '')} onClick={() => edit.onChange(bunker.id, { orientation: o, rot: turnFor(t, bunker, o) }, true)}>
-              {orientationLabel(t, o)}
-            </button>
-          ))}
-        <OwnColors bunker={bunker} edit={edit} />
-        <button className="btn set-btn" onClick={() => edit.onSet(bunker.id, true)}>Stake it down</button>
-        <button className="btn danger bpad-del" onClick={() => edit.onRemove(bunker.id)}>Delete</button>
-      </div>
-    </div>
-  );
-}
+function BunkerBubbles({ bunker, bunkers, library, edit, proj, sync, dirty }: {
+  bunker: PlacedBunker | null;
+  bunkers: PlacedBunker[];
+  library: BunkerType[];
+  edit: FieldEdit;
+  proj: React.MutableRefObject<(x: number, y: number, h: number) => [number, number] | null>;
+  sync: React.MutableRefObject<() => void>;
+  dirty: React.MutableRefObject<boolean>;
+}) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const live = useRef(bunker);
+  live.current = bunker;
+  const drag = useRef<null | { id: number; rot0: number; a0: number; sign: 1 | -1; rot: number }>(null);
+  const t = bunker ? typeById(library, bunker.typeId) : undefined;
 
-/** A set bunker's card: its names, one per team's end (kept with the bunker and the layout), and Pull up the stakes to move it again. */
-function BunkerCard({ bunker, name, edit }: { bunker: PlacedBunker; name: string; edit: FieldEdit }) {
-  const [text, setText] = useState({ name: bunker.name ?? '', name2: bunker.name2 ?? '' });
-  const save = () => {
-    const v = { name: text.name.trim() || undefined, name2: text.name2.trim() || undefined };
-    if (v.name !== bunker.name || v.name2 !== bunker.name2) edit.onChange(bunker.id, v, true);
+  // Screen angle (degrees, clockwise from right) of the bunker's facing at a turn, and the ring's middle and size.
+  const ringOf = (b: PlacedBunker) => {
+    const ty = typeById(library, b.typeId);
+    const R = (ty ? footprintRadius(ty, b.orientation) : 3) + 1.5;
+    const c = proj.current(b.x, b.y, 0);
+    if (!c) return null;
+    const at = (deg: number) => {
+      const r = (deg * Math.PI) / 180;
+      const p = proj.current(b.x + Math.cos(r) * R, b.y + Math.sin(r) * R, 0);
+      return p ? (Math.atan2(p[1] - c[1], p[0] - c[0]) * 180) / Math.PI : 0;
+    };
+    let px = 0;
+    for (const [dx, dy] of [[R, 0], [0, R]]) {
+      const p = proj.current(b.x + dx, b.y + dy, 0);
+      if (p) px = Math.max(px, Math.hypot(p[0] - c[0], p[1] - c[1]));
+    }
+    return { c, at, px: Math.min(150, Math.max(46, px)) };
   };
+
+  sync.current = () => {
+    const el = rootRef.current;
+    const b = live.current;
+    if (!el || !b) return;
+    const ring = ringOf(b);
+    if (!ring) {
+      el.style.visibility = 'hidden';
+      return;
+    }
+    el.style.visibility = '';
+    el.style.left = ring.c[0] + 'px';
+    el.style.top = ring.c[1] + 'px';
+    el.style.setProperty('--r', ring.px + 'px');
+    const place = (q: string, deg: number) => {
+      const k = el.querySelector<HTMLElement>(q);
+      if (!k) return;
+      const r = (deg * Math.PI) / 180;
+      k.style.transform = `translate(${Math.cos(r) * ring.px}px, ${Math.sin(r) * ring.px}px)`;
+    };
+    place('.bb-turn', ring.at(b.rot));
+    if (edit.turn45) for (let i = 0; i < 8; i++) place(`.bb-mark[data-i="${i}"]`, ring.at(i * 45));
+  };
+  useEffect(() => {
+    dirty.current = true;
+    sync.current();
+  });
+
+  if (!bunker) return <div key="hint" className="v3-edit-hint">Tap a bunker to pick it · drag it to move it</div>;
+
+  const turnDown = (e: React.PointerEvent) => {
+    const ring = ringOf(bunker);
+    if (!ring) return;
+    e.preventDefault();
+    e.stopPropagation();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    const d = normDeg(ring.at(bunker.rot + 1) - ring.at(bunker.rot));
+    drag.current = { id: e.pointerId, rot0: bunker.rot, a0: (Math.atan2(e.clientY - ring.c[1], e.clientX - ring.c[0]) * 180) / Math.PI, sign: d < 180 ? 1 : -1, rot: bunker.rot };
+  };
+  const turnMove = (e: React.PointerEvent) => {
+    const g = drag.current;
+    const b = live.current;
+    if (!g || g.id !== e.pointerId || !b) return;
+    const ring = ringOf(b);
+    if (!ring) return;
+    const a = (Math.atan2(e.clientY - ring.c[1], e.clientX - ring.c[0]) * 180) / Math.PI;
+    const rot = magnetTurn(dragTurn(g.rot0, g.a0, a, g.sign), edit.turn45, setAngleStops(bunkers, b.typeId, b.id));
+    if (rot !== g.rot) {
+      if (edit.turn45 && rot % 45 === 0) click();
+      g.rot = rot;
+      edit.onChange(b.id, { rot }, false);
+    }
+  };
+  const turnUp = (e: React.PointerEvent) => {
+    const g = drag.current;
+    if (!g || g.id !== e.pointerId) return;
+    drag.current = null;
+    if (live.current) edit.onChange(live.current.id, { rot: g.rot }, true);
+  };
+
+  const hammer = (
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+      <g transform="rotate(-40 12 12)" fill="currentColor">
+        <rect x="5" y="3" width="14" height="6" rx="1.5" />
+        <rect x="10.5" y="8" width="3" height="14" rx="1.5" />
+      </g>
+    </svg>
+  );
+
+  if (bunker.set) {
+    return (
+      <div key="bb" ref={rootRef} className="bb">
+        <button className="bb-b bb-stake up" onClick={() => edit.onSet(bunker.id, false)} aria-label="Pull up the stakes">
+          {hammer}
+          <span className="bb-lbl">Pull up stakes</span>
+        </button>
+      </div>
+    );
+  }
+  const other = t && t.orientations.length > 1 ? t.orientations.find((o) => o !== bunker.orientation) : undefined;
   return (
-    <div className="bpad">
-      <div className="bpad-row">
-        <span className="set-chip done">Staked down</span>
-        <strong>{name}</strong>
-        <span className="spacer" />
-        <button className="btn icon" aria-label="Done" onClick={() => edit.onSelect(null)}>✕</button>
-      </div>
-      <div onBlur={save} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}>
-        <NameControls item={text} place={false} onChange={(p) => setText((t) => ({ name: p.name ?? t.name, name2: 'name2' in p ? p.name2 ?? '' : t.name2 }))} />
-      </div>
-      <div className="bpad-row">
-        <OwnColors bunker={bunker} edit={edit} />
-        <button className="btn" onClick={() => edit.onSet(bunker.id, false)}>Pull up the stakes</button>
-      </div>
+    <div key="bb" ref={rootRef} className="bb">
+      <div className="bb-ring" />
+      {edit.turn45 && Array.from({ length: 8 }, (_, i) => <i key={i} className="bb-mark" data-i={i} />)}
+      <button className="bb-b bb-turn" aria-label="Drag around to turn" onPointerDown={turnDown} onPointerMove={turnMove} onPointerUp={turnUp} onPointerCancel={turnUp}>↻</button>
+      <button className="bb-b bb-del" onClick={() => edit.onRemove(bunker.id)} aria-label="Delete">✕</button>
+      <button className="bb-b bb-stake" onClick={() => edit.onSet(bunker.id, true)} aria-label="Stake it down">
+        {hammer}
+        <span className="bb-lbl">Stake Down</span>
+      </button>
+      {t && other && (
+        <button className="bb-b bb-pose" onClick={() => edit.onChange(bunker.id, { orientation: other, rot: turnFor(t, bunker, other) }, true)} aria-label={orientationLabel(t, other)}>
+          ⤾<span className="bb-lbl">{orientationLabel(t, other)}</span>
+        </button>
+      )}
+      {!bunker.twinId && (
+        <span className="bb-b bb-paint">
+          <OwnColors bunker={bunker} edit={edit} />
+        </span>
+      )}
     </div>
   );
 }

@@ -124,3 +124,16 @@ export function ModeChip({ mode, onMode, playing = false, onPlay, children, onMo
     </div>
   );
 }
+
+/**
+ * Undo and Redo as round buttons in the top right (Goldy, Dec 20): matte red Undo, the size of the Dodgy logo and
+ * ringed like it; green Redo shows up below it only after something is undone.
+ */
+export function UndoCircles({ undo }: { undo: { can: boolean; canRedo: boolean; undo: () => void; redo: () => void } }) {
+  return (
+    <div className="ur-circles">
+      <button className="ur-c undo" onClick={undo.undo} disabled={!undo.can} aria-label="Undo">↶</button>
+      {undo.canRedo && <button className="ur-c redo" onClick={undo.redo} aria-label="Redo">↷</button>}
+    </div>
+  );
+}
