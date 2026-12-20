@@ -53,7 +53,7 @@ import { aimTurn, diveLift, newMove, speedOf, startDive, startSlide, stepMove } 
 import type { Avatar, AvatarKit } from '../sandbox/avatar';
 import type { Opponents } from '../sandbox/opponents';
 import { FIRE_RATE, SPRINT_PUSH, stickSpeed, LANE_RAYS, MAX_TARGETS, TARGET_R, TARGET_Y_MAX, TARGET_Y_MIN, loadTargetHeight, saveTargetHeight, bunkerAt, bunkerLabel, castLanes, inBunker, loadBreakReps, loadReps, loadTargets, outlines, rayDist, saveBreakReps, saveReps, saveTargets, startBox, type BreakRep, type Rep, type Target } from '../sandbox/play';
-import { climb, groundDistance, nextStop, pitchFor, TILT_ABOVE } from '../lib/heightStick';
+import { climb, groundDistance, keyClimb, nextStop, pitchFor, TILT_ABOVE } from '../lib/heightStick';
 import MiniFrame, { miniOn as miniStartsOn, setMiniOn as keepMiniOn } from './MiniFrame';
 import ArrangeControls, { loadSpots, saveSpots, type ControlSpots } from '../sandbox/ArrangeControls';
 import { targetKit } from '../sandbox/target3d';
@@ -271,6 +271,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     roll: 0,
   });
   const [zoom, setZoom] = useState(1);
+  const changeEyeLive = useRef<(v: number) => void>(() => {});
   const setZoomLive = useRef<(z: number) => void>(() => {});
   setZoomLive.current = setZoom;
   const [birdsEye, setBirdsEye] = useState(spot ? spot.view !== 'walk' : !!edit);
@@ -1865,7 +1866,11 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
 
-    const keyDown = (e: KeyboardEvent) => state.current.keys.add(e.key.toLowerCase());
+    // Keys typed into a box (a bunker name, a note) don't move you.
+    const typing = (e: KeyboardEvent) => e.target instanceof HTMLElement && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName));
+    const keyDown = (e: KeyboardEvent) => {
+      if (!typing(e)) state.current.keys.add(e.key.toLowerCase());
+    };
     const keyUp = (e: KeyboardEvent) => state.current.keys.delete(e.key.toLowerCase());
     window.addEventListener('keydown', keyDown);
     window.addEventListener('keyup', keyUp);
@@ -1888,6 +1893,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     renderer.shadowMap.needsUpdate = true;
     let lastFig = '';
     let lastSeenKey = '';
+    // E and C: the unrounded height while held, so slow climbs near the ground still move (like the height stick).
+    let keyEye = -1;
     window.addEventListener('pointerdown', poke, true);
     window.addEventListener('pointermove', poke, true);
     window.addEventListener('pointerup', poke, true);
@@ -1908,6 +1915,13 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       if (k.has('a') || k.has('arrowleft')) mx -= 1;
       if (k.has('d') || k.has('arrowright')) mx += 1;
       const P = play.current;
+      // Hold E to rise and C to sink while walking the layout (Play keeps its own poses).
+      const kc = P.on ? 0 : keyClimb(k);
+      if (kc) {
+        if (keyEye < 0) keyEye = s.eyeTarget;
+        keyEye = climb(keyEye, kc, dt, MIN_EYE, MAX_EYE);
+        changeEyeLive.current(keyEye);
+      } else keyEye = -1;
       if (P.on) {
         // ---- Play: steer the player; the camera follows. ----
         const push = Math.min(1, Math.hypot(mx, my)) * (k.has('shift') ? 1 : k.size && !s.move.x && !s.move.y ? 0.85 : 1);
@@ -2672,6 +2686,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     s.lookDist = Math.max(s.eye, e) > TILT_ABOVE && !play.current.on ? groundDistance(s.eye, s.pitch) : 0;
     s.eyeTarget = e;
   };
+  changeEyeLive.current = changeEye;
 
   // Move the sun as it is dragged; re-light the bunkers from the new sky once it settles.
   const sunKey = settings.sun ? `${settings.sun.az},${settings.sun.el}` : 'theme';
