@@ -1939,6 +1939,7 @@ body:has(.sheet-backdrop) .dm-btn, body:has(.guide-layer) .dm-btn { visibility: 
 .bb-del { background: #b3261e; transform: translate(calc((var(--r) + 24px) * 0.72), calc((var(--r) + 24px) * -0.72)); }
 .bb-stake { background: #2e7d4f; transform: translateY(calc(var(--r) + 26px)); }
 .bb-stake.up { background: #e0a800; transform: translateY(34px); }
+.bb-done { background: #2e7d4f; transform: translateY(calc(var(--r) + 26px)); }
 .bb-pose { background: #5f6b73; transform: translate(calc((var(--r) + 24px) * -0.72), calc((var(--r) + 24px) * -0.72)); }
 .bb-pose .bb-lbl { top: auto; bottom: 100%; margin: 0 0 3px; }
 .bb-paint { background: #fffc; transform: translate(calc((var(--r) + 14px) * -0.72), calc((var(--r) + 14px) * 0.72)); width: auto; min-width: 38px; border-radius: 19px; left: auto; right: 0; padding: 0 4px; }
