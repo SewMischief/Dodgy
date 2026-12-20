@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import type { Backdrop, BunkerType, FieldSite, Layout, Mark, MarkLayer, PlacedBunker, Settings } from '../lib/types';
+import type { Backdrop, BunkerType, FieldSite, Layout, Mark, MarkLayer, Orientation, PlacedBunker, Settings } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { birdsEyeFrame, type BirdsEyeBand } from '../lib/birdsEye';
 import { buildFieldScene, toWorld } from '../lib/scene3d';
@@ -8,7 +8,8 @@ import { sunOf } from './SunDial';
 import WeatherPanel from './WeatherPanel';
 import { makeSolids, pushOut } from '../lib/collide';
 import { POSE_CYCLE, POSE_NAME, disposeFigure, eyeFor, makeFigure, type Pose } from '../lib/figure3d';
-import { colorsOf, footprintRadius, isSolid, ORIENTATION_LABEL, palette, typeById } from '../lib/library';
+import { colorsOf, footprintRadius, isSolid, orientationLabel, palette, typeById } from '../lib/library';
+import { keepFacing } from '../lib/orientTurn';
 import { GUN_HEIGHT, LAYERS, formatDates, layerInfo, shows } from '../lib/marks';
 import { footprint } from '../lib/library';
 import { alignedCrossings, alignedEdges, cornerMarks, magnetSnap, SNAP_FT, normRot, nextStop as nextTurnStop, touchNeighbor, turnRule } from '../lib/edit';
@@ -3310,8 +3311,8 @@ function BunkerPad({ bunker, bunkers, library, edit, onNudge, onSpin }: { bunker
       <div className="bpad-side">
         {t && t.orientations.length > 1 &&
           t.orientations.map((o) => (
-            <button key={o} className={'btn seg' + (bunker.orientation === o ? ' on' : '')} onClick={() => edit.onChange(bunker.id, { orientation: o }, true)}>
-              {ORIENTATION_LABEL[o]}
+            <button key={o} className={'btn seg' + (bunker.orientation === o ? ' on' : '')} onClick={() => edit.onChange(bunker.id, { orientation: o, rot: turnFor(t, bunker, o) }, true)}>
+              {orientationLabel(t, o)}
             </button>
           ))}
         <OwnColors bunker={bunker} edit={edit} />
@@ -3377,4 +3378,13 @@ function OwnColors({ bunker, edit }: { bunker: PlacedBunker; edit: FieldEdit }) 
       )}
     </span>
   );
+}
+
+/** The turn that keeps a bunker's long side where it was when it lies down or stands up (Goldy, Dec 20). */
+function turnFor(t: BunkerType, b: PlacedBunker, o: Orientation): number {
+  const pts = (x: Orientation) => {
+    const f = footprint(t, x);
+    return f.kind === 'poly' ? f.pts : [];
+  };
+  return o === b.orientation ? b.rot : keepFacing(b.rot, pts(b.orientation), pts(o));
 }

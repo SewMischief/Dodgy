@@ -75,6 +75,12 @@ export const ORIENTATION_LABEL: Record<Orientation, string> = {
   onEnd: 'On end',
 };
 
+/** Button names for a bunker's orientations. The giant brick lies down as built, so Goldy's names (Dec 20) differ. */
+export function orientationLabel(t: Pick<BunkerType, 'id'>, o: Orientation): string {
+  if (t.id === 'giantbrick') return o === 'onEnd' ? 'Upright' : 'Lying down';
+  return ORIENTATION_LABEL[o];
+}
+
 /** Bunkers that were removed, and the bunker that takes their place in saved layouts. */
 const REPLACED: Record<string, string> = {
   // Goldy: there are only two wedges, giant and small. The mini wedge was an extra guess.

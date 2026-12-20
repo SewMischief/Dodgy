@@ -3,7 +3,7 @@ import type { Backdrop, BunkerType, EventInfo, Layout, MarkLayer, PlacedBunker, 
 import { FIELD_LENGTH } from '../lib/types';
 import { deletePhoto, loadLayout, loadPhoto, newId, readPhotoFile, saveLayout, savePhoto } from '../lib/store';
 import PhotoLineUp, { exactBackdrop, fittedBackdrop } from './PhotoPanel';
-import { cropNxlMap, isNxlMap, picUrl, readMap, saveFieldPic, type FieldPic } from '../lib/fieldMaps';
+import { cropNxlMap, isNxlMap, NXL_2026, picUrl, readMap, saveFieldPic, type FieldPic } from '../lib/fieldMaps';
 import { NxlLayouts, SavedFields } from './FieldPics';
 import { displayName, isSolid, NXL_BLUE, NXL_RED, palette, SOLID_GRAY, footprintRadius, typeById } from '../lib/library';
 import { inPicker } from '../lib/kit';
@@ -766,6 +766,41 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       <input type="checkbox" className="dm-switch" checked={on} onChange={(e) => set(e.target.checked)} />
     </label>
   );
+  /** The underlay (field photo) controls: in ⋯ More on event pages, and in the Fields menu (Goldy, Dec 20), with the
+   * World Cup 2026 map one tap away as an example. */
+  const underlayMenu = (
+    <div className="photo-menu">
+      <h3>🖼 Underlay (field photo)</h3>
+      {layout.backdrop && (
+        <>
+          <label className="menu-row">
+            <span>Show photo under the field</span>
+            <input type="checkbox" checked={!layout.backdrop.hidden} onChange={(e) => changeBackdrop({ hidden: !e.target.checked })} />
+          </label>
+          <label className="menu-row">
+            <span>See-through {Math.round(layout.backdrop.fade * 100)}%</span>
+            <input type="range" min={0} max={90} value={Math.round(layout.backdrop.fade * 100)} onChange={(e) => changeBackdrop({ fade: parseInt(e.target.value, 10) / 100 })} />
+          </label>
+        </>
+      )}
+      <div className="photo-btns">
+        <button className="btn" onClick={() => void placePhoto(readMap(NXL_2026[0], 'grid'))}>World Cup 2026 (example)</button>
+      <button className="btn" onClick={() => photoInput.current?.click()}>⬆ Upload photo</button>
+        <button className="btn" onClick={() => setMenu('nxl')}>🗺 NXL layouts</button>
+        <button className="btn" onClick={() => setMenu('saved')}>📁 Saved fields</button>
+      </div>
+      {layout.backdrop && (
+        <div className="photo-btns">
+          <button className="btn" onClick={() => { changeBackdrop({ set: false, hidden: false }); setSelected(null); setMode('edit'); setMenu(null); }}>Line up photo</button>
+          <button className="btn danger" onClick={() => { removePhoto(); }}>Remove</button>
+        </div>
+      )}
+      <label className="menu-row">
+        <span>Delete underlay after layout is saved</span>
+        <input type="checkbox" checked={settings.keepPhotoAfterSave !== true} onChange={(e) => onSettings({ keepPhotoAfterSave: !e.target.checked })} />
+      </label>
+    </div>
+  );
   /** Field settings (Goldy, Dec 20): snap, bunker color (Solid or Split), and codes. In Fields' one menu and ⋯ More. */
   const fieldSettings = (
     <div className="fs">
@@ -809,6 +844,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onSend={() => setMenu('export')}
             view={fieldMake ? undefined : { is3d: !!view3d, onSwitch: () => setView3d(view3d ? null : { x: 12, y: 60 }) }}
             settings={fieldSettings}
+            underlay={fieldMake ? underlayMenu : undefined}
             planBar={fieldMode === 'plan'}
           />
           {!(view3d || fieldMake) && (
@@ -1270,36 +1306,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             {inWalk && <button className="btn" onClick={() => { fieldRef.current?.fit(); setMenu(null); }}>Fit field to screen</button>}
             {fieldSettings}
             {!inWalk && (
-              <div className="photo-menu">
-                <h3>🖼 Field photo</h3>
-                {layout.backdrop && (
-                  <>
-                    <label className="menu-row">
-                      <span>Show photo under the field</span>
-                      <input type="checkbox" checked={!layout.backdrop.hidden} onChange={(e) => changeBackdrop({ hidden: !e.target.checked })} />
-                    </label>
-                    <label className="menu-row">
-                      <span>See-through {Math.round(layout.backdrop.fade * 100)}%</span>
-                      <input type="range" min={0} max={90} value={Math.round(layout.backdrop.fade * 100)} onChange={(e) => changeBackdrop({ fade: parseInt(e.target.value, 10) / 100 })} />
-                    </label>
-                  </>
-                )}
-                <div className="photo-btns">
-                  <button className="btn" onClick={() => photoInput.current?.click()}>⬆ Upload photo</button>
-                  <button className="btn" onClick={() => setMenu('nxl')}>🗺 NXL layouts</button>
-                  <button className="btn" onClick={() => setMenu('saved')}>📁 Saved fields</button>
-                </div>
-                {layout.backdrop && (
-                  <div className="photo-btns">
-                    <button className="btn" onClick={() => { changeBackdrop({ set: false, hidden: false }); setSelected(null); setMode('edit'); setMenu(null); }}>Line up photo</button>
-                    <button className="btn danger" onClick={() => { removePhoto(); }}>Remove</button>
-                  </div>
-                )}
-                <label className="menu-row">
-                  <span>Delete underlay after layout is saved</span>
-                  <input type="checkbox" checked={settings.keepPhotoAfterSave !== true} onChange={(e) => onSettings({ keepPhotoAfterSave: !e.target.checked })} />
-                </label>
-              </div>
+              underlayMenu
             )}
             <p className="muted small">
               Last saved: {layout.savedAt ? new Date(layout.savedAt).toLocaleString() : 'not yet'}. Changes also save on their own as you work.

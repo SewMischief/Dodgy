@@ -47,6 +47,8 @@ export interface FieldMenuProps {
   view?: { is3d: boolean; onSwitch: () => void };
   /** The field settings (snap, colors, codes), folded at the bottom. */
   settings: ReactNode;
+  /** Build only: the underlay (field photo), folded above the field settings. */
+  underlay?: ReactNode;
   /** Plan is open: its + Lane, + Bounce, and + Breakout also sit on the field, not only in this menu (FD-R3). */
   planBar?: boolean;
 }
@@ -79,7 +81,7 @@ export function FieldMenu(p: FieldMenuProps) {
   );
 }
 
-function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, view, settings, onClose, onGuide }: FieldMenuProps & { onClose: () => void; onGuide: () => void }) {
+function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, view, settings, underlay, onClose, onGuide }: FieldMenuProps & { onClose: () => void; onGuide: () => void }) {
   const store = useContext(FieldMenuContext);
   const sections = useSyncExternalStore(store?.subscribe ?? noSub, store?.get ?? none);
   const [switching, setSwitching] = useState(false);
@@ -142,6 +144,16 @@ function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, 
 
         <MenuSections sections={sections} fold={fold} onFold={setFold} onClose={onClose} />
 
+        {underlay && (
+          <button className="fm-fold" onClick={() => setFold(fold === 'underlay' ? null : 'underlay')} aria-expanded={fold === 'underlay'}>
+            <span>
+              <b>Underlay</b>
+              <small>A field photo under the field, to trace bunkers</small>
+            </span>
+            <svg viewBox="0 0 24 24" aria-hidden="true" className={fold === 'underlay' ? 'up' : ''}><path d="M6 9l6 6 6-6" /></svg>
+          </button>
+        )}
+        {underlay && fold === 'underlay' && <div className="fm-settings">{underlay}</div>}
         <button className="fm-fold" onClick={() => setFold(fold === 'settings' ? null : 'settings')} aria-expanded={fold === 'settings'}>
           <span>
             <b>Field settings</b>

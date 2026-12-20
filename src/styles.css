@@ -1925,3 +1925,7 @@ html.tablet .fm-sheet { max-height: calc((100dvh - var(--safe-top) - 86px * 1.4 
 /* The picked bunker's pad sits bottom right: the 2D/3D button steps aside while it's open (Goldy's iPad, Dec 20:
    the 3D button covered Set and Delete). */
 body:has(.bpad) .fm-plan { display: none; }
+/* The underlay in the Fields menu (Goldy, Dec 20): the fold already names it; buttons two to a row. */
+.fm-settings .photo-menu h3 { display: none; }
+.fm-settings .photo-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fm-settings .photo-btns .btn { min-width: 0; }
