@@ -2,10 +2,10 @@
 // Everything that reads saved data passes it through here, so nobody loses a setting or a note.
 
 /** Theme ids: Woodsy is now Lodge (same look). Standard, Linen (was Cozy), and Blaze (was Candy and Desert) were
- * retired on Dec 20 (Goldy): the warm ones open as Lodge day, and Blaze's orange and black opens as DBS tribute. */
+ * retired on Dec 20 (Goldy), and Clear too: the warm and light ones open as Lodge day, and Blaze's orange and black opens as DBS tribute. */
 export const OLD_THEME: Record<string, string> = {
   woodsy: 'lodge', cozy: 'lodgeday', linen: 'lodgeday', standard: 'lodgeday', beach: 'lodgeday', chill: 'lodgeday',
-  blaze: 'dbs', candy: 'dbs', desert: 'dbs',
+  blaze: 'dbs', candy: 'dbs', desert: 'dbs', clear: 'lodgeday',
 };
 export const themeId = (id: string | undefined): string | undefined => (id && OLD_THEME[id]) || id;
 

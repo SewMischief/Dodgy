@@ -162,9 +162,12 @@ export const LOOKS: Look[] = [
     poleColor: 0x6b4a2e,
     scenery: 'forest',
   },
-  {
+];
+
+/** The light look the light themes build on (the old Clear theme, retired Dec 20: Goldy, "Delete clear theme, too"). */
+const CLEAR: Look = {
     ...BASE,
-    id: 'clear',
+    id: 'clear' as ViewStyle,
     name: 'Clear',
     icon: '👓',
     blurb: 'Made to be easy to read: warm off-white, plain colors, and a light field so marks stand out.',
@@ -192,18 +195,14 @@ export const LOOKS: Look[] = [
     netColor: 0x3a3630,
     poleColor: 0x8a8378,
     scenery: 'none',
-  },
-];
-
-// Clear goes first in every theme list (Goldy, Dec 11).
-LOOKS.unshift(LOOKS.pop()!);
+  };
 
 /**
  * Lodge day (Goldy's pick J, Dec 16): Home's Lodge-by-day look across the whole app. Warm paper, walnut text,
- * forest green, stitched edges; the same light field, bunkers, and 3D as Clear. First in every list, and the default.
+ * forest green, stitched edges; the old Clear's light field, bunkers, and 3D. First in every list, and the default.
  */
 LOOKS.unshift({
-  ...LOOKS[0],
+  ...CLEAR,
   id: 'lodgeday',
   name: 'Lodge day',
   icon: '🏕️',
@@ -219,7 +218,6 @@ LOOKS.unshift({
  * The four outdoor themes (Goldy's keepers, Dec 18: B2, C2, G2, and V), made for bright sun, sweaty hands, and fast taps.
  * High contrast first; the 3D field stays a real field.
  */
-const CLEAR = LOOKS[1];
 LOOKS.push(
   {
     ...CLEAR,
@@ -321,8 +319,8 @@ export function toLodgeDay(s: Settings): Settings {
 }
 
 /** The phone's status bar color per theme. */
-const BAR: Record<string, string> = { lodgeday: '#f3ede1', clear: '#fcfaf6', lodge: '#1b1915', sunmax: '#ffffff', dbs: '#0f1012', eink: '#ebe8de', whiteblack: '#000000' };
-const LIGHT: string[] = ['clear', 'lodgeday', 'sunmax', 'eink'];
+const BAR: Record<string, string> = { lodgeday: '#f3ede1', lodge: '#1b1915', sunmax: '#ffffff', dbs: '#0f1012', eink: '#ebe8de', whiteblack: '#000000' };
+const LIGHT: string[] = ['lodgeday', 'sunmax', 'eink'];
 
 /** Old theme names open as their new ones (src/lib/renames.ts). Anything unknown opens as Lodge day. */
 export const lookById = (id: string | undefined) => LOOKS.find((l) => l.id === themeId(id)) ?? LOOKS[0];

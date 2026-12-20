@@ -12,7 +12,6 @@ type Pal = {
 };
 const P: Record<string, Pal> = {
  lodge:{line:'#3a3128',frame:'#b8925a',paper:'#efe7d6',grid:'#ddd2bc',tri:'#dfe4d8',triLine:'#3f5a49',can:'#e6cdbd',canLine:'#9a5b3e',cap:'#3f5a49',spot:'#9a5b3e',arrow:'#6b5640',ruler:'#e2cfa8',rulerLine:'#8a6c40',capF:'#dfe4d8',third:'#ece0c6',thirdLine:'#8a6c40',maroon:'#5e2a2a'},
- clear:{line:'#3b3630',frame:'#1d4ed8',paper:'#fcfaf6',grid:'#e6e0d6',tri:'#e8eefc',triLine:'#1d4ed8',can:'#f6d5d9',canLine:'#c8102e',cap:'#1f5fbf',spot:'#c8102e',arrow:'#615a52',ruler:'#f1e6cf',rulerLine:'#8a7a5a',capF:'#dbe4f6',third:'#e6f0e4',thirdLine:'#3f7a4a',maroon:'#7a1a2a'},
  lodgeday:{line:'#2e261d',frame:'#3f5a49',paper:'#fbf7ef',grid:'#e2d8c6',tri:'#e2e9dc',triLine:'#3f5a49',can:'#f6d5d9',canLine:'#c8102e',cap:'#1f5fbf',spot:'#c8102e',arrow:'#7a6c5a',ruler:'#efe2c8',rulerLine:'#8a6a3c',capF:'#e4ecf8',third:'#f1e4d2',thirdLine:'#8a5a3c',maroon:'#6a2a30'},
  sunmax:{line:'#111111',frame:'#111111',paper:'#ffffff',grid:'#e6e6e6',tri:'#fff4cc',triLine:'#111111',can:'#fff4cc',canLine:'#111111',cap:'#e8b30d',spot:'#111111',arrow:'#555555',ruler:'#fff4cc',rulerLine:'#111111',capF:'#fff4cc',third:'#f2f2f2',thirdLine:'#111111',maroon:'#111111'},
  dbs:{line:'#0f1012',frame:'#ff7a00',paper:'#dbe2c3',grid:'#c4ccab',tri:'#ffe0c2',triLine:'#ff7a00',can:'#ffd2a8',canLine:'#ff5a10',cap:'#0f1012',spot:'#ff7a00',arrow:'#3a3b3e',ruler:'#ffe0c2',rulerLine:'#ff7a00',capF:'#ffe0c2',third:'#e9ecdc',thirdLine:'#0f1012',maroon:'#ff2a13'},
