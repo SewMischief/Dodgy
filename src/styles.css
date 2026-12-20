@@ -316,36 +316,36 @@ input, textarea, select { -webkit-user-select: text; user-select: text; font: in
   --head-font: var(--font);
   --page-bg: var(--bg);
 }
-html:not([data-look='standard']) body { font-family: var(--font); background: var(--page-bg) fixed; }
-html:not([data-look='standard']) #root { background: transparent; }
-html:not([data-look='standard']) h1, html:not([data-look='standard']) h2 { font-family: var(--head-font); }
-html:not([data-look='standard']) .btn {
+html body { font-family: var(--font); background: var(--page-bg) fixed; }
+html #root { background: transparent; }
+html h1, html h2 { font-family: var(--head-font); }
+html .btn {
   border-radius: var(--radius); background: var(--btn-bg); border-color: var(--btn-border); color: var(--text); box-shadow: var(--btn-shadow);
   transition: transform 0.08s, box-shadow 0.08s;
 }
-html:not([data-look='standard']) .btn:active { transform: translateY(2px); box-shadow: var(--btn-press); }
-html:not([data-look='standard']) .btn.primary { background: var(--primary-bg); border-color: transparent; color: var(--primary-text); }
-html:not([data-look='standard']) .btn.accent { background: var(--accent-bg); border-color: transparent; color: var(--accent-text); }
-html:not([data-look='standard']) .btn.danger { background: var(--danger); border-color: transparent; color: #fff; }
-html:not([data-look='standard']) .btn.ghost, html:not([data-look='standard']) .btn.ghost-text { background: transparent; border-color: transparent; box-shadow: none; }
-html:not([data-look='standard']) .btn.seg.on, html:not([data-look='standard']) .chip.on { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
-html:not([data-look='standard']) .btn.toggle.on { border-color: var(--accent-2); }
-html:not([data-look='standard']) .text-input, html:not([data-look='standard']) .menu-row select, html:not([data-look='standard']) select {
+html .btn:active { transform: translateY(2px); box-shadow: var(--btn-press); }
+html .btn.primary { background: var(--primary-bg); border-color: transparent; color: var(--primary-text); }
+html .btn.accent { background: var(--accent-bg); border-color: transparent; color: var(--accent-text); }
+html .btn.danger { background: var(--danger); border-color: transparent; color: #fff; }
+html .btn.ghost, html .btn.ghost-text { background: transparent; border-color: transparent; box-shadow: none; }
+html .btn.seg.on, html .chip.on { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+html .btn.toggle.on { border-color: var(--accent-2); }
+html .text-input, html .menu-row select, html select {
   background: var(--input-bg); color: var(--text); border-color: var(--line); border-radius: var(--radius);
 }
-html:not([data-look='standard']) .sheet { border-radius: calc(var(--radius) + 10px); }
-html:not([data-look='standard']) .layout-list li, html:not([data-look='standard']) .empty, html:not([data-look='standard']) .lib-card { border-radius: calc(var(--radius) + 6px); }
-html:not([data-look='standard']) .inspector, html:not([data-look='standard']) .v3-panel, html:not([data-look='standard']) .v3-draft, html:not([data-look='standard']) .theme-pop {
+html .sheet { border-radius: calc(var(--radius) + 10px); }
+html .layout-list li, html .empty, html .lib-card { border-radius: calc(var(--radius) + 6px); }
+html .inspector, html .v3-panel, html .v3-draft, html .theme-pop {
   /* Plain see-through panels: a live blur behind them would be redrawn every time the view moves. */
   background: var(--glass); color: var(--text); border-radius: calc(var(--radius) + 8px);
 }
-html:not([data-look='standard']) .view3d .btn, html:not([data-look='standard']) .v3-top .page-tools .btn {
+html .view3d .btn, html .v3-top .page-tools .btn {
   background: var(--glass);
 }
-html:not([data-look='standard']) .view3d .btn.primary { background: var(--primary-bg); }
-html:not([data-look='standard']) .view3d .btn.seg.on { background: var(--accent-2); }
-html:not([data-look='standard']) .eye-thumb { background: var(--accent); }
-html:not([data-look='standard']) .brand h1 { color: var(--accent); }
+html .view3d .btn.primary { background: var(--primary-bg); }
+html .view3d .btn.seg.on { background: var(--accent-2); }
+html .eye-thumb { background: var(--accent); }
+html .brand h1 { color: var(--accent); }
 
 /* Light themes share a few fixes so text stays readable. */
 html[data-tone='light'] { color-scheme: light; }
@@ -358,25 +358,6 @@ html[data-tone='light'] .v3-title, html[data-tone='light'] .v3-hint, html[data-t
 html[data-tone='light'] .eye-label, html[data-tone='light'] .tick span { color: #fff; text-shadow: 0 1px 4px #0009; }
 html[data-tone='light'] .stick { background: #ffffff55; border-color: #ffffffaa; }
 
-/* ---------- Linen (was Cozy): linen, terracotta and sage (grown up, Dec 11) ---------- */
-html[data-look='linen'] {
-  --bg: #f4efe6; --panel: #fbf8f2; --panel-2: #f1ebe0; --line: #e2d9c9; --text: #3b322b; --muted: #857868;
-  --accent: #b5654a; --accent-2: #7d9277; --danger: #b5524a;
-  --radius: 10px;
-  --btn-bg: #fbf8f2; --btn-border: #e2d9c9;
-  --btn-shadow: 0 1px 2px #3b322b14; --btn-press: none;
-  --primary-bg: #b5654a; --accent-bg: #7d9277;
-  --input-bg: #fffdf9; --glass: #fbf8f2eb;
-  --page-bg: #f4efe6;
-}
-html[data-look='linen'] .btn { font-weight: 600; }
-html[data-look='linen'] .topbar { background: #fbf8f2f0; border-bottom: 1px solid #e2d9c9; }
-html[data-look='linen'] .tray { background: #f8f4ec; border-right: 1px solid #e2d9c9; }
-html[data-look='linen'] .tray-item { background: #fbf8f2; border-radius: 10px; color: var(--text); }
-html[data-look='linen'] .field-wrap { background: #e9e1d3; }
-html[data-look='linen'] .layout-list li, html[data-look='linen'] .empty { background: #fbf8f2; border: 1px solid #e2d9c9; box-shadow: none; }
-html[data-look='linen'] .brand h1 { color: #8a4a36; font-weight: 600; }
-html[data-look='linen'] h1, html[data-look='linen'] h2 { font-weight: 600; }
 
 /* ---------- Lodge (was Woodsy): walnut, leather and brass, a quiet mountain lodge (grown up, Dec 11) ---------- */
 html[data-look='lodge'] {
@@ -399,25 +380,6 @@ html[data-look='lodge'] .layout-list li { background: #23201b; border: 1px solid
 html[data-look='lodge'] .brand h1 { color: #d9c3a0; letter-spacing: 0.5px; font-weight: 600; }
 html[data-look='lodge'] h1, html[data-look='lodge'] h2 { color: #e6d6b8; font-weight: 600; }
 
-/* ---------- Blaze: muted blaze orange and matte black ---------- */
-html[data-look='blaze'] {
-  --bg: #161616; --panel: #1f1e1d; --panel-2: #2a2826; --line: #3b3734; --text: #efe7de; --muted: #a99d91;
-  --accent: #c8672f; --accent-2: #d58a5a; --danger: #d9534a;
-  --radius: 10px;
-  --btn-bg: #24221f; --btn-border: #3b3734;
-  --btn-shadow: none; --btn-press: none;
-  --primary-bg: #c8672f; --accent-bg: #3b3734;
-  --input-bg: #121212; --glass: #161616e0;
-  --page-bg: linear-gradient(180deg, #1b1a19 0%, #141414 100%);
-  color-scheme: dark;
-}
-html[data-look='blaze'] .btn { font-weight: 600; letter-spacing: 0.3px; }
-html[data-look='blaze'] .topbar { background: #161616e6; border-bottom: 2px solid #c8672f; }
-html[data-look='blaze'] .tray { background: #1b1a19; border-right: 1px solid #3b3734; }
-html[data-look='blaze'] .tray-item { background: #24221f; border-radius: 8px; }
-html[data-look='blaze'] .field-wrap { background: #1c1c1c; }
-html[data-look='blaze'] .layout-list li { background: #1f1e1d; border: 1px solid #3b3734; }
-html[data-look='blaze'] .brand h1 { letter-spacing: 2px; text-transform: uppercase; }
 
 /* ---------- Clear: made to be easy to read. Warm off-white, one blue, light field (Dec 11) ---------- */
 html[data-look='clear'] {
@@ -465,8 +427,81 @@ html[data-look='lodgeday'] .field-wrap { background: #f3ede1; }
 html[data-look='lodgeday'] .layout-list li, html[data-look='lodgeday'] .empty { background: #fbf7ef; border: 1px solid #e2d8c6; box-shadow: none; outline: 1px dashed #3f5a4955; outline-offset: -5px; }
 html[data-look='lodgeday'] .lib-panel { outline: 1px dashed #3f5a4940; outline-offset: -5px; }
 html[data-look='lodgeday'] .brand h1, html[data-look='lodgeday'] h1, html[data-look='lodgeday'] h2 { color: var(--text); font-family: var(--head-font); font-weight: 600; }
-html:not([data-look='standard']) .reader { background: var(--panel); }
-html:not([data-look='standard']) .num input { background: var(--input-bg); color: var(--text); }
+/* ---------- The four outdoor themes (Goldy's keepers, Dec 18): made for bright sun, sweaty hands, and fast taps.
+   Big contrast, solid colors, very slightly rounded corners. ---------- */
+html[data-look='sunmax'] {
+  --bg: #ffffff; --panel: #ffffff; --panel-2: #f4f4f4; --line: #111111; --text: #000000; --muted: #333333;
+  --accent: #b88a00; --accent-2: #111111; --danger: #c62828;
+  --sel-blue: #e8b30d; --sel-glow: 0 0 0 3px #e8b30d;
+  --radius: 4px;
+  --btn-bg: #ffffff; --btn-border: #111111; --btn-shadow: none; --btn-press: none;
+  --primary-bg: #e8b30d; --primary-text: #000000; --accent-bg: #111111;
+  --input-bg: #ffffff; --glass: #fffffff2; --page-bg: #ffffff;
+  --dim-on: #e8b30d; --dim-glow: #e8b30d66; --dim-off: #ffffff; --dim-off-edge: #111111; --dim-off-text: #111111;
+  font-variant-numeric: tabular-nums;
+}
+html[data-look='sunmax'] .btn { font-weight: 700; border-width: 2px; }
+html[data-look='sunmax'] .btn.seg.on, html[data-look='sunmax'] .chip.on { background: #e8b30d; border-color: #111; color: #000; }
+html[data-look='sunmax'] .topbar, html[data-look='sunmax'] .tray { background: #fff; border-color: #111; }
+html[data-look='sunmax'] .field-wrap { background: #fff; }
+html[data-look='sunmax'] .layout-list li, html[data-look='sunmax'] .empty { background: #fff; border: 2px solid #111; box-shadow: none; }
+html[data-look='sunmax'] .brand h1 { color: #000; }
+
+html[data-look='dbs'] {
+  --bg: #0f1012; --panel: #17181b; --panel-2: #1f2024; --line: #34363b; --text: #f2efe9; --muted: #b3aea6;
+  --accent: #ff7a00; --accent-2: #ff5a10; --danger: #ff2a13;
+  --sel-blue: #ff7a00; --sel-glow: 0 0 0 3px #ff7a00;
+  --radius: 4px;
+  --btn-bg: #1f2024; --btn-border: #ff7a0066; --btn-shadow: none; --btn-press: none;
+  --primary-bg: linear-gradient(135deg, #ff7a00, #ff2a13); --primary-text: #0f1012; --accent-bg: #ff5a10;
+  --input-bg: #0b0c0d; --glass: #0f1012ee; --page-bg: #0f1012;
+  --dim-on: #ff7a00; --dim-glow: #ff7a0088; --dim-off: #1f2024; --dim-off-edge: #000; --dim-off-text: #b3aea6;
+  color-scheme: dark;
+}
+html[data-look='dbs'] .btn { font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
+html[data-look='dbs'] .btn.seg.on, html[data-look='dbs'] .chip.on { background: #ff7a00; border-color: #ff7a00; color: #0f1012; }
+html[data-look='dbs'] .topbar { background: #0f1012f0; border-bottom: 2px solid #ff7a00; }
+html[data-look='dbs'] .tray { background: #131417; border-right: 1px solid #34363b; }
+html[data-look='dbs'] .field-wrap { background: #0f1012; }
+html[data-look='dbs'] .layout-list li { background: #17181b; border: 1px solid #34363b; border-left: 3px solid #ff7a00; }
+html[data-look='dbs'] .brand h1, html[data-look='dbs'] h1 { color: #ff7a00; text-transform: uppercase; letter-spacing: 1px; }
+
+html[data-look='eink'] {
+  --bg: #ebe8de; --panel: #f4f2ea; --panel-2: #ebe8de; --line: #111111; --text: #111111; --muted: #3a3a3a;
+  --accent: #111111; --accent-2: #111111; --danger: #111111;
+  --sel-blue: #111111; --sel-glow: 0 0 0 3px #111111;
+  --radius: 4px;
+  --btn-bg: #f4f2ea; --btn-border: #111111; --btn-shadow: none; --btn-press: none;
+  --primary-bg: #111111; --primary-text: #f4f2ea; --accent-bg: #111111;
+  --input-bg: #f4f2ea; --glass: #f4f2eaf4; --page-bg: #ebe8de;
+  --dim-on: #111111; --dim-glow: #11111144; --dim-off: #f4f2ea; --dim-off-edge: #111111; --dim-off-text: #111111;
+}
+html[data-look='eink'] .btn { font-weight: 600; border-width: 1.5px; }
+html[data-look='eink'] .btn.seg.on, html[data-look='eink'] .chip.on { color: #f4f2ea; }
+html[data-look='eink'] .topbar, html[data-look='eink'] .tray { background: #f4f2ea; border-color: #111; }
+html[data-look='eink'] .field-wrap { background: #ebe8de; }
+html[data-look='eink'] .layout-list li, html[data-look='eink'] .empty { background: #f4f2ea; border: 1.5px solid #111; box-shadow: none; }
+html[data-look='eink'] .brand h1 { color: #111; }
+
+html[data-look='whiteblack'] {
+  --bg: #000000; --panel: #0d0d0d; --panel-2: #161616; --line: #ffffff55; --text: #ffffff; --muted: #c8c8c8;
+  --accent: #ffffff; --accent-2: #ffffff; --danger: #ff4d4d;
+  --sel-blue: #ffffff; --sel-glow: 0 0 0 3px #ffffff;
+  --radius: 4px;
+  --btn-bg: #000000; --btn-border: #ffffff; --btn-shadow: none; --btn-press: none;
+  --primary-bg: #ffffff; --primary-text: #000000; --accent-bg: #ffffff; --accent-text: #000000;
+  --input-bg: #000000; --glass: #000000ee; --page-bg: #000000;
+  --dim-on: #ffffff; --dim-glow: #ffffff66; --dim-off: #000000; --dim-off-edge: #ffffff; --dim-off-text: #ffffff;
+  color-scheme: dark;
+}
+html[data-look='whiteblack'] .btn { font-weight: 700; border-width: 2px; }
+html[data-look='whiteblack'] .btn.seg.on, html[data-look='whiteblack'] .chip.on { background: #fff; border-color: #fff; color: #000; }
+html[data-look='whiteblack'] .topbar, html[data-look='whiteblack'] .tray { background: #000; border-color: #fff; }
+html[data-look='whiteblack'] .field-wrap { background: #000; }
+html[data-look='whiteblack'] .layout-list li { background: #000; border: 2px solid #fff; }
+html[data-look='whiteblack'] .brand h1 { color: #fff; }
+html .reader { background: var(--panel); }
+html .num input { background: var(--input-bg); color: var(--text); }
 html[data-tone='light'] .overlay-loading { color: #fff; }
 
 /* Editor: Snap and Mirror sit under the bunker list; Undo is big. */
@@ -483,19 +518,17 @@ html[data-tone='light'] .overlay-loading { color: #fff; }
 .stick-arrow.up { top: 10px; } .stick-arrow.down { bottom: 10px; }
 .stick-arrow.left { left: 12px; } .stick-arrow.right { right: 12px; }
 .stick-knob { display: grid; place-items: center; font-size: 30px; }
-html:not([data-look='standard']) .stick {
+html .stick {
   background: radial-gradient(circle, #ffffff22 0 38%, transparent 39%), radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--accent-2) 45%, #0000), #0005);
   border: 4px solid color-mix(in srgb, var(--accent-2) 80%, #fff);
   box-shadow: 0 6px 18px #0005, inset 0 0 0 6px #ffffff18;
 }
-html:not([data-look='standard']) .stick-knob {
+html .stick-knob {
   background: radial-gradient(circle at 35% 30%, #ffffffaa 0 18%, transparent 40%), var(--accent);
   border: 3px solid #fff; box-shadow: 0 5px 0 color-mix(in srgb, var(--accent) 60%, #000), 0 8px 16px #0006;
 }
-html:not([data-look='standard']) .stick-knob::after { font-size: 28px; filter: drop-shadow(0 1px 1px #0006); }
-html[data-look='linen'] .stick-knob::after { content: '🌼'; }
+html .stick-knob::after { font-size: 28px; filter: drop-shadow(0 1px 1px #0006); }
 html[data-look='lodge'] .stick-knob::after { content: '🌲'; }
-html[data-look='blaze'] .stick-knob::after { content: '🟠'; }
 
 .eye { display: none; }
 /* Height stick (Goldy, Dec 13): same height, ring, and arrows as the Move stick; the label in the middle is the knob. */
@@ -504,7 +537,7 @@ html[data-look='blaze'] .stick-knob::after { content: '🟠'; }
   background: #0006; border: 2px solid #fff6; touch-action: none; overflow: visible;
 }
 html[data-tone='light'] .hstick { background: #ffffff55; border-color: #ffffffaa; }
-html:not([data-look='standard']) .hstick {
+html .hstick {
   background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--accent-2) 45%, #0000), #0005);
   border: 4px solid color-mix(in srgb, var(--accent-2) 80%, #fff);
   box-shadow: 0 6px 18px #0005, inset 0 0 0 6px #ffffff18;
@@ -603,9 +636,7 @@ html:not([data-look='standard']) .hstick {
 
 /* ---------- 2D / 3D buttons: square and cube, the picked one glows in the theme's color ---------- */
 :root { --dim-on: #2b86e6; --dim-glow: #5cb8ff; --dim-off: #24384a; --dim-off-edge: #152532; --dim-off-text: #8fa3b2; }
-html[data-look='linen'] { --dim-on: #b5654a; --dim-glow: #b5654a44; --dim-off: #fbf8f2; --dim-off-edge: #e2d9c9; --dim-off-text: #857868; }
 html[data-look='lodge'] { --dim-on: #b8925a; --dim-glow: #b8925a66; --dim-off: #2b2721; --dim-off-edge: #15130f; --dim-off-text: #a99e88; }
-html[data-look='blaze'] { --dim-on: #e8642a; --dim-glow: #ff9a5c; --dim-off: #2a2826; --dim-off-edge: #141312; --dim-off-text: #a99d91; }
 .dim-switch {
   position: fixed; right: 18px; bottom: calc(var(--safe-bottom) + 22px); z-index: 30;
   display: flex; gap: 12px;
@@ -1147,8 +1178,6 @@ html[data-look='clear'] .dim-seg, html[data-look='lodgeday'] .dim-seg { backgrou
 /* A narrow screen has no room for 420px of side controls: the lane steps squeezed into a 22px column on an upright
    iPhone (found fixing FD-R3). There the card takes the width, under the top row. */
 @media (max-width: 760px) { .walk-draft { width: max-content; max-width: calc(100% - 24px); } }
-html[data-look='standard'] .wc-tile { color: #fff; }
-html[data-look='standard'] .wc-tile.on { color: #fff; background: #2b86e6; box-shadow: none !important; }
 
 /* Side bar: every section in one column on the left of every page (bottom bar on phones). */
 .app-shell { display: flex; height: 100%; }
@@ -1377,8 +1406,6 @@ html[data-focus] .fc-zone.z-screen { display: none; }
 .fc-thumbs { display: inline-flex; gap: 2px; }
 .fc-thumbs img { width: 30px; height: 30px; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .fc.settling, .fc-chip { transition: none; } }
-html[data-look='standard'] .fc-open, html[data-look='standard'] .fc-chip { border-color: #ffffff30; color: #fff; }
-html[data-look='standard'] .walk-col, html[data-look='standard'] .fc-title { color: #fff; }
 
 /* Bunkers card: two columns of bunkers, Snap + Mirror side by side underneath. */
 .fc-bunkers .fc-body { display: flex; flex-direction: column; padding: 0; }
@@ -1415,7 +1442,7 @@ html.phone .fc-bunkers .tray-img { width: 40px; height: 40px; }
   width: 68px !important; height: 68px !important; margin-left: -34px !important; margin-top: -34px !important;
   background: #fffc !important; box-shadow: 0 2px 10px #0008; opacity: 1 !important;
 }
-html:not([data-look='standard']) .nipple-zone .front {
+html .nipple-zone .front {
   background: radial-gradient(circle at 35% 30%, #ffffffaa 0 18%, transparent 40%), var(--accent) !important;
   border: 3px solid #fff; box-sizing: border-box; box-shadow: 0 5px 0 color-mix(in srgb, var(--accent) 60%, #000), 0 8px 16px #0006;
 }
@@ -1620,6 +1647,14 @@ html.phone .fchip.fchip .btn { padding: 0 10px; }
   --lday-bg: #f3ede1; --lday-panel: #fbf7ef; --lday-line: #e2d8c6; --lday-text: #2e261d; --lday-muted: #7a6c5a;
   --lday-green: #3f5a49; --lday-on: #e2e9dc;
 }
+/* The outdoor themes color Home too (their designs B2, C2, G2, and V). */
+html[data-look='sunmax'] .app-shell[data-home] { --lday-bg: #fff; --lday-panel: #fff; --lday-line: #111; --lday-text: #000; --lday-muted: #333; --lday-green: #111; --lday-on: #fff4cc; }
+html[data-look='dbs'] .app-shell[data-home] { --lday-bg: #0f1012; --lday-panel: #1f2024; --lday-line: #34363b; --lday-text: #f2efe9; --lday-muted: #b3aea6; --lday-green: #ff7a00; --lday-on: #ff7a0033; }
+html[data-look='eink'] .app-shell[data-home] { --lday-bg: #ebe8de; --lday-panel: #f4f2ea; --lday-line: #111; --lday-text: #111; --lday-muted: #3a3a3a; --lday-green: #111; --lday-on: #dcd8cc; }
+html[data-look='whiteblack'] .app-shell[data-home] { --lday-bg: #000; --lday-panel: #000; --lday-line: #fff; --lday-text: #fff; --lday-muted: #c8c8c8; --lday-green: #fff; --lday-on: #333; }
+html[data-look='dbs'] .start-mode:first-child { background: linear-gradient(135deg, #ff7a00, #ff2a13); color: #0f1012; border-color: #ff7a00; }
+html[data-look='dbs'] .start-mode:first-child svg { color: #0f1012; }
+html[data-look='sunmax'] .start-mode:first-child { background: #e8b30d; }
 /* Home (AC's outdoor package, Dec 18): the field edge to edge, then four big buttons. Sideways and iPad: a column. */
 .start { position: relative; height: 100%; overflow: hidden; display: flex; flex-direction: column; background: var(--lday-bg); color: var(--lday-text); font-family: var(--app-font); }
 .start-top { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }

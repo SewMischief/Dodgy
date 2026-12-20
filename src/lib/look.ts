@@ -68,11 +68,8 @@ export interface Look {
 const SERIF = '600 {s}px {f}';
 const ROUNDED = '700 {s}px {f}';
 
-const STANDARD: Look = {
-  id: 'standard',
-  name: 'Standard',
-  icon: '◎',
-  blurb: 'The everyday NXL look.',
+/** Shared starting values every theme builds on (the old Standard look, retired Dec 20). Not a theme itself. */
+const BASE: Omit<Look, 'id' | 'name' | 'icon' | 'blurb'> = {
   body: '#d71f26',
   cap: '#1f6fd1',
   cartoon: false,
@@ -117,57 +114,8 @@ const STANDARD: Look = {
 };
 
 export const LOOKS: Look[] = [
-  STANDARD,
   {
-    ...STANDARD,
-    id: 'linen',
-    name: 'Linen',
-    icon: '☀️',
-    blurb: 'Linen, terracotta and sage. Warm, simple and tidy.',
-    body: '#b5654a',
-    cap: '#5d7489',
-    cartoon: false,
-    family: ['#b5654a', '#b5654a', '#b5654a', '#b5654a', '#b5654a', '#b5654a'],
-    ink: '#3b322b',
-    field2d: '#7f9a68',
-    around2d: '#e9e1d3',
-    grid2d: '#fffaf040',
-    line2d: '#fbf7ef',
-    label2d: '#857868',
-    bunkerStroke2d: '#3b322bcc',
-    sunElevation: 13,
-    sunAzimuth: 235,
-    sunColor: 0xffc58a,
-    sunIntensity: 3.0,
-    hemiSky: 0xffe7d6,
-    hemiGround: 0x8fae6a,
-    hemiIntensity: 0.55,
-    turbidity: 8,
-    rayleigh: 1.8,
-    mie: 0.02,
-    envIntensity: 0.35,
-    exposure: 0.8,
-    fog: 0xf3dcc8,
-    fogNear: 160,
-    fogFar: 900,
-    shadows: true,
-    turf: '#5f8a48',
-    outerTurf: 0xc9d99a,
-    stripe: 0.07,
-    grain: 18,
-    lineColor: 'rgba(255,250,236,0.85)',
-    numberFont: SERIF,
-    roughness: 0.55,
-    clearcoat: 0.08,
-    envMap: 1.1,
-    walls: 0xcfe0c0,
-    boards: 0xb98b62,
-    netColor: 0x6b5a4a,
-    poleColor: 0x9b7653,
-    scenery: 'meadow',
-  },
-  {
-    ...STANDARD,
+    ...BASE,
     id: 'lodge',
     name: 'Lodge',
     icon: '🌲',
@@ -215,56 +163,7 @@ export const LOOKS: Look[] = [
     scenery: 'forest',
   },
   {
-    ...STANDARD,
-    id: 'blaze',
-    name: 'Blaze',
-    icon: '🟠',
-    blurb: 'Muted blaze orange and matte black. Calm, sharp and professional.',
-    body: '#c8672f',
-    cap: '#2a2a2a',
-    cartoon: false,
-    family: ['#c8672f', '#c8672f', '#c8672f', '#c8672f', '#c8672f', '#c8672f'],
-    ink: '#141414',
-    field2d: '#3e6b44',
-    around2d: '#1c1c1c',
-    grid2d: '#ffffff33',
-    line2d: '#efe6dc',
-    label2d: '#f2e8de',
-    bunkerStroke2d: '#141414cc',
-    sunElevation: 34,
-    sunAzimuth: 230,
-    sunColor: 0xffe8d2,
-    sunIntensity: 2.1,
-    hemiSky: 0xe9e2da,
-    hemiGround: 0x3e4a34,
-    hemiIntensity: 0.5,
-    turbidity: 5,
-    rayleigh: 0.9,
-    mie: 0.006,
-    envIntensity: 0.25,
-    exposure: 0.8,
-    fog: 0xcfc6bc,
-    fogNear: 330,
-    fogFar: 1700,
-    shadows: true,
-    turf: '#3a6a34',
-    outerTurf: 0x2a2a2a,
-    stripe: 0.05,
-    grain: 28,
-    lineColor: 'rgba(239,230,220,0.8)',
-    numberFont: '700 {s}px {f}',
-    // Matte vinyl: rougher, less shine.
-    roughness: 0.6,
-    clearcoat: 0.08,
-    envMap: 0.9,
-    walls: 0x1c1c1c,
-    boards: 0xc8672f,
-    netColor: 0x161616,
-    poleColor: 0x3a3632,
-    scenery: 'none',
-  },
-  {
-    ...STANDARD,
+    ...BASE,
     id: 'clear',
     name: 'Clear',
     icon: '👓',
@@ -316,6 +215,103 @@ LOOKS.unshift({
   boards: 0xf3ede1,
 });
 
+/**
+ * The four outdoor themes (Goldy's keepers, Dec 18: B2, C2, G2, and V), made for bright sun, sweaty hands, and fast taps.
+ * High contrast first; the 3D field stays a real field.
+ */
+const CLEAR = LOOKS[1];
+LOOKS.push(
+  {
+    ...CLEAR,
+    id: 'sunmax',
+    name: 'Sun max',
+    icon: '🌞',
+    blurb: 'White, black, and gold. The most contrast for bright sun.',
+    body: '#111111',
+    cap: '#e8b30d',
+    family: ['#111111', '#111111', '#111111', '#111111', '#111111', '#111111'],
+    ink: '#000000',
+    field2d: '#ffffff',
+    around2d: '#ffffff',
+    grid2d: '#00000018',
+    line2d: '#111111',
+    label2d: '#111111',
+    bunkerStroke2d: '#000000',
+    exposure: 0.95,
+    walls: 0xffffff,
+    boards: 0xffffff,
+  },
+  {
+    ...BASE,
+    id: 'dbs',
+    name: 'DBS tribute',
+    icon: '🔥',
+    blurb: 'DoodleBug Sportz orange on black. A tribute to DBS Paintball.',
+    body: '#ff7a00',
+    cap: '#0f1012',
+    family: ['#ff7a00', '#ff7a00', '#ff7a00', '#ff7a00', '#ff7a00', '#ff7a00'],
+    ink: '#0f1012',
+    field2d: '#dbe2c3',
+    around2d: '#0f1012',
+    grid2d: '#0f101222',
+    line2d: '#5a6148',
+    label2d: '#f2efe9',
+    bunkerStroke2d: '#0f1012',
+    shadows: true,
+    numberFont: '800 {s}px {f}',
+    roughness: 0.55,
+    clearcoat: 0.1,
+    walls: 0x0f1012,
+    boards: 0xff5a10,
+    netColor: 0x0f1012,
+    poleColor: 0x2a2b2e,
+  },
+  {
+    ...CLEAR,
+    id: 'eink',
+    name: 'E-ink',
+    icon: '📄',
+    blurb: 'Black ink on paper, like an e-reader. Calm and easy to read in sun.',
+    body: '#f4f2ea',
+    cap: '#111111',
+    family: ['#f4f2ea', '#f4f2ea', '#f4f2ea', '#f4f2ea', '#f4f2ea', '#f4f2ea'],
+    ink: '#111111',
+    field2d: '#f4f2ea',
+    around2d: '#ebe8de',
+    grid2d: '#11111118',
+    line2d: '#111111',
+    label2d: '#111111',
+    bunkerStroke2d: '#111111',
+    walls: 0xebe8de,
+    boards: 0xf4f2ea,
+  },
+  {
+    ...BASE,
+    id: 'whiteblack',
+    name: 'White on black',
+    icon: '⬛',
+    blurb: 'White bunkers on a black field. Bold and simple.',
+    body: '#f5f5f5',
+    cap: '#9a9a9a',
+    family: ['#f5f5f5', '#f5f5f5', '#f5f5f5', '#f5f5f5', '#f5f5f5', '#f5f5f5'],
+    ink: '#000000',
+    field2d: '#000000',
+    around2d: '#000000',
+    grid2d: '#ffffff1c',
+    line2d: '#ffffff',
+    label2d: '#ffffff',
+    bunkerStroke2d: '#000000',
+    numberFont: '700 {s}px {f}',
+    walls: 0x000000,
+    boards: 0x111111,
+    netColor: 0x000000,
+    poleColor: 0x333333,
+  },
+);
+
+/** The outdoor themes also color Home (their designs, Dec 18); Home stays Lodge by day in the others. */
+export const OUTDOOR: string[] = ['sunmax', 'dbs', 'eink', 'whiteblack'];
+
 export let look: Look = LOOKS[0];
 
 /** The one-time move to Lodge day (Goldy's pick J, Dec 16), with its bunker colors. Theme can still change it after. */
@@ -324,10 +320,11 @@ export function toLodgeDay(s: Settings): Settings {
   return { ...s, viewStyle: d.id, bodyColor: d.body, capColor: d.cap };
 }
 
-const LIGHT: string[] = ['linen', 'clear', 'lodgeday'];
+/** The phone's status bar color per theme. */
+const BAR: Record<string, string> = { lodgeday: '#f3ede1', clear: '#fcfaf6', lodge: '#1b1915', sunmax: '#ffffff', dbs: '#0f1012', eink: '#ebe8de', whiteblack: '#000000' };
+const LIGHT: string[] = ['clear', 'lodgeday', 'sunmax', 'eink'];
 
-/** Old theme names open as their new ones (src/lib/renames.ts): Cozy is Linen, Woodsy is Lodge, Candy and Desert
- * are Blaze. Beach and Chill were removed (Dec 11): old picks fall through to Standard. */
+/** Old theme names open as their new ones (src/lib/renames.ts). Anything unknown opens as Lodge day. */
 export const lookById = (id: string | undefined) => LOOKS.find((l) => l.id === themeId(id)) ?? LOOKS[0];
 
 export function setLook(id: string | undefined) {
@@ -336,7 +333,7 @@ export function setLook(id: string | undefined) {
     document.documentElement.dataset.look = look.id;
     document.documentElement.dataset.tone = LIGHT.includes(look.id) ? 'light' : 'dark';
     // The phone's status bar matches the top of the page in each theme.
-    const bar = look.id === 'lodgeday' ? '#f3ede1' : look.id === 'clear' ? '#fcfaf6' : look.id === 'linen' ? '#fbf8f2' : look.id === 'lodge' ? '#1b1915' : look.id === 'blaze' ? '#161616' : '#0b1d2a';
+    const bar = BAR[look.id] ?? '#f3ede1';
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', bar);
   }
 }
