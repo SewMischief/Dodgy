@@ -1,6 +1,7 @@
 import { nextSide, sideLabel } from '../lib/nameLabels';
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import type { Settings } from '../lib/types';
+import type { Mark, Settings } from '../lib/types';
+import { authorsOf } from '../lib/layerShare';
 import { BOUNCE_FPS, STD_PAINT } from '../physics/lanes';
 import { nextBounce } from '../lib/laneLook';
 import FloatCard from './FloatCard';
@@ -216,6 +217,15 @@ export function laneItems(settings: Settings, onSettings: (p: Partial<Settings>)
     // Paint bounces under 100, 130, or 160 fps (Goldy): each tap steps to the next.
     { key: 'bounce', label: `Bounces <${l.bounce ?? BOUNCE_FPS}`, icon: WALK_ICON.bounceAt, color: '#e0592a', on: (l.bounce ?? BOUNCE_FPS) !== BOUNCE_FPS, onClick: () => onSettings({ lanes: { ...l, bounce: nextBounce(l.bounce ?? BOUNCE_FPS) } }) },
   ];
+}
+
+/** One switch per person who drew lines here (Goldy, Dec 20): hide others' lines to focus on your own role. */
+export function peopleItems(marks: Mark[], settings: Settings, onSettings: (p: Partial<Settings>) => void): WalkItem[] {
+  const hide = settings.hideBy ?? [];
+  return authorsOf(marks).map((name) => {
+    const on = !hide.includes(name);
+    return { key: 'by-' + name, label: name + "'s lines", icon: WALK_ICON.dot('#8a8f98'), on, onClick: () => onSettings({ hideBy: on ? [...hide, name] : hide.filter((h) => h !== name) }) };
+  });
 }
 
 /** Which end's names show (Goldy's Name-B2): each tap steps All, Side 1, Side 2. */

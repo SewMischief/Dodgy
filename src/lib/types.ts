@@ -97,6 +97,10 @@ export interface Mark {
   /** Height in feet of each point (gun, bounce spot on a bunker, landing). Unset = defaults by layer. */
   heights?: number[];
   name?: string;
+  /** Set (Goldy, Dec 20): locked in place, its points can't be dragged until it's unlocked. */
+  locked?: boolean;
+  /** Who drew it, for credit when layers are shared around the team. */
+  by?: string;
 }
 
 /** Tournament details for a layout file (each tournament gets its own layout). */
@@ -231,6 +235,8 @@ export interface Settings {
   personHeight: number;
   /** Which field walk layers are shown. A layer can only be edited while it is shown. */
   layers?: Partial<Record<MarkLayer, boolean>>;
+  /** People whose shared lines are hidden on this device (Goldy, Dec 20: focus on your own role). */
+  hideBy?: string[];
   /** Where the sun sits, placed by hand. Unset = the theme's own sun. */
   sun?: SunSpot;
   /** Sun shadows drawn on the 2D field. */

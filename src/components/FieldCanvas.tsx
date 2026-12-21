@@ -18,6 +18,7 @@ import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
 import { colorsOf, DRAW_SCALE, palette, placedOutline, softBox, footprint, wedgeBox, tiltShape, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, slopeBand, typeById } from '../lib/library';
 import { clampToField } from '../lib/edit';
 import { makeHold } from '../lib/hold';
+import { byShown } from '../lib/layerShare';
 
 Konva.hitOnDragEnabled = true;
 
@@ -316,7 +317,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
               <SightShadows bunkers={layout.bunkers} library={library} viewer={props.sight} />
             </Group>
           )}
-          {lanes.heat && layerShown(settings, 'lane') && <HeatImage marks={marksOf(layout)} bounce={lanes.bounce} paint={lanes.paint} groupProps={fieldGroupProps} />}
+          {lanes.heat && layerShown(settings, 'lane') && <HeatImage marks={marksOf(layout).filter((m) => byShown(m, settings.hideBy))} bounce={lanes.bounce} paint={lanes.paint} groupProps={fieldGroupProps} />}
           {/* Bunkers are locked here (they're built in 3D); Plan can tap one to name it. */}
           <Group {...fieldGroupProps} listening={!!props.tapBunkers || !!props.onHoldBunker}>
             {layout.bunkers.map((b) => {
@@ -341,7 +342,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
         <Layer>
           <Group {...fieldGroupProps}>
               {marksOf(layout)
-                .filter((m) => layerShown(settings, m.layer) && !(selected?.kind === 'mark' && selected.id === m.id))
+                .filter((m) => layerShown(settings, m.layer) && byShown(m, settings.hideBy) && !(selected?.kind === 'mark' && selected.id === m.id))
                 .map((m) => (
                   <MarkShape
                     key={m.id}
@@ -375,7 +376,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
         <Layer>
           <Group {...fieldGroupProps}>
               {marksOf(layout)
-                .filter((m) => layerShown(settings, m.layer) && selected?.kind === 'mark' && selected.id === m.id)
+                .filter((m) => layerShown(settings, m.layer) && byShown(m, settings.hideBy) && selected?.kind === 'mark' && selected.id === m.id)
                 .map((m) => (
                   <MarkShape
                     key={m.id}
@@ -1360,9 +1361,10 @@ const MarkShape = memo(function MarkShape({ m, cones, bounce, wind, paint, gun, 
         </>
       )}
       {flight && slow !== null && <CenteredText text={slowText(flight.fps)} x={Math.min(FIELD_LENGTH - 11, Math.max(11, p[2]))} y={p[3] + 2} size={1.8} color={SLOW_NOTE} bold outline />}
-      {/* Selected: drag any point to move it. */}
+      {/* Selected: drag any point to move it (not while it's Set, locked in place). */}
       {editable &&
         selected &&
+        !m.locked &&
         Array.from({ length: n / 2 }, (_, i) => (
           <Circle
             key={i}
