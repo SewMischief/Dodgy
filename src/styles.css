@@ -1601,9 +1601,9 @@ html[data-look='sunmax'] .app-shell[data-home] { --lday-bg: #fff; --lday-panel: 
 html[data-look='dbs'] .app-shell[data-home] { --lday-bg: #0f1012; --lday-panel: #1f2024; --lday-line: #34363b; --lday-text: #f2efe9; --lday-muted: #b3aea6; --lday-green: #ff7a00; --lday-on: #ff7a0033; }
 html[data-look='eink'] .app-shell[data-home] { --lday-bg: #ebe8de; --lday-panel: #f4f2ea; --lday-line: #111; --lday-text: #111; --lday-muted: #3a3a3a; --lday-green: #111; --lday-on: #dcd8cc; }
 html[data-look='whiteblack'] .app-shell[data-home] { --lday-bg: #000; --lday-panel: #000; --lday-line: #fff; --lday-text: #fff; --lday-muted: #c8c8c8; --lday-green: #fff; --lday-on: #333; }
-html[data-look='dbs'] .start-mode:first-child { background: linear-gradient(135deg, #ff7a00, #ff2a13); color: #0f1012; border-color: #ff7a00; }
-html[data-look='dbs'] .start-mode:first-child svg { color: #0f1012; }
-html[data-look='sunmax'] .start-mode:first-child { background: #e8b30d; }
+html[data-look='dbs'] .start-mode-plan { background: linear-gradient(135deg, #ff7a00, #ff2a13); color: #0f1012; border-color: #ff7a00; }
+html[data-look='dbs'] .start-mode-plan svg { color: #0f1012; }
+html[data-look='sunmax'] .start-mode-plan { background: #e8b30d; }
 /* Home (AC's outdoor package, Dec 18): the field edge to edge, then four big buttons. Sideways and iPad: a column. */
 .start { position: relative; height: 100%; overflow: hidden; display: flex; flex-direction: column; background: var(--lday-bg); color: var(--lday-text); font-family: var(--app-font); }
 .start-top { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }

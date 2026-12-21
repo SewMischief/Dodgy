@@ -101,7 +101,7 @@ function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, 
           <span className="fm-thumb"><FieldThumb id={id} /></span>
           <span className="fm-name">
             <b>{name}</b>
-            <small>{me ? <span className="fm-count">{me.count} bunkers · </span> : null}saved by itself</small>
+            <small>{me ? <span className="fm-count">{me.count} bunkers · </span> : null}saved on this device</small>
           </span>
           <button className="fm-link" onClick={() => setSwitching(!switching)} aria-expanded={switching}>
             {switching ? 'Close' : 'Switch'}
