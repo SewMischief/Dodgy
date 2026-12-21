@@ -181,13 +181,21 @@ export interface FoldProps {
   onFold?: (f: Fold) => void;
 }
 
-/** The round Home button beside the logo, shown while the menu is open (Goldy, Dec 19: Home closest to the Dodgy). */
-export function HomeBubble({ onClose }: { onClose: () => void }) {
+/**
+ * The round Home button beside the logo, shown while the menu is open (Goldy, Dec 19: Home closest to the Dodgy).
+ * Field Day has no Dodgy Home, so there it goes to its own home, the fields shelf (Goldy, Dec 20: "I see b/w/p, but not home").
+ */
+export function HomeBubble({ onClose, onHome }: { onClose: () => void; onHome?: () => void }) {
   const nav = useContext(DodgyNavContext);
-  if (!nav) return null;
-  const on = nav.current === 'start' || nav.current === 'prep';
+  if (!nav && !onHome) return null;
+  const on = !!nav && (nav.current === 'start' || nav.current === 'prep');
+  const go = () => {
+    onClose();
+    if (nav) nav.go('start');
+    else onHome?.();
+  };
   return (
-    <button className={'dm-bubble' + (on ? ' on' : '')} style={{ left: 'calc(env(safe-area-inset-left) + 72px)' }} onClick={() => { onClose(); nav.go('start'); }} aria-label="Home" aria-current={on ? 'page' : undefined}>
+    <button className={'dm-bubble' + (on ? ' on' : '')} style={{ left: 'calc(env(safe-area-inset-left) + 72px)' }} onClick={go} aria-label="Home" aria-current={on ? 'page' : undefined}>
       {DM_ICON.start}
       <small>Home</small>
     </button>
