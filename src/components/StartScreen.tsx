@@ -8,7 +8,8 @@ import { homeBlobs, useHomeBg } from '../lib/homeBg';
 
 /**
  * Home (Goldy's pick from AC's outdoor package, Dec 18): the field, as big as the screen allows, and four big
- * buttons in thumb reach: Plan, Scout, Review, and 3D. Everything else is in the Dodgy menu (top left).
+ * buttons in thumb reach: Field, Plan, Scout, and Review (Goldy, Dec 20: Field replaced 3D and went first). Everything
+ * else is in the Dodgy menu (top left).
  * - The field is the event's main layout (the Live event, or the one being set up next); tap it to Plan on it.
  *   With no event layout, a Fields button takes its place.
  * - The event's name shows over the field only when turned on in the Dodgy menu (off by default).
@@ -25,14 +26,12 @@ const ICON = {
   plan: ic(<><path d="M4 20l4-12 4 6 4-9 4 15" /><circle cx="8" cy="8" r="1.5" /></>),
   scout: ic(<><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4h6v3H9zM9 13l2 2 4-4" /></>),
   review: ic(<path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />),
-  walk: ic(<><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" /><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" /></>),
+  field: ic(<><rect x="3" y="5" width="18" height="14" rx="1.5" /><path d="M12 5v14" /><path d="M7 9l1.5 2.5h-3zM16 15l1.5-2.5h-3z" /></>),
 };
 
 export interface StartProps {
   /** Plan on a layout. */
   onPlan: (layoutId: string) => void;
-  /** Walk a layout in 3D. */
-  onWalk3d: (layoutId: string) => void;
   /** Scout: Live's Now page. */
   onScout: () => void;
   onReview: () => void;
@@ -75,7 +74,7 @@ export default function StartScreen(p: StartProps) {
   // A picked layout shows (and opens) instead of the event's.
   const shown = bg.kind === 'layout' ? bg.id : main;
   const mode = (k: keyof typeof ICON, title: string, go: () => void) => (
-    <button className="start-mode" onClick={go}>
+    <button className={'start-mode start-mode-' + k} onClick={go}>
       {ICON[k]}
       <span>{title}</span>
     </button>
@@ -107,10 +106,10 @@ export default function StartScreen(p: StartProps) {
         )}
       </div>
       <div className="start-modes">
+        {mode('field', 'Field', p.onFields)}
         {mode('plan', 'Plan', () => (main ? p.onPlan(main) : p.onEvents()))}
         {mode('scout', 'Scout', p.onScout)}
         {mode('review', 'Review', p.onReview)}
-        {mode('walk', '3D', () => (main ? p.onWalk3d(main) : p.onFields()))}
       </div>
     </div>
   );

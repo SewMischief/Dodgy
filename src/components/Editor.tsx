@@ -79,13 +79,11 @@ interface Props {
   onReview?: (on: boolean) => void;
   /** The Field: stripped down to Make, Walk, and Plan, with two small chips in place of the top bar (no team notes or event). */
   sandbox?: FieldList;
-  /** Open straight into the 3D walk (Home's Walk in 3D). */
-  open3d?: boolean;
   /** Opened from a slide (Slide-A): start on the spot it was taken from. */
   spot?: Spot;
 }
 
-export default function Editor({ layoutId, library, settings, onSettings, onBack, backLabel = 'Layouts', walk: walkProp, onSection, review = false, onReview, sandbox, open3d, spot }: Props) {
+export default function Editor({ layoutId, library, settings, onSettings, onBack, backLabel = 'Layouts', walk: walkProp, onSection, review = false, onReview, sandbox, spot }: Props) {
   const [layout, setLayout] = useState<Layout | null>(null);
   // Two sections: the editor builds the layout; the field walk locks the bunkers and has the walk tools.
   const [walk, setWalkState] = useState<boolean | null>(walkProp ?? null);
@@ -128,7 +126,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const openNotes = notes.filter((n) => !n.done).length;
   /** Plan on a phone: the Show menu, and the guide opened from ⋯. */
   const [guideOpen, setGuideOpen] = useState(false);
-  const [view3d, setView3d] = useState<null | { x: number; y: number }>(open3d || (spot && spot.view !== 'flat') ? { x: 12, y: 60 } : null);
+  const [view3d, setView3d] = useState<null | { x: number; y: number }>((spot && spot.view !== 'flat') ? { x: 12, y: 60 } : null);
   /** The slide's spot, used once: closing 3D and coming back starts the usual way. */
   const [fromSlide, setFromSlide] = useState(spot && spot.view !== 'flat' ? spot : undefined);
   /** The 3D view's own "take a slide", for Save or send (Slide-A). */

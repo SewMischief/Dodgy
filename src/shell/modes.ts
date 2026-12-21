@@ -12,7 +12,7 @@ export type Screen =
   /** Event setup: events, their layouts, and new events (Fields step 4: Plan and Field walk lists are gone). */
   | { name: 'layouts' }
   /** A field open in the editor. It lives in Fields, except Live's view of the live event's field. */
-  | { name: 'editor'; id: string; walk?: boolean; review?: boolean; live?: boolean; in3d?: boolean }
+  | { name: 'editor'; id: string; walk?: boolean; review?: boolean; live?: boolean }
   | { name: 'library'; from?: 'libhome' }
   | { name: 'libhome' }
   | { name: 'archive' }
