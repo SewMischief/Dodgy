@@ -5,6 +5,7 @@ import { deletePhoto, loadLayout, loadPhoto, newId, readPhotoFile, requestPersis
 import { makeSaver } from '../lib/saveSoon';
 import PhotoLineUp, { exactBackdrop, fittedBackdrop } from './PhotoPanel';
 import { cropNxlMap, isNxlMap, NXL_2026, picUrl, readMap, saveFieldPic, type FieldPic } from '../lib/fieldMaps';
+import { fixOldNxl } from '../lib/nxlFit';
 import { NxlLayouts, SavedFields } from './FieldPics';
 import { displayName, isSolid, NXL_BLUE, NXL_RED, palette, SOLID_GRAY, footprintRadius, typeById } from '../lib/library';
 import { inPicker, pickerSort } from '../lib/kit';
@@ -588,11 +589,13 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     }
   };
   /** Put a picture under the field. NXL maps are cut to the field and land exactly, already set. */
-  const placePhoto = async (read: Promise<{ url: string; w: number; h: number }>) => {
+  const placePhoto = async (read: Promise<{ url: string; w: number; h: number; exact?: boolean }>) => {
     try {
-      let { url, w, h } = await read;
-      const nxl = isNxlMap(w, h);
-      if (nxl) ({ url, w, h } = await cropNxlMap(url, w));
+      const pic = await read;
+      let { url, w, h } = pic;
+      // Built-in maps come already cut with their own measured lines; another NXL map uses the average.
+      const nxl = !!pic.exact || isNxlMap(w, h);
+      if (nxl && !pic.exact) ({ url, w, h } = await cropNxlMap(url, w));
       const id = newId();
       await savePhoto(id, url);
       const l = layoutRef.current;
@@ -618,7 +621,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     const id = newId();
     await savePhoto(id, url);
     const old = l.backdrop;
-    const bd = p.kind === 'nxl' || !p.fit ? exactBackdrop(id, p.w, p.h) : { photo: id, w: p.w, h: p.h, ...p.fit, fade: 0, set: true };
+    const bd = p.kind === 'nxl' || !p.fit ? fixOldNxl(exactBackdrop(id, p.w, p.h)) : { photo: id, w: p.w, h: p.h, ...p.fit, fade: 0, set: true };
     put({ ...l, backdrop: { ...bd, fade: old?.fade ?? START_FADE }, updatedAt: Date.now() });
     if (old) void deletePhoto(old.photo);
     setSelected(null);
