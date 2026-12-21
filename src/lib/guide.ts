@@ -112,7 +112,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
   sandbox: {
     section: 'sandbox',
     title: 'Fields › A field',
-    about: 'Make a field, walk it, and plan on it. Everything saves by itself.',
+    about: 'Make a field, walk it, and plan on it. Everything saves on this device by itself; Save or send › Save to Files keeps a copy for good.',
     spots: [
       ...COMMON,
       { find: '.dm-btn', name: 'Dodgy menu', text: 'Drops down from the logo (hold and drag the logo to move it): your other fields (Switch), New field, Save or send, the views, and field settings. In Plan it also has the layers and their + buttons.' },

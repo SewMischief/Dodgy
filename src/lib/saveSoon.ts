@@ -1,0 +1,31 @@
+// Saves a little after the last change (so a drag doesn't write on every step), and right away when the field is
+// left or the app goes to the background. Before Dec 21 a change made just before leaving the field was dropped:
+// leaving cancelled the waiting save instead of doing it.
+
+export interface Saver<T> {
+  /** Save this value soon (replaces any value still waiting). */
+  later: (v: T) => void;
+  /** Save the waiting value now, if there is one. */
+  now: () => void;
+}
+
+export function makeSaver<T>(save: (v: T) => void, wait = 300): Saver<T> {
+  let waiting: { v: T } | null = null;
+  let h: ReturnType<typeof setTimeout> | undefined;
+  const now = () => {
+    if (h !== undefined) clearTimeout(h);
+    h = undefined;
+    if (!waiting) return;
+    const { v } = waiting;
+    waiting = null;
+    save(v);
+  };
+  return {
+    later: (v) => {
+      waiting = { v };
+      if (h !== undefined) clearTimeout(h);
+      h = setTimeout(now, wait);
+    },
+    now,
+  };
+}
