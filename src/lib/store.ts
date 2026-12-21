@@ -3,6 +3,7 @@ import { get, set, del } from 'idb-keyval';
 import type { BunkerType, Layout, Settings } from './types';
 import { DEFAULT_SETTINGS } from './types';
 import { mergeLibrary, migrateBunkers } from './library';
+import { fixOldNxl } from './nxlFit';
 
 // Everything is stored on the device (IndexedDB), so the app works with no signal.
 const K_INDEX = 'layouts:index';
@@ -36,7 +37,10 @@ export async function listLayouts(): Promise<LayoutSummary[]> {
 
 export async function loadLayout(id: string): Promise<Layout | undefined> {
   const l = (await get(layoutKey(id))) as Layout | undefined;
-  return l && plainZones(migrateBunkers(l));
+  if (!l) return undefined;
+  // An NXL underlay placed before Dec 21 sat up to 7 inches off the grid: lined up again here (src/lib/nxlFit.ts).
+  const bd = l.backdrop && fixOldNxl(l.backdrop);
+  return plainZones(migrateBunkers(bd === l.backdrop ? l : { ...l, backdrop: bd }));
 }
 
 export async function saveLayout(l: Layout): Promise<void> {
