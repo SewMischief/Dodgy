@@ -16,7 +16,7 @@ import { alignedCrossings, alignedEdges, cornerMarks, magnetSnap, SNAP_FT, normR
 import { edgeFade, linedUp } from '../lib/linedUp';
 import DimSwitch from './DimSwitch';
 import NameControls from './NameControls';
-import WalkColumn, { OPTIONS, SHOW_LAYERS, WALK_ICON, laneItems, nameSideItem, shotItem } from './WalkColumn';
+import WalkColumn, { OPTIONS, SHOW_LAYERS, WALK_ICON, laneItems, nameSideItem, peopleItems, shotItem } from './WalkColumn';
 import ShotPanel from './ShotPanel';
 import { lanePaint, laneLook, shooterHeight } from '../lib/laneLook';
 import { Sheet } from './Sheet';
@@ -40,6 +40,8 @@ import PageTools from './PageTools';
 import { newId } from '../lib/store';
 import HomeButton from './HomeButton';
 import { ModeChip, UndoCircles } from '../sandbox/FieldChips';
+import MarkCard from './MarkCard';
+import { byShown } from '../lib/layerShare';
 import { dragTurn, magnetTurn, normDeg } from '../lib/turnHandle';
 import { DimButton, useFieldMenuSections } from '../sandbox/FieldMenu';
 import { saveFieldView, shrinkView } from '../sandbox/fieldView';
@@ -75,6 +77,12 @@ interface Props {
   onAddMark?: (m: Mark) => void;
   /** Saves a mark whose point was dragged (final = finger lifted). */
   onUpdateMark?: (m: Mark, final: boolean) => void;
+  /** The picked lane, bounce, or breakout (kept through 2D and 3D), and picking one. */
+  pickedMark?: string | null;
+  onPickMark?: (id: string | null) => void;
+  onDeleteMark?: (id: string) => void;
+  /** A field's Undo and Redo, shown in every mode (Build's come with edit). */
+  undo?: FieldEdit['undo'];
   /** Review: view only, with the player. Plan (default): layers editable, no player. */
   review?: boolean;
   /** Sandbox: Make, Walk, and Plan names, and no team notes. */
@@ -162,7 +170,7 @@ const SHOT_FADE_START = 180;
 const FAST_WINDOW = 600;
 const SHOT_FADE_END = 260;
 
-export default function View3D({ layout, onSite, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, review = false, build = false, onReview, onNote, noteCount = 0, sandbox = false, edit, grab, fieldBar, children, top, spot, slideRef }: Props) {
+export default function View3D({ layout, onSite, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, review = false, build = false, undo: fieldUndo, pickedMark = null, onPickMark, onDeleteMark, onReview, onNote, noteCount = 0, sandbox = false, edit, grab, fieldBar, children, top, spot, slideRef }: Props) {
   const editRef = useRef(edit);
   editRef.current = edit;
   const grabRef = useRef(grab);
@@ -181,6 +189,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   marksRef.current = layout.marks ?? [];
   const updateRef = useRef(onUpdateMark);
   updateRef.current = onUpdateMark;
+  const pickMarkRef = useRef({ picked: pickedMark, pick: onPickMark });
+  pickMarkRef.current = { picked: pickedMark, pick: onPickMark };
   const draftRef = useRef<null | { layer: MarkLayer }>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   // On phones the top row wraps to two or three lines (a long layout name on an iPhone SE takes three), so its
@@ -1744,10 +1754,15 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         if (h) {
           const { markId, index } = h.object.userData.handle as { markId: string; index: number };
           const pg = { id: e.pointerId, x: e.clientX, y: e.clientY, markId, index, active: false, timer: 0 };
-          pg.timer = window.setTimeout(() => {
-            pg.active = true;
-            setBusyRef.current('Drag the point · let go to drop it');
-          }, 450);
+          const mk = marksRef.current.find((x) => x.id === markId);
+          // The picked line's points drag right away; others need a hold; a locked one doesn't move (Goldy, Dec 20).
+          if (mk?.locked) pg.timer = 0;
+          else if (pickMarkRef.current.picked === markId) pg.active = true;
+          else
+            pg.timer = window.setTimeout(() => {
+              pg.active = true;
+              setBusyRef.current('Drag the point · let go to drop it');
+            }, 450);
           pointGrab = pg;
           drags.set(e.pointerId, { x: e.clientX, y: e.clientY });
           capture(e.pointerId);
@@ -1958,9 +1973,13 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       if (tp && tp.id === e.pointerId && Math.hypot(e.clientX - tp.x, e.clientY - tp.y) < 10 && play.current.placing) placeTap.current(e.clientX, e.clientY);
       if (pointGrab && pointGrab.id === e.pointerId) {
         clearTimeout(pointGrab.timer);
-        if (pointGrab.active) {
-          if (pointGrab.last) updateRef.current?.(pointGrab.last, true);
+        if (pointGrab.active && pointGrab.last) {
+          updateRef.current?.(pointGrab.last, true);
           setBusyRef.current('');
+        } else if (Math.hypot(e.clientX - pointGrab.x, e.clientY - pointGrab.y) < 10) {
+          // A tap on a line's point picks that line.
+          setBusyRef.current('');
+          pickMarkRef.current.pick?.(pointGrab.markId);
         }
         pointGrab = null;
         drags.delete(e.pointerId);
@@ -2605,15 +2624,17 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   useEffect(() => {
     const w = worldRef.current;
     if (!w) return;
-    const marks = build ? [] : [...(layout.marks ?? [])];
+    const marks = build ? [] : (layout.marks ?? []).filter((m) => byShown(m, settings.hideBy));
     if (draft && draft.points.length >= 4) marks.push({ id: 'draft', layer: draft.layer, points: draft.points });
     const show = draft ? { ...shown, [draft.layer]: true } : shown;
-    w.setOverlays(layout.zones, marks, show, !build && shows(settings, 'zones'), laneLook(settings, layout.site, !SOLO), settings.nameSide);
+    w.setOverlays(layout.zones, marks, show, !build && shows(settings, 'zones'), laneLook(settings, layout.site, !SOLO), settings.nameSide, pickedMark);
     w.setNames(!build && shows(settings, 'names'), settings.nameSide);
     shadowDirtyRef.current = true;
     draftRef.current = draft ? { layer: draft.layer } : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layout.zones, layout.marks, shown, draft, settings.show, settings.nameSide, settings.lanes, settings.shot, settings.personHeight, build, layout.site]);
+  }, [layout.zones, layout.marks, shown, draft, settings.show, settings.nameSide, settings.lanes, settings.shot, settings.personHeight, build, layout.site, pickedMark, settings.hideBy]);
+
+  const pickedObj = pickedMark ? (layout.marks ?? []).find((m) => m.id === pickedMark && shown[m.layer] && byShown(m, settings.hideBy)) : undefined;
 
   const toggleLayer = (id: MarkLayer) => {
     const next = { ...shown, [id]: !shown[id] };
@@ -2631,6 +2652,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   /** Starts a mark where you stand. */
   const startMark = (layer: MarkLayer) => {
     const h = here();
+    onPickMark?.(null);
     setDraft({ layer, points: [h.x, h.y] });
     if (!shown[layer]) toggleLayer(layer);
   };
@@ -2638,9 +2660,10 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   const finishMark = (points: number[], layer: MarkLayer, heights?: number[]) => {
     setDraft(null);
     if (points.length < 4) return;
-    onAddMark?.({ id: newId(), layer, points, ...(heights && heights.length === points.length / 2 ? { heights } : {}) });
-    setBusy(layerInfo(layer).one + ' saved');
-    setTimeout(() => setBusy(''), 1600);
+    const id = newId();
+    onAddMark?.({ id, layer, points, ...(heights && heights.length === points.length / 2 ? { heights } : {}) });
+    // It stays picked to adjust, until Set or + New (Goldy, Dec 20).
+    onPickMark?.(id);
   };
 
   /** Adds the next point: where you aim for lanes and bounce shots, where you stand for breakouts. */
@@ -2934,7 +2957,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
             onMore={inMenu ? undefined : edit ? () => setMoreOpen(true) : fieldBar.onMore}
           >
           </ModeChip>
-          {edit && <UndoCircles undo={edit.undo} />}
+          {(edit?.undo ?? fieldUndo) && <UndoCircles undo={(edit?.undo ?? fieldUndo)!} />}
           {edit && (
             <div className="fm-plan">
               <DimButton is3d={!birdsEye} onSwitch={toggleBirdsEye} label={birdsEye ? 'Walk view (3D)' : 'Overhead View (2D)'} />
@@ -3106,6 +3129,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
               ? []
               : [
                   ...LAYERS.map((l) => ({ key: l.id, label: SHORT[l.id], icon: WALK_ICON.dot(l.color), color: l.color, on: !!shown[l.id], onClick: () => toggleLayer(l.id) })),
+                  ...peopleItems(layout.marks ?? [], settings, onSettings),
                   ...([
                     ['zones', 'Zones', WALK_ICON.zone],
                     ['names', 'Labels', WALK_ICON.names],
@@ -3175,6 +3199,20 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           </div>
         )}
       {draft && draft.layer !== 'breakout' && <div className="crosshair" />}
+      {!draft && !build && pickedObj && (
+        <MarkCard
+          m={pickedObj}
+          onLock={(locked) => {
+            onUpdateMark?.({ ...pickedObj, locked: locked || undefined }, true);
+            if (locked) onPickMark?.(null);
+          }}
+          onNew={() => startMark(pickedObj.layer)}
+          onDelete={() => {
+            onPickMark?.(null);
+            onDeleteMark?.(pickedObj.id);
+          }}
+        />
+      )}
       {busy && <div className="v3-toast">{busy}</div>}
       {!edit && <div className={'v3-hint' + (playing && drill === 'placing' ? ' keep' : '')}>{playing ? (drill === 'placing' ? 'Tap the field to place a target · drag a target to move it' : 'Push the stick to run · drag to aim · hold Shoot to fire, and drag it to aim while firing') : person.shown ? 'Drag the player to move them · hold on them to change pose' : (!build && (shown.bounce || shown.lane || shown.breakout) ? 'Hold a point on a lane or bounce, then drag to move it · ' : '') + 'Drag to look around · tap the map to jump'}</div>}
     </div>

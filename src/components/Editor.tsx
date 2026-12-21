@@ -10,7 +10,8 @@ import { inPicker, pickerSort } from '../lib/kit';
 import { unmirror } from '../lib/turnHandle';
 import { endsOnCancel, type TrayDrag } from '../lib/trayDrag';
 import { freeSpot, makeBunker, removeBunker, SNAP_FT, updateBunker } from '../lib/edit';
-import { dataUrlToFile, layoutFile, layoutToCode, safeFileName, shareFiles, shareLayoutFile } from '../lib/share';
+import { dataUrlToFile, layersFile, layersFromText, layoutFile, layoutToCode, safeFileName, shareFiles, shareLayoutFile } from '../lib/share';
+import { creditMarks, mergeMarks } from '../lib/layerShare';
 import { LAYERS, formatDates, layerInfo, layerShown, marksOf, pathToMark, shows } from '../lib/marks';
 import { framePicture } from '../lib/picture';
 import FieldCanvas, { type FieldApi, type Selection } from './FieldCanvas';
@@ -21,7 +22,7 @@ import { sunOf } from './SunDial';
 import WeatherPanel from './WeatherPanel';
 import DimSwitch from './DimSwitch';
 import { GuideLauncher } from './Guide';
-import WalkColumn, { OPTIONS, SHOW_LAYERS, WALK_ICON, laneItems, nameFlipItem, nameSideItem, shotItem, type WalkSection } from './WalkColumn';
+import WalkColumn, { OPTIONS, SHOW_LAYERS, WALK_ICON, laneItems, nameFlipItem, peopleItems, nameSideItem, shotItem, type WalkSection } from './WalkColumn';
 import ShotPanel from './ShotPanel';
 import NameControls, { NameSideChips } from './NameControls';
 import type { Named } from '../lib/nameLabels';
@@ -47,7 +48,7 @@ const View3D = lazy(() => import('./View3D'));
 import PageTools from './PageTools';
 import HomeButton from './HomeButton';
 import type { FieldEdit, FieldEditApi } from './View3D';
-import { ModeChip, type FieldList } from '../sandbox/FieldChips';
+import { ModeChip, UndoCircles, type FieldList } from '../sandbox/FieldChips';
 import { FieldMenu, FieldMenuContext, makeFieldMenuStore } from '../sandbox/FieldMenu';
 import { liveFields } from '../sandbox/fieldMenuStore';
 import { SOLO } from '../lib/solo';
@@ -55,6 +56,7 @@ import { DM_ICON, dodgySections, useDodgyItems, type PageItem } from './DodgyMen
 import { fieldLocked, lockMessage } from '../lib/fieldLock';
 import type { SandboxMode } from '../sandbox/store';
 import { RedoIcon, UndoIcon } from './UndoIcon';
+import MarkCard from './MarkCard';
 
 type Snapshot = Pick<Layout, 'bunkers' | 'zones' | 'marks'>;
 const snap = (l: Layout): Snapshot => ({ bunkers: l.bunkers, zones: l.zones, marks: l.marks });
@@ -120,7 +122,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [past, setPast] = useState<Snapshot[]>([]);
   const [future, setFuture] = useState<Snapshot[]>([]);
   const [toast, setToast] = useState<string | null>(null);
-  const [prompt, setPrompt] = useState<null | { kind: 'rename' } | { kind: 'zoneName'; points: number[] } | { kind: 'markName'; id: string }>(null);
+  const [prompt, setPrompt] = useState<null | { kind: 'rename' } | { kind: 'zoneName'; points: number[] } | { kind: 'markName'; id: string } | { kind: 'myName' }>(null);
   // Fields' one menu (Menu-D) gathers the open view's options here.
   const [fieldMenu] = useState(makeFieldMenuStore);
   const [menu, setMenu] = useState<null | 'more' | 'share' | 'layers' | 'event' | 'export' | 'note' | 'notes' | 'nxl' | 'saved'>(null);
@@ -377,6 +379,11 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     const heights = heights2D(m, layout, library);
     commit((l) => ({ ...l, marks: [...marksOf(l), heights ? { ...m, heights } : m] }));
     if (layer === 'breakout') setPrompt({ kind: 'markName', id: m.id });
+    // On a field, a new line stays picked to adjust (in 2D or 3D) until Set or + New (Goldy, Dec 20).
+    if (sandbox) {
+      setSelected({ kind: 'mark', id: m.id });
+      setMode('edit');
+    }
   };
 
   const onMarkMove = (id: string, points: number[], final: boolean) => {
@@ -391,6 +398,35 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     });
     if (final) finishLive(fn);
     else live(fn);
+  };
+
+  const lockMark = (id: string, locked: boolean) => {
+    commit((l) => ({ ...l, marks: marksOf(l).map((m) => (m.id === id ? { ...m, locked: locked || undefined } : m)) }));
+    if (locked) setSelected(null);
+  };
+  const deleteMark = (id: string) => {
+    commit((l) => ({ ...l, marks: marksOf(l).filter((m) => m.id !== id) }));
+    setSelected(null);
+  };
+
+  /** Send just the Plan layers; the lines I drew get my name first (Goldy, Dec 20: credit for contributions). */
+  const sendLayers = async (me: string) => {
+    setMenu(null);
+    put({ ...layout, marks: creditMarks(marksOf(layout), me), updatedAt: Date.now() });
+    const r = await shareFiles([layersFile(layout, me)], layout.name + ' layers');
+    if (r !== 'cancelled') flash(r === 'shared' ? 'Layers sent' : 'Layers file saved');
+  };
+  const addLayers = async (f: File) => {
+    setMenu(null);
+    try {
+      const incoming = layersFromText(await f.text());
+      const { added } = mergeMarks(marksOf(layout), incoming);
+      if (!added) return flash('You already have those lines');
+      commit((l) => ({ ...l, marks: mergeMarks(marksOf(l), incoming).marks }));
+      flash(`Added ${added} line${added > 1 ? 's' : ''}`);
+    } catch {
+      flash("That file doesn't have layers in it");
+    }
   };
 
   const startDraw = (id: MarkLayer) => {
@@ -641,6 +677,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     commit((l) => removeBunker(l, id, settings.mirror));
     setSelected(null);
   };
+  const undoState = { can: past.length > 0, canRedo: future.length > 0, undo, redo };
   const fieldEdit: FieldEdit | undefined = fieldMake
     ? {
         snap: settings.snap,
@@ -651,7 +688,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         onRemove: dropBunker,
         onSet: setBunker,
         onMore: () => setMenu('more'),
-        undo: { can: past.length > 0, canRedo: future.length > 0, undo, redo },
+        undo: undoState,
         photo: layout.backdrop ? { bd: layout.backdrop, img: photoImg, adjust: adjustingPhoto, onChange: changeBackdrop } : undefined,
         api: api3d,
       }
@@ -709,6 +746,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                   const on = layerShown(settings, x.id);
                   return { key: x.id, label: SHORT[x.id], icon: WALK_ICON.dot(x.color), color: x.color, on, onClick: () => showLayer(x.id, !on) };
                 }),
+                ...peopleItems(marksOf(layout), settings, onSettings),
                 ...([
                   ['zones', 'Zones', WALK_ICON.zone],
                   ['names', 'Labels', WALK_ICON.names],
@@ -861,14 +899,12 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             planBar={fieldMode === 'plan'}
           />
           {!(view3d || fieldMake) && (
-            <ModeChip mode={fieldMode} onMode={goFieldMode} onPlay={SOLO ? undefined : askPlay}>
-              {!review && (
-                <>
-                  <button className="btn icon" onClick={undo} disabled={past.length === 0} aria-label="Undo"><UndoIcon /></button>
-                  <button className="btn icon" onClick={redo} disabled={future.length === 0} aria-label="Redo"><RedoIcon /></button>
-                </>
-              )}
-            </ModeChip>
+            <>
+              <ModeChip mode={fieldMode} onMode={goFieldMode} onPlay={SOLO ? undefined : askPlay} />
+              {/* Undo is always there on a field, gray when there's nothing to take back (Goldy, Dec 20). */}
+              {!review && <UndoCircles undo={undoState} />}
+              {!review && selMark && mode === 'edit' && <MarkCard m={selMark} onLock={(on) => lockMark(selMark.id, on)} onNew={() => startDraw(selMark.layer)} onDelete={() => deleteMark(selMark.id)} />}
+            </>
           )}
         </>
       ) : (
@@ -937,6 +973,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onSelect={(sel) => {
               // Holding a bunker opens its card (Goldy: hold, not tap, lowers mistakes); ✕ or a tap elsewhere closes it.
               setCardId(null);
+              // A picked line stays picked through taps on the field, until Set or + New (Goldy, Dec 20).
+              if (!sel && sandbox && selMark) return;
               setSelected(review || (sel && sel.kind !== 'mark' && sel.kind !== 'zone' && !(naming && sel.kind === 'bunker')) ? null : sel);
             }}
             onZoneMove={onZoneMove}
@@ -1011,7 +1049,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             </div>
           )}
 
-          {selMark && (
+          {selMark && !sandbox && (
             <div className="inspector">
               <div className="row gap-s wrap">
                 <span className="swatch on" style={{ background: layerInfo(selMark.layer).color }} />
@@ -1106,6 +1144,21 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             const z: Zone = { id: newId(), name: v.trim() || 'Zone', points: prompt.points, color: ZONE_COLORS[layout.zones.length % ZONE_COLORS.length] };
             commit((l) => ({ ...l, zones: [...l.zones, z] }));
             setPrompt(null);
+          }}
+          onClose={() => setPrompt(null)}
+        />
+      )}
+
+      {prompt?.kind === 'myName' && (
+        <TextPrompt
+          title="Your name"
+          placeholder="Shows on the lines you drew"
+          okLabel="Send"
+          onOk={(v) => {
+            setPrompt(null);
+            if (!v.trim()) return;
+            onSettings({ myName: v.trim() });
+            void sendLayers(v.trim());
           }}
           onClose={() => setPrompt(null)}
         />
@@ -1236,6 +1289,15 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               <span className="ss-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z" /><path d="M12 22V12M21 7l-9 5-9-5" /></svg></span>
               <span className="ss-text"><b>Send the layout only</b><small>Bunkers, names, breakouts, lanes, bounces</small></span>
             </button>
+            <button className="ss-item" disabled={!marksOf(layout).length} onClick={() => (settings.myName?.trim() ? void sendLayers(settings.myName) : setPrompt({ kind: 'myName' }))}>
+              <span className="ss-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z" /><path d="M3 13l9 5 9-5" /></svg></span>
+              <span className="ss-text"><b>Send the layers only</b><small>{marksOf(layout).length ? 'Lanes, bounces, and breakouts, with who drew each one' : 'Draw a lane, bounce, or breakout first'}</small></span>
+            </button>
+            <label className="ss-item">
+              <input type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void addLayers(f); }} />
+              <span className="ss-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></span>
+              <span className="ss-text"><b>Add layers from a file</b><small>A coach's or teammate's lines, added on top of yours</small></span>
+            </label>
           </div>
           <details className="ss-more">
             <summary>More ways</summary>
@@ -1337,6 +1399,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             library={library}
             start={view3d ?? { x: 12, y: 60 }}
             edit={fieldEdit}
+            undo={sandbox && !review ? undoState : undefined}
+            pickedMark={selected?.kind === 'mark' ? selected.id : null}
+            onPickMark={(id) => setSelected(id ? { kind: 'mark', id } : null)}
+            onDeleteMark={deleteMark}
             grab={sandbox && inWalk ? { onChange: onBunkerChange } : undefined}
             fieldBar={sandbox ? { mode: fieldMode, onMode: goFieldMode, play: SOLO ? undefined : { want: wantPlay, ask: askPlay, done: () => setWantPlay(false) } } : undefined}
             // An event layout's Build keeps its own top bar (Back, Undo, set count, Save & plan); 3D sits under it.

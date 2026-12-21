@@ -1952,7 +1952,7 @@ body:has(.sheet-backdrop) .dm-btn, body:has(.guide-layer) .dm-btn { visibility: 
 .ur-c { width: 56px; height: 56px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 700 26px/1 var(--font); border: 3px solid #1c1917; box-shadow: 0 0 0 3px #fff inset, 0 4px 14px #0003; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .ur-c.undo { background: #b8483f; }
 .ur-c.redo { background: #4f8a5b; }
-.ur-c:disabled { opacity: 0.45; }
+.ur-c:disabled { background: #8f8a84; opacity: 0.75; cursor: default; }
 html.tablet .ur-circles { zoom: 1.4; }
 body:has(.sheet-backdrop) .ur-circles { visibility: hidden; }
 
@@ -1980,3 +1980,17 @@ html .sheet.in-menu { position: static; width: auto; max-width: none; max-height
 .sheet.in-menu .sheet-head { margin-bottom: 8px; }
 @media (prefers-reduced-motion: reduce) { .fm-page { animation: none; } }
 html .theme-pop.in-menu { position: static; width: auto; max-height: none; margin: 0; padding: 0; box-shadow: none; background: none; border: 0; }
+
+/* The picked lane, bounce, or breakout (Goldy, Dec 20): Set locks it, + New starts the next. Same card in 2D and 3D. */
+.mark-card { position: fixed; z-index: 130; left: 50%; transform: translateX(-50%); top: calc(var(--safe-top) + 76px); display: grid; gap: 8px; padding: 10px 12px; width: min(320px, calc(100vw - 150px)); min-width: 220px; background: var(--card, #fbf7ef); color: var(--ink, #1c1917); border: 2px solid #3b82f6; border-radius: 4px; box-shadow: 0 6px 20px #0003; font-family: var(--font); }
+.mark-card-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mark-card-name i { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+.mark-card-name > span { display: grid; min-width: 0; }
+.mark-card-name b { font-size: 16px; line-height: 1.2; }
+.mark-card-name small { opacity: 0.7; font-size: 12px; }
+.mark-card-btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.mark-card-btns .btn { min-height: 40px; padding: 0 6px; font-size: 14px; }
+html .mark-card .btn.mark-set { background: #2e7d4f; color: #fff; border-color: #1f5a38; }
+html .mark-card .btn.mark-del { color: #b8483f; }
+html.tablet .mark-card { zoom: 1.3; }
+body:has(.sheet-backdrop) .mark-card, body:has(.fm-sheet) .mark-card { visibility: hidden; }

@@ -810,7 +810,7 @@ export interface FieldScene {
   setSun: (spot: SunSpot, refreshLight?: boolean) => void;
   setAir: (all: number) => void;
   /** Redraws the zones and the shown field walk layers on the field. */
-  setOverlays: (zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, showZones?: boolean, lane?: LaneLook, nameSide?: NameSide) => void;
+  setOverlays: (zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, showZones?: boolean, lane?: LaneLook, nameSide?: NameSide, picked?: string | null) => void;
   /** Grab handles on the shown marks' points. */
   handles: () => THREE.Object3D[];
   /** Shows or hides the names printed on the bunkers. */
@@ -859,7 +859,7 @@ function textPlane(text: string, color: string, heightFt: number): THREE.Mesh {
   return m;
 }
 
-function markObject(m: Mark, lane: LaneLook): THREE.Group {
+function markObject(m: Mark, lane: LaneLook, picked = false): THREE.Group {
   const g = new THREE.Group();
   const color = new THREE.Color(layerInfo(m.layer).color);
   const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false });
@@ -931,6 +931,17 @@ function markObject(m: Mark, lane: LaneLook): THREE.Group {
     ring.rotation.x = -Math.PI / 2;
     ring.position.set(pts[1].x, 0.08, pts[1].z);
     g.add(ring);
+  }
+  // Picked (Goldy, Dec 20: keep a new line highlighted until Set): a blue glow along it and white dots on its points.
+  if (picked) {
+    const glow = new THREE.MeshBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.25, depthWrite: false });
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), Math.max(16, pts.length * 12), radius * 2 + 0.35, 8, false), glow));
+    const dotMat = new THREE.MeshBasicMaterial({ color: m.locked ? 0xb0b0b0 : 0xffffff });
+    for (const p of pts) {
+      const d = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 10), dotMat);
+      d.position.copy(p);
+      g.add(d);
+    }
   }
   // Grab handles: hold a point and drag it to move it.
   pts.forEach((p, i) => {
@@ -1050,7 +1061,7 @@ function disposeTree(o: THREE.Object3D) {
   });
 }
 
-function buildOverlays(zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, showZones: boolean, lane: LaneLook, nameSide?: NameSide): THREE.Group {
+function buildOverlays(zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, showZones: boolean, lane: LaneLook, nameSide?: NameSide, picked?: string | null): THREE.Group {
   const g = new THREE.Group();
   if (lane.heat && shown.lane) {
     const heat = heatObject(marks.filter((m) => m.id !== 'draft'), lane.bounce, lane.paint);
@@ -1084,7 +1095,7 @@ function buildOverlays(zones: Zone[], marks: Mark[], shown: Partial<Record<MarkL
     label.renderOrder = 2;
     g.add(label);
   }
-  for (const m of marks) if (shown[m.layer]) g.add(markObject(m, lane));
+  for (const m of marks) if (shown[m.layer]) g.add(markObject(m, lane, m.id === picked));
   return g;
 }
 
@@ -1536,12 +1547,12 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
   };
 
   let overlays: THREE.Group | null = null;
-  const setOverlays = (zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, showZones = true, lane: LaneLook = { cones: false, heat: false, bounce: 100, wind: null, paint: STD_PAINT, gun: GUN_HEIGHT }, nameSide?: NameSide) => {
+  const setOverlays = (zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, showZones = true, lane: LaneLook = { cones: false, heat: false, bounce: 100, wind: null, paint: STD_PAINT, gun: GUN_HEIGHT }, nameSide?: NameSide, picked?: string | null) => {
     if (overlays) {
       scene.remove(overlays);
       disposeTree(overlays);
     }
-    overlays = buildOverlays(zones, marks, shown, showZones, lane, nameSide);
+    overlays = buildOverlays(zones, marks, shown, showZones, lane, nameSide, picked);
     scene.add(overlays);
   };
   const handles = () => {

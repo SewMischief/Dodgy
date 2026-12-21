@@ -75,6 +75,8 @@ export function cleanMarks(v: unknown): Mark[] {
     const heights = nums(m.heights);
     if (heights && heights.length === points.length / 2) mark.heights = heights;
     if (typeof m.name === 'string') mark.name = m.name.slice(0, 200);
+    if (m.locked === true) mark.locked = true;
+    if (typeof m.by === 'string' && m.by.trim()) mark.by = m.by.trim().slice(0, 60);
     out.push(mark);
   }
   return out;

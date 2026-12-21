@@ -1,7 +1,8 @@
-import type { Layout, LayoutNote } from './types';
+import type { Layout, LayoutNote, Mark } from './types';
 import { cleanBunkers, cleanEvent, cleanMarks, cleanNotes, cleanZones } from './importCheck';
 import { newId } from './store';
 import { checkMade, made } from './version';
+import { creditMarks } from './layerShare';
 
 // Share a layout as a copy-and-paste code or as a .dodgy.json file. Both carry everything:
 // bunkers, zones, field walk layers and the tournament details.
@@ -109,4 +110,22 @@ export function mergeNotes(mine: LayoutNote[], incoming: LayoutNote[]): { notes:
   const have = new Set(mine.map((n) => n.id));
   const fresh = incoming.filter((n) => !have.has(n.id));
   return { notes: [...mine, ...fresh].sort((a, b) => a.at - b.at), added: fresh.length };
+}
+
+// Plan layers on their own (Goldy, Dec 20): a coach sends lanes, bounces, and breakouts; a player adds them onto
+// their own copy of the field, draws more, and sends theirs around. Each line keeps who drew it.
+const LAYERS_KIND = 'dodgy-layers';
+
+export function layersFile(l: Layout, me: string): File {
+  const body = { v: 1, made: made(), kind: LAYERS_KIND, layout: l.name, marks: creditMarks(l.marks ?? [], me) };
+  return new File([JSON.stringify(body, null, 2)], safeFileName(l.name) + '-layers.dodgy.json', { type: 'application/json' });
+}
+
+/** Reads a layers file, or the layers inside a shared layout file. */
+export function layersFromText(text: string): Mark[] {
+  const data = JSON.parse(text);
+  checkMade(data);
+  const marks = cleanMarks(data?.marks);
+  if (!marks.length) throw new Error('No layers in that file.');
+  return marks;
 }
