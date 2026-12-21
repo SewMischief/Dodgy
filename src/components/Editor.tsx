@@ -1,7 +1,8 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Backdrop, BunkerType, EventInfo, Layout, MarkLayer, PlacedBunker, Settings, Zone } from '../lib/types';
 import { FIELD_LENGTH } from '../lib/types';
-import { deletePhoto, loadLayout, loadPhoto, newId, readPhotoFile, saveLayout, savePhoto } from '../lib/store';
+import { deletePhoto, loadLayout, loadPhoto, newId, readPhotoFile, requestPersistence, saveLayout, savePhoto } from '../lib/store';
+import { makeSaver } from '../lib/saveSoon';
 import PhotoLineUp, { exactBackdrop, fittedBackdrop } from './PhotoPanel';
 import { cropNxlMap, isNxlMap, NXL_2026, picUrl, readMap, saveFieldPic, type FieldPic } from '../lib/fieldMaps';
 import { NxlLayouts, SavedFields } from './FieldPics';
@@ -156,7 +157,11 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     };
   }, [library, palette.body, palette.cap]);
 
+  // Saves the field a moment after each change (see the auto-save below).
+  const saver = useMemo(() => makeSaver<Layout>((l) => void saveLayout(l)), []);
   useEffect(() => {
+    // Switching fields saves the one being left first.
+    saver.now();
     void loadLayout(layoutId).then((l) => {
       setLayout(l ?? null);
       if (!l) return;
@@ -190,12 +195,26 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     };
   }, [photoId]);
 
-  // Auto-save quietly on every change, so nothing is lost if Safari closes.
+  // Auto-save quietly on every change, so nothing is lost if Safari closes. Leaving the field, or the app going
+  // to the background, saves the last change right away (src/lib/saveSoon.ts).
   useEffect(() => {
-    if (!layout) return;
-    const h = window.setTimeout(() => void saveLayout(layout), 300);
-    return () => window.clearTimeout(h);
-  }, [layout]);
+    if (layout) saver.later(layout);
+  }, [layout, saver]);
+  useEffect(() => {
+    const hidden = () => document.visibilityState === 'hidden' && saver.now();
+    document.addEventListener('visibilitychange', hidden);
+    window.addEventListener('pagehide', saver.now);
+    return () => {
+      document.removeEventListener('visibilitychange', hidden);
+      window.removeEventListener('pagehide', saver.now);
+      saver.now();
+    };
+  }, [saver]);
+  // Once a field has bunkers, ask the device to keep this app's saved data even when space runs low.
+  const hasBunkers = !!layout && layout.bunkers.length > 0;
+  useEffect(() => {
+    if (hasBunkers) void requestPersistence();
+  }, [hasBunkers]);
 
   const flash = (text: string) => {
     setToast(text);
@@ -1202,6 +1221,17 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           <div className="ss-list">
             <button
               className="ss-item primary"
+              onClick={async () => {
+                setMenu(null);
+                const r = await shareLayoutFile(layout);
+                if (r !== 'cancelled') flash(r === 'shared' ? 'Saved or sent' : 'File saved');
+              }}
+            >
+              <span className="ss-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="M12 10v6M9 13l3 3 3-3" /></svg></span>
+              <span className="ss-text"><b>Save to Files</b><small>A copy that stays on this device for good, or send it. Open it again with New field › Import.</small></span>
+            </button>
+            <button
+              className="ss-item"
               onClick={() => {
                 setMenu(null);
                 void (view3d && slide3d.current ? slide3d.current() : takeSlide());
@@ -1223,17 +1253,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               <span className="ss-text"><b>Send a pack</b><small>{slideCount ? 'Your slides plus the layout, for teammates' : 'Take a slide first'}</small></span>
               {slideCount > 0 && <span className="ss-count">{slideCount}</span>}
             </button>
-            <button
-              className="ss-item"
-              onClick={async () => {
-                setMenu(null);
-                const r = await shareLayoutFile(layout);
-                if (r !== 'cancelled') flash(r === 'shared' ? 'Shared' : 'File saved');
-              }}
-            >
-              <span className="ss-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z" /><path d="M12 22V12M21 7l-9 5-9-5" /></svg></span>
-              <span className="ss-text"><b>Send the layout only</b><small>Bunkers, names, breakouts, lanes, bounces</small></span>
-            </button>
+
           </div>
           <details className="ss-more">
             <summary>More ways</summary>
