@@ -94,8 +94,8 @@ function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, 
   };
   return (
     <div className="fm-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <HomeBubble onClose={onClose} />
-      <ModeBubbles from={inDodgy ? 136 : 72} onClose={onClose} />
+      <HomeBubble onClose={onClose} onHome={onAll} />
+      <ModeBubbles from={136} onClose={onClose} />
       <div className="fm-sheet" role="dialog" aria-label="Field menu">
         <div className="fm-field">
           <span className="fm-thumb"><FieldThumb id={id} /></span>

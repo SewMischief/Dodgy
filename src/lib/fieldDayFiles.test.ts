@@ -11,3 +11,8 @@ test('Field Day ships the 2026 NXL field pictures, and keeps the World Cup one o
   assert.match(cfg, /const FIELD_FILES = \[[^\]]*\.\.\.NXL_MAPS\]/);
   assert.match(cfg, /'maps\/nxl-2026\/world-cup-grid\.jpg'/);
 });
+
+test('Field Day menu has a Home bubble that goes to the fields shelf', () => {
+  const src = readFileSync(new URL('../sandbox/FieldMenu.tsx', import.meta.url), 'utf8');
+  assert.match(src, /<HomeBubble onClose=\{onClose\} onHome=\{onAll\} \/>/);
+});
