@@ -78,7 +78,7 @@ export function ThemePop({ corner = false, rail = false, page = false, onClose }
                 <span className="theme-swatch" style={{ background: `linear-gradient(135deg, ${l.body} 0 50%, ${l.cap} 50% 100%)` }} />
                 <span className="theme-text">
                   <b>
-                    {l.icon} {l.name}
+                    <span className="theme-icon">{l.icon} </span>{l.name}
                   </b>
                   <span>{l.blurb}</span>
                 </span>

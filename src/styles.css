@@ -407,44 +407,30 @@ html[data-look='lodgeday'] .field-wrap { background: #f3ede1; }
 html[data-look='lodgeday'] .layout-list li, html[data-look='lodgeday'] .empty { background: #fbf7ef; border: 1px solid #e2d8c6; box-shadow: none; outline: 1px dashed #3f5a4955; outline-offset: -5px; }
 html[data-look='lodgeday'] .lib-panel { outline: 1px dashed #3f5a4940; outline-offset: -5px; }
 html[data-look='lodgeday'] .brand h1, html[data-look='lodgeday'] h1, html[data-look='lodgeday'] h2 { color: var(--text); font-family: var(--head-font); font-weight: 600; }
-/* ---------- The four outdoor themes (Goldy's keepers, Dec 18): made for bright sun, sweaty hands, and fast taps.
+/* ---------- The outdoor themes (Goldy's keepers, Dec 18): made for bright sun, sweaty hands, and fast taps.
    Big contrast, solid colors, very slightly rounded corners. ---------- */
-html[data-look='sunmax'] {
-  --bg: #ffffff; --panel: #ffffff; --panel-2: #f4f4f4; --line: #111111; --text: #000000; --muted: #333333;
-  --accent: #b88a00; --accent-2: #111111; --danger: #c62828;
-  --sel-blue: #e8b30d; --sel-glow: 0 0 0 3px #e8b30d;
-  --radius: 4px;
-  --btn-bg: #ffffff; --btn-border: #111111; --btn-shadow: none; --btn-press: none;
-  --primary-bg: #e8b30d; --primary-text: #000000; --accent-bg: #111111;
-  --input-bg: #ffffff; --glass: #fffffff2; --page-bg: #ffffff;
-  --dim-on: #e8b30d; --dim-glow: #e8b30d66; --dim-off: #ffffff; --dim-off-edge: #111111; --dim-off-text: #111111;
-  font-variant-numeric: tabular-nums;
-}
-html[data-look='sunmax'] .btn { font-weight: 700; border-width: 2px; }
-html[data-look='sunmax'] .btn.seg.on, html[data-look='sunmax'] .chip.on { background: #e8b30d; border-color: #111; color: #000; }
-html[data-look='sunmax'] .topbar, html[data-look='sunmax'] .tray { background: #fff; border-color: #111; }
-html[data-look='sunmax'] .field-wrap { background: #fff; }
-html[data-look='sunmax'] .layout-list li, html[data-look='sunmax'] .empty { background: #fff; border: 2px solid #111; box-shadow: none; }
-html[data-look='sunmax'] .brand h1 { color: #000; }
-
+/* DBS tribute, with Sun max folded in (Goldy, Dec 22): white panels, black lines, and orange. */
 html[data-look='dbs'] {
-  --bg: #0f1012; --panel: #17181b; --panel-2: #1f2024; --line: #34363b; --text: #f2efe9; --muted: #b3aea6;
-  --accent: #ff7a00; --accent-2: #ff5a10; --danger: #ff2a13;
+  --bg: #ffffff; --panel: #ffffff; --panel-2: #f3f1ee; --line: #0f1012; --text: #0f1012; --muted: #3a3a3a;
+  --accent: #0f1012; --accent-2: #ff5a10; --danger: #c62828;
   --sel-blue: #ff7a00; --sel-glow: 0 0 0 3px #ff7a00;
   --radius: 4px;
-  --btn-bg: #1f2024; --btn-border: #ff7a0066; --btn-shadow: none; --btn-press: none;
-  --primary-bg: linear-gradient(135deg, #ff7a00, #ff2a13); --primary-text: #0f1012; --accent-bg: #ff5a10;
-  --input-bg: #0b0c0d; --glass: #0f1012ee; --page-bg: #0f1012;
-  --dim-on: #ff7a00; --dim-glow: #ff7a0088; --dim-off: #1f2024; --dim-off-edge: #000; --dim-off-text: #b3aea6;
-  color-scheme: dark;
+  --btn-bg: #ffffff; --btn-border: #0f1012; --btn-shadow: none; --btn-press: none;
+  --primary-bg: #ff7a00; --primary-text: #0f1012; --accent-bg: #0f1012; --lday-on: #ff7a00;
+  --input-bg: #ffffff; --glass: #fffffff4; --page-bg: #ffffff;
+  --dim-on: #ff7a00; --dim-glow: #ff7a0088; --dim-off: #ffffff; --dim-off-edge: #0f1012; --dim-off-text: #0f1012;
 }
-html[data-look='dbs'] .btn { font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
-html[data-look='dbs'] .btn.seg.on, html[data-look='dbs'] .chip.on { background: #ff7a00; border-color: #ff7a00; color: #0f1012; }
-html[data-look='dbs'] .topbar { background: #0f1012f0; border-bottom: 2px solid #ff7a00; }
-html[data-look='dbs'] .tray { background: #131417; border-right: 1px solid #34363b; }
-html[data-look='dbs'] .field-wrap { background: #0f1012; }
-html[data-look='dbs'] .layout-list li { background: #17181b; border: 1px solid #34363b; border-left: 3px solid #ff7a00; }
-html[data-look='dbs'] .brand h1, html[data-look='dbs'] h1 { color: #ff7a00; text-transform: uppercase; letter-spacing: 1px; }
+html[data-look='dbs'] .btn { font-weight: 700; border-width: 2px; }
+html[data-look='dbs'] .btn.seg.on, html[data-look='dbs'] .chip.on, html[data-look='dbs'] .fs-chip.on { background: #ff7a00; border-color: #0f1012; color: #0f1012; }
+html[data-look='dbs'] .topbar, html[data-look='dbs'] .tray { background: #fff; border-color: #0f1012; }
+html[data-look='dbs'] .field-wrap { background: #fff; }
+html[data-look='dbs'] .layout-list li, html[data-look='dbs'] .empty { background: #fff; border: 2px solid #0f1012; box-shadow: none; }
+html[data-look='dbs'] .brand h1 { color: #0f1012; }
+html[data-look='dbs'] .fm-sheet { box-shadow: 0 10px 30px #0004, 0 0 0 3px #0f1012; border-top: 6px solid #ff7a00; }
+html[data-look='dbs'] .fm-icons .fm-tile { box-shadow: inset 0 0 0 1.5px #0f1012; background: #fff; }
+html[data-look='dbs'] .fm-top { box-shadow: inset 0 0 0 1.5px #0f1012; }
+html[data-look='dbs'] :is(.fm-li.on, .fm-tile.on, .fm-icons .fm-tile.on, .dm-bubble.on, .theme-choice.on, .font-choice.on) { background: #ff7a00; color: #0f1012; }
+html[data-look='dbs'] .theme-choice:not(.on) { background: #fff; border-color: #0f1012; }
 
 html[data-look='eink'] {
   --bg: #ebe8de; --panel: #f4f2ea; --panel-2: #ebe8de; --line: #111111; --text: #111111; --muted: #3a3a3a;
@@ -1516,8 +1502,6 @@ html.phone .fchip.fchip .btn { padding: 0 10px; }
 .fm-fold b { display: block; font-size: 15px; }
 .fm-fold small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
 .fm-fold svg.up { transform: rotate(180deg); }
-.fm-remove { min-height: 44px; }
-html .fm-remove.danger-text { color: var(--danger); }
 .fm-settings { display: grid; gap: 8px; padding: 10px 2px 0; }
 /* Menus slide in from the edge (Goldy's outdoor keepers, Dec 18). */
 @keyframes fm-drop { from { opacity: 0; transform: translateX(-104%); } }
@@ -1599,13 +1583,10 @@ html .fm-remove.danger-text { color: var(--danger); }
   --lday-green: #3f5a49; --lday-on: #e2e9dc;
 }
 /* The outdoor themes color Home too (their designs B2, C2, G2, and V). */
-html[data-look='sunmax'] .app-shell[data-home] { --lday-bg: #fff; --lday-panel: #fff; --lday-line: #111; --lday-text: #000; --lday-muted: #333; --lday-green: #111; --lday-on: #fff4cc; }
-html[data-look='dbs'] .app-shell[data-home] { --lday-bg: #0f1012; --lday-panel: #1f2024; --lday-line: #34363b; --lday-text: #f2efe9; --lday-muted: #b3aea6; --lday-green: #ff7a00; --lday-on: #ff7a0033; }
+html[data-look='dbs'] .app-shell[data-home] { --lday-bg: #fff; --lday-panel: #fff; --lday-line: #0f1012; --lday-text: #0f1012; --lday-muted: #3a3a3a; --lday-green: #0f1012; --lday-on: #ff7a00; }
 html[data-look='eink'] .app-shell[data-home] { --lday-bg: #ebe8de; --lday-panel: #f4f2ea; --lday-line: #111; --lday-text: #111; --lday-muted: #3a3a3a; --lday-green: #111; --lday-on: #dcd8cc; }
 html[data-look='whiteblack'] .app-shell[data-home] { --lday-bg: #000; --lday-panel: #000; --lday-line: #fff; --lday-text: #fff; --lday-muted: #c8c8c8; --lday-green: #fff; --lday-on: #333; }
-html[data-look='dbs'] .start-mode-plan { background: linear-gradient(135deg, #ff7a00, #ff2a13); color: #0f1012; border-color: #ff7a00; }
-html[data-look='dbs'] .start-mode-plan svg { color: #0f1012; }
-html[data-look='sunmax'] .start-mode-plan { background: #e8b30d; }
+html[data-look='dbs'] .start-mode-plan { background: #ff7a00; color: #0f1012; }
 /* Home (AC's outdoor package, Dec 18): the field edge to edge, then four big buttons. Sideways and iPad: a column. */
 .start { position: relative; height: 100%; overflow: hidden; display: flex; flex-direction: column; background: var(--lday-bg); color: var(--lday-text); font-family: var(--app-font); }
 .start-top { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -1869,7 +1850,6 @@ html.tablet .library-home .lib-nav, html.tablet .rules-side { padding-top: 84px;
 .dm-bubble.on { background: var(--lday-on, color-mix(in srgb, var(--accent) 22%, var(--panel))); }
 .dm-bubble:active { transform: scale(.94); }
 @keyframes dm-pop { from { opacity: 0; transform: translateX(-24px) scale(.6); } }
-html.phone .fm-count { display: none; }
 .plan-tool:disabled { opacity: 0.35; }
 /* Show Layers and Options fold like Other (Goldy, Dec 19); Options are a row of four icon tiles. */
 .fm-sec-fold { justify-content: space-between; }
@@ -1911,7 +1891,6 @@ html.tablet .fm-sheet { max-height: calc((100dvh - var(--safe-top) - 86px * 1.4 
 .fs-dot { flex: none; width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 1px #0003; }
 .fs-color.small { flex: none; min-height: 40px; padding: 0 6px; }
 .fs-note { color: var(--muted); font-size: 12px; padding: 0 2px 4px; }
-.own-colors { display: inline-flex; align-items: center; gap: 4px; }
 .fs .dm-switch, .theme-colors .dm-switch { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 46px; height: 28px; margin: 0; border-radius: 14px; background: color-mix(in srgb, var(--muted) 35%, var(--panel)); cursor: pointer; transition: background .15s; }
 .fs .dm-switch::after, .theme-colors .dm-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #0003; transition: transform .15s; }
 .fs .dm-switch:checked, .theme-colors .dm-switch:checked { background: var(--accent); }
@@ -1961,15 +1940,13 @@ body:has(.guide-layer) .dm-btn { z-index: 399; }
 .bb-b { position: absolute; left: -19px; top: -19px; width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 3px solid #fff; color: #fff; font: 700 18px/1 var(--font); display: grid; place-items: center; box-shadow: 0 2px 6px #0005; pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 .bb-b:active { filter: brightness(1.12); }
 .bb-turn { background: #2f7bff; z-index: 2; cursor: grab; }
-.bb-del { background: #b3261e; transform: translate(calc((var(--r) + 24px) * 0.72), calc((var(--r) + 24px) * -0.72)); }
-.bb-stake { background: #2e7d4f; transform: translateY(calc(var(--r) + 26px)); }
+/* Outside the ring by a whole bubble (38px plus its edge), so the turn bubble can't cover Stake (Goldy, Dec 22). */
+.bb-del { background: #b3261e; transform: translate(calc((var(--r) + 46px) * 0.72), calc((var(--r) + 46px) * -0.72)); }
+.bb-stake { background: #2e7d4f; transform: translateY(calc(var(--r) + 46px)); }
 .bb-stake.up { background: #e0a800; transform: translateY(34px); }
-.bb-done { background: #2e7d4f; transform: translateY(calc(var(--r) + 26px)); }
-.bb-pose { background: #5f6b73; transform: translate(calc((var(--r) + 24px) * -0.72), calc((var(--r) + 24px) * -0.72)); }
+.bb-done { background: #2e7d4f; transform: translateY(calc(var(--r) + 46px)); }
+.bb-pose { background: #5f6b73; transform: translate(calc((var(--r) + 46px) * -0.72), calc((var(--r) + 46px) * -0.72)); }
 .bb-pose .bb-lbl { top: auto; bottom: 100%; margin: 0 0 3px; }
-.bb-paint { background: #fffc; transform: translate(calc((var(--r) + 14px) * -0.72), calc((var(--r) + 14px) * 0.72)); width: auto; min-width: 38px; border-radius: 19px; left: auto; right: 0; padding: 0 4px; }
-.bb-paint .own-colors { display: flex; align-items: center; gap: 2px; }
-.bb-paint .small-btn { display: none; }
 .bb-lbl { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 3px; white-space: nowrap; font: 700 12px/1.2 var(--font); color: #fff; text-shadow: 0 1px 3px #000, 0 0 6px #000; pointer-events: none; }
 
 /* Undo and Redo: round, the Dodgy logo's size and ring, top right (Goldy, Dec 20). Redo only after an undo. */
@@ -2019,3 +1996,64 @@ html .mark-card .btn.mark-set { background: #2e7d4f; color: #fff; border-color: 
 html .mark-card .btn.mark-del { color: #b8483f; }
 html.tablet .mark-card { zoom: 1.3; }
 body:has(.sheet-backdrop) .mark-card, body:has(.fm-sheet) .mark-card { visibility: hidden; }
+
+/* Fields' one menu, the same in Build, Walk, and Plan (Goldy's phone review, Dec 22): thin lines between the parts,
+   a check on what's on, and nothing said twice. Scoped to .fm-one: Dodgy's own menu shares .fm-sheet. */
+:where(button) { font-family: var(--font); }
+.fm-one.fm-sheet { width: min(272px, calc(100vw - 16px)); padding: 4px 12px 6px; }
+.fm-one .fm-field { min-height: 48px; gap: 8px; padding: 0 2px; }
+.fm-one .fm-link { padding-left: 4px; }
+.fm-one .fm-fold { margin: 0; padding: 0 4px; min-height: 44px; background: none; border-radius: 0; border-top: 1px solid var(--line); }
+.fm-one .fm-fold b { font-size: 15px; font-weight: 600; }
+.fm-one .fm-fold svg { width: 20px; height: 20px; color: var(--muted); }
+.fm-one .fm-sec-fold + * { margin-top: 0; }
+.fm-one .fm-list, .fm-one .fm-rows { gap: 2px; padding: 0; margin: 0; }
+.fm-one .fm-sec > :last-child:not(.fm-fold), .fm-one .dm-more { padding-bottom: 10px; }
+.fm-one .fm-li, .fm-one .fm-row .fm-tile { position: relative; width: 100%; min-height: 42px; padding: 0 10px; gap: 10px; border-radius: 4px; font-size: 14.5px; background: none; box-shadow: none; color: var(--text); text-align: left; }
+.fm-one .fm-li.on, .fm-one .fm-row .fm-tile.on { background: var(--lday-on, color-mix(in srgb, var(--accent) 16%, var(--panel))); }
+.fm-one .fm-li.on::after, .fm-one .fm-row .fm-tile.on::after { content: ''; position: absolute; right: 14px; top: 50%; width: 6px; height: 12px; margin-top: -9px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.fm-one .fm-add { width: 42px; border-radius: 4px; }
+.fm-one .fm-top { margin-bottom: 8px; }
+.fm-one .fm-top:not(.on) { background: var(--panel-2); }
+.fm-one .fm-icons { gap: 6px; }
+.fm-one[data-mode='plan'] .fm-icons { grid-template-columns: repeat(3, 1fr); }
+.fm-one .fm-icons .fm-tile { min-height: 58px; font-size: 11px; }
+.fm-one .fm-icons .fm-tile:not(.on) { background: var(--panel-2); box-shadow: none; }
+.fm-one .fm-extra { margin-top: 2px; }
+.fm-one .fm-extra > * { border-top: 0; margin-top: 0; }
+.fm-one input[type='range'], .fm-weather input[type='range'] { accent-color: var(--accent); }
+.fm-one .fm-remove { min-height: 44px; border: 0; border-radius: 4px; background: var(--panel-2); font-weight: 600; font-size: 14.5px; cursor: pointer; }
+.fm-one .fm-switch { margin: 0 0 8px; padding: 0; background: none; }
+.fm-one .fm-switch .btn { min-height: 44px; font-weight: 600; font-size: 14.5px; }
+.fm-one .fm-settings { gap: 3px; padding: 0 0 10px; min-width: 0; }
+.fm-one .fs-row { min-height: 34px; font-size: 14px; }
+.fm-one .fs-color, .fm-one .fs-chip { min-height: 38px; }
+.fm-one .fs-note, .fm-one .theme-icon, .fm-one .theme-text > span, .fm-one .theme-note { display: none; }
+.fm-one .theme-choice { align-items: center; min-height: 52px; }
+.fm-one .shot-paints .pc-s { font-size: 11.5px; gap: 3px; padding: 0 2px; min-width: 0; }
+.fm-one .shot-paints .shot-dot { width: 7px; height: 7px; }
+
+/* Weather in Fields: a small card at the bottom, so the field shows while the sun moves (Goldy, Dec 22). */
+.fm-weather { position: fixed; z-index: 119; left: calc(env(safe-area-inset-left) + 8px); right: calc(env(safe-area-inset-right) + 8px); bottom: calc(env(safe-area-inset-bottom) + 8px); max-width: 460px; max-height: max(46dvh, 244px); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; margin: 0 auto; padding: 8px 12px 10px; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 4px 8px; background: var(--panel); color: var(--text); border-radius: 6px; box-shadow: 0 10px 30px #2e261d38, 0 0 0 1px var(--line); font-family: var(--font); }
+@media (orientation: landscape) and (max-height: 500px) { .fm-weather { max-width: 380px; margin-left: 0; } } /* Sideways, the field sits on the right. */
+html.tablet .fm-weather { zoom: 1.3; max-height: calc(46dvh / 1.3); }
+.fm-weather-h { font-size: 16px; padding-left: 2px; }
+.fm-weather-done { order: 2; min-height: 36px; padding: 0 14px; border: 0; border-radius: 4px; background: var(--accent); color: var(--panel); font-weight: 700; font-size: 14px; cursor: pointer; }
+.fm-weather .wx-panel:not(.wx-time), .fm-weather .wx-panel:not(.wx-time) > .wx-line { display: contents; }
+.fm-weather .wx-panel:not(.wx-time) > .wx-line > .toggle { order: 1; min-height: 36px; padding: 0 10px; font-size: 13px; }
+.fm-weather .sun-box, .fm-weather .wx-seg, .fm-weather .wx-time { grid-column: 1 / -1; order: 3; }
+.fm-weather .wx-time { width: auto; min-width: 0; margin: 0; border: 0; order: 5; }
+.fm-weather .wx-seg { order: 4; display: grid; grid-template-columns: 1fr 1fr; }
+.fm-weather .sun-box { grid-template-columns: auto 1fr; column-gap: 14px; row-gap: 0; align-items: center; }
+.fm-weather .sun-dial { grid-row: 1 / 4; zoom: .66; }
+.fm-weather .sun-row { display: grid; gap: 0; font-size: 14px; }
+.fm-weather .sun-row input { width: 100%; }
+.fm-weather .sun-box .wx-small { justify-self: start; min-height: 32px; }
+
+/* The picked bunker's own colors, under Grid, 45°, and Mirror (Goldy's pick Q, Dec 22). */
+.own-colors { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 3px 8px 5px 10px; border-top: 1px solid var(--line); background: var(--glass, var(--panel)); color: var(--text); font: 600 13px var(--font); }
+.own-colors .fs-color.small { min-height: 38px; padding: 0 3px; background: none; }
+.own-colors .fs-dot { width: 26px; height: 26px; box-shadow: inset 0 0 0 1.5px #0006; }
+.own-colors .small-btn { min-height: 34px; padding: 0 7px; font-size: 11.5px; }
+.fc-bunkers .tray-checks:has(+ .own-colors) { bottom: 47px; }
+html.phone .fc-bunkers .fc-body { max-width: 184px; }
