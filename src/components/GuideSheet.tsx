@@ -315,7 +315,8 @@ function Tour({ spots, at, onAt, onList, onClose, onNote }: { spots: { spot: Gui
         <p>{cur.spot.text}</p>
         <div className="guide-row">
           <button className="btn ghost-text" onClick={onList}>☰ List</button>
-          <button className="btn ghost-text" onClick={() => onNote(cur.spot.name)}>📝 Note</button>
+          {/* Field Day has no notes tab, so Note opened a blank page there (run-through B, Dec 22). */}
+          {!SOLO && <button className="btn ghost-text" onClick={() => onNote(cur.spot.name)}>📝 Note</button>}
           <span className="spacer" />
           <button className="btn" disabled={at === 0} onClick={() => onAt(at - 1)}>‹</button>
           {last ? (

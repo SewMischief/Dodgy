@@ -30,3 +30,16 @@ test('the picked bunker’s ring never blocks a drag on the field; only its bubb
 test('Weather and Opps panels fit inside the menu on a phone (they were 330px wide and scrolled sideways, Dec 20)', () => {
   assert.match(css, /\.fm-extra \.wx-panel, \.fm-extra \.opp-panel \{ width: auto; min-width: 0; \}/);
 });
+
+test('the logo stays findable under the guide, so the tour can point at it (Dec 22)', () => {
+  assert.match(css, /body:has\(\.guide-layer\) \.dm-btn \{ z-index: 399; \}/);
+  assert.doesNotMatch(css, /body:has\(\.guide-layer\) \.dm-btn \{ visibility/);
+  // And the guide is drawn at the top of the page, or a guide opened from the menu would sit under the logo.
+  const guide = readFileSync(new URL('../components/Guide.tsx', import.meta.url), 'utf8');
+  assert.match(guide.slice(guide.indexOf('export function GuideLauncher')), /return createPortal\(/);
+});
+
+test('flat Plan’s five tools sit in a row upright and two columns sideways, off the far bunkers (Dec 22)', () => {
+  assert.match(css, /@media \(orientation: portrait\) \{[^\n]*\.fm-plan\.flat \.fm-plan-tools \{ display: flex; flex-direction: row-reverse;/);
+  assert.match(css, /@media \(orientation: landscape\) and \(max-height: 500px\) \{[^\n]*\.fm-plan\.flat \.fm-plan-tools \{ display: flex; flex-flow: row-reverse wrap-reverse;/);
+});

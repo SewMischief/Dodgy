@@ -70,7 +70,7 @@ export function FieldMenu(p: FieldMenuProps) {
       {/* The Dodgy logo button, in Field Day too (Goldy, Dec 18: "Put the dodgy logo menu back. On fieldday"). */}
       <DodgyButton onClick={() => setOpen(!open)} open={open} label={'Menu for ' + p.name} />
       {!open && (p.planBar || p.view) && (
-        <div className="fm-plan" role="group" aria-label="Plan tools">
+        <div className={'fm-plan' + (p.planBar && !p.view?.is3d ? ' flat' : '')} role="group" aria-label="Plan tools">
           {p.view && <DimButton is3d={p.view.is3d} onSwitch={p.view.onSwitch} />}
           {p.planBar && <PlanBar />}
         </div>
@@ -245,22 +245,31 @@ const none = (): WalkSection[] => [];
 
 /**
  * Plan's tools on the field itself (Field Day review FD-R3, Dec 19): Plan looked just like Walk, because + Lane,
- * + Bounce, and + Breakout lived only in the ☰ menu. While drawing, the view's own Done bar takes over.
+ * + Bounce, and + Breakout lived only in the ☰ menu. While drawing or naming on the flat field, Done takes their place
+ * (Field Day run-through A, Dec 22: the tools vanished and the only Done was folded inside the menu).
  */
 function PlanBar() {
   const store = useContext(FieldMenuContext);
   const sections = useSyncExternalStore(store?.subscribe ?? noSub, store?.get ?? none);
   const { drawAt } = mergeAdds(sections);
+  const done = drawAt < 0 && sections.flatMap((s) => s.items).find((it) => it.key === 'done');
+  if (done)
+    return (
+      <button className="fm-plan-done" onClick={done.onClick}>
+        {done.icon}
+        <span>{done.label}</span>
+      </button>
+    );
   if (drawAt < 0) return null;
   return (
-    <>
+    <div className="fm-plan-tools">
       {sections[drawAt].items.map((it) => (
         <button key={it.key} className="fm-plan-add" onClick={it.onClick} disabled={it.disabled}>
           {it.icon}
           <span>{it.label.replace(/^\+\s*/, '')}</span>
         </button>
       ))}
-    </>
+    </div>
   );
 }
 

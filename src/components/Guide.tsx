@@ -1,4 +1,5 @@
 import { lazy, Suspense, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import type { GuidePage } from '../lib/guide';
 import { loadNotes } from './guideNotes';
 import { applyLabels } from '../lib/labels';
@@ -68,14 +69,18 @@ export function GuideButton({ big = false }: { big?: boolean }) {
   );
 }
 
-/** The guide for the page on screen, opened from a menu instead of the ? button (The Field's chip). */
+/**
+ * The guide for the page on screen, opened from a menu instead of the ? button (The Field's chip). Drawn at the top of
+ * the page: inside the menu's own layer it couldn't cover the logo (Dec 22).
+ */
 export function GuideLauncher({ open, onClose }: { open: boolean; onClose: () => void }) {
   const page = useCurrentPage();
   if (!open) return null;
-  return (
+  return createPortal(
     <Suspense fallback={null}>
       <GuideSheet page={page} onClose={onClose} />
-    </Suspense>
+    </Suspense>,
+    document.body,
   );
 }
 

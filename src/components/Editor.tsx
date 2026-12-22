@@ -1005,6 +1005,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onMarkMove={onMarkMove}
           />}
 
+          {/* An event's own Draw row says this already; Fields and Field Day have no row (run-through A, Dec 22). */}
+          {sandbox && inWalk && !review && naming && <div className="hint">Tap a bunker to name it.</div>}
           {inWalk && cardId && !naming && <BunkerCard layout={layout} library={library} bunkerId={cardId} onClose={() => setCardId(null)} />}
 
           {inWalk && !view3d && <WalkColumn where="2d" className="in-2d" sections={walkSections} />}
