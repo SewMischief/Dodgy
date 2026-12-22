@@ -83,6 +83,23 @@ await page.reload();
 await page.waitForTimeout(1500);
 check(JSON.stringify(await saved()) === JSON.stringify(s), 'the shot is still there after a reload');
 
+// A field of your own: the same simulator, inside Options in the field menu.
+await page.evaluate(() => localStorage.setItem('dodgy:place', JSON.stringify({ name: 'sandbox', open: 'last' })));
+await page.reload();
+const tap = async (t) => (await page.locator('button:visible', { hasText: t }).first().click(), page.waitForTimeout(900));
+await page.getByText('Event fields').click();
+await tap('Try on a copy');
+await page.waitForTimeout(2000);
+await page.mouse.click(40, 45);
+await tap(/^\W*Walk\W*$/);
+await page.waitForTimeout(1000);
+await page.mouse.click(40, 45);
+await tap('Options');
+await tap('Shot Dynamics');
+await tap('+ Shot from here');
+check(await B('Barrel height up').isVisible(), 'the field menu has it in Options');
+await snap('sim-fields');
+
 await browser.close();
 server.close();
 console.log(failures ? `${failures} FAILED` : 'All passed');
