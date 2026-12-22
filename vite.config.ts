@@ -78,7 +78,8 @@ const field = defineConfig({
         // their code is never fetched, so the offline copy leaves it out.
         globIgnores: ['**/firebase-*.js', '**/physics-*.js', '**/avatar-*.js', '**/opponents-*.js'],
         // Lexend (the app font) is stored for offline; the accent-letter file and Public Sans are kept once first used.
-        globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}', 'assets/lexend-latin-wght-*.woff2', 'maps/nxl-2026/world-cup-grid.jpg'],
+        // So is the whole 2026 season of NXL underlays (Goldy, Dec 22), ~600 KB.
+        globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}', 'assets/lexend-latin-wght-*.woff2', 'maps/nxl-2026/*.jpg'],
         runtimeCaching: [FONT_CACHE],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
