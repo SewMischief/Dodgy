@@ -18,7 +18,10 @@ import DimSwitch from './DimSwitch';
 import NameControls from './NameControls';
 import WalkColumn, { OPTIONS, SHOW_LAYERS, WALK_ICON, laneItems, nameSideItem, peopleItems, shotItem } from './WalkColumn';
 import ShotPanel from './ShotPanel';
-import { lanePaint, laneLook, shooterHeight } from '../lib/laneLook';
+import BarrelPanel, { type PlacedBarrel } from './BarrelPanel';
+import { barrelShots, defaultBarrel } from '../physics/barrel';
+import { makeBarrel3d, type Barrel3d, type BarrelHits } from '../lib/barrel3d';
+import { gunFor, lanePaint, laneLook, shooterHeight } from '../lib/laneLook';
 import { Sheet } from './Sheet';
 
 /** Short names for the walk column's tiles. */
@@ -428,6 +431,20 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   };
   const oppKey = JSON.stringify(oppList) + simple + beam + '|' + paint;
   useEffect(repaintSight, [oppKey, layout.bunkers]);
+  // The barrel simulator (Goldy's list, Dec 17), opened from Shot Dynamics: one barrel, shot with its paint.
+  const [barrelSet, setBarrelSet] = useState<PlacedBarrel | null>(null);
+  const [barrelHits, setBarrelHits] = useState<BarrelHits | null>(null);
+  const barrel = barrelSet && { ...barrelSet, paint };
+  const barrelRef = useRef<Barrel3d | null>(null);
+  const barrelKey = JSON.stringify(barrel);
+  useEffect(() => {
+    const w = worldRef.current, b = barrelRef.current;
+    if (!w || !b) return;
+    if (barrel && !playing) setBarrelHits(b.set(barrel, barrelShots(barrel), w.pickables));
+    else b.clear();
+    dirtyRef.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [barrelKey, layout.bunkers, playing]);
   const clockRef = useRef<HTMLDivElement>(null);
   // Opponents (A3): a round against computer players, switched on in the Play card.
   const [opp, setOpp] = useState<OppRound>({ phase: 'off', count: 3, left: 0, note: '' });
@@ -1050,6 +1067,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     world.setShadows(look.shadows || settings.shadows || !!settings.sun, renderer);
     const sight = makeSight3d(world.scene);
     sightRef.current = sight;
+    const barrel3d = makeBarrel3d(world.scene);
+    barrelRef.current = barrel3d;
     repaintSight();
     shadowFn.current = (on) => {
       world.setShadows(on, renderer);
@@ -2614,6 +2633,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       sceneRef.current = null;
       sight.dispose();
       sightRef.current = null;
+      barrel3d.clear();
+      barrelRef.current = null;
       world.dispose();
       renderer.dispose();
       // Hand the graphics memory back right away (Safari only allows a few 3D views at once).
@@ -3147,7 +3168,17 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
                   // Minimap is a layer (Goldy, Dec 19).
                   miniItem,
                 ],
-            extra: shotOpen && !build && !playing ? <ShotPanel settings={settings} onSettings={onSettings} /> : null,
+            extra: shotOpen && !build && !playing ? (
+              <ShotPanel settings={settings} onSettings={onSettings} short={!!barrel}>
+                <BarrelPanel
+                  barrel={barrel}
+                  hits={barrelHits}
+                  onPut={() => setBarrelSet({ ...(barrelSet ?? defaultBarrel(gunFor(shooterHeight(settings)))), ...mySpot() })}
+                  onChange={(p) => setBarrelSet((b) => b && { ...b, ...p })}
+                  onRemove={() => setBarrelSet(null)}
+                />
+              </ShotPanel>
+            ) : null,
             extraName: 'shot',
           },
           {
