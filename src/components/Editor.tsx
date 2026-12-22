@@ -53,6 +53,8 @@ import type { FieldEdit, FieldEditApi } from './View3D';
 import { ModeChip, UndoCircles, type FieldList } from '../sandbox/FieldChips';
 import { FieldMenu, FieldMenuContext, makeFieldMenuStore } from '../sandbox/FieldMenu';
 import { liveFields } from '../sandbox/fieldMenuStore';
+import RemoveConfirm from '../sandbox/RemoveConfirm';
+import { removeWords } from '../sandbox/removeWords';
 import { SOLO } from '../lib/solo';
 import { DM_ICON, dodgySections, useDodgyItems, type PageItem } from './DodgyMenu';
 import { fieldLocked, lockMessage } from '../lib/fieldLock';
@@ -122,7 +124,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [past, setPast] = useState<Snapshot[]>([]);
   const [future, setFuture] = useState<Snapshot[]>([]);
   const [toast, setToast] = useState<string | null>(null);
-  const [prompt, setPrompt] = useState<null | { kind: 'rename' } | { kind: 'zoneName'; points: number[] } | { kind: 'markName'; id: string } | { kind: 'myName' }>(null);
+  const [prompt, setPrompt] = useState<null | { kind: 'rename' } | { kind: 'remove' } | { kind: 'zoneName'; points: number[] } | { kind: 'markName'; id: string } | { kind: 'myName' }>(null);
   // Fields' one menu (Menu-D) gathers the open view's options here.
   const [fieldMenu] = useState(makeFieldMenuStore);
   const [menu, setMenu] = useState<null | 'more' | 'share' | 'layers' | 'event' | 'export' | 'note' | 'notes' | 'nxl' | 'saved'>(null);
@@ -916,6 +918,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             view={fieldMake ? undefined : { is3d: !!view3d, onSwitch: () => setView3d(view3d ? null : { x: 12, y: 60 }) }}
             settings={fieldSettings}
             underlay={fieldMake ? underlayMenu : undefined}
+            onRemove={fieldMake ? { label: removeWords(layout.name, sandbox.example).menu, ask: () => setPrompt({ kind: 'remove' }) } : undefined}
             planBar={fieldMode === 'plan'}
           />
           {!(view3d || fieldMake) && (
@@ -1153,6 +1156,17 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           onOk={(v) => {
             if (v.trim()) setLayout({ ...layout, name: v.trim(), updatedAt: Date.now() });
             setPrompt(null);
+          }}
+          onClose={() => setPrompt(null)}
+        />
+      )}
+      {prompt?.kind === 'remove' && sandbox && (
+        <RemoveConfirm
+          name={layout.name}
+          example={sandbox.example}
+          onOk={() => {
+            saver.stop();
+            sandbox.onRemove();
           }}
           onClose={() => setPrompt(null)}
         />

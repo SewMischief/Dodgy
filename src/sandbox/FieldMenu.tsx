@@ -49,6 +49,8 @@ export interface FieldMenuProps {
   settings: ReactNode;
   /** Build only: the underlay (field photo), folded above the field settings. */
   underlay?: ReactNode;
+  /** Build only: delete this field (an example starts over instead). Asks first. */
+  onRemove?: { label: string; ask: () => void };
   /** Plan is open: its + Lane, + Bounce, and + Breakout also sit on the field, not only in this menu (FD-R3). */
   planBar?: boolean;
 }
@@ -81,7 +83,7 @@ export function FieldMenu(p: FieldMenuProps) {
   );
 }
 
-function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, view, settings, underlay, onClose, onGuide }: FieldMenuProps & { onClose: () => void; onGuide: () => void }) {
+function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, view, settings, underlay, onRemove, onClose, onGuide }: FieldMenuProps & { onClose: () => void; onGuide: () => void }) {
   const store = useContext(FieldMenuContext);
   const sections = useSyncExternalStore(store?.subscribe ?? noSub, store?.get ?? none);
   const [switching, setSwitching] = useState(false);
@@ -165,6 +167,11 @@ function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, 
           <div className="fm-settings">
             {settings}
           </div>
+        )}
+        {onRemove && (
+          <button className="fm-fold fm-remove danger-text" onClick={then(onRemove.ask)}>
+            <b>{onRemove.label}</b>
+          </button>
         )}
         {/* Dodgy's Go to and More; Field Day (no Dodgy menu) gets its own More: Theme, font, Guide, Refresh site. */}
         {inDodgy ? <DodgyShared onClose={onClose} fold={fold} onFold={setFold} /> : <FieldDayShared onClose={onClose} fold={fold} onFold={setFold} />}

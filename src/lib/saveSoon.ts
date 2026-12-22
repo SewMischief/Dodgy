@@ -7,11 +7,14 @@ export interface Saver<T> {
   later: (v: T) => void;
   /** Save the waiting value now, if there is one. */
   now: () => void;
+  /** Drop the waiting value and never save again: the field is being deleted, and a late save would bring it back. */
+  stop: () => void;
 }
 
 export function makeSaver<T>(save: (v: T) => void, wait = 300): Saver<T> {
   let waiting: { v: T } | null = null;
   let h: ReturnType<typeof setTimeout> | undefined;
+  let stopped = false;
   const now = () => {
     if (h !== undefined) clearTimeout(h);
     h = undefined;
@@ -22,10 +25,16 @@ export function makeSaver<T>(save: (v: T) => void, wait = 300): Saver<T> {
   };
   return {
     later: (v) => {
+      if (stopped) return;
       waiting = { v };
       if (h !== undefined) clearTimeout(h);
       h = setTimeout(now, wait);
     },
     now,
+    stop: () => {
+      stopped = true;
+      waiting = null;
+      now();
+    },
   };
 }

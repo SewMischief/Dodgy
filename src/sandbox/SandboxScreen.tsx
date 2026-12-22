@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import HomeButton from '../components/HomeButton';
 import PageTools from '../components/PageTools';
-import { Confirm, Sheet, TextPrompt } from '../components/Sheet';
+import { Sheet, TextPrompt } from '../components/Sheet';
 import { savedWhen } from '../components/LayoutsScreen';
 import { deleteLayout, loadLayout, newId, saveLayout, type LayoutSummary } from '../lib/store';
 import { codeToLayout, shareLayoutFile } from '../lib/share';
@@ -12,6 +13,8 @@ import type { DodgyEvent } from '../events/types';
 import type { BunkerType, Settings } from '../lib/types';
 import FieldThumb from './FieldThumb';
 import { copyToSandbox, lastField, listEventFields, listSandbox, newField, rememberField, type EventField, type SandboxMode } from './store';
+import RemoveConfirm from './RemoveConfirm';
+import { removeWords } from './removeWords';
 import ShoePrints from '../components/ShoePrints';
 import { MODE_ICON } from './FieldChips';
 import { forgetFieldView, loadFieldView } from './fieldView';
@@ -74,6 +77,18 @@ export default function SandboxScreen({
     });
   };
 
+  /** Deletes a field and its 3D picture; an example goes back to how it came. */
+  const remove = async (id: string) => {
+    await deleteLayout(id);
+    await forgetFieldView(id);
+    if (examples?.has(id)) await examples.reset(id);
+  };
+  /** From Build's menu: close the field first (closing the 3D view keeps a picture of it), then delete. */
+  const removeOpen = (id: string) => {
+    flushSync(() => setOpen(null));
+    void remove(id).then(() => (examples?.has(id) ? go(id, 'make') : refresh()));
+  };
+
   // Opened from a slide's QR code (Slide-A): stand on its spot in the field it shows.
   useEffect(() => {
     const spot = textToSpot(location.hash);
@@ -91,7 +106,7 @@ export default function SandboxScreen({
   if (!open)
     return (
       <>
-        <Shelf fields={fields} onOpen={go} onEventField={onEventField} refresh={refresh} examples={examples} />
+        <Shelf fields={fields} onOpen={go} onEventField={onEventField} refresh={refresh} onRemove={remove} examples={examples} />
         {linkNote && (
           <Sheet title="Open a slide" onClose={() => setLinkNote('')}>
             <p>{linkNote}</p>
@@ -124,6 +139,8 @@ export default function SandboxScreen({
               onPick: (id) => id !== open.id && go(id, 'walk'),
               onNew: () => void newField().then((id) => go(id, 'make')),
               onAll: () => setOpen(null),
+              onRemove: () => removeOpen(open.id),
+              example: !!examples?.has(open.id),
             }}
           />
         </Suspense>
@@ -155,7 +172,7 @@ function HeroPicture({ id }: { id: string }) {
 const STATUS: Record<EventField['status'], string> = { setup: 'Setting up', live: 'Live', closed: 'Closed' };
 
 /** The shelf (Home-B): your last field big with Build, Walk, and Plan, the rest in a row, New field, and each event's fields folded. */
-function Shelf({ fields, onOpen, onEventField, refresh, examples }: { fields: LayoutSummary[]; onOpen: (id: string, mode: SandboxMode, spot?: Spot) => void; onEventField: (id: string, mode: EventFieldMode) => void; refresh: () => void; examples?: Examples }) {
+function Shelf({ fields, onOpen, onEventField, refresh, onRemove, examples }: { fields: LayoutSummary[]; onOpen: (id: string, mode: SandboxMode, spot?: Spot) => void; onEventField: (id: string, mode: EventFieldMode) => void; refresh: () => void; onRemove: (id: string) => Promise<void>; examples?: Examples }) {
   const isExample = (id: string) => !!examples?.has(id);
   const [eventFields, setEventFields] = useState<EventField[]>([]);
   useEffect(() => {
@@ -274,7 +291,7 @@ function Shelf({ fields, onOpen, onEventField, refresh, examples }: { fields: La
               <button className="btn" onClick={pick(() => void loadLayout(f.id).then((l) => l && shareLayoutFile(l)))}>📤 Share file</button>
               <button className="btn" onClick={pick(() => void duplicate(f))}>📄 Duplicate</button>
               {!SOLO && <button className="btn" onClick={pick(() => void loadAllEvents().then((events) => setMoving({ f, events })))}>📦 Move to an event</button>}
-              <button className="btn danger-text" onClick={pick(() => setToDelete(f))}>{isExample(f.id) ? '↺ Start over' : '🗑️ Delete'}</button>
+              <button className="btn danger-text" onClick={pick(() => setToDelete(f))}>{isExample(f.id) ? '↺ ' : '🗑️ '}{removeWords(f.name, isExample(f.id)).ok}</button>
             </div>
           </Sheet>
         );
@@ -355,15 +372,11 @@ function Shelf({ fields, onOpen, onEventField, refresh, examples }: { fields: La
       )}
 
       {toDelete && (
-        <Confirm
-          title={isExample(toDelete.id) ? 'Start over?' : 'Delete field?'}
-          message={isExample(toDelete.id) ? `“${toDelete.name}” goes back to how it came. Your changes to it are removed.` : `“${toDelete.name}” will be removed from this iPad.`}
-          okLabel={isExample(toDelete.id) ? 'Start over' : 'Delete'}
-          danger
+        <RemoveConfirm
+          name={toDelete.name}
+          example={isExample(toDelete.id)}
           onOk={async () => {
-            await deleteLayout(toDelete.id);
-            if (isExample(toDelete.id)) await examples?.reset(toDelete.id);
-            void forgetFieldView(toDelete.id);
+            await onRemove(toDelete.id);
             setToDelete(null);
             refresh();
           }}

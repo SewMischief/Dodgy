@@ -1516,6 +1516,8 @@ html.phone .fchip.fchip .btn { padding: 0 10px; }
 .fm-fold b { display: block; font-size: 15px; }
 .fm-fold small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
 .fm-fold svg.up { transform: rotate(180deg); }
+.fm-remove { min-height: 44px; }
+html .fm-remove.danger-text { color: var(--danger); }
 .fm-settings { display: grid; gap: 8px; padding: 10px 2px 0; }
 /* Menus slide in from the edge (Goldy's outdoor keepers, Dec 18). */
 @keyframes fm-drop { from { opacity: 0; transform: translateX(-104%); } }

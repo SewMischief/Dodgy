@@ -29,3 +29,15 @@ test('nothing waiting means leaving saves nothing extra', async () => {
   s.now();
   assert.deepEqual(saved, [1]);
 });
+
+test('a deleted field is never saved again: not the waiting change, not on leaving, not a later one', async () => {
+  const saved: number[] = [];
+  const s = makeSaver<number>((v) => saved.push(v), 10);
+  s.later(1);
+  s.stop();
+  s.now();
+  s.later(2);
+  s.now();
+  await new Promise((r) => setTimeout(r, 30));
+  assert.deepEqual(saved, []);
+});
