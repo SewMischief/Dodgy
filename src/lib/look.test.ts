@@ -14,12 +14,13 @@ test('everyone moves to Lodge day once, with its bunker colors', () => {
   assert.deepEqual([out.viewStyle, out.bodyColor, out.capColor], ['lodgeday', d.body, d.cap]);
 });
 
-test('themes are Lodge day, Lodge, and the four outdoor ones; Standard, Linen, Blaze, and Clear are retired (Goldy, Dec 20)', () => {
-  assert.deepEqual(LOOKS.map((l) => l.id), ['lodgeday', 'lodge', 'sunmax', 'dbs', 'eink', 'whiteblack']);
+test('themes are Lodge day, Lodge, and the three outdoor ones; older ones open as the closest theme (Goldy, Dec 20 and 22)', () => {
+  assert.deepEqual(LOOKS.map((l) => l.id), ['lodgeday', 'lodge', 'dbs', 'eink', 'whiteblack']);
   assert.equal(lookById('standard').id, 'lodgeday');
   assert.equal(lookById('linen').id, 'lodgeday');
   assert.equal(lookById('clear').id, 'lodgeday', 'Clear went too (Goldy, Dec 20)');
   assert.equal(lookById('blaze').id, 'dbs', "Blaze's orange and black opens as DBS tribute");
+  assert.equal(lookById('sunmax').id, 'dbs', 'Sun max joined DBS tribute (Dec 22)');
   assert.equal(lookById('dbs').body, '#ff7a00', 'DBS orange bunkers');
   assert.equal(lookById('whiteblack').body, '#f5f5f5', 'white bunkers');
 });

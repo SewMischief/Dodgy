@@ -25,7 +25,7 @@ test('renamed items', () => {
   assert.doesNotMatch(v3, /label: "Bird's-eye"/);
 });
 
-test('Minimap is a layer in Plan’s 3D menu', () => {
+test('Minimap is handed over with Plan’s 3D layers (Fields moves it to Options: arrangeMenu)', () => {
   const show = v3.slice(v3.indexOf('title: SHOW_LAYERS'), v3.indexOf("title: 'Draw'"));
   assert.match(show, /miniItem/);
 });

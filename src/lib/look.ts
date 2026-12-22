@@ -215,45 +215,25 @@ LOOKS.unshift({
 });
 
 /**
- * The four outdoor themes (Goldy's keepers, Dec 18: B2, C2, G2, and V), made for bright sun, sweaty hands, and fast taps.
+ * The outdoor themes (Goldy's keepers, Dec 18; Sun max joined DBS tribute on Dec 22), made for bright sun, sweaty hands, and fast taps.
  * High contrast first; the 3D field stays a real field.
  */
 LOOKS.push(
-  {
-    ...CLEAR,
-    id: 'sunmax',
-    name: 'Sun max',
-    icon: '🌞',
-    blurb: 'White, black, and gold. The most contrast for bright sun.',
-    body: '#111111',
-    cap: '#e8b30d',
-    family: ['#111111', '#111111', '#111111', '#111111', '#111111', '#111111'],
-    ink: '#000000',
-    field2d: '#ffffff',
-    around2d: '#ffffff',
-    grid2d: '#00000018',
-    line2d: '#111111',
-    label2d: '#111111',
-    bunkerStroke2d: '#000000',
-    exposure: 0.95,
-    walls: 0xffffff,
-    boards: 0xffffff,
-  },
   {
     ...BASE,
     id: 'dbs',
     name: 'DBS tribute',
     icon: '🔥',
-    blurb: 'DoodleBug Sportz orange on black. A tribute to DBS Paintball.',
+    blurb: 'DoodleBug Sportz orange with black on white, for bright sun. A tribute to DBS Paintball.',
     body: '#ff7a00',
     cap: '#0f1012',
     family: ['#ff7a00', '#ff7a00', '#ff7a00', '#ff7a00', '#ff7a00', '#ff7a00'],
     ink: '#0f1012',
     field2d: '#dbe2c3',
-    around2d: '#0f1012',
+    around2d: '#ffffff',
     grid2d: '#0f101222',
-    line2d: '#5a6148',
-    label2d: '#f2efe9',
+    line2d: '#0f1012',
+    label2d: '#0f1012',
     bunkerStroke2d: '#0f1012',
     shadows: true,
     numberFont: '800 {s}px {f}',
@@ -308,7 +288,7 @@ LOOKS.push(
 );
 
 /** The outdoor themes also color Home (their designs, Dec 18); Home stays Lodge by day in the others. */
-export const OUTDOOR: string[] = ['sunmax', 'dbs', 'eink', 'whiteblack'];
+export const OUTDOOR: string[] = ['dbs', 'eink', 'whiteblack'];
 
 export let look: Look = LOOKS[0];
 
@@ -325,8 +305,8 @@ export function toLodgeDay(s: Settings): Settings {
 }
 
 /** The phone's status bar color per theme. */
-const BAR: Record<string, string> = { lodgeday: '#f3ede1', lodge: '#1b1915', sunmax: '#ffffff', dbs: '#0f1012', eink: '#ebe8de', whiteblack: '#000000' };
-const LIGHT: string[] = ['lodgeday', 'sunmax', 'eink'];
+const BAR: Record<string, string> = { lodgeday: '#f3ede1', lodge: '#1b1915', dbs: '#ffffff', eink: '#ebe8de', whiteblack: '#000000' };
+const LIGHT: string[] = ['lodgeday', 'dbs', 'eink'];
 
 /** Old theme names open as their new ones (src/lib/renames.ts). Anything unknown opens as Lodge day. */
 export const lookById = (id: string | undefined) => LOOKS.find((l) => l.id === themeId(id)) ?? LOOKS[0];

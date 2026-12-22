@@ -3016,9 +3016,9 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
                   setPlayerOpen(false);
                 },
               },
-              // Opps stay for now: they're saved with the field, so without this tile saved sight cones couldn't be
-              // turned off (Dodgy's review, Dec 20). Goldy asked to take them out of Walk; raised with Goldy.
-              { key: 'opps', label: 'Opps', icon: WALK_ICON.opp, on: oppsOpen || opps.some((w) => w.on), onClick: () => (setOppsOpen(!oppsOpen), setWxOpen(false), setPlayerOpen(false)) },
+              // On Fields, Walk has Opps only while the field has some (Goldy, Dec 22: Walk stays simple). They're saved
+              // with the field, so without the tile saved sight cones couldn't be turned off (Dodgy's review).
+              ...(sandbox && review && !playing && !oppsOpen && opps.length === 0 ? [] : [{ key: 'opps', label: 'Opps', icon: WALK_ICON.opp, on: oppsOpen || opps.some((w) => w.on), onClick: () => (setOppsOpen(!oppsOpen), setWxOpen(false), setPlayerOpen(false)) }]),
               ...(PLAYER_TILE && review && !playing
                 ? [{ key: 'player', label: 'Player', icon: WALK_ICON.player, on: playerOpen || person.shown, onClick: () => (setPlayerOpen(!playerOpen), setWxOpen(false), setOppsOpen(false)) }]
                 : []),
@@ -3614,7 +3614,7 @@ const HAMMER = (
 /**
  * The picked bunker's bubbles (Goldy, Dec 20, roughs L and M): turn, red ✕ deletes, the green hammer stakes it down.
  * A staked bunker shows only the yellow hammer, to pull up the stakes. Bunkers that lie down or stand up get a gray
- * bubble for that, and one placed on its own gets its colors.
+ * bubble for that. Its colors are in the Bunkers card (OwnColors).
  */
 function BunkerBubbles({ bunker, bunkers, library, edit, proj, sync, dirty, spot }: {
   bunker: PlacedBunker | null;
@@ -3657,11 +3657,6 @@ function BunkerBubbles({ bunker, bunkers, library, edit, proj, sync, dirty, spot
           ⤾<span className="bb-lbl">{orientationLabel(t, other)}</span>
         </button>
       )}
-      {!bunker.twinId && (
-        <span className="bb-b bb-paint">
-          <OwnColors bunker={bunker} edit={edit} />
-        </span>
-      )}
     </RingBubbles>
   );
 }
@@ -3685,37 +3680,6 @@ function OppBubbles({ opp, turn45, onTurn, onRemove, onDone, proj, sync, dirty }
       <button className="bb-b bb-del" onClick={onRemove} aria-label="Take the opp off">✕</button>
       <button className="bb-b bb-done" onClick={onDone} aria-label="Done">✓<span className="bb-lbl">Done</span></button>
     </RingBubbles>
-  );
-}
-
-/**
- * A bunker placed on its own (not mirrored) can have its own colors (Goldy, Dec 20): the field's Solid or Split,
- * picked here. Reset goes back to the field's colors.
- */
-function OwnColors({ bunker, edit }: { bunker: PlacedBunker; edit: FieldEdit }) {
-  if (bunker.twinId) return null;
-  const c = colorsOf(bunker);
-  const solid = isSolid(palette.body, palette.cap);
-  const pick = (label: string, value: string, set: (v: string) => void) => (
-    <label className="fs-color small" aria-label={label}>
-      <span className="fs-dot" style={{ background: value }} />
-      <input type="color" value={value} onChange={(e) => set(e.target.value)} />
-    </label>
-  );
-  return (
-    <span className="own-colors">
-      {solid
-        ? pick('Its color', c.body, (v) => edit.onChange(bunker.id, { body: v, cap: v }, true))
-        : (
-          <>
-            {pick('Its body color', c.body, (v) => edit.onChange(bunker.id, { body: v, cap: c.cap }, true))}
-            {pick('Its tops color', c.cap, (v) => edit.onChange(bunker.id, { body: c.body, cap: v }, true))}
-          </>
-        )}
-      {(bunker.body || bunker.cap) && (
-        <button className="btn small-btn" onClick={() => edit.onChange(bunker.id, { body: undefined, cap: undefined }, true)}>Field colors</button>
-      )}
-    </span>
   );
 }
 
