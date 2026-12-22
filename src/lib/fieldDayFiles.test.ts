@@ -1,15 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 // Goldy (Dec 20): Field Day's underlay showed "World Cup 2026 (example)" but it opened on no device, because the field
 // build ships nothing from public/ but its icons. The NXL field pictures must go with it.
 const cfg = readFileSync(new URL('../../vite.config.ts', import.meta.url), 'utf8');
 
-test('Field Day ships the 2026 NXL field pictures, and keeps the World Cup one offline', () => {
+test('Field Day ships the 2026 NXL field pictures, and keeps every one offline', () => {
   assert.match(cfg, /const NXL_MAPS = readdirSync\(new URL\('\.\/public\/maps\/nxl-2026\/'/);
   assert.match(cfg, /const FIELD_FILES = \[[^\]]*\.\.\.NXL_MAPS\]/);
-  assert.match(cfg, /'maps\/nxl-2026\/world-cup-grid\.jpg'/);
+  assert.match(cfg, /globPatterns: \[[^\]]*'maps\/nxl-2026\/\*\.jpg'\]/);
+  // Every 2026 event the underlay list offers has both its pictures.
+  const ids = [...readFileSync(new URL('./fieldMaps.ts', import.meta.url), 'utf8').matchAll(/\{ id: '([^']+)'/g)].map((m) => m[1]);
+  assert.equal(ids.length, 5);
+  for (const id of ids) for (const style of ['grid', 'clean']) assert.ok(existsSync(new URL(`../../public/maps/nxl-2026/${id}-${style}.jpg`, import.meta.url)), `${id}-${style}`);
 });
 
 test('Field Day menu has a Home bubble that goes to the fields shelf', () => {

@@ -1372,7 +1372,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
 
       {menu === 'nxl' && (
         <Sheet title="NXL layouts" onClose={() => setMenu(null)}>
-          <p className="muted small">Lands exactly on the field, already set. Add new ones in the Library.</p>
+          <p className="muted small">Lands exactly on the field, already set.{SOLO ? '' : ' Add new ones in the Library.'}</p>
           <NxlLayouts onPickBuiltIn={(m, style) => void placePhoto(readMap(m, style))} onPickPic={(p) => void placePic(p)} />
         </Sheet>
       )}
