@@ -115,9 +115,8 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     about: 'Make a field, walk it, and plan on it. Everything saves on this device by itself; Save or send › Save to Files keeps a copy for good.',
     spots: [
       ...COMMON,
-      { find: '.dm-btn', name: 'Dodgy menu', text: 'Drops down from the logo (hold and drag the logo to move it): your other fields (Switch), New field, Save or send, the views, and field settings. In Plan it also has the layers and their + buttons.' },
-      { find: '.dm-btn', name: 'Build · Walk · Plan', text: 'In the Dodgy menu, beside the logo: Build places bunkers, Walk looks around, Plan draws lanes, bounces, and breakouts.' },
-      { find: '.fm-plan', name: 'Plan tools', text: 'Draw a lane, a bounce, or a breakout right here. The Dodgy menu shows or hides each layer.' },
+      { find: '.dm-btn', name: 'Logo menu', text: 'Tap the logo for Build (place bunkers), Walk (look around), and Plan (draw lanes, bounces, and breakouts). Below them: your other fields (Switch), New field, Save or send, and settings. Hold and drag the logo to move it.' },
+      { find: '.fm-plan:has(.fm-plan-tools)', name: 'Plan tools', text: 'Draw a lane, a bounce, or a breakout right here, then tap Done. The logo menu shows or hides each layer.' },
       { find: '.fc-bunkers', name: 'Bunkers', text: 'Tap a bunker to add it in the middle of the view, or drag it onto the field. Grid, 45°, and Mirror are the checks at the bottom.' },
       { find: '.bb-turn', name: 'Turn', text: 'Drag the blue bubble around the bunker to turn it. With 45° checked it clicks onto each 45° mark; unchecked, it turns freely.' },
       { find: '.bb-stake', name: 'Stake it down', text: 'The hammer locks the bunker in place. Picked again, a staked bunker shows only the yellow hammer, to pull up the stakes.' },
@@ -668,7 +667,7 @@ export const FIELD_DAY_SETUP: string[] = [
   'Build: tap or drag bunkers onto the field, then stake each one down.',
   'Walk: look around, and walk the field at player height.',
   'Plan: draw a lane, a bounce, or a breakout.',
-  'Tap the Dodgy logo for your other fields, Save or send, and Slide.',
+  'Tap the logo, top left, for your other fields, Save or send, and Make slide.',
 ];
 
 /** The guide for a page: Field Day's own words where it has them. */

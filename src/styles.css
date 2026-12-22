@@ -1878,6 +1878,15 @@ html.phone .fm-count { display: none; }
 .fm-li > span:last-child { min-width: 0; }
 /* 2D ⇄ 3D, bottom right where the player button was (Goldy, Dec 19); Plan's + buttons stack above it. */
 .fm-plan { flex-direction: column-reverse; align-items: flex-end; }
+/* 3D has three tools, in the same column as 2D/3D. The flat field has five, and on phones and iPads the column covered
+   the far bunkers (run-through C, Dec 22): a row under the field, or two columns beside it on a sideways phone. */
+.fm-plan-tools { display: contents; }
+html.phone .fm-plan.flat .fm-plan-add { flex: 0 1 64px; flex-direction: column; justify-content: center; gap: 2px; width: 64px; min-width: 0; min-height: 52px; padding: 4px 2px; border-radius: 14px; font-size: 11px; }
+@media (orientation: portrait) { html.phone .fm-plan.flat { left: 12px; } html.phone .fm-plan.flat .fm-plan-tools { display: flex; flex-direction: row-reverse; gap: 6px; max-width: 100%; } }
+@media (orientation: landscape) and (max-height: 500px) { html.phone .fm-plan.flat .fm-plan-tools { display: flex; flex-flow: row-reverse wrap-reverse; gap: 8px; width: 136px; } }
+.fm-plan-done { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 20px 0 16px; border: 0; border-radius: 999px; background: #2e7d4f; color: #fff; font: 700 17px var(--font); box-shadow: 0 4px 14px #0003; cursor: pointer; }
+.fm-plan-done svg { width: 24px; height: 24px; }
+.fm-plan-done:active { transform: scale(.97); }
 .fm-dim { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; border: 3px solid #1c1917; background: var(--panel); color: var(--text); font: 800 17px var(--font); box-shadow: 0 4px 14px #0003; cursor: pointer; }
 .fm-dim:active { transform: scale(.94); }
 .v3-player { display: grid; gap: 8px; }
@@ -1935,7 +1944,9 @@ html .sheet-head .btn.ghost { width: 40px; height: 40px; min-height: 40px; font-
 .sheet .menu-row { min-height: 48px; padding: 0 4px; font-weight: 600; }
 .sheet .text-input, .sheet input[type='text'], .sheet input[type='date'], .sheet textarea, .sheet select { border-radius: 6px; }
 /* A sheet or the guide covers the Dodgy button while it's open (it sat on top of their titles on phones). */
-body:has(.sheet-backdrop) .dm-btn, body:has(.guide-layer) .dm-btn { visibility: hidden; }
+body:has(.sheet-backdrop) .dm-btn { visibility: hidden; }
+/* Under the guide it only drops behind: hidden, the guide skipped it as not on screen (run-through B, Dec 22). */
+body:has(.guide-layer) .dm-btn { z-index: 399; }
 /* The guide in the same style. */
 .guide-panel { border-left: 0; box-shadow: -10px 0 30px #2e261d38; }
 .guide-head h2 { font-size: 18px; }

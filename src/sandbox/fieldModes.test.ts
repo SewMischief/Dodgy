@@ -29,3 +29,15 @@ test('the player is a tile in Options, off in Field Day with its code kept', () 
   assert.match(v3, /key: 'player', label: 'Player'/);
   assert.doesNotMatch(v3, /function PlayerMenu/);
 });
+
+test('drawing or naming on the flat field keeps a Done button and a hint on screen (Dec 22: there was no way out)', () => {
+  assert.match(menu, /it\.key === 'done'/);
+  assert.match(menu, /className="fm-plan-done" onClick=\{done\.onClick\}/);
+  const editor = read('../components/Editor.tsx');
+  assert.match(editor, /key: 'done', label: 'Done'/);
+  assert.match(editor, /sandbox && inWalk && !review && naming && <div className="hint">Tap a bunker to name it/);
+});
+
+test('Field Day’s tour has no Note button; it has no notes page to open (Dec 22)', () => {
+  assert.match(read('../components/GuideSheet.tsx'), /\{!SOLO && <button[^\n]*onNote\(/);
+});
