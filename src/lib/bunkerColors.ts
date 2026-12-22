@@ -20,11 +20,11 @@ export function setPalette(body?: string, cap?: string, mirror?: boolean) {
 export const isSolid = (body: string, cap: string) => body.toLowerCase() === cap.toLowerCase();
 
 /**
- * One bunker's colors: its own (placed on its own), else the field's, swapped on a mirrored twin past the 50
+ * One bunker's colors: its own (mirrored or not; Goldy, Dec 22), else the field's, swapped on a mirrored twin past the 50
  * when Mirror colors is on.
  */
 export function colorsOf(b: { x: number; twinId?: string; body?: string; cap?: string }): { body: string; cap: string; swapped: boolean } {
-  if (!b.twinId && (b.body || b.cap)) return { body: b.body ?? palette.body, cap: b.cap ?? palette.cap, swapped: false };
+  if (b.body || b.cap) return { body: b.body ?? palette.body, cap: b.cap ?? palette.cap, swapped: false };
   if (palette.mirror && b.twinId && b.x > FIELD_LENGTH / 2) return { body: palette.cap, cap: palette.body, swapped: true };
   return { body: palette.body, cap: palette.cap, swapped: false };
 }

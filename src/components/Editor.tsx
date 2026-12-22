@@ -49,6 +49,7 @@ import { heights2D } from '../lib/bounce';
 const View3D = lazy(() => import('./View3D'));
 import PageTools from './PageTools';
 import HomeButton from './HomeButton';
+import OwnColors from './OwnColors';
 import type { FieldEdit, FieldEditApi } from './View3D';
 import { ModeChip, UndoCircles, type FieldList } from '../sandbox/FieldChips';
 import { FieldMenu, FieldMenuContext, makeFieldMenuStore } from '../sandbox/FieldMenu';
@@ -725,6 +726,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     }
     onSettings({ mirror: !settings.mirror });
   };
+  const picked = selected?.kind === 'bunker' ? layout.bunkers.find((b) => b.id === selected.id && !b.set) : undefined;
   const trayCard = (
     <FloatCard
       id="bunkers-left"
@@ -755,6 +757,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         <Check on={settings.turn45 !== false} label="45°" onClick={() => onSettings({ turn45: settings.turn45 === false })} />
         <Check on={settings.mirror} label="Mirror" onClick={toggleMirror} />
       </div>
+      {picked && <OwnColors bunker={picked} onChange={(patch) => onBunkerChange(picked.id, patch, true)} />}
     </FloatCard>
   );
 
@@ -894,7 +897,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           )}
       </div>
       {!solid && sw('Mirror colors on the other side', !!settings.mirrorColors, (mirrorColors) => onSettings({ mirrorColors }))}
-      <small className="fs-note">Placed on its own (not mirrored)? Pick the bunker to give it its own colors.</small>
+      <small className="fs-note">Want one bunker in its own colors? Pick it, then use Color in the Bunkers card.</small>
       {sw('A color per bunker type (2D)', settings.colorByType, (colorByType) => onSettings({ colorByType }))}
       {sw('Bunker codes', settings.showCodes, (showCodes) => onSettings({ showCodes }))}
     </div>
@@ -919,7 +922,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             settings={fieldSettings}
             underlay={fieldMake ? underlayMenu : undefined}
             onRemove={fieldMake ? { label: removeWords(layout.name, sandbox.example).menu, ask: () => setPrompt({ kind: 'remove' }) } : undefined}
-            planBar={fieldMode === 'plan'}
+            mode={fieldMode}
+            onFlatAdd={fieldMode === 'plan' && view3d ? { zone: () => { setView3d(null); startZone(); }, label: () => { setView3d(null); startNaming(); } } : undefined}
           />
           {!(view3d || fieldMake) && (
             <>

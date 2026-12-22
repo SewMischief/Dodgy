@@ -1,11 +1,12 @@
-import { createContext, useContext, useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { Children, createContext, useContext, useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import type { LayoutSummary } from '../lib/store';
 import { savedWhen } from '../components/LayoutsScreen';
-import { GuideLauncher } from '../components/Guide';
 import { OPTIONS, type WalkItem, type WalkSection } from '../components/WalkColumn';
 import FieldThumb from './FieldThumb';
 import { DM_ICON, DodgyButton, DodgyNavContext, DodgyShared, FieldDayShared, HomeBubble, type Fold, type FoldProps } from '../components/DodgyMenu';
 import type { FieldMenuStore } from './fieldMenuStore';
+import type { SandboxMode } from './store';
+import { arrangeMenu } from './arrangeMenu';
 import { mergeAdds } from '../lib/walkGrow';
 import { ModeBubbles } from './FieldChips';
 
@@ -13,9 +14,9 @@ export { makeFieldMenuStore } from './fieldMenuStore';
 
 /**
  * The field's one menu (Goldy's pick Menu-D, Dec 17; a drop-down from the Dodgy logo since Dec 19): the round
- * Dodgy button at the top left drops it down, with the field still showing beside it. It holds what used to be three menus: the
- * field chip (your fields, new, rename, guide), the Options card (what shows, what to draw, view tools), and ⋯
- * (save or send, 2D/3D, and the field settings, folded at the bottom).
+ * Dodgy button at the top left drops it down, with the field still showing beside it. The order is the same in Build,
+ * Walk, and Plan (Goldy, Dec 22): the field (Switch has the others, New field, and Rename), Overhead View, Show Layers,
+ * Options, then Underlay and Field settings (Build only), Save or send, and App settings.
  *
  * The 2D field and the 3D walk each still build their own options; on Fields they hand them here instead of
  * showing their own floating card (see WalkColumn).
@@ -45,19 +46,20 @@ export interface FieldMenuProps {
   onSend: () => void;
   /** 2D ⇄ 3D, when this view can switch: a round button at the bottom right. */
   view?: { is3d: boolean; onSwitch: () => void };
-  /** The field settings (snap, colors, codes), folded at the bottom. */
+  /** Build only: the field settings (snap, colors, codes), folded. */
   settings: ReactNode;
   /** Build only: the underlay (field photo), folded above the field settings. */
   underlay?: ReactNode;
-  /** Build only: delete this field (an example starts over instead). Asks first. */
+  /** Build only, under Field settings: delete this field (an example starts over instead). Asks first. */
   onRemove?: { label: string; ask: () => void };
-  /** Plan is open: its + Lane, + Bounce, and + Breakout also sit on the field, not only in this menu (FD-R3). */
-  planBar?: boolean;
+  /** In Plan, + Lane, + Bounce, and + Breakout also sit on the field, not only in this menu (FD-R3). */
+  mode: SandboxMode;
+  /** Plan in 3D: zones and labels go on in 2D, so their + switches there and starts (Goldy, Dec 22). */
+  onFlatAdd?: { zone: () => void; label: () => void };
 }
 
 export function FieldMenu(p: FieldMenuProps) {
   const [open, setOpen] = useState(false);
-  const [guide, setGuide] = useState(false);
   // In Dodgy this menu IS the Dodgy menu on Fields, with Other at the bottom; Field Day gets its own Other.
   const inDodgy = !!useContext(DodgyNavContext);
   useEffect(() => {
@@ -67,44 +69,70 @@ export function FieldMenu(p: FieldMenuProps) {
       delete document.documentElement.dataset.fieldmenu;
     };
   }, [inDodgy]);
+  const store = useContext(FieldMenuContext);
+  const raw = useSyncExternalStore(store?.subscribe ?? noSub, store?.get ?? none);
+  const menu = arrangeMenu(raw, p.mode, p.onFlatAdd && [
+    { key: 'add-zone', label: '+ Zone', icon: null, onClick: p.onFlatAdd.zone },
+    { key: 'add-names', label: '+ Label', icon: null, onClick: p.onFlatAdd.label },
+  ]);
+  const planBar = p.mode === 'plan';
   return (
     <>
       {/* The Dodgy logo button, in Field Day too (Goldy, Dec 18: "Put the dodgy logo menu back. On fieldday"). */}
       <DodgyButton onClick={() => setOpen(!open)} open={open} label={'Menu for ' + p.name} />
-      {!open && (p.planBar || p.view) && (
-        <div className={'fm-plan' + (p.planBar && !p.view?.is3d ? ' flat' : '')} role="group" aria-label="Plan tools">
+      {!open && !menu.weather && (planBar || p.view) && (
+        <div className={'fm-plan' + (planBar && !p.view?.is3d ? ' flat' : '')} role="group" aria-label="Plan tools">
           {p.view && <DimButton is3d={p.view.is3d} onSwitch={p.view.onSwitch} />}
-          {p.planBar && <PlanBar />}
+          {planBar && <PlanBar />}
         </div>
       )}
-      {open && <FieldSheet {...p} onClose={() => setOpen(false)} onGuide={() => { setOpen(false); setGuide(true); }} />}
-      <GuideLauncher open={guide} onClose={() => setGuide(false)} />
+      {open && <FieldSheet {...p} menu={menu} onClose={() => setOpen(false)} />}
+      {!open && menu.weather && <WeatherCard onDone={menu.weather.close}>{menu.weather.panel}</WeatherCard>}
     </>
   );
 }
 
-function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, view, settings, underlay, onRemove, onClose, onGuide }: FieldMenuProps & { onClose: () => void; onGuide: () => void }) {
-  const store = useContext(FieldMenuContext);
-  const sections = useSyncExternalStore(store?.subscribe ?? noSub, store?.get ?? none);
+/**
+ * Weather, open: a small card at the bottom instead of a panel in the menu, so the field stays in view while the sun
+ * moves (Goldy, Dec 22: "the menu covers the whole screen (phones), so i can't adjust the sun effectively").
+ */
+function WeatherCard({ onDone, children }: { onDone: () => void; children: ReactNode }) {
+  return (
+    <div className="fm-weather" role="dialog" aria-label="Weather">
+      <b className="fm-weather-h">Sun</b>
+      <button className="fm-weather-done" onClick={onDone}>Done</button>
+      {children}
+    </div>
+  );
+}
+
+function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, settings, underlay, onRemove, mode, menu, onClose }: FieldMenuProps & { menu: ReturnType<typeof arrangeMenu>; onClose: () => void }) {
+  const { top, sections, weather } = menu;
   const [switching, setSwitching] = useState(false);
   const [fold, setFold] = useState<Fold>(FIRST_FOLD);
-  const me = fields.find((f) => f.id === id);
   const inDodgy = !!useContext(DodgyNavContext);
   const then = (fn: () => void) => () => {
     onClose();
     fn();
   };
+  // Weather opens as its own card, so the menu gets out of its way.
+  const shown = weather ? sections : sections.map((s) => ({ ...s, items: s.items.map((i) => (i.key === 'weather' ? { ...i, onClick: then(i.onClick) } : i)) }));
+  const row = (key: string, title: string, body: ReactNode) => (
+    <>
+      <button className="fm-fold" onClick={() => setFold(fold === key ? null : key)} aria-expanded={fold === key}>
+        <b>{title}</b>
+        <span className={fold === key ? 'up' : ''}>{DM_ICON.down}</span>
+      </button>
+      {fold === key && <div className="fm-settings">{body}</div>}
+    </>
+  );
   return (
     <div className="fm-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <HomeBubble onClose={onClose} onHome={onAll} />
       <ModeBubbles first={1} onClose={onClose} />
-      <div className="fm-sheet" role="dialog" aria-label="Field menu">
+      <div className="fm-sheet fm-one" data-mode={mode} role="dialog" aria-label="Field menu">
         <div className="fm-field">
-          <span className="fm-thumb"><FieldThumb id={id} /></span>
-          <span className="fm-name">
-            <b>{name}</b>
-            <small>{me ? <span className="fm-count">{me.count} bunkers · </span> : null}saved on this device</small>
-          </span>
+          <span className="fm-name"><b>{name}</b></span>
           <button className="fm-link" onClick={() => setSwitching(!switching)} aria-expanded={switching}>
             {switching ? 'Close' : 'Switch'}
             <svg viewBox="0 0 24 24" aria-hidden="true" className={switching ? 'up' : ''}><path d="M9 6l6 6-6 6" /></svg>
@@ -123,56 +151,34 @@ function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, 
               </button>
             ))}
             <div className="fm-row2">
-              <button className="btn" onClick={then(onAll)}>All fields</button>
-              <button className="btn" onClick={then(onRename)}>Rename this field</button>
+              <button className="btn" onClick={then(onNew)}>New field</button>
+              <button className="btn" onClick={then(onRename)}>Rename</button>
+              {/* Field Day's Home bubble is the shelf; Dodgy's goes to its own Home. */}
+              {inDodgy && <button className="btn" onClick={then(onAll)}>All fields</button>}
             </div>
           </div>
         )}
 
-        <div className="fm-acts">
-          <button className="fm-act" onClick={then(onNew)}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-            New field
-          </button>
-          <button className="fm-act" onClick={then(onSend)}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5" /><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg>
-            Save or send
-          </button>
-          <button className="fm-act" onClick={onGuide}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6M12 17h0" /></svg>
-            Guide
-          </button>
-        </div>
-
-        <MenuSections sections={sections} fold={fold} onFold={setFold} onClose={onClose} />
-
-        {underlay && (
-          <button className="fm-fold" onClick={() => setFold(fold === 'underlay' ? null : 'underlay')} aria-expanded={fold === 'underlay'}>
-            <span>
-              <b>Underlay</b>
-              <small>A field photo under the field, to trace bunkers</small>
-            </span>
-            <svg viewBox="0 0 24 24" aria-hidden="true" className={fold === 'underlay' ? 'up' : ''}><path d="M6 9l6 6 6-6" /></svg>
+        {top && (
+          <button className={'fm-li fm-top' + (top.on ? ' on' : '')} onClick={then(top.onClick)} aria-pressed={top.on}>
+            <span className="fm-tile-ic">{top.icon}</span>
+            <span>{top.label}</span>
           </button>
         )}
-        {underlay && fold === 'underlay' && <div className="fm-settings">{underlay}</div>}
-        <button className="fm-fold" onClick={() => setFold(fold === 'settings' ? null : 'settings')} aria-expanded={fold === 'settings'}>
-          <span>
-            <b>Field settings</b>
-            <small>Snap, bunker colors, and bunker codes</small>
-          </span>
-          <svg viewBox="0 0 24 24" aria-hidden="true" className={fold === 'settings' ? 'up' : ''}><path d="M6 9l6 6 6-6" /></svg>
-        </button>
-        {fold === 'settings' && (
-          <div className="fm-settings">
+
+        <MenuSections sections={shown} fold={fold} onFold={setFold} onClose={onClose} />
+
+        {underlay && row('underlay', 'Underlay', underlay)}
+        {mode === 'make' && row('settings', 'Field settings', (
+          <>
             {settings}
-          </div>
-        )}
-        {onRemove && (
-          <button className="fm-fold fm-remove danger-text" onClick={then(onRemove.ask)}>
-            <b>{onRemove.label}</b>
-          </button>
-        )}
+            {onRemove && <button className="fm-remove danger-text" onClick={then(onRemove.ask)}>{onRemove.label}</button>}
+          </>
+        ))}
+        <button className="fm-fold" onClick={then(onSend)}>
+          <b>Save or send</b>
+          <span>{DM_ICON.send}</span>
+        </button>
         {/* Dodgy's Go to and More; Field Day (no Dodgy menu) gets its own More: Theme, font, Guide, Refresh site. */}
         {inDodgy ? <DodgyShared onClose={onClose} fold={fold} onFold={setFold} /> : <FieldDayShared onClose={onClose} fold={fold} onFold={setFold} />}
       </div>
@@ -199,7 +205,8 @@ export function MenuSections({ sections, onClose, fold, onFold }: { sections: Wa
     <>
       {sections
         .map((s, n) => (n === merged.drawAt ? { ...s, items: merged.leftover } : s))
-        .filter((s) => s.items.length > 0 || s.extra)
+        .map((s) => ({ ...s, extra: Children.toArray(s.extra) }))
+        .filter((s) => s.items.length > 0 || s.extra.length > 0)
         .map((s, n) => {
           const rows = s.items.filter((it) => merged.adds.has(it));
           const rest = s.items.filter((it) => !merged.adds.has(it));
@@ -239,7 +246,7 @@ export function MenuSections({ sections, onClose, fold, onFold }: { sections: Wa
                   ))}
                 </div>
               )}
-              {open && s.extra && <div className="fm-extra">{s.extra}</div>}
+              {open && s.extra.length > 0 && <div className="fm-extra">{s.extra}</div>}
             </section>
           );
         })}

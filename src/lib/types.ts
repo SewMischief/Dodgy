@@ -70,7 +70,7 @@ export interface PlacedBunker {
   set?: boolean;
   /** Lying giant wedge turned the other way up (rare; Goldy). */
   over?: boolean;
-  /** Its own colors (a bunker placed on its own, not mirrored; Goldy, Dec 20). Unset = the field's. */
+  /** Its own colors, mirrored or not (its twin keeps the field's). Unset = the field's. */
   body?: string;
   cap?: string;
 }
@@ -201,7 +201,7 @@ export interface Backdrop {
   nxl?: boolean;
 }
 
-export type ViewStyle = 'lodge' | 'lodgeday' | 'sunmax' | 'dbs' | 'eink' | 'whiteblack';
+export type ViewStyle = 'lodge' | 'lodgeday' | 'dbs' | 'eink' | 'whiteblack';
 
 export interface Settings {
   /** Who is using this iPad, for the small tag on team notes. */
