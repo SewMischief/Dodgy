@@ -3,25 +3,19 @@ import { uiFont } from './font';
 import { CONE_EDGE, CONE_MID } from './laneLook';
 import { toWorld } from './scene3d';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
-import { RIM, STEP, widthAt, type BarrelShots, type Path } from '../physics/barrel';
+import { RIM, STEP, widthAt, type Path, type ShotSim, type SimShots } from '../physics/shotSim';
 
-/** Where the barrel stands on the field and which way it points (0 = toward +x), like an opp. */
-export interface BarrelSpot {
-  x: number;
-  y: number;
-  dir: number;
-}
 /** What the shots did: how many balls each thing stopped. */
-export interface BarrelHits {
+export interface SimHits {
   bunkers: number;
   ground: number;
 }
 /**
- * The barrel simulator on the 3D field: the barrel on its stand, the white middle shot, the red edges 95 of 100 balls
+ * The shot simulator on the 3D field: the barrel on its stand, the target, the white middle shot, the red edges 95 of 100 balls
  * stay inside, and a splat where each ball lands. Bunkers and the nets stop paint. Built only when something changes.
  */
-export interface Barrel3d {
-  set: (at: BarrelSpot & { height: number; tilt: number }, shots: BarrelShots, bunkers: THREE.Object3D[]) => BarrelHits;
+export interface ShotSim3d {
+  set: (at: ShotSim & { tilt: number; dir: number }, shots: SimShots, bunkers: THREE.Object3D[]) => SimHits;
   clear: () => void;
 }
 
@@ -51,7 +45,7 @@ function label(text: string): THREE.Sprite {
   return s;
 }
 
-export function makeBarrel3d(scene: THREE.Scene): Barrel3d {
+export function makeShotSim3d(scene: THREE.Scene): ShotSim3d {
   let group: THREE.Group | null = null;
   const clear = () => {
     if (!group) return;
@@ -66,7 +60,7 @@ export function makeBarrel3d(scene: THREE.Scene): Barrel3d {
     group = null;
   };
 
-  const set: Barrel3d['set'] = (at, shots, bunkers) => {
+  const set: ShotSim3d['set'] = (at, shots, bunkers) => {
     clear();
     const g = (group = new THREE.Group());
     scene.add(g);
@@ -115,6 +109,27 @@ export function makeBarrel3d(scene: THREE.Scene): Barrel3d {
     tube.position.set(p0.x, at.height, p0.z).addScaledVector(aim, -1.2);
     g.add(post, tube);
 
+    // The target: a pole up from the ground to a ring that faces the shooter. Its foot and the barrel's are what you drag.
+    const t0 = toWorld(at.tx, at.ty);
+    const flat = (color: string) => new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.9, depthWrite: false });
+    for (const [p, color] of [[p0, '#ffffff'], [t0, CONE_EDGE]] as const) {
+      const foot = new THREE.Mesh(new THREE.RingGeometry(0.75, 1.15, 28).rotateX(-Math.PI / 2), flat(color));
+      foot.position.set(p.x, 0.07, p.z);
+      g.add(foot);
+    }
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, at.th, 6), dark());
+    pole.position.set(t0.x, at.th / 2, t0.z);
+    g.add(pole);
+    for (const [r0, r1, color] of [[0, 0.18, CONE_EDGE], [0.18, 0.42, '#ffffff'], [0.42, 0.65, CONE_EDGE]] as const) {
+      const ring = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 24), flat(color));
+      // On top of a bunker it touches, so it never sinks into it.
+      ring.material.depthTest = false;
+      ring.renderOrder = 11;
+      ring.position.set(t0.x, at.th, t0.z);
+      ring.lookAt(p0.x, at.th, p0.z);
+      g.add(ring);
+    }
+
     // The red skin: only the parts of the cone still in the air.
     const rims = shots.rim.map((r) => cut(r).pts);
     const pos: number[] = [];
@@ -147,7 +162,7 @@ export function makeBarrel3d(scene: THREE.Scene): Barrel3d {
     }
 
     // Every ball, where it stops: yellow on a bunker, orange on the ground.
-    const hits: BarrelHits = { bunkers: 0, ground: 0 };
+    const hits: SimHits = { bunkers: 0, ground: 0 };
     const spots = shots.balls.map(cut);
     const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.2, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }), spots.length);
     dots.frustumCulled = false;

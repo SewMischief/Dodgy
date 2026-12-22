@@ -8,7 +8,7 @@ import { sunOf } from './SunDial';
 import WeatherPanel from './WeatherPanel';
 import { makeSolids, pushOut } from '../lib/collide';
 import { POSE_CYCLE, POSE_NAME, disposeFigure, eyeFor, makeFigure, type Pose } from '../lib/figure3d';
-import { colorsOf, footprintRadius, isSolid, orientationLabel, palette, typeById } from '../lib/library';
+import { blockersOf, colorsOf, footprintRadius, isSolid, orientationLabel, palette, typeById } from '../lib/library';
 import { keepFacing } from '../lib/orientTurn';
 import { GUN_HEIGHT, LAYERS, formatDates, layerInfo, shows } from '../lib/marks';
 import { footprint } from '../lib/library';
@@ -18,9 +18,10 @@ import DimSwitch from './DimSwitch';
 import NameControls from './NameControls';
 import WalkColumn, { OPTIONS, SHOW_LAYERS, WALK_ICON, laneItems, nameSideItem, peopleItems, shotItem } from './WalkColumn';
 import ShotPanel from './ShotPanel';
-import BarrelPanel, { type PlacedBarrel } from './BarrelPanel';
-import { barrelShots, defaultBarrel } from '../physics/barrel';
-import { makeBarrel3d, type Barrel3d, type BarrelHits } from '../lib/barrel3d';
+import ShotSimPanel from './ShotSimPanel';
+import { aimShot, simShots, type ShotSim } from '../physics/shotSim';
+import { setSim, useSim } from '../lib/shotSimStore';
+import { makeShotSim3d, type ShotSim3d, type SimHits } from '../lib/shotSim3d';
 import { gunFor, lanePaint, laneLook, shooterHeight } from '../lib/laneLook';
 import { Sheet } from './Sheet';
 
@@ -67,7 +68,7 @@ import OppPanel from './OppPanel';
 import { freeColor, loadOpps, saveOpps, MAX_OPPS, type Opp } from '../lib/sight';
 import { makeSight3d, type Sight3d } from '../lib/sight3d';
 import { paintSight } from '../lib/sightPaint';
-import { placedHeight, placedOutline } from '../lib/library';
+import { placedOutline } from '../lib/library';
 
 interface Props {
   layout: Layout;
@@ -421,30 +422,42 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   const sightPic = useRef<{ color: HTMLCanvasElement; simple: HTMLCanvasElement } | null>(null);
   const repaintSight = () => {
     const pics = (sightPic.current ??= { color: document.createElement('canvas'), simple: document.createElement('canvas') });
-    const blockers = bunkersRef.current.flatMap((b) => {
-      const t = typeById(library, b.typeId);
-      return t ? [{ outline: placedOutline(b, t), height: placedHeight(t, b.orientation) }] : [];
-    });
+    const blockers = blockersOf(bunkersRef.current, library);
     paintSight({ simple: pics.simple, color: simpleRef.current ? undefined : pics.color }, oppRef.current, blockers);
     sightRef.current?.set(oppRef.current, simpleRef.current ? pics.simple : pics.color, { beam: beamRef.current, blockers, white: simpleRef.current, paint: paintRef.current });
     dirtyRef.current = true;
   };
   const oppKey = JSON.stringify(oppList) + simple + beam + '|' + paint;
   useEffect(repaintSight, [oppKey, layout.bunkers]);
-  // The barrel simulator (Goldy's list, Dec 17), opened from Shot Dynamics: one barrel, shot with its paint.
-  const [barrelSet, setBarrelSet] = useState<PlacedBarrel | null>(null);
-  const [barrelHits, setBarrelHits] = useState<BarrelHits | null>(null);
-  const barrel = barrelSet && { ...barrelSet, paint };
-  const barrelRef = useRef<Barrel3d | null>(null);
-  const barrelKey = JSON.stringify(barrel);
-  useEffect(() => {
-    const w = worldRef.current, b = barrelRef.current;
-    if (!w || !b) return;
-    if (barrel && !playing) setBarrelHits(b.set(barrel, barrelShots(barrel), w.pickables));
-    else b.clear();
+  // The shot simulator (Goldy's list, Dec 17), opened from Shot Dynamics and shared with 2D. Not in Field Day, to keep it simple.
+  const savedSim = useSim(layout.id);
+  const sim = SOLO ? null : savedSim;
+  const [simHits, setSimHits] = useState<SimHits | null>(null);
+  const sim3dRef = useRef<ShotSim3d | null>(null);
+  const simRef = useRef(sim);
+  simRef.current = sim && !playing ? sim : null;
+  const drawSim = () => {
+    const w = worldRef.current, d = sim3dRef.current, s = simRef.current;
+    if (!w || !d) return;
+    if (s) {
+      const a = aimShot(s, paint);
+      setSimHits(d.set({ ...s, tilt: a.tilt, dir: a.dir }, simShots(a), w.pickables));
+    } else d.clear();
     dirtyRef.current = true;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [barrelKey, layout.bunkers, playing]);
+  };
+  const drawSimRef = useRef(drawSim);
+  drawSimRef.current = drawSim;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(drawSim, [JSON.stringify(sim) + paint, layout.bunkers, playing]);
+  /** A new shot from where you stand, aimed 75 ft ahead (or as far as the field goes). */
+  const addSim = () => {
+    const { x, y, dir } = mySpot();
+    const sx = Math.max(1, Math.min(FIELD_LENGTH - 1, x)), sy = Math.max(1, Math.min(FIELD_WIDTH - 1, y));
+    const a = (dir * Math.PI) / 180;
+    let d = 75;
+    while (d > 5 && (sx + Math.cos(a) * d < 1 || sx + Math.cos(a) * d > FIELD_LENGTH - 1 || sy + Math.sin(a) * d < 1 || sy + Math.sin(a) * d > FIELD_WIDTH - 1)) d--;
+    setSim(layout.id, { x: sx, y: sy, height: gunFor(shooterHeight(settings)), tx: Math.round((sx + Math.cos(a) * d) * 10) / 10, ty: Math.round((sy + Math.sin(a) * d) * 10) / 10, th: 3, spread: 1 });
+  };
   const clockRef = useRef<HTMLDivElement>(null);
   // Opponents (A3): a round against computer players, switched on in the Play card.
   const [opp, setOpp] = useState<OppRound>({ phase: 'off', count: 3, left: 0, note: '' });
@@ -1067,8 +1080,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     world.setShadows(look.shadows || settings.shadows || !!settings.sun, renderer);
     const sight = makeSight3d(world.scene);
     sightRef.current = sight;
-    const barrel3d = makeBarrel3d(world.scene);
-    barrelRef.current = barrel3d;
+    const sim3d = makeShotSim3d(world.scene);
+    sim3dRef.current = sim3d;
     repaintSight();
     shadowFn.current = (on) => {
       world.setShadows(on, renderer);
@@ -1076,6 +1089,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     };
     sceneRef.current = world.scene;
     worldRef.current = world;
+    drawSimRef.current();
 
     // Aim marker: shows exactly where a bounce shot hits a bunker, or where a lob lands.
     const marker = new THREE.Group();
@@ -1664,6 +1678,45 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     let targetGrab: null | { id: number; index: number; moved: boolean } = null;
     let oppGrab: null | { id: number; oid: string; offX: number; offY: number; x: number; y: number; moved: boolean; at: [number, number] | null } = null;
     let grab: null | { id: number; x: number; y: number; moved: boolean; timer: number } = null;
+    // The shot simulator's two ends: drag the shooter along the ground, or the target along the ground or onto a bunker.
+    let simGrab: null | { id: number; end: 'start' | 'target'; offX: number; offY: number; x: number; y: number; next: ShotSim | null } = null;
+    let simFrame = 0;
+    const grabSim = (e: PointerEvent) => {
+      const s = simRef.current;
+      if (!s || drags.size > 0) return false;
+      let near = OPP_TOUCH_PX;
+      let end: 'start' | 'target' | null = null;
+      for (const [k, x, y, h] of [['start', s.x, s.y, 0], ['start', s.x, s.y, s.height], ['target', s.tx, s.ty, 0], ['target', s.tx, s.ty, s.th]] as const) {
+        const p = projRef.current(x, y, h);
+        const d = p ? Math.hypot(p[0] - e.clientX, p[1] - e.clientY) : Infinity;
+        if (d < near) [near, end] = [d, k];
+      }
+      if (!end) return false;
+      aim(e);
+      const on = gray.ray.intersectPlane(gPlane, gPt);
+      const [x, y] = end === 'start' ? [s.x, s.y] : [s.tx, s.ty];
+      simGrab = { id: e.pointerId, end, offX: on ? x - gPt.x - FIELD_LENGTH / 2 : 0, offY: on ? y - gPt.z - FIELD_WIDTH / 2 : 0, x: e.clientX, y: e.clientY, next: null };
+      capture(e.pointerId);
+      return true;
+    };
+    const dragSim = (e: PointerEvent) => {
+      const g = simGrab!, s = g.next ?? simRef.current;
+      if (!s || (!g.next && Math.hypot(e.clientX - g.x, e.clientY - g.y) < 8)) return;
+      aim(e);
+      const r1 = (v: number) => Math.round(v * 10) / 10;
+      const inX = (v: number) => r1(Math.max(1, Math.min(FIELD_LENGTH - 1, v))), inY = (v: number) => r1(Math.max(1, Math.min(FIELD_WIDTH - 1, v)));
+      const hit = g.end === 'target' ? gray.intersectObjects(world.pickables, false)[0] : undefined;
+      if (hit) g.next = { ...s, tx: inX(hit.point.x + FIELD_LENGTH / 2), ty: inY(hit.point.z + FIELD_WIDTH / 2), th: Math.max(0.25, r1(hit.point.y)) };
+      else if (gray.ray.intersectPlane(gPlane, gPt)) {
+        const x = inX(gPt.x + FIELD_LENGTH / 2 + g.offX), y = inY(gPt.z + FIELD_WIDTH / 2 + g.offY);
+        g.next = g.end === 'start' ? { ...s, x, y } : { ...s, tx: x, ty: y };
+      }
+      // At most one new set of shots per drawn frame, however fast the finger reports.
+      simFrame ||= requestAnimationFrame(() => {
+        simFrame = 0;
+        if (simGrab?.next) setSim(layout.id, simGrab.next, false);
+      });
+    };
     // Hold a mark's point, then drag it to a new spot (on a bunker or the ground).
     let pointGrab: null | { id: number; x: number; y: number; markId: string; index: number; active: boolean; timer: number; last?: Mark } = null;
     const dragPointTo = (e: PointerEvent, final: boolean) => {
@@ -1706,6 +1759,10 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           const { d, a } = pairOf();
           photoPinch = { bd, d0: Math.max(10, d), a0: a };
         }
+        tapAt = null;
+        return;
+      }
+      if (grabSim(e)) {
         tapAt = null;
         return;
       }
@@ -1850,6 +1907,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         }
         return;
       }
+      if (simGrab && simGrab.id === e.pointerId) return dragSim(e);
       if (oppGrab && oppGrab.id === e.pointerId) {
         const g = oppGrab;
         if (!g.moved && Math.hypot(e.clientX - g.x, e.clientY - g.y) < 8) return;
@@ -1968,6 +2026,12 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           if (ed.snap && onField) [x, y] = touchNeighbor(b, x, y, { bunkers: bunkersRef.current }, library);
           ed.onChange(b.id, { x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000 }, true);
         }
+        return;
+      }
+      if (simGrab && simGrab.id === e.pointerId) {
+        const g = simGrab;
+        simGrab = null;
+        if (g.next) setSim(layout.id, g.next);
         return;
       }
       if (oppGrab && oppGrab.id === e.pointerId) {
@@ -2633,8 +2697,9 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       sceneRef.current = null;
       sight.dispose();
       sightRef.current = null;
-      barrel3d.clear();
-      barrelRef.current = null;
+      cancelAnimationFrame(simFrame);
+      sim3d.clear();
+      sim3dRef.current = null;
       world.dispose();
       renderer.dispose();
       // Hand the graphics memory back right away (Safari only allows a few 3D views at once).
@@ -3164,19 +3229,26 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
                   }),
                   ...(shows(settings, 'names') || shows(settings, 'zones') ? [nameSideItem(settings, onSettings)] : []),
                   ...laneItems(settings, onSettings, !!shown.lane),
-                  shotItem(settings, shotOpen, () => setShotOpen(!shotOpen)),
+                  shotItem(settings, shotOpen, () => setShotOpen(!shotOpen), !!sim),
                   // Minimap is a layer (Goldy, Dec 19).
                   miniItem,
                 ],
             extra: shotOpen && !build && !playing ? (
-              <ShotPanel settings={settings} onSettings={onSettings} short={!!barrel}>
-                <BarrelPanel
-                  barrel={barrel}
-                  hits={barrelHits}
-                  onPut={() => setBarrelSet({ ...(barrelSet ?? defaultBarrel(gunFor(shooterHeight(settings)))), ...mySpot() })}
-                  onChange={(p) => setBarrelSet((b) => b && { ...b, ...p })}
-                  onRemove={() => setBarrelSet(null)}
-                />
+              <ShotPanel settings={settings} onSettings={onSettings} short={!!sim}>
+                {!SOLO && (
+                  <ShotSimPanel
+                    sim={sim}
+                    paint={paint}
+                    hits={simHits}
+                    addLabel="+ Shot from here"
+                    onAdd={addSim}
+                    onStartHere={() => {
+                      const { x, y } = mySpot();
+                      if (sim) setSim(layout.id, { ...sim, x: Math.max(1, Math.min(FIELD_LENGTH - 1, x)), y: Math.max(1, Math.min(FIELD_WIDTH - 1, y)) });
+                    }}
+                    onChange={(s) => setSim(layout.id, s)}
+                  />
+                )}
               </ShotPanel>
             ) : null,
             extraName: 'shot',

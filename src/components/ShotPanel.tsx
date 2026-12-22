@@ -43,7 +43,7 @@ export default function ShotPanel({ settings, onSettings, short, children }: { s
         ))}
       </span>
       <div className="opp-note">
-        {PAINTS[paint].name} paint: {ball(paint)}
+        {PAINTS[paint].name} paint: {short ? ball(paint).replace(/ · \d+ fps$/, '') : ball(paint)}
       </div>
       {children}
     </div>

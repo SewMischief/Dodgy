@@ -142,6 +142,23 @@ function inside(o: number[], x: number, y: number): boolean {
   return hit;
 }
 
+/** How far along (0 to 1) the line from (x0, y0) to (x1, y1) first meets an outline, 0 if it starts inside, or null. */
+export function crosses(o: number[], x0: number, y0: number, x1: number, y1: number): number | null {
+  if (inside(o, x0, y0)) return 0;
+  const dx = x1 - x0, dy = y1 - y0, n = o.length / 2;
+  let best: number | null = null;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const ex = o[j * 2] - o[i * 2], ey = o[j * 2 + 1] - o[i * 2 + 1];
+    const den = dx * ey - dy * ex;
+    if (Math.abs(den) < 1e-12) continue;
+    const qx = o[i * 2] - x0, qy = o[i * 2 + 1] - y0;
+    const t = (qx * ey - qy * ex) / den, u = (qx * dy - qy * dx) / den;
+    if (t >= 0 && t <= 1 && u >= 0 && u <= 1 && (best === null || t < best)) best = t;
+  }
+  return best;
+}
+
 // ---- Kept on this device, per field ----
 
 const key = (layoutId: string) => `dodgy:opps:${layoutId}`;

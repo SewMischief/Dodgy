@@ -239,8 +239,8 @@ export function nameFlipItem(settings: Settings, onSettings: (p: Partial<Setting
   return { key: 'name-flip', label: 'Flip names', icon: WALK_ICON.names, on: !!settings.nameFlip, onClick: () => onSettings({ nameFlip: !settings.nameFlip }) };
 }
 
-/** The Shot tile: opens the shooter height and paint controls (ShotPanel). Lit while open or set off the standard. */
-export function shotItem(settings: Settings, open: boolean, toggle: () => void): WalkItem {
+/** The Shot tile: opens the shooter height, paint, and shot simulator (ShotPanel). Lit while open, set off the standard, or simulating. */
+export function shotItem(settings: Settings, open: boolean, toggle: () => void, simulating = false): WalkItem {
   const set = settings.shot?.height !== undefined || (settings.shot?.paint ?? STD_PAINT) !== STD_PAINT;
-  return { key: 'shot', label: 'Shot Dynamics', icon: WALK_ICON.shot, color: '#39c46a', on: open || set, onClick: toggle };
+  return { key: 'shot', label: 'Shot Dynamics', icon: WALK_ICON.shot, color: '#39c46a', on: open || set || simulating, onClick: toggle };
 }

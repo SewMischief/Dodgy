@@ -1,3 +1,4 @@
+import type { SightBlocker } from './sight';
 import type { BunkerType, Orientation, PlacedBunker } from './types';
 import outlines from './shapes/outlines.json';
 import { fixPose } from './poses';
@@ -435,3 +436,10 @@ export function placedOutline(b: PlacedBunker, t: BunkerType): number[] {
   }
   return out;
 }
+
+/** Bunkers as Sightlines sees them: an outline and a height. */
+export const blockersOf = (bunkers: PlacedBunker[], library: BunkerType[]): SightBlocker[] =>
+  bunkers.flatMap((b) => {
+    const t = typeById(library, b.typeId);
+    return t ? [{ outline: placedOutline(b, t), height: placedHeight(t, b.orientation) }] : [];
+  });
