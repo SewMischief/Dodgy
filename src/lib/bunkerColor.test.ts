@@ -32,3 +32,10 @@ test('coloring one bunker never colors its mirrored twin', () => {
   assert.match(fn, /tp\.rot = m\.rot/);
   assert.doesNotMatch(fn, /body|cap/);
 });
+
+test('importing a field keeps each bunker’s own colors, and only real colors (Dec 22: import dropped them)', () => {
+  const src = readFileSync(new URL('./importCheck.ts', import.meta.url), 'utf8');
+  assert.match(src, /if \(isHex\(b\.body\)\) p\.body = b\.body;/);
+  assert.match(src, /if \(isHex\(b\.cap\)\) p\.cap = b\.cap;/);
+  assert.match(src, /const isHex = [^\n]*\^#\[0-9a-f\]\{6\}\$/);
+});

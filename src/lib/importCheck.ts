@@ -21,6 +21,7 @@ const nums = (v: unknown): number[] | null => {
 };
 /** Only plain #rgb / #rrggbb / rgb()-style colors. */
 const color = (v: unknown, fallback: string): string => (typeof v === 'string' && /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\))$/i.test(v.trim()) ? v.trim() : fallback);
+const isHex = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 
 const TYPE_IDS = new Set(DEFAULT_LIBRARY.map((t) => t.id));
 const ORIENTATIONS: Orientation[] = ['upright', 'lying', 'onEnd'];
@@ -45,6 +46,9 @@ export function cleanBunkers(v: unknown): PlacedBunker[] {
     if (num(b.air, 1)) p.air = b.air;
     if (typeof b.twinId === 'string') p.twinId = b.twinId.slice(0, 100);
     if (b.set === true) p.set = true;
+    // Its own colors, plain hex only (the color picker's kind).
+    if (isHex(b.body)) p.body = b.body;
+    if (isHex(b.cap)) p.cap = b.cap;
     out.push(p);
   }
   // Old bunker names become today's, then anything this app doesn't know is left out.
