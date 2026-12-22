@@ -242,6 +242,9 @@ table.stats tr.on td { background: rgba(88, 166, 255, 0.12); }
 .cs-tape { flex: 1; min-width: 60px; touch-action: none; cursor: grab; height: 40px; overflow: hidden; }
 .where-pill .wp-short { display: none; }
 html.phone .cs-time { font-size: 26px; }
+/* Review RV3 (Dec 22): on an upright iPhone the Point picker slid over the game clock. The clock keeps its own width
+   (time and run button), so the header wraps to a second row instead of covering it. */
+html.phone .match-top .clock-strip { min-width: 124px; }
 html.phone .cs-run { min-width: 38px; min-height: 34px; padding: 2px 8px; font-size: 14px; }
 html.phone .where-pill { min-height: 34px; padding: 0 10px; font-size: 13px; }
 html.phone .where-pill .wp-long, html.phone .where-pill .watch-note { display: none; }
