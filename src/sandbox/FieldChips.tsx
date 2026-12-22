@@ -26,6 +26,9 @@ const setModes = (m: Modes | null) => {
   modeSubs.forEach((f) => f());
 };
 
+/** Where bubble slot `n` sits: slot 0 is Home, beside the logo. */
+export const bubbleLeft = (n: number) => `calc(env(safe-area-inset-left) + 72px + ${n} * var(--dm-step, 64px))`;
+
 const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
 /** Modern one-color icons (Goldy, Dec 19): a hammer for Build, steps for Walk, a clipboard for Plan. */
 export const MODE_ICON = {
@@ -48,8 +51,12 @@ export const MODE_ICON = {
   ),
 };
 
-/** Build, Walk, and Plan (and Play in Dodgy), round like the logo, in a row after Home while the menu is open. */
-export function ModeBubbles({ from, onClose }: { from: number; onClose: () => void }) {
+/**
+ * Build, Walk, and Plan (and Play in Dodgy), round like the logo, in a row after Home while the menu is open.
+ * `first` is the slot after Home; slots are spaced by --dm-step, which shrinks on narrow phones so the row always fits
+ * (review RV1, Dec 22: on an iPhone the Play bubble ran off the screen and over Undo).
+ */
+export function ModeBubbles({ first, onClose }: { first: number; onClose: () => void }) {
   const m = useSyncExternalStore(
     (f) => {
       modeSubs.add(f);
@@ -70,7 +77,7 @@ export function ModeBubbles({ from, onClose }: { from: number; onClose: () => vo
         <button
           key={k}
           className={'dm-bubble' + (on ? ' on' : '')}
-          style={{ left: `calc(env(safe-area-inset-left) + ${from + i * 64}px)`, animationDelay: i * 30 + 'ms' }}
+          style={{ left: bubbleLeft(first + i), animationDelay: i * 30 + 'ms' }}
           onClick={() => {
             onClose();
             if (!on || k === 'play') go();

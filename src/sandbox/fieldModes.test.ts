@@ -14,7 +14,7 @@ test('the mode chip has no Make/Walk/Plan row; the modes are round bubbles named
   assert.match(chips, /export function ModeBubbles/);
   assert.match(chips, /'Build'/);
   assert.doesNotMatch(chips, /'Make'\)/);
-  assert.match(menu, /<ModeBubbles from=\{136\}/);
+  assert.match(menu, /<ModeBubbles first=\{1\}/);
 });
 
 test('2D/3D is a round button at the bottom right, and Build’s square button became it', () => {
