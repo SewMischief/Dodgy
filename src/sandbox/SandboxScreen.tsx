@@ -20,6 +20,12 @@ import { SOLO } from '../lib/solo';
 
 const Editor = lazy(() => import('../components/Editor'));
 
+/** Field Day's built-in example layouts (src/field/examples.ts): they start over instead of being deleted. */
+export interface Examples {
+  has: (id: string) => boolean;
+  reset: (id: string) => Promise<void>;
+}
+
 /** How an event's field opens from Fields: Build (the editor), Plan, or Walk. */
 export type EventFieldMode = 'build' | 'plan' | 'walk';
 
@@ -35,6 +41,7 @@ export default function SandboxScreen({
   onSettings,
   start,
   onEventField,
+  examples,
 }: {
   library: BunkerType[];
   settings: Settings;
@@ -43,6 +50,7 @@ export default function SandboxScreen({
   start: 'last' | 'shelf' | { id: string; mode: SandboxMode };
   /** An event's field: it opens in the full editor, with its event details and notes. */
   onEventField: (id: string, mode: EventFieldMode) => void;
+  examples?: Examples;
 }) {
   const [fields, setFields] = useState<LayoutSummary[] | null>(null);
   const [open, setOpen] = useState<{ id: string; mode: SandboxMode; spot?: Spot } | null>(() =>
@@ -83,7 +91,7 @@ export default function SandboxScreen({
   if (!open)
     return (
       <>
-        <Shelf fields={fields} onOpen={go} onEventField={onEventField} refresh={refresh} />
+        <Shelf fields={fields} onOpen={go} onEventField={onEventField} refresh={refresh} examples={examples} />
         {linkNote && (
           <Sheet title="Open a slide" onClose={() => setLinkNote('')}>
             <p>{linkNote}</p>
@@ -147,7 +155,8 @@ function HeroPicture({ id }: { id: string }) {
 const STATUS: Record<EventField['status'], string> = { setup: 'Setting up', live: 'Live', closed: 'Closed' };
 
 /** The shelf (Home-B): your last field big with Build, Walk, and Plan, the rest in a row, New field, and each event's fields folded. */
-function Shelf({ fields, onOpen, onEventField, refresh }: { fields: LayoutSummary[]; onOpen: (id: string, mode: SandboxMode, spot?: Spot) => void; onEventField: (id: string, mode: EventFieldMode) => void; refresh: () => void }) {
+function Shelf({ fields, onOpen, onEventField, refresh, examples }: { fields: LayoutSummary[]; onOpen: (id: string, mode: SandboxMode, spot?: Spot) => void; onEventField: (id: string, mode: EventFieldMode) => void; refresh: () => void; examples?: Examples }) {
+  const isExample = (id: string) => !!examples?.has(id);
   const [eventFields, setEventFields] = useState<EventField[]>([]);
   useEffect(() => {
     if (!SOLO) void listEventFields().then(setEventFields);
@@ -265,7 +274,7 @@ function Shelf({ fields, onOpen, onEventField, refresh }: { fields: LayoutSummar
               <button className="btn" onClick={pick(() => void loadLayout(f.id).then((l) => l && shareLayoutFile(l)))}>📤 Share file</button>
               <button className="btn" onClick={pick(() => void duplicate(f))}>📄 Duplicate</button>
               {!SOLO && <button className="btn" onClick={pick(() => void loadAllEvents().then((events) => setMoving({ f, events })))}>📦 Move to an event</button>}
-              <button className="btn danger-text" onClick={pick(() => setToDelete(f))}>🗑️ Delete</button>
+              <button className="btn danger-text" onClick={pick(() => setToDelete(f))}>{isExample(f.id) ? '↺ Start over' : '🗑️ Delete'}</button>
             </div>
           </Sheet>
         );
@@ -347,12 +356,13 @@ function Shelf({ fields, onOpen, onEventField, refresh }: { fields: LayoutSummar
 
       {toDelete && (
         <Confirm
-          title="Delete field?"
-          message={`“${toDelete.name}” will be removed from this iPad.`}
-          okLabel="Delete"
+          title={isExample(toDelete.id) ? 'Start over?' : 'Delete field?'}
+          message={isExample(toDelete.id) ? `“${toDelete.name}” goes back to how it came. Your changes to it are removed.` : `“${toDelete.name}” will be removed from this iPad.`}
+          okLabel={isExample(toDelete.id) ? 'Start over' : 'Delete'}
           danger
           onOk={async () => {
             await deleteLayout(toDelete.id);
+            if (isExample(toDelete.id)) await examples?.reset(toDelete.id);
             void forgetFieldView(toDelete.id);
             setToDelete(null);
             refresh();

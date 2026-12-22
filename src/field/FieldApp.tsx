@@ -7,6 +7,7 @@ import { loadLibrary, loadSettings, requestPersistence, saveSettings } from '../
 import { ThemeContext, useFontPick } from '../components/PageTools';
 import SandboxScreen from '../sandbox/SandboxScreen';
 import VersionTag from '../components/VersionTag';
+import { addExamples, examples } from './exampleStore';
 
 /** New visitors start in Lodge by day, Dodgy's own default (Goldy's pick J). */
 const FIRST: Partial<Settings> = (() => {
@@ -16,7 +17,8 @@ const FIRST: Partial<Settings> = (() => {
 
 /**
  * The public field program (Goldy, Dec 17): Dodgy's Fields on its own. Build a layout, walk it, and plan it.
- * Nothing else from Dodgy loads: no events, rosters, scouting, or one-time data steps.
+ * Nothing else from Dodgy loads: no events, rosters, scouting, or one-time data steps,
+ * only the example layouts (./examples).
  */
 export default function FieldApp() {
   const [library, setLibrary] = useState<BunkerType[] | null>(null);
@@ -27,6 +29,7 @@ export default function FieldApp() {
     void (async () => {
       try {
         const [lib, s] = await Promise.all([loadLibrary(), loadSettings()]);
+        await addExamples().catch(() => {});
         setSettings(s.viewStyle ? s : { ...s, ...FIRST });
         setLibrary(lib);
       } catch {
@@ -61,7 +64,7 @@ export default function FieldApp() {
       <div className="app-shell solo">
         <VersionTag />
         <div className="app-main">
-          <SandboxScreen library={library} settings={settings} onSettings={updateSettings} start="last" onEventField={() => {}} />
+          <SandboxScreen library={library} settings={settings} onSettings={updateSettings} start="last" onEventField={() => {}} examples={examples} />
         </div>
       </div>
     </ThemeContext.Provider>
