@@ -1,5 +1,6 @@
 import { crosses, type SightBlocker } from './sight.ts';
-import type { Path, ShotSim } from '../physics/shotSim.ts';
+import { aimShot, simShots, type Path, type ShotSim } from '../physics/shotSim.ts';
+import { STD_PAINT } from '../physics/lanes.ts';
 
 /**
  * A shot's path from above (field x, y pairs), stopped at the first bunker it isn't high enough to clear, or the ground.
@@ -21,4 +22,16 @@ export function pathFrom(path: Path, at: ShotSim, dir: number, blockers: SightBl
     if (stop < 1) break;
   }
   return out;
+}
+
+/** A new shot in 2D: from near the left start box, 75 ft downfield, on the closest line to the middle with no bunker in it. */
+export function firstShot(height: number, blockers: SightBlocker[]): ShotSim {
+  const at = (y: number): ShotSim => ({ x: 10, y, height, tx: 85, ty: y, th: 3, spread: 1 });
+  for (let k = 0; k <= 27; k++)
+    for (const y of [60 - k * 2, 60 + k * 2]) {
+      const s = at(y), a = aimShot(s, STD_PAINT);
+      const p = pathFrom(simShots(a).center, s, a.dir, blockers);
+      if (p[p.length - 2] >= s.tx) return s;
+    }
+  return at(60);
 }

@@ -28,6 +28,8 @@ import WalkColumn, { OPTIONS, SHOW_LAYERS, WALK_ICON, laneItems, nameFlipItem, p
 import ShotPanel from './ShotPanel';
 import ShotSimPanel from './ShotSimPanel';
 import { setSim, useSim } from '../lib/shotSimStore';
+import { firstShot } from '../lib/shotSim2d';
+import { blockersOf } from '../lib/library';
 import { gunFor, lanePaint, shooterHeight } from '../lib/laneLook';
 import NameControls, { NameSideChips } from './NameControls';
 import type { Named } from '../lib/nameLabels';
@@ -792,7 +794,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                       sim={sim}
                       paint={lanePaint(settings)}
                       addLabel="+ Add a shot"
-                      onAdd={() => setSim(layout.id, { x: 10, y: 60, height: gunFor(shooterHeight(settings)), tx: 85, ty: 60, th: 3, spread: 1 })}
+                      onAdd={() => setSim(layout.id, firstShot(gunFor(shooterHeight(settings)), blockersOf(layout.bunkers, library)))}
                       onChange={(s) => setSim(layout.id, s)}
                     />
                   )}

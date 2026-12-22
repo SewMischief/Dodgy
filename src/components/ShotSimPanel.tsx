@@ -35,7 +35,7 @@ export default function ShotSimPanel({ sim, paint, hits, addLabel, onAdd, onStar
         ))}
       </span>
       <div className="opp-note">
-        {a.reaches ? `Target ${Math.round(a.dist)} ft away${wide ? `, shots ${wide.toFixed(1)} ft wide there` : ''}.` : `Target ${Math.round(a.dist)} ft away: out of reach.`}
+        {a.reaches ? `Target ${Math.round(a.dist)} ft away.${wide ? ` Shots spread ${wide.toFixed(1)} ft wide by then.` : ''}` : `Target ${Math.round(a.dist)} ft away: out of reach.`}
         {hits && ` ${hits.bunkers} of ${hits.bunkers + hits.ground} balls hit a bunker.`}
       </div>
       <div className="opp-line">

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pathFrom } from './shotSim2d.ts';
+import { firstShot, pathFrom } from './shotSim2d.ts';
 import { readSim } from './shotSimStore.ts';
 import type { ShotSim } from '../physics/shotSim.ts';
 
@@ -22,4 +22,10 @@ test('a saved shot that makes no sense is ignored', () => {
   assert.equal(readSim('{"x":1}'), null);
   assert.equal(readSim('nope'), null);
   assert.deepEqual(readSim(JSON.stringify(at)), at);
+});
+
+test('a new shot starts on the clear line closest to the middle, not inside a bunker', () => {
+  assert.equal(firstShot(4, []).y, 60);
+  const home = { outline: [8, 57, 14, 57, 14, 63, 8, 63], height: 5 };
+  assert.equal(firstShot(4, [home]).y, 56);
 });

@@ -409,7 +409,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                 listening={false}
               />
             )}
-            {props.sim && <SimShape sim={props.sim} paint={lanes.paint} bunkers={layout.bunkers} library={library} onMove={(s, final) => props.onSim?.(s, final)} />}
+            {props.sim && <SimShape touch={Math.max(4, 22 / scale)} sim={props.sim} paint={lanes.paint} bunkers={layout.bunkers} library={library} onMove={(s, final) => props.onSim?.(s, final)} />}
             {props.sight && (
               <Group
                 x={props.sight.x}
@@ -455,7 +455,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
 export default FieldCanvas;
 
 /** The shot simulator from above: red edges 95 of 100 balls stay inside, the white middle shot, and its two ends to drag. */
-function SimShape({ sim, paint, bunkers, library, onMove }: { sim: ShotSim; paint: number; bunkers: PlacedBunker[]; library: BunkerType[]; onMove: (s: ShotSim, final: boolean) => void }) {
+function SimShape({ touch, sim, paint, bunkers, library, onMove }: { /** Finger room around each end, ft. */ touch: number; sim: ShotSim; paint: number; bunkers: PlacedBunker[]; library: BunkerType[]; onMove: (s: ShotSim, final: boolean) => void }) {
   const blockers = useMemo(() => blockersOf(bunkers, library), [bunkers, library]);
   const a = aimShot(sim, paint);
   const shots = simShots(a);
@@ -484,11 +484,11 @@ function SimShape({ sim, paint, bunkers, library, onMove }: { sim: ShotSim; pain
       <Line points={left} stroke={CONE_EDGE} strokeWidth={0.3} listening={false} />
       <Line points={mid} stroke={CONE_MID} strokeWidth={0.35} listening={false} />
       <Group x={sim.x} y={sim.y} {...drag('start')}>
-        <Circle radius={4} fill="#000" opacity={0} />
+        <Circle radius={touch} fill="#000" opacity={0} />
         <Circle radius={1.6} fill="#23262b" stroke="#ffffff" strokeWidth={0.6} />
       </Group>
       <Group x={sim.tx} y={sim.ty} {...drag('target')}>
-        <Circle radius={4} fill="#000" opacity={0} />
+        <Circle radius={touch} fill="#000" opacity={0} />
         <Circle radius={1.6} fill="#ffffff" stroke={CONE_EDGE} strokeWidth={0.7} />
         <Circle radius={0.5} fill={CONE_EDGE} />
         <Text text={a.reaches ? `${Math.round(a.dist)} ft${blocked ? ': blocked' : wide ? `: ${wide.toFixed(1)} ft wide` : ''}` : 'Out of reach'} x={-12} y={2.8} width={24} align="center" fontSize={2.5} fontStyle="bold" fontFamily={uiFont()} fill="#fff" stroke="#111" strokeWidth={0.7} fillAfterStrokeEnabled listening={false} />
