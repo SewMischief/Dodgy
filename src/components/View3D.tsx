@@ -218,16 +218,20 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     const box = host.getBoundingClientRect();
     const row = host.parentElement?.querySelector('.v3-top') ?? document.querySelector('.fchip-mode');
     const stick = stickRef.current?.getBoundingClientRect();
+    // Sideways (RV2): the joystick and the height stick beside it cover the lower left.
+    const hs = host.parentElement?.querySelector('.hstick')?.getBoundingClientRect();
+    const leftEdge = Math.max(stick && stick.width ? stick.right : 0, hs && hs.width && hs.left < box.left + box.width / 2 ? hs.right : 0);
     bandRef.current = {
       top: row ? Math.max(0, row.getBoundingClientRect().bottom - box.top) : 0,
       bottom: stick && stick.height ? Math.max(0, box.bottom - stick.top) : 0,
+      left: leftEdge ? Math.max(0, leftEdge + 8 - box.left) : 0,
     };
   };
   // The top row and joystick can mount after the canvas: measure again after each render, and redraw if it moved.
   useEffect(() => {
     const was = bandRef.current;
     measureBand();
-    if (was.top !== bandRef.current.top || was.bottom !== bandRef.current.bottom) dirtyRef.current = true;
+    if (was.top !== bandRef.current.top || was.bottom !== bandRef.current.bottom || was.left !== bandRef.current.left) dirtyRef.current = true;
   });
   // Every visit starts at standing eye height.
   const walkSpot = spot?.view === 'walk' ? spot : null;
@@ -2315,7 +2319,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         // On an upright phone the field sits up in the clear band above the joystick (birdsEyeFrame).
         const f = birdsEyeFit(host.clientWidth, host.clientHeight, bandRef.current);
         const by = birdsEyeYaw(camera.aspect);
-        camera.position.set(s.pos.x + Math.sin(by) * f.up, f.height, s.pos.z + Math.cos(by) * f.up);
+        camera.position.set(s.pos.x + Math.sin(by) * f.up - Math.cos(by) * f.right, f.height, s.pos.z + Math.cos(by) * f.up + Math.sin(by) * f.right);
         camera.rotation.set(-Math.PI / 2, by, 0);
       } else if (P.on && smoothCam && styleRef.current === 'smooth') {
         // Smooth style: camera-controls glides toward the spot and aim.

@@ -13,13 +13,18 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 /**
  * Starts a server for dist/. Returns its address and a way to stop it.
  * `swap(path)` may return other text for a file, as a check that needs a "new version" does.
+ * Unless `locked` is set, each page opens past the logo lock (as if the logo had been held), and an iPad (by its user
+ * agent) reports five touch points the way a real one does, so it gets the iPad layout (html.tablet). Before this
+ * (review RV5, Dec 22) every check stopped at the lock, and iPads were checked with the wide layout.
  */
-export async function serveDist(swap = () => undefined) {
+const PAST_LOCK = `<script>try{localStorage.getItem('dodgy:guest')||localStorage.setItem('dodgy:guest','{"key":"held-logo"}')}catch(e){}if(/iPad/.test(navigator.userAgent))Object.defineProperty(Navigator.prototype,'maxTouchPoints',{get:function(){return 5}});</script>`;
+export async function serveDist(swap = () => undefined, { locked = false } = {}) {
   const server = createServer((req, res) => {
     const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^\/+/, '') || 'index.html';
     try {
       const file = join(dist, path.endsWith('/') ? path + 'index.html' : path);
-      const body = swap(path) ?? readFileSync(file);
+      let body = swap(path) ?? readFileSync(file);
+      if (!locked && extname(file) === '.html') body = String(body).replace('<head>', '<head>' + PAST_LOCK);
       res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' });
       res.end(body);
     } catch {

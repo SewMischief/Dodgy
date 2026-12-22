@@ -1825,6 +1825,12 @@ html .team-lock .btn.primary { background: #3f5a49; border-color: #3f5a49; color
 html[data-fieldmenu] .dm-global { display: none; }
 /* Room for the button on the pages' top rows. */
 .mode-tabs, .app-page .topbar, .app-page .home-head { padding-left: calc(env(safe-area-inset-left) + 72px) !important; }
+/* iPad (review RV4, Dec 22): the Dodgy button is drawn 1.4 times bigger there (89 px), so its rows need more room. */
+html.tablet .mode-tabs, html.tablet .app-page .topbar, html.tablet .app-page .home-head { padding-left: calc(env(safe-area-inset-left) + 98px) !important; }
+html.tablet .tour-phone-head { padding-left: calc(env(safe-area-inset-left) + 90px); }
+.app-page .ro-head { padding-left: calc(env(safe-area-inset-left) + 72px); }
+html.tablet .app-page .ro-head { padding-left: calc(env(safe-area-inset-left) + 98px); }
+html.tablet .library-home .lib-nav, html.tablet .rules-side { padding-top: 84px; }
 .dm-more { margin-top: 8px; }
 .fm-tile { color: var(--text); }
 .fm-tile.on { color: var(--text); }
@@ -1849,7 +1855,13 @@ html[data-fieldmenu] .dm-global { display: none; }
 .fm-li .fm-tile-ic, .fm-li .fm-tile-ic svg { width: 20px; height: 20px; }
 .dm-other { justify-content: space-between; }
 .dm-other b { font-size: 14px; }
-.dm-bubble { position: fixed; z-index: 121; top: calc(var(--safe-top) + 8px); width: 56px; height: 56px; padding: 0; border-radius: 50%; display: grid; place-items: center; align-content: center; gap: 0; background: var(--panel); color: var(--text); border: 3px solid #1c1917; box-shadow: 0 4px 14px #0003; font: inherit; cursor: pointer; animation: dm-pop .2s cubic-bezier(.23, 1, .32, 1) both; }
+:root {
+  /* The logo's bubble row (Home, Build, Walk, Plan, Play): five slots from 72 px must end inside the screen, so on a
+     narrow phone the slots close up and the bubbles shrink (review RV1, Dec 22). */
+  --dm-step: min(64px, calc((100vw - 136px - env(safe-area-inset-left) - env(safe-area-inset-right)) / 4));
+  --dm-size: min(56px, calc(var(--dm-step) - 4px));
+}
+.dm-bubble { position: fixed; z-index: 121; top: calc(var(--safe-top) + 8px + (56px - var(--dm-size)) / 2); width: var(--dm-size); height: var(--dm-size); padding: 0; border-radius: 50%; display: grid; place-items: center; align-content: center; gap: 0; background: var(--panel); color: var(--text); border: 3px solid #1c1917; box-shadow: 0 4px 14px #0003; font: inherit; cursor: pointer; animation: dm-pop .2s cubic-bezier(.23, 1, .32, 1) both; }
 .dm-bubble svg { width: 22px; height: 22px; }
 .dm-bubble small { font-size: 9px; font-weight: 700; line-height: 1; margin-top: 1px; }
 .dm-bubble.on { background: var(--lday-on, color-mix(in srgb, var(--accent) 22%, var(--panel))); }
