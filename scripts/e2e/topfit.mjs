@@ -10,7 +10,7 @@ const check = (ok, m) => {
   console.log(`${ok ? 'PASS' : 'FAIL'}: ${m}`);
   if (!ok) failures++;
 };
-const THEMES = ['lodgeday', 'clear', 'standard', 'linen', 'lodge', 'blaze'];
+const THEMES = ['lodgeday', 'clear', 'lodge', 'sunmax', 'dbs', 'eink', 'whiteblack'];
 const DEVICES = ['iPhone 15 Pro', 'iPhone 15 Pro landscape', 'iPhone SE', 'iPhone SE landscape', 'Pixel 7', 'iPad Pro 11', 'iPad Pro 11 landscape'];
 
 const server = await serveDist();

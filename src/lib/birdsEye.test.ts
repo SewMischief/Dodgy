@@ -22,3 +22,21 @@ test('sideways screens keep the old framing (no band, no shift)', () => {
   assert.equal(f.up, 0);
   assert.equal(f.height, Math.max(150, (120 * 1.1) / (2 * T), (150 * 1.1) / (2 * T * (1194 / 834))));
 });
+
+// Review RV2 (Dec 22): on a sideways iPhone the joystick and height stick covered the left end of the Overhead field.
+test('sideways phone: the whole field sits to the right of the joystick and height stick', () => {
+  const [w, h] = [667, 375];
+  const band = { top: 0, bottom: 0, left: 230 };
+  const f = birdsEyeFrame(w, h, 70, 150, 120, band, 150);
+  // Screen x of a point `ft` feet along the field (sideways, the field runs across the screen).
+  const x = (ft: number) => w / 2 + ((ft + f.right) * h) / (2 * f.height * T);
+  assert.ok(x(-75) >= band.left, `near end (${x(-75)}) right of the joystick`);
+  assert.ok(x(75) <= w, `far end (${x(75)}) on screen`);
+  assert.equal(f.up, 0);
+});
+
+test('a wide left band never squeezes the field below two thirds of the screen', () => {
+  const f = birdsEyeFrame(667, 375, 70, 150, 120, { top: 0, bottom: 0, left: 600 }, 150);
+  const g = birdsEyeFrame(667, 375, 70, 150, 120, { top: 0, bottom: 0, left: 667 / 3 }, 150);
+  assert.equal(f.height, g.height);
+});

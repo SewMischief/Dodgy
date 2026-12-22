@@ -46,7 +46,7 @@ export async function copyToSandbox(id: string): Promise<string | undefined> {
   if (!l) return undefined;
   const now = Date.now();
   const { eventId: _e, notes: _n, backdrop, ...rest } = l;
-  const copy: Layout = { ...rest, id: newId(), name: l.name + ' (sandbox)', createdAt: now, updatedAt: now, savedAt: undefined };
+  const copy: Layout = { ...rest, id: newId(), name: l.name + ' (copy)', createdAt: now, updatedAt: now, savedAt: undefined };
   // The photo gets its own copy, so deleting either field never takes the other's photo with it.
   if (backdrop) {
     const url = await loadPhoto(backdrop.photo);
