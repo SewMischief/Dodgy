@@ -6,6 +6,7 @@ import { Confirm, Sheet } from './Sheet';
 import { cleanupPlan, clipBytes, type GameNote } from '../track/gameNotes';
 import { APP_VERSION } from '../lib/version';
 import { loadSettings } from '../lib/store';
+import { allSaved, OFFLINE_MB, saveAll } from '../lib/offline';
 
 // Scan (Plan B step 8): the camera QR reader loads only when it opens.
 const ScanSheet = lazy(() => import('../watch/ScanSheet'));
@@ -29,10 +30,12 @@ async function readyChecks(): Promise<Check[]> {
   } catch {
     mic = null;
   }
+  const saved = await allSaved().catch(() => false);
   const s = await loadSettings().catch(() => null);
   return [
     { name: 'Data kept safe', ok: !!persisted, note: persisted ? 'This device won’t clear Dodgy’s data to save space.' : 'Add Dodgy to the Home Screen and open it from there; the device may clear data otherwise.' },
     { name: 'Works with no signal', ok: offline, note: offline ? 'Dodgy is stored for offline use.' : 'Open Dodgy once with signal, then reopen it.' },
+    { name: 'Voice and physics deck saved', ok: saved, note: saved ? 'Both work with no signal.' : 'Tap Save everything for offline on Your profile.' },
     { name: 'Microphone allowed', ok: mic, note: mic === null ? 'This browser can’t say until the mic is first used. Try voice entry once in Scout.' : mic ? 'Voice entry can listen.' : 'Allow the microphone for Dodgy in Settings.' },
     { name: 'Starting data in place', ok: !!s?.seeded?.includes('events-v1'), note: s?.seeded?.includes('events-v1') ? 'Events and the Library are set up.' : 'Reopen Dodgy so it can finish setting up.' },
   ];
@@ -102,6 +105,46 @@ export default function ThisDevice({ onRestore }: { onRestore: (b: { text: strin
             <button className="btn primary" onClick={() => setChecks(null)}>Done</button>
           </div>
         </Sheet>
+      )}
+    </section>
+  );
+}
+
+/** Is this the Home Screen app? On an iPhone or iPad it keeps its own copy, apart from Safari's. */
+const onHomeScreen = () => window.matchMedia('(display-mode: standalone)').matches;
+
+/** Save everything for offline (Goldy, Dec 23): the app is always stored; this adds the two big downloads. */
+export function OfflinePanel() {
+  const [state, setState] = useState<'checking' | 'ask' | 'saving' | 'saved' | 'failed'>('checking');
+  const [percent, setPercent] = useState(0);
+  useEffect(() => {
+    void allSaved().catch(() => false).then((ok) => setState(ok ? 'saved' : 'ask'));
+  }, []);
+  const save = async () => {
+    setPercent(0);
+    setState('saving');
+    try {
+      await saveAll(setPercent);
+      setState('saved');
+    } catch {
+      setState('failed');
+    }
+  };
+  return (
+    <section className="lib-panel offline-panel">
+      <div className="ev-kicker">No internet</div>
+      {!onHomeScreen() && <p className="muted small">Do this in the Home Screen app. It keeps its own copy, apart from Safari’s.</p>}
+      {state === 'saved' ? (
+        <p className="small" role="status">✓ Everything is saved for offline.</p>
+      ) : (
+        <>
+          <p className="muted small">Dodgy already opens with no internet. This adds voice scouting and the physics deck.</p>
+          <button className="btn primary" disabled={state === 'saving' || state === 'checking'} onClick={() => void save()}>
+            {state === 'saving' ? `Saving… ${percent}%` : `⬇ Save everything for offline (${OFFLINE_MB} MB)`}
+          </button>
+          {state === 'saving' && <p className="muted small">Keep Dodgy open until it’s done.</p>}
+          {state === 'failed' && <p className="small" role="alert">It didn’t finish. Check the internet and tap again; it carries on from where it stopped.</p>}
+        </>
       )}
     </section>
   );

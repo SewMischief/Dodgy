@@ -1,33 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { groupSlides } from './deckSections';
+import { deckFilm, deckPic, type Deck } from './deckFiles';
 import './deck.css';
 
 /**
  * Library › Physics deck: plays the paintball physics deck as a full-screen slideshow, and keeps every single slide
  * in folded groups by part of the deck. Files come from public/deck/ (scripts/build-deck.py makes them from
- * docs/physics-deck/). Nothing here is in the offline precache: the slide list loads when this page opens, thumbnails
+ * docs/physics-deck/). None of it is in the app's offline copy (Your profile › Save everything for offline
+ * gets it all): the slide list loads when this page opens, thumbnails
  * only when their group is unfolded, and the slideshow loads the slide on screen plus the next one.
  */
 
-// clip: this slide has a film, deck/anim/<id>.mp4; box: where it sits on the slide ([x, y, w, h] fractions), so the
-// slideshow plays it in place over the slide picture.
-interface Slide { n: number; id: string; title: string; text: string; notes: string; clip?: boolean; box?: number[] }
-interface Deck { version: string; slides: Slide[] }
-
-const BASE = `${import.meta.env.BASE_URL}deck/`;
-// ?v= keeps the offline copy in step with the package: a new version fetches fresh pictures.
-let ver = '';
-const pic = (n: number, kind: 'slides' | 'thumbs') => `${BASE}${kind}/${String(n).padStart(2, '0')}.webp?v=${ver}`;
+const BASE = import.meta.env.BASE_URL;
 
 export default function DeckPage() {
   const [deck, setDeck] = useState<Deck | null>(null);
   const [err, setErr] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
   useEffect(() => {
-    fetch(`${BASE}deck.json`).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((d: Deck) => {
-      ver = d.version;
-      setDeck(d);
-    }, () => setErr(true));
+    fetch(`${BASE}deck/deck.json`).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then(setDeck, () => setErr(true));
   }, []);
 
   if (err) return <div className="lib-panel"><p className="muted">The deck didn't load. It needs the internet the first time.</p></div>;
@@ -37,7 +28,7 @@ export default function DeckPage() {
   return (
     <div className="lib-panel deck-page">
       <button className="deck-hero" onClick={() => setOpen(0)}>
-        <img src={pic(cover.n, 'thumbs')} alt="" width={400} height={225} decoding="async" />
+        <img src={BASE + deckPic(deck, cover.n, 'thumbs')} alt="" width={400} height={225} decoding="async" />
         <span className="deck-hero-text">
           <b>The physics of a paintball</b>
           <span className="muted">{deck.slides.length} slides, {films} films, package {deck.version}</span>
@@ -55,7 +46,7 @@ export default function DeckPage() {
             {part.slides.map((s, j) => (
               <li key={s.n}>
                 <button className="deck-thumb" onClick={() => setOpen(part.first + j)}>
-                  <img src={pic(s.n, 'thumbs')} alt="" width={400} height={225} loading="lazy" decoding="async" />
+                  <img src={BASE + deckPic(deck, s.n, 'thumbs')} alt="" width={400} height={225} loading="lazy" decoding="async" />
                   <span><b>{s.n}</b> {s.clip && '🎬 '}{s.title}</span>
                 </button>
               </li>
@@ -111,7 +102,7 @@ function Slideshow({ deck, at, onAt, onClose }: { deck: Deck; at: number; onAt: 
     return () => window.removeEventListener('keydown', key);
   });
   // Warm the next picture so moving forward is instant.
-  useEffect(() => { if (at < last) new Image().src = pic(deck.slides[at + 1].n, 'slides'); }, [at, last, deck]);
+  useEffect(() => { if (at < last) new Image().src = BASE + deckPic(deck, deck.slides[at + 1].n, 'slides'); }, [at, last, deck]);
 
   return (
     <div ref={root} className="ss" role="dialog" aria-label={`Slideshow, slide ${s.n} of ${deck.slides.length}`}>
@@ -128,11 +119,11 @@ function Slideshow({ deck, at, onAt, onClose }: { deck: Deck; at: number; onAt: 
         }}
       >
         <div className="ss-slide">
-          <img key={s.n} src={pic(s.n, 'slides')} alt={s.title} width={1280} height={720} decoding="async" draggable={false} />
+          <img key={s.n} src={BASE + deckPic(deck, s.n, 'slides')} alt={s.title} width={1280} height={720} decoding="async" draggable={false} />
           {s.clip && s.box && (
             <video
               key={s.id}
-              src={`${BASE}anim/${s.id}.mp4?v=${ver}`}
+              src={BASE + deckFilm(deck, s.id)}
               style={{ left: `${s.box[0] * 100}%`, top: `${s.box[1] * 100}%`, width: `${s.box[2] * 100}%`, height: `${s.box[3] * 100}%` }}
               autoPlay loop muted playsInline preload="auto" aria-label={`${s.title}, film`}
             />

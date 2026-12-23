@@ -1,9 +1,9 @@
 // "This device" (Plan B steps 1 and 2): Back up everything, Restore, Undo last restore, the app version with
-// Update now, Import, the storage meter, the Ready check, and Undo a data move. They live on Your profile,
+// Update now, Save everything for offline, Import, the storage meter, the Ready check, and Undo a data move. They live on Your profile,
 // which the logo opens from every screen and every mode, so they're reachable while an event is Live.
 import { useEffect, useRef, useState } from 'react';
 import { Confirm, Sheet } from './Sheet';
-import ThisDevice from './ThisDevice';
+import ThisDevice, { OfflinePanel } from './ThisDevice';
 import { APP_VERSION } from '../lib/version';
 import { updateHeld, updateNow, useUpdateWaiting } from '../lib/update';
 import type { DataMove, MoveRow } from '../lib/dataMoves';
@@ -16,6 +16,7 @@ export default function DevicePanels() {
   return (
     <>
       <BackupPanel restore={restore} setRestore={setRestore} />
+      <OfflinePanel />
       <ThisDevice onRestore={setRestore} />
       <DataMovesPanel />
     </>
