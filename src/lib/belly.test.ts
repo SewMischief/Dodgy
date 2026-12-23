@@ -22,6 +22,10 @@ test('bunkers are the sizes Goldy measured', () => {
   near(ft('pin', 'height'), 5 + 5 / 12);
   near(ft('miniwall', 'width'), 3);
   near(ft('giantwedge', 'width'), 6);
+  near(ft('giantwedge', 'height'), 7 + 11 / 12);
+  near(ft('wedge', 'width'), 4);
+  near(ft('dorito', 'width'), 7);
+  near(ft('dorito', 'height'), 6 + 5 / 12);
   near(ft('giantbrick', 'width'), 6);
   near(ft('giantbrick', 'length'), 10 + 4 / 12);
   near(ft('temple', 'height'), 5 + 1 / 12);
@@ -40,6 +44,7 @@ test('the body leaves out the swell, so corners and snap dots stay put', () => {
 // [shape file, full size, body size] in feet, length then width.
 for (const [id, full, body] of [
   ['giant-wedge-full', [5.6, 6], [5.6, 4.6]],
+  ['mini-wedge-full', [3.5, 4], [3.5, 3]],
   ['giant-brick-full', [124 / 12, 6], [10, 5.5]],
   ['mini-wall-full', [7.9, 3], [7.9, 2.7]],
 ] as const) {
@@ -56,3 +61,17 @@ for (const [id, full, body] of [
     assert.ok(base <= body[1] + 0.02, `the ground edge stays on the body: ${base}`);
   });
 }
+
+test('the giant wedge is taller in its straight part only: the slant keeps its shape (Goldy, Dec 22)', () => {
+  const { side } = JSON.parse(readFileSync(new URL('./shapes/outlines.json', import.meta.url), 'utf8'))['giant-wedge-full'];
+  // How far below the peak the slant is (ft), a few places along it.
+  const below = (x: number) => {
+    for (let i = 0; i < side.length; i += 2) {
+      const [x0, y0, x1, y1] = [0, 1, 2, 3].map((k) => side[(i + k) % side.length]);
+      if (y0 > 0.05 && x0 !== x1 && (x0 - x) * (x1 - x) <= 0) return (0.5 - y0 - ((y1 - y0) * (x - x0)) / (x1 - x0)) * (95 / 12);
+    }
+    return NaN;
+  };
+  // As they were at 7.7 ft tall.
+  for (const [x, ft] of [[-0.4, 2.73], [-0.3, 1.99], [-0.2, 1.39], [0, 0.43]]) near(below(x), ft);
+});
