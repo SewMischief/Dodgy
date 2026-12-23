@@ -6,30 +6,27 @@ import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { loadLayout } from '../lib/store';
 import { TextPrompt } from '../components/Sheet';
 import FieldView, { Label, useFit } from './FieldView';
-import type { Breakout } from './types';
-import { loadBreakouts, saveBreakouts } from './store';
+import { isPlanBreakout, loadBreakouts, saveBreakouts } from './store';
 import HomeButton from '../components/HomeButton';
-import { ballsAt, momentLengths, poseAt, spotAfter } from './breakoutPlay';
+import { type Played, type Step, asOneRun, ballsAt, momentLengths, poseAt, spotAfter } from './breakoutPlay';
 import { UndoIcon } from '../components/UndoIcon';
 
-// Draw one of our breakouts from the left end. Each of the 5 slots gets moves beat by beat.
-
-type Step = Breakout['slots'][number]['steps'][number];
-
-// Rough only: ?flat keeps the field sideways on an upright phone, to compare.
-const turned = !new URLSearchParams(location.search).has('flat');
+// A breakout from the left end: each of the 5 slots gets moves moment by moment, and Play runs them as an animation.
+// The one drawn in Plan only plays here.
 
 export default function BreakoutEditor({ layoutId, id, library, onBack }: { layoutId: string; id: string; library: BunkerType[]; onBack: () => void }) {
   const [layout, setLayout] = useState<Layout | null>(null);
-  const [b, setB] = useState<Breakout | null>(null);
+  const [b, setB] = useState<Played | null>(null);
   const [beat, setBeat] = useState(1);
   const [slot, setSlot] = useState(0);
-  const [past, setPast] = useState<Breakout[]>([]);
+  const [past, setPast] = useState<Played[]>([]);
   const [renaming, setRenaming] = useState<null | 'name' | number>(null);
   const [live, setLive] = useState<null | { slot: number; aim: boolean; pts: number[] }>(null);
-  const [wrapRef, fit, wrapEl] = useFit(turned);
+  const [wrapRef, fit, wrapEl] = useFit(document.documentElement.matches('.phone:not(.tablet)'));
   // Playing back: which moment and how many seconds into it. Null = editing.
   const [play, setPlay] = useState<null | { beat: number; sec: number }>(null);
+  const playRef = useRef(play);
+  playRef.current = play;
   const [running, setRunning] = useState(false);
   const [slow, setSlow] = useState(false);
   const [still, setStill] = useState(false);
@@ -38,36 +35,32 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
 
   useEffect(() => {
     void loadLayout(layoutId).then((l) => setLayout(l ?? null));
-    void loadBreakouts(layoutId).then((all) => setB(all.find((x) => x.id === id) ?? null));
+    void loadBreakouts(layoutId).then((all) => {
+      const it = all.find((x) => x.id === id);
+      setB(it ? (isPlanBreakout(it) ? asOneRun(it) : it) : null);
+    });
   }, [layoutId, id]);
 
   const lens = useMemo(() => (b ? momentLengths(b) : [1]), [b]);
   useEffect(() => {
     // Draws only while it plays, and stops itself at the end.
     if (!running) return;
+    let { beat: k, sec } = playRef.current ?? { beat: 1, sec: 0 };
     let last = performance.now();
-    let id = requestAnimationFrame(function tick(now) {
-      const dt = Math.min(0.1, (now - last) / 1000) * (slow ? 0.5 : 1);
+    let frame = requestAnimationFrame(function tick(now) {
+      sec += Math.max(0, Math.min(0.1, (now - last) / 1000)) * (slow ? 0.5 : 1);
       last = now;
-      setPlay((p) => {
-        let { beat: k, sec } = p ?? { beat: 1, sec: 0 };
-        sec += dt;
-        if (sec >= lens[k - 1]) {
-          if (k >= lens.length) {
-            setRunning(false);
-            return { beat: k, sec: lens[k - 1] };
-          }
-          sec -= lens[k - 1];
-          k++;
-        }
-        return { beat: k, sec };
-      });
-      id = requestAnimationFrame(tick);
+      while (k < lens.length && sec >= lens[k - 1]) sec -= lens[k++ - 1];
+      const end = sec >= lens[k - 1];
+      if (end) sec = lens[k - 1];
+      setPlay({ beat: k, sec });
+      if (end) setRunning(false);
+      else frame = requestAnimationFrame(tick);
     });
-    return () => cancelAnimationFrame(id);
+    return () => cancelAnimationFrame(frame);
   }, [running, slow, lens]);
 
-  const save = (next: Breakout) => {
+  const save = (next: Played) => {
     if (b) setPast((p) => [...p.slice(-50), b]);
     const n = { ...next, updatedAt: Date.now() };
     setB(n);
@@ -76,6 +69,8 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
 
   if (!b) return <div className="loading">Loading breakout…</div>;
 
+  // Plan's own breakout is changed in Plan; here it only plays.
+  const fixed = isPlanBreakout(b);
   const maxBeat = Math.max(1, beat, ...b.slots.flatMap((s) => s.steps.map((st) => st.beat)));
   const posAt = (si: number, upTo: number, inclusive = true) => spotAfter(b, si, inclusive ? upTo : upTo - 1);
   const toField = (cx: number, cy: number): [number, number] => {
@@ -105,6 +100,8 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
   const down = (e: React.PointerEvent) => {
     const [x, y] = toField(e.clientX, e.clientY);
     if (play) return stop();
+    if (still) return setStill(false);
+    if (fixed) return;
     if (aiming) {
       const [px, py] = posAt(slot, beat);
       setStep(slot, { x: px, y: py, tx: x, ty: y, fire: true });
@@ -172,6 +169,15 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
     setAiming(false);
     setBeat(k);
   };
+  /** Takes the shot off this moment first, then the move. */
+  const clear = () => {
+    if (!here) return;
+    const [x0, y0] = posAt(slot, beat, false);
+    const { tx, ty: _ty, fire: _fire, ...run } = here;
+    const keep = tx !== undefined && (run.x !== x0 || run.y !== y0);
+    const rest = cur.steps.filter((q) => q.beat !== beat);
+    save({ ...b, slots: b.slots.map((s, i) => (i === slot ? { ...s, steps: keep ? [...rest, run] : rest } : s)) });
+  };
   const upright = fit.turn ? 90 : 0;
   const beats = still ? Array.from({ length: maxBeat }, (_, k) => k + 1) : [shown];
 
@@ -180,8 +186,8 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
       <header className="topbar match-top">
         <HomeButton />
         <button className="btn" onClick={onBack}>‹ Done</button>
-        <button className="title-btn" onClick={() => setRenaming('name')}>{b.name} ✎</button>
-        <button
+        {fixed ? <span className="title-btn">From Plan</span> : <button className="title-btn" onClick={() => setRenaming('name')}>{b.name} ✎</button>}
+        {!fixed && <button
           className="btn icon"
           aria-label="Undo"
           disabled={!past.length}
@@ -193,7 +199,7 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
           }}
         >
           <UndoIcon />
-        </button>
+        </button>}
         <PageTools page="breakout" />
       </header>
       <div className="match-body bk">
@@ -206,8 +212,8 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
                 const st = s.steps.find((q) => q.beat === k);
                 return (
                   <Group key={i + ':' + k} opacity={play ? 0.45 : 1}>
-                    {(x0 !== x || y0 !== y) && <Line points={[x0, y0, x, y]} stroke={RUN} strokeWidth={0.8} lineCap="round" />}
-                    {st?.tx !== undefined && !(play && (st.fire || st.shooting)) && (
+                    {(x0 !== x || y0 !== y) && <Line points={st?.via ?? [x0, y0, x, y]} stroke={RUN} strokeWidth={0.8} lineCap="round" dash={st?.shooting ? DASH : undefined} />}
+                    {st?.tx !== undefined && !(play && st.fire) && (
                       <Arrow points={[x, y, st.tx, st.ty ?? y]} stroke={SHOT} fill={SHOT} strokeWidth={0.45} pointerLength={2} pointerWidth={2} dash={DASH} />
                     )}
                   </Group>
@@ -224,9 +230,9 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
               const drag = live && live.slot === i && !live.aim;
               const n = live?.pts.length ?? 0;
               const pose = play && poseAt(b, i, play.beat, play.sec);
-              const [x, y] = pose ? [pose.x, pose.y] : drag ? [live!.pts[n - 2], live!.pts[n - 1]] : posAt(i, still ? maxBeat : beat);
+              const [x, y] = pose ? pose : drag ? [live!.pts[n - 2], live!.pts[n - 1]] : posAt(i, still ? maxBeat : beat);
               return (
-                <Group key={'p' + i} x={x} y={y} rotation={upright}>
+                <Group key={'p' + i} x={x} y={y} rotation={upright} opacity={(play || still) && !s.steps.length ? 0.4 : 1}>
                   {!play && !still && slot === i && <Circle radius={iconR * 1.45} stroke="#facc15" strokeWidth={0.8} />}
                   <Circle radius={iconR} fill={RUN} stroke="#fff" strokeWidth={0.45} />
                   <Label text={String(i + 1)} size={iconR * 1.15} color="#fff" bold w={iconR * 4} />
@@ -239,6 +245,7 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
               return <Arrow points={[x, y, live.pts[n - 2], live.pts[n - 1]]} stroke={SHOT} fill={SHOT} strokeWidth={0.6} pointerLength={2} pointerWidth={2} dash={DASH} />;
             })()}
           </FieldView>
+          {play && <span className="bk-guess">Speed is a guess</span>}
         </div>
         <div className="bk-deck">
           <div className="bk-row">
@@ -264,12 +271,12 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
               ))}
               {beat > lens.length && <button className="bk-moment on"><b>{beat}</b></button>}
             </div>
-            <button className="btn bk-sq" aria-label="Add a moment" onClick={() => go(lens.length + 1)}>+</button>
+            {!fixed && <button className="btn bk-sq" aria-label="Add a moment" onClick={() => go(lens.length + 1)}>+</button>}
           </div>
-          <div className="bk-row">
+          <div className="bk-row bk-men">
             {b.slots.map((s, i) => (
               <button key={i} className={'bk-man' + (slot === i ? ' on' : '')} onClick={() => {
-                if (slot === i && !play && !still) return setRenaming(i);
+                if (slot === i && !play && !still && !fixed) return setRenaming(i);
                 go(shown);
                 setSlot(i);
               }}>
@@ -278,17 +285,17 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
               </button>
             ))}
           </div>
-          {play || still ? (
+          {play || still || fixed ? (
             <div className="bk-row bk-acts">
               <button className={'btn' + (slow ? ' on' : '')} onClick={() => setSlow(!slow)}>Half speed</button>
               <button className={'btn' + (still ? ' on' : '')} onClick={() => { stop(); setStill(!still); }}>All routes</button>
-              <button className="btn" onClick={() => go(still ? 1 : shown)}>Edit</button>
+              {fixed ? <span className="muted small bk-note">Change it in Plan</span> : <button className="btn" onClick={() => go(still ? 1 : shown)}>Edit</button>}
             </div>
           ) : (
             <div className="bk-row bk-acts">
-              <button className={'btn' + (aiming ? ' on' : '')} onClick={() => setAiming(!aiming)}>{aiming ? 'Tap a target' : here?.tx !== undefined ? 'Move shot' : 'Shoot'}</button>
-              <button className={'btn' + (here?.shooting ? ' on' : '')} disabled={here?.tx === undefined} onClick={() => here && setStep(slot, { x: here.x, y: here.y, shooting: here.shooting ? undefined : true })}>On the run</button>
-              <button className="btn" disabled={!here} onClick={() => save({ ...b, slots: b.slots.map((s, i) => (i === slot ? { ...s, steps: s.steps.filter((q) => q.beat !== beat) } : s)) })}>Clear</button>
+              <button className={'btn' + (aiming || here?.fire ? ' on' : '')} onClick={() => setAiming(!aiming)}>{aiming ? 'Tap it' : 'Shoot'}</button>
+              <button className={'btn' + (here?.shooting ? ' on' : '')} disabled={!here} onClick={() => here && setStep(slot, { x: here.x, y: here.y, shooting: here.shooting ? undefined : true })}>On the run</button>
+              <button className="btn" disabled={!here} onClick={clear}>{here?.tx !== undefined ? 'Clear shot' : 'Clear'}</button>
               <button className="btn" onClick={() => setStill(true)}>All routes</button>
             </div>
           )}

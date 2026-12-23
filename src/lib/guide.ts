@@ -539,14 +539,18 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
   breakout: {
     section: 'track',
     title: 'Scout › Breakout plan',
-    about: 'Draw where each player runs off the break.',
+    about: 'Draw where each player runs and shoots off the break, then play it back.',
     spots: [
       ...COMMON,
       { find: 'btn:‹ Done', name: '‹ Done', text: 'Saves and goes back.' },
       { find: '.title-btn', name: 'Plan name', text: 'Tap to rename this breakout.' },
       UNDO,
       THEME_BTN,
-      { find: '.track canvas, .match canvas', name: 'The field', text: 'Drag a player along their route.' },
+      { find: '.track canvas, .match canvas', name: 'The field', text: 'Drag a player to where they run this moment. Hold one, then drag, to aim a shot. Arrows are shots.' },
+      { find: '.bk-play', name: '▶ Play', text: 'Plays every moment in order. The order is yours; everyone runs at the same guessed speed.' },
+      { find: '.bk-time', name: 'Moments', text: 'Tap a number to work on that moment. Moves in the same moment happen together. + adds the next one.' },
+      { find: '.bk-men', name: 'Players', text: 'Tap one to pick them. Tap again to rename them.' },
+      { find: '.bk-acts', name: 'Shoot and routes', text: 'Shoot, then tap a target. On the run shoots while moving. Clear takes off the shot, then the move. All routes shows the whole breakout as one picture.' },
     ],
   },
   stats: {
