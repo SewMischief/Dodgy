@@ -13,6 +13,7 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
 /**
  * Starts a server for dist/, or `dir` (Field Day's is `fieldDist`). Returns its address and a way to stop it.
+ * `cut()` drops the server for good, as losing the internet would (the service worker loses it too).
  * `swap(path)` may return other text for a file, as a check that needs a "new version" does.
  * Unless `locked` is set, each page opens past the logo lock (as if the logo had been held), and an iPad (by its user
  * agent) reports five touch points the way a real one does, so it gets the iPad layout (html.tablet). Before this
@@ -33,5 +34,5 @@ export async function serveDist(swap = () => undefined, { locked = false, dir = 
     }
   });
   await new Promise((r) => server.listen(0, r));
-  return { url: `http://127.0.0.1:${server.address().port}/`, close: () => server.close() };
+  return { url: `http://127.0.0.1:${server.address().port}/`, close: () => server.close(), cut: () => (server.close(), server.closeAllConnections()) };
 }

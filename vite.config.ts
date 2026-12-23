@@ -4,6 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { fileURLToPath } from 'node:url';
 import { readdirSync, readFileSync, renameSync } from 'node:fs';
 import type { Plugin } from 'vite';
+import { DECK_CACHE, DECK_DATA_CACHE } from './src/lib/offlineCaches.ts';
 
 // The app is served from https://sewmischief.github.io/Dodgy/ (the repo name, capital D).
 // Relative paths keep it working whatever the folder name is.
@@ -36,8 +37,8 @@ function fieldFiles(): Plugin {
 /** Font files not in the offline copy (Lexend's accent letters, Public Sans): kept the first time they are used. */
 const FONT_CACHE = { urlPattern: /\/assets\/[^/]+\.woff2$/, handler: 'CacheFirst' as const, options: { cacheName: 'fonts', expiration: { maxEntries: 8 } } };
 
-/** Play's physics, animated player, and opponents: fetched the first time Play opens, then kept for offline. `own` keeps an app's copies apart from another's at the same address. */
-const playCache = (own = '') => [
+/** Field Day fetches Play's physics, animated player, and opponents the first time Play opens, then keeps them for offline. `own` keeps an app's copies apart from another's at the same address. Dodgy stores them with the app. */
+const playCache = (own: string) => [
   { urlPattern: /\/assets\/(physics|avatar|opponents)-[^/]+\.js$/, handler: 'CacheFirst' as const, options: { cacheName: own + 'play-physics', expiration: { maxEntries: 6 } } },
   { urlPattern: /\/play\/[^/]+\.glb$/, handler: 'CacheFirst' as const, options: { cacheName: own + 'play-models', expiration: { maxEntries: 2 } } },
 ];
@@ -131,34 +132,28 @@ const dodgy = defineConfig({
       },
       workbox: {
         // Lexend (the app font) is stored for offline; the accent-letter file and Public Sans are kept once first used.
-        globPatterns: ['**/*.{js,css,html,png,jpg,svg,webmanifest}', 'assets/lexend-latin-wght-*.woff2', 'banners.webp'],
+        globPatterns: ['**/*.{js,css,html,png,jpg,svg,webmanifest}', 'assets/lexend-latin-wght-*.woff2', 'banners.webp', 'teams/*.webp', 'play/player.glb'],
         // Online sync is parked (PR 32): don't store its 600 KB on the iPad. It still loads from the web if switched on.
-        // Play mode's physics (~1.6 MB zipped), animated player (code ~23 KB zipped, model ~220 KB), and opponents
-        // are only fetched the first time Play (or opponents) opens, then kept for offline.
-        // The physics deck (Library › Physics deck, ~4 MB of slides, clips, and shot data) is fetched only when opened.
-        // Voice (Scout's hold to talk): its worker loads on first use; the model (~96 MB) sits in its own cache
-        // ("dodgy-voice-v1", src/track/listen), never in the app's, so app updates don't fetch it again.
+        // Play's physics (~1.6 MB zipped), player, and opponents are stored, so Play works offline without being opened
+        // first (Goldy, Dec 23). They still load into memory only when Play opens.
+        // The physics deck (~24 MB of slides and films) and the voice model (~93 MB) are fetched when used, or all at
+        // once by Your profile › Save everything for offline (src/lib/offline.ts). Each has its own cache, never the
+        // app's, so app updates don't fetch them again.
         // /Dodgy/field/ is only the moved-away notice for Field Day's old address (public/field/), never Dodgy.
         navigateFallbackDenylist: [/\/field\//],
-        globIgnores: ['field/**', '**/firebase-*.js', '**/jungleCatsPhotos-*.js', '**/physics-*.js', '**/avatar-*.js', '**/opponents-*.js', '**/voiceWorker-*.js', 'deck/**', 'voice/**'],
+        globIgnores: ['field/**', '**/firebase-*.js', '**/jungleCatsPhotos-*.js', 'deck/**', 'voice/**'],
         runtimeCaching: [
           FONT_CACHE,
-          ...playCache(),
           {
-            // Slide pictures carry the package version (?v=v5.1), so a new deck replaces them.
-            urlPattern: /\/deck\/.+\.webp(\?.*)?$/,
+            // Slides and films carry the package version (?v=v5.1), so a new deck replaces them. Safari asks for films in pieces.
+            urlPattern: /\/deck\/.+\.(webp|mp4)(\?.*)?$/,
             handler: 'CacheFirst',
-            options: { cacheName: 'physics-deck', expiration: { maxEntries: 200 } },
+            options: { cacheName: DECK_CACHE, rangeRequests: true, expiration: { maxEntries: 200 } },
           },
           {
             urlPattern: /\/deck\/.+\.json$/,
             handler: 'StaleWhileRevalidate',
-            options: { cacheName: 'physics-deck-data', expiration: { maxEntries: 4 } },
-          },
-          {
-            urlPattern: /\/assets\/voiceWorker-[^/]+\.js$/,
-            handler: 'CacheFirst',
-            options: { cacheName: 'voice-worker', expiration: { maxEntries: 2 } },
+            options: { cacheName: DECK_DATA_CACHE, expiration: { maxEntries: 4 } },
           },
         ],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,

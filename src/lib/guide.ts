@@ -152,6 +152,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: '.pf-me', name: 'You', text: 'Your name, and the initials and number that tag your team notes.' },
       { find: 'btn:💾 Back up everything', name: 'Back up everything', text: 'One file with everything on this iPad. Save it to Files or iCloud Drive.' },
       { find: 'btn:Restore from a backup', name: 'Restore', text: 'Puts this iPad back exactly as a backup file was. You can undo it.' },
+      { find: '.offline-panel', name: 'No internet', text: 'Dodgy opens with no internet once it has been opened with it. Save everything also keeps voice scouting and the physics deck on this device.' },
       { find: 'btn:📥 Import a file', name: 'Import', text: 'Any Dodgy file from AirDrop, Messages, or Files: a match, tournament, layout, archive, or backup. It goes where it belongs.' },
       { find: 'btn:✓ Ready check', name: 'Ready check', text: 'Tap before a weekend: data kept safe, works with no signal, mic allowed. Compare the big version number across staff devices.' },
       { find: '.storage-meter', name: 'Storage', text: 'How much room Dodgy takes on this device.' },

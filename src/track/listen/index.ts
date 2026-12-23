@@ -2,7 +2,8 @@
 // Nothing here loads until the mic is first used (Goldy: keep the app lean).
 
 import type { FromWorker, ToWorker } from './voiceWorker';
-import { CACHE } from './cache';
+import wasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
+import { VOICE_CACHE } from '../../lib/offlineCaches';
 import { resample } from './whisper';
 
 export interface Heard {
@@ -21,10 +22,12 @@ const waiting = new Map<number, (h: Heard) => void>();
 const progressFns = new Set<(got: number, total: number) => void>();
 let failFn: ((msg: string) => void) | null = null;
 
-/** Is the model already on this phone (so voice works offline)? */
+/** Is everything listening needs already on this phone (so voice works offline)? A download cut short leaves some out. */
 export async function voiceOnPhone(): Promise<boolean> {
   if (typeof caches === 'undefined') return false;
-  return !!(await (await caches.open(CACHE)).match(base() + 'decoder.onnx'));
+  const cache = await caches.open(VOICE_CACHE);
+  const need = [...['meta.json', 'encoder.onnx', 'decoder.onnx', 'tokens.txt'].map((f) => base() + f), new URL(wasmUrl, document.baseURI).href];
+  return (await Promise.all(need.map((u) => cache.match(u)))).every(Boolean);
 }
 
 /** Download size in MB, for the ask before the first download. */
@@ -63,6 +66,20 @@ export function loadVoice(onProgress?: (got: number, total: number) => void): Pr
   if (typeof navigator !== 'undefined' && navigator.storage?.persist) void navigator.storage.persist();
   worker.postMessage({ type: 'load', base: base() } satisfies ToWorker);
   return ready;
+}
+
+/** Downloads what listening needs without starting it (Your profile › Save everything for offline). */
+export function saveVoice(onProgress: (got: number, total: number) => void): Promise<void> {
+  const w = new Worker(new URL('./voiceWorker.ts', import.meta.url), { type: 'module' });
+  return new Promise<void>((done, fail) => {
+    w.onerror = () => fail(new Error('Voice did not load'));
+    w.onmessage = ({ data }: MessageEvent<FromWorker>) => {
+      if (data.type === 'progress') onProgress(data.got, data.total);
+      else if (data.type === 'ready') done();
+      else if (data.type === 'failed') fail(new Error(data.error));
+    };
+    w.postMessage({ type: 'save', base: base() } satisfies ToWorker);
+  }).finally(() => w.terminate());
 }
 
 /** A recording (any type the phone made) as 16 kHz mono, which is what Whisper hears. */
