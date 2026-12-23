@@ -340,7 +340,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: 'btn:Player', name: 'Player', text: 'In the Dodgy menu’s Options: place a life-size player, pick a pose, and set their height.' },
       { find: '.play-btn', name: 'Play (Fields)', text: 'Become a player you steer. A small push on the stick walks, more runs, all the way out sprints. Tap the stick to crouch or stand, flick it down to go prone, flick it up to stand. Drag the view to aim. You slide along bunkers instead of sticking.' },
       { find: '.stick.sprinting', name: 'Sprinting', text: 'The stick glows yellow when it is pushed all the way out: that is a sprint.' },
-      { find: '.lean-btns', name: 'Lean', text: 'Tap ↖ Lean or Lean ↗ to peek out the side of a bunker. Tap it again to stand straight.' },
+      { find: '.lean-btns', name: 'Lean', text: 'Tap ↖ Lean or Lean ↗ to peek out the side of a bunker. You shoot left-handed leaning left, and right-handed leaning right. Tap it again to stand straight.' },
       { find: '.lanes-btn', name: 'Lanes from here', text: 'Yellow on the ground is everywhere you can see and shoot from where you stand. Gaps are blocked by bunkers.' },
       { find: '.drill-pick', name: 'Pick a drill', text: 'Shooting: knock down up to 3 targets. Breakout: run from the start box to a bunker.' },
       { find: '.drill-btn', name: '⏱ Start the drill', text: 'Shooting: tap the field to place up to 3 targets, then your first shot starts the clock and it stops when every target is hit. Breakout: the clock starts when you move and stops when you crouch at a bunker.' },
