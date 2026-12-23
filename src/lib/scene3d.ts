@@ -1098,7 +1098,7 @@ function buildOverlays(zones: Zone[], marks: Mark[], shown: Partial<Record<MarkL
   return g;
 }
 
-/** Dark curtain walls around the field, like the renders (no logos or banners). */
+/** Dark curtain walls around the field, like the renders. */
 function addBackdrop(scene: THREE.Scene, track: <T extends { dispose: () => void }>(x: T) => T) {
   const h = 26;
   const gap = 30;
@@ -1118,7 +1118,7 @@ function addBackdrop(scene: THREE.Scene, track: <T extends { dispose: () => void
     wall.rotation.y = ry;
     scene.add(wall);
   }
-  // Low dark boards along the field edge, left blank.
+  // Low dark boards along the field edge. Dodgy hangs its banners on them (src/lib/banners.ts).
   const bW = FIELD_LENGTH + 14;
   const bD = FIELD_WIDTH + 14;
   for (const [x, z, len, ry] of [

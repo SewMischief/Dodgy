@@ -4,6 +4,7 @@ import type { Backdrop, BunkerType, FieldSite, Layout, Mark, MarkLayer, Orientat
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { birdsEyeFrame, type BirdsEyeBand } from '../lib/birdsEye';
 import { nearFor } from '../lib/viewDepth';
+import { addBanners } from '../lib/banners';
 import { buildFieldScene, toWorld } from '../lib/scene3d';
 import { sunOf } from './SunDial';
 import WeatherPanel from './WeatherPanel';
@@ -840,6 +841,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     const camera = new THREE.PerspectiveCamera(BASE_FOV, 1, nearFor(0), 5000);
     camera.rotation.order = 'YXZ';
     const world = buildFieldScene(layout, library, renderer, settings.sun);
+    const dropBanners = SOLO ? undefined : addBanners(world.scene, () => { dirtyRef.current = true; });
     let solids = makeSolids(layout.bunkers, library);
     resyncSolids.current = (bunkers) => {
       solids = makeSolids(bunkers, library);
@@ -2733,6 +2735,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       cancelAnimationFrame(simFrame);
       sim3d.dispose();
       sim3dRef.current = null;
+      dropBanners?.();
       world.dispose();
       renderer.dispose();
       // Hand the graphics memory back right away (Safari only allows a few 3D views at once).
