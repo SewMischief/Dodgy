@@ -82,7 +82,7 @@ const CARDS: GuideSpot = { find: ['.fc-head', '.fc-chip'], name: 'Menu cards', t
 const UNDO: GuideSpot = { find: ['[aria-label="Undo"]'], name: 'Undo', text: 'Takes back your last change. Redo next to it puts it back.' };
 
 // 3D pieces.
-const SHOT: GuideSpot = { find: 'btn:Shot Dynamics', name: 'Shot Dynamics', text: 'In the Dodgy menu. Shooter height and paint, plus the shot simulator: add a shot, then drag where it starts and what it’s aimed at. Red lines hold 95 of 100 balls.' };
+const SHOT: GuideSpot = { find: 'btn:Shot Dynamics', name: 'Shot Dynamics', text: 'In the logo menu. Shooter height and paint, plus the shot simulator: add a shot, then drag where it starts and what it’s aimed at. Red lines hold 95 of 100 balls.' };
 const V3: GuideSpot[] = [
   { find: '.view3d-canvas canvas', name: 'The 3D view', text: 'Drag to look around. Pinch to zoom in.' },
   { find: '.minimap', name: 'Little map', text: 'Tap a spot to jump there. The blue drop points where you’re looking.' },
@@ -123,6 +123,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: '.bb-stake', name: 'Stake it down', text: 'The hammer locks the bunker in place. Picked again, a staked bunker shows only the yellow hammer, to pull up the stakes.' },
       { find: '.bb-del', name: 'Delete', text: 'The red ✕ deletes the bunker.' },
       { find: '.fm-dim', name: '2D / 3D', text: 'Bottom right. In Build it switches to Overhead View, straight down over the field; one more ▲ on the height stick past Sky does the same.' },
+      SHOT,
     ],
   },
   'library-home': {

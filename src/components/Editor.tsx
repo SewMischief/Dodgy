@@ -61,7 +61,7 @@ import { FieldMenu, FieldMenuContext, makeFieldMenuStore } from '../sandbox/Fiel
 import { liveFields } from '../sandbox/fieldMenuStore';
 import RemoveConfirm from '../sandbox/RemoveConfirm';
 import { removeWords } from '../sandbox/removeWords';
-import { SOLO } from '../lib/solo';
+import { SHOT_SIM, SOLO } from '../lib/solo';
 import { DM_ICON, dodgySections, useDodgyItems, type PageItem } from './DodgyMenu';
 import { fieldLocked, lockMessage } from '../lib/fieldLock';
 import type { SandboxMode } from '../sandbox/store';
@@ -103,7 +103,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [wxOpen, setWxOpen] = useState(false);
   const [shotOpen, setShotOpen] = useState(false);
   const savedSim = useSim(layoutId);
-  const sim = SOLO ? null : savedSim;
+  const sim = SHOT_SIM ? savedSim : null;
   /** Fields step 2: an event's saved field is locked; "Unlock to fix" opens Build for this visit only. */
   const [unlocked, setUnlocked] = useState(false);
   /** The event layout's top bar: Build's 3D editor sits just under it. */
@@ -792,7 +792,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               ],
               extra: shotOpen && (
                 <ShotPanel settings={settings} onSettings={onSettings} short={!!sim}>
-                  {!SOLO && (
+                  {SHOT_SIM && (
                     <ShotSimPanel
                       sim={sim}
                       paint={lanePaint(settings)}
