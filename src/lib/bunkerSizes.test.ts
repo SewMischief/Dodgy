@@ -8,7 +8,9 @@ const SIZES = {
   'mini-brick-full': [48, 74, 36],
   'mini-wall-full': [95, 60, 34],
   'giant-wedge-full': [67.2, 92.4, 72],
-  'giant-brick-full': [120, 63, 72],
+  'giant-brick-full': [124, 63, 72],
+  'maya-temple-full': [64.8, 86, 64.8],
+  'snake-beam-full': [120, 30, 27.3],
   'pin-full': [35, 65, 35],
   'temple-full': [61.9, 61, 61.9],
 };
