@@ -6,7 +6,7 @@ import FieldThumb from './FieldThumb';
 import { DM_ICON, DodgyButton, DodgyNavContext, DodgyShared, FieldDayShared, HomeBubble, type Fold, type FoldProps } from '../components/DodgyMenu';
 import type { FieldMenuStore } from './fieldMenuStore';
 import type { SandboxMode } from './store';
-import { arrangeMenu } from './arrangeMenu';
+import { arrangeMenu, type ArrangedMenu } from './arrangeMenu';
 import { mergeAdds } from '../lib/walkGrow';
 import { ModeBubbles } from './FieldChips';
 
@@ -54,13 +54,11 @@ export interface FieldMenuProps {
   onRemove?: { label: string; ask: () => void };
   /** In Plan, + Lane, + Bounce, and + Breakout also sit on the field, not only in this menu (FD-R3). */
   mode: SandboxMode;
-  /** Plan in 3D: zones and labels go on in 2D, so their + switches there and starts (Goldy, Dec 22). */
-  onFlatAdd?: { zone: () => void; label: () => void };
 }
 
 export function FieldMenu(p: FieldMenuProps) {
   const [open, setOpen] = useState(false);
-  // In Dodgy this menu IS the Dodgy menu on Fields, with Other at the bottom; Field Day gets its own Other.
+  // In Dodgy this menu IS the Dodgy menu on Fields, with App settings at the bottom; Field Day gets its own, shorter one.
   const inDodgy = !!useContext(DodgyNavContext);
   useEffect(() => {
     if (!inDodgy) return;
@@ -71,10 +69,7 @@ export function FieldMenu(p: FieldMenuProps) {
   }, [inDodgy]);
   const store = useContext(FieldMenuContext);
   const raw = useSyncExternalStore(store?.subscribe ?? noSub, store?.get ?? none);
-  const menu = arrangeMenu(raw, p.mode, p.onFlatAdd && [
-    { key: 'add-zone', label: '+ Zone', icon: null, onClick: p.onFlatAdd.zone },
-    { key: 'add-names', label: '+ Label', icon: null, onClick: p.onFlatAdd.label },
-  ]);
+  const menu = arrangeMenu(raw, p.mode);
   const planBar = p.mode === 'plan';
   return (
     <>
@@ -96,7 +91,7 @@ export function FieldMenu(p: FieldMenuProps) {
  * Weather, open: a small card at the bottom instead of a panel in the menu, so the field stays in view while the sun
  * moves (Goldy, Dec 22: "the menu covers the whole screen (phones), so i can't adjust the sun effectively").
  */
-function WeatherCard({ onDone, children }: { onDone: () => void; children: ReactNode }) {
+export function WeatherCard({ onDone, children }: { onDone: () => void; children: ReactNode }) {
   return (
     <div className="fm-weather" role="dialog" aria-label="Weather">
       <b className="fm-weather-h">Sun</b>
@@ -106,17 +101,14 @@ function WeatherCard({ onDone, children }: { onDone: () => void; children: React
   );
 }
 
-function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, settings, underlay, onRemove, mode, menu, onClose }: FieldMenuProps & { menu: ReturnType<typeof arrangeMenu>; onClose: () => void }) {
-  const { top, sections, weather } = menu;
+function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, settings, underlay, onRemove, mode, menu, onClose }: FieldMenuProps & { menu: ArrangedMenu; onClose: () => void }) {
   const [switching, setSwitching] = useState(false);
-  const [fold, setFold] = useState<Fold>(() => openingFold(sections));
+  const [fold, setFold] = useState<Fold>(() => openingFold(menu.sections));
   const inDodgy = !!useContext(DodgyNavContext);
   const then = (fn: () => void) => () => {
     onClose();
     fn();
   };
-  // Weather opens as its own card, so the menu gets out of its way.
-  const shown = weather ? sections : sections.map((s) => ({ ...s, items: s.items.map((i) => (i.key === 'weather' ? { ...i, onClick: then(i.onClick) } : i)) }));
   const row = (key: string, title: string, body: ReactNode) => (
     <>
       <button className="fm-fold" onClick={() => setFold(fold === key ? null : key)} aria-expanded={fold === key}>
@@ -159,14 +151,7 @@ function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, 
           </div>
         )}
 
-        {top && (
-          <button className={'fm-li fm-top' + (top.on ? ' on' : '')} onClick={then(top.onClick)} aria-pressed={top.on}>
-            <span className="fm-tile-ic">{top.icon}</span>
-            <span>{top.label}</span>
-          </button>
-        )}
-
-        <MenuSections sections={shown} fold={fold} onFold={setFold} onClose={onClose} />
+        <ArrangedSections menu={menu} fold={fold} onFold={setFold} onClose={onClose} />
 
         {underlay && row('underlay', 'Underlay', underlay)}
         {mode === 'make' && row('settings', 'Field settings', (
@@ -186,6 +171,27 @@ function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, 
   );
 }
 
+/** Overhead View, then the view's sections: the same in Fields' menu and Dodgy's own (Goldy, Dec 22: "treat dodgy and fields and fieldday the same"). */
+export function ArrangedSections({ menu: { top, sections, weather }, onClose, ...fold }: { menu: ArrangedMenu; onClose: () => void } & FoldProps) {
+  const then = (fn: () => void) => () => {
+    onClose();
+    fn();
+  };
+  // Weather opens as its own card, so the menu gets out of its way.
+  const shown = weather ? sections : sections.map((s) => ({ ...s, items: s.items.map((i) => (i.key === 'weather' ? { ...i, onClick: then(i.onClick) } : i)) }));
+  return (
+    <>
+      {top && (
+        <button className={'fm-li fm-top' + (top.on ? ' on' : '')} onClick={then(top.onClick)} aria-pressed={top.on}>
+          <span className="fm-tile-ic">{top.icon}</span>
+          <span>{top.label}</span>
+        </button>
+      )}
+      <MenuSections sections={shown} {...fold} onClose={onClose} />
+    </>
+  );
+}
+
 /** The menu opens with its first group (usually Show Layers) unfolded; the rest stay folded until opened. */
 export const FIRST_FOLD = 'first';
 /** ...or, while Shot sim's card is open, to that card, so a look at the field and back is one tap. */
@@ -196,7 +202,7 @@ export const openingFold = (sections: WalkSection[]): string => {
 
 /**
  * The view's options in the drop-down (Fields, and Plan and Review in Dodgy): Show Layers and Options each fold, one
- * open at a time with Field settings and Other (Goldy, Dec 19). Layers are full-width rows, each with a small + to add
+ * open at a time with Field settings and App settings (Goldy, Dec 19). Layers are full-width rows, each with a small + to add
  * one (Goldy's pick Exp-P); Options are a row of icon tiles.
  */
 export function MenuSections({ sections, onClose, fold, onFold }: { sections: WalkSection[]; onClose: () => void } & FoldProps) {

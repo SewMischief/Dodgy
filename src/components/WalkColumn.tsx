@@ -27,6 +27,8 @@ export interface WalkItem {
 export interface WalkSection {
   title: string;
   items: WalkItem[];
+  /** More "+" tiles, for the menu only (never on the field): see arrangeMenu. */
+  adds?: WalkItem[];
   /** More controls that open out of this section, inside the same card (Goldy: no new menus on screen). */
   extra?: ReactNode;
   /** What the open extra is called, for its "only this" switch (Goldy: fold the rest of the menu away while using it). */

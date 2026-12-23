@@ -84,6 +84,8 @@ interface Props {
   onAddMark?: (m: Mark) => void;
   /** Saves a mark whose point was dragged (final = finger lifted). */
   onUpdateMark?: (m: Mark, final: boolean) => void;
+  /** Plan: zones and labels go on in 2D, so their + in the menu switches there and starts (Goldy, Dec 22). */
+  onFlatAdd?: { zone: () => void; label: () => void };
   /** The picked lane, bounce, or breakout (kept through 2D and 3D), and picking one. */
   pickedMark?: string | null;
   onPickMark?: (id: string | null) => void;
@@ -177,7 +179,7 @@ const SHOT_FADE_START = 180;
 const FAST_WINDOW = 600;
 const SHOT_FADE_END = 260;
 
-export default function View3D({ layout, onSite, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, review = false, build = false, undo: fieldUndo, pickedMark = null, onPickMark, onDeleteMark, onReview, onNote, noteCount = 0, sandbox = false, edit, grab, fieldBar, children, top, spot, slideRef }: Props) {
+export default function View3D({ layout, onSite, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, onFlatAdd, review = false, build = false, undo: fieldUndo, pickedMark = null, onPickMark, onDeleteMark, onReview, onNote, noteCount = 0, sandbox = false, edit, grab, fieldBar, children, top, spot, slideRef }: Props) {
   const editRef = useRef(edit);
   editRef.current = edit;
   const grabRef = useRef(grab);
@@ -3283,6 +3285,10 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
             items: build || playing || !onAddMark || draft || review
               ? []
               : LAYERS.map((l) => ({ key: 'add-' + l.id, label: SHORT_ONE[l.id], icon: WALK_ICON.plus(l.color), onClick: () => startMark(l.id) })),
+            adds: onFlatAdd && [
+              { key: 'add-zone', label: '+ Zone', icon: null, onClick: onFlatAdd.zone },
+              { key: 'add-names', label: '+ Label', icon: null, onClick: onFlatAdd.label },
+            ],
           },
           {
             title: OPTIONS,
