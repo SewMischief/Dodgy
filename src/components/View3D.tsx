@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { Backdrop, BunkerType, FieldSite, Layout, Mark, MarkLayer, Orientation, PlacedBunker, Settings } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { birdsEyeFrame, type BirdsEyeBand } from '../lib/birdsEye';
+import { nearFor } from '../lib/viewDepth';
 import { buildFieldScene, toWorld } from '../lib/scene3d';
 import { sunOf } from './SunDial';
 import WeatherPanel from './WeatherPanel';
@@ -836,7 +837,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     host.appendChild(renderer.domElement);
     renderer.domElement.style.touchAction = 'none';
 
-    const camera = new THREE.PerspectiveCamera(BASE_FOV, 1, 0.1, 5000);
+    const camera = new THREE.PerspectiveCamera(BASE_FOV, 1, nearFor(0), 5000);
     camera.rotation.order = 'YXZ';
     const world = buildFieldScene(layout, library, renderer, settings.sun);
     let solids = makeSolids(layout.bunkers, library);
@@ -2434,6 +2435,11 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       } else {
         camera.position.set(s.pos.x, s.eye, s.pos.z);
         camera.rotation.set(s.pitch, s.yaw, play.current.on ? s.roll : 0);
+      }
+      const near = nearFor(camera.position.y);
+      if (camera.near !== near) {
+        camera.near = near;
+        camera.updateProjectionMatrix();
       }
       // Opps' "can they see you?" markers: worked out again only when you've moved a quarter foot or changed height.
       if (oppRef.current.length) {
