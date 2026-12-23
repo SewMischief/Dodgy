@@ -1,6 +1,7 @@
 import type { SightBlocker } from './sight';
 import type { BunkerType, Orientation, PlacedBunker } from './types';
 import outlines from './shapes/outlines.json';
+import { bodySize } from './belly';
 import { fixPose } from './poses';
 
 /** What the 2D editor needs from a bunker's 3D-printer file (made by scripts/stl-import.mjs). */
@@ -45,19 +46,19 @@ const EQ = Math.sqrt(3) / 2; // depth of an equilateral triangle per foot of sid
 export const DEFAULT_LIBRARY: BunkerType[] = [
   // Sizes lean large: Goldy said most bunkers looked too small, so when in doubt use the bigger number.
   { id: 'can', name: 'Can', standard: 'Cylinder', code: 'C', shape: 'cylinder', orientations: ['upright'], color: '#d8432f', ...fromModel('can-full') },
-  { id: 'pin', name: 'Pin', standard: 'Tree', code: 'P', shape: 'cylinder', plain: true, length: 3, width: 3, height: 5.5, orientations: ['upright'], color: '#e48a2a', guesses: [], note: 'Goldy (Dec 12): 3 ft across' },
+  { id: 'pin', name: 'Pin', standard: 'Tree', code: 'P', shape: 'cylinder', plain: true, length: 35 / 12, width: 35 / 12, height: 65 / 12, orientations: ['upright'], color: '#e48a2a', guesses: [], note: 'Goldy (Dec 22): 35 in across, 5 ft 5 in tall' },
   // The mini wedge is the giant wedge made smaller, so it shares the giant wedge's shape and lies down the same way.
   { id: 'wedge', name: 'Mini wedge', standard: 'Wing', code: 'Wing', shape: 'giantwedge', orientations: ['lying', 'upright'], color: '#2f6fd8', ...fromModel('mini-wedge-full') },
-  { id: 'brick', name: 'Mini brick', standard: 'Brick', code: 'Brick', shape: 'box', orientations: ['lying', 'upright'], color: '#1f2a44', ...fromModel('mini-brick-full') },
-  { id: 'giantbrick', name: 'Giant brick', standard: 'Giant brick', code: 'GB', shape: 'box', orientations: ['upright', 'onEnd'], color: '#c8312b', ...fromModel('giant-brick-full') },
-  { id: 'giantwedge', name: 'Giant wedge', standard: 'Giant wing', code: 'GW', shape: 'giantwedge', orientations: ['lying', 'upright'], color: '#2c3e8f', ...fromModel('giant-wedge-full') },
+  { id: 'brick', name: 'Mini brick', standard: 'Brick', code: 'Brick', shape: 'box', orientations: ['lying', 'upright'], color: '#1f2a44', ...fromModel('mini-brick-full'), length: 4, width: 3, height: 74 / 12, note: 'Shape from your 3D file, your sizes (Dec 22): 6 ft 2 in x 4 ft x 3 ft' },
+  { id: 'giantbrick', name: 'Giant brick', standard: 'Giant brick', code: 'GB', shape: 'box', orientations: ['upright', 'onEnd'], color: '#c8312b', ...fromModel('giant-brick-full'), length: 124 / 12, width: 6, belly: { length: 4 / 12, width: 0.5 }, note: 'Shape from your 3D file. 10 ft 4 in long and 6 ft thick at its fattest spots (Dec 22)' },
+  { id: 'giantwedge', name: 'Giant wedge', standard: 'Giant wing', code: 'GW', shape: 'giantwedge', orientations: ['lying', 'upright'], color: '#2c3e8f', ...fromModel('giant-wedge-full'), width: 6, belly: { width: 1.4 }, note: 'Shape from your 3D file. 6 ft thick at its fattest spot (Dec 22)' },
   { id: 'clover', name: 'Clover', standard: 'Giant plus', code: 'GP', shape: 'plus', orientations: ['upright'], color: '#3d9a4f', ...fromModel('clover-full') },
   { id: 'dorito', name: 'Dorito', standard: 'Medium dorito', code: 'D', shape: 'triangle', orientations: ['upright'], color: '#f0b323', ...fromModel('dorito-full') },
   { id: 'babydorito', name: 'Baby Dorito', standard: 'Small dorito', code: 'SD', shape: 'triangle', orientations: ['upright'], color: '#f5cf5a', ...fromModel('baby-dorito-full') },
   { id: 'snake', name: 'Snake beam', standard: 'Snake beam', code: 'SB', shape: 'beam', orientations: ['upright'], color: '#222831', ...fromModel('snake-beam-full') },
-  { id: 'miniwall', name: 'Mini wall', standard: 'Mini wall', code: 'MW', shape: 'wall', orientations: ['upright'], color: '#b0472f', ...fromModel('mini-wall-full') },
-  { id: 'temple', name: 'Temple', standard: 'Temple', code: 'T', shape: 'pyramid', orientations: ['upright'], color: '#8a3fc1', ...fromModel('temple-full') },
-  { id: 'maya', name: 'Maya temple', standard: 'Maya temple', code: 'MT', shape: 'pyramid', orientations: ['upright'], color: '#6b2fa0', ...fromModel('maya-temple-full') },
+  { id: 'miniwall', name: 'Mini wall', standard: 'Mini wall', code: 'MW', shape: 'wall', orientations: ['upright'], color: '#b0472f', ...fromModel('mini-wall-full'), width: 34 / 12, belly: { width: 34 / 12 - 2.7 }, note: 'Shape from your 3D file. 2 ft 10 in thick at its fattest spot (Dec 22)' },
+  { id: 'temple', name: 'Temple', standard: 'Temple', code: 'T', shape: 'pyramid', orientations: ['upright'], color: '#8a3fc1', ...fromModel('temple-full'), height: 61 / 12, note: 'Shape from your 3D file. Just over 5 ft tall (Dec 22)' },
+  { id: 'maya', name: 'Maya temple', standard: 'Maya temple', code: 'MT', shape: 'pyramid', orientations: ['upright'], color: '#6b2fa0', ...fromModel('maya-temple-full'), height: 86 / 12, note: 'Shape from your 3D file. 7 ft 2 in tall (Dec 22)' },
   { id: 'cake', name: 'Cake', standard: 'Small cake', code: 'Ck', shape: 'triprism', orientations: ['upright'], color: '#e05a8a', ...fromModel('cake-full') },
   { id: 'tallcake', name: 'Tall cake', standard: 'Tall cake', code: 'TCK', shape: 'triprism', orientations: ['upright'], color: '#c23e72', ...fromModel('tall-cake-full') },
   // The start box always lies on its long side: the file is already in that pose (8' long, 4' high).
@@ -117,7 +118,7 @@ export function mergeLibrary(saved: BunkerType[] | undefined): BunkerType[] {
     if (s && !s.edited) return { ...d, name: s.name };
     // Sizes typed before a bunker got its real 3D shape were for the old guessed shape: start fresh.
     if (s && d.model && s.model !== d.model) return { ...d, name: s.name };
-    return s ? { ...d, name: s.name, edited: true, length: s.length, width: s.width, height: s.height, topSize: s.topSize ?? d.topSize, color: s.color ?? d.color, guesses: s.guesses ?? d.guesses } : { ...d };
+    return s ? { ...d, name: s.name, edited: true, length: s.length, width: s.width, height: s.height, topSize: s.topSize ?? d.topSize, belly: s.belly ?? d.belly, color: s.color ?? d.color, guesses: s.guesses ?? d.guesses } : { ...d };
   });
 }
 
@@ -156,12 +157,16 @@ export function footprint(t: BunkerType, o: Orientation): Footprint {
   // Snake beams, mini walls and start boxes: squared-off ends with softly rounded corners (Goldy, Dec 12).
   if (o === 'upright' && (t.shape === 'beam' || t.shape === 'wall' || t.shape === 'startbase')) {
     const m = modelOf(t);
-    if (m) return softBox(scaleOutline(m.outline, L, W), SQUARE_END_CORNER);
+    if (m) return softBox(scaleOutline(m.outline, L, bodySize(t).width), SQUARE_END_CORNER, 0, (t.belly?.width ?? 0) / 2);
   }
   if (evenShape(t, o)) {
-    const m = modelOf(t);
-    const src = real ?? (m ? { kind: 'poly' as const, pts: scaleOutline(m.outline, L, W) } : undefined);
-    if (src && src.kind === 'poly') return softBox(src.pts, EVEN_CORNER(), EVEN_PUFF());
+    const src = blockOutline(t, o);
+    // Every pose of these bunkers has its width across, so that swell is on those two sides. The length
+    // only shows from above when it's upright.
+    if (src) {
+      const puff = (swell = 0) => Math.max(EVEN_PUFF(), swell / 2);
+      return softBox(src.pts, EVEN_CORNER(), puff(o === 'upright' ? t.belly?.length : 0), puff(t.belly?.width));
+    }
   }
   if (real) return real;
   if (o === 'lying' && (t.shape === 'wing' || t.shape === 'giantwedge')) {
@@ -269,11 +274,18 @@ const EVEN_PUFF = () => 0.18;
 /** How much of a lying wedge's length is the flat part in 2D (Goldy's pick T). */
 const LYING_FLAT = 0.68;
 
+/** A bunker's outline from its 3D file in a pose, at its body size (without the swell in the middle). */
+function blockOutline(t: BunkerType, o: Orientation): { kind: 'poly'; pts: number[] } | undefined {
+  const body = bodySize(t);
+  const real = o === 'upright' ? undefined : turnedOutline(body, o);
+  if (real?.kind === 'poly') return real;
+  const m = modelOf(t);
+  return m && { kind: 'poly', pts: scaleOutline(m.outline, body.length, body.width) };
+}
+
 /** The straight-sided block a wedge is drawn from (its top in the tilted 2D drawing), corners on its real corners. */
 export function wedgeBox(t: BunkerType, o: Orientation): Footprint {
-  const m = modelOf(t);
-  const real = o === 'upright' ? undefined : turnedOutline(t, o);
-  const src = real ?? (m ? { kind: 'poly' as const, pts: scaleOutline(m.outline, t.length, t.width) } : footprint(t, o));
+  const src = blockOutline(t, o) ?? footprint(t, o);
   return src.kind === 'poly' ? softBox(src.pts, EVEN_CORNER()) : src;
 }
 
@@ -291,9 +303,10 @@ export function tiltShape(t: BunkerType, o: Orientation): boolean {
 
 /**
  * A box with rounded corners (radius r, in feet) around an outline, keeping its size and place. Its
- * corners stay on the outline's box; with bulge, each side also bows out a little past it.
+ * corners stay on the outline's box; with bulge, each side also bows out a little past it (bulgeAcross for
+ * the two sides facing across).
  */
-export function softBox(pts: number[], r: number, bulge = 0): Footprint {
+export function softBox(pts: number[], r: number, bulge = 0, bulgeAcross = bulge): Footprint {
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   for (let i = 0; i < pts.length; i += 2) {
     x0 = Math.min(x0, pts[i]); x1 = Math.max(x1, pts[i]);
@@ -307,7 +320,8 @@ export function softBox(pts: number[], r: number, bulge = 0): Footprint {
       const a = ((a0 + (90 * s) / 4) * Math.PI) / 180;
       out.push(cx + Math.cos(a) * k, cy + Math.sin(a) * k);
     }
-    if (!bulge) return;
+    const bow = c % 2 ? bulgeAcross : bulge;
+    if (!bow) return;
     // The side from this corner to the next, bowed outward.
     const [nx, ny] = corners[(c + 1) % 4];
     const a = ((a0 + 90) * Math.PI) / 180;
@@ -315,7 +329,7 @@ export function softBox(pts: number[], r: number, bulge = 0): Footprint {
     const ex = nx + Math.cos(a) * k, ey = ny + Math.sin(a) * k;
     for (let j = 1; j < 8; j++) {
       const u = j / 8;
-      const lift = bulge * Math.sin(Math.PI * u);
+      const lift = bow * Math.sin(Math.PI * u);
       out.push(sx + (ex - sx) * u + Math.cos(a) * lift, sy + (ey - sy) * u + Math.sin(a) * lift);
     }
   });
