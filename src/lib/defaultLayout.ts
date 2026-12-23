@@ -40,10 +40,10 @@ export function useDefaultLayoutId(): string | null {
 }
 
 /** The default among these layouts: this device's pick, else the team's. One that was deleted counts as none picked. */
-export function defaultIn<L extends { id: string }>(layouts: L[], id = defaultLayoutId(), team = TEAM_DEFAULT): L | undefined {
+export function defaultIn<L extends { id: string }>(layouts: L[], id = defaultLayoutId(), team: string | null = TEAM_DEFAULT): L | undefined {
   if (id === AUTO) return undefined;
   return layouts.find((l) => l.id === id) ?? layouts.find((l) => l.id === team);
 }
 
 /** Stops using a layout as the default: back to the team's, or past it when it is the team's. */
-export const stopDefault = (id: string, team = TEAM_DEFAULT) => setDefaultLayout(id === team ? AUTO : null);
+export const stopDefault = (id: string, team: string | null = TEAM_DEFAULT) => setDefaultLayout(id === team ? AUTO : null);

@@ -5,6 +5,8 @@ import { DEFAULT_LIBRARY, setPalette } from '../lib/library';
 import { lookById, setLook, themePick } from '../lib/look';
 import { loadLibrary, loadSettings, requestPersistence, saveSettings } from '../lib/store';
 import { ThemeContext, useFontPick } from '../components/PageTools';
+import { defaultIn, defaultLayoutId } from '../lib/defaultLayout';
+import { lastField, listSandbox, rememberField } from '../sandbox/store';
 import SandboxScreen from '../sandbox/SandboxScreen';
 import VersionTag from '../components/VersionTag';
 import { addExamples, examples } from './exampleStore';
@@ -16,7 +18,7 @@ const FIRST: Partial<Settings> = (() => {
 })();
 
 /**
- * The public field program (Goldy, Dec 17): Dodgy's Fields on its own. Build a layout, walk it, and plan it.
+ * The public field program (Goldy, Dec 17): Dodgy's Fields on its own. Build a layout, walk it, plan it, and play on it.
  * Nothing else from Dodgy loads: no events, rosters, scouting, or one-time data steps,
  * only the example layouts (./examples).
  */
@@ -30,6 +32,9 @@ export default function FieldApp() {
       try {
         const [lib, s] = await Promise.all([loadLibrary(), loadSettings()]);
         await addExamples().catch(() => {});
+        // Opens on the default layout when one is picked, else on the last field, like Dodgy's Fields.
+        const def = defaultIn(await listSandbox(), defaultLayoutId(), null)?.id;
+        if (def && lastField()?.id !== def) rememberField(def, 'walk');
         setSettings(s.viewStyle ? s : { ...s, ...FIRST });
         setLibrary(lib);
       } catch {

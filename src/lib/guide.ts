@@ -118,7 +118,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     about: 'Make a field, walk it, and plan on it. Everything saves on this device by itself; Save or send › Save to Files keeps a copy for good.',
     spots: [
       ...COMMON,
-      { find: '.dm-btn', name: 'Logo menu', text: 'Tap the logo for Build (place bunkers), Walk (look around), and Plan (draw lanes, bounces, and breakouts). Switch has your other fields, New field, and Rename. Below are Show Layers, Options, Save or send, and settings. In Build, Delete this field is in Field settings. Hold and drag the logo to move it.' },
+      { find: '.dm-btn', name: 'Logo menu', text: 'Tap the logo for Build (place bunkers), Walk (look around), Plan (draw lanes, bounces, and breakouts), and Play (move and shoot as a player). Switch has your other fields, New field, and Rename. Below are Show Layers, Options, Save or send, and settings. In Build, Delete this field is in Field settings. Hold and drag the logo to move it.' },
       { find: '.fm-plan:has(.fm-plan-tools)', name: 'Plan tools', text: 'Draw a lane, a bounce, or a breakout right here, then tap Done. The logo menu shows or hides each layer.' },
       HEIGHTS,
       { find: '.fc-bunkers', name: 'Bunkers', text: 'Tap a bunker to add it in the middle of the view, or drag it onto the field. Grid, 45°, and Mirror are the checks at the bottom. Pick a bunker and Color shows there too, for that bunker alone.' },
@@ -659,7 +659,7 @@ export const SETUP: Record<GuideSection, string[]> = {
 };
 
 /**
- * Field Day (the public field program, SOLO build) has no events, side bar, notes list, or Play, and strangers use
+ * Field Day (the public field program, SOLO build) has no events, side bar, or notes list, and strangers use
  * it (Field Day review FD-R2, Dec 19): its own words for the two Fields pages and their first-time steps.
  */
 export const FIELD_DAY_GUIDES: Partial<Record<GuidePage, PageGuide>> = {
@@ -674,7 +674,7 @@ export const FIELD_DAY_GUIDES: Partial<Record<GuidePage, PageGuide>> = {
     about: 'Every field you made or opened, newest first. Tap one to drop back into it. Everything stays on this device.',
     spots: [
       { ...HELP_BTN, text: 'This guide. It explains the page you are on.' },
-      { find: '.fh-hero', name: 'Your last field', text: 'The field you used last. Build, Walk, or Plan opens it; ⋯ has rename, share, duplicate, and delete.' },
+      { find: '.fh-hero', name: 'Your main field', text: 'Your default layout, or the field you used last if none is picked. Build, Walk, or Plan opens it; ⋯ has Make it the default, rename, share, duplicate, and delete.' },
       { find: '.fh-first', name: 'Start a field', text: 'A blank field, lanes only with no bunkers, or one someone sent you.' },
       { find: '.fh-card', name: 'Your fields', text: 'Your other fields. Tap one to walk it; + starts a new one.' },
     ],

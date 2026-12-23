@@ -47,6 +47,17 @@ test("stopping the team's default sticks; stopping another goes back to the team
   assert.equal(defaultLayoutId(), null);
 });
 
+// Goldy (Dec 22): Field Day lets a person pick their own default; Dodgy's team default isn't theirs.
+test('Field Day has a default to pick, with no team default behind it', () => {
+  assert.equal(defaultIn(all, null, null), undefined);
+  assert.equal(defaultIn(all, 'b', null)?.id, 'b');
+  stopDefault('b', null);
+  assert.equal(defaultLayoutId(), null);
+  const shelf = readFileSync(new URL('../sandbox/SandboxScreen.tsx', import.meta.url), 'utf8');
+  assert.match(shelf, /const TEAM = SOLO \? null : TEAM_DEFAULT;/);
+  assert.doesNotMatch(shelf, /!SOLO && <button[^\n]*defaultWords/);
+});
+
 test("a layout picked earlier as Home's background carries over as the default", () => {
   assert.equal(bgLayout('{"kind":"layout","id":"wc26"}'), 'wc26');
   assert.equal(bgLayout('{"kind":"layout"}'), null);
