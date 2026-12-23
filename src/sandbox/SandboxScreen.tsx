@@ -23,6 +23,9 @@ import { forgetFieldView, loadFieldView } from './fieldView';
 import { GuideButton } from '../components/Guide';
 import { SOLO } from '../lib/solo';
 
+/** Dodgy's team default. Field Day is for anyone, so only a person's own pick counts there. */
+const TEAM = SOLO ? null : TEAM_DEFAULT;
+
 const Editor = lazy(() => import('../components/Editor'));
 
 /** Field Day's built-in example layouts (src/field/examples.ts): they start over instead of being deleted. */
@@ -214,11 +217,11 @@ function Shelf({ fields, onOpen, onEventField, refresh, onRemove, examples }: { 
     }
   };
 
-  // The default layout leads, an event's field included. Field Day has no Home or Scout, so no default either.
+  // The default layout leads, an event's field included.
   const defId = useDefaultLayoutId();
-  const def = SOLO ? undefined : defaultIn([...fields, ...(eventFields ?? [])], defId);
+  const def = defaultIn([...fields, ...(eventFields ?? [])], defId, TEAM);
   // Its event's fields are still loading: hold the big picture rather than flash another field.
-  const waiting = !SOLO && !!(defId ?? TEAM_DEFAULT) && !def && !eventFields;
+  const waiting = !!(defId ?? TEAM) && !def && !eventFields;
   const hero = def ?? pickHero(fields);
   const heroInEvent = !!hero && !fields.some((f) => f.id === hero.id);
   const openHero = (mode: SandboxMode) => hero && (heroInEvent ? onEventField(hero.id, mode === 'make' ? 'build' : mode) : onOpen(hero.id, mode));
@@ -296,7 +299,7 @@ function Shelf({ fields, onOpen, onEventField, refresh, onRemove, examples }: { 
         return (
           <Sheet title={f.name} onClose={() => setMenuFor(null)}>
             <div className="menu-list">
-              {!SOLO && <button className="btn" onClick={pick(() => f.id === def?.id ? stopDefault(f.id) : setDefaultLayout(f.id))}>{defaultWords(f.id === def?.id)}</button>}
+              <button className="btn" onClick={pick(() => f.id === def?.id ? stopDefault(f.id, TEAM) : setDefaultLayout(f.id))}>{defaultWords(f.id === def?.id)}</button>
               <button className="btn" onClick={pick(() => setRenaming(f))}>🏷️ Rename</button>
               <button className="btn" onClick={pick(() => void loadLayout(f.id).then((l) => l && shareLayoutFile(l)))}>📤 Share file</button>
               <button className="btn" onClick={pick(() => void duplicate(f))}>📄 Duplicate</button>

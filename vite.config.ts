@@ -15,11 +15,11 @@ const APP_VERSION = `${built.slice(0, 10).replace(/-/g, '.')}.${built.slice(11, 
  * Field Day, the public field program (Goldy, Dec 17): the same code, built a second time with only Fields switched
  * on (`npm run build:field`, into dist-field/). The SewMischief/fieldday repo builds it from this repo's main and
  * publishes it at https://sewmischief.github.io/fieldday/, with its own name, offline copy, and saved data.
- * Nothing from public/ goes with it except the icons, the banners, and the 2026 NXL field pictures (the underlay's World Cup example
+ * Nothing from public/ goes with it except the icons, the banners, Play's player, and the 2026 NXL field pictures (the underlay's World Cup example
  * and NXL layouts; Goldy, Dec 20: they were missing, so they opened on no device). No team pictures, deck, or voice.
  */
 const NXL_MAPS = readdirSync(new URL('./public/maps/nxl-2026/', import.meta.url)).map((f) => 'maps/nxl-2026/' + f);
-const FIELD_FILES = ['favicon.svg', 'app-icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'banners.webp', ...NXL_MAPS];
+const FIELD_FILES = ['favicon.svg', 'app-icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'banners.webp', 'play/player.glb', ...NXL_MAPS];
 function fieldFiles(): Plugin {
   return {
     name: 'dodgy-field-files',
@@ -35,6 +35,12 @@ function fieldFiles(): Plugin {
 
 /** Font files not in the offline copy (Lexend's accent letters, Public Sans): kept the first time they are used. */
 const FONT_CACHE = { urlPattern: /\/assets\/[^/]+\.woff2$/, handler: 'CacheFirst' as const, options: { cacheName: 'fonts', expiration: { maxEntries: 8 } } };
+
+/** Play's physics, animated player, and opponents: fetched the first time Play opens, then kept for offline. `own` keeps an app's copies apart from another's at the same address. */
+const playCache = (own = '') => [
+  { urlPattern: /\/assets\/(physics|avatar|opponents)-[^/]+\.js$/, handler: 'CacheFirst' as const, options: { cacheName: own + 'play-physics', expiration: { maxEntries: 6 } } },
+  { urlPattern: /\/play\/[^/]+\.glb$/, handler: 'CacheFirst' as const, options: { cacheName: own + 'play-models', expiration: { maxEntries: 2 } } },
+];
 
 const field = defineConfig({
   base: './',
@@ -74,13 +80,12 @@ const field = defineConfig({
       },
       workbox: {
         cacheId: 'fieldday',
-        // Play (physics, the animated player, opponents) is off in the field program, and online sync is parked:
-        // their code is never fetched, so the offline copy leaves it out.
+        // Online sync is parked, so its code is never fetched. Play's comes the first time Play opens (playCache).
         globIgnores: ['**/firebase-*.js', '**/physics-*.js', '**/avatar-*.js', '**/opponents-*.js'],
         // Lexend (the app font) is stored for offline; the accent-letter file and Public Sans are kept once first used.
         // So is the whole 2026 season of NXL underlays (Goldy, Dec 22), ~600 KB.
         globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}', 'assets/lexend-latin-wght-*.woff2', 'banners.webp', 'maps/nxl-2026/*.jpg'],
-        runtimeCaching: [FONT_CACHE],
+        runtimeCaching: [FONT_CACHE, ...playCache('fieldday-')],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
     }),
@@ -138,11 +143,7 @@ const dodgy = defineConfig({
         globIgnores: ['field/**', '**/firebase-*.js', '**/jungleCatsPhotos-*.js', '**/physics-*.js', '**/avatar-*.js', '**/opponents-*.js', '**/voiceWorker-*.js', 'deck/**', 'voice/**'],
         runtimeCaching: [
           FONT_CACHE,
-          {
-            urlPattern: /\/assets\/(physics|avatar|opponents)-[^/]+\.js$/,
-            handler: 'CacheFirst',
-            options: { cacheName: 'play-physics', expiration: { maxEntries: 6 } },
-          },
+          ...playCache(),
           {
             // Slide pictures carry the package version (?v=v5.1), so a new deck replaces them.
             urlPattern: /\/deck\/.+\.webp(\?.*)?$/,
@@ -158,11 +159,6 @@ const dodgy = defineConfig({
             urlPattern: /\/assets\/voiceWorker-[^/]+\.js$/,
             handler: 'CacheFirst',
             options: { cacheName: 'voice-worker', expiration: { maxEntries: 2 } },
-          },
-          {
-            urlPattern: /\/play\/[^/]+\.glb$/,
-            handler: 'CacheFirst',
-            options: { cacheName: 'play-models', expiration: { maxEntries: 2 } },
           },
         ],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,

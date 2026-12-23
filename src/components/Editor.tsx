@@ -956,7 +956,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           />
           {!(view3d || fieldMake) && (
             <>
-              <ModeChip mode={fieldMode} onMode={goFieldMode} onPlay={SOLO ? undefined : askPlay} />
+              <ModeChip mode={fieldMode} onMode={goFieldMode} onPlay={askPlay} />
               {/* Undo is always there on a field, gray when there's nothing to take back (Goldy, Dec 20). */}
               {!review && <UndoCircles undo={undoState} />}
               {!review && selMark && mode === 'edit' && <MarkCard m={selMark} flat layout={layout} library={library} gun={gunFor(shooterHeight(settings))} onChange={changeMark} onLock={(on) => lockMark(selMark.id, on)} onNew={() => startDraw(selMark.layer)} onDelete={() => deleteMark(selMark.id)} />}
@@ -1476,7 +1476,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onPickMark={(id) => setSelected(id ? { kind: 'mark', id } : null)}
             onDeleteMark={deleteMark}
             grab={sandbox && inWalk ? { onChange: onBunkerChange } : undefined}
-            fieldBar={sandbox ? { mode: fieldMode, onMode: goFieldMode, play: SOLO ? undefined : { want: wantPlay, ask: askPlay, done: () => setWantPlay(false) } } : undefined}
+            fieldBar={sandbox ? { mode: fieldMode, onMode: goFieldMode, play: { want: wantPlay, ask: askPlay, done: () => setWantPlay(false) } } : undefined}
             // An event layout's Build keeps its own top bar (Back, Undo, set count, Save & plan); 3D sits under it.
             top={!sandbox && fieldMake ? topBottom : undefined}
             settings={settings}

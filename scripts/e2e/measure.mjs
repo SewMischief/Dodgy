@@ -1,5 +1,5 @@
 // Startup time and download size, measured the same way before and after every change.
-// Run after `npm run build`:  node scripts/e2e/measure.mjs [--runs=7] [--device="Pixel 7"]
+// Run after `npm run build`:  node scripts/e2e/measure.mjs [--runs=7] [--device="Pixel 7"] [--field]
 // Download size = what a first visit loads before the first screen shows (the start page, its script and
 // style, and the pieces that script imports right away), zipped as the server sends it. Offline copy = the
 // precache total. Startup = from opening the page until the Home screen (or any screen) replaces "Loading…",
@@ -7,12 +7,14 @@
 import { readFileSync, statSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { chromium, devices, dist, serveDist } from './serve.mjs';
+import { chromium, devices, dist as dodgyDist, fieldDist, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 const runs = Number(arg('runs', 7));
 const device = arg('device', '');
-const server = await serveDist();
+// --field measures Field Day (after `npm run build:field`) instead of Dodgy.
+const dist = process.argv.includes('--field') ? fieldDist : dodgyDist;
+const server = await serveDist(undefined, { dir: dist });
 const url = server.url;
 
 // Download size: the start page plus everything it pulls in before anything is tapped.

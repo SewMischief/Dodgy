@@ -16,6 +16,15 @@ test('Field Day ships the 2026 NXL field pictures, and keeps every one offline',
   for (const id of ids) for (const style of ['grid', 'clean']) assert.ok(existsSync(new URL(`../../public/maps/nxl-2026/${id}-${style}.jpg`, import.meta.url)), `${id}-${style}`);
 });
 
+// Goldy (Dec 22): Field Day has Play. Its large files load the first time Play opens, never with the page or the offline copy.
+test('Field Day ships Play’s model, and keeps Play’s files out of the first download but offline once used', () => {
+  assert.match(cfg, /const FIELD_FILES = \[[^\]]*'play\/player\.glb'/);
+  const field = cfg.slice(cfg.indexOf('const field = '), cfg.indexOf('const dodgy = '));
+  for (const f of ['physics', 'avatar', 'opponents']) assert.ok(field.includes(`'**/${f}-*.js'`), f);
+  // Both apps can sit at one address, so Field Day's stored Play files carry its own name.
+  assert.match(field, /\.\.\.playCache\('fieldday-'\)/);
+});
+
 test('Field Day menu has a Home bubble that goes to the fields shelf', () => {
   const src = readFileSync(new URL('../sandbox/FieldMenu.tsx', import.meta.url), 'utf8');
   assert.match(src, /<HomeBubble onClose=\{onClose\} onHome=\{onAll\} \/>/);

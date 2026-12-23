@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { guideFor, sectionName, setupFor, GUIDES } from './guide.ts';
 
-// Field Day review FD-R2 (Dec 19): Field Day's guide showed Dodgy's words (events, side bar, iPad, fix notes, Play).
-const DODGY_ONLY = /\b(events?|event’s|side bar|iPad|fix|Play|Prep|Live|Review|Scout|Uprising|team|roster|weather|All fields)\b/i;
+// Field Day review FD-R2 (Dec 19): Field Day's guide showed Dodgy's words (events, side bar, iPad, fix notes).
+const DODGY_ONLY = /\b(events?|event’s|side bar|iPad|fix|Prep|Live|Review|Scout|Uprising|team|roster|weather|All fields)\b/i;
 
 test('Field Day guide pages and first-time steps have no Dodgy-only words', () => {
   for (const page of ['sandbox', 'sandbox-shelf'] as const) {
@@ -27,6 +27,6 @@ test('the field guide explains the logo menu first, once, and shows Plan tools o
   const logo = spots.filter((s) => s.find === '.dm-btn');
   assert.equal(logo.length, 1);
   assert.ok(spots.indexOf(logo[0]) < spots.findIndex((s) => s.name === 'Plan tools'));
-  for (const word of ['Build', 'Walk', 'Plan', 'Switch', 'New field', 'Save or send']) assert.ok(logo[0].text.includes(word), word);
+  for (const word of ['Build', 'Walk', 'Plan', 'Play', 'Switch', 'New field', 'Save or send']) assert.ok(logo[0].text.includes(word), word);
   assert.equal(spots.find((s) => s.name === 'Plan tools')?.find, '.fm-plan:has(.fm-plan-tools)');
 });
