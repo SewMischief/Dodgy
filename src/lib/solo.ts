@@ -5,3 +5,6 @@
  * drops every branch that checks it.
  */
 export const SOLO = import.meta.env.MODE === 'field';
+
+/** The shot simulator is in Dodgy and Field Day alike "for now" (Goldy, Dec 22). `!SOLO` here takes it out of Field Day. */
+export const SHOT_SIM: boolean = true;

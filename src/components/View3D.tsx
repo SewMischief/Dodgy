@@ -33,7 +33,7 @@ import { drawSlide } from '../slides/draw';
 import { slideHeading, slideKeys } from '../slides/info';
 import { addSlide } from '../slides/store';
 import { layoutKey, spotLink, spotWords, type Spot } from '../slides/spot';
-import { SOLO } from '../lib/solo';
+import { SHOT_SIM, SOLO } from '../lib/solo';
 
 /** The Player tile in Options. Field Day keeps the player's code but not the tile (Goldy, Dec 18: "leave the
  * functionality to be turned on later (by me)"): set this to true there to turn it back on. */
@@ -431,7 +431,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   useEffect(repaintSight, [oppKey, layout.bunkers]);
   // The shot simulator (Goldy's list, Dec 17), opened from Shot Dynamics and shared with 2D. Not in Field Day, to keep it simple.
   const savedSim = useSim(layout.id);
-  const sim = SOLO ? null : savedSim;
+  const sim = SHOT_SIM ? savedSim : null;
   const [simHits, setSimHits] = useState<SimHits | null>(null);
   const sim3dRef = useRef<ShotSim3d | null>(null);
   const simRef = useRef(sim);
@@ -3235,7 +3235,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
                 ],
             extra: shotOpen && !build && !playing ? (
               <ShotPanel settings={settings} onSettings={onSettings} short={!!sim}>
-                {!SOLO && (
+                {SHOT_SIM && (
                   <ShotSimPanel
                     sim={sim}
                     paint={paint}
