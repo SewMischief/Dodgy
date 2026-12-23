@@ -4,9 +4,14 @@ import { DEFAULT_LIBRARY } from './library';
 import { themePick, toLodgeDay } from './look';
 import { OLD_THEME } from './renames';
 import { hasFlag, withFlags, type StartupStep } from './startup';
+import type { BunkerType } from './types';
 
 /** The starter tournaments that the move to events sorts. */
 const STARTERS = ['worldcup-2021', 'worldcup-2021-tour', 'worldcup-2026-tour', 'worldcup-2026-divisions'];
+
+/** Drops sizes typed on this device for these bunkers, keeping their names. */
+const measuredSizes = (library: BunkerType[], ids: string[]): BunkerType[] =>
+  library.map((t) => (t.edited && ids.includes(t.id) ? { ...DEFAULT_LIBRARY.find((d) => d.id === t.id)!, name: t.name } : t));
 
 export const STARTUP_STEPS: StartupStep[] = [
   // A layout picked as Home's background is the default layout now (Goldy, Dec 22).
@@ -57,10 +62,14 @@ export const STARTUP_STEPS: StartupStep[] = [
     label: 'Setting the measured bunker sizes',
     once: 'sizes-dec22',
     after: ['pin-3ft'],
-    run: ({ library }) => {
-      const measured = ['brick', 'miniwall', 'pin', 'giantwedge', 'giantbrick', 'temple', 'maya', 'snake', 'clover'];
-      return { library: library.map((t) => (t.edited && measured.includes(t.id) ? { ...DEFAULT_LIBRARY.find((d) => d.id === t.id)!, name: t.name } : t)) };
-    },
+    run: ({ library }) => ({ library: measuredSizes(library, ['brick', 'miniwall', 'pin', 'giantwedge', 'giantbrick', 'temple', 'maya', 'snake', 'clover']) }),
+  },
+  // Later that night: both wedges and the big Dorito.
+  {
+    label: 'Setting the wedge and Dorito sizes',
+    once: 'sizes-dec22-wedges',
+    after: ['sizes-dec22'],
+    run: ({ library }) => ({ library: measuredSizes(library, ['giantwedge', 'wedge', 'dorito']) }),
   },
   // Retired themes, quick to check every launch: a saved old theme (Standard, Linen, Blaze, and older names, retired
   // Dec 11 and Dec 20) switches to its new one (src/lib/renames.ts) with that theme's bunker colors.
