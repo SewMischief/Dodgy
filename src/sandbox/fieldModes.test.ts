@@ -48,3 +48,9 @@ test('drawing or naming on the flat field keeps a Done button and a hint on scre
 test('Field Day’s tour has no Note button; it has no notes page to open (Dec 22)', () => {
   assert.match(read('../components/GuideSheet.tsx'), /\{!SOLO && <button[^\n]*onNote\(/);
 });
+
+test('in Play, 2D/3D sits at the top, off the Shoot button in the bottom right corner (Dec 22)', () => {
+  const css = read('../styles.css');
+  assert.match(css, /body:has\(\.view3d\.playing\) \.fm-plan \{ top: [^;]+; right: [^;]+; bottom: auto; \}/);
+  assert.match(v3, /\(playing \? ' playing' : ''\)/);
+});
