@@ -30,17 +30,36 @@ export const shows = (s: Settings, what: 'zones' | 'names') => s.show?.[what] !=
 
 export const GUN_HEIGHT = 4;
 
-/** Heights of a mark's points: saved ones, or defaults by layer. */
 /**
- * Heights of a mark's points, ft. `gun`: where a lane's paint leaves from, the Shot card's shooter (a lane's start is
- * always the shooter's gun; only its end height is the lane's own).
+ * Heights of a mark's points, ft: saved ones, or defaults by layer. `gun`: where a lane's paint leaves from, the Shot
+ * card's shooter (a lane starts there unless its own barrel height was set with the slider).
  */
 export function markHeights(m: Mark, gun = GUN_HEIGHT): number[] {
   const n = m.points.length / 2;
-  if (m.layer === 'lane') return Array.from({ length: n }, (_, i) => (i === 0 ? gun : m.heights?.length === n ? m.heights[i] : 3));
+  if (m.layer === 'lane') return Array.from({ length: n }, (_, i) => (i === 0 && !m.hand?.includes(0) ? gun : m.heights?.length === n ? m.heights[i] : i === 0 ? gun : 3));
   if (m.heights && m.heights.length === n) return m.heights;
   if (m.layer === 'breakout') return Array(n).fill(0.35);
   return Array(n).fill(GUN_HEIGHT);
+}
+
+/** One point's height set with a slider. It stays there when the line is moved, in 2D or 3D. */
+export function setMarkHeight(m: Mark, i: number, ft: number, gun = GUN_HEIGHT): Mark {
+  const heights = markHeights(m, gun).slice();
+  heights[i] = ft;
+  return { ...m, heights, hand: [...new Set([...(m.hand ?? []), i])].sort((a, b) => a - b) };
+}
+
+/** Hand-set point indexes from a file: only ones the mark has, or undefined with none. */
+export function cleanHand(v: number[] | null | undefined, n: number): number[] | undefined {
+  const good = v?.filter((i) => Number.isInteger(i) && i >= 0 && i < n);
+  return good?.length ? good : undefined;
+}
+
+/** What each point of a shot is called on its height sliders. Breakouts run along the ground, so they have none. */
+export function heightNames(m: Mark): string[] {
+  const n = m.points.length / 2;
+  if (m.layer === 'breakout') return [];
+  return Array.from({ length: n }, (_, i) => (i === 0 ? 'Barrel' : i === n - 1 ? 'Target' : n > 3 ? 'Bounce ' + i : 'Bounce'));
 }
 
 /** Turns a finger path into a mark: lanes become straight, the others keep a few corner points. */
