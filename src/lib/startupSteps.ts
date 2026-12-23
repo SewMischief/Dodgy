@@ -56,7 +56,7 @@ export const STARTUP_STEPS: StartupStep[] = [
     once: 'sizes-dec22',
     after: ['pin-3ft'],
     run: ({ library }) => {
-      const measured = ['brick', 'miniwall', 'pin', 'giantwedge', 'giantbrick', 'temple', 'maya', 'snake'];
+      const measured = ['brick', 'miniwall', 'pin', 'giantwedge', 'giantbrick', 'temple', 'maya', 'snake', 'clover'];
       return { library: library.map((t) => (t.edited && measured.includes(t.id) ? { ...DEFAULT_LIBRARY.find((d) => d.id === t.id)!, name: t.name } : t)) };
     },
   },

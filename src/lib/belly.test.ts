@@ -26,6 +26,7 @@ test('bunkers are the sizes Goldy measured', () => {
   near(ft('giantbrick', 'length'), 10 + 4 / 12);
   near(ft('temple', 'height'), 5 + 1 / 12);
   near(ft('maya', 'height'), 7 + 2 / 12);
+  assert.match(row('clover'), /height: 4\.5,/);
 });
 
 test('the body leaves out the swell, so corners and snap dots stay put', () => {
