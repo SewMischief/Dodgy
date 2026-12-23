@@ -98,6 +98,8 @@ export interface Mark {
   points: number[];
   /** Height in feet of each point (gun, bounce spot on a bunker, landing). Unset = defaults by layer. */
   heights?: number[];
+  /** Points (by index) whose height was set with a slider: they keep it when the line is moved. */
+  hand?: number[];
   name?: string;
   /** Set (Goldy, Dec 20): locked in place, its points can't be dragged until it's unlocked. */
   locked?: boolean;
