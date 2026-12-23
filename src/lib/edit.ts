@@ -51,10 +51,12 @@ const CORNER_NUDGE: Record<string, Array<[number, number]>> = {
 };
 /**
  * Bunkers whose snap corners Goldy set at a different tuck (ft, along the length then across it).
- * Mini wall (Dec 12): 1 in in from the drawn ends, 2 in in from the drawn sides, to meet the 3D wall.
+ * Mini wall (Dec 12): in from the drawn ends and sides, to meet the 3D wall.
  * Maya temple (Dec 15): 5 in, so its 3D corners meet the dots.
+ * Mini wall, giant wedge, and giant brick (Dec 22): thicker, but only at their fattest spot, so their corners sit
+ * deeper inside the drawn sides.
  */
-const CORNER_TUCK_BY_ID: Record<string, [number, number]> = { miniwall: [2 / 12, 3 / 12], giantwedge: [4 / 12, 4 / 12], maya: [5 / 12, 5 / 12] };
+const CORNER_TUCK_BY_ID: Record<string, [number, number]> = { miniwall: [2 / 12, 4 / 12], giantwedge: [4 / 12, 8 / 12], giantbrick: [CORNER_TUCK, 6 / 12], maya: [5 / 12, 5 / 12] };
 /**
  * Cakes have a front (corner 2) and a back (corners 1 to 3, lined up by its middle). Each cake's snap
  * points were walked in by Goldy on the zoomed grid (Dec 12), in feet, in the cake's own frame:

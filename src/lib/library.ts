@@ -45,7 +45,7 @@ const EQ = Math.sqrt(3) / 2; // depth of an equilateral triangle per foot of sid
 export const DEFAULT_LIBRARY: BunkerType[] = [
   // Sizes lean large: Goldy said most bunkers looked too small, so when in doubt use the bigger number.
   { id: 'can', name: 'Can', standard: 'Cylinder', code: 'C', shape: 'cylinder', orientations: ['upright'], color: '#d8432f', ...fromModel('can-full') },
-  { id: 'pin', name: 'Pin', standard: 'Tree', code: 'P', shape: 'cylinder', plain: true, length: 3, width: 3, height: 5.5, orientations: ['upright'], color: '#e48a2a', guesses: [], note: 'Goldy (Dec 12): 3 ft across' },
+  { id: 'pin', name: 'Pin', standard: 'Tree', code: 'P', shape: 'cylinder', plain: true, orientations: ['upright'], color: '#e48a2a', ...fromModel('pin-full') },
   // The mini wedge is the giant wedge made smaller, so it shares the giant wedge's shape and lies down the same way.
   { id: 'wedge', name: 'Mini wedge', standard: 'Wing', code: 'Wing', shape: 'giantwedge', orientations: ['lying', 'upright'], color: '#2f6fd8', ...fromModel('mini-wedge-full') },
   { id: 'brick', name: 'Mini brick', standard: 'Brick', code: 'Brick', shape: 'box', orientations: ['lying', 'upright'], color: '#1f2a44', ...fromModel('mini-brick-full') },
@@ -119,6 +119,14 @@ export function mergeLibrary(saved: BunkerType[] | undefined): BunkerType[] {
     if (s && d.model && s.model !== d.model) return { ...d, name: s.name };
     return s ? { ...d, name: s.name, edited: true, length: s.length, width: s.width, height: s.height, topSize: s.topSize ?? d.topSize, color: s.color ?? d.color, guesses: s.guesses ?? d.guesses } : { ...d };
   });
+}
+
+/** The bunkers Goldy re-measured on Dec 22. */
+export const RESIZED_DEC22 = ['brick', 'miniwall', 'giantwedge', 'giantbrick', 'pin', 'temple'];
+
+/** Puts these bunkers back to their built-in sizes, keeping their names and colors. */
+export function dropTypedSizes(library: BunkerType[], ids: string[]): BunkerType[] {
+  return library.map((t) => (t.edited && ids.includes(t.id) ? { ...DEFAULT_LIBRARY.find((d) => d.id === t.id)!, name: t.name, color: t.color } : t));
 }
 
 /** Side view outline (x along the length, h up) used for extrusion and for the lying-down footprint. */

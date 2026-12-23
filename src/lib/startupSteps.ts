@@ -1,6 +1,6 @@
 // Everything Dodgy does once as it opens, in order (run by src/lib/startup.ts). Each step loads its own code
 // only when it has to run, so a normal launch loads none of it.
-import { DEFAULT_LIBRARY } from './library';
+import { dropTypedSizes, RESIZED_DEC22 } from './library';
 import { themePick, toLodgeDay } from './look';
 import { OLD_THEME } from './renames';
 import { hasFlag, withFlags, type StartupStep } from './startup';
@@ -44,12 +44,8 @@ export const STARTUP_STEPS: StartupStep[] = [
   { label: 'Laying the World Cup 2026 center wedge down', once: 'worldcup-2026-center-wedge', after: ['worldcup-2026-tour'], run: async () => (await import('../track/seedWorldCup2026')).layWorldCup2026CenterWedge() },
   // Scores for the 2021 World Cup tournament, so they show in Stats › Results.
   { label: 'Adding the World Cup 2021 scores', once: 'worldcup-2021-games', after: ['worldcup-2021-tour'], run: async () => (await import('../track/seedWorldCup2021')).addWorldCup2021Games() },
-  // Goldy (Dec 12): the pin is 3 ft across for everyone. A pin size typed on this device before then is dropped.
-  {
-    label: 'Setting the pin to 3 ft',
-    once: 'pin-3ft',
-    run: ({ library }) => ({ library: library.map((t) => (t.id === 'pin' && t.edited ? { ...DEFAULT_LIBRARY.find((d) => d.id === 'pin')!, name: t.name } : t)) }),
-  },
+  // Goldy's new real sizes (Dec 22), for everyone. Sizes typed on this device for these bunkers before then are dropped.
+  { label: 'Updating bunker sizes', once: 'bunker-sizes-dec22', run: ({ library }) => ({ library: dropTypedSizes(library, RESIZED_DEC22) }) },
   // Retired themes, quick to check every launch: a saved old theme (Standard, Linen, Blaze, and older names, retired
   // Dec 11 and Dec 20) switches to its new one (src/lib/renames.ts) with that theme's bunker colors.
   {
