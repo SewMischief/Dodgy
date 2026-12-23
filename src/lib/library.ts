@@ -414,7 +414,8 @@ export function displayName(b: PlacedBunker, t?: BunkerType): string {
 
 /** Corner nudges (ft, x then y per corner) that fit a Dorito's even triangle to its 3D model. */
 const TRIANGLE_FIT: Record<string, number[]> = {
-  dorito: [3 / 12, 0, -6 / 12, -3 / 12, -6 / 12, 3 / 12],
+  // Its back is 7 ft across (Goldy, Dec 22), so each back corner is 2.4 in farther out than in the file.
+  dorito: [3 / 12, 0, -6 / 12, -0.6 / 12, -6 / 12, 0.6 / 12],
   babydorito: [3 / 12, 0, -2 / 12, 0, -2 / 12, 0],
 };
 
