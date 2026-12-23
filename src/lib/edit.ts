@@ -25,7 +25,7 @@ export const MAGNET_FT = 2;
 /** The points of a bunker that like to line up with the grid: its middle, corners and outer edges. */
 function alignPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean): Array<[number, number]> {
   // Block-look bunkers line up by their real box, not the puffed base that hangs past it.
-  const f = tiltShape(t, o) ? wedgeBox(t, o) : footprint(t, o);
+  const f = tiltShape(t, o) || t.belly ? wedgeBox(t, o) : footprint(t, o);
   const local: Array<[number, number]> = [];
   if (f.kind === 'circle') local.push([f.r, 0], [-f.r, 0], [0, f.r], [0, -f.r]);
   else for (let i = 0; i < f.pts.length; i += 2) local.push([f.pts[i], f.pts[i + 1]]);
@@ -131,7 +131,7 @@ function backPoint(t: BunkerType, o: Orientation, rot: number, flip?: boolean): 
 
 /** A bunker's real corners on the field (none for round shapes and snake beams). */
 function cornerPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean): Array<[number, number]> {
-  const f = tiltShape(t, o) ? wedgeBox(t, o) : footprint(t, o);
+  const f = tiltShape(t, o) || t.belly ? wedgeBox(t, o) : footprint(t, o);
   if (f.kind !== 'poly') return [];
   let local: Array<[number, number]> = [];
   if (f.pts.length <= 16) {
