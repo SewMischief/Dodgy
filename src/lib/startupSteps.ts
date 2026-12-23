@@ -9,6 +9,8 @@ import { hasFlag, withFlags, type StartupStep } from './startup';
 const STARTERS = ['worldcup-2021', 'worldcup-2021-tour', 'worldcup-2026-tour', 'worldcup-2026-divisions'];
 
 export const STARTUP_STEPS: StartupStep[] = [
+  // A layout picked as Home's background is the default layout now (Goldy, Dec 22).
+  { label: 'Keeping your Home layout', once: 'default-layout', run: async () => (await import('./homeBg')).moveBgLayout() },
   // A ready-made World Cup layout (rebuilt Dec 11 from the official chart).
   { label: 'Adding the World Cup layout', once: 'worldcup-2021', run: async () => (await import('./seed')).seedWorldCup() },
   // Test case: the 2021 World Cup Pro tournament with all 20 rosters, brackets, and results.

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import PageTools from '../components/PageTools';
 import { listLayouts, loadLayout, newId, type LayoutSummary } from '../lib/store';
 import type { Layout } from '../lib/types';
+import { defaultIn } from '../lib/defaultLayout';
 import { Confirm, Sheet, Toast } from '../components/Sheet';
 import type { Breakout, Match, Player, Side, Team, TeamKey, Tournament, TrackPrefs } from './types';
 import { isPlanBreakout } from './store';
@@ -51,9 +52,13 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
   if (!tour) return <div className="loading">Loading…</div>;
   const back: TrackScreen = { name: 'tour', id, tab };
 
+  // A tournament with no layout of its own uses the default one (Goldy, Dec 22), without being attached to it.
+  const fallback = tour.layoutId ? undefined : defaultIn(layouts);
+  const layoutId = tour.layoutId ?? fallback?.id;
+
   const layoutPick = (
     <select className="inline-select" value={tour.layoutId ?? ''} onChange={(e) => update({ layoutId: e.target.value || undefined })}>
-      <option value="">No layout picked</option>
+      <option value="">{fallback ? `Default layout: ${fallback.name}` : 'No layout picked'}</option>
       {layouts.map((l) => (
         <option key={l.id} value={l.id}>Layout: {l.name}</option>
       ))}
@@ -63,7 +68,7 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
     const r = await exportTournament(tour);
     if (r !== 'cancelled') flash('Tournament file ready to send to the other staff');
   };
-  const ready = <ReadyCheck tour={tour} prefs={prefs} hasLayout={!!layouts.find((l) => l.id === tour.layoutId)} compact={phone} />;
+  const ready = <ReadyCheck tour={tour} prefs={prefs} hasLayout={!!layouts.find((l) => l.id === layoutId)} compact={phone} />;
 
   return (
     <div className={'home' + (phone ? ' tour-phone' : '')}>
@@ -115,9 +120,9 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
         ))}
       </div>
 
-      {tab === 'matches' && <MatchesTab tour={tour} matches={matches} prefs={prefs} go={go} back={back} refresh={refresh} flash={flash} phone={phone} />}
+      {tab === 'matches' && <MatchesTab tour={tour} layoutId={layoutId} matches={matches} prefs={prefs} go={go} back={back} refresh={refresh} flash={flash} phone={phone} />}
       {tab === 'teams' && <TeamsTab tour={tour} onTeams={(teams) => update({ teams })} phone={phone} />}
-      {tab === 'breakouts' && <BreakoutsTab tour={tour} go={go} back={back} phone={phone} />}
+      {tab === 'breakouts' && <BreakoutsTab tour={tour} layoutId={layoutId} go={go} back={back} phone={phone} />}
       <Toast text={toast} />
     </div>
   );
@@ -125,7 +130,7 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
 
 // ---------------------------------------------------------------------------
 
-function MatchesTab({ tour, matches, prefs, go, back, refresh, flash, phone }: { tour: Tournament; matches: MatchSummary[]; prefs: TrackPrefs; go: (s: TrackScreen) => void; back: TrackScreen; refresh: () => void; flash: (t: string) => void; phone: boolean }) {
+function MatchesTab({ tour, layoutId, matches, prefs, go, back, refresh, flash, phone }: { tour: Tournament; layoutId?: string; matches: MatchSummary[]; prefs: TrackPrefs; go: (s: TrackScreen) => void; back: TrackScreen; refresh: () => void; flash: (t: string) => void; phone: boolean }) {
   const [creating, setCreating] = useState<{ game?: Game } | null>(null);
   const [toDelete, setToDelete] = useState<MatchSummary | null>(null);
   const [rowMenu, setRowMenu] = useState<MatchGroup | null>(null);
@@ -149,6 +154,7 @@ function MatchesTab({ tour, matches, prefs, go, back, refresh, flash, phone }: {
     <>
       {creating && (
         <NewMatch
+          layoutId={layoutId}
           tour={tour}
           existing={matches}
           prefs={prefs}
@@ -282,7 +288,7 @@ function shortTeam(name: string): string {
   return last.length <= 4 && w.length > 2 ? w.slice(-2).join(' ') : last;
 }
 
-function NewMatch({ tour, existing, prefs, game, onCreate, onClose }: { tour: Tournament; existing: MatchSummary[]; prefs: TrackPrefs; game?: Game; onCreate: (m: Match) => void; onClose: () => void }) {
+function NewMatch({ tour, layoutId, existing, prefs, game, onCreate, onClose }: { tour: Tournament; layoutId?: string; existing: MatchSummary[]; prefs: TrackPrefs; game?: Game; onCreate: (m: Match) => void; onClose: () => void }) {
   const ours = tour.teams.find((t) => t.ours);
   const preset = game && scheduledMatch(tour, game);
   const [a, setA] = useState(preset?.teamA ?? ours?.id ?? tour.teams[0]?.id ?? '');
@@ -345,7 +351,7 @@ function NewMatch({ tour, existing, prefs, game, onCreate, onClose }: { tour: To
               id: newId(),
               key,
               tournamentId: tour.id,
-              layoutId: tour.layoutId,
+              layoutId,
               teamA: a,
               teamB: b,
               pitA,
@@ -556,11 +562,10 @@ function RosterEditor({ team, onChange, onDone, onDelete }: { team: Team; onChan
 
 // ---------------------------------------------------------------------------
 
-function BreakoutsTab({ tour, go, back, phone }: { tour: Tournament; go: (s: TrackScreen) => void; back: TrackScreen; phone: boolean }) {
+function BreakoutsTab({ tour, layoutId, go, back, phone }: { tour: Tournament; layoutId?: string; go: (s: TrackScreen) => void; back: TrackScreen; phone: boolean }) {
   const [list, setList] = useState<Breakout[]>([]);
   const [toDelete, setToDelete] = useState<Breakout | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const layoutId = tour.layoutId;
   // Every team's breakouts are kept by team name. Ours first (no team = Seattle Uprising).
   const ourName = tour.teams.find((t) => t.ours)?.name || tour.teams.find((t) => isUprising(t.name))?.name || UPRISING;
   const names = [ourName, ...tour.teams.map((t) => t.name.trim()).filter((n) => n && !sameTeam(n, ourName))];
@@ -570,7 +575,7 @@ function BreakoutsTab({ tour, go, back, phone }: { tour: Tournament; go: (s: Tra
     if (layoutId) void loadBreakouts(layoutId).then(setList);
     if (layoutId && phone) void loadLayout(layoutId).then(setLayout);
   }, [layoutId, phone]);
-  if (!layoutId) return <p className="muted pad">Pick this tournament's layout first (under the name at the top). Breakouts are saved with the layout.</p>;
+  if (!layoutId) return <p className="muted pad">Pick this tournament's layout first (under the name at the top), or a default layout in Home's menu. Breakouts are saved with the layout.</p>;
   const ours = sameTeam(team, ourName);
   const mine = list.filter((b) => sameTeam(breakoutTeam(b), team) || (ours && (!b.team || isUprising(breakoutTeam(b)))));
   const open = (b: Breakout) => {

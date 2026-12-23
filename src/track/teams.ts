@@ -163,7 +163,7 @@ export function playerScout(e: TeamEntry, key: string): PlayerScout {
     const st = computeStats([{ match: m, tour: seen.tour }], { teamId: seen.team.id, playerId: pl.id });
     out.breakout.push(...st.heat.breakout);
     out.shotAt.push(...st.heat.shotAt);
-    out.layoutId ??= seen.tour.layoutId;
+    out.layoutId ??= seen.tour.layoutId ?? m.layoutId;
     const r = st.players.find((x) => x.playerId === pl.id);
     if (!r) continue;
     if (!out.row) out.row = { ...r };

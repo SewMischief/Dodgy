@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import PageTools from '../components/PageTools';
 import { listLayouts, newId, type LayoutSummary } from '../lib/store';
+import { defaultIn } from '../lib/defaultLayout';
 import { Confirm, Sheet, Toast } from '../components/Sheet';
 import type { Tournament, TrackPrefs } from './types';
 import { isPro } from '../events/pro';
@@ -272,7 +273,7 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
 
 function NewTournament({ layouts, tours, onCreate, onClose }: { layouts: LayoutSummary[]; tours: Tournament[]; onCreate: (t: Tournament) => void; onClose: () => void }) {
   const [name, setName] = useState('');
-  const [layoutId, setLayoutId] = useState(layouts[0]?.id ?? '');
+  const [layoutId, setLayoutId] = useState((defaultIn(layouts) ?? layouts[0])?.id ?? '');
   const [copyFrom, setCopyFrom] = useState('');
   return (
     <Sheet title="New tournament" onClose={onClose}>

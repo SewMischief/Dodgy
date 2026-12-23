@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { clampOffset, loadOffset, saveOffset, type Offset } from '../lib/logoPos';
 import { setHomeBg, setHomePicture, setHomeSlides, useHomeBg } from '../lib/homeBg';
+import { defaultIn, setDefaultLayout, useDefaultLayoutId } from '../lib/defaultLayout';
 import { listLayouts, type LayoutSummary } from '../lib/store';
 import { useSlides } from '../slides/store';
 import { ThemePop } from './PageTools';
@@ -22,7 +23,7 @@ import { MenuPage } from './Sheet';
  * Fields' own field menu (Menu-D) wears the same button and adds the same Go to and More (see FieldMenu).
  */
 
-/** Where the menu can go. Plan opens the event's main layout. */
+/** Where the menu can go. Plan opens the default layout, or the event's main one. */
 export type GoKey = 'start' | 'plan' | 'live' | 'review' | 'sandbox' | 'library' | 'rules' | 'profile' | 'events';
 
 export interface DodgyNav {
@@ -61,7 +62,7 @@ export function useDodgyItems(items: PageItem[] | null) {
   useEffect(() => () => setPageItems([]), []);
 }
 
-/* Home's label (the event's name over the field): off by default (Goldy via AC: "I think it wastes space"). */
+/* Home's label (the default layout's name, or the event's, over the field): off by default (Goldy via AC: "I think it wastes space"). */
 const LABEL = 'dodgy:home-label';
 const labelSubs = new Set<() => void>();
 export function useHomeLabel(): [boolean, (on: boolean) => void] {
@@ -370,9 +371,11 @@ function DodgySheet({ items, sections, onHome, onClose }: { items: PageItem[]; s
         )}
         {onHome && (
           <div className="fm-sec">
+            <h3>Default layout</h3>
+            <DefaultPick />
             <h3>Home screen</h3>
             <label className="dm-row">
-              <span>Show the event name</span>
+              <span>Show the name</span>
               <input type="checkbox" className="dm-switch" checked={label} onChange={(e) => setLabel(e.target.checked)} />
             </label>
             <HomeBgPick />
@@ -385,11 +388,43 @@ function DodgySheet({ items, sections, onHome, onClose }: { items: PageItem[]; s
   );
 }
 
-/** Home screen › Background (Goldy's outdoor keepers, Dec 18, picture B6): active tournament by default. */
+/** Home's menu › Default layout (Goldy, Dec 22): the layout everything opens on, until it's changed here or in Fields. */
+function DefaultPick() {
+  const id = useDefaultLayoutId();
+  const [layouts, setLayouts] = useState<LayoutSummary[]>([]);
+  const [open, setOpen] = useState(false);
+  useEffect(() => void listLayouts().then(setLayouts), []);
+  const cur = defaultIn(layouts, id);
+  const pick = (to: string | null) => () => {
+    setDefaultLayout(to);
+    setOpen(false);
+  };
+  const row = (key: string, on: boolean, text: string, to: string | null) => (
+    <button key={key} className={'fm-li dm-radio' + (on ? ' on' : '')} role="radio" aria-checked={on} onClick={pick(to)}>
+      <span className="dm-dot" aria-hidden />
+      {text}
+    </button>
+  );
+  return (
+    <>
+      <button className="fm-li dm-default" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <span>{cur?.name ?? 'Active tournament'}</span>
+        <span className={'dm-chev' + (open ? ' up' : '')}>{DM_ICON.down}</span>
+      </button>
+      {open && (
+        <div className="dm-bg-list dm-default-list" role="radiogroup" aria-label="Default layout">
+          {row('auto', !cur, 'Active tournament', null)}
+          {layouts.map((l) => row(l.id, l.id === cur?.id, l.name, l.id))}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Home screen › Background (Goldy's outdoor keepers, Dec 18, picture B6): the layout by default. */
 function HomeBgPick() {
   const bg = useHomeBg();
   const tray = useSlides();
-  const [layouts, setLayouts] = useState<LayoutSummary[] | null>(null);
   const [err, setErr] = useState('');
   const row = (on: boolean, text: string, go: () => void, disabled = false) => (
     <button className={'fm-li dm-radio' + (on ? ' on' : '')} role="radio" aria-checked={on} disabled={disabled} onClick={go}>
@@ -397,22 +432,10 @@ function HomeBgPick() {
       {text}
     </button>
   );
-  const name = layouts?.find((l) => bg.kind === 'layout' && l.id === bg.id)?.name;
   return (
     <div className="dm-bg" role="radiogroup" aria-label="Background">
       <small className="dm-bg-h">Background</small>
-      {row(bg.kind === 'event', 'Active tournament', () => setHomeBg({ kind: 'event' }))}
-      {row(bg.kind === 'layout', bg.kind === 'layout' && name ? `Layout: ${name}` : 'Pick a layout…', () => void listLayouts().then(setLayouts))}
-      {layouts && (
-        <div className="dm-bg-list">
-          {layouts.length === 0 && <small className="dm-bg-h">No layouts yet</small>}
-          {layouts.slice(0, 30).map((l) => (
-            <button key={l.id} className={'fm-li' + (bg.kind === 'layout' && bg.id === l.id ? ' on' : '')} onClick={() => { setHomeBg({ kind: 'layout', id: l.id }); setLayouts(null); }}>
-              {l.name}
-            </button>
-          ))}
-        </div>
-      )}
+      {row(bg.kind === 'event', 'The layout', () => setHomeBg({ kind: 'event' }))}
       {row(
         bg.kind === 'slides',
         bg.kind === 'slides' ? `Slide show: ${bg.name}` : tray.length ? `Slide show of my ${tray.length} slides` : 'Slide show (make slides first)',

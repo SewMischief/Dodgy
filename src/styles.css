@@ -1797,6 +1797,11 @@ html .team-lock .btn.primary { background: #3f5a49; border-color: #3f5a49; color
 .dm-bg { display: grid; gap: 2px; margin-top: 6px; }
 .dm-bg-h { color: var(--muted); font-size: 12px; padding: 0 10px; }
 .dm-bg-list { display: grid; gap: 2px; max-height: 180px; overflow-y: auto; margin-left: 18px; }
+.dm-default { width: 100%; justify-content: space-between; min-height: 44px; background: var(--panel-2); }
+.dm-default span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dm-default-list { max-height: 236px; margin-bottom: 8px; }
+.dm-chev svg { display: block; width: 18px; height: 18px; }
+.dm-chev.up svg { transform: rotate(180deg); }
 .dm-radio .dm-dot { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; }
 .dm-radio.on .dm-dot { background: radial-gradient(circle, var(--accent) 0 40%, transparent 46%); border-color: var(--accent); }
 .dm-radio:disabled { opacity: .5; }

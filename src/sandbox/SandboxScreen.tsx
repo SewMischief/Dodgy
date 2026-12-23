@@ -11,6 +11,7 @@ import { fieldFor, openFiles } from '../slides/open';
 import { loadAllEvents, moveLayout } from '../events/store';
 import type { DodgyEvent } from '../events/types';
 import type { BunkerType, Settings } from '../lib/types';
+import { defaultIn, setDefaultLayout, useDefaultLayoutId } from '../lib/defaultLayout';
 import FieldThumb from './FieldThumb';
 import { copyToSandbox, lastField, listEventFields, listSandbox, newField, rememberField, type EventField, type SandboxMode } from './store';
 import RemoveConfirm from './RemoveConfirm';
@@ -149,7 +150,7 @@ export default function SandboxScreen({
   );
 }
 
-/** Fields opens on your last field (Goldy's pick Home-B): the one you opened last, or else the newest. */
+/** Fields leads with the default layout if one is picked, else your last field (Goldy's pick Home-B), else the newest. */
 function pickHero(fields: LayoutSummary[]): LayoutSummary | undefined {
   const last = lastField();
   return fields.find((f) => f.id === last?.id) ?? [...fields].sort((a, b) => b.updatedAt - a.updatedAt)[0];
@@ -171,10 +172,10 @@ function HeroPicture({ id }: { id: string }) {
 
 const STATUS: Record<EventField['status'], string> = { setup: 'Setting up', live: 'Live', closed: 'Closed' };
 
-/** The shelf (Home-B): your last field big with Build, Walk, and Plan, the rest in a row, New field, and each event's fields folded. */
+/** The shelf (Home-B): the default layout or your last field big with Build, Walk, and Plan, the rest in a row, New field, and each event's fields folded. */
 function Shelf({ fields, onOpen, onEventField, refresh, onRemove, examples }: { fields: LayoutSummary[]; onOpen: (id: string, mode: SandboxMode, spot?: Spot) => void; onEventField: (id: string, mode: EventFieldMode) => void; refresh: () => void; onRemove: (id: string) => Promise<void>; examples?: Examples }) {
   const isExample = (id: string) => !!examples?.has(id);
-  const [eventFields, setEventFields] = useState<EventField[]>([]);
+  const [eventFields, setEventFields] = useState<EventField[] | null>(SOLO ? [] : null);
   useEffect(() => {
     if (!SOLO) void listEventFields().then(setEventFields);
   }, []);
@@ -212,7 +213,14 @@ function Shelf({ fields, onOpen, onEventField, refresh, onRemove, examples }: { 
     }
   };
 
-  const hero = pickHero(fields);
+  // The default layout leads, an event's field included. Field Day has no Home or Scout, so no default either.
+  const defId = useDefaultLayoutId();
+  const def = SOLO ? undefined : (defaultIn(fields, defId) ?? defaultIn(eventFields ?? [], defId));
+  // Its event's fields are still loading: hold the big picture rather than flash another field.
+  const waiting = !SOLO && !!defId && !def && !eventFields;
+  const hero = def ?? pickHero(fields);
+  const heroInEvent = !!hero && !fields.some((f) => f.id === hero.id);
+  const openHero = (mode: SandboxMode) => hero && (heroInEvent ? onEventField(hero.id, mode === 'make' ? 'build' : mode) : onOpen(hero.id, mode));
   const others = fields.filter((f) => f.id !== hero?.id);
   const start = (fn: () => void) => () => {
     setStarting(false);
@@ -234,20 +242,20 @@ function Shelf({ fields, onOpen, onEventField, refresh, onRemove, examples }: { 
         </span>
       </header>
 
-      {hero ? (
+      {waiting ? null : hero ? (
         <section className="fh-hero">
-          <button className="fh-hero-pic" onClick={() => onOpen(hero.id, 'walk')} aria-label={'Walk ' + hero.name}>
+          <button className="fh-hero-pic" onClick={() => openHero('walk')} aria-label={'Walk ' + hero.name}>
             <HeroPicture id={hero.id} />
             <span className="fh-hero-text">
               <b>{hero.name}</b>
-              <small>{hero.count} bunkers · {savedWhen({ savedAt: hero.updatedAt })}</small>
+              <small>{hero === def ? '★ Default layout' : `${hero.count} bunkers · ${savedWhen({ savedAt: hero.updatedAt })}`}</small>
             </span>
           </button>
-          <button className="fh-hero-dots" aria-label={'More for ' + hero.name} onClick={() => setMenuFor(hero.id)}>⋯</button>
+          {!heroInEvent && <button className="fh-hero-dots" aria-label={'More for ' + hero.name} onClick={() => setMenuFor(hero.id)}>⋯</button>}
           <div className="fh-modes">
-            <button className="btn" onClick={() => onOpen(hero.id, 'make')}>{MODE_ICON.make} Build</button>
-            <button className="btn primary" onClick={() => onOpen(hero.id, 'walk')}>{MODE_ICON.walk} Walk</button>
-            <button className="btn" onClick={() => onOpen(hero.id, 'plan')}>{MODE_ICON.plan} Plan</button>
+            <button className="btn" onClick={() => openHero('make')}>{MODE_ICON.make} Build</button>
+            <button className="btn primary" onClick={() => openHero('walk')}>{MODE_ICON.walk} Walk</button>
+            <button className="btn" onClick={() => openHero('plan')}>{MODE_ICON.plan} Plan</button>
           </div>
         </section>
       ) : (
@@ -257,7 +265,7 @@ function Shelf({ fields, onOpen, onEventField, refresh, onRemove, examples }: { 
         </button>
       )}
 
-      {fields.length > 0 && (<>
+      {(fields.length > 0 || heroInEvent) && (<>
       <h2 className="fh-head">Your fields</h2>
       <div className="fh-row">
         {others.map((f) => (
@@ -287,6 +295,7 @@ function Shelf({ fields, onOpen, onEventField, refresh, onRemove, examples }: { 
         return (
           <Sheet title={f.name} onClose={() => setMenuFor(null)}>
             <div className="menu-list">
+              {!SOLO && <button className="btn" onClick={pick(() => setDefaultLayout(f === def ? null : f.id))}>{defaultWords(f === def)}</button>}
               <button className="btn" onClick={pick(() => setRenaming(f))}>🏷️ Rename</button>
               <button className="btn" onClick={pick(() => void loadLayout(f.id).then((l) => l && shareLayoutFile(l)))}>📤 Share file</button>
               <button className="btn" onClick={pick(() => void duplicate(f))}>📄 Duplicate</button>
@@ -297,10 +306,10 @@ function Shelf({ fields, onOpen, onEventField, refresh, onRemove, examples }: { 
         );
       })()}
 
-      {!SOLO && eventFields.length > 0 && (
+      {!SOLO && !!eventFields?.length && (
         <details className="fh-events">
           <summary>Event fields <span className="muted small">{eventFields.length}</span></summary>
-          <EventFields list={eventFields} onOpen={onEventField} onCopy={tryCopy} />
+          <EventFields list={eventFields} def={def?.id} onOpen={onEventField} onCopy={tryCopy} />
         </details>
       )}
 
@@ -419,8 +428,10 @@ function Shelf({ fields, onOpen, onEventField, refresh, onRemove, examples }: { 
   );
 }
 
+const defaultWords = (on: boolean) => (on ? '★ Default layout (tap to stop)' : '☆ Make it the default');
+
 /** Each event's fields, grouped by event, newest event first. Try on a copy makes a free field that touches nothing. */
-function EventFields({ list, onOpen, onCopy }: { list: EventField[]; onOpen: (id: string, mode: EventFieldMode) => void; onCopy: (id: string) => void }) {
+function EventFields({ list, def, onOpen, onCopy }: { list: EventField[]; def?: string; onOpen: (id: string, mode: EventFieldMode) => void; onCopy: (id: string) => void }) {
   const groups = new Map<string, EventField[]>();
   for (const f of list) groups.set(f.eventId, [...(groups.get(f.eventId) ?? []), f]);
   return (
@@ -447,6 +458,7 @@ function EventFields({ list, onOpen, onCopy }: { list: EventField[]; onOpen: (id
                   <button className="btn" onClick={() => onOpen(f.id, 'walk')}><ShoePrints /> Walk</button>
                   <button className="btn" onClick={() => onOpen(f.id, 'plan')}>✏️ Plan</button>
                 </div>
+                <button className="btn sb-try" onClick={() => setDefaultLayout(f.id === def ? null : f.id)}>{defaultWords(f.id === def)}</button>
                 <button className="btn sb-try" onClick={() => onCopy(f.id)}>⎘ Try on a copy</button>
               </div>
             ))}
