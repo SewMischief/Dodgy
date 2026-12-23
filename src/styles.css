@@ -1146,7 +1146,8 @@ html .v3-top .guide-q { font-size: 26px; }
 .app-shell { display: flex; height: 100%; }
 .app-main { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; }
 /* The page scrolls under the mode tabs; pages that fill the screen fill this box. */
-.app-page { flex: 1; min-height: 0; overflow: auto; position: relative; -webkit-overflow-scrolling: touch; }
+/* Field Day's one page (.solo-page) scrolls the same way, without the room app-page rows leave for the Dodgy button. */
+.app-page, .solo-page { flex: 1; min-height: 0; overflow: auto; position: relative; -webkit-overflow-scrolling: touch; }
 /* Plan B step 2: the pages inside the mode you're in, as one row of tabs. */
 .mode-tabs { flex: none; display: flex; align-items: center; gap: 4px; padding: calc(var(--safe-top) + 6px) 12px 6px; background: var(--panel); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .mode-name { font-size: 13px; text-transform: none; color: #fff; background: var(--mode); border-radius: 8px; padding: 6px 10px; margin-right: 6px; flex: none; }

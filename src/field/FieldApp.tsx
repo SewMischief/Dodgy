@@ -64,7 +64,9 @@ export default function FieldApp() {
       <div className="app-shell solo">
         <VersionTag />
         <div className="app-main">
-          <SandboxScreen library={library} settings={settings} onSettings={updateSettings} start="last" onEventField={() => {}} examples={examples} />
+          <div className="solo-page">
+            <SandboxScreen library={library} settings={settings} onSettings={updateSettings} start="last" onEventField={() => {}} examples={examples} />
+          </div>
         </div>
       </div>
     </ThemeContext.Provider>
