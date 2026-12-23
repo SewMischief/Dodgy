@@ -464,7 +464,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   };
   const toggleSim = () => {
     if (!sim) addSim();
-    setSimOpen(!simOpen);
+    // The other view (2D or 3D) may have removed the shot while this one's card was open.
+    setSimOpen(!sim || !simOpen);
     setShotOpen(false);
     setWxOpen(false);
     setOppsOpen(false);

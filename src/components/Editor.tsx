@@ -773,7 +773,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const planPhone = document.documentElement.classList.contains('phone') && inWalk && !review && !sandbox;
   const toggleSim = () => {
     if (!sim) setSim(layout.id, firstShot(gunFor(shooterHeight(settings)), blockersOf(layout.bunkers, library)));
-    setSimOpen(!simOpen);
+    // The other view (2D or 3D) may have removed the shot while this one's card was open.
+    setSimOpen(!sim || !simOpen);
     setShotOpen(false);
     setWxOpen(false);
   };
