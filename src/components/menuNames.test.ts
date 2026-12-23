@@ -25,12 +25,17 @@ test('renamed items', () => {
   assert.doesNotMatch(v3, /label: "Bird's-eye"/);
 });
 
-test('Minimap is handed over with Plan’s 3D layers (Fields moves it to Options: arrangeMenu)', () => {
+test('Minimap is handed over with Plan’s 3D layers (the menu moves it to Options: arrangeMenu)', () => {
   const show = v3.slice(v3.indexOf('title: SHOW_LAYERS'), v3.indexOf("title: 'Draw'"));
   assert.match(show, /miniItem/);
 });
 
 test('Plan and Review hand their options to the Dodgy menu (no floating Options card)', () => {
   assert.match(editor, /<FieldMenuContext\.Provider value=\{sandbox \? fieldMenu : dodgySections\}>/);
-  assert.match(read('./DodgyMenu.tsx'), /<MenuSections sections=\{sections\}/);
+  // Goldy (Dec 22): "treat dodgy and fields and fieldday the same": one order, one look, and Weather as its own card.
+  const dodgy = read('./DodgyMenu.tsx');
+  assert.match(dodgy, /arrangeMenu\(useSyncExternalStore\(dodgySections\.subscribe, dodgySections\.get\), 'plan'\)/);
+  assert.match(dodgy, /className="fm-sheet fm-one"/);
+  assert.match(dodgy, /!open && menu\.weather && <WeatherCard/);
+  for (const src of [dodgy, read('../sandbox/FieldMenu.tsx')]) assert.match(src, /<ArrangedSections menu=\{menu\}/);
 });

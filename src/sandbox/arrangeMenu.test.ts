@@ -29,14 +29,15 @@ test('Walk leaves out the label side switch, unless one side is picked (so it ca
 });
 
 // Goldy (Dec 22): "there should be a + sign for zones and labels too, right?"
-test('Plan in 3D gets + for zones and labels; one already there is not doubled', () => {
-  const adds = [it('add-zone'), it('add-names')];
-  assert.deepEqual(keys(arrangeMenu(view3d(), 'plan', adds).sections[1]), ['add-lane', 'add-zone', 'add-names']);
-  const flat = view3d();
-  flat[1].items.push(it('add-zone'), it('add-names'));
-  assert.deepEqual(keys(arrangeMenu(flat, 'plan', adds).sections[1]), ['add-lane', 'add-zone', 'add-names']);
-  const editor = read('../components/Editor.tsx');
-  assert.match(editor, /onFlatAdd=\{fieldMode === 'plan' && view3d \? \{ zone: \(\) => \{ setView3d\(null\); startZone\(\); \}, label: \(\) => \{ setView3d\(null\); startNaming\(\); \} \}/);
+test('Plan in 3D gets + for zones and labels', () => {
+  const raw = view3d();
+  raw[1].adds = [it('add-zone'), it('add-names')];
+  assert.deepEqual(keys(arrangeMenu(raw, 'plan').sections[1]), ['add-lane', 'add-zone', 'add-names']);
+  // While drawing, or in Walk and Review, there is nothing to add to.
+  raw[1].items = [];
+  assert.deepEqual(keys(arrangeMenu(raw, 'plan').sections[1]), []);
+  // Fields and event layouts alike: any Plan, never Build or a look-only view.
+  assert.match(read('../components/Editor.tsx'), /onFlatAdd=\{review \|\| !inWalk \? undefined : \{ zone: \(\) => \{ setView3d\(null\); startZone\(\); \}, label: \(\) => \{ setView3d\(null\); startNaming\(\); \} \}\}/);
 });
 
 // Goldy (Dec 22): "the menu covers the whole screen (phones), so i can't adjust the sun effectively."
