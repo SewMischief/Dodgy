@@ -12,15 +12,15 @@ export interface ArrangedMenu {
 const has = (s: WalkSection, key: string) => s.items.some((i) => i.key === key);
 
 /**
- * One order for the field menu in Build, Walk, and Plan (Goldy, Dec 22): Overhead View on top, then Show Layers, then
+ * One order for the field menu in Build, Walk, and Plan, and for Dodgy's event Plan and Review (Goldy, Dec 22): Overhead View on top, then Show Layers, then
  * Options. The 2D and 3D views each hand over their own options (see useFieldMenuSections); this puts them in the
  * same places, so the menu doesn't move around between modes.
  *
  * - Minimap and Shot Dynamics are Options, not layers.
  * - Walk leaves out the side and flip switches for labels, unless one is on (else there'd be no way to turn it off).
- * - `adds` are extra "+" tiles for the Draw section: Plan in 3D adds zones and labels too.
+ * - A Draw section's `adds` join its own "+" tiles: Plan in 3D adds zones and labels too.
  */
-export function arrangeMenu(raw: WalkSection[], mode: SandboxMode, adds: WalkItem[] = []): ArrangedMenu {
+export function arrangeMenu(raw: WalkSection[], mode: SandboxMode): ArrangedMenu {
   const top = raw.flatMap((s) => s.items).find((i) => i.key === 'birdseye');
   const layers = raw.find((s) => has(s, 'shot'));
   const options = raw.find((s) => has(s, 'weather'));
@@ -43,9 +43,7 @@ export function arrangeMenu(raw: WalkSection[], mode: SandboxMode, adds: WalkIte
       if (mini) items.splice(slide < 0 ? items.length : slide, 0, mini);
       return { ...s, items, extra: [layers?.extra, weatherOpen ? null : s.extra].filter(Boolean) };
     }
-    if (s.items.length > 0 && s.items.every((i) => i.key.startsWith('add-')))
-      return { ...s, items: [...s.items, ...adds.filter((a) => !has(s, a.key))] };
-    return s;
+    return s.adds && s.items.length > 0 ? { ...s, items: [...s.items, ...s.adds] } : s;
   });
   return { top, sections, weather: weatherOpen && weatherItem ? { panel: options!.extra, close: weatherItem.onClick } : undefined };
 }
