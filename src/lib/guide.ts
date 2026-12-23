@@ -82,6 +82,7 @@ const CARDS: GuideSpot = { find: ['.fc-head', '.fc-chip'], name: 'Menu cards', t
 const UNDO: GuideSpot = { find: ['[aria-label="Undo"]'], name: 'Undo', text: 'Takes back your last change. Redo next to it puts it back.' };
 
 // 3D pieces.
+const SHOT: GuideSpot = { find: 'btn:Shot Dynamics', name: 'Shot Dynamics', text: 'In the Dodgy menu. Shooter height and paint, plus the shot simulator: add a shot, then drag where it starts and what it’s aimed at. Red lines hold 95 of 100 balls.' };
 const V3: GuideSpot[] = [
   { find: '.view3d-canvas canvas', name: 'The 3D view', text: 'Drag to look around. Pinch to zoom in.' },
   { find: '.minimap', name: 'Little map', text: 'Tap a spot to jump there. The blue drop points where you’re looking.' },
@@ -249,6 +250,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: 'btn:👁 Review', name: '👁 Review', text: 'See it the way players will, view only.' },
       SIGHT,
       SUN,
+      SHOT,
       { find: 'btn:Layers', name: 'Layers', text: 'Opens the list of layers on the left.' },
       PICTURE,
       { ...MORE_BTN, text: 'Tournament details, save or send, fit the field to the screen.' },
@@ -275,6 +277,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       LAYOUT_NAME,
       SIGHT,
       SUN,
+      SHOT,
       PICTURE,
       { find: '.note-btn', name: '📝 Notes', text: 'Read and add notes about this layout.' },
       { find: 'btn:✎ Plan (edit)', name: '✎ Plan (edit)', text: 'Jump to Plan to change the layers.' },
@@ -305,6 +308,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       ...COMMON,
       CARDS,
       ...V3,
+      SHOT,
       { find: 'btn:Layers', name: 'Layers', text: 'Opens the layers. Tap “+ Mark” to mark a lane from where you stand.' },
       { find: 'btn:+ Mark', name: '+ Mark', text: 'Starts a lane, bounce or breakout right where your camera is.' },
       { find: 'btn:👁 Review', name: '👁 Review', text: 'See it the way players will, view only.' },
@@ -322,6 +326,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       ...COMMON,
       CARDS,
       ...V3,
+      SHOT,
       { find: 'btn:Player', name: 'Player', text: 'In the Dodgy menu’s Options: place a life-size player, pick a pose, and set their height.' },
       { find: '.play-btn', name: 'Play (Fields)', text: 'Become a player you steer. A small push on the stick walks, more runs, all the way out sprints. Tap the stick to crouch or stand, flick it down to go prone, flick it up to stand. Drag the view to aim. You slide along bunkers instead of sticking.' },
       { find: '.stick.sprinting', name: 'Sprinting', text: 'The stick glows yellow when it is pushed all the way out: that is a sprint.' },

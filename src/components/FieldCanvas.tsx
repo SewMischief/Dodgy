@@ -10,12 +10,14 @@ import { CONE_EDGE, CONE_MID, SLOW_NOTE, WIND_COLOR, heatMap, laneLook, shooters
 import { laneAz, windLane, windNote, type MatchWind } from '../weather/windLane';
 import { laneFlight, slowAt } from '../physics/lanes';
 import { markHeights } from '../lib/marks';
+import { RIM, aimShot, simShots, widthAt, type ShotSim } from '../physics/shotSim';
+import { pathFrom } from '../lib/shotSim2d';
 import { labelParts, type NameSide, type Named } from '../lib/nameLabels';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import type { BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Settings, SunSpot, Zone } from '../lib/types';
 import { layerInfo, layerShown, marksOf, shows } from '../lib/marks';
 import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
-import { colorsOf, DRAW_SCALE, palette, placedOutline, softBox, footprint, wedgeBox, tiltShape, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, slopeBand, typeById } from '../lib/library';
+import { blockersOf, colorsOf, DRAW_SCALE, palette, placedOutline, softBox, footprint, wedgeBox, tiltShape, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, slopeBand, typeById } from '../lib/library';
 import { clampToField } from '../lib/edit';
 import { makeHold } from '../lib/hold';
 import { byShown } from '../lib/layerShare';
@@ -49,6 +51,9 @@ interface Props {
   /** Line of sight: where the viewer stands, or null when sight is off. */
   sight?: { x: number; y: number } | null;
   onSightMove?: (x: number, y: number) => void;
+  /** The shot simulator's shot, or null for none, and moving its ends. */
+  sim?: ShotSim | null;
+  onSim?: (s: ShotSim, final: boolean) => void;
   /** A mark's points were dragged (selected mark, handles). */
   onMarkMove?: (id: string, points: number[], final: boolean) => void;
   /** Plan: zones are layers, so they can be changed while bunkers are locked. */
@@ -404,6 +409,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                 listening={false}
               />
             )}
+            {props.sim && <SimShape touch={Math.max(4, 22 / scale)} sim={props.sim} paint={lanes.paint} bunkers={layout.bunkers} library={library} onMove={(s, final) => props.onSim?.(s, final)} />}
             {props.sight && (
               <Group
                 x={props.sight.x}
@@ -447,6 +453,49 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
 });
 
 export default FieldCanvas;
+
+/** The shot simulator from above: red edges 95 of 100 balls stay inside, the white middle shot, and its two ends to drag. */
+function SimShape({ touch, sim, paint, bunkers, library, onMove }: { /** Finger room around each end, ft. */ touch: number; sim: ShotSim; paint: number; bunkers: PlacedBunker[]; library: BunkerType[]; onMove: (s: ShotSim, final: boolean) => void }) {
+  const blockers = useMemo(() => blockersOf(bunkers, library), [bunkers, library]);
+  const a = aimShot(sim, paint);
+  const shots = simShots(a);
+  const line = (p: Parameters<typeof pathFrom>[0]) => pathFrom(p, sim, a.dir, blockers);
+  const right = line(shots.rim[0]), left = line(shots.rim[RIM / 2]);
+  const back: number[] = [];
+  for (let i = left.length - 2; i >= 0; i -= 2) back.push(left[i], left[i + 1]);
+  const mid = line(shots.center);
+  // Stopped by a bunker well before the target: say so instead of a width that never gets there.
+  const blocked = Math.hypot(mid[mid.length - 2] - sim.x, mid[mid.length - 1] - sim.y) < a.dist - 3;
+  const wide = widthAt(shots, a.dist);
+  const drag = (end: 'start' | 'target') => {
+    const go = (e: KonvaEventObject<DragEvent>, final: boolean) => {
+      // The end's own drag, not the field's.
+      e.cancelBubble = true;
+      const [x, y] = clampToField(e.target.x(), e.target.y()).map((v) => Math.round(v * 10) / 10);
+      e.target.position({ x, y });
+      onMove(end === 'start' ? { ...sim, x, y } : { ...sim, tx: x, ty: y }, final);
+    };
+    return { draggable: true, onDragMove: (e: KonvaEventObject<DragEvent>) => go(e, false), onDragEnd: (e: KonvaEventObject<DragEvent>) => go(e, true) };
+  };
+  return (
+    <>
+      <Line points={[...right, ...back]} closed fill={CONE_EDGE} opacity={0.35} listening={false} />
+      <Line points={right} stroke={CONE_EDGE} strokeWidth={0.3} listening={false} />
+      <Line points={left} stroke={CONE_EDGE} strokeWidth={0.3} listening={false} />
+      <Line points={mid} stroke={CONE_MID} strokeWidth={0.35} listening={false} />
+      <Group x={sim.x} y={sim.y} {...drag('start')}>
+        <Circle radius={touch} fill="#000" opacity={0} />
+        <Circle radius={1.6} fill="#23262b" stroke="#ffffff" strokeWidth={0.6} />
+      </Group>
+      <Group x={sim.tx} y={sim.ty} {...drag('target')}>
+        <Circle radius={touch} fill="#000" opacity={0} />
+        <Circle radius={1.6} fill="#ffffff" stroke={CONE_EDGE} strokeWidth={0.7} />
+        <Circle radius={0.5} fill={CONE_EDGE} />
+        <Text text={a.reaches ? `${Math.round(a.dist)} ft${blocked ? ': blocked' : wide ? `: ${wide.toFixed(1)} ft wide` : ''}` : 'Out of reach'} x={-12} y={2.8} width={24} align="center" fontSize={2.5} fontStyle="bold" fontFamily={uiFont()} fill="#fff" stroke="#111" strokeWidth={0.7} fillAfterStrokeEnabled listening={false} />
+      </Group>
+    </>
+  );
+}
 
 /** Bunkers shorter than this don't block sight (snake beams, low cakes). */
 const SIGHT_MIN_HEIGHT = 3;

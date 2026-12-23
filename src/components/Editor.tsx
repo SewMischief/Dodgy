@@ -26,6 +26,11 @@ import DimSwitch from './DimSwitch';
 import { GuideLauncher } from './Guide';
 import WalkColumn, { OPTIONS, SHOW_LAYERS, WALK_ICON, laneItems, nameFlipItem, peopleItems, nameSideItem, shotItem, type WalkSection } from './WalkColumn';
 import ShotPanel from './ShotPanel';
+import ShotSimPanel from './ShotSimPanel';
+import { setSim, useSim } from '../lib/shotSimStore';
+import { firstShot } from '../lib/shotSim2d';
+import { blockersOf } from '../lib/library';
+import { gunFor, lanePaint, shooterHeight } from '../lib/laneLook';
 import NameControls, { NameSideChips } from './NameControls';
 import type { Named } from '../lib/nameLabels';
 import FloatCard from './FloatCard';
@@ -97,6 +102,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   /** Weather (list build A3, with the sun and shadows in it), opened inside the Options card. */
   const [wxOpen, setWxOpen] = useState(false);
   const [shotOpen, setShotOpen] = useState(false);
+  const savedSim = useSim(layoutId);
+  const sim = SOLO ? null : savedSim;
   /** Fields step 2: an event's saved field is locked; "Unlock to fix" opens Build for this visit only. */
   const [unlocked, setUnlocked] = useState(false);
   /** The event layout's top bar: Build's 3D editor sits just under it. */
@@ -781,9 +788,21 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                 }),
                 ...(shows(settings, 'names') || shows(settings, 'zones') ? [nameSideItem(settings, onSettings), nameFlipItem(settings, onSettings)] : []),
                 ...laneItems(settings, onSettings, layerShown(settings, 'lane')),
-                shotItem(settings, shotOpen, () => setShotOpen(!shotOpen)),
+                shotItem(settings, shotOpen, () => setShotOpen(!shotOpen), !!sim),
               ],
-              extra: shotOpen && <ShotPanel settings={settings} onSettings={onSettings} />,
+              extra: shotOpen && (
+                <ShotPanel settings={settings} onSettings={onSettings} short={!!sim}>
+                  {!SOLO && (
+                    <ShotSimPanel
+                      sim={sim}
+                      paint={lanePaint(settings)}
+                      addLabel="+ Add a shot"
+                      onAdd={() => setSim(layout.id, firstShot(gunFor(shooterHeight(settings)), blockersOf(layout.bunkers, library)))}
+                      onChange={(s) => setSim(layout.id, s)}
+                    />
+                  )}
+                </ShotPanel>
+              ),
               extraName: 'shot',
             },
             {
@@ -992,6 +1011,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             selected={cardId && !naming ? { kind: 'bunker', id: cardId } : selected}
             mode={mode}
             sight={sight}
+            sim={sim}
+            onSim={(s, final) => setSim(layoutId, s, final)}
             tapBunkers={!review && naming}
             zonesEditable={!review && !naming}
             sun={settings.sunShadows2d ? sunOf(settings.sun) : null}

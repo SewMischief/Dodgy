@@ -1727,6 +1727,9 @@ html.phone .bunker-card { top: auto; bottom: calc(var(--safe-bottom) + 8px); lef
 .shot-name { font-weight: 700; margin-right: auto; }
 .shot-val { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
 .shot-paints .pc-s { padding: 0 4px; gap: 4px; font-size: 13px; }
+.sim-line > span { flex: 1; font-weight: 700; }
+.wc-grow .sim-line { flex-wrap: nowrap; }
+.wc-grow .sim-line .shot-val { flex: none; }
 .shot-dot { width: 10px; height: 10px; border-radius: 999px; flex: none; box-shadow: inset 0 0 0 1px #0000004d; }
 
 /* E3: the bunker card's watched-time note, thin rows, and the points behind a row. */
