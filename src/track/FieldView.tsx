@@ -18,9 +18,11 @@ export interface Fit {
   scale: number;
   ox: number;
   oy: number;
+  /** The field stands on end, our side at the bottom (upright phones). */
+  turn?: boolean;
 }
 
-export function useFit(): [(el: HTMLDivElement | null) => void, Fit, React.RefObject<HTMLDivElement | null>] {
+export function useFit(turnUpright = false): [(el: HTMLDivElement | null) => void, Fit, React.RefObject<HTMLDivElement | null>] {
   const ref = useRef<HTMLDivElement | null>(null);
   const [el, setEl] = useState<HTMLDivElement | null>(null);
   const [size, setSize] = useState({ w: 800, h: 600 });
@@ -36,6 +38,10 @@ export function useFit(): [(el: HTMLDivElement | null) => void, Fit, React.RefOb
     setSize({ w: el.clientWidth, h: el.clientHeight });
     return () => ro.disconnect();
   }, [el]);
+  if (turnUpright && size.h > size.w) {
+    const scale = Math.max(0.1, Math.min(size.w / (FIELD_WIDTH + 4), size.h / (FIELD_LENGTH + 4)));
+    return [setRef, { w: size.w, h: size.h, scale, ox: (size.w - FIELD_WIDTH * scale) / 2, oy: (size.h + FIELD_LENGTH * scale) / 2, turn: true }, ref];
+  }
   const scale = Math.max(0.1, Math.min(size.w / (FIELD_LENGTH + MARGIN * 2), size.h / (FIELD_WIDTH + MARGIN * 2)));
   return [setRef, { w: size.w, h: size.h, scale, ox: (size.w - FIELD_LENGTH * scale) / 2, oy: (size.h - FIELD_WIDTH * scale) / 2 }, ref];
 }
@@ -51,12 +57,12 @@ interface Props {
 }
 
 const FieldView = forwardRef<Konva.Stage, Props>(function FieldView({ fit, layout, library, dim, children, under }, ref) {
-  const g = { x: fit.ox, y: fit.oy, scaleX: fit.scale, scaleY: fit.scale };
+  const g = { x: fit.ox, y: fit.oy, scaleX: fit.scale, scaleY: fit.scale, rotation: fit.turn ? -90 : 0 };
   // The field and bunkers are memo'd: moving players redraws only the top layer, not the whole field.
   return (
     <Stage ref={ref} width={fit.w} height={fit.h} listening={false}>
       <Layer listening={false}>
-        <FieldBase w={fit.w} h={fit.h} ox={fit.ox} oy={fit.oy} scale={fit.scale} lookId={look.id} />
+        <FieldBase w={fit.w} h={fit.h} ox={fit.ox} oy={fit.oy} scale={fit.scale} turn={fit.turn} lookId={look.id} />
       </Layer>
       {under && (
         <Layer listening={false}>
@@ -64,7 +70,7 @@ const FieldView = forwardRef<Konva.Stage, Props>(function FieldView({ fit, layou
         </Layer>
       )}
       <Layer listening={false} opacity={dim ? 0.55 : 1}>
-        <FieldBunkers ox={fit.ox} oy={fit.oy} scale={fit.scale} layout={layout} library={library} paint={look.id + palette.body + palette.cap + palette.mirror} />
+        <FieldBunkers ox={fit.ox} oy={fit.oy} scale={fit.scale} turn={fit.turn} layout={layout} library={library} paint={look.id + palette.body + palette.cap + palette.mirror} />
       </Layer>
       <Layer listening={false}>
         <Group {...g}>{children}</Group>
@@ -75,11 +81,11 @@ const FieldView = forwardRef<Konva.Stage, Props>(function FieldView({ fit, layou
 
 const ZONE_DASH = [1.6, 1.2];
 
-const FieldBase = memo(function FieldBase({ w, h, ox, oy, scale }: { w: number; h: number; ox: number; oy: number; scale: number; lookId: string }) {
+const FieldBase = memo(function FieldBase({ w, h, ox, oy, scale, turn }: { w: number; h: number; ox: number; oy: number; scale: number; turn?: boolean; lookId: string }) {
   return (
     <>
       <Rect x={0} y={0} width={w} height={h} fill={look.around2d} />
-      <Group x={ox} y={oy} scaleX={scale} scaleY={scale}>
+      <Group x={ox} y={oy} scaleX={scale} scaleY={scale} rotation={turn ? -90 : 0}>
         <Rect x={0} y={0} width={FIELD_LENGTH} height={FIELD_WIDTH} fill={look.field2d} />
         <Grid />
       </Group>
@@ -87,9 +93,9 @@ const FieldBase = memo(function FieldBase({ w, h, ox, oy, scale }: { w: number; 
   );
 });
 
-const FieldBunkers = memo(function FieldBunkers({ ox, oy, scale, layout, library }: { ox: number; oy: number; scale: number; layout?: Layout | null; library: BunkerType[]; paint: string }) {
+const FieldBunkers = memo(function FieldBunkers({ ox, oy, scale, turn, layout, library }: { ox: number; oy: number; scale: number; turn?: boolean; layout?: Layout | null; library: BunkerType[]; paint: string }) {
   return (
-    <Group x={ox} y={oy} scaleX={scale} scaleY={scale}>
+    <Group x={ox} y={oy} scaleX={scale} scaleY={scale} rotation={turn ? -90 : 0}>
       <StartBases library={library} />
       {layout?.zones.map((z) => (
         <Line key={z.id} points={z.points} closed tension={0.45} fill={z.color + '22'} stroke={z.color + '70'} strokeWidth={0.3} dash={ZONE_DASH} />
