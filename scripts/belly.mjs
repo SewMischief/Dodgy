@@ -15,7 +15,7 @@ const SOURCE = 'd7936eb'; // the last commit before the swell
 const JOBS = {
   'giant-wedge-full': { body: [5.6, 7.7, 4.6], to: [5.6, 7.7, 6] },
   'giant-brick-full': { body: [10, 5.2, 5.5], to: [124 / 12, 5.2, 6] },
-  'mini-wall-full': { body: [7.9, 5, 2.7], to: [7.9, 5, 34 / 12] },
+  'mini-wall-full': { body: [7.9, 5, 2.7], to: [7.9, 5, 3] },
 };
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 

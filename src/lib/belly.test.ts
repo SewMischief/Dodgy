@@ -20,7 +20,7 @@ test('bunkers are the sizes Goldy measured', () => {
   near(ft('pin', 'length'), 35 / 12);
   near(ft('pin', 'width'), 35 / 12);
   near(ft('pin', 'height'), 5 + 5 / 12);
-  near(ft('miniwall', 'width'), 2 + 10 / 12);
+  near(ft('miniwall', 'width'), 3);
   near(ft('giantwedge', 'width'), 6);
   near(ft('giantbrick', 'width'), 6);
   near(ft('giantbrick', 'length'), 10 + 4 / 12);
@@ -41,7 +41,7 @@ test('the body leaves out the swell, so corners and snap dots stay put', () => {
 for (const [id, full, body] of [
   ['giant-wedge-full', [5.6, 6], [5.6, 4.6]],
   ['giant-brick-full', [124 / 12, 6], [10, 5.5]],
-  ['mini-wall-full', [7.9, 34 / 12], [7.9, 2.7]],
+  ['mini-wall-full', [7.9, 3], [7.9, 2.7]],
 ] as const) {
   test(`${id} reaches full size at its fattest spot only`, () => {
     const { q, position: P } = JSON.parse(readFileSync(new URL(`./shapes/${id}.json`, import.meta.url), 'utf8'));
