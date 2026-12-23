@@ -31,14 +31,15 @@ const SPOTS: Record<string, [number, number, number]> = {
   angel: [688, 294, 170],
   pbn: [304, 392, 139.5],
   wanted: [0, 98, 280],
+  dirtyDan: [547.5, 392, 340],
 };
 
 /** Each side, left to right as seen from the field. Looks random, but it's fixed, so it's the same every time. */
 export const SIDES = [
-  'uprising eclipseRetro uprisingSeattle findlay uprising dbsPark eclipseShoot kc uprisingSeattle eclipseGreen findlayPb uprising eclipse nwDark uprisingSeattle eclipseBlack uprising findlay nwLight dbsFace eclipseStar findlayPb dbsShop uprisingSeattle',
-  'uprising eclipseRetro dbsPark uprisingSeattle eclipseGreen uprising aka icd agd angel pbn dbsFace findlayPb eclipseShoot uprisingSeattle dbsShop eclipseStar findlayPb nwDark uprisingSeattle findlay eclipse uprising',
+  'uprising eclipseRetro uprisingSeattle findlay uprising dbsPark eclipseShoot kc uprisingSeattle eclipseGreen findlayPb uprising eclipse nwDark dirtyDan eclipseBlack uprising findlay nwLight dbsFace eclipseStar findlayPb dbsShop uprisingSeattle',
+  'uprising eclipseRetro dbsPark uprisingSeattle eclipseGreen uprising aka icd agd angel pbn dbsFace findlayPb dirtyDan uprisingSeattle dbsShop eclipseStar findlayPb nwDark uprisingSeattle findlay eclipse uprising',
   'uprising eclipseBlack dbsFace findlayPb uprisingSeattle eclipseRetro dbsPark uprising eclipse uprisingSeattle nwLight findlay eclipseStar uprising findlayPb dbsShop eclipseShoot uprisingSeattle findlay',
-  'eclipseGreen uprisingSeattle findlayPb eclipseShoot dbsFace uprising nwDark eclipseBlack uprising dbsPark kc eclipseRetro wanted uprising findlay dbsShop uprisingSeattle eclipse findlayPb uprising',
+  'eclipseGreen uprisingSeattle findlayPb eclipseShoot dbsFace uprising nwDark eclipseBlack uprising dbsPark kc eclipseRetro wanted uprising dirtyDan dbsShop uprisingSeattle eclipse findlayPb uprising',
 ].map((s) => s.split(' '));
 
 /** Feet: banner height, its bottom edge, and the gap between banners. */
