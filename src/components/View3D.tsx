@@ -7,7 +7,7 @@ import { buildFieldScene, toWorld } from '../lib/scene3d';
 import { sunOf } from './SunDial';
 import WeatherPanel from './WeatherPanel';
 import { makeSolids, pushOut } from '../lib/collide';
-import { POSE_CYCLE, POSE_NAME, disposeFigure, eyeFor, makeFigure, type Pose } from '../lib/figure3d';
+import { POSE_CYCLE, POSE_NAME, TEAM_BLUE, disposeFigure, eyeFor, makeFigure, type Pose } from '../lib/figure3d';
 import { blockersOf, colorsOf, footprintRadius, isSolid, orientationLabel, palette, typeById } from '../lib/library';
 import { keepFacing } from '../lib/orientTurn';
 import { GUN_HEIGHT, LAYERS, formatDates, layerInfo, shows } from '../lib/marks';
@@ -1144,9 +1144,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     // ---- Play mode objects: built once, hidden until you play ----
     const P = play.current;
     const h = settings.personHeight;
-    // Only the Sandbox can play, so only the Sandbox builds the player.
-    const bodies: Record<PlayPose, PlayBody> | null = sandbox ? { stand: makePlayBody(h, 'stand'), crouch: makePlayBody(h, 'crouch'), prone: makePlayBody(h, 'prone') } : null;
-    for (const b of bodies ? Object.values(bodies) : []) world.scene.add(b.group);
+    // The still player, made only if you start to play before the animated one has loaded.
+    let bodies: Record<PlayPose, PlayBody> | null = null;
     // The animated player (sandbox/avatar.ts) takes over from the simple figure once its model has loaded.
     let avatar: Avatar | null = null;
     let avatarKit: AvatarKit | null = null;
@@ -1474,6 +1473,10 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       return any;
     };
     const showBodies = () => {
+      if (sandbox && P.on && !avatar && !bodies) {
+        bodies = { stand: makePlayBody(h, 'stand'), crouch: makePlayBody(h, 'crouch'), prone: makePlayBody(h, 'prone') };
+        for (const b of Object.values(bodies)) world.scene.add(b.group);
+      }
       if (bodies) for (const [k, b] of Object.entries(bodies)) b.group.visible = !avatar && P.on && P.view === 'behind' && P.pose === k;
       if (avatar) avatar.group.visible = P.on && P.view === 'behind';
       if (viewMarker) viewMarker.group.visible = P.on && P.view === 'eyes';
@@ -1536,7 +1539,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       attachAvatar: (kit) => {
         avatarKit = kit;
         if (avatar || !sandbox) return;
-        avatar = kit.make(h, 0x2f7de1);
+        avatar = kit.make(h, TEAM_BLUE);
         world.scene.add(avatar.group);
         showBodies();
         dirtyRef.current = true;

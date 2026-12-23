@@ -1,5 +1,5 @@
-// The animated Play player: Quaternius's free mannequin (CC0, Universal Animation Library 1 and 2) with 14 moves.
-// The model file (public/play/player.glb, about 220 KB) loads only when Play opens.
+// The animated Play player: our paintballer (lib/figure3d.ts) on the skeleton of Quaternius's free Universal Animation
+// Library 1 and 2 (CC0), with 14 moves. The moves (public/play/player.glb, about 140 KB) load only when Play opens.
 // Moves kept (Goldy's picks, Dec 12): idle, walk, jog, sprint, crouch, crouch walk, aim up / level / down, hit,
 // slide in / slide / slide out (baseball slide), and lie (shown face down for prone).
 import * as THREE from 'three';
@@ -7,6 +7,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { Act, Pose } from './move';
+import { HOLD, SUIT, joint, merge, outfit, type Part } from '../lib/figure3d';
 import { makeMarker } from './marker3d';
 
 /** What the body is doing this frame. */
@@ -60,6 +61,63 @@ export function loadAvatars(): Promise<AvatarKit> {
   return kit;
 }
 
+/** The skeleton's meters for one foot of a 6 ft person (it stands 1.8286 m tall). */
+const UNIT = 1.8286 / 6;
+/** The bones that carry the outfit. */
+const BONES = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', ...['_l', '_r'].flatMap((s) => ['clavicle', 'upperarm', 'lowerarm', 'hand', 'thigh', 'calf', 'foot'].map((b) => b + s))];
+
+/** Feet for a 6 ft person facing +x (the outfit) to the model's own space (it faces +z), without the size. */
+const TURN = new THREE.Matrix4().makeRotationY(-Math.PI / 2);
+
+/** Which bones carry a piece of the outfit at `t` of the way along it: [bone, bone after it, how far over to the second]. */
+function carriedBy(part: Part, t: number): [string, string, number] {
+  const s = part.endsWith('L') ? '_l' : '_r';
+  const over = (a: number, b: number) => THREE.MathUtils.smoothstep(t, a, b);
+  if (part.startsWith('leg')) return ['thigh' + s, 'calf' + s, over(0.42, 0.58)];
+  if (part.startsWith('shoe')) return ['foot' + s, 'foot' + s, 0];
+  if (part.startsWith('arm')) return t < 0.3 ? ['clavicle' + s, 'upperarm' + s, over(0, 0.22)] : ['upperarm' + s, 'lowerarm' + s, over(0.42, 0.58)];
+  if (part.startsWith('glove')) return ['hand' + s, 'hand' + s, 0];
+  if (part === 'pelvis') return ['pelvis', 'spine_01', over(0.5, 1)];
+  if (part === 'pack') return ['spine_01', 'spine_01', 0];
+  if (part === 'neck') return ['neck_01', 'Head', over(0.3, 1)];
+  if (part === 'head') return ['Head', 'Head', 0];
+  return t < 0.35 ? ['spine_01', 'spine_02', over(0.1, 0.35)] : ['spine_02', 'spine_03', over(0.35, 0.65)];
+}
+
+/** The outfit for one team color, cut to the model's skeleton in its first pose. */
+function dress(src: THREE.Object3D, team: THREE.Color): THREE.BufferGeometry {
+  const toFeet = TURN.clone().invert();
+  const at = (n: string) => src.getObjectByName(n)!.getWorldPosition(new THREE.Vector3()).applyMatrix4(toFeet).divideScalar(UNIT);
+  const pair = (f: (s: string) => THREE.Vector3): [THREE.Vector3, THREE.Vector3] => [f('_l'), f('_r')];
+  const neck = at('neck_01');
+  const pieces = outfit({
+    hips: at('pelvis'), neck,
+    eye: at('Head').add(new THREE.Vector3(0.2, 0.36, 0)),
+    shoulder: pair((s) => at('upperarm' + s)), elbow: pair((s) => at('lowerarm' + s)),
+    hand: pair((s) => at('hand' + s).lerp(at('lowerarm' + s), -0.3)),
+    hip: pair((s) => at('thigh' + s)), knee: pair((s) => at('calf' + s)), ankle: pair((s) => at('foot' + s)),
+    toe: pair((s) => at('ball' + s).sub(at('foot' + s)).setY(0)),
+  }, team);
+  const slot = new Map(BONES.map((n, i) => [n, i]));
+  for (const { part, geo } of pieces) {
+    const n = geo.attributes.position.count;
+    const { rings, around } = geo.userData;
+    const index = new Uint16Array(n * 4);
+    const weight = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      const ring = rings ? (i < (rings + 1) * around ? Math.floor(i / around) / rings : i - (rings + 1) * around) : 0;
+      const [a, b, k] = carriedBy(part, ring);
+      index[i * 4] = slot.get(a)!;
+      index[i * 4 + 1] = slot.get(b)!;
+      weight[i * 4] = 1 - k;
+      weight[i * 4 + 1] = k;
+    }
+    geo.setAttribute('skinIndex', new THREE.BufferAttribute(index, 4));
+    geo.setAttribute('skinWeight', new THREE.BufferAttribute(weight, 4));
+  }
+  return merge(pieces.map((p) => p.geo)).scale(UNIT, UNIT, UNIT).applyMatrix4(TURN);
+}
+
 function makeKit(src: THREE.Object3D, clips: THREE.AnimationClip[]): AvatarKit {
   const byName = new Map(clips.map((c) => [c.name, c]));
   // Aim poses move only the upper body, so the legs keep running under them.
@@ -68,29 +126,28 @@ function makeKit(src: THREE.Object3D, clips: THREE.AnimationClip[]): AvatarKit {
     const c = byName.get(n);
     if (c) aimClips.set(n, new THREE.AnimationClip(n, c.duration, c.tracks.filter((t) => UPPER.has(t.name.split('.')[0]))));
   }
-  // The model's own height (meters) in its first pose, to size it to the player.
-  const box = new THREE.Box3().setFromObject(src);
-  const modelH = Math.max(0.1, box.max.y - box.min.y);
+  // The player wears the same outfit as the still figure (figure3d.ts), made once per team color and shared.
+  src.updateMatrixWorld(true);
+  const dressed = new Map<number, THREE.BufferGeometry>();
 
   return {
     make(heightFt, color) {
+      let suit = dressed.get(color);
+      if (!suit) dressed.set(color, (suit = dress(src, new THREE.Color(color))));
       const root = cloneSkinned(src) as THREE.Group;
-      const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.55 });
-      root.traverse((o) => {
-        const m = o as THREE.SkinnedMesh;
-        if (m.isMesh) {
-          m.material = mat;
-          m.castShadow = false;
-          // Skinned bodies move past their first-pose bounds.
-          m.frustumCulled = false;
-        }
-      });
+      root.updateMatrixWorld(true);
+      const mat = SUIT.clone();
+      const player = new THREE.SkinnedMesh(suit, mat);
+      // Skinned bodies move past their first-pose bounds.
+      player.frustumCulled = false;
+      root.add(player);
+      player.bind(new THREE.Skeleton(BONES.map((n) => root.getObjectByName(n) as THREE.Bone)));
       // group: placed and turned by the game. body: scaled to feet and turned so the model faces forward.
       // flip: turns the face-up lying pose face down for prone.
       const group = new THREE.Group();
       const flip = new THREE.Group();
       const body = new THREE.Group();
-      body.scale.setScalar(heightFt / modelH);
+      body.scale.setScalar(heightFt / (6 * UNIT));
       body.rotation.y = Math.PI;
       flip.add(root);
       body.add(flip);
@@ -101,8 +158,8 @@ function makeKit(src: THREE.Object3D, clips: THREE.AnimationClip[]): AvatarKit {
       const bone = (n: string) => root.getObjectByName(n) as THREE.Bone | undefined;
       const hand = bone('hand_r');
       const spine = bone('spine_01');
-      const marker = makeMarker();
-      marker.scale.setScalar(1.15);
+      const marker = makeMarker(color);
+      marker.scale.setScalar(heightFt / 6);
       group.add(marker);
       const muzzle = marker.getObjectByName('muzzle')!;
 
@@ -142,6 +199,37 @@ function makeKit(src: THREE.Object3D, clips: THREE.AnimationClip[]): AvatarKit {
       const qTmp = new THREE.Quaternion();
       const parentQ = new THREE.Quaternion();
       const handPos = new THREE.Vector3();
+      const s6 = heightFt / 6;
+      let hold = 0; // 1 = marker at the shoulder in both hands, 0 = carried in the right hand
+      const arms = (['l', 'r'] as const).map((s) => ({ upper: bone('upperarm_' + s)!, lower: bone('lowerarm_' + s)!, hand: bone('hand_' + s)! }));
+      const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), q2 = new THREE.Quaternion();
+      /** Turns bone `b` so its child at `child` points at world spot `to`, by `k` (0 to 1). */
+      const point = (b: THREE.Bone, child: THREE.Object3D, to: THREE.Vector3, k: number) => {
+        b.getWorldPosition(A);
+        child.getWorldPosition(B).sub(A).normalize();
+        C.copy(to).sub(A).normalize();
+        qTmp.setFromUnitVectors(B, C);
+        b.parent!.getWorldQuaternion(parentQ);
+        q2.copy(parentQ).invert().multiply(qTmp).multiply(parentQ);
+        qTmp.identity().slerp(q2, k);
+        b.quaternion.premultiply(qTmp);
+        b.updateMatrixWorld(true);
+      };
+      /** Puts both hands on the marker. */
+      const grip = (k: number) => {
+        marker.updateMatrixWorld(true);
+        arms.forEach((a, i) => {
+          const to = marker.localToWorld(HOLD[i].clone());
+          const from = a.upper.getWorldPosition(new THREE.Vector3());
+          const elbow = a.lower.getWorldPosition(new THREE.Vector3());
+          const wrist = a.hand.getWorldPosition(new THREE.Vector3());
+          // The glove reaches past the wrist.
+          to.addScaledVector(C.copy(to).sub(from).normalize(), -0.2 * s6);
+          const pole = new THREE.Vector3(i ? 0.8 : -0.5, -1, 0).applyQuaternion(group.quaternion);
+          point(a.upper, a.lower, joint(from, to, from.distanceTo(elbow), elbow.distanceTo(wrist), pole), k);
+          point(a.lower, a.hand, to, k);
+        });
+      };
       const groupInv = new THREE.Matrix4();
 
       const start = (n: string) => {
@@ -254,17 +342,22 @@ function makeKit(src: THREE.Object3D, clips: THREE.AnimationClip[]): AvatarKit {
             fwdAxis.applyQuaternion(parentQ.invert());
             spine.quaternion.premultiply(qTmp.setFromAxisAngle(fwdAxis, -s.lean));
           }
-          // The marker sits in the right hand and points where you aim (held out past the head when lying down).
+          // The marker (it points along +x) faces forward (-z) and tilts with the aim. Running flat out or sliding, it's
+          // carried in the right hand; otherwise it's at the shoulder with both hands on it.
           group.updateMatrixWorld(true);
-          if (lying) marker.position.set(0.6 * heightFt / 6, 0.5, -3.9 * heightFt / 6);
-          else if (hand) {
-            hand.getWorldPosition(handPos);
-            groupInv.copy(group.matrixWorld).invert();
-            handPos.applyMatrix4(groupInv);
-            marker.position.copy(handPos);
-          }
-          // The marker model points along +x; turn it to face forward (-z) and tilt it with the aim.
           marker.rotation.set(0, Math.PI / 2, lying ? 0 : s.pitch, 'YZX');
+          const up = lying || (s.act !== 'slide' && slideState === 'none' && s.speed <= 15.5);
+          hold += ((up ? 1 : 0) - hold) * k;
+          if (Math.abs(hold - (up ? 1 : 0)) < 0.01) hold = up ? 1 : 0;
+          groupInv.copy(group.matrixWorld).invert();
+          if (hand) hand.getWorldPosition(handPos).applyMatrix4(groupInv);
+          // Shouldered: a little in from the right shoulder, swinging up and down with the aim.
+          const shoulder = arms[1].upper.getWorldPosition(new THREE.Vector3()).applyMatrix4(groupInv);
+          const reach = 1.0 * s6;
+          if (lying) shoulder.set(0.24 * s6, 0.42 * s6, shoulder.z - reach);
+          else shoulder.add(B.set(-0.32 * s6, 0.12 * s6 + Math.sin(s.pitch) * reach, -Math.cos(s.pitch) * reach));
+          marker.position.copy(handPos).lerp(shoulder, hold);
+          if (hold) grip(hold);
           return true;
         },
         hit() {
@@ -277,6 +370,8 @@ function makeKit(src: THREE.Object3D, clips: THREE.AnimationClip[]): AvatarKit {
         dispose() {
           mixer.stopAllAction();
           mat.dispose();
+          player.skeleton.dispose();
+          marker.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
         },
       };
       return av;
