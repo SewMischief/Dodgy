@@ -5,7 +5,7 @@ import { DEFAULT_SETTINGS } from './lib/types';
 import { DEFAULT_LIBRARY, setPalette } from './lib/library';
 import { setLook, themePick } from './lib/look';
 import { ThemeContext, useFontPick } from './components/PageTools';
-import { loadLibrary, loadSettings, requestPersistence, saveLibrary, saveSettings } from './lib/store';
+import { listLayouts, loadLibrary, loadSettings, requestPersistence, saveLibrary, saveSettings } from './lib/store';
 import { runStartup } from './lib/startup';
 import { STARTUP_STEPS } from './lib/startupSteps';
 import { holdUpdates } from './lib/update';
@@ -14,7 +14,7 @@ import StartScreen from './components/StartScreen';
 import { GoHomeContext } from './components/HomeButton';
 import DodgyMenu, { DodgyNavContext, type GoKey } from './components/DodgyMenu';
 import { homeField } from './events/homeEvent';
-import { defaultLayoutId } from './lib/defaultLayout';
+import { defaultIn } from './lib/defaultLayout';
 import ModeTabs from './shell/ModeTabs';
 import { modeTabs, placeOf, tabOf, type Mode, type Place, type Screen } from './shell/modes';
 import { loadPlace, openAt, reopened, savePlace } from './shell/place';
@@ -212,12 +212,12 @@ export default function App() {
 
   /** Fields opens on the default layout when one is picked, else on the last field. */
   async function goFields() {
-    const id = defaultLayoutId();
+    const id = defaultIn(await listLayouts())?.id;
     if (id) {
-      const { listEventFields, listSandbox, lastField, rememberField } = await import('./sandbox/store');
-      const [free, inEvents] = await Promise.all([listSandbox(), listEventFields()]);
+      const { listEventFields, lastField, rememberField } = await import('./sandbox/store');
+      const inEvents = await listEventFields();
       if (inEvents.some((f) => f.id === id)) return setScreen({ name: 'editor', id, walk: true, review: true });
-      if (free.some((f) => f.id === id) && lastField()?.id !== id) rememberField(id, 'walk');
+      if (lastField()?.id !== id) rememberField(id, 'walk');
     }
     setScreen({ name: 'sandbox', open: 'last' });
   }

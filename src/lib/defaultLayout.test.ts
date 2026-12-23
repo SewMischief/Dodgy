@@ -1,6 +1,6 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultIn, defaultLayoutId, setDefaultLayout } from './defaultLayout.ts';
+import { AUTO, defaultIn, defaultLayoutId, setDefaultLayout, stopDefault } from './defaultLayout.ts';
 import { bgLayout } from './homeBg.ts';
 
 const kept = new Map<string, string>();
@@ -28,6 +28,21 @@ test('the default is kept until it changes', () => {
 test('a deleted default counts as none picked', () => {
   setDefaultLayout('gone');
   assert.equal(defaultIn(all), undefined);
+});
+
+test("the team's default leads until this device picks its own", () => {
+  assert.equal(defaultIn(all, null, 'a')?.id, 'a');
+  assert.equal(defaultIn(all, 'b', 'a')?.id, 'b');
+  assert.equal(defaultIn(all, 'gone', 'a')?.id, 'a', 'a deleted pick goes back to the team');
+  assert.equal(defaultIn(all, AUTO, 'a'), undefined, 'Active tournament can be picked over it');
+  assert.equal(defaultIn(all, null, 'gone'), undefined);
+});
+
+test("stopping the team's default sticks; stopping another goes back to the team's", () => {
+  stopDefault('a', 'a');
+  assert.equal(defaultLayoutId(), AUTO);
+  stopDefault('b', 'a');
+  assert.equal(defaultLayoutId(), null);
 });
 
 test("a layout picked earlier as Home's background carries over as the default", () => {

@@ -11,7 +11,8 @@ import { fieldFor, openFiles } from '../slides/open';
 import { loadAllEvents, moveLayout } from '../events/store';
 import type { DodgyEvent } from '../events/types';
 import type { BunkerType, Settings } from '../lib/types';
-import { defaultIn, setDefaultLayout, useDefaultLayoutId } from '../lib/defaultLayout';
+import { defaultIn, setDefaultLayout, stopDefault, useDefaultLayoutId } from '../lib/defaultLayout';
+import { TEAM_DEFAULT } from '../lib/teamDefault';
 import FieldThumb from './FieldThumb';
 import { copyToSandbox, lastField, listEventFields, listSandbox, newField, rememberField, type EventField, type SandboxMode } from './store';
 import RemoveConfirm from './RemoveConfirm';
@@ -215,9 +216,9 @@ function Shelf({ fields, onOpen, onEventField, refresh, onRemove, examples }: { 
 
   // The default layout leads, an event's field included. Field Day has no Home or Scout, so no default either.
   const defId = useDefaultLayoutId();
-  const def = SOLO ? undefined : (defaultIn(fields, defId) ?? defaultIn(eventFields ?? [], defId));
+  const def = SOLO ? undefined : defaultIn([...fields, ...(eventFields ?? [])], defId);
   // Its event's fields are still loading: hold the big picture rather than flash another field.
-  const waiting = !SOLO && !!defId && !def && !eventFields;
+  const waiting = !SOLO && !!(defId ?? TEAM_DEFAULT) && !def && !eventFields;
   const hero = def ?? pickHero(fields);
   const heroInEvent = !!hero && !fields.some((f) => f.id === hero.id);
   const openHero = (mode: SandboxMode) => hero && (heroInEvent ? onEventField(hero.id, mode === 'make' ? 'build' : mode) : onOpen(hero.id, mode));
@@ -295,7 +296,7 @@ function Shelf({ fields, onOpen, onEventField, refresh, onRemove, examples }: { 
         return (
           <Sheet title={f.name} onClose={() => setMenuFor(null)}>
             <div className="menu-list">
-              {!SOLO && <button className="btn" onClick={pick(() => setDefaultLayout(f === def ? null : f.id))}>{defaultWords(f === def)}</button>}
+              {!SOLO && <button className="btn" onClick={pick(() => f.id === def?.id ? stopDefault(f.id) : setDefaultLayout(f.id))}>{defaultWords(f.id === def?.id)}</button>}
               <button className="btn" onClick={pick(() => setRenaming(f))}>🏷️ Rename</button>
               <button className="btn" onClick={pick(() => void loadLayout(f.id).then((l) => l && shareLayoutFile(l)))}>📤 Share file</button>
               <button className="btn" onClick={pick(() => void duplicate(f))}>📄 Duplicate</button>
@@ -458,7 +459,7 @@ function EventFields({ list, def, onOpen, onCopy }: { list: EventField[]; def?: 
                   <button className="btn" onClick={() => onOpen(f.id, 'walk')}><ShoePrints /> Walk</button>
                   <button className="btn" onClick={() => onOpen(f.id, 'plan')}>✏️ Plan</button>
                 </div>
-                <button className="btn sb-try" onClick={() => setDefaultLayout(f.id === def ? null : f.id)}>{defaultWords(f.id === def)}</button>
+                <button className="btn sb-try" onClick={() => (f.id === def ? stopDefault(f.id) : setDefaultLayout(f.id))}>{defaultWords(f.id === def)}</button>
                 <button className="btn sb-try" onClick={() => onCopy(f.id)}>⎘ Try on a copy</button>
               </div>
             ))}

@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { clampOffset, loadOffset, saveOffset, type Offset } from '../lib/logoPos';
 import { setHomeBg, setHomePicture, setHomeSlides, useHomeBg } from '../lib/homeBg';
-import { defaultIn, setDefaultLayout, useDefaultLayoutId } from '../lib/defaultLayout';
+import { TEAM_DEFAULT } from '../lib/teamDefault';
+import { AUTO, defaultIn, setDefaultLayout, useDefaultLayoutId } from '../lib/defaultLayout';
 import { listLayouts, type LayoutSummary } from '../lib/store';
 import { useSlides } from '../slides/store';
 import { ThemePop } from './PageTools';
@@ -395,6 +396,8 @@ function DefaultPick() {
   const [open, setOpen] = useState(false);
   useEffect(() => void listLayouts().then(setLayouts), []);
   const cur = defaultIn(layouts, id);
+  const team = layouts.find((l) => l.id === TEAM_DEFAULT);
+  const own = layouts.some((l) => l.id === id);
   const pick = (to: string | null) => () => {
     setDefaultLayout(to);
     setOpen(false);
@@ -413,8 +416,9 @@ function DefaultPick() {
       </button>
       {open && (
         <div className="dm-bg-list dm-default-list" role="radiogroup" aria-label="Default layout">
-          {row('auto', !cur, 'Active tournament', null)}
-          {layouts.map((l) => row(l.id, l.id === cur?.id, l.name, l.id))}
+          {team && row('team', cur === team && !own, 'Team default: ' + team.name, null)}
+          {row('auto', !cur, 'Active tournament', team ? AUTO : null)}
+          {layouts.map((l) => row(l.id, l.id === id, l.name, l.id))}
         </div>
       )}
     </>
