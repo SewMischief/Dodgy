@@ -6,14 +6,17 @@
 // Reads the shape as stl-import.mjs wrote it (from git, at SOURCE, so running it twice never swells twice)
 // and writes src/lib/shapes/<id>.json. Sizes are feet: `body` is the shape as imported, `to` its fattest spot
 // (length, height, width). library.ts holds the same numbers (`belly` = to - body).
+// `rise` makes a bunker taller in its straight part only: the extra height goes in between those two heights, and
+// everything above moves up unchanged, so the wedge's slant keeps its shape (Goldy, Dec 22). outlines.json follows.
 import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SOURCE = 'd7936eb'; // the last commit before the swell
 const JOBS = {
-  'giant-wedge-full': { body: [5.6, 7.7, 4.6], to: [5.6, 7.7, 6] },
+  'giant-wedge-full': { body: [5.6, 7.7, 4.6], to: [5.6, 95 / 12, 6], rise: [1, 3.9] },
+  'mini-wedge-full': { body: [3.5, 6, 3], to: [3.5, 6, 4] },
   'giant-brick-full': { body: [10, 5.2, 5.5], to: [124 / 12, 5.2, 6] },
   'mini-wall-full': { body: [7.9, 5, 2.7], to: [7.9, 5, 3] },
 };
@@ -70,14 +73,31 @@ function swell(P, axis, extra) {
   }
 }
 
-for (const [id, { body, to }] of Object.entries(JOBS)) {
+const atSource = (file) => JSON.parse(execFileSync('git', ['show', `${SOURCE}:${file}`], { cwd: root, encoding: 'utf8', maxBuffer: 1e8 }));
+const outlineFile = 'src/lib/shapes/outlines.json';
+const outlines = JSON.parse(readFileSync(resolve(root, outlineFile), 'utf8'));
+
+for (const [id, { body, to, rise }] of Object.entries(JOBS)) {
   const file = `src/lib/shapes/${id}.json`;
-  const shape = JSON.parse(execFileSync('git', ['show', `${SOURCE}:${file}`], { cwd: root, encoding: 'utf8', maxBuffer: 1e8 }));
+  const shape = atSource(file);
   const q = shape.q;
   const P = [];
   for (let i = 0; i < shape.position.length; i += 3) P.push([0, 1, 2].map((k) => (shape.position[i + k] / q) * body[k]));
   for (const axis of [0, 2]) if (to[axis] > body[axis]) swell(P, axis, to[axis] - body[axis]);
+  if (rise) {
+    const lift = (y) => {
+      const u = Math.min(1, Math.max(0, (y - rise[0]) / (rise[1] - rise[0])));
+      return y + (to[1] - body[1]) * u * u * (3 - 2 * u);
+    };
+    for (const p of P) p[1] = lift(p[1]);
+    // The outlines' heights are around the middle, in a box 1 tall.
+    const h = (v) => Math.round((lift((v + 0.5) * body[1]) / to[1] - 0.5) * 1000) / 1000;
+    const { side, end } = atSource(outlineFile)[id];
+    outlines[id].side = side.map((v, i) => (i % 2 ? h(v) : v));
+    outlines[id].end = end.map((v, i) => (i % 2 ? v : h(v)));
+  }
   shape.position = P.flatMap((p) => p.map((v, k) => Math.round((v / to[k]) * q)));
   writeFileSync(resolve(root, file), JSON.stringify(shape));
   console.log(`${id}: ${body.map((v) => v.toFixed(2)).join(' x ')} ft swells to ${to.map((v) => v.toFixed(2)).join(' x ')} ft`);
 }
+writeFileSync(resolve(root, outlineFile), JSON.stringify(outlines) + '\n');
