@@ -1,10 +1,11 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { homeField, type HomeField } from '../events/homeEvent';
 import { useDefaultLayoutId } from '../lib/defaultLayout';
 import FieldThumb from '../sandbox/FieldThumb';
 import { useGuidePage } from './Guide';
 import { useHomeLabel } from './DodgyMenu';
 import { homeBlobs, useHomeBg } from '../lib/homeBg';
+import { SECTION_ICON } from '../lib/sectionIcons';
 
 /**
  * Home (Goldy's pick from AC's outdoor package, Dec 18): the field, as big as the screen allows, and four big
@@ -16,18 +17,7 @@ import { homeBlobs, useHomeBg } from '../lib/homeBg';
  * - Sideways and on iPad, the buttons stand in a column beside the field.
  */
 
-const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
-const ic = (d: ReactNode) => (
-  <svg viewBox="0 0 24 24" {...S} aria-hidden="true">
-    {d}
-  </svg>
-);
-const ICON = {
-  plan: ic(<><path d="M4 20l4-12 4 6 4-9 4 15" /><circle cx="8" cy="8" r="1.5" /></>),
-  scout: ic(<><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4h6v3H9zM9 13l2 2 4-4" /></>),
-  review: ic(<path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />),
-  field: ic(<><rect x="3" y="5" width="18" height="14" rx="1.5" /><path d="M12 5v14" /><path d="M7 9l1.5 2.5h-3zM16 15l1.5-2.5h-3z" /></>),
-};
+const ICON = SECTION_ICON;
 
 export interface StartProps {
   /** Plan on a layout. */

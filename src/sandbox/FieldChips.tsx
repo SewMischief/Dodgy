@@ -3,6 +3,7 @@ import PlayIcon from '../components/PlayIcon';
 import type { LayoutSummary } from '../lib/store';
 import type { SandboxMode } from './store';
 import { RedoIcon, UndoIcon } from '../components/UndoIcon';
+import { SECTION_ICON } from '../lib/sectionIcons';
 
 /** What the field menu needs from Fields: the other fields and how to open them. */
 export interface FieldList {
@@ -47,12 +48,7 @@ export const MODE_ICON = {
       <path d="M16 8.5c1.2 0 1.5 1.4 1.7 3.1l.3 3.6c.1 1.1-.7 2.1-1.8 2.1-1.1.1-2-.7-2.1-1.8l-.3-3.4c-.2-2 .6-3.6 2.2-3.6zM14.2 19.5h3l-.2 1a1.5 1.5 0 0 1-2.9 0z" />
     </svg>
   ),
-  plan: (
-    <svg viewBox="0 0 24 24" {...S} aria-hidden="true">
-      <rect x="5" y="4.5" width="14" height="16.5" rx="2" />
-      <path d="M9 3h6v3H9zM8.5 11l2 2M10.5 11l-2 2M13.5 15.5a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0M10 17l3-3" />
-    </svg>
-  ),
+  plan: SECTION_ICON.plan,
 };
 
 /**
