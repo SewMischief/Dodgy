@@ -565,7 +565,6 @@ function RosterEditor({ team, onChange, onDone, onDelete }: { team: Team; onChan
 function BreakoutsTab({ tour, layoutId, go, back, phone }: { tour: Tournament; layoutId?: string; go: (s: TrackScreen) => void; back: TrackScreen; phone: boolean }) {
   const [list, setList] = useState<Breakout[]>([]);
   const [toDelete, setToDelete] = useState<Breakout | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
   // Every team's breakouts are kept by team name. Ours first (no team = Seattle Uprising).
   const ourName = tour.teams.find((t) => t.ours)?.name || tour.teams.find((t) => isUprising(t.name))?.name || UPRISING;
   const names = [ourName, ...tour.teams.map((t) => t.name.trim()).filter((n) => n && !sameTeam(n, ourName))];
@@ -578,14 +577,7 @@ function BreakoutsTab({ tour, layoutId, go, back, phone }: { tour: Tournament; l
   if (!layoutId) return <p className="muted pad">Pick this tournament's layout first (under the name at the top), or a default layout in Home's menu. Breakouts are saved with the layout.</p>;
   const ours = sameTeam(team, ourName);
   const mine = list.filter((b) => sameTeam(breakoutTeam(b), team) || (ours && (!b.team || isUprising(breakoutTeam(b)))));
-  const open = (b: Breakout) => {
-    if (isPlanBreakout(b)) {
-      setToast('This one comes from the Breakouts layer in Plan. Change it there.');
-      window.setTimeout(() => setToast(null), 2600);
-      return;
-    }
-    go({ name: 'breakout', layoutId, id: b.id, back: { ...back, tab: 'breakouts' } as TrackScreen });
-  };
+  const open = (b: Breakout) => go({ name: 'breakout', layoutId, id: b.id, back: { ...back, tab: 'breakouts' } as TrackScreen });
   const add = async () => {
     const b: Breakout = {
       id: newId(),
@@ -649,7 +641,6 @@ function BreakoutsTab({ tour, layoutId, go, back, phone }: { tour: Tournament; l
           <button className="btn big primary" onClick={() => void add()}>+ Breakout for {short(team)}</button>
         </div>
         {confirm}
-        <Toast text={toast} />
       </>
     );
   }
@@ -676,7 +667,7 @@ function BreakoutsTab({ tour, layoutId, go, back, phone }: { tour: Tournament; l
         {mine.map((b) => (
           <li key={b.id}>
             <button className="layout-open" onClick={() => open(b)}>
-              <span className="layout-name">{b.name}{isPlanBreakout(b) ? ' ✎' : ''}</span>
+              <span className="layout-name">{b.name}</span>
               <span className="muted small">{b.slots.map((s) => `${s.label}: ${s.steps.length} move${s.steps.length === 1 ? '' : 's'}`).join(' · ')}</span>
             </button>
             {!isPlanBreakout(b) && <button className="btn ghost danger-text" onClick={() => setToDelete(b)}>Delete</button>}
@@ -684,7 +675,6 @@ function BreakoutsTab({ tour, layoutId, go, back, phone }: { tour: Tournament; l
         ))}
       </ul>
       {confirm}
-      <Toast text={toast} />
     </>
   );
 }

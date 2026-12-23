@@ -1,5 +1,6 @@
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { newId } from '../lib/store';
+import { startSpot } from './startSpot';
 import type { Split } from './iconShape';
 import type { Breakout, Match, Phase, Point, Side, TeamKey, TrackEvent } from './types';
 
@@ -36,14 +37,6 @@ export function score(m: Match, upTo = m.points.length): { A: number; B: number 
     if (w === 'B') B++;
   }
   return { A, B };
-}
-
-/** Spots in the start box for each player, before anything is logged. */
-export function startSpot(side: Side, slot: number, count = 5): [number, number] {
-  const x = side === 'left' ? 3.2 : FIELD_LENGTH - 3.2;
-  const spread = 7;
-  const y = FIELD_WIDTH / 2 + (slot - (count - 1) / 2) * spread;
-  return [x, y];
 }
 
 export function teamSide(p: Point, team: TeamKey): Side {

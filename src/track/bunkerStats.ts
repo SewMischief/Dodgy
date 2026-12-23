@@ -4,6 +4,7 @@
 // watched beats. Counts ("seen") use everything logged, since a logged sighting is a fact; a missing one is "not seen".
 // Pure (no store, no drawing), so it is tested on its own and only runs when a card is opened.
 
+import { startSpot } from './startSpot.ts';
 import type { Match, Phase, Point, Side, TeamKey, Tournament, TrackEvent } from './types';
 import { beatSeconds, enough, everyoneWatched, ord, pointSeconds, watched } from './watch.ts';
 import { isUnknown } from './unknown.ts';
@@ -100,11 +101,6 @@ interface Live {
 
 const order = ord;
 const sideOf = (p: Point, t: TeamKey): Side => (t === 'A' ? p.sideA : p.sideA === 'left' ? 'right' : 'left');
-
-/** Start box spots, the same as Track's (src/track/logic.ts startSpot). */
-function startSpot(side: Side, slot: number, count: number): [number, number] {
-  return [side === 'left' ? 3.2 : 150 - 3.2, 60 + (slot - (count - 1) / 2) * 7];
-}
 
 /** Every beat of a point in play order, empty ones included (as Track's beatList). */
 function beats(p: Point): Array<{ phase: Phase; beat: number }> {
