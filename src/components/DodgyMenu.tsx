@@ -15,6 +15,7 @@ import { makeFieldMenuStore } from '../sandbox/fieldMenuStore';
 import { ArrangedSections, WeatherCard, openingFold } from '../sandbox/FieldMenu';
 import { arrangeMenu, type ArrangedMenu } from '../sandbox/arrangeMenu';
 import { MenuPage } from './Sheet';
+import { SECTION_ICON } from '../lib/sectionIcons';
 
 /**
  * The Dodgy menu (Goldy's pick from AC's outdoor package, Dec 18): one round Dodgy button, top left, is the whole
@@ -92,14 +93,14 @@ const ic = (d: ReactNode) => (
   </svg>
 );
 export const DM_ICON = {
-  start: ic(<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />),
-  plan: ic(<><path d="M4 20l4-12 4 6 4-9 4 15" /><circle cx="8" cy="8" r="1.5" /></>),
-  live: ic(<><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4h6v3H9zM9 13l2 2 4-4" /></>),
-  review: ic(<path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />),
-  sandbox: ic(<><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" /><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" /></>),
-  library: ic(<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.5-3.5 1z" />),
-  rules: ic(<><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" /><path d="M5 17a3 3 0 0 1 3-3h11" /></>),
-  profile: ic(<><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4.5 4.2-7 8-7s7 2.5 8 7" /></>),
+  start: SECTION_ICON.home,
+  plan: SECTION_ICON.plan,
+  live: SECTION_ICON.scout,
+  review: SECTION_ICON.review,
+  sandbox: SECTION_ICON.field,
+  library: SECTION_ICON.library,
+  rules: SECTION_ICON.rules,
+  profile: SECTION_ICON.profile,
   theme: ic(<><circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" /></>),
   refresh: ic(<><path d="M20 11a8 8 0 0 0-14.6-4.5M4 13a8 8 0 0 0 14.6 4.5" /><path d="M5 3v4h4M19 21v-4h-4" /></>),
   guide: ic(<><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4M12 17h.01" /></>),
