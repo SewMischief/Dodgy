@@ -2,6 +2,8 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { AUTO, defaultIn, defaultLayoutId, setDefaultLayout, stopDefault } from './defaultLayout.ts';
 import { bgLayout } from './homeBg.ts';
+import { TEAM_DEFAULT } from './teamDefault.ts';
+import { readFileSync } from 'node:fs';
 
 const kept = new Map<string, string>();
 (globalThis as { localStorage?: unknown }).localStorage = {
@@ -50,4 +52,9 @@ test("a layout picked earlier as Home's background carries over as the default",
   assert.equal(bgLayout('{"kind":"layout"}'), null);
   assert.equal(bgLayout('{"kind":"picture"}'), null);
   assert.equal(bgLayout(null), null);
+});
+
+test("the team's default comes with Dodgy, so every device has it", () => {
+  const seeds = ['./nxlLayouts.ts', '../track/seedWorldCup2026.ts'].map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('');
+  if (TEAM_DEFAULT) assert.ok(seeds.includes(`'${TEAM_DEFAULT}'`));
 });
