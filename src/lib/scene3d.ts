@@ -1118,7 +1118,7 @@ function addBackdrop(scene: THREE.Scene, track: <T extends { dispose: () => void
     wall.rotation.y = ry;
     scene.add(wall);
   }
-  // Low dark boards along the field edge. Dodgy hangs its banners on them (src/lib/banners.ts).
+  // Low dark boards along the field edge. The banners hang on them (src/lib/banners.ts).
   const bW = FIELD_LENGTH + 14;
   const bD = FIELD_WIDTH + 14;
   for (const [x, z, len, ry] of [

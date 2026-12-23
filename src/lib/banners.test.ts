@@ -38,10 +38,9 @@ test('every banner faces the field and reads left to right', () => {
   for (let i = 0; i < uv.count; i++) assert.ok(uv.getX(i) >= 0 && uv.getX(i) <= 1 && uv.getY(i) >= 0 && uv.getY(i) <= 1);
 });
 
-test('the picture stays small, works offline, and stays out of Field Day', () => {
+test('the picture stays small, and Dodgy and Field Day both ship it and keep it offline', () => {
   assert.ok(statSync(new URL('../../public/banners.webp', import.meta.url)).size < 60_000);
   const cfg = read('../../vite.config.ts');
-  assert.match(cfg, /globPatterns: \[[^\]]*'banners\.webp'\]/);
-  assert.equal(cfg.split("'banners.webp'").length, 2, "only in Dodgy's offline copy");
-  assert.match(read('../components/View3D.tsx'), /SOLO \? undefined : addBanners\(/);
+  assert.equal([...cfg.matchAll(/globPatterns: \[[^\]]*'banners\.webp'[^\]]*\]/g)].length, 2);
+  assert.match(cfg, /const FIELD_FILES = \[[^\]]*'banners\.webp'/);
 });
