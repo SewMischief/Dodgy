@@ -4,7 +4,7 @@ import { FIELD_LENGTH, FIELD_WIDTH } from './types.ts';
 /**
  * Team and sponsor banners on the low boards around the 3D field (Goldy, Dec 22). Kept cheap on purpose: every logo
  * sits in one small picture (public/banners.webp) and the whole ring is one mesh, so it costs a single draw.
- * Dodgy only: Field Day is public and doesn't ship the picture.
+ * In Field Day too, though it's public: they're there to advertise (Goldy, Dec 22).
  */
 const SHEET = { w: 1024, h: 512, tile: 96 };
 /** Where each banner is in the picture: left, top, width. All are SHEET.tile tall. */
