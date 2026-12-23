@@ -25,7 +25,7 @@ export const MAGNET_FT = 2;
 /** The points of a bunker that like to line up with the grid: its middle, corners and outer edges. */
 function alignPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean): Array<[number, number]> {
   // Block-look bunkers line up by their real box, not the puffed base that hangs past it.
-  const f = tiltShape(t, o) ? wedgeBox(t, o) : footprint(t, o);
+  const f = tiltShape(t, o) || t.belly ? wedgeBox(t, o) : footprint(t, o);
   const local: Array<[number, number]> = [];
   if (f.kind === 'circle') local.push([f.r, 0], [-f.r, 0], [0, f.r], [0, -f.r]);
   else for (let i = 0; i < f.pts.length; i += 2) local.push([f.pts[i], f.pts[i + 1]]);
@@ -51,12 +51,10 @@ const CORNER_NUDGE: Record<string, Array<[number, number]>> = {
 };
 /**
  * Bunkers whose snap corners Goldy set at a different tuck (ft, along the length then across it).
- * Mini wall (Dec 12): in from the drawn ends and sides, to meet the 3D wall.
+ * Mini wall (Dec 12): 1 in in from the drawn ends, 2 in in from the drawn sides, to meet the 3D wall.
  * Maya temple (Dec 15): 5 in, so its 3D corners meet the dots.
- * Mini wall, giant wedge, and giant brick (Dec 22): thicker, but only at their fattest spot, so their corners sit
- * deeper inside the drawn sides.
  */
-const CORNER_TUCK_BY_ID: Record<string, [number, number]> = { miniwall: [2 / 12, 4 / 12], giantwedge: [4 / 12, 8 / 12], giantbrick: [CORNER_TUCK, 6 / 12], maya: [5 / 12, 5 / 12] };
+const CORNER_TUCK_BY_ID: Record<string, [number, number]> = { miniwall: [2 / 12, 3 / 12], giantwedge: [4 / 12, 4 / 12], maya: [5 / 12, 5 / 12] };
 /**
  * Cakes have a front (corner 2) and a back (corners 1 to 3, lined up by its middle). Each cake's snap
  * points were walked in by Goldy on the zoomed grid (Dec 12), in feet, in the cake's own frame:
@@ -133,7 +131,7 @@ function backPoint(t: BunkerType, o: Orientation, rot: number, flip?: boolean): 
 
 /** A bunker's real corners on the field (none for round shapes and snake beams). */
 function cornerPoints(t: BunkerType, o: Orientation, rot: number, flip?: boolean): Array<[number, number]> {
-  const f = tiltShape(t, o) ? wedgeBox(t, o) : footprint(t, o);
+  const f = tiltShape(t, o) || t.belly ? wedgeBox(t, o) : footprint(t, o);
   if (f.kind !== 'poly') return [];
   let local: Array<[number, number]> = [];
   if (f.pts.length <= 16) {

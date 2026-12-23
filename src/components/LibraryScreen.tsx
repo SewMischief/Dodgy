@@ -28,7 +28,7 @@ export default function LibraryScreen({ library, onChange, onBack }: { library: 
         // Bunkers with a real 3D shape keep their shape: the other sizes grow or shrink with this one.
         if (t.model) {
           const k = v / t[key];
-          return { ...next, length: round1(t.length * k), width: round1(t.width * k), height: round1(t.height * k), [key]: v };
+          return { ...next, length: round1(t.length * k), width: round1(t.width * k), height: round1(t.height * k), belly: t.belly && { length: (t.belly.length ?? 0) * k, width: (t.belly.width ?? 0) * k }, [key]: v };
         }
         // Round bunkers and triangles have one size; keep both numbers in step.
         if ((t.shape === 'cylinder' || t.shape === 'pyramid') && key === 'length') next.width = v;

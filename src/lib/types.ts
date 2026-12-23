@@ -32,6 +32,8 @@ export interface BunkerType {
   /** Size across, in feet. */
   width: number;
   height: number;
+  /** How much of the length and width (ft) is only the swell at its fattest spot (src/lib/belly.ts). */
+  belly?: { length?: number; width?: number };
   /** Top size for pyramids (temple, Maya temple), in feet. */
   topSize?: number;
   orientations: Orientation[];
@@ -96,6 +98,8 @@ export interface Mark {
   points: number[];
   /** Height in feet of each point (gun, bounce spot on a bunker, landing). Unset = defaults by layer. */
   heights?: number[];
+  /** Points (by index) whose height was set with a slider: they keep it when the line is moved. */
+  hand?: number[];
   name?: string;
   /** Set (Goldy, Dec 20): locked in place, its points can't be dragged until it's unlocked. */
   locked?: boolean;

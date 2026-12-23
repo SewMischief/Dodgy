@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { firstShot, pathFrom } from './shotSim2d.ts';
+import { firstShot, hits2d, pathFrom } from './shotSim2d.ts';
 import { readSim } from './shotSimStore.ts';
 import type { ShotSim } from '../physics/shotSim.ts';
 
@@ -28,4 +28,11 @@ test('a new shot starts on the clear line closest to the middle, not inside a bu
   assert.equal(firstShot(4, []).y, 60);
   const home = { outline: [8, 57, 14, 57, 14, 63, 8, 63], height: 5 };
   assert.equal(firstShot(4, [home]).y, 56);
+});
+
+test('from above, balls hit in the open, none get through a wall, and a low bunker lets them over', () => {
+  const wall = (height: number) => [{ outline: [20, 0, 24, 0, 24, 20, 20, 20], height }];
+  assert.ok(hits2d(at, 2, []).hit > 55);
+  assert.deepEqual(hits2d(at, 2, wall(8)), { hit: 0, of: 60 });
+  assert.ok(hits2d(at, 2, wall(2)).hit > 55);
 });

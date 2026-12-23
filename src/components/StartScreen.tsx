@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { homeEvent } from '../events/homeEvent';
-import type { DodgyEvent } from '../events/types';
+import { homeField, type HomeField } from '../events/homeEvent';
+import { useDefaultLayoutId } from '../lib/defaultLayout';
 import FieldThumb from '../sandbox/FieldThumb';
 import { useGuidePage } from './Guide';
 import { useHomeLabel } from './DodgyMenu';
@@ -10,9 +10,9 @@ import { homeBlobs, useHomeBg } from '../lib/homeBg';
  * Home (Goldy's pick from AC's outdoor package, Dec 18): the field, as big as the screen allows, and four big
  * buttons in thumb reach: Field, Plan, Scout, and Review (Goldy, Dec 20: Field replaced 3D and went first). Everything
  * else is in the Dodgy menu (top left).
- * - The field is the event's main layout (the Live event, or the one being set up next); tap it to Plan on it.
- *   With no event layout, a Fields button takes its place.
- * - The event's name shows over the field only when turned on in the Dodgy menu (off by default).
+ * - The field is the default layout (picked in the Dodgy menu, Goldy, Dec 22), else the event's main one (the Live
+ *   event, or the one being set up next); tap it to Plan on it. With neither, a Fields button takes its place.
+ * - The layout's name (or the event's) shows over the field only when turned on in the Dodgy menu (off by default).
  * - Sideways and on iPad, the buttons stand in a column beside the field.
  */
 
@@ -35,7 +35,7 @@ export interface StartProps {
   /** Scout: Live's Now page. */
   onScout: () => void;
   onReview: () => void;
-  /** Events (Prep): Plan goes here when there's no event layout yet. */
+  /** Events (Prep): Plan goes here when there's no layout to open yet. */
   onEvents: () => void;
   /** Fields: its own page lists the layouts, their options, and New. */
   onFields: () => void;
@@ -43,15 +43,16 @@ export interface StartProps {
 
 export default function StartScreen(p: StartProps) {
   useGuidePage('home');
-  const [home, setHome] = useState<{ ev: DodgyEvent | null; live: boolean } | undefined>(undefined);
+  const [home, setHome] = useState<HomeField | undefined>(undefined);
   const [label] = useHomeLabel();
   const bg = useHomeBg();
+  const picked = useDefaultLayoutId();
   const [pics, setPics] = useState<string[]>([]);
   useEffect(() => {
-    void homeEvent()
-      .catch(() => ({ ev: null, live: false }))
+    void homeField()
+      .catch(() => ({ ev: null }))
       .then(setHome);
-  }, []);
+  }, [picked]);
   // Your picture or slide show (picked in the Dodgy menu): loaded from this device.
   useEffect(() => {
     let urls: string[] = [];
@@ -69,10 +70,7 @@ export default function StartScreen(p: StartProps) {
     };
   }, [bg]);
   if (home === undefined) return <div className="start" />;
-  const ev = home.ev;
-  const main = ev?.layoutIds[0];
-  // A picked layout shows (and opens) instead of the event's.
-  const shown = bg.kind === 'layout' ? bg.id : main;
+  const { field, name } = home;
   const mode = (k: keyof typeof ICON, title: string, go: () => void) => (
     <button className={'start-mode start-mode-' + k} onClick={go}>
       {ICON[k]}
@@ -82,7 +80,7 @@ export default function StartScreen(p: StartProps) {
   return (
     <div className="start">
       <div className="start-top">
-        {label && ev && <b className="start-label">{ev.name}</b>}
+        {label && name && <b className="start-label">{name}</b>}
         {pics.length > 0 && bg.kind === 'slides' ? (
           <div className="start-field start-show" aria-label={bg.name}>
             {pics.map((u) => (
@@ -90,12 +88,12 @@ export default function StartScreen(p: StartProps) {
             ))}
           </div>
         ) : pics.length > 0 ? (
-          <button className="start-field" onClick={() => (main ? p.onPlan(main) : p.onFields())} aria-label={main ? 'Plan on ' + ev!.name : 'Fields'}>
+          <button className="start-field" onClick={() => (field ? p.onPlan(field) : p.onFields())} aria-label={field ? 'Plan on ' + name : 'Fields'}>
             <img className="start-pic" src={pics[0]} alt="" />
           </button>
-        ) : shown ? (
-          <button className="start-field" onClick={() => p.onPlan(shown)} aria-label={bg.kind === 'layout' ? 'Plan on this layout' : 'Plan on ' + ev!.name}>
-            <FieldThumb key={shown} id={shown} tone="day" fill />
+        ) : field ? (
+          <button className="start-field" onClick={() => p.onPlan(field)} aria-label={'Plan on ' + name}>
+            <FieldThumb key={field} id={field} tone="day" fill />
           </button>
         ) : (
           <button className="start-field start-fields" onClick={p.onFields}>
@@ -107,7 +105,7 @@ export default function StartScreen(p: StartProps) {
       </div>
       <div className="start-modes">
         {mode('field', 'Field', p.onFields)}
-        {mode('plan', 'Plan', () => (main ? p.onPlan(main) : p.onEvents()))}
+        {mode('plan', 'Plan', () => (field ? p.onPlan(field) : p.onEvents()))}
         {mode('scout', 'Scout', p.onScout)}
         {mode('review', 'Review', p.onReview)}
       </div>

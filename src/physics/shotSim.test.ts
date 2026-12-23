@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SPREADS, aimShot, simShots, widthAt, type ShotSim } from './shotSim.ts';
+import { SPREADS, aimShot, crossesTarget, simShots, widthAt, type ShotSim } from './shotSim.ts';
 import { fly } from './ballistics.ts';
 import { paintK } from './lanes.ts';
 
@@ -55,4 +55,24 @@ test('it widens with distance and with looser spread, and every drawn ball is fo
   assert.ok(widthAt(simShots(b), 100) > widthAt(simShots(b), 50) * 1.9);
   assert.ok(widthAt(simShots({ ...b, spread: 2 }), 75) > widthAt(simShots({ ...b, spread: 0 }), 75) * 1.5);
   for (const tilt of [-5, 0, 8, 30]) for (const p of simShots({ ...b, tilt, spread: 2 }).balls) assert.ok(p[p.length - 1][1] <= 0, `tilt ${tilt}`);
+});
+
+test('a ball hits the target only if it gets there, within 10 inches of the middle, below head height', () => {
+  const p = (y: number, z = 0): Array<[number, number, number]> => [[0, 4, 0], [30, y, z], [60, y, z]];
+  const on = (y: number, z = 0, stopped = 60, th = 3) => crossesTarget(p(y, z), stopped, 45, th) !== null;
+  assert.ok(on(3) && on(5.8) && on(0.2) && on(3, 0.8) && on(3, -0.8));
+  assert.ok(!on(5.9) && !on(-0.1) && !on(3, 0.9) && !on(3, -0.9));
+  assert.ok(!on(3, 0, 44), 'a bunker a foot in front stops it');
+  assert.ok(on(3, 0, 44.9), 'a target set on the face of a bunker counts');
+  assert.ok(on(7, 0, 60, 7), 'a target above head height');
+  assert.equal(crossesTarget(p(3), 60, 90, 3), null);
+});
+
+test('hits: nearly every ball up close, fewer from far and when looser', () => {
+  const hits = (tx: number, spread: number) => {
+    const s = { ...sim, ty: 60, tx, spread }, a = aimShot(s, 2);
+    return simShots(a).balls.filter((b) => crossesTarget(b, Infinity, a.dist, s.th)).length;
+  };
+  assert.ok(hits(40, 0) >= 58, String(hits(40, 0)));
+  assert.ok(hits(140, 0) < hits(40, 0) && hits(140, 2) < hits(140, 0));
 });

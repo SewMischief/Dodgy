@@ -46,6 +46,8 @@ export const nextBounce = (fps: number) => BOUNCE_CHOICES[(BOUNCE_CHOICES.indexO
 /** Spread edges (red) and the calm-air line (white). */
 export const CONE_EDGE = '#ff3b30';
 export const CONE_MID = '#ffffff';
+/** The shot simulator's yellow: balls that hit the target, on the field and on its card. */
+export const SIM_HIT = '#ffe21a';
 /** The gentle "might bounce" note: a soft warm white, not an alarm. */
 export const SLOW_NOTE = '#ffe2b8';
 

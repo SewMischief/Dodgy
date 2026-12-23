@@ -48,6 +48,7 @@ node scripts/e2e/measure.mjs [--device="Pixel 7"]     # startup time and downloa
 node scripts/e2e/backup-restore.mjs                   # a backup made on one device restores on another, and undo works
 node scripts/e2e/startup.mjs                          # a failing startup step still opens the app; updates wait while Live
 node scripts/e2e/screens.mjs                          # every section opens on iPad, iPhone, and Android
+node scripts/e2e/fieldscroll.mjs                      # Fields scrolls to its end by finger, in Field Day (build:field first) and Dodgy
 node scripts/e2e/gameover.mjs                         # Game over saves, opens Review, and Back to Live is one tap
 node scripts/e2e/profile.mjs                          # Import, storage meter, and Ready check
 node scripts/e2e/live.mjs                             # Live: next game in one tap, Field, outdoor look, practice, broadcast time
@@ -74,4 +75,4 @@ node scripts/stl-import.mjs path/to/File.stl <bunker id> [--front=+x|-x|+y|-y] [
 `--front` is the direction in the file that should face the bunker's front (a wedge's tall end,
 a Dorito's tip). The script slims the mesh for the iPad and writes `src/lib/shapes/<id>.json`
 plus the 2D outline in `src/lib/shapes/outlines.json`. Then add `...fromModel('<id>')` to that
-bunker in the library. The files are Goldy's full-size bunker collection, in millimeters (`FT_PER_MM`), so sizes come straight from the file. Use `--turn=<degrees>` for a file that sits at a slant (the snake beam) and `--outline=silhouette` for shapes with notches (the clover).
+bunker in the library. The files are Goldy's full-size bunker collection, in millimeters (`FT_PER_MM`), so sizes come straight from the file. Where Goldy measured a bunker (Dec 22), `library.ts` has that size instead; `node scripts/belly.mjs` swells the ones that only reach it at their fattest spot. Use `--turn=<degrees>` for a file that sits at a slant (the snake beam) and `--outline=silhouette` for shapes with notches (the clover).

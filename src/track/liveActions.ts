@@ -1,5 +1,6 @@
 // The Live page's one-tap actions (Plan B step 3). Loaded only when tapped.
-import { newId } from '../lib/store';
+import { listLayouts, newId } from '../lib/store';
+import { defaultIn } from '../lib/defaultLayout';
 import { matchKey, newPoint } from './logic';
 import { PRACTICE_ID, gameMatch, ownCopy, practiceMatch, practiceTour } from './liveGame';
 import { deleteMatch, deleteTournament, listMatches, loadPrefs, loadTournaments, saveMatch, saveTournament } from './store';
@@ -19,7 +20,8 @@ export async function trackGame(tourId: string, g: Game): Promise<string | undef
     id: newId(),
     key,
     tournamentId: tour.id,
-    layoutId: tour.layoutId,
+    // A tournament with no layout of its own plays on the default one (Goldy, Dec 22).
+    layoutId: tour.layoutId ?? defaultIn(await listLayouts())?.id,
     teamA: gm.teamA,
     teamB: gm.teamB,
     pitA: 'left',
@@ -43,8 +45,8 @@ export async function startPractice(layoutId?: string): Promise<string> {
   await endPractice();
   const tours = await loadTournaments();
   const ours = tours.flatMap((t) => t.teams).find((t) => t.ours);
-  // Track's own Practice button has no event: use the newest tournament's layout.
-  layoutId ??= tours.find((t) => t.layoutId)?.layoutId;
+  // Track's own Practice button has no event: use the default layout, else the newest tournament's.
+  layoutId ??= defaultIn(await listLayouts())?.id ?? tours.find((t) => t.layoutId)?.layoutId;
   const now = Date.now();
   const tour = { ...practiceTour(ours, now), layoutId };
   await saveTournament(tour);

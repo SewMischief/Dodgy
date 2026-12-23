@@ -5,6 +5,7 @@ import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferG
 import { modelGeometry } from './models3d';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { look } from './look';
+import { FIELD_PAD, outerGround } from './outerGround';
 import type { BunkerType, Layout, Mark, MarkLayer, Orientation, PlacedBunker, SunSpot, Zone } from './types';
 import { GUN_HEIGHT, layerInfo, markHeights } from './marks';
 import { CONE_EDGE, CONE_MID, SLOW_NOTE, WIND_COLOR, heatMap, shooters, slowText, type LaneLook } from './laneLook';
@@ -595,8 +596,6 @@ function grassTexture(stripes: boolean): THREE.CanvasTexture {
   return tex;
 }
 
-const FIELD_PAD = 10; // feet of turf drawn around the lines
-
 /** One big painted texture for the field: stripes, grass grain, grid lines and numbers. */
 function fieldTexture(renderer: THREE.WebGLRenderer): THREE.CanvasTexture {
   const PX = 16; // pixels per foot
@@ -1099,7 +1098,7 @@ function buildOverlays(zones: Zone[], marks: Mark[], shown: Partial<Record<MarkL
   return g;
 }
 
-/** Dark curtain walls around the field, like the renders (no logos or banners). */
+/** Dark curtain walls around the field, like the renders. */
 function addBackdrop(scene: THREE.Scene, track: <T extends { dispose: () => void }>(x: T) => T) {
   const h = 26;
   const gap = 30;
@@ -1119,7 +1118,7 @@ function addBackdrop(scene: THREE.Scene, track: <T extends { dispose: () => void
     wall.rotation.y = ry;
     scene.add(wall);
   }
-  // Low dark boards along the field edge, left blank.
+  // Low dark boards along the field edge. The banners hang on them (src/lib/banners.ts).
   const bW = FIELD_LENGTH + 14;
   const bD = FIELD_WIDTH + 14;
   for (const [x, z, len, ry] of [
@@ -1344,9 +1343,8 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
   // Ground: mown turf on the field, plainer grass around it.
   const outerTex = track(grassTexture(false));
   outerTex.repeat.set(60, 60);
-  const outer = new THREE.Mesh(track(new THREE.PlaneGeometry(1200, 1200)), track(new THREE.MeshStandardMaterial({ map: outerTex, roughness: 1, color: look.outerTurf })));
+  const outer = new THREE.Mesh(track(outerGround()), track(new THREE.MeshStandardMaterial({ map: outerTex, roughness: 1, color: look.outerTurf })));
   outer.rotation.x = -Math.PI / 2;
-  outer.position.y = -0.02;
   outer.receiveShadow = true;
   scene.add(outer);
 

@@ -82,7 +82,9 @@ const CARDS: GuideSpot = { find: ['.fc-head', '.fc-chip'], name: 'Menu cards', t
 const UNDO: GuideSpot = { find: ['[aria-label="Undo"]'], name: 'Undo', text: 'Takes back your last change. Redo next to it puts it back.' };
 
 // 3D pieces.
-const SHOT: GuideSpot = { find: 'btn:Shot Dynamics', name: 'Shot Dynamics', text: 'In the logo menu. Shooter height and paint, plus the shot simulator: add a shot, then drag where it starts and what it’s aimed at. Red lines hold 95 of 100 balls.' };
+const SHOT: GuideSpot = { find: 'btn:Shot Dynamics', name: 'Shot Dynamics', text: 'In the logo menu. Shooter height and paint, for lanes, opps, and Shot sim.' };
+const HEIGHTS: GuideSpot = { find: '.mark-heights', name: 'Heights', text: 'Slide each end of a lane or bounce, and the spot it bounces off, up or down. A bounce goes only as high as its bunker. Lanes start at Shot Dynamics’ height until you slide Barrel.' };
+const SIM: GuideSpot = { find: 'btn:Shot sim', name: 'Shot sim', text: 'In the logo menu’s Options. Puts a shot on the field, from our blue player to their red one: drag Start and Target, then set the barrel height, target height, speed, and spread. The count is how many of 60 balls hit a standing player at the target. Red lines hold 95 of 100 balls. ✕ closes the card and keeps the shot.' };
 const V3: GuideSpot[] = [
   { find: '.view3d-canvas canvas', name: 'The 3D view', text: 'Drag to look around. Pinch to zoom in.' },
   { find: '.minimap', name: 'Little map', text: 'Tap a spot to jump there. The blue drop points where you’re looking.' },
@@ -101,7 +103,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     spots: [
       { find: '.start-event', name: 'Event', text: 'The event that is Live, or the one being set up next. Tap it to change events.' },
       HELP_BTN,
-      { find: '.start-field', name: 'Layout', text: 'The event’s main field. Tap it to open Plan on it. With no event layout yet, this opens Fields.' },
+      { find: '.start-field', name: 'Layout', text: 'The default layout, or the active tournament’s if none is picked. Tap it to open Plan on it. Pick the default in the logo menu, or on a field in Fields.' },
       { find: 'btn:Walk in 3D', name: 'Walk in 3D', text: 'Walk the layout in 3D, look only.' },
       { find: 'btn:Change field', name: 'Change field', text: 'Opens Fields: every layout, and New.' },
       { find: 'btn:Plan', name: 'Plan', text: 'Breakouts, lanes, zones, and names on the layout.' },
@@ -118,12 +120,14 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       ...COMMON,
       { find: '.dm-btn', name: 'Logo menu', text: 'Tap the logo for Build (place bunkers), Walk (look around), and Plan (draw lanes, bounces, and breakouts). Switch has your other fields, New field, and Rename. Below are Show Layers, Options, Save or send, and settings. In Build, Delete this field is in Field settings. Hold and drag the logo to move it.' },
       { find: '.fm-plan:has(.fm-plan-tools)', name: 'Plan tools', text: 'Draw a lane, a bounce, or a breakout right here, then tap Done. The logo menu shows or hides each layer.' },
+      HEIGHTS,
       { find: '.fc-bunkers', name: 'Bunkers', text: 'Tap a bunker to add it in the middle of the view, or drag it onto the field. Grid, 45°, and Mirror are the checks at the bottom. Pick a bunker and Color shows there too, for that bunker alone.' },
       { find: '.bb-turn', name: 'Turn', text: 'Drag the blue bubble around the bunker to turn it. With 45° checked it clicks onto each 45° mark; unchecked, it turns freely.' },
       { find: '.bb-stake', name: 'Stake it down', text: 'The hammer locks the bunker in place. Picked again, a staked bunker shows only the yellow hammer, to pull up the stakes.' },
       { find: '.bb-del', name: 'Delete', text: 'The red ✕ deletes the bunker.' },
       { find: '.fm-dim', name: '2D / 3D', text: 'Bottom right. In Build it switches to Overhead View, straight down over the field; one more ▲ on the height stick past Sky does the same.' },
       SHOT,
+      SIM,
     ],
   },
   'library-home': {
@@ -252,12 +256,14 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       SIGHT,
       SUN,
       SHOT,
+      SIM,
       { find: 'btn:Layers', name: 'Layers', text: 'Opens the list of layers on the left.' },
       PICTURE,
       { ...MORE_BTN, text: 'Tournament details, save or send, fit the field to the screen.' },
       THEME_BTN,
       { find: 'btn:+ Bounce', name: '+ Bounce', text: 'Tap, then drag from the shooter through the bounce spot.' },
       { find: 'btn:+ Lane', name: '+ Lane', text: 'Tap, then drag from the shooter to the target.' },
+      HEIGHTS,
       { find: 'btn:+ Breakout', name: '+ Breakout', text: 'Tap, then drag the path a runner takes off the break.' },
       { find: 'btn:+ Zone', name: '+ Zone', text: 'Tap, then draw around an area, like the snake corner. Name it.' },
       { find: 'btn:+ Names', name: '+ Names', text: 'Tap, then tap a bunker to give it a call name.' },
@@ -279,6 +285,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       SIGHT,
       SUN,
       SHOT,
+      SIM,
       PICTURE,
       { find: '.note-btn', name: '📝 Notes', text: 'Read and add notes about this layout.' },
       { find: 'btn:✎ Plan (edit)', name: '✎ Plan (edit)', text: 'Jump to Plan to change the layers.' },
@@ -310,6 +317,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       CARDS,
       ...V3,
       SHOT,
+      SIM,
       { find: 'btn:Layers', name: 'Layers', text: 'Opens the layers. Tap “+ Mark” to mark a lane from where you stand.' },
       { find: 'btn:+ Mark', name: '+ Mark', text: 'Starts a lane, bounce or breakout right where your camera is.' },
       { find: 'btn:👁 Review', name: '👁 Review', text: 'See it the way players will, view only.' },
@@ -328,6 +336,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       CARDS,
       ...V3,
       SHOT,
+      SIM,
       { find: 'btn:Player', name: 'Player', text: 'In the Dodgy menu’s Options: place a life-size player, pick a pose, and set their height.' },
       { find: '.play-btn', name: 'Play (Fields)', text: 'Become a player you steer. A small push on the stick walks, more runs, all the way out sprints. Tap the stick to crouch or stand, flick it down to go prone, flick it up to stand. Drag the view to aim. You slide along bunkers instead of sticking.' },
       { find: '.stick.sprinting', name: 'Sprinting', text: 'The stick glows yellow when it is pushed all the way out: that is a sprint.' },

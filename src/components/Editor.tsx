@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Backdrop, BunkerType, EventInfo, Layout, MarkLayer, PlacedBunker, Settings, Zone } from '../lib/types';
+import type { Backdrop, BunkerType, EventInfo, Layout, Mark, MarkLayer, PlacedBunker, Settings, Zone } from '../lib/types';
 import { FIELD_LENGTH } from '../lib/types';
 import { deletePhoto, loadLayout, loadPhoto, newId, readPhotoFile, requestPersistence, saveLayout, savePhoto } from '../lib/store';
 import { makeSaver } from '../lib/saveSoon';
@@ -24,11 +24,11 @@ import { sunOf } from './SunDial';
 import WeatherPanel from './WeatherPanel';
 import DimSwitch from './DimSwitch';
 import { GuideLauncher } from './Guide';
-import WalkColumn, { OPTIONS, SHOW_LAYERS, WALK_ICON, laneItems, nameFlipItem, peopleItems, nameSideItem, shotItem, type WalkSection } from './WalkColumn';
+import WalkColumn, { OPTIONS, SHOW_LAYERS, WALK_ICON, laneItems, nameFlipItem, peopleItems, nameSideItem, shotItem, simItem, type WalkSection } from './WalkColumn';
 import ShotPanel from './ShotPanel';
-import ShotSimPanel from './ShotSimPanel';
+import ShotSimCard, { SimButtons } from './ShotSimCard';
 import { setSim, useSim } from '../lib/shotSimStore';
-import { firstShot } from '../lib/shotSim2d';
+import { firstShot, hits2d } from '../lib/shotSim2d';
 import { blockersOf } from '../lib/library';
 import { gunFor, lanePaint, shooterHeight } from '../lib/laneLook';
 import NameControls, { NameSideChips } from './NameControls';
@@ -66,7 +66,7 @@ import { DM_ICON, dodgySections, useDodgyItems, type PageItem } from './DodgyMen
 import { fieldLocked, lockMessage } from '../lib/fieldLock';
 import type { SandboxMode } from '../sandbox/store';
 import { RedoIcon, UndoIcon } from './UndoIcon';
-import MarkCard from './MarkCard';
+import MarkCard, { MarkHeights } from './MarkCard';
 
 type Snapshot = Pick<Layout, 'bunkers' | 'zones' | 'marks'>;
 const snap = (l: Layout): Snapshot => ({ bunkers: l.bunkers, zones: l.zones, marks: l.marks });
@@ -104,6 +104,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [shotOpen, setShotOpen] = useState(false);
   const savedSim = useSim(layoutId);
   const sim = SHOT_SIM ? savedSim : null;
+  const [simOpen, setSimOpen] = useState(false);
   /** Fields step 2: an event's saved field is locked; "Unlock to fix" opens Build for this visit only. */
   const [unlocked, setUnlocked] = useState(false);
   /** The event layout's top bar: Build's 3D editor sits just under it. */
@@ -420,10 +421,17 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       marks: marksOf(l).map((m) => {
         if (m.id !== id) return m;
         const moved = { ...m, points };
-        const heights = heights2D(moved, l, library);
+        const heights = heights2D(moved, l, library, m);
         return heights ? { ...moved, heights } : moved;
       }),
     });
+    if (final) finishLive(fn);
+    else live(fn);
+  };
+
+  /** A whole mark changed in place (its height sliders, or a point dragged in 3D); one Undo step when final. */
+  const changeMark = (m: Mark, final: boolean) => {
+    const fn = (l: Layout) => ({ ...l, marks: marksOf(l).map((x) => (x.id === m.id ? m : x)) });
     if (final) finishLive(fn);
     else live(fn);
   };
@@ -770,6 +778,14 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
 
   /** Plan on a phone (Goldy's pick Plan-C, Dec 16): one top row and the Draw row at the bottom, in thumb reach; the layers are in the Dodgy menu. */
   const planPhone = document.documentElement.classList.contains('phone') && inWalk && !review && !sandbox;
+  const toggleSim = () => {
+    if (!sim) setSim(layout.id, firstShot(gunFor(shooterHeight(settings)), blockersOf(layout.bunkers, library)));
+    // The other view (2D or 3D) may have removed the shot while this one's card was open.
+    setSimOpen(!sim || !simOpen);
+    setShotOpen(false);
+    setWxOpen(false);
+  };
+  const simHits = simOpen && sim && !view3d ? hits2d(sim, lanePaint(settings), blockersOf(layout.bunkers, library)) : null;
   const walkSections: WalkSection[] = [
             {
               title: SHOW_LAYERS,
@@ -788,20 +804,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                 }),
                 ...(shows(settings, 'names') || shows(settings, 'zones') ? [nameSideItem(settings, onSettings), nameFlipItem(settings, onSettings)] : []),
                 ...laneItems(settings, onSettings, layerShown(settings, 'lane')),
-                shotItem(settings, shotOpen, () => setShotOpen(!shotOpen), !!sim),
+                shotItem(settings, shotOpen, () => (setShotOpen(!shotOpen), setSimOpen(false))),
               ],
               extra: shotOpen && (
-                <ShotPanel settings={settings} onSettings={onSettings} short={!!sim}>
-                  {SHOT_SIM && (
-                    <ShotSimPanel
-                      sim={sim}
-                      paint={lanePaint(settings)}
-                      addLabel="+ Add a shot"
-                      onAdd={() => setSim(layout.id, firstShot(gunFor(shooterHeight(settings)), blockersOf(layout.bunkers, library)))}
-                      onChange={(s) => setSim(layout.id, s)}
-                    />
-                  )}
-                </ShotPanel>
+                <ShotPanel settings={settings} onSettings={onSettings} />
               ),
               extraName: 'shot',
             },
@@ -831,6 +837,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                 />
               ),
               extraName: 'weather',
+              card: simOpen && sim ? {
+                body: <ShotSimCard sim={sim} paint={lanePaint(settings)} hits={simHits} about onClose={() => setSimOpen(false)} onChange={(s) => setSim(layout.id, s)} />,
+                below: <SimButtons onRemove={() => (setSim(layout.id, null), setSimOpen(false))} />,
+              } : undefined,
               items: [
                 { key: 'sight', label: 'Sightlines', icon: WALK_ICON.sight, on: !!sight, onClick: () => setSight(sight ? null : { x: 22, y: 60 }) },
                 // One Weather tile holds the sun and shadows (Goldy, Dec 18). The public field program keeps it simple:
@@ -840,9 +850,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                   label: 'Weather',
                   icon: WALK_ICON.weather,
                   on: wxOpen || !!layout.site?.on || !!settings.sunShadows2d,
-                  onClick: () => setWxOpen(!wxOpen),
+                  onClick: () => (setWxOpen(!wxOpen), setSimOpen(false)),
                 },
                 { key: 'slide', label: 'Make slide', icon: WALK_ICON.picture, onClick: () => void takeSlide() },
+                ...(SHOT_SIM ? [simItem(simOpen, !!sim, toggleSim)] : []),
               ],
             },
           ];
@@ -949,7 +960,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               <ModeChip mode={fieldMode} onMode={goFieldMode} onPlay={SOLO ? undefined : askPlay} />
               {/* Undo is always there on a field, gray when there's nothing to take back (Goldy, Dec 20). */}
               {!review && <UndoCircles undo={undoState} />}
-              {!review && selMark && mode === 'edit' && <MarkCard m={selMark} onLock={(on) => lockMark(selMark.id, on)} onNew={() => startDraw(selMark.layer)} onDelete={() => deleteMark(selMark.id)} />}
+              {!review && selMark && mode === 'edit' && <MarkCard m={selMark} flat layout={layout} library={library} gun={gunFor(shooterHeight(settings))} onChange={changeMark} onLock={(on) => lockMark(selMark.id, on)} onNew={() => startDraw(selMark.layer)} onDelete={() => deleteMark(selMark.id)} />}
             </>
           )}
         </>
@@ -1011,7 +1022,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             selected={cardId && !naming ? { kind: 'bunker', id: cardId } : selected}
             mode={mode}
             sight={sight}
-            sim={sim}
+            sim={view3d ? null : sim}
             onSim={(s, final) => setSim(layoutId, s, final)}
             tapBunkers={!review && naming}
             zonesEditable={!review && !naming}
@@ -1124,6 +1135,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                   Delete
                 </button>
               </div>
+              {!review && !selMark.locked && <MarkHeights m={selMark} layout={layout} library={library} gun={gunFor(shooterHeight(settings))} onChange={changeMark} />}
               <p className="muted small">Hide the {layerInfo(selMark.layer).name.toLowerCase()} layer to keep it from being changed.</p>
             </div>
           )}
@@ -1483,11 +1495,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onNote={() => setMenu('notes')}
             noteCount={openNotes}
             onAddMark={review || !inWalk ? undefined : (m) => commit((l) => ({ ...l, marks: [...(l.marks ?? []), m] }))}
-            onUpdateMark={review || !inWalk ? undefined : (m, final) => {
-              const fn = (l: Layout) => ({ ...l, marks: marksOf(l).map((x) => (x.id === m.id ? m : x)) });
-              if (final) finishLive(fn);
-              else live(fn);
-            }}
+            onUpdateMark={review || !inWalk ? undefined : changeMark}
           >
             {fieldMake && !adjustingPhoto && trayCard}
             {fieldMake && adjustingPhoto && layout.backdrop && <PhotoLineUp bd={layout.backdrop} onChange={changeBackdrop} />}

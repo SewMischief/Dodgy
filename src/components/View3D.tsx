@@ -3,11 +3,13 @@ import * as THREE from 'three';
 import type { Backdrop, BunkerType, FieldSite, Layout, Mark, MarkLayer, Orientation, PlacedBunker, Settings } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { birdsEyeFrame, type BirdsEyeBand } from '../lib/birdsEye';
+import { nearFor } from '../lib/viewDepth';
+import { addBanners } from '../lib/banners';
 import { buildFieldScene, toWorld } from '../lib/scene3d';
 import { sunOf } from './SunDial';
 import WeatherPanel from './WeatherPanel';
 import { makeSolids, pushOut } from '../lib/collide';
-import { POSE_CYCLE, POSE_NAME, disposeFigure, eyeFor, makeFigure, type Pose } from '../lib/figure3d';
+import { POSE_CYCLE, POSE_NAME, TEAM_BLUE, disposeFigure, eyeFor, makeFigure, type Pose } from '../lib/figure3d';
 import { blockersOf, colorsOf, footprintRadius, isSolid, orientationLabel, palette, typeById } from '../lib/library';
 import { keepFacing } from '../lib/orientTurn';
 import { GUN_HEIGHT, LAYERS, formatDates, layerInfo, shows } from '../lib/marks';
@@ -16,12 +18,13 @@ import { alignedCrossings, alignedEdges, cornerMarks, magnetSnap, SNAP_FT, normR
 import { edgeFade, linedUp } from '../lib/linedUp';
 import DimSwitch from './DimSwitch';
 import NameControls from './NameControls';
-import WalkColumn, { OPTIONS, SHOW_LAYERS, WALK_ICON, laneItems, nameSideItem, peopleItems, shotItem } from './WalkColumn';
+import WalkColumn, { OPTIONS, SHOW_LAYERS, WALK_ICON, laneItems, nameSideItem, peopleItems, shotItem, simItem } from './WalkColumn';
 import ShotPanel from './ShotPanel';
-import ShotSimPanel from './ShotSimPanel';
-import { aimShot, simShots, type ShotSim } from '../physics/shotSim';
+import ShotSimCard, { SimButtons } from './ShotSimCard';
+import SimHandles from './SimHandles';
+import { aimShot, simShots, type ShotSim, type SimHits } from '../physics/shotSim';
 import { setSim, useSim } from '../lib/shotSimStore';
-import { makeShotSim3d, type ShotSim3d, type SimHits } from '../lib/shotSim3d';
+import { makeShotSim3d, type ShotSim3d } from '../lib/shotSim3d';
 import { gunFor, lanePaint, laneLook, shooterHeight } from '../lib/laneLook';
 import { Sheet } from './Sheet';
 
@@ -429,9 +432,12 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   };
   const oppKey = JSON.stringify(oppList) + simple + beam + '|' + paint;
   useEffect(repaintSight, [oppKey, layout.bunkers]);
-  // The shot simulator (Goldy's list, Dec 17), opened from Shot Dynamics and shared with 2D. Not in Field Day, to keep it simple.
+  // The shot simulator (Goldy's list, Dec 17), opened from its own Options tile and shared with 2D.
   const savedSim = useSim(layout.id);
   const sim = SHOT_SIM ? savedSim : null;
+  const [simOpen, setSimOpen] = useState(false);
+  const simSync = useRef<() => void>(() => {});
+  const groundRef = useRef<(clientX: number, clientY: number) => [number, number] | null>(() => null);
   const [simHits, setSimHits] = useState<SimHits | null>(null);
   const sim3dRef = useRef<ShotSim3d | null>(null);
   const simRef = useRef(sim);
@@ -441,7 +447,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     if (!w || !d) return;
     if (s) {
       const a = aimShot(s, paint);
-      setSimHits(d.set({ ...s, tilt: a.tilt, dir: a.dir }, simShots(a), w.pickables));
+      setSimHits(d.set({ ...s, tilt: a.tilt, dir: a.dir, dist: a.dist }, simShots(a), w.pickables));
     } else d.clear();
     dirtyRef.current = true;
   };
@@ -457,6 +463,20 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     let d = 75;
     while (d > 5 && (sx + Math.cos(a) * d < 1 || sx + Math.cos(a) * d > FIELD_LENGTH - 1 || sy + Math.sin(a) * d < 1 || sy + Math.sin(a) * d > FIELD_WIDTH - 1)) d--;
     setSim(layout.id, { x: sx, y: sy, height: gunFor(shooterHeight(settings)), tx: Math.round((sx + Math.cos(a) * d) * 10) / 10, ty: Math.round((sy + Math.sin(a) * d) * 10) / 10, th: 3, spread: 1 });
+  };
+  const toggleSim = () => {
+    if (!sim) addSim();
+    // The other view (2D or 3D) may have removed the shot while this one's card was open.
+    setSimOpen(!sim || !simOpen);
+    setShotOpen(false);
+    setWxOpen(false);
+    setOppsOpen(false);
+    setPlayerOpen(false);
+  };
+  /** Moves the shooter to where you stand; the target stays. */
+  const startSimHere = () => {
+    const { x, y } = mySpot();
+    if (sim) setSim(layout.id, { ...sim, x: Math.max(1, Math.min(FIELD_LENGTH - 1, x)), y: Math.max(1, Math.min(FIELD_WIDTH - 1, y)) });
   };
   const clockRef = useRef<HTMLDivElement>(null);
   // Opponents (A3): a round against computer players, switched on in the Play card.
@@ -818,9 +838,10 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     host.appendChild(renderer.domElement);
     renderer.domElement.style.touchAction = 'none';
 
-    const camera = new THREE.PerspectiveCamera(BASE_FOV, 1, 0.1, 5000);
+    const camera = new THREE.PerspectiveCamera(BASE_FOV, 1, nearFor(0), 5000);
     camera.rotation.order = 'YXZ';
     const world = buildFieldScene(layout, library, renderer, settings.sun);
+    const dropBanners = addBanners(world.scene, () => { dirtyRef.current = true; });
     let solids = makeSolids(layout.bunkers, library);
     resyncSolids.current = (bunkers) => {
       solids = makeSolids(bunkers, library);
@@ -1126,9 +1147,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     // ---- Play mode objects: built once, hidden until you play ----
     const P = play.current;
     const h = settings.personHeight;
-    // Only the Sandbox can play, so only the Sandbox builds the player.
-    const bodies: Record<PlayPose, PlayBody> | null = sandbox ? { stand: makePlayBody(h, 'stand'), crouch: makePlayBody(h, 'crouch'), prone: makePlayBody(h, 'prone') } : null;
-    for (const b of bodies ? Object.values(bodies) : []) world.scene.add(b.group);
+    // The still player, made only if you start to play before the animated one has loaded.
+    let bodies: Record<PlayPose, PlayBody> | null = null;
     // The animated player (sandbox/avatar.ts) takes over from the simple figure once its model has loaded.
     let avatar: Avatar | null = null;
     let avatarKit: AvatarKit | null = null;
@@ -1456,6 +1476,10 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       return any;
     };
     const showBodies = () => {
+      if (sandbox && P.on && !avatar && !bodies) {
+        bodies = { stand: makePlayBody(h, 'stand'), crouch: makePlayBody(h, 'crouch'), prone: makePlayBody(h, 'prone') };
+        for (const b of Object.values(bodies)) world.scene.add(b.group);
+      }
       if (bodies) for (const [k, b] of Object.entries(bodies)) b.group.visible = !avatar && P.on && P.view === 'behind' && P.pose === k;
       if (avatar) avatar.group.visible = P.on && P.view === 'behind';
       if (viewMarker) viewMarker.group.visible = P.on && P.view === 'eyes';
@@ -1518,7 +1542,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       attachAvatar: (kit) => {
         avatarKit = kit;
         if (avatar || !sandbox) return;
-        avatar = kit.make(h, 0x2f7de1);
+        avatar = kit.make(h, TEAM_BLUE);
         world.scene.add(avatar.group);
         showBodies();
         dirtyRef.current = true;
@@ -1734,7 +1758,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       points[i * 2 + 1] = Math.round((p.z + FIELD_WIDTH / 2) * 10) / 10;
       const n = points.length / 2;
       const heights = m.layer === 'breakout' ? undefined : (m.heights && m.heights.length === n ? m.heights.slice() : Array(n).fill(GUN_HEIGHT));
-      if (heights) heights[i] = i === 0 ? GUN_HEIGHT : Math.max(0.3, Math.round(p.y * 10) / 10);
+      if (heights && !m.hand?.includes(i)) heights[i] = i === 0 ? GUN_HEIGHT : Math.max(0.3, Math.round(p.y * 10) / 10);
       const next: Mark = { ...m, points, ...(heights ? { heights } : {}) };
       pointGrab.last = next;
       updateRef.current?.(next, final);
@@ -2414,6 +2438,11 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         camera.position.set(s.pos.x, s.eye, s.pos.z);
         camera.rotation.set(s.pitch, s.yaw, play.current.on ? s.roll : 0);
       }
+      const near = nearFor(camera.position.y);
+      if (camera.near !== near) {
+        camera.near = near;
+        camera.updateProjectionMatrix();
+      }
       // Opps' "can they see you?" markers: worked out again only when you've moved a quarter foot or changed height.
       if (oppRef.current.length) {
         const PPs = play.current;
@@ -2449,6 +2478,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         renderer.render(world.scene, camera);
         drawMini();
         bubbleSync.current();
+        simSync.current();
       }
       raf = requestAnimationFrame(tick);
     };
@@ -2611,6 +2641,11 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       const rc = renderer.domElement.getBoundingClientRect();
       return [rc.left + ((pv.x + 1) / 2) * rc.width, rc.top + ((1 - pv.y) / 2) * rc.height];
     };
+    groundRef.current = (clientX, clientY) => {
+      const rc = renderer.domElement.getBoundingClientRect();
+      ray.setFromCamera(new THREE.Vector2(((clientX - rc.left) / rc.width) * 2 - 1, 1 - ((clientY - rc.top) / rc.height) * 2), camera);
+      return ray.ray.intersectPlane(groundPlane, hitPt) ? [hitPt.x + FIELD_LENGTH / 2, hitPt.z + FIELD_WIDTH / 2] : null;
+    };
     pickRef.current = () => {
       ray.setFromCamera(new THREE.Vector2(0, 0), camera);
       const hits = ray.intersectObjects(world.pickables, false);
@@ -2698,8 +2733,9 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       sight.dispose();
       sightRef.current = null;
       cancelAnimationFrame(simFrame);
-      sim3d.clear();
+      sim3d.dispose();
       sim3dRef.current = null;
+      dropBanners();
       world.dispose();
       renderer.dispose();
       // Hand the graphics memory back right away (Safari only allows a few 3D views at once).
@@ -3012,15 +3048,16 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
                 on: wxOpen || shadows || !!layout.site?.on,
                 onClick: () => {
                   setWxOpen(!wxOpen);
+                  setSimOpen(false);
                   setOppsOpen(false);
                   setPlayerOpen(false);
                 },
               },
               // On Fields, Walk has Opps only while the field has some (Goldy, Dec 22: Walk stays simple). They're saved
               // with the field, so without the tile saved sight cones couldn't be turned off (Dodgy's review).
-              ...(sandbox && review && !playing && !oppsOpen && opps.length === 0 ? [] : [{ key: 'opps', label: 'Opps', icon: WALK_ICON.opp, on: oppsOpen || opps.some((w) => w.on), onClick: () => (setOppsOpen(!oppsOpen), setWxOpen(false), setPlayerOpen(false)) }]),
+              ...(sandbox && review && !playing && !oppsOpen && opps.length === 0 ? [] : [{ key: 'opps', label: 'Opps', icon: WALK_ICON.opp, on: oppsOpen || opps.some((w) => w.on), onClick: () => (setOppsOpen(!oppsOpen), setSimOpen(false), setWxOpen(false), setPlayerOpen(false)) }]),
               ...(PLAYER_TILE && review && !playing
-                ? [{ key: 'player', label: 'Player', icon: WALK_ICON.player, on: playerOpen || person.shown, onClick: () => (setPlayerOpen(!playerOpen), setWxOpen(false), setOppsOpen(false)) }]
+                ? [{ key: 'player', label: 'Player', icon: WALK_ICON.player, on: playerOpen || person.shown, onClick: () => (setPlayerOpen(!playerOpen), setSimOpen(false), setWxOpen(false), setOppsOpen(false)) }]
                 : []),
               miniItem,
               { key: 'slide', label: 'Make slide', icon: WALK_ICON.picture, onClick: () => void takeSlide() }
@@ -3118,6 +3155,9 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         <HeightStick value={edit && birdsEye ? MAX_EYE : eye} height={person.height} onChange={changeEye} birds={edit ? { on: birdsEye, toggle: toggleBirdsEye } : undefined} />
       )}
       {playing && opp.phase === 'playing' && <div ref={oppClockRef} className="drill-clock running" />}
+      {sim && !playing && !build && !edit && (
+        <SimHandles sim={sim} proj={projRef} ground={groundRef} sync={simSync} host={hostRef} onMove={(s, final) => setSim(layout.id, s, final)} />
+      )}
       {pickedOpp && (
         <OppBubbles
           opp={pickedOpp}
@@ -3229,27 +3269,12 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
                   }),
                   ...(shows(settings, 'names') || shows(settings, 'zones') ? [nameSideItem(settings, onSettings)] : []),
                   ...laneItems(settings, onSettings, !!shown.lane),
-                  shotItem(settings, shotOpen, () => setShotOpen(!shotOpen), !!sim),
+                  shotItem(settings, shotOpen, () => (setShotOpen(!shotOpen), setSimOpen(false))),
                   // Minimap is a layer (Goldy, Dec 19).
                   miniItem,
                 ],
             extra: shotOpen && !build && !playing ? (
-              <ShotPanel settings={settings} onSettings={onSettings} short={!!sim}>
-                {SHOT_SIM && (
-                  <ShotSimPanel
-                    sim={sim}
-                    paint={paint}
-                    hits={simHits}
-                    addLabel="+ Shot from here"
-                    onAdd={addSim}
-                    onStartHere={() => {
-                      const { x, y } = mySpot();
-                      if (sim) setSim(layout.id, { ...sim, x: Math.max(1, Math.min(FIELD_LENGTH - 1, x)), y: Math.max(1, Math.min(FIELD_WIDTH - 1, y)) });
-                    }}
-                    onChange={(s) => setSim(layout.id, s)}
-                  />
-                )}
-              </ShotPanel>
+              <ShotPanel settings={settings} onSettings={onSettings} />
             ) : null,
             extraName: 'shot',
           },
@@ -3264,7 +3289,12 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
             items: [
               ...(playing ? [] : [birdItem]),
               ...viewItems.filter((i) => i.key !== 'minimap' || playing || build),
+              ...(SHOT_SIM && !build && !playing ? [simItem(simOpen, !!sim, toggleSim)] : []),
             ],
+            card: simOpen && sim && !build && !playing ? {
+              body: <ShotSimCard sim={sim} paint={paint} hits={simHits} onClose={() => setSimOpen(false)} onChange={(s) => setSim(layout.id, s)} />,
+              below: <SimButtons onStartHere={startSimHere} onRemove={() => (setSim(layout.id, null), setSimOpen(false))} />,
+            } : undefined,
             extra: viewExtra,
             extraName: viewExtraName,
           },
@@ -3309,6 +3339,11 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       {!draft && !build && pickedObj && (
         <MarkCard
           m={pickedObj}
+          bar={!sandbox}
+          layout={layout}
+          library={library}
+          gun={gunFor(shooterHeight(settings))}
+          onChange={onUpdateMark}
           onLock={(locked) => {
             onUpdateMark?.({ ...pickedObj, locked: locked || undefined }, true);
             if (locked) onPickMark?.(null);
