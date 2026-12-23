@@ -1881,6 +1881,8 @@ html.phone .fm-plan.flat .fm-plan-add { flex: 0 1 64px; flex-direction: column; 
 .fh-modes .btn svg { width: 18px; height: 18px; flex: none; }
 
 /* iPad (Goldy, Dec 20): the phone's menus, drawn bigger so they're the same size in the hand. */
+/* Play: Shoot has the bottom right corner, so 2D/3D goes up top, level with the logo (it sat on Shoot's edge). */
+body:has(.view3d.playing) .fm-plan { top: calc(var(--safe-top) + 8px); right: calc(env(safe-area-inset-right) + 8px); bottom: auto; }
 html.tablet .dm-btn, html.tablet .dm-bubble, html.tablet .fm-sheet, html.tablet .fm-plan, html.tablet .plan-bar { zoom: 1.4; }
 html.tablet .fm-sheet { max-height: calc((100dvh - var(--safe-top) - 86px * 1.4 - env(safe-area-inset-bottom)) / 1.4); }
 
