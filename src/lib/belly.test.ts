@@ -75,3 +75,24 @@ test('the giant wedge is taller in its straight part only: the slant keeps its s
   // As they were at 7.7 ft tall.
   for (const [x, ft] of [[-0.4, 2.73], [-0.3, 1.99], [-0.2, 1.39], [0, 0.43]]) near(below(x), ft);
 });
+
+test("the big Dorito's back snap dots sit on its 3D corners (Goldy, Dec 22: they were 3 in inside)", () => {
+  const nums = (file: string, name: string) => {
+    const src = readFileSync(new URL(file, import.meta.url), 'utf8');
+    const line = src.slice(src.indexOf(`const ${name}`)).match(/^ {2}dorito: (.*),$/m)![1];
+    return line.match(/-?[\d.]+(?: \/ 12)?/g)!.map((v) => parseFloat(v) / (v.includes('/') ? 12 : 1));
+  };
+  // Drawn corner, nudged to the 3D model, then in to the dot: x then y, for one back corner.
+  const fit = nums('./library.ts', 'TRIANGLE_FIT').slice(2, 4);
+  const inset = nums('./edit.ts', 'CORNER_INSET').slice(2, 4);
+  const side = 7.6;
+  const dot = [-side / Math.sqrt(3) / 2 + fit[0] + inset[0], side / 2 + fit[1] + inset[1]];
+  const { q, position: P } = JSON.parse(readFileSync(new URL('./shapes/dorito-full.json', import.meta.url), 'utf8'));
+  let corner = [0, 0];
+  for (let i = 0; i < P.length; i += 3) {
+    const at = [(P[i] / q) * side, (P[i + 2] / q) * ft('dorito', 'width')];
+    if (at[1] > corner[1]) corner = at;
+  }
+  const inside = corner[1] - dot[1];
+  assert.ok(inside >= 0 && inside < 1 / 12, `the dot is ${(inside * 12).toFixed(1)} in inside the corner`);
+});
