@@ -1,11 +1,12 @@
 import { useSyncExternalStore } from 'react';
 import { del, get, set } from 'idb-keyval';
+import { defaultLayoutId, setDefaultLayout } from './defaultLayout.ts';
 
 /**
- * Home's background (Goldy's outdoor keepers, Dec 18, picture B6), picked in the Dodgy menu: the active
- * tournament's field (the default), a layout, a slide show of your slides, or your own picture.
+ * Home's background (Goldy's outdoor keepers, Dec 18, picture B6), picked in the Dodgy menu: the layout
+ * (the default one, or the active tournament's), a slide show of your slides, or your own picture.
  */
-export type HomeBg = { kind: 'event' } | { kind: 'layout'; id: string } | { kind: 'slides'; name: string } | { kind: 'picture' };
+export type HomeBg = { kind: 'event' } | { kind: 'slides'; name: string } | { kind: 'picture' };
 
 const KEY = 'dodgy:home-bg';
 const PICTURE = 'home-bg-picture';
@@ -16,13 +17,30 @@ let cache: { raw: string | null; bg: HomeBg } | undefined;
 export function parseHomeBg(raw: string | null): HomeBg {
   try {
     const b = JSON.parse(raw ?? '') as HomeBg;
-    if (b?.kind === 'layout' && typeof b.id === 'string') return b;
     if (b?.kind === 'slides') return { kind: 'slides', name: typeof b.name === 'string' ? b.name : 'My slides' };
     if (b?.kind === 'picture') return b;
   } catch {
     /* nothing saved */
   }
   return { kind: 'event' };
+}
+
+/** A layout picked as the background before Dec 22: it became the default layout (src/lib/defaultLayout.ts). */
+export function bgLayout(raw: string | null): string | null {
+  try {
+    const b = JSON.parse(raw ?? '') as { kind?: string; id?: unknown };
+    return b?.kind === 'layout' && typeof b.id === 'string' ? b.id : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Once, at startup: carries that pick over. */
+export function moveBgLayout() {
+  const id = bgLayout(localStorage.getItem(KEY));
+  if (!id) return;
+  if (!defaultLayoutId()) setDefaultLayout(id);
+  setHomeBg({ kind: 'event' });
 }
 
 const read = (): HomeBg => {

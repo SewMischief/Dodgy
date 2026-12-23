@@ -5,7 +5,7 @@ import { DEFAULT_SETTINGS } from './lib/types';
 import { DEFAULT_LIBRARY, setPalette } from './lib/library';
 import { setLook, themePick } from './lib/look';
 import { ThemeContext, useFontPick } from './components/PageTools';
-import { loadLibrary, loadSettings, requestPersistence, saveLibrary, saveSettings } from './lib/store';
+import { listLayouts, loadLibrary, loadSettings, requestPersistence, saveLibrary, saveSettings } from './lib/store';
 import { runStartup } from './lib/startup';
 import { STARTUP_STEPS } from './lib/startupSteps';
 import { holdUpdates } from './lib/update';
@@ -13,7 +13,8 @@ import Home, { type Section } from './components/Home';
 import StartScreen from './components/StartScreen';
 import { GoHomeContext } from './components/HomeButton';
 import DodgyMenu, { DodgyNavContext, type GoKey } from './components/DodgyMenu';
-import { homeEvent } from './events/homeEvent';
+import { homeField } from './events/homeEvent';
+import { defaultIn } from './lib/defaultLayout';
 import ModeTabs from './shell/ModeTabs';
 import { modeTabs, placeOf, tabOf, type Mode, type Place, type Screen } from './shell/modes';
 import { loadPlace, openAt, reopened, savePlace } from './shell/place';
@@ -189,12 +190,12 @@ export default function App() {
     </ThemeContext.Provider>
   );
 
-  /** The Dodgy menu's Go to and More. Plan opens the event's main layout, like Home's Plan button. */
+  /** The Dodgy menu's Go to and More. Plan opens the default layout, or the event's main one, like Home's Plan button. */
   function goMenu(k: GoKey) {
     if (k === 'events') setScreen({ name: 'home' });
     else if (k === 'plan')
-      void homeEvent()
-        .then(({ ev }) => setScreen(ev?.layoutIds[0] ? { name: 'editor', id: ev.layoutIds[0], walk: true } : { name: 'home' }))
+      void homeField()
+        .then(({ field }) => setScreen(field ? { name: 'editor', id: field, walk: true } : { name: 'home' }))
         .catch(() => setScreen({ name: 'home' }));
     else goRail(k);
   }
@@ -204,9 +205,21 @@ export default function App() {
     if (k === 'start') setScreen({ name: 'start' });
     else if (k === 'rules') setScreen({ name: 'rules' });
     else if (k === 'profile') setScreen({ name: 'profile' });
-    else if (k === 'sandbox') setScreen({ name: 'sandbox', open: 'last' });
+    else if (k === 'sandbox') void goFields().catch(() => setScreen({ name: 'sandbox', open: 'last' }));
     else if (k === 'library') setScreen({ name: 'libhome' });
     else goTab(lastIn.current[k] ?? modeTabs(k, live)[0].screen);
+  }
+
+  /** Fields opens on the default layout when one is picked, else on the last field. */
+  async function goFields() {
+    const id = defaultIn(await listLayouts())?.id;
+    if (id) {
+      const { listEventFields, lastField, rememberField } = await import('./sandbox/store');
+      const inEvents = await listEventFields();
+      if (inEvents.some((f) => f.id === id)) return setScreen({ name: 'editor', id, walk: true, review: true });
+      if (lastField()?.id !== id) rememberField(id, 'walk');
+    }
+    setScreen({ name: 'sandbox', open: 'last' });
   }
 
   function goTab(s: Screen) {

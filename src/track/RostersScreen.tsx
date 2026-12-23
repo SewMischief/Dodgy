@@ -3,6 +3,7 @@ import PageTools from '../components/PageTools';
 import HomeButton from '../components/HomeButton';
 import { Confirm, Sheet, Toast } from '../components/Sheet';
 import { listLayouts, newId, type LayoutSummary } from '../lib/store';
+import { defaultIn } from '../lib/defaultLayout';
 import { loadTournaments, saveTournament } from './store';
 import { isPro } from '../events/pro';
 import { PRO, divisionOf, loadTeams } from '../library/store';
@@ -680,7 +681,7 @@ function BracketsSheet({ tour, onChange, onClose }: { tour: Tournament; onChange
 function NewTournament({ tours, layouts, onCreate, onClose }: { tours: Tournament[]; layouts: LayoutSummary[]; onCreate: (t: Tournament) => void; onClose: () => void }) {
   const [name, setName] = useState('');
   const [division, setDivision] = useState('Pro X-Ball');
-  const [layoutId, setLayoutId] = useState(layouts[0]?.id ?? '');
+  const [layoutId, setLayoutId] = useState((defaultIn(layouts) ?? layouts[0])?.id ?? '');
   const [copyFrom, setCopyFrom] = useState('');
   return (
     <Sheet title="New tournament" onClose={onClose}>
