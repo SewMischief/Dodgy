@@ -1727,9 +1727,6 @@ html.phone .bunker-card { top: auto; bottom: calc(var(--safe-bottom) + 8px); lef
 .shot-name { font-weight: 700; margin-right: auto; }
 .shot-val { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
 .shot-paints .pc-s { padding: 0 4px; gap: 4px; font-size: 13px; }
-.sim-line > span { flex: 1; font-weight: 700; }
-.wc-grow .sim-line { flex-wrap: nowrap; }
-.wc-grow .sim-line .shot-val { flex: none; }
 .shot-dot { width: 10px; height: 10px; border-radius: 999px; flex: none; box-shadow: inset 0 0 0 1px #0000004d; }
 
 /* E3: the bunker card's watched-time note, thin rows, and the points behind a row. */
@@ -2060,3 +2057,37 @@ html.tablet .fm-weather { zoom: 1.3; max-height: calc(46dvh / 1.3); }
 .own-colors .small-btn { min-height: 34px; padding: 0 7px; font-size: 11.5px; }
 .fc-bunkers .tray-checks:has(+ .own-colors) { bottom: 47px; }
 html.phone .fc-bunkers .fc-body { max-width: 184px; }
+
+/* Shot sim (Goldy's pick S-H, Dec 22): the Options tiles slide over to two across and its small card sits beside them. */
+.fm-split { display: grid; grid-template-columns: minmax(0, 114fr) minmax(0, 158fr); gap: 8px; align-items: stretch; }
+.fm-sheet .fm-split .fm-icons { grid-template-columns: 1fr 1fr; align-content: start; gap: 5px; }
+.fm-sheet .fm-split .fm-tile { min-width: 0; padding-inline: 0; font-size: 10px; letter-spacing: -.01em; }
+.fm-one.fm-sheet:has(.fm-split) { width: min(300px, calc(100vw - 16px)); }
+.sim-card { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 4px 10px 10px; border-radius: 8px; background: var(--panel); box-shadow: 0 2px 10px #2e261d2e, 0 0 0 1px var(--line); align-self: start; font-size: 13px; }
+.sim-top { display: flex; align-items: center; gap: 5px; min-height: 36px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sim-top button { flex: none; width: 36px; height: 36px; margin: 0 -8px 0 auto; padding: 0; border: 0; background: none; color: inherit; display: grid; place-items: center; cursor: pointer; }
+.fm-sheet .sim-top svg { width: 20px; height: 20px; stroke-width: 2.6; }
+.sim-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid #1c1917; }
+.sim-slide { display: grid; grid-template-columns: 1fr auto; align-items: baseline; font-weight: 600; }
+.sim-slide b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.sim-slide input[type='range'] { grid-column: 1 / -1; width: 100%; height: 30px; margin: 0; background: none; -webkit-appearance: none; appearance: none; cursor: pointer; touch-action: pan-y; }
+.sim-slide input::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; background: linear-gradient(to right, var(--accent) calc(12px + (100% - 24px) * var(--at)), color-mix(in srgb, var(--text) 18%, var(--panel)) 0); }
+.sim-slide input::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9.5px; border-radius: 50%; border: 3px solid #fff; background: var(--accent); box-shadow: 0 1px 4px #0006; }
+.sim-slide input::-moz-range-track { height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--text) 18%, var(--panel)); }
+.sim-slide input::-moz-range-progress { height: 5px; border-radius: 3px; background: var(--accent); }
+.sim-slide input::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; border: 3px solid #fff; background: var(--accent); box-shadow: 0 1px 4px #0006; }
+.sim-spread { display: flex; margin-top: 2px; border: 2px solid var(--accent); border-radius: 7px; overflow: hidden; }
+.sim-spread button { flex: 1 1 0; min-width: 0; min-height: 34px; padding: 0; border: 0; background: var(--panel); color: var(--text); font: 600 12.5px var(--font); cursor: pointer; }
+.sim-spread button[aria-pressed='true'] { background: var(--accent); color: var(--panel); }
+.sim-btns { display: flex; gap: 6px; padding-top: 8px; }
+.sim-btns button { flex: 1; min-height: 38px; padding: 0 6px; border: 0; border-radius: 8px; background: var(--panel-2); color: var(--text); font: 600 13px var(--font); cursor: pointer; }
+.sim-btns button:active { transform: scale(.97); }
+
+/* Shot sim's Start and Target handles, on the 2D field and in 3D (SimHandles). Under the joystick and the menus. */
+.sim-h { position: fixed; left: 0; top: 0; z-index: 10; width: 0; height: 0; pointer-events: none; }
+.sim-h-line { position: absolute; left: 0; top: -1.5px; height: 3px; background: #fff; transform-origin: 0 50%; box-shadow: 0 0 2px #0008; }
+.sim-h-name { position: absolute; left: 0; transform: translateX(-50%); padding: 3px 9px; border-radius: 5px; background: #14110fe6; color: #fff; font: 700 13px/1.2 var(--font); white-space: nowrap; }
+.sim-h-b { position: absolute; left: -27px; top: -27px; width: 54px; height: 54px; padding: 0; border: 3px solid #1c1917; border-radius: 50%; color: #fff; display: grid; place-items: center; box-shadow: inset 0 0 0 3px #fff, 0 2px 8px #0005; pointer-events: auto; touch-action: none; cursor: grab; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.sim-h-b.start { background-color: #2f4f3c; }
+.sim-h-b.target { background-color: #e0440e; }
+.sim-h-b svg { width: 30px; height: 30px; }

@@ -1,5 +1,5 @@
 import { crosses, type SightBlocker } from './sight.ts';
-import { aimShot, simShots, type Path, type ShotSim } from '../physics/shotSim.ts';
+import { aimShot, crossesTarget, simShots, type Path, type ShotSim, type SimHits } from '../physics/shotSim.ts';
 import { STD_PAINT } from '../physics/lanes.ts';
 
 /**
@@ -22,6 +22,18 @@ export function pathFrom(path: Path, at: ShotSim, dir: number, blockers: SightBl
     if (stop < 1) break;
   }
   return out;
+}
+
+/** Balls that hit the target, with bunkers as straight-sided as the drawing: close to 3D's count, not always the same. */
+export function hits2d(at: ShotSim, paint: number, blockers: SightBlocker[]): SimHits {
+  const a = aimShot(at, paint), { balls } = simShots(a);
+  const r = (a.dir * Math.PI) / 180;
+  const hit = balls.filter((b) => {
+    const p = pathFrom(b, at, a.dir, blockers);
+    const out = (p[p.length - 2] - at.x) * Math.cos(r) + (p[p.length - 1] - at.y) * Math.sin(r);
+    return crossesTarget(b, out, a.dist, at.th);
+  }).length;
+  return { hit, of: balls.length };
 }
 
 /** A new shot in 2D: from near the left start box, 75 ft downfield, on the closest line to the middle with no bunker in it. */

@@ -12,6 +12,7 @@ import { laneFlight, slowAt } from '../physics/lanes';
 import { markHeights } from '../lib/marks';
 import { RIM, aimShot, simShots, widthAt, type ShotSim } from '../physics/shotSim';
 import { pathFrom } from '../lib/shotSim2d';
+import SimHandles from './SimHandles';
 import { labelParts, type NameSide, type Named } from '../lib/nameLabels';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import type { BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Settings, SunSpot, Zone } from '../lib/types';
@@ -107,6 +108,27 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
   const originY = (size.h - FIELD_WIDTH * scale) / 2 + view.panY;
 
   const toField = (px: number, py: number): [number, number] => [(px - originX) / scale, (py - originY) / scale];
+
+  // The shot simulator's handles, over the field: they follow the stage while a finger moves or zooms it.
+  const simProj = useRef<(x: number, y: number, h: number) => [number, number] | null>(() => null);
+  simProj.current = (x, y) => {
+    const st = stageRef.current, r = wrapRef.current?.getBoundingClientRect();
+    return st && r ? [r.left + st.x() + (originX + x * scale) * st.scaleX(), r.top + st.y() + (originY + y * scale) * st.scaleY()] : null;
+  };
+  const simGround = useRef<(cx: number, cy: number) => [number, number] | null>(() => null);
+  simGround.current = (cx, cy) => {
+    const r = wrapRef.current?.getBoundingClientRect();
+    return r ? toField(cx - r.left, cy - r.top) : null;
+  };
+  const simSync = useRef<() => void>(() => {});
+  const simOn = !!props.sim && mode === 'edit';
+  useEffect(() => {
+    const st = stageRef.current;
+    if (!simOn || !st) return;
+    const follow = () => simSync.current();
+    st.on('xChange.sim yChange.sim scaleXChange.sim', follow);
+    return () => void st.off('.sim');
+  }, [simOn]);
 
   useImperativeHandle(ref, () => ({
     clientToField: (cx, cy) => {
@@ -431,6 +453,9 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
           </Group>
         </Layer>
       </Stage>
+      {props.sim && mode === 'edit' && (
+        <SimHandles sim={props.sim} proj={simProj} ground={simGround} sync={simSync} host={wrapRef} onMove={(s, final) => props.onSim?.(s, final)} />
+      )}
       <FitBar
         onZoom={(k) => {
           // Zoom in or out around the middle of what's on screen.
