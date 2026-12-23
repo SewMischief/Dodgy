@@ -2,6 +2,7 @@ import type { BunkerType, Layout, Orientation, PlacedBunker, Settings } from './
 import { DEFAULT_LIBRARY, footprint, footprintRadius, startRot, tiltShape, wedgeBox } from './library';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
 import { newId } from './store';
+import { backSide } from './backSide';
 import { doritoRot } from './doritoFacing';
 
 export const CENTER_X = FIELD_LENGTH / 2;
@@ -98,11 +99,11 @@ const BOXY = new Set(['box', 'wall', 'giantwedge', 'wing', 'pyramid', 'startbase
 
 /**
  * The middle of a bunker's flat back (Goldy, Dec 13: every bunker with a flat back gets one, a common
- * spot to line up). Triangles: the side across from the tip. Boxes: the side toward its own back line
- * (the bunker's -x side; symmetrical bunkers just use that one). Cakes already have theirs in their
+ * spot to line up). Triangles: the side across from the tip. Boxes: the side facing its own back line,
+ * so it depends on where along the field (x) the bunker is. Cakes already have theirs in their
  * corners, and round shapes and snake beams have none. Same frame and turn as cornerPoints.
  */
-function backPoint(t: BunkerType, o: Orientation, rot: number, flip?: boolean): [number, number] | null {
+function backPoint(t: BunkerType, o: Orientation, x: number, rot: number, flip?: boolean): [number, number] | null {
   if (CAKE_FIT[t.id] || CAKE_LIKE[t.id] || t.shape === 'triprism') return null;
   const pts = cornerPoints(t, o, 0, false);
   let local: [number, number] | null = null;
@@ -117,9 +118,11 @@ function backPoint(t: BunkerType, o: Orientation, rot: number, flip?: boolean): 
       if (d > best) { best = d; local = m; }
     }
   } else if (pts.length === 4 && BOXY.has(t.shape)) {
-    const x0 = Math.min(...pts.map((p) => p[0]));
+    const xs = pts.map((p) => p[0]);
     const ys = pts.map((p) => p[1]);
-    local = [x0, (Math.min(...ys) + Math.max(...ys)) / 2];
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const [bx, by] = backSide(x, rot, flip, (x1 - x0) / 2, (y1 - y0) / 2);
+    local = [(x0 + x1) / 2 + bx, (y0 + y1) / 2 + by];
   }
   if (!local) return null;
   const a = (rot * Math.PI) / 180;
@@ -213,7 +216,7 @@ export function magnetSnap(x: number, y: number, t: BunkerType | undefined, o: O
   const pts = t ? alignPoints(t, o, rot, flip) : [[0, 0] as [number, number]];
   const corners = t ? cornerPoints(t, o, rot, flip) : [];
   // The field also lines up the middle of a flat back.
-  const back = t && !edges ? backPoint(t, o, rot, flip) : null;
+  const back = t && !edges ? backPoint(t, o, x, rot, flip) : null;
   if (back) corners.push(back);
   let best: [number, number] | null = null;
   let bestD = tol;
@@ -490,7 +493,7 @@ export function touchNeighbor(b: Pick<PlacedBunker, 'id' | 'typeId' | 'orientati
  */
 export function cornerMarks(t: BunkerType, b: Pick<PlacedBunker, 'x' | 'y' | 'rot' | 'orientation' | 'flip'>, step: number): Array<{ x: number; y: number; on: boolean }> {
   const pts = cornerPoints(t, b.orientation, b.rot, b.flip);
-  const back = backPoint(t, b.orientation, b.rot, b.flip);
+  const back = backPoint(t, b.orientation, b.x, b.rot, b.flip);
   if (back) pts.push(back);
   return pts.map(([cx, cy]) => {
     const x = b.x + cx;
