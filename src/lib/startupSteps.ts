@@ -50,6 +50,16 @@ export const STARTUP_STEPS: StartupStep[] = [
     once: 'pin-3ft',
     run: ({ library }) => ({ library: library.map((t) => (t.id === 'pin' && t.edited ? { ...DEFAULT_LIBRARY.find((d) => d.id === 'pin')!, name: t.name } : t)) }),
   },
+  // Goldy's measured sizes (Dec 22) win over sizes typed on this device before then.
+  {
+    label: 'Setting the measured bunker sizes',
+    once: 'sizes-dec22',
+    after: ['pin-3ft'],
+    run: ({ library }) => {
+      const measured = ['brick', 'miniwall', 'pin', 'giantwedge', 'giantbrick', 'temple', 'maya', 'snake', 'clover'];
+      return { library: library.map((t) => (t.edited && measured.includes(t.id) ? { ...DEFAULT_LIBRARY.find((d) => d.id === t.id)!, name: t.name } : t)) };
+    },
+  },
   // Retired themes, quick to check every launch: a saved old theme (Standard, Linen, Blaze, and older names, retired
   // Dec 11 and Dec 20) switches to its new one (src/lib/renames.ts) with that theme's bunker colors.
   {

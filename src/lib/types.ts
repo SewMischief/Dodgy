@@ -32,6 +32,8 @@ export interface BunkerType {
   /** Size across, in feet. */
   width: number;
   height: number;
+  /** How much of the length and width (ft) is only the swell at its fattest spot (src/lib/belly.ts). */
+  belly?: { length?: number; width?: number };
   /** Top size for pyramids (temple, Maya temple), in feet. */
   topSize?: number;
   orientations: Orientation[];
