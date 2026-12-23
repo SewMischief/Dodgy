@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Backdrop, BunkerType, EventInfo, Layout, MarkLayer, PlacedBunker, Settings, Zone } from '../lib/types';
+import type { Backdrop, BunkerType, EventInfo, Layout, Mark, MarkLayer, PlacedBunker, Settings, Zone } from '../lib/types';
 import { FIELD_LENGTH } from '../lib/types';
 import { deletePhoto, loadLayout, loadPhoto, newId, readPhotoFile, requestPersistence, saveLayout, savePhoto } from '../lib/store';
 import { makeSaver } from '../lib/saveSoon';
@@ -66,7 +66,7 @@ import { DM_ICON, dodgySections, useDodgyItems, type PageItem } from './DodgyMen
 import { fieldLocked, lockMessage } from '../lib/fieldLock';
 import type { SandboxMode } from '../sandbox/store';
 import { RedoIcon, UndoIcon } from './UndoIcon';
-import MarkCard from './MarkCard';
+import MarkCard, { MarkHeights } from './MarkCard';
 
 type Snapshot = Pick<Layout, 'bunkers' | 'zones' | 'marks'>;
 const snap = (l: Layout): Snapshot => ({ bunkers: l.bunkers, zones: l.zones, marks: l.marks });
@@ -421,10 +421,17 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       marks: marksOf(l).map((m) => {
         if (m.id !== id) return m;
         const moved = { ...m, points };
-        const heights = heights2D(moved, l, library);
+        const heights = heights2D(moved, l, library, m);
         return heights ? { ...moved, heights } : moved;
       }),
     });
+    if (final) finishLive(fn);
+    else live(fn);
+  };
+
+  /** A whole mark changed in place (its height sliders, or a point dragged in 3D); one Undo step when final. */
+  const changeMark = (m: Mark, final: boolean) => {
+    const fn = (l: Layout) => ({ ...l, marks: marksOf(l).map((x) => (x.id === m.id ? m : x)) });
     if (final) finishLive(fn);
     else live(fn);
   };
@@ -953,7 +960,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               <ModeChip mode={fieldMode} onMode={goFieldMode} onPlay={SOLO ? undefined : askPlay} />
               {/* Undo is always there on a field, gray when there's nothing to take back (Goldy, Dec 20). */}
               {!review && <UndoCircles undo={undoState} />}
-              {!review && selMark && mode === 'edit' && <MarkCard m={selMark} onLock={(on) => lockMark(selMark.id, on)} onNew={() => startDraw(selMark.layer)} onDelete={() => deleteMark(selMark.id)} />}
+              {!review && selMark && mode === 'edit' && <MarkCard m={selMark} flat layout={layout} library={library} gun={gunFor(shooterHeight(settings))} onChange={changeMark} onLock={(on) => lockMark(selMark.id, on)} onNew={() => startDraw(selMark.layer)} onDelete={() => deleteMark(selMark.id)} />}
             </>
           )}
         </>
@@ -1128,6 +1135,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                   Delete
                 </button>
               </div>
+              {!review && !selMark.locked && <MarkHeights m={selMark} layout={layout} library={library} gun={gunFor(shooterHeight(settings))} onChange={changeMark} />}
               <p className="muted small">Hide the {layerInfo(selMark.layer).name.toLowerCase()} layer to keep it from being changed.</p>
             </div>
           )}
@@ -1487,11 +1495,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onNote={() => setMenu('notes')}
             noteCount={openNotes}
             onAddMark={review || !inWalk ? undefined : (m) => commit((l) => ({ ...l, marks: [...(l.marks ?? []), m] }))}
-            onUpdateMark={review || !inWalk ? undefined : (m, final) => {
-              const fn = (l: Layout) => ({ ...l, marks: marksOf(l).map((x) => (x.id === m.id ? m : x)) });
-              if (final) finishLive(fn);
-              else live(fn);
-            }}
+            onUpdateMark={review || !inWalk ? undefined : changeMark}
           >
             {fieldMake && !adjustingPhoto && trayCard}
             {fieldMake && adjustingPhoto && layout.backdrop && <PhotoLineUp bd={layout.backdrop} onChange={changeBackdrop} />}

@@ -1755,7 +1755,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       points[i * 2 + 1] = Math.round((p.z + FIELD_WIDTH / 2) * 10) / 10;
       const n = points.length / 2;
       const heights = m.layer === 'breakout' ? undefined : (m.heights && m.heights.length === n ? m.heights.slice() : Array(n).fill(GUN_HEIGHT));
-      if (heights) heights[i] = i === 0 ? GUN_HEIGHT : Math.max(0.3, Math.round(p.y * 10) / 10);
+      if (heights && !m.hand?.includes(i)) heights[i] = i === 0 ? GUN_HEIGHT : Math.max(0.3, Math.round(p.y * 10) / 10);
       const next: Mark = { ...m, points, ...(heights ? { heights } : {}) };
       pointGrab.last = next;
       updateRef.current?.(next, final);
@@ -3330,6 +3330,11 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       {!draft && !build && pickedObj && (
         <MarkCard
           m={pickedObj}
+          bar={!sandbox}
+          layout={layout}
+          library={library}
+          gun={gunFor(shooterHeight(settings))}
+          onChange={onUpdateMark}
           onLock={(locked) => {
             onUpdateMark?.({ ...pickedObj, locked: locked || undefined }, true);
             if (locked) onPickMark?.(null);

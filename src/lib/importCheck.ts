@@ -3,6 +3,7 @@
 // leave a screen that crashes every time it opens. Values are kept as they are otherwise.
 import type { EventInfo, LayoutNote, Mark, MarkLayer, NoteAuthor, Orientation, PlacedBunker, Zone } from './types';
 import { DEFAULT_LIBRARY, migrateBunkers } from './library';
+import { cleanHand } from './marks';
 import { cleanSite } from '../weather/site';
 import { cleanNameAt } from './nameLabels';
 
@@ -78,6 +79,8 @@ export function cleanMarks(v: unknown): Mark[] {
     const mark: Mark = { id: m.id.slice(0, 100), layer: m.layer as MarkLayer, points };
     const heights = nums(m.heights);
     if (heights && heights.length === points.length / 2) mark.heights = heights;
+    const hand = mark.heights && cleanHand(nums(m.hand), points.length / 2);
+    if (hand) mark.hand = hand;
     if (typeof m.name === 'string') mark.name = m.name.slice(0, 200);
     if (m.locked === true) mark.locked = true;
     if (typeof m.by === 'string' && m.by.trim()) mark.by = m.by.trim().slice(0, 60);

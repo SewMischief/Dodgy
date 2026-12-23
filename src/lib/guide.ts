@@ -83,6 +83,7 @@ const UNDO: GuideSpot = { find: ['[aria-label="Undo"]'], name: 'Undo', text: 'Ta
 
 // 3D pieces.
 const SHOT: GuideSpot = { find: 'btn:Shot Dynamics', name: 'Shot Dynamics', text: 'In the logo menu. Shooter height and paint, for lanes, opps, and Shot sim.' };
+const HEIGHTS: GuideSpot = { find: '.mark-heights', name: 'Heights', text: 'Slide each end of a lane or bounce, and the spot it bounces off, up or down. A bounce goes only as high as its bunker. Lanes start at Shot Dynamics’ height until you slide Barrel.' };
 const SIM: GuideSpot = { find: 'btn:Shot sim', name: 'Shot sim', text: 'In the logo menu’s Options. Puts a shot on the field, from our blue player to their red one: drag Start and Target, then set the barrel height, target height, speed, and spread. The count is how many of 60 balls hit a standing player at the target. Red lines hold 95 of 100 balls. ✕ closes the card and keeps the shot.' };
 const V3: GuideSpot[] = [
   { find: '.view3d-canvas canvas', name: 'The 3D view', text: 'Drag to look around. Pinch to zoom in.' },
@@ -119,6 +120,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       ...COMMON,
       { find: '.dm-btn', name: 'Logo menu', text: 'Tap the logo for Build (place bunkers), Walk (look around), and Plan (draw lanes, bounces, and breakouts). Switch has your other fields, New field, and Rename. Below are Show Layers, Options, Save or send, and settings. In Build, Delete this field is in Field settings. Hold and drag the logo to move it.' },
       { find: '.fm-plan:has(.fm-plan-tools)', name: 'Plan tools', text: 'Draw a lane, a bounce, or a breakout right here, then tap Done. The logo menu shows or hides each layer.' },
+      HEIGHTS,
       { find: '.fc-bunkers', name: 'Bunkers', text: 'Tap a bunker to add it in the middle of the view, or drag it onto the field. Grid, 45°, and Mirror are the checks at the bottom. Pick a bunker and Color shows there too, for that bunker alone.' },
       { find: '.bb-turn', name: 'Turn', text: 'Drag the blue bubble around the bunker to turn it. With 45° checked it clicks onto each 45° mark; unchecked, it turns freely.' },
       { find: '.bb-stake', name: 'Stake it down', text: 'The hammer locks the bunker in place. Picked again, a staked bunker shows only the yellow hammer, to pull up the stakes.' },
@@ -261,6 +263,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       THEME_BTN,
       { find: 'btn:+ Bounce', name: '+ Bounce', text: 'Tap, then drag from the shooter through the bounce spot.' },
       { find: 'btn:+ Lane', name: '+ Lane', text: 'Tap, then drag from the shooter to the target.' },
+      HEIGHTS,
       { find: 'btn:+ Breakout', name: '+ Breakout', text: 'Tap, then drag the path a runner takes off the break.' },
       { find: 'btn:+ Zone', name: '+ Zone', text: 'Tap, then draw around an area, like the snake corner. Name it.' },
       { find: 'btn:+ Names', name: '+ Names', text: 'Tap, then tap a bunker to give it a call name.' },
