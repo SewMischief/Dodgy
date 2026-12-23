@@ -953,7 +953,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             underlay={fieldMake ? underlayMenu : undefined}
             onRemove={fieldMake ? { label: removeWords(layout.name, sandbox.example).menu, ask: () => setPrompt({ kind: 'remove' }) } : undefined}
             mode={fieldMode}
-            onFlatAdd={fieldMode === 'plan' && view3d ? { zone: () => { setView3d(null); startZone(); }, label: () => { setView3d(null); startNaming(); } } : undefined}
           />
           {!(view3d || fieldMake) && (
             <>
@@ -1496,6 +1495,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             noteCount={openNotes}
             onAddMark={review || !inWalk ? undefined : (m) => commit((l) => ({ ...l, marks: [...(l.marks ?? []), m] }))}
             onUpdateMark={review || !inWalk ? undefined : changeMark}
+            onFlatAdd={review || !inWalk ? undefined : { zone: () => { setView3d(null); startZone(); }, label: () => { setView3d(null); startNaming(); } }}
           >
             {fieldMake && !adjustingPhoto && trayCard}
             {fieldMake && adjustingPhoto && layout.backdrop && <PhotoLineUp bd={layout.backdrop} onChange={changeBackdrop} />}

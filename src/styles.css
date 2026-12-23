@@ -2029,10 +2029,11 @@ html.tablet .mark-card { zoom: 1.3; }
 }
 body:has(.sheet-backdrop) .mark-card, body:has(.fm-sheet) .mark-card { visibility: hidden; }
 
-/* Fields' one menu, the same in Build, Walk, and Plan (Goldy's phone review, Dec 22): thin lines between the parts,
-   a check on what's on, and nothing said twice. Scoped to .fm-one: Dodgy's own menu shares .fm-sheet. */
+/* One menu look in Dodgy, Fields, and Field Day (Goldy's phone review, Dec 22): thin lines between the parts,
+   a check on what's on, and nothing said twice. */
 :where(button) { font-family: var(--font); }
 .fm-one.fm-sheet { width: min(272px, calc(100vw - 16px)); padding: 4px 12px 6px; }
+html.tablet .fm-one.fm-sheet { padding-top: 18px; } /* The bigger logo hangs over the menu's top edge. */
 .fm-one .fm-field { min-height: 48px; gap: 8px; padding: 0 2px; }
 .fm-one .fm-link { padding-left: 4px; }
 .fm-one .fm-fold { margin: 0; padding: 0 4px; min-height: 44px; background: none; border-radius: 0; border-top: 1px solid var(--line); }
@@ -2044,6 +2045,7 @@ body:has(.sheet-backdrop) .mark-card, body:has(.fm-sheet) .mark-card { visibilit
 .fm-one .fm-li, .fm-one .fm-row .fm-tile { position: relative; width: 100%; min-height: 42px; padding: 0 10px; gap: 10px; border-radius: 4px; font-size: 14.5px; background: none; box-shadow: none; color: var(--text); text-align: left; }
 .fm-one .fm-li.on, .fm-one .fm-row .fm-tile.on { background: var(--lday-on, color-mix(in srgb, var(--accent) 16%, var(--panel))); }
 .fm-one .fm-li.on::after, .fm-one .fm-row .fm-tile.on::after { content: ''; position: absolute; right: 14px; top: 50%; width: 6px; height: 12px; margin-top: -9px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.fm-one .dm-radio::after { display: none; } /* Its filled dot already says so. */
 .fm-one .fm-add { width: 42px; border-radius: 4px; }
 .fm-one .fm-top { margin-bottom: 8px; }
 .fm-one .fm-top:not(.on) { background: var(--panel-2); }
@@ -2065,9 +2067,10 @@ body:has(.sheet-backdrop) .mark-card, body:has(.fm-sheet) .mark-card { visibilit
 .fm-one .shot-paints .pc-s { font-size: 11.5px; gap: 3px; padding: 0 2px; min-width: 0; }
 .fm-one .shot-paints .shot-dot { width: 7px; height: 7px; }
 
-/* Weather in Fields: a small card at the bottom, so the field shows while the sun moves (Goldy, Dec 22). */
+/* Weather: a small card at the bottom, so the field shows while the sun moves (Goldy, Dec 22). */
 .fm-weather { position: fixed; z-index: 119; left: calc(env(safe-area-inset-left) + 8px); right: calc(env(safe-area-inset-right) + 8px); bottom: calc(env(safe-area-inset-bottom) + 8px); max-width: 460px; max-height: max(46dvh, 244px); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; margin: 0 auto; padding: 8px 12px 10px; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 4px 8px; background: var(--panel); color: var(--text); border-radius: 6px; box-shadow: 0 10px 30px #2e261d38, 0 0 0 1px var(--line); font-family: var(--font); }
 @media (orientation: landscape) and (max-height: 500px) { .fm-weather { max-width: 380px; margin-left: 0; } } /* Sideways, the field sits on the right. */
+body:has(.fm-weather) .plan-bar { visibility: hidden; } /* Plan's 2D tools step aside while the card is open, as on Fields. */
 html.tablet .fm-weather { zoom: 1.3; max-height: calc(46dvh / 1.3); }
 .fm-weather-h { font-size: 16px; padding-left: 2px; }
 .fm-weather-done { order: 2; min-height: 36px; padding: 0 14px; border: 0; border-radius: 4px; background: var(--accent); color: var(--panel); font-weight: 700; font-size: 14px; cursor: pointer; }
