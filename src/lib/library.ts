@@ -46,7 +46,7 @@ const EQ = Math.sqrt(3) / 2; // depth of an equilateral triangle per foot of sid
 export const DEFAULT_LIBRARY: BunkerType[] = [
   // Sizes lean large: Goldy said most bunkers looked too small, so when in doubt use the bigger number.
   { id: 'can', name: 'Can', standard: 'Cylinder', code: 'C', shape: 'cylinder', orientations: ['upright'], color: '#d8432f', ...fromModel('can-full') },
-  { id: 'pin', name: 'Pin', standard: 'Tree', code: 'P', shape: 'cylinder', plain: true, length: 35 / 12, width: 35 / 12, height: 65 / 12, orientations: ['upright'], color: '#e48a2a', guesses: [], note: 'Goldy (Dec 22): 35 in across, 5 ft 5 in tall' },
+  { id: 'pin', name: 'Pin', standard: 'Tree', code: 'P', shape: 'cylinder', plain: true, orientations: ['upright'], color: '#e48a2a', ...fromModel('pin-full'), length: 35 / 12, width: 35 / 12, height: 65 / 12, note: 'Goldy (Dec 22): 35 in across, 5 ft 5 in tall' },
   // The mini wedge is the giant wedge made smaller, so it shares the giant wedge's shape and lies down the same way.
   { id: 'wedge', name: 'Mini wedge', standard: 'Wing', code: 'Wing', shape: 'giantwedge', orientations: ['lying', 'upright'], color: '#2f6fd8', ...fromModel('mini-wedge-full') },
   { id: 'brick', name: 'Mini brick', standard: 'Brick', code: 'Brick', shape: 'box', orientations: ['lying', 'upright'], color: '#1f2a44', ...fromModel('mini-brick-full'), length: 4, width: 3, height: 74 / 12, note: 'Shape from your 3D file, your sizes (Dec 22): 6 ft 2 in x 4 ft x 3 ft' },
