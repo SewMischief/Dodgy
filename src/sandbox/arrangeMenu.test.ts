@@ -82,3 +82,14 @@ test('Stake, Delete, and Upright sit a whole bubble outside the ring the turn bu
     assert.match(rule, /var\(--r\) \+/);
   }
 });
+
+// Goldy's pick S-H (Dec 22): Shot sim is its own Options tile, and its card sits beside the tiles.
+test('Shot sim stays last in Options, with its card; Dodgy and Field Day share one switch', () => {
+  const raw = view3d();
+  raw[2].items.push(it('sim'));
+  raw[2].card = { body: 'card' };
+  const { sections } = arrangeMenu(raw, 'walk');
+  assert.deepEqual(keys(sections[2]), ['weather', 'shot', 'opps', 'minimap', 'slide', 'sim']);
+  assert.equal(sections[2].card?.body, 'card');
+  for (const f of ['../components/Editor.tsx', '../components/View3D.tsx']) assert.match(read(f), /\.\.\.\(SHOT_SIM[^\n]*\[simItem\(simOpen, !!sim, toggleSim\)\]/);
+});

@@ -11,7 +11,7 @@ import type { DodgyEvent } from '../events/types';
 import type { WalkSection } from './WalkColumn';
 import type { Place } from '../shell/modes';
 import { makeFieldMenuStore } from '../sandbox/fieldMenuStore';
-import { FIRST_FOLD, MenuSections } from '../sandbox/FieldMenu';
+import { MenuSections, openingFold } from '../sandbox/FieldMenu';
 import { MenuPage } from './Sheet';
 
 /**
@@ -336,7 +336,7 @@ function DodgySheet({ items, sections, onHome, onClose }: { items: PageItem[]; s
   const nav = useContext(DodgyNavContext)!;
   const [ev, setEv] = useState<{ ev: DodgyEvent | null; live: boolean } | null>(null);
   const [label, setLabel] = useHomeLabel();
-  const [fold, setFold] = useState<Fold>(FIRST_FOLD);
+  const [fold, setFold] = useState<Fold>(() => openingFold(sections));
   useEffect(() => {
     void homeEvent().then(setEv).catch(() => setEv({ ev: null, live: false }));
   }, []);

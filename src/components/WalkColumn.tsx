@@ -31,6 +31,8 @@ export interface WalkSection {
   extra?: ReactNode;
   /** What the open extra is called, for its "only this" switch (Goldy: fold the rest of the menu away while using it). */
   extraName?: string;
+  /** A small card beside this section's tiles, which slide over to two across (Shot sim, Goldy's S-H), with its buttons under both. */
+  card?: { body: ReactNode; below?: ReactNode };
 }
 
 const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -70,6 +72,7 @@ export const WALK_ICON = {
   cone: svg(<><path d="M3 12l18-7M3 12l18 7" stroke="#ff3b30" /><path d="M3 12h18" /></>),
   heat: svg(<><circle cx="7" cy="12" r="2" fill="currentColor" /><path d="M11 7a7 7 0 0 1 0 10M15 4.5a11 11 0 0 1 0 15M19 2.5a14 14 0 0 1 0 19" /></>),
   shot: svg(<><circle cx="16" cy="12" r="4.5" /><path d="M3 9h6M2 12h7M3 15h6" /></>),
+  sim: svg(<><path d="M21 4L3 12l18 8" /><circle cx="12.5" cy="12" r="1.7" fill="currentColor" /><circle cx="18" cy="12" r="1.7" fill="currentColor" /></>),
   bounceAt: svg(<><path d="M3 18h18" /><path d="M5 6l5 12 4-7 3 4" strokeDasharray="2 2.5" /></>),
   options: svg(<><path d="M4 6h16M4 12h16M4 18h16" /><circle cx="9" cy="6" r="2" fill="currentColor" /><circle cx="15" cy="12" r="2" fill="currentColor" /><circle cx="8" cy="18" r="2" fill="currentColor" /></>),
 };
@@ -239,8 +242,13 @@ export function nameFlipItem(settings: Settings, onSettings: (p: Partial<Setting
   return { key: 'name-flip', label: 'Flip names', icon: WALK_ICON.names, on: !!settings.nameFlip, onClick: () => onSettings({ nameFlip: !settings.nameFlip }) };
 }
 
-/** The Shot tile: opens the shooter height, paint, and shot simulator (ShotPanel). Lit while open, set off the standard, or simulating. */
-export function shotItem(settings: Settings, open: boolean, toggle: () => void, simulating = false): WalkItem {
+/** The Shot tile: opens the shooter height and paint (ShotPanel). Lit while open or set off the standard. */
+export function shotItem(settings: Settings, open: boolean, toggle: () => void): WalkItem {
   const set = settings.shot?.height !== undefined || (settings.shot?.paint ?? STD_PAINT) !== STD_PAINT;
-  return { key: 'shot', label: 'Shot Dynamics', icon: WALK_ICON.shot, color: '#39c46a', on: open || set || simulating, onClick: toggle };
+  return { key: 'shot', label: 'Shot Dynamics', icon: WALK_ICON.shot, color: '#39c46a', on: open || set, onClick: toggle };
+}
+
+/** The Shot sim tile (Goldy's S-H, Dec 22): opens the simulator's card. Lit while it's open or a shot is on the field. */
+export function simItem(open: boolean, onField: boolean, toggle: () => void): WalkItem {
+  return { key: 'sim', label: 'Shot sim', icon: WALK_ICON.sim, on: open || onField, onClick: toggle };
 }

@@ -109,7 +109,7 @@ function WeatherCard({ onDone, children }: { onDone: () => void; children: React
 function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, settings, underlay, onRemove, mode, menu, onClose }: FieldMenuProps & { menu: ReturnType<typeof arrangeMenu>; onClose: () => void }) {
   const { top, sections, weather } = menu;
   const [switching, setSwitching] = useState(false);
-  const [fold, setFold] = useState<Fold>(FIRST_FOLD);
+  const [fold, setFold] = useState<Fold>(() => openingFold(sections));
   const inDodgy = !!useContext(DodgyNavContext);
   const then = (fn: () => void) => () => {
     onClose();
@@ -188,6 +188,11 @@ function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, 
 
 /** The menu opens with its first group (usually Show Layers) unfolded; the rest stay folded until opened. */
 export const FIRST_FOLD = 'first';
+/** ...or, while Shot sim's card is open, to that card, so a look at the field and back is one tap. */
+export const openingFold = (sections: WalkSection[]): string => {
+  const s = sections.find((x) => x.card);
+  return s ? 'sec:' + s.title : FIRST_FOLD;
+};
 
 /**
  * The view's options in the drop-down (Fields, and Plan and Review in Dodgy): Show Layers and Options each fold, one
@@ -212,6 +217,16 @@ export function MenuSections({ sections, onClose, fold, onFold }: { sections: Wa
           const rest = s.items.filter((it) => !merged.adds.has(it));
           const key = 'sec:' + s.title;
           const open = fold === key || (fold === FIRST_FOLD && n === 0);
+          const tiles = (
+            <div className={s.title === OPTIONS ? 'fm-grid fm-icons' : 'fm-list'}>
+              {rest.map((it) => (
+                <button key={it.key} className={(s.title === OPTIONS ? 'fm-tile' : 'fm-li') + (it.on ? ' on' : '')} onClick={tap(it)} disabled={it.disabled} aria-pressed={it.on === undefined ? undefined : it.on}>
+                  <span className="fm-tile-ic" style={it.color && it.on ? { color: it.color } : undefined}>{it.icon}</span>
+                  <span>{it.label}</span>
+                </button>
+              ))}
+            </div>
+          );
           return (
             <section key={s.title} className="fm-sec">
               <button className="fm-fold fm-sec-fold" onClick={() => onFold?.(open ? null : key)} aria-expanded={open}>
@@ -236,16 +251,8 @@ export function MenuSections({ sections, onClose, fold, onFold }: { sections: Wa
                   })}
                 </div>
               )}
-              {open && rest.length > 0 && (
-                <div className={s.title === OPTIONS ? 'fm-grid fm-icons' : 'fm-list'}>
-                  {rest.map((it) => (
-                    <button key={it.key} className={(s.title === OPTIONS ? 'fm-tile' : 'fm-li') + (it.on ? ' on' : '')} onClick={tap(it)} disabled={it.disabled} aria-pressed={it.on === undefined ? undefined : it.on}>
-                      <span className="fm-tile-ic" style={it.color && it.on ? { color: it.color } : undefined}>{it.icon}</span>
-                      <span>{it.label}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
+              {open && rest.length > 0 && (s.card ? <div className="fm-split">{tiles}{s.card.body}</div> : tiles)}
+              {open && s.card?.below}
               {open && s.extra.length > 0 && <div className="fm-extra">{s.extra}</div>}
             </section>
           );

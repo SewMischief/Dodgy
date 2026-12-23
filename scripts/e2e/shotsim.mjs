@@ -35,20 +35,27 @@ const at2d = (x, y) =>
     return [c.left + g.x() + x * g.scaleX(), c.top + g.y() + y * g.scaleY()];
   }, [x, y]);
 
+/** Moves a slider, the way a finger does. */
+const slide = (name, v) => page.getByRole('slider', { name, exact: true }).fill(String(v));
+const openSim = async () => {
+  await B('Options').click();
+  await B('Shot sim').click();
+};
 await B('Dodgy menu').click();
-await B('Shot Dynamics').click();
-await B('+ Add a shot').click();
+await openSim();
 let s = await saved();
 check(s && s.x === 10 && s.tx === 85, 'a shot is added in 2D and saved');
-await B('Velocity down').click();
-check((await saved()).fps.v === 285, 'velocity steps down to 285');
-for (let i = 0; i < 5; i++) await B('Velocity up').click();
-check((await saved()).fps.v === 300, 'velocity stops at the 300 fps limit');
-await B('Barrel height up').click();
+check(/^~\d+ of 60 hit$/.test(await page.locator('.sim-top').innerText()), 'the card counts the hits: ' + (await page.locator('.sim-top').innerText()));
+await slide('Speed', 285);
+check((await saved()).fps.v === 285, 'speed slides to 285');
+await slide('Speed', 300);
+await slide('Barrel height', 66);
+await slide('Target height', 48);
 await B('Loose').click();
 s = await saved();
-check(s.height === 4.25 && s.spread === 2, 'barrel height and spread change');
-await B('Medium').click();
+check(s.fps.v === 300 && s.height === 5.5 && s.th === 4 && s.spread === 2, 'speed, barrel height, target height, and spread change');
+await B('Med').click();
+await snap('sim-2d-card');
 await B('Dodgy menu').click();
 await drag(await at2d(s.tx, s.ty), await at2d(100, 48));
 s = await saved();
@@ -56,6 +63,19 @@ check(Math.abs(s.tx - 100) < 1 && Math.abs(s.ty - 48) < 1, `the target drags in 
 await drag(await at2d(s.x, s.y), await at2d(14, 46));
 s = await saved();
 check(Math.abs(s.x - 14) < 1 && Math.abs(s.y - 46) < 1, `the shooter drags in 2D (${s.x}, ${s.y})`);
+/** A handle's middle on screen. */
+const handle = async (n) => {
+  const b = await B('Drag to move the ' + n).boundingBox();
+  return [b.x + b.width / 2, b.y + b.height / 2];
+};
+let h = await handle('target');
+await drag(h, [h[0] - 40, h[1] + 30]);
+let moved = await saved();
+check(moved.tx < s.tx - 2 && moved.ty > s.ty + 2 && moved.x === s.x, 'the Target handle drags in 2D');
+h = await handle('start');
+await drag(h, [h[0] + 10, h[1] + 20]);
+s = await saved();
+check(s.x > moved.x && s.y > moved.y && s.tx === moved.tx, 'the Start handle drags in 2D');
 await snap('sim-2d');
 
 await page.locator('button:visible', { hasText: /^3D$/ }).first().click();
@@ -63,10 +83,14 @@ await page.waitForTimeout(2500);
 await snap('sim-3d');
 // A fresh shot from where you stand is aimed straight ahead, so its target's foot is on the screen's center line.
 await B('Dodgy menu').click();
-if (!(await B('Remove').isVisible())) await B('Shot Dynamics').click();
-await B('Remove').click();
-check((await saved()) === null, 'Remove takes the shot away');
-await B('+ Shot from here').click();
+await openSim();
+check(/^\d+ of 60 hit$/.test(await page.locator('.sim-top').innerText()), '3D counts the hits: ' + (await page.locator('.sim-top').innerText()));
+await B('Close Shot sim').click();
+check((await saved()) !== null && !(await page.locator('.sim-card').count()), '✕ closes the card and keeps the shot');
+await B('Shot sim').click();
+await B('Remove shot').click();
+check((await saved()) === null && !(await page.locator('.sim-card').count()), 'Remove shot takes it away');
+await B('Shot sim').click();
 await snap('sim-3d-menu');
 await B('Dodgy menu').click();
 await page.waitForTimeout(500);
@@ -77,6 +101,11 @@ await drag(target, [target[0] + 90, target[1] + 14]);
 s = await saved();
 check(s.tx !== before.tx || s.ty !== before.ty, `the target drags in 3D (${before.tx}, ${before.ty} to ${s.tx}, ${s.ty}, ${s.th} ft up)`);
 check(s.x === before.x && s.y === before.y, 'and the shooter stays put');
+h = await handle('target');
+await drag(h, [h[0] - 60, h[1]]);
+moved = await saved();
+check(moved.ty !== s.ty && moved.th === s.th && moved.x === s.x, 'the Target handle drags in 3D, at the same height');
+s = moved;
 await page.waitForTimeout(400);
 await snap('sim-3d-dragged');
 await page.reload();
@@ -95,9 +124,8 @@ await tap(/^\W*Walk\W*$/);
 await page.waitForTimeout(1000);
 await page.mouse.click(40, 45);
 await tap('Options');
-await tap('Shot Dynamics');
-await tap('+ Shot from here');
-check(await B('Barrel height up').isVisible(), 'the field menu has it in Options');
+await tap('Shot sim');
+check(await page.getByRole('slider', { name: 'Barrel height' }).isVisible(), 'the field menu has it in Options');
 await snap('sim-fields');
 
 await browser.close();

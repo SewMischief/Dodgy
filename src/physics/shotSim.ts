@@ -135,6 +135,31 @@ export function simShots(b: Launch, n = 240, keep = 60): SimShots {
   return out;
 }
 
+/** What counts as hitting the target: a standing player there, 20 inches wide and 5'10" tall. */
+const BODY_HALF = 10 / 12, BODY_TOP = 70 / 12;
+/** Feet a ball may stop short and still count, so a target set on a bunker's face isn't missed by rounding. */
+const SHORT_OK = 0.25;
+
+/**
+ * Where a ball crosses the target's spot (feet up, feet to the right), or null when it misses: stopped before it got
+ * there (`stopped` = feet out), wide, over the head, or into the ground. A target above head height counts 10 inches over it.
+ */
+export function crossesTarget(path: Path, stopped: number, dist: number, th: number): [number, number] | null {
+  if (stopped < dist - SHORT_OK) return null;
+  const i = path.findIndex((p) => p[0] >= dist);
+  if (i < 0) return null;
+  const q = path[i], p = path[Math.max(0, i - 1)];
+  const f = q[0] > p[0] ? (dist - p[0]) / (q[0] - p[0]) : 0;
+  const y = p[1] + (q[1] - p[1]) * f, z = p[2] + (q[2] - p[2]) * f;
+  return Math.abs(z) <= BODY_HALF && y > 0 && y <= Math.max(BODY_TOP, th + BODY_HALF) ? [y, z] : null;
+}
+
+/** How many of the drawn balls hit the target. */
+export interface SimHits {
+  hit: number;
+  of: number;
+}
+
 /** How wide the 95% edge is, side to side, at `ft` out (0 past where the paint lands). */
 export function widthAt(s: SimShots, ft: number): number {
   const f = ft / STEP, i = Math.floor(f), side = s.rim[0];
