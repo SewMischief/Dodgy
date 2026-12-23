@@ -52,6 +52,8 @@ import { useTeamSync } from '../lib/useTeamSync';
 import { heights2D } from '../lib/bounce';
 
 const View3D = lazy(() => import('./View3D'));
+// Field Day has no saved breakouts screen, so it never carries this one.
+const BreakoutEditor = import.meta.env.MODE === 'field' ? null : lazy(() => import('../track/BreakoutEditor'));
 import PageTools from './PageTools';
 import HomeButton from './HomeButton';
 import OwnColors from './OwnColors';
@@ -62,6 +64,7 @@ import { liveFields } from '../sandbox/fieldMenuStore';
 import RemoveConfirm from '../sandbox/RemoveConfirm';
 import { removeWords } from '../sandbox/removeWords';
 import { SHOT_SIM, SOLO } from '../lib/solo';
+import { PLAN_BREAKOUT } from '../track/store';
 import { DM_ICON, dodgySections, useDodgyItems, type PageItem } from './DodgyMenu';
 import { fieldLocked, lockMessage } from '../lib/fieldLock';
 import type { SandboxMode } from '../sandbox/store';
@@ -120,6 +123,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     return () => ro.disconnect();
   });
   const [asking, setAsking] = useState(false);
+  /** Playing the breakouts drawn here (Goldy, Dec 22). */
+  const [playing, setPlaying] = useState(false);
   // Plan: naming bunkers (bunker names are a layer, like lanes and breakouts).
   const [naming, setNaming] = useState(false);
   // Play asked for from Make or Plan: starts once the 3D walk is open.
@@ -379,6 +384,9 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                 ? { key: 'fix', label: 'Unlock to fix', icon: DM_ICON.lock, onClick: () => goSection(false) }
                 : { key: 'fix', label: 'Edit layout', icon: DM_ICON.edit, onClick: () => goSection(false) },
             ]
+          : []),
+        ...(walk && marksOf(layout).some((m) => m.layer === 'breakout' && m.points.length >= 4)
+          ? [{ key: 'play', label: 'Play breakouts', icon: DM_ICON.play, onClick: () => void saveLayout(layout).then(() => setPlaying(true)) }]
           : []),
         { key: 'send', label: 'Save or send', icon: DM_ICON.send, onClick: () => setMenu('export') },
         { key: 'more', label: 'More options', icon: DM_ICON.more, onClick: () => setMenu('more') },
@@ -932,6 +940,13 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       {sw('Bunker codes', settings.showCodes, (showCodes) => onSettings({ showCodes }))}
     </div>
   );
+
+  if (playing && BreakoutEditor)
+    return (
+      <Suspense fallback={<div className="loading">Loading…</div>}>
+        <BreakoutEditor layoutId={layout.id} id={PLAN_BREAKOUT + layout.id} library={library} onBack={() => setPlaying(false)} />
+      </Suspense>
+    );
 
   return (
     <FieldMenuContext.Provider value={sandbox ? fieldMenu : dodgySections}>

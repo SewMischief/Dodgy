@@ -27,10 +27,10 @@ export default function TrackApp({ library, start, title, onScreen, onExit }: { 
     onScreen(screen);
   }, [screen]); // eslint-disable-line react-hooks/exhaustive-deps
   // During a match the side bar steps aside so the field gets the whole screen.
-  const focus = screen.name === 'match' || screen.name === 'breakout';
+  const focus = screen.name === 'match';
   useEffect(() => {
-    if (focus) document.documentElement.dataset.focus = 'match';
-    else delete document.documentElement.dataset.focus;
+    if (!focus) return;
+    document.documentElement.dataset.focus = 'match';
     return () => {
       delete document.documentElement.dataset.focus;
     };

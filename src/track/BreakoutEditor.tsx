@@ -10,6 +10,7 @@ import { isPlanBreakout, loadBreakouts, saveBreakouts } from './store';
 import HomeButton from '../components/HomeButton';
 import { type Played, type Step, asOneRun, ballsAt, momentLengths, poseAt, spotAfter } from './breakoutPlay';
 import { UndoIcon } from '../components/UndoIcon';
+import './track.css';
 
 // A breakout from the left end: each of the 5 slots gets moves moment by moment, and Play runs them as an animation.
 // The one drawn in Plan only plays here.
@@ -40,6 +41,14 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
       setB(it ? (isPlanBreakout(it) ? asOneRun(it) : it) : null);
     });
   }, [layoutId, id]);
+
+  // The menu button steps aside so the field gets the whole screen (as in a match).
+  useEffect(() => {
+    document.documentElement.dataset.focus = 'match';
+    return () => {
+      delete document.documentElement.dataset.focus;
+    };
+  }, []);
 
   const lens = useMemo(() => (b ? momentLengths(b) : [1]), [b]);
   useEffect(() => {
