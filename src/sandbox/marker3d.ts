@@ -1,6 +1,6 @@
 // The Play player before the animated one loads: the still figure, split so the marker aims and the waist leans.
 import * as THREE from 'three';
-import { MUZZLE, STANCE, SUIT, TEAM_BLUE, makeFigure, markerGeometry } from '../lib/figure3d';
+import { MUZZLE, STANCE, SUIT, TEAM_BLUE, makeFigure, markerGeometry } from '../lib/figure3d.ts';
 
 export type PlayPose = 'stand' | 'crouch' | 'prone';
 

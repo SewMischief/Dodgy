@@ -6,9 +6,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import type { Act, Pose } from './move';
-import { HOLD, SUIT, joint, merge, outfit, type Part } from '../lib/figure3d';
-import { makeMarker } from './marker3d';
+import type { Act, Pose } from './move.ts';
+import { HOLD, SUIT, joint, merge, outfit, type Part } from '../lib/figure3d.ts';
+import { makeMarker } from './marker3d.ts';
 
 /** What the body is doing this frame. */
 export interface AvatarInput {
@@ -22,6 +22,8 @@ export interface AvatarInput {
   pitch: number;
   /** Upper body tip to the side, radians (positive = right). */
   lean: number;
+  /** Holding the marker left-handed (leaning left): the whole player is mirrored. */
+  lefty?: boolean;
 }
 
 export interface Avatar {
@@ -118,7 +120,7 @@ function dress(src: THREE.Object3D, team: THREE.Color): THREE.BufferGeometry {
   return merge(pieces.map((p) => p.geo)).scale(UNIT, UNIT, UNIT).applyMatrix4(TURN);
 }
 
-function makeKit(src: THREE.Object3D, clips: THREE.AnimationClip[]): AvatarKit {
+export function makeKit(src: THREE.Object3D, clips: THREE.AnimationClip[]): AvatarKit {
   const byName = new Map(clips.map((c) => [c.name, c]));
   // Aim poses move only the upper body, so the legs keep running under them.
   const aimClips = new Map<string, THREE.AnimationClip>();
@@ -151,7 +153,10 @@ function makeKit(src: THREE.Object3D, clips: THREE.AnimationClip[]): AvatarKit {
       body.rotation.y = Math.PI;
       flip.add(root);
       body.add(flip);
-      group.add(body);
+      // side: the player and marker, flipped left to right when shooting left-handed.
+      const side = new THREE.Group();
+      side.add(body);
+      group.add(side);
       group.rotation.order = 'YXZ';
       group.visible = false;
 
@@ -160,7 +165,7 @@ function makeKit(src: THREE.Object3D, clips: THREE.AnimationClip[]): AvatarKit {
       const spine = bone('spine_01');
       const marker = makeMarker(color);
       marker.scale.setScalar(heightFt / 6);
-      group.add(marker);
+      side.add(marker);
       const muzzle = marker.getObjectByName('muzzle')!;
 
       const mixer = new THREE.AnimationMixer(root);
@@ -231,6 +236,10 @@ function makeKit(src: THREE.Object3D, clips: THREE.AnimationClip[]): AvatarKit {
         });
       };
       const groupInv = new THREE.Matrix4();
+      // The bones that code turns after the moves are played, and how the moves left them. The mixer skips a bone whose
+      // move didn't change since the last frame, so without putting them back each turn would stack on the one before.
+      const turned = [...(spine ? [spine] : []), ...arms.flatMap((a) => [a.upper, a.lower])];
+      const played = turned.map((b) => b.quaternion.clone());
 
       const start = (n: string) => {
         const a = act.get(n);
@@ -315,13 +324,18 @@ function makeKit(src: THREE.Object3D, clips: THREE.AnimationClip[]): AvatarKit {
             if (v === 0 && a.isRunning() && n !== main) a.stop();
           }
           // Hold still: stop animating after a moment, so the view stops redrawing.
-          const key = `${main}|${s.pose}|${p.toFixed(3)}|${s.lean.toFixed(3)}`;
+          const key = `${main}|${s.pose}|${!!s.lefty}|${p.toFixed(3)}|${s.lean.toFixed(3)}`;
           if (moving || key !== lastKey) still = 0;
           else still += dt;
           lastKey = key;
           const busy = still < 0.4;
           if (!busy) return false;
+          turned.forEach((b, i) => b.quaternion.copy(played[i]));
           mixer.update(dt);
+          turned.forEach((b, i) => played[i].copy(b.quaternion));
+          // Posed right-handed, then mirrored at the end.
+          side.scale.x = 1;
+          const lean = s.lefty ? -s.lean : s.lean;
 
           // Prone: the lying pose, turned face down, head forward. A dive tips in from leaning forward.
           if (lying) {
@@ -335,12 +349,12 @@ function makeKit(src: THREE.Object3D, clips: THREE.AnimationClip[]): AvatarKit {
             group.rotation.x = 0;
           }
           // Lean: tip the upper body at the waist, legs planted.
-          if (spine && s.lean && !lying) {
+          if (spine && lean && !lying) {
             group.updateMatrixWorld(true);
             fwdAxis.set(0, 0, -1).applyQuaternion(group.quaternion);
             spine.parent!.getWorldQuaternion(parentQ);
             fwdAxis.applyQuaternion(parentQ.invert());
-            spine.quaternion.premultiply(qTmp.setFromAxisAngle(fwdAxis, -s.lean));
+            spine.quaternion.premultiply(qTmp.setFromAxisAngle(fwdAxis, lean));
           }
           // The marker (it points along +x) faces forward (-z) and tilts with the aim. Running flat out or sliding, it's
           // carried in the right hand; otherwise it's at the shoulder with both hands on it.
@@ -358,6 +372,7 @@ function makeKit(src: THREE.Object3D, clips: THREE.AnimationClip[]): AvatarKit {
           else shoulder.add(B.set(-0.32 * s6, 0.12 * s6 + Math.sin(s.pitch) * reach, -Math.cos(s.pitch) * reach));
           marker.position.copy(handPos).lerp(shoulder, hold);
           if (hold) grip(hold);
+          side.scale.x = s.lefty ? -1 : 1;
           return true;
         },
         hit() {

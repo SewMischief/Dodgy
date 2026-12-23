@@ -2317,18 +2317,23 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         peek.x = P.x + rx * leanFt;
         peek.y = P.y + rz * leanFt;
         P.speedNow = speedOf(P.mv);
+        // Leaning left, you shoot left-handed: the player, marker, and camera shoulder swap sides (Goldy, Dec 22).
+        const lefty = P.leanNow < 0;
+        if (viewMarker) viewMarker.group.scale.x = lefty ? -1 : 1;
         const body = avatar ? null : bodies?.[P.pose];
         if (avatar && P.view === 'behind') {
           avatar.group.position.set(P.x - FIELD_LENGTH / 2, P.mv.act === 'dive' ? diveLift(P.mv.t) : 0, P.y - FIELD_WIDTH / 2);
           avatar.group.rotation.y = s.yaw;
           const lean = Math.asin(Math.max(-0.7, Math.min(0.7, leanFt / Math.max(1.5, eyeH - 3))));
-          if (avatar.update(dt, { speed: P.speedNow, pose: P.pose, act: P.mv.act, actT: P.mv.t, pitch: s.pitch, lean })) dirtyRef.current = true;
+          if (avatar.update(dt, { speed: P.speedNow, pose: P.pose, act: P.mv.act, actT: P.mv.t, pitch: s.pitch, lean, lefty })) dirtyRef.current = true;
         }
         if (body) {
           body.group.position.set(P.x - FIELD_LENGTH / 2, 0, P.y - FIELD_WIDTH / 2);
           body.group.rotation.y = s.yaw + Math.PI / 2;
           // Lean bends at the waist: the legs stay planted and the upper body tips sideways (positive = toward the right).
-          body.upper.rotation.x = Math.asin(Math.max(-0.7, Math.min(0.7, leanFt / Math.max(1.5, eyeH - body.waist))));
+          // Mirrored for a left-hander, so the tip is always toward the marker's side.
+          body.group.scale.z = lefty ? -1 : 1;
+          body.upper.rotation.x = Math.asin(Math.min(0.7, Math.abs(leanFt) / Math.max(1.5, eyeH - body.waist)));
           // A little running bounce, and a forward lean that grows with speed.
           if (P.speedNow > 0.3) {
             P.stride += dt * (4 + P.speedNow * 0.45);
@@ -2348,8 +2353,9 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           const bx = Math.sin(s.yaw);
           const by = Math.cos(s.yaw);
           const behind = Math.min(11, rayDist(peek.x, peek.y, bx, by, eyeH + 2.5, playShapes, false) - 1);
-          // Over the right shoulder, so the marker and the crosshair aren't hidden behind the player.
-          const shoulder = P.pose === 'prone' ? 1.4 : 2.2;
+          // Over the shoulder the marker is on (gliding across as you lean left), so the marker and the crosshair aren't
+          // hidden behind the player.
+          const shoulder = (P.pose === 'prone' ? 1.4 : 2.2) * (1 + 2 * Math.min(0, P.leanNow));
           const cx = peek.x - FIELD_LENGTH / 2 + bx * behind + rx * shoulder;
           const cz = peek.y - FIELD_WIDTH / 2 + by * behind + rz * shoulder;
           // The camera follows a touch softly, so bumps and stops don't jolt the view.
