@@ -24,10 +24,17 @@ test('2D/3D is a round button at the bottom right, and Build’s square button b
   assert.match(v3, /<DimButton is3d=\{!birdsEye\} onSwitch=\{toggleBirdsEye\}/);
 });
 
-test('the player is a tile in Options, off in Field Day with its code kept', () => {
-  assert.match(v3, /const PLAYER_TILE = !SOLO;/);
+test('the player is a tile in Options, in Field Day too', () => {
+  assert.doesNotMatch(v3, /PLAYER_TILE/);
   assert.match(v3, /key: 'player', label: 'Player'/);
   assert.doesNotMatch(v3, /function PlayerMenu/);
+});
+
+// Goldy (Dec 22): "treat dodgy and fields and fieldday the same... full functionality" until the public release.
+test('Play is offered in Field Day the same way as on Dodgy’s Fields', () => {
+  const editor = read('../components/Editor.tsx');
+  assert.match(editor, /onPlay=\{askPlay\}/);
+  assert.match(editor, /play: \{ want: wantPlay, ask: askPlay/);
 });
 
 test('drawing or naming on the flat field keeps a Done button and a hint on screen (Dec 22: there was no way out)', () => {

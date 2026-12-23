@@ -1,8 +1,8 @@
 /**
  * True in the public field program (Goldy, Dec 17): the same code as Dodgy, built a second way
- * (`npm run build:field`, mode "field") with only Fields switched on: build, walk, and plan. No events, rosters,
- * scouting, weather, or Play (game mode waits until much later). Fixed at build time, so Dodgy's own build
- * drops every branch that checks it.
+ * (`npm run build:field`, mode "field") with only Fields switched on: build, walk, plan, and play. No events,
+ * rosters, or scouting. For now it has everything Dodgy's Fields has (Goldy, Dec 22); what it leaves out gets decided
+ * before the full public release. Fixed at build time, so Dodgy's own build drops every branch that checks it.
  */
 export const SOLO = import.meta.env.MODE === 'field';
 

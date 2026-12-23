@@ -38,9 +38,6 @@ import { addSlide } from '../slides/store';
 import { layoutKey, spotLink, spotWords, type Spot } from '../slides/spot';
 import { SHOT_SIM, SOLO } from '../lib/solo';
 
-/** The Player tile in Options. Field Day keeps the player's code but not the tile (Goldy, Dec 18: "leave the
- * functionality to be turned on later (by me)"): set this to true there to turn it back on. */
-const PLAYER_TILE = !SOLO;
 import SlideTray from '../slides/SlideTray';
 import { look } from '../lib/look';
 import PageTools from './PageTools';
@@ -2753,7 +2750,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     const marks = build ? [] : (layout.marks ?? []).filter((m) => byShown(m, settings.hideBy));
     if (draft && draft.points.length >= 4) marks.push({ id: 'draft', layer: draft.layer, points: draft.points });
     const show = draft ? { ...shown, [draft.layer]: true } : shown;
-    w.setOverlays(layout.zones, marks, show, !build && shows(settings, 'zones'), laneLook(settings, layout.site, !SOLO), settings.nameSide, pickedMark);
+    w.setOverlays(layout.zones, marks, show, !build && shows(settings, 'zones'), laneLook(settings, layout.site), settings.nameSide, pickedMark);
     w.setNames(!build && shows(settings, 'names'), settings.nameSide);
     shadowDirtyRef.current = true;
     draftRef.current = draft ? { layer: draft.layer } : null;
@@ -3017,8 +3014,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     />
   ) : null;
   // The player (Goldy, Dec 19: "add the player button with the shadow view that can be turned on or off") is a tile in
-  // Options; its pose, height, and show switch grow out of it like Weather. Off in Field Day until Goldy turns it on.
-  const playerPanel = playerOpen && PLAYER_TILE && review && !playing ? (
+  // Options; its pose, height, and show switch grow out of it like Weather.
+  const playerPanel = playerOpen && review && !playing ? (
     <div className="v3-player">
         <div className="v3-row">
           {POSE_CYCLE.map((p) => (
@@ -3056,7 +3053,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
               // On Fields, Walk has Opps only while the field has some (Goldy, Dec 22: Walk stays simple). They're saved
               // with the field, so without the tile saved sight cones couldn't be turned off (Dodgy's review).
               ...(sandbox && review && !playing && !oppsOpen && opps.length === 0 ? [] : [{ key: 'opps', label: 'Opps', icon: WALK_ICON.opp, on: oppsOpen || opps.some((w) => w.on), onClick: () => (setOppsOpen(!oppsOpen), setSimOpen(false), setWxOpen(false), setPlayerOpen(false)) }]),
-              ...(PLAYER_TILE && review && !playing
+              ...(review && !playing
                 ? [{ key: 'player', label: 'Player', icon: WALK_ICON.player, on: playerOpen || person.shown, onClick: () => (setPlayerOpen(!playerOpen), setSimOpen(false), setWxOpen(false), setOppsOpen(false)) }]
                 : []),
               miniItem,

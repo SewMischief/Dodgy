@@ -29,12 +29,11 @@ export const shooterHeight = (s: Settings) => s.shot?.height ?? s.personHeight;
 export const gunFor = (height: number) => Math.round(((height * GUN_HEIGHT) / 6) * 100) / 100;
 export const lanePaint = (s: Settings) => s.shot?.paint ?? STD_PAINT;
 
-/** `windBent` false: lanes never bend with the wind (Field Day: Goldy, Dec 18, "Leave out wind-bent lanes"). */
-export const laneLook = (s: Settings, site?: FieldSite, windBent = true): LaneLook => ({
+export const laneLook = (s: Settings, site?: FieldSite): LaneLook => ({
   cones: !!s.lanes?.cones,
   heat: !!s.lanes?.heat,
   bounce: s.lanes?.bounce ?? BOUNCE_FPS,
-  wind: windBent ? matchWind(site) : null,
+  wind: matchWind(site),
   paint: lanePaint(s),
   gun: gunFor(shooterHeight(s)),
 });
