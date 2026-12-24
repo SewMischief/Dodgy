@@ -1,4 +1,4 @@
-// Expenses in the Dodgy menu (Goldy's pick E3, Dec 23), on the built app (run after `npm run build`):
+// Expenses on the Team page (Goldy's pick E3, Dec 23), on the built app (run after `npm run build`):
 //   node scripts/e2e/expenses.mjs [--device="iPhone 15"] [--shots=/some/folder]
 // The first tap asks for the Spliit link, a wrong one is refused, and after that one tap opens the group. Spliit itself is never contacted.
 import { chromium, devices, serveDist } from './serve.mjs';
@@ -23,10 +23,7 @@ const shot = async (n) => {
   await page.waitForTimeout(400);
   if (shots) await page.screenshot({ path: `${shots}/${n}.png` });
 };
-const openMenu = async () => {
-  await page.locator('.dm-btn').first().click();
-  await page.locator('.dm-other').click();
-};
+const openTeam = () => page.locator('.start-mode-team').click();
 /** Runs `tap` and returns the address of the page it opens. */
 const opens = async (tap) => {
   const [p] = await Promise.all([ctx.waitForEvent('page'), tap()]);
@@ -37,10 +34,10 @@ const opens = async (tap) => {
 };
 
 await page.goto(server.url);
-await openMenu();
-const row = page.locator('.dm-more').getByText('Expenses');
+await openTeam();
+const row = page.locator('.team-row', { hasText: 'Expenses' });
 await row.scrollIntoViewIfNeeded();
-await shot('1-menu');
+await shot('1-team');
 check((await page.getByText('Change link').count()) === 0, 'no Change link before there is a link');
 await row.click();
 const box = page.getByLabel('Spliit link');
@@ -53,14 +50,13 @@ await shot('2-paste');
 check((await opens(() => page.getByRole('button', { name: 'Save and open' }).click())) === LINK, 'Save and open opens the group');
 await page.getByText('Change link').scrollIntoViewIfNeeded();
 await shot('3-after');
-await page.reload();
-await openMenu();
+await page.reload(); // a reload comes back to the Team page
 check((await opens(() => row.click())) === LINK, 'after a restart, one tap opens the group');
 await page.getByText('Change link').click();
 check((await box.inputValue()) === LINK, 'Change link shows the saved link');
 await page.waitForTimeout(400); // the page has finished sliding in
-const wide = await page.evaluate(() => document.querySelector('.fm-sheet').scrollWidth - document.querySelector('.fm-sheet').clientWidth);
-check(wide <= 0, 'nothing sticks out of the menu');
+const wide = await page.evaluate(() => document.querySelector('.sheet').scrollWidth - document.querySelector('.sheet').clientWidth);
+check(wide <= 0, 'nothing sticks out of the pop-up');
 check(!errors.length, `no errors ${errors.join('; ')}`);
 await browser.close();
 server.close();

@@ -15,8 +15,6 @@ import { makeFieldMenuStore } from '../sandbox/fieldMenuStore';
 import { ArrangedSections, WeatherCard, openingFold } from '../sandbox/FieldMenu';
 import { arrangeMenu, type ArrangedMenu } from '../sandbox/arrangeMenu';
 import { MenuPage } from './Sheet';
-import { ExpensesRow } from './ExpensesRow';
-import { LogisticsRow } from './LogisticsRow';
 import { SECTION_ICON } from '../lib/sectionIcons';
 
 /**
@@ -247,8 +245,6 @@ export function DodgyShared({ onClose, fold, onFold }: { onClose: () => void } &
         <div className="fm-list dm-more">
           {tile('sandbox', 'Fields')}
           {tile('library', 'Library')}
-          <ExpensesRow />
-          <LogisticsRow />
           {tile('rules', 'Rules')}
           {tile('profile', 'Profile')}
           <button className="fm-li" onClick={() => setTheme(true)}>

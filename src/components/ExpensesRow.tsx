@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { groupLink, savedGroup, saveGroup } from '../lib/spliit';
-import { MenuPage } from './Sheet';
+import { Sheet } from './Sheet';
 
 const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
 const RECEIPT = (
@@ -10,13 +10,13 @@ const RECEIPT = (
   </svg>
 );
 const OUT = (
-  <svg className="ex-out" viewBox="0 0 24 24" {...S} aria-hidden="true">
+  <svg viewBox="0 0 24 24" {...S} aria-hidden="true">
     <path d="M9 6h9v9M18 6L6 18" />
   </svg>
 );
 
 /**
- * Expenses in the Dodgy menu (Goldy's pick E3, Dec 23): opens the team's Spliit group in the browser. The first tap
+ * Expenses on the Team page (Goldy's pick E3, Dec 23): opens the team's Spliit group in the browser. The first tap
  * asks for the group's link, once on each device.
  */
 export function ExpensesRow() {
@@ -24,8 +24,11 @@ export function ExpensesRow() {
   const [asking, setAsking] = useState(false);
   const name = (
     <>
-      <span className="fm-tile-ic">{RECEIPT}</span>
-      Expenses
+      {RECEIPT}
+      <span>
+        <b>Expenses</b>
+        <small>Who paid, and who owes</small>
+      </span>
       {OUT}
     </>
   );
@@ -33,14 +36,14 @@ export function ExpensesRow() {
     <>
       {link ? (
         <div className="ex-row">
-          <a className="fm-li" href={link} target="_blank" rel="noopener noreferrer">{name}</a>
+          <a className="team-row" href={link} target="_blank" rel="noopener noreferrer">{name}</a>
           <button className="fm-link" onClick={() => setAsking(true)}>Change link</button>
         </div>
       ) : (
-        <button className="fm-li" onClick={() => setAsking(true)}>{name}</button>
+        <button className="team-row" onClick={() => setAsking(true)}>{name}</button>
       )}
       {asking && (
-        <MenuPage title="Expenses" onClose={() => setAsking(false)}>
+        <Sheet title="Expenses" onClose={() => setAsking(false)}>
           <LinkForm
             was={link}
             onSave={(l) => {
@@ -50,7 +53,7 @@ export function ExpensesRow() {
               window.open(l, '_blank', 'noopener,noreferrer');
             }}
           />
-        </MenuPage>
+        </Sheet>
       )}
     </>
   );
@@ -69,7 +72,6 @@ function LinkForm({ was, onSave }: { was: string | null; onSave: (link: string) 
         else setWrong(true);
       }}
     >
-      <b>Expenses</b>
       <p>Paste your team’s Spliit link. You only do this once on each device.</p>
       <input
         className="text-input"
