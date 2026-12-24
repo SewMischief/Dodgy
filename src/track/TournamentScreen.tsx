@@ -7,6 +7,7 @@ import { Confirm, Sheet, Toast } from '../components/Sheet';
 import type { Breakout, Match, Player, Side, Team, TeamKey, Tournament, TrackPrefs } from './types';
 import { isPlanBreakout } from './store';
 import { UPRISING, breakoutTeam, isUprising, sameTeam } from './logic';
+import { TeamBadge, TeamLogo } from './badges';
 import { deleteMatch, listMatches, loadBreakouts, loadMatch, loadTournaments, saveBreakouts, saveMatch, saveTournament, type MatchSummary } from './store';
 import { exportMatch, exportTournament } from './io';
 import { matchKey, newPoint } from './logic';
@@ -205,7 +206,7 @@ function MatchesTab({ tour, layoutId, matches, prefs, go, back, refresh, flash, 
         {next && nm && (
           <div className="up-next">
             <small>UP NEXT{[next.field, next.day, next.time].filter(Boolean).map((x) => ' · ' + x).join('')}</small>
-            <b>{shortName(nm.teamA)} vs {shortName(nm.teamB)}</b>
+            <b><TeamLogo name={teamName(nm.teamA)} size={28} /> {shortName(nm.teamA)} vs <TeamLogo name={teamName(nm.teamB)} size={28} /> {shortName(nm.teamB)}</b>
             <button className="btn" onClick={() => setCreating({ game: next })}>Start scouting</button>
           </div>
         )}
@@ -217,7 +218,7 @@ function MatchesTab({ tour, layoutId, matches, prefs, go, back, refresh, flash, 
                 <li key={g.mine.key}>
                   <button className="match-open" onClick={() => open(g.mine)}>
                     <b>
-                      {shortName(g.mine.teamA)} <span className="score">{g.mine.scoreA}–{g.mine.scoreB}</span> {shortName(g.mine.teamB)}
+                      <TeamLogo name={teamName(g.mine.teamA)} size={24} /> {shortName(g.mine.teamA)} <span className="score">{g.mine.scoreA}–{g.mine.scoreB}</span> <TeamLogo name={teamName(g.mine.teamB)} size={24} /> {shortName(g.mine.teamB)}
                     </b>
                     <small className="muted">
                       {g.mine.points} point{g.mine.points === 1 ? '' : 's'} · {new Date(g.mine.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
@@ -255,7 +256,7 @@ function MatchesTab({ tour, layoutId, matches, prefs, go, back, refresh, flash, 
             <li key={mine.key} className="match-row">
               <button className="layout-open" onClick={() => open(mine)}>
                 <span className="layout-name">
-                  {teamName(mine.teamA)} {mine.scoreA} – {mine.scoreB} {teamName(mine.teamB)}
+                  <TeamLogo name={teamName(mine.teamA)} size={28} /> {teamName(mine.teamA)} {mine.scoreA} – {mine.scoreB} <TeamLogo name={teamName(mine.teamB)} size={28} /> {teamName(mine.teamB)}
                 </span>
                 <span className="muted small">
                   {mine.points} point{mine.points === 1 ? '' : 's'} · {new Date(mine.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
@@ -425,7 +426,7 @@ function TeamsTab({ tour, onTeams, phone }: { tour: Tournament; onTeams: (t: Tea
       return (
         <li key={t.id} className={'team-fold' + (open ? ' open' : '')}>
           <button className="team-fold-head" onClick={() => { setOpenId(open ? null : t.id); setEditId(null); }} aria-expanded={open}>
-            <span className="team-av" aria-hidden>{initials(t.name)}</span>
+            <TeamBadge name={t.name} size={34} />
             <span className="spacer">
               <b>{t.name || 'New team'}</b>
               <small className="muted">{t.players.length} player{t.players.length === 1 ? '' : 's'}{when ? ` · ${when}` : ''}</small>
@@ -485,7 +486,10 @@ function TeamsTab({ tour, onTeams, phone }: { tour: Tournament; onTeams: (t: Tea
               editor(t)
             ) : (
               <>
-                <input className="name-input" value={t.name} placeholder="Team name" onChange={(e) => setTeam({ ...t, name: e.target.value })} />
+                <div className="row gap">
+                  <TeamBadge name={t.name} size={40} />
+                  <input className="name-input spacer" value={t.name} placeholder="Team name" onChange={(e) => setTeam({ ...t, name: e.target.value })} />
+                </div>
                 <button className="roster-peek" onClick={() => setEditId(t.id)}>
                   {t.players.length ? t.players.map((p) => `#${p.number} ${p.name}`).join(', ') : 'No players yet. Tap to add.'}
                 </button>
@@ -500,10 +504,6 @@ function TeamsTab({ tour, onTeams, phone }: { tour: Tournament; onTeams: (t: Tea
 }
 
 /** "Red Legion" -> "RL", for the team's square in the phone list. */
-function initials(name: string): string {
-  return name.trim().split(/\s+/).map((w) => w[0] ?? '').join('').slice(0, 2).toUpperCase() || '?';
-}
-
 /** Read lines like "12 John Smith" or "#12, John Smith" or "John Smith 12". */
 export function parseRoster(text: string): Array<Pick<Player, 'number' | 'name'>> {
   const out: Array<Pick<Player, 'number' | 'name'>> = [];

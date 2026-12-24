@@ -13,6 +13,7 @@ import { PRACTICE_ID } from './liveGame';
 import BroadcastFields from './BroadcastFields';
 import HoldToTalk from './HoldToTalk';
 import type { GameNote } from './gameNotes';
+import { TeamLogo } from './badges';
 import NoteSheet from './NoteSheet';
 import { breakoutFromPoint, breakoutTeam, isUprising, sameTeam, UPRISING } from './logic';
 import { lastChange } from './undoLabel';
@@ -902,7 +903,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     <aside className={'team-col ' + side}>
       {/* Tap the name to pick who is on (Pick-B); it folds back here after Done. */}
       <button className={'team-col-name pick-btn' + (pickOpen === k ? ' open' : '')} style={{ borderColor: colors[k] }} onClick={() => setPickOpen(pickOpen === k ? null : k)} aria-expanded={pickOpen === k}>
-        <span className="team-dot" style={{ background: colors[k] }} />
+        <TeamLogo name={teamOf(k)?.name ?? ''} size={34} />
         <span className="tc-name">
           {teamOf(k)?.name ?? 'Team ' + k} {pickOpen === k ? '▴' : '▾'}
         </span>
