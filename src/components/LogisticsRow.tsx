@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 /**
@@ -16,25 +16,40 @@ const SUITCASE = (
   </svg>
 );
 
+const BUBBLE = (
+  <svg viewBox="0 0 24 24" {...S} aria-hidden="true">
+    <path d="M4 5h16v11H11l-4.5 4v-4H4zM8 9h8M8 12.5h5" />
+  </svg>
+);
+
 /** Logistics on the Team page (Goldy, Dec 23: "so that we only need to download and use one app"). */
-export function LogisticsRow() {
+export const LogisticsRow = () => <AppRow name="Logistics" about="Flights, rides, and the house" icon={SUITCASE} src={LOGISTICS} />;
+
+/** The team's Discord messages, newest first (Goldy, Dec 23: "like an rss feed"). The same app shows them, to signed-in teammates only. */
+export const MessagesRow = () => <AppRow name="Messages" about="What the team is saying in Discord" icon={BUBBLE} src={LOGISTICS + '#messages'} />;
+
+interface AppPart {
+  name: string;
+  src: string;
+}
+function AppRow({ name, about, icon, src }: AppPart & { about: string; icon: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button className="team-row" onClick={() => setOpen(true)}>
-        {SUITCASE}
+        {icon}
         <span>
-          <b>Logistics</b>
-          <small>Flights, rides, and the house</small>
+          <b>{name}</b>
+          <small>{about}</small>
         </span>
       </button>
-      {open && <LogisticsPage onClose={() => setOpen(false)} />}
+      {open && <AppPage name={name} src={src} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
 /** The whole screen, with a way back. The app inside loads only now. */
-function LogisticsPage({ onClose }: { onClose: () => void }) {
+function AppPage({ name, src, onClose }: AppPart & { onClose: () => void }) {
   const [online, setOnline] = useState(navigator.onLine);
   useEffect(() => {
     const on = () => setOnline(true);
@@ -42,17 +57,17 @@ function LogisticsPage({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener('online', on);
   }, []);
   return createPortal(
-    <div className="lg-page" role="dialog" aria-modal="true" aria-label="Logistics">
+    <div className="lg-page" role="dialog" aria-modal="true" aria-label={name}>
       <header>
         <button className="fm-back" onClick={onClose} autoFocus>
           <span aria-hidden="true">‹</span> Team
         </button>
-        <b>Logistics</b>
+        <b>{name}</b>
       </header>
       {online ? (
-        <iframe src={LOGISTICS} title="Team logistics" allow="clipboard-write" />
+        <iframe src={src} title={`Team ${name.toLowerCase()}`} allow="clipboard-write" />
       ) : (
-        <p>Logistics needs internet. It opens here once you have signal.</p>
+        <p>{name} needs internet. It opens here once you have signal.</p>
       )}
     </div>,
     document.body,

@@ -30,7 +30,7 @@ export interface StartProps {
   onEvents: () => void;
   /** Fields: its own page lists the layouts, their options, and New. */
   onFields: () => void;
-  /** Team: logistics, expenses, and our roster. */
+  /** Team: messages, logistics, expenses, and our roster. */
   onTeam: () => void;
 }
 

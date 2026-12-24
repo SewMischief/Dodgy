@@ -20,7 +20,7 @@ export type Screen =
   | { name: 'profile' }
   | { name: 'track'; start?: TrackScreen; title?: string }
   | { name: 'rules' }
-  /** Our own team's page, from Home: logistics, expenses, and our roster (Goldy, Dec 23). */
+  /** Our own team's page, from Home: messages, logistics, expenses, and our roster (Goldy, Dec 23). */
   | { name: 'team' }
   | { name: 'rosters'; from?: 'team' }
   | { name: 'hometile' }

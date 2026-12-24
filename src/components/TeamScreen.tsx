@@ -1,8 +1,8 @@
 import { SECTION_ICON } from '../lib/sectionIcons';
 import { ExpensesRow } from './ExpensesRow';
-import { LogisticsRow } from './LogisticsRow';
+import { LogisticsRow, MessagesRow } from './LogisticsRow';
 
-/** Our own team's page, from Home's Team bar (Goldy, Dec 23): logistics, expenses, and our roster in one place. */
+/** Our own team's page, from Home's Team bar (Goldy, Dec 23): messages, logistics, expenses, and our roster in one place. */
 export default function TeamScreen({ onHome, onRoster }: { onHome: () => void; onRoster: () => void }) {
   return (
     <div className="home">
@@ -15,6 +15,7 @@ export default function TeamScreen({ onHome, onRoster }: { onHome: () => void; o
         </div>
       </header>
       <div className="team-list">
+        <MessagesRow />
         <LogisticsRow />
         <ExpensesRow />
         <button className="team-row" onClick={onRoster}>

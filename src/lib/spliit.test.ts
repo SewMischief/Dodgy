@@ -47,9 +47,9 @@ test('the link stays out of backups', () => {
 });
 
 // Goldy (Dec 23): a Team page on Home, "But I don't want to clutter the screen".
-test('Expenses and Logistics are on the Team page, and out of the Dodgy menu and Field Day', () => {
+test('Messages, Logistics, and Expenses are on the Team page, and out of the Dodgy menu and Field Day', () => {
   const read = (f: string) => readFileSync(new URL(`../components/${f}`, import.meta.url), 'utf8');
-  assert.match(read('TeamScreen.tsx'), /<LogisticsRow \/>[\s\S]*<ExpensesRow \/>/);
+  assert.match(read('TeamScreen.tsx'), /<MessagesRow \/>[\s\S]*<LogisticsRow \/>[\s\S]*<ExpensesRow \/>/);
   assert.doesNotMatch(read('DodgyMenu.tsx'), /ExpensesRow|LogisticsRow/);
   assert.match(read('StartScreen.tsx'), /mode\('team', 'Team', p\.onTeam\)/);
 });

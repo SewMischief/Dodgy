@@ -1,4 +1,4 @@
-// Logistics on the Team page (Goldy, Dec 23), on the built app (run after `npm run build`):
+// Logistics and Messages on the Team page (Goldy, Dec 23), on the built app (run after `npm run build`):
 //   node scripts/e2e/logistics.mjs [--device="iPhone 15"] [--shots=/some/folder]
 // It opens as a full page inside Dodgy, loads only then, and Back returns to the Team page. The real app is never contacted.
 import { chromium, devices, serveDist } from './serve.mjs';
@@ -49,6 +49,10 @@ check(await box.getByText('needs internet').isVisible(), 'offline, it says so');
 await ctx.setOffline(false);
 await page.frameLocator('.lg-page iframe').getByText('Team logistics').waitFor();
 check(true, 'it loads by itself once there is signal');
+await box.getByRole('button', { name: 'Team' }).click();
+await page.locator('.team-row', { hasText: 'Messages' }).click();
+await page.frameLocator('.lg-page iframe').getByText('Team logistics').waitFor();
+check((await page.locator('.lg-page iframe').getAttribute('src')).endsWith('/#messages'), 'Messages opens on the messages');
 check(!errors.length, `no errors ${errors.join('; ')}`);
 await browser.close();
 server.close();
