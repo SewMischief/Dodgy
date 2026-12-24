@@ -1,0 +1,56 @@
+// Logistics in the Dodgy menu (Goldy, Dec 23), on the built app (run after `npm run build`):
+//   node scripts/e2e/logistics.mjs [--device="iPhone 15"] [--shots=/some/folder]
+// It opens as a full page inside Dodgy, loads only then, and Back returns to the menu. The real app is never contacted.
+import { chromium, devices, serveDist } from './serve.mjs';
+
+const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
+const shots = arg('shots');
+let failures = 0;
+const check = (ok, m) => {
+  console.log(`${ok ? 'PASS' : 'FAIL'}: ${m}`);
+  if (!ok) failures++;
+};
+const server = await serveDist();
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ ...devices[arg('device', 'iPhone 15')] });
+let asked = 0;
+await ctx.route('https://logistics.sewmischief.com/**', (r) => {
+  asked++;
+  return r.fulfill({ contentType: 'text/html', body: '<h1>Team logistics</h1>' });
+});
+const page = await ctx.newPage();
+page.setDefaultTimeout(15000);
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+
+await page.goto(server.url);
+await page.locator('.dm-btn').first().click();
+await page.locator('.dm-other').click();
+const row = page.locator('.dm-more').getByText('Logistics');
+await row.scrollIntoViewIfNeeded();
+await page.waitForTimeout(400);
+if (shots) await page.screenshot({ path: `${shots}/1-menu.png` });
+check(asked === 0, 'nothing loads before it is opened');
+await row.click();
+const box = page.getByRole('dialog', { name: 'Logistics' });
+await page.frameLocator('.lg-page iframe').getByText('Team logistics').waitFor();
+const fills = await page.evaluate(() => {
+  const r = document.querySelector('.lg-page').getBoundingClientRect();
+  return r.width === innerWidth && r.height === innerHeight;
+});
+check(fills, 'it fills the screen');
+const onTop = await page.evaluate(() => !!document.elementFromPoint(30, 30)?.closest('.lg-page') && !!document.elementFromPoint(innerWidth / 2, innerHeight - 6)?.closest('.lg-page'));
+check(onTop, 'nothing of Dodgy covers it');
+if (shots) await page.screenshot({ path: `${shots}/2-open.png` });
+await box.getByRole('button', { name: 'Dodgy' }).click();
+check((await box.count()) === 0 && (await row.isVisible()), 'Back returns to the menu');
+await ctx.setOffline(true);
+await row.click();
+check(await box.getByText('needs internet').isVisible(), 'offline, it says so');
+await ctx.setOffline(false);
+await page.frameLocator('.lg-page iframe').getByText('Team logistics').waitFor();
+check(true, 'it loads by itself once there is signal');
+check(!errors.length, `no errors ${errors.join('; ')}`);
+await browser.close();
+server.close();
+process.exit(failures ? 1 : 0);
