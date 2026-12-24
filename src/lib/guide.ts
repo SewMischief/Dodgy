@@ -551,7 +551,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: '.bk-play', name: '▶ Play', text: 'Plays every moment in order. The order is yours; everyone runs at the same guessed speed.' },
       { find: '.bk-time', name: 'Moments', text: 'Tap a number to work on that moment. Moves in the same moment happen together. + adds the next one.' },
       { find: '.bk-men', name: 'Players', text: 'Tap one to pick them. Tap again to rename them.' },
-      { find: '.bk-acts', name: 'Shoot and routes', text: 'Shoot, then tap a target. On the run shoots while moving. Clear takes off the shot, then the move. All routes shows the whole breakout as one picture.' },
+      { find: '.bk-acts', name: 'Shoot and routes', text: 'Hold Shoot with another finger while you drag a player: they shoot on that part of the run. Drag the yellow dots to change the start, the end, or the target. Or tap Shoot, then tap a target. On the run shoots the whole way. Clear takes off the shot, then the move. All routes shows the whole breakout as one picture.' },
     ],
   },
   stats: {

@@ -224,7 +224,7 @@ export interface Breakout {
   /** Whose breakout this is (team name). Unset = Seattle Uprising (Goldy, Dec 11). */
   team?: string;
   /** Up to 5 slots; each slot is a list of moves (beat order) and optional aim. */
-  slots: Array<{ label: string; steps: Array<{ beat: number; x: number; y: number; tx?: number; ty?: number; shooting?: boolean; /** Shoots at tx,ty once there. Older breakouts have only the aim line. */ fire?: boolean }> }>;
+  slots: Array<{ label: string; steps: Array<{ beat: number; x: number; y: number; tx?: number; ty?: number; shooting?: boolean; /** Shoots at tx,ty once there. Older breakouts have only the aim line. */ fire?: boolean; /** Which stretches of the run they shoot on: from, to, from, to… as parts of it (0 to 1). Unset with `shooting` = the whole run. */ burst?: number[] }> }>;
   updatedAt: number;
 }
 
