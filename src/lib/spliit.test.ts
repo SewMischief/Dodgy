@@ -46,9 +46,9 @@ test('the link stays out of backups', () => {
   assert.deepEqual(localPart(store), { 'dodgy:look': 'lodge' });
 });
 
-test("Expenses is in Dodgy's menu under App settings, and not in Field Day's", () => {
+test("Expenses and Logistics are in Dodgy's menu under App settings, and not in Field Day's", () => {
   const src = readFileSync(new URL('../components/DodgyMenu.tsx', import.meta.url), 'utf8');
   const cut = src.indexOf('export function FieldDayShared');
-  assert.match(src.slice(src.indexOf('export function DodgyShared'), cut), /dm-more[\s\S]*<ExpensesRow/);
-  assert.doesNotMatch(src.slice(cut), /<ExpensesRow/);
+  assert.match(src.slice(src.indexOf('export function DodgyShared'), cut), /dm-more[\s\S]*<ExpensesRow[\s\S]*<LogisticsRow/);
+  assert.doesNotMatch(src.slice(cut), /<ExpensesRow|<LogisticsRow/);
 });
