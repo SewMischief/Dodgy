@@ -41,6 +41,7 @@ const SandboxScreen = lazy(() => import('./sandbox/SandboxScreen'));
 const LibraryHome = lazy(() => import('./library/LibraryHome'));
 const ArchiveScreen = lazy(() => import('./archive/ArchiveScreen'));
 const ReviewHome = lazy(() => import('./review/ReviewHome'));
+const TeamScreen = lazy(() => import('./components/TeamScreen'));
 const ProfileScreen = lazy(() => import('./components/ProfileScreen'));
 
 export default function App() {
@@ -201,7 +202,7 @@ export default function App() {
   }
 
   /** A menu place: a mode reopens the page you last had in it, or its first page. */
-  function goRail(k: Place) {
+  function goRail(k: Exclude<Place, 'team'>) {
     if (k === 'start') setScreen({ name: 'start' });
     else if (k === 'rules') setScreen({ name: 'rules' });
     else if (k === 'profile') setScreen({ name: 'profile' });
@@ -247,6 +248,7 @@ export default function App() {
         onReview={() => goRail('review')}
         onEvents={() => setScreen({ name: 'home' })}
         onFields={() => setScreen({ name: 'sandbox', open: 'shelf' })}
+        onTeam={() => setScreen({ name: 'team' })}
       />
     );
   }
@@ -313,8 +315,11 @@ export default function App() {
       />
     );
   }
+  if (screen.name === 'team') {
+    return <TeamScreen onHome={goHome} onRoster={() => setScreen({ name: 'rosters', from: 'team' })} />;
+  }
   if (screen.name === 'rosters') {
-    return <RostersScreen onBack={() => setScreen({ name: 'home' })} onTeamPage={(team) => setScreen({ name: 'teams', team })} />;
+    return <RostersScreen backLabel={screen.from ? 'Team' : 'Build'} onBack={() => setScreen(screen.from ? { name: 'team' } : { name: 'home' })} onTeamPage={(team) => setScreen({ name: 'teams', team })} />;
   }
   if (screen.name === 'teams') {
     return <TeamsScreen start={screen.team} onBack={() => setScreen({ name: 'home' })} />;

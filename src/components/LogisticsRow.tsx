@@ -16,14 +16,17 @@ const SUITCASE = (
   </svg>
 );
 
-/** Logistics in the Dodgy menu (Goldy, Dec 23: "so that we only need to download and use one app"). */
+/** Logistics on the Team page (Goldy, Dec 23: "so that we only need to download and use one app"). */
 export function LogisticsRow() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className="fm-li" onClick={() => setOpen(true)}>
-        <span className="fm-tile-ic">{SUITCASE}</span>
-        Logistics
+      <button className="team-row" onClick={() => setOpen(true)}>
+        {SUITCASE}
+        <span>
+          <b>Logistics</b>
+          <small>Flights, rides, and the house</small>
+        </span>
       </button>
       {open && <LogisticsPage onClose={() => setOpen(false)} />}
     </>
@@ -42,7 +45,7 @@ function LogisticsPage({ onClose }: { onClose: () => void }) {
     <div className="lg-page" role="dialog" aria-modal="true" aria-label="Logistics">
       <header>
         <button className="fm-back" onClick={onClose} autoFocus>
-          <span aria-hidden="true">‹</span> Dodgy
+          <span aria-hidden="true">‹</span> Team
         </button>
         <b>Logistics</b>
       </header>

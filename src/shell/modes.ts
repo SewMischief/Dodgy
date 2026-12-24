@@ -3,7 +3,7 @@
 import type { TrackScreen } from '../track/screen';
 
 export type Mode = 'prep' | 'live' | 'review';
-export type Place = Mode | 'start' | 'library' | 'sandbox' | 'rules' | 'profile';
+export type Place = Mode | 'start' | 'library' | 'sandbox' | 'rules' | 'profile' | 'team';
 
 export type Screen =
   /** Home (Goldy's pick H, Dec 15): the live event's layout during a tournament, Fields on normal days. */
@@ -20,7 +20,9 @@ export type Screen =
   | { name: 'profile' }
   | { name: 'track'; start?: TrackScreen; title?: string }
   | { name: 'rules' }
-  | { name: 'rosters' }
+  /** Our own team's page, from Home: logistics, expenses, and our roster (Goldy, Dec 23). */
+  | { name: 'team' }
+  | { name: 'rosters'; from?: 'team' }
   | { name: 'hometile' }
   | { name: 'teams'; team?: string }
   | { name: 'event'; id: string }
@@ -59,6 +61,8 @@ export function placeOf(s: Screen, live: boolean): Place {
       return 'rules';
     case 'profile':
       return 'profile';
+    case 'team':
+      return 'team';
   }
 }
 

@@ -46,9 +46,10 @@ test('the link stays out of backups', () => {
   assert.deepEqual(localPart(store), { 'dodgy:look': 'lodge' });
 });
 
-test("Expenses and Logistics are in Dodgy's menu under App settings, and not in Field Day's", () => {
-  const src = readFileSync(new URL('../components/DodgyMenu.tsx', import.meta.url), 'utf8');
-  const cut = src.indexOf('export function FieldDayShared');
-  assert.match(src.slice(src.indexOf('export function DodgyShared'), cut), /dm-more[\s\S]*<ExpensesRow[\s\S]*<LogisticsRow/);
-  assert.doesNotMatch(src.slice(cut), /<ExpensesRow|<LogisticsRow/);
+// Goldy (Dec 23): a Team page on Home, "But I don't want to clutter the screen".
+test('Expenses and Logistics are on the Team page, and out of the Dodgy menu and Field Day', () => {
+  const read = (f: string) => readFileSync(new URL(`../components/${f}`, import.meta.url), 'utf8');
+  assert.match(read('TeamScreen.tsx'), /<LogisticsRow \/>[\s\S]*<ExpensesRow \/>/);
+  assert.doesNotMatch(read('DodgyMenu.tsx'), /ExpensesRow|LogisticsRow/);
+  assert.match(read('StartScreen.tsx'), /mode\('team', 'Team', p\.onTeam\)/);
 });

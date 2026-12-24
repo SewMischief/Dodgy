@@ -7,7 +7,7 @@ test('every screen has exactly one home', () => {
     { name: 'home' }, { name: 'event', id: 'e' }, { name: 'layouts' },
     { name: 'editor', id: 'l' }, { name: 'editor', id: 'l', walk: true }, { name: 'editor', id: 'l', walk: true, review: true },
     { name: 'rosters' }, { name: 'teams' }, { name: 'hometile' }, { name: 'track', title: 'Scout' }, { name: 'track', start: { name: 'stats' }, title: 'Stats' },
-    { name: 'archive' }, { name: 'library' }, { name: 'libhome' }, { name: 'sandbox', open: 'last' }, { name: 'rules' }, { name: 'profile' }, { name: 'start' },
+    { name: 'archive' }, { name: 'library' }, { name: 'libhome' }, { name: 'sandbox', open: 'last' }, { name: 'rules' }, { name: 'profile' }, { name: 'team' }, { name: 'start' },
   ];
   for (const s of screens) {
     const place = placeOf(s, false);

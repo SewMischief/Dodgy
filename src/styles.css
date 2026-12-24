@@ -1601,10 +1601,11 @@ html[data-look='dbs'] .start-mode-plan { background: #ff7a00; color: #0f1012; }
 .start-modes { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px 12px calc(var(--safe-bottom) + 12px); }
 .start-mode { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 84px; border: 3px solid var(--lday-text); border-radius: 6px; background: var(--lday-panel); color: var(--lday-text); font: 800 20px var(--app-font); cursor: pointer; transition: transform 120ms ease-out; -webkit-tap-highlight-color: transparent; }
 .start-mode svg { width: 28px; height: 28px; color: var(--lday-text); }
+.start-mode-team { grid-column: 1 / -1; flex-direction: row; gap: 10px; min-height: 52px; }
 .start-field:active, .start-mode:active { transform: scale(0.98); }
 @media (min-aspect-ratio: 1/1) {
   .start { flex-direction: row; }
-  .start-modes { width: 300px; grid-template-columns: 1fr; grid-auto-rows: 1fr; padding: calc(var(--safe-top) + 12px) calc(env(safe-area-inset-right) + 12px) calc(var(--safe-bottom) + 12px) 12px; }
+  .start-modes { width: 300px; grid-template-columns: 1fr; grid-template-rows: repeat(4, 1fr) minmax(52px, .5fr); padding: calc(var(--safe-top) + 12px) calc(env(safe-area-inset-right) + 12px) calc(var(--safe-bottom) + 12px) 12px; }
   .start-mode { flex-direction: row; gap: 12px; min-height: 0; font-size: 24px; }
   html.phone .start-modes { width: 210px; gap: 8px; padding: 8px calc(env(safe-area-inset-right) + 8px) 8px 8px; }
   html.phone .start-mode { font-size: 20px; }
@@ -1864,11 +1865,18 @@ html.tablet .library-home .lib-nav, html.tablet .rules-side { padding-top: 84px;
 .fm-icons { grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .fm-icons .fm-tile { min-height: 54px; padding: 7px 1px 6px; font-size: 10.5px; border-radius: 4px; }
 .fm-li > span:last-child { min-width: 0; }
-/* Expenses: opens Spliit in the browser, with Change link beside it once a link is saved. */
-.ex-row { display: flex; align-items: center; }
-.ex-row .fm-li { flex: 1; text-decoration: none; }
-.ex-row .fm-link { font-size: 13px; padding: 0 10px; }
-.fm-li .ex-out { width: 16px; height: 16px; }
+/* The Team page (Goldy, Dec 23): one big button for each thing. */
+.team-list { display: grid; gap: 10px; }
+html.tablet .team-list { margin-top: 44px; }
+.team-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 76px; padding: 12px 16px; border: 3px solid var(--text); border-radius: 6px; background: var(--panel); color: var(--text); font: inherit; text-align: left; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.team-row:active { background: var(--panel-2); }
+.team-row svg { flex: none; width: 30px; height: 30px; }
+.team-row span { flex: 1; min-width: 0; }
+.team-row b { display: block; font-size: 20px; font-weight: 800; }
+.team-row small { font-size: 14px; color: var(--muted); }
+.team-row span + svg { width: 20px; height: 20px; }
+/* Expenses: opens Spliit in the browser, with Change link under it once a link is saved. */
+.ex-row { display: grid; justify-items: end; }
 .ex-form { display: grid; gap: 10px; padding: 0 4px 6px; }
 .ex-form p { margin: 0; line-height: 1.4; }
 .lg-page { position: fixed; inset: 0; z-index: 410; display: flex; flex-direction: column; background: var(--panel); color: var(--text); padding: var(--safe-top) env(safe-area-inset-right) var(--safe-bottom) env(safe-area-inset-left); }

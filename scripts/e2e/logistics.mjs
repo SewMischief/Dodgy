@@ -1,6 +1,6 @@
-// Logistics in the Dodgy menu (Goldy, Dec 23), on the built app (run after `npm run build`):
+// Logistics on the Team page (Goldy, Dec 23), on the built app (run after `npm run build`):
 //   node scripts/e2e/logistics.mjs [--device="iPhone 15"] [--shots=/some/folder]
-// It opens as a full page inside Dodgy, loads only then, and Back returns to the menu. The real app is never contacted.
+// It opens as a full page inside Dodgy, loads only then, and Back returns to the Team page. The real app is never contacted.
 import { chromium, devices, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
@@ -24,12 +24,11 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 
 await page.goto(server.url);
-await page.locator('.dm-btn').first().click();
-await page.locator('.dm-other').click();
-const row = page.locator('.dm-more').getByText('Logistics');
+await page.locator('.start-mode-team').click();
+const row = page.locator('.team-row', { hasText: 'Logistics' });
 await row.scrollIntoViewIfNeeded();
 await page.waitForTimeout(400);
-if (shots) await page.screenshot({ path: `${shots}/1-menu.png` });
+if (shots) await page.screenshot({ path: `${shots}/1-team.png` });
 check(asked === 0, 'nothing loads before it is opened');
 await row.click();
 const box = page.getByRole('dialog', { name: 'Logistics' });
@@ -42,8 +41,8 @@ check(fills, 'it fills the screen');
 const onTop = await page.evaluate(() => !!document.elementFromPoint(30, 30)?.closest('.lg-page') && !!document.elementFromPoint(innerWidth / 2, innerHeight - 6)?.closest('.lg-page'));
 check(onTop, 'nothing of Dodgy covers it');
 if (shots) await page.screenshot({ path: `${shots}/2-open.png` });
-await box.getByRole('button', { name: 'Dodgy' }).click();
-check((await box.count()) === 0 && (await row.isVisible()), 'Back returns to the menu');
+await box.getByRole('button', { name: 'Team' }).click();
+check((await box.count()) === 0 && (await row.isVisible()), 'Back returns to the Team page');
 await ctx.setOffline(true);
 await row.click();
 check(await box.getByText('needs internet').isVisible(), 'offline, it says so');

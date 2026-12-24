@@ -30,7 +30,7 @@ type View = 'list' | 'tiles' | 'schedule';
 
 // ---------------------------------------------------------------------------
 
-export default function RostersScreen({ onBack, onTeamPage }: { onBack: () => void; onTeamPage?: (teamKey: string) => void }) {
+export default function RostersScreen({ backLabel, onBack, onTeamPage }: { backLabel: string; onBack: () => void; onTeamPage?: (teamKey: string) => void }) {
   const [tours, setTours] = useState<Tournament[] | null>(null);
   const [tourId, setTourId] = useState<string | null>(() => localStorage.getItem(K_TOUR));
   const [view, setView] = useState<View>(() => { const v = localStorage.getItem(K_VIEW); return v === 'tiles' || v === 'schedule' ? v : 'list'; });
@@ -114,7 +114,7 @@ export default function RostersScreen({ onBack, onTeamPage }: { onBack: () => vo
     <div className="ro-page">
       <header className="ro-head">
         <HomeButton />
-        <button className="btn" onClick={onBack}>‹ Build</button>
+        <button className="btn" onClick={onBack}>‹ {backLabel}</button>
         <div className="ro-title">
           <span className="muted small">Build › Rosters</span>
           {tour ? (

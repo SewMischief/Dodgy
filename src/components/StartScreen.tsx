@@ -9,7 +9,8 @@ import { SECTION_ICON } from '../lib/sectionIcons';
 
 /**
  * Home (Goldy's pick from AC's outdoor package, Dec 18): the field, as big as the screen allows, and four big
- * buttons in thumb reach: Field, Plan, Scout, and Review (Goldy, Dec 20: Field replaced 3D and went first). Everything
+ * buttons in thumb reach: Field, Plan, Scout, and Review (Goldy, Dec 20: Field replaced 3D and went first), with a slim
+ * Team bar under them (Goldy leaned to T3, Dec 23: a Team page without cluttering the screen). Everything
  * else is in the Dodgy menu (top left).
  * - The field is the default layout (picked in the Dodgy menu, Goldy, Dec 22), else the event's main one (the Live
  *   event, or the one being set up next); tap it to Plan on it. With neither, a Fields button takes its place.
@@ -29,6 +30,8 @@ export interface StartProps {
   onEvents: () => void;
   /** Fields: its own page lists the layouts, their options, and New. */
   onFields: () => void;
+  /** Team: logistics, expenses, and our roster. */
+  onTeam: () => void;
 }
 
 export default function StartScreen(p: StartProps) {
@@ -98,6 +101,7 @@ export default function StartScreen(p: StartProps) {
         {mode('plan', 'Plan', () => (field ? p.onPlan(field) : p.onEvents()))}
         {mode('scout', 'Scout', p.onScout)}
         {mode('review', 'Review', p.onReview)}
+        {mode('team', 'Team', p.onTeam)}
       </div>
     </div>
   );
