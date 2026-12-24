@@ -1,12 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { openedTeamApp } from '../lib/ticker';
 
 /**
  * The team's flights, rides, and house live in their own private app (repo team-logistics), which signs people in
  * itself. Dodgy only shows it. It must stay a sewmischief.com address: an iPhone blocks sign-in cookies for any
  * other site shown inside a page.
  */
-const LOGISTICS = 'https://logistics.sewmischief.com/';
+export const LOGISTICS = 'https://logistics.sewmischief.com/';
 
 const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
 const SUITCASE = (
@@ -43,15 +44,16 @@ function AppRow({ name, about, icon, src }: AppPart & { about: string; icon: Rea
           <small>{about}</small>
         </span>
       </button>
-      {open && <AppPage name={name} src={src} onClose={() => setOpen(false)} />}
+      {open && <AppPage name={name} src={src} back="Team" onClose={() => setOpen(false)} />}
     </>
   );
 }
 
 /** The whole screen, with a way back. The app inside loads only now. */
-function AppPage({ name, src, onClose }: AppPart & { onClose: () => void }) {
+export function AppPage({ name, src, back, onClose }: AppPart & { back: string; onClose: () => void }) {
   const [online, setOnline] = useState(navigator.onLine);
   useEffect(() => {
+    openedTeamApp();
     const on = () => setOnline(true);
     window.addEventListener('online', on);
     return () => window.removeEventListener('online', on);
@@ -60,7 +62,7 @@ function AppPage({ name, src, onClose }: AppPart & { onClose: () => void }) {
     <div className="lg-page" role="dialog" aria-modal="true" aria-label={name}>
       <header>
         <button className="fm-back" onClick={onClose} autoFocus>
-          <span aria-hidden="true">‹</span> Team
+          <span aria-hidden="true">‹</span> {back}
         </button>
         <b>{name}</b>
       </header>
