@@ -64,7 +64,7 @@ html.phone .talk-words { display: none; }
 .team-col.left { grid-area: lt; }
 .team-col.right { grid-area: rt; }
 /* Big team names over their rosters (Goldy, Dec 15, Time-E); long names wrap rather than cut off. */
-.team-col-name { display: flex; align-items: flex-start; gap: 6px; font-size: 19px; line-height: 1.1; font-weight: 700; color: var(--text); margin-bottom: 4px; min-width: 0; }
+.team-col-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 19px; line-height: 1.1; font-weight: 700; color: var(--text); margin-bottom: 4px; min-width: 0; }
 .team-col-name span:last-child { overflow-wrap: anywhere; }
 .tchip { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; color: var(--muted); font-size: 13px; text-align: left; cursor: pointer; min-height: 44px; min-width: 0; }
 .tchip .pchip { display: inline-flex; align-items: center; justify-content: center; flex: none; }
@@ -218,9 +218,11 @@ table.stats tr.on td { background: rgba(88, 166, 255, 0.12); }
 .btn.watch-all.on { background: #fef3c7; border-color: #facc15; }
 
 /* Time-F (Goldy, Dec 15): the big game clock in the header, the point pill beside it, scores with team names. */
-.team-col-name .team-dot { width: 14px; height: 14px; margin-top: 3px; }
-.team-col-name .tc-name { flex: 1; min-width: 0; }
-.tc-score { flex: none; margin-left: 6px; font-size: 28px; line-height: 0.9; font-variant-numeric: tabular-nums; }
+.team-col-name .tc-name { flex: 1 0 100%; min-width: 0; }
+/* The logo sits beside the score, under the name. */
+.team-col-name .ro-badge { order: 1; border-radius: 7px; }
+.team-col-name .tc-score { order: 2; margin-left: auto; }
+.tc-score { flex: none; font-size: 28px; line-height: 0.9; font-variant-numeric: tabular-nums; }
 .clock-strip { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; color: var(--text); user-select: none; -webkit-user-select: none; }
 .cs-top { flex: none; display: flex; align-items: center; gap: 6px; line-height: 1; }
 .cs-time { font-size: 38px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0.5px; }
@@ -244,7 +246,8 @@ html.phone .where-pill .wp-short { display: inline; }
   .match-body.tracking .team-col-name { grid-column: 1 / -1; width: 100%; }
   .team-col-name { flex-wrap: wrap; justify-content: center; gap: 0 4px; font-size: 11px; text-align: center; }
   .team-col-name .tc-name { flex-basis: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .team-col-name .team-dot { display: none; }
+  .team-col-name .ro-badge { width: 20px !important; height: 20px !important; }
+  .team-col-name .tc-score { margin-left: 0; }
   .tc-score { font-size: 22px; }
   .match-body.tracking .tchip { min-height: 38px; }
   .team-col .pchip { min-width: 38px; min-height: 38px; font-size: 13px; }
@@ -298,7 +301,6 @@ html.phone .where-pill .wp-short { display: inline; }
   .pk-step .btn { min-height: 34px; min-width: 40px; }
   .team-col-name.pick-btn { padding: 2px 4px; min-height: 0; }
 }
-.pick-btn .team-dot { display: none; }
 
 /* Voice calls: the waiting pill and the check sheet (src/track/VoiceCheck.tsx). */
 .btn.talk-pill { white-space: nowrap; }
@@ -342,6 +344,7 @@ html.phone .btn.talk.retell .talk-words { display: inline; }
 .match-rows li { display: flex; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
 .match-open { flex: 1; display: flex; flex-direction: column; gap: 2px; text-align: left; background: none; border: 0; color: var(--text); font: inherit; padding: 10px 12px; min-height: 56px; cursor: pointer; }
 .match-open b { font-size: 15px; }
+.match-open .ro-badge, .up-next .ro-badge, .layout-name .ro-badge { border-radius: 7px; vertical-align: middle; }
 .match-open .score { font-variant-numeric: tabular-nums; font-weight: 800; padding: 0 3px; }
 .match-open small { font-size: 12px; }
 .btn.row-more { width: 48px; min-width: 48px; align-self: stretch; font-size: 20px; color: var(--muted); border: 0; background: none; }
@@ -363,7 +366,6 @@ details.fold[open] > summary::before { transform: rotate(90deg); }
 .team-fold-head { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: 0; color: var(--text); font: inherit; text-align: left; padding: 6px 10px; min-height: 50px; cursor: pointer; }
 .team-fold-head b { display: block; font-size: 15px; }
 .team-fold-head small { font-size: 12px; }
-.team-av { width: 34px; height: 34px; flex: none; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; background: color-mix(in srgb, var(--primary-bg) 14%, var(--panel)); color: var(--primary-bg); }
 .team-chev { color: var(--muted); font-size: 18px; transition: transform 160ms ease-out; }
 .team-fold.open .team-chev { transform: rotate(90deg); }
 .team-fold-body { border-top: 1px dashed var(--line); padding: 8px 12px 10px; display: grid; gap: 8px; }

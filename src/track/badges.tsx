@@ -1,5 +1,6 @@
 import type { Player } from './types';
-import { norm } from '../lib/names';
+import { teamLogo } from './teamLogos';
+import './rosters.css';
 
 // Team badges and player pictures, shared by Build › Rosters and the team pages in Stats.
 
@@ -13,19 +14,20 @@ export const initials = (n: string) =>
     .join('')
     .slice(0, 2)
     .toUpperCase() || '?';
-/** Same team name typed slightly differently ("NY  xtreme") still counts as one team. */
 
-/** Logos that ship with the app (public/teams), used when no photo was picked. Uprising: fist main, skull alternate (Goldy, Dec 13). */
-const BUILT_IN: Array<{ match: RegExp; main: string; alt?: string }> = [{ match: /\buprising\b/, main: 'uprising.webp', alt: 'uprising-alt.webp' }];
 const logoUrl = (file: string) => import.meta.env.BASE_URL + 'teams/' + file;
-const builtIn = (name: string) => BUILT_IN.find((b) => b.match.test(norm(name)));
-export const builtInLogo = (name: string) => { const b = builtIn(name); return b && logoUrl(b.main); };
-export const builtInAltLogo = (name: string) => { const b = builtIn(name); return b?.alt && logoUrl(b.alt); };
+/** Uprising's second logo, the skull (Goldy, Dec 13). */
+export const builtInAltLogo = (name: string) => (teamLogo(name)?.file === 'uprising.webp' ? logoUrl('uprising-alt.webp') : undefined);
+
+/** A team's own logo, or nothing when the app has none for it. */
+export function TeamLogo({ name, size }: { name: string; size: number }) {
+  const logo = teamLogo(name);
+  return logo ? <img className="ro-badge" src={logoUrl(logo.file)} alt="" loading="lazy" decoding="async" width={size} height={size} style={{ width: size, height: size, objectFit: 'contain', background: logo.bg }} /> : null;
+}
 
 export function TeamBadge({ name, size = 40, photo }: { name: string; size?: number; photo?: string }) {
   if (photo) return <img className="ro-badge" src={photo} alt="" style={{ width: size, height: size, objectFit: 'cover' }} />;
-  const logo = builtInLogo(name);
-  if (logo) return <img className="ro-badge" src={logo} alt="" loading="lazy" decoding="async" width={size} height={size} style={{ width: size, height: size, objectFit: 'contain', background: '#fff' }} />;
+  if (teamLogo(name)) return <TeamLogo name={name} size={size} />;
   const h = hueOf(name || '?');
   return (
     <span
