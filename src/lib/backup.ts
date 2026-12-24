@@ -3,6 +3,7 @@
 // anywhere: the file goes wherever you save or share it.
 import { clear, entries, get, setMany } from 'idb-keyval';
 import { checkMade, made, type Made } from './version.ts';
+import { SPLIIT_KEY } from './spliit.ts';
 import { withoutClips } from '../track/gameNotes.ts';
 
 export interface BackupFile {
@@ -38,12 +39,12 @@ export function readBackup(text: string): { file: BackupFile; at: number; items:
   return { file: f, at: f.at, items: f.idb.length };
 }
 
-/** This device's own saved settings (localStorage keys starting "dodgy:"), minus where the app was left open. */
+/** This device's own saved settings (localStorage keys starting "dodgy:"), minus where the app was left open and the Spliit link. */
 export function localPart(store: Pick<Storage, 'length' | 'key' | 'getItem'>): Record<string, string> {
   const local: Record<string, string> = {};
   for (let i = 0; i < store.length; i++) {
     const k = store.key(i);
-    if (k?.startsWith('dodgy:') && k !== 'dodgy:place' && k !== 'dodgy:track:screen') local[k] = store.getItem(k) ?? '';
+    if (k?.startsWith('dodgy:') && k !== 'dodgy:place' && k !== 'dodgy:track:screen' && k !== SPLIIT_KEY) local[k] = store.getItem(k) ?? '';
   }
   return local;
 }

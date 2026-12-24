@@ -1864,6 +1864,13 @@ html.tablet .library-home .lib-nav, html.tablet .rules-side { padding-top: 84px;
 .fm-icons { grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .fm-icons .fm-tile { min-height: 54px; padding: 7px 1px 6px; font-size: 10.5px; border-radius: 4px; }
 .fm-li > span:last-child { min-width: 0; }
+/* Expenses: opens Spliit in the browser, with Change link beside it once a link is saved. */
+.ex-row { display: flex; align-items: center; }
+.ex-row .fm-li { flex: 1; text-decoration: none; }
+.ex-row .fm-link { font-size: 13px; padding: 0 10px; }
+.fm-li .ex-out { width: 16px; height: 16px; }
+.ex-form { display: grid; gap: 10px; padding: 0 4px 6px; }
+.ex-form p { margin: 0; line-height: 1.4; }
 /* 2D ⇄ 3D, bottom right where the player button was (Goldy, Dec 19); Plan's + buttons stack above it. */
 .fm-plan { flex-direction: column-reverse; align-items: flex-end; }
 /* 3D has three tools, in the same column as 2D/3D. The flat field has five, and on phones and iPads the column covered
