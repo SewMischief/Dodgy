@@ -32,6 +32,30 @@ function make() {
   }
 }
 
+/** An opponent's ball going past your head: a short, airy hiss. `pan` is -1 (left ear) to 1 (right ear). */
+export function whizz(pan: number) {
+  if (!soundOn()) return;
+  try {
+    make();
+    if (!ctx || ctx.state !== 'running') return;
+    const src = ctx.createBufferSource();
+    src.buffer = noise;
+    src.playbackRate.value = 0.5; // twice as long as a shot's snap
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = 2600;
+    band.Q.value = 2;
+    const out = ctx.createGain();
+    out.gain.value = 0.35;
+    const side = ctx.createStereoPanner();
+    side.pan.value = pan;
+    src.connect(band).connect(out).connect(side).connect(ctx.destination);
+    src.start();
+  } catch {
+    /* no sound on this device: keep playing quietly */
+  }
+}
+
 export function click() {
   if (!soundOn()) return;
   try {

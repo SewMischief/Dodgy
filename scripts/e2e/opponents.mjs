@@ -1,0 +1,66 @@
+// Play against opponents (Dec 24), on the built app (run after `npm run build:field`):
+//   node scripts/e2e/opponents.mjs [folder for screenshots] [--device="iPad Pro 11 landscape"]
+// Starts a round against 5 on an iPhone and an iPad, turns away from them, and checks that an arrow points at the shots.
+import { chromium, devices, fieldDist, serveDist } from './serve.mjs';
+
+const args = process.argv.slice(2);
+const only = args.find((a) => a.startsWith('--device='))?.split('=')[1];
+const shots = args.find((a) => !a.startsWith('--'));
+let failures = 0;
+const check = (ok, m) => {
+  console.log(`${ok ? 'PASS' : 'FAIL'}: ${m}`);
+  if (!ok) failures++;
+};
+const server = await serveDist(undefined, { dir: fieldDist });
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+async function run(device) {
+  const ctx = await browser.newContext({ ...devices[device], deviceScaleFactor: 1, serviceWorkers: 'block' });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(20000);
+  page.on('pageerror', (e) => check(false, `${device} page error: ${e.message}`));
+  await page.goto(server.url);
+  await page.getByRole('button', { name: 'Walk', exact: true }).click();
+  await page.waitForSelector('.dm-btn');
+  await page.click('.dm-btn');
+  await page.locator('.dm-bubble', { hasText: 'Play' }).click();
+  await page.waitForSelector('.view3d.playing');
+  await page.locator('.pc-opp').getByRole('button', { name: '5', exact: true }).click();
+  // Turning away: drag across the field, so the shooters end up off screen.
+  const turnAway = async () => {
+    const { width, height } = page.viewportSize();
+    for (let i = 0; i < 3; i++) {
+      await page.mouse.move(width * 0.75, height * 0.4);
+      await page.mouse.down();
+      await page.mouse.move(width * 0.3, height * 0.4, { steps: 4 });
+      await page.mouse.up();
+    }
+  };
+  const arrow = () => page.waitForFunction(() => [...document.querySelectorAll('.threats svg')].some((e) => Number(e.style.opacity) > 0.4), null, { timeout: 12000, polling: 50 }).then(() => true, () => false);
+  let seen = false;
+  // A round can end on a lucky first shot, so it gets three tries.
+  for (let i = 0; i < 3 && !seen; i++) {
+    if (i) await page.locator('.fc-chip', { hasText: 'Play' }).click().catch(() => {});
+    const end = page.getByRole('button', { name: 'End round' });
+    if (await end.count()) await end.click();
+    await page.locator('.pc-opp .opp-btn, .play-note .pc-go').first().click();
+    await page.waitForSelector('.threats', { state: 'attached' });
+    if (i === 0) check((await page.locator('.threats svg').count()) === 5, `${device}: one arrow for each of 5 opponents`);
+    await page.locator('.fc-zone.z-play').getByRole('button', { name: 'Fold into a chip' }).click();
+    // Out into the open: a different way each round, in case a bunker is in front.
+    for (const k of [['d', 'w'], ['a', 'w'], ['w', 'd']][i]) {
+      await page.keyboard.down(k);
+      await page.waitForTimeout(3000);
+      await page.keyboard.up(k);
+    }
+    await turnAway();
+    seen = await arrow();
+    if (seen && shots) await page.screenshot({ path: `${shots}/${device.split(' ')[0]}-arrow.jpg`, type: 'jpeg', quality: 85 });
+  }
+  check(seen, `${device}: an arrow shows for shots from off screen`);
+  await ctx.close();
+}
+// One at a time: a round needs all the drawing speed a computer without a graphics card has.
+for (const d of only ? [only] : ['iPhone 13 landscape', 'iPad Pro 11 landscape']) await run(d);
+await browser.close();
+server.close();
+process.exit(failures ? 1 : 0);

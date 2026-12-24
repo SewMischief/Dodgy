@@ -1,12 +1,14 @@
 // Computer opponents for Play (Goldy, Dec 12: a switch inside Play, kept very light).
 // They break out from the far start box to bunkers on their half, hide, peek out, and shoot back. No path-finding
-// library: they run straight and slide around bunkers, which is plenty on a paintball layout.
+// library: they run straight and slide around bunkers, which is plenty on a paintball layout. After a few peeks, one at
+// a time, they bump up to a free bunker closer to you while the others keep shooting.
 // This file loads only when opponents are switched on.
 import * as THREE from 'three';
 import type { Solid } from '../lib/collide';
 import { pushOut } from '../lib/collide';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import type { Avatar, AvatarKit } from './avatar';
+import { pickBump } from './bump';
 import type { Pose } from './move';
 import { rayDist, type Outline } from './play';
 import { aimElevation, gauss, type Capsule } from './shot';
@@ -18,8 +20,8 @@ export interface OppWorld {
   /** Bunker outlines and solids (field feet). */
   shapes: Outline[];
   solids: Solid[];
-  /** Fires one ball for an opponent (scene feet). */
-  fire: (from: THREE.Vector3, dir: THREE.Vector3) => void;
+  /** Fires one ball for opponent `who` (scene feet). */
+  fire: (from: THREE.Vector3, dir: THREE.Vector3, who: number) => void;
   /** Where you are (field feet), your chest height, and how fast you're going. */
   player: () => { x: number; y: number; chest: number; speed: number };
   /** How deep the start boxes are (feet): opponents start just in front of theirs. */
@@ -48,6 +50,8 @@ interface Opp {
   pose: Pose;
   yaw: number;
   outT: number;
+  /** Peeks left before they try to bump up. */
+  peeks: number;
 }
 
 /** Purple, so they stand out from red and blue bunkers and from your blue player. */
@@ -59,6 +63,9 @@ const FIRE_RATE = 5;
 const AIM_ERR = 0.018;
 const GUN = 4.2;
 const GUN_CROUCH = 3;
+
+/** Peeks from one bunker before bumping up: 2 to 4. */
+const morePeeks = () => 2 + Math.floor(Math.random() * 3);
 
 /** How far from a bunker's middle to its edge, going one way. */
 function extent(o: Outline, dx: number, dy: number): number {
@@ -92,6 +99,30 @@ export function makeOpponents(w: OppWorld) {
     const side = right <= left ? 1 : -1;
     const out = (side > 0 ? right : left) + 1.3;
     return { hx, hy, px: o.cx + dx * (back - 1.2) + sx * side * out, py: o.cy + dy * (back - 1.2) + sy * side * out };
+  };
+
+  /** Can someone run straight from bunker a to bunker b? Checked along the middle and both shoulders. */
+  const canRun = (a: number, b: number): boolean => {
+    const A = w.shapes[a];
+    const B = w.shapes[b];
+    const d = Math.hypot(B.cx - A.cx, B.cy - A.cy);
+    const dx = (B.cx - A.cx) / d;
+    const dy = (B.cy - A.cy) / d;
+    const others = w.shapes.filter((_, i) => i !== a && i !== b);
+    return [0, 1.2, -1.2].every((k) => rayDist(A.cx - dy * k, A.cy + dx * k, dx, dy, 0, others, false) >= d);
+  };
+
+  /** Sends o running to a closer bunker, if nobody else is on the move and there is one. */
+  const bump = (o: Opp, me: { x: number; y: number }): boolean => {
+    if (opps.some((q) => q !== o && q.phase === 'run')) return false;
+    const taken = opps.filter((q) => q !== o && q.phase !== 'out').map((q) => q.bunker);
+    const next = pickBump(w.shapes, o.bunker, taken, me, canRun);
+    if (next < 0) return false;
+    o.bunker = next;
+    Object.assign(o, spots(w.shapes[next], me));
+    o.phase = 'run';
+    o.timer = 6;
+    return true;
   };
 
   const clear = () => {
@@ -136,7 +167,7 @@ export function makeOpponents(w: OppWorld) {
         av.group.visible = true;
         w.scene.add(av.group);
         const y = FIELD_WIDTH / 2 + (k - (picked.length - 1) / 2) * 3;
-        opps.push({ av, x: far, y, vx: 0, vy: 0, bunker: b, hx: far, hy: y, px: far, py: y, phase: 'run', timer: 6, react: 0, lastShot: 0, pose: 'stand', yaw: 0, outT: 0 });
+        opps.push({ av, x: far, y, vx: 0, vy: 0, bunker: b, hx: far, hy: y, px: far, py: y, phase: 'run', timer: 6, react: 0, lastShot: 0, pose: 'stand', yaw: 0, outT: 0, peeks: morePeeks() });
       });
       const me = w.player();
       for (const o of opps) Object.assign(o, spots(w.shapes[o.bunker], me));
@@ -168,9 +199,14 @@ export function makeOpponents(w: OppWorld) {
           goY = o.hy;
           speed = REPOSITION;
           o.timer -= dt;
-          if (o.timer <= 0) {
+          if (o.timer <= 0 && o.peeks <= 0) {
+            o.peeks = morePeeks();
+            if (bump(o, me)) moved = true;
+          }
+          if (o.phase === 'hide' && o.timer <= 0) {
             // Re-read where you are, then peek.
             Object.assign(o, spots(sh, me));
+            o.peeks--;
             o.phase = 'peek';
             o.timer = 1 + Math.random() * 0.9;
             o.react = 0.3 + Math.random() * 0.35;
@@ -199,7 +235,7 @@ export function makeOpponents(w: OppWorld) {
               const elev = aimElevation(dist, me.chest - GUN) + gauss() * err;
               const az = Math.atan2(ddy, ddx) + gauss() * err;
               dir.set(Math.cos(elev) * Math.cos(az), Math.sin(elev), Math.cos(elev) * Math.sin(az));
-              w.fire(gunAt, dir);
+              w.fire(gunAt, dir, opps.indexOf(o));
             }
           }
           if (o.timer <= 0) {
