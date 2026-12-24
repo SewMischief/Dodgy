@@ -8,7 +8,7 @@ import { TextPrompt } from '../components/Sheet';
 import FieldView, { Label, useFit } from './FieldView';
 import { isPlanBreakout, loadBreakouts, saveBreakouts } from './store';
 import HomeButton from '../components/HomeButton';
-import { type Played, type Step, asOneRun, ballsAt, momentLengths, poseAt, spotAfter } from './breakoutPlay';
+import { type Played, type Step, acrossFrom, along, asOneRun, ballsAt, momentLengths, poseAt, spotAfter } from './breakoutPlay';
 import { UndoIcon } from '../components/UndoIcon';
 import './track.css';
 
@@ -32,7 +32,13 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
   const [slow, setSlow] = useState(false);
   const [still, setStill] = useState(false);
   const [aiming, setAiming] = useState(false);
-  const g = useRef<null | { slot: number; aim: boolean; pts: number[]; sx: number; sy: number; moved: boolean; hold?: number }>(null);
+  /** Shoot is held down, and whether a drag used it (else it was a tap: pick a target). */
+  const [holding, setHolding] = useState(false);
+  const shoot = useRef({ on: false, used: false });
+  /** The picked player's move while a start, end, or target handle is dragged. */
+  const [tweak, setTweak] = useState<Step | null>(null);
+  const grip = useRef<null | number | 'target'>(null);
+  const g = useRef<null | { slot: number; aim: boolean; pts: number[]; sx: number; sy: number; moved: boolean; hold?: number; /** Where Shoot went down and up during the drag: x, y, x, y… */ shots: number[] }>(null);
 
   useEffect(() => {
     void loadLayout(layoutId).then((l) => setLayout(l ?? null));
@@ -106,7 +112,50 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
     setRunning(false);
   };
 
+  const cur = b.slots[slot];
+  const here = cur.steps.find((st) => st.beat === beat);
+  /** The part of the run made with Shoot held, as parts of the run from its start to `end`. */
+  const burstOf = (si: number, shots: number[], end: [number, number]) => {
+    const start = posAt(si, beat, false);
+    const out: number[] = [];
+    for (let i = 0; i < shots.length; i += 4) {
+      const from = along([shots[i], shots[i + 1]], start, end);
+      const to = shots.length > i + 2 ? along([shots[i + 2], shots[i + 3]], start, end) : 1;
+      if (Math.abs(to - from) > 0.02) out.push(Math.min(from, to), Math.max(from, to));
+    }
+    return out;
+  };
+  const shootDown = (e: React.PointerEvent) => {
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    shoot.current = { on: true, used: !!g.current };
+    if (g.current) g.current.shots.push(...g.current.pts.slice(-2));
+    setHolding(true);
+  };
+  const shootUp = (e: React.PointerEvent) => {
+    if (!shoot.current.on) return;
+    if (g.current && shoot.current.used) g.current.shots.push(...g.current.pts.slice(-2));
+    if (!shoot.current.used && e.type === 'pointerup') setAiming(!aiming);
+    shoot.current = { on: false, used: false };
+    setHolding(false);
+  };
+  /** The handles of the picked player's shooting: beside the route at each start and end, and on the target. */
+  const handles = (st: Step | undefined): Array<{ at: [number, number]; on: [number, number]; id: number | 'target' }> => {
+    if (!st?.burst || st.tx === undefined) return [];
+    const [x0, y0] = posAt(slot, beat, false);
+    const [dx, dy] = [st.x - x0, st.y - y0];
+    const d = Math.hypot(dx, dy) || 1;
+    const off = 24 / fit.scale;
+    return [
+      ...st.burst.map((f, id) => {
+        const on: [number, number] = [x0 + dx * f, y0 + dy * f];
+        return { on, at: [on[0] + (dy / d) * off, on[1] - (dx / d) * off] as [number, number], id };
+      }),
+      { on: [st.tx, st.ty ?? st.y], at: [st.tx, st.ty ?? st.y], id: 'target' as const },
+    ];
+  };
+
   const down = (e: React.PointerEvent) => {
+    if (g.current || grip.current !== null) return;
     const [x, y] = toField(e.clientX, e.clientY);
     if (play) return stop();
     if (still) return setStill(false);
@@ -115,6 +164,15 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
       const [px, py] = posAt(slot, beat);
       setStep(slot, { x: px, y: py, tx: x, ty: y, fire: true });
       setAiming(false);
+      return;
+    }
+    const near = handles(here)
+      .map((h) => ({ id: h.id, d: Math.hypot(h.at[0] - x, h.at[1] - y) }))
+      .sort((p, q) => p.d - q.d)[0];
+    if (near && near.d < 20 / fit.scale && near.d < Math.hypot(here!.x - x, here!.y - y)) {
+      (e.target as Element).setPointerCapture?.(e.pointerId);
+      grip.current = near.id;
+      setTweak(here!);
       return;
     }
     let best = -1;
@@ -130,9 +188,10 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
     if (best < 0) return;
     (e.target as Element).setPointerCapture?.(e.pointerId);
     setSlot(best);
-    const gs = { slot: best, aim: e.pointerType === 'pen', pts: [x, y], sx: e.clientX, sy: e.clientY, moved: false, hold: 0 };
+    const gs = { slot: best, aim: e.pointerType === 'pen', pts: [x, y], sx: e.clientX, sy: e.clientY, moved: false, hold: 0, shots: shoot.current.on ? [x, y] : [] };
+    if (shoot.current.on) shoot.current.used = true;
     gs.hold = window.setTimeout(() => {
-      if (!gs.moved) {
+      if (!gs.moved && !shoot.current.on) {
         gs.aim = true;
         setLive({ slot: gs.slot, aim: true, pts: gs.pts.slice() });
       }
@@ -140,6 +199,14 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
     g.current = gs;
   };
   const move = (e: React.PointerEvent) => {
+    if (grip.current !== null && tweak) {
+      const p = toField(e.clientX, e.clientY);
+      if (grip.current === 'target') return setTweak({ ...tweak, tx: p[0], ty: p[1] });
+      const i = grip.current;
+      const burst = tweak.burst!.slice();
+      burst[i] = Math.max(burst[i - 1] ?? 0, Math.min(burst[i + 1] ?? 1, along(p, posAt(slot, beat, false), [tweak.x, tweak.y])));
+      return setTweak({ ...tweak, burst });
+    }
     const gs = g.current;
     if (!gs) return;
     const [x, y] = toField(e.clientX, e.clientY);
@@ -151,6 +218,11 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
     setLive({ slot: gs.slot, aim: gs.aim, pts: gs.pts.slice() });
   };
   const up = () => {
+    if (grip.current !== null) {
+      grip.current = null;
+      if (tweak) setStep(slot, tweak);
+      return setTweak(null);
+    }
     const gs = g.current;
     g.current = null;
     setLive(null);
@@ -162,12 +234,14 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
     if (gs.aim) {
       if (Math.hypot(end[0] - px, end[1] - py) > 2) setStep(gs.slot, { x: px, y: py, tx: end[0], ty: end[1], fire: true });
     } else if (gs.moved) {
-      setStep(gs.slot, { x: end[0], y: end[1] });
+      const burst = burstOf(gs.slot, gs.shots, end);
+      const was = b.slots[gs.slot].steps.find((q) => q.beat === beat);
+      const [tx, ty] = was?.tx !== undefined ? [was.tx, was.ty] : acrossFrom(...end);
+      // Still held at the end: they keep shooting once they're there.
+      setStep(gs.slot, { x: end[0], y: end[1], ...(gs.shots.length ? { tx, ty, shooting: burst.length ? true : undefined, burst: burst.length ? burst : undefined, fire: shoot.current.on || undefined } : {}) });
     }
   };
 
-  const cur = b.slots[slot];
-  const here = cur.steps.find((st) => st.beat === beat);
   const shown = play?.beat ?? beat;
   const total = lens.reduce((n, l) => n + l, 0);
   const ended = !!play && !running && play.beat === lens.length && play.sec >= lens[lens.length - 1];
@@ -182,7 +256,7 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
   const clear = () => {
     if (!here) return;
     const [x0, y0] = posAt(slot, beat, false);
-    const { tx, ty: _ty, fire: _fire, ...run } = here;
+    const { tx, ty: _ty, fire: _fire, burst: _burst, shooting: _shooting, ...run } = here;
     const keep = tx !== undefined && (run.x !== x0 || run.y !== y0);
     const rest = cur.steps.filter((q) => q.beat !== beat);
     save({ ...b, slots: b.slots.map((s, i) => (i === slot ? { ...s, steps: keep ? [...rest, run] : rest } : s)) });
@@ -218,11 +292,14 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
               beats.map((k) => {
                 const [x0, y0] = posAt(i, k, false);
                 const [x, y] = posAt(i, k);
-                const st = s.steps.find((q) => q.beat === k);
+                const saved = s.steps.find((q) => q.beat === k);
+                const st = tweak && i === slot && k === beat ? tweak : saved;
+                if (live && !live.aim && live.slot === i && k === beat) return null;
                 return (
                   <Group key={i + ':' + k} opacity={play ? 0.45 : 1}>
-                    {(x0 !== x || y0 !== y) && <Line points={st?.via ?? [x0, y0, x, y]} stroke={RUN} strokeWidth={0.8} lineCap="round" dash={st?.shooting ? DASH : undefined} />}
-                    {st?.tx !== undefined && !(play && st.fire) && (
+                    {(x0 !== x || y0 !== y) && <Line points={st?.via ?? [x0, y0, x, y]} stroke={RUN} strokeWidth={0.8} lineCap="round" dash={st?.shooting && !st.burst ? DASH : undefined} />}
+                    {st?.burst && <Bursts from={[x0, y0]} to={[x, y]} burst={st.burst} />}
+                    {st?.tx !== undefined && !(play && (st.fire || st.burst)) && (
                       <Arrow points={[x, y, st.tx, st.ty ?? y]} stroke={SHOT} fill={SHOT} strokeWidth={0.45} pointerLength={2} pointerWidth={2} dash={DASH} />
                     )}
                   </Group>
@@ -235,6 +312,20 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
                 <Line points={q} stroke={BALL} strokeWidth={0.9} lineCap="round" />
               </Group>
             )))}
+            {live && !live.aim && (() => {
+              const start = posAt(live.slot, beat, false);
+              const end = live.pts.slice(-2) as [number, number];
+              const st = b.slots[live.slot].steps.find((q) => q.beat === beat);
+              const shots = g.current?.shots ?? [];
+              const aim = st?.tx !== undefined ? [st.tx, st.ty ?? st.y] : acrossFrom(...end);
+              return (
+                <>
+                  <Line points={[...start, ...end]} stroke={RUN} strokeWidth={0.8} lineCap="round" />
+                  <Bursts from={start} to={end} burst={shots.length ? burstOf(live.slot, shots, end) : st?.burst ?? []} />
+                  {(shots.length > 0 || st?.tx !== undefined) && <Arrow points={[...end, ...aim]} stroke={SHOT} fill={SHOT} strokeWidth={0.45} pointerLength={2} pointerWidth={2} dash={DASH} />}
+                </>
+              );
+            })()}
             {b.slots.map((s, i) => {
               const drag = live && live.slot === i && !live.aim;
               const n = live?.pts.length ?? 0;
@@ -248,6 +339,12 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
                 </Group>
               );
             })}
+            {!play && !still && !live && handles(tweak ?? here).map((h) => (
+              <Group key={'h' + h.id}>
+                <Line points={[...h.on, ...h.at]} stroke={SHOT} strokeWidth={0.4} />
+                <Circle x={h.at[0]} y={h.at[1]} radius={9 / fit.scale} fill={BALL} stroke={SHOT} strokeWidth={0.5} />
+              </Group>
+            ))}
             {live?.aim && (() => {
               const [x, y] = posAt(live.slot, beat);
               const n = live.pts.length;
@@ -302,8 +399,21 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
             </div>
           ) : (
             <div className="bk-row bk-acts">
-              <button className={'btn' + (aiming || here?.fire ? ' on' : '')} onClick={() => setAiming(!aiming)}>{aiming ? 'Tap it' : 'Shoot'}</button>
-              <button className={'btn' + (here?.shooting ? ' on' : '')} disabled={!here} onClick={() => here && setStep(slot, { x: here.x, y: here.y, shooting: here.shooting ? undefined : true })}>On the run</button>
+              <button
+                className={'btn bk-shoot' + (holding ? ' held' : aiming || here?.fire || here?.burst ? ' on' : '')}
+                onPointerDown={shootDown}
+                onPointerUp={shootUp}
+                onPointerCancel={shootUp}
+                onContextMenu={(e) => e.preventDefault()}
+                onClick={(e) => e.detail === 0 && setAiming(!aiming)}
+              >
+                {aiming ? 'Tap it' : 'Shoot'}
+              </button>
+              <button className={'btn' + (here?.shooting ? ' on' : '')} disabled={!here} onClick={() => {
+                if (!here) return;
+                const [tx, ty] = here.tx !== undefined ? [here.tx, here.ty] : acrossFrom(here.x, here.y);
+                setStep(slot, here.shooting ? { x: here.x, y: here.y, shooting: undefined, burst: undefined } : { x: here.x, y: here.y, tx, ty, shooting: true, burst: [0, 1] });
+              }}>On the run</button>
               <button className="btn" disabled={!here} onClick={clear}>{here?.tx !== undefined ? 'Clear shot' : 'Clear'}</button>
               <button className="btn" onClick={() => setStill(true)}>All routes</button>
             </div>
@@ -325,6 +435,19 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
         />
       )}
     </div>
+  );
+}
+
+/** The stretches of a run they shoot on, in paint yellow. */
+function Bursts({ from: [x0, y0], to: [x1, y1], burst }: { from: [number, number]; to: [number, number]; burst: number[] }) {
+  return (
+    <>
+      {burst.flatMap((f, i) => {
+        if (i % 2) return [];
+        const pts = [f, burst[i + 1]].flatMap((k) => [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k]);
+        return [<Line key={i} points={pts} stroke={SHOT} strokeWidth={2.4} lineCap="round" />, <Line key={i + 'y'} points={pts} stroke={BALL} strokeWidth={1.5} lineCap="round" />];
+      })}
+    </>
   );
 }
 
