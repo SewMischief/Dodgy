@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { homeField, type HomeField } from '../events/homeEvent';
 import { useDefaultLayoutId } from '../lib/defaultLayout';
 import FieldThumb from '../sandbox/FieldThumb';
@@ -6,6 +6,10 @@ import { useGuidePage } from './Guide';
 import { useHomeLabel } from './DodgyMenu';
 import { homeBlobs, useHomeBg } from '../lib/homeBg';
 import { SECTION_ICON } from '../lib/sectionIcons';
+import { tickerState } from '../lib/ticker';
+
+// Loads only on a device where the team's app was opened.
+const MessageTicker = lazy(() => import('./MessageTicker'));
 
 /**
  * Home (Goldy's pick from AC's outdoor package, Dec 18): the field, as big as the screen allows, and four big
@@ -15,6 +19,7 @@ import { SECTION_ICON } from '../lib/sectionIcons';
  * - The field is the default layout (picked in the Dodgy menu, Goldy, Dec 22), else the event's main one (the Live
  *   event, or the one being set up next); tap it to Plan on it. With neither, a Fields button takes its place.
  * - The layout's name (or the event's) shows over the field only when turned on in the Dodgy menu (off by default).
+ * - The team's messages slide across the very bottom, only for people signed in to Logistics (MessageTicker.tsx).
  * - Sideways and on iPad, the buttons stand in a column beside the field.
  */
 
@@ -103,6 +108,11 @@ export default function StartScreen(p: StartProps) {
         {mode('review', 'Review', p.onReview)}
         {mode('team', 'Team', p.onTeam)}
       </div>
+      {tickerState() && (
+        <Suspense fallback={tickerState() === 'on' && navigator.onLine && <div className="ticker" />}>
+          <MessageTicker />
+        </Suspense>
+      )}
     </div>
   );
 }
