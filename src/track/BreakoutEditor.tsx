@@ -37,8 +37,8 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
   const shoot = useRef({ on: false, used: false });
   /** The picked player's move while a start, end, or target handle is dragged. */
   const [tweak, setTweak] = useState<Step | null>(null);
-  const grip = useRef<null | number | 'target'>(null);
-  const g = useRef<null | { slot: number; aim: boolean; pts: number[]; sx: number; sy: number; moved: boolean; hold?: number; /** Where Shoot went down and up during the drag: x, y, x, y… */ shots: number[] }>(null);
+  const grip = useRef<null | { id: number; on: number | 'target' }>(null);
+  const g = useRef<null | { id: number; slot: number; aim: boolean; pts: number[]; sx: number; sy: number; moved: boolean; hold?: number; /** Where Shoot went down and up during the drag: x, y, x, y… */ shots: number[] }>(null);
 
   useEffect(() => {
     void loadLayout(layoutId).then((l) => setLayout(l ?? null));
@@ -128,7 +128,12 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
   const shootDown = (e: React.PointerEvent) => {
     e.currentTarget.setPointerCapture?.(e.pointerId);
     shoot.current = { on: true, used: !!g.current };
-    if (g.current) g.current.shots.push(...g.current.pts.slice(-2));
+    if (g.current) {
+      // Shoot means this drag is a run, even if the finger rested first.
+      window.clearTimeout(g.current.hold);
+      g.current.aim = false;
+      g.current.shots.push(...g.current.pts.slice(-2));
+    }
     setHolding(true);
   };
   const shootUp = (e: React.PointerEvent) => {
@@ -155,7 +160,7 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
   };
 
   const down = (e: React.PointerEvent) => {
-    if (g.current || grip.current !== null) return;
+    if (g.current || grip.current) return;
     const [x, y] = toField(e.clientX, e.clientY);
     if (play) return stop();
     if (still) return setStill(false);
@@ -169,9 +174,9 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
     const near = handles(here)
       .map((h) => ({ id: h.id, d: Math.hypot(h.at[0] - x, h.at[1] - y) }))
       .sort((p, q) => p.d - q.d)[0];
-    if (near && near.d < 20 / fit.scale && near.d < Math.hypot(here!.x - x, here!.y - y)) {
+    if (near && near.d < 20 / fit.scale && b.slots.every((_, i) => near.d < Math.hypot(posAt(i, beat)[0] - x, posAt(i, beat)[1] - y))) {
       (e.target as Element).setPointerCapture?.(e.pointerId);
-      grip.current = near.id;
+      grip.current = { id: e.pointerId, on: near.id };
       setTweak(here!);
       return;
     }
@@ -188,7 +193,7 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
     if (best < 0) return;
     (e.target as Element).setPointerCapture?.(e.pointerId);
     setSlot(best);
-    const gs = { slot: best, aim: e.pointerType === 'pen', pts: [x, y], sx: e.clientX, sy: e.clientY, moved: false, hold: 0, shots: shoot.current.on ? [x, y] : [] };
+    const gs = { id: e.pointerId, slot: best, aim: e.pointerType === 'pen', pts: [x, y], sx: e.clientX, sy: e.clientY, moved: false, hold: 0, shots: shoot.current.on ? [x, y] : [] };
     if (shoot.current.on) shoot.current.used = true;
     gs.hold = window.setTimeout(() => {
       if (!gs.moved && !shoot.current.on) {
@@ -199,16 +204,18 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
     g.current = gs;
   };
   const move = (e: React.PointerEvent) => {
-    if (grip.current !== null && tweak) {
+    if (grip.current && tweak) {
+      if (e.pointerId !== grip.current.id) return;
       const p = toField(e.clientX, e.clientY);
-      if (grip.current === 'target') return setTweak({ ...tweak, tx: p[0], ty: p[1] });
-      const i = grip.current;
+      if (grip.current.on === 'target') return setTweak({ ...tweak, tx: p[0], ty: p[1] });
+      const i = grip.current.on;
       const burst = tweak.burst!.slice();
       burst[i] = Math.max(burst[i - 1] ?? 0, Math.min(burst[i + 1] ?? 1, along(p, posAt(slot, beat, false), [tweak.x, tweak.y])));
       return setTweak({ ...tweak, burst });
     }
     const gs = g.current;
-    if (!gs) return;
+    // A second finger on the field doesn't steer the player.
+    if (!gs || e.pointerId !== gs.id) return;
     const [x, y] = toField(e.clientX, e.clientY);
     gs.pts.push(x, y);
     if (Math.hypot(e.clientX - gs.sx, e.clientY - gs.sy) > 9) {
@@ -217,13 +224,15 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
     }
     setLive({ slot: gs.slot, aim: gs.aim, pts: gs.pts.slice() });
   };
-  const up = () => {
-    if (grip.current !== null) {
+  const up = (e: React.PointerEvent) => {
+    if (grip.current) {
+      if (e.pointerId !== grip.current.id) return;
       grip.current = null;
       if (tweak) setStep(slot, tweak);
       return setTweak(null);
     }
     const gs = g.current;
+    if (gs && e.pointerId !== gs.id) return;
     g.current = null;
     setLive(null);
     if (!gs) return;

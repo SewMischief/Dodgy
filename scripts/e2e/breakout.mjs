@@ -1,5 +1,6 @@
 // The Breakouts editor (list 44 + 46), on the built app (run after `npm run build`):
 //   node scripts/e2e/breakout.mjs
+// Holding Shoot during a drag marks that part of the run, and its dots adjust it (two real touches).
 // Every control is on screen on each device, a drag and a shot save and undo, Play runs to the end and then stops
 // drawing, an old aim line never shows paint, and Plan's own breakout plays but can't be changed here.
 import { chromium, devices, serveDist } from './serve.mjs';
@@ -88,6 +89,37 @@ async function run(name) {
   for (let i = 0; i < 3; i++) await page.getByLabel('Undo').click();
   await page.waitForTimeout(250);
   check(JSON.stringify((await db(page, KEY))[0].slots) === JSON.stringify(slots), `${name}: Undo puts it all back`);
+
+  // Two fingers: one drags the snake player, the other holds Shoot from a quarter to three quarters of the way.
+  const cdp = await ctx.newCDPSession(page);
+  const touch = (type, ...pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
+  const snake = async () => (await db(page, KEY))[0].slots[4].steps[0];
+  const btn = await page.locator('.bk-shoot').boundingBox();
+  const thumb = [btn.x + btn.width / 2, btn.y + btn.height / 2];
+  const run = (t) => at(3.2 + 32.8 * t, 74 + 29 * t);
+  await page.locator('.bk-man').nth(4).click();
+  await page.getByRole('button', { name: 'Clear', exact: true }).click();
+  await page.waitForTimeout(150);
+  await touch('touchStart', run(0));
+  for (let i = 1; i <= 8; i++) {
+    if (i === 3) await touch('touchStart', run(0.25), thumb);
+    if (i === 7) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ x: thumb[0], y: thumb[1], id: 1 }] });
+    await touch('touchMove', run(i / 8), ...(i >= 3 && i < 7 ? [thumb] : []));
+  }
+  await touch('touchEnd');
+  await page.waitForTimeout(250);
+  let sn = await snake();
+  check(sn.burst?.length === 2 && Math.abs(sn.burst[0] - 0.25) < 0.03 && Math.abs(sn.burst[1] - 0.75) < 0.03 && !sn.fire && Math.abs(sn.tx - 114) < 1, `${name}: holding Shoot marks that part of the run (${sn.burst?.map((f) => f.toFixed(2))})`);
+  await page.mouse.move(...at(sn.tx, sn.ty));
+  await page.mouse.down();
+  await page.mouse.move(...at(100, 70), { steps: 4 });
+  await page.mouse.up();
+  await page.waitForTimeout(200);
+  sn = await snake();
+  check(Math.hypot(sn.tx - 100, sn.ty - 70) < 0.5 && sn.burst.length === 2, `${name}: the yellow dot moves the target`);
+  for (let i = 0; i < 3; i++) await page.getByLabel('Undo').click();
+  await page.waitForTimeout(250);
+  check(JSON.stringify((await db(page, KEY))[0].slots) === JSON.stringify(slots), `${name}: and Undo puts that back too`);
 
   await page.getByLabel('Play', { exact: true }).click();
   await page.getByLabel('Pause').waitFor();

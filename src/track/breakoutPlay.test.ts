@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PACE, asOneRun, ballsAt, momentLengths, poseAt, spotAfter, type Played, type Step } from './breakoutPlay.ts';
+import { PACE, acrossFrom, along, asOneRun, ballsAt, momentLengths, poseAt, spotAfter, type Played, type Step } from './breakoutPlay.ts';
 
 const plan = (...steps: Step[][]): Played => ({ id: 'b', layoutId: 'l', name: 'B', updatedAt: 0, slots: Array.from({ length: 5 }, (_, i) => ({ label: `P${i + 1}`, steps: steps[i] ?? [] })) });
 
@@ -42,4 +42,22 @@ test('The breakout drawn in Plan plays as one run along its whole route', () => 
   assert.equal(momentLengths(b)[0], 40 / PACE);
   assert.deepEqual(poseAt(b, 0, 1, 0), [5, 50]);
   assert.deepEqual(poseAt(b, 0, 1, 30 / PACE), [25, 60]);
+});
+
+test('Shoot held for part of a run shows paint from that part only', () => {
+  // A 40 ft run (2 s), shooting from a quarter of the way to halfway: 0.5 s to 1 s.
+  const b = plan([{ beat: 1, x: 43.2, y: 46, tx: 140, ty: 46, shooting: true, burst: [0.25, 0.5] }]);
+  assert.equal(ballsAt(b, 0, 1, 0.45).length, 0);
+  assert.ok(ballsAt(b, 0, 1, 0.8).length > 0);
+  assert.equal(ballsAt(b, 0, 1, 1.9).length, 0);
+  assert.equal(ballsAt(b, 0, 1, 2.5).length, 0, 'and they stop once they are there');
+  b.slots[0].steps[0].fire = true;
+  assert.ok(ballsAt(b, 0, 1, 2.5).length > 0, 'unless Shoot was still held');
+});
+
+test('A spot is placed along the run, and the first aim is straight across the field', () => {
+  assert.equal(along([15, 8], [10, 0], [30, 0]), 0.25);
+  assert.equal(along([0, 0], [10, 0], [30, 0]), 0);
+  assert.equal(along([5, 5], [10, 0], [10, 0]), 0, 'no run');
+  assert.deepEqual(acrossFrom(36, 103), [114, 103]);
 });
