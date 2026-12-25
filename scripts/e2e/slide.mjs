@@ -19,8 +19,8 @@ for (const device of ['iPhone 13 landscape', 'iPad Pro 11 landscape']) {
   page.on('pageerror', (e) => check(false, `${device} page error: ${e.message}`));
   await page.goto(server.url);
   await page.getByRole('button', { name: 'Walk', exact: true }).click();
-  await page.waitForSelector('.dm-btn');
-  await page.click('.dm-btn');
+  await page.waitForSelector('.sandbox .dm-btn');
+  await page.click('.sandbox .dm-btn');
   await page.locator('.dm-bubble', { hasText: 'Play' }).click();
   await page.waitForSelector('.view3d.playing .nipple-zone > *', { state: 'attached' });
   await page.locator('.fc-zone.z-play').getByRole('button', { name: 'Fold into a chip' }).click();
