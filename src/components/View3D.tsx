@@ -77,6 +77,8 @@ interface Props {
   pickedMark?: string | null;
   onPickMark?: (id: string | null) => void;
   onDeleteMark?: (id: string) => void;
+  /** Asks for a breakout line's name. */
+  onNameMark?: (id: string) => void;
   /** A field's Undo and Redo, shown in every mode (Build's come with edit). */
   undo?: FieldEdit['undo'];
   /** Review: view only, with the player. Plan (default): layers editable, no player. */
@@ -164,7 +166,7 @@ const MAX_ZOOM = 10;
 
 const SPEED = FIELD_LENGTH / 4;
 
-export default function View3D({ layout, onSite, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, onFlatAdd, review = false, build = false, undo: fieldUndo, pickedMark = null, onPickMark, onDeleteMark, onReview, onNote, noteCount = 0, sandbox = false, edit, grab, fieldBar, children, top, spot, slideRef, hereRef, back }: Props) {
+export default function View3D({ layout, onSite, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, onFlatAdd, review = false, build = false, undo: fieldUndo, pickedMark = null, onPickMark, onDeleteMark, onNameMark, onReview, onNote, noteCount = 0, sandbox = false, edit, grab, fieldBar, children, top, spot, slideRef, hereRef, back }: Props) {
   const editRef = useRef(edit);
   editRef.current = edit;
   const grabRef = useRef(grab);
@@ -1992,6 +1994,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
             onPickMark?.(null);
             onDeleteMark?.(pickedObj.id);
           }}
+          onName={pickedObj.layer === 'breakout' && !pickedObj.locked && onNameMark ? () => onNameMark(pickedObj.id) : undefined}
         />
       )}
       {busy && <div className="v3-toast">{busy}</div>}

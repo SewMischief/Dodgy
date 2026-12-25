@@ -1523,6 +1523,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             pickedMark={selected?.kind === 'mark' ? selected.id : null}
             onPickMark={(id) => setSelected(id ? { kind: 'mark', id } : null)}
             onDeleteMark={deleteMark}
+            onNameMark={(id) => setPrompt({ kind: 'markName', id })}
             // Walk and Play never move an event's bunkers, set or not.
             grab={sandbox && !eventField && inWalk ? { onChange: onBunkerChange } : undefined}
             fieldBar={sandbox ? { mode: fieldMode, onMode: goFieldMode, onPlay: askPlay } : undefined}
