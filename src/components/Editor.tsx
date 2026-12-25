@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { Backdrop, BunkerType, EventInfo, Layout, Mark, MarkLayer, PlacedBunker, Settings, Zone } from '../lib/types';
 import { FIELD_LENGTH } from '../lib/types';
 import { deletePhoto, loadLayout, loadPhoto, newId, readPhotoFile, requestPersistence, saveLayout, savePhoto } from '../lib/store';
@@ -57,6 +57,7 @@ const BreakoutEditor = import.meta.env.MODE === 'field' ? null : lazy(() => impo
 import PageTools from './PageTools';
 // Only the small frame around the game. Waiting for it as a lazy part held Play back 0.3 s; the game itself loads in the frame.
 import PlayGame from '../play/PlayGame';
+import type { GoTo } from '../play/setup';
 import HomeButton from './HomeButton';
 import OwnColors from './OwnColors';
 import type { FieldEdit, FieldEditApi } from './View3D';
@@ -67,7 +68,7 @@ import RemoveConfirm from '../sandbox/RemoveConfirm';
 import { removeWords } from '../sandbox/removeWords';
 import { APP_NAME, SHOT_SIM, SOLO } from '../lib/solo';
 import { PLAN_BREAKOUT } from '../track/store';
-import { DM_ICON, dodgySections, useDodgyItems, type PageItem } from './DodgyMenu';
+import { DM_ICON, DodgyNavContext, dodgySections, useDodgyItems, type PageItem } from './DodgyMenu';
 import { fieldLocked, lockMessage } from '../lib/fieldLock';
 import type { SandboxMode } from '../sandbox/store';
 import { RedoIcon, UndoIcon } from './UndoIcon';
@@ -622,6 +623,13 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const askPlay = () => {
     setBack(here3d.current?.());
     setGame(true);
+  };
+  const nav = useContext(DodgyNavContext);
+  /** The game's round buttons go where the menu's would. */
+  const leaveGame = (to?: GoTo) => {
+    setGame(false);
+    if (to === 'home') nav?.go('start');
+    else if (to && to !== fieldMode) goFieldMode(to);
   };
   const goFieldMode = (m: SandboxMode) => {
     if (m === 'make') {
@@ -1501,7 +1509,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         </Sheet>
       )}
 
-      {game && <PlayGame layout={layout} library={library} settings={settings} onClose={() => setGame(false)} />}
+      {game && <PlayGame layout={layout} library={library} settings={settings} onClose={leaveGame} />}
       {(view3d || fieldMake) && !game && (
         <Suspense fallback={<div className="overlay-loading">Loading 3D…</div>}>
           <View3D

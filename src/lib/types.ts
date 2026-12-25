@@ -247,7 +247,7 @@ export interface Settings {
   sunShadows2d?: boolean;
   /** Keep the field photo after the layout is saved (normally it's deleted, since it's only for tracing). */
   keepPhotoAfterSave?: boolean;
-  /** What the field walks show besides the mark layers. Unset = shown. */
+  /** What the field walks show besides the mark layers. Unset = SHOW_DEFAULTS in marks.ts. */
   show?: { zones?: boolean; names?: boolean };
   /** Which end's bunker and zone names show (Goldy's pick Name-B2): Side 1, Side 2, or All (unset). */
   nameSide?: NameSide;
