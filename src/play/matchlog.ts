@@ -21,6 +21,9 @@ export interface GameLog<B = unknown> {
   /** The bunkers as they stood, so a saved game still draws after its field changes. */
   bunkers: B[];
   points: Point[];
+  /** From Plays: its name, and what each player is called there. */
+  play?: string;
+  names?: string[];
 }
 
 /** An unlimited match can go on for hours. The last points are the ones kept. */
