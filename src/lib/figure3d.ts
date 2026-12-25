@@ -190,10 +190,14 @@ function packGeometry(team: THREE.Color, at: (up: number, out: number, right?: n
   for (let i = 0; i < 4; i++) {
     const z = (i - 1.5) * 0.25;
     const back = -0.56 + Math.abs(z) * 0.22;
-    parts.push(tube([at(-0.02, back - 0.06, z), at(0.7, back, z)], [[0.115, 0.115], [0.115, 0.115]], Z, (t) => (t > 0.84 ? team : POD), 0, 12, 12));
+    parts.push(podTube(team, at(-0.02, back - 0.06, z), at(0.7, back, z)));
   }
   return merge(parts);
 }
+
+const podTube = (team: THREE.Color, foot: THREE.Vector3, lid: THREE.Vector3) => tube([foot, lid], [[0.115, 0.115], [0.115, 0.115]], Z, (t) => (t > 0.84 ? team : POD), 0, 12, 12);
+/** One pod upside down with its lid end at (0, 0, 0), for pouring into the loader. */
+export const podGeometry = (team: THREE.Color) => podTube(team, new THREE.Vector3(-0.2, 0.69, 0), new THREE.Vector3(0, 0, 0));
 
 /** How a player holds themselves in one stance, in feet for a 6 ft person. Left foot forward, right-handed. */
 export interface Stance {
@@ -330,17 +334,19 @@ export function outfit(J: Joints, team: THREE.Color): Piece[] {
 /** Where the hands go on the marker, from its grip: the front grip (left) and the trigger (right). */
 export const HOLD: [THREE.Vector3, THREE.Vector3] = [new THREE.Vector3(0.46, -0.04, -0.03), new THREE.Vector3(-0.03, -0.03, 0.02)];
 
-/** Your own arms, as you see them holding the marker: sleeves from the elbow, and gloves. From the marker's grip, like HOLD. */
-export function viewArmsGeometry(team: THREE.Color): THREE.BufferGeometry {
-  const elbows = [new THREE.Vector3(-0.5, -0.95, -0.62), new THREE.Vector3(-1.05, -0.7, 0.3)];
-  return merge(elbows.flatMap((elbow, k) => {
+/** Where your own elbows are (left, then right), just off the bottom of the view. */
+export const VIEW_ELBOWS: [THREE.Vector3, THREE.Vector3] = [new THREE.Vector3(-0.5, -0.95, -0.62), new THREE.Vector3(-1.05, -0.7, 0.3)];
+
+/** Your own arms (left, then right), as you see them holding the marker: sleeves from the elbow, and gloves. From the marker's grip, like HOLD. */
+export function viewArmsGeometry(team: THREE.Color): THREE.BufferGeometry[] {
+  return VIEW_ELBOWS.map((elbow, k) => {
     const hand = HOLD[k];
     const wrist = hand.clone().lerp(elbow, 0.2);
-    return [
+    return merge([
       tube([elbow, elbow.clone().lerp(wrist, 0.5), wrist], [[0.24, 0.24], [0.2, 0.21], [0.13, 0.13]], Z, (t) => (t > 0.56 && t < 0.68 ? WHITE : team), 0.05, 16, 14),
       tube([wrist.clone().lerp(elbow, 0.08), hand.clone().lerp(wrist, 0.35), hand.clone().addScaledVector(hand.clone().sub(elbow).normalize(), 0.08)], [[0.12, 0.12], [0.14, 0.14], [0.12, 0.13]], Z, PAD, 0, 8, 12),
-    ];
-  }));
+    ]);
+  });
 }
 
 function jointsFor(pose: Pose): Joints {

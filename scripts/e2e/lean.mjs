@@ -38,7 +38,7 @@ async function run(device) {
   await page.keyboard.up('w');
   await shot('straight');
   // The Crouch button by Shoot ducks you, then says Stand and gets you back up.
-  const crouch = (name) => page.locator(`.crouch-arcs [aria-label="${name}"]`).locator('visible=true');
+  const crouch = (name) => page.locator(`.shoot-ring [aria-label="${name}"]`).locator('visible=true');
   await crouch('Crouch').click();
   check((await crouch('Stand').count()) === 1, `${device}: Crouch ducks, and offers Stand`);
   await crouch('Stand').click();

@@ -50,7 +50,7 @@ import { dragTurn, magnetTurn, normDeg } from '../lib/turnHandle';
 import { DimButton, useFieldMenuSections } from '../sandbox/FieldMenu';
 import { saveFieldView, shrinkView } from '../sandbox/fieldView';
 import type { SandboxMode } from '../sandbox/store';
-import { click, primeSound, setSoundOn, soundOn, whizz } from '../sandbox/sound';
+import { click, pour, primeSound, setSoundOn, soundOn, whizz } from '../sandbox/sound';
 import { NEAR_MISS, arrowStrength, bearing, panOf } from '../sandbox/threat';
 import { disposePlayBody, makePlayBody, makeViewMarker, type PlayBody, type PlayPose } from '../sandbox/marker3d';
 import PlayPanel, { ShootButton, type Drill, type DrillKind, type OppRound } from '../sandbox/PlayPanel';
@@ -58,6 +58,7 @@ import NippleStick from '../sandbox/NippleStick';
 import { CAM_SMOOTH, loadControlStyle, loadPlayView, saveControlStyle, savePlayView, type ControlStyle, type PlayView } from '../sandbox/controls';
 import { BALL_SPEED, BODY_R, DRAG, GRAVITY, SPREAD, aimElevation, bodyTop, bodyUnderAim, gauss, hitBody, leadUnderAim, type Capsule } from '../sandbox/shot';
 import { SNAP_HOLD, SNAP_SPEED, findSnap, type Snap } from '../sandbox/snap';
+import { LOAD_SECS, canLoad, canShoot, fullPaint, loadTilt, startLoad, stepLoad, type Paint } from '../sandbox/paint';
 import { eyeBob, fadeKick, holdAt } from '../sandbox/viewHold';
 import { landing, type Vec } from '../sandbox/landing';
 import { aimTurn, diveLift, newMove, speedOf, startDive, startSlide, stepMove } from '../sandbox/move';
@@ -517,6 +518,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     camZ: 0,
     camSnap: true,
     firing: false,
+    /** What you carry in a round against opponents. Null (any other time) never runs out. */
+    paint: null as Paint | null,
     lastShot: 0,
     view: playView,
     lanes: true,
@@ -555,6 +558,9 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     setTargets: (_t: Target[]) => {},
     refresh: () => {},
   });
+  /** The paint readout on Shoot's ring. It redraws by itself, so a shot never redraws the whole 3D screen. */
+  const showPaint = useRef<(p: Paint | null) => void>(() => {});
+  const loadPod = useRef(() => {});
   const setTargetsLive = useRef<(t: Target[]) => void>(() => {});
   setTargetsLive.current = (t) => {
     setTargets(t);
@@ -1343,6 +1349,16 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       // Spread: no two balls leave quite the same way.
       launch(gun, muzzleVelocity(elev + gauss() * SPREAD, az + gauss() * SPREAD), true);
     };
+    const setPaint = (p: Paint | null) => {
+      P.paint = p;
+      showPaint.current(p);
+    };
+    loadPod.current = () => {
+      if (!P.paint || !startLoad(P.paint)) return;
+      pour(LOAD_SECS);
+      showPaint.current(P.paint);
+      dirtyRef.current = true;
+    };
     /** How far you can lean to one side (1 is right) before bumping into something, feet. */
     const leanRoom = (side: number) => {
       const yaw = state.current.yaw;
@@ -1612,6 +1628,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           player: () => ({ x: peek.x, y: peek.y, chest: P.pose === 'prone' ? 0.6 : P.pose === 'crouch' ? 3 : h * 0.72, speed: speedOf(P.mv) }),
         });
         const n = opps.start(count, P.x);
+        setPaint(fullPaint());
         lastShots.length = 0;
         round.on = true;
         round.over = false;
@@ -1625,6 +1642,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         opps?.clear();
         round.on = false;
         round.over = false;
+        setPaint(null);
         dirtyRef.current = true;
       },
       attachAvatar: (kit) => {
@@ -1659,6 +1677,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         P.drill = null;
         opps?.clear();
         round.on = false;
+        setPaint(null);
         P.pose = 'stand';
         P.lean = 0;
         P.leanNow = 0;
@@ -2359,9 +2378,19 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           // Tucked in: crouched at a bunker, away from the start box. That stops the clock.
           if (d.kind === 'breakout' && P.pose !== 'stand' && Math.hypot(P.x - d.sx, P.y - d.sy) > 10 && bunkerAt(P.x, P.y, shapes) >= 0) finishTick.current();
         }
+        // Out of paint in the hopper, Shoot pours in the next pod. Loading, you're tucked in and can't shoot.
+        if (P.paint) {
+          if (P.firing && P.paint.hopper === 0) loadPod.current();
+          if (P.paint.loading) {
+            stepLoad(P.paint, dt);
+            if (!P.paint.loading) showPaint.current(P.paint);
+            dirtyRef.current = true;
+          }
+        }
+        const loaded = !P.paint || canShoot(P.paint);
         // Shoot: one ball per tap, FIRE_RATE a second while held. Balls draw only while they fly.
         // Behind a bunker, holding Shoot leans you out first, and letting go tucks you back in (sandbox/snap.ts).
-        if (P.firing && !pressed && !snap && !P.lean && P.pose !== 'prone' && P.mv.act === 'move' && speedOf(P.mv) < SNAP_SPEED) {
+        if (P.firing && loaded && !pressed && !snap && !P.lean && P.pose !== 'prone' && P.mv.act === 'move' && speedOf(P.mv) < SNAP_SPEED) {
           const found = seekSnap();
           if (found) {
             snap = { ...found, at: now, until: now + 1000, owed: true };
@@ -2369,16 +2398,20 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
             if (found.stand) poseFromMove.current('stand');
           }
         }
-        pressed = P.firing;
+        pressed = P.firing && loaded;
         // Out far enough? Not on the frame it starts, since the eyes only learn where they're headed at the end of it.
         const out = !snap || (now > snap.at && Math.abs(P.leanNow * LEAN_FT - snap.lean) < 0.25 && Math.abs(s.eye - s.eyeTarget) < 0.3);
-        if ((P.firing || snap?.owed) && out && now - P.lastShot > 1000 / FIRE_RATE) {
+        if ((P.firing || snap?.owed) && loaded && out && now - P.lastShot > 1000 / FIRE_RATE) {
           P.lastShot = now;
           fireRef.current();
+          if (P.paint) {
+            P.paint.hopper--;
+            showPaint.current(P.paint);
+          }
           if (snap) snap = { ...snap, owed: false, until: now + SNAP_HOLD * 1000 };
         }
-        // Back in once you're done, or as soon as you lean, crouch, or run yourself.
-        if (snap && ((now > snap.until && (snap.owed || !P.firing)) || P.lean || (snap.stand && P.pose !== 'stand') || P.mv.act !== 'move' || speedOf(P.mv) > SNAP_SPEED)) {
+        // Back in once you're done or out of paint, or as soon as you lean, crouch, or run yourself.
+        if (snap && ((now > snap.until && (snap.owed || !P.firing)) || !loaded || P.lean || (snap.stand && P.pose !== 'stand') || P.mv.act !== 'move' || speedOf(P.mv) > SNAP_SPEED)) {
           if (snap.stand && P.pose === 'stand') poseFromMove.current('crouch');
           snap = null;
         }
@@ -2479,7 +2512,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           kick = fadeKick(kick, dt);
           ran += P.speedNow * dt;
           if (was || effort) dirtyRef.current = true;
-          viewMarker?.hold(holdAt(camera.aspect, ran, effort, kick));
+          viewMarker?.hold(holdAt(camera.aspect, ran, effort, kick, loadTilt(P.paint)));
           s.roll = -leanFt * 0.1;
         } else {
           // Behind and above the player (over the leaning shoulder); pulled in when a bunker is in the way.
@@ -3340,7 +3373,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           }}
         />
       )}
-      {playing && <CrouchArc on={pose === 'crouch'} onClick={() => setPlayCrouch(pose !== 'crouch')} style={at(spots.shoot, 40)} />}
+      {playing && <ShootRing down={pose === 'crouch'} onCrouch={() => setPlayCrouch(pose !== 'crouch')} live={showPaint} onLoad={() => loadPod.current()} style={at(spots.shoot, 40)} />}
       {playing && drill !== 'placing' && (
         <div className="crosshair">
           <i ref={dotRef} />
@@ -3654,16 +3687,34 @@ function LeanArcs({ lean, disabled, onLean, style }: { lean: -1 | 0 | 1; disable
   );
 }
 
-/** Crouch, on Shoot's ring: beside it on a sideways screen, and on top on an upright one, clear of the lean buttons. */
-function CrouchArc({ on, onClick, style }: { on: boolean; onClick: () => void; style?: React.CSSProperties }) {
-  const label = on ? 'Stand' : 'Crouch';
+/**
+ * On Shoot's ring: Crouch, and your pods in a round against opponents (tap to pour one in), with the hopper's count inside.
+ * Beside Shoot on a sideways screen, and on top on an upright one, clear of the lean buttons.
+ */
+function ShootRing({ down, onCrouch, live, onLoad, style }: { down: boolean; onCrouch: () => void; live: React.MutableRefObject<(p: Paint | null) => void>; onLoad: () => void; style?: React.CSSProperties }) {
+  const [paint, setPaint] = useState<Paint | null>(null);
+  live.current = (p) => setPaint(p && { ...p });
+  const crouch = down ? 'Stand' : 'Crouch';
+  const pods = !paint ? '' : paint.loading ? 'Filling' : `${paint.pods} ${paint.pods === 1 ? 'pod' : 'pods'}`;
+  const podLook = (paint?.loading ? ' on' : '') + (paint && !paint.loading && !canLoad(paint) ? ' dim' : '');
   return (
-    <svg className="lean-arcs crouch-arcs" style={style} width={ARC_C * 2} height={ARC_C * 2} viewBox={`0 0 ${ARC_C * 2} ${ARC_C * 2}`}>
-      <ArcButton id="crouch-side" className="side" from={166} to={128} on={on} name={label} label={label} onClick={onClick} />
-      <ArcButton id="crouch-top" className="top" from={108} to={70} on={on} name={label} label={label} onClick={onClick} />
+    <svg className="lean-arcs shoot-ring" style={style} width={ARC_C * 2} height={ARC_C * 2} viewBox={`0 0 ${ARC_C * 2} ${ARC_C * 2}`}>
+      <ArcButton id="crouch-side" className="side" from={153} to={118} on={down} name={crouch} label={crouch} onClick={onCrouch} />
+      <ArcButton id="crouch-top" className="top" from={130} to={104} on={down} name={crouch} label={crouch} onClick={onCrouch} />
+      {paint && (
+        <>
+          <ArcButton id="pods-side" className={'side' + podLook} from={215} to={180} on={false} name="Load a pod" label={pods} onClick={onLoad} />
+          <ArcButton id="pods-top" className={'top' + podLook} from={75} to={47} on={false} name="Load a pod" label={pods} onClick={onLoad} />
+          <text className={'hopper' + (paint.hopper <= LOW_PAINT ? ' low' : '')} x={ARC_C} y={ARC_C + 66} textAnchor="middle">
+            {paint.hopper}
+          </text>
+        </>
+      )}
     </svg>
   );
 }
+/** The hopper's count turns yellow with this much left. */
+const LOW_PAINT = 40;
 
 /** The curved buttons ride a ring around the stick or Shoot: its middle in the drawing, and its radius. */
 const ARC_C = 125;
