@@ -21,11 +21,14 @@ export interface PlaySetup {
 }
 
 /** The theme colors the game's menus use. */
-export const COLORS = ['--bg', '--panel', '--panel-2', '--line', '--text', '--muted', '--accent', '--primary-bg', '--primary-text', '--danger', '--input-bg'];
+export const COLORS = ['--bg', '--panel', '--panel-2', '--line', '--text', '--muted', '--accent', '--primary-bg', '--primary-text', '--danger', '--input-bg', '--lday-on'];
 
 /** The app shows play.html with this on its address. Without it, the page plays the built-in fields by itself. */
 export const IN_APP = '#field';
 
-/** `ready` for the field, `open` once it's drawn and its own Close works, `failed` if it can't get there, and `close`. */
-export type FromGame = { play: 'ready' | 'open' | 'failed' | 'close' };
+/** The round buttons beside the logo in the game's menu: they close the game and go there, as in the app's own menu. */
+export type GoTo = 'home' | 'make' | 'walk' | 'plan';
+
+/** `ready` for the field, `open` once it's drawn and its own logo works, `failed` if it can't get there, and `close`. */
+export type FromGame = { play: 'ready' | 'open' | 'failed' | 'close'; to?: GoTo };
 export type ToGame = { play: 'setup'; setup: PlaySetup };
