@@ -39,7 +39,7 @@ test('Play is offered in Field Day the same way as on Dodgy’s Fields', () => {
   assert.equal(config.match(/play: fileURLToPath\(new URL\('\.\/play\.html'/g)?.length, 2, 'both builds make the game’s page');
 });
 
-// The game gets copies by message and may only say "ready" and "close" (src/play/setup.ts), so it can't change a field.
+// The game gets copies by message and may only say how it's doing and "close" (src/play/setup.ts), so it can't change a field.
 test('the game never saves a field, and keeps its settings under Dodgy’s names, so a backup holds them', () => {
   const parts = ['PlayGame.tsx', 'main.ts', 'kit.ts', 'setup.ts', 'game.js'].map((f) => read('../play/' + f)).join('\n');
   assert.doesNotMatch(parts, /saveLayout|deleteLayout|indexedDB|idb-keyval|dodgy:drills|https?:\/\/|fps1/);

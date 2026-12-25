@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { bannerGeometry } from '../lib/banners';
 import { uiFont } from '../lib/font';
-import { kind, LAYOUTS, LOOK, onLeave, PHONE, VINYL } from './kit';
+import { kind, LAYOUTS, LOOK, onLeave, onOpen, PHONE, VINYL } from './kit';
 
 const FF = uiFont();
 /* ---------- helpers ---------- */
@@ -802,7 +802,7 @@ function frame(t){if(!gl)return;requestAnimationFrame(frame);const dt=Math.min(.
  draw(paused?0:dt,clamp(acc*60,0,1));
  // if this device can't keep up, draw a little softer
  slow+=((dt>.0215?1:0)-slow)*.02;if(slow>.6&&ptScale>1&&phase!=='demo'){ptScale=Math.max(1,ptScale-.25);slow=0;resize()}}
-function boot(){try{init3()}catch(e){$('load').textContent='This browser can’t draw 3D here.';return}loadLayout(0);menu();spawn(true);resize();$('load').remove();requestAnimationFrame(frame);}
+function boot(){try{init3()}catch(e){$('load').textContent='This browser can’t draw 3D here.';onOpen(false);return}loadLayout(0);menu();spawn(true);resize();$('load').remove();requestAnimationFrame(frame);onOpen(true)}
 // Closing the game hands the phone its graphics memory back right away, before the 3D field opens again.
 function leave(){save();stopTilt();if(ac)ac.close().catch(()=>{});if(gl){const g=gl;gl=null;g.dispose();g.forceContextLoss()}onLeave()}
 const font=document.fonts?Promise.race([Promise.all(['800 100px '+FF,'600 14px '+FF].map(q=>document.fonts.load(q))),new Promise(r=>setTimeout(r,1200))]).catch(()=>{}):Promise.resolve();

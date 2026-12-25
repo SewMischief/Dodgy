@@ -37,6 +37,8 @@ export let LAYOUTS: GameField[] = [];
 export let PHONE = false;
 /** Close was tapped. */
 export let onLeave: () => void = () => {};
+/** The game is up: true, or it can't draw here: false. */
+export let onOpen: (up: boolean) => void = () => {};
 
 let library: BunkerType[] = [];
 const poses = new Map<string, { t: BunkerType; o: Orientation; over: boolean }>();
@@ -158,7 +160,7 @@ export function builtIn(): PlayField[] {
   ];
 }
 
-export function setUp(s: PlaySetup, leave: () => void) {
+export function setUp(s: PlaySetup, leave: () => void, open: (up: boolean) => void) {
   library = s.library;
   LOOK = lookById(s.look);
   setPalette(s.body ?? LOOK.body, s.cap ?? LOOK.cap, s.mirror);
@@ -168,4 +170,5 @@ export function setUp(s: PlaySetup, leave: () => void) {
   LAYOUTS = [...s.fields, ...builtIn()].map(toGame);
   PHONE = s.phone;
   onLeave = leave;
+  onOpen = open;
 }

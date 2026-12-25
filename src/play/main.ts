@@ -41,18 +41,12 @@ void (async () => {
   root.dataset.font = fontId();
   root.style.setProperty('--font', uiFont());
   for (const [k, v] of Object.entries(s.colors)) root.style.setProperty(k, v);
-  setUp(s, () => tell('close'));
+  setUp(s, () => tell('close'), (up) => tell(up ? 'open' : 'failed'));
   if (!inApp) document.getElementById('leave')!.hidden = true;
   await import('./game.js');
 })().catch(() => {
-  // It couldn't load. Never leave anyone stuck here.
+  // It couldn't load. The app puts a Close over this (PlayGame.tsx), so nobody is stuck here.
   const load = document.getElementById('load');
-  if (!load) return;
-  load.textContent = 'The game didn’t load. ';
-  if (!inApp) return;
-  const back = document.createElement('button');
-  back.className = 'sm';
-  back.textContent = 'Close';
-  back.onclick = () => tell('close');
-  load.append(back);
+  if (load) load.textContent = 'The game didn’t load.';
+  tell('failed');
 });

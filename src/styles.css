@@ -2208,3 +2208,5 @@ html.phone .fc-bunkers .fc-body { max-width: 184px; }
 /* ---------- Play (src/play): the game's own page, full screen over the app, inside the notch and the home bar ---------- */
 .play-game { position: fixed; inset: 0; z-index: 1000; background: #173b23; padding: var(--safe-top) env(safe-area-inset-right, 0px) var(--safe-bottom) env(safe-area-inset-left, 0px); }
 .play-game iframe { display: block; width: 100%; height: 100%; border: 0; }
+/* Until the game's own Close is up (it failed, or it's slow) */
+.play-close { position: absolute; top: calc(var(--safe-top) + 12px); right: calc(env(safe-area-inset-right, 0px) + 12px); min-width: 72px; min-height: 44px; border-radius: 6px; background: var(--panel); color: var(--text); font-weight: 600; }
