@@ -788,6 +788,8 @@ function fieldPic(cv,more,bs=B){const d=Math.min(2,devicePixelRatio||1),w=cv.cli
 const path2=(x,r)=>{x.beginPath();x.moveTo(r[0],r[1]);for(let i=2;i<r.length;i+=2)x.lineTo(r[i],r[i+1])};
 function trail(x,r,col,k=1){for(const[w,c]of[[2.6*k,INK],[1.4*k,col]]){x.strokeStyle=c;x.lineWidth=w;path2(x,r);x.stroke()}const n=r.length;x.fillStyle=INK;x.beginPath();x.arc(r[n-2],r[n-1],3.4,0,TAU);x.fill();x.fillStyle=col;x.beginPath();x.arc(r[n-2],r[n-1],2.4,0,TAU);x.fill()}
 let miniBg=null,mapT=0;const poly=(c,p)=>{c.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)c.lineTo(p[i][0],p[i][1]);c.closePath()};
+// a bunker on the minimap, with a light edge so no color fades into the grass
+function onMap(c,b){c.beginPath();poly(c,b.p);c.strokeStyle='rgba(255,255,255,.8)';c.lineWidth=1.3;c.lineJoin='round';c.stroke();c.fillStyle=b.col[0];c.fill()}
 function mapDirty(){miniBg=null;mapT=0;tall2=null;lit=[]}
 /* Dead zones: each opp still in is a light, and bunkers throw shadows. Dark is where none of them can get a line to you, even
    standing up. The lighter shade is safe only while you crouch. An opp counts as standing where they are or leaning out either
@@ -800,8 +802,8 @@ function deadZones(c){if(!tall2)heights();const L=P.filter(e=>e.side&&!e.out);if
  if(!deadC){deadC=canvas(GW,GH,()=>{});deadI=deadC.getContext('2d').createImageData(GW,GH)}const D=deadI.data;for(let i=0;i<GW*GH;i++){let v=0;for(const e of L){const o=lit[e.i];if(o&&o[i]>v){v=o[i];if(v>1)break}}D[i*4]=4;D[i*4+1]=12;D[i*4+2]=26;D[i*4+3]=v>1?0:v?95:178}
  deadC.getContext('2d').putImageData(deadI,0,0);c.imageSmoothingEnabled=true;c.drawImage(deadC,0,0,FW,FH)}
 function map2(dt){$('mini').classList.toggle('off',!opt.map);if(!opt.map)return;mapT-=dt;if(mapT>0)return;mapT=.05;const m=$('mini'),r=m.clientWidth;if(!r)return;if(!miniBg){m.width=r*2;m.height=m.clientHeight*2}const c=m.getContext('2d'),w=m.width,h=m.height,s=w/FH,tr=x=>x.setTransform(0,-s,s,0,0,h);
- if(!miniBg)miniBg=canvas(w,h,x=>{tr(x);x.fillStyle='#358743';x.fillRect(0,0,FW,FH);x.strokeStyle='rgba(255,255,255,.7)';x.lineWidth=.8;x.beginPath();x.moveTo(75,0);x.lineTo(75,FH);x.stroke();for(const b of B){x.fillStyle=b.col[0];x.beginPath();poly(x,b.p);x.fill()}});
- c.setTransform(1,0,0,1,0,0);c.drawImage(miniBg,0,0);tr(c);if(opt.mapDead){deadZones(c);for(const b of B){c.fillStyle=b.col[0];c.beginPath();poly(c,b.p);c.fill()}}
+ if(!miniBg)miniBg=canvas(w,h,x=>{tr(x);x.fillStyle='#358743';x.fillRect(0,0,FW,FH);x.strokeStyle='rgba(255,255,255,.7)';x.lineWidth=.8;x.beginPath();x.moveTo(75,0);x.lineTo(75,FH);x.stroke();for(const b of B)onMap(x,b)});
+ c.setTransform(1,0,0,1,0,0);c.drawImage(miniBg,0,0);tr(c);if(opt.mapDead){deadZones(c);for(const b of B)onMap(c,b)}
  const me=P[0];if(!me.out){const a=view.yaw,k=(tall?.42:.75)/(S.zoom?ZOOM:1),X=px(me),Y=py(me);c.fillStyle='rgba(255,255,255,.4)';c.beginPath();c.moveTo(X,Y);c.arc(X,Y,34,a-k,a+k);c.closePath();c.fill()}
  if(play&&!me.ai&&me.steps&&!me.out){c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.moveTo(me.x,me.y);for(const z of me.steps)if(z.k==='run')c.lineTo(...z.to);c.stroke()}
  const dot=(x,y,col,q=4)=>{c.fillStyle='#0b1a11';c.beginPath();c.arc(x,y,q+1.4,0,TAU);c.fill();c.fillStyle=col;c.beginPath();c.arc(x,y,q,0,TAU);c.fill()};for(const p of P){if(p.out)continue;if(!p.i||(p.side?opt.mapOpp:opt.mapUs))dot(p.x,p.y,p.i?COL[p.side]:'#fff',p.i?3.6:4.6)}}
