@@ -1,4 +1,4 @@
-// tap: prone, then crouch, then stand. Sprinting stands you up from a crouch, slow stays low, and nothing but a tap gets you up from prone.
+// tap: prone, then crouch, then stand. However far you push, a crouch stays a crouch, and flat stays flat.
 const F=s=>`(()=>{const R=stickR,h=stickHome();let now=1e4,mx,my;const ev=(t,x,y)=>({pointerId:7,clientX:x,clientY:y,timeStamp:now,type:t,preventDefault(){}});
 const w=n=>{for(let i=0;i<n;i++){now+=1000/60;lt=now;for(const q of P)q.safe=9;tick(1/60)}},down=()=>{mx=h[0];my=h[1];pdown(ev('pointerdown',mx,my))},move=(dx,dy,ms)=>{const n=Math.max(1,Math.round(ms/16.67)),a=mx,b=my;for(let i=1;i<=n;i++){mx=a+dx*i/n;my=b+dy*i/n;now+=1000/60;lt=now-8;pmove(ev('pointermove',mx,my));tick(1/60)}},up=()=>pup(ev('pointerup',mx,my)),tap=()=>{down();now+=80;up();w(20)};
 const is=()=>{const p=P[0];return p.prone?'prone':p.low?'crouch':'stand'},st=()=>is()+' '+P[0].st;const go=()=>{toMenu();loadLayout(0);opt.size=1;opt.mode='practice';startMatch();while(phase!=='live')tick(1/60);clearInput();P[1].x=148;P[1].y=2};const open=()=>{B.length=0;occ.fill(0);P[0].x=12;P[0].y=60;view.yaw=0};${s}})()`;
