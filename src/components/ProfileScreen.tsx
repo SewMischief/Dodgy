@@ -8,7 +8,6 @@ import BackupPanel, { type Restore } from './BackupPanel';
 import { SOLO } from '../lib/solo';
 import { SIZES, loadSize, miniOn, saveMiniSize, setMiniOn } from './MiniFrame';
 import { setSoundOn, soundOn } from '../sandbox/sound';
-import { loadSpots, saveSpots } from '../sandbox/ArrangeControls';
 import { DEFAULT_SETTINGS as D } from '../lib/types';
 import { LAYERS, layerShown, shows } from '../lib/marks';
 
@@ -57,7 +56,6 @@ export default function ProfileScreen({ settings, onSettings }: { settings: Sett
   const [mini, setMini] = useState(miniOn);
   const [miniSize, setMiniSize] = useState(loadSize);
   const [sound, setSound] = useState(soundOn);
-  const [moved, setMoved] = useState(() => Object.keys(loadSpots()).length > 0);
 
   const [restore, setRestore] = useState<Restore | null>(null);
 
@@ -169,7 +167,7 @@ export default function ProfileScreen({ settings, onSettings }: { settings: Sett
         </section>
 
         <section className="lib-panel pf-play">
-          <h2>3D and Play</h2>
+          <h2>3D</h2>
           <Row label="Player height" def={settings.personHeight === D.personHeight}>
             <span className="row gap pf-step">
               <button className="btn" aria-label="Shorter" onClick={() => onSettings({ personHeight: height(settings.personHeight - 1 / 12) })}>−</button>
@@ -186,10 +184,7 @@ export default function ProfileScreen({ settings, onSettings }: { settings: Sett
               ))}
             </span>
           </Row>
-          <Check label="Shot sound" on={sound} def={true} set={(on) => { setSoundOn(on); setSound(on); }} />
-          <Row label="Play controls" def={!moved}>
-            {moved ? <button className="btn" onClick={() => { saveSpots({}); setMoved(false); }}>↺ Put back in the usual spots</button> : <span className="muted">Usual spots</span>}
-          </Row>
+          <Check label="Click when a turn lands on 45°" on={sound} def={true} set={(on) => { setSoundOn(on); setSound(on); }} />
         </section>
       </div>
     </div>

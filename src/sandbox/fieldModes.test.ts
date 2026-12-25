@@ -34,7 +34,7 @@ test('the player is a tile in Options, in Field Day too', () => {
 test('Play is offered in Field Day the same way as on Dodgy’s Fields', () => {
   const editor = read('../components/Editor.tsx');
   assert.match(editor, /onPlay=\{askPlay\}/);
-  assert.match(editor, /play: \{ ask: askPlay \}/);
+  assert.match(editor, /onMode: goFieldMode, onPlay: askPlay \}/);
   const config = read('../../vite.config.ts');
   assert.equal(config.match(/play: fileURLToPath\(new URL\('\.\/play\.html'/g)?.length, 2, 'both builds make the game’s page');
 });
@@ -67,8 +67,9 @@ test('Field Day’s tour has no Note button; it has no notes page to open (Dec 2
   assert.match(read('../components/GuideSheet.tsx'), /\{!SOLO && <button[^\n]*onNote\(/);
 });
 
-test('in Play, 2D/3D sits at the top, off the Shoot button in the bottom right corner (Dec 22)', () => {
-  const css = read('../styles.css');
-  assert.match(css, /body:has\(\.view3d\.playing\) \.fm-plan \{ top: [^;]+; right: [^;]+; bottom: auto; \}/);
-  assert.match(v3, /\(playing \? ' playing' : ''\)/);
+// Dec 25: the older Play (inside the 3D walk) is gone; the game (src/play) is the only one. Its physics engine alone was 4.3 MB.
+test('the 3D walk has no player of its own', () => {
+  assert.doesNotMatch(v3, /startPlay|playApi|\bplaying\b/);
+  assert.doesNotMatch(read('../../package.json'), /rapier3d|camera-controls/);
+  assert.match(v3, /<NippleStick onMove=/);
 });

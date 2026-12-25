@@ -62,6 +62,7 @@ node scripts/e2e/prep.mjs                             # step 6: Prep's things-le
 node scripts/e2e/pages.mjs                            # step 6a: Info and Scouting tabs, remembered tab, heat maps, print shows both
 node scripts/e2e/review.mjs                           # step 7: Review › Games, staff copies lined up by score, to settle, Replay
 node scripts/e2e/watch.mjs                            # step 8: per-game QR and link, the watcher page, Send (file or QR codes), Import, Scan, From watchers, Leave out, team inbox
+node scripts/e2e/walkstick.mjs                        # 3D walk: the Move stick walks you and stops, a minimap tap puts you there
 node scripts/e2e/playgame.mjs [--field]               # Play opens on your field, closes back to the same spot, and changes nothing saved (--field: Field Day)
 node scripts/e2e/play/run.cjs [name]                  # what happens inside the game, no build needed; one check by name, or all of them
 node scripts/e2e/play/saved-fields.cjs                # the game on fields of your own: colors, sizes, added bunkers, empty, a blocked start
