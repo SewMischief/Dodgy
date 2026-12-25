@@ -118,6 +118,7 @@ function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, 
   );
   return (
     <div className="fm-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="fm-bar" />
       <HomeBubble onClose={onClose} />
       <ModeBubbles first={1} onClose={onClose} />
       <div className="fm-sheet fm-one" data-mode={mode} role="dialog" aria-label="Field menu">

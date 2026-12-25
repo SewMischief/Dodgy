@@ -304,6 +304,7 @@ function DodgySheet({ items, menu, onHome, onClose }: { items: PageItem[]; menu:
   }, [onClose]);
   return (
     <div className="fm-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+      {!onHome && <div className="fm-bar" />}
       <HomeBubble onClose={onClose} />
       <div className="fm-sheet fm-one" data-mode="plan" role="dialog" aria-label="Dodgy menu">
         {/* Field Day has no events. */}
