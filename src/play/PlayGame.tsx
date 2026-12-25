@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { loadLayout } from '../lib/store';
 import type { BunkerType, Layout, Settings } from '../lib/types';
@@ -22,12 +22,23 @@ async function otherFields(id: string): Promise<PlayField[]> {
 /**
  * Play (Goldy, Dec 25): the first-person game, full screen over the field, on the field as it looks right now. The game
  * is a page of its own (play.html, src/play), so it loads only when it's opened, and closing it frees everything it used.
- * It gets copies, and only ever says "ready" and "close", so it can't change a field.
+ * It gets copies, and only ever says how it's doing and "close", so it can't change a field.
+ *
+ * Until the game is up, its own Close isn't there. So if it fails, or takes this long, the app shows one over it.
  */
+const SLOW_MS = 4000;
+
 export default function PlayGame({ layout, library, settings, onClose }: { layout: Layout; library: BunkerType[]; settings: Settings; onClose: () => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const now = useRef({ layout, library, settings, onClose });
   now.current = { layout, library, settings, onClose };
+
+  const [state, setState] = useState<'loading' | 'stuck' | 'open'>('loading');
+  useEffect(() => {
+    if (state !== 'loading') return;
+    const t = setTimeout(() => setState('stuck'), SLOW_MS);
+    return () => clearTimeout(t);
+  }, [state]);
 
   useEffect(() => {
     const others = otherFields(now.current.layout.id);
@@ -35,6 +46,8 @@ export default function PlayGame({ layout, library, settings, onClose }: { layou
       const game = frame.current?.contentWindow;
       if (!game || e.source !== game || e.origin !== location.origin) return;
       if (e.data?.play === 'close') now.current.onClose();
+      if (e.data?.play === 'open') setState('open');
+      if (e.data?.play === 'failed') setState('stuck');
       if (e.data?.play !== 'ready') return;
       void others.then((more) => {
         const { layout: l, library: kit, settings: s } = now.current;
@@ -60,6 +73,11 @@ export default function PlayGame({ layout, library, settings, onClose }: { layou
   return createPortal(
     <div className="play-game">
       <iframe ref={frame} src={'./play.html' + IN_APP} title="Play" allow="accelerometer; gyroscope; autoplay" />
+      {state === 'stuck' && (
+        <button className="play-close" onClick={onClose}>
+          Close
+        </button>
+      )}
     </div>,
     document.body,
   );

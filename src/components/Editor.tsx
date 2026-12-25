@@ -52,10 +52,11 @@ import { useTeamSync } from '../lib/useTeamSync';
 import { heights2D } from '../lib/bounce';
 
 const View3D = lazy(() => import('./View3D'));
-const PlayGame = lazy(() => import('../play/PlayGame'));
 // Field Day has no saved breakouts screen, so it never carries this one.
 const BreakoutEditor = import.meta.env.MODE === 'field' ? null : lazy(() => import('../track/BreakoutEditor'));
 import PageTools from './PageTools';
+// Only the small frame around the game. Waiting for it as a lazy part held Play back 0.3 s; the game itself loads in the frame.
+import PlayGame from '../play/PlayGame';
 import HomeButton from './HomeButton';
 import OwnColors from './OwnColors';
 import type { FieldEdit, FieldEditApi } from './View3D';
@@ -1500,11 +1501,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         </Sheet>
       )}
 
-      {game && (
-        <Suspense fallback={null}>
-          <PlayGame layout={layout} library={library} settings={settings} onClose={() => setGame(false)} />
-        </Suspense>
-      )}
+      {game && <PlayGame layout={layout} library={library} settings={settings} onClose={() => setGame(false)} />}
       {(view3d || fieldMake) && !game && (
         <Suspense fallback={<div className="overlay-loading">Loading 3D…</div>}>
           <View3D

@@ -26,5 +26,6 @@ export const COLORS = ['--bg', '--panel', '--panel-2', '--line', '--text', '--mu
 /** The app shows play.html with this on its address. Without it, the page plays the built-in fields by itself. */
 export const IN_APP = '#field';
 
-export type FromGame = { play: 'ready' | 'close' };
+/** `ready` for the field, `open` once it's drawn and its own Close works, `failed` if it can't get there, and `close`. */
+export type FromGame = { play: 'ready' | 'open' | 'failed' | 'close' };
 export type ToGame = { play: 'setup'; setup: PlaySetup };
