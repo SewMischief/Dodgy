@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import FloatCard from '../components/FloatCard';
 import type { BreakRep, Rep } from './play';
 import PlayIcon from '../components/PlayIcon';
-import type { ControlStyle } from './controls';
+import type { ControlStyle, PlayView } from './controls';
 
 /** Small line icons (Lucide style) for the Play card. */
 const svg = (d: string) => (
@@ -61,8 +61,8 @@ export default function PlayPanel({
   onOpp,
   onOppEnd,
 }: {
-  view: 'behind' | 'eyes';
-  onView: (v: 'behind' | 'eyes') => void;
+  view: PlayView;
+  onView: (v: PlayView) => void;
   controls: ControlStyle;
   onControls: (c: ControlStyle) => void;
   lanes: boolean;
@@ -124,8 +124,8 @@ export default function PlayPanel({
     <div className="play-panel">
       <div className="v3-row pc-top">
         <span className="pc-seg">
-          <button className={'pc-s' + (view === 'behind' ? ' on' : '')} onClick={() => onView('behind')}>Behind</button>
           <button className={'pc-s' + (view === 'eyes' ? ' on' : '')} onClick={() => onView('eyes')}>Eyes</button>
+          <button className={'pc-s' + (view === 'behind' ? ' on' : '')} onClick={() => onView('behind')}>Behind</button>
         </span>
         <button className={'pc-ib lanes-btn' + (lanes ? ' on' : '')} onClick={onLanes} aria-pressed={lanes} aria-label="Lanes from here" title="Lanes from here">
           {IC.lanes}

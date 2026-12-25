@@ -55,8 +55,9 @@ import { NEAR_MISS, arrowStrength, bearing, panOf } from '../sandbox/threat';
 import { disposePlayBody, makePlayBody, makeViewMarker, type PlayBody, type PlayPose } from '../sandbox/marker3d';
 import PlayPanel, { ShootButton, type Drill, type DrillKind, type OppRound } from '../sandbox/PlayPanel';
 import NippleStick from '../sandbox/NippleStick';
-import { CAM_SMOOTH, loadControlStyle, saveControlStyle, type ControlStyle } from '../sandbox/controls';
+import { CAM_SMOOTH, loadControlStyle, loadPlayView, saveControlStyle, savePlayView, type ControlStyle, type PlayView } from '../sandbox/controls';
 import { BALL_SPEED, BODY_R, DRAG, GRAVITY, SPREAD, aimElevation, bodyTop, bodyUnderAim, gauss, hitBody, leadUnderAim, type Capsule } from '../sandbox/shot';
+import { eyeBob, fadeKick, holdAt } from '../sandbox/viewHold';
 import { landing, type Vec } from '../sandbox/landing';
 import { aimTurn, diveLift, newMove, speedOf, startDive, startSlide, stepMove } from '../sandbox/move';
 import type { Avatar, AvatarKit } from '../sandbox/avatar';
@@ -359,7 +360,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   const [lean, setLean] = useState<-1 | 0 | 1>(0);
   const [sprinting, setSprinting] = useState(false);
   const [sound, setSound] = useState(soundOn);
-  const [playView, setPlayView] = useState<'behind' | 'eyes'>('behind');
+  const [playView, setPlayView] = useState<PlayView>(loadPlayView);
   const [lanesOn, setLanesOn] = useState(true);
   const [drill, setDrill] = useState<Drill>('off');
   const [drillKind, setDrillKind] = useState<DrillKind>('shoot');
@@ -509,7 +510,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     camSnap: true,
     firing: false,
     lastShot: 0,
-    view: 'behind' as 'behind' | 'eyes',
+    view: playView,
     lanes: true,
     /** Set when the fan needs recasting. */
     lanesDirty: true,
@@ -668,8 +669,9 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     playApi.current.refresh();
   };
   const setSprintingLive = useRef(setSprinting);
-  const choosePlayView = (v: 'behind' | 'eyes') => {
+  const choosePlayView = (v: PlayView) => {
     setPlayView(v);
+    savePlayView(v);
     play.current.view = v;
     playApi.current.refresh();
   };
@@ -1166,6 +1168,11 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       camera.add(viewMarker.group);
       world.scene.add(camera);
     }
+    /** The marker's kick from your last shot (1 fades to 0), feet run, and how hard you're running (0 to 1, eased). */
+    let kick = 0;
+    let ran = 0;
+    let effort = 0;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     /** Where your eyes and marker are, after leaning (field feet). */
     const peek = { x: 0, y: 0 };
     const gunHeight = () => (P.pose === 'prone' ? 0.8 : P.pose === 'crouch' ? 3 : GUN_HEIGHT);
@@ -1319,6 +1326,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       }
       if (d && d.kind === 'shoot' && d.phase === 'running') d.shots++;
       click();
+      kick = 1;
       const { gun, elev, az } = aimNow();
       // Spread: no two balls leave quite the same way.
       launch(gun, muzzleVelocity(elev + gauss() * SPREAD, az + gauss() * SPREAD), true);
@@ -2412,6 +2420,15 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         if (P.view === 'eyes') {
           s.pos.set(peek.x - FIELD_LENGTH / 2, 0, peek.y - FIELD_WIDTH / 2);
           s.eyeTarget = eyeH - Math.abs(leanFt) * 0.15 + (P.mv.act === 'dive' ? diveLift(P.mv.t) : 0);
+          // Running on your feet bobs the view and sways the marker; a shot kicks it back.
+          const want = calm || P.mv.act !== 'move' || P.pose === 'prone' ? 0 : Math.min(1, P.speedNow / 18);
+          const was = effort + kick;
+          effort += (want - effort) * Math.min(1, dt * 10);
+          if (effort < 0.01) effort = 0;
+          kick = fadeKick(kick, dt);
+          ran += P.speedNow * dt;
+          if (was || effort) dirtyRef.current = true;
+          viewMarker?.hold(holdAt(camera.aspect, ran, effort, kick));
           s.roll = -leanFt * 0.1;
         } else {
           // Behind and above the player (over the leaning shoulder); pulled in when a bunker is in the way.
@@ -2491,6 +2508,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         s.pitch = pitchFor(s.eye, s.lookDist);
         if (s.eye === s.eyeTarget) s.lookDist = 0;
       }
+      const bob = P.on && P.view === 'eyes' ? eyeBob(ran, effort) : 0;
       if (s.birdsEye) {
         // Straight above the field, looking down, the length of the field across the screen.
         // On an upright phone the field sits up in the clear band above the joystick (birdsEyeFrame).
@@ -2501,11 +2519,11 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       } else if (P.on && smoothCam && styleRef.current === 'smooth') {
         // Smooth style: camera-controls glides toward the spot and aim.
         const cp = Math.cos(s.pitch);
-        const gliding = smoothCam.follow(s.pos.x, s.eye, s.pos.z, -Math.sin(s.yaw) * cp, Math.sin(s.pitch), -Math.cos(s.yaw) * cp, s.roll, CAM_SMOOTH[P.view], P.camSnap, dt);
+        const gliding = smoothCam.follow(s.pos.x, s.eye + bob, s.pos.z, -Math.sin(s.yaw) * cp, Math.sin(s.pitch), -Math.cos(s.yaw) * cp, s.roll, CAM_SMOOTH[P.view], P.camSnap, dt);
         P.camSnap = false;
         if (gliding) dirtyRef.current = true;
       } else {
-        camera.position.set(s.pos.x, s.eye, s.pos.z);
+        camera.position.set(s.pos.x, s.eye + bob, s.pos.z);
         camera.rotation.set(s.pitch, s.yaw, play.current.on ? s.roll : 0);
       }
       const near = nearFor(camera.position.y);

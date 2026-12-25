@@ -21,5 +21,24 @@ export function saveControlStyle(s: ControlStyle) {
   }
 }
 
+/** Through the player's eyes (default), or from behind them. Kept on this device. */
+export type PlayView = 'eyes' | 'behind';
+const VIEW_KEY = 'dodgy.playView';
+
+export function loadPlayView(): PlayView {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'behind' ? 'behind' : 'eyes';
+  } catch {
+    return 'eyes';
+  }
+}
+export function savePlayView(v: PlayView) {
+  try {
+    localStorage.setItem(VIEW_KEY, v);
+  } catch {
+    /* private mode: just this visit */
+  }
+}
+
 /** camera-controls smooth time (seconds): how long the follow camera takes to catch up. Shorter in Eyes, so aiming stays crisp. */
 export const CAM_SMOOTH = { behind: 0.1, eyes: 0.05 } as const;
