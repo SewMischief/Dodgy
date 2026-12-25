@@ -6,5 +6,8 @@
  */
 export const SOLO = import.meta.env.MODE === 'field';
 
+/** What this app calls itself. */
+export const APP_NAME = SOLO ? 'Field Day' : 'Dodgy';
+
 /** The shot simulator is in Dodgy and Field Day alike "for now" (Goldy, Dec 22). `!SOLO` here takes it out of Field Day. */
 export const SHOT_SIM: boolean = true;

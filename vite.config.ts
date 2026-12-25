@@ -37,14 +37,9 @@ function fieldFiles(): Plugin {
 /** Font files not in the offline copy (Lexend's accent letters, Public Sans): kept the first time they are used. */
 const FONT_CACHE = { urlPattern: /\/assets\/[^/]+\.woff2$/, handler: 'CacheFirst' as const, options: { cacheName: 'fonts', expiration: { maxEntries: 8 } } };
 
-/** Field Day fetches Play's physics, animated player, and opponents the first time Play opens, then keeps them for offline. `own` keeps an app's copies apart from another's at the same address. Dodgy stores them with the app. */
-const playCache = (own: string) => [
-  { urlPattern: /\/assets\/(physics|avatar|opponents)-[^/]+\.js$/, handler: 'CacheFirst' as const, options: { cacheName: own + 'play-physics', expiration: { maxEntries: 6 } } },
-  { urlPattern: /\/play\/[^/]+\.glb$/, handler: 'CacheFirst' as const, options: { cacheName: own + 'play-models', expiration: { maxEntries: 2 } } },
-];
-
 const field = defineConfig({
   base: './',
+  define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
   publicDir: false,
   resolve: {
     // Every saved-data call goes to the field program's own database (src/field/idb.ts), never Dodgy's.
@@ -81,12 +76,13 @@ const field = defineConfig({
       },
       workbox: {
         cacheId: 'fieldday',
-        // Online sync is parked, so its code is never fetched. Play's comes the first time Play opens (playCache).
-        globIgnores: ['**/firebase-*.js', '**/physics-*.js', '**/avatar-*.js', '**/opponents-*.js'],
+        // Online sync is parked, so its code is never fetched. Play's files are stored too, so Play works offline
+        // without being opened first, as in Dodgy (Goldy, Dec 24); they load into memory only when Play opens.
+        globIgnores: ['**/firebase-*.js'],
         // Lexend (the app font) is stored for offline; the accent-letter file and Public Sans are kept once first used.
         // So is the whole 2026 season of NXL underlays (Goldy, Dec 22), ~600 KB.
-        globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}', 'assets/lexend-latin-wght-*.woff2', 'banners.webp', 'maps/nxl-2026/*.jpg'],
-        runtimeCaching: [FONT_CACHE, ...playCache('fieldday-')],
+        globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}', 'assets/lexend-latin-wght-*.woff2', 'banners.webp', 'maps/nxl-2026/*.jpg', 'play/player.glb'],
+        runtimeCaching: [FONT_CACHE],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
     }),

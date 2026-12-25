@@ -24,6 +24,8 @@ test('the field program keeps its own names in local storage and never touches D
   assert.equal(s.getItem('dodgy:sandbox:last'), 'field’s last field');
   assert.equal(s.m.get('dodgy:sandbox:last'), 'dodgy’s last field');
   assert.equal(s.m.get(PREFIX + 'dodgy:sandbox:last'), 'field’s last field');
+  // Going through the names one by one (the backup) shows only its own, by the names it gave them.
+  assert.deepEqual([s.key(0), s.key(1)], [null, 'dodgy:sandbox:last']);
   // Clearing clears only the field program's names.
   s.clear();
   assert.deepEqual([...s.m.keys()], ['dodgy:sandbox:last']);

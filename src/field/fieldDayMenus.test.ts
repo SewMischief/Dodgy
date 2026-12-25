@@ -2,24 +2,40 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-// Goldy (Dec 18): "I want to switch themes. But can't" in Field Day. Its pages hid the Theme button (Dodgy's side
-// bar rule) and its field menu had no More. These keep both from going missing again.
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
 
-test('Field Day pages keep their Theme button', () => {
-  assert.match(read('./FieldApp.tsx'), /className="app-shell solo"/);
-  const css = read('../styles.css');
-  assert.doesNotMatch(css, /^\.app-main \.home-btn, \.app-main \.theme-btn/m);
-  assert.match(css, /\.app-shell:not\(\.solo\) \.app-main :is\(\.home-btn, \.theme-btn, \.theme-corner-btn\) \{ display: none !important; \}/);
+// Goldy (Dec 24): "I'd ideally like fieldday and the 'field' section of dodgy to be the exact same." One menu, one
+// App settings, and one field screen for both; a second copy is how they drifted apart.
+test('Field Day has Dodgy’s own menu and App settings, on its field and on every other page', () => {
+  assert.match(read('../sandbox/FieldMenu.tsx'), /<DodgyShared onClose=\{onClose\} fold=\{fold\} onFold=\{setFold\} \/>/);
+  assert.doesNotMatch(read('../components/DodgyMenu.tsx'), /FieldDayShared/);
+  const app = read('./FieldApp.tsx');
+  assert.match(app, /<DodgyMenu \/>/);
+  for (const p of ['LibraryScreen', 'RulesScreen', 'ProfileScreen']) assert.match(app, new RegExp(`<${p} `), p);
+  // The font pick shows in ThemePop only when the app hands over setFont: Field Day does.
+  assert.match(app, /\.\.\.fontPick/);
 });
 
-test('Field Day’s field menu has Theme (with the font pick), Guide, and Refresh site', () => {
-  const menu = read('../components/DodgyMenu.tsx');
-  const fd = menu.slice(menu.indexOf('export function FieldDayShared'), menu.indexOf('export default function DodgyMenu'));
-  for (const w of ['Theme', 'Guide', 'Refresh site', '<ThemePop']) assert.ok(fd.includes(w), w);
-  assert.match(read('../sandbox/FieldMenu.tsx'), /inDodgy \? <DodgyShared onClose=\{onClose\} fold=\{fold\} onFold=\{setFold\} \/> : <FieldDayShared onClose=\{onClose\} fold=\{fold\} onFold=\{setFold\} \/>/);
-  // The font pick shows in ThemePop only when the app hands over setFont: Field Day does.
-  assert.match(read('./FieldApp.tsx'), /\.\.\.fontPick/);
+test('Dodgy’s event fields open on the Fields screen, like Field Day’s', () => {
+  const screen = read('../sandbox/SandboxScreen.tsx');
+  assert.match(screen, /event: isEvent\(open\.id\)/);
+  assert.doesNotMatch(screen, /onEventField/);
+  const app = read('../App.tsx');
+  const go = app.slice(app.indexOf('async function goFields()'), app.indexOf('function goTab('));
+  assert.doesNotMatch(go, /name: 'editor'/);
+});
+
+test('an event’s field stays safe there: locked once saved, no Delete, and Walk and Play never move its bunkers', () => {
+  const ed = read('../components/Editor.tsx');
+  assert.match(ed, /const locked = !unlocked && eventField && fieldLocked\(layout\);/);
+  assert.match(ed, /grab=\{sandbox && !eventField && inWalk/);
+  assert.match(read('../sandbox/SandboxScreen.tsx'), /onRemove: isEvent\(open\.id\) \? undefined/);
+});
+
+// Files Field Day made were stamped "dev" (found Dec 24).
+test('Field Day stamps its files with its build, like Dodgy', () => {
+  const cfg = read('../../vite.config.ts');
+  assert.match(cfg.slice(cfg.indexOf('const field = '), cfg.indexOf('const dodgy = ')), /define: \{ __APP_VERSION__/);
 });
 
 // Goldy (Dec 18): "Put the dodgy logo menu back." "On fieldday": the round Dodgy logo, not a plain ☰.

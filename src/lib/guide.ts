@@ -180,10 +180,10 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     about: 'Every layout in one place: your free fields first, then each event’s fields. Tap one to drop back into it.',
     spots: [
       ...COMMON,
-      { find: '.fh-hero', name: 'Your last field', text: 'The field you used last. Build, Walk, or Plan opens it; ⋯ has rename, share, duplicate, move to an event, and delete.' },
+      { find: '.fh-hero', name: 'Your last field', text: 'The default layout, or the field you used last if none is picked. Build, Walk, or Plan opens it; ⋯ has Make it the default, share, and more.' },
       { find: '.fh-first', name: 'Start a field', text: 'A blank field, lanes only, a copy of an event field, or one someone sent you.' },
       { find: '.fh-card', name: 'Your fields', text: 'Your other fields. Tap one to walk it; + starts a new one.' },
-      { find: '.fh-events', name: 'Event fields', text: 'Each event’s fields, with its status. Build, Walk, or Plan opens the event’s own field.' },
+      { find: '.fh-events', name: 'Event fields', text: 'Each event’s fields, with its status. Build, Walk, or Plan opens the event’s own field. Its bunkers stay locked; Build asks before it unlocks them.' },
       { find: 'btn:⎘ Try on a copy', name: 'Try on a copy', text: 'A free copy with the same bunkers and plans. Change it any way you like; the event’s field stays as it is.' },
     ],
   },
@@ -665,20 +665,36 @@ export const SETUP: Record<GuideSection, string[]> = {
 
 /**
  * Field Day (the public field program, SOLO build) has no events, side bar, or notes list, and strangers use
- * it (Field Day review FD-R2, Dec 19): its own words for the two Fields pages and their first-time steps.
+ * it (Field Day review FD-R2, Dec 19): its own words for its pages and their first-time steps.
  */
+const FIELD_DAY_HELP: GuideSpot = { ...HELP_BTN, text: 'This guide. It explains the page you are on.' };
+/** Dodgy's guide for a page without its side bar tabs and without the spots named in `leave`; `own` replaces a spot's words. */
+const forFieldDay = (g: PageGuide, title: string, leave: string[] = [], own: Record<string, string> = {}): PageGuide => ({
+  ...g,
+  section: 'sandbox',
+  title,
+  spots: g.spots
+    .filter((s) => s !== MODE_TABS && s !== THEME_BTN && !leave.includes(s.name))
+    .map((s) => (s === HELP_BTN ? FIELD_DAY_HELP : own[s.name] ? { ...s, text: own[s.name] } : s)),
+});
+
 export const FIELD_DAY_GUIDES: Partial<Record<GuidePage, PageGuide>> = {
-  sandbox: {
-    ...GUIDES.sandbox,
-    title: 'A field',
-    spots: GUIDES.sandbox.spots.filter((s) => s !== MODE_TABS).map((s) => (s === HELP_BTN ? { ...HELP_BTN, text: 'This guide. It explains the page you are on.' } : s)),
-  },
+  sandbox: forFieldDay(GUIDES.sandbox, 'A field'),
+  library: forFieldDay(GUIDES.library, 'Bunker library', [], { '‹ Back': 'Back to your fields.' }),
+  rules: forFieldDay(GUIDES.rules, 'Rulebook'),
+  profile: forFieldDay({ ...GUIDES.profile, about: 'Your name and how the app looks and works for you. It stays on this device only.' }, 'Your profile', ['No internet', 'Import', 'Ready check', 'Storage', 'Undo a data move'], {
+    You: 'Your name. It goes on the lines you send.',
+    'Back up everything': 'One file with everything on this device. Save it to Files or iCloud Drive.',
+    Restore: 'Puts this device back exactly as a backup file was. You can undo it.',
+    Theme: 'Changes the colors and scenery. Your fields stay the same.',
+    Version: 'Which Field Day this device runs. Update now appears when a new one is waiting.',
+  }),
   'sandbox-shelf': {
     section: 'sandbox',
     title: 'Your fields',
     about: 'Every field you made or opened, newest first. Tap one to drop back into it. Everything stays on this device.',
     spots: [
-      { ...HELP_BTN, text: 'This guide. It explains the page you are on.' },
+      FIELD_DAY_HELP,
       { find: '.fh-hero', name: 'Your main field', text: 'Your default layout, or the field you used last if none is picked. Build, Walk, or Plan opens it; ⋯ has Make it the default, rename, share, duplicate, and delete.' },
       { find: '.fh-first', name: 'Start a field', text: 'A blank field, lanes only with no bunkers, or one someone sent you.' },
       { find: '.fh-card', name: 'Your fields', text: 'Your other fields. Tap one to walk it; + starts a new one.' },

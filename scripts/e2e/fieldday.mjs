@@ -1,7 +1,7 @@
 // Field Day has everything Dodgy's Fields has (Goldy, Dec 22), on the built app (run after `npm run build:field`):
 //   node scripts/e2e/fieldday.mjs [--shots=/some/folder]
-// Play, the Player tile, a default layout to pick, and lanes that bend with the wind. Play's large files load only when
-// Play opens, then work offline, and nothing from Dodgy's teams, events, or scouting is in Field Day's files.
+// Play, the Player tile, a default layout to pick, lanes that bend with the wind, and the same App settings. Play's large
+// files load only when Play opens, but are stored for offline from the start, and nothing from Dodgy's teams, events, or scouting is in Field Day's files.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, devices, fieldDist, serveDist } from './serve.mjs';
@@ -39,9 +39,10 @@ async function run(device) {
   const ok = (v, m) => check(v, `${device}: ${m}`);
   const shot = (n) => shots && page.screenshot({ path: `${shots}/${device.replace(/\W+/g, '-')}-${n}.jpg`, type: 'jpeg', quality: 80 });
   const asked = [];
-  ctx.on('request', (r) => PLAY_FILE.test(r.url()) && asked.push(r.url()));
+  // The offline copy stores Play's files in the background; what counts is the page loading them.
+  ctx.on('request', (r) => !r.serviceWorker() && PLAY_FILE.test(r.url()) && asked.push(r.url()));
   const menu = async () => {
-    await page.click('.dm-btn');
+    await page.click('.sandbox .dm-btn');
     await page.waitForSelector('.dm-bubble');
     await page.waitForTimeout(400);
   };
@@ -61,7 +62,7 @@ async function run(device) {
   await shot('shelf');
   const name = await page.locator('.fh-hero-text b').innerText();
   await page.reload();
-  await page.waitForSelector('.dm-btn');
+  await page.waitForSelector('.sandbox .dm-btn');
   await menu();
   ok((await page.locator('body').innerText()).includes(name), `the next visit opens on the default, ${name}`);
 
@@ -71,27 +72,45 @@ async function run(device) {
   ok(!!box && box.x >= 0 && box.x + box.width <= page.viewportSize().width, 'the Play bubble is on screen');
   await shot('menu');
   ok(asked.length === 0, `none of Play's files load before Play (${asked.length})`);
-  // Let the offline copy finish and take over the page, so Play's files are kept as they arrive.
+  // App settings has what Dodgy's has, less what's only for a team, and its pages open and come back.
+  if ((await page.locator('.dm-other').getAttribute('aria-expanded')) !== 'true') await page.click('.dm-other');
+  const settings = (await page.locator('.dm-more .fm-li').allInnerTexts()).map((t) => t.trim());
+  ok(settings.join() === 'Fields,Library,Rules,Profile,Theme,Guide,Refresh site', 'App settings: ' + settings.join(', '));
+  for (const [tile, on, team] of [['Library', '.lib-card', /roster/i], ['Rules', '.reader', null], ['Profile', '.arc-backup', /team notes|events|voice|Dodgy|Jersey/i]]) {
+    if (!(await page.locator('.dm-more').count())) {
+      await page.click('.dm-btn:visible');
+      await page.click('.dm-other');
+    }
+    await page.locator('.dm-more .fm-li', { hasText: tile }).click();
+    await page.waitForSelector(on);
+    await shot(tile.toLowerCase());
+    if (team) ok(!team.test(await page.locator('.app-page').innerText()), `${tile} opens, with nothing about a team`);
+    else ok(true, `${tile} opens`);
+  }
+  // A backup is stamped with this build and holds the settings kept under Field Day's own names.
+  const [file] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => { navigator.canShare = () => false; }).then(() => page.locator('.btn', { hasText: 'Back up everything' }).click())]);
+  const backup = JSON.parse(readFileSync(await file.path(), 'utf8'));
+  ok(file.suggestedFilename().startsWith('fieldday-backup') && backup.field === true && /^\d{4}\./.test(backup.made.app), `the backup is Field Day's own, made by ${backup.made.app}`);
+  ok('dodgy:default-layout' in backup.local && backup.idb.some(([k]) => k.includes('example-world-cup-2026')), 'it holds the fields and the settings');
+  await page.click('.dm-btn:visible');
+  await page.locator('.dm-bubble', { hasText: 'Home' }).click();
+  await page.waitForSelector('.fh-hero');
+  ok(true, 'Home goes back to the fields');
+
+  // Offline from the start: Play opens with its real player though it was never opened with internet.
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => {}));
   await page.reload();
-  await page.waitForSelector('.dm-btn');
+  await page.waitForSelector('.sandbox .dm-btn');
+  ok(asked.length === 0, 'none of them on the settings pages either');
+  await ctx.setOffline(true);
+  await page.reload();
+  await page.waitForSelector('.sandbox .dm-btn');
   await menu();
   await page.locator('.dm-bubble', { hasText: 'Play' }).click();
   await page.waitForSelector('.view3d.playing');
   await page.waitForTimeout(1500);
-  ok(asked.some((u) => u.endsWith('.glb')) && asked.some((u) => /physics-/.test(u)) && asked.some((u) => /avatar-/.test(u)), 'Play loads its physics and player');
+  ok(asked.some((u) => u.endsWith('.glb')) && asked.some((u) => /physics-/.test(u)) && asked.some((u) => /avatar-/.test(u)), 'Play opens offline with its physics and player');
   await shot('play');
-  const kept = await page.evaluate(async () => (await Promise.all(['fieldday-play-physics', 'fieldday-play-models'].map(async (c) => (await (await caches.open(c)).keys()).map((r) => r.url)))).flat());
-  ok(kept.filter((u) => PLAY_FILE.test(u)).length >= 3, `Play's files are kept for offline (${kept.length})`);
-
-  // Offline, Play still opens with its real player.
-  await ctx.setOffline(true);
-  await page.reload();
-  await page.waitForSelector('.dm-btn');
-  await menu();
-  await page.locator('.dm-bubble', { hasText: 'Play' }).click();
-  await page.waitForSelector('.view3d.playing');
-  ok(true, 'Play opens offline');
   await ctx.setOffline(false);
   await menu();
   await page.locator('.dm-bubble', { hasText: 'Walk' }).click();
@@ -125,11 +144,11 @@ async function wind(device) {
   if (await page.locator('.view3d').count()) await page.click('.fm-dim');
   await page.waitForSelector('.konvajs-content canvas');
   // Lanes start hidden: show them in the menu.
-  await page.click('.dm-btn');
+  await page.click('.dm-btn:visible');
   const layers = page.locator('.fm-fold', { hasText: 'Show Layers' });
   if ((await layers.getAttribute('aria-expanded')) !== 'true') await layers.click();
   await page.locator('.fm-one button', { hasText: 'Shooting Lanes' }).click();
-  if (await page.locator('.fm-one').count()) await page.click('.dm-btn');
+  if (await page.locator('.fm-one').count()) await page.click('.dm-btn:visible');
   await page.waitForTimeout(1500);
   const blue = await page.evaluate(() => {
     let n = 0;
@@ -146,7 +165,7 @@ async function wind(device) {
 
 // Dodgy's private side stays out of the published files, not only off the screens.
 const files = readdirSync(fieldDist, { recursive: true }).filter((f) => /\.(js|html|css|json|webmanifest)$/.test(f));
-for (const word of ['Jungle Cats', 'jungleCats', 'worldcup-2021', 'worldcup-2025'])
+for (const word of ['Jungle Cats', 'jungleCats', 'worldcup-2021', 'worldcup-2025', 'Scan watcher'])
   check(!files.some((f) => readFileSync(join(fieldDist, f), 'utf8').includes(word)), `no "${word}" in Field Day's files`);
 
 await Promise.all([run('iPhone SE (3rd gen)'), run('iPad Pro 11 landscape'), wind('iPad Pro 11 landscape')]);

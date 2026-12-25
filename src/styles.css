@@ -1168,8 +1168,7 @@ html.phone .lean-arcs.shoot-ring { right: -24px; }
 .app-shell { display: flex; height: 100%; }
 .app-main { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; }
 /* The page scrolls under the mode tabs; pages that fill the screen fill this box. */
-/* Field Day's one page (.solo-page) scrolls the same way, without the room app-page rows leave for the Dodgy button. */
-.app-page, .solo-page { flex: 1; min-height: 0; overflow: auto; position: relative; -webkit-overflow-scrolling: touch; }
+.app-page { flex: 1; min-height: 0; overflow: auto; position: relative; -webkit-overflow-scrolling: touch; }
 /* Plan B step 2: the pages inside the mode you're in, as one row of tabs. */
 .mode-tabs { flex: none; display: flex; align-items: center; gap: 4px; padding: calc(var(--safe-top) + 6px) 12px 6px; background: var(--panel); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .mode-name { font-size: 13px; text-transform: none; color: #fff; background: var(--mode); border-radius: 8px; padding: 6px 10px; margin-right: 6px; flex: none; }
@@ -1191,8 +1190,7 @@ html[data-focus] .mode-tabs, html[data-focus] .dm-global { display: none; }
 .theme-pop.rail { position: fixed; left: 8px; right: auto; bottom: calc(var(--safe-bottom) + 12px); top: auto; z-index: 130; }
 html.phone .theme-pop.rail { right: 8px; }
 /* The side bar has Home and Theme, so pages drop their own house and Theme buttons. The ? guide stays. */
-/* Field Day (.solo) has no Dodgy menu, so it keeps them (Goldy, Dec 18: "I want to switch themes. But can't"). */
-.app-shell:not(.solo) .app-main :is(.home-btn, .theme-btn, .theme-corner-btn) { display: none !important; }
+.app-shell .app-main :is(.home-btn, .theme-btn, .theme-corner-btn) { display: none !important; }
 /* Home: the side bar already has the logo, Rules, Theme, and every section, so Home shows only today's work. Sync is parked. */
 .menu .brand-mark, .menu .sync-btn, .menu .rules-btn, .menu .theme-corner { display: none !important; }
 
