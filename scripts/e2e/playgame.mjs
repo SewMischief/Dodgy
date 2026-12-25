@@ -115,6 +115,17 @@ async function run(device) {
   ok((await saved(page)) === before, 'every saved field is exactly as it was');
   const kept = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes('fps')));
   ok(kept.every((k) => k.startsWith((fieldDay ? 'dodgy-field:' : '') + 'dodgy:fps:')), 'the game’s settings are kept under the app’s own names: ' + kept.join(', '));
+
+  // The round buttons beside the logo leave the game and go there, as in the app's own menu.
+  for (const [to, there] of [['plan', '.dm-bubble[aria-pressed="true"]:has-text("Plan")'], ['home', fieldDay ? '.fh-hero' : '.start-modes']]) {
+    await bubble('Play');
+    await (await gameIn(page)).locator(`[data-go=${to}]`).tap();
+    await page.waitForSelector('.play-game', { state: 'detached' });
+    if (to === 'plan') await page.click('.sandbox .dm-btn:visible');
+    await page.waitForSelector(there);
+    ok(true, `its ${to} button goes there`);
+    if (to === 'plan') await page.click('.sandbox .dm-btn:visible');
+  }
   await ctx.close();
 }
 

@@ -36,8 +36,8 @@ export let VINYL: [string, string];
 export let LAYOUTS: GameField[] = [];
 /** An iPhone, not an iPad: fewer buttons to start with. */
 export let PHONE = false;
-/** Close was tapped. */
-export let onLeave: () => void = () => {};
+/** The logo was tapped, or one of the round buttons beside it: where to go. */
+export let onLeave: (to?: string) => void = () => {};
 /** The game is up: true, or it can't draw here: false. */
 export let onOpen: (up: boolean) => void = () => {};
 
@@ -161,7 +161,7 @@ export function builtIn(): PlayField[] {
   ];
 }
 
-export function setUp(s: PlaySetup, leave: () => void, open: (up: boolean) => void) {
+export function setUp(s: PlaySetup, leave: (to?: string) => void, open: (up: boolean) => void) {
   library = s.library;
   LOOK = lookById(s.look);
   setPalette(s.body ?? LOOK.body, s.cap ?? LOOK.cap, s.mirror);
