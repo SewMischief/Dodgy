@@ -1067,6 +1067,15 @@ html .v3-top .guide-q { font-size: 26px; }
 .lean-arc.on .lean-arc-fill { stroke: var(--accent, #1d4ed8); stroke-opacity: 1; }
 .lean-arc text { fill: #fff; font: 800 15px var(--font); pointer-events: none; -webkit-user-select: none; user-select: none; }
 .lean-arc.on .lean-arc-edge { stroke: #5cb8ff; stroke-width: 53px; filter: drop-shadow(0 0 6px #5cb8ffaa); }
+/* Crouch rides Shoot's ring the same way. */
+.lean-arcs.crouch-arcs { left: auto; right: -16px; }
+html.phone .lean-arcs.crouch-arcs { right: -24px; }
+.crouch-arcs .top { display: none; }
+@media (orientation: portrait) {
+  html.phone .crouch-arcs .top { display: inline; }
+  html.phone .crouch-arcs .side { display: none; }
+}
+@media (orientation: landscape) { html.phone .lean-arcs.crouch-arcs { bottom: calc(var(--safe-bottom) + 14px - 40px); } }
 .lean-arcs.off { opacity: 0.4; }
 .lean-arcs.off .lean-arc { pointer-events: none; }
 .stick.sprinting { border-color: #ffd84a; box-shadow: 0 0 0 2px #ffd84a, 0 0 22px #ffd84a88; }
@@ -1208,7 +1217,8 @@ html.phone .theme-pop.rail { right: 8px; }
    The whole app is already drawn smaller there; these keep the 3D walk's controls from piling up. iPads never match. ---- */
 html.phone .view3d .minimap { bottom: 12px; }
 html.phone .view3d .shoot-btn { right: 16px; bottom: calc(var(--safe-bottom) + 28px); }
-html.phone .view3d.playing .minimap:not(.placed) { bottom: calc(var(--safe-bottom) + 220px); }
+/* Upright, Crouch sits on top of Shoot, so the minimap clears both. */
+@media (orientation: portrait) { html.phone .view3d.playing .minimap:not(.placed) { bottom: calc(var(--safe-bottom) + 262px); } }
 /* Phone held sideways: short screen, so the minimap moves to the top right, under the top row. */
 @media (orientation: landscape) {
   html.phone .view3d .minimap:not(.placed) { left: auto; right: 12px; top: calc(var(--safe-top) + 94px); bottom: auto; }

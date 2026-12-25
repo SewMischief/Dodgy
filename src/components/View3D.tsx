@@ -57,6 +57,7 @@ import PlayPanel, { ShootButton, type Drill, type DrillKind, type OppRound } fro
 import NippleStick from '../sandbox/NippleStick';
 import { CAM_SMOOTH, loadControlStyle, loadPlayView, saveControlStyle, savePlayView, type ControlStyle, type PlayView } from '../sandbox/controls';
 import { BALL_SPEED, BODY_R, DRAG, GRAVITY, SPREAD, aimElevation, bodyTop, bodyUnderAim, gauss, hitBody, leadUnderAim, type Capsule } from '../sandbox/shot';
+import { SNAP_HOLD, SNAP_SPEED, findSnap, type Snap } from '../sandbox/snap';
 import { eyeBob, fadeKick, holdAt } from '../sandbox/viewHold';
 import { landing, type Vec } from '../sandbox/landing';
 import { aimTurn, diveLift, newMove, speedOf, startDive, startSlide, stepMove } from '../sandbox/move';
@@ -178,6 +179,13 @@ const SHOT_FADE_START = 180;
 /** How long after running a crouch tap still slides (or a flick down still dives), in ms. */
 const FAST_WINDOW = 600;
 const SHOT_FADE_END = 260;
+/** How far the Lean buttons take you, feet. */
+const LEAN_FT = 1.5;
+/** The marker sits this far under your eyes and to the side of them, feet. */
+const GUN_DROP = 0.5;
+const GUN_SIDE = 0.5;
+/** A bunker this close in front (feet) is one you're behind, so Shoot leans you out past it. */
+const SNAP_REACH = 6;
 
 export default function View3D({ layout, onSite, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, onFlatAdd, review = false, build = false, undo: fieldUndo, pickedMark = null, onPickMark, onDeleteMark, onReview, onNote, noteCount = 0, sandbox = false, edit, grab, fieldBar, children, top, spot, slideRef }: Props) {
   const editRef = useRef(edit);
@@ -1173,6 +1181,10 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     let ran = 0;
     let effort = 0;
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    /** Snap shooting: where you're leaning out to for this shot, when to tuck back in, and whether a tap's one ball is still to come. */
+    let snap: (Snap & { at: number; until: number; owed: boolean }) | null = null;
+    let snapSide: 1 | -1 = 1;
+    let pressed = false;
     /** Where your eyes and marker are, after leaning (field feet). */
     const peek = { x: 0, y: 0 };
     const gunHeight = () => (P.pose === 'prone' ? 0.8 : P.pose === 'crouch' ? 3 : GUN_HEIGHT);
@@ -1330,6 +1342,27 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       const { gun, elev, az } = aimNow();
       // Spread: no two balls leave quite the same way.
       launch(gun, muzzleVelocity(elev + gauss() * SPREAD, az + gauss() * SPREAD), true);
+    };
+    /** How far you can lean to one side (1 is right) before bumping into something, feet. */
+    const leanRoom = (side: number) => {
+      const yaw = state.current.yaw;
+      return rayDist(P.x, P.y, Math.cos(yaw) * side, -Math.sin(yaw) * side, 0, playShapes, false) - 0.5;
+    };
+    /** The lean, or stand-up, that gets your marker and eyes past the bunker you're behind. */
+    const seekSnap = (): Snap | null => {
+      if (!phys) return null;
+      const { yaw } = state.current;
+      const cp = Math.cos(state.current.pitch);
+      const look = new THREE.Vector3(-Math.sin(yaw) * cp, Math.sin(state.current.pitch), -Math.cos(yaw) * cp);
+      const from = new THREE.Vector3();
+      const clear = (lean: number, stand: boolean) => {
+        const eye = eyeFor(settings.personHeight, stand || P.pose === 'stand' ? 'standing' : P.pose);
+        const past = (side: number, y: number) =>
+          !phys!.cast(from.set(P.x - FIELD_LENGTH / 2 + Math.cos(yaw) * side, y, P.y - FIELD_WIDTH / 2 - Math.sin(yaw) * side), look, SNAP_REACH);
+        // The marker is beside your eyes, on the side you're leaning (the right when you're not).
+        return past(lean, eye) && past(lean + (lean < 0 ? -GUN_SIDE : GUN_SIDE), eye - GUN_DROP);
+      };
+      return findSnap(clear, leanRoom, P.pose === 'crouch', snapSide);
     };
     /** The dot by the crosshair: where your next ball lands, so it slides off the aim when you run. Yellow means it hits someone. */
     const dotAt = new THREE.Vector3();
@@ -2327,9 +2360,27 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           if (d.kind === 'breakout' && P.pose !== 'stand' && Math.hypot(P.x - d.sx, P.y - d.sy) > 10 && bunkerAt(P.x, P.y, shapes) >= 0) finishTick.current();
         }
         // Shoot: one ball per tap, FIRE_RATE a second while held. Balls draw only while they fly.
-        if (P.firing && now - P.lastShot > 1000 / FIRE_RATE) {
+        // Behind a bunker, holding Shoot leans you out first, and letting go tucks you back in (sandbox/snap.ts).
+        if (P.firing && !pressed && !snap && !P.lean && P.pose !== 'prone' && P.mv.act === 'move' && speedOf(P.mv) < SNAP_SPEED) {
+          const found = seekSnap();
+          if (found) {
+            snap = { ...found, at: now, until: now + 1000, owed: true };
+            if (found.lean) snapSide = found.lean > 0 ? 1 : -1;
+            if (found.stand) poseFromMove.current('stand');
+          }
+        }
+        pressed = P.firing;
+        // Out far enough? Not on the frame it starts, since the eyes only learn where they're headed at the end of it.
+        const out = !snap || (now > snap.at && Math.abs(P.leanNow * LEAN_FT - snap.lean) < 0.25 && Math.abs(s.eye - s.eyeTarget) < 0.3);
+        if ((P.firing || snap?.owed) && out && now - P.lastShot > 1000 / FIRE_RATE) {
           P.lastShot = now;
           fireRef.current();
+          if (snap) snap = { ...snap, owed: false, until: now + SNAP_HOLD * 1000 };
+        }
+        // Back in once you're done, or as soon as you lean, crouch, or run yourself.
+        if (snap && ((now > snap.until && (snap.owed || !P.firing)) || P.lean || (snap.stand && P.pose !== 'stand') || P.mv.act !== 'move' || speedOf(P.mv) > SNAP_SPEED)) {
+          if (snap.stand && P.pose === 'stand') poseFromMove.current('crouch');
+          snap = null;
         }
         if (stepBalls(dt)) dirtyRef.current = true;
         if (now - dotNext > 0) {
@@ -2373,9 +2424,10 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         }
         const eyeH = eyeFor(settings.personHeight, P.pose === 'stand' ? 'standing' : P.pose);
         // Lean: ease toward the side, stopping short of a bunker. About 1.5 ft out at the eyes.
-        if (Math.abs(P.lean - P.leanNow) > 0.002) {
-          P.leanNow += (P.lean - P.leanNow) * Math.min(1, dt * 12);
-          if (Math.abs(P.lean - P.leanNow) <= 0.002) P.leanNow = P.lean;
+        const leanTo = snap ? snap.lean / LEAN_FT : P.lean;
+        if (Math.abs(leanTo - P.leanNow) > 0.002) {
+          P.leanNow += (leanTo - P.leanNow) * Math.min(1, dt * 12);
+          if (Math.abs(leanTo - P.leanNow) <= 0.002) P.leanNow = leanTo;
           P.lanesDirty = true;
           dirtyRef.current = true;
         }
@@ -2384,8 +2436,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         let leanFt = 0;
         if (P.leanNow) {
           const side = Math.sign(P.leanNow);
-          const room = rayDist(P.x, P.y, rx * side, rz * side, 0, playShapes, false) - 0.5;
-          leanFt = side * Math.max(0, Math.min(1.5, room)) * Math.abs(P.leanNow);
+          leanFt = side * Math.max(0, Math.min(LEAN_FT * Math.abs(P.leanNow), leanRoom(side)));
         }
         peek.x = P.x + rx * leanFt;
         peek.y = P.y + rz * leanFt;
@@ -3289,6 +3340,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           }}
         />
       )}
+      {playing && <CrouchArc on={pose === 'crouch'} onClick={() => setPlayCrouch(pose !== 'crouch')} style={at(spots.shoot, 40)} />}
       {playing && drill !== 'placing' && (
         <div className="crosshair">
           <i ref={dotRef} />
@@ -3594,35 +3646,46 @@ function HeightStick({ value, height, onChange, birds }: { value: number; height
  */
 /** The two lean buttons, drawn as curved pills hugging the top of the round move stick. */
 function LeanArcs({ lean, disabled, onLean, style }: { lean: -1 | 0 | 1; disabled: boolean; onLean: (dir: -1 | 1) => void; style?: React.CSSProperties }) {
-  const C = 125;
-  const R = 112;
+  return (
+    <svg className={'lean-arcs' + (disabled ? ' off' : '')} style={style} width={ARC_C * 2} height={ARC_C * 2} viewBox={`0 0 ${ARC_C * 2} ${ARC_C * 2}`}>
+      <ArcButton id="lean-left" from={140} to={106} on={lean === -1} name="Lean left" label="‹ Lean" onClick={() => !disabled && onLean(-1)} />
+      <ArcButton id="lean-right" from={74} to={40} on={lean === 1} name="Lean right" label="Lean ›" onClick={() => !disabled && onLean(1)} />
+    </svg>
+  );
+}
+
+/** Crouch, on Shoot's ring: beside it on a sideways screen, and on top on an upright one, clear of the lean buttons. */
+function CrouchArc({ on, onClick, style }: { on: boolean; onClick: () => void; style?: React.CSSProperties }) {
+  const label = on ? 'Stand' : 'Crouch';
+  return (
+    <svg className="lean-arcs crouch-arcs" style={style} width={ARC_C * 2} height={ARC_C * 2} viewBox={`0 0 ${ARC_C * 2} ${ARC_C * 2}`}>
+      <ArcButton id="crouch-side" className="side" from={166} to={128} on={on} name={label} label={label} onClick={onClick} />
+      <ArcButton id="crouch-top" className="top" from={108} to={70} on={on} name={label} label={label} onClick={onClick} />
+    </svg>
+  );
+}
+
+/** The curved buttons ride a ring around the stick or Shoot: its middle in the drawing, and its radius. */
+const ARC_C = 125;
+const ARC_R = 112;
+
+/** One curved button, from one angle to another (degrees, clockwise on screen, so its label reads left to right). */
+function ArcButton({ id, from, to, on, name, label, className = '', onClick }: { id: string; from: number; to: number; on: boolean; name: string; label: string; className?: string; onClick: () => void }) {
   const at = (deg: number) => {
     const a = (deg * Math.PI) / 180;
-    return `${(C + R * Math.cos(a)).toFixed(1)} ${(C - R * Math.sin(a)).toFixed(1)}`;
+    return `${(ARC_C + ARC_R * Math.cos(a)).toFixed(1)} ${(ARC_C - ARC_R * Math.sin(a)).toFixed(1)}`;
   };
-  // Each arc runs clockwise on screen, so its label reads left to right.
-  const arc = (from: number, to: number) => `M ${at(from)} A ${R} ${R} 0 0 1 ${at(to)}`;
-  const side = (dir: -1 | 1, from: number, to: number, label: string) => (
-    <g
-      className={'lean-arc' + (lean === dir ? ' on' : '')}
-      role="button"
-      aria-label={dir < 0 ? 'Lean left' : 'Lean right'}
-      onClick={() => !disabled && onLean(dir)}
-    >
-      <path id={'lean-path' + dir} d={arc(from, to)} className="lean-arc-edge" />
-      <path d={arc(from, to)} className="lean-arc-fill" />
+  const d = `M ${at(from)} A ${ARC_R} ${ARC_R} 0 0 1 ${at(to)}`;
+  return (
+    <g className={`lean-arc ${className}${on ? ' on' : ''}`} role="button" aria-label={name} onClick={onClick}>
+      <path id={id} d={d} className="lean-arc-edge" />
+      <path d={d} className="lean-arc-fill" />
       <text dy="5.5">
-        <textPath href={'#lean-path' + dir} startOffset="50%" textAnchor="middle">
+        <textPath href={'#' + id} startOffset="50%" textAnchor="middle">
           {label}
         </textPath>
       </text>
     </g>
-  );
-  return (
-    <svg className={'lean-arcs' + (disabled ? ' off' : '')} style={style} width={C * 2} height={C * 2} viewBox={`0 0 ${C * 2} ${C * 2}`}>
-      {side(-1, 140, 106, '‹ Lean')}
-      {side(1, 74, 40, 'Lean ›')}
-    </svg>
   );
 }
 

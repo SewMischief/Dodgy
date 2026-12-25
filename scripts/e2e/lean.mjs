@@ -1,6 +1,6 @@
 // Leaning in Play (Dec 22), on the built app (run after `npm run build:field`):
 //   node scripts/e2e/lean.mjs [folder for screenshots]
-// Leans left and right, standing, crouched, and through the player's eyes, on an iPhone and an iPad, with no page errors.
+// Crouches with the button, then leans left and right, standing, crouched, and through the player's eyes, on an iPhone and an iPad, with no page errors.
 import { chromium, devices, fieldDist, serveDist } from './serve.mjs';
 
 const shots = process.argv[2];
@@ -37,6 +37,12 @@ async function run(device) {
   await page.waitForTimeout(1500);
   await page.keyboard.up('w');
   await shot('straight');
+  // The Crouch button by Shoot ducks you, then says Stand and gets you back up.
+  const crouch = (name) => page.locator(`.crouch-arcs [aria-label="${name}"]`).locator('visible=true');
+  await crouch('Crouch').click();
+  check((await crouch('Stand').count()) === 1, `${device}: Crouch ducks, and offers Stand`);
+  await crouch('Stand').click();
+  check((await crouch('Crouch').count()) === 1, `${device}: Stand gets back up`);
   for (const pose of ['stand', 'crouch', 'eyes']) {
     if (pose === 'crouch') await page.locator('.stick').click();
     if (pose === 'eyes') {
@@ -46,7 +52,7 @@ async function run(device) {
     }
     for (const side of ['left', 'right']) {
       await lean(side);
-      check((await page.locator('.lean-arc.on').getAttribute('aria-label')) === `Lean ${side}`, `${device}: leans ${side}, ${pose}`);
+      check((await page.locator('.lean-arc[aria-label^="Lean"].on').getAttribute('aria-label')) === `Lean ${side}`, `${device}: leans ${side}, ${pose}`);
       await shot(`${pose}-${side}`);
       await lean(side);
     }
