@@ -10,7 +10,7 @@ import { SPREAD_MPH, paintFps, paintK } from './lanes.ts';
 
 const TEST_FT = 74.5;
 /** Average miss (inches at 74.5 ft) to the bell curve's width in radians: a round bell's average miss is 1.2533 widths. */
-const strayFor = (avgMissIn: number) => avgMissIn / Math.sqrt(Math.PI / 2) / 12 / TEST_FT;
+export const strayFor = (avgMissIn: number) => avgMissIn / Math.sqrt(Math.PI / 2) / 12 / TEST_FT;
 
 export const SPREADS = [
   { name: 'Tight', missIn: 5.0 },

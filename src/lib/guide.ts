@@ -346,7 +346,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: '.opp-btn', name: 'Play opponents', text: 'Computer players who shoot back, and bump up to closer bunkers. A purple arrow around the crosshair points toward a shooter you can’t see.' },
       { find: '.drill-pick', name: 'Pick a drill', text: 'Shooting: knock down up to 3 targets. Breakout: run from the start box to a bunker.' },
       { find: '.drill-btn', name: '⏱ Start the drill', text: 'Shooting: tap the field to place up to 3 targets, then your first shot starts the clock and it stops when every target is hit. Breakout: the clock starts when you move and stops when you crouch at a bunker.' },
-      { find: '.shoot-btn', name: '🟡 Shoot', text: 'Fires a paintball from your marker. Tap for one, hold to keep firing. Shots arc to land where the crosshair points; aim at the sky and they fly straight out. Bunkers stop them where they really hit.' },
+      { find: '.shoot-btn', name: '🟡 Shoot', text: 'Fires a paintball from your marker. Tap for one, hold to keep firing. Shots arc to land where the crosshair points, and carry your running speed. The dot shows where the next ball lands, yellow when it hits someone. Aim at the sky and they fly straight out. Bunkers stop them where they really hit.' },
       { find: '.sound-btn', name: 'Sound', text: 'A quiet click per shot. Tap the speaker to mute or unmute; it remembers.' },
       { find: '.play-reps', name: 'Reps', text: 'Your times on this field for the drill you picked. Shooting reps show hits and shots. Tap a breakout rep to see its route in blue. The best time is in yellow.' },
       { find: '.walk-col', name: 'Options', text: 'Show or hide lanes, bounces, breakouts, zones and names.' },

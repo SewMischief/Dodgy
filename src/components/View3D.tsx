@@ -56,7 +56,8 @@ import { disposePlayBody, makePlayBody, makeViewMarker, type PlayBody, type Play
 import PlayPanel, { ShootButton, type Drill, type DrillKind, type OppRound } from '../sandbox/PlayPanel';
 import NippleStick from '../sandbox/NippleStick';
 import { CAM_SMOOTH, loadControlStyle, saveControlStyle, type ControlStyle } from '../sandbox/controls';
-import { BALL_SPEED, DRAG, GRAVITY, SPREAD, aimElevation, bodyUnderAim, gauss, hitBody, type Capsule } from '../sandbox/shot';
+import { BALL_SPEED, BODY_R, DRAG, GRAVITY, SPREAD, aimElevation, bodyTop, bodyUnderAim, gauss, hitBody, leadUnderAim, type Capsule } from '../sandbox/shot';
+import { landing, type Vec } from '../sandbox/landing';
 import { aimTurn, diveLift, newMove, speedOf, startDive, startSlide, stepMove } from '../sandbox/move';
 import type { Avatar, AvatarKit } from '../sandbox/avatar';
 import type { Opponents } from '../sandbox/opponents';
@@ -484,6 +485,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   const setOppLive = useRef(setOpp);
   const oppClockRef = useRef<HTMLDivElement>(null);
   const threatRef = useRef<HTMLDivElement>(null);
+  const dotRef = useRef<HTMLElement>(null);
   const play = useRef({
     on: false,
     x: 0,
@@ -1262,16 +1264,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     const aimCaster = new THREE.Raycaster();
     const aimAt = new THREE.Vector3();
     const groundY0 = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-    const fire = () => {
-      const d = P.drill;
-      // The first shot starts the shooting clock.
-      if (d && d.kind === 'shoot' && d.phase === 'ready') {
-        d.phase = 'running';
-        d.t0 = performance.now();
-        setDrillLive.current('running');
-      }
-      if (d && d.kind === 'shoot' && d.phase === 'running') d.shots++;
-      click();
+    /** Where the marker points right now, with no spread: the end of the barrel, the angles, and how far off the aim is. */
+    const aimNow = () => {
       aimCaster.setFromCamera(new THREE.Vector2(0, 0), camera);
       const hit = aimCaster.intersectObjects([...world.pickables, ...targetMeshes.map((t) => kit.faceOf(t.m))], false)[0];
       // Aiming at the sky (nothing under the crosshair): the ball goes exactly where the crosshair points, no lob.
@@ -1279,7 +1273,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       // An opponent under the crosshair is what you're aiming at, not the bunker or net behind them.
       const { origin, direction } = aimCaster.ray;
       const onBody = opps && round.on ? bodyUnderAim(origin, direction, hit?.distance ?? SHOT_FADE_END, opps.bodies().map((o) => o.c)) : -1;
-      if (onBody >= 0) aimAt.copy(origin).addScaledVector(direction, onBody);
+      const near = onBody < 0 && opps && round.on ? leadUnderAim(origin, direction, hit?.distance ?? SHOT_FADE_END, opps.bodies().map((o) => o.c)) : onBody;
+      if (near >= 0) aimAt.copy(origin).addScaledVector(direction, near);
       else if (hit) aimAt.copy(hit.point);
       else if (!aimCaster.ray.intersectPlane(groundY0, aimAt) || aimAt.distanceTo(aimCaster.ray.origin) > SHOT_FADE_END) {
         aimAt.copy(aimCaster.ray.origin).addScaledVector(aimCaster.ray.direction, SHOT_FADE_END);
@@ -1309,15 +1304,46 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         const fade = Math.min(1, Math.max(0, (SHOT_FADE_END - aimAt.distanceTo(aimCaster.ray.origin)) / (SHOT_FADE_END - SHOT_FADE_START)));
         elev = line + arc * fade;
       }
-      let az = Math.atan2(aimAt.z - gun.z, aimAt.x - gun.x);
-      // Spread: no two balls leave quite the same way (about 1 ft across at 50 ft).
-      elev += gauss() * SPREAD;
-      az += gauss() * SPREAD;
-      const dir = new THREE.Vector3(Math.cos(elev) * Math.cos(az), Math.sin(elev), Math.cos(elev) * Math.sin(az));
-      launch(gun, dir, true);
+      return { gun, elev, az: Math.atan2(aimAt.z - gun.z, aimAt.x - gun.x), flat };
     };
-    /** Sends one ball from `gun` along `dir` (a unit vector). Yours, or an opponent's. */
-    const launch = (gun: THREE.Vector3, dir: THREE.Vector3, mine: boolean) => {
+    /** Paint leaves along the barrel, and keeps the speed you're running at. */
+    const muzzleVelocity = (elev: number, az: number) =>
+      new THREE.Vector3(Math.cos(elev) * Math.cos(az), Math.sin(elev), Math.cos(elev) * Math.sin(az)).multiplyScalar(BALL_SPEED).add(new THREE.Vector3(P.mv.vx, 0, P.mv.vz));
+    const fire = () => {
+      const d = P.drill;
+      // The first shot starts the shooting clock.
+      if (d && d.kind === 'shoot' && d.phase === 'ready') {
+        d.phase = 'running';
+        d.t0 = performance.now();
+        setDrillLive.current('running');
+      }
+      if (d && d.kind === 'shoot' && d.phase === 'running') d.shots++;
+      click();
+      const { gun, elev, az } = aimNow();
+      // Spread: no two balls leave quite the same way.
+      launch(gun, muzzleVelocity(elev + gauss() * SPREAD, az + gauss() * SPREAD), true);
+    };
+    /** The dot by the crosshair: where your next ball lands, so it slides off the aim when you run. Yellow means it hits someone. */
+    const dotAt = new THREE.Vector3();
+    const segment = new THREE.Vector3();
+    const solidAt = (a: Vec, b: Vec) => {
+      segment.set(b.x - a.x, b.y - a.y, b.z - a.z);
+      const len = segment.length();
+      const r = phys!.cast(dotAt.set(a.x, a.y, a.z), segment.divideScalar(len), len);
+      return r ? r.dist / len : -1;
+    };
+    const showDot = () => {
+      const el = dotRef.current;
+      if (!el || !phys) return;
+      const { gun, elev, az, flat } = aimNow();
+      const l = landing(gun, muzzleVelocity(elev, az), solidAt, opps && round.on && !round.over ? opps.bodies() : [], flat + 1.5);
+      dotAt.set(l.x, l.y, l.z).project(camera);
+      el.style.transform = `translate(${((dotAt.x * host.clientWidth) / 2).toFixed(1)}px, ${((-dotAt.y * host.clientHeight) / 2).toFixed(1)}px)`;
+      el.classList.toggle('on', l.on === 'opp');
+      el.style.opacity = dotAt.z > 1 ? '0' : '1';
+    };
+    /** Sends one ball from `gun` at velocity `v`. Yours, or an opponent's. */
+    const launch = (gun: THREE.Vector3, v: THREE.Vector3, mine: boolean) => {
       let b = balls.find((x) => x.life <= 0);
       if (!b) {
         if (balls.length >= 60) return;
@@ -1330,7 +1356,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       b.mine = mine;
       b.heard = false;
       b.m.position.copy(gun);
-      b.v.copy(dir).multiplyScalar(BALL_SPEED);
+      b.v.copy(v);
       b.life = 4;
       b.m.visible = true;
       b.tail.scale.setScalar(0.3); // the tail grows in over the first few feet
@@ -1344,8 +1370,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         const fz = -Math.cos(state.current.yaw);
         return { ax: x - fx * 2.4, ay: 0.55, az: z - fz * 2.4, bx: x + fx * 2.6, by: 0.55, bz: z + fz * 2.6, r: 0.6 };
       }
-      const top = (P.pose === 'crouch' ? 3.6 : h - 0.3) + (P.mv.act === 'dive' ? diveLift(P.mv.t) : 0);
-      return { ax: x, ay: 0.6, az: z, bx: x, by: P.mv.act === 'slide' ? 2 : top, bz: z, r: 0.85 };
+      const top = bodyTop(h, P.pose === 'crouch') + (P.mv.act === 'dive' ? diveLift(P.mv.t) : 0);
+      return { ax: x, ay: 0.6, az: z, bx: x, by: P.mv.act === 'slide' ? 2 : top, bz: z, r: BODY_R };
     };
     /** You got hit: the round is lost. */
     const playerHit = () => {
@@ -1538,7 +1564,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           shapes,
           solids: playSolids,
           fire: (from, dir, who) => {
-            launch(from, dir, false);
+            launch(from, dir.clone().multiplyScalar(BALL_SPEED), false);
             lastShots[who] = { x: from.x, z: from.z, at: performance.now() };
           },
           boxDepth: sbDepth,
@@ -2169,6 +2195,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     const fwd = new THREE.Vector3();
     const right = new THREE.Vector3();
     let lastZoomShown = 1;
+    let dotNext = 0;
     let lastDraw = 0;
     const openedAt = performance.now();
     let lastCam: number[] = [];
@@ -2297,6 +2324,10 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           fireRef.current();
         }
         if (stepBalls(dt)) dirtyRef.current = true;
+        if (now - dotNext > 0) {
+          dotNext = now + 50;
+          showDot();
+        }
         if (opps && round.on) {
           if (!round.over && opps.update(dt)) dirtyRef.current = true;
           if (!round.over) {
@@ -3240,7 +3271,11 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           }}
         />
       )}
-      {playing && drill !== 'placing' && <div className="crosshair" />}
+      {playing && drill !== 'placing' && (
+        <div className="crosshair">
+          <i ref={dotRef} />
+        </div>
+      )}
       {playing && (
         <PlayPanel
           view={playView}
