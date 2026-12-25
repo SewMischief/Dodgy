@@ -1,7 +1,7 @@
 // An event's field in Dodgy's Fields is on the same screen as Field Day (Goldy, Dec 24), on the built app (after `npm run build`):
 //   node scripts/e2e/eventfield.mjs [--shots=/some/folder]
 // Build, Walk, Plan, and Play, one menu, team notes and details kept, bunkers locked, and Play leaves the field alone.
-import { chromium, devices, serveDist } from './serve.mjs';
+import { chromium, devices, gameIn, serveDist } from './serve.mjs';
 
 const shots = process.argv.find((a) => a.startsWith('--shots='))?.split('=')[1];
 let failures = 0;
@@ -59,14 +59,17 @@ async function run(device) {
 
   // Play, running forward into bunkers, changes nothing on the event's field.
   await bubble('Play');
-  await page.waitForSelector('.view3d.playing');
-  await page.waitForTimeout(1200);
+  const game = await gameIn(page);
+  await game.locator('#play').click();
+  await page.waitForTimeout(3000);
   await page.keyboard.down('w');
   await page.waitForTimeout(4000);
   await page.keyboard.up('w');
   await shot('play');
-  await bubble('Walk');
-  await page.waitForSelector('.view3d:not(.playing)');
+  await game.locator('#pause').click();
+  await game.locator('#card button', { hasText: 'Quit to menu' }).click();
+  await game.locator('#leave').click();
+  await page.waitForSelector('.play-game', { state: 'detached' });
   await page.waitForTimeout(900);
   const after = await layout();
   ok(JSON.stringify(after) === JSON.stringify(before), 'Play leaves the event’s field exactly as it was');

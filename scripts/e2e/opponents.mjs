@@ -1,6 +1,8 @@
 // Play against opponents (Dec 24), on the built app (run after `npm run build:field`):
 //   node scripts/e2e/opponents.mjs [folder for screenshots] [--device="iPad Pro 11 landscape"]
 // Starts a round against 5 on an iPhone and an iPad, turns away from them, and checks that an arrow points at the shots.
+// NOTE: this is the older Play, which has had no button since v3.39 (Dec 25), so this can't get in anymore. The game that replaced
+// it has its own checks in scripts/e2e/play. This goes when the older Play does.
 import { chromium, devices, fieldDist, serveDist } from './serve.mjs';
 
 const args = process.argv.slice(2);

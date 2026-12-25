@@ -4,7 +4,7 @@
 // opens every section, Play, the physics deck with its films, and the voice listener.
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { chromium, devices, dist, serveDist } from './serve.mjs';
+import { chromium, devices, dist, gameIn, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 const shots = arg('shots');
@@ -70,16 +70,18 @@ await page.click('.fm-dim');
 await page.waitForSelector('.view3d canvas');
 await page.waitForTimeout(1500);
 check(!errors.length, `walking a field opens offline${errors.length ? ': ' + errors[0] : ''}`);
-// Play is for your own fields, so make one.
+// Play, on a field made with no internet.
 await open({ name: 'sandbox', open: 'shelf' });
 await page.getByText('New field', { exact: true }).click();
 await page.getByText('Blank field', { exact: true }).click();
 await page.waitForTimeout(1200);
 await page.locator('.dm-btn:visible').first().click();
 await page.locator('.dm-bubble:visible', { hasText: 'Play' }).click();
-await page.waitForSelector('.view3d.playing');
-await page.waitForTimeout(2500);
-check(!errors.length, `Play opens offline with its physics and player${errors.length ? ': ' + [...new Set(errors)].join(', ') : ''}`);
+const game = await gameIn(page);
+await game.locator('#play').click();
+await game.locator('#bF').waitFor();
+await page.waitForTimeout(1500);
+check(!errors.length, `Play opens offline${errors.length ? ': ' + [...new Set(errors)].join(', ') : ''}`);
 await shot('play');
 
 errors = [];

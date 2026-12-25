@@ -49,7 +49,8 @@ const field = defineConfig({
     outDir: 'dist-field',
     emptyOutDir: true,
     rolldownOptions: {
-      input: { field: fileURLToPath(new URL('./field.html', import.meta.url)) },
+      // Play is its own page too, so its three.js and bunker shapes are the same files the field uses.
+      input: { field: fileURLToPath(new URL('./field.html', import.meta.url)), play: fileURLToPath(new URL('./play.html', import.meta.url)) },
       output: { chunkFileNames: (c) => (c.moduleIds.some((id) => /[\\/]node_modules[\\/]@?firebase[\\/]/.test(id)) ? 'assets/firebase-[hash].js' : 'assets/[name]-[hash].js') },
     },
   },
@@ -96,8 +97,8 @@ const dodgy = defineConfig({
   worker: { format: 'es' },
   build: {
     rolldownOptions: {
-      // The watcher page (Plan B step 8) is its own small page, so fans don't load the whole app.
-      input: { main: fileURLToPath(new URL('./index.html', import.meta.url)), watch: fileURLToPath(new URL('./watch.html', import.meta.url)) },
+      // The watcher page (Plan B step 8) is its own small page, so fans don't load the whole app. So is Play (src/play).
+      input: { main: fileURLToPath(new URL('./index.html', import.meta.url)), watch: fileURLToPath(new URL('./watch.html', import.meta.url)), play: fileURLToPath(new URL('./play.html', import.meta.url)) },
       output: {
         // Name the online-sync code so the offline copy can leave it out while online mode is parked.
         chunkFileNames: (c) => (c.moduleIds.some((id) => /[\\/]node_modules[\\/]@?firebase[\\/]/.test(id)) ? 'assets/firebase-[hash].js' : 'assets/[name]-[hash].js'),

@@ -1,0 +1,14 @@
+// feeds made-up gyro readings, then checks the lean, the aim, and the shot
+const pre=`const run=n=>{for(let i=0;i<n;i++)tick(1/60)};let tm=0;
+const mul=(a,b)=>a.map((r,i)=>b[0].map((_,j)=>a[i].reduce((s,v,k)=>s+v*b[k][j],0))),X=t=>[[1,0,0],[0,Math.cos(t),-Math.sin(t)],[0,Math.sin(t),Math.cos(t)]],Z=t=>[[Math.cos(t),-Math.sin(t),0],[Math.sin(t),Math.cos(t),0],[0,0,1]];
+// a real pose: facing "head", screen reclined by "rec", tipped clockwise by "tip", then held portrait or landscape
+const pose3=(ang,head,rec,tip)=>{const R=mul(mul(mul(Z(-head*DEG),X(rec*DEG)),Z(-tip*DEG)),Z(ang*DEG));const b=Math.asin(clamp(R[2][1],-1,1)),g=Math.atan2(-R[2][0],R[2][2]),a=Math.atan2(-R[0][1],R[1][1]);return{alpha:a/DEG,beta:b/DEG,gamma:g/DEG}};
+const send=(ang,h,r,t)=>{Object.defineProperty(screen,'orientation',{value:{angle:ang},configurable:true});onTilt({...pose3(ang,h,r,t),timeStamp:tm+=16.7})};
+const glide=(ang,f,n=30)=>{for(let i=1;i<=n;i++){send(ang,...f(i/n));tick(1/60)}};
+const go=()=>{opt.size=1;opt.mode='practice';opt.help=0;startMatch();tilt.on=true};`;
+const F=s=>`(()=>{${pre}${s}})()`;
+module.exports=[
+['_aim and lean stay apart',F(`const r={};for(const ang of[0,90,270])for(const rec of[35,60,80]){go();for(let i=0;i<30;i++)send(ang,0,rec,3);run(290);tilt.y=tilt.p=0;const o=[];const y0=view.yaw;glide(ang,k=>[0,rec,3+20*k]);o.push('tip right: lean '+tilt.lean+', aim moved '+(adiff(view.yaw,y0)/DEG).toFixed(1));glide(ang,k=>[0,rec,23-20*k]);o.push('level: '+tilt.lean);glide(ang,k=>[0,rec,3-20*k]);o.push('tip left: '+tilt.lean);glide(ang,k=>[0,rec,-17+20*k]);const y1=view.yaw;glide(ang,k=>[10*k,rec,3]);o.push('turn 10 right: lean '+tilt.lean+', aim '+(adiff(view.yaw,y1)/DEG).toFixed(1));r[ang+' reclined '+rec]=o.join(' | ')}tilt.on=false;return r`)],
+['_every bunker, both sides',F(`const out={},bad=[];Math.random=()=>1e-12;for(let L=0;L<6;L++){loadLayout(L);for(const b of B){if(b.x>75.5||b.type==='start')continue;for(const dir of[-1,1]){const k=b.type+(b.h<5.7?' (crouched)':'');out[k]=out[k]||{spots:0,out:0,back:0,shotOff:0};go();run(290);const p=P[0];p.safe=1e9;P[1].x=146;P[1].ai.state='x';const c=coverPos(b,{x:146,y:60},-dir)/* its edges are named from the opponent's side */;if(!c)continue;p.x=p.x0=c.x;p.y=p.y0=c.y;view.yaw=Math.atan2(60-c.y,146-c.x);tilt.lean=0;run(45);const st=p.st,o=out[k];o.spots++;tilt.lean=dir;run(30);const side=-p.lx*Math.sin(view.yaw)+p.ly*Math.cos(view.yaw),u=landing(p);if(side*dir>.3&&!(u.k==='bunker'&&u.d<7))o.out++;else bad.push([L,b.type,dir,+side.toFixed(1),u.k,+u.d.toFixed(1)].join(' '));
+ balls=[];S.keys.f=1;run(4);S.keys.f=0;const q=balls.find(q=>q.o===0);if(q){const f=hyp(q.x-q.ox,q.y-q.oy);o.shotOff=Math.max(o.shotOff,Math.abs(adiff(Math.atan2(q.y-q.oy,q.x-q.ox),view.yaw))/DEG,hyp(q.ox-px(p),q.oy-py(p)))}
+ tilt.lean=0;run(30);if(hyp(p.lx,p.ly)<.05)o.back++}}}tilt.on=false;loadLayout(0);return {out,bad}`)]];

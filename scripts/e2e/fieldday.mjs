@@ -4,7 +4,7 @@
 // files load only when Play opens, but are stored for offline from the start, and nothing from Dodgy's teams, events, or scouting is in Field Day's files.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { chromium, devices, fieldDist, serveDist } from './serve.mjs';
+import { chromium, devices, fieldDist, gameIn, serveDist } from './serve.mjs';
 
 const shots = process.argv.find((a) => a.startsWith('--shots='))?.split('=')[1];
 let failures = 0;
@@ -14,7 +14,7 @@ const check = (ok, m) => {
 };
 const server = await serveDist(undefined, { dir: fieldDist });
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const PLAY_FILE = /(physics|avatar|opponents)-[^/]+\.js$|\/play\/.+\.glb$/;
+const PLAY_FILE = /\/play\.html$|\/(game|play)-[^/]+\.(js|css)$/;
 
 /** Changes the example field where it's saved: a lane to draw, and a match's wind. */
 const windyLane = (page) =>
@@ -97,7 +97,7 @@ async function run(device) {
   await page.waitForSelector('.fh-hero');
   ok(true, 'Home goes back to the fields');
 
-  // Offline from the start: Play opens with its real player though it was never opened with internet.
+  // Offline from the start: Play opens though it was never opened with internet.
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => {}));
   await page.reload();
   await page.waitForSelector('.sandbox .dm-btn');
@@ -107,14 +107,17 @@ async function run(device) {
   await page.waitForSelector('.sandbox .dm-btn');
   await menu();
   await page.locator('.dm-bubble', { hasText: 'Play' }).click();
-  await page.waitForSelector('.view3d.playing');
-  await page.waitForTimeout(1500);
-  ok(asked.some((u) => u.endsWith('.glb')) && asked.some((u) => /physics-/.test(u)) && asked.some((u) => /avatar-/.test(u)), 'Play opens offline with its physics and player');
+  const game = await gameIn(page);
+  ok(asked.some((u) => /\/play\.html$/.test(u)) && asked.some((u) => /\/game-/.test(u)), 'Play opens offline');
+  ok((await game.locator('#ln').innerText()) === name, `on the same field, ${name}`);
   await shot('play');
   await ctx.setOffline(false);
-  await menu();
-  await page.locator('.dm-bubble', { hasText: 'Walk' }).click();
-  await page.waitForSelector('.view3d:not(.playing)');
+  await game.locator('#leave').click();
+  await page.waitForSelector('.play-game', { state: 'detached' });
+  await page.waitForTimeout(1200);
+  ok(await page.getByText('3D', { exact: true }).isVisible(), 'Close goes back to the flat field it was opened from');
+  await page.getByText('3D', { exact: true }).click();
+  await page.waitForSelector('.view3d canvas');
   await page.waitForTimeout(600);
 
   // The Player tile, in the menu's Options.

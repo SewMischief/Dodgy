@@ -1,0 +1,30 @@
+// What the app hands the game when it opens (PlayGame.tsx to main.ts), always as a copy.
+import type { BunkerType, PlacedBunker } from '../lib/types';
+
+export interface PlayField {
+  id: string;
+  name: string;
+  bunkers: PlacedBunker[];
+}
+
+export interface PlaySetup {
+  /** The field you were on comes first, as it looks right now. Then your other fields. */
+  fields: PlayField[];
+  library: BunkerType[];
+  phone: boolean;
+  look?: string;
+  body?: string;
+  cap?: string;
+  mirror?: boolean;
+  /** The theme's colors, by their names in styles.css. */
+  colors: Record<string, string>;
+}
+
+/** The theme colors the game's menus use. */
+export const COLORS = ['--bg', '--panel', '--panel-2', '--line', '--text', '--muted', '--accent', '--primary-bg', '--primary-text', '--danger', '--input-bg'];
+
+/** The app shows play.html with this on its address. Without it, the page plays the built-in fields by itself. */
+export const IN_APP = '#field';
+
+export type FromGame = { play: 'ready' | 'close' };
+export type ToGame = { play: 'setup'; setup: PlaySetup };
