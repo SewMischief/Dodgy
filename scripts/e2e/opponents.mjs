@@ -29,9 +29,9 @@ async function run(device) {
   const turnAway = async () => {
     const { width, height } = page.viewportSize();
     for (let i = 0; i < 3; i++) {
-      await page.mouse.move(width * 0.75, height * 0.4);
+      await page.mouse.move(width * 0.65, height * 0.3); // clear of the Crouch button
       await page.mouse.down();
-      await page.mouse.move(width * 0.3, height * 0.4, { steps: 4 });
+      await page.mouse.move(width * 0.2, height * 0.3, { steps: 4 });
       await page.mouse.up();
     }
   };
