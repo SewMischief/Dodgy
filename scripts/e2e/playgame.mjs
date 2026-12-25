@@ -62,6 +62,20 @@ async function run(device) {
   ok(!asked.some((p) => /play\.html|\/game-/.test(p)), 'nothing of the game loads before Play');
   const before = await saved(page);
 
+  // The menu's bar covers the top of the 3D. Chrome then left as much black along the bottom, while the bar was fully solid.
+  await page.click('.sandbox .dm-btn:visible');
+  await page.waitForTimeout(1200);
+  const { width, height } = page.viewportSize();
+  const corner = (await page.screenshot({ clip: { x: width - 30, y: height - 30, width: 20, height: 20 } })).toString('base64');
+  const light = await page.evaluate(async (png) => {
+    const c = new OffscreenCanvas(20, 20).getContext('2d');
+    c.drawImage(await createImageBitmap(await (await fetch('data:image/png;base64,' + png)).blob()), 0, 0);
+    return Math.max(...c.getImageData(0, 0, 20, 20).data.filter((_, i) => i % 4 < 3));
+  }, corner);
+  ok(light > 40, `the field is drawn to the bottom while the menu is open (${light})`);
+  await page.mouse.click(width - 40, height / 2);
+  await page.waitForSelector('.fm-backdrop', { state: 'detached' });
+
   await bubble('Play');
   const t = Date.now();
   const frame = await gameIn(page);

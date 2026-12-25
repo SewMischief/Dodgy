@@ -90,7 +90,7 @@ body.swap .btns{right:auto;left:0}body.swap #bF{right:auto;left:calc(18*var(--u)
 #card h2{margin:0 0 4px;font-size:28px;line-height:1.1;font-weight:800}#card p{margin:0 0 12px}
 #card dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;margin:0 0 8px}
 #card dt{font-size:13px}#card dd{margin:0;font-size:22px;font-weight:800;line-height:1.1}
-#card .go{width:100%;margin:8px 0 0}#card .three>*{flex:1 1 auto;width:auto;padding-left:8px;padding-right:8px}#card.set .go{position:sticky;bottom:0;z-index:1;box-shadow:0 0 0 8px var(--panel),0 12px 0 8px var(--panel)}#card .del{background:none;box-shadow:inset 0 0 0 1px var(--danger);color:var(--danger)}
+#card .go{width:100%;margin:8px 0 0}#card .three>*{flex:1 1 auto;width:auto;padding-left:8px;padding-right:8px}#card .del{background:none;box-shadow:inset 0 0 0 1px var(--danger);color:var(--danger)}
 .plain{display:block;width:100%;min-height:46px;font-weight:600;border-radius:12px;background:#e9eee7;margin-top:8px}
 @media(max-height:460px) and (orientation:landscape){#card>div{width:min(620px,100%);padding:14px 16px}#card dl{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 10px;margin:0}#card dd{font-size:19px}#card p{margin:0 0 8px}}
 @media(orientation:landscape) and (max-width:620px){#bR{top:60px;left:10px}}
@@ -208,6 +208,17 @@ body.few :is(#bL, #bD, #hud #vb), body.few:not(.peeks) #bP { display: none; }
 .bkl .prow span { display: block; }
 .bkl .prow[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--accent); }
 @media (max-height: 460px) and (orientation: landscape) { .bk { grid-template-columns: 220px minmax(0, 1fr); } #card .two > * { margin-top: 6px; } #card .go { margin-top: 6px; } }
+/* ---- a card's last buttons stay in view while the rest scrolls ---- */
+#card .acts { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; background: var(--panel); box-shadow: 0 0 0 8px var(--panel), 0 12px 0 8px var(--panel); }
+#card .acts > * { flex: 1 1 0; margin: 0; }
+#card .acts > .go { flex-basis: 100%; }
+#card .acts.one > .go { flex-basis: 0; }
+@media (max-height: 460px) and (orientation: landscape) { #card .acts > .go { flex-basis: 0; } }
+/* ---- the layout's name, between its arrows, opens the list ---- */
+.step .pick, #pl .step .pick { flex: 1; width: auto; min-width: 0; height: auto; min-height: 44px; padding: 2px 8px; background: var(--input-bg); box-shadow: inset 0 0 0 1px var(--line); font-size: 15px; font-weight: 600; line-height: 1.15; }
+.step .pick { display: flex; align-items: center; justify-content: center; gap: 9px; }
+.step .pick::after { content: ''; flex: none; width: 7px; height: 7px; margin-top: -4px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.gsv .prow[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--accent); }
 /* ---- game stats: who and which point, then the picture with its numbered list ---- */
 .gsc { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
 .gsc .step button { width: 40px; font-size: 24px; font-weight: 800; line-height: 1; }

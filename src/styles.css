@@ -1400,7 +1400,7 @@ html.phone .fchip.fchip .btn { padding: 0 10px; }
 @keyframes fm-drop { from { opacity: 0; transform: translateX(-104%); } }
 @keyframes fm-fade { from { opacity: 0; } }
 /* While the menu is open, its round buttons sit on their own bar, not on the page's tabs and header (Goldy, Dec 25). */
-.fm-bar { position: fixed; top: 0; left: 0; right: 0; height: calc(var(--safe-top) + 70px); background: var(--panel); border-bottom: 1px solid var(--line); pointer-events: none; }
+.fm-bar { position: fixed; top: 0; left: 0; right: 0; height: calc(var(--safe-top) + 70px); background: var(--panel); border-bottom: 1px solid var(--line); pointer-events: none; opacity: .99; } /* Not quite solid: Chrome leaves the 3D black along the bottom when something solid covers its top. */
 html.tablet .fm-bar { height: calc((var(--safe-top) + 70px) * 1.4); }
 /* Undo and Redo wait behind the bar: on phones they were drawn over the Play button. */
 body:has(.fm-bar) .ur-circles { z-index: 119; }
