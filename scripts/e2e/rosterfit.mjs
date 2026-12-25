@@ -2,7 +2,7 @@
 //   node scripts/e2e/rosterfit.mjs
 // On a sideways iPhone all 5 roster circles of each team fit in their column, and none sit under Undo, Shoot, or Next.
 // The iPad keeps its 150 px roster columns with Undo above Shoot.
-import { chromium, devices, serveDist } from './serve.mjs';
+import { chromium, devices, openRunningPoint, serveDist } from './serve.mjs';
 
 let failures = 0;
 const check = (ok, m) => {
@@ -18,25 +18,7 @@ for (const name of ['iPhone 15 Pro landscape', 'iPhone SE landscape', 'iPad Pro 
   await page.goto(server.url);
   await page.waitForSelector('.app-shell');
   await page.waitForTimeout(1500);
-  // A started point with five players a side, from the first tournament that has a layout and two full teams.
-  await page.evaluate(() => new Promise((done) => {
-    const o = indexedDB.open('keyval-store');
-    o.onsuccess = () => {
-      const st = o.result.transaction('keyval', 'readwrite').objectStore('keyval');
-      const r = st.get('track:tournaments');
-      r.onsuccess = () => {
-        const t = r.result.find((x) => x.layoutId && x.teams.filter((tm) => tm.players.length >= 5).length >= 2);
-        const [ta, tb] = t.teams.filter((tm) => tm.players.length >= 5);
-        const ids = (tm) => tm.players.slice(0, 5).map((p) => p.id);
-        const head = { id: 'fit', key: 'fit', tournamentId: t.id, teamA: ta.id, teamB: tb.id, createdAt: 1, updatedAt: 1 };
-        st.put({ ...head, pitA: 'left', timeoutsA: 0, timeoutsB: 0, points: [{ id: 'p', sideA: 'left', lineupA: ids(ta), lineupB: ids(tb), events: [], beats: [1, 0, 0], started: true }] }, 'track:match:fit');
-        const g = st.get('track:matches');
-        g.onsuccess = () => { st.put([...(g.result || []), head], 'track:matches'); done(); };
-      };
-    };
-  }));
-  await page.evaluate(() => localStorage.setItem('dodgy:place', JSON.stringify({ name: 'track', start: { name: 'match', id: 'fit' }, title: 'Track' })));
-  await page.reload();
+  await openRunningPoint(page);
   await page.waitForSelector('.match-body.tracking .tchip');
   await page.waitForTimeout(800);
   const m = await page.evaluate(() => {

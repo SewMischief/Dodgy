@@ -1,0 +1,84 @@
+// Scout on an upright iPhone (Goldy's pick Up-B, Dec 25), on the built app (run after `npm run build`):
+//   node scripts/e2e/scoutfit.mjs [--shots=<folder>]
+// The field gets the height: one header row with nothing overlapping, five circles a side, everything on screen,
+// and dragging the time still fixes the clock.
+import { chromium, devices, openRunningPoint, serveDist } from './serve.mjs';
+
+const shots = process.argv.find((a) => a.startsWith('--shots='))?.split('=')[1];
+let failures = 0;
+const check = (ok, m) => {
+  console.log(`${ok ? 'PASS' : 'FAIL'}: ${m}`);
+  if (!ok) failures++;
+};
+const server = await serveDist();
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ ...devices['iPhone 15'], deviceScaleFactor: 1.5, serviceWorkers: 'block' });
+const page = await ctx.newPage();
+page.on('pageerror', (e) => check(false, 'page error: ' + e.message));
+await page.goto(server.url);
+await page.getByRole('button', { name: 'Scout', exact: true }).click();
+await page.getByRole('button', { name: /NOW/ }).first().click();
+await page.getByRole('button', { name: /Legion/ }).first().click();
+await page.waitForSelector('.match .thumb.shoot');
+
+const measure = async (name, width, height, least) => {
+  await page.setViewportSize({ width, height });
+  await page.waitForTimeout(700);
+  const m = await page.evaluate(() => {
+    const box = (e) => e.getBoundingClientRect();
+    const head = [...document.querySelectorAll('.match-top > *')].map(box).filter((b) => b.width);
+    const hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+    const all = [...head, ...[...document.querySelectorAll('.match .thumb, .match .won-row .btn, .match .tchip, .team-col-name')].map(box)];
+    return {
+      field: Math.round(box(document.querySelector('.match .field-wrap')).height),
+      rows: new Set(head.map((b) => Math.round((b.top + b.bottom) / 20))).size,
+      overlaps: all.some((a, i) => all.some((b, j) => j > i && hit(a, b))),
+      inside: all.every((b) => b.left >= 0 && b.right <= innerWidth + 1 && b.bottom <= innerHeight + 1),
+      menu: head.some((b) => [...document.querySelectorAll('.dm-global .dm-btn')].map(box).some((d) => d.width && hit(d, b))),
+      cut: [...document.querySelectorAll('.where-pill .wp-part')].some((e) => e.scrollWidth > e.clientWidth),
+      chips: [...document.querySelectorAll('.team-col')].map((c) => new Set([...c.querySelectorAll('.tchip')].map((t) => Math.round(box(t).top))).size),
+    };
+  });
+  check(m.field >= least, `${name}: the field is ${m.field} px high (at least ${least})`);
+  check(m.rows === 1 && !m.overlaps && !m.menu, `${name}: one header row, and no button covers another`);
+  check(!m.cut, `${name}: the point, phase, and moment show in full`);
+  check(m.inside, `${name}: every button is on the screen`);
+  check(m.chips.every((n) => n === 1), `${name}: each team's circles sit in one row`);
+  if (shots) await page.screenshot({ path: `${shots}/scoutfit-${name.replace(/\W+/g, '-')}.png` });
+};
+// [what, width, height, least height the field gets]
+await measure('iPhone 15 in Safari', 393, 659, 340);
+await measure('iPhone 15 from the Home Screen', 393, 793, 470);
+await measure('iPhone SE in Safari', 375, 553, 235);
+
+const time = page.locator('.cs-time');
+const was = await time.innerText();
+const b = await time.boundingBox();
+await page.mouse.move(b.x + b.width / 2, b.y + 10);
+await page.mouse.down();
+await page.mouse.move(b.x - 20, b.y + 10, { steps: 4 });
+await page.waitForTimeout(150);
+await page.mouse.move(b.x - 21, b.y + 10);
+await page.mouse.up();
+await page.waitForTimeout(600);
+const now = await time.innerText();
+await page.mouse.move(0, 0);
+check(now !== was, `dragging the time changes the clock (${was} to ${now})`);
+
+// A running point adds the We won and They won buttons; a picked player turns the big button into Out.
+await openRunningPoint(page);
+await page.waitForSelector('.won-row .btn');
+await measure('iPhone 15 in Safari, point running', 393, 659, 265);
+await page.locator('.match-body.tracking .tchip').first().click();
+await page.waitForSelector('.thumb.elim');
+await measure('iPhone 15 in Safari, player picked', 393, 659, 265);
+const fits = await page.evaluate(() => {
+  const row = document.querySelector('.sel-row');
+  return row.scrollWidth <= row.clientWidth && [...row.children].every((e) => !e.offsetWidth || e.getBoundingClientRect().right <= innerWidth);
+});
+check(fits, 'every button on the picked player’s bar shows in full');
+
+await browser.close();
+server.close();
+console.log(failures ? `${failures} FAILED` : 'All passed');
+process.exit(failures ? 1 : 0);

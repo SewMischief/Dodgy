@@ -225,19 +225,50 @@ table.stats tr.on td { background: rgba(88, 166, 255, 0.12); }
 .tc-score { flex: none; font-size: 28px; line-height: 0.9; font-variant-numeric: tabular-nums; }
 .clock-strip { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; color: var(--text); user-select: none; -webkit-user-select: none; }
 .cs-top { flex: none; display: flex; align-items: center; gap: 6px; line-height: 1; }
-.cs-time { font-size: 38px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0.5px; }
+.cs-time { touch-action: none; cursor: grab; font-size: 38px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0.5px; }
 .cs-run { min-width: 48px; font-size: 16px; }
 .cs-run.on { background: #facc15; border-color: #facc15; color: #111; }
 .cs-tape { flex: 1; min-width: 60px; touch-action: none; cursor: grab; height: 40px; overflow: hidden; }
 .where-pill .wp-short { display: none; }
 html.phone .cs-time { font-size: 26px; }
-/* Review RV3 (Dec 22): on an upright iPhone the Point picker slid over the game clock. The clock keeps its own width
-   (time and run button), so the header wraps to a second row instead of covering it. */
+/* Review RV3 (Dec 22): the clock keeps its own width (time and run button), so nothing slides over it. */
 html.phone .match-top .clock-strip { min-width: 124px; }
 html.phone .cs-run { min-width: 38px; min-height: 34px; padding: 2px 8px; font-size: 14px; }
 html.phone .where-pill { min-height: 34px; padding: 0 10px; font-size: 13px; }
 html.phone .where-pill .wp-long, html.phone .where-pill .watch-note { display: none; }
 html.phone .where-pill .wp-short { display: inline; }
+/* Up-B (Goldy, Dec 25): upright, everything around the field gets shorter so the field gets the height. One header row
+   (drag the time to fix the clock), each team's name on one line over its five circles, and shorter bottom buttons. */
+.where-pill .wp-part { white-space: nowrap; }
+@media (orientation: portrait) {
+  html.phone .match-top:has(.clock-strip) { padding-left: 10px !important; padding-right: 10px; flex-wrap: nowrap; gap: 5px; }
+  html.phone .match-top:has(.clock-strip) .btn { min-width: 40px; min-height: 44px; padding: 0 9px; }
+  html.phone .match-top .cs-tape { display: none; }
+  html.phone .match-top .clock-strip { flex: none; min-width: 0; }
+  html.phone .match-top .cs-top { gap: 5px; }
+  html.phone .match-top .cs-time { font-size: 24px; }
+  html.phone .match-top .where-pill { flex: 1; min-width: 0; min-height: 44px; padding: 2px 4px; border-radius: 14px; font-size: 12px; line-height: 1.25; }
+  html.phone .where-pill .wp-part { display: block; overflow: hidden; text-overflow: ellipsis; }
+  html.phone .where-pill .wp-dot { display: none; }
+  html.phone .match-body.tracking .team-col { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); justify-items: center; gap: 2px; padding: 4px 6px; }
+  html.phone .match-body.tracking .team-col-name { grid-column: 1 / -1; flex-wrap: nowrap; min-height: 44px; font-size: 15px; }
+  html.phone .match-body.tracking .team-col .pick-hint { grid-column: 1 / -1; }
+  html.phone .team-col-name .ro-badge { order: 0; width: 26px !important; height: 26px !important; }
+  html.phone .team-col-name .tc-name { flex: 1 1 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.phone .team-col-name .tc-score { font-size: 24px; }
+  html.phone .match-body.tracking .tchip { position: relative; min-height: 44px; }
+  html.phone .match-body.tracking .pchip { min-width: 34px; min-height: 34px; padding: 0; font-size: 13px; }
+  html.phone .match-body.tracking .watch-eye { position: absolute; top: -2px; right: -2px; }
+  html.phone .thumb.undo, html.phone .thumb.shoot { height: 48px; margin-bottom: 6px; }
+  /* The big yellow button already has the picked player's name and Out, so the bar drops both and the rest fits. */
+  html.phone .sel-row:has(.sel-out) .sel-out, html.phone .sel-row:has(.sel-out) .sel-name { display: none; }
+  html.phone .sel-bar { width: calc(100% - 16px); }
+  html.phone .sel-row { gap: 4px; }
+  html.phone .sel-row .btn { flex: 1 1 auto; min-width: 0; padding: 0 6px; font-size: 14px; line-height: 1.15; }
+  /* Two other teams playing: their names fit on two lines. */
+  html.phone .won-row:not(:has(.won-us)) .btn { padding: 0 6px; font-size: 15px; line-height: 1.15; }
+  html.phone .match-body.tracking:has(.thumb.shoot) .thumb.next { height: 84px; }
+}
 /* T3 + Fit-B (Goldy, Dec 16): on a sideways iPhone the field is height-bound, so the side columns use the spare width:
    roster circles go 2 across under a small team name and score, and Undo and Shoot sit side by side under the left roster. */
 @media (max-height: 520px) {
@@ -255,6 +286,14 @@ html.phone .where-pill .wp-short { display: inline; }
   .thumb.undo { margin-left: 6px; }
   .thumb.next { margin: 0 6px calc(var(--safe-bottom) + 6px); }
   .thumb b { font-size: 18px; }
+}
+/* The smallest sideways iPhone (320 px high): the name and score share less room, so five circles clear Undo and Shoot. */
+@media (max-height: 340px) {
+  .match-body.tracking .team-col { gap: 2px 6px; padding: 3px 8px; }
+  .match-body.tracking .team-col-name.pick-btn { margin: 0; padding: 1px 4px; font-size: 12px; }
+  .match-body.tracking .tchip { min-height: 34px; }
+  .team-col .pchip { min-width: 34px; min-height: 34px; }
+  .match-body.tracking .thumb { height: 60px; }
 }
 .btn.sel-watch.on { background: #fef3c7; border-color: #facc15; }
 .tchip.selected.watched .pchip { box-shadow: 0 0 0 3px #facc15, 0 0 0 6px #06b6d4; }
