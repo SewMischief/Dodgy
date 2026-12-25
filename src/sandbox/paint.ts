@@ -21,6 +21,9 @@ export const fullPaint = (): Paint => ({ hopper: HOPPER, pods: PODS, loading: 0 
 export const canShoot = (p: Paint) => p.hopper > 0 && p.loading <= 0;
 export const canLoad = (p: Paint) => p.pods > 0 && p.loading <= 0 && p.hopper < NEARLY;
 
+/** On an iPhone there's no pods button: you load when you run dry, or tucked in behind a bunker once a whole pod fits. */
+export const loadsItself = (p: Paint, tucked: boolean) => canLoad(p) && (p.hopper === 0 || (tucked && p.hopper <= HOPPER - POD));
+
 /** Starts pouring a pod. False when you can't. */
 export function startLoad(p: Paint): boolean {
   if (!canLoad(p)) return false;

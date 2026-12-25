@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HOPPER, LOAD_SECS, POD, PODS, canShoot, fullPaint, loadTilt, startLoad, stepLoad } from './paint.ts';
+import { HOPPER, LOAD_SECS, POD, PODS, canShoot, fullPaint, loadTilt, loadsItself, startLoad, stepLoad } from './paint.ts';
 
 test('a full hopper does not take a pod', () => {
   const p = fullPaint();
@@ -28,4 +28,13 @@ test('the hopper never overfills, and the last pod is the last', () => {
   p.hopper = 0;
   assert.equal(startLoad(p), false);
   assert.equal(canShoot(p), false);
+});
+
+test('loading by itself: when empty, or tucked in with room for a whole pod', () => {
+  const p = fullPaint();
+  assert.ok(loadsItself({ ...p, hopper: 0 }, false));
+  assert.ok(loadsItself({ ...p, hopper: HOPPER - POD }, true));
+  assert.ok(!loadsItself({ ...p, hopper: HOPPER - POD }, false));
+  assert.ok(!loadsItself({ ...p, hopper: HOPPER - POD + 1 }, true));
+  assert.ok(!loadsItself({ hopper: 0, pods: 0, loading: 0 }, true));
 });

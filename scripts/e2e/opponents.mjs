@@ -69,11 +69,15 @@ async function run(device) {
   check(seen, `${device}: an arrow shows for shots from off screen`);
   // Paint: shots come out of the hopper, and a pod goes back in.
   const hopper = async () => Number(await page.locator('.hopper').textContent());
-  const pods = page.locator('.shoot-ring [aria-label="Load a pod"]').locator('visible=true');
+  // An iPhone only shows how many: they pour in by themselves once a whole pod fits, which is too much shooting to wait for here.
+  const phone = device.startsWith('iPhone');
+  const pods = phone ? page.locator('.hopper-pods') : page.locator('.shoot-ring [aria-label="Load a pod"]').locator('visible=true');
   check((await hopper()) === 200 && (await pods.textContent()) === '4 pods', `${device}: a round starts with 200 and 4 pods`);
   await page.locator('.shoot-btn').dispatchEvent('pointerdown', { pointerId: 7 });
   await page.waitForFunction(() => Number(document.querySelector('.hopper').textContent) < 188, null, { timeout: 60000 });
   await page.locator('.shoot-btn').dispatchEvent('pointerup', { pointerId: 7 });
+  check((await hopper()) < 188, `${device}: shooting uses paint`);
+  if (phone) return ctx.close();
   await pods.click();
   check((await pods.textContent()) === 'Filling', `${device}: tapping the pods pours one in`);
   await page.waitForFunction(() => document.querySelector('.hopper').textContent === '200', null, { timeout: 60000 });
