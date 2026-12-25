@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { localPart, restorePlan, type BackupFile } from './backup.ts';
+import { localPart, readBackup, restorePlan, type BackupFile } from './backup.ts';
 
 const file: BackupFile = { dodgy: 'backup', v: 1, at: 1, idb: [['layout:a', { id: 'a' }]], local: { 'dodgy:rosters:tour': 'T1', 'other:x': 'no' } };
 
@@ -32,4 +32,20 @@ test('a backup leaves out where Track was left open', () => {
   const m = new Map([['dodgy:track:screen', 'x'], ['dodgy:rosters:tour', 'T1'], ['nope', '1']]);
   const store = { length: m.size, key: (i: number) => [...m.keys()][i] ?? null, getItem: (k: string) => m.get(k) ?? null };
   assert.deepEqual(localPart(store), { 'dodgy:rosters:tour': 'T1' });
+});
+
+// Goldy (Dec 24): Field Day has Back up everything too. A restore replaces everything, so neither app opens the other's.
+test('a Field Day backup opens only in Field Day, and a Dodgy backup only in Dodgy', () => {
+  const dodgy = JSON.stringify(file);
+  const field = JSON.stringify({ ...file, field: true });
+  assert.equal(readBackup(dodgy).items, 1);
+  assert.equal(readBackup(field, true).items, 1);
+  assert.throws(() => readBackup(field), /from Field Day/);
+  assert.throws(() => readBackup(dodgy, true), /from Dodgy/);
+});
+
+test('Undo last restore works in Field Day: the copy it kept is Field Day’s too', () => {
+  const plan = restorePlan([], {}, { ...file, field: true });
+  const before = plan.idb.find(([k]) => k === 'backup:before-restore')![1];
+  assert.doesNotThrow(() => readBackup(JSON.stringify(before), true));
 });

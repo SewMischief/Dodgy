@@ -4,6 +4,8 @@ import { loadLayout, saveLayout } from '../lib/store';
 import type { Layout, PlacedBunker } from '../lib/types';
 import { mirrorHalf, type HalfRow } from '../lib/mirror';
 import { CENTER_WEDGE, layCenterWedge } from './wc26Wedge';
+import { matchBuild } from './wc26Match';
+import worldCup2026Build from '../field/examples/world-cup-2026.json';
 
 /**
  * Test case: the 2026 NXL World Cup, Pro X-Ball (Nov 11-15, 2026), filled in from the public
@@ -144,8 +146,13 @@ const HALF: HalfRow[] = [
 
 const LAYOUT_NOTE = 'Field layout traced from the NXL map, so bunker spots are close but not exact.';
 
+/** The layout as first traced: what older copies hold, and where the ids and names come from. */
+const TRACED = (): PlacedBunker[] => mirrorHalf(HALF, 'wc26b');
+/** Goldy's own build of it, the same one Field Day has as its example (Goldy, Dec 24: one World Cup 2026 in both). */
+const BUILT = worldCup2026Build as PlacedBunker[];
+
 export function wc26Bunkers(): PlacedBunker[] {
-  return mirrorHalf(HALF, 'wc26b');
+  return matchBuild(TRACED(), TRACED(), BUILT);
 }
 
 function newLayout(): Layout {
@@ -174,7 +181,7 @@ export async function fillWorldCup2026Layout(): Promise<void> {
 export async function nameWorldCup2026Bunkers(): Promise<void> {
   const l = await loadLayout(WC26_LAYOUT_ID);
   if (!l?.bunkers.length) return;
-  const named = wc26Bunkers().filter((b) => b.name);
+  const named = TRACED().filter((b) => b.name);
   let changed = false;
   const bunkers = l.bunkers.map((b) => {
     const n = !b.name && named.find((x) => x.typeId === b.typeId && Math.abs(x.x - b.x) < 0.5 && Math.abs(x.y - b.y) < 0.5);
@@ -205,6 +212,14 @@ export async function fitWorldCup2026Doritos(): Promise<void> {
     return { ...b, x: b.x > 75 ? 150 - x : x, y };
   });
   if (changed) await saveLayout({ ...l, bunkers, updatedAt: Date.now() });
+}
+
+/** Moves a World Cup 2026 layout already on the device onto Goldy's own build (Dec 24). Names, plans, and every id stay; a bunker someone moved stays where they put it. */
+export async function matchWorldCup2026(): Promise<void> {
+  const l = await loadLayout(WC26_LAYOUT_ID);
+  if (!l?.bunkers.length) return;
+  const bunkers = matchBuild(l.bunkers, TRACED(), BUILT);
+  if (bunkers !== l.bunkers) await saveLayout({ ...l, bunkers, updatedAt: Date.now() });
 }
 
 /** Lays the Center wedge down on a World Cup 2026 layout already on the device (Goldy, Dec 20). One someone changed is left alone. */

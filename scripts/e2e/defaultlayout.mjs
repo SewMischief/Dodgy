@@ -76,7 +76,7 @@ async function run(device, tag) {
   await page.click('.dm-other');
   await page.locator('.dm-more .fm-li', { hasText: 'Fields' }).click();
   await page.waitForTimeout(1200);
-  check(JSON.parse(await local('dodgy:place')).id === want.id, 'the menu’s Fields opens it');
+  check(JSON.parse(await local('dodgy:sandbox:last')).id === want.id, 'the menu’s Fields opens it');
   check(before === JSON.stringify([await idb('events:index'), await idb('layouts:index')]), 'no event or layout changed');
 
   // Scout: a tournament with its own layout keeps it; one without uses the default, and practice does too.

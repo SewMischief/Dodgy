@@ -6,7 +6,7 @@ import { guideFor, sectionName, setupFor, GUIDES } from './guide.ts';
 const DODGY_ONLY = /\b(events?|event’s|side bar|iPad|fix|Prep|Live|Review|Scout|Uprising|team|roster|weather|All fields)\b/i;
 
 test('Field Day guide pages and first-time steps have no Dodgy-only words', () => {
-  for (const page of ['sandbox', 'sandbox-shelf'] as const) {
+  for (const page of ['sandbox', 'sandbox-shelf', 'library', 'rules', 'profile'] as const) {
     const g = guideFor(page, true);
     const words = [g.title, g.about, ...g.spots.flatMap((s) => [s.name, s.text])].join('\n');
     assert.doesNotMatch(words, DODGY_ONLY, page);

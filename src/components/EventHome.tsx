@@ -369,7 +369,7 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
 /** The Sandbox's own section on Home: your last fields, + New field, and Open the Sandbox. */
 function SandboxPanel({ theme, onSandbox }: { theme: string; onSandbox: EventHomeProps['onSandbox'] }) {
   const [fields, setFields] = useState<LayoutSummary[] | null>(null);
-  useEffect(() => void import('../sandbox/store').then(({ listSandbox }) => listSandbox().then(setFields)), []);
+  useEffect(() => void import('../sandbox/store').then(({ listFields }) => listFields().then((l) => setFields(l.free))), []);
   const newOne = () => void import('../sandbox/store').then(({ newField }) => newField().then((id) => onSandbox({ id, mode: 'make' })));
   return (
     <section className="ev-panel sb-panel">

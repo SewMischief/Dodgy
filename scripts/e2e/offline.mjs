@@ -66,7 +66,7 @@ for (const [name, place] of Object.entries(places)) {
 errors = [];
 await open({ name: 'sandbox', open: 'shelf' });
 await page.locator('.fh-hero').getByText('Walk', { exact: true }).click();
-await page.getByRole('button', { name: '3D', exact: true }).click();
+await page.click('.fm-dim');
 await page.waitForSelector('.view3d canvas');
 await page.waitForTimeout(1500);
 check(!errors.length, `walking a field opens offline${errors.length ? ': ' + errors[0] : ''}`);

@@ -36,7 +36,7 @@ import { drawSlide } from '../slides/draw';
 import { slideHeading, slideKeys } from '../slides/info';
 import { addSlide } from '../slides/store';
 import { layoutKey, spotLink, spotWords, type Spot } from '../slides/spot';
-import { SHOT_SIM, SOLO } from '../lib/solo';
+import { APP_NAME, SHOT_SIM } from '../lib/solo';
 
 import SlideTray from '../slides/SlideTray';
 import { look } from '../lib/look';
@@ -3037,7 +3037,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     const at: Spot = st.birdsEye
       ? { key: layoutKey(layout), view: 'top', x: FIELD_LENGTH / 2, y: FIELD_WIDTH / 2, eye: 0.5, yaw: 0, pitch: -90 }
       : { key: layoutKey(layout), view: 'walk', x: st.pos.x + FIELD_LENGTH / 2, y: st.pos.z + FIELD_WIDTH / 2, eye: st.eyeTarget, yaw: (st.yaw * 180) / Math.PI, pitch: (st.pitch * 180) / Math.PI };
-    return { link: spotLink(at, location.href), words: spotWords(at), app: SOLO ? 'Field Day' : 'Dodgy' };
+    return { link: spotLink(at, location.href), words: spotWords(at), app: APP_NAME };
   };
 
   /** Field slides (list item C2): this view as a 16:9 slide, with the minimap and the layers showing, into the tray. */

@@ -16,6 +16,7 @@ import { ArrangedSections, WeatherCard, openingFold } from '../sandbox/FieldMenu
 import { arrangeMenu, type ArrangedMenu } from '../sandbox/arrangeMenu';
 import { MenuPage } from './Sheet';
 import { SECTION_ICON } from '../lib/sectionIcons';
+import { APP_NAME, SOLO } from '../lib/solo';
 
 /**
  * The Dodgy menu (Goldy's pick from AC's outdoor package, Dec 18): one round Dodgy button, top left, is the whole
@@ -187,16 +188,15 @@ export interface FoldProps {
 
 /**
  * The round Home button beside the logo, shown while the menu is open (Goldy, Dec 19: Home closest to the Dodgy).
- * Field Day has no Dodgy Home, so there it goes to its own home, the fields shelf (Goldy, Dec 20: "I see b/w/p, but not home").
+ * Field Day's home is the fields shelf (Goldy, Dec 20: "I see b/w/p, but not home").
  */
-export function HomeBubble({ onClose, onHome }: { onClose: () => void; onHome?: () => void }) {
+export function HomeBubble({ onClose }: { onClose: () => void }) {
   const nav = useContext(DodgyNavContext);
-  if (!nav && !onHome) return null;
-  const on = !!nav && (nav.current === 'start' || nav.current === 'prep');
+  if (!nav) return null;
+  const on = nav.current === 'start' || nav.current === 'prep';
   const go = () => {
     onClose();
-    if (nav) nav.go('start');
-    else onHome?.();
+    nav.go('start');
   };
   return (
     <button className={'dm-bubble' + (on ? ' on' : '')} style={{ left: 'calc(env(safe-area-inset-left) + 72px)' }} onClick={go} aria-label="Home" aria-current={on ? 'page' : undefined}>
@@ -206,7 +206,7 @@ export function HomeBubble({ onClose, onHome }: { onClose: () => void; onHome?: 
   );
 }
 
-/** App settings (folded; Other until Dec 22): shared by the Dodgy menu and Fields' field menu. */
+/** App settings (folded; Other until Dec 22): shared by the Dodgy menu and Fields' field menu, in Dodgy and Field Day alike (Goldy, Dec 24). */
 export function DodgyShared({ onClose, fold, onFold }: { onClose: () => void } & FoldProps) {
   const nav = useContext(DodgyNavContext);
   const [theme, setTheme] = useState(false);
@@ -255,56 +255,7 @@ export function DodgyShared({ onClose, fold, onFold }: { onClose: () => void } &
             <span className="fm-tile-ic">{DM_ICON.guide}</span>
             Guide
           </button>
-          <button className="fm-li" onClick={doRefresh} disabled={refresh === 'busy'} title={'Get the newest Dodgy (this one is ' + APP_VERSION + ')'}>
-            <span className="fm-tile-ic">{DM_ICON.refresh}</span>
-            {refresh === 'offline' ? 'No internet' : refresh === 'busy' ? 'Refreshing' : 'Refresh site'}
-          </button>
-        </div>
-      )}
-      {theme && (
-        <MenuPage title="Theme" onClose={() => setTheme(false)}>
-          <ThemePop page onClose={() => setTheme(false)} />
-        </MenuPage>
-      )}
-      <GuideLauncher open={guide} onClose={() => setGuide(false)} />
-    </>
-  );
-}
-
-/**
- * Field Day's share of the Dodgy menu's More (Goldy, Dec 18: "I want to switch themes. But can't"), under App settings
- * (Goldy, Dec 20; was Other): Theme (with the Font pick), Guide, and Refresh site. Go to (with Fields) and the rest of More (Library, Rules, Profile) are Dodgy's own.
- */
-export function FieldDayShared({ onClose, fold, onFold }: { onClose: () => void } & FoldProps) {
-  const [theme, setTheme] = useState(false);
-  const [guide, setGuide] = useState(false);
-  const [refresh, setRefresh] = useState<'idle' | 'busy' | 'offline'>('idle');
-  const doRefresh = () => {
-    setRefresh('busy');
-    void import('../lib/refresh').then((r) => r.refreshSite()).then((res) => {
-      if (res === 'offline') {
-        setRefresh('offline');
-        window.setTimeout(() => setRefresh('idle'), 3000);
-      }
-    });
-  };
-  return (
-    <>
-      <button className="fm-fold dm-other" onClick={() => onFold?.(fold === 'other' ? null : 'other')} aria-expanded={fold === 'other'}>
-        <b>App settings</b>
-        <span className={fold === 'other' ? 'up' : ''}>{DM_ICON.down}</span>
-      </button>
-      {fold === 'other' && (
-        <div className="fm-list dm-more">
-          <button className="fm-li" onClick={() => setTheme(true)}>
-            <span className="fm-tile-ic">{DM_ICON.theme}</span>
-            Theme
-          </button>
-          <button className="fm-li" onClick={() => setGuide(true)}>
-            <span className="fm-tile-ic">{DM_ICON.guide}</span>
-            Guide
-          </button>
-          <button className="fm-li" onClick={doRefresh} disabled={refresh === 'busy'} title={'Get the newest Field Day (this one is ' + APP_VERSION + ')'}>
+          <button className="fm-li" onClick={doRefresh} disabled={refresh === 'busy'} title={'Get the newest ' + APP_NAME + ' (this one is ' + APP_VERSION + ')'}>
             <span className="fm-tile-ic">{DM_ICON.refresh}</span>
             {refresh === 'offline' ? 'No internet' : refresh === 'busy' ? 'Refreshing' : 'Refresh site'}
           </button>
@@ -344,7 +295,7 @@ function DodgySheet({ items, menu, onHome, onClose }: { items: PageItem[]; menu:
   const [label, setLabel] = useHomeLabel();
   const [fold, setFold] = useState<Fold>(() => openingFold(menu.sections));
   useEffect(() => {
-    void homeEvent().then(setEv).catch(() => setEv({ ev: null, live: false }));
+    if (!SOLO) void homeEvent().then(setEv).catch(() => setEv({ ev: null, live: false }));
   }, []);
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -355,7 +306,8 @@ function DodgySheet({ items, menu, onHome, onClose }: { items: PageItem[]; menu:
     <div className="fm-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <HomeBubble onClose={onClose} />
       <div className="fm-sheet fm-one" data-mode="plan" role="dialog" aria-label="Dodgy menu">
-        <div className="fm-field">
+        {/* Field Day has no events. */}
+        {!SOLO && <div className="fm-field">
           <span className="fm-name">
             <b>{ev?.ev ? ev.ev.name : ev ? 'No event yet' : ' '}</b>
             <small>{ev?.live ? 'Live this weekend' : ev?.ev ? 'Next up' : 'Events'}</small>
@@ -363,7 +315,7 @@ function DodgySheet({ items, menu, onHome, onClose }: { items: PageItem[]; menu:
           <button className="fm-link" onClick={() => { onClose(); nav.go('events'); }}>
             Switch ›
           </button>
-        </div>
+        </div>}
         {items.length > 0 && (
           <div className="fm-acts">
             {items.map((it) => (
@@ -374,7 +326,7 @@ function DodgySheet({ items, menu, onHome, onClose }: { items: PageItem[]; menu:
             ))}
           </div>
         )}
-        {onHome && (
+        {!SOLO && onHome && (
           <div className="fm-sec">
             <h3>Default layout</h3>
             <DefaultPick />

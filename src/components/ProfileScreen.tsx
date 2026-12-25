@@ -1,15 +1,19 @@
-import { useContext, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useContext, useState, type ReactNode } from 'react';
 import type { NoteAuthor, Settings } from '../lib/types';
 import { LOOKS, lookById } from '../lib/look';
 import { palette } from '../lib/library';
 import PageTools, { ThemeContext } from './PageTools';
 import HomeButton from './HomeButton';
-import DevicePanels from './DevicePanels';
+import BackupPanel, { type Restore } from './BackupPanel';
+import { SOLO } from '../lib/solo';
 import { SIZES, loadSize, miniOn, saveMiniSize, setMiniOn } from './MiniFrame';
 import { setSoundOn, soundOn } from '../sandbox/sound';
 import { loadSpots, saveSpots } from '../sandbox/ArrangeControls';
 import { DEFAULT_SETTINGS as D } from '../lib/types';
 import { LAYERS, layerShown, shows } from '../lib/marks';
+
+/** Imports, voice clips, the physics deck, and data moves: Dodgy's own, so Field Day never ships them. */
+const DevicePanels = import.meta.env.MODE === 'field' ? null : lazy(() => import('./DevicePanels'));
 
 const SIZE_NAMES = ['Big', 'Medium', 'Small'];
 const SHOWS: Array<['zones' | 'names', string]> = [
@@ -55,6 +59,8 @@ export default function ProfileScreen({ settings, onSettings }: { settings: Sett
   const [sound, setSound] = useState(soundOn);
   const [moved, setMoved] = useState(() => Object.keys(loadSpots()).length > 0);
 
+  const [restore, setRestore] = useState<Restore | null>(null);
+
   const name = settings.myName ?? '';
   const initialsOf = (n: string) => n.trim().split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 3).toUpperCase();
 
@@ -90,6 +96,8 @@ export default function ProfileScreen({ settings, onSettings }: { settings: Sett
               }}
             />
           </label>
+          {/* Field Day has no team notes to sign. */}
+          {!SOLO && (<>
           <label className="pf-field">
             <span>Initials on team notes</span>
             <input className="text-input pf-short" value={me.initials} maxLength={4} onChange={(e) => setMe({ initials: e.target.value.toUpperCase() })} />
@@ -107,9 +115,10 @@ export default function ProfileScreen({ settings, onSettings }: { settings: Sett
               <input className="text-input pf-short" inputMode="numeric" value={me.number ?? ''} maxLength={3} onChange={(e) => setMe({ number: e.target.value.replace(/\D/g, '') })} />
             </label>
           )}
+          </>)}
         </section>
 
-        <DevicePanels />
+        {DevicePanels ? <Suspense fallback={null}><DevicePanels /></Suspense> : <BackupPanel restore={restore} setRestore={setRestore} />}
 
         <section className="lib-panel pf-themes">
           <h2>Look</h2>

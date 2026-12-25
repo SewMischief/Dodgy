@@ -3,7 +3,7 @@
 // says which layout and where the camera stood, so the first slide opens on its spot.
 import { codeToLayout } from '../lib/share';
 import { loadLayout, saveLayout } from '../lib/store';
-import { listSandbox } from '../sandbox/store';
+import { listFields } from '../sandbox/store';
 import { layoutKey, textToSpot, type Spot } from './spot';
 
 /** The spot in a slide picture's QR code, or null when the picture has none. */
@@ -31,9 +31,10 @@ export async function readSlide(file: Blob): Promise<Spot | null> {
   return null;
 }
 
-/** The field on this device that a slide was taken of. */
-export async function fieldFor(key: string): Promise<string | null> {
-  for (const f of await listSandbox()) {
+/** The field on this device that a slide was taken of: a free one if there is one, else (unless `free`) an event's. */
+export async function fieldFor(key: string, free = false): Promise<string | null> {
+  const all = await listFields();
+  for (const f of free ? all.free : [...all.free, ...all.inEvents]) {
     const l = await loadLayout(f.id);
     if (l && layoutKey(l) === key) return l.id;
   }
@@ -60,7 +61,8 @@ export async function openFiles(files: File[]): Promise<Opened> {
     } catch {
       continue;
     }
-    const have = await fieldFor(layoutKey(l));
+    // A layout file someone sent is theirs to look at, so it's never swapped for an event's own field.
+    const have = await fieldFor(layoutKey(l), true);
     if (!have) await saveLayout(l);
     firstLayout ??= have ?? l.id;
   }

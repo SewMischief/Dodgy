@@ -1,15 +1,24 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import type { BunkerType, Settings, ViewStyle } from '../lib/types';
 import { DEFAULT_SETTINGS } from '../lib/types';
 import { DEFAULT_LIBRARY, setPalette } from '../lib/library';
 import { lookById, setLook, themePick } from '../lib/look';
-import { loadLibrary, loadSettings, requestPersistence, saveSettings } from '../lib/store';
+import { loadLibrary, loadSettings, requestPersistence, saveLibrary, saveSettings } from '../lib/store';
 import { ThemeContext, useFontPick } from '../components/PageTools';
 import { defaultIn, defaultLayoutId } from '../lib/defaultLayout';
-import { lastField, listSandbox, rememberField } from '../sandbox/store';
+import { lastField, listFields, rememberField } from '../sandbox/store';
 import SandboxScreen from '../sandbox/SandboxScreen';
 import VersionTag from '../components/VersionTag';
+import DodgyMenu, { DodgyNavContext, type GoKey } from '../components/DodgyMenu';
+import { GoHomeContext } from '../components/HomeButton';
 import { addExamples, examples } from './exampleStore';
+
+// The pages behind App settings, the same ones Dodgy has (Goldy, Dec 24). They load when they open.
+const LibraryScreen = lazy(() => import('../components/LibraryScreen'));
+const RulesScreen = lazy(() => import('../components/RulesScreen'));
+const ProfileScreen = lazy(() => import('../components/ProfileScreen'));
+
+type Page = 'sandbox' | 'library' | 'rules' | 'profile';
 
 /** New visitors start in Lodge by day, Dodgy's own default (Goldy's pick J). */
 const FIRST: Partial<Settings> = (() => {
@@ -19,13 +28,16 @@ const FIRST: Partial<Settings> = (() => {
 
 /**
  * The public field program (Goldy, Dec 17): Dodgy's Fields on its own. Build a layout, walk it, plan it, and play on it.
- * Nothing else from Dodgy loads: no events, rosters, scouting, or one-time data steps,
- * only the example layouts (./examples).
+ * It has Fields' own menus and settings pages. Nothing about a team loads: no events, rosters, scouting, or one-time
+ * data steps, only the example layouts (./examples).
  */
 export default function FieldApp() {
   const [library, setLibrary] = useState<BunkerType[] | null>(null);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const fontPick = useFontPick();
+  const [page, setPage] = useState<Page>('sandbox');
+  /** Where Fields opens, and a count so asking for it again while it's open still goes there. */
+  const [fields, setFields] = useState<{ open: 'last' | 'shelf'; n: number }>({ open: 'last', n: 0 });
 
   useEffect(() => {
     void (async () => {
@@ -33,7 +45,7 @@ export default function FieldApp() {
         const [lib, s] = await Promise.all([loadLibrary(), loadSettings()]);
         await addExamples().catch(() => {});
         // Opens on the default layout when one is picked, else on the last field, like Dodgy's Fields.
-        const def = defaultIn(await listSandbox(), defaultLayoutId(), null)?.id;
+        const def = defaultIn((await listFields()).free, defaultLayoutId(), null)?.id;
         if (def && lastField()?.id !== def) rememberField(def, 'walk');
         setSettings(s.viewStyle ? s : { ...s, ...FIRST });
         setLibrary(lib);
@@ -51,6 +63,17 @@ export default function FieldApp() {
       void saveSettings(next);
       return next;
     });
+  const updateLibrary = (lib: BunkerType[]) => {
+    setLibrary(lib);
+    void saveLibrary(lib);
+  };
+  const goFields = (open: 'last' | 'shelf') => {
+    setFields((f) => ({ open, n: f.n + 1 }));
+    setPage('sandbox');
+  };
+  /** Field Day's home is the fields shelf. */
+  const go = (k: GoKey) => (k === 'library' || k === 'rules' || k === 'profile' ? setPage(k) : goFields(k === 'sandbox' ? 'last' : 'shelf'));
+  const goHome = () => goFields('shelf');
   const theme = {
     ...fontPick,
     theme: settings.viewStyle,
@@ -65,15 +88,29 @@ export default function FieldApp() {
   if (!library) return <div className="loading">Loading…</div>;
   return (
     <ThemeContext.Provider value={theme}>
-      {/* "solo": Field Day has no side bar, so its pages keep their own Theme button (styles.css). */}
-      <div className="app-shell solo">
-        <VersionTag />
-        <div className="app-main">
-          <div className="solo-page">
-            <SandboxScreen library={library} settings={settings} onSettings={updateSettings} start="last" onEventField={() => {}} examples={examples} />
-          </div>
+      <GoHomeContext.Provider value={goHome}>
+        <div className="app-shell">
+          <DodgyNavContext.Provider value={{ current: page, go }}>
+            <DodgyMenu />
+            <VersionTag />
+            <div className="app-main">
+              <div className="app-page">
+                <Suspense fallback={<div className="loading">Loading…</div>}>
+                  {page === 'library' ? (
+                    <LibraryScreen library={library} onChange={updateLibrary} onBack={goHome} />
+                  ) : page === 'rules' ? (
+                    <RulesScreen onBack={goHome} />
+                  ) : page === 'profile' ? (
+                    <ProfileScreen settings={settings} onSettings={updateSettings} />
+                  ) : (
+                    <SandboxScreen key={fields.n} library={library} settings={settings} onSettings={updateSettings} start={fields.open} examples={examples} />
+                  )}
+                </Suspense>
+              </div>
+            </div>
+          </DodgyNavContext.Provider>
         </div>
-      </div>
+      </GoHomeContext.Provider>
     </ThemeContext.Provider>
   );
 }

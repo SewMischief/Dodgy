@@ -1,0 +1,112 @@
+// An event's field in Dodgy's Fields is on the same screen as Field Day (Goldy, Dec 24), on the built app (after `npm run build`):
+//   node scripts/e2e/eventfield.mjs [--shots=/some/folder]
+// Build, Walk, Plan, and Play, one menu, team notes and details kept, bunkers locked, and Play leaves the field alone.
+import { chromium, devices, serveDist } from './serve.mjs';
+
+const shots = process.argv.find((a) => a.startsWith('--shots='))?.split('=')[1];
+let failures = 0;
+const server = await serveDist();
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+
+async function run(device) {
+  const ok = (v, m) => {
+    console.log(`${v ? 'PASS' : 'FAIL'}: ${device}: ${m}`);
+    if (!v) failures++;
+  };
+  const ctx = await browser.newContext({ ...devices[device], serviceWorkers: 'block' });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(20000);
+  page.on('pageerror', (e) => ok(false, 'page error: ' + e.message));
+  const shot = (n) => shots && page.screenshot({ path: `${shots}/${device.replace(/\W+/g, '-')}-event-${n}.jpg`, type: 'jpeg', quality: 80 });
+  const layout = () =>
+    page.evaluate(async () => {
+      const db = await new Promise((r) => { const q = indexedDB.open('keyval-store'); q.onsuccess = () => r(q.result); });
+      const s = db.transaction('keyval').objectStore('keyval');
+      return new Promise((r) => { const g = s.get('layout:worldcup-2026'); g.onsuccess = () => r(g.result); });
+    });
+  const menu = async () => {
+    await page.click('.sandbox .dm-btn');
+    await page.waitForSelector('.dm-bubble');
+    await page.waitForTimeout(400);
+  };
+  const bubble = async (name) => {
+    await menu();
+    await page.locator('.dm-bubble', { hasText: name }).click();
+  };
+  const act = (name) => page.locator('.fm-act', { hasText: name });
+  const question = page.getByText('Field in use');
+
+  await page.goto(server.url);
+  await page.waitForSelector('.start-mode-plan', { timeout: 60000 });
+  await page.click('.dm-btn:visible');
+  await page.click('.dm-other');
+  await page.locator('.dm-more .fm-li', { hasText: 'Fields' }).click();
+  await page.waitForSelector('.sandbox .dm-btn');
+  await page.waitForTimeout(1500);
+  const before = await layout();
+  await menu();
+  ok((await page.locator('.fm-field').innerText()).includes('World Cup 2026'), 'Fields opens the event’s field on the Fields screen');
+  const bubbles = (await page.locator('.dm-bubble').allInnerTexts()).map((t) => t.trim());
+  ok(bubbles.join() === 'Home,Build,Walk,Plan,Play', 'its bubbles: ' + bubbles.join(', '));
+  ok((await act('Notes').count()) === 1 && (await act('Details').count()) === 1, 'team notes and event details are in the menu');
+  await shot('menu');
+
+  await act('Notes').click();
+  await page.locator('.sheet textarea').first().waitFor();
+  ok(true, 'team notes open');
+  await page.keyboard.press('Escape');
+  if (await page.locator('.sheet').count()) await page.locator('.sheet button[aria-label="Close"], .sheet .x').first().click();
+
+  // Play, running forward into bunkers, changes nothing on the event's field.
+  await bubble('Play');
+  await page.waitForSelector('.view3d.playing');
+  await page.waitForTimeout(1200);
+  await page.keyboard.down('w');
+  await page.waitForTimeout(4000);
+  await page.keyboard.up('w');
+  await shot('play');
+  await bubble('Walk');
+  await page.waitForSelector('.view3d:not(.playing)');
+  await page.waitForTimeout(900);
+  const after = await layout();
+  ok(JSON.stringify(after) === JSON.stringify(before), 'Play leaves the event’s field exactly as it was');
+
+  // Build asks first; "no" stays where you were, "yes" opens Build, and leaving Build locks it again.
+  await bubble('Build');
+  await question.waitFor();
+  await shot('locked');
+  await page.locator('.sheet .btn', { hasText: 'Cancel' }).click();
+  ok(!(await page.locator('.fc-bunkers').count()), 'saying no stays out of Build');
+  await bubble('Build');
+  await page.locator('.btn', { hasText: 'Unlock to fix' }).click();
+  await page.waitForSelector('.fc-bunkers');
+  await page.waitForTimeout(500);
+  await menu();
+  await page.locator('.fm-fold', { hasText: 'Field settings' }).click();
+  ok(!(await page.locator('.fm-remove').count()), 'Unlock to fix opens Build, with no Delete for an event’s field');
+  await shot('build');
+  await page.locator('.dm-bubble', { hasText: 'Plan' }).click();
+  await page.waitForTimeout(1200);
+  await bubble('Build');
+  await question.waitFor();
+  ok(true, 'leaving Build locks it again');
+  await page.locator('.sheet .btn', { hasText: 'Cancel' }).click();
+  ok(JSON.stringify((await layout()).bunkers) === JSON.stringify(before.bunkers), 'and no bunker moved');
+
+  // The shelf leads with it, with the same ⋯ as any field, less what belongs to its event.
+  await menu();
+  await page.locator('.fm-link', { hasText: 'Switch' }).click();
+  await page.locator('.btn', { hasText: 'All fields' }).click();
+  await page.waitForSelector('.fh-hero');
+  await shot('shelf');
+  await page.click('.fh-hero-dots');
+  const more = await page.locator('.menu-list .btn').allInnerTexts();
+  ok(more.length === 3 && more.some((t) => t.includes('Try on a copy')) && !more.some((t) => /Delete|Rename|Move/.test(t)), 'its ⋯: ' + more.join(', '));
+  await ctx.close();
+}
+
+await Promise.all([run('iPhone 15'), run('iPad Pro 11 landscape')]);
+await browser.close();
+server.close();
+console.log(failures ? `${failures} FAILED` : 'All good');
+process.exit(failures ? 1 : 0);
