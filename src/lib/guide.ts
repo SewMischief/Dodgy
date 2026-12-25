@@ -159,7 +159,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: '.arc-version', name: 'Version', text: 'Which Dodgy this device runs. Update now appears when a new one is waiting.' },
       { find: '.arc-moves', name: 'Undo a data move', text: 'Takes a big data move back out, or lets it run again. Each kept a safety copy.' },
       { find: '.pf-themes', name: 'Theme', text: 'Changes the colors and scenery. Your layouts and stats stay the same.' },
-      { find: '.pf-play', name: '3D and Play', text: 'Your height, bunker shadows, and the minimap.' },
+      { find: '.pf-play', name: '3D', text: 'Your height, bunker shadows, the minimap, and the click when a turn lands on 45°.' },
     ],
   },
   archive: {

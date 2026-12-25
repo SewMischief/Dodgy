@@ -26,6 +26,7 @@ test('Save everything for offline asks for deck files that exist', () => {
 test('Dodgy stores Play, team pictures, and the voice listener with the app', () => {
   const cfg = readFileSync(new URL('../../vite.config.ts', import.meta.url), 'utf8');
   const dodgy = cfg.slice(cfg.indexOf('const dodgy = '));
-  assert.match(dodgy, /globPatterns: \[[^\]]*'teams\/\*\.webp', 'play\/player\.glb'\]/);
-  assert.doesNotMatch(dodgy.match(/globIgnores: \[[^\]]*\]/)![0], /physics|avatar|opponents|voiceWorker/);
+  assert.match(dodgy, /globPatterns: \[[^\]]*'teams\/\*\.webp'\]/);
+  assert.match(dodgy, /globPatterns: \['\*\*\/\*\.\{js,css,html,/);
+  assert.doesNotMatch(dodgy.match(/globIgnores: \[[^\]]*\]/)![0], /game|play|voiceWorker/);
 });

@@ -200,3 +200,33 @@ body.few :is(#bL, #bD, #hud #vb), body.few:not(.peeks) #bP { display: none; }
 /* The smallest iPhones: nothing touches */
 @media (orientation: portrait) and (max-width: 360px) { .btns { --u: .9px; } #score { left: calc(50% + 14px); } #score span { padding: 4px 8px; } #sc { min-width: 56px; } }
 @media (orientation: landscape) and (max-width: 700px) { #vb { width: 50px; } body:not(.few) #bR { left: 120px; } #mini { width: 84px; height: 105px; } }
+/* ---- breakout times: the field, and a list beside it that scrolls at the same height ---- */
+.bk { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 10px; }
+.bk canvas { width: 100%; aspect-ratio: 5 / 4; border-radius: 6px; }
+.bkl { height: 0; min-height: 100%; overflow-y: auto; touch-action: pan-y; }
+.bkl .prow { display: block; width: 100%; min-height: 44px; margin-bottom: 4px; }
+.bkl .prow span { display: block; }
+.bkl .prow[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--accent); }
+@media (max-height: 460px) and (orientation: landscape) { .bk { grid-template-columns: 220px minmax(0, 1fr); } #card .two > * { margin-top: 6px; } #card .go { margin-top: 6px; } }
+/* ---- game stats: who and which point, then the picture with its numbered list ---- */
+.gsc { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.gsc .step button { width: 40px; font-size: 24px; font-weight: 800; line-height: 1; }
+.gsc .step { gap: 3px; }
+.gsc .step span { font-size: 13px; }
+.gsc .seg { grid-column: 1 / -1; }
+.gsl { margin: 0; padding: 0; list-style: none; font-size: 13.5px; }
+.gsl li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 0 6px; padding: 6px; border-radius: 4px; }
+.gsl li:nth-child(odd) { background: var(--panel-2); }
+.gsl i { grid-row: span 2; font-style: normal; font-weight: 800; text-align: center; }
+.gsl b { font-weight: 600; }
+.gsl li > :only-child { grid-column: 1 / -1; }
+.gsl span { color: var(--muted); font-size: 13px; }
+#card .gsd { margin: 8px 2px 0; }
+.gsv .prow { display: block; width: 100%; margin-bottom: 4px; }
+.gsv .prow span { display: block; }
+.gs1 .prow { flex: 1; }
+.gs1 .prow span { white-space: nowrap; }
+#card .gs1 .plain { flex: 0 0 84px; margin: 0; }
+#card .gs1 .plain:disabled { opacity: .5; }
+@media (max-height: 460px) and (orientation: landscape) { .gsc { grid-template-columns: 1fr 1fr 1.3fr; } .gsc .seg { grid-column: auto; } }
+@media (orientation: portrait), (min-height: 461px) { .gsb { grid-template-columns: 1fr; } .gsl { height: 150px; min-height: 0; } }

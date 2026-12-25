@@ -85,12 +85,12 @@ const startOpen = () => typeof document === 'undefined' || !document.documentEle
 
 /**
  * The walk options live in a floating card (Goldy's pick "B", Dec 11): drag it by its title anywhere,
- * – folds it into an "Options" chip whose dots show which layers are on. 2D, 3D, and Play each keep their own spot.
+ * – folds it into an "Options" chip whose dots show which layers are on. 2D and 3D each keep their own spot.
  */
-export default function WalkColumn({ sections, className, where }: { sections: WalkSection[]; className?: string; where: '2d' | '3d' | 'play' }) {
-  // On Fields the one field menu holds these (Goldy's pick Menu-D); Play keeps its own small card.
-  const inMenu = useFieldMenuSections('walk-' + where, where === 'play' ? [] : sections);
-  if (inMenu && where !== 'play') return null;
+export default function WalkColumn({ sections, className, where }: { sections: WalkSection[]; className?: string; where: '2d' | '3d' }) {
+  // On Fields the one field menu holds these (Goldy's pick Menu-D).
+  const inMenu = useFieldMenuSections('walk-' + where, sections);
+  if (inMenu) return null;
   const showing = (sections.find((s) => s.title === SHOW_LAYERS)?.items ?? []).filter((i) => i.on);
   const chip = (
     <>
@@ -110,7 +110,7 @@ export default function WalkColumn({ sections, className, where }: { sections: W
       id={'walk-' + where + (where === '2d' ? '-v2' : '')}
       title="Options"
       chip={chip}
-      start={{ open: where === '3d' && startOpen(), fx: where === 'play' ? 1 : 0, fy: 0 }}
+      start={{ open: where === '3d' && startOpen(), fx: 0, fy: 0 }}
       zoneClass={where === '2d' ? 'z-field' : 'z-3d'}
     >
       <WalkSections sections={sections} className={className} />

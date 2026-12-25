@@ -17,11 +17,10 @@ test('Field Day ships the 2026 NXL field pictures, and keeps every one offline',
 });
 
 // Goldy (Dec 22): Field Day has Play. Since Dec 24 its files are in the offline copy, as in Dodgy; they load only when Play opens.
-test('Field Day ships Play’s model, and stores every Play file for offline', () => {
-  assert.match(cfg, /const FIELD_FILES = \[[^\]]*'play\/player\.glb'/);
+test('Field Day stores every Play file for offline', () => {
   const field = cfg.slice(cfg.indexOf('const field = '), cfg.indexOf('const dodgy = '));
   assert.match(field, /globIgnores: \['\*\*\/firebase-\*\.js'\]/);
-  assert.match(field, /globPatterns: \[[^\]]*'play\/player\.glb'/);
+  assert.match(field, /globPatterns: \['\*\*\/\*\.\{js,css,html,/);
 });
 
 test('Field Day menu has a Home bubble that goes to the fields shelf', () => {

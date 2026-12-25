@@ -9,6 +9,7 @@ import { bunkerGeometry } from '../lib/scene3d';
 import { worldCupLayout } from '../lib/seed';
 import { exampleLayouts } from '../field/examples';
 import { FIELD_LENGTH, type BunkerType, type Orientation, type PlacedBunker } from '../lib/types';
+import { bunkerLabel } from './drill';
 import type { PlayField, PlaySetup } from './setup';
 
 /** One kind of bunker in one pose, worked out the first time a field uses it. */
@@ -26,7 +27,7 @@ export interface Kind {
   k?: [number, number];
   geometry: () => THREE.BufferGeometry;
 }
-interface GameBunker { type: string; x: number; y: number; rot: number; flip: boolean; col: [string, string] }
+interface GameBunker { type: string; label: string; x: number; y: number; rot: number; flip: boolean; col: [string, string] }
 interface GameField { key: string; name: string; bunkers: GameBunker[] }
 
 export let LOOK: Look;
@@ -37,6 +38,8 @@ export let LAYOUTS: GameField[] = [];
 export let PHONE = false;
 /** Close was tapped. */
 export let onLeave: () => void = () => {};
+/** The game is up: true, or it can't draw here: false. */
+export let onOpen: (up: boolean) => void = () => {};
 
 let library: BunkerType[] = [];
 const poses = new Map<string, { t: BunkerType; o: Orientation; over: boolean }>();
@@ -143,7 +146,7 @@ function toGame(f: PlayField): GameField {
     poses.set(type, { t, o: b.orientation, over });
     if (onStart(kind(type), b)) continue;
     const c = colorsOf(b);
-    bunkers.push({ type, x: b.x, y: b.y, rot: b.rot || 0, flip: !!b.flip, col: [c.body, t.plain ? c.body : c.cap] });
+    bunkers.push({ type, label: bunkerLabel(b, t.name), x: b.x, y: b.y, rot: b.rot || 0, flip: !!b.flip, col: [c.body, t.plain ? c.body : c.cap] });
   }
   return { key: f.id, name: f.name, bunkers };
 }
@@ -158,7 +161,7 @@ export function builtIn(): PlayField[] {
   ];
 }
 
-export function setUp(s: PlaySetup, leave: () => void) {
+export function setUp(s: PlaySetup, leave: () => void, open: (up: boolean) => void) {
   library = s.library;
   LOOK = lookById(s.look);
   setPalette(s.body ?? LOOK.body, s.cap ?? LOOK.cap, s.mirror);
@@ -168,4 +171,5 @@ export function setUp(s: PlaySetup, leave: () => void) {
   LAYOUTS = [...s.fields, ...builtIn()].map(toGame);
   PHONE = s.phone;
   onLeave = leave;
+  onOpen = open;
 }

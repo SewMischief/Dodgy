@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react';
 
 /**
- * The smooth-style move stick: a nipplejs (MIT) joystick fixed in the middle of the usual stick ring.
+ * The 3D walk's move stick: a nipplejs (MIT) joystick fixed in the middle of the usual stick ring.
  * nipplejs loads on first show (about 6 KB zipped). x is right, y is up, both -1..1.
  */
-export default function NippleStick({ onStart, onMove, onEnd }: { onStart: () => void; onMove: (x: number, y: number) => void; onEnd: () => void }) {
+export default function NippleStick({ onMove, onEnd }: { onMove: (x: number, y: number) => void; onEnd: () => void }) {
   const zone = useRef<HTMLDivElement>(null);
-  const cb = useRef({ onStart, onMove, onEnd });
-  cb.current = { onStart, onMove, onEnd };
+  const cb = useRef({ onMove, onEnd });
+  cb.current = { onMove, onEnd };
   useEffect(() => {
     let gone = false;
     let destroy = () => {};
@@ -22,14 +22,13 @@ export default function NippleStick({ onStart, onMove, onEnd }: { onStart: () =>
         fadeTime: 0,
         color: { front: 'var(--knob, #fffc)', back: 'transparent' },
       });
-      m.on('start', () => cb.current.onStart());
       m.on('move', (e) => {
         const v = e.data.vector;
         const n = Math.hypot(v.x, v.y);
         cb.current.onMove(n > 1 ? v.x / n : v.x, n > 1 ? v.y / n : v.y);
       });
       m.on('end', () => cb.current.onEnd());
-      // The stick moves (Play spots, Arrange), and nipplejs only notices size changes: re-measure on each touch, before it reads it.
+      // The stick can move (turning the screen), and nipplejs only notices size changes: re-measure on each touch, before it reads it.
       const z = zone.current;
       const fresh = () => m.reposition();
       const evs = ['pointerdown', 'touchstart', 'mousedown'];

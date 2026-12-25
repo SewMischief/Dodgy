@@ -76,6 +76,7 @@ async function run(device) {
   const looks = await frame.evaluate(() => [getComputedStyle(document.getElementById('play')).backgroundColor, getComputedStyle(document.body).fontFamily]);
   const want = await page.evaluate(() => { const b = document.createElement('i'); b.style.background = 'var(--primary-bg)'; document.body.append(b); const c = getComputedStyle(b).backgroundColor; b.remove(); return c; });
   ok(looks[0] === want && /Lexend/.test(looks[1]), 'its Play button has the theme’s color, in Lexend');
+  ok(!(await page.locator('.play-close').count()), 'only the game’s own Close is there');
   await shot('menu');
 
   await frame.locator('#play').tap();
@@ -103,6 +104,35 @@ async function run(device) {
   await ctx.close();
 }
 
+/** The game's files can't load (no internet and nothing stored, or a bad moment): the app's own Close still gets you out. */
+async function stuck(device, files, what) {
+  const ctx = await browser.newContext({ ...devices[device], deviceScaleFactor: 1, serviceWorkers: 'block' });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(15000);
+  await page.goto(server.url);
+  if (!fieldDay) {
+    await page.waitForSelector('.app-shell');
+    await page.evaluate(() => {
+      localStorage.setItem('dodgy:place', JSON.stringify({ name: 'sandbox', open: 'shelf' }));
+      sessionStorage.setItem('dodgy:open', '1');
+    });
+    await page.reload();
+  }
+  await page.locator('.fh-hero').getByText('Walk', { exact: true }).click();
+  await page.click('.fm-dim');
+  await page.waitForSelector('.view3d canvas');
+  await page.route(files, (r) => r.abort());
+  await page.click('.sandbox .dm-btn:visible');
+  await page.locator('.dm-bubble', { hasText: 'Play' }).click();
+  await page.locator('.play-close').tap();
+  await page.waitForSelector('.play-game', { state: 'detached' });
+  await page.waitForSelector('.view3d canvas');
+  console.log(`PASS: ${device}: ${what}, and Close still goes back to the field`);
+  await ctx.close();
+}
+
+for (const [files, what] of [['**/assets/play-*.js', 'the game’s page can’t start'], ['**/assets/game-*.js', 'the game can’t load']])
+  await stuck(arg('device', 'iPhone 15'), files, what).catch((e) => { failures++; console.log(`FAIL: ${what}: ${e.message.split('\n')[0]}`); });
 for (const d of arg('device') ? [arg('device')] : ['iPhone 15', 'iPad Pro 11 landscape']) await run(d).catch((e) => { failures++; console.log(`FAIL: ${d}: ${e.message.split('\n').slice(0, 3).join(' ')}`); });
 await browser.close();
 server.close();
