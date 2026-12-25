@@ -34,6 +34,8 @@ export default function PlayPanel({
   onView,
   controls,
   onControls,
+  motion,
+  onMotion,
   lanes,
   onLanes,
   sound,
@@ -65,6 +67,9 @@ export default function PlayPanel({
   onView: (v: PlayView) => void;
   controls: ControlStyle;
   onControls: (c: ControlStyle) => void;
+  /** Moving the iPhone aims and leans. Undefined where there's no choice (iPad). */
+  motion?: boolean;
+  onMotion: (on: boolean) => void;
   lanes: boolean;
   onLanes: () => void;
   sound: boolean;
@@ -177,6 +182,12 @@ export default function PlayPanel({
       )}
       {opp.phase === 'off' && drill === 'off' && (
         <>
+          {motion !== undefined && (
+            <span className="pc-seg pc-wide motion-pick" title="Turn the phone to aim, and tip it to lean">
+              <button className={'pc-s' + (motion ? ' on' : '')} onClick={() => onMotion(true)}>Move phone</button>
+              <button className={'pc-s' + (motion ? '' : ' on')} onClick={() => onMotion(false)}>Thumb only</button>
+            </span>
+          )}
           <span className="pc-seg pc-wide controls-pick" title="Smooth: new stick and gliding camera. Classic: the old stick.">
             <button className={'pc-s' + (controls === 'smooth' ? ' on' : '')} onClick={() => onControls('smooth')}>Smooth</button>
             <button className={'pc-s' + (controls === 'classic' ? ' on' : '')} onClick={() => onControls('classic')}>Classic</button>

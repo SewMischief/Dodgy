@@ -40,5 +40,26 @@ export function savePlayView(v: PlayView) {
   }
 }
 
+/** An iPhone (index.html marks it): too small for Play's extra buttons, so you move the phone instead. iPads keep theirs. */
+export const isPhone = () => document.documentElement.classList.contains('phone') && !document.documentElement.classList.contains('tablet');
+
+/** Turning and tipping the iPhone to aim and lean (default), or only your thumb. Kept on this device. */
+const MOTION_KEY = 'dodgy.playMotion';
+
+export function loadMotion(): boolean {
+  try {
+    return localStorage.getItem(MOTION_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+export function saveMotion(on: boolean) {
+  try {
+    localStorage.setItem(MOTION_KEY, on ? 'on' : 'off');
+  } catch {
+    /* private mode: just this visit */
+  }
+}
+
 /** camera-controls smooth time (seconds): how long the follow camera takes to catch up. Shorter in Eyes, so aiming stays crisp. */
 export const CAM_SMOOTH = { behind: 0.1, eyes: 0.05 } as const;

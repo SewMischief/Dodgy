@@ -21,8 +21,35 @@ async function run(device) {
     await page.waitForTimeout(2000);
     if (shots) await page.screenshot({ path: `${shots}/${device.split(' ')[0]}-${n}.jpg`, type: 'jpeg', quality: 85 });
   };
-  const lean = (side) => page.getByRole('button', { name: `Lean ${side}` }).dispatchEvent('click');
+  // An iPhone has no lean buttons: tip it like a steering wheel. (Held sideways, screen toward you, leaning back a bit.)
+  const phone = device.startsWith('iPhone');
+  let tipped = 0;
+  const tip = async (to) => {
+    await page.evaluate(async ([from, to]) => {
+      for (let i = 0; i <= 12; i++) {
+        const roll = ((from + ((to - from) * i) / 12) * Math.PI) / 180;
+        const [cr, sr, cp, sp] = [Math.cos(roll), Math.sin(roll), Math.cos(0.44), Math.sin(0.44)];
+        // The world's up, as the phone feels it, turned into the angles Safari reports.
+        const [x, y, z] = [cr * cp, sr * cp, sp];
+        const beta = Math.atan2(y, Math.hypot(x, z));
+        const event = { alpha: 0, beta: (beta * 180) / Math.PI, gamma: (Math.atan2(-x, z) * 180) / Math.PI };
+        window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', event));
+        await new Promise((r) => setTimeout(r, 20));
+      }
+    }, [tipped, to]);
+    tipped = to;
+  };
+  const lean = (side) => (phone ? tip(tipped ? 0 : side === 'left' ? -20 : 20) : page.getByRole('button', { name: `Lean ${side}` }).dispatchEvent('click'));
   const fold = () => page.locator('.fc-zone.z-play').getByRole('button', { name: 'Fold into a chip' }).click();
+  // Like Safari, ask before giving motion, and only from a tap.
+  if (phone) await page.addInitScript(() => {
+    Object.defineProperty(ScreenOrientation.prototype, 'angle', { get: () => 90 });
+    DeviceOrientationEvent.requestPermission = async () => {
+      window.asked = (window.asked ?? 0) + 1;
+      if (!navigator.userActivation.isActive) throw new DOMException('Needs a tap', 'NotAllowedError');
+      return 'granted';
+    };
+  });
   await page.goto(server.url);
   await page.getByRole('button', { name: 'Walk', exact: true }).click();
   await page.waitForSelector('.dm-btn');
@@ -37,12 +64,18 @@ async function run(device) {
   await page.waitForTimeout(1500);
   await page.keyboard.up('w');
   await shot('straight');
-  // The Crouch button by Shoot ducks you, then says Stand and gets you back up.
-  const crouch = (name) => page.locator(`.crouch-arcs [aria-label="${name}"]`).locator('visible=true');
-  await crouch('Crouch').click();
-  check((await crouch('Stand').count()) === 1, `${device}: Crouch ducks, and offers Stand`);
-  await crouch('Stand').click();
-  check((await crouch('Crouch').count()) === 1, `${device}: Stand gets back up`);
+  if (phone) {
+    check((await page.evaluate(() => window.asked)) === 1, `${device}: asks for motion once`);
+    const extra = (await page.locator('.lean-arc, .fm-dim').locator('visible=true').count()) + (await page.locator('.fc-chip', { hasText: 'Options' }).count());
+    check(extra === 0, `${device}: only the stick, Shoot, Play, and the logo`);
+  } else {
+    // The Crouch button by Shoot ducks you, then says Stand and gets you back up.
+    const crouch = (name) => page.locator(`.shoot-ring [aria-label="${name}"]`).locator('visible=true');
+    await crouch('Crouch').click();
+    check((await crouch('Stand').count()) === 1, `${device}: Crouch ducks, and offers Stand`);
+    await crouch('Stand').click();
+    check((await crouch('Crouch').count()) === 1, `${device}: Stand gets back up`);
+  }
   for (const pose of ['stand', 'crouch', 'eyes']) {
     if (pose === 'crouch') await page.locator('.stick').click();
     if (pose === 'eyes') {
@@ -52,7 +85,7 @@ async function run(device) {
     }
     for (const side of ['left', 'right']) {
       await lean(side);
-      check((await page.locator('.lean-arc[aria-label^="Lean"].on').getAttribute('aria-label')) === `Lean ${side}`, `${device}: leans ${side}, ${pose}`);
+      if (!phone) check((await page.locator('.lean-arc[aria-label^="Lean"].on').getAttribute('aria-label')) === `Lean ${side}`, `${device}: leans ${side}, ${pose}`);
       await shot(`${pose}-${side}`);
       await lean(side);
     }

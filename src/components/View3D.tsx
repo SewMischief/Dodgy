@@ -50,14 +50,16 @@ import { dragTurn, magnetTurn, normDeg } from '../lib/turnHandle';
 import { DimButton, useFieldMenuSections } from '../sandbox/FieldMenu';
 import { saveFieldView, shrinkView } from '../sandbox/fieldView';
 import type { SandboxMode } from '../sandbox/store';
-import { click, primeSound, setSoundOn, soundOn, whizz } from '../sandbox/sound';
+import { click, pour, primeSound, setSoundOn, soundOn, whizz } from '../sandbox/sound';
 import { NEAR_MISS, arrowStrength, bearing, panOf } from '../sandbox/threat';
 import { disposePlayBody, makePlayBody, makeViewMarker, type PlayBody, type PlayPose } from '../sandbox/marker3d';
 import PlayPanel, { ShootButton, type Drill, type DrillKind, type OppRound } from '../sandbox/PlayPanel';
 import NippleStick from '../sandbox/NippleStick';
-import { CAM_SMOOTH, loadControlStyle, loadPlayView, saveControlStyle, savePlayView, type ControlStyle, type PlayView } from '../sandbox/controls';
+import { CAM_SMOOTH, isPhone, loadControlStyle, loadMotion, loadPlayView, saveControlStyle, saveMotion, savePlayView, type ControlStyle, type PlayView } from '../sandbox/controls';
 import { BALL_SPEED, BODY_R, DRAG, GRAVITY, SPREAD, aimElevation, bodyTop, bodyUnderAim, gauss, hitBody, leadUnderAim, type Capsule } from '../sandbox/shot';
 import { SNAP_HOLD, SNAP_SPEED, findSnap, type Snap } from '../sandbox/snap';
+import { startTilt } from '../sandbox/tilt';
+import { LOAD_SECS, canLoad, canShoot, fullPaint, loadTilt, loadsItself, startLoad, stepLoad, type Paint } from '../sandbox/paint';
 import { eyeBob, fadeKick, holdAt } from '../sandbox/viewHold';
 import { landing, type Vec } from '../sandbox/landing';
 import { aimTurn, diveLift, newMove, speedOf, startDive, startSlide, stepMove } from '../sandbox/move';
@@ -502,6 +504,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     pose: 'stand' as PlayPose,
     /** Lean: -1 left, 0 none, 1 right; leanNow eases toward it. */
     lean: 0,
+    /** Which way the iPhone is tipped (sandbox/tilt.ts), or 0. */
+    tipped: 0,
     leanNow: 0,
     sprintShown: false,
     speedNow: 0,
@@ -517,6 +521,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     camZ: 0,
     camSnap: true,
     firing: false,
+    /** What you carry in a round against opponents. Null (any other time) never runs out. */
+    paint: null as Paint | null,
     lastShot: 0,
     view: playView,
     lanes: true,
@@ -555,6 +561,9 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     setTargets: (_t: Target[]) => {},
     refresh: () => {},
   });
+  /** The paint readout on Shoot's ring. It redraws by itself, so a shot never redraws the whole 3D screen. */
+  const showPaint = useRef<(p: Paint | null) => void>(() => {});
+  const loadPod = useRef(() => {});
   const setTargetsLive = useRef<(t: Target[]) => void>(() => {});
   setTargetsLive.current = (t) => {
     setTargets(t);
@@ -582,7 +591,54 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     setDrill('done');
     setTimeout(() => setBusy(''), 2600);
   };
+  // Moving the iPhone aims and leans (sandbox/tilt.ts), so Play there needs only the stick and Shoot.
+  const phone = isPhone();
+  const [motion, setMotion] = useState(loadMotion);
+  const tilting = useRef({ want: false, stop: null as (() => void) | null, ask: false });
+  /** iPhone asks to allow motion, and only from a tap. Without one, the next tap in Play asks. */
+  const startMotion = async (): Promise<boolean> => {
+    const t = tilting.current;
+    if (!phone || t.stop) return true;
+    t.want = true;
+    t.ask = false;
+    const got = await startTilt((turn) => {
+      const P = play.current;
+      const s = state.current;
+      if (!P.on) return;
+      if (turn.yaw || turn.pitch) {
+        s.yaw += turn.yaw / s.zoom;
+        s.pitch = Math.max(-1.45, Math.min(1.45, s.pitch + turn.pitch / s.zoom));
+        dirtyRef.current = true;
+      }
+      P.tipped = turn.lean;
+    });
+    if (typeof got !== 'function') {
+      t.ask = got === 'tap' && t.want;
+      return got === 'tap';
+    }
+    // Stopped, or started twice, while the question was up.
+    if (!t.want || t.stop) got();
+    else t.stop = got;
+    return true;
+  };
+  const stopMotion = () => {
+    const t = tilting.current;
+    t.stop?.();
+    tilting.current = { want: false, stop: null, ask: false };
+    play.current.tipped = 0;
+  };
+  useEffect(() => stopMotion, []);
+  const chooseMotion = async (on: boolean) => {
+    setMotion(on);
+    saveMotion(on);
+    if (!on) return stopMotion();
+    if (await startMotion()) return;
+    setMotion(false);
+    setBusy('Motion isn’t allowed, so your thumb aims');
+    setTimeout(() => setBusy(''), 2600);
+  };
   const startPlay = async () => {
+    if (motion) void startMotion();
     if (person.shown) toggleFigure();
     if (birdsEye) toggleBirdsEye();
     // The physics engine (Rapier) and the animated player load only now, the first time you play, side by side.
@@ -642,6 +698,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantPlay, canPlay]);
   const stopPlay = () => {
+    stopMotion();
     stopOpponents();
     playApi.current.exit();
     setPlaying(false);
@@ -1343,10 +1400,26 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       // Spread: no two balls leave quite the same way.
       launch(gun, muzzleVelocity(elev + gauss() * SPREAD, az + gauss() * SPREAD), true);
     };
+    const setPaint = (p: Paint | null) => {
+      P.paint = p;
+      showPaint.current(p);
+    };
+    loadPod.current = () => {
+      if (!P.paint || !startLoad(P.paint)) return;
+      pour(LOAD_SECS);
+      showPaint.current(P.paint);
+      dirtyRef.current = true;
+    };
     /** How far you can lean to one side (1 is right) before bumping into something, feet. */
     const leanRoom = (side: number) => {
       const yaw = state.current.yaw;
       return rayDist(P.x, P.y, Math.cos(yaw) * side, -Math.sin(yaw) * side, 0, playShapes, false) - 0.5;
+    };
+    /** A bunker is right in front of you. */
+    const tucked = () => {
+      const { yaw } = state.current;
+      const at = new THREE.Vector3(P.x - FIELD_LENGTH / 2, P.pose === 'prone' ? 0.8 : 2, P.y - FIELD_WIDTH / 2);
+      return !!phys?.cast(at, new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)), SNAP_REACH);
     };
     /** The lean, or stand-up, that gets your marker and eyes past the bunker you're behind. */
     const seekSnap = (): Snap | null => {
@@ -1612,6 +1685,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           player: () => ({ x: peek.x, y: peek.y, chest: P.pose === 'prone' ? 0.6 : P.pose === 'crouch' ? 3 : h * 0.72, speed: speedOf(P.mv) }),
         });
         const n = opps.start(count, P.x);
+        setPaint(fullPaint());
         lastShots.length = 0;
         round.on = true;
         round.over = false;
@@ -1625,6 +1699,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         opps?.clear();
         round.on = false;
         round.over = false;
+        setPaint(null);
         dirtyRef.current = true;
       },
       attachAvatar: (kit) => {
@@ -1659,6 +1734,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         P.drill = null;
         opps?.clear();
         round.on = false;
+        setPaint(null);
         P.pose = 'stand';
         P.lean = 0;
         P.leanNow = 0;
@@ -2359,9 +2435,19 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           // Tucked in: crouched at a bunker, away from the start box. That stops the clock.
           if (d.kind === 'breakout' && P.pose !== 'stand' && Math.hypot(P.x - d.sx, P.y - d.sy) > 10 && bunkerAt(P.x, P.y, shapes) >= 0) finishTick.current();
         }
+        // Out of paint in the hopper, Shoot pours in the next pod. Loading, you're tucked in and can't shoot.
+        if (P.paint) {
+          if ((P.firing && P.paint.hopper === 0) || (phone && !P.firing && !snap && now - P.lastShot > 600 && loadsItself(P.paint, tucked()))) loadPod.current();
+          if (P.paint.loading) {
+            stepLoad(P.paint, dt);
+            if (!P.paint.loading) showPaint.current(P.paint);
+            dirtyRef.current = true;
+          }
+        }
+        const loaded = !P.paint || canShoot(P.paint);
         // Shoot: one ball per tap, FIRE_RATE a second while held. Balls draw only while they fly.
         // Behind a bunker, holding Shoot leans you out first, and letting go tucks you back in (sandbox/snap.ts).
-        if (P.firing && !pressed && !snap && !P.lean && P.pose !== 'prone' && P.mv.act === 'move' && speedOf(P.mv) < SNAP_SPEED) {
+        if (P.firing && loaded && !pressed && !snap && !P.lean && P.pose !== 'prone' && P.mv.act === 'move' && speedOf(P.mv) < SNAP_SPEED) {
           const found = seekSnap();
           if (found) {
             snap = { ...found, at: now, until: now + 1000, owed: true };
@@ -2369,16 +2455,20 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
             if (found.stand) poseFromMove.current('stand');
           }
         }
-        pressed = P.firing;
+        pressed = P.firing && loaded;
         // Out far enough? Not on the frame it starts, since the eyes only learn where they're headed at the end of it.
         const out = !snap || (now > snap.at && Math.abs(P.leanNow * LEAN_FT - snap.lean) < 0.25 && Math.abs(s.eye - s.eyeTarget) < 0.3);
-        if ((P.firing || snap?.owed) && out && now - P.lastShot > 1000 / FIRE_RATE) {
+        if ((P.firing || snap?.owed) && loaded && out && now - P.lastShot > 1000 / FIRE_RATE) {
           P.lastShot = now;
           fireRef.current();
+          if (P.paint) {
+            P.paint.hopper--;
+            showPaint.current(P.paint);
+          }
           if (snap) snap = { ...snap, owed: false, until: now + SNAP_HOLD * 1000 };
         }
-        // Back in once you're done, or as soon as you lean, crouch, or run yourself.
-        if (snap && ((now > snap.until && (snap.owed || !P.firing)) || P.lean || (snap.stand && P.pose !== 'stand') || P.mv.act !== 'move' || speedOf(P.mv) > SNAP_SPEED)) {
+        // Back in once you're done or out of paint, or as soon as you lean, crouch, or run yourself.
+        if (snap && ((now > snap.until && (snap.owed || !P.firing)) || !loaded || P.lean || (snap.stand && P.pose !== 'stand') || P.mv.act !== 'move' || speedOf(P.mv) > SNAP_SPEED)) {
           if (snap.stand && P.pose === 'stand') poseFromMove.current('crouch');
           snap = null;
         }
@@ -2424,6 +2514,14 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         }
         const eyeH = eyeFor(settings.personHeight, P.pose === 'stand' ? 'standing' : P.pose);
         // Lean: ease toward the side, stopping short of a bunker. About 1.5 ft out at the eyes.
+        // Tipping the iPhone leans you, unless you're running or lying down.
+        if (phone) {
+          const tip = P.pose === 'prone' || speedOf(P.mv) > SNAP_SPEED ? 0 : P.tipped;
+          if (tip !== P.lean) {
+            P.lean = tip;
+            P.lanesDirty = true;
+          }
+        }
         const leanTo = snap ? snap.lean / LEAN_FT : P.lean;
         if (Math.abs(leanTo - P.leanNow) > 0.002) {
           P.leanNow += (leanTo - P.leanNow) * Math.min(1, dt * 12);
@@ -2479,7 +2577,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           kick = fadeKick(kick, dt);
           ran += P.speedNow * dt;
           if (was || effort) dirtyRef.current = true;
-          viewMarker?.hold(holdAt(camera.aspect, ran, effort, kick));
+          viewMarker?.hold(holdAt(camera.aspect, ran, effort, kick, loadTilt(P.paint)));
           s.roll = -leanFt * 0.1;
         } else {
           // Behind and above the player (over the leaning shoulder); pulled in when a bunker is in the way.
@@ -3205,7 +3303,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   const inMenu = useFieldMenuSections('make-3d', edit ? [{ title: OPTIONS, items: [birdItem, ...viewItems], extra: viewExtra, extraName: viewExtraName }] : []);
 
   return (
-    <div className={'view3d' + (playing ? ' playing' : '') + (top !== undefined ? ' under-top' : '')} style={top !== undefined ? { top } : undefined}>
+    <div className={'view3d' + (playing ? ' playing' : '') + (top !== undefined ? ' under-top' : '')} style={top !== undefined ? { top } : undefined} onClickCapture={() => { if (tilting.current.ask) void startMotion(); }}>
       <div ref={hostRef} className="view3d-canvas" />
       {error && <div className="overlay-loading">{error}</div>}
 
@@ -3289,7 +3387,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       </div>
 
       {playing ? (
-        <LeanArcs lean={lean} disabled={pose === 'prone'} onLean={toggleLean} style={at(spots.stick, 40)} />
+        !phone && <LeanArcs lean={lean} disabled={pose === 'prone'} onLean={toggleLean} style={at(spots.stick, 40)} />
       ) : (
         <HeightStick value={edit && birdsEye ? MAX_EYE : eye} height={person.height} onChange={changeEye} birds={edit ? { on: birdsEye, toggle: toggleBirdsEye } : undefined} />
       )}
@@ -3340,7 +3438,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           }}
         />
       )}
-      {playing && <CrouchArc on={pose === 'crouch'} onClick={() => setPlayCrouch(pose !== 'crouch')} style={at(spots.shoot, 40)} />}
+      {playing && <ShootRing bare={phone} down={pose === 'crouch'} onCrouch={() => setPlayCrouch(pose !== 'crouch')} live={showPaint} onLoad={() => loadPod.current()} style={at(spots.shoot, 40)} />}
       {playing && drill !== 'placing' && (
         <div className="crosshair">
           <i ref={dotRef} />
@@ -3352,6 +3450,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           onView={choosePlayView}
           controls={controlStyle}
           onControls={chooseControls}
+          motion={phone ? motion : undefined}
+          onMotion={(on) => void chooseMotion(on)}
           lanes={lanesOn}
           onLanes={toggleLanes}
           drill={drill}
@@ -3404,7 +3504,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         <canvas ref={miniRef} />
       </MiniFrame>
       {!playing && <SlideTray zoneClass="z-3d" />}
-      {!edit && <WalkColumn
+      {!edit && !(phone && playing) && <WalkColumn
         sections={[
           {
             title: SHOW_LAYERS,
@@ -3654,16 +3754,40 @@ function LeanArcs({ lean, disabled, onLean, style }: { lean: -1 | 0 | 1; disable
   );
 }
 
-/** Crouch, on Shoot's ring: beside it on a sideways screen, and on top on an upright one, clear of the lean buttons. */
-function CrouchArc({ on, onClick, style }: { on: boolean; onClick: () => void; style?: React.CSSProperties }) {
-  const label = on ? 'Stand' : 'Crouch';
+/**
+ * On Shoot's ring: Crouch, and your pods in a round against opponents (tap to pour one in), with the hopper's count inside.
+ * Beside Shoot on a sideways screen, and on top on an upright one, clear of the lean buttons.
+ * `bare` (iPhone) is only the counts: tap the stick to crouch, and pods load by themselves.
+ */
+function ShootRing({ bare, down, onCrouch, live, onLoad, style }: { bare: boolean; down: boolean; onCrouch: () => void; live: React.MutableRefObject<(p: Paint | null) => void>; onLoad: () => void; style?: React.CSSProperties }) {
+  const [paint, setPaint] = useState<Paint | null>(null);
+  live.current = (p) => setPaint(p && { ...p });
+  const crouch = down ? 'Stand' : 'Crouch';
+  const pods = !paint ? '' : paint.loading ? 'Filling' : `${paint.pods} ${paint.pods === 1 ? 'pod' : 'pods'}`;
+  const podLook = (paint?.loading ? ' on' : '') + (paint && !paint.loading && !canLoad(paint) ? ' dim' : '');
   return (
-    <svg className="lean-arcs crouch-arcs" style={style} width={ARC_C * 2} height={ARC_C * 2} viewBox={`0 0 ${ARC_C * 2} ${ARC_C * 2}`}>
-      <ArcButton id="crouch-side" className="side" from={166} to={128} on={on} name={label} label={label} onClick={onClick} />
-      <ArcButton id="crouch-top" className="top" from={108} to={70} on={on} name={label} label={label} onClick={onClick} />
+    <svg className="lean-arcs shoot-ring" style={style} width={ARC_C * 2} height={ARC_C * 2} viewBox={`0 0 ${ARC_C * 2} ${ARC_C * 2}`}>
+      {!bare && <>
+      <ArcButton id="crouch-side" className="side" from={153} to={118} on={down} name={crouch} label={crouch} onClick={onCrouch} />
+      <ArcButton id="crouch-top" className="top" from={130} to={104} on={down} name={crouch} label={crouch} onClick={onCrouch} />
+      </>}
+      {paint && (
+        <>
+          {!bare && <>
+          <ArcButton id="pods-side" className={'side' + podLook} from={215} to={180} on={false} name="Load a pod" label={pods} onClick={onLoad} />
+          <ArcButton id="pods-top" className={'top' + podLook} from={75} to={47} on={false} name="Load a pod" label={pods} onClick={onLoad} />
+          </>}
+          {bare && <text className="hopper-pods" x={ARC_C} y={ARC_C + 74} textAnchor="middle">{pods}</text>}
+          <text className={'hopper' + (paint.hopper <= LOW_PAINT ? ' low' : '')} x={ARC_C} y={ARC_C + (bare ? 59 : 66)} textAnchor="middle">
+            {paint.hopper}
+          </text>
+        </>
+      )}
     </svg>
   );
 }
+/** The hopper's count turns yellow with this much left. */
+const LOW_PAINT = 40;
 
 /** The curved buttons ride a ring around the stick or Shoot: its middle in the drawing, and its radius. */
 const ARC_C = 125;

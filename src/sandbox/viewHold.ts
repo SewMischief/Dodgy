@@ -7,6 +7,8 @@ export interface Hold {
   z: number;
   /** Tip up, radians. */
   tip: number;
+  /** Your left hand is up pouring a pod, 0 to 1. */
+  load: number;
 }
 
 /** Feet per step at a run. */
@@ -22,14 +24,16 @@ export const fadeKick = (kick: number, dt: number) => Math.max(0, kick - dt * KI
 /**
  * Where the marker goes. `aspect` is the screen's width over its height: on an upright phone it comes in toward the
  * middle, so it isn't cut off or under Shoot. `ran` is feet run so far, and `effort` 0 (still) to 1 (sprinting).
+ * `load` is how far it's tipped to pour in a pod, 0 to 1.
  */
-export function holdAt(aspect: number, ran: number, effort: number, kick: number): Hold {
+export function holdAt(aspect: number, ran: number, effort: number, kick: number, load = 0): Hold {
   const step = (ran / STRIDE) * Math.PI;
   return {
     x: Math.min(0.5, HALF * OUT * aspect * 0.5) + Math.sin(step) * 0.05 * effort,
-    y: (aspect < 1 ? -0.38 : -0.46) - Math.abs(Math.cos(step)) * 0.04 * effort,
+    y: (aspect < 1 ? -0.38 : -0.46) - Math.abs(Math.cos(step)) * 0.04 * effort - load * 0.1,
     z: OUT - kick * 0.09,
-    tip: kick * 0.03,
+    tip: kick * 0.03 + load * 0.2,
+    load,
   };
 }
 

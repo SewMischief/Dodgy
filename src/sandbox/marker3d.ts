@@ -1,6 +1,6 @@
 // The Play player before the animated one loads: the still figure, split so the marker aims and the waist leans.
 import * as THREE from 'three';
-import { MUZZLE, STANCE, SUIT, TEAM_BLUE, makeFigure, markerGeometry, viewArmsGeometry } from '../lib/figure3d.ts';
+import { HOLD, MUZZLE, STANCE, SUIT, TEAM_BLUE, VIEW_ELBOWS, makeFigure, markerGeometry, podGeometry, viewArmsGeometry } from '../lib/figure3d.ts';
 
 import type { Hold } from './viewHold.ts';
 
@@ -73,11 +73,24 @@ export function disposePlayBody(b: PlayBody) {
 /** How big the marker is drawn in your own hands, so it doesn't fill the screen. */
 const VIEW_SCALE = 0.42;
 
+/** Your left hand's trip up to the pod: it swings at the elbow, and the arm reaches out longer. */
+const [ELBOW] = VIEW_ELBOWS;
+const POD_GRIP = new THREE.Vector3(0.04, 1.05, 0);
+/** The pod's lid from the middle of that hand, so it ends up on the loader. */
+const IN_HAND = new THREE.Vector3(0.06, -0.27, 0);
+const ARM = HOLD[0].clone().sub(ELBOW);
+const REACH = POD_GRIP.clone().sub(ELBOW);
+const SWING = new THREE.Quaternion().setFromUnitVectors(ARM.clone().normalize(), REACH.clone().normalize());
+
 /** The marker and arms you see in the lower right when looking through the player's eyes. Add it to the camera. */
 export function makeViewMarker(): { group: THREE.Group; muzzle: THREE.Object3D; hold: (h: Hold) => void } {
   const group = new THREE.Group();
   const m = makeMarker();
-  m.add(new THREE.Mesh(viewArmsGeometry(new THREE.Color(TEAM_BLUE)), SUIT));
+  const team = new THREE.Color(TEAM_BLUE);
+  const [left, right] = viewArmsGeometry(team).map((g) => new THREE.Mesh(g, SUIT));
+  // The pod you pour in, over the loader, with your left hand around it.
+  const pod = new THREE.Mesh(podGeometry(team), SUIT);
+  m.add(left, right, pod);
   // Pointing straight ahead (-z for a camera).
   m.rotation.order = 'YXZ';
   m.rotation.y = Math.PI / 2;
@@ -92,6 +105,11 @@ export function makeViewMarker(): { group: THREE.Group; muzzle: THREE.Object3D; 
   const hold = (h: Hold) => {
     m.position.set(h.x, h.y, -h.z);
     m.rotation.z = h.tip;
+    pod.visible = h.load > 0.15;
+    left.quaternion.identity().slerp(SWING, h.load);
+    left.scale.setScalar(1 + (REACH.length() / ARM.length() - 1) * h.load);
+    left.position.copy(ELBOW).multiplyScalar(-left.scale.x).applyQuaternion(left.quaternion).add(ELBOW);
+    pod.position.copy(HOLD[0]).multiplyScalar(left.scale.x).applyQuaternion(left.quaternion).add(left.position).add(IN_HAND);
     real.position.copy(muzzle.position).multiplyScalar(VIEW_SCALE).applyEuler(m.rotation).add(m.position);
   };
   m.scale.setScalar(VIEW_SCALE);
