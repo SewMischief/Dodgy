@@ -25,8 +25,9 @@ export function plainShow(s: Settings): Settings {
   return { ...s, show };
 }
 
-/** Shown unless turned off: zones and bunker names in the field walks. */
-export const shows = (s: Settings, what: 'zones' | 'names') => s.show?.[what] !== false;
+/** What the field walks show until someone flips the switch: names yes, zones no (Goldy, Dec 25). */
+export const SHOW_DEFAULTS = { zones: false, names: true };
+export const shows = (s: Settings, what: 'zones' | 'names') => s.show?.[what] ?? SHOW_DEFAULTS[what];
 
 export const GUN_HEIGHT = 4;
 

@@ -9,7 +9,7 @@ import { SOLO } from '../lib/solo';
 import { SIZES, loadSize, miniOn, saveMiniSize, setMiniOn } from './MiniFrame';
 import { setSoundOn, soundOn } from '../sandbox/sound';
 import { DEFAULT_SETTINGS as D } from '../lib/types';
-import { LAYERS, layerShown, shows } from '../lib/marks';
+import { LAYERS, SHOW_DEFAULTS, layerShown, shows } from '../lib/marks';
 
 /** Imports, voice clips, the physics deck, and data moves: Dodgy's own, so Field Day never ships them. */
 const DevicePanels = import.meta.env.MODE === 'field' ? null : lazy(() => import('./DevicePanels'));
@@ -158,7 +158,7 @@ export default function ProfileScreen({ settings, onSettings }: { settings: Sett
             <Check key={l.id} label={'Show ' + l.name.toLowerCase()} on={layerShown(settings, l.id)} def={false} set={(on) => onSettings({ layers: { ...settings.layers, [l.id]: on } })} />
           ))}
           {SHOWS.map(([k, label]) => (
-            <Check key={k} label={label} on={shows(settings, k)} def={true} set={(on) => onSettings({ show: { ...settings.show, [k]: on } })} />
+            <Check key={k} label={label} on={shows(settings, k)} def={SHOW_DEFAULTS[k]} set={(on) => onSettings({ show: { ...settings.show, [k]: on } })} />
           ))}
           <Check label="Sun shadows on the 2D field" on={!!settings.sunShadows2d} def={false} set={(sunShadows2d) => onSettings({ sunShadows2d })} />
           <Row label="Sun" def={!settings.sun}>
