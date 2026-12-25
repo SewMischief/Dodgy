@@ -15,7 +15,7 @@ const EXTRA = 0.15;
 /** How long you stay out after the last shot, seconds. */
 export const SNAP_HOLD = 0.3;
 /** Faster than this and you're running, not snap shooting (feet a second). */
-export const SNAP_SPEED = 8;
+export const SNAP_SPEED = 10;
 
 /**
  * The smallest move that gives a clear shot, or null when the shot is clear already or nothing works.

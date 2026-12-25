@@ -52,8 +52,8 @@ async function run(device) {
   });
   await page.goto(server.url);
   await page.getByRole('button', { name: 'Walk', exact: true }).click();
-  await page.waitForSelector('.dm-btn');
-  await page.click('.dm-btn');
+  await page.waitForSelector('.sandbox .dm-btn');
+  await page.click('.sandbox .dm-btn');
   await page.locator('.dm-bubble', { hasText: 'Play' }).click();
   await page.waitForSelector('.view3d.playing');
   check((await page.locator('.pc-s.on').first().innerText()) === 'Eyes', `${device}: Play opens through your eyes`);

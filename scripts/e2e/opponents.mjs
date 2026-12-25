@@ -20,8 +20,8 @@ async function run(device) {
   page.on('pageerror', (e) => check(false, `${device} page error: ${e.message}`));
   await page.goto(server.url);
   await page.getByRole('button', { name: 'Walk', exact: true }).click();
-  await page.waitForSelector('.dm-btn');
-  await page.click('.dm-btn');
+  await page.waitForSelector('.sandbox .dm-btn');
+  await page.click('.sandbox .dm-btn');
   await page.locator('.dm-bubble', { hasText: 'Play' }).click();
   await page.waitForSelector('.view3d.playing');
   await page.locator('.pc-opp').getByRole('button', { name: '5', exact: true }).click();

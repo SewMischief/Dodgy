@@ -4,24 +4,20 @@ import type { Solid } from '../lib/collide';
 import type { BunkerType, PlacedBunker } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { typeById } from '../lib/library';
+import { TOP_SPEED } from './move';
 
-/** Running speeds in feet per second (a full push on the stick). Roughly real paintball pace. */
-export const RUN_SPEED = 14;
-export const SPRINT_SPEED = 22;
-export const CROUCH_SPEED = 6;
-export const PRONE_SPEED = 2.5;
-/** Past this push on the stick you sprint. */
+/** Speeds in feet per second (a full push on the stick), the same as the speedball game's. Standing tall you can sprint. */
+export const SHOOT_SPEED = 15;
+export const CROUCH_SPEED = 8.5;
+export const PRONE_SPEED = 5.5;
+/** Past this push on the stick, standing, you're sprinting. */
 export const SPRINT_PUSH = 0.92;
 
-/** The stick is dynamic: a small push walks, more push runs, all the way out sprints. */
-export function stickSpeed(push: number, pose: 'stand' | 'crouch' | 'prone'): number {
+/** The stick is dynamic: a small push walks, and more push runs faster, up to a sprint. Shooting on your feet holds you to a jog. */
+export function stickSpeed(push: number, pose: 'stand' | 'crouch' | 'prone', shooting = false): number {
   if (push < 0.08) return 0;
-  const t = Math.min(1, (push - 0.08) / 0.8);
-  const ease = t * t * (3 - 2 * t) * 0.85 + t * 0.15; // smooth start, steady middle
-  if (pose === 'prone') return 0.6 + ease * (PRONE_SPEED - 0.6);
-  if (pose === 'crouch') return 1 + ease * (CROUCH_SPEED - 1);
-  if (push >= SPRINT_PUSH) return SPRINT_SPEED;
-  return 2 + ease * (RUN_SPEED - 2);
+  const top = pose === 'prone' ? PRONE_SPEED : pose === 'crouch' ? CROUCH_SPEED : shooting ? SHOOT_SPEED : TOP_SPEED;
+  return Math.min(1, push / 0.85) * top;
 }
 
 /** How close to a bunker counts as "in" it, in feet from its edge. */

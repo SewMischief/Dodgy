@@ -9,10 +9,9 @@ import { pushOut } from '../lib/collide';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import type { Avatar, AvatarKit } from './avatar';
 import { pickBump } from './bump';
-import type { Pose } from './move';
+import { runStep, type Pose } from './move';
 import { rayDist, type Outline } from './play';
-import type { Mover } from './landing';
-import { BODY_R, aimElevation, bodyTop, gauss } from './shot';
+import { BODY_R, aimElevation, bodyTop, gauss, type Capsule } from './shot';
 
 export interface OppWorld {
   scene: THREE.Scene;
@@ -57,7 +56,8 @@ interface Opp {
 
 /** Purple, so they stand out from red and blue bunkers and from your blue player. */
 const OPP_COLOR = 0x8b3fd9;
-const RUN = 19;
+/** They run like you do, a little slower. */
+const RUN = 27;
 const REPOSITION = 9;
 const FIRE_RATE = 5;
 /** How far off their aim is, radians (on top of the marker's own spread). Grows when you're moving. */
@@ -259,9 +259,10 @@ export function makeOpponents(w: OppWorld) {
         const want = gd > 0.3 ? Math.min(speed, gd * 6) : 0;
         const tx = gd > 0 ? (gx / gd) * want : 0;
         const ty = gd > 0 ? (gy / gd) * want : 0;
-        const k = Math.min(1, dt * 8);
-        o.vx += (tx - o.vx) * k;
-        o.vy += (ty - o.vy) * k;
+        const v = { vx: o.vx, vz: o.vy };
+        runStep(v, tx, ty, dt);
+        o.vx = v.vx;
+        o.vy = v.vz;
         if (Math.hypot(o.vx, o.vy) > 0.05) {
           let [nx, ny] = [o.x + o.vx * dt, o.y + o.vy * dt];
           if (o.phase !== 'out') [nx, ny] = pushOut(nx, ny, 0, w.solids, 1.1);
@@ -285,15 +286,15 @@ export function makeOpponents(w: OppWorld) {
       return moved;
     },
 
-    /** Their bodies for hit tests (scene feet) and how fast they're moving, with each one's index. Out players can't be hit again. */
-    bodies(): Array<Mover & { i: number }> {
-      const out: Array<Mover & { i: number }> = [];
+    /** Their bodies for hit tests (scene feet), with each one's index. Out players can't be hit again. */
+    bodies(): Array<{ i: number; c: Capsule }> {
+      const out: Array<{ i: number; c: Capsule }> = [];
       opps.forEach((o, i) => {
         if (o.phase === 'out') return;
         const x = o.x - FIELD_LENGTH / 2;
         const z = o.y - FIELD_WIDTH / 2;
         const top = bodyTop(w.heightFt, o.pose === 'crouch');
-        out.push({ i, c: { ax: x, ay: 0.6, az: z, bx: x, by: top, bz: z, r: BODY_R }, vx: o.vx, vz: o.vy });
+        out.push({ i, c: { ax: x, ay: 0.6, az: z, bx: x, by: top, bz: z, r: BODY_R } });
       });
       return out;
     },

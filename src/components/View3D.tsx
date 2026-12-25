@@ -61,8 +61,8 @@ import { SNAP_HOLD, SNAP_SPEED, findSnap, type Snap } from '../sandbox/snap';
 import { startTilt } from '../sandbox/tilt';
 import { LOAD_SECS, canLoad, canShoot, fullPaint, loadTilt, loadsItself, startLoad, stepLoad, type Paint } from '../sandbox/paint';
 import { eyeBob, fadeKick, holdAt } from '../sandbox/viewHold';
-import { landing, type Vec } from '../sandbox/landing';
-import { aimTurn, diveLift, newMove, speedOf, startDive, startSlide, stepMove } from '../sandbox/move';
+import { flickAct, makeFlick, stickWorld } from '../sandbox/flick';
+import { aimTurn, diveLift, newMove, slideTo, speedOf, startDive, startSlide, stepMove } from '../sandbox/move';
 import type { Avatar, AvatarKit } from '../sandbox/avatar';
 import type { Opponents } from '../sandbox/opponents';
 import { FIRE_RATE, SPRINT_PUSH, stickSpeed, LANE_RAYS, MAX_TARGETS, TARGET_R, TARGET_Y_MAX, TARGET_Y_MIN, loadTargetHeight, saveTargetHeight, bunkerAt, bunkerLabel, castLanes, inBunker, loadBreakReps, loadReps, loadTargets, outlines, rayDist, saveBreakReps, saveReps, saveTargets, startBox, type BreakRep, type Rep, type Target } from '../sandbox/play';
@@ -496,7 +496,6 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   const setOppLive = useRef(setOpp);
   const oppClockRef = useRef<HTMLDivElement>(null);
   const threatRef = useRef<HTMLDivElement>(null);
-  const dotRef = useRef<HTMLElement>(null);
   const play = useRef({
     on: false,
     x: 0,
@@ -1340,7 +1339,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     const aimCaster = new THREE.Raycaster();
     const aimAt = new THREE.Vector3();
     const groundY0 = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-    /** Where the marker points right now, with no spread: the end of the barrel, the angles, and how far off the aim is. */
+    /** Where the marker points right now, with no spread: the end of the barrel, and the angles. */
     const aimNow = () => {
       aimCaster.setFromCamera(new THREE.Vector2(0, 0), camera);
       const hit = aimCaster.intersectObjects([...world.pickables, ...targetMeshes.map((t) => kit.faceOf(t.m))], false)[0];
@@ -1380,7 +1379,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         const fade = Math.min(1, Math.max(0, (SHOT_FADE_END - aimAt.distanceTo(aimCaster.ray.origin)) / (SHOT_FADE_END - SHOT_FADE_START)));
         elev = line + arc * fade;
       }
-      return { gun, elev, az: Math.atan2(aimAt.z - gun.z, aimAt.x - gun.x), flat };
+      return { gun, elev, az: Math.atan2(aimAt.z - gun.z, aimAt.x - gun.x) };
     };
     /** Paint leaves along the barrel, and keeps the speed you're running at. */
     const muzzleVelocity = (elev: number, az: number) =>
@@ -1436,25 +1435,6 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         return past(lean, eye) && past(lean + (lean < 0 ? -GUN_SIDE : GUN_SIDE), eye - GUN_DROP);
       };
       return findSnap(clear, leanRoom, P.pose === 'crouch', snapSide);
-    };
-    /** The dot by the crosshair: where your next ball lands, so it slides off the aim when you run. Yellow means it hits someone. */
-    const dotAt = new THREE.Vector3();
-    const segment = new THREE.Vector3();
-    const solidAt = (a: Vec, b: Vec) => {
-      segment.set(b.x - a.x, b.y - a.y, b.z - a.z);
-      const len = segment.length();
-      const r = phys!.cast(dotAt.set(a.x, a.y, a.z), segment.divideScalar(len), len);
-      return r ? r.dist / len : -1;
-    };
-    const showDot = () => {
-      const el = dotRef.current;
-      if (!el || !phys) return;
-      const { gun, elev, az, flat } = aimNow();
-      const l = landing(gun, muzzleVelocity(elev, az), solidAt, opps && round.on && !round.over ? opps.bodies() : [], flat + 1.5);
-      dotAt.set(l.x, l.y, l.z).project(camera);
-      el.style.transform = `translate(${((dotAt.x * host.clientWidth) / 2).toFixed(1)}px, ${((-dotAt.y * host.clientHeight) / 2).toFixed(1)}px)`;
-      el.classList.toggle('on', l.on === 'opp');
-      el.style.opacity = dotAt.z > 1 ? '0' : '1';
     };
     /** Sends one ball from `gun` at velocity `v`. Yours, or an opponent's. */
     const launch = (gun: THREE.Vector3, v: THREE.Vector3, mine: boolean) => {
@@ -2312,7 +2292,6 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     const fwd = new THREE.Vector3();
     const right = new THREE.Vector3();
     let lastZoomShown = 1;
-    let dotNext = 0;
     let lastDraw = 0;
     const openedAt = performance.now();
     let lastCam: number[] = [];
@@ -2369,7 +2348,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         let wantX = 0;
         let wantZ = 0;
         if (push > 0 && !(d && d.kind === 'breakout' && d.phase === 'done')) {
-          speed = stickSpeed(push, P.pose);
+          speed = stickSpeed(push, P.pose, P.firing);
           const fx = -Math.sin(s.yaw);
           const fz = -Math.cos(s.yaw);
           const rx = Math.cos(s.yaw);
@@ -2473,10 +2452,6 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           snap = null;
         }
         if (stepBalls(dt)) dirtyRef.current = true;
-        if (now - dotNext > 0) {
-          dotNext = now + 50;
-          showDot();
-        }
         if (opps && round.on) {
           if (!round.over && opps.update(dt)) dirtyRef.current = true;
           if (!round.over) {
@@ -2545,7 +2520,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         const body = avatar ? null : bodies?.[P.pose];
         if (avatar && P.view === 'behind') {
           avatar.group.position.set(P.x - FIELD_LENGTH / 2, P.mv.act === 'dive' ? diveLift(P.mv.t) : 0, P.y - FIELD_WIDTH / 2);
-          avatar.group.rotation.y = s.yaw;
+          avatar.group.rotation.y = P.mv.act === 'slide' ? Math.atan2(-P.mv.vx, -P.mv.vz) : s.yaw;
           const lean = Math.asin(Math.max(-0.7, Math.min(0.7, leanFt / Math.max(1.5, eyeH - 3))));
           if (avatar.update(dt, { speed: P.speedNow, pose: P.pose, act: P.mv.act, actT: P.mv.t, pitch: s.pitch, lean, lefty })) dirtyRef.current = true;
         }
@@ -3117,6 +3092,41 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     stickGesture.current = { t0: performance.now(), x0: x, y0: y, x, y, travel: 0, px: play.current.x, py: play.current.y };
   };
   // Play gestures on the stick: a tap crouches or stands, a quick flick down goes prone, a quick flick up stands.
+  // Moving, a quick flick any way slides that way and leaves you low (Goldy, Dec 24). Straight down at a run dives.
+  const flick = useRef(makeFlick());
+  const watchFlick = (down: React.PointerEvent) => {
+    const r = stickRef.current!.getBoundingClientRect();
+    const R = r.width / 2;
+    const cx = r.left + R;
+    const cy = r.top + R;
+    flick.current.clear();
+    const add = (e: PointerEvent) => {
+      const P = play.current;
+      const speed = speedOf(P.mv);
+      const d = flick.current.add((e.clientX - cx) / R, (e.clientY - cy) / R, e.timeStamp, speed);
+      if (!d || P.mv.act !== 'move' || P.pose === 'prone') return;
+      const w = stickWorld(d, state.current.yaw);
+      const act = flickAct(d, speed);
+      if (!(act === 'dive' ? startDive(P.mv, P.mv.vx, P.mv.vz) : slideTo(P.mv, w.x, w.z))) return;
+      poseFromMove.current(act === 'dive' ? 'prone' : 'crouch');
+      // Letting go afterward is only letting go.
+      stickGesture.current = null;
+    };
+    const move = (e: PointerEvent) => {
+      if (e.pointerId !== down.pointerId) return;
+      const all = e.getCoalescedEvents?.() ?? [];
+      for (const q of all.length ? all : [e]) add(q);
+    };
+    const end = (e: PointerEvent) => {
+      if (e.pointerId !== down.pointerId) return;
+      window.removeEventListener('pointermove', move, true);
+      window.removeEventListener('pointerup', end, true);
+      window.removeEventListener('pointercancel', end, true);
+    };
+    window.addEventListener('pointermove', move, true);
+    window.addEventListener('pointerup', end, true);
+    window.addEventListener('pointercancel', end, true);
+  };
   const stickGesture = useRef<null | { t0: number; x0: number; y0: number; x: number; y: number; travel: number; px: number; py: number }>(null);
   const stickEnd = (released = false) => {
     stickDrag.current = null;
@@ -3358,6 +3368,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         className={'stick' + (playing && sprinting ? ' sprinting' : '')}
         style={at(spots.stick)}
         onPointerDown={(e) => {
+          if (playing) watchFlick(e);
           // The smooth stick (nipplejs) handles its own touches.
           if (controlStyle === 'smooth') return;
           stickDrag.current = e.pointerId;
@@ -3440,9 +3451,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       )}
       {playing && <ShootRing bare={phone} down={pose === 'crouch'} onCrouch={() => setPlayCrouch(pose !== 'crouch')} live={showPaint} onLoad={() => loadPod.current()} style={at(spots.shoot, 40)} />}
       {playing && drill !== 'placing' && (
-        <div className="crosshair">
-          <i ref={dotRef} />
-        </div>
+        <div className="crosshair" />
       )}
       {playing && (
         <PlayPanel
