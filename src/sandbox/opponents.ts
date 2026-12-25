@@ -63,7 +63,6 @@ const FIRE_RATE = 5;
 /** How far off their aim is, radians (on top of the marker's own spread). Grows when you're moving. */
 const AIM_ERR = 0.018;
 const GUN = 4.2;
-const GUN_CROUCH = 3;
 
 /** Peeks from one bunker before bumping up: 2 to 4. */
 const morePeeks = () => 2 + Math.floor(Math.random() * 3);
