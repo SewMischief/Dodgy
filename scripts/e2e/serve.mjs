@@ -11,6 +11,14 @@ export const fieldDist = new URL('../../dist-field/', import.meta.url).pathname;
 
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm' };
 
+/** Play (src/play) once it's open and ready: the game's own page, in its frame over the field. */
+export async function gameIn(page) {
+  const game = await (await page.waitForSelector('.play-game iframe')).contentFrame();
+  await game.waitForSelector('#load', { state: 'detached', timeout: 60000 });
+  await game.waitForSelector('#play');
+  return game;
+}
+
 /**
  * Starts a server for dist/, or `dir` (Field Day's is `fieldDist`). Returns its address and a way to stop it.
  * `cut()` drops the server for good, as losing the internet would (the service worker loses it too).

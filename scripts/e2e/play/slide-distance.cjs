@@ -1,0 +1,4 @@
+// how far dives and slides carry, for you and for the computer players. Set OLD=1 to print without the check.
+const F=s=>`(()=>{opt.size=1;opt.mode='practice';startMatch();while(phase!=='live')tick(1/60);B.length=0;occ.fill(0);${s}})()`;
+module.exports=[['_distance',F(`const o={};const go=(who,k,sp)=>{const p=P[who];p.x=20;p.y=60;p.vx=sp;p.vy=0;p.a=0;p.low=p.prone=p.auto=p.stay=false;p.dive=p.slide=p.glide=0;p.st=0;const c={mx:0,my:0,aim:0,fire:false,dive:k==='dive',slide:k==='slide'?0:null,go:0,lean:0,duck:false};let t=0,air=0;for(let i=0;i<150;i++){step(p,c,1/60);c.dive=false;c.slide=null;if(i===15)air=p.x-20;if(hyp(p.vx,p.vy)>.5)t=i/60}return[+(p.x-20).toFixed(1),+t.toFixed(2),+air.toFixed(1)]};
+for(const w of[0,1])for(const[k,sp]of[['dive',16],['dive',22],['dive',28],['slide',6],['slide',15],['slide',28]])o[(w?'opp ':'you ')+k+' at '+sp+' ft/s']=go(w,k,sp).join(' ft, ')+' ft at .25 s';return o`)]];

@@ -1,0 +1,109 @@
+// Play (Dec 25) from inside the app: the first-person game on the field you're on (src/play). On the built apps, after both builds:
+//   node scripts/e2e/playgame.mjs [--field] [--device="iPhone 15"] [--shots=/some/folder]
+// Opens from the field's Play button, takes the theme and the field as they are, puts the field's own 3D away meanwhile, plays by
+// touch, closes back to the same spot, and leaves every saved field exactly as it was. --field checks Field Day instead of Dodgy.
+// What happens inside the game has its own checks in scripts/e2e/play.
+import { chromium, devices, dist, fieldDist, gameIn, serveDist } from './serve.mjs';
+
+const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
+const shots = arg('shots');
+const fieldDay = process.argv.includes('--field');
+let failures = 0;
+const server = await serveDist(undefined, { dir: fieldDay ? fieldDist : dist });
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+
+/** Every saved thing in the app's own storage, as text. */
+const saved = (page) =>
+  page.evaluate(async (name) => {
+    const db = await new Promise((r) => { const q = indexedDB.open(name); q.onsuccess = () => r(q.result); });
+    const s = db.transaction('keyval').objectStore('keyval');
+    const all = (q) => new Promise((r) => { q.onsuccess = () => r(q.result); });
+    const [keys, values] = [await all(s.getAllKeys()), await all(s.getAll())];
+    return JSON.stringify(keys.map((k, i) => [k, values[i]]).filter(([k]) => /^layout/.test(k)));
+  }, fieldDay ? 'dodgy-field' : 'keyval-store');
+
+async function run(device) {
+  const ok = (v, m) => {
+    console.log(`${v ? 'PASS' : 'FAIL'}: ${device}: ${m}`);
+    if (!v) failures++;
+  };
+  const ctx = await browser.newContext({ ...devices[device], deviceScaleFactor: 1, serviceWorkers: 'block' });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(25000);
+  page.on('pageerror', (e) => ok(false, 'page error: ' + e.message));
+  const asked = [];
+  page.on('request', (r) => asked.push(new URL(r.url()).pathname));
+  const shot = (n) => shots && page.screenshot({ path: `${shots}/${device.replace(/\W+/g, '-')}-${n}.jpg`, type: 'jpeg', quality: 80 });
+  const bubble = async (name) => {
+    await page.click('.sandbox .dm-btn:visible');
+    await page.locator('.dm-bubble', { hasText: name }).click();
+  };
+
+  await page.goto(server.url);
+  if (!fieldDay) {
+    await page.waitForSelector('.app-shell');
+    await page.evaluate(() => {
+      localStorage.setItem('dodgy:place', JSON.stringify({ name: 'sandbox', open: 'shelf' }));
+      sessionStorage.setItem('dodgy:open', '1');
+    });
+    await page.reload();
+  }
+  await page.waitForSelector('.fh-hero');
+  await page.locator('.fh-hero').getByText('Walk', { exact: true }).click();
+  // The field's menu opens with it: tap beside it.
+  await page.click('.fm-dim');
+  await page.waitForSelector('.view3d canvas');
+  await page.waitForTimeout(1200);
+  await page.keyboard.down('w');
+  await page.waitForTimeout(1500);
+  await page.keyboard.up('w');
+  await page.waitForTimeout(800);
+  await shot('walk-before');
+  ok(!asked.some((p) => /play\.html|\/game-/.test(p)), 'nothing of the game loads before Play');
+  const before = await saved(page);
+
+  await bubble('Play');
+  const t = Date.now();
+  const frame = await gameIn(page);
+  console.log(`     ${device}: open in ${((Date.now() - t) / 1000).toFixed(1)} s here`);
+  ok(!(await page.locator('.view3d').count()), 'the field’s own 3D is put away while the game is open');
+  const whole = await page.locator('.play-game iframe').boundingBox();
+  const screen = page.viewportSize();
+  ok(whole.width === screen.width && whole.height === screen.height, 'it fills the screen');
+  const name = await frame.locator('#ln').innerText();
+  ok(JSON.parse(before).some(([, l]) => l?.name === name) || /World Cup/.test(name), `it opens on the field you were on (${name})`);
+  await frame.waitForFunction(() => document.fonts.check('16px Lexend'));
+  const looks = await frame.evaluate(() => [getComputedStyle(document.getElementById('play')).backgroundColor, getComputedStyle(document.body).fontFamily]);
+  const want = await page.evaluate(() => { const b = document.createElement('i'); b.style.background = 'var(--primary-bg)'; document.body.append(b); const c = getComputedStyle(b).backgroundColor; b.remove(); return c; });
+  ok(looks[0] === want && /Lexend/.test(looks[1]), 'its Play button has the theme’s color, in Lexend');
+  await shot('menu');
+
+  await frame.locator('#play').tap();
+  await page.waitForTimeout(5500);
+  const phone = /iPhone/.test(device);
+  const seen = {};
+  for (const id of ['bF', 'bZ', 'bL', 'bD', 'bP', 'vb', 'bR', 'pause', 'mini']) seen[id] = await frame.locator('#' + id).isVisible();
+  ok(seen.bF && seen.bZ && seen.bR && seen.pause && seen.mini, 'Shoot, Zoom, paint, Pause, and the minimap are on screen');
+  ok(['bL', 'bD', 'bP', 'vb'].every((id) => seen[id] !== phone), phone ? 'Crouch, Dive, Peek, and View start hidden' : 'Crouch, Dive, Peek, and View are there');
+  await shot('play');
+  await frame.locator('#pause').tap();
+  await frame.locator('#card').waitFor();
+  await shot('pause');
+  ok(/Settings[\s\S]*View[\s\S]*Quit to menu/.test(await frame.locator('#card').innerText()), 'the logo opens Pause, with Settings and View');
+  await frame.locator('#card button', { hasText: 'Quit to menu' }).tap();
+  await frame.locator('#leave').tap();
+  await page.waitForSelector('.play-game', { state: 'detached' });
+  await page.waitForSelector('.view3d canvas');
+  await page.waitForTimeout(2500);
+  await shot('walk-after');
+  ok(true, 'Close goes back to the field');
+  ok((await saved(page)) === before, 'every saved field is exactly as it was');
+  const kept = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes('fps')));
+  ok(kept.every((k) => k.startsWith((fieldDay ? 'dodgy-field:' : '') + 'dodgy:fps:')), 'the game’s settings are kept under the app’s own names: ' + kept.join(', '));
+  await ctx.close();
+}
+
+for (const d of arg('device') ? [arg('device')] : ['iPhone 15', 'iPad Pro 11 landscape']) await run(d).catch((e) => { failures++; console.log(`FAIL: ${d}: ${e.message.split('\n').slice(0, 3).join(' ')}`); });
+await browser.close();
+server.close();
+process.exitCode = failures ? 1 : 0;

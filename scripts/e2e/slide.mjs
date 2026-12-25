@@ -2,6 +2,8 @@
 //   node scripts/e2e/slide.mjs [folder for screenshots]
 // With a real touch on the stick: walks, flicks each way, and checks that you slide, stay crouched, and that steering, a
 // tap, and pushing off from a stop never slide you.
+// NOTE: this is the older Play, which has had no button since v3.39 (Dec 25), so this can't get in anymore. The game that replaced
+// it has its own checks in scripts/e2e/play. This goes when the older Play does.
 import { chromium, devices, fieldDist, serveDist } from './serve.mjs';
 
 const shots = process.argv[2];

@@ -120,8 +120,9 @@ interface Props {
     onMode: (m: SandboxMode) => void;
     /** ⋯; left out on Fields, where the one field menu holds everything. */
     onMore?: () => void;
-    /** Play from Make or Plan: the editor goes to Walk and asks (want) for play to start, then done() clears it. */
-    play?: { want: boolean; ask: () => void; done: () => void };
+    /** `ask` opens the game (src/play). `want` and `done` started the older Play below, which has no button now: its breakout
+        drill and target practice move to the game next. */
+    play?: { ask: () => void; want?: boolean; done?: () => void };
   };
   /** Extra controls drawn over the view (the field's Bunkers card). */
   children?: React.ReactNode;
@@ -131,6 +132,10 @@ interface Props {
   spot?: Spot;
   /** Hands this view's "take a slide" to the editor's Save or send sheet. */
   slideRef?: React.MutableRefObject<null | (() => Promise<void>)>;
+  /** Hands the editor where you are, so Play can bring you back here... */
+  hereRef?: React.MutableRefObject<null | (() => Spot)>;
+  /** ...by opening the view there again. */
+  back?: Spot;
 }
 
 /** The field's bunker editing (Sandbox Make). */
@@ -189,7 +194,7 @@ const GUN_SIDE = 0.5;
 /** A bunker this close in front (feet) is one you're behind, so Shoot leans you out past it. */
 const SNAP_REACH = 6;
 
-export default function View3D({ layout, onSite, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, onFlatAdd, review = false, build = false, undo: fieldUndo, pickedMark = null, onPickMark, onDeleteMark, onReview, onNote, noteCount = 0, sandbox = false, edit, grab, fieldBar, children, top, spot, slideRef }: Props) {
+export default function View3D({ layout, onSite, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, onFlatAdd, review = false, build = false, undo: fieldUndo, pickedMark = null, onPickMark, onDeleteMark, onReview, onNote, noteCount = 0, sandbox = false, edit, grab, fieldBar, children, top, spot, slideRef, hereRef, back }: Props) {
   const editRef = useRef(edit);
   editRef.current = edit;
   const grabRef = useRef(grab);
@@ -253,7 +258,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     if (was.top !== bandRef.current.top || was.bottom !== bandRef.current.bottom || was.left !== bandRef.current.left) dirtyRef.current = true;
   });
   // Every visit starts at standing eye height.
-  const walkSpot = spot?.view === 'walk' ? spot : null;
+  const openAt = back ?? spot;
+  const walkSpot = openAt?.view === 'walk' ? openAt : null;
   const [eye, setEye] = useState(() => walkSpot?.eye ?? eyeFor(settings.personHeight, 'standing'));
   // A sun placed by hand means you want to see shadows.
   // Play controls Goldy has moved with Arrange (kept on this device).
@@ -287,7 +293,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   const state = useRef({
     // The field opens in bird's-eye over the middle of the field.
     // (Opened from a slide: right where it was taken.)
-    pos: walkSpot ? toWorld(walkSpot.x, walkSpot.y) : edit || spot ? new THREE.Vector3(0, 0, 0) : toWorld(start.x, start.y),
+    pos: walkSpot ? toWorld(walkSpot.x, walkSpot.y) : edit || openAt ? new THREE.Vector3(0, 0, 0) : toWorld(start.x, start.y),
     // Face the far end of the field from where you stand.
     yaw: walkSpot ? (walkSpot.yaw * Math.PI) / 180 : start.x < FIELD_LENGTH / 2 ? -Math.PI / 2 : Math.PI / 2,
     pitch: walkSpot ? (walkSpot.pitch * Math.PI) / 180 : 0,
@@ -295,7 +301,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     eyeTarget: walkSpot?.eye ?? eyeFor(settings.personHeight, 'standing'),
     move: { x: 0, y: 0 },
     keys: new Set<string>(),
-    birdsEye: spot ? spot.view !== 'walk' : !!edit,
+    birdsEye: openAt ? openAt.view !== 'walk' : !!edit,
     /** While the height glides up high: how far ahead the view meets the ground, kept steady (0 = off). */
     lookDist: 0,
     ground: null as null | { x: number; z: number },
@@ -312,7 +318,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   const changeEyeLive = useRef<(v: number) => void>(() => {});
   const setZoomLive = useRef<(z: number) => void>(() => {});
   setZoomLive.current = setZoom;
-  const [birdsEye, setBirdsEye] = useState(spot ? spot.view !== 'walk' : !!edit);
+  const [birdsEye, setBirdsEye] = useState(openAt ? openAt.view !== 'walk' : !!edit);
   const toggleBirdsEye = () => {
     const s = state.current;
     if (!s.birdsEye) {
@@ -352,7 +358,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   const shotRef = useRef<() => string | null>(() => null);
   const [shown, setShown] = useState<Partial<Record<MarkLayer, boolean>>>(settings.layers ?? {});
   const [draft, setDraft] = useState<{ layer: MarkLayer; points: number[]; heights?: number[] } | null>(null);
-  const [busy, setBusy] = useState(walkSpot ? "You're standing where the slide was taken. Walk anywhere to see the rest." : '');
+  const [busy, setBusy] = useState(walkSpot && !back ? "You're standing where the slide was taken. Walk anywhere to see the rest." : '');
   useEffect(() => {
     if (!walkSpot) return;
     const t = setTimeout(() => setBusy(''), 4500);
@@ -692,7 +698,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   const wantPlay = !!fieldBar?.play?.want;
   useEffect(() => {
     if (!wantPlay || !canPlay || playing) return;
-    fieldBar?.play?.done();
+    fieldBar?.play?.done?.();
     void startPlay();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantPlay, canPlay]);
@@ -3032,13 +3038,26 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     };
   }, [slideRef]);
   /** Where the camera is now, for the slide's QR code (Slide-A): open the slide and you're standing right here. */
-  const hereSpot = () => {
+  const hereNow = (): Spot => {
     const st = state.current;
-    const at: Spot = st.birdsEye
+    return st.birdsEye
       ? { key: layoutKey(layout), view: 'top', x: FIELD_LENGTH / 2, y: FIELD_WIDTH / 2, eye: 0.5, yaw: 0, pitch: -90 }
       : { key: layoutKey(layout), view: 'walk', x: st.pos.x + FIELD_LENGTH / 2, y: st.pos.z + FIELD_WIDTH / 2, eye: st.eyeTarget, yaw: (st.yaw * 180) / Math.PI, pitch: (st.pitch * 180) / Math.PI };
+  };
+  const hereSpot = () => {
+    const at = hereNow();
     return { link: spotLink(at, location.href), words: spotWords(at), app: APP_NAME };
   };
+
+  const hereNowRef = useRef(hereNow);
+  hereNowRef.current = hereNow;
+  useEffect(() => {
+    if (!hereRef) return;
+    hereRef.current = () => hereNowRef.current();
+    return () => {
+      hereRef.current = null;
+    };
+  }, [hereRef]);
 
   /** Field slides (list item C2): this view as a 16:9 slide, with the minimap and the layers showing, into the tray. */
   const takeSlide = async () => {
@@ -3327,7 +3346,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
               if (m !== fieldBar.mode) fieldBar.onMode(m);
             }}
             playing={playing}
-            onPlay={fieldBar.play && (playing ? stopPlay : canPlay ? () => void startPlay() : fieldBar.play.ask)}
+            onPlay={fieldBar.play && (playing ? stopPlay : fieldBar.play.ask)}
             onMore={inMenu ? undefined : edit ? () => setMoreOpen(true) : fieldBar.onMore}
           >
           </ModeChip>

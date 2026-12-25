@@ -52,6 +52,7 @@ import { useTeamSync } from '../lib/useTeamSync';
 import { heights2D } from '../lib/bounce';
 
 const View3D = lazy(() => import('./View3D'));
+const PlayGame = lazy(() => import('../play/PlayGame'));
 // Field Day has no saved breakouts screen, so it never carries this one.
 const BreakoutEditor = import.meta.env.MODE === 'field' ? null : lazy(() => import('../track/BreakoutEditor'));
 import PageTools from './PageTools';
@@ -129,8 +130,15 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [playing, setPlaying] = useState(false);
   // Plan: naming bunkers (bunker names are a layer, like lanes and breakouts).
   const [naming, setNaming] = useState(false);
-  // Play asked for from Make or Plan: starts once the 3D walk is open.
-  const [wantPlay, setWantPlay] = useState(false);
+  /** Play is open over the field (src/play). */
+  const [game, setGame] = useState(false);
+  /** Where you stood in 3D when Play opened, to come back to. */
+  const [back, setBack] = useState<Spot>();
+  const here3d = useRef<null | (() => Spot)>(null);
+  // The view reads it as it opens. After that, 3D opens where it always does.
+  useEffect(() => {
+    if (!game) setBack(undefined);
+  }, [game]);
   const [selected, setSelected] = useState<Selection>(null);
   /** Plan and Review: the bunker whose card is open (hold a bunker). */
   const [cardId, setCardId] = useState<string | null>(null);
@@ -609,11 +617,11 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const fieldMake = !inWalk;
   /** The Field's Make, Walk, and Plan (the right chip). Walking out of Make stays in 3D (Goldy: never leave 3D). */
   const fieldMode: SandboxMode = !inWalk ? 'make' : review ? 'walk' : 'plan';
-  // Play (Goldy, Dec 15): the last of Make, Walk, Plan, Play. From Make or Plan it goes to Walk in 3D, then plays.
+  // Play (Goldy, Dec 25): the first-person game, on the field as it looks right now, from Build, Walk, or Plan alike.
+  // The field's own 3D is put away while it's open: an iPhone may not hold two 3D views at once.
   const askPlay = () => {
-    setWantPlay(true);
-    if (inWalk && !view3d) setView3d({ x: 12, y: 60 });
-    goFieldMode('walk');
+    setBack(here3d.current?.());
+    setGame(true);
   };
   const goFieldMode = (m: SandboxMode) => {
     if (m === 'make') {
@@ -1492,7 +1500,12 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         </Sheet>
       )}
 
-      {(view3d || fieldMake) && (
+      {game && (
+        <Suspense fallback={null}>
+          <PlayGame layout={layout} library={library} settings={settings} onClose={() => setGame(false)} />
+        </Suspense>
+      )}
+      {(view3d || fieldMake) && !game && (
         <Suspense fallback={<div className="overlay-loading">Loading 3D…</div>}>
           <View3D
             key={(settings.viewStyle ?? 'lodgeday') + palette.body + palette.cap + (settings.mirrorColors ? ':mc' : '') + (fieldMake ? ':field' : '')}
@@ -1507,17 +1520,20 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onDeleteMark={deleteMark}
             // Walk and Play never move an event's bunkers, set or not.
             grab={sandbox && !eventField && inWalk ? { onChange: onBunkerChange } : undefined}
-            fieldBar={sandbox ? { mode: fieldMode, onMode: goFieldMode, play: { want: wantPlay, ask: askPlay, done: () => setWantPlay(false) } } : undefined}
+            fieldBar={sandbox ? { mode: fieldMode, onMode: goFieldMode, play: { ask: askPlay } } : undefined}
             // An event layout's Build keeps its own top bar (Back, Undo, set count, Save & plan); 3D sits under it.
             top={!sandbox && fieldMake ? topBottom : undefined}
             settings={settings}
             onSettings={onSettings}
             onClose={() => {
               setView3d(null);
+              setBack(undefined);
               setFromSlide(undefined);
             }}
             spot={fromSlide}
             slideRef={slide3d}
+            hereRef={here3d}
+            back={back}
             review={review}
             build={!inWalk}
             sandbox={!!sandbox}
