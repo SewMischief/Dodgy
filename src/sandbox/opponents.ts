@@ -11,7 +11,8 @@ import type { Avatar, AvatarKit } from './avatar';
 import { pickBump } from './bump';
 import type { Pose } from './move';
 import { rayDist, type Outline } from './play';
-import { aimElevation, gauss, type Capsule } from './shot';
+import type { Mover } from './landing';
+import { BODY_R, aimElevation, bodyTop, gauss } from './shot';
 
 export interface OppWorld {
   scene: THREE.Scene;
@@ -62,7 +63,6 @@ const FIRE_RATE = 5;
 /** How far off their aim is, radians (on top of the marker's own spread). Grows when you're moving. */
 const AIM_ERR = 0.018;
 const GUN = 4.2;
-const GUN_CROUCH = 3;
 
 /** Peeks from one bunker before bumping up: 2 to 4. */
 const morePeeks = () => 2 + Math.floor(Math.random() * 3);
@@ -285,15 +285,15 @@ export function makeOpponents(w: OppWorld) {
       return moved;
     },
 
-    /** Their bodies for hit tests (scene feet), with each one's index. Out players can't be hit again. */
-    bodies(): Array<{ i: number; c: Capsule }> {
-      const out: Array<{ i: number; c: Capsule }> = [];
+    /** Their bodies for hit tests (scene feet) and how fast they're moving, with each one's index. Out players can't be hit again. */
+    bodies(): Array<Mover & { i: number }> {
+      const out: Array<Mover & { i: number }> = [];
       opps.forEach((o, i) => {
         if (o.phase === 'out') return;
         const x = o.x - FIELD_LENGTH / 2;
         const z = o.y - FIELD_WIDTH / 2;
-        const top = o.pose === 'crouch' ? GUN_CROUCH + 1 : w.heightFt - 0.3;
-        out.push({ i, c: { ax: x, ay: 0.6, az: z, bx: x, by: top, bz: z, r: 0.85 } });
+        const top = bodyTop(w.heightFt, o.pose === 'crouch');
+        out.push({ i, c: { ax: x, ay: 0.6, az: z, bx: x, by: top, bz: z, r: BODY_R }, vx: o.vx, vz: o.vy });
       });
       return out;
     },

@@ -1,19 +1,20 @@
-// How a paintball flies in Play: the physics deck's math (src/physics/ballistics.ts). 300 ft/s out of the barrel, the deck's
-// drag for a 3 g .685 ball at 70°F and sea level, aimed no higher than 15°, and a spread about 1 ft across at 50 ft and 2 ft
-// across at 100 ft. Pure math with no Three.js, so it can be tested on its own. Feet and seconds.
+// How a paintball flies in Play: the physics deck's math (src/physics/ballistics.ts). Standard paint (3 g, 290 ft/s out of
+// the barrel), the deck's drag for it at 70°F and sea level, aimed no higher than 15°, and Shot sim's Medium spread.
+// Pure math with no Three.js, so it can be tested on its own. Feet and seconds.
 import { G, dragK, fly } from '../physics/ballistics.ts';
+import { SPREADS, strayFor } from '../physics/shotSim.ts';
 
-export const BALL_SPEED = 300;
+export const BALL_SPEED = 290;
 export const GRAVITY = G;
 /** Air drag (a = -DRAG·|v|·v, per foot): the deck's k for 3 g .685 at 70°F, sea level (0.0072081). Goldy's pick, Dec 13. */
 export const DRAG = dragK();
 /** The highest a shot is ever aimed (Goldy: never more than 15° up), as in the deck. */
 export const MAX_LOFT = (15 * Math.PI) / 180;
 /**
- * Spread: each shot leaves a little off the aim, in a bell curve. This is the standard deviation (radians) on each axis.
- * About 95 in 100 shots land inside a circle 1 ft across at 50 ft (and 2 ft across at 100 ft).
+ * Spread: each shot leaves a little off the aim, in a bell curve. This is the standard deviation (radians) on each axis,
+ * Shot sim's Medium: measured, an average miss of 7 in at 74.5 ft.
  */
-export const SPREAD = 0.5 / 50 / 2.45;
+export const SPREAD = strayFor(SPREADS[1].missIn);
 
 const deg = (rad: number) => (rad * 180) / Math.PI;
 
@@ -62,6 +63,14 @@ export interface Capsule {
   r: number;
 }
 
+/** Half a body's width for hits, feet. */
+export const BODY_R = 0.85;
+/**
+ * The top of a body's middle line (feet up), so the hit zone ends at the head you see. Measured on the figure: 94% of
+ * a player's height standing, and 63.5% crouched.
+ */
+export const bodyTop = (height: number, crouched: boolean) => height * (crouched ? 0.635 : 0.94) - BODY_R;
+
 /**
  * Does a ball flying from p to q pass through the body? Returns how far along (0 to 1) it gets hit, or -1.
  * (Closest approach between the ball's path and the body's middle line, compared with the body's radius.)
@@ -98,6 +107,29 @@ export function bodyUnderAim(o: { x: number; y: number; z: number }, d: { x: num
   for (const c of bodies) {
     const f = hitBody(o.x, o.y, o.z, o.x + d.x * far, o.y + d.y * far, o.z + d.z * far, c);
     if (f >= 0 && (best < 0 || f * far < best)) best = f * far;
+  }
+  return best;
+}
+
+/** How far to the side of someone (radians) you can aim and still be shooting at them: room to lead a runner. */
+const LEAD = (6 * Math.PI) / 180;
+
+/**
+ * How far along your look someone stands whom you're leading: the crosshair is beside them, close enough to be for them,
+ * and not over their head or in the dirt. -1 if there's nobody, nearer than `far` feet. A led shot is held for their distance.
+ */
+export function leadUnderAim(o: { x: number; y: number; z: number }, d: { x: number; y: number; z: number }, far: number, bodies: Capsule[]): number {
+  const flat = Math.hypot(d.x, d.z);
+  let best = -1;
+  let off = LEAD;
+  for (const c of bodies) {
+    const [x, z] = [c.ax - o.x, c.az - o.z];
+    const ahead = (x * d.x + z * d.z) / flat;
+    const side = Math.abs(x * d.z - z * d.x) / flat;
+    const y = o.y + (d.y * ahead) / flat;
+    if (ahead <= 0 || ahead / flat >= far || y < 0 || y > c.by + c.r) continue;
+    const a = Math.atan2(side, ahead);
+    if (a < off) (off = a), (best = ahead / flat);
   }
   return best;
 }
