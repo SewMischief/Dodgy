@@ -159,6 +159,8 @@ input, textarea, select { -webkit-user-select: text; user-select: text; font: in
   box-shadow: 0 8px 30px #0008; max-width: 760px; margin: 0 auto;
 }
 .inspector p { margin: 0; }
+/* On a phone the zoom buttons sat on top of the picked item's panel. */
+html.phone:not(.tablet) main:has(> .inspector) .fit-bar { visibility: hidden; }
 .zone-name { font-size: 17px; padding: 0 6px; }
 .swatch { width: 44px; height: 44px; border-radius: 50%; border: 2px solid transparent; }
 .swatch.on { border-color: #fff; }
@@ -1926,6 +1928,7 @@ html .theme-pop.in-menu { position: static; width: auto; max-height: none; margi
 .mark-card-name i { width: 14px; height: 14px; border-radius: 50%; flex: none; }
 .mark-card-name > span { display: grid; min-width: 0; }
 .mark-card-name b { font-size: 16px; line-height: 1.2; }
+.mark-card-rename { justify-self: start; min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .mark-card-name small { opacity: 0.7; font-size: 12px; }
 .mark-heights { display: grid; gap: 2px; }
 .mark-heights .sim-slide { grid-template-columns: 52px 1fr 44px; align-items: center; gap: 8px; font-size: 14px; }

@@ -44,7 +44,7 @@ export function MarkHeights({ m, layout, library, gun, onChange }: HeightsProps)
  * and 3D. `flat`: over the 2D field, where on a wide screen it opens at the bottom for a line in the top half, so it
  * doesn't cover the points you drag. `bar`: a top bar is on screen, so it stays below it.
  */
-export default function MarkCard({ m, flat = false, bar = false, layout, library, gun, onChange, onLock, onNew, onDelete }: Omit<HeightsProps, 'onChange'> & { flat?: boolean; bar?: boolean; onChange?: HeightsProps['onChange']; onLock: (locked: boolean) => void; onNew: () => void; onDelete: () => void }) {
+export default function MarkCard({ m, flat = false, bar = false, layout, library, gun, onChange, onLock, onNew, onDelete, onName }: Omit<HeightsProps, 'onChange'> & { flat?: boolean; bar?: boolean; onChange?: HeightsProps['onChange']; onLock: (locked: boolean) => void; onNew: () => void; onDelete: () => void; onName?: () => void }) {
   const info = layerInfo(m.layer);
   // Decided when a line is picked, so the card doesn't jump while that line is dragged.
   const [low, setLow] = useState({ id: '', on: false });
@@ -57,7 +57,7 @@ export default function MarkCard({ m, flat = false, bar = false, layout, library
       <span className="mark-card-name">
         <i style={{ background: info.color }} />
         <span>
-          <b>{m.name || info.one}</b>
+          {onName ? <button className="mark-card-rename" onClick={onName} aria-label="Name this breakout"><b>{m.name || info.one} ✎</b></button> : <b>{m.name || info.one}</b>}
           <small>{m.locked ? 'Locked in place' : 'Drag its points to adjust'}{m.by ? ' · by ' + m.by : ''}</small>
         </span>
       </span>
