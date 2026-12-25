@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=4, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- Not black-translucent: iOS 26 and later blur whatever the page draws under the clock. iOS reads this when the icon is added. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Dodgy" />
     <meta name="theme-color" content="#0b1d2a" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
@@ -21,6 +22,7 @@
     </script>
   </head>
   <body>
+    <div class="status-strip" aria-hidden="true"></div>
     <div id="root"></div>
     <script type="module" src="./src/main.tsx"></script>
   </body>

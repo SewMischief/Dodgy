@@ -16,6 +16,23 @@
   color-scheme: dark;
 }
 
+/* The Home Screen app on iPhone and iPad (Goldy, Dec 25). An icon added before v3.37 draws the page under the clock, and
+   iOS blurs it down to about 35 px below there: the top buttons sit lower, out of the blur. An icon added since has
+   no top inset, so all of this comes to nothing there. */
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    :root { --safe-top: calc(env(safe-area-inset-top, 0px) + min(24px, env(safe-area-inset-top, 0px))); }
+    /* That older icon also opens short by the clock's height, with a strip left at the bottom (WebKit bug 301108).
+       A page taller than the opening makes iOS give it the whole screen. */
+    html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px))); }
+  }
+}
+/* iOS colors the clock's bar from a fixed, full-width box at the top, over 10 px tall. This one is never painted. */
+.status-strip { display: none; }
+@media (display-mode: standalone) {
+  .status-strip { display: block; position: fixed; z-index: 500; top: 0; left: 0; right: 0; height: 12px; background: var(--bg); background-clip: text; pointer-events: none; }
+}
+
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body, #root { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
 body {
@@ -709,7 +726,7 @@ html .stick-knob::after { content: none !important; }
 
 /* ---- The guide panel ---- */
 .guide-layer { position: fixed; inset: 0; z-index: 400; background: rgba(0, 0, 0, .35); }
-.guide-panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(440px, 100vw); background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; box-shadow: -12px 0 40px rgba(0,0,0,.35); color: var(--text); padding-top: env(safe-area-inset-top); }
+.guide-panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(440px, 100vw); background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; box-shadow: -12px 0 40px rgba(0,0,0,.35); color: var(--text); padding-top: var(--safe-top); }
 .guide-head { display: flex; align-items: flex-start; justify-content: space-between; padding: 16px 16px 8px; }
 .guide-head h2 { margin: 2px 0 0; font-size: 22px; }
 .guide-where { font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
