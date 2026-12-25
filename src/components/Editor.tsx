@@ -1517,7 +1517,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onDeleteMark={deleteMark}
             // Walk and Play never move an event's bunkers, set or not.
             grab={sandbox && !eventField && inWalk ? { onChange: onBunkerChange } : undefined}
-            fieldBar={sandbox ? { mode: fieldMode, onMode: goFieldMode, play: { ask: askPlay } } : undefined}
+            fieldBar={sandbox ? { mode: fieldMode, onMode: goFieldMode, onPlay: askPlay } : undefined}
             // An event layout's Build keeps its own top bar (Back, Undo, set count, Save & plan); 3D sits under it.
             top={!sandbox && fieldMake ? topBottom : undefined}
             settings={settings}

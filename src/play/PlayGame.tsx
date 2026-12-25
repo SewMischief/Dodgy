@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { loadLayout } from '../lib/store';
 import type { BunkerType, Layout, Settings } from '../lib/types';
-import { isPhone } from '../sandbox/controls';
 import { listFields } from '../sandbox/store';
 import { COLORS, IN_APP, type FromGame, type PlayField, type PlaySetup, type ToGame } from './setup';
+
+/** An iPhone (index.html marks it): too small for all of the game's buttons. iPads keep theirs. */
+const isPhone = () => document.documentElement.classList.contains('phone') && !document.documentElement.classList.contains('tablet');
 
 const toField = (l: Layout): PlayField => ({ id: l.id, name: l.name, bunkers: l.bunkers });
 

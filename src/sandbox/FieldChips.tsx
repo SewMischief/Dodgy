@@ -15,7 +15,7 @@ export interface FieldList {
   onRemove?: () => void;
   /** The open field is one of Field Day's built-in examples. */
   example: boolean;
-  /** The open field belongs to an event: it locks once saved, keeps its team notes and details, and Walk and Play never move its bunkers. */
+  /** The open field belongs to an event: it locks once saved, keeps its team notes and details, and Walk never moves its bunkers. */
   event?: boolean;
 }
 
@@ -23,7 +23,6 @@ export interface FieldList {
 interface Modes {
   mode: SandboxMode;
   onMode: (m: SandboxMode) => void;
-  playing: boolean;
   onPlay?: () => void;
 }
 let modes: Modes | null = null;
@@ -68,11 +67,11 @@ export function ModeBubbles({ first, onClose }: { first: number; onClose: () => 
   );
   if (!m) return null;
   const list: Array<[string, ReactNode, string, boolean, () => void]> = [
-    ['make', MODE_ICON.make, 'Build', !m.playing && m.mode === 'make', () => m.onMode('make')],
-    ['walk', MODE_ICON.walk, 'Walk', !m.playing && m.mode === 'walk', () => m.onMode('walk')],
-    ['plan', MODE_ICON.plan, 'Plan', !m.playing && m.mode === 'plan', () => m.onMode('plan')],
+    ['make', MODE_ICON.make, 'Build', m.mode === 'make', () => m.onMode('make')],
+    ['walk', MODE_ICON.walk, 'Walk', m.mode === 'walk', () => m.onMode('walk')],
+    ['plan', MODE_ICON.plan, 'Plan', m.mode === 'plan', () => m.onMode('plan')],
   ];
-  if (m.onPlay) list.push(['play', <PlayIcon key="p" size={20} />, 'Play', m.playing, m.onPlay]);
+  if (m.onPlay) list.push(['play', <PlayIcon key="p" size={20} />, 'Play', false, m.onPlay]);
   return (
     <>
       {list.map(([k, icon, label, on, go], i) => (
@@ -82,7 +81,7 @@ export function ModeBubbles({ first, onClose }: { first: number; onClose: () => 
           style={{ left: bubbleLeft(first + i), animationDelay: i * 30 + 'ms' }}
           onClick={() => {
             onClose();
-            if (!on || k === 'play') go();
+            if (!on) go();
           }}
           aria-pressed={on}
         >
@@ -98,12 +97,10 @@ export function ModeBubbles({ first, onClose }: { first: number; onClose: () => 
  * The mode chip: what the view needs right now (undo, redo), then ⋯. Build, Walk, Plan, and Play moved into the
  * Dodgy menu (Goldy, Dec 19: "put the build/walk/plan switcher (top right) into the dodgy menu").
  */
-export function ModeChip({ mode, onMode, playing = false, onPlay, children, onMore, menu }: {
+export function ModeChip({ mode, onMode, onPlay, children, onMore, menu }: {
   mode: SandboxMode;
   onMode: (m: SandboxMode) => void;
-  /** Play is on: it lights instead of Walk, and any other tap stops it. */
-  playing?: boolean;
-  /** Play: the playable player on this field. */
+  /** Play: opens the game on this field. */
   onPlay?: () => void;
   children?: ReactNode;
   /** ⋯ opens the view's own More sheet... */
@@ -113,7 +110,7 @@ export function ModeChip({ mode, onMode, playing = false, onPlay, children, onMo
 }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    setModes({ mode, onMode, playing, onPlay });
+    setModes({ mode, onMode, onPlay });
   });
   useEffect(() => () => setModes(null), []);
   if (!children && !onMore && !menu) return null;

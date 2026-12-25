@@ -11,7 +11,7 @@ export { POSE_CYCLE, POSE_NAME, eyeFor, type Pose } from './pose.ts';
  */
 
 /** One material for every player; the colors are in the shapes. */
-export const SUIT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 });
+const SUIT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 });
 const HIT = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
 
 /** Our blue. */
@@ -98,8 +98,6 @@ function tube(path: THREE.Vector3[], size: Array<[number, number]>, side: THREE.
     }
   }
   const g = new THREE.BufferGeometry();
-  // How the points are laid out, for hanging it on a skeleton.
-  g.userData = { rings, around };
   g.setIndex(idx);
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -108,7 +106,7 @@ function tube(path: THREE.Vector3[], size: Array<[number, number]>, side: THREE.
 }
 
 /** Where a knee or elbow goes: two bones of length a and b from `from` to `to`, bending toward `pole`. */
-export function joint(from: THREE.Vector3, to: THREE.Vector3, a: number, b: number, pole: THREE.Vector3): THREE.Vector3 {
+function joint(from: THREE.Vector3, to: THREE.Vector3, a: number, b: number, pole: THREE.Vector3): THREE.Vector3 {
   const dir = to.clone().sub(from);
   const len = Math.min(dir.length(), (a + b) * 0.995);
   dir.normalize();
@@ -155,14 +153,14 @@ function headGeometry(team: THREE.Color): THREE.BufferGeometry {
   return merge([g, visor, tail(0.07, 0.3), tail(-0.05, 0.38)]);
 }
 
-export function merge(list: THREE.BufferGeometry[]): THREE.BufferGeometry {
+function merge(list: THREE.BufferGeometry[]): THREE.BufferGeometry {
   const out = mergeGeometries(list)!;
   for (const g of list) g.dispose();
   return out;
 }
 
 /** A paintball marker: body, barrel, loader on top, and air tank out the back. Points along +x, held at the grip (0, 0, 0). */
-export function markerGeometry(team: THREE.Color): THREE.BufferGeometry {
+function markerGeometry(team: THREE.Color): THREE.BufferGeometry {
   const box = (w: number, h: number, d: number, x: number, y: number, c: THREE.Color, tilt = 0) => painted(new THREE.BoxGeometry(w, h, d), c).rotateZ(tilt).translate(x, y, 0);
   const rod = (r1: number, r2: number, len: number, x: number, y: number, c: THREE.Color) => painted(new THREE.CylinderGeometry(r2, r1, len, 12), c).rotateZ(-Math.PI / 2).translate(x, y, 0);
   const ball = (r: number, sx: number, sy: number, sz: number, x: number, y: number, c: THREE.Color) => painted(new THREE.SphereGeometry(r, 14, 10), c).scale(sx, sy, sz).translate(x, y, 0);
@@ -196,11 +194,8 @@ function packGeometry(team: THREE.Color, at: (up: number, out: number, right?: n
 }
 
 const podTube = (team: THREE.Color, foot: THREE.Vector3, lid: THREE.Vector3) => tube([foot, lid], [[0.115, 0.115], [0.115, 0.115]], Z, (t) => (t > 0.84 ? team : POD), 0, 12, 12);
-/** One pod upside down with its lid end at (0, 0, 0), for pouring into the loader. */
-export const podGeometry = (team: THREE.Color) => podTube(team, new THREE.Vector3(-0.2, 0.69, 0), new THREE.Vector3(0, 0, 0));
-
 /** How a player holds themselves in one stance, in feet for a 6 ft person. Left foot forward, right-handed. */
-export interface Stance {
+interface Stance {
   hips: P3;
   neck: P3;
   /** The eyes, forward of the feet (their height is eyeFor's). */
@@ -244,7 +239,7 @@ export const STANCE: Record<Pose, Stance> = {
 };
 
 /** Where a body's joints are (pairs are left, right), in feet for a 6 ft person facing +x. */
-export interface Joints {
+interface Joints {
   hips: THREE.Vector3;
   neck: THREE.Vector3;
   eye: THREE.Vector3;
@@ -260,14 +255,14 @@ export interface Joints {
 type Pair = [THREE.Vector3, THREE.Vector3];
 
 /** What a piece of the outfit covers. `t` in its rings runs from the hip, shoulder, or waist down the part. */
-export type Part = 'pelvis' | 'torso' | 'neck' | 'head' | 'pack' | 'legL' | 'legR' | 'shoeL' | 'shoeR' | 'armL' | 'armR' | 'gloveL' | 'gloveR';
-export interface Piece {
+type Part = 'pelvis' | 'torso' | 'neck' | 'head' | 'pack' | 'legL' | 'legR' | 'shoeL' | 'shoeR' | 'armL' | 'armR' | 'gloveL' | 'gloveR';
+interface Piece {
   part: Part;
   geo: THREE.BufferGeometry;
 }
 
-/** Dresses a body: every piece of the player but the marker. The still figure and the animated player both use it. */
-export function outfit(J: Joints, team: THREE.Color): Piece[] {
+/** Dresses a body: every piece of the player but the marker. */
+function outfit(J: Joints, team: THREE.Color): Piece[] {
   const { hips, neck, eye } = J;
   const spine = neck.clone().sub(hips).normalize();
   const chestOut = new THREE.Vector3().crossVectors(spine, Z).normalize(); // the way the chest faces
@@ -332,22 +327,7 @@ export function outfit(J: Joints, team: THREE.Color): Piece[] {
 }
 
 /** Where the hands go on the marker, from its grip: the front grip (left) and the trigger (right). */
-export const HOLD: [THREE.Vector3, THREE.Vector3] = [new THREE.Vector3(0.46, -0.04, -0.03), new THREE.Vector3(-0.03, -0.03, 0.02)];
-
-/** Where your own elbows are (left, then right), just off the bottom of the view. */
-export const VIEW_ELBOWS: [THREE.Vector3, THREE.Vector3] = [new THREE.Vector3(-0.5, -0.95, -0.62), new THREE.Vector3(-1.05, -0.7, 0.3)];
-
-/** Your own arms (left, then right), as you see them holding the marker: sleeves from the elbow, and gloves. From the marker's grip, like HOLD. */
-export function viewArmsGeometry(team: THREE.Color): THREE.BufferGeometry[] {
-  return VIEW_ELBOWS.map((elbow, k) => {
-    const hand = HOLD[k];
-    const wrist = hand.clone().lerp(elbow, 0.2);
-    return merge([
-      tube([elbow, elbow.clone().lerp(wrist, 0.5), wrist], [[0.24, 0.24], [0.2, 0.21], [0.13, 0.13]], Z, (t) => (t > 0.56 && t < 0.68 ? WHITE : team), 0.05, 16, 14),
-      tube([wrist.clone().lerp(elbow, 0.08), hand.clone().lerp(wrist, 0.35), hand.clone().addScaledVector(hand.clone().sub(elbow).normalize(), 0.08)], [[0.12, 0.12], [0.14, 0.14], [0.12, 0.13]], Z, PAD, 0, 8, 12),
-    ]);
-  });
-}
+const HOLD: [THREE.Vector3, THREE.Vector3] = [new THREE.Vector3(0.46, -0.04, -0.03), new THREE.Vector3(-0.03, -0.03, 0.02)];
 
 function jointsFor(pose: Pose): Joints {
   const S = STANCE[pose];

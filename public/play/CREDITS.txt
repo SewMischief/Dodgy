@@ -1,6 +1,0 @@
-player.glb: the Play player's skeleton and moves.
-Made from Quaternius "Universal Animation Library" 1 and 2 (free Standard versions), CC0 1.0 (public domain).
-https://quaternius.com - https://opengameart.org/content/universal-animation-library-2
-Kept: idle, walk, jog, sprint, crouch, crouch walk, aim up/level/down, hit, slide in/slide/slide out, lie (shown face down for prone).
-Only the skeleton and moves are here: the mannequin itself was taken out, since Dodgy draws its own player (src/lib/figure3d.ts).
-Fingers, scale, and most position tracks were dropped and the file is meshopt-compressed to keep it small (about 140 KB).
