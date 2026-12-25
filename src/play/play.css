@@ -200,3 +200,11 @@ body.few :is(#bL, #bD, #hud #vb), body.few:not(.peeks) #bP { display: none; }
 /* The smallest iPhones: nothing touches */
 @media (orientation: portrait) and (max-width: 360px) { .btns { --u: .9px; } #score { left: calc(50% + 14px); } #score span { padding: 4px 8px; } #sc { min-width: 56px; } }
 @media (orientation: landscape) and (max-width: 700px) { #vb { width: 50px; } body:not(.few) #bR { left: 120px; } #mini { width: 84px; height: 105px; } }
+/* ---- breakout times: the field, and a list beside it that scrolls at the same height ---- */
+.bk { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 10px; }
+.bk canvas { width: 100%; aspect-ratio: 5 / 4; border-radius: 6px; }
+.bkl { height: 0; min-height: 100%; overflow-y: auto; touch-action: pan-y; }
+.bkl .prow { display: block; width: 100%; min-height: 44px; margin-bottom: 4px; }
+.bkl .prow span { display: block; }
+.bkl .prow[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--accent); }
+@media (max-height: 460px) and (orientation: landscape) { .bk { grid-template-columns: 220px minmax(0, 1fr); } #card .two > * { margin-top: 6px; } #card .go { margin-top: 6px; } }
