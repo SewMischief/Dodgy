@@ -29,6 +29,8 @@ async function run(device) {
   await page.click('.dm-btn');
   await page.locator('.dm-bubble', { hasText: 'Play' }).click();
   await page.waitForSelector('.view3d.playing');
+  check((await page.locator('.pc-s.on').first().innerText()) === 'Eyes', `${device}: Play opens through your eyes`);
+  await page.getByRole('button', { name: 'Behind', exact: true }).click();
   // Fold the Play card away, and step out from behind the start bunker.
   await fold();
   await page.keyboard.down('w');

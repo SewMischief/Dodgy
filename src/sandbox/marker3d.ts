@@ -1,6 +1,8 @@
 // The Play player before the animated one loads: the still figure, split so the marker aims and the waist leans.
 import * as THREE from 'three';
-import { MUZZLE, STANCE, SUIT, TEAM_BLUE, makeFigure, markerGeometry } from '../lib/figure3d.ts';
+import { MUZZLE, STANCE, SUIT, TEAM_BLUE, makeFigure, markerGeometry, viewArmsGeometry } from '../lib/figure3d.ts';
+
+import type { Hold } from './viewHold.ts';
 
 export type PlayPose = 'stand' | 'crouch' | 'prone';
 
@@ -68,20 +70,36 @@ export function disposePlayBody(b: PlayBody) {
   });
 }
 
-/** The marker you see in the lower right when looking through the player's eyes. Add it to the camera. */
-export function makeViewMarker(): { group: THREE.Group; muzzle: THREE.Object3D } {
+/** How big the marker is drawn in your own hands, so it doesn't fill the screen. */
+const VIEW_SCALE = 0.42;
+
+/** The marker and arms you see in the lower right when looking through the player's eyes. Add it to the camera. */
+export function makeViewMarker(): { group: THREE.Group; muzzle: THREE.Object3D; hold: (h: Hold) => void } {
   const group = new THREE.Group();
   const m = makeMarker();
-  // Pointing straight ahead (-z for a camera), low and to the right.
+  m.add(new THREE.Mesh(viewArmsGeometry(new THREE.Color(TEAM_BLUE)), SUIT));
+  // Pointing straight ahead (-z for a camera).
+  m.rotation.order = 'YXZ';
   m.rotation.y = Math.PI / 2;
-  m.position.set(0.5, -0.46, -1.2);
-  m.scale.setScalar(0.42);
-  group.add(m);
+  // Drawn at half size and half as far: it looks the same, and never pokes into the bunker you're up against.
+  const near = new THREE.Group();
+  near.scale.setScalar(0.5);
+  near.add(m);
+  // Paint starts where the barrel really ends, on the same line from your eye as the one you see.
+  const muzzle = m.getObjectByName('muzzle')!;
+  const real = new THREE.Object3D();
+  group.add(near, real);
+  const hold = (h: Hold) => {
+    m.position.set(h.x, h.y, -h.z);
+    m.rotation.z = h.tip;
+    real.position.copy(muzzle.position).multiplyScalar(VIEW_SCALE).applyEuler(m.rotation).add(m.position);
+  };
+  m.scale.setScalar(VIEW_SCALE);
   group.traverse((o) => {
     const mesh = o as THREE.Mesh;
     mesh.castShadow = false;
     mesh.renderOrder = 20;
   });
   group.visible = false;
-  return { group, muzzle: m.getObjectByName('muzzle')! };
+  return { group, muzzle: real, hold };
 }
