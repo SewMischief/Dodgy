@@ -8,19 +8,12 @@ export type { EventField };
 const LAST = 'dodgy:sandbox:last';
 export type SandboxMode = 'make' | 'walk' | 'plan';
 
-/** Sandbox fields, most recently changed first. */
-export async function listSandbox(): Promise<LayoutSummary[]> {
+/** Every field: the free ones, most recently changed first, and each event's, newest event first. */
+export async function listFields(): Promise<{ free: LayoutSummary[]; inEvents: EventField[] }> {
   const [all, events] = await Promise.all([listLayouts(), loadAllEvents()]);
-  const inEvents = new Set(events.flatMap((e) => e.layoutIds));
-  return all.filter((l) => !inEvents.has(l.id));
+  const taken = new Set(events.flatMap((e) => e.layoutIds));
+  return { free: all.filter((l) => !taken.has(l.id)), inEvents: eventFieldsOf(all, events) };
 }
-
-/** Fields that belong to an event (Fields' event groups and "Copy an event field"), newest event first. */
-export async function listEventFields(): Promise<EventField[]> {
-  const [all, events] = await Promise.all([listLayouts(), loadAllEvents()]);
-  return eventFieldsOf(all, events);
-}
-
 
 export function lastField(): { id: string; mode: SandboxMode } | null {
   try {

@@ -1,14 +1,11 @@
 // "This device" (Plan B steps 1 and 2): Back up everything, Restore, Undo last restore, the app version with
 // Update now, Save everything for offline, Import, the storage meter, the Ready check, and Undo a data move. They live on Your profile,
 // which the logo opens from every screen and every mode, so they're reachable while an event is Live.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Confirm, Sheet } from './Sheet';
 import ThisDevice, { OfflinePanel } from './ThisDevice';
-import { APP_VERSION } from '../lib/version';
-import { updateHeld, updateNow, useUpdateWaiting } from '../lib/update';
+import BackupPanel, { type Restore } from './BackupPanel';
 import type { DataMove, MoveRow } from '../lib/dataMoves';
-
-type Restore = { text: string; at: number; items: number; undo?: boolean };
 
 export default function DevicePanels() {
   // A backup brought in by Import asks the same "Restore?" question as Restore from a backup.
@@ -20,98 +17,6 @@ export default function DevicePanels() {
       <ThisDevice onRestore={setRestore} />
       <DataMovesPanel />
     </>
-  );
-}
-
-/** One file with everything on this iPad (Goldy, Dec 11): back up in one tap, restore from the same file. */
-function BackupPanel({ restore, setRestore }: { restore: Restore | null; setRestore: (r: Restore | null) => void }) {
-  const [msg, setMsg] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [canUndo, setCanUndo] = useState(false);
-  const pick = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    void import('../lib/backup').then((b) => b.beforeRestore()).then((x) => setCanUndo(!!x));
-  }, []);
-  const [clips, setClips] = useState(true);
-  const backup = async () => {
-    setBusy(true);
-    try {
-      const { backupFile } = await import('../lib/backup');
-      const { shareFiles } = await import('../lib/share');
-      const f = await backupFile({ clips });
-      const r = await shareFiles([f], 'Dodgy backup');
-      setMsg(r === 'cancelled' ? '' : `Backup made (${(f.size / 1024 / 1024).toFixed(1)} MB). Keep it in Files or iCloud Drive.`);
-    } catch (e) {
-      setMsg(e instanceof Error ? e.message : 'The backup didn’t finish.');
-    }
-    setBusy(false);
-  };
-  const choose = async (f: File) => {
-    try {
-      const text = await f.text();
-      const { readBackup } = await import('../lib/backup');
-      const r = readBackup(text);
-      setRestore({ text, at: r.at, items: r.items });
-    } catch (e) {
-      setMsg(e instanceof Error ? e.message : 'That file could not be read.');
-    }
-  };
-  return (
-    <section className="lib-panel arc-backup">
-      <div className="ev-kicker">Back up everything</div>
-      <p className="muted small">One file with all your layouts, events, rosters, matches, notes, photos, and settings. Save it to Files or iCloud Drive. Restoring puts this iPad back exactly as the file was.</p>
-      <div className="row gap wrap">
-        <button className="btn primary" disabled={busy} onClick={() => void backup()}>💾 Back up everything</button>
-        <label className="row gap small">
-          <input type="checkbox" checked={clips} onChange={(e) => setClips(e.target.checked)} /> With voice clips
-        </label>
-        <button className="btn" onClick={() => pick.current?.click()}>Restore from a backup…</button>
-        {canUndo && (
-          <button
-            className="btn"
-            onClick={async () => {
-              const b = await (await import('../lib/backup')).beforeRestore();
-              if (b) setRestore({ text: JSON.stringify(b), at: b.at, items: b.idb.length, undo: true });
-            }}
-          >
-            ↩ Undo last restore
-          </button>
-        )}
-        <input ref={pick} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void choose(f); e.target.value = ''; }} />
-      </div>
-      {msg && <p className="small">{msg}</p>}
-      <VersionLine />
-      {restore && (
-        <Confirm
-          title={restore.undo ? 'Undo the last restore?' : 'Restore this backup?'}
-          message={`Made ${new Date(restore.at).toLocaleString()}. Everything on this iPad goes back to how it was then. What's here now is kept, so you can undo this.`}
-          okLabel="Restore"
-          danger
-          onOk={async () => {
-            const b = await import('../lib/backup');
-            await b.restoreBackup(b.readBackup(restore.text).file);
-            location.reload();
-          }}
-          onClose={() => setRestore(null)}
-        />
-      )}
-    </section>
-  );
-}
-
-/** Which Dodgy this device runs (every saved copy carries it), and Update now when a new one is waiting. */
-function VersionLine() {
-  const waiting = useUpdateWaiting();
-  return (
-    <p className="small arc-version">
-      <span>This device runs Dodgy <b>{APP_VERSION}</b>.</span>
-      {waiting && (
-        <>
-          <span className="muted">{updateHeld() ? 'A new version is waiting until the Live event is closed.' : 'A new version goes in the next time you switch away from Dodgy.'}</span>
-          <button className="btn" onClick={updateNow}>Update now</button>
-        </>
-      )}
-    </p>
   );
 }
 

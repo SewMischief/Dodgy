@@ -11,10 +11,12 @@ export interface FieldList {
   onPick: (id: string) => void;
   onNew: () => void;
   onAll: () => void;
-  /** Deletes the open field (or starts an example over), after the "are you sure". */
-  onRemove: () => void;
+  /** Deletes the open field (or starts an example over), after the "are you sure". Not for an event's field. */
+  onRemove?: () => void;
   /** The open field is one of Field Day's built-in examples. */
   example: boolean;
+  /** The open field belongs to an event: it locks once saved, keeps its team notes and details, and Walk and Play never move its bunkers. */
+  event?: boolean;
 }
 
 /** The field's modes, handed to the Dodgy menu: Build, Walk, and Plan bubble out beside the logo (Goldy, Dec 19). */

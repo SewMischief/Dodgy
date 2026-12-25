@@ -63,7 +63,7 @@ import { FieldMenu, FieldMenuContext, makeFieldMenuStore } from '../sandbox/Fiel
 import { liveFields } from '../sandbox/fieldMenuStore';
 import RemoveConfirm from '../sandbox/RemoveConfirm';
 import { removeWords } from '../sandbox/removeWords';
-import { SHOT_SIM, SOLO } from '../lib/solo';
+import { APP_NAME, SHOT_SIM, SOLO } from '../lib/solo';
 import { PLAN_BREAKOUT } from '../track/store';
 import { DM_ICON, dodgySections, useDodgyItems, type PageItem } from './DodgyMenu';
 import { fieldLocked, lockMessage } from '../lib/fieldLock';
@@ -92,7 +92,7 @@ interface Props {
   /** Review: view only (players). Layers can be shown or hidden, nothing can be changed. */
   review?: boolean;
   onReview?: (on: boolean) => void;
-  /** The Field: stripped down to Make, Walk, and Plan, with two small chips in place of the top bar (no team notes or event). */
+  /** Fields and Field Day: Build, Walk, Plan, and Play with the one field menu in place of the top bar. */
   sandbox?: FieldList;
   /** Opened from a slide (Slide-A): start on the spot it was taken from. */
   spot?: Spot;
@@ -100,6 +100,8 @@ interface Props {
 
 export default function Editor({ layoutId, library, settings, onSettings, onBack, backLabel = 'Layouts', walk: walkProp, onSection, review = false, onReview, sandbox, spot }: Props) {
   const [layout, setLayout] = useState<Layout | null>(null);
+  /** An event's field, on the Fields screen or an event page: it locks once saved. */
+  const eventField = !sandbox || !!sandbox.event;
   // Two sections: the editor builds the layout; the field walk locks the bunkers and has the walk tools.
   const [walk, setWalkState] = useState<boolean | null>(walkProp ?? null);
   /** Weather (list build A3, with the sun and shadows in it), opened inside the Options card. */
@@ -185,7 +187,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       setLayout(l ?? null);
       if (!l) return;
       // A locked field asked to open in Build opens in Plan, with the unlock question on top.
-      const locked = fieldLocked(l) && !sandbox;
+      const locked = fieldLocked(l) && eventField;
       setWalkState((w) => {
         const to = w ?? l.bunkers.length > 0;
         if (!to && locked) {
@@ -372,6 +374,11 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     };
   });
 
+  /** Plan's drawn breakouts, played on their own screen. */
+  const playBreakouts: PageItem | null =
+    walk && layout && marksOf(layout).some((m) => m.layer === 'breakout' && m.points.length >= 4)
+      ? { key: 'play', label: 'Play breakouts', icon: DM_ICON.play, onClick: () => void saveLayout(layout).then(() => setPlaying(true)) }
+      : null;
   // The Dodgy menu holds what ⋯ used to (Fields has its own field menu instead).
   const dodgyItems: PageItem[] | null = sandbox || !layout
     ? null
@@ -385,9 +392,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                 : { key: 'fix', label: 'Edit layout', icon: DM_ICON.edit, onClick: () => goSection(false) },
             ]
           : []),
-        ...(walk && marksOf(layout).some((m) => m.layer === 'breakout' && m.points.length >= 4)
-          ? [{ key: 'play', label: 'Play breakouts', icon: DM_ICON.play, onClick: () => void saveLayout(layout).then(() => setPlaying(true)) }]
-          : []),
+        ...(playBreakouts ? [playBreakouts] : []),
         { key: 'send', label: 'Save or send', icon: DM_ICON.send, onClick: () => setMenu('export') },
         { key: 'more', label: 'More options', icon: DM_ICON.more, onClick: () => setMenu('more') },
       ];
@@ -540,7 +545,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     const keys = slideKeys(layout, (id) => layerShown(settings, id));
     try {
       const at: Spot = { key: layoutKey(layout), view: 'flat', x: 75, y: 60, eye: 0.5, yaw: 0, pitch: -90 };
-      const spotCard = sandbox ? { link: spotLink(at, location.href), words: spotWords(at), app: SOLO ? 'Field Day' : 'Dodgy' } : undefined;
+      const spotCard = sandbox ? { link: spotLink(at, location.href), words: spotWords(at), app: APP_NAME } : undefined;
       const n = addSlide(await drawSlide(url, null, { title, sub, keys, fit: 'whole', spot: spotCard }), title);
       flash(n < 0 ? 'The tray is full: share or clear it first' : `Slide ${n} added`);
     } catch {
@@ -573,9 +578,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     flash(old && !l.backdrop ? msg + ' · photo removed' : msg);
   };
 
+  const locked = !unlocked && eventField && fieldLocked(layout);
   const goSection = (toWalk: boolean) => {
     // Into Build on a locked field: ask first (Unlock to fix).
-    if (!toWalk && !unlocked && layout && !sandbox && fieldLocked(layout)) {
+    if (!toWalk && locked) {
       setAsking(true);
       return;
     }
@@ -612,7 +618,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const goFieldMode = (m: SandboxMode) => {
     if (m === 'make') {
       if (inWalk) goSection(false);
-      onReview?.(false);
+      // A locked field stays where it is until the question is answered.
+      if (!locked) onReview?.(false);
       return;
     }
     if (!inWalk) {
@@ -941,6 +948,13 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     </div>
   );
 
+  /** What only an event's field has in the field menu: its team notes, its breakouts to play, and its details. */
+  const eventItems: PageItem[] = [
+    { key: 'notes', label: 'Notes' + (openNotes ? ` (${openNotes})` : ''), icon: DM_ICON.note, onClick: () => setMenu('notes') },
+    ...(playBreakouts ? [playBreakouts] : []),
+    { key: 'event', label: 'Details', icon: DM_ICON.more, onClick: () => setMenu('event') },
+  ];
+
   if (playing && BreakoutEditor)
     return (
       <Suspense fallback={<div className="loading">Loading…</div>}>
@@ -966,8 +980,9 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             view={fieldMake ? undefined : { is3d: !!view3d, onSwitch: () => setView3d(view3d ? null : { x: 12, y: 60 }) }}
             settings={fieldSettings}
             underlay={fieldMake ? underlayMenu : undefined}
-            onRemove={fieldMake ? { label: removeWords(layout.name, sandbox.example).menu, ask: () => setPrompt({ kind: 'remove' }) } : undefined}
+            onRemove={fieldMake && sandbox.onRemove ? { label: removeWords(layout.name, sandbox.example).menu, ask: () => setPrompt({ kind: 'remove' }) } : undefined}
             mode={fieldMode}
+            event={eventField ? eventItems : undefined}
           />
           {!(view3d || fieldMake) && (
             <>
@@ -1007,8 +1022,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             </>
           ) : inWalk ? (
             <>
-              <button className="btn lock-btn" onClick={() => goSection(false)} aria-label={!sandbox && fieldLocked(layout) ? 'Unlock to fix' : 'Edit layout'}>
-                {!sandbox && fieldLocked(layout) ? '🔒' : '✎'}<span className="lbl">{!sandbox && fieldLocked(layout) ? ' Unlock to fix' : ' Edit layout'}</span>
+              <button className="btn lock-btn" onClick={() => goSection(false)} aria-label={locked ? 'Unlock to fix' : 'Edit layout'}>
+                {locked ? '🔒' : '✎'}<span className="lbl">{locked ? ' Unlock to fix' : ' Edit layout'}</span>
               </button>
               <button className="btn review-btn" onClick={() => { setSelected(null); setMode('edit'); setNaming(false); onReview?.(true); }} aria-label="Review">👁<span className="lbl"> Review</span></button>
             </>
@@ -1217,7 +1232,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           example={sandbox.example}
           onOk={() => {
             saver.stop();
-            sandbox.onRemove();
+            sandbox.onRemove?.();
           }}
           onClose={() => setPrompt(null)}
         />
@@ -1490,7 +1505,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             pickedMark={selected?.kind === 'mark' ? selected.id : null}
             onPickMark={(id) => setSelected(id ? { kind: 'mark', id } : null)}
             onDeleteMark={deleteMark}
-            grab={sandbox && inWalk ? { onChange: onBunkerChange } : undefined}
+            // Walk and Play never move an event's bunkers, set or not.
+            grab={sandbox && !eventField && inWalk ? { onChange: onBunkerChange } : undefined}
             fieldBar={sandbox ? { mode: fieldMode, onMode: goFieldMode, play: { want: wantPlay, ask: askPlay, done: () => setWantPlay(false) } } : undefined}
             // An event layout's Build keeps its own top bar (Back, Undo, set count, Save & plan); 3D sits under it.
             top={!sandbox && fieldMake ? topBottom : undefined}

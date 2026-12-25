@@ -215,9 +215,7 @@ export default function App() {
   async function goFields() {
     const id = defaultIn(await listLayouts())?.id;
     if (id) {
-      const { listEventFields, lastField, rememberField } = await import('./sandbox/store');
-      const inEvents = await listEventFields();
-      if (inEvents.some((f) => f.id === id)) return setScreen({ name: 'editor', id, walk: true, review: true });
+      const { lastField, rememberField } = await import('./sandbox/store');
       if (lastField()?.id !== id) rememberField(id, 'walk');
     }
     setScreen({ name: 'sandbox', open: 'last' });
@@ -300,8 +298,7 @@ export default function App() {
     );
   }
   if (screen.name === 'sandbox') {
-    // An event's field opens in the full editor (event details, notes, photo), and Back comes home to Fields.
-    return <SandboxScreen library={lib} settings={settings} onSettings={updateSettings} start={screen.open} onEventField={(id, m) => setScreen({ name: 'editor', id, walk: m !== 'build', review: m === 'walk' })} />;
+    return <SandboxScreen library={lib} settings={settings} onSettings={updateSettings} start={screen.open} />;
   }
   if (screen.name === 'event') {
     return (

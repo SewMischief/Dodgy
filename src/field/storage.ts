@@ -18,6 +18,11 @@ export function separateLocalStorage(proto: Storage = Storage.prototype) {
   proto.removeItem = function (k: string) {
     drop.call(this, PREFIX + k);
   };
+  // Going through the names one by one (the backup does) sees the field program's own, and nothing of Dodgy's.
+  proto.key = function (i: number) {
+    const k = key.call(this, i);
+    return k?.startsWith(PREFIX) ? k.slice(PREFIX.length) : null;
+  };
   // Clearing only clears the field program's own names, never Dodgy's.
   proto.clear = function () {
     const mine: string[] = [];

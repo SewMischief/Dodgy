@@ -15,10 +15,10 @@ test('a field is deleted; a built-in example starts over instead', () => {
 });
 
 test('the field menu offers Delete in Build only', () => {
-  assert.match(read('../components/Editor.tsx'), /onRemove=\{fieldMake \?/);
+  assert.match(read('../components/Editor.tsx'), /onRemove=\{fieldMake && sandbox\.onRemove \?/);
   assert.match(read('./FieldMenu.tsx'), /onRemove && /);
 });
 
 test('Build stops saving the field before it is deleted, so it can’t come back', () => {
-  assert.match(read('../components/Editor.tsx'), /saver\.stop\(\);\s*sandbox\.onRemove\(\)/);
+  assert.match(read('../components/Editor.tsx'), /saver\.stop\(\);\s*sandbox\.onRemove\?\.\(\)/);
 });

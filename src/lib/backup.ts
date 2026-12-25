@@ -12,6 +12,8 @@ export interface BackupFile {
   at: number;
   /** Which Dodgy made it (missing on backups from before Plan B step 1). */
   made?: Made;
+  /** Field Day's own backup. The two apps keep separate data, and a restore replaces everything, so neither opens the other's. */
+  field?: true;
   idb: Array<[string, unknown]>;
   local: Record<string, string>;
 }
@@ -20,21 +22,22 @@ export interface BackupFile {
 const skip = (k: string) => k === 'bunker-icons' || k.startsWith('backup:');
 
 /** clips: false leaves the voice clips' audio out for a smaller file (their notes and words stay). */
-export async function backupFile({ clips = true } = {}): Promise<File> {
+export async function backupFile({ clips = true, field = false } = {}): Promise<File> {
   const all = (await entries()) as Array<[IDBValidKey, unknown]>;
   const kept = all.filter(([k]) => typeof k === 'string' && !skip(k)) as Array<[string, unknown]>;
   const idb = clips ? kept : withoutClips(kept);
   const local = localPart(localStorage);
-  const data: BackupFile = { dodgy: 'backup', v: 1, at: Date.now(), made: made(), idb, local };
+  const data: BackupFile = { dodgy: 'backup', v: 1, at: Date.now(), made: made(), ...(field && { field: true as const }), idb, local };
   const d = new Date();
   const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  return new File([JSON.stringify(data)], `dodgy-backup-${day}.json`, { type: 'application/json' });
+  return new File([JSON.stringify(data)], `${field ? 'fieldday' : 'dodgy'}-backup-${day}.json`, { type: 'application/json' });
 }
 
 /** Reads a backup file without changing anything: what it holds, for the "Restore?" question. */
-export function readBackup(text: string): { file: BackupFile; at: number; items: number } {
+export function readBackup(text: string, field = false): { file: BackupFile; at: number; items: number } {
   const f = JSON.parse(text) as BackupFile;
-  if (!f || f.dodgy !== 'backup' || !Array.isArray(f.idb)) throw new Error('This isn’t a Dodgy backup file.');
+  if (!f || f.dodgy !== 'backup' || !Array.isArray(f.idb)) throw new Error('This isn’t a backup file.');
+  if (!!f.field !== field) throw new Error(`This backup is from ${f.field ? 'Field Day' : 'Dodgy'}. Restore it there.`);
   checkMade(f);
   return { file: f, at: f.at, items: f.idb.length };
 }
@@ -57,7 +60,7 @@ export function localPart(store: Pick<Storage, 'length' | 'key' | 'getItem'>): R
 export function restorePlan(now: Array<[IDBValidKey, unknown]>, nowLocal: Record<string, string>, f: BackupFile, at = Date.now()) {
   const safety = now.filter(([k]) => typeof k === 'string' && !skip(k)) as Array<[string, unknown]>;
   const keepBackups = now.filter(([k]) => typeof k === 'string' && k.startsWith('backup:') && k !== 'backup:before-restore');
-  const before: BackupFile = { dodgy: 'backup', v: 1, at, idb: safety, local: nowLocal };
+  const before: BackupFile = { dodgy: 'backup', v: 1, at, ...(f.field && { field: true as const }), idb: safety, local: nowLocal };
   const local = Object.fromEntries(Object.entries(f.local ?? {}).filter(([k]) => k.startsWith('dodgy:')));
   return {
     idb: [...keepBackups, ['backup:before-restore', before], ...f.idb] as Array<[IDBValidKey, unknown]>,

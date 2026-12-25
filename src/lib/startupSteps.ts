@@ -49,6 +49,8 @@ export const STARTUP_STEPS: StartupStep[] = [
   { label: 'Refitting the World Cup 2026 Doritos', once: 'worldcup-2026-doritos-fit', after: ['worldcup-2026-tour'], run: async () => (await import('../track/seedWorldCup2026')).fitWorldCup2026Doritos() },
   // The World Cup 2026 Center wedge lies down, long side across the field (Goldy's pick C, Dec 20). Copies nobody changed.
   { label: 'Laying the World Cup 2026 center wedge down', once: 'worldcup-2026-center-wedge', after: ['worldcup-2026-tour'], run: async () => (await import('../track/seedWorldCup2026')).layWorldCup2026CenterWedge() },
+  // One World Cup 2026 in Dodgy and Field Day: Goldy's own build (Goldy, Dec 24). Bunkers nobody moved; names and plans stay.
+  { label: 'Matching World Cup 2026 to Field Day', once: 'worldcup-2026-goldy-build', after: ['worldcup-2026-doritos-fit', 'worldcup-2026-center-wedge'], run: async () => (await import('../track/seedWorldCup2026')).matchWorldCup2026() },
   // Scores for the 2021 World Cup tournament, so they show in Stats › Results.
   { label: 'Adding the World Cup 2021 scores', once: 'worldcup-2021-games', after: ['worldcup-2021-tour'], run: async () => (await import('../track/seedWorldCup2021')).addWorldCup2021Games() },
   // Goldy (Dec 12): the pin is 3 ft across for everyone. A pin size typed on this device before then is dropped.
