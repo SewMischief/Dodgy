@@ -213,7 +213,7 @@ function cover(p,far=70){let m=null,bd=far;for(const q of P)if(q!==p&&q.side===p
    turn on you when you get close, but they never go more than a few feet from their spot. */
 const POST=4;
 function think(p,dt){const A=p.ai,c={mx:0,my:0,aim:null,fire:false,dive:false,reload:false,duck:true};if(p.out)return c;
- const e=focus(p),tm=TM[p.side],see=!!e&&!!p.eyes[e.i];if(see){p.seenT+=dt;if(p.seenT>A.react*.6)tm[e.i]={x:px(e),y:py(e),t:T}}else p.seenT=Math.max(0,p.seenT-dt*4);
+ let e=focus(p);const tm=TM[p.side],see=!!e&&!!p.eyes[e.i];if(see){p.seenT+=dt;if(p.seenT>A.react*.6)tm[e.i]={x:px(e),y:py(e),t:T}}else p.seenT=Math.max(0,p.seenT-dt*4);
  for(const q of P)if(q.side!==p.side&&!q.out&&!p.eyes[q.i]&&T-q.lastFire<.1&&Math.random()<.2/alive(p.side))tm[q.i]={x:q.x+gauss()*4,y:q.y+gauss()*4,t:T};
  A.mem=e?tm[e.i]||A.mem:null;
  A.stateT=(A.stateT||0)+dt;
@@ -221,7 +221,7 @@ function think(p,dt){const A=p.ai,c={mx:0,my:0,aim:null,fire:false,dive:false,re
  let danger=false;for(const b of balls)if(b.s!==p.side&&!b.b){const dx=px(p)-b.x,dy=py(p)-b.y,v=hyp(b.vx,b.vy),al=(dx*b.vx+dy*b.vy)/v;if(al>0&&al<34&&Math.abs(dx*b.vy-dy*b.vx)/v<1.9){danger=true;break}}
  A.pin=clamp(A.pin+(danger?dt*5:-dt*.8),0,1.6);A.sup-=dt;let target=null;
  const H=A.post;if(H){A.hold=99;if(A.state!=='cover'){A.state='cover';A.path=null}}
- if(A.state==='script'){target=script(p,c,dt);if(target)A.lane=target;else if(A.lane)A.lane=null}
+ if(A.state==='script'){target=script(p,c,dt);if(target&&target.live)e=target.e;if(target)A.lane=target;else if(A.lane)A.lane=null}
  if(A.state==='lane'){const l=A.lane,dx=l.sx-p.x,dy=l.sy-p.y,d=hyp(dx,dy);if(d>1){c.mx=dx/d*.6;c.my=dy/d*.6}target=l;if(A.stateT>l.t||p.hop<12){A.lane=null;A.state='think';A.stage=0;target=null}}
  if(A.state==='think'&&planT!==tk){planT=tk;plan(p,e)}
  if(A.state==='move'){const w=A.path[0];if(!w){A.state=A.rush?'think':'cover';A.stateT=0}else{const dx=w[0]-p.x,dy=w[1]-p.y,d=hyp(dx,dy);if(d<(A.path.length>1?1.7:.6)){A.path.shift()}else{const k=A.path.length>1?1:clamp(d/5,.16,1);c.mx=dx/d*k;c.my=dy/d*k}
@@ -246,7 +246,7 @@ function think(p,dt){const A=p.ai,c={mx:0,my:0,aim:null,fire:false,dive:false,re
   const tx=target.x+(target.live?e.vx*fl*ld:0),ty=target.y+(target.live?e.vy*fl*ld:0);
   c.aim=Math.atan2(ty-py(p),tx-px(p))+A.e1*Math.PI/180*(.45+.9*Math.exp(-p.seenT*.9))*(d<18?.6:1)*(opt.size>1?(A.stage<2&&A.state==='move'?2:1.25)*(pointT<6?1.9:1):1)*(1+hyp(p.vx,p.vy)*.09+(target.live?hyp(e.vx,e.vy)*.07*(1.5-A.nerve):0));p.aimD=Math.max(8,d);p.aimZ=target.live?HT[e.st]*.68:target.z||3.4;
   A.gate=(A.gate||0)-dt;if(A.gate<=0){A.gate=.45;A.go=Math.random()<(opt.size>1?.22:.35)}
-  c.fire=!A.passive&&(A.state==='script'?!target.live&&A.stateT>.25:A.state==='lane'?A.stateT>.25:A.state!=='move'||d<65||A.go&&(opt.size===1||A.stage>1||A.stateT>1));if(A.passive)c.aim=null}
+  c.fire=!A.passive&&(A.state==='script'?target.live||!target.still&&A.stateT>.25:A.state==='lane'?A.stateT>.25:A.state!=='move'||d<65||A.go&&(opt.size===1||A.stage>1||A.stateT>1));if(A.passive)c.aim=null}
  else if(H){ // nobody to shoot at right now: look out around the bunker, and sweep from side to side
   const old=!A.mem||T-A.mem.t>4;c.peek=A.peek>0&&p.rl<=0;c.aim=(A.mem&&!(T-A.mem.t>12)?Math.atan2(A.mem.y-p.y,A.mem.x-p.x):H.a)+(old?Math.sin(T*.9+p.i*2)*.5:0)}
  else if(A.state==='cover'&&A.mem)c.aim=Math.atan2(A.mem.y-p.y,A.mem.x-p.x);
@@ -314,32 +314,32 @@ let plog=null,logAt=0,glog=null,SV=null;
 const bunkerNo=p=>{const b=bunkerBy(p);return b&&b.type!=='start'?B.indexOf(b):-1};
 function logSee(){plog.see(pointT,P.map(p=>({id:p.bid,side:p.side,x:p.x,y:p.y,bunker:p.out?-1:bunkerNo(p),settled:p.low||hyp(p.vx,p.vy)<4,out:p.out})))}
 function logShot(p,x,y,a){if(!plog||phase!=='live')return;const e=aimedAt(x,y,a,foes(p));return e?plog.shot(p.bid,x,y,{id:e.bid,x:px(e),y:py(e)}):undefined}
-function logPoint(won){if(!glog)glog={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),layout:layoutName,size:opt.size,level:DIVS[opt.div].n,points:[],bunkers:B.filter(b=>b.type!=='start').map(b=>({n:b.label,x:r1(b.x),y:r1(b.y),c:b.col[0],p:b.p.map(q=>q.map(r1))}))};
+function logPoint(won){if(!glog)glog={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),layout:layoutName,size:opt.size,level:DIVS[opt.div].n,points:[],...(play&&{play:play.name,names:P.map(p=>({i:p.bid,n:p===P[0]&&!watch?'You':(p.side?'Opp ':'Teammate ')+p.nick.slice(1)})).sort((a,b)=>a.i-b.i).map(q=>q.n)}),bunkers:B.filter(b=>b.type!=='start').map(b=>({n:b.label,x:r1(b.x),y:r1(b.y),c:b.col[0],p:b.p.map(q=>q.map(r1))}))};
  glog.points.push(plog.end(pointT,won));if(glog.points.length>MAX_POINTS)glog.points.shift();glog.score=[...score];plog=null}
 const isSaved=g=>loadGames().some(q=>q.id===g.id),many=(n,w)=>n+' '+w+(n===1?'':'s'),wonBy=g=>(g.score[0]===g.score[1]?'Tied ':g.score[0]>g.score[1]?'Won ':'Lost ')+g.score.join(' to ');
 function statsLine(){if(!glog)return'';const s=sumUp(glog.points,0);return`<div class="two gs1"><button class="prow" data-g="open"><b>Game stats</b><span>${many(s.stays.length,'bunker')}, ${s.bumps?many(s.bumps,'bump'):'no bumps'} ›</span></button><button class="plain" data-g="save"${isSaved(glog)?' disabled>Saved':'>Save'}</button></div>`}
 function openStats(g){SV={g,pt:-1,who:0,see:'moves',from:phase==='done'?'end':'list'};statsCard()}
 // One player at a time, over one point or all of them. The numbers in the picture are the numbers in the list beside it.
-function statsCard(){const{g,pt,who,see}=SV,all=pt<0,L=all?g.points:[g.points[pt]],s=sumUp(L,who),nm=i=>playerName(i,g.size),bn=i=>i<0?'on the run':g.bunkers[i].n,sec=t=>t.toFixed(1)+' s',me=L[0].players[who],moves=see==='moves',shots=s.shots.slice(0,12);
+function statsCard(){const{g,pt,who,see}=SV,all=pt<0,L=all?g.points:[g.points[pt]],s=sumUp(L,who),nm=i=>g.names?g.names[i]:playerName(i,g.size),bn=i=>i<0?'on the run':g.bunkers[i].n,sec=t=>t.toFixed(1)+' s',me=L[0].players[who],moves=see==='moves',shots=s.shots.slice(0,12);
  const step=(k,t,off)=>`<div class="step"><button data-g="${k}-" aria-label="Before">‹</button><span>${t}</span><button data-g="${k}+" aria-label="Next">›</button></div>`;
  const said=[];if(moves){if(s.breaks.length)said.push(all?'First stops: '+s.breaks.slice(0,3).map(b=>esc(bn(b.b))+(b.n>1?', '+b.n+' times':'')+', in '+sec(b.t)).join('; ')+'.':'First stop in '+sec(s.breaks[0].t)+'.');said.push(s.bumps?many(s.bumps,'bump')+'.':'No bumps.')}
  else if(s.shots.length)said.push(many(s.shots.reduce((n,q)=>n+q.n,0),'shot')+' at '+(who?'them':'you')+', from '+many(s.shots.length,'spot')+'.');
  if(all)said.push(s.outs?'Hit in '+s.outs+' of '+many(L.length,'point')+'.':'Never hit.');else if(me){if(me.you)said.push('You carried on as this player at '+sec(me.you)+'.');said.push(me.out?'Hit at '+sec(me.out.t)+' by '+nm(me.out.by)+'.':'Not hit.')}
  const rows=moves?s.stays.map((q,i)=>[bn(q.b),(all?q.n>1?q.n+' times, ':'':'At '+sec(q.t)+', for ')+sec(q.s)+(all?' in all':'')]):shots.map(q=>[nm(q.by)+', '+bn(q.from),many(q.n,'shot')+(q.hit?', and a hit':'')]);
- card(`<h2>Game stats</h2><p>From the game, not scouting. ${esc(g.layout)}, ${g.size}v${g.size} against ${esc(g.level)}. ${wonBy(g)}.</p><div class="gsc">${step('w',nm(who))}${step('p',all?'All '+many(g.points.length,'point'):'Point '+(pt+1)+', '+(g.points[pt].won<0?'time':g.points[pt].won?'lost':'won'))}<div class="seg"><button data-g="moves" aria-pressed="${moves}">Moves</button><button data-g="shots" aria-pressed="${!moves}">Shots at ${who?'them':'you'}</button></div></div><div class="bk gsb"><canvas id="gsm" aria-label="Where they went"></canvas><ol class="bkl gsl">${rows.map((q,i)=>`<li><i>${i+1}</i><b>${esc(q[0])}</b><span>${q[1]}</span></li>`).join('')||'<li><b>'+(moves?'No stops at a bunker.':'Nobody shot at '+(who?'them.':'you.'))+'</b></li>'}</ol></div><p class="gsd">${said.join(' ')}</p>`+
+ card(`<h2>Game stats</h2><p>From the game, not scouting. ${esc(g.layout)}, ${g.play?esc(g.play):g.size+'v'+g.size}, against ${esc(g.level)}. ${wonBy(g)}.</p><div class="gsc">${step('w',nm(who))}${step('p',all?'All '+many(g.points.length,'point'):'Point '+(pt+1)+', '+(g.points[pt].won<0?'time':g.points[pt].won?'lost':'won'))}<div class="seg"><button data-g="moves" aria-pressed="${moves}">Moves</button><button data-g="shots" aria-pressed="${!moves}">Shots at ${who?'them':'you'}</button></div></div><div class="bk gsb"><canvas id="gsm" aria-label="Where they went"></canvas><ol class="bkl gsl">${rows.map((q,i)=>`<li><i>${i+1}</i><b>${esc(q[0])}</b><span>${q[1]}</span></li>`).join('')||'<li><b>'+(moves?'No stops at a bunker.':'Nobody shot at '+(who?'them.':'you.'))+'</b></li>'}</ol></div><p class="gsd">${said.join(' ')}</p>`+
   `<button class="go" data-g="${isSaved(g)?'back':'save'}">${isSaved(g)?'Done':'Save these stats'}</button>${isSaved(g)?'<button class="plain del" data-g="del">Delete these stats</button>':'<button class="plain" data-g="back">Back</button>'}`);
  fieldPic($('gsm'),x=>{const at=b=>[g.bunkers[b].x,g.bunkers[b].y],col=i=>COL[i>=g.size?1:0],dots=[];
   if(moves){for(const q of L){if(!all)q.players.forEach((r,i)=>{if(i!==who&&r.path.length>2){x.globalAlpha=.55;x.strokeStyle=col(i);x.lineWidth=.7;path2(x,r.path);x.stroke();x.globalAlpha=1}});const r=q.players[who];if(r&&r.path.length>2){trail(x,r.path,col(who),all?.7:1);if(!all&&r.out){const k=r.path.length;x.strokeStyle='#d3202a';x.lineWidth=1.6;const X=r.path[k-2],Y=r.path[k-1];x.beginPath();x.moveTo(X-2.6,Y-2.6);x.lineTo(X+2.6,Y+2.6);x.moveTo(X+2.6,Y-2.6);x.lineTo(X-2.6,Y+2.6);x.stroke()}}}
    s.stays.forEach((q,i)=>dots.push([...at(q.b),i+1]))}
   else shots.forEach((q,i)=>{for(const[w,c]of[[1.8,INK],[.9,q.hit?'#ff5a4d':col(q.by)]]){x.strokeStyle=c;x.lineWidth=w;path2(x,[q.x,q.y,q.tx,q.ty]);x.stroke()}x.fillStyle=col(who);x.strokeStyle=INK;x.lineWidth=.6;x.beginPath();x.arc(q.tx,q.ty,1.8,0,TAU);x.fill();x.stroke();dots.push([q.x,q.y,i+1])});
   x.font='800 5.4px '+FF;x.textAlign='center';x.textBaseline='middle';for(const[X,Y,n]of dots.reverse()){x.fillStyle=INK;x.beginPath();x.arc(X,Y,4.3,0,TAU);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(X,Y,3.7,0,TAU);x.fill();x.fillStyle=INK;x.fillText(n,X,Y+.3)}},g.bunkers.map(b=>({p:b.p,col:[b.c]})))}
-function savedStats(note=''){const L=loadGames();SV=null;card(`<h2>Saved game stats</h2><p>${note||'From the game, not scouting.'}</p><div class="gsv">${[...L].reverse().map(g=>`<button class="prow" data-g="see" data-id="${esc(g.id)}"><b>Game, ${new Date(g.at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</b><span>${esc(g.layout)}, ${g.size}v${g.size}, ${wonBy(g).toLowerCase()}</span></button>`).join('')||'<p>Nothing saved yet. You can save them after a match.</p>'}</div><button class="go" data-g="shut">Done</button>`)}
-$('card').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b||b.disabled)return;const a=b.dataset.g,L=loadGames(),turn=(v,d,lo,hi)=>v+d<lo?hi:v+d>hi?lo:v+d,shut=()=>{if(phase==='done'&&mode==='match')matchCard();else{$('card').hidden=true;menu()}};
+function savedStats(note=''){const L=loadGames();SV=null;card(`<h2>Saved game stats</h2><p>${note||'From the game, not scouting.'}</p><div class="gsv">${[...L].reverse().map(g=>`<button class="prow" data-g="see" data-id="${esc(g.id)}"><b>Game, ${new Date(g.at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</b><span>${esc(g.layout)}, ${g.play?esc(g.play):g.size+'v'+g.size}, ${wonBy(g).toLowerCase()}</span></button>`).join('')||'<p>Nothing saved yet. You can save them after a match.</p>'}</div><button class="go" data-g="shut">Done</button>`)}
+$('card').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b||b.disabled)return;const a=b.dataset.g,L=loadGames(),turn=(v,d,lo,hi)=>v+d<lo?hi:v+d>hi?lo:v+d,shut=()=>{SV=null;if(phase==='done'&&mode==='match')play?endCard():matchCard();else{$('card').hidden=true;menu()}};
  if(a==='open')return openStats(glog);if(a==='see')return openStats(L.find(g=>g.id===b.dataset.id));if(a==='shut')return shut();
- if(a==='save'){const g=SV?SV.g:glog;if(saveGames([...L,g]))return SV?statsCard():matchCard();return savedStats(L.length>=MAX_GAMES?'That’s '+MAX_GAMES+' saved, which is the most. Delete one, then save this one.':'There’s no room left on this device. Delete one, then save this one.')}
+ if(a==='save'){const g=SV?SV.g:glog;if(saveGames([...L,g]))return SV?statsCard():shut();return savedStats(L.length>=MAX_GAMES?'That’s '+MAX_GAMES+' saved, which is the most. Delete one, then save this one.':'There’s no room left on this device. Delete one, then save this one.')}
  if(a==='back')return SV.from==='end'?shut():savedStats();
  if(a==='del'){saveGames(L.filter(g=>g.id!==SV.g.id));return SV.from==='end'?shut():savedStats()}
- if(a==='moves'||a==='shots')SV.see=a;else if(a[0]==='w')SV.who=turn(SV.who,+(a[1]+1),0,SV.g.size*2-1);else SV.pt=turn(SV.pt,+(a[1]+1),-1,SV.g.points.length-1);statsCard()});
+ if(a==='moves'||a==='shots')SV.see=a;else if(a[0]==='w'){do SV.who=turn(SV.who,+(a[1]+1),0,SV.g.size*2-1);while(SV.who&&!SV.g.points.some(q=>q.players[SV.who]?.path.length))}else SV.pt=turn(SV.pt,+(a[1]+1),-1,SV.g.points.length-1);statsCard()});
 function card(h){$('card').classList.remove('sheet','set');$('cardIn').innerHTML=h;$('card').hidden=false}
 function toMenu(){plog=null;if(play){opt.size=wasSize;save();play=null;watch=false}else if(mode==='match'&&!opt.race&&phase!=='done')keep();drill=brk=false;dress();menu();$('hud').classList.remove('rep');mode='demo';phase='demo';paused=false;$('card').hidden=true;$('hud').hidden=true;$('menu').hidden=false;spawn(true)}
 function say(t,s,d=.9){msgEnd=T+d;const m=$('msg');m.textContent=t||'';if(s){const e=document.createElement('small');e.textContent=s;m.append(e)}}
@@ -874,6 +874,7 @@ font.then(boot);
 /* A play is plain data, so it can move to another app as is:
    {name, kind:'break'|'sit', layout:the field's id, or a built-in field's name, clock:seconds, goal:'out'|'hold', you:[side,number], runs, wins,
     team:[[five players],[five players]]}   each player: {at:[x,y], out:true|false, steps:[{k:'run',to:[x,y],gun:[x,y] to shoot there while running},{k:'shoot',to:[x,y],t:seconds},{k:'wait',t:seconds}]}
+   shoot and wait can leave out t to go on for good, or have until:'mate' or 'opp' in its place, to go on until one of theirs, or one of the others, is out
    x runs 0 to 150 ft from your start box to theirs, y runs 0 to 120 ft across. */
 // where a play's field is in the list: by its id, or for a built-in field, by its name
 const layoutAt=k=>{const i=LAYOUTS.findIndex(l=>l.key===k);return i<0?LAYOUTS.findIndex(l=>l.name===k):i};
@@ -884,7 +885,7 @@ const savePlays=()=>{try{localStorage.setItem('dodgy:fps:plays',JSON.stringify(m
 function hideNear(side,x,y,max=99,used){let best=null,bd=max;const m={x:side?4:146,y:60};for(const b of B){if(b.type==='start'||hyp(b.x-x,b.y-y)>max+b.r+3)continue;for(const e of[-1,1]){const c=coverPos(b,m,e);if(!c)continue;const d=pip(b.p,x,y)?hyp(c.x-x,c.y-y)*.2:hyp(c.x-x,c.y-y);if(d<bd&&!(used&&used.some(u=>hyp(u[0]-c.x,u[1]-c.y)<5))){bd=d;best=c}}}return best}
 const boxSpot=(s,j)=>[s?146:4,60+(j-2)*1.9];
 /* Ready-made plays, worked out for whichever layout is showing. Spots are [feet from your own box, feet across]. */
-const go=(d,y)=>({r:[d,y]}),lane=(d,y,t)=>({l:[d,y],t}),SAFE=[[go(24,96)],[lane(108,86,2),go(16,60)],[go(22,40)],[lane(108,34,2),go(24,70)],[go(24,20)]];
+const go=(d,y)=>({r:[d,y]}),lane=(d,y,t,until)=>({l:[d,y],t,until}),SAFE=[[go(24,96)],[lane(108,86,2),go(16,60)],[go(22,40)],[lane(108,34,2),go(24,70)],[go(24,20)]];
 const READY=[
  ['break','Snake side rush',[[go(50,98)],[go(24,96)],[lane(110,32,2),go(20,62)],[go(24,20)],[lane(108,88,2),go(16,78)]],SAFE],
  ['break','Dorito side rush',[[go(50,16)],[go(38,18)],[lane(110,88,2),go(20,62)],[go(24,96)],[lane(108,32,2),go(16,38)]],SAFE],
@@ -893,16 +894,17 @@ const READY=[
  ['sit','2v3, you’re down two',[[50,18],[24,70]],[[46,96],[46,18],[20,60]],90,'out'],
  ['sit','3v1, finish it',[[62,96],[50,18],[22,60]],[[36,40]],45,'out'],
  ['sit','Hold the snake for 30 seconds',[[66,96],[20,62]],[[60,96],[46,18],[22,60]],30,'hold'],
- ['sit','15 seconds to hit their box',[[96,20],[60,96]],[[36,94],[26,60]],15,'out']];
+ ['sit','15 seconds to hit their box',[[96,20],[60,96]],[[36,94],[26,60]],15,'out'],
+ ['break','Hold, and fill when one’s out',[[go(50,98),lane(110,96)],[go(24,96),lane(112,84,0,'mate'),go(44,98)],[lane(110,32,2),go(20,62)],[go(24,20),lane(112,30,0,'opp'),go(48,18)],[lane(108,88,2),go(16,78)]],SAFE]];
 function fromReady(q){const[kind,name,a,b,clock,goal]=q,out={name,kind,layout:layoutKey,clock:clock||180,goal:goal||'out',you:[0,0],runs:0,wins:0,team:[]};
- for(const s of[0,1]){const L=s?b:a,used=[],X=d=>s?150-d:d;out.team.push([0,1,2,3,4].map(j=>{const w=L[j];if(kind==='break'){return{at:boxSpot(s,j),out:false,steps:(w||[]).map(z=>{if(z.l)return{k:'shoot',to:[X(z.l[0]),z.l[1]],t:z.t};const c=hideNear(s,X(z.r[0]),z.r[1],60,used)||{x:X(z.r[0]),y:z.r[1]};used.push([c.x,c.y]);return{k:'run',to:[r1(c.x),r1(c.y)]}})}}
+ for(const s of[0,1]){const L=s?b:a,used=[],X=d=>s?150-d:d;out.team.push([0,1,2,3,4].map(j=>{const w=L[j];if(kind==='break'){return{at:boxSpot(s,j),out:false,steps:(w||[]).map(z=>{if(z.l)return{k:'shoot',to:[X(z.l[0]),z.l[1]],...(z.t?{t:z.t}:z.until?{until:z.until}:{})};const c=hideNear(s,X(z.r[0]),z.r[1],60,used)||{x:X(z.r[0]),y:z.r[1]};used.push([c.x,c.y]);return{k:'run',to:[r1(c.x),r1(c.y)]}})}}
   if(!w)return{at:[X(8+j*3),s?116:4],out:true,steps:[]};const c=hideNear(s,X(w[0]),w[1],60,used)||{x:X(w[0]),y:w[1]};used.push([c.x,c.y]);return{at:[r1(c.x),r1(c.y)],out:false,steps:[]}}));
   // line up in the box by where each player is headed, so nobody crosses, then move any lane that a bunker blocks
   if(kind==='break'){const T=out.team[s],to=q=>where(q)[1];T.slice().sort((a,b)=>to(a)-to(b)).forEach((q,r)=>q.at=boxSpot(s,r));for(const q of T)q.steps.forEach((z,i)=>{if(z.k!=='shoot'||!blockedAt(q,i))return;const[x,y]=z.to;for(let d=2;d<34;d+=2)for(const[a,b]of[[0,d],[0,-d],[d/2,d],[-d/2,-d],[d/2,-d],[-d/2,d]]){z.to=[clamp(x+a,8,142),clamp(y+b,4,116)];if(!blockedAt(q,i))return}z.to=[x,y]})}}
  return out}
 
 /* ----- playing one ----- */
-function startPlay(w){wonT=0;plog=null;watch=!!w;if(opt.layout!==layoutAt(play.layout))loadLayout(layoutAt(play.layout));drill=brk=false;$('plan').hidden=true;$('menu').hidden=true;$('card').hidden=true;$('hud').hidden=false;$('hud').classList.toggle('rep',watch);opt.size=5;mode=placed()?'practice':'match';score=[0,0];pts=0;matchT=0;P=[];clearPaint();dress();audio();if(opt.tilt&&!tilt.on&&!watch)startTilt().then(ok=>{if(!ok)tiltNote()});resize();spawnPlay();phase='count';phT=0;cnt=4;clock=placed()?0:play.clock;calls=[];spotted={};still=0;say(placed()?'Practice':play.name);hudTick(true)}
+function startPlay(w){wonT=0;glog=null;watch=!!w;if(opt.layout!==layoutAt(play.layout))loadLayout(layoutAt(play.layout));drill=brk=false;$('plan').hidden=true;$('menu').hidden=true;$('card').hidden=true;$('hud').hidden=false;$('hud').classList.toggle('rep',watch);opt.size=5;mode=placed()?'practice':'match';score=[0,0];pts=0;matchT=0;P=[];clearPaint();dress();audio();if(opt.tilt&&!tilt.on&&!watch)startTilt().then(ok=>{if(!ok)tiltNote()});resize();spawnPlay();plog=placed()?null:new PointLog();logAt=0;phase='count';phT=0;cnt=4;clock=placed()?0:play.clock;calls=[];spotted={};still=0;say(placed()?'Practice':play.name);hudTick(true)}
 function spawnPlay(){if(paint)clearPaint();recapAt=null;recapSeen=false;faceField();pointT=0;balls=[];rec=[];TM=[[],[]];P=[];const[ys,yj]=play.you,mir=ys===1,X=x=>mir?150-x:x,m=MARK[opt.marker];
  // you are always on the near side: playing an opponent's spot turns the whole field around, since layouts are mirrored
  for(const s of[0,1]){const L=play.team[mir?1-s:s].map((q,j)=>({q,j}));if(!s)L.sort((a,b)=>(b.j===yj)-(a.j===yj));for(const{q,j}of L){const you=!s&&j===yj,p=mk(s,you&&!watch?null:brain(level(),TEAM[j]),P.length,q.at[1]);p.x=X(q.at[0]);p.y=q.at[1];p.x0=p.x;p.y0=p.y;p.nick='#'+(j+1);p.log=[];p.steps=q.steps.map(z=>({...z,to:z.to&&[X(z.to[0]),z.to[1]],gun:z.gun&&[X(z.gun[0]),z.gun[1]]}));kit(p,m);if(q.out){p.out=p.gone=true;p.outT=-99}P.push(p)}}
@@ -930,15 +932,23 @@ function placeUI(L){const q=one(),[s,j]=PE.sel,you=play.you[0]===s&&play.you[1]=
 // done with the script, or placed at a bunker: hold it, then play on like normal
 function settle(p,go){const A=p.ai,c=go?null:hideNear(p.side,p.x,p.y,7);A.path=A.slide=null;A.stateT=0;if(c){A.node=c;A.state='cover';A.stage=2;A.hold=rnd(18,7)/A.nerve;A.hide=rnd(.5,.1);A.peek=0}else{A.state='think';A.stage=go?0:2}}
 function script(p,c,dt){const A=p.ai,z=p.steps[0];if(!z){settle(p);return null}if(!z.on){z.on=true;z.left=z.t||0;A.path=z.k==='run'?findPath(p.x,p.y,z.to[0],z.to[1]):null;A.stuck=0}
+ if(noEnd(z))return holdOn(p,z,c,dt);
  if(z.k==='run'){const w=A.path[0],dx=w?w[0]-p.x:0,dy=w?w[1]-p.y:0,d=hyp(dx,dy),end=A.path.length===1;A.stuck=hyp(p.vx,p.vy)<2?A.stuck+dt:0;if(!w||A.stuck>1.2||d<(end?.8:1.7)){if(w)A.path.shift();if(!A.path.length||A.stuck>1.2){p.log.push(['run',matchT]);p.steps.shift()}}
   else{const k=end?clamp(d/5,.16,1):1;c.mx=dx/d*k;c.my=dy/d*k}return z.gun?{x:z.gun[0],y:z.gun[1],z:3.4}:null}
  z.left-=dt;if(z.left<=0||p.hop<=0)p.steps.shift();if(z.k==='shoot')return{x:z.to[0],y:z.to[1],z:3.4};const b=bunkerBy(p);if(b&&b.h<5.7){p.low=true;p.auto=true}return null}
+// A step with no seconds goes on for good, or until someone goes out (until: 'mate' or 'opp'). Each one out sets a player off once.
+const noEnd=z=>z.k!=='run'&&!z.t,setOff=(p,z)=>{if(!z.until)return false;const s=z.until==='mate'?p.side:1-p.side,n=P.reduce((k,q)=>k+(q.side===s&&q.out&&q.outAt!=null),0),w=p.saw||(p.saw=[0,0]);if(n<=w[s])return false;w[s]=n;return true};
+// Hold an angle, or stay in: two seconds of steady paint, and after that they shoot when an opp shows there or gets close. Paint coming in tucks them back in for a moment.
+function holdOn(p,z,c,dt){const A=p.ai,b=bunkerBy(p);if(b&&b.type!=='start'&&b.h<5.7)p.low=p.auto=true;if(z.go==null&&setOff(p,z))z.go=rnd(.7,.3);if(z.go!=null&&(z.go-=dt)<=0){p.steps.shift();return null}
+ if(p.hop<p.m.hop*.18&&p.pods>0)c.reload=true;if(z.hide>0){z.hide-=dt;return null}if(A.pin>.6){z.hide=rnd(1.1,.4);return null}
+ const at=z.to&&Math.atan2(z.to[1]-p.y,z.to[0]-p.x);let e=null,o=9*DEG;for(const q of foes(p)){if(!p.eyes[q.i])continue;const d=hyp(q.x-p.x,q.y-p.y),k=d<25?0:z.to?Math.abs(adiff(Math.atan2(q.y-p.y,q.x-p.x),at)):9;if(k<o){o=k;e=q}}
+ z.seen=e?(z.seen||0)+dt:Math.max(0,(z.seen||0)-dt*4);if(e&&z.seen>A.react)return{x:px(e),y:py(e),live:true,e};if(!z.to)return null;z.shot=(z.shot||0)+dt;c.peek=p.rl<=0;return{x:z.to[0],y:z.to[1],z:3.4,still:z.shot>2}}
 // your own steps are only a guide: they tick off as you do them
-function guide(dt){const p=P[0],z=p.steps&&p.steps[0];if(!z||p.ai||p.out)return;if(z.k==='run'){if(hyp(p.x-z.to[0],p.y-z.to[1])<4){p.log.push(['run',matchT]);p.steps.shift()}}else{z.left=(z.left??z.t)-(z.k==='wait'||firing()?dt:0);if(z.left<=0)p.steps.shift()}}
+function guide(dt){const p=P[0],z=p.steps&&p.steps[0];if(!z||p.ai||p.out)return;if(z.k==='run'){if(hyp(p.x-z.to[0],p.y-z.to[1])<4){p.log.push(['run',matchT]);p.steps.shift()}}else if(noEnd(z)){if(setOff(p,z))p.steps.shift()}else{z.left=(z.left??z.t)-(z.k==='wait'||firing()?dt:0);if(z.left<=0)p.steps.shift()}}
 function endPlay(){phase='done';say('');const won=score[0]>0;$('hud').classList.remove('rep');if(!watch){play.runs++;if(won)play.wins++;const k=play.own;if(k!=null&&mine[k]){mine[k].runs=play.runs;mine[k].wins=play.wins;savePlays()}}endCard()}
 function endCard(){const won=score[0]>0,t=matchT,mir=play.you[0]===1;
  const line=s=>P.filter(p=>p.side===s&&!p.gone).sort((a,b)=>a.nick<b.nick?-1:1).map(p=>{const l=p.log.filter(q=>q[0]==='run').map(q=>q[1].toFixed(1)+' s').join(', '),o=p.out?'Out '+Math.max(0,p.outAt??0).toFixed(1)+' s':'';return`<li class="${s?'t':'u'}"><b>${p.nick}${!s&&p.nick==='#'+(play.you[1]+1)&&!watch?' (you)':''}</b><span>${l?'Made it: '+l:''}</span><i>${o||'Still in'}</i></li>`}).join('');
- card(`<h2>${watch?(score[0]?(mir?'Opps win it':'Your team wins it'):score[1]?(mir?'Your team wins it':'Opps win it'):'Time ran out'):won?play.goal==='hold'&&lastOut==='time'?'You held!':'You got it!':score[1]?play.goal==='hold'&&lastOut==='time'?'They held':'They got it':'Time ran out'}</h2><p>${esc(play.name)}, over in ${Math.round(t)} seconds${play.runs?', won '+play.wins+' of '+play.runs:''}</p><button class="go" data-a="rerun">Run it again</button><div class="two"><button class="plain" data-a="edit">Change the play</button><button class="plain" data-a="menu">Menu</button></div><ol class="br tm">${line(0)}${line(1)}</ol>`)}
+ card(`<h2>${watch?(score[0]?(mir?'Opps win it':'Your team wins it'):score[1]?(mir?'Your team wins it':'Opps win it'):'Time ran out'):won?play.goal==='hold'&&lastOut==='time'?'You held!':'You got it!':score[1]?play.goal==='hold'&&lastOut==='time'?'They held':'They got it':'Time ran out'}</h2><p>${esc(play.name)}, over in ${Math.round(t)} seconds${play.runs?', won '+play.wins+' of '+play.runs:''}</p>${statsLine()}<button class="go" data-a="rerun">Run it again</button><div class="two"><button class="plain" data-a="edit">Change the play</button><button class="plain" data-a="menu">Menu</button></div><ol class="br tm">${line(0)}${line(1)}</ol>`)}
 
 /* ----- the planner ----- */
 const pcv=$('pc'),PM={s:1,ox:0,oy:0,v:false};let planBg=null;
@@ -961,14 +971,17 @@ function planUI(){const ed=PE.view==='edit',L=$('pl');$('plan').classList.toggle
  L.innerHTML=`<div class="phead"><button class="sm" data-p="list">Back</button><h2>${esc(play.name)}</h2><button class="sm" data-p="save">${play.own!=null?'Save':'Save as'}</button></div>
  <div class="who" style="--c:${COL[s]}"><b>${you?'You, spot':s?'Opp':'Teammate'} ${j+1}</b><button data-p="you" aria-pressed="${you}"${q.out?' disabled':''}>Play this spot</button><button data-p="out">${q.out?'Put back in':'Take out'}</button></div>
  <div class="seg"><button data-p="t-run" aria-pressed="${PE.tool==='run'}">Run to</button><button data-p="t-shoot" aria-pressed="${PE.tool==='shoot'}">Shoot at</button><button data-p="wait">Wait</button><button data-p="undo"${q.steps.length?'':' disabled'}>Undo</button></div>
- <p class="nt">${PE.msg||(q.out?'This player is out. Put them back in to use them.':bad?'The red shot hits a bunker first. Undo it, or drag its end.':q.steps.length?up1(q.steps.map(z=>z.k==='run'?z.gun?'run and shoot':'run':(z.k==='shoot'?'shoot ':'wait ')+z.t+' s').join(', then '))+'.':PE.tool==='run'?'Tap the layout to add a run. Drag a player to move where they start.':'Tap the gap to fill with paint.')}</p>
- ${timed||move?`<div class="seg">${TW.map(t=>`<button data-p="s${t}" aria-pressed="${last.t===t}">${t} s</button>`).join('')}${move?`<button data-p="move" aria-pressed="${!!last.gun}">On the run</button>`:''}</div>`:''}
+ <p class="nt">${PE.msg||(q.out?'This player is out. Put them back in to use them.':bad?'The red shot hits a bunker first. Undo it, or drag its end.':q.steps.length?up1(q.steps.map(z=>z.k==='run'?z.gun?'run and shoot':'run':noEnd(z)?(z.k==='shoot'?'hold that angle':'stay in')+(z.until?' until '+(z.until==='mate'?'a teammate’s':'an opp’s')+' out':''):(z.k==='shoot'?'shoot ':'wait ')+z.t+' s').join(', then '))+'.':PE.tool==='run'?'Tap the layout to add a run. Drag a player to move where they start.':'Tap the gap to fill with paint.')}</p>
+ ${timed||move?`<div class="seg">${TW.map(t=>`<button data-p="s${t}" aria-pressed="${last.t===t}">${t} s</button>`).join('')}${move?`<button data-p="move" aria-pressed="${!!last.gun}">On the run</button>`:''}</div><div class="seg">${[['no','No limit'],['mate','Till teammate’s out'],['opp','Till opp’s out']].map(([k,n])=>`<button data-p="u-${k}" aria-pressed="${noEnd(last)&&(last.until||'no')===k}">${n}</button>`).join('')}</div>`:''}
  <div class="two"><div class="step"><button data-p="ck-1" aria-label="Less time">‹</button><span>${play.clock/60|0}:${String(play.clock%60).padStart(2,'0')}</span><button data-p="ck1" aria-label="More time">›</button></div><button class="sm" data-p="goal">${play.goal==='hold'?'Teammates win by lasting':'Win by hits or box'}</button></div>
  <div class="two pgo"><button class="plain" data-p="watch">Watch it</button><button class="go" data-p="go">Play it</button></div>${play.own!=null?'<button class="plain del" data-p="del">Delete this play</button>':''}`;planDraw()}
 const up1=s=>s[0].toUpperCase()+s.slice(1),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // a lane is blocked if a bunker stops the paint in the first 60 feet
 function blocked(q){return q.steps.some((_,i)=>blockedAt(q,i))}
 function blockedAt(q,i){const z=q.steps[i];{if(z.k!=='shoot')return false;const a=where(q,i),d=hyp(z.to[0]-a[0],z.to[1]-a[1])||1;return[0,1.5,-1.5].every(l=>{const ux=(z.to[0]-a[0])/d,uy=(z.to[1]-a[1])/d,x=a[0]-uy*l,y=a[1]+ux*l,w=Math.min(d,60),up=drop(d)/d;return[4.9,3.2].every(h=>{for(let k=1;k<w;k+=.7)if(solid(x+ux*k,y+uy*k,h+k*up+(3.4-h)*k/d-drop(k)))return true;return false})})}}
+// how long the last step goes on: seconds, until someone goes out, or no limit
+function setTime(q,o){let z=q.steps[q.steps.length-1];if(z.gun){q.steps.push({k:'shoot',to:z.gun});delete z.gun;z=q.steps[q.steps.length-1]}delete z.t;delete z.until;Object.assign(z,o)}
+const stuck=q=>{const z=q.steps[q.steps.length-1];return!!z&&noEnd(z)&&!z.until},STUCK='They hold there for good. Pick a time, or what ends it, to add more.';
 const CK=[10,15,20,30,45,60,90,120,180];
 $('pl').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b||b.disabled)return;audio();const a=b.dataset.p,q=play&&one();PE.msg='';
  if(a==='close'){if(placed())keepSpots();return closePlans()}if(a==='list'){if(dirty())return askKeep('list');PE.view='list';play=null}
@@ -982,9 +995,10 @@ $('pl').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b|
  else if(a==='stay'){opt.stayOut=!opt.stayOut;save()}
  else if(a.startsWith('op-')){opt.prac=a.slice(3);save()}
  else if(a==='t-run'||a==='t-shoot')PE.tool=a.slice(2);
- else if(a==='wait'){if(q.steps.length<8)q.steps.push({k:'wait',t:2})}
+ else if(a==='wait'){if(stuck(q))PE.msg=STUCK;else if(q.steps.length<8)q.steps.push({k:'wait',t:2})}
  else if(a==='undo')q.steps.pop();
- else if(/^s\d/.test(a)){const z=q.steps[q.steps.length-1];if(z.gun){q.steps.push({k:'shoot',to:z.gun,t:+a.slice(1)});delete z.gun}else z.t=+a.slice(1)}
+ else if(/^s\d/.test(a)){setTime(q,{t:+a.slice(1)})}
+ else if(a.startsWith('u-'))setTime(q,a==='u-no'?{}:{until:a.slice(2)})
  else if(a==='move'){const z=q.steps[q.steps.length-1];if(z.gun){q.steps.push({k:'shoot',to:z.gun,t:2});delete z.gun}else{q.steps.pop();q.steps[q.steps.length-1].gun=z.to}}
  else if(a.startsWith('ck')){const i=CK.findIndex(c=>c>=play.clock);play.clock=CK[clamp((i<0?CK.length-1:i)+ +a.slice(2),0,CK.length-1)]}
  else if(a==='goal')play.goal=play.goal==='hold'?'out':'hold';
@@ -1005,7 +1019,7 @@ function planDraw(){if($('plan').hidden)return;const w=pcv.clientWidth,h=pcv.cli
    for(const b of B){x.fillStyle=b.col[0];path(x,b.p);x.closePath();x.fill();x.strokeStyle='rgba(0,0,0,.35)';x.lineWidth=1;x.stroke()}});planBg.key=key}
  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,pcv.width,pcv.height);c.drawImage(planBg,0,0);if(!play)return;c.setTransform(d,0,0,d,0,0);c.lineJoin=c.lineCap='round';const R=tokenR();
  const show=(s,j)=>{const q=play.team[s][j],on=PE.sel[0]===s&&PE.sel[1]===j;if(q.out)return;c.globalAlpha=on?1:.62;let a=q.at;for(const[i,z]of q.steps.entries()){if(z.k==='wait')continue;const no=blockedAt(q,i);const A=p2(...a),Z=p2(...z.to);if(z.k==='run'){const pts=on?[a,...findPath(a[0],a[1],z.to[0],z.to[1])]:[a,z.to];for(const[wd,col]of[[on?7:5,INK],[on?3.6:2.4,COL[s]]]){c.strokeStyle=col;c.lineWidth=wd;path(c,pts);c.stroke()}const l=pts[pts.length-2],A2=p2(l[0],l[1]),t=Math.atan2(Z[1]-A2[1],Z[0]-A2[0]);c.save();c.translate(...Z);c.rotate(t);c.fillStyle=COL[s];c.strokeStyle=INK;c.lineWidth=2;c.beginPath();c.moveTo(8,0);c.lineTo(-5,7);c.lineTo(-5,-7);c.closePath();c.fill();c.stroke();c.restore()}
-   if(z.k==='shoot'||z.gun){const Z=p2(...(z.gun||z.to));c.setLineDash([2,7]);for(const[wd,col]of[[no?7:5.5,INK],[no?4:3,no?'#ff4a3d':'#fff']]){c.strokeStyle=col;c.lineWidth=wd;c.beginPath();c.moveTo(...A);c.lineTo(...Z);c.stroke()}c.setLineDash([]);c.fillStyle='#fff';c.strokeStyle=INK;c.lineWidth=2;c.beginPath();c.arc(...Z,6,0,TAU);c.fill();c.stroke();c.fillStyle=COL[s];c.beginPath();c.arc(...Z,3,0,TAU);c.fill()}if(z.k==='run')a=z.to}c.globalAlpha=1};
+   if(z.k==='shoot'||z.gun){const Z=p2(...(z.gun||z.to));c.setLineDash(z.k==='shoot'&&noEnd(z)?[]:[2,7]);for(const[wd,col]of[[no?7:5.5,INK],[no?4:3,no?'#ff4a3d':'#fff']]){c.strokeStyle=col;c.lineWidth=wd;c.beginPath();c.moveTo(...A);c.lineTo(...Z);c.stroke()}c.setLineDash([]);c.fillStyle='#fff';c.strokeStyle=INK;c.lineWidth=2;c.beginPath();c.arc(...Z,6,0,TAU);c.fill();c.stroke();c.fillStyle=COL[s];c.beginPath();c.arc(...Z,3,0,TAU);c.fill()}if(z.k==='run')a=z.to}c.globalAlpha=1};
  const all=[];for(const s of[0,1])for(let j=0;j<5;j++)all.push([s,j]);const cur=([s,j])=>PE.sel[0]===s&&PE.sel[1]===j;all.sort((a,b)=>cur(a)-cur(b));for(const q of all)show(...q);
  for(const[s,j]of all){const q=play.team[s][j],[x,y]=token(s,j),on=cur([s,j]),you=play.you[0]===s&&play.you[1]===j;c.globalAlpha=q.out?.5:1;if(on){c.fillStyle='#fff';c.beginPath();c.arc(x,y,R+5,0,TAU);c.fill()}c.fillStyle=INK;c.beginPath();c.arc(x,y,R+2,0,TAU);c.fill();c.fillStyle=q.out?'#9aa59c':COL[s];c.beginPath();c.arc(x,y,R,0,TAU);c.fill();c.fillStyle='#0b1a11';c.textAlign='center';c.font=`800 ${you?10.5:13}px ${FF}`;c.fillText(you?'You':j+1,x,y+(you?3.8:4.6));c.globalAlpha=1}}
 const tokenR=()=>clamp(PM.s*4.2,10,16);
@@ -1022,7 +1036,7 @@ pcv.addEventListener('pointerup',e=>{const D=PE.drag;PE.drag=null;if(!D||!play)r
  if(D.moved){if(D.b&&D.b.k==='who'){if(!q.out)q.at=snapTo(s,x,y)}else if(D.b&&D.b.z.k==='run')D.b.z.to=snapTo(s,x,y)}
  else if(D.b&&D.b.k==='who')PE.sel=[D.b.s,D.b.j];
  else if(!D.b&&placed()){q.out=false;q.at=snapTo(s,x,y)}
- else if(!D.b&&!q.out){if(q.steps.length>=8)PE.msg='That’s plenty of steps for one player.';else if(PE.tool==='run')q.steps.push({k:'run',to:snapTo(s,x,y)});else q.steps.push({k:'shoot',to:[r1(x),r1(y)],t:2})}
+ else if(!D.b&&!q.out){if(stuck(q))PE.msg=STUCK;else if(q.steps.length>=8)PE.msg='That’s plenty of steps for one player.';else if(PE.tool==='run')q.steps.push({k:'run',to:snapTo(s,x,y)});else q.steps.push({k:'shoot',to:[r1(x),r1(y)],t:2})}
  planUI()});
 pcv.addEventListener('pointercancel',()=>{PE.drag=null;planUI()});
 addEventListener('resize',()=>planDraw());
