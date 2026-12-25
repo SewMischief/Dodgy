@@ -343,6 +343,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: '.stick.sprinting', name: 'Sprinting', text: 'The stick glows yellow when it is pushed all the way out: that is a sprint.' },
       { find: '.lean-btns', name: 'Lean', text: 'Tap ↖ Lean or Lean ↗ to peek out the side of a bunker. You shoot left-handed leaning left, and right-handed leaning right. Tap it again to stand straight.' },
       { find: '.lanes-btn', name: 'Lanes from here', text: 'Yellow on the ground is everywhere you can see and shoot from where you stand. Gaps are blocked by bunkers.' },
+      { find: '.opp-btn', name: 'Play opponents', text: 'Computer players who shoot back, and bump up to closer bunkers. A purple arrow around the crosshair points toward a shooter you can’t see.' },
       { find: '.drill-pick', name: 'Pick a drill', text: 'Shooting: knock down up to 3 targets. Breakout: run from the start box to a bunker.' },
       { find: '.drill-btn', name: '⏱ Start the drill', text: 'Shooting: tap the field to place up to 3 targets, then your first shot starts the clock and it stops when every target is hit. Breakout: the clock starts when you move and stops when you crouch at a bunker.' },
       { find: '.shoot-btn', name: '🟡 Shoot', text: 'Fires a paintball from your marker. Tap for one, hold to keep firing. Shots arc to land where the crosshair points; aim at the sky and they fly straight out. Bunkers stop them where they really hit.' },

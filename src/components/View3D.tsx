@@ -50,7 +50,8 @@ import { dragTurn, magnetTurn, normDeg } from '../lib/turnHandle';
 import { DimButton, useFieldMenuSections } from '../sandbox/FieldMenu';
 import { saveFieldView, shrinkView } from '../sandbox/fieldView';
 import type { SandboxMode } from '../sandbox/store';
-import { click, primeSound, setSoundOn, soundOn } from '../sandbox/sound';
+import { click, primeSound, setSoundOn, soundOn, whizz } from '../sandbox/sound';
+import { NEAR_MISS, arrowStrength, bearing, panOf } from '../sandbox/threat';
 import { disposePlayBody, makePlayBody, makeViewMarker, type PlayBody, type PlayPose } from '../sandbox/marker3d';
 import PlayPanel, { ShootButton, type Drill, type DrillKind, type OppRound } from '../sandbox/PlayPanel';
 import NippleStick from '../sandbox/NippleStick';
@@ -482,6 +483,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   const [opp, setOpp] = useState<OppRound>({ phase: 'off', count: 3, left: 0, note: '' });
   const setOppLive = useRef(setOpp);
   const oppClockRef = useRef<HTMLDivElement>(null);
+  const threatRef = useRef<HTMLDivElement>(null);
   const play = useRef({
     on: false,
     x: 0,
@@ -1154,6 +1156,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     let opps: Opponents | null = null;
     /** The opponents round: when it started, and whether it's over. */
     const round = { on: false, t0: 0, over: false, shown: '' };
+    /** Each opponent's last shot: where from (scene feet) and when. The arrows around the crosshair point at these. */
+    const lastShots: Array<{ x: number; z: number; at: number } | undefined> = [];
     // Through your eyes, the marker sits in the lower right of the view.
     const viewMarker = sandbox ? makeViewMarker() : null;
     if (viewMarker) {
@@ -1234,7 +1238,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     const tailMat = new THREE.MeshBasicMaterial({ color: 0xffe680, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide });
     const UP = new THREE.Vector3(0, 1, 0);
     const back = new THREE.Vector3();
-    const balls: Array<{ m: THREE.Mesh; tail: THREE.Mesh; v: THREE.Vector3; life: number; mine: boolean }> = [];
+    const balls: Array<{ m: THREE.Mesh; tail: THREE.Mesh; v: THREE.Vector3; life: number; mine: boolean; heard: boolean }> = [];
     // Paint splats where balls break, cleared each rep.
     const splatGeo = new THREE.SphereGeometry(0.35, 10, 6);
     const splatMat = new THREE.MeshBasicMaterial({ color: 0xffc400 });
@@ -1314,12 +1318,13 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       if (!b) {
         if (balls.length >= 60) return;
         const tail = new THREE.Mesh(tailGeo, tailMat);
-        b = { m: new THREE.Mesh(ballGeo, ballMat), tail, v: new THREE.Vector3(), life: 0, mine };
+        b = { m: new THREE.Mesh(ballGeo, ballMat), tail, v: new THREE.Vector3(), life: 0, mine, heard: false };
         b.m.add(tail);
         balls.push(b);
         world.scene.add(b.m);
       }
       b.mine = mine;
+      b.heard = false;
       b.m.position.copy(gun);
       b.v.copy(dir).multiplyScalar(BALL_SPEED);
       b.life = 4;
@@ -1394,6 +1399,15 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           b.m.position.addScaledVector(b.v, h);
           b.life -= h;
           const p = b.m.position;
+          // An opponent's ball going past your head: heard once, on the side it passes.
+          if (!b.mine && !b.heard && round.on && !round.over) {
+            const dx = p.x - (peek.x - FIELD_LENGTH / 2);
+            const dz = p.z - (peek.y - FIELD_WIDTH / 2);
+            if (Math.hypot(dx, dz) < NEAR_MISS) {
+              b.heard = true;
+              whizz(panOf(bearing(state.current.yaw, dx, dz)));
+            }
+          }
           // People first: the ball hits a body if it gets there before any bunker.
           if (round.on && !round.over) {
             const bunkerFrac = phys ? (() => {
@@ -1519,11 +1533,15 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
           heightFt: h,
           shapes,
           solids: playSolids,
-          fire: (from, dir) => launch(from, dir, false),
+          fire: (from, dir, who) => {
+            launch(from, dir, false);
+            lastShots[who] = { x: from.x, z: from.z, at: performance.now() };
+          },
           boxDepth: sbDepth,
           player: () => ({ x: peek.x, y: peek.y, chest: P.pose === 'prone' ? 0.6 : P.pose === 'crouch' ? 3 : h * 0.72, speed: speedOf(P.mv) }),
         });
         const n = opps.start(count, P.x);
+        lastShots.length = 0;
         round.on = true;
         round.over = false;
         round.t0 = performance.now();
@@ -2282,6 +2300,18 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
             if (txt !== round.shown && oppClockRef.current) {
               round.shown = txt;
               oppClockRef.current.textContent = txt;
+            }
+            // Arrows around the crosshair for shooters off screen.
+            const arrows = threatRef.current?.children;
+            const halfView = Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect);
+            for (let i = 0; arrows && i < arrows.length; i++) {
+              const shot = lastShots[i];
+              const el = arrows[i] as HTMLElement;
+              const a = shot ? bearing(state.current.yaw, shot.x - (peek.x - FIELD_LENGTH / 2), shot.z - (peek.y - FIELD_WIDTH / 2)) : 0;
+              const k = shot ? arrowStrength(a, halfView, (now - shot.at) / 1000) : 0;
+              const shown = k.toFixed(2);
+              if (k > 0) el.style.transform = `rotate(${a.toFixed(3)}rad)`;
+              if (el.style.opacity !== shown) el.style.opacity = shown;
             }
           }
         }
@@ -3160,6 +3190,15 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         <HeightStick value={edit && birdsEye ? MAX_EYE : eye} height={person.height} onChange={changeEye} birds={edit ? { on: birdsEye, toggle: toggleBirdsEye } : undefined} />
       )}
       {playing && opp.phase === 'playing' && <div ref={oppClockRef} className="drill-clock running" />}
+      {playing && opp.phase === 'playing' && (
+        <div ref={threatRef} className="threats" aria-hidden="true">
+          {Array.from({ length: opp.count }, (_, i) => (
+            <svg key={i} viewBox="-100 -100 200 200" style={{ opacity: 0 }}>
+              <path d="M0-99 17-66Q0-76-17-66Z" />
+            </svg>
+          ))}
+        </div>
+      )}
       {sim && !playing && !build && !edit && (
         <SimHandles sim={sim} proj={projRef} ground={groundRef} sync={simSync} host={hostRef} onMove={(s, final) => setSim(layout.id, s, final)} />
       )}
