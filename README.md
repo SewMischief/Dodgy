@@ -48,6 +48,7 @@ node scripts/e2e/measure.mjs [--device="Pixel 7"]     # startup time and downloa
 node scripts/e2e/backup-restore.mjs                   # a backup made on one device restores on another, and undo works
 node scripts/e2e/startup.mjs                          # a failing startup step still opens the app; updates wait while Live
 node scripts/e2e/screens.mjs                          # every section opens on iPad, iPhone, and Android
+node scripts/e2e/homescreen.mjs                       # the Home Screen app: top buttons clear of iOS's blur, and nothing moves in Safari
 node scripts/e2e/fieldscroll.mjs                      # Fields scrolls to its end by finger, in Field Day (build:field first) and Dodgy
 node scripts/e2e/gameover.mjs                         # Game over saves, opens Review, and Back to Live is one tap
 node scripts/e2e/profile.mjs                          # Import, storage meter, and Ready check
