@@ -14,7 +14,7 @@ export const DATA_VERSION = 1;
  * The release number shown small in the lower left of every page (Goldy, Dec 20: until the official launch, so a
  * glance says whether this is the newest or the page needs a refresh). Goes up with every change that goes live.
  */
-export const RELEASE = 'v3.41';
+export const RELEASE = 'v3.42';
 
 export interface Made {
   app: string;

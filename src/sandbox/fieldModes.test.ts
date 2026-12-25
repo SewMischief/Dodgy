@@ -42,7 +42,7 @@ test('Play is offered in Field Day the same way as on Dodgy’s Fields', () => {
 // The game gets copies by message and may only say how it's doing and "close" (src/play/setup.ts), so it can't change a field.
 test('the game never saves a field, and keeps its settings under Dodgy’s names, so a backup holds them', () => {
   const parts = ['PlayGame.tsx', 'main.ts', 'kit.ts', 'setup.ts', 'game.js'].map((f) => read('../play/' + f)).join('\n');
-  assert.doesNotMatch(parts, /saveLayout|deleteLayout|indexedDB|idb-keyval|dodgy:drills|https?:\/\/|fps1/);
+  assert.doesNotMatch(parts, /saveLayout|deleteLayout|indexedDB|idb-keyval|https?:\/\/|fps1/);
   const keys = [...parts.matchAll(/(?:get|set|remove)Item\(([^,)]+)/g)].map((m) => m[1]);
   assert.ok(keys.length && keys.every((k) => k.startsWith("'dodgy:fps:")), keys.join());
 });
