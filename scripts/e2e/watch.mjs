@@ -3,7 +3,7 @@
 // Prep › Watchers makes a QR code and link per game; the link opens the small watcher page with only public info;
 // a watcher scouts a point, adds a team note, and sends a copy back as a file.
 import { readFile } from 'node:fs/promises';
-import { chromium, devices, serveDist } from './serve.mjs';
+import { chromium, devices, openMode, openSettings, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 let failures = 0;
@@ -22,6 +22,7 @@ await page.waitForSelector('.app-shell');
 await page.waitForTimeout(2500);
 
 // The coach's side: World Cup 2026 is being set up and has a schedule.
+await openMode(page, 'Prep');
 await page.locator('.ev-strip .ev-card', { hasText: 'World Cup 2026' }).click();
 await page.getByRole('button', { name: /Watchers in the stands/ }).click();
 await page.locator('.wq-games button').first().click();
@@ -78,12 +79,12 @@ check(copy.games[0].jumps.length === 1 && copy.notes.length === 1, 'and the jump
 // Back on the coach's device: Import the file, then Review › Games shows it, and the team's page has the note.
 await page.goto(server.url);
 await page.waitForSelector('.app-shell');
-await page.evaluate(() => document.querySelector('.side-rail .rail-logo-btn')?.click());
+await openSettings(page, 'Profile');
 await page.waitForSelector('.this-device');
 await page.locator('.this-device input[type=file]').setInputFiles(await dl.path());
 await page.waitForTimeout(800);
 check(await page.getByText(/Scouting from Sam Fan added: 1 game and 1 team note/).isVisible(), 'Import takes the watcher file in');
-await page.evaluate(() => [...document.querySelectorAll('.side-rail button')].find((b) => b.textContent.trim() === 'Review')?.click());
+await openMode(page, 'Review');
 await page.locator('.mode-tab', { hasText: 'Games' }).click();
 await page.waitForSelector('.review-home');
 await page.evaluate((ev) => localStorage.setItem('dodgy:review:tour', ev), copy.ev);
@@ -102,7 +103,7 @@ await page.getByRole('button', { name: 'Add back' }).click();
 await page.locator('.sheet [aria-label="Close"]').click();
 // The team note waits in that team's inbox.
 await page.evaluate(() => { localStorage.removeItem('dodgy:place'); });
-await page.evaluate(() => [...document.querySelectorAll('.side-rail button')].find((b) => b.textContent.trim() === 'Prep')?.click());
+await openMode(page, 'Prep');
 await page.locator('.mode-tab', { hasText: 'Team pages' }).click();
 await page.waitForTimeout(800);
 await page.getByText(copy.notes[0].team, { exact: true }).first().click();
@@ -125,7 +126,7 @@ for (let i = 0; i < total; i++) {
   if (total > 1) await fan.getByRole('button', { name: 'Next ›' }).click();
 }
 console.log(`  QR codes to send back: ${total}`);
-await page.evaluate(() => document.querySelector('.side-rail .rail-logo-btn')?.click());
+await openSettings(page, 'Profile');
 await page.waitForSelector('.this-device');
 await page.getByRole('button', { name: /Scan watcher QR codes/ }).click();
 await page.locator('.sheet input[type=file]').setInputFiles(shots.reverse());

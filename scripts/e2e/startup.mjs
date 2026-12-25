@@ -6,7 +6,7 @@
 // 4. Your profile › Undo a data move: undo the Library, then redo it, and it comes back the same.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { chromium, devices, dist, serveDist } from './serve.mjs';
+import { chromium, devices, dist, openSettings, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 const device = devices[arg('device', 'iPad Pro 11')];
@@ -30,7 +30,7 @@ const browser = await chromium.launch();
   await page.waitForSelector('.app-shell', { timeout: 20000 });
   const msg = await page.locator('.startup-failed').textContent().catch(() => '');
   check(/couldn’t finish: Adding the 2026 NXL layouts/.test(msg), `app opens with a plain message: "${msg.trim().slice(0, 90)}…"`);
-  check(await page.locator('.side-rail').isVisible(), 'the rest of the app works (side bar showing)');
+  check(await page.locator('.dm-btn:visible').first().isVisible(), 'the rest of the app works (its menu shows)');
   await ctx.unroute(/seedNxl2026-[^/]+\.js$/);
   await page.reload();
   await page.waitForSelector('.app-shell');
@@ -62,7 +62,7 @@ const goLive = (page) =>
       }),
   );
 
-const openProfile = (page) => page.evaluate(() => document.querySelector('.side-rail .rail-logo-btn')?.click());
+const openProfile = (page) => openSettings(page, 'Profile');
 
 /** A fresh device with the service worker in charge. */
 async function installed() {

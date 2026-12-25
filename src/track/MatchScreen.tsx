@@ -1053,8 +1053,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
               moment {cur.beat}
               {point.done && (
                 <>
-                  <span className="wp-long"> · done</span>
-                  <span className="wp-short" aria-label="done"> ✓</span>
+                  <span className="wp-done"> · done</span>
+                  <span className="wp-check" aria-label="done"> ✓</span>
                 </>
               )}
               {watchNote && <span className="watch-note"> · 👁 {watchNote}</span>} ▾

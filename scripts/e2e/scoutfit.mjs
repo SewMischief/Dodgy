@@ -78,6 +78,17 @@ const fits = await page.evaluate(() => {
 });
 check(fits, 'every button on the picked player’s bar shows in full');
 
+// An upright iPad keeps its own look: the clock strip, and 44 px circles.
+const pad = await (await browser.newContext({ ...devices['iPad Pro 11'], deviceScaleFactor: 1, serviceWorkers: 'block' })).newPage();
+await pad.goto(server.url);
+await pad.waitForSelector('.app-shell');
+await pad.waitForTimeout(1500);
+await openRunningPoint(pad);
+await pad.waitForSelector('.tchip');
+const chip = await pad.locator('.tchip .pchip').first().boundingBox();
+check((await pad.locator('.cs-tape').isVisible()) && chip.width >= 44, 'an upright iPad keeps its clock strip and its circle size');
+if (shots) await pad.screenshot({ path: `${shots}/scoutfit-iPad.png` });
+
 await browser.close();
 server.close();
 console.log(failures ? `${failures} FAILED` : 'All passed');

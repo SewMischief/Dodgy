@@ -1,9 +1,9 @@
 // Plan B step 3 checks (Live), on the built app (run after `npm run build`):
 //   node scripts/e2e/live.mjs [--device="Pixel 7"]
 // The seeded World Cup 2026 event is made Live with one game still to play, then: the next game opens in one tap
-// with both teams filled in (and the same tap reopens it), Live has Now and Track (Now › Field view shows the field), Rule help, the outdoor
+// with both teams filled in (and the same tap reopens it), Live has Now and Scout (Now › Field view shows the field), Rule help, the outdoor
 // look, a practice game that never reaches real lists, and broadcast time saved on the point.
-import { chromium, devices, serveDist } from './serve.mjs';
+import { chromium, devices, openMode, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 const device = devices[arg('device', 'iPad Pro 11')];
@@ -68,9 +68,11 @@ const setup = await idb(async (get, put) => {
 check(!!setup, `a seeded event can be made Live (${setup?.event}, next game vs ${setup?.opp})`);
 await page.evaluate(() => { localStorage.removeItem('dodgy:place'); sessionStorage.clear(); });
 await page.reload();
+await page.waitForSelector('.start-mode-plan');
+await openMode(page, 'Live');
 await page.waitForSelector('.ev-go', { timeout: 10000 }).catch(() => {});
-check((await modeName()) === 'Live', 'a fresh start with an event Live opens Live');
-check(JSON.stringify(await tabs()) === JSON.stringify(['Now', 'Track']), `Live's tabs are ${(await tabs()).join(', ')}`);
+check((await modeName()) === 'Live', 'with an event Live, Home’s Scout button opens Live');
+check(JSON.stringify(await tabs()) === JSON.stringify(['Now', 'Scout']), `Live's tabs are ${(await tabs()).join(', ')}`);
 const go = page.locator('.ev-go');
 check(((await go.textContent()) ?? '').includes(setup?.opp ?? '?'), `the big button names the next game: "${await go.textContent()}"`);
 
@@ -124,7 +126,7 @@ await page.locator('.mode-tab', { hasText: 'Now' }).click();
 await page.getByRole('button', { name: /Rule help/ }).click();
 await page.waitForTimeout(800);
 check((await page.locator('.rules-search').count()) === 1, 'Rule help opens the rules');
-await page.evaluate(() => [...document.querySelectorAll('.side-rail button')].find((b) => b.textContent.trim() === 'Live')?.click());
+await openMode(page, 'Live');
 await page.locator('.mode-tab', { hasText: 'Now' }).click();
 await page.getByRole('button', { name: /Outdoor look/ }).click();
 check((await page.locator('.app-page.outdoor').count()) === 1, 'Outdoor look turns Live high contrast');
@@ -143,8 +145,9 @@ const made = await idb(async (get) => (await get('track:tournaments')).some((t) 
 await page.locator('.match-top [aria-label="Back"]').click();
 await page.waitForTimeout(400);
 await closeSheets();
-const names = await page.locator('.layout-name').allTextContents();
-check(made && names.length > 0 && !names.some((n) => /practice/i.test(n)), `the practice game is not in Track’s list of tournaments (${names.length} listed)`);
+const names = await page.locator('.now-card, .match-open').allTextContents();
+check(made && names.length > 0 && !names.some((n) => /practice/i.test(n)), `the practice game is not in Scout’s list of tournaments (${names.length} listed)`);
+await page.getByRole('button', { name: 'More', exact: true }).click();
 await page.getByRole('button', { name: /Practice game/ }).click();
 await page.locator('.practice-bar button').click();
 await page.waitForTimeout(800);

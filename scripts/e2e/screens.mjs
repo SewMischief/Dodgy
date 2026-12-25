@@ -1,8 +1,9 @@
-// Opens every side-bar section on simulated devices and checks each one draws without an error.
+// Opens every mode, each of its tabs, and every page in App settings on simulated devices and checks each one draws without an error.
 // Run after `npm run build`:  node scripts/e2e/screens.mjs
-import { chromium, devices, serveDist } from './serve.mjs';
+import { chromium, devices, openMode, openSettings, serveDist } from './serve.mjs';
 
-const SECTIONS = ['Home', 'Build', 'Plan', 'Review', 'Track', 'Stats', 'Library', 'Archive', 'The Field', 'Rules'];
+const MODES = ['Prep', 'Live', 'Review'];
+const PAGES = ['Fields', 'Library', 'Rules', 'Profile'];
 const server = await serveDist();
 const browser = await chromium.launch();
 let failures = 0;
@@ -14,17 +15,21 @@ for (const name of ['iPad Pro 11', 'iPhone 15', 'Pixel 7']) {
   await page.goto(server.url);
   await page.waitForSelector('.app-shell');
   const bad = [];
-  for (const s of [...SECTIONS, 'Your profile']) {
+  let opened = 0;
+  const look = async (what, go) => {
     errors.length = 0;
-    await page.evaluate((label) => {
-      const btns = [...document.querySelectorAll('.side-rail button')];
-      (label === 'Your profile' ? document.querySelector('.side-rail .rail-logo-btn') : btns.find((b) => b.textContent.trim() === label))?.click();
-    }, s);
+    await go();
     await page.waitForTimeout(700);
+    opened++;
     const crashed = await page.locator('.crash-screen').count();
-    if (errors.length || crashed) bad.push(`${s}${errors.length ? ': ' + errors[0] : ''}`);
+    if (errors.length || crashed) bad.push(`${what}${errors.length ? ': ' + errors[0] : ''}`);
+  };
+  for (const m of MODES) {
+    await look(m, () => openMode(page, m));
+    for (const t of await page.locator('.mode-tab').allTextContents()) await look(`${m} › ${t}`, () => page.locator('.mode-tab', { hasText: t }).click());
   }
-  console.log(`${bad.length ? 'FAIL' : 'PASS'}: ${name}, ${SECTIONS.length + 1} sections open${bad.length ? ' except ' + bad.join('; ') : ''}`);
+  for (const p of PAGES) await look(p, () => openSettings(page, p));
+  console.log(`${bad.length ? 'FAIL' : 'PASS'}: ${name}, ${opened} pages open${bad.length ? ' except ' + bad.join('; ') : ''}`);
   failures += bad.length;
   await ctx.close();
 }

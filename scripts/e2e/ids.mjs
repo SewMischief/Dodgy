@@ -2,7 +2,7 @@
 //   node scripts/e2e/ids.mjs [--device="Pixel 7"]
 // A fresh device: the move runs once at startup with a safety copy; teams and players link to IDs; team pages keep
 // their notes; Undo puts everything back; Redo moves it again. With an event Live, the move waits.
-import { chromium, devices, serveDist } from './serve.mjs';
+import { chromium, devices, openMode, openSettings, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 let failures = 0;
@@ -59,13 +59,13 @@ check(s.safety, 'a safety copy was saved first');
 const notesAfter = s.notes;
 
 // A team page opens with its notes (Jungle Cats has seeded scouting notes).
-await page.evaluate(() => [...document.querySelectorAll('.side-rail button')].find((b) => b.textContent.trim() === 'Review')?.click());
+await openMode(page, 'Review');
 await page.waitForTimeout(800);
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 
 // Undo, from Your profile.
-await page.evaluate(() => document.querySelector('.side-rail .rail-logo-btn')?.click());
+await openSettings(page, 'Profile');
 await page.locator('.arc-moves summary').click();
 const row = page.locator('.arc-move', { hasText: 'Permanent IDs for teams and players' });
 check((await row.count()) === 1, 'Your profile › Undo a data move lists the ID move');
@@ -78,7 +78,7 @@ check(s.linked === 0 && s.idFiles === 0 && s.nameFiles > 0, 'Undo puts teams and
 check(s.notes === notesAfter, `no note was lost either way (${s.notes})`);
 
 // Redo, then it moves again on the next start.
-await page.evaluate(() => document.querySelector('.side-rail .rail-logo-btn')?.click());
+await openSettings(page, 'Profile');
 await page.locator('.arc-moves summary').click();
 await page.locator('.arc-move', { hasText: 'Permanent IDs' }).getByRole('button', { name: /Redo/ }).click();
 await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Redo', exact: true }).last().click()]);

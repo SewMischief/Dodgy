@@ -238,36 +238,38 @@ html.phone .where-pill { min-height: 34px; padding: 0 10px; font-size: 13px; }
 html.phone .where-pill .wp-long, html.phone .where-pill .watch-note { display: none; }
 html.phone .where-pill .wp-short { display: inline; }
 /* Up-B (Goldy, Dec 25): upright, everything around the field gets shorter so the field gets the height. One header row
-   (drag the time to fix the clock), each team's name on one line over its five circles, and shorter bottom buttons. */
+   (iPads also carry the phone class, so they are left out; drag the time to fix the clock), each team's name on one line over its five circles, and shorter bottom buttons. */
 .where-pill .wp-part { white-space: nowrap; }
+.where-pill .wp-check { display: none; }
 @media (orientation: portrait) {
-  html.phone .match-top:has(.clock-strip) { padding-left: 10px !important; padding-right: 10px; flex-wrap: nowrap; gap: 5px; }
-  html.phone .match-top:has(.clock-strip) .btn { min-width: 40px; min-height: 44px; padding: 0 9px; }
-  html.phone .match-top .cs-tape { display: none; }
-  html.phone .match-top .clock-strip { flex: none; min-width: 0; }
-  html.phone .match-top .cs-top { gap: 5px; }
-  html.phone .match-top .cs-time { font-size: 24px; }
-  html.phone .match-top .where-pill { flex: 1; min-width: 0; min-height: 44px; padding: 2px 4px; border-radius: 14px; font-size: 12px; line-height: 1.25; }
-  html.phone .where-pill .wp-part { display: block; overflow: hidden; text-overflow: ellipsis; }
-  html.phone .where-pill .wp-dot { display: none; }
-  html.phone .match-body.tracking .team-col { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); justify-items: center; gap: 2px; padding: 4px 6px; }
-  html.phone .match-body.tracking .team-col-name { grid-column: 1 / -1; flex-wrap: nowrap; min-height: 44px; font-size: 15px; }
-  html.phone .match-body.tracking .team-col .pick-hint { grid-column: 1 / -1; }
-  html.phone .team-col-name .ro-badge { order: 0; width: 26px !important; height: 26px !important; }
-  html.phone .team-col-name .tc-name { flex: 1 1 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  html.phone .team-col-name .tc-score { font-size: 24px; }
-  html.phone .match-body.tracking .tchip { position: relative; min-height: 44px; }
-  html.phone .match-body.tracking .pchip { min-width: 34px; min-height: 34px; padding: 0; font-size: 13px; }
-  html.phone .match-body.tracking .watch-eye { position: absolute; top: -2px; right: -2px; }
-  html.phone .thumb.undo, html.phone .thumb.shoot { height: 48px; margin-bottom: 6px; }
+  html.phone:not(.tablet) .match-top:has(.clock-strip) { padding-left: 10px !important; padding-right: 10px; flex-wrap: nowrap; gap: 5px; }
+  html.phone:not(.tablet) .match-top:has(.clock-strip) .btn { min-width: 40px; min-height: 44px; padding: 0 9px; }
+  html.phone:not(.tablet) .match-top .cs-tape { display: none; }
+  html.phone:not(.tablet) .match-top .clock-strip { flex: none; min-width: 0; }
+  html.phone:not(.tablet) .match-top .cs-top { gap: 5px; }
+  html.phone:not(.tablet) .match-top .cs-time { font-size: 24px; }
+  html.phone:not(.tablet) .match-top .where-pill { flex: 1; min-width: 0; min-height: 44px; padding: 2px 4px; border-radius: 14px; font-size: 12px; line-height: 1.25; }
+  html.phone:not(.tablet) .where-pill .wp-part { display: block; overflow: hidden; text-overflow: ellipsis; }
+  html.phone:not(.tablet) .where-pill .wp-dot, html.phone:not(.tablet) .where-pill .wp-done { display: none; }
+  html.phone:not(.tablet) .where-pill .wp-check { display: inline; }
+  html.phone:not(.tablet) .match-body.tracking .team-col { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); justify-items: center; gap: 2px; padding: 4px 6px; }
+  html.phone:not(.tablet) .match-body.tracking .team-col-name { grid-column: 1 / -1; flex-wrap: nowrap; min-height: 44px; font-size: 15px; }
+  html.phone:not(.tablet) .match-body.tracking .team-col .pick-hint { grid-column: 1 / -1; }
+  html.phone:not(.tablet) .team-col-name .ro-badge { order: 0; width: 26px !important; height: 26px !important; }
+  html.phone:not(.tablet) .team-col-name .tc-name { flex: 1 1 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.phone:not(.tablet) .team-col-name .tc-score { font-size: 24px; }
+  html.phone:not(.tablet) .match-body.tracking .tchip { position: relative; min-height: 44px; }
+  html.phone:not(.tablet) .match-body.tracking .pchip { min-width: 34px; min-height: 34px; padding: 0; font-size: 13px; }
+  html.phone:not(.tablet) .match-body.tracking .watch-eye { position: absolute; top: -2px; right: -2px; }
+  html.phone:not(.tablet) .thumb.undo, html.phone:not(.tablet) .thumb.shoot { height: 48px; margin-bottom: 6px; }
   /* The big yellow button already has the picked player's name and Out, so the bar drops both and the rest fits. */
-  html.phone .sel-row:has(.sel-out) .sel-out, html.phone .sel-row:has(.sel-out) .sel-name { display: none; }
-  html.phone .sel-bar { width: calc(100% - 16px); }
-  html.phone .sel-row { gap: 4px; }
-  html.phone .sel-row .btn { flex: 1 1 auto; min-width: 0; padding: 0 6px; font-size: 14px; line-height: 1.15; }
+  html.phone:not(.tablet) .sel-row:has(.sel-out) .sel-out, html.phone:not(.tablet) .sel-row:has(.sel-out) .sel-name { display: none; }
+  html.phone:not(.tablet) .sel-bar { width: calc(100% - 16px); }
+  html.phone:not(.tablet) .sel-row { gap: 4px; }
+  html.phone:not(.tablet) .sel-row .btn { flex: 1 1 auto; min-width: 0; padding: 0 6px; font-size: 14px; line-height: 1.15; }
   /* Two other teams playing: their names fit on two lines. */
-  html.phone .won-row:not(:has(.won-us)) .btn { padding: 0 6px; font-size: 15px; line-height: 1.15; }
-  html.phone .match-body.tracking:has(.thumb.shoot) .thumb.next { height: 84px; }
+  html.phone:not(.tablet) .won-row:not(:has(.won-us)) .btn { padding: 0 6px; font-size: 15px; line-height: 1.15; }
+  html.phone:not(.tablet) .match-body.tracking:has(.thumb.shoot) .thumb.next { height: 84px; }
 }
 /* T3 + Fit-B (Goldy, Dec 16): on a sideways iPhone the field is height-bound, so the side columns use the spare width:
    roster circles go 2 across under a small team name and score, and Undo and Shoot sit side by side under the left roster. */
@@ -368,7 +370,7 @@ html.phone .btn.talk.retell .talk-words { display: inline; }
    game on top, short rows with a ⋯ sheet, and the New match button low where the thumb is. */
 .tour-phone-head { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
 .tour-phone-head h1 { font-size: 22px; line-height: 1.15; margin: 0; overflow-wrap: anywhere; }
-.tour-phone-title .inline-select { font-size: 13px; color: var(--muted); padding: 0; margin: 0; }
+.tour-phone-title .inline-select { color: var(--muted); padding: 0; margin: 0; }
 .btn.icon-sq { width: 44px; min-width: 44px; height: 44px; padding: 0; font-size: 22px; font-weight: 700; flex: none; }
 .ready-line { display: block; width: 100%; text-align: left; margin: 0 0 8px; padding: 7px 10px; border: 0; border-radius: 8px; background: #f6e9c6; color: #6b4e0c; font: inherit; font-size: 13px; cursor: pointer; }
 .tabs.seg-tabs { flex-wrap: nowrap; gap: 0; border: 0; padding: 3px; margin: 0 0 10px; border-radius: 10px; background: color-mix(in srgb, var(--line) 70%, transparent); }
@@ -456,4 +458,23 @@ details.fold > .match-rows { margin: 2px 0 8px; }
   .match-body.bk { flex-direction: row; }
   .match-body.bk .bk-deck { width: 300px; align-content: center; grid-template-columns: 1fr; border-top: 0; border-left: 1px solid var(--line); }
   .bk-acts { flex-wrap: wrap; }
+}
+
+/* Rep-B (Dec 25): on a phone, Stats leads with the page itself. One row holds the tab menu and the folded filters, and a
+   replay shows its field first, then the slider and Play. */
+.st-bar { display: none; }
+html.phone:not(.tablet) .st-bar { display: flex; gap: 8px; padding: 8px 10px; }
+html.phone:not(.tablet) .st-bar select { flex: none; max-width: 42%; min-height: 44px; border-radius: 20px; border: 1px solid var(--line); background: var(--panel); color: var(--text); padding: 0 12px; font-size: 16px; font-weight: 700; }
+html.phone:not(.tablet) .st-bar .btn { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+html.phone:not(.tablet) .st-bar .btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.phone:not(.tablet) .stats-page .tabs, html.phone:not(.tablet) .stats-page .filters { display: none; }
+html.phone:not(.tablet) .stats-page .filters.open { display: grid; grid-template-columns: 1fr 1fr; padding-top: 0; }
+html.phone:not(.tablet) .stats-page .filters.open select { min-width: 0; max-width: none; width: 100%; }
+html.phone:not(.tablet) .stats-body:has(> .replay) { display: flex; flex-direction: column-reverse; }
+html.phone:not(.tablet) .replay { display: flex; flex-direction: column; }
+html.phone:not(.tablet) .replay > * { order: 2; }
+html.phone:not(.tablet) .replay > .replay-field { order: 0; }
+html.phone:not(.tablet) .replay > .scrub { order: 1; }
+@media (orientation: portrait) {
+  html.phone:not(.tablet) .heat-field, html.phone:not(.tablet) .replay-field { height: auto; aspect-ratio: 5 / 4; }
 }

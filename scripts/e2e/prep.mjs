@@ -2,7 +2,7 @@
 //   node scripts/e2e/prep.mjs [--device="iPhone 15"]
 // Each event being set up shows its "things left" card from real data; each item opens the place to fix it;
 // the event's layouts list has Build, Plan, 3D walk, and Share.
-import { chromium, devices, serveDist } from './serve.mjs';
+import { chromium, devices, openMode, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 let failures = 0;
@@ -21,6 +21,8 @@ const home = async () => {
   await page.goto(server.url);
   await page.waitForSelector('.app-shell');
   await page.waitForTimeout(1500);
+  await openMode(page, 'Prep');
+  await page.waitForSelector('.ev-home .ev-card');
 };
 await home();
 await page.waitForTimeout(1500); // first-start steps

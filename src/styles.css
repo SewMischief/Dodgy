@@ -1650,7 +1650,7 @@ html.phone .editor.plan-phone .walk-top .review-btn { display: none; }
 html.phone .editor.plan-phone .walk-top .top-actions { flex-basis: auto; margin-left: auto; }
 .plan-bar { position: relative; z-index: 20; display: flex; flex-direction: column; gap: 8px; padding: 8px 10px calc(8px + var(--safe-bottom)); background: var(--panel); border-top: 1px solid var(--line); }
 .plan-draw { display: flex; align-items: stretch; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); outline: 1px dashed #3f5a4955; outline-offset: -4px; }
-.plan-tool { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 0; border: 0; border-radius: 9px; background: none; color: var(--text); font: 600 12px var(--font); cursor: pointer; }
+.plan-tool { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 0; border: 0; border-radius: 9px; background: none; color: var(--text); font: 600 12px var(--font); cursor: pointer; }
 .plan-tool .wc-icon svg { width: 24px; height: 24px; }
 .plan-tool.on { background: var(--accent); color: #fff; flex: none; padding: 7px 16px; }
 .plan-undo { font-size: 22px; line-height: 24px; }
@@ -1724,6 +1724,8 @@ html.tablet .library-home .lib-nav, html.tablet .rules-side { padding-top: 84px;
 .fm-fold span.up svg { transform: rotate(180deg); }
 .dm-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 0 4px; font-weight: 600; }
 .dm-switch { width: 22px; height: 22px; }html:not([data-fieldmenu]) .v3-top { left: calc(env(safe-area-inset-left) + 74px); }
+/* The iPad's Dodgy button is bigger (it used to cover the 3D walk's ? button). */
+html.tablet:not([data-fieldmenu]) .v3-top { left: calc(env(safe-area-inset-left) + 98px); }
 /* Bunker and zone names: two ends, nudge and 15° turn (NameControls.tsx). */
 .name-ctl { display: grid; gap: 8px; width: 100%; }
 .name-ins { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

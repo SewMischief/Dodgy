@@ -4,7 +4,7 @@
 // search finds them; a second team with the same number asks first, and "They're different" stops asking;
 // keeping one merges them (tournaments point at the kept one) and Your profile › Undo a data move puts it back;
 // two people with the same number merge into one Dodgy ID.
-import { chromium, devices, serveDist } from './serve.mjs';
+import { chromium, devices, openSettings, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 let failures = 0;
@@ -31,7 +31,6 @@ const db = () =>
         };
       }),
   );
-const rail = (label) => page.evaluate((l) => [...document.querySelectorAll('.side-rail button')].find((b) => b.textContent.trim() === l)?.click(), label);
 const openTeam = async (name) => {
   await page.locator('.lib-row', { hasText: name }).first().click();
   await page.waitForSelector('text=Team name');
@@ -45,7 +44,7 @@ const back = () => page.getByRole('button', { name: '‹ All teams' }).click();
 await page.goto(server.url);
 await page.waitForSelector('.app-shell');
 await page.waitForTimeout(2500); // startup steps (Library, IDs)
-await rail('Library');
+await openSettings(page, 'Library');
 await page.waitForSelector('.lib-row');
 const names = await page.locator('.lib-row b').allTextContents();
 const [A, B, C] = names.filter((n) => !n.startsWith('★')).slice(0, 3);
@@ -101,7 +100,7 @@ check(!!m['backup:last-merge'], 'a copy was kept first');
 const libSize = lib.length;
 
 // 5. Undo the merge from Your profile.
-await page.evaluate(() => document.querySelector('.side-rail .rail-logo-btn')?.click());
+await openSettings(page, 'Profile');
 await page.getByText('Undo a data move').click();
 const row = page.locator('.arc-move', { hasText: 'Merged' });
 check(await row.isVisible(), 'Your profile lists the last merge');
@@ -113,7 +112,7 @@ check(m['library:teams'].length === libSize + 1 && m['library:teams'].some((t) =
 check(m['track:tournaments'].flatMap((t) => t.teams).some((t) => t.lib === libC.id), 'and its tournaments point at it again');
 
 // 6. Two people with the same number: keep one Dodgy ID.
-await rail('Library');
+await openSettings(page, 'Library');
 await page.waitForSelector('.lib-row');
 await openTeam(B);
 await page.locator('.lib-players button').first().click();
