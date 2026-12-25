@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { loadLayout } from '../lib/store';
 import type { BunkerType, Layout, Settings } from '../lib/types';
 import { listFields } from '../sandbox/store';
-import { COLORS, IN_APP, type FromGame, type PlayField, type PlaySetup, type ToGame } from './setup';
+import { COLORS, IN_APP, type FromGame, type GoTo, type PlayField, type PlaySetup, type ToGame } from './setup';
 
 /** An iPhone (index.html marks it): too small for all of the game's buttons. iPads keep theirs. */
 const isPhone = () => document.documentElement.classList.contains('phone') && !document.documentElement.classList.contains('tablet');
@@ -30,7 +30,7 @@ async function otherFields(id: string): Promise<PlayField[]> {
  */
 const SLOW_MS = 4000;
 
-export default function PlayGame({ layout, library, settings, onClose }: { layout: Layout; library: BunkerType[]; settings: Settings; onClose: () => void }) {
+export default function PlayGame({ layout, library, settings, onClose }: { layout: Layout; library: BunkerType[]; settings: Settings; onClose: (to?: GoTo) => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const now = useRef({ layout, library, settings, onClose });
   now.current = { layout, library, settings, onClose };
@@ -47,7 +47,7 @@ export default function PlayGame({ layout, library, settings, onClose }: { layou
     const hear = (e: MessageEvent<FromGame>) => {
       const game = frame.current?.contentWindow;
       if (!game || e.source !== game || e.origin !== location.origin) return;
-      if (e.data?.play === 'close') now.current.onClose();
+      if (e.data?.play === 'close') now.current.onClose(e.data.to);
       if (e.data?.play === 'open') setState('open');
       if (e.data?.play === 'failed') setState('stuck');
       if (e.data?.play !== 'ready') return;
@@ -76,7 +76,7 @@ export default function PlayGame({ layout, library, settings, onClose }: { layou
     <div className="play-game">
       <iframe ref={frame} src={'./play.html' + IN_APP} title="Play" allow="accelerometer; gyroscope; autoplay" />
       {state === 'stuck' && (
-        <button className="play-close" onClick={onClose}>
+        <button className="play-close" onClick={() => onClose()}>
           Close
         </button>
       )}

@@ -26,14 +26,14 @@ const CARDS = {
     for (const [name, open] of Object.entries(CARDS)) {
       await game.ev(open + ';0');
       if (shots) await page.screenshot({ path: `${shots}/${width}x${height}-${name.replace(/ /g, '-')}.jpg`, type: 'jpeg', quality: 80 });
-      const out = await game.ev(`(()=>{const c=$('cardIn').getBoundingClientRect(),L=[...$('cardIn').querySelectorAll('.acts button')];return L.length?L.filter(b=>{const r=b.getBoundingClientRect();return r.top<c.top||r.bottom>c.bottom||r.width<80||!b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))}).map(b=>b.textContent):['no buttons']})()`);
+      const out = await game.ev(`(()=>{const c=$('cardIn').getBoundingClientRect(),L=[...$('cardIn').querySelectorAll('.acts button,.back button')];return L.length?L.filter(b=>{const r=b.getBoundingClientRect();return r.top<c.top||r.bottom>c.bottom||r.width<80||!b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))}).map(b=>b.textContent):['no buttons']})()`);
       check(!out.length, at + name + (out.length ? ', out of view: ' + out.join(', ') : ''));
     }
     await game.ev(`setPause(false);toMenu();$('card').hidden=true;0`);
     await game.frame.locator('#ln').tap();
     if (shots) await page.screenshot({ path: `${shots}/${width}x${height}-layouts.jpg`, type: 'jpeg', quality: 80 });
-    await game.frame.locator('#card .prow', { hasText: 'Field 9' }).tap();
-    check((await game.ev(`[layoutName,$('ln').textContent,$('card').hidden].join()`)) === 'Field 9,Field 9,true', at + 'a layout is picked from the list');
+    await game.frame.locator('#lays .li', { hasText: 'Field 9' }).tap();
+    check((await game.ev(`[layoutName,$('ln').textContent,$('lays').hidden].join()`)) === 'Field 9,Field 9,true', at + 'a layout is picked from Switch');
     await game.ev(`$('plans').click();0`);
     await game.frame.locator('#pl .pick').tap();
     await game.frame.locator('#card .prow', { hasText: 'Field 3' }).tap();

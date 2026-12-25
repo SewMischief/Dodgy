@@ -12,7 +12,7 @@ import { IN_APP, type FromGame, type PlaySetup, type ToGame } from './setup';
 if (SOLO) separateLocalStorage();
 
 const inApp = location.hash === IN_APP && window.parent !== window;
-const tell = (play: FromGame['play']) => window.parent.postMessage({ play } satisfies FromGame, location.origin);
+const tell = (play: FromGame['play'], to?: FromGame['to']) => window.parent.postMessage({ play, to } satisfies FromGame, location.origin);
 
 /** On its own (no app around it): the built-in fields in Lodge by day. */
 const alone: PlaySetup = {
@@ -23,7 +23,7 @@ const alone: PlaySetup = {
   look: 'lodgeday',
   colors: {
     '--bg': '#f3ede1', '--panel': '#fbf7ef', '--panel-2': '#efe7d8', '--line': '#e2d8c6', '--text': '#2e261d', '--muted': '#6f6150',
-    '--accent': '#3f5a49', '--primary-bg': '#3f5a49', '--primary-text': '#fff', '--danger': '#b3261e', '--input-bg': '#fffdf8',
+    '--accent': '#3f5a49', '--primary-bg': '#3f5a49', '--primary-text': '#fff', '--danger': '#b3261e', '--input-bg': '#fffdf8', '--lday-on': '#e2e9dc',
   },
 };
 
@@ -41,8 +41,8 @@ void (async () => {
   root.dataset.font = fontId();
   root.style.setProperty('--font', uiFont());
   for (const [k, v] of Object.entries(s.colors)) root.style.setProperty(k, v);
-  setUp(s, () => tell('close'), (up) => tell(up ? 'open' : 'failed'));
-  if (!inApp) document.getElementById('leave')!.hidden = true;
+  setUp(s, (to) => tell('close', to as FromGame['to']), (up) => tell(up ? 'open' : 'failed'));
+  if (!inApp) document.getElementById('nav')!.inert = true;
   await import('./game.js');
 })().catch(() => {
   // It couldn't load. The app puts a Close over this (PlayGame.tsx), so nobody is stuck here.
