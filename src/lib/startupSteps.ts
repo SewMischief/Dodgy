@@ -39,6 +39,8 @@ export const STARTUP_STEPS: StartupStep[] = [
       return { settings: withFlags(settings, [], old) };
     },
   },
+  // Those matches show the day they were played, not the day Dodgy first opened here (Dec 25).
+  { label: 'Dating the World Cup 2026 matches', once: 'worldcup-2026-played-day', after: ['worldcup-2026-broadcast-v3'], run: async () => (await import('../track/seedWorldCup2026Points')).dateWorldCup2026Broadcast() },
   // Jersey numbers and positions for the 2026 World Cup Pro rosters, from Pro Paintball DB (Dec 12; blanks only).
   { label: 'Adding World Cup 2026 player numbers', once: 'worldcup-2026-ppdb', after: ['worldcup-2026-tour'], run: async () => (await import('../track/seedWorldCup2026Info')).addWorldCup2026PlayerInfo() },
   // Goldy's Jungle Cats scouting: roster numbers and positions, player notes, and Cincy team notes (Dec 12).

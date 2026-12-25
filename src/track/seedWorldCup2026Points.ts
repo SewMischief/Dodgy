@@ -1,6 +1,7 @@
 import type { Match, Phase, Point, TeamKey, TrackEvent } from './types';
 import { loadMatch, loadTournaments, saveMatch, saveTournament } from './store';
 import { WC26_LAYOUT_ID, WC26_TOUR_ID } from './seedWorldCup2026';
+import { WC26_BROADCAST, withPlayedDay } from './wc26Dates';
 
 /**
  * Both early Sunday wild card matches (set 1) at the 2026 World Cup, logged from the
@@ -907,8 +908,16 @@ export async function seedWorldCup2026Points(): Promise<void> {
   ];
   for (const m of list) {
     const have = await loadMatch(m.id);
-    if (!have) await saveMatch(m);
+    if (!have) await saveMatch(withPlayedDay(m));
     // Older seeded copies get the newest points, unless someone added points of their own there.
     else if (have.points.every((p) => m.points.some((q) => q.id === p.id))) await saveMatch({ ...have, points: m.points, label: m.label, updatedAt: Date.now() });
+  }
+}
+
+/** Copies added before Dec 25 get the day they were played. */
+export async function dateWorldCup2026Broadcast(): Promise<void> {
+  for (const id of WC26_BROADCAST) {
+    const m = await loadMatch(id);
+    if (m && !m.dayOnly) await saveMatch(withPlayedDay(m));
   }
 }

@@ -221,7 +221,7 @@ function MatchesTab({ tour, layoutId, matches, prefs, go, back, refresh, flash, 
                       <TeamLogo name={teamName(g.mine.teamA)} size={24} /> {shortName(g.mine.teamA)} <span className="score">{g.mine.scoreA}–{g.mine.scoreB}</span> <TeamLogo name={teamName(g.mine.teamB)} size={24} /> {shortName(g.mine.teamB)}
                     </b>
                     <small className="muted">
-                      {g.mine.points} point{g.mine.points === 1 ? '' : 's'} · {new Date(g.mine.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+                      {g.mine.points} point{g.mine.points === 1 ? '' : 's'}{!g.mine.dayOnly && ` · ${new Date(g.mine.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`}
                       {g.copies.length > 1 && ` · ${g.copies.length} staff logs`}
                     </small>
                   </button>
@@ -259,7 +259,7 @@ function MatchesTab({ tour, layoutId, matches, prefs, go, back, refresh, flash, 
                   <TeamLogo name={teamName(mine.teamA)} size={28} /> {teamName(mine.teamA)} {mine.scoreA} – {mine.scoreB} <TeamLogo name={teamName(mine.teamB)} size={28} /> {teamName(mine.teamB)}
                 </span>
                 <span className="muted small">
-                  {mine.points} point{mine.points === 1 ? '' : 's'} · {new Date(mine.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+                  {mine.points} point{mine.points === 1 ? '' : 's'} · {new Date(mine.createdAt).toLocaleString([], { month: 'short', day: 'numeric', ...(mine.dayOnly ? {} : { hour: 'numeric', minute: '2-digit' }) })}
                   {copies.length > 1 && ` · ${copies.length} staff logs`}
                   {mine.imported && ' · from another iPad'}
                   {notShared && ' · not shared yet'}
