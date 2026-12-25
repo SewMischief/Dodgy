@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BALL_SPEED, DRAG, MAX_LOFT, SPREAD, aimElevation, gauss, heightAt, hitBody, reach } from './shot.ts';
+import { BALL_SPEED, DRAG, MAX_LOFT, SPREAD, aimElevation, bodyUnderAim, gauss, heightAt, hitBody, reach } from './shot.ts';
 import { aim, dragK } from '../physics/ballistics.ts';
 
 test('a paintball leaves at about 300 ft/s', () => {
@@ -66,4 +66,14 @@ test('hitBody: a ball through a standing body hits, one passing beside it misses
   assert.equal(hitBody(-5, 7, 0, 5, 7, 0, body), -1);
   // A short step that stops before the body.
   assert.equal(hitBody(-5, 4, 0, -3, 4, 0, body), -1);
+});
+
+test('bodyUnderAim: the crosshair picks the nearest body it is on, not what is behind it', () => {
+  const at = (x: number, z = 0) => ({ ax: x, ay: 0.6, az: z, bx: x, by: 5.7, bz: z, r: 0.85 });
+  const eye = { x: 0, y: 4, z: 0 };
+  const ahead = { x: 1, y: 0, z: 0 };
+  assert.ok(Math.abs(bodyUnderAim(eye, ahead, 150, [at(90), at(60)]) - 60) < 0.01);
+  // Beside the crosshair, or behind the bunker the crosshair is on: nobody.
+  assert.equal(bodyUnderAim(eye, ahead, 150, [at(60, 3)]), -1);
+  assert.equal(bodyUnderAim(eye, ahead, 40, [at(60)]), -1);
 });

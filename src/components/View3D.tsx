@@ -56,7 +56,7 @@ import { disposePlayBody, makePlayBody, makeViewMarker, type PlayBody, type Play
 import PlayPanel, { ShootButton, type Drill, type DrillKind, type OppRound } from '../sandbox/PlayPanel';
 import NippleStick from '../sandbox/NippleStick';
 import { CAM_SMOOTH, loadControlStyle, saveControlStyle, type ControlStyle } from '../sandbox/controls';
-import { BALL_SPEED, DRAG, GRAVITY, SPREAD, aimElevation, gauss, hitBody, type Capsule } from '../sandbox/shot';
+import { BALL_SPEED, DRAG, GRAVITY, SPREAD, aimElevation, bodyUnderAim, gauss, hitBody, type Capsule } from '../sandbox/shot';
 import { aimTurn, diveLift, newMove, speedOf, startDive, startSlide, stepMove } from '../sandbox/move';
 import type { Avatar, AvatarKit } from '../sandbox/avatar';
 import type { Opponents } from '../sandbox/opponents';
@@ -1276,7 +1276,11 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       const hit = aimCaster.intersectObjects([...world.pickables, ...targetMeshes.map((t) => kit.faceOf(t.m))], false)[0];
       // Aiming at the sky (nothing under the crosshair): the ball goes exactly where the crosshair points, no lob.
       let skyward = false;
-      if (hit) aimAt.copy(hit.point);
+      // An opponent under the crosshair is what you're aiming at, not the bunker or net behind them.
+      const { origin, direction } = aimCaster.ray;
+      const onBody = opps && round.on ? bodyUnderAim(origin, direction, hit?.distance ?? SHOT_FADE_END, opps.bodies().map((o) => o.c)) : -1;
+      if (onBody >= 0) aimAt.copy(origin).addScaledVector(direction, onBody);
+      else if (hit) aimAt.copy(hit.point);
       else if (!aimCaster.ray.intersectPlane(groundY0, aimAt) || aimAt.distanceTo(aimCaster.ray.origin) > SHOT_FADE_END) {
         aimAt.copy(aimCaster.ray.origin).addScaledVector(aimCaster.ray.direction, SHOT_FADE_END);
         skyward = true;

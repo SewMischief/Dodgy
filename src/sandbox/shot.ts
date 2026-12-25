@@ -88,3 +88,16 @@ export function hitBody(px: number, py: number, pz: number, qx: number, qy: numb
   const z = pz + dz * s - (c.az + ez * t);
   return x * x + y * y + z * z <= c.r * c.r ? s : -1;
 }
+
+/**
+ * How far along your look (from o, unit direction d) the crosshair sits on the nearest body, or -1 if it's on nobody
+ * within `far` feet. Shots aim at this, not at whatever is behind the body.
+ */
+export function bodyUnderAim(o: { x: number; y: number; z: number }, d: { x: number; y: number; z: number }, far: number, bodies: Capsule[]): number {
+  let best = -1;
+  for (const c of bodies) {
+    const f = hitBody(o.x, o.y, o.z, o.x + d.x * far, o.y + d.y * far, o.z + d.z * far, c);
+    if (f >= 0 && (best < 0 || f * far < best)) best = f * far;
+  }
+  return best;
+}
