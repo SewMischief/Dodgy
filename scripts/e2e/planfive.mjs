@@ -39,8 +39,10 @@ await Promise.all(['iPhone 15', 'iPad Pro 11 landscape'].map(async (device) => {
   }
   check(boxes === 0, 'nothing pops up while drawing five players');
   await page.getByRole('button', { name: 'Done', exact: true }).click();
-  // Near the end of the first one.
-  await page.mouse.click(c.x + c.width * 0.185, c.y + c.height * 0.372);
+  // At the tip of the first one, where the finger lifted. (The bar below changes height, which moves the field's middle.)
+  await page.waitForTimeout(400);
+  const d = await page.locator('canvas').first().boundingBox();
+  await page.mouse.click(c.x + c.width * 0.2 - 4, d.y + d.height / 2 - c.height * 0.14 + 2);
   await page.getByPlaceholder('Name it (optional)').fill('Snake runner');
   await page.waitForTimeout(900);
   const now = await runs();
