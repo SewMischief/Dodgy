@@ -63,7 +63,11 @@ await page.getByRole('button', { name: /^Stop/ }).click();
 await page.getByText('Recorded 0:02').waitFor();
 await send.click();
 await page.getByText('Sent to Goldy').waitFor();
-check(got.length === 2 && /name="sound"[^\n]*\r\nContent-Type: audio\//.test(got[1]) && got[1].length > 2000, 'a spoken note goes out with its sound');
+const [, sound = ''] = got[1]?.split(/name="sound"[^\n]*\r\nContent-Type: audio\/wav\r\n\r\n/) ?? [];
+const wav = Buffer.from(sound, 'latin1');
+const secs = sound.startsWith('RIFF') ? wav.readUInt32LE(40) / wav.readUInt32LE(28) : 0;
+const loudest = secs ? Math.max(...Array.from({ length: secs * 16000 }, (_, i) => Math.abs(wav.readInt16LE(44 + i * 2)))) : 0;
+check(got.length === 2 && secs > 1.5 && secs < 4 && loudest > 500, `a spoken note goes out as a WAV that an iPhone can open (${secs.toFixed(1)} s, loudest ${loudest})`);
 await done();
 
 signal = false;

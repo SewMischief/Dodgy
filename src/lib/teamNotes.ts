@@ -3,6 +3,7 @@
 // and emails them. A note waits on this device until it's sent, so no signal at the field never loses one.
 import { createStore, del, entries, get, set } from 'idb-keyval';
 import { LOGISTICS } from './logistics.ts';
+import { toWav } from './wav.ts';
 
 export interface TeamNote {
   text: string;
@@ -19,9 +20,9 @@ export async function post(id: string, note: TeamNote, ask: typeof fetch = fetch
   form.append('text', note.text);
   form.append('name', note.name);
   form.append('about', note.about);
-  if (note.sound) form.append('sound', note.sound, 'note');
+  if (note.sound) form.append('sound', await toWav(note.sound), 'note');
   // The sign-in goes along, so someone signed in to Logistics is named by their profile there.
-  const res = await ask(LOGISTICS + 'api/notes', { method: 'POST', body: form, credentials: 'include', signal: AbortSignal.timeout(60_000) });
+  const res = await ask(LOGISTICS + 'api/notes', { method: 'POST', body: form, credentials: 'include', signal: AbortSignal.timeout(180_000) });
   return res.ok;
 }
 
