@@ -54,8 +54,8 @@ export interface FieldMenuProps {
   onRemove?: { label: string; ask: () => void };
   /** In Plan, + Lane, + Bounce, and + Breakout also sit on the field, not only in this menu (FD-R3). */
   mode: SandboxMode;
-  /** Only on an event's field: its notes, breakouts, and details. */
-  event?: PageItem[];
+  /** Not in Field Day: team notes, breakouts to play, and an event's details. */
+  acts?: PageItem[];
 }
 
 export function FieldMenu(p: FieldMenuProps) {
@@ -100,7 +100,7 @@ export function WeatherCard({ onDone, children }: { onDone: () => void; children
   );
 }
 
-function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, settings, underlay, onRemove, mode, event, menu, onClose }: FieldMenuProps & { menu: ArrangedMenu; onClose: () => void }) {
+function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, settings, underlay, onRemove, mode, acts, menu, onClose }: FieldMenuProps & { menu: ArrangedMenu; onClose: () => void }) {
   const [switching, setSwitching] = useState(false);
   const [fold, setFold] = useState<Fold>(() => openingFold(menu.sections));
   const then = (fn: () => void) => () => {
@@ -149,9 +149,9 @@ function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, 
           </div>
         )}
 
-        {event && (
+        {acts && (
           <div className="fm-acts">
-            {event.map((it) => (
+            {acts.map((it) => (
               <button key={it.key} className="fm-act" onClick={then(it.onClick)}>
                 {it.icon}
                 {it.label}

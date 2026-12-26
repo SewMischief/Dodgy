@@ -8,7 +8,12 @@ const read = (f: string) => readFileSync(new URL(`../components/${f}`, import.me
 test('Messages, Logistics, and Expenses are on the Team page, and out of the Dodgy menu and Field Day', () => {
   assert.match(read('TeamScreen.tsx'), /<MessagesRow \/>[\s\S]*<LogisticsRow \/>[\s\S]*<ExpensesRow \/>/);
   assert.doesNotMatch(read('DodgyMenu.tsx'), /ExpensesRow|LogisticsRow/);
-  assert.match(read('StartScreen.tsx'), /mode\('team', 'Team', p\.onTeam\)/);
+});
+
+// Goldy (Dec 25): "Any reason we can't put 'plan' into 'field'?" and "Make 'team' one of the 4 main ones now."
+test('Home has four buttons: Field, Scout, Review, and Team', () => {
+  const home = read('StartScreen.tsx');
+  assert.deepEqual([...home.matchAll(/\{mode\('\w+', '(\w+)'/g)].map((m) => m[1]), ['Field', 'Scout', 'Review', 'Team']);
 });
 
 // Goldy (Dec 25): "It's still trying to link externally".

@@ -21,10 +21,12 @@ await Promise.all(['iPhone 15', 'iPad Pro 11 landscape'].map(async (device) => {
     };
   }));
   await page.goto(server.url);
-  await page.waitForSelector('.start-mode-plan');
+  await page.waitForSelector('.start-mode-field');
   await page.waitForTimeout(1500);
   const before = (await runs()).length;
-  await page.getByRole('button', { name: 'Plan', exact: true }).click();
+  // An event page's Plan (Home's Field opens Plan in Fields, which draws one at a time).
+  await page.evaluate(() => localStorage.setItem('dodgy:place', JSON.stringify({ name: 'editor', id: 'worldcup-2026', walk: true })));
+  await page.reload();
   await page.getByRole('button', { name: 'Breakout', exact: true }).click();
   await page.waitForTimeout(400);
   const c = await page.locator('canvas').first().boundingBox();

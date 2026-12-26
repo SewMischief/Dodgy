@@ -38,7 +38,7 @@ async function run(device, tag) {
         if (p) { localStorage.setItem('dodgy:place', JSON.stringify(p)); sessionStorage.setItem('dodgy:open', '1'); } else localStorage.removeItem('dodgy:place');
       }, place);
     await page.goto(server.url);
-    await page.waitForSelector(place ? '.app-page' : '.start-mode-plan', { timeout: 60000 });
+    await page.waitForSelector(place ? '.app-page' : '.start-mode-field', { timeout: 60000 });
     await page.waitForTimeout(800);
   };
   const home = () => page.locator('.start-field').getAttribute('aria-label');
@@ -60,12 +60,15 @@ async function run(device, tag) {
   await shot('home');
   await open();
   check((await home()) === 'Plan on ' + want.name, 'Home keeps it after reopening');
-  await page.click('.start-mode-plan');
-  await page.waitForTimeout(1200);
-  check(JSON.parse(await local('dodgy:place')).id === want.id, 'Plan opens it');
-
-  await open();
   await page.click('.start-mode-field');
+  await page.waitForSelector('.fm-plan-tools');
+  check(JSON.stringify(JSON.parse(await local('dodgy:sandbox:last'))) === JSON.stringify({ id: want.id, mode: 'plan' }), 'Field opens it in Plan');
+  await page.reload();
+  await page.waitForSelector('.fm-plan-tools');
+  check((await page.locator('.sandbox').count()) === 1, 'a reload stays on it');
+  await page.locator('.dm-btn:visible').last().click();
+  await page.getByText('Switch').first().click();
+  await page.getByRole('button', { name: 'All fields' }).click();
   await page.waitForSelector('.fh-hero');
   check((await page.locator('.fh-hero-text').innerText()).includes(want.name), 'Fields leads with it');
   check((await page.locator('.fh-add').count()) === 1, 'New field is still there');

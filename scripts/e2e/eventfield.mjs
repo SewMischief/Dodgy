@@ -37,7 +37,7 @@ async function run(device) {
   const question = page.getByText('Field in use');
 
   await page.goto(server.url);
-  await page.waitForSelector('.start-mode-plan', { timeout: 60000 });
+  await page.waitForSelector('.start-mode-field', { timeout: 60000 });
   await page.click('.dm-btn:visible');
   await page.click('.dm-other');
   await page.locator('.dm-more .fm-li', { hasText: 'Fields' }).click();
@@ -106,6 +106,30 @@ async function run(device) {
   await page.click('.fh-hero-dots');
   const more = await page.locator('.menu-list .btn').allInnerTexts();
   ok(more.length === 3 && more.some((t) => t.includes('Try on a copy')) && !more.some((t) => /Delete|Rename|Move/.test(t)), 'its ⋯: ' + more.join(', '));
+
+  // A field with no event keeps team notes and its breakouts to play (Dodgy's review of PR 279), less the event's Details.
+  await page.locator('.menu-list .btn', { hasText: 'Try on a copy' }).click();
+  await page.waitForSelector('.fc-bunkers');
+  await bubble('Plan');
+  await page.getByRole('button', { name: 'Switch to 2D' }).click(); // Build leaves you in 3D
+  await page.waitForSelector('.fm-plan.flat');
+  await page.getByRole('button', { name: 'Breakout', exact: true }).click();
+  await page.waitForTimeout(500);
+  const c = await page.locator('canvas').first().boundingBox();
+  await page.mouse.move(c.x + c.width * 0.05, c.y + c.height * 0.5);
+  await page.mouse.down();
+  await page.mouse.move(c.x + c.width * 0.3, c.y + c.height * 0.4, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(500);
+  await menu();
+  const acts = (await page.locator('.fm-act').allInnerTexts()).map((t) => t.trim());
+  ok(acts.join() === 'Notes,Play breakouts', 'a field with no event has: ' + acts.join(', '));
+  await shot('free');
+  await act('Play breakouts').click();
+  await page.waitForSelector('.fm-sheet', { state: 'detached' });
+  await page.waitForTimeout(1200);
+  ok(!(await page.locator('.fm-plan-tools').count()), 'Play breakouts opens');
+  await shot('free-play');
   await ctx.close();
 }
 

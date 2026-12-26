@@ -13,11 +13,10 @@ const MessageTicker = lazy(() => import('./MessageTicker'));
 
 /**
  * Home (Goldy's pick from AC's outdoor package, Dec 18): the field, as big as the screen allows, and four big
- * buttons in thumb reach: Field, Plan, Scout, and Review (Goldy, Dec 20: Field replaced 3D and went first), with a slim
- * Team bar under them (Goldy leaned to T3, Dec 23: a Team page without cluttering the screen). Everything
- * else is in the Dodgy menu (top left).
+ * buttons in thumb reach: Field, Scout, Review, and Team (Goldy, Dec 25: Plan went into Field, and Team became one of
+ * the four). Everything else is in the Dodgy menu (top left).
  * - The field is the default layout (picked in the Dodgy menu, Goldy, Dec 22), else the event's main one (the Live
- *   event, or the one being set up next); tap it to Plan on it. With neither, a Fields button takes its place.
+ *   event, or the one being set up next); tap it, or Field, to Plan on it. With neither, both open Fields.
  * - The layout's name (or the event's) shows over the field only when turned on in the Dodgy menu (off by default).
  * - The team's messages slide across the very bottom, only for people signed in to Logistics (MessageTicker.tsx).
  * - Sideways and on iPad, the buttons stand in a column beside the field.
@@ -26,14 +25,12 @@ const MessageTicker = lazy(() => import('./MessageTicker'));
 const ICON = SECTION_ICON;
 
 export interface StartProps {
-  /** Plan on a layout. */
+  /** Field: Plan on a layout, in Fields, where Build, Walk, Play, and the other fields are in the menu. */
   onPlan: (layoutId: string) => void;
   /** Scout: Live's Now page. */
   onScout: () => void;
   onReview: () => void;
-  /** Events (Prep): Plan goes here when there's no layout to open yet. */
-  onEvents: () => void;
-  /** Fields: its own page lists the layouts, their options, and New. */
+  /** Fields' own page (the layouts, their options, and New), when there's no layout to open yet. */
   onFields: () => void;
   /** Team: messages, logistics, expenses, and our roster. */
   onTeam: () => void;
@@ -69,6 +66,7 @@ export default function StartScreen(p: StartProps) {
   }, [bg]);
   if (home === undefined) return <div className="start" />;
   const { field, name } = home;
+  const openField = () => (field ? p.onPlan(field) : p.onFields());
   const mode = (k: keyof typeof ICON, title: string, go: () => void) => (
     <button className={'start-mode start-mode-' + k} onClick={go}>
       {ICON[k]}
@@ -86,7 +84,7 @@ export default function StartScreen(p: StartProps) {
             ))}
           </div>
         ) : pics.length > 0 ? (
-          <button className="start-field" onClick={() => (field ? p.onPlan(field) : p.onFields())} aria-label={field ? 'Plan on ' + name : 'Fields'}>
+          <button className="start-field" onClick={openField} aria-label={field ? 'Plan on ' + name : 'Fields'}>
             <img className="start-pic" src={pics[0]} alt="" />
           </button>
         ) : field ? (
@@ -102,8 +100,7 @@ export default function StartScreen(p: StartProps) {
         )}
       </div>
       <div className="start-modes">
-        {mode('field', 'Field', p.onFields)}
-        {mode('plan', 'Plan', () => (field ? p.onPlan(field) : p.onEvents()))}
+        {mode('field', 'Field', openField)}
         {mode('scout', 'Scout', p.onScout)}
         {mode('review', 'Review', p.onReview)}
         {mode('team', 'Team', p.onTeam)}

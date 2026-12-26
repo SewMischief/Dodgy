@@ -104,11 +104,10 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: '.start-event', name: 'Event', text: 'The event that is Live, or the one being set up next. Tap it to change events.' },
       HELP_BTN,
       { find: '.start-field', name: 'Layout', text: 'The default layout, or the active tournament’s if none is picked. Tap it to open Plan on it. Pick the default in the logo menu, or on a field in Fields.' },
-      { find: 'btn:Walk in 3D', name: 'Walk in 3D', text: 'Walk the layout in 3D, look only.' },
-      { find: 'btn:Change field', name: 'Change field', text: 'Opens Fields: every layout, and New.' },
-      { find: 'btn:Plan', name: 'Plan', text: 'Breakouts, lanes, zones, and names on the layout.' },
+      { find: 'btn:Field', name: 'Field', text: 'Opens the layout in Plan: breakouts, lanes, zones, and names. Tap the logo there for Build, Walk, Play, and your other fields.' },
       { find: 'btn:Scout', name: 'Scout', text: 'Track points live, for us and other teams.' },
       { find: 'btn:Review', name: 'Review', text: 'Games and stats.' },
+      { find: 'btn:Team', name: 'Team', text: 'Messages, logistics, expenses, and our roster.' },
     ],
   },
 
