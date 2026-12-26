@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { LOGISTICS } from '../lib/logistics';
 import { loadLines, tickerState, type Line } from '../lib/ticker';
-import { AppPage, LOGISTICS } from './LogisticsRow';
+import { AppPage } from './LogisticsRow';
 
 const SPEED = 70; // points a second, slow enough to read
 

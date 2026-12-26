@@ -99,6 +99,9 @@ export default function App() {
     })();
   }, []);
 
+  // Notes to Goldy that had no signal go out now, or when it's back.
+  useEffect(() => void import('./lib/teamNotes').then((n) => n.watchNotes()).catch(() => {}), []);
+
   useEffect(() => {
     savePlace(localStorage, screen);
     const p = placeOf(screen, !!live);
