@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import HomeButton from './HomeButton';
-import PageTools from './PageTools';
+import PageHead, { PagePick, PageUp } from './PageHead';
+import { useDodgyItems } from './DodgyMenu';
+import { SECTION_ICON } from '../lib/sectionIcons';
 import { DEFAULT_SHORTCUTS, ensureTournament, loadEvent, saveEvent, saveEventInfo } from '../events/store';
 import type { DodgyEvent, EventShortcuts } from '../events/types';
 import { formatDates } from '../lib/marks';
@@ -16,6 +17,8 @@ import type { LayoutMode } from './EventHome';
  */
 
 type Tab = 'overview' | 'layouts' | 'notes' | 'shortcuts';
+/** The pages kept here; Teams, Schedule, Scout, and Stats are in the Dodgy menu. */
+const PAGES: Record<Tab, string> = { overview: 'Overview', layouts: 'Layouts', notes: 'Notes', shortcuts: 'Shortcuts' };
 const STATUS = { setup: 'Setting up', live: 'Live', closed: 'Closed' } as const;
 
 const OPEN_TO: { id: EventShortcuts['openTo']; label: string }[] = [
@@ -28,12 +31,12 @@ const OPEN_TO: { id: EventShortcuts['openTo']; label: string }[] = [
 
 /** Pages that can be pinned to Home while this event is current (up to 4). */
 export const PIN_CHOICES: EventShortcuts['pins'] = [
-  { kind: 'walk3d', label: '👁 Walk the field' },
+  { kind: 'walk3d', label: 'Walk the field' },
   { kind: 'breakout', label: '✎ Plan breakouts' },
-  { kind: 'schedule', label: '📅 Schedule' },
-  { kind: 'stats', label: '📊 Stats' },
-  { kind: 'team', label: '🛡️ Next opponent' },
-  { kind: 'layout', label: '🧱 Edit the layout' },
+  { kind: 'schedule', label: 'Schedule' },
+  { kind: 'stats', label: 'Stats' },
+  { kind: 'team', label: 'Next opponent' },
+  { kind: 'layout', label: 'Edit the layout' },
 ];
 
 export interface EventScreenProps {
@@ -43,9 +46,10 @@ export interface EventScreenProps {
   onStats: (tourId?: string, tab?: 'schedule' | 'teams') => void;
   onRosters: () => void;
   onBuild: () => void;
+  onBack: () => void;
 }
 
-export default function EventScreen({ eventId, onLayout, onTrack, onStats, onRosters, onBuild }: EventScreenProps) {
+export default function EventScreen({ eventId, onLayout, onTrack, onStats, onRosters, onBuild, onBack }: EventScreenProps) {
   const [e, setE] = useState<DodgyEvent | null>(null);
   const [layouts, setLayouts] = useState<LayoutSummary[]>([]);
   const [tab, setTab] = useState<Tab>('overview');
@@ -57,6 +61,24 @@ export default function EventScreen({ eventId, onLayout, onTrack, onStats, onRos
     });
     void listLayouts().then(setLayouts);
   }, [eventId]);
+  useDodgyItems(
+    e && [
+      {
+        key: 'teams',
+        label: 'Teams',
+        icon: SECTION_ICON.rosters,
+        onClick: () =>
+          withTour((id) => {
+            // Rosters opens on this event's tournament.
+            if (id) localStorage.setItem('dodgy:rosters:tour', id);
+            onRosters();
+          }),
+      },
+      { key: 'schedule', label: 'Schedule', icon: SECTION_ICON.events, onClick: () => withTour((id) => onStats(id, 'schedule')) },
+      { key: 'scout', label: 'Scout', icon: SECTION_ICON.scout, onClick: () => withTour((id) => onTrack(id)) },
+      { key: 'stats', label: 'Stats', icon: SECTION_ICON.stats, onClick: () => withTour((id) => onStats(id)) },
+    ],
+  );
   if (!e) return <div className="home" />;
 
   const save = async (next: DodgyEvent) => {
@@ -74,7 +96,7 @@ export default function EventScreen({ eventId, onLayout, onTrack, onStats, onRos
   const mine = e.layoutIds.map((id) => layouts.find((l) => l.id === id)).filter((x): x is LayoutSummary => !!x);
   const done = e.checklist.filter((c) => c.done).length;
   // Teams, Schedule, Track, and Stats all work on this event's tournament: made (or found by name) on first use.
-  const withTour = (go: (id: string | undefined) => void) => () =>
+  const withTour = (go: (id: string | undefined) => void) =>
     void ensureTournament(e).then((n) => {
       setE(n);
       go(n.tournamentId);
@@ -83,33 +105,13 @@ export default function EventScreen({ eventId, onLayout, onTrack, onStats, onRos
 
   return (
     <div className="home event-screen">
-      <header className="home-head">
-        <div className="brand">
-          <HomeButton />
-          <div>
-            <h1>{e.name}</h1>
-            <p className="muted">{[formatDates(e.start, e.end), e.place].filter(Boolean).join(' · ') || 'No dates yet'} · <span className={'event-chip ' + e.status}>{STATUS[e.status]}</span></p>
-          </div>
-        </div>
-        <span className="home-tools">
-          <PageTools page="event" />
-        </span>
-      </header>
+      <PageHead page="event" title={e.name} sub={<PageUp to="Events" onClick={onBack} />} />
+      <p className="muted ev-when">{[formatDates(e.start, e.end), e.place].filter(Boolean).join(' · ') || 'No dates yet'} <span className={'event-chip ' + e.status}>{STATUS[e.status]}</span></p>
 
-      <nav className="tabs ev-tabs" aria-label="Event">
-        <button className={'tab' + (tab === 'overview' ? ' on' : '')} onClick={() => setTab('overview')}>Overview</button>
-        <button className={'tab' + (tab === 'layouts' ? ' on' : '')} onClick={() => setTab('layouts')}>Layouts</button>
-        <button className="tab" onClick={withTour((id) => {
-          // Rosters opens on this event's tournament.
-          if (id) localStorage.setItem('dodgy:rosters:tour', id);
-          onRosters();
-        })}>Teams ›</button>
-        <button className="tab" onClick={withTour((id) => onStats(id, 'schedule'))}>Schedule ›</button>
-        <button className="tab" onClick={withTour((id) => onTrack(id))}>Scout ›</button>
-        <button className="tab" onClick={withTour((id) => onStats(id))}>Stats ›</button>
-        <button className={'tab' + (tab === 'notes' ? ' on' : '')} onClick={() => setTab('notes')}>Notes</button>
-        <button className={'tab' + (tab === 'shortcuts' ? ' on' : '')} onClick={() => setTab('shortcuts')}>⚡ Shortcuts</button>
-      </nav>
+      <PagePick filter label="Event page" text={PAGES[tab]} value={tab} onChange={(v) => setTab(v as Tab)}>
+        {(Object.keys(PAGES) as Tab[]).map((k) => <option key={k} value={k}>{PAGES[k]}</option>)}
+      </PagePick>
+
 
       {tab === 'overview' && (
         <div className="ev-main">
@@ -132,10 +134,10 @@ export default function EventScreen({ eventId, onLayout, onTrack, onStats, onRos
             <p>Nothing moves by date. The event only changes when you tap one of these.</p>
             <div className="row gap wrap">
               {e.status !== 'live' && <button className="btn primary" onClick={() => status('live')}>● Go live</button>}
-              {e.status !== 'setup' && <button className="btn" onClick={() => status('setup')}>↩ Back to setup</button>}
+              {e.status !== 'setup' && <button className="btn" onClick={() => status('setup')}>Back to setup</button>}
               {e.status !== 'closed' && <button className="btn" onClick={() => status('closed')}>✓ Close out</button>}
             </div>
-            <button className="btn" onClick={onBuild}>✏️ Name, place, and dates (in Event setup)</button>
+            <button className="btn" onClick={onBuild}>Name, place, and dates (in Event setup)</button>
           </section>
         </div>
       )}

@@ -1,7 +1,8 @@
-// Logistics, Messages, and Expenses on the Team page (Goldy, Dec 23), on the built app (run after `npm run build`):
+// The Team pages (Goldy, Dec 23 and 26), on the built app (run after `npm run build`):
 //   node scripts/e2e/logistics.mjs [--device="iPhone 15"] [--shots=/some/folder]
-// It opens as a full page inside Dodgy, loads only then, and Back returns to the Team page. The real app is never contacted.
-import { chromium, devices, serveDist } from './serve.mjs';
+// Trip, Chat, and Money are the team's own app under Dodgy's header, run from Dodgy's menu. The real app is never
+// contacted: a stand-in says who is signed in, and writes down what Dodgy asks it for.
+import { chromium, devices, openMenuItem, openPage, sectionPages, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 const shots = arg('shots');
@@ -12,50 +13,78 @@ const check = (ok, m) => {
 };
 const server = await serveDist();
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ ...devices[arg('device', 'iPhone 15')] });
+const ctx = await browser.newContext({ ...devices[arg('device', 'iPhone 15')], serviceWorkers: 'block' });
 let asked = 0;
+let who = { signedIn: false, approved: false, owner: false, title: '' };
 await ctx.route('https://logistics.sewmischief.com/**', (r) => {
   asked++;
-  return r.fulfill({ contentType: 'text/html', body: '<h1>Team logistics</h1>' });
+  return r.fulfill({
+    contentType: 'text/html',
+    body: `<h1>Team logistics</h1><ol></ol><script>
+      onmessage = (e) => { document.querySelector('ol').innerHTML += '<li>' + e.data.dodgy.tab + ' ' + (e.data.dodgy.act ?? '') + '</li>'; };
+      parent.postMessage({ logistics: ${JSON.stringify(who)} }, '*');
+    </script>`,
+  });
 });
 const page = await ctx.newPage();
 page.setDefaultTimeout(15000);
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 
+const app = page.frameLocator('.tm-page iframe');
+/** What Dodgy asked the app for last, once it says `want`. */
+const told = (want) => app.locator('li', { hasText: want }).last().waitFor({ timeout: 3000 }).then(() => true, () => false);
+const title = () => page.locator('.pg-head h1').innerText();
+const add = page.locator('.pg-add');
+
 await page.goto(server.url);
-await page.locator('.start-mode-team').click();
-const row = page.locator('.team-row', { hasText: 'Logistics' });
-await row.scrollIntoViewIfNeeded();
-await page.waitForTimeout(400);
-if (shots) await page.screenshot({ path: `${shots}/1-team.png` });
+await page.locator('.start-mode-team').waitFor();
 check(asked === 0, 'nothing loads before it is opened');
-await row.click();
-const box = page.getByRole('dialog', { name: 'Logistics' });
-await page.frameLocator('.lg-page iframe').getByText('Team logistics').waitFor();
+await page.locator('.start-mode-team').click();
+await app.getByText('Team logistics').waitFor();
+const src = await page.locator('.tm-page iframe').getAttribute('src');
+check((await title()) === 'Trip' && src === 'https://logistics.sewmischief.com/?dodgy=light#team', 'Team opens on Trip, and tells the app to leave out its own header');
+check((await add.count()) === 0, 'signed out, there is nothing to add');
+check(JSON.stringify((await sectionPages(page)).names) === '["Trip","Chat","Money","Roster"]', 'its pages are the round buttons');
 const fills = await page.evaluate(() => {
-  const r = document.querySelector('.lg-page').getBoundingClientRect();
-  return r.width === innerWidth && r.height === innerHeight;
+  const [h, f] = ['.pg-head', '.tm-page iframe'].map((q) => document.querySelector(q).getBoundingClientRect());
+  return f.width === innerWidth && Math.abs(f.top - h.bottom) < 1 && Math.abs(f.bottom - innerHeight) < 1;
 });
-check(fills, 'it fills the screen');
-const onTop = await page.evaluate(() => !!document.elementFromPoint(30, 30)?.closest('.lg-page') && !!document.elementFromPoint(innerWidth / 2, innerHeight - 6)?.closest('.lg-page'));
-check(onTop, 'nothing of Dodgy covers it');
-if (shots) await page.screenshot({ path: `${shots}/2-open.png` });
-await box.getByRole('button', { name: 'Team' }).click();
-check((await box.count()) === 0 && (await row.isVisible()), 'Back returns to the Team page');
+check(fills, 'the app fills everything under the header');
+
+who = { signedIn: true, approved: true, owner: true, title: 'World Cup 2026' };
+await page.reload();
+await add.waitFor();
+check((await page.locator('.pg-sub').innerText()) === 'World Cup 2026', 'the trip’s name is under the title');
+if (shots) await page.screenshot({ path: `${shots}/1-trip.png` });
+await add.click();
+check(await told('team trip'), '+ on Trip adds my travel');
+await openMenuItem(page, 'My travel');
+check((await title()) === 'My info' && (await told('me travel')), 'My travel opens my own page at my travel');
+await page.locator('.pg-link', { hasText: 'Trip' }).click();
+await openMenuItem(page, 'The house');
+check(await told('team house'), 'The house opens on Trip');
+await openMenuItem(page, 'Who can get in');
+check(await told('team people'), 'the owner finds Who can get in there');
+const loads = asked;
+await openPage(page, 'Chat');
+check((await title()) === 'Chat' && (await told('messages')) && (await add.count()) === 0, 'Chat shows the messages');
+await openPage(page, 'Money');
+await add.click();
+check((await title()) === 'Money' && (await told('expenses expense')), '+ on Money adds an expense');
+check(asked === loads, 'changing pages never loads the app again');
+await openPage(page, 'Roster');
+await page.locator('.ro-page').waitFor();
+check((await sectionPages(page)).on === 'Roster', 'Roster keeps Team’s round buttons');
+
 await ctx.setOffline(true);
-await row.click();
-check(await box.getByText('needs internet').isVisible(), 'offline, it says so');
+await openPage(page, 'Trip');
+check(await page.getByText('needs internet').isVisible(), 'offline, it says so');
+await openPage(page, 'Chat');
 await ctx.setOffline(false);
-await page.frameLocator('.lg-page iframe').getByText('Team logistics').waitFor();
+await app.getByText('Team logistics').waitFor();
 check(true, 'it loads by itself once there is signal');
-await box.getByRole('button', { name: 'Team' }).click();
-for (const name of ['Messages', 'Expenses']) {
-  await page.locator('.team-row', { hasText: name }).click();
-  await page.frameLocator('.lg-page iframe').getByText('Team logistics').waitFor();
-  check((await page.locator('.lg-page iframe').getAttribute('src')).endsWith(`/#${name.toLowerCase()}`), `${name} opens inside Dodgy, on its own tab`);
-  await page.getByRole('dialog', { name }).getByRole('button', { name: 'Team' }).click();
-}
+check((await title()) === 'Chat' && (await told('messages')), 'and shows the page that was picked meanwhile');
 check(ctx.pages().length === 1, 'nothing opens in the browser');
 check(!errors.length, `no errors ${errors.join('; ')}`);
 await browser.close();

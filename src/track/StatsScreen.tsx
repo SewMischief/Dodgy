@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { startTeam } from './startTeam';
-import PageTools from '../components/PageTools';
+import PageHead, { PagePick } from '../components/PageHead';
+import { LINE_ICON } from '../lib/lineIcons';
 import type Konva from 'konva';
 import type { BunkerType, Layout } from '../lib/types';
 import { loadLayout } from '../lib/store';
@@ -20,7 +21,6 @@ import Replay from './Replay';
 import { TEAM_COLOR, TEAM_COLOR_HC, sortEvents } from './logic';
 import { csv, exportMatches, safeName, shareDataUrl, shareFile } from './io';
 import type { TrackScreen } from './screen';
-import HomeButton from '../components/HomeButton';
 import { norm } from '../lib/names';
 import TeamsGrid from './TeamsGrid';
 import './rosters.css';
@@ -148,42 +148,40 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
     ['combine', `Combine staff logs${conflicts.length ? ` (${conflicts.length})` : ''}`],
     ['export', 'Export'],
   ];
-  // What the folded filters are set to: the match, else the team, else the tournament, and how many more are on.
-  const main = selected ? `${tName(selected.match.teamA)} v ${tName(selected.match.teamB)}` : team?.name ?? (tour ? tour.event ?? tour.name : 'All tournaments');
+  // What the folded filters are set to: the match, else the team, and how many more are on.
+  const main = selected ? `${tName(selected.match.teamA)} v ${tName(selected.match.teamB)}` : team?.name ?? 'Filters';
   const more = [selected && teamId, oppId, playerId, phase !== '', side].filter(Boolean).length;
   const filterNote = main + (more ? ` +${more}` : '');
   const boName = (id: string) => (id ? breakouts.find((b) => b.id === id)?.name ?? 'Deleted breakout' : 'Tracked live / none');
 
   return (
     <div className="stats-page">
-      <header className="topbar">
-        <HomeButton />
-        <button className="btn" onClick={onBack}>‹ Back</button>
-        <h1>Stats</h1>
-        <span className="muted small">
-          {stats.matches} match{stats.matches === 1 ? '' : 'es'} · {stats.points} team-points counted
-        </span>
-        <PageTools page="stats" />
-      </header>
+      <PageHead
+        page="stats"
+        title="Stats"
+        sub={
+          <PagePick label="Event" text={tour ? [tour.event ?? tour.name, tour.division].filter(Boolean).join(', ') : 'All tournaments'} value={tourId} onChange={(id) => { setTourId(id); setMatchKey(''); }}>
+            <option value="">All tournaments (season)</option>
+            {tours.map((t) => (
+              <option key={t.id} value={t.id}>{t.division ? `${t.event ?? t.name} · ${t.division}` : t.name}</option>
+            ))}
+          </PagePick>
+        }
+      />
 
-      {/* A phone folds the tabs into one menu and the filters behind one button, so the page itself comes first (Rep-B). */}
+      {/* The page itself comes first: its name picks another, and the filters fold behind one button (Rep-B; Goldy, Dec 26). */}
       <div className="st-bar">
-        <select value={tab} onChange={(e) => setTab(e.target.value as Tab)} aria-label="Stats page">
+        <PagePick filter label="Stats page" text={TABS.find(([k]) => k === tab)![1]} value={tab} onChange={(v) => setTab(v as Tab)}>
           {TABS.map(([k, label]) => (
             <option key={k} value={k}>{label}</option>
           ))}
-        </select>
-        <button className={'btn' + (filtersOpen ? ' on' : '')} onClick={() => setFiltersOpen(!filtersOpen)} aria-expanded={filtersOpen}>
-          <span>{filterNote}</span> {filtersOpen ? '▴' : '▾'}
+        </PagePick>
+        <button className={'pg-filter' + (filtersOpen ? ' on' : '')} onClick={() => setFiltersOpen(!filtersOpen)} aria-expanded={filtersOpen}>
+          <span>{filterNote}</span>
+          {LINE_ICON.down}
         </button>
       </div>
       <div className={'filters' + (filtersOpen ? ' open' : '')}>
-        <select value={tourId} onChange={(e) => { setTourId(e.target.value); setMatchKey(''); }}>
-          <option value="">All tournaments (season)</option>
-          {tours.map((t) => (
-            <option key={t.id} value={t.id}>{t.division ? `${t.event ?? t.name} · ${t.division}` : t.name}</option>
-          ))}
-        </select>
         <select value={matchKey} onChange={(e) => setMatchKey(e.target.value)}>
           <option value="">All matches</option>
           {matchChoices.map((c) => (
@@ -224,14 +222,6 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
           <option value="left">Started left</option>
           <option value="right">Started right</option>
         </select>
-      </div>
-
-      <div className="tabs">
-        {TABS.map(([k, label]) => (
-          <button key={k} className={'tab' + (tab === k ? ' on' : '')} onClick={() => setTab(k)}>
-            {label}
-          </button>
-        ))}
       </div>
 
       <div className="stats-body">

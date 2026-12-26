@@ -24,11 +24,11 @@ const DEEP = [
   ['A tournament', 'Live', 'tab:Scout', 'css:.now-card'],
   ['Tracking a game', 'Live', 'tab:Scout', 'css:.now-card', 'css:.match-open'],
   ...['Teams', 'Results', 'Schedule', 'Players', 'Team', 'Heat maps', 'Replay', 'Combine staff logs', 'Export'].map((t) => [`Stats › ${t}`, 'Review', 'tab:Stats', `stat:${t}`]),
-  ['Library › Bunker kits', 'Library', 'text:🧱 Bunker kits'],
-  ['Library › Field layouts', 'Library', 'text:🗺 Field layouts'],
-  ['Library › History', 'Library', 'text:🏆 History'],
-  ['Library › Staff', 'Library', 'text:🧑‍🏫 Staff'],
-  ['Library › Templates', 'Library', 'text:🗂 Templates'],
+  ['Library › Bunker kits', 'Library', 'text:Bunker kits'],
+  ['Library › Field layouts', 'Library', 'text:Field layouts'],
+  ['Library › History', 'Library', 'text:History'],
+  ['Library › Staff', 'Library', 'text:Staff'],
+  ['Library › Templates', 'Library', 'text:Templates'],
 ];
 
 const server = await serveDist();
@@ -93,7 +93,6 @@ const tap = (step) =>
     .waitForFunction((step) => {
       const i = step.indexOf(':');
       const [k, v] = [step.slice(0, i), step.slice(i + 1)];
-      // A phone keeps Stats' pages in one menu; wider screens show them as tabs.
       const menu = k === 'stat' && document.querySelector('.st-bar select');
       if (menu && menu.offsetWidth) {
         const o = [...menu.options].find((x) => x.text.startsWith(v));

@@ -2,15 +2,11 @@
 .track { height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .track .home { padding-bottom: 60px; }
 .banner { background: #4a3a0c; color: #ffe08a; border: 1px solid #8a6d1a; border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; }
-.hc-toggle { margin-top: 24px; color: var(--muted); }
-.hc-toggle input, .check-row input { width: 28px; height: 28px; }
+.check-row input { width: 28px; height: 28px; }
 .check-row { min-height: 52px; }
-.inline-select { background: transparent; color: var(--muted); border: 0; font-size: 16px; padding: 0; max-width: min(60vw, 100%); }
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; border-bottom: 1px solid var(--line); padding: 0 4px; }
 .tab { background: none; border: 0; color: var(--muted); font-size: 16px; font-weight: 700; min-height: 50px; padding: 0 14px; border-bottom: 3px solid transparent; cursor: pointer; }
 .tab.on { color: var(--text); border-bottom-color: var(--accent); }
-.section-head { margin: 0 0 10px; align-items: flex-start; }
-.section-head p { margin: 4px 0 0; }
 .pill { flex: none; font-size: 12px; font-weight: 800; padding: 4px 8px; border-radius: 10px; white-space: nowrap; }
 .pill.warn { background: #5a4a12; color: #ffd86b; }
 .match-row .layout-open { min-width: 0; }
@@ -116,10 +112,8 @@ html.phone .talk-words { display: none; }
 
 /* Stats (inside Track) */
 .stats-page { min-height: 100%; display: flex; flex-direction: column; }
-.stats-page .topbar h1 { flex: none; margin-right: 12px; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; }
 .filters select { min-height: 48px; border-radius: 10px; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); font-size: 16px; padding: 0 8px; max-width: 280px; }
-.stats-page .tabs { padding: 0 10px; }
 .stats-body { padding: 0 10px 40px; }
 .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 table.stats { border-collapse: collapse; width: 100%; font-size: 15px; }
@@ -152,7 +146,7 @@ table.stats th { color: var(--muted); font-size: 13px; font-weight: 700; }
 .export-list { max-width: 520px; }
 
 /* High contrast */
-.track.hc { --muted: #d6e4ee; --line: #6c8aa0; }
+.app-page:not(.outdoor) .track.hc { --muted: #d6e4ee; --line: #6c8aa0; }
 .track.hc .btn, .track.hc .chip { border-width: 2px; }
 
 @media (max-width: 900px) {
@@ -299,7 +293,11 @@ html.phone .where-pill .wp-short { display: inline; }
 }
 .btn.sel-watch.on { background: #fef3c7; border-color: #facc15; }
 .tchip.selected.watched .pchip { box-shadow: 0 0 0 3px #facc15, 0 0 0 6px #06b6d4; }
-.match-menu-btn { min-width: 46px; font-size: 20px; }
+/* The logo is the menu button here too (Goldy, Dec 26). It keeps its size on every phone. */
+.match-menu-btn { flex: none; cursor: pointer; width: 56px; height: 56px; padding: 0; border-radius: 50%; border: 3px solid #1c1917; background: #fff; display: grid; place-items: center; box-shadow: 0 4px 14px #0003; }
+.match-menu-btn img { width: 44px; height: 44px; border-radius: 50%; display: block; }
+html.tablet .match-menu-btn { zoom: 1.4; }
+@media (max-width: 380px), (max-height: 340px) { .match-menu-btn { width: 46px; height: 46px; } .match-menu-btn img { width: 36px; height: 36px; } }
 
 /* Pick-B (Goldy, Dec 16): tap the team name to pick who is on; the list folds back into the name after Done. */
 .team-col-name.pick-btn { background: var(--panel); border: 1.5px solid; border-radius: 12px; padding: 4px 6px; font: inherit; font-size: 18px; font-weight: 700; color: var(--text); cursor: pointer; text-align: left; min-height: 44px; }
@@ -368,14 +366,7 @@ html.phone .btn.talk.retell .talk-words { display: inline; }
 
 /* Scout match list on phones (Goldy's pick Scout-C, Dec 17): one header row, segmented tabs, the next scheduled
    game on top, short rows with a ⋯ sheet, and the New match button low where the thumb is. */
-.tour-phone-head { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
-.tour-phone-head h1 { font-size: 22px; line-height: 1.15; margin: 0; overflow-wrap: anywhere; }
-.tour-phone-title .inline-select { color: var(--muted); padding: 0; margin: 0; }
-.btn.icon-sq { width: 44px; min-width: 44px; height: 44px; padding: 0; font-size: 22px; font-weight: 700; flex: none; }
 .ready-line { display: block; width: 100%; text-align: left; margin: 0 0 8px; padding: 7px 10px; border: 0; border-radius: 8px; background: #f6e9c6; color: #6b4e0c; font: inherit; font-size: 13px; cursor: pointer; }
-.tabs.seg-tabs { flex-wrap: nowrap; gap: 0; border: 0; padding: 3px; margin: 0 0 10px; border-radius: 10px; background: color-mix(in srgb, var(--line) 70%, transparent); }
-.tabs.seg-tabs .tab, .tabs.seg-tabs .tab.on { flex: 1; min-height: 38px; padding: 0 4px; font-size: 14px; border: 0; border-radius: 8px; box-shadow: none; outline: 0; }
-.tabs.seg-tabs .tab.on { background: var(--panel); color: var(--text); box-shadow: 0 1px 2px #0002; }
 .up-next { background: var(--primary-bg); color: var(--primary-text, #fff); border-radius: 12px; padding: 12px; margin: 0 0 6px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
 .up-next small { font-size: 12px; opacity: 0.85; letter-spacing: 0.03em; }
 .up-next b { font-size: 18px; margin-bottom: 6px; }
@@ -389,9 +380,6 @@ html.phone .btn.talk.retell .talk-words { display: inline; }
 .match-open .score { font-variant-numeric: tabular-nums; font-weight: 800; padding: 0 3px; }
 .match-open small { font-size: 12px; }
 .btn.row-more { width: 48px; min-width: 48px; align-self: stretch; font-size: 20px; color: var(--muted); border: 0; background: none; }
-.thumb-cta { position: sticky; bottom: 10px; margin-top: 16px; display: flex; }
-.thumb-cta .btn { flex: 1; min-height: 54px; font-size: 18px; font-weight: 700; }
-.thumb-cta .btn:not(.primary) { background: var(--panel); border: 2px solid var(--primary-bg); color: var(--primary-bg); }
 .sheet-list { display: flex; flex-direction: column; gap: 8px; }
 .sheet-list > .btn { min-height: 50px; justify-content: flex-start; text-align: left; font-size: 16px; }
 
@@ -462,14 +450,6 @@ details.fold > .match-rows { margin: 2px 0 8px; }
 
 /* Rep-B (Dec 25): on a phone, Stats leads with the page itself. One row holds the tab menu and the folded filters, and a
    replay shows its field first, then the slider and Play. */
-.st-bar { display: none; }
-html.phone:not(.tablet) .st-bar { display: flex; gap: 8px; padding: 8px 10px; }
-html.phone:not(.tablet) .st-bar select { flex: none; max-width: 42%; min-height: 44px; border-radius: 20px; border: 1px solid var(--line); background: var(--panel); color: var(--text); padding: 0 12px; font-size: 16px; font-weight: 700; }
-html.phone:not(.tablet) .st-bar .btn { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-html.phone:not(.tablet) .st-bar .btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-html.phone:not(.tablet) .stats-page .tabs, html.phone:not(.tablet) .stats-page .filters { display: none; }
-html.phone:not(.tablet) .stats-page .filters.open { display: grid; grid-template-columns: 1fr 1fr; padding-top: 0; }
-html.phone:not(.tablet) .stats-page .filters.open select { min-width: 0; max-width: none; width: 100%; }
 html.phone:not(.tablet) .stats-body:has(> .replay) { display: flex; flex-direction: column-reverse; }
 html.phone:not(.tablet) .replay { display: flex; flex-direction: column; }
 html.phone:not(.tablet) .replay > * { order: 2; }
@@ -478,3 +458,7 @@ html.phone:not(.tablet) .replay > .scrub { order: 1; }
 @media (orientation: portrait) {
   html.phone:not(.tablet) .heat-field, html.phone:not(.tablet) .replay-field { height: auto; aspect-ratio: 5 / 4; }
 }
+.st-bar { display: flex; gap: 8px; padding: 0 12px 8px; }
+.stats-page .filters { display: none; }
+.stats-page .filters.open { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); padding-top: 0; }
+.stats-page .filters.open select { min-width: 0; max-width: none; width: 100%; }

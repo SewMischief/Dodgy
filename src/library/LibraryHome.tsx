@@ -1,9 +1,10 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import EyeButton, { EyeOff, useHidden } from '../components/EyeButton';
 import { teamKey } from '../track/teams';
 import { hiddenCount, visible } from '../lib/hidden';
-import HomeButton from '../components/HomeButton';
-import PageTools from '../components/PageTools';
+import PageHead, { PageUp } from '../components/PageHead';
+import { LINE_ICON } from '../lib/lineIcons';
+import { SECTION_ICON } from '../lib/sectionIcons';
 import { Confirm } from '../components/Sheet';
 import { Avatar, TeamBadge } from '../track/badges';
 import { norm } from '../lib/names';
@@ -34,14 +35,14 @@ const DeckPage = lazy(() => import('./DeckPage'));
  */
 
 type Tab = 'teams' | 'kits' | 'maps' | 'history' | 'staff' | 'templates' | 'deck';
-const TABS: { id: Tab; icon: string; name: string }[] = [
-  { id: 'teams', icon: '👥', name: 'Teams and rosters' },
-  { id: 'kits', icon: '🧱', name: 'Bunker kits' },
-  { id: 'maps', icon: '🗺', name: 'Field layouts' },
-  { id: 'history', icon: '🏆', name: 'History' },
-  { id: 'staff', icon: '🧑‍🏫', name: 'Staff' },
-  { id: 'templates', icon: '🗂', name: 'Templates' },
-  { id: 'deck', icon: '🎯', name: 'Physics deck' },
+const TABS: { id: Tab; icon: ReactNode; name: string }[] = [
+  { id: 'teams', icon: SECTION_ICON.team, name: 'Teams and rosters' },
+  { id: 'kits', icon: LINE_ICON.bricks, name: 'Bunker kits' },
+  { id: 'maps', icon: SECTION_ICON.field, name: 'Field layouts' },
+  { id: 'history', icon: LINE_ICON.trophy, name: 'History' },
+  { id: 'staff', icon: SECTION_ICON.profile, name: 'Staff' },
+  { id: 'templates', icon: SECTION_ICON.rules, name: 'Templates' },
+  { id: 'deck', icon: LINE_ICON.target, name: 'Physics deck' },
 ];
 
 export default function LibraryHome({ bunkers, onBunkers, onRules, onArchive, onTeamPage }: { bunkers: BunkerType[]; onBunkers: () => void; onRules: () => void; onArchive: () => void; onTeamPage: (key: string) => void }) {
@@ -97,30 +98,19 @@ export default function LibraryHome({ bunkers, onBunkers, onRules, onArchive, on
 
   return (
     <div className="home library-home">
-      <header className="home-head">
-        <div className="brand">
-          <HomeButton />
-          <div>
-            <h1>Library</h1>
-            <p className="muted">The things every event uses. Keep them current once.</p>
-          </div>
-        </div>
-        <span className="home-tools">
-          <PageTools page="library-home" />
-        </span>
-      </header>
+      <PageHead page="library-home" title="Library" />
 
       <div className="lib-body">
         <nav className="lib-nav" aria-label="Library">
           {TABS.map((t) => (
             <button key={t.id} className={'lib-tab' + (tab === t.id ? ' on' : '')} onClick={() => { setTab(t.id); setOpen(null); }}>
-              <span>{t.icon} {t.name}</span>
+              <span>{t.icon}{t.name}</span>
               <b>{t.id === 'teams' ? teams.length : t.id === 'kits' ? 1 : t.id === 'maps' ? NXL_2026.length : t.id === 'history' ? events.length : t.id === 'staff' ? (prefs?.staff.length ?? 0) : t.id === 'deck' ? '›' : templates.length}</b>
             </button>
           ))}
-          <button className="lib-tab" onClick={onRules}><span>📗 Rules</span><b>›</b></button>
+          <button className="lib-tab" onClick={onRules}><span>{SECTION_ICON.rules}Rules</span><b>›</b></button>
           {/* Old events and old scouting live in the Archive (Goldy, Dec 17). */}
-          <button className="lib-tab" onClick={onArchive}><span>🗄 Archive</span><b>›</b></button>
+          <button className="lib-tab" onClick={onArchive}><span>{SECTION_ICON.archive}Archive</span><b>›</b></button>
         </nav>
 
         <section className="lib-main">
@@ -273,11 +263,13 @@ function TeamEditor({ team, onSave, onDelete, onBack, onTeamPage }: { team: Libr
   return (
     <div className="lib-panel">
       <div className="row gap wrap">
-        <button className="btn" onClick={onBack}>‹ All teams</button>
+        <PageUp to="All teams" onClick={onBack} />
         <span className="spacer" />
-        <button className="btn" onClick={() => setPaste(true)}>📋 Paste from PBLeagues</button>
-        {team.key && <button className="btn" onClick={onTeamPage}>🛡️ Team page and notes</button>}
         <button className="btn primary" disabled={!dirty || !t.name.trim()} onClick={() => onSave(t)}>{dirty ? 'Save' : 'Saved'}</button>
+      </div>
+      <div className="pg-links">
+        <button onClick={() => setPaste(true)}>Paste from PBLeagues</button>
+        {team.key && <button onClick={onTeamPage}>Team page and notes</button>}
       </div>
       <div className="row gap">
         <TeamBadge name={t.name || '?'} size={56} />
@@ -415,10 +407,10 @@ function Templates({ list, onChange }: { list: EventTemplate[]; onChange: (t: Ev
 function FieldMaps() {
   return (
     <div className="lib-panel">
-      <h3 className="lib-h">🗺 NXL layouts</h3>
+      <h3 className="lib-h">NXL layouts</h3>
       <p className="muted small">Under any layout in Build or Fields, ⋯ › Field photo › NXL layouts puts one exactly on the field.</p>
       <NxlLayouts library />
-      <h3 className="lib-h">📁 Saved fields</h3>
+      <h3 className="lib-h">Saved fields</h3>
       <p className="muted small">Photos uploaded and set under a layout, kept by the layout's name with where they sat. They stay here after the layout deletes its underlay.</p>
       <SavedFields library />
     </div>

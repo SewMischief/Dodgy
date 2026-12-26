@@ -34,7 +34,7 @@ async function run(app, url, device) {
     for (let i = 1; i <= 4; i++) {
       await page.locator('.fh-hero-dots').dispatchEvent('click');
       await page.locator('.menu-list .btn', { hasText: 'Duplicate' }).click();
-      await page.waitForFunction((n) => document.querySelectorAll('.fh-card').length > n, i);
+      await page.waitForFunction((n) => document.querySelectorAll('.fh-card').length >= n, i);
     }
   } else await page.locator('.fh-events > summary').dispatchEvent('click');
   await page.waitForTimeout(600);

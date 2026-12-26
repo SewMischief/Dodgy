@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import PageTools from './PageTools';
+import PageHead, { PageUp } from './PageHead';
+import { useDodgyItems } from './DodgyMenu';
+import { LINE_ICON } from '../lib/lineIcons';
 import type { BunkerType } from '../lib/types';
 import { DEFAULT_LIBRARY, orientationLabel } from '../lib/library';
 import BunkerIcon from './BunkerIcon';
 import { Confirm } from './Sheet';
-import HomeButton from './HomeButton';
 
 type NumKey = 'length' | 'width' | 'height';
 
@@ -15,7 +16,7 @@ const LABELS: Record<string, [string, string]> = {
   pyramid: ['Base', ''],
 };
 
-export default function LibraryScreen({ library, onChange, onBack }: { library: BunkerType[]; onChange: (l: BunkerType[]) => void; onBack: () => void }) {
+export default function LibraryScreen({ library, onChange, back, onBack }: { library: BunkerType[]; onChange: (l: BunkerType[]) => void; /** Where Back goes. */ back: string; onBack: () => void }) {
   const [resetting, setResetting] = useState(false);
 
   const setNum = (id: string, key: NumKey, raw: string) => {
@@ -41,15 +42,11 @@ export default function LibraryScreen({ library, onChange, onBack }: { library: 
 
   const setName = (id: string, name: string) => onChange(library.map((t) => (t.id === id ? { ...t, name } : t)));
 
+  useDodgyItems([{ key: 'reset', label: 'Reset sizes', icon: LINE_ICON.reset, onClick: () => setResetting(true), page: true }]);
+
   return (
     <div className="library">
-      <header className="topbar">
-        <HomeButton />
-        <button className="btn" onClick={onBack}>‹ Back</button>
-        <h1>Bunker library</h1>
-        <button className="btn ghost" onClick={() => setResetting(true)}>Reset sizes</button>
-        <PageTools page="library" />
-      </header>
+      <PageHead page="library" title="Bunker library" sub={<PageUp to={back} onClick={onBack} />} />
       <p className="muted pad">
         Sizes are in feet. Changing a size here updates every layout that uses that bunker. <span className="guess">est.</span> marks a number estimated
         from photos; it goes away once you type your own.

@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import PageTools from '../components/PageTools';
+import PageHead from '../components/PageHead';
+import { useDodgyItems } from '../components/DodgyMenu';
+import { LINE_ICON } from '../lib/lineIcons';
+import { SECTION_ICON } from '../lib/sectionIcons';
 import { listLayouts, newId, type LayoutSummary } from '../lib/store';
 import { defaultIn } from '../lib/defaultLayout';
 import { Confirm, Sheet, Toast } from '../components/Sheet';
@@ -8,8 +11,6 @@ import { isPro } from '../events/pro';
 import { deleteTournament, listMatches, loadTournaments, saveTournament, type MatchSummary } from './store';
 import { importAny } from './io';
 import type { TrackScreen } from './screen';
-import HomeButton from '../components/HomeButton';
-import { GuideButton } from '../components/Guide';
 import { splitScout } from './matchList';
 import { leadTourId } from './scoutNow';
 
@@ -26,7 +27,6 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
   // Phones (Goldy's pick Scout-M, Dec 17): the event on now as one card, everything else folded, extras in ⋯.
   const phone = document.documentElement.classList.contains('phone');
   const [leadTour, setLeadTour] = useState<string>();
-  const [menu, setMenu] = useState(false);
   const [rowMenu, setRowMenu] = useState<Tournament | null>(null);
 
   const refresh = () => {
@@ -46,6 +46,13 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
 
   const me = prefs.staff.find((s) => s.id === prefs.me);
   const practice = () => void import('./liveActions').then((a) => a.startPractice()).then((id) => go({ name: 'match', id, back: { name: 'home' } }));
+  useDodgyItems([
+    { key: 'stats', label: 'Stats', icon: SECTION_ICON.stats, onClick: () => go({ name: 'stats', back: { name: 'home' } }) },
+    { key: 'import', label: 'Import file', icon: LINE_ICON.import, onClick: () => fileRef.current?.click() },
+    { key: 'practice', label: 'Practice game', icon: LINE_ICON.target, onClick: practice },
+    { key: 'staff', label: me ? 'Logging as ' + me.name : 'Who is logging?', icon: SECTION_ICON.profile, onClick: () => setStaffOpen(true), page: true, as: 'row' },
+    { key: 'outdoor', label: 'Outdoor look' + (prefs.highContrast ? ': on' : ''), icon: LINE_ICON.sun, onClick: () => onPrefs({ ...prefs, highContrast: !prefs.highContrast }), as: 'row', on: !!prefs.highContrast },
+  ]);
   const facts = (t: Tournament) => {
     const lay = layouts.find((l) => l.id === t.layoutId);
     const n = matches.filter((m) => m.tournamentId === t.id).length;
@@ -79,11 +86,6 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
       );
     body = (
       <>
-        <header className="tour-phone-head">
-          <h1 className="spacer">{title ?? 'Scout'}</h1>
-          <button className="btn icon-sq" onClick={() => setMenu(true)} aria-label="More">⋯</button>
-          <PageTools page="track-home" noTheme />
-        </header>
         {now ? (
           <button className="now-card" onClick={() => go({ name: 'tour', id: now.id })}>
             <small>NOW</small>
@@ -97,22 +99,6 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
           </div>
         )}
         {fold('Other divisions', divisions)}
-        {menu && (
-          <Sheet title="Scout" onClose={() => setMenu(false)}>
-            <div className="sheet-list">
-              <button className="btn" onClick={() => go({ name: 'stats', back: { name: 'home' } })}>Stats</button>
-              <button className="btn" onClick={() => { setMenu(false); fileRef.current?.click(); }}>Import a staff file</button>
-              <button className="btn" onClick={() => { setMenu(false); setStaffOpen(true); }}>{me ? 'Logging as ' + me.name : 'Who is logging: pick your name'}</button>
-              <button className="btn" onClick={() => { setMenu(false); setCreating(true); }}>+ Tournament</button>
-              <button className="btn" onClick={practice}>Practice game</button>
-              <label className="menu-row">
-                <span>Outdoor look</span>
-                <input type="checkbox" checked={!!prefs.highContrast} onChange={(e) => onPrefs({ ...prefs, highContrast: e.target.checked })} />
-              </label>
-              <span className="row gap"><GuideButton /> Guide and notes for this page</span>
-            </div>
-          </Sheet>
-        )}
         {rowMenu && (
           <Sheet title={rowMenu.name} onClose={() => setRowMenu(null)}>
             <div className="sheet-list">
@@ -125,24 +111,6 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
   } else
     body = (
       <>
-      <header className="home-head">
-        <div className="brand">
-          <HomeButton />
-          <div>
-            <h1>{title ?? 'Matches'}</h1>
-            <p className="muted">Live tracking and stats</p>
-          </div>
-        </div>
-        <div className="row gap wrap">
-          <button className="btn" onClick={() => setStaffOpen(true)}>
-            {me ? 'Logging as ' + me.name : 'Who is logging?'}
-          </button>
-          <button className="btn" onClick={() => fileRef.current?.click()}>Import</button>
-          <button className="btn accent" onClick={() => go({ name: 'stats', back: { name: 'home' } })}>Stats</button>
-          <button className="btn primary" onClick={() => setCreating(true)}>+ Tournament</button>
-        </div>
-        <PageTools page="track-home" />
-      </header>
 
 
       {tours.length === 0 ? (
@@ -168,7 +136,7 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
                     {t.teams.length} teams · {n} match{n === 1 ? '' : 'es'} · {lay ? lay.name : 'No layout picked'}
                   </span>
                 </button>
-                <button className="btn ghost quiet-del" onClick={() => setToDelete(t)} aria-label="Delete">🗑</button>
+                <button className="btn ghost quiet-del" onClick={() => setToDelete(t)} aria-label="Delete">{LINE_ICON.trash}</button>
               </li>
             );
           })}
@@ -188,7 +156,7 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
                     {t.teams.length} teams · {n} match{n === 1 ? '' : 'es'} · {lay ? lay.name : 'No layout picked'}
                   </span>
                 </button>
-                <button className="btn ghost quiet-del" onClick={() => setToDelete(t)} aria-label="Delete">🗑</button>
+                <button className="btn ghost quiet-del" onClick={() => setToDelete(t)} aria-label="Delete">{LINE_ICON.trash}</button>
               </li>
             );
           })}
@@ -199,20 +167,12 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
         </>
       )}
 
-      <div className="row gap wrap hc-toggle">
-        <label className="row gap">
-          <input type="checkbox" checked={!!prefs.highContrast} onChange={(e) => onPrefs({ ...prefs, highContrast: e.target.checked })} />
-          ☀️ Outdoor look (high contrast)
-        </label>
-        <button className="btn" onClick={practice}>
-          🎯 Practice game
-        </button>
-      </div>
       </>
     );
 
   return (
     <div className="home">
+      <PageHead page="track-home" title={title ?? 'Scout'} add={{ label: 'New tournament', onClick: () => setCreating(true) }} />
       {body}
 
       {creating && (

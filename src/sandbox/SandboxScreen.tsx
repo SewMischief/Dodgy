@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import HomeButton from '../components/HomeButton';
-import PageTools from '../components/PageTools';
+import PageHead from '../components/PageHead';
+import { LINE_ICON } from '../lib/lineIcons';
+import { SECTION_ICON } from '../lib/sectionIcons';
 import { Sheet, TextPrompt } from '../components/Sheet';
 import { savedWhen } from '../components/LayoutsScreen';
 import { deleteLayout, loadLayout, newId, saveLayout, type LayoutSummary } from '../lib/store';
@@ -224,17 +225,7 @@ function Shelf({ fields, eventFields, onOpen, refresh, onRemove, examples }: { f
 
   return (
     <div className="home sb-shelf fh">
-      <header className="home-head">
-        <div className="brand">
-          <HomeButton />
-          <div>
-            <h1>{SOLO ? 'Field Day' : 'Fields'}</h1>
-          </div>
-        </div>
-        <span className="home-tools">
-          <PageTools page="sandbox-shelf" />
-        </span>
-      </header>
+      <PageHead page="sandbox-shelf" title={SOLO ? 'Field Day' : 'Fields'} add={{ label: 'New field', onClick: () => setStarting(true) }} />
 
       {hero ? (
         <section className="fh-hero">
@@ -259,7 +250,7 @@ function Shelf({ fields, eventFields, onOpen, refresh, onRemove, examples }: { f
         </button>
       )}
 
-      {(fields.length > 0 || heroInEvent) && (<>
+      {others.length > 0 && (<>
       <h2 className="fh-head">Your fields</h2>
       <div className="fh-row">
         {others.map((f) => (
@@ -276,10 +267,6 @@ function Shelf({ fields, eventFields, onOpen, refresh, onRemove, examples }: { f
             </div>
           </div>
         ))}
-        <button className="fh-card fh-add" onClick={() => setStarting(true)} aria-label="New field">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-          <span>New field</span>
-        </button>
       </div>
       </>)}
 
@@ -291,12 +278,12 @@ function Shelf({ fields, eventFields, onOpen, refresh, onRemove, examples }: { f
           <Sheet title={f.name} onClose={() => setMenuFor(null)}>
             <div className="menu-list">
               <button className="btn" onClick={pick(() => f.id === def?.id ? stopDefault(f.id, TEAM) : setDefaultLayout(f.id))}>{defaultWords(f.id === def?.id)}</button>
-              {!inEvent && <button className="btn" onClick={pick(() => setRenaming(f))}>🏷️ Rename</button>}
-              <button className="btn" onClick={pick(() => void loadLayout(f.id).then((l) => l && shareLayoutFile(l)))}>📤 Share file</button>
+              {!inEvent && <button className="btn" onClick={pick(() => setRenaming(f))}>Rename</button>}
+              <button className="btn" onClick={pick(() => void loadLayout(f.id).then((l) => l && shareLayoutFile(l)))}>Share file</button>
               {/* An event's own field is renamed, moved, and deleted from its event. */}
-              {inEvent ? <button className="btn" onClick={pick(() => tryCopy(f.id))}>⎘ Try on a copy</button> : <button className="btn" onClick={pick(() => void duplicate(f))}>📄 Duplicate</button>}
-              {!SOLO && !inEvent && <button className="btn" onClick={pick(() => void loadAllEvents().then((events) => setMoving({ f, events })))}>📦 Move to an event</button>}
-              {!inEvent && <button className="btn danger-text" onClick={pick(() => setToDelete(f))}>{isExample(f.id) ? '↺ ' : '🗑️ '}{removeWords(f.name, isExample(f.id)).ok}</button>}
+              {inEvent ? <button className="btn" onClick={pick(() => tryCopy(f.id))}>Try on a copy</button> : <button className="btn" onClick={pick(() => void duplicate(f))}>Duplicate</button>}
+              {!SOLO && !inEvent && <button className="btn" onClick={pick(() => void loadAllEvents().then((events) => setMoving({ f, events })))}>Move to an event</button>}
+              {!inEvent && <button className="btn danger-text" onClick={pick(() => setToDelete(f))}>{removeWords(f.name, isExample(f.id)).ok}</button>}
             </div>
           </Sheet>
         );
@@ -313,21 +300,21 @@ function Shelf({ fields, eventFields, onOpen, refresh, onRemove, examples }: { f
         <Sheet title="New field" onClose={() => setStarting(false)}>
           <div className="fh-starts">
             <button className="sb-start" onClick={start(() => void newField().then((id) => onOpen(id, 'make')))}>
-              <span className="sb-start-icon">▢</span>
+              <span className="sb-start-icon">{SECTION_ICON.plan}</span>
               <span><b>Blank field</b><span className="muted">Empty NXL field, start placing</span></span>
             </button>
             <button className="sb-start" onClick={start(() => void newField('Lanes only').then((id) => onOpen(id, 'plan')))}>
-              <span className="sb-start-icon">〰</span>
+              <span className="sb-start-icon">{LINE_ICON.lanes}</span>
               <span><b>Lanes only</b><span className="muted">No bunkers, just draw</span></span>
             </button>
             {!SOLO && (
               <button className="sb-start" onClick={start(() => setCopying(true))}>
-                <span className="sb-start-icon">⎘</span>
+                <span className="sb-start-icon">{LINE_ICON.copy}</span>
                 <span><b>Copy an event field</b><span className="muted">A field from one of your events</span></span>
               </button>
             )}
             <button className="sb-start" onClick={start(() => setImporting(true))}>
-              <span className="sb-start-icon">⤓</span>
+              <span className="sb-start-icon">{LINE_ICON.import}</span>
               <span><b>Import</b><span className="muted">A pack, slide, or layout someone sent you</span></span>
             </button>
           </div>
@@ -452,10 +439,10 @@ function EventFields({ list, def, onOpen, onCopy }: { list: EventField[]; def?: 
                 <div className="sb-card-modes">
                   <button className="btn" onClick={() => onOpen(f.id, 'make')}>✎ Build</button>
                   <button className="btn" onClick={() => onOpen(f.id, 'walk')}><ShoePrints /> Walk</button>
-                  <button className="btn" onClick={() => onOpen(f.id, 'plan')}>✏️ Plan</button>
+                  <button className="btn" onClick={() => onOpen(f.id, 'plan')}>Plan</button>
                 </div>
                 <button className="btn sb-try" onClick={() => (f.id === def ? stopDefault(f.id) : setDefaultLayout(f.id))}>{defaultWords(f.id === def)}</button>
-                <button className="btn sb-try" onClick={() => onCopy(f.id)}>⎘ Try on a copy</button>
+                <button className="btn sb-try" onClick={() => onCopy(f.id)}>Try on a copy</button>
               </div>
             ))}
           </div>

@@ -72,7 +72,7 @@ await page.waitForTimeout(1500);
 check(!errors.length, `walking a field opens offline${errors.length ? ': ' + errors[0] : ''}`);
 // Play, on a field made with no internet.
 await open({ name: 'sandbox', open: 'shelf' });
-await page.getByText('New field', { exact: true }).click();
+await page.getByRole('button', { name: 'New field' }).click();
 await page.getByText('Blank field', { exact: true }).click();
 await page.waitForTimeout(1200);
 await page.locator('.dm-btn:visible').first().click();

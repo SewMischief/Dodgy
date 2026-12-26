@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 /**
  * The section icons (Goldy's picks, Dec 23): Field = a Dorito and a can in 3D, Plan = dotted breakout arrows from
  * the start, Scout = an eye, Review = a screen with a play button. Home, Library, Rules, and Profile = Goldy's pick Sec-I (house with a chimney, layers, checklist, person).
- * Events, rosters, now, stats, and archive are the pages inside Prep, Live, and Review.
+ * Events, rosters, now, stats, and archive are the pages inside Prep, Live, and Review; trip, chat, and money are Team's.
  * Used on Home, in the Dodgy menu, and Fields' Plan mode.
  */
 const ic = (d: ReactNode) => (
@@ -69,6 +69,9 @@ export const SECTION_ICON = {
     </>,
   ),
   stats: ic(<path d="M3 20.5h18M5 17v-5h3v5zM10.5 17V8h3v9zM16 17V4h3v13z" />),
+  trip: ic(<path d="M3 13l18-8-6 16-3.5-6.5z" />),
+  chat: ic(<path d="M4 5h16v11H11l-4.5 4v-4H4z" />),
+  money: ic(<path d="M5 3h14v18l-2.5-1.6L14 21l-2-1.6L10 21l-2.5-1.6L5 21zM9 9h6M9 13h6" />),
   archive: ic(<path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4" />),
   library: ic(<path d="M12 3l9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5" />),
   rules: ic(<path d="M10 6h10M10 12h10M10 18h10M3.5 6l1.5 1.5 2.5-3M3.5 12l1.5 1.5 2.5-3M3.5 18l1.5 1.5 2.5-3" />),

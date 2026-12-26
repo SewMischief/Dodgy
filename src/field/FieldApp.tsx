@@ -97,9 +97,9 @@ export default function FieldApp() {
               <div className="app-page">
                 <Suspense fallback={<div className="loading">Loading…</div>}>
                   {page === 'library' ? (
-                    <LibraryScreen library={library} onChange={updateLibrary} onBack={goHome} />
+                    <LibraryScreen library={library} onChange={updateLibrary} back="Fields" onBack={goHome} />
                   ) : page === 'rules' ? (
-                    <RulesScreen onBack={goHome} />
+                    <RulesScreen />
                   ) : page === 'profile' ? (
                     <ProfileScreen settings={settings} onSettings={updateSettings} />
                   ) : (

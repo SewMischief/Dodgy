@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import HomeButton from '../components/HomeButton';
-import PageTools from '../components/PageTools';
+import PageHead, { PageUp } from '../components/PageHead';
+import { DM_ICON, useDodgyItems } from '../components/DodgyMenu';
+import { LINE_ICON } from '../lib/lineIcons';
 import { Confirm, TextPrompt, Toast } from '../components/Sheet';
 import { newId } from '../lib/store';
 import { Avatar, TeamBadge, builtInAltLogo } from './badges';
@@ -39,8 +40,6 @@ function Tabs({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
           {t === 'info' ? 'Info' : 'Scouting'}
         </button>
       ))}
-      <span className="spacer" />
-      <button className="btn" onClick={() => window.print()}>🖨 Print or PDF</button>
     </div>
   );
 }
@@ -132,16 +131,18 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
   const changeTeam = (tourId: string, teamId: string, fn: (t: Team) => Team) =>
     changeTour(tourId, (t) => ({ ...t, teams: t.teams.map((tm) => (tm.id === teamId ? fn(tm) : tm)) }));
 
+  useDodgyItems(
+    entry
+      ? [
+          { key: 'print', label: 'Print or PDF', icon: LINE_ICON.printer, onClick: () => window.setTimeout(() => window.print(), 300) },
+          ...(editable && !playerKey ? [{ key: 'name', label: 'Rename', icon: DM_ICON.edit, onClick: () => setRenaming(true), page: true }] : []),
+        ]
+      : null,
+  );
   if (entry === undefined || !file || !tours) return <div className="loading">Loading team…</div>;
 
   const head = (
-    <header className="topbar">
-      <HomeButton />
-      <button className="btn" onClick={onBack}>‹ Back</button>
-      <h1>{entry?.name ?? 'Team'}</h1>
-      {editable ? <span className="tp-mode edit">✏️ Editing in Build</span> : <span className="tp-mode">🔒 Locked · change it in Build</span>}
-      <PageTools page={editable ? 'team-page' : 'stats-team'} />
-    </header>
+    <PageHead page={editable ? 'team-page' : 'stats-team'} title={(entry?.ours && !playerKey ? '★ ' : '') + (entry?.name ?? 'Team')} sub={<PageUp to={playerKey ? (entry?.name ?? 'Team') : 'Back'} onClick={onBack} />} />
   );
   if (!entry) {
     return (
@@ -223,13 +224,7 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
           <TeamBadge name={entry.name} size={84} photo={file.photo} />
         )}
         <div className="tp-hero-text">
-          <h2>
-            {entry.ours && <span className="tp-ours">★ </span>}
-            {entry.name}
-            {editable && (
-              <button className="btn small-btn tp-edit-btn" onClick={() => setRenaming(true)}>Rename</button>
-            )}
-          </h2>
+          <h2 className="tp-print-name">{entry.name}</h2>
           {editable ? (
             <input className="ro-home-in" value={latest.team.home ?? ''} placeholder="Home town" onChange={(e) => changeTeam(latest.tour.id, latest.team.id, (t) => ({ ...t, home: e.target.value }))} />
           ) : (
@@ -418,7 +413,7 @@ function TeamPhotoButton({ name, photo, onPhoto }: { name: string; photo?: strin
     <span className="tp-photo-wrap">
       <button className="ro-photo" onClick={() => ref.current?.click()} aria-label="Team photo or logo">
         <TeamBadge name={name} size={84} photo={photo} />
-        <span className="ro-cam" aria-hidden="true">📷</span>
+        <span className="ro-cam" aria-hidden="true">{LINE_ICON.camera}</span>
       </button>
       {photo && <button className="link-btn small" onClick={() => onPhoto(undefined)}>Remove</button>}
       <input
@@ -584,7 +579,7 @@ function PlayerPage({ p, team, teamPhoto, notes, me, editable, onNotes, onTeam, 
         </div>
         {editable && (
           <button className="btn tp-edit-player" onClick={() => setEditing(true)}>
-            ✏️ Edit
+            Edit
           </button>
         )}
       </div>

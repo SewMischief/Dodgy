@@ -1,17 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LOGISTICS } from '../lib/logistics';
 import { loadLines, tickerState, type Line } from '../lib/ticker';
-import { AppPage } from './LogisticsRow';
 
 const SPEED = 70; // points a second, slow enough to read
 
 /**
  * The team's newest Discord messages, sliding across the bottom of Home (Goldy, Dec 23: "like an rss feed across the
- * bottom of the home page"). Tap it for the Messages page. Only for people signed in to Logistics on this device.
+ * bottom of the home page"). Tap it for Team's Chat. Only for people signed in to Logistics on this device.
  */
-export default function MessageTicker() {
+export default function MessageTicker({ onOpen }: { onOpen: () => void }) {
   const [lines, setLines] = useState<Line[] | null>(tickerState() === 'on' && navigator.onLine ? [] : null);
-  const [open, setOpen] = useState(false);
   const track = useRef<HTMLSpanElement>(null);
 
   const load = useCallback(async () => {
@@ -20,7 +18,6 @@ export default function MessageTicker() {
     setLines((old) => (got === undefined ? (old?.length ? old : null) : JSON.stringify(got) === JSON.stringify(old) ? old : got));
   }, []);
   useEffect(() => {
-    if (open) return;
     const ask = () => {
       if (!document.hidden && tickerState()) void load();
     };
@@ -33,7 +30,7 @@ export default function MessageTicker() {
       document.removeEventListener('visibilitychange', ask);
       window.removeEventListener('online', ask);
     };
-  }, [load, open]);
+  }, [load]);
   // The same speed however long the messages are.
   useLayoutEffect(() => {
     if (track.current) track.current.style.animationDuration = track.current.scrollWidth / 2 / SPEED + 's';
@@ -51,7 +48,7 @@ export default function MessageTicker() {
   return (
     <>
       {lines && (
-        <button className="ticker" onClick={() => setOpen(true)} aria-label="Team messages">
+        <button className="ticker" onClick={onOpen} aria-label="Team messages">
           {lines.length > 0 && (
             <span className="ticker-track" ref={track} key={lines[0].id}>
               {run(false)}
@@ -60,7 +57,6 @@ export default function MessageTicker() {
           )}
         </button>
       )}
-      {open && <AppPage name="Messages" src={LOGISTICS + '#messages'} back="Home" onClose={() => setOpen(false)} />}
     </>
   );
 }

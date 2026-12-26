@@ -80,12 +80,12 @@ if (made.out) {
   check(await page.locator('.rv-settle').isVisible(), 'the disagreement shows as a thing to settle');
   await page.locator('.rv-settle').click();
   await page.waitForTimeout(1200);
-  check(await page.locator('.tab.on', { hasText: 'Combine staff logs' }).isVisible(), 'and opens Stats › Combine staff logs');
+  check((await page.locator('.st-bar .pg-filter').first().innerText()).includes('Combine staff logs'), 'and opens Stats › Combine staff logs');
   await openGames();
 }
 await page.locator('.rv-games li button').first().click();
 await page.waitForTimeout(1500);
-check(await page.locator('.tab.on', { hasText: 'Replay' }).isVisible(), 'a game opens in Replay');
+check((await page.locator('.st-bar .pg-filter').first().innerText()).includes('Replay'), 'a game opens in Replay');
 check(errors.length === 0, `no page errors${errors.length ? ': ' + errors[0] : ''}`);
 await browser.close();
 server.close();

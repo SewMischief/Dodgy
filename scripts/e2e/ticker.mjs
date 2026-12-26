@@ -37,6 +37,10 @@ const home = async () => {
   await page.goto(server.url);
   await page.locator('.start-mode-team').waitFor();
 };
+const goHome = async () => {
+  await page.locator('.dm-btn:visible').first().click();
+  await page.locator('.dm-bubble', { hasText: 'Home' }).click();
+};
 const strip = page.locator('.ticker');
 const box = (sel) => page.evaluate((s) => {
   const r = document.querySelector(s).getBoundingClientRect();
@@ -48,9 +52,8 @@ await page.waitForTimeout(500);
 check(asked === 0 && (await strip.count()) === 0, 'never opened the team app here: no strip, and nothing is asked');
 
 await page.locator('.start-mode-team').click();
-await page.locator('.team-row', { hasText: 'Messages' }).click();
-await page.locator('.lg-page').getByRole('button', { name: 'Team' }).click();
-await page.locator('.fm-back', { hasText: 'Home' }).click();
+await page.locator('.tm-page iframe').waitFor();
+await goHome();
 await page.locator('.ticker-track').waitFor();
 check((await page.locator('.ticker-run').first().innerText()).replace(/\s+/g, ' ').includes('Jordan Walk on the field moved to 8:30.'), 'signed in: the newest messages show');
 check((await strip.innerText()).includes('sent a picture') && (await strip.locator('img').count()) === 0, 'pictures are named, and message text is only text');
@@ -75,10 +78,11 @@ check((await box('.start-mode-team')).top === before.top, 'next time, nothing on
 check(!(await page.evaluate(() => JSON.stringify(localStorage))).includes('Walk on'), 'no message is saved on the device');
 
 await strip.click();
-await page.frameLocator('.lg-page iframe').getByText('Team logistics').waitFor();
-check((await page.locator('.lg-page iframe').getAttribute('src')).endsWith('/#messages'), 'a tap opens Messages');
-await page.locator('.lg-page').getByRole('button', { name: 'Home' }).click();
-check(await strip.isVisible(), 'and Back returns to Home');
+await page.frameLocator('.tm-page iframe').getByText('Team logistics').waitFor();
+check((await page.locator('.tm-page iframe').getAttribute('src')).endsWith('#messages'), 'a tap opens Chat');
+await goHome();
+await strip.waitFor();
+check(await strip.isVisible(), 'and Home brings the strip back');
 
 reply = null;
 await home();

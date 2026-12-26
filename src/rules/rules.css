@@ -1,11 +1,8 @@
 /* ---------- Rulebook (Feature 3) ---------- */
 .rules { height: 100%; display: flex; flex-direction: column; }
-.rules .topbar { flex-wrap: wrap; }
-.book-seg { display: flex; gap: 6px; }
-.book-seg .btn { min-height: 46px; padding: 0 14px; }
 .rules-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px 1fr; grid-template-rows: minmax(0, 1fr); position: relative; }
 .rules-side { overflow-y: auto; -webkit-overflow-scrolling: touch; border-right: 1px solid var(--line); padding-bottom: calc(var(--safe-bottom) + 20px); background: var(--bg); }
-.side-toggle { display: none; }
+.pg-link.side-toggle { display: none; }
 .side-scrim { display: none; }
 .rules-search { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 12px 12px 8px; }
 .search-box { position: relative; display: flex; align-items: center; }
@@ -92,14 +89,14 @@ mark { background: #ffd54a; color: #111; border-radius: 3px; padding: 0 2px; }
 /* iPad portrait: a slimmer side list. */
 @media (max-width: 899px) {
   .rules-body { grid-template-columns: 250px 1fr; }
-  .rules .topbar h1 { display: none; }
   .topic { font-size: 14px; padding: 8px 10px; }
 }
 /* Phones and narrow split view: the topics slide in over the reader. */
 @media (max-width: 679px) {
   .rules-body { grid-template-columns: 1fr; }
-  .side-toggle { display: inline-flex; align-items: center; }
+  .pg-link.side-toggle { display: inline-flex; }
   .rules-side { position: absolute; z-index: 20; top: 0; bottom: 0; left: 0; width: min(320px, 86vw); transform: translateX(-102%); transition: transform 0.2s ease; box-shadow: 0 0 40px #000a; }
+  .rules-side:not(.open) { box-shadow: none; }
   .rules-side.open { transform: none; }
   .side-scrim { display: block; position: absolute; inset: 0; z-index: 19; background: #0007; }
 }

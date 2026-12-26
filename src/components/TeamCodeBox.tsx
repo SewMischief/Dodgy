@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { cleanTeamCode, makeTeamCode, teamCodeOk } from '../lib/teamSync';
 
-/** Type or make the team code everyone shares. Used in Notes and by the Sync button. */
+/** Type or make the team code everyone shares. Used in Notes. */
 export default function TeamCodeBox({ team, action, onUse, onBack }: { team?: string; action: string; onUse: (code: string) => void; onBack: () => void }) {
   const [code, setCode] = useState(team ?? '');
   return (

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import PageTools from '../components/PageTools';
+import { useGuidePage } from '../components/Guide';
 import { Circle, Group, Line, Arrow } from 'react-konva';
 import type { BunkerType, Layout } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { loadLayout, newId } from '../lib/store';
 import { Sheet, TextPrompt, Toast } from '../components/Sheet';
+import { MenuDrop } from '../components/DodgyMenu';
 import FieldView, { useFit } from './FieldView';
 import type { Breakout, Match, Phase, Player, Point, PenaltyLevel, Side, Team, TeamKey, Tournament, TrackEvent, TrackPrefs } from './types';
 import { OUT_CAUSES, PENALTY_LABEL, PENALTY_PULLED, PHASES, POINT_CAUSES } from './types';
@@ -82,6 +83,7 @@ interface RecentStroke {
 }
 
 export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }: Props) {
+  useGuidePage('match');
   const [match, setMatch] = useState<Match | null>(null);
   const [tour, setTour] = useState<Tournament | null>(null);
   const [layout, setLayout] = useState<Layout | null>(null);
@@ -1035,8 +1037,10 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
         </p>
       )}
       <header className="topbar match-top">
-        {/* One menu button holds the guide and the match menu (Goldy, Dec 15, T2), so the clock gets the width. */}
-        <button className="btn match-menu-btn" onClick={() => setMenu(true)} aria-label="Match menu">☰</button>
+        {/* One menu button holds the guide and the match menu (Goldy, Dec 15, T2), so the clock gets the width. It's the logo, as on every page. */}
+        <button className="match-menu-btn" onClick={() => setMenu(true)} aria-label="Match menu">
+          <img src={import.meta.env.BASE_URL + 'app-icon.svg'} alt="" width={44} height={44} draggable={false} />
+        </button>
         <button className="btn" onClick={onBack} aria-label="Back">‹</button>
         {/* The big game clock lives in the header (Goldy, Dec 15, Time-F); each score sits with its team over its roster. */}
         <ClockStrip clock={match.gameClock} onSet={scrubTo} onRun={(run) => saveClock(runClock(match.gameClock, run, Date.now()))} />
@@ -1076,7 +1080,6 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
           </button>
         )}
         <HoldToTalk where={talkWhere} onSaved={talkSaved()} onError={flash} label={point.started && !point.done ? 'Hold to talk' : 'Hold: tell what happened'} />
-        <PageTools page="match" />
       </header>
 
       <div className="match-body tracking">
@@ -1427,7 +1430,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
           <p className="muted small">Anything else about this point? Talk or type it; fixes are shown to check.</p>
           <div className="row gap-s">
             <HoldToTalk where={() => ({ ...here(), who: undefined })} onSaved={talkSaved('retell', 'point')} onError={flash} label="Hold: point notes" className="retell" />
-            <button className="btn" onClick={() => setGeneralNote('point')}>📝 Type</button>
+            <button className="btn" onClick={() => setGeneralNote('point')}>Type</button>
           </div>
           <div className="sheet-actions">
             <button className="btn" onClick={() => endPoint(ending.winner, undefined, false)}>Save, new players</button>
@@ -1437,7 +1440,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       )}
 
       {menu && (
-        <Sheet title="Match" onClose={() => setMenu(false)}>
+        <MenuDrop title="Match" onClose={() => setMenu(false)}>
           <div className="menu-list">
             <button
               className="btn"
@@ -1453,7 +1456,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             ) : (
               <button className="btn primary game-over-btn" onClick={() => (setMenu(false), setOverOpen(true))}>Game over: save and review it</button>
             )}
-            <div className="menu-row">
+            <div className="menu-row menu-stack">
               <span>Timeouts</span>
               <span className="row gap-s">
                 <button className="btn" onClick={() => commit((m) => ({ ...m, timeoutsA: m.timeoutsA + 1 }))}>
@@ -1549,7 +1552,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
               </button>
             )}
           </div>
-        </Sheet>
+        </MenuDrop>
       )}
       {noteOpen && <NoteSheet where={here()} onSaved={() => flash('📝 Saved')} onClose={() => setNoteOpen(false)} />}
       {generalNote && (
@@ -1565,7 +1568,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
           <p className="muted small">Notes on the whole game? Talk or type them. Say “point 3, …” to fix something in a point; fixes are shown to check.</p>
           <div className="row gap-s">
             <HoldToTalk where={() => ({ ...here(), pointId: '', phase: 0, beat: 0, who: undefined })} onSaved={talkSaved('retell', 'match')} onError={flash} label="Hold: game notes" className="retell" />
-            <button className="btn" onClick={() => setGeneralNote('match')}>📝 Type</button>
+            <button className="btn" onClick={() => setGeneralNote('match')}>Type</button>
           </div>
           <div className="sheet-actions">
             <button className="btn" onClick={() => setOverOpen(false)}>Not yet</button>

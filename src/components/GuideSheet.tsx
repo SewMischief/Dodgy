@@ -25,6 +25,9 @@ function norm(s: string) {
 }
 
 /** Is this element really showing (on screen and not covered by something else)? */
+/** The Dodgy menu, open. */
+const MENU = '.fm-backdrop, .dm-bubble';
+
 function showing(el: Element): boolean {
   const r = el.getBoundingClientRect();
   if (r.width < 2 || r.height < 2) return false;
@@ -33,7 +36,10 @@ function showing(el: Element): boolean {
   const y = Math.min(innerHeight - 2, Math.max(1, r.top + r.height / 2));
   for (const top of document.elementsFromPoint(x, y)) {
     if (top.closest('.guide-layer')) continue;
-    return el === top || el.contains(top) || top.contains(el);
+    if (el === top || el.contains(top)) return true;
+    // The guide opens from the Dodgy menu, which steps aside for the things under it (Tour).
+    if (top.closest(MENU)) continue;
+    return top.contains(el);
   }
   return false;
 }
@@ -257,7 +263,7 @@ export default function GuideSheet({ page, onClose }: { page: GuidePage; onClose
               <div className="small muted">{openCount} open note{openCount === 1 ? '' : 's'} on all pages</div>
               <div className="guide-row">
                 <button className="btn" onClick={() => void copyList()}>Copy all</button>
-                <button className="btn blue" onClick={() => void sendList()}>📤 Send my fix list</button>
+                <button className="btn blue" onClick={() => void sendList()}>Send my fix list</button>
               </div>
             </div>
           </div>
@@ -283,6 +289,9 @@ function Tour({ spots, at, onAt, onList, onClose, onNote }: { spots: { spot: Gui
   const [r, setR] = useState<DOMRect>(() => cur.el.getBoundingClientRect());
   useLayoutEffect(() => {
     setR(cur.el.getBoundingClientRect());
+    // The menu the guide was opened from hides while this points at the page behind it.
+    document.body.classList.toggle('tour-page', !cur.el.closest(MENU));
+    return () => document.body.classList.remove('tour-page');
   }, [cur]);
   const pad = 6;
   const ring = {
@@ -314,9 +323,9 @@ function Tour({ spots, at, onAt, onList, onClose, onNote }: { spots: { spot: Gui
         </div>
         <p>{cur.spot.text}</p>
         <div className="guide-row">
-          <button className="btn ghost-text" onClick={onList}>☰ List</button>
+          <button className="btn ghost-text" onClick={onList}>List</button>
           {/* Field Day has no notes tab, so Note opened a blank page there (run-through B, Dec 22). */}
-          {!SOLO && <button className="btn ghost-text" onClick={() => onNote(cur.spot.name)}>📝 Note</button>}
+          {!SOLO && <button className="btn ghost-text" onClick={() => onNote(cur.spot.name)}>Note</button>}
           <span className="spacer" />
           <button className="btn" disabled={at === 0} onClick={() => onAt(at - 1)}>‹</button>
           {last ? (

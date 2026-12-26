@@ -32,14 +32,14 @@ for (const [name, viewport] of [['iPhone 15 in Safari', { width: 393, height: 65
   }));
   check(seen, `${name}: the field, the slider, and Play all show without scrolling`);
   check(!(await page.locator('.filters').isVisible()), `${name}: the filters start folded`);
-  await page.locator('.st-bar .btn').click();
+  await page.locator('.st-bar button').click();
   check(await page.locator('.filters').isVisible(), `${name}: one tap opens the filters`);
   await page.locator('.st-bar select').selectOption('heat');
   check(await page.locator('.heat-field').isVisible(), `${name}: the menu opens Heat maps`);
   await page.context().close();
 }
 const pad = await open('iPad Pro 11');
-check((await pad.locator('.filters').isVisible()) && (await pad.locator('.stats-page .tabs').isVisible()) && !(await pad.locator('.st-bar').isVisible()), 'the iPad keeps its tabs and open filters');
+check((await pad.locator('.st-bar select').isVisible()) && !(await pad.locator('.filters').isVisible()), 'the iPad has the same two boxes');
 
 await browser.close();
 server.close();

@@ -112,7 +112,7 @@ export default function ScheduleView({ tours }: { tours: Tournament[] }) {
   if (!withAny.length) return <p className="muted pad">No brackets or schedule yet. Set them up in Build › Rosters › Schedule (paste them from pbleagues.com).</p>;
   return (
     <div className="sc-wrap">
-      <p className="muted small">🔒 Locked here. Brackets and the schedule are set up and changed in Build › Rosters › Schedule.</p>
+      <p className="muted small">Locked here. Brackets and the schedule are set up and changed in Build › Rosters › Schedule.</p>
       {withAny.map((t) => (
         <div key={t.id}>
           {withAny.length > 1 && <h3>{t.division ? `${t.event ?? t.name} · ${t.division}` : t.name}</h3>}
@@ -222,7 +222,7 @@ export function ScheduleEditor({ tour, onTour, onPaste }: { tour: Tournament; on
         <div className="empty">
           <p>No brackets or schedule yet.</p>
           <p className="muted">Paste a team's roster page (it has that team's schedule) or the event's scores page from pbleagues.com. Teams have to be added first.</p>
-          <button className="btn primary big" onClick={onPaste} disabled={!tour.teams.length}>📋 Paste schedule from PBLeagues</button>
+          <button className="btn primary big" onClick={onPaste} disabled={!tour.teams.length}>Paste schedule from PBLeagues</button>
         </div>
       )}
       <Brackets tour={tour} />

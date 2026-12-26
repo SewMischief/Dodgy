@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import HomeButton from '../components/HomeButton';
-import PageTools from '../components/PageTools';
+import PageHead from '../components/PageHead';
+import { useDodgyItems } from '../components/DodgyMenu';
+import { LINE_ICON } from '../lib/lineIcons';
 import { Confirm } from '../components/Sheet';
 import FieldThumb from '../sandbox/FieldThumb';
 import { formatDates } from '../lib/marks';
@@ -75,22 +76,12 @@ export default function ArchiveScreen({ onEvent, onTour }: { onEvent: (id: strin
     }
   }
 
+  useDodgyItems([{ key: 'import', label: 'Import file', icon: LINE_ICON.import, onClick: () => file.current?.click() }]);
+
   return (
     <div className="home library-home archive-home">
-      <header className="home-head">
-        <div className="brand">
-          <HomeButton />
-          <div>
-            <h1>Archive</h1>
-            <p className="muted">Closed events, packed small as text. Results still count in Stats.</p>
-          </div>
-        </div>
-        <span className="home-tools">
-          <button className="btn" onClick={() => file.current?.click()}>Import archive file</button>
-          <input ref={file} type="file" accept=".json,.txt,application/json,text/plain" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void importFile(f); e.target.value = ''; }} />
-          <PageTools page="archive" />
-        </span>
-      </header>
+      <PageHead page="archive" title="Archive" />
+      <input ref={file} type="file" accept=".json,.txt,application/json,text/plain" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void importFile(f); e.target.value = ''; }} />
       {msg && <p className="arc-msg">{msg}</p>}
 
       {old.length > 0 && (
@@ -108,7 +99,7 @@ export default function ArchiveScreen({ onEvent, onTour }: { onEvent: (id: strin
                         <div className="muted small">{t.teams.length} teams · {n} match{n === 1 ? '' : 'es'}</div>
                       </td>
                       <td className="arc-del">
-                        <button className="btn ghost quiet-del" onClick={(e) => { e.stopPropagation(); setToDelete(t); }} aria-label={'Delete ' + t.name}>🗑</button>
+                        <button className="btn ghost quiet-del" onClick={(e) => { e.stopPropagation(); setToDelete(t); }} aria-label={'Delete ' + t.name}>{LINE_ICON.trash}</button>
                       </td>
                     </tr>
                   );
@@ -122,7 +113,7 @@ export default function ArchiveScreen({ onEvent, onTour }: { onEvent: (id: strin
       {rows && rows.length === 0 ? (
         <div className="lib-panel">
           <p><b>Nothing here yet.</b></p>
-          <p className="muted">When an event is over, tap ✓ Close out on it (on Home, or in Build › Event info). It moves here, packed into one small file, and its results stay in Stats.</p>
+          <p className="muted">When an event is over, tap ✓ Close out on it (on its own page, or in Events). It moves here, packed into one small file, and its results stay in Stats.</p>
         </div>
       ) : (
         <div className="arc-body">
@@ -158,7 +149,7 @@ export default function ArchiveScreen({ onEvent, onTour }: { onEvent: (id: strin
               </ul>
               <p className="muted small">Packed {new Date(row.packedAt).toLocaleDateString()} · {size(row.size)} of text. Field photos stay on this iPad and aren’t in the shared file.</p>
               <div className="row gap wrap">
-                <button className="btn" onClick={() => setAsk('reopen')}>↩ Reopen</button>
+                <button className="btn" onClick={() => setAsk('reopen')}>Reopen</button>
                 <button
                   className="btn"
                   onClick={async () => {
@@ -167,9 +158,9 @@ export default function ArchiveScreen({ onEvent, onTour }: { onEvent: (id: strin
                     if (ev) onEvent(ev.id);
                   }}
                 >
-                  ⧉ Copy as new event
+                  Copy as new event
                 </button>
-                <button className="btn primary" onClick={() => void share()}>⬆ Share file</button>
+                <button className="btn primary" onClick={() => void share()}>Share file</button>
               </div>
             </section>
           )}

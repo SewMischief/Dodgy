@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
-import PageTools from '../components/PageTools';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import PageHead, { PagePick, PageUp } from '../components/PageHead';
+import { useDodgyItems } from '../components/DodgyMenu';
+import { LINE_ICON } from '../lib/lineIcons';
 import { listLayouts, loadLayout, newId, type LayoutSummary } from '../lib/store';
 import type { Layout } from '../lib/types';
 import { defaultIn } from '../lib/defaultLayout';
@@ -12,13 +14,13 @@ import { deleteMatch, listMatches, loadBreakouts, loadMatch, loadTournaments, sa
 import { exportMatch, exportTournament } from './io';
 import { matchKey, newPoint } from './logic';
 import type { TrackScreen } from './screen';
-import HomeButton from '../components/HomeButton';
 import FieldThumb from '../sandbox/FieldThumb';
-import { GuideButton } from '../components/Guide';
 import { byDay, groupCopies, inProgress, playingNext, scheduledMatch, upNext, type MatchGroup } from './matchList';
 import type { Game } from './types';
 
 type Tab = 'matches' | 'teams' | 'breakouts';
+const TABS: Record<Tab, string> = { matches: 'Matches', teams: 'Teams', breakouts: 'Breakouts' };
+type Head = (add?: { label: string; onClick: () => void; disabled?: boolean }) => ReactNode;
 
 export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id: string; tab: Tab; prefs: TrackPrefs; go: (s: TrackScreen) => void }) {
   const [tour, setTour] = useState<Tournament | null>(null);
@@ -26,7 +28,6 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
   const [matches, setMatches] = useState<MatchSummary[]>([]);
   const [layouts, setLayouts] = useState<LayoutSummary[]>([]);
   const [toast, setToast] = useState<string | null>(null);
-  const [menu, setMenu] = useState(false);
   const phone = document.documentElement.classList.contains('phone');
 
   const refresh = () => void listMatches(true).then((all) => setMatches(all.filter((m) => m.tournamentId === id)));
@@ -50,6 +51,13 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
     });
   };
 
+  const shareRosters = async () => {
+    if (!tour) return;
+    const r = await exportTournament(tour);
+    if (r !== 'cancelled') flash('Tournament file ready to send to the other staff');
+  };
+  useDodgyItems([{ key: 'share', label: 'Share rosters', icon: LINE_ICON.share, onClick: () => void shareRosters() }]);
+
   if (!tour) return <div className="loading">Loading…</div>;
   const back: TrackScreen = { name: 'tour', id, tab };
 
@@ -57,73 +65,39 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
   const fallback = tour.layoutId ? undefined : defaultIn(layouts);
   const layoutId = tour.layoutId ?? fallback?.id;
 
-  const layoutPick = (
-    <select className="inline-select" value={tour.layoutId ?? ''} onChange={(e) => update({ layoutId: e.target.value || undefined })}>
-      <option value="">{fallback ? `Default layout: ${fallback.name}` : 'No layout picked'}</option>
-      {layouts.map((l) => (
-        <option key={l.id} value={l.id}>Layout: {l.name}</option>
-      ))}
-    </select>
+  /** The page's top, the same on every tab but for what + adds. */
+  const head: Head = (add) => (
+    <>
+      <PageHead
+        page="track-tour"
+        title={tour.name}
+        add={add}
+        sub={
+          <>
+            <PageUp to="Scout" onClick={() => go({ name: 'home' })} />
+            <PagePick label="Layout" text={layouts.find((l) => l.id === layoutId)?.name ?? 'No layout picked'} value={tour.layoutId ?? ''} onChange={(v) => update({ layoutId: v || undefined })}>
+              <option value="">{fallback ? `Default layout: ${fallback.name}` : 'No layout picked'}</option>
+              {layouts.map((l) => (
+                <option key={l.id} value={l.id}>Layout: {l.name}</option>
+              ))}
+            </PagePick>
+          </>
+        }
+      />
+      <ReadyCheck tour={tour} prefs={prefs} hasLayout={!!layouts.find((l) => l.id === layoutId)} compact={phone} />
+      <PagePick filter label="Tournament page" text={TABS[tab]} value={tab} onChange={(v) => setTab(v as Tab)}>
+        {(Object.keys(TABS) as Tab[]).map((t) => (
+          <option key={t} value={t}>{t === 'teams' ? `Teams (${tour.teams.length})` : TABS[t]}</option>
+        ))}
+      </PagePick>
+    </>
   );
-  const shareRosters = async () => {
-    const r = await exportTournament(tour);
-    if (r !== 'cancelled') flash('Tournament file ready to send to the other staff');
-  };
-  const ready = <ReadyCheck tour={tour} prefs={prefs} hasLayout={!!layouts.find((l) => l.id === layoutId)} compact={phone} />;
 
   return (
     <div className={'home' + (phone ? ' tour-phone' : '')}>
-      {phone ? (
-        /* Phone (Scout-C): one header row, everything else in the ⋯ sheet. */
-        <header className="tour-phone-head">
-          <button className="btn icon-sq" onClick={() => go({ name: 'home' })} aria-label="Back">‹</button>
-          <div className="spacer tour-phone-title">
-            <h1>{tour.name}</h1>
-            {layoutPick}
-          </div>
-          <button className="btn icon-sq" onClick={() => setMenu(true)} aria-label="More">⋯</button>
-          <PageTools page="track-tour" noTheme />
-        </header>
-      ) : (
-      <header className="home-head">
-        <div className="brand">
-          <HomeButton />
-          <button className="btn" onClick={() => go({ name: 'home' })}>‹ Back</button>
-          <div>
-            <h1>{tour.name}</h1>
-            {layoutPick}
-          </div>
-        </div>
-        <div className="row gap">
-          <button className="btn" onClick={() => void shareRosters()}>
-            Share rosters
-          </button>
-        </div>
-        <PageTools page="track-tour" />
-      </header>
-      )}
-
-      {ready}
-      {menu && (
-        <Sheet title={tour.name} onClose={() => setMenu(false)}>
-          <div className="sheet-list">
-            <button className="btn" onClick={() => { setMenu(false); void shareRosters(); }}>Share rosters</button>
-            <span className="row gap"><GuideButton /> Guide and notes for this page</span>
-          </div>
-        </Sheet>
-      )}
-
-      <div className={phone ? 'tabs seg-tabs' : 'tabs'}>
-        {(['matches', 'teams', 'breakouts'] as Tab[]).map((t) => (
-          <button key={t} className={'tab' + (phone ? ' seg-tab' : '') + (tab === t ? ' on' : '')} onClick={() => setTab(t)}>
-            {t === 'matches' ? 'Matches' : t === 'teams' ? (phone ? `Teams ${tour.teams.length}` : `Teams (${tour.teams.length})`) : 'Breakouts'}
-          </button>
-        ))}
-      </div>
-
-      {tab === 'matches' && <MatchesTab tour={tour} layoutId={layoutId} matches={matches} prefs={prefs} go={go} back={back} refresh={refresh} flash={flash} phone={phone} />}
-      {tab === 'teams' && <TeamsTab tour={tour} onTeams={(teams) => update({ teams })} phone={phone} />}
-      {tab === 'breakouts' && <BreakoutsTab tour={tour} layoutId={layoutId} go={go} back={back} phone={phone} />}
+      {tab === 'matches' && <MatchesTab head={head} tour={tour} layoutId={layoutId} matches={matches} prefs={prefs} go={go} back={back} refresh={refresh} flash={flash} phone={phone} />}
+      {tab === 'teams' && <TeamsTab head={head} tour={tour} onTeams={(teams) => update({ teams })} phone={phone} />}
+      {tab === 'breakouts' && <BreakoutsTab head={head} tour={tour} layoutId={layoutId} go={go} back={back} phone={phone} />}
       <Toast text={toast} />
     </div>
   );
@@ -131,7 +105,7 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
 
 // ---------------------------------------------------------------------------
 
-function MatchesTab({ tour, layoutId, matches, prefs, go, back, refresh, flash, phone }: { tour: Tournament; layoutId?: string; matches: MatchSummary[]; prefs: TrackPrefs; go: (s: TrackScreen) => void; back: TrackScreen; refresh: () => void; flash: (t: string) => void; phone: boolean }) {
+function MatchesTab({ head, tour, layoutId, matches, prefs, go, back, refresh, flash, phone }: { head: Head; tour: Tournament; layoutId?: string; matches: MatchSummary[]; prefs: TrackPrefs; go: (s: TrackScreen) => void; back: TrackScreen; refresh: () => void; flash: (t: string) => void; phone: boolean }) {
   const [creating, setCreating] = useState<{ game?: Game } | null>(null);
   const [toDelete, setToDelete] = useState<MatchSummary | null>(null);
   const [rowMenu, setRowMenu] = useState<MatchGroup | null>(null);
@@ -151,6 +125,7 @@ function MatchesTab({ tour, layoutId, matches, prefs, go, back, refresh, flash, 
   };
   const open = (mine: MatchSummary) => go({ name: 'match', id: mine.id, back });
 
+  const header = head({ label: 'New match', onClick: () => setCreating({}), disabled: tour.teams.length < 2 });
   const sheets = (
     <>
       {creating && (
@@ -202,7 +177,8 @@ function MatchesTab({ tour, layoutId, matches, prefs, go, back, refresh, flash, 
     const nm = next && scheduledMatch(tour, next);
     return (
       <>
-        {tour.teams.length < 2 && <p className="muted pad">Add at least two teams first (Teams tab).</p>}
+        {header}
+        {tour.teams.length < 2 && <p className="muted pad">Add at least two teams first (pick Teams above).</p>}
         {next && nm && (
           <div className="up-next">
             <small>UP NEXT{[next.field, next.day, next.time].filter(Boolean).map((x) => ' · ' + x).join('')}</small>
@@ -232,11 +208,6 @@ function MatchesTab({ tour, layoutId, matches, prefs, go, back, refresh, flash, 
           </section>
         ))}
         {!live.length && <p className="muted pad small">No match being scouted. Scouted matches are on the iPad list and in Stats.</p>}
-        <div className="thumb-cta">
-          <button className={'btn big' + (next ? '' : ' primary')} onClick={() => setCreating({})} disabled={tour.teams.length < 2}>
-            {next ? '+ Other match' : '+ New match'}
-          </button>
-        </div>
         {sheets}
       </>
     );
@@ -244,11 +215,9 @@ function MatchesTab({ tour, layoutId, matches, prefs, go, back, refresh, flash, 
 
   return (
     <>
-      <div className="row gap section-head">
-        <p className="muted small spacer">Each staff member logs on their own iPad, then taps Share. Import the files on any iPad and Stats combines them.</p>
-        <button className="btn primary" onClick={() => setCreating({})} disabled={tour.teams.length < 2}>+ New match</button>
-      </div>
-      {tour.teams.length < 2 && <p className="muted pad">Add at least two teams first (Teams tab).</p>}
+      {header}
+      <p className="muted small">Each staff member logs on their own iPad, then taps Share. Import the files on any iPad and Stats combines them.</p>
+      {tour.teams.length < 2 && <p className="muted pad">Add at least two teams first (pick Teams above).</p>}
       <ul className="layout-list">
         {groups.map(({ mine, copies }) => {
           const notShared = !mine.imported && (!mine.sharedAt || mine.sharedAt < mine.updatedAt);
@@ -271,7 +240,7 @@ function MatchesTab({ tour, layoutId, matches, prefs, go, back, refresh, flash, 
                   Share
                 </button>
               )}
-              <button className="btn ghost quiet-del" onClick={() => setToDelete(mine)} aria-label="Delete">🗑</button>
+              <button className="btn ghost quiet-del" onClick={() => setToDelete(mine)} aria-label="Delete">{LINE_ICON.trash}</button>
             </li>
           );
         })}
@@ -379,7 +348,7 @@ function NewMatch({ tour, layoutId, existing, prefs, game, onCreate, onClose }: 
 
 // ---------------------------------------------------------------------------
 
-function TeamsTab({ tour, onTeams, phone }: { tour: Tournament; onTeams: (t: Team[]) => void; phone: boolean }) {
+function TeamsTab({ head, tour, onTeams, phone }: { head: Head; tour: Tournament; onTeams: (t: Team[]) => void; phone: boolean }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
   const [allOpen, setAllOpen] = useState(false);
@@ -401,6 +370,7 @@ function TeamsTab({ tour, onTeams, phone }: { tour: Tournament; onTeams: (t: Tea
       <RosterEditor team={t} onChange={setTeam} onDone={() => setEditId(null)} onDelete={() => setToDelete(t)} />
     </>
   );
+  const header = head({ label: 'New team', onClick: addTeam, disabled: teams.length >= 128 });
   const confirm = toDelete && (
     <Confirm
       title="Delete team?"
@@ -451,6 +421,7 @@ function TeamsTab({ tour, onTeams, phone }: { tour: Tournament; onTeams: (t: Tea
     };
     return (
       <>
+        {header}
         {next.length > 0 && (
           <details className="fold" open>
             <summary>Playing next</summary>
@@ -461,11 +432,6 @@ function TeamsTab({ tour, onTeams, phone }: { tour: Tournament; onTeams: (t: Tea
           <summary>All teams<span className="fold-count">{teams.length}</span></summary>
           <ul className="team-folds">{az.map((t) => row(t))}</ul>
         </details>
-        {!editId && (
-          <div className="thumb-cta">
-            <button className="btn big primary" disabled={teams.length >= 128} onClick={addTeam}>+ Team</button>
-          </div>
-        )}
         {confirm}
       </>
     );
@@ -473,12 +439,8 @@ function TeamsTab({ tour, onTeams, phone }: { tour: Tournament; onTeams: (t: Tea
 
   return (
     <>
-      <div className="row gap section-head">
-        <p className="muted small spacer">Type them in from the pbleagues.com rosters.</p>
-        <button className="btn primary" disabled={teams.length >= 128} onClick={addTeam}>
-          + Team
-        </button>
-      </div>
+      {header}
+      <p className="muted small">Type them in from the pbleagues.com rosters.</p>
       <div className="team-grid">
         {teams.map((t) => (
           <div key={t.id} className={'team-card' + (t.ours ? ' ours' : '')}>
@@ -562,7 +524,7 @@ function RosterEditor({ team, onChange, onDone, onDelete }: { team: Team; onChan
 
 // ---------------------------------------------------------------------------
 
-function BreakoutsTab({ tour, layoutId, go, back, phone }: { tour: Tournament; layoutId?: string; go: (s: TrackScreen) => void; back: TrackScreen; phone: boolean }) {
+function BreakoutsTab({ head, tour, layoutId, go, back, phone }: { head: Head; tour: Tournament; layoutId?: string; go: (s: TrackScreen) => void; back: TrackScreen; phone: boolean }) {
   const [list, setList] = useState<Breakout[]>([]);
   const [toDelete, setToDelete] = useState<Breakout | null>(null);
   // Every team's breakouts are kept by team name. Ours first (no team = Seattle Uprising).
@@ -574,7 +536,7 @@ function BreakoutsTab({ tour, layoutId, go, back, phone }: { tour: Tournament; l
     if (layoutId) void loadBreakouts(layoutId).then(setList);
     if (layoutId && phone) void loadLayout(layoutId).then(setLayout);
   }, [layoutId, phone]);
-  if (!layoutId) return <p className="muted pad">Pick this tournament's layout first (under the name at the top), or a default layout in Home's menu. Breakouts are saved with the layout.</p>;
+  if (!layoutId) return <>{head()}<p className="muted pad">Pick this tournament's layout first (under the name at the top), or a default layout in Home's menu. Breakouts are saved with the layout.</p></>;
   const ours = sameTeam(team, ourName);
   const mine = list.filter((b) => sameTeam(breakoutTeam(b), team) || (ours && (!b.team || isUprising(breakoutTeam(b)))));
   const open = (b: Breakout) => go({ name: 'breakout', layoutId, id: b.id, back: { ...back, tab: 'breakouts' } as TrackScreen });
@@ -590,6 +552,7 @@ function BreakoutsTab({ tour, layoutId, go, back, phone }: { tour: Tournament; l
     await saveBreakouts(layoutId, [...list, b]);
     go({ name: 'breakout', layoutId, id: b.id, back: { ...back, tab: 'breakouts' } as TrackScreen });
   };
+  const header = head({ label: `New breakout for ${ours ? 'us' : team}`, onClick: () => void add() });
   const confirm = toDelete && (
     <Confirm
       title="Delete breakout?"
@@ -614,6 +577,7 @@ function BreakoutsTab({ tour, layoutId, go, back, phone }: { tour: Tournament; l
     const short = (n: string) => (sameTeam(n, ourName) ? 'Uprising' : n);
     return (
       <>
+        {header}
         <div className="team-chips">
           {[...new Set(chips)].map((n) => (
             <button key={n} className={'chip' + (sameTeam(n, team) ? ' on' : '')} onClick={() => setTeam(n)}>{short(n)}</button>
@@ -637,9 +601,6 @@ function BreakoutsTab({ tour, layoutId, go, back, phone }: { tour: Tournament; l
             </li>
           ))}
         </ul>
-        <div className="thumb-cta">
-          <button className="btn big primary" onClick={() => void add()}>+ Breakout for {short(team)}</button>
-        </div>
         {confirm}
       </>
     );
@@ -647,16 +608,13 @@ function BreakoutsTab({ tour, layoutId, go, back, phone }: { tour: Tournament; l
 
   return (
     <>
+      {header}
       <div className="row gap section-head">
         <select className="text-input" style={{ width: 'auto', maxWidth: '22rem' }} value={team} onChange={(e) => setTeam(e.target.value)} aria-label="Whose breakouts">
           {names.map((n) => (
             <option key={n} value={n}>{n}{sameTeam(n, ourName) ? ' (ours)' : ''}</option>
           ))}
         </select>
-        <span className="spacer" />
-        <button className="btn primary" onClick={() => void add()}>
-          + Breakout
-        </button>
       </div>
       <p className="muted small">
         {ours ? 'Ours: drawn here, or in Plan’s Breakouts layer (shown as From Plan). ' : 'Theirs: draw them here, or save them from a match (Match menu › Save this point’s breakouts). '}

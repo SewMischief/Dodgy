@@ -31,7 +31,7 @@ async function freshPoint() {
     sessionStorage.setItem('dodgy:open', '1');
   });
   await page.reload();
-  await page.getByRole('button', { name: '+ New match' }).click();
+  await page.getByRole('button', { name: 'New match' }).click();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await page.waitForSelector('.match');
   // Pick-B: tap each team's name and pick 5.

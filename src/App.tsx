@@ -9,10 +9,10 @@ import { listLayouts, loadLibrary, loadSettings, requestPersistence, saveLibrary
 import { runStartup } from './lib/startup';
 import { STARTUP_STEPS } from './lib/startupSteps';
 import { holdUpdates } from './lib/update';
-import Home, { type Section } from './components/Home';
+import Home from './components/Home';
 import StartScreen from './components/StartScreen';
 import { GoHomeContext } from './components/HomeButton';
-import DodgyMenu, { DodgyNavContext, type GoKey } from './components/DodgyMenu';
+import DodgyMenu, { closeDodgyMenu, DodgyNavContext, type GoKey } from './components/DodgyMenu';
 import { defaultIn } from './lib/defaultLayout';
 import { modeTabs, placeOf, tabOf, type Mode, type Place, type Screen } from './shell/modes';
 import { loadPlace, openAt, reopened, savePlace } from './shell/place';
@@ -101,6 +101,9 @@ export default function App() {
   // Notes to Goldy that had no signal go out now, or when it's back.
   useEffect(() => void import('./lib/teamNotes').then((n) => n.watchNotes()).catch(() => {}), []);
 
+  // Something opened from the menu went to another page: the menu goes with the old one.
+  useEffect(() => closeDodgyMenu(), [screen]);
+
   useEffect(() => {
     savePlace(localStorage, screen);
     const p = placeOf(screen, !!live);
@@ -166,7 +169,7 @@ export default function App() {
   const place = placeOf(screen, !!live);
   const mode = place === 'prep' || place === 'live' || place === 'review' ? place : null;
   const tab = tabOf(screen, !!live);
-  const tabs = mode ? modeTabs(mode, live).map((t) => ({ key: t.key, icon: SECTION_ICON[t.icon], label: t.label, on: t.key === tab, go: () => goTab(t.screen) })) : undefined;
+  const tabs = mode || place === 'team' ? modeTabs(mode ?? 'team', live).map((t) => ({ key: t.key, icon: SECTION_ICON[t.icon], label: t.label, on: t.key === tab, go: () => goTab(t.screen) })) : undefined;
   // Home button (pages that still have one): straight home.
   const goHome = () => setScreen({ name: 'start' });
   return (
@@ -229,17 +232,6 @@ export default function App() {
     setScreen(s);
   }
 
-  function openSection(s: Section) {
-    if (s === 'build') setScreen({ name: 'layouts' });
-    else if (s === 'plan' || s === 'review') setScreen({ name: 'sandbox', open: 'shelf' });
-    // Play (our practice and games) and Scouting (other teams) both use match tracking.
-    else if (s === 'play') setScreen({ name: 'track', start: { name: 'home' }, title: 'Play' });
-    else if (s === 'library') setScreen({ name: 'libhome' });
-    else if (s === 'archive') setScreen({ name: 'archive' });
-    else if (s === 'scout') setScreen({ name: 'track', start: { name: 'home' }, title: 'Scout' });
-    else setScreen({ name: 'track', start: { name: 'stats' }, title: 'Stats' });
-  }
-
   function page() {
 
   if (screen.name === 'start') {
@@ -249,7 +241,7 @@ export default function App() {
         onScout={() => goRail('live')}
         onReview={() => goRail('review')}
         onFields={() => setScreen({ name: 'sandbox', open: 'shelf' })}
-        onTeam={() => setScreen({ name: 'team' })}
+        onTeam={(page) => setScreen({ name: 'team', page })}
       />
     );
   }
@@ -275,7 +267,7 @@ export default function App() {
     return <TrackApp key={place} library={lib} start={screen.start} title={screen.title} onScreen={(start) => setScreen({ ...screen, start })} onExit={() => setScreen({ name: 'home' })} />;
   }
   if (screen.name === 'library') {
-    return <LibraryScreen library={lib} onChange={updateLibrary} onBack={() => setScreen(screen.from ? { name: screen.from } : { name: 'layouts' })} />;
+    return <LibraryScreen library={lib} onChange={updateLibrary} back={screen.from ? 'Library' : 'Events'} onBack={() => setScreen(screen.from ? { name: screen.from } : { name: 'layouts' })} />;
   }
   if (screen.name === 'review') {
     const stats = (start: { matchId?: string; tab?: 'combine'; tourId?: string }) => setScreen({ name: 'track', start: { name: 'stats', ...start }, title: 'Stats' });
@@ -312,26 +304,28 @@ export default function App() {
         onStats={(tourId, tab) => setScreen({ name: 'track', start: { name: 'stats', tab: tab === 'teams' ? 'teams' : tab, tourId }, title: 'Stats' })}
         onRosters={() => setScreen({ name: 'rosters' })}
         onBuild={() => setScreen({ name: 'layouts' })}
+        onBack={() => setScreen({ name: 'home' })}
       />
     );
   }
   if (screen.name === 'team') {
-    return <TeamScreen onHome={goHome} onRoster={() => setScreen({ name: 'rosters', from: 'team' })} />;
+    return <TeamScreen page={screen.page ?? 'trip'} onPage={(page) => setScreen({ name: 'team', page })} />;
   }
   if (screen.name === 'rosters') {
-    return <RostersScreen backLabel={screen.from ? 'Team' : 'Build'} onBack={() => setScreen(screen.from ? { name: 'team' } : { name: 'home' })} onTeamPage={(team) => setScreen({ name: 'teams', team })} />;
+    return <RostersScreen onTeamPage={(team) => setScreen({ name: 'teams', team })} />;
   }
   if (screen.name === 'teams') {
-    return <TeamsScreen start={screen.team} onBack={() => setScreen({ name: 'home' })} />;
+    return <TeamsScreen start={screen.team} />;
   }
   if (screen.name === 'hometile') {
     return <HomeTileScreen onBack={() => setScreen({ name: 'layouts' })} />;
   }
   if (screen.name === 'rules') {
-    return <RulesScreen onBack={() => setScreen({ name: 'home' })} />;
+    return <RulesScreen />;
   }
   return (
-    <Home onSection={openSection} onTile={(where, tourId) => setScreen(where === 'rosters' ? { name: 'rosters' } : { name: 'track', start: { name: 'stats', tab: where === 'schedule' ? 'schedule' : undefined, tourId }, title: 'Stats' })} onRules={() => setScreen({ name: 'rules' })} settings={settings} onSettings={updateSettings}
+    <Home
+      live={!!live}
       events={{
         onLayout: (id, mode) => setScreen({ name: 'editor', id, walk: mode !== 'build', review: mode === 'review' }),
         onTrack: (tourId) => setScreen({ name: 'track', start: tourId ? { name: 'tour', id: tourId } : { name: 'home' }, title: 'Scout' }),
