@@ -7,8 +7,8 @@ const mem = () => {
   return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
 };
 
-test('Dodgy stays locked until the logo is held for 10 full seconds, then stays open on that device', () => {
-  assert.equal(HOLD_MS, 10_000);
+test('Dodgy stays locked until the logo is held for 3 full seconds, then stays open on that device', () => {
+  assert.equal(HOLD_MS, 3_000);
   const s = mem();
   assert.equal(isOpen(s), false);
   letIn(s);
