@@ -2,7 +2,7 @@
 //   node scripts/e2e/replayfit.mjs
 // The field, the slider, and Play are on screen without scrolling; the filters fold behind one button; the menu opens
 // the other pages. The iPad keeps its tabs and open filters.
-import { chromium, devices, openMode, serveDist } from './serve.mjs';
+import { chromium, devices, openMode, serveDist, openReplays } from './serve.mjs';
 
 let failures = 0;
 const check = (ok, m) => {
@@ -18,7 +18,8 @@ const open = async (device, viewport) => {
   await page.waitForSelector('.app-shell');
   await page.waitForTimeout(1500);
   await openMode(page, 'Review');
-  await page.locator('.rv-games li button').first().click();
+  await openReplays(page);
+  await page.locator('button.rv-line').first().click();
   await page.waitForSelector('.replay canvas');
   await page.waitForTimeout(700);
   return page;

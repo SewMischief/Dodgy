@@ -114,3 +114,6 @@ export async function openPractice(page) {
   await openMode(page, 'Live');
   await openMenuItem(page, 'Practice game');
 }
+
+/** On Review › Games, opens the first bracket or round that has a replay. */
+export const openReplays = (page) => page.locator('.rv-group .fm-fold', { hasText: 'replay' }).first().click();

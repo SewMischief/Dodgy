@@ -1,6 +1,6 @@
 // Review › Games (Plan B step 7): an event's tracked games with their scores, what's still to settle between
-// staff copies, and their notes. Each game opens in Replay; "to settle" opens Stats › Combine staff logs.
-import { lazy, Suspense, useEffect, useState } from 'react';
+// staff copies, and their notes, ours apart from everyone else's brackets. Each game opens in Replay; "to settle" opens Stats › Combine staff logs.
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import PageHead, { PagePick } from '../components/PageHead';
 import { useDodgyItems } from '../components/DodgyMenu';
 import { SECTION_ICON } from '../lib/sectionIcons';
@@ -9,7 +9,9 @@ import { combineAll } from '../track/merge';
 import { listMatches, loadMatches, loadTournaments } from '../track/store';
 import { listNotes } from '../track/gameNotesStore';
 import type { Tournament } from '../track/types';
-import { gameRows, record, type GameRow } from './games';
+import { gameRows, type GameRow } from './games';
+import { bracketView } from './brackets';
+import GamesByBracket from './GamesByBracket';
 import { combineWatch, type CombinedWatch } from '../watch/combine';
 import type { WatchCopy } from '../watch/copy';
 
@@ -47,6 +49,7 @@ export default function ReviewHome({ onReplay, onSettle, onStats }: { onReplay: 
   useEffect(() => {
     if (tour && data) setRows(gameRows(data.combined, tour, data.notes));
   }, [tour, data]);
+  const view = useMemo(() => tour && rows && bracketView(tour, rows), [tour, rows]);
   useDodgyItems(tour ? [{ key: 'stats', label: 'Stats', icon: SECTION_ICON.stats, onClick: () => onStats(tour.id) }] : null);
   const pick = (id: string) => {
     localStorage.setItem(K_TOUR, id);
@@ -81,31 +84,13 @@ export default function ReviewHome({ onReplay, onSettle, onStats }: { onReplay: 
         <p className="muted pad">No tracked games yet. Track a game in Scout and it shows up here.</p>
       ) : (
         <div className="pad">
-          {rows?.some((r) => r.ours) && <p className="rv-head"><span className="event-chip">Our record {record(rows)}</span></p>}
           {settle > 0 && (
             <button className="rv-settle" onClick={() => onSettle(tour.id)}>
               <b>{settle} {settle === 1 ? 'thing' : 'things'} to settle</b>
               <span className="muted small">Staff copies disagree. Pick whose log to use ›</span>
             </button>
           )}
-          <ul className="rv-games">
-            {rows?.map((r) => (
-              <li key={r.key}>
-                <button onClick={() => onReplay(r.matchId)}>
-                  {r.ours ? (
-                    <span className={'rv-result ' + r.result}>{r.result === 'win' ? 'W' : r.result === 'loss' ? 'L' : 'T'} {r.us}–{r.them}</span>
-                  ) : (
-                    <span className="rv-result">{r.us}–{r.them}</span>
-                  )}
-                  <b>{r.ours ? `vs ${r.opponent}` : `${r.opponent} v ${r.other}`}</b>
-                  <span className="muted small">
-                    {[`${r.points} points`, r.copies > 1 && `${r.copies} staff copies`, r.notes > 0 && `📝 ${r.notes}`, r.toSettle > 0 && `${r.toSettle} to settle`].filter(Boolean).join(' · ')}
-                  </span>
-                  <span aria-hidden>›</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          {view && <GamesByBracket key={tour.id} tour={tour} view={view} onReplay={onReplay} />}
           {rows?.length === 0 && <p className="muted">No games tracked at this event yet.</p>}
           {watched.length > 0 && (
             <>
