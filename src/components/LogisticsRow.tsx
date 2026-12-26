@@ -23,11 +23,20 @@ const BUBBLE = (
   </svg>
 );
 
+const RECEIPT = (
+  <svg viewBox="0 0 24 24" {...S} aria-hidden="true">
+    <path d="M5 3h14v18l-2.5-1.6L14 21l-2-1.6L10 21l-2.5-1.6L5 21z" />
+    <path d="M14.5 8.3c-.5-.8-1.4-1.2-2.5-1.2-1.4 0-2.5.7-2.5 1.9 0 2.7 5 1.2 5 3.9 0 1.2-1.1 1.9-2.5 1.9-1.2 0-2.1-.4-2.6-1.3M12 5.7v10.6" />
+  </svg>
+);
 /** Logistics on the Team page (Goldy, Dec 23: "so that we only need to download and use one app"). */
 export const LogisticsRow = () => <AppRow name="Logistics" about="Flights, rides, and the house" icon={SUITCASE} src={LOGISTICS} />;
 
 /** The team's Discord messages, newest first (Goldy, Dec 23: "like an rss feed"). The same app shows them, to signed-in teammates only. */
 export const MessagesRow = () => <AppRow name="Messages" about="What the team is saying in Discord" icon={BUBBLE} src={LOGISTICS + '#messages'} />;
+
+/** Who paid, and who owes: our own list, in the same app (Goldy, Dec 25). */
+export const ExpensesRow = () => <AppRow name="Expenses" about="Who paid, and who owes" icon={RECEIPT} src={LOGISTICS + '#expenses'} />;
 
 interface AppPart {
   name: string;

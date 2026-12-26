@@ -3,7 +3,6 @@
 // anywhere: the file goes wherever you save or share it.
 import { clear, entries, get, setMany } from 'idb-keyval';
 import { checkMade, made, type Made } from './version.ts';
-import { SPLIIT_KEY } from './spliit.ts';
 import { withoutClips } from '../track/gameNotes.ts';
 
 export interface BackupFile {
@@ -41,6 +40,9 @@ export function readBackup(text: string, field = false): { file: BackupFile; at:
   checkMade(f);
   return { file: f, at: f.at, items: f.idb.length };
 }
+
+/** Expenses used to open Spliit, and some devices still hold that group's link. Anyone with it can get in, so it stays out of backups. */
+const SPLIIT_KEY = 'dodgy:spliit';
 
 /** This device's own saved settings (localStorage keys starting "dodgy:"), minus where the app was left open and the Spliit link. */
 export function localPart(store: Pick<Storage, 'length' | 'key' | 'getItem'>): Record<string, string> {

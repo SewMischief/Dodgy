@@ -1,4 +1,4 @@
-// Logistics and Messages on the Team page (Goldy, Dec 23), on the built app (run after `npm run build`):
+// Logistics, Messages, and Expenses on the Team page (Goldy, Dec 23), on the built app (run after `npm run build`):
 //   node scripts/e2e/logistics.mjs [--device="iPhone 15"] [--shots=/some/folder]
 // It opens as a full page inside Dodgy, loads only then, and Back returns to the Team page. The real app is never contacted.
 import { chromium, devices, serveDist } from './serve.mjs';
@@ -50,9 +50,13 @@ await ctx.setOffline(false);
 await page.frameLocator('.lg-page iframe').getByText('Team logistics').waitFor();
 check(true, 'it loads by itself once there is signal');
 await box.getByRole('button', { name: 'Team' }).click();
-await page.locator('.team-row', { hasText: 'Messages' }).click();
-await page.frameLocator('.lg-page iframe').getByText('Team logistics').waitFor();
-check((await page.locator('.lg-page iframe').getAttribute('src')).endsWith('/#messages'), 'Messages opens on the messages');
+for (const name of ['Messages', 'Expenses']) {
+  await page.locator('.team-row', { hasText: name }).click();
+  await page.frameLocator('.lg-page iframe').getByText('Team logistics').waitFor();
+  check((await page.locator('.lg-page iframe').getAttribute('src')).endsWith(`/#${name.toLowerCase()}`), `${name} opens inside Dodgy, on its own tab`);
+  await page.getByRole('dialog', { name }).getByRole('button', { name: 'Team' }).click();
+}
+check(ctx.pages().length === 1, 'nothing opens in the browser');
 check(!errors.length, `no errors ${errors.join('; ')}`);
 await browser.close();
 server.close();
