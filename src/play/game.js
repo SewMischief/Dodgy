@@ -389,15 +389,15 @@ function tick(dt){
  for(const e of P)if(e.side){if(P.some(p=>!p.side&&!p.out&&p.eyes[e.i])&&!e.out){e.visT=.45;e.last={x:px(e),y:py(e),t:T}}else e.visT-=dt}
  if(recapAt){startRecap();return}
  if(phase!=='live')return;
- rec.push(snap());if(rec.length>600)rec.shift();if(plog&&pointT>=logAt){logAt+=.2;logSee()}
+ rec.push(snap());if(rec.length>RCP.len)rec.shift();if(plog&&pointT>=logAt){logAt+=.2;logSee()}
  if(mode==='match'){clock-=dt;for(const p of P)if(!p.out&&hyp(p.x-(p.side?1.35:148.65),p.y-60)<5.8){endPoint(p.side,'box');return}if(play){if(clock<=0)endPoint(-1,'time')}else if(!opt.race)clock+=2*dt;else if(clock<=0&&!extra){clock=0;if(score[0]!==score[1])endPoint(-1,'time');else{extra=true;sfx('beep');say('Time is up','Next point wins',1.8);hudTick(true)}}}
  else{clock+=dt;if(brk)brkTick(dt);else if(drill&&clock>=60){sfx('horn');endMatch()}}}
 let cnt=4;
-/* When you get hit: the point holds still, the view pulls back over a dark field, and the last 10 seconds run in
-   about 3. The last moment, with the shot that got you, runs slow. Then the point carries on from right where it stopped, so
+/* When you get hit: the point holds still, the view pulls back over a dark field, and the last 3 seconds play
+   back fast. The last moment, with the shot that got you, runs slow. Then the point carries on from right where it stopped, so
    you miss nothing. A tap skips it. */
-const RCP={fast:3.1,slow:.3,last:54,zoom:.9,hold:1};let recapAt=null,recap=null,recapSeen=false;
-function startRecap(){const R=recapAt,m=$('msg');recapAt=null;rec.push(snap());if(rec.length>600)rec.shift();recapSeen=true;clearInput();S.lens=.45;fx.length=0;
+const RCP={len:180,fast:3.1,slow:.3,last:54,zoom:.9,hold:1};let recapAt=null,recap=null,recapSeen=false;
+function startRecap(){const R=recapAt,m=$('msg');recapAt=null;rec.push(snap());if(rec.length>RCP.len)rec.shift();recapSeen=true;clearInput();S.lens=.45;fx.length=0;
  // by the last picture you are already the next teammate, so the hit body is still marked as you
  const h=rec.slice(),z=h.length-1;h[z]={...h[z],p:h[z].p.map(p=>({...p,i:p.bid===R.v?0:p.i||-1}))};
  recap={...R,h,f:0,t:0,hold:0,back:phase,was:phT,msg:m.innerHTML,left:msgEnd-T,from:third()?{x:cam.position.x,y:cam.position.z,z:cam.position.y,yaw:Math.atan2(cam.f[1],cam.f[0]),pitch:cam.rotation.x}:S.from&&!P[0].out?S.from:{x:px(P[0]),y:py(P[0]),z:P[0].ez,yaw:view.yaw,pitch:view.pitch}};
