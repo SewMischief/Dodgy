@@ -1421,6 +1421,12 @@ body:has(.fm-bar) .ur-circles { z-index: 119; }
 /* Plan B step 3a: talk, type, or attach. */
 .btn.talk { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .btn.talk.on { background: #c0392b; border-color: #c0392b; color: #fff; }
+.team-note { display: grid; gap: 12px; }
+.team-note :is(h2, p) { margin: 0; }
+.team-note textarea { font-family: inherit; resize: vertical; }
+.team-note .talk { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 64px; font-size: 18px; }
+.team-note .talk svg { width: 26px; height: 26px; }
+.team-note-clip { display: flex; align-items: center; justify-content: space-between; min-height: 64px; padding: 0 14px; border-radius: 12px; background: var(--panel-2); font-weight: 700; }
 .point-notes { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 6px; }
 .point-notes li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 10px; border-radius: 10px; background: var(--panel-2); }
 .point-notes audio { height: 32px; max-width: 100%; }

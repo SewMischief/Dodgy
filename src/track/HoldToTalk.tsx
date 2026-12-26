@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { SPEECH_BPS, pickMime, type GameNote } from './gameNotes';
+import type { GameNote } from './gameNotes';
+import { record } from './record';
 
 type Where = Pick<GameNote, 'matchId' | 'pointId' | 'phase' | 'beat' | 'who'>;
 
@@ -28,18 +29,12 @@ export default function HoldToTalk({
     if (run.current) return;
     const at = Date.now();
     const spot = where();
-    const chunks: Blob[] = [];
     let stopped = false;
     run.current = { stop: () => (stopped = true) };
     setOn(true);
-    const mime = typeof MediaRecorder !== 'undefined' ? pickMime((m) => MediaRecorder.isTypeSupported(m)) : undefined;
-    let stream: MediaStream;
-    let rec: MediaRecorder;
+    let rec: Awaited<ReturnType<typeof record>>;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-      rec = new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: SPEECH_BPS });
-      rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-      rec.start();
+      rec = await record();
     } catch {
       run.current = null;
       setOn(false);
@@ -49,14 +44,9 @@ export default function HoldToTalk({
 
     const finish = async () => {
       const ms = Date.now() - at;
-      await new Promise<void>((done) => {
-        rec.onstop = () => done();
-        rec.stop();
-      });
-      stream.getTracks().forEach((t) => t.stop());
+      const blob = await rec.stop();
       run.current = null;
       setOn(false);
-      const blob = new Blob(chunks, { type: rec.mimeType || mime || 'audio/mp4' });
       if (ms < 300) return; // a brush of the button
       if (!blob.size) return onError('Nothing was recorded. Try again.');
       const audio = await new Promise<string>((done) => {
