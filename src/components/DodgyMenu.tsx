@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, lazy, Suspense, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { clampOffset, loadOffset, saveOffset, type Offset } from '../lib/logoPos';
 import { setHomeBg, setHomePicture, setHomeSlides, useHomeBg } from '../lib/homeBg';
 import { TEAM_DEFAULT } from '../lib/teamDefault';
@@ -17,6 +17,11 @@ import { arrangeMenu, type ArrangedMenu } from '../sandbox/arrangeMenu';
 import { MenuPage } from './Sheet';
 import { SECTION_ICON } from '../lib/sectionIcons';
 import { APP_NAME, SOLO } from '../lib/solo';
+
+/** Dodgy's own, so public Field Day never ships it. */
+const TeamNote = import.meta.env.MODE === 'field' ? null : lazy(() => import('./TeamNote'));
+/** What a note to Goldy calls the page it was sent from. */
+const PAGE: Record<Place, string> = { start: 'Home', prep: 'Events', live: 'Scout', review: 'Review', library: 'Library', sandbox: 'Fields', rules: 'Rules', profile: 'Profile', team: 'Team' };
 
 /**
  * The Dodgy menu (Goldy's pick from AC's outdoor package, Dec 18): one round Dodgy button, top left, is the whole
@@ -211,6 +216,7 @@ export function DodgyShared({ onClose, fold, onFold }: { onClose: () => void } &
   const nav = useContext(DodgyNavContext);
   const [theme, setTheme] = useState(false);
   const [guide, setGuide] = useState(false);
+  const [note, setNote] = useState(false);
   const [refresh, setRefresh] = useState<'idle' | 'busy' | 'offline'>('idle');
   if (!nav) return null;
   const go = (k: GoKey) => {
@@ -235,6 +241,17 @@ export function DodgyShared({ onClose, fold, onFold }: { onClose: () => void } &
   };
   return (
     <>
+      {!SOLO && (
+        <button className="fm-fold" onClick={() => setNote(true)}>
+          <b>Suggest or report</b>
+          <span>{DM_ICON.note}</span>
+        </button>
+      )}
+      {TeamNote && note && (
+        <Suspense fallback={null}>
+          <TeamNote page={PAGE[nav.current]} onClose={() => setNote(false)} />
+        </Suspense>
+      )}
       {/* No switching sections from menus (Goldy, Dec 19): go back Home, then in. Home is the round button by the
           logo; the rest folds under App settings, with only its arrow showing until it's opened. */}
       <button className="fm-fold dm-other" onClick={() => onFold?.(fold === 'other' ? null : 'other')} aria-expanded={fold === 'other'}>
