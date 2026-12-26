@@ -14,12 +14,12 @@ import StartScreen from './components/StartScreen';
 import { GoHomeContext } from './components/HomeButton';
 import DodgyMenu, { DodgyNavContext, type GoKey } from './components/DodgyMenu';
 import { defaultIn } from './lib/defaultLayout';
-import ModeTabs from './shell/ModeTabs';
 import { modeTabs, placeOf, tabOf, type Mode, type Place, type Screen } from './shell/modes';
 import { loadPlace, openAt, reopened, savePlace } from './shell/place';
 import { loadOutdoor, useOutdoor } from './track/outdoor';
 import { DEFAULT_SHORTCUTS, liveEvent } from './events/store';
 import type { DodgyEvent } from './events/types';
+import { SECTION_ICON } from './lib/sectionIcons';
 import VersionTag from './components/VersionTag';
 
 // Read before the app saves its first screen: where it was, and whether this is a reload or a fresh start.
@@ -165,6 +165,8 @@ export default function App() {
   const lib = library;
   const place = placeOf(screen, !!live);
   const mode = place === 'prep' || place === 'live' || place === 'review' ? place : null;
+  const tab = tabOf(screen, !!live);
+  const tabs = mode ? modeTabs(mode, live).map((t) => ({ key: t.key, icon: SECTION_ICON[t.icon], label: t.label, on: t.key === tab, go: () => goTab(t.screen) })) : undefined;
   // Home button (pages that still have one): straight home.
   const goHome = () => setScreen({ name: 'start' });
   return (
@@ -172,11 +174,10 @@ export default function App() {
       <GoHomeContext.Provider value={goHome}>
         {/* Home wears its own Lodge-by-day colors, menu included (Goldy's pick Q, Dec 15). */}
         <div className="app-shell" data-home={place === 'start' ? 'lodge-day' : undefined}>
-          <DodgyNavContext.Provider value={{ current: place, go: goMenu }}>
+          <DodgyNavContext.Provider value={{ current: place, go: goMenu, tabs }}>
           <DodgyMenu />
           <VersionTag />
           <div className="app-main">
-            {mode && <ModeTabs mode={mode} tabs={modeTabs(mode, live)} on={tabOf(screen, !!live)} onGo={(t) => goTab(t.screen)} />}
             {failed.length > 0 && (
               <p className="startup-failed" role="status">
                 Dodgy couldn’t finish: {failed.join(', ')}. Everything else works, and it will try again next time Dodgy opens.

@@ -1,26 +1,26 @@
 // Plan B step 9: text size and fit on every page (run after `npm run build`):
 //   node scripts/e2e/textsize.mjs [--device="iPhone 15"] [--report]
-// Opens each mode and each of its tabs, plus Library, Fields, Rules, and Profile, and checks:
+// Opens each mode and each of its pages, plus Library, Fields, Rules, and Profile, and checks:
 //   - no words show smaller than MIN_PX on screen (font size times the page's zoom),
 //   - no text box is smaller than 16 px (iPhone and iPad Safari zoom the page into one when it's tapped),
 //   - nothing sticks out past the right edge of the screen, except inside a strip that scrolls sideways.
 // --report lists every problem; without it, only the counts.
-import { chromium, devices, openMode, openSettings, serveDist } from './serve.mjs';
+import { chromium, devices, openMode, openPage, openSettings, sectionPages, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 const report = process.argv.includes('--report');
 const MIN_PX = 11;
-// Rows meant to scroll sideways (the event cards, a mode's tabs, chip rows).
-const STRIP_CLASSES = ['mode-tabs', 'ev-strip', 'sc-sunday', 'table-scroll'];
+// Rows meant to scroll sideways (the event cards, chip rows).
+const STRIP_CLASSES = ['ev-strip', 'sc-sunday', 'table-scroll'];
 const MODES = ['Prep', 'Live', 'Review'];
 const PLACES = [...MODES, 'Library', 'Fields', 'Rules', 'Profile'];
 // Pages a level or two down, as [name, place, ...taps]. A tap that finds nothing fails the page.
 const DEEP = [
   ['Event page', 'Prep', 'tab:Events', 'text:Open the event'],
   ['Layout editor', 'Prep', 'tab:Events', 'css:.ev-ltools button'],
-  ['Team page › Scouting', 'Prep', 'tab:Team pages', 'css:.tp-card', 'text:Scouting'],
-  ['Team page › Info', 'Prep', 'tab:Team pages', 'css:.tp-card', 'text:Info'],
-  ['Player page', 'Prep', 'tab:Team pages', 'css:.tp-card', 'text:Info', 'css:.tp-player'],
+  ['Team page › Scouting', 'Prep', 'tab:Teams', 'css:.tp-card', 'text:Scouting'],
+  ['Team page › Info', 'Prep', 'tab:Teams', 'css:.tp-card', 'text:Info'],
+  ['Player page', 'Prep', 'tab:Teams', 'css:.tp-card', 'text:Info', 'css:.tp-player'],
   ['A tournament', 'Live', 'tab:Scout', 'css:.now-card'],
   ['Tracking a game', 'Live', 'tab:Scout', 'css:.now-card', 'css:.match-open'],
   ...['Teams', 'Results', 'Schedule', 'Players', 'Team', 'Heat maps', 'Replay', 'Combine staff logs', 'Export'].map((t) => [`Stats › ${t}`, 'Review', 'tab:Stats', `stat:${t}`]),
@@ -89,7 +89,7 @@ const go = (label) =>
 
 /** One tap: "text:Open the event" taps the first button whose words start that way, "css:.tp-card" the first match. */
 const tap = (step) =>
-  page
+  step.startsWith('tab:') ? openPage(page, step.slice(4)).then(() => true, () => false) : page
     .waitForFunction((step) => {
       const i = step.indexOf(':');
       const [k, v] = [step.slice(0, i), step.slice(i + 1)];
@@ -101,8 +101,7 @@ const tap = (step) =>
         return !!o;
       }
       const el =
-        k === 'tab' ? [...document.querySelectorAll('.mode-tabs .mode-tab')].find((x) => x.textContent === v)
-        : k === 'text' || k === 'stat' ? [...document.querySelectorAll('button, a, summary')].find((x) => x.textContent.trim().startsWith(v) && x.getBoundingClientRect().width)
+        k === 'text' || k === 'stat' ? [...document.querySelectorAll('button, a, summary')].find((x) => x.textContent.trim().startsWith(v) && x.getBoundingClientRect().width)
         : document.querySelector(v);
       el?.click();
       return !!el;
@@ -114,10 +113,10 @@ const seen = new Set();
 for (const place of PLACES) {
   await go(place);
   await page.waitForTimeout(600);
-  const tabs = await page.locator('.mode-tabs .mode-tab').allTextContents();
+  const tabs = MODES.includes(place) ? (await sectionPages(page)).names : [];
   for (const tab of tabs.length ? tabs : ['']) {
     if (tab) {
-      await page.evaluate((tab) => [...document.querySelectorAll('.mode-tabs .mode-tab')].find((b) => b.textContent === tab)?.click(), tab);
+      await openPage(page, tab);
       await page.waitForTimeout(600);
     }
     const name = tab ? `${place} › ${tab}` : place;

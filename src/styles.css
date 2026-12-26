@@ -559,7 +559,7 @@ html .hstick {
 .section-tag.walk { background: var(--accent-2); }
 
 /* ---------- Selected things get a soft blue glow (Goldy, Dec 11) ---------- */
-.on:not(.rk-star):not(.mic):not(.howto-dot):not(.dim-btn):not(.mode-tab):not(.wc-tile):not(.dim-opt):not(.pc-s):not(.pc-ib):not(.seg-tab),
+.on:not(.rk-star):not(.mic):not(.howto-dot):not(.dim-btn):not(.wc-tile):not(.dim-opt):not(.pc-s):not(.pc-ib):not(.seg-tab),
 .on-accent,
 [aria-selected='true'],
 .theme-choice.on {
@@ -1073,14 +1073,8 @@ html .v3-top .guide-q { font-size: 26px; }
 /* Side bar: every section in one column on the left of every page (bottom bar on phones). */
 .app-shell { display: flex; height: 100%; }
 .app-main { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; }
-/* The page scrolls under the mode tabs; pages that fill the screen fill this box. */
+/* Pages that fill the screen fill this box. */
 .app-page { flex: 1; min-height: 0; overflow: auto; position: relative; -webkit-overflow-scrolling: touch; }
-/* Plan B step 2: the pages inside the mode you're in, as one row of tabs. */
-.mode-tabs { flex: none; display: flex; align-items: center; gap: 4px; padding: calc(var(--safe-top) + 6px) 12px 6px; background: var(--panel); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
-.mode-name { font-size: 13px; text-transform: none; color: #fff; background: var(--mode); border-radius: 8px; padding: 6px 10px; margin-right: 6px; flex: none; }
-.mode-tab { flex: none; min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font: 600 15px var(--font); cursor: pointer; }
-.mode-tab.on { background: color-mix(in srgb, var(--mode) 14%, transparent); color: var(--text); box-shadow: inset 0 -3px 0 var(--mode); }
-.mode-prep { --mode: #1d6a96; } .mode-live { --mode: #b8860b; } .mode-review { --mode: #2e8b57; }
 .storage-meter { display: grid; gap: 6px; margin-top: 10px; }
 .meter { display: block; height: 8px; border-radius: 4px; background: var(--panel-2); overflow: hidden; }
 .meter i { display: block; height: 100%; background: var(--accent-2); }
@@ -1092,7 +1086,7 @@ html .v3-top .guide-q { font-size: 26px; }
 .game-over-gap { flex: 1; }
 .saved-badge { flex: none; font-size: 13px; font-weight: 700; color: #1c7a46; background: color-mix(in srgb, #2e8b57 16%, transparent); border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
 .startup-failed { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin: 8px 12px 0; padding: 8px 8px 8px 14px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); font-size: 14px; }
-html[data-focus] .mode-tabs, html[data-focus] .dm-global { display: none; }
+html[data-focus] .dm-global { display: none; }
 .theme-pop.rail { position: fixed; left: 8px; right: auto; bottom: calc(var(--safe-bottom) + 12px); top: auto; z-index: 130; }
 html.phone .theme-pop.rail { right: 8px; }
 /* The side bar has Home and Theme, so pages drop their own house and Theme buttons. The ? guide stays. */
@@ -1186,7 +1180,6 @@ html.phone .editor .walk-top .top-actions { flex-wrap: nowrap; gap: 6px; }
 /* ---- Phones: the side bar becomes a bottom tab bar (Home, Build, Plan, Track, Stats, More). ---- */
 html.phone .app-shell { flex-direction: column-reverse; }
 html.phone .app-main { height: auto; flex: 1; min-height: 0; }
-html.phone .mode-tabs { padding-top: calc(var(--safe-top) + 4px); }
 html.phone .app-shell { width: 100vw; overflow: hidden; }
 html.phone, html.phone body { touch-action: manipulation; }
 /* Phones are drawn at real size (Plan B step 9), so boxes may shrink below their contents and wrap instead
@@ -1717,11 +1710,13 @@ html .team-lock .btn.primary { background: #3f5a49; border-color: #3f5a49; color
 .dm-btn.dragging { box-shadow: 0 10px 24px #0006; transition: none; }
 .dm-btn img { width: 44px; height: 44px; border-radius: 50%; display: block; pointer-events: none; }
 html[data-fieldmenu] .dm-global { display: none; }
-/* Room for the button on the pages' top rows. */
-.mode-tabs, .app-page .topbar, .app-page .home-head { padding-left: calc(env(safe-area-inset-left) + 72px) !important; }
+/* Room for the button on the pages' top rows, beside it and below it (their first row starts under the logo). */
+.app-page .topbar, .app-page .home-head, .app-page .menu-head, .app-page .tour-phone-head { padding-left: calc(env(safe-area-inset-left) + 72px) !important; }
 /* iPad (review RV4, Dec 22): the Dodgy button is drawn 1.4 times bigger there (89 px), so its rows need more room. */
-html.tablet .mode-tabs, html.tablet .app-page .topbar, html.tablet .app-page .home-head { padding-left: calc(env(safe-area-inset-left) + 98px) !important; }
-html.tablet .tour-phone-head { padding-left: calc(env(safe-area-inset-left) + 90px); }
+html.tablet .app-page .topbar, html.tablet .app-page .home-head, html.tablet .app-page .menu-head { padding-left: calc(env(safe-area-inset-left) + 98px) !important; }
+html.tablet .app-page .tour-phone-head { padding-left: calc(env(safe-area-inset-left) + 90px) !important; min-height: 80px; }
+.app-page :not(.editor) > .topbar { min-height: calc(var(--safe-top) + 74px); }
+html.tablet .app-page :not(.editor) > .topbar { min-height: calc(var(--safe-top) * 1.4 + 98px); }
 .app-page .ro-head { padding-left: calc(env(safe-area-inset-left) + 72px); }
 html.tablet .app-page .ro-head { padding-left: calc(env(safe-area-inset-left) + 98px); }
 html.tablet .library-home .lib-nav, html.tablet .rules-side { padding-top: 84px; }

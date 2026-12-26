@@ -3,7 +3,7 @@
 // Prep › Watchers makes a QR code and link per game; the link opens the small watcher page with only public info;
 // a watcher scouts a point, adds a team note, and sends a copy back as a file.
 import { readFile } from 'node:fs/promises';
-import { chromium, devices, openMode, openSettings, serveDist } from './serve.mjs';
+import { chromium, devices, openMode, openPage, openSettings, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 let failures = 0;
@@ -85,11 +85,11 @@ await page.locator('.this-device input[type=file]').setInputFiles(await dl.path(
 await page.waitForTimeout(800);
 check(await page.getByText(/Scouting from Sam Fan added: 1 game and 1 team note/).isVisible(), 'Import takes the watcher file in');
 await openMode(page, 'Review');
-await page.locator('.mode-tab', { hasText: 'Games' }).click();
+await openPage(page, 'Games');
 await page.waitForSelector('.review-home');
 await page.evaluate((ev) => localStorage.setItem('dodgy:review:tour', ev), copy.ev);
-await page.locator('.mode-tab', { hasText: 'Stats' }).click();
-await page.locator('.mode-tab', { hasText: 'Games' }).click();
+await openPage(page, 'Stats');
+await openPage(page, 'Games');
 await page.waitForTimeout(800);
 const watched = page.locator('.rv-games li', { hasText: '1 of 1 watchers' });
 check(await watched.isVisible(), 'Review › Games lists the game under From watchers');
@@ -104,7 +104,7 @@ await page.locator('.sheet [aria-label="Close"]').click();
 // The team note waits in that team's inbox.
 await page.evaluate(() => { localStorage.removeItem('dodgy:place'); });
 await openMode(page, 'Prep');
-await page.locator('.mode-tab', { hasText: 'Team pages' }).click();
+await openPage(page, 'Teams');
 await page.waitForTimeout(800);
 await page.getByText(copy.notes[0].team, { exact: true }).first().click();
 await page.waitForSelector('.tp-tabs');

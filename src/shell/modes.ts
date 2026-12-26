@@ -1,6 +1,7 @@
 // The three modes (Plan B step 2): Prep, Live, and Review. Every screen belongs to one mode, or to the top bar
 // (Library, Fields, Rules, and Your profile), which every mode can reach. docs/plan-b/screens.md is the table.
 import type { TrackScreen } from '../track/screen';
+import type { SECTION_ICON } from '../lib/sectionIcons';
 
 export type Mode = 'prep' | 'live' | 'review';
 export type Place = Mode | 'start' | 'library' | 'sandbox' | 'rules' | 'profile' | 'team';
@@ -27,8 +28,6 @@ export type Screen =
   | { name: 'teams'; team?: string }
   | { name: 'event'; id: string }
   | { name: 'sandbox'; open: 'last' | 'shelf' | { id: string; mode: 'make' | 'walk' | 'plan' } };
-
-export const MODE_NAMES: Record<Mode, string> = { prep: 'Prep', live: 'Live', review: 'Review' };
 
 /** Where a screen lives. Home is the Live page while an event is Live, and Prep's event page otherwise. */
 export function placeOf(s: Screen, live: boolean): Place {
@@ -69,31 +68,32 @@ export function placeOf(s: Screen, live: boolean): Place {
 export interface ModeTab {
   key: string;
   label: string;
+  icon: keyof typeof SECTION_ICON;
   screen: Screen;
 }
 
-/** The pages inside each mode, in the order the team works. */
+/** The pages inside each mode, in the order the team works: round buttons beside Home in the Dodgy menu (Goldy, Dec 26). */
 export function modeTabs(mode: Mode, live: { id: string; tournamentId?: string; layoutIds?: string[] } | null): ModeTab[] {
   const tour = live?.tournamentId;
   if (mode === 'prep')
     return [
-      { key: 'events', label: 'Events', screen: { name: 'home' } },
-      { key: 'rosters', label: 'Rosters', screen: { name: 'rosters' } },
-      { key: 'teams', label: 'Team pages', screen: { name: 'teams' } },
+      { key: 'events', label: 'Events', icon: 'events', screen: { name: 'home' } },
+      { key: 'rosters', label: 'Rosters', icon: 'rosters', screen: { name: 'rosters' } },
+      { key: 'teams', label: 'Teams', icon: 'team', screen: { name: 'teams' } },
     ];
   if (mode === 'live')
     return [
-      ...(live ? [{ key: 'now', label: 'Now', screen: { name: 'home' } } as ModeTab] : []),
-      { key: 'track', label: 'Scout', screen: { name: 'track', start: tour ? { name: 'tour', id: tour } : { name: 'home' }, title: 'Scout' } },
+      ...(live ? [{ key: 'now', label: 'Now', icon: 'now', screen: { name: 'home' } } as ModeTab] : []),
+      { key: 'track', label: 'Scout', icon: 'scout', screen: { name: 'track', start: tour ? { name: 'tour', id: tour } : { name: 'home' }, title: 'Scout' } },
     ];
   return [
-    { key: 'games', label: 'Games', screen: { name: 'review' } },
-    { key: 'stats', label: 'Stats', screen: { name: 'track', start: { name: 'stats', tourId: tour }, title: 'Stats' } },
-    { key: 'archive', label: 'Archive', screen: { name: 'archive' } },
+    { key: 'games', label: 'Games', icon: 'review', screen: { name: 'review' } },
+    { key: 'stats', label: 'Stats', icon: 'stats', screen: { name: 'track', start: { name: 'stats', tourId: tour }, title: 'Stats' } },
+    { key: 'archive', label: 'Archive', icon: 'archive', screen: { name: 'archive' } },
   ];
 }
 
-/** Which tab a screen sits under, so the tab strip can light it. */
+/** Which tab a screen sits under, so the menu can light it. */
 export function tabOf(s: Screen, live: boolean): string | undefined {
   switch (s.name) {
     case 'home':

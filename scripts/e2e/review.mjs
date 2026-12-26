@@ -3,7 +3,7 @@
 // Review › Games lists the event's tracked games with scores and opens Replay. A second staff copy of a game that
 // missed a point is lined up by the score at each point's start: no extra points appear, and a disagreement
 // shows as "to settle", which opens Stats › Combine staff logs.
-import { chromium, devices, openMode, serveDist } from './serve.mjs';
+import { chromium, devices, openMode, openPage, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 let failures = 0;
@@ -53,7 +53,7 @@ const addCopy = () =>
 const openGames = async () => {
   await openMode(page, 'Review');
   await page.waitForTimeout(500);
-  await page.locator('.mode-tab', { hasText: 'Games' }).click();
+  await openPage(page, 'Games');
   await page.waitForSelector('.review-home');
   await page.waitForTimeout(800);
 };

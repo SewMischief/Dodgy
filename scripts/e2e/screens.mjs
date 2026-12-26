@@ -1,6 +1,6 @@
-// Opens every mode, each of its tabs, and every page in App settings on simulated devices and checks each one draws without an error.
+// Opens every mode, each of its pages, and every page in App settings on simulated devices and checks each one draws without an error.
 // Run after `npm run build`:  node scripts/e2e/screens.mjs
-import { chromium, devices, openMode, openSettings, serveDist } from './serve.mjs';
+import { chromium, devices, openMode, openPage, openSettings, sectionPages, serveDist } from './serve.mjs';
 
 const MODES = ['Prep', 'Live', 'Review'];
 const PAGES = ['Fields', 'Library', 'Rules', 'Profile'];
@@ -26,7 +26,7 @@ for (const name of ['iPad Pro 11', 'iPhone 15', 'Pixel 7']) {
   };
   for (const m of MODES) {
     await look(m, () => openMode(page, m));
-    for (const t of await page.locator('.mode-tab').allTextContents()) await look(`${m} › ${t}`, () => page.locator('.mode-tab', { hasText: t }).click());
+    for (const t of (await sectionPages(page)).names) await look(`${m} › ${t}`, () => openPage(page, t));
   }
   for (const p of PAGES) await look(p, () => openSettings(page, p));
   console.log(`${bad.length ? 'FAIL' : 'PASS'}: ${name}, ${opened} pages open${bad.length ? ' except ' + bad.join('; ') : ''}`);

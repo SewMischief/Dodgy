@@ -12,7 +12,7 @@ test('RV1: the logo’s five bubble slots always end inside the screen, shrinkin
   assert.match(css, /--dm-step: min\(64px, calc\(\(100vw - 136px - env\(safe-area-inset-left\) - env\(safe-area-inset-right\)\) \/ 4\)\);/);
   assert.match(css, /--dm-size: min\(56px, calc\(var\(--dm-step\) - 4px\)\);/);
   assert.match(css, /\.dm-bubble \{[^}]*width: var\(--dm-size\); height: var\(--dm-size\);/);
-  assert.match(chips, /left: bubbleLeft\(first \+ i\)/);
+  assert.match(chips, /left: bubbleLeft\(1 \+ i\)/);
   // The arithmetic: on a 320 px iPhone the fifth bubble (slot 4) ends at or before 320 - 8.
   const step = Math.min(64, (320 - 136) / 4);
   const size = Math.min(56, step - 4);
@@ -24,8 +24,8 @@ test('RV3: on phones the game clock keeps its width, so the Point picker wraps i
 });
 
 test('RV4: on the iPad (button drawn 1.4 times bigger) the page rows make room for it', () => {
-  assert.match(css, /html\.tablet \.mode-tabs, html\.tablet \.app-page \.topbar, html\.tablet \.app-page \.home-head \{ padding-left: calc\(env\(safe-area-inset-left\) \+ 98px\) !important; \}/);
-  assert.match(css, /html\.tablet \.tour-phone-head \{ padding-left/);
+  assert.match(css, /html\.tablet \.app-page \.topbar, html\.tablet \.app-page \.home-head, html\.tablet \.app-page \.menu-head \{ padding-left: calc\(env\(safe-area-inset-left\) \+ 98px\) !important; \}/);
+  assert.match(css, /html\.tablet \.app-page \.tour-phone-head \{ padding-left/);
   assert.match(css, /html\.tablet \.library-home \.lib-nav, html\.tablet \.rules-side \{ padding-top: 84px; \}/);
 });
 

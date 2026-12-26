@@ -39,10 +39,27 @@ await Promise.all(['iPhone 15 Pro', 'iPhone SE', 'iPhone 15 Pro landscape', 'iPa
     await page.reload();
     if (!place) {
       await page.locator('.start-mode', { hasText: 'Review' }).click();
-      await page.waitForSelector('.mode-review');
+      await page.waitForSelector('.review-home');
     }
     await page.waitForSelector('.dm-btn:visible');
     await page.waitForTimeout(900);
+    // Closed, the logo covers none of the page's own words or buttons (Dec 26: no row of tabs keeps its spot free).
+    const beneath = await page.evaluate(() => {
+      const l = document.querySelector('.dm-btn').getBoundingClientRect();
+      const out = [];
+      for (const e of document.querySelectorAll('.app-page *')) {
+        if (e.closest('.dm-btn, .start-top, svg *')) continue;
+        const words = [...e.childNodes].filter((n) => n.nodeType === 3 && n.data.trim());
+        if ((!words.length && !e.matches('button, input, select')) || !e.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+        const range = document.createRange();
+        range.selectNodeContents(e);
+        const r = (e.matches('button, input, select') ? e : range).getBoundingClientRect();
+        if (r.width && r.left < l.right - 2 && r.right > l.left + 2 && r.top < l.bottom - 2 && r.bottom > l.top + 2) out.push(`${e.tagName.toLowerCase()} "${e.textContent.trim().slice(0, 20)}"`);
+      }
+      return out;
+    });
+    if (beneath.length) failures++, console.log(`FAIL: ${name}, ${label}: under the logo: ${beneath.slice(0, 4).join('; ')}`);
+    if (shots) await page.screenshot({ path: `${shots}/${name}-${label}-closed.png`.replace(/ /g, '_') });
     await page.locator('.dm-btn:visible').first().click();
     await page.waitForSelector('.dm-bubble');
     await page.waitForTimeout(450);
