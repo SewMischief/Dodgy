@@ -10,8 +10,7 @@ import { newId } from '../lib/store';
  */
 
 import { DAYS } from './keys';
-export { DAYS, whenKey } from './keys';
-export const SUNDAY_ROUNDS = ['Round of 16', 'Ocho-finals', 'Quarterfinals', 'Semifinals', 'Third place', 'Final'];
+export { DAYS, SUNDAY_ROUNDS, whenKey } from './keys';
 
 const TIME = /\b(\d{1,2}):(\d{2})\s*([AaPp])\.?\s*[Mm]\b/g;
 const DAY = /\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*\.?,?(?:\s+(\d{1,2})\s+([A-Z][a-z]{2}))?/;

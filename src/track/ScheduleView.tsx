@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Sheet } from '../components/Sheet';
-import { TeamBadge } from './badges';
 import { DAYS, SUNDAY_ROUNDS, mergeSchedule, parseSchedule, whenKey } from './schedule';
+import { standings } from './keys';
+import Standings from './Standings';
 import type { Game, Tournament } from './types';
 import './rosters.css';
 
@@ -33,18 +34,6 @@ function Brackets({ tour }: { tour: Tournament }) {
     (a, b) => (SUNDAY_ROUNDS.indexOf(a) + 1 || 99) - (SUNDAY_ROUNDS.indexOf(b) + 1 || 99),
   );
   if (!prelims.length && !sundayNames.length) return null;
-  const rec = (teamId: string, round: string) => {
-    let w = 0;
-    let l = 0;
-    for (const g of games) {
-      if (g.upcoming || g.round !== round || (g.a !== teamId && g.b !== teamId)) continue;
-      const us = g.a === teamId ? g.sa : g.sb;
-      const them = g.a === teamId ? g.sb : g.sa;
-      if (us > them) w++;
-      else if (us < them) l++;
-    }
-    return { w, l };
-  };
   return (
     <>
       {prelims.length > 0 && (
@@ -54,16 +43,7 @@ function Brackets({ tour }: { tour: Tournament }) {
             {prelims.map((b) => (
               <div key={b.id} className="sc-bracket">
                 <div className="sc-bracket-name">{b.name}</div>
-                {[...b.teamIds]
-                  .map((id) => ({ id, ...rec(id, b.name) }))
-                  .sort((x, y) => y.w - x.w || x.l - y.l)
-                  .map((r) => (
-                    <div key={r.id} className={'sc-bteam' + (ours(r.id) ? ' ours' : '')}>
-                      <TeamBadge name={name(r.id)} size={24} />
-                      <span className="sc-bteam-name">{name(r.id)}</span>
-                      <span className="muted small">{r.w || r.l ? `${r.w}-${r.l}` : ''}</span>
-                    </div>
-                  ))}
+                <Standings tour={tour} teams={standings(b, games)} />
               </div>
             ))}
           </div>

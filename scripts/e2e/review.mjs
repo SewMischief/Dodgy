@@ -3,7 +3,7 @@
 // Review › Games lists the event's tracked games with scores and opens Replay. A second staff copy of a game that
 // missed a point is lined up by the score at each point's start: no extra points appear, and a disagreement
 // shows as "to settle", which opens Stats › Combine staff logs.
-import { chromium, devices, openMode, openPage, serveDist } from './serve.mjs';
+import { chromium, devices, openMode, openPage, openReplays, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 let failures = 0;
@@ -62,9 +62,14 @@ await page.goto(server.url);
 await page.waitForSelector('.app-shell');
 await page.waitForTimeout(2500);
 await openGames();
-const rows = await page.locator('.rv-games li').count();
-check(rows > 0, `Review › Games lists the event's tracked games (${rows})`);
-check(/\d+–\d+/.test(await page.locator('.rv-result').first().innerText()), 'each game shows its score');
+const ours = await page.locator('.rv-ours').innerText();
+check(/Seattle Uprising/.test(ours) && /Bracket E/.test(ours) && (await page.locator('.rv-ours > .rv-line').count()) === 4, 'our games and bracket have their own box');
+const folds = await page.locator('.rv-cols > section:not(.rv-ours) .fm-fold b').allInnerTexts();
+check(folds.length === 8 && !folds.some((f) => /Bracket E/.test(f)), `everyone else has the other brackets and the finals (${folds.length})`);
+await openReplays(page);
+const rows = await page.locator('button.rv-line').count();
+check(rows > 0, `a round opens with its tracked games (${rows})`);
+check(/\d+–\d+/.test(await page.locator('.rv-open .rv-result').first().innerText()), 'each game shows its score');
 
 // A second staff copy of the newest game, missing its second point, with the score fixed to the board after.
 const made = await addCopy();
@@ -74,7 +79,11 @@ await page.evaluate((t) => localStorage.setItem('dodgy:review:tour', t), made.to
 await page.reload();
 await page.waitForSelector('.app-shell');
 await openGames();
-const info = await page.locator('.rv-games li', { hasText: '2 staff copies' }).first().innerText();
+for (const f of await page.locator('.rv-group .fm-fold', { hasText: 'replay' }).all()) {
+  await f.click();
+  if (await page.locator('.rv-line', { hasText: '2 staff copies' }).count()) break;
+}
+const info = await page.locator('.rv-line', { hasText: '2 staff copies' }).first().innerText();
 check(info.includes(`${made.points} points`) && info.includes('1 to settle'), `the copies line up by score: ${made.points} points and only the one real disagreement (${info.replace(/\n/g, ' | ')})`);
 if (made.out) {
   check(await page.locator('.rv-settle').isVisible(), 'the disagreement shows as a thing to settle');
@@ -83,7 +92,8 @@ if (made.out) {
   check((await page.locator('.st-bar .pg-filter').first().innerText()).includes('Combine staff logs'), 'and opens Stats › Combine staff logs');
   await openGames();
 }
-await page.locator('.rv-games li button').first().click();
+await openReplays(page);
+await page.locator('button.rv-line').first().click();
 await page.waitForTimeout(1500);
 check((await page.locator('.st-bar .pg-filter').first().innerText()).includes('Replay'), 'a game opens in Replay');
 check(errors.length === 0, `no page errors${errors.length ? ': ' + errors[0] : ''}`);
