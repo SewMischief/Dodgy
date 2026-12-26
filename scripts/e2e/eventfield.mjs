@@ -60,7 +60,8 @@ async function run(device) {
   // Play, running forward into bunkers, changes nothing on the event's field.
   await bubble('Play');
   const game = await gameIn(page);
-  await game.locator('#play').tap();
+  // The first 3D picture takes about 20 s on a machine with no graphics chip, and the tap waits for it.
+  await game.locator('#play').tap({ timeout: 60000 });
   await page.waitForTimeout(3000);
   await page.keyboard.down('w');
   await page.waitForTimeout(4000);
