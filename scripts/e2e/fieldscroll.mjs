@@ -20,7 +20,14 @@ async function run(app, url, device) {
   page.setDefaultTimeout(20000);
   page.on('pageerror', (e) => check(false, 'page error: ' + e.message));
   await page.goto(url);
-  if (app === 'Dodgy') await page.click('.start-mode-field');
+  if (app === 'Dodgy') {
+    // Home's Field opens a field; the Fields page is under its menu's Switch.
+    await page.click('.start-mode-field');
+    await page.waitForSelector('.fm-plan-tools');
+    await page.locator('.dm-btn:visible').click();
+    await page.locator('.fm-link', { hasText: 'Switch' }).click();
+    await page.locator('.btn', { hasText: 'All fields' }).click();
+  }
   await page.waitForSelector('.fh-hero, .fh-first');
   if (app === 'Field Day') {
     // Copies of the example, so there are fields to scroll to.

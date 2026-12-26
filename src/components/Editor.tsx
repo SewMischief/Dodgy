@@ -964,11 +964,11 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     </div>
   );
 
-  /** What only an event's field has in the field menu: its team notes, its breakouts to play, and its details. */
-  const eventItems: PageItem[] = [
+  /** Dodgy's own buttons in the field menu, on any field: team notes and breakouts to play, plus an event's details. */
+  const fieldActs: PageItem[] = [
     { key: 'notes', label: 'Notes' + (openNotes ? ` (${openNotes})` : ''), icon: DM_ICON.note, onClick: () => setMenu('notes') },
     ...(playBreakouts ? [playBreakouts] : []),
-    { key: 'event', label: 'Details', icon: DM_ICON.more, onClick: () => setMenu('event') },
+    ...(eventField ? [{ key: 'event', label: 'Details', icon: DM_ICON.more, onClick: () => setMenu('event') }] : []),
   ];
 
   if (playing && BreakoutEditor)
@@ -998,7 +998,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             underlay={fieldMake ? underlayMenu : undefined}
             onRemove={fieldMake && sandbox.onRemove ? { label: removeWords(layout.name, sandbox.example).menu, ask: () => setPrompt({ kind: 'remove' }) } : undefined}
             mode={fieldMode}
-            event={eventField ? eventItems : undefined}
+            acts={SOLO ? undefined : fieldActs}
           />
           {!(view3d || fieldMake) && (
             <>
