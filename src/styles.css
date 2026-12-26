@@ -103,15 +103,7 @@ input, textarea, select { -webkit-user-select: text; user-select: text; font: in
 
 /* ---------- Home ---------- */
 .home { max-width: 900px; margin: 0 auto; padding: calc(var(--safe-top) + 18px) 18px 40px; }
-.home-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
-.home-tools { order: 2; margin-left: auto; }
-.home-head > .row { order: 3; flex-basis: 100%; flex-wrap: wrap; row-gap: 8px; }
-.home-head > .brand { order: 1; margin-right: auto; }
-.brand { display: flex; align-items: center; gap: 12px; }
 .brand-logo { display: block; flex: none; border-radius: 22.5%; }
-.brand h1.brand-mark { margin: 0; line-height: 0; }
-.brand h1 { margin: 0; font-size: 28px; }
-.brand p { margin: 0; }
 .empty { text-align: center; padding: 60px 20px; background: var(--panel); border-radius: 16px; }
 .empty p { margin: 6px 0 14px; }
 .layout-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
@@ -181,7 +173,7 @@ html.phone:not(.tablet) main:has(> .inspector) .fit-bar { visibility: hidden; }
 
 /* ---------- Library ---------- */
 .library { min-height: 100%; padding-bottom: 40px; }
-.lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 10px; padding: 0 12px; }
+.lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 10px; padding: 0 12px; }
 .lib-card { display: flex; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px; }
 .lib-icon { flex: none; display: grid; place-items: center; width: 64px; }
 .lib-body { flex: 1; display: grid; gap: 6px; }
@@ -364,7 +356,6 @@ html .view3d .btn, html .v3-top .page-tools .btn {
 html .view3d .btn.primary { background: var(--primary-bg); }
 html .view3d .btn.seg.on { background: var(--accent-2); }
 html .eye-thumb { background: var(--accent); }
-html .brand h1 { color: var(--accent); }
 
 /* Light themes share a few fixes so text stays readable. */
 html[data-tone='light'] { color-scheme: light; }
@@ -396,7 +387,6 @@ html[data-look='lodge'] .tray { background: #1f1c18; border-right: 1px solid #3d
 html[data-look='lodge'] .tray-item { background: #2b2721; border-radius: 8px; }
 html[data-look='lodge'] .field-wrap { background: #1b1915; }
 html[data-look='lodge'] .layout-list li { background: #23201b; border: 1px solid #3d372d; border-left: 3px solid #b8925a; }
-html[data-look='lodge'] .brand h1 { color: #d9c3a0; letter-spacing: 0.5px; font-weight: 600; }
 html[data-look='lodge'] h1, html[data-look='lodge'] h2 { color: #e6d6b8; font-weight: 600; }
 
 
@@ -424,7 +414,7 @@ html[data-look='lodgeday'] .tray-item { background: #efe7d8; border-radius: 10px
 html[data-look='lodgeday'] .field-wrap { background: #f3ede1; }
 html[data-look='lodgeday'] .layout-list li, html[data-look='lodgeday'] .empty { background: #fbf7ef; border: 1px solid #e2d8c6; box-shadow: none; outline: 1px dashed #3f5a4955; outline-offset: -5px; }
 html[data-look='lodgeday'] .lib-panel { outline: 1px dashed #3f5a4940; outline-offset: -5px; }
-html[data-look='lodgeday'] .brand h1, html[data-look='lodgeday'] h1, html[data-look='lodgeday'] h2 { color: var(--text); font-family: var(--head-font); font-weight: 600; }
+html[data-look='lodgeday'] h1, html[data-look='lodgeday'] h2 { color: var(--text); font-family: var(--head-font); font-weight: 600; }
 /* ---------- The outdoor themes (Goldy's keepers, Dec 18): made for bright sun, sweaty hands, and fast taps.
    Big contrast, solid colors, very slightly rounded corners. ---------- */
 /* DBS tribute, with Sun max folded in (Goldy, Dec 22): white panels, black lines, and orange. */
@@ -443,7 +433,6 @@ html[data-look='dbs'] .btn.seg.on, html[data-look='dbs'] .chip.on, html[data-loo
 html[data-look='dbs'] .topbar, html[data-look='dbs'] .tray { background: #fff; border-color: #0f1012; }
 html[data-look='dbs'] .field-wrap { background: #fff; }
 html[data-look='dbs'] .layout-list li, html[data-look='dbs'] .empty { background: #fff; border: 2px solid #0f1012; box-shadow: none; }
-html[data-look='dbs'] .brand h1 { color: #0f1012; }
 html[data-look='dbs'] .fm-sheet { box-shadow: 0 10px 30px #0004, 0 0 0 3px #0f1012; border-top: 6px solid #ff7a00; }
 html[data-look='dbs'] .fm-icons .fm-tile { box-shadow: inset 0 0 0 1.5px #0f1012; background: #fff; }
 html[data-look='dbs'] .fm-top { box-shadow: inset 0 0 0 1.5px #0f1012; }
@@ -465,7 +454,6 @@ html[data-look='eink'] .btn.seg.on, html[data-look='eink'] .chip.on { color: #f4
 html[data-look='eink'] .topbar, html[data-look='eink'] .tray { background: #f4f2ea; border-color: #111; }
 html[data-look='eink'] .field-wrap { background: #ebe8de; }
 html[data-look='eink'] .layout-list li, html[data-look='eink'] .empty { background: #f4f2ea; border: 1.5px solid #111; box-shadow: none; }
-html[data-look='eink'] .brand h1 { color: #111; }
 
 html[data-look='whiteblack'] {
   --bg: #000000; --panel: #0d0d0d; --panel-2: #161616; --line: #ffffff55; --text: #ffffff; --muted: #c8c8c8;
@@ -483,7 +471,6 @@ html[data-look='whiteblack'] .btn.seg.on, html[data-look='whiteblack'] .chip.on 
 html[data-look='whiteblack'] .topbar, html[data-look='whiteblack'] .tray { background: #000; border-color: #fff; }
 html[data-look='whiteblack'] .field-wrap { background: #000; }
 html[data-look='whiteblack'] .layout-list li { background: #000; border: 2px solid #fff; }
-html[data-look='whiteblack'] .brand h1 { color: #fff; }
 html .reader { background: var(--panel); }
 html .num input { background: var(--input-bg); color: var(--text); }
 html[data-tone='light'] .overlay-loading { color: #fff; }
@@ -559,7 +546,7 @@ html .hstick {
 .section-tag.walk { background: var(--accent-2); }
 
 /* ---------- Selected things get a soft blue glow (Goldy, Dec 11) ---------- */
-.on:not(.rk-star):not(.mic):not(.howto-dot):not(.dim-btn):not(.wc-tile):not(.dim-opt):not(.pc-s):not(.pc-ib):not(.seg-tab),
+.on:not(.rk-star):not(.mic):not(.howto-dot):not(.dim-btn):not(.wc-tile):not(.dim-opt):not(.pc-s):not(.pc-ib),
 .on-accent,
 [aria-selected='true'],
 .theme-choice.on {
@@ -574,20 +561,12 @@ html .hstick {
    HOME PAGE: big buttons in work order, theme posters along the bottom.
    =================================================================== */
 .menu { min-height: 100%; display: flex; flex-direction: column; padding: calc(var(--safe-top) + 18px) 28px calc(var(--safe-bottom) + 18px); max-width: 1240px; margin: 0 auto; }
-.menu-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
-.menu-tools { margin-left: auto; display: flex; gap: 8px; align-items: center; }
-.menu-main { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; flex: 1; min-height: 0; }
 .menu-tile {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding: 24px 14px; min-height: 180px; text-align: center;
   background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: calc(var(--radius) + 4px);
   font: inherit; cursor: pointer; box-shadow: var(--btn-shadow);
 }
 .menu-tile:active { transform: translateY(2px); box-shadow: var(--btn-press); }
-.menu-icon { width: 150px; height: 150px; flex: none; display: block; }
-.menu-icon svg { width: 100%; height: 100%; display: block; }
-.menu-text { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.menu-text b { font-family: var(--head-font); font-size: 34px; font-weight: 600; line-height: 1.1; }
-.menu-text span { font-size: 15px; color: var(--muted); }
 .menu-shelf { margin-top: 18px; }
 .menu-shelf h2 { text-align: center; font-size: 12px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; font-family: var(--font); }
 .menu-posters { display: flex; gap: 14px; justify-content: center; padding: 6px 6px 10px; }
@@ -601,9 +580,6 @@ html .hstick {
 .poster-now { position: absolute; top: 0; left: 0; right: 0; background: #3d8bfd; color: #fff; font-size: 11px; font-weight: 800; letter-spacing: 2px; padding: 5px 0; text-align: center; }
 @media (max-width: 900px) {
   .menu { padding-left: 16px; padding-right: 16px; }
-  .menu-main { grid-template-columns: 1fr 1fr; }
-  .menu-icon { width: 120px; height: 120px; }
-  .menu-text b { font-size: 28px; }
   .menu-posters { gap: 10px; }
 }
 
@@ -683,8 +659,6 @@ html .dim-btn.on {
 .sync-status.error { color: #ff6b6b; }
 .team-code { font-family: ui-monospace, Menlo, monospace; letter-spacing: 0.5px; }
 .team-code-input { width: 220px; font-family: ui-monospace, Menlo, monospace; }
-.sync-btn .spin { display: inline-block; animation: sync-spin 1s linear infinite; }
-@keyframes sync-spin { to { transform: rotate(360deg); } }
 .photo-panel { width: 320px; }
 .photo-turns .btn { flex: 1; min-height: 44px; padding: 0 6px; }
 .photo-set { min-height: 56px; font-size: 18px; font-weight: 800; }
@@ -698,18 +672,11 @@ html .dim-btn.on {
 /* 3D walk: the minimap sits on the left above the joystick; the height dial stays down beside the joystick (Goldy). */
 .view3d .minimap { left: 14px; right: auto; bottom: calc(var(--safe-bottom) + 236px); }
 
-/* ---- Top-left corner row on the home page: logo, Sync, ?, Rulebook, all 64 px squares ---- */
-.corner-row { display: flex; align-items: center; gap: 10px; }
-.corner-row .brand-mark { margin: 0; line-height: 0; }
-.big-sq { width: 64px; height: 64px; min-height: 64px; padding: 0; flex: none; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 22.5%; position: relative; }
-.big-sq svg { display: block; }
 .sq-label { font-size: 11px; font-weight: 700; letter-spacing: .2px; line-height: 1; opacity: .85; }
-.big-sq:disabled { opacity: .45; }
 
 /* ---- The ? guide button (next to the house on every page) ---- */
 .guide-btn { min-width: 46px; padding-left: 10px; padding-right: 10px; flex: none; position: relative; display: inline-flex; align-items: center; justify-content: center; }
 .guide-q { font-weight: 900; font-size: 22px; line-height: 1; }
-.big-sq .guide-q { font-size: 28px; }
 .guide-count { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #f2c14e; color: #1a1a1a; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
 
 /* ---- The guide panel ---- */
@@ -769,14 +736,7 @@ html .dim-btn.on {
 .layout-menu-catch { position: fixed; inset: 0; z-index: 39; }
 
 /* ---- Home: theme squares in the upper right (two bunker colors + theme icon + name) ---- */
-.theme-corner { margin-left: auto; display: flex; gap: 10px; align-items: center; }
-.theme-sq { overflow: hidden; justify-content: flex-end; padding: 0; border: 2px solid rgba(255, 255, 255, .35); }
-.theme-sq.on { outline: 3px solid var(--sel-blue); outline-offset: 2px; box-shadow: 0 0 14px #3fa2ffaa; }
-.theme-sq-icon { font-size: 24px; line-height: 1; margin-bottom: 4px; filter: drop-shadow(0 1px 2px #0008); }
-.theme-sq-name { width: 100%; background: rgba(0, 0, 0, .45); color: #fff; font-size: 10.5px; font-weight: 800; padding: 3px 0; text-align: center; }
 /* ---- Home: six tiles in a 3 by 2 grid; the sixth is our schedule ---- */
-.menu-main.six { grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; }
-.menu-main.six .menu-icon { width: 110px; height: 110px; }
 .schedule-tile { align-items: stretch !important; justify-content: flex-start !important; text-align: left; padding: 18px 20px !important; gap: 6px !important; }
 .qi-head { font-size: 13px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
 .qi-tour { font-family: var(--head-font); font-size: 22px; font-weight: 600; }
@@ -789,14 +749,12 @@ html .dim-btn.on {
 .qi-l { background: #7d2e35; color: #fff; }
 .qi-next { background: var(--accent); color: #fff; }
 .qi-more { margin-top: auto; font-size: 13px; color: var(--muted); text-align: right; }
-@media (max-width: 900px) { .menu-main.six { grid-template-columns: 1fr 1fr; grid-template-rows: none; } }
 .qi-part { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
 .qi-sub { font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
 .qi-note { border-top: 1px solid var(--line); padding-top: 6px; font-size: 15px; line-height: 1.35; white-space: pre-wrap; }
 
 /* ---- Build › Home tile ---- */
 .hometile-page { display: flex; flex-direction: column; height: 100%; }
-.hometile-page h1 { font-size: 22px; margin: 0; }
 .ht-body { flex: 1; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; padding: 16px 20px 40px; align-items: start; }
 .ht-form { display: flex; flex-direction: column; gap: 14px; }
 .ht-form > p { margin: 0; }
@@ -886,15 +844,10 @@ html .v3-top .guide-q { font-size: 26px; }
 .ev-event p { margin: 0; }
 .ev-pins { display: flex; gap: 8px; flex-wrap: wrap; }
 .ev-pin { min-height: 48px; }
-.ev-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
 .ev-layouts { list-style: none; margin: 0; padding: 0; }
 .ev-layouts li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
 .ev-layouts em { font-style: normal; }
 .event-screen .ev-main { flex: none; }
-.ev-tabs { border-bottom: 1px solid var(--line); padding: 0 4px; }
-.ev-tabs .tab { background: none; border: 0; color: var(--muted); font-size: 16px; font-weight: 700; min-height: 50px; padding: 0 14px; border-bottom: 3px solid transparent; cursor: pointer; font-family: inherit; }
-.ev-tabs .tab.on { color: var(--text); border-bottom-color: var(--accent); }
-.ev-tabs .tab:disabled { opacity: .4; }
 
 /* ---------- Sandbox (Goldy's pick: A shelf + C straight into the last field) ---------- */
 .ev-tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -943,8 +896,6 @@ html .v3-top .guide-q { font-size: 26px; }
 .fh-card-head { display: flex; align-items: center; gap: 4px; padding: 6px 4px 8px 10px; }
 .fh-card-head > span { flex: 1; min-width: 0; display: grid; gap: 1px; }
 .fh-card-head b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fh-add { width: 96px; place-items: center; align-content: center; gap: 6px; min-height: 150px; border: 0; color: var(--accent); font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; }
-.fh-add svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .fh-events { margin-top: 18px; }
 .fh-events > summary { cursor: pointer; padding: 10px 2px; font-weight: 700; }
 .fh-starts { display: grid; gap: 10px; }
@@ -964,10 +915,12 @@ html .v3-top .guide-q { font-size: 26px; }
 
 /* ---- Library (Phase 3) ---- */
 .library-home { padding: calc(14px + var(--safe-top)) 16px calc(20px + var(--safe-bottom)); max-width: 1180px; margin: 0 auto; }
-.lib-body { display: grid; grid-template-columns: 250px 1fr; gap: 16px; align-items: start; }
+.library-home .lib-body { display: grid; grid-template-columns: 250px 1fr; gap: 16px; align-items: start; }
 .lib-nav { display: flex; flex-direction: column; gap: 6px; position: sticky; top: 10px; }
 .lib-tab { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--panel); color: var(--text); font-size: 16px; text-align: left; }
 .lib-tab b { font-size: 14px; color: var(--muted); }
+.lib-tab span { display: flex; align-items: center; gap: 12px; }
+.lib-tab svg { flex: none; width: 24px; height: 24px; }
 .lib-tab.on { border-color: var(--sel-blue); box-shadow: var(--sel-glow); }
 .lib-main { min-width: 0; }
 .lib-panel { display: flex; flex-direction: column; gap: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
@@ -985,7 +938,7 @@ html .v3-top .guide-q { font-size: 26px; }
 .lib-tcols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .lib-tcols label { display: flex; flex-direction: column; gap: 4px; }
 .lib-tcols textarea { resize: vertical; }
-@media (max-width: 760px) { .lib-body { grid-template-columns: 1fr; } .lib-nav { position: static; } .lib-tcols { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .library-home .lib-body { grid-template-columns: 1fr; } .lib-nav { position: static; } .lib-tcols { grid-template-columns: 1fr; } }
 .lib-divs { display: flex; gap: 8px; flex-wrap: wrap; }
 .lib-divs .chip { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font-size: 15px; }
 .lib-divs .chip b { color: var(--muted); margin-left: 4px; }
@@ -1092,7 +1045,6 @@ html.phone .theme-pop.rail { right: 8px; }
 /* The side bar has Home and Theme, so pages drop their own house and Theme buttons. The ? guide stays. */
 .app-shell .app-main :is(.home-btn, .theme-btn, .theme-corner-btn) { display: none !important; }
 /* Home: the side bar already has the logo, Rules, Theme, and every section, so Home shows only today's work. Sync is parked. */
-.menu .brand-mark, .menu .sync-btn, .menu .rules-btn, .menu .theme-corner { display: none !important; }
 
 /* Track: a big score in the middle of the top bar, team-colored winner buttons; the gesture tips live in the ? guide. */
 .match .gesture-help { display: none; }
@@ -1119,7 +1071,6 @@ html.phone .view3d .minimap { bottom: 12px; }
   html.phone .view3d .minimap { left: auto; right: 12px; top: calc(var(--safe-top) + 94px); bottom: auto; }
 }
 /* Phone Home: the theme squares drop to their own line instead of running off the edge; room at the bottom for Safari's bar. */
-html.phone .menu-head { flex-wrap: wrap; row-gap: 10px; }
 html.phone .menu { padding-bottom: calc(var(--safe-bottom) + 90px); }
 /* Phone Sandbox: a narrower field list leaves more room for the field. */
 /* Phone 3D walk: the top row may wrap to two or three lines (the floating cards follow it, see .view3d .fc-zone.z-3d). */
@@ -1193,9 +1144,6 @@ html.phone .btn { white-space: normal; text-wrap: balance; line-height: 1.2; pad
 html.phone .topbar { flex-wrap: wrap; row-gap: 6px; }
 html.phone .topbar .btn { white-space: nowrap; }
 html.phone .topbar h1 { flex: 1 1 120px; }
-html.phone .brand { flex-wrap: wrap; }
-html.phone .brand .btn { white-space: nowrap; }
-html.phone .brand > div { flex: 1 1 160px; }
 /* List rows: the name takes the whole first line, and the row's buttons sit under it. */
 html.phone .layout-list li { flex-wrap: wrap; }
 html.phone .layout-list .layout-open { flex-basis: 100%; }
@@ -1272,7 +1220,7 @@ html.phone .fc-bunkers .tray { width: 172px; }
 html.phone .fc-bunkers .tray-img { width: 40px; height: 40px; }
 
 /* ---------- Your profile (tap the side bar logo) ---------- */
-.pf-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; align-items: start; margin-top: 12px; }
+.pf-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 16px; align-items: start; margin-top: 12px; }
 .pf-body h2 { margin: 0; font-size: 18px; }
 .pf-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; }
 .pf-field > span:first-child { font-weight: 600; }
@@ -1711,15 +1659,11 @@ html .team-lock .btn.primary { background: #3f5a49; border-color: #3f5a49; color
 .dm-btn img { width: 44px; height: 44px; border-radius: 50%; display: block; pointer-events: none; }
 html[data-fieldmenu] .dm-global { display: none; }
 /* Room for the button on the pages' top rows, beside it and below it (their first row starts under the logo). */
-.app-page .topbar, .app-page .home-head, .app-page .menu-head, .app-page .tour-phone-head { padding-left: calc(env(safe-area-inset-left) + 72px) !important; }
+.app-page .topbar { padding-left: calc(env(safe-area-inset-left) + 72px) !important; }
 /* iPad (review RV4, Dec 22): the Dodgy button is drawn 1.4 times bigger there (89 px), so its rows need more room. */
-html.tablet .app-page .topbar, html.tablet .app-page .home-head, html.tablet .app-page .menu-head { padding-left: calc(env(safe-area-inset-left) + 98px) !important; }
-html.tablet .app-page .tour-phone-head { padding-left: calc(env(safe-area-inset-left) + 90px) !important; min-height: 80px; }
+html.tablet .app-page .topbar { padding-left: calc(env(safe-area-inset-left) + 98px) !important; }
 .app-page :not(.editor) > .topbar { min-height: calc(var(--safe-top) + 74px); }
 html.tablet .app-page :not(.editor) > .topbar { min-height: calc(var(--safe-top) * 1.4 + 98px); }
-.app-page .ro-head { padding-left: calc(env(safe-area-inset-left) + 72px); }
-html.tablet .app-page .ro-head { padding-left: calc(env(safe-area-inset-left) + 98px); }
-html.tablet .library-home .lib-nav, html.tablet .rules-side { padding-top: 84px; }
 .dm-more { margin-top: 8px; }
 .fm-tile { color: var(--text); }
 .fm-tile.on { color: var(--text); }
@@ -1767,19 +1711,6 @@ html.tablet:not([data-fieldmenu]) .v3-top { left: calc(env(safe-area-inset-left)
 .fm-icons .fm-tile { min-height: 54px; padding: 7px 1px 6px; font-size: 10.5px; border-radius: 4px; }
 .fm-li > span:last-child { min-width: 0; }
 /* The Team page (Goldy, Dec 23): one big button for each thing. */
-.team-list { display: grid; gap: 10px; }
-html.tablet .team-list { margin-top: 44px; }
-.team-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 76px; padding: 12px 16px; border: 3px solid var(--text); border-radius: 6px; background: var(--panel); color: var(--text); font: inherit; text-align: left; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.team-row:active { background: var(--panel-2); }
-.team-row svg { flex: none; width: 30px; height: 30px; }
-.team-row span { flex: 1; min-width: 0; }
-.team-row b { display: block; font-size: 20px; font-weight: 800; }
-.team-row small { font-size: 14px; color: var(--muted); }
-.lg-page { position: fixed; inset: 0; z-index: 410; display: flex; flex-direction: column; background: var(--panel); color: var(--text); padding: var(--safe-top) env(safe-area-inset-right) var(--safe-bottom) env(safe-area-inset-left); }
-.lg-page header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 4px 8px; border-bottom: 1px solid var(--line); }
-.lg-page header .fm-back { justify-self: start; margin: 0; }
-.lg-page iframe { flex: 1; width: 100%; border: 0; }
-.lg-page p { padding: 24px 16px; margin: 0; text-align: center; }
 /* 2D ⇄ 3D, bottom right where the player button was (Goldy, Dec 19); Plan's + buttons stack above it. */
 .fm-plan { flex-direction: column-reverse; align-items: flex-end; }
 /* 3D has three tools, in the same column as 2D/3D. The flat field has five, and on phones and iPads the column covered
@@ -2061,3 +1992,50 @@ html.phone .fc-bunkers .fc-body { max-width: 184px; }
 .play-game iframe { display: block; width: 100%; height: 100%; border: 0; }
 /* Until the game's own Close is up (it failed, or it's slow) */
 .play-close { position: absolute; top: calc(var(--safe-top) + 12px); right: calc(env(safe-area-inset-right, 0px) + 12px); min-width: 72px; min-height: 44px; border-radius: 6px; background: var(--panel); color: var(--text); font-weight: 600; }
+
+/* Every page's top line (PageHead.tsx; Goldy, Dec 26): the title beside the logo, a green line under it, and one round +. */
+.pg-head { flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100vw; min-height: calc(var(--safe-top) + 72px); margin: 0 calc(50% - 50vw) 8px; padding: calc(var(--safe-top) + 8px) calc(env(safe-area-inset-right) + 12px) 8px calc(env(safe-area-inset-left) + 72px); }
+html.tablet .pg-head { min-height: calc(var(--safe-top) * 1.4 + 98px); padding: calc(var(--safe-top) * 1.4 + 11px) calc(env(safe-area-inset-right) + 16px) 8px calc(env(safe-area-inset-left) + 102px); }
+.app-page :is(.home, .ro-page, .menu):has(> .pg-head) { padding-top: 0; }
+.pg-title { flex: 1; min-width: 0; }
+.pg-title h1 { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.1; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+html.tablet .pg-title h1 { font-size: 32px; }
+.pg-sub { display: flex; align-items: center; gap: 14px; min-width: 0; margin-top: 1px; }
+.pg-link { position: relative; display: inline-flex; align-items: center; gap: 2px; min-width: 0; min-height: 24px; padding: 0; border: 0; background: none; color: var(--accent); font: 600 14px var(--font); white-space: nowrap; cursor: pointer; }
+/* Small words, but as much to tap as a button. */
+.pg-link:not(.pg-pick) { flex: none; min-height: 44px; padding: 6px 8px 14px; margin: -6px -8px -14px; }
+.match > .pg-head { margin-bottom: 0; }
+html.tablet .pg-link { font-size: 18px; }
+.pg-pick > span, .pg-filter > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-pick svg { flex: none; width: 16px; height: 16px; }
+.pg-pick select, .pg-filter select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px; cursor: pointer; }
+.pg-pick select { top: -4px; height: calc(100% + 16px); }
+.pg-link:has(:focus-visible), .pg-filter:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pg-add { flex: none; width: 56px; height: 56px; padding: 0; border-radius: 50%; border: 3px solid #1c1917; display: grid; place-items: center; background: var(--primary-bg); color: var(--primary-text); box-shadow: 0 4px 14px #0003; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pg-add svg { width: 28px; height: 28px; stroke-width: 2.6; }
+.pg-add:active { transform: scale(.94); }
+.pg-add:disabled { opacity: .45; }
+html.tablet .pg-add, html.tablet .pg-head .ur-c { zoom: 1.4; }
+/* What a list shows, picked from one box above it. */
+.pg-filter { position: relative; flex: 1; min-width: 0; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); font: 600 15px var(--font); text-align: left; cursor: pointer; }
+.event-screen > .pg-filter { flex: none; margin-bottom: 12px; }
+.pg-filter svg { flex: none; width: 18px; height: 18px; color: var(--muted); }
+.pg-filter[aria-expanded='true'] svg { transform: rotate(180deg); }
+/* A few quiet choices in a row, like + Player and Delete under a team. */
+.pg-links { display: flex; flex-wrap: wrap; gap: 0 20px; width: 100%; }
+.pg-links button { min-height: 40px; padding: 0 2px; border: 0; background: none; color: var(--accent); font: 700 15px var(--font); cursor: pointer; }
+.pg-links .danger-text { margin-left: auto; color: var(--danger); }
+/* Team's pages: the team's own app fills everything under the header. */
+.tm-page { height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+.tm-page .pg-head { margin-bottom: 0; }
+.tm-page iframe { flex: 1; width: 100%; min-height: 0; border: 0; }
+.tm-page > p { padding: 24px 16px; margin: 0; text-align: center; }
+html.tablet .fm-backdrop { padding-top: calc(var(--safe-top) * 1.4 + 98px); }
+body.tour-page :is(.fm-backdrop, .fm-bar, .dm-bubble) { visibility: hidden; }
+/* A pop-up never reaches under the phone's clock or its home bar. */
+.sheet-backdrop { padding: calc(var(--safe-top) + 12px) 20px calc(var(--safe-bottom) + 12px); }
+html .sheet:not(.in-menu) { max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 24px); }
+.sheet-head h2 { flex: 1; min-width: 0; }
+.sheet.in-menu .text-input.slim { min-width: 0; }
+.menu-stack { flex-direction: column; align-items: stretch !important; gap: 4px !important; }
+.menu-stack .btn { flex: 1; min-width: 0; }

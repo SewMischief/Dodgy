@@ -6,6 +6,8 @@ import type { SECTION_ICON } from '../lib/sectionIcons';
 export type Mode = 'prep' | 'live' | 'review';
 export type Place = Mode | 'start' | 'library' | 'sandbox' | 'rules' | 'profile' | 'team';
 
+export type TeamPage = 'trip' | 'info' | 'chat' | 'money';
+
 export type Screen =
   /** Home (Goldy's pick H, Dec 15): the live event's layout during a tournament, Fields on normal days. */
   | { name: 'start' }
@@ -21,8 +23,8 @@ export type Screen =
   | { name: 'profile' }
   | { name: 'track'; start?: TrackScreen; title?: string }
   | { name: 'rules' }
-  /** Our own team's page, from Home: messages, logistics, expenses, and our roster (Goldy, Dec 23). */
-  | { name: 'team' }
+  /** Our own team's pages, from Home: the trip, the chat, and the money, beside our roster (Goldy, Dec 23). */
+  | { name: 'team'; page?: TeamPage }
   | { name: 'rosters'; from?: 'team' }
   | { name: 'hometile' }
   | { name: 'teams'; team?: string }
@@ -36,8 +38,9 @@ export function placeOf(s: Screen, live: boolean): Place {
       return 'start';
     case 'home':
       return live ? 'live' : 'prep';
-    case 'event':
     case 'rosters':
+      return s.from ?? 'prep';
+    case 'event':
     case 'teams':
     case 'hometile':
       return 'prep';
@@ -72,14 +75,21 @@ export interface ModeTab {
   screen: Screen;
 }
 
-/** The pages inside each mode, in the order the team works: round buttons beside Home in the Dodgy menu (Goldy, Dec 26). */
-export function modeTabs(mode: Mode, live: { id: string; tournamentId?: string; layoutIds?: string[] } | null): ModeTab[] {
+/** The pages inside each mode, and inside Team, in the order the team works: round buttons beside Home in the Dodgy menu (Goldy, Dec 26). */
+export function modeTabs(mode: Mode | 'team', live: { id: string; tournamentId?: string; layoutIds?: string[] } | null): ModeTab[] {
   const tour = live?.tournamentId;
   if (mode === 'prep')
     return [
       { key: 'events', label: 'Events', icon: 'events', screen: { name: 'home' } },
       { key: 'rosters', label: 'Rosters', icon: 'rosters', screen: { name: 'rosters' } },
       { key: 'teams', label: 'Teams', icon: 'team', screen: { name: 'teams' } },
+    ];
+  if (mode === 'team')
+    return [
+      { key: 'trip', label: 'Trip', icon: 'trip', screen: { name: 'team', page: 'trip' } },
+      { key: 'chat', label: 'Chat', icon: 'chat', screen: { name: 'team', page: 'chat' } },
+      { key: 'money', label: 'Money', icon: 'money', screen: { name: 'team', page: 'money' } },
+      { key: 'rosters', label: 'Roster', icon: 'profile', screen: { name: 'rosters', from: 'team' } },
     ];
   if (mode === 'live')
     return [
@@ -115,6 +125,8 @@ export function tabOf(s: Screen, live: boolean): string | undefined {
       return 'archive';
     case 'review':
       return 'games';
+    case 'team':
+      return s.page === 'chat' || s.page === 'money' ? s.page : 'trip';
     default:
       return undefined;
   }

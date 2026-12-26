@@ -31,6 +31,7 @@ export interface EventHomeProps {
   onTrack: (tourId?: string) => void;
   onTeam: (key: string) => void;
   onBuild: () => void;
+  onNew: () => void;
   onEvent: (id: string) => void;
   onStats: (tourId?: string, tab?: 'schedule' | 'teams') => void;
   onSandbox: (open?: { id: string; mode: 'make' | 'walk' | 'plan' } | 'shelf') => void;
@@ -56,7 +57,7 @@ interface Live {
   oppKey?: string;
 }
 
-export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, onEvent, onStats, onSandbox, onField, onMatch, onRules, onRosters }: EventHomeProps) {
+export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, onNew, onEvent, onStats, onSandbox, onField, onMatch, onRules, onRosters }: EventHomeProps) {
   const [list, setList] = useState<EventSummary[] | null>(null);
   const [cur, setCur] = useState<DodgyEvent | null>(null);
   const [main, setMain] = useState<LayoutSummary | null>(null);
@@ -194,17 +195,13 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
               <em className={'event-chip ' + e.status}>{STATUS[e.status]}</em>
             </button>
           ))}
-          <button className="ev-card add" onClick={onBuild}>
-            <b>+ New event</b>
-            <span>In Build</span>
-          </button>
         </div>
       )}
 
       {cur && (cur.shortcuts?.pins?.length ?? 0) > 0 && (
         <div className="ev-pins" aria-label="Pinned">
           {cur.shortcuts!.pins.map((p) => (
-            <button key={p.kind} className="btn ev-pin" onClick={() => pin(p.kind)}>{p.label}</button>
+            <button key={p.kind} className="btn ev-pin" onClick={() => pin(p.kind)}>{p.label.replace(/^\W+/, '')}</button>
           ))}
         </div>
       )}
@@ -213,8 +210,8 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
         <div className="ev-main">
         <div className="ev-panel ev-none">
           <h2>No event yet</h2>
-          <p className="muted">Start one in Event setup: name it, add its layout, and it shows up here with its to-do list.</p>
-          <button className="btn primary big" onClick={onBuild}>+ New event</button>
+          <p className="muted">Start one with +: name it, add its layout, and it shows up here with its to-do list.</p>
+          <button className="btn primary big" onClick={onNew}>+ New event</button>
         </div>
           <SandboxPanel theme={theme} onSandbox={onSandbox} />
         </div>
@@ -244,15 +241,15 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
             {/* One tap: this device's copy of the next game, with both teams filled in (or a new one). */}
             <button className="btn primary big ev-go" onClick={() => void trackNext()}>{live?.next ? `▶ Track this game: vs ${vs(live.next)}` : '▶ Start tracking'}</button>
             <div className="row gap wrap ev-live-tools">
-              {main && <button className="btn" onClick={() => onField(main.id)}>🗺️ Field view</button>}
-              <button className="btn" onClick={onRules}>📖 Rule help</button>
-              <button className="btn" onClick={() => void practice()}>🎯 Practice game</button>
-              {(live?.tour?.games?.length ?? 0) > 0 && <button className="btn" onClick={() => setWatchers(true)}>👀 Watchers</button>}
+              {main && <button className="btn" onClick={() => onField(main.id)}>Field view</button>}
+              <button className="btn" onClick={onRules}>Rule help</button>
+              <button className="btn" onClick={() => void practice()}>Practice game</button>
+              {(live?.tour?.games?.length ?? 0) > 0 && <button className="btn" onClick={() => setWatchers(true)}>Watchers</button>}
               <OutdoorSwitch />
             </div>
             <div className="row gap wrap">
-              {live?.next && live.oppKey && <button className="btn" onClick={() => onTeam(live.oppKey!)}>🛡️ {vs(live.next)}’s page</button>}
-              <button className="btn" onClick={() => setStatus('setup')}>↩ Back to setup</button>
+              {live?.next && live.oppKey && <button className="btn" onClick={() => onTeam(live.oppKey!)}>{vs(live.next)}’s page</button>}
+              <button className="btn" onClick={() => setStatus('setup')}>Back to setup</button>
               {live?.tour && !live.next && <button className="btn" onClick={() => setStatus('closed')}>✓ Close out</button>}
             </div>
             <div className="ev-today">
@@ -342,12 +339,12 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
               <div className="ev-tools"><button className="btn" onClick={onBuild}><Icon icon="build" /> Add the layout</button></div>
             )}
             {cur.status !== 'closed' && (prepTour?.games?.length ?? 0) > 0 && (
-              <button className="btn" onClick={() => setWatchers(true)}>👀 Watchers in the stands: QR codes and links</button>
+              <button className="btn" onClick={() => setWatchers(true)}>Watchers in the stands: QR codes and links</button>
             )}
             <div className="row gap ev-actions">
               <button className="btn" onClick={() => onEvent(cur.id)}>Open the event ›</button>
               {cur.status === 'closed' ? (
-                <button className="btn" onClick={() => setStatus('setup')}>↩ Reopen</button>
+                <button className="btn" onClick={() => setStatus('setup')}>Reopen</button>
               ) : (
                 <button className="btn primary go-live" onClick={() => setStatus('live')}>● Go live for the weekend</button>
               )}
@@ -404,7 +401,7 @@ function OutdoorSwitch() {
   const on = useOutdoor();
   return (
     <button className={'btn' + (on ? ' on' : '')} aria-pressed={on} onClick={() => void setOutdoor(!on)}>
-      ☀️ Outdoor look{on ? ': on' : ''}
+      Outdoor look{on ? ': on' : ''}
     </button>
   );
 }

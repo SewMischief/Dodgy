@@ -33,7 +33,7 @@ export interface StartProps {
   /** Fields' own page (the layouts, their options, and New), when there's no layout to open yet. */
   onFields: () => void;
   /** Team: messages, logistics, expenses, and our roster. */
-  onTeam: () => void;
+  onTeam: (page?: 'chat') => void;
 }
 
 export default function StartScreen(p: StartProps) {
@@ -103,11 +103,11 @@ export default function StartScreen(p: StartProps) {
         {mode('field', 'Field', openField)}
         {mode('scout', 'Scout', p.onScout)}
         {mode('review', 'Review', p.onReview)}
-        {mode('team', 'Team', p.onTeam)}
+        {mode('team', 'Team', () => p.onTeam())}
       </div>
       {tickerState() && (
         <Suspense fallback={tickerState() === 'on' && navigator.onLine && <div className="ticker" />}>
-          <MessageTicker />
+          <MessageTicker onOpen={() => p.onTeam('chat')} />
         </Suspense>
       )}
     </div>

@@ -42,7 +42,7 @@ export function MenuPage({ title, onClose, children }: { title: string; onClose:
  * A pop-up sheet. Opened while the Dodgy menu is down, it slides onto its own page inside the menu, with a back
  * arrow, instead of opening behind it (Goldy's pick B, Dec 20). Closing the menu closes it too.
  */
-export function Sheet({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
+export function Sheet({ title, action, children, onClose }: { title: string; /** Beside the title, like + Bracket. */ action?: ReactNode; children: ReactNode; onClose: () => void }) {
   const menu = useOpenMenu(onClose);
   if (menu) {
     return (
@@ -50,6 +50,7 @@ export function Sheet({ title, children, onClose }: { title: string; children: R
         <div className="sheet in-menu">
           <div className="sheet-head">
             <h2>{title}</h2>
+            {action}
           </div>
           {children}
         </div>
@@ -61,6 +62,7 @@ export function Sheet({ title, children, onClose }: { title: string; children: R
       <div className="sheet" role="dialog" aria-label={title}>
         <div className="sheet-head">
           <h2>{title}</h2>
+          {action}
           <button className="btn ghost" onClick={onClose} aria-label="Close">✕</button>
         </div>
         {children}

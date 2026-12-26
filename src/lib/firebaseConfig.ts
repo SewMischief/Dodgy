@@ -12,7 +12,7 @@ export interface FirebaseWebConfig {
 
 /**
  * Online mode is parked for now (Goldy, Dec 11): Firebase is saved for later, so nothing online
- * shows or loads. Set this to true to bring back the Sync button and the Online switch.
+ * shows or loads. Set this to true to bring back the Online switch in Notes.
  */
 export const ONLINE_ENABLED = false;
 

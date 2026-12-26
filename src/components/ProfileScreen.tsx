@@ -2,8 +2,8 @@ import { lazy, Suspense, useContext, useState, type ReactNode } from 'react';
 import type { NoteAuthor, Settings } from '../lib/types';
 import { LOOKS, lookById } from '../lib/look';
 import { palette } from '../lib/library';
-import PageTools, { ThemeContext } from './PageTools';
-import HomeButton from './HomeButton';
+import { ThemeContext } from './PageTools';
+import PageHead from './PageHead';
 import BackupPanel, { type Restore } from './BackupPanel';
 import { SOLO } from '../lib/solo';
 import { SIZES, loadSize, miniOn, saveMiniSize, setMiniOn } from './MiniFrame';
@@ -64,18 +64,7 @@ export default function ProfileScreen({ settings, onSettings }: { settings: Sett
 
   return (
     <div className="home library-home profile-home">
-      <header className="home-head">
-        <div className="brand">
-          <HomeButton />
-          <div>
-            <h1>{name.trim() ? name.trim() : 'Your profile'}</h1>
-            <p className="muted">Your own settings, plus Back up and Update for this device. They stay on this device: each iPad or iPhone has its own profile.</p>
-          </div>
-        </div>
-        <span className="home-tools">
-          <PageTools page="profile" noTheme />
-        </span>
-      </header>
+      <PageHead page="profile" title={name.trim() || 'Your profile'} />
 
       <div className="pf-body">
         <section className="lib-panel pf-me">

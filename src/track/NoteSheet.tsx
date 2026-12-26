@@ -30,7 +30,7 @@ export default function NoteSheet({ where, general, onSaved, onClose }: { where:
       <p className="muted small">{general === 'match' ? 'Kept with the game. Write “point 3, …” to fix something in a point.' : general ? 'Kept with this point. Fixes in it are shown to check.' : 'It lands on this point’s timeline, at this moment.'}</p>
       <textarea className="text-input note-text" rows={4} placeholder="Type or paste a note" value={text} onChange={(e) => setText(e.target.value)} />
       <label className="btn file-btn">
-        📎 Attach a text or voice file
+        Attach a text or voice file
         <input type="file" accept="text/*,audio/*,.txt,.m4a,.mp3,.wav,.aac,.webm,.ogg" hidden onChange={(e) => e.target.files?.[0] && void attach(e.target.files[0])} />
       </label>
       {msg && <p className="error small">{msg}</p>}

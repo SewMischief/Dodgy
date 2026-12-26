@@ -71,8 +71,8 @@ export default function ThisDevice({ onRestore }: { onRestore: (b: { text: strin
       <div className="ev-kicker">Bring in and check</div>
       <p className="muted small">Import takes any Dodgy file from AirDrop, Messages, or Files (a match, tournament, layout, archive, backup, or a watcher’s scouting) and puts it where it belongs.</p>
       <div className="row gap wrap">
-        <button className="btn primary" onClick={() => pick.current?.click()}>📥 Import a file…</button>
-        <button className="btn" onClick={() => setScan(true)}>📷 Scan watcher QR codes</button>
+        <button className="btn primary" onClick={() => pick.current?.click()}>Import a file…</button>
+        <button className="btn" onClick={() => setScan(true)}>Scan watcher QR codes</button>
         <button className="btn" onClick={() => void readyChecks().then(setChecks)}>✓ Ready check</button>
         <input ref={pick} type="file" multiple hidden onChange={(e) => { const fs = [...(e.target.files ?? [])]; if (fs.length) void bring(fs); e.target.value = ''; }} />
       </div>
@@ -140,7 +140,7 @@ export function OfflinePanel() {
         <>
           <p className="muted small">Dodgy already opens with no internet. This adds voice scouting and the physics deck.</p>
           <button className="btn primary" disabled={state === 'saving' || state === 'checking'} onClick={() => void save()}>
-            {state === 'saving' ? `Saving… ${percent}%` : `⬇ Save everything for offline (${OFFLINE_MB} MB)`}
+            {state === 'saving' ? `Saving… ${percent}%` : `Save everything for offline (${OFFLINE_MB} MB)`}
           </button>
           {state === 'saving' && <p className="muted small">Keep Dodgy open until it’s done.</p>}
           {state === 'failed' && <p className="small" role="alert">It didn’t finish. Check the internet and tap again; it carries on from where it stopped.</p>}
@@ -171,7 +171,7 @@ function VoiceClips() {
   return (
     <div className="voice-clips">
       <span className="small">Voice clips use <b>{size(notes)}</b>.</span>
-      {plan.free.length > 0 && <button className="btn" onClick={() => void clear(plan.free)}>🧹 Clear {plan.free.length} already in a Close out ({size(plan.free)})</button>}
+      {plan.free.length > 0 && <button className="btn" onClick={() => void clear(plan.free)}>Clear {plan.free.length} already in a Close out ({size(plan.free)})</button>}
       {plan.ask.length > 0 && <button className="btn" onClick={() => setAsk(true)}>Clear {plan.ask.length} not closed out yet…</button>}
       {ask && (
         <Confirm

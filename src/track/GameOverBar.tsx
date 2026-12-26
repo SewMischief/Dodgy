@@ -26,8 +26,8 @@ export default function GameOverBar({ matchId, onLive }: { matchId: string; onLi
       <b>Game over</b>
       <span className="saved-badge">✓ Saved on this device</span>
       <span className="game-over-gap" />
-      {msg ? <span className="muted small">{msg}</span> : <button className="btn" onClick={() => void backup()}>💾 Back up this game</button>}
-      <button className="btn primary" onClick={() => onLive(game.t.id)}>↩ Back to Live</button>
+      {msg ? <span className="muted small">{msg}</span> : <button className="btn" onClick={() => void backup()}>Back up this game</button>}
+      <button className="btn primary" onClick={() => onLive(game.t.id)}>Back to Live</button>
     </div>
   );
 }

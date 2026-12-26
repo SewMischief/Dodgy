@@ -103,9 +103,14 @@ export async function openMode(page, mode) {
   await page.getByRole('button', { name: mode === 'Live' ? 'Scout' : mode, exact: true }).click();
 }
 
-/** Opens Scout's practice game (Scout › ⋯ › Practice game). */
+/** Taps something a page keeps in the Dodgy menu ('Import file', 'Practice game'). */
+export async function openMenuItem(page, name) {
+  await openMenu(page);
+  await page.locator('.fm-sheet button', { hasText: name }).first().click();
+}
+
+/** Opens Scout's practice game, from the Dodgy menu. */
 export async function openPractice(page) {
   await openMode(page, 'Live');
-  await page.getByRole('button', { name: 'More', exact: true }).click();
-  await page.getByRole('button', { name: /Practice game/ }).click();
+  await openMenuItem(page, 'Practice game');
 }

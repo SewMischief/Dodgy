@@ -1,7 +1,9 @@
 // Review › Games (Plan B step 7): an event's tracked games with their scores, what's still to settle between
 // staff copies, and their notes. Each game opens in Replay; "to settle" opens Stats › Combine staff logs.
 import { lazy, Suspense, useEffect, useState } from 'react';
-import HomeButton from '../components/HomeButton';
+import PageHead, { PagePick } from '../components/PageHead';
+import { useDodgyItems } from '../components/DodgyMenu';
+import { SECTION_ICON } from '../lib/sectionIcons';
 import { loadAllEvents } from '../events/store';
 import { combineAll } from '../track/merge';
 import { listMatches, loadMatches, loadTournaments } from '../track/store';
@@ -45,6 +47,7 @@ export default function ReviewHome({ onReplay, onSettle, onStats }: { onReplay: 
   useEffect(() => {
     if (tour && data) setRows(gameRows(data.combined, tour, data.notes));
   }, [tour, data]);
+  useDodgyItems(tour ? [{ key: 'stats', label: 'Stats', icon: SECTION_ICON.stats, onClick: () => onStats(tour.id) }] : null);
   const pick = (id: string) => {
     localStorage.setItem(K_TOUR, id);
     setTourId(id);
@@ -64,24 +67,21 @@ export default function ReviewHome({ onReplay, onSettle, onStats }: { onReplay: 
 
   return (
     <div className="stats-page review-home">
-      <header className="topbar">
-        <HomeButton />
-        <h1>Games</h1>
-        {tours && tours.length > 1 && (
-          <select className="text-input" value={tourId ?? ''} onChange={(e) => pick(e.target.value)} aria-label="Event">
-            {tours.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </select>
-        )}
-      </header>
+      <PageHead
+        title="Games"
+        sub={
+          tour && (
+            <PagePick label="Event" text={tour.name} value={tour.id} onChange={pick}>
+              {tours!.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            </PagePick>
+          )
+        }
+      />
       {!tours ? null : !tour ? (
         <p className="muted pad">No tracked games yet. Track a game in Scout and it shows up here.</p>
       ) : (
         <div className="pad">
-          <div className="row gap wrap rv-head">
-            <h2 className="spacer">{tour.name}</h2>
-            {rows?.some((r) => r.ours) && <span className="event-chip">Our record {record(rows)}</span>}
-            <button className="btn" onClick={() => onStats(tour.id)}>📊 Stats</button>
-          </div>
+          {rows?.some((r) => r.ours) && <p className="rv-head"><span className="event-chip">Our record {record(rows)}</span></p>}
           {settle > 0 && (
             <button className="rv-settle" onClick={() => onSettle(tour.id)}>
               <b>{settle} {settle === 1 ? 'thing' : 'things'} to settle</b>
@@ -109,7 +109,7 @@ export default function ReviewHome({ onReplay, onSettle, onStats }: { onReplay: 
           {rows?.length === 0 && <p className="muted">No games tracked at this event yet.</p>}
           {watched.length > 0 && (
             <>
-              <h3 className="lib-h">👀 From watchers</h3>
+              <h3 className="lib-h">From watchers</h3>
               <ul className="rv-games">
                 {watched.map((w) => (
                   <li key={w.g}>

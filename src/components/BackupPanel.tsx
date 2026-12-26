@@ -45,7 +45,7 @@ export default function BackupPanel({ restore, setRestore }: { restore: Restore 
       <div className="ev-kicker">Back up everything</div>
       <p className="muted small">One file with all your {SOLO ? 'fields, photos,' : 'layouts, events, rosters, matches, notes, photos,'} and settings. Save it to Files or iCloud Drive. Restoring puts this device back exactly as the file was.</p>
       <div className="row gap wrap">
-        <button className="btn primary" disabled={busy} onClick={() => void backup()}>💾 Back up everything</button>
+        <button className="btn primary" disabled={busy} onClick={() => void backup()}>Back up everything</button>
         {!SOLO && (
           <label className="row gap small">
             <input type="checkbox" checked={clips} onChange={(e) => setClips(e.target.checked)} /> With voice clips
@@ -60,7 +60,7 @@ export default function BackupPanel({ restore, setRestore }: { restore: Restore 
               if (b) setRestore({ text: JSON.stringify(b), at: b.at, items: b.idb.length, undo: true });
             }}
           >
-            ↩ Undo last restore
+            Undo last restore
           </button>
         )}
         <input ref={pick} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void choose(f); e.target.value = ''; }} />

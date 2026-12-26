@@ -75,7 +75,7 @@ const fresh = await page.locator('.ev-left-item').allInnerTexts();
 check(fresh.length === 3 && /Add the layout/.test(fresh[0]) && /Add the teams/.test(fresh[1]) && /Add the schedule/.test(fresh[2]), `a new event lists the layout, teams, and schedule (${fresh.length})`);
 await page.locator('.ev-left-item', { hasText: 'Add the schedule' }).click();
 await page.waitForTimeout(1000);
-check(await page.getByRole('button', { name: /Schedule/ }).first().isVisible(), 'Add the schedule opens Rosters on the Schedule view');
+check(await page.getByRole('button', { name: 'Add a game' }).isVisible(), 'Add the schedule opens Rosters on the Schedule view');
 const tour = await page.evaluate(() => localStorage.getItem('dodgy:rosters:tour'));
 check(!!tour, 'and on a tournament made for this event');
 

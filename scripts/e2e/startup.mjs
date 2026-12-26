@@ -146,7 +146,7 @@ const teams = (page) =>
     await openProfile(page);
     await page.getByText('Undo a data move').click();
     await page.locator('.arc-move', { hasText: 'The Library team list' }).getByRole('button', { name: label }).click();
-    await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: ok, exact: true }).click()]);
+    await Promise.all([page.waitForEvent('load'), page.locator('.sheet').getByRole('button', { name: ok, exact: true }).click()]);
     await page.waitForSelector('.app-shell');
   };
   await move(/Undo/, 'Undo');

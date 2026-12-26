@@ -1,5 +1,5 @@
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
-import PageTools from './PageTools';
+import PageHead, { PagePick } from './PageHead';
 import { BOOKS, loadBook, type BookId } from '../rules/books';
 import { buildIndex, ruleKey, search, type BookIndex, type Hit } from '../rules/search';
 import { QUICK_TOPICS, TOPICS, topicById } from '../rules/topics';
@@ -7,7 +7,6 @@ import { isEmptyMark, loadMarks, MARK_COLORS, saveMarks, type MarkColor, type Ma
 import type { Chapter, Rule, RuleBlock, Rulebook } from '../rules/types';
 import { Sheet } from './Sheet';
 import '../rules/rules.css';
-import HomeButton from './HomeButton';
 
 // Feature 3: the NXL rulebooks. Opens straight into one long scrolling reader of the whole book,
 // with a side list of topics (the rulebook's chapters) that jumps to each one. Hold a topic and
@@ -34,7 +33,7 @@ function readOrder(book: Rulebook): string[] {
   return [...kept, ...all.filter((n) => !kept.includes(n))];
 }
 
-export default function RulesScreen({ onBack }: { onBack: () => void }) {
+export default function RulesScreen() {
   const [bookId, setBookId] = useState<BookId>(() => (localStorage.getItem(LAST_BOOK) as BookId) || 'nxl-pro');
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState('');
@@ -358,21 +357,18 @@ export default function RulesScreen({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="rules">
-      <header className="topbar">
-        <HomeButton />
-        <button className={'btn side-toggle' + (sideOpen ? ' on' : '')} onClick={() => setSideOpen((v) => !v)}>
-          ☰ Topics
-        </button>
-        <h1>Rulebook</h1>
-        <div className="book-seg" role="tablist">
-          {BOOKS.map((b) => (
-            <button key={b.id} role="tab" aria-selected={b.id === bookId} className={'btn seg' + (b.id === bookId ? ' on' : '')} onClick={() => switchBook(b.id)}>
-              {b.short}
-            </button>
-          ))}
-        </div>
-        <PageTools page="rules" />
-      </header>
+      <PageHead
+        page="rules"
+        title="Rulebook"
+        sub={
+          <>
+          <PagePick label="Rulebook" text={bookMeta.short} value={bookId} onChange={(id) => switchBook(id as BookId)}>
+            {BOOKS.map((b) => <option key={b.id} value={b.id}>{b.short}</option>)}
+          </PagePick>
+          <button className="pg-link side-toggle" aria-expanded={sideOpen} onClick={() => setSideOpen((v) => !v)}>Topics ›</button>
+          </>
+        }
+      />
       <div className="rules-body">
         {side}
         {sideOpen && <div className="side-scrim" onClick={() => setSideOpen(false)} />}

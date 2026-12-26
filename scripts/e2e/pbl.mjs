@@ -105,7 +105,7 @@ await page.getByText('Undo a data move').click();
 const row = page.locator('.arc-move', { hasText: 'Merged' });
 check(await row.isVisible(), 'Your profile lists the last merge');
 await row.getByRole('button', { name: /Undo/ }).click();
-await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Undo', exact: true }).click()]);
+await Promise.all([page.waitForEvent('load'), page.locator('.sheet').getByRole('button', { name: 'Undo', exact: true }).click()]);
 await page.waitForSelector('.app-shell');
 m = await db();
 check(m['library:teams'].length === libSize + 1 && m['library:teams'].some((t) => t.id === libC.id), 'Undo brings the other team back');

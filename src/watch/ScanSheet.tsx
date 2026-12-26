@@ -83,7 +83,7 @@ export default function ScanSheet({ onClose }: { onClose: () => void }) {
       </p>
       {!msg && (
         <label className="btn">
-          📷 Read from photos
+          Read from photos
           <input type="file" accept="image/*" multiple hidden onChange={(e) => void photos(e.target.files)} />
         </label>
       )}

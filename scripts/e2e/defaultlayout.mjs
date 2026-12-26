@@ -1,7 +1,7 @@
 // The default layout (Goldy, Dec 22), on the built app (run after `npm run build`):
 //   node scripts/e2e/defaultlayout.mjs [--shots=/some/folder]
 // Picked in Home's menu, it's what Home, Plan, and Fields open and what Scout falls back on; nothing is moved.
-import { chromium, devices, serveDist } from './serve.mjs';
+import { chromium, devices, openMenuItem, serveDist } from './serve.mjs';
 
 const shots = process.argv.find((a) => a.startsWith('--shots='))?.split('=')[1];
 let failures = 0;
@@ -71,7 +71,7 @@ async function run(device, tag) {
   await page.getByRole('button', { name: 'All fields' }).click();
   await page.waitForSelector('.fh-hero');
   check((await page.locator('.fh-hero-text').innerText()).includes(want.name), 'Fields leads with it');
-  check((await page.locator('.fh-add').count()) === 1, 'New field is still there');
+  check((await page.getByRole('button', { name: 'New field' }).count()) === 1, 'New field is still there');
   await shot('fields');
 
   await open();
@@ -86,7 +86,7 @@ async function run(device, tag) {
   const tours = await idb('track:tournaments');
   const tour = tours.find((t) => t.name === 'World Cup 2026');
   const breakouts = { name: 'track', start: { name: 'tour', id: tour.id, tab: 'breakouts' }, title: 'Scout' };
-  const pick = page.locator('select.inline-select').first();
+  const pick = page.locator('.pg-pick select');
   if (tag === 'iPad') {
     await open(breakouts);
     check((await pick.inputValue()) === tour.layoutId, 'a tournament with a layout keeps its own');
@@ -96,11 +96,7 @@ async function run(device, tag) {
     check(!(await page.getByText('Pick this tournament').count()), 'and its Breakouts open');
   }
   await open({ name: 'track', start: { name: 'home' }, title: 'Scout' });
-  const more = page.getByRole('button', { name: 'More', exact: true });
-  const practice = page.getByRole('button', { name: /Practice game/ });
-  await more.or(practice).first().waitFor();
-  if (!(await practice.count())) await more.first().click();
-  await practice.click();
+  await openMenuItem(page, 'Practice game');
   await page.waitForTimeout(1500);
   const game = JSON.parse(await local('dodgy:place')).start.id;
   check((await idb('track:match:' + game))?.layoutId === want.id, 'a practice game is on the default');

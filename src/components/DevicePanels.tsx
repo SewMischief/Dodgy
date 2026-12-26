@@ -41,8 +41,8 @@ function DataMovesPanel() {
         <div key={m.move} className="row gap wrap arc-move">
           <b>{m.name}</b>
           <span className="muted small">{m.on ? 'In place' : 'Undone'}</span>
-          <button className="btn" onClick={() => setAsk({ move: m.move, name: m.name, undo: m.on })}>{m.on ? '↩ Undo' : '↪ Redo'}</button>
-          {m.backup && <button className="btn" onClick={() => void keep(m.move)}>⬇ Safety copy</button>}
+          <button className="btn" onClick={() => setAsk({ move: m.move, name: m.name, undo: m.on })}>{m.on ? 'Undo' : 'Redo'}</button>
+          {m.backup && <button className="btn" onClick={() => void keep(m.move)}>Safety copy</button>}
         </div>
       ))}
       <LastMerge />
@@ -81,7 +81,7 @@ function IdCheck() {
     <div className="id-check">
       <div className="row gap wrap arc-move">
         <b>Permanent IDs: what the move does on this device</b>
-        <button className="btn" onClick={() => void run()}>🔍 Check the ID move</button>
+        <button className="btn" onClick={() => void run()}>Check the ID move</button>
       </div>
       {report && (
         <Sheet title="ID move: dry run" onClose={() => setReport(null)}>
@@ -89,7 +89,7 @@ function IdCheck() {
             {report.map((r) => <li key={r}>{r}</li>)}
           </ul>
           <div className="sheet-actions">
-            <button className="btn" onClick={() => void navigator.clipboard?.writeText(report.join('\n')).then(() => setCopied(true))}>{copied ? '✓ Copied' : '📋 Copy the report'}</button>
+            <button className="btn" onClick={() => void navigator.clipboard?.writeText(report.join('\n')).then(() => setCopied(true))}>{copied ? '✓ Copied' : 'Copy the report'}</button>
             <button className="btn primary" onClick={() => setReport(null)}>Done</button>
           </div>
         </Sheet>
@@ -110,7 +110,7 @@ function LastMerge() {
     <div className="row gap wrap arc-move">
       <b>Merged {last.what}</b>
       <span className="muted small">{new Date(last.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>
-      <button className="btn" onClick={() => setAsk(true)}>↩ Undo</button>
+      <button className="btn" onClick={() => setAsk(true)}>Undo</button>
       {ask && (
         <Confirm
           title={`Undo: merged ${last.what}?`}

@@ -48,16 +48,15 @@ function useCurrentPage() {
 
 // ---- The ? button and the guide --------------------------------------------------------
 
-/** The ? button. Sits top left on every page, next to the house (or the logo on the home page). */
-export function GuideButton({ big = false }: { big?: boolean }) {
+/** The ? button. Sits top left on every page, next to the house. */
+export function GuideButton() {
   const [open, setOpen] = useState(false);
   const page = useCurrentPage();
   const count = useOpenNoteCount(page, open);
   return (
     <>
-      <button className={'btn guide-btn' + (big ? ' big-sq' : '')} onClick={() => setOpen(true)} aria-label="Guide and notes for this page" title="Guide">
+      <button className="btn guide-btn" onClick={() => setOpen(true)} aria-label="Guide and notes for this page" title="Guide">
         <span className="guide-q">?</span>
-        {big && <span className="sq-label">Guide</span>}
         {count > 0 && <span className="guide-count">{count}</span>}
       </button>
       {open && (

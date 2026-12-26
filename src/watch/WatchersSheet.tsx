@@ -38,8 +38,8 @@ export default function WatchersSheet({ tour, onClose }: { tour: Tournament; onC
         <>
           <p className="muted">Fans scan a game’s QR code (or open a link you text them) and scout it for us on their phone. They only get the schedule, team names, and jersey numbers with short names. Nothing else leaves this device.</p>
           <div className="row gap wrap">
-            <button className="btn" onClick={() => setScope('full')}>📲 Link for every game</button>
-            <button className="btn" onClick={() => setScope('schedule')}>📅 Schedule only</button>
+            <button className="btn" onClick={() => setScope('full')}>Link for every game</button>
+            <button className="btn" onClick={() => setScope('schedule')}>Schedule only</button>
           </div>
           <div className="ev-kicker">One game</div>
           <ul className="wq-games">

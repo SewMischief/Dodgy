@@ -1,3 +1,4 @@
+import { LINE_ICON } from '../lib/lineIcons';
 import { useRef, useState } from 'react';
 import { Sheet } from '../components/Sheet';
 import { Avatar } from './badges';
@@ -37,7 +38,7 @@ export function PhotoButton({ p, size, onPhoto }: { p: Player; size: number; onP
   return (
     <button className="ro-photo" onClick={() => ref.current?.click()} aria-label={`Photo of ${p.name || 'player'}`}>
       <Avatar p={p} size={size} />
-      <span className="ro-cam" aria-hidden="true">📷</span>
+      <span className="ro-cam" aria-hidden="true">{LINE_ICON.camera}</span>
       <input
         ref={ref}
         type="file"

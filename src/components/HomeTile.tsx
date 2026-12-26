@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import HomeButton from './HomeButton';
-import PageTools from './PageTools';
+import PageHead, { PageUp } from './PageHead';
 import type { Game, Tournament } from '../track/types';
 
 /**
@@ -36,11 +35,11 @@ const ALL_PARTS: TilePart[] = ['next', 'results', 'record', 'note'];
 export const DEFAULT_TILE: TileSettings = { title: 'Our schedule', tourId: '', parts: ['next', 'results'], lines: 4, showWhen: true, note: '', opens: 'schedule' };
 
 /** Ready-made widgets, like on an iPhone home screen. Each just fills in the settings below it. */
-const WIDGETS: { icon: string; name: string; title: string; parts: TilePart[]; lines?: number }[] = [
-  { icon: '📅', name: 'Schedule', title: 'Our schedule', parts: ['next', 'results'], lines: 4 },
-  { icon: '⏭️', name: 'Next game', title: 'Next game', parts: ['next'], lines: 1 },
-  { icon: '🏆', name: 'Our record', title: 'Our record', parts: ['record', 'results'], lines: 3 },
-  { icon: '📝', name: 'Note', title: 'Note', parts: ['note'] },
+const WIDGETS: { name: string; title: string; parts: TilePart[]; lines?: number }[] = [
+  { name: 'Schedule', title: 'Our schedule', parts: ['next', 'results'], lines: 4 },
+  { name: 'Next game', title: 'Next game', parts: ['next'], lines: 1 },
+  { name: 'Our record', title: 'Our record', parts: ['record', 'results'], lines: 3 },
+  { name: 'Note', title: 'Note', parts: ['note'] },
 ];
 
 const KEY = 'dodgy:hometile';
@@ -184,13 +183,7 @@ export default function HomeTileScreen({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="hometile-page">
-      <header className="topbar">
-        <HomeButton />
-        <button className="btn" onClick={onBack}>‹ Build</button>
-        <h1>Home tile</h1>
-        <span className="spacer" />
-        <PageTools page="home-tile" />
-      </header>
+      <PageHead page="home-tile" title="Home tile" sub={<PageUp to="Events" onClick={onBack} />} />
       <div className="ht-body">
         <section className="ht-form">
           <p className="muted">Pick what the sixth tile on the home page shows. Changes save right away.</p>
@@ -202,7 +195,7 @@ export default function HomeTileScreen({ onBack }: { onBack: () => void }) {
                 const on = w.parts.join() === s.parts.join() && (w.lines === undefined || w.lines === s.lines);
                 return (
                   <button key={w.name} className={'btn seg ht-widget' + (on ? ' on' : '')} onClick={() => set({ parts: w.parts, lines: w.lines ?? s.lines, title: w.title })}>
-                    {w.icon} {w.name}
+                    {w.name}
                   </button>
                 );
               })}
@@ -285,7 +278,7 @@ export default function HomeTileScreen({ onBack }: { onBack: () => void }) {
           <div className="menu-tile schedule-tile ht-tile">
             <TileBody s={s} data={tours ? tileData(tours, s) : null} loading={!tours} />
           </div>
-          <p className="muted small">The schedule itself (games, times, fields) comes from Build › Rosters › 📅 Schedule.</p>
+          <p className="muted small">The schedule itself (games, times, fields) comes from Build › Rosters › Schedule.</p>
         </section>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import PageTools from '../components/PageTools';
+import PageHead, { PageUp } from '../components/PageHead';
+import { DM_ICON, useDodgyItems } from '../components/DodgyMenu';
 import { Arrow, Circle, Group, Line } from 'react-konva';
 import type { BunkerType, Layout } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
@@ -7,7 +8,6 @@ import { loadLayout } from '../lib/store';
 import { TextPrompt } from '../components/Sheet';
 import FieldView, { Label, useFit } from './FieldView';
 import { isPlanBreakout, loadBreakouts, saveBreakouts } from './store';
-import HomeButton from '../components/HomeButton';
 import { type Played, type Step, acrossFrom, along, asOneRun, ballsAt, momentLengths, poseAt, spotAfter } from './breakoutPlay';
 import { UndoIcon } from '../components/UndoIcon';
 import './track.css';
@@ -48,14 +48,6 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
     });
   }, [layoutId, id]);
 
-  // The menu button steps aside so the field gets the whole screen (as in a match).
-  useEffect(() => {
-    document.documentElement.dataset.focus = 'match';
-    return () => {
-      delete document.documentElement.dataset.focus;
-    };
-  }, []);
-
   const lens = useMemo(() => (b ? momentLengths(b) : [1]), [b]);
   useEffect(() => {
     // Draws only while it plays, and stops itself at the end.
@@ -82,6 +74,7 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
     void loadBreakouts(layoutId).then((all) => saveBreakouts(layoutId, all.map((x) => (x.id === n.id ? n : x))));
   };
 
+  useDodgyItems(b && !isPlanBreakout(b) ? [{ key: 'name', label: 'Rename', icon: DM_ICON.edit, onClick: () => setRenaming('name'), page: true }] : null);
   if (!b) return <div className="loading">Loading breakout…</div>;
 
   // Plan's own breakout is changed in Plan; here it only plays.
@@ -275,25 +268,23 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
 
   return (
     <div className="match">
-      <header className="topbar match-top">
-        <HomeButton />
-        <button className="btn" onClick={onBack}>‹ Done</button>
-        {fixed ? <span className="title-btn">From Plan</span> : <button className="title-btn" onClick={() => setRenaming('name')}>{b.name} ✎</button>}
-        {!fixed && <button
-          className="btn icon"
-          aria-label="Undo"
-          disabled={!past.length}
-          onClick={() => {
-            const prev = past[past.length - 1];
-            setPast(past.slice(0, -1));
-            setB(prev);
-            void loadBreakouts(layoutId).then((all) => saveBreakouts(layoutId, all.map((x) => (x.id === prev.id ? prev : x))));
-          }}
-        >
-          <UndoIcon />
-        </button>}
-        <PageTools page="breakout" />
-      </header>
+      <PageHead page="breakout" title={fixed ? 'From Plan' : b.name} sub={<PageUp to="Done" onClick={onBack} />}>
+        {!fixed && (
+          <button
+            className="ur-c undo"
+            aria-label="Undo"
+            disabled={!past.length}
+            onClick={() => {
+              const prev = past[past.length - 1];
+              setPast(past.slice(0, -1));
+              setB(prev);
+              void loadBreakouts(layoutId).then((all) => saveBreakouts(layoutId, all.map((x) => (x.id === prev.id ? prev : x))));
+            }}
+          >
+            <UndoIcon size={28} />
+          </button>
+        )}
+      </PageHead>
       <div className="match-body bk">
         <div ref={wrapRef} className="field-wrap" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
           <FieldView fit={fit} layout={layout} library={library}>

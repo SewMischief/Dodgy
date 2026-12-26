@@ -1,30 +1,82 @@
+import { useEffect, useRef, useState } from 'react';
 import { SECTION_ICON } from '../lib/sectionIcons';
-import { ExpensesRow, LogisticsRow, MessagesRow } from './LogisticsRow';
+import { LOGISTICS, teamAppUrl } from '../lib/logistics';
+import { openedTeamApp } from '../lib/ticker';
+import type { TeamPage } from '../shell/modes';
+import { DM_ICON, useDodgyItems } from './DodgyMenu';
+import PageHead, { PageUp } from './PageHead';
 
-/** Our own team's page, from Home's Team bar (Goldy, Dec 23): messages, logistics, expenses, and our roster in one place. */
-export default function TeamScreen({ onHome, onRoster }: { onHome: () => void; onRoster: () => void }) {
+const PAGES: Record<TeamPage, { title: string; tab: string; add?: { label: string; act: string } }> = {
+  trip: { title: 'Trip', tab: 'team', add: { label: 'Add my travel', act: 'trip' } },
+  info: { title: 'My info', tab: 'me', add: { label: 'Add my travel', act: 'trip' } },
+  chat: { title: 'Chat', tab: 'messages' },
+  money: { title: 'Money', tab: 'expenses', add: { label: 'Add an expense', act: 'expense' } },
+};
+
+/** What the team's app says about the person using it. It never says who they are. */
+interface TeamState {
+  /** Signed in, so they have a profile and travel of their own. */
+  signedIn: boolean;
+  /** On the team, so they can see everyone's trip and add expenses. */
+  approved: boolean;
+  /** Can invite people. */
+  owner: boolean;
+  /** The trip's name. */
+  title: string;
+}
+
+/**
+ * Our own team's pages (Goldy, Dec 23): the trip, the chat, and the money. They are the team's own app, shown under
+ * Dodgy's header and run from Dodgy's menu, so it looks like one app (Goldy, Dec 26). Our roster is the fourth page.
+ */
+export default function TeamScreen({ page, onPage }: { page: TeamPage; onPage: (p: TeamPage) => void }) {
+  const [online, setOnline] = useState(navigator.onLine);
+  const [state, setState] = useState<TeamState | null>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const p = PAGES[page];
+  // Later pages switch inside the open app, so it loads once.
+  const [src] = useState(() => teamAppUrl(p.tab, document.documentElement.dataset.tone === 'dark'));
+  const tell = (tab: string, act?: string) => frame.current?.contentWindow?.postMessage({ dodgy: { tab, act } }, new URL(LOGISTICS).origin);
+
+  useEffect(() => {
+    openedTeamApp();
+    const on = () => setOnline(true);
+    const hear = (e: MessageEvent) => {
+      if (e.source === frame.current?.contentWindow && e.origin === new URL(LOGISTICS).origin && e.data?.logistics) setState(e.data.logistics);
+    };
+    window.addEventListener('online', on);
+    window.addEventListener('message', hear);
+    return () => {
+      window.removeEventListener('online', on);
+      window.removeEventListener('message', hear);
+    };
+  }, []);
+  // Again each time the app speaks up: it may have been loading, or waiting for signal, when the page changed.
+  useEffect(() => tell(p.tab), [p.tab, state]);
+
+  const go = (to: TeamPage, act?: string) => {
+    onPage(to);
+    tell(PAGES[to].tab, act);
+  };
+  useDodgyItems(
+    state?.signedIn
+      ? [
+          { key: 'travel', label: 'My travel', icon: SECTION_ICON.trip, onClick: () => go('info', 'travel') },
+          { key: 'info', label: 'My info', icon: SECTION_ICON.profile, onClick: () => go('info', 'top') },
+          ...(state.approved ? [{ key: 'house', label: 'The house', icon: SECTION_ICON.home, onClick: () => go('trip', 'house') }] : []),
+          ...(state.owner ? [{ key: 'people', label: 'Who can get in', icon: DM_ICON.lock, as: 'row' as const, onClick: () => go('trip', 'people') }] : []),
+        ]
+      : null,
+  );
+  const canAdd = p.add?.act === 'expense' ? state?.approved : state?.signedIn;
   return (
-    <div className="home">
-      <header className="home-head">
-        <div className="brand">
-          <button className="fm-back" onClick={onHome}>
-            <span aria-hidden="true">‹</span> Home
-          </button>
-          <h1>Team</h1>
-        </div>
-      </header>
-      <div className="team-list">
-        <MessagesRow />
-        <LogisticsRow />
-        <ExpensesRow />
-        <button className="team-row" onClick={onRoster}>
-          {SECTION_ICON.profile}
-          <span>
-            <b>Roster</b>
-            <small>Our players and numbers</small>
-          </span>
-        </button>
-      </div>
+    <div className="tm-page">
+      <PageHead
+        title={p.title}
+        sub={page === 'info' ? <PageUp to="Trip" onClick={() => go('trip')} /> : state?.title}
+        add={p.add && canAdd ? { label: p.add.label, onClick: () => tell(p.tab, p.add!.act) } : undefined}
+      />
+      {online ? <iframe ref={frame} src={src} title="Our team" allow="clipboard-write" /> : <p>This page needs internet. It opens here once you have signal.</p>}
     </div>
   );
 }

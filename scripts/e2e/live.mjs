@@ -3,7 +3,7 @@
 // The seeded World Cup 2026 event is made Live with one game still to play, then: the next game opens in one tap
 // with both teams filled in (and the same tap reopens it), Live has Now and Scout (Now › Field view shows the field), Rule help, the outdoor
 // look, a practice game that never reaches real lists, and broadcast time saved on the point.
-import { chromium, devices, openMode, openPage, sectionPages, serveDist } from './serve.mjs';
+import { chromium, devices, openMenuItem, openMode, openPage, sectionPages, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 const device = devices[arg('device', 'iPad Pro 11')];
@@ -146,8 +146,7 @@ await page.waitForTimeout(400);
 await closeSheets();
 const names = await page.locator('.now-card, .match-open').allTextContents();
 check(made && names.length > 0 && !names.some((n) => /practice/i.test(n)), `the practice game is not in Scout’s list of tournaments (${names.length} listed)`);
-await page.getByRole('button', { name: 'More', exact: true }).click();
-await page.getByRole('button', { name: /Practice game/ }).click();
+await openMenuItem(page, 'Practice game');
 await page.locator('.practice-bar button').click();
 await page.waitForTimeout(800);
 const left = await idb(async (get) => ({

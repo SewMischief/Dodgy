@@ -44,7 +44,7 @@ check(JSON.stringify(await shown()) === '["info"]' && (await page.locator('.tp-f
 // A player we tracked: Scouting shows their heat maps.
 await page.getByRole('tab', { name: 'Scouting' }).click();
 let heat = 0;
-const back = () => page.getByRole('button', { name: '‹ Back' }).click();
+const back = () => page.locator('.pg-title .pg-link').click();
 await back();
 await page.waitForSelector('.tp-roster');
 const players = await page.locator('.tp-player').count();

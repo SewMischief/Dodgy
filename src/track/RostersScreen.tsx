@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import PageTools from '../components/PageTools';
-import HomeButton from '../components/HomeButton';
+import PageHead, { PagePick } from '../components/PageHead';
+import { closeDodgyMenu, useDodgyItems, type PageItem } from '../components/DodgyMenu';
+import { LINE_ICON } from '../lib/lineIcons';
+import { SECTION_ICON } from '../lib/sectionIcons';
 import { Confirm, Sheet, Toast } from '../components/Sheet';
 import { listLayouts, newId, type LayoutSummary } from '../lib/store';
 import { defaultIn } from '../lib/defaultLayout';
@@ -30,7 +32,7 @@ type View = 'list' | 'tiles' | 'schedule';
 
 // ---------------------------------------------------------------------------
 
-export default function RostersScreen({ backLabel, onBack, onTeamPage }: { backLabel: string; onBack: () => void; onTeamPage?: (teamKey: string) => void }) {
+export default function RostersScreen({ onTeamPage }: { onTeamPage?: (teamKey: string) => void }) {
   const [tours, setTours] = useState<Tournament[] | null>(null);
   const [tourId, setTourId] = useState<string | null>(() => localStorage.getItem(K_TOUR));
   const [view, setView] = useState<View>(() => { const v = localStorage.getItem(K_VIEW); return v === 'tiles' || v === 'schedule' ? v : 'list'; });
@@ -80,7 +82,22 @@ export default function RostersScreen({ backLabel, onBack, onTeamPage }: { backL
     return [...list].sort((a, c) => Number(!!c.ours) - Number(!!a.ours));
   }, [tour, filter, brackets]);
 
+  const schedule = view === 'schedule';
+  useDodgyItems([
+    ...(!tour
+      ? []
+      : ([
+          { key: 'library', label: 'From Library', icon: SECTION_ICON.library, onClick: () => setFromLib(true), page: true },
+          { key: 'paste', label: schedule ? 'Paste games' : 'Paste list', icon: LINE_ICON.paste, onClick: () => (schedule ? setPastingGames(true) : setPasting(true)), page: true, disabled: schedule && !tour.teams.length },
+          { key: 'brackets', label: 'Brackets', icon: LINE_ICON.brackets, onClick: () => setBracketsOpen(true), page: true },
+          { key: 'list', label: 'List', icon: LINE_ICON.list, onClick: () => setView('list'), as: 'view', on: view === 'list' },
+          { key: 'tiles', label: 'Tiles', icon: LINE_ICON.tiles, onClick: () => (setView('tiles'), setTileOpen(false)), as: 'view', on: view === 'tiles' },
+          { key: 'schedule', label: 'Schedule', icon: SECTION_ICON.events, onClick: () => setView('schedule'), as: 'view', on: schedule },
+        ] satisfies PageItem[])),
+    { key: 'new', label: 'New tournament', icon: LINE_ICON.plus, onClick: () => setCreating(true), page: true, as: 'row' },
+  ]);
   if (!tours) return <div className="loading">Loading…</div>;
+  const shown = brackets.find((b) => b.id === filter);
 
   const team = tour?.teams.find((t) => t.id === teamId) ?? (view === 'list' ? teams[0] : undefined);
   const bracketsOf = (t: Team) => brackets.filter((b) => b.teamIds.includes(t.id));
@@ -112,39 +129,34 @@ export default function RostersScreen({ backLabel, onBack, onTeamPage }: { backL
 
   return (
     <div className="ro-page">
-      <header className="ro-head">
-        <HomeButton />
-        <button className="btn" onClick={onBack}>‹ {backLabel}</button>
-        <div className="ro-title">
-          <span className="muted small">Build › Rosters</span>
-          {tour ? (
-            <h1>
-              {tour.name}
-              {tour.division ? <span className="ro-div"> · {tour.division}</span> : null}
-            </h1>
-          ) : (
-            <h1>Rosters</h1>
-          )}
-        </div>
-        <span className="spacer" />
-        {tours.length > 0 && (
-          <select className="ro-tour-pick" value={tour?.id ?? ''} onChange={(e) => (setTourId(e.target.value), setTeamId(null), setFilter('all'))} aria-label="Tournament">
-            {groupByEvent(tours).map(([event, list]) =>
-              list.length === 1 && !list[0].event ? (
-                <option key={list[0].id} value={list[0].id}>{list[0].name}</option>
-              ) : (
-                <optgroup key={event} label={event}>
-                  {list.map((t) => (
-                    <option key={t.id} value={t.id}>{t.division ?? t.name}</option>
-                  ))}
-                </optgroup>
-              ),
-            )}
-          </select>
-        )}
-        <button className="btn" onClick={() => setCreating(true)}>+ Tournament</button>
-        <PageTools page="rosters" />
-      </header>
+      <PageHead
+        page="rosters"
+        title="Rosters"
+        sub={
+          tour && (
+            <PagePick label="Tournament" text={[tour.event ?? tour.name, tour.division].filter(Boolean).join(', ')} value={tour.id} onChange={(id) => (setTourId(id), setTeamId(null), setFilter('all'))}>
+              {groupByEvent(tours).map(([event, list]) =>
+                list.length === 1 && !list[0].event ? (
+                  <option key={list[0].id} value={list[0].id}>{list[0].name}</option>
+                ) : (
+                  <optgroup key={event} label={event}>
+                    {list.map((t) => (
+                      <option key={t.id} value={t.id}>{t.division ?? t.name}</option>
+                    ))}
+                  </optgroup>
+                ),
+              )}
+            </PagePick>
+          )
+        }
+        add={
+          !tour
+            ? { label: 'New tournament', onClick: () => setCreating(true) }
+            : view === 'schedule'
+              ? { label: 'Add a game', onClick: () => saveTour({ ...tour, games: [...(tour.games ?? []), newGame(tour)] }), disabled: tour.teams.length < 2 }
+              : { label: 'Add a team', onClick: addTeam, disabled: tour.teams.length >= MAX_TEAMS }
+        }
+      />
 
       {!tour ? (
         <div className="empty">
@@ -154,39 +166,14 @@ export default function RostersScreen({ backLabel, onBack, onTeamPage }: { backL
         </div>
       ) : (
         <>
-          <div className="ro-bar">
-            <div className="ro-seg" role="group" aria-label="View">
-              <button className={'btn seg' + (view === 'list' ? ' on' : '')} onClick={() => setView('list')}>☰ List</button>
-              <button className={'btn seg' + (view === 'tiles' ? ' on' : '')} onClick={() => (setView('tiles'), setTileOpen(false))}>▦ Tiles</button>
-              <button className={'btn seg' + (view === 'schedule' ? ' on' : '')} onClick={() => setView('schedule')}>📅 Schedule</button>
-            </div>
-            {view !== 'schedule' && <div className="ro-filters">
-              <button className={'ro-chip' + (filter === 'all' ? ' on' : '')} onClick={() => setFilter('all')}>
-                All teams ({tour.teams.length})
-              </button>
+          {view !== 'schedule' && tour.teams.length > 0 && (
+            <PagePick filter label="Which teams" text={shown ? `${shown.name} (${shown.teamIds.length})` : `All teams (${tour.teams.length})`} value={shown?.id ?? 'all'} onChange={setFilter}>
+              <option value="all">All teams ({tour.teams.length})</option>
               {brackets.map((b) => (
-                <button key={b.id} className={'ro-chip' + (filter === b.id ? ' on' : '') + (b.kind === 'sunday' ? ' sunday' : '')} onClick={() => setFilter(b.id)}>
-                  {b.kind === 'sunday' ? '🏆 ' : ''}
-                  {b.name} ({b.teamIds.length})
-                </button>
+                <option key={b.id} value={b.id}>{b.name} ({b.teamIds.length})</option>
               ))}
-            </div>}
-            <span className="spacer" />
-            {view === 'schedule' ? (
-              <>
-                <button className="btn" onClick={() => setPastingGames(true)} disabled={!tour.teams.length}>📋 Paste schedule from PBLeagues</button>
-                <button className="btn" onClick={() => setBracketsOpen(true)}>Brackets</button>
-                <button className="btn blue" onClick={() => saveTour({ ...tour, games: [...(tour.games ?? []), newGame(tour)] })} disabled={tour.teams.length < 2}>+ Game</button>
-              </>
-            ) : (
-              <>
-                <button className="btn" onClick={() => setFromLib(true)}>📚 From Library</button>
-                <button className="btn" onClick={() => setPasting(true)}>📋 Paste from PBLeagues</button>
-                <button className="btn" onClick={() => setBracketsOpen(true)}>Brackets</button>
-                <button className="btn blue" onClick={addTeam} disabled={tour.teams.length >= MAX_TEAMS}>+ Team</button>
-              </>
-            )}
-          </div>
+            </PagePick>
+          )}
 
           {view === 'schedule' && tour.teams.length > 0 ? (
             <ScheduleEditor tour={tour} onTour={saveTour} onPaste={() => setPastingGames(true)} />
@@ -195,8 +182,8 @@ export default function RostersScreen({ backLabel, onBack, onTeamPage }: { backL
               <p>No teams yet.</p>
               <p className="muted">Paste a team's roster page from pbleagues.com, or add a team and type it in. Up to {MAX_TEAMS} teams.</p>
               <div className="row gap" style={{ justifyContent: 'center' }}>
-                <button className="btn primary big" onClick={() => setFromLib(true)}>📚 Add teams from Library</button>
-                <button className="btn big" onClick={() => setPasting(true)}>📋 Paste from PBLeagues</button>
+                <button className="btn primary big" onClick={() => setFromLib(true)}>Add teams from Library</button>
+                <button className="btn big" onClick={() => setPasting(true)}>Paste from PBLeagues</button>
                 <button className="btn big" onClick={addTeam}>+ Team</button>
               </div>
             </div>
@@ -213,7 +200,7 @@ export default function RostersScreen({ backLabel, onBack, onTeamPage }: { backL
                     <span className={'small ' + (t.players.length ? 'muted' : 'ro-needs')}>{t.players.length ? `${t.players.length} players` : 'needs roster'}</span>
                   </button>
                 ))}
-                {teams.length === 0 && <p className="muted pad">No teams in this bracket yet. Tap Brackets to add some.</p>}
+                {teams.length === 0 && <p className="muted pad">No teams in this bracket yet. Add some in the Dodgy menu, under Brackets.</p>}
               </div>
               <div className="ro-right">{panel}</div>
             </div>
@@ -251,6 +238,7 @@ export default function RostersScreen({ backLabel, onBack, onTeamPage }: { backL
             setTeamId(null);
             setFilter('all');
             setCreating(false);
+            closeDodgyMenu();
           }}
         />
       )}
@@ -266,6 +254,7 @@ export default function RostersScreen({ backLabel, onBack, onTeamPage }: { backL
             const oursNew = list.some((t) => t.ours);
             saveTour({ ...tour, teams: [...tour.teams.map((x) => (oursNew ? { ...x, ours: false } : x)), ...list] });
             setFromLib(false);
+            closeDodgyMenu();
             setFilter('all');
             flash(list.length ? `${list.length} team${list.length === 1 ? '' : 's'} added from the Library` : 'Those teams are already here');
           }}
@@ -279,6 +268,7 @@ export default function RostersScreen({ backLabel, onBack, onTeamPage }: { backL
           onDone={(next, msg) => {
             saveTour(next);
             setPastingGames(false);
+            closeDodgyMenu();
             flash(msg);
           }}
         />
@@ -291,6 +281,7 @@ export default function RostersScreen({ backLabel, onBack, onTeamPage }: { backL
           onDone={(next, t, msg) => {
             saveTour(next);
             setPasting(false);
+            closeDodgyMenu();
             setFilter('all');
             setTeamId(t);
             if (view === 'tiles') setTileOpen(true);
@@ -432,13 +423,15 @@ function RosterPanel({
             ))}
           </div>
         </div>
-        <button className={'btn' + (team.ours ? ' blue' : '')} onClick={onOurs}>{team.ours ? '★ Our team' : '☆ Ours?'}</button>
-        {onPage && <button className="btn" onClick={onPage}>🛡️ Team page</button>}
-        <button className="btn blue" onClick={addPlayer}>+ Player</button>
-        <button className="btn ghost danger-text" onClick={onDelete}>Delete</button>
         {onClose && (
           <button className="btn ro-x" onClick={onClose} aria-label="Close">✕</button>
         )}
+        <div className="pg-links">
+          <button onClick={addPlayer}>+ Player</button>
+          {onPage && <button onClick={onPage}>Team page</button>}
+          <button onClick={onOurs} aria-pressed={!!team.ours}>{team.ours ? '★ Ours' : '☆ Ours'}</button>
+          <button className="danger-text" onClick={onDelete}>Delete</button>
+        </div>
       </div>
 
       <div className="ro-sec">Players ({team.players.length})</div>
@@ -461,7 +454,7 @@ function RosterPanel({
           {team.players.map((p) => (
             <PlayerRow key={p.id} p={p} onChange={setPlayer} onMore={() => onEditPlayer(p.id)} />
           ))}
-          {team.players.length === 0 && <p className="muted small">No players yet. Tap + Player, or use Paste from PBLeagues at the top.</p>}
+          {team.players.length === 0 && <p className="muted small">No players yet. Tap + Player, or use Paste list in the Dodgy menu.</p>}
         </div>
       )}
 
@@ -498,7 +491,7 @@ function PlayerRow({ p, onChange, onMore }: { p: Player; onChange: (p: Player) =
       <input className="ro-pname" value={p.name} placeholder="Player name" onChange={(e) => onChange({ ...p, name: e.target.value })} autoFocus={!p.name} />
       <PositionPicker value={p.position} onChange={(position) => onChange({ ...p, position })} />
       <button className={'btn ro-more' + (p.notes ? ' has-note' : '')} onClick={onMore} aria-label="Notes, photo and more" title={p.notes || 'Notes, photo, delete'}>
-        {p.notes ? '📝' : '⋯'}
+        ⋯
       </button>
     </div>
   );
@@ -605,10 +598,18 @@ function PasteSheet({ tour, onDone, onClose }: { tour: Tournament; onDone: (t: T
 
 const SUNDAY_NAMES = ['Round of 16', 'Quarterfinals', 'Semifinals', 'Finals'];
 
+/** A page in the Dodgy menu: each bracket folds, one open at a time, with its teams inside. */
 function BracketsSheet({ tour, onChange, onClose }: { tour: Tournament; onChange: (b: Bracket[]) => void; onClose: () => void }) {
   const list = tour.brackets ?? [];
   const prelims = list.filter((b) => b.kind === 'prelim');
   const sunday = list.filter((b) => b.kind === 'sunday');
+  const [open, setOpen] = useState<string | null>(prelims[0]?.id ?? null);
+  /** What the open bracket is doing: picking teams, or getting a new name. */
+  const [doing, setDoing] = useState<'add' | 'rename' | null>(null);
+  const show = (id: string | null) => {
+    setOpen(id);
+    setDoing(null);
+  };
   const set = (b: Bracket) => onChange(list.map((x) => (x.id === b.id ? b : x)));
 
   const add = (kind: Bracket['kind']) => {
@@ -616,62 +617,75 @@ function BracketsSheet({ tour, onChange, onClose }: { tour: Tournament; onChange
       kind === 'prelim'
         ? 'Bracket ' + String.fromCharCode(65 + prelims.length)
         : SUNDAY_NAMES.find((n) => !sunday.some((b) => b.name === n)) ?? `Sunday round ${sunday.length + 1}`;
-    onChange([...list, { id: newId(), name, kind, teamIds: [] }]);
+    const id = newId();
+    onChange([...list, { id, name, kind, teamIds: [] }]);
+    setOpen(id);
+    setDoing('add');
   };
 
-  const toggle = (b: Bracket, teamId: string) => {
-    const on = b.teamIds.includes(teamId);
-    // A team plays in one prelim bracket, so picking it here takes it out of the other one.
+  // A team plays in one prelim bracket, so putting it in this one takes it out of the other.
+  const put = (b: Bracket, teamId: string) =>
     onChange(
       list.map((x) => {
-        if (x.id === b.id) return { ...x, teamIds: on ? x.teamIds.filter((t) => t !== teamId) : [...x.teamIds, teamId] };
-        if (!on && b.kind === 'prelim' && x.kind === 'prelim') return { ...x, teamIds: x.teamIds.filter((t) => t !== teamId) };
+        if (x.id === b.id) return { ...x, teamIds: [...x.teamIds, teamId] };
+        if (b.kind === 'prelim' && x.kind === 'prelim') return { ...x, teamIds: x.teamIds.filter((t) => t !== teamId) };
         return x;
       }),
     );
-  };
 
-  const group = (title: string, hint: string, items: Bracket[], kind: Bracket['kind']) => (
-    <div className="ro-bgroup">
-      <div className="row gap">
-        <div className="spacer">
-          <div className="ro-sec">{title}</div>
-          <p className="muted small" style={{ margin: 0 }}>{hint}</p>
-        </div>
-        <button className="btn blue" onClick={() => add(kind)}>+ {kind === 'prelim' ? 'Bracket' : 'Sunday round'}</button>
-      </div>
-      {items.map((b) => (
-        <div key={b.id} className="ro-bcard">
-          <div className="row gap">
-            <input className="ro-bname" value={b.name} onChange={(e) => set({ ...b, name: e.target.value })} aria-label="Bracket name" />
-            <span className="muted small spacer">{b.teamIds.length} teams</span>
-            <button className="btn ghost danger-text" onClick={() => onChange(list.filter((x) => x.id !== b.id))}>Delete</button>
+  const bracket = (b: Bracket) => (
+    <div key={b.id}>
+      <button className="fm-fold" onClick={() => show(open === b.id ? null : b.id)} aria-expanded={open === b.id}>
+        <b>
+          {b.name} <small>{b.teamIds.length === 1 ? '1 team' : `${b.teamIds.length} teams`}</small>
+        </b>
+        <span className={open === b.id ? 'up' : ''}>{LINE_ICON.down}</span>
+      </button>
+      {open === b.id && (
+        <div className="ro-bopen">
+          {doing === 'rename' && <input className="text-input" value={b.name} autoFocus onChange={(e) => set({ ...b, name: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && setDoing(null)} aria-label="Bracket name" />}
+          {tour.teams
+            .filter((t) => b.teamIds.includes(t.id))
+            .map((t) => (
+              <div key={t.id} className="ro-brow">
+                <span>{t.name || 'New team'}</span>
+                <button onClick={() => set({ ...b, teamIds: b.teamIds.filter((x) => x !== t.id) })} aria-label={`Take ${t.name || 'New team'} out of ${b.name}`}>{LINE_ICON.cross}</button>
+              </div>
+            ))}
+          {doing === 'add' && (
+            <div className="ro-bteams">
+              {tour.teams
+                .filter((t) => !b.teamIds.includes(t.id))
+                .map((t) => {
+                  const other = b.kind === 'prelim' ? prelims.find((x) => x.teamIds.includes(t.id)) : undefined;
+                  return (
+                    <button key={t.id} className={'ro-chip' + (other ? ' dim' : '')} onClick={() => put(b, t.id)}>
+                      {t.name || 'New team'}
+                      {other ? ` (${other.name.replace(/^Bracket /, '')})` : ''}
+                    </button>
+                  );
+                })}
+            </div>
+          )}
+          <div className="pg-links">
+            <button onClick={() => setDoing(doing === 'add' ? null : 'add')}>{doing === 'add' ? 'Done' : '+ Add teams'}</button>
+            <button onClick={() => setDoing(doing === 'rename' ? null : 'rename')}>{doing === 'rename' ? 'Done' : 'Rename'}</button>
+            <button className="danger-text" onClick={() => onChange(list.filter((x) => x.id !== b.id))}>Delete</button>
           </div>
-          <div className="ro-bteams">
-            {tour.teams.map((t) => {
-              const other = kind === 'prelim' ? prelims.find((x) => x.id !== b.id && x.teamIds.includes(t.id)) : undefined;
-              const on = b.teamIds.includes(t.id);
-              return (
-                <button key={t.id} className={'ro-chip' + (on ? ' on' : '') + (other ? ' dim' : '')} onClick={() => toggle(b, t.id)}>
-                  {t.name || 'New team'}
-                  {other ? ` (${other.name.replace(/^Bracket /, '')})` : ''}
-                </button>
-              );
-            })}
-          </div>
         </div>
-      ))}
+      )}
     </div>
   );
 
   return (
-    <Sheet title="Brackets" onClose={onClose}>
+    <Sheet title="Brackets" onClose={onClose} action={<button className="fm-link" onClick={() => add('prelim')}>+ Bracket</button>}>
       {tour.teams.length === 0 && <p className="muted">Add teams first, then put them into brackets here.</p>}
-      {group('Prelims', 'Name each bracket and tap the teams in it. A team can be in one prelim bracket.', prelims, 'prelim')}
-      {group('Sunday', 'Playoff rounds. Add the teams that made it as you find out.', sunday, 'sunday')}
-      <div className="sheet-actions">
-        <button className="btn primary" onClick={onClose}>Done</button>
+      {prelims.map(bracket)}
+      <div className="sheet-head ro-bfinals">
+        <h3>Finals</h3>
+        <button className="fm-link" onClick={() => add('sunday')}>+ Round</button>
       </div>
+      {sunday.map(bracket)}
     </Sheet>
   );
 }

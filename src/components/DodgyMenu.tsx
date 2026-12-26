@@ -50,6 +50,13 @@ export interface PageItem {
   label: string;
   icon: ReactNode;
   onClick: () => void;
+  /** Opens a pop-up, so the menu stays down and the pop-up slides in as its own page (see Sheet). */
+  page?: boolean;
+  /** One of the ways to look at this page (List, Tiles), shown together under View; or a full row for something seldom used. */
+  as?: 'view' | 'row';
+  /** The view in use, or a setting that's on. */
+  on?: boolean;
+  disabled?: boolean;
 }
 
 /** Plan's and Review's layers and options, handed to the Dodgy menu the same way Fields hands them to its own. */
@@ -73,6 +80,10 @@ export function useDodgyItems(items: PageItem[] | null) {
   });
   useEffect(() => () => setPageItems([]), []);
 }
+
+/* The app's one menu, for a page that finished what was asked in it, or opened another page. */
+let closeMenu = () => {};
+export const closeDodgyMenu = () => closeMenu();
 
 /* Home's label (the default layout's name, or the event's, over the field): off by default (Goldy via AC: "I think it wastes space"). */
 const LABEL = 'dodgy:home-label';
@@ -298,6 +309,12 @@ export default function DodgyMenu() {
   const items = useSyncExternalStore(subscribe, () => pageItems);
   // Plan's and Review's options, in the same order as Fields' menu. Review keeps its label switches, so it's never 'walk'.
   const menu = arrangeMenu(useSyncExternalStore(dodgySections.subscribe, dodgySections.get), 'plan');
+  useEffect(() => {
+    closeMenu = () => setOpen(false);
+    return () => {
+      closeMenu = () => {};
+    };
+  }, []);
   return (
     <>
       <div className="dm-global">
@@ -338,16 +355,7 @@ function DodgySheet({ items, menu, onHome, onClose }: { items: PageItem[]; menu:
             Switch ›
           </button>
         </div>}
-        {items.length > 0 && (
-          <div className="fm-acts">
-            {items.map((it) => (
-              <button key={it.key} className="fm-act" onClick={() => { onClose(); it.onClick(); }}>
-                {it.icon}
-                {it.label}
-              </button>
-            ))}
-          </div>
-        )}
+        <PageItems items={items} onClose={onClose} />
         {!SOLO && onHome && (
           <div className="fm-sec">
             <h3>Default layout</h3>
@@ -364,6 +372,66 @@ function DodgySheet({ items, menu, onHome, onClose }: { items: PageItem[]; menu:
         <DodgyShared onClose={onClose} fold={fold} onFold={setFold} />
       </div>
     </div>
+  );
+}
+
+/** A page's own menu where the app's is put away (a match fills the screen): it drops from the logo and looks the same. */
+export function MenuDrop({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  return (
+    <div className="fm-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="fm-sheet" role="dialog" aria-label={title}>
+        <div className="sheet in-menu">
+          <div className="sheet-head">
+            <h2>{title}</h2>
+            <button className="btn ghost" onClick={onClose} aria-label="Close">✕</button>
+          </div>
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** What the page itself can do: tiles, then its views, then rows. */
+function PageItems({ items, onClose }: { items: PageItem[]; onClose: () => void }) {
+  const tap = (it: PageItem) => () => {
+    if (!it.page) onClose();
+    it.onClick();
+  };
+  const acts = items.filter((it) => !it.as);
+  const views = items.filter((it) => it.as === 'view');
+  return (
+    <>
+      {acts.length > 0 && (
+        <div className="fm-acts">
+          {acts.map((it) => (
+            <button key={it.key} className="fm-act" onClick={tap(it)} disabled={it.disabled}>
+              {it.icon}
+              {it.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {views.length > 0 && (
+        <div className="fm-sec">
+          <h3>View</h3>
+          <div className="fm-grid">
+            {views.map((it) => (
+              <button key={it.key} className={'fm-tile' + (it.on ? ' on' : '')} onClick={tap(it)} aria-pressed={!!it.on}>
+                <span className="fm-tile-ic">{it.icon}</span>
+                {it.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {items.filter((it) => it.as === 'row').map((it) => (
+        <button key={it.key} className="fm-fold" onClick={tap(it)} aria-pressed={it.on} disabled={it.disabled}>
+          <b>{it.label}</b>
+          <span>{it.icon}</span>
+        </button>
+      ))}
+    </>
   );
 }
 
