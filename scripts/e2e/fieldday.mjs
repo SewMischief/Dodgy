@@ -75,7 +75,7 @@ async function run(device) {
   // App settings has what Dodgy's has, less what's only for a team, and its pages open and come back.
   if ((await page.locator('.dm-other').getAttribute('aria-expanded')) !== 'true') await page.click('.dm-other');
   const settings = (await page.locator('.dm-more .fm-li').allInnerTexts()).map((t) => t.trim());
-  ok(settings.join() === 'Fields,Library,Rules,Profile,Theme,Guide,Refresh site', 'App settings: ' + settings.join(', '));
+  ok(settings.join() === 'Library,Rules,Profile,Theme,Guide,Refresh site', 'App settings: ' + settings.join(', '));
   for (const [tile, on, team] of [['Library', '.lib-card', /roster/i], ['Rules', '.reader', null], ['Profile', '.arc-backup', /team notes|events|voice|Dodgy|Jersey/i]]) {
     if (!(await page.locator('.dm-more').count())) {
       await page.click('.dm-btn:visible');

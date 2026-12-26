@@ -3,10 +3,10 @@ import { TEAM_DEFAULT } from './teamDefault.ts';
 
 /**
  * The default layout (Goldy, Dec 22): "Select a layout, and it's just that layout as the standard for everything, until
- * it gets changed". Home, Plan, and Fields open it, and Scout uses it for a tournament with no layout of its own.
- * Picked in the Dodgy menu on Home, or on a field in Fields. Nothing is attached to an event or moved, and it's kept on
- * this device only. With none picked here, the team's default leads (teamDefault.ts); with none of those either,
- * everything follows the active tournament.
+ * it gets changed". Fields leads with it, and Home and Scout use it for an event or tournament with no layout of its own
+ * (Goldy, Dec 26: its picker left Home's menu, so Home follows the event). Picked on a field in Fields. Nothing is
+ * attached to an event or moved, and it's kept on this device only. With none picked here, the team's default leads
+ * (teamDefault.ts); with none of those either, everything follows the active tournament.
  */
 export const DEFAULT_LAYOUT = 'dodgy:default-layout';
 /** Saved instead of a layout when this device picked "Active tournament" over the team's default. */

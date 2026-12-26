@@ -103,7 +103,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     spots: [
       { find: '.start-event', name: 'Event', text: 'The event that is Live, or the one being set up next. Tap it to change events.' },
       HELP_BTN,
-      { find: '.start-field', name: 'Layout', text: 'The default layout, or the active tournament’s if none is picked. Tap it to open Plan on it. Pick the default in the logo menu, or on a field in Fields.' },
+      { find: '.start-field', name: 'Layout', text: 'The event’s layout. Tap it to open Plan on it. Switch in the logo menu picks the event. With no layout in the event, it’s the default one, picked on a field in Fields.' },
       { find: 'btn:Field', name: 'Field', text: 'Opens the layout in Plan: breakouts, lanes, zones, and names. Tap the logo there for Build, Walk, Play, and your other fields.' },
       { find: 'btn:Scout', name: 'Scout', text: 'Track points live, for us and other teams.' },
       { find: 'btn:Review', name: 'Review', text: 'Games and stats.' },
@@ -599,7 +599,7 @@ export const SETUP: Record<GuideSection, string[]> = {
     'If several staff tracked, use Combine staff logs.',
   ],
   sandbox: [
-    'Open Fields from the Dodgy menu (under Other), then +.',
+    'On Home, tap Field. Then tap the Dodgy logo, Switch, and New field.',
     'Build: tap or drag bunkers onto the field, then stake each one down.',
     'Walk: look around, and walk the field at player height.',
     'Plan: draw a lane, a bounce, or a breakout.',

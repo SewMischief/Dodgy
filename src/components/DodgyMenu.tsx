@@ -1,9 +1,6 @@
 import { createContext, lazy, Suspense, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { clampOffset, loadOffset, saveOffset, type Offset } from '../lib/logoPos';
 import { setHomeBg, setHomePicture, setHomeSlides, useHomeBg } from '../lib/homeBg';
-import { TEAM_DEFAULT } from '../lib/teamDefault';
-import { AUTO, defaultIn, setDefaultLayout, useDefaultLayoutId } from '../lib/defaultLayout';
-import { listLayouts, type LayoutSummary } from '../lib/store';
 import { useSlides } from '../slides/store';
 import { ThemePop } from './PageTools';
 import { GuideLauncher } from './Guide';
@@ -34,7 +31,7 @@ const PAGE: Record<Place, string> = { start: 'Home', prep: 'Events', live: 'Scou
  */
 
 /** Where the menu can go. */
-export type GoKey = 'start' | 'live' | 'review' | 'sandbox' | 'library' | 'rules' | 'profile' | 'events';
+export type GoKey = 'start' | 'live' | 'review' | 'library' | 'rules' | 'profile' | 'events';
 
 export interface DodgyNav {
   current: Place;
@@ -85,7 +82,7 @@ export function useDodgyItems(items: PageItem[] | null) {
 let closeMenu = () => {};
 export const closeDodgyMenu = () => closeMenu();
 
-/* Home's label (the default layout's name, or the event's, over the field): off by default (Goldy via AC: "I think it wastes space"). */
+/* Home's label (the event's name, or the default layout's, over the field): off by default (Goldy via AC: "I think it wastes space"). */
 const LABEL = 'dodgy:home-label';
 const labelSubs = new Set<() => void>();
 export function useHomeLabel(): [boolean, (on: boolean) => void] {
@@ -274,7 +271,6 @@ export function DodgyShared({ onClose, fold, onFold }: { onClose: () => void } &
       </button>
       {fold === 'other' && (
         <div className="fm-list dm-more">
-          {tile('sandbox', 'Fields')}
           {tile('library', 'Library')}
           {tile('rules', 'Rules')}
           {tile('profile', 'Profile')}
@@ -358,14 +354,11 @@ function DodgySheet({ items, menu, onHome, onClose }: { items: PageItem[]; menu:
         <PageItems items={items} onClose={onClose} />
         {!SOLO && onHome && (
           <div className="fm-sec">
-            <h3>Default layout</h3>
-            <DefaultPick />
-            <h3>Home screen</h3>
             <label className="dm-row">
               <span>Show the name</span>
               <input type="checkbox" className="dm-switch" checked={label} onChange={(e) => setLabel(e.target.checked)} />
             </label>
-            <HomeBgPick />
+            <HomeBgPick open={fold === 'bg'} onOpen={(o) => setFold(o ? 'bg' : null)} />
           </div>
         )}
         <ArrangedSections menu={menu} fold={fold} onFold={setFold} onClose={onClose} />
@@ -435,47 +428,12 @@ function PageItems({ items, onClose }: { items: PageItem[]; onClose: () => void 
   );
 }
 
-/** Home's menu › Default layout (Goldy, Dec 22): the layout everything opens on, until it's changed here or in Fields. */
-function DefaultPick() {
-  const id = useDefaultLayoutId();
-  const [layouts, setLayouts] = useState<LayoutSummary[]>([]);
-  const [open, setOpen] = useState(false);
-  useEffect(() => void listLayouts().then(setLayouts), []);
-  const cur = defaultIn(layouts, id);
-  const team = layouts.find((l) => l.id === TEAM_DEFAULT);
-  const own = layouts.some((l) => l.id === id);
-  const pick = (to: string | null) => () => {
-    setDefaultLayout(to);
-    setOpen(false);
-  };
-  const row = (key: string, on: boolean, text: string, to: string | null) => (
-    <button key={key} className={'fm-li dm-radio' + (on ? ' on' : '')} role="radio" aria-checked={on} onClick={pick(to)}>
-      <span className="dm-dot" aria-hidden />
-      {text}
-    </button>
-  );
-  return (
-    <>
-      <button className="fm-li dm-default" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span>{cur?.name ?? 'Active tournament'}</span>
-        <span className={'dm-chev' + (open ? ' up' : '')}>{DM_ICON.down}</span>
-      </button>
-      {open && (
-        <div className="dm-bg-list dm-default-list" role="radiogroup" aria-label="Default layout">
-          {team && row('team', cur === team && !own, 'Team default: ' + team.name, null)}
-          {row('auto', !cur, 'Active tournament', team ? AUTO : null)}
-          {layouts.map((l) => row(l.id, l.id === id, l.name, l.id))}
-        </div>
-      )}
-    </>
-  );
-}
-
-/** Home screen › Background (Goldy's outdoor keepers, Dec 18, picture B6): the layout by default. */
-function HomeBgPick() {
+/** Home's background (Goldy's outdoor keepers, Dec 18, picture B6), the layout by default: folded to one row that says what's picked (Goldy, Dec 26). */
+function HomeBgPick({ open, onOpen }: { open: boolean; onOpen: (open: boolean) => void }) {
   const bg = useHomeBg();
   const tray = useSlides();
   const [err, setErr] = useState('');
+  const close = () => onOpen(false);
   const row = (on: boolean, text: string, go: () => void, disabled = false) => (
     <button className={'fm-li dm-radio' + (on ? ' on' : '')} role="radio" aria-checked={on} disabled={disabled} onClick={go}>
       <span className="dm-dot" aria-hidden />
@@ -483,29 +441,43 @@ function HomeBgPick() {
     </button>
   );
   return (
-    <div className="dm-bg" role="radiogroup" aria-label="Background">
-      <small className="dm-bg-h">Background</small>
-      {row(bg.kind === 'event', 'The layout', () => setHomeBg({ kind: 'event' }))}
-      {row(
-        bg.kind === 'slides',
-        bg.kind === 'slides' ? `Slide show: ${bg.name}` : tray.length ? `Slide show of my ${tray.length} slides` : 'Slide show (make slides first)',
-        () => void setHomeSlides(tray.map((t) => t.blob), 'My slides').catch(() => setErr('Could not save the slides')),
-        !tray.length && bg.kind !== 'slides',
+    <>
+      <button className="dm-row dm-bg" onClick={() => onOpen(!open)} aria-expanded={open}>
+        <span>Background</span>
+        <span className={'dm-bg-now' + (open ? ' up' : '')}>
+          {BG_NAME[bg.kind]}
+          {DM_ICON.down}
+        </span>
+      </button>
+      {open && (
+        <div className="fm-list" role="radiogroup" aria-label="Background">
+          {row(bg.kind === 'event', BG_NAME.event, () => {
+            setHomeBg({ kind: 'event' });
+            close();
+          })}
+          {row(
+            bg.kind === 'slides',
+            bg.kind === 'slides' ? `Slide show: ${bg.name}` : tray.length ? `Slide show of my ${tray.length} slides` : 'Slide show (make slides first)',
+            () => void setHomeSlides(tray.map((t) => t.blob), 'My slides').then(close, () => setErr('Could not save the slides')),
+            !tray.length && bg.kind !== 'slides',
+          )}
+          <label className={'fm-li dm-radio' + (bg.kind === 'picture' ? ' on' : '')}>
+            <span className="dm-dot" aria-hidden />
+            {bg.kind === 'picture' ? 'My picture (tap to change)' : 'My picture…'}
+            <input
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void setHomePicture(f).then(close, () => setErr('Could not save the picture'));
+              }}
+            />
+          </label>
+          {err && <small className="dm-bg-err">{err}</small>}
+        </div>
       )}
-      <label className={'fm-li dm-radio' + (bg.kind === 'picture' ? ' on' : '')}>
-        <span className="dm-dot" aria-hidden />
-        {bg.kind === 'picture' ? 'My picture (tap to change)' : 'My picture…'}
-        <input
-          type="file"
-          accept="image/*"
-          hidden
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) void setHomePicture(f).catch(() => setErr('Could not save the picture'));
-          }}
-        />
-      </label>
-      {err && <small className="dm-bg-h">{err}</small>}
-    </div>
+    </>
   );
 }
+const BG_NAME = { event: 'The layout', slides: 'Slide show', picture: 'My picture' };

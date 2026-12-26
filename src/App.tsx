@@ -5,7 +5,7 @@ import { DEFAULT_SETTINGS } from './lib/types';
 import { DEFAULT_LIBRARY, setPalette } from './lib/library';
 import { setLook, themePick } from './lib/look';
 import { ThemeContext, useFontPick } from './components/PageTools';
-import { listLayouts, loadLibrary, loadSettings, requestPersistence, saveLibrary, saveSettings } from './lib/store';
+import { loadLibrary, loadSettings, requestPersistence, saveLibrary, saveSettings } from './lib/store';
 import { runStartup } from './lib/startup';
 import { STARTUP_STEPS } from './lib/startupSteps';
 import { holdUpdates } from './lib/update';
@@ -13,7 +13,6 @@ import Home from './components/Home';
 import StartScreen from './components/StartScreen';
 import { GoHomeContext } from './components/HomeButton';
 import DodgyMenu, { closeDodgyMenu, DodgyNavContext, type GoKey } from './components/DodgyMenu';
-import { defaultIn } from './lib/defaultLayout';
 import { modeTabs, placeOf, tabOf, type Mode, type Place, type Screen } from './shell/modes';
 import { loadPlace, openAt, reopened, savePlace } from './shell/place';
 import { loadOutdoor, useOutdoor } from './track/outdoor';
@@ -204,27 +203,18 @@ export default function App() {
   }
 
   /** A menu place: a mode reopens the page you last had in it, or its first page. */
-  function goRail(k: Exclude<Place, 'team'>) {
+  function goRail(k: Exclude<Place, 'team' | 'sandbox'>) {
     if (k === 'start') setScreen({ name: 'start' });
     else if (k === 'rules') setScreen({ name: 'rules' });
     else if (k === 'profile') setScreen({ name: 'profile' });
-    else if (k === 'sandbox') void goFields().catch(() => setScreen({ name: 'sandbox', open: 'last' }));
     else if (k === 'library') setScreen({ name: 'libhome' });
     else goTab(lastIn.current[k] ?? modeTabs(k, live)[0].screen);
   }
 
-  /** Fields opens on the default layout when one is picked, else on the last field. */
-  async function goFields() {
-    const id = defaultIn(await listLayouts())?.id;
-    const { lastField } = await import('./sandbox/store');
-    if (id && lastField()?.id !== id) return openField(id, 'walk');
-    setScreen({ name: 'sandbox', open: 'last' });
-  }
-
-  /** Opens a field in Fields as its last one, so a reload comes back to whichever field is open by then. */
-  async function openField(id: string, mode: 'walk' | 'plan') {
+  /** Plans on a field in Fields, as its last one, so a reload comes back to whichever field is open by then. */
+  async function openField(id: string) {
     const { rememberField } = await import('./sandbox/store');
-    rememberField(id, mode);
+    rememberField(id, 'plan');
     setScreen({ name: 'sandbox', open: 'last' });
   }
 
@@ -237,7 +227,7 @@ export default function App() {
   if (screen.name === 'start') {
     return (
       <StartScreen
-        onPlan={(id) => void openField(id, 'plan')}
+        onPlan={(id) => void openField(id)}
         onScout={() => goRail('live')}
         onReview={() => goRail('review')}
         onFields={() => setScreen({ name: 'sandbox', open: 'shelf' })}

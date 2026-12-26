@@ -67,13 +67,13 @@ export default function FieldApp() {
     setLibrary(lib);
     void saveLibrary(lib);
   };
-  const goFields = (open: 'last' | 'shelf') => {
-    setFields((f) => ({ open, n: f.n + 1 }));
+  const goFields = () => {
+    setFields((f) => ({ open: 'shelf', n: f.n + 1 }));
     setPage('sandbox');
   };
   /** Field Day's home is the fields shelf. */
-  const go = (k: GoKey) => (k === 'library' || k === 'rules' || k === 'profile' ? setPage(k) : goFields(k === 'sandbox' ? 'last' : 'shelf'));
-  const goHome = () => goFields('shelf');
+  const go = (k: GoKey) => (k === 'library' || k === 'rules' || k === 'profile' ? setPage(k) : goFields());
+  const goHome = goFields;
   const theme = {
     ...fontPick,
     theme: settings.viewStyle,
