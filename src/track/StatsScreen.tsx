@@ -61,6 +61,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
   const [side, setSide] = useState<Side | ''>('');
   const [tab, setTab] = useState<Tab>(startMatch ? 'replay' : startTab ?? 'teams');
   const [heatKind, setHeatKind] = useState<HeatKind>('breakout');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const heatStage = useRef<Konva.Stage>(null);
   const replayStage = useRef<Konva.Stage>(null);
@@ -136,6 +137,21 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
   };
   const heatLayout = layoutFor(selected?.match ?? inScope[0]?.match);
   const conflicts = inScope.flatMap((c) => c.conflicts.map((k) => ({ c, k })));
+  const TABS: Array<[Tab, string]> = [
+    ['teams', 'Teams'],
+    ['results', 'Results'],
+    ['schedule', 'Schedule'],
+    ['players', 'Players'],
+    ['team', 'Team'],
+    ['heat', 'Heat maps'],
+    ['replay', 'Replay'],
+    ['combine', `Combine staff logs${conflicts.length ? ` (${conflicts.length})` : ''}`],
+    ['export', 'Export'],
+  ];
+  // What the folded filters are set to: the match, else the team, else the tournament, and how many more are on.
+  const main = selected ? `${tName(selected.match.teamA)} v ${tName(selected.match.teamB)}` : team?.name ?? (tour ? tour.event ?? tour.name : 'All tournaments');
+  const more = [selected && teamId, oppId, playerId, phase !== '', side].filter(Boolean).length;
+  const filterNote = main + (more ? ` +${more}` : '');
   const boName = (id: string) => (id ? breakouts.find((b) => b.id === id)?.name ?? 'Deleted breakout' : 'Tracked live / none');
 
   return (
@@ -150,7 +166,18 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
         <PageTools page="stats" />
       </header>
 
-      <div className="filters">
+      {/* A phone folds the tabs into one menu and the filters behind one button, so the page itself comes first (Rep-B). */}
+      <div className="st-bar">
+        <select value={tab} onChange={(e) => setTab(e.target.value as Tab)} aria-label="Stats page">
+          {TABS.map(([k, label]) => (
+            <option key={k} value={k}>{label}</option>
+          ))}
+        </select>
+        <button className={'btn' + (filtersOpen ? ' on' : '')} onClick={() => setFiltersOpen(!filtersOpen)} aria-expanded={filtersOpen}>
+          <span>{filterNote}</span> {filtersOpen ? '▴' : '▾'}
+        </button>
+      </div>
+      <div className={'filters' + (filtersOpen ? ' open' : '')}>
         <select value={tourId} onChange={(e) => { setTourId(e.target.value); setMatchKey(''); }}>
           <option value="">All tournaments (season)</option>
           {tours.map((t) => (
@@ -200,19 +227,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
       </div>
 
       <div className="tabs">
-        {(
-          [
-            ['teams', 'Teams'],
-            ['results', 'Results'],
-            ['schedule', 'Schedule'],
-            ['players', 'Players'],
-            ['team', 'Team'],
-            ['heat', 'Heat maps'],
-            ['replay', 'Replay'],
-            ['combine', `Combine staff logs${conflicts.length ? ` (${conflicts.length})` : ''}`],
-            ['export', 'Export'],
-          ] as Array<[Tab, string]>
-        ).map(([k, label]) => (
+        {TABS.map(([k, label]) => (
           <button key={k} className={'tab' + (tab === k ? ' on' : '')} onClick={() => setTab(k)}>
             {label}
           </button>

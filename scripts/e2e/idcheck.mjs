@@ -1,7 +1,7 @@
 // Plan B step 4 dry run, on the built app (run after `npm run build`):
 //   node scripts/e2e/idcheck.mjs [--device="Pixel 7"]
 // Opens Your profile › Undo a data move › Check the ID move, prints the report, and checks nothing changed.
-import { chromium, devices, serveDist } from './serve.mjs';
+import { chromium, devices, openSettings, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 let failures = 0;
@@ -29,7 +29,7 @@ const snapshot = () =>
 await page.goto(server.url);
 await page.waitForSelector('.app-shell');
 await page.waitForTimeout(1500);
-await page.evaluate(() => document.querySelector('.side-rail .rail-logo-btn')?.click());
+await openSettings(page, 'Profile');
 await page.locator('.arc-moves summary').click();
 const before = await snapshot();
 await page.getByRole('button', { name: /Check the ID move/ }).click();

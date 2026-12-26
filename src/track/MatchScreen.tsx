@@ -1042,11 +1042,23 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
         <ClockStrip clock={match.gameClock} onSet={scrubTo} onRun={(run) => saveClock(runClock(match.gameClock, run, Date.now()))} />
         {point.started && (
           <button className="where-pill" onClick={() => setPointSheet(true)}>
-            <span className="wp-long">Point </span>
-            <span className="wp-short">P</span>
-            {pi + 1} · {PHASES[cur.phase]} · moment {cur.beat}
-            {point.done ? ' · done' : ''}
-            {watchNote && <span className="watch-note"> · 👁 {watchNote}</span>} ▾
+            {/* Two parts, so an upright phone breaks the line between them and nowhere else. */}
+            <span className="wp-part">
+              <span className="wp-long">Point </span>
+              <span className="wp-short">P</span>
+              {pi + 1} · {PHASES[cur.phase]}
+            </span>
+            <span className="wp-dot"> · </span>
+            <span className="wp-part">
+              moment {cur.beat}
+              {point.done && (
+                <>
+                  <span className="wp-done"> · done</span>
+                  <span className="wp-check" aria-label="done"> ✓</span>
+                </>
+              )}
+              {watchNote && <span className="watch-note"> · 👁 {watchNote}</span>} ▾
+            </span>
           </button>
         )}
         {!point.started && (

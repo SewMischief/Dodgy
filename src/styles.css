@@ -159,6 +159,8 @@ input, textarea, select { -webkit-user-select: text; user-select: text; font: in
   box-shadow: 0 8px 30px #0008; max-width: 760px; margin: 0 auto;
 }
 .inspector p { margin: 0; }
+/* On a phone the zoom buttons sat on top of the picked item's panel. */
+html.phone:not(.tablet) main:has(> .inspector) .fit-bar { visibility: hidden; }
 .zone-name { font-size: 17px; padding: 0 6px; }
 .swatch { width: 44px; height: 44px; border-radius: 50%; border: 2px solid transparent; }
 .swatch.on { border-color: #fff; }
@@ -1656,7 +1658,7 @@ html.phone .editor.plan-phone .walk-top .review-btn { display: none; }
 html.phone .editor.plan-phone .walk-top .top-actions { flex-basis: auto; margin-left: auto; }
 .plan-bar { position: relative; z-index: 20; display: flex; flex-direction: column; gap: 8px; padding: 8px 10px calc(8px + var(--safe-bottom)); background: var(--panel); border-top: 1px solid var(--line); }
 .plan-draw { display: flex; align-items: stretch; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); outline: 1px dashed #3f5a4955; outline-offset: -4px; }
-.plan-tool { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 0; border: 0; border-radius: 9px; background: none; color: var(--text); font: 600 12px var(--font); cursor: pointer; }
+.plan-tool { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 0; border: 0; border-radius: 9px; background: none; color: var(--text); font: 600 12px var(--font); cursor: pointer; }
 .plan-tool .wc-icon svg { width: 24px; height: 24px; }
 .plan-tool.on { background: var(--accent); color: #fff; flex: none; padding: 7px 16px; }
 .plan-undo { font-size: 22px; line-height: 24px; }
@@ -1730,6 +1732,8 @@ html.tablet .library-home .lib-nav, html.tablet .rules-side { padding-top: 84px;
 .fm-fold span.up svg { transform: rotate(180deg); }
 .dm-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 0 4px; font-weight: 600; }
 .dm-switch { width: 22px; height: 22px; }html:not([data-fieldmenu]) .v3-top { left: calc(env(safe-area-inset-left) + 74px); }
+/* The iPad's Dodgy button is bigger (it used to cover the 3D walk's ? button). */
+html.tablet:not([data-fieldmenu]) .v3-top { left: calc(env(safe-area-inset-left) + 98px); }
 /* Bunker and zone names: two ends, nudge and 15° turn (NameControls.tsx). */
 .name-ctl { display: grid; gap: 8px; width: 100%; }
 .name-ins { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -1925,6 +1929,7 @@ html .theme-pop.in-menu { position: static; width: auto; max-height: none; margi
 .mark-card-name i { width: 14px; height: 14px; border-radius: 50%; flex: none; }
 .mark-card-name > span { display: grid; min-width: 0; }
 .mark-card-name b { font-size: 16px; line-height: 1.2; }
+.mark-card-rename { justify-self: start; min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .mark-card-name small { opacity: 0.7; font-size: 12px; }
 .mark-heights { display: grid; gap: 2px; }
 .mark-heights .sim-slide { grid-template-columns: 52px 1fr 44px; align-items: center; gap: 8px; font-size: 14px; }

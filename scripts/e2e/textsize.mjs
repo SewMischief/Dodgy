@@ -1,28 +1,29 @@
 // Plan B step 9: text size and fit on every page (run after `npm run build`):
 //   node scripts/e2e/textsize.mjs [--device="iPhone 15"] [--report]
-// Opens each mode and each of its tabs, plus Library, The Field, Rules, and Your profile, and checks:
+// Opens each mode and each of its tabs, plus Library, Fields, Rules, and Profile, and checks:
 //   - no words show smaller than MIN_PX on screen (font size times the page's zoom),
 //   - no text box is smaller than 16 px (iPhone and iPad Safari zoom the page into one when it's tapped),
 //   - nothing sticks out past the right edge of the screen, except inside a strip that scrolls sideways.
 // --report lists every problem; without it, only the counts.
-import { chromium, devices, serveDist } from './serve.mjs';
+import { chromium, devices, openMode, openSettings, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 const report = process.argv.includes('--report');
 const MIN_PX = 11;
 // Rows meant to scroll sideways (the event cards, a mode's tabs, chip rows).
 const STRIP_CLASSES = ['mode-tabs', 'ev-strip', 'sc-sunday', 'table-scroll'];
-const PLACES = ['Prep', 'Live', 'Review', 'Library', 'The Field', 'Rules', 'Your profile'];
+const MODES = ['Prep', 'Live', 'Review'];
+const PLACES = [...MODES, 'Library', 'Fields', 'Rules', 'Profile'];
 // Pages a level or two down, as [name, place, ...taps]. A tap that finds nothing fails the page.
 const DEEP = [
   ['Event page', 'Prep', 'tab:Events', 'text:Open the event'],
-  ['Layout editor', 'Fields', 'css:.sb-card-pic'],
+  ['Layout editor', 'Prep', 'tab:Events', 'css:.ev-ltools button'],
   ['Team page › Scouting', 'Prep', 'tab:Team pages', 'css:.tp-card', 'text:Scouting'],
   ['Team page › Info', 'Prep', 'tab:Team pages', 'css:.tp-card', 'text:Info'],
   ['Player page', 'Prep', 'tab:Team pages', 'css:.tp-card', 'text:Info', 'css:.tp-player'],
-  ['A tournament', 'Live', 'tab:Track', 'css:.layout-open'],
-  ['Tracking a game', 'Live', 'tab:Track', 'css:.layout-open', 'css:.layout-open'],
-  ...['Teams', 'Results', 'Schedule', 'Players', 'Team', 'Heat maps', 'Replay', 'Combine staff logs', 'Export'].map((t) => [`Stats › ${t}`, 'Review', 'tab:Stats', `text:${t}`]),
+  ['A tournament', 'Live', 'tab:Scout', 'css:.now-card'],
+  ['Tracking a game', 'Live', 'tab:Scout', 'css:.now-card', 'css:.match-open'],
+  ...['Teams', 'Results', 'Schedule', 'Players', 'Team', 'Heat maps', 'Replay', 'Combine staff logs', 'Export'].map((t) => [`Stats › ${t}`, 'Review', 'tab:Stats', `stat:${t}`]),
   ['Library › Bunker kits', 'Library', 'text:🧱 Bunker kits'],
   ['Library › Field layouts', 'Library', 'text:🗺 Field layouts'],
   ['Library › History', 'Library', 'text:🏆 History'],
@@ -84,10 +85,7 @@ const audit = (minPx) =>
   }, { minPx, STRIP_CLASSES });
 
 const go = (label) =>
-  page.evaluate((label) => {
-    const btns = [...document.querySelectorAll('.side-rail button')];
-    (label === 'Your profile' ? document.querySelector('.side-rail .rail-logo-btn') : btns.find((b) => b.textContent.trim() === label))?.click();
-  }, label);
+  MODES.includes(label) ? openMode(page, label) : openSettings(page, label);
 
 /** One tap: "text:Open the event" taps the first button whose words start that way, "css:.tp-card" the first match. */
 const tap = (step) =>
@@ -95,9 +93,16 @@ const tap = (step) =>
     .waitForFunction((step) => {
       const i = step.indexOf(':');
       const [k, v] = [step.slice(0, i), step.slice(i + 1)];
+      // A phone keeps Stats' pages in one menu; wider screens show them as tabs.
+      const menu = k === 'stat' && document.querySelector('.st-bar select');
+      if (menu && menu.offsetWidth) {
+        const o = [...menu.options].find((x) => x.text.startsWith(v));
+        if (o) (menu.value = o.value), menu.dispatchEvent(new Event('change', { bubbles: true }));
+        return !!o;
+      }
       const el =
         k === 'tab' ? [...document.querySelectorAll('.mode-tabs .mode-tab')].find((x) => x.textContent === v)
-        : k === 'text' ? [...document.querySelectorAll('button, a, summary')].find((x) => x.textContent.trim().startsWith(v) && x.getBoundingClientRect().width)
+        : k === 'text' || k === 'stat' ? [...document.querySelectorAll('button, a, summary')].find((x) => x.textContent.trim().startsWith(v) && x.getBoundingClientRect().width)
         : document.querySelector(v);
       el?.click();
       return !!el;

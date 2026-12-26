@@ -2,7 +2,7 @@
 //   node scripts/e2e/gameover.mjs [--device="Pixel 7"]
 // 1. Game over saves the game, opens it in Review with "Saved on this device", and Back to Live is one tap.
 // 2. One saved place: a reload during a game comes back to that game; a fresh start does too.
-import { chromium, devices, serveDist } from './serve.mjs';
+import { chromium, devices, openMode, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 const device = devices[arg('device', 'iPad Pro 11')];
@@ -20,15 +20,14 @@ await page.goto(server.url);
 await page.waitForSelector('.app-shell');
 
 // Live › Track, past "who is logging", into the World Cup 2026 tournament and its first game.
-await page.evaluate(() => [...document.querySelectorAll('.side-rail button')].find((b) => b.textContent.trim() === 'Live')?.click());
+await openMode(page, 'Live');
 const who = page.getByRole('button', { name: 'Close' }).or(page.locator('.sheet [aria-label="Close"]'));
 await page.getByText('World Cup 2026').first().waitFor();
 if (await who.count()) await who.first().click();
 await page.getByText('World Cup 2026').first().click();
-const row = page.locator('.match-row').first();
+const row = page.locator('.match-open').first();
 await row.waitFor();
-check((await row.locator('.saved-badge').count()) === 1, 'each game in the list shows "Saved on this device"');
-await row.locator('.layout-open').click();
+await row.click();
 await page.waitForSelector('.match');
 check((await mode()) === 'Live' || (await page.locator('.mode-tabs').count()) === 0, 'tracking a game is in Live');
 
@@ -46,6 +45,7 @@ const p = fresh;
 // 1. Game over.
 await p.getByRole('button', { name: 'Match menu' }).click();
 await p.getByRole('button', { name: /Game over/ }).click();
+await p.getByRole('button', { name: 'Save and review it' }).click();
 await p.locator('.game-over').waitFor({ timeout: 10000 }).catch(() => {});
 check(await p.locator('.game-over').isVisible(), 'Game over opens the game in Review with the game-over bar');
 check(((await p.locator('.mode-tabs .mode-name').textContent()) ?? '') === 'Review', 'the mode switched to Review');
@@ -64,7 +64,7 @@ const ended = await p.evaluate(
 check(ended, 'the game is saved as over on this device');
 await p.getByRole('button', { name: /Back to Live/ }).click();
 await p.waitForTimeout(500);
-check(((await p.locator('.mode-tabs .mode-name').textContent()) ?? '') === 'Live' && (await p.locator('.match-row').count()) > 0, 'Back to Live is one tap, to the event’s games');
+check(((await p.locator('.mode-tabs .mode-name').textContent()) ?? '') === 'Live' && (await p.locator('.match-open').count()) > 0, 'Back to Live is one tap, to the event’s games');
 
 await browser.close();
 server.close();

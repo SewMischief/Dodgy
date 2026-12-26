@@ -220,15 +220,21 @@ await closeSheets();
 await page.evaluate(() => localStorage.setItem('dodgy:place', JSON.stringify({ name: 'editor', id: 'worldcup-2026', review: true })));
 await page.reload();
 await page.waitForTimeout(3000);
-await page.mouse.move(767, 252);
-await page.mouse.down();
-await page.waitForTimeout(700);
-await page.mouse.up();
+// The bricks sit on the center line, so go down it until a card with team rows opens (the pin there has none).
+const center = page.viewportSize().width / 2;
+for (let y = 240; y < 600 && !(await page.locator('.bunker-card .bc-table').count()); y += 30) {
+  if (await page.locator('.bunker-card').count()) await page.locator('.bunker-card [aria-label="Close"]').click();
+  await page.mouse.move(center, y);
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+  await page.waitForTimeout(600);
+}
 await page.waitForSelector('.bunker-card .bc-table', { timeout: 10000 }).catch(() => {});
 const held = await page.locator('.bunker-card .bc-num').first().textContent().catch(() => '');
 const cells = await page.locator('.bunker-card .bc-table tbody tr td:nth-child(2)').allTextContents();
 check(held.startsWith('–') && /not enough watched data/.test(held), `unwatched games give no held percent: "${held}"`);
-check(cells.length > 0 && cells.every((c) => !c.includes('%')), 'no team row shows a percent from unwatched games');
+check(cells.length > 0 && cells.every((c) => !c.includes('%')), `no team row shows a percent from unwatched games (${cells.join(', ')})`);
 check(/seen/.test(await page.locator('.bunker-card .bc-nums').textContent()), 'counts say "seen"');
 if (shots) await page.screenshot({ path: `${shots}/card-unwatched.png` });
 

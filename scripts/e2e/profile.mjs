@@ -5,7 +5,7 @@
 import { writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { chromium, devices, serveDist } from './serve.mjs';
+import { chromium, devices, openSettings, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 let failures = 0;
@@ -25,7 +25,7 @@ const ctx = await browser.newContext({ ...devices[arg('device', 'iPad Pro 11')],
 const page = await ctx.newPage();
 await page.goto(server.url);
 await page.waitForSelector('.app-shell');
-await page.evaluate(() => document.querySelector('.side-rail .rail-logo-btn')?.click());
+await openSettings(page, 'Profile');
 await page.getByRole('button', { name: /Import a file/ }).waitFor();
 
 const input = page.locator('.this-device input[type=file]');
@@ -44,7 +44,7 @@ check(await page.locator('.storage-meter').isVisible(), 'the storage meter shows
 await page.getByRole('button', { name: /Ready check/ }).click();
 await page.locator('.ready-list li').first().waitFor({ timeout: 5000 }).catch(() => {});
 const items = await page.locator('.ready-list li').count();
-check(items === 4 && (await page.locator('.ready-version').textContent())?.startsWith('Dodgy '), `the Ready check lists ${items} checks with this device’s version`);
+check(items === 5 && (await page.locator('.ready-version').textContent())?.startsWith('Dodgy '), `the Ready check lists ${items} checks with this device’s version`);
 
 await browser.close();
 server.close();

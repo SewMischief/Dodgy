@@ -430,7 +430,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     }
     const heights = heights2D(m, layout, library);
     commit((l) => ({ ...l, marks: [...marksOf(l), heights ? { ...m, heights } : m] }));
-    if (layer === 'breakout') setPrompt({ kind: 'markName', id: m.id });
     // On a field, a new line stays picked to adjust (in 2D or 3D) until Set or + New (Goldy, Dec 20).
     if (sandbox) {
       setSelected({ kind: 'mark', id: m.id });
@@ -1006,7 +1005,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               <ModeChip mode={fieldMode} onMode={goFieldMode} onPlay={askPlay} />
               {/* Undo is always there on a field, gray when there's nothing to take back (Goldy, Dec 20). */}
               {!review && <UndoCircles undo={undoState} />}
-              {!review && selMark && mode === 'edit' && <MarkCard m={selMark} flat layout={layout} library={library} gun={gunFor(shooterHeight(settings))} onChange={changeMark} onLock={(on) => lockMark(selMark.id, on)} onNew={() => startDraw(selMark.layer)} onDelete={() => deleteMark(selMark.id)} />}
+              {!review && selMark && mode === 'edit' && <MarkCard m={selMark} flat layout={layout} library={library} gun={gunFor(shooterHeight(settings))} onChange={changeMark} onLock={(on) => lockMark(selMark.id, on)} onNew={() => startDraw(selMark.layer)} onDelete={() => deleteMark(selMark.id)} onName={selMark.layer === 'breakout' && !selMark.locked ? () => setPrompt({ kind: 'markName', id: selMark.id }) : undefined} />}
             </>
           )}
         </>
@@ -1288,8 +1287,9 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           title="Name this breakout"
           placeholder="e.g. Snake runner (optional)"
           okLabel="Save"
+          initial={marksOf(layout).find((m) => m.id === prompt.id)?.name ?? ''}
           onOk={(v) => {
-            if (v.trim()) put({ ...layout, marks: marksOf(layout).map((m) => (m.id === prompt.id ? { ...m, name: v.trim() } : m)), updatedAt: Date.now() });
+            put({ ...layout, marks: marksOf(layout).map((m) => (m.id === prompt.id ? { ...m, name: v.trim() || undefined } : m)), updatedAt: Date.now() });
             setPrompt(null);
           }}
           onClose={() => setPrompt(null)}
@@ -1523,6 +1523,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             pickedMark={selected?.kind === 'mark' ? selected.id : null}
             onPickMark={(id) => setSelected(id ? { kind: 'mark', id } : null)}
             onDeleteMark={deleteMark}
+            onNameMark={(id) => setPrompt({ kind: 'markName', id })}
             // Walk and Play never move an event's bunkers, set or not.
             grab={sandbox && !eventField && inWalk ? { onChange: onBunkerChange } : undefined}
             fieldBar={sandbox ? { mode: fieldMode, onMode: goFieldMode, onPlay: askPlay } : undefined}

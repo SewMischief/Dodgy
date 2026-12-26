@@ -26,6 +26,7 @@ export interface MatchSummary {
   updatedAt: number;
   sharedAt?: number;
   createdAt: number;
+  dayOnly?: boolean;
   /** When Game over was tapped on this copy (unset = still being scouted). */
   endedAt?: number;
   /** Summary format; older summaries lack endedAt and are filled in once by listMatches. */
@@ -70,6 +71,7 @@ export function summarize(m: Match): MatchSummary {
     updatedAt: m.updatedAt,
     sharedAt: m.sharedAt,
     createdAt: m.createdAt,
+    dayOnly: m.dayOnly,
     endedAt: m.endedAt,
     v: SUMMARY_V,
   };

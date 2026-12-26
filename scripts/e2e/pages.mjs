@@ -2,7 +2,7 @@
 //   node scripts/e2e/pages.mjs [--device="iPhone 15"]
 // Team and player pages have Info and Scouting tabs; the tab is remembered; a tracked player's Scouting tab shows
 // the heat maps; printing shows both tabs with no buttons.
-import { chromium, devices, serveDist } from './serve.mjs';
+import { chromium, devices, openMode, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 let failures = 0;
@@ -19,6 +19,7 @@ page.on('pageerror', (e) => errors.push(e.message));
 await page.goto(server.url);
 await page.waitForSelector('.app-shell');
 await page.waitForTimeout(2500);
+await openMode(page, 'Prep');
 await page.locator('.mode-tab', { hasText: 'Team pages' }).click();
 await page.waitForTimeout(1200);
 await page.getByText('Atlanta Jungle Cats').first().click();

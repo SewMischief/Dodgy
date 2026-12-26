@@ -199,6 +199,8 @@ export interface Match {
   watching?: TeamKey | 'both';
   label?: string;
   createdAt: number;
+  /** Only the day in createdAt is known (built-in broadcast matches), so no screen shows a time. */
+  dayOnly?: boolean;
   updatedAt: number;
   /** Last time this copy was shared to the other staff. */
   sharedAt?: number;

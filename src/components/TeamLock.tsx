@@ -3,7 +3,7 @@ import { HOLD_MS, isOpen, letIn, refusal } from '../lib/guests';
 
 /**
  * Dodgy's lock (Goldy, Dec 18): big logo, one name box, Open. No name opens Dodgy; the only way in is holding the
- * logo for 10 full seconds, with no countdown or hint.
+ * logo for 3 full seconds, with no countdown or hint.
  */
 export default function TeamLock({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(() => isOpen(localStorage));

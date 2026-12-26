@@ -17,8 +17,10 @@ const page = await ctx.newPage();
 await page.goto(server.url);
 // Past the logo lock (as if the logo had been held), straight into the 3D walk.
 await page.evaluate(() => localStorage.setItem('dodgy:guest', JSON.stringify({ key: 'held-logo' })));
-await page.evaluate(() => localStorage.setItem('dodgy:place', JSON.stringify({ name: 'editor', id: 'worldcup-2026', walk: true, review: false, in3d: true })));
+await page.evaluate(() => localStorage.setItem('dodgy:place', JSON.stringify({ name: 'editor', id: 'worldcup-2026', walk: true, review: false })));
+await page.evaluate(() => sessionStorage.setItem('dodgy:open', '1'));
 await page.reload();
+await page.locator('.dim-seg button', { hasText: '3D' }).first().click();
 await page.waitForSelector('.v3-top .dim-seg');
 await page.waitForTimeout(800);
 const height = () => page.evaluate(() => Number(document.querySelector('[aria-label^="Eye height"]').getAttribute('aria-valuenow')));

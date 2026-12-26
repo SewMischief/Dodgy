@@ -44,3 +44,53 @@ export async function serveDist(swap = () => undefined, { locked = false, dir = 
   await new Promise((r) => server.listen(0, r));
   return { url: `http://127.0.0.1:${server.address().port}/`, close: () => server.close(), cut: () => (server.close(), server.closeAllConnections()) };
 }
+
+/** Opens Scout on a running point with five players a side, from the first tournament that has a layout and two full teams. */
+export async function openRunningPoint(page) {
+  await page.evaluate(() => new Promise((done) => {
+    const o = indexedDB.open('keyval-store');
+    o.onsuccess = () => {
+      const st = o.result.transaction('keyval', 'readwrite').objectStore('keyval');
+      const r = st.get('track:tournaments');
+      r.onsuccess = () => {
+        const t = r.result.find((x) => x.layoutId && x.teams.filter((tm) => tm.players.length >= 5).length >= 2);
+        const [ta, tb] = t.teams.filter((tm) => tm.players.length >= 5);
+        const ids = (tm) => tm.players.slice(0, 5).map((p) => p.id);
+        const head = { id: 'fit', key: 'fit', tournamentId: t.id, teamA: ta.id, teamB: tb.id, createdAt: 1, updatedAt: 1 };
+        st.put({ ...head, pitA: 'left', timeoutsA: 0, timeoutsB: 0, points: [{ id: 'p', sideA: 'left', lineupA: ids(ta), lineupB: ids(tb), events: [], beats: [1, 0, 0], started: true }] }, 'track:match:fit');
+        const g = st.get('track:matches');
+        g.onsuccess = () => { st.put([...(g.result || []), head], 'track:matches'); done(); };
+      };
+    };
+  }));
+  await page.evaluate(() => localStorage.setItem('dodgy:place', JSON.stringify({ name: 'track', start: { name: 'match', id: 'fit' }, title: 'Track' })));
+  await page.reload();
+}
+
+/** Opens the Dodgy menu, unless it already is (a field opens with its menu showing). */
+async function openMenu(page) {
+  await page.waitForTimeout(300);
+  if (!(await page.locator('.fm-sheet').count())) await page.locator('.dm-btn:visible').first().click();
+}
+
+/** Opens a page from the Dodgy menu › App settings: 'Fields', 'Library', 'Rules', or 'Profile'. */
+export async function openSettings(page, name) {
+  await openMenu(page);
+  await page.getByRole('button', { name: 'App settings' }).click();
+  await page.locator('.dm-more .fm-li', { hasText: name }).click();
+}
+
+/** Opens a mode: 'Live' (Home's Scout button), 'Review' (Home's), or 'Prep' (the menu's Switch, to the events). */
+export async function openMode(page, mode) {
+  await openMenu(page);
+  if (mode === 'Prep') return page.locator('.fm-link', { hasText: 'Switch' }).click();
+  await page.locator('.dm-bubble', { hasText: 'Home' }).click();
+  await page.getByRole('button', { name: mode === 'Live' ? 'Scout' : mode, exact: true }).click();
+}
+
+/** Opens Scout's practice game (Scout › ⋯ › Practice game). */
+export async function openPractice(page) {
+  await openMode(page, 'Live');
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('button', { name: /Practice game/ }).click();
+}

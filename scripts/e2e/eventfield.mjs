@@ -6,7 +6,7 @@ import { chromium, devices, gameIn, serveDist } from './serve.mjs';
 const shots = process.argv.find((a) => a.startsWith('--shots='))?.split('=')[1];
 let failures = 0;
 const server = await serveDist();
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 
 async function run(device) {
   const ok = (v, m) => {
@@ -60,7 +60,8 @@ async function run(device) {
   // Play, running forward into bunkers, changes nothing on the event's field.
   await bubble('Play');
   const game = await gameIn(page);
-  await game.locator('#play').click();
+  // The first 3D picture takes about 20 s on a machine with no graphics chip, and the tap waits for it.
+  await game.locator('#play').tap({ timeout: 60000 });
   await page.waitForTimeout(3000);
   await page.keyboard.down('w');
   await page.waitForTimeout(4000);
@@ -108,7 +109,9 @@ async function run(device) {
   await ctx.close();
 }
 
-await Promise.all([run('iPhone 15'), run('iPad Pro 11 landscape')]);
+// One at a time: Play draws in 3D, and two at once starve each other. --device= checks just one.
+const only = process.argv.find((a) => a.startsWith('--device='))?.split('=')[1];
+for (const d of only ? [only] : ['iPhone 15', 'iPad Pro 11 landscape']) await run(d);
 await browser.close();
 server.close();
 console.log(failures ? `${failures} FAILED` : 'All good');

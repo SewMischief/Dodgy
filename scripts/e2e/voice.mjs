@@ -3,7 +3,7 @@
 // Uses Chromium's fake microphone, so it proves the recording path, not a real phone's mic or speech: those are on
 // the test checklist for a real iPhone and Android phone.
 import { readFileSync } from 'node:fs';
-import { chromium, devices, serveDist } from './serve.mjs';
+import { chromium, devices, openPractice, openSettings, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 const device = devices[arg('device', 'iPad Pro 11')];
@@ -39,26 +39,24 @@ const notes = () =>
 await page.goto(server.url);
 await page.waitForSelector('.app-shell');
 await page.waitForTimeout(1200);
-await page.evaluate(() => [...document.querySelectorAll('.side-rail button')].find((b) => b.textContent.trim() === 'Live')?.click());
-await page.waitForTimeout(500);
-await closeSheets();
-await page.getByRole('button', { name: /Practice game/ }).click();
+await openPractice(page);
 await page.waitForSelector('.practice-bar');
 await closeSheets();
 
 // Hold to talk for about two seconds.
-const talk = page.getByRole('button', { name: 'Hold to talk' });
+const talk = page.locator('.match-top .talk');
 const box = await talk.boundingBox();
 await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
 await page.mouse.down();
 await page.waitForTimeout(400);
-check(((await talk.textContent()) ?? '').includes('Talking'), 'holding shows ● Talking');
+check(((await talk.textContent()) ?? '').includes('Recording'), 'holding shows ● Recording');
 // The tap buttons keep working while it records: the main thread stays free.
 const lag = await page.evaluate(() => new Promise((done) => { const t = performance.now(); setTimeout(() => done(performance.now() - t), 0); }));
 check(lag < 50, `the page stays responsive while recording (${Math.round(lag)} ms)`);
 await page.waitForTimeout(1600);
 await page.mouse.up();
 await page.waitForTimeout(1500);
+await closeSheets(); // before the point starts, talking opens what was heard
 let n = await notes();
 const clip = n.list.find((x) => x.kind === 'clip');
 check(!!clip && clip.bytes > 0 && n.audio === 1, `letting go saves the clip on this point (${clip?.mime}, ${Math.round((clip?.bytes ?? 0) / 1024)} KB, ${clip?.ms} ms)`);
@@ -85,7 +83,7 @@ check(n.list.some((x) => x.kind === 'text' && x.text === 'Left side heavy on bre
 await page.locator('.match-top [aria-label="Back"]').click();
 await page.waitForTimeout(400);
 await closeSheets();
-await page.evaluate(() => document.querySelector('.side-rail .rail-logo-btn')?.click());
+await openSettings(page, 'Profile');
 await page.getByRole('button', { name: /Back up everything/ }).waitFor();
 check(await page.locator('.voice-clips').isVisible(), 'Your profile shows how much the voice clips use');
 const sizeOf = async () => {
@@ -106,10 +104,7 @@ n = await notes();
 check(n.audio === 0 && n.list.find((x) => x.kind === 'clip')?.cleared === true, 'after the OK, the audio is cleared and the note stays');
 
 // End practice takes its notes with it.
-await page.evaluate(() => [...document.querySelectorAll('.side-rail button')].find((b) => b.textContent.trim() === 'Live')?.click());
-await page.waitForTimeout(400);
-await closeSheets();
-await page.getByRole('button', { name: /Practice game/ }).click();
+await openPractice(page);
 await page.locator('.practice-bar button').click();
 await page.waitForTimeout(600);
 n = await notes();

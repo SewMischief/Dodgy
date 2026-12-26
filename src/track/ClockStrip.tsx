@@ -76,7 +76,8 @@ export default function ClockStrip({ clock, onSet, onRun }: { clock?: GameClock;
   return (
     <div className="clock-strip">
       <div className="cs-top">
-        <span className="cs-time">{fmt(ms)}</span>
+        {/* The time drags like the strip: an upright phone has no room for the strip (Up-B, Dec 25). */}
+        <span className="cs-time" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>{fmt(ms)}</span>
         <button className={'btn cs-run' + (running ? ' on' : '')} onClick={() => onRun(!running)} aria-label={running ? 'Pause the game clock' : 'Run the game clock'}>
           {running ? '❚❚' : '▶'}
         </button>

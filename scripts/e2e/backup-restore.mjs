@@ -2,7 +2,7 @@
 // second device back. Uses the real buttons on Your profile. Run after `npm run build`:
 //   node scripts/e2e/backup-restore.mjs [--from="iPad Pro 11"] [--to="Pixel 7"]
 import { readFileSync } from 'node:fs';
-import { chromium, devices, serveDist } from './serve.mjs';
+import { chromium, devices, openSettings, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 const from = arg('from', 'iPad Pro 11');
@@ -39,7 +39,7 @@ const dump = (page) =>
 async function openProfile(page) {
   await page.waitForSelector('.app-shell');
   // Back up lives on Your profile (the logo), reachable from every screen.
-  await page.evaluate(() => document.querySelector('.side-rail .rail-logo-btn')?.click());
+  await openSettings(page, 'Profile');
   await page.getByRole('button', { name: /Back up everything/ }).waitFor();
 }
 
