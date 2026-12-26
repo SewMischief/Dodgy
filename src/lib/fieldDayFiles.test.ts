@@ -27,5 +27,5 @@ test('Field Day menu has a Home bubble that goes to the fields shelf', () => {
   const src = readFileSync(new URL('../sandbox/FieldMenu.tsx', import.meta.url), 'utf8');
   assert.match(src, /<HomeBubble onClose=\{onClose\} \/>/);
   const app = readFileSync(new URL('../field/FieldApp.tsx', import.meta.url), 'utf8');
-  assert.match(app, /goFields\(k === 'sandbox' \? 'last' : 'shelf'\)/);
+  assert.match(app, /open: 'shelf'/);
 });

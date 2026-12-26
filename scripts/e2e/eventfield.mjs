@@ -38,9 +38,7 @@ async function run(device) {
 
   await page.goto(server.url);
   await page.waitForSelector('.start-mode-field', { timeout: 60000 });
-  await page.click('.dm-btn:visible');
-  await page.click('.dm-other');
-  await page.locator('.dm-more .fm-li', { hasText: 'Fields' }).click();
+  await page.click('.start-mode-field');
   await page.waitForSelector('.sandbox .dm-btn');
   await page.waitForTimeout(1500);
   const before = await layout();

@@ -21,7 +21,7 @@ test('Dodgy’s event fields open on the Fields screen, like Field Day’s', () 
   assert.match(screen, /event: isEvent\(open\.id\)/);
   assert.doesNotMatch(screen, /onEventField/);
   const app = read('../App.tsx');
-  const go = app.slice(app.indexOf('async function goFields()'), app.indexOf('function goTab('));
+  const go = app.slice(app.indexOf('async function openField('), app.indexOf('function goTab('));
   assert.doesNotMatch(go, /name: 'editor'/);
 });
 

@@ -1,6 +1,7 @@
 // The default layout (Goldy, Dec 22), on the built app (run after `npm run build`):
 //   node scripts/e2e/defaultlayout.mjs [--shots=/some/folder]
-// Picked in Home's menu, it's what Home, Plan, and Fields open and what Scout falls back on; nothing is moved.
+// Picked on a field in Fields, it's what Fields leads with and what Scout falls back on; nothing is moved. Home follows
+// the event picked with Switch (Goldy, Dec 26), and its menu folds Background to one row.
 import { chromium, devices, openMenuItem, serveDist } from './serve.mjs';
 
 const shots = process.argv.find((a) => a.startsWith('--shots='))?.split('=')[1];
@@ -49,37 +50,43 @@ async function run(device, tag) {
   const want = layouts.find((l) => l.name.startsWith('Lonestar'));
   const before = JSON.stringify([await idb('events:index'), layouts]);
 
+  // Home's menu, as Goldy marked it up: Show the name, then Background as a dropdown; no Default layout, no Fields.
   await page.click('.dm-btn');
-  await page.click('.dm-default');
-  await page.waitForTimeout(250);
+  await page.waitForTimeout(400);
+  const menu = await page.locator('.fm-sheet').innerText();
+  check(!/Default layout|Home screen|Slide show/.test(menu), 'Home’s menu has no Default layout, and Background is folded');
   await shot('menu');
-  await page.locator('.dm-default-list .fm-li', { hasText: want.name }).click();
+  await page.click('.dm-other');
+  check(!(await page.locator('.dm-more').innerText()).includes('Fields'), 'App settings has no Fields');
+  await shot('menu-settings');
+  await page.click('.dm-bg');
+  check((await page.locator('.dm-radio').count()) === 3 && !(await page.locator('.dm-more').count()), 'Background opens to three choices and folds App settings');
+  await shot('menu-background');
+  await page.locator('.dm-radio input[type=file]').setInputFiles('public/icon-192.png');
+  await page.waitForSelector('.start-pic');
+  check((await page.locator('.dm-bg').innerText()).includes('My picture') && !(await page.locator('.dm-radio').count()), 'a picked picture shows, and the dropdown folds');
+  await page.click('.dm-bg');
+  await page.locator('.dm-radio', { hasText: 'The layout' }).click();
+  check(!(await page.locator('.start-pic').count()) && (await page.locator('.dm-bg').innerText()).includes('The layout'), 'The layout goes back');
+  await page.locator('.dm-switch').check();
+  check((await page.locator('.start-label').innerText()) === auto.replace('Plan on ', ''), 'Show the name works');
+  await page.locator('.dm-switch').uncheck();
+
+  // Every field is reached from Home's Field button; Fields leads with the default picked there.
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(500);
-  check((await home()) === 'Plan on ' + want.name, 'Home changes right away');
-  await shot('home');
-  await open();
-  check((await home()) === 'Plan on ' + want.name, 'Home keeps it after reopening');
   await page.click('.start-mode-field');
   await page.waitForSelector('.fm-plan-tools');
-  check(JSON.stringify(JSON.parse(await local('dodgy:sandbox:last'))) === JSON.stringify({ id: want.id, mode: 'plan' }), 'Field opens it in Plan');
-  await page.reload();
-  await page.waitForSelector('.fm-plan-tools');
-  check((await page.locator('.sandbox').count()) === 1, 'a reload stays on it');
   await page.locator('.dm-btn:visible').last().click();
   await page.getByText('Switch').first().click();
   await page.getByRole('button', { name: 'All fields' }).click();
   await page.waitForSelector('.fh-hero');
+  await page.locator('.fh-events summary').click();
+  await page.locator('.sb-card', { hasText: want.name }).getByText('Make it the default').click();
   check((await page.locator('.fh-hero-text').innerText()).includes(want.name), 'Fields leads with it');
   check((await page.getByRole('button', { name: 'New field' }).count()) === 1, 'New field is still there');
   await shot('fields');
-
   await open();
-  await page.click('.dm-btn');
-  await page.click('.dm-other');
-  await page.locator('.dm-more .fm-li', { hasText: 'Fields' }).click();
-  await page.waitForTimeout(1200);
-  check(JSON.parse(await local('dodgy:sandbox:last')).id === want.id, 'the menu’s Fields opens it');
+  check((await home()) === auto, 'Home stays on the event’s layout');
   check(before === JSON.stringify([await idb('events:index'), await idb('layouts:index')]), 'no event or layout changed');
 
   // Scout: a tournament with its own layout keeps it; one without uses the default, and practice does too.
@@ -103,7 +110,18 @@ async function run(device, tag) {
 
   await page.evaluate(() => localStorage.setItem('dodgy:default-layout', 'gone'));
   await open();
-  check((await home()) === auto, 'a deleted default goes back to automatic');
+  check((await home()) === auto, 'a deleted default changes nothing on Home');
+
+  // Switch picks the event, and Home follows it.
+  await page.click('.dm-btn');
+  await page.locator('.fm-link', { hasText: 'Switch' }).click();
+  await page.locator('.ev-card', { hasText: 'Lonestar' }).click();
+  await page.waitForTimeout(500);
+  await open();
+  check((await home()).includes('Lonestar'), 'Switch changes Home’s layout');
+  await page.click('.start-mode-field');
+  await page.waitForSelector('.fm-plan-tools');
+  check(JSON.parse(await local('dodgy:sandbox:last')).id === want.id, 'and Field opens it in Plan');
 
   // A layout picked as Home's background before v3.6 becomes the default, once.
   await page.evaluate((id) => { localStorage.removeItem('dodgy:default-layout'); localStorage.setItem('dodgy:home-bg', JSON.stringify({ kind: 'layout', id })); }, want.id);

@@ -3,7 +3,7 @@
 import { chromium, devices, openMode, openPage, openSettings, sectionPages, serveDist } from './serve.mjs';
 
 const MODES = ['Prep', 'Live', 'Review'];
-const PAGES = ['Fields', 'Library', 'Rules', 'Profile'];
+const PAGES = ['Library', 'Rules', 'Profile'];
 const server = await serveDist();
 const browser = await chromium.launch();
 let failures = 0;

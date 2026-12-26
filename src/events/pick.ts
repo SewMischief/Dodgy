@@ -1,4 +1,5 @@
-import type { EventSummary } from './types';
+import type { DodgyEvent, EventSummary } from './types';
+import { defaultIn } from '../lib/defaultLayout.ts';
 
 /** The event picked last on Prep › Events (kept so Home and Prep agree). */
 export const CURRENT_EVENT = 'dodgy:currentEvent';
@@ -15,4 +16,12 @@ export function leadEvent<E extends Pick<EventSummary, 'id' | 'status' | 'start'
   if (p) return p;
   const newest = (l: E[]) => [...l].sort((a, b) => (b.start ?? '').localeCompare(a.start ?? '') || b.updatedAt - a.updatedAt)[0];
   return newest(list.filter((e) => e.status === 'setup')) ?? newest(list);
+}
+
+/** Home's layout and what to call it: the event's main one, else the default one (an event with no layout yet, or none at all). */
+export function homeLayout<L extends { id: string; name: string }>(ev: Pick<DodgyEvent, 'name' | 'layoutIds'> | null, layouts: L[]): { field?: string; name?: string } {
+  const main = layouts.find((l) => l.id === ev?.layoutIds[0]);
+  if (main) return { field: main.id, name: ev?.name };
+  const def = defaultIn(layouts);
+  return { field: def?.id, name: def?.name ?? ev?.name };
 }

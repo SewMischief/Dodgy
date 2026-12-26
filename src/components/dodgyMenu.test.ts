@@ -11,10 +11,12 @@ test('the menu has no section switching: no Plan, Scout, or Review in it', () =>
   assert.doesNotMatch(shared, /dm-goto/);
 });
 
-// Dodgy's review (Dec 20): the Fields shelf needs a way in once Go to leaves.
-test('Fields, Library, Rules, and Profile live under App settings', () => {
+// Goldy (Dec 26) crossed Fields out of App settings: the shelf's way in is Field on Home, then Switch › All fields.
+test('Library, Rules, and Profile live under App settings, and Fields is reached from a field', () => {
   const other = shared.slice(shared.indexOf('dm-more'));
-  for (const k of ['sandbox', 'library', 'rules', 'profile']) assert.match(other, new RegExp(`tile\\('${k}'`));
+  for (const k of ['library', 'rules', 'profile']) assert.match(other, new RegExp(`tile\\('${k}'`));
+  assert.doesNotMatch(shared, /tile\('sandbox'/);
+  assert.match(readFileSync(new URL('../sandbox/FieldMenu.tsx', import.meta.url), 'utf8'), /onAll\)\}>All fields</);
 });
 
 // Goldy (Dec 19): "Remove refresh and ? Icons- just the expand one."
@@ -35,4 +37,11 @@ test('the pages inside Prep, Live, and Review are round buttons after Home, not 
   const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
   assert.match(app, /value=\{\{ current: place, go: goMenu, tabs \}\}/);
   assert.doesNotMatch(app, /<nav|ModeTabs/);
+});
+
+// Goldy's marked-up screenshot (Dec 26): no Default layout or Home screen, Show the name first, Background as a dropdown.
+test('Home’s own part of the menu is Show the name, then Background folded to one row', () => {
+  const home = src.slice(src.indexOf('{!SOLO && onHome && ('), src.indexOf('<ArrangedSections'));
+  assert.doesNotMatch(home, /<h3>/);
+  assert.match(home, /Show the name[\s\S]*<HomeBgPick open=\{fold === 'bg'\}/);
 });

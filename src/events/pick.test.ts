@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { leadEvent } from './pick.ts';
+import { homeLayout, leadEvent } from './pick.ts';
+import { TEAM_DEFAULT } from '../lib/teamDefault.ts';
 
 const ev = (id: string, status: 'setup' | 'live' | 'closed', start?: string, updatedAt = 0) => ({ id, status, start, updatedAt });
 
@@ -20,4 +21,13 @@ test('a live event wins, then the one picked last, and a closed pick is skipped'
 test('only closed events: the newest closed one; none: nothing', () => {
   assert.equal(leadEvent([ev('x', 'closed', '2024-01-01'), ev('y', 'closed', '2025-01-01')])?.id, 'y');
   assert.equal(leadEvent([]), undefined);
+});
+
+// Goldy (Dec 26) took the Default layout picker off Home's menu, so Home follows the event picked with Switch.
+test('Home shows the event’s layout, and the default one only when the event has none', () => {
+  const all = [{ id: TEAM_DEFAULT!, name: 'Default' }, { id: 'ls26', name: 'Lonestar field' }];
+  assert.deepEqual(homeLayout({ name: 'Lonestar', layoutIds: ['ls26'] }, all), { field: 'ls26', name: 'Lonestar' });
+  assert.deepEqual(homeLayout({ name: 'New', layoutIds: [] }, all), { field: TEAM_DEFAULT, name: 'Default' });
+  assert.deepEqual(homeLayout({ name: 'New', layoutIds: ['deleted'] }, all), { field: TEAM_DEFAULT, name: 'Default' });
+  assert.deepEqual(homeLayout(null, []), { field: undefined, name: undefined });
 });

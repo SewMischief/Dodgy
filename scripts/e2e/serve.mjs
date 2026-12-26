@@ -88,7 +88,7 @@ export async function openPage(page, name) {
   await page.locator('.dm-bubble', { hasText: name }).click();
 }
 
-/** Opens a page from the Dodgy menu › App settings: 'Fields', 'Library', 'Rules', or 'Profile'. */
+/** Opens a page from the Dodgy menu › App settings: 'Library', 'Rules', or 'Profile'. */
 export async function openSettings(page, name) {
   await openMenu(page);
   await page.getByRole('button', { name: 'App settings' }).click();
