@@ -1390,7 +1390,6 @@ body:has(.fm-bar) .ur-circles { z-index: 119; }
 .ev-ltools .btn { min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 13px; }
 .ev-ltools .ev-icon { width: 28px; height: 28px; }
 /* Review › Games (Plan B step 7). */
-.rv-head { align-items: center; margin-bottom: 10px; }
 .rv-settle { display: grid; gap: 2px; width: 100%; text-align: left; margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, #d2453a 40%, var(--line)); background: color-mix(in srgb, #d2453a 10%, var(--panel)); color: var(--text); font: inherit; }
 .rv-games { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .rv-games button { width: 100%; display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "res name go" "res info go"; align-items: center; gap: 2px 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; text-align: left; }
@@ -1398,6 +1397,24 @@ body:has(.fm-bar) .ur-circles { z-index: 119; }
 .rv-games b { grid-area: name; }
 .rv-games .muted { grid-area: info; }
 .rv-games [aria-hidden] { grid-area: go; }
+/* Ours on top, then everyone's brackets (Goldy, Dec 26). */
+.rv-cols { display: grid; gap: 14px; margin-bottom: 18px; }
+.rv-ours { padding: 12px; border: 3px solid var(--accent); border-radius: 16px; background: var(--panel); }
+.rv-us { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.rv-us h2 { flex: 1; min-width: 0; margin: 0; font-size: 19px; }
+.rv-us small { display: block; font-size: 14px; font-weight: 600; color: var(--muted); }
+.rv-us > b { font-size: 24px; }
+.rv-line { width: 100%; min-height: 46px; display: flex; align-items: center; gap: 12px; padding: 6px 4px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--text); font: inherit; text-align: left; }
+.rv-line .rv-result { flex: none; min-width: 3em; font-weight: 800; font-size: 17px; }
+.rv-line .rv-names { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; }
+.rv-line .rv-names .lost { color: var(--muted); font-weight: 400; }
+.rv-line small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
+.rv-line svg { flex: none; width: 26px; height: 26px; color: var(--accent); }
+.rv-group > .fm-fold { min-height: 52px; border: 1px solid var(--line); background: var(--panel); }
+.rv-group > .fm-fold svg { width: 20px; height: 20px; }
+.rv-open { padding: 8px 8px 4px; }
+.rv-open .sc-bteam:last-of-type { margin-bottom: 6px; }
+@media (min-width: 900px) { .rv-cols.two { grid-template-columns: 1fr 1fr; align-items: start; } }
 .rv-result.win { color: #1c7a46; }
 .rv-result.loss { color: #b3261e; }
 /* Watchers in the stands (Plan B step 8): one QR code per game. */
