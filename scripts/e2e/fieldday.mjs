@@ -171,7 +171,10 @@ const files = readdirSync(fieldDist, { recursive: true }).filter((f) => /\.(js|h
 for (const word of ['Jungle Cats', 'jungleCats', 'worldcup-2021', 'worldcup-2025', 'Scan watcher'])
   check(!files.some((f) => readFileSync(join(fieldDist, f), 'utf8').includes(word)), `no "${word}" in Field Day's files`);
 
-await Promise.all([run('iPhone SE (3rd gen)'), run('iPad Pro 11 landscape'), wind('iPad Pro 11 landscape')]);
+// One at a time: each draws in 3D, and three at once can leave a tap waiting past its limit.
+await run('iPhone SE (3rd gen)');
+await run('iPad Pro 11 landscape');
+await wind('iPad Pro 11 landscape');
 await browser.close();
 server.close();
 console.log(failures ? `${failures} FAILED` : 'All good');
