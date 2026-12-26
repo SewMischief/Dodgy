@@ -3,7 +3,7 @@
 // The seeded World Cup 2026 event is made Live with one game still to play, then: the next game opens in one tap
 // with both teams filled in (and the same tap reopens it), Live has Now and Scout (Now › Field view shows the field), Rule help, the outdoor
 // look, a practice game that never reaches real lists, and broadcast time saved on the point.
-import { chromium, devices, openMode, serveDist } from './serve.mjs';
+import { chromium, devices, openMode, openPage, sectionPages, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 const device = devices[arg('device', 'iPad Pro 11')];
@@ -16,8 +16,6 @@ const server = await serveDist();
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ ...device, serviceWorkers: 'block' });
 const page = await ctx.newPage();
-const modeName = () => page.locator('.mode-tabs .mode-name').textContent().catch(() => '');
-const tabs = () => page.locator('.mode-tabs .mode-tab').allTextContents();
 
 const closeSheets = async () => {
   for (const b of await page.locator('.sheet [aria-label="Close"]').all()) await b.click().catch(() => {});
@@ -71,8 +69,9 @@ await page.reload();
 await page.waitForSelector('.start-mode-field');
 await openMode(page, 'Live');
 await page.waitForSelector('.ev-go', { timeout: 10000 }).catch(() => {});
-check((await modeName()) === 'Live', 'with an event Live, Home’s Scout button opens Live');
-check(JSON.stringify(await tabs()) === JSON.stringify(['Now', 'Scout']), `Live's tabs are ${(await tabs()).join(', ')}`);
+const live = await sectionPages(page);
+check(live.on === 'Now', 'with an event Live, Home’s Scout button opens Live › Now');
+check(live.names.join() === 'Now,Scout', `Live's pages are ${live.names.join(', ')}`);
 const go = page.locator('.ev-go');
 check(((await go.textContent()) ?? '').includes(setup?.opp ?? '?'), `the big button names the next game: "${await go.textContent()}"`);
 
@@ -103,10 +102,10 @@ const toNow = async () => {
   await page.locator('.match-top [aria-label="Back"]').click();
   await page.waitForTimeout(400);
   await closeSheets();
-  await page.locator('.mode-tab', { hasText: 'Now' }).click();
+  await openPage(page, 'Now');
   await page.locator('.ev-go').waitFor({ timeout: 8000 }).catch(async () => {
     await page.screenshot({ path: '/tmp/live-fail.png' });
-    console.log('DEBUG', await page.locator('.mode-tabs').textContent().catch(() => '-'), (await page.locator('.app-page').textContent()).slice(0, 300));
+    console.log('DEBUG', (await page.locator('.app-page').textContent()).slice(0, 300));
   });
 };
 await toNow();
@@ -120,14 +119,14 @@ await toNow();
 if (setup?.layout) {
   await page.getByRole('button', { name: /Field view/ }).click();
   await page.waitForTimeout(1500);
-  check((await modeName()) === 'Live' && (await page.locator('.mode-tab.on').textContent()) === 'Now', 'Now › Field view shows the event’s layout and stays in Live');
+  check((await sectionPages(page)).on === 'Now', 'Now › Field view shows the event’s layout and stays in Live');
 }
-await page.locator('.mode-tab', { hasText: 'Now' }).click();
+await openPage(page, 'Now');
 await page.getByRole('button', { name: /Rule help/ }).click();
 await page.waitForTimeout(800);
 check((await page.locator('.rules-search').count()) === 1, 'Rule help opens the rules');
 await openMode(page, 'Live');
-await page.locator('.mode-tab', { hasText: 'Now' }).click();
+await openPage(page, 'Now');
 await page.getByRole('button', { name: /Outdoor look/ }).click();
 check((await page.locator('.app-page.outdoor').count()) === 1, 'Outdoor look turns Live high contrast');
 await page.waitForTimeout(300); // saved

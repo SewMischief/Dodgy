@@ -52,12 +52,45 @@ export const MODE_ICON = {
   plan: SECTION_ICON.plan,
 };
 
+/** One round button in the logo's row. */
+export interface Bubble {
+  key: string;
+  icon: ReactNode;
+  label: string;
+  on: boolean;
+  go: () => void;
+}
+
 /**
- * Build, Walk, and Plan (and Play in Dodgy), round like the logo, in a row after Home while the menu is open.
- * `first` is the slot after Home; slots are spaced by --dm-step, which shrinks on narrow phones so the row always fits
+ * Round buttons like the logo, in a row after Home while the menu is open: Fields' modes, and the pages inside Prep,
+ * Live, and Review (Goldy, Dec 26: "Make the top stuff come out of the dodgy menu, sideways").
+ * Slots are spaced by --dm-step, which shrinks on narrow phones so the row always fits
  * (review RV1, Dec 22: on an iPhone the Play bubble ran off the screen and over Undo).
  */
-export function ModeBubbles({ first, onClose }: { first: number; onClose: () => void }) {
+export function Bubbles({ list, onClose }: { list: Bubble[]; onClose: () => void }) {
+  return (
+    <>
+      {list.map((b, i) => (
+        <button
+          key={b.key}
+          className={'dm-bubble' + (b.on ? ' on' : '')}
+          style={{ left: bubbleLeft(1 + i), animationDelay: i * 30 + 'ms' }}
+          onClick={() => {
+            onClose();
+            b.go();
+          }}
+          aria-pressed={b.on}
+        >
+          {b.icon}
+          <small>{b.label}</small>
+        </button>
+      ))}
+    </>
+  );
+}
+
+/** Build, Walk, and Plan (and Play in Dodgy). */
+export function ModeBubbles({ onClose }: { onClose: () => void }) {
   const m = useSyncExternalStore(
     (f) => {
       modeSubs.add(f);
@@ -66,31 +99,10 @@ export function ModeBubbles({ first, onClose }: { first: number; onClose: () => 
     () => modes,
   );
   if (!m) return null;
-  const list: Array<[string, ReactNode, string, boolean, () => void]> = [
-    ['make', MODE_ICON.make, 'Build', m.mode === 'make', () => m.onMode('make')],
-    ['walk', MODE_ICON.walk, 'Walk', m.mode === 'walk', () => m.onMode('walk')],
-    ['plan', MODE_ICON.plan, 'Plan', m.mode === 'plan', () => m.onMode('plan')],
-  ];
-  if (m.onPlay) list.push(['play', <PlayIcon key="p" size={20} />, 'Play', false, m.onPlay]);
-  return (
-    <>
-      {list.map(([k, icon, label, on, go], i) => (
-        <button
-          key={k}
-          className={'dm-bubble' + (on ? ' on' : '')}
-          style={{ left: bubbleLeft(first + i), animationDelay: i * 30 + 'ms' }}
-          onClick={() => {
-            onClose();
-            if (!on) go();
-          }}
-          aria-pressed={on}
-        >
-          {icon}
-          <small>{label}</small>
-        </button>
-      ))}
-    </>
-  );
+  const mode = (key: SandboxMode, label: string): Bubble => ({ key, icon: MODE_ICON[key], label, on: m.mode === key, go: () => m.mode !== key && m.onMode(key) });
+  const list = [mode('make', 'Build'), mode('walk', 'Walk'), mode('plan', 'Plan')];
+  if (m.onPlay) list.push({ key: 'play', icon: <PlayIcon size={20} />, label: 'Play', on: false, go: m.onPlay });
+  return <Bubbles list={list} onClose={onClose} />;
 }
 
 /**

@@ -245,7 +245,7 @@ select.sc-in { border-style: solid; background: var(--panel-2); }
 
 /* Paper backup: printing a team or player page shows both tabs, with no buttons or app bars. */
 @media print {
-  .no-print, .topbar, .side-rail, .mode-bar, .mode-tabs, .btn, .tp-add { display: none !important; }
+  .no-print, .topbar, .side-rail, .btn, .tp-add { display: none !important; }
   .tp-off { display: grid !important; }
   .tp-pane { break-inside: auto; }
   body, .stats-page { background: #fff !important; color: #000 !important; overflow: visible !important; height: auto !important; }

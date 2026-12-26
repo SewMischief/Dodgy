@@ -28,3 +28,11 @@ test('Home is a round button beside the logo while the menu is open', () => {
   assert.match(src, /export function HomeBubble/);
   assert.match(src, /<HomeBubble onClose=\{onClose\} \/>/);
 });
+
+// Goldy (Dec 26): "Make the top stuff come out of the dodgy menu, sideways." and "We want consistency".
+test('the pages inside Prep, Live, and Review are round buttons after Home, not a row along the top', () => {
+  assert.match(src, /<HomeBubble onClose=\{onClose\} \/>\s*\{nav\.tabs && <Bubbles list=\{nav\.tabs\}/);
+  const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+  assert.match(app, /value=\{\{ current: place, go: goMenu, tabs \}\}/);
+  assert.doesNotMatch(app, /<nav|ModeTabs/);
+});

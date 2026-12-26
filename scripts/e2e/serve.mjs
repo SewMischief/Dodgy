@@ -73,6 +73,21 @@ async function openMenu(page) {
   if (!(await page.locator('.fm-sheet').count())) await page.locator('.dm-btn:visible').first().click();
 }
 
+/** The pages of the section you're in: the round buttons after Home in the open Dodgy menu, and which one is lit. Leaves the menu closed. */
+export async function sectionPages(page) {
+  await openMenu(page);
+  const pages = await page.locator('.dm-bubble[aria-pressed]').evaluateAll((bs) => bs.map((b) => ({ name: b.textContent, on: b.getAttribute('aria-pressed') === 'true' })));
+  await page.locator('.dm-btn:visible').first().click();
+  await page.locator('.fm-sheet').waitFor({ state: 'detached' });
+  return { names: pages.map((p) => p.name), on: pages.find((p) => p.on)?.name };
+}
+
+/** Opens another page of the section you're in ('Rosters', 'Stats'), from its round button in the Dodgy menu. */
+export async function openPage(page, name) {
+  await openMenu(page);
+  await page.locator('.dm-bubble', { hasText: name }).click();
+}
+
 /** Opens a page from the Dodgy menu › App settings: 'Fields', 'Library', 'Rules', or 'Profile'. */
 export async function openSettings(page, name) {
   await openMenu(page);

@@ -63,11 +63,11 @@ export const SECTION_NAMES: Record<GuideSection, string> = {
 };
 
 // Things that show on almost every page.
-const MODE_TABS: GuideSpot = { find: '.mode-tabs', name: 'Prep, Live, and Review', text: 'The pages inside the mode you are in. The side bar (along the bottom on a phone) switches between Prep, Live, and Review.' };
+const LOGO: GuideSpot = { find: '.dm-btn', name: 'Dodgy menu', text: 'Tap the logo for the menu. Home, and the other pages of the section you are in, come out beside it.' };
 const HELP_BTN: GuideSpot = { find: '.guide-btn', name: '? Guide', text: 'This guide. It explains the page you are on, and keeps your notes.' };
 const THEME_BTN: GuideSpot = { find: 'btn:Theme', name: 'Theme', text: 'Changes the colors and scenery. Your layouts and stats stay the same.' };
 const MORE_BTN: GuideSpot = { find: ['[aria-label="More"]', 'btn:⋯'], name: '⋯ More', text: 'Extra options for this page.' };
-const COMMON = [MODE_TABS, HELP_BTN];
+const COMMON = [LOGO, HELP_BTN];
 
 // Pieces shared by the 2D field pages (Build, Plan, Review).
 const FIELD_2D: GuideSpot = { find: '.konvajs-content canvas', name: 'The field', text: 'Your layout from above. Pinch to zoom, drag with two fingers to move around.' };
@@ -116,7 +116,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     title: 'Fields › A field',
     about: 'Make a field, walk it, and plan on it. Everything saves on this device by itself; Save or send › Save to Files keeps a copy for good.',
     spots: [
-      ...COMMON,
+      HELP_BTN,
       { find: '.dm-btn', name: 'Logo menu', text: 'Tap the logo for Build (place bunkers), Walk (look around), Plan (draw lanes, bounces, and breakouts), and Play (the first-person game, on this field; How to play is in its menu). Switch has your other fields, New field, and Rename. Below are Show Layers, Options, Save or send, and settings. In Build, Delete this field is in Field settings. Hold and drag the logo to move it.' },
       { find: '.fm-plan:has(.fm-plan-tools)', name: 'Plan tools', text: 'Draw a lane, a bounce, or a breakout right here, then tap Done. The logo menu shows or hides each layer.' },
       HEIGHTS,
@@ -660,7 +660,7 @@ const forFieldDay = (g: PageGuide, title: string, leave: string[] = [], own: Rec
   section: 'sandbox',
   title,
   spots: g.spots
-    .filter((s) => s !== MODE_TABS && s !== THEME_BTN && !leave.includes(s.name))
+    .filter((s) => s !== LOGO && s !== THEME_BTN && !leave.includes(s.name))
     .map((s) => (s === HELP_BTN ? FIELD_DAY_HELP : own[s.name] ? { ...s, text: own[s.name] } : s)),
 });
 

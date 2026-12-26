@@ -11,6 +11,7 @@ import { APP_VERSION } from '../lib/version';
 import { homeEvent } from '../events/homeEvent';
 import type { DodgyEvent } from '../events/types';
 import type { Place } from '../shell/modes';
+import { Bubbles, type Bubble } from '../sandbox/FieldChips';
 import { makeFieldMenuStore } from '../sandbox/fieldMenuStore';
 import { ArrangedSections, WeatherCard, openingFold } from '../sandbox/FieldMenu';
 import { arrangeMenu, type ArrangedMenu } from '../sandbox/arrangeMenu';
@@ -27,7 +28,8 @@ const PAGE: Record<Place, string> = { start: 'Home', prep: 'Events', live: 'Scou
  * The Dodgy menu (Goldy's pick from AC's outdoor package, Dec 18): one round Dodgy button, top left, is the whole
  * menu. It replaces the side bar (iPad) and tab bar (iPhone). Tapping it drops a narrow menu down from the logo
  * (Goldy, Dec 19: drop-down, not a swipe-up sheet): the event, this page's own items, and the rest folded under App settings.
- * Home is a round button beside the logo while it's open; there's no switching sections from the menu.
+ * Home is a round button beside the logo while it's open, then the pages of the section you're in (Goldy, Dec 26; they
+ * were a row of tabs along the top). There's no switching sections from the menu.
  * Fields' own field menu (Menu-D) wears the same button and adds the same Go to and More (see FieldMenu).
  */
 
@@ -37,6 +39,8 @@ export type GoKey = 'start' | 'live' | 'review' | 'sandbox' | 'library' | 'rules
 export interface DodgyNav {
   current: Place;
   go: (k: GoKey) => void;
+  /** The pages inside Prep, Live, or Review, while in one. */
+  tabs?: Bubble[];
 }
 export const DodgyNavContext = createContext<DodgyNav | null>(null);
 
@@ -197,7 +201,7 @@ export interface FoldProps {
 export function HomeBubble({ onClose }: { onClose: () => void }) {
   const nav = useContext(DodgyNavContext);
   if (!nav) return null;
-  const on = nav.current === 'start' || nav.current === 'prep';
+  const on = nav.current === 'start';
   const go = () => {
     onClose();
     nav.go('start');
@@ -322,6 +326,7 @@ function DodgySheet({ items, menu, onHome, onClose }: { items: PageItem[]; menu:
     <div className="fm-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       {!onHome && <div className="fm-bar" />}
       <HomeBubble onClose={onClose} />
+      {nav.tabs && <Bubbles list={nav.tabs} onClose={onClose} />}
       <div className="fm-sheet fm-one" data-mode="plan" role="dialog" aria-label="Dodgy menu">
         {/* Field Day has no events. */}
         {!SOLO && <div className="fm-field">

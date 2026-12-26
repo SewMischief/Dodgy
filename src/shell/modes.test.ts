@@ -52,3 +52,11 @@ test('Home sits outside every mode, so no mode tabs show on it', () => {
   assert.equal(placeOf({ name: 'start' }, true), 'start');
   assert.equal(tabOf({ name: 'start' }, false), undefined);
 });
+
+test('a section has at most three pages, so they and Home fit beside the logo', () => {
+  for (const mode of ['prep', 'live', 'review'] as const) {
+    const tabs = modeTabs(mode, { id: 'e', tournamentId: 't' });
+    assert.ok(tabs.length <= 3, mode);
+    for (const t of tabs) assert.ok(t.label.length <= 7, t.label);
+  }
+});
