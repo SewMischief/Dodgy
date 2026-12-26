@@ -49,3 +49,10 @@ test('Undo last restore works in Field Day: the copy it kept is Field Day’s to
   const before = plan.idb.find(([k]) => k === 'backup:before-restore')![1];
   assert.doesNotThrow(() => readBackup(JSON.stringify(before), true));
 });
+
+// Expenses used to open Spliit. Anyone with a group's link can get in, so one still saved on a device never leaves it.
+test('an old Spliit link stays out of backups', () => {
+  const saved = [['dodgy:spliit', 'https://spliit.app/groups/sample'], ['dodgy:look', 'lodge']];
+  const store = { length: saved.length, key: (i: number) => saved[i][0], getItem: (k: string) => saved.find((e) => e[0] === k)?.[1] ?? null };
+  assert.deepEqual(localPart(store), { 'dodgy:look': 'lodge' });
+});
