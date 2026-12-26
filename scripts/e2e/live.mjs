@@ -68,7 +68,7 @@ const setup = await idb(async (get, put) => {
 check(!!setup, `a seeded event can be made Live (${setup?.event}, next game vs ${setup?.opp})`);
 await page.evaluate(() => { localStorage.removeItem('dodgy:place'); sessionStorage.clear(); });
 await page.reload();
-await page.waitForSelector('.start-mode-plan');
+await page.waitForSelector('.start-mode-field');
 await openMode(page, 'Live');
 await page.waitForSelector('.ev-go', { timeout: 10000 }).catch(() => {});
 check((await modeName()) === 'Live', 'with an event Live, Home’s Scout button opens Live');

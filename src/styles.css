@@ -1492,7 +1492,7 @@ body:has(.fm-bar) .ur-circles { z-index: 119; }
 html[data-look='dbs'] .app-shell[data-home] { --lday-bg: #fff; --lday-panel: #fff; --lday-line: #0f1012; --lday-text: #0f1012; --lday-muted: #3a3a3a; --lday-green: #0f1012; --lday-on: #ff7a00; }
 html[data-look='eink'] .app-shell[data-home] { --lday-bg: #ebe8de; --lday-panel: #f4f2ea; --lday-line: #111; --lday-text: #111; --lday-muted: #3a3a3a; --lday-green: #111; --lday-on: #dcd8cc; }
 html[data-look='whiteblack'] .app-shell[data-home] { --lday-bg: #000; --lday-panel: #000; --lday-line: #fff; --lday-text: #fff; --lday-muted: #c8c8c8; --lday-green: #fff; --lday-on: #333; }
-html[data-look='dbs'] .start-mode-plan { background: #ff7a00; color: #0f1012; }
+html[data-look='dbs'] .start-mode-field { background: #ff7a00; color: #0f1012; }
 /* Home (AC's outdoor package, Dec 18): the field edge to edge, then four big buttons. Sideways and iPad: a column. */
 .start { position: relative; height: 100%; overflow: hidden; display: flex; flex-direction: column; background: var(--lday-bg); color: var(--lday-text); font-family: var(--app-font); }
 .start-top { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -1506,11 +1506,10 @@ html[data-look='dbs'] .start-mode-plan { background: #ff7a00; color: #0f1012; }
 .start-modes { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px 12px calc(var(--safe-bottom) + 12px); }
 .start-mode { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 84px; border: 3px solid var(--lday-text); border-radius: 6px; background: var(--lday-panel); color: var(--lday-text); font: 800 20px var(--app-font); cursor: pointer; transition: transform 120ms ease-out; -webkit-tap-highlight-color: transparent; }
 .start-mode svg { width: 28px; height: 28px; color: var(--lday-text); }
-.start-mode-team { grid-column: 1 / -1; flex-direction: row; gap: 10px; min-height: 52px; }
 .start-field:active, .start-mode:active { transform: scale(0.98); }
 @media (min-aspect-ratio: 1/1) {
   .start { flex-direction: row; }
-  .start-modes { width: 300px; grid-template-columns: 1fr; grid-template-rows: repeat(4, 1fr) minmax(52px, .5fr); padding: calc(var(--safe-top) + 12px) calc(env(safe-area-inset-right) + 12px) calc(var(--safe-bottom) + 12px) 12px; }
+  .start-modes { width: 300px; grid-template-columns: 1fr; grid-template-rows: repeat(4, 1fr); padding: calc(var(--safe-top) + 12px) calc(env(safe-area-inset-right) + 12px) calc(var(--safe-bottom) + 12px) 12px; }
   .start-mode { flex-direction: row; gap: 12px; min-height: 0; font-size: 24px; }
   html.phone .start-modes { width: 210px; gap: 8px; padding: 8px calc(env(safe-area-inset-right) + 8px) 8px 8px; }
   html.phone .start-mode { font-size: 20px; }

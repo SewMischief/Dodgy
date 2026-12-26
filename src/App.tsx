@@ -13,7 +13,6 @@ import Home, { type Section } from './components/Home';
 import StartScreen from './components/StartScreen';
 import { GoHomeContext } from './components/HomeButton';
 import DodgyMenu, { DodgyNavContext, type GoKey } from './components/DodgyMenu';
-import { homeField } from './events/homeEvent';
 import { defaultIn } from './lib/defaultLayout';
 import ModeTabs from './shell/ModeTabs';
 import { modeTabs, placeOf, tabOf, type Mode, type Place, type Screen } from './shell/modes';
@@ -194,13 +193,9 @@ export default function App() {
     </ThemeContext.Provider>
   );
 
-  /** The Dodgy menu's Go to and More. Plan opens the default layout, or the event's main one, like Home's Plan button. */
+  /** The Dodgy menu's Go to and More. */
   function goMenu(k: GoKey) {
     if (k === 'events') setScreen({ name: 'home' });
-    else if (k === 'plan')
-      void homeField()
-        .then(({ field }) => setScreen(field ? { name: 'editor', id: field, walk: true } : { name: 'home' }))
-        .catch(() => setScreen({ name: 'home' }));
     else goRail(k);
   }
 
@@ -217,10 +212,15 @@ export default function App() {
   /** Fields opens on the default layout when one is picked, else on the last field. */
   async function goFields() {
     const id = defaultIn(await listLayouts())?.id;
-    if (id) {
-      const { lastField, rememberField } = await import('./sandbox/store');
-      if (lastField()?.id !== id) rememberField(id, 'walk');
-    }
+    const { lastField } = await import('./sandbox/store');
+    if (id && lastField()?.id !== id) return openField(id, 'walk');
+    setScreen({ name: 'sandbox', open: 'last' });
+  }
+
+  /** Opens a field in Fields as its last one, so a reload comes back to whichever field is open by then. */
+  async function openField(id: string, mode: 'walk' | 'plan') {
+    const { rememberField } = await import('./sandbox/store');
+    rememberField(id, mode);
     setScreen({ name: 'sandbox', open: 'last' });
   }
 
@@ -244,10 +244,9 @@ export default function App() {
   if (screen.name === 'start') {
     return (
       <StartScreen
-        onPlan={(id) => setScreen({ name: 'editor', id, walk: true })}
+        onPlan={(id) => void openField(id, 'plan')}
         onScout={() => goRail('live')}
         onReview={() => goRail('review')}
-        onEvents={() => setScreen({ name: 'home' })}
         onFields={() => setScreen({ name: 'sandbox', open: 'shelf' })}
         onTeam={() => setScreen({ name: 'team' })}
       />

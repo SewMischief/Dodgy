@@ -37,7 +37,7 @@ async function run(device) {
   const question = page.getByText('Field in use');
 
   await page.goto(server.url);
-  await page.waitForSelector('.start-mode-plan', { timeout: 60000 });
+  await page.waitForSelector('.start-mode-field', { timeout: 60000 });
   await page.click('.dm-btn:visible');
   await page.click('.dm-other');
   await page.locator('.dm-more .fm-li', { hasText: 'Fields' }).click();

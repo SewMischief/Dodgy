@@ -31,8 +31,8 @@ const PAGE: Record<Place, string> = { start: 'Home', prep: 'Events', live: 'Scou
  * Fields' own field menu (Menu-D) wears the same button and adds the same Go to and More (see FieldMenu).
  */
 
-/** Where the menu can go. Plan opens the default layout, or the event's main one. */
-export type GoKey = 'start' | 'plan' | 'live' | 'review' | 'sandbox' | 'library' | 'rules' | 'profile' | 'events';
+/** Where the menu can go. */
+export type GoKey = 'start' | 'live' | 'review' | 'sandbox' | 'library' | 'rules' | 'profile' | 'events';
 
 export interface DodgyNav {
   current: Place;
@@ -100,7 +100,6 @@ const ic = (d: ReactNode) => (
 );
 export const DM_ICON = {
   start: SECTION_ICON.home,
-  plan: SECTION_ICON.plan,
   live: SECTION_ICON.scout,
   review: SECTION_ICON.review,
   sandbox: SECTION_ICON.field,
