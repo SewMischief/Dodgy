@@ -1501,6 +1501,7 @@ html.tablet .app-page .topbar { padding-left: calc(env(safe-area-inset-left) + 1
 .app-page .topbar { min-height: calc(var(--safe-top) + 74px); }
 html.tablet .app-page .topbar { min-height: calc(var(--safe-top) * 1.4 + 98px); }
 .dm-more { margin-top: 8px; }
+.dm-told { margin: 4px 6px 0; font-size: 13px; line-height: 1.35; color: var(--muted); }
 .fm-tile { color: var(--text); }
 .fm-tile.on { color: var(--text); }
 .fm-fold span.up svg { transform: rotate(180deg); }

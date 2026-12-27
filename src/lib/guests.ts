@@ -37,6 +37,16 @@ export function isOpen(store: Pick<Storage, 'getItem'>, anyone = ANYONE): boolea
   }
 }
 
+/** The name this device was opened with, if it was a name and not a hold. */
+export function nameTyped(store: Pick<Storage, 'getItem'>): string | undefined {
+  try {
+    const me = JSON.parse(store.getItem(ME) ?? 'null') as { key?: string; name?: string } | null;
+    return (me?.key === NAMED && me.name) || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Remember on this device that it's open: for this name, or for whoever held the logo. */
 export function letIn(store: Pick<Storage, 'setItem'>, name?: string): void {
   store.setItem(ME, JSON.stringify(name ? { key: NAMED, name } : { key: HELD }));

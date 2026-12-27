@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { loadLayout } from '../lib/store';
 import type { BunkerType, Layout, Settings } from '../lib/types';
+import { SOLO } from '../lib/solo';
+import { used } from '../lib/usage';
 import { listFields } from '../sandbox/store';
 import { COLORS, IN_APP, type FromGame, type GoTo, type PlayField, type PlaySetup, type ToGame } from './setup';
 
@@ -34,6 +36,10 @@ export default function PlayGame({ layout, library, settings, onClose }: { layou
   const frame = useRef<HTMLIFrameElement>(null);
   const now = useRef({ layout, library, settings, onClose });
   now.current = { layout, library, settings, onClose };
+
+  useEffect(() => {
+    if (!SOLO) used('Play');
+  }, []);
 
   const [state, setState] = useState<'loading' | 'stuck' | 'open'>('loading');
   useEffect(() => {

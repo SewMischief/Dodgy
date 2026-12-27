@@ -354,6 +354,7 @@ export function DodgyShared({ onClose, fold, onFold }: { onClose: () => void } &
             <span className="fm-tile-ic">{DM_ICON.refresh}</span>
             {refresh === 'offline' ? 'No internet' : refresh === 'busy' ? 'Refreshing' : 'Refresh site'}
           </button>
+          {!SOLO && <p className="dm-told">Goldy can see your name, the days you open Dodgy, the sections you use, and your version. Never what you write or draw.</p>}
         </div>
       )}
       {theme && (
