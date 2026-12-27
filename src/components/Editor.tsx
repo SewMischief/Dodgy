@@ -742,11 +742,12 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const picked = selected?.kind === 'bunker' ? layout.bunkers.find((b) => b.id === selected.id && !b.set) : undefined;
   const trayCard = (
     <FloatCard
-      id="bunkers-left"
+      // On the sticks' side, above them: the minimap has the other side. Each side keeps its own spot.
+      id={settings.swapSticks ? 'bunkers-right' : 'bunkers-left'}
       title="Bunkers"
       className="fc-bunkers"
       zoneClass={fieldMake ? 'z-3d' : 'z-field'}
-      start={{ open: !document.documentElement.classList.contains('phone') || document.documentElement.classList.contains('tablet'), fx: 0, fy: 0 }}
+      start={{ open: !document.documentElement.classList.contains('phone') || document.documentElement.classList.contains('tablet'), fx: settings.swapSticks ? 1 : 0, fy: 0 }}
       chip={
         <>
           <span className="fc-thumbs">

@@ -9,7 +9,7 @@ import { Ic } from '../lib/lineIcons';
  * Share sends them all at once to the share sheet (Save to Photos or Files, Keynote, AirDrop). Shows only
  * while there are slides. A card you can drag, and fold to a chip.
  */
-export default function SlideTray({ zoneClass }: { zoneClass: string }) {
+export default function SlideTray({ zoneClass, left = false }: { zoneClass: string; /** Starts on the left, across from the Bunkers card. */ left?: boolean }) {
   const slides = useSlides();
   const [note, setNote] = useState('');
   if (!slides.length) return null;
@@ -23,10 +23,10 @@ export default function SlideTray({ zoneClass }: { zoneClass: string }) {
   };
   return (
     <FloatCard
-      id="slides"
+      id={left ? 'slides-left' : 'slides'}
       title={`Slides (${n})`}
       chip={<span className="st-chip">Slides <b>{n}</b></span>}
-      start={{ open: true, fx: 1, fy: 0 }}
+      start={{ open: true, fx: left ? 0 : 1, fy: 0 }}
       className="fc-slides"
       zoneClass={zoneClass}
     >
