@@ -67,6 +67,7 @@ export const LINE_ICON = {
   scale: ic(<path d="M12 4v16M8 20h8M5 7h14M5 7l-2.5 6h5zM19 7l-2.5 6h5z" />),
   pin: ic(<path d="M9 3.5h6l-1 6 3 3.5H7l3-3.5zM12 13v7.5" />),
   tv: ic(<path d="M3 6h18v11H3zM8 20.5h8" />),
+  lock: ic(<path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4" />),
   edit: ic(<path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" />),
   film: ic(<path d="M4 5h16v14H4zM8.5 5v14M15.5 5v14M4 9.5h4.5M4 14.5h4.5M15.5 9.5H20M15.5 14.5H20" />),
   warn: ic(<path d="M12 4l9 16H3zM12 10v4.5M12 17.5h.01" />),

@@ -50,7 +50,7 @@ async function run(device) {
   await shot('menu');
 
   await act('Notes').click();
-  await page.locator('.sheet textarea').first().waitFor();
+  await page.locator('.sheet .nt-tabs').waitFor();
   ok(true, 'team notes open');
   await page.locator('.fm-back').click();
   await page.locator('.dm-btn:visible').click();

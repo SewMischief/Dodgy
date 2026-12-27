@@ -16,6 +16,8 @@ export interface TeamNote {
   at: number;
   /** Staff name of whoever wrote it, when known. */
   by?: string;
+  /** Just for whoever wrote it: never goes in anything that's shared. */
+  mine?: boolean;
 }
 
 export interface TeamFile {
@@ -40,6 +42,10 @@ export const teamKey = (t: { name: string; lib?: string }) => (t.lib ? 'id:' + t
 export const playerKey = (p: { name: string; pid?: string }) => (p.pid ? 'id:' + p.pid : norm(p.name));
 /** A player by key, or by name (older links and saved places still use names). */
 export const findPlayer = <P extends { name: string; pid?: string }>(list: P[], key: string) => list.find((p) => playerKey(p) === key) ?? list.find((p) => norm(p.name) === key);
+
+/** A player's name from any roster the team has had. Before permanent IDs, the key is the name. */
+export const pastName = (e: TeamEntry | undefined, key: string) =>
+  findPlayer(e?.seen.flatMap((s) => s.team.players) ?? [], key)?.name ?? (key.startsWith('id:') ? 'A player' : key.replace(/(^|\s)\S/g, (c) => c.toUpperCase()));
 
 export async function loadTeamFile(key: string): Promise<TeamFile> {
   return ((await get(fileKey(key))) as TeamFile | undefined) ?? { key, notes: [], updatedAt: 0 };

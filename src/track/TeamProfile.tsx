@@ -9,9 +9,11 @@ import { norm } from '../lib/names';
 import { combineAll } from './merge';
 import { listMatches, loadMatches, loadTournaments, saveTournament } from './store';
 import { teamColorsFor } from './colors';
-import { findPlayer, findTeam, latestRoster, loadTeamFile, moveTeamFile, playerKey as pkey, playerScout, recordOf, saveTeamFile, teamDirectory, type TeamEntry, type TeamFile, type TeamGameRow, type TeamNote } from './teams';
+import { findPlayer, findTeam, latestRoster, loadTeamFile, moveTeamFile, pastName, playerKey as pkey, playerScout, recordOf, saveTeamFile, teamDirectory, type TeamEntry, type TeamFile, type TeamGameRow, type TeamNote } from './teams';
 import { People, PlayerSheet, readPhoto } from './rosterParts';
 import { iconName } from './iconShape';
+import { useNotesHere } from '../notes/box';
+import { asQuick, fileWithNote } from '../notes/teamNotes';
 import { kd, lifeBeats } from './stats';
 import PctTile from './PctTile';
 import PbStats from './PbStats';
@@ -95,8 +97,12 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
 
   // Notes save a moment after typing stops, and right away when leaving the page.
   const pending = useRef<TeamFile | null>(null);
+  /** Ahead of `file` until the next render, so two changes in a row both count. */
+  const newestFile = useRef<TeamFile | null>(null);
+  newestFile.current = file;
   const update = (f: TeamFile, now = false) => {
     setFile(f);
+    newestFile.current = f;
     pending.current = f;
     window.clearTimeout(saveTimer.current);
     const flush = () => {
@@ -137,6 +143,22 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
           { key: 'print', label: 'Print or PDF', icon: LINE_ICON.printer, onClick: () => window.setTimeout(() => window.print(), 300) },
           ...(editable && !playerKey ? [{ key: 'name', label: 'Rename', icon: DM_ICON.edit, onClick: () => setRenaming(true), page: true }] : []),
         ]
+      : null,
+  );
+  // A quick note on this page is about the team, or the player that's open.
+  const about = entry && playerKey ? findPlayer(latestRoster(entry), playerKey) : undefined;
+  // Someone who left the roster still has their notes.
+  const gone = !about && playerKey && file?.players?.[playerKey] ? playerKey : undefined;
+  const notesOf = about ? pkey(about) : gone;
+  useNotesHere(() =>
+    entry && file && file.key === fileKey
+      ? {
+          place: { team: fileKey, player: notesOf },
+          name: about?.name || (gone && pastName(entry, gone)) || entry.name,
+          notes: asQuick((notesOf ? file.players?.[notesOf]?.notes : file.notes) ?? []),
+          put: (n, player) => update(fileWithNote(newestFile.current ?? file, player, n), true),
+          says: (a) => a.name,
+        }
       : null,
   );
   if (entry === undefined || !file || !tours) return <div className="loading">Loading team…</div>;
@@ -528,6 +550,7 @@ function NotesBox({ notes, me, empty, onChange, onSaved }: { notes: TeamNote[]; 
             <div className="tp-note-meta">
               <span>{new Date(n.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
               {n.by && <span>· {n.by}</span>}
+              {n.mine && <span>· Just me</span>}
               <span className="spacer" />
               <button className="link-btn small" onClick={() => setEditing(editing === n.id ? null : n.id)}>{editing === n.id ? 'Done' : 'Edit'}</button>
               <button className="link-btn small danger-text" onClick={() => setDel(n.id)}>Delete</button>
