@@ -5,8 +5,9 @@ import type { LayoutNote, NoteAuthor, Settings } from '../lib/types';
 import { closeNote, notesHere, samePlace, setAbout, useHere, useNoteBox, type NotePlace } from './box';
 import { loadGeneral, saveNote } from './save';
 
-const NoteMic = lazy(() => import('./NoteMic'));
-const PlayerPick = lazy(() => import('./PlayerPick'));
+// Marked pure so Field Day, which has no notes, leaves the files out.
+const NoteMic = /* @__PURE__ */ lazy(() => import('./NoteMic'));
+const PlayerPick = /* @__PURE__ */ lazy(() => import('./PlayerPick'));
 
 /** Who a shared note says it's from: the tag set in Your profile, or the name's initials. */
 function author(s: Settings): NoteAuthor | undefined {

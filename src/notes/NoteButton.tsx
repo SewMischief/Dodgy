@@ -5,7 +5,8 @@ import NoteForm from './NoteForm';
 import { closeNote, openNote, useNoteBox, useOnlyButton } from './box';
 import './notes.css';
 
-const NotesSheet = lazy(() => import('./NotesSheet'));
+// Marked pure so Field Day, which has no notes, leaves the files out.
+const NotesSheet = /* @__PURE__ */ lazy(() => import('./NotesSheet'));
 
 /**
  * The Note button beside the Dodgy face, on every page (Goldy, Dec 26: "a notes button always off of dodgy (to side),
