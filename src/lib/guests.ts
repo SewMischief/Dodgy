@@ -1,25 +1,41 @@
+import { UPRISING } from '../track/uprising.ts';
+
 /**
- * Dodgy's lock (Goldy, Dec 18): the screen asks for a name, but no name opens Dodgy. The only way in is holding
- * the Dodgy logo for 3 full seconds (10 until Dec 25), with no countdown or hint. After that, this device stays open.
+ * Dodgy's lock. Seattle Uprising's players, coaches, and staff get in by name, typed or picked from the list, with no
+ * password (Goldy, Dec 26; before that no name opened it). Holding the Dodgy logo for 3 full seconds (10 until Dec 25)
+ * also opens it, with no countdown or hint. After either, this device stays open.
  *
- * Honest limit: the code is public, so this keeps out people who wander in, not a determined coder.
+ * Honest limit: the list is on the screen, so this keeps nobody out who wants in.
  */
 export const HOLD_MS = 3_000;
 const ME = 'dodgy:guest';
 const HELD = 'held-logo';
+const NAMED = 'uprising';
 
-/** Whether someone already held the logo on this device. */
+export const NAMES: readonly string[] = [...UPRISING.players, ...UPRISING.coaches, ...UPRISING.staff];
+
+const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ');
+
+/** The Uprising name someone typed: their full name, or a first or last name only one person has. */
+export function whoIs(typed: string): string | undefined {
+  const t = plain(typed);
+  const fits = NAMES.filter((n) => plain(n) === t || plain(n).split(' ').includes(t));
+  return fits.length === 1 ? fits[0] : undefined;
+}
+
+/** Whether this device was opened before, by a name still on the team or by holding the logo. */
 export function isOpen(store: Pick<Storage, 'getItem'>): boolean {
   try {
-    return (JSON.parse(store.getItem(ME) ?? 'null') as { key?: string } | null)?.key === HELD;
+    const me = JSON.parse(store.getItem(ME) ?? 'null') as { key?: string; name?: string } | null;
+    return me?.key === HELD || (me?.key === NAMED && NAMES.includes(me.name ?? ''));
   } catch {
     return false;
   }
 }
 
-/** Someone held the logo long enough: remember it on this device. */
-export function letIn(store: Pick<Storage, 'setItem'>): void {
-  store.setItem(ME, JSON.stringify({ key: HELD }));
+/** Remember on this device that it's open: for this Uprising name, or for whoever held the logo. */
+export function letIn(store: Pick<Storage, 'setItem'>, name?: string): void {
+  store.setItem(ME, JSON.stringify(name ? { key: NAMED, name } : { key: HELD }));
 }
 
 /** What the Name box says each time, in turn (Goldy, Dec 18: "cycle through some funny refusal notices"). */

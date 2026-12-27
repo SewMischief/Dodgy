@@ -1,9 +1,11 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { HOLD_MS, isOpen, letIn, refusal } from '../lib/guests';
+import { HOLD_MS, isOpen, letIn, refusal, whoIs } from '../lib/guests';
+import { UPRISING } from '../track/uprising';
 
 /**
- * Dodgy's lock (Goldy, Dec 18): big logo, one name box, Open. No name opens Dodgy; the only way in is holding the
- * logo for 3 full seconds, with no countdown or hint.
+ * Dodgy's lock (Goldy, Dec 18 and 26): big logo, one name box, Open. Uprising's players, coaches, and staff type their
+ * name or pick it from the list. Anyone else is refused. Holding the logo for 3 full seconds also opens it,
+ * with no countdown or hint.
  */
 export default function TeamLock({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(() => isOpen(localStorage));
@@ -13,18 +15,21 @@ export default function TeamLock({ children }: { children: ReactNode }) {
   const hold = useRef<number | undefined>(undefined);
   if (open) return <>{children}</>;
   const letGo = () => window.clearTimeout(hold.current);
+  const enter = (who?: string) => {
+    letIn(localStorage, who);
+    setOpen(true);
+  };
   const press = () => {
     letGo();
-    hold.current = window.setTimeout(() => {
-      letIn(localStorage);
-      setOpen(true);
-    }, HOLD_MS);
+    hold.current = window.setTimeout(() => enter(), HOLD_MS);
   };
   return (
     <div className="team-lock">
       <form
         onSubmit={(e) => {
           e.preventDefault();
+          const who = whoIs(name);
+          if (who) return enter(who);
           setTries((t) => t + 1);
           setWrong(true);
         }}
@@ -56,6 +61,14 @@ export default function TeamLock({ children }: { children: ReactNode }) {
         />
         {wrong && <p className="error" role="alert">{refusal(tries)}</p>}
         <button className="btn primary" type="submit" disabled={!name.trim()}>Open</button>
+        <select className="text-input" aria-label="Pick your name" value="" onChange={(e) => enter(e.target.value)}>
+          <option value="" disabled>Or pick your name</option>
+          {([['Players', UPRISING.players], ['Coaches', UPRISING.coaches], ['Staff', UPRISING.staff]] as const).map(([label, names]) => (
+            <optgroup key={label} label={label}>
+              {names.map((n) => <option key={n}>{n}</option>)}
+            </optgroup>
+          ))}
+        </select>
       </form>
     </div>
   );

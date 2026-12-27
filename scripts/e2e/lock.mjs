@@ -1,6 +1,7 @@
 // Dodgy's lock, on the built app (run after `npm run build`):
 //   node scripts/e2e/lock.mjs
-// A name never opens it, letting go of the logo early doesn't either, a 3-second hold does, and the device stays open.
+// An Uprising name opens it, typed or picked, and other names don't. Letting go of the logo early doesn't, a 3-second
+// hold does, and the device stays open.
 // A device that was opened before stays open too.
 import { chromium, devices, serveDist } from './serve.mjs';
 
@@ -17,9 +18,9 @@ for (const name of ['iPhone 15 Pro', 'iPad Pro 11']) {
   await page.goto(server.url);
   const logo = page.locator('.team-lock-logo');
   await logo.waitFor();
-  await page.getByLabel('Name').fill('Goldy');
+  await page.getByLabel('Name', { exact: true }).fill('Goldy');
   await page.getByRole('button', { name: 'Open' }).click();
-  check(await page.getByRole('alert').isVisible() && await logo.isVisible(), `${name}: a name is refused`);
+  check(await page.getByRole('alert').isVisible() && await logo.isVisible(), `${name}: a name off the team is refused`);
   const box = await logo.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
@@ -34,6 +35,20 @@ for (const name of ['iPhone 15 Pro', 'iPad Pro 11']) {
   await page.reload();
   await page.waitForSelector('.app-shell');
   check(!(await logo.count()), `${name}: it stays open after a reload`);
+  await ctx.close();
+}
+for (const how of ['typed', 'picked']) {
+  const ctx = await browser.newContext({ ...devices['iPhone 15 Pro'], deviceScaleFactor: 1, serviceWorkers: 'block' });
+  const page = await ctx.newPage();
+  await page.goto(server.url);
+  if (how === 'typed') {
+    await page.getByLabel('Name', { exact: true }).fill('graham arnold ');
+    await page.getByRole('button', { name: 'Open' }).click();
+  } else await page.getByLabel('Pick your name').selectOption('Jimmy Vuong');
+  await page.waitForSelector('.app-shell');
+  await page.reload();
+  await page.waitForSelector('.app-shell');
+  check(!(await page.locator('.team-lock').count()), `an Uprising name ${how} opens it, and it stays open`);
   await ctx.close();
 }
 const old = await browser.newContext({ serviceWorkers: 'block' });
