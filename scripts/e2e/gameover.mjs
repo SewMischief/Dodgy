@@ -43,6 +43,17 @@ const p = fresh;
 // 1. Game over.
 await p.getByRole('button', { name: 'Match menu' }).click();
 await p.getByRole('button', { name: /Game over/ }).click();
+// Its notes take its place in the menu, typed and then checked: one Back at a time, and Game over is there again after.
+await p.getByRole('button', { name: 'Type', exact: true }).click();
+check((await p.locator('.fm-back:visible').count()) === 1, 'typing notes on the game shows one Back');
+await p.locator('.sheet textarea').fill('They played tight on the snake side');
+await p.getByRole('button', { name: 'Save note' }).click();
+await p.locator('.sheet h2', { hasText: 'Notes on the whole game' }).waitFor();
+await p.waitForTimeout(400);
+check((await p.locator('.fm-back:visible').count()) === 1, 'checking those notes shows one Back');
+if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
+await p.locator('.vc-actions .btn:visible').last().click();
+await p.locator('.sheet h2', { hasText: 'Game over' }).waitFor();
 await p.getByRole('button', { name: 'Save and review it' }).click();
 await p.locator('.game-over').waitFor({ timeout: 10000 }).catch(() => {});
 check(await p.locator('.game-over').isVisible(), 'Game over opens the game in Review with the game-over bar');
