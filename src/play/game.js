@@ -592,12 +592,12 @@ function setup(){gl.toneMapping=THREE.NeutralToneMapping;gl.toneMappingExposure=
  const S=600,out=new THREE.Shape([[-S,-S],[S,-S],[S,S],[-S,S]].map(q=>new THREE.Vector2(...q))),hx=FW/2+PAD,hy=FH/2+PAD;out.holes.push(new THREE.Path([[-hx,-hy],[hx,-hy],[hx,hy],[-hx,hy]].map(q=>new THREE.Vector2(...q))));const og=new THREE.ShapeGeometry(out),uv=og.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/S/2+.5,uv.getY(i)/S/2+.5);
  const far=new THREE.Mesh(og,std({map:tex(canvas(512,512,(x,w)=>{x.fillStyle=LOOK.turf;x.fillRect(0,0,w,w);grain(x,w,w,.6,.4);blades(x,w,w,6)}),60),roughness:1,color:LOOK.outerTurf}));far.rotation.x=-Math.PI/2;far.position.set(75,0,60);scene.add(far);
  // safety net on poles, 10 ft out
- const net=canvas(64,64,x=>{x.strokeStyle='rgba(20,20,20,0.85)';x.lineWidth=3;x.strokeRect(0,0,64,64)}),poles=[],D=(a,b)=>[[75,60-b,a,0],[75,60+b,a,0],[75-a/2,60,b*2,Math.PI/2],[75+a/2,60,b*2,Math.PI/2]];
- for(const[x,z,w,r]of D(FW+20,FH/2+10)){flat(w,18,new THREE.MeshBasicMaterial({map:tex(net,w/1.5,12),transparent:true,side:2,depthWrite:false,color:LOOK.netColor}),x,9,z,r).renderOrder=3;for(let s=-w/2;s<=w/2+.01;s+=20)poles.push(r?[x,9,z+s]:[x+s,9,z])}
- inst(new THREE.CylinderGeometry(.2,.2,18,8),std({color:LOOK.poleColor,roughness:.6,metalness:.4}),poles);
+ const net=canvas(64,64,x=>{x.strokeStyle='rgba(20,20,20,0.85)';x.lineWidth=3;x.strokeRect(0,0,64,64)}),D=(a,b)=>[[75,60-b,a,0],[75,60+b,a,0],[75-a/2,60,b*2,Math.PI/2],[75+a/2,60,b*2,Math.PI/2]];
+ for(const[x,z,w,r]of D(FW+20,FH/2+10)){flat(w,18,new THREE.MeshBasicMaterial({map:tex(net,w/1.5,12),transparent:true,side:2,depthWrite:false,color:LOOK.netColor}),x,9,z,r).renderOrder=3;EDGE.push([scene.children[scene.children.length-1],x,z,r]);const poles=[];for(let s=-w/2;s<=w/2+.01;s+=20)poles.push(r?[x,9,z+s]:[x+s,9,z]);
+  inst(new THREE.CylinderGeometry(.2,.2,18,8),std({color:LOOK.poleColor,roughness:.6,metalness:.4}),poles);EDGE.push([scene.children[scene.children.length-1],x,z,r])}
  // curtain walls, low boards, and the banners on them
  const wall=std({color:LOOK.walls,roughness:.95,side:2}),board=std({color:LOOK.boards,roughness:.8});for(const[x,z,w,r]of D(FW+60,FH/2+30))flat(w,26,wall,x,13,z,r);
- for(const[x,z,w,r]of D(FW+14,FH/2+7)){const q=new THREE.Mesh(new THREE.BoxGeometry(w,3,.3),board);q.position.set(x,1.5,z);q.rotation.y=r;scene.add(q)}
+ for(const[x,z,w,r]of D(FW+14,FH/2+7)){const q=new THREE.Mesh(new THREE.BoxGeometry(w,3,.3),board);q.position.set(x,1.5,z);q.rotation.y=r;scene.add(q);EDGE.push([q,x,z,r])}
  const bg=bannerGeometry();
  const im=new Image();im.onload=()=>{const t=new THREE.Texture(im);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.needsUpdate=true;const m=new THREE.Mesh(bg,new THREE.MeshLambertMaterial({map:t}));m.position.set(75,0,60);scene.add(m)};im.src='./banners.webp'}
 function inst(geo,mat,list){const m=new THREE.InstancedMesh(geo,mat,list.length),d=new THREE.Object3D(),c=new THREE.Color();list.forEach((q,i)=>{d.position.set(q[0],q[1],q[2]);d.scale.set(...(q[3]||[1,1,1]));d.rotation.y=q[5]||0;d.updateMatrix();m.setMatrixAt(i,d.matrix);if(q[4])m.setColorAt(i,c.set(q[4]))});m.frustumCulled=false;scene.add(m);return m}
@@ -675,6 +675,7 @@ function buildHand(){if(hand)handS.remove(hand);hand=new THREE.Group();const J=K
 function resize(){if(!gl)return;W=innerWidth;H=innerHeight;tall=H>W;stickR=Math.min(W,H)>600?66:52;gl.setPixelRatio(ptScale);gl.setSize(W,H,false);const d=Math.min(2,devicePixelRatio||1);ov.width=W*d;ov.height=H*d;g2.dpr=d;still3=0;cam.aspect=handC.aspect=W/H;handC.fov=tall?66:52;handC.updateProjectionMatrix();mapDirty()}
 const fovs=()=>tall?80:58,third=()=>!!opt.view3&&!watch;let zoomK=0,hs=1,rush=0;
 const lerp=(a,b,k)=>a+(b-a)*k;
+const EDGE=[];function edges(){const c=cam.position;for(const[o,x,z,r]of EDGE)o.visible=tpK<=0||(r?(c.x-x)*(75-x)>0:(c.z-z)*(60-z)>0)}
 function setCam(dt,al){const me=P[0],m=mode!=='demo'&&phase!=='demo';let fov=fovs();const over=!m||phase==='done'||phase==='replay'||phase==='recap'||watch;if(!over)fov+=opt.vw;cam.clearViewOffset&&cam.clearViewOffset();let x,y,z,yaw,pitch;
  zoomK+=((S.zoom&&phase==='live'?1:0)-zoomK)*(1-Math.exp(-dt*16));
  if(!m||phase==='done'){const t=performance.now()/1000*(calm?0:.045)-1.1;x=75+Math.cos(t)*88;y=60+Math.sin(t)*76;z=30;yaw=Math.atan2(60-y,75-x);pitch=-.33;fov=tall?74:52;const r=$('menu').getBoundingClientRect();if(!$('menu').hidden)cam.setViewOffset(W,H,-r.right/2,0,W,H)}
@@ -691,23 +692,25 @@ function setCam(dt,al){const me=P[0],m=mode!=='demo'&&phase!=='demo';let fov=fov
 /* Third person. The camera rides behind your shoulder and well above your head, so it looks over bunkers and down the field.
    Your barrel still shoots from your own eye line, exactly as in first person, and the camera is turned so that line runs
    just above the middle of the picture, with more field below it than sky above. Anything solid between you and the camera lifts it over first, and only then
-   pulls it in. Zoom brings it down to your own eyes. */
-const FAR3=95;let tpK=0,tpIn=1,tpUp=0,tpS=null;
+   pulls it in. Zoom brings it down to your own eyes. It can back up as far as the walls (OUT3), and whichever net and boards it
+   goes behind are left out of the picture. A camera set high and close tips down to keep you in view, by the sliders alone. */
+const FAR3=95,OUT3=28;let tpK=0,tpIn=1,tpUp=0,tpS=null;
 function boomAt(x,y,z,yaw,pitch,up){const D=opt.vd*Math.cos(pitch*.6),c=Math.cos(yaw),s=Math.sin(yaw);return[x-c*D-s*opt.vs,y-s*D+c*opt.vs,Math.max(1.3,z+(5.35-Math.min(5.35,z))*.5+opt.vh-Math.sin(pitch)*opt.vd*.45+up)]}
+const tip3=()=>{const h=(fovs()+opt.vw)*DEG/2;return clamp(Math.atan2(opt.vh,opt.vd)-h*.8-.25,0,Math.max(0,Math.atan(Math.tan(h)*.7)-(tall?.15:.11)))};
 // how much of the way from your head to the camera is open, with room around it
 function boomFree(a,b){const n=Math.ceil(hyp(b[0]-a[0],b[1]-a[1],b[2]-a[2])/.4);for(let i=1;i<=n;i++){const k=i/n,x=lerp(a[0],b[0],k),y=lerp(a[1],b[1],k),z=lerp(a[2],b[2],k),r=.25+.35*k;for(const[u,v,w]of[[0,0,-r],[r,0,0],[-r,0,0],[0,r,0],[0,-r,0]])if(solid(x+u,y+v,z+w))return Math.max(0,(i-1)/n)}return 1}
 function boom(x,y,z,yaw,pitch,dt,k){const me=P[0],K=dt?1-Math.exp(-dt*9):1; // leaning moves the camera gently, not with a jerk
  if(!tpS||!dt||hyp(tpS[0]-me.lx,tpS[1]-me.ly)>4)tpS=[me.lx,me.ly];tpS[0]+=(me.lx-tpS[0])*K;tpS[1]+=(me.ly-tpS[1])*K;const ax=x-me.lx+tpS[0],ay=y-me.ly+tpS[1],head=[ax,ay,Math.max(z,2.2)+.7];
- let up=0,f=0,b=null;for(const u of[0,1.5,3,5,7]){const c=boomAt(ax,ay,z,yaw,pitch,u);c[0]=clamp(c[0],-6,FW+6);c[1]=clamp(c[1],-6,FH+6);const g=boomFree(head,c);if(g>f+.02){f=g;up=u;b=c}if(g===1)break}
- tpUp+=(up-tpUp)*(dt?1-Math.exp(-dt*7):1);b=boomAt(ax,ay,z,yaw,pitch,tpUp);b[0]=clamp(b[0],-6,FW+6);b[1]=clamp(b[1],-6,FH+6);const g=boomFree(head,b);tpIn=g<tpIn||!dt?g:tpIn+(g-tpIn)*(1-Math.exp(-dt*5));
+ let up=0,f=0,b=null;for(const u of[0,1.5,3,5,7]){const c=boomAt(ax,ay,z,yaw,pitch,u);c[0]=clamp(c[0],-OUT3,FW+OUT3);c[1]=clamp(c[1],-OUT3,FH+OUT3);const g=boomFree(head,c);if(g>f+.02){f=g;up=u;b=c}if(g===1)break}
+ tpUp+=(up-tpUp)*(dt?1-Math.exp(-dt*7):1);b=boomAt(ax,ay,z,yaw,pitch,tpUp);b[0]=clamp(b[0],-OUT3,FW+OUT3);b[1]=clamp(b[1],-OUT3,FH+OUT3);const g=boomFree(head,b);tpIn=g<tpIn||!dt?g:tpIn+(g-tpIn)*(1-Math.exp(-dt*5));
  tpK=k*tpIn;const q=tpIn,c=[lerp(x,lerp(head[0],b[0],q),k),lerp(y,lerp(head[1],b[1],q),k),lerp(z,lerp(head[2],b[2],q),k)];
  // face the spot the barrel line reaches far away
- const h=Math.cos(pitch)*FAR3,tx=x+Math.cos(yaw)*h-c[0],ty=y+Math.sin(yaw)*h-c[1],tz=z+Math.sin(pitch)*FAR3-c[2];return[...c,Math.atan2(ty,tx),Math.atan2(tz,hyp(tx,ty))-(tall?.15:.11)*k*q]}
+ const h=Math.cos(pitch)*FAR3,tx=x+Math.cos(yaw)*h-c[0],ty=y+Math.sin(yaw)*h-c[1],tz=z+Math.sin(pitch)*FAR3-c[2];return[...c,Math.atan2(ty,tx),Math.atan2(tz,hyp(tx,ty))-((tall?.15:.11)+tip3())*k*q]}
 // where the crosshair goes: the barrel line, at the distance of whatever it is on
 let xd=1/FAR3;function crosshair(me,dt){if(!third())return[W/2,H/2];const d=!cur||cur.near||cur.k==='none'?FAR3:clamp(cur.d,9,220);xd+=(1/d-xd)*(dt?1-Math.exp(-dt*22):1);const r=1/xd,h=Math.cos(view.pitch)*r,q=toScreen(px(me)+Math.cos(view.yaw)*h,py(me)+Math.sin(view.yaw)*h,me.ez+Math.sin(view.pitch)*r);return q||[W/2,H/2]}
 const o3=new THREE.Object3D(),c3=new THREE.Color(),q3=new THREE.Vector3();
 function toScreen(x,y,z){q3.set(x,z,y).project(cam);return q3.z>1?null:[(q3.x+1)*W/2,(1-q3.y)*H/2]}
-function draw(dt,al){now.value=opt.stain?-1:T;alive3(dt);const m=phase!=='demo',rc=phase==='recap',rp=phase==='replay'||rc,st=rc?recapNow():rp?rec[Math.min(rec.length-1,rep.f|0)]:null,me=P[0];setCam(dt,al);
+function draw(dt,al){now.value=opt.stain?-1:T;alive3(dt);const m=phase!=='demo',rc=phase==='recap',rp=phase==='replay'||rc,st=rc?recapNow():rp?rec[Math.min(rec.length-1,rep.f|0)]:null,me=P[0];setCam(dt,al);edges();
  for(const f of figs)if(f)f.g.visible=false;
  const L=st?st.p:P;for(const p of L){const wk=!st&&p.out&&p.wk;if(!rc&&P[p.i].gone)continue;const mine=m&&!rp&&!p.i&&third()&&phase!=='done',self=m&&!(mine&&tpK>.3)&&!watch&&!p.i&&!rp&&phase!=='done'&&S.fly<=0&&!(phase==='look'&&phT<1.7);if(self)continue;  if(wk){if(hyp(wk.x-cam.position.x,wk.y-cam.position.z)>2.6)pose({...p,st:0,lx:0,ly:0,vx:wk.vx,vy:wk.vy,step:wk.step,rl:0,dive:0},wk.x,wk.y,wk.a,dt).g.scale.setScalar(1);continue}
   const x=st?p.x+p.lx:lerp(p.x0,px(p),al),y=st?p.y+p.ly:lerp(p.y0,py(p),al);if(m&&!rp&&hyp(x-cam.position.x,y-cam.position.z,HT[p.st]*.8-cam.position.y)<(mine?2.2:p.side?2.6:3.8)&&(!p.i||p.out||!p.side))continue; // don't look out from inside a body
@@ -858,7 +861,7 @@ const IC={plans:'<path d="M9 4h6v3H9zM9 5.5H6V20h12V5.5h-3M9 12h6M9 16h4"/>',sta
 const ic=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[k]+'</svg>',tile=(k,n,at)=>`<button class="tile" ${at}>${ic(k)}${n}</button>`,line=(k,n,at)=>`<button class="li" ${at}>${ic(k)}${n}</button>`;
 const togBtn=([k,n])=>`<button class="tog" data-t="${k}" aria-pressed="${opt[k]}">${n}</button>`,MAPS=[['map','Minimap'],['mapUs','Team'],['mapOpp','Opps'],['mapDead','Dead zones']];
 function mapTogs(){return'<div class="mtog">'+MAPS.map(([k,n])=>tile(k,n,`data-t="${k}" aria-pressed="${opt[k]}"`)).join('')+'</div>'}
-const SL=[['vd','Distance',4,20,.5,v=>v+' ft'],['vh','Height',0,14,.5,v=>v+' ft'],['vs','Side',-5,5,.2,v=>Math.abs(v)<.05?'Middle':Math.abs(v).toFixed(1)+(v<0?' left':' right')],['vw','Width',-10,24,1,v=>v===0?'Normal':(v>0?'+':'')+v]];
+const SL=[['vd','Distance',3,30,.5,v=>v+' ft'],['vh','Height',-3,25,.5,v=>v+' ft'],['vs','Side',-12,12,.2,v=>Math.abs(v)<.05?'Middle':Math.abs(v).toFixed(1)+(v<0?' left':' right')],['vw','Width',-20,40,1,v=>v===0?'Normal':(v>0?'+':'')+v]];
 function viewCtl(){return seg('view3','View',[[0,'First person'],[1,'Third person']]).replace('<b>View</b>','')+SL.filter(q=>opt.view3||q[0]==='vw').map(([k,n,a,b,s,f])=>`<label class="sl"><b>${n}</b><input type="range" data-r="${k}" min="${a}" max="${b}" step="${s}" value="${opt[k]}" style="--at:${(opt[k]-a)/(b-a)}"><output>${f(opt[k])}</output></label>`).join('')+(SL.some(q=>opt[q[0]]!==DEF[q[0]])?'<button class="plain" data-a="viewreset">Back to normal</button>':'')}
 $('vb').onclick=()=>{if(!paused)setPause(true);if(paused)viewCard()};
 function viewShow(){$('hud').classList.toggle('tp',!!opt.view3);if($('card').classList.contains('sheet')&&!$('card').hidden)viewCard();if(!$('menu').hidden)$('views').innerHTML=viewCtl();still3=0}

@@ -56,7 +56,7 @@ export async function sendNote(note: TeamNote): Promise<boolean> {
   return !(await get(id, store()));
 }
 
-/** Sends what's waiting when Dodgy opens, and when signal comes back. */
+/** Sends what's waiting when Dodgy or its lock opens, and when signal comes back. */
 export function watchNotes(): void {
   const go = () => void sendWaiting().catch(() => {});
   window.addEventListener('online', go);

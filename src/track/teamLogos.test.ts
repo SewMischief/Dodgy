@@ -2,10 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { teamLogo } from './teamLogos.ts';
+import { UPRISING } from './uprising.ts';
 
 const dir = new URL('../../public/teams/', import.meta.url);
 const seed = readFileSync(new URL('./seedWorldCup2026.ts', import.meta.url), 'utf8');
-const pros = [...seed.matchAll(/\{ key: '\w+', name: '([^']+)', home:/g)].map((m) => m[1]);
+// Uprising's entry is in its own file, since the lock reads it too.
+const pros = [...seed.matchAll(/\{ key: '\w+', name: '([^']+)', home:/g)].map((m) => m[1]).concat(UPRISING.name);
 
 test('every 2026 pro team has its logo, except the four Goldy left out (Dec 23)', () => {
   assert.equal(pros.length, 24);

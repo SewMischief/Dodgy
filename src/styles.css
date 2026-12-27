@@ -1500,6 +1500,7 @@ html.phone .bunker-card { top: auto; bottom: calc(var(--safe-bottom) + 8px); lef
 .team-lock .btn { width: 100%; min-height: 48px; }
 .team-lock .error { color: #b3261e; margin: 0; }
 html .team-lock .text-input { background: #fffdf8; color: #2e261d; border: 1px solid #e2d8c6; }
+.team-lock select { text-align-last: center; }
 html .team-lock .btn.primary { background: #3f5a49; border-color: #3f5a49; color: #fff; }
 
 /* Save or send on Fields (Goldy's pick Slide-A): take a slide, send a pack, send the layout. */
