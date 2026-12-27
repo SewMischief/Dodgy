@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { Backdrop, BunkerType, EventInfo, Layout, Mark, MarkLayer, NoteAbout, PlacedBunker, Settings, Zone } from '../lib/types';
 import { FIELD_LENGTH } from '../lib/types';
-import { deletePhoto, loadLayout, loadPhoto, newId, readPhotoFile, requestPersistence, saveLayout, savePhoto } from '../lib/store';
+import { dropPhoto, loadLayout, loadPhoto, newId, readPhotoFile, requestPersistence, saveLayout, savePhoto } from '../lib/store';
 import { makeSaver } from '../lib/saveSoon';
 import PhotoLineUp, { exactBackdrop, fittedBackdrop } from './PhotoPanel';
 import { cropNxlMap, isNxlMap, NXL_2026, picUrl, readMap, saveFieldPic, type FieldPic } from '../lib/fieldMaps';
@@ -544,10 +544,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     if (old && settings.keepPhotoAfterSave !== true) {
       const { backdrop: _gone, ...rest } = l;
       l = rest;
-      void deletePhoto(old.photo);
     }
     put(l);
     await saveLayout(l);
+    if (old && !l.backdrop) await dropPhoto(old.photo, l.id);
     flash(old && !l.backdrop ? 'Saved · photo removed' : 'Saved');
   };
 
@@ -654,7 +654,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       // A new photo keeps the old see-through amount.
       const bd = nxl ? exactBackdrop(id, w, h) : fittedBackdrop(id, w, h);
       put({ ...l, backdrop: { ...bd, fade: old?.fade ?? START_FADE }, updatedAt: Date.now() });
-      if (old) void deletePhoto(old.photo);
+      if (old) void letGo(old.photo);
       setSelected(null);
       setMode('edit');
       setMenu(null);
@@ -673,20 +673,27 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     const old = l.backdrop;
     const bd = p.kind === 'nxl' || !p.fit ? fixOldNxl(exactBackdrop(id, p.w, p.h)) : { photo: id, w: p.w, h: p.h, ...p.fit, fade: 0, set: true };
     put({ ...l, backdrop: { ...bd, fade: old?.fade ?? START_FADE }, updatedAt: Date.now() });
-    if (old) void deletePhoto(old.photo);
+    if (old) void letGo(old.photo);
     setSelected(null);
     setMode('edit');
     setMenu(null);
     flash(p.kind === 'nxl' ? 'NXL layout placed on the field' : 'Saved field placed where it was set');
   };
   const pickPhoto = (file: File | undefined) => file && placePhoto(readPhotoFile(file));
+  /** The layout has a new photo, or none. That's saved first, so it never points at a picture that's gone. */
+  const letGo = async (photo: string) => {
+    const l = layoutRef.current;
+    if (!l) return;
+    await saveLayout(l);
+    await dropPhoto(photo, l.id);
+  };
   const removePhoto = () => {
     const l = layoutRef.current;
     if (!l?.backdrop) return;
     const old = l.backdrop.photo;
     const { backdrop: _gone, ...rest } = l;
     put({ ...rest, updatedAt: Date.now() });
-    void deletePhoto(old);
+    void letGo(old);
     flash('Photo removed');
   };
   const setBunker = (id: string, on: boolean) => {

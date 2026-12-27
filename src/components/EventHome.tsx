@@ -10,6 +10,7 @@ import { setOutdoor, useOutdoor } from '../track/outdoor';
 import { CURRENT_EVENT, leadEvent } from '../events/pick';
 import { thingsLeft, type Fix, type Left } from '../events/thingsLeft';
 import { Ic } from '../lib/lineIcons';
+import { useToast } from './Sheet';
 
 /**
  * Home follows the current event (docs/restructure-plan.md, section 5): a season strip of events, then either the
@@ -60,6 +61,7 @@ interface Live {
 
 export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, onNew, onEvent, onStats, onSandbox, onField, onMatch, onRules, onRosters }: EventHomeProps) {
   const [list, setList] = useState<EventSummary[] | null>(null);
+  const [toast, say] = useToast();
   const [cur, setCur] = useState<DodgyEvent | null>(null);
   const [main, setMain] = useState<LayoutSummary | null>(null);
   const [live, setLive] = useState<Live | null>(null);
@@ -144,7 +146,14 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
     if (next.status === 'live') next = await ensureTournament(next);
     const before = (await loadEvent(e.id))?.status;
     await saveEvent(next);
-    if (before !== next.status) await (await import('../archive/store')).statusChanged(next.id, before, next.status);
+    if (before !== next.status) {
+      try {
+        await (await import('../archive/store')).statusChanged(next.id, before, next.status);
+      } catch (err) {
+        say((err as Error).message);
+        next = (await loadEvent(e.id)) ?? next;
+      }
+    }
     setCur(next);
     setList(await listEvents());
   };
@@ -187,6 +196,7 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
 
   return (
     <div className="ev-home">
+      {toast}
       {strip.length > 0 && (
         <div className="ev-strip" role="list" aria-label="Events">
           {strip.map((e) => (

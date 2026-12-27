@@ -4,13 +4,13 @@
 import { toShare } from '../notes/about';
 import { checkMade, made, type Made } from '../lib/version';
 import { del, get, set } from 'idb-keyval';
-import { loadLayout, saveLayout } from '../lib/store';
+import { loadLayout, newId, saveLayout } from '../lib/store';
 import type { Layout } from '../lib/types';
 import { cleanLayout } from '../lib/importCheck';
-import { listMatches, loadBreakouts, loadMatches, loadTournaments, saveBreakouts, saveMatch, saveTournament } from '../track/store';
+import { isPlanBreakout, listMatches, loadBreakouts, loadMatches, loadTournaments, saveBreakouts, saveMatch, saveTournament } from '../track/store';
 import type { Breakout, Match, Tournament } from '../track/types';
 import { cleanNotes, type GameNote } from '../track/gameNotes';
-import { markPacked, packNotes, restoreNotes } from '../track/gameNotesStore';
+import { markPacked, markUnpacked, packNotes, restoreNotes } from '../track/gameNotesStore';
 import { loadAllEvents, loadEvent, saveEvent } from '../events/store';
 import type { DodgyEvent } from '../events/types';
 
@@ -56,6 +56,9 @@ export async function loadPack(id: string): Promise<ArchivePack | undefined> {
   const text = (await get(packKey(id))) as string | undefined;
   return text ? (JSON.parse(text) as ArchivePack) : undefined;
 }
+
+/** A pack's own text, just as it's kept. */
+const packText = async (id: string) => (await get(packKey(id))) as string | undefined;
 
 /** A pack as a file to send: its layouts leave without the notes that are just for you. */
 export async function packToShare(id: string): Promise<string | undefined> {
@@ -111,8 +114,7 @@ export async function packEvent(e: DodgyEvent): Promise<void> {
   const notes = await packNotes(matchIds);
   const pack: ArchivePack = { dodgyArchive: 1, packedAt: Date.now(), made: made(), event: e, layouts, breakouts, tournament, matches, notes };
   await putPack(pack);
-  const check = await loadPack(e.id);
-  if (!check || check.layouts.length !== layouts.length || check.matches.length !== matches.length || (check.notes?.length ?? 0) !== notes.length) throw new Error('Archive pack did not read back whole');
+  if ((await packText(e.id)) !== JSON.stringify(pack)) throw new Error('Archive pack did not read back whole');
   // Its clips are safe in the pack now, so the audio cleanup may clear them from the device.
   await markPacked(notes.filter((n) => n.audio).map((n) => n.note.id));
   for (const l of layouts) await removeLayoutLive(l.id);
@@ -130,14 +132,38 @@ export async function packClosedEvents(): Promise<number> {
   return n;
 }
 
+/**
+ * A packed layout exactly as it was. Checking it like a stranger's file would drop personal notes and anything the check
+ * doesn't know yet, and a layout from a file was already checked on its way in (importPack).
+ */
+const asPacked = (l: Layout): Layout | undefined => (typeof l?.id === 'string' && Array.isArray(l.bunkers) && Array.isArray(l.zones) ? l : cleanLayout(l));
+
+/** Both lists, matched by id: `a`'s win. */
+function both<T extends { id: string }>(a: T[] = [], b: T[] = []): T[] {
+  const have = new Set(a.map((x) => x.id));
+  return [...a, ...b.filter((x) => !have.has(x.id))];
+}
+
+const drawing = (l: Layout) => JSON.stringify([l.bunkers, l.zones, l.marks ?? []]);
+
+/** Puts a packed layout back. One that came in meanwhile (from a staff file) stays if it's newer, and nothing in either is lost. */
+async function restoreLayout(l: Layout): Promise<void> {
+  const live = await loadLayout(l.id);
+  if (!live) return saveLayout(l);
+  const notes = both(live.notes, l.notes).sort((a, b) => a.at - b.at);
+  if (live.updatedAt <= l.updatedAt) return saveLayout({ ...l, notes });
+  if (drawing(live) !== drawing(l)) await saveLayout({ ...l, id: newId(), name: `${l.name} (from the Archive)`, eventId: undefined, notes: [] });
+  await saveLayout({ ...live, notes });
+}
+
 /** Puts a pack's layouts, breakouts, tournament, and matches back where they were (never overwriting newer copies). */
 async function restore(p: ArchivePack): Promise<void> {
   for (const raw of p.layouts) {
-    const l = cleanLayout(raw);
-    // Your own notes come back too. A pack someone sent was checked when it came in, so it only has team ones.
-    if (l && !(await loadLayout(l.id))) await saveLayout({ ...l, notes: raw.notes });
+    const l = asPacked(raw);
+    if (l) await restoreLayout(l);
   }
-  for (const [id, list] of Object.entries(p.breakouts)) if (!(await loadBreakouts(id)).length) await saveBreakouts(id, list);
+  // Plan's own breakout is drawn from the layout and never saved in this list, so it doesn't count as having some.
+  for (const [id, list] of Object.entries(p.breakouts)) await saveBreakouts(id, both((await loadBreakouts(id)).filter((b) => !isPlanBreakout(b)), list));
   if (p.tournament && !(await loadTournaments()).some((t) => t.id === p.tournament!.id)) await saveTournament(p.tournament);
   const have = new Set((await listMatches()).map((m) => m.id));
   for (const m of p.matches) if (!have.has(m.id)) await saveMatch(m);
@@ -148,10 +174,16 @@ async function restore(p: ArchivePack): Promise<void> {
 async function unpack(id: string): Promise<ArchivePack | undefined> {
   const p = await loadPack(id);
   if (!p) return undefined;
-  await restore(p);
-  await del(packKey(id));
+  try {
+    await restore(p);
+    if (p.notes?.length) await markUnpacked(p.notes.map((n) => n.note.id));
+  } catch (cause) {
+    throw new Error('It couldn’t be reopened. Everything is still safe in the Archive. This device may be out of room: free some up, then try again.', { cause });
+  }
+  // The pack goes last: until everything is back, it's the only whole copy.
   const idx = ((await get(K_INDEX)) as ArchiveRow[] | undefined) ?? [];
   await set(K_INDEX, idx.filter((r) => r.id !== id));
+  await del(packKey(id));
   return p;
 }
 
@@ -170,11 +202,21 @@ export async function reopen(id: string): Promise<DodgyEvent | undefined> {
  * Archive, and Reopen (or Go live) on a closed event unpacks it again.
  */
 export async function statusChanged(id: string, before: DodgyEvent['status'] | undefined, after: DodgyEvent['status']): Promise<void> {
-  if (after === 'closed' && before !== 'closed') await packClosedEvents();
-  else if (before === 'closed' && after !== 'closed') await unpack(id);
+  if (after === 'closed' && before !== 'closed') {
+    await packClosedEvents().catch((cause) => {
+      throw new Error('It’s closed, but it couldn’t be packed yet. Nothing is lost, and it tries again when you open the Archive.', { cause });
+    });
+  } else if (before === 'closed' && after !== 'closed') {
+    try {
+      await unpack(id);
+    } catch (err) {
+      // Its layouts are still in the Archive, so it stays closed and can be reopened from there.
+      const e = await loadEvent(id);
+      if (e) await saveEvent({ ...e, status: 'closed' });
+      throw err;
+    }
+  }
 }
-
-const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
 /** Copy as new event: the same fields (new copies), a fresh to-do list, no tournament. Returns the new event. */
 export async function copyAsNew(id: string, checklist: string[]): Promise<DodgyEvent | undefined> {
@@ -183,14 +225,13 @@ export async function copyAsNew(id: string, checklist: string[]): Promise<DodgyE
   const now = Date.now();
   const base = p.event.name.replace(/\s*\d{4}$/, '');
   const ev: DodgyEvent = {
-    id: rid(), name: `${base} (copy)`, place: p.event.place, status: 'setup', createdAt: now, updatedAt: now, layoutIds: [],
+    id: newId(), name: `${base} (copy)`, place: p.event.place, status: 'setup', createdAt: now, updatedAt: now, layoutIds: [],
     checklist: checklist.map((text, i) => ({ id: `${now.toString(36)}${i}`, text })),
   };
   for (const raw of p.layouts) {
-    // Each layout is checked first, so a broken one can't crash the field screens.
-    const l = cleanLayout(raw);
+    const l = asPacked(raw);
     if (!l) continue;
-    const copy: Layout = { ...l, id: rid(), name: l.name, eventId: ev.id, event: { ...l.event, name: ev.name, start: undefined, end: undefined }, notes: [], createdAt: now, updatedAt: now, savedAt: now };
+    const copy: Layout = { ...l, id: newId(), name: l.name, eventId: ev.id, event: { ...l.event, name: ev.name, start: undefined, end: undefined }, notes: [], createdAt: now, updatedAt: now, savedAt: now };
     await saveLayout(copy);
     if (p.breakouts[l.id]) await saveBreakouts(copy.id, p.breakouts[l.id]);
     ev.layoutIds.push(copy.id);
@@ -214,6 +255,16 @@ export async function importPack(text: string): Promise<ArchiveRow> {
   for (const m of p.matches) if (!have.has(m.id)) await saveMatch(m);
   await restoreNotes(p.notes);
   if (!(await loadEvent(p.event.id))) await saveEvent({ ...p.event, status: 'closed' });
-  const size = await putPack(p);
-  return rowOf(p, size);
+  // Already in the Archive here: the file only adds to it. This device's copy has its own personal notes.
+  const mine = await loadPack(p.event.id);
+  const all: ArchivePack = !mine ? p : {
+    ...mine,
+    layouts: both(mine.layouts, p.layouts),
+    breakouts: Object.fromEntries([...new Set([...Object.keys(mine.breakouts), ...Object.keys(p.breakouts)])].map((id) => [id, both(mine.breakouts[id], p.breakouts[id])])),
+    tournament: mine.tournament ?? p.tournament,
+    matches: both(mine.matches, p.matches),
+    notes: [...(mine.notes ?? []), ...p.notes.filter((n) => !mine.notes?.some((m) => m.note.id === n.note.id))],
+  };
+  const size = await putPack(all);
+  return rowOf(all, size);
 }

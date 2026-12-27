@@ -46,6 +46,8 @@ export async function packNotes(matchIds: string[]): Promise<Array<{ note: GameN
 
 /** After a Close out reads back whole: its clips are safe in the archive. */
 export const markPacked = (ids: string[]) => update((all) => all.map((n) => (ids.includes(n.id) ? { ...n, packed: true } : n)));
+/** Before a Reopen drops the pack: this device's copy of each clip is the only one again. */
+export const markUnpacked = (ids: string[]) => update((all) => all.map((n) => (ids.includes(n.id) ? { ...n, packed: undefined } : n)));
 
 /** Reopen or import of a pack: puts back notes this device doesn't have, and audio it cleared. */
 export async function restoreNotes(list: Array<{ note: GameNote; audio?: string }>): Promise<void> {

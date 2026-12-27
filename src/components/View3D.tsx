@@ -46,7 +46,7 @@ import { DimButton, useFieldMenuSections } from '../sandbox/FieldMenu';
 import { saveFieldView, shrinkView } from '../sandbox/fieldView';
 import type { SandboxMode } from '../sandbox/store';
 import NippleStick from '../sandbox/NippleStick';
-import { inverted, sign } from '../lib/invert';
+import { sign } from '../lib/invert';
 import { click } from '../sandbox/sound';
 import { climb, groundDistance, keyClimb, nextStop, pitchFor, TILT_ABOVE } from '../lib/heightStick';
 import MiniFrame, { miniOn as miniStartsOn, setMiniOn as keepMiniOn } from './MiniFrame';
@@ -1979,7 +1979,7 @@ function HeightStick({ value, height, onChange, birds }: { value: number; height
     const L = live.current;
     const dt = Math.min(0.05, (now - L.t) / 1000);
     L.t = now;
-    const v = climb(L.val, (-sign('height') * L.off) / KNOB_TRAVEL, dt, MIN_EYE, MAX_EYE);
+    const v = climb(L.val, -L.off / KNOB_TRAVEL, dt, MIN_EYE, MAX_EYE);
     if (v !== L.val) {
       L.val = v;
       change.current(v);
@@ -1995,8 +1995,6 @@ function HeightStick({ value, height, onChange, birds }: { value: number; height
     setOff(0);
     setHeld(false);
   };
-  /** Which way the held knob is taking you: 1 up, -1 down. */
-  const going = !held || Math.abs(off) <= 4 ? 0 : off < 0 !== inverted('height') ? 1 : -1;
   const step = (dir: 1 | -1) => {
     // The field: one more ▲ from Sky is bird's-eye; ▼ from bird's-eye comes back to Sky.
     if (birds && (birds.on || (dir > 0 && value >= MAX_EYE - 0.15))) {
@@ -2043,7 +2041,7 @@ function HeightStick({ value, height, onChange, birds }: { value: number; height
         onPointerCancel={end}
       >
         <b>{value < 10 ? value.toFixed(1) : Math.round(value)} ft</b>
-        <span>{going > 0 ? <><Ic n="triUp" /> rising</> : going < 0 ? <><Ic n="triDown" /> lowering</> : birds?.on ? 'Overhead' : name || ' '}</span>
+        <span>{held && off < -4 ? <><Ic n="triUp" /> rising</> : held && off > 4 ? <><Ic n="triDown" /> lowering</> : birds?.on ? 'Overhead' : name || ' '}</span>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 /**
  * Inverted controls (Goldy, Dec 27): each one flips by itself, all off until turned on, and kept on this device.
- * Looking counts in the 3D view and in Play (whose Settings has the same two); the sticks are the 3D view's.
+ * Looking counts in the 3D view and in Play (whose Settings has the same two); moving is the 3D view's.
  */
 const KEY = 'dodgy:invert';
 
@@ -9,7 +9,6 @@ export const INVERTS = [
   { key: 'lookX', label: 'Look left and right' },
   { key: 'moveY', label: 'Move ahead and back' },
   { key: 'moveX', label: 'Move left and right' },
-  { key: 'height', label: 'Height stick' },
 ] as const;
 export type InvertKey = (typeof INVERTS)[number]['key'];
 
