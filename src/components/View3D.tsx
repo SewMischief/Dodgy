@@ -54,6 +54,7 @@ import { freeColor, loadOpps, saveOpps, MAX_OPPS, type Opp } from '../lib/sight'
 import { makeSight3d, type Sight3d } from '../lib/sight3d';
 import { paintSight } from '../lib/sightPaint';
 import { placedOutline } from '../lib/library';
+import { Ic } from '../lib/lineIcons';
 
 interface Props {
   layout: Layout;
@@ -1767,10 +1768,10 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       )}
 
       <div ref={stickRef} className="stick">
-        <span className="stick-arrow up">▲</span>
-        <span className="stick-arrow down">▼</span>
-        <span className="stick-arrow left">◀</span>
-        <span className="stick-arrow right">▶</span>
+        <span className="stick-arrow up"><Ic n="triUp" /></span>
+        <span className="stick-arrow down"><Ic n="triDown" /></span>
+        <span className="stick-arrow left"><Ic n="prev" /></span>
+        <span className="stick-arrow right"><Ic n="play" /></span>
         <NippleStick onMove={(x, y) => (state.current.move = { x, y })} onEnd={() => (state.current.move = { x: 0, y: 0 })} />
         <span className="stick-label">Move</span>
       </div>
@@ -1989,9 +1990,9 @@ function HeightStick({ value, height, onChange, birds }: { value: number; height
   };
   return (
     <div className="hstick">
-      <button className="hstick-arrow up" aria-label="Next height up" onClick={() => step(1)}>▲</button>
+      <button className="hstick-arrow up" aria-label="Next height up" onClick={() => step(1)}><Ic n="triUp" /></button>
       <div className="hstick-lines" />
-      <button className="hstick-arrow down" aria-label="Next height down" onClick={() => step(-1)}>▼</button>
+      <button className="hstick-arrow down" aria-label="Next height down" onClick={() => step(-1)}><Ic n="triDown" /></button>
       <div
         className={'hstick-knob' + (held ? ' held' : '')}
         style={{ transform: `translate(-50%, calc(-50% + ${off}px))` }}
@@ -2024,7 +2025,7 @@ function HeightStick({ value, height, onChange, birds }: { value: number; height
         onPointerCancel={end}
       >
         <b>{value < 10 ? value.toFixed(1) : Math.round(value)} ft</b>
-        <span>{held && off < -4 ? '▲ rising' : held && off > 4 ? '▼ lowering' : birds?.on ? 'Overhead' : name || ' '}</span>
+        <span>{held && off < -4 ? <><Ic n="triUp" /> rising</> : held && off > 4 ? <><Ic n="triDown" /> lowering</> : birds?.on ? 'Overhead' : name || ' '}</span>
       </div>
     </div>
   );
@@ -2140,7 +2141,7 @@ function RingBubbles({ at, R, rot, turn, turn45, stops, proj, sync, dirty, child
     <div key="bb" ref={rootRef} className="bb">
       <div className="bb-ring" />
       {turn && turn45 && Array.from({ length: 8 }, (_, i) => <i key={i} className="bb-mark" data-i={i} />)}
-      {turn && <button className="bb-b bb-turn" aria-label="Drag around to turn" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>↻</button>}
+      {turn && <button className="bb-b bb-turn" aria-label="Drag around to turn" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}><Ic n="turn" /></button>}
       {children}
     </div>
   );
@@ -2191,14 +2192,14 @@ function BunkerBubbles({ bunker, bunkers, library, edit, proj, sync, dirty, spot
   const other = t && t.orientations.length > 1 ? t.orientations.find((o) => o !== bunker.orientation) : undefined;
   return (
     <RingBubbles {...ring} turn={(rot, final) => edit.onChange(bunker.id, { rot }, final)} stops={() => setAngleStops(bunkers, bunker.typeId, bunker.id)}>
-      <button className="bb-b bb-del" onClick={() => edit.onRemove(bunker.id)} aria-label="Delete">✕</button>
+      <button className="bb-b bb-del" onClick={() => edit.onRemove(bunker.id)} aria-label="Delete"><Ic n="cross" /></button>
       <button className="bb-b bb-stake" onClick={() => edit.onSet(bunker.id, true)} aria-label="Stake it down">
         {HAMMER}
         <span className="bb-lbl">Stake Down</span>
       </button>
       {t && other && (
         <button className="bb-b bb-pose" onClick={() => edit.onChange(bunker.id, { orientation: other, rot: turnFor(t, bunker, other) }, true)} aria-label={orientationLabel(t, other)}>
-          ⤾<span className="bb-lbl">{orientationLabel(t, other)}</span>
+          <Ic n="turn" /><span className="bb-lbl">{orientationLabel(t, other)}</span>
         </button>
       )}
     </RingBubbles>
@@ -2221,8 +2222,8 @@ function OppBubbles({ opp, turn45, onTurn, onRemove, onDone, proj, sync, dirty }
 }) {
   return (
     <RingBubbles at={() => opp} R={3} rot={opp.dir} turn={onTurn} turn45={turn45} proj={proj} sync={sync} dirty={dirty}>
-      <button className="bb-b bb-del" onClick={onRemove} aria-label="Take the opp off">✕</button>
-      <button className="bb-b bb-done" onClick={onDone} aria-label="Done">✓<span className="bb-lbl">Done</span></button>
+      <button className="bb-b bb-del" onClick={onRemove} aria-label="Take the opp off"><Ic n="cross" /></button>
+      <button className="bb-b bb-done" onClick={onDone} aria-label="Done"><Ic n="check" /><span className="bb-lbl">Done</span></button>
     </RingBubbles>
   );
 }

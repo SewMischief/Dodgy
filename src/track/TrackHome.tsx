@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import PageHead from '../components/PageHead';
 import { useDodgyItems } from '../components/DodgyMenu';
-import { LINE_ICON } from '../lib/lineIcons';
+import { Ic, LINE_ICON } from '../lib/lineIcons';
 import { SECTION_ICON } from '../lib/sectionIcons';
 import { listLayouts, newId, type LayoutSummary } from '../lib/store';
 import { defaultIn } from '../lib/defaultLayout';
@@ -78,7 +78,7 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
                   <b>{t.name}{t.division && !isPro(t) ? ` · ${t.division}` : ''}</b>
                   <small className="muted">{facts(t)}</small>
                 </button>
-                <button className="btn ghost row-more" onClick={() => setRowMenu(t)} aria-label={'More for ' + t.name}>⋯</button>
+                <button className="btn ghost row-more" onClick={() => setRowMenu(t)} aria-label={'More for ' + t.name}><Ic n="dots" /></button>
               </li>
             ))}
           </ul>

@@ -10,6 +10,7 @@ import { SIZES, loadSize, miniOn, saveMiniSize, setMiniOn } from './MiniFrame';
 import { setSoundOn, soundOn } from '../sandbox/sound';
 import { DEFAULT_SETTINGS as D } from '../lib/types';
 import { LAYERS, SHOW_DEFAULTS, layerShown, shows } from '../lib/marks';
+import { Ic } from '../lib/lineIcons';
 
 /** Imports, voice clips, the physics deck, and data moves: Dodgy's own, so Field Day never ships them. */
 const DevicePanels = import.meta.env.MODE === 'field' ? null : lazy(() => import('./DevicePanels'));
@@ -151,7 +152,7 @@ export default function ProfileScreen({ settings, onSettings }: { settings: Sett
           ))}
           <Check label="Sun shadows on the 2D field" on={!!settings.sunShadows2d} def={false} set={(sunShadows2d) => onSettings({ sunShadows2d })} />
           <Row label="Sun" def={!settings.sun}>
-            {settings.sun ? <button className="btn" onClick={() => onSettings({ sun: undefined })}>↺ Use the theme's sun</button> : <span className="muted">The theme's own</span>}
+            {settings.sun ? <button className="btn" onClick={() => onSettings({ sun: undefined })}><Ic n="reset" /> Use the theme's sun</button> : <span className="muted">The theme's own</span>}
           </Row>
         </section>
 

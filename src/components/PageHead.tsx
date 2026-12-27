@@ -11,7 +11,7 @@ import { useGuidePage } from './Guide';
 export default function PageHead({ page, title, sub, add, children }: {
   /** Which guide this page uses. */
   page?: GuidePage;
-  title: string;
+  title: ReactNode;
   /** Under the title: a PagePick, a PageUp, or a few words. */
   sub?: ReactNode;
   add?: { label: string; onClick: () => void; disabled?: boolean };

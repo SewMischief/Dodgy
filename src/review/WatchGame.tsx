@@ -33,7 +33,7 @@ export default function WatchGame({ w, onDrop, onClose }: { w: CombinedWatch; on
               <ul className="wg-outs">
                 {p.outs.map((o) => (
                   <li key={o.side + o.num} className={o.split ? 'wg-split' : o.out ? '' : 'muted'}>
-                    {o.split ? <><Ic n="scale" /> </> : o.out ? '✕ ' : '? '}#{o.num} {o.side === 0 ? a : b} at {fmt(o.s)} <span className="muted small">({o.votes} of {o.of})</span>
+                    {o.split ? <><Ic n="scale" /> </> : o.out ? <><Ic n="cross" /> </> : '? '}#{o.num} {o.side === 0 ? a : b} at {fmt(o.s)} <span className="muted small">({o.votes} of {o.of})</span>
                   </li>
                 ))}
               </ul>

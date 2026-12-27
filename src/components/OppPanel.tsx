@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { WALK_ICON } from './WalkColumn';
 import { MAX_OPPS, OPP_COLORS, OPP_WIDTHS, type Opp, type OppPose } from '../lib/sight';
+import { Ic } from '../lib/lineIcons';
 
 /** The beam in the air, from off to clearer (Goldy wanted it "super transparent"). */
 const BEAMS: Array<[number, string]> = [
@@ -59,7 +60,7 @@ export default function OppPanel({
             <button className="pc-ib" onClick={() => onChange(w.id, { dir: w.dir - 15 })} aria-label="Turn left 15°">⟲</button>
             <button className="pc-ib" onClick={() => onChange(w.id, { dir: w.dir + 15 })} aria-label="Turn right 15°">⟳</button>
             <button className="opp-small" onClick={() => onMoveHere(w.id)}>Move here</button>
-            <button className="pc-ib" onClick={() => onRemove(w.id)} aria-label="Remove opp">✕</button>
+            <button className="pc-ib" onClick={() => onRemove(w.id)} aria-label="Remove opp"><Ic n="cross" /></button>
           </div>
           {picking === w.id && (
             <div className="opp-line opp-colors">

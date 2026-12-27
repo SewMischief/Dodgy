@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { modeTabs, placeOf, tabOf, type Screen } from './modes.ts';
+import { modeTabs, placeOf, tabOf, wayBack, type Screen } from './modes.ts';
 
 test('every screen has exactly one home', () => {
   const screens: Screen[] = [
@@ -55,4 +55,12 @@ test('a section has at most four pages, so they and Home fit beside the logo', (
     assert.ok(tabs.length <= 4, mode);
     for (const t of tabs) assert.ok(t.label.length <= 7, t.label);
   }
+});
+
+test('a field opened from Now, Next up, Events, or an event’s page says so on its way back; Home’s needs none', () => {
+  assert.equal(wayBack({ name: 'home' }, true), 'Now');
+  assert.equal(wayBack({ name: 'home' }, false), 'Next up');
+  assert.equal(wayBack({ name: 'layouts' }, false), 'Events');
+  assert.equal(wayBack({ name: 'event', id: 'e' }, false), 'Event');
+  assert.equal(wayBack({ name: 'start' }, true), undefined);
 });

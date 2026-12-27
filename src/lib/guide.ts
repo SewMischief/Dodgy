@@ -64,10 +64,10 @@ const UNDO: GuideSpot = { find: ['[aria-label="Undo"]'], name: 'Undo', text: 'Ta
 // Fields' own.
 const SHOT: GuideSpot = { find: 'btn:Shot Dynamics', name: 'Shot Dynamics', text: 'In the logo menu. Shooter height and paint, for lanes, opps, and Shot sim.' };
 const HEIGHTS: GuideSpot = { find: '.mark-heights', name: 'Heights', text: 'Slide each end of a lane or bounce, and the spot it bounces off, up or down. A bounce goes only as high as its bunker. Lanes start at Shot Dynamics’ height until you slide Barrel.' };
-const SIM: GuideSpot = { find: 'btn:Shot sim', name: 'Shot sim', text: 'In the logo menu’s Options. Puts a shot on the field, from our blue player to their red one: drag Start and Target, then set the barrel height, target height, speed, and spread. The count is how many of 60 balls hit a standing player at the target. Red lines hold 95 of 100 balls. ✕ closes the card and keeps the shot.' };
+const SIM: GuideSpot = { find: 'btn:Shot sim', name: 'Shot sim', text: 'In the logo menu’s Options. Puts a shot on the field, from our blue player to their red one: drag Start and Target, then set the barrel height, target height, speed, and spread. The count is how many of 60 balls hit a standing player at the target. Red lines hold 95 of 100 balls. The X closes the card and keeps the shot.' };
 const STICKS: GuideSpot[] = [
   { find: '.stick', name: 'Move stick', text: 'Push to walk. A small push creeps, a full push runs.' },
-  { find: '.hstick', name: 'Height stick', text: 'Tap ▲ or ▼ for the next height: prone, kneel, crouch, stand, 20 ft, 50 ft, sky. Or hold the label and push it up or down to rise or sink; it springs back when you let go.' },
+  { find: '.hstick', name: 'Height stick', text: 'Tap the up or down arrow for the next height: prone, kneel, crouch, stand, 20 ft, 50 ft, sky. Or hold the label and push it up or down to rise or sink; it springs back when you let go.' },
 ];
 
 export const GUIDES: Record<GuidePage, PageGuide> = {
@@ -96,10 +96,10 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: '.fc-bunkers', name: 'Bunkers', text: 'Tap a bunker to add it in the middle of the view, or drag it onto the field. Grid, 45°, and Mirror are the checks at the bottom. Pick a bunker and Color shows there too, for that bunker alone.' },
       { find: '.bb-turn', name: 'Turn', text: 'Drag the blue bubble around the bunker to turn it. With 45° checked it clicks onto each 45° mark; unchecked, it turns freely.' },
       { find: '.bb-stake', name: 'Stake it down', text: 'The hammer locks the bunker in place. Picked again, a staked bunker shows only the yellow hammer, to pull up the stakes.' },
-      { find: '.bb-del', name: 'Delete', text: 'The red ✕ deletes the bunker.' },
+      { find: '.bb-del', name: 'Delete', text: 'The red X deletes the bunker.' },
       UNDO,
       ...STICKS,
-      { find: '.fm-dim', name: '2D / 3D', text: 'Bottom right. In Build it switches to Overhead View, straight down over the field; one more ▲ on the height stick past Sky does the same.' },
+      { find: '.fm-dim', name: '2D / 3D', text: 'Bottom right. In Build it switches to Overhead View, straight down over the field; one more tap up on the height stick past Sky does the same.' },
       SHOT,
       SIM,
     ],
@@ -128,7 +128,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: 'btn:Restore from a backup', name: 'Restore', text: 'Puts this iPad back exactly as a backup file was. You can undo it.' },
       { find: '.offline-panel', name: 'No internet', text: 'Dodgy opens with no internet once it has been opened with it. Save everything also keeps voice scouting and the physics deck on this device.' },
       { find: 'btn:Import a file', name: 'Import', text: 'Any Dodgy file from AirDrop, Messages, or Files: a match, tournament, layout, archive, or backup. It goes where it belongs.' },
-      { find: 'btn:✓ Ready check', name: 'Ready check', text: 'Tap before a weekend: data kept safe, works with no signal, mic allowed. Compare the big version number across staff devices.' },
+      { find: 'btn:Ready check', name: 'Ready check', text: 'Tap before a weekend: data kept safe, works with no signal, mic allowed. Compare the big version number across staff devices.' },
       { find: '.storage-meter', name: 'Storage', text: 'How much room Dodgy takes on this device.' },
       { find: '.arc-version', name: 'Version', text: 'Which Dodgy this device runs. Update now appears when a new one is waiting.' },
       { find: '.arc-moves', name: 'Undo a data move', text: 'Takes a big data move back out, or lets it run again. Each kept a safety copy.' },
@@ -155,7 +155,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     spots: [
       ...COMMON,
       { find: '.pg-add', name: '+ New field', text: 'Starts a new field.' },
-      { find: '.fh-hero', name: 'Your last field', text: 'The default layout, or the field you used last if none is picked. Build, Walk, or Plan opens it; ⋯ has Make it the default, share, and more.' },
+      { find: '.fh-hero', name: 'Your last field', text: 'The default layout, or the field you used last if none is picked. Build, Walk, or Plan opens it; the three dots have Make it the default, share, and more.' },
       { find: '.fh-first', name: 'Start a field', text: 'A blank field, lanes only, a copy of an event field, or one someone sent you.' },
       { find: '.fh-card', name: 'Your fields', text: 'Your other fields. Tap one to walk it..' },
       { find: '.fh-events', name: 'Event fields', text: 'Each event’s fields, with its status. Build, Walk, or Plan opens the event’s own field. Its bunkers stay locked; Build asks before it unlocks them.' },
@@ -182,9 +182,9 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: '[aria-label="New event"]', name: '+ New event', text: 'Start a new event: its name, place, and dates. The year is added for you.' },
       { find: 'btn:New layout', name: 'New layout', text: 'Start a new field, in an event or in Fields.' },
       { find: '.event-head', name: 'An event', text: 'Each event with its layouts under it. The chip shows Setting up, Live, or Closed.' },
-      { find: '.event-more', name: '⋯ on an event', text: 'The event’s name, place, dates, and notes, plus Go live, Back to setup, and Close out. It adds a layout too. Nothing changes by date.' },
+      { find: '.event-more', name: 'Three dots on an event', text: 'The event’s name, place, dates, and notes, plus Go live, Back to setup, and Close out. It adds a layout too. Nothing changes by date.' },
       { find: '.layout-open', name: 'A layout', text: 'Tap to open it in Fields. It shows the dates, place and how many bunkers.' },
-      { find: '.layout-more', name: '⋯ on a layout', text: 'Event info, rename, copy, share, move to another event or Fields, or delete.' },
+      { find: '.layout-more', name: 'Three dots on a layout', text: 'Event info, rename, copy, share, move to another event or Fields, or delete.' },
       { find: '.event-group.sandbox', name: 'Fields', text: 'Layouts that belong to no event: drills, ideas, and lanes.' },
     ],
   },
@@ -219,13 +219,13 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: '.pg-add', name: '+', text: 'Add a team by hand (up to 24). On the schedule, it adds a game.' },
       { find: '.ro-team', name: 'Team list', text: 'Tap a team to see and change its players.' },
       { find: '.ro-name-in', name: 'Team name', text: 'Type to rename the team. The box under it is the home town.' },
-      { find: ['btn:★ Ours', 'btn:☆ Ours'], name: '★ Ours', text: 'Marks this team as us (Seattle Uprising).' },
+      { find: 'btn:Ours', name: 'Ours', text: 'Marks this team as us (Seattle Uprising).' },
       { find: 'btn:Team page', name: 'Team page', text: 'Opens this team’s page for notes and photos.' },
       { find: 'btn:+ Player', name: '+ Player', text: 'Add a player to this team.' },
       { find: '.ro-photo', name: 'Player photo', text: 'Tap to add a photo from the iPad.' },
       { find: '.ro-num', name: 'Number', text: 'The player’s jersey number.' },
       { find: '.ro-pname', name: 'Player name', text: 'Type to change the name. The buttons after it set the position.' },
-      { find: '.ro-more', name: '⋯', text: 'Notes, move or delete this player.' },
+      { find: '.ro-more', name: 'Three dots', text: 'Notes, move or delete this player.' },
       { find: 'btn:Our games', name: 'Our games', text: 'Show only our games in the schedule.' },
     ],
   },
@@ -237,7 +237,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       ...COMMON,
       { find: '.pg-pick', name: 'Tournament picker', text: 'Show teams from one tournament, or every one.' },
       { find: '.tp-search', name: 'Find a team', text: 'Type part of a name to find a team.' },
-      { find: '.tp-card.ours', name: 'Our team', text: 'Seattle Uprising, with the ★. Our win-loss record is under the name.' },
+      { find: '.tp-card.ours', name: 'Our team', text: 'Seattle Uprising, with the star. Our win-loss record is under the name.' },
       { find: '.tp-card:not(.ours)', name: 'A team', text: 'Tap to open its page. “vs us” counts games against us.' },
     ],
   },
@@ -273,9 +273,9 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: 'btn:Saved', name: 'Saved', text: 'Rules you starred, highlighted or wrote a note on.' },
       { find: '.topic', name: 'A chapter', text: 'Tap to jump there. Drag the ⋮⋮ to reorder.' },
       { find: '.reader', name: 'The rules', text: 'Scroll to read. Each rule has its number in blue.' },
-      { find: ['[aria-label="Bookmark"]', '[aria-label="Remove bookmark"]'], name: '☆ Star', text: 'Saves a rule to your Saved list.' },
+      { find: ['[aria-label="Bookmark"]', '[aria-label="Remove bookmark"]'], name: 'Star', text: 'Saves a rule to your Saved list.' },
       { find: '.hl-wrap', name: 'Highlighter', text: 'Tap to highlight a rule. Hold to pick a color.' },
-      { find: '[aria-label="Note"]', name: '✎ Note', text: 'Write your own note on a rule.' },
+      { find: '[aria-label="Note"]', name: 'Note', text: 'Write your own note on a rule.' },
     ],
   },
 
@@ -315,7 +315,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     about: 'Track one match, point by point.',
     spots: [
       { find: '.match-menu-btn', name: 'Match menu', text: 'Tap the logo. Home, Scout, and the way back to the tournament are here (the match is saved as you go). Also: help and how-to, game over, timeouts, whole game watched, notes, broadcast time, stats and replay.' },
-      { find: '.clock-strip', name: 'Game clock', text: 'Runs on its own from the first point. Flick the strip to fix the time or rewind it; tap ❚❚ when you pause the video. Rewinding takes the field back to that moment, and holding Next there slots a new moment in at that time.' },
+      { find: '.clock-strip', name: 'Game clock', text: 'Runs on its own from the first point. Flick the strip to fix the time or rewind it; tap pause when you pause the video. Rewinding takes the field back to that moment, and holding Next there slots a new moment in at that time.' },
       { find: '.pick-btn', name: 'Pick players', text: 'Tap a team’s name to pick who is on: up to 5, and the ? I don’t know count for players you can’t recognize. Starting short and the breakout are in there too. Done folds it back. After the point starts, it lets you name a ? (everything it did moves to that player).' },
       { find: '.point-select', name: 'Point picker', text: 'Jump to any point of this match.' },
       UNDO,
@@ -324,8 +324,8 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: '.match-top .btn.talk', name: 'Hold to talk', text: 'Hold and say calls like “Ben Challenger to snake 1”, “42 out, shot by Cole Scott”, or “penalty on 7”. After a point, hold and just tell what happened. The phone listens offline (one download the first time), then shows what it heard to check: anything it didn’t understand stays plain text to fix, and the recording is kept.' },
       { find: '.where-pill', name: 'Point, part, and moment', text: 'Where you are. Tap it to jump to another point, switch Breakout / Mid game / Close-out, go back a moment, insert a missed moment, hold to tell what happened, redo, see every action, or pick who won the point.' },
       { find: '.thumb.undo', name: 'Undo', text: 'Big button above Shoot, on the left. Takes back your last change; the small line says what that was. Redo is in the point menu.' },
-      { find: '.thumb.shoot', name: '◎ Shoot', text: 'Big button under your left thumb. Hold it a quarter second and keep holding: a line you draw from a player is their shot, at an opponent if it ends on one, otherwise a lane that way. Let go and drags move players again.' },
-      { find: '.sel-bar', name: 'Selected player', text: 'The player you tapped. Out, Penalty, Covers, Talk and More act on them; ✕ or a tap on open field unselects.' },
+      { find: '.thumb.shoot', name: 'Shoot', text: 'Big button under your left thumb. Hold it a quarter second and keep holding: a line you draw from a player is their shot, at an opponent if it ends on one, otherwise a lane that way. Let go and drags move players again.' },
+      { find: '.sel-bar', name: 'Selected player', text: 'The player you tapped. Out, Penalty, Covers, Talk and More act on them; the X or a tap on open field unselects.' },
       { find: '.thumb.next', name: 'Next moment', text: 'Big button under your right thumb. Hold it for a quarter second to move to the next moment, so a resting thumb can’t tap it by mistake.' },
       { find: '.team-col', name: 'Players', text: 'Each team’s name and score over its players, on the side they started. A dashed ? is a player you didn’t know: it never counts for a named player. Crossed out = out. Tap one to select them; hold one to watch them (yellow ring), so their time counts in percents.' },
     ],
@@ -340,7 +340,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: 'btn:Rename', name: 'Rename', text: 'Change this breakout’s name.' },
       UNDO,
       { find: '.track canvas, .match canvas', name: 'The field', text: 'Drag a player to where they run this moment. Hold one, then drag, to aim a shot. Arrows are shots.' },
-      { find: '.bk-play', name: '▶ Play', text: 'Plays every moment in order. The order is yours; everyone runs at the same guessed speed.' },
+      { find: '.bk-play', name: 'Play', text: 'Plays every moment in order. The order is yours; everyone runs at the same guessed speed.' },
       { find: '.bk-time', name: 'Moments', text: 'Tap a number to work on that moment. Moves in the same moment happen together. + adds the next one.' },
       { find: '.bk-men', name: 'Players', text: 'Tap one to pick them. Tap again to rename them.' },
       { find: '.bk-acts', name: 'Shoot and routes', text: 'Hold Shoot with another finger while you drag a player: they shoot on that part of the run. Drag the yellow dots to change the start, the end, or the target. Or tap Shoot, then tap a target. On the run shoots the whole way. Clear takes off the shot, then the move. All routes shows the whole breakout as one picture.' },
@@ -356,7 +356,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: '.st-bar .pg-filter:first-child', name: 'What to see', text: 'Teams, Results, Schedule, Players, Team totals, Heat maps, Replay, Combine staff logs, and Export.' },
       { find: '.st-bar .pg-filter:last-child', name: 'Filters', text: 'Narrow it to a match, team, opponent, player, phase, or side.' },
       { find: '.tp-search', name: 'Find a team', text: 'Type part of a name to find a team.' },
-      { find: '.tp-card', name: 'A team', text: 'Tap to open its page. ★ is us.' },
+      { find: '.tp-card', name: 'A team', text: 'Tap to open its page. The star is us.' },
     ],
   },
   'stats-team': {
@@ -389,7 +389,7 @@ export const SETUP: Record<GuideSection, string[]> = {
     'In Events, tap the logo, then New layout, and name it after the tournament.',
     'Drag bunkers onto the field. Turn on Snap and Mirror to make it quicker.',
     'Tap each bunker and tap Stake it down when it’s right, until every bunker is staked down.',
-    'Go to Rosters: tap the logo, then New tournament. Paste each team from PBLeagues and mark ★ Ours.',
+    'Go to Rosters: tap the logo, then New tournament. Paste each team from PBLeagues and mark ours with the star.',
     'In Rosters, tap the logo, then Schedule. Then tap Paste games.',
   ],
   plan: [
@@ -411,7 +411,7 @@ export const SETUP: Record<GuideSection, string[]> = {
     'Open the tournament and pick its layout under the name.',
     'Tap +, then pick the two teams and their sides.',
     'Tap each team’s name and pick its 5 players (or ? I don’t know), then Start point.',
-    'After each match, tap ⋯ beside it, then Share, so other staff can combine logs.',
+    'After each match, tap the three dots beside it, then Share, so other staff can combine logs.',
   ],
   stats: [
     'Pick the tournament under the title.',
@@ -435,7 +435,7 @@ export const SETUP: Record<GuideSection, string[]> = {
   rules: [
     'Pick Pro, Divisional or WNXL at the top.',
     'Type a word or rule number in Search.',
-    'Tap ☆ on a rule to save it, or highlight it.',
+    'Tap the star on a rule to save it, or highlight it.',
     'Find everything you saved under Saved.',
   ],
 };
@@ -470,7 +470,7 @@ export const FIELD_DAY_GUIDES: Partial<Record<GuidePage, PageGuide>> = {
     title: 'Your fields',
     about: 'Every field you made or opened, newest first. Tap one to drop back into it. Everything stays on this device.',
     spots: [
-      { find: '.fh-hero', name: 'Your main field', text: 'Your default layout, or the field you used last if none is picked. Build, Walk, or Plan opens it; ⋯ has Make it the default, rename, share, duplicate, and delete.' },
+      { find: '.fh-hero', name: 'Your main field', text: 'Your default layout, or the field you used last if none is picked. Build, Walk, or Plan opens it; the three dots have Make it the default, rename, share, duplicate, and delete.' },
       { find: '.fh-first', name: 'Start a field', text: 'A blank field, lanes only with no bunkers, or one someone sent you.' },
       { find: '.fh-card', name: 'Your fields', text: 'Your other fields. Tap one to walk it; + starts a new one.' },
     ],

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Match, Tournament } from './types';
 import { loadMatch, loadTournaments } from './store';
+import { Ic } from '../lib/lineIcons';
 
 /**
  * Shown on a game's Review page right after Game over (Plan B step 2): the game is saved on this device,
@@ -24,7 +25,7 @@ export default function GameOverBar({ matchId, onLive }: { matchId: string; onLi
   return (
     <div className="game-over" role="status">
       <b>Game over</b>
-      <span className="saved-badge">✓ Saved on this device</span>
+      <span className="saved-badge"><Ic n="check" /> Saved on this device</span>
       <span className="game-over-gap" />
       {msg ? <span className="muted small">{msg}</span> : <button className="btn" onClick={() => void backup()}>Back up this game</button>}
       <button className="btn primary" onClick={() => onLive(game.t.id)}>Back to Live</button>

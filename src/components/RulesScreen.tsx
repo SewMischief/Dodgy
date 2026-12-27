@@ -7,6 +7,7 @@ import { isEmptyMark, loadMarks, MARK_COLORS, saveMarks, type MarkColor, type Ma
 import type { Chapter, Rule, RuleBlock, Rulebook } from '../rules/types';
 import { Sheet } from './Sheet';
 import '../rules/rules.css';
+import { Ic } from '../lib/lineIcons';
 
 // Feature 3: the NXL rulebooks. Opens straight into one long scrolling reader of the whole book,
 // with a side list of topics (the rulebook's chapters) that jumps to each one. Hold a topic and
@@ -225,7 +226,7 @@ export default function RulesScreen() {
     <aside className={'rules-side' + (sideOpen ? ' open' : '')}>
       <div className="rules-search">
         <div className="search-box">
-          <span className="search-icon" aria-hidden>⌕</span>
+          <span className="search-icon" aria-hidden><Ic n="search" /></span>
           <input
             ref={inputRef}
             className="text-input"
@@ -252,7 +253,7 @@ export default function RulesScreen() {
                 inputRef.current?.focus();
               }}
             >
-              ✕
+              <Ic n="cross" />
             </button>
           )}
         </div>
@@ -291,7 +292,7 @@ export default function RulesScreen() {
                     <span className="hit-head">
                       <span className="rule-num">{doc.num}</span>
                       <span className="hit-sec">{titleCase(doc.sectionTitle)}</span>
-                      {m?.bookmark && <span className="rk-star on" aria-label="Bookmarked">★</span>}
+                      {m?.bookmark && <span className="rk-star on" aria-label="Bookmarked"><Ic n="starOn" /></span>}
                     </span>
                     <span className="hit-text">
                       <Highlight text={snippet(doc.text, terms)} terms={terms} />
@@ -329,7 +330,7 @@ export default function RulesScreen() {
                 </button>
               )}
               <button className="list-head calls-head" onClick={() => setShowCalls((v) => !v)} aria-expanded={showCalls}>
-                Common calls {showCalls ? '▾' : '▸'}
+                Common calls {showCalls ? <Ic n="down" /> : <Ic n="right" />}
               </button>
               {showCalls && (
                 <div className="chips">
@@ -688,11 +689,11 @@ const RuleCard = memo(function RuleCard({
         {rule.printed && <span className="printed">printed as {rule.printed} in the PDF</span>}
         <span className="spacer" />
         <button className={'btn ghost icon rk-star' + (mark?.bookmark ? ' on' : '')} aria-label={mark?.bookmark ? 'Remove bookmark' : 'Bookmark'} onClick={() => onMark({ bookmark: !mark?.bookmark })}>
-          {mark?.bookmark ? '★' : '☆'}
+          {mark?.bookmark ? <Ic n="starOn" /> : <Ic n="star" />}
         </button>
         <HighlightButton color={mark?.color} onColor={(color) => onMark({ color })} />
         <button className="btn ghost icon" aria-label="Note" onClick={onNote}>
-          ✎
+          <Ic n="edit" />
         </button>
       </div>
       <div className="rule-text">
@@ -791,7 +792,7 @@ function SavedList({ marks, onOpen }: { marks: Marks; onOpen: (book: BookId, sec
     return (
       <div className="saved-empty muted">
         <p>Nothing saved yet.</p>
-        <p className="small">Open a rule and tap ☆ to bookmark it, the circle to highlight it, or ✎ to add a note.</p>
+        <p className="small">Open a rule and tap <Ic n="star" /> to bookmark it, the circle to highlight it, or <Ic n="edit" /> to add a note.</p>
       </div>
     );
 
@@ -812,7 +813,7 @@ function SavedList({ marks, onOpen }: { marks: Marks; onOpen: (book: BookId, sec
           <span className="hit-head">
             <span className="rule-num">{num}</span>
             <span className="hit-sec">{info ? titleCase(info.title) : ''}</span>
-            {m.bookmark && <span className="rk-star on">★</span>}
+            {m.bookmark && <span className="rk-star on"><Ic n="starOn" /></span>}
           </span>
           {m.note ? <span className="hit-text"><strong>Note:</strong> {m.note}</span> : info && <span className="hit-text">{snippet(info.text, [], 120)}</span>}
         </button>,
@@ -913,7 +914,7 @@ function HighlightButton({ color, onColor }: { color?: MarkColor; onColor: (c: M
               );
             })}
             <button className="hl-none" aria-label="No highlight" onClick={() => pick(undefined, true)}>
-              ✕
+              <Ic n="cross" />
             </button>
           </div>
         </>

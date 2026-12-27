@@ -7,6 +7,7 @@ import { nextBounce } from '../lib/laneLook';
 import FloatCard from './FloatCard';
 import { useFieldMenuSections } from '../sandbox/FieldMenu';
 import { growOwner, mergeAdds } from '../lib/walkGrow';
+import { Ic } from '../lib/lineIcons';
 
 /**
  * The field walk's options (Clear layout, Goldy Dec 11), in 2D and in 3D,
@@ -179,7 +180,7 @@ export function WalkSections({ sections, className }: { sections: WalkSection[];
                           <div className="wc-grow-head">
                             <span className="wc-icon">{it.icon}</span>
                             <b>{it.label}</b>
-                            <button className="wc-grow-x" onClick={it.onClick} aria-label={'Close ' + it.label}>✕</button>
+                            <button className="wc-grow-x" onClick={it.onClick} aria-label={'Close ' + it.label}><Ic n="cross" /></button>
                           </div>
                           {s.extra}
                           <button className="wc-only" onClick={() => setOnly(true)}>Only {s.extraName ?? 'this'} ›</button>

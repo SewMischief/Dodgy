@@ -39,7 +39,7 @@ export default function TeamsGrid({ tours, tourId, matches, onOpen }: { tours: T
             <button key={e.key} className={'tp-card' + (e.ours ? ' ours' : '') + (hidden.has(e.key) ? ' is-hidden' : '')} onClick={() => (picking ? toggle(e.key) : onOpen(e.key))} aria-pressed={picking ? hidden.has(e.key) : undefined}>
               <TeamBadge name={e.name} size={52} photo={notes[e.key]?.photo} />
               <span className="tp-card-text">
-                <span className="tp-card-name">{e.ours ? '★ ' : ''}{e.name}</span>
+                <span className="tp-card-name">{e.ours ? <><Ic n="starOn" /> </> : ''}{e.name}</span>
                 <span className="muted small">
                   {[e.games.length ? recordOf(e.games) : '', vsUs.length ? `${vsUs.length} vs us` : '', e.tracked.length ? `${e.tracked.length} tracked` : ''].filter(Boolean).join(' · ') || e.seen[0]?.tour.name}
                 </span>

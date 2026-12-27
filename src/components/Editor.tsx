@@ -69,6 +69,7 @@ import { DM_ICON, DodgyNavContext, closeDodgyMenu, type PageItem } from './Dodgy
 import { fieldLocked, lockMessage } from '../lib/fieldLock';
 import type { SandboxMode } from '../sandbox/store';
 import MarkCard from './MarkCard';
+import { Ic } from '../lib/lineIcons';
 
 type Snapshot = Pick<Layout, 'bunkers' | 'zones' | 'marks'>;
 const snap = (l: Layout): Snapshot => ({ bunkers: l.bunkers, zones: l.zones, marks: l.marks });
@@ -930,6 +931,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           <FieldMenu
             id={layout.id}
             name={layout.name}
+            up={sandbox.up}
             fields={liveFields(sandbox.fields, layout.id, layout.bunkers.length)}
             onPick={sandbox.onPick}
             onNew={sandbox.onNew}
@@ -1299,7 +1301,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
 function Check({ on, label, onClick }: { on: boolean; label: string; onClick: () => void }) {
   return (
     <button className={'tray-check' + (on ? ' checked' : '')} onClick={onClick} role="checkbox" aria-checked={on}>
-      <span className="box">{on ? '✓' : ''}</span>
+      <span className="box">{on ? <Ic n="check" /> : ''}</span>
       {label}
     </button>
   );

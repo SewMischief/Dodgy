@@ -153,7 +153,7 @@ export function idReport(p: IdPlan): string[] {
   if (p.strayFiles.length) out.push(`Left as they are (no team by that name): ${list(p.strayFiles)}.`);
   if (p.strayPlayerNotes.length) out.push(`Player notes left as they are (no player by that name): ${list(p.strayPlayerNotes.map((s) => `${s.player} (${s.team})`))}.`);
   if (p.twins.length) out.push(`To check: the Library has these twice: ${list(p.twins.map((t) => `${t.name} (${t.division})`))}. The one with more players would be used.`);
-  if (p.eventNames.length) out.push(`Event names that drifted: ${list(p.eventNames.map((e) => `${e.name}: "${e.has || 'none'}" → "${e.event}"`))}.`);
+  if (p.eventNames.length) out.push(`Event names that drifted: ${list(p.eventNames.map((e) => `${e.name}: "${e.has || 'none'}" should be "${e.event}"`))}.`);
   out.push('Nothing was changed.');
   return out;
 }

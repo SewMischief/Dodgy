@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import PageHead from '../components/PageHead';
 import { useDodgyItems } from '../components/DodgyMenu';
-import { LINE_ICON } from '../lib/lineIcons';
+import { Ic, LINE_ICON } from '../lib/lineIcons';
 import { Confirm } from '../components/Sheet';
 import FieldThumb from '../sandbox/FieldThumb';
 import { formatDates } from '../lib/marks';
@@ -113,7 +113,7 @@ export default function ArchiveScreen({ onEvent, onTour }: { onEvent: (id: strin
       {rows && rows.length === 0 ? (
         <div className="lib-panel">
           <p><b>Nothing here yet.</b></p>
-          <p className="muted">When an event is over, tap ✓ Close out on it (on its own page, or in Events). It moves here, packed into one small file, and its results stay in Stats.</p>
+          <p className="muted">When an event is over, tap <Ic n="check" /> Close out on it (on its own page, or in Events). It moves here, packed into one small file, and its results stay in Stats.</p>
         </div>
       ) : (
         <div className="arc-body">
@@ -142,9 +142,9 @@ export default function ArchiveScreen({ onEvent, onTour }: { onEvent: (id: strin
               <div className="ev-kicker">Opened: {row.name}</div>
               {pack?.layouts[0] ? <FieldThumb id={pack.layouts[0].id} layout={pack.layouts[0]} className="arc-thumb" /> : <div className="arc-thumb arc-nofield muted">No field drawn for this event</div>}
               <ul className="arc-kept">
-                <li>✓ {row.layouts ? `${row.layouts === 1 ? 'Layout' : `${row.layouts} layouts`}, layers, and breakouts, read only` : 'No layout'}</li>
-                <li>✓ {row.games} scores{row.matches ? ` and ${row.matches} tracked matches` : ''}</li>
-                <li>✓ {row.teams} rosters as they were that weekend</li>
+                <li><Ic n="check" /> {row.layouts ? `${row.layouts === 1 ? 'Layout' : `${row.layouts} layouts`}, layers, and breakouts, read only` : 'No layout'}</li>
+                <li><Ic n="check" /> {row.games} scores{row.matches ? ` and ${row.matches} tracked matches` : ''}</li>
+                <li><Ic n="check" /> {row.teams} rosters as they were that weekend</li>
                 {pack?.event.notes && <li className="muted arc-notes">{pack.event.notes}</li>}
               </ul>
               <p className="muted small">Packed {new Date(row.packedAt).toLocaleDateString()} · {size(row.size)} of text. Field photos stay on this iPad and aren’t in the shared file.</p>

@@ -142,7 +142,7 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
   if (entry === undefined || !file || !tours) return <div className="loading">Loading team…</div>;
 
   const head = (
-    <PageHead page={editable ? 'team-page' : 'stats-team'} title={(entry?.ours && !playerKey ? '★ ' : '') + (entry?.name ?? 'Team')} sub={<PageUp to={playerKey ? (entry?.name ?? 'Team') : 'Back'} onClick={onBack} />} />
+    <PageHead page={editable ? 'team-page' : 'stats-team'} title={<>{entry?.ours && !playerKey && <><Ic n="starOn" /> </>}{entry?.name ?? 'Team'}</>} sub={<PageUp to={playerKey ? (entry?.name ?? 'Team') : 'Back'} onClick={onBack} />} />
   );
   if (!entry) {
     return (

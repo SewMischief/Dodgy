@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import PageHead from '../components/PageHead';
-import { LINE_ICON } from '../lib/lineIcons';
+import { Ic, LINE_ICON } from '../lib/lineIcons';
 import { SECTION_ICON } from '../lib/sectionIcons';
 import { Sheet, TextPrompt } from '../components/Sheet';
 import { savedWhen } from '../components/LayoutsScreen';
@@ -19,7 +19,7 @@ import { copyToSandbox, lastField, listFields, newField, rememberField, type Eve
 import RemoveConfirm from './RemoveConfirm';
 import { removeWords } from './removeWords';
 import ShoePrints from '../components/ShoePrints';
-import { MODE_ICON } from './FieldChips';
+import { MODE_ICON, type FieldList } from './FieldChips';
 import { forgetFieldView, loadFieldView } from './fieldView';
 import { SOLO } from '../lib/solo';
 
@@ -46,6 +46,7 @@ export default function SandboxScreen({
   onSettings,
   start,
   examples,
+  up,
 }: {
   library: BunkerType[];
   settings: Settings;
@@ -53,6 +54,8 @@ export default function SandboxScreen({
   /** 'last' = the last field (or the shelf if there is none), 'shelf', or a field to open. */
   start: 'last' | 'shelf' | { id: string; mode: SandboxMode };
   examples?: Examples;
+  /** The page that opened the field: the green way back in its menu. */
+  up?: FieldList['up'];
 }) {
   const [lists, setLists] = useState<Awaited<ReturnType<typeof listFields>> | null>(null);
   const [open, setOpen] = useState<{ id: string; mode: SandboxMode; spot?: Spot } | null>(() =>
@@ -136,6 +139,7 @@ export default function SandboxScreen({
             onSection={(walk) => go(open.id, walk ? 'plan' : 'make')}
             onReview={(on) => go(open.id, on ? 'walk' : open.mode === 'make' ? 'make' : 'plan')}
             sandbox={{
+              up,
               fields: lists.free,
               onPick: (id) => id !== open.id && go(id, 'walk'),
               onNew: () => void newField().then((id) => go(id, 'make')),
@@ -233,10 +237,10 @@ function Shelf({ fields, eventFields, onOpen, refresh, onRemove, examples }: { f
             <HeroPicture id={hero.id} />
             <span className="fh-hero-text">
               <b>{hero.name}</b>
-              <small>{hero === def ? '★ Default layout' : `${hero.count} bunkers · ${savedWhen({ savedAt: hero.updatedAt })}`}</small>
+              <small>{hero === def ? <><Ic n="starOn" /> Default layout</> : `${hero.count} bunkers · ${savedWhen({ savedAt: hero.updatedAt })}`}</small>
             </span>
           </button>
-          <button className="fh-hero-dots" aria-label={'More for ' + hero.name} onClick={() => setMenuFor(hero.id)}>⋯</button>
+          <button className="fh-hero-dots" aria-label={'More for ' + hero.name} onClick={() => setMenuFor(hero.id)}><Ic n="dots" /></button>
           <div className="fh-modes">
             <button className="btn" onClick={() => openHero('make')}>{MODE_ICON.make} Build</button>
             <button className="btn primary" onClick={() => openHero('walk')}>{MODE_ICON.walk} Walk</button>
@@ -263,7 +267,7 @@ function Shelf({ fields, eventFields, onOpen, refresh, onRemove, examples }: { f
                 <b>{f.name}</b>
                 <span className="muted small">{f.count} bunkers</span>
               </span>
-              <button className="btn ghost" aria-label={'More for ' + f.name} onClick={() => setMenuFor(menuFor === f.id ? null : f.id)}>⋯</button>
+              <button className="btn ghost" aria-label={'More for ' + f.name} onClick={() => setMenuFor(menuFor === f.id ? null : f.id)}><Ic n="dots" /></button>
             </div>
           </div>
         ))}
@@ -411,7 +415,7 @@ function Shelf({ fields, eventFields, onOpen, refresh, onRemove, examples }: { f
   );
 }
 
-const defaultWords = (on: boolean) => (on ? '★ Default layout (tap to stop)' : '☆ Make it the default');
+const defaultWords = (on: boolean) => (on ? <><Ic n="starOn" /> Default layout (tap to stop)</> : <><Ic n="star" /> Make it the default</>);
 
 /** Each event's fields, grouped by event, newest event first. Try on a copy makes a free field that touches nothing. */
 function EventFields({ list, def, onOpen, onCopy }: { list: EventField[]; def?: string; onOpen: (id: string, mode: SandboxMode) => void; onCopy: (id: string) => void }) {
@@ -437,7 +441,7 @@ function EventFields({ list, def, onOpen, onCopy }: { list: EventField[]; def?: 
                   </span>
                 </div>
                 <div className="sb-card-modes">
-                  <button className="btn" onClick={() => onOpen(f.id, 'make')}>✎ Build</button>
+                  <button className="btn" onClick={() => onOpen(f.id, 'make')}><Ic n="edit" /> Build</button>
                   <button className="btn" onClick={() => onOpen(f.id, 'walk')}><ShoePrints /> Walk</button>
                   <button className="btn" onClick={() => onOpen(f.id, 'plan')}>Plan</button>
                 </div>

@@ -39,7 +39,7 @@ export default function PointNotes({ matchId, pointId }: { matchId: string; poin
             ) : audio[n.id] ? (
               <audio controls autoPlay src={audio[n.id]} />
             ) : (
-              <button className="btn" onClick={() => void play(n.id)}>▶ Play</button>
+              <button className="btn" onClick={() => void play(n.id)}><Ic n="play" /> Play</button>
             ))}
           {n.kind === 'clip' && !n.cleared && (
             <button className={'btn' + (n.pinned ? ' on' : '')} aria-pressed={!!n.pinned} onClick={() => void patch(n.id, { pinned: !n.pinned || undefined })}>

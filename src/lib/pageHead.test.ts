@@ -20,6 +20,8 @@ test('menu items and buttons use line icons, not emoji', () => {
     const code = read(f).replace(/^\s*(\/\/|\*|\/\*).*$/gm, '');
     assert.doesNotMatch(code, /[\u{1F300}-\u{1FAFF}\u{2600}\u{2696}\u{26A0}\u{270F}]/u, f);
   }
+  // On the field, the game still draws an arrow to say which way to run.
+  assert.doesNotMatch(read('play/game.js'), /[\u22ef\u2300-\u23ff\u25a0-\u27bf\u2630]/u);
 });
 
 test('a pop-up stays below the phone’s clock and above its home bar', () => {
@@ -83,4 +85,28 @@ test('Play: Quit, Settings, and View are round buttons beside the logo, not rows
 test('nothing sends you to what Home no longer has: its tile, or a default layout in its menu', () => {
   for (const f of pages) assert.doesNotMatch(read(f), /Home tile|sixth tile|default layout in Home/, f);
   assert.doesNotMatch(read('lib/guide.ts'), /Home tile|sixth tile/);
+});
+
+// Dodgy's second look (Dec 26) found typed symbols left in buttons, and a slideshow with a ☰ of its own.
+test('no typed symbols stand in for icons anywhere on screen', () => {
+  const dir = new URL('../', import.meta.url);
+  const files = [...readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter((f) => /\.(tsx|css)$/.test(f)), 'lib/guide.ts'];
+  for (const f of files) {
+    const code = read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$|\s\/\/ .*$/gm, '');
+    assert.doesNotMatch(code, /[\u2190-\u21ff\u22ef\u2300-\u23ff\u25a0-\u27bf\u2900-\u297f\u2b00-\u2bff\u2630\uff0b]|>×<|\p{Extended_Pictographic}\ufe0f/u, f);
+  }
+});
+
+test('the physics slideshow’s menu is the logo’s, like every page’s', () => {
+  const deck = read('library/DeckPage.tsx');
+  assert.match(deck, /<DodgyButton/);
+  assert.match(deck, /<MenuDrop[^>]*to: 'Physics deck'/);
+});
+
+test('a field opened from another page has the way back to it in its menu', () => {
+  assert.match(read('sandbox/FieldMenu.tsx'), /\{up && <PageUp/);
+});
+
+test('typing notes on the game takes Game over’s place in the menu, so there is one Back, not two', () => {
+  assert.match(read('track/MatchScreen.tsx'), /overOpen && generalNote !== 'match' && \(\s*<Sheet title="Game over"/);
 });

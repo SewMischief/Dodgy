@@ -75,7 +75,7 @@ export default function HoldToTalk({
       onPointerCancel={stop}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {on ? '●' : <Ic n="mic" />}
+      {on ? <Ic n="dot" /> : <Ic n="mic" />}
       <span className="talk-words">{on ? ' Recording' : ' ' + label}</span>
     </button>
   );

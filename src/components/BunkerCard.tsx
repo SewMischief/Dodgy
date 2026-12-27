@@ -5,6 +5,7 @@ import { listMatches, loadMatches, loadTournaments } from '../track/store';
 import { bunkerCard, held, type BunkerSpot, type Ctx, type UseRow, type Watched } from '../track/bunkerStats';
 import { fmtSecs, MIN_GAMES, MIN_SEEN, notEnough } from '../track/watch';
 import { WatchAt } from '../track/BroadcastFields';
+import { Ic } from '../lib/lineIcons';
 
 interface Props {
   layout: Layout;
@@ -66,7 +67,7 @@ export default function BunkerCard({ layout, library, bunkerId, onClose }: Props
           {b.name && <span className="muted small"> · {t.name}</span>}
           {twin && <span className="muted small"> · both sides</span>}
         </div>
-        <button className="btn icon" onClick={onClose} aria-label="Close">✕</button>
+        <button className="btn icon" onClick={onClose} aria-label="Close"><Ic n="cross" /></button>
       </header>
       {!card ? (
         <p className="muted small">Loading…</p>

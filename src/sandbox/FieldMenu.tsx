@@ -8,7 +8,8 @@ import type { FieldMenuStore } from './fieldMenuStore';
 import type { SandboxMode } from './store';
 import { arrangeMenu, type ArrangedMenu } from './arrangeMenu';
 import { mergeAdds } from '../lib/walkGrow';
-import { ModeBubbles } from './FieldChips';
+import { PageUp } from '../components/PageHead';
+import { ModeBubbles, type FieldList } from './FieldChips';
 
 export { makeFieldMenuStore } from './fieldMenuStore';
 
@@ -38,6 +39,7 @@ export function useFieldMenuSections(owner: string, sections: WalkSection[]): bo
 export interface FieldMenuProps {
   id: string;
   name: string;
+  up?: FieldList['up'];
   fields: LayoutSummary[];
   onPick: (id: string) => void;
   onNew: () => void;
@@ -101,7 +103,7 @@ function WeatherCard({ onDone, children }: { onDone: () => void; children: React
   );
 }
 
-function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, settings, underlay, onRemove, mode, acts, menu, onClose }: FieldMenuProps & { menu: ArrangedMenu; onClose: () => void }) {
+function FieldSheet({ id, name, up, fields, onPick, onNew, onAll, onRename, onSend, settings, underlay, onRemove, mode, acts, menu, onClose }: FieldMenuProps & { menu: ArrangedMenu; onClose: () => void }) {
   const [switching, setSwitching] = useState(false);
   const [fold, setFold] = useState<Fold>(() => openingFold(menu.sections));
   const then = (fn: () => void) => () => {
@@ -124,7 +126,7 @@ function FieldSheet({ id, name, fields, onPick, onNew, onAll, onRename, onSend, 
       <ModeBubbles onClose={onClose} />
       <div className="fm-sheet fm-one" data-mode={mode} role="dialog" aria-label="Field menu">
         <div className="fm-field">
-          <span className="fm-name"><b>{name}</b></span>
+          <span className="fm-name"><b>{name}</b>{up && <PageUp to={up.to} onClick={up.go} />}</span>
           <button className="fm-link" onClick={() => setSwitching(!switching)} aria-expanded={switching}>
             {switching ? 'Close' : 'Switch'}
             <svg viewBox="0 0 24 24" aria-hidden="true" className={switching ? 'up' : ''}><path d="M9 6l6 6-6 6" /></svg>

@@ -5,6 +5,7 @@ import { bunkerTopAt } from '../lib/bounce';
 import { heightNames, layerInfo, markHeights, setMarkHeight } from '../lib/marks';
 import { feetInches } from './ShotPanel';
 import Slide from './Slide';
+import { Ic } from '../lib/lineIcons';
 
 /** Slides in inches: barrel and target as in Shot sim, and a bounce only as high as the bunker it hits. */
 const BARREL = [6, 84], TARGET = [3, 96];
@@ -57,7 +58,7 @@ export default function MarkCard({ m, flat = false, layout, library, gun, onChan
       <span className="mark-card-name">
         <i style={{ background: info.color }} />
         <span>
-          {onName ? <button className="mark-card-rename" onClick={onName} aria-label="Name this breakout"><b>{m.name || info.one} ✎</b></button> : <b>{m.name || info.one}</b>}
+          {onName ? <button className="mark-card-rename" onClick={onName} aria-label="Name this breakout"><b>{m.name || info.one} <Ic n="edit" /></b></button> : <b>{m.name || info.one}</b>}
           <small>{m.locked ? 'Locked in place' : 'Drag its points to adjust'}{m.by ? ' · by ' + m.by : ''}</small>
         </span>
       </span>

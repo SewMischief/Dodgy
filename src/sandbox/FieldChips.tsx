@@ -7,6 +7,8 @@ import { SECTION_ICON } from '../lib/sectionIcons';
 
 /** What the field menu needs from Fields: the other fields and how to open them. */
 export interface FieldList {
+  /** The page that opened the field, if one did. */
+  up?: { to: string; go: () => void };
   fields: LayoutSummary[];
   onPick: (id: string) => void;
   onNew: () => void;

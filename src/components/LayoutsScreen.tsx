@@ -6,7 +6,7 @@ import { Confirm, Sheet, TextPrompt } from './Sheet';
 import { formatDates } from '../lib/marks';
 import PageHead from './PageHead';
 import { useDodgyItems } from './DodgyMenu';
-import { LINE_ICON } from '../lib/lineIcons';
+import { Ic, LINE_ICON } from '../lib/lineIcons';
 import { blankEvent, deleteEvent, forgetLayout, loadAllEvents, moveLayout, saveEventInfo } from '../events/store';
 import type { DodgyEvent } from '../events/types';
 import EventSheet, { STATUS } from './EventSheet';
@@ -192,7 +192,7 @@ export default function LayoutsScreen({
                   </span>
                 </div>
                 {g.event && <span className={'event-chip ' + g.event.status}>{STATUS[g.event.status]}</span>}
-                {g.event && <button className="btn ghost event-more" aria-label={'More for ' + g.event.name} onClick={() => setEventMenu(g.event!)}>⋯</button>}
+                {g.event && <button className="btn ghost event-more" aria-label={'More for ' + g.event.name} onClick={() => setEventMenu(g.event!)}><Ic n="dots" /></button>}
               </div>
               {g.layouts.length === 0 ? (
                 <p className="muted small event-empty">{g.event ? 'No layouts in this event yet.' : 'Nothing here.'}</p>
@@ -208,7 +208,7 @@ export default function LayoutsScreen({
                   </span>
                 </button>
                 <button className="btn ghost layout-more" aria-label={'More for ' + s.name} onClick={() => setMenuFor(s)}>
-                  ⋯
+                  <Ic n="dots" />
                 </button>
               </li>
             ))}

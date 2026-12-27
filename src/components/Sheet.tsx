@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { Ic } from '../lib/lineIcons';
 
 /** The Dodgy menu, when it's down: found after the page updates, so a button that closes the menu as it opens a pop-up doesn't count. */
 function useOpenMenu(onClose: () => void): HTMLElement | null {
@@ -63,7 +64,7 @@ export function Sheet({ title, action, children, onClose }: { title: string; /**
         <div className="sheet-head">
           <h2>{title}</h2>
           {action}
-          <button className="btn ghost" onClick={onClose} aria-label="Close">✕</button>
+          <button className="btn ghost" onClick={onClose} aria-label="Close"><Ic n="cross" /></button>
         </div>
         {children}
       </div>

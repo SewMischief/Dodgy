@@ -13,13 +13,14 @@ import { holdUpdates } from './lib/update';
 import Home from './components/Home';
 import StartScreen from './components/StartScreen';
 import DodgyMenu, { closeDodgyMenu, DodgyNavContext, type GoKey } from './components/DodgyMenu';
-import { modeTabs, placeOf, tabOf, type Mode, type Place, type Screen } from './shell/modes';
+import { modeTabs, wayBack, placeOf, tabOf, type Mode, type Place, type Screen } from './shell/modes';
 import { loadPlace, openAt, reopened, savePlace } from './shell/place';
 import { loadOutdoor, useOutdoor } from './track/outdoor';
 import { DEFAULT_SHORTCUTS, liveEvent } from './events/store';
 import type { DodgyEvent } from './events/types';
 import { SECTION_ICON } from './lib/sectionIcons';
 import VersionTag from './components/VersionTag';
+import { Ic } from './lib/lineIcons';
 
 // Read before the app saves its first screen: where it was, and whether this is a reload or a fresh start.
 const SAVED_PLACE = loadPlace(localStorage);
@@ -175,7 +176,7 @@ export default function App() {
             {failed.length > 0 && (
               <p className="startup-failed" role="status">
                 Dodgy couldn’t finish: {failed.join(', ')}. Everything else works, and it will try again next time Dodgy opens.
-                <button className="btn" onClick={() => setFailed([])} aria-label="Close this message">✕</button>
+                <button className="btn" onClick={() => setFailed([])} aria-label="Close this message"><Ic n="cross" /></button>
               </p>
             )}
             <div className={'app-page' + (mode === 'live' && outdoor ? ' outdoor' : '')}>
@@ -206,7 +207,7 @@ export default function App() {
   async function openField(id: string, mode: SandboxMode) {
     const { rememberField } = await import('./sandbox/store');
     rememberField(id, mode);
-    setScreen({ name: 'sandbox', open: 'last' });
+    setScreen({ name: 'sandbox', open: 'last', back: wayBack(screen, !!live) ? screen : undefined });
   }
 
   function onLayout(id: string, mode: 'build' | 'plan' | 'review') {
@@ -259,7 +260,9 @@ export default function App() {
     );
   }
   if (screen.name === 'sandbox') {
-    return <SandboxScreen library={lib} settings={settings} onSettings={updateSettings} start={screen.open} />;
+    const { back } = screen;
+    const to = back && wayBack(back, !!live);
+    return <SandboxScreen library={lib} settings={settings} onSettings={updateSettings} start={screen.open} up={to ? { to, go: () => setScreen(back) } : undefined} />;
   }
   if (screen.name === 'event') {
     return (

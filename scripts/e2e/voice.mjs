@@ -87,7 +87,7 @@ await page.waitForTimeout(400);
 await closeSheets();
 await openSettings(page, 'Profile');
 await page.getByRole('button', { name: /Back up everything/ }).waitFor();
-check(await page.locator('.voice-clips').isVisible(), 'Your profile shows how much the voice clips use');
+check(await page.locator('.voice-clips').waitFor({ timeout: 8000 }).then(() => true, () => false), 'Your profile shows how much the voice clips use');
 const sizeOf = async () => {
   const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Back up everything/ }).click()]);
   const j = JSON.parse(readFileSync(await d.path(), 'utf8'));

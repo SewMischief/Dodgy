@@ -9,6 +9,7 @@ import FieldThumb from '../sandbox/FieldThumb';
 import { setOutdoor, useOutdoor } from '../track/outdoor';
 import { CURRENT_EVENT, leadEvent } from '../events/pick';
 import { thingsLeft, type Fix, type Left } from '../events/thingsLeft';
+import { Ic } from '../lib/lineIcons';
 
 /**
  * Home follows the current event (docs/restructure-plan.md, section 5): a season strip of events, then either the
@@ -218,7 +219,7 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
       ) : cur.status === 'live' ? (
         <div className="ev-main">
           <section className="ev-panel ev-event">
-            <div className="ev-kicker">● Live · {cur.name}</div>
+            <div className="ev-kicker"><Ic n="dot" /> Live · {cur.name}</div>
             {live?.next ? (
               <>
                 <h2 className="ev-title">Next: vs {vs(live.next)}</h2>
@@ -239,7 +240,7 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
               </div>
             )}
             {/* One tap: this device's copy of the next game, with both teams filled in (or a new one). */}
-            <button className="btn primary big ev-go" onClick={() => void trackNext()}>{live?.next ? `▶ Track this game: vs ${vs(live.next)}` : '▶ Start tracking'}</button>
+            <button className="btn primary big ev-go" onClick={() => void trackNext()}>{live?.next ? <><Ic n="play" /> Track this game: vs {vs(live.next)}</> : <><Ic n="play" /> Start tracking</>}</button>
             <div className="row gap wrap ev-live-tools">
               {main && <button className="btn" onClick={() => onField(main.id)}>Field view</button>}
               <button className="btn" onClick={onRules}>Rule help</button>
@@ -250,7 +251,7 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
             <div className="row gap wrap">
               {live?.next && live.oppKey && <button className="btn" onClick={() => onTeam(live.oppKey!)}>{vs(live.next)}’s page</button>}
               <button className="btn" onClick={() => setStatus('setup')}>Back to setup</button>
-              {live?.tour && !live.next && <button className="btn" onClick={() => setStatus('closed')}>✓ Close out</button>}
+              {live?.tour && !live.next && <button className="btn" onClick={() => setStatus('closed')}><Ic n="check" /> Close out</button>}
             </div>
             <div className="ev-today">
               <span className="ev-kicker">Today’s games</span>
@@ -283,7 +284,7 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
             <p className="muted">{[formatDates(cur.start, cur.end), cur.place].filter(Boolean).join(' · ') || 'No dates yet'}</p>
             {cur.status !== 'closed' && left && (
               <div className={'ev-left' + (left.length ? '' : ' ready')}>
-                <b>{left.length ? `${left.length} ${left.length === 1 ? 'thing' : 'things'} left` : '✓ Layout, rosters, and schedule are set'}</b>
+                <b>{left.length ? `${left.length} ${left.length === 1 ? 'thing' : 'things'} left` : <><Ic n="check" /> Layout, rosters, and schedule are set</>}</b>
                 {left.map((x) => (
                   <button key={x.id} className="ev-left-item" onClick={() => void fix(x.fix)}>
                     <span>{x.text}{x.detail && <span className="muted small"> · {x.detail}</span>}</span>
@@ -296,7 +297,7 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
             <ul className="ev-todo">
               {cur.checklist.filter((c) => !c.done).map((c) => (
                 <li key={c.id}>
-                  <button className="ev-check" onClick={() => tick(c)} aria-label={'Done: ' + c.text}>{c.done ? '✓' : ''}</button>
+                  <button className="ev-check" onClick={() => tick(c)} aria-label={'Done: ' + c.text}>{c.done ? <Ic n="check" /> : ''}</button>
                   <span>{c.text}</span>
                 </li>
               ))}
@@ -313,7 +314,7 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
                 <ul className="ev-todo">
                   {cur.checklist.filter((c) => c.done).map((c) => (
                     <li key={c.id} className="done">
-                      <button className="ev-check on" onClick={() => tick(c)} aria-label={'Not done: ' + c.text}>✓</button>
+                      <button className="ev-check on" onClick={() => tick(c)} aria-label={'Not done: ' + c.text}><Ic n="check" /></button>
                       <span>{c.text}</span>
                     </li>
                   ))}
@@ -330,7 +331,7 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
                       <button className="btn" onClick={() => onLayout(l.id, 'build')}><Icon icon="build" /> Build</button>
                       <button className="btn" onClick={() => onLayout(l.id, 'plan')}><Icon icon="play" /> Plan</button>
                       <button className="btn" onClick={() => onLayout(l.id, 'review')}><Icon icon="review" /> 3D walk</button>
-                      <button className="btn" onClick={() => void share(l.id)}>⤴ Share</button>
+                      <button className="btn" onClick={() => void share(l.id)}><Ic n="share" /> Share</button>
                     </span>
                   </li>
                 ))}
@@ -346,7 +347,7 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
               {cur.status === 'closed' ? (
                 <button className="btn" onClick={() => setStatus('setup')}>Reopen</button>
               ) : (
-                <button className="btn primary go-live" onClick={() => setStatus('live')}>● Go live for the weekend</button>
+                <button className="btn primary go-live" onClick={() => setStatus('live')}><Ic n="dot" /> Go live for the weekend</button>
               )}
             </div>
           </section>

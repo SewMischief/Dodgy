@@ -12,6 +12,7 @@ import { TEAM_COLOR_HC, beatList, pkey, sortEvents, stateAt, teamSide, type Play
 import PlayerIcon from './PlayerIcon';
 import { useTeamColors } from './useTeamColors';
 import { iconName, iconPlan } from './iconShape';
+import { Ic } from '../lib/lineIcons';
 
 // A simple replay: players glide between the spots that were logged, beat by beat.
 
@@ -192,10 +193,10 @@ const Replay = forwardRef<Konva.Stage | null, Props>(function Replay({ match, to
             setPlaying(!playing);
           }}
         >
-          {playing ? '❚❚ Pause' : '▶ Play'}
+          {playing ? <><Ic n="pause" /> Pause</> : <><Ic n="play" /> Play</>}
         </button>
-        <button className="btn" onClick={() => { setPlaying(false); setT(Math.max(0, Math.ceil(t) - 1)); }}>◀ Moment</button>
-        <button className="btn" onClick={() => { setPlaying(false); setT(Math.min(steps.length, Math.floor(t) + 1)); }}>Moment ▶</button>
+        <button className="btn" onClick={() => { setPlaying(false); setT(Math.max(0, Math.ceil(t) - 1)); }}><Ic n="prev" /> Moment</button>
+        <button className="btn" onClick={() => { setPlaying(false); setT(Math.min(steps.length, Math.floor(t) + 1)); }}>Moment <Ic n="play" /></button>
         {[0.5, 1, 2].map((s) => (
           <button key={s} className={'btn seg small-btn' + (speed === s ? ' on' : '')} onClick={() => setSpeed(s)}>
             {s}×

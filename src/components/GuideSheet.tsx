@@ -7,6 +7,7 @@ import { SOLO } from '../lib/solo';
 import { guideId } from '../lib/renames';
 import { labelsOn, setLabelsOn } from '../lib/labels';
 import { loadNotes, saveNotes, SETUP_KEY, type FixNote } from './guideNotes';
+import { Ic } from '../lib/lineIcons';
 
 export function fixListText(notes: FixNote[]): string {
   const open = notes.filter((n) => !n.done);
@@ -14,7 +15,7 @@ export function fixListText(notes: FixNote[]): string {
   const pages = [...new Set(open.map((n) => n.page))];
   const lines = ['Dodgy fix list (' + new Date().toLocaleDateString() + ')', ''];
   for (const p of pages) {
-    lines.push('▸ ' + (GUIDES[p]?.title ?? p));
+    lines.push('- ' + (GUIDES[p]?.title ?? p));
     for (const n of open.filter((x) => x.page === p)) lines.push('  • ' + (n.spot ? n.spot + ': ' : '') + n.text);
     lines.push('');
   }
@@ -195,7 +196,7 @@ export default function GuideSheet({ page, onClose }: { page: GuidePage; onClose
               {SOLO ? 'Show control labels and tips' : 'Show control labels (Move, Player, Shoot, and tips)'}
             </label>
             {spots.length > 0 && (
-              <button className="btn primary guide-walk" onClick={() => setTour(0)}>▶ Walk me through this page ({spots.length})</button>
+              <button className="btn primary guide-walk" onClick={() => setTour(0)}><Ic n="play" /> Walk me through this page ({spots.length})</button>
             )}
             <ol className="guide-spots">
               {spots.map((s, i) => (
@@ -223,7 +224,7 @@ export default function GuideSheet({ page, onClose }: { page: GuidePage; onClose
                 return (
                   <li key={i}>
                     <button className={'guide-step' + (done ? ' done' : '')} onClick={() => toggleSetup(g.section, i)}>
-                      <span className="guide-check">{done ? '✓' : i + 1}</span>
+                      <span className="guide-check">{done ? <Ic n="check" /> : i + 1}</span>
                       <span>{s}</span>
                     </button>
                   </li>
@@ -238,7 +239,7 @@ export default function GuideSheet({ page, onClose }: { page: GuidePage; onClose
             <p className="guide-about">Jot down anything on this page to fix or change. Notes stay on this device.</p>
             {draftSpot && (
               <div className="guide-about-chip">
-                About: <b>{draftSpot}</b> <button className="link-btn" onClick={() => setDraftSpot(undefined)}>✕</button>
+                About: <b>{draftSpot}</b> <button className="link-btn" onClick={() => setDraftSpot(undefined)}><Ic n="cross" /></button>
               </div>
             )}
             <textarea className="text-input guide-note-in" rows={3} value={draft} placeholder="What should change? (tap the mic on the keyboard to talk)" onChange={(e) => setDraft(e.target.value)} />
@@ -250,7 +251,7 @@ export default function GuideSheet({ page, onClose }: { page: GuidePage; onClose
               {pageNotes.map((n) => (
                 <li key={n.id} className={n.done ? 'done' : ''}>
                   <button className="guide-tick" onClick={() => setNotes(notes.map((x) => (x.id === n.id ? { ...x, done: !x.done } : x)))} aria-label={n.done ? 'Mark not fixed' : 'Mark fixed'}>
-                    {n.done ? '✓' : ''}
+                    {n.done ? <Ic n="check" /> : ''}
                   </button>
                   <span className="guide-note-text">
                     {n.spot && <b>{n.spot}: </b>}

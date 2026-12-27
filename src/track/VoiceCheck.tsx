@@ -119,7 +119,7 @@ export default function VoiceCheck({
                       </span>
                     ) : r?.status === 'already' ? (
                       <span className="vc-call">
-                        <span className="vc-tick">✓</span>
+                        <span className="vc-tick"><Ic n="check" /></span>
                         <span className="vc-label">
                           {r.label} <span className="muted small">· already in</span>
                         </span>

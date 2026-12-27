@@ -908,7 +908,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       <button className={'team-col-name pick-btn' + (pickOpen === k ? ' open' : '')} style={{ borderColor: colors[k] }} onClick={() => setPickOpen(pickOpen === k ? null : k)} aria-expanded={pickOpen === k}>
         <TeamLogo name={teamOf(k)?.name ?? ''} size={34} />
         <span className="tc-name">
-          {teamOf(k)?.name ?? 'Team ' + k} {pickOpen === k ? '▴' : '▾'}
+          {teamOf(k)?.name ?? 'Team ' + k} {pickOpen === k ? <Ic n="up" /> : <Ic n="down" />}
         </span>
         <b className="tc-score">{final[k]}</b>
       </button>
@@ -1006,7 +1006,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
         </button>
         {selState.alive && (
           <button className={'btn' + (coversOpen ? ' on' : '')} onClick={() => setCoversOpen((o) => !o)}>
-            Covers ▾
+            Covers <Ic n="down" />
           </button>
         )}
         {(() => {
@@ -1023,7 +1023,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
           More…
         </button>
         <button className="btn sel-x" onClick={() => select(null)} aria-label="Unselect">
-          ✕
+          <Ic n="cross" />
         </button>
       </div>
     </div>
@@ -1058,10 +1058,10 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
               {point.done && (
                 <>
                   <span className="wp-done"> · done</span>
-                  <span className="wp-check" aria-label="done"> ✓</span>
+                  <span className="wp-check" aria-label="done"> <Ic n="check" /></span>
                 </>
               )}
-              {watchNote && <span className="watch-note"> · <Ic n="eye" /> {watchNote}</span>} ▾
+              {watchNote && <span className="watch-note"> · <Ic n="eye" /> {watchNote}</span>} <Ic n="down" />
             </span>
           </button>
         )}
@@ -1239,7 +1239,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             <span className="muted small">Only watched time counts in percents. Stays on for new points until you turn it off. Hold a player's circle, or tap Watch on their bar, to watch just them.</span>
           </div>
           <div className="ps-row">
-            <button className="btn" onClick={prevBeat}>◀ Back a moment</button>
+            <button className="btn" onClick={prevBeat}><Ic n="prev" /> Back a moment</button>
             <span className="beat-num">Moment {cur.beat}</span>
             <button className="btn" onClick={insertBeat}>Insert a missed moment</button>
             <HoldToTalk where={() => ({ ...here(), who: undefined })} onSaved={talkSaved('retell', 'point')} onError={flash} label="Hold: tell what happened" className="retell" />
@@ -1557,7 +1557,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
           onClose={() => setGeneralNote(null)}
         />
       )}
-      {overOpen && (
+      {/* Its notes open in its place in the menu, not under it. */}
+      {overOpen && generalNote !== 'match' && (
         <Sheet title="Game over" onClose={() => setOverOpen(false)}>
           <p className="muted small">Notes on the whole game? Talk or type them. Say “point 3, …” to fix something in a point; fixes are shown to check.</p>
           <div className="row gap-s">
@@ -1841,8 +1842,8 @@ function EventSheet({
         {PHASES[e.phase]}, beat {e.beat}
       </p>
       <div className="row gap wrap">
-        <button className="btn" disabled={e.beat <= 1} onClick={() => onPatch({ beat: e.beat - 1 })}>◀ Earlier moment</button>
-        <button className="btn" onClick={() => onPatch({ beat: e.beat + 1 })}>{e.beat >= maxBeat ? 'New later moment ▶' : 'Later moment ▶'}</button>
+        <button className="btn" disabled={e.beat <= 1} onClick={() => onPatch({ beat: e.beat - 1 })}><Ic n="prev" /> Earlier moment</button>
+        <button className="btn" onClick={() => onPatch({ beat: e.beat + 1 })}>{e.beat >= maxBeat ? <>New later moment <Ic n="play" /></> : <>Later moment <Ic n="play" /></>}</button>
       </div>
       <div className="row gap wrap">
         {PHASES.map((name, i) => (
@@ -1898,7 +1899,7 @@ function ShootButton({ onChange, ms = 250 }: { onChange: (on: boolean) => void; 
       onPointerCancel={stop}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <b>◎</b>
+      <b><Ic n="target" /></b>
       Shoot
       <small>{state === 'on' ? 'on: draw' : 'hold'}</small>
     </button>

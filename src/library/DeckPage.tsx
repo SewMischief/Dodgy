@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { groupSlides } from './deckSections';
 import { deckFilm, deckPic, type Deck } from './deckFiles';
 import './deck.css';
-import { Ic } from '../lib/lineIcons';
+import { DodgyButton, MenuDrop } from '../components/DodgyMenu';
+import { Ic, LINE_ICON } from '../lib/lineIcons';
 
 /**
  * Library › Physics deck: plays the paintball physics deck as a full-screen slideshow, and keeps every single slide
@@ -33,7 +34,7 @@ export default function DeckPage() {
         <span className="deck-hero-text">
           <b>The physics of a paintball</b>
           <span className="muted">{deck.slides.length} slides, {films} films, package {deck.version}</span>
-          <span className="btn primary deck-play">▶ Play slideshow</span>
+          <span className="btn primary deck-play"><Ic n="play" /> Play slideshow</span>
         </span>
       </button>
       <h3 className="deck-h">Single slides</h3>
@@ -64,8 +65,8 @@ type Fs = HTMLElement & { webkitRequestFullscreen?: () => void };
 type FsDoc = Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => void };
 
 /**
- * Full-screen slideshow: the slide fills the screen, with only ‹ › and one folded menu (count, Notes, go to a part,
- * Close) on top. Swiping also moves. Installed to the Home Screen, the iPhone shows it edge to edge.
+ * Full-screen slideshow: the slide fills the screen, with only the logo's menu (back to the deck, Notes, and the parts)
+ * and back and next on top. Swiping also moves. Installed to the Home Screen, the iPhone shows it edge to edge.
  */
 function Slideshow({ deck, at, onAt, onClose }: { deck: Deck; at: number; onAt: (i: number) => void; onClose: () => void }) {
   const [menu, setMenu] = useState(false);
@@ -131,31 +132,34 @@ function Slideshow({ deck, at, onAt, onClose }: { deck: Deck; at: number; onAt: 
           )}
         </div>
       </div>
-      <button className="ss-btn ss-back" onClick={() => go(-1)} disabled={at === 0} aria-label="Previous slide">‹</button>
-      <button className="ss-btn ss-next" onClick={() => go(1)} disabled={at === last} aria-label="Next slide">›</button>
-      <div className={`ss-menu${menu ? ' open' : ''}`}>
-        <button className="ss-btn" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label="Menu">{menu ? '✕' : '☰'}</button>
-        {menu && (
-          <div className="ss-menu-card">
-            <div className="ss-count">Slide {s.n} of {deck.slides.length}</div>
-            <button className="btn" onClick={onClose}>Close slideshow</button>
-            <button className="btn" onClick={() => { setSheet(sheet ? null : 'notes'); setMenu(false); }}>{sheet ? 'Hide notes' : 'Notes'}</button>
-            <div className="ss-parts">
-              {groupSlides(deck.slides).map((p) => (
-                <button key={p.first} className={at >= p.first && at < p.first + p.slides.length ? 'on' : ''} onClick={() => { onAt(p.first); setMenu(false); }}>{p.name}</button>
-              ))}
-            </div>
+      <button className="ss-btn ss-back" onClick={() => go(-1)} disabled={at === 0} aria-label="Previous slide">{LINE_ICON.left}</button>
+      <button className="ss-btn ss-next" onClick={() => go(1)} disabled={at === last} aria-label="Next slide">{LINE_ICON.right}</button>
+      {!menu && <DodgyButton open={false} onClick={() => setMenu(true)} label="Slideshow menu" />}
+      {menu && (
+        <MenuDrop title={`Slide ${s.n} of ${deck.slides.length}`} up={{ to: 'Physics deck', go: onClose }} onClose={() => setMenu(false)}>
+          <button className="fm-li" onClick={() => { setSheet(sheet ? null : 'notes'); setMenu(false); }}>
+            <span className="fm-tile-ic">{LINE_ICON.note}</span>
+            <span>{sheet ? 'Hide notes' : 'Notes'}</span>
+          </button>
+          <div className="fm-sec">
+            <h3>Go to</h3>
+            {groupSlides(deck.slides).map((p) => {
+              const on = at >= p.first && at < p.first + p.slides.length;
+              return <button key={p.first} className={'fm-li' + (on ? ' on' : '')} aria-pressed={on} onClick={() => { onAt(p.first); setMenu(false); }}><span>{p.name}</span></button>;
+            })}
           </div>
-        )}
-      </div>
+        </MenuDrop>
+      )}
       {sheet && (
         <div className="ss-sheet">
+          <div className="sheet-head">
+            <h2>{s.title}</h2>
+            <button className="btn ghost" onClick={() => setSheet(null)} aria-label="Hide notes"><Ic n="cross" /></button>
+          </div>
           <div className="seg" role="tablist">
             <button className={sheet === 'notes' ? 'on' : ''} onClick={() => setSheet('notes')}>Talking notes</button>
             <button className={sheet === 'words' ? 'on' : ''} onClick={() => setSheet('words')}>Words on the slide</button>
-            <button onClick={() => setSheet(null)} aria-label="Hide notes">✕</button>
           </div>
-          <h3>{s.title}</h3>
           {(sheet === 'notes' ? s.notes : s.text.replace(/ \| /g, '\n')).split('\n').filter(Boolean).map((l, i) => <p key={i}>{l}</p>)}
         </div>
       )}

@@ -26,7 +26,14 @@ export type Screen =
   | { name: 'rosters'; from?: 'team' }
   | { name: 'teams'; team?: string }
   | { name: 'event'; id: string }
-  | { name: 'sandbox'; open: 'last' | 'shelf' | { id: string; mode: 'make' | 'walk' | 'plan' } };
+  /** `back`: the page the field was opened from, for the way back up in its menu. */
+  | { name: 'sandbox'; open: 'last' | 'shelf' | { id: string; mode: 'make' | 'walk' | 'plan' }; back?: Screen };
+
+/** What the way back up to a page says: the page's own title. Home needs none, since its button is always in the menu. */
+export function wayBack(s: Screen, live: boolean): string | undefined {
+  if (s.name === 'home') return live ? 'Now' : 'Next up';
+  return s.name === 'event' ? 'Event' : s.name === 'layouts' ? 'Events' : undefined;
+}
 
 /** Where a screen lives. Home is the Live page while an event is Live, and Prep's event page otherwise. */
 export function placeOf(s: Screen, live: boolean): Place {

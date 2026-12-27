@@ -3,7 +3,7 @@ import EyeButton, { EyeOff, useHidden } from '../components/EyeButton';
 import { teamKey } from '../track/teams';
 import { hiddenCount, visible } from '../lib/hidden';
 import PageHead, { PageUp } from '../components/PageHead';
-import { LINE_ICON } from '../lib/lineIcons';
+import { Ic, LINE_ICON } from '../lib/lineIcons';
 import { SECTION_ICON } from '../lib/sectionIcons';
 import { Confirm } from '../components/Sheet';
 import { Avatar, TeamBadge } from '../track/badges';
@@ -236,7 +236,7 @@ function TeamList({ teams, tours, events, onOpen, onAdd }: { teams: LibraryTeam[
             {shown.map((t) => (
               <tr key={t.id} onClick={() => (picking ? toggle(hideKey(t)) : onOpen(t))} className={'lib-row' + (hidden.has(hideKey(t)) ? ' is-hidden' : '')}>
                 <td>{hidden.has(hideKey(t)) ? <span className="eye-mark" title="Hidden on this device"><EyeOff /></span> : <TeamBadge name={t.name} size={36} />}</td>
-                <td><b>{t.ours ? '★ ' : ''}{t.name}</b>{(t.ours || t.pbl) && <div className="muted small">{[t.ours && 'Our team', t.pbl && `PBLeagues ${t.pbl}`].filter(Boolean).join(' · ')}</div>}</td>
+                <td><b>{t.ours ? <><Ic n="starOn" /> </> : ''}{t.name}</b>{(t.ours || t.pbl) && <div className="muted small">{[t.ours && 'Our team', t.pbl && `PBLeagues ${t.pbl}`].filter(Boolean).join(' · ')}</div>}</td>
                 <td>{t.players.length ? `${t.players.length} players` : <span className="muted">Not pasted in yet</span>}</td>
                 <td>{eventsOf(t)}</td>
                 <td className="muted">{t.ours ? '—' : lastVsUs.get(t.key) ?? '—'}</td>
@@ -408,7 +408,7 @@ function FieldMaps() {
   return (
     <div className="lib-panel">
       <h3 className="lib-h">NXL layouts</h3>
-      <p className="muted small">Under any layout in Build or Fields, ⋯ › Field photo › NXL layouts puts one exactly on the field.</p>
+      <p className="muted small">Under any layout in Build or Fields, <Ic n="dots" /> › Field photo › NXL layouts puts one exactly on the field.</p>
       <NxlLayouts library />
       <h3 className="lib-h">Saved fields</h3>
       <p className="muted small">Photos uploaded and set under a layout, kept by the layout's name with where they sat. They stay here after the layout deletes its underlay.</p>

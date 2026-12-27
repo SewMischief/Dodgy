@@ -5,6 +5,7 @@ import { Sheet } from '../components/Sheet';
 import type { Tournament } from '../track/types';
 import { packEvent, watchEvent, watchUrl, type Scope } from './link';
 import Qr from './Qr';
+import { Ic } from '../lib/lineIcons';
 
 export default function WatchersSheet({ tour, onClose }: { tour: Tournament; onClose: () => void }) {
   const [scope, setScope] = useState<Scope | null>(null);
@@ -62,7 +63,7 @@ export default function WatchersSheet({ tour, onClose }: { tour: Tournament; onC
           <p className="muted small">{url.length} characters{scope === 'full' ? '. Too long for an easy QR code, so this one goes by text.' : ''}</p>
           <div className="sheet-actions">
             {url && <a className="btn" href={url} target="_blank" rel="noopener">Try it</a>}
-            <button className="btn primary" disabled={!url} onClick={() => void share()}>⤴ Share link</button>
+            <button className="btn primary" disabled={!url} onClick={() => void share()}><Ic n="share" /> Share link</button>
           </div>
           {msg && <p className="small">{msg}</p>}
         </>
