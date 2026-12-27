@@ -474,7 +474,7 @@ function PlayerProfile({ r, heat, layout, library, onTeam, onAll }: { r: PlayerR
         <h2 className="spacer">
           #{r.number} {r.name} <span className="muted small">· {r.team}</span>
         </h2>
-        <button className="btn" onClick={onTeam}>{r.team} team page</button>
+        <button className="btn" onClick={onTeam}>Team page</button>
         <button className="btn" onClick={onAll}>All players</button>
       </div>
       <div className="tiles">

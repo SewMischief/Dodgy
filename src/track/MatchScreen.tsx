@@ -24,7 +24,7 @@ import { makeHold } from '../lib/hold';
 import PlayerIcon from './PlayerIcon';
 import { useTeamColors } from './useTeamColors';
 import { iconName, iconPlan, SPLITS, type Split } from './iconShape';
-import { TEAM_COLOR, TEAM_COLOR_HC, beatList, breakoutBeats, breakoutEvents, dist, lineup, newPoint, other, pkey, score, sideForPoint, sortEvents, stateAt, teamSide, type PlayerState } from './logic';
+import { TEAM_COLOR, TEAM_COLOR_HC, beatList, breakoutBeats, breakoutEvents, dist, lineup, newPoint, other, pkey, score, setResult, sortEvents, stateAt, switchEnds, teamSide, type PlayerState } from './logic';
 import { classify, centroid, crossing, thin } from './gestures';
 import { bunkerAt, markTarget, runSpot, type PlacedOutline, type Spot } from './select';
 import { footprint, typeById } from '../lib/library';
@@ -707,8 +707,9 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const endPoint = (winner: Point['winner'], cause?: string, nextSame = true) => {
     commit((m) => {
       // The point's end is stamped once (a changed result later keeps the real end).
-      const pts = m.points.map((p, i) => (i === pi ? { ...(p.clock?.end === undefined ? stamp(p, 'end') : p), winner, cause, done: true } : p));
-      let m2: Match = { ...m, points: pts };
+      const p = m.points[pi];
+      let m2 = setResult(m, pi, { ...(p.clock?.end === undefined ? stamp(p, 'end') : p), winner, cause, done: true });
+      const pts = m2.points;
       if (pi === m.points.length - 1) {
         const prev = pts[pi];
         const np = newPoint(m2, nextSame ? prev : undefined);
@@ -908,7 +909,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       <button className={'team-col-name pick-btn' + (pickOpen === k ? ' open' : '')} style={{ borderColor: colors[k] }} onClick={() => setPickOpen(pickOpen === k ? null : k)} aria-expanded={pickOpen === k}>
         <TeamLogo name={teamOf(k)?.name ?? ''} size={34} />
         <span className="tc-name">
-          {teamOf(k)?.name ?? 'Team ' + k} {pickOpen === k ? <Ic n="up" /> : <Ic n="down" />}
+          <span>{teamOf(k)?.name ?? 'Team ' + k}</span> {pickOpen === k ? <Ic n="up" /> : <Ic n="down" />}
         </span>
         <b className="tc-score">{final[k]}</b>
       </button>
@@ -1224,6 +1225,10 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
               ))}
             </select>
             <button className="btn" onClick={redo} disabled={!future.length}><RedoIcon size={18} /> Redo</button>
+          </div>
+          <div className="ps-row">
+            <button className="btn" onClick={() => commit((m) => switchEnds(m, pi))}>Switch ends</button>
+            <span className="muted small">If the teams started on the wrong ends. Points after this one switch too.</span>
           </div>
           <div className="seg-group ps-phases">
             {PHASES.map((name, i) => (

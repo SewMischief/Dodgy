@@ -1,6 +1,7 @@
 // Checks a layout or notes file from someone else before it is saved on this iPad.
 // Anything that isn't the right kind of value is dropped, so a broken or odd file can't
 // leave a screen that crashes every time it opens. Values are kept as they are otherwise.
+import type { Match, Player, Team, Tournament } from '../track/types';
 import type { EventInfo, LayoutNote, Mark, MarkLayer, NoteAuthor, Orientation, PlacedBunker, Zone } from './types';
 import { DEFAULT_LIBRARY, migrateBunkers } from './library';
 import { cleanHand } from './marks';
@@ -159,3 +160,26 @@ export function cleanLayout<T>(v: T): T | undefined {
   return l as T;
 }
 
+const named = (v: unknown): v is Record<string, unknown> & { id: string; name: string } => isObj(v) && typeof v.id === 'string' && typeof v.name === 'string';
+
+/** A tournament from a file. Undefined when it's damaged: every screen that lists teams would crash on one without them. */
+export function cleanTournament(v: unknown): Tournament | undefined {
+  if (!named(v) || !Array.isArray(v.teams)) return undefined;
+  const t: Record<string, unknown> = {
+    ...v,
+    teams: v.teams.filter(named).map((tm) => ({ ...tm, players: list(tm.players).filter(named) as unknown as Player[] }) as Team),
+    createdAt: num(v.createdAt, 1e13) ? v.createdAt : Date.now(),
+    updatedAt: num(v.updatedAt, 1e13) ? v.updatedAt : Date.now(),
+  };
+  if (v.games !== undefined) t.games = list(v.games).filter((g) => isObj(g) && typeof g.a === 'string' && typeof g.b === 'string' && num(g.sa) && num(g.sb));
+  if (v.brackets !== undefined) t.brackets = list(v.brackets).filter((b) => named(b) && Array.isArray(b.teamIds));
+  return t as unknown as Tournament;
+}
+
+/** A tracked match from a file. Undefined when it's damaged. */
+export function cleanMatch(v: unknown): Match | undefined {
+  const texts = ['id', 'key', 'tournamentId', 'teamA', 'teamB'];
+  if (!isObj(v) || !texts.every((k) => typeof v[k] === 'string') || !Array.isArray(v.points)) return undefined;
+  const whole = v.points.every((p) => isObj(p) && ['lineupA', 'lineupB', 'events', 'beats'].every((k) => Array.isArray(p[k])) && (p.events as unknown[]).every(isObj));
+  return whole ? (v as unknown as Match) : undefined;
+}
