@@ -5,6 +5,7 @@ import type { Layout, PlacedBunker } from '../lib/types';
 import { mirrorHalf, type HalfRow } from '../lib/mirror';
 import { CENTER_WEDGE, layCenterWedge } from './wc26Wedge';
 import { matchBuild } from './wc26Match';
+import { UPRISING } from './uprising';
 import worldCup2026Build from '../field/examples/world-cup-2026.json';
 
 /**
@@ -43,7 +44,7 @@ const TEAMS: Raw[] = [
   // Bracket E
   { key: 'hurricanes', name: 'CK Hurricanes', home: 'Dallas, Texas', coaches: ['Justin Spencer'], players: ['Andrew "Drew" Bell', 'Sam Brinkman', 'Michael Brown', 'Logan Dyer', 'Duran Martinez', 'Jake Raffield', 'Shon Saucedo', 'Kaito Warner'], staff: ['John Brinkman', 'Gerald Garcia', 'Brian Rosenthal', 'Jel Stewart', 'Quinton Weidman'] },
   { key: 'seadogs', name: 'Royal City Seadogs', home: 'Kitchener, Ontario', coaches: ['Dave Chong', 'Devin Strickler'], players: ['Jarrett Bissonette', 'Nick Campbell', 'Ryan Chantler', 'Cody Chong', 'Austin Kaus', 'Clayton Rizzardo', 'Shayne Salmon', 'Conor Smith', 'Derrick Weltz'], staff: ['Morgan Hale', 'Dustin Holst', 'Adam Horne'] },
-  { key: 'uprising', name: 'Seattle Uprising', home: 'Seattle, Washington', ours: true, coaches: ['Dustin Cort', 'Tyler Michaud'], players: ['Graham Arnold', 'Alexander Borromeo', 'Ben Challenger', 'Joel Eaton', 'Alec Holland', 'Shane Howe', 'Nathan Schroeder', 'Cole Scott', 'Austin Woodward'], staff: ['Don Buckner', 'Keith Goldsmith', 'Jimmy Hickey', 'Spencer Klein', 'Lucas Sylvester', 'Jimmy Vuong'] },
+  UPRISING,
   { key: 'leverage', name: 'New Jersey Leverage', home: 'Old Bridge, New Jersey', coaches: ['Christopher Fermoselle'], players: ['Travis Baskin', 'Chris Caputo', 'Alfred De Los Santos', 'Scott Graham', 'Zach Moran', 'Ricky Moran', 'Gilbert Sakaguchi', 'Christopher Sanborn'], staff: ['Eric Callender', 'Johnny Christ', 'Gianluca Locicero', 'Massimo Locicero', 'Robert Panarella', 'Mike Sparacio', 'Kris Strazza', 'William Waines', 'Derek Weigel', 'Richard Yost'] },
   { key: 'xtreme', name: 'New York Xtreme', home: 'New York', coaches: ['Dale Erno'], players: ['Frederic Berkley', 'Ray Buco', 'Josh Calleja', 'Jared Cester', 'Shawn Demers', 'Charles Givens', 'Shahyar "Harris" Hussain', 'Sebastian Ivan Lopez', 'Jose Navarro', 'Timmy Roberts', 'Josh Taylor', 'Chris Tiru'], staff: ['Brian Demers', 'Christopher Dvorscak'] },
 ];

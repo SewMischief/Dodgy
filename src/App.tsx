@@ -97,9 +97,6 @@ export default function App() {
     })();
   }, []);
 
-  // Notes to Goldy that had no signal go out now, or when it's back.
-  useEffect(() => void import('./lib/teamNotes').then((n) => n.watchNotes()).catch(() => {}), []);
-
   // Something opened from the menu went to another page: the menu goes with the old one.
   useEffect(() => closeDodgyMenu(), [screen]);
 
