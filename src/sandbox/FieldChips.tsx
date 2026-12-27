@@ -17,6 +17,10 @@ export interface FieldList {
   onRemove?: () => void;
   /** The open field is one of Field Day's built-in examples. */
   example: boolean;
+  /** Opens Team plans for this field. Not in Field Day. */
+  onPlans?: () => void;
+  /** A teammate's plan is only for looking: asks to draw on a copy instead. */
+  copyFirst?: () => void;
   /** The open field belongs to an event: it locks once saved, keeps its details, and Walk never moves its bunkers. */
   event?: boolean;
 }

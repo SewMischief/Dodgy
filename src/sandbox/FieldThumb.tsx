@@ -5,7 +5,7 @@ import { colorsOf, DEFAULT_LIBRARY, palette, placedOutline, typeById } from '../
 import { HOME_VIEW } from './homeView';
 import { look, OUTDOOR } from '../lib/look';
 
-const MARK = { lane: '#ffd24a', bounce: '#5ad1ff', breakout: '#ff7ad9' } as const;
+export const MARK = { lane: '#ffd24a', bounce: '#5ad1ff', breakout: '#ff7ad9' } as const;
 /** Home's light field (Lodge by day, Goldy's pick J): the same light grass as the 2D field, in the bunker colors. */
 const DAY = { field: '#e1e7d9', grid: '#8f9f8a59', mid: '#6b7565aa' };
 const GRID: number[] = [];
