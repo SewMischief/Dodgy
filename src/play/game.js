@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { bannerGeometry } from '../lib/banners';
 import { uiFont } from '../lib/font';
+import { inverted, setInverted, sign } from '../lib/invert';
 import { bestOf, loadTimes, saveTimes } from './drill';
 import { aimedAt, loadGames, MAX_GAMES, MAX_POINTS, playerName, PointLog, saveGames, sumUp } from './matchlog';
 import { kind, LAYOUTS, LOOK, onLeave, onOpen, PHONE, VINYL } from './kit';
@@ -27,6 +28,8 @@ const DEF={all:!PHONE,layout:0,mode:'match',dk:'hits',bopp:true,size:5,div:0,mar
    each way; premium here is .28, and standard .41. The bouncing is a guess. Opps and teammates shoot AIPAINT, which none of this changes. */
 const PAINT=[{n:'Practice',bn:3,sp:1.35,t:'Thicker shell. It bounces more, and doesn’t fly as straight.'},{n:'Standard',bn:1,sp:.8,t:'Breaks well, and flies pretty straight.'},{n:'Premium',bn:.4,sp:.55,t:'Breaks the easiest, and flies the straightest.'}],AIPAINT={bn:1,sp:1};
 let opt={...DEF};try{const o=JSON.parse(localStorage.getItem('dodgy:fps:settings')||'{}');for(const k in DEF)if(k in o)opt[k]=o[k];if(o.v!==2){opt.help=0;opt.v=2}if(!['match','drill','practice'].includes(opt.mode))opt.mode='match';if(opt.race!==0)opt.race=6;if(![300,290,280,270].includes(opt.fps))opt.fps=290;if(!PAINT[opt.ptype])opt.ptype=1}catch(e){}
+// Inverted looking is one setting with the app's 3D view (lib/invert), so it's saved there, not with these
+for(const k of['lookY','lookX'])Object.defineProperty(opt,k,{get:()=>inverted(k),set:v=>setInverted(k,v)});
 const save=()=>{try{localStorage.setItem('dodgy:fps:settings',JSON.stringify(opt))}catch(e){}};
 const DIVS=[ // react s, aim error deg, share of full fire rate, dodge, nerve, speed
  {n:'Rec',react:1,err:4,rate:.28,dodge:0,nerve:.4,sp:.76},
@@ -420,7 +423,7 @@ function faceField(){view.yaw=view.pitch=0;S.hold=null;S.peek=S.zoom=false;S.fly
 function clearInput(){S.m=S.move=null;S.looks.clear();S.fire.clear();S.dive=S.rel=false;S.lt=null;S.keys={}}
 const firing=()=>S.fire.size>0||!!S.keys.f;
 // turning: a slow drag is precise, a quick flick turns you around
-function look(dx,dy,ms){const v=hyp(dx,dy)/Math.max(4,ms),k=.0046*[.62,1,1.55][opt.look]*(1+clamp((v-.5)*.9,0,1.1))*S.slow/(S.zoom?ZOOM*.85:1);turn(dx*k,-dy*k*.75);if(hyp(dx,dy)>.4)S.lookT=0}
+function look(dx,dy,ms){const v=hyp(dx,dy)/Math.max(4,ms),k=.0046*[.62,1,1.55][opt.look]*(1+clamp((v-.5)*.9,0,1.1))*S.slow/(S.zoom?ZOOM*.85:1);turn(sign('lookX')*dx*k,-sign('lookY')*dy*k*.75);if(hyp(dx,dy)>.4)S.lookT=0}
 function turn(a,b){view.yaw=(view.yaw+a)%TAU;view.pitch=clamp(view.pitch+b,-1.15,1.1)}
 const eyeSees=(p,e)=>sees(px(p),py(p),p.ez,px(e),py(e),HT[e.st]*.86)||sees(px(p),py(p),p.ez,px(e),py(e),HT[e.st]*.5);
 function toOpp(p,e){const dx=px(e)-px(p),dy=py(e)-py(p),d=Math.max(2,hyp(dx,dy));return{d,yaw:Math.atan2(dy,dx),pitch:Math.atan2(HT[e.st]*.64-p.ez,d),w:Math.atan(1.1/d),...lay(p,e)}}
@@ -848,7 +851,7 @@ function whizz(b){const m=P[0];if(b.wz||b.s===m.side||m.out)return;if(hyp(b.x-px
 const seg=(k,l,o,w)=>`<div class="row"><b>${l}</b><div class="seg${w?' wr':''}">${o.map(([v,n])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${String(opt[k])===String(v)}">${n}</button>`).join('')}</div></div>`;
 // Settings, the same in the menu and on Pause
 const gunSegs=()=>seg('fps','Your velocity (fps)',[300,290,280,270].map(v=>[v,v]))+seg('ptype','Your paint',PAINT.map((q,i)=>[i,q.n]))+'<p class="nt" data-n="ptype">'+PAINT[opt.ptype].t+'</p>';
-const setSegs=()=>seg('help','Aim help',[[0,'Off'],[1,'Some'],[2,'Lots']])+seg('look','Look speed',[[0,'Slow'],[1,'Medium'],[2,'Fast']])+seg('stain','Paint marks',[[0,'Fade after 5 seconds'],[1,'Stay all point']]),setTogs=()=>[['duck','Crouch behind bunkers by itself'],['snap','Shoot also peeks out'],['sideLean','Hold beside the stick to lean'],['marks','Arrows over opps you can see'],['recap','Replay when you get hit'],['all','Show all buttons'],['chat','Chat, and who got who'],['left','Second Shoot button on the left'],['sound','Sound'],['swap','Swap thumbs']].map(togBtn).join('');
+const setSegs=()=>seg('help','Aim help',[[0,'Off'],[1,'Some'],[2,'Lots']])+seg('look','Look speed',[[0,'Slow'],[1,'Medium'],[2,'Fast']])+seg('stain','Paint marks',[[0,'Fade after 5 seconds'],[1,'Stay all point']]),setTogs=()=>[['duck','Crouch behind bunkers by itself'],['snap','Shoot also peeks out'],['sideLean','Hold beside the stick to lean'],['marks','Arrows over opps you can see'],['recap','Replay when you get hit'],['all','Show all buttons'],['chat','Chat, and who got who'],['left','Second Shoot button on the left'],['sound','Sound'],['swap','Swap thumbs'],['lookY','Invert look up and down'],['lookX','Invert look left and right']].map(togBtn).join('');
 function menu(){dress();$('cols').innerHTML=TC.map((c,i)=>`<button data-k="color" data-v="${i}" aria-label="${TCN[i]}" aria-pressed="${opt.color===i}" style="background:${c}"></button>`).join('');
  $('rec').innerHTML='<dl>'+[['Matches won',RC.w+' of '+RC.m],['Points won',RC.pts],['Hits',RC.hits],['Shots per hit',RC.hits?Math.round(RC.shots/RC.hits):'None'],['Longest hit',RC.long?Math.round(RC.long)+' ft':'None'],['Most hits in 60 s',RC.drill||'None'],['Distance run',(RC.run/5280).toFixed(1)+' mi']].map(q=>`<div><dt>${q[0]}</dt><dd>${q[1]}</dd></div>`).join('')+'</dl>';const n=loadGames().length,t=loadTimes(layoutKey).length;
  $('acts').innerHTML=tile('plans','Plays','id="plans"')+tile('tilt','Tilt to aim','id="tilt" aria-pressed="'+opt.tilt+'"')+(opt.mode==='practice'?tile('place','Place players','id="placeb"'):opt.mode==='drill'?opt.dk==='break'?tile('times','Your times'+(t?' ('+t+')':''),'id="timesb"'):'':n?tile('stats','Game stats ('+n+')','id="statsb"'):'');$('segs').innerHTML=seg('mode','Game',[['match','Match'],['drill','Drills'],['practice','Practice']],1)+(opt.mode==='drill'?'':seg('size','Players',[[1,'1v1'],[3,'3v3'],[5,'5v5']]))+(opt.mode==='match'?seg('race','Length',[[6,'Race to 6'],[0,'Unlimited']])+'<p class="nt">'+(opt.race?'First to 6 points, on a 15 minute game clock. If it’s tied when time runs out, the next point wins.':'Keeps playing points, and keeps score, until you stop.')+'</p>':opt.mode==='practice'?'<p class="nt">Put anyone anywhere, on both teams, and start from there. Or press Play for the usual start.</p>'+togBtn(['stayOut','Hit opps stay out until you win']):drillMenu())+seg('div','Opponent',DIVS.map((d,i)=>[i,d.n]));
