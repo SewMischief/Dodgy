@@ -1,6 +1,6 @@
 // App settings › Controls (Goldy, Dec 27), on the built app (run after `npm run build`, and `npm run build:field` for --field):
 //   node scripts/e2e/invert.mjs [--field] [--device="iPhone 15"] [--shots=/some/folder]
-// Each checkbox starts off and flips only its own control: looking (by finger, or by mouse on a computer) and both sticks in the 3D walk.
+// Each checkbox starts off and flips only its own control: looking (by finger, or by mouse on a computer) and the Move stick in the 3D walk.
 // Looking is compared by picture: inverted, a drag one way has to show what the opposite drag showed before.
 import { chromium, devices, fieldDist, serveDist } from './serve.mjs';
 
@@ -104,24 +104,10 @@ const walked = async (dx, dy) => {
   const b = await me();
   return [b[0] - a[0], b[1] - a[1]];
 };
-const eye = async () => Number(await page.locator('.hstick-knob').getAttribute('aria-valuenow'));
-/** Pushes the height knob up from standing, then back to where it was: how far it took you, and what the knob said. */
-const climbed = async (dy) => {
-  const [x, y] = await mid('.hstick-knob');
-  const a = await eye();
-  await down(x, y);
-  await move(x, y + dy);
-  await page.waitForTimeout(400);
-  const says = (await page.locator('.hstick-knob > span').innerText()).trim();
-  await up();
-  await page.waitForTimeout(500);
-  return [(await eye()) - a, says];
-};
-
 await page.locator('.dm-btn:visible').first().click();
 await page.getByRole('button', { name: 'App settings' }).click();
 await page.locator('.dm-controls').click();
-ok((await boxes.count()) === 5 && !(await page.locator('.dm-inverts input:checked').count()), 'five checkboxes, all off');
+ok((await boxes.count()) === 4 && !(await page.locator('.dm-inverts input:checked').count()), 'four checkboxes, all off');
 await page.locator('.dm-btn:visible').first().click();
 await page.waitForTimeout(400);
 
@@ -154,15 +140,6 @@ const l3 = await walked(1, 0);
 const b3 = await walked(0, 1);
 ok(l3[1] < -1 && b3[0] < -2, `Move left and right: pushing right goes left ${l3[1].toFixed(0)} ft, and back is still back ${b3[0].toFixed(0)} ft`);
 
-await invert();
-// The minimap, on only for this check, covers the height stick on an upright phone.
-await page.addStyleTag({ content: '.minimap { display: none; }' });
-const [h1, s1] = await climbed(-40);
-ok(h1 > 0.3 && s1 === 'rising', `not inverted: pushing the height stick up rises ${h1.toFixed(1)} ft and says "${s1}"`);
-await invert('Height stick');
-const [h2, s2] = await climbed(-40);
-ok(h2 < -0.3 && s2 === 'lowering', `Height stick: pushing it up sinks ${h2.toFixed(1)} ft and says "${s2}"`);
-
 // Play's Settings has the two for looking. It's a page of its own, so its change has to reach the walk that's still open under it.
 await invert();
 await page.evaluate((k) => {
@@ -173,7 +150,7 @@ await page.evaluate((k) => {
 await page.waitForTimeout(300);
 await same(await looked(0, D), was.up, was.down, 'switched in Play: the walk has it too');
 
-await invert('Look up and down', 'Height stick');
+await invert('Look up and down', 'Move left and right');
 // Field Day and Dodgy sit at the same address but keep their own: what the other one has switched on must not show up here.
 await page.evaluate((k) => {
   const f = document.body.appendChild(document.createElement('iframe'));
@@ -187,7 +164,7 @@ if (!(await page.locator('.fm-sheet').count())) await page.locator('.dm-btn:visi
 await page.getByRole('button', { name: 'App settings' }).click();
 await page.locator('.dm-controls').click();
 const kept = (await page.locator('.dm-inverts label:has(input:checked)').allInnerTexts()).map((t) => t.trim()).join(', ');
-ok(kept === 'Look up and down, Height stick', `after a reload, on screen: ${kept || 'none'}`);
+ok(kept === 'Look up and down, Move left and right', `after a reload, on screen: ${kept || 'none'}`);
 
 await browser.close();
 server.close();
