@@ -64,6 +64,8 @@ export function openAt(place: Screen | null, reload: boolean): Screen | null {
  */
 export function fieldsPlace(place: Screen): Screen {
   const p = place as Screen & { mode?: string; from?: string };
+  // The Home tile page is gone (v3.66). It was opened from Event setup.
+  if ((p.name as string) === 'hometile') return { name: 'layouts' };
   if (p.name === 'layouts') return p.mode && p.mode !== 'build' ? { name: 'sandbox', open: 'shelf' } : { name: 'layouts' };
   if (p.name === 'editor' && 'from' in p) {
     const { from: _gone, ...rest } = p;

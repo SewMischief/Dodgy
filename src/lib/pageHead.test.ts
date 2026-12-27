@@ -13,7 +13,7 @@ const pages = ['archive', 'components', 'library', 'review', 'sandbox', 'track']
 
 test('every page has the one header: no page makes its own bar, or its own Back, Home, or Theme button', () => {
   for (const f of pages) assert.doesNotMatch(read(f), /className="(topbar"|home-head|menu-head|ro-head|tour-phone-head)|<PageTools|<HomeButton|<button className="btn"[^>]*>‹ /, f);
-  for (const f of ['archive/ArchiveScreen', 'components/EventScreen', 'components/Home', 'components/HomeTile', 'components/LayoutsScreen', 'components/LibraryScreen', 'components/ProfileScreen', 'components/RulesScreen', 'components/TeamScreen', 'library/LibraryHome', 'review/ReviewHome', 'sandbox/SandboxScreen', 'track/BreakoutEditor', 'track/RostersScreen', 'track/StatsScreen', 'track/TeamProfile', 'track/TeamsScreen', 'track/TournamentScreen', 'track/TrackHome'])
+  for (const f of ['archive/ArchiveScreen', 'components/EventScreen', 'components/Home', 'components/LayoutsScreen', 'components/LibraryScreen', 'components/ProfileScreen', 'components/RulesScreen', 'components/TeamScreen', 'library/LibraryHome', 'review/ReviewHome', 'sandbox/SandboxScreen', 'track/BreakoutEditor', 'track/RostersScreen', 'track/StatsScreen', 'track/TeamProfile', 'track/TeamsScreen', 'track/TournamentScreen', 'track/TrackHome'])
     assert.match(read(f + '.tsx'), /<PageHead\b/, f);
 });
 
@@ -44,4 +44,9 @@ test('the guide lists the whole page, not only the menu it was opened from, and 
   const guide = read('components/GuideSheet.tsx');
   assert.match(guide, /if \(top\.closest\(MENU\)\) continue;/);
   assert.match(css, /body\.tour-page :is\(\.fm-backdrop, \.fm-bar, \.dm-bubble\) \{ visibility: hidden; \}/);
+});
+
+test('nothing sends you to what Home no longer has: its tile, or a default layout in its menu', () => {
+  for (const f of pages) assert.doesNotMatch(read(f), /Home tile|sixth tile|default layout in Home/, f);
+  assert.doesNotMatch(read('lib/guide.ts'), /Home tile|sixth tile/);
 });

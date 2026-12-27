@@ -20,7 +20,6 @@ export type GuidePage =
   | 'rosters'
   | 'team-pages'
   | 'team-page'
-  | 'home-tile'
   | 'rules'
   | 'track-home'
   | 'track-tour'
@@ -417,25 +416,6 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: 'btn:+ Player', name: '+ Player', text: 'Add a player to the team.' },
       { find: '.tp-player', name: 'A player', text: 'Tap to open the player’s page with their stats and notes.' },
       { find: '.tp-hero-text .btn', name: 'Team button', text: 'Goes back to this player’s team page.' },
-    ],
-  },
-
-  'home-tile': {
-    section: 'build',
-    title: 'Build › Home tile',
-    about: 'Pick what the sixth tile on the home page shows. The preview on the right updates as you go.',
-    spots: [
-      ...COMMON,
-      { find: 'btn:‹ Events', name: '‹ Events', text: 'Back to your events.' },
-      { find: '.ht-widget', name: 'Widget', text: 'Ready-made tiles, like iPhone widgets: Schedule, Next game, Our record or Note.' },
-      { find: '.ht-field input', name: 'Title', text: 'The words at the top of the tile.' },
-      { find: '.ht-field select', name: 'Tournament', text: '“Newest one” follows the latest tournament by itself. Or pick one.' },
-      { find: '.ht-part', name: 'What it shows', text: 'Turn parts on or off. ▲ ▼ change the order.' },
-      { find: 'btn:1', name: 'Games listed', text: 'How many games each list shows.' },
-      { find: 'btn:Day, time, field', name: 'Each game shows', text: 'Day, time and field, or the bracket or round.' },
-      { find: '.ht-field textarea', name: 'My note', text: 'Your own words on the tile, like a meeting time.' },
-      { find: 'btn:Full schedule', name: 'Tapping the tile opens', text: 'Where the tile takes you when tapped.' },
-      { find: '.ht-tile', name: 'Preview', text: 'Exactly how the tile will look on the home page.' },
     ],
   },
   rules: {

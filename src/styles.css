@@ -561,12 +561,6 @@ html .hstick {
    HOME PAGE: big buttons in work order, theme posters along the bottom.
    =================================================================== */
 .menu { min-height: 100%; display: flex; flex-direction: column; padding: calc(var(--safe-top) + 18px) 28px calc(var(--safe-bottom) + 18px); max-width: 1240px; margin: 0 auto; }
-.menu-tile {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding: 24px 14px; min-height: 180px; text-align: center;
-  background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: calc(var(--radius) + 4px);
-  font: inherit; cursor: pointer; box-shadow: var(--btn-shadow);
-}
-.menu-tile:active { transform: translateY(2px); box-shadow: var(--btn-press); }
 .menu-shelf { margin-top: 18px; }
 .menu-shelf h2 { text-align: center; font-size: 12px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; font-family: var(--font); }
 .menu-posters { display: flex; gap: 14px; justify-content: center; padding: 6px 6px 10px; }
@@ -737,41 +731,10 @@ html .dim-btn.on {
 
 /* ---- Home: theme squares in the upper right (two bunker colors + theme icon + name) ---- */
 /* ---- Home: six tiles in a 3 by 2 grid; the sixth is our schedule ---- */
-.schedule-tile { align-items: stretch !important; justify-content: flex-start !important; text-align: left; padding: 18px 20px !important; gap: 6px !important; }
-.qi-head { font-size: 13px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
-.qi-tour { font-family: var(--head-font); font-size: 22px; font-weight: 600; }
-.qi-empty { font-size: 15px; color: var(--muted); line-height: 1.4; }
-.qi-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-top: 1px solid var(--line); padding-top: 6px; }
-.qi-row > span { font-size: 13px; color: var(--muted); }
-.qi-row b { font-size: 15px; text-align: right; }
-.qi-row em { font-style: normal; margin-left: 6px; font-size: 13px; padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
 .qi-w { background: #2e7d4f; color: #fff; }
 .qi-l { background: #7d2e35; color: #fff; }
 .qi-next { background: var(--accent); color: #fff; }
-.qi-more { margin-top: auto; font-size: 13px; color: var(--muted); text-align: right; }
-.qi-part { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
-.qi-sub { font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
-.qi-note { border-top: 1px solid var(--line); padding-top: 6px; font-size: 15px; line-height: 1.35; white-space: pre-wrap; }
 
-/* ---- Build › Home tile ---- */
-.hometile-page { display: flex; flex-direction: column; height: 100%; }
-.ht-body { flex: 1; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; padding: 16px 20px 40px; align-items: start; }
-.ht-form { display: flex; flex-direction: column; gap: 14px; }
-.ht-form > p { margin: 0; }
-.ht-field { display: flex; flex-direction: column; gap: 6px; }
-.ht-field .ro-sec { margin: 0; }
-.ht-field .text-input { width: 100%; box-sizing: border-box; min-height: 48px; font-size: 16px; }
-.ht-part { display: flex; align-items: center; gap: 6px; }
-.ht-part:not(.shown) { opacity: .7; }
-.ht-preview { position: sticky; top: 0; display: flex; flex-direction: column; gap: 8px; }
-.ht-tile { min-height: 420px; cursor: default; }
-@media (max-width: 900px) { .ht-body { grid-template-columns: 1fr; } .ht-preview { position: static; order: -1; } .ht-tile { min-height: 0; } }
-.qi-big { font-family: var(--head-font); font-size: 64px; font-weight: 700; line-height: 1; margin: 10px 0 6px; display: flex; flex-direction: column; }
-.qi-big small { font-family: var(--font); font-size: 13px; font-weight: 600; color: var(--muted); margin-top: 4px; }
-.qi-big-game { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
-.qi-big-game b { font-family: var(--head-font); font-size: 30px; line-height: 1.1; }
-.qi-big-game span { font-size: 16px; color: var(--muted); }
-.qi-note.big { border: none; font-size: 22px; font-weight: 600; }
 
 /* ---- 3D walk top-left corner: house, ?, Theme. Always the same squares in every theme, like the home page (Goldy, Dec 11). ---- */
 html .v3-top .home-btn, html .v3-top .guide-btn, html .v3-top .corner-sq {

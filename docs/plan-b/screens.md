@@ -13,7 +13,6 @@ Step 2 moves screens into place unchanged; later steps rework them.
 | Plan › Layers and 3D walk | Side bar › Plan | Prep | Lanes, bounces, breakouts, and names. |
 | Build › Rosters | Build › Rosters | Prep | |
 | Build › Team pages (editable) | Build › Teams | Prep | Same page as Stats › team, unlocked (step 6a adds Info and Scouting tabs). |
-| Build › Home tile | Build › Home tile | Prep | |
 | Bunker library (sizes and names) | Build › Library, or Library › Bunkers | Top bar › Library | |
 | Track home and tournaments | Side bar › Track | Live | Matches, teams, and breakouts tabs. |
 | Track › Match (tapping a point) | Track › a match | Live | Big buttons, voice entry, keep screen awake. |
@@ -62,7 +61,7 @@ Step 2 moves screens into place unchanged; later steps rework them.
 
 | Screen | Where | Notes |
 |---|---|---|
-| Event setup (was Build › Layouts) | Prep › Events › + New event, Name/place/dates, or Add or move layouts | Events and their layouts, New event, Import, Bunker library, Home tile. A layout opens in Fields. |
+| Event setup (was Build › Layouts) | Prep › Events › + New event, Name/place/dates, or Add or move layouts | Events and their layouts, New event, Import, Bunker library. A layout opens in Fields. |
 | Prep tabs | Events, Rosters, Teams (round buttons in the Dodgy menu since v3.57) | Layouts and Plan tabs are gone: every field opens in Fields. |
 | Review tabs | Games, Stats, Archive | Field walk is gone: Walk a field in Fields (view only from an event's 3D walk). |
 | Live tabs | Now, Track | The Field tab is gone; Now › Field view still opens the live event's field, view only. |

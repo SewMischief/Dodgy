@@ -70,3 +70,20 @@ test('a schedule that says only "Prelims" goes by the teams\' bracket', () => {
   const v = bracketView({ ...wc, games: [game('Prelims', 'd', 'f', 1, 0), game('Prelims', 'd', 'c', 1, 0)] }, []);
   assert.deepEqual(v.brackets.map((g) => [g.name, g.lines.map((l) => l.teams.join())]), [['Bracket A', ['d,f']], ['Prelims', ['d,c']]]);
 });
+
+test('a matchup tracked again beyond the schedule is one game in our record, and the extra one still opens', () => {
+  // The bug (PR 283): every tracked match between two teams showed their one scheduled game's final score, and counted.
+  const once = { ...wc, games: [game('Bracket B', 'c', 'u', 5, 2)] };
+  for (const labels of [['Bracket B', 'Practice'], ['Practice', 'Bracket B'], ['set 1', 'set 2']]) {
+    const v = bracketView(once, gameRows(labels.map((l, i) => named(match(l, 'c', 'u', i ? 'AAB' : 'ABBB', i), l)), once, new Map()));
+    assert.equal(v.ours?.record, '0–1', labels.join());
+    assert.deepEqual(v.ours?.lines.map((l) => l.row?.key).sort(), [...labels].sort());
+    assert.equal(v.ours?.lines.filter((l) => l.score?.join() === '2,5').length, 1, labels.join());
+  }
+  const v = bracketView(once, gameRows([named(match('p', 'u', 'c', 'AAAAAA', 1), 'Practice'), named(match('b', 'u', 'c', 'A', 2), 'Bracket B')], once, new Map()));
+  assert.deepEqual(v.ours?.lines.map((l) => [l.row?.key, l.round, l.score?.join('-')]), [['b', 'Bracket B', '2-5'], ['p', 'Practice', '6-0']]);
+  // Other teams' extra games go under Other games, not twice in their bracket.
+  const them = { ...wc, games: [game('Bracket A', 'd', 'e', 4, 2)] };
+  const w = bracketView(them, gameRows([named(match('b', 'd', 'e', 'A', 1), 'Bracket A'), named(match('p', 'd', 'e', 'B', 2), 'Practice')], them, new Map()));
+  assert.deepEqual([w.brackets[0].lines.map((l) => l.key), w.other.map((l) => l.key)], [['b'], ['p']]);
+});

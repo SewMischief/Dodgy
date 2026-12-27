@@ -53,7 +53,7 @@ check(await page.evaluate(() => fetch('./nope-' + Date.now()).then(() => false, 
 const places = {
   Home: { name: 'start' }, Profile: { name: 'profile' }, Library: { name: 'libhome' }, 'Bunker kits': { name: 'library' }, Rules: { name: 'rules' },
   Teams: { name: 'teams' }, Rosters: { name: 'rosters' }, Archive: { name: 'archive' }, Events: { name: 'home' }, Build: { name: 'layouts' },
-  Fields: { name: 'sandbox', open: 'shelf' }, 'Home picture': { name: 'hometile' },
+  Fields: { name: 'sandbox', open: 'shelf' },
   Scout: { name: 'track', start: { name: 'home' }, title: 'Scout' }, Stats: { name: 'track', start: { name: 'stats' }, title: 'Stats' },
 };
 for (const [name, place] of Object.entries(places)) {

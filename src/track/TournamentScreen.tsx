@@ -536,7 +536,7 @@ function BreakoutsTab({ head, tour, layoutId, go, back, phone }: { head: Head; t
     if (layoutId) void loadBreakouts(layoutId).then(setList);
     if (layoutId && phone) void loadLayout(layoutId).then(setLayout);
   }, [layoutId, phone]);
-  if (!layoutId) return <>{head()}<p className="muted pad">Pick this tournament's layout first (under the name at the top), or a default layout in Home's menu. Breakouts are saved with the layout.</p></>;
+  if (!layoutId) return <>{head()}<p className="muted pad">Pick this tournament's layout first, under the name at the top. Breakouts are saved with the layout.</p></>;
   const ours = sameTeam(team, ourName);
   const mine = list.filter((b) => sameTeam(breakoutTeam(b), team) || (ours && (!b.team || isUprising(breakoutTeam(b)))));
   const open = (b: Breakout) => go({ name: 'breakout', layoutId, id: b.id, back: { ...back, tab: 'breakouts' } as TrackScreen });
