@@ -70,7 +70,8 @@ export default function TeamScreen({ page, onPage, onMe, first }: {
     if (state.signedIn) first.current = undefined;
     onMe(state.signedIn ? state.me : undefined);
   }, [p.tab, state]);
-  const person = page === 'trip' ? state?.person : undefined;
+  // On an iPad, Trip's list is beside My info too.
+  const person = page === 'trip' || page === 'info' ? state?.person : undefined;
 
   const go = (to: TeamPage, act?: string) => {
     onPage(to);
@@ -91,7 +92,7 @@ export default function TeamScreen({ page, onPage, onMe, first }: {
     <div className="tm-page">
       <PageHead
         title={person || p.title}
-        sub={person ? <PageUp to="Trip" onClick={() => tell('team', 'list')} /> : page === 'info' ? <PageUp to="Trip" onClick={() => go('trip')} /> : state?.title}
+        sub={person ? <PageUp to="Trip" onClick={() => go('trip', 'list')} /> : page === 'info' ? <PageUp to="Trip" onClick={() => go('trip')} /> : state?.title}
         add={p.add && canAdd && !person ? { label: p.add.label, onClick: () => tell(p.tab, p.add!.act) } : undefined}
       />
       {online ? <iframe ref={frame} src={src} title="Our team" allow="clipboard-write" /> : <p>This page needs internet. It opens here once you have signal.</p>}

@@ -1,13 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { DEFAULT_SETTINGS, type Settings } from './types.ts';
 import { fromTeam, fullName, type TeamMe } from './teamMe.ts';
 import { storageSize } from './storageSize.ts';
 
-const sam: TeamMe = { first: 'Sam', last: 'Rivera', nickname: 'Sparky', initials: 'SR', staff: false, number: '24', height: 70 };
+const sam: TeamMe = { key: 'k-sam', first: 'Sam', last: 'Rivera', nickname: 'Sparky', initials: 'SR', staff: false, number: '24', height: 70 };
 const mine: Settings = { ...DEFAULT_SETTINGS, myName: 'Sam', me: { initials: 'S', staff: true, number: '7' } };
-const after = (s: Settings, m?: TeamMe): Settings => ({ ...s, ...fromTeam(s, m) });
+const after = (s: Settings, m?: unknown): Settings => ({ ...s, ...fromTeam(s, m) });
 
 test('my info from the team app signs notes and sets the walk', () => {
   const s = after(mine, sam);
@@ -18,7 +17,7 @@ test('my info from the team app signs notes and sets the walk', () => {
 });
 
 test('an empty field never wipes one filled in here', () => {
-  const s = after(mine, { first: '', last: '', nickname: '', initials: '', number: '' });
+  const s = after(mine, { key: 'k', first: '', last: '', nickname: '', initials: '', number: '' });
   assert.deepEqual([s.myName, s.me, s.personHeight], ['Sam', mine.me, mine.personHeight]);
 });
 
@@ -36,9 +35,29 @@ test('a height set in the walk stays until it changes in the team app', () => {
   assert.equal(after(s, { ...sam, height: 71 }).personHeight, 71 / 12);
 });
 
-test('nothing private from the team app is kept in Dodgy', () => {
-  const src = readFileSync(new URL('./teamMe.ts', import.meta.url), 'utf8').split('interface TeamMe')[1].split('}')[0];
-  assert.doesNotMatch(src, /phone|email|instagram|pbl|wear|kit/i);
+test('only the named fields are kept, whatever the team app sends', () => {
+  const extras = { phone: '555-0100', email: 'sam@example.com', instagram: 'sam', pbl: '123456789', wear: [{ fit: 'L' }], trips: [1] };
+  assert.deepEqual(after(mine, { ...sam, ...extras }), after(mine, sam));
+  assert.deepEqual(Object.keys(after(mine, { ...sam, ...extras }).teamMe!.said).sort(), Object.keys(sam).sort());
+});
+
+test('a field of the wrong kind changes nothing', () => {
+  const s = after(mine, sam);
+  for (const odd of [null, {}, [], 0, '']) {
+    const t = after(s, { key: 'k-sam', first: odd, last: odd, nickname: odd, initials: odd, staff: odd, number: odd, height: odd });
+    assert.deepEqual([t.myName, t.me, t.personHeight], [s.myName, s.me, s.personHeight]);
+  }
+  for (const height of [5.8, 700, NaN]) assert.equal(after(s, { ...sam, height }).personHeight, 70 / 12);
+  for (const none of [null, 'sam', 7]) assert.equal(after(s, none).teamMe?.on, false);
+});
+
+test('someone else signing in gets none of the last person’s info', () => {
+  const kim = { key: 'k-kim', first: 'Kim', last: '', nickname: '', initials: '', number: '' };
+  for (const before of [after(mine, sam), after(after(mine, sam))]) {
+    const s = after(before, kim);
+    assert.deepEqual([s.myName, s.me, s.personHeight], ['Kim', { initials: '', staff: false, number: '' }, DEFAULT_SETTINGS.personHeight]);
+    assert.equal(after(s, sam).me?.initials, 'SR', 'and back again');
+  }
 });
 
 // Goldy (Dec 26): "Measure in GB for phone storage. Easier to read."

@@ -75,6 +75,13 @@ await page.locator('.pg-link', { hasText: 'Trip' }).click();
 check(await told('team list'), '‹ Trip asks for the list again');
 await say({ person: '' });
 await add.waitFor();
+await openMenuItem(page, 'My info');
+await say({ person: 'Sparky' });
+await page.locator('.pg-head h1', { hasText: 'Sparky' }).waitFor();
+await page.locator('.pg-link', { hasText: 'Trip' }).click();
+await say({ person: '' });
+await add.waitFor();
+check((await title()) === 'Trip', 'on an iPad, a profile opened beside My info goes back to the list too');
 const loads = asked;
 await openPage(page, 'Chat');
 check((await title()) === 'Chat' && (await told('messages')) && (await add.count()) === 0, 'Chat shows the messages');
@@ -88,7 +95,7 @@ check((await sectionPages(page)).on === 'Roster', 'Roster keeps Team’s round b
 
 // My info, kept for notes and the 3D walk, and one form for all of it (Goldy, Dec 26).
 await openPage(page, 'Trip');
-who = { ...who, me: { first: 'Sam', last: 'Rivera', nickname: 'Sparky', initials: 'SR', staff: false, number: '24', height: 70 } };
+who = { ...who, me: { key: 'k1', first: 'Sam', last: 'Rivera', nickname: 'Sparky', initials: 'SR', staff: false, number: '24', height: 70, phone: '555-0142', pbl: '543210000' } };
 await say({});
 await openSettings(page, 'Profile');
 const you = page.locator('.pf-me');
@@ -105,9 +112,13 @@ check((await you.locator('input').first().inputValue()) === 'Sparky', 'signed ou
 await page.locator('.dm-btn:visible').first().click();
 await page.keyboard.press('Escape');
 await page.evaluate(() => localStorage.setItem('dodgy:place', JSON.stringify({ name: 'team' })));
-who = { signedIn: true, approved: true, owner: true, title: 'World Cup 2026' };
+who = { signedIn: true, approved: true, owner: false, title: 'World Cup 2026', me: { key: 'k2', first: 'Kim', last: '', nickname: '', initials: '', number: '' } };
 await page.reload();
 await add.waitFor();
+await openSettings(page, 'Profile');
+await page.locator('.pg-head h1', { hasText: 'Kim' }).waitFor();
+check((await you.locator('.muted').innerText()) === 'Player', 'someone else signing in here gets none of the last person’s info');
+await you.getByRole('button', { name: 'Edit my info' }).click();
 await openPage(page, 'Roster');
 await page.locator('.ro-page').waitFor();
 
