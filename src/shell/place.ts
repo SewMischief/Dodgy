@@ -67,7 +67,7 @@ export function fieldsPlace(place: Screen): Screen {
   // The Home tile page is gone (v3.66). It was opened from Event setup.
   if (p.name === 'hometile') return { name: 'layouts' };
   if (p.name === 'layouts') return p.mode && p.mode !== 'build' ? { name: 'sandbox', open: 'shelf' } : { name: 'layouts' };
-  // An event's layout had a page of its own until v3.67. Now it opens where every field does.
+  // An event's layout had a page of its own until v3.69. Now it opens where every field does.
   if (p.name === 'editor') return { name: 'sandbox', open: { id: p.id, mode: p.review ? 'walk' : p.walk === false ? 'make' : 'plan' } };
   return place;
 }
