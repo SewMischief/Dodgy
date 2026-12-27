@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HOLD_MS, NAMES, REFUSALS, isOpen, letIn, refusal, whoIs } from './guests.ts';
+import { HOLD_MS, NAMES, REFUSALS, TELL_MAX, isOpen, letIn, refusal, tellRefused, whoIs } from './guests.ts';
 
 const mem = () => {
   const m = new Map<string, string>();
@@ -51,4 +51,15 @@ test('a name that is no longer on the team stops opening Dodgy', () => {
   const s = mem();
   letIn(s, 'Someone Else');
   assert.equal(isOpen(s), false);
+});
+
+test('a refused name is emailed once a day from a device, different names all are, up to the daily cap', () => {
+  const s = mem();
+  assert.equal(tellRefused(s, 'Bart', 'Mon'), true);
+  for (let i = 0; i < 8; i++) assert.equal(tellRefused(s, ' bart ', 'Mon'), false);
+  for (let i = 1; i < TELL_MAX; i++) assert.equal(tellRefused(s, `Name ${i}`, 'Mon'), true);
+  assert.equal(tellRefused(s, 'One more', 'Mon'), false);
+  assert.equal(tellRefused(s, 'Bart', 'Tue'), true);
+  s.setItem('dodgy:refused', 'not json');
+  assert.equal(tellRefused(s, 'Bart', 'Tue'), true);
 });

@@ -74,6 +74,34 @@ for (const how of ['typed', 'picked']) {
   check(!(await page.locator('.team-lock').count()), `an Uprising name ${how} opens it, and it stays open`);
   await ctx.close();
 }
+{
+  const ctx = await browser.newContext({ ...devices['iPhone 15 Pro'], deviceScaleFactor: 1, serviceWorkers: 'block' });
+  await mail(ctx);
+  const page = await ctx.newPage();
+  await page.goto(server.url);
+  const enter = async (name, times = 1) => {
+    await page.getByLabel('Name', { exact: true }).fill(name);
+    for (let i = 0; i < times; i++) await page.getByRole('button', { name: 'Open' }).click();
+  };
+  got.length = 0;
+  await enter('Bart', 8);
+  await enter('Homer');
+  await arrives(page, '“Homer”');
+  check(got.length === 2, `the same wrong name 8 times is one email, and another name is its own (${got.length})`);
+  signal = false;
+  await enter('Marge');
+  await page.waitForTimeout(500);
+  signal = true;
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  check(await arrives(page, '“Marge”'), 'a name refused with no signal goes out from the lock when signal comes back');
+  signal = false;
+  await enter('Lisa');
+  await page.waitForTimeout(500);
+  signal = true;
+  await page.reload();
+  check(await arrives(page, '“Lisa”') && await page.locator('.team-lock').count() === 1, 'or when the lock is opened again');
+  await ctx.close();
+}
 const old = await browser.newContext({ serviceWorkers: 'block' });
 await mail(old);
 await old.addInitScript(() => localStorage.setItem('dodgy:guest', '{"key":"held-logo"}'));

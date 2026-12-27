@@ -1,9 +1,9 @@
-import { useRef, useState, type ReactNode } from 'react';
-import { HOLD_MS, isOpen, letIn, refusal, whoIs } from '../lib/guests';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { HOLD_MS, isOpen, letIn, refusal, tellRefused, whoIs } from '../lib/guests';
 import { RELEASE } from '../lib/version';
 import { UPRISING } from '../track/uprising';
 
-/** Emails Goldy each name entered, let in or not (Goldy, Dec 26). It waits on this device until there's signal. */
+/** Emails Goldy a name entered, let in or not (Goldy, Dec 26). It waits on this device until there's signal. */
 function tell(name: string, text: string) {
   const about = `Lock screen, Dodgy ${RELEASE}\n${navigator.userAgent}`;
   void import('../lib/teamNotes').then((n) => n.sendNote({ text, name, about })).catch(() => {});
@@ -20,6 +20,8 @@ export default function TeamLock({ children }: { children: ReactNode }) {
   const [tries, setTries] = useState(-1);
   const [wrong, setWrong] = useState(false);
   const hold = useRef<number | undefined>(undefined);
+  // Here, not in the app, so a refused name kept without signal goes out from the lock too.
+  useEffect(() => void import('../lib/teamNotes').then((n) => n.watchNotes()).catch(() => {}), []);
   if (open) return <>{children}</>;
   const letGo = () => window.clearTimeout(hold.current);
   const enter = (who?: string) => {
@@ -38,7 +40,7 @@ export default function TeamLock({ children }: { children: ReactNode }) {
           e.preventDefault();
           const who = whoIs(name);
           if (who) return enter(who);
-          tell(name.trim(), `“${name.trim()}” tried to open Dodgy and was refused.`);
+          if (tellRefused(localStorage, name)) tell(name.trim(), `“${name.trim()}” tried to open Dodgy and was refused.`);
           setTries((t) => t + 1);
           setWrong(true);
         }}

@@ -38,6 +38,23 @@ export function letIn(store: Pick<Storage, 'setItem'>, name?: string): void {
   store.setItem(ME, JSON.stringify(name ? { key: NAMED, name } : { key: HELD }));
 }
 
+const TOLD = 'dodgy:refused';
+/** Refused names one device can email Goldy in a day. */
+export const TELL_MAX = 20;
+
+/** Whether to email Goldy this refused name: each one once a day from a device, so tapping Open again sends nothing. */
+export function tellRefused(store: Pick<Storage, 'getItem' | 'setItem'>, name: string, day = new Date().toDateString()): boolean {
+  let names: string[] = [];
+  try {
+    const told = JSON.parse(store.getItem(TOLD) ?? 'null') as { day?: string; names?: string[] } | null;
+    if (told?.day === day && Array.isArray(told.names)) names = told.names;
+  } catch { /* unreadable: start over */ }
+  const who = plain(name);
+  if (names.includes(who) || names.length >= TELL_MAX) return false;
+  store.setItem(TOLD, JSON.stringify({ day, names: [...names, who] }));
+  return true;
+}
+
 /** What the Name box says each time, in turn (Goldy, Dec 18: "cycle through some funny refusal notices"). */
 export const REFUSALS: readonly string[] = [
   "Nope. That name's been bunkered.",
