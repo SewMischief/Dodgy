@@ -4,8 +4,10 @@
 // they're refused, and this checks that instead. Letting go of the logo early doesn't, a 3-second
 // hold does, and the device stays open.
 // A device that was opened before stays open too. Each name entered is emailed to Goldy, later if there's no signal; the
-// real app is never contacted.
-import { chromium, devices, serveDist } from './serve.mjs';
+// real app is never contacted. An update goes in while the lock shows, but never over a name being typed.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { chromium, devices, dist, serveDist } from './serve.mjs';
 import { ANYONE } from '../../src/lib/guests.ts';
 
 let failures = 0;
@@ -13,7 +15,8 @@ const check = (ok, m) => {
   console.log(`${ok ? 'PASS' : 'FAIL'}: ${m}`);
   if (!ok) failures++;
 };
-const server = await serveDist(undefined, { locked: true });
+let swExtra = ''; // anything here makes sw.js a "new version"
+const server = await serveDist((path) => (path === 'sw.js' ? readFileSync(join(dist, 'sw.js'), 'utf8') + swExtra : undefined), { locked: true });
 const browser = await chromium.launch();
 const got = [];
 let signal = true;
@@ -118,6 +121,28 @@ if (ANYONE) {
   signal = true;
   await page.reload();
   check(await arrives(page, '“Lisa”') && await page.locator('.team-lock').count() === 1, 'or when the lock is opened again');
+  await ctx.close();
+}
+for (const typing of [false, true]) {
+  const ctx = await browser.newContext({ ...devices['iPhone 15 Pro'], deviceScaleFactor: 1 });
+  await mail(ctx);
+  const page = await ctx.newPage();
+  await page.goto(server.url);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  swExtra += '\n// newer';
+  await page.reload();
+  const box = page.getByLabel('Name', { exact: true });
+  if (typing) await box.fill('Gra');
+  await page.evaluate(() => void (window.before = true));
+  const fresh = () => page.waitForFunction(() => !window.before, undefined, { timeout: typing ? 4000 : 15000 }).then(() => true, () => false);
+  if (typing) {
+    await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())?.waiting, undefined, { timeout: 15000 });
+    check(!(await fresh()) && await box.inputValue() === 'Gra', 'an update waits while a name is being typed');
+    await box.fill('');
+  }
+  check(await fresh(), typing ? 'and goes in once the box is empty' : 'an update goes in by itself while the lock shows');
+  await page.waitForTimeout(1500);
+  check(await page.locator('.team-lock').count() === 1 && !(await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting)), 'the new version is in, with the lock still showing');
   await ctx.close();
 }
 const old = await browser.newContext({ serviceWorkers: 'block' });
