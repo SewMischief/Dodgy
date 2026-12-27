@@ -44,7 +44,7 @@ export async function bringIn(text: string, staffId?: string): Promise<BringInRe
       return { message: `Layout “${l.name}” added to Fields.` };
     }
     case 'notes':
-      return { message: 'That’s a team notes file. Open the layout it belongs to, then Notes › 📥 Add team notes from a file.' };
+      return { message: 'That’s a team notes file. Open the layout it belongs to, then Notes › Add team notes from a file.' };
     case 'watch': {
       const c = await (await import('../watch/store')).addCopy(text);
       const games = c.games.filter((g) => g.points.length || g.jumps.length).length;

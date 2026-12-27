@@ -10,7 +10,6 @@ import { lastField, listFields, rememberField } from '../sandbox/store';
 import SandboxScreen from '../sandbox/SandboxScreen';
 import VersionTag from '../components/VersionTag';
 import DodgyMenu, { DodgyNavContext, type GoKey } from '../components/DodgyMenu';
-import { GoHomeContext } from '../components/HomeButton';
 import { addExamples, examples } from './exampleStore';
 
 // The pages behind App settings, the same ones Dodgy has (Goldy, Dec 24). They load when they open.
@@ -88,7 +87,6 @@ export default function FieldApp() {
   if (!library) return <div className="loading">Loading…</div>;
   return (
     <ThemeContext.Provider value={theme}>
-      <GoHomeContext.Provider value={goHome}>
         <div className="app-shell">
           <DodgyNavContext.Provider value={{ current: page, go }}>
             <DodgyMenu />
@@ -110,7 +108,6 @@ export default function FieldApp() {
             </div>
           </DodgyNavContext.Provider>
         </div>
-      </GoHomeContext.Provider>
     </ThemeContext.Provider>
   );
 }

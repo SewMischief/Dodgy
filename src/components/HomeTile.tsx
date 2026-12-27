@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import PageHead, { PageUp } from './PageHead';
 import type { Game, Tournament } from '../track/types';
+import { Ic } from '../lib/lineIcons';
 
 /**
  * The sixth home tile ("Our schedule"), and the Build page that sets what it shows.
@@ -126,7 +127,7 @@ function TileBody({ s, data, loading }: { s: TileSettings; data: TileData | null
   );
   return (
     <>
-      <span className="qi-head">{s.parts[0] === 'record' ? '🏆' : s.parts[0] === 'note' ? '📝' : '📅'} {s.title || 'Our schedule'}</span>
+      <span className="qi-head"><Ic n={s.parts[0] === 'record' ? 'trophy' : s.parts[0] === 'note' ? 'note' : 'calendar'} /> {s.title || 'Our schedule'}</span>
       <span className="qi-tour">{loading ? 'Loading…' : data ? data.tour : 'No tournament yet'}</span>
       {!loading && !data && <span className="qi-empty">Set one up in Build › Rosters and mark ★ Our team.</span>}
       {data &&

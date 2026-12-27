@@ -34,9 +34,8 @@ test('Weather and Opps panels fit inside the menu on a phone (they were 330px wi
 test('the logo stays findable under the guide, so the tour can point at it (Dec 22)', () => {
   assert.match(css, /body:has\(\.guide-layer\) \.dm-btn \{ z-index: 399; \}/);
   assert.doesNotMatch(css, /body:has\(\.guide-layer\) \.dm-btn \{ visibility/);
-  // And the guide is drawn at the top of the page, or a guide opened from the menu would sit under the logo.
-  const guide = readFileSync(new URL('../components/Guide.tsx', import.meta.url), 'utf8');
-  assert.match(guide.slice(guide.indexOf('export function GuideLauncher')), /return createPortal\(/);
+  // And the walk-through is drawn at the top of the page: inside the menu it would sit under the logo.
+  assert.match(readFileSync(new URL('../components/GuideSheet.tsx', import.meta.url), 'utf8'), /createPortal\(<Tour /);
 });
 
 test('flat Plan’s five tools sit in a row upright and two columns sideways, off the far bunkers (Dec 22)', () => {

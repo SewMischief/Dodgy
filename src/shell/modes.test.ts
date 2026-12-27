@@ -5,7 +5,6 @@ import { modeTabs, placeOf, tabOf, type Screen } from './modes.ts';
 test('every screen has exactly one home', () => {
   const screens: Screen[] = [
     { name: 'home' }, { name: 'event', id: 'e' }, { name: 'layouts' },
-    { name: 'editor', id: 'l' }, { name: 'editor', id: 'l', walk: true }, { name: 'editor', id: 'l', walk: true, review: true },
     { name: 'rosters' }, { name: 'teams' }, { name: 'hometile' }, { name: 'track', title: 'Scout' }, { name: 'track', start: { name: 'stats' }, title: 'Stats' },
     { name: 'archive' }, { name: 'library' }, { name: 'libhome' }, { name: 'sandbox', open: 'last' }, { name: 'rules' }, { name: 'profile' }, { name: 'team' }, { name: 'team', page: 'info' }, { name: 'team', page: 'chat' }, { name: 'team', page: 'money' }, { name: 'rosters', from: 'team' }, { name: 'start' },
   ];
@@ -37,13 +36,10 @@ test('each tab opens a screen that lives in its own mode', () => {
   }
 });
 
-test('Fields step 4: every field opens in Fields; only Live keeps its view of the live field', () => {
+test('Fields step 4: every field opens in Fields', () => {
   assert.deepEqual(modeTabs('prep', null).map((t) => t.key), ['events', 'rosters', 'teams']);
   assert.deepEqual(modeTabs('live', { id: 'e', tournamentId: 't', layoutIds: ['l1'] }).map((t) => t.key), ['now', 'track']);
   assert.deepEqual(modeTabs('review', null).map((t) => t.key), ['games', 'stats', 'archive']);
-  assert.equal(placeOf({ name: 'editor', id: 'l1', walk: true, review: true }, true), 'sandbox');
-  assert.equal(placeOf({ name: 'editor', id: 'l1', walk: true, review: true, live: true }, true), 'live');
-  assert.equal(tabOf({ name: 'editor', id: 'l1', walk: true, review: true, live: true }, true), 'now');
   assert.equal(tabOf({ name: 'layouts' }, false), 'events');
 });
 

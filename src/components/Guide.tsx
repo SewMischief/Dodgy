@@ -1,7 +1,5 @@
-import { lazy, Suspense, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { createPortal } from 'react-dom';
+import { lazy, Suspense, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import type { GuidePage } from '../lib/guide';
-import { loadNotes } from './guideNotes';
 import { applyLabels } from '../lib/labels';
 
 // Control labels start hidden unless turned on in the guide.
@@ -46,44 +44,15 @@ function useCurrentPage() {
   );
 }
 
-// ---- The ? button and the guide --------------------------------------------------------
+// ---- The guide ----
 
-/** The ? button. Sits top left on every page, next to the house. */
-export function GuideButton() {
-  const [open, setOpen] = useState(false);
-  const page = useCurrentPage();
-  const count = useOpenNoteCount(page, open);
-  return (
-    <>
-      <button className="btn guide-btn" onClick={() => setOpen(true)} aria-label="Guide and notes for this page" title="Guide">
-        <span className="guide-q">?</span>
-        {count > 0 && <span className="guide-count">{count}</span>}
-      </button>
-      {open && (
-        <Suspense fallback={null}>
-          <GuideSheet page={page} onClose={() => setOpen(false)} />
-        </Suspense>
-      )}
-    </>
-  );
-}
-
-/**
- * The guide for the page on screen, opened from a menu instead of the ? button (The Field's chip). Drawn at the top of
- * the page: inside the menu's own layer it couldn't cover the logo (Dec 22).
- */
+/** The guide for the page on screen: a page of the menu it was opened from. */
 export function GuideLauncher({ open, onClose }: { open: boolean; onClose: () => void }) {
   const page = useCurrentPage();
   if (!open) return null;
-  return createPortal(
+  return (
     <Suspense fallback={null}>
       <GuideSheet page={page} onClose={onClose} />
-    </Suspense>,
-    document.body,
+    </Suspense>
   );
-}
-
-function useOpenNoteCount(page: GuidePage, open: boolean) {
-  // Re-read whenever the guide closes, so the little number stays right.
-  return useMemo(() => (open ? 0 : loadNotes().filter((n) => n.page === page && !n.done).length), [page, open]);
 }

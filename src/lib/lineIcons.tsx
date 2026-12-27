@@ -43,4 +43,35 @@ export const LINE_ICON = {
       <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
     </>,
   ),
+  note: ic(<path d="M5 4h10l4 4v12H5zM8 12h8M8 16h6" />),
+  eye: ic(
+    <>
+      <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </>,
+  ),
+  mic: ic(<path d="M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" />),
+  calendar: ic(<path d="M4 6h16v14H4zM4 10.5h16M8 3.5V8M16 3.5V8" />),
+  place: ic(
+    <>
+      <path d="M12 21s7-6.5 7-11.5a7 7 0 0 0-14 0C5 14.5 12 21 12 21z" />
+      <circle cx="12" cy="9.5" r="2.5" />
+    </>,
+  ),
+  compass: ic(
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M15.5 8.5l-2 5-5 2 2-5z" />
+    </>,
+  ),
+  scale: ic(<path d="M12 4v16M8 20h8M5 7h14M5 7l-2.5 6h5zM19 7l-2.5 6h5z" />),
+  pin: ic(<path d="M9 3.5h6l-1 6 3 3.5H7l3-3.5zM12 13v7.5" />),
+  tv: ic(<path d="M3 6h18v11H3zM8 20.5h8" />),
+  edit: ic(<path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" />),
+  film: ic(<path d="M4 5h16v14H4zM8.5 5v14M15.5 5v14M4 9.5h4.5M4 14.5h4.5M15.5 9.5H20M15.5 14.5H20" />),
+  warn: ic(<path d="M12 4l9 16H3zM12 10v4.5M12 17.5h.01" />),
+  qr: ic(<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5H14zM20 14v6h-6" />),
 };
+
+/** A line icon in a line of text, as tall as the words. */
+export const Ic = ({ n }: { n: keyof typeof LINE_ICON }) => <span className="li-ic">{LINE_ICON[n]}</span>;

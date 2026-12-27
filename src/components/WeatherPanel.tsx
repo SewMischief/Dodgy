@@ -9,6 +9,7 @@ import { ourMatches, MATCH_MIN, type MatchSlot } from '../weather/matches';
 import { addMinutes, venueMoment } from '../weather/time';
 import SunDial from './SunDial';
 import { SOLO } from '../lib/solo';
+import { Ic } from '../lib/lineIcons';
 
 /**
  * Weather (list build A3), opened out of the walk's Options card (no new menus, Goldy). It holds the sun and the
@@ -229,7 +230,7 @@ function TimePanel({
 
       <div className="wx-line wx-site">
         <span>
-          📍 <b>{place ? place.name : 'Where is this field?'}</b>
+          <Ic n="place" /> <b>{place ? place.name : 'Where is this field?'}</b>
           {setUp && <span className="wx-note"> · north set</span>}
         </span>
         {setUp && !readOnly && (
@@ -397,7 +398,7 @@ function Compass({ onHeading, onNote }: { onHeading: (h: number) => void; onNote
   };
   return (
     <button className="wx-small" onClick={() => void go()}>
-      🧭 Compass
+      <Ic n="compass" /> Compass
     </button>
   );
 }

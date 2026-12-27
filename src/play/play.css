@@ -175,7 +175,6 @@ body { --sheet: 0 10px 30px #2e261d38, 0 0 0 1px var(--line); --won: var(--text)
   #pl { flex-basis: auto; }
 }
 
-
 /* ---- fewer buttons, where iPhones start. Peek comes back if Shoot or holding beside the stick no longer does its job ---- */
 body.few :is(#bL, #bD, #hud #vb), body.few:not(.peeks) #bP { display: none; }
 @media (orientation: landscape) { body.few #bR { left: 72px; } }

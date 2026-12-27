@@ -6,6 +6,7 @@ import EyeButton, { EyeOff, useHidden } from '../components/EyeButton';
 import { hiddenCount, visible } from '../lib/hidden';
 import type { Match, Tournament } from './types';
 import './rosters.css';
+import { Ic } from '../lib/lineIcons';
 
 /** Stats › Teams: every team we've seen, tap one to open its page. */
 export default function TeamsGrid({ tours, tourId, matches, onOpen }: { tours: Tournament[]; tourId: string; matches: Match[]; onOpen: (key: string) => void }) {
@@ -43,7 +44,7 @@ export default function TeamsGrid({ tours, tourId, matches, onOpen }: { tours: T
                   {[e.games.length ? recordOf(e.games) : '', vsUs.length ? `${vsUs.length} vs us` : '', e.tracked.length ? `${e.tracked.length} tracked` : ''].filter(Boolean).join(' · ') || e.seen[0]?.tour.name}
                 </span>
               </span>
-              {notes[e.key]?.n && !picking ? <span className="tp-card-notes" title="Notes">📝 {notes[e.key].n}</span> : null}
+              {notes[e.key]?.n && !picking ? <span className="tp-card-notes" title="Notes"><Ic n="note" /> {notes[e.key].n}</span> : null}
               {hidden.has(e.key) && <span className="eye-mark" title="Hidden on this device"><EyeOff /></span>}
             </button>
           );

@@ -45,7 +45,8 @@ export default function LayoutsScreen({
   onLibrary,
   onHomeTile,
 }: {
-  onOpen: (id: string) => void;
+  /** In Build while it's empty, and in Plan once it has bunkers. */
+  onOpen: (id: string, empty: boolean) => void;
   onLibrary: () => void;
   onHomeTile: () => void;
 }) {
@@ -63,7 +64,7 @@ export default function LayoutsScreen({
     await forgetLayout(s.id);
     refresh();
   };
-  const [menuFor, setMenuFor] = useState<string | null>(null);
+  const [menuFor, setMenuFor] = useState<LayoutSummary | null>(null);
   const [renaming, setRenaming] = useState<LayoutSummary | null>(null);
   const [dupRenaming, setDupRenaming] = useState<LayoutSummary | null>(null);
   const [info, setInfo] = useState<Layout | null>(null);
@@ -90,7 +91,7 @@ export default function LayoutsScreen({
     const l: Layout = { id: newId(), name: name.trim() || 'New layout', createdAt: now, updatedAt: now, bunkers: [], zones: [] };
     await saveLayout(l);
     if (eventId) await moveLayout(l.id, eventId);
-    onOpen(l.id);
+    onOpen(l.id, true);
   };
   const startNew = (eventId = '') => {
     setNewIn(eventId);
@@ -167,7 +168,7 @@ export default function LayoutsScreen({
       await saveLayout(l);
       setImporting(false);
       setImportError('');
-      onOpen(l.id);
+      onOpen(l.id, !l.bunkers.length);
     } catch (e) {
       setImportError(e instanceof Error ? e.message : 'Could not read that layout.');
     }
@@ -203,32 +204,16 @@ export default function LayoutsScreen({
           <ul className="layout-list">
             {g.layouts.map((s) => (
               <li key={s.id}>
-                <button className="layout-open" onClick={() => onOpen(s.id)}>
+                <button className="layout-open" onClick={() => onOpen(s.id, !s.count)}>
                   <span className="layout-name">{s.name}</span>
                   {s.event && <span className="small layout-event">{s.event}</span>}
                   <span className="muted small">
                     {s.count} bunkers · {savedWhen(s)}
                   </span>
                 </button>
-                <button className="btn ghost layout-more" aria-label={'More for ' + s.name} aria-expanded={menuFor === s.id} onClick={() => setMenuFor(menuFor === s.id ? null : s.id)}>
+                <button className="btn ghost layout-more" aria-label={'More for ' + s.name} onClick={() => setMenuFor(s)}>
                   ⋯
                 </button>
-                {menuFor === s.id && (
-                  <>
-                    <div className="layout-menu-catch" onPointerDown={() => setMenuFor(null)} />
-                    <div className="layout-menu" role="menu">
-                      <button className="btn" role="menuitem" onClick={pick(() => void openInfo(s))}>{g.event ? 'Event info' : 'Edit info'}</button>
-                      <button className="btn" role="menuitem" onClick={pick(() => setRenaming(s))}>Rename</button>
-                      <button className="btn" role="menuitem" onClick={pick(() => void duplicate(s))}>Copy</button>
-                      <button className="btn" role="menuitem" onClick={pick(() => setDupRenaming(s))}>Duplicate &amp; rename</button>
-                      <button className="btn" role="menuitem" onClick={pick(() => setCleaning(s))}>Clean copy</button>
-                      <button className="btn" role="menuitem" onClick={pick(() => void share(s))}>Share file</button>
-                      {events.length > 0 && <button className="btn" role="menuitem" onClick={pick(() => setMoving(s))}>Move to an event</button>}
-                      {g.event && <button className="btn" role="menuitem" onClick={pick(() => void moveLayout(s.id, null).then(refresh))}>Move to the {NAMES.sandbox}</button>}
-                      <button className="btn danger-text" role="menuitem" onClick={pick(() => void removeLayout(s))}>Delete</button>
-                    </div>
-                  </>
-                )}
               </li>
             ))}
           </ul>
@@ -236,6 +221,22 @@ export default function LayoutsScreen({
             </section>
           ))}
         </div>
+      )}
+
+      {menuFor && (
+        <Sheet title={menuFor.name} onClose={() => setMenuFor(null)}>
+          <div className="menu-list">
+            <button className="btn" onClick={pick(() => void openInfo(menuFor))}>{inEvents.has(menuFor.id) ? 'Event info' : 'Edit info'}</button>
+            <button className="btn" onClick={pick(() => setRenaming(menuFor))}>Rename</button>
+            <button className="btn" onClick={pick(() => void duplicate(menuFor))}>Copy</button>
+            <button className="btn" onClick={pick(() => setDupRenaming(menuFor))}>Duplicate &amp; rename</button>
+            <button className="btn" onClick={pick(() => setCleaning(menuFor))}>Clean copy</button>
+            <button className="btn" onClick={pick(() => void share(menuFor))}>Share file</button>
+            {events.length > 0 && <button className="btn" onClick={pick(() => setMoving(menuFor))}>Move to an event</button>}
+            {inEvents.has(menuFor.id) && <button className="btn" onClick={pick(() => void moveLayout(menuFor.id, null).then(refresh))}>Move to the {NAMES.sandbox}</button>}
+            <button className="btn danger-text" onClick={pick(() => void removeLayout(menuFor))}>Delete</button>
+          </div>
+        </Sheet>
       )}
 
       {creating && (

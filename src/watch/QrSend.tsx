@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { WatchCopy } from './copy';
 import { packText } from './link';
+import Head from './Head';
 import Qr from './Qr';
 import { toParts } from './qrParts';
 
@@ -19,8 +20,7 @@ export default function QrSend({ copy, onBack }: { copy: WatchCopy; onBack: () =
   if (!parts) return null;
   return (
     <div className="w-page">
-      <button className="w-back" onClick={onBack}>‹ Games</button>
-      <h1>Send by QR codes</h1>
+      <Head title="Send by QR codes" onBack={onBack} />
       <p className="w-small">Show this to the coach. They tap Scan in Dodgy and hold it up until every part is in. Turn your screen brightness up.</p>
       <Qr text={parts[i]} label={`QR code, part ${i + 1} of ${parts.length}`} />
       <p className="w-center"><b>Part {i + 1} of {parts.length}</b></p>

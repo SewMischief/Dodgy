@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import PageHead, { PagePick, PageUp } from '../components/PageHead';
 import { useDodgyItems } from '../components/DodgyMenu';
-import { LINE_ICON } from '../lib/lineIcons';
+import { LINE_ICON, Ic } from '../lib/lineIcons';
 import { listLayouts, loadLayout, newId, type LayoutSummary } from '../lib/store';
 import type { Layout } from '../lib/types';
 import { defaultIn } from '../lib/defaultLayout';
@@ -680,7 +680,7 @@ function ReadyCheck({ tour, prefs, hasLayout, compact }: { tour: Tournament; pre
     if (!bad.length || sw === null) return null;
     return (
       <button className="ready-line" onClick={() => setMore(true)}>
-        ⚠ {bad.length === 1 ? '1 thing' : `${bad.length} things`} before no signal: {bad.map(([, t]) => t.replace(/ \(.*\)$/, '').toLowerCase()).join(', ')} ›
+        <Ic n="warn" /> {bad.length === 1 ? '1 thing' : `${bad.length} things`} before no signal: {bad.map(([, t]) => t.replace(/ \(.*\)$/, '').toLowerCase()).join(', ')} ›
       </button>
     );
   }

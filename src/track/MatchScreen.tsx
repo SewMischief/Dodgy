@@ -39,6 +39,7 @@ import { GuideLauncher } from '../components/Guide';
 import PickPanel from './PickPanel';
 import { isUnknown, nameUnknown } from './unknown';
 import { RedoIcon, UndoIcon } from '../components/UndoIcon';
+import { Ic } from '../lib/lineIcons';
 
 interface Props {
   id: string;
@@ -280,7 +281,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     else commit((m) => ({ ...m, watchAll: on || undefined, points: m.points.map((p, i) => (i === pi ? toggleWatch(p, undefined, at) : p)) }));
     const pl = who && playerOf(who.team, who.player);
     const name = !who ? 'everyone' : pl ? `${pl.number ? '#' + pl.number + ' ' : ''}${iconName(pl.name, pl.display)}` : 'this player';
-    flash(on ? `👁 Watching ${name} from this moment` : `Stopped watching ${name} from this moment`);
+    flash(on ? `Watching ${name} from this moment` : `Stopped watching ${name} from this moment`);
   };
   const addEvents = (evs: TrackEvent[]) => setPoint((p) => ({ ...p, events: [...p.events, ...evs] }));
   const patchEvent = (eid: string, patch: Partial<TrackEvent>) => setPoint((p) => ({ ...p, events: p.events.map((e) => (e.id === eid ? { ...e, ...patch } : e)) }));
@@ -856,12 +857,12 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     if (here0 && t.mode === 'live') setCur(here0.plan.end);
     if (askWinner) setEnding({ winner: askWinner });
     const n = (s: PlanRow['status']) => rows.filter((r) => r.status === s).length;
-    flash(`🎙 ${[n('add') && `Added ${n('add')}`, n('fix') && `changed ${n('fix')}`].filter(Boolean).join(', ') || 'Notes saved'}`);
+    flash(`${[n('add') && `Added ${n('add')}`, n('fix') && `changed ${n('fix')}`].filter(Boolean).join(', ') || 'Notes saved'}`);
     void endTalk(t, lines);
   };
   /** A typed general note goes through the same check, so fixes in it are offered too. */
   const typedNote = (n: GameNote) => {
-    if (!n.general || !n.text) return flash('📝 Saved');
+    if (!n.general || !n.text) return flash('Saved');
     const p = n.general === 'match' ? undefined : matchRef.current?.points.find((x) => x.id === n.pointId);
     const ctx = voiceCtx(p ?? (point as Point));
     setTalks((ts) => [...ts, { note: n, mode: 'retell', general: n.general, state: 'heard', lines: splitCalls(n.text!, ctx) }]);
@@ -926,7 +927,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
               {pnum(k, pid)}
             </span>
             {!prefs.hideNames && <span className="tchip-name">{pshort(k, pid)}</span>}
-            {w && <span className="watch-eye" aria-label="watched">👁</span>}
+            {w && <span className="watch-eye" aria-label="watched"><Ic n="eye" /></span>}
           </HoldChip>
         );
       })}
@@ -1013,7 +1014,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
           const on = watched(point, selState.team, selState.player, ord(cur.phase, cur.beat));
           return (
             <button className={'btn sel-watch' + (on ? ' on' : '')} onClick={() => toggleWatchFor({ team: selState.team, player: selState.player })}>
-              👁 {on ? 'Watching' : 'Watch'}
+              <Ic n="eye" /> {on ? 'Watching' : 'Watch'}
             </button>
           );
         })()}
@@ -1032,7 +1033,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     <div className="match">
       {match.tournamentId === PRACTICE_ID && (
         <p className="practice-bar" role="status">
-          🎯 Practice game: nothing here counts.
+          <Ic n="target" /> Practice game: nothing here counts.
           <button className="btn" onClick={() => void import('./liveActions').then((a) => a.endPractice()).then(onBack)}>End practice</button>
         </p>
       )}
@@ -1041,7 +1042,6 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
         <button className="match-menu-btn" onClick={() => setMenu(true)} aria-label="Match menu">
           <img src={import.meta.env.BASE_URL + 'app-icon.svg'} alt="" width={44} height={44} draggable={false} />
         </button>
-        <button className="btn" onClick={onBack} aria-label="Back">‹</button>
         {/* The big game clock lives in the header (Goldy, Dec 15, Time-F); each score sits with its team over its roster. */}
         <ClockStrip clock={match.gameClock} onSet={scrubTo} onRun={(run) => saveClock(runClock(match.gameClock, run, Date.now()))} />
         {point.started && (
@@ -1061,7 +1061,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
                   <span className="wp-check" aria-label="done"> ✓</span>
                 </>
               )}
-              {watchNote && <span className="watch-note"> · 👁 {watchNote}</span>} ▾
+              {watchNote && <span className="watch-note"> · <Ic n="eye" /> {watchNote}</span>} ▾
             </span>
           </button>
         )}
@@ -1076,7 +1076,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
         )}
         {talks.length > 0 && (
           <button className={'btn talk-pill' + (talks.some((t) => t.state === 'heard' || t.state === 'need-model') ? ' ready' : '')} onClick={() => setTalkOpen(true)}>
-            🎙 {talks[0].state === 'listening' ? 'Listening…' : talks[0].state === 'getting' ? 'Getting voice…' : `Check${talks.length > 1 ? ' ' + talks.length : ''}`}
+            <Ic n="mic" /> {talks[0].state === 'listening' ? 'Listening…' : talks[0].state === 'getting' ? 'Getting voice…' : `Check${talks.length > 1 ? ' ' + talks.length : ''}`}
           </button>
         )}
         <HoldToTalk where={talkWhere} onSaved={talkSaved()} onError={flash} label={point.started && !point.done ? 'Hold to talk' : 'Hold: tell what happened'} />
@@ -1234,7 +1234,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
           </div>
           <div className="ps-row">
             <button className={'btn watch-all' + (everyoneWatched(point, atNow) ? ' on' : '')} onClick={() => toggleWatchFor()}>
-              👁 Watch everyone{everyoneWatched(point, atNow) ? ': on' : ''}
+              <Ic n="eye" /> Watch everyone{everyoneWatched(point, atNow) ? ': on' : ''}
             </button>
             <span className="muted small">Only watched time counts in percents. Stays on for new points until you turn it off. Hold a player's circle, or tap Watch on their bar, to watch just them.</span>
           </div>
@@ -1440,21 +1440,18 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       )}
 
       {menu && (
-        <MenuDrop title="Match" onClose={() => setMenu(false)}>
+        <MenuDrop title="Match" up={{ to: tour?.name ?? 'Tournament', go: onBack }} onClose={() => setMenu(false)}>
           <div className="menu-list">
             <button
               className="btn"
-              onClick={() => {
-                setMenu(false);
-                setGuide(true);
-              }}
+              onClick={() => setGuide(true)}
             >
               Help and how-to
             </button>
             {match.endedAt ? (
               <button className="btn" onClick={() => commit((m) => ({ ...m, endedAt: undefined }))}>Reopen this game (it was marked over)</button>
             ) : (
-              <button className="btn primary game-over-btn" onClick={() => (setMenu(false), setOverOpen(true))}>Game over: save and review it</button>
+              <button className="btn primary game-over-btn" onClick={() => setOverOpen(true)}>Game over: save and review it</button>
             )}
             <div className="menu-row menu-stack">
               <span>Timeouts</span>
@@ -1474,7 +1471,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
                 onClick={() => {
                   const on = !gameWatched(match);
                   commit((m) => setGameWatched(m, on));
-                  flash(on ? '👁 Every point of this game marked watched' : 'Whole-game watch taken off');
+                  flash(on ? 'Every point of this game marked watched' : 'Whole-game watch taken off');
                 }}
               >
                 {gameWatched(match) ? 'On: tap to take off' : 'Mark it'}
@@ -1490,10 +1487,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             </div>
             <button
               className="btn"
-              onClick={() => {
-                setMenu(false);
-                setNoteOpen(true);
-              }}
+              onClick={() => setNoteOpen(true)}
             >
               Add a note: type, paste, or attach a file
             </button>
@@ -1554,7 +1548,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
           </div>
         </MenuDrop>
       )}
-      {noteOpen && <NoteSheet where={here()} onSaved={() => flash('📝 Saved')} onClose={() => setNoteOpen(false)} />}
+      {noteOpen && <NoteSheet where={here()} onSaved={() => flash('Saved')} onClose={() => setNoteOpen(false)} />}
       {generalNote && (
         <NoteSheet
           where={generalNote === 'match' ? { ...here(), pointId: '', phase: 0, beat: 0 } : here()}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { Backdrop, BunkerType, FieldSite, Layout, Mark, MarkLayer, Orientation, PlacedBunker, Settings } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
@@ -10,14 +10,12 @@ import { sunOf } from './SunDial';
 import WeatherPanel from './WeatherPanel';
 import { makeSolids, pushOut } from '../lib/collide';
 import { POSE_CYCLE, POSE_NAME, disposeFigure, eyeFor, makeFigure, type Pose } from '../lib/figure3d';
-import { blockersOf, colorsOf, footprintRadius, isSolid, orientationLabel, palette, typeById } from '../lib/library';
+import { blockersOf, footprintRadius, orientationLabel, palette, typeById } from '../lib/library';
 import { keepFacing } from '../lib/orientTurn';
-import { GUN_HEIGHT, LAYERS, formatDates, layerInfo, shows } from '../lib/marks';
+import { GUN_HEIGHT, LAYERS, layerInfo, shows } from '../lib/marks';
 import { footprint } from '../lib/library';
 import { alignedCrossings, alignedEdges, cornerMarks, magnetSnap, SNAP_FT, normRot, setAngleStops, touchNeighbor } from '../lib/edit';
 import { edgeFade, linedUp } from '../lib/linedUp';
-import DimSwitch from './DimSwitch';
-import NameControls from './NameControls';
 import WalkColumn, { OPTIONS, SHOW_LAYERS, WALK_ICON, laneItems, nameSideItem, peopleItems, shotItem, simItem } from './WalkColumn';
 import ShotPanel from './ShotPanel';
 import ShotSimCard, { SimButtons } from './ShotSimCard';
@@ -26,7 +24,6 @@ import { aimShot, simShots, type ShotSim, type SimHits } from '../physics/shotSi
 import { setSim, useSim } from '../lib/shotSimStore';
 import { makeShotSim3d, type ShotSim3d } from '../lib/shotSim3d';
 import { gunFor, lanePaint, laneLook, shooterHeight } from '../lib/laneLook';
-import { Sheet } from './Sheet';
 
 /** Short names for the walk column's tiles. */
 // Goldy's layer names (Dec 19): Bounce Shots, Shooting Lanes, and Breakout Plan.
@@ -40,10 +37,8 @@ import { APP_NAME, SHOT_SIM } from '../lib/solo';
 
 import SlideTray from '../slides/SlideTray';
 import { look } from '../lib/look';
-import PageTools from './PageTools';
 import { newId } from '../lib/store';
-import HomeButton from './HomeButton';
-import { ModeChip, UndoCircles } from '../sandbox/FieldChips';
+import { useModes, UndoCircles } from '../sandbox/FieldChips';
 import MarkCard from './MarkCard';
 import { byShown } from '../lib/layerShare';
 import { dragTurn, magnetTurn, normDeg } from '../lib/turnHandle';
@@ -66,7 +61,6 @@ interface Props {
   start: { x: number; y: number };
   settings: Settings;
   onSettings: (p: Partial<Settings>) => void;
-  onClose: () => void;
   /** Saves a mark drawn while walking the field. */
   onAddMark?: (m: Mark) => void;
   /** Saves a mark whose point was dragged (final = finger lifted). */
@@ -83,35 +77,20 @@ interface Props {
   undo?: FieldEdit['undo'];
   /** Review: view only, with the player. Plan (default): layers editable, no player. */
   review?: boolean;
-  /** Sandbox: Make, Walk, and Plan names, and no team notes. */
-  sandbox?: boolean;
-  onReview?: (on: boolean) => void;
   /** Where the field is and its match weather (Weather's date and time); without it, the sun is set by hand only. */
   onSite?: (s: FieldSite) => void;
   /** Build: a quick 3D check of the layout. No layers at all (no lanes, bounces, breakouts or bunker names). */
   build?: boolean;
-  /** Opens the quick note box (Review). */
-  onNote?: () => void;
-  noteCount?: number;
   /** The field: bunkers are placed, dragged, nudged, turned and removed right here, in bird's-eye or walking. */
   edit?: FieldEdit;
   /**
    * The field's Walk: bunkers that aren't set can be grabbed and dragged (Goldy, Dec 13).
    */
   grab?: { onChange: (id: string, patch: Partial<PlacedBunker>, final: boolean) => void };
-  /** The Field: one small Make / Walk / Plan chip in place of the top bar (Goldy's pick B, Dec 13). */
-  fieldBar?: {
-    mode: SandboxMode;
-    onMode: (m: SandboxMode) => void;
-    /** ⋯; left out on Fields, where the one field menu holds everything. */
-    onMore?: () => void;
-    /** Opens the game (src/play). */
-    onPlay?: () => void;
-  };
+  /** The round Undo buttons, and Build, Walk, Plan, and Play. */
+  fieldBar: { mode: SandboxMode; onMode: (m: SandboxMode) => void; /** Opens the game (src/play). */ onPlay: () => void };
   /** Extra controls drawn over the view (the field's Bunkers card). */
   children?: React.ReactNode;
-  /** Set: the view sits under the page's own top bar (an event layout's Build), from this many px down, with no top bar of its own. */
-  top?: number;
   /** Opened from a slide (Slide-A): start exactly where the slide was taken, then walk freely. */
   spot?: Spot;
   /** Hands this view's "take a slide" to the editor's Save or send sheet. */
@@ -133,8 +112,6 @@ export interface FieldEdit {
   onChange: (id: string, patch: Partial<PlacedBunker>, final: boolean) => void;
   onRemove: (id: string) => void;
   onSet: (id: string, set: boolean) => void;
-  /** Opens the field's ⋯ menu (rename, save or send, photo, and the rest). */
-  onMore: () => void;
   undo: { can: boolean; canRedo: boolean; undo: () => void; redo: () => void };
   /** The field photo under the layout (Goldy: it must work in bird's-eye). While lining it up, fingers move it. */
   photo?: { bd: Backdrop; img: HTMLImageElement | null; adjust: boolean; onChange: (patch: Partial<Backdrop>) => void };
@@ -166,7 +143,7 @@ const MAX_ZOOM = 10;
 
 const SPEED = FIELD_LENGTH / 4;
 
-export default function View3D({ layout, onSite, library, start, settings, onSettings, onClose, onAddMark, onUpdateMark, onFlatAdd, review = false, build = false, undo: fieldUndo, pickedMark = null, onPickMark, onDeleteMark, onNameMark, onReview, onNote, noteCount = 0, sandbox = false, edit, grab, fieldBar, children, top, spot, slideRef, hereRef, back }: Props) {
+export default function View3D({ layout, onSite, library, start, settings, onSettings, onAddMark, onUpdateMark, onFlatAdd, review = false, build = false, undo: fieldUndo, pickedMark = null, onPickMark, onDeleteMark, onNameMark, edit, grab, fieldBar, children, spot, slideRef, hereRef, back }: Props) {
   const editRef = useRef(edit);
   editRef.current = edit;
   const grabRef = useRef(grab);
@@ -189,30 +166,15 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   pickMarkRef.current = { picked: pickedMark, pick: onPickMark };
   const draftRef = useRef<null | { layer: MarkLayer }>(null);
   const hostRef = useRef<HTMLDivElement>(null);
-  // On phones the top row wraps to two or three lines (a long layout name on an iPhone SE takes three), so its
-  // height isn't fixed. Its real bottom goes into --v3-under, and the floating cards (Options, Play) start below it
-  // instead of under a one-line guess. Only measured when the row changes size, never per frame.
-  const topRowRef = useCallback((row: HTMLDivElement | null) => {
-    const box = row?.parentElement;
-    if (!row || !box) return;
-    const put = () => box.style.setProperty('--v3-under', row.offsetTop + row.offsetHeight + 'px');
-    put();
-    const ro = new ResizeObserver(put);
-    ro.observe(row);
-    return () => {
-      ro.disconnect();
-      box.style.removeProperty('--v3-under');
-    };
-  }, []);
   const miniRef = useRef<HTMLCanvasElement>(null);
   const stickRef = useRef<HTMLDivElement>(null);
-  // Bird's-eye keeps the field between the top row and the joystick (FD-R4): what they cover, measured on resize.
+  // Bird's-eye keeps the field clear of the joystick (FD-R4): what it covers, measured on resize.
   const bandRef = useRef<BirdsEyeBand>({ top: 0, bottom: 0 });
   const measureBand = () => {
     const host = hostRef.current;
     if (!host) return;
     const box = host.getBoundingClientRect();
-    const row = host.parentElement?.querySelector('.v3-top') ?? document.querySelector('.fchip-mode');
+    const row = document.querySelector('.fchip-mode');
     const stick = stickRef.current?.getBoundingClientRect();
     // Sideways (RV2): the joystick and the height stick beside it cover the lower left.
     const hs = host.parentElement?.querySelector('.hstick')?.getBoundingClientRect();
@@ -244,7 +206,6 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   /** Weather, with the sun and shadows in it (Goldy, Dec 18), opened inside the View section. */
   const [wxOpen, setWxOpen] = useState(false);
   /** The field's ⋯ menu: the view options (Weather, Minimap, Slide) live here, off the screen (Goldy). */
-  const [moreOpen, setMoreOpen] = useState(false);
   const [error, setError] = useState('');
 
   // Live values read by the render loop.
@@ -1492,14 +1453,12 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       worldRef.current = null;
       pickRef.current = () => null;
       // Fields shows each free field's last 3D view, big (Goldy's pick Home-B): keep a small picture of it.
-      if (sandbox) {
-        try {
-          renderer.render(world.scene, camera);
-          const jpeg = shrinkView(renderer.domElement);
-          if (jpeg) void saveFieldView(layout.id, jpeg).catch(() => {});
-        } catch {
-          // No picture this time; Fields shows the drawn field instead.
-        }
+      try {
+        renderer.render(world.scene, camera);
+        const jpeg = shrinkView(renderer.domElement);
+        if (jpeg) void saveFieldView(layout.id, jpeg).catch(() => {});
+      } catch {
+        // No picture this time; Fields shows the drawn field instead.
       }
       shotRef.current = () => null;
       cancelAnimationFrame(raf);
@@ -1637,7 +1596,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     try {
       const { title, sub } = slideHeading(layout);
       const keys = slideKeys(layout, (id) => !!shown[id]);
-      const blob = await drawSlide(url, miniOn ? miniRef.current : null, { title, sub, keys, fit: 'fill', spot: sandbox ? hereSpot() : undefined });
+      const blob = await drawSlide(url, miniOn ? miniRef.current : null, { title, sub, keys, fit: 'fill', spot: hereSpot() });
       const n = addSlide(blob, title);
       setBusy(n < 0 ? 'The tray is full: share or clear it first' : `Slide ${n} added`);
     } catch {
@@ -1785,7 +1744,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
               },
               // On Fields, Walk has Opps only while the field has some (Goldy, Dec 22: Walk stays simple). They're saved
               // with the field, so without the tile saved sight cones couldn't be turned off (Dodgy's review).
-              ...(sandbox && review && !oppsOpen && opps.length === 0 ? [] : [{ key: 'opps', label: 'Opps', icon: WALK_ICON.opp, on: oppsOpen || opps.some((w) => w.on), onClick: () => (setOppsOpen(!oppsOpen), setSimOpen(false), setWxOpen(false), setPlayerOpen(false)) }]),
+              ...(review && !oppsOpen && opps.length === 0 ? [] : [{ key: 'opps', label: 'Opps', icon: WALK_ICON.opp, on: oppsOpen || opps.some((w) => w.on), onClick: () => (setOppsOpen(!oppsOpen), setSimOpen(false), setWxOpen(false), setPlayerOpen(false)) }]),
               ...(review
                 ? [{ key: 'player', label: 'Player', icon: WALK_ICON.player, on: playerOpen || person.shown, onClick: () => (setPlayerOpen(!playerOpen), setSimOpen(false), setWxOpen(false), setOppsOpen(false)) }]
                 : []),
@@ -1793,55 +1752,19 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
               { key: 'slide', label: 'Make slide', icon: WALK_ICON.picture, onClick: () => void takeSlide() }
   ];
   // On Fields, Make's view tools go in the one field menu (Goldy's pick Menu-D) instead of a More sheet.
-  const inMenu = useFieldMenuSections('make-3d', edit ? [{ title: OPTIONS, items: [birdItem, ...viewItems], extra: viewExtra, extraName: viewExtraName }] : []);
+  useFieldMenuSections('make-3d', edit ? [{ title: OPTIONS, items: [birdItem, ...viewItems], extra: viewExtra, extraName: viewExtraName }] : []);
+
+  useModes(fieldBar);
 
   return (
-    <div className={'view3d' + (top !== undefined ? ' under-top' : '')} style={top !== undefined ? { top } : undefined}>
+    <div className="view3d">
       <div ref={hostRef} className="view3d-canvas" />
       {error && <div className="overlay-loading">{error}</div>}
-
-      {top !== undefined ? null : fieldBar ? (
-        <>
-          <PageTools page={edit ? 'sandbox' : review ? 'review-3d' : 'plan-3d'} noTheme />
-          <ModeChip
-            mode={fieldBar.mode}
-            onMode={(m) => {
-              if (m !== fieldBar.mode) fieldBar.onMode(m);
-            }}
-            onPlay={fieldBar.onPlay}
-            onMore={inMenu ? undefined : edit ? () => setMoreOpen(true) : fieldBar.onMore}
-          >
-          </ModeChip>
-          {(edit?.undo ?? fieldUndo) && <UndoCircles undo={(edit?.undo ?? fieldUndo)!} />}
-          {edit && (
-            <div className="fm-plan">
-              <DimButton is3d={!birdsEye} onSwitch={toggleBirdsEye} label={birdsEye ? 'Walk view (3D)' : 'Overhead View (2D)'} />
-            </div>
-          )}
-        </>
-      ) : (
-      <div ref={topRowRef} className="v3-top">
-        <HomeButton />
-        <PageTools page={review ? 'review-3d' : build ? 'build-3d' : 'plan-3d'} corner />
-        <span className={'section-tag' + (review ? ' review' : build ? '' : ' walk')}>{review ? 'Review' : build ? 'Build' : 'Plan'}</span>
-        <span className="v3-title">{layout.name}</span>
-        <span className="v3-spacer" />
-        {review ? (
-          <>
-            <button className="btn note-btn" onClick={onNote}>📝 Notes {noteCount > 0 && <b>{noteCount}</b>}</button>
-            <button className="btn primary" onClick={() => onReview?.(false)}>✎ Plan (edit)</button>
-          </>
-        ) : build ? null : (
-          <button className="btn" onClick={() => onReview?.(true)}>👁 Review</button>
-        )}
-        <DimSwitch
-          is3d
-          onChange={() => {
-            onSettings(look.shadows ? { eyeHeight: eye } : { eyeHeight: eye, shadows });
-            onClose();
-          }}
-        />
-      </div>
+      {(edit?.undo ?? fieldUndo) && <UndoCircles undo={(edit?.undo ?? fieldUndo)!} />}
+      {edit && (
+        <div className="fm-plan">
+          <DimButton is3d={!birdsEye} onSwitch={toggleBirdsEye} label={birdsEye ? 'Walk view (3D)' : 'Overhead View (2D)'} />
+        </div>
       )}
 
       <div ref={stickRef} className="stick">
@@ -1942,21 +1865,6 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         ]}
         where="3d"
       />}
-      {edit && moreOpen && (
-        <Sheet title="More" onClose={() => setMoreOpen(false)}>
-          <div className="v3-more-grid">
-            {viewItems.map((i) => (
-              <button key={i.key} className={'btn' + (i.on ? ' on' : '')} onClick={() => { i.onClick(); if (i.key === 'slide') setMoreOpen(false); }}>
-                <span className="v3-more-ic">{i.icon}</span> {i.label}
-              </button>
-            ))}
-          </div>
-          {viewExtra}
-          <div className="menu-list" style={{ marginTop: 12 }}>
-            <button className="btn" onClick={() => { setMoreOpen(false); edit.onMore(); }}>Field settings (name, photo, save or send, snap, colors)…</button>
-          </div>
-        </Sheet>
-      )}
         {draft && (
           <div className="v3-draft walk-draft">
             <div className="v3-draft-text">
@@ -1980,7 +1888,6 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       {!draft && !build && pickedObj && (
         <MarkCard
           m={pickedObj}
-          bar={!sandbox}
           layout={layout}
           library={library}
           gun={gunFor(shooterHeight(settings))}

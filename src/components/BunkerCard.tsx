@@ -169,7 +169,7 @@ function thin(r: UseRow): string {
 function watchLine(w: Watched, points: number): string {
   const timed = w.secsOf > 0 ? `, ${fmtSecs(w.secsOf)} of it timed by a real clock${w.tPts < w.wPts ? ` (${w.tPts} of ${w.wPts} points, so held uses moments)` : ''}` : '';
   const left = points - w.wPts;
-  return `👁 Held counts only watched time: ${w.wPts} point${w.wPts === 1 ? '' : 's'} with everyone watched${timed}.${left ? ` ${left} not fully watched, so they're left out, not counted as empty.` : ''}`;
+  return `Held counts only watched time: ${w.wPts} point${w.wPts === 1 ? '' : 's'} with everyone watched${timed}.${left ? ` ${left} not fully watched, so they're left out, not counted as empty.` : ''}`;
 }
 
 function label(r: UseRow, by: By): string {

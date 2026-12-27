@@ -69,8 +69,8 @@ test('Build’s short list (no layers) still works', () => {
 });
 
 // Dodgy's review (Dec 22): saved opps still show in Walk, so the tile stays while the field has any.
-test('Walk on Fields has Opps only while the field has some; Plan, Build, and Dodgy’s own pages always do', () => {
-  assert.match(read('../components/View3D.tsx'), /\.\.\.\(sandbox && review && !oppsOpen && opps\.length === 0 \? \[\] : \[\{ key: 'opps'/);
+test('Walk on Fields has Opps only while the field has some; Plan and Build always do', () => {
+  assert.match(read('../components/View3D.tsx'), /\.\.\.\(review && !oppsOpen && opps\.length === 0 \? \[\] : \[\{ key: 'opps'/);
 });
 
 // Goldy (Dec 22): "make sure the rotate button doesn't cover the stake button."

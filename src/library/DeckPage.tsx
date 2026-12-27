@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { groupSlides } from './deckSections';
 import { deckFilm, deckPic, type Deck } from './deckFiles';
 import './deck.css';
+import { Ic } from '../lib/lineIcons';
 
 /**
  * Library › Physics deck: plays the paintball physics deck as a full-screen slideshow, and keeps every single slide
@@ -47,7 +48,7 @@ export default function DeckPage() {
               <li key={s.n}>
                 <button className="deck-thumb" onClick={() => setOpen(part.first + j)}>
                   <img src={BASE + deckPic(deck, s.n, 'thumbs')} alt="" width={400} height={225} loading="lazy" decoding="async" />
-                  <span><b>{s.n}</b> {s.clip && '🎬 '}{s.title}</span>
+                  <span><b>{s.n}</b> {s.clip && <><Ic n="film" /> </>}{s.title}</span>
                 </button>
               </li>
             ))}

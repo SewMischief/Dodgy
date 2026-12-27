@@ -101,7 +101,7 @@ export default function ReviewHome({ onReplay, onSettle, onStats }: { onReplay: 
                     <button onClick={() => setOpenWatch(w.g)}>
                       <span className="rv-result">{w.points.length} pts</span>
                       <b>{w.teams[0]} vs {w.teams[1]}</b>
-                      <span className="muted small">{[`${w.watchers.filter((x) => !x.dropped).length} of ${w.watchers.length} watchers`, w.splits > 0 && `⚖️ ${w.splits} to check`, w.jumps.length > 0 && `📝 ${w.jumps.length}`].filter(Boolean).join(' · ')}</span>
+                      <span className="muted small">{[`${w.watchers.filter((x) => !x.dropped).length} of ${w.watchers.length} watchers`, w.splits > 0 && `${w.splits} to check`, w.jumps.length > 0 && `${w.jumps.length} ${w.jumps.length === 1 ? 'note' : 'notes'}`].filter(Boolean).join(' · ')}</span>
                       <span aria-hidden>›</span>
                     </button>
                   </li>

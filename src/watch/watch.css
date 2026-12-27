@@ -1,37 +1,42 @@
-/* The watcher page: big, high-contrast buttons for a phone in the stands. */
-:root { color-scheme: light; --ink: #0d1b14; --line: #c9d6cf; --acc: #0e2818; }
+/* The watcher page: big, high-contrast buttons for a phone in the stands, in Dodgy's own look (Lodge day). */
+:root { color-scheme: light; --ink: #2e261d; --muted: #6f6150; --line: #e2d8c6; --panel: #fbf7ef; --panel-2: #efe7d8; --acc: #3f5a49; }
 * { box-sizing: border-box; }
-body { margin: 0; font: 17px/1.45 var(--app-font); color: var(--ink); background: #f6f8f7; }
-.w-page, .w-pad { max-width: 640px; margin: 0 auto; padding: 16px 14px 190px; }
-h1 { font-size: 24px; margin: 6px 0 8px; }
-h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .05em; color: #4b5c52; margin: 18px 0 6px; }
-.w-head p, .w-small { color: #4b5c52; font-size: 15px; margin: 4px 0 10px; }
-.w-in { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; margin: 4px 0; }
-.w-game { width: 100%; display: grid; gap: 2px; text-align: left; padding: 12px 14px; margin: 6px 0; border: 1px solid var(--line); border-radius: 12px; background: #fff; font: inherit; color: inherit; }
-.w-game span { color: #4b5c52; font-size: 15px; }
-.w-game em { font-style: normal; font-weight: 700; color: #1f7a46; font-size: 14px; }
-.w-bar { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line); }
+body { margin: 0; font: 17px/1.45 var(--app-font); color: var(--ink); background: #f3ede1; }
+.w-page, .w-pad { max-width: 640px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 8px) 14px 190px; }
+h1 { font-size: 24px; line-height: 1.1; margin: 0; }
+h2 { font-size: 17px; margin: 18px 0 6px; }
+/* The logo and title on one line, a green way back under the title. */
+.w-head { display: flex; align-items: center; gap: 12px; min-height: 64px; margin-bottom: 6px; }
+.w-head img { flex: none; width: 56px; height: 56px; padding: 3px; border: 3px solid #1c1917; border-radius: 50%; background: #fff; }
+.w-back { min-height: 44px; margin: -6px -8px -14px; padding: 6px 8px 14px; border: 0; background: none; font: 600 15px var(--app-font); color: var(--acc); }
+.w-intro p, .w-small { color: var(--muted); font-size: 15px; margin: 4px 0 10px; }
+.w-in { width: 100%; font: inherit; color: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fffdf8; margin: 4px 0; }
+.w-game { width: 100%; display: grid; gap: 2px; text-align: left; padding: 12px 14px; margin: 6px 0; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); font: inherit; color: inherit; }
+.w-game span { color: var(--muted); font-size: 15px; }
+.w-game em { font-style: normal; font-weight: 700; color: var(--acc); font-size: 14px; }
+.w-bar { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--line); }
 .w-bar .w-msg { grid-column: 1 / -1; margin: 0; }
-.w-btn { min-height: 48px; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font: 600 16px/1.2 var(--app-font); color: inherit; }
+.w-btn { min-height: 48px; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); font: 600 16px/1.2 var(--app-font); color: inherit; }
 .w-btn:disabled { opacity: .45; }
 .w-primary { background: var(--acc); border-color: var(--acc); color: #fff; }
 .w-big { flex: 1; min-height: 64px; font-size: 18px; }
-.w-back { border: 0; background: none; font: inherit; color: #1d6a96; padding: 6px 0; }
 .w-score { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.w-score > div { display: grid; justify-items: center; padding: 10px; border-radius: 12px; background: #fff; border: 1px solid var(--line); }
+.w-score > div { display: grid; justify-items: center; padding: 10px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); }
 .w-score b { font-size: 40px; line-height: 1.1; }
 .w-fix { display: flex; gap: 8px; }
-.w-fix button { width: 44px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: #f3f6f4; font-size: 20px; }
+.w-fix button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); color: inherit; font-size: 20px; }
 .w-rosters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0; }
 .w-rosters > div { display: grid; gap: 6px; align-content: start; }
-.w-player { min-height: 44px; text-align: left; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font: inherit; color: inherit; }
+.w-player { min-height: 44px; text-align: left; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); font: inherit; color: inherit; }
 .w-player.out { background: #b3261e; border-color: #b3261e; color: #fff; text-decoration: line-through; }
 .w-row { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
 .w-row .w-btn { flex: 1; }
-.w-jump { display: grid; gap: 4px; padding: 12px; border-radius: 12px; background: #fff; border: 1px solid var(--line); }
-.w-list { padding-left: 18px; color: #2c3a33; }
-.w-msg { color: #1f7a46; font-weight: 600; }
+.w-jump { display: grid; gap: 4px; padding: 12px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); }
+.w-list { padding-left: 18px; }
+.w-msg { color: var(--acc); font-weight: 600; }
 .w-qr { grid-column: 1 / -1; }
 .w-center { text-align: center; }
-.wq-code { width: min(340px, 86vw); margin: 8px auto; padding: 10px; background: #fff; border-radius: 12px; }
+.wq-code { width: min(340px, 86vw); margin: 8px auto; padding: 10px; background: #fff; border-radius: 6px; }
 .wq-code svg { display: block; width: 100%; height: auto; }
+.li-ic { display: inline-flex; vertical-align: -.18em; }
+.li-ic svg { width: 1.15em; height: 1.15em; }

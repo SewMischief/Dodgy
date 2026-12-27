@@ -9,10 +9,8 @@ import { homeEvent } from '../events/homeEvent';
 import type { DodgyEvent } from '../events/types';
 import type { Place } from '../shell/modes';
 import { Bubbles, type Bubble } from '../sandbox/FieldChips';
-import { makeFieldMenuStore } from '../sandbox/fieldMenuStore';
-import { ArrangedSections, WeatherCard, openingFold } from '../sandbox/FieldMenu';
-import { arrangeMenu, type ArrangedMenu } from '../sandbox/arrangeMenu';
 import { MenuPage } from './Sheet';
+import { PageUp } from './PageHead';
 import { SECTION_ICON } from '../lib/sectionIcons';
 import { APP_NAME, SOLO } from '../lib/solo';
 
@@ -56,9 +54,6 @@ export interface PageItem {
   disabled?: boolean;
 }
 
-/** Plan's and Review's layers and options, handed to the Dodgy menu the same way Fields hands them to its own. */
-export const dodgySections = makeFieldMenuStore();
-
 /* This page's items, handed to the menu while the page is open (the same way Fields hands its options to Menu-D). */
 let pageItems: PageItem[] = [];
 const subs = new Set<() => void>();
@@ -79,8 +74,14 @@ export function useDodgyItems(items: PageItem[] | null) {
 }
 
 /* The app's one menu, for a page that finished what was asked in it, or opened another page. */
-let closeMenu = () => {};
-export const closeDodgyMenu = () => closeMenu();
+const closers = new Set<() => void>();
+export const closeDodgyMenu = () => closers.forEach((f) => f());
+export function useMenuCloser(close: () => void) {
+  useEffect(() => {
+    closers.add(close);
+    return () => void closers.delete(close);
+  });
+}
 
 /* Home's label (the event's name, or the default layout's, over the field): off by default (Goldy via AC: "I think it wastes space"). */
 const LABEL = 'dodgy:home-label';
@@ -290,7 +291,7 @@ export function DodgyShared({ onClose, fold, onFold }: { onClose: () => void } &
       )}
       {theme && (
         <MenuPage title="Theme" onClose={() => setTheme(false)}>
-          <ThemePop page onClose={() => setTheme(false)} />
+          <ThemePop onClose={() => setTheme(false)} />
         </MenuPage>
       )}
       <GuideLauncher open={guide} onClose={() => setGuide(false)} />
@@ -303,30 +304,22 @@ export default function DodgyMenu() {
   const nav = useContext(DodgyNavContext);
   const [open, setOpen] = useState(false);
   const items = useSyncExternalStore(subscribe, () => pageItems);
-  // Plan's and Review's options, in the same order as Fields' menu. Review keeps its label switches, so it's never 'walk'.
-  const menu = arrangeMenu(useSyncExternalStore(dodgySections.subscribe, dodgySections.get), 'plan');
-  useEffect(() => {
-    closeMenu = () => setOpen(false);
-    return () => {
-      closeMenu = () => {};
-    };
-  }, []);
+  useMenuCloser(() => setOpen(false));
   return (
     <>
       <div className="dm-global">
         <DodgyButton open={open} onClick={() => setOpen(!open)} />
       </div>
-      {open && nav && <DodgySheet items={items} menu={menu} onHome={nav.current === 'start'} onClose={() => setOpen(false)} />}
-      {!open && menu.weather && <WeatherCard onDone={menu.weather.close}>{menu.weather.panel}</WeatherCard>}
+      {open && nav && <DodgySheet items={items} onHome={nav.current === 'start'} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function DodgySheet({ items, menu, onHome, onClose }: { items: PageItem[]; menu: ArrangedMenu; onHome: boolean; onClose: () => void }) {
+function DodgySheet({ items, onHome, onClose }: { items: PageItem[]; onHome: boolean; onClose: () => void }) {
   const nav = useContext(DodgyNavContext)!;
   const [ev, setEv] = useState<{ ev: DodgyEvent | null; live: boolean } | null>(null);
   const [label, setLabel] = useHomeLabel();
-  const [fold, setFold] = useState<Fold>(() => openingFold(menu.sections));
+  const [fold, setFold] = useState<Fold>(null);
   useEffect(() => {
     if (!SOLO) void homeEvent().then(setEv).catch(() => setEv({ ev: null, live: false }));
   }, []);
@@ -361,7 +354,6 @@ function DodgySheet({ items, menu, onHome, onClose }: { items: PageItem[]; menu:
             <HomeBgPick open={fold === 'bg'} onOpen={(o) => setFold(o ? 'bg' : null)} />
           </div>
         )}
-        <ArrangedSections menu={menu} fold={fold} onFold={setFold} onClose={onClose} />
         <DodgyShared onClose={onClose} fold={fold} onFold={setFold} />
       </div>
     </div>
@@ -369,14 +361,20 @@ function DodgySheet({ items, menu, onHome, onClose }: { items: PageItem[]; menu:
 }
 
 /** A page's own menu where the app's is put away (a match fills the screen): it drops from the logo and looks the same. */
-export function MenuDrop({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function MenuDrop({ title, up, onClose, children }: { title: string; /** The page this one is part of. */ up: { to: string; go: () => void }; onClose: () => void; children: ReactNode }) {
+  const nav = useContext(DodgyNavContext);
   return (
     <div className="fm-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="fm-bar" />
+      <HomeBubble onClose={onClose} />
+      {nav?.tabs && <Bubbles list={nav.tabs} onClose={onClose} />}
       <div className="fm-sheet" role="dialog" aria-label={title}>
         <div className="sheet in-menu">
           <div className="sheet-head">
-            <h2>{title}</h2>
-            <button className="btn ghost" onClick={onClose} aria-label="Close">✕</button>
+            <div className="pg-title">
+              <h2>{title}</h2>
+              <div className="pg-sub"><PageUp to={up.to} onClick={up.go} /></div>
+            </div>
           </div>
           {children}
         </div>

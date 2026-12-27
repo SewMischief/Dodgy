@@ -114,7 +114,7 @@ export default function ProfileScreen({ settings, onSettings }: { settings: Sett
               <button key={l.id} className={'theme-choice' + (l.id === cur.id ? ' on' : '')} onClick={() => setTheme(l.id)} aria-pressed={l.id === cur.id}>
                 <span className="theme-swatch" style={{ background: `linear-gradient(135deg, ${l.body} 0 50%, ${l.cap} 50% 100%)` }} />
                 <span className="theme-text">
-                  <b>{l.icon} {l.name}</b>
+                  <b>{l.name}</b>
                   {l.id === LOOKS[0].id && <span>(default)</span>}
                 </span>
               </button>

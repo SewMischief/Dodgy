@@ -14,8 +14,6 @@ export type Screen =
   | { name: 'home' }
   /** Event setup: events, their layouts, and new events (Fields step 4: Plan and Field walk lists are gone). */
   | { name: 'layouts' }
-  /** A field open in the editor. It lives in Fields, except Live's view of the live event's field. */
-  | { name: 'editor'; id: string; walk?: boolean; review?: boolean; live?: boolean }
   | { name: 'library'; from?: 'libhome' }
   | { name: 'libhome' }
   | { name: 'archive' }
@@ -46,9 +44,6 @@ export function placeOf(s: Screen, live: boolean): Place {
       return 'prep';
     case 'layouts':
       return 'prep';
-    case 'editor':
-      // Live's field view (the live event's layout, view only) stays in Live; every other field is in Fields.
-      return s.live ? 'live' : 'sandbox';
     case 'track':
       return s.title === 'Stats' || s.start?.name === 'stats' || s.start?.name === 'team' ? 'review' : 'live';
     case 'archive':
@@ -112,8 +107,6 @@ export function tabOf(s: Screen, live: boolean): string | undefined {
       return 'events';
     case 'layouts':
       return 'events';
-    case 'editor':
-      return s.live ? 'now' : undefined;
     case 'rosters':
     case 'teams':
       return s.name;

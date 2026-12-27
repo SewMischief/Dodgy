@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { textToSpot } from './slides/spot';
+import type { SandboxMode } from './sandbox/store';
 import type { BunkerType, Settings, ViewStyle } from './lib/types';
 import { DEFAULT_SETTINGS } from './lib/types';
 import { DEFAULT_LIBRARY, setPalette } from './lib/library';
@@ -11,7 +12,6 @@ import { STARTUP_STEPS } from './lib/startupSteps';
 import { holdUpdates } from './lib/update';
 import Home from './components/Home';
 import StartScreen from './components/StartScreen';
-import { GoHomeContext } from './components/HomeButton';
 import DodgyMenu, { closeDodgyMenu, DodgyNavContext, type GoKey } from './components/DodgyMenu';
 import { modeTabs, placeOf, tabOf, type Mode, type Place, type Screen } from './shell/modes';
 import { loadPlace, openAt, reopened, savePlace } from './shell/place';
@@ -27,7 +27,6 @@ const RELOAD = reopened(sessionStorage);
 
 // Each section loads when it's first opened, so the app starts quicker.
 const LayoutsScreen = lazy(() => import('./components/LayoutsScreen'));
-const Editor = lazy(() => import('./components/Editor'));
 const LibraryScreen = lazy(() => import('./components/LibraryScreen'));
 const RulesScreen = lazy(() => import('./components/RulesScreen'));
 const RostersScreen = lazy(() => import('./track/RostersScreen'));
@@ -91,7 +90,7 @@ export default function App() {
         const main = live.layoutIds[0];
         if (to === 'event') setScreen({ name: 'event', id: live.id });
         else if (to === 'track-next') setScreen({ name: 'track', start: live.tournamentId ? { name: 'tour', id: live.tournamentId } : { name: 'home' }, title: 'Scout' });
-        else if (to === 'walk3d' && main) setScreen({ name: 'editor', id: main, walk: true, review: true, live: true });
+        else if (to === 'walk3d' && main) void openField(main, 'walk');
         else if (to === 'schedule') setScreen({ name: 'track', start: { name: 'stats', tab: 'schedule', tourId: live.tournamentId }, title: 'Stats' });
       }
     })();
@@ -169,11 +168,8 @@ export default function App() {
   const mode = place === 'prep' || place === 'live' || place === 'review' ? place : null;
   const tab = tabOf(screen, !!live);
   const tabs = mode || place === 'team' ? modeTabs(mode ?? 'team', live).map((t) => ({ key: t.key, icon: SECTION_ICON[t.icon], label: t.label, on: t.key === tab, go: () => goTab(t.screen) })) : undefined;
-  // Home button (pages that still have one): straight home.
-  const goHome = () => setScreen({ name: 'start' });
   return (
     <ThemeContext.Provider value={theme}>
-      <GoHomeContext.Provider value={goHome}>
         {/* Home wears its own Lodge-by-day colors, menu included (Goldy's pick Q, Dec 15). */}
         <div className="app-shell" data-home={place === 'start' ? 'lodge-day' : undefined}>
           <DodgyNavContext.Provider value={{ current: place, go: goMenu, tabs }}>
@@ -192,7 +188,6 @@ export default function App() {
           </div>
           </DodgyNavContext.Provider>
         </div>
-      </GoHomeContext.Provider>
     </ThemeContext.Provider>
   );
 
@@ -211,11 +206,15 @@ export default function App() {
     else goTab(lastIn.current[k] ?? modeTabs(k, live)[0].screen);
   }
 
-  /** Plans on a field in Fields, as its last one, so a reload comes back to whichever field is open by then. */
-  async function openField(id: string) {
+  /** Opens any field in Fields, as its last one, so a reload comes back to whichever field is open by then. */
+  async function openField(id: string, mode: SandboxMode) {
     const { rememberField } = await import('./sandbox/store');
-    rememberField(id, 'plan');
+    rememberField(id, mode);
     setScreen({ name: 'sandbox', open: 'last' });
+  }
+
+  function onLayout(id: string, mode: 'build' | 'plan' | 'review') {
+    void openField(id, mode === 'build' ? 'make' : mode === 'review' ? 'walk' : 'plan');
   }
 
   function goTab(s: Screen) {
@@ -227,28 +226,11 @@ export default function App() {
   if (screen.name === 'start') {
     return (
       <StartScreen
-        onPlan={(id) => void openField(id)}
+        onPlan={(id) => void openField(id, 'plan')}
         onScout={() => goRail('live')}
         onReview={() => goRail('review')}
         onFields={() => setScreen({ name: 'sandbox', open: 'shelf' })}
         onTeam={(page) => setScreen({ name: 'team', page })}
-      />
-    );
-  }
-  if (screen.name === 'editor') {
-    return (
-      <Editor
-        key={screen.id}
-        layoutId={screen.id}
-        walk={screen.walk}
-        review={!!screen.review}
-        onSection={(walk) => setScreen({ ...screen, walk, review: false })}
-        onReview={(on) => setScreen({ ...screen, walk: true, review: on })}
-        library={lib}
-        settings={settings}
-        onSettings={updateSettings}
-        backLabel={screen.live ? 'Live' : 'Fields'}
-        onBack={() => setScreen(screen.live ? { name: 'home' } : { name: 'sandbox', open: 'shelf' })}
       />
     );
   }
@@ -275,8 +257,7 @@ export default function App() {
   if (screen.name === 'layouts') {
     return (
       <LayoutsScreen
-        // A layout opens in Fields: the editor, or Plan if it's built.
-        onOpen={(id) => setScreen({ name: 'editor', id })}
+        onOpen={(id, empty) => void openField(id, empty ? 'make' : 'plan')}
         onLibrary={() => setScreen({ name: 'library' })}
         onHomeTile={() => setScreen({ name: 'hometile' })}
       />
@@ -289,7 +270,7 @@ export default function App() {
     return (
       <EventScreen
         eventId={screen.id}
-        onLayout={(id, mode) => setScreen({ name: 'editor', id, walk: mode !== 'build', review: mode === 'review' })}
+        onLayout={onLayout}
         onTrack={(tourId) => setScreen({ name: 'track', start: tourId ? { name: 'tour', id: tourId } : { name: 'home' }, title: 'Scout' })}
         onStats={(tourId, tab) => setScreen({ name: 'track', start: { name: 'stats', tab: tab === 'teams' ? 'teams' : tab, tourId }, title: 'Stats' })}
         onRosters={() => setScreen({ name: 'rosters' })}
@@ -317,14 +298,14 @@ export default function App() {
     <Home
       live={!!live}
       events={{
-        onLayout: (id, mode) => setScreen({ name: 'editor', id, walk: mode !== 'build', review: mode === 'review' }),
+        onLayout,
         onTrack: (tourId) => setScreen({ name: 'track', start: tourId ? { name: 'tour', id: tourId } : { name: 'home' }, title: 'Scout' }),
         onTeam: (key) => setScreen({ name: 'track', start: { name: 'team', team: key }, title: 'Stats' }),
         onBuild: () => setScreen({ name: 'layouts' }),
         onEvent: (id) => setScreen({ name: 'event', id }),
         onStats: (tourId, tab) => setScreen({ name: 'track', start: { name: 'stats', tab, tourId }, title: 'Stats' }),
         onSandbox: (open) => setScreen({ name: 'sandbox', open: open ?? 'last' }),
-        onField: (id) => setScreen({ name: 'editor', id, walk: true, review: true, live: true }),
+        onField: (id) => void openField(id, 'walk'),
         onMatch: (id) => setScreen({ name: 'track', start: { name: 'match', id, back: { name: 'home' } }, title: 'Scout' }),
         onRules: () => setScreen({ name: 'rules' }),
         onRosters: () => setScreen({ name: 'rosters' }),

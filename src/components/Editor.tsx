@@ -14,7 +14,7 @@ import { endsOnCancel, type TrayDrag } from '../lib/trayDrag';
 import { freeSpot, makeBunker, removeBunker, SNAP_FT, updateBunker } from '../lib/edit';
 import { dataUrlToFile, layersFile, layersFromText, layoutFile, layoutToCode, safeFileName, shareFiles, shareLayoutFile } from '../lib/share';
 import { creditMarks, mergeMarks } from '../lib/layerShare';
-import { LAYERS, formatDates, layerInfo, layerShown, marksOf, pathToMark, shows } from '../lib/marks';
+import { LAYERS, formatDates, layerShown, marksOf, pathToMark, shows } from '../lib/marks';
 import { framePicture } from '../lib/picture';
 import FieldCanvas, { type FieldApi, type Selection } from './FieldCanvas';
 import BunkerIcon from './BunkerIcon';
@@ -22,8 +22,7 @@ import { bunkerIcons, cachedBunkerIcons } from '../lib/iconCache';
 import { Confirm, Sheet, TextPrompt, Toast } from './Sheet';
 import { sunOf } from './SunDial';
 import WeatherPanel from './WeatherPanel';
-import DimSwitch from './DimSwitch';
-import { GuideLauncher } from './Guide';
+import { useGuidePage } from './Guide';
 import WalkColumn, { OPTIONS, SHOW_LAYERS, WALK_ICON, laneItems, nameFlipItem, peopleItems, nameSideItem, shotItem, simItem, type WalkSection } from './WalkColumn';
 import ShotPanel from './ShotPanel';
 import ShotSimCard, { SimButtons } from './ShotSimCard';
@@ -54,25 +53,22 @@ import { heights2D } from '../lib/bounce';
 const View3D = lazy(() => import('./View3D'));
 // Field Day has no saved breakouts screen, so it never carries this one.
 const BreakoutEditor = import.meta.env.MODE === 'field' ? null : lazy(() => import('../track/BreakoutEditor'));
-import PageTools from './PageTools';
 // Only the small frame around the game. Waiting for it as a lazy part held Play back 0.3 s; the game itself loads in the frame.
 import PlayGame from '../play/PlayGame';
 import type { GoTo } from '../play/setup';
-import HomeButton from './HomeButton';
 import OwnColors from './OwnColors';
 import type { FieldEdit, FieldEditApi } from './View3D';
-import { ModeChip, UndoCircles, type FieldList } from '../sandbox/FieldChips';
+import { useModes, UndoCircles, type FieldList } from '../sandbox/FieldChips';
 import { FieldMenu, FieldMenuContext, makeFieldMenuStore } from '../sandbox/FieldMenu';
 import { liveFields } from '../sandbox/fieldMenuStore';
 import RemoveConfirm from '../sandbox/RemoveConfirm';
 import { removeWords } from '../sandbox/removeWords';
 import { APP_NAME, SHOT_SIM, SOLO } from '../lib/solo';
 import { PLAN_BREAKOUT } from '../track/store';
-import { DM_ICON, DodgyNavContext, dodgySections, useDodgyItems, type PageItem } from './DodgyMenu';
+import { DM_ICON, DodgyNavContext, closeDodgyMenu, type PageItem } from './DodgyMenu';
 import { fieldLocked, lockMessage } from '../lib/fieldLock';
 import type { SandboxMode } from '../sandbox/store';
-import { RedoIcon, UndoIcon } from './UndoIcon';
-import MarkCard, { MarkHeights } from './MarkCard';
+import MarkCard from './MarkCard';
 
 type Snapshot = Pick<Layout, 'bunkers' | 'zones' | 'marks'>;
 const snap = (l: Layout): Snapshot => ({ bunkers: l.bunkers, zones: l.zones, marks: l.marks });
@@ -87,24 +83,22 @@ interface Props {
   settings: Settings;
   onSettings: (p: Partial<Settings>) => void;
   onBack: () => void;
-  /** What Back says (default "Layouts"; "Fields" when opened from Fields). */
-  backLabel?: string;
   /** Open in the field walk (true) or the layout editor (false). Unset = walk if the layout has bunkers. */
   walk?: boolean;
   onSection?: (walk: boolean) => void;
   /** Review: view only (players). Layers can be shown or hidden, nothing can be changed. */
   review?: boolean;
   onReview?: (on: boolean) => void;
-  /** Fields and Field Day: Build, Walk, Plan, and Play with the one field menu in place of the top bar. */
-  sandbox?: FieldList;
+  /** Build, Walk, Plan, and Play, with the one field menu: what it lists, and what it can do to this field. */
+  sandbox: FieldList;
   /** Opened from a slide (Slide-A): start on the spot it was taken from. */
   spot?: Spot;
 }
 
-export default function Editor({ layoutId, library, settings, onSettings, onBack, backLabel = 'Layouts', walk: walkProp, onSection, review = false, onReview, sandbox, spot }: Props) {
+export default function Editor({ layoutId, library, settings, onSettings, onBack, walk: walkProp, onSection, review = false, onReview, sandbox, spot }: Props) {
   const [layout, setLayout] = useState<Layout | null>(null);
   /** An event's field, on the Fields screen or an event page: it locks once saved. */
-  const eventField = !sandbox || !!sandbox.event;
+  const eventField = !!sandbox.event;
   // Two sections: the editor builds the layout; the field walk locks the bunkers and has the walk tools.
   const [walk, setWalkState] = useState<boolean | null>(walkProp ?? null);
   /** Weather (list build A3, with the sun and shadows in it), opened inside the Options card. */
@@ -115,18 +109,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [simOpen, setSimOpen] = useState(false);
   /** Fields step 2: an event's saved field is locked; "Unlock to fix" opens Build for this visit only. */
   const [unlocked, setUnlocked] = useState(false);
-  /** The event layout's top bar: Build's 3D editor sits just under it. */
-  const topRef = useRef<HTMLElement>(null);
-  const [topBottom, setTopBottom] = useState(0);
-  useEffect(() => {
-    const el = topRef.current;
-    if (!el) return;
-    const fit = () => setTopBottom(el.getBoundingClientRect().bottom);
-    fit();
-    const ro = new ResizeObserver(fit);
-    ro.observe(el);
-    return () => ro.disconnect();
-  });
   const [asking, setAsking] = useState(false);
   /** Playing the breakouts drawn here (Goldy, Dec 22). */
   const [playing, setPlaying] = useState(false);
@@ -153,14 +135,12 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [prompt, setPrompt] = useState<null | { kind: 'rename' } | { kind: 'remove' } | { kind: 'zoneName'; points: number[] } | { kind: 'markName'; id: string } | { kind: 'myName' }>(null);
   // Fields' one menu (Menu-D) gathers the open view's options here.
   const [fieldMenu] = useState(makeFieldMenuStore);
-  const [menu, setMenu] = useState<null | 'more' | 'share' | 'layers' | 'event' | 'export' | 'note' | 'notes' | 'nxl' | 'saved'>(null);
+  const [menu, setMenu] = useState<null | 'event' | 'export' | 'notes' | 'nxl' | 'saved'>(null);
   const notes = layout?.notes ?? [];
   const openNotes = notes.filter((n) => !n.done).length;
-  /** Plan on a phone: the Show menu, and the guide opened from ⋯. */
-  const [guideOpen, setGuideOpen] = useState(false);
   const [view3d, setView3d] = useState<null | { x: number; y: number }>((spot && spot.view !== 'flat') ? { x: 12, y: 60 } : null);
   /** The slide's spot, used once: closing 3D and coming back starts the usual way. */
-  const [fromSlide, setFromSlide] = useState(spot && spot.view !== 'flat' ? spot : undefined);
+  const [fromSlide] = useState(spot && spot.view !== 'flat' ? spot : undefined);
   /** The 3D view's own "take a slide", for Save or send (Slide-A). */
   const slide3d = useRef<null | (() => Promise<void>)>(null);
   const slideCount = useSlides().length;
@@ -389,24 +369,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     walk && layout && marksOf(layout).some((m) => m.layer === 'breakout' && m.points.length >= 4)
       ? { key: 'play', label: 'Play breakouts', icon: DM_ICON.play, onClick: () => void saveLayout(layout).then(() => setPlaying(true)) }
       : null;
-  // The Dodgy menu holds what ⋯ used to (Fields has its own field menu instead).
-  const dodgyItems: PageItem[] | null = sandbox || !layout
-    ? null
-    : [
-        ...(walk && !review
-          ? [
-              { key: 'notes', label: 'Notes', icon: DM_ICON.note, onClick: () => setMenu('notes') },
-              { key: 'look', label: 'Review', icon: DM_ICON.eye, onClick: () => { setSelected(null); setMode('edit'); setNaming(false); onReview?.(true); } },
-              fieldLocked(layout)
-                ? { key: 'fix', label: 'Unlock to fix', icon: DM_ICON.lock, onClick: () => goSection(false) }
-                : { key: 'fix', label: 'Edit layout', icon: DM_ICON.edit, onClick: () => goSection(false) },
-            ]
-          : []),
-        ...(playBreakouts ? [playBreakouts] : []),
-        { key: 'send', label: 'Save or send', icon: DM_ICON.send, onClick: () => setMenu('export') },
-        { key: 'more', label: 'More options', icon: DM_ICON.more, onClick: () => setMenu('more') },
-      ];
-  useDodgyItems(dodgyItems);
+  // The 3D view says which page it is itself.
+  useGuidePage('sandbox');
 
   if (!layout) {
     return (
@@ -431,10 +395,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     const heights = heights2D(m, layout, library);
     commit((l) => ({ ...l, marks: [...marksOf(l), heights ? { ...m, heights } : m] }));
     // On a field, a new line stays picked to adjust (in 2D or 3D) until Set or + New (Goldy, Dec 20).
-    if (sandbox) {
-      setSelected({ kind: 'mark', id: m.id });
-      setMode('edit');
-    }
+    setSelected({ kind: 'mark', id: m.id });
+    setMode('edit');
   };
 
   const onMarkMove = (id: string, points: number[], final: boolean) => {
@@ -469,13 +431,13 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
 
   /** Send just the Plan layers; the lines I drew get my name first (Goldy, Dec 20: credit for contributions). */
   const sendLayers = async (me: string) => {
-    setMenu(null);
+    closeDodgyMenu();
     put({ ...layout, marks: creditMarks(marksOf(layout), me), updatedAt: Date.now() });
     const r = await shareFiles([layersFile(layout, me)], layout.name + ' layers');
     if (r !== 'cancelled') flash(r === 'shared' ? 'Layers sent' : 'Layers file saved');
   };
   const addLayers = async (f: File) => {
-    setMenu(null);
+    closeDodgyMenu();
     try {
       const incoming = layersFromText(await f.text());
       const { added } = mergeMarks(marksOf(layout), incoming);
@@ -537,7 +499,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   };
 
   const exportPicture = async () => {
-    setMenu(null);
+    closeDodgyMenu();
     const f = await layoutPicture();
     if (!f) return flash('Could not make the picture');
     const r = await shareFiles([f], layout.name);
@@ -554,7 +516,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     const keys = slideKeys(layout, (id) => layerShown(settings, id));
     try {
       const at: Spot = { key: layoutKey(layout), view: 'flat', x: 75, y: 60, eye: 0.5, yaw: 0, pitch: -90 };
-      const spotCard = sandbox ? { link: spotLink(at, location.href), words: spotWords(at), app: APP_NAME } : undefined;
+      const spotCard = { link: spotLink(at, location.href), words: spotWords(at), app: APP_NAME };
       const n = addSlide(await drawSlide(url, null, { title, sub, keys, fit: 'whole', spot: spotCard }), title);
       flash(n < 0 ? 'The tray is full: share or clear it first' : `Slide ${n} added`);
     } catch {
@@ -562,18 +524,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     }
   };
 
-  const exportEverything = async () => {
-    setMenu(null);
-    const pic = await layoutPicture();
-    const files = [layoutFile(layout), ...(pic ? [pic] : [])];
-    const r = await shareFiles(files, layout.name);
-    if (r !== 'cancelled') flash(r === 'shared' ? 'Shared' : 'Files saved');
-  };
-
   const setEvent = (patch: Partial<EventInfo>) => put({ ...layout, event: { ...layout.event, ...patch }, updatedAt: Date.now() });
   const trayTypes = pickerSort(library.filter(inPicker));
 
-  const save = async (msg = 'Saved on this iPad') => {
+  const save = async () => {
     let l: Layout = { ...layout, savedAt: Date.now() };
     // "Delete underlay after layout is saved" (on unless turned off): the photo is only for tracing.
     const old = l.backdrop;
@@ -584,7 +538,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     }
     put(l);
     await saveLayout(l);
-    flash(old && !l.backdrop ? msg + ' · photo removed' : msg);
+    flash(old && !l.backdrop ? 'Saved · photo removed' : 'Saved');
   };
 
   const locked = !unlocked && eventField && fieldLocked(layout);
@@ -602,7 +556,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     setMenu(null);
     setNaming(false);
     if (toWalk) {
-      void save(sandbox ? 'Saved' : 'Saved · bunkers are locked while you walk');
+      void save();
     } else {
       setSight(null);
       setWxOpen(false);
@@ -649,6 +603,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     }
     onReview?.(m === 'walk');
   };
+  // The 3D view tells the menu itself.
+  useModes(view3d || fieldMake ? null : { mode: fieldMode, onMode: goFieldMode, onPlay: askPlay });
   if (!fieldMake) api3d.current = null;
 
   const copyCode = async () => {
@@ -657,9 +613,9 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       await navigator.clipboard.writeText(code);
       flash('Layout code copied');
     } catch {
-      flash('Could not copy. Try Share as file.');
+      flash('Could not copy. Try Save to Files.');
     }
-    setMenu(null);
+    closeDodgyMenu();
   };
 
   const changeBackdrop = (patch: Partial<Backdrop>) => {
@@ -724,10 +680,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     void deletePhoto(old);
     flash('Photo removed');
   };
-  // Build: bunkers marked as right ("set"). Start boxes don't count.
-  const countable = layout.bunkers.filter((b) => typeById(library, b.typeId)?.shape !== 'startbase');
-  const setCount = countable.filter((b) => b.set).length;
-  const allSet = countable.length > 0 && setCount === countable.length;
   const setBunker = (id: string, on: boolean) => {
     onBunkerChange(id, { set: on || undefined }, true);
     if (on) {
@@ -756,7 +708,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         onChange: onBunkerChange,
         onRemove: dropBunker,
         onSet: setBunker,
-        onMore: () => setMenu('more'),
         undo: undoState,
         photo: layout.backdrop ? { bd: layout.backdrop, img: photoImg, adjust: adjustingPhoto, onChange: changeBackdrop } : undefined,
         api: api3d,
@@ -807,8 +758,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     </FloatCard>
   );
 
-  /** Plan on a phone (Goldy's pick Plan-C, Dec 16): one top row and the Draw row at the bottom, in thumb reach; the layers are in the Dodgy menu. */
-  const planPhone = document.documentElement.classList.contains('phone') && inWalk && !review && !sandbox;
   const toggleSim = () => {
     if (!sim) setSim(layout.id, firstShot(gunFor(shooterHeight(settings)), blockersOf(layout.bunkers, library)));
     // The other view (2D or 3D) may have removed the shot while this one's card was open.
@@ -966,9 +915,9 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
 
   /** Dodgy's own buttons in the field menu, on any field: team notes and breakouts to play, plus an event's details. */
   const fieldActs: PageItem[] = [
-    { key: 'notes', label: 'Notes' + (openNotes ? ` (${openNotes})` : ''), icon: DM_ICON.note, onClick: () => setMenu('notes') },
+    { key: 'notes', label: 'Notes' + (openNotes ? ` (${openNotes})` : ''), icon: DM_ICON.note, onClick: () => setMenu('notes'), page: true },
     ...(playBreakouts ? [playBreakouts] : []),
-    ...(eventField ? [{ key: 'event', label: 'Details', icon: DM_ICON.more, onClick: () => setMenu('event') }] : []),
+    ...(eventField ? [{ key: 'event', label: 'Details', icon: DM_ICON.more, onClick: () => setMenu('event'), page: true }] : []),
   ];
 
   if (playing && BreakoutEditor)
@@ -979,11 +928,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     );
 
   return (
-    <FieldMenuContext.Provider value={sandbox ? fieldMenu : dodgySections}>
-    <div className={'editor' + (planPhone ? ' plan-phone' : '')}>
-      {sandbox ? (
-        <>
-          <PageTools page="sandbox" noTheme />
+    <FieldMenuContext.Provider value={fieldMenu}>
+    <div className="editor">
           <FieldMenu
             id={layout.id}
             name={layout.name}
@@ -1002,60 +948,11 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           />
           {!(view3d || fieldMake) && (
             <>
-              <ModeChip mode={fieldMode} onMode={goFieldMode} onPlay={askPlay} />
               {/* Undo is always there on a field, gray when there's nothing to take back (Goldy, Dec 20). */}
               {!review && <UndoCircles undo={undoState} />}
               {!review && selMark && mode === 'edit' && <MarkCard m={selMark} flat layout={layout} library={library} gun={gunFor(shooterHeight(settings))} onChange={changeMark} onLock={(on) => lockMark(selMark.id, on)} onNew={() => startDraw(selMark.layer)} onDelete={() => deleteMark(selMark.id)} onName={selMark.layer === 'breakout' && !selMark.locked ? () => setPrompt({ kind: 'markName', id: selMark.id }) : undefined} />}
             </>
           )}
-        </>
-      ) : (
-      <header ref={topRef} className={"topbar" + (inWalk ? " walk-top" : "")}>
-        <HomeButton />
-        <button className="btn" onClick={onBack} aria-label={"Back to " + backLabel}>‹<span className="lbl"> {backLabel}</span></button>
-        <div className="row gap-s title-wrap">
-          <span className={'section-tag' + (review ? ' review' : inWalk ? ' walk' : '')}>{review ? 'Review' : inWalk ? 'Plan' : 'Build'}</span>
-          <button className="title-btn" onClick={() => !review && setPrompt({ kind: 'rename' })} title="Rename">
-            {layout.name}
-          </button>
-          {inWalk && !review && (
-            <button className={'btn notes-chip' + (openNotes ? ' has' : '')} onClick={() => setMenu('notes')} aria-label="Notes">📝<span className="lbl"> Notes</span> {openNotes > 0 && <b>{openNotes}</b>}</button>
-          )}
-        </div>
-        <div className="row gap-s top-actions">
-          {!review && (
-            <>
-              <button className="btn undo-big" onClick={undo} disabled={past.length === 0} aria-label="Undo">
-                <span className="undo-arrow"><UndoIcon /></span><span className="lbl"> Undo</span>
-              </button>
-              <button className="btn icon redo-btn" onClick={redo} disabled={future.length === 0} aria-label="Redo"><RedoIcon /></button>
-            </>
-          )}
-          {review ? (
-            <>
-              <button className="btn note-btn" onClick={() => setMenu('notes')}>📝 Notes {openNotes > 0 && <b>{openNotes}</b>}</button>
-              <button className="btn primary" onClick={() => { setSelected(null); onReview?.(false); }}>✎ Plan (edit)</button>
-            </>
-          ) : inWalk ? (
-            <>
-              <button className="btn lock-btn" onClick={() => goSection(false)} aria-label={locked ? 'Unlock to fix' : 'Edit layout'}>
-                {locked ? '🔒' : '✎'}<span className="lbl">{locked ? ' Unlock to fix' : ' Edit layout'}</span>
-              </button>
-              <button className="btn review-btn" onClick={() => { setSelected(null); setMode('edit'); setNaming(false); onReview?.(true); }} aria-label="Review">👁<span className="lbl"> Review</span></button>
-            </>
-          ) : (
-            <>
-              {countable.length > 0 && (
-                <span className={'set-chip' + (allSet ? ' done' : '')}>{allSet ? '✓ All staked down' : `${setCount} of ${countable.length} staked`}</span>
-              )}
-              <button className={'btn primary walk-btn' + (allSet ? ' all-set' : '')} onClick={() => goSection(true)}>Save &amp; plan ›</button>
-            </>
-          )}
-          {inWalk && <DimSwitch is3d={false} onChange={(to3d) => to3d && setView3d({ x: 12, y: 60 })} />}
-          <PageTools page={review ? 'review-walk' : inWalk ? 'plan-walk' : 'build-editor'} />
-        </div>
-      </header>
-      )}
 
       <div className="editor-body">
         <main className="field-area">
@@ -1078,7 +975,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               // Holding a bunker opens its card (Goldy: hold, not tap, lowers mistakes); ✕ or a tap elsewhere closes it.
               setCardId(null);
               // A picked line stays picked through taps on the field, until Set or + New (Goldy, Dec 20).
-              if (!sel && sandbox && selMark) return;
+              if (!sel && selMark) return;
               setSelected(review || (sel && sel.kind !== 'mark' && sel.kind !== 'zone' && !(naming && sel.kind === 'bunker')) ? null : sel);
             }}
             onZoneMove={onZoneMove}
@@ -1089,8 +986,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onMarkMove={onMarkMove}
           />}
 
-          {/* An event's own Draw row says this already; Fields and Field Day have no row (run-through A, Dec 22). */}
-          {sandbox && inWalk && !review && naming && <div className="hint">Tap a bunker to name it.</div>}
+          {inWalk && !review && naming && <div className="hint">Tap a bunker to name it.</div>}
           {inWalk && cardId && !naming && <BunkerCard layout={layout} library={library} bunkerId={cardId} onClose={() => setCardId(null)} />}
 
           {inWalk && !view3d && <WalkColumn where="2d" className="in-2d" sections={walkSections} />}
@@ -1155,74 +1051,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             </div>
           )}
 
-          {selMark && !sandbox && (
-            <div className="inspector">
-              <div className="row gap-s wrap">
-                <span className="swatch on" style={{ background: layerInfo(selMark.layer).color }} />
-                <strong>{layerInfo(selMark.layer).one}</strong>
-                <input
-                  className="text-input slim"
-                  placeholder="Name it (optional)"
-                  value={selMark.name ?? ''}
-                  onChange={(e) => {
-                    const name = e.target.value;
-                    put({ ...layout, marks: marksOf(layout).map((m) => (m.id === selMark.id ? { ...m, name } : m)), updatedAt: Date.now() });
-                  }}
-                />
-                <span className="spacer" />
-                <button
-                  className="btn danger"
-                  onClick={() => {
-                    commit((l) => ({ ...l, marks: marksOf(l).filter((m) => m.id !== selMark.id) }));
-                    setSelected(null);
-                  }}
-                >
-                  Delete
-                </button>
-              </div>
-              {!review && !selMark.locked && <MarkHeights m={selMark} layout={layout} library={library} gun={gunFor(shooterHeight(settings))} onChange={changeMark} />}
-              <p className="muted small">Hide the {layerInfo(selMark.layer).name.toLowerCase()} layer to keep it from being changed.</p>
-            </div>
-          )}
         </main>
       </div>
-
-      {planPhone && !view3d && (
-        <div className="plan-bar">
-          <div className="plan-draw" role="group" aria-label="Draw">
-            {mode !== 'edit' || naming ? (
-              <>
-                <span className="plan-drawing">{naming ? 'Tap a bunker to name it' : mode === 'zone' ? 'Drawing a zone' : 'Drawing ' + layerInfo(markLayer).one.toLowerCase() + 's'}</span>
-                <button className="plan-tool on" onClick={() => { setMode('edit'); setNaming(false); setSelected(null); }}>
-                  <span className="wc-icon">{WALK_ICON.done}</span>Done
-                </button>
-              </>
-            ) : (
-              <>
-                {[...LAYERS].reverse().map((x) => (
-                  <button key={x.id} className="plan-tool" onClick={() => startDraw(x.id)}>
-                    <span className="wc-icon">{WALK_ICON.plus(x.color)}</span>
-                    {SHORT_ONE[x.id].slice(2)}
-                  </button>
-                ))}
-                <button className="plan-tool" onClick={startZone}>
-                  <span className="wc-icon">{WALK_ICON.plus(SHOW_SWATCH.zones)}</span>Zone
-                </button>
-                <button className="plan-tool" onClick={startNaming}>
-                  <span className="wc-icon">{WALK_ICON.plus('#6b7280')}</span>Names
-                </button>
-              </>
-            )}
-            <button className="plan-tool" onClick={undo} disabled={past.length === 0} aria-label="Undo">
-              <span className="plan-undo"><UndoIcon /></span>Undo
-            </button>
-            <button className="plan-tool" onClick={redo} disabled={future.length === 0} aria-label="Redo">
-              <span className="plan-undo"><RedoIcon /></span>Redo
-            </button>
-          </div>
-        </div>
-      )}
-      <GuideLauncher open={guideOpen} onClose={() => setGuideOpen(false)} />
 
       {ghost && ghostType && (
         <div className="drag-ghost" style={{ left: ghost.x, top: ghost.y }}>
@@ -1242,7 +1072,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           onClose={() => setPrompt(null)}
         />
       )}
-      {prompt?.kind === 'remove' && sandbox && (
+      {prompt?.kind === 'remove' && (
         <RemoveConfirm
           name={layout.name}
           example={sandbox.example}
@@ -1296,61 +1126,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         />
       )}
 
-      {menu === 'layers' && (
-        <Sheet title="Plan layers" onClose={() => setMenu(null)}>
-          <p className="muted small">Each layer is hidden until you turn it on, and can only be changed while it is on. Everyone on staff sees the same layers.</p>
-          <div className="menu-list">
-            {LAYERS.map((x) => {
-              const on = layerShown(settings, x.id);
-              const n = marksOf(layout).filter((m) => m.layer === x.id).length;
-              return (
-                <div key={x.id} className="menu-row layer-row">
-                  <span className="swatch on" style={{ background: x.color }} />
-                  <span className="layer-name">
-                    {x.name} <span className="muted small">({n})</span>
-                  </span>
-                  <Toggle on={on} label={on ? 'Shown' : 'Hidden'} onClick={() => showLayer(x.id, !on)} />
-                  <button
-                    className="btn primary"
-                    disabled={!on}
-                    onClick={() => startDraw(x.id)}
-                  >
-                    Draw
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-          <div className="menu-list">
-            {(
-              [
-                ['zones', 'Zones', SHOW_SWATCH.zones],
-                ['names', 'Bunker names', SHOW_SWATCH.names],
-              ] as const
-            ).map(([k, name, color]) => {
-              const on = shows(settings, k);
-              return (
-                <div key={k} className="menu-row layer-row">
-                  <span className="swatch on" style={{ background: color }} />
-                  <span className="layer-name">{name}</span>
-                  <Toggle on={on} label={on ? 'Shown' : 'Hidden'} onClick={() => onSettings({ show: { ...settings.show, [k]: !on } })} />
-                  <button className="btn primary" disabled={!on} onClick={() => (k === 'names' ? startNaming() : startZone())}>
-                    {k === 'names' ? 'Name' : 'Draw'}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-          {(shows(settings, 'names') || shows(settings, 'zones')) && (
-            <>
-              <p className="muted small">Which names show:</p>
-              <NameSideChips side={settings.nameSide} onSide={(nameSide) => onSettings({ nameSide })} flip={settings.nameFlip} onFlip={(nameFlip) => onSettings({ nameFlip })} />
-            </>
-          )}
-          <p className="muted small">Tip: you can also mark these while walking the field in 3D.</p>
-        </Sheet>
-      )}
-
       {menu === 'event' && (
         <Sheet title="Tournament details" onClose={() => setMenu(null)}>
           <div className="form-grid">
@@ -1371,13 +1146,13 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         </Sheet>
       )}
 
-      {menu === 'export' && sandbox && (
+      {menu === 'export' && (
         <Sheet title="Save or send" onClose={() => setMenu(null)}>
           <div className="ss-list">
             <button
               className="ss-item primary"
               onClick={async () => {
-                setMenu(null);
+                closeDodgyMenu();
                 const r = await shareLayoutFile(layout);
                 if (r !== 'cancelled') flash(r === 'shared' ? 'Saved or sent' : 'File saved');
               }}
@@ -1388,7 +1163,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             <button
               className="ss-item"
               onClick={() => {
-                setMenu(null);
+                closeDodgyMenu();
                 void (view3d && slide3d.current ? slide3d.current() : takeSlide());
               }}
             >
@@ -1399,7 +1174,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               className="ss-item"
               disabled={!slideCount}
               onClick={async () => {
-                setMenu(null);
+                closeDodgyMenu();
                 const r = await shareFiles([...slideFiles(), layoutFile(layout)], layout.name);
                 if (r !== 'cancelled') flash(r === 'shared' ? 'Pack sent' : 'Pack saved');
               }}
@@ -1408,7 +1183,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               <span className="ss-text"><b>Send a pack</b><small>{slideCount ? 'Your slides plus the layout, for teammates' : 'Take a slide first'}</small></span>
               {slideCount > 0 && <span className="ss-count">{slideCount}</span>}
             </button>
-            <button className="ss-item" disabled={!marksOf(layout).length} onClick={() => (settings.myName?.trim() ? void sendLayers(settings.myName) : setPrompt({ kind: 'myName' }))}>
+            <button className="ss-item" disabled={!marksOf(layout).length} onClick={() => (settings.myName?.trim() ? void sendLayers(settings.myName) : (setMenu(null), setPrompt({ kind: 'myName' })))}>
               <span className="ss-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z" /><path d="M3 13l9 5 9-5" /></svg></span>
               <span className="ss-text"><b>Send the layers only</b><small>{marksOf(layout).length ? 'Lanes, bounces, and breakouts, with who drew each one' : 'Draw a lane, bounce, or breakout first'}</small></span>
             </button>
@@ -1428,29 +1203,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         </Sheet>
       )}
 
-      {menu === 'export' && !sandbox && (
-        <Sheet title="Save or send this layout" onClose={() => setMenu(null)}>
-          <div className="menu-list">
-            <button className="btn" onClick={() => void exportPicture()}>Picture of the layout</button>
-            <button
-              className="btn"
-              onClick={async () => {
-                setMenu(null);
-                const r = await shareLayoutFile(layout);
-                if (r !== 'cancelled') flash(r === 'shared' ? 'Shared' : 'File saved');
-              }}
-            >
-              Layout file (opens in Dodgy)
-            </button>
-            <button className="btn primary" onClick={() => void exportEverything()}>Everything: layout file and picture</button>
-            <button className="btn" onClick={() => void copyCode()}>Copy layout code</button>
-          </div>
-          <p className="muted small">The picture shows the shown layers and zones. For meeting slides, tap Slide in Options (2D or 3D).</p>
-        </Sheet>
-      )}
-
-
-      {(menu === 'note' || menu === 'notes') && (
+      {menu === 'notes' && (
         <NotesSheet
           layout={layout}
           me={settings.me}
@@ -1483,32 +1236,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         </Sheet>
       )}
 
-      {menu === 'more' && (
-        <Sheet title="More" onClose={() => setMenu(null)}>
-          <div className="menu-list">
-            {planPhone && (
-              <>
-                <button className="btn" onClick={() => setMenu('notes')}>Notes{openNotes > 0 ? ` (${openNotes})` : ''}</button>
-                <button className="btn" onClick={() => { setMenu(null); setSelected(null); setMode('edit'); setNaming(false); onReview?.(true); }}>Review (look only)</button>
-                <button className="btn" onClick={() => { setMenu(null); goSection(false); }}>{fieldLocked(layout) ? 'Unlock to fix' : 'Edit layout'}</button>
-                <button className="btn" onClick={() => { setMenu(null); setGuideOpen(true); }}>Guide for this page</button>
-              </>
-            )}
-            {!inWalk && <button className="btn primary" onClick={() => { setMenu(null); void save(); }}>Save now (stay in the editor)</button>}
-            {!sandbox && <button className="btn" onClick={() => setMenu('event')}>Tournament details…</button>}
-            <button className="btn" onClick={() => setMenu('export')}>Save or send (picture, file, code)…</button>
-            {inWalk && <button className="btn" onClick={() => { fieldRef.current?.fit(); setMenu(null); }}>Fit field to screen</button>}
-            {fieldSettings}
-            {!inWalk && (
-              underlayMenu
-            )}
-            <p className="muted small">
-              Last saved: {layout.savedAt ? new Date(layout.savedAt).toLocaleString() : 'not yet'}. Changes also save on their own as you work.
-            </p>
-          </div>
-        </Sheet>
-      )}
-
       {game && <PlayGame layout={layout} library={library} settings={settings} onClose={leaveGame} />}
       {(view3d || fieldMake) && !game && (
         <Suspense fallback={<div className="overlay-loading">Loading 3D…</div>}>
@@ -1519,33 +1246,22 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             library={library}
             start={view3d ?? { x: 12, y: 60 }}
             edit={fieldEdit}
-            undo={sandbox && !review ? undoState : undefined}
+            undo={review ? undefined : undoState}
             pickedMark={selected?.kind === 'mark' ? selected.id : null}
             onPickMark={(id) => setSelected(id ? { kind: 'mark', id } : null)}
             onDeleteMark={deleteMark}
             onNameMark={(id) => setPrompt({ kind: 'markName', id })}
             // Walk and Play never move an event's bunkers, set or not.
-            grab={sandbox && !eventField && inWalk ? { onChange: onBunkerChange } : undefined}
-            fieldBar={sandbox ? { mode: fieldMode, onMode: goFieldMode, onPlay: askPlay } : undefined}
-            // An event layout's Build keeps its own top bar (Back, Undo, set count, Save & plan); 3D sits under it.
-            top={!sandbox && fieldMake ? topBottom : undefined}
+            grab={!eventField && inWalk ? { onChange: onBunkerChange } : undefined}
+            fieldBar={{ mode: fieldMode, onMode: goFieldMode, onPlay: askPlay }}
             settings={settings}
             onSettings={onSettings}
-            onClose={() => {
-              setView3d(null);
-              setBack(undefined);
-              setFromSlide(undefined);
-            }}
             spot={fromSlide}
             slideRef={slide3d}
             hereRef={here3d}
             back={back}
             review={review}
             build={!inWalk}
-            sandbox={!!sandbox}
-            onReview={(on) => onReview?.(on)}
-            onNote={() => setMenu('notes')}
-            noteCount={openNotes}
             onAddMark={review || !inWalk ? undefined : (m) => commit((l) => ({ ...l, marks: [...(l.marks ?? []), m] }))}
             onUpdateMark={review || !inWalk ? undefined : changeMark}
             onFlatAdd={review || !inWalk ? undefined : { zone: () => { setView3d(null); startZone(); }, label: () => { setView3d(null); startNaming(); } }}
@@ -1558,7 +1274,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
 
       {asking && (
         <Confirm
-          title="🔒 Field in use"
+          title="Field in use"
           message={lockMessage(layout)}
           okLabel="Unlock to fix"
           onOk={() => {
@@ -1586,15 +1302,6 @@ function Check({ on, label, onClick }: { on: boolean; label: string; onClick: ()
   return (
     <button className={'tray-check' + (on ? ' checked' : '')} onClick={onClick} role="checkbox" aria-checked={on}>
       <span className="box">{on ? '✓' : ''}</span>
-      {label}
-    </button>
-  );
-}
-
-function Toggle({ on, label, onClick }: { on: boolean; label: string; onClick: () => void }) {
-  return (
-    <button className={'btn toggle' + (on ? ' on' : '')} onClick={onClick} aria-pressed={on}>
-      <span className="dot" />
       {label}
     </button>
   );

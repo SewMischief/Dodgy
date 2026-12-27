@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Sheet } from '../components/Sheet';
 import type { GameNote } from './gameNotes';
 import type { PlanRow } from './voicePlan';
+import { Ic } from '../lib/lineIcons';
 
 export interface Talk {
   note: GameNote;
@@ -113,7 +114,7 @@ export default function VoiceCheck({
                       </label>
                     ) : r?.status === 'note' ? (
                       <span className="vc-call">
-                        <span className="vc-tick">📝</span>
+                        <span className="vc-tick"><Ic n="note" /></span>
                         <span className="vc-label muted">Note</span>
                       </span>
                     ) : r?.status === 'already' ? (
