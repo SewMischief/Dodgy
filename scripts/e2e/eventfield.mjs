@@ -66,7 +66,7 @@ async function run(device) {
   await page.keyboard.up('w');
   await shot('play');
   await game.locator('#pause').click();
-  await game.locator('#card button', { hasText: 'Quit to menu' }).click();
+  await game.locator('#nav button', { hasText: 'Quit' }).click();
   await game.locator('#leave').click();
   await page.waitForSelector('.play-game', { state: 'detached' });
   await page.waitForTimeout(900);
