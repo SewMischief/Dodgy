@@ -14,6 +14,7 @@
 import type { PlansApi } from './api.ts';
 import { canChange, hashOf, isMine, MAX, NEEDS, tooNew, type PlanBody, type PlanInfo, type PlanList } from './format.ts';
 import { cleanSkips, skipText, type Skip } from './parts.ts';
+import { RELEASE } from '../lib/version.ts';
 import { isTeamCopy, teamCopyId } from '../lib/teamCopy.ts';
 
 /** Saved values by name. */
@@ -113,6 +114,8 @@ export interface State {
   waiting: Item[];
   /** Things to tell the person, until they close them. */
   told: string[];
+  /** Plans that couldn't be opened, by id: which version, and which Dodgy tried. */
+  bad: Record<string, string>;
 }
 
 interface Deps {
@@ -135,12 +138,17 @@ const ITEM = 'send:';
 /** What a plan says it goes without. */
 const leftOutOf = (data: unknown) => cleanSkips((data as { leftOut?: unknown } | null)?.leftOut);
 
-/** Plans the team has that this device doesn't, or has an older one of. Yours count only once this device has them. */
-export function newer(s: Pick<State, 'list' | 'links'>): PlanInfo[] {
+/** Whether this Dodgy already tried this version of a plan and couldn't open it. A newer version, or a newer Dodgy, tries again. */
+export const cantOpen = (s: Pick<State, 'bad'>, p: PlanInfo) => s.bad[p.id] === triedOf(p);
+const triedOf = (p: PlanInfo) => `${p.version} ${RELEASE}`;
+
+/** Plans the team has that this device doesn't, or has an older one of. Yours count only once this device has them. One that can't be opened is no use to get. */
+export function newer(s: Pick<State, 'list' | 'links' | 'bad'>): PlanInfo[] {
   if (!s.list) return [];
   const { me, plans } = s.list;
   const have = new Map(s.links.map((l) => [l.id, l]));
   return plans.filter((p) => {
+    if (cantOpen(s, p)) return false;
     const l = have.get(p.id);
     return l ? p.version > l.base : !isMine(p, me);
   });
@@ -205,8 +213,8 @@ export function makePlans({ api, beside, own, fields, uuid = () => crypto.random
   };
 
   async function state(): Promise<State> {
-    const [l, ls, w, told] = await Promise.all([list(), links(), items(), own.get<string[]>('told')]);
-    return { list: l ?? null, reach, links: ls, waiting: w, told: told ?? [] };
+    const [l, ls, w, told, bad] = await Promise.all([list(), links(), items(), own.get<string[]>('told'), own.get<State['bad']>('bad')]);
+    return { list: l ?? null, reach, links: ls, waiting: w, told: told ?? [], bad: bad ?? {} };
   }
   async function tell() {
     if (changed) changed(await state());
@@ -396,6 +404,7 @@ export function makePlans({ api, beside, own, fields, uuid = () => crypto.random
       if (lost.length) await say(`${plan.by} left ${skipText(lost)} out of the newer “${plan.name}”, so the copy here doesn’t have that any more.`);
       return true;
     } catch (e) {
+      await own.set('bad', { ...(await own.get<State['bad']>('bad')), [id]: triedOf(plan) });
       await say(`“${plan.name}” by ${plan.by} couldn’t be opened. ${e instanceof Error ? e.message : ''}`.trim());
       return false;
     }
@@ -455,7 +464,7 @@ export function makePlans({ api, beside, own, fields, uuid = () => crypto.random
         canSave,
         older,
         changed: !!link && !older && !!drawing && hashOf(drawing.content) !== (link.seen ?? link.hash),
-        behind: !!link && newer(s).some((p) => p.id === link.id),
+        behind: !!link && !!s.list?.plans.some((p) => p.id === link.id && p.version > link.base),
         waiting,
         content: drawing?.content,
         // Bunker names are normally a coach's call (Goldy, Dec 26), so they start off, on the Game plan every time.

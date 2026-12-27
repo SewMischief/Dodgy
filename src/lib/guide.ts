@@ -56,7 +56,7 @@ export const SECTION_NAMES: Record<GuideSection, string> = {
 };
 
 // Things that show on almost every page.
-const LOGO: GuideSpot = { find: '.dm-btn', name: 'Dodgy menu', text: 'Tap the logo for the menu. Home, and the other pages of the section you are in, come out beside it. What else this page can do is in the menu too. When the logo turns red, the team has a newer plan: Update plans is first in the menu.' };
+const LOGO: GuideSpot = { find: '.dm-btn', name: 'Dodgy menu', text: 'Tap the logo for the menu. Home, and the other pages of the section you are in, come out beside it. What else this page can do is in the menu too. When the logo turns red, a new version or a newer team plan is ready, and it’s first in the menu.' };
 const THEME_BTN: GuideSpot = { find: 'btn:Theme', name: 'Theme', text: 'Changes the colors and scenery. Your layouts and stats stay the same.' };
 const COMMON = [LOGO];
 const UNDO: GuideSpot = { find: ['[aria-label="Undo"]'], name: 'Undo', text: 'Takes back your last change. Redo next to it puts it back.' };

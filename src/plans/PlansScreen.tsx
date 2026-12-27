@@ -8,7 +8,7 @@ import { canChange, isMine, tooNew, type PlanInfo } from './format';
 import { plans, usePlans } from './plans';
 import { gameSkips, hasSkip, idsIn, listText, PART_NAME, PARTS, skipText, type Content, type Skip } from './parts';
 import Picks from './Picks';
-import { newer, type About, type Item, type State } from './sync';
+import { cantOpen, newer, type About, type Item, type State } from './sync';
 import { when } from './when';
 import './plans.css';
 
@@ -87,7 +87,7 @@ export default function PlansScreen({ from, get, name, onOpen, onSignIn }: {
             </button>
           )}
           {note && <p className="tp-note" role="status">{note}</p>}
-          {s.list && from && <SendPart key={from.id} s={s} local={from.id} myName={name} busy={!!busy} run={run} onOpen={onOpen} />}
+          {s.list && s.reach !== 'not-allowed' && from && <SendPart key={from.id} s={s} local={from.id} myName={name} busy={!!busy} run={run} onOpen={onOpen} />}
           {s.list && <List s={s} fresh={fresh} busy={busy} onOpen={open} onMore={setMore} />}
         </>
       )}
@@ -241,7 +241,7 @@ function List({ s, fresh, busy, onOpen, onMore }: { s: State; fresh: PlanInfo[];
       <li key={p.id} className={p.game ? 'game' : ''}>
         <button className="tp-open" disabled={!!busy || old} onClick={() => onOpen(p)}>
           <b>{p.game && <Ic n="starOn" />}{planTitle(p)}{badge && <em>{badge}</em>}</b>
-          <small>{busy === p.id ? 'Opening…' : old ? 'Needs a newer Dodgy' : `${mine ? 'You' : p.by}, ${when(p.at)}`}{less && `, without ${less}`}</small>
+          <small>{busy === p.id ? 'Opening…' : old ? 'Needs a newer Dodgy' : cantOpen(s, p) ? `The newest from ${mine ? 'you' : p.by} couldn’t be opened` : `${mine ? 'You' : p.by}, ${when(p.at)}`}{less && `, without ${less}`}</small>
         </button>
         {old && <UpdateDodgy />}
         {canChange(p, who) && <button className="btn ghost" aria-label={'More for ' + planTitle(p)} onClick={() => onMore(p)}><Ic n="dots" /></button>}

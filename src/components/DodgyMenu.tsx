@@ -14,6 +14,7 @@ import { PageUp } from './PageHead';
 import { SECTION_ICON } from '../lib/sectionIcons';
 import { APP_NAME, SOLO } from '../lib/solo';
 import { hasPlanNews, onPlanNews } from '../plans/gate';
+import { updateNow, useUpdateWaiting, useWaitingRelease } from '../lib/update';
 
 /** Dodgy's own, so public Field Day never ships it. */
 const TeamNote = import.meta.env.MODE === 'field' ? null : lazy(() => import('./TeamNote'));
@@ -136,23 +137,43 @@ export const DM_ICON = {
   down: ic(<path d="M6 9l6 6 6-6" />),
 };
 
-/** While the Dodgy is red, the menu's first row says why, and one tap gets the newer plans. */
+/** While the Dodgy is red, the menu's first rows say why: a new version (first, since a plan may need it), then newer plans. */
 export function MenuNews({ from, onClose }: { from?: { id: string; name: string }; onClose: () => void }) {
   const nav = useContext(DodgyNavContext);
-  const red = useSyncExternalStore(onPlanNews, hasPlanNews);
-  if (!PlanNews || !red || !nav?.plans) return null;
+  const newPlans = useSyncExternalStore(onPlanNews, hasPlanNews);
+  const version = useUpdateWaiting();
+  const release = useWaitingRelease();
+  const [step, setStep] = useState<'' | 'going' | 'stuck'>('');
+  // It normally restarts within a second or two.
+  useEffect(() => {
+    if (step !== 'going') return;
+    const t = setTimeout(() => setStep('stuck'), 8000);
+    return () => clearTimeout(t);
+  }, [step]);
   return (
-    <Suspense fallback={null}>
-      <PlanNews onOpen={(get) => { onClose(); nav.plans!(get, from); }} />
-    </Suspense>
+    <>
+      {version && (
+        <button className="fm-news" disabled={step === 'going'} onClick={() => { setStep('going'); updateNow(); }}>
+          {DM_ICON.refresh}
+          <span><b>{step === 'going' ? 'Updating…' : 'Update ' + APP_NAME}</b><small>{step === 'stuck' ? `It didn’t restart. Close ${APP_NAME} all the way, and open it again.` : `${release || 'A new version'} is ready. ${APP_NAME} restarts.`}</small></span>
+        </button>
+      )}
+      {PlanNews && newPlans && nav?.plans && (
+        <Suspense fallback={null}>
+          <PlanNews onOpen={(get) => { onClose(); nav.plans!(get, from); }} />
+        </Suspense>
+      )}
+    </>
   );
 }
 
-/** The round Dodgy button. Fields' field menu uses it too. It turns red when there's a newer team plan. */
+/** The round Dodgy button. Fields' field menu uses it too. It turns red when there's a new version or a newer team plan. */
 export function DodgyButton({ onClick, open, label = 'Dodgy menu' }: { onClick: () => void; open: boolean; label?: string }) {
   // Hold and drag to move it (Goldy's outdoor keepers, Dec 18); a tap still opens the menu, which opens from the corner,
   // so the button goes home while the menu is open.
-  const red = useSyncExternalStore(onPlanNews, hasPlanNews);
+  const newPlans = useSyncExternalStore(onPlanNews, hasPlanNews);
+  const version = useUpdateWaiting();
+  const red = newPlans || version;
   const [off, setOff] = useState<Offset>(loadOffset);
   const [dragging, setDragging] = useState(false);
   const hold = useRef<{ timer: number; x: number; y: number; ox: number; oy: number; moved: boolean } | null>(null);
@@ -205,7 +226,7 @@ export function DodgyButton({ onClick, open, label = 'Dodgy menu' }: { onClick: 
         if (h?.moved) return;
         onClick();
       }}
-      aria-label={red ? label + ', team plans need a look' : label}
+      aria-label={label + (version ? ', a new version is ready' : '') + (newPlans ? ', team plans need a look' : '')}
       aria-expanded={open}
     >
       <img src={import.meta.env.BASE_URL + 'app-icon.svg'} alt="" width={44} height={44} draggable={false} />

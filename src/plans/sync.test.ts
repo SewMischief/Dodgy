@@ -604,3 +604,29 @@ test('someone turned down to view only during a send is view only here right awa
   assert.equal(st.waiting[0].refused, 'You can’t send plans yet.');
   assert.equal(st.list?.level, 'view');
 });
+
+test('a plan that can’t be opened doesn’t keep the Dodgy red, until there’s a newer one (found by the check of PR 294)', async () => {
+  const s = standIn();
+  const a = device(s, coach);
+  const b = device(s, coach2);
+  a.add('wc');
+  await a.plans.send('wc', 'game', 'Game plan');
+  await b.plans.update();
+  const [p] = s.plans.values();
+  Object.assign(p, { version: 2, data: {} });
+  await b.plans.check();
+  assert.ok(planNews(await b.plans.state())?.get);
+  assert.equal(await b.plans.update(), 0);
+  assert.equal(planNews(await b.plans.state())?.title, 'Check team plans');
+  await b.plans.hush();
+  assert.equal(planNews(await b.plans.state()), null);
+  const again = b.reopen();
+  await again.check();
+  assert.equal(planNews(await again.state()), null, 'also after closing Dodgy');
+  assert.equal((await again.about(teamCopyId(p.id))).behind, true, 'and the older copy here still can’t be sent over it');
+  Object.assign(p, { version: 3, data: { bunkers: 'wc', lines: ['fixed'] } });
+  await again.check();
+  assert.ok(planNews(await again.state())?.get);
+  assert.equal(await again.update(), 1);
+  assert.deepEqual(b.lines(teamCopyId(p.id)), ['fixed']);
+});

@@ -30,7 +30,7 @@ async function phone(who) {
     p.asked++;
     if (p.slowList && q.url().endsWith('/api/plans')) await new Promise((ok) => setTimeout(ok, p.slowList));
     if (p.slow && q.method() === 'GET' && !q.url().endsWith('/api/plans')) await new Promise((ok) => setTimeout(ok, p.slow));
-    const a = team.answer(p.who, q.method(), q.url(), q.postData() ?? undefined);
+    const a = p.off ? { status: 403, body: { error: 'Team plans are for the team.' } } : team.answer(p.who, q.method(), q.url(), q.postData() ?? undefined);
     return r.fulfill({ status: a.status, json: a.body, headers });
   });
   const page = await ctx.newPage();
@@ -74,7 +74,7 @@ async function phone(who) {
     /** The red Dodgy, then the menu's first row. */
     async getPlans() {
       await page.locator('.dm-btn.red:visible').click();
-      await page.locator('.fm-sheet > .tp-news').click();
+      await page.locator('.fm-sheet > .fm-news').click();
     },
   });
 }
@@ -139,11 +139,11 @@ await player.red.waitFor();
 check(/team plans/.test(await player.red.getAttribute('aria-label')), 'new plans turn the Dodgy red, and it says so aloud');
 await player.shot('home');
 await player.red.click();
-await player.page.locator('.fm-sheet > .tp-news').waitFor();
+await player.page.locator('.fm-sheet > .fm-news').waitFor();
 check(/^Update plans\s*(Game plan and Casey’s plan|Casey’s plan and Game plan)$/.test(await player.page.locator('.fm-sheet > :first-child').innerText()), 'the first thing in the menu is the update, and which plans');
 await player.page.waitForTimeout(400);
 await player.shot('menu');
-await player.page.locator('.tp-news').click();
+await player.page.locator('.fm-news').click();
 await player.page.getByText('You have the 2 newest plans.').waitFor();
 check((await player.red.count()) === 0, 'then it’s purple again');
 await player.shot('got');
@@ -256,6 +256,13 @@ player.who = { ...player.who, level: 'view' };
 await player.plansFromField();
 await player.page.getByText('Removed from the team’s plans').waitFor();
 check((await player.page.locator('.tp-send').count()) === 0, 'someone who only looks has no Send');
+player.who = { ...player.who, level: 'send' };
+player.off = true;
+await player.home();
+await player.plansFromField();
+await player.page.getByText('Team plans are for the team.').waitFor();
+check((await player.page.locator('.tp-send').count()) === 0, 'someone taken off the team has no Send');
+player.off = false;
 player.who = null;
 await player.home();
 await player.plansFromField();

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { canChange, tooNew } from './format';
 import { plans, usePlans } from './plans';
-import { newer } from './sync';
+import { cantOpen } from './sync';
 import { when } from './when';
 import './plans.css';
 
@@ -34,9 +34,11 @@ export default function PlanBar({ local, onReady, onAccess, onOpen }: {
   }, [!!s, can]);
   if (!s || !link) return null;
   const p = link.info;
-  const next = newer(s).find((x) => x.id === link.id);
+  const next = s.list?.plans.find((x) => x.id === link.id && x.version > link.base);
   const [state, text] = link.gone
     ? ['old', 'Removed from the team’s plans']
+    : next && cantOpen(s, next)
+      ? ['old', 'A newer one couldn’t be opened']
     : next
       ? ['new', tooNew(next.needs) ? 'Newer one: update Dodgy first' : 'Newer one: tap to get it']
       : s.reach && s.reach !== 'ok'

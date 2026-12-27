@@ -1,4 +1,4 @@
-/* Team plans: its page, the red Dodgy's row in the menu, and the label over a teammate's plan on the field. */
+/* Team plans: its page, and the label over a teammate's plan on the field. */
 .tp-plans { max-width: 640px; }
 .tp-reach { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 12px; color: var(--muted); font-size: 14px; }
 p.tp-reach { justify-content: flex-start; gap: 5px; }
@@ -43,12 +43,6 @@ button.tp-open { cursor: pointer; }
 .tp-open b { display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
 .tp-open small { color: var(--muted); font-size: 13px; }
 .tp-open em { padding: 2px 8px; border-radius: 99px; background: #c0392b; color: #fff; font: 700 12px var(--font); }
-
-.tp-news { width: calc(100% + 8px); min-height: 56px; display: flex; align-items: center; gap: 10px; margin: 6px -4px 4px; padding: 8px 12px; border: 0; border-radius: 6px; background: #c0271c; color: #fff; font: inherit; text-align: left; cursor: pointer; }
-.tp-news svg { flex: none; width: 24px; height: 24px; }
-.tp-news span { min-width: 0; }
-.tp-news b { display: block; font-size: 16px; }
-.tp-news small { display: block; font-size: 13px; overflow-wrap: anywhere; }
 
 .tp-bar { position: fixed; z-index: 83; top: calc(var(--safe-top) + 10px); left: calc(env(safe-area-inset-left) + 76px); max-width: calc(100vw - 160px); min-height: 48px; display: flex; flex-direction: column; justify-content: center; padding: 4px 14px; border: 2px solid #1c1917; border-radius: 12px; background: #fbf7ef; color: #1c1917; font: 500 13px var(--font); text-align: left; cursor: pointer; }
 .tp-bar b, .tp-bar small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
