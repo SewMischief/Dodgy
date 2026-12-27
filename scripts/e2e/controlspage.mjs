@@ -78,11 +78,11 @@ const diff = (a, b) =>
 /** Controls on the field that lie over each other. */
 const overlaps = () =>
   page.evaluate(() => {
-    const names = ['.stick', '.hstick', '.fm-dim', '.undo-circles', '.dm-btn', '.minimap'];
+    const names = ['.stick', '.hstick', '.fm-dim', '.undo-circles', '.dm-btn', '.minimap', '.zoom-badge'];
     const r = names.map((n) => [n, document.querySelector(n)?.getBoundingClientRect()]).filter(([, b]) => b?.width);
     const hit = [];
     for (const [i, [n, a]] of r.entries()) {
-      if (a.left < 0 || a.right > innerWidth || a.bottom > innerHeight) hit.push(n + ' off screen');
+      if (a.left < 0 || a.right > innerWidth || a.top < 0 || a.bottom > innerHeight) hit.push(n + ' off screen');
       for (const [m, b] of r.slice(i + 1)) if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) hit.push(n + ' on ' + m);
     }
     return hit;
@@ -151,6 +151,28 @@ await page.locator('.stick').waitFor();
 await page.waitForTimeout(1500);
 ok((await page.locator('.minimap').isVisible()) && !(await overlaps()).length, `sticks on the right with the minimap: ${(await overlaps()).join(', ') || 'nothing overlaps'}`);
 await shot('right-minimap');
+// Pinch to zoom in: the badge that takes you back to 1× has to be clear too.
+const pinch = (type, d) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [-d, d].map((x, id) => ({ x: width / 2 + x, y: height * 0.35, id })) });
+await pinch('touchStart', 30);
+for (let i = 1; i <= 6; i++) await pinch('touchMove', 30 + i * 10);
+await pinch('touchEnd');
+await page.locator('.zoom-badge').waitFor();
+await page.waitForTimeout(600);
+ok(!(await overlaps()).length, `zoomed in, "${await page.locator('.zoom-badge').innerText()}": ${(await overlaps()).join(', ') || 'nothing overlaps'}`);
+await shot('right-zoom');
+await page.locator('.zoom-badge').click();
+await page.locator('.zoom-badge').waitFor({ state: 'detached' });
+// Overhead View fits the field beside the sticks (sideways) or above them (upright).
+const overhead = async () => {
+  await logo();
+  await page.locator('.fm-sheet').getByText('Overhead View', { exact: true }).click();
+  if (await page.locator('.fm-sheet').count()) await logo();
+  await page.waitForTimeout(2500);
+};
+await overhead();
+ok(!(await overlaps()).length, `Overhead View: ${(await overlaps()).join(', ') || 'nothing overlaps'}`);
+await shot('right-above');
+await overhead();
 await controls();
 const kept = [await says('Kneel'), await page.locator('.ct-speeds .on').innerText(), await page.getByLabel('Sticks on the right').isChecked(), await stickSide()].join(', ');
 ok(kept === `3'2", Fast, true, right`, `after a reload: ${kept}`);
