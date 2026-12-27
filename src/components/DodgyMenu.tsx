@@ -15,12 +15,17 @@ import type { Settings } from '../lib/types';
 import { PageUp } from './PageHead';
 import { SECTION_ICON } from '../lib/sectionIcons';
 import { APP_NAME, SOLO } from '../lib/solo';
+import NoteButton from '../notes/NoteButton';
+import { closeNote } from '../notes/box';
+import type { NoteTo } from '../notes/all';
 import { hasPlanNews, onPlanNews } from '../plans/gate';
 import { updateNow, useUpdateWaiting, useWaitingRelease } from '../lib/update';
 
 /** Dodgy's own, so public Field Day never ships it. */
 const TeamNote = import.meta.env.MODE === 'field' ? null : lazy(() => import('./TeamNote'));
 const PlanNews = import.meta.env.MODE === 'field' ? null : lazy(() => import('../plans/PlanNews'));
+/** Quick notes are Dodgy's own too. */
+const Note = import.meta.env.MODE === 'field' ? null : NoteButton;
 /** What a note to Goldy calls the page it was sent from. */
 const PAGE: Record<Place, string> = { start: 'Home', prep: 'Events', live: 'Scout', review: 'Review', library: 'Library', sandbox: 'Fields', rules: 'Rules', profile: 'Profile', team: 'Team' };
 
@@ -43,6 +48,8 @@ export interface DodgyNav {
   tabs?: Bubble[];
   settings: Settings;
   onSettings: (p: Partial<Settings>) => void;
+  /** Opens the page a note is kept on. */
+  openNote?: (to: NoteTo) => void;
   /** Team plans, from the open field if there is one. Not in Field Day. */
   plans?: (get: boolean, from?: { id: string; name: string }) => void;
 }
@@ -185,6 +192,7 @@ export function DodgyButton({ onClick, open, label = 'Dodgy menu' }: { onClick: 
   useEffect(() => () => window.clearTimeout(hold.current?.timer), []);
   const at = open ? { x: 0, y: 0 } : off;
   return (
+    <>
     <button
       className={'dm-btn' + (dragging ? ' dragging' : '') + (red ? ' red' : '')}
       style={at.x || at.y ? { transform: `translate(${at.x}px, ${at.y}px)` } : undefined}
@@ -229,6 +237,7 @@ export function DodgyButton({ onClick, open, label = 'Dodgy menu' }: { onClick: 
         const h = hold.current;
         hold.current = null;
         if (h?.moved) return;
+        closeNote();
         onClick();
       }}
       aria-label={label + (version ? ', a new version is ready' : '') + (newPlans ? ', team plans need a look' : '')}
@@ -236,6 +245,8 @@ export function DodgyButton({ onClick, open, label = 'Dodgy menu' }: { onClick: 
     >
       <img src={import.meta.env.BASE_URL + 'app-icon.svg'} alt="" width={44} height={44} draggable={false} />
     </button>
+    {Note && !open && <Note at={off} />}
+    </>
   );
 }
 

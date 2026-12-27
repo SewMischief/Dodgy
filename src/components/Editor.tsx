@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import type { Backdrop, BunkerType, EventInfo, Layout, Mark, MarkLayer, PlacedBunker, Settings, Zone } from '../lib/types';
+import type { Backdrop, BunkerType, EventInfo, Layout, Mark, MarkLayer, NoteAbout, PlacedBunker, Settings, Zone } from '../lib/types';
 import { FIELD_LENGTH } from '../lib/types';
 import { dropPhoto, loadLayout, loadPhoto, newId, readPhotoFile, requestPersistence, saveLayout, savePhoto } from '../lib/store';
 import { makeSaver } from '../lib/saveSoon';
@@ -46,12 +46,15 @@ const START_FADE = 0.69;
 // Goldy's layer names (Dec 19): Bounce Shots, Shooting Lanes, and Breakout Plan.
 const SHORT: Record<string, string> = { bounce: 'Bounce Shots', lane: 'Shooting Lanes', breakout: 'Breakout Plan' };
 const SHORT_ONE: Record<string, string> = { bounce: '+ Bounce', lane: '+ Lane', breakout: '+ Breakout' };
-import NotesSheet from './NotesSheet';
+import { aboutNow, aboutOf, aboutText, noteDots, withNote } from '../notes/about';
+import { openNote, setAbout, useNoteBox, useNoteDots, useNotesHere, type NotesHere } from '../notes/box';
 import { useTeamSync } from '../lib/useTeamSync';
 import { heights2D } from '../lib/bounce';
 
 const View3D = lazy(() => import('./View3D'));
-// Field Day has no saved breakouts screen, so it never carries this one.
+// Field Day has no notes list and no saved breakouts screen, so it never carries these.
+const NotesSheet = import.meta.env.MODE === 'field' ? null : lazy(() => import('../notes/NotesSheet'));
+const NoteFiles = import.meta.env.MODE === 'field' ? null : lazy(() => import('../notes/NoteFiles'));
 const BreakoutEditor = import.meta.env.MODE === 'field' ? null : lazy(() => import('../track/BreakoutEditor'));
 // Only the small frame around the game. Waiting for it as a lazy part held Play back 0.3 s; the game itself loads in the frame.
 import PlayGame from '../play/PlayGame';
@@ -138,6 +141,13 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [fieldMenu] = useState(makeFieldMenuStore);
   const [menu, setMenu] = useState<null | 'event' | 'export' | 'notes' | 'nxl' | 'saved'>(null);
   const notes = layout?.notes ?? [];
+  const box = useNoteBox();
+  const noting = box.open && !SOLO;
+  const showDots = useNoteDots();
+  /** Filled in below, once the layout is here. */
+  const hereRef = useRef<NotesHere | null>(null);
+  hereRef.current = null;
+  useNotesHere(() => hereRef.current);
   const openNotes = notes.filter((n) => !n.done).length;
   const [view3d, setView3d] = useState<null | { x: number; y: number }>((spot && spot.view !== 'flat') ? { x: 12, y: 60 } : null);
   /** The slide's spot, used once: closing 3D and coming back starts the usual way. */
@@ -919,6 +929,31 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     </div>
   );
 
+  // Quick notes: this field tells the box what's picked, and a tap on a bunker, line, or zone says what the note is about.
+  const about = (kind: NoteAbout['kind'], id: string) => aboutOf(layout, library, kind, id);
+  const onIt = cardId && !naming && !view3d ? about('bunker', cardId) : selected ? about(selected.kind === 'mark' ? 'shot' : selected.kind, selected.id) : undefined;
+  const noteOn = noting && box.about ? aboutNow(layout, library, box.about) : undefined;
+  hereRef.current = SOLO
+    ? null
+    : {
+        place: { layout: layout.id },
+        name: layout.name,
+        notes,
+        picked: onIt,
+        put: (n) => {
+          const l = layoutRef.current;
+          if (!l) return;
+          const next = { ...l, notes: withNote(l.notes ?? [], n) };
+          put(next);
+          saver.later(next);
+          saver.now();
+          sync.push(l.notes ?? [], next.notes);
+        },
+        says: (a) => aboutText(layoutRef.current ?? layout, library, a),
+        mineOnly: !!sandbox.copyFirst,
+        onList: () => setMenu('notes'),
+      };
+
   /** Dodgy's own buttons in the field menu, on any field: team notes and breakouts to play, plus an event's details. */
   const fieldActs: PageItem[] = [
     { key: 'notes', label: 'Notes' + (openNotes ? ` (${openNotes})` : ''), icon: DM_ICON.note, onClick: () => setMenu('notes'), page: true },
@@ -959,7 +994,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               <FieldModes mode={fieldMode} onMode={goFieldMode} onPlay={askPlay} />
               {/* Undo is always there on a field, gray when there's nothing to take back (Goldy, Dec 20). */}
               {!review && <UndoCircles undo={undoState} />}
-              {!review && selMark && mode === 'edit' && <MarkCard m={selMark} flat layout={layout} library={library} gun={gunFor(shooterHeight(settings))} onChange={changeMark} onLock={(on) => lockMark(selMark.id, on)} onNew={() => startDraw(selMark.layer)} onDelete={() => deleteMark(selMark.id)} onName={selMark.layer === 'breakout' && !selMark.locked ? () => setPrompt({ kind: 'markName', id: selMark.id }) : undefined} />}
+              {!review && selMark && mode === 'edit' && <MarkCard m={selMark} flat layout={layout} library={library} gun={gunFor(shooterHeight(settings))} onChange={changeMark} onLock={(on) => lockMark(selMark.id, on)} onNew={() => startDraw(selMark.layer)} onDelete={() => deleteMark(selMark.id)} onName={selMark.layer === 'breakout' && !selMark.locked ? () => setPrompt({ kind: 'markName', id: selMark.id }) : undefined} onNote={SOLO ? undefined : () => openNote(about('shot', selMark.id))} />}
             </>
           )}
 
@@ -970,17 +1005,23 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             layout={layout}
             library={library}
             settings={settings}
-            selected={cardId && !naming ? { kind: 'bunker', id: cardId } : selected}
+            selected={noteOn ? { kind: noteOn.kind === 'shot' ? 'mark' : noteOn.kind, id: noteOn.id } : cardId && !naming ? { kind: 'bunker', id: cardId } : selected}
             mode={mode}
             sight={sight}
             sim={view3d ? null : sim}
             onSim={(s, final) => setSim(layoutId, s, final)}
-            tapBunkers={!review && naming}
+            tapBunkers={noting || (!review && naming)}
+            dots={showDots && !SOLO ? noteDots(layout, library) : undefined}
             zonesEditable={!review && !naming}
+            picking={noting}
             sun={settings.sunShadows2d ? sunOf(settings.sun) : null}
             onSightMove={(x, y) => setSight({ x, y })}
-            onHoldBunker={mode === 'edit' && !naming ? (id) => { setSelected(null); setCardId(id); } : undefined}
+            onHoldBunker={mode === 'edit' && !naming && !noting ? (id) => { setSelected(null); setCardId(id); } : undefined}
             onSelect={(sel) => {
+              if (noting) {
+                if (sel) setAbout(about(sel.kind === 'mark' ? 'shot' : sel.kind, sel.id));
+                return;
+              }
               // Holding a bunker opens its card (Goldy: hold, not tap, lowers mistakes); ✕ or a tap elsewhere closes it.
               setCardId(null);
               // A picked line stays picked through taps on the field, until Set or + New (Goldy, Dec 20).
@@ -996,7 +1037,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           />}
 
           {inWalk && !review && naming && <div className="hint">Tap a bunker to name it.</div>}
-          {inWalk && cardId && !naming && <BunkerCard layout={layout} library={library} bunkerId={cardId} onClose={() => setCardId(null)} />}
+          {inWalk && cardId && !naming && <BunkerCard layout={layout} library={library} bunkerId={cardId} onClose={() => setCardId(null)} onNote={SOLO ? undefined : () => openNote(about('bunker', cardId))} />}
 
           {inWalk && !view3d && <WalkColumn where="2d" className="in-2d" sections={walkSections} />}
           {!(view3d || fieldMake) && <SlideTray zoneClass="z-field" />}
@@ -1212,23 +1253,27 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         </Sheet>
       )}
 
-      {menu === 'notes' && (
-        <NotesSheet
-          layout={layout}
-          me={settings.me}
-          onMe={(me) => onSettings({ me })}
-          onNotes={(fn) => {
-            const before = layoutRef.current?.notes ?? [];
-            commit((l) => ({ ...l, notes: fn(l.notes ?? []) }));
-            sync.push(before, layoutRef.current?.notes ?? []);
-          }}
-          online={!!settings.online}
-          team={settings.team}
-          syncStatus={sync.status}
-          onOnline={(online, team) => onSettings({ online, team })}
-          onClose={() => setMenu(null)}
-          flash={flash}
-        />
+      {menu === 'notes' && NotesSheet && NoteFiles && (
+        <Suspense fallback={null}>
+          <NotesSheet
+            onClose={() => setMenu(null)}
+            files={
+              <NoteFiles
+                layout={layout}
+                onNotes={(fn) => {
+                  const before = layoutRef.current?.notes ?? [];
+                  commit((l) => ({ ...l, notes: fn(l.notes ?? []) }));
+                  sync.push(before, layoutRef.current?.notes ?? []);
+                }}
+                online={!!settings.online}
+                team={settings.team}
+                syncStatus={sync.status}
+                onOnline={(online, team) => onSettings({ online, team })}
+                flash={flash}
+              />
+            }
+          />
+        </Suspense>
       )}
 
       {menu === 'nxl' && (
@@ -1262,6 +1307,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onNameMark={(id) => setPrompt({ kind: 'markName', id })}
             // Walk and Play never move an event's bunkers, set or not.
             grab={!eventField && !sandbox.copyFirst && inWalk ? { onChange: onBunkerChange } : undefined}
+            onTapBunker={noting ? (id) => setAbout(about('bunker', id)) : undefined}
             fieldBar={{ mode: fieldMode, onMode: goFieldMode, onPlay: askPlay }}
             settings={settings}
             onSettings={onSettings}

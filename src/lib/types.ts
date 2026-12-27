@@ -126,6 +126,15 @@ export interface NoteAuthor {
   number?: string;
 }
 
+/** What a note is about. Its name is kept, so the note still says so after the thing is gone (src/notes/about.ts). */
+export interface NoteAbout {
+  kind: 'bunker' | 'shot' | 'zone';
+  id: string;
+  name: string;
+  /** The kind of bunker, or the kind of line: the same id on something else isn't the same thing. */
+  type?: string;
+}
+
 export interface LayoutNote {
   id: string;
   text: string;
@@ -134,6 +143,8 @@ export interface LayoutNote {
   /** Team notes travel with shared note files and layout files; personal notes stay on this iPad. */
   team?: boolean;
   by?: NoteAuthor;
+  /** The bunker, shot, or zone it's about; none means the whole field. */
+  about?: NoteAbout;
   /** Last change (done or not), so the newest change wins when notes sync online. */
   edited?: number;
 }
