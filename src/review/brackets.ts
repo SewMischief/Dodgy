@@ -14,6 +14,8 @@ export interface GameLine {
   round: string;
   when: string;
   row?: GameRow;
+  /** Two teams tracked again beyond their games on the schedule (a practice, a second set): shown, but not in our record. */
+  extra?: true;
 }
 
 export interface GameGroup {
@@ -41,6 +43,10 @@ function namesRound(label: string, round: string) {
   return l.includes(round.toLowerCase().replace(/s$/, '')) || (/ocho/i.test(round) && l.includes('wild card'));
 }
 
+/** Of the games tracked for one scheduled game, the one that is it: named for it, else its round, else the most points. */
+const pickRow = (g: Game, rows: GameRow[]) =>
+  rows.find((r) => r.label === gameLabel(g)) ?? rows.find((r) => namesRound(r.label, g.round)) ?? rows.reduce((x, r) => (r.points > x.points ? r : x));
+
 /** The scheduled game a tracked one is: the same two teams, and when they met more than once, the round in its name. */
 function gameOf(row: GameRow, games: Game[]): Game | undefined {
   const met = games.filter((g) => row.teams.includes(g.a) && row.teams.includes(g.b));
@@ -53,19 +59,21 @@ export function bracketView(tour: Tournament, rows: GameRow[]): BracketView {
   const us = tour.teams.find((t) => t.ours)?.id;
   const tracked = new Map<Game, GameRow[]>();
   const other: GameLine[] = [];
+  const extra = (row: GameRow): GameLine => ({ key: row.key, teams: row.teams, score: [row.us, row.them], round: row.label, when: '', row, extra: true });
   for (const row of rows) {
     const g = gameOf(row, games);
     if (g) tracked.set(g, [...(tracked.get(g) ?? []), row]);
     else other.push({ key: row.key, teams: row.teams, score: [row.us, row.them], round: '', when: '', row });
   }
-  const all = games.flatMap((g, i) =>
-    (tracked.get(g) ?? [undefined]).map((row): GameLine => {
-      const teams: [string, string] = row?.teams ?? (g.b === us ? [g.b, g.a] : [g.a, g.b]);
-      const final: [number, number] = teams[0] === g.a ? [g.sa, g.sb] : [g.sb, g.sa];
-      // The final score wins over ours: a tracked copy can be missing points.
-      return { key: row?.key ?? `g${i}`, teams, score: !g.upcoming ? final : row ? [row.us, row.them] : null, round: g.round, when: [g.day, g.time, g.field].filter(Boolean).join(' · '), row };
-    }),
-  );
+  const all = games.map((g, i): GameLine => {
+    const rows = tracked.get(g);
+    const row = rows && pickRow(g, rows);
+    if (rows) other.push(...rows.filter((r) => r !== row).map(extra));
+    const teams: [string, string] = row?.teams ?? (g.b === us ? [g.b, g.a] : [g.a, g.b]);
+    const final: [number, number] = teams[0] === g.a ? [g.sa, g.sb] : [g.sb, g.sa];
+    // The final score wins over ours: a tracked copy can be missing points.
+    return { key: row?.key ?? `g${i}`, teams, score: !g.upcoming ? final : row ? [row.us, row.them] : null, round: g.round, when: [g.day, g.time, g.field].filter(Boolean).join(' · '), row };
+  });
   const mine = (l: GameLine) => !!us && l.teams.includes(us);
 
   const prelims = (tour.brackets ?? []).filter((b) => b.kind === 'prelim');
@@ -81,7 +89,7 @@ export function bracketView(tour: Tournament, rows: GameRow[]): BracketView {
 
   const ourLines = [...all.filter(mine), ...other.filter(mine)];
   const ourBracket = prelims.findIndex((b) => !!us && b.teamIds.includes(us));
-  const done = ourLines.filter((l) => l.score);
+  const done = ourLines.filter((l) => l.score && !l.extra);
   return {
     ours: us && (ourLines.length || ourBracket >= 0)
       ? {

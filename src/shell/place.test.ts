@@ -48,3 +48,9 @@ test('a saved Track page reads as Scout (Goldy, Dec 16: Scout everywhere)', () =
   s.m.set(PLACE_KEY, JSON.stringify({ name: 'track', title: 'Track' }));
   assert.equal((loadPlace(s) as { title?: string }).title, 'Scout');
 });
+
+test('a device last left on the Home tile page, gone since v3.66, reopens on its events', () => {
+  const s = store();
+  s.m.set(PLACE_KEY, JSON.stringify({ name: 'hometile' }));
+  assert.deepEqual(loadPlace(s), { name: 'layouts' });
+});

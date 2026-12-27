@@ -84,8 +84,12 @@ const audit = (minPx) =>
     return { k, small: [...small], inputs: [...new Set(inputs)], wide: [...new Set(wide)].slice(0, 12) };
   }, { minPx, STRIP_CLASSES });
 
-const go = (label) =>
-  MODES.includes(label) ? openMode(page, label) : openSettings(page, label);
+const go = async (label) => {
+  if (label !== 'Fields') return MODES.includes(label) ? openMode(page, label) : openSettings(page, label);
+  // All fields has no button in App settings since v3.61.
+  await page.evaluate(() => localStorage.setItem('dodgy:place', '{"name":"sandbox","open":"shelf"}'));
+  await page.reload();
+};
 
 /** One tap: "text:Open the event" taps the first button whose words start that way, "css:.tp-card" the first match. */
 const tap = (step) =>
