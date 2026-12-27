@@ -8,7 +8,7 @@ import { checkMade, made } from '../lib/version';
 import { layoutKey } from '../slides/spot';
 import { isPlanBreakout, loadBreakouts, saveBreakouts } from '../track/store';
 import type { Breakout } from '../track/types';
-import { partsIn, without, type Content } from './parts';
+import { hasSkip, without, type Content } from './parts';
 import type { Fields } from './sync';
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -57,11 +57,13 @@ export const fields: Fields = {
     };
     return { name: l.name, fingerprint: l.bunkers.length ? layoutKey(l) : '', content };
   },
-  async write(id, name, content) {
+  personal: async (id) => !!(await loadLayout(id))?.notes?.some((n) => !n.team),
+  async write(id, name, content, notesOf) {
     const { breakouts, ...drawn } = content as Content;
     const old = await loadLayout(id);
     const now = Date.now();
-    const l: Layout = { id, createdAt: now, ...old, ...drawn, name, updatedAt: now, savedAt: now, notes: [...(old?.notes ?? []).filter((n) => !n.team), ...drawn.notes] };
+    const personal = ((notesOf ? await loadLayout(notesOf) : old)?.notes ?? []).filter((n) => !n.team);
+    const l: Layout = { id, createdAt: now, ...old, ...drawn, name, updatedAt: now, savedAt: now, notes: [...personal, ...drawn.notes] };
     await saveLayout(l);
     const others = (await loadBreakouts(id)).filter((b) => !isPlanBreakout(b) && !ours(b));
     if (breakouts.length || old) await saveBreakouts(id, [...breakouts.map((b) => ({ ...b, layoutId: id, updatedAt: now })), ...others]);
@@ -82,7 +84,7 @@ export const fields: Fields = {
       breakouts: cleanBreakouts(data.breakouts),
     } satisfies Content;
   },
-  parts: (content) => partsIn(content as Content),
+  has: (content, what) => hasSkip(content as Content, what),
   without: (content, out, keep) => without(content as Content, out, keep as Content | undefined),
   pack(content) {
     const c = content as Content;

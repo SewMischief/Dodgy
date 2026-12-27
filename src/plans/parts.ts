@@ -1,4 +1,5 @@
-// The parts of a layout someone can leave out of a plan they send. The bunkers always go.
+// What someone can leave out of a plan they send: a whole part (every lane), or single things in it (one lane). The
+// bunkers always go.
 import type { LayoutNote, Mark, PlacedBunker, Zone } from '../lib/types';
 import type { Breakout } from '../track/types';
 
@@ -10,48 +11,93 @@ export interface Content {
   breakouts: Array<Omit<Breakout, 'layoutId' | 'updatedAt'>>;
 }
 
-export const PARTS = ['breakouts', 'lanes', 'bounces', 'zones', 'names', 'notes'] as const;
+export const PARTS = ['breakouts', 'lanes', 'bounces', 'zones', 'notes', 'names'] as const;
 export type Part = (typeof PARTS)[number];
-export const PART_NAME: Record<Part, string> = { breakouts: 'Breakouts', lanes: 'Shooting lanes', bounces: 'Bounce shots', zones: 'Zones', names: 'Bunker names', notes: 'Team notes' };
-/** The parts in a sentence: "zones, and team notes". */
-export const partsText = (parts: Part[]) => {
-  const names = parts.map((p) => PART_NAME[p].toLowerCase());
-  return names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')}, and ${names.at(-1)}`;
-};
-export const cleanParts = (v: unknown): Part[] => (Array.isArray(v) ? PARTS.filter((p) => v.includes(p)) : []);
+/** Something left out: a whole part ("lanes"), or one thing in it ("lanes:" and its id). */
+export type Skip = Part | `${Part}:${string}`;
+export const PART_NAME: Record<Part, string> = { breakouts: 'Breakouts', lanes: 'Shooting lanes', bounces: 'Bounce shots', zones: 'Zones', notes: 'Team notes', names: 'Bunker names' };
+
+/** In a sentence: "2 shooting lanes, zones, and 1 team note". */
+export function skipText(skips: Skip[]): string {
+  const said = PARTS.flatMap((p) => {
+    const name = PART_NAME[p].toLowerCase();
+    if (skips.includes(p)) return [name];
+    const n = skips.filter((s) => s.startsWith(p + ':')).length;
+    return n ? [`${n} ${n === 1 ? name.slice(0, -1) : name}`] : [];
+  });
+  return said.length < 3 ? said.join(' and ') : `${said.slice(0, -1).join(', ')}, and ${said.at(-1)}`;
+}
+export const cleanSkips = (v: unknown): Skip[] =>
+  Array.isArray(v) ? v.slice(0, 2000).filter((s): s is Skip => typeof s === 'string' && s.length < 150 && (PARTS as readonly string[]).includes(s.split(':')[0])) : [];
 
 const LAYER = { breakouts: 'breakout', lanes: 'lane', bounces: 'bounce' } as const;
 const isNamed = (b: PlacedBunker) => !!(b.name || b.name2);
 
-/** How many of each part there are, only the parts there are any of. */
-export function partsIn(c: Content): Partial<Record<Part, number>> {
-  const marks = (p: keyof typeof LAYER) => c.marks.filter((m) => m.layer === LAYER[p]).length;
-  const all: Record<Part, number> = {
-    breakouts: marks('breakouts') + c.breakouts.length,
-    lanes: marks('lanes'),
-    bounces: marks('bounces'),
-    zones: c.zones.length,
-    names: c.bunkers.filter(isNamed).length,
-    notes: c.notes.length,
-  };
-  return Object.fromEntries(Object.entries(all).filter(([, n]) => n));
+/** The ids of what's in a part. Bunker names go together, so theirs are the named bunkers. */
+export function idsIn(c: Content, p: Part): string[] {
+  const list = p === 'zones' ? c.zones : p === 'notes' ? c.notes : p === 'names' ? c.bunkers.filter(isNamed) : [...c.marks.filter((m) => m.layer === LAYER[p]), ...(p === 'breakouts' ? c.breakouts : [])];
+  return list.map((x) => x.id);
+}
+export function hasSkip(c: Content, s: Skip): boolean {
+  const at = s.indexOf(':');
+  return at < 0 ? idsIn(c, s as Part).length > 0 : idsIn(c, s.slice(0, at) as Part).includes(s.slice(at + 1));
 }
 
-/** A plan without some parts, or with those parts as another plan has them. */
-export function without<T extends Content>(c: T, out: Part[], keep?: Content): T {
+/** A plan without some things, or with those as another plan has them. */
+export function without<T extends Content>(c: T, out: Skip[], keep?: Content): T {
   const next = { ...c };
-  for (const p of out) {
-    if (p === 'zones') next.zones = keep?.zones ?? [];
-    else if (p === 'notes') next.notes = keep?.notes ?? [];
+  for (const p of PARTS) {
+    const whole = out.includes(p);
+    const ids = new Set(out.filter((s) => s.startsWith(p + ':')).map((s) => s.slice(p.length + 1)));
+    if (!whole && !ids.size) continue;
+    /** `mine` tells this part's things from others in the same list. */
+    const swap = <X extends { id: string }>(list: X[], kept: X[] = [], mine: (x: X) => boolean = () => true): X[] =>
+      whole ? [...list.filter((x) => !mine(x)), ...kept.filter(mine)] : list.flatMap((x) => (mine(x) && ids.has(x.id) ? kept.filter((k) => k.id === x.id && mine(k)) : [x]));
+    if (p === 'zones') next.zones = swap(next.zones, keep?.zones);
+    else if (p === 'notes') next.notes = swap(next.notes, keep?.notes);
     else if (p === 'names')
       next.bunkers = next.bunkers.map(({ name: _a, name2: _b, nameAt: _c, ...b }) => {
         const k = keep?.bunkers.find((x) => x.id === b.id) ?? keep?.bunkers.find((x) => x.typeId === b.typeId && x.x === b.x && x.y === b.y);
         return { ...b, ...(k?.name !== undefined && { name: k.name }), ...(k?.name2 !== undefined && { name2: k.name2 }), ...(k?.nameAt && { nameAt: k.nameAt }) };
       });
     else {
-      next.marks = [...next.marks.filter((m) => m.layer !== LAYER[p]), ...(keep?.marks ?? []).filter((m) => m.layer === LAYER[p])];
-      if (p === 'breakouts') next.breakouts = keep?.breakouts ?? [];
+      next.marks = swap(next.marks, keep?.marks, (m) => m.layer === LAYER[p]);
+      if (p === 'breakouts') next.breakouts = swap(next.breakouts, keep?.breakouts);
     }
   }
   return next;
+}
+
+/** One thing to pick, and where it is on the field. */
+export interface Pick {
+  skip: Skip;
+  part: Part;
+  name: string;
+  /** Its lines, flat x, y in feet. None for a note. */
+  lines: number[][];
+  color?: string;
+}
+
+/** Everything that can be picked one by one. A line with no name of its own says where it ends. */
+export function picksIn(c: Content, typeName: (typeId: string) => string | undefined): Pick[] {
+  const near = (pts: number[]) => {
+    const [x, y] = pts.slice(-2);
+    const d = (b: PlacedBunker) => Math.hypot(b.x - x, b.y - y);
+    const b = c.bunkers.reduce<PlacedBunker | undefined>((a, n) => (d(n) < (a ? d(a) : 10) ? n : a), undefined);
+    // Names can differ by end: the one seen from where the line starts.
+    return b && ((pts[0] > 75 && b.name2) || b.name || typeName(b.typeId));
+  };
+  const marks = (part: 'breakouts' | 'lanes' | 'bounces', one: string) =>
+    c.marks.filter((m) => m.layer === LAYER[part]).map((m): Pick => {
+      const to = near(m.points);
+      return { skip: `${part}:${m.id}`, part, name: m.name?.trim() || (to ? `To ${to}` : one), lines: [m.points] };
+    });
+  return [
+    ...marks('breakouts', 'Breakout'),
+    ...c.breakouts.map((b): Pick => ({ skip: `breakouts:${b.id}`, part: 'breakouts', name: b.name, lines: b.slots.map((s) => s.steps.flatMap((t) => [t.x, t.y])).filter((l) => l.length > 2) })),
+    ...marks('lanes', 'Lane'),
+    ...marks('bounces', 'Bounce'),
+    ...c.zones.map((z): Pick => ({ skip: `zones:${z.id}`, part: 'zones', name: z.name || 'Zone', lines: [z.points], color: z.color })),
+    ...c.notes.map((n): Pick => ({ skip: `notes:${n.id}`, part: 'notes', name: n.text, lines: [] })),
+  ];
 }

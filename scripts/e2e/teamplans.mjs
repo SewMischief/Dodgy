@@ -22,12 +22,13 @@ const FIELD = 'worldcup-2026';
 async function phone(who) {
   const ctx = await browser.newContext({ ...devices[arg('device', 'iPhone 15')], serviceWorkers: 'block' });
   const p = { who, signal: true, asked: 0 };
-  await ctx.route('https://logistics.sewmischief.com/**', (r) => {
+  await ctx.route('https://logistics.sewmischief.com/**', async (r) => {
     const q = r.request();
     if (!p.signal) return r.abort();
     if (!new URL(q.url()).pathname.startsWith('/api/plans')) return r.fulfill({ contentType: 'text/html', body: '<h1>Team logistics</h1>' });
     if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers });
     p.asked++;
+    if (p.slow && q.method() === 'GET' && !q.url().endsWith('/api/plans')) await new Promise((ok) => setTimeout(ok, p.slow));
     const a = team.answer(p.who, q.method(), q.url(), q.postData() ?? undefined);
     return r.fulfill({ status: a.status, json: a.body, headers });
   });
@@ -107,16 +108,19 @@ check(sent.includes('Team note') && !sent.includes('Private note'), 'team notes 
 check(sent.includes('Ours') && !sent.includes('Theirs'), 'so do our breakouts, and never the ones scouted');
 check(game.data.marks.every((m) => m.by === 'Casey Coach'), 'each line says who drew it');
 await coach.shot('send');
-await coach.page.getByText('What to send: everything').click();
-await coach.page.locator('.tp-parts label', { hasText: 'Team notes' }).click();
-await coach.page.locator('.tp-parts label', { hasText: 'Bunker names' }).click();
-check(/Left out: bunker names and team notes\.\s*If you replace the Game plan, it keeps/.test(await coach.page.locator('.tp-out').innerText()), 'what stays out is said before it’s sent');
+await coach.page.getByText('What to send: all but bunker names').click();
+await coach.page.getByLabel('Send team notes').click();
+check((await coach.page.locator('.tp-part').last().innerText()).startsWith('Bunker names') && !(await coach.page.getByLabel('Send bunker names').isChecked()), 'bunker names are last, and off to start with');
+await coach.page.locator('.tp-part', { hasText: 'Breakouts' }).locator('span').click();
+await coach.page.locator('.tp-pick', { hasText: 'Ours' }).click();
+await coach.page.locator('.tp-pic g').nth(1).locator('text').click(); // the lane, on the picture
+check(/Left out: 1 breakout, 1 shooting lane, team notes, and bunker names\.\s*If you replace the Game plan, it keeps/.test(await coach.page.locator('.tp-out').innerText()), 'what stays out is said before it’s sent');
 await coach.page.waitForTimeout(300); // the switch slides over
 await coach.shot('parts');
 await coach.page.getByRole('button', { name: 'Send again' }).click();
 const own = () => [...team.plans.values()].find((x) => !x.game && x.byId === 'c');
 await until(() => own().version === 2);
-check(!JSON.stringify(own().data).includes('Team note') && own().data.bunkers.every((b) => !b.name) && own().data.marks.length === 2, 'parts turned off aren’t sent, and the rest is');
+check(!JSON.stringify(own().data).includes('Team note') && own().data.bunkers.every((b) => !b.name) && own().data.marks.map((m) => m.id).join() === 'r1' && !own().data.breakouts.length, 'what’s switched off isn’t sent, one line or a whole part, and the rest is');
 check(JSON.stringify(team.plans.get(game.id).data).includes('Team note'), 'and the Game plan isn’t touched');
 
 // The player gets them from Home, in one tap.
@@ -160,6 +164,14 @@ await player.page.evaluate(() => window.dispatchEvent(new Event('online')));
 await player.page.locator('.tp-bar.new').waitFor();
 check((await player.db(copyId)).marks.length === 2, 'with a plan open, a newer one only says it’s there');
 await player.shot('newer');
+player.slow = 1500;
+await player.page.locator('.tp-bar').click();
+await player.page.getByRole('button', { name: 'Get the newer plan' }).click();
+await player.page.locator('.pg-sub button').click();
+await player.page.locator('.tp-bar').waitFor();
+await player.page.waitForTimeout(2500);
+player.slow = 0;
+check((await player.db(copyId)).marks.length === 2 && (await player.page.locator('.tp-bar.new').count()) === 1, 'back on the field before it arrives: the open plan stays, and still says there’s a newer one');
 await goHome(player);
 await player.update.waitFor();
 check((await player.update.innerText()) === 'Update plans', 'Home has the button too');

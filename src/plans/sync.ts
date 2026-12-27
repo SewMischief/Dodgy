@@ -1,17 +1,19 @@
 // Team plans: what this device has, what the team has, and what is still waiting to be sent.
 //
 // - A teammate's plan is always kept whole, as a layout of its own (lib/teamCopy.ts), never mixed into yours. A newer one
-//   takes its place only when someone taps for it. Anything you changed on that copy is kept first, as your own layout.
-// - A plan you send is written down here first, so no signal never loses it.
+//   takes its place only when someone taps for it, and never while the copy is open on the field, which would then save the
+//   old one over it. Anything you changed on that copy is kept first, as your own layout.
+// - A plan you send is written down here first, so no signal never loses it. It waits for you: if someone else signs in
+//   here, it's never sent as theirs.
 // - Each save names the version it started from. If someone saved in between, the team keeps theirs, and yours goes up as
 //   your own plan, so neither is lost.
-// - Parts can be left out of a plan. A plan of your own then goes without them. The Game plan is everyone's, so it keeps the
-//   parts it had: the team's are fetched just before the save and go up with it.
+// - Parts, or single lines in them, can be left out of a plan. A plan of your own then goes without them. The Game plan is
+//   everyone's, so it keeps the ones it had: the team's are fetched just before the save and go up with it.
 // - A layout has a different id on every device, so the field's shared id is the one from the first send. Devices that
 //   open the plan remember it, and a first send looks for the same bunkers in the list before starting a new one.
 import type { PlansApi } from './api.ts';
 import { canChange, hashOf, isMine, MAX, NEEDS, tooNew, type PlanBody, type PlanInfo, type PlanList } from './format.ts';
-import { cleanParts, partsText, type Part } from './parts.ts';
+import { cleanSkips, skipText, type Skip } from './parts.ts';
 import { isTeamCopy, teamCopyId } from '../lib/teamCopy.ts';
 
 /** Saved values by name. */
@@ -33,18 +35,20 @@ export interface Drawing {
 
 export interface Fields {
   read: (id: string) => Promise<Drawing | undefined>;
-  /** Writes a drawing over a layout (its own personal notes stay), or makes the layout. */
-  write: (id: string, name: string, content: unknown) => Promise<void>;
+  /** Writes a drawing over a layout (its own personal notes stay), or makes the layout, with the personal notes of `notesOf`. */
+  write: (id: string, name: string, content: unknown, notesOf?: string) => Promise<void>;
+  /** Whether a layout has personal notes, which `read` leaves out. */
+  personal: (id: string) => Promise<boolean>;
   remove: (id: string) => Promise<void>;
   newId: () => string;
   /** Checks a plan that came from the team. Throws, in plain words, if it can't be opened. */
   open: (data: unknown) => unknown;
   /** Turns a drawing into what is sent. */
   pack: (content: unknown) => unknown;
-  /** How many of each part a drawing has. */
-  parts: (content: unknown) => Partial<Record<Part, number>>;
-  /** A drawing (or a packed one) without some parts, or with those as `keep` has them. */
-  without: (content: unknown, out: Part[], keep?: unknown) => unknown;
+  /** Whether a drawing has something that could be left out. */
+  has: (content: unknown, what: Skip) => boolean;
+  /** A drawing (or a packed one) without some things, or with those as `keep` has them. */
+  without: (content: unknown, out: Skip[], keep?: unknown) => unknown;
 }
 
 /** Ties a layout on this device to a team plan. */
@@ -57,8 +61,10 @@ export interface Link {
   hash: string;
   /** This device's drawing when it was sent, where that differs from the team's: parts were left out. */
   seen?: string;
+  /** Your own layout this plan was first sent from, when a newer one from your other device is here as a copy. */
+  from?: string;
   /** What the plan goes without. */
-  leftOut?: Part[];
+  leftOut?: Skip[];
   layout: string;
   /** Someone removed the plan. */
   gone?: true;
@@ -68,6 +74,8 @@ export interface Link {
 /** A plan waiting to be sent. */
 export interface Item {
   seq: number;
+  /** Who sent it (the list's `me`). */
+  by: string;
   id: string;
   local: string;
   game: boolean;
@@ -75,9 +83,9 @@ export interface Item {
   layoutName: string;
   drawing: Drawing;
   data: unknown;
-  leftOut: Part[];
+  leftOut: Skip[];
   /** The team's drawing, when it keeps the parts left out. */
-  whole?: { content: unknown; data: unknown; leftOut: Part[] };
+  whole?: { content: unknown; data: unknown; leftOut: Skip[] };
   /** The version to change; left out, it's the one this device has. */
   base?: number;
   /** Set at the first try. A second try sends exactly the same, so one save never lands twice. */
@@ -123,7 +131,7 @@ const SHARED = 'team-field:';
 const ITEM = 'send:';
 
 /** What a plan says it goes without. */
-const leftOutOf = (data: unknown) => cleanParts((data as { leftOut?: unknown } | null)?.leftOut);
+const leftOutOf = (data: unknown) => cleanSkips((data as { leftOut?: unknown } | null)?.leftOut);
 
 /** Plans the team has that this device doesn't, or has an older one of. Yours count only once this device has them. */
 export function newer(s: Pick<State, 'list' | 'links'>): PlanInfo[] {
@@ -144,12 +152,14 @@ export interface About {
   canSave: boolean;
   /** Changed here since it was sent or opened. */
   changed: boolean;
+  /** A newer one from your other device is here: this layout is the older one. */
+  older: boolean;
   /** The team has a newer one, so a save from here would only start a clash. */
   behind: boolean;
   waiting?: Item;
-  /** What there is to send, and what was left out the last time. */
-  parts: Partial<Record<Part, number>>;
-  leftOut: Part[];
+  /** What's drawn here now, and what was left out of it the last time. */
+  content?: unknown;
+  leftOut: Skip[];
   /** The Game plan the team already has for this field. */
   game?: PlanInfo;
 }
@@ -172,6 +182,21 @@ export function makePlans({ api, beside, own, fields, uuid = () => crypto.random
   const saveItem = (i: Item) => own.set(itemKey(i), i);
   const dropItem = (i: Item) => own.del(itemKey(i));
   const list = () => own.get<Saved>('list');
+  /** What the signed-in person has waiting. Someone else's waits for them. */
+  const mine = async () => {
+    const me = (await list())?.me;
+    return (await items()).filter((i) => i.by === me);
+  };
+
+  /** Copies open on the field, and the write going on now, which opening one waits for. */
+  const held = new Map<string, number>();
+  let writing: Promise<unknown> = Promise.resolve();
+  const unlessOpen = async (local: string, job: () => Promise<void>): Promise<boolean> => {
+    if (held.has(local)) return false;
+    writing = job();
+    await writing;
+    return true;
+  };
   const say = async (text: string) => {
     const told = (await own.get<string[]>('told')) ?? [];
     if (!told.includes(text)) await own.set('told', [...told, text]);
@@ -212,36 +237,44 @@ export function makePlans({ api, beside, own, fields, uuid = () => crypto.random
     return same[0]?.layout ?? local.slice(0, MAX.layout);
   }
 
-  /** Puts a plan in its team copy. Changes made here on the old copy are kept first. */
-  async function writeCopy(p: PlanInfo, content: unknown, leftOut: Part[]) {
+  /** Puts a plan in its team copy. Changes made here on the old copy are kept first. An open copy stays as it is: no. */
+  function writeCopy(p: PlanInfo, content: unknown, leftOut: Skip[]): Promise<boolean> {
     const local = teamCopyId(p.id);
-    await keepChanges(p.id, content);
-    await fields.write(local, copyName(p), content);
-    const got = await fields.read(local);
-    await saveLink({ id: p.id, local, base: p.version, hash: hashOf(got?.content), leftOut, layout: p.layout, info: p });
+    return unlessOpen(local, async () => {
+      const before = await linkOf(p.id);
+      await keepChanges(p.id, content);
+      await fields.write(local, copyName(p), content);
+      const got = await fields.read(local);
+      const from = before && (isTeamCopy(before.local) ? before.from : before.local);
+      await saveLink({ id: p.id, local, base: p.version, hash: hashOf(got?.content), leftOut, layout: p.layout, info: p, ...(from && { from }) });
+    });
   }
 
   /** Changes made here on a team copy move to a layout of your own, before the copy is replaced or deleted. */
   async function keepChanges(id: string, next?: unknown) {
-    const old = await fields.read(teamCopyId(id));
+    const local = teamCopyId(id);
+    const old = await fields.read(local);
     const link = await linkOf(id);
-    if (!old || hashOf(old.content) === link?.hash || hashOf(old.content) === hashOf(next)) return;
-    const name = `${old.name} (my changes)`;
-    const mine = fields.newId();
-    await fields.write(mine, name, old.content);
-    if (link) await beside.set(SHARED + mine, link.layout);
-    await say(`You had changed “${old.name}” on this device. Your changes are kept in Fields as “${name}”.`);
+    if (!old) return;
+    const changed = hashOf(old.content) !== link?.hash && hashOf(old.content) !== hashOf(next);
+    // Personal notes stay on a copy that's replaced, and would go with one that's deleted.
+    const notes = next === undefined && (await fields.personal(local));
+    if (!changed && !notes) return;
+    const name = `${old.name} (${changed ? 'my changes' : 'my notes'})`;
+    const id2 = fields.newId();
+    await fields.write(id2, name, old.content, next === undefined ? local : undefined);
+    if (link) await beside.set(SHARED + id2, link.layout);
+    await say(changed ? `You had changed “${old.name}” on this device. Your changes are kept in Fields as “${name}”.` : `You had notes of your own on “${old.name}”. They’re kept in Fields as “${name}”.`);
   }
 
   async function sendAll(): Promise<void> {
-    let fresh = false;
+    // Always looks first: who is signed in now decides which ones may go.
+    if (!(await items()).some((i) => !i.refused) || (await look()) !== 'ok') return;
     for (;;) {
-      const next = (await items()).find((i) => !i.refused);
+      const next = (await mine()).find((i) => !i.refused);
       if (!next) return;
       let item = next;
       if (!item.body) {
-        if (!fresh && (await look()) !== 'ok') return;
-        fresh = true;
         const base = item.base ?? (await linkOf(item.id))?.base ?? 0;
         if (item.game && base && item.leftOut.length) {
           const a = await api.get(item.id);
@@ -292,8 +325,18 @@ export function makePlans({ api, beside, own, fields, uuid = () => crypto.random
   async function landed(item: Item, p: PlanInfo) {
     await beside.set(SHARED + item.local, p.layout);
     const { content, leftOut } = item.whole ?? { content: fields.without(item.drawing.content, item.leftOut), leftOut: item.leftOut };
-    if (p.game && item.local !== teamCopyId(p.id)) await writeCopy(p, content, leftOut);
-    else await saveLink({ id: p.id, local: item.local, base: p.version, hash: hashOf(content), seen: hashOf(item.drawing.content), leftOut, layout: p.layout, info: p });
+    if (p.game && item.local !== teamCopyId(p.id)) await writeCopy(p, content, leftOut); // open right now: it's offered as newer instead
+    else {
+      // Sent from your own layout again: the copy that came from your other device has done its job.
+      const before = await linkOf(p.id);
+      const copy = teamCopyId(p.id);
+      if (before?.local === copy && item.local !== copy)
+        await unlessOpen(copy, async () => {
+          await keepChanges(p.id);
+          await fields.remove(copy);
+        });
+      await saveLink({ id: p.id, local: item.local, base: p.version, hash: hashOf(content), seen: hashOf(item.drawing.content), leftOut, layout: p.layout, info: p });
+    }
     await dropItem(item);
     const l = await list();
     if (l) await own.set('list', { ...l, plans: [...l.plans.filter((x) => x.id !== p.id), p] });
@@ -304,7 +347,7 @@ export function makePlans({ api, beside, own, fields, uuid = () => crypto.random
     const id = uuid();
     let local = item.local;
     // Later saves of the same plan, still waiting behind this one, follow it.
-    const after = (await items()).filter((i) => i.id === item.id && i.seq > item.seq);
+    const after = (await mine()).filter((i) => i.id === item.id && i.seq > item.seq);
     if (isTeamCopy(local)) {
       // The team copy goes on following the team's plan, so yours moves to a layout of its own.
       local = fields.newId();
@@ -338,9 +381,9 @@ export function makePlans({ api, beside, own, fields, uuid = () => crypto.random
       const old = before && (await fields.read(before.local));
       const content = fields.open(data);
       const out = leftOutOf(data);
-      await writeCopy(plan, content, out);
-      const lost = out.filter((p) => old && fields.parts(old.content)[p] && !fields.parts(content)[p]);
-      if (lost.length) await say(`${plan.by} left ${partsText(lost)} out of the newer “${plan.name}”, so it doesn’t have them any more.`);
+      if (!(await writeCopy(plan, content, out))) return false;
+      const lost = out.filter((p) => old && fields.has(old.content, p) && !fields.has(content, p));
+      if (lost.length) await say(`${plan.by} left ${skipText(lost)} out of the newer “${plan.name}”, so the copy here doesn’t have that any more.`);
       return true;
     } catch (e) {
       await say(`“${plan.name}” by ${plan.by} couldn’t be opened. ${e instanceof Error ? e.message : ''}`.trim());
@@ -350,6 +393,14 @@ export function makePlans({ api, beside, own, fields, uuid = () => crypto.random
 
   return {
     state,
+    /** Keeps a team copy as it is while it's open on the field. Wait for `ready` before reading it. */
+    hold(local: string): { ready: Promise<void>; release: () => void } {
+      held.set(local, (held.get(local) ?? 0) + 1);
+      return {
+        ready: writing.then(() => {}, () => {}),
+        release: () => void (held.get(local)! > 1 ? held.set(local, held.get(local)! - 1) : held.delete(local)),
+      };
+    },
     /** Sends what's waiting, then looks for newer plans. Changes nothing you can see on a field. */
     check: () => inTurn(async () => (await sendAll(), await look())),
     sendWaiting: () => inTurn(sendAll),
@@ -359,7 +410,7 @@ export function makePlans({ api, beside, own, fields, uuid = () => crypto.random
       inTurn(async () => {
         await sendAll();
         if ((await look()) !== 'ok') return 0;
-        const busy = new Set((await items()).filter((i) => !i.refused).map((i) => i.id));
+        const busy = new Set((await mine()).filter((i) => !i.refused).map((i) => i.id));
         let n = 0;
         for (const p of newer(await state())) {
           if (tooNew(p.needs) || busy.has(p.id)) continue;
@@ -374,7 +425,7 @@ export function makePlans({ api, beside, own, fields, uuid = () => crypto.random
       inTurn(async (): Promise<string | undefined> => {
         const have = await linkOf(id);
         const here = !!have && !!(await fields.read(have.local));
-        const old = newer(await state()).some((p) => p.id === id) && !(await items()).some((i) => i.id === id && !i.refused);
+        const old = newer(await state()).some((p) => p.id === id) && !(await mine()).some((i) => i.id === id && !i.refused);
         if (here && !old) return have.local;
         if (await fetchOne(id)) return (await linkOf(id))?.local;
         return here ? have.local : undefined;
@@ -382,45 +433,49 @@ export function makePlans({ api, beside, own, fields, uuid = () => crypto.random
 
     async about(local: string): Promise<About> {
       const s = await state();
-      const link = s.links.find((l) => l.local === local);
+      const linked = s.links.filter((l) => l.local === local || (l.from === local && !l.gone));
+      const link = linked.find((l) => s.list && canChange(l.info, s.list)) ?? linked[0];
+      const older = !!link && link.local !== local;
       const drawing = await fields.read(local);
       const canSave = !!s.list && !!link && !link.gone && canChange(link.info, s.list);
       const shared = drawing && (await sharedId(local, drawing.fingerprint));
-      const waiting = s.waiting.filter((i) => i.local === local).pop();
+      const waiting = s.waiting.filter((i) => i.local === local && i.by === s.list?.me).pop();
       return {
         link,
         canSave,
-        changed: !!link && !!drawing && hashOf(drawing.content) !== (link.seen ?? link.hash),
+        older,
+        changed: !!link && !older && !!drawing && hashOf(drawing.content) !== (link.seen ?? link.hash),
         behind: !!link && newer(s).some((p) => p.id === link.id),
         waiting,
-        parts: drawing ? fields.parts(drawing.content) : {},
-        leftOut: waiting?.leftOut ?? link?.leftOut ?? [],
+        content: drawing?.content,
+        // Bunker names are normally a coach's call (Goldy, Dec 26), so they start off, on the Game plan every time.
+        leftOut: waiting?.leftOut ?? (link && !link.info.game ? link.leftOut : undefined) ?? [...(link?.leftOut ?? []).filter((x) => x !== 'names'), 'names'],
         game: s.list?.plans.find((p) => p.game && p.layout === shared),
       };
     },
 
     /** Sends a layout: as your own plan (the same one each time), or as the team's Game plan. */
-    send: (local: string, as: 'own' | 'game', name: string, over?: PlanInfo, leave: Part[] = []) =>
-      inTurn(async () => {
+    send: (local: string, as: 'own' | 'game', name: string, over?: PlanInfo, leave: Skip[] = []) =>
+      inTurn(async function again(): Promise<void> {
         const drawing = await fields.read(local);
         if (!(await list())) await look();
         const who = await list();
         if (!drawing || !who) return;
         const data = fields.pack(drawing.content);
-        const has = fields.parts(drawing.content);
-        const leftOut = leave.filter((p) => has[p]);
+        const leftOut = leave.filter((p) => fields.has(drawing.content, p));
         if (new TextEncoder().encode(JSON.stringify(fields.without(data, leftOut))).length > MAX.data) return void (await say('That plan is too big to send. Delete some lines or notes and try again.'));
-        const link = (await links()).find((l) => l.local === local && !l.gone && (as === 'game' ? l.info.game : isMine(l.info, who.me)));
-        const queue = await items();
+        const link = (await links()).find((l) => (l.local === local || l.from === local) && !l.gone && (as === 'game' ? l.info.game : isMine(l.info, who.me)));
+        const queue = await mine();
         // A plan sent with no signal and sent again: still the same plan.
         const before = queue.filter((i) => i.local === local && i.game === (as === 'game'));
         const id = link?.id ?? over?.id ?? before[0]?.id ?? uuid();
-        const again = queue.filter((i) => i.id === id);
+        const same = queue.filter((i) => i.id === id);
         // One that was never tried is replaced. One that was may have landed, so this one follows it and starts from there.
-        for (const i of again) if (!i.body) await dropItem(i);
-        const tried = again.some((i) => i.body);
-        await saveItem({
-          seq: Math.max(now(), ...queue.map((i) => i.seq + 1)),
+        for (const i of same) if (!i.body) await dropItem(i);
+        const tried = same.some((i) => i.body);
+        const item: Item = {
+          seq: Math.max(now(), ...(await items()).map((i) => i.seq + 1)),
+          by: who.me,
           id,
           local,
           game: as === 'game',
@@ -430,8 +485,14 @@ export function makePlans({ api, beside, own, fields, uuid = () => crypto.random
           data,
           leftOut,
           base: link || tried ? undefined : over?.version,
-        });
+        };
+        await saveItem(item);
         await tell(); // before the sending, which can take a while and be cut off
+        if ((await look()) === 'ok' && (await list())!.me !== who.me) {
+          // Someone else signed in since the last look, and this is theirs.
+          await dropItem(item);
+          return again();
+        }
         await sendAll();
       }),
 
@@ -474,11 +535,14 @@ export function makePlans({ api, beside, own, fields, uuid = () => crypto.random
 
   async function clear(id: string) {
     const link = await linkOf(id);
-    if (link && isTeamCopy(link.local)) {
+    const drop = () => beside.del(LINK + id);
+    if (!link || !isTeamCopy(link.local)) return drop();
+    // Open right now: it stays, marked as removed, and can be deleted from Team plans.
+    await unlessOpen(link.local, async () => {
       await keepChanges(id);
       await fields.remove(link.local);
-    }
-    await beside.del(LINK + id);
+      await drop();
+    });
   }
 }
 

@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanParts, PARTS, partsIn, partsText, without, type Content } from './parts.ts';
+import { cleanSkips, hasSkip, idsIn, PARTS, picksIn, skipText, without, type Content } from './parts.ts';
+
+const partsIn = (c: Content) => Object.fromEntries(PARTS.map((p) => [p, idsIn(c, p).length]).filter(([, n]) => n));
 
 const plan = (tag: string): Content => ({
   bunkers: [
@@ -32,9 +34,24 @@ test('kept parts come whole from the other plan, bunker names by where they stan
   assert.equal(c.zones[0].id, 'a');
 });
 
-test('a list of parts reads well, and unknown ones are dropped', () => {
-  assert.equal(partsText(['zones', 'notes']), 'zones and team notes');
-  assert.equal(partsText(['lanes', 'zones', 'notes']), 'shooting lanes, zones, and team notes');
-  assert.deepEqual(cleanParts(['notes', 'other', 5]), ['notes']);
-  assert.deepEqual(cleanParts('notes'), []);
+test('one thing left out takes only that one, or the other plan’s copy of it', () => {
+  const two = { ...plan('a'), marks: [...plan('a').marks, ...plan('c').marks] };
+  assert.deepEqual(without(two, ['lanes:alane']).marks.map((m) => m.id), ['abreakout', 'abounce', 'cbreakout', 'clane', 'cbounce']);
+  assert.deepEqual(without(two, ['breakouts:a']).breakouts, []);
+  const theirs = { ...plan('b'), marks: [{ id: 'alane', layer: 'lane' as const, points: [9, 9, 8, 8] }] };
+  const kept = without(two, ['lanes:alane', 'lanes:clane'], theirs).marks.filter((m) => m.layer === 'lane');
+  assert.deepEqual(kept, theirs.marks, 'theirs stays, and one they never had doesn’t go');
+  assert.ok(hasSkip(two, 'lanes:clane') && !hasSkip(two, 'lanes:gone') && !hasSkip(two, 'zones:alane'));
+});
+
+test('each thing to pick says what it is', () => {
+  const names = picksIn(plan('a'), () => 'Can').map((p) => `${p.skip} ${p.name}`);
+  assert.deepEqual(names, ['breakouts:abreakout To Can', 'breakouts:a a', 'lanes:alane To Can', 'bounces:abounce To Can', 'zones:a a', 'notes:a a']);
+});
+
+test('what’s left out reads well, and unknown things are dropped', () => {
+  assert.equal(skipText(['zones', 'notes']), 'zones and team notes');
+  assert.equal(skipText(['notes:1', 'lanes:1', 'lanes:2', 'zones']), '2 shooting lanes, zones, and 1 team note');
+  assert.deepEqual(cleanSkips(['notes', 'other', 'other:1', 5, 'lanes:x']), ['notes', 'lanes:x']);
+  assert.deepEqual(cleanSkips('notes'), []);
 });

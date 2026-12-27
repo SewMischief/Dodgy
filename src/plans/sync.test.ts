@@ -22,7 +22,7 @@ const kv = (): Kv & { m: Map<string, unknown> } => {
 type Content = { bunkers: string; lines: string[]; zones?: string[] };
 let n = 0;
 function device(server: ReturnType<typeof standIn>, who: Person | null) {
-  const layouts = new Map<string, { name: string; content: Content }>();
+  const layouts = new Map<string, { name: string; content: Content; personal?: string }>();
   const d = { who, signal: true, /** Lose the answer to the next save, after it lands. */ loseAnswer: false, sent: 0, layouts };
   const ask = (async (url: string, init: RequestInit = {}) => {
     if (!d.signal) throw new TypeError('Load failed');
@@ -40,7 +40,8 @@ function device(server: ReturnType<typeof standIn>, who: Person | null) {
       const l = structuredClone(layouts.get(id));
       return l && { name: l.name, fingerprint: l.content.bunkers, content: l.content };
     },
-    write: async (id, name, content) => void layouts.set(id, structuredClone({ name, content: content as Content })),
+    write: async (id, name, content, notesOf) => void layouts.set(id, structuredClone({ name, content: content as Content, personal: layouts.get(notesOf ?? id)?.personal })),
+    personal: async (id) => !!layouts.get(id)?.personal,
     remove: async (id) => void layouts.delete(id),
     newId: () => `new${++n}`,
     open: (data) => {
@@ -48,8 +49,8 @@ function device(server: ReturnType<typeof standIn>, who: Person | null) {
       return data;
     },
     pack: (c) => c,
-    parts: (c) => ({ lanes: (c as Content).lines.length, zones: (c as Content).zones?.length }),
-    without: (c, out, keep) => ({ ...(c as Content), ...(out.includes('zones') && { zones: (keep as Content | undefined)?.zones ?? [] }), ...(out.includes('lanes') && { lines: (keep as Content | undefined)?.lines ?? [] }) }),
+    has: (c, what) => (what === 'zones' ? !!(c as Content).zones?.length : what === 'lanes' ? (c as Content).lines.length > 0 : (c as Content).lines.includes(what.slice(6))),
+    without: (c, out, keep) => ({ ...(c as Content), ...(out.includes('zones') && { zones: (keep as Content | undefined)?.zones ?? [] }), lines: (c as Content).lines.filter((l) => !out.includes(`lanes:${l}`) || (keep as Content | undefined)?.lines.includes(l)) }),
   };
   const own = kv();
   const beside = kv();
@@ -346,7 +347,7 @@ test('parts left out of your own plan never leave this device, and people who ha
   const [p] = s.plans.values();
   assert.ok(!JSON.stringify(p.data).includes('secret'));
   const about = await a.plans.about('wc');
-  assert.deepEqual([about.leftOut, about.changed, about.parts.zones], [['zones'], false, 1], 'the next send remembers, and it isn’t called changed');
+  assert.deepEqual([about.leftOut, about.changed], [['zones'], false], 'the next send remembers, and it isn’t called changed');
   assert.deepEqual(a.layouts.get('wc')!.content.zones, ['secret zone'], 'yours keeps them');
   await b.plans.update();
   assert.deepEqual(b.layouts.get(teamCopyId(p.id))!.content.zones, []);
@@ -403,4 +404,131 @@ test('a clash with parts left out sends your own plan without them, never the te
   await b.plans.send('mine', 'game', 'Game plan', game, ['zones']);
   const own = [...s.plans.values()].find((p) => !p.game)!;
   assert.deepEqual((own.data as Content).zones, []);
+});
+
+test('one lane left out: the rest goes, and only someone who had it hears about it', async () => {
+  const s = standIn();
+  const a = device(s, player);
+  const b = device(s, viewer);
+  const c = device(s, coach);
+  a.add('wc');
+  a.draw('wc', 'one');
+  a.draw('wc', 'two');
+  await a.plans.send('wc', 'own', 'Mine');
+  await b.plans.update();
+  await a.plans.send('wc', 'own', 'Mine', undefined, ['lanes:two', 'lanes:deleted']);
+  const [p] = s.plans.values();
+  assert.deepEqual((p.data as Content).lines, ['one']);
+  assert.deepEqual((await a.plans.about('wc')).leftOut, ['lanes:two']);
+  await b.plans.update();
+  await c.plans.update();
+  assert.match((await b.plans.state()).told[0], /left 1 shooting lane out/);
+  assert.deepEqual((await c.plans.state()).told, []);
+});
+
+test('a copy open on the field is never changed or deleted under it (found by the check of PR 294)', async () => {
+  const s = standIn();
+  const a = device(s, coach);
+  const b = device(s, coach2);
+  a.add('wc');
+  await a.plans.send('wc', 'game', 'Game plan');
+  await b.plans.update();
+  const [p] = s.plans.values();
+  const copy = teamCopyId(p.id);
+  a.draw('wc', 'new');
+  await a.plans.send('wc', 'game', 'Game plan', (await a.plans.about('wc')).game);
+
+  // Opened while the newer one is on its way.
+  const coming = b.plans.update();
+  const open = b.plans.hold(copy);
+  await open.ready;
+  assert.equal(await coming, 0);
+  assert.deepEqual(b.lines(copy), []);
+  assert.equal(newer(await b.plans.state()).length, 1, 'and it still says there is a newer one');
+  open.release();
+  assert.equal(await b.plans.update(), 1);
+  assert.deepEqual(b.lines(copy), ['new']);
+
+  // Sent from your own layout, landing while the copy is open.
+  b.add('mine');
+  b.draw('mine', 'mine');
+  const { game } = await b.plans.about('mine');
+  b.signal = false;
+  await b.plans.send('mine', 'game', 'Game plan', game);
+  const again = b.plans.hold(copy);
+  await again.ready;
+  b.signal = true;
+  await b.plans.sendWaiting();
+  assert.equal(s.plans.get(p.id)!.version, 3);
+  assert.deepEqual(b.lines(copy), ['new']);
+  assert.equal((await b.plans.about(copy)).behind, true, 'so the old one can’t be sent over it');
+  await b.plans.remove(s.plans.get(p.id)!);
+  assert.deepEqual(b.lines(copy), ['new'], 'nor deleted');
+  assert.equal((await b.plans.state()).links[0].gone, true);
+  again.release();
+  await b.plans.clear(p.id);
+  assert.equal(b.lines(copy), undefined);
+});
+
+test('a waiting plan waits for the person who sent it, never going as someone else’s', async () => {
+  const s = standIn();
+  const d = device(s, player);
+  d.add('wc');
+  await d.plans.check();
+  d.signal = false;
+  await d.plans.send('wc', 'own', 'Player’s');
+  d.signal = true;
+  d.who = coach;
+  await d.plans.check();
+  assert.equal(s.plans.size, 0);
+  // Someone else's send isn't held up, and a sign-in this device hasn't noticed yet doesn't mix them up.
+  d.add('two', 'Two', 'other');
+  await d.plans.send('two', 'own', 'Coach’s');
+  d.who = coach2;
+  await d.plans.send('two', 'own', 'Assistant’s');
+  assert.deepEqual([...s.plans.values()].map((p) => [p.name, p.by]), [['Coach’s', 'Coach'], ['Assistant’s', 'Assistant']]);
+  d.who = player;
+  await d.plans.check();
+  assert.deepEqual([...s.plans.values()].map((p) => p.by), ['Coach', 'Assistant', 'Player']);
+  assert.equal((await d.plans.state()).waiting.length, 0);
+});
+
+test('one person on two devices keeps one plan', async () => {
+  const s = standIn();
+  const phone = device(s, player);
+  const pad = device(s, player);
+  phone.add('wc');
+  await phone.plans.send('wc', 'own', 'Mine');
+  await pad.plans.check();
+  const [p] = s.plans.values();
+  const copy = (await pad.plans.open(p.id))!;
+  pad.draw(copy, 'from the iPad');
+  await pad.plans.send(copy, 'own', 'Mine');
+  await phone.plans.update();
+  assert.deepEqual(phone.lines('wc'), [], 'the phone’s own layout is never touched');
+  const about = await phone.plans.about('wc');
+  assert.deepEqual([about.older, about.link?.id], [true, p.id], 'and it says it’s the older one');
+  phone.draw('wc', 'from the phone');
+  await phone.plans.send('wc', 'own', 'Mine');
+  assert.equal(s.plans.size, 1);
+  assert.deepEqual((s.plans.get(p.id)!.data as Content).lines, ['from the phone']);
+  assert.equal(phone.lines(copy), undefined, 'the copy it no longer needs is gone');
+  assert.equal((await phone.plans.about('wc')).older, false);
+});
+
+test('your own notes on a copy are kept when it’s deleted', async () => {
+  const s = standIn();
+  const a = device(s, coach);
+  const b = device(s, viewer);
+  a.add('wc');
+  await a.plans.send('wc', 'own', 'Mine');
+  await b.plans.update();
+  const [p] = s.plans.values();
+  b.layouts.get(teamCopyId(p.id))!.personal = 'watch the snake';
+  await a.plans.remove(p);
+  await b.plans.check();
+  await b.plans.clear(p.id);
+  assert.equal(b.lines(teamCopyId(p.id)), undefined);
+  assert.deepEqual([...b.layouts.values()].map((l) => l.personal), ['watch the snake']);
+  assert.match((await b.plans.state()).told[0], /notes of your own/);
 });

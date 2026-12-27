@@ -6,7 +6,8 @@ import { Ic, LINE_ICON } from '../lib/lineIcons';
 import { isTeamCopy } from '../lib/teamCopy';
 import { canChange, isMine, tooNew, type PlanInfo } from './format';
 import { plans, usePlans } from './plans';
-import { PART_NAME, PARTS, partsText, type Part } from './parts';
+import { hasSkip, skipText, type Content, type Skip } from './parts';
+import Picks from './Picks';
 import { newer, type About, type Item, type State } from './sync';
 import { when } from './when';
 import './plans.css';
@@ -78,7 +79,7 @@ export default function PlansScreen({ from, get, name, onOpen, onSignIn }: {
               <button className="btn" onClick={() => void plans.hush()}>OK</button>
             </div>
           )}
-          <Outbox items={s.waiting} />
+          <Outbox items={s.waiting} me={s.list?.me} />
           {ready.length > 0 && (
             <button className="btn primary big tp-get" disabled={!!busy} onClick={() => void update()}>
               {busy === 'update' ? 'Getting them…' : ready.length === 1 ? 'Get the newer plan' : `Get ${ready.length} newer plans`}
@@ -138,7 +139,7 @@ function SendPart({ s, local, myName, busy, run, onOpen }: { s: State; local: st
   const [a, setA] = useState<About | null>(null);
   const [typed, setTyped] = useState<string>();
   const [asking, setAsking] = useState(false);
-  const [picked, setPicked] = useState<Part[]>();
+  const [picked, setPicked] = useState<Skip[]>();
   useEffect(() => {
     let on = true;
     void plans.about(local).then((x) => on && setA(x));
@@ -162,27 +163,23 @@ function SendPart({ s, local, myName, busy, run, onOpen }: { s: State; local: st
   const first = myName?.trim().split(/\s+/)[0];
   const name = typed ?? own?.info.name ?? (first ? `${first}’s plan` : 'My plan');
   const gameCopy = copy && !!a.link?.info.game;
-  const parts = PARTS.filter((p) => a.parts[p]);
-  const out = parts.filter((p) => (picked ?? a.leftOut).includes(p));
+  const content = a.content as Content | undefined;
+  const out = (picked ?? a.leftOut).filter((x) => content && hasSkip(content, x));
   const send = (as: 'own' | 'game') => void run('send', () => plans.send(local, as, as === 'game' ? 'Game plan' : name, as === 'game' && !gameCopy ? a.game : undefined, out).then(() => setPicked(undefined)));
   // The team's Game plan keeps the parts left out here, so nobody's work goes missing (sync.ts).
-  const kept = out.length > 0 && level === 'game' && (gameCopy || a.game) ? gameCopy ? 'The Game plan keeps the ones it has.' : 'If you replace the Game plan, it keeps the ones it has.' : '';
+  const said = out.join() === 'names' ? [] : out;
+  const kept = said.length > 0 && level === 'game' && (gameCopy || a.game) ? gameCopy ? 'The Game plan keeps the ones it has.' : 'If you replace the Game plan, it keeps the ones it has.' : '';
   return (
     <section className="tp-send">
       <b className="tp-kicker">Send this layout</b>
-      {a.link && !a.waiting && !picked && <p className="tp-state">{a.behind ? 'The team has a newer one. Get that first.' : a.changed ? 'Changed since it was sent' : <><Ic n="check" /> The team has this one</>}</p>}
-      {parts.length > 0 && (
+      {a.link && !a.waiting && !picked && <p className="tp-state">{a.behind ? 'The team has a newer one. Get that first.' : a.older ? 'Older than the one you sent from your other device. Sending this one replaces it.' : a.changed ? 'Changed since it was sent' : <><Ic n="check" /> The team has this one</>}</p>}
+      {content && (
         <details className="tp-parts">
-          <summary>What to send{out.length ? '' : ': everything'}</summary>
-          {parts.map((p) => (
-            <label key={p}>
-              <span>{PART_NAME[p]} <small>{a.parts[p]}</small></span>
-              <input type="checkbox" className="dm-switch" checked={!out.includes(p)} onChange={(e) => setPicked(e.target.checked ? out.filter((x) => x !== p) : [...out, p])} />
-            </label>
-          ))}
+          <summary>What to send{!out.length ? ': everything' : said.length ? '' : ': all but bunker names'}</summary>
+          <Picks content={content} out={out} onOut={setPicked} />
         </details>
       )}
-      {out.length > 0 && <p className="tp-out"><b>Left out: {partsText(out)}.</b> {kept}</p>}
+      {said.length > 0 && <p className="tp-out"><b>Left out: {skipText(out)}.</b> {kept}</p>}
       {!gameCopy && (
         <div className="tp-send-row">
           <input className="text-input" aria-label="Plan name" maxLength={60} value={name} onChange={(e) => setTyped(e.target.value)} />
@@ -197,7 +194,7 @@ function SendPart({ s, local, myName, busy, run, onOpen }: { s: State; local: st
       {asking && a.game && (
         <Confirm
           title="Replace the Game plan?"
-          message={`${a.game.by} saved the one there now, ${when(a.game.at)}. This one takes its place for the whole team.${out.length ? ` It keeps its own ${partsText(out)}.` : ''}`}
+          message={`${a.game.by} saved the one there now, ${when(a.game.at)}. This one takes its place for the whole team.${out.length ? ` It keeps its own ${skipText(out)}.` : ''}`}
           okLabel="Replace it"
           onOk={() => { setAsking(false); send('game'); }}
           onClose={() => setAsking(false)}
@@ -208,14 +205,14 @@ function SendPart({ s, local, myName, busy, run, onOpen }: { s: State; local: st
 }
 
 /** Plans that haven't gone: waiting for signal, or refused. */
-function Outbox({ items }: { items: Item[] }) {
+function Outbox({ items, me }: { items: Item[]; me?: string }) {
   if (!items.length) return null;
   return (
     <div className="tp-told" role="status">
       {items.map((i) => (
         <div key={i.seq}>
-          <p>{i.refused ? <><b>“{i.name}” wasn’t sent.</b> {i.refused} It’s still on this device.</> : <><b>“{i.name}” is waiting to go.</b> It sends by itself once there’s signal.</>}</p>
-          {i.refused && <button className="btn" onClick={() => void plans.forget(i.seq)}>OK</button>}
+          <p>{i.by !== me ? <><b>“{i.name}” is waiting</b> for the person who sent it here to sign in again.</> : i.refused ? <><b>“{i.name}” wasn’t sent.</b> {i.refused} It’s still on this device.</> : <><b>“{i.name}” is waiting to go.</b> It sends by itself once there’s signal.</>}</p>
+          {(i.refused || i.by !== me) && <button className="btn" onClick={() => void plans.forget(i.seq)}>{i.by !== me ? 'Don’t send it' : 'OK'}</button>}
         </div>
       ))}
     </div>
@@ -233,7 +230,8 @@ function List({ s, fresh, busy, onOpen, onMore }: { s: State; fresh: PlanInfo[];
   const row = (p: PlanInfo) => {
     const mine = isMine(p, who.me);
     const old = tooNew(p.needs);
-    const less = partsText(have.get(p.id)?.leftOut ?? []);
+    // Single things someone left out are theirs to mention, so only they see those here.
+    const less = skipText((have.get(p.id)?.leftOut ?? []).filter((x) => x !== 'names' && (mine || !x.includes(':'))));
     const badge = fresh.includes(p) ? (have.has(p.id) ? 'Newer' : 'New') : '';
     return (
       <li key={p.id} className={p.game ? 'game' : ''}>

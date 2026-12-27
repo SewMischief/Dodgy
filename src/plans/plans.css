@@ -16,11 +16,18 @@ p.tp-reach { justify-content: flex-start; gap: 5px; }
 .tp-state { color: var(--muted); font-size: 14px; }
 .tp-send-row { display: flex; gap: 8px; }
 .tp-send-row .text-input { flex: 1; min-width: 0; }
-.tp-parts summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.tp-parts > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
 .tp-parts summary::before { content: '›'; width: 14px; margin-right: 6px; font-size: 20px; text-align: center; }
-.tp-parts[open] summary::before { transform: rotate(90deg); }
+.tp-parts[open] > summary::before, .tp-parts details[open] > summary::before { transform: rotate(90deg); }
 .tp-parts summary::-webkit-details-marker { display: none; }
-.tp-parts label { min-height: 48px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); cursor: pointer; }
+.tp-pic { display: block; width: 100%; margin: 4px 0 8px; border: 2px solid #1c1917; border-radius: 6px; }
+.tp-pic g { cursor: pointer; }
+.tp-pic g.off :is(polyline, polygon) { opacity: .2; }
+.tp-part, .tp-pick { min-height: 48px; display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); cursor: pointer; }
+.tp-part > span, .tp-pick > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+label.tp-part { padding-left: 20px; }
+.tp-pick { padding-left: 20px; }
+.tp-pick b { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: #1c1917; color: #fff; font-size: 14px; }
 .tp-parts small { color: var(--muted); }
 .tp-out { padding: 8px 12px; border-radius: 6px; background: #ffd84a; color: #1c1917; font-size: 14px; }
 .tp-none { color: var(--muted); }

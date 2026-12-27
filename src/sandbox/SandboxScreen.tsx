@@ -72,6 +72,8 @@ export default function SandboxScreen({
   const [linkNote, setLinkNote] = useState('');
   /** The team copy this person may change; any other opens only to look. */
   const [myCopy, setMyCopy] = useState<string>();
+  /** The team copy that is safe to read: Team plans leaves it alone while it's open. */
+  const [ready, setReady] = useState<string>();
   const refresh = () => void listFields().then(setLists);
   useEffect(refresh, []);
   const isEvent = (id: string) => !!lists?.inEvents.some((f) => f.id === id);
@@ -138,7 +140,9 @@ export default function SandboxScreen({
       {team && PlanBar && toPlans && (
         <Suspense fallback={null}>
           <PlanBar
+            key={open.id}
             local={open.id}
+            onReady={() => setReady(open.id)}
             onAccess={(can) => {
               setMyCopy(can ? open.id : undefined);
               if (!can && open.mode !== 'walk') go(open.id, 'walk');
@@ -148,7 +152,7 @@ export default function SandboxScreen({
         </Suspense>
       )}
       <div className="sb-field">
-        <Suspense fallback={<div className="loading">Loading…</div>}>
+        {team && ready !== open.id ? <div className="loading">Loading…</div> : <Suspense fallback={<div className="loading">Loading…</div>}>
           <Editor
             key={open.id + (open.spot ? ':slide' : '')}
             layoutId={open.id}
@@ -175,7 +179,7 @@ export default function SandboxScreen({
               event: isEvent(open.id),
             }}
           />
-        </Suspense>
+        </Suspense>}
       </div>
     </div>
   );

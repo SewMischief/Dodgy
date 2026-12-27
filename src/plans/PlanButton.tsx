@@ -15,7 +15,7 @@ export default function PlanButton({ onOpen }: { onOpen: (get: boolean) => void 
   const fresh = newer(s);
   const away = s.reach !== 'ok';
   const [text, get] =
-    s.told.length || s.waiting.some((i) => i.refused)
+    s.told.length || s.waiting.some((i) => i.refused && i.by === s.list?.me)
       ? ['Check your plan', false]
       : away
         ? [s.links.some((l) => isTeamCopy(l.local)) ? 'Try to update' : '', true]

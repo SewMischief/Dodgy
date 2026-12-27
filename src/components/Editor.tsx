@@ -1254,7 +1254,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onDeleteMark={deleteMark}
             onNameMark={(id) => setPrompt({ kind: 'markName', id })}
             // Walk and Play never move an event's bunkers, set or not.
-            grab={!eventField && inWalk ? { onChange: onBunkerChange } : undefined}
+            grab={!eventField && !sandbox.copyFirst && inWalk ? { onChange: onBunkerChange } : undefined}
             fieldBar={{ mode: fieldMode, onMode: goFieldMode, onPlay: askPlay }}
             settings={settings}
             onSettings={onSettings}
