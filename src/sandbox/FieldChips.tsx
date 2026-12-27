@@ -106,11 +106,10 @@ export function ModeBubbles({ onClose }: { onClose: () => void }) {
 }
 
 /** Tells the menu what Build, Walk, Plan, and Play do here (Goldy, Dec 19: "put the build/walk/plan switcher (top right) into the dodgy menu"). */
-export function useModes(m: Modes | null) {
-  useEffect(() => {
-    if (m) setModes(m);
-  });
+export function FieldModes(m: Modes) {
+  useEffect(() => setModes(m));
   useEffect(() => () => setModes(null), []);
+  return null;
 }
 
 /**

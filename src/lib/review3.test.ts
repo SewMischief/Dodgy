@@ -24,7 +24,7 @@ test('RV3: on phones the game clock keeps its width, so the Point picker wraps i
 });
 
 test('RV4: on the iPad (button drawn 1.4 times bigger) the page rows make room for it', () => {
-  assert.match(css, /html\.tablet \.app-page \.topbar \{ padding-left: calc\(env\(safe-area-inset-left\) \+ 98px\) !important; \}/);
+  assert.match(css, /html\.tablet \.app-page \.topbar \{ min-height: calc\(var\(--safe-top\) \* 1\.4 \+ 98px\); \}/);
   assert.match(css, /html\.tablet \.pg-head \{[^}]*calc\(env\(safe-area-inset-left\) \+ 102px\); \}/);
   assert.match(css, /html\.tablet \.fm-backdrop \{ padding-top: calc\(var\(--safe-top\) \* 1\.4 \+ 98px\); \}/);
 });

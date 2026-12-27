@@ -191,7 +191,7 @@ export default function GuideSheet({ page, onClose }: { page: GuidePage; onClose
           <div className="guide-body">
             <p className="guide-about">{g.about}</p>
             <label className="guide-labels">
-              <input type="checkbox" checked={labels} onChange={(e) => { setLabelsOn(e.target.checked); setLabels(e.target.checked); }} />
+              <input type="checkbox" className="dm-switch" checked={labels} onChange={(e) => { setLabelsOn(e.target.checked); setLabels(e.target.checked); }} />
               {SOLO ? 'Show control labels and tips' : 'Show control labels (Move, Player, Shoot, and tips)'}
             </label>
             {spots.length > 0 && (

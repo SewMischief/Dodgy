@@ -58,7 +58,7 @@ import PlayGame from '../play/PlayGame';
 import type { GoTo } from '../play/setup';
 import OwnColors from './OwnColors';
 import type { FieldEdit, FieldEditApi } from './View3D';
-import { useModes, UndoCircles, type FieldList } from '../sandbox/FieldChips';
+import { FieldModes, UndoCircles, type FieldList } from '../sandbox/FieldChips';
 import { FieldMenu, FieldMenuContext, makeFieldMenuStore } from '../sandbox/FieldMenu';
 import { liveFields } from '../sandbox/fieldMenuStore';
 import RemoveConfirm from '../sandbox/RemoveConfirm';
@@ -369,7 +369,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     walk && layout && marksOf(layout).some((m) => m.layer === 'breakout' && m.points.length >= 4)
       ? { key: 'play', label: 'Play breakouts', icon: DM_ICON.play, onClick: () => void saveLayout(layout).then(() => setPlaying(true)) }
       : null;
-  // The 3D view says which page it is itself.
   useGuidePage('sandbox');
 
   if (!layout) {
@@ -603,8 +602,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     }
     onReview?.(m === 'walk');
   };
-  // The 3D view tells the menu itself.
-  useModes(view3d || fieldMake ? null : { mode: fieldMode, onMode: goFieldMode, onPlay: askPlay });
   if (!fieldMake) api3d.current = null;
 
   const copyCode = async () => {
@@ -948,6 +945,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           />
           {!(view3d || fieldMake) && (
             <>
+              <FieldModes mode={fieldMode} onMode={goFieldMode} onPlay={askPlay} />
               {/* Undo is always there on a field, gray when there's nothing to take back (Goldy, Dec 20). */}
               {!review && <UndoCircles undo={undoState} />}
               {!review && selMark && mode === 'edit' && <MarkCard m={selMark} flat layout={layout} library={library} gun={gunFor(shooterHeight(settings))} onChange={changeMark} onLock={(on) => lockMark(selMark.id, on)} onNew={() => startDraw(selMark.layer)} onDelete={() => deleteMark(selMark.id)} onName={selMark.layer === 'breakout' && !selMark.locked ? () => setPrompt({ kind: 'markName', id: selMark.id }) : undefined} />}

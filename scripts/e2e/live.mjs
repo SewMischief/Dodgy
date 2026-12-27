@@ -19,6 +19,7 @@ const page = await ctx.newPage();
 
 const closeSheets = async () => {
   for (const b of await page.locator('.sheet [aria-label="Close"]').all()) await b.click().catch(() => {});
+  if (await page.getByRole('button', { name: 'Close the menu' }).count()) await page.getByRole('button', { name: 'Close the menu' }).click();
 };
 /** Runs fn(get, put) against Dodgy's IndexedDB store inside the page. */
 const idb = (fn, argv) =>
@@ -99,7 +100,8 @@ const saved = await idb(async (get) => {
 check(saved.video === 'https://youtu.be/abc?t=5025' && saved.stream === 5025, 'the video link and the point’s stream time are saved');
 // During a game the bars step aside; Back, then Now, returns to the Live page.
 const toNow = async () => {
-  await page.locator('.match-top [aria-label="Back"]').click();
+  await page.locator('.match-menu-btn').click();
+  await page.locator('.fm-sheet .pg-link').click();
   await page.waitForTimeout(400);
   await closeSheets();
   await openPage(page, 'Now');
@@ -119,7 +121,8 @@ await toNow();
 if (setup?.layout) {
   await page.getByRole('button', { name: /Field view/ }).click();
   await page.waitForTimeout(1500);
-  check((await sectionPages(page)).on === 'Now', 'Now › Field view shows the event’s layout and stays in Live');
+  check((await page.evaluate(() => JSON.parse(localStorage.getItem('dodgy:place')).name)) === 'sandbox' && (await page.locator('.editor').isVisible()), 'Now › Field view opens the event’s layout in Fields, on Walk');
+  await openMode(page, 'Live');
 }
 await openPage(page, 'Now');
 await page.getByRole('button', { name: /Rule help/ }).click();
@@ -141,7 +144,8 @@ await page.getByRole('button', { name: /Practice game/ }).click();
 await page.waitForSelector('.practice-bar', { timeout: 10000 }).catch(() => {});
 check(await page.locator('.practice-bar').isVisible(), 'Practice game opens with "nothing here counts"');
 const made = await idb(async (get) => (await get('track:tournaments')).some((t) => t.id === 'practice'));
-await page.locator('.match-top [aria-label="Back"]').click();
+await page.locator('.match-menu-btn').click();
+await page.locator('.fm-sheet .pg-link').click();
 await page.waitForTimeout(400);
 await closeSheets();
 const names = await page.locator('.now-card, .match-open').allTextContents();

@@ -233,7 +233,7 @@ export default function LayoutsScreen({
             <button className="btn" onClick={pick(() => setCleaning(menuFor))}>Clean copy</button>
             <button className="btn" onClick={pick(() => void share(menuFor))}>Share file</button>
             {events.length > 0 && <button className="btn" onClick={pick(() => setMoving(menuFor))}>Move to an event</button>}
-            {inEvents.has(menuFor.id) && <button className="btn" onClick={pick(() => void moveLayout(menuFor.id, null).then(refresh))}>Move to the {NAMES.sandbox}</button>}
+            {inEvents.has(menuFor.id) && <button className="btn" onClick={pick(() => void moveLayout(menuFor.id, null).then(refresh))}>Move to {NAMES.sandbox}</button>}
             <button className="btn danger-text" onClick={pick(() => void removeLayout(menuFor))}>Delete</button>
           </div>
         </Sheet>
@@ -260,7 +260,7 @@ export default function LayoutsScreen({
                 {e.name}
               </button>
             ))}
-            <button className="btn big" onClick={() => void moveLayout(moving.id, null).then(() => { setMoving(null); refresh(); })}>The {NAMES.sandbox}</button>
+            <button className="btn big" onClick={() => void moveLayout(moving.id, null).then(() => { setMoving(null); refresh(); })}>{NAMES.sandbox}</button>
           </div>
         </Sheet>
       )}

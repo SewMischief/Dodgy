@@ -33,7 +33,7 @@ test('the player is a tile in Options, in Field Day too', () => {
 // Goldy (Dec 22): "treat dodgy and fields and fieldday the same... full functionality" until the public release.
 test('Play is offered in Field Day the same way as on Dodgy’s Fields', () => {
   const editor = read('../components/Editor.tsx');
-  assert.match(editor, /useModes\([^\n]*onPlay: askPlay \}\)/);
+  assert.match(editor, /<FieldModes [^\n]*onPlay=\{askPlay\}/);
   assert.match(editor, /onMode: goFieldMode, onPlay: askPlay \}/);
   const config = read('../../vite.config.ts');
   assert.equal(config.match(/play: fileURLToPath\(new URL\('\.\/play\.html'/g)?.length, 2, 'both builds make the game’s page');

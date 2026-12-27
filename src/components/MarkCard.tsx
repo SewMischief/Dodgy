@@ -42,9 +42,9 @@ export function MarkHeights({ m, layout, library, gun, onChange }: HeightsProps)
  * The picked lane, bounce, or breakout (Goldy, Dec 20): a new one stays picked so you can drag its points and check
  * it in 2D and 3D, until Set locks it in place or + New starts the next one. Its heights slide here. Same card in 2D
  * and 3D. `flat`: over the 2D field, where on a wide screen it opens at the bottom for a line in the top half, so it
- * doesn't cover the points you drag. `bar`: a top bar is on screen, so it stays below it.
+ * doesn't cover the points you drag.
  */
-export default function MarkCard({ m, flat = false, bar = false, layout, library, gun, onChange, onLock, onNew, onDelete, onName }: Omit<HeightsProps, 'onChange'> & { flat?: boolean; bar?: boolean; onChange?: HeightsProps['onChange']; onLock: (locked: boolean) => void; onNew: () => void; onDelete: () => void; onName?: () => void }) {
+export default function MarkCard({ m, flat = false, layout, library, gun, onChange, onLock, onNew, onDelete, onName }: Omit<HeightsProps, 'onChange'> & { flat?: boolean; onChange?: HeightsProps['onChange']; onLock: (locked: boolean) => void; onNew: () => void; onDelete: () => void; onName?: () => void }) {
   const info = layerInfo(m.layer);
   // Decided when a line is picked, so the card doesn't jump while that line is dragged.
   const [low, setLow] = useState({ id: '', on: false });
@@ -53,7 +53,7 @@ export default function MarkCard({ m, flat = false, bar = false, layout, library
     setLow({ id: m.id, on: Math.min(...ys) < FIELD_WIDTH - Math.max(...ys) });
   }
   return (
-    <div className={'mark-card' + (flat ? ' flat' : '') + (flat && low.on ? ' low' : '') + (bar ? ' bar' : '')} role="group" aria-label={'Picked ' + info.one.toLowerCase()}>
+    <div className={'mark-card' + (flat ? ' flat' : '') + (flat && low.on ? ' low' : '')} role="group" aria-label={'Picked ' + info.one.toLowerCase()}>
       <span className="mark-card-name">
         <i style={{ background: info.color }} />
         <span>

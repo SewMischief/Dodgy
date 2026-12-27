@@ -1033,7 +1033,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     <div className="match">
       {match.tournamentId === PRACTICE_ID && (
         <p className="practice-bar" role="status">
-          <Ic n="target" /> Practice game: nothing here counts.
+          <span><Ic n="target" /> Practice game: nothing here counts.</span>
           <button className="btn" onClick={() => void import('./liveActions').then((a) => a.endPractice()).then(onBack)}>End practice</button>
         </p>
       )}
@@ -1548,7 +1548,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
           </div>
         </MenuDrop>
       )}
-      {noteOpen && <NoteSheet where={here()} onSaved={() => flash('Saved')} onClose={() => setNoteOpen(false)} />}
+      {noteOpen && <NoteSheet where={here()} onSaved={() => (setMenu(false), flash('Saved'))} onClose={() => setNoteOpen(false)} />}
       {generalNote && (
         <NoteSheet
           where={generalNote === 'match' ? { ...here(), pointId: '', phase: 0, beat: 0 } : here()}

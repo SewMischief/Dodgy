@@ -366,6 +366,7 @@ export function MenuDrop({ title, up, onClose, children }: { title: string; /** 
   return (
     <div className="fm-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="fm-bar" />
+      <DodgyButton open onClick={onClose} label="Close the menu" />
       <HomeBubble onClose={onClose} />
       {nav?.tabs && <Bubbles list={nav.tabs} onClose={onClose} />}
       <div className="fm-sheet" role="dialog" aria-label={title}>

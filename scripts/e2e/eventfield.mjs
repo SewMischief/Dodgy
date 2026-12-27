@@ -52,8 +52,8 @@ async function run(device) {
   await act('Notes').click();
   await page.locator('.sheet textarea').first().waitFor();
   ok(true, 'team notes open');
-  await page.keyboard.press('Escape');
-  if (await page.locator('.sheet').count()) await page.locator('.sheet button[aria-label="Close"], .sheet .x').first().click();
+  await page.locator('.fm-back').click();
+  await page.locator('.dm-btn:visible').click();
 
   // Play, running forward into bunkers, changes nothing on the event's field.
   await bubble('Play');

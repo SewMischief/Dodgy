@@ -123,7 +123,6 @@ input, textarea, select { -webkit-user-select: text; user-select: text; font: in
 
 /* ---------- Editor ---------- */
 .editor { height: 100%; display: flex; flex-direction: column; }
-.editor .topbar { flex-wrap: wrap; }
 
 .editor-body { flex: 1; min-height: 0; display: flex; }
 .tray {
@@ -993,9 +992,6 @@ html.phone .menu { padding-bottom: calc(var(--safe-bottom) + 90px); }
 
 /* Phone lists: the button rows wrap instead of running off the right edge. */
 /* Phone layout screens (Build, Plan, Review, Sandbox): a slimmer header so the field gets the room. */
-html.phone .editor .topbar { gap: 6px; padding-top: calc(var(--safe-top) + 6px); padding-bottom: 6px; row-gap: 6px; }
-html.phone .editor .topbar .btn { min-height: 42px; padding: 0 11px; font-size: 15px; }
-html.phone .editor .topbar .btn.icon { width: 42px; padding: 0; }
 
 /* The Sandbox group in the Build list is a list like the others (the Sandbox screen's own .sandbox rule was laying it out sideways). */
 .event-group.sandbox { display: grid; height: auto; }
@@ -1159,21 +1155,10 @@ html.phone .view3d .birds-label { display: none; }
 /* White labels under the 3D controls and the hint line: off unless turned on in the guide (Goldy, Dec 13). */
 html:not([data-labels='on']) :is(.stick-label, .v3-hint) { display: none; }
 .guide-labels { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 10px; font-weight: 600; }
-.guide-labels input { width: 22px; height: 22px; accent-color: var(--accent); }
 
-/* The Field's two chips (Goldy's pick B, Dec 13): the field's name top left, Make / Walk / Plan + ⋯ top right.
-   They float over 2D and 3D, so the field gets nearly the whole screen. */
-
-.fchip-mode { right: 10px; }
-
-@keyframes fchip-in { from { opacity: 0; transform: scale(.96); } }
-
-/* Room under the chips: the 2D field and the floating cards start below them. */
+/* Room under the logo: the 2D field and the floating cards start below them. */
 .sandbox .editor-body { padding-top: calc(var(--safe-top) + 58px); }
 .sandbox .fc-zone.z-3d { top: calc(var(--safe-top) + 72px); }
-/* Phones: the word sits small under each icon, so Make, Walk, and Plan say what they are and the bar still fits
-   (Field Day review FD-R4: icons alone meant nothing to someone new). */
-html.phone .fchip-mode { gap: 2px; }
 
 /* Fields' one menu (Goldy's pick Menu-D, Dec 17): a round button opens a sheet from the bottom, in thumb reach. */
 /* Icon size for the menu's own icons only: the Weather and Sun dials inside it (.fm-extra) keep their own size and
@@ -1538,12 +1523,11 @@ html .team-lock .btn.primary { background: #3f5a49; border-color: #3f5a49; color
 .dm-btn.dragging { box-shadow: 0 10px 24px #0006; transition: none; }
 .dm-btn img { width: 44px; height: 44px; border-radius: 50%; display: block; pointer-events: none; }
 html[data-fieldmenu] .dm-global { display: none; }
-/* Room for the button on the pages' top rows, beside it and below it (their first row starts under the logo). */
-.app-page .topbar { padding-left: calc(env(safe-area-inset-left) + 72px) !important; }
-/* iPad (review RV4, Dec 22): the Dodgy button is drawn 1.4 times bigger there (89 px), so its rows need more room. */
-html.tablet .app-page .topbar { padding-left: calc(env(safe-area-inset-left) + 98px) !important; }
-.app-page :not(.editor) > .topbar { min-height: calc(var(--safe-top) + 74px); }
-html.tablet .app-page :not(.editor) > .topbar { min-height: calc(var(--safe-top) * 1.4 + 98px); }
+/* A match's top row has the logo in it, in the same spot as on every page. */
+.app-page .topbar { padding-left: calc(env(safe-area-inset-left) + 8px) !important; }
+html.tablet .app-page .topbar { padding-left: calc(env(safe-area-inset-left) + 11px) !important; }
+.app-page .topbar { min-height: calc(var(--safe-top) + 74px); }
+html.tablet .app-page .topbar { min-height: calc(var(--safe-top) * 1.4 + 98px); }
 .dm-more { margin-top: 8px; }
 .fm-tile { color: var(--text); }
 .fm-tile.on { color: var(--text); }
@@ -1624,10 +1608,10 @@ html.tablet .fm-sheet { max-height: calc((100dvh - var(--safe-top) - 86px * 1.4 
 .fs-dot { flex: none; width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 1px #0003; }
 .fs-color.small { flex: none; min-height: 40px; padding: 0 6px; }
 .fs-note { color: var(--muted); font-size: 12px; padding: 0 2px 4px; }
-.fs .dm-switch, .theme-colors .dm-switch { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 46px; height: 28px; margin: 0; border-radius: 14px; background: color-mix(in srgb, var(--muted) 35%, var(--panel)); cursor: pointer; transition: background .15s; }
-.fs .dm-switch::after, .theme-colors .dm-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #0003; transition: transform .15s; }
-.fs .dm-switch:checked, .theme-colors .dm-switch:checked { background: var(--accent); }
-.fs .dm-switch:checked::after, .theme-colors .dm-switch:checked::after { transform: translateX(18px); }
+:is(.fs, .guide-labels) .dm-switch, .theme-colors .dm-switch { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 46px; height: 28px; margin: 0; border-radius: 14px; background: color-mix(in srgb, var(--muted) 35%, var(--panel)); cursor: pointer; transition: background .15s; }
+:is(.fs, .guide-labels) .dm-switch::after, .theme-colors .dm-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #0003; transition: transform .15s; }
+:is(.fs, .guide-labels) .dm-switch:checked, .theme-colors .dm-switch:checked { background: var(--accent); }
+:is(.fs, .guide-labels) .dm-switch:checked::after, .theme-colors .dm-switch:checked::after { transform: translateX(18px); }
 /* The picked bunker's pad sits bottom right: the 2D/3D button steps aside while it's open (Goldy's iPad, Dec 20:
    the 3D button covered Set and Delete). */
 /* The underlay in the Fields menu (Goldy, Dec 20): the fold already names it; buttons two to a row. */
@@ -1721,6 +1705,8 @@ html.tablet .sandbox .fc-zone.z-3d { top: calc(var(--safe-top) + 96px); }
 .fm-back span { font-size: 24px; line-height: 1; }
 html .sheet.in-menu { position: static; width: auto; max-width: none; max-height: none; margin: 0; padding: 0; box-shadow: none; background: none; animation: none; transform: none; border: 0; }
 .sheet.in-menu .sheet-head { margin-bottom: 8px; }
+/* The menu is narrow, so each box goes under its name. */
+.sheet.in-menu .form-grid { grid-template-columns: 1fr; gap: 4px; }
 @media (prefers-reduced-motion: reduce) { .fm-page { animation: none; } }
 
 /* The picked lane, bounce, or breakout (Goldy, Dec 20): Set locks it, + New starts the next. Same card in 2D and 3D. */
@@ -1743,7 +1729,7 @@ html.tablet .mark-card { zoom: 1.3; }
 /* Wide screens: the buttons sit beside the name, and the card goes between the logo and Undo (or to the bottom, .low). */
 @media (min-width: 640px) {
   .mark-card { grid-template-columns: 1fr auto; align-items: center; width: min(460px, calc(100vw - 170px)); }
-  .mark-card:not(.bar) { top: calc(var(--safe-top) + 10px); }
+  .mark-card { top: calc(var(--safe-top) + 10px); }
   .mark-card.low { top: auto; bottom: calc(env(safe-area-inset-bottom) + 10px); }
   .mark-card-btns { grid-column: 2; grid-row: 1; grid-template-columns: repeat(3, 72px); }
   .mark-heights { grid-column: 1 / -1; }

@@ -38,7 +38,7 @@ import { APP_NAME, SHOT_SIM } from '../lib/solo';
 import SlideTray from '../slides/SlideTray';
 import { look } from '../lib/look';
 import { newId } from '../lib/store';
-import { useModes, UndoCircles } from '../sandbox/FieldChips';
+import { FieldModes, UndoCircles } from '../sandbox/FieldChips';
 import MarkCard from './MarkCard';
 import { byShown } from '../lib/layerShare';
 import { dragTurn, magnetTurn, normDeg } from '../lib/turnHandle';
@@ -174,18 +174,17 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     const host = hostRef.current;
     if (!host) return;
     const box = host.getBoundingClientRect();
-    const row = document.querySelector('.fchip-mode');
     const stick = stickRef.current?.getBoundingClientRect();
     // Sideways (RV2): the joystick and the height stick beside it cover the lower left.
     const hs = host.parentElement?.querySelector('.hstick')?.getBoundingClientRect();
     const leftEdge = Math.max(stick && stick.width ? stick.right : 0, hs && hs.width && hs.left < box.left + box.width / 2 ? hs.right : 0);
     bandRef.current = {
-      top: row ? Math.max(0, row.getBoundingClientRect().bottom - box.top) : 0,
+      top: 0,
       bottom: stick && stick.height ? Math.max(0, box.bottom - stick.top) : 0,
       left: leftEdge ? Math.max(0, leftEdge + 8 - box.left) : 0,
     };
   };
-  // The top row and joystick can mount after the canvas: measure again after each render, and redraw if it moved.
+  // The joystick can mount after the canvas: measure again after each render, and redraw if it moved.
   useEffect(() => {
     const was = bandRef.current;
     measureBand();
@@ -1754,10 +1753,10 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   // On Fields, Make's view tools go in the one field menu (Goldy's pick Menu-D) instead of a More sheet.
   useFieldMenuSections('make-3d', edit ? [{ title: OPTIONS, items: [birdItem, ...viewItems], extra: viewExtra, extraName: viewExtraName }] : []);
 
-  useModes(fieldBar);
 
   return (
     <div className="view3d">
+      <FieldModes {...fieldBar} />
       <div ref={hostRef} className="view3d-canvas" />
       {error && <div className="overlay-loading">{error}</div>}
       {(edit?.undo ?? fieldUndo) && <UndoCircles undo={(edit?.undo ?? fieldUndo)!} />}
