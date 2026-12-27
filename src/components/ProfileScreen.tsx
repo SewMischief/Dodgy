@@ -11,6 +11,7 @@ import { setSoundOn, soundOn } from '../sandbox/sound';
 import { DEFAULT_SETTINGS as D } from '../lib/types';
 import { LAYERS, SHOW_DEFAULTS, layerShown, shows } from '../lib/marks';
 import { Ic } from '../lib/lineIcons';
+import { fullName } from '../lib/teamMe';
 
 /** Imports, voice clips, the physics deck, and data moves: Dodgy's own, so Field Day never ships them. */
 const DevicePanels = import.meta.env.MODE === 'field' ? null : lazy(() => import('./DevicePanels'));
@@ -46,9 +47,15 @@ function Check({ label, on, def, set }: { label: string; on: boolean; def: boole
 
 /**
  * Your profile (Goldy, Dec 12): tap the logo on the side bar. One page with your name and your own settings.
- * No accounts yet, so the profile lives on this iPad or iPhone; each device has its own.
+ * Signed in to the team's app, You is a summary of my info there, so nothing is typed twice (Goldy, Dec 26).
+ * Everyone else fills it in here, and it stays on this iPad or iPhone.
  */
-export default function ProfileScreen({ settings, onSettings }: { settings: Settings; onSettings: (p: Partial<Settings>) => void }) {
+export default function ProfileScreen({ settings, onSettings, onEditInfo }: {
+  settings: Settings;
+  onSettings: (p: Partial<Settings>) => void;
+  /** Opens my info in the team's app. Not in Field Day. */
+  onEditInfo?: () => void;
+}) {
   const { theme, setTheme } = useContext(ThemeContext);
   const cur = lookById(theme);
   const me: NoteAuthor = settings.me ?? { initials: '', staff: false, number: '' };
@@ -70,6 +77,13 @@ export default function ProfileScreen({ settings, onSettings }: { settings: Sett
       <div className="pf-body">
         <section className="lib-panel pf-me">
           <h2>You</h2>
+          {onEditInfo && settings.teamMe?.on ? (<>
+          <div className="pf-sum">
+            <b>{fullName(settings.teamMe.said) || name}</b>
+            <span className="muted">{[me.initials, me.staff ? 'Staff' : 'Player', me.number && '#' + me.number, settings.teamMe.said.height && feet(settings.teamMe.said.height / 12)].filter(Boolean).join(', ')}</span>
+          </div>
+          <button className="btn primary" onClick={onEditInfo}>Edit my info</button>
+          </>) : (<>
           <label className="pf-field">
             <span>Name</span>
             <input
@@ -103,6 +117,7 @@ export default function ProfileScreen({ settings, onSettings }: { settings: Sett
               <input className="text-input pf-short" inputMode="numeric" value={me.number ?? ''} maxLength={3} onChange={(e) => setMe({ number: e.target.value.replace(/\D/g, '') })} />
             </label>
           )}
+          </>)}
           </>)}
         </section>
 

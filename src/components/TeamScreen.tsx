@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { SECTION_ICON } from '../lib/sectionIcons';
 import { LOGISTICS, teamAppUrl } from '../lib/logistics';
 import { openedTeamApp } from '../lib/ticker';
+import type { TeamMe } from '../lib/teamMe';
 import type { TeamPage } from '../shell/modes';
 import { DM_ICON, useDodgyItems } from './DodgyMenu';
 import PageHead, { PageUp } from './PageHead';
@@ -13,7 +14,7 @@ const PAGES: Record<TeamPage, { title: string; tab: string; add?: { label: strin
   money: { title: 'Money', tab: 'expenses', add: { label: 'Add an expense', act: 'expense' } },
 };
 
-/** What the team's app says about the person using it. It never says who they are. */
+/** What the team's app says about the person using it. */
 interface TeamState {
   /** Signed in, so they have a profile and travel of their own. */
   signedIn: boolean;
@@ -23,13 +24,24 @@ interface TeamState {
   owner: boolean;
   /** The trip's name. */
   title: string;
+  /** Whose profile is open on Trip. */
+  person?: string;
+  /** The few things about them that Dodgy uses. */
+  me?: TeamMe;
 }
 
 /**
  * Our own team's pages (Goldy, Dec 23): the trip, the chat, and the money. They are the team's own app, shown under
  * Dodgy's header and run from Dodgy's menu, so it looks like one app (Goldy, Dec 26). Our roster is the fourth page.
  */
-export default function TeamScreen({ page, onPage }: { page: TeamPage; onPage: (p: TeamPage) => void }) {
+export default function TeamScreen({ page, onPage, onMe, first }: {
+  page: TeamPage;
+  onPage: (p: TeamPage) => void;
+  /** Who is signed in, each time the app says so. Undefined when nobody is. */
+  onMe: (me?: TeamMe) => void;
+  /** Something to ask for once they're signed in, then forgotten: Your profile opens my info ready to edit. */
+  first: RefObject<string | undefined>;
+}) {
   const [online, setOnline] = useState(navigator.onLine);
   const [state, setState] = useState<TeamState | null>(null);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -52,7 +64,13 @@ export default function TeamScreen({ page, onPage }: { page: TeamPage; onPage: (
     };
   }, []);
   // Again each time the app speaks up: it may have been loading, or waiting for signal, when the page changed.
-  useEffect(() => tell(p.tab), [p.tab, state]);
+  useEffect(() => {
+    tell(p.tab, state?.signedIn ? first.current : undefined);
+    if (!state) return;
+    if (state.signedIn) first.current = undefined;
+    onMe(state.signedIn ? state.me : undefined);
+  }, [p.tab, state]);
+  const person = page === 'trip' ? state?.person : undefined;
 
   const go = (to: TeamPage, act?: string) => {
     onPage(to);
@@ -72,9 +90,9 @@ export default function TeamScreen({ page, onPage }: { page: TeamPage; onPage: (
   return (
     <div className="tm-page">
       <PageHead
-        title={p.title}
-        sub={page === 'info' ? <PageUp to="Trip" onClick={() => go('trip')} /> : state?.title}
-        add={p.add && canAdd ? { label: p.add.label, onClick: () => tell(p.tab, p.add!.act) } : undefined}
+        title={person || p.title}
+        sub={person ? <PageUp to="Trip" onClick={() => tell('team', 'list')} /> : page === 'info' ? <PageUp to="Trip" onClick={() => go('trip')} /> : state?.title}
+        add={p.add && canAdd && !person ? { label: p.add.label, onClick: () => tell(p.tab, p.add!.act) } : undefined}
       />
       {online ? <iframe ref={frame} src={src} title="Our team" allow="clipboard-write" /> : <p>This page needs internet. It opens here once you have signal.</p>}
     </div>

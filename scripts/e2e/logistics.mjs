@@ -2,7 +2,7 @@
 //   node scripts/e2e/logistics.mjs [--device="iPhone 15"] [--shots=/some/folder]
 // Trip, Chat, and Money are the team's own app under Dodgy's header, run from Dodgy's menu. The real app is never
 // contacted: a stand-in says who is signed in, and writes down what Dodgy asks it for.
-import { chromium, devices, openMenuItem, openPage, sectionPages, serveDist } from './serve.mjs';
+import { chromium, devices, openMenuItem, openPage, openSettings, sectionPages, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 const shots = arg('shots');
@@ -66,6 +66,15 @@ await openMenuItem(page, 'The house');
 check(await told('team house'), 'The house opens on Trip');
 await openMenuItem(page, 'Who can get in');
 check(await told('team people'), 'the owner finds Who can get in there');
+// Someone's profile takes over Trip's header, and ‹ Trip goes back to the list.
+const say = (more) => app.locator('body').evaluate((_, w) => parent.postMessage({ logistics: w }, '*'), { ...who, ...more });
+await say({ person: 'Sparky' });
+await page.locator('.pg-head h1', { hasText: 'Sparky' }).waitFor();
+check((await add.count()) === 0, 'a profile has its name on top, and nothing to add');
+await page.locator('.pg-link', { hasText: 'Trip' }).click();
+check(await told('team list'), '‹ Trip asks for the list again');
+await say({ person: '' });
+await add.waitFor();
 const loads = asked;
 await openPage(page, 'Chat');
 check((await title()) === 'Chat' && (await told('messages')) && (await add.count()) === 0, 'Chat shows the messages');
@@ -76,6 +85,31 @@ check(asked === loads, 'changing pages never loads the app again');
 await openPage(page, 'Roster');
 await page.locator('.ro-page').waitFor();
 check((await sectionPages(page)).on === 'Roster', 'Roster keeps Team’s round buttons');
+
+// My info, kept for notes and the 3D walk, and one form for all of it (Goldy, Dec 26).
+await openPage(page, 'Trip');
+who = { ...who, me: { first: 'Sam', last: 'Rivera', nickname: 'Sparky', initials: 'SR', staff: false, number: '24', height: 70 } };
+await say({});
+await openSettings(page, 'Profile');
+const you = page.locator('.pf-me');
+await you.getByText('Sam “Sparky” Rivera').waitFor();
+check((await you.locator('.muted').innerText()) === 'SR, Player, #24, 5′10″' && (await title()) === 'Sparky', 'Your profile sums up my info');
+check((await page.locator('.pf-play .pf-step b').innerText()) === '5′10″', 'the 3D walk uses my height');
+if (shots) await page.screenshot({ path: `${shots}/2-profile.png` });
+await you.getByRole('button', { name: 'Edit my info' }).click();
+check((await title()) === 'My info' && (await told('me edit')), 'Edit my info opens the form');
+who = { signedIn: false, approved: false, owner: false, title: '' };
+await say({});
+await openSettings(page, 'Profile');
+check((await you.locator('input').first().inputValue()) === 'Sparky', 'signed out, what was saved stays, and can be changed here');
+await page.locator('.dm-btn:visible').first().click();
+await page.keyboard.press('Escape');
+await page.evaluate(() => localStorage.setItem('dodgy:place', JSON.stringify({ name: 'team' })));
+who = { signedIn: true, approved: true, owner: true, title: 'World Cup 2026' };
+await page.reload();
+await add.waitFor();
+await openPage(page, 'Roster');
+await page.locator('.ro-page').waitFor();
 
 await ctx.setOffline(true);
 await openPage(page, 'Trip');

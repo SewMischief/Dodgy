@@ -120,10 +120,10 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
   profile: {
     section: 'home',
     title: 'Your profile',
-    about: 'Your name and how the app looks and works for you. It stays on this iPad or iPhone only.',
+    about: 'Your name and how the app looks and works for you. Settings stay on this iPad or iPhone only.',
     spots: [
       ...COMMON,
-      { find: '.pf-me', name: 'You', text: 'Your name, and the initials and number that tag your team notes.' },
+      { find: '.pf-me', name: 'You', text: 'Your name, and the initials and number that tag your team notes. Signed in to Team, Edit my info opens the one form for all of it.' },
       { find: 'btn:Back up everything', name: 'Back up everything', text: 'One file with everything on this iPad. Save it to Files or iCloud Drive.' },
       { find: 'btn:Restore from a backup', name: 'Restore', text: 'Puts this iPad back exactly as a backup file was. You can undo it.' },
       { find: '.offline-panel', name: 'No internet', text: 'Dodgy opens with no internet once it has been opened with it. Save everything also keeps voice scouting and the physics deck on this device.' },
