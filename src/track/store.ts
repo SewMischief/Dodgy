@@ -37,7 +37,7 @@ export interface MatchSummary {
 /** Every real tournament. Pass `practice` to include the practice one (screens that open a game by id). */
 export async function loadTournaments(practice = false): Promise<Tournament[]> {
   let t = ((await get(K_TOURS)) as Tournament[] | undefined) ?? [];
-  // A damaged file brought in before v3.78 left a tournament with no teams list, which every list of teams crashed on.
+  // A damaged file brought in before v3.81 left a tournament with no teams list, which every list of teams crashed on.
   if (t.some((x) => !Array.isArray(x.teams))) {
     t = t.map((x) => (Array.isArray(x.teams) ? x : { ...x, teams: [] }));
     await set(K_TOURS, t);
