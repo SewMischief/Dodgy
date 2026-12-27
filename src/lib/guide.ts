@@ -56,7 +56,7 @@ export const SECTION_NAMES: Record<GuideSection, string> = {
 };
 
 // Things that show on almost every page.
-const LOGO: GuideSpot = { find: '.dm-btn', name: 'Dodgy menu', text: 'Tap the logo for the menu. Home, and the other pages of the section you are in, come out beside it. What else this page can do is in the menu too.' };
+const LOGO: GuideSpot = { find: '.dm-btn', name: 'Dodgy menu', text: 'Tap the logo for the menu. Home, and the other pages of the section you are in, come out beside it. What else this page can do is in the menu too. When the logo turns red, the team has a newer plan: Update plans is first in the menu.' };
 const THEME_BTN: GuideSpot = { find: 'btn:Theme', name: 'Theme', text: 'Changes the colors and scenery. Your layouts and stats stay the same.' };
 const COMMON = [LOGO];
 const UNDO: GuideSpot = { find: ['[aria-label="Undo"]'], name: 'Undo', text: 'Takes back your last change. Redo next to it puts it back.' };
@@ -78,7 +78,6 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     spots: [
       { find: '.start-event', name: 'Event', text: 'The event that is Live, or the one being set up next. Tap it to change events.' },
       { find: '.start-field', name: 'Layout', text: 'The event’s layout. Tap it to open Plan on it. Switch in the logo menu picks the event. With no layout in the event, it’s the default one, picked on a field in Fields.' },
-      { find: '.tp-update', name: 'Update plans', text: 'Shows when the team has a newer plan. One tap gets it. Try to update means the ones here may be old.' },
       { find: 'btn:Field', name: 'Field', text: 'Opens the layout in Plan: breakouts, lanes, zones, and names. Tap the logo there for Build, Walk, Play, and your other fields.' },
       { find: 'btn:Scout', name: 'Scout', text: 'Track points live, for us and other teams.' },
       { find: 'btn:Review', name: 'Review', text: 'Games and stats.' },

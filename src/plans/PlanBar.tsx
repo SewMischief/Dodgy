@@ -17,7 +17,7 @@ export default function PlanBar({ local, onReady, onAccess, onOpen }: {
   onAccess: (can: boolean) => void;
   onOpen: () => void;
 }) {
-  const s = usePlans(120_000);
+  const s = usePlans();
   useEffect(() => {
     let on = true;
     const hold = plans.hold(local);

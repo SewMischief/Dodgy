@@ -14,20 +14,21 @@ import './plans.css';
 
 /**
  * Team plans (Dec 26, 2026): what everyone on the team has sent, the Game plan first, with the layout you came from on
- * top to send. Opened from Plan's part of the Dodgy menu, and from the button on Home, whose tap also gets every newer
- * plan (`get`).
+ * top to send. Opened from Plan's part of the Dodgy menu, and from the menu's first row while the Dodgy is red,
+ * whose tap also gets every newer plan (`get`).
  */
 export default function PlansScreen({ from, get, name, onOpen, onSignIn }: {
   /** The layout it was opened from. */
   from?: { id: string; name: string };
-  get?: boolean;
+  /** Get every newer plan now. Each tap is a new number. */
+  get?: number;
   /** This device's name, to suggest what to call your plan. */
   name?: string;
   /** Opens a layout: to draw on, or only to look. */
   onOpen: (id: string, change: boolean) => void;
   onSignIn: () => void;
 }) {
-  const s = usePlans(120_000);
+  const s = usePlans();
   const [busy, setBusy] = useState('');
   const [note, setNote] = useState('');
   const [more, setMore] = useState<PlanInfo | null>(null);
@@ -48,11 +49,11 @@ export default function PlansScreen({ from, get, name, onOpen, onSignIn }: {
     const n = await plans.update();
     if (n) setNote(n === 1 ? 'You have the newest plan.' : `You have the ${n} newest plans.`);
   });
-  // Home's button: one tap there is the tap for all of them.
-  const got = useRef(false);
+  // The menu's row: one tap there is the tap for all of them.
+  const got = useRef<number>(undefined);
   useEffect(() => {
-    if (!get || got.current) return;
-    got.current = true;
+    if (!get || got.current === get) return;
+    got.current = get;
     void update();
   });
 

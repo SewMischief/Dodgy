@@ -15,19 +15,46 @@ const flip = (key: string, on: boolean, store: Store) => {
   }
 };
 
-/** Home looks for newer plans once this device has seen the team's plans, or its app was opened here. */
+/** Dodgy looks for newer plans once this device has seen the team's plans, or its app was opened here. */
 export const asksForPlans = (store: Store = localStorage) => !!(store.getItem(USED) || tickerState(store));
 export const setUsesPlans = (on: boolean, store: Store = localStorage) => flip(USED, on, store);
 /** A plan is waiting on this device for signal. */
 export const plansWaiting = (store: Store = localStorage) => !!store.getItem(WAITING);
 export const setPlansWaiting = (on: boolean, store: Store = localStorage) => flip(WAITING, on, store);
 
-/** Sends a plan that was waiting, as Dodgy opens and when signal comes back. */
-export function watchPlans(): () => void {
+/* Whether the Dodgy is red: there's a newer plan, or something to know about one of yours (news.ts). */
+let news = false;
+const subs = new Set<() => void>();
+export const hasPlanNews = () => news;
+export function setPlanNews(on: boolean) {
+  if (on === news) return;
+  news = on;
+  subs.forEach((f) => f());
+}
+export const onPlanNews = (f: () => void) => {
+  subs.add(f);
+  return () => void subs.delete(f);
+};
+
+let opened = false;
+/**
+ * Looks for newer plans, and sends any that waited: as Dodgy opens, when it comes back on screen or signal comes back, and
+ * on Home now and then. Other pages, Live above all, never look on a timer. A device that doesn't use plans loads nothing.
+ */
+export function watchPlans(home: boolean): () => void {
   const go = () => {
-    if (plansWaiting()) void import('./plans').then((m) => m.plans.sendWaiting()).catch(() => {});
+    if (document.hidden) return;
+    if (asksForPlans()) void import('./plans').then((m) => m.look()).catch(() => {});
+    else if (plansWaiting()) void import('./plans').then((m) => m.plans.sendWaiting()).catch(() => {});
   };
-  go();
+  if (home || !opened) go();
+  opened = true;
+  const t = home ? setInterval(go, 120_000) : undefined;
+  document.addEventListener('visibilitychange', go);
   window.addEventListener('online', go);
-  return () => window.removeEventListener('online', go);
+  return () => {
+    clearInterval(t);
+    document.removeEventListener('visibilitychange', go);
+    window.removeEventListener('online', go);
+  };
 }

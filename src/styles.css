@@ -1486,6 +1486,8 @@ html .team-lock .btn.primary { background: #3f5a49; border-color: #3f5a49; color
 .start-show img { flex: none; width: 100%; height: 100%; object-fit: contain; scroll-snap-align: center; background: var(--lday-bg); }
 .dm-btn.dragging { box-shadow: 0 10px 24px #0006; transition: none; }
 .dm-btn img { width: 44px; height: 44px; border-radius: 50%; display: block; pointer-events: none; }
+/* A newer team plan: the purple face in red (Goldy, Dec 26). */
+.dm-btn.red img { filter: hue-rotate(88deg) saturate(4.5) brightness(.95); }
 html[data-fieldmenu] .dm-global { display: none; }
 /* A match's top row has the logo in it, in the same spot as on every page. */
 .app-page .topbar { padding-left: calc(env(safe-area-inset-left) + 8px) !important; }

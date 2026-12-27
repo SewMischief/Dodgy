@@ -67,7 +67,15 @@ async function phone(who) {
   };
   const shot = (name) => shots && page.screenshot({ path: `${shots}/${name}.png` });
   await home();
-  return Object.assign(p, { page, db, home, menu, plansFromField, shot, update: page.locator('.tp-update') });
+  return Object.assign(p, {
+    page, db, home, menu, plansFromField, shot,
+    red: page.locator('.dm-btn.red:visible'),
+    /** The red Dodgy, then the menu's first row. */
+    async getPlans() {
+      await page.locator('.dm-btn.red:visible').click();
+      await page.locator('.fm-sheet > .tp-news').click();
+    },
+  });
 }
 const until = async (test, ms = 10000) => {
   for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 50))) if (await test()) return true;
@@ -83,7 +91,7 @@ const goHome = async (p) => {
 // The coach draws, and sends.
 const [coach, player] = await Promise.all([phone({ id: 'c', name: 'Coach', level: 'game' }), phone({ id: 'p', name: 'Player', level: 'send' })]);
 await coach.page.waitForTimeout(500);
-check(coach.asked === 0 && (await coach.update.count()) === 0, 'nobody signed in here yet: Home never asks for plans');
+check(coach.asked === 0 && (await coach.red.count()) === 0, 'nobody signed in here yet: Home never asks for plans');
 await coach.db('layout:' + FIELD, {
   marks: [run('r1', 'Snake', [4, 58, 30, 20, 55, 14]), { id: 'l1', layer: 'lane', points: [8, 60, 110, 18] }],
   notes: [{ id: 'n1', text: 'Team note', at: 1, team: true }, { id: 'n2', text: 'Private note', at: 2 }],
@@ -126,17 +134,17 @@ check(JSON.stringify(team.plans.get(game.id).data).includes('Team note'), 'and t
 // The player gets them from Home, in one tap.
 await player.page.evaluate(() => localStorage.setItem('team-plans', '1'));
 await player.home();
-await player.update.waitFor();
-check((await player.update.innerText()) === 'Update plans', 'Home has a button for the new plans');
-const fit = await player.page.evaluate(() => {
-  const r = (s) => document.querySelector(s).getBoundingClientRect();
-  const [b, f, m] = [r('.tp-update'), r('.start-top'), r('.start-modes')];
-  return b.left >= f.left && b.right <= f.right && b.bottom <= f.bottom && (b.bottom <= m.top || b.right <= m.left) && document.documentElement.scrollWidth <= innerWidth;
-});
-check(fit, 'the button sits on the field, clear of the buttons');
+await player.red.waitFor();
+check(/team plans/.test(await player.red.getAttribute('aria-label')), 'new plans turn the Dodgy red, and it says so aloud');
 await player.shot('home');
-await player.update.click();
+await player.red.click();
+await player.page.locator('.fm-sheet > .tp-news').waitFor();
+check(/^Update plans\s*(Game plan and Casey’s plan|Casey’s plan and Game plan)$/.test(await player.page.locator('.fm-sheet > :first-child').innerText()), 'the first thing in the menu is the update, and which plans');
+await player.page.waitForTimeout(400);
+await player.shot('menu');
+await player.page.locator('.tp-news').click();
 await player.page.getByText('You have the 2 newest plans.').waitFor();
+check((await player.red.count()) === 0, 'then it’s purple again');
 await player.shot('got');
 const mine = JSON.stringify(await player.db('layout:' + FIELD));
 await player.page.locator('.tp-field li.game .tp-open').click();
@@ -166,6 +174,7 @@ await until(() => team.plans.get(game.id).version === 2);
 check(/its bunkers and breakouts are replaced.*Anything else it has stays/.test(asked) && team.plans.get(game.id).data.marks.some((m) => m.id === 'l1') && team.plans.get(game.id).data.notes.length === 1, 'replacing says what it replaces, and the rest stays');
 await player.page.evaluate(() => window.dispatchEvent(new Event('online')));
 await player.page.locator('.tp-bar.new').waitFor();
+check((await player.red.count()) === 1, 'on a field, the Dodgy turns red too');
 check((await player.db(copyId)).marks.length === 2, 'with a plan open, a newer one only says it’s there');
 await player.shot('newer');
 player.slow = 1500;
@@ -177,9 +186,8 @@ await player.page.waitForTimeout(2500);
 player.slow = 0;
 check((await player.db(copyId)).marks.length === 2 && (await player.page.locator('.tp-bar.new').count()) === 1, 'back on the field before it arrives: the open plan stays, and still says there’s a newer one');
 await goHome(player);
-await player.update.waitFor();
-check((await player.update.innerText()) === 'Update plans', 'Home has the button too');
-await player.update.click();
+await player.red.waitFor();
+await player.getPlans();
 await player.page.getByText('You have the newest plan.').waitFor();
 check((await player.db(copyId)).marks.map((m) => m.id).sort().join() === 'l1,r9', 'one tap puts the whole newer plan there');
 check(JSON.stringify(await player.db('layout:' + FIELD)) === mine, 'and the player’s own layout is never touched');
@@ -187,14 +195,14 @@ await player.menu();
 await player.page.locator('.dm-bubble', { hasText: 'Home' }).click();
 await player.page.locator('.start-mode-field').waitFor();
 await player.page.waitForTimeout(800);
-check((await player.update.count()) === 0, 'with the newest, Home says nothing');
+check((await player.red.count()) === 0, 'with the newest, Home says nothing');
 
 // No signal.
 player.signal = false;
 await player.home();
-await player.update.waitFor();
-check((await player.update.innerText()) === 'Try to update', 'no signal: Home offers to try');
-await player.update.click();
+await player.page.waitForTimeout(800);
+check((await player.red.count()) === 0, 'no signal is no reason to turn red');
+await player.plansFromField();
 await player.page.getByRole('button', { name: 'Try to update' }).waitFor();
 check(/May be old\s*Last checked/.test(await player.page.locator('.tp-reach').innerText()), 'Team plans says when it last checked');
 await player.shot('old');
@@ -234,8 +242,7 @@ await player.page.getByText('Removed from the team’s plans').waitFor();
 check((await player.page.locator('.tp-send').count()) === 0, 'someone who only looks has no Send');
 player.who = null;
 await player.home();
-await player.update.waitFor();
-await player.update.click();
+await player.plansFromField();
 await player.page.getByRole('button', { name: 'Sign in' }).click();
 await player.page.locator('.tm-page iframe').waitFor();
 check(true, 'signed out: it says so, and Sign in opens the team’s app');

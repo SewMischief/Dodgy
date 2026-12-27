@@ -26,8 +26,8 @@ export type Screen =
   | { name: 'rosters'; from?: 'team' }
   | { name: 'teams'; team?: string }
   | { name: 'event'; id: string }
-  /** Team plans (src/plans), from Plan (`from`: the open layout) or from Home's button, whose tap also gets the newer ones. */
-  | { name: 'plans'; from?: { id: string; name: string }; get?: boolean }
+  /** Team plans (src/plans), from Plan (`from`: the open layout) or from the red Dodgy's menu, whose tap also gets the newer ones. */
+  | { name: 'plans'; from?: { id: string; name: string }; get?: number }
   /** `back`: the page the field was opened from, for the way back up in its menu. */
   | { name: 'sandbox'; open: 'last' | 'shelf' | { id: string; mode: 'make' | 'walk' | 'plan' }; back?: Screen };
 

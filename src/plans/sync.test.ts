@@ -4,6 +4,7 @@ import { plansApi } from './api.ts';
 import { canChange, cleanInfo, hashOf, NEEDS, tooNew } from './format.ts';
 import { asksForPlans, setUsesPlans } from './gate.ts';
 import { standIn, type Person } from './standIn.ts';
+import { planNews } from './news.ts';
 import { makePlans, newer, type Fields, type Kv } from './sync.ts';
 import { teamCopyId } from '../lib/teamCopy.ts';
 
@@ -566,4 +567,27 @@ test('a new Game plan isn’t called short of parts nobody drew', async () => {
   a.draw('wc', 'A');
   await a.plans.send('wc', 'game', 'Game plan');
   assert.deepEqual((await a.plans.state()).links[0].leftOut, []);
+});
+
+test('the Dodgy turns red for a newer plan, says which, and never only because the last check is old', async () => {
+  const s = standIn();
+  const a = device(s, coach);
+  const b = device(s, viewer);
+  a.add('wc');
+  await a.plans.send('wc', 'game', 'Game plan');
+  await a.plans.send('wc', 'own', 'Break one');
+  const news = async () => planNews(await b.plans.state());
+  assert.equal(await news(), null);
+  await b.plans.check();
+  assert.deepEqual(await news(), { title: 'Update plans', detail: 'Game plan and Break one', get: true });
+  await b.plans.update();
+  assert.equal(await news(), null);
+  b.signal = false;
+  await b.plans.check();
+  assert.equal(await news(), null);
+  b.signal = true;
+  const [p] = s.plans.values();
+  Object.assign(p, { version: 2, needs: '99.0' });
+  await b.plans.check();
+  assert.deepEqual(await news(), { title: 'See new plans', detail: 'They need a newer Dodgy', get: false });
 });

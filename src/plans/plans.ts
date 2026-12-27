@@ -2,7 +2,8 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createStore, del, entries, get, set, type UseStore } from 'idb-keyval';
 import { plansApi } from './api';
 import { fields } from './fields';
-import { setPlansWaiting, setUsesPlans } from './gate';
+import { setPlanNews, setPlansWaiting, setUsesPlans } from './gate';
+import { planNews } from './news';
 import { makePlans, type Kv, type State } from './sync';
 
 const kv = (store?: UseStore): Kv => ({
@@ -23,26 +24,32 @@ export const plans = makePlans({
   changed: (s) => {
     now = s;
     if (s.reach === 'ok') setUsesPlans(true);
-    // Not on the team: Home stops asking. The Team plans page still does.
+    // Not on the team: Dodgy stops asking by itself. The Team plans page still does.
     if (s.reach === 'not-allowed') setUsesPlans(false);
     setPlansWaiting(s.waiting.some((i) => !i.refused));
+    setPlanNews(!!planNews(s));
     subs.forEach((f) => f());
   },
 });
 
+let looking: Promise<unknown> | undefined;
+/** Looks for newer plans, once at a time however many ask. */
+export const look = () => (looking ??= plans.check().finally(() => (looking = undefined)));
+
 /**
- * Team plans as this device knows them (null until read), looking for newer ones now, when Dodgy comes back on screen,
- * when signal comes back, and every `every` milliseconds while it stays open. Looking never changes a plan.
+ * Team plans as this device knows them (null until read). With `looks`, it looks for newer ones now, when Dodgy comes back
+ * on screen, when signal comes back, and every 2 minutes while it stays open. Looking never changes a plan.
  */
-export function usePlans(every?: number): State | null {
+export function usePlans(looks = true): State | null {
   const [first, setFirst] = useState<State | null>(now);
   const live = useSyncExternalStore((f) => (subs.add(f), () => void subs.delete(f)), () => now);
   useEffect(() => {
     let on = true;
     void plans.state().then((s) => on && setFirst(s));
-    const ask = () => !document.hidden && void plans.check().catch(() => {});
+    if (!looks) return () => void (on = false);
+    const ask = () => !document.hidden && void look().catch(() => {});
     ask();
-    const t = every ? setInterval(ask, every) : undefined;
+    const t = setInterval(ask, 120_000);
     document.addEventListener('visibilitychange', ask);
     window.addEventListener('online', ask);
     return () => {
@@ -51,6 +58,6 @@ export function usePlans(every?: number): State | null {
       document.removeEventListener('visibilitychange', ask);
       window.removeEventListener('online', ask);
     };
-  }, [every]);
+  }, [looks]);
   return live ?? first;
 }

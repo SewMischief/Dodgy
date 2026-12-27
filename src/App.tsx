@@ -101,8 +101,8 @@ export default function App() {
     })();
   }, []);
 
-  // A plan sent with no signal goes out once there is some.
-  useEffect(watchPlans, []);
+  // Newer team plans turn the Dodgy red, and a plan sent with no signal goes out once there is some.
+  useEffect(() => watchPlans(screen.name === 'start'), [screen.name === 'start']);
 
   // Something opened from the menu went to another page: the menu goes with the old one.
   useEffect(() => closeDodgyMenu(), [screen]);
@@ -178,7 +178,7 @@ export default function App() {
     <ThemeContext.Provider value={theme}>
         {/* Home wears its own Lodge-by-day colors, menu included (Goldy's pick Q, Dec 15). */}
         <div className="app-shell" data-home={place === 'start' ? 'lodge-day' : undefined}>
-          <DodgyNavContext.Provider value={{ current: place, go: goMenu, tabs }}>
+          <DodgyNavContext.Provider value={{ current: place, go: goMenu, tabs, plans: (get, from) => setScreen((at) => ({ name: 'plans', from: from ?? (at.name === 'plans' ? at.from : undefined), get: get ? Date.now() : undefined })) }}>
           <DodgyMenu />
           <VersionTag />
           <div className="app-main">
@@ -248,7 +248,6 @@ export default function App() {
         onReview={() => goRail('review')}
         onFields={() => setScreen({ name: 'sandbox', open: 'shelf' })}
         onTeam={(page) => setScreen({ name: 'team', page })}
-        onPlans={(get) => setScreen({ name: 'plans', get })}
       />
     );
   }
