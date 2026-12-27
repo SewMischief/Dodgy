@@ -36,6 +36,8 @@ test('each unsent day goes out with only the day, name, version, and sections', 
   assert.deepEqual(ok.asked[0], { url: 'https://logistics.sewmischief.com/api/usage', body: { day: '2026-12-25', name: 'Sam', version: 'v3.75', sections: ['Plan'] } });
   assert.deepEqual(ok.sent, ['2026-12-25', '2026-12-26']);
   assert.deepEqual((await run(400)).sent, ['2026-12-25', '2026-12-26'], 'refused for good: not tried forever');
+  const full = await run(429);
+  assert.deepEqual([full.sent, full.asked.length], [[], 2], 'a full day waits without holding up the next');
   const busy = await run(503);
   assert.deepEqual([busy.sent, busy.asked.length], [[], 1], 'a busy server: everything waits');
 });

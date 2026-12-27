@@ -57,7 +57,8 @@ export async function sendDays(days: Days, name: string, sent: (day: string, wha
     const res = await ask(LOGISTICS + 'api/usage', { method: 'POST', body: JSON.stringify({ day, name, version: what.version, sections: what.sections }), keepalive: true, signal: AbortSignal.timeout(20_000) });
     // Refused for good (400, 403) counts as sent, so it isn't tried forever.
     if (res.ok || res.status === 400 || res.status === 403) sent(day, what);
-    else return;
+    // 429: that day is full. The others may not be.
+    else if (res.status !== 429) return;
   }
 }
 
