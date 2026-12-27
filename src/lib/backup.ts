@@ -1,7 +1,7 @@
 // One file with everything on this iPad: layouts, events, tournaments, matches, Library, notes, photos, and
 // settings. Made on demand (Your profile › Back up everything) and restored from the same place. Nothing is sent
 // anywhere: the file goes wherever you save or share it.
-import { clear, entries, get, setMany } from 'idb-keyval';
+import { createStore, entries, get, promisifyRequest } from 'idb-keyval';
 import { checkMade, made, type Made } from './version.ts';
 import { withoutClips } from '../track/gameNotes.ts';
 
@@ -20,11 +20,36 @@ export interface BackupFile {
 /** Caches and older safety copies: not needed in a backup (they rebuild or are backups themselves). */
 const skip = (k: string) => k === 'bunker-icons' || k.startsWith('backup:');
 
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype;
+const PICTURE = 'dodgy:blob';
+
+/** Pictures kept as files (Home's own background) turn into nothing in a text file, so they go in as data URLs. */
+export async function toText(v: unknown): Promise<unknown> {
+  if (v instanceof Blob) {
+    const bytes = new Uint8Array(await v.arrayBuffer());
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return { [PICTURE]: `data:${v.type};base64,${btoa(bin)}` };
+  }
+  return Array.isArray(v) && v.some((x) => x instanceof Blob) ? Promise.all(v.map(toText)) : v;
+}
+
+export function fromText(v: unknown): unknown {
+  const url = isObj(v) && v[PICTURE];
+  if (typeof url === 'string') {
+    const comma = url.indexOf(',');
+    return new Blob([Uint8Array.from(atob(url.slice(comma + 1)), (c) => c.charCodeAt(0))], { type: url.slice(5, url.indexOf(';')) });
+  }
+  return Array.isArray(v) && v.some((x) => isObj(x) && PICTURE in x) ? v.map(fromText) : v;
+}
+
+const allToText = (all: Array<[string, unknown]>) => Promise.all(all.map(async ([k, v]): Promise<[string, unknown]> => [k, await toText(v)]));
+
 /** clips: false leaves the voice clips' audio out for a smaller file (their notes and words stay). */
 export async function backupFile({ clips = true, field = false } = {}): Promise<File> {
   const all = (await entries()) as Array<[IDBValidKey, unknown]>;
   const kept = all.filter(([k]) => typeof k === 'string' && !skip(k)) as Array<[string, unknown]>;
-  const idb = clips ? kept : withoutClips(kept);
+  const idb = await allToText(clips ? kept : withoutClips(kept));
   const local = localPart(localStorage);
   const data: BackupFile = { dodgy: 'backup', v: 1, at: Date.now(), made: made(), ...(field && { field: true as const }), idb, local };
   const d = new Date();
@@ -65,22 +90,45 @@ export function restorePlan(now: Array<[IDBValidKey, unknown]>, nowLocal: Record
   const before: BackupFile = { dodgy: 'backup', v: 1, at, ...(f.field && { field: true as const }), idb: safety, local: nowLocal };
   const local = Object.fromEntries(Object.entries(f.local ?? {}).filter(([k]) => k.startsWith('dodgy:')));
   return {
-    idb: [...keepBackups, ['backup:before-restore', before], ...f.idb] as Array<[IDBValidKey, unknown]>,
+    idb: [...keepBackups, ['backup:before-restore', before], ...f.idb.map(([k, v]) => [k, fromText(v)])] as Array<[IDBValidKey, unknown]>,
     removeLocal: Object.keys(nowLocal).filter((k) => !(k in local)),
     local,
   };
 }
 
-/** Puts the device back exactly as the backup was. Archive keeps an "Undo last restore" button. */
-export async function restoreBackup(f: BackupFile): Promise<void> {
-  const plan = restorePlan((await entries()) as Array<[IDBValidKey, unknown]>, localPart(localStorage), f);
-  await clear();
-  await setMany(plan.idb);
-  for (const k of plan.removeLocal) localStorage.removeItem(k);
-  for (const [k, v] of Object.entries(plan.local)) localStorage.setItem(k, v);
+function putSettings(remove: string[], add: Record<string, string>) {
+  for (const k of remove) localStorage.removeItem(k);
+  for (const [k, v] of Object.entries(add)) localStorage.setItem(k, v);
 }
 
-/** The iPad as it was just before the last restore, if there was one. */
+/**
+ * Puts the device back exactly as the backup was. It all goes in, or nothing changes: clearing and writing are one
+ * step (one IndexedDB transaction), so running out of room partway leaves the device as it was.
+ */
+export async function restoreBackup(f: BackupFile): Promise<void> {
+  const before = localPart(localStorage);
+  try {
+    const plan = restorePlan((await entries()) as Array<[IDBValidKey, unknown]>, before, f);
+    putSettings(plan.removeLocal, plan.local);
+    // The same store the rest of the app uses: Field Day has its own (src/field/idb.ts).
+    await createStore(f.field ? 'dodgy-field' : 'keyval-store', 'keyval')('readwrite', (store) => {
+      store.clear();
+      try {
+        for (const [k, v] of plan.idb) store.put(v, k);
+      } catch (e) {
+        store.transaction.abort();
+        throw e;
+      }
+      return promisifyRequest(store.transaction);
+    });
+  } catch (cause) {
+    putSettings(Object.keys(localPart(localStorage)), before);
+    throw new Error('It couldn’t be restored, so nothing on this device was changed. It may be out of room: free some up, then try again.', { cause });
+  }
+}
+
+/** The iPad as it was just before the last restore, if there was one, ready to be written as text. */
 export async function beforeRestore(): Promise<BackupFile | undefined> {
-  return (await get('backup:before-restore')) as BackupFile | undefined;
+  const b = (await get('backup:before-restore')) as BackupFile | undefined;
+  return b && { ...b, idb: await allToText(b.idb) };
 }

@@ -78,8 +78,8 @@ export async function undoIds(): Promise<void> {
   if (!pre) throw new Error('The safety copy from before the ID move isn’t on this device.');
   await set(K_TOURS, pre.tours);
   await set(K_TEAMS, pre.library);
-  for (const [k] of await entries()) if (typeof k === 'string' && k.startsWith(FILE)) await del(k);
   for (const [k, f] of Object.entries(pre.files)) await set(FILE + k, f);
+  for (const [k] of await entries()) if (typeof k === 'string' && k.startsWith(FILE) && !(k.slice(FILE.length) in pre.files)) await del(k);
   for (const l of pre.layouts) {
     const lay = (await get(`layout:${l.id}`)) as Layout | undefined;
     if (lay) await set(`layout:${l.id}`, { ...lay, event: { ...lay.event, name: l.name } });
