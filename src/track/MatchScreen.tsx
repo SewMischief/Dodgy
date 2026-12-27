@@ -1557,8 +1557,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
           onClose={() => setGeneralNote(null)}
         />
       )}
-      {/* Its notes open in its place in the menu, not under it. */}
-      {overOpen && generalNote !== 'match' && (
+      {/* Its notes, typed or being checked, open in its place in the menu, not under it. */}
+      {overOpen && generalNote !== 'match' && !(talkOpen && talks[0]) && (
         <Sheet title="Game over" onClose={() => setOverOpen(false)}>
           <p className="muted small">Notes on the whole game? Talk or type them. Say “point 3, …” to fix something in a point; fixes are shown to check.</p>
           <div className="row gap-s">
