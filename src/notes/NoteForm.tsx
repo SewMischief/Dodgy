@@ -179,7 +179,7 @@ export default function NoteForm({ onList }: { onList: () => void }) {
         <span className="nt-who">
           {team ? 'Team, when you send' : <><Ic n="lock" /> Just me</>}
         </span>
-        {onLayout && (
+        {onLayout && (team || !here?.mineOnly) && (
           <button className="nt-link" disabled={!text.trim()} onClick={() => void share(!team)}>
             {team ? 'Make it just me' : 'Share with team'}
           </button>

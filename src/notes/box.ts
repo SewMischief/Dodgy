@@ -46,6 +46,8 @@ export interface NotesHere {
   put: (n: LayoutNote, player?: string) => void;
   /** What a note's tag says now (the thing may have been renamed, or be gone). */
   says: (a: NoteAbout) => string;
+  /** A teammate's plan: its team notes go away when a newer one comes, so notes here are only for you. */
+  mineOnly?: boolean;
   /** Opens the page's own notes list, if it has one. */
   onList?: () => void;
 }

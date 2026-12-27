@@ -596,6 +596,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     else if (to && to !== fieldMode) goFieldMode(to);
   };
   const goFieldMode = (m: SandboxMode) => {
+    if (m !== 'walk' && sandbox.copyFirst) return sandbox.copyFirst();
     if (m === 'make') {
       if (inWalk) goSection(false);
       // A locked field stays where it is until the question is answered.
@@ -942,12 +943,14 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           sync.push(l.notes ?? [], next.notes);
         },
         says: (a) => aboutText(layoutRef.current ?? layout, library, a),
+        mineOnly: !!sandbox.copyFirst,
         onList: () => setMenu('notes'),
       };
 
   /** Dodgy's own buttons in the field menu, on any field: team notes and breakouts to play, plus an event's details. */
   const fieldActs: PageItem[] = [
     { key: 'notes', label: 'Notes' + (openNotes ? ` (${openNotes})` : ''), icon: DM_ICON.note, onClick: () => setMenu('notes'), page: true },
+    ...(sandbox.onPlans && fieldMode === 'plan' ? [{ key: 'plans', label: 'Team plans', icon: DM_ICON.send, onClick: sandbox.onPlans }] : []),
     ...(playBreakouts ? [playBreakouts] : []),
     ...(eventField ? [{ key: 'event', label: 'Details', icon: DM_ICON.more, onClick: () => setMenu('event'), page: true }] : []),
   ];
@@ -1295,7 +1298,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onDeleteMark={deleteMark}
             onNameMark={(id) => setPrompt({ kind: 'markName', id })}
             // Walk and Play never move an event's bunkers, set or not.
-            grab={!eventField && inWalk ? { onChange: onBunkerChange } : undefined}
+            grab={!eventField && !sandbox.copyFirst && inWalk ? { onChange: onBunkerChange } : undefined}
             onTapBunker={noting ? (id) => setAbout(about('bunker', id)) : undefined}
             fieldBar={{ mode: fieldMode, onMode: goFieldMode, onPlay: askPlay }}
             settings={settings}

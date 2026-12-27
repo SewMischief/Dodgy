@@ -1,5 +1,5 @@
 // The Sandbox: fields that belong to no event (docs/restructure-plan.md, Phase 5). Plain layouts, nothing extra.
-import { listLayouts, loadLayout, loadPhoto, newId, savePhoto, saveLayout, type LayoutSummary } from '../lib/store';
+import { listLayouts, listTeamCopies, loadLayout, loadPhoto, newId, savePhoto, saveLayout, type LayoutSummary } from '../lib/store';
 import { loadAllEvents } from '../events/store';
 import type { Layout } from '../lib/types';
 import { eventFieldsOf, type EventField } from './fields';
@@ -8,11 +8,11 @@ export type { EventField };
 const LAST = 'dodgy:sandbox:last';
 export type SandboxMode = 'make' | 'walk' | 'plan';
 
-/** Every field: the free ones, most recently changed first, and each event's, newest event first. */
-export async function listFields(): Promise<{ free: LayoutSummary[]; inEvents: EventField[] }> {
-  const [all, events] = await Promise.all([listLayouts(), loadAllEvents()]);
+/** Every field: the free ones, most recently changed first, each event's, newest event first, and teammates' plans. */
+export async function listFields(): Promise<{ free: LayoutSummary[]; inEvents: EventField[]; team: LayoutSummary[] }> {
+  const [all, team, events] = await Promise.all([listLayouts(), listTeamCopies(), loadAllEvents()]);
   const taken = new Set(events.flatMap((e) => e.layoutIds));
-  return { free: all.filter((l) => !taken.has(l.id)), inEvents: eventFieldsOf(all, events) };
+  return { free: all.filter((l) => !taken.has(l.id)), inEvents: eventFieldsOf(all, events), team };
 }
 
 export function lastField(): { id: string; mode: SandboxMode } | null {

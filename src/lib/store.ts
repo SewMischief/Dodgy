@@ -4,6 +4,7 @@ import type { BunkerType, Layout, Settings } from './types';
 import { DEFAULT_SETTINGS } from './types';
 import { mergeLibrary, migrateBunkers } from './library';
 import { fixOldNxl } from './nxlFit';
+import { isTeamCopy } from './teamCopy';
 
 // Everything is stored on the device (IndexedDB), so the app works with no signal.
 const K_INDEX = 'layouts:index';
@@ -23,7 +24,12 @@ export interface LayoutSummary {
   start?: string;
 }
 
-export async function listLayouts(): Promise<LayoutSummary[]> {
+/** Your own layouts. */
+export const listLayouts = async () => (await listAll()).filter((l) => !isTeamCopy(l.id));
+/** Teammates' plans kept on this device (src/plans). */
+export const listTeamCopies = async () => (await listAll()).filter((l) => isTeamCopy(l.id));
+
+async function listAll(): Promise<LayoutSummary[]> {
   let idx = ((await get(K_INDEX)) as LayoutSummary[] | undefined) ?? [];
   // Older lists don't carry the tournament start day yet: fill it in once.
   if (idx.some((s) => s.start === undefined)) {
