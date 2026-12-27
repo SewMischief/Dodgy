@@ -46,6 +46,7 @@ import { DimButton, useFieldMenuSections } from '../sandbox/FieldMenu';
 import { saveFieldView, shrinkView } from '../sandbox/fieldView';
 import type { SandboxMode } from '../sandbox/store';
 import NippleStick from '../sandbox/NippleStick';
+import { inverted, sign } from '../lib/invert';
 import { click } from '../sandbox/sound';
 import { climb, groundDistance, keyClimb, nextStop, pitchFor, TILT_ABOVE } from '../lib/heightStick';
 import MiniFrame, { miniOn as miniStartsOn, setMiniOn as keepMiniOn } from './MiniFrame';
@@ -1053,8 +1054,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         s.pos.x += -Math.cos(by) * dx - Math.sin(by) * dy;
         s.pos.z += Math.sin(by) * dx - Math.cos(by) * dy;
       } else {
-        s.yaw -= ((e.clientX - p.x) * 0.005) / s.zoom;
-        s.pitch = Math.max(-1.45, Math.min(1.45, s.pitch - ((e.clientY - p.y) * 0.005) / s.zoom));
+        s.yaw -= (sign('lookX') * (e.clientX - p.x) * 0.005) / s.zoom;
+        s.pitch = Math.max(-1.45, Math.min(1.45, s.pitch - (sign('lookY') * (e.clientY - p.y) * 0.005) / s.zoom));
       }
       drags.set(e.pointerId, { x: e.clientX, y: e.clientY });
     };
@@ -1787,7 +1788,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         <span className="stick-arrow down"><Ic n="triDown" /></span>
         <span className="stick-arrow left"><Ic n="prev" /></span>
         <span className="stick-arrow right"><Ic n="play" /></span>
-        <NippleStick onMove={(x, y) => (state.current.move = { x, y })} onEnd={() => (state.current.move = { x: 0, y: 0 })} />
+        <NippleStick onMove={(x, y) => (state.current.move = { x: x * sign('moveX'), y: y * sign('moveY') })} onEnd={() => (state.current.move = { x: 0, y: 0 })} />
         <span className="stick-label">Move</span>
       </div>
 
@@ -1978,7 +1979,7 @@ function HeightStick({ value, height, onChange, birds }: { value: number; height
     const L = live.current;
     const dt = Math.min(0.05, (now - L.t) / 1000);
     L.t = now;
-    const v = climb(L.val, -L.off / KNOB_TRAVEL, dt, MIN_EYE, MAX_EYE);
+    const v = climb(L.val, (-sign('height') * L.off) / KNOB_TRAVEL, dt, MIN_EYE, MAX_EYE);
     if (v !== L.val) {
       L.val = v;
       change.current(v);
@@ -1994,6 +1995,8 @@ function HeightStick({ value, height, onChange, birds }: { value: number; height
     setOff(0);
     setHeld(false);
   };
+  /** Which way the held knob is taking you: 1 up, -1 down. */
+  const going = !held || Math.abs(off) <= 4 ? 0 : off < 0 !== inverted('height') ? 1 : -1;
   const step = (dir: 1 | -1) => {
     // The field: one more ▲ from Sky is bird's-eye; ▼ from bird's-eye comes back to Sky.
     if (birds && (birds.on || (dir > 0 && value >= MAX_EYE - 0.15))) {
@@ -2040,7 +2043,7 @@ function HeightStick({ value, height, onChange, birds }: { value: number; height
         onPointerCancel={end}
       >
         <b>{value < 10 ? value.toFixed(1) : Math.round(value)} ft</b>
-        <span>{held && off < -4 ? <><Ic n="triUp" /> rising</> : held && off > 4 ? <><Ic n="triDown" /> lowering</> : birds?.on ? 'Overhead' : name || ' '}</span>
+        <span>{going > 0 ? <><Ic n="triUp" /> rising</> : going < 0 ? <><Ic n="triDown" /> lowering</> : birds?.on ? 'Overhead' : name || ' '}</span>
       </div>
     </div>
   );

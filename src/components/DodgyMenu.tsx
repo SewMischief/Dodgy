@@ -10,6 +10,7 @@ import type { DodgyEvent } from '../events/types';
 import type { Place } from '../shell/modes';
 import { Bubbles, type Bubble } from '../sandbox/FieldChips';
 import { MenuPage } from './Sheet';
+import { INVERTS, inverted, setInverted } from '../lib/invert';
 import { PageUp } from './PageHead';
 import { SECTION_ICON } from '../lib/sectionIcons';
 import { APP_NAME, SOLO } from '../lib/solo';
@@ -134,6 +135,7 @@ export const DM_ICON = {
   theme: ic(<><circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" /></>),
   refresh: ic(<><path d="M20 11a8 8 0 0 0-14.6-4.5M4 13a8 8 0 0 0 14.6 4.5" /><path d="M5 3v4h4M19 21v-4h-4" /></>),
   guide: ic(<><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4M12 17h.01" /></>),
+  controls: ic(<><circle cx="12" cy="12" r="4" /><path d="M9.5 5L12 2.5 14.5 5M9.5 19l2.5 2.5 2.5-2.5M5 9.5L2.5 12 5 14.5M19 9.5l2.5 2.5-2.5 2.5" /></>),
   note: ic(<><path d="M5 4h10l4 4v12H5z" /><path d="M8 12h8M8 16h6" /></>),
   play: ic(<path d="M7 4v16l13-8z" />),
   send: ic(<path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6" />),
@@ -272,6 +274,32 @@ export function HomeBubble({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** Controls: a checkbox to invert each one (lib/invert), folded inside App settings. */
+function InvertRows() {
+  const [open, setOpen] = useState(false);
+  const [, redraw] = useState(0);
+  return (
+    <>
+      <button className="fm-li dm-controls" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <span className="fm-tile-ic">{DM_ICON.controls}</span>
+        Controls
+        <span className={'fm-tile-ic dm-arrow' + (open ? ' up' : '')}>{DM_ICON.down}</span>
+      </button>
+      {open && (
+        <div className="dm-inverts" role="group" aria-label="Invert">
+          <b>Invert</b>
+          {INVERTS.map(({ key, label }) => (
+            <label key={key} className="dm-row">
+              <span>{label}</span>
+              <input type="checkbox" className="dm-switch" checked={inverted(key)} onChange={(e) => { setInverted(key, e.target.checked); redraw((n) => n + 1); }} />
+            </label>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
 /** App settings (folded; Other until Dec 22): shared by the Dodgy menu and Fields' field menu, in Dodgy and Field Day alike (Goldy, Dec 24). */
 export function DodgyShared({ onClose, fold, onFold }: { onClose: () => void } & FoldProps) {
   const nav = useContext(DodgyNavContext);
@@ -328,6 +356,7 @@ export function DodgyShared({ onClose, fold, onFold }: { onClose: () => void } &
             <span className="fm-tile-ic">{DM_ICON.theme}</span>
             Theme
           </button>
+          <InvertRows />
           <button className="fm-li" onClick={() => setGuide(true)}>
             <span className="fm-tile-ic">{DM_ICON.guide}</span>
             Guide
