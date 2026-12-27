@@ -1,0 +1,138 @@
+import { test, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { fullAfter, roomAgain } from '../../scripts/test-device.mjs';
+
+const { clear, get, set } = await import('idb-keyval');
+const archive = await import('./store.ts');
+const { deleteLayout, listLayouts, loadLayout, loadPhoto, saveLayout, savePhoto } = await import('../lib/store.ts');
+const { loadEvent, saveEvent } = await import('../events/store.ts');
+const { loadBreakouts, saveBreakouts } = await import('../track/store.ts');
+const { clipAudio, listNotes } = await import('../track/gameNotesStore.ts');
+const { cleanupPlan, clipKey } = await import('../track/gameNotes.ts');
+
+beforeEach(() => clear());
+afterEach(roomAgain);
+
+const layout = (more = {}) => ({
+  id: 'f1', name: 'Cup', createdAt: 1, updatedAt: 5, savedAt: 5, eventId: 'e1',
+  bunkers: [{ id: 'w', typeId: 'giantwedge', x: 75, y: 60, rot: 0, orientation: 'lying', over: true }],
+  zones: [{ id: 'z', name: 'Snake', points: [1, 1, 9, 1, 9, 9], color: '#5aa2ff' }],
+  marks: [{ id: 'run', layer: 'breakout', points: [5, 60, 50, 20], name: 'Snake runner' }],
+  notes: [
+    { id: 'n1', text: 'Mine only', at: 1, about: { kind: 'bunker', id: 'w', name: 'Center', type: 'giantwedge' } },
+    { id: 'n2', text: 'For the team', at: 2, team: true, by: { initials: 'GY' } },
+  ],
+  backdrop: { photo: 'p1', w: 10, h: 10, x: 75, y: 60, ftPerPx: 1, rot: 0, fade: 0 },
+  // Something a later Dodgy adds.
+  later: { kept: true },
+  ...more,
+});
+const drawn = { id: 'b1', layoutId: 'f1', name: 'Fifty', slots: [{ label: 'S1', steps: [{ beat: 1, x: 5, y: 60 }] }], updatedAt: 3 };
+const event = { id: 'e1', name: 'Cup 2026', status: 'closed', createdAt: 1, updatedAt: 1, layoutIds: ['f1'], checklist: [] };
+
+async function closed(more = {}) {
+  await saveLayout(layout(more) as never);
+  await savePhoto('p1', 'data:photo');
+  await saveBreakouts('f1', [drawn]);
+  await saveEvent(event as never);
+  await archive.packClosedEvents();
+  assert.equal(await loadLayout('f1'), undefined, 'closing out packs the layout away');
+}
+
+test('Reopen brings a layout back exactly: personal notes, an upside-down wedge, everything', async () => {
+  await closed();
+  await archive.reopen('e1');
+  assert.deepEqual(await loadLayout('f1'), layout());
+  assert.equal(await loadPhoto('p1'), 'data:photo');
+  assert.equal((await loadEvent('e1'))?.status, 'setup');
+  assert.equal(await archive.loadPack('e1'), undefined);
+});
+
+test('Reopen brings saved breakouts back when Plan has breakout lines too', async () => {
+  await closed();
+  await archive.reopen('e1');
+  assert.deepEqual((await loadBreakouts('f1')).map((b) => b.name), ['From Plan', 'Fifty']);
+});
+
+test('a Reopen that runs out of room keeps the archived event, and works the next time', async () => {
+  for (const room of [0, 1, 2, 3]) {
+    await clear();
+    await closed();
+    fullAfter(room);
+    await assert.rejects(archive.reopen('e1'));
+    roomAgain();
+    assert.ok(await archive.loadPack('e1'), `still in the Archive after ${room} writes`);
+    await archive.reopen('e1');
+    assert.deepEqual(await loadLayout('f1'), layout());
+    assert.equal((await loadBreakouts('f1')).length, 2);
+  }
+});
+
+test('changing a closed event’s status that runs out of room leaves it closed', async () => {
+  await closed();
+  await saveEvent({ ...event, status: 'setup' } as never);
+  fullAfter(0, 1);
+  await assert.rejects(archive.statusChanged('e1', 'closed', 'setup'));
+  roomAgain();
+  assert.ok(await archive.loadPack('e1'));
+  assert.equal((await archive.listArchive()).length, 1);
+  assert.equal((await loadEvent('e1'))?.status, 'closed');
+});
+
+test('Reopen over a copy that came in while it was closed keeps the notes, and both drawings when they differ', async () => {
+  await closed();
+  // A staff file brings the same layout, without personal notes.
+  await saveLayout(layout({ notes: [layout().notes[1]] }) as never);
+  await archive.reopen('e1');
+  assert.deepEqual((await loadLayout('f1'))!.notes!.map((n) => n.id).sort(), ['n1', 'n2']);
+
+  await clear();
+  await closed();
+  await saveLayout(layout({ notes: [], updatedAt: 9, bunkers: [] }) as never);
+  await archive.reopen('e1');
+  const now = (await loadLayout('f1'))!;
+  assert.equal(now.bunkers.length, 0, 'the newer one stays');
+  assert.deepEqual(now.notes!.map((n) => n.id), ['n1', 'n2']);
+  const other = (await listLayouts()).find((l) => l.id !== 'f1')!;
+  assert.equal(other.name, 'Cup (from the Archive)');
+  assert.deepEqual((await loadLayout(other.id))!.bunkers, layout().bunkers);
+});
+
+test('after a Reopen, voice clips aren’t called safe in a Close out any more', async () => {
+  const note = { id: 'c1', kind: 'clip', matchId: 'm1', pointId: 'x', phase: 0, beat: 0, at: 1, bytes: 9 };
+  await set('track:tournaments', [{ id: 't1', name: 'Cup', teams: [], createdAt: 1, updatedAt: 1 }]);
+  await set('track:matches', [{ id: 'm1', tournamentId: 't1', v: 2, createdAt: 1 }]);
+  await set('track:match:m1', { id: 'm1', key: 'k', tournamentId: 't1', teamA: 'a', teamB: 'b', points: [], createdAt: 1, updatedAt: 1 });
+  await set('gamenotes:index', [note]);
+  await set(clipKey('c1'), 'data:audio/mp4;base64,AA');
+  await saveEvent({ ...event, layoutIds: [], tournamentId: 't1' } as never);
+  await archive.packClosedEvents();
+  assert.equal(cleanupPlan(await listNotes()).free.length, 1);
+  await archive.reopen('e1');
+  assert.equal(await clipAudio('c1'), 'data:audio/mp4;base64,AA');
+  assert.deepEqual([cleanupPlan(await listNotes()).free.length, cleanupPlan(await listNotes()).ask.length], [0, 1]);
+});
+
+test('Copy as new event keeps the wedge upside down, and deleting the copy keeps the archived photo', async () => {
+  await closed();
+  const ev = (await archive.copyAsNew('e1', []))!;
+  const copy = (await loadLayout(ev.layoutIds[0]))!;
+  assert.equal(copy.bunkers[0].over, true);
+  assert.deepEqual(copy.notes, []);
+  await deleteLayout(copy.id);
+  await archive.reopen('e1');
+  assert.equal(await loadPhoto('p1'), 'data:photo');
+});
+
+test('importing an archive file for an event already in the Archive adds to it and takes nothing out', async () => {
+  await closed();
+  const theirs = JSON.parse((await archive.packText('e1'))!);
+  theirs.layouts = [{ ...theirs.layouts[0], bunkers: [] }, { ...layout(), id: 'f2', name: 'Second' }];
+  theirs.breakouts = { f1: [{ ...drawn, id: 'b2', name: 'Theirs' }] };
+  await archive.importPack(JSON.stringify(theirs));
+  const p = (await archive.loadPack('e1'))!;
+  assert.deepEqual(p.layouts[0], layout());
+  assert.deepEqual(p.layouts.map((l) => l.id), ['f1', 'f2']);
+  assert.deepEqual(p.breakouts.f1.filter((b) => !b.id.startsWith('plan:')).map((b) => b.name), ['Fifty', 'Theirs']);
+  assert.ok(await get('archive:e1'));
+});

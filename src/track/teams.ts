@@ -1,5 +1,6 @@
 import { del, get, set } from 'idb-keyval';
 import { norm } from '../lib/names';
+import { joinFiles } from '../lib/pbl';
 import type { Match, Player, Team, Tournament } from './types';
 import type { TeamColors } from './colors';
 import { computeStats, type HeatPt, type PlayerRow } from './stats';
@@ -69,7 +70,7 @@ export async function moveTeamFile(from: string, to: string): Promise<void> {
   if (from === to) return;
   const f = await loadTeamFile(from);
   const old = await loadTeamFile(to);
-  await saveTeamFile({ ...f, key: to, notes: [...f.notes, ...old.notes], players: { ...(old.players ?? {}), ...(f.players ?? {}) }, plan: f.plan || old.plan, photo: f.photo ?? old.photo, colors: f.colors ?? old.colors });
+  await saveTeamFile(joinFiles(to, f, old));
   await del(fileKey(from));
 }
 

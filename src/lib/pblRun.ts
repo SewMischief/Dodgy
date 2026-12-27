@@ -58,7 +58,7 @@ export async function undoMerge(): Promise<void> {
   await set(K_TEAMS, m.library);
   await set(K_TOURS, m.tours);
   const now = await mergeData();
-  for (const k of Object.keys(now.files)) if (!(k in m.files)) await del(FILE + k);
   for (const [k, f] of Object.entries(m.files)) if (JSON.stringify(f) !== JSON.stringify(now.files[k])) await set(FILE + k, f);
+  for (const k of Object.keys(now.files)) if (!(k in m.files)) await del(FILE + k);
   await del(K_LAST_MERGE);
 }

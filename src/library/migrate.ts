@@ -9,6 +9,7 @@ import { K_BACKUP, K_TEAMS, newId } from './store';
 import type { LibraryTeam } from './types';
 
 export const FLAG = 'library-v1';
+const K_UNDONE = 'backup:library-undone';
 
 const noPictures = (v: unknown) =>
   JSON.parse(JSON.stringify(v ?? null, (_k, x) => (typeof x === 'string' && x.startsWith('data:') && x.length > 512 ? '[picture]' : x)));
@@ -18,7 +19,7 @@ export async function buildLibrary(): Promise<number> {
   const events = await loadAllEvents();
   if (!(await get(K_BACKUP))) await set(K_BACKUP, { at: Date.now(), events: noPictures(events), tournaments: noPictures(tours) });
 
-  const existing = ((await get(K_TEAMS)) as LibraryTeam[] | undefined) ?? [];
+  const existing = ((await get(K_TEAMS)) as LibraryTeam[] | undefined) ?? ((await get(K_UNDONE)) as LibraryTeam[] | undefined) ?? [];
   const byKey = new Map(existing.map((t) => [t.key, t]));
   // Newest tournament first: its roster is the one to keep (Goldy: the most recent wins).
   for (const tour of [...tours].filter(isPro).sort((a, b) => b.createdAt - a.createdAt)) {
@@ -40,8 +41,10 @@ export async function buildLibrary(): Promise<number> {
   return byKey.size;
 }
 
-/** Takes the Library back out: the team list and the events' entries. Tournaments were never changed by the move. */
+/** Takes the Library back out: the team list and the events' entries. Tournaments were never changed by the move. The list is kept, so a redo brings back teams and rosters changed by hand. */
 export async function undoLibrary(): Promise<void> {
+  const teams = await get(K_TEAMS);
+  if (teams) await set(K_UNDONE, teams);
   await del(K_TEAMS);
   for (const e of await loadAllEvents()) if (e.entries) await saveEvent({ ...e, entries: undefined });
 }

@@ -44,6 +44,7 @@ export function cleanBunkers(v: unknown): PlacedBunker[] {
     if (typeof b.name2 === 'string') p.name2 = b.name2.slice(0, 200);
     if (cleanNameAt(b.nameAt)) p.nameAt = cleanNameAt(b.nameAt);
     if (b.flip === true) p.flip = true;
+    if (b.over === true) p.over = true;
     if (num(b.air, 1)) p.air = b.air;
     if (typeof b.twinId === 'string') p.twinId = b.twinId.slice(0, 100);
     if (b.set === true) p.set = true;

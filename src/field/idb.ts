@@ -17,6 +17,5 @@ export const entries: typeof real.entries = () => real.entries(store);
 export const keys: typeof real.keys = () => real.keys(store);
 export const values: typeof real.values = () => real.values(store);
 export const update: typeof real.update = (k, fn) => real.update(k, fn, store);
-export const clear: typeof real.clear = () => real.clear(store);
 export const createStore = real.createStore;
 export const promisifyRequest = real.promisifyRequest;

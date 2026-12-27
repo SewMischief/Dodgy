@@ -75,8 +75,13 @@ export default function BackupPanel({ restore, setRestore }: { restore: Restore 
           danger
           onOk={async () => {
             const b = await import('../lib/backup');
-            await b.restoreBackup(b.readBackup(restore.text, SOLO).file);
-            location.reload();
+            try {
+              await b.restoreBackup(b.readBackup(restore.text, SOLO).file);
+              location.reload();
+            } catch (e) {
+              setRestore(null);
+              setMsg((e as Error).message);
+            }
           }}
           onClose={() => setRestore(null)}
         />
