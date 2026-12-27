@@ -3,6 +3,7 @@ import { textToSpot } from './slides/spot';
 import type { SandboxMode } from './sandbox/store';
 import type { BunkerType, Settings, ViewStyle } from './lib/types';
 import { DEFAULT_SETTINGS } from './lib/types';
+import { fromTeam } from './lib/teamMe';
 import { DEFAULT_LIBRARY, setPalette } from './lib/library';
 import { setLook, themePick } from './lib/look';
 import { ThemeContext, useFontPick } from './components/PageTools';
@@ -53,6 +54,7 @@ export default function App() {
   // A field slide's QR code opens the app on Fields, which takes you to the slide's spot (Slide-A).
   const [screen, setScreen] = useState<Screen>(() => (textToSpot(location.hash) ? { name: 'sandbox', open: 'last' } : { name: 'start' }));
   /** The page last open in each mode, so switching modes comes back to it. */
+  const teamAsk = useRef<string | undefined>(undefined);
   const lastIn = useRef<Partial<Record<Mode, Screen>>>({});
   /** Startup steps that didn't finish this launch (they try again next launch). */
   const [failed, setFailed] = useState<string[]>([]);
@@ -265,7 +267,11 @@ export default function App() {
     return <ArchiveScreen onEvent={(id) => setScreen({ name: 'event', id })} onTour={(id) => setScreen({ name: 'track', start: { name: 'tour', id }, title: 'Scout' })} />;
   }
   if (screen.name === 'profile') {
-    return <ProfileScreen settings={settings} onSettings={updateSettings} />;
+    const editInfo = () => {
+      teamAsk.current = 'edit';
+      setScreen({ name: 'team', page: 'info' });
+    };
+    return <ProfileScreen settings={settings} onSettings={updateSettings} onEditInfo={editInfo} />;
   }
   if (screen.name === 'libhome') {
     return <LibraryHome bunkers={lib} onBunkers={() => setScreen({ name: 'library', from: 'libhome' })} onRules={() => setScreen({ name: 'rules' })} onArchive={() => setScreen({ name: 'archive' })} onTeamPage={(team) => setScreen({ name: 'teams', team })} />;
@@ -300,7 +306,10 @@ export default function App() {
     );
   }
   if (screen.name === 'team') {
-    return <TeamScreen page={screen.page ?? 'trip'} onPage={(page) => setScreen({ name: 'team', page })} />;
+    return <TeamScreen page={screen.page ?? 'trip'} onPage={(page) => setScreen({ name: 'team', page })} first={teamAsk} onMe={(me) => {
+      const news = fromTeam(settings, me);
+      if (news) updateSettings(news);
+    }} />;
   }
   if (screen.name === 'rosters') {
     return <RostersScreen onTeamPage={(team) => setScreen({ name: 'teams', team })} />;

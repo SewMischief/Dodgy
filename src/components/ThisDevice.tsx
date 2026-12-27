@@ -8,6 +8,7 @@ import { APP_VERSION } from '../lib/version';
 import { loadSettings } from '../lib/store';
 import { allSaved, OFFLINE_MB, saveAll } from '../lib/offline';
 import { Ic } from '../lib/lineIcons';
+import { storageSize } from '../lib/storageSize';
 
 // Scan (Plan B step 8): the camera QR reader loads only when it opens.
 const ScanSheet = lazy(() => import('../watch/ScanSheet'));
@@ -80,7 +81,7 @@ export default function ThisDevice({ onRestore }: { onRestore: (b: { text: strin
       {msg && <p className="small td-msg" role="status">{msg}</p>}
       {used && (
         <div className="storage-meter" aria-label="Storage used">
-          <span className="small">Dodgy uses <b>{mb(used.used)}</b>{used.quota ? ` of ${mb(used.quota)} this device allows` : ''}.</span>
+          <span className="small">Dodgy uses <b>{storageSize(used.used)}</b>{used.quota ? ` of ${storageSize(used.quota)} this device allows` : ''}.</span>
           {used.quota > 0 && <span className="meter"><i style={{ width: `${Math.min(100, Math.max(1, (used.used / used.quota) * 100))}%` }} /></span>}
         </div>
       )}

@@ -1086,6 +1086,7 @@ html.phone .fc-bunkers .tray-img { width: 40px; height: 40px; }
 .pf-field > span:first-child { font-weight: 600; }
 .pf-field .text-input { flex: 1; max-width: 260px; }
 .pf-field .text-input.pf-short { max-width: 90px; text-align: center; }
+.pf-sum { display: grid; gap: 2px; margin: 8px 0 12px; }
 .pf-theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .pf-theme-grid .theme-choice { width: 100%; }
 .pf-play .menu-row { flex-wrap: wrap; row-gap: 6px; }
