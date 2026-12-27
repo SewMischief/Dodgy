@@ -10,6 +10,7 @@ import { LOOKS } from '../lib/look';
 import type { ViewStyle } from '../lib/types';
 import type { LayoutMode } from './EventHome';
 import { Ic } from '../lib/lineIcons';
+import { useToast } from './Sheet';
 
 /**
  * One event's own page (docs/restructure-plan.md, section 3): Overview, Layouts, Teams, Schedule, Track, Stats,
@@ -52,6 +53,7 @@ export interface EventScreenProps {
 
 export default function EventScreen({ eventId, onLayout, onTrack, onStats, onRosters, onBuild, onBack }: EventScreenProps) {
   const [e, setE] = useState<DodgyEvent | null>(null);
+  const [toast, say] = useToast();
   const [layouts, setLayouts] = useState<LayoutSummary[]>([]);
   const [tab, setTab] = useState<Tab>('overview');
   const [notes, setNotes] = useState('');
@@ -88,7 +90,12 @@ export default function EventScreen({ eventId, onLayout, onTrack, onStats, onRos
     setE(next);
     await saveEvent({ ...next, updatedAt: Date.now() });
     if (before !== next.status) {
-      await (await import('../archive/store')).statusChanged(next.id, before, next.status);
+      try {
+        await (await import('../archive/store')).statusChanged(next.id, before, next.status);
+      } catch (err) {
+        say((err as Error).message);
+        setE((await loadEvent(next.id)) ?? next);
+      }
       void listLayouts().then(setLayouts);
     }
   };
@@ -106,6 +113,7 @@ export default function EventScreen({ eventId, onLayout, onTrack, onStats, onRos
 
   return (
     <div className="home event-screen">
+      {toast}
       <PageHead page="event" title={e.name} sub={<PageUp to="Events" onClick={onBack} />} />
       <p className="muted ev-when">{[formatDates(e.start, e.end), e.place].filter(Boolean).join(' · ') || 'No dates yet'} <span className={'event-chip ' + e.status}>{STATUS[e.status]}</span></p>
 

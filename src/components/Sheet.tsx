@@ -129,3 +129,14 @@ export function Toast({ text }: { text: string | null }) {
   if (!text) return null;
   return <div className="toast">{text}</div>;
 }
+
+/** A toast to put on the page, and a way to say something in it for long enough to read a sentence or two. */
+export function useToast(ms = 8000): [ReactNode, (text: string) => void] {
+  const [said, setSaid] = useState<{ text: string } | null>(null);
+  useEffect(() => {
+    if (!said) return;
+    const h = setTimeout(() => setSaid(null), ms);
+    return () => clearTimeout(h);
+  }, [said, ms]);
+  return [<Toast text={said?.text ?? null} />, (text) => setSaid({ text })];
+}

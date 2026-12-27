@@ -83,8 +83,11 @@ export async function setHomeSlides(blobs: Blob[], name: string) {
   setHomeBg({ kind: 'slides', name });
 }
 
+/** A backup made before v3.76 held an empty value in place of a picture. */
+const isPicture = (x: unknown): x is Blob => x instanceof Blob;
+
 export async function homeBlobs(b: HomeBg): Promise<Blob[]> {
-  if (b.kind === 'picture') return [((await get(PICTURE)) as Blob | undefined)].filter((x): x is Blob => !!x);
-  if (b.kind === 'slides') return ((await get(SLIDES)) as Blob[] | undefined) ?? [];
+  if (b.kind === 'picture') return [await get(PICTURE)].filter(isPicture);
+  if (b.kind === 'slides') return ((await get(SLIDES)) as unknown[] | undefined)?.filter(isPicture) ?? [];
   return [];
 }

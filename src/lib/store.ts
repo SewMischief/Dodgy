@@ -1,5 +1,5 @@
 import { formatDates, plainShow, plainZones } from './marks';
-import { get, set, del } from 'idb-keyval';
+import { get, set, del, keys } from 'idb-keyval';
 import type { BunkerType, Layout, Settings } from './types';
 import { DEFAULT_SETTINGS } from './types';
 import { mergeLibrary, migrateBunkers } from './library';
@@ -70,10 +70,10 @@ function eventLine(l: Layout): string | undefined {
 
 export async function deleteLayout(id: string): Promise<void> {
   const l = (await get(layoutKey(id))) as Layout | undefined;
-  if (l?.backdrop) await del(photoKey(l.backdrop.photo));
   await del(layoutKey(id));
   const idx = ((await get(K_INDEX)) as LayoutSummary[] | undefined) ?? [];
   await set(K_INDEX, idx.filter((s) => s.id !== id));
+  if (l?.backdrop) await dropPhoto(l.backdrop.photo, id);
 }
 
 export async function loadLibrary(): Promise<BunkerType[]> {
@@ -120,6 +120,16 @@ export async function savePhoto(id: string, dataUrl: string): Promise<void> {
 
 export async function deletePhoto(id: string): Promise<void> {
   await del(photoKey(id));
+}
+
+/** A layout is done with its photo. Copies share one photo, here and in the Archive, so it goes only when nothing else uses it. */
+export async function dropPhoto(id: string, layoutId: string): Promise<void> {
+  for (const k of await keys()) {
+    if (typeof k !== 'string' || k === layoutKey(layoutId)) continue;
+    if (k.startsWith('layout:') && ((await get(k)) as Layout | undefined)?.backdrop?.photo === id) return;
+    if (k.startsWith('archive:') && k !== 'archive:index' && String(await get(k)).includes(JSON.stringify(id))) return;
+  }
+  await deletePhoto(id);
 }
 
 /** Read a picture file, shrink it to at most `max` pixels on its long side (small, to save space), and return it as a JPEG. */

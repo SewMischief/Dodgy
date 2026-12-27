@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { EventInfo, Layout } from '../lib/types';
 import { deleteLayout, listLayouts, loadLayout, newId, saveLayout, type LayoutSummary } from '../lib/store';
 import { codeToLayout, shareLayoutFile } from '../lib/share';
-import { Confirm, Sheet, TextPrompt } from './Sheet';
+import { Confirm, Sheet, TextPrompt, useToast } from './Sheet';
 import { formatDates } from '../lib/marks';
 import PageHead from './PageHead';
 import { useDodgyItems } from './DodgyMenu';
@@ -77,6 +77,7 @@ export default function LayoutsScreen({
   const [moving, setMoving] = useState<LayoutSummary | null>(null);
   const [eventMenu, setEventMenu] = useState<DodgyEvent | null>(null);
 
+  const [toast, say] = useToast();
   const refresh = () => {
     void listLayouts().then(setItems);
     void loadAllEvents().then(setEvents);
@@ -261,6 +262,7 @@ export default function LayoutsScreen({
         </Sheet>
       )}
 
+      {toast}
       {eventSheet && (
         <EventSheet
           event={eventSheet}
@@ -268,7 +270,7 @@ export default function LayoutsScreen({
           onSave={async (e) => {
             const before = events.find((x) => x.id === e.id)?.status;
             await saveEventInfo(e);
-            if (before !== undefined && before !== e.status) await (await import('../archive/store')).statusChanged(e.id, before, e.status);
+            if (before !== undefined && before !== e.status) await (await import('../archive/store')).statusChanged(e.id, before, e.status).catch((err: Error) => say(err.message));
             setEventSheet(null);
             refresh();
           }}
