@@ -80,7 +80,7 @@ export default function PlansScreen({ from, get, name, onOpen, onSignIn }: {
               <button className="btn" onClick={() => void plans.hush()}>OK</button>
             </div>
           )}
-          <Outbox items={s.waiting} me={s.list?.me} />
+          <Outbox items={s.waiting} me={s.list?.me} signedOut={s.reach === 'signed-out'} />
           {ready.length > 0 && (
             <button className="btn primary big tp-get" disabled={!!busy} onClick={() => void update()}>
               {busy === 'update' ? 'Getting them…' : ready.length === 1 ? 'Get the newer plan' : `Get ${ready.length} newer plans`}
@@ -209,13 +209,13 @@ function SendPart({ s, local, myName, busy, run, onOpen }: { s: State; local: st
 }
 
 /** Plans that haven't gone: waiting for signal, or refused. */
-function Outbox({ items, me }: { items: Item[]; me?: string }) {
+function Outbox({ items, me, signedOut }: { items: Item[]; me?: string; /** Sign in is right above then. */ signedOut: boolean }) {
   if (!items.length) return null;
   return (
     <div className="tp-told" role="status">
       {items.map((i) => (
         <div key={i.seq}>
-          <p>{i.by !== me ? <><b>“{i.name}” is waiting</b> for the person who sent it here to sign in again.</> : i.refused ? <><b>“{i.name}” wasn’t sent.</b> {i.refused} It’s still on this device.</> : <><b>“{i.name}” is waiting to go.</b> It sends by itself once there’s signal.</>}</p>
+          <p>{i.by !== me ? <><b>“{i.name}” is waiting</b> for the person who sent it here to sign in again.</> : i.refused ? <><b>“{i.name}” wasn’t sent.</b> {i.refused} It’s still on this device.</> : <><b>“{i.name}” is waiting to go.</b> {signedOut ? 'Sign in above, and it sends by itself.' : 'It sends by itself once there’s signal.'}</>}</p>
           {(i.refused || i.by !== me) && <button className="btn" onClick={() => void plans.forget(i.seq)}>{i.by !== me ? 'Don’t send it' : 'OK'}</button>}
         </div>
       ))}

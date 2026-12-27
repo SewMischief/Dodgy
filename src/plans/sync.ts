@@ -305,7 +305,11 @@ export function makePlans({ api, beside, own, fields, uuid = () => crypto.random
         reach = a.status ? 'signed-out' : 'away';
         return;
       } else if (a.status === 409 && !item.moved) await clash(item, a.plan);
-      else await saveItem({ ...item, body: undefined, refused: a.error || (a.status === 413 ? 'It’s too big to send.' : 'The team’s app didn’t take it.') });
+      else {
+        await saveItem({ ...item, body: undefined, refused: a.error || (a.status === 413 ? 'It’s too big to send.' : 'The team’s app didn’t take it.') });
+        // What this person may do changed since the look: look again, so Send goes away if it should.
+        if (a.status === 403 && (await look()) !== 'ok') return;
+      }
     }
   }
 

@@ -3,6 +3,7 @@
 .tp-reach { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 12px; color: var(--muted); font-size: 14px; }
 p.tp-reach { justify-content: flex-start; gap: 5px; }
 .tp-reach.old { padding: 10px 10px 10px 14px; border-radius: 8px; background: #ffd84a; color: #1c1917; }
+.tp-reach .btn { flex: none; white-space: nowrap; }
 .tp-reach.old b { display: block; font-size: 16px; }
 .tp-told { display: grid; gap: 8px; margin-bottom: 12px; padding: 12px 14px; border: 2px solid var(--accent); border-radius: 8px; background: var(--panel); }
 .tp-told p { margin: 0; }

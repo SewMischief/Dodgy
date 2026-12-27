@@ -24,9 +24,10 @@ type Content = { bunkers: string; lines: string[]; zones?: string[] };
 let n = 0;
 function device(server: ReturnType<typeof standIn>, who: Person | null) {
   const layouts = new Map<string, { name: string; content: Content; personal?: string }>();
-  const d = { who, signal: true, /** Lose the answer to the next save, after it lands. */ loseAnswer: false, sent: 0, layouts };
+  const d = { who, signal: true, /** Lose the answer to the next save, after it lands. */ loseAnswer: false, /** Something that happens just before a save gets there. */ beforeSave: undefined as (() => void) | undefined, sent: 0, layouts };
   const ask = (async (url: string, init: RequestInit = {}) => {
     if (!d.signal) throw new TypeError('Load failed');
+    if (init.method === 'PUT') d.beforeSave?.();
     if (init.method === 'PUT') d.sent++;
     const a = server.answer(d.who, init.method ?? 'GET', url, init.body as string);
     if (d.loseAnswer && init.method === 'PUT') {
@@ -590,4 +591,16 @@ test('the Dodgy turns red for a newer plan, says which, and never only because t
   Object.assign(p, { version: 2, needs: '99.0' });
   await b.plans.check();
   assert.deepEqual(await news(), { title: 'See new plans', detail: 'They need a newer Dodgy', get: false });
+});
+
+test('someone turned down to view only during a send is view only here right away', async () => {
+  const s = standIn();
+  const d = device(s, player);
+  d.add('wc');
+  await d.plans.check();
+  d.beforeSave = () => void (d.who = { ...player, level: 'view' });
+  await d.plans.send('wc', 'own', 'Mine');
+  const st = await d.plans.state();
+  assert.equal(st.waiting[0].refused, 'You can’t send plans yet.');
+  assert.equal(st.list?.level, 'view');
 });

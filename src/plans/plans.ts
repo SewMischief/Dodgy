@@ -24,8 +24,8 @@ export const plans = makePlans({
   changed: (s) => {
     now = s;
     if (s.reach === 'ok') setUsesPlans(true);
-    // Not on the team: Dodgy stops asking by itself. The Team plans page still does.
-    if (s.reach === 'not-allowed') setUsesPlans(false);
+    // Not on the team, or never signed in here: Dodgy stops asking by itself. The Team plans page still does.
+    if (s.reach === 'not-allowed' || (s.reach === 'signed-out' && !s.list)) setUsesPlans(false);
     setPlansWaiting(s.waiting.some((i) => !i.refused));
     setPlanNews(!!planNews(s));
     subs.forEach((f) => f());
@@ -34,7 +34,11 @@ export const plans = makePlans({
 
 let looking: Promise<unknown> | undefined;
 /** Looks for newer plans, once at a time however many ask. */
-export const look = () => (looking ??= plans.check().finally(() => (looking = undefined)));
+export function look() {
+  // Before the answer: if Dodgy closes during its first look ever, it still looks the next time.
+  setUsesPlans(true);
+  return (looking ??= plans.check().finally(() => (looking = undefined)));
+}
 
 /**
  * Team plans as this device knows them (null until read). With `looks`, it looks for newer ones now, when Dodgy comes back

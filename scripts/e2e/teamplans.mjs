@@ -28,6 +28,7 @@ async function phone(who) {
     if (!new URL(q.url()).pathname.startsWith('/api/plans')) return r.fulfill({ contentType: 'text/html', body: '<h1>Team logistics</h1>' });
     if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers });
     p.asked++;
+    if (p.slowList && q.url().endsWith('/api/plans')) await new Promise((ok) => setTimeout(ok, p.slowList));
     if (p.slow && q.method() === 'GET' && !q.url().endsWith('/api/plans')) await new Promise((ok) => setTimeout(ok, p.slow));
     const a = team.answer(p.who, q.method(), q.url(), q.postData() ?? undefined);
     return r.fulfill({ status: a.status, json: a.body, headers });
@@ -214,6 +215,12 @@ await player.page.getByRole('button', { name: 'Send', exact: true }).click();
 await player.page.getByText('is waiting to go').waitFor();
 await player.shot('waiting');
 player.signal = true;
+player.who = null;
+await player.plansFromField();
+await player.page.getByText('Sign in above, and it sends by itself.').waitFor();
+check(await player.page.getByRole('button', { name: 'Sign in' }).isVisible(), 'signed out with a plan waiting: it says to sign in, with the button there');
+await player.shot('signin');
+player.who = { id: 'p', name: 'Player', level: 'send' };
 await player.home();
 check(await until(() => [...team.plans.values()].some((x) => x.byId === 'p')), 'a plan sent with no signal goes by itself once there is some, even after closing Dodgy');
 
@@ -229,6 +236,15 @@ await coach.page.getByRole('button', { name: 'Update the Game plan' }).click();
 await coach.page.getByText('Assistant saved the Game plan before yours got there').waitFor();
 check(team.plans.get(game.id).by === 'Assistant' && [...team.plans.values()].filter((x) => x.byId === 'c').length === 2, 'the first save stays, and the second is sent as its own plan');
 await coach.shot('clash');
+
+// Dodgy closed during its very first look.
+const late = await phone({ id: 'l', name: 'Late', level: 'view' });
+late.slowList = 2500;
+await late.plansFromField();
+await late.home();
+late.slowList = 0;
+await late.home();
+check(await until(async () => (await late.red.count()) === 1), 'closed during its first look ever, it looks again the next time');
 
 // Taking one down, and people who only look.
 const count = team.plans.size;
