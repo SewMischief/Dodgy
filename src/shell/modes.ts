@@ -24,7 +24,7 @@ export type Screen =
   /** Our own team's pages, from Home: the trip, the chat, and the money, beside our roster (Goldy, Dec 23). */
   | { name: 'team'; page?: TeamPage }
   | { name: 'rosters'; from?: 'team' }
-  | { name: 'teams'; team?: string }
+  | { name: 'teams'; team?: string; player?: string }
   | { name: 'event'; id: string }
   /** `back`: the page the field was opened from, for the way back up in its menu. */
   | { name: 'sandbox'; open: 'last' | 'shelf' | { id: string; mode: 'make' | 'walk' | 'plan' }; back?: Screen };

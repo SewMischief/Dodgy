@@ -404,7 +404,7 @@ export const SETUP: Record<GuideSection, string[]> = {
     'Turn the layers on and off on the left.',
     'Tap 3D, then Player in the logo menu’s Options, to stand where a player stands.',
     'Use Sightlines to see what a spot can and can’t see.',
-    'Add notes with Notes in the logo menu.',
+    'Tap Note beside the logo to add a note, then tap the bunker or line it’s about.',
   ],
   track: [
     'Tap the logo, then Who is logging, and add your name.',

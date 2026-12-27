@@ -15,6 +15,8 @@ export interface TeamNote {
   at: number;
   /** Staff name of whoever wrote it, when known. */
   by?: string;
+  /** Just for whoever wrote it: never goes in anything that's shared. */
+  mine?: boolean;
 }
 
 export interface TeamFile {

@@ -22,6 +22,8 @@ import type { DodgyEvent } from './events/types';
 import { SECTION_ICON } from './lib/sectionIcons';
 import VersionTag from './components/VersionTag';
 import { Ic } from './lib/lineIcons';
+import { leavePage } from './notes/box';
+import type { NoteTo } from './notes/all';
 
 // Read before the app saves its first screen: where it was, and whether this is a reload or a fresh start.
 const SAVED_PLACE = loadPlace(localStorage);
@@ -53,6 +55,8 @@ export default function App() {
   /** The page last open in each mode, so switching modes comes back to it. */
   const teamAsk = useRef<string | undefined>(undefined);
   const lastIn = useRef<Partial<Record<Mode, Screen>>>({});
+  /** Goes up when a note opens another field from inside Fields, so the screen starts on it. */
+  const [fieldTurn, setFieldTurn] = useState(0);
   /** Startup steps that didn't finish this launch (they try again next launch). */
   const [failed, setFailed] = useState<string[]>([]);
   /** Live's outdoor look (high contrast for bright sun), shared with Track's switch. */
@@ -99,7 +103,10 @@ export default function App() {
   }, []);
 
   // Something opened from the menu went to another page: the menu goes with the old one.
-  useEffect(() => closeDodgyMenu(), [screen]);
+  useEffect(() => {
+    closeDodgyMenu();
+    leavePage();
+  }, [screen]);
 
   useEffect(() => {
     savePlace(localStorage, screen);
@@ -171,7 +178,7 @@ export default function App() {
     <ThemeContext.Provider value={theme}>
         {/* Home wears its own Lodge-by-day colors, menu included (Goldy's pick Q, Dec 15). */}
         <div className="app-shell" data-home={place === 'start' ? 'lodge-day' : undefined}>
-          <DodgyNavContext.Provider value={{ current: place, go: goMenu, tabs }}>
+          <DodgyNavContext.Provider value={{ current: place, go: goMenu, tabs, openNote }}>
           <DodgyMenu />
           <VersionTag />
           <div className="app-main">
@@ -194,6 +201,13 @@ export default function App() {
   function goMenu(k: GoKey) {
     if (k === 'events') setScreen({ name: 'home' });
     else goRail(k);
+  }
+
+  /** A note from the notes list, on the page it was made on. */
+  function openNote(to: NoteTo) {
+    if ('layout' in to) void openField(to.layout, 'plan').then(() => setFieldTurn((n) => n + 1));
+    else if ('team' in to) setScreen({ name: 'teams', team: to.team, player: to.player });
+    else setScreen({ name: 'track', start: { name: 'stats', matchId: to.match }, title: 'Stats' });
   }
 
   /** A menu place: a mode reopens the page you last had in it, or its first page. */
@@ -268,7 +282,7 @@ export default function App() {
   if (screen.name === 'sandbox') {
     const { back } = screen;
     const to = back && wayBack(back, !!live);
-    return <SandboxScreen library={lib} settings={settings} onSettings={updateSettings} start={screen.open} up={to ? { to, go: () => setScreen(back) } : undefined} />;
+    return <SandboxScreen key={fieldTurn} library={lib} settings={settings} onSettings={updateSettings} start={screen.open} up={to ? { to, go: () => setScreen(back) } : undefined} />;
   }
   if (screen.name === 'event') {
     return (
@@ -293,7 +307,7 @@ export default function App() {
     return <RostersScreen onTeamPage={(team) => setScreen({ name: 'teams', team })} />;
   }
   if (screen.name === 'teams') {
-    return <TeamsScreen start={screen.team} />;
+    return <TeamsScreen key={`${screen.team} ${screen.player}`} start={screen.team} player={screen.player} />;
   }
   if (screen.name === 'rules') {
     return <RulesScreen />;

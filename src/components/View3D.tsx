@@ -88,6 +88,8 @@ interface Props {
    * The field's Walk: bunkers that aren't set can be grabbed and dragged (Goldy, Dec 13).
    */
   grab?: { onChange: (id: string, patch: Partial<PlacedBunker>, final: boolean) => void };
+  /** A quick note is open: a tap on a bunker says the note is about it, and nothing is moved. */
+  onTapBunker?: (id: string) => void;
   /** The round Undo buttons, and Build, Walk, Plan, and Play. */
   fieldBar: { mode: SandboxMode; onMode: (m: SandboxMode) => void; /** Opens the game (src/play). */ onPlay: () => void };
   /** Extra controls drawn over the view (the field's Bunkers card). */
@@ -144,11 +146,13 @@ const MAX_ZOOM = 10;
 
 const SPEED = FIELD_LENGTH / 4;
 
-export default function View3D({ layout, onSite, library, start, settings, onSettings, onAddMark, onUpdateMark, onFlatAdd, review = false, build = false, undo: fieldUndo, pickedMark = null, onPickMark, onDeleteMark, onNameMark, edit, grab, fieldBar, children, spot, slideRef, hereRef, back }: Props) {
+export default function View3D({ layout, onSite, library, start, settings, onSettings, onAddMark, onUpdateMark, onFlatAdd, review = false, build = false, undo: fieldUndo, pickedMark = null, onPickMark, onDeleteMark, onNameMark, edit, grab, onTapBunker, fieldBar, children, spot, slideRef, hereRef, back }: Props) {
   const editRef = useRef(edit);
   editRef.current = edit;
   const grabRef = useRef(grab);
   grabRef.current = grab;
+  const tapRef = useRef(onTapBunker);
+  tapRef.current = onTapBunker;
   const resyncSolids = useRef<(bunkers: PlacedBunker[]) => void>(() => {});
   /** The field: shows the picked bunker's corner points on the ground (green on a grid crossing). */
   const photoFn = useRef<(bd: Backdrop | null, img: HTMLImageElement | null) => void>(() => {});
@@ -855,7 +859,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       }
       // The field: touch a bunker to pick it, and drag it straight away (set bunkers stay put).
       const ed = editRef.current;
-      if ((ed || grabRef.current) && drags.size === 0 && !bunkerGrab) {
+      if ((ed || grabRef.current) && !tapRef.current && drags.size === 0 && !bunkerGrab) {
         aim(e);
         const bh = gray.intersectObjects(world.pickables, false)[0];
         const bid = bh?.object.userData.bunkerId as string | undefined;
@@ -1091,6 +1095,11 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       }
       const tp = tapAt;
       tapAt = null;
+      if (tp && tp.id === e.pointerId && tapRef.current && Math.hypot(e.clientX - tp.x, e.clientY - tp.y) < 10) {
+        aim(e);
+        const bid = gray.intersectObjects(world.pickables, false)[0]?.object.userData.bunkerId as string | undefined;
+        if (bid) tapRef.current(bid);
+      }
       if (tp && tp.id === e.pointerId && editRef.current && Math.hypot(e.clientX - tp.x, e.clientY - tp.y) < 10) editRef.current.onSelect(null);
       if (tp && tp.id === e.pointerId && Math.hypot(e.clientX - tp.x, e.clientY - tp.y) < 10) oppFn.current.pick(null);
       if (pointGrab && pointGrab.id === e.pointerId) {

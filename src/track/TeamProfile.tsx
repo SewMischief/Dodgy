@@ -12,6 +12,8 @@ import { teamColorsFor } from './colors';
 import { findPlayer, findTeam, latestRoster, loadTeamFile, moveTeamFile, playerKey as pkey, playerScout, recordOf, saveTeamFile, teamDirectory, type TeamEntry, type TeamFile, type TeamGameRow, type TeamNote } from './teams';
 import { People, PlayerSheet, readPhoto } from './rosterParts';
 import { iconName } from './iconShape';
+import { useNotesHere } from '../notes/box';
+import { asQuick, fileWithNote } from '../notes/teamNotes';
 import { kd, lifeBeats } from './stats';
 import PctTile from './PctTile';
 import PbStats from './PbStats';
@@ -137,6 +139,20 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
           { key: 'print', label: 'Print or PDF', icon: LINE_ICON.printer, onClick: () => window.setTimeout(() => window.print(), 300) },
           ...(editable && !playerKey ? [{ key: 'name', label: 'Rename', icon: DM_ICON.edit, onClick: () => setRenaming(true), page: true }] : []),
         ]
+      : null,
+  );
+  // A quick note on this page is about the team, or the player that's open.
+  const about = entry && playerKey ? findPlayer(latestRoster(entry), playerKey) : undefined;
+  const notesOf = about && pkey(about);
+  useNotesHere(() =>
+    entry && file && file.key === fileKey
+      ? {
+          place: { team: fileKey, player: notesOf },
+          name: about?.name || entry.name,
+          notes: asQuick((notesOf ? file.players?.[notesOf]?.notes : file.notes) ?? []),
+          put: (n) => update(fileWithNote(pending.current ?? file, notesOf, n), true),
+          says: (a) => a.name,
+        }
       : null,
   );
   if (entry === undefined || !file || !tours) return <div className="loading">Loading team…</div>;
@@ -528,6 +544,7 @@ function NotesBox({ notes, me, empty, onChange, onSaved }: { notes: TeamNote[]; 
             <div className="tp-note-meta">
               <span>{new Date(n.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
               {n.by && <span>· {n.by}</span>}
+              {n.mine && <span>· Just me</span>}
               <span className="spacer" />
               <button className="link-btn small" onClick={() => setEditing(editing === n.id ? null : n.id)}>{editing === n.id ? 'Done' : 'Edit'}</button>
               <button className="link-btn small danger-text" onClick={() => setDel(n.id)}>Delete</button>

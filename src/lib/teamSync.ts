@@ -169,7 +169,7 @@ export function applyRemote(local: LayoutNote[], remote: RemoteNote[]): LayoutNo
     const rEdited = r.edited ?? r.at;
     if (mine && (mine.edited ?? mine.at) > rEdited) continue;
     if (mine && mine.text === r.text && !!mine.done === !!r.done) continue;
-    byId.set(r.id, { id: r.id, text: r.text, at: r.at, done: !!r.done || undefined, team: true, by: r.by ?? undefined, edited: rEdited });
+    byId.set(r.id, { id: r.id, text: r.text, at: r.at, done: !!r.done || undefined, team: true, by: r.by ?? undefined, about: mine?.about, edited: rEdited });
     changed = true;
   }
   if (!changed) return local;

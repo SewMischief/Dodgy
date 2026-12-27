@@ -62,6 +62,8 @@ interface Props {
   tapBunkers?: boolean;
   /** Plan and Review: holding a bunker opens its card (a tap does nothing, to lower mistakes). */
   onHoldBunker?: (id: string) => void;
+  /** Spots with a note on them. */
+  dots?: Array<{ id: string; x: number; y: number }>;
   /** Sun shadows on the field, or null for none. */
   sun?: SunSpot | null;
 }
@@ -430,6 +432,10 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                 listening={false}
               />
             )}
+            {props.dots?.map((d) => (
+              // The same size on screen however far it's zoomed in, just off the middle so the thing still shows.
+              <Circle key={d.id} x={d.x + 9 / scale} y={d.y - 9 / scale} radius={5.5 / scale} fill="#f5c518" stroke="#1c1917" strokeWidth={1.5 / scale} listening={false} />
+            ))}
             {props.sim && <SimShape touch={Math.max(4, 22 / scale)} sim={props.sim} paint={lanes.paint} bunkers={layout.bunkers} library={library} onMove={(s, final) => props.onSim?.(s, final)} />}
             {props.sight && (
               <Group
