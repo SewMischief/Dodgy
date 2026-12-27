@@ -1,6 +1,7 @@
 // Nothing covers anything else in 3D, on the built app (run after `npm run build`):
 //   node scripts/e2e/overlaps.mjs [--device="iPhone 15"] [--shots=<folder>]
-// Walk and Build, upright and sideways, with the sticks on either side, the minimap on, and pinched in so the zoom button shows.
+// Walk and Build, upright and sideways, with the sticks on either side, the minimap on, pinched in so the zoom button shows, and
+// then with a slide waiting in the tray.
 import { chromium, devices, serveDist } from './serve.mjs';
 
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1];
@@ -39,6 +40,7 @@ for (const device of arg('device') ? [arg('device')] : ['iPhone 15', 'iPhone 15 
       await page.evaluate((swap) => new Promise((done) => {
         localStorage.setItem('dodgy:place', JSON.stringify({ name: 'sandbox', open: 'shelf' }));
         localStorage.setItem('dodgy.minimapOn.v2', '1');
+        Object.keys(localStorage).filter((k) => k.startsWith('dodgy:float:')).forEach((k) => localStorage.removeItem(k));
         sessionStorage.setItem('dodgy:open', '1');
         const open = indexedDB.open('keyval-store');
         open.onsuccess = () => {
@@ -53,7 +55,7 @@ for (const device of arg('device') ? [arg('device')] : ['iPhone 15', 'iPhone 15 
       await page.locator('.fh-hero').getByText(mode, { exact: true }).click();
       // The default field is an event's, so Build asks first.
       if (mode === 'Build') await page.getByRole('button', { name: 'Unlock to fix' }).click();
-      // The field's menu opens with it: tap beside it.
+      // To 3D.
       await page.click('.fm-dim');
       await page.waitForSelector('.stick', { state: 'attached' });
       await page.waitForTimeout(1000);
@@ -69,6 +71,23 @@ for (const device of arg('device') ? [arg('device')] : ['iPhone 15', 'iPhone 15 
       const covered = await piled(page);
       ok(!covered.length, `${name}: nothing covered ${covered.join('; ')}`);
       if (shots) await page.screenshot({ path: `${shots}/${name.replace(/,? /g, '-')}.png` });
+      // With a slide waiting: the tray as it first comes up, then open.
+      await page.locator('.dm-btn:visible').first().click();
+      await page.waitForTimeout(400);
+      if (!(await page.locator('.fm-tile', { hasText: 'Make slide' }).count())) await page.locator('.fm-fold', { hasText: 'Options' }).click();
+      await page.locator('.fm-tile', { hasText: 'Make slide' }).click();
+      await page.waitForSelector('.fc-slides');
+      if (await page.locator('.dm-bubble').count()) await page.locator('.dm-btn:visible').first().click();
+      await page.waitForTimeout(300);
+      const tray = await piled(page);
+      ok(!tray.length, `${name}, with a slide: nothing covered ${tray.join('; ')}`);
+      if (shots) await page.screenshot({ path: `${shots}/${name.replace(/,? /g, '-')}-slide.png` });
+      if (await page.locator('.fc-slides .fc-chip').count()) await page.locator('.fc-slides .fc-chip').click();
+      await page.waitForTimeout(300);
+      // An iPhone SE has no room for the open tray, and on any upright iPhone it covers the zoom button until it's folded.
+      const open = (await piled(page)).filter((c) => !/zoom/.test(c));
+      if (Math.min(width, height) > 330) ok(!open.length, `${name}, the slides tray open: nothing covered ${open.join('; ')}`);
+      if (shots) await page.screenshot({ path: `${shots}/${name.replace(/,? /g, '-')}-tray.png` });
     }
   await ctx.close();
 }
