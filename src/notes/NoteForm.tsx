@@ -6,6 +6,7 @@ import { closeNote, notesHere, samePlace, setAbout, useHere, useNoteBox, type No
 import { loadGeneral, saveNote } from './save';
 
 const NoteMic = lazy(() => import('./NoteMic'));
+const PlayerPick = lazy(() => import('./PlayerPick'));
 
 /** Who a shared note says it's from: the tag set in Your profile, or the name's initials. */
 function author(s: Settings): NoteAuthor | undefined {
@@ -25,6 +26,9 @@ export default function NoteForm({ onList }: { onList: () => void }) {
   const [text, setText] = useState('');
   const [saved, setSaved] = useState(false);
   const [place, setPlace] = useState<NotePlace | undefined>(box.edit ? box.edit.place : here?.place);
+  /** The name of a player picked from the list, whose page isn't the open one. */
+  const [who, setWho] = useState<string>();
+  const [picking, setPicking] = useState(false);
   const [team, setTeam] = useState(false);
   const [ready, setReady] = useState(!box.edit);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -57,7 +61,8 @@ export default function NoteForm({ onList }: { onList: () => void }) {
     setText(t);
     change({ text: t }, true);
   };
-  const move = (to?: NotePlace) => {
+  const move = (to?: NotePlace, name?: string) => {
+    setWho(name);
     cur.current.place = to;
     setPlace(to);
     // Only a layout's notes can be shared.
@@ -85,14 +90,14 @@ export default function NoteForm({ onList }: { onList: () => void }) {
 
   // The page changed to another field or player: this note is done.
   useEffect(() => {
-    if (ready && place && here && !samePlace(here.place, place)) closeNote();
-  }, [ready, place, here]);
+    if (ready && place && !who && here && !samePlace(here.place, place)) closeNote();
+  }, [ready, place, who, here]);
 
   // Something was tapped on the field, or the tag was taken off.
   const first = useRef(true);
   useEffect(() => {
     if (first.current) return void (first.current = false);
-    if (box.about && !cur.current.place) move(notesHere()?.place);
+    if (box.about && (who || !cur.current.place)) move(notesHere()?.place);
     change({ about: box.about });
   }, [box.about]);
 
@@ -123,7 +128,7 @@ export default function NoteForm({ onList }: { onList: () => void }) {
 
   if (!ready) return null;
   const onLayout = !!place && 'layout' in place;
-  const tag = !place ? 'General' : box.about ? (here?.says(box.about) ?? box.about.name) : (here?.name ?? 'This page');
+  const tag = !place ? 'General' : who ? who : box.about ? (here?.says(box.about) ?? box.about.name) : (here?.name ?? 'This page');
   const untag = () => {
     if (!place) move(here?.place);
     else if (box.about) setAbout(undefined);
@@ -152,9 +157,23 @@ export default function NoteForm({ onList }: { onList: () => void }) {
           {tag}
           {place && <Ic n="cross" />}
         </button>
+        <button className="nt-link" aria-expanded={picking} onClick={() => setPicking(!picking)}>Player</button>
         {onLayout && !box.about && <span className="nt-hint">or tap what it’s about</span>}
         <span className="nt-status" role="status">{saved ? 'Saved' : ''}</span>
       </div>
+      {picking && (
+        <Suspense fallback={null}>
+          <PlayerPick
+            team={here && 'team' in here.place ? here.place.team : undefined}
+            onPick={(to, name) => {
+              setPicking(false);
+              setAbout(undefined);
+              move(to, name);
+              input.current?.focus();
+            }}
+          />
+        </Suspense>
+      )}
       <div className="nt-row">
         <span className="nt-who">
           {team ? 'Team, when you send' : <><Ic n="lock" /> Just me</>}

@@ -136,6 +136,48 @@ await Promise.all(['iPhone 15', 'iPad Pro 11 landscape'].map(async (device) => {
   await page.getByRole('button', { name: 'Done' }).click();
   await page.waitForTimeout(400);
   check(/Jumps early/.test(await page.locator('.tp-notes').innerText()) && /Just me/.test(await page.locator('.tp-notes').innerText()), 'it shows on the player’s page, just for you');
+
+  // From a breakout: Player lists Uprising, a search finds anyone, and the note lands on that player.
+  const slots = ['P1', 'P2', 'P3', 'P4', 'P5'].map((label, i) => ({ label, steps: [{ beat: 1, x: 20 + i * 5, y: 20 + i * 18 }] }));
+  await page.evaluate((list) => new Promise((done) => {
+    const o = indexedDB.open('keyval-store');
+    o.onsuccess = () => {
+      const t = o.result.transaction('keyval', 'readwrite');
+      t.objectStore('keyval').put(list, 'track:breakouts:worldcup-2026');
+      t.oncomplete = done;
+    };
+  }), [{ id: 'us', name: 'Fast snake', slots }, { id: 'them', name: 'Theirs', team: 'Red Legion', slots }].map((b) => ({ ...b, layoutId: 'worldcup-2026', updatedAt: 1 })));
+  const breakout = async (id) => {
+    await goto({ name: 'track', start: { name: 'breakout', layoutId: 'worldcup-2026', id, back: { name: 'home' } }, title: 'Scout' });
+    await page.waitForSelector('.bk-deck');
+    await btn.click();
+    await page.getByRole('button', { name: 'Player', exact: true }).click();
+    await page.locator('.nt-players .nt-chip').first().waitFor();
+    return page.locator('.nt-pick input').getAttribute('placeholder');
+  };
+  check(/Red Legion/.test(await breakout('them')), 'on a rival’s breakout, Player starts on them');
+  check(/Uprising/.test(await breakout('us')), 'on ours, it starts on Uprising');
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${device.slice(0, 4)}-pick.png` });
+  const ours = await page.locator('.nt-players .nt-chip').first().innerText();
+  await page.locator('.nt-players .nt-chip').first().click();
+  check(ours.endsWith((await page.locator('.nt-chip').innerText()).trim()), `the note is about ${ours}`);
+  await input.fill('Wants the snake');
+  await page.waitForTimeout(500);
+  // A second thought: it was about someone else. The note moves, and never doubles.
+  await page.getByRole('button', { name: 'Player', exact: true }).click();
+  await page.locator('.nt-pick input').fill(who);
+  await page.locator('.nt-players .nt-chip').first().click();
+  await page.getByRole('button', { name: 'Done', exact: true }).last().click();
+  await page.waitForTimeout(500);
+  const files = await page.evaluate(() => new Promise((done) => {
+    const o = indexedDB.open('keyval-store');
+    o.onsuccess = () => {
+      const r = o.result.transaction('keyval').objectStore('keyval').getAll(IDBKeyRange.bound('track:teamfile:', 'track:teamfile:\uffff'));
+      r.onsuccess = () => done(r.result);
+    };
+  }));
+  const on = files.flatMap((f) => Object.values(f.players ?? {})).filter((p) => p.notes?.some((n) => n.text === 'Wants the snake'));
+  check(on.length === 1 && on[0].notes.some((n) => n.text === 'Jumps early'), 'picking someone else moves it to them, beside their other note');
 }));
 await browser.close();
 server.close();

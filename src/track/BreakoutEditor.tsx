@@ -10,6 +10,7 @@ import FieldView, { Label, useFit } from './FieldView';
 import { isPlanBreakout, loadBreakouts, saveBreakouts } from './store';
 import { type Played, type Step, acrossFrom, along, asOneRun, ballsAt, momentLengths, poseAt, spotAfter } from './breakoutPlay';
 import { UndoIcon } from '../components/UndoIcon';
+import { useNotesTeam } from '../notes/box';
 import './track.css';
 
 // A breakout from the left end: each of the 5 slots gets moves moment by moment, and Play runs them as an animation.
@@ -74,6 +75,7 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
     void loadBreakouts(layoutId).then((all) => saveBreakouts(layoutId, all.map((x) => (x.id === n.id ? n : x))));
   };
 
+  useNotesTeam(b?.team);
   useDodgyItems(b && !isPlanBreakout(b) ? [{ key: 'name', label: 'Rename', icon: DM_ICON.edit, onClick: () => setRenaming('name'), page: true }] : null);
   if (!b) return <div className="loading">Loading breakout…</div>;
 

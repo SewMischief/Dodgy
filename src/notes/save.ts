@@ -16,8 +16,8 @@ let last: Promise<unknown> = Promise.resolve();
 /** Adds or changes a note. One with no words is taken out. */
 export function saveNote(n: LayoutNote, place?: NotePlace): Promise<unknown> {
   const h = notesHere();
-  if (h && place && samePlace(h.place, place)) {
-    h.put(n);
+  if (h && place && (samePlace(h.place, place) || ('team' in place && 'team' in h.place && place.team === h.place.team))) {
+    h.put(n, 'team' in place ? place.player : undefined);
     return Promise.resolve();
   }
   // One at a time, so two notes never write over each other.

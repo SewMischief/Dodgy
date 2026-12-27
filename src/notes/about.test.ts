@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanAbout, aboutNow, aboutOf, aboutText, noteDots, withNote } from './about.ts';
+import { teamsNow } from './teamNotes.ts';
 import { asQuick, fileWithNote } from './teamNotes.ts';
 import type { BunkerType, Layout, LayoutNote } from '../lib/types.ts';
 
@@ -65,4 +66,12 @@ test('a quick note on a player is marked just for its writer, and a change keeps
   assert.deepEqual(next.players!.p.notes, [{ id: 'new', text: 'soft', at: 1, mine: true }, { id: 'old', text: 'b', at: 1, by: 'Coach' }]);
   assert.deepEqual(asQuick(next.players!.p.notes).map((n) => n.id), ['new', 'old']);
   assert.deepEqual(fileWithNote(next, 'p', { ...note(undefined, 'new'), text: '' }).players!.p.notes.length, 1);
+});
+
+test('players come from a team’s newest year, even when an old tournament was added later', () => {
+  const team = (name: string, tour: string, createdAt: number) => ({ name, seen: [{ tour: { name: tour, createdAt } }] });
+  const now = team('Red Legion', 'World Cup 2026', 1);
+  const old = team('Red  legion', 'World Cup 2021', 2);
+  const gone = team('Moscow', 'World Cup 2021', 2);
+  assert.deepEqual(teamsNow([gone, old, now]), [now, gone]);
 });

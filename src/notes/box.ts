@@ -42,8 +42,8 @@ export interface NotesHere {
   notes: LayoutNote[];
   /** What's picked on the page right now, so a new note starts out about it. */
   picked?: NoteAbout;
-  /** Saves a note into the page, which has the newest copy. A note with no words is taken out. */
-  put: (n: LayoutNote) => void;
+  /** Saves a note into the page, which has the newest copy. A note with no words is taken out. A team's page also keeps its players' notes. */
+  put: (n: LayoutNote, player?: string) => void;
   /** What a note's tag says now (the thing may have been renamed, or be gone). */
   says: (a: NoteAbout) => string;
   /** Opens the page's own notes list, if it has one. */
@@ -64,6 +64,16 @@ const here = store<NotesHere | null>(null);
 /** Dots on things with a note, on this device. */
 const DOTS = 'dodgy:note-dots';
 const dots = store(typeof localStorage === 'undefined' || localStorage.getItem(DOTS) !== 'off');
+
+/** Whose players a note's Player list starts on, by name, while a page about one team's plan is open. */
+let pageTeam: string | undefined;
+export const notesTeam = () => pageTeam;
+export function useNotesTeam(name?: string) {
+  useEffect(() => {
+    pageTeam = name;
+    return () => void (pageTeam = undefined);
+  }, [name]);
+}
 
 export const useNoteBox = () => useSyncExternalStore(box.sub, box.get);
 export const notesHere = here.get;

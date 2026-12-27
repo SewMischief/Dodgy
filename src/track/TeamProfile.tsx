@@ -150,7 +150,7 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
           place: { team: fileKey, player: notesOf },
           name: about?.name || entry.name,
           notes: asQuick((notesOf ? file.players?.[notesOf]?.notes : file.notes) ?? []),
-          put: (n) => update(fileWithNote(pending.current ?? file, notesOf, n), true),
+          put: (n, player) => update(fileWithNote(pending.current ?? file, player, n), true),
           says: (a) => a.name,
         }
       : null,

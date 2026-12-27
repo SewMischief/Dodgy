@@ -24,6 +24,11 @@ html.tablet .nt-box { top: calc(var(--safe-top) + 100px); width: 440px; }
 .nt-chip { max-width: 100%; min-height: 36px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; border: 2px solid var(--line); border-radius: 18px; background: none; color: var(--text); font: 600 14px var(--font); cursor: pointer; }
 .nt-chip.on { border-color: var(--accent); background: var(--lday-on, color-mix(in srgb, var(--accent) 16%, var(--panel))); }
 .nt-chip svg { flex: none; width: 14px; height: 14px; }
+/* The players to pick from: a short list that scrolls, so the box never covers the page. */
+.nt-pick { display: grid; gap: 8px; }
+.nt-players { display: flex; flex-wrap: wrap; gap: 6px; max-height: 172px; overflow-y: auto; }
+.nt-players .nt-chip { min-height: 40px; }
+.nt-players small { font-size: 12px; color: var(--muted); }
 .nt-hint, .nt-status { font-size: 13px; color: var(--muted); }
 .nt-status { margin-left: auto; }
 .nt-who { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 600; white-space: nowrap; }
