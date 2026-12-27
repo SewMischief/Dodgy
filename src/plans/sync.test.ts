@@ -50,7 +50,12 @@ function device(server: ReturnType<typeof standIn>, who: Person | null) {
     },
     pack: (c) => c,
     has: (c, what) => (what === 'zones' ? !!(c as Content).zones?.length : what === 'lanes' ? (c as Content).lines.length > 0 : (c as Content).lines.includes(what.slice(6))),
-    without: (c, out, keep) => ({ ...(c as Content), ...(out.includes('zones') && { zones: (keep as Content | undefined)?.zones ?? [] }), lines: (c as Content).lines.filter((l) => !out.includes(`lanes:${l}`) || (keep as Content | undefined)?.lines.includes(l)) }),
+    gameSkips: (c, out, fromOwn) => {
+      const { lines, zones } = c as Content;
+      const all = lines.every((l) => out.includes(`lanes:${l}`)) && (fromOwn || lines.length);
+      return [...new Set([...out, ...(all ? (['lanes'] as const) : []), ...(fromOwn && !zones?.length ? (['zones'] as const) : [])])];
+    },
+    without: (c, out, keep) => ({ ...(c as Content), ...(out.includes('zones') && { zones: (keep as Content | undefined)?.zones ?? [] }), lines: out.includes('lanes') ? (keep as Content | undefined)?.lines ?? [] : (c as Content).lines.filter((l) => !out.includes(`lanes:${l}`) || (keep as Content | undefined)?.lines.includes(l)) }),
   };
   const own = kv();
   const beside = kv();
@@ -531,4 +536,34 @@ test('your own notes on a copy are kept when it’s deleted', async () => {
   assert.equal(b.lines(teamCopyId(p.id)), undefined);
   assert.deepEqual([...b.layouts.values()].map((l) => l.personal), ['watch the snake']);
   assert.match((await b.plans.state()).told[0], /notes of your own/);
+});
+
+test('replacing the Game plan with every line switched off keeps all of its lines, and what it has that you don’t', async () => {
+  const s = standIn();
+  const a = device(s, coach);
+  const b = device(s, coach2);
+  a.add('wc');
+  a.draw('wc', 'A');
+  a.draw('wc', 'B');
+  a.layouts.get('wc')!.content.zones = ['team zone'];
+  await a.plans.send('wc', 'game', 'Game plan');
+  b.add('mine');
+  b.draw('mine', 'D');
+  b.draw('mine', 'E');
+  await b.plans.check();
+  const send = async (out: Array<`lanes:${string}`>) => b.plans.send('mine', 'game', 'Game plan', (await b.plans.about('mine')).game, out);
+  const [p] = s.plans.values();
+  await send(['lanes:D', 'lanes:E']);
+  assert.deepEqual([(s.plans.get(p.id)!.data as Content).lines, (s.plans.get(p.id)!.data as Content).zones], [['A', 'B'], ['team zone']]);
+  await send(['lanes:D']);
+  assert.deepEqual([(s.plans.get(p.id)!.data as Content).lines, (s.plans.get(p.id)!.data as Content).zones], [['E'], ['team zone']]);
+});
+
+test('a new Game plan isn’t called short of parts nobody drew', async () => {
+  const s = standIn();
+  const a = device(s, coach);
+  a.add('wc');
+  a.draw('wc', 'A');
+  await a.plans.send('wc', 'game', 'Game plan');
+  assert.deepEqual((await a.plans.state()).links[0].leftOut, []);
 });

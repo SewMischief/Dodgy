@@ -25,8 +25,9 @@ export function skipText(skips: Skip[]): string {
     const n = skips.filter((s) => s.startsWith(p + ':')).length;
     return n ? [`${n} ${n === 1 ? name.slice(0, -1) : name}`] : [];
   });
-  return said.length < 3 ? said.join(' and ') : `${said.slice(0, -1).join(', ')}, and ${said.at(-1)}`;
+  return listText(said);
 }
+export const listText = (words: string[]) => (words.length < 3 ? words.join(' and ') : `${words.slice(0, -1).join(', ')}, and ${words.at(-1)}`);
 export const cleanSkips = (v: unknown): Skip[] =>
   Array.isArray(v) ? v.slice(0, 2000).filter((s): s is Skip => typeof s === 'string' && s.length < 150 && (PARTS as readonly string[]).includes(s.split(':')[0])) : [];
 
@@ -41,6 +42,19 @@ export function idsIn(c: Content, p: Part): string[] {
 export function hasSkip(c: Content, s: Skip): boolean {
   const at = s.indexOf(':');
   return at < 0 ? idsIn(c, s as Part).length > 0 : idsIn(c, s.slice(0, at) as Part).includes(s.slice(at + 1));
+}
+
+/**
+ * What a save of the Game plan leaves as the team has it. A part with everything in it switched off is the whole part, and
+ * so is one your own layout has nothing in (`fromOwn`), so replacing the Game plan never erases a part you didn't draw.
+ */
+export function gameSkips(c: Content, out: Skip[], fromOwn: boolean): Skip[] {
+  return PARTS.flatMap((p): Skip[] => {
+    const ids = idsIn(c, p);
+    const each = out.filter((s) => s.startsWith(p + ':'));
+    if (out.includes(p) || (fromOwn && !ids.length) || (ids.length && ids.every((id) => each.includes(`${p}:${id}`)))) return [p];
+    return each;
+  });
 }
 
 /** A plan without some things, or with those as another plan has them. */

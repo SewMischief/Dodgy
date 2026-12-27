@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanSkips, hasSkip, idsIn, PARTS, picksIn, skipText, without, type Content } from './parts.ts';
+import { cleanSkips, gameSkips, hasSkip, idsIn, PARTS, picksIn, skipText, without, type Content } from './parts.ts';
 
 const partsIn = (c: Content) => Object.fromEntries(PARTS.map((p) => [p, idsIn(c, p).length]).filter(([, n]) => n));
 
@@ -54,4 +54,22 @@ test('what’s left out reads well, and unknown things are dropped', () => {
   assert.equal(skipText(['notes:1', 'lanes:1', 'lanes:2', 'zones']), '2 shooting lanes, zones, and 1 team note');
   assert.deepEqual(cleanSkips(['notes', 'other', 'other:1', 5, 'lanes:x']), ['notes', 'lanes:x']);
   assert.deepEqual(cleanSkips('notes'), []);
+});
+
+test('replacing the Game plan never erases a part you switched off or didn’t draw (found by the check of PR 294)', () => {
+  const lane = (id: string) => ({ id, layer: 'lane' as const, points: [0, 0, 5, 5] });
+  const game = { ...plan('g'), marks: [lane('A'), lane('B'), lane('C')] };
+  const mine: Content = { ...plan('m'), bunkers: plan('m').bunkers.map(({ name: _n, ...b }) => b), marks: [lane('D'), lane('E')], zones: [] };
+  const save = (out: Parameters<typeof gameSkips>[1]) => without(mine, gameSkips(mine, out, true), game);
+  const lanes = (c: Content) => c.marks.map((m) => m.id).join('');
+
+  assert.equal(lanes(save(['lanes:D', 'lanes:E'])), 'ABC', 'switched off one by one is the same as all at once');
+  assert.equal(lanes(save(['lanes'])), 'ABC');
+  assert.equal(lanes(save(['lanes:D'])), 'E', 'with some on, the lanes are replaced, and the question says so');
+  assert.deepEqual(save([]).zones, game.zones, 'no zones here: its own stay');
+  assert.deepEqual(save(['names']).bunkers.map((b) => b.name), ['g home', undefined]);
+  assert.deepEqual(save([]).bunkers.map((b) => b.name), ['g home', undefined], 'no names here: its own stay');
+
+  // On the Game plan's own copy, deleting the last zone does take it away.
+  assert.deepEqual(gameSkips(mine, [], false), []);
 });

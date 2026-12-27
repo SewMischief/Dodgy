@@ -114,7 +114,7 @@ check((await coach.page.locator('.tp-part').last().innerText()).startsWith('Bunk
 await coach.page.locator('.tp-part', { hasText: 'Breakouts' }).locator('span').click();
 await coach.page.locator('.tp-pick', { hasText: 'Ours' }).click();
 await coach.page.locator('.tp-pic g').nth(1).locator('text').click(); // the lane, on the picture
-check(/Left out: 1 breakout, 1 shooting lane, team notes, and bunker names\.\s*If you replace the Game plan, it keeps/.test(await coach.page.locator('.tp-out').innerText()), 'what stays out is said before it’s sent');
+check(/Left out: 1 breakout, 1 shooting lane, team notes, and bunker names\./.test(await coach.page.locator('.tp-out').innerText()), 'what stays out is said before it’s sent');
 await coach.page.waitForTimeout(300); // the switch slides over
 await coach.shot('parts');
 await coach.page.getByRole('button', { name: 'Send again' }).click();
@@ -158,8 +158,12 @@ await player.page.locator('.tp-bar').waitFor();
 await coach.db('layout:' + FIELD, { marks: [run('r9', 'Dorito', [4, 62, 50, 106])] });
 await coach.plansFromField();
 await coach.page.getByRole('button', { name: 'Replace the Game plan' }).click();
+await coach.page.waitForTimeout(400);
+await coach.shot('replace');
+const asked = await coach.page.locator('.sheet').innerText();
 await coach.page.getByRole('button', { name: 'Replace it' }).click();
 await until(() => team.plans.get(game.id).version === 2);
+check(/its bunkers and breakouts are replaced.*Anything else it has stays/.test(asked) && team.plans.get(game.id).data.marks.some((m) => m.id === 'l1') && team.plans.get(game.id).data.notes.length === 1, 'replacing says what it replaces, and the rest stays');
 await player.page.evaluate(() => window.dispatchEvent(new Event('online')));
 await player.page.locator('.tp-bar.new').waitFor();
 check((await player.db(copyId)).marks.length === 2, 'with a plan open, a newer one only says it’s there');
@@ -177,7 +181,7 @@ await player.update.waitFor();
 check((await player.update.innerText()) === 'Update plans', 'Home has the button too');
 await player.update.click();
 await player.page.getByText('You have the newest plan.').waitFor();
-check((await player.db(copyId)).marks[0].id === 'r9' && (await player.db(copyId)).marks.length === 1, 'one tap puts the whole newer plan there');
+check((await player.db(copyId)).marks.map((m) => m.id).sort().join() === 'l1,r9', 'one tap puts the whole newer plan there');
 check(JSON.stringify(await player.db('layout:' + FIELD)) === mine, 'and the player’s own layout is never touched');
 await player.menu();
 await player.page.locator('.dm-bubble', { hasText: 'Home' }).click();

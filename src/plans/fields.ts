@@ -8,7 +8,7 @@ import { checkMade, made } from '../lib/version';
 import { layoutKey } from '../slides/spot';
 import { isPlanBreakout, loadBreakouts, saveBreakouts } from '../track/store';
 import type { Breakout } from '../track/types';
-import { hasSkip, without, type Content } from './parts';
+import { gameSkips, hasSkip, without, type Content } from './parts';
 import type { Fields } from './sync';
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -85,6 +85,7 @@ export const fields: Fields = {
     } satisfies Content;
   },
   has: (content, what) => hasSkip(content as Content, what),
+  gameSkips: (content, out, fromOwn) => gameSkips(content as Content, out, fromOwn),
   without: (content, out, keep) => without(content as Content, out, keep as Content | undefined),
   pack(content) {
     const c = content as Content;

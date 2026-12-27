@@ -8,7 +8,7 @@
 // - Each save names the version it started from. If someone saved in between, the team keeps theirs, and yours goes up as
 //   your own plan, so neither is lost.
 // - Parts, or single lines in them, can be left out of a plan. A plan of your own then goes without them. The Game plan is
-//   everyone's, so it keeps the ones it had: the team's are fetched just before the save and go up with it.
+//   everyone's, so it keeps the ones it had, and any part the layout replacing it has nothing in: the team's are fetched just before the save and go up with it.
 // - A layout has a different id on every device, so the field's shared id is the one from the first send. Devices that
 //   open the plan remember it, and a first send looks for the same bunkers in the list before starting a new one.
 import type { PlansApi } from './api.ts';
@@ -47,6 +47,8 @@ export interface Fields {
   pack: (content: unknown) => unknown;
   /** Whether a drawing has something that could be left out. */
   has: (content: unknown, what: Skip) => boolean;
+  /** What a save of the Game plan leaves as the team has it (parts.ts). */
+  gameSkips: (content: unknown, out: Skip[], fromOwn: boolean) => Skip[];
   /** A drawing (or a packed one) without some things, or with those as `keep` has them. */
   without: (content: unknown, out: Skip[], keep?: unknown) => unknown;
 }
@@ -307,8 +309,11 @@ export function makePlans({ api, beside, own, fields, uuid = () => crypto.random
     }
   }
 
+  /** What this save really goes without: a part with nothing in it here isn't missing. Names stay named, so they start off the next time too. */
+  const goesWithout = (i: Item) => i.whole?.leftOut ?? i.leftOut.filter((p) => p === 'names' || fields.has(i.drawing.content, p));
+
   async function bodyOf(i: Item, base: number): Promise<PlanBody> {
-    const out = i.whole?.leftOut ?? i.leftOut;
+    const out = goesWithout(i);
     const data = i.whole?.data ?? fields.without(i.data, out);
     return {
       layout: await sharedId(i.local, i.drawing.fingerprint),
@@ -324,7 +329,8 @@ export function makePlans({ api, beside, own, fields, uuid = () => crypto.random
 
   async function landed(item: Item, p: PlanInfo) {
     await beside.set(SHARED + item.local, p.layout);
-    const { content, leftOut } = item.whole ?? { content: fields.without(item.drawing.content, item.leftOut), leftOut: item.leftOut };
+    const leftOut = goesWithout(item);
+    const content = item.whole?.content ?? fields.without(item.drawing.content, leftOut);
     if (p.game && item.local !== teamCopyId(p.id)) await writeCopy(p, content, leftOut); // open right now: it's offered as newer instead
     else {
       // Sent from your own layout again: the copy that came from your other device has done its job.
@@ -462,7 +468,8 @@ export function makePlans({ api, beside, own, fields, uuid = () => crypto.random
         const who = await list();
         if (!drawing || !who) return;
         const data = fields.pack(drawing.content);
-        const leftOut = leave.filter((p) => fields.has(drawing.content, p));
+        // A whole part stays named even with nothing in it here, so a Game plan keeps its names when nobody switched them on.
+        const leftOut = (as === 'game' ? fields.gameSkips(drawing.content, leave, !isTeamCopy(local)) : leave).filter((p) => !p.includes(':') || fields.has(drawing.content, p));
         if (new TextEncoder().encode(JSON.stringify(fields.without(data, leftOut))).length > MAX.data) return void (await say('That plan is too big to send. Delete some lines or notes and try again.'));
         const link = (await links()).find((l) => (l.local === local || l.from === local) && !l.gone && (as === 'game' ? l.info.game : isMine(l.info, who.me)));
         const queue = await mine();

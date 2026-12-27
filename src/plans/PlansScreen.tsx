@@ -6,7 +6,7 @@ import { Ic, LINE_ICON } from '../lib/lineIcons';
 import { isTeamCopy } from '../lib/teamCopy';
 import { canChange, isMine, tooNew, type PlanInfo } from './format';
 import { plans, usePlans } from './plans';
-import { hasSkip, skipText, type Content, type Skip } from './parts';
+import { gameSkips, hasSkip, idsIn, listText, PART_NAME, PARTS, skipText, type Content, type Skip } from './parts';
 import Picks from './Picks';
 import { newer, type About, type Item, type State } from './sync';
 import { when } from './when';
@@ -164,11 +164,14 @@ function SendPart({ s, local, myName, busy, run, onOpen }: { s: State; local: st
   const name = typed ?? own?.info.name ?? (first ? `${first}’s plan` : 'My plan');
   const gameCopy = copy && !!a.link?.info.game;
   const content = a.content as Content | undefined;
-  const out = (picked ?? a.leftOut).filter((x) => content && hasSkip(content, x));
-  const send = (as: 'own' | 'game') => void run('send', () => plans.send(local, as, as === 'game' ? 'Game plan' : name, as === 'game' && !gameCopy ? a.game : undefined, out).then(() => setPicked(undefined)));
+  const picks = picked ?? a.leftOut;
+  const out = picks.filter((x) => content && hasSkip(content, x));
+  const keeps = content ? gameSkips(content, picks, true) : [];
+  const replaced = listText(['bunkers', ...PARTS.filter((p) => content && idsIn(content, p).length && !keeps.includes(p)).map((p) => PART_NAME[p].toLowerCase())]);
+  const send = (as: 'own' | 'game') => void run('send', () => plans.send(local, as, as === 'game' ? 'Game plan' : name, as === 'game' && !gameCopy ? a.game : undefined, picks).then(() => setPicked(undefined)));
   // The team's Game plan keeps the parts left out here, so nobody's work goes missing (sync.ts).
   const said = out.join() === 'names' ? [] : out;
-  const kept = said.length > 0 && level === 'game' && (gameCopy || a.game) ? gameCopy ? 'The Game plan keeps the ones it has.' : 'If you replace the Game plan, it keeps the ones it has.' : '';
+  const kept = said.length > 0 && gameCopy ? 'The Game plan keeps the ones it has.' : '';
   return (
     <section className="tp-send">
       <b className="tp-kicker">Send this layout</b>
@@ -176,7 +179,7 @@ function SendPart({ s, local, myName, busy, run, onOpen }: { s: State; local: st
       {content && (
         <details className="tp-parts">
           <summary>What to send{!out.length ? ': everything' : said.length ? '' : ': all but bunker names'}</summary>
-          <Picks content={content} out={out} onOut={setPicked} />
+          <Picks content={content} out={picks} onOut={setPicked} />
         </details>
       )}
       {said.length > 0 && <p className="tp-out"><b>Left out: {skipText(out)}.</b> {kept}</p>}
@@ -194,7 +197,7 @@ function SendPart({ s, local, myName, busy, run, onOpen }: { s: State; local: st
       {asking && a.game && (
         <Confirm
           title="Replace the Game plan?"
-          message={`${a.game.by} saved the one there now, ${when(a.game.at)}. This one takes its place for the whole team.${out.length ? ` It keeps its own ${skipText(out)}.` : ''}`}
+          message={`${a.game.by} saved the one there now, ${when(a.game.at)}. For the whole team, its ${replaced} are replaced with what’s switched on here. Anything else it has stays.`}
           okLabel="Replace it"
           onOk={() => { setAsking(false); send('game'); }}
           onClose={() => setAsking(false)}
