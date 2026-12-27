@@ -191,6 +191,9 @@ table.stats th { color: var(--muted); font-size: 13px; font-weight: 700; }
 .track .toast { bottom: auto; top: calc(var(--safe-top) + 76px); }
 .profile { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 12px; }
 .profile h2 { margin: 0; font-size: 22px; }
+/* The name gets its own line, with the buttons under it. */
+html.phone .profile h2 { flex: 1 0 100%; }
+html.phone .profile .tiles { margin-top: 10px; }
 .profile-maps { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .profile-maps h4 { margin: 4px 0 6px; font-size: 14px; }
 .heat-field.small { height: 260px; }
@@ -212,7 +215,8 @@ table.stats tr.on td { background: rgba(88, 166, 255, 0.12); }
 .btn.watch-all.on { background: #fef3c7; border-color: #facc15; }
 
 /* Time-F (Goldy, Dec 15): the big game clock in the header, the point pill beside it, scores with team names. */
-.team-col-name .tc-name { flex: 1 0 100%; min-width: 0; }
+.team-col-name .tc-name { flex: 1 0 100%; min-width: 0; display: flex; align-items: center; gap: 4px; }
+.tc-name .li-ic { flex: none; }
 /* The logo sits beside the score, under the name. */
 .team-col-name .ro-badge { order: 1; border-radius: 7px; }
 .team-col-name .tc-score { order: 2; margin-left: auto; }
@@ -250,7 +254,8 @@ html.phone .where-pill .wp-short { display: inline; }
   html.phone:not(.tablet) .match-body.tracking .team-col-name { grid-column: 1 / -1; flex-wrap: nowrap; min-height: 44px; font-size: 15px; }
   html.phone:not(.tablet) .match-body.tracking .team-col .pick-hint { grid-column: 1 / -1; }
   html.phone:not(.tablet) .team-col-name .ro-badge { order: 0; width: 26px !important; height: 26px !important; }
-  html.phone:not(.tablet) .team-col-name .tc-name { flex: 1 1 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.phone:not(.tablet) .team-col-name .tc-name { flex: 1 1 0; }
+  html.phone:not(.tablet) .tc-name > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   html.phone:not(.tablet) .team-col-name .tc-score { font-size: 24px; }
   html.phone:not(.tablet) .match-body.tracking .tchip { position: relative; min-height: 44px; }
   html.phone:not(.tablet) .match-body.tracking .pchip { min-width: 34px; min-height: 34px; padding: 0; font-size: 13px; }
@@ -272,7 +277,8 @@ html.phone .where-pill .wp-short { display: inline; }
   .match-body.tracking .team-col { display: grid; grid-template-columns: 1fr 1fr; align-content: start; justify-items: center; gap: 4px 6px; padding: 6px 8px; }
   .match-body.tracking .team-col-name { grid-column: 1 / -1; width: 100%; }
   .team-col-name { flex-wrap: wrap; justify-content: center; gap: 0 4px; font-size: 11px; text-align: center; }
-  .team-col-name .tc-name { flex-basis: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .team-col-name .tc-name { flex-basis: 100%; justify-content: center; }
+  .tc-name > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .team-col-name .ro-badge { width: 20px !important; height: 20px !important; }
   .team-col-name .tc-score { margin-left: 0; }
   .tc-score { font-size: 22px; }

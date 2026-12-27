@@ -5,7 +5,7 @@ import { checkMade, made, type Made } from '../lib/version';
 import { del, get, set } from 'idb-keyval';
 import { loadLayout, newId, saveLayout } from '../lib/store';
 import type { Layout } from '../lib/types';
-import { cleanLayout } from '../lib/importCheck';
+import { cleanLayout, cleanMatch, cleanTournament } from '../lib/importCheck';
 import { isPlanBreakout, listMatches, loadBreakouts, loadMatches, loadTournaments, saveBreakouts, saveMatch, saveTournament } from '../track/store';
 import type { Breakout, Match, Tournament } from '../track/types';
 import { cleanNotes, type GameNote } from '../track/gameNotes';
@@ -140,14 +140,14 @@ function both<T extends { id: string }>(a: T[] = [], b: T[] = []): T[] {
 
 const drawing = (l: Layout) => JSON.stringify([l.bunkers, l.zones, l.marks ?? []]);
 
-/** Puts a packed layout back. One that came in meanwhile (from a staff file) stays if it's newer, and nothing in either is lost. */
+/** Puts a packed layout back. If one came in meanwhile (from a staff file), the newer keeps its place, and the other stays as a copy when it's drawn differently. */
 async function restoreLayout(l: Layout): Promise<void> {
   const live = await loadLayout(l.id);
   if (!live) return saveLayout(l);
   const notes = both(live.notes, l.notes).sort((a, b) => a.at - b.at);
-  if (live.updatedAt <= l.updatedAt) return saveLayout({ ...l, notes });
-  if (drawing(live) !== drawing(l)) await saveLayout({ ...l, id: newId(), name: `${l.name} (from the Archive)`, eventId: undefined, notes: [] });
-  await saveLayout({ ...live, notes });
+  const [kept, other, from] = live.updatedAt > l.updatedAt ? [live, l, 'from the Archive'] : [l, live, 'from a file'];
+  if (drawing(live) !== drawing(l)) await saveLayout({ ...other, id: newId(), name: `${other.name} (${from})`, eventId: undefined, notes: [] });
+  await saveLayout({ ...kept, notes });
 }
 
 /** Puts a pack's layouts, breakouts, tournament, and matches back where they were (never overwriting newer copies). */
@@ -241,7 +241,8 @@ export async function importPack(text: string): Promise<ArchiveRow> {
   checkMade(p);
   // Layouts are checked first, so a broken one can't crash the field screens or the Archive picture.
   p.layouts = (Array.isArray(p.layouts) ? p.layouts : []).map((l) => cleanLayout(l)).filter((l): l is Layout => !!l);
-  p.matches = Array.isArray(p.matches) ? p.matches : [];
+  p.matches = (Array.isArray(p.matches) ? p.matches : []).filter((m) => cleanMatch(m));
+  p.tournament = cleanTournament(p.tournament);
   p.breakouts = p.breakouts && typeof p.breakouts === 'object' ? p.breakouts : {};
   p.notes = cleanNotes(p.notes);
   if (p.tournament && !(await loadTournaments()).some((t) => t.id === p.tournament!.id)) await saveTournament(p.tournament);

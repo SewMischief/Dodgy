@@ -1,4 +1,4 @@
-import { cleanLayout } from '../lib/importCheck';
+import { cleanLayout, cleanMatch, cleanTournament } from '../lib/importCheck';
 import type { Layout } from '../lib/types';
 import { checkMade, made, type Made } from '../lib/version';
 import { loadLayout, newId, saveLayout } from '../lib/store';
@@ -107,10 +107,17 @@ export async function importAny(text: string, myStaffId?: string): Promise<strin
   let matches = 0;
   let tours = 0;
   let skipped = 0;
+  let damaged = 0;
   for (const it of items) {
     if (!it || typeof it !== 'object') continue;
+    if (it.dodgy !== 'tournament' && it.dodgy !== 'match') continue;
+    const t = cleanTournament(it.tournament);
+    if (!t || (it.dodgy === 'match' && !cleanMatch(it.match))) {
+      damaged++;
+      continue;
+    }
     if (it.dodgy === 'tournament') {
-      await mergeTournament(it.tournament);
+      await mergeTournament(t);
       // The layout is checked first, so a broken one can't crash the field screens.
       it.layout = cleanLayout(it.layout);
       if (it.layout) {
@@ -123,8 +130,8 @@ export async function importAny(text: string, myStaffId?: string): Promise<strin
         await saveBreakouts(it.layout.id, [...mine, ...it.breakouts.filter((b) => !ids.has(b.id))]);
       }
       tours++;
-    } else if (it.dodgy === 'match') {
-      await mergeTournament(it.tournament);
+    } else {
+      await mergeTournament(t);
       const m = it.match;
       if (m.staff && m.staff === myStaffId) {
         // My own match coming back: keep whichever is newer.
@@ -143,11 +150,13 @@ export async function importAny(text: string, myStaffId?: string): Promise<strin
       matches++;
     }
   }
+  if (!matches && !tours && !skipped && damaged) throw new Error('That file is damaged, so nothing was added. Ask for it again.');
   if (!matches && !tours && !skipped) throw new Error('Nothing in that file could be read.');
   const parts = [];
   if (tours) parts.push(`${tours} tournament${tours > 1 ? 's' : ''}`);
   if (matches) parts.push(`${matches} match${matches > 1 ? 'es' : ''}`);
   if (skipped) parts.push(`${skipped} already here`);
+  if (damaged) parts.push(`${damaged} damaged and left out`);
   return 'Added ' + parts.join(', ');
 }
 

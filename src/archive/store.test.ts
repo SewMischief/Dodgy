@@ -98,6 +98,17 @@ test('Reopen over a copy that came in while it was closed keeps the notes, and b
   assert.deepEqual((await loadLayout(other.id))!.bunkers, layout().bunkers);
 });
 
+test('Reopen over an older copy with other lines keeps those lines too', async () => {
+  await closed();
+  const theirs = [{ id: 'run', layer: 'breakout', points: [5, 60, 30, 90], name: 'Dorito runner' }];
+  await saveLayout(layout({ notes: [], updatedAt: 3, marks: theirs }) as never);
+  await archive.reopen('e1');
+  assert.deepEqual((await loadLayout('f1'))!.marks, layout().marks, 'the newer one keeps its place');
+  const other = (await listLayouts()).find((l) => l.id !== 'f1')!;
+  assert.equal(other.name, 'Cup (from a file)');
+  assert.deepEqual((await loadLayout(other.id))!.marks, theirs);
+});
+
 test('after a Reopen, voice clips aren’t called safe in a Close out any more', async () => {
   const note = { id: 'c1', kind: 'clip', matchId: 'm1', pointId: 'x', phase: 0, beat: 0, at: 1, bytes: 9 };
   await set('track:tournaments', [{ id: 't1', name: 'Cup', teams: [], createdAt: 1, updatedAt: 1 }]);

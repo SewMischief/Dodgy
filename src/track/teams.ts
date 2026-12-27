@@ -168,7 +168,7 @@ export function playerScout(e: TeamEntry, key: string): PlayerScout {
     const r = st.players.find((x) => x.playerId === pl.id);
     if (!r) continue;
     if (!out.row) out.row = { ...r };
-    else for (const k of ['played', 'teamPoints', 'kills', 'deaths', 'survived', 'died', 'beatsLived', 'survivedBreakout', 'penalties'] as const) out.row[k] += r[k];
+    else for (const k of ['played', 'games', 'teamPoints', 'kills', 'deaths', 'survived', 'died', 'beatsLived', 'survivedBreakout', 'penalties'] as const) out.row[k] += r[k];
   }
   return out;
 }

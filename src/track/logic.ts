@@ -15,17 +15,49 @@ export const TEAM_COLOR_HC: Record<TeamKey, string> = { A: '#00b3ff', B: '#ffd40
 export const order = (phase: Phase, beat: number) => phase * 1000 + beat;
 export const evOrder = (e: Pick<TrackEvent, 'phase' | 'beat'>) => order(e.phase, e.beat);
 
+const scored = (p: Point) => p.winner === 'A' || p.winner === 'B';
+/** Where team A starts the point after this one (rule 9.3.11): teams change ends after a scored point. A no point does not change it. */
+const nextSide = (p: Point): Side => (scored(p) ? flipSide(p.sideA) : p.sideA);
+
+const OTHER_LANE: Partial<Record<Split, Split>> = { '80L': '80R', '80R': '80L', '60L': '60R', '60R': '60L' };
+
 /**
- * Starting side for team A on point index i (rule 9.3.11): first point on the pit side; when the
- * scores add up to an odd number teams start on the far side. A no point does not change it.
+ * The same point with the teams on each other's ends. What was logged goes along, mirrored across the 50, when it was
+ * drawn from the ends shown then. Spots already on the right end (most players' first move is on the other half) stay.
  */
-export function sideForPoint(m: Match, i: number): Side {
-  let total = 0;
-  for (let k = 0; k < i && k < m.points.length; k++) {
-    const w = m.points[k].winner;
-    if (w === 'A' || w === 'B') total++;
+function otherEnds(p: Point): Point {
+  const first = new Map<string, boolean>();
+  for (const e of sortEvents(p.events)) {
+    const k = pkey(e.team, e.player);
+    if (e.kind === 'move' && !first.has(k)) first.set(k, e.x < FIELD_LENGTH / 2 === (teamSide(p, e.team) === 'left'));
   }
-  return total % 2 === 0 ? m.pitA : flipSide(m.pitA);
+  const own = [...first.values()].filter(Boolean).length;
+  const flipped = { ...p, sideA: flipSide(p.sideA) };
+  if (own * 2 < first.size) return flipped;
+  return {
+    ...flipped,
+    events: p.events.map((e) => ({
+      ...e,
+      x: mirrorX(e.x),
+      ...(e.path && { path: e.path.map((v, i) => (i % 2 ? v : mirrorX(v))) }),
+      ...(e.tx !== undefined && { tx: mirrorX(e.tx) }),
+      ...(e.split && { split: OTHER_LANE[e.split] ?? e.split }),
+    })),
+  };
+}
+
+/** Teams start on the other ends from point i on: each later point follows from the one before it. */
+export function switchEnds(m: Match, i: number): Match {
+  return { ...m, ...(i === 0 && { pitA: flipSide(m.pitA) }), points: m.points.map((p, k) => (k < i ? p : otherEnds(p))) };
+}
+
+/** Sets a point's result. If that changes whether anyone scored, the points after it start from the other ends. */
+export function setResult(m: Match, i: number, result: Partial<Point>): Match {
+  const was = m.points[i];
+  const now = { ...was, ...result };
+  const next: Match = { ...m, points: m.points.map((p, k) => (k === i ? now : p)) };
+  const after = next.points[i + 1];
+  return after && scored(was) !== scored(now) && after.sideA !== nextSide(now) ? switchEnds(next, i + 1) : next;
 }
 
 export function score(m: Match, upTo = m.points.length): { A: number; B: number } {
@@ -125,10 +157,10 @@ export function beatList(p: Point): Array<{ phase: Phase; beat: number }> {
 }
 
 export function newPoint(m: Match, prev?: Point): Point {
-  const i = m.points.length;
+  const last = m.points.at(-1);
   return {
     id: newId(),
-    sideA: sideForPoint(m, i),
+    sideA: last ? nextSide(last) : m.pitA,
     lineupA: prev ? [...prev.lineupA] : [],
     lineupB: prev ? [...prev.lineupB] : [],
     events: [],

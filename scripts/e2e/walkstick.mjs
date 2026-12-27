@@ -1,12 +1,12 @@
 // The 3D walk's Move stick and minimap, by touch, on an iPhone and an iPad, on the built app (run after `npm run build`):
 //   node scripts/e2e/walkstick.mjs
-// Push the stick: you walk that way. Let go: you stop. Tap the minimap: you're there.
+// Push the stick: you walk that way. Let go: you stop. Tap the minimap: you're there. The map covers none of the controls.
 import { chromium, devices, serveDist } from './serve.mjs';
 
 let failures = 0;
 const server = await serveDist();
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-for (const device of ['iPhone 15', 'iPad Pro 11 landscape']) {
+for (const device of ['iPhone 15', 'iPhone SE', 'iPad Pro 11 landscape']) {
   const ok = (v, m) => {
     console.log(`${v ? 'PASS' : 'FAIL'}: ${device}: ${m}`);
     if (!v) failures++;
@@ -27,6 +27,16 @@ for (const device of ['iPhone 15', 'iPad Pro 11 landscape']) {
   await page.click('.fm-dim');
   await page.waitForSelector('.nipple-zone .front', { state: 'attached' });
   await page.waitForTimeout(1500);
+
+  const covered = await page.evaluate(() => {
+    const box = (e) => e.getBoundingClientRect();
+    const map = box(document.querySelector('.minimap'));
+    return [...document.querySelectorAll('.stick, .hstick, button')]
+      .filter((e) => !e.closest('.minimap') && box(e).width)
+      .filter((e) => { const b = box(e); return b.left < map.right && map.left < b.right && b.top < map.bottom && map.top < b.bottom; })
+      .map((e) => e.className || e.textContent);
+  });
+  ok(!covered.length, `the minimap is clear of the controls ${covered}`);
 
   const cdp = await ctx.newCDPSession(page);
   const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });

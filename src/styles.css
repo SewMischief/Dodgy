@@ -944,7 +944,9 @@ html[data-focus] .dm-global { display: none; }
 
 /* ---- Phones only (html.phone is set in index.html when the screen's short side is under 600 px).
    The whole app is already drawn smaller there; these keep the 3D walk's controls from piling up. iPads never match. ---- */
-html.phone .view3d .minimap { bottom: 12px; }
+/* Upright, the joystick and height stick take the whole width, so the minimap sits above them. */
+html.phone .view3d .minimap { bottom: calc(var(--safe-bottom) + 208px); }
+@media (orientation: portrait) { html.phone .view3d .zoom-badge { bottom: calc(var(--safe-bottom) + 100px); right: 2px; } }
 /* Phone held sideways: short screen, so the minimap moves to the top right, under the top row. */
 @media (orientation: landscape) {
   html.phone .view3d .minimap { left: auto; right: 12px; top: calc(var(--safe-top) + 94px); bottom: auto; }
