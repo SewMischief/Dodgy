@@ -36,7 +36,7 @@ test('every Uprising player, coach, and staff name opens Dodgy and stays open on
     assert.equal(whoIs(`  ${n.toUpperCase().replace(' ', '  ')} `), n);
     const s = mem();
     letIn(s, n);
-    assert.equal(isOpen(s), true);
+    assert.equal(isOpen(s, false), true);
   }
 });
 
@@ -47,10 +47,11 @@ test('a first or last name works when only one person has it, and nobody else ge
   assert.equal(whoIs(' '), undefined);
 });
 
-test('a name that is no longer on the team stops opening Dodgy', () => {
+test('a name off the team opens Dodgy only while anyone may come in', () => {
   const s = mem();
   letIn(s, 'Someone Else');
-  assert.equal(isOpen(s), false);
+  assert.equal(isOpen(s, true), true);
+  assert.equal(isOpen(s, false), false);
 });
 
 test('a refused name is emailed once a day from a device, different names all are, up to the daily cap', () => {

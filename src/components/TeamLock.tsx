@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { HOLD_MS, isOpen, letIn, refusal, tellRefused, whoIs } from '../lib/guests';
+import { ANYONE, HOLD_MS, NAMES, isOpen, letIn, refusal, tellRefused, whoIs } from '../lib/guests';
 import { RELEASE } from '../lib/version';
 import { UPRISING } from '../track/uprising';
 
@@ -10,8 +10,8 @@ function tell(name: string, text: string) {
 }
 
 /**
- * Dodgy's lock (Goldy, Dec 18 and 26): big logo, one name box, Open. Uprising's players, coaches, and staff type their
- * name or pick it from the list. Anyone else is refused. Holding the logo for 3 full seconds also opens it,
+ * Dodgy's lock (Goldy, Dec 18 and 26): big logo, one name box, Open. People type their name, or pick it from
+ * Uprising's list. Whether other names get in is ANYONE in lib/guests. Holding the logo for 3 full seconds also opens it,
  * with no countdown or hint.
  */
 export default function TeamLock({ children }: { children: ReactNode }) {
@@ -25,7 +25,7 @@ export default function TeamLock({ children }: { children: ReactNode }) {
   if (open) return <>{children}</>;
   const letGo = () => window.clearTimeout(hold.current);
   const enter = (who?: string) => {
-    if (who) tell(who, `${who} opened Dodgy.`);
+    if (who) tell(who, `${who} opened Dodgy. ${NAMES.includes(who) ? 'On' : 'Not on'} the Uprising list.`);
     letIn(localStorage, who);
     setOpen(true);
   };
@@ -38,7 +38,7 @@ export default function TeamLock({ children }: { children: ReactNode }) {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          const who = whoIs(name);
+          const who = whoIs(name) ?? (ANYONE ? name.trim() : undefined);
           if (who) return enter(who);
           if (tellRefused(localStorage, name)) tell(name.trim(), `“${name.trim()}” tried to open Dodgy and was refused.`);
           setTries((t) => t + 1);
