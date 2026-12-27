@@ -1,6 +1,13 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { HOLD_MS, isOpen, letIn, refusal, whoIs } from '../lib/guests';
+import { RELEASE } from '../lib/version';
 import { UPRISING } from '../track/uprising';
+
+/** Emails Goldy each name entered, let in or not (Goldy, Dec 26). It waits on this device until there's signal. */
+function tell(name: string, text: string) {
+  const about = `Lock screen, Dodgy ${RELEASE}\n${navigator.userAgent}`;
+  void import('../lib/teamNotes').then((n) => n.sendNote({ text, name, about })).catch(() => {});
+}
 
 /**
  * Dodgy's lock (Goldy, Dec 18 and 26): big logo, one name box, Open. Uprising's players, coaches, and staff type their
@@ -16,6 +23,7 @@ export default function TeamLock({ children }: { children: ReactNode }) {
   if (open) return <>{children}</>;
   const letGo = () => window.clearTimeout(hold.current);
   const enter = (who?: string) => {
+    if (who) tell(who, `${who} opened Dodgy.`);
     letIn(localStorage, who);
     setOpen(true);
   };
@@ -30,6 +38,7 @@ export default function TeamLock({ children }: { children: ReactNode }) {
           e.preventDefault();
           const who = whoIs(name);
           if (who) return enter(who);
+          tell(name.trim(), `“${name.trim()}” tried to open Dodgy and was refused.`);
           setTries((t) => t + 1);
           setWrong(true);
         }}
@@ -51,6 +60,7 @@ export default function TeamLock({ children }: { children: ReactNode }) {
           className="text-input"
           autoComplete="name"
           autoCapitalize="words"
+          maxLength={40}
           aria-label="Name"
           placeholder="Name"
           value={name}

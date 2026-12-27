@@ -2,7 +2,8 @@
 //   node scripts/e2e/lock.mjs
 // An Uprising name opens it, typed or picked, and other names don't. Letting go of the logo early doesn't, a 3-second
 // hold does, and the device stays open.
-// A device that was opened before stays open too.
+// A device that was opened before stays open too. Each name entered is emailed to Goldy, later if there's no signal; the
+// real app is never contacted.
 import { chromium, devices, serveDist } from './serve.mjs';
 
 let failures = 0;
@@ -12,8 +13,20 @@ const check = (ok, m) => {
 };
 const server = await serveDist(undefined, { locked: true });
 const browser = await chromium.launch();
+const got = [];
+let signal = true;
+const mail = (ctx) => ctx.route('https://logistics.sewmischief.com/**', (r) => {
+  if (!signal) return r.abort();
+  if (r.request().url().endsWith('/api/notes')) got.push(r.request().postDataBuffer()?.toString() ?? '');
+  return r.fulfill({ json: {}, headers: { 'access-control-allow-origin': new URL(server.url).origin, 'access-control-allow-credentials': 'true' } });
+});
+const arrives = async (page, words) => {
+  for (let i = 0; i < 50 && !got.some((g) => g.includes(words)); i++) await page.waitForTimeout(100);
+  return got.filter((g) => g.includes(words)).length === 1;
+};
 for (const name of ['iPhone 15 Pro', 'iPad Pro 11']) {
   const ctx = await browser.newContext({ ...devices[name], deviceScaleFactor: 1, serviceWorkers: 'block' });
+  await mail(ctx);
   const page = await ctx.newPage();
   await page.goto(server.url);
   const logo = page.locator('.team-lock-logo');
@@ -21,6 +34,8 @@ for (const name of ['iPhone 15 Pro', 'iPad Pro 11']) {
   await page.getByLabel('Name', { exact: true }).fill('Goldy');
   await page.getByRole('button', { name: 'Open' }).click();
   check(await page.getByRole('alert').isVisible() && await logo.isVisible(), `${name}: a name off the team is refused`);
+  check(await arrives(page, '“Goldy” tried to open Dodgy and was refused.'), `${name}: Goldy is told who was refused`);
+  got.length = 0;
   const box = await logo.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
@@ -39,19 +54,28 @@ for (const name of ['iPhone 15 Pro', 'iPad Pro 11']) {
 }
 for (const how of ['typed', 'picked']) {
   const ctx = await browser.newContext({ ...devices['iPhone 15 Pro'], deviceScaleFactor: 1, serviceWorkers: 'block' });
+  await mail(ctx);
   const page = await ctx.newPage();
   await page.goto(server.url);
+  signal = how === 'typed';
   if (how === 'typed') {
     await page.getByLabel('Name', { exact: true }).fill('graham arnold ');
     await page.getByRole('button', { name: 'Open' }).click();
   } else await page.getByLabel('Pick your name').selectOption('Jimmy Vuong');
   await page.waitForSelector('.app-shell');
+  if (!signal) {
+    await page.waitForTimeout(1000);
+    check(!got.some((g) => g.includes('Jimmy Vuong')), 'with no signal it still opens, and the name waits');
+    signal = true;
+  }
   await page.reload();
   await page.waitForSelector('.app-shell');
+  check(await arrives(page, how === 'typed' ? 'Graham Arnold opened Dodgy.' : 'Jimmy Vuong opened Dodgy.'), `Goldy is told once who got in (${how})`);
   check(!(await page.locator('.team-lock').count()), `an Uprising name ${how} opens it, and it stays open`);
   await ctx.close();
 }
 const old = await browser.newContext({ serviceWorkers: 'block' });
+await mail(old);
 await old.addInitScript(() => localStorage.setItem('dodgy:guest', '{"key":"held-logo"}'));
 const page = await old.newPage();
 await page.goto(server.url);
