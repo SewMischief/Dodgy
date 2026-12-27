@@ -1498,6 +1498,12 @@ html.tablet .app-page .topbar { min-height: calc(var(--safe-top) * 1.4 + 98px); 
 .fm-fold span.up svg { transform: rotate(180deg); }
 .dm-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 0 4px; font-weight: 600; }
 .dm-switch { width: 22px; height: 22px; }
+.dm-arrow { margin-left: auto; }
+.dm-arrow.up { transform: rotate(180deg); }
+.dm-inverts { padding: 0 10px 4px 40px; }
+.dm-inverts > b { display: block; padding-top: 4px; font-size: 13px; color: var(--muted); }
+.dm-inverts .dm-row { min-height: 44px; padding: 0; font-size: 14.5px; }
+.dm-inverts .dm-switch { flex: none; accent-color: var(--accent); }
 /* The iPad's Dodgy button is bigger (it used to cover the 3D walk's ? button). */
 
 /* Bunker and zone names: two ends, nudge and 15° turn (NameControls.tsx). */
