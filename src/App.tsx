@@ -11,6 +11,7 @@ import { loadLibrary, loadSettings, requestPersistence, saveLibrary, saveSetting
 import { runStartup } from './lib/startup';
 import { STARTUP_STEPS } from './lib/startupSteps';
 import { holdUpdates } from './lib/update';
+import { used, type Section } from './lib/usage';
 import Home from './components/Home';
 import StartScreen from './components/StartScreen';
 import DodgyMenu, { closeDodgyMenu, DodgyNavContext, type GoKey } from './components/DodgyMenu';
@@ -26,6 +27,9 @@ import { Ic } from './lib/lineIcons';
 // Read before the app saves its first screen: where it was, and whether this is a reload or a fresh start.
 const SAVED_PLACE = loadPlace(localStorage);
 const RELOAD = reopened(sessionStorage);
+
+/** What Goldy's Dodgy use page calls each place. Fields says Build, Walk, or Plan itself. */
+const SECTION: Record<Exclude<Place, 'sandbox'>, Section> = { start: 'Home', prep: 'Prep', live: 'Scout', review: 'Review', library: 'Library', rules: 'Rules', profile: 'Profile', team: 'Team' };
 
 // Each section loads when it's first opened, so the app starts quicker.
 const LayoutsScreen = lazy(() => import('./components/LayoutsScreen'));
@@ -105,6 +109,11 @@ export default function App() {
     savePlace(localStorage, screen);
     const p = placeOf(screen, !!live);
     if (p === 'prep' || p === 'live' || p === 'review') lastIn.current[p] = screen;
+  }, [screen, live]);
+
+  useEffect(() => {
+    const p = placeOf(screen, !!live);
+    if (p !== 'sandbox') used(SECTION[p]);
   }, [screen, live]);
 
   // The live event can change on Home or an event page: check again whenever the screen changes (one small read).

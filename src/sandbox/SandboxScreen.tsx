@@ -22,6 +22,7 @@ import ShoePrints from '../components/ShoePrints';
 import { MODE_ICON, type FieldList } from './FieldChips';
 import { forgetFieldView, loadFieldView } from './fieldView';
 import { SOLO } from '../lib/solo';
+import { used } from '../lib/usage';
 
 /** Dodgy's team default. Field Day is for anyone, so only a person's own pick counts there. */
 const TEAM = SOLO ? null : TEAM_DEFAULT;
@@ -70,6 +71,11 @@ export default function SandboxScreen({
   useEffect(() => {
     if (lists && open && ![...lists.free, ...lists.inEvents].some((f) => f.id === open.id)) setOpen(null);
   }, [lists, open]);
+
+  const mode = open?.mode;
+  useEffect(() => {
+    if (!SOLO) used(mode === 'make' ? 'Build' : mode === 'walk' ? 'Walk' : mode === 'plan' ? 'Plan' : 'Fields');
+  }, [mode]);
 
   const go = (id: string, mode: SandboxMode, spot?: Spot) => {
     // Load the list first, so a brand-new field is in it before it opens.
