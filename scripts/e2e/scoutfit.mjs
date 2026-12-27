@@ -1,8 +1,9 @@
 // Scout on an upright iPhone (Goldy's pick Up-B, Dec 25), on the built app (run after `npm run build`):
 //   node scripts/e2e/scoutfit.mjs [--shots=<folder>]
 // The field gets the height: one header row with nothing overlapping, five circles a side, everything on screen,
-// and dragging the time still fixes the clock.
-import { chromium, devices, openRunningPoint, serveDist } from './serve.mjs';
+// and dragging the time still fixes the clock. A mixed-up start gets fixed with Switch ends, and in Stats a player's
+// name isn't squeezed by the buttons beside it.
+import { chromium, devices, openMode, openPage, openRunningPoint, serveDist } from './serve.mjs';
 
 const shots = process.argv.find((a) => a.startsWith('--shots='))?.split('=')[1];
 let failures = 0;
@@ -77,6 +78,26 @@ const fits = await page.evaluate(() => {
   return row.scrollWidth <= row.clientWidth && [...row.children].every((e) => !e.offsetWidth || e.getBoundingClientRect().right <= innerWidth);
 });
 check(fits, 'every button on the picked player’s bar shows in full');
+
+// The wrong ends: one tap in the point's own sheet, and the sheet says so.
+await page.locator('.where-pill').click();
+const start = () => page.locator('.sheet-title, .sheet h2, .sheet h3').first().textContent();
+const before = await start();
+await page.getByRole('button', { name: 'Switch ends' }).click();
+const after = await start();
+check(/start (left|right)/.test(before) && before !== after, `Switch ends: "${before}" to "${after}"`);
+if (shots) await page.screenshot({ path: `${shots}/scoutfit-switch-ends.png` });
+
+const stats = await (await browser.newContext({ ...devices['iPhone 15'], deviceScaleFactor: 1.5, serviceWorkers: 'block' })).newPage();
+await stats.goto(server.url);
+await stats.waitForSelector('.app-shell');
+await openMode(stats, 'Review');
+await openPage(stats, 'Stats');
+await stats.locator('.st-bar select').first().selectOption('players');
+await stats.locator('table.stats .link-btn').first().click();
+const name = await stats.locator('.profile h2').evaluate((h) => h.getBoundingClientRect().width / h.parentElement.getBoundingClientRect().width);
+check(name > 0.95, `a player's name in Stats gets the whole line (${Math.round(name * 100)}%)`);
+if (shots) await stats.screenshot({ path: `${shots}/scoutfit-player.png` });
 
 // An upright iPad keeps its own look: the clock strip, and 44 px circles.
 const pad = await (await browser.newContext({ ...devices['iPad Pro 11'], deviceScaleFactor: 1, serviceWorkers: 'block' })).newPage();

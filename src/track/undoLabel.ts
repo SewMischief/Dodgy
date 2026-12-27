@@ -9,6 +9,7 @@ export function lastChange(prev: Match | undefined, now: Match, pi: number, desc
   const a = prev.points[pi];
   const b = now.points[pi];
   if (!a || !b || prev.points.length !== now.points.length || a.done !== b.done || a.winner !== b.winner) return 'Point result';
+  if (a.sideA !== b.sideA) return 'Switch ends';
   // Changes are copy-on-write, so any action that is new or edited is a different object.
   const changed = b.events.filter((e) => !a.events.includes(e));
   if (changed.length) return describe(changed[changed.length - 1]);
