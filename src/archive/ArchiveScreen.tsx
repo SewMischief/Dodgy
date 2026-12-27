@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import PageHead from '../components/PageHead';
 import { useDodgyItems } from '../components/DodgyMenu';
 import { Ic, LINE_ICON } from '../lib/lineIcons';
-import { Confirm } from '../components/Sheet';
+import { Confirm, useToast } from '../components/Sheet';
 import FieldThumb from '../sandbox/FieldThumb';
 import { formatDates } from '../lib/marks';
 import { loadTemplates } from '../library/store';
@@ -30,6 +30,7 @@ export default function ArchiveScreen({ onEvent, onTour }: { onEvent: (id: strin
   const [pack, setPack] = useState<ArchivePack | null>(null);
   const [ask, setAsk] = useState<'reopen' | null>(null);
   const [msg, setMsg] = useState('');
+  const [toast, say] = useToast();
   const file = useRef<HTMLInputElement>(null);
 
   const refresh = async () => {
@@ -81,6 +82,7 @@ export default function ArchiveScreen({ onEvent, onTour }: { onEvent: (id: strin
   return (
     <div className="home library-home archive-home">
       <PageHead page="archive" title="Archive" />
+      {toast}
       <input ref={file} type="file" accept=".json,.txt,application/json,text/plain" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void importFile(f); e.target.value = ''; }} />
       {msg && <p className="arc-msg">{msg}</p>}
 
@@ -187,9 +189,13 @@ export default function ArchiveScreen({ onEvent, onTour }: { onEvent: (id: strin
           okLabel="Reopen"
           onOk={async () => {
             setAsk(null);
-            const ev = await reopen(row.id);
-            setOpenId(null);
-            if (ev) onEvent(ev.id);
+            try {
+              const ev = await reopen(row.id);
+              setOpenId(null);
+              if (ev) onEvent(ev.id);
+            } catch (e) {
+              say((e as Error).message);
+            }
           }}
           onClose={() => setAsk(null)}
         />
