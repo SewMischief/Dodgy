@@ -1,4 +1,5 @@
 import type { NameAt, NameSide } from './nameLabels';
+import type { TeamMe } from './teamMe';
 
 // Field coordinates are in feet. x runs along the 150 ft length (0 = left back line),
 // y runs along the 120 ft width (0 = top sideline as drawn on screen).
@@ -212,6 +213,8 @@ export interface Settings {
   me?: NoteAuthor;
   /** The name on this device's profile page (stays on the device). */
   myName?: string;
+  /** What the team's app last said about me, and whether I'm signed in there (lib/teamMe). */
+  teamMe?: { on: boolean; said: TeamMe };
   /** Online mode: team notes sync by themselves over the internet. */
   online?: boolean;
   /** The team code everyone types in to share team notes online. */
