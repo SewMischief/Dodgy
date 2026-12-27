@@ -22,9 +22,13 @@ import ShoePrints from '../components/ShoePrints';
 import { MODE_ICON, type FieldList } from './FieldChips';
 import { forgetFieldView, loadFieldView } from './fieldView';
 import { SOLO } from '../lib/solo';
+import { isTeamCopy } from '../lib/teamCopy';
 
 /** Dodgy's team default. Field Day is for anyone, so only a person's own pick counts there. */
 const TEAM = SOLO ? null : TEAM_DEFAULT;
+
+/** Whose plan a team copy is, and whether it's the newest. Dodgy's own, so Field Day never ships it. */
+const PlanBar = import.meta.env.MODE === 'field' ? null : lazy(() => import('../plans/PlanBar'));
 
 const Editor = lazy(() => import('../components/Editor'));
 
@@ -47,6 +51,7 @@ export default function SandboxScreen({
   start,
   examples,
   up,
+  onPlans,
 }: {
   library: BunkerType[];
   settings: Settings;
@@ -56,6 +61,8 @@ export default function SandboxScreen({
   examples?: Examples;
   /** The page that opened the field: the green way back in its menu. */
   up?: FieldList['up'];
+  /** Opens Team plans for a layout. Not in Field Day. */
+  onPlans?: (from: { id: string; name: string }) => void;
 }) {
   const [lists, setLists] = useState<Awaited<ReturnType<typeof listFields>> | null>(null);
   const [open, setOpen] = useState<{ id: string; mode: SandboxMode; spot?: Spot } | null>(() =>
@@ -63,12 +70,16 @@ export default function SandboxScreen({
   );
   /** A slide's link opened the app (its QR code scanned): what to tell you if its layout isn't here. */
   const [linkNote, setLinkNote] = useState('');
+  /** The team copy this person may change; any other opens only to look. */
+  const [myCopy, setMyCopy] = useState<string>();
+  /** The team copy that is safe to read: Team plans leaves it alone while it's open. */
+  const [ready, setReady] = useState<string>();
   const refresh = () => void listFields().then(setLists);
   useEffect(refresh, []);
   const isEvent = (id: string) => !!lists?.inEvents.some((f) => f.id === id);
   // A remembered field that was deleted: show the shelf instead.
   useEffect(() => {
-    if (lists && open && ![...lists.free, ...lists.inEvents].some((f) => f.id === open.id)) setOpen(null);
+    if (lists && open && ![...lists.free, ...lists.inEvents, ...lists.team].some((f) => f.id === open.id)) setOpen(null);
   }, [lists, open]);
 
   const go = (id: string, mode: SandboxMode, spot?: Spot) => {
@@ -122,10 +133,26 @@ export default function SandboxScreen({
       </>
     );
 
+  const team = isTeamCopy(open.id);
+  const toPlans = onPlans && (() => onPlans({ id: open.id, name: [...lists.free, ...lists.inEvents, ...lists.team].find((f) => f.id === open.id)?.name ?? 'Field' }));
   return (
     <div className="sandbox">
+      {team && PlanBar && toPlans && (
+        <Suspense fallback={null}>
+          <PlanBar
+            key={open.id}
+            local={open.id}
+            onReady={() => setReady(open.id)}
+            onAccess={(can) => {
+              setMyCopy(can ? open.id : undefined);
+              if (!can && open.mode !== 'walk') go(open.id, 'walk');
+            }}
+            onOpen={toPlans}
+          />
+        </Suspense>
+      )}
       <div className="sb-field">
-        <Suspense fallback={<div className="loading">Loading…</div>}>
+        {team && ready !== open.id ? <div className="loading">Loading…</div> : <Suspense fallback={<div className="loading">Loading…</div>}>
           <Editor
             key={open.id + (open.spot ? ':slide' : '')}
             layoutId={open.id}
@@ -145,12 +172,14 @@ export default function SandboxScreen({
               onNew: () => void newField().then((id) => go(id, 'make')),
               onAll: () => setOpen(null),
               // An event's field is deleted from its event, never from here.
-              onRemove: isEvent(open.id) ? undefined : () => removeOpen(open.id),
+              onRemove: isEvent(open.id) || team ? undefined : () => removeOpen(open.id),
+              onPlans: toPlans,
+              copyFirst: team && myCopy !== open.id ? toPlans : undefined,
               example: !!examples?.has(open.id),
               event: isEvent(open.id),
             }}
           />
-        </Suspense>
+        </Suspense>}
       </div>
     </div>
   );

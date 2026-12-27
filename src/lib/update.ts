@@ -4,12 +4,16 @@
 // - the lock screen showing: it goes in right away, or a phone would keep an old lock until Dodgy is fully closed;
 // - an event Live: it waits until the event closes, or until someone taps Update now on Your profile.
 // Until the app has checked for a Live event, updates wait too, so a launch mid-event never updates.
+// While one waits, the Dodgy is red and Update is first in its menu (Goldy, Dec 26), during a Live event too: there it
+// goes in only on a tap.
 // Note: if every Dodgy window is closed, the browser itself may start the new version on the next open.
 import { useSyncExternalStore } from 'react';
 import { registerSW } from 'virtual:pwa-register';
 
 let apply: ((reload?: boolean) => Promise<void>) | undefined;
 let waiting = false;
+/** The waiting version's number, like v3.73, once known. */
+let release = '';
 /** undefined = not known yet, so hold. */
 let held: boolean | undefined;
 let lockIdle = false;
@@ -30,6 +34,14 @@ export function startUpdates() {
     onNeedRefresh() {
       waiting = true;
       tell();
+      // Never kept offline, so it's always the new one's (vite.config.ts).
+      void fetch('./release.txt', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.text() : ''))
+        .then((t) => {
+          if (/^v[\d.]{1,12}$/.test(t.trim())) release = t.trim();
+          tell();
+        })
+        .catch(() => {});
       if (lockIdle) updateNow();
     },
   });
@@ -62,13 +74,10 @@ export function updateNow() {
   void apply?.(true);
 }
 
+const subscribe = (f: () => void) => {
+  seen.add(f);
+  return () => void seen.delete(f);
+};
 /** True while a new version is downloaded and waiting. */
-export function useUpdateWaiting(): boolean {
-  return useSyncExternalStore(
-    (f) => {
-      seen.add(f);
-      return () => seen.delete(f);
-    },
-    () => waiting,
-  );
-}
+export const useUpdateWaiting = () => useSyncExternalStore(subscribe, () => waiting);
+export const useWaitingRelease = () => useSyncExternalStore(subscribe, () => release);

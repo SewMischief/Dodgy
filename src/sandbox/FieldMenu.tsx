@@ -3,7 +3,7 @@ import type { LayoutSummary } from '../lib/store';
 import { savedWhen } from '../components/LayoutsScreen';
 import { OPTIONS, type WalkItem, type WalkSection } from '../components/WalkColumn';
 import FieldThumb from './FieldThumb';
-import { DM_ICON, DodgyButton, DodgyShared, HomeBubble, useMenuCloser, type Fold, type FoldProps, type PageItem } from '../components/DodgyMenu';
+import { DM_ICON, DodgyButton, DodgyShared, HomeBubble, MenuNews, useMenuCloser, type Fold, type FoldProps, type PageItem } from '../components/DodgyMenu';
 import type { FieldMenuStore } from './fieldMenuStore';
 import type { SandboxMode } from './store';
 import { arrangeMenu, type ArrangedMenu } from './arrangeMenu';
@@ -125,6 +125,7 @@ function FieldSheet({ id, name, up, fields, onPick, onNew, onAll, onRename, onSe
       <HomeBubble onClose={onClose} />
       <ModeBubbles onClose={onClose} />
       <div className="fm-sheet fm-one" data-mode={mode} role="dialog" aria-label="Field menu">
+        <MenuNews from={{ id, name }} onClose={onClose} />
         <div className="fm-field">
           <span className="fm-name"><b>{name}</b>{up && <PageUp to={up.to} onClick={up.go} />}</span>
           <button className="fm-link" onClick={() => setSwitching(!switching)} aria-expanded={switching}>

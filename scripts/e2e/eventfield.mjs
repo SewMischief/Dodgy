@@ -121,7 +121,7 @@ async function run(device) {
   await page.waitForTimeout(500);
   await menu();
   const acts = (await page.locator('.fm-act').allInnerTexts()).map((t) => t.trim());
-  ok(acts.join() === 'Notes,Play breakouts', 'a field with no event has: ' + acts.join(', '));
+  ok(acts.join() === 'Notes,Team plans,Play breakouts', 'a field with no event has: ' + acts.join(', '));
   await shot('free');
   await act('Play breakouts').click();
   await page.waitForSelector('.fm-sheet', { state: 'detached' });
