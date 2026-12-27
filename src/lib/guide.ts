@@ -67,7 +67,7 @@ const HEIGHTS: GuideSpot = { find: '.mark-heights', name: 'Heights', text: 'Slid
 const SIM: GuideSpot = { find: 'btn:Shot sim', name: 'Shot sim', text: 'In the logo menu’s Options. Puts a shot on the field, from our blue player to their red one: drag Start and Target, then set the barrel height, target height, speed, and spread. The count is how many of 60 balls hit a standing player at the target. Red lines hold 95 of 100 balls. The X closes the card and keeps the shot.' };
 const STICKS: GuideSpot[] = [
   { find: '.stick', name: 'Move stick', text: 'Push to walk. A small push creeps, a full push runs.' },
-  { find: '.hstick', name: 'Height stick', text: 'Tap the up or down arrow for the next height: prone, kneel, crouch, stand, 20 ft, 50 ft, sky. Or hold the label and push it up or down to rise or sink; it springs back when you let go. To invert the Move stick or looking around: logo menu, App settings, Controls.' },
+  { find: '.hstick', name: 'Height stick', text: 'Tap the up or down arrow for the next height: prone, kneel, crouch, stand, 20 ft, 50 ft, sky. Or hold the label and push it up or down to rise or sink; it springs back when you let go. To set your own heights, move the sticks to the right, or invert looking around: logo menu, App settings, Controls.' },
 ];
 
 export const GUIDES: Record<GuidePage, PageGuide> = {

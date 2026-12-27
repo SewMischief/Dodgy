@@ -9,6 +9,8 @@ export interface BirdsEyeBand {
   bottom: number;
   /** Sideways screens (review RV2, Dec 22): pixels covered on the left by the joystick and height stick. */
   left?: number;
+  /** The same on the right, with the sticks swapped. */
+  right?: number;
 }
 
 export interface BirdsEyeFrame {
@@ -28,13 +30,15 @@ export function birdsEyeFrame(w: number, h: number, fovDeg: number, length: numb
   const top = aspect < 1 ? band.top : 0;
   const bottom = aspect < 1 ? band.bottom : 0;
   const clear = Math.max(h / 2, h - top - bottom);
-  // Sideways, the joystick and height stick sit at the lower left over the field: fit the field to the right of them.
-  const left = aspect < 1 ? 0 : Math.min(band.left ?? 0, w / 3);
-  const clearW = w - left;
+  // Sideways, the joystick and height stick sit at the lower left over the field: fit the field to the right of them
+  // (or to the left, with the sticks swapped).
+  const side = (px = 0) => (aspect < 1 ? 0 : Math.min(px, w / 3));
+  const [left, right] = [side(band.left), side(band.right)];
+  const clearW = w - left - right;
   // A little room around the field: less on a tall screen, where every pixel of width counts.
   const room = aspect < 1 ? 1.06 : 1.1;
   // Feet that fit on the whole screen height at camera height H are 2·H·t; the field's length must fit the clear part.
   const height = Math.max(minHeight, (down * room * h) / (2 * t * clear), (across * room * h) / (2 * t * clearW));
   const ftPerPx = (2 * height * t) / h;
-  return { height, up: ((bottom - top) / 2) * ftPerPx, right: (left / 2) * ftPerPx };
+  return { height, up: ((bottom - top) / 2) * ftPerPx, right: ((left - right) / 2) * ftPerPx };
 }

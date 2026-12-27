@@ -178,7 +178,7 @@ export default function App() {
     <ThemeContext.Provider value={theme}>
         {/* Home wears its own Lodge-by-day colors, menu included (Goldy's pick Q, Dec 15). */}
         <div className="app-shell" data-home={place === 'start' ? 'lodge-day' : undefined}>
-          <DodgyNavContext.Provider value={{ current: place, go: goMenu, tabs, plans: (get, from) => setScreen((at) => ({ name: 'plans', from: from ?? (at.name === 'plans' ? at.from : undefined), get: get ? Date.now() : undefined })) }}>
+          <DodgyNavContext.Provider value={{ current: place, go: goMenu, tabs, settings, onSettings: updateSettings, plans: (get, from) => setScreen((at) => ({ name: 'plans', from: from ?? (at.name === 'plans' ? at.from : undefined), get: get ? Date.now() : undefined })) }}>
           <DodgyMenu />
           <VersionTag />
           <div className="app-main">

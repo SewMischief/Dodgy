@@ -40,3 +40,10 @@ test('a wide left band never squeezes the field below two thirds of the screen',
   const g = birdsEyeFrame(667, 375, 70, 150, 120, { top: 0, bottom: 0, left: 667 / 3 }, 150);
   assert.equal(f.height, g.height);
 });
+
+test('sticks swapped to the right: the same framing, mirrored', () => {
+  const frame = (band: { left?: number; right?: number }) => birdsEyeFrame(667, 375, 70, 150, 120, { top: 0, bottom: 0, ...band }, 150);
+  const [a, b] = [frame({ left: 230 }), frame({ right: 230 })];
+  assert.equal(b.height, a.height);
+  assert.equal(b.right, -a.right);
+});

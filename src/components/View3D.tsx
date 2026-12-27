@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { Backdrop, BunkerType, FieldSite, Layout, Mark, MarkLayer, Orientation, PlacedBunker, Settings } from '../lib/types';
-import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
+import { FIELD_LENGTH, FIELD_WIDTH, LOOK_SPEEDS } from '../lib/types';
 import { birdsEyeFrame, type BirdsEyeBand } from '../lib/birdsEye';
 import { nearFor } from '../lib/viewDepth';
 import { addBanners } from '../lib/banners';
@@ -10,6 +10,7 @@ import { sunOf } from './SunDial';
 import WeatherPanel from './WeatherPanel';
 import { makeSolids, pushOut } from '../lib/collide';
 import { POSE_CYCLE, POSE_NAME, disposeFigure, eyeFor, makeFigure, type Pose } from '../lib/figure3d';
+import { myEye, type OwnEyes } from '../lib/pose';
 import { blockersOf, footprintRadius, orientationLabel, palette, typeById } from '../lib/library';
 import { keepFacing } from '../lib/orientTurn';
 import { GUN_HEIGHT, LAYERS, layerInfo, shows } from '../lib/marks';
@@ -169,6 +170,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   const draftRef = useRef<null | { layer: MarkLayer }>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const miniRef = useRef<HTMLCanvasElement>(null);
+  const lookK = useRef(1);
+  lookK.current = LOOK_SPEEDS[settings.lookSpeed ?? 'medium'] ?? 1;
   const stickRef = useRef<HTMLDivElement>(null);
   // Bird's-eye keeps the field clear of the joystick (FD-R4): what it covers, measured on resize.
   const bandRef = useRef<BirdsEyeBand>({ top: 0, bottom: 0 });
@@ -179,23 +182,27 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     const stick = stickRef.current?.getBoundingClientRect();
     // Sideways (RV2): the joystick and the height stick beside it cover the lower left.
     const hs = host.parentElement?.querySelector('.hstick')?.getBoundingClientRect();
-    const leftEdge = Math.max(stick && stick.width ? stick.right : 0, hs && hs.width && hs.left < box.left + box.width / 2 ? hs.right : 0);
+    const shown = [stick, hs].filter((r) => !!r && r.width > 0) as DOMRect[];
+    const swapped = shown.length > 0 && shown[0].left > box.left + box.width / 2;
+    const cover = !shown.length ? 0 : swapped ? box.right - Math.min(...shown.map((r) => r.left)) : Math.max(...shown.map((r) => r.right)) - box.left;
+    const side = cover ? Math.max(0, cover + 8) : 0;
     bandRef.current = {
       top: 0,
       bottom: stick && stick.height ? Math.max(0, box.bottom - stick.top) : 0,
-      left: leftEdge ? Math.max(0, leftEdge + 8 - box.left) : 0,
+      left: swapped ? 0 : side,
+      right: swapped ? side : 0,
     };
   };
   // The joystick can mount after the canvas: measure again after each render, and redraw if it moved.
   useEffect(() => {
     const was = bandRef.current;
     measureBand();
-    if (was.top !== bandRef.current.top || was.bottom !== bandRef.current.bottom || was.left !== bandRef.current.left) dirtyRef.current = true;
+    if (was.top !== bandRef.current.top || was.bottom !== bandRef.current.bottom || was.left !== bandRef.current.left || was.right !== bandRef.current.right) dirtyRef.current = true;
   });
   // Every visit starts at standing eye height.
   const openAt = back ?? spot;
   const walkSpot = openAt?.view === 'walk' ? openAt : null;
-  const [eye, setEye] = useState(() => walkSpot?.eye ?? eyeFor(settings.personHeight, 'standing'));
+  const [eye, setEye] = useState(() => walkSpot?.eye ?? myEye(settings.personHeight, 'standing', settings.ownEyes));
   // A sun placed by hand means you want to see shadows.
   // The minimap can be turned off completely (kept on this device).
   const [miniOn, setMiniOn] = useState(miniStartsOn);
@@ -217,8 +224,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     // Face the far end of the field from where you stand.
     yaw: walkSpot ? (walkSpot.yaw * Math.PI) / 180 : start.x < FIELD_LENGTH / 2 ? -Math.PI / 2 : Math.PI / 2,
     pitch: walkSpot ? (walkSpot.pitch * Math.PI) / 180 : 0,
-    eye: walkSpot?.eye ?? eyeFor(settings.personHeight, 'standing'),
-    eyeTarget: walkSpot?.eye ?? eyeFor(settings.personHeight, 'standing'),
+    eye: walkSpot?.eye ?? myEye(settings.personHeight, 'standing', settings.ownEyes),
+    eyeTarget: walkSpot?.eye ?? myEye(settings.personHeight, 'standing', settings.ownEyes),
     move: { x: 0, y: 0 },
     keys: new Set<string>(),
     birdsEye: openAt ? openAt.view !== 'walk' : !!edit,
@@ -429,7 +436,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   const choosePose = (pose: Pose) => {
     const next = { ...person, pose };
     setPerson(next);
-    changeEye(eyeFor(next.height, pose));
+    changeEye(myEye(next.height, pose, settings.ownEyes));
     if (person.shown) placeFigure(next, true);
   };
 
@@ -449,7 +456,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     const next = { ...person, height };
     setPerson(next);
     onSettings({ personHeight: height });
-    changeEye(eyeFor(height, next.pose));
+    changeEye(myEye(height, next.pose, settings.ownEyes));
     if (person.shown) placeFigure(next, true);
   };
 
@@ -1044,8 +1051,9 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         s.pos.x += -Math.cos(by) * dx - Math.sin(by) * dy;
         s.pos.z += Math.sin(by) * dx - Math.cos(by) * dy;
       } else {
-        s.yaw -= (sign('lookX') * (e.clientX - p.x) * 0.005) / s.zoom;
-        s.pitch = Math.max(-1.45, Math.min(1.45, s.pitch - (sign('lookY') * (e.clientY - p.y) * 0.005) / s.zoom));
+        const k = (0.005 * lookK.current) / s.zoom;
+        s.yaw -= sign('lookX') * (e.clientX - p.x) * k;
+        s.pitch = Math.max(-1.45, Math.min(1.45, s.pitch - sign('lookY') * (e.clientY - p.y) * k));
       }
       drags.set(e.pointerId, { x: e.clientX, y: e.clientY });
     };
@@ -1266,7 +1274,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       }
       // Opps' "can they see you?" markers: worked out again only when you've moved a quarter foot or changed height.
       if (oppRef.current.length) {
-        const head = Math.min(s.eye, eyeFor(settings.personHeight, 'standing'));
+        const head = Math.min(s.eye, myEye(settings.personHeight, 'standing', settings.ownEyes));
         const me = { x: s.pos.x + FIELD_LENGTH / 2, y: s.pos.z + FIELD_WIDTH / 2, head };
         const key = `${Math.round(me.x * 4)},${Math.round(me.y * 4)},${Math.round(me.head * 4)}`;
         if (key !== lastSeenKey) {
@@ -1658,6 +1666,21 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   };
   changeEyeLive.current = changeEye;
 
+  // Heights changed in the menu's Controls, with the walk still open behind it: go to the one you're setting, to see it.
+  // Changing your whole height moves you only if you were at one of its poses.
+  const eyesWere = useRef({ h: settings.personHeight, own: settings.ownEyes });
+  useEffect(() => {
+    const was = eyesWere.current;
+    const h = settings.personHeight;
+    const own = settings.ownEyes;
+    eyesWere.current = { h, own };
+    if (h !== person.height) setPerson({ ...person, height: h });
+    if (state.current.birdsEye) return;
+    const moved = POSE_CYCLE.filter((p) => myEye(h, p, own) !== myEye(was.h, p, was.own));
+    const to = moved.length === 1 ? moved[0] : moved.find((p) => Math.abs(myEye(was.h, p, was.own) - state.current.eyeTarget) < 0.1);
+    if (to) changeEye(myEye(h, to, own));
+  }, [settings.personHeight, settings.ownEyes]);
+
   // Move the sun as it is dragged; re-light the bunkers from the new sky once it settles.
   const sunKey = settings.sun ? `${settings.sun.az},${settings.sun.el}` : 'theme';
   const firstSun = useRef(true);
@@ -1757,7 +1780,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
 
 
   return (
-    <div className="view3d">
+    <div className={'view3d' + (settings.swapSticks ? ' swap' : '')}>
       <FieldModes {...fieldBar} />
       <div ref={hostRef} className="view3d-canvas" />
       {error && <div className="overlay-loading">{error}</div>}
@@ -1777,7 +1800,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         <span className="stick-label">Move</span>
       </div>
 
-      <HeightStick value={edit && birdsEye ? MAX_EYE : eye} height={person.height} onChange={changeEye} birds={edit ? { on: birdsEye, toggle: toggleBirdsEye } : undefined} />
+      <HeightStick value={edit && birdsEye ? MAX_EYE : eye} height={person.height} own={settings.ownEyes} onChange={changeEye} birds={edit ? { on: birdsEye, toggle: toggleBirdsEye } : undefined} />
       {sim && !build && !edit && (
         <SimHandles sim={sim} proj={projRef} ground={groundRef} sync={simSync} host={hostRef} onMove={(s, final) => setSim(layout.id, s, final)} />
       )}
@@ -1930,16 +1953,17 @@ function rubber(raw: number): number {
  * A quick flick moves one stop up or down: prone, standing, 20 ft, 50 ft.
  */
 /** The height stops, low to high, for the ▲ and ▼ taps. */
-function heightStops(h: number): Array<{ v: number; name: string }> {
+function heightStops(h: number, own?: OwnEyes): Array<{ v: number; name: string }> {
+  // Your own heights can put a kneel above a crouch, and the taps go by height.
   return [
-    { v: eyeFor(h, 'prone'), name: 'Prone' },
-    { v: eyeFor(h, 'kneeling'), name: 'Kneel' },
-    { v: eyeFor(h, 'crouch'), name: 'Crouch' },
-    { v: eyeFor(h, 'standing'), name: 'Stand' },
+    { v: myEye(h, 'prone', own), name: 'Prone' },
+    { v: myEye(h, 'kneeling', own), name: 'Kneel' },
+    { v: myEye(h, 'crouch', own), name: 'Crouch' },
+    { v: myEye(h, 'standing', own), name: 'Stand' },
     { v: 20, name: '' },
     { v: 50, name: '' },
     { v: MAX_EYE, name: 'Sky' },
-  ];
+  ].sort((a, b) => a.v - b.v);
 }
 
 /** How far the knob can travel from the middle, in px. */
@@ -1949,7 +1973,7 @@ const KNOB_TRAVEL = 44;
  * Height stick, styled like the Move stick (Goldy, Dec 13). Tap ▲ or ▼ for the next stop.
  * Drag the middle label up or down to rise or sink: further = faster; it springs back to the middle on let go.
  */
-function HeightStick({ value, height, onChange, birds }: { value: number; height: number; onChange: (v: number) => void; birds?: { on: boolean; toggle: () => void } }) {
+function HeightStick({ value, height, own, onChange, birds }: { value: number; height: number; own?: OwnEyes; onChange: (v: number) => void; birds?: { on: boolean; toggle: () => void } }) {
   const [off, setOff] = useState(0);
   const [held, setHeld] = useState(false);
   const live = useRef({ val: value, off: 0, id: -1, y0: 0, raf: 0, t: 0 });
@@ -1958,7 +1982,7 @@ function HeightStick({ value, height, onChange, birds }: { value: number; height
   const change = useRef(onChange);
   change.current = onChange;
   useEffect(() => () => cancelAnimationFrame(live.current.raf), []);
-  const stops = heightStops(height);
+  const stops = heightStops(height, own);
   const name = stops.find((s) => Math.abs(s.v - value) < 0.2)?.name ?? '';
   const tick = (now: number) => {
     const L = live.current;
