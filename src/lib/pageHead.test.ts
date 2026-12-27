@@ -107,6 +107,6 @@ test('a field opened from another page has the way back to it in its menu', () =
   assert.match(read('sandbox/FieldMenu.tsx'), /\{up && <PageUp/);
 });
 
-test('typing notes on the game takes Game over’s place in the menu, so there is one Back, not two', () => {
-  assert.match(read('track/MatchScreen.tsx'), /overOpen && generalNote !== 'match' && \(\s*<Sheet title="Game over"/);
+test('typing or checking notes on the game takes Game over’s place in the menu, so there is one Back, not two', () => {
+  assert.match(read('track/MatchScreen.tsx'), /overOpen && generalNote !== 'match' && !\(talkOpen && talks\[0\]\) && \(\s*<Sheet title="Game over"/);
 });
