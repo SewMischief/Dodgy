@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { fmtStreamTime, parseStreamTime, videoAt } from './broadcast';
+import { Ic } from '../lib/lineIcons';
 
 /**
  * Broadcast time (Plan B step 3, optional): the game's video link and where this point starts in it, typed or
@@ -81,7 +82,7 @@ export function WatchAt({ video, stream }: { video?: string; stream?: number }) 
   if (!href) return null;
   return (
     <a className="btn" href={href} target="_blank" rel="noopener noreferrer">
-      📺 Watch at {fmtStreamTime(stream!)}
+      <Ic n="tv" /> Watch at {fmtStreamTime(stream!)}
     </a>
   );
 }

@@ -138,17 +138,17 @@ async function run(name) {
   const l = await db(page, 'layout:' + LID);
   check(l.marks.at(-1).points.length === 8, `${name}: and Plan's drawing is untouched`);
   // The same from Plan's own menu, and Done comes back to Plan.
-  await page.evaluate((LID) => localStorage.setItem('dodgy:place', JSON.stringify({ name: 'editor', id: LID, walk: true })), LID);
+  await page.evaluate((LID) => localStorage.setItem('dodgy:place', JSON.stringify({ name: 'sandbox', open: { id: LID, mode: 'plan' } })), LID);
   await page.reload();
   await page.waitForSelector('.editor');
-  await page.locator('.dm-btn').click();
+  await page.locator('.dm-btn:visible').click();
   await page.getByText('Play breakouts').click();
   await page.waitForSelector('.bk-deck');
   await page.getByLabel('Play', { exact: true }).click();
   await page.getByLabel('Pause').waitFor();
   await page.getByRole('button', { name: '‹ Done' }).click();
   await page.waitForSelector('.editor');
-  check(await page.locator('.dm-btn').isVisible(), `${name}: Plan's menu plays them, and Done goes back to Plan`);
+  check(await page.locator('.dm-btn:visible').isVisible(), `${name}: Plan's menu plays them, and Done goes back to Plan`);
   check(!errors.length, `${name}: no page errors${errors.length ? ': ' + errors[0] : ''}`);
   await ctx.close();
 }

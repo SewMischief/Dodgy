@@ -19,8 +19,6 @@ const PAGES = {
   Library: { name: 'libhome' },
   Rules: { name: 'rules' },
   Profile: { name: 'profile' },
-  Plan: { name: 'editor', id: 'worldcup-2026' },
-  'Plan 3D': { name: 'editor', id: 'worldcup-2026', walk: true, in3d: true },
   Fields: { name: 'sandbox', open: 'shelf' },
   'Fields walk': { name: 'sandbox', open: { id: 'worldcup-2026', mode: 'walk' } },
   'Fields plan': { name: 'sandbox', open: { id: 'worldcup-2026', mode: 'plan' } },

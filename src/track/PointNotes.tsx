@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { notesFor, type GameNote } from './gameNotes';
+import { Ic } from '../lib/lineIcons';
 
 const PHASE = ['Breakout', 'Midgame', 'Close out'];
 const secs = (ms?: number) => (ms ? `${Math.max(1, Math.round(ms / 1000))} s` : '');
@@ -28,7 +29,7 @@ export default function PointNotes({ matchId, pointId }: { matchId: string; poin
       {notes.map((n) => (
         <li key={n.id}>
           <span className="muted small">
-            {n.kind === 'clip' ? '🎙' : '📝'} {PHASE[n.phase] ?? ''}, moment {n.beat} {secs(n.ms)}
+            <Ic n={n.kind === 'clip' ? 'mic' : 'note'} /> {PHASE[n.phase] ?? ''}, moment {n.beat} {secs(n.ms)}
             {n.who ? ` · ${n.who}` : ''}
           </span>
           {n.text ? <span>“{n.text}”</span> : n.kind === 'clip' ? <WordsBox onSave={(text) => void patch(n.id, { text })} /> : null}
@@ -38,11 +39,11 @@ export default function PointNotes({ matchId, pointId }: { matchId: string; poin
             ) : audio[n.id] ? (
               <audio controls autoPlay src={audio[n.id]} />
             ) : (
-              <button className="btn" onClick={() => void play(n.id)}>▶ Play</button>
+              <button className="btn" onClick={() => void play(n.id)}><Ic n="play" /> Play</button>
             ))}
           {n.kind === 'clip' && !n.cleared && (
             <button className={'btn' + (n.pinned ? ' on' : '')} aria-pressed={!!n.pinned} onClick={() => void patch(n.id, { pinned: !n.pinned || undefined })}>
-              📌 {n.pinned ? 'Kept' : 'Keep'}
+              <Ic n="pin" /> {n.pinned ? 'Kept' : 'Keep'}
             </button>
           )}
         </li>

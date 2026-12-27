@@ -14,8 +14,6 @@ export type Screen =
   | { name: 'home' }
   /** Event setup: events, their layouts, and new events (Fields step 4: Plan and Field walk lists are gone). */
   | { name: 'layouts' }
-  /** A field open in the editor. It lives in Fields, except Live's view of the live event's field. */
-  | { name: 'editor'; id: string; walk?: boolean; review?: boolean; live?: boolean }
   | { name: 'library'; from?: 'libhome' }
   | { name: 'libhome' }
   | { name: 'archive' }
@@ -28,7 +26,14 @@ export type Screen =
   | { name: 'rosters'; from?: 'team' }
   | { name: 'teams'; team?: string }
   | { name: 'event'; id: string }
-  | { name: 'sandbox'; open: 'last' | 'shelf' | { id: string; mode: 'make' | 'walk' | 'plan' } };
+  /** `back`: the page the field was opened from, for the way back up in its menu. */
+  | { name: 'sandbox'; open: 'last' | 'shelf' | { id: string; mode: 'make' | 'walk' | 'plan' }; back?: Screen };
+
+/** What the way back up to a page says: the page's own title. Home needs none, since its button is always in the menu. */
+export function wayBack(s: Screen, live: boolean): string | undefined {
+  if (s.name === 'home') return live ? 'Now' : 'Next up';
+  return s.name === 'event' ? 'Event' : s.name === 'layouts' ? 'Events' : undefined;
+}
 
 /** Where a screen lives. Home is the Live page while an event is Live, and Prep's event page otherwise. */
 export function placeOf(s: Screen, live: boolean): Place {
@@ -44,9 +49,6 @@ export function placeOf(s: Screen, live: boolean): Place {
       return 'prep';
     case 'layouts':
       return 'prep';
-    case 'editor':
-      // Live's field view (the live event's layout, view only) stays in Live; every other field is in Fields.
-      return s.live ? 'live' : 'sandbox';
     case 'track':
       return s.title === 'Stats' || s.start?.name === 'stats' || s.start?.name === 'team' ? 'review' : 'live';
     case 'archive':
@@ -110,8 +112,6 @@ export function tabOf(s: Screen, live: boolean): string | undefined {
       return 'events';
     case 'layouts':
       return 'events';
-    case 'editor':
-      return s.live ? 'now' : undefined;
     case 'rosters':
     case 'teams':
       return s.name;

@@ -1,9 +1,13 @@
-import { useLayoutEffect, useMemo, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { closeDodgyMenu } from './DodgyMenu';
+import { MenuPage } from './Sheet';
 import { GUIDES, guideFor, sectionName, setupFor, type GuidePage, type GuideSpot } from '../lib/guide';
 import { SOLO } from '../lib/solo';
 import { guideId } from '../lib/renames';
 import { labelsOn, setLabelsOn } from '../lib/labels';
-import { loadNotes, saveNotes, NOTES_KEY, SETUP_KEY, type FixNote } from './guideNotes';
+import { loadNotes, saveNotes, SETUP_KEY, type FixNote } from './guideNotes';
+import { Ic } from '../lib/lineIcons';
 
 export function fixListText(notes: FixNote[]): string {
   const open = notes.filter((n) => !n.done);
@@ -11,7 +15,7 @@ export function fixListText(notes: FixNote[]): string {
   const pages = [...new Set(open.map((n) => n.page))];
   const lines = ['Dodgy fix list (' + new Date().toLocaleDateString() + ')', ''];
   for (const p of pages) {
-    lines.push('▸ ' + (GUIDES[p]?.title ?? p));
+    lines.push('- ' + (GUIDES[p]?.title ?? p));
     for (const n of open.filter((x) => x.page === p)) lines.push('  • ' + (n.spot ? n.spot + ': ' : '') + n.text);
     lines.push('');
   }
@@ -24,10 +28,12 @@ function norm(s: string) {
   return s.replace(/\s+/g, ' ').trim();
 }
 
-/** Is this element really showing (on screen and not covered by something else)? */
 /** The Dodgy menu, open. */
 const MENU = '.fm-backdrop, .dm-bubble';
+/** The guide itself. */
+const GUIDE = '.guide-page, .guide-layer';
 
+/** Is this element really showing (on screen and not covered by something else)? */
 function showing(el: Element): boolean {
   const r = el.getBoundingClientRect();
   if (r.width < 2 || r.height < 2) return false;
@@ -35,7 +41,7 @@ function showing(el: Element): boolean {
   const x = Math.min(innerWidth - 2, Math.max(1, r.left + r.width / 2));
   const y = Math.min(innerHeight - 2, Math.max(1, r.top + r.height / 2));
   for (const top of document.elementsFromPoint(x, y)) {
-    if (top.closest('.guide-layer')) continue;
+    if (top.closest(GUIDE)) continue;
     if (el === top || el.contains(top)) return true;
     // The guide opens from the Dodgy menu, which steps aside for the things under it (Tour).
     if (top.closest(MENU)) continue;
@@ -51,7 +57,7 @@ function findAll(f: string): Element[] {
     const exact: Element[] = [];
     const starts: Element[] = [];
     for (const el of document.querySelectorAll('button, [role="tab"], select, .tab, .chip')) {
-      if (el.closest('.guide-layer')) continue;
+      if (el.closest(GUIDE)) continue;
       const t = norm((el as HTMLElement).innerText ?? el.textContent ?? '');
       if (t === want) exact.push(el);
       else if (t.startsWith(want)) starts.push(el);
@@ -59,7 +65,7 @@ function findAll(f: string): Element[] {
     return [...exact, ...starts].filter(showing);
   }
   try {
-    return [...document.querySelectorAll(f)].filter((el) => !el.closest('.guide-layer') && showing(el));
+    return [...document.querySelectorAll(f)].filter((el) => !el.closest(GUIDE) && showing(el));
   } catch {
     return [];
   }
@@ -158,22 +164,18 @@ export default function GuideSheet({ page, onClose }: { page: GuidePage; onClose
     setTab('notes');
   };
 
-  if (tour !== null && spots[tour]) {
-    return <Tour spots={spots} at={tour} onAt={setTour} onList={() => setTour(null)} onClose={onClose} onNote={noteAbout} />;
-  }
-
   const setupDone = setupAll[g.section] ?? [];
   const steps = setupFor(g.section, SOLO);
 
+  // The walk-through points at the page itself, over everything; the menu steps aside for it.
+  const walk = tour !== null && spots[tour] && createPortal(<Tour spots={spots} at={tour} onAt={setTour} onList={() => setTour(null)} onNote={noteAbout} />, document.body);
+
   return (
-    <div className="guide-layer" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <aside className="guide-panel" role="dialog" aria-label="Guide">
+    <MenuPage title="Guide" onClose={onClose}>
+      <div className="guide-page">
         <div className="guide-head">
-          <div>
-            <div className="guide-where">{sectionName(g.section, SOLO)}</div>
-            <h2>{g.title}</h2>
-          </div>
-          <button className="btn ghost" onClick={onClose} aria-label="Close">✕</button>
+          <div className="guide-where">{sectionName(g.section, SOLO)}</div>
+          <h2>{g.title}</h2>
         </div>
         <div className="guide-tabs">
           <button className={'guide-tab' + (tab === 'page' ? ' on' : '')} onClick={() => setTab('page')}>This page</button>
@@ -190,11 +192,11 @@ export default function GuideSheet({ page, onClose }: { page: GuidePage; onClose
           <div className="guide-body">
             <p className="guide-about">{g.about}</p>
             <label className="guide-labels">
-              <input type="checkbox" checked={labels} onChange={(e) => { setLabelsOn(e.target.checked); setLabels(e.target.checked); }} />
+              <input type="checkbox" className="dm-switch" checked={labels} onChange={(e) => { setLabelsOn(e.target.checked); setLabels(e.target.checked); }} />
               {SOLO ? 'Show control labels and tips' : 'Show control labels (Move, Player, Shoot, and tips)'}
             </label>
             {spots.length > 0 && (
-              <button className="btn primary guide-walk" onClick={() => setTour(0)}>▶ Walk me through this page ({spots.length})</button>
+              <button className="btn primary guide-walk" onClick={() => setTour(0)}><Ic n="play" /> Walk me through this page ({spots.length})</button>
             )}
             <ol className="guide-spots">
               {spots.map((s, i) => (
@@ -222,7 +224,7 @@ export default function GuideSheet({ page, onClose }: { page: GuidePage; onClose
                 return (
                   <li key={i}>
                     <button className={'guide-step' + (done ? ' done' : '')} onClick={() => toggleSetup(g.section, i)}>
-                      <span className="guide-check">{done ? '✓' : i + 1}</span>
+                      <span className="guide-check">{done ? <Ic n="check" /> : i + 1}</span>
                       <span>{s}</span>
                     </button>
                   </li>
@@ -237,7 +239,7 @@ export default function GuideSheet({ page, onClose }: { page: GuidePage; onClose
             <p className="guide-about">Jot down anything on this page to fix or change. Notes stay on this device.</p>
             {draftSpot && (
               <div className="guide-about-chip">
-                About: <b>{draftSpot}</b> <button className="link-btn" onClick={() => setDraftSpot(undefined)}>✕</button>
+                About: <b>{draftSpot}</b> <button className="link-btn" onClick={() => setDraftSpot(undefined)}><Ic n="cross" /></button>
               </div>
             )}
             <textarea className="text-input guide-note-in" rows={3} value={draft} placeholder="What should change? (tap the mic on the keyboard to talk)" onChange={(e) => setDraft(e.target.value)} />
@@ -249,7 +251,7 @@ export default function GuideSheet({ page, onClose }: { page: GuidePage; onClose
               {pageNotes.map((n) => (
                 <li key={n.id} className={n.done ? 'done' : ''}>
                   <button className="guide-tick" onClick={() => setNotes(notes.map((x) => (x.id === n.id ? { ...x, done: !x.done } : x)))} aria-label={n.done ? 'Mark not fixed' : 'Mark fixed'}>
-                    {n.done ? '✓' : ''}
+                    {n.done ? <Ic n="check" /> : ''}
                   </button>
                   <span className="guide-note-text">
                     {n.spot && <b>{n.spot}: </b>}
@@ -269,8 +271,9 @@ export default function GuideSheet({ page, onClose }: { page: GuidePage; onClose
           </div>
         )}
         {toast && <div className="guide-toast">{toast}</div>}
-      </aside>
-    </div>
+      </div>
+      {walk}
+    </MenuPage>
   );
 }
 
@@ -284,7 +287,7 @@ function loadSetup(): Record<string, number[]> {
   }
 }
 /** Walk-through: dims the page and rings one thing at a time, with a bubble that says what it is. */
-function Tour({ spots, at, onAt, onList, onClose, onNote }: { spots: { spot: GuideSpot; el: Element }[]; at: number; onAt: (i: number) => void; onList: () => void; onClose: () => void; onNote: (name: string) => void }) {
+function Tour({ spots, at, onAt, onList, onNote }: { spots: { spot: GuideSpot; el: Element }[]; at: number; onAt: (i: number) => void; onList: () => void; onNote: (name: string) => void }) {
   const cur = spots[at];
   const [r, setR] = useState<DOMRect>(() => cur.el.getBoundingClientRect());
   useLayoutEffect(() => {
@@ -329,7 +332,7 @@ function Tour({ spots, at, onAt, onList, onClose, onNote }: { spots: { spot: Gui
           <span className="spacer" />
           <button className="btn" disabled={at === 0} onClick={() => onAt(at - 1)}>‹</button>
           {last ? (
-            <button className="btn primary" onClick={onClose}>Done</button>
+            <button className="btn primary" onClick={closeDodgyMenu}>Done</button>
           ) : (
             <button className="btn primary" onClick={() => onAt(at + 1)}>Next ›</button>
           )}

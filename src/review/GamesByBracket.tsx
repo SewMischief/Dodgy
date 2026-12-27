@@ -21,7 +21,7 @@ export default function GamesByBracket({ tour, view, onReplay }: { tour: Tournam
       </>
     );
     const r = l.row;
-    const info = [us && !/^bracket /i.test(l.round) && l.round, l.when, r && `${r.points} points`, r && r.copies > 1 && `${r.copies} staff copies`, r && r.notes > 0 && `📝 ${r.notes}`, r && r.toSettle > 0 && `${r.toSettle} to settle`].filter(Boolean).join(' · ');
+    const info = [us && !/^bracket /i.test(l.round) && l.round, l.when, r && `${r.points} points`, r && r.copies > 1 && `${r.copies} staff copies`, r && r.notes > 0 && `${r.notes} ${r.notes === 1 ? 'note' : 'notes'}`, r && r.toSettle > 0 && `${r.toSettle} to settle`].filter(Boolean).join(' · ');
     const body = (
       <>
         <span className={'rv-result' + (us && l.score ? (x > y ? ' win' : x < y ? ' loss' : '') : '')}>{l.score ? `${x}–${y}` : '–'}</span>

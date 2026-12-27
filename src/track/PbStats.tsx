@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Ic } from '../lib/lineIcons';
 
 /**
  * A player's PBLeagues game stats, event by event (pbleagues.com/player-stats, pulled Dec 12 for every
@@ -71,7 +72,7 @@ export default function PbStats({ playerId }: { playerId: string }) {
               return [
                 <tr key={year} className="pbs-season" onClick={toggle} aria-expanded={isOpen}>
                   <th>
-                    <span className="pbs-chev">{isOpen ? '▾' : '▸'}</span> {year}
+                    <span className="pbs-chev">{isOpen ? <Ic n="down" /> : <Ic n="right" />}</span> {year}
                     {!isOpen && <span className="muted small"> · {list.length} event{list.length === 1 ? '' : 's'}</span>}
                   </th>
                   <th>{t[0]}</th>

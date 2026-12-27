@@ -30,12 +30,11 @@ test('Minimap is handed over with Plan’s 3D layers (the menu moves it to Optio
   assert.match(show, /miniItem/);
 });
 
-test('Plan and Review hand their options to the Dodgy menu (no floating Options card)', () => {
-  assert.match(editor, /<FieldMenuContext\.Provider value=\{sandbox \? fieldMenu : dodgySections\}>/);
-  // Goldy (Dec 22): "treat dodgy and fields and fieldday the same": one order, one look, and Weather as its own card.
-  const dodgy = read('./DodgyMenu.tsx');
-  assert.match(dodgy, /arrangeMenu\(useSyncExternalStore\(dodgySections\.subscribe, dodgySections\.get\), 'plan'\)/);
-  assert.match(dodgy, /className="fm-sheet fm-one"/);
-  assert.match(dodgy, /!open && menu\.weather && <WeatherCard/);
-  for (const src of [dodgy, read('../sandbox/FieldMenu.tsx')]) assert.match(src, /<ArrangedSections menu=\{menu\}/);
+test('a field hands its options to the one menu (no floating Options card)', () => {
+  assert.match(editor, /<FieldMenuContext\.Provider value=\{fieldMenu\}>/);
+  // Goldy (Dec 22): "treat dodgy and fields and fieldday the same": one look, and Weather as its own card.
+  const field = read('../sandbox/FieldMenu.tsx');
+  for (const f of [field, read('./DodgyMenu.tsx')]) assert.match(f, /className="fm-sheet fm-one"/);
+  assert.match(field, /!open && menu\.weather && <WeatherCard/);
+  assert.match(field, /<ArrangedSections menu=\{menu\}/);
 });

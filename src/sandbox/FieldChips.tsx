@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import PlayIcon from '../components/PlayIcon';
 import type { LayoutSummary } from '../lib/store';
 import type { SandboxMode } from './store';
@@ -7,6 +7,8 @@ import { SECTION_ICON } from '../lib/sectionIcons';
 
 /** What the field menu needs from Fields: the other fields and how to open them. */
 export interface FieldList {
+  /** The page that opened the field, if one did. */
+  up?: { to: string; go: () => void };
   fields: LayoutSummary[];
   onPick: (id: string) => void;
   onNew: () => void;
@@ -23,7 +25,7 @@ export interface FieldList {
 interface Modes {
   mode: SandboxMode;
   onMode: (m: SandboxMode) => void;
-  onPlay?: () => void;
+  onPlay: () => void;
 }
 let modes: Modes | null = null;
 const modeSubs = new Set<() => void>();
@@ -101,47 +103,15 @@ export function ModeBubbles({ onClose }: { onClose: () => void }) {
   if (!m) return null;
   const mode = (key: SandboxMode, label: string): Bubble => ({ key, icon: MODE_ICON[key], label, on: m.mode === key, go: () => m.mode !== key && m.onMode(key) });
   const list = [mode('make', 'Build'), mode('walk', 'Walk'), mode('plan', 'Plan')];
-  if (m.onPlay) list.push({ key: 'play', icon: <PlayIcon size={20} />, label: 'Play', on: false, go: m.onPlay });
+  list.push({ key: 'play', icon: <PlayIcon size={20} />, label: 'Play', on: false, go: m.onPlay });
   return <Bubbles list={list} onClose={onClose} />;
 }
 
-/**
- * The mode chip: what the view needs right now (undo, redo), then ⋯. Build, Walk, Plan, and Play moved into the
- * Dodgy menu (Goldy, Dec 19: "put the build/walk/plan switcher (top right) into the dodgy menu").
- */
-export function ModeChip({ mode, onMode, onPlay, children, onMore, menu }: {
-  mode: SandboxMode;
-  onMode: (m: SandboxMode) => void;
-  /** Play: opens the game on this field. */
-  onPlay?: () => void;
-  children?: ReactNode;
-  /** ⋯ opens the view's own More sheet... */
-  onMore?: () => void;
-  /** ...or this short list. */
-  menu?: Array<{ label: string; onClick: () => void }>;
-}) {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    setModes({ mode, onMode, onPlay });
-  });
+/** Tells the menu what Build, Walk, Plan, and Play do here (Goldy, Dec 19: "put the build/walk/plan switcher (top right) into the dodgy menu"). */
+export function FieldModes(m: Modes) {
+  useEffect(() => setModes(m));
   useEffect(() => () => setModes(null), []);
-  if (!children && !onMore && !menu) return null;
-  return (
-    <div className="fchip fchip-mode">
-      {children}
-      {(onMore || menu) && <button className="btn fchip-more" onClick={() => (onMore ? onMore() : setOpen(!open))} aria-label="More" aria-expanded={open}>⋯</button>}
-      {open && menu && (
-        <>
-          <div className="fchip-catch" onPointerDown={() => setOpen(false)} />
-          <div className="fchip-menu right" role="menu">
-            {menu.map((m) => (
-              <button key={m.label} role="menuitem" className="btn fchip-row" onClick={() => { setOpen(false); m.onClick(); }}>{m.label}</button>
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  );
+  return null;
 }
 
 /**

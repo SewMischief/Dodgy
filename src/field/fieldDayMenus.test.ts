@@ -28,7 +28,7 @@ test('Dodgy’s event fields open on the Fields screen, like Field Day’s', () 
 test('an event’s field stays safe there: locked once saved, no Delete, and Walk and Play never move its bunkers', () => {
   const ed = read('../components/Editor.tsx');
   assert.match(ed, /const locked = !unlocked && eventField && fieldLocked\(layout\);/);
-  assert.match(ed, /grab=\{sandbox && !eventField && inWalk/);
+  assert.match(ed, /grab=\{!eventField && inWalk/);
   assert.match(read('../sandbox/SandboxScreen.tsx'), /onRemove: isEvent\(open\.id\) \? undefined/);
 });
 

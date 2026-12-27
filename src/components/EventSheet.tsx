@@ -4,6 +4,7 @@ import type { DodgyEvent, EventStatus } from '../events/types';
 import { loadTemplates } from '../library/store';
 import type { EventTemplate } from '../library/types';
 import { Sheet } from './Sheet';
+import { Ic } from '../lib/lineIcons';
 
 export const STATUS: Record<EventStatus, string> = { setup: 'Setting up', live: 'Live', closed: 'Closed' };
 
@@ -74,9 +75,9 @@ export default function EventSheet({
         <div className="event-status">
           <span className="field-label">Status: <b>{STATUS[e.status]}</b></span>
           <div className="row gap wrap">
-            {e.status !== 'live' && <button className="btn" onClick={() => status('live')}>● Go live</button>}
+            {e.status !== 'live' && <button className="btn" onClick={() => status('live')}><Ic n="dot" /> Go live</button>}
             {e.status !== 'setup' && <button className="btn" onClick={() => status('setup')}>Back to setup</button>}
-            {e.status !== 'closed' && <button className="btn" onClick={() => status('closed')}>✓ Close out</button>}
+            {e.status !== 'closed' && <button className="btn" onClick={() => status('closed')}><Ic n="check" /> Close out</button>}
             {onDelete && e.layoutIds.length === 0 && <button className="btn danger-text" onClick={() => onDelete(e)}>Delete event</button>}
           </div>
           <p className="muted small">Nothing changes by date. An event only moves when you tap one of these.</p>

@@ -1,4 +1,4 @@
-import { LINE_ICON } from '../lib/lineIcons';
+import { Ic, LINE_ICON } from '../lib/lineIcons';
 import { useRef, useState } from 'react';
 import { Sheet } from '../components/Sheet';
 import { Avatar } from './badges';
@@ -112,7 +112,7 @@ export function People({ title, names, onChange }: { title: string; names: strin
         {names.map((n, i) => (
           <span key={n + i} className="ro-name-chip">
             {n}
-            <button onClick={() => onChange(names.filter((_, j) => j !== i))} aria-label={`Remove ${n}`}>✕</button>
+            <button onClick={() => onChange(names.filter((_, j) => j !== i))} aria-label={`Remove ${n}`}><Ic n="cross" /></button>
           </span>
         ))}
         <form

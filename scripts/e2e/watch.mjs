@@ -49,7 +49,7 @@ check(await fan.locator('.w-game').count() === 1, 'it shows the one game');
 
 await fan.getByPlaceholder(/Your name/).fill('Sam Fan');
 await fan.locator('.w-game').click();
-await fan.getByRole('button', { name: '▶ Point starts' }).click();
+await fan.getByRole('button', { name: 'Point starts' }).click();
 await fan.waitForTimeout(1100);
 await fan.locator('.w-player').first().click();
 check(await fan.locator('.w-player.out').count() === 1, 'tapping a player marks them out');

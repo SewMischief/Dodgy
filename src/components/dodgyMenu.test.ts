@@ -41,7 +41,7 @@ test('the pages inside Prep, Live, and Review are round buttons after Home, not 
 
 // Goldy's marked-up screenshot (Dec 26): no Default layout or Home screen, Show the name first, Background as a dropdown.
 test('Home’s own part of the menu is Show the name, then Background folded to one row', () => {
-  const home = src.slice(src.indexOf('{!SOLO && onHome && ('), src.indexOf('<ArrangedSections'));
+  const home = src.slice(src.indexOf('{!SOLO && onHome && ('), src.indexOf('<DodgyShared', src.indexOf('{!SOLO && onHome && (')));
   assert.doesNotMatch(home, /<h3>/);
   assert.match(home, /Show the name[\s\S]*<HomeBgPick open=\{fold === 'bg'\}/);
 });

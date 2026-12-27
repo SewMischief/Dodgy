@@ -9,6 +9,7 @@ import { ourMatches, MATCH_MIN, type MatchSlot } from '../weather/matches';
 import { addMinutes, venueMoment } from '../weather/time';
 import SunDial from './SunDial';
 import { SOLO } from '../lib/solo';
+import { Ic, type LineIcon } from '../lib/lineIcons';
 
 /**
  * Weather (list build A3), opened out of the walk's Options card (no new menus, Goldy). It holds the sun and the
@@ -229,7 +230,7 @@ function TimePanel({
 
       <div className="wx-line wx-site">
         <span>
-          📍 <b>{place ? place.name : 'Where is this field?'}</b>
+          <Ic n="place" /> <b>{place ? place.name : 'Where is this field?'}</b>
           {setUp && <span className="wx-note"> · north set</span>}
         </span>
         {setUp && !readOnly && (
@@ -338,9 +339,9 @@ function FieldDial({ north, onNorth, wind, sun }: { north?: number; onNorth?: (n
 function DriftTable({ down, across }: { down: Drift[]; across: Drift[] }) {
   const inch = (v: number) => `${Math.abs(v) < 0.5 ? 0 : Math.round(Math.abs(v))}″`;
   // Sideways moves shown as arrows on the 2D field: shooting → the shooter's right is ↓; shooting ↓ it's ←.
-  const cell = (d: Drift, right: string, left: string) => (
+  const cell = (d: Drift, right: LineIcon, left: LineIcon) => (
     <td key={d.dist}>
-      <div>{Math.abs(d.rightIn) < 0.5 ? '—' : `${d.rightIn > 0 ? right : left} ${inch(d.rightIn)}`}</div>
+      <div>{Math.abs(d.rightIn) < 0.5 ? '—' : <><Ic n={d.rightIn > 0 ? right : left} /> {inch(d.rightIn)}</>}</div>
       <div className="wx-note">{Math.abs(d.upIn) < 0.5 ? 'on height' : `${inch(d.upIn)} ${d.upIn > 0 ? 'high' : 'low'}`}</div>
     </td>
   );
@@ -356,12 +357,12 @@ function DriftTable({ down, across }: { down: Drift[]; across: Drift[] }) {
       </thead>
       <tbody>
         <tr>
-          <th>→ down</th>
-          {down.map((d) => cell(d, '↓', '↑'))}
+          <th><Ic n="goRight" /> down</th>
+          {down.map((d) => cell(d, 'goDown', 'goUp'))}
         </tr>
         <tr>
-          <th>↓ across</th>
-          {across.map((d) => cell(d, '←', '→'))}
+          <th><Ic n="goDown" /> across</th>
+          {across.map((d) => cell(d, 'goLeft', 'goRight'))}
         </tr>
       </tbody>
     </table>
@@ -397,7 +398,7 @@ function Compass({ onHeading, onNote }: { onHeading: (h: number) => void; onNote
   };
   return (
     <button className="wx-small" onClick={() => void go()}>
-      🧭 Compass
+      <Ic n="compass" /> Compass
     </button>
   );
 }

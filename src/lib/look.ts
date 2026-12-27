@@ -10,8 +10,6 @@ export type Scenery = 'none' | 'meadow' | 'forest' | 'desert';
 export interface Look {
   id: ViewStyle;
   name: string;
-  icon: string;
-  blurb: string;
   /** Bunker colors this theme sets: body, and tops/end panels. */
   body: string;
   cap: string;
@@ -69,7 +67,7 @@ const SERIF = '600 {s}px {f}';
 const ROUNDED = '700 {s}px {f}';
 
 /** Shared starting values every theme builds on (the old Standard look, retired Dec 20). Not a theme itself. */
-const BASE: Omit<Look, 'id' | 'name' | 'icon' | 'blurb'> = {
+const BASE: Omit<Look, 'id' | 'name'> = {
   body: '#d71f26',
   cap: '#1f6fd1',
   cartoon: false,
@@ -118,8 +116,6 @@ export const LOOKS: Look[] = [
     ...BASE,
     id: 'lodge',
     name: 'Lodge',
-    icon: '🌲',
-    blurb: 'Walnut, leather and brass. A quiet mountain lodge.',
     body: '#9a5b3e',
     cap: '#3f5a49',
     cartoon: false,
@@ -169,8 +165,6 @@ const CLEAR: Look = {
     ...BASE,
     id: 'clear' as ViewStyle,
     name: 'Clear',
-    icon: '👓',
-    blurb: 'Made to be easy to read: warm off-white, plain colors, and a light field so marks stand out.',
     body: '#c8102e',
     cap: '#1f5fbf',
     cartoon: false,
@@ -205,8 +199,6 @@ LOOKS.unshift({
   ...CLEAR,
   id: 'lodgeday',
   name: 'Lodge day',
-  icon: '🏕️',
-  blurb: 'Warm paper, walnut and forest green, with stitched edges. Light and easy to read.',
   around2d: '#f3ede1',
   label2d: '#7a6c5a',
   bunkerStroke2d: '#2e261dcc',
@@ -223,8 +215,6 @@ LOOKS.push(
     ...BASE,
     id: 'dbs',
     name: 'DBS tribute',
-    icon: '🔥',
-    blurb: 'DoodleBug Sportz orange with black on white, for bright sun. A tribute to DBS Paintball.',
     body: '#ff7a00',
     cap: '#0f1012',
     family: ['#ff7a00', '#ff7a00', '#ff7a00', '#ff7a00', '#ff7a00', '#ff7a00'],
@@ -248,8 +238,6 @@ LOOKS.push(
     ...CLEAR,
     id: 'eink',
     name: 'E-ink',
-    icon: '📄',
-    blurb: 'Black ink on paper, like an e-reader. Calm and easy to read in sun.',
     body: '#f4f2ea',
     cap: '#111111',
     family: ['#f4f2ea', '#f4f2ea', '#f4f2ea', '#f4f2ea', '#f4f2ea', '#f4f2ea'],
@@ -267,8 +255,6 @@ LOOKS.push(
     ...BASE,
     id: 'whiteblack',
     name: 'White on black',
-    icon: '⬛',
-    blurb: 'White bunkers on a black field. Bold and simple.',
     body: '#f5f5f5',
     cap: '#9a9a9a',
     family: ['#f5f5f5', '#f5f5f5', '#f5f5f5', '#f5f5f5', '#f5f5f5', '#f5f5f5'],

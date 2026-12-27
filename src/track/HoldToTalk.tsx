@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import type { GameNote } from './gameNotes';
 import { record } from './record';
+import { Ic } from '../lib/lineIcons';
 
 type Where = Pick<GameNote, 'matchId' | 'pointId' | 'phase' | 'beat' | 'who'>;
 
@@ -74,7 +75,7 @@ export default function HoldToTalk({
       onPointerCancel={stop}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {on ? '●' : '🎙'}
+      {on ? <Ic n="dot" /> : <Ic n="mic" />}
       <span className="talk-words">{on ? ' Recording' : ' ' + label}</span>
     </button>
   );

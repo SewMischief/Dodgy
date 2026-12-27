@@ -7,6 +7,7 @@ import { cleanupPlan, clipBytes, type GameNote } from '../track/gameNotes';
 import { APP_VERSION } from '../lib/version';
 import { loadSettings } from '../lib/store';
 import { allSaved, OFFLINE_MB, saveAll } from '../lib/offline';
+import { Ic } from '../lib/lineIcons';
 
 // Scan (Plan B step 8): the camera QR reader loads only when it opens.
 const ScanSheet = lazy(() => import('../watch/ScanSheet'));
@@ -73,7 +74,7 @@ export default function ThisDevice({ onRestore }: { onRestore: (b: { text: strin
       <div className="row gap wrap">
         <button className="btn primary" onClick={() => pick.current?.click()}>Import a file…</button>
         <button className="btn" onClick={() => setScan(true)}>Scan watcher QR codes</button>
-        <button className="btn" onClick={() => void readyChecks().then(setChecks)}>✓ Ready check</button>
+        <button className="btn" onClick={() => void readyChecks().then(setChecks)}><Ic n="check" /> Ready check</button>
         <input ref={pick} type="file" multiple hidden onChange={(e) => { const fs = [...(e.target.files ?? [])]; if (fs.length) void bring(fs); e.target.value = ''; }} />
       </div>
       {msg && <p className="small td-msg" role="status">{msg}</p>}
@@ -96,7 +97,7 @@ export default function ThisDevice({ onRestore }: { onRestore: (b: { text: strin
           <ul className="ready-list">
             {checks.map((c) => (
               <li key={c.name} className={c.ok === true ? 'pass' : c.ok === false ? 'fail' : 'unknown'}>
-                <b>{c.ok === true ? '✓ Pass' : c.ok === false ? '✗ Fail' : '? Can’t tell'}</b> {c.name}
+                <b>{c.ok === true ? <><Ic n="check" /> Pass</> : c.ok === false ? <><Ic n="cross" /> Fail</> : '? Can’t tell'}</b> {c.name}
                 <span className="muted small">{c.note}</span>
               </li>
             ))}
@@ -135,7 +136,7 @@ export function OfflinePanel() {
       <div className="ev-kicker">No internet</div>
       {!onHomeScreen() && <p className="muted small">Do this in the Home Screen app. It keeps its own copy, apart from Safari’s.</p>}
       {state === 'saved' ? (
-        <p className="small" role="status">✓ Everything is saved for offline.</p>
+        <p className="small" role="status"><Ic n="check" /> Everything is saved for offline.</p>
       ) : (
         <>
           <p className="muted small">Dodgy already opens with no internet. This adds voice scouting and the physics deck.</p>

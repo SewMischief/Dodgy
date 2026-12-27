@@ -18,6 +18,7 @@ const ctx = await browser.newContext({ ...device, serviceWorkers: 'block', permi
 const page = await ctx.newPage();
 const closeSheets = async () => {
   for (const b of await page.locator('.sheet [aria-label="Close"]').all()) await b.click().catch(() => {});
+  if (await page.getByRole('button', { name: 'Close the menu' }).count()) await page.getByRole('button', { name: 'Close the menu' }).click();
 };
 const notes = () =>
   page.evaluate(
@@ -80,12 +81,13 @@ n = await notes();
 check(n.list.some((x) => x.kind === 'text' && x.text === 'Left side heavy on breakout'), 'an attached text file becomes a note');
 
 // Backups: with clips by default, and a switch to leave the audio out.
-await page.locator('.match-top [aria-label="Back"]').click();
+await page.locator('.match-menu-btn').click();
+await page.locator('.fm-sheet .pg-link').click();
 await page.waitForTimeout(400);
 await closeSheets();
 await openSettings(page, 'Profile');
 await page.getByRole('button', { name: /Back up everything/ }).waitFor();
-check(await page.locator('.voice-clips').isVisible(), 'Your profile shows how much the voice clips use');
+check(await page.locator('.voice-clips').waitFor({ timeout: 8000 }).then(() => true, () => false), 'Your profile shows how much the voice clips use');
 const sizeOf = async () => {
   const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Back up everything/ }).click()]);
   const j = JSON.parse(readFileSync(await d.path(), 'utf8'));

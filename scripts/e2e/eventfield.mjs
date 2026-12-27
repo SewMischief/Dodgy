@@ -52,8 +52,8 @@ async function run(device) {
   await act('Notes').click();
   await page.locator('.sheet textarea').first().waitFor();
   ok(true, 'team notes open');
-  await page.keyboard.press('Escape');
-  if (await page.locator('.sheet').count()) await page.locator('.sheet button[aria-label="Close"], .sheet .x').first().click();
+  await page.locator('.fm-back').click();
+  await page.locator('.dm-btn:visible').click();
 
   // Play, running forward into bunkers, changes nothing on the event's field.
   await bubble('Play');
@@ -66,7 +66,7 @@ async function run(device) {
   await page.keyboard.up('w');
   await shot('play');
   await game.locator('#pause').click();
-  await game.locator('#card button', { hasText: 'Quit to menu' }).click();
+  await game.locator('#nav button', { hasText: 'Quit' }).click();
   await game.locator('#leave').click();
   await page.waitForSelector('.play-game', { state: 'detached' });
   await page.waitForTimeout(900);

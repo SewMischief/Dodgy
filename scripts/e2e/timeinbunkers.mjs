@@ -19,6 +19,7 @@ const ctx = await browser.newContext({ ...devices['iPad Pro 11 landscape'], devi
 const page = await ctx.newPage();
 const closeSheets = async () => {
   for (const b of await page.locator('.sheet [aria-label="Close"]').all()) await b.click().catch(() => {});
+  if (await page.getByRole('button', { name: 'Close the menu' }).count()) await page.getByRole('button', { name: 'Close the menu' }).click();
 };
 const idb = (fn, argv) =>
   page.evaluate(
@@ -217,7 +218,7 @@ check(m.points.every((p) => !p.watch?.some((s) => !s.team)), 'pressed again, it 
 await closeSheets();
 
 // The bunker card: the seeded World Cup 2026 games were never marked watched, so no held percent shows, only counts.
-await page.evaluate(() => localStorage.setItem('dodgy:place', JSON.stringify({ name: 'editor', id: 'worldcup-2026', review: true })));
+await page.evaluate(() => localStorage.setItem('dodgy:place', JSON.stringify({ name: 'sandbox', open: { id: 'worldcup-2026', mode: 'walk' } })));
 await page.reload();
 await page.waitForTimeout(3000);
 // The bricks sit on the center line, so go down it until a card with team rows opens (the pin there has none).

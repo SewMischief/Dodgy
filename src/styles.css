@@ -120,12 +120,10 @@ input, textarea, select { -webkit-user-select: text; user-select: text; font: in
   border-bottom: 1px solid var(--line);
 }
 .topbar h1 { font-size: 20px; margin: 0; flex: 1; }
-.title-btn { flex: 1; min-width: 0; background: none; border: 0; color: var(--text); font-size: 18px; font-weight: 700; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 6px; cursor: pointer; }
 
 /* ---------- Editor ---------- */
 .editor { height: 100%; display: flex; flex-direction: column; }
-.editor .topbar { flex-wrap: wrap; }
-.editor .top-actions { margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+
 .editor-body { flex: 1; min-height: 0; display: flex; }
 .tray {
   width: 112px; flex: none; overflow-y: auto; background: var(--panel); border-right: 1px solid var(--line);
@@ -188,9 +186,7 @@ html.phone:not(.tablet) main:has(> .inspector) .fit-bar { visibility: hidden; }
 .view3d-canvas { position: absolute; inset: 0; }
 .view3d-canvas canvas { display: block; }
 .overlay-loading { position: fixed; inset: 0; display: grid; place-content: center; background: #000c; z-index: 90; font-size: 18px; }
-.v3-top { position: absolute; top: calc(var(--safe-top) + 10px); left: 10px; right: 10px; display: flex; align-items: center; gap: 10px; pointer-events: none; }
-.v3-top > * { pointer-events: auto; }
-.v3-title { flex: 1; text-align: center; font-weight: 700; text-shadow: 0 1px 4px #000; }
+
 .stick {
   position: absolute; left: 24px; bottom: calc(var(--safe-bottom) + 28px); width: 170px; height: 170px; border-radius: 50%;
   background: #0006; border: 2px solid #fff6; touch-action: none; display: grid; place-items: center;
@@ -247,9 +243,7 @@ html.phone:not(.tablet) main:has(> .inspector) .fit-bar { visibility: hidden; }
 
 /* ---------- Field walk layers, tournament details ---------- */
 .hint { border: 2px solid transparent; }
-.layer-row { justify-content: flex-start; }
-.layer-row .swatch { width: 26px; height: 26px; flex: none; }
-.layer-name { flex: 1; font-weight: 700; }
+
 .form-grid { display: grid; grid-template-columns: 110px 1fr; gap: 8px 12px; align-items: center; }
 .form-grid .field-label { margin: 0; }
 .form-grid .text-input { width: 100%; min-height: 48px; }
@@ -265,21 +259,13 @@ html.phone:not(.tablet) main:has(> .inspector) .fit-bar { visibility: hidden; }
 .v3-toast { position: absolute; top: 40%; left: 50%; transform: translateX(-50%); background: #000c; padding: 10px 18px; border-radius: 20px; font-weight: 700; pointer-events: none; }
 .layout-event { color: var(--accent); font-weight: 700; }
 
+/* ---------- Theme ---------- */
 
-
-/* ---------- Theme and How-to buttons (every page) ---------- */
-.page-tools { position: relative; display: inline-flex; gap: 6px; flex: none; }
-.tool-btn { display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; }
 .tool-icon { font-size: 19px; line-height: 1; min-width: 20px; text-align: center; }
 .how-btn .tool-icon { font-weight: 900; }
-.tool-name { font-size: 14px; }
-.theme-btn .tool-name { font-size: 15px; font-weight: 700; }
-.tool-caret { font-size: 12px; opacity: 0.75; }
+
 .pop-backdrop { position: fixed; inset: 0; z-index: 90; }
-.theme-pop {
-  position: absolute; top: calc(100% + 8px); right: 0; z-index: 95; width: 340px; max-height: 70vh; overflow-y: auto;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 10px; box-shadow: 0 18px 50px #0007; display: grid; gap: 6px;
-}
+.theme-pop { display: grid; gap: 6px; }
 .theme-pop-title { font-weight: 800; padding: 4px 6px; }
 .theme-choice {
   display: flex; gap: 10px; align-items: center; text-align: left; background: var(--panel-2); color: var(--text); border: 2px solid transparent;
@@ -290,7 +276,6 @@ html.phone:not(.tablet) main:has(> .inspector) .fit-bar { visibility: hidden; }
 .theme-text { display: grid; gap: 2px; }
 .theme-text span { font-size: 12.5px; color: var(--muted); }
 .theme-colors { margin-top: 4px; border-top: 1px solid color-mix(in srgb, var(--muted) 30%, transparent); }
-.theme-note { margin: 4px 6px 2px; font-size: 12px; color: var(--muted); }
 .font-pick { display: grid; gap: 6px; margin-top: 4px; }
 .font-pick-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .font-choice { min-height: 44px; border-radius: 12px; border: 2px solid transparent; background: var(--panel-2); color: var(--text); font: 600 15px var(--font); cursor: pointer; }
@@ -305,7 +290,6 @@ html.phone:not(.tablet) main:has(> .inspector) .fit-bar { visibility: hidden; }
 .howto-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--line); cursor: pointer; }
 .howto-dot.on { background: var(--accent); transform: scale(1.3); }
 .btn.ghost-text { background: transparent; border-color: transparent; color: var(--muted); }
-.v3-top .page-tools .btn { background: #0b1d2acc; }
 
 /* ===================================================================
    THEMES. Visual only: every theme keeps every button and feature.
@@ -346,11 +330,11 @@ html .text-input, html .menu-row select, html select {
 }
 html .sheet { border-radius: calc(var(--radius) + 4px); }
 html .layout-list li, html .empty, html .lib-card { border-radius: calc(var(--radius) + 2px); }
-html .inspector, html .v3-panel, html .v3-draft, html .theme-pop {
+html .inspector, html .v3-panel, html .v3-draft {
   /* Plain see-through panels: a live blur behind them would be redrawn every time the view moves. */
   background: var(--glass); color: var(--text); border-radius: calc(var(--radius) + 2px);
 }
-html .view3d .btn, html .v3-top .page-tools .btn {
+html .view3d .btn {
   background: var(--glass);
 }
 html .view3d .btn.primary { background: var(--primary-bg); }
@@ -364,10 +348,9 @@ html[data-tone='light'] .toast { background: var(--text); color: var(--panel); }
 html[data-tone='light'] .sheet-backdrop { background: #3a2a3a59; }
 html[data-tone='light'] .sheet { box-shadow: 0 24px 60px #3a2a3a40; }
 html[data-tone='light'] .error, html[data-tone='light'] .danger-text { color: #c4443a; }
-html[data-tone='light'] .v3-title, html[data-tone='light'] .v3-hint, html[data-tone='light'] .stick-label,
+html[data-tone='light'] .v3-hint, html[data-tone='light'] .stick-label,
 html[data-tone='light'] .eye-label, html[data-tone='light'] .tick span { color: #fff; text-shadow: 0 1px 4px #0009; }
 html[data-tone='light'] .stick { background: #ffffff55; border-color: #ffffffaa; }
-
 
 /* ---------- Lodge (was Woodsy): walnut, leather and brass, a quiet mountain lodge (grown up, Dec 11) ---------- */
 html[data-look='lodge'] {
@@ -388,7 +371,6 @@ html[data-look='lodge'] .tray-item { background: #2b2721; border-radius: 8px; }
 html[data-look='lodge'] .field-wrap { background: #1b1915; }
 html[data-look='lodge'] .layout-list li { background: #23201b; border: 1px solid #3d372d; border-left: 3px solid #b8925a; }
 html[data-look='lodge'] h1, html[data-look='lodge'] h2 { color: #e6d6b8; font-weight: 600; }
-
 
 /* ---------- Lodge day (Goldy's pick J, Dec 16): Home's Lodge-by-day look across the whole app. Warm paper, walnut
    text, forest green, serif headings, stitched edges on cards, and a wood-grain menu. Clear's light field. ---------- */
@@ -480,8 +462,7 @@ html[data-tone='light'] .overlay-loading { color: #fff; }
 .tray-col .tray { flex: 1; min-height: 0; border-right: 0; padding-bottom: 8px; }
 .tray-tools { display: grid; gap: 6px; padding: 8px 6px calc(var(--safe-bottom) + 10px); border-top: 1px solid var(--line); width: 112px; }
 .tray-tools .btn { min-height: 48px; padding: 0 8px; justify-content: center; font-size: 15px; }
-.btn.undo-big { min-height: 60px; min-width: 120px; font-size: 20px; font-weight: 800; display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; }
-.undo-arrow { font-size: 32px; line-height: 1; }
+
 @media (max-width: 700px) { .tray-tools { width: 84px; } }
 
 /* ---------- 3D: themed Move stick and height wheel ---------- */
@@ -541,12 +522,9 @@ html .hstick {
 .sun-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .sun-row > span { min-width: 92px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .sun-row input[type='range'] { flex: 1; min-height: 32px; }
-.btn.walk-btn { font-weight: 800; }
-.section-tag { font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; padding: 4px 8px; border-radius: 8px; background: var(--accent); color: #fff; }
-.section-tag.walk { background: var(--accent-2); }
 
 /* ---------- Selected things get a soft blue glow (Goldy, Dec 11) ---------- */
-.on:not(.rk-star):not(.mic):not(.howto-dot):not(.dim-btn):not(.wc-tile):not(.dim-opt):not(.pc-s):not(.pc-ib),
+.on:not(.rk-star):not(.mic):not(.howto-dot):not(.wc-tile):not(.pc-s):not(.pc-ib),
 .on-accent,
 [aria-selected='true'],
 .theme-choice.on {
@@ -578,8 +556,6 @@ html .hstick {
 }
 
 /* ---------- Home button (upper left on every page) ---------- */
-.home-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 46px; padding-left: 10px; padding-right: 10px; flex: none; }
-.home-btn svg { display: block; }
 
 /* ---------- 2D / 3D buttons: square and cube, the picked one glows in the theme's color ---------- */
 :root { --dim-on: #2b86e6; --dim-glow: #5cb8ff; --dim-off: #24384a; --dim-off-edge: #152532; --dim-off-text: #8fa3b2; }
@@ -587,18 +563,6 @@ html[data-look='lodge'] { --dim-on: #b8925a; --dim-glow: #b8925a66; --dim-off: #
 .dim-switch {
   position: fixed; right: 18px; bottom: calc(var(--safe-bottom) + 22px); z-index: 30;
   display: flex; gap: 12px;
-}
-html .dim-btn {
-  width: 112px; height: 112px; padding: 0; border: 0; border-radius: 22px; cursor: pointer;
-  display: grid; place-items: center; align-content: center; gap: 2px;
-  font: 900 24px var(--font); letter-spacing: 0.5px; text-shadow: none; outline: none;
-  background: var(--dim-off); color: var(--dim-off-text);
-  box-shadow: 0 6px 0 var(--dim-off-edge), 0 10px 16px #0004;
-  -webkit-tap-highlight-color: transparent;
-}
-html .dim-btn.on {
-  background: var(--dim-on); color: #fff;
-  box-shadow: 0 0 0 3px var(--dim-glow), 0 0 26px 8px color-mix(in srgb, var(--dim-glow) 80%, transparent), 0 0 56px 16px color-mix(in srgb, var(--dim-glow) 40%, transparent);
 }
 .dim-icon { width: 54px; height: 54px; display: block; }
 
@@ -616,29 +580,18 @@ html .dim-btn.on {
 .view3d .minimap { bottom: calc(var(--safe-bottom) + 160px); }
 
 /* ---------- Plan vs Review sections ---------- */
-.section-tag.review { background: #2f9e6b; }
-.v3-top .section-tag { pointer-events: none; }
+
 .review-layers { background: var(--glass, #0b1d2acc); padding: 10px; border-radius: 16px; }
-.btn.note-btn { background: #ffe58a; color: #3a2e00; border-color: #e8c84a; }
-.btn.notes-chip b { background: #ffe58a; color: #3a2e00; border-radius: 10px; padding: 0 7px; margin-left: 4px; }
+
 .note-input { width: 100%; margin: 8px 0 12px; font-size: 17px; resize: vertical; }
 .note-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .note-row .note-text { flex: 1; }
 .note-row.done .note-text { text-decoration: line-through; opacity: .6; }
 /* Plan and Review keep the same header height, so the field stays exactly where it was when switching.
    Wide screens fit the title and the actions on one line (review R2, Dec 16); narrower ones use two. */
-.editor .walk-top .top-actions { flex-basis: 100%; min-height: 64px; align-items: center; }
-@media (min-width: 1100px) {
-  .editor .walk-top { min-height: 80px; flex-wrap: nowrap; }
-  .editor .walk-top .top-actions { flex-basis: auto; min-height: 0; flex-wrap: nowrap; }
-  .editor .walk-top .title-wrap { min-width: 0; flex: 1 1 auto; flex-wrap: nowrap; }
-  .editor .walk-top .btn.undo-big { min-width: 0; min-height: 52px; }
-}
+
 /* Up to a 12.9-inch iPad's width, Notes and Unlock show their icons only, so the layout name keeps its room. */
-@media (min-width: 1100px) and (max-width: 1300px) {
-  .editor .walk-top .notes-chip .lbl, .editor .walk-top .lock-btn .lbl { display: none; }
-}
-.btn.note-btn b { background: #3a2e00; color: #ffe58a; border-radius: 10px; padding: 0 7px; margin-left: 4px; }
+
 .notes-list { max-height: 40vh; overflow-y: auto; margin: 12px 0; }
 .note-tag { font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: var(--panel-2); color: var(--muted, #9ab); white-space: nowrap; }
 .note-tag.team { background: #5cb8ff22; color: #5cb8ff; }
@@ -658,37 +611,28 @@ html .dim-btn.on {
 .photo-set { min-height: 56px; font-size: 18px; font-weight: 800; }
 
 /* Build: "set" bunkers (green = marked as right) */
-.set-chip { font-size: 13px; font-weight: 800; padding: 6px 10px; border-radius: 10px; background: rgba(61, 220, 132, 0.14); color: #3ddc84; border: 1px solid rgba(61, 220, 132, 0.45); white-space: nowrap; }
-.set-chip.done { background: #2fbf71; color: #fff; border-color: #2fbf71; box-shadow: 0 0 14px rgba(61, 220, 132, 0.55); }
-.btn.walk-btn.all-set { box-shadow: 0 0 16px rgba(61, 220, 132, 0.7); }
+
 .draw-tip { align-self: center; padding: 0 6px; }
 
 /* 3D walk: the minimap sits on the left above the joystick; the height dial stays down beside the joystick (Goldy). */
 .view3d .minimap { left: 14px; right: auto; bottom: calc(var(--safe-bottom) + 236px); }
 
-.sq-label { font-size: 11px; font-weight: 700; letter-spacing: .2px; line-height: 1; opacity: .85; }
+/* ---- The guide, a page of the Dodgy menu ---- */
+.guide-layer { position: fixed; inset: 0; z-index: 400; }
 
-/* ---- The ? guide button (next to the house on every page) ---- */
-.guide-btn { min-width: 46px; padding-left: 10px; padding-right: 10px; flex: none; position: relative; display: inline-flex; align-items: center; justify-content: center; }
-.guide-q { font-weight: 900; font-size: 22px; line-height: 1; }
-.guide-count { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #f2c14e; color: #1a1a1a; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
-
-/* ---- The guide panel ---- */
-.guide-layer { position: fixed; inset: 0; z-index: 400; background: rgba(0, 0, 0, .35); }
-.guide-panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(440px, 100vw); background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; box-shadow: -12px 0 40px rgba(0,0,0,.35); color: var(--text); padding-top: var(--safe-top); }
-.guide-head { display: flex; align-items: flex-start; justify-content: space-between; padding: 16px 16px 8px; }
-.guide-head h2 { margin: 2px 0 0; font-size: 22px; }
+.guide-head { padding: 0 4px 8px; }
+.guide-head h2 { margin: 2px 0 0; font-size: 20px; }
 .guide-where { font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
-.guide-tabs { display: flex; gap: 6px; padding: 0 16px 10px; border-bottom: 1px solid var(--line); }
-.guide-tab { flex: 1; appearance: none; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); border-radius: 10px; min-height: 44px; font: inherit; font-size: 14px; font-weight: 700; }
-.guide-tab.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.guide-tabs { display: flex; gap: 4px; margin-bottom: 10px; padding: 3px; border-radius: 8px; background: var(--panel-2); }
+.guide-tab { flex: 1 1 auto; appearance: none; border: 0; background: none; color: var(--text); border-radius: 6px; min-height: 40px; padding: 0 4px; font: 700 13px/1.15 var(--font); }
+.guide-tab.on { background: var(--accent); color: #fff; }
 .guide-tab-count { display: inline-block; margin-left: 6px; background: #f2c14e; color: #1a1a1a; border-radius: 9px; padding: 0 6px; font-size: 12px; }
-.guide-body { flex: 1; overflow-y: auto; padding: 14px 16px 24px; -webkit-overflow-scrolling: touch; }
-.guide-about { margin: 0 0 12px; font-size: 16px; line-height: 1.4; }
+.guide-body { padding: 0 4px 8px; }
+.guide-about { margin: 0 0 12px; font-size: 14px; line-height: 1.4; }
 .guide-walk { width: 100%; margin-bottom: 12px; }
 .guide-spots, .guide-setup { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.guide-spot, .guide-step { appearance: none; width: 100%; text-align: left; display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 15px; line-height: 1.35; }
-.guide-spot b { display: block; font-size: 16px; margin-bottom: 1px; }
+.guide-spot, .guide-step { appearance: none; width: 100%; text-align: left; display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); border-radius: 8px; padding: 10px; font: inherit; font-size: 15px; line-height: 1.35; }
+.guide-spot b { display: block; font-size: 15px; margin-bottom: 1px; }
 .guide-spot span span { color: var(--muted); }
 .guide-num, .guide-check { flex: none; width: 26px; height: 26px; border-radius: 13px; background: var(--accent); color: #fff; font-weight: 800; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
 .guide-check { background: transparent; border: 2px solid var(--muted); color: var(--muted); }
@@ -712,7 +656,6 @@ html .dim-btn.on {
 .guide-toast { position: absolute; left: 16px; right: 16px; bottom: 16px; background: #111; color: #fff; padding: 12px 14px; border-radius: 12px; text-align: center; font-weight: 700; }
 
 /* ---- Walk-through: dim the page, ring one thing, bubble says what it is ---- */
-.guide-layer.tour { background: transparent; }
 .guide-ring { position: fixed; border-radius: 14px; border: 3px solid #f2c14e; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .55), 0 0 18px 4px rgba(242, 193, 78, .7); pointer-events: none; transition: all .25s ease; }
 .guide-bubble { position: fixed; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 16px; padding: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.45); transition: top .25s ease, left .25s ease; }
 .guide-bubble-head { display: flex; gap: 10px; align-items: center; font-size: 18px; }
@@ -721,13 +664,6 @@ html .dim-btn.on {
 /* Build list: one ⋯ menu per layout instead of Copy and Delete buttons. */
 .layout-list li { position: relative; }
 .layout-more { min-width: 60px; font-size: 26px; font-weight: 900; letter-spacing: 1px; }
-.layout-menu {
-  position: absolute; right: 6px; top: calc(100% - 4px); z-index: 40; min-width: 240px; display: grid; gap: 2px; padding: 6px;
-  background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 28px #0009;
-}
-.layout-menu .btn { display: flex; align-items: center !important; align-content: center !important; justify-content: flex-start !important; text-align: left; gap: 10px; min-height: 48px; background: transparent; border: 0; }
-@media (hover: hover) and (pointer: fine) { .layout-menu .btn:hover { background: #ffffff14; } }
-.layout-menu-catch { position: fixed; inset: 0; z-index: 39; }
 
 /* ---- Home: theme squares in the upper right (two bunker colors + theme icon + name) ---- */
 /* ---- Home: six tiles in a 3 by 2 grid; the sixth is our schedule ---- */
@@ -737,15 +673,6 @@ html .dim-btn.on {
 
 
 /* ---- 3D walk top-left corner: house, ?, Theme. Always the same squares in every theme, like the home page (Goldy, Dec 11). ---- */
-html .v3-top .home-btn, html .v3-top .guide-btn, html .v3-top .corner-sq {
-  width: 56px; height: 56px; min-width: 56px; min-height: 56px; padding: 0; flex: none;
-  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  border-radius: 22.5% !important; outline: none !important;
-}
-html .v3-top .home-btn svg { width: 26px; height: 26px; }
-html .v3-top .guide-q { font-size: 26px; }
-.corner-swatch { width: 24px; height: 24px; border-radius: 6px; box-shadow: inset 0 0 0 2px #fff6, 0 1px 3px #0006; }
-.theme-pop.left { left: 0; right: auto; }
 
 /* ---------- Build, Plan, and Review lists grouped by event (restructure Phase 1b) ---------- */
 .event-groups { display: grid; gap: 18px; }
@@ -931,16 +858,8 @@ html .v3-top .guide-q { font-size: 26px; }
    CLEAR LAYOUT (Goldy, Dec 11): one tidy layout for every theme; themes only recolor it.
    =================================================================== */
 /* 2D / 3D: a small two-part switch in the top bar, same spot in 2D and 3D. */
-.dim-seg { display: inline-flex; flex: none; padding: 3px; gap: 2px; border-radius: calc(var(--radius, 12px) + 2px); background: var(--panel-2); border: 1px solid var(--line); }
-.dim-seg button {
-  min-width: 52px; height: 40px; padding: 0 12px; border: 0; border-radius: var(--radius, 12px); background: transparent;
-  color: var(--muted); font: 700 16px var(--font); cursor: pointer;
-}
-.dim-seg button.on { background: var(--accent-2); color: #fff; box-shadow: none !important; }
-.dim-seg button:focus, .wc-tile:focus, .fit-bar button:focus { outline: none; }
-.v3-top .dim-seg { background: var(--glass, #0b1d2acc); }
-.v3-spacer { flex: 1; }
-.v3-top .v3-title { flex: none; }
+
+.wc-tile:focus, .fit-bar button:focus { outline: none; }
 
 /* "− Fit +" on every 2D field: Fit shows the whole field again. */
 .fit-btn { display: none; }
@@ -1003,13 +922,10 @@ html .v3-top .guide-q { font-size: 26px; }
 .saved-badge { flex: none; font-size: 13px; font-weight: 700; color: #1c7a46; background: color-mix(in srgb, #2e8b57 16%, transparent); border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
 .startup-failed { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin: 8px 12px 0; padding: 8px 8px 8px 14px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); font-size: 14px; }
 html[data-focus] .dm-global { display: none; }
-.theme-pop.rail { position: fixed; left: 8px; right: auto; bottom: calc(var(--safe-bottom) + 12px); top: auto; z-index: 130; }
-html.phone .theme-pop.rail { right: 8px; }
-/* The side bar has Home and Theme, so pages drop their own house and Theme buttons. The ? guide stays. */
-.app-shell .app-main :is(.home-btn, .theme-btn, .theme-corner-btn) { display: none !important; }
+
 /* Home: the side bar already has the logo, Rules, Theme, and every section, so Home shows only today's work. Sync is parked. */
 
-/* Track: a big score in the middle of the top bar, team-colored winner buttons; the gesture tips live in the ? guide. */
+/* Track: a big score in the middle of the top bar, team-colored winner buttons; the gesture tips live in the guide. */
 .match .gesture-help { display: none; }
 /* Stats: underline tabs (no glow box) and filters as round chips. */
 .tabs .tab.on { box-shadow: none !important; border-color: transparent !important; border-bottom-color: var(--accent-2) !important; color: var(--accent-2); }
@@ -1036,28 +952,10 @@ html.phone .view3d .minimap { bottom: 12px; }
 /* Phone Home: the theme squares drop to their own line instead of running off the edge; room at the bottom for Safari's bar. */
 html.phone .menu { padding-bottom: calc(var(--safe-bottom) + 90px); }
 /* Phone Sandbox: a narrower field list leaves more room for the field. */
-/* Phone 3D walk: the top row may wrap to two or three lines (the floating cards follow it, see .view3d .fc-zone.z-3d). */
-html.phone .v3-top { flex-wrap: wrap; row-gap: 8px; }
-html.phone .v3-top { gap: 8px; }
-html.phone .v3-top .btn { min-height: 44px; padding: 0 12px; font-size: 15px; }
-html.phone .v3-top .home-btn, html.phone .v3-top .guide-btn, html.phone .v3-top .corner-sq { width: 48px; height: 48px; min-width: 48px; min-height: 48px; padding: 0; }
+
 /* Phone lists: the button rows wrap instead of running off the right edge. */
 /* Phone layout screens (Build, Plan, Review, Sandbox): a slimmer header so the field gets the room. */
-html.phone .editor .topbar { gap: 6px; padding-top: calc(var(--safe-top) + 6px); padding-bottom: 6px; row-gap: 6px; }
-html.phone .editor .topbar .btn { min-height: 42px; padding: 0 11px; font-size: 15px; }
-html.phone .editor .topbar .btn.icon { width: 42px; padding: 0; }
-html.phone .editor .topbar .btn.undo-big { min-height: 42px; min-width: 0; font-size: 16px; }
-html.phone .editor .walk-top .top-actions { min-height: 0; }
-/* Phones: icons only on Plan's buttons, so the header is two rows upright (was four) and one sideways (review R2, Dec 16). */
-html.phone .editor .walk-top .lbl { display: none; }
-html.phone .editor .walk-top .title-wrap { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; }
-html.phone .editor .walk-top .title-btn { font-size: 16px; padding: 0 2px; }
-html.phone .editor .walk-top .top-actions { flex-wrap: nowrap; gap: 6px; }
-@media (orientation: landscape) {
-  /* Sideways there's little height: the header's actions share the title's line. */
-  html.phone .editor .walk-top { flex-wrap: nowrap; }
-  html.phone .editor .walk-top .top-actions { flex-basis: auto; }
-}
+
 /* The Sandbox group in the Build list is a list like the others (the Sandbox screen's own .sandbox rule was laying it out sideways). */
 .event-group.sandbox { display: grid; height: auto; }
 
@@ -1126,12 +1024,11 @@ button, a, [role='button'], select { touch-action: manipulation; -webkit-user-se
 /* Play's controller icon sits on the text line like the emoji did. */
 .play-icon { display: inline-block; vertical-align: -4px; flex-shrink: 0; }
 
-
 /* ---- Floating menus (Goldy's pick "B", Dec 11): cards you drag anywhere, – folds one into a chip. ---- */
 .fc-zone { position: absolute; inset: 12px; pointer-events: none; z-index: 20; }
 .fc-zone.z-3d { top: calc(var(--safe-top) + 72px); z-index: 12; }
 /* Under the 3D walk's top row, wherever its real bottom is (View3D measures it): a phone's row can wrap to 2 or 3 lines. */
-.view3d .fc-zone.z-3d { top: max(calc(var(--safe-top) + 72px), calc(var(--v3-under, 0px) + 6px)); }
+.view3d .fc-zone.z-3d { top: calc(var(--safe-top) + 72px); }
 .fc-zone.z-screen { position: fixed; z-index: 91; left: calc(var(--safe-left, 0px) + 10px); right: 10px; top: calc(var(--safe-top) + 10px); bottom: calc(var(--safe-bottom) + 10px); }
 html[data-focus] .fc-zone.z-screen { display: none; }
 .fc { position: absolute; pointer-events: auto; max-width: 100%; max-height: 100%; display: flex; flex-direction: column; }
@@ -1214,39 +1111,17 @@ html .nipple-zone .front {
 /* ---------- The field: picked bunker's bubbles (Build, 3D only; Goldy, Dec 20) ---------- */
 .v3-edit-hint { position: absolute; bottom: calc(var(--safe-bottom) + 14px); right: 16px; font-size: 13px; color: #fffd; text-shadow: 0 1px 3px #000; pointer-events: none; }
 .view3d .photo-pill-wrap { top: calc(var(--safe-top) + 72px); }
-.v3-more-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-.v3-more-grid .btn { justify-content: flex-start; gap: 8px; min-height: 56px; }
-.v3-more-grid .btn.on { box-shadow: inset 0 0 0 2px var(--accent, #2f7bff); }
-.v3-more-ic { display: inline-grid; width: 24px; height: 24px; }
-.v3-more-ic svg { width: 24px; height: 24px; }
+
 /* A bunker dragged from the tray shows over 3D. */
 .drag-ghost { z-index: 95; }
 html.phone .view3d .birds-label { display: none; }
-/* White labels under the 3D controls and the hint line: off unless turned on in the ? guide (Goldy, Dec 13). */
+/* White labels under the 3D controls and the hint line: off unless turned on in the guide (Goldy, Dec 13). */
 html:not([data-labels='on']) :is(.stick-label, .v3-hint) { display: none; }
 .guide-labels { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 10px; font-weight: 600; }
-.guide-labels input { width: 22px; height: 22px; accent-color: var(--accent); }
 
-/* The Field's two chips (Goldy's pick B, Dec 13): the field's name top left, Make / Walk / Plan + ⋯ top right.
-   They float over 2D and 3D, so the field gets nearly the whole screen. */
-.fchip { color: var(--text); position: fixed; z-index: 85; top: calc(var(--safe-top) + 10px); display: flex; align-items: center; gap: 6px; padding: 5px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 4px 14px #0002; font: inherit; }
-.fchip-mode { right: 10px; }
-html .fchip.fchip .btn { min-height: 40px; border: 0; background: none; box-shadow: none; border-radius: 999px; padding: 0 12px; gap: 6px; }
-html .fchip.fchip .btn.icon { width: 40px; padding: 0; }
-html .fchip.fchip .fchip-more { width: 40px; padding: 0; font-size: 20px; }
-.fchip-catch { position: fixed; inset: 0; z-index: 86; }
-.fchip-menu { position: fixed; z-index: 87; top: calc(var(--safe-top) + 62px); left: 10px; width: min(300px, calc(100vw - 20px)); max-height: calc(100dvh - var(--safe-top) - 80px); overflow-y: auto; display: grid; gap: 6px; padding: 10px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 10px 30px #0003; transform-origin: top left; animation: fchip-in .16s cubic-bezier(.23, 1, .32, 1); }
-.fchip-menu.right { left: auto; right: 10px; width: 220px; transform-origin: top right; }
-.fchip-menu .btn.fchip-row { justify-content: flex-start; text-align: left; min-height: 44px; border: 0; background: none; box-shadow: none; color: inherit; }
-@keyframes fchip-in { from { opacity: 0; transform: scale(.96); } }
-@media (prefers-reduced-motion: reduce) { .fchip-menu { animation: none; } }
-/* Room under the chips: the 2D field and the floating cards start below them. */
+/* Room under the logo: the 2D field and the floating cards start below them. */
 .sandbox .editor-body { padding-top: calc(var(--safe-top) + 58px); }
 .sandbox .fc-zone.z-3d { top: calc(var(--safe-top) + 72px); }
-/* Phones: the word sits small under each icon, so Make, Walk, and Plan say what they are and the bar still fits
-   (Field Day review FD-R4: icons alone meant nothing to someone new). */
-html.phone .fchip-mode { gap: 2px; }
-html.phone .fchip.fchip .btn { padding: 0 10px; }
 
 /* Fields' one menu (Goldy's pick Menu-D, Dec 17): a round button opens a sheet from the bottom, in thumb reach. */
 /* Icon size for the menu's own icons only: the Weather and Sun dials inside it (.fm-extra) keep their own size and
@@ -1565,32 +1440,6 @@ html.phone .bunker-card { top: auto; bottom: calc(var(--safe-bottom) + 8px); lef
 .bunker-card .bc-pt { display: inline-flex; align-items: center; gap: 6px; margin: 2px 8px 2px 0; }
 .bunker-card .bc-nowrap { white-space: nowrap; }
 
-/* ---------- Plan on a phone (Goldy's pick Plan-C, Dec 16): one top row (back, title, 2D/3D, ⋯); Notes, Review, the
-   lock, and the guide are in ⋯. At the bottom, in thumb reach: a Show menu and a Draw row. ---------- */
-html.phone .editor.plan-phone .walk-top { flex-wrap: nowrap; min-height: 0; }
-html.phone .editor.plan-phone .walk-top .home-btn,
-html.phone .editor.plan-phone .walk-top .guide-btn,
-html.phone .editor.plan-phone .walk-top .notes-chip,
-html.phone .editor.plan-phone .walk-top .undo-big,
-html.phone .editor.plan-phone .walk-top .redo-btn,
-html.phone .editor.plan-phone .walk-top .lock-btn,
-html.phone .editor.plan-phone .walk-top .review-btn { display: none; }
-html.phone .editor.plan-phone .walk-top .top-actions { flex-basis: auto; margin-left: auto; }
-.plan-bar { position: relative; z-index: 20; display: flex; flex-direction: column; gap: 8px; padding: 8px 10px calc(8px + var(--safe-bottom)); background: var(--panel); border-top: 1px solid var(--line); }
-.plan-draw { display: flex; align-items: stretch; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); outline: 1px dashed #3f5a4955; outline-offset: -4px; }
-.plan-tool { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 0; border: 0; border-radius: 9px; background: none; color: var(--text); font: 600 12px var(--font); cursor: pointer; }
-.plan-tool .wc-icon svg { width: 24px; height: 24px; }
-.plan-tool.on { background: var(--accent); color: #fff; flex: none; padding: 7px 16px; }
-.plan-undo { font-size: 22px; line-height: 24px; }
-.plan-drawing { flex: 1; align-self: center; padding-left: 8px; font: 600 14px var(--font); color: var(--muted); }
-@media (orientation: landscape) {
-  /* Sideways there's little height: the Draw row is one line. */
-  html.phone .plan-bar { flex-direction: row; align-items: center; padding-top: 6px; padding-bottom: 6px; }
-  html.phone .plan-draw { flex: 1; padding: 2px; }
-  html.phone .plan-tool { flex-direction: row; justify-content: center; gap: 4px; padding: 6px 0; }
-  html.phone .plan-tool .wc-icon svg { width: 20px; height: 20px; }
-}
-
 /* Dodgy's guest list (Name-A, Dec 17): your name, once per device. */
 .team-lock { min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: #f3ede1; color: #2e261d; }
 .team-lock form { width: min(360px, 100%); display: grid; gap: 12px; justify-items: center; text-align: center; }
@@ -1637,20 +1486,19 @@ html .team-lock .btn.primary { background: #3f5a49; border-color: #3f5a49; color
 .dm-btn.dragging { box-shadow: 0 10px 24px #0006; transition: none; }
 .dm-btn img { width: 44px; height: 44px; border-radius: 50%; display: block; pointer-events: none; }
 html[data-fieldmenu] .dm-global { display: none; }
-/* Room for the button on the pages' top rows, beside it and below it (their first row starts under the logo). */
-.app-page .topbar { padding-left: calc(env(safe-area-inset-left) + 72px) !important; }
-/* iPad (review RV4, Dec 22): the Dodgy button is drawn 1.4 times bigger there (89 px), so its rows need more room. */
-html.tablet .app-page .topbar { padding-left: calc(env(safe-area-inset-left) + 98px) !important; }
-.app-page :not(.editor) > .topbar { min-height: calc(var(--safe-top) + 74px); }
-html.tablet .app-page :not(.editor) > .topbar { min-height: calc(var(--safe-top) * 1.4 + 98px); }
+/* A match's top row has the logo in it, in the same spot as on every page. */
+.app-page .topbar { padding-left: calc(env(safe-area-inset-left) + 8px) !important; }
+html.tablet .app-page .topbar { padding-left: calc(env(safe-area-inset-left) + 11px) !important; }
+.app-page .topbar { min-height: calc(var(--safe-top) + 74px); }
+html.tablet .app-page .topbar { min-height: calc(var(--safe-top) * 1.4 + 98px); }
 .dm-more { margin-top: 8px; }
 .fm-tile { color: var(--text); }
 .fm-tile.on { color: var(--text); }
 .fm-fold span.up svg { transform: rotate(180deg); }
 .dm-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 0 4px; font-weight: 600; }
-.dm-switch { width: 22px; height: 22px; }html:not([data-fieldmenu]) .v3-top { left: calc(env(safe-area-inset-left) + 74px); }
+.dm-switch { width: 22px; height: 22px; }
 /* The iPad's Dodgy button is bigger (it used to cover the 3D walk's ? button). */
-html.tablet:not([data-fieldmenu]) .v3-top { left: calc(env(safe-area-inset-left) + 98px); }
+
 /* Bunker and zone names: two ends, nudge and 15° turn (NameControls.tsx). */
 .name-ctl { display: grid; gap: 8px; width: 100%; }
 .name-ins { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -1681,7 +1529,7 @@ html.tablet:not([data-fieldmenu]) .v3-top { left: calc(env(safe-area-inset-left)
 .dm-bubble.on { background: var(--lday-on, color-mix(in srgb, var(--accent) 22%, var(--panel))); }
 .dm-bubble:active { transform: scale(.94); }
 @keyframes dm-pop { from { opacity: 0; transform: translateX(-24px) scale(.6); } }
-.plan-tool:disabled { opacity: 0.35; }
+
 /* Show Layers and Options fold like Other (Goldy, Dec 19); Options are a row of four icon tiles. */
 .fm-sec-fold { justify-content: space-between; }
 .fm-sec-fold b { font-size: 14px; }
@@ -1707,7 +1555,7 @@ html.phone .fm-plan.flat .fm-plan-add { flex: 0 1 64px; flex-direction: column; 
 .fh-modes .btn svg { width: 18px; height: 18px; flex: none; }
 
 /* iPad (Goldy, Dec 20): the phone's menus, drawn bigger so they're the same size in the hand. */
-html.tablet .dm-btn, html.tablet .dm-bubble, html.tablet .fm-sheet, html.tablet .fm-plan, html.tablet .plan-bar { zoom: 1.4; }
+html.tablet .dm-btn, html.tablet .dm-bubble, html.tablet .fm-sheet, html.tablet .fm-plan { zoom: 1.4; }
 html.tablet .fm-sheet { max-height: calc((100dvh - var(--safe-top) - 86px * 1.4 - env(safe-area-inset-bottom)) / 1.4); }
 
 /* Field settings (Goldy, Dec 20): one snap switch, Bunker color as Solid or Split, and switches. */
@@ -1723,10 +1571,10 @@ html.tablet .fm-sheet { max-height: calc((100dvh - var(--safe-top) - 86px * 1.4 
 .fs-dot { flex: none; width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 1px #0003; }
 .fs-color.small { flex: none; min-height: 40px; padding: 0 6px; }
 .fs-note { color: var(--muted); font-size: 12px; padding: 0 2px 4px; }
-.fs .dm-switch, .theme-colors .dm-switch { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 46px; height: 28px; margin: 0; border-radius: 14px; background: color-mix(in srgb, var(--muted) 35%, var(--panel)); cursor: pointer; transition: background .15s; }
-.fs .dm-switch::after, .theme-colors .dm-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #0003; transition: transform .15s; }
-.fs .dm-switch:checked, .theme-colors .dm-switch:checked { background: var(--accent); }
-.fs .dm-switch:checked::after, .theme-colors .dm-switch:checked::after { transform: translateX(18px); }
+:is(.fs, .guide-labels) .dm-switch, .theme-colors .dm-switch { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 46px; height: 28px; margin: 0; border-radius: 14px; background: color-mix(in srgb, var(--muted) 35%, var(--panel)); cursor: pointer; transition: background .15s; }
+:is(.fs, .guide-labels) .dm-switch::after, .theme-colors .dm-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #0003; transition: transform .15s; }
+:is(.fs, .guide-labels) .dm-switch:checked, .theme-colors .dm-switch:checked { background: var(--accent); }
+:is(.fs, .guide-labels) .dm-switch:checked::after, .theme-colors .dm-switch:checked::after { transform: translateX(18px); }
 /* The picked bunker's pad sits bottom right: the 2D/3D button steps aside while it's open (Goldy's iPad, Dec 20:
    the 3D button covered Set and Delete). */
 /* The underlay in the Fields menu (Goldy, Dec 20): the fold already names it; buttons two to a row. */
@@ -1750,20 +1598,16 @@ html .sheet-head .btn.ghost { width: 40px; height: 40px; min-height: 40px; font-
 .sheet .menu-list > .btn:not(.primary):not(.danger):active, .sheet .sheet-list > .btn:not(.primary):not(.danger):active { background: var(--panel-2); transform: none; }
 .sheet .menu-list > .btn.primary, .sheet .menu-list > .btn.danger { min-height: 46px; }
 /* On/off settings are switches, everywhere a sheet or menu row has one. */
-.sheet input[type='checkbox'], .menu-row input[type='checkbox'], .guide-panel input[type='checkbox'] { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 46px; height: 28px; margin: 0; border-radius: 14px; background: color-mix(in srgb, var(--muted) 35%, var(--panel)); cursor: pointer; transition: background .15s; }
-.sheet input[type='checkbox']::after, .menu-row input[type='checkbox']::after, .guide-panel input[type='checkbox']::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #0003; transition: transform .15s; }
-.sheet input[type='checkbox']:checked, .menu-row input[type='checkbox']:checked, .guide-panel input[type='checkbox']:checked { background: var(--accent); }
-.sheet input[type='checkbox']:checked::after, .menu-row input[type='checkbox']:checked::after, .guide-panel input[type='checkbox']:checked::after { transform: translateX(18px); }
+.sheet input[type='checkbox'], .menu-row input[type='checkbox'] { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 46px; height: 28px; margin: 0; border-radius: 14px; background: color-mix(in srgb, var(--muted) 35%, var(--panel)); cursor: pointer; transition: background .15s; }
+.sheet input[type='checkbox']::after, .menu-row input[type='checkbox']::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #0003; transition: transform .15s; }
+.sheet input[type='checkbox']:checked, .menu-row input[type='checkbox']:checked { background: var(--accent); }
+.sheet input[type='checkbox']:checked::after, .menu-row input[type='checkbox']:checked::after { transform: translateX(18px); }
 .sheet .menu-row { min-height: 48px; padding: 0 4px; font-weight: 600; }
 .sheet .text-input, .sheet input[type='text'], .sheet input[type='date'], .sheet textarea, .sheet select { border-radius: 6px; }
-/* A sheet or the guide covers the Dodgy button while it's open (it sat on top of their titles on phones). */
+/* A sheet covers the Dodgy button while it's open (it sat on top of their titles on phones). */
 body:has(.sheet-backdrop) .dm-btn { visibility: hidden; }
-/* Under the guide it only drops behind: hidden, the guide skipped it as not on screen (run-through B, Dec 22). */
+/* Under the walk-through it only drops behind. */
 body:has(.guide-layer) .dm-btn { z-index: 399; }
-/* The guide in the same style. */
-.guide-panel { border-left: 0; box-shadow: -10px 0 30px #2e261d38; }
-.guide-head h2 { font-size: 18px; }
-.guide-tab { border: 0; border-radius: 6px; min-height: 40px; font-size: 13px; }
 
 /* The picked bunker's bubbles: a ring around it, the blue turn bubble riding the ring, red delete, green hammer. */
 .bb { position: fixed; z-index: 15; width: 0; height: 0; pointer-events: none; --r: 46px; font-family: inherit; }
@@ -1824,8 +1668,9 @@ html.tablet .sandbox .fc-zone.z-3d { top: calc(var(--safe-top) + 96px); }
 .fm-back span { font-size: 24px; line-height: 1; }
 html .sheet.in-menu { position: static; width: auto; max-width: none; max-height: none; margin: 0; padding: 0; box-shadow: none; background: none; animation: none; transform: none; border: 0; }
 .sheet.in-menu .sheet-head { margin-bottom: 8px; }
+/* The menu is narrow, so each box goes under its name. */
+.sheet.in-menu .form-grid { grid-template-columns: 1fr; gap: 4px; }
 @media (prefers-reduced-motion: reduce) { .fm-page { animation: none; } }
-html .theme-pop.in-menu { position: static; width: auto; max-height: none; margin: 0; padding: 0; box-shadow: none; background: none; border: 0; }
 
 /* The picked lane, bounce, or breakout (Goldy, Dec 20): Set locks it, + New starts the next. Same card in 2D and 3D. */
 .mark-card { position: fixed; z-index: 130; left: 50%; transform: translateX(-50%); top: calc(var(--safe-top) + 76px); display: grid; gap: 8px; padding: 10px 12px; width: min(320px, calc(100vw - 150px)); min-width: 220px; background: var(--card, #fbf7ef); color: var(--ink, #1c1917); border: 2px solid #3b82f6; border-radius: 4px; box-shadow: 0 6px 20px #0003; font-family: var(--font); }
@@ -1847,7 +1692,7 @@ html.tablet .mark-card { zoom: 1.3; }
 /* Wide screens: the buttons sit beside the name, and the card goes between the logo and Undo (or to the bottom, .low). */
 @media (min-width: 640px) {
   .mark-card { grid-template-columns: 1fr auto; align-items: center; width: min(460px, calc(100vw - 170px)); }
-  .mark-card:not(.bar) { top: calc(var(--safe-top) + 10px); }
+  .mark-card { top: calc(var(--safe-top) + 10px); }
   .mark-card.low { top: auto; bottom: calc(env(safe-area-inset-bottom) + 10px); }
   .mark-card-btns { grid-column: 2; grid-row: 1; grid-template-columns: repeat(3, 72px); }
   .mark-heights { grid-column: 1 / -1; }
@@ -1901,7 +1746,7 @@ html.tablet .fm-one.fm-sheet { padding-top: 18px; } /* The bigger logo hangs ove
 .fm-one .fm-settings { gap: 3px; padding: 0 0 10px; min-width: 0; }
 .fm-one .fs-row { min-height: 34px; font-size: 14px; }
 .fm-one .fs-color, .fm-one .fs-chip { min-height: 38px; }
-.fm-one .fs-note, .fm-one .theme-icon, .fm-one .theme-text > span, .fm-one .theme-note { display: none; }
+.fm-one .fs-note { display: none; }
 .fm-one .theme-choice { align-items: center; min-height: 52px; }
 .fm-one .shot-paints .pc-s { font-size: 11.5px; gap: 3px; padding: 0 2px; min-width: 0; }
 .fm-one .shot-paints .shot-dot { width: 7px; height: 7px; }
@@ -1909,7 +1754,7 @@ html.tablet .fm-one.fm-sheet { padding-top: 18px; } /* The bigger logo hangs ove
 /* Weather: a small card at the bottom, so the field shows while the sun moves (Goldy, Dec 22). */
 .fm-weather { position: fixed; z-index: 119; left: calc(env(safe-area-inset-left) + 8px); right: calc(env(safe-area-inset-right) + 8px); bottom: calc(env(safe-area-inset-bottom) + 8px); max-width: 460px; max-height: max(46dvh, 244px); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; margin: 0 auto; padding: 8px 12px 10px; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 4px 8px; background: var(--panel); color: var(--text); border-radius: 6px; box-shadow: 0 10px 30px #2e261d38, 0 0 0 1px var(--line); font-family: var(--font); }
 @media (orientation: landscape) and (max-height: 500px) { .fm-weather { max-width: 380px; margin-left: 0; } } /* Sideways, the field sits on the right. */
-body:has(.fm-weather) .plan-bar { visibility: hidden; } /* Plan's 2D tools step aside while the card is open, as on Fields. */
+ /* Plan's 2D tools step aside while the card is open, as on Fields. */
 html.tablet .fm-weather { zoom: 1.3; max-height: calc(46dvh / 1.3); }
 .fm-weather-h { font-size: 16px; padding-left: 2px; }
 .fm-weather-done { order: 2; min-height: 36px; padding: 0 14px; border: 0; border-radius: 4px; background: var(--accent); color: var(--panel); font-weight: 700; font-size: 14px; cursor: pointer; }
@@ -2018,3 +1863,6 @@ html .sheet:not(.in-menu) { max-height: calc(100dvh - var(--safe-top) - var(--sa
 .sheet.in-menu .text-input.slim { min-width: 0; }
 .menu-stack { flex-direction: column; align-items: stretch !important; gap: 4px !important; }
 .menu-stack .btn { flex: 1; min-width: 0; }
+/* A line icon in a line of text. */
+.li-ic { display: inline-flex; vertical-align: -.18em; }
+.li-ic svg { width: 1.15em; height: 1.15em; }

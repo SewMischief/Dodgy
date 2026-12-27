@@ -46,8 +46,9 @@ await page.waitForSelector('.app-shell');
 await page.waitForTimeout(2500); // startup steps (Library, IDs)
 await openSettings(page, 'Library');
 await page.waitForSelector('.lib-row');
-const names = await page.locator('.lib-row b').allTextContents();
-const [A, B, C] = names.filter((n) => !n.startsWith('★')).slice(0, 3);
+// Ours has the star.
+const names = await page.locator('.lib-row b').filter({ hasNot: page.locator('svg') }).allTextContents();
+const [A, B, C] = names;
 console.log('  teams:', A, '|', B, '|', C);
 
 // 1. Team A: its number, and a player's number typed in full.

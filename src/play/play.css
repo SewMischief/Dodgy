@@ -35,8 +35,7 @@ details{border-top:2px solid var(--line)}
 .sl{display:grid;grid-template-columns:72px 1fr 70px;align-items:center;gap:10px;min-height:44px;font-size:15px}.sl b{font-weight:600}.sl output{text-align:right;font-variant-numeric:tabular-nums}.sl input{width:100%;height:44px;margin:0;accent-color:#1d7a3e;touch-action:none}
 @media(orientation:portrait) and (max-width:699px){#hud #vb{left:auto;right:10px;top:176px;width:86px}}
 @media(max-height:460px) and (orientation:landscape){.sheet .sl{min-height:38px;gap:8px;grid-template-columns:62px 1fr 66px;font-size:14px}.sheet .sl input{height:38px}}
-#pause{position:absolute;left:10px;top:8px;width:46px;height:46px;border-radius:50%;background:#fff;border:2.5px solid #1c1917;display:grid;place-items:center}
-#vb{position:absolute;left:64px;top:8px;width:60px;height:46px;border-radius:12px;background:var(--green);color:#fff;font-size:15px;font-weight:600}#hud.rep #vb{display:none}
+#vb{position:absolute;left:70px;top:8px;width:60px;height:46px;border-radius:12px;background:var(--green);color:#fff;font-size:15px;font-weight:600}#hud.rep #vb{display:none}
 #mini{position:absolute;right:11px;top:11px;width:92px;height:115px;border-radius:8px;box-shadow:0 0 0 3px var(--green);opacity:.92}
 #msg{position:absolute;left:0;right:0;top:15%;text-align:center;font-weight:800;font-size:clamp(32px,8vmin,60px);line-height:1.05;color:#fff;-webkit-text-stroke:7px var(--green);paint-order:stroke fill;text-wrap:balance;padding:0 14px}
 #msg small{display:block;font-size:17px;font-weight:600;-webkit-text-stroke:5px var(--green);margin-top:8px;line-height:1.3}
@@ -48,10 +47,10 @@ details{border-top:2px solid var(--line)}
 #bF{right:calc(18*var(--u));bottom:calc(20*var(--u))}#bP{right:calc(132*var(--u));bottom:calc(12*var(--u))}#bL{right:calc(126*var(--u));bottom:calc(84*var(--u))}#bZ{right:calc(64*var(--u));bottom:calc(134*var(--u))}#bD{right:calc(204*var(--u));bottom:calc(12*var(--u))}
 #bP.hint:not(.on){box-shadow:0 0 0 4px var(--y)}
 #bG{--u:1px;left:18px;bottom:148px}
-#bR{position:absolute;left:134px;top:8px;height:28px;border-radius:9px;background:rgba(14,40,24,.82);color:#fff;border:0;display:flex;gap:5px;align-items:baseline;justify-content:center;padding:5px 9px;font-size:11.5px;font-weight:600;line-height:1.1;white-space:nowrap}
+#bR{position:absolute;left:138px;top:8px;height:28px;border-radius:9px;background:rgba(14,40,24,.82);color:#fff;border:0;display:flex;gap:5px;align-items:baseline;justify-content:center;padding:5px 9px;font-size:11.5px;font-weight:600;line-height:1.1;white-space:nowrap}
 #bR b{font-size:15px;font-weight:800}#bR::after{content:'';position:absolute;inset:-8px -4px -12px}#bR.warn{background:#d3202a}
 body.swap .btns{right:auto;left:0}body.swap #bF{right:auto;left:calc(18*var(--u))}body.swap #bP{right:auto;left:calc(132*var(--u))}body.swap #bL{right:auto;left:calc(126*var(--u))}body.swap #bZ{right:auto;left:calc(64*var(--u))}body.swap #bD{right:auto;left:calc(204*var(--u))}body.swap #bG{left:auto;right:18px}
-@media(orientation:portrait){#mini{top:62px;width:84px;height:105px}#bR{top:62px;left:10px}#msg{top:22%}}
+@media(orientation:portrait){#mini{top:62px;width:84px;height:105px}#bR{top:72px;left:10px}#msg{top:22%}}
 @media(max-height:460px) and (orientation:landscape){.row{margin-bottom:7px}.row>b{margin-bottom:2px;font-size:13px}.seg{padding:3px}.seg button{min-height:38px}.step button{height:38px}.go{min-height:46px;margin:6px 12px 10px}}
 @media(min-width:700px) and (min-height:600px){.btns{--u:1.28px;right:20px;bottom:44px}body.swap .btns{left:20px}.btns button{font-size:15px}#bG{--u:1.28px;left:44px;bottom:230px}#mini{width:136px;height:170px}}
 /* planner */
@@ -62,7 +61,7 @@ body.swap .btns{right:auto;left:0}body.swap #bF{right:auto;left:calc(18*var(--u)
 .sm{min-height:44px;padding:0 13px;border-radius:11px;background:#e9eee7;font-size:14px;font-weight:600}#pl .plain{margin:0}
 .prow{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:46px;text-align:left;padding:6px 12px;border-radius:11px;background:#eef2ec;font-size:15px}.prow b{font-weight:600}.prow span{font-size:13px}
 .who{display:flex;gap:6px;align-items:center}.who b{flex:1;font-size:15px;border-left:9px solid var(--c);padding-left:8px;font-weight:800}.who button{min-height:42px;padding:0 11px;border-radius:10px;background:#e9eee7;font-size:13.5px;font-weight:600}.who button[aria-pressed=true]{background:var(--green);color:#fff}
-#pl button:disabled{opacity:.4}#pl .nt{margin:0;min-height:38px}#pl .step span{font-size:15px}#pl .step button{font-size:24px;font-weight:800;line-height:1}#pl .go{min-height:52px}#pl .tog{min-height:42px;padding:0 4px}@media(max-height:460px) and (orientation:landscape){#pl .pgo .go{min-height:46px}}#pl .seg.four{flex-wrap:nowrap;gap:4px}#pl .seg.four button{flex:1 1 auto;padding:0 5px;font-size:13px;white-space:nowrap}#pl .del{color:#a81820}
+#pl button:disabled{opacity:.4}#pl .nt{margin:0;min-height:38px}#pl .step span{font-size:15px}#pl .step button{font-size:24px;font-weight:800;line-height:1}#pl .go{min-height:52px}@media(max-height:460px) and (orientation:landscape){#pl .pgo .go{min-height:46px}}#pl .seg.four{flex-wrap:nowrap;gap:4px}#pl .seg.four button{flex:1 1 auto;padding:0 5px;font-size:13px;white-space:nowrap}#pl .del{color:#a81820}
 #pn{font:600 18px var(--font);width:100%;padding:11px;border:2.5px solid var(--ink);border-radius:11px;-webkit-user-select:text;user-select:text}
 .tm{margin-top:12px}.tm .u b{border-left:7px solid var(--us);padding-left:7px}.tm .t b{border-left:7px solid var(--them);padding-left:7px}
 @media(orientation:portrait){#plan{flex-direction:column}#pc{flex:1 1 0;width:100%;height:auto;min-height:0}#pl{flex:0 0 auto;max-height:46%;padding-bottom:16px}#plan.list #pl{flex-basis:50%;max-height:50%}}
@@ -76,7 +75,7 @@ body.swap .btns{right:auto;left:0}body.swap #bF{right:auto;left:calc(18*var(--u)
 #card .go{width:100%;margin:8px 0 0}#card .three>*{flex:1 1 auto;width:auto;padding-left:8px;padding-right:8px}#card .del{background:none;box-shadow:inset 0 0 0 1px var(--danger);color:var(--danger)}
 .plain{display:block;width:100%;min-height:46px;font-weight:600;border-radius:12px;background:#e9eee7;margin-top:8px}
 @media(max-height:460px) and (orientation:landscape){#card>div{width:min(620px,100%);padding:14px 16px}#card dl{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 10px;margin:0}#card dd{font-size:19px}#card p{margin:0 0 8px}}
-@media(orientation:landscape) and (max-width:620px){#bR{top:60px;left:10px}}
+@media(orientation:landscape) and (max-width:620px){#bR{top:72px;left:10px}}
 
 /* Dodgy's look for the menus (AC's). It uses the theme's own colors, which play.html gets from the app. */
 body { --sheet: 0 10px 30px #2e261d38, 0 0 0 1px var(--line); --won: var(--text); --on: var(--lday-on, color-mix(in srgb, var(--accent) 16%, var(--panel))); --on-text: var(--text); }
@@ -103,21 +102,25 @@ body { --sheet: 0 10px 30px #2e261d38, 0 0 0 1px var(--line); --won: var(--text)
 .step span { align-self: stretch; display: grid; place-items: center; border-radius: 4px; background: var(--input-bg); box-shadow: inset 0 0 0 1px var(--line); line-height: 1.15; }
 .step button, #pl .step button { height: 44px; border-radius: 4px; background: var(--panel-2); }
 /* ---- folds, with thin lines between ---- */
-/* ---- rows: an icon, the words, and a check when it's on, as in the app's Show Layers ---- */
+/* ---- rows ---- */
 .tog, .li { position: relative; display: flex; width: 100%; align-items: center; justify-content: flex-start; gap: 10px; min-height: 42px; margin: 0 0 2px; padding: 4px 34px 4px 10px; border-radius: 4px; font-size: 14.5px; font-weight: 600; line-height: 1.2; text-align: left; }
 .li:active, .tog:active { background: var(--panel-2); }
-:is(.tog, .li)[aria-pressed=true] { background: var(--on); color: var(--on-text); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.li[aria-pressed=true] { background: var(--on); color: var(--on-text); box-shadow: inset 0 0 0 1.5px var(--accent); }
 :is(.tog, .li)[aria-pressed=true]::after { content: ''; position: absolute; right: 14px; top: 50%; width: 6px; height: 12px; margin-top: -9px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+/* An on or off setting: the words, and a checkbox on the right (Goldy, Dec 26). */
+.tog { min-height: 44px; padding: 4px 40px 4px 4px; }
+.tog::before { content: ''; position: absolute; right: 6px; top: 50%; width: 22px; height: 22px; margin-top: -11px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--muted); }
+.tog[aria-pressed=true]::before { background: var(--accent); box-shadow: none; }
+.tog[aria-pressed=true]::after { color: var(--panel); }
 :is(#menu, #nav, #card, #pl) svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 #card [data-a] > * { pointer-events: none; }
 /* ---- icon tiles, as in the app's Options ---- */
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 8px; }
-.tile, .mtog .tog { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; width: auto; min-height: 58px; margin: 0; padding: 7px 2px 6px; border-radius: 4px; background: var(--panel-2); font-size: 11.5px; font-weight: 600; line-height: 1.15; text-align: center; }
+.tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; width: auto; min-height: 58px; margin: 0; padding: 7px 2px 6px; border-radius: 4px; background: var(--panel-2); font-size: 11.5px; font-weight: 600; line-height: 1.15; text-align: center; }
 .tile:active { transform: scale(.97); }
 .mtog { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0 10px; }
-.mtog .tog { font-size: 11px; }
-:is(.tile, .mtog .tog)[aria-pressed=true] { background: var(--on); color: var(--on-text); box-shadow: inset 0 0 0 1.5px var(--accent); }
-.mtog .tog::after { display: none; }
+.mtog .tile { font-size: 11px; }
+.tile[aria-pressed=true] { background: var(--on); color: var(--on-text); box-shadow: inset 0 0 0 1.5px var(--accent); }
 /* ---- sliders. --at (0 to 1) fills the line up to the thumb; it needs the two small edits in the notes ---- */
 .sl { font-size: 14.5px; }
 .sl b { font-weight: 600; }
@@ -139,7 +142,10 @@ body { --sheet: 0 10px 30px #2e261d38, 0 0 0 1px var(--line); --won: var(--text)
 #rec dt, #card dt { color: var(--muted); font-size: 13px; }
 #rec dd, #card dd { font-weight: 700; font-variant-numeric: tabular-nums; }
 #card dl { margin: 0 2px 10px; }
-.br li { border-radius: 4px; }
+.br { padding: 0; list-style: none; }
+.br li { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 8px 0 0; border-radius: 4px; font-size: 14px; }
+.br li span { flex: 1; color: var(--muted); font-size: 13px; }
+.br li i { font-style: normal; }
 .br li:nth-child(odd) { background: var(--panel-2); }
 .br .n { box-shadow: inset 0 0 0 2px var(--accent); }
 .br .w i { color: var(--won); }
@@ -169,15 +175,14 @@ body { --sheet: 0 10px 30px #2e261d38, 0 0 0 1px var(--line); --won: var(--text)
   #pl { flex-basis: auto; }
 }
 
-
 /* ---- fewer buttons, where iPhones start. Peek comes back if Shoot or holding beside the stick no longer does its job ---- */
 body.few :is(#bL, #bD, #hud #vb), body.few:not(.peeks) #bP { display: none; }
-@media (orientation: landscape) { body.few #bR { left: 66px; } }
+@media (orientation: landscape) { body.few #bR { left: 72px; } }
 /* On a narrow upright screen, Dive sits above Crouch, clear of the Run stick */
 @media (orientation: portrait) and (max-width: 480px) { #bD { right: calc(126 * var(--u)); bottom: calc(158 * var(--u)); } body.swap #bD { left: calc(126 * var(--u)); } }
 /* The smallest iPhones: nothing touches */
 @media (orientation: portrait) and (max-width: 360px) { .btns { --u: .9px; } #score { left: calc(50% + 14px); } #score span { padding: 4px 8px; } #sc { min-width: 56px; } }
-@media (orientation: landscape) and (max-width: 700px) { #vb { width: 50px; } body:not(.few) #bR { left: 120px; } #mini { width: 84px; height: 105px; } }
+@media (orientation: landscape) and (max-width: 700px) { #vb { width: 50px; } body:not(.few) #bR { left: 126px; } #mini { width: 84px; height: 105px; } }
 /* ---- breakout times: the field, and a list beside it that scrolls at the same height ---- */
 .bk { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 10px; }
 .bk canvas { width: 100%; aspect-ratio: 5 / 4; border-radius: 6px; }
@@ -190,12 +195,17 @@ body.few :is(#bL, #bD, #hud #vb), body.few:not(.peeks) #bP { display: none; }
 #card .acts { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; background: var(--panel); box-shadow: 0 0 0 8px var(--panel), 0 12px 0 8px var(--panel); }
 #card .acts > * { flex: 1 1 0; margin: 0; }
 #card .acts > .go { flex-basis: 100%; }
-#card .acts.one > .go { flex-basis: 0; }
 @media (max-height: 460px) and (orientation: landscape) { #card .acts > .go { flex-basis: 0; } }
-/* ---- the layout's name, between its arrows, opens the list ---- */
-.step .pick, #pl .step .pick { flex: 1; width: auto; min-width: 0; height: auto; min-height: 44px; padding: 2px 8px; background: var(--input-bg); box-shadow: inset 0 0 0 1px var(--line); font-size: 15px; font-weight: 600; line-height: 1.15; }
-.step .pick { display: flex; align-items: center; justify-content: center; gap: 9px; }
-.step .pick::after { content: ''; flex: none; width: 7px; height: 7px; margin-top: -4px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+/* ---- the green line under a title, as in PageHead.tsx: pick the layout, or go back up ---- */
+.up { display: flex; align-items: center; gap: 7px; min-height: 44px; margin: -8px 0 -12px; color: var(--accent); font-size: 14px; font-weight: 600; text-align: left; }
+.pick::after { content: ''; flex: none; width: 6px; height: 6px; margin-top: -4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+/* ---- a card's title, with ✕ or the score on the right ---- */
+.ptop { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.ptop h2 { flex: 1; }
+.ptop button { width: 44px; height: 44px; margin: -4px -4px -4px 0; border-radius: 4px; background: var(--panel-2); font-size: 18px; }
+.ptop span { color: var(--muted); font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pa { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+#card .pa > * { flex: 0 1 auto; width: auto; min-height: 46px; margin: 0; padding: 0 18px; font-size: 16px; }
 .gsv .prow[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--accent); }
 /* ---- game stats: who and which point, then the picture with its numbered list ---- */
 .gsc { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
@@ -241,26 +251,32 @@ details[open] summary::after { margin-top: 5px; transform: rotate(-135deg); }
 #menu .row > b, #card.drop .row > b { color: var(--muted); }
 #menu .nt, #card.drop .nt { font-size: 13px; line-height: 1.3; }
 .how { font-size: 14px; }
-/* The bar, the logo, and the round buttons, in the same spots as in the app. */
-#nav { --step: min(64px, calc((100vw - 136px) / 4)); --size: min(56px, calc(var(--step) - 4px)); position: absolute; inset: 0 0 auto; height: 70px; background: var(--panel); border-bottom: 1px solid var(--line); opacity: .99; } /* Not quite solid: Chrome leaves the 3D black along the bottom when something solid covers its top. */
-#menu[hidden] + #nav { display: none; }
-.logo, .bub { position: absolute; display: grid; place-items: center; align-content: center; border: 3px solid #1c1917; border-radius: 50%; box-shadow: 0 4px 14px #0003; }
-.logo { left: 8px; top: 8px; width: 56px; height: 56px; background: #fff; }
-.logo img { display: block; border-radius: 50%; pointer-events: none; }
+/* The bar, the logo, and the round buttons, in the same spots as in the app: Dodgy's pages over the menu, and Quit, Settings, and View over
+   a game (Goldy, Dec 26). Over the planner it's the logo alone. */
+#nav { --step: min(64px, calc((100vw - 136px) / 4)); --size: min(56px, calc(var(--step) - 4px)); display: none; position: absolute; inset: 0 0 auto; height: 70px; background: var(--panel); border-bottom: 1px solid var(--line); opacity: .99; } /* Not quite solid: Chrome leaves the 3D black along the bottom when something solid covers its top. */
+:is(#menu, #plan, #card.drop, #card.sheet):not([hidden]) ~ #nav { display: block; }
+#plan:not([hidden]) ~ #nav { height: 0; border: 0; }
+#nav .game, #card.game:not([hidden]) ~ #nav .app, #plan:not([hidden]) ~ #nav .app, #card.end ~ #nav [data-a]:not([data-a=menu]) { display: none; }
+#card.game:not([hidden]) ~ #nav .game { display: block; }
+.logo, .bub, #pause { position: absolute; display: grid; place-items: center; align-content: center; border: 3px solid #1c1917; border-radius: 50%; box-shadow: 0 4px 14px #0003; }
+.logo, #pause { left: 8px; top: 8px; width: 56px; height: 56px; background: #fff; }
+:is(.logo, #pause) img { display: block; border-radius: 50%; pointer-events: none; }
 .bub { left: calc(72px + var(--n) * var(--step)); top: calc(8px + (56px - var(--size)) / 2); width: var(--size); height: var(--size); background: var(--panel); color: var(--text); }
-.bub:nth-child(2) { --n: 0; } .bub:nth-child(3) { --n: 1; } .bub:nth-child(4) { --n: 2; } .bub:nth-child(5) { --n: 3; } .bub:nth-child(6) { --n: 4; }
+.bub:nth-child(1) { --n: 0; } .bub:nth-child(2) { --n: 1; } .bub:nth-child(3) { --n: 2; } .bub:nth-child(4) { --n: 3; } .bub:nth-child(5) { --n: 4; }
 #nav .bub svg { width: 22px; height: 22px; }
 .bub small { margin-top: 1px; font-size: 9px; font-weight: 700; line-height: 1; }
 .bub.on { background: var(--on); color: var(--on-text); }
 :is(.logo, button.bub):active { transform: scale(.94); }
-#nav[inert] .bub { display: none; }
-/* Pause. Its logo sits right on the game's own. */
+/* Cards that drop from the logo: Pause, its Settings, how a game went, and whatever the menu opens, which takes the menu's place. */
 #card.drop { background: #1e1a1424; }
-#card.drop > div { top: 62px; max-height: calc(100% - 70px); display: block; padding: 8px 12px 10px; overflow-y: auto; animation: none; }
-#card.drop .logo { position: fixed; left: 10px; top: 8px; width: 46px; height: 46px; border-width: 2.5px; box-shadow: none; }
-#card.drop h2 { margin: 4px 2px 8px; font-size: 17px; }
+#card.drop > div { display: block; padding: 8px 12px 10px; overflow-y: auto; animation: none; }
+#card.wide > div { width: min(360px, calc(100vw - 16px)); }
+body:has(#card.drop:not([hidden])) #menu, body:has(#card.game:not([hidden])) #score { visibility: hidden; }
+#card.drop h2 { margin: 4px 2px 8px; font-size: 18px; }
 #card.drop .go { min-height: 46px; margin: 0 0 8px; }
-.back { position: sticky; z-index: 1; top: -8px; margin: -8px 0 6px; background: var(--panel); }
+#card.pop { z-index: 2; }
+#card.pop h2 { margin: 0 2px; font-size: 18px; }
+.back { position: sticky; z-index: 2; top: -8px; margin: -8px 0 0; background: var(--panel); }
 .back button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 4px; font-size: 16px; font-weight: 700; }
 .back button::before { content: ''; width: 8px; height: 8px; border: solid currentColor; border-width: 0 0 2.5px 2.5px; transform: rotate(45deg); }
 /* View: a small card at the bottom, like the app's Weather, so you see each change as you make it. */
@@ -268,11 +284,13 @@ details[open] summary::after { margin-top: 5px; transform: rotate(-135deg); }
 #card.sheet > div { width: min(380px, 100%); padding: 8px 12px 10px; }
 .done { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; padding-left: 2px; font-size: 16px; }
 .done button { min-height: 44px; padding: 0 16px; border-radius: 4px; background: var(--primary-bg); color: var(--primary-text); font-size: 14px; font-weight: 700; }
-@media (max-height: 460px) and (orientation: landscape) { #card.sheet { place-items: start end; } #menu > .pgo { padding: 6px 12px; } #menu .go { min-height: 44px; } #menu .tile { min-height: 52px; } #menu .fhead { min-height: 44px; } #menu .body { padding-top: 0; } }
+@media (max-height: 460px) and (orientation: landscape) { #card.wide > div { width: min(620px, calc(100vw - 16px)); } #card.sheet { place-items: end; } #menu > .pgo { padding: 6px 12px; } #menu .go { min-height: 44px; } #menu .tile { min-height: 52px; } #menu .fhead { min-height: 44px; } #menu .body { padding-top: 0; } }
 @media (min-width: 700px) and (min-height: 600px) {
-  #menu, #nav { zoom: 1.4; }
-  #menu { max-height: calc(100vh / 1.4 - 78px); }
+  #menu, #nav, #pause, #card.drop > div { zoom: 1.4; }
+  #menu, #card.drop > div { max-height: calc(100vh / 1.4 - 78px); }
   #nav { --step: 64px; }
-  #card.drop > div { zoom: 1.4; top: 44px; max-height: calc(100vh / 1.4 - 52px); }
-  #card.drop .logo { zoom: .7143; }
+  #hud #vb { left: 98px; }
+  #bR, body.few #bR { left: 98px; }
+  body:not(.few) #bR { left: 190px; }
 }
+@media (min-width: 700px) and (min-height: 600px) and (orientation: portrait) { #bR { top: 98px; left: 11px; } }

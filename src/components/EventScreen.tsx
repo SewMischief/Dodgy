@@ -9,6 +9,7 @@ import { listLayouts, type LayoutSummary } from '../lib/store';
 import { LOOKS } from '../lib/look';
 import type { ViewStyle } from '../lib/types';
 import type { LayoutMode } from './EventHome';
+import { Ic } from '../lib/lineIcons';
 
 /**
  * One event's own page (docs/restructure-plan.md, section 3): Overview, Layouts, Teams, Schedule, Track, Stats,
@@ -32,7 +33,7 @@ const OPEN_TO: { id: EventShortcuts['openTo']; label: string }[] = [
 /** Pages that can be pinned to Home while this event is current (up to 4). */
 export const PIN_CHOICES: EventShortcuts['pins'] = [
   { kind: 'walk3d', label: 'Walk the field' },
-  { kind: 'breakout', label: '✎ Plan breakouts' },
+  { kind: 'breakout', label: 'Plan breakouts' },
   { kind: 'schedule', label: 'Schedule' },
   { kind: 'stats', label: 'Stats' },
   { kind: 'team', label: 'Next opponent' },
@@ -121,7 +122,7 @@ export default function EventScreen({ eventId, onLayout, onTrack, onStats, onRos
             <ul className="ev-todo">
               {e.checklist.map((c) => (
                 <li key={c.id} className={c.done ? 'done' : ''}>
-                  <button className={'ev-check' + (c.done ? ' on' : '')} onClick={() => void save({ ...e, checklist: e.checklist.map((x) => (x.id === c.id ? { ...x, done: !x.done, doneAt: x.done ? undefined : Date.now() } : x)) })}>{c.done ? '✓' : ''}</button>
+                  <button className={'ev-check' + (c.done ? ' on' : '')} onClick={() => void save({ ...e, checklist: e.checklist.map((x) => (x.id === c.id ? { ...x, done: !x.done, doneAt: x.done ? undefined : Date.now() } : x)) })}>{c.done ? <Ic n="check" /> : ''}</button>
                   <span>{c.text}</span>
                   <button className="link-btn danger-text" onClick={() => void save({ ...e, checklist: e.checklist.filter((x) => x.id !== c.id) })}>Remove</button>
                 </li>
@@ -133,9 +134,9 @@ export default function EventScreen({ eventId, onLayout, onTrack, onStats, onRos
             <span className="ev-kicker">Status</span>
             <p>Nothing moves by date. The event only changes when you tap one of these.</p>
             <div className="row gap wrap">
-              {e.status !== 'live' && <button className="btn primary" onClick={() => status('live')}>● Go live</button>}
+              {e.status !== 'live' && <button className="btn primary" onClick={() => status('live')}><Ic n="dot" /> Go live</button>}
               {e.status !== 'setup' && <button className="btn" onClick={() => status('setup')}>Back to setup</button>}
-              {e.status !== 'closed' && <button className="btn" onClick={() => status('closed')}>✓ Close out</button>}
+              {e.status !== 'closed' && <button className="btn" onClick={() => status('closed')}><Ic n="check" /> Close out</button>}
             </div>
             <button className="btn" onClick={onBuild}>Name, place, and dates (in Event setup)</button>
           </section>

@@ -5,6 +5,7 @@ import { standings } from './keys';
 import Standings from './Standings';
 import type { Game, Tournament } from './types';
 import './rosters.css';
+import { Ic } from '../lib/lineIcons';
 
 /**
  * Brackets and the game schedule. Build sets them up (paste from PBLeagues, then fix by hand);
@@ -169,7 +170,7 @@ function GameList({ tour, onTour }: { tour: Tournament; onTour?: (t: Tournament)
                       <option key={t.id} value={t.id}>{t.name}</option>
                     ))}
                   </select>
-                  <button className="btn ghost danger-text sc-del" onClick={() => onTour({ ...tour, games: (tour.games ?? []).filter((_, j) => j !== i) })} aria-label="Delete game">✕</button>
+                  <button className="btn ghost danger-text sc-del" onClick={() => onTour({ ...tour, games: (tour.games ?? []).filter((_, j) => j !== i) })} aria-label="Delete game"><Ic n="cross" /></button>
                 </div>
               );
             })}
@@ -257,7 +258,7 @@ export function SchedulePasteSheet({ tour, onDone, onClose }: { tour: Tournament
                   })
                 }
               >
-                <span className="ro-check">{skip.has(i) ? '' : '✓'}</span>
+                <span className="ro-check">{skip.has(i) ? '' : <Ic n="check" />}</span>
                 <span className="ro-found-name">
                   {name(g.a)} {g.sa !== undefined ? `${g.sa}–${g.sb}` : 'vs'} {name(g.b)}
                   <span className="muted small"> · {[g.round, g.day?.slice(0, 3), g.time].filter(Boolean).join(' · ')}</span>

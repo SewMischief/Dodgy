@@ -63,13 +63,11 @@ export function openAt(place: Screen | null, reload: boolean): Screen | null {
  * that reopens in Fields instead (the Build list is now Event setup).
  */
 export function fieldsPlace(place: Screen): Screen {
-  const p = place as Screen & { mode?: string; from?: string };
+  const p = place as { name: string; id: string; mode?: string; walk?: boolean; review?: boolean };
   // The Home tile page is gone (v3.66). It was opened from Event setup.
-  if ((p.name as string) === 'hometile') return { name: 'layouts' };
+  if (p.name === 'hometile') return { name: 'layouts' };
   if (p.name === 'layouts') return p.mode && p.mode !== 'build' ? { name: 'sandbox', open: 'shelf' } : { name: 'layouts' };
-  if (p.name === 'editor' && 'from' in p) {
-    const { from: _gone, ...rest } = p;
-    return rest as Screen;
-  }
+  // An event's layout had a page of its own until v3.69. Now it opens where every field does.
+  if (p.name === 'editor') return { name: 'sandbox', open: { id: p.id, mode: p.review ? 'walk' : p.walk === false ? 'make' : 'plan' } };
   return place;
 }

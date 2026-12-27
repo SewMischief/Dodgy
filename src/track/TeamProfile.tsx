@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import PageHead, { PageUp } from '../components/PageHead';
 import { DM_ICON, useDodgyItems } from '../components/DodgyMenu';
-import { LINE_ICON } from '../lib/lineIcons';
+import { LINE_ICON, Ic } from '../lib/lineIcons';
 import { Confirm, TextPrompt, Toast } from '../components/Sheet';
 import { newId } from '../lib/store';
 import { Avatar, TeamBadge, builtInAltLogo } from './badges';
@@ -142,7 +142,7 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
   if (entry === undefined || !file || !tours) return <div className="loading">Loading team…</div>;
 
   const head = (
-    <PageHead page={editable ? 'team-page' : 'stats-team'} title={(entry?.ours && !playerKey ? '★ ' : '') + (entry?.name ?? 'Team')} sub={<PageUp to={playerKey ? (entry?.name ?? 'Team') : 'Back'} onClick={onBack} />} />
+    <PageHead page={editable ? 'team-page' : 'stats-team'} title={<>{entry?.ours && !playerKey && <><Ic n="starOn" /> </>}{entry?.name ?? 'Team'}</>} sub={<PageUp to={playerKey ? (entry?.name ?? 'Team') : 'Back'} onClick={onBack} />} />
   );
   if (!entry) {
     return (
@@ -353,7 +353,7 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
                   </div>
                   <div className="muted small">{p.position}</div>
                 </div>
-                {(file.players?.[pkey(p)]?.notes.length ?? 0) > 0 && <span className="tp-card-notes">📝 {file.players![pkey(p)].notes.length}</span>}
+                {(file.players?.[pkey(p)]?.notes.length ?? 0) > 0 && <span className="tp-card-notes"><Ic n="note" /> {file.players![pkey(p)].notes.length}</span>}
               </button>
             ))}
             {roster.length === 0 && <p className="muted small">No players yet.{editable ? ' Tap + Player.' : ' Add them in Build.'}</p>}
@@ -455,7 +455,7 @@ function Scores({ games, editable, onTeam, onScore }: { games: TeamGameRow[]; ed
             <span className="ro-game-score">
               <b>{g.result === 'win' ? 'W' : g.result === 'loss' ? 'L' : 'T'}</b> {g.us}–{g.them}
               {editable && (
-                <button className="link-btn small" onClick={() => setEdit({ g, us: String(g.us), them: String(g.them) })} aria-label="Change score">✏️</button>
+                <button className="link-btn small" onClick={() => setEdit({ g, us: String(g.us), them: String(g.them) })} aria-label="Change score"><Ic n="edit" /></button>
               )}
             </span>
           )}

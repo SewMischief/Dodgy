@@ -1,8 +1,10 @@
 // The watcher page: a fan opens a link (or scans a QR code) and scouts any game on the schedule, with simple taps
 // (who's out, and when) and short notes. Everything stays on their phone until they tap Send.
 import { lazy, Suspense, useEffect, useState } from 'react';
+import Head from './Head';
 import { emptyCopy, nextStart, type WatchCopy, type WatchGame, type WatchPoint } from './copy';
 import { unpackEvent, type WatchEvent } from './link';
+import { Ic } from '../lib/lineIcons';
 
 type View = { name: 'list' } | { name: 'game'; g: number } | { name: 'note' } | { name: 'qr' };
 
@@ -44,11 +46,11 @@ export default function WatchApp() {
   const done = copy.games.filter((g) => g.points.length || g.jumps.length).length;
   return (
     <div className="w-page">
-      <header className="w-head">
-        <h1>{ev.n}</h1>
+      <Head title={ev.n} />
+      <div className="w-intro">
         <p>Scouting for the coach. Pick a game, tap who’s out, and add notes. It all stays on your phone until you tap Send.</p>
         <input className="w-in" placeholder="Your name (so the coach knows who scouted)" value={copy.by} maxLength={60} onChange={(e) => save({ ...copy, by: e.target.value })} />
-      </header>
+      </div>
       {days.map((d) => (
         <section key={d}>
           {d && <h2>{d}</h2>}
@@ -65,9 +67,9 @@ export default function WatchApp() {
         </section>
       ))}
       <div className="w-bar">
-        <button className="w-btn" onClick={() => setView({ name: 'note' })}>📝 Note about a team</button>
+        <button className="w-btn" onClick={() => setView({ name: 'note' })}><Ic n="note" /> Note about a team</button>
         <SendButton ev={ev} copy={copy} ready={done > 0 || copy.notes.length > 0} />
-        <button className="w-btn w-qr" disabled={!(done > 0 || copy.notes.length > 0)} onClick={() => setView({ name: 'qr' })}>▦ Send by QR codes (no signal needed)</button>
+        <button className="w-btn w-qr" disabled={!(done > 0 || copy.notes.length > 0)} onClick={() => setView({ name: 'qr' })}><Ic n="qr" /> Send by QR codes (no signal needed)</button>
       </div>
     </div>
   );
@@ -95,7 +97,7 @@ function SendButton({ ev, copy, ready }: { ev: WatchEvent; copy: WatchCopy; read
   };
   return (
     <>
-      <button className="w-btn w-primary" disabled={!ready} onClick={() => void send()}>📤 Send to the coach</button>
+      <button className="w-btn w-primary" disabled={!ready} onClick={() => void send()}><Ic n="share" /> Send to the coach</button>
       {msg && <p className="w-msg" role="status">{msg}</p>}
     </>
   );
@@ -106,8 +108,7 @@ function TeamNote({ ev, copy, onSave, onBack }: { ev: WatchEvent; copy: WatchCop
   const [text, setText] = useState('');
   return (
     <div className="w-page">
-      <button className="w-back" onClick={onBack}>‹ Games</button>
-      <h1>Note about a team</h1>
+      <Head title="Note about a team" onBack={onBack} />
       <p>Tendencies, a player’s habits, or plans you overheard.</p>
       <select className="w-in" value={team} onChange={(e) => setTeam(e.target.value)}>
         {ev.t.map(([n]) => <option key={n}>{n}</option>)}
@@ -158,8 +159,7 @@ function GameView({ ev, copy, g, onSave, onBack }: { ev: WatchEvent; copy: Watch
   };
   return (
     <div className="w-page">
-      <button className="w-back" onClick={onBack}>‹ Games</button>
-      <h1>{teams[0]?.[0]} vs {teams[1]?.[0]}</h1>
+      <Head title={`${teams[0]?.[0]} vs ${teams[1]?.[0]}`} onBack={onBack} />
       <div className="w-score" aria-label="Score at the start of the point">
         {([0, 1] as const).map((side) => (
           <div key={side}>
@@ -196,7 +196,7 @@ function GameView({ ev, copy, g, onSave, onBack }: { ev: WatchEvent; copy: Watch
             <input className="w-in" placeholder="Note on this point" maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addNote()} />
             <button className="w-btn" disabled={!note.trim()} onClick={addNote}>Add</button>
           </div>
-          {running.notes.map((n, i) => <p key={i} className="w-small">📝 {n}</p>)}
+          {running.notes.map((n, i) => <p key={i} className="w-small"><Ic n="note" /> {n}</p>)}
           <div className="w-row">
             <button className="w-btn w-primary" onClick={() => setPoint({ ...running, win: 0 })}>{teams[0]?.[0]} won</button>
             <button className="w-btn w-primary" onClick={() => setPoint({ ...running, win: 1 })}>{teams[1]?.[0]} won</button>
@@ -223,7 +223,7 @@ function GameView({ ev, copy, g, onSave, onBack }: { ev: WatchEvent; copy: Watch
         </div>
       ) : (
         <div className="w-row">
-          <button className="w-btn w-primary w-big" onClick={start}>▶ Point starts</button>
+          <button className="w-btn w-primary w-big" onClick={start}>Point starts</button>
           <button className="w-btn w-big" onClick={() => setJump({ text: '', score: false, a: shown[0], b: shown[1] })}>Jump in here</button>
         </div>
       )}
@@ -233,7 +233,7 @@ function GameView({ ev, copy, g, onSave, onBack }: { ev: WatchEvent; copy: Watch
           {game.points.filter((p) => p.win !== undefined).map((p, i) => (
             <li key={'p' + i}>Point {i + 1} · started {p.start[0]}–{p.start[1]} · {p.outs.length} out · {p.win === -1 ? 'no score' : `${teams[p.win!]?.[0]} won`}</li>
           ))}
-          {game.jumps.map((j) => <li key={j.at}>📝 {j.score ? `(${j.score[0]}–${j.score[1]}) ` : ''}{j.text}</li>)}
+          {game.jumps.map((j) => <li key={j.at}><Ic n="note" /> {j.score ? `(${j.score[0]}–${j.score[1]}) ` : ''}{j.text}</li>)}
         </ul>
       )}
     </div>

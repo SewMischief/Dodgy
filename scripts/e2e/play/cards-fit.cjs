@@ -13,7 +13,7 @@ const CARDS = {
   'the end of a match': `$('card').hidden=true;opt.recap=false;opt.mode='match';opt.size=5;opt.div=2;menu();startMatch([4,4]);for(let k=0;k<60000&&phase!=='done';k++){if(phase==='live'&&!P[0].ai)P[0].ai=brain(2,'snake');tick(1/60)}`,
   'game stats': `document.querySelector('[data-g=open]').click()`,
   'saved game stats': `document.querySelector('[data-g=save]').click();saveGames(Array.from({length:10},(_,i)=>({...glog,id:'g'+i})));toMenu();$('statsb').click()`,
-  Settings: `$('card').hidden=true;startMatch();for(let k=0;k<3000&&phase!=='live';k++)tick(1/60);setPause(true);document.querySelector('[data-a=settings]').click()`,
+  Settings: `$('card').hidden=true;startMatch();for(let k=0;k<3000&&phase!=='live';k++)tick(1/60);setPause(true);document.querySelector('#nav [data-a=settings]').click()`,
 };
 
 (async () => {

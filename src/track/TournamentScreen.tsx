@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import PageHead, { PagePick, PageUp } from '../components/PageHead';
 import { useDodgyItems } from '../components/DodgyMenu';
-import { LINE_ICON } from '../lib/lineIcons';
+import { LINE_ICON, Ic } from '../lib/lineIcons';
 import { listLayouts, loadLayout, newId, type LayoutSummary } from '../lib/store';
 import type { Layout } from '../lib/types';
 import { defaultIn } from '../lib/defaultLayout';
@@ -201,7 +201,7 @@ function MatchesTab({ head, tour, layoutId, matches, prefs, go, back, refresh, f
                       {g.copies.length > 1 && ` · ${g.copies.length} staff logs`}
                     </small>
                   </button>
-                  <button className="btn ghost row-more" onClick={() => setRowMenu(g)} aria-label="More for this match">⋯</button>
+                  <button className="btn ghost row-more" onClick={() => setRowMenu(g)} aria-label="More for this match"><Ic n="dots" /></button>
                 </li>
               ))}
             </ul>
@@ -496,7 +496,7 @@ function RosterEditor({ team, onChange, onDone, onDelete }: { team: Team; onChan
         <div key={p.id} className="row gap-s roster-row">
           <input className="text-input num-in" inputMode="numeric" value={p.number} placeholder="#" onChange={(e) => setPlayer({ ...p, number: e.target.value })} />
           <input className="text-input slim" value={p.name} placeholder="Player name" onChange={(e) => setPlayer({ ...p, name: e.target.value })} />
-          <button className="btn ghost danger-text" onClick={() => onChange({ ...team, players: team.players.filter((x) => x.id !== p.id) })} aria-label="Remove player">✕</button>
+          <button className="btn ghost danger-text" onClick={() => onChange({ ...team, players: team.players.filter((x) => x.id !== p.id) })} aria-label="Remove player"><Ic n="cross" /></button>
         </div>
       ))}
       <button className="btn" onClick={() => onChange({ ...team, players: [...team.players, { id: newId(), number: '', name: '' }] })}>+ Player</button>
@@ -582,10 +582,10 @@ function BreakoutsTab({ head, tour, layoutId, go, back, phone }: { head: Head; t
           {[...new Set(chips)].map((n) => (
             <button key={n} className={'chip' + (sameTeam(n, team) ? ' on' : '')} onClick={() => setTeam(n)}>{short(n)}</button>
           ))}
-          <select className="chip chip-select" value="" onChange={(e) => e.target.value && setTeam(e.target.value)} aria-label="All teams">
-            <option value="">All ▾</option>
+          <PagePick label="All teams" text="All" value="" onChange={(v) => v && setTeam(v)}>
+            <option value="">All</option>
             {names.map((n) => <option key={n} value={n}>{n}</option>)}
-          </select>
+          </PagePick>
         </div>
         {mine.length === 0 && <p className="muted pad">No breakouts for {short(team)} on this layout yet.</p>}
         <ul className="bo-grid">
@@ -597,7 +597,7 @@ function BreakoutsTab({ head, tour, layoutId, go, back, phone }: { head: Head; t
                 </FieldThumb>
                 <span>{isPlanBreakout(b) ? 'From Plan' : b.name}</span>
               </button>
-              {!isPlanBreakout(b) && <button className="btn ghost bo-del" onClick={() => setToDelete(b)} aria-label={'Delete ' + b.name}>✕</button>}
+              {!isPlanBreakout(b) && <button className="btn ghost bo-del" onClick={() => setToDelete(b)} aria-label={'Delete ' + b.name}><Ic n="cross" /></button>}
             </li>
           ))}
         </ul>
@@ -680,16 +680,16 @@ function ReadyCheck({ tour, prefs, hasLayout, compact }: { tour: Tournament; pre
     if (!bad.length || sw === null) return null;
     return (
       <button className="ready-line" onClick={() => setMore(true)}>
-        ⚠ {bad.length === 1 ? '1 thing' : `${bad.length} things`} before no signal: {bad.map(([, t]) => t.replace(/ \(.*\)$/, '').toLowerCase()).join(', ')} ›
+        <Ic n="warn" /> {bad.length === 1 ? '1 thing' : `${bad.length} things`} before no signal: {bad.map(([, t]) => t.replace(/ \(.*\)$/, '').toLowerCase()).join(', ')} ›
       </button>
     );
   }
   return (
     <div className={'ready' + (ok ? ' ok' : '')}>
-      <b>{ok ? '✓ Ready for no signal' : 'Ready for no signal?'}</b>
+      <b>{ok ? <><Ic n="check" /> Ready for no signal</> : 'Ready for no signal?'}</b>
       {items.map(([g, t]) => (
         <span key={t} className={'pill ' + (g ? 'good' : 'warn')}>
-          {g ? '✓' : '!'} {t}
+          {g ? <Ic n="check" /> : '!'} {t}
         </span>
       ))}
     </div>

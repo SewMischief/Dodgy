@@ -1,4 +1,5 @@
 import { nudge, sideLabel, type NameAt, type NameSide, type Named } from '../lib/nameLabels';
+import { Ic } from '../lib/lineIcons';
 
 /** Side 1, Side 2, or All: which end's names show (Goldy's pick Name-B2). */
 export function NameSideChips({ side, onSide, flip, onFlip }: { side: NameSide | undefined; onSide: (s: NameSide) => void; flip?: boolean; onFlip: (on: boolean) => void }) {
@@ -10,7 +11,7 @@ export function NameSideChips({ side, onSide, flip, onFlip }: { side: NameSide |
         </button>
       ))}
       <button className={'btn seg' + (flip ? ' on' : '')} aria-pressed={!!flip} title="Each end's name reads upright from that end" onClick={() => onFlip(!flip)}>
-        ⇄ Flip
+        <Ic n="flip" /> Flip
       </button>
     </div>
   );
@@ -50,10 +51,10 @@ export default function NameControls({
         <div className="name-move" aria-label="Move the name">
           <button className="btn icon" aria-label="Turn left 15°" onClick={() => move(0, 0, -1)}>⟲</button>
           <button className="btn icon" aria-label="Turn right 15°" onClick={() => move(0, 0, 1)}>⟳</button>
-          <button className="btn icon" aria-label="Move left" onClick={() => move(-1, 0, 0)}>←</button>
-          <button className="btn icon" aria-label="Move up" onClick={() => move(0, -1, 0)}>↑</button>
-          <button className="btn icon" aria-label="Move down" onClick={() => move(0, 1, 0)}>↓</button>
-          <button className="btn icon" aria-label="Move right" onClick={() => move(1, 0, 0)}>→</button>
+          <button className="btn icon" aria-label="Move left" onClick={() => move(-1, 0, 0)}><Ic n="goLeft" /></button>
+          <button className="btn icon" aria-label="Move up" onClick={() => move(0, -1, 0)}><Ic n="goUp" /></button>
+          <button className="btn icon" aria-label="Move down" onClick={() => move(0, 1, 0)}><Ic n="goDown" /></button>
+          <button className="btn icon" aria-label="Move right" onClick={() => move(1, 0, 0)}><Ic n="goRight" /></button>
           <span className="muted small name-at">{item.nameAt ? `${item.nameAt.rot}°` : ''}</span>
           {item.nameAt && <button className="btn" onClick={() => onChange({ nameAt: undefined })}>Reset</button>}
         </div>

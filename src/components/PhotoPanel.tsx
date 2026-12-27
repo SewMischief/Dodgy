@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Backdrop } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
+import { Ic } from '../lib/lineIcons';
 
 /** Feet per pixel that makes the photo as long as the field. */
 export const fitFtPerPx = (w: number) => FIELD_LENGTH / Math.max(1, w);
@@ -30,8 +31,8 @@ export default function PhotoLineUp({ bd, onChange }: { bd: Backdrop; onChange: 
         <button className={'btn' + (more === 'fade' ? ' on' : '')} onClick={() => setMore(more === 'fade' ? '' : 'fade')}>
           See-through {Math.round(bd.fade * 100)}%
         </button>
-        <button className={'btn' + (more === 'more' ? ' on' : '')} onClick={() => setMore(more === 'more' ? '' : 'more')} aria-label="More photo controls">⋯</button>
-        <button className="btn primary" onClick={() => onChange({ set: true })}>✓ Set</button>
+        <button className={'btn' + (more === 'more' ? ' on' : '')} onClick={() => setMore(more === 'more' ? '' : 'more')} aria-label="More photo controls"><Ic n="dots" /></button>
+        <button className="btn primary" onClick={() => onChange({ set: true })}><Ic n="check" /> Set</button>
       </div>
       {more === 'fade' && (
         <div className="photo-pill-pop">

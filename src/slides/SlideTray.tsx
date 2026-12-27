@@ -2,6 +2,7 @@ import { useState } from 'react';
 import FloatCard from '../components/FloatCard';
 import { shareFiles } from '../lib/share';
 import { clearSlides, removeSlide, slideFiles, useSlides } from './store';
+import { Ic } from '../lib/lineIcons';
 
 /**
  * Slides waiting to go into a meeting deck (list item C2). "Slide" in the field's menu adds the view here;
@@ -34,7 +35,7 @@ export default function SlideTray({ zoneClass }: { zoneClass: string }) {
           {slides.map((s, i) => (
             <div key={s.id} className="st-thumb">
               <img src={s.url} alt={`Slide ${i + 1}`} />
-              <button className="st-x" aria-label={`Remove slide ${i + 1}`} onClick={() => removeSlide(s.id)}>×</button>
+              <button className="st-x" aria-label={`Remove slide ${i + 1}`} onClick={() => removeSlide(s.id)}><Ic n="cross" /></button>
             </div>
           ))}
         </div>

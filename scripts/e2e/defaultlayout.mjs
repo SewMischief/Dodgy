@@ -93,7 +93,7 @@ async function run(device, tag) {
   const tours = await idb('track:tournaments');
   const tour = tours.find((t) => t.name === 'World Cup 2026');
   const breakouts = { name: 'track', start: { name: 'tour', id: tour.id, tab: 'breakouts' }, title: 'Scout' };
-  const pick = page.locator('.pg-pick select');
+  const pick = page.getByLabel('Layout', { exact: true });
   if (tag === 'iPad') {
     await open(breakouts);
     check((await pick.inputValue()) === tour.layoutId, 'a tournament with a layout keeps its own');

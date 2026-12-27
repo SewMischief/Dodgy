@@ -5,6 +5,7 @@ import { listMatches, loadMatches, loadTournaments } from '../track/store';
 import { bunkerCard, held, type BunkerSpot, type Ctx, type UseRow, type Watched } from '../track/bunkerStats';
 import { fmtSecs, MIN_GAMES, MIN_SEEN, notEnough } from '../track/watch';
 import { WatchAt } from '../track/BroadcastFields';
+import { Ic } from '../lib/lineIcons';
 
 interface Props {
   layout: Layout;
@@ -66,7 +67,7 @@ export default function BunkerCard({ layout, library, bunkerId, onClose }: Props
           {b.name && <span className="muted small"> · {t.name}</span>}
           {twin && <span className="muted small"> · both sides</span>}
         </div>
-        <button className="btn icon" onClick={onClose} aria-label="Close">✕</button>
+        <button className="btn icon" onClick={onClose} aria-label="Close"><Ic n="cross" /></button>
       </header>
       {!card ? (
         <p className="muted small">Loading…</p>
@@ -169,7 +170,7 @@ function thin(r: UseRow): string {
 function watchLine(w: Watched, points: number): string {
   const timed = w.secsOf > 0 ? `, ${fmtSecs(w.secsOf)} of it timed by a real clock${w.tPts < w.wPts ? ` (${w.tPts} of ${w.wPts} points, so held uses moments)` : ''}` : '';
   const left = points - w.wPts;
-  return `👁 Held counts only watched time: ${w.wPts} point${w.wPts === 1 ? '' : 's'} with everyone watched${timed}.${left ? ` ${left} not fully watched, so they're left out, not counted as empty.` : ''}`;
+  return `Held counts only watched time: ${w.wPts} point${w.wPts === 1 ? '' : 's'} with everyone watched${timed}.${left ? ` ${left} not fully watched, so they're left out, not counted as empty.` : ''}`;
 }
 
 function label(r: UseRow, by: By): string {

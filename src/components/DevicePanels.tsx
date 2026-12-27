@@ -6,6 +6,7 @@ import { Confirm, Sheet } from './Sheet';
 import ThisDevice, { OfflinePanel } from './ThisDevice';
 import BackupPanel, { type Restore } from './BackupPanel';
 import type { DataMove, MoveRow } from '../lib/dataMoves';
+import { Ic } from '../lib/lineIcons';
 
 export default function DevicePanels() {
   // A backup brought in by Import asks the same "Restore?" question as Restore from a backup.
@@ -89,7 +90,7 @@ function IdCheck() {
             {report.map((r) => <li key={r}>{r}</li>)}
           </ul>
           <div className="sheet-actions">
-            <button className="btn" onClick={() => void navigator.clipboard?.writeText(report.join('\n')).then(() => setCopied(true))}>{copied ? '✓ Copied' : 'Copy the report'}</button>
+            <button className="btn" onClick={() => void navigator.clipboard?.writeText(report.join('\n')).then(() => setCopied(true))}>{copied ? <><Ic n="check" /> Copied</> : 'Copy the report'}</button>
             <button className="btn primary" onClick={() => setReport(null)}>Done</button>
           </div>
         </Sheet>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import PageHead, { PagePick } from '../components/PageHead';
 import { closeDodgyMenu, useDodgyItems, type PageItem } from '../components/DodgyMenu';
-import { LINE_ICON } from '../lib/lineIcons';
+import { Ic, LINE_ICON } from '../lib/lineIcons';
 import { SECTION_ICON } from '../lib/sectionIcons';
 import { Confirm, Sheet, Toast } from '../components/Sheet';
 import { listLayouts, newId, type LayoutSummary } from '../lib/store';
@@ -424,12 +424,12 @@ function RosterPanel({
           </div>
         </div>
         {onClose && (
-          <button className="btn ro-x" onClick={onClose} aria-label="Close">✕</button>
+          <button className="btn ro-x" onClick={onClose} aria-label="Close"><Ic n="cross" /></button>
         )}
         <div className="pg-links">
           <button onClick={addPlayer}>+ Player</button>
           {onPage && <button onClick={onPage}>Team page</button>}
-          <button onClick={onOurs} aria-pressed={!!team.ours}>{team.ours ? '★ Ours' : '☆ Ours'}</button>
+          <button onClick={onOurs} aria-pressed={!!team.ours}>{team.ours ? <><Ic n="starOn" /> Ours</> : <><Ic n="star" /> Ours</>}</button>
           <button className="danger-text" onClick={onDelete}>Delete</button>
         </div>
       </div>
@@ -445,7 +445,7 @@ function RosterPanel({
             </button>
           ))}
           <button className="ro-card add" onClick={addPlayer}>
-            <span className="ro-plus">＋</span>
+            <span className="ro-plus">{LINE_ICON.plus}</span>
             <span className="small">Add player</span>
           </button>
         </div>
@@ -491,7 +491,7 @@ function PlayerRow({ p, onChange, onMore }: { p: Player; onChange: (p: Player) =
       <input className="ro-pname" value={p.name} placeholder="Player name" onChange={(e) => onChange({ ...p, name: e.target.value })} autoFocus={!p.name} />
       <PositionPicker value={p.position} onChange={(position) => onChange({ ...p, position })} />
       <button className={'btn ro-more' + (p.notes ? ' has-note' : '')} onClick={onMore} aria-label="Notes, photo and more" title={p.notes || 'Notes, photo, delete'}>
-        ⋯
+        <Ic n="dots" />
       </button>
     </div>
   );
@@ -575,7 +575,7 @@ function PasteSheet({ tour, onDone, onClose }: { tour: Tournament; onDone: (t: T
                   return n;
                 })}
               >
-                <span className="ro-check">{skip.has(p.key) ? '' : '✓'}</span>
+                <span className="ro-check">{skip.has(p.key) ? '' : <Ic n="check" />}</span>
                 <span className="ro-found-name">{p.name}</span>
                 <span className={'ro-chip small-chip' + (p.role !== 'Player' ? ' on' : '')}>{p.role}</span>
               </button>
@@ -802,7 +802,7 @@ function LibrarySheet({ tour, tours, onAdd, onClose }: { tour: Tournament; tours
           <div className="lib-pick">
             {mine.map((t) => (
               <button key={t.id} className={'btn seg' + (picked.has(t.id) ? ' on' : '')} onClick={() => toggle(t.id)}>
-                {picked.has(t.id) ? '✓ ' : ''}
+                {picked.has(t.id) ? <><Ic n="check" /> </> : ''}
                 {t.name} <span className="muted small">{t.players.length ? `${t.players.length} players` : 'no roster yet'}</span>
               </button>
             ))}

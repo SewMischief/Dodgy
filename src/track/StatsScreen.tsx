@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { startTeam } from './startTeam';
 import PageHead, { PagePick } from '../components/PageHead';
-import { LINE_ICON } from '../lib/lineIcons';
+import { Ic, LINE_ICON } from '../lib/lineIcons';
 import type Konva from 'konva';
 import type { BunkerType, Layout } from '../lib/types';
 import { loadLayout } from '../lib/store';
@@ -194,7 +194,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
         <select value={teamId} onChange={(e) => { setTeamId(e.target.value); setPlayerId(''); }}>
           <option value="">All teams</option>
           {teamChoices.map((t) => (
-            <option key={t.id} value={t.id}>{t.ours ? '★ ' : ''}{t.name}</option>
+            <option key={t.id} value={t.id}>{t.name}{t.ours ? ' (us)' : ''}</option>
           ))}
         </select>
         <select value={oppId} onChange={(e) => setOppId(e.target.value)}>
@@ -746,7 +746,7 @@ function ResultsFor({ tour, label, teamId, onTeam, sort, setSort }: { tour: Tour
               {sorted.map((r) => (
                 <tr key={r.id} className={r.id === teamId ? 'on' : ''}>
                   <td>
-                    <button className="link-btn" onClick={() => onTeam(r.id)}>{r.ours ? '★ ' : ''}{r.name}</button>
+                    <button className="link-btn" onClick={() => onTeam(r.id)}>{r.ours ? <><Ic n="starOn" /> </> : ''}{r.name}</button>
                   </td>
                   <td className="muted">{r.bracket}</td>
                   <td className="num-cell">{r.played}</td>

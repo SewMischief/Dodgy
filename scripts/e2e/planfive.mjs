@@ -1,6 +1,6 @@
 // Drawing five breakouts in a row in Plan (Goldy's pick Name-B, Dec 25), on the built app (run after `npm run build`):
 //   node scripts/e2e/planfive.mjs
-// Nothing pops up between players, all five are kept, and tapping a line names it.
+// Nothing pops up between players, all five are kept, and the picked line's card names it.
 import { chromium, devices, serveDist } from './serve.mjs';
 
 let failures = 0;
@@ -25,7 +25,7 @@ await Promise.all(['iPhone 15', 'iPad Pro 11 landscape'].map(async (device) => {
   await page.waitForTimeout(1500);
   const before = (await runs()).length;
   // An event page's Plan (Home's Field opens Plan in Fields, which draws one at a time).
-  await page.evaluate(() => localStorage.setItem('dodgy:place', JSON.stringify({ name: 'editor', id: 'worldcup-2026', walk: true })));
+  await page.evaluate(() => localStorage.setItem('dodgy:place', JSON.stringify({ name: 'sandbox', open: { id: 'worldcup-2026', mode: 'plan' } })));
   await page.reload();
   await page.getByRole('button', { name: 'Breakout', exact: true }).click();
   await page.waitForTimeout(400);
@@ -38,18 +38,16 @@ await Promise.all(['iPhone 15', 'iPad Pro 11 landscape'].map(async (device) => {
     await page.mouse.up();
     await page.waitForTimeout(350);
     boxes += await page.locator('.sheet').count();
+    if (y < 0.52) await page.getByRole('button', { name: '+ New', exact: true }).click();
   }
   check(boxes === 0, 'nothing pops up while drawing five players');
-  await page.getByRole('button', { name: 'Done', exact: true }).click();
-  // At the tip of the first one, where the finger lifted. (The bar below changes height, which moves the field's middle.)
-  await page.waitForTimeout(400);
-  const d = await page.locator('canvas').first().boundingBox();
-  await page.mouse.click(c.x + c.width * 0.2 - 4, d.y + d.height / 2 - c.height * 0.14 + 2);
-  await page.getByPlaceholder('Name it (optional)').fill('Snake runner');
+  await page.getByRole('button', { name: 'Name this breakout' }).click();
+  await page.locator('.sheet input').fill('Snake runner');
+  await page.locator('.sheet .btn.primary').click();
   await page.waitForTimeout(900);
   const now = await runs();
   check(now.length === before + 5, `all five are kept (${now.length - before})`);
-  check(now.filter((m) => m.name === 'Snake runner').length === 1, 'tapping a line names it');
+  check(now.filter((m) => m.name === 'Snake runner').length === 1, 'the picked line’s card names it');
 }));
 await browser.close();
 server.close();

@@ -104,8 +104,8 @@ async function run(device) {
   await frame.locator('#pause').tap();
   await frame.locator('#card').waitFor();
   await shot('pause');
-  ok(/Settings[\s\S]*View[\s\S]*Quit to menu/.test(await frame.locator('#card').innerText()), 'the logo opens Pause, with Settings and View');
-  await frame.locator('#card button', { hasText: 'Quit to menu' }).tap();
+  ok(/Quit\s*Settings\s*View/.test(await frame.locator('#nav').innerText()), 'the logo opens Pause, with Quit, Settings, and View beside it');
+  await frame.locator('#nav button', { hasText: 'Quit' }).tap();
   await frame.locator('#leave').tap();
   await page.waitForSelector('.play-game', { state: 'detached' });
   await page.waitForSelector('.view3d canvas');

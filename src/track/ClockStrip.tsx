@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { clockMs, type GameClock } from './watch';
+import { Ic } from '../lib/lineIcons';
 
 /** Pixels per second of game time on the strip. */
 const PX_PER_S = 8;
@@ -79,7 +80,7 @@ export default function ClockStrip({ clock, onSet, onRun }: { clock?: GameClock;
         {/* The time drags like the strip: an upright phone has no room for the strip (Up-B, Dec 25). */}
         <span className="cs-time" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>{fmt(ms)}</span>
         <button className={'btn cs-run' + (running ? ' on' : '')} onClick={() => onRun(!running)} aria-label={running ? 'Pause the game clock' : 'Run the game clock'}>
-          {running ? '❚❚' : '▶'}
+          {running ? <Ic n="pause" /> : <Ic n="play" />}
         </button>
       </div>
       <div className="cs-tape" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} aria-label="Game clock strip: flick to fix or rewind">

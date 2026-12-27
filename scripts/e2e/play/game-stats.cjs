@@ -9,7 +9,7 @@ module.exports=[
 ['all-points',`(()=>{${tap}tap('open');return $('cardIn').innerText.split('\\n').slice(0,3)})()`],
 ['one-point',`(()=>{${tap}tap('p+');const busy=glog.points[0].players.reduce((m,q,i,L)=>i&&q.stays.length>L[m].stays.length?i:m,1);while(SV.who!==busy)tap('w+');return $('cardIn').querySelector('.gsd').innerText})()`],
 ['shots-at-you',`(()=>{${tap}while(SV.who)tap('w-');tap('shots');return $('cardIn').querySelector('.gsd').innerText})()`],
-['_save, then open it from the menu',`(()=>{${tap}tap('save');const done=$('cardIn').querySelector('.go').textContent;tap('back');const line=$('cardIn').querySelector('.gs1').innerText;toMenu();return{done,line,keys:Object.keys(localStorage).sort(),btn:$('statsb').textContent}})()`],
+['_save, then open it from the menu',`(()=>{${tap}tap('save');const done=!!$('cardIn').querySelector('[data-g=del]');tap('back');const line=$('cardIn').querySelector('.gs1').innerText;toMenu();return{done,line,keys:Object.keys(localStorage).sort(),btn:$('statsb').textContent}})()`],
 ['saved-list',`(()=>{$('statsb').click();return $('cardIn').innerText.split('\\n')})()`],
 ['_opens the same after its field is gone, and deletes',`(()=>{${tap}loadLayout(1);tap('see');const t=$('cardIn').querySelectorAll('.gsl li').length;tap('del');const left=loadGames().length;tap('shut');return{rows:t,left,shut:$('card').hidden,btn:!!$('statsb')}})()`],
 ['_saving on the next match saves that one, not the last one looked at',`(()=>{${until}${tap}opt.recap=false;const ids=[];for(let i=0;i<2;i++){startMatch([5,5]);until(()=>phase==='done');ids.push(glog.id);if(!i){tap('open');tap('back')}}tap('save');const ok=loadGames().map(g=>g.id).join()===ids[1];saveGames([]);toMenu();return ok})()`],
