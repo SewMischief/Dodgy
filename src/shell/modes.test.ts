@@ -5,7 +5,7 @@ import { modeTabs, placeOf, tabOf, type Screen } from './modes.ts';
 test('every screen has exactly one home', () => {
   const screens: Screen[] = [
     { name: 'home' }, { name: 'event', id: 'e' }, { name: 'layouts' },
-    { name: 'rosters' }, { name: 'teams' }, { name: 'hometile' }, { name: 'track', title: 'Scout' }, { name: 'track', start: { name: 'stats' }, title: 'Stats' },
+    { name: 'rosters' }, { name: 'teams' }, { name: 'track', title: 'Scout' }, { name: 'track', start: { name: 'stats' }, title: 'Stats' },
     { name: 'archive' }, { name: 'library' }, { name: 'libhome' }, { name: 'sandbox', open: 'last' }, { name: 'rules' }, { name: 'profile' }, { name: 'team' }, { name: 'team', page: 'info' }, { name: 'team', page: 'chat' }, { name: 'team', page: 'money' }, { name: 'rosters', from: 'team' }, { name: 'start' },
   ];
   for (const s of screens) {

@@ -7,7 +7,6 @@ import { formatDates } from '../lib/marks';
 import PageHead from './PageHead';
 import { useDodgyItems } from './DodgyMenu';
 import { LINE_ICON } from '../lib/lineIcons';
-import { SECTION_ICON } from '../lib/sectionIcons';
 import { blankEvent, deleteEvent, forgetLayout, loadAllEvents, moveLayout, saveEventInfo } from '../events/store';
 import type { DodgyEvent } from '../events/types';
 import EventSheet, { STATUS } from './EventSheet';
@@ -43,12 +42,10 @@ export function savedWhen(s: { savedAt?: number; start?: string }, now = Date.no
 export default function LayoutsScreen({
   onOpen,
   onLibrary,
-  onHomeTile,
 }: {
   /** In Build while it's empty, and in Plan once it has bunkers. */
   onOpen: (id: string, empty: boolean) => void;
   onLibrary: () => void;
-  onHomeTile: () => void;
 }) {
   const [items, setItems] = useState<LayoutSummary[]>([]);
   const [creating, setCreating] = useState(false);
@@ -102,7 +99,6 @@ export default function LayoutsScreen({
     { key: 'layout', label: 'New layout', icon: LINE_ICON.plus, onClick: () => startNew(), page: true },
     { key: 'import', label: 'Import', icon: LINE_ICON.import, onClick: () => setImporting(true), page: true },
     { key: 'bunkers', label: 'Bunkers', icon: LINE_ICON.bricks, onClick: onLibrary },
-    { key: 'tile', label: 'Home tile', icon: SECTION_ICON.events, onClick: onHomeTile, as: 'row' },
   ]);
 
   // Layouts by event (the main field first), then the Sandbox: layouts that belong to no event.

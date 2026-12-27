@@ -24,7 +24,6 @@ export type Screen =
   /** Our own team's pages, from Home: the trip, the chat, and the money, beside our roster (Goldy, Dec 23). */
   | { name: 'team'; page?: TeamPage }
   | { name: 'rosters'; from?: 'team' }
-  | { name: 'hometile' }
   | { name: 'teams'; team?: string }
   | { name: 'event'; id: string }
   | { name: 'sandbox'; open: 'last' | 'shelf' | { id: string; mode: 'make' | 'walk' | 'plan' } };
@@ -40,7 +39,6 @@ export function placeOf(s: Screen, live: boolean): Place {
       return s.from ?? 'prep';
     case 'event':
     case 'teams':
-    case 'hometile':
       return 'prep';
     case 'layouts':
       return 'prep';
@@ -110,8 +108,6 @@ export function tabOf(s: Screen, live: boolean): string | undefined {
     case 'rosters':
     case 'teams':
       return s.name;
-    case 'hometile':
-      return 'events';
     case 'track':
       return placeOf(s, live) === 'review' ? 'stats' : 'track';
     case 'archive':

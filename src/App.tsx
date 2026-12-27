@@ -31,7 +31,6 @@ const LibraryScreen = lazy(() => import('./components/LibraryScreen'));
 const RulesScreen = lazy(() => import('./components/RulesScreen'));
 const RostersScreen = lazy(() => import('./track/RostersScreen'));
 const TeamsScreen = lazy(() => import('./track/TeamsScreen'));
-const HomeTileScreen = lazy(() => import('./components/HomeTile'));
 const TrackApp = lazy(() => import('./track/TrackApp'));
 const EventScreen = lazy(() => import('./components/EventScreen'));
 const SandboxScreen = lazy(() => import('./sandbox/SandboxScreen'));
@@ -256,7 +255,6 @@ export default function App() {
       <LayoutsScreen
         onOpen={(id, empty) => void openField(id, empty ? 'make' : 'plan')}
         onLibrary={() => setScreen({ name: 'library' })}
-        onHomeTile={() => setScreen({ name: 'hometile' })}
       />
     );
   }
@@ -284,9 +282,6 @@ export default function App() {
   }
   if (screen.name === 'teams') {
     return <TeamsScreen start={screen.team} />;
-  }
-  if (screen.name === 'hometile') {
-    return <HomeTileScreen onBack={() => setScreen({ name: 'layouts' })} />;
   }
   if (screen.name === 'rules') {
     return <RulesScreen />;
