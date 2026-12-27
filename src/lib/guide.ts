@@ -78,6 +78,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     spots: [
       { find: '.start-event', name: 'Event', text: 'The event that is Live, or the one being set up next. Tap it to change events.' },
       { find: '.start-field', name: 'Layout', text: 'The event’s layout. Tap it to open Plan on it. Switch in the logo menu picks the event. With no layout in the event, it’s the default one, picked on a field in Fields.' },
+      { find: '.tp-update', name: 'Update plans', text: 'Shows when the team has a newer plan. One tap gets it. Try to update means the ones here may be old.' },
       { find: 'btn:Field', name: 'Field', text: 'Opens the layout in Plan: breakouts, lanes, zones, and names. Tap the logo there for Build, Walk, Play, and your other fields.' },
       { find: 'btn:Scout', name: 'Scout', text: 'Track points live, for us and other teams.' },
       { find: 'btn:Review', name: 'Review', text: 'Games and stats.' },
@@ -91,6 +92,8 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     about: 'Make a field, walk it, and plan on it. Everything saves on this device by itself; Save or send › Save to Files keeps a copy for good.',
     spots: [
       { find: '.dm-btn', name: 'Logo menu', text: 'Tap the logo for Build (place bunkers), Walk (look around), Plan (draw lanes, bounces, and breakouts), and Play (the first-person game, on this field; How to play is in its menu). Switch has your other fields, New field, and Rename. Below are Show Layers, Options, Save or send, and settings. In Build, Delete this field is in Field settings. Hold and drag the logo to move it.' },
+      { find: 'btn:Team plans', name: 'Team plans', text: 'In the logo menu, in Plan. Everyone’s plans, the Game plan first, and where you send yours.' },
+      { find: '.tp-bar', name: 'Whose plan', text: 'This is a teammate’s plan: who saved it, when, and whether there’s a newer one. Tap it for Team plans.' },
       { find: '.fm-plan:has(.fm-plan-tools)', name: 'Plan tools', text: 'Draw a lane, a bounce, or a breakout right here, then tap Done. The logo menu shows or hides each layer.' },
       HEIGHTS,
       { find: '.fc-bunkers', name: 'Bunkers', text: 'Tap a bunker to add it in the middle of the view, or drag it onto the field. Grid, 45°, and Mirror are the checks at the bottom. Pick a bunker and Color shows there too, for that bunker alone.' },
@@ -455,7 +458,7 @@ const forFieldDay = (g: PageGuide, title: string, leave: string[] = [], own: Rec
 });
 
 export const FIELD_DAY_GUIDES: Partial<Record<GuidePage, PageGuide>> = {
-  sandbox: forFieldDay(GUIDES.sandbox, 'A field'),
+  sandbox: forFieldDay(GUIDES.sandbox, 'A field', ['Team plans', 'Whose plan']),
   library: forFieldDay(GUIDES.library, 'Bunker library', [], { '‹ Back': 'Back to your fields.' }),
   rules: forFieldDay(GUIDES.rules, 'Rulebook'),
   profile: forFieldDay({ ...GUIDES.profile, about: 'Your name and how the app looks and works for you. It stays on this device only.' }, 'Your profile', ['No internet', 'Import', 'Ready check', 'Storage', 'Undo a data move'], {

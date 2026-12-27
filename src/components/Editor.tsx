@@ -586,6 +586,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     else if (to && to !== fieldMode) goFieldMode(to);
   };
   const goFieldMode = (m: SandboxMode) => {
+    if (m !== 'walk' && sandbox.copyFirst) return sandbox.copyFirst();
     if (m === 'make') {
       if (inWalk) goSection(false);
       // A locked field stays where it is until the question is answered.
@@ -914,6 +915,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   /** Dodgy's own buttons in the field menu, on any field: team notes and breakouts to play, plus an event's details. */
   const fieldActs: PageItem[] = [
     { key: 'notes', label: 'Notes' + (openNotes ? ` (${openNotes})` : ''), icon: DM_ICON.note, onClick: () => setMenu('notes'), page: true },
+    ...(sandbox.onPlans && fieldMode === 'plan' ? [{ key: 'plans', label: 'Team plans', icon: DM_ICON.send, onClick: sandbox.onPlans }] : []),
     ...(playBreakouts ? [playBreakouts] : []),
     ...(eventField ? [{ key: 'event', label: 'Details', icon: DM_ICON.more, onClick: () => setMenu('event'), page: true }] : []),
   ];

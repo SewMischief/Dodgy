@@ -6,7 +6,8 @@ import { DEFAULT_SETTINGS } from './lib/types';
 import { DEFAULT_LIBRARY, setPalette } from './lib/library';
 import { setLook, themePick } from './lib/look';
 import { ThemeContext, useFontPick } from './components/PageTools';
-import { loadLibrary, loadSettings, requestPersistence, saveLibrary, saveSettings } from './lib/store';
+import { isTeamCopy } from './lib/teamCopy';
+import { loadLayout, loadLibrary, loadSettings, requestPersistence, saveLibrary, saveSettings } from './lib/store';
 import { runStartup } from './lib/startup';
 import { STARTUP_STEPS } from './lib/startupSteps';
 import { holdUpdates } from './lib/update';
@@ -21,6 +22,7 @@ import type { DodgyEvent } from './events/types';
 import { SECTION_ICON } from './lib/sectionIcons';
 import VersionTag from './components/VersionTag';
 import { Ic } from './lib/lineIcons';
+import { watchPlans } from './plans/gate';
 
 // Read before the app saves its first screen: where it was, and whether this is a reload or a fresh start.
 const SAVED_PLACE = loadPlace(localStorage);
@@ -39,6 +41,7 @@ const LibraryHome = lazy(() => import('./library/LibraryHome'));
 const ArchiveScreen = lazy(() => import('./archive/ArchiveScreen'));
 const ReviewHome = lazy(() => import('./review/ReviewHome'));
 const TeamScreen = lazy(() => import('./components/TeamScreen'));
+const PlansScreen = lazy(() => import('./plans/PlansScreen'));
 const ProfileScreen = lazy(() => import('./components/ProfileScreen'));
 
 export default function App() {
@@ -96,11 +99,15 @@ export default function App() {
     })();
   }, []);
 
+  // A plan sent with no signal goes out once there is some.
+  useEffect(watchPlans, []);
+
   // Something opened from the menu went to another page: the menu goes with the old one.
   useEffect(() => closeDodgyMenu(), [screen]);
 
   useEffect(() => {
-    savePlace(localStorage, screen);
+    // A reload comes back to Team plans without getting the newer ones again: that takes a tap.
+    savePlace(localStorage, screen.name === 'plans' ? { ...screen, get: undefined } : screen);
     const p = placeOf(screen, !!live);
     if (p === 'prep' || p === 'live' || p === 'review') lastIn.current[p] = screen;
   }, [screen, live]);
@@ -210,6 +217,17 @@ export default function App() {
     setScreen({ name: 'sandbox', open: 'last', back: wayBack(screen, !!live) ? screen : undefined });
   }
 
+  /** Opens a layout from Team plans. A teammate's plan shows everything drawn on it, whatever was hidden before. */
+  async function openPlan(id: string, change: boolean) {
+    if (isTeamCopy(id)) {
+      const l = await loadLayout(id);
+      const layers = { ...settings.layers };
+      for (const m of l?.marks ?? []) layers[m.layer] = true;
+      updateSettings({ layers, ...(l?.zones.length && { show: { ...settings.show, zones: true } }) });
+    }
+    await openField(id, change ? 'plan' : 'walk');
+  }
+
   function onLayout(id: string, mode: 'build' | 'plan' | 'review') {
     void openField(id, mode === 'build' ? 'make' : mode === 'review' ? 'walk' : 'plan');
   }
@@ -228,6 +246,7 @@ export default function App() {
         onReview={() => goRail('review')}
         onFields={() => setScreen({ name: 'sandbox', open: 'shelf' })}
         onTeam={(page) => setScreen({ name: 'team', page })}
+        onPlans={(get) => setScreen({ name: 'plans', get })}
       />
     );
   }
@@ -262,7 +281,10 @@ export default function App() {
   if (screen.name === 'sandbox') {
     const { back } = screen;
     const to = back && wayBack(back, !!live);
-    return <SandboxScreen library={lib} settings={settings} onSettings={updateSettings} start={screen.open} up={to ? { to, go: () => setScreen(back) } : undefined} />;
+    return <SandboxScreen library={lib} settings={settings} onSettings={updateSettings} start={screen.open} up={to ? { to, go: () => setScreen(back) } : undefined} onPlans={(from) => setScreen({ name: 'plans', from })} />;
+  }
+  if (screen.name === 'plans') {
+    return <PlansScreen key={screen.from?.id} from={screen.from} get={screen.get} name={settings.myName} onOpen={(id, change) => void openPlan(id, change)} onSignIn={() => setScreen({ name: 'team' })} />;
   }
   if (screen.name === 'event') {
     return (
