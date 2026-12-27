@@ -31,6 +31,13 @@ await Promise.all(['iPhone 15', 'iPad Pro 11 landscape'].map(async (device) => {
     await btn.waitFor();
     await page.waitForTimeout(700);
   };
+  const teamFiles = () => page.evaluate(() => new Promise((done) => {
+    const o = indexedDB.open('keyval-store');
+    o.onsuccess = () => {
+      const r = o.result.transaction('keyval').objectStore('keyval').getAll(IDBKeyRange.bound('track:teamfile:', 'track:teamfile:\uffff'));
+      r.onsuccess = () => done(r.result);
+    };
+  }));
   /** Where a spot on the field is on screen, from the canvas's own size (7 ft of space around the field). */
   const spot = async (x, y) => {
     const c = await page.locator('canvas').first().boundingBox();
@@ -137,6 +144,36 @@ await Promise.all(['iPhone 15', 'iPad Pro 11 landscape'].map(async (device) => {
   await page.waitForTimeout(400);
   check(/Jumps early/.test(await page.locator('.tp-notes').innerText()) && /Just me/.test(await page.locator('.tp-notes').innerText()), 'it shows on the player’s page, just for you');
 
+  // The same note, moved to a teammate from the open page: it leaves the first one.
+  await btn.click();
+  await input.fill('Slides left');
+  await page.waitForTimeout(500);
+  await page.getByRole('button', { name: 'Player', exact: true }).click();
+  await page.locator('.nt-players .nt-chip').nth(3).click();
+  await page.waitForTimeout(500);
+  const slides = (await teamFiles()).flatMap((f) => Object.values(f.players ?? {})).filter((p) => p.notes?.some((n) => n.text === 'Slides left'));
+  check(slides.length === 1 && !(await page.locator('.tp-notes').innerText()).includes('Slides left'), 'a note moved to a teammate leaves the first player');
+  await page.getByRole('button', { name: 'Done', exact: true }).last().click();
+
+  // Someone off the roster: their note still opens from All, under their name.
+  const legion = (await teamFiles()).find((f) => JSON.stringify(f).includes('Jumps early'));
+  await page.evaluate((f) => new Promise((done) => {
+    const o = indexedDB.open('keyval-store');
+    o.onsuccess = () => {
+      const t = o.result.transaction('keyval', 'readwrite');
+      t.objectStore('keyval').put({ ...f, players: { ...f.players, 'old hand': { notes: [{ id: 'gone1', text: 'Retired tip', at: 1, mine: true }] } } }, 'track:teamfile:' + f.key);
+      t.oncomplete = done;
+    };
+  }), legion);
+  await goto({ name: 'start' });
+  await btn.click();
+  await page.getByRole('button', { name: 'Notes ›' }).click();
+  await page.getByRole('button', { name: 'All', exact: true }).click();
+  await page.getByText('Retired tip').click();
+  await page.locator('.nt-box').waitFor();
+  check((await input.inputValue()) === 'Retired tip' && (await page.locator('.nt-chip').innerText()).trim() === 'Old Hand', 'a note on someone off the roster still opens, under their name');
+  await page.getByRole('button', { name: 'Done', exact: true }).last().click();
+
   // From a breakout: Player lists Uprising, a search finds anyone, and the note lands on that player.
   const slots = ['P1', 'P2', 'P3', 'P4', 'P5'].map((label, i) => ({ label, steps: [{ beat: 1, x: 20 + i * 5, y: 20 + i * 18 }] }));
   await page.evaluate((list) => new Promise((done) => {
@@ -169,13 +206,7 @@ await Promise.all(['iPhone 15', 'iPad Pro 11 landscape'].map(async (device) => {
   await page.locator('.nt-players .nt-chip').first().click();
   await page.getByRole('button', { name: 'Done', exact: true }).last().click();
   await page.waitForTimeout(500);
-  const files = await page.evaluate(() => new Promise((done) => {
-    const o = indexedDB.open('keyval-store');
-    o.onsuccess = () => {
-      const r = o.result.transaction('keyval').objectStore('keyval').getAll(IDBKeyRange.bound('track:teamfile:', 'track:teamfile:\uffff'));
-      r.onsuccess = () => done(r.result);
-    };
-  }));
+  const files = await teamFiles();
   const on = files.flatMap((f) => Object.values(f.players ?? {})).filter((p) => p.notes?.some((n) => n.text === 'Wants the snake'));
   check(on.length === 1 && on[0].notes.some((n) => n.text === 'Jumps early'), 'picking someone else moves it to them, beside their other note');
 }));

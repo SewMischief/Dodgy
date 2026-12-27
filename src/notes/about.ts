@@ -62,3 +62,6 @@ export function cleanAbout(v: unknown): NoteAbout | undefined {
   if (!v || typeof v !== 'object' || !('kind' in v && 'id' in v && 'name' in v) || !(v.kind === 'bunker' || v.kind === 'shot' || v.kind === 'zone') || typeof v.id !== 'string' || typeof v.name !== 'string') return undefined;
   return { kind: v.kind, id: v.id.slice(0, 100), name: v.name.slice(0, 80), ...('type' in v && typeof v.type === 'string' && { type: v.type.slice(0, 60) }) };
 }
+
+/** A layout as it may leave this device: with the team's notes, and never the ones that are just for you. */
+export const toShare = <L extends Pick<Layout, 'notes'>>(l: L): L => ({ ...l, notes: (l.notes ?? []).filter((n) => n.team) });

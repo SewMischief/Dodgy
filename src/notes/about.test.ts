@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanAbout, aboutNow, aboutOf, aboutText, noteDots, withNote } from './about.ts';
+import { cleanAbout, aboutNow, aboutOf, aboutText, noteDots, toShare, withNote } from './about.ts';
 import { teamsNow } from './teamNotes.ts';
 import { asQuick, fileWithNote } from './teamNotes.ts';
 import type { BunkerType, Layout, LayoutNote } from '../lib/types.ts';
@@ -74,4 +74,10 @@ test('players come from a team’s newest year, even when an old tournament was 
   const old = team('Red  legion', 'World Cup 2021', 2);
   const gone = team('Moscow', 'World Cup 2021', 2);
   assert.deepEqual(teamsNow([gone, old, now]), [now, gone]);
+});
+
+test('a layout that leaves the device never has the notes that are just for you', () => {
+  const l = layout({ notes: [{ id: 'a', text: 'mine', at: 1 }, { id: 'b', text: 'ours', at: 1, team: true }] });
+  assert.deepEqual(toShare(l).notes?.map((n) => n.id), ['b']);
+  assert.equal(l.notes?.length, 2);
 });

@@ -35,3 +35,32 @@ async function write(n: LayoutNote, place?: NotePlace) {
   const { loadTeamFile, saveTeamFile } = await import('../track/teams');
   await saveTeamFile(fileWithNote(await loadTeamFile(place.team), place.player, n));
 }
+
+/* The last words typed, kept at every key: a reload can come before they're saved. */
+const DRAFT = 'dodgy:note-draft';
+export function keepDraft(note: LayoutNote, place?: NotePlace) {
+  try {
+    localStorage.setItem(DRAFT, JSON.stringify({ note, place }));
+  } catch {
+    /* private mode or full: the note still saves a moment later */
+  }
+}
+/** The note is on its way to storage. It gets a second to land, and a newer draft is left alone. */
+export function dropDraft(note: LayoutNote) {
+  window.setTimeout(() => {
+    const d = readDraft();
+    if (d?.note.id === note.id && d.note.text === note.text) localStorage.removeItem(DRAFT);
+  }, 1000);
+}
+function readDraft(): { note: LayoutNote; place?: NotePlace } | undefined {
+  try {
+    return JSON.parse(localStorage.getItem(DRAFT) ?? 'null') ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+/** At startup: saves words a reload cut off, once the open page has its own notes loaded. */
+export function saveDraft() {
+  const d = readDraft();
+  if (d) window.setTimeout(() => void saveNote({ ...d.note, edited: Date.now() }, d.place).then(() => dropDraft(d.note)), 1500);
+}

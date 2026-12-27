@@ -853,13 +853,19 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         tapAt = null;
         return;
       }
+      // Saying what a note is about: a tap picks, a drag looks around, and nothing on the field moves.
+      if (tapRef.current) {
+        drags.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        capture(e.pointerId);
+        return;
+      }
       if (grabSim(e)) {
         tapAt = null;
         return;
       }
       // The field: touch a bunker to pick it, and drag it straight away (set bunkers stay put).
       const ed = editRef.current;
-      if ((ed || grabRef.current) && !tapRef.current && drags.size === 0 && !bunkerGrab) {
+      if ((ed || grabRef.current) && drags.size === 0 && !bunkerGrab) {
         aim(e);
         const bh = gray.intersectObjects(world.pickables, false)[0];
         const bid = bh?.object.userData.bunkerId as string | undefined;

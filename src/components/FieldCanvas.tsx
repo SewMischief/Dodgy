@@ -58,6 +58,8 @@ interface Props {
   onMarkMove?: (id: string, points: number[], final: boolean) => void;
   /** Plan: zones are layers, so they can be changed while bunkers are locked. */
   zonesEditable?: boolean;
+  /** A tap only says what a note is about: every bunker, line, and zone can be tapped, and nothing moves or draws. */
+  picking?: boolean;
   /** Plan, naming bunkers: locked bunkers can still be tapped to pick one. */
   tapBunkers?: boolean;
   /** Plan and Review: holding a bunker opens its card (a tap does nothing, to lower mistakes). */
@@ -80,7 +82,8 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
   const selectMark = useCallback((id: string) => propsRef.current.onSelect({ kind: 'mark', id }), []);
   const holdBunker = useCallback((id: string) => propsRef.current.onHoldBunker?.(id), []);
   const moveMark = useCallback((id: string, pts: number[], final: boolean) => propsRef.current.onMarkMove?.(id, pts, final), []);
-  const { layout, library, settings, selected, mode } = props;
+  const { layout, library, settings, selected, picking } = props;
+  const mode = picking ? 'edit' : props.mode;
   const lanes0 = laneLook(settings, layout.site);
   // Same wind, same object, so the marks (memo) don't all redraw on every render.
   const windKey = lanes0.wind ? JSON.stringify(lanes0.wind) : '';
@@ -329,7 +332,8 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                 key={z.id}
                 zone={z}
                 selected={selected?.kind === 'zone' && selected.id === z.id}
-                editable={mode === 'edit' && !!props.zonesEditable}
+                editable={mode === 'edit' && (!!props.zonesEditable || !!picking)}
+                pinned={picking}
                 onSelect={() => props.onSelect({ kind: 'zone', id: z.id })}
                 onMove={(pts, final) => props.onZoneMove(z.id, pts, final)}
               />
@@ -382,6 +386,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                     gun={lanes.gun}
                     selected={false}
                     editable={mode === 'edit'}
+                    pinned={picking}
                     onSelect={selectMark}
                     onMove={moveMark}
                   />
@@ -416,6 +421,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                     gun={lanes.gun}
                     selected
                     editable={mode === 'edit'}
+                    pinned={picking}
                     onSelect={selectMark}
                     onMove={moveMark}
                   />
@@ -436,12 +442,12 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
               // The same size on screen however far it's zoomed in, just off the middle so the thing still shows.
               <Circle key={d.id} x={d.x + 9 / scale} y={d.y - 9 / scale} radius={5.5 / scale} fill="#f5c518" stroke="#1c1917" strokeWidth={1.5 / scale} listening={false} />
             ))}
-            {props.sim && <SimShape touch={Math.max(4, 22 / scale)} sim={props.sim} paint={lanes.paint} bunkers={layout.bunkers} library={library} onMove={(s, final) => props.onSim?.(s, final)} />}
+            {props.sim && !picking && <SimShape touch={Math.max(4, 22 / scale)} sim={props.sim} paint={lanes.paint} bunkers={layout.bunkers} library={library} onMove={(s, final) => props.onSim?.(s, final)} />}
             {props.sight && (
               <Group
                 x={props.sight.x}
                 y={props.sight.y}
-                draggable
+                draggable={!picking}
                 onDragMove={(e) => {
                   const [x, y] = clampToField(e.target.x(), e.target.y());
                   e.target.position({ x, y });
@@ -1107,7 +1113,7 @@ function darken(hex: string, amount: number): string {
   return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
 }
 
-function ZoneShape({ zone, selected, editable, onSelect, onMove }: { zone: Zone; selected: boolean; editable: boolean; onSelect: () => void; onMove: (pts: number[], final: boolean) => void }) {
+function ZoneShape({ zone, selected, editable, pinned, onSelect, onMove }: { zone: Zone; selected: boolean; editable: boolean; pinned?: boolean; onSelect: () => void; onMove: (pts: number[], final: boolean) => void }) {
   const moved = (e: KonvaEventObject<DragEvent>, final: boolean) => {
     const n = e.target;
     const dx = n.x();
@@ -1126,7 +1132,7 @@ function ZoneShape({ zone, selected, editable, onSelect, onMove }: { zone: Zone;
   };
   return (
     <Group>
-      <Group draggable={editable && selected} listening={editable} onDragMove={(e) => moved(e, false)} onDragEnd={(e) => moved(e, true)} onTap={onSelect} onClick={onSelect}>
+      <Group draggable={editable && selected && !pinned} listening={editable} onDragMove={(e) => moved(e, false)} onDragEnd={(e) => moved(e, true)} onTap={onSelect} onClick={onSelect}>
         {/* Soft glowing blue border (Goldy). Brighter when selected. */}
         <Line points={zone.points} closed tension={0.45} stroke={SELECT_BLUE + (selected ? '30' : '1c')} strokeWidth={selected ? 4.2 : 3.4} lineJoin="round" listening={false} perfectDrawEnabled={false} />
         <Line name="zone" points={zone.points} closed tension={0.45} fill={zone.color + '30'} stroke={SELECT_BLUE + (selected ? '70' : '38')} strokeWidth={selected ? 2.6 : 2} lineJoin="round" perfectDrawEnabled={false} />
@@ -1135,6 +1141,7 @@ function ZoneShape({ zone, selected, editable, onSelect, onMove }: { zone: Zone;
       {/* Stretch handles: drag a dot to pull that part of the zone. */}
       {editable &&
         selected &&
+        !pinned &&
         Array.from({ length: zone.points.length / 2 }, (_, i) => (
           <Circle
             key={i}
@@ -1304,7 +1311,7 @@ function HeatImage({ marks, bounce, paint, groupProps }: { marks: Mark[]; bounce
 
 /** One field walk mark: lanes and bounce shots are arrows, breakouts are smooth paths. */
 // Memo'd: drawing a new mark or dragging one point doesn't redraw all the others.
-const MarkShape = memo(function MarkShape({ m, cones, bounce, wind, paint, gun, selected, editable, onSelect: selectId, onMove: moveId }: { m: Mark; cones: boolean; bounce: number; wind: MatchWind | null; paint: number; gun: number; selected: boolean; editable: boolean; onSelect: (id: string) => void; onMove: (id: string, pts: number[], final: boolean) => void }) {
+const MarkShape = memo(function MarkShape({ m, cones, bounce, wind, paint, gun, selected, editable, pinned, onSelect: selectId, onMove: moveId }: { m: Mark; cones: boolean; bounce: number; wind: MatchWind | null; paint: number; gun: number; selected: boolean; editable: boolean; pinned?: boolean; onSelect: (id: string) => void; onMove: (id: string, pts: number[], final: boolean) => void }) {
   const onSelect = () => selectId(m.id);
   const onMove = (pts: number[], final: boolean) => moveId(m.id, pts, final);
   const info = layerInfo(m.layer);
@@ -1444,6 +1451,7 @@ const MarkShape = memo(function MarkShape({ m, cones, bounce, wind, paint, gun, 
       {editable &&
         selected &&
         !m.locked &&
+        !pinned &&
         Array.from({ length: n / 2 }, (_, i) => (
           <Circle
             key={i}

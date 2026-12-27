@@ -9,7 +9,7 @@ import { norm } from '../lib/names';
 import { combineAll } from './merge';
 import { listMatches, loadMatches, loadTournaments, saveTournament } from './store';
 import { teamColorsFor } from './colors';
-import { findPlayer, findTeam, latestRoster, loadTeamFile, moveTeamFile, playerKey as pkey, playerScout, recordOf, saveTeamFile, teamDirectory, type TeamEntry, type TeamFile, type TeamGameRow, type TeamNote } from './teams';
+import { findPlayer, findTeam, latestRoster, loadTeamFile, moveTeamFile, pastName, playerKey as pkey, playerScout, recordOf, saveTeamFile, teamDirectory, type TeamEntry, type TeamFile, type TeamGameRow, type TeamNote } from './teams';
 import { People, PlayerSheet, readPhoto } from './rosterParts';
 import { iconName } from './iconShape';
 import { useNotesHere } from '../notes/box';
@@ -97,8 +97,12 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
 
   // Notes save a moment after typing stops, and right away when leaving the page.
   const pending = useRef<TeamFile | null>(null);
+  /** Ahead of `file` until the next render, so two changes in a row both count. */
+  const newestFile = useRef<TeamFile | null>(null);
+  newestFile.current = file;
   const update = (f: TeamFile, now = false) => {
     setFile(f);
+    newestFile.current = f;
     pending.current = f;
     window.clearTimeout(saveTimer.current);
     const flush = () => {
@@ -143,14 +147,16 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
   );
   // A quick note on this page is about the team, or the player that's open.
   const about = entry && playerKey ? findPlayer(latestRoster(entry), playerKey) : undefined;
-  const notesOf = about && pkey(about);
+  // Someone who left the roster still has their notes.
+  const gone = !about && playerKey && file?.players?.[playerKey] ? playerKey : undefined;
+  const notesOf = about ? pkey(about) : gone;
   useNotesHere(() =>
     entry && file && file.key === fileKey
       ? {
           place: { team: fileKey, player: notesOf },
-          name: about?.name || entry.name,
+          name: about?.name || (gone && pastName(entry, gone)) || entry.name,
           notes: asQuick((notesOf ? file.players?.[notesOf]?.notes : file.notes) ?? []),
-          put: (n, player) => update(fileWithNote(pending.current ?? file, player, n), true),
+          put: (n, player) => update(fileWithNote(newestFile.current ?? file, player, n), true),
           says: (a) => a.name,
         }
       : null,

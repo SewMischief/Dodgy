@@ -3,7 +3,7 @@ import { Ic } from '../lib/lineIcons';
 import { loadSettings, newId } from '../lib/store';
 import type { LayoutNote, NoteAuthor, Settings } from '../lib/types';
 import { closeNote, notesHere, samePlace, setAbout, useHere, useNoteBox, type NotePlace } from './box';
-import { loadGeneral, saveNote } from './save';
+import { dropDraft, keepDraft, loadGeneral, saveNote } from './save';
 
 // Marked pure so Field Day, which has no notes, leaves the files out.
 const NoteMic = /* @__PURE__ */ lazy(() => import('./NoteMic'));
@@ -46,13 +46,14 @@ export default function NoteForm({ onList }: { onList: () => void }) {
     if (!c.note.text.trim() && !c.at) return;
     const note = { ...c.note, edited: Date.now() };
     if (c.at && !samePlace(c.at.place, c.place)) void saveNote({ ...note, text: '' }, c.at.place);
-    void saveNote(note, c.place);
+    void saveNote(note, c.place).then(() => dropDraft(note));
     c.at = note.text.trim() ? { place: c.place } : undefined;
     setSaved(!!c.at);
   };
   const change = (patch: Partial<LayoutNote>, soon = false) => {
     cur.current.note = { ...cur.current.note, ...patch };
     cur.current.dirty = true;
+    keepDraft(cur.current.note, cur.current.place);
     if (!soon) return flush();
     setSaved(false);
     window.clearTimeout(timer.current);
@@ -88,6 +89,13 @@ export default function NoteForm({ onList }: { onList: () => void }) {
     if (!p) void loadGeneral().then(show);
     else if (here && samePlace(here.place, p)) show(here.notes);
   }, [ready, here, box.edit]);
+
+  // The page it's on never opened: don't leave Note looking open.
+  useEffect(() => {
+    if (ready || !box.edit) return;
+    const t = window.setTimeout(closeNote, Math.max(0, box.edit.until - Date.now()));
+    return () => window.clearTimeout(t);
+  }, [ready, box.edit]);
 
   // The page changed to another field or player: this note is done.
   useEffect(() => {
@@ -175,7 +183,7 @@ export default function NoteForm({ onList }: { onList: () => void }) {
           />
         </Suspense>
       )}
-      <div className="nt-row">
+      <div className="nt-row wrap">
         <span className="nt-who">
           {team ? 'Team, when you send' : <><Ic n="lock" /> Just me</>}
         </span>
@@ -184,17 +192,18 @@ export default function NoteForm({ onList }: { onList: () => void }) {
             {team ? 'Make it just me' : 'Share with team'}
           </button>
         )}
-        <span className="spacer" />
-        <button
-          className="nt-link"
-          onClick={() => {
-            closeNote();
-            (here?.onList ?? onList)();
-          }}
-        >
-          Notes ›
-        </button>
-        <button className="nt-done" onClick={closeNote}>Done</button>
+        <span className="nt-end">
+          <button
+            className="nt-link"
+            onClick={() => {
+              closeNote();
+              (here?.onList ?? onList)();
+            }}
+          >
+            Notes ›
+          </button>
+          <button className="nt-done" onClick={closeNote}>Done</button>
+        </span>
       </div>
     </div>
   );

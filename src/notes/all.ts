@@ -4,7 +4,7 @@ import { getMany, keys } from 'idb-keyval';
 import type { BunkerType, Layout, LayoutNote } from '../lib/types';
 import { listNotes } from '../track/gameNotesStore';
 import { listMatches, loadTournaments } from '../track/store';
-import { findPlayer, teamDirectory, type TeamFile } from '../track/teams';
+import { pastName, teamDirectory, type TeamFile } from '../track/teams';
 import { aboutText } from './about';
 import type { NotePlace } from './box';
 import { asQuick } from './teamNotes';
@@ -35,8 +35,8 @@ export async function allNotes(library: BunkerType[]): Promise<NoteRow[]> {
       const name = team?.name ?? 'A team';
       rows.push(...asQuick(f.notes ?? []).map((note) => ({ note, where: name, to: { team: f.key } })));
       for (const [player, p] of Object.entries(f.players ?? {})) {
-        const who = team && findPlayer(team.seen.flatMap((s) => s.team.players), player)?.name;
-        rows.push(...asQuick(p.notes ?? []).map((note) => ({ note, where: `${who ?? 'A player'} · ${name}`, to: { team: f.key, player } })));
+        const who = pastName(team, player);
+        rows.push(...asQuick(p.notes ?? []).map((note) => ({ note, where: `${who} · ${name}`, to: { team: f.key, player } })));
       }
     }
   });

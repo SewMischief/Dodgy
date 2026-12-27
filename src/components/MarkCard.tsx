@@ -61,7 +61,7 @@ export default function MarkCard({ m, flat = false, layout, library, gun, onChan
           {onName ? <button className="mark-card-rename" onClick={onName} aria-label="Name this breakout"><b>{m.name || info.one} <Ic n="edit" /></b></button> : <b>{m.name || info.one}</b>}
           <small>{m.locked ? 'Locked in place' : 'Drag its points to adjust'}{m.by ? ' · by ' + m.by : ''}</small>
         </span>
-        {onNote && <button className="mark-card-note" onClick={onNote} aria-label="Note on this line"><Ic n="edit" /></button>}
+        {onNote && <button className="mark-card-note" onClick={onNote} aria-label="Note on this line"><Ic n="note" /></button>}
       </span>
       {!m.locked && onChange && <MarkHeights m={m} layout={layout} library={library} gun={gun} onChange={onChange} />}
       <span className="mark-card-btns">

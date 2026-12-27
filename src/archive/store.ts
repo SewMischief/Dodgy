@@ -1,6 +1,7 @@
 // The Archive (docs/restructure-plan.md, Phase 6): each closed event packed into one small text file.
 // The pack is plain JSON text: easy to read, share, and keep. The event's layouts and breakouts leave the live lists
 // once the pack is checked; its tournament and tracked matches stay live, so Stats and team pages keep counting them.
+import { toShare } from '../notes/about';
 import { checkMade, made, type Made } from '../lib/version';
 import { del, get, set } from 'idb-keyval';
 import { loadLayout, saveLayout } from '../lib/store';
@@ -56,8 +57,10 @@ export async function loadPack(id: string): Promise<ArchivePack | undefined> {
   return text ? (JSON.parse(text) as ArchivePack) : undefined;
 }
 
-export async function packText(id: string): Promise<string | undefined> {
-  return (await get(packKey(id))) as string | undefined;
+/** A pack as a file to send: its layouts leave without the notes that are just for you. */
+export async function packToShare(id: string): Promise<string | undefined> {
+  const p = await loadPack(id);
+  return p && JSON.stringify({ ...p, layouts: p.layouts.map(toShare) });
 }
 
 function recordOf(t?: Tournament): string {
@@ -131,7 +134,8 @@ export async function packClosedEvents(): Promise<number> {
 async function restore(p: ArchivePack): Promise<void> {
   for (const raw of p.layouts) {
     const l = cleanLayout(raw);
-    if (l && !(await loadLayout(l.id))) await saveLayout(l);
+    // Your own notes come back too. A pack someone sent was checked when it came in, so it only has team ones.
+    if (l && !(await loadLayout(l.id))) await saveLayout({ ...l, notes: raw.notes });
   }
   for (const [id, list] of Object.entries(p.breakouts)) if (!(await loadBreakouts(id)).length) await saveBreakouts(id, list);
   if (p.tournament && !(await loadTournaments()).some((t) => t.id === p.tournament!.id)) await saveTournament(p.tournament);

@@ -24,6 +24,7 @@ import { SECTION_ICON } from './lib/sectionIcons';
 import VersionTag from './components/VersionTag';
 import { Ic } from './lib/lineIcons';
 import { leavePage } from './notes/box';
+import { saveDraft } from './notes/save';
 import type { NoteTo } from './notes/all';
 import { watchPlans } from './plans/gate';
 
@@ -104,6 +105,8 @@ export default function App() {
       }
     })();
   }, []);
+
+  useEffect(saveDraft, []);
 
   // Newer team plans turn the Dodgy red, and a plan sent with no signal goes out once there is some.
   useEffect(() => watchPlans(screen.name === 'start'), [screen.name === 'start']);
