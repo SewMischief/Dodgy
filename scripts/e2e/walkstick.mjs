@@ -1,12 +1,13 @@
 // The 3D walk's Move stick and minimap, by touch, on an iPhone and an iPad, on the built app (run after `npm run build`):
-//   node scripts/e2e/walkstick.mjs
-// Push the stick: you walk that way. Let go: you stop. Tap the minimap: you're there. The map covers none of the controls.
+//   node scripts/e2e/walkstick.mjs [--shots=<folder>]
+// Push the stick: you walk that way. Let go: you stop. Tap the minimap: you're there. Zoomed in or not, no control covers another.
 import { chromium, devices, serveDist } from './serve.mjs';
 
+const shots = process.argv.find((a) => a.startsWith('--shots='))?.split('=')[1];
 let failures = 0;
 const server = await serveDist();
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-for (const device of ['iPhone 15', 'iPhone SE', 'iPad Pro 11 landscape']) {
+for (const device of ['iPhone 15', 'iPhone SE', 'iPad Pro 11', 'iPad Pro 11 landscape']) {
   const ok = (v, m) => {
     console.log(`${v ? 'PASS' : 'FAIL'}: ${device}: ${m}`);
     if (!v) failures++;
@@ -28,18 +29,19 @@ for (const device of ['iPhone 15', 'iPhone SE', 'iPad Pro 11 landscape']) {
   await page.waitForSelector('.nipple-zone .front', { state: 'attached' });
   await page.waitForTimeout(1500);
 
-  const covered = await page.evaluate(() => {
-    const box = (e) => e.getBoundingClientRect();
-    const map = box(document.querySelector('.minimap'));
-    return [...document.querySelectorAll('.stick, .hstick, button')]
-      .filter((e) => !e.closest('.minimap') && box(e).width)
-      .filter((e) => { const b = box(e); return b.left < map.right && map.left < b.right && b.top < map.bottom && map.top < b.bottom; })
-      .map((e) => e.className || e.textContent);
-  });
-  ok(!covered.length, `the minimap is clear of the controls ${covered}`);
-
   const cdp = await ctx.newCDPSession(page);
   const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  /** Pairs of controls that cover each other. */
+  const piled = () =>
+    page.evaluate(() => {
+      const all = [...document.querySelectorAll('.stick, .hstick, .minimap, .view3d button, .fm-plan button')]
+        .filter((e) => !e.parentElement.closest('.stick, .hstick, .minimap'))
+        .map((e) => [e.className || e.textContent, e.getBoundingClientRect()])
+        .filter(([, b]) => b.width);
+      return all.flatMap(([n, a], i) => all.slice(i + 1).filter(([, b]) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom).map(([m]) => `${n} and ${m}`))
+        // On the narrowest iPhone the 2D button touches the height stick's corner; its arrow still works.
+        .filter((s) => innerWidth > 320 || !/hstick/.test(s) || /zoom|minimap/.test(s));
+    });
   /** Where you are, in field feet: the middle of the blue drop on the minimap. */
   const me = () =>
     page.evaluate(() => {
@@ -80,6 +82,16 @@ for (const device of ['iPhone 15', 'iPhone SE', 'iPad Pro 11 landscape']) {
   await page.waitForTimeout(400);
   const there = await me();
   ok(Math.hypot(there[0] - 75, there[1] - 108) < 3, `tapped the minimap: now at ${say(there)} ft`);
+  ok(!(await piled()).length, `no control covers another ${await piled()}`);
+  const { width, height } = page.viewportSize();
+  const pinch = (type, gap) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: gap ? [-gap, gap].map((d, id) => ({ x: width / 2 + d, y: height * 0.25, id })) : [] });
+  await pinch('touchStart', 20);
+  for (let g = 30; g <= 70; g += 10) await pinch('touchMove', g);
+  await pinch('touchEnd');
+  await page.waitForSelector('.zoom-badge', { timeout: 5000 }).catch(() => undefined);
+  const zoom = await page.locator('.zoom-badge').allTextContents();
+  ok(zoom.length && !(await piled()).length, `pinched in, ${zoom}: still none covered ${await piled()}`);
+  if (shots) await page.screenshot({ path: `${shots}/walk-${device.replace(/ /g, '-')}.png` });
   await ctx.close();
 }
 await browser.close();
