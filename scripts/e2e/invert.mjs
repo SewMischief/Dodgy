@@ -174,9 +174,20 @@ await page.waitForTimeout(300);
 await same(await looked(0, D), was.up, was.down, 'switched in Play: the walk has it too');
 
 await invert('Look up and down', 'Height stick');
+// Field Day and Dodgy sit at the same address but keep their own: what the other one has switched on must not show up here.
+await page.evaluate((k) => {
+  const f = document.body.appendChild(document.createElement('iframe'));
+  f.contentWindow.localStorage.setItem(k, '{"lookX":true}');
+  f.remove();
+}, field ? 'dodgy:invert' : 'dodgy-field:dodgy:invert');
 await page.reload();
-const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('dodgy:invert')));
-ok(kept.lookY && kept.height && !kept.lookX && !kept.moveX && !kept.moveY, 'what was picked is still picked after a reload');
+await page.locator('.dm-btn:visible').first().waitFor();
+await page.waitForTimeout(1500);
+if (!(await page.locator('.fm-sheet').count())) await page.locator('.dm-btn:visible').first().click();
+await page.getByRole('button', { name: 'App settings' }).click();
+await page.locator('.dm-controls').click();
+const kept = (await page.locator('.dm-inverts label:has(input:checked)').allInnerTexts()).map((t) => t.trim()).join(', ');
+ok(kept === 'Look up and down, Height stick', `after a reload, on screen: ${kept || 'none'}`);
 
 await browser.close();
 server.close();

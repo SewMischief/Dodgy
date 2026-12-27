@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { readdirSync, readFileSync, renameSync } from 'node:fs';
 import type { Plugin } from 'vite';
 import { DECK_CACHE, DECK_DATA_CACHE } from './src/lib/offlineCaches.ts';
+import { RELEASE } from './src/lib/version.ts';
 
 // The app is served from https://sewmischief.github.io/Dodgy/ (the repo name, capital D).
 // Relative paths keep it working whatever the folder name is.
@@ -37,6 +38,16 @@ function fieldFiles(): Plugin {
 /** Font files not in the offline copy (Lexend's accent letters, Public Sans): kept the first time they are used. */
 const FONT_CACHE = { urlPattern: /\/assets\/[^/]+\.woff2$/, handler: 'CacheFirst' as const, options: { cacheName: 'fonts', expiration: { maxEntries: 8 } } };
 
+/** The release number on its own, so a device with a new version waiting can say which (src/lib/update.ts). */
+function releaseFile(): Plugin {
+  return {
+    name: 'dodgy-release',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'release.txt', source: RELEASE });
+    },
+  };
+}
+
 const field = defineConfig({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
@@ -57,6 +68,7 @@ const field = defineConfig({
   plugins: [
     react(),
     fieldFiles(),
+    releaseFile(),
     VitePWA({
       registerType: 'prompt',
       manifest: {
@@ -106,6 +118,7 @@ const dodgy = defineConfig({
   },
   plugins: [
     react(),
+    releaseFile(),
     VitePWA({
       // A new version waits until the app says it may update (src/lib/update.ts): never mid-event.
       registerType: 'prompt',
