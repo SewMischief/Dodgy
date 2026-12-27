@@ -122,7 +122,10 @@ if (setup?.layout) {
   await page.getByRole('button', { name: /Field view/ }).click();
   await page.waitForTimeout(1500);
   check((await page.evaluate(() => JSON.parse(localStorage.getItem('dodgy:place')).name)) === 'sandbox' && (await page.locator('.editor').isVisible()), 'Now › Field view opens the event’s layout in Fields, on Walk');
-  await openMode(page, 'Live');
+  await page.locator('.dm-btn:visible').first().click();
+  await page.locator('.fm-field .pg-link', { hasText: 'Now' }).click();
+  await page.waitForTimeout(600);
+  check((await page.locator('.pg-title h1').first().textContent()) === 'Now', 'the field’s menu goes straight back to Now');
 }
 await openPage(page, 'Now');
 await page.getByRole('button', { name: /Rule help/ }).click();
