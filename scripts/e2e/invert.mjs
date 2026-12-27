@@ -35,15 +35,15 @@ await page.locator('.fm-dim').click();
 await page.waitForSelector('.nipple-zone .front', { state: 'attached' });
 await page.waitForTimeout(2500);
 
-const boxes = page.locator('.dm-inverts input');
+const boxes = page.locator('.ct-invert input');
 /** Leaves only these switched on, through the menu. */
 const invert = async (...names) => {
   await page.locator('.dm-btn:visible').first().click();
   if (!(await page.locator('.dm-more').count())) await page.getByRole('button', { name: 'App settings' }).click();
-  await page.locator('.dm-controls').click();
-  for (const row of await page.locator('.dm-inverts label').all()) await row.locator('input').setChecked(names.includes((await row.innerText()).trim()));
+  await page.locator('.dm-more .fm-li', { hasText: 'Controls' }).click();
+  for (const row of await page.locator('.ct-invert label').all()) await row.locator('input').setChecked(names.includes((await row.innerText()).trim()));
   if (shots) {
-    await page.locator('.dm-inverts').scrollIntoViewIfNeeded();
+    await page.locator('.ct-invert').scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${shots}/${field ? 'field-' : ''}${device.replace(/\W+/g, '-')}-${names.length}.png` });
   }
   await page.locator('.dm-btn:visible').first().click();
@@ -106,8 +106,8 @@ const walked = async (dx, dy) => {
 };
 await page.locator('.dm-btn:visible').first().click();
 await page.getByRole('button', { name: 'App settings' }).click();
-await page.locator('.dm-controls').click();
-ok((await boxes.count()) === 4 && !(await page.locator('.dm-inverts input:checked').count()), 'four checkboxes, all off');
+await page.locator('.dm-more .fm-li', { hasText: 'Controls' }).click();
+ok((await boxes.count()) === 4 && !(await page.locator('.ct-invert input:checked').count()), 'four checkboxes, all off');
 await page.locator('.dm-btn:visible').first().click();
 await page.waitForTimeout(400);
 
@@ -162,8 +162,8 @@ await page.locator('.dm-btn:visible').first().waitFor();
 await page.waitForTimeout(1500);
 if (!(await page.locator('.fm-sheet').count())) await page.locator('.dm-btn:visible').first().click();
 await page.getByRole('button', { name: 'App settings' }).click();
-await page.locator('.dm-controls').click();
-const kept = (await page.locator('.dm-inverts label:has(input:checked)').allInnerTexts()).map((t) => t.trim()).join(', ');
+await page.locator('.dm-more .fm-li', { hasText: 'Controls' }).click();
+const kept = (await page.locator('.ct-invert label:has(input:checked)').allInnerTexts()).map((t) => t.trim()).join(', ');
 ok(kept === 'Look up and down, Move left and right', `after a reload, on screen: ${kept || 'none'}`);
 
 await browser.close();

@@ -88,7 +88,7 @@ export default function FieldApp() {
   return (
     <ThemeContext.Provider value={theme}>
         <div className="app-shell">
-          <DodgyNavContext.Provider value={{ current: page, go }}>
+          <DodgyNavContext.Provider value={{ current: page, go, settings, onSettings: updateSettings }}>
             <DodgyMenu />
             <VersionTag />
             <div className="app-main">

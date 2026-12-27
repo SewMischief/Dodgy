@@ -1,4 +1,5 @@
 import type { NameAt, NameSide } from './nameLabels';
+import type { OwnEyes } from './pose';
 import type { TeamMe } from './teamMe';
 
 // Field coordinates are in feet. x runs along the 150 ft length (0 = left back line),
@@ -219,6 +220,10 @@ export interface Backdrop {
 
 export type ViewStyle = 'lodge' | 'lodgeday' | 'dbs' | 'eink' | 'whiteblack';
 
+/** Times the usual turning, the same three as Play's. */
+export const LOOK_SPEEDS = { slow: 0.62, medium: 1, fast: 1.55 };
+export type LookSpeed = keyof typeof LOOK_SPEEDS;
+
 export interface Settings {
   /** Who is using this iPad, for the small tag on team notes. */
   me?: NoteAuthor;
@@ -251,6 +256,12 @@ export interface Settings {
   eyeHeight: number; // feet
   shadows: boolean;
   personHeight: number;
+  /** Your own viewing heights in the 3D walk. A pose left out follows personHeight. */
+  ownEyes?: OwnEyes;
+  /** How fast the 3D view turns as you drag it. Unset = medium. Play has its own. */
+  lookSpeed?: LookSpeed;
+  /** The 3D view's sticks go on the right, and what was there goes on the left. */
+  swapSticks?: boolean;
   /** Which field walk layers are shown. A layer can only be edited while it is shown. */
   layers?: Partial<Record<MarkLayer, boolean>>;
   /** People whose shared lines are hidden on this device (Goldy, Dec 20: focus on your own role). */

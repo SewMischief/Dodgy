@@ -10,7 +10,8 @@ import type { DodgyEvent } from '../events/types';
 import type { Place } from '../shell/modes';
 import { Bubbles, type Bubble } from '../sandbox/FieldChips';
 import { MenuPage } from './Sheet';
-import { INVERTS, inverted, setInverted } from '../lib/invert';
+import ControlsPage from './ControlsPage';
+import type { Settings } from '../lib/types';
 import { PageUp } from './PageHead';
 import { SECTION_ICON } from '../lib/sectionIcons';
 import { APP_NAME, SOLO } from '../lib/solo';
@@ -45,6 +46,8 @@ export interface DodgyNav {
   go: (k: GoKey) => void;
   /** The pages inside Prep, Live, or Review, while in one. */
   tabs?: Bubble[];
+  settings: Settings;
+  onSettings: (p: Partial<Settings>) => void;
   /** Opens the page a note is kept on. */
   openNote?: (to: NoteTo) => void;
   /** Team plans, from the open field if there is one. Not in Field Day. */
@@ -274,36 +277,11 @@ export function HomeBubble({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** Controls: a checkbox to invert each one (lib/invert), folded inside App settings. */
-function InvertRows() {
-  const [open, setOpen] = useState(false);
-  const [, redraw] = useState(0);
-  return (
-    <>
-      <button className="fm-li dm-controls" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span className="fm-tile-ic">{DM_ICON.controls}</span>
-        Controls
-        <span className={'fm-tile-ic dm-arrow' + (open ? ' up' : '')}>{DM_ICON.down}</span>
-      </button>
-      {open && (
-        <div className="dm-inverts" role="group" aria-label="Invert">
-          <b>Invert</b>
-          {INVERTS.map(({ key, label }) => (
-            <label key={key} className="dm-row">
-              <span>{label}</span>
-              <input type="checkbox" className="dm-switch" checked={inverted(key)} onChange={(e) => { setInverted(key, e.target.checked); redraw((n) => n + 1); }} />
-            </label>
-          ))}
-        </div>
-      )}
-    </>
-  );
-}
-
 /** App settings (folded; Other until Dec 22): shared by the Dodgy menu and Fields' field menu, in Dodgy and Field Day alike (Goldy, Dec 24). */
 export function DodgyShared({ onClose, fold, onFold }: { onClose: () => void } & FoldProps) {
   const nav = useContext(DodgyNavContext);
   const [theme, setTheme] = useState(false);
+  const [controls, setControls] = useState(false);
   const [guide, setGuide] = useState(false);
   const [note, setNote] = useState(false);
   const [refresh, setRefresh] = useState<'idle' | 'busy' | 'offline'>('idle');
@@ -356,7 +334,10 @@ export function DodgyShared({ onClose, fold, onFold }: { onClose: () => void } &
             <span className="fm-tile-ic">{DM_ICON.theme}</span>
             Theme
           </button>
-          <InvertRows />
+          <button className="fm-li" onClick={() => setControls(true)}>
+            <span className="fm-tile-ic">{DM_ICON.controls}</span>
+            Controls
+          </button>
           <button className="fm-li" onClick={() => setGuide(true)}>
             <span className="fm-tile-ic">{DM_ICON.guide}</span>
             Guide
@@ -373,6 +354,7 @@ export function DodgyShared({ onClose, fold, onFold }: { onClose: () => void } &
           <ThemePop onClose={() => setTheme(false)} />
         </MenuPage>
       )}
+      {controls && <ControlsPage settings={nav.settings} onSettings={nav.onSettings} onClose={() => setControls(false)} />}
       <GuideLauncher open={guide} onClose={() => setGuide(false)} />
     </>
   );
