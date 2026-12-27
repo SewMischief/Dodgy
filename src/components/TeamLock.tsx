@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ANYONE, HOLD_MS, NAMES, isOpen, letIn, refusal, tellRefused, whoIs } from '../lib/guests';
+import { lockShowing } from '../lib/update';
 import { RELEASE } from '../lib/version';
 import { UPRISING } from '../track/uprising';
 
@@ -22,6 +23,8 @@ export default function TeamLock({ children }: { children: ReactNode }) {
   const hold = useRef<number | undefined>(undefined);
   // Here, not in the app, so a refused name kept without signal goes out from the lock too.
   useEffect(() => void import('../lib/teamNotes').then((n) => n.watchNotes()).catch(() => {}), []);
+  const idle = !name || wrong;
+  useEffect(() => (open ? undefined : lockShowing(idle)), [open, idle]);
   if (open) return <>{children}</>;
   const letGo = () => window.clearTimeout(hold.current);
   const enter = (who?: string) => {
