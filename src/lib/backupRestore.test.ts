@@ -81,3 +81,17 @@ test('Home’s own picture and slides survive a backup, a restore, and its Undo'
   await restoreBackup(readBackup(JSON.stringify(await beforeRestore())).file);
   await same(await get('home-bg-picture'));
 });
+
+test('quick notes of every kind come back from a backup, the ones just for you too', async () => {
+  const mineOnly = { id: 'n1', text: 'Mine only', at: 1, about: { kind: 'bunker', id: 'w', name: 'Center', type: 'giantwedge' } };
+  const saved = {
+    'layout:a': { id: 'a', notes: [mineOnly] },
+    'notes:general': [{ id: 'g', text: 'General', at: 2 }],
+    'track:teamfile:red': { key: 'red', notes: [], players: { zach: { notes: [{ id: 'p', text: 'Fast', at: 3 }] } }, updatedAt: 1 },
+  };
+  for (const [k, v] of Object.entries(saved)) await set(k, v);
+  const text = await (await backupFile()).text();
+  await clear();
+  await restoreBackup(readBackup(text).file);
+  for (const [k, v] of Object.entries(saved)) assert.deepEqual(await get(k), v);
+});

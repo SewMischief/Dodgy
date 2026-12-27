@@ -11,7 +11,7 @@ import { deleteTournament, listMatches, loadTournaments, type MatchSummary } fro
 import { splitScout } from '../track/matchList';
 import { leadTourId } from '../track/scoutNow';
 import type { Tournament } from '../track/types';
-import { copyAsNew, importPack, listArchive, loadPack, packClosedEvents, packText, reopen, type ArchivePack, type ArchiveRow } from './store';
+import { copyAsNew, importPack, listArchive, loadPack, packClosedEvents, packToShare, reopen, type ArchivePack, type ArchiveRow } from './store';
 
 /** Archive: closed events, each packed into one small text file. Results still count in Stats. */
 export default function ArchiveScreen({ onEvent, onTour }: { onEvent: (id: string) => void; onTour: (id: string) => void }) {
@@ -45,7 +45,7 @@ export default function ArchiveScreen({ onEvent, onTour }: { onEvent: (id: strin
 
   async function share() {
     if (!row) return;
-    const text = await packText(row.id);
+    const text = await packToShare(row.id);
     if (!text) return;
     const name = `Dodgy archive - ${row.name}.json`;
     const f = new File([text], name, { type: 'application/json' });

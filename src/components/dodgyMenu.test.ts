@@ -35,7 +35,7 @@ test('Home is a round button beside the logo while the menu is open', () => {
 test('the pages inside Prep, Live, and Review are round buttons after Home, not a row along the top', () => {
   assert.match(src, /<HomeBubble onClose=\{onClose\} \/>\s*\{nav\.tabs && <Bubbles list=\{nav\.tabs\}/);
   const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
-  assert.match(app, /value=\{\{ current: place, go: goMenu, tabs, plans: /);
+  assert.match(app, /value=\{\{ current: place, go: goMenu, tabs, openNote, plans: /);
   assert.doesNotMatch(app, /<nav|ModeTabs/);
 });
 

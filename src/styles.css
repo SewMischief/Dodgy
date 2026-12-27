@@ -596,7 +596,6 @@ html[data-look='lodge'] { --dim-on: #b8925a; --dim-glow: #b8925a66; --dim-off: #
 .note-tag { font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: var(--panel-2); color: var(--muted, #9ab); white-space: nowrap; }
 .note-tag.team { background: #5cb8ff22; color: #5cb8ff; }
 .who-box { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; }
-.who-initials { width: 90px; } .who-number { width: 110px; }
 .row.wrap { flex-wrap: wrap; }
 .notes-share { margin-top: 6px; }
 .online-box { display: grid; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
@@ -1503,6 +1502,7 @@ html.tablet .app-page .topbar { padding-left: calc(env(safe-area-inset-left) + 1
 .app-page .topbar { min-height: calc(var(--safe-top) + 74px); }
 html.tablet .app-page .topbar { min-height: calc(var(--safe-top) * 1.4 + 98px); }
 .dm-more { margin-top: 8px; }
+.dm-told { margin: 4px 6px 0; font-size: 13px; line-height: 1.35; color: var(--muted); }
 .fm-tile { color: var(--text); }
 .fm-tile.on { color: var(--text); }
 .fm-fold span.up svg { transform: rotate(180deg); }

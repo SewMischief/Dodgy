@@ -15,9 +15,9 @@ interface Spot {
 const K_SPOT = 'dodgy:build:teams';
 
 /** Build › Teams: the same team and player pages as Stats, but everything can be changed here. */
-export default function TeamsScreen({ start }: { start?: string }) {
+export default function TeamsScreen({ start, player }: { start?: string; player?: string }) {
   const [stack, setStack] = useState<Spot[]>(() => {
-    if (start) return [{ team: start }];
+    if (start) return [{ team: start, player }];
     try {
       return JSON.parse(localStorage.getItem(K_SPOT) ?? '[]') as Spot[];
     } catch {

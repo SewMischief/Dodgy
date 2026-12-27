@@ -12,6 +12,7 @@ import { loadLayout, loadLibrary, loadSettings, requestPersistence, saveLibrary,
 import { runStartup } from './lib/startup';
 import { STARTUP_STEPS } from './lib/startupSteps';
 import { holdUpdates } from './lib/update';
+import { used, type Section } from './lib/usage';
 import Home from './components/Home';
 import StartScreen from './components/StartScreen';
 import DodgyMenu, { closeDodgyMenu, DodgyNavContext, type GoKey } from './components/DodgyMenu';
@@ -23,11 +24,17 @@ import type { DodgyEvent } from './events/types';
 import { SECTION_ICON } from './lib/sectionIcons';
 import VersionTag from './components/VersionTag';
 import { Ic } from './lib/lineIcons';
+import { leavePage } from './notes/box';
+import { saveDraft } from './notes/save';
+import type { NoteTo } from './notes/all';
 import { watchPlans } from './plans/gate';
 
 // Read before the app saves its first screen: where it was, and whether this is a reload or a fresh start.
 const SAVED_PLACE = loadPlace(localStorage);
 const RELOAD = reopened(sessionStorage);
+
+/** What Goldy's Dodgy use page calls each place. Fields says Build, Walk, or Plan itself. */
+const SECTION: Record<Exclude<Place, 'sandbox'>, Section> = { start: 'Home', prep: 'Prep', live: 'Scout', review: 'Review', library: 'Library', rules: 'Rules', profile: 'Profile', team: 'Team' };
 
 // Each section loads when it's first opened, so the app starts quicker.
 const LayoutsScreen = lazy(() => import('./components/LayoutsScreen'));
@@ -56,6 +63,8 @@ export default function App() {
   /** The page last open in each mode, so switching modes comes back to it. */
   const teamAsk = useRef<string | undefined>(undefined);
   const lastIn = useRef<Partial<Record<Mode, Screen>>>({});
+  /** Goes up when a note opens another field from inside Fields, so the screen starts on it. */
+  const [fieldTurn, setFieldTurn] = useState(0);
   /** Startup steps that didn't finish this launch (they try again next launch). */
   const [failed, setFailed] = useState<string[]>([]);
   /** Live's outdoor look (high contrast for bright sun), shared with Track's switch. */
@@ -101,17 +110,28 @@ export default function App() {
     })();
   }, []);
 
+  useEffect(saveDraft, []);
+
   // Newer team plans turn the Dodgy red, and a plan sent with no signal goes out once there is some.
   useEffect(() => watchPlans(screen.name === 'start'), [screen.name === 'start']);
 
   // Something opened from the menu went to another page: the menu goes with the old one.
-  useEffect(() => closeDodgyMenu(), [screen]);
+  useEffect(() => {
+    closeDodgyMenu();
+    leavePage();
+  }, [screen]);
 
   useEffect(() => {
     // A reload comes back to Team plans without getting the newer ones again: that takes a tap.
     savePlace(localStorage, screen.name === 'plans' ? { ...screen, get: undefined } : screen);
     const p = placeOf(screen, !!live);
     if (p === 'prep' || p === 'live' || p === 'review') lastIn.current[p] = screen;
+  }, [screen, live]);
+
+  useEffect(() => {
+    const p = placeOf(screen, !!live);
+    if (screen.name === 'plans') used('Plan');
+    else if (p !== 'sandbox') used(SECTION[p]);
   }, [screen, live]);
 
   // The live event can change on Home or an event page: check again whenever the screen changes (one small read).
@@ -178,7 +198,7 @@ export default function App() {
     <ThemeContext.Provider value={theme}>
         {/* Home wears its own Lodge-by-day colors, menu included (Goldy's pick Q, Dec 15). */}
         <div className="app-shell" data-home={place === 'start' ? 'lodge-day' : undefined}>
-          <DodgyNavContext.Provider value={{ current: place, go: goMenu, tabs, plans: (get, from) => setScreen((at) => ({ name: 'plans', from: from ?? (at.name === 'plans' ? at.from : undefined), get: get ? Date.now() : undefined })) }}>
+          <DodgyNavContext.Provider value={{ current: place, go: goMenu, tabs, openNote, plans: (get, from) => setScreen((at) => ({ name: 'plans', from: from ?? (at.name === 'plans' ? at.from : undefined), get: get ? Date.now() : undefined })) }}>
           <DodgyMenu />
           <VersionTag />
           <div className="app-main">
@@ -201,6 +221,13 @@ export default function App() {
   function goMenu(k: GoKey) {
     if (k === 'events') setScreen({ name: 'home' });
     else goRail(k);
+  }
+
+  /** A note from the notes list, on the page it was made on. */
+  function openNote(to: NoteTo) {
+    if ('layout' in to) void openField(to.layout, isTeamCopy(to.layout) ? 'walk' : 'plan').then(() => setFieldTurn((n) => n + 1));
+    else if ('team' in to) setScreen({ name: 'teams', team: to.team, player: to.player });
+    else setScreen({ name: 'track', start: { name: 'stats', matchId: to.match }, title: 'Stats' });
   }
 
   /** A menu place: a mode reopens the page you last had in it, or its first page. */
@@ -286,7 +313,7 @@ export default function App() {
   if (screen.name === 'sandbox') {
     const { back } = screen;
     const to = back && wayBack(back, !!live);
-    return <SandboxScreen library={lib} settings={settings} onSettings={updateSettings} start={screen.open} up={to ? { to, go: () => setScreen(back) } : undefined} onPlans={(from) => setScreen({ name: 'plans', from })} />;
+    return <SandboxScreen key={fieldTurn} library={lib} settings={settings} onSettings={updateSettings} start={screen.open} up={to ? { to, go: () => setScreen(back) } : undefined} onPlans={(from) => setScreen({ name: 'plans', from })} />;
   }
   if (screen.name === 'plans') {
     return <PlansScreen key={screen.from?.id} from={screen.from} get={screen.get} name={settings.myName} onOpen={(id, change) => void openPlan(id, change)} onSignIn={() => setScreen({ name: 'team' })} />;
@@ -314,7 +341,7 @@ export default function App() {
     return <RostersScreen onTeamPage={(team) => setScreen({ name: 'teams', team })} />;
   }
   if (screen.name === 'teams') {
-    return <TeamsScreen start={screen.team} />;
+    return <TeamsScreen key={`${screen.team} ${screen.player}`} start={screen.team} player={screen.player} />;
   }
   if (screen.name === 'rules') {
     return <RulesScreen />;

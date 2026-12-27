@@ -24,7 +24,7 @@ export type Screen =
   /** Our own team's pages, from Home: the trip, the chat, and the money, beside our roster (Goldy, Dec 23). */
   | { name: 'team'; page?: TeamPage }
   | { name: 'rosters'; from?: 'team' }
-  | { name: 'teams'; team?: string }
+  | { name: 'teams'; team?: string; player?: string }
   | { name: 'event'; id: string }
   /** Team plans (src/plans), from Plan (`from`: the open layout) or from the red Dodgy's menu, whose tap also gets the newer ones. */
   | { name: 'plans'; from?: { id: string; name: string }; get?: number }

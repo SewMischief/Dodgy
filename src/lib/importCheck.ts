@@ -5,6 +5,7 @@ import type { Match, Player, Team, Tournament } from '../track/types';
 import type { EventInfo, LayoutNote, Mark, MarkLayer, NoteAuthor, Orientation, PlacedBunker, Zone } from './types';
 import { DEFAULT_LIBRARY, migrateBunkers } from './library';
 import { cleanHand } from './marks';
+import { cleanAbout } from '../notes/about';
 import { cleanSite } from '../weather/site';
 import { cleanNameAt } from './nameLabels';
 
@@ -123,6 +124,8 @@ export function cleanNotes(v: unknown): LayoutNote[] {
     if (n.done === true) note.done = true;
     const by = cleanAuthor(n.by);
     if (by) note.by = by;
+    const about = cleanAbout(n.about);
+    if (about) note.about = about;
     if (num(n.edited, 1e13)) note.edited = n.edited;
     out.push(note);
   }

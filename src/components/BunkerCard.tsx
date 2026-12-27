@@ -12,6 +12,8 @@ interface Props {
   library: BunkerType[];
   bunkerId: string;
   onClose: () => void;
+  /** Starts a note on this bunker. Not in Field Day. */
+  onNote?: () => void;
 }
 
 /** Every tracked game played on this layout. Loaded once per layout, only when a card is opened. */
@@ -28,7 +30,7 @@ async function gamesOn(layoutId: string): Promise<Ctx[]> {
 type By = 'teams' | 'players';
 
 /** A set bunker's card (list item A4): how it was used in the games tracked on its layout. */
-export default function BunkerCard({ layout, library, bunkerId, onClose }: Props) {
+export default function BunkerCard({ layout, library, bunkerId, onClose, onNote }: Props) {
   const [games, setGames] = useState<Ctx[] | null>(null);
   const [by, setBy] = useState<By>('teams');
   const [open, setOpen] = useState<string | null>(null);
@@ -69,6 +71,12 @@ export default function BunkerCard({ layout, library, bunkerId, onClose }: Props
         </div>
         <button className="btn icon" onClick={onClose} aria-label="Close"><Ic n="cross" /></button>
       </header>
+      {onNote && (
+        <div className="bc-notes">
+          {(layout.notes ?? []).filter((n) => n.about?.id === bunkerId).map((n) => <p key={n.id}>{n.text}</p>)}
+          <button className="btn" onClick={onNote}><Ic n="edit" /> Note</button>
+        </div>
+      )}
       {!card ? (
         <p className="muted small">Loading…</p>
       ) : card.points === 0 ? (

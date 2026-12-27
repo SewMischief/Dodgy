@@ -45,6 +45,7 @@ Checks on simulated devices (Chromium, from the machine's Playwright), run after
 
 ```
 node scripts/e2e/measure.mjs [--device="Pixel 7"]     # startup time and download size
+node scripts/e2e/usage.mjs                            # what Goldy's Dodgy use page is told: once a day, waits without signal
 node scripts/e2e/backup-restore.mjs                   # a backup made on one device restores on another, and undo works
 node scripts/e2e/startup.mjs                          # a failing startup step still opens the app; updates wait while Live
 node scripts/e2e/screens.mjs                          # every section opens on iPad, iPhone, and Android

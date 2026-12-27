@@ -51,13 +51,21 @@ export function switchEnds(m: Match, i: number): Match {
   return { ...m, ...(i === 0 && { pitA: flipSide(m.pitA) }), points: m.points.map((p, k) => (k < i ? p : otherEnds(p))) };
 }
 
-/** Sets a point's result. If that changes whether anyone scored, the points after it start from the other ends. */
+/**
+ * Sets a point's result. If that changes whether anyone scored, the points after it start from the other ends, up to
+ * the first that didn't follow from the one before it: someone set that one by hand, so it and the rest stay.
+ */
 export function setResult(m: Match, i: number, result: Partial<Point>): Match {
   const was = m.points[i];
   const now = { ...was, ...result };
-  const next: Match = { ...m, points: m.points.map((p, k) => (k === i ? now : p)) };
-  const after = next.points[i + 1];
-  return after && scored(was) !== scored(now) && after.sideA !== nextSide(now) ? switchEnds(next, i + 1) : next;
+  let following = scored(was) !== scored(now);
+  const points = m.points.map((p, k) => {
+    if (k === i) return now;
+    if (k < i) return p;
+    following &&= p.sideA === nextSide(m.points[k - 1]);
+    return following ? otherEnds(p) : p;
+  });
+  return { ...m, points };
 }
 
 export function score(m: Match, upTo = m.points.length): { A: number; B: number } {

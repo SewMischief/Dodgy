@@ -44,8 +44,8 @@ button.tp-open { cursor: pointer; }
 .tp-open small { color: var(--muted); font-size: 13px; }
 .tp-open em { padding: 2px 8px; border-radius: 99px; background: #c0392b; color: #fff; font: 700 12px var(--font); }
 
-.tp-bar { position: fixed; z-index: 83; top: calc(var(--safe-top) + 10px); left: calc(env(safe-area-inset-left) + 76px); max-width: calc(100vw - 160px); min-height: 48px; display: flex; flex-direction: column; justify-content: center; padding: 4px 14px; border: 2px solid #1c1917; border-radius: 12px; background: #fbf7ef; color: #1c1917; font: 500 13px var(--font); text-align: left; cursor: pointer; }
-.tp-bar b, .tp-bar small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tp-bar { position: fixed; z-index: 83; top: calc(var(--safe-top) + 10px); left: calc(env(safe-area-inset-left) + 140px); max-width: calc(100vw - 212px); min-height: 48px; display: flex; flex-direction: column; justify-content: center; padding: 4px 10px; border: 2px solid #1c1917; border-radius: 12px; background: #fbf7ef; color: #1c1917; font: 500 13px var(--font); text-align: left; cursor: pointer; }
+.tp-bar b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tp-bar b { font-size: 15px; }
 .tp-bar small { font-size: 12px; }
 .tp-bar.old { background: #ffd84a; }

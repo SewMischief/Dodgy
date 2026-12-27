@@ -1,6 +1,7 @@
 // The Archive (docs/restructure-plan.md, Phase 6): each closed event packed into one small text file.
 // The pack is plain JSON text: easy to read, share, and keep. The event's layouts and breakouts leave the live lists
 // once the pack is checked; its tournament and tracked matches stay live, so Stats and team pages keep counting them.
+import { toShare } from '../notes/about';
 import { checkMade, made, type Made } from '../lib/version';
 import { del, get, set } from 'idb-keyval';
 import { loadLayout, newId, saveLayout } from '../lib/store';
@@ -56,8 +57,13 @@ export async function loadPack(id: string): Promise<ArchivePack | undefined> {
   return text ? (JSON.parse(text) as ArchivePack) : undefined;
 }
 
-export async function packText(id: string): Promise<string | undefined> {
-  return (await get(packKey(id))) as string | undefined;
+/** A pack's own text, just as it's kept. */
+const packText = async (id: string) => (await get(packKey(id))) as string | undefined;
+
+/** A pack as a file to send: its layouts leave without the notes that are just for you. */
+export async function packToShare(id: string): Promise<string | undefined> {
+  const p = await loadPack(id);
+  return p && JSON.stringify({ ...p, layouts: p.layouts.map(toShare) });
 }
 
 function recordOf(t?: Tournament): string {

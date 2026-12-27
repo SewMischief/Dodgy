@@ -83,7 +83,7 @@ export default function TeamScreen({ page, onPage, onMe, first }: {
           { key: 'travel', label: 'My travel', icon: SECTION_ICON.trip, onClick: () => go('info', 'travel') },
           { key: 'info', label: 'My info', icon: SECTION_ICON.profile, onClick: () => go('info', 'top') },
           ...(state.approved ? [{ key: 'house', label: 'The house', icon: SECTION_ICON.home, onClick: () => go('trip', 'house') }] : []),
-          ...(state.owner ? [{ key: 'people', label: 'Who can get in', icon: DM_ICON.lock, as: 'row' as const, onClick: () => go('trip', 'people') }] : []),
+          ...(state.owner ? [{ key: 'people', label: 'Who can get in', icon: DM_ICON.lock, as: 'row' as const, onClick: () => go('trip', 'people') }, { key: 'usage', label: 'Dodgy use', icon: SECTION_ICON.stats, as: 'row' as const, onClick: () => go('trip', 'usage') }] : []),
         ]
       : null,
   );

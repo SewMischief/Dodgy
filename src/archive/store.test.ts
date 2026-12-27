@@ -137,7 +137,7 @@ test('Copy as new event keeps the wedge upside down, and deleting the copy keeps
 
 test('importing an archive file for an event already in the Archive adds to it and takes nothing out', async () => {
   await closed();
-  const theirs = JSON.parse((await archive.packText('e1'))!);
+  const theirs = JSON.parse((await archive.packToShare('e1'))!);
   theirs.layouts = [{ ...theirs.layouts[0], bunkers: [] }, { ...layout(), id: 'f2', name: 'Second' }];
   theirs.breakouts = { f1: [{ ...drawn, id: 'b2', name: 'Theirs' }] };
   await archive.importPack(JSON.stringify(theirs));
@@ -146,4 +146,12 @@ test('importing an archive file for an event already in the Archive adds to it a
   assert.deepEqual(p.layouts.map((l) => l.id), ['f1', 'f2']);
   assert.deepEqual(p.breakouts.f1.filter((b) => !b.id.startsWith('plan:')).map((b) => b.name), ['Fifty', 'Theirs']);
   assert.ok(await get('archive:e1'));
+});
+
+test('a shared archive file leaves out notes that are just for you, and Reopen still brings them back', async () => {
+  await closed();
+  const file = (await archive.packToShare('e1'))!;
+  assert.ok(file.includes('For the team') && !file.includes('Mine only'));
+  await archive.reopen('e1');
+  assert.deepEqual((await loadLayout('f1'))!.notes, layout().notes);
 });

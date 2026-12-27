@@ -44,6 +44,14 @@ test('Switch ends fixes this point and the ones after, and new points follow fro
   assert.deepEqual([first.pitA, first.points[0].sideA], ['right', 'right']);
 });
 
+test('changing an earlier result leaves the ends someone set by hand after it', () => {
+  const m = switchEnds(match(pt('left', 'none'), pt('left', 'B'), pt('right', 'A', [move(5)]), pt('left')), 2);
+  assert.deepEqual(sides(m), ['left', 'left', 'left', 'right']);
+  const fixed = setResult(m, 0, { winner: 'A' });
+  assert.deepEqual(sides(fixed), ['left', 'right', 'left', 'right']);
+  assert.deepEqual(fixed.points.slice(2), m.points.slice(2), 'spots stay too');
+});
+
 test('new points start on the pit side, and change ends only after a scored point', () => {
   assert.equal(newPoint(match()).sideA, 'left');
   assert.equal(newPoint(match(pt('left', 'none'))).sideA, 'left');
