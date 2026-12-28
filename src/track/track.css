@@ -67,7 +67,8 @@ html.phone .talk-words { display: none; }
 .tchip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tchip.dead .pchip { opacity: 0.45; text-decoration: line-through; border-color: var(--line) !important; }
 .tchip.dead .tchip-name { opacity: 0.6; }
-.thumb { position: relative; overflow: hidden; margin: 0 12px calc(var(--safe-bottom) + 14px); height: 132px; border-radius: 28px; border: 1.5px solid var(--line); background: var(--panel); color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 18px; font-weight: 800; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform 120ms ease-out; }
+/* min-width: a long name in the small line is cut, never makes the button grow over its neighbor or off the screen. */
+.thumb { position: relative; min-width: 0; overflow: hidden; margin: 0 12px calc(var(--safe-bottom) + 14px); height: 132px; border-radius: 28px; border: 1.5px solid var(--line); background: var(--panel); color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 18px; font-weight: 800; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform 120ms ease-out; }
 .thumb b { font-size: 30px; line-height: 1; }
 .thumb small { font-size: 12px; font-weight: 600; color: var(--muted); max-width: 100%; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .thumb:active { transform: scale(0.97); }
@@ -85,7 +86,8 @@ html.phone .talk-words { display: none; }
 .sel-row, .sel-covers { display: flex; align-items: center; gap: 6px; overflow-x: auto; }
 .sel-covers { flex-wrap: wrap; padding: 2px 4px; }
 .sel-covers .muted { color: #cbd5e1; }
-.sel-name { display: flex; align-items: center; gap: 6px; color: #fff; font-weight: 800; font-size: 15px; white-space: nowrap; padding: 0 6px; }
+.sel-name { display: flex; align-items: center; gap: 6px; color: #fff; font-weight: 800; font-size: 15px; white-space: nowrap; padding: 0 6px; min-width: 0; }
+.sel-name > span:last-child { overflow: hidden; text-overflow: ellipsis; }
 .sel-bar .btn { min-height: 44px; white-space: nowrap; }
 .sel-bar .btn.sel-out { background: #dc2626; border-color: #dc2626; color: #fff; }
 .sel-bar .btn.sel-pen { background: #f59e0b; border-color: #f59e0b; color: #111; }
@@ -166,7 +168,7 @@ table.stats th { color: var(--muted); font-size: 13px; font-weight: 700; }
   .match-body { flex-direction: column; }
 }
 /* N5 (Goldy's outdoor keepers, Dec 18): a phone held upright gets one huge next-step button across the bottom
-   (Out for a picked player, else the next moment), then We won and They won; Undo and Shoot sit small above. */
+   (the next moment), then We won and They won; Undo and Shoot sit small above. */
 .won-row { display: none; }
 @media (orientation: portrait) {
   html.phone .match-body.tracking { grid-template-areas: 'field field' 'lt rt' 'undo shoot' 'next next' 'won won'; }
@@ -175,9 +177,6 @@ table.stats th { color: var(--muted); font-size: 13px; font-weight: 700; }
   html.phone .thumb.undo b, html.phone .thumb.shoot b { font-size: 22px; }
   html.phone .thumb.undo small, html.phone .thumb.shoot small { display: none; }
   html.phone .match-body.tracking:has(.thumb.shoot) .thumb.next { height: 112px; margin-bottom: 8px; border-radius: 6px; background: var(--primary-bg); border-color: var(--primary-bg); color: var(--primary-text); font-size: 24px; font-weight: 800; }
-  html.phone .match-body.tracking:has(.thumb.shoot) .thumb.next.elim { background: #ffd400; border-color: #111; color: #111; }
-  html.phone .thumb.next.elim b { font-size: 36px; }
-  html.phone .thumb.next.elim small { color: #111c; font-size: 14px; }
   html.phone .won-row { grid-area: won; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 12px calc(var(--safe-bottom) + 10px); }
   html.phone .won-row .btn { min-height: 64px; font-size: 20px; font-weight: 800; border-width: 3px; border-radius: 6px; text-transform: uppercase; }
   html.phone .won-row .won-us { background: #16a34a; color: #fff; }
@@ -261,11 +260,13 @@ html.phone .where-pill .wp-short { display: inline; }
   html.phone:not(.tablet) .match-body.tracking .pchip { min-width: 34px; min-height: 34px; padding: 0; font-size: 13px; }
   html.phone:not(.tablet) .match-body.tracking .watch-eye { position: absolute; top: -2px; right: -2px; }
   html.phone:not(.tablet) .thumb.undo, html.phone:not(.tablet) .thumb.shoot { height: 48px; margin-bottom: 6px; }
-  /* The big yellow button already has the picked player's name and Out, so the bar drops both and the rest fits. */
-  html.phone:not(.tablet) .sel-row:has(.sel-out) .sel-out, html.phone:not(.tablet) .sel-row:has(.sel-out) .sel-name { display: none; }
+  /* The name sits in a slim line on top, so Out and the rest fit in one row under it. */
+  html.phone:not(.tablet) .sel-bar { padding-top: 24px; }
+  html.phone:not(.tablet) .sel-name { position: absolute; top: 5px; left: 6px; right: 6px; font-size: 13px; line-height: 1.1; }
   html.phone:not(.tablet) .sel-bar { width: calc(100% - 16px); }
   html.phone:not(.tablet) .sel-row { gap: 4px; }
-  html.phone:not(.tablet) .sel-row .btn { flex: 1 1 auto; min-width: 0; padding: 0 6px; font-size: 14px; line-height: 1.15; }
+  html.phone:not(.tablet) .sel-row .btn { flex: 1 1 auto; min-width: 0; padding: 0 5px; font-size: 13px; line-height: 1.15; }
+  html.phone:not(.tablet) .sel-row .btn:is(.sel-out, .sel-pen) { flex-shrink: 0; }
   /* Two other teams playing: their names fit on two lines. */
   html.phone:not(.tablet) .won-row:not(:has(.won-us)) .btn { padding: 0 6px; font-size: 15px; line-height: 1.15; }
   html.phone:not(.tablet) .match-body.tracking:has(.thumb.shoot) .thumb.next { height: 84px; }
@@ -288,6 +289,12 @@ html.phone .where-pill .wp-short { display: inline; }
   .thumb.undo { margin-left: 6px; }
   .thumb.next { margin: 0 6px calc(var(--safe-bottom) + 6px); }
   .thumb b { font-size: 18px; }
+  /* A long name gives way, so every button in the picked player's bar shows. */
+  .sel-bar { width: calc(100% - 16px); }
+  .sel-row { gap: 4px; }
+  .sel-name { flex: 1 0 84px; padding: 0 2px; font-size: 13px; }
+  .sel-row .btn { min-width: 0; padding: 0 8px; font-size: 13px; line-height: 1.15; }
+  .sel-row .btn:is(.sel-out, .sel-pen) { flex-shrink: 0; }
 }
 /* The smallest sideways iPhone (320 px high): the name and score share less room, so five circles clear Undo and Shoot. */
 @media (max-height: 340px) {

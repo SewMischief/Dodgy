@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bunkerAt, markTarget, nearestPlayer, runSpot, type PlacedOutline, type Spot } from './select.ts';
+import { bunkerAt, markTarget, nearestPlayer, runSpot, twoFingers, type PlacedOutline, type Spot } from './select.ts';
 
 // Five players stacked in the start box, 3.3 ft apart, as at the start of a point.
 const box: Spot[] = ['11', '19', 'MJ', '92', '33'].map((k, i) => ({ key: k, x: 148, y: 40 + i * 3.3, alive: true }));
@@ -43,4 +43,19 @@ test('a player sent to a bunker stands just behind it, on the side they came fro
   // Turned 90°, the brick's left face is at x = 73.
   assert.ok(bx < 73 && bx > 71, `bx=${bx}`);
   assert.ok(Math.abs(by - 40) < 1e-6);
+});
+
+test('two fingers spreading on a player are a pinch, whichever one reports first', () => {
+  assert.equal(twoFingers([100, 100], [90, 100], [200, 100], [200, 100]), undefined);
+  assert.equal(twoFingers([100, 100], [90, 100], [200, 100], [212, 100]), 'pinch');
+  assert.equal(twoFingers([100, 100], [100, 100], [200, 100], [170, 100]), 'pinch');
+});
+
+test('a run with a second finger resting, or following along, is shooting on the move', () => {
+  assert.equal(twoFingers([100, 100], [130, 100], [300, 300], [302, 300]), 'run');
+  assert.equal(twoFingers([100, 100], [130, 100], [100, 140], [128, 140]), 'run');
+  // A short one is settled when the fingers lift; a still pair logs nothing.
+  assert.equal(twoFingers([100, 100], [115, 100], [300, 300], [300, 300]), undefined);
+  assert.equal(twoFingers([100, 100], [115, 100], [300, 300], [300, 300], true), 'run');
+  assert.equal(twoFingers([100, 100], [103, 100], [300, 300], [300, 300], true), undefined);
 });

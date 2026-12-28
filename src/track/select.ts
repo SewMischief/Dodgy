@@ -33,6 +33,19 @@ export function markTarget(c: [number, number], players: Spot[], r: number, move
   return nearestPlayer(c[0], c[1], where, r);
 }
 
+/**
+ * A second finger came down while the first was on a player, on the glass: the first went from a0 to a1, the second
+ * from b0 to b1. Both spreading or closing is a pinch. The first running off while the second rests, or both going
+ * the same way, is a player who shot on the move. Undefined = can't tell yet; `done` = the fingers lifted, so decide.
+ */
+export function twoFingers(a0: [number, number], a1: [number, number], b0: [number, number], b1: [number, number], done = false): 'pinch' | 'run' | undefined {
+  const [da, db] = [Math.hypot(a1[0] - a0[0], a1[1] - a0[1]), Math.hypot(b1[0] - b0[0], b1[1] - b0[1])];
+  const spread = Math.abs(Math.hypot(a1[0] - b1[0], a1[1] - b1[1]) - Math.hypot(a0[0] - b0[0], a0[1] - b0[1]));
+  if (db > 9 && spread > 14) return 'pinch';
+  // A pinch's fingers report one after the other, so wait for a clear run before calling it one.
+  return da > (done ? 9 : 24) ? 'run' : undefined;
+}
+
 export type Outline = { kind: 'circle'; r: number } | { kind: 'poly'; pts: number[] };
 
 /** A bunker as drawn on the field: its spot, turn (degrees, clockwise on screen), flip, and outline. */
