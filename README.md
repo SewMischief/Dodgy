@@ -72,6 +72,11 @@ node scripts/e2e/play/cards-fit.cjs                   # the game's cards keep th
 node scripts/e2e/textsize.mjs [--device="iPhone SE (3rd gen)"] # step 9: no tiny words, no text box under 16 px, nothing wider than the screen, on 34 pages
 ```
 
+## The players in the game
+
+`src/play/players.ts` dresses them, and `pose()` in `src/play/game.js` moves them. Their shape and picture (`src/play/player.json`
+and `player.webp`) are made from scratch by `scripts/players/make.sh`, with free tools. Nothing in them comes from another model.
+
 ## Real bunker shapes from 3D-printer files
 
 Bunkers with a `model` in `src/lib/library.ts` use a real shape from an STL file instead of a

@@ -94,7 +94,7 @@ const field = defineConfig({
         globIgnores: ['**/firebase-*.js'],
         // Lexend (the app font) is stored for offline; the accent-letter file and Public Sans are kept once first used.
         // So is the whole 2026 season of NXL underlays (Goldy, Dec 22), ~600 KB.
-        globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}', 'assets/lexend-latin-wght-*.woff2', 'banners.webp', 'maps/nxl-2026/*.jpg'],
+        globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}', 'assets/lexend-latin-wght-*.woff2', 'banners.webp', 'assets/player-*.webp', 'maps/nxl-2026/*.jpg'],
         runtimeCaching: [FONT_CACHE],
       },
     }),
@@ -141,7 +141,7 @@ const dodgy = defineConfig({
       },
       workbox: {
         // Lexend (the app font) is stored for offline; the accent-letter file and Public Sans are kept once first used.
-        globPatterns: ['**/*.{js,css,html,png,jpg,svg,webmanifest}', 'assets/lexend-latin-wght-*.woff2', 'banners.webp', 'teams/*.webp'],
+        globPatterns: ['**/*.{js,css,html,png,jpg,svg,webmanifest}', 'assets/lexend-latin-wght-*.woff2', 'banners.webp', 'assets/player-*.webp', 'teams/*.webp'],
         // Online sync is parked (PR 32): don't store its 600 KB on the iPad. It still loads from the web if switched on.
         // Play's files are stored, so it works offline without being opened first (Goldy, Dec 23). They still load into
         // memory only when Play opens.

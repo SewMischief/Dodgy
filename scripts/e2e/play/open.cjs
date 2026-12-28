@@ -8,7 +8,7 @@ const { extname, join, resolve } = require('node:path');
 const { tmpdir } = require('node:os');
 
 const root = resolve(__dirname, '../../..');
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webp': 'image/webp' };
 
 const APP = `<!doctype html><style>body{margin:0}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style><script>
 onmessage = (e) => (e.data.play === 'ready' ? e.source.postMessage({ play: 'setup', setup }, '*') : (said = e.data.play));
