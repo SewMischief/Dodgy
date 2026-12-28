@@ -20,7 +20,7 @@ const gameOn = (d: string, more: Partial<Match> = {}): Match => ({
   points: [{ id: 'p1', sideA: 'left', lineupA: [`${d}heat0`, `${d}heat1`], lineupB: [`${d}twin0`], beats: [1, 0, 0], done: true, winner: 'A', steps: { [`A:${d}heat0`]: [null] }, events: [{ id: 'e', phase: 0, beat: 1, kind: 'out', team: 'B', player: `${d}twin0`, x: 1, y: 1, by: { team: 'A', player: `${d}heat1` } }] }],
   ...more,
 });
-const file = (d: string, more: { trip?: string; tournament?: Tournament; match?: Match } = {}) => JSON.stringify({ dodgy: 'match', v: 1, trip: 'trip', tournament: tourOn(d), match: gameOn(d), ...more });
+const file = (d: string, more: { trip?: string; start?: string; tournament?: Tournament; match?: Match } = {}) => JSON.stringify({ dodgy: 'match', v: 1, trip: 'trip', tournament: tourOn(d), match: gameOn(d), ...more });
 const eventHere = (more = {}) => ({ ...blankEvent(), id: 'ev', name: 'Test Open 2027', tournamentId: 'mytour', teamTrip: { id: 'trip', version: 1 }, ...more });
 
 beforeEach(async () => {
@@ -56,16 +56,58 @@ test('one name on two people goes by number, and a player nobody named goes by n
   assert.deepEqual((await loadMatch('xxgame'))!.points[0].lineupA, ['myp1', 'myp0', 'myp2', 'xxp3', 'myp4']);
 });
 
+test('nobody is guessed: with two of that name and no number to tell, a player stays their own', async () => {
+  const roster = (d: string, ...who: Array<[string, string]>) => [{ ...team(`${d}heat`, 'Heat', []), players: who.map(([name, number], i) => ({ id: `${d}p${i}`, name, number })) }];
+  const land = async (theirs: Array<[string, string]>) => {
+    await saveTournament(tourOn('my', { teams: roster('my', ['Jo Kim', '4'], ['Jo Kim', '7']) }));
+    const teams = roster('xx', ...theirs);
+    await importAny(file('xx', { tournament: tourOn('xx', { teams }), match: gameOn('xx', { points: [{ ...gameOn('xx').points[0], lineupA: teams[0].players.map((p) => p.id) }] }) }));
+    return (await loadMatch('xxgame'))!.points[0].lineupA;
+  };
+  assert.deepEqual(await land([['Jo Kim', '9']]), ['xxp0']);
+  assert.deepEqual(await land([['Jo Kim', '9'], ['Jo Kim', '7']]), ['myp0', 'myp1'], 'the last one left is the last one left, in any order');
+});
+
+test('two teams of one name in two divisions stay apart, and a link counts for more than a name', async () => {
+  const library = [{ id: 'pro', key: 'twins', name: 'Twins', players: [], updatedAt: 1 }, { id: 'semi', key: 'twins', name: 'Twins', division: 'Semi-Pro X-Ball', players: [], updatedAt: 1 }];
+  await set('library:teams', library);
+  const land = async (mine: Partial<Team>, theirs: Partial<Team>) => {
+    await saveTournament(tourOn('my', { teams: [{ ...team('mytwin', 'Twins', []), ...mine }] }));
+    await importAny(file('xx', { tournament: tourOn('xx', { teams: [{ ...team('xxtwin', 'Twins', []), ...theirs }] }) }));
+    return (await loadMatch('xxgame'))!.teamB;
+  };
+  assert.equal(await land({ lib: 'pro' }, { lib: 'semi' }), 'xxtwin');
+  assert.equal(await land({ lib: 'pro' }, {}), 'mytwin');
+  assert.equal(await land({ lib: 'pro' }, { lib: 'made on their device' }), 'mytwin');
+  assert.equal(await land({ lib: 'pro' }, { lib: 'pro', name: 'Twins of Tampa' }), 'mytwin');
+});
+
 test('a team each of us added to the same tournament isn’t there twice', async () => {
   await importAny(file('xx', { trip: undefined, tournament: tourOn('xx', { id: 'mytour' }), match: gameOn('xx', { tournamentId: 'mytour' }) }));
   assert.equal((await loadTournaments())[0].teams.length, 2);
   assert.equal((await loadMatch('xxgame'))!.teamA, 'myheat');
 });
 
-test('a tournament of another trip, or with no trip, stays its own', async () => {
-  await importAny(file('xx', { trip: 'other' }));
-  await importAny(file('yy', { trip: undefined }));
-  assert.deepEqual((await loadTournaments()).map((t) => t.id).sort(), ['mytour', 'xxtour', 'yytour']);
+test('two people who each typed the tournament in still combine: it goes by its name, with the year', async () => {
+  await saveMatch(gameOn('my'));
+  await importAny(file('xx', { trip: undefined, tournament: tourOn('xx', { name: 'test  open 2027' }) }));
+  assert.deepEqual((await loadTournaments()).map((t) => t.id), ['mytour']);
+  assert.equal(new Set((await listMatches()).map((m) => m.key)).size, 1);
+});
+
+test('another year’s, another division’s, another trip’s, or one months apart stays its own', async () => {
+  const tours = async (more: Parameters<typeof file>[1]) => {
+    await clear();
+    await saveEvent(eventHere({ start: '2027-06-01' }));
+    await saveTournament(tourOn('my'));
+    await importAny(file('xx', { trip: undefined, ...more }));
+    return (await loadTournaments()).length;
+  };
+  assert.equal(await tours({ tournament: tourOn('xx', { name: 'Test Open 2026' }) }), 2);
+  assert.equal(await tours({ tournament: tourOn('xx', { division: 'Semi-Pro X-Ball' }) }), 2);
+  assert.equal(await tours({ trip: 'other' }), 2);
+  assert.equal(await tours({ start: '2027-10-01' }), 2);
+  assert.equal(await tours({ start: '2027-06-02' }), 1);
 });
 
 test('an event here with no teams yet takes the tournament that comes with a game', async () => {
@@ -92,8 +134,10 @@ test('my tournament never points at a layout that isn’t on this device', async
   assert.equal((await loadTournaments())[0].layoutId, 'theirs');
 });
 
-test('a file says which trip its tournament is', async () => {
+test('a file says which trip its tournament is, and its first day', async () => {
+  await saveEvent(eventHere({ start: '2027-06-01' }));
   const events = await loadAllEvents();
   assert.equal(matchFile(gameOn('my'), tourOn('my'), events).trip, 'trip');
+  assert.equal(matchFile(gameOn('my'), tourOn('my'), events).start, '2027-06-01');
   assert.equal(matchFile(gameOn('xx'), tourOn('xx'), events).trip, undefined);
 });

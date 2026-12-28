@@ -3,12 +3,14 @@ import { cleanLayout, cleanMatch, cleanTournament } from '../lib/importCheck';
 import { keepAnswers } from './merge';
 import type { Layout } from '../lib/types';
 import { checkMade, made, type Made } from '../lib/version';
-import { norm } from '../lib/names';
+import { farApart, norm } from '../lib/names';
 import { loadLayout, newId, saveLayout } from '../lib/store';
+import { isPro } from '../events/pro';
 import { loadAllEvents, saveEvent } from '../events/store';
 import type { DodgyEvent } from '../events/types';
+import { loadTeams } from '../library/store';
 import { matchKey } from './keys';
-import type { Breakout, Match, Tournament } from './types';
+import type { Breakout, Match, Player, Team, Tournament } from './types';
 import { loadBreakouts, loadMatch, loadTournaments, saveBreakouts, saveMatch, saveTournament } from './store';
 
 // Sharing between staff iPads uses plain files (AirDrop, Messages, Files): no accounts, no servers.
@@ -22,6 +24,8 @@ export interface MatchFile {
   tournament: Tournament;
   /** Its event's trip in the team's app: everyone who starts from it has the same one (events/teamTrip.ts). */
   trip?: string;
+  /** Its event's first day. */
+  start?: string;
 }
 
 export interface TournamentFile {
@@ -30,6 +34,7 @@ export interface TournamentFile {
   made?: Made;
   tournament: Tournament;
   trip?: string;
+  start?: string;
   layout?: Layout;
   breakouts?: Breakout[];
 }
@@ -82,9 +87,13 @@ export async function shareDataUrl(name: string, dataUrl: string) {
   a.remove();
 }
 
-const tripIn = (events: DodgyEvent[], tourId: string) => events.find((e) => e.tournamentId === tourId)?.teamTrip?.id;
+/** What a file says about its tournament's event, to tell which one it is on another device. */
+const about = (tour: Tournament, events: DodgyEvent[]) => {
+  const e = events.find((x) => x.tournamentId === tour.id);
+  return { trip: e?.teamTrip?.id, start: e?.start };
+};
 
-export const matchFile = (match: Match, tournament: Tournament, events: DodgyEvent[]): MatchFile => ({ dodgy: 'match', v: 1, match, tournament, trip: tripIn(events, tournament.id) });
+export const matchFile = (match: Match, tournament: Tournament, events: DodgyEvent[]): MatchFile => ({ dodgy: 'match', v: 1, match, tournament, ...about(tournament, events) });
 
 export async function exportMatch(m: Match, t: Tournament): Promise<string> {
   const f: MatchFile = { ...matchFile(m, t, await loadAllEvents()), made: made([], [m]) };
@@ -104,7 +113,7 @@ export async function exportMatches(ms: Match[], tours: Tournament[]): Promise<s
 export async function exportTournament(t: Tournament): Promise<string> {
   const layout = t.layoutId ? await loadLayout(t.layoutId) : undefined;
   const breakouts = t.layoutId ? await loadBreakouts(t.layoutId) : [];
-  const f: TournamentFile = { dodgy: 'tournament', v: 1, made: made(breakouts), tournament: t, trip: tripIn(await loadAllEvents(), t.id), layout: layout && toShare(layout), breakouts };
+  const f: TournamentFile = { dodgy: 'tournament', v: 1, made: made(breakouts), tournament: t, ...about(t, await loadAllEvents()), layout: layout && toShare(layout), breakouts };
   return shareFile(`${safeName(t.name)}.dodgytournament.json`, JSON.stringify(f));
 }
 
@@ -132,7 +141,6 @@ export async function importAny(text: string, myStaffId?: string): Promise<strin
       damaged++;
       continue;
     }
-    const event = it.trip ? events.find((e) => e.teamTrip?.id === it.trip) : undefined;
     if (it.dodgy === 'tournament') {
       // The layout is checked first, so a broken one can't crash the field screens.
       it.layout = cleanLayout(it.layout);
@@ -140,7 +148,7 @@ export async function importAny(text: string, myStaffId?: string): Promise<strin
         const have = await loadLayout(it.layout.id);
         if (!have) await saveLayout(it.layout);
       }
-      await mergeTournament(t, event);
+      await mergeTournament(t, it, events);
       if (it.layout && it.breakouts?.length) {
         const mine = await loadBreakouts(it.layout.id);
         const ids = new Set(mine.map((b) => b.id));
@@ -148,7 +156,7 @@ export async function importAny(text: string, myStaffId?: string): Promise<strin
       }
       tours++;
     } else if (it.dodgy === 'match' && sent) {
-      const m = inTour(sent, await mergeTournament(t, event));
+      const m = inTour(sent, await mergeTournament(t, it, events));
       if (m.staff && m.staff === myStaffId) {
         // My own match coming back: keep whichever is newer.
         const mine = await loadMatch(m.id);
@@ -181,26 +189,43 @@ type Ids = Map<string, string>;
 /** What someone is called, or nothing if nobody filled it in. */
 const called = (p: { name: string }) => (/^(unknown|new player)\b/i.test(p.name) ? '' : norm(p.name));
 
-/**
- * Which of mine each of theirs is, each of mine only once: by id, else by name (and by number, when two have that name).
- * One that either of us has no name for goes by number.
- */
-function pairs<T extends { id: string; name: string; number?: string }>(theirs: T[], mine: T[]): Array<[T, T]> {
-  const free = mine.filter((m) => !theirs.some((t) => t.id === m.id));
-  return theirs.flatMap((t): Array<[T, T]> => {
-    const named = free.filter((m) => called(t) && called(m) === called(t));
-    const numbered = (m: T) => !!t.number && m.number === t.number;
-    const same = mine.find((m) => m.id === t.id) ?? named.find(numbered) ?? named[0] ?? free.find((m) => numbered(m) && !(called(t) && called(m)));
-    if (!same) return [];
-    if (free.includes(same)) free.splice(free.indexOf(same), 1);
-    return [[t, same]];
-  });
+type Same<T> = (theirs: T, mine: T) => boolean;
+const eq = (a?: string, b?: string) => !!a && a === b;
+
+/** How to tell a player is the same one, best first. */
+const PLAYER: Same<Player>[] = [
+  (a, b) => a.id === b.id,
+  (a, b) => eq(a.pid, b.pid),
+  (a, b) => eq(called(a), called(b)) && a.number === b.number,
+  (a, b) => eq(called(a), called(b)),
+  // One that either of us has no name for.
+  (a, b) => eq(a.number, b.number) && !(called(a) && called(b)),
+];
+/** And a team. `library`: the ids in mine. Two that it knows as different teams are, even with one name. */
+const teamIs = (library: Set<string>): Same<Team>[] => [
+  (a, b) => a.id === b.id,
+  (a, b) => eq(a.lib, b.lib),
+  (a, b) => eq(norm(a.name), norm(b.name)) && !(library.has(a.lib!) && library.has(b.lib!)),
+];
+
+/** Which of mine each of theirs is. Only where just one on each side fits, so nobody is guessed: the rest stay their own. */
+function pairs<T>(theirs: T[], mine: T[], ways: Same<T>[]): Array<[T, T]> {
+  const out: Array<[T, T]> = [];
+  for (const same of ways) {
+    const left = theirs.filter((t) => !out.some(([x]) => x === t));
+    const free = mine.filter((m) => !out.some(([, x]) => x === m));
+    for (const t of left) {
+      const [m, ...more] = free.filter((x) => same(t, x));
+      if (m && !more.length && left.filter((x) => same(x, m)).length === 1) out.push([t, m]);
+    }
+  }
+  return out;
 }
 
 /** The ids my copy of a tournament has for what's in theirs. */
-function idsHere(theirs: Tournament, mine: Tournament): Ids {
-  const teams = pairs(theirs.teams, mine.teams);
-  const same = [[theirs, mine], ...teams, ...teams.flatMap(([a, b]) => pairs(a.players, b.players))];
+function idsHere(theirs: Tournament, mine: Tournament, library: Set<string>): Ids {
+  const teams = pairs(theirs.teams, mine.teams, teamIs(library));
+  const same = [[theirs, mine], ...teams, ...teams.flatMap(([a, b]) => pairs(a.players, b.players, PLAYER))];
   return new Map(same.filter(([a, b]) => a.id !== b.id).map(([a, b]) => [a.id, b.id]));
 }
 
@@ -215,13 +240,18 @@ function inTour(m: Match, ids: Ids): Match {
 }
 
 /**
- * Same tournament on two iPads: keep one tournament, add any teams or players that are missing. It's the same one when it
- * has the same id, or when `event`, mine for the same trip in the team's app, has one. Returns the ids mine has instead
- * of theirs.
+ * Same tournament on two iPads: keep one tournament, add any teams or players that are missing. It's the same one when
+ * both events are the same `trip` in the team's app, or it has the same id, or, typed in by hand on both, the very same
+ * name. Returns the ids mine has instead of theirs.
  */
-async function mergeTournament(theirs: Tournament, event?: DodgyEvent): Promise<Ids> {
+async function mergeTournament(theirs: Tournament, { trip, start }: Pick<MatchFile, 'trip' | 'start'>, events: DodgyEvent[]): Promise<Ids> {
   const all = await loadTournaments(true);
-  const mine = all.find((x) => x.id === event?.tournamentId) ?? all.find((x) => x.id === theirs.id);
+  const event = trip ? events.find((e) => e.teamTrip?.id === trip) : undefined;
+  const named = (x: Tournament) => {
+    const its = about(x, events);
+    return isPro(x) && isPro(theirs) && norm(x.name) === norm(theirs.name) && !(trip && its.trip) && !farApart(start, its.start);
+  };
+  const mine = all.find((x) => x.id === event?.tournamentId) ?? all.find((x) => x.id === theirs.id) ?? all.find(named);
   if (!mine) {
     await saveTournament(theirs);
     if (event) {
@@ -230,7 +260,7 @@ async function mergeTournament(theirs: Tournament, event?: DodgyEvent): Promise<
     }
     return new Map();
   }
-  const ids = idsHere(theirs, mine);
+  const ids = idsHere(theirs, mine, new Set((await loadTeams()).map((t) => t.id)));
   const t = withIds(theirs, ids);
   const teams = [...mine.teams];
   for (const tm of t.teams) {

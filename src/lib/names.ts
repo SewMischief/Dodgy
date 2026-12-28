@@ -24,5 +24,8 @@ export function nameWithYear(name: string, start?: string): string {
   return yearIn(n) ? n : `${n} ${yearIn(start) ?? new Date().getFullYear()}`;
 }
 
+/** Two events of one name whose first days are more than two weeks apart aren't the same one. */
+export const farApart = (a?: string, b?: string) => !!a && !!b && Math.abs(Date.parse(a) - Date.parse(b)) > 14 * 86_400_000;
+
 /** In a sentence: "Heat, Impact, and Dynasty". */
 export const listText = (words: string[]) => (words.length < 3 ? words.join(' and ') : `${words.slice(0, -1).join(', ')}, and ${words.at(-1)}`);

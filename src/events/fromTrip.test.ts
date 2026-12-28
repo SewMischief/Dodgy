@@ -7,7 +7,7 @@ import type { Team } from '../track/types.ts';
 import type { TeamTrip } from './teamTrip.ts';
 
 const { clear, set } = await import('idb-keyval');
-const { blankEvent, ensureTournament, loadEvent, saveEvent } = await import('./store.ts');
+const { blankEvent, deleteEvent, ensureTournament, loadEvent, saveEvent } = await import('./store.ts');
 const { K_TEAMS } = await import('../library/store.ts');
 const { loadTournaments, saveTournament } = await import('../track/store.ts');
 const { eventFromTrip, intoEvent, staysHere } = await import('./fromTrip.ts');
@@ -17,10 +17,11 @@ const libTeam = (id: string, name: string, division: string, players = 0): Libra
 const PRO = 'Pro X-Ball', SEMI = 'Semi-Pro X-Ball';
 const TRIP: TeamTrip = { id: 't1', version: 4, by: 'Goldy', name: 'Test Open', place: 'Tampa, FL', start: '2027-06-01', end: '2027-06-03', teams: ['Seattle Uprising', 'Heat', 'Twins', 'Nobody Yet'] };
 
-beforeEach(async () => {
+const newDevice = async () => {
   await clear();
   await set(K_TEAMS, [libTeam('su', 'Seattle Uprising', PRO, 5), libTeam('heat', 'Heat', PRO, 3), libTeam('tw1', 'Twins', PRO, 4), libTeam('tw2', 'Twins', SEMI)]);
-});
+};
+beforeEach(newDevice);
 const tourOf = async (tournamentId?: string) => (await loadTournaments()).find((t) => t.id === tournamentId)!;
 const names = (teams: Team[]) => teams.map((t) => t.name);
 
@@ -60,6 +61,48 @@ test('an event keeps its own name, layouts, and to-dos, and its tournament follo
   next = (await intoEvent(e.id, { ...infoOf(TRIP), name: 'Fake City 2027' }, { ...TRIP, name: 'Fake City 2027', version: 5 }))!;
   assert.equal(next.name, 'Fake City 2027');
   assert.equal((await tourOf(e.tournamentId)).name, 'Fake City 2027');
+});
+
+// A game is known by its tournament's and teams' ids (track/keys.ts), and so is a watcher's copy of it.
+test('everyone who starts from the same trip gets the same ids', async () => {
+  const ids = async (e?: { tournamentId?: string }) => { const t = await tourOf(e?.tournamentId); return [t.id, ...t.teams.map((x) => x.id)]; };
+  const mine = await ids(await eventFromTrip(TRIP));
+  await newDevice();
+  await set(K_TEAMS, []);
+  const theirs = await eventFromTrip({ ...TRIP, version: 5, name: 'Test Open Finals', teams: [...TRIP.teams].reverse() });
+  assert.deepEqual((await ids(theirs)).sort(), mine.sort());
+  assert.equal(new Set(mine).size, 5);
+
+  // A team added to the trip later, too, even in a tournament someone typed in before.
+  const more = { ...TRIP, version: 6, teams: [...TRIP.teams, 'Late Entry'] };
+  const late = async (e: { tournamentId?: string }) => (await tourOf(e.tournamentId)).teams.find((t) => t.name === 'Late Entry')!.id;
+  const here = await late((await intoEvent(theirs.id, infoOf(more), more))!);
+  await newDevice();
+  const typed = await ensureTournament({ ...blankEvent(), name: 'Test Open 2027' });
+  assert.equal(await late((await intoEvent(typed.id, infoOf(more), more))!), here);
+});
+
+test('an id is never used twice: not for a renamed team, and not for a tournament another event has', async () => {
+  const e = await eventFromTrip(TRIP);
+  const tour = await tourOf(e.tournamentId);
+  await saveTournament({ ...tour, teams: tour.teams.map((t) => (t.name === 'Heat' ? { ...t, name: 'Renamed' } : t)) });
+  await intoEvent(e.id, { ...infoOf(TRIP), teams: [...TRIP.teams, 'Renamed'] }, TRIP);
+  const { teams } = await tourOf(e.tournamentId);
+  assert.deepEqual(names(teams), ['Seattle Uprising', 'Renamed', 'Twins', 'Nobody Yet', 'Heat']);
+  assert.equal(new Set(teams.map((t) => t.id)).size, 5);
+  const again = await eventFromTrip({ ...TRIP, teams: ['Only One'] });
+  assert.notEqual(again.tournamentId, e.tournamentId);
+  assert.equal((await tourOf(e.tournamentId)).teams.length, 5);
+});
+
+test('an event deleted and made again finds its tournament again, with everything in it', async () => {
+  const e = await eventFromTrip(TRIP);
+  const tour = await tourOf(e.tournamentId);
+  await saveTournament({ ...tour, name: 'Renamed since', games: [{ a: tour.teams[0].id, b: tour.teams[1].id, sa: 1, sb: 0 }] });
+  await deleteEvent(e.id);
+  const next = await eventFromTrip(TRIP);
+  assert.equal(next.tournamentId, tour.id);
+  assert.equal((await tourOf(tour.id)).games!.length, 1);
 });
 
 test('a team that dropped out leaves, unless it’s ours or something here uses it', async () => {

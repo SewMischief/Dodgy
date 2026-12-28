@@ -5,7 +5,7 @@
 // A save there replaces the whole trip, and a trip is changed from other devices and in Logistics too. So the two are
 // mixed first (`mix`), and afterwards both have the same: nobody's change is quietly put back.
 import { LOGISTICS } from '../lib/logistics.ts';
-import { nameWithYear, norm, yearIn } from '../lib/names.ts';
+import { farApart, nameWithYear, norm, yearIn } from '../lib/names.ts';
 import type { DodgyEvent, TripInfo } from './types';
 
 export interface TeamTrip extends TripInfo {
@@ -49,7 +49,6 @@ export function tripProblem(t: TripInfo): string | undefined {
 }
 
 type Named = Pick<DodgyEvent, 'name' | 'start'>;
-const NEAR = 14 * 86_400_000;
 
 /**
  * The same name, apart from a year that only one of them has: Dodgy puts one on every event's name, and a trip's may have
@@ -66,7 +65,7 @@ export function sameTrip(event: Named, trip: Named): boolean {
   if (!sameName(event.name, trip.name)) return false;
   const [mine, theirs] = [yearIn(event.name), yearIn(trip.name)];
   if (mine && theirs) return true;
-  if (event.start && trip.start) return Math.abs(Date.parse(event.start) - Date.parse(trip.start)) <= NEAR;
+  if (event.start && trip.start) return !farApart(event.start, trip.start);
   // With no first day, the year is when the event was typed in, which can be the year before.
   const [a, b] = [Number(yearIn(event.start) ?? mine), Number(yearIn(trip.start) ?? theirs)];
   return !a || !b || a === b || (!event.start && b === a + 1);

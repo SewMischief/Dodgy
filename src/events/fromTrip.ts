@@ -1,5 +1,9 @@
 // Brings a trip from the team's app into an event here (Goldy, Dec 28): its name, place, and dates, and the teams going.
-import { nameWithYear } from '../lib/names';
+//
+// What it adds gets its id from the trip's, so it's the same on every device. Scouts' games and watchers' copies of them go
+// by those ids (track/keys.ts).
+import { nameWithYear, norm } from '../lib/names';
+import { newId } from '../lib/store';
 import { teamFromName, withTeams } from '../library/roster';
 import { loadTeams } from '../library/store';
 import { listMatches, loadTournaments, saveTournament } from '../track/store';
@@ -19,14 +23,19 @@ export async function staysHere(tour: Tournament): Promise<(name: string) => boo
 }
 
 /** The same tournament with the teams going: new ones bring their Library rosters, and the ones that dropped out leave. */
-async function withGoing(tour: Tournament, going: string[]): Promise<Tournament> {
+async function withGoing(tour: Tournament, going: string[], tripId: string): Promise<Tournament> {
   if (!going.length) return tour;
   const [goes, here, stays] = [hasTeam(going), hasTeam(tour.teams.map((t) => t.name)), await staysHere(tour)];
   const kept = tour.teams.filter((t) => !t.name.trim() || goes(t.name) || stays(t.name));
   const add = going.filter((n) => !here(n));
   if (!add.length) return kept.length === tour.teams.length ? tour : { ...tour, teams: kept };
   const library = await loadTeams();
-  return withTeams({ ...tour, teams: kept }, add.map((n) => teamFromName(n, library)));
+  const used = new Set(tour.teams.map((t) => t.id));
+  const idFor = (name: string) => {
+    const id = `${tripId}-${norm(name).replace(/[^a-z0-9]/g, '')}`;
+    return used.has(id) ? newId() : (used.add(id), id);
+  };
+  return withTeams({ ...tour, teams: kept }, add.map((n) => ({ ...teamFromName(n, library), id: idFor(n) })));
 }
 
 /**
@@ -36,13 +45,13 @@ async function withGoing(tour: Tournament, going: string[]): Promise<Tournament>
 export async function intoEvent(id: string, info: TripInfo, trip: TeamTrip): Promise<DodgyEvent | undefined> {
   const found = await loadEvent(id);
   if (!found) return undefined;
-  const e = info.teams.length ? await ensureTournament(found) : found;
+  const e = info.teams.length ? await ensureTournament(found, `trip-${trip.id}`) : found;
   const name = nameHere(e, info);
   const details = { name, place: info.place || undefined, start: info.start || undefined, end: info.end || undefined };
   const tour = (await loadTournaments()).find((t) => t.id === e.tournamentId);
   let teams = tour?.teams ?? [];
   if (tour) {
-    const next = await withGoing(tour, info.teams);
+    const next = await withGoing(tour, info.teams, trip.id);
     teams = next.teams;
     const rename = (s?: string) => (s === e.name ? name : s);
     if (next !== tour || (name !== e.name && (tour.name === e.name || tour.event === e.name))) await saveTournament({ ...next, name: rename(tour.name)!, event: rename(tour.event), updatedAt: Date.now() });
