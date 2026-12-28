@@ -8,6 +8,7 @@ import { Arrow, Circle, Ellipse, Group, Image as KImage, Layer, Line, Rect, Shap
 import { CONE_EDGE, CONE_MID, SLOW_NOTE, WIND_COLOR, heatMap, laneLook, shooters, slowText } from '../lib/laneLook';
 import { laneAz, windLane, windNote, type MatchWind } from '../weather/windLane';
 import { laneFlight, slowAt } from '../physics/lanes';
+import { Balls } from './ShotLine';
 import { markHeights } from '../lib/marks';
 import { RIM, aimShot, simShots, widthAt, type ShotSim } from '../physics/shotSim';
 import { pathFrom } from '../lib/shotSim2d';
@@ -1315,13 +1316,15 @@ const MarkShape = memo(function MarkShape({ m, cones, bounce, wind, paint, gun, 
   const onSelect = () => selectId(m.id);
   const onMove = (pts: number[], final: boolean) => moveId(m.id, pts, final);
   const info = layerInfo(m.layer);
-  const w = selected ? 0.75 : 0.5;
+  // Bounce shots are nearly as wide as lanes, so the balls show inside them.
+  const w = m.layer === 'bounce' ? (selected ? 1.2 : 0.95) : selected ? 0.75 : 0.5;
+  const head = m.layer === 'bounce' ? 2.8 : 2.2;
   const common = {
     stroke: info.color,
     fill: info.color,
     strokeWidth: w,
-    pointerLength: 2.2,
-    pointerWidth: 2.2,
+    pointerLength: head,
+    pointerWidth: head,
     lineCap: 'round' as const,
     lineJoin: 'round' as const,
     hitStrokeWidth: 4,
@@ -1410,16 +1413,19 @@ const MarkShape = memo(function MarkShape({ m, cones, bounce, wind, paint, gun, 
             const cut = slow === null ? lob.length : Math.max(4, (Math.round(slow * (lob.length / 2 - 1)) + 1) * 2);
             const fast = lob.slice(0, cut), dotted = lob.slice(Math.max(0, cut - 2));
             const sw = selected ? 1.4 : 1.1;
+            const balls = <Balls points={lob} color={info.color} width={sw} head={3} paint={paint} slow={slow ?? 1} />;
             return dotted.length > 2 && cut < lob.length ? (
               <>
                 {under(fast, sw)}
                 <Line {...common} points={fast} strokeWidth={sw} />
                 <Arrow {...common} points={dotted} strokeWidth={sw * 0.8} dash={[0.01, sw * 1.6]} dashEnabled pointerLength={3} pointerWidth={3.2} />
+                {balls}
               </>
             ) : (
               <>
                 {under(lob, sw)}
                 <Arrow {...common} points={lob} strokeWidth={sw} pointerLength={3} pointerWidth={3.2} />
+                {balls}
               </>
             );
           })()}
@@ -1433,6 +1439,7 @@ const MarkShape = memo(function MarkShape({ m, cones, bounce, wind, paint, gun, 
         <>
           {under(p, w)}
           <Arrow {...common} points={p} />
+          {m.layer === 'bounce' && <Balls points={p} color={info.color} width={w} head={head} paint={paint} />}
         </>
       )}
       <Circle x={p[0]} y={p[1]} radius={0.9} fill={info.color} stroke="#00000080" strokeWidth={0.15} listening={false} />

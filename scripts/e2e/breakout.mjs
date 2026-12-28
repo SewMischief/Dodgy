@@ -185,6 +185,12 @@ async function run(name) {
   await page.waitForTimeout(100);
   check((await page.locator('.bk-moment.edit').innerText()).trim() === '1', `${name}: holding a step's number opens that step`);
   await press(/^Set/);
+  // Their name, tapped with a finger: the sheet that opens stays open.
+  const label = page.locator('.bk-man, .bk-name').filter({ visible: true }).first();
+  await label.tap();
+  await page.waitForTimeout(400);
+  check(await page.getByText('Player spot name').isVisible(), `${name}: tapping the highlighted player's name renames them`);
+  await page.getByRole('button', { name: 'Cancel' }).click();
   if (await page.locator('.bk-man').first().isVisible()) {
     const man = await page.locator('.bk-man').first().boundingBox();
     await page.mouse.move(man.x + man.width / 2, man.y + man.height / 2);
