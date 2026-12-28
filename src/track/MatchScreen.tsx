@@ -20,11 +20,13 @@ import { breakoutFromPoint, breakoutTeam, isUprising, sameTeam, UPRISING } from 
 import { lastChange } from './undoLabel';
 import { clockKey, clockMs, everyoneWatched, gameWatched, momentAt, ord, runClock, setClockMs, setGameWatched, shiftForInsert, slotsIn, toggleWatch, watched, type GameClock } from './watch';
 import ClockStrip from './ClockStrip';
+import { apart } from './spread';
 import OwnField, { type Open } from './OwnField';
 import PointSteps, { whenOf } from './PointSteps';
 import { afterStop, asFilm, didIn, dropEvent, endAt, endClock, fromPlan, fromTalk, hitAt, hitRunning, isOwn, nowIn, putMove, savedTime, sinceStart, stepNow, touchClock, whoChanged, withClock, type Own, type Who } from './ownSteps';
 import PlayerMark from './PlayerMark';
 import QuickButton from './QuickButton';
+import { shortTeam } from './shortTeam';
 import { PICKED } from './RunMarks';
 import { WAY } from './useRunDrags';
 import { useTeamColors } from './useTeamColors';
@@ -366,6 +368,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   // A new point starts with nobody selected.
   useEffect(() => select(null), [pi]); // eslint-disable-line react-hooks/exhaustive-deps
   const states = useMemo(() => (point ? (isOwn(point) ? stateAt(point, 2, 9999) : stateAt(point, cur.phase, cur.beat)) : new Map<string, PlayerState>()), [point, cur]);
+  /** Before Start, everyone in their start box, as far apart as they're drawn once it starts. */
+  const lined = useMemo(() => new Map([...states].map(([k, s]) => [k, s.x < 4 || s.x > FIELD_LENGTH - 4 ? { ...s, y: apart(s.y) } : s])), [states]);
   const before = useMemo(() => (point ? stateAt(point, cur.phase, cur.beat, true) : new Map<string, PlayerState>()), [point, cur]);
   const beatEvents = useMemo(() => (point ? sortEvents(point.events).filter((e) => e.phase === cur.phase && e.beat === cur.beat) : []), [point, cur]);
 
@@ -423,6 +427,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const spots = (): Spot[] => [...states.values()].map((st) => ({ key: pkey(st.team, st.player), x: st.x, y: st.y, alive: st.alive }));
   const selState = sel ? states.get(sel) : undefined;
   const phone = typeof document !== 'undefined' && document.documentElement.classList.contains('phone');
+  /** SM-D (Goldy, Dec 28): Scout shows only what's needed right now. Older points, with team moments, keep the controls they were made with. */
+  const slim = !!own || !point?.started;
   /** The bunkers' outlines on the field, for "tap a bunker to send the selected player there". */
   const placed = useMemo<PlacedOutline[]>(
     () =>
@@ -1044,11 +1050,11 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       <button className={'team-col-name pick-btn' + (pickOpen === k ? ' open' : '')} style={{ borderColor: colors[k] }} onClick={() => setPickOpen(pickOpen === k ? null : k)} aria-expanded={pickOpen === k}>
         <TeamLogo name={teamOf(k)?.name ?? ''} size={34} />
         <span className="tc-name">
-          <span>{teamOf(k)?.name ?? 'Team ' + k}</span> {pickOpen === k ? <Ic n="up" /> : <Ic n="down" />}
+          <span>{slim ? shortTeam(teamOf(k)?.name ?? 'Team ' + k) : teamOf(k)?.name ?? 'Team ' + k}</span> {!slim && <Ic n={pickOpen === k ? 'up' : 'down'} />}
         </span>
         <b className="tc-score">{final[k]}</b>
       </button>
-      {!point.started && lineup(point, k).length === 0 && <p className="pick-hint">Tap the name to pick players</p>}
+      {!point.started && lineup(point, k).length === 0 && <QuickButton className="btn pick-hint" onTap={() => setPickOpen(k)}>Pick players</QuickButton>}
       {lineup(point, k).map((pid) => {
         const st = states.get(pkey(k, pid));
         const w = watched(point, k, pid, watchNow);
@@ -1091,6 +1097,34 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     if (t.mode === 'retell') setTalkOpen(true);
     void listenTo(t);
   };
+  const outAndPenalty = selState && (
+    <>
+        {selState.alive ? (
+          <QuickButton
+            className="btn sel-out"
+            onTap={() => {
+              const e = logOut(selState, recentAimAt(selState));
+              setPop({ kind: 'out', eventId: e.id });
+            }}
+          >
+            Out
+          </QuickButton>
+        ) : (
+          <QuickButton
+            className="btn"
+            onTap={() => {
+              const oid = selState.outEvent?.id;
+              setPoint((p) => ({ ...p, events: p.events.filter((x) => x.id !== oid) }));
+            }}
+          >
+            Back in
+          </QuickButton>
+        )}
+        <QuickButton className="btn sel-pen" onTap={() => logPenalty(selState)}>
+          Penalty
+        </QuickButton>
+    </>
+  );
   const bar = selState && (
     <div className="sel-bar" role="toolbar" aria-label={`${pname(selState.team, selState.player)} selected`}>
       {coversOpen && selState.alive && (
@@ -1115,30 +1149,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
           <span className="team-dot" style={{ background: colors[selState.team] }} />
           <span>{pname(selState.team, selState.player)}</span>
         </span>
-        {selState.alive ? (
-          <QuickButton
-            className="btn sel-out"
-            onTap={() => {
-              const e = logOut(selState, recentAimAt(selState));
-              setPop({ kind: 'out', eventId: e.id });
-            }}
-          >
-            <b><Ic n="cross" /></b> Out
-          </QuickButton>
-        ) : (
-          <QuickButton
-            className="btn"
-            onTap={() => {
-              const oid = selState.outEvent?.id;
-              setPoint((p) => ({ ...p, events: p.events.filter((x) => x.id !== oid) }));
-            }}
-          >
-            Back in
-          </QuickButton>
-        )}
-        <QuickButton className="btn sel-pen" onTap={() => logPenalty(selState)}>
-          Penalty
-        </QuickButton>
+        {outAndPenalty}
         {selState.alive && (
           <QuickButton className={'btn' + (coversOpen ? ' on' : '')} onTap={() => setCoversOpen((o) => !o)}>
             Covers <Ic n="down" />
@@ -1164,8 +1175,76 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     </div>
   );
 
+  // ---- What the match menu does: SM-D1 ----
+  const reopen = () => commit((m) => ({ ...m, endedAt: undefined }));
+  const timeouts = (k: TeamKey) => (k === 'A' ? match.timeoutsA : match.timeoutsB);
+  const addTimeout = (k: TeamKey) => commit((m) => (k === 'A' ? { ...m, timeoutsA: m.timeoutsA + 1 } : { ...m, timeoutsB: m.timeoutsB + 1 }));
+  const openStats = () => go({ name: 'stats', matchId: match.id, back: { name: 'match', id: match.id } });
+  const saveBoth = () => {
+    // Each team's breakout this point, saved under that team's name for this layout.
+    const made = (['A', 'B'] as TeamKey[])
+      .map((k) => {
+        const tm = teamOf(k);
+        const tname = tm?.name?.trim() || (k === ourKey ? UPRISING : 'Team ' + k);
+        return breakoutFromPoint(point, k, tname, lid!, `${tname} · point ${pi + 1}${match.label ? ' · ' + match.label : ''}`);
+      })
+      .filter((b): b is Breakout => !!b);
+    if (!made.length) {
+      flash('No breakout moves logged yet this point.');
+      return;
+    }
+    const next = [...breakouts, ...made];
+    setBreakouts(next);
+    void saveBreakouts(lid!, next);
+    setMenu(false);
+    flash(`Saved: ${made.map(breakoutTeam).join(' and ')}${isOwn(point) ? ', runs only' : ''}`);
+  };
+  const backToPicking = () => {
+    setPoint((p) => {
+      const events = p.events.filter((e) => !e.fromBreakout);
+      // Nothing scouted yet: the clock starts over with the next Start. Else the real start isn't known any more.
+      return { ...p, started: false, events, ...(isOwn(p) && (events.length || Object.keys(p.steps).length ? { cut: true, stopped: undefined } : { steps: undefined, clock: undefined, cut: undefined, stopped: undefined })) };
+    });
+    setMenu(false);
+  };
+  /** Only games with older points have the button for marking the whole game watched. */
+  const older = match.points.some((p) => p.started && !isOwn(p));
+
+  const wonButtons = (ourKey ? [ourKey, other(ourKey)] : (['A', 'B'] as TeamKey[])).map((k) => (
+    <QuickButton key={k} className={'btn won-' + (k === ourKey ? 'us' : 'them')} style={{ borderColor: colors[k] }} onTap={() => setEnding({ winner: k })}>
+      {slim && <TeamLogo name={teamOf(k)?.name ?? ''} size={26} />}
+      <span>{slim ? shortTeam(teamOf(k)?.name ?? k) + ' won' : ourKey ? (k === ourKey ? 'We won' : 'They won') : `${teamOf(k)?.name ?? k} won`}</span>
+    </QuickButton>
+  ));
+  /** One row that's always the same height, so the field never changes size under a finger. */
+  const slimRow = !own ? (
+    <div className="slim-row film-ask">
+      <span>Scouting</span>
+      <FilmChoice film={match.film} onFilm={setFilm} />
+    </div>
+  ) : (
+    <div className="slim-row" role="toolbar" aria-label={selState && !own.done ? `${pname(selState.team, selState.player)} selected` : 'Who won the point'}>
+      {own.done ? (
+        <span className="muted small">This point is over. Tap Point {pi + 1} at the top to change it.</span>
+      ) : selState ? (
+        <>
+          <span className="sel-name">
+            <span className="team-dot" style={{ background: colors[selState.team] }} />
+            <span>{pname(selState.team, selState.player).replace(/^#\s+/, '')}</span>
+          </span>
+          {outAndPenalty}
+          <QuickButton className="btn slim-more" onTap={() => setPop({ kind: 'more', key: pkey(selState.team, selState.player) })} aria-label="More">
+            <Ic n="dots" />
+          </QuickButton>
+        </>
+      ) : (
+        wonButtons
+      )}
+    </div>
+  );
+
   return (
-    <div className="match">
+    <div id="scout" className={'match' + (slim ? ' slim' : '')}>
       {match.tournamentId === PRACTICE_ID && (
         <p className="practice-bar" role="status">
           <span><Ic n="target" /> Practice game: nothing here counts.</span>
@@ -1189,7 +1268,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             </span>
             <span className="wp-dot"> · </span>
             <span className="wp-part">
-              {own ? (own.film ? 'video' : 'live') : `moment ${cur.beat}`}
+              {own ? (own.film ? 'Video' : 'Live') : `moment ${cur.beat}`}
               {point.done && (
                 <>
                   <span className="wp-done"> · done</span>
@@ -1217,7 +1296,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
         <HoldToTalk where={talkWhere} onSaved={talkSaved()} onError={flash} label={point.started && !point.done ? 'Hold to talk' : 'Hold: tell what happened'} />
       </header>
 
-      <div className={'match-body tracking' + (own ? ' own' : '')}>
+      <div className={'match-body tracking' + (own ? ' own' : point.started ? '' : ' pre')}>
         {teamCol(leftK, 'left')}
         {own ? (
           <OwnField
@@ -1254,7 +1333,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
           >
             <FieldView fit={fit} layout={layout} library={library} dim={!point.started}>
               <Players
-                states={states}
+                states={point.started ? states : lined}
                 before={before}
                 beatEvents={beatEvents}
                 colors={colors}
@@ -1262,7 +1341,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
                 live={live}
                 selected={sel ?? undefined}
                 pnum={pnum}
-                pshort={prefs.hideNames ? undefined : pshort}
+                pshort={prefs.hideNames || !point.started ? undefined : pshort}
                 ink={iconInk}
                 sideA={point.sideA}
                 isWatched={(k, pid) => watched(point, k, pid, watchNow)}
@@ -1280,18 +1359,12 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
               Fit field
             </button>
           )}
-          {!point.started && match.film === undefined && (
-            <div className="film-ask">
-              <b>Scouting this game live, or from video?</b>
-              <FilmChoice film={match.film} onFilm={setFilm} />
-            </div>
-          )}
           {point.started && !point.done && (
             <div className="gesture-help">Tap a player: select · Drag: move · Hold Shoot and draw from a player: shot · Selected: draw a line for their shot, X for out, star for penalty, tap a bunker to send them · Two fingers on a player: move and shoot · Pinch open field: zoom</div>
           )}
         </div>
         )}
-        {own && !own.done && (bar || <p className="sel-bar none">Tap a player to run, shoot, or mark out</p>)}
+        {slim && slimRow}
         {teamCol(other(leftK), 'right')}
         {pickOpen && (
           <PickPanel
@@ -1317,7 +1390,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
           <button className="thumb undo" onClick={undo} disabled={!past.length}>
             <b><UndoIcon size={26} /></b>
             Undo
-            {undoLabel && <small>{undoLabel}</small>}
+            {!slim && undoLabel && <small>{undoLabel}</small>}
           </button>
         )}
         {!point.started && (
@@ -1329,9 +1402,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
               startPoint(bos.A || undefined, bos.B || undefined);
             }}
           >
-            <b>›</b>
             Start point
-            <small>{!point.lineupA.length || !point.lineupB.length ? 'pick players' : match.film === undefined ? 'live or video?' : 'tap'}</small>
+            {!point.lineupA.length || !point.lineupB.length ? <small>pick players</small> : match.film === undefined && <small>live or video?</small>}
           </button>
         )}
         {point.started && !own && (
@@ -1350,13 +1422,9 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             </HoldButton>
           </>
         )}
-        {phone && point.started && !point.done && (
+        {phone && !slim && !point.done && (
           <div className="won-row" role="group" aria-label="Who won the point">
-            {(ourKey ? [ourKey, other(ourKey)] : (['A', 'B'] as TeamKey[])).map((k) => (
-              <QuickButton key={k} className={'btn won-' + (k === ourKey ? 'us' : 'them')} style={{ borderColor: colors[k] }} onTap={() => setEnding({ winner: k })}>
-                {ourKey ? (k === ourKey ? 'We won' : 'They won') : `${teamOf(k)?.name ?? k} won`}
-              </QuickButton>
-            ))}
+            {wonButtons}
           </div>
         )}
       </div>
@@ -1409,7 +1477,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             <button className={'btn watch-all' + (everyoneWatched(point, watchNow) ? ' on' : '')} onClick={() => toggleWatchFor()}>
               <Ic n="eye" /> Watch everyone{everyoneWatched(point, watchNow) ? ': on' : ''}
             </button>
-            <span className="muted small">Only watched time counts in percents. Stays on for new points until you turn it off. Hold a player's circle, or tap Watch on their bar, to watch just them.</span>
+            <span className="muted small">Only watched time counts in percents. Stays on for new points until you turn it off. Hold a player's circle{own ? '' : ', or tap Watch on their bar,'} to watch just them.</span>
           </div>
           <div className="ps-row">
             {!own && (
@@ -1651,119 +1719,67 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
 
       {menu && (
         <MenuDrop title="Match" up={{ to: tour?.name ?? 'Tournament', go: onBack }} onClose={() => setMenu(false)}>
-          <div className="menu-list">
-            <button
-              className="btn"
-              onClick={() => setGuide(true)}
-            >
-              Help and how-to
-            </button>
-            {match.endedAt ? (
-              <button className="btn" onClick={() => commit((m) => ({ ...m, endedAt: undefined }))}>Reopen this game (it was marked over)</button>
-            ) : (
-              <button className="btn primary game-over-btn" onClick={() => setOverOpen(true)}>Game over: save and review it</button>
-            )}
-            <div className="menu-row menu-stack">
-              <span>Timeouts</span>
-              <span className="row gap-s">
-                <button className="btn" onClick={() => commit((m) => ({ ...m, timeoutsA: m.timeoutsA + 1 }))}>
-                  {tA?.name}: {match.timeoutsA} +
-                </button>
-                <button className="btn" onClick={() => commit((m) => ({ ...m, timeoutsB: m.timeoutsB + 1 }))}>
-                  {tB?.name}: {match.timeoutsB} +
-                </button>
-              </span>
+            <div className="mm">
+              <button className="mm-help" onClick={() => setGuide(true)} aria-label="Help and how-to">?</button>
+              {match.endedAt ? (
+                <button className="btn primary" onClick={reopen}>Reopen this game</button>
+              ) : (
+                <button className="btn primary game-over-btn" onClick={() => setOverOpen(true)}>Game over</button>
+              )}
+              <div className="mm-row">
+                <span>Timeouts</span>
+                <span className="mm-to">
+                  {(['A', 'B'] as TeamKey[]).map((k) => (
+                    <button key={k} className="btn" onClick={() => addTimeout(k)} aria-label={`${teamOf(k)?.name ?? k} timeouts: ${timeouts(k)}. Add one`}>
+                      <TeamLogo name={teamOf(k)?.name ?? ''} size={24} /> <b>{timeouts(k)}</b>
+                    </button>
+                  ))}
+                </span>
+              </div>
+              <button className="fm-li" onClick={() => setNoteOpen(true)}><Ic n="note" /> Add a note</button>
+              <button className="fm-li" onClick={openStats}><Ic n="film" /> Stats and replay</button>
+              {point.started && (lid || !point.done) && (
+                <details>
+                  <summary className="fm-li"><Ic n="flip" /> This point <Ic n="down" /></summary>
+                  {lid && <button className="fm-li" onClick={saveBoth}>Save both breakouts</button>}
+                  {!point.done && <button className="fm-li" onClick={backToPicking}>Back to picking players</button>}
+                </details>
+              )}
+              <details>
+                <summary className="fm-li"><Ic n="menu" /> Game settings <Ic n="down" /></summary>
+                <div className="mm-row"><span>Scouting</span><FilmChoice film={match.film} onFilm={setFilm} short /></div>
+                <button className="mm-row" onClick={() => setStaffOpen(true)}><span>Logging as</span><span className="mm-link">{me?.name ?? 'Pick name'} <Ic n="right" /></span></button>
+                <label className="mm-row"><span>Player names</span><input type="checkbox" checked={!prefs.hideNames} onChange={(e) => onPrefs({ ...prefs, hideNames: !e.target.checked || undefined })} /></label>
+                <label className="mm-row"><span>Outdoor look</span><input type="checkbox" checked={hc} onChange={(e) => onPrefs({ ...prefs, highContrast: e.target.checked })} /></label>
+                {older && (
+                  <button
+                    className="mm-row watch-game"
+                    onClick={() => {
+                      const on = !gameWatched(match);
+                      commit((m) => setGameWatched(m, on));
+                      flash(on ? 'Every point of this game marked watched' : 'Whole-game watch taken off');
+                    }}
+                  >
+                    <span>Whole game watched</span>
+                    <span className="mm-link">{gameWatched(match) ? 'On' : 'Mark it'}</span>
+                  </button>
+                )}
+                <details>
+                  <summary className="mm-row"><span>Broadcast time</span><Ic n="down" /></summary>
+                  <div className="mm-cast">
+                      <BroadcastFields
+                        key={point.id}
+                        video={match.video}
+                        stream={point.stream}
+                        streamEnd={point.streamEnd}
+                        onStreamEnd={(streamEnd) => streamEnd !== point.streamEnd && setPoint((p) => ({ ...p, streamEnd }))}
+                        onVideo={(video) => video !== match.video && commit((m) => ({ ...m, video }))}
+                        onStream={(stream) => stream !== point.stream && setPoint((p) => ({ ...p, stream }))}
+                      />
+                  </div>
+                </details>
+              </details>
             </div>
-            <div className="menu-row">
-              <span>Whole game watched (only if you tracked every point fully)</span>
-              <button
-                className={'btn watch-game' + (gameWatched(match) ? ' on' : '')}
-                onClick={() => {
-                  const on = !gameWatched(match);
-                  commit((m) => setGameWatched(m, on));
-                  flash(on ? 'Every point of this game marked watched' : 'Whole-game watch taken off');
-                }}
-              >
-                {gameWatched(match) ? 'On: tap to take off' : 'Mark it'}
-              </button>
-            </div>
-            <div className="menu-row menu-stack">
-              <span>How you’re scouting this game</span>
-              <FilmChoice film={match.film} onFilm={setFilm} />
-            </div>
-            <div className="menu-row">
-              <span>Logging as</span>
-              <button className="btn" onClick={() => setStaffOpen(true)}>{me?.name ?? 'Pick your name'}</button>
-            </div>
-            <div className="menu-row">
-              <span>Player names</span>
-              <input type="checkbox" checked={!prefs.hideNames} onChange={(e) => onPrefs({ ...prefs, hideNames: !e.target.checked || undefined })} />
-            </div>
-            <button
-              className="btn"
-              onClick={() => setNoteOpen(true)}
-            >
-              Add a note: type, paste, or attach a file
-            </button>
-            <details className="menu-more">
-              <summary>Broadcast time (optional)</summary>
-              <BroadcastFields
-                key={point.id}
-                video={match.video}
-                stream={point.stream}
-                streamEnd={point.streamEnd}
-                onStreamEnd={(streamEnd) => streamEnd !== point.streamEnd && setPoint((p) => ({ ...p, streamEnd }))}
-                onVideo={(video) => video !== match.video && commit((m) => ({ ...m, video }))}
-                onStream={(stream) => stream !== point.stream && setPoint((p) => ({ ...p, stream }))}
-              />
-            </details>
-            <div className="menu-row">
-              <span>Outdoor look (high contrast)</span>
-              <input type="checkbox" checked={hc} onChange={(e) => onPrefs({ ...prefs, highContrast: e.target.checked })} />
-            </div>
-            <button className="btn" onClick={() => go({ name: 'stats', matchId: match.id, back: { name: 'match', id: match.id } })}>Stats and replay for this match</button>
-            {lid && point.started && (
-              <button
-                className="btn"
-                onClick={() => {
-                  // Each team's breakout this point, saved under that team's name for this layout.
-                  const made = (['A', 'B'] as TeamKey[])
-                    .map((k) => {
-                      const tm = teamOf(k);
-                      const tname = tm?.name?.trim() || (k === ourKey ? UPRISING : 'Team ' + k);
-                      return breakoutFromPoint(point, k, tname, lid, `${tname} · point ${pi + 1}${match.label ? ' · ' + match.label : ''}`);
-                    })
-                    .filter((b): b is Breakout => !!b);
-                  if (!made.length) {
-                    flash('No breakout moves logged yet this point.');
-                    return;
-                  }
-                  const next = [...breakouts, ...made];
-                  setBreakouts(next);
-                  void saveBreakouts(lid, next);
-                  setMenu(false);
-                  flash(`Saved: ${made.map(breakoutTeam).join(' and ')}${isOwn(point) ? ', runs only' : ''}`);
-                }}
-              >
-                Save this point's breakouts (per team)
-              </button>
-            )}
-            {point.started && !point.done && (
-              <button
-                className="btn"
-                onClick={() => {
-                  setPoint((p) => {
-                    const events = p.events.filter((e) => !e.fromBreakout);
-                    // Nothing scouted yet: the clock starts over with the next Start. Else the real start isn't known any more.
-                    return { ...p, started: false, events, ...(isOwn(p) && (events.length || Object.keys(p.steps).length ? { cut: true, stopped: undefined } : { steps: undefined, clock: undefined, cut: undefined, stopped: undefined })) };
-                  });
-                  setMenu(false);
-                }}
-              >
-                Back to player picking for this point
-              </button>
-            )}
-          </div>
         </MenuDrop>
       )}
       {noteOpen && <NoteSheet where={here()} onSaved={() => (setMenu(false), flash('Saved'))} onClose={() => setNoteOpen(false)} />}
@@ -1801,11 +1817,11 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   );
 }
 
-function FilmChoice({ film, onFilm }: { film?: boolean; onFilm: (film: boolean) => void }) {
+function FilmChoice({ film, onFilm, short }: { film?: boolean; onFilm: (film: boolean) => void; short?: boolean }) {
   return (
     <span className="seg-group" role="group" aria-label="Live, or from video">
       <button className={'btn seg' + (film === false ? ' on' : '')} onClick={() => onFilm(false)}>Live</button>
-      <button className={'btn seg' + (film ? ' on' : '')} onClick={() => onFilm(true)}>From video</button>
+      <button className={'btn seg' + (film ? ' on' : '')} onClick={() => onFilm(true)}>{short ? 'Video' : 'From video'}</button>
     </span>
   );
 }
