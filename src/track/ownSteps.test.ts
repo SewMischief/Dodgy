@@ -357,7 +357,7 @@ test('The clock stopped at the end says when the point ended, not the late tap o
 
 test('Nothing makes up a time of day: not from video, and not for a point from before v3.94', () => {
   const T = 1.8e12;
-  assert.equal('began' in o.beginAt(point({ film: true }), T), false);
+  assert.equal(o.beginAt(point({ film: true }), T).began, undefined);
   const film = o.asFilm(o.endAtTime(o.beginAt(point(), T), T + 1000) as Own);
   assert.deepEqual([film.began, film.ended], [undefined, undefined]);
   assert.equal('ended' in o.endAtTime(point(), T), false);
@@ -368,4 +368,16 @@ test('The time of day a point began goes along in a file, and through combining'
   const sent = cleanMatch(JSON.parse(JSON.stringify(m('c1', 1.8e12))))!;
   assert.equal(sent.points[0].began, 1.8e12);
   assert.equal(combine([sent, m('c2')]).match.points[0].began, 1.8e12);
+});
+
+test('A point started over from video loses the times it had live', () => {
+  const T = 1.8e12;
+  const live = { ...go(go(o.beginAt(point(), T), a1, [30, 20]), a1, [50, 20], 9000), started: false, cut: true };
+  const film = o.beginAt({ ...live, started: true, film: true }, T + 60000);
+  assert.deepEqual([film.began, film.clock, film.steps['A:a1']], [undefined, undefined, [null, null]]);
+  assert.equal('ended' in o.endAtTime(film, T + 90000) && o.endAtTime(film, T + 90000).ended, undefined);
+});
+
+test('A point started over with no start saved doesn’t take the late tap for its start', () => {
+  assert.equal(o.beginAt(point({ cut: true }), 1.8e12).began, undefined);
 });

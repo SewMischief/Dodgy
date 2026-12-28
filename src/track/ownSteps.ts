@@ -427,8 +427,11 @@ export function endClock(p: Point, t: number | undefined): Point {
 
 
 // ---- The time of day, so two scouts' copies of a point can be lined up ----
-/** Start was tapped `now`. From video, that says nothing about when it was played. */
-export const beginAt = <P extends Point>(p: P, now: number): P => (p.film || p.began !== undefined ? p : { ...p, began: now });
+/**
+ * Start was tapped `now`. From video, that says nothing about when it was played, and neither does anything saved if it
+ * was live before. A point already under way with no start saved keeps none: its real one isn't known.
+ */
+export const beginAt = (p: Own, now: number): Own => (p.film ? asFilm(p) : p.cut || p.began !== undefined ? p : { ...p, began: now });
 /** The result was tapped `now`. The game clock knows the end better, if it was stopped there and ran all the way. */
 export function endAtTime(p: Point, now: number): Point {
   if (p.began === undefined || p.ended !== undefined) return p;

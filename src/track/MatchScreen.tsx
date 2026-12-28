@@ -305,7 +305,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       flash(`Back to ${PHASES[at.phase]}, moment ${at.beat}`);
     }
   };
-  const stamp = (p: Point, key: string): Point => {
+  const stamp = <P extends Point>(p: P, key: string): P => {
     const t = clockNow();
     return t === undefined || p.film ? p : { ...p, clock: { ...p.clock, [key]: t } };
   };
@@ -815,7 +815,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       if (!own) return stamp({ ...p, started: true, breakoutA: bA, breakoutB: bB, events }, clockKey(0, 1));
       // Everyone runs the breakout at once; after it, each player has steps of their own (Goldy, Dec 27).
       // A mark on a point nobody has scouted only came along from Watch everyone, before v3.92.
-      const next: Point = { ...p, started: true, breakoutA: bA, breakoutB: bB, events, steps: p.steps ?? {}, film: m?.film || undefined, watch: isOwn(p) ? p.watch?.map((w) => (w.from <= ord(0, 1) ? { ...w, from: 0 } : w)) : undefined };
+      const next: Own = { ...p, started: true, breakoutA: bA, breakoutB: bB, events, steps: p.steps ?? {}, film: m?.film || undefined, watch: isOwn(p) ? p.watch?.map((w) => (w.from <= ord(0, 1) ? { ...w, from: 0 } : w)) : undefined };
       return beginAt(next.clock ? next : stamp(next, clockKey(0, 1)), Date.now());
     });
     setCur({ phase: 0, beat: 1 });
