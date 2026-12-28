@@ -1,7 +1,8 @@
-import type { LogFix, Match, Point, TeamKey, TrackEvent } from './types';
+import type { LogFix, Match, Point, PointWinner, TeamKey, TrackEvent } from './types';
 import { flipSide, lineup, other, otherEnds } from './logic';
 import { lineUp } from './pointMatch';
-import { type Split, blend } from './blend';
+import { OPEN, samePlace, type Split, blend } from './blend';
+import { type Five, mixFive } from './fives';
 import { type ScoutLog, compareLogs, swapped } from './scoutLogs';
 import { type BunkerSpot, bunkerFor } from './bunkerSpots';
 import { type Own, isOwn, toOwn, untimed } from './ownSteps';
@@ -18,6 +19,10 @@ export interface ConflictOption {
   /** The scouts who say so. */
   names: string[];
   text: string;
+  /** `won`: the team, or 'none' for no point. */
+  winner?: PointWinner;
+  /** `five`: the players only this side has. */
+  players?: string[];
   /** Where that is, and the run there. */
   at?: [number, number];
   path?: number[];
@@ -26,10 +31,12 @@ export interface ConflictOption {
 export interface Conflict {
   id: string;
   pointIndex: number;
-  team: TeamKey;
-  player: string;
-  /** `log` = an older point, where one scout's whole log counts for this player. */
-  what: Split['what'] | 'log';
+  /** Not there when it's about who won. */
+  team?: TeamKey;
+  /** Only when it's about one player. */
+  player?: string;
+  /** `log` = an older point, where one scout's whole log counts for this player. `won` = who won it. `five` = who played. */
+  what: Split['what'] | 'log' | 'won' | 'five';
   options: ConflictOption[];
   /** What counts now: a copy, two joined by BOTH, OPEN, or empty until someone picks. */
   chosen: string;
@@ -50,6 +57,8 @@ export interface Combined {
   conflicts: Conflict[];
   /** Every scout's log beside the others'. Empty with just one. */
   logs: ScoutLog[];
+  /** Players a scout logged something for, when nobody can say who they were. That part is left out. */
+  unplaced: Array<{ pointIndex: number; team: TeamKey; name: string; count: number }>;
 }
 
 /** Turn a copy round so its team A is the same team as the base copy's team A. */
@@ -102,6 +111,48 @@ function most<T>(list: T[]): T {
   return [...n].reduce((a, b) => (b[1] > a[1] ? b : a))[0];
 }
 
+/** A scout's version of a point, with its players as who they really are. What's about nobody known is left out. */
+function renamed(p: Point, T: TeamKey, five: Five, copyId: string): Point {
+  const who = five.who.get(copyId)!;
+  const is = (x: string) => (who.has(x) ? who.get(x)! : x);
+  const changed = [...who].some(([a, b]) => a !== b);
+  if (!changed) return p;
+  const key = (k: string) => (k[0] === T ? is(k.slice(2)) && `${T}:${is(k.slice(2))}` : k);
+  return {
+    ...p,
+    [T === 'A' ? 'lineupA' : 'lineupB']: lineup(p, T).map(is).filter(Boolean),
+    events: p.events.flatMap((e): TrackEvent[] => {
+      const player = e.team === T ? is(e.player) : e.player;
+      if (!player) return [];
+      const by = e.by?.team === T ? is(e.by.player) : e.by?.player;
+      return [{ ...e, player, ...(e.by && { by: by ? { ...e.by, player: by } : undefined }) }];
+    }),
+    ...(p.steps && { steps: Object.fromEntries(Object.entries(p.steps).flatMap(([k, v]) => (key(k) ? [[key(k), v]] : []))) }),
+    ...(p.watch && { watch: p.watch.flatMap((s) => (s.team !== T || !s.player ? [s] : is(s.player) ? [{ ...s, player: is(s.player)! }] : [])) }),
+  };
+}
+type Row = Map<string, Point>;
+const played = (p: Point) => !!p.started || !!p.done || !!p.events.length;
+/** Settles who was on the field for one team in one point, and gives every scout's version those players. */
+function sameFive(row: Row, T: TeamKey, field: Field | undefined, pick?: string): { row: Row; five: Five } {
+  const bunker = (q: { x: number; y: number }) => field && bunkerFor(q.x, q.y, field.spots);
+  // Who's filled in for a point someone hasn't started is only left over from their last one.
+  const some = [...row.values()].some(played);
+  const five = mixFive(
+    [...row].map(([id, p]) => ({
+      id,
+      ids: played(p) || !some ? lineup(p, T) : [],
+      short: T === 'A' ? p.shortA : p.shortB,
+      at: new Map(p.events.flatMap((e) => (e.team === T && e.kind === 'move' && e.phase === 0 ? [[e.player, e] as const] : []))),
+      did: new Set(p.events.flatMap((e) => (e.team === T ? [e.player] : []))),
+    })),
+    (a, b) => samePlace({ ...a, bunker: bunker(a) }, { ...b, bunker: bunker(b) }),
+    pick,
+  );
+  if (!some) five.split = undefined;
+  return { row: new Map([...row].map(([id, p]) => [id, renamed(p, T, five, id)])), five };
+}
+
 /** The game's points in order, each with every copy's own version of it, all from the same ends. */
 function lined(copies: Match[]): { rows: Array<Map<string, Point>>; off: Array<number | undefined> } {
   const { slots, off } = lineUp(copies);
@@ -119,8 +170,14 @@ function lined(copies: Match[]): { rows: Array<Map<string, Point>>; off: Array<n
 export const keepAnswers = (here: Match, sent: Match): Match => ({
   ...sent,
   ...((here.picks || sent.picks) && { picks: { ...sent.picks, ...here.picks } }),
+  ...((here.same || sent.same) && { same: newest(here.same, sent.same) }),
   ...((here.fixes || sent.fixes) && { fixes: joinFixes(here.fixes, sent.fixes) }),
 });
+function newest(...all: Array<Match['same']>): NonNullable<Match['same']> {
+  const out: NonNullable<Match['same']> = {};
+  for (const same of all) for (const [id, s] of Object.entries(same ?? {})) if (!out[id] || s.at > out[id].at) out[id] = s;
+  return out;
+}
 /** Whole-log fixes from several copies. The first to say something about a log wins. */
 function joinFixes(...all: Array<Match['fixes']>): Record<string, LogFix> {
   const out: Record<string, LogFix> = {};
@@ -131,7 +188,7 @@ function joinFixes(...all: Array<Match['fixes']>): Record<string, LogFix> {
 export function combine(copies: Match[], field?: Field): Combined {
   const sorted = [...copies].sort((a, b) => Number(!!a.imported) - Number(!!b.imported) || a.createdAt - b.createdAt);
   const base = sorted[0];
-  if (sorted.length === 1) return { key: base.key, match: base, copies: sorted, conflicts: [], logs: [] };
+  if (sorted.length === 1) return { key: base.key, match: base, copies: sorted, conflicts: [], logs: [], unplaced: [] };
   // What was settled is merged from every copy, the base's own first, so it counts on any scout's device.
   const fixes = joinFixes(...sorted.map((c) => c.fixes));
   const read = sorted.map((c) => {
@@ -146,10 +203,21 @@ export function combine(copies: Match[], field?: Field): Combined {
   for (const c of all) Object.assign(picks, c.picks ?? {}, base.picks ?? {});
   const where = (x: number, y: number) => field && bunkerFor(x, y, field.spots);
   const conflicts: Conflict[] = [];
+  const unplaced: Combined['unplaced'] = [];
   const points: Point[] = [];
+  // Which scout is first never depends on whose device this is, so every device shows the same players.
+  const inOrder = [...sorted].sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1)).map((c) => c.id);
+  const five = (row: Row, T: TeamKey) => {
+    const seen = new Map(inOrder.flatMap((id) => (row.has(id) ? [[id, row.get(id)!] as const] : [])));
+    return sameFive(seen, T, field, [...row.values()].map((p) => picks[`${p.id}:${T}:five`]).find(Boolean));
+  };
+  const known: Row[] = [];
 
-  rows.forEach((row, i) => {
-    const at = new Map(row);
+  rows.forEach((was, i) => {
+    const A = five(was, 'A');
+    const B = five(A.row, 'B');
+    known.push(B.row);
+    const at = new Map(B.row);
     const pt = (c: Match) => at.get(c.id)!;
     const have = all.filter((c) => at.has(c.id));
     const pointIds = have.map((c) => pt(c).id);
@@ -163,14 +231,30 @@ export function combine(copies: Match[], field?: Field): Combined {
       }
     // Point result and players: the first copy that finished the point with the result most of them have.
     const done = have.filter((c) => pt(c).done);
-    const won = done.length ? most(done.map((c) => pt(c).winner)) : undefined;
-    const head = done.find((c) => pt(c).winner === won) ?? have[0];
+    const names = (ids: string[]) => ids.map((id) => have.find((c) => c.id === id)!.staffName || 'Someone');
+    const spot = { pointIndex: points.length };
+    const answer = (what: string) => pointIds.map((p) => picks[`${p}:${what}`]).find(Boolean) ?? '';
+    const sides = [...new Set(done.map((c) => pt(c).winner))].filter((w) => w !== undefined).map((w) => done.filter((c) => pt(c).winner === w)).sort((a, b) => b.length - a.length);
+    const sure = sides.length < 2 || sides[0].length * 2 > sides.flat().length;
+    const said = sure ? '' : answer('won');
+    const right = sure ? sides[0] : sides.find((s) => s.some((c) => c.id === said));
+    if (!sure) {
+      const options = sides.map((s) => ({ copyIds: s.map((c) => c.id), names: names(s.map((c) => c.id)), text: '', winner: pt(s[0]).winner }));
+      conflicts.push({ ...spot, id: `${pointIds[0]}:won`, what: 'won', options, chosen: right || said === OPEN ? said : '', settled: !!right || said === OPEN });
+    }
+    const head = right?.[0] ?? done[0] ?? have[0];
     const hp = pt(head);
-    const merged: Point = { ...hp, events: [], beats: [...hp.beats] as Point['beats'] };
+    const merged: Point = { ...hp, events: [], beats: [...hp.beats] as Point['beats'], lineupA: A.five.ids, lineupB: B.five.ids, ...(!sure && !right && { winner: undefined, cause: undefined, tied: true as const }) };
+    for (const [T, f] of [['A', A.five], ['B', B.five]] as const) {
+      if (f.split) conflicts.push({ ...spot, id: `${pointIds[0]}:${T}:five`, team: T, what: 'five', options: f.split.options.map((o) => ({ copyIds: o.copies, names: names(o.copies), text: '', players: o.players })), chosen: f.split.pick ?? '', settled: !!f.split.pick });
+      for (const c of have) {
+        const did = new Set(was.get(c.id)!.events.flatMap((e) => (e.team === T ? [e.player] : [])));
+        const count = [...f.who.get(c.id)!].filter(([x, to]) => !to && did.has(x)).length;
+        if (count) unplaced.push({ ...spot, team: T, name: names([c.id])[0], count });
+      }
+    }
     for (const c of have) {
       const p = pt(c);
-      if (!merged.lineupA.length && p.lineupA.length) merged.lineupA = p.lineupA;
-      if (!merged.lineupB.length && p.lineupB.length) merged.lineupB = p.lineupB;
       merged.beats = merged.beats.map((b, k) => Math.max(b, p.beats[k])) as Point['beats'];
       if (p.started) merged.started = true;
     }
@@ -197,7 +281,6 @@ export function combine(copies: Match[], field?: Field): Combined {
         if (!withEv.length) continue;
         // Older picks were for one scout's whole log of a player, and before v3.95 went by the point's place in the game.
         const old = [...pointIds.map((p) => picks[`${p}:${key}`]), picks[`${i}:${key}`]].find((x) => withEv.some((c) => c.id === x));
-        const names = (ids: string[]) => ids.map((id) => have.find((c) => c.id === id)!.staffName || 'Someone');
         const about = { pointIndex: points.length, team: T, player: P };
         // Whose log leads: the one picked, else the scout on this team, else whoever saw something.
         const lead = old ?? (withEv.includes(owner) && evsOf(owner).length ? owner : withEv.find((c) => evsOf(c).length) ?? withEv[0]).id;
@@ -244,13 +327,11 @@ export function combine(copies: Match[], field?: Field): Combined {
     match: { ...base, points, picks, fixes, timeoutsA: Math.max(...all.map((c) => c.timeoutsA)), timeoutsB: Math.max(...all.map((c) => c.timeoutsB)) },
     copies: sorted,
     conflicts,
-    logs: compareLogs(read, all === read || on.length === read.length ? rows : lined(read).rows, field?.spots, fixes),
+    logs: compareLogs(read, on.length === read.length ? known : lined(read).rows.map((r) => five(five(r, 'A').row, 'B').row), field?.spots, fixes),
+    unplaced,
   };
 }
 
-/** `fieldOf` = the field a game was on, asked for only when it has more than one copy. */
-export function combineAll(matches: Match[], fieldOf?: (m: Match) => Field | undefined): Combined[] {
-  const g = new Map<string, Match[]>();
-  for (const m of matches) g.set(m.key, [...(g.get(m.key) ?? []), m]);
-  return [...g.values()].map((c) => combine(c, c.length > 1 ? fieldOf?.(c[0]) : undefined)).sort((a, b) => b.match.createdAt - a.match.createdAt);
-}
+/** `games` = the logs of each game (sameGame.ts). `fieldOf` = the field it was on, asked for only when it has more than one log. */
+export const combineAll = (games: Match[][], fieldOf?: (m: Match) => Field | undefined): Combined[] =>
+  games.map((c) => combine(c, c.length > 1 ? fieldOf?.(c[0]) : undefined)).sort((a, b) => b.match.createdAt - a.match.createdAt);

@@ -4,7 +4,8 @@
 import type { Game, Tournament } from './types.ts';
 import type { MatchSummary } from './store.ts';
 import { matchKey, whenKey } from './keys.ts';
-import { gameLabel } from './liveGame.ts';
+import { gameLabel, ownLog } from './liveGame.ts';
+import { gameParts } from './sameGame.ts';
 
 /** Copies of the same match from different staff, one group each, newest first. `mine` is this device's copy. */
 export interface MatchGroup {
@@ -13,9 +14,10 @@ export interface MatchGroup {
 }
 
 export function groupCopies(matches: MatchSummary[]): MatchGroup[] {
-  const g = new Map<string, MatchSummary[]>();
-  for (const m of matches) g.set(m.key, [...(g.get(m.key) ?? []), m]);
-  return [...g.values()].map((copies) => ({ mine: copies.find((c) => !c.imported) ?? copies[0], copies }));
+  // Newest first, wherever a joined log came in the list.
+  const at = new Map(matches.map((m, i) => [m, i]));
+  const games = gameParts(matches).map((parts) => parts.flat().sort((a, b) => at.get(a)! - at.get(b)!));
+  return games.sort((a, b) => at.get(a[0])! - at.get(b[0])!).map((copies) => ({ mine: copies.find((c) => !c.imported) ?? copies[0], copies }));
 }
 
 /** Still being scouted: Game over hasn't been tapped on any copy. */
@@ -31,11 +33,10 @@ export function scheduledMatch(tour: Tournament, g: Game): { teamA: string; team
 
 /** The first game in the schedule that hasn't been played and has no match on this device yet. */
 export function upNext(tour: Tournament, matches: MatchSummary[]): Game | undefined {
-  const started = new Set(matches.map((m) => m.key));
   return (tour.games ?? [])
     .filter((g) => g.upcoming)
     .sort((a, b) => whenKey(a) - whenKey(b))
-    .find((g) => !started.has(scheduledMatch(tour, g).key));
+    .find((g) => !matches.some((m) => m.key === scheduledMatch(tour, g).key) && !ownLog(matches, tour, g));
 }
 
 /** "Today", "Yesterday", or a short date, for the day a match was started. */
