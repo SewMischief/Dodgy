@@ -38,7 +38,9 @@ const pairs = (f: number[]): Pt[] => Array.from({ length: f.length >> 1 }, (_, i
 
 async function load(key: string, library: BunkerType[]): Promise<Loaded> {
   if (key !== PRACTICE_KEY) return loadCopies(key);
-  const first = defaultIn(await listLayouts());
+  // The default layout, or the newest on a device with none picked.
+  const all = await listLayouts();
+  const first = defaultIn(all) ?? all[0];
   const layout = first && (await loadLayout(first.id));
   return layout ? { ...(await import('./practiceLogs')).practiceLogs(layout, library), layout } : { copies: [] };
 }

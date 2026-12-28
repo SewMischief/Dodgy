@@ -116,6 +116,8 @@ await Promise.all(['iPhone 15', 'iPad Pro 11'].map(async (device) => {
   const saved = await keys(page);
   await page.locator('.pg-sub .pg-link').tap();
   await page.locator('.review-home').waitFor();
+  // Works with no default layout too.
+  await page.evaluate(() => localStorage.setItem('dodgy:default-layout', 'auto'));
   await openMenuItem(page, 'Practice combining');
   await page.locator('.cg-grid').waitFor();
   await fits('the practice game');
