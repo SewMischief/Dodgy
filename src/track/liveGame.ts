@@ -1,5 +1,6 @@
 // Live (Plan B step 3): the next game opens in one tap with both teams filled in, and a practice game lets anyone
 // try tracking without touching real data. Pure helpers here; the screens save what they return.
+import { matchKey } from './keys.ts';
 import type { Game, Match, Player, Team, Tournament } from './types';
 
 /** The practice game's tournament id. Lists, stats, the Library, and Close out skip it (see track/store.ts). */
@@ -26,6 +27,20 @@ export function gameMatch(tour: Tournament, g: Game): GameMatch | undefined {
 /** This device's own copy of the game, if it was started already (an imported staff copy doesn't count). */
 export function ownCopy<T extends { key: string; imported?: boolean; createdAt: number }>(list: T[], key: string): T | undefined {
   return list.filter((m) => m.key === key && !m.imported).sort((a, b) => b.createdAt - a.createdAt)[0];
+}
+
+/**
+ * This device's own log of a scheduled game. When the game's time was changed after the log was started, the log still has
+ * the old one: it's found by the teams, the round, and the day, as long as no other game could be meant.
+ */
+export function ownLog<T extends { key: string; imported?: boolean; createdAt: number }>(list: T[], tour: Tournament, g: Game): T | undefined {
+  const keyOf = (x: Game) => matchKey(tour.id, x.a, x.b, gameLabel(x));
+  const untimed = (x: Game) => matchKey(tour.id, x.a, x.b, gameLabel({ ...x, time: undefined }));
+  const have = ownCopy(list, keyOf(g));
+  const games = tour.games ?? [];
+  if (have || games.filter((x) => untimed(x) === untimed(g)).length !== 1) return have;
+  const old = (key: string) => key.startsWith(untimed(g)) && /^( · )?\d{1,2}:\d\d/.test(key.slice(untimed(g).length));
+  return list.filter((m) => !m.imported && old(m.key)).sort((a, b) => b.createdAt - a.createdAt)[0];
 }
 
 const PRETEND: Array<[string, string]> = [['1', 'Snake'], ['2', 'Dorito'], ['3', 'Center'], ['4', 'Back'], ['5', 'Insert']];

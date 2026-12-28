@@ -10,10 +10,10 @@ export const PRACTICE_KEY = 'practice-logs';
 /** One thing to ask: about a scout's whole log, or one spot. */
 export type Ask = { kind: 'mixed'; copyId: string } | { kind: 'spot'; id: string };
 
-const ORDER: Array<Conflict['what']> = ['breakout', 'out', 'when', 'log', 'spot'];
-/** Whole logs first, since one answer can clear many spots. Then breakouts, outs, and later spots, point by point. */
+const ORDER: Array<Conflict['what']> = ['five', 'won', 'breakout', 'out', 'when', 'log', 'spot'];
+/** Whole logs and who played first, since one answer can clear many spots. Then who won, breakouts, outs, and later spots, point by point. */
 export function toSettle(c: Combined, team?: TeamKey): Ask[] {
-  const spots = c.conflicts.filter((k) => !k.settled && (!team || k.team === team));
+  const spots = c.conflicts.filter((k) => !k.settled && (!team || !k.team || k.team === team));
   return [
     ...c.logs.filter((l) => l.mixed).map((l): Ask => ({ kind: 'mixed', copyId: l.copyId })),
     ...[...spots].sort((a, b) => ORDER.indexOf(a.what) - ORDER.indexOf(b.what) || a.pointIndex - b.pointIndex).map((k): Ask => ({ kind: 'spot', id: k.id })),

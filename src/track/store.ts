@@ -4,6 +4,7 @@ import { loadLayout } from '../lib/store';
 import { marksOf } from '../lib/marks';
 import { dropOldFields } from './oldFields';
 import { PRACTICE_ID } from './liveGame';
+import { type Span, spansOf } from './sameGame';
 
 // Everything stays on this device (IndexedDB) so tracking works with no signal.
 const K_TOURS = 'track:tournaments';
@@ -29,7 +30,10 @@ export interface MatchSummary {
   dayOnly?: boolean;
   /** When Game over was tapped on this copy (unset = still being scouted). */
   endedAt?: number;
-  /** Summary format; older summaries lack endedAt and are filled in once by listMatches. */
+  /** When its points were played, and what was said about other logs: both tell which logs are one game (sameGame.ts). */
+  spans?: Span[];
+  same?: Match['same'];
+  /** Summary format; older summaries lack some of this and are filled in once by listMatches. */
   v?: number;
 }
 
@@ -87,16 +91,18 @@ export function summarize(m: Match): MatchSummary {
     createdAt: m.createdAt,
     dayOnly: m.dayOnly,
     endedAt: m.endedAt,
+    spans: spansOf(m.points),
+    same: m.same,
     v: SUMMARY_V,
   };
 }
 
-const SUMMARY_V = 2;
+const SUMMARY_V = 3;
 
 /** Every real match. Pass `practice` to include practice games. */
 export async function listMatches(practice = false): Promise<MatchSummary[]> {
   let idx = ((await get(K_MATCH_INDEX)) as MatchSummary[] | undefined) ?? [];
-  // Summaries saved before Game over was listed: read those matches once and save fresh summaries.
+  // Summaries saved in an older format: read those matches once and save fresh summaries.
   if (idx.some((m) => m.v !== SUMMARY_V)) {
     idx = await Promise.all(idx.map(async (s) => (s.v === SUMMARY_V ? s : (await loadMatch(s.id).then((m) => m && summarize(m))) ?? { ...s, v: SUMMARY_V })));
     await set(K_MATCH_INDEX, idx);
