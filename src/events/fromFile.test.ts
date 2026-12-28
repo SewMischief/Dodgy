@@ -6,7 +6,7 @@ import type { Tournament } from '../track/types.ts';
 import type { GameNote } from '../track/gameNotes.ts';
 
 const { clear, get, set } = await import('idb-keyval');
-const { importAny, exportTournament, exportMatch } = await import('../track/io.ts');
+const { importAny, exportTournament, exportMatch, exportMatches } = await import('../track/io.ts');
 const { loadTournaments, saveTournament } = await import('../track/store.ts');
 const { addNote, clipAudio, listNotes } = await import('../track/gameNotesStore.ts');
 const { blankEvent, loadAllEvents, saveEvent } = await import('./store.ts');
@@ -103,7 +103,7 @@ test('a changed schedule comes when it’s sent again, and a result typed in her
   assert.deepEqual((await loadTournaments()).find((x) => x.id === 't')!.games, games);
 });
 
-test('a game’s notes go along when it’s backed up, words and sound', async () => {
+test('a game’s notes and recordings are in its backup, and in nothing sent to others', async () => {
   await clear();
   const m = { id: 'm', key: 't:h-u:Fri', tournamentId: 't', teamA: 'u', teamB: 'h', points: [], pitA: 'left', timeoutsA: 0, timeoutsB: 0, createdAt: 1, updatedAt: 1 } as never;
   const note = (more: Partial<GameNote>) => ({ kind: 'text', matchId: 'm', pointId: 'p1', phase: 0, beat: 1, at: 1, ...more }) as Omit<GameNote, 'id'>;
@@ -111,7 +111,12 @@ test('a game’s notes go along when it’s backed up, words and sound', async (
   await addNote(note({ kind: 'clip', text: 'Heat out', heard: 'heat owt', ms: 900 }), 'data:audio/mp4;base64,AAAA');
   await addNote(note({ matchId: 'other', text: 'Not this game' }));
   const had = (await listNotes()).filter((n) => n.matchId === 'm');
-  await exportMatch(m, tour());
+  // A log for other scouts, one or many, and an event: never what someone said.
+  for (const share of [() => exportMatch(m, tour()), () => exportMatches([m], [tour()]), () => exportTournament(tour())]) {
+    await share();
+    assert.ok(sent.includes('Heat') && !/stack the snake|heat owt|data:audio/.test(sent) && !sent.includes('"heard"'));
+  }
+  await exportMatch(m, tour(), true);
   await clear();
   await importAny(sent);
   const got = await listNotes();

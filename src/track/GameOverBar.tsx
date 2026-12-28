@@ -19,8 +19,8 @@ export default function GameOverBar({ matchId, onLive }: { matchId: string; onLi
   if (!game) return null;
   const backup = async () => {
     const { exportMatch } = await import('./io');
-    const r = await exportMatch(game.m, game.t);
-    setMsg(r === 'cancelled' ? '' : 'This game is backed up.');
+    const r = await exportMatch(game.m, game.t, true);
+    setMsg(r === 'cancelled' ? '' : 'This game is backed up, with its notes and recordings.');
   };
   return (
     <div className="game-over" role="status">

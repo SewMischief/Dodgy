@@ -30,7 +30,7 @@ export interface MatchFile {
   trip?: string;
   /** Its event's first day. */
   start?: string;
-  /** What was typed or said in the game, with its audio. */
+  /** What was typed or said in the game, with its audio. Only in someone's own backup, never in a log sent to others. */
   notes?: PackedNote[];
 }
 
@@ -105,16 +105,17 @@ export const matchFile = (match: Match, tournament: Tournament, events: DodgyEve
   dodgy: 'match', v: 1, match, tournament, ...about(tournament, events), ...(notes.length && { notes }),
 });
 
-export async function exportMatch(m: Match, t: Tournament): Promise<string> {
-  const f: MatchFile = { ...matchFile(m, t, await loadAllEvents(), await packNotes([m.id])), made: made([], [m]) };
-  const res = await shareFile(`${safeName(t.name)}-${safeName(m.label || 'match')}.dodgymatch.json`, JSON.stringify(f));
+/** `backup`: for this person to keep, so its notes and recordings go in. A log for others never has them. */
+export async function exportMatch(m: Match, t: Tournament, backup = false): Promise<string> {
+  const f: MatchFile = { ...matchFile(m, t, await loadAllEvents(), backup ? await packNotes([m.id]) : []), made: made([], [m]) };
+  const res = await shareFile(`${safeName(t.name)}-${safeName(m.label || 'match')}${backup ? '-backup' : ''}.dodgymatch.json`, JSON.stringify(f));
   if (res !== 'cancelled') await saveMatch({ ...m, sharedAt: Date.now() });
   return res;
 }
 
 export async function exportMatches(ms: Match[], tours: Tournament[]): Promise<string> {
-  const [events, notes] = await Promise.all([loadAllEvents(), packNotes(ms.map((m) => m.id))]);
-  const items = ms.flatMap((m) => tours.filter((t) => t.id === m.tournamentId).map((t) => matchFile(m, t, events, notes.filter((n) => n.note.matchId === m.id))));
+  const events = await loadAllEvents();
+  const items = ms.flatMap((m) => tours.filter((t) => t.id === m.tournamentId).map((t) => matchFile(m, t, events)));
   const res = await shareFile(`dodgy-matches-${new Date().toISOString().slice(0, 10)}.dodgymatch.json`, JSON.stringify({ dodgy: 'bundle', v: 1, made: made([], ms), items }));
   if (res !== 'cancelled') for (const m of ms) await saveMatch({ ...m, sharedAt: Date.now() });
   return res;
