@@ -26,7 +26,7 @@ import { useTeamColors } from './useTeamColors';
 import { iconName, iconPlan, SPLITS, type Split } from './iconShape';
 import { TEAM_COLOR, TEAM_COLOR_HC, beatList, breakoutBeats, breakoutEvents, dist, lineup, newPoint, other, pkey, score, setResult, sortEvents, stateAt, switchEnds, teamSide, type PlayerState } from './logic';
 import { classify, centroid, crossing, thin } from './gestures';
-import { bunkerAt, markTarget, runSpot, type PlacedOutline, type Spot } from './select';
+import { bunkerAt, markTarget, runSpot, twoFingers, type PlacedOutline, type Spot } from './select';
 import { footprint, typeById } from '../lib/library';
 import { StaffSheet } from './TrackHome';
 import { hintWords, parseVoice, splitCalls, type Ctx, type VoicePlayer } from './voice';
@@ -68,6 +68,8 @@ interface Gesture {
   shooting: boolean;
   lastX?: number;
   lastY?: number;
+  /** A second finger came down before this one moved: a pinch or shooting on the move, whichever the fingers turn out to do. */
+  duo?: Gesture;
 }
 
 interface RecentStroke {
@@ -398,6 +400,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   /** Send a player straight to a bunker, tucked behind it on the side they came from. */
   const runTo = (s: PlayerState, b: PlacedOutline) => {
     const [x, y] = clampF(...runSpot(b, [s.x, s.y]));
+    // Already tucked there: nothing happened.
+    if (dist(x, y, s.x, s.y) < 0.5) return;
     addEvents([{ id: newId(), phase: cur.phase, beat: cur.beat, kind: 'move', team: s.team, player: s.player, x, y, path: [s.x, s.y, x, y], staff }]);
     const name = layout?.bunkers.find((x) => x.id === b.id)?.name;
     flash(`${pname(s.team, s.player)} to ${name ?? 'that bunker'}`);
@@ -524,6 +528,32 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     window.setTimeout(() => setInk((cur) => (cur[0] === pts ? [] : cur)), 1600);
   };
 
+  /** Whether a finger came down on its player's circle, not just near it. */
+  const onCircle = (g: Gesture) => {
+    const s = g.key ? states.get(g.key) : undefined;
+    return !!s && dist(g.pts[0], g.pts[1], s.x, s.y) <= iconR;
+  };
+  const nowAt = (g: Pick<Gesture, 'sx' | 'sy' | 'lastX' | 'lastY'>): [number, number] => [g.lastX ?? g.sx, g.lastY ?? g.sy];
+  /** Two fingers zoom and pan from here on; nothing they did gets logged. */
+  const startPinch = (g: Gesture, h: Pick<Gesture, 'id' | 'sx' | 'sy' | 'lastX' | 'lastY'>) => {
+    gestures.current.clear();
+    setLive(null);
+    const [a, b] = [nowAt(g), nowAt(h)];
+    pinch.current = { pts: new Map([[g.id, a], [h.id, b]]), d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, m0: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], v0: view };
+  };
+  /** Settles a finger on a player plus a second one, once it's clear what they're doing (or `done`: one lifted). */
+  const settleDuo = (g: Gesture, done = false) => {
+    const h = g.duo!;
+    const what = twoFingers([g.sx, g.sy], nowAt(g), [h.sx, h.sy], nowAt(h), done);
+    if (what === 'pinch') startPinch(g, h);
+    else if (what === 'run') {
+      g.duo = undefined;
+      g.shooting = true;
+      g.mode = 'move';
+    }
+    return what;
+  };
+
   const onPointerDown = (e: React.PointerEvent) => {
     if (!point?.started || point.done) return;
     (e.target as Element).setPointerCapture?.(e.pointerId);
@@ -532,20 +562,24 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     // Two fingers on open field: zoom and pan.
     for (const g of gestures.current.values()) {
       if (g.mode === 'ink' && g.type !== 'second' && e.pointerType === 'touch') {
-        gestures.current.clear();
-        setLive(null);
-        const a: [number, number] = [g.lastX ?? g.sx, g.lastY ?? g.sy];
-        const b: [number, number] = [e.clientX, e.clientY];
-        pinch.current = { pts: new Map([[g.id, a], [e.pointerId, b]]), d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, m0: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], v0: view };
+        startPinch(g, { id: e.pointerId, sx: e.clientX, sy: e.clientY });
         return;
       }
     }
     // A second finger while dragging a player means they moved while shooting.
     for (const g of gestures.current.values()) {
       if (g.key && (g.mode === 'pending' || g.mode === 'move')) {
+        const second: Gesture = { id: e.pointerId, type: 'second', mode: 'pending', pts: [], t0: Date.now(), sx: e.clientX, sy: e.clientY, shooting: true };
+        if (g.mode === 'pending' && e.pointerType === 'touch') {
+          // Only near the player, not on them: that's a pinch. On them, what the fingers do next decides.
+          if (!onCircle(g)) return startPinch(g, second);
+          g.duo = second;
+          gestures.current.set(e.pointerId, second);
+          return;
+        }
         g.shooting = true;
         g.mode = 'move';
-        gestures.current.set(e.pointerId, { id: e.pointerId, type: 'second', mode: 'pending', pts: [], t0: Date.now(), sx: e.clientX, sy: e.clientY, shooting: true });
+        gestures.current.set(e.pointerId, second);
         setLive((l) => (l ? { ...l, shooting: true, mode: 'move' } : l));
         return;
       }
@@ -587,12 +621,17 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       g.lastX = e.clientX;
       g.lastY = e.clientY;
     }
+    if (g?.type === 'second') {
+      for (const o of gestures.current.values()) if (o.duo === g) return void settleDuo(o);
+    }
     if (!g || g.type === 'second') return;
     const [x, y] = toField(e.clientX, e.clientY);
     const n = g.pts.length;
     if (Math.hypot(x - g.pts[n - 2], y - g.pts[n - 1]) < 0.25) return;
     g.pts.push(x, y);
-    if (g.mode === 'pending' && Math.hypot(e.clientX - g.sx, e.clientY - g.sy) > 9) g.mode = 'move';
+    if (g.duo) {
+      if (settleDuo(g) !== 'run') return;
+    } else if (g.mode === 'pending' && Math.hypot(e.clientX - g.sx, e.clientY - g.sy) > 9) g.mode = 'move';
     setLive({ key: g.key, mode: g.mode, pts: g.pts.slice(), shooting: g.shooting });
   };
 
@@ -602,6 +641,21 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       return;
     }
     const g = gestures.current.get(e.pointerId);
+    // Two fingers that never settled: lifting either one decides. Unclear means nothing is logged.
+    const duo = g && [...gestures.current.values()].find((o) => o.duo && (o === g || o.duo === g));
+    if (duo && settleDuo(duo, true) !== 'run') {
+      const still = !pinch.current && duo !== g && dist(...nowAt(g), g.sx, g.sy) <= 9;
+      pinch.current = null;
+      if (still) {
+        // The second finger only brushed the screen: the first one carries on as if alone.
+        duo.duo = undefined;
+        gestures.current.delete(e.pointerId);
+      } else {
+        gestures.current.clear();
+        setLive(null);
+      }
+      return;
+    }
     gestures.current.delete(e.pointerId);
     if (!g || g.type === 'second') return;
     // Drop any helper finger too.
@@ -609,6 +663,9 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     setLive(null);
     if (e.type === 'pointercancel') return;
     if (g.mode === 'pending') {
+      // With someone selected, a tap on a bunker sends them there, unless it's on a player's own circle.
+      const b = selState?.alive && !onCircle(g) ? bunkerAt(g.pts[0], g.pts[1], placed) : undefined;
+      if (b && selState) return runTo(selState, b);
       // A tap on a player selects them (or unselects them, if they already were).
       if (g.key) select(sel === g.key ? null : g.key);
       return;
@@ -979,7 +1036,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       <div className="sel-row">
         <span className="sel-name">
           <span className="team-dot" style={{ background: colors[selState.team] }} />
-          {pname(selState.team, selState.player)}
+          <span>{pname(selState.team, selState.player)}</span>
         </span>
         {selState.alive ? (
           <button
@@ -1174,26 +1231,12 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
                 setShootOn(on);
               }}
             />
-            {/* N5 (Goldy's outdoor keepers, Dec 18): on a phone, a picked player turns the one huge button into Out for
-                them; with nobody picked it's the next moment. */}
-            {phone && selState?.alive ? (
-              <button
-                className="thumb next elim"
-                onClick={() => {
-                  const e = logOut(selState, recentAimAt(selState));
-                  setPop({ kind: 'out', eventId: e.id });
-                }}
-              >
-                <b>Out #{pnum(selState.team, selState.player)}</b>
-                <small>{pname(selState.team, selState.player)} · tap = out</small>
-              </button>
-            ) : (
-              <HoldButton className="thumb next" onFire={nextBeat}>
-                <b>›</b>
-                Moment {cur.beat + 1}
-                <small>hold</small>
-              </HoldButton>
-            )}
+            {/* Always the next moment: Out has its own button in the picked player's bar (Dec 27). */}
+            <HoldButton className="thumb next" onFire={nextBeat}>
+              <b>›</b>
+              Moment {cur.beat + 1}
+              <small>hold</small>
+            </HoldButton>
             {phone && !point.done && (
               <div className="won-row" role="group" aria-label="Who won the point">
                 {(ourKey ? [ourKey, other(ourKey)] : (['A', 'B'] as TeamKey[])).map((k) => (

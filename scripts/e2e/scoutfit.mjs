@@ -66,12 +66,12 @@ const now = await time.innerText();
 await page.mouse.move(0, 0);
 check(now !== was, `dragging the time changes the clock (${was} to ${now})`);
 
-// A running point adds the We won and They won buttons; a picked player turns the big button into Out.
+// A running point adds the We won and They won buttons; a picked player gets a bar with Out.
 await openRunningPoint(page);
 await page.waitForSelector('.won-row .btn');
 await measure('iPhone 15 in Safari, point running', 393, 659, 265);
 await page.locator('.match-body.tracking .tchip').first().click();
-await page.waitForSelector('.thumb.elim');
+await page.waitForSelector('.sel-out');
 await measure('iPhone 15 in Safari, player picked', 393, 659, 265);
 const fits = await page.evaluate(() => {
   const row = document.querySelector('.sel-row');
