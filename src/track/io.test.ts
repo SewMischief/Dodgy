@@ -82,6 +82,30 @@ test('two teams of one name in two divisions stay apart, and a link counts for m
   assert.equal(await land({ lib: 'pro' }, { lib: 'pro', name: 'Twins of Tampa' }), 'mytwin');
 });
 
+test('one place on the trip, filled in by each of us as another team, stays two teams', async () => {
+  await set('library:teams', [{ id: 'l1', key: 'heat', name: 'Heat', players: [], updatedAt: 1 }, { id: 'l2', key: 'impact', name: 'Impact', players: [], updatedAt: 1 }]);
+  const filled = (d: string, name: string, player: string) => tourOn(d, { teams: [{ ...team('trip-tbd', name, []), players: [{ id: `${d}p`, name: player, number: '1' }] }, team('trip-twins', 'Twins', [])] });
+  const land = async (theirs: string, mine = 'Impact') => {
+    await saveTournament(filled('my', mine, 'Ann'));
+    const sent = () => file('xx', { tournament: filled('xx', theirs, 'Zoe'), match: gameOn('xx', { teamA: 'trip-tbd', teamB: 'trip-twins' }) });
+    await importAny(sent());
+    await importAny(sent());
+    const m = (await loadMatch('xxgame'))!;
+    const { teams } = (await loadTournaments())[0];
+    return [teams.find((t) => t.id === m.teamA)!.name, m.key.includes(m.teamA), teams.map((t) => `${t.name}: ${t.players.map((p) => p.name)}`)];
+  };
+  assert.deepEqual(await land('Heat'), ['Heat', true, ['Impact: Ann', 'Twins: ', 'Heat: Zoe']]);
+  // The Library knows only one of these, so it's one team, spelled two ways.
+  assert.deepEqual(await land('Impakt'), ['Impact', true, ['Impact: Ann,Zoe', 'Twins: ']]);
+});
+
+test('a team goes by its name before its id', async () => {
+  await saveTournament(tourOn('my', { teams: [team('one', 'Impact', []), team('two', 'Heat', [])] }));
+  await importAny(file('xx', { tournament: tourOn('xx', { teams: [team('one', 'Heat', []), team('two', 'Impact', [])] }), match: gameOn('xx', { teamA: 'one', teamB: 'two' }) }));
+  const m = (await loadMatch('xxgame'))!;
+  assert.deepEqual([m.teamA, m.teamB, (await loadTournaments())[0].teams.length], ['two', 'one', 2]);
+});
+
 test('a team each of us added to the same tournament isn’t there twice', async () => {
   await importAny(file('xx', { trip: undefined, tournament: tourOn('xx', { id: 'mytour' }), match: gameOn('xx', { tournamentId: 'mytour' }) }));
   assert.equal((await loadTournaments())[0].teams.length, 2);
@@ -132,6 +156,22 @@ test('my tournament never points at a layout that isn’t on this device', async
   await set('layout:theirs', { id: 'theirs', bunkers: [], zones: [] });
   await importAny(theirs);
   assert.equal((await loadTournaments())[0].layoutId, 'theirs');
+});
+
+test('and neither does one that’s new here', async () => {
+  await clear();
+  await importAny(file('xx', { trip: undefined, tournament: tourOn('xx', { layoutId: 'theirs' }) }));
+  assert.deepEqual((await loadTournaments()).map((t) => [t.id, t.layoutId]), [['xxtour', undefined]]);
+});
+
+test('with two of one name here, a log goes to the one an event uses', async () => {
+  await clear();
+  // An older Dodgy brought this one in as its own.
+  await saveTournament(tourOn('old', { updatedAt: 9 }));
+  await saveTournament(tourOn('my'));
+  await saveEvent(eventHere());
+  await importAny(file('xx', { trip: undefined }));
+  assert.equal((await loadMatch('xxgame'))!.tournamentId, 'mytour');
 });
 
 test('a file says which trip its tournament is, and its first day', async () => {
