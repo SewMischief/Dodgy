@@ -77,13 +77,20 @@ function send() {
 let here: Section | undefined;
 let timer: number | undefined;
 let watching = false;
+let held = false;
+
+/**
+ * Called as a new version goes in. A request sent at that same moment keeps the old version busy, and the new one can
+ * then wait for good. The day is saved here, so it goes out once Dodgy has reopened.
+ */
+export const holdDays = () => void (held = true);
 
 function count() {
   window.clearTimeout(timer);
   if (!here) return;
   try {
     localStorage.setItem(KEY, JSON.stringify(withUse(load(), here)));
-    send();
+    if (!held) send();
   } catch { /* storage is off or full: nothing is counted */ }
 }
 

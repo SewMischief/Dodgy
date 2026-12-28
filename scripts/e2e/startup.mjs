@@ -115,12 +115,19 @@ async function newVersion(page) {
   const soon = page.getByText('A new version goes in the next time you switch away from Dodgy.');
   await soon.waitFor({ timeout: 15000 }).catch(() => {});
   check(await soon.isVisible(), 'with no event Live, Your profile says the new version goes in at the next switch away');
+  const asked = [];
+  page.on('request', (r) => asked.push(r.url()));
   const reloaded = page.waitForEvent('load', { timeout: 15000 }).then(() => true, () => false);
+  const noted = page.waitForRequest(/api\/usage/, { timeout: 25000 }).then(() => true, () => false);
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
     document.dispatchEvent(new Event('visibilitychange'));
   });
+  await page.waitForTimeout(500);
+  // A request at that moment can leave the new version waiting for good.
+  check(!asked.some((u) => u.includes('api/usage')), 'the usage note waits while the new version goes in');
   check(await reloaded, 'with no event Live, the new version goes in once Dodgy is out of sight');
+  check(await noted, 'and the usage note goes out after that');
   await ctx.close();
 }
 
