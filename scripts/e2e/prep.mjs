@@ -93,6 +93,44 @@ const beside = await page.evaluate(() => {
 });
 check(beside, 'on New event, Place stays beside its box while the year note shows');
 
+// Teams first, layout later (Dec 28): Scout has no layout until the event does, never World Cup 2026's, then the event's.
+const put = (key, change) => page.evaluate(([k, body]) => new Promise((done) => {
+  const o = indexedDB.open('keyval-store');
+  o.onsuccess = () => {
+    const s = o.result.transaction('keyval', 'readwrite').objectStore('keyval');
+    const g = s.get(k);
+    g.onsuccess = () => {
+      const v = body ? new Function('v', body)(g.result) : g.result;
+      if (body) s.put(v, k);
+      s.transaction.oncomplete = () => done(v);
+    };
+  };
+}), [key, change]);
+const scout = async () => {
+  await page.evaluate((id) => {
+    localStorage.setItem('dodgy:place', JSON.stringify({ name: 'track', start: { name: 'tour', id, tab: 'matches' }, title: 'Scout' }));
+    sessionStorage.setItem('dodgy:open', '1');
+  }, tour);
+  await page.goto(server.url);
+  await page.getByLabel('Layout', { exact: true }).waitFor();
+  await page.waitForTimeout(500);
+  return page.getByLabel('Layout', { exact: true }).evaluate((s) => s.selectedOptions[0].textContent);
+};
+await put('track:tournaments', `for (const t of v) if (t.id === '${tour}') t.teams = v.find((x) => x.teams.length > 3).teams.slice(0, 2); return v;`);
+const before = await scout();
+check(before === 'No layout picked', `Scout has no layout for an event with none yet (${before})`);
+await home();
+await page.locator('.ev-card', { hasText: 'Test Open 2027' }).click();
+await page.locator('.ev-left-item', { hasText: 'Add the layout' }).click();
+await page.getByRole('button', { name: 'More for Test Open 2027' }).click();
+await page.getByRole('button', { name: 'Add a layout' }).click();
+await page.getByPlaceholder('e.g. Main field').fill('Later field');
+await page.getByRole('button', { name: 'Create', exact: true }).click();
+await page.waitForTimeout(1200);
+const after = await scout();
+check(after === 'Layout: Later field', `and the event’s own once it has one (${after})`);
+check((await put('track:tournaments')).find((t) => t.id === tour).teams.length === 2, 'with its teams still there');
+
 check(errors.length === 0, `no page errors${errors.length ? ': ' + errors[0] : ''}`);
 await browser.close();
 server.close();

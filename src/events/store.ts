@@ -108,6 +108,11 @@ export async function ensureTournament(e: DodgyEvent): Promise<DodgyEvent> {
   return next;
 }
 
+/** The event a tournament belongs to, if any. */
+export async function eventOfTour(tourId: string): Promise<DodgyEvent | undefined> {
+  return (await loadAllEvents()).find((e) => e.tournamentId === tourId);
+}
+
 /** Puts a layout in an event (first in its list if `main`), or in the Sandbox when `eventId` is null. */
 export async function moveLayout(layoutId: string, eventId: string | null): Promise<void> {
   const l = (await get(`layout:${layoutId}`)) as Layout | undefined;
