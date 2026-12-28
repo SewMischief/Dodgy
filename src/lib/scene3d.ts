@@ -10,6 +10,7 @@ import type { BunkerType, Layout, Mark, MarkLayer, Orientation, PlacedBunker, Su
 import { GUN_HEIGHT, layerInfo, markHeights } from './marks';
 import { CONE_EDGE, CONE_MID, SLOW_NOTE, WIND_COLOR, heatMap, shooters, slowText, type LaneLook } from './laneLook';
 import { laneAz, windLane, windNote } from '../weather/windLane';
+import { OVAL_HALF, ballColor, ballsOn } from '../physics/stream';
 import { STD_PAINT, laneFlight, slowAt, type LaneFlight } from '../physics/lanes';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
 import { canFlipOver, colorsOf, NXL_BLUE, NXL_RED, palette, sideProfile, standsOnSide, trianglePts, typeById } from './library';
@@ -868,7 +869,7 @@ function markObject(m: Mark, lane: LaneLook, picked = false): THREE.Group {
   if (pts.length < 2) return g;
   let path: THREE.Curve<THREE.Vector3>;
   // Lanes are drawn wider so they read from across the field (Goldy).
-  let radius = m.layer === 'breakout' ? 0.35 : m.layer === 'lane' ? 0.32 : 0.12;
+  let radius = m.layer === 'breakout' ? 0.35 : m.layer === 'lane' ? 0.32 : 0.22;
   const flight = m.layer === 'lane' && pts.length === 2 ? laneFlight(Math.hypot(pts[1].x - pts[0].x, pts[1].z - pts[0].z), pts[0].y, pts[1].y, lane.paint) : null;
   if (flight) {
     // The real ball (the Shot card's paint), aimed the lowest way that reaches the end (deck physics, src/physics/lanes.ts).
@@ -921,6 +922,15 @@ function markObject(m: Mark, lane: LaneLook, picked = false): THREE.Group {
   } else path = m.layer === 'breakout' && pts.length > 2 ? new THREE.CatmullRomCurve3(pts, false, 'centripetal') : polyCurve(pts);
   if (m.layer !== 'lane') g.add(new THREE.Mesh(new THREE.TubeGeometry(path, Math.max(32, pts.length * 24), radius, 8, false), mat));
   else if (!flight) g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color, dashSize: 1.5, gapSize: 1 })).computeLineDistances());
+  // A light oval inside the line for each ball in the air. They're drawn after the see-through line, so they show in it.
+  const balls = m.layer === 'breakout' || lane.cones || (m.layer === 'lane' && !flight) ? [] : ballsOn((flight ? flight.path.map((p) => [pts[0].x + (pts[1].x - pts[0].x) * p.f, p.y, pts[0].z + (pts[1].z - pts[0].z) * p.f]) : pts.map((p) => [p.x, p.y, p.z])), lane.paint, 0, flight ? slowAt(flight, lane.bounce) ?? 1 : 1);
+  if (balls.length) {
+    const ovals = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshBasicMaterial({ color: ballColor(layerInfo(m.layer).color), transparent: true, depthWrite: false }), balls.length);
+    const up = new THREE.Vector3(0, 1, 0), size = new THREE.Vector3(radius * 0.64, OVAL_HALF, radius * 0.64);
+    balls.forEach(({ at, dir }, i) => ovals.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(at[0], at[1], at[2]), new THREE.Quaternion().setFromUnitVectors(up, new THREE.Vector3(dir[0], dir[1], dir[2])), size)));
+    ovals.renderOrder = 1;
+    g.add(ovals);
+  }
   if (m.layer === 'lane') {
     // Faint track on the ground under the arc, so you can see where it travels.
     const ground = pts.map((p) => new THREE.Vector3(p.x, 0.07, p.z));
