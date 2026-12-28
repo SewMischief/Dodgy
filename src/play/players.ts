@@ -1,31 +1,14 @@
 // Made by AC. The players you see in Play: one body on sixteen joints, dressed by a picture. Names and numbers are drawn here.
+// model.ts has to have loaded first (main.ts waits for it).
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { JERSEY } from './kit';
 import { ALIEN, BLOCK, OCTAGON } from './letters';
-import FILE from './player.glb?url';
-import OWN from './own.glb?url';
+import { all, ANY, type Look, looks, ownLooks, src, worn } from './model';
 
 /** The joints, in the order player.glb numbers them. */
 export const B = { pelvis: 0, chest: 1, head: 2, armR: 3, foreR: 4, handR: 5, armL: 6, foreL: 7, handL: 8, thighR: 9, shinR: 10, footR: 11, thighL: 12, shinL: 13, footL: 14, gun: 15 };
 type V3 = [number, number, number];
-type Look = THREE.MeshStandardMaterial;
-const [all, mine] = await Promise.all([FILE, OWN].map((f) => new GLTFLoader().loadAsync(f)));
-const src: Record<string, THREE.SkinnedMesh> = {};
-for (const g of [all, mine]) g.scene.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh) src[m.name] = m; });
 const REST = src.near.skeleton.boneInverses;
-const vtx = src.near.material as Look;
-const looks: Look[] = [], ownLooks: Look[] = [];
-async function look(from: typeof all, into: Look[], i: number) {
-  const m = (await from.parser.getDependency('material', i)) as Look;
-  m.map!.anisotropy = 4;
-  m.normalScale.copy(vtx.normalScale); // the loader flips this one way for pictures without tangents; every look has to match
-  into[i] = m;
-}
-const ANY = 2, worn = (j: 'A' | 'B') => (j === 'B' ? 1 : 0);
-/** Gets a jersey's pictures ready. Only the one your team wears is, so the other takes up no memory. */
-export const outfit = (j: 'A' | 'B') => Promise.all([look(all, looks, worn(j)), look(mine, ownLooks, worn(j))]);
-await Promise.all([outfit(JERSEY), look(all, looks, ANY)]);
 
 // ---- names and numbers: one small picture per player, laid over the jersey's back, both sides of the hopper, and UJ-B's shoulders
 const SIZE = [512, 324], BACK = [0, 0, 360, 322], HOP = [364, 0, 148, 113], ARM = [364, 118, 148, 81];
@@ -118,7 +101,7 @@ export const rest = (b: number) => new THREE.Vector3().setFromMatrixPosition(RES
 /** A team's colors: the jersey, and the paint that marks them when they're out. */
 export interface Kit { j: string; hit: string }
 const M = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3();
-/** What's on the jersey: UPRISING on the back unless there's a name, and no number unless there is one. `jersey` picks UJ-A or UJ-B. */
+/** What's on the jersey: UPRISING on the back unless there's a name, and no number unless there is one. `jersey` picks UJ-A or UJ-B, once outfit() in model.ts has its pictures. */
 export interface Print { name?: string; number?: string; jersey?: 'A' | 'B' }
 /** The same shape with both gloves' triangles turned around, for when the gloves are mirrored. */
 const turned = new Map<THREE.BufferGeometry, THREE.BufferGeometry>();
@@ -138,7 +121,7 @@ export class Player {
   private readonly hit = new THREE.Vector4();
   readonly mesh: THREE.SkinnedMesh;
   constructor(kit: Kit, who: number, side: number, print: Print = {}, private readonly own = false) {
-    const j = print.jersey ?? JERSEY, opp = side === 1, set = own ? ownLooks : looks, tag = label(opp ? 'A' : j, (print.name ?? (opp ? '' : 'UPRISING')).toUpperCase(), (print.number ?? '').toUpperCase());
+    const opp = side === 1, set = own ? ownLooks : looks, ask = print.jersey ?? JERSEY, j = set[worn(ask)] ? ask : JERSEY, tag = label(opp ? 'A' : j, (print.name ?? (opp ? '' : 'UPRISING')).toUpperCase(), (print.number ?? '').toUpperCase());
     this.mesh = new THREE.SkinnedMesh((own ? src.own : src.near).geometry, wear(opp ? looks[ANY] : set[worn(j)], opp, kit.j, who, tag, this.hit));
     const c = new THREE.Color(kit.hit); this.hit.set(c.r, c.g, c.b, 0);
     const bones = REST.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = false; this.mesh.add(b); return b; });

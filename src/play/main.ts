@@ -43,6 +43,7 @@ void (async () => {
   for (const [k, v] of Object.entries(s.colors)) root.style.setProperty(k, v);
   setUp(s, (to) => tell('close', to as FromGame['to']), (up) => tell(up ? 'open' : 'failed'));
   if (!inApp) document.querySelector<HTMLElement>('#nav .app')!.hidden = true;
+  await (await import('./model')).load();
   await import('./game.js');
 })().catch(() => {
   // It couldn't load. The app puts a Close over this (PlayGame.tsx), so nobody is stuck here.
