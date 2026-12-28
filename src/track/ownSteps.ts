@@ -5,7 +5,8 @@
 // - Nothing may read an order out of the way actions are stored: ask orderOf(). A player's own steps are in order.
 // Pure, so it's tested on its own.
 import { type Played, type Step, moveOf, spotAfter, stepLasts, withMove } from './breakoutPlay.ts';
-import { type Move, type Pt, type Shot, firstTarget, gap, shotFrom } from './runs.ts';
+import { type Move, type Pt, type Shot, type Way, gap, shotFrom } from './runs.ts';
+import { SPREAD } from './iconShape.ts';
 import { startSpot } from './startSpot.ts';
 import type { Phase, Point, Side, TeamKey, TrackEvent } from './types';
 import { type GameClock, clockMs } from './watch.ts';
@@ -68,11 +69,50 @@ export function orderOf(a: Tapped, b: Tapped): number | undefined {
   return Math.abs(a.t - b.t) < NEAR ? undefined : a.t - b.t;
 }
 
+// ---- Which way they shoot ----
+// A shot is straight, or around the left or right of their bunker (Goldy, Dec 28). Where it was aimed isn't logged.
+/** The player's own left or right, from up or down on a field lying across the screen. */
+const sideTo = (dir: 1 | -1, up: boolean): Way => (up === dir > 0 ? 'L' : 'R');
+/** What a swipe on Shoot (pixels) means: toward the side on the screen, or none for straight. Backwards means nothing. */
+export function swiped(dir: 1 | -1, dx: number, dy: number): Way | undefined {
+  if (Math.hypot(dx, dy) < 14) return 'S';
+  if (Math.abs(dy) > Math.abs(dx) * 0.7) return sideTo(dir, dy < 0);
+  return dx * dir > 0 ? 'S' : undefined;
+}
+/** Which way a line from one spot to another goes, for someone facing `dir`. */
+export function wayTo(from: Pt, to: Pt, dir: 1 | -1): Way {
+  const [ahead, down] = [(to[0] - from[0]) * dir, to[1] - from[1]];
+  return Math.abs(Math.atan2(down, ahead)) < (SPREAD * Math.PI) / 360 || !down ? 'S' : sideTo(dir, down < 0);
+}
+/** The far end of the short mark that shows it. */
+export function markEnd(from: Pt, way: Way, dir: 1 | -1, long: number): Pt {
+  const a = way === 'S' ? 0 : (SPREAD * Math.PI) / 180;
+  return [from[0] + dir * long * Math.cos(a), from[1] + (sideTo(dir, true) === way ? -1 : 1) * long * Math.sin(a)];
+}
+/** A step's move, with each shot's mark where it's drawn. */
+export const marked = (m: Move, start: Pt, dir: 1 | -1, long: number): Move => ({
+  ...m,
+  shots: m.shots.map((s) => {
+    const from = shotFrom(m, s, start);
+    const way = s.way ?? wayTo(from, [s.tx, s.ty], dir);
+    const [tx, ty] = markEnd(from, way, dir, long);
+    return { ...s, way, tx, ty };
+  }),
+});
+/** A plan's breakout, as something seen: its shots keep only which way they go, and a plain aim isn't a sighting. */
+export const fromPlan = (p: Point, evs: TrackEvent[]): TrackEvent[] =>
+  evs.flatMap((e) => {
+    if (e.kind !== 'aim') return [e];
+    if (!e.shot || e.tx === undefined || e.ty === undefined) return [];
+    const { tx, ty, ...rest } = e;
+    return [{ ...rest, shot: { ...e.shot, way: wayTo([e.x, e.y], [tx, ty], facing(p, e)) } }];
+  });
+
 // ---- Steps as runs and shots ----
 const pairs = (f: number[]): Pt[] => Array.from({ length: f.length >> 1 }, (_, i) => [f[i * 2], f[i * 2 + 1]]);
 
-/** One step, read from what was logged in it. `aimed` leaves out shots nobody gave a target. */
-function stepOf(evs: TrackEvent[], beat: number, start: Pt, dir: 1 | -1, aimed: boolean): Step | undefined {
+/** One step, read from what was logged in it. */
+function stepOf(evs: TrackEvent[], beat: number, start: Pt, withShots: boolean): Step | undefined {
   const runs = evs.filter((e) => e.kind === 'move');
   let at = start;
   const path: Pt[] = [];
@@ -89,11 +129,8 @@ function stepOf(evs: TrackEvent[], beat: number, start: Pt, dir: 1 | -1, aimed: 
       if (e.tx !== undefined && e.ty !== undefined) look = [e.tx, e.ty];
       continue;
     }
-    if (e.tx !== undefined && e.ty !== undefined) shots.push({ ...e.shot, tx: e.tx, ty: e.ty });
-    else if (!aimed) {
-      const [tx, ty] = firstTarget([e.x, e.y], shots.map((s): Pt => [s.tx, s.ty]), dir);
-      shots.push({ ...e.shot, tx, ty, unset: true });
-    }
+    // No target is known, so none is made up: the screen draws a short mark from the spot itself.
+    if (withShots) shots.push({ way: 'S', ...e.shot, tx: e.x, ty: e.y });
   }
   if (!runs.length && !shots.length && !look) return undefined;
   return {
@@ -106,7 +143,7 @@ function stepOf(evs: TrackEvent[], beat: number, start: Pt, dir: 1 | -1, aimed: 
 }
 
 /** The point as Breakouts draws one: a slot for everyone on the field, each with their own steps. */
-export function playedOf(p: Own, aimed = false): Played {
+export function playedOf(p: Own, withShots = true): Played {
   const men = onField(p);
   const starts = men.map(({ team }, i) => (team === 'A' ? startSpot(p.sideA, i, p.lineupA.length) : startSpot(sideOf(p, 'B'), i - p.lineupA.length, p.lineupB.length)));
   const slots = men.map((w, i) => {
@@ -114,7 +151,7 @@ export function playedOf(p: Own, aimed = false): Played {
     for (const e of p.events) if (mine(w)(e)) by.set(e.beat, [...(by.get(e.beat) ?? []), e]);
     let at: Pt = starts[i];
     const steps = [...by.keys()].sort((a, b) => a - b).flatMap((beat) => {
-      const s = stepOf(by.get(beat)!, beat, at, facing(p, w), aimed);
+      const s = stepOf(by.get(beat)!, beat, at, withShots);
       if (s) at = [s.x, s.y];
       return s ? [s] : [];
     });
@@ -152,7 +189,7 @@ export function putMove(p: Own, w: Who, step: number, m: Move, newId: () => stri
     const start = spotAfter(now, slot, beat - 1);
     const aim = (q: Shot): TrackEvent => {
       const [x, y] = shotFrom(move, q, start);
-      return { ...base, id: newId(), kind: 'aim', x, y, shot: { a: q.a, b: q.b, ...(q.still && { still: true }) }, ...(!q.unset && { tx: q.tx, ty: q.ty }) };
+      return { ...base, id: newId(), kind: 'aim', x, y, shot: { a: q.a, b: q.b, ...(q.still && { still: true }), way: q.way ?? wayTo([x, y], [q.tx, q.ty], facing(p, w)) } };
     };
     const shots = [...move.shots].sort((a, b) => a.a - b.a);
     const delay = move.path.length ? shots.filter((q) => q.still && !q.a) : [];
@@ -348,7 +385,7 @@ export interface Show {
  * start together, and anything with no known time follows that player's own last step. Both are marked `unsure`.
  */
 export function showOf(p: Own): Show {
-  const b = playedOf(p, true);
+  const b = playedOf(p);
   const men = onField(p);
   const outs = men.map((w) => p.events.find((e) => e.kind === 'out' && mine(w)(e)));
   const list = men.map((_, i) => b.slots[i].steps.map((s) => s.beat));

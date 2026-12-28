@@ -13,9 +13,11 @@ export interface Shot {
   ty: number;
   /** They stood there to shoot, so Play has them wait. At the start of a run, that's a delay. */
   still?: boolean;
-  /** Nobody has aimed it yet: tx, ty is only where its dot waits. Scout never saves that as a target. */
-  unset?: boolean;
+  /** Scout: only which way they shot is known, so tx, ty is where its mark is drawn, never a target. */
+  way?: Way;
 }
+/** Which way someone shoots, as they face up the field: around their bunker's left or right, or straight. */
+export type Way = 'L' | 'S' | 'R';
 
 /** What one player does in one step: a drawn route, first point first (empty = they stay put), and their shots. */
 export interface Move {
@@ -146,8 +148,8 @@ export function startFrom(P: Pt[], from: Pt): Pt[] {
 
 // ---- Runs ----
 /** Where a new shot aims until its dot is dragged: straight across the field, clear of the targets already there. */
-export function firstTarget(from: Pt, taken: Pt[], dir: 1 | -1 = 1): Pt {
-  const x = max(5, min(FIELD_LENGTH - 5, dir * (FIELD_LENGTH - 2 * from[0]) < 40 ? from[0] + 40 * dir : FIELD_LENGTH - from[0]));
+export function firstTarget(from: Pt, taken: Pt[]): Pt {
+  const x = max(5, min(FIELD_LENGTH - 5, FIELD_LENGTH - 2 * from[0] < 40 ? from[0] + 40 : FIELD_LENGTH - from[0]));
   let y = from[1];
   for (let n = 0; n < 14 && taken.some((o) => hypot(o[0] - x, o[1] - y) < 9); n++) y += y > 105 ? -99 : 9;
   return [x, y];
@@ -157,36 +159,36 @@ export function firstTarget(from: Pt, taken: Pt[], dir: 1 | -1 = 1): Pt {
 export const shotFrom = (m: Move, s: Shot, start: Pt): Pt => (m.path.length ? spot(m.path, (s.a + s.b) / 2) : start);
 
 /** Adds shots fired on the route: `took` is pairs of parts of it, as marks() gives them. */
-function fire(m: Move, took: number[], reuse: Shot[], taken: Pt[], dir: 1 | -1): Move {
+function fire(m: Move, took: number[], reuse: Shot[], taken: Pt[]): Move {
   const shots = [...m.shots];
   for (let k = 0; k < took.length; k += 2) {
     const [a, b] = [took[k], took[k + 1]];
     const old = reuse[k / 2];
-    const [tx, ty] = old ? [old.tx, old.ty] : firstTarget(spot(m.path, (a + b) / 2), [...taken, ...shots.map((q): Pt => [q.tx, q.ty])], dir);
-    shots.push({ a, b, tx, ty, ...((!old || old.unset) && { unset: true }) });
+    const [tx, ty] = old ? [old.tx, old.ty] : firstTarget(spot(m.path, (a + b) / 2), [...taken, ...shots.map((q): Pt => [q.tx, q.ty])]);
+    shots.push({ a, b, tx, ty, ...(old?.way && { way: old.way }) });
   }
   return { ...m, shots };
 }
 
 /** A whole new run. A standing shot stays where they stood. Shots taken on it replace the old run's, and use its targets. */
-export function newRun(m: Move, path: Pt[], took: number[] = [], taken: Pt[] = [], dir: 1 | -1 = 1): Move {
+export function newRun(m: Move, path: Pt[], took: number[] = [], taken: Pt[] = []): Move {
   const gone = took.length ? m.shots.filter((s) => !s.still) : [];
-  return fire({ path, shots: m.shots.filter((s) => !gone.includes(s)) }, took, gone, taken, dir);
+  return fire({ path, shots: m.shots.filter((s) => !gone.includes(s)) }, took, gone, taken);
 }
 
 /** Runs on from where the run ended. Shots already there keep their spots. */
-export function runOn(m: Move, more: Pt[], took: number[] = [], taken: Pt[] = [], dir: 1 | -1 = 1): Move {
-  if (!m.path.length) return newRun(m, more, took, taken, dir);
+export function runOn(m: Move, more: Pt[], took: number[] = [], taken: Pt[] = []): Move {
+  if (!m.path.length) return newRun(m, more, took, taken);
   const A = lengthOf(m.path);
   const u = A / (A + lengthOf(more) || 1);
-  return fire({ path: [...m.path, ...more.slice(1)], shots: m.shots.map((s) => ({ ...s, a: s.a * u, b: s.b * u })) }, took.map((f) => u + f * (1 - u)), [], taken, dir);
+  return fire({ path: [...m.path, ...more.slice(1)], shots: m.shots.map((s) => ({ ...s, a: s.a * u, b: s.b * u })) }, took.map((f) => u + f * (1 - u)), [], taken);
 }
 
 /** Shoot, tapped: a shot from where they are now. */
-export function shootHere(m: Move, start: Pt, taken: Pt[] = [], dir: 1 | -1 = 1): Move {
+export function shootHere(m: Move, start: Pt, taken: Pt[] = []): Move {
   const f = m.path.length ? 1 : 0;
-  const [tx, ty] = firstTarget(f ? m.path[m.path.length - 1] : start, [...taken, ...m.shots.map((q): Pt => [q.tx, q.ty])], dir);
-  return { ...m, shots: [...m.shots, { a: f, b: f, tx, ty, still: true, unset: true }] };
+  const [tx, ty] = firstTarget(f ? m.path[m.path.length - 1] : start, [...taken, ...m.shots.map((q): Pt => [q.tx, q.ty])]);
+  return { ...m, shots: [...m.shots, { a: f, b: f, tx, ty, still: true }] };
 }
 
 /**
@@ -256,7 +258,7 @@ export function dragTail(t: Tail, p: Pt, scale: number): void {
   t.pts.push(p);
 }
 /** What that drag did: a little one moves the end, back along the line shortens the run, and anything else adds on. */
-export function endTail(m: Move, t: Tail, press: Press[], scale: number, taken: Pt[] = [], dir: 1 | -1 = 1): { move: Move; did: 'end' | 'short' | 'on' } {
+export function endTail(m: Move, t: Tail, press: Press[], scale: number, taken: Pt[] = []): { move: Move; did: 'end' | 'short' | 'on' } {
   const P = t.path;
   const c = feet(P);
   const L = c[c.length - 1] || 1;
@@ -282,7 +284,7 @@ export function endTail(m: Move, t: Tail, press: Press[], scale: number, taken: 
   const cutTo = (f: number) => min(f * L, La) / La;
   const short: Move = { path: kept, shots: m.shots.map((s) => ({ ...s, a: cutTo(s.a), b: cutTo(s.b) })) };
   if (t.back || t.pts.length < 2) return { move: short, did: 'short' };
-  return { move: runOn(short, smooth(t.pts, scale), marks(t.pts, press), taken, dir), did: 'on' };
+  return { move: runOn(short, smooth(t.pts, scale), marks(t.pts, press), taken), did: 'on' };
 }
 
 /** Shoot pressed during a drag: the places in the finger's trail where it went down and up (up unset = still down). */
@@ -291,6 +293,8 @@ export interface Press {
   end?: number;
   down: number;
   up?: number;
+  /** Scout: which way it was swiped. */
+  way?: Way;
 }
 /** A press shorter than this is one point; longer is a stretch. */
 export const TAP = 300;
@@ -348,7 +352,11 @@ export function dotsOf(m: Move, men: Pt[], scale: number): Dot[] {
 /** A dot dragged to p. */
 export function dragDot(m: Move, d: Pick<Dot, 'n' | 'k'>, p: Pt): Move {
   const change = (s: Shot): Shot => {
-    if (d.k === 'to') return { a: s.a, b: s.b, tx: p[0], ty: p[1], ...(s.still && { still: true }) };
+    if (d.k === 'to') {
+      // Which way it goes now is for the screen to read from where the dot went.
+      const { way: _, ...shot } = s;
+      return { ...shot, tx: p[0], ty: p[1] };
+    }
     const f = along(p, m.path);
     if (d.k === 'ab') return { ...s, a: f, b: f };
     return d.k === 'a' ? { ...s, a: min(f, s.b - 0.03) } : { ...s, b: max(f, s.a + 0.03) };

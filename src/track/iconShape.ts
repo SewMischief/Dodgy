@@ -117,7 +117,7 @@ export const SPLITS: Array<{ v: Split | undefined; label: string }> = [
 ];
 
 /** Switch points sit 37.5 degrees each side of straight up field (75 apart, pick K). */
-const SPREAD = 37.5;
+export const SPREAD = 37.5;
 
 export interface IconPlan {
   /** Full-strength points, in degrees (0 = right, y down). */

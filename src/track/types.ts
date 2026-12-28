@@ -2,7 +2,7 @@
 // (x along the 150 ft length, 0 = left back line; y across the 120 ft width).
 
 import type { Split } from './iconShape';
-import type { Shot } from './runs';
+import type { Shot, Way } from './runs';
 
 export type Side = 'left' | 'right';
 export type TeamKey = 'A' | 'B';
@@ -118,8 +118,10 @@ export interface TrackEvent {
   /** aim: where the line points. */
   tx?: number;
   ty?: number;
-  /** aim: a shot, and which part of the run it was fired on (see Shot in runs.ts). No target yet = `tx` unset. */
-  shot?: { a: number; b: number; still?: boolean };
+  /**
+   * aim: a shot, and which part of the run it was fired on (see Shot in runs.ts). In points
+   * with `steps` it has no target: `way` says which way they shot, as they face up the field. */
+  shot?: { a: number; b: number; still?: boolean; way?: Way };
   /** When it was tapped: ms since the point began. Only in points with `steps`, and only when that's really known. */
   t?: number;
   /** out: where it happened isn't known (logged from commentary). Still counted in stats, left off heat maps. */

@@ -20,6 +20,7 @@ import HeatField from './HeatField';
 import Replay from './Replay';
 import { TEAM_COLOR, TEAM_COLOR_HC, sortEvents } from './logic';
 import { isOwn, onField } from './ownSteps';
+import { WAY } from './useRunDrags';
 import { csv, exportMatches, safeName, shareDataUrl, shareFile } from './io';
 import type { TrackScreen } from './screen';
 import { norm } from '../lib/names';
@@ -357,7 +358,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
                       const tid = teamIdOf(m, e.team);
                       const [num, nm] = name(tid, e.player);
                       const by = e.by ? name(teamIdOf(m, e.by.team), e.by.player).join(' ') : '';
-                      rows.push([t?.name, `${tName(m.teamA)} v ${tName(m.teamB)}`, i + 1, p.winner === 'none' ? 'No point' : p.winner ? tName(teamIdOf(m, p.winner)) : '', PHASES[e.phase], own ? '' : e.beat, own ? e.beat : '', secsIn(p, e), tName(tid), num, nm, e.kind + (e.shooting ? ' (shooting)' : ''), e.x.toFixed(1), e.y.toFixed(1), e.tx?.toFixed(1), e.ty?.toFixed(1), by, e.cause, e.level ? PENALTY_LABEL[e.level] : '', prefs.staff.find((s) => s.id === e.staff)?.name ?? '']);
+                      rows.push([t?.name, `${tName(m.teamA)} v ${tName(m.teamB)}`, i + 1, p.winner === 'none' ? 'No point' : p.winner ? tName(teamIdOf(m, p.winner)) : '', PHASES[e.phase], own ? '' : e.beat, own ? e.beat : '', secsIn(p, e), tName(tid), num, nm, e.kind + (e.shooting ? ' (shooting)' : e.shot?.way ? ` (${WAY[e.shot.way]})` : ''), e.x.toFixed(1), e.y.toFixed(1), e.tx?.toFixed(1), e.ty?.toFixed(1), by, e.cause, e.level ? PENALTY_LABEL[e.level] : '', prefs.staff.find((s) => s.id === e.staff)?.name ?? '']);
                     }
                   });
                 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { type PlacedOutline, bunkerAt, runSpot } from './select';
-import { type Dot, type Move, type Press, type Pt, type Tail, HOLD, along, dotsOf, dragDot, dragTail, endTail, gap, marks, newRun, redraw, runOn, shootHere, shotAt, smooth, spot, tailOf } from './runs';
+import { type Dot, type Move, type Press, type Pt, type Tail, type Way, HOLD, along, dotsOf, dragDot, dragTail, endTail, gap, marks, newRun, redraw, runOn, shootHere, shotAt, smooth, spot, tailOf } from './runs';
 
 // Fingers on the field and on Shoot, turned into runs and shots for the picked player (Goldy's playtests, Dec 27):
 // - Drag a player: they run where you draw. Again: they run on. Back along the line: shorter.
@@ -37,8 +37,8 @@ export interface RunHost {
   aim?: (i: number) => Pt | undefined;
   /** Targets already on the field, so a new one doesn't land on them. */
   taken: () => Pt[];
-  /** Which way this runner shoots: 1 toward the right end, or -1. Unset = right, as in Breakouts. */
-  dir?: (i: number) => 1 | -1;
+  /** Scout: Shoot saves only which way. What a swipe on it (pixels) means for this runner; undefined = nothing. */
+  way?: (i: number, dx: number, dy: number) => Way | undefined;
   bunkers: PlacedOutline[];
   /** Saves a change as one Undo, and says what it was. */
   save: (i: number, m: Move, said: string, dropAim?: boolean) => void;
@@ -73,6 +73,8 @@ interface Drag {
   from?: number;
   dot?: Dot;
 }
+/** How a way reads in a message. */
+export const WAY: Record<Way, string> = { L: 'left', S: 'straight', R: 'right' };
 const DID = { end: 'end moved', short: 'run shortened', on: 'ran on' };
 
 export function useRunDrags(host: RunHost) {
@@ -86,24 +88,33 @@ export function useRunDrags(host: RunHost) {
   useEffect(() => () => window.clearTimeout(holding.current), []);
   const fingers = useRef(new Map<number, [number, number]>());
   const zooming = useRef(false);
-  const shoot = useRef<null | { down: number; used: boolean }>(null);
+  const shoot = useRef<null | { down: number; used: boolean; x: number; y: number; dx: number; dy: number }>(null);
   const [sel, setSel] = useState<null | { i: number; n: number; at: Pt }>(null);
+
+  /** What the finger on Shoot means so far. No swipe is straight. */
+  const swipe = (i: number) => h.current.way?.(i, shoot.current?.dx ?? 0, shoot.current?.dy ?? 0);
+  /** Scout: the shots this drag added (the last ones) went the way Shoot was swiped for each. */
+  const withWays = (m: Move, d: Drag): Move => {
+    if (!h.current.way || !d.press.length) return m;
+    const first = m.shots.length - d.press.length;
+    return { ...m, shots: m.shots.map((s, n) => (n < first ? s : { ...s, way: (d.press[n - first].up === undefined ? swipe(d.i) : d.press[n - first].way) ?? 'S' })) };
+  };
 
   /** What the drag has made of the move so far. */
   const result = (d: Drag): { move: Move; said: string } => {
-    const { scale, taken, name, dir } = h.current;
+    const { scale, taken, name } = h.current;
     const who = name(d.i);
     if (!d.far) return { move: d.was, said: '' };
     if (d.kind === 'dot') return { move: dragDot(d.was, d.dot!, d.pts[d.pts.length - 1]), said: `${who} ${d.dot!.k === 'to' ? 'shot moved' : 'shooting changed'}` };
     if (d.kind === 'line') return { move: redraw(d.was, d.from!, d.pts, scale), said: `${who} part redrawn` };
     if (d.kind === 'tail') {
-      const { move, did } = endTail(d.was, d.tail!, d.press, scale, taken(), dir?.(d.i));
-      return { move, said: `${who} ${DID[did]}${d.press.length ? ' and shot' : ''}` };
+      const { move, did } = endTail(d.was, d.tail!, d.press, scale, taken());
+      return { move: did === 'on' ? withWays(move, d) : move, said: `${who} ${DID[did]}${d.press.length ? ' and shot' : ''}` };
     }
     const took = marks(d.pts, d.press);
     const delay = !d.was.path.length && d.was.shots.some((s) => s.still);
     return {
-      move: newRun(d.was, smooth(d.pts, scale), took, taken(), dir?.(d.i)),
+      move: withWays(newRun(d.was, smooth(d.pts, scale), took, taken()), d),
       said: `${who} ${delay ? 'delayed, then ran' : d.was.path.length ? 'run redone' : 'ran'}${took.length ? ' and shot' : ''}`,
     };
   };
@@ -315,19 +326,32 @@ export function useRunDrags(host: RunHost) {
     const d = drag.current;
     if (d && d.kind !== 'run' && d.kind !== 'tail') return;
     setSel(null);
-    shoot.current = { down: performance.now(), used: !!d };
+    shoot.current = { down: performance.now(), used: !!d, x: e.clientX, y: e.clientY, dx: 0, dy: 0 };
     if (d) d.held = false;
     d?.press.push({ at: trail(d), down: shoot.current.down });
     redrawScreen();
   };
+  const shootMove = (e: React.PointerEvent) => {
+    const s = shoot.current;
+    if (!s || !h.current.way) return;
+    [s.dx, s.dy] = [e.clientX - s.x, e.clientY - s.y];
+    redrawScreen();
+  };
   const shootTap = () => {
-    const { picked, runners, move, start, taken, save, say, name, locked, dir } = h.current;
+    const { picked, runners, move, start, taken, save, say, name, locked, way } = h.current;
     setSel(null);
     if (picked < 0) return say('Tap a player first');
     if (runners[picked].out) return say(`${name(picked)} is out`);
     const no = locked(picked);
     if (no) return say(no);
-    save(picked, shootHere(move(picked), start(picked), taken(), dir?.(picked)), `${name(picked)} shot standing`);
+    const m = move(picked);
+    const next = shootHere(m, start(picked), taken());
+    if (!way) return save(picked, next, `${name(picked)} shot standing`);
+    const to = swipe(picked);
+    if (!to) return say('Swipe toward the side they shoot');
+    const shot = { ...next.shots.at(-1)!, way: to };
+    if (m.shots.some((s) => s.still && s.a === shot.a && s.way === to)) return say(`${name(picked)} is already shooting ${WAY[to]}`);
+    save(picked, { ...next, shots: [...m.shots, shot] }, ''); // the mark by them says it, and a message could cover it
   };
   const shootUp = (e: React.PointerEvent) => {
     const s = shoot.current;
@@ -337,18 +361,21 @@ export function useRunDrags(host: RunHost) {
     if (d && q && q.up === undefined) {
       q.up = performance.now();
       q.end = trail(d);
+      q.way = swipe(d.i);
     }
-    shoot.current = null;
     if (!s.used && e.type === 'pointerup') shootTap();
+    shoot.current = null;
     redrawScreen();
   };
 
   const d = drag.current;
   return {
     field: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp },
-    shoot: { onPointerDown: shootDown, onPointerUp: shootUp, onPointerCancel: shootUp },
+    shoot: { onPointerDown: shootDown, onPointerMove: shootMove, onPointerUp: shootUp, onPointerCancel: shootUp },
     shootTap,
     shooting: !!shoot.current,
+    /** Scout: which way the finger on Shoot means for the picked player, before it lifts. */
+    way: shoot.current && h.current.picked >= 0 ? swipe(h.current.picked) : undefined,
     /** A finger is dragging this player (or their shot): what it makes of their move right now. */
     live: d?.far ? { i: d.i, kind: d.kind, move: result(d).move, start: h.current.start(d.i) } : null,
     /** A player held long enough to open their set step, once the finger lifts. Or -1. */

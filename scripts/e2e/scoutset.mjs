@@ -1,7 +1,7 @@
 // Scout with steps of each player's own (Goldy, Dec 27), on the built app (run after `npm run build`):
 //   node scripts/e2e/scoutset.mjs [--shots=<folder>]
-// One Set button for the picked player, times saved live and never from video, hold to edit, shots with no target
-// until one is dragged, Out, Undo, and everything on screen with the field clear of buttons. Real touches.
+// One Set button for the picked player, times saved live and never from video, hold to edit, shots that are straight,
+// left, or right and never a target, Out, Undo, and everything on screen with the field clear of buttons. Real touches.
 import { chromium, devices, openRunningPoint, serveDist } from './serve.mjs';
 
 const shots = process.argv.find((a) => a.startsWith('--shots='))?.split('=')[1];
@@ -77,19 +77,40 @@ async function run(device, least, viewport) {
   p = await now();
   const shot = p.events.at(-1);
   check(p.steps[me]?.length === 1 && p.steps[me][0] === null, 'the first Set is the breakout, with no time');
-  check(shot.kind === 'aim' && shot.beat === 2 && shot.tx === undefined, 'a tap on Shoot saves a shot with no target');
-  await pic('shot');
-  // Its hollow dot, dragged to where the shot went.
-  const dot = await page.evaluate(() => {
-    const c = window.Konva.stages.at(-1).find('Circle').find((n) => n.dash()?.length);
-    const q = c?.getAbsolutePosition();
-    const r = c?.getStage().container().getBoundingClientRect();
-    return q && [q.x + r.left, q.y + r.top];
+  check(shot.kind === 'aim' && shot.beat === 2 && shot.shot.way === 'S' && shot.tx === undefined, 'a tap on Shoot saves a straight shot, with no target');
+  // Swiped, the shot goes to that side on the screen.
+  const shoot = async (dy, dx = 0, look) => {
+    const r = await page.locator('.thumb.shoot').boundingBox();
+    const c = [r.x + r.width / 2, r.y + r.height / 2];
+    await send('touchStart', c);
+    for (let i = 1; i <= 5; i++) await send('touchMove', [c[0] + (dx * i) / 5, c[1] + (dy * i) / 5]);
+    await wait(60);
+    await look?.();
+    await send('touchEnd');
+    await wait(120);
+  };
+  const ways = async (w = me) => (await now()).events.filter((e) => e.shot && `${e.team}:${e.player}` === w).map((e) => e.shot.way).join('');
+  await shoot(-30, 0, async () => {
+    check((await page.locator('.thumb.shoot .way.lit').count()) === 1, 'the button lights the side while the finger is down');
+    await pic('swipe');
   });
-  check(!!dot, 'the shot has a hollow dot to drag');
-  if (dot) await drag(dot, at(100, 60));
-  p = await now();
-  check(Math.abs(p.events.at(-1).tx - 100) < 3, 'dragging the dot marks the target');
+  check((await ways()) === 'SL', 'a swipe up is the left of someone facing right');
+  await shoot(-30);
+  await page.locator('.thumb.shoot').tap();
+  check((await ways()) === 'SL', 'the same way again from the same spot adds nothing');
+  await shoot(4, -40);
+  check((await ways()) === 'SL', 'a swipe backwards saves nothing');
+  await pic('shot');
+  // Its dot, dragged to the other side.
+  const dots = () => page.evaluate(() => {
+    const st = window.Konva.stages.at(-1);
+    const r = st.container().getBoundingClientRect();
+    return st.find('Circle').filter((n) => n.fill() === '#fde047').map((c) => c.getAbsolutePosition()).map((q) => [q.x + r.left, q.y + r.top]);
+  });
+  const up = (await dots()).sort((a, b) => a[1] - b[1])[0];
+  check(!!up && Math.abs(up[1] - at(40, 22)[1]) < 45, 'each shot has a dot, close to the player');
+  await drag(up, [up[0], up[1] + 90]);
+  check((await ways()) === 'SR', 'dragging the dot changes the side');
   await set.tap();
   p = await now();
   check(typeof p.steps[me][1] === 'number' && p.steps[me][1] > 0, `a later Set saves when it was tapped (${p.steps[me][1]} ms)`);
@@ -143,6 +164,31 @@ async function run(device, least, viewport) {
     return on.left >= box.left - 1 && on.right <= box.right + 1 && on.top >= box.top - 1 && on.bottom <= box.bottom + 1;
   });
   check((await steps.count()) === 11 && last, 'with ten steps set, the next one is in view');
+
+  // The other team faces left: up is their right. Held while someone runs, it's a shot on the run.
+  await chip('right', 1).tap();
+  await shoot(-30);
+  const them = `B:${p.lineupB[1]}`;
+  check((await ways(them)) === 'R', 'a swipe up is the right of someone facing left');
+  await chip('left', 1).tap();
+  await pic('them');
+  await chip('left', 2).tap();
+  const third = (await now()).lineupA[2];
+  const from = await page.evaluate(() => { const r = document.querySelector('.thumb.shoot').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+  const spot = await page.evaluate(() => { // where the picked player stands: the middle of their ring
+    const st = window.Konva.stages.at(-1); const r = st.container().getBoundingClientRect();
+    const q = st.find('Circle').find((n) => n.stroke() === '#06b6d4').getAbsolutePosition();
+    return [q.x + r.left, q.y + r.top];
+  });
+  await send('touchStart', from);
+  for (let i = 1; i <= 4; i++) await send('touchMove', [from[0], from[1] + i * 8]);
+  const low = [from[0], from[1] + 32];
+  await send('touchStart', low, spot);
+  for (let i = 1; i <= 10; i++) { await send('touchMove', low, [spot[0] + i * 6, spot[1] + i]); await wait(40); }
+  await send('touchEnd');
+  await wait(150);
+  const ran = (await now()).events.filter((e) => e.player === third);
+  check(ran.some((e) => e.kind === 'move' && e.shooting) && ran.some((e) => e.shot?.way === 'R' && !e.shot.still), 'Shoot held and swiped while they run is a shot on the run, that way');
 
   await chip('right', 0).tap();
   await page.locator('.sel-out').tap();

@@ -37,6 +37,21 @@ export function ShootingFrom({ path, a, b }: { path: Pt[]; a: number; b: number 
   );
 }
 
+/** Scout: which way they shot, as a short arrow beside them. Where it went isn't known, so it never reaches across the field. */
+export function WayMark({ from, to, still }: { from: Pt; to: Pt; still?: boolean }) {
+  // Someone standing has their own circle in the way of its start.
+  const k = still ? 0.48 : 0.12;
+  const long = Math.hypot(to[0] - from[0], to[1] - from[1]);
+  const points = [from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k, ...to];
+  const head = { pointerLength: long * 0.24, pointerWidth: long * 0.24, lineCap: 'round' as const };
+  return (
+    <>
+      <Arrow points={points} stroke={SHOT} fill={SHOT} strokeWidth={long * 0.17} {...head} />
+      <Arrow points={points} stroke={PAINT} fill={PAINT} strokeWidth={long * 0.08} {...head} />
+    </>
+  );
+}
+
 /** An aim that may be just looking: thin and dashed, with no paint. */
 export function LookLine({ from, to }: { from: Pt; to: Pt }) {
   return <Arrow points={[...from, ...to]} stroke={SHOT} fill={SHOT} strokeWidth={0.45} pointerLength={2} pointerWidth={2} dash={DASH} />;

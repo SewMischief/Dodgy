@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Circle, Group, Line } from 'react-konva';
 import { Check } from '../components/Check';
-import { ShotLine } from '../components/ShotLine';
 import { UndoIcon } from '../components/UndoIcon';
 import { Ic } from '../lib/lineIcons';
 import type { BunkerType, Layout } from '../lib/types';
@@ -9,12 +8,12 @@ import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import FieldView, { Label, useFit } from './FieldView';
 import PlayerMark from './PlayerMark';
 import QuickButton from './QuickButton';
-import { EDITING, LookLine, PAINT, PICKED, RunLine, SHOT, ShootingFrom } from './RunMarks';
+import { EDITING, LookLine, PAINT, PICKED, RunLine, SHOT, ShootingFrom, WayMark } from './RunMarks';
 import { looking, moveOf, spotAfter, stepAt } from './breakoutPlay';
 import { iconPlan } from './iconShape';
 import { type PlayerState, pkey, teamSide } from './logic';
 import { newId } from '../lib/store';
-import { type Own, type Who, didIn, facing, onField, playedOf, putMove, setStep, stepNow } from './ownSteps';
+import { type Own, didIn, facing, markEnd, marked, onField, playedOf, putMove, setStep, stepNow, swiped } from './ownSteps';
 import { type Move, type Pt, shotFrom } from './runs';
 import type { PlacedOutline } from './select';
 import type { TeamKey } from './types';
@@ -32,7 +31,7 @@ export interface Open {
   edit: boolean;
 }
 
-export default function OwnField({ p, over, layout, library, placed, states, colors, ink, number, name, showNames, isWatched, picked, onPick, open, onOpen, change, now, staff, onShotAt, undo }: {
+export default function OwnField({ p, over, layout, library, placed, states, colors, ink, number, name, showNames, isWatched, picked, onPick, open, onOpen, change, now, staff, undo }: {
   p: Own;
   /** The point has ended: only its set steps can still be put right. */
   over: boolean;
@@ -55,8 +54,6 @@ export default function OwnField({ p, over, layout, library, placed, states, col
   /** Ms since the point began, or undefined when that isn't known. */
   now: () => number | undefined;
   staff?: string;
-  /** A shot was dragged onto an opponent: they may be about to go out to it. */
-  onShotAt: (shooter: Who, target: Who) => void;
   undo: { tap: () => void; label?: string; can: boolean };
 }) {
   const [wrapRef, base, wrapEl] = useFit();
@@ -106,6 +103,9 @@ export default function OwnField({ p, over, layout, library, placed, states, col
     if (change) setSaid('');
   };
 
+  const iconR = Math.max(2.1, 15 / fit.scale);
+  /** What a player does in a step, with each shot as a short mark by them. */
+  const moveIn = (i: number, step: number, from = b) => marked(moveOf(from, i, step), spotAfter(from, i, step - 1), facing(p, men[i]), iconR * 2.7);
   const spots = men.map((_, i) => spotAfter(b, i, stepOf(i)));
   const toField = (cx: number, cy: number): Pt => {
     const r = wrapEl.current!.getBoundingClientRect();
@@ -122,7 +122,7 @@ export default function OwnField({ p, over, layout, library, placed, states, col
     picked: slot,
     pick: (i) => i !== slot && onPick(i < 0 ? null : keyOf(i)),
     name: called,
-    move: (i) => moveOf(b, i, stepOf(i)),
+    move: (i) => moveIn(i, stepOf(i)),
     start: (i) => spotAfter(b, i, stepOf(i) - 1),
     aim: (i) => {
       const s = stepAt(b, i, stepOf(i));
@@ -131,17 +131,13 @@ export default function OwnField({ p, over, layout, library, placed, states, col
     locked: why,
     canHold: (i) => !(i === slot && edit) && (ended(i) ? b.slots[i].steps.length > 0 : stepNow(p, men[i]) > 1),
     hold: (i) => show(i, holds(i), true),
-    taken: () => men.flatMap((_, i) => moveOf(b, i, stepOf(i)).shots.map((s): Pt => [s.tx, s.ty])),
-    dir: (i) => facing(p, men[i]),
+    taken: () => [],
+    way: (i, dx, dy) => swiped(facing(p, men[i]), dx, dy),
     bunkers: placed,
     save: (i, m, text, dropAim) => {
       const step = stepOf(i);
-      const was = moveOf(b, i, step).shots;
       change((q) => putMove(q, men[i], step, m, newId, { look: !dropAim, staff }));
       say(text);
-      const aimed = m.shots.find((s) => !s.unset && !was.some((o) => !o.unset && o.tx === s.tx && o.ty === s.ty));
-      const at = aimed && men.findIndex((w, k) => w.team !== men[i].team && !isOut(k) && Math.hypot(spots[k][0] - aimed.tx, spots[k][1] - aimed.ty) < Math.max(3.6, 28 / fit.scale));
-      if (at !== undefined && at >= 0) onShotAt(men[i], men[at]);
     },
     say,
     pinch: (to, first) => {
@@ -153,6 +149,8 @@ export default function OwnField({ p, over, layout, library, placed, states, col
     busy: () => false,
   });
   const { live, sel } = drags;
+  /** Shoot is down: the mark it will leave, before the finger lifts. */
+  const pointing = slot >= 0 && !live && !locked(slot) ? drags.way : undefined;
 
   // Keeps the step being worked on in view where there isn't room for them all.
   const numbers = useRef<HTMLDivElement>(null);
@@ -180,7 +178,6 @@ export default function OwnField({ p, over, layout, library, placed, states, col
     say(drew ? `${who} ${k > 1 ? `step ${k}` : 'breakout'} saved` : `${who}: no breakout drawn. Step 2 is next`);
   };
 
-  const iconR = Math.max(2.1, 15 / fit.scale);
   const px = (n: number) => n / fit.scale;
   const held = drags.held;
   /** With a drag in it, so the steps after it stay joined while a finger moves. */
@@ -189,28 +186,29 @@ export default function OwnField({ p, over, layout, library, placed, states, col
     const mine = i === slot;
     const full = mine && k === shown;
     const dragged = live?.i === i && k === stepOf(i);
-    const m = dragged ? live.move : moveOf(drawn, i, k);
+    const m = dragged ? marked(live.move, live.start, facing(p, men[i]), iconR * 2.7) : moveIn(i, k, drawn);
     const from = spotAfter(drawn, i, k - 1);
     const st = stepAt(drawn, i, k);
-    const aimed = m.shots.filter((s) => !s.unset);
     return (
       <Group key={i + ':' + k} opacity={full || dragged ? 1 : mine ? 0.35 : 0.5}>
         {m.path.length > 1 && <RunLine path={m.path} color={colors[men[i].team]} picked={full} dash={!!st?.shooting && !st.shots} />}
         {(full || !mine) && m.path.length > 1 && m.shots.map((s, n) => (s.still && !mine ? null : <ShootingFrom key={n} path={m.path} a={s.a} b={s.b} />))}
         {full && looking(st) && <LookLine from={m.path.at(-1) ?? from} to={[st.tx, st.ty]} />}
-        {(full || !mine) && aimed.map((s, n) => <ShotLine key={'l' + n} points={[...shotFrom(m, s, from), s.tx, s.ty]} color={SHOT} />)}
+        {(full || !mine) && m.shots.map((s, n) => <WayMark key={'w' + n} from={shotFrom(m, s, from)} to={[s.tx, s.ty]} still={s.still} />)}
       </Group>
     );
   };
   /** The step the picked player's lines show in full. Until they start their next one, that's the last one they did. */
   const shown = slot < 0 ? 0 : open || didIn(p, men[slot], at) || live?.i === slot ? at : Math.max(1, ...b.slots[slot].steps.map((s) => s.beat));
-  const mine: Move = slot < 0 ? { path: [], shots: [] } : moveOf(b, slot, at);
+  const mine: Move = slot < 0 ? { path: [], shots: [] } : moveIn(slot, at);
   const note = held >= 0 ? `Let go to edit ${called(held)} step ${holds(held)}` : slot < 0 ? '' : edit ? `Editing ${called(slot)} step ${at}` : open ? why(slot) ?? '' : '';
   /** A hold in progress comes before what just happened. */
   const pill = held >= 0 ? note : said || note;
   const orange = edit || held >= 0;
   const count = slot < 0 ? 0 : last(slot);
   const times = slot < 0 ? [] : p.steps[keyOf(slot)] ?? [];
+
+  const lit = slot < 0 || !drags.way || drags.way === 'S' ? '' : (drags.way === 'L') === (facing(p, men[slot]) > 0) ? 'up' : 'down';
 
   return (
     <>
@@ -234,16 +232,12 @@ export default function OwnField({ p, over, layout, library, placed, states, col
               if (!s) return null;
               const [x, y] = live?.i === i ? live.move.path.at(-1) ?? spots[i] : spots[i];
               const upField = teamSide(p, w.team) === 'left' ? 0 : 180;
-              const shoots = live?.i !== i && moveOf(b, i, Math.max(1, ...b.slots[i].steps.map((q) => q.beat))).shots.length > 0;
-              const plan = iconPlan(s.face ?? (shoots ? (upField * Math.PI) / 180 : undefined), upField, s.split, shoots);
+              const plan = iconPlan(s.face, upField, s.split);
               return <PlayerMark key={keyOf(i)} x={x} y={y} r={iconR} plan={plan} alive={s.alive} color={colors[w.team]} ink={ink[w.team]} number={number(w.team, w.player)} name={showNames ? called(i) : undefined} ring={held === i ? EDITING : i === slot ? (edit ? EDITING : PICKED) : undefined} watched={isWatched(w.team, w.player)} flagged={s.penalties.length > 0} />;
             })}
             {slot >= 0 && !live && !locked(slot) && mine.path.length > 1 && <Circle x={mine.path[0][0]} y={mine.path[0][1]} radius={px(6)} fill="#fff" stroke={colors[men[slot].team]} strokeWidth={px(3)} />}
-            {!live && drags.dots().map((d) => {
-              // A shot nobody has aimed yet: a hollow dot to drag, never a line that says where it went.
-              const hollow = d.k === 'to' && mine.shots[d.n]?.unset;
-              return <Circle key={d.n + d.k} x={d.at[0]} y={d.at[1]} radius={px(hollow ? 9 : 8)} fill={hollow ? '#ffffffb0' : PAINT} stroke={SHOT} strokeWidth={px(2)} dash={hollow ? [px(4), px(3)] : undefined} />;
-            })}
+            {!live && drags.dots().map((d) => <Circle key={d.n + d.k} x={d.at[0]} y={d.at[1]} radius={px(8)} fill={PAINT} stroke={SHOT} strokeWidth={px(2)} />)}
+            {pointing && <WayMark from={spots[slot]} to={markEnd(spots[slot], pointing, facing(p, men[slot]), iconR * 2.7)} still />}
             {!live && sel && (
               <>
                 <Circle x={sel.at[0]} y={sel.at[1]} radius={px(12)} stroke="#dc2626" strokeWidth={px(3)} />
@@ -297,8 +291,11 @@ export default function OwnField({ p, over, layout, library, placed, states, col
         onContextMenu={(e) => e.preventDefault()}
         onClick={(e) => e.detail === 0 && drags.shootTap()}
       >
+        {/* Tap for straight. Swipe toward the side they shoot, as it looks on the field. */}
+        <i className={'way' + (lit === 'up' ? ' lit' : '')} aria-hidden="true"><Ic n="up" /></i>
         <b><Ic n="target" /></b>
         Shoot
+        <i className={'way' + (lit === 'down' ? ' lit' : '')} aria-hidden="true"><Ic n="down" /></i>
       </button>
       <QuickButton className="thumb next set" disabled={over && !open} onTap={set}>
         <b><Check size={26} />Set</b>

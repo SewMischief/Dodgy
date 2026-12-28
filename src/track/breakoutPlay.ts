@@ -94,7 +94,7 @@ export function withMove(b: Played, slot: number, beat: number, m: Move, look = 
     x,
     y,
     ...(path.length > 1 && { path: path.flat() }),
-    ...(m.shots.length && { shots: m.shots.map(({ unset, ...s }) => ({ ...s, ...(unset && b.starts && { unset }), a: +s.a.toFixed(4), b: +s.b.toFixed(4), tx: +s.tx.toFixed(2), ty: +s.ty.toFixed(2) })) }),
+    ...(m.shots.length && { shots: m.shots.map((s) => ({ ...s, a: +s.a.toFixed(4), b: +s.b.toFixed(4), tx: +s.tx.toFixed(2), ty: +s.ty.toFixed(2) })) }),
     ...(look && looking(was) && { tx: was.tx, ty: was.ty }),
     ...(look && was?.shooting && !was.fire && !was.burst && path.length > 1 && { shooting: true }),
   };

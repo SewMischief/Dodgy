@@ -45,6 +45,7 @@ function otherEnds(p: Point): Point {
       ...(e.path && { path: e.path.map((v, i) => (i % 2 ? v : mirrorX(v))) }),
       ...(e.tx !== undefined && { tx: mirrorX(e.tx) }),
       ...(e.split && { split: OTHER_LANE[e.split] ?? e.split }),
+      ...(e.shot?.way && e.shot.way !== 'S' && { shot: { ...e.shot, way: e.shot.way === 'L' ? ('R' as const) : ('L' as const) } }),
     })),
   };
 }
@@ -238,15 +239,14 @@ export function breakoutFromPoint(p: Point, team: TeamKey, teamName: string, lay
   const side = teamSide(p, team);
   const fx = (x: number) => (side === 'left' ? x : mirrorX(x));
   if (isOwn(p)) {
-    // Their first step, as drawn. A shot nobody aimed is left out: a breakout has to say where a shot goes.
-    const drawn = playedOf(p, true).slots.slice(team === 'A' ? 0 : p.lineupA.length, team === 'A' ? p.lineupA.length : undefined);
+    // Their first run, as drawn. Shots are left out: Scout knows which way they went, and a breakout has to say where to.
+    const drawn = playedOf(p, false).slots.slice(team === 'A' ? 0 : p.lineupA.length, team === 'A' ? p.lineupA.length : undefined);
     const own = drawn.map((s, i) => ({
       label: `Player ${i + 1}`,
       steps: s.steps.filter((q) => q.beat === 1).map((q) => ({
         ...q,
         x: fx(q.x),
         ...(q.path && { path: q.path.map((v, k) => (k % 2 ? v : fx(v))) }),
-        ...(q.shots && { shots: q.shots.map((t) => ({ ...t, tx: fx(t.tx) })) }),
         ...(q.tx !== undefined && { tx: fx(q.tx) }),
       })),
     }));

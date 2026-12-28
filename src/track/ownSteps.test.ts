@@ -10,7 +10,8 @@ const { computeStats, lifeOf, lifeText } = await import('./stats.ts');
 const { bunkerCard } = await import('./bunkerStats.ts');
 const { combine } = await import('./merge.ts');
 const { made, checkMade } = await import('../lib/version.ts');
-const { stateAt } = await import('./logic.ts');
+const { breakoutFromPoint, stateAt, switchEnds } = await import('./logic.ts');
+const { dragDot } = await import('./runs.ts');
 const { lastChange } = await import('./undoLabel.ts');
 
 let n = 0;
@@ -79,22 +80,50 @@ test('changing a set step keeps later steps joined to it, and an out stays with 
 
 test('taking back a run, or one shot, leaves the rest of the step joined', () => {
   let p = go(go(point(), a1, [30, 20]), a1, [50, 20], 12000);
-  p = o.putMove(p, a1, 2, { path: [[30, 20], [50, 20]], shots: [{ a: 0.5, b: 0.5, tx: 100, ty: 20 }, { a: 1, b: 1, tx: 120, ty: 60, still: true }] }, id);
+  p = o.putMove(p, a1, 2, { path: [[30, 20], [50, 20]], shots: [{ a: 0.5, b: 0.5, tx: 0, ty: 0, way: 'S' }, { a: 1, b: 1, tx: 0, ty: 0, still: true, way: 'R' }] }, id);
   const [first] = p.events.filter((e) => e.kind === 'aim');
   const less = o.dropEvent(p, first.id, id);
-  assert.deepEqual(less.events.filter((e) => e.kind === 'aim').map((e) => e.tx), [120]);
+  assert.deepEqual(less.events.filter((e) => e.kind === 'aim').map((e) => e.shot?.way), ['R']);
   const none = o.dropEvent(p, p.events.find((e) => e.kind === 'move' && e.beat === 1)!.id, id);
   assert.deepEqual(none.events.find((e) => e.kind === 'move')!.path!.slice(0, 2), [3.2, 56.5], 'their next run starts where they really were');
 });
 
-test('a shot nobody aimed is saved with no target, and never read as one', () => {
-  const p = o.putMove(point(), a1, 1, { path: [], shots: [{ a: 0, b: 0, tx: 90, ty: 40, still: true, unset: true }] }, id);
-  assert.deepEqual([p.events[0].tx, p.events[0].ty], [undefined, undefined]);
-  assert.equal(o.playedOf(p, true).slots[0].steps.length, 0);
-  assert.ok(o.playedOf(p).slots[0].steps[0].shots![0].unset);
-  const m = game([{ ...p, done: true, winner: 'A' }]);
-  const { heat } = computeStats([{ match: m }], {});
-  assert.equal(heat.looking.length + heat.shotAt.length, 0);
+test('a shot is saved as straight, left, or right, never with a target', () => {
+  const shot = { a: 0, b: 0, still: true as const };
+  let p = o.putMove(point(), a1, 1, { path: [], shots: [{ ...shot, tx: 90, ty: 40, way: 'L' }] }, id);
+  assert.deepEqual([p.events[0].tx, p.events[0].ty, p.events[0].shot?.way], [undefined, undefined, 'L']);
+  const kept = o.playedOf(p).slots[0].steps[0].shots![0];
+  assert.deepEqual([kept.way, kept.tx, kept.ty], ['L', p.events[0].x, p.events[0].y], 'and nothing makes one up');
+  const { heat } = computeStats([{ match: game([{ ...p, done: true, winner: 'A' }]) }], {});
+  assert.deepEqual([heat.looking.length, heat.shotAt.length, heat.shootingFrom.length], [0, 0, 1]);
+  // Its mark dragged to the other side.
+  const m = o.marked({ path: [], shots: [kept] }, [3, 46], 1, 10);
+  assert.ok(m.shots[0].ty < 46);
+  p = o.putMove(p, a1, 1, dragDot(m, { n: 0, k: 'to' }, [12, 60]), id);
+  assert.equal(p.events[0].shot?.way, 'R');
+});
+
+test('a swipe on Shoot follows the screen, and is saved as the player’s own left or right', () => {
+  assert.deepEqual([o.swiped(1, 0, -30), o.swiped(1, 0, 30), o.swiped(-1, 0, -30), o.swiped(-1, 0, 30)], ['L', 'R', 'R', 'L']);
+  assert.deepEqual([o.swiped(1, 3, 4), o.swiped(1, 40, 5), o.swiped(-1, -40, 5)], ['S', 'S', 'S']);
+  assert.equal(o.swiped(1, -40, 5), undefined, 'backwards means nothing');
+  for (const dir of [1, -1] as const) for (const w of ['L', 'S', 'R'] as const) assert.equal(o.wayTo([60, 60], o.markEnd([60, 60], w, dir, 9), dir), w);
+  assert.ok(o.markEnd([60, 60], o.swiped(-1, 0, -30)!, -1, 9)[1] < 60, 'the mark is on the side that was swiped');
+});
+
+test('switching ends turns left into right, so the mark stays on the same side of the field', () => {
+  const p = o.putMove(point(), a1, 1, { path: [[3, 46], [30, 20]], shots: [{ a: 1, b: 1, still: true, tx: 0, ty: 0, way: 'L' }] }, id);
+  const q = switchEnds({ ...game([p]) }, 0).points[0];
+  assert.equal(q.events.find((e) => e.shot)?.shot?.way, 'R');
+});
+
+test('a plan’s lanes become ways when a point starts from it, and saving a scouted breakout keeps only the runs', () => {
+  const e = { id: 'x', phase: 0 as const, beat: 1, kind: 'aim' as const, ...b1, x: 140, y: 40 };
+  const [s, ...rest] = o.fromPlan(point(), [{ ...e, tx: 40, ty: 100, shot: { a: 1, b: 1 } }, { ...e, tx: 40, ty: 40 }]);
+  assert.deepEqual([s.shot?.way, s.tx, rest.length], ['L', undefined, 0], 'a plain aim isn’t something seen');
+  const p = o.putMove(point(), a1, 1, { path: [[3, 46], [30, 20]], shots: [{ a: 1, b: 1, still: true, tx: 0, ty: 0, way: 'L' }] }, id);
+  const step = breakoutFromPoint(p, 'A', 'Us', 'l', 'x')!.slots[0].steps[0];
+  assert.deepEqual([step.x, step.shots, step.tx], [30, undefined, undefined]);
 });
 
 test('an out before a player’s first Set is on the break, unless the point is clearly past it', () => {

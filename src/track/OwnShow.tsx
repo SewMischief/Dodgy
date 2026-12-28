@@ -1,11 +1,10 @@
 import { Group } from 'react-konva';
-import { ShotLine } from '../components/ShotLine';
 import PlayerMark from './PlayerMark';
-import { Ball, RunLine, SHOT } from './RunMarks';
-import { ballsAt, moveOf, poseAt, spotAfter } from './breakoutPlay';
+import { RunLine, WayMark } from './RunMarks';
+import { moveOf, poseAt, spotAfter } from './breakoutPlay';
 import { iconPlan } from './iconShape';
 import { teamSide } from './logic';
-import { type Own, type Show, slotAt } from './ownSteps';
+import { type Own, type Show, facing, marked, slotAt } from './ownSteps';
 import { shotFrom } from './runs';
 import type { TeamKey } from './types';
 
@@ -20,20 +19,21 @@ export default function OwnShow({ p, show, t, r, colors, ink, number, name }: { 
       {men.map((w, i) => {
         if (!busy(i)) return null;
         const m = moveOf(b, i, on[i].beat);
-        const from = spotAfter(b, i, on[i].beat - 1);
         return (
           <Group key={'r' + i} opacity={0.5}>
             {m.path.length > 1 && <RunLine path={m.path} color={colors[w.team]} />}
-            {m.shots.map((s, n) => <ShotLine key={n} points={[...shotFrom(m, s, from), s.tx, s.ty]} color={SHOT} />)}
           </Group>
         );
       })}
-      {men.flatMap((_, i) => (busy(i) ? ballsAt(b, i, on[i].beat, on[i].sec).map((q, k) => <Ball key={i + ':' + k} points={q} />) : []))}
+      {men.flatMap((w, i) => {
+        if (!busy(i)) return [];
+        const from = spotAfter(b, i, on[i].beat - 1);
+        const m = marked(moveOf(b, i, on[i].beat), from, facing(p, w), r * 2.7);
+        return m.shots.map((s, k) => <WayMark key={i + ':' + k} from={shotFrom(m, s, from)} to={[s.tx, s.ty]} still={s.still} />);
+      })}
       {men.map((w, i) => {
         const [x, y] = on[i].beat ? poseAt(b, i, on[i].beat, on[i].sec) : spotAfter(b, i, 0);
-        const shots = on[i].beat ? moveOf(b, i, on[i].beat).shots : [];
         const upField = teamSide(p, w.team) === 'left' ? 0 : 180;
-        const aim = shots.at(-1);
         const out = show.slots[i].out;
         return (
           <PlayerMark
@@ -41,7 +41,7 @@ export default function OwnShow({ p, show, t, r, colors, ink, number, name }: { 
             x={x}
             y={y}
             r={r}
-            plan={iconPlan(aim ? Math.atan2(aim.ty - y, aim.tx - x) : undefined, upField, undefined, shots.length > 0)}
+            plan={iconPlan(undefined, upField)}
             alive={out === undefined || t < out}
             color={colors[w.team]}
             ink={ink[w.team]}

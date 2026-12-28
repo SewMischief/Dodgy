@@ -22,10 +22,11 @@ import { clockKey, clockMs, everyoneWatched, gameWatched, momentAt, ord, runCloc
 import ClockStrip from './ClockStrip';
 import OwnField, { type Open } from './OwnField';
 import PointSteps, { whenOf } from './PointSteps';
-import { asFilm, didIn, dropEvent, endAt, fromTalk, isOwn, nowIn, putMove, savedTime, sinceStart, stepNow, whoChanged, type Own, type Who } from './ownSteps';
+import { asFilm, didIn, dropEvent, endAt, fromPlan, fromTalk, isOwn, nowIn, putMove, savedTime, sinceStart, stepNow, whoChanged, type Own, type Who } from './ownSteps';
 import { makeHold } from '../lib/hold';
 import PlayerMark from './PlayerMark';
 import { PICKED } from './RunMarks';
+import { WAY } from './useRunDrags';
 import { useTeamColors } from './useTeamColors';
 import { iconName, iconPlan, SPLITS, type Split } from './iconShape';
 import { TEAM_COLOR, TEAM_COLOR_HC, beatList, breakoutEvents, dist, lineup, newPoint, other, pkey, score, setResult, sortEvents, stateAt, switchEnds, teamSide, type PlayerState } from './logic';
@@ -800,7 +801,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
         if (!b) return;
         // Someone already drawn (the point was started before) stays as they are.
         const has = (e: TrackEvent) => events.some((o) => o.team === k && o.player === e.player && o.beat === 1);
-        events = [...events, ...breakoutEvents(b, k, teamSide(p, k), lineup(p, k), staff).filter((e) => !has(e))];
+        events = [...events, ...fromPlan(p, breakoutEvents(b, k, teamSide(p, k), lineup(p, k), staff)).filter((e) => !has(e))];
       };
       add('A', bA);
       add('B', bB);
@@ -1233,7 +1234,6 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             change={setOwn}
             now={since}
             staff={staff}
-            onShotAt={(a, b) => (lastAim.current = { shooter: pkey(a.team, a.player), target: pkey(b.team, b.player), t: Date.now() })}
             undo={{ tap: undo, label: undoLabel, can: !!past.length }}
           />
         ) : (
@@ -1732,7 +1732,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
                   setBreakouts(next);
                   void saveBreakouts(lid, next);
                   setMenu(false);
-                  flash(`Saved: ${made.map(breakoutTeam).join(' and ')}`);
+                  flash(`Saved: ${made.map(breakoutTeam).join(' and ')}${isOwn(point) ? ', runs only' : ''}`);
                 }}
               >
                 Save this point's breakouts (per team)
@@ -1817,7 +1817,7 @@ export function describe(e: TrackEvent, pname: (k: TeamKey, id: string) => strin
     case 'move':
       return `${who} moved${e.shooting ? ' while shooting' : ''}${e.fromBreakout ? ' (breakout)' : ''}`;
     case 'aim':
-      return e.shot ? `${who} shot${e.shot.still ? ' standing' : ' on the run'}${e.tx === undefined ? ', target not marked' : ''}` : `${who} aiming / shooting`;
+      return e.shot ? `${who} shot${e.shot.way ? ' ' + WAY[e.shot.way] : ''}${e.shot.still ? ' standing' : ' on the run'}` : `${who} aiming / shooting`;
     case 'out':
       return `${who} OUT${e.by ? ', shot by ' + pname(e.by.team, e.by.player) : e.cause && e.cause !== 'Shot' ? ' (' + e.cause.toLowerCase() + ')' : ''}`;
     case 'penalty':
