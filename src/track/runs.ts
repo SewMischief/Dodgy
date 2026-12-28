@@ -292,6 +292,8 @@ export interface Press {
 }
 /** A press shorter than this is one point; longer is a stretch. */
 export const TAP = 300;
+/** Holding still this long on a player, or on a step's number, is a hold. */
+export const HOLD = 500;
 /** The parts of a drawn route shot on, in pairs. */
 export function marks(pts: Pt[], press: Press[], now = performance.now()): number[] {
   const c = feet(pts);
@@ -310,10 +312,11 @@ export interface Dot {
   k: 'to' | 'ab' | 'a' | 'b';
   at: Pt;
 }
-/** The picked player's dots. A stretch has one beside each end; a point sits on the route, or beside it near a player. */
+/** The picked player's dots. A stretch has one beside each end; a point sits on the route, or beside it near a player or the start's ring. */
 export function dotsOf(m: Move, men: Pt[], scale: number): Dot[] {
   const out: Dot[] = [];
   const c = feet(m.path);
+  const L = c[c.length - 1];
   m.shots.forEach((s, n) => {
     out.push({ n, k: 'to', at: [s.tx, s.ty] });
     if (!m.path.length) return;
@@ -332,7 +335,7 @@ export function dotsOf(m: Move, men: Pt[], scale: number): Dot[] {
     };
     if (s.a === s.b) {
       const p = spot(m.path, s.a, c);
-      out.push({ n, k: 'ab', at: men.some((q) => gap(q, p) * scale < 30) ? side(s.a, 26) : p });
+      out.push({ n, k: 'ab', at: s.a * L * scale < 30 || men.some((q) => gap(q, p) * scale < 30) ? side(s.a, 26) : p });
     } else {
       const [a, b] = [side(s.a, 24), side(s.b, 24)];
       out.push({ n, k: 'a', at: a }, { n, k: 'b', at: b });
@@ -351,8 +354,8 @@ export function dragDot(m: Move, d: Pick<Dot, 'n' | 'k'>, p: Pt): Move {
   return { ...m, shots: m.shots.map((s, i) => (i === d.n ? change(s) : s)) };
 }
 
-/** The shot under a tap: one of its dots, its yellow part of the run, or (`line`) the shot's own line. */
-export function shotAt(m: Move, start: Pt, p: Pt, dots: Dot[], scale: number, line: boolean): { n: number; at: Pt } | undefined {
+/** The shot under a tap: one of its dots, its yellow part of the run, or the shot's own line, up to `reach` pixels away. */
+export function shotAt(m: Move, start: Pt, p: Pt, dots: Dot[], scale: number, reach: number): { n: number; at: Pt } | undefined {
   let best: { n: number; at: Pt } | undefined;
   let bd = Infinity;
   const see = (n: number, at: Pt, r: number) => {
@@ -365,10 +368,10 @@ export function shotAt(m: Move, start: Pt, p: Pt, dots: Dot[], scale: number, li
   for (const d of dots) see(d.n, d.at, 22);
   if (best) return best;
   if (m.path.length) m.shots.forEach((s, n) => see(n, spot(m.path, max(s.a, min(s.b, along(p, m.path)))), 12));
-  if (best || !line) return best;
+  if (best) return best;
   m.shots.forEach((s, n) => {
     const l: Pt[] = [shotFrom(m, s, start), [s.tx, s.ty]];
-    see(n, spot(l, along(p, l)), 12);
+    see(n, spot(l, along(p, l)), reach);
   });
   return best;
 }

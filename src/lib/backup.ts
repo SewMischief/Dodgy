@@ -51,7 +51,7 @@ export async function backupFile({ clips = true, field = false } = {}): Promise<
   const kept = all.filter(([k]) => typeof k === 'string' && !skip(k)) as Array<[string, unknown]>;
   const idb = await allToText(clips ? kept : withoutClips(kept));
   const local = localPart(localStorage);
-  const data: BackupFile = { dodgy: 'backup', v: 1, at: Date.now(), made: made(), ...(field && { field: true as const }), idb, local };
+  const data: BackupFile = { dodgy: 'backup', v: 1, at: Date.now(), made: made(all.flatMap(([k, v]) => (typeof k === 'string' && k.startsWith('track:breakouts:') && Array.isArray(v) ? v : []))), ...(field && { field: true as const }), idb, local };
   const d = new Date();
   const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   return new File([JSON.stringify(data)], `${field ? 'fieldday' : 'dodgy'}-backup-${day}.json`, { type: 'application/json' });

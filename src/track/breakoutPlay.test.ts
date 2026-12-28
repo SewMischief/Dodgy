@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PACE, STAND_FOR, asOneRun, ballsAt, looking, momentLengths, moveOf, onTheirOwn, poseAt, spotAfter, stepAt, timeline, withMove, type Played, type Step } from './breakoutPlay.ts';
+import { PACE, STAND_FOR, asOneRun, ballsAt, looking, momentLengths, moveOf, onTheirOwn, poseAt, routeOf, spotAfter, stepAt, timeline, withMove, type Played, type Step } from './breakoutPlay.ts';
 import { newRun, shootHere, spot, type Pt } from './runs.ts';
 
 const plan = (...steps: Step[][]): Played => ({ id: 'b', layoutId: 'l', name: 'B', updatedAt: 0, slots: Array.from({ length: 5 }, (_, i) => ({ label: `P${i + 1}`, steps: steps[i] ?? [] })) });
@@ -56,7 +56,7 @@ test('Shoot held for part of a run shows paint from that part only', () => {
   assert.ok(ballsAt(b, 0, 1, 2.5).length > 0, 'unless Shoot was still held');
 });
 
-// ---- v3.86: drawn routes, several shots, delays, and nobody waiting ----
+// ---- v3.87: drawn routes, several shots, delays, and nobody waiting ----
 const L: Pt[] = [[3.2, 46], [3.2, 66], [43.2, 66]];
 const shot = (a: number, b = a, still?: boolean) => ({ a, b, tx: 140, ty: 60, ...(still && { still }) });
 
@@ -133,4 +133,26 @@ test('Paint fired at the end of one step still lands during the next', () => {
   b = withMove(b, 0, 2, { path: [[3.2, 46], [43.2, 46]], shots: [] });
   assert.ok(timeline(b).balls(0, STAND_FOR + 0.2).length > 0);
   assert.equal(timeline(b).balls(0, STAND_FOR + 1).length, 0);
+});
+
+test('Changing step 1 after step 2 is set keeps them joined, and step 2 still ends where it did', () => {
+  let b = withMove(plan(), 0, 1, { path: L, shots: [] });
+  b = withMove(b, 0, 2, { path: [[43.2, 66], [55, 80], [70, 60]], shots: [shot(0.5)] });
+  b = withMove(b, 0, 1, { path: [[3.2, 46], [30, 20]], shots: [] });
+  assert.deepEqual(stepAt(b, 0, 2)!.path!.slice(0, 2), [30, 20], 'saved that way too, for the small pictures');
+  const m = moveOf(b, 0, 2);
+  assert.deepEqual([m.path[0], m.path.at(-1)], [[30, 20], [70, 60]]);
+  assert.equal(m.shots.length, 1);
+  assert.deepEqual(poseAt(b, 0, 2, 0), spotAfter(b, 0, 1));
+});
+
+test('A route an older Dodgy left behind, by moving only the player, is ignored', () => {
+  const s = { ...stepAt(withMove(plan(), 0, 1, { path: L, shots: [] }), 0, 1)!, x: 45, y: 80 };
+  assert.equal(routeOf(s), undefined);
+  assert.deepEqual(moveOf(plan([s]), 0, 1).path, [[3.2, 46], [45, 80]]);
+});
+
+test('An older standing shot also marked On the run is one shot, not two', () => {
+  const b = plan([{ beat: 1, x: 3.2, y: 46, tx: 140, ty: 60, fire: true, shooting: true }]);
+  assert.equal(moveOf(b, 0, 1).shots.length, 1);
 });

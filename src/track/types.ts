@@ -233,9 +233,9 @@ export interface BreakoutStep {
   tx?: number;
   ty?: number;
   shooting?: boolean;
-  /** Before v3.86: shoots at tx,ty once there. */
+  /** Before v3.87: shoots at tx,ty once there. */
   fire?: boolean;
-  /** Before v3.86: which stretches of the run they shoot on: from, to, from, to… as parts of it (0 to 1). */
+  /** Before v3.87: which stretches of the run they shoot on: from, to, from, to… as parts of it (0 to 1). */
   burst?: number[];
 }
 
@@ -250,7 +250,7 @@ export interface Breakout {
   slots: Array<{ label: string; steps: BreakoutStep[] }>;
   /**
    * Each player goes on to their next step as soon as they finish one. Unset = everyone waits for each moment, as in
-   * every breakout made before v3.86.
+   * every breakout made before v3.87.
    */
   own?: boolean;
   updatedAt: number;

@@ -1,12 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../../scripts/test-device.mjs';
-import type { Breakout } from '../track/types';
+import type { Breakout, Point } from '../track/types';
 import type { Content } from './parts';
 
 const { fields } = await import('./fields.ts');
 const { needsOf, NEEDS, NEEDS_STEPS } = await import('./format.ts');
-const { breakoutEvents } = await import('../track/logic.ts');
+const { made } = await import('../lib/version.ts');
+const { breakoutEvents, breakoutFromPoint } = await import('../track/logic.ts');
 
 const drawn = {
   id: 'b', name: 'Fast', own: true,
@@ -48,4 +49,17 @@ test('starting a point from a breakout logs the drawn run and each shot from whe
   assert.deepEqual(evs.filter((e) => e.player === 'p2').map((e) => [e.kind, e.x, e.tx]), [['move', 20, undefined], ['aim', 20, 90]], 'an older one as before');
   const right = breakoutEvents(b, 'B', 'right', ['p1']);
   assert.deepEqual([right[1].x, right[1].path?.[0]], [110, 146.8]);
+});
+
+test('a point started from a breakout with a delay saves back as one step that still runs', () => {
+  const b = { ...drawn, layoutId: 'l', updatedAt: 0 } as Breakout;
+  const point = { id: 'p', lineupA: ['p1'], lineupB: [], sideA: 'left', events: breakoutEvents(b, 'A', 'left', ['p1']) } as unknown as Point;
+  const steps = breakoutFromPoint(point, 'A', 'Us', 'l', 'Saved')!.slots[0].steps;
+  assert.deepEqual(steps.map((s) => [s.beat, s.x, s.y]), [[1, 40, 100], [2, 40, 100]]);
+});
+
+test('only a file with the new steps is refused by an older Dodgy', () => {
+  assert.equal(made([drawn]).data, 2);
+  assert.equal(made([{ slots: [drawn.slots[1]] }]).data, 1);
+  assert.equal(made().data, 1);
 });

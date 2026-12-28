@@ -104,10 +104,11 @@ test('dots move the target, the point, and each end of a stretch', () => {
 test('a tap finds the shot it is on, and only its line when asked', () => {
   const m = run({ ...shot(0.5), tx: 100, ty: 100 });
   const dots = dotsOf(m, [], SCALE);
-  assert.equal(shotAt(m, [0, 50], [99, 99], dots, SCALE, false)?.n, 0);
-  assert.equal(shotAt(m, [0, 50], [60, 75], dots, SCALE, true)?.n, 0);
-  assert.equal(shotAt(m, [0, 50], [60, 75], dots, SCALE, false), undefined);
-  assert.equal(shotAt(m, [0, 50], [60, 20], dots, SCALE, true), undefined);
+  assert.equal(shotAt(m, [0, 50], [99, 99], dots, SCALE, 0)?.n, 0);
+  assert.equal(shotAt(m, [0, 50], [60, 75], dots, SCALE, 12)?.n, 0);
+  assert.equal(shotAt(m, [0, 50], [60, 75], dots, SCALE, 0), undefined);
+  assert.equal(shotAt(m, [0, 50], [60, 20], dots, SCALE, 12), undefined);
+  assert.equal(shotAt(m, [0, 50], [60, 76], dots, SCALE, 4), undefined, 'something else is closer');
 });
 
 test('a first target is across the field, off the others, and never beside the shooter', () => {
@@ -122,4 +123,10 @@ test('a run follows its new start, and its end stays', () => {
   near(p[0], [0, 60]);
   near(p.at(-1)!, [40, 50]);
   near(spot(p, 0.5), [20, 55]);
+});
+
+test('A delay on a run keeps its dot off the start, where the run is redone', () => {
+  const m = { path: [[3, 46], [40, 28]] as Pt[], shots: [{ a: 0, b: 0, tx: 140, ty: 46, still: true }] };
+  const dot = dotsOf(m, [[40, 28]], 6).find((d) => d.k === 'ab')!;
+  assert.ok(gap(dot.at, m.path[0]) * 6 > 22);
 });

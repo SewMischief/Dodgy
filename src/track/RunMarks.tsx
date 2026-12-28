@@ -2,13 +2,15 @@ import { Arrow, Line } from 'react-konva';
 import type { Pt } from './runs';
 import { part, spot } from './runs';
 
-// How runs and shots look, all in one place, so a new look for paint only has to be made here.
+// How runs, and shooting on them, look in one place. A whole shot is ShotLine in components/ShotLine.tsx, as in Plan.
 
 export const RUN = '#1d4ed8';
 export const SHOT = '#111827';
 export const PAINT = '#fde047';
 /** Around the picked player and their run, as in Scout (yellow means watched there). */
 export const PICKED = '#06b6d4';
+/** The highlighted player while a step that was already set is open. */
+export const EDITING = '#f97316';
 const DASH = [1.6, 1];
 
 /** A route they run. */
@@ -35,8 +37,8 @@ export function ShootingFrom({ path, a, b }: { path: Pt[]; a: number; b: number 
   );
 }
 
-/** A shot, or an aim that may be just looking, from where they were to what it's at. */
-export function ShotLine({ from, to }: { from: Pt; to: Pt }) {
+/** An aim that may be just looking: thin and dashed, with no paint. */
+export function LookLine({ from, to }: { from: Pt; to: Pt }) {
   return <Arrow points={[...from, ...to]} stroke={SHOT} fill={SHOT} strokeWidth={0.45} pointerLength={2} pointerWidth={2} dash={DASH} />;
 }
 

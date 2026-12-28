@@ -11,7 +11,7 @@ export const PACE = 20;
 /** Average feet per second of a ball on its way (they leave at about 290 and slow down). */
 const BALL = 210;
 const BALLS_PER_SEC = 8;
-/** Seconds of standing and shooting: in breakouts from before v3.86, and now. */
+/** Seconds of standing and shooting: in breakouts from before v3.87, and now. */
 const SHOOT_FOR = 1.4;
 export const STAND_FOR = 0.8;
 /** Seconds a single point on the run shoots for. */
@@ -45,7 +45,7 @@ const pairs = (flat: number[]): Pt[] => Array.from({ length: flat.length >> 1 },
 /** An aim that nobody said was a shot: it may be just looking. */
 export const looking = (s: Step | undefined): s is Step & { tx: number; ty: number } => !!s && s.tx !== undefined && s.ty !== undefined && !s.fire && !s.burst;
 
-/** A step's shots. Ones from before v3.86 are read from its aim line, but only if it was marked as shooting. */
+/** A step's shots. Ones from before v3.87 are read from its aim line, but only if it was marked as shooting. */
 function shotsOf(s: Step | undefined): Shot[] {
   if (s?.shots) return s.shots;
   if (!s || s.tx === undefined || s.ty === undefined || !(s.fire || s.burst)) return [];
@@ -57,15 +57,22 @@ function shotsOf(s: Step | undefined): Shot[] {
   return out;
 }
 
+/**
+ * A step's drawn route. Before v3.87, dragging a player moved only their spot, so a route that ends anywhere else is
+ * out of date.
+ */
+export const routeOf = (s: BreakoutStep): number[] | undefined => (s.path && gap([s.path[s.path.length - 2], s.path[s.path.length - 1]], [s.x, s.y]) < 0.05 ? s.path : undefined);
+
 /** What a slot does in one moment: the route from where they stood, and the shots. */
 export function moveOf(b: Played, slot: number, beat: number): Move {
   const s = stepAt(b, slot, beat);
   const from = spotAfter(b, slot, beat - 1);
   const to = spotAfter(b, slot, beat);
-  const drawn = s?.via ?? s?.path;
+  const drawn = s?.via ?? (s && routeOf(s));
   const path = drawn && drawn.length > 3 ? startFrom(pairs(drawn), from) : gap(from, to) > 0.01 ? [from, to] : [];
   const shots = shotsOf(s);
-  return { path, shots: path.length ? shots : shots.map((q) => ({ ...q, a: 0, b: 0, still: true })) };
+  // An older step has one aim, so standing still it's one shot, however it was marked.
+  return { path, shots: path.length ? shots : (s?.shots ? shots : shots.slice(-1)).map((q) => ({ ...q, a: 0, b: 0, still: true })) };
 }
 
 /**
@@ -90,10 +97,13 @@ export function withMove(b: Played, slot: number, beat: number, m: Move, look = 
   const steps = b.slots[slot].steps.filter((s) => s.beat !== beat);
   if (path.length > 1 || step.shots || step.tx !== undefined) steps.push(step);
   steps.sort((p, q) => p.beat - q.beat);
-  // Someone who only stood there to shoot next moves along with them; a run just starts from the new spot.
+  // Someone who only stood there to shoot next moves along with them; a run starts from the new spot, and still ends
+  // where it did.
   for (const [i, s] of steps.entries()) {
     if (s.beat <= beat) continue;
-    if (s.path || gap([s.x, s.y], from) > 0.01) break;
+    const next = routeOf(s);
+    if (next) steps[i] = { ...s, path: startFrom(pairs(next), [x, y]).flatMap((p) => p.map((n) => Math.round(n * 100) / 100)) };
+    if (next || gap([s.x, s.y], from) > 0.01) break;
     from = [s.x, s.y];
     steps[i] = { ...s, x, y };
   }

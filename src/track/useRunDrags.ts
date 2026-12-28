@@ -1,12 +1,13 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { type PlacedOutline, bunkerAt, runSpot } from './select';
-import { type Dot, type Move, type Press, type Pt, type Tail, along, dotsOf, dragDot, dragTail, endTail, gap, marks, newRun, redraw, runOn, shootHere, shotAt, smooth, spot, tailOf } from './runs';
+import { type Dot, type Move, type Press, type Pt, type Tail, HOLD, along, dotsOf, dragDot, dragTail, endTail, gap, marks, newRun, redraw, runOn, shootHere, shotAt, smooth, spot, tailOf } from './runs';
 
 // Fingers on the field and on Shoot, turned into runs and shots for the picked player (Goldy's playtests, Dec 27):
 // - Drag a player: they run where you draw. Again: they run on. Back along the line: shorter.
 // - Start on the picked player's line: draw that part again. From the ring where the run began: all of it.
 // - Shoot fires from where they are: a tap is one point, held on a run is a stretch. Its dots can be dragged.
 // - Tap a shot, then its X, to remove it. Only the picked player's shots answer.
+// - Hold a player still, then let go, to open a step that's already set. Moving after all is a run.
 // - Tap a bunker to send the picked player there. Two fingers zoom, and are never a run.
 // The screen keeps the players and saves; nothing here knows what they belong to.
 
@@ -27,6 +28,11 @@ export interface RunHost {
   /** What a runner does in the step being worked on, and where they started it. */
   move: (i: number) => Move;
   start: (i: number) => Pt;
+  /** Why this player can't be changed right now (their step is set), if they can't. */
+  locked: (i: number) => string | undefined;
+  /** Whether holding this player would open a set step, and doing it. */
+  canHold: (i: number) => boolean;
+  hold: (i: number) => void;
   /** An aim that may be just looking: it can be removed like a shot, but it isn't one. */
   aim?: (i: number) => Pt | undefined;
   /** Targets already on the field, so a new one doesn't land on them. */
@@ -54,6 +60,8 @@ interface Drag {
   cy: number;
   /** Moved enough to be a drag, not a tap. */
   far: boolean;
+  /** Held still long enough to open a set step once the finger lifts. */
+  held?: boolean;
   /** The move before the drag. */
   was: Move;
   pts: Pt[];
@@ -72,6 +80,8 @@ export function useRunDrags(host: RunHost) {
   const redrawScreen = () => setTick((n) => n + 1);
   const drag = useRef<Drag | null>(null);
   const tap = useRef<null | { picked: number; p: Pt; x: number; y: number; id: number }>(null);
+  const holding = useRef(0);
+  useEffect(() => () => window.clearTimeout(holding.current), []);
   const fingers = useRef(new Map<number, [number, number]>());
   const zooming = useRef(false);
   const shoot = useRef<null | { down: number; used: boolean }>(null);
@@ -97,8 +107,8 @@ export function useRunDrags(host: RunHost) {
   };
 
   const dots = (): Dot[] => {
-    const { picked, runners, move, scale } = h.current;
-    return picked < 0 || runners[picked].out ? [] : dotsOf(move(picked), runners.map((r) => r.at), scale);
+    const { picked, runners, move, scale, locked } = h.current;
+    return picked < 0 || runners[picked].out || locked(picked) ? [] : dotsOf(move(picked), runners.map((r) => r.at), scale);
   };
   /** The X beside a tapped shot, wherever it's clearest and on the glass. */
   const cross = (): Pt | null => {
@@ -128,18 +138,22 @@ export function useRunDrags(host: RunHost) {
   const shotUnder = (p: Pt, i: number) => {
     const { move, start, scale, bunkers, aim, runners } = h.current;
     const m = move(i);
-    const line = !bunkerAt(p[0], p[1], bunkers, Math.max(1, 8 / scale));
-    const found = shotAt(m, start(i), p, dots(), scale, line);
+    // Over a bunker, the closer of the shot's line and the bunker's middle was meant.
+    const b = bunkerAt(p[0], p[1], bunkers, Math.max(1, 8 / scale));
+    const reach = b ? Math.min(12, gap([b.x, b.y], p) * scale) : 12;
+    const found = shotAt(m, start(i), p, dots(), scale, reach);
     const looks = aim?.(i);
     if (found || !looks) return found;
     const l: Pt[] = [runners[i].at, looks];
     const at = spot(l, along(p, l));
-    return gap(at, p) * scale < 12 && line ? { n: AIM, at } : undefined;
+    return gap(at, p) * scale < reach ? { n: AIM, at } : undefined;
   };
 
   /** Sends the picked player to a bunker, tucked behind the side they came from. */
   const send = (i: number, b: PlacedOutline) => {
-    const { runners, move, taken, save, say, name } = h.current;
+    const { runners, move, taken, save, say, name, locked } = h.current;
+    const no = locked(i);
+    if (no) return say(no);
     const from = runners[i].at;
     const to = runSpot(b, from);
     if (gap(from, to) < 2) return say(`${name(i)} is there already`);
@@ -148,13 +162,13 @@ export function useRunDrags(host: RunHost) {
 
   /** A tap: on a shot, on a bunker, or on open field. A player's own circle always wins. */
   const tapped = (p: Pt, was: number) => {
-    const { runners, scale, pick, bunkers } = h.current;
+    const { runners, scale, pick, bunkers, locked } = h.current;
     const d = drag.current;
     const away = Math.min(...runners.map((r) => gap(r.at, p))) * scale;
     const can = was >= 0 && !runners[was].out;
     if (d?.kind === 'dot' || (can && away > 16)) {
       const i = d?.kind === 'dot' ? d.i : was;
-      const found = shotUnder(p, i);
+      const found = locked(i) ? undefined : shotUnder(p, i);
       if (found) return setSel({ i, ...found });
     }
     const b = can && away > 16 ? bunkerAt(p[0], p[1], bunkers, Math.max(1, 8 / scale)) : undefined;
@@ -168,6 +182,7 @@ export function useRunDrags(host: RunHost) {
     // Well into a drag, a second finger on the field is a stray one.
     if (d && Math.hypot(d.cx - d.x, d.cy - d.y) > 24) return;
     drag.current = null;
+    window.clearTimeout(holding.current);
     if (d?.far && tap.current) h.current.pick(tap.current.picked);
     tap.current = null;
     zooming.current = true;
@@ -182,7 +197,7 @@ export function useRunDrags(host: RunHost) {
   const onPointerDown = (e: React.PointerEvent) => {
     e.currentTarget.setPointerCapture?.(e.pointerId);
     fingers.current.set(e.pointerId, [e.clientX, e.clientY]);
-    const { busy, toField, scale, runners, picked, move, start } = h.current;
+    const { busy, toField, scale, runners, picked, move, start, locked, canHold } = h.current;
     if (fingers.current.size === 1 && busy()) return;
     if (fingers.current.size === 2 && !zooming.current) {
       setSel(null);
@@ -200,7 +215,7 @@ export function useRunDrags(host: RunHost) {
       redrawScreen();
     };
     const closest = Math.min(...runners.map((r) => gap(r.at, p)));
-    if (picked >= 0 && !runners[picked].out && !held) {
+    if (picked >= 0 && !runners[picked].out && !held && !locked(picked)) {
       const dot = dots()
         .map((d) => ({ d, off: gap(d.at, p) }))
         .sort((a, b) => a.off - b.off)[0];
@@ -229,6 +244,15 @@ export function useRunDrags(host: RunHost) {
     const m = move(i);
     if (m.path.length) begin({ i, kind: 'tail', tail: tailOf(m), press });
     else begin({ i, kind: 'run', pts: [start(i)], press });
+    window.clearTimeout(holding.current);
+    if (!held && canHold(i)) {
+      const d = drag.current!;
+      holding.current = window.setTimeout(() => {
+        if (drag.current !== d || d.far || d.press.length) return;
+        d.held = true;
+        redrawScreen();
+      }, HOLD);
+    }
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
@@ -243,6 +267,13 @@ export function useRunDrags(host: RunHost) {
     [d.cx, d.cy] = [e.clientX, e.clientY];
     d.far ||= Math.hypot(d.cx - d.x, d.cy - d.y) > (d.kind === 'dot' || d.kind === 'line' ? 7 : 9);
     if (!d.far) return;
+    d.held = false;
+    const no = h.current.locked(d.i);
+    if (no) {
+      drag.current = null;
+      h.current.say(no);
+      return redrawScreen();
+    }
     h.current.pick(d.i);
     const p = h.current.toField(e.clientX, e.clientY);
     if (d.tail) dragTail(d.tail, p, h.current.scale);
@@ -260,7 +291,10 @@ export function useRunDrags(host: RunHost) {
     const t = tap.current;
     if (t?.id === e.pointerId) {
       tap.current = null;
-      if (lifted && !drag.current?.far && Math.hypot(e.clientX - t.x, e.clientY - t.y) <= 9) tapped(t.p, t.picked);
+      if (lifted && !drag.current?.far && Math.hypot(e.clientX - t.x, e.clientY - t.y) <= 9) {
+        if (drag.current?.held) h.current.hold(drag.current.i);
+        else tapped(t.p, t.picked);
+      }
     }
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
@@ -279,14 +313,17 @@ export function useRunDrags(host: RunHost) {
     if (d && d.kind !== 'run' && d.kind !== 'tail') return;
     setSel(null);
     shoot.current = { down: performance.now(), used: !!d };
+    if (d) d.held = false;
     d?.press.push({ at: trail(d), down: shoot.current.down });
     redrawScreen();
   };
   const shootTap = () => {
-    const { picked, runners, move, start, taken, save, say, name } = h.current;
+    const { picked, runners, move, start, taken, save, say, name, locked } = h.current;
     setSel(null);
     if (picked < 0) return say('Tap a player first');
     if (runners[picked].out) return say(`${name(picked)} is out`);
+    const no = locked(picked);
+    if (no) return say(no);
     save(picked, shootHere(move(picked), start(picked), taken()), `${name(picked)} shot standing`);
   };
   const shootUp = (e: React.PointerEvent) => {
@@ -311,6 +348,8 @@ export function useRunDrags(host: RunHost) {
     shooting: !!shoot.current,
     /** A finger is dragging this player (or their shot): what it makes of their move right now. */
     live: d?.far ? { i: d.i, kind: d.kind, move: result(d).move, start: h.current.start(d.i) } : null,
+    /** A player held long enough to open their set step, once the finger lifts. Or -1. */
+    held: d?.held ? d.i : -1,
     /** A tapped shot, and where its X goes. */
     sel: sel && { ...sel, cross: cross()! },
     unselect: () => setSel(null),

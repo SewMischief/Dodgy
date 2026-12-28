@@ -236,9 +236,13 @@ export function breakoutFromPoint(p: Point, team: TeamKey, teamName: string, lay
     const steps: Breakout['slots'][number]['steps'] = [];
     for (const e of evs) {
       if (e.x === undefined || e.y === undefined) continue;
-      if (e.kind === 'move') steps.push({ beat: e.beat, x: fx(e.x), y: e.y, shooting: e.shooting });
-      else if (e.tx !== undefined && e.ty !== undefined) {
-        const last = steps[steps.length - 1];
+      const last = steps[steps.length - 1];
+      if (e.kind === 'move') {
+        const step = { beat: e.beat, x: fx(e.x), y: e.y, shooting: e.shooting };
+        // They shot or looked before they ran (a delay): still one step, and it ends where the run does.
+        if (last?.beat === e.beat) Object.assign(last, step);
+        else steps.push(step);
+      } else if (e.tx !== undefined && e.ty !== undefined) {
         if (last && last.beat === e.beat) Object.assign(last, { tx: fx(e.tx), ty: e.ty });
         else steps.push({ beat: e.beat, x: fx(e.x), y: e.y, tx: fx(e.tx), ty: e.ty });
       }

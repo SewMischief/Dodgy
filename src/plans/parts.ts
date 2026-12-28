@@ -1,6 +1,7 @@
 // What someone can leave out of a plan they send: a whole part (every lane), or single things in it (one lane). The
 // bunkers always go.
 import type { LayoutNote, Mark, PlacedBunker, Zone } from '../lib/types';
+import { routeOf } from '../track/breakoutPlay.ts';
 import type { Breakout } from '../track/types';
 
 export interface Content {
@@ -108,7 +109,7 @@ export function picksIn(c: Content, typeName: (typeId: string) => string | undef
     });
   return [
     ...marks('breakouts', 'Breakout'),
-    ...c.breakouts.map((b): Pick => ({ skip: `breakouts:${b.id}`, part: 'breakouts', name: b.name, lines: b.slots.map((s) => s.steps.flatMap((t) => t.path ?? [t.x, t.y])).filter((l) => l.length > 2) })),
+    ...c.breakouts.map((b): Pick => ({ skip: `breakouts:${b.id}`, part: 'breakouts', name: b.name, lines: b.slots.map((s) => s.steps.flatMap((t) => routeOf(t) ?? [t.x, t.y])).filter((l) => l.length > 2) })),
     ...marks('lanes', 'Lane'),
     ...marks('bounces', 'Bounce'),
     ...c.zones.map((z): Pick => ({ skip: `zones:${z.id}`, part: 'zones', name: z.name || 'Zone', lines: [z.points], color: z.color })),

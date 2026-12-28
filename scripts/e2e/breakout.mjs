@@ -81,15 +81,24 @@ async function run(name) {
     await page.mouse.up();
     await page.waitForTimeout(150);
   };
+  const hold = async (x, y, ms = 650) => {
+    await page.mouse.move(...at(x, y));
+    await page.mouse.down();
+    await page.waitForTimeout(ms);
+    await page.mouse.up();
+    await page.waitForTimeout(150);
+  };
+  const told = () => page.locator('.bk-said').innerText();
   const nearTo = (x, y, a, b, r = 1) => Math.hypot(x - a, y - b) < r;
 
   // An older breakout: a change saves in the new way, and Undo puts back exactly what was there.
   await drag([9, 35], [30, 40], [30, 60]);
   let c = await step(1, 2);
   check(nearTo(c.x, c.y, 28, 50), `${name}: a drag that starts off the player does nothing`);
+  await hold(28, 50);
   await drag([28, 50], [40, 50], [40, 62]);
   c = await step(1, 2);
-  check(nearTo(c.x, c.y, 40, 62) && c.path?.length >= 6, `${name}: dragging a player runs them on along the drawn line`);
+  check(nearTo(c.x, c.y, 40, 62) && c.path?.length >= 6, `${name}: holding a player opens their last set step, and a drag runs them on along the drawn line`);
   check(!(await all(0)).own, `${name}: an older breakout still waits for each moment`);
   await page.getByLabel('Undo').click();
   await page.waitForTimeout(150);
@@ -148,8 +157,57 @@ async function run(name) {
   c = await step(0, 2, 1);
   check(c.shots?.[0].a === 0 && c.shots[0].still && nearTo(c.x, c.y, 58, 40), `${name}: Shoot, then a drag, is a delay`);
   check((await all(1)).slots.slice(1).every((s) => !s.steps.length), `${name}: and nobody else changed`);
+  // Set steps are locked: nothing changes one until it's held open.
+  await press(/^Set/);
   await page.locator('.bk-moment').first().click();
   check((await page.locator('.bk-moment.on').innerText()).trim() === '1', `${name}: a number goes back to that step`);
+  const locked = JSON.stringify(await all(1));
+  await drag([40, 28], [60, 90]);
+  check((await told()) === 'Step 1 is set. Hold Dorito to edit', `${name}: a drag on a set step says to hold`);
+  await press('Shoot');
+  await drag([24, 40], [30, 60]);
+  check(JSON.stringify(await all(1)) === locked && (await page.getByRole('button', { name: 'Clear' }).isDisabled()), `${name}: and nothing changes a set step`);
+  await hold(40, 28);
+  await page.waitForTimeout(1900);
+  check((await told()) === 'Editing Dorito step 1' && (await page.locator('.bk-moment.edit').count()) === 1, `${name}: holding the player opens it, and says so`);
+  await drag([40, 28], [50, 22]);
+  c = await step(0, 1, 1);
+  const c2 = await step(0, 2, 1);
+  check(nearTo(c.x, c.y, 50, 22) && nearTo(c2.x, c2.y, 58, 40) && c2.shots.length === 1, `${name}: the change saves, and step 2 still ends where it did`);
+  await press(/^Set/);
+  check((await told()) === 'Dorito step 1 saved' && (await page.locator('.bk-moment.on').innerText()).trim() === '3', `${name}: Set closes it and goes back to the step they were on`);
+  await page.locator('.bk-moment').first().scrollIntoViewIfNeeded();
+  const num = await page.locator('.bk-moment').first().boundingBox();
+  await page.mouse.move(num.x + num.width / 2, num.y + num.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(650);
+  await page.mouse.up();
+  await page.waitForTimeout(100);
+  check((await page.locator('.bk-moment.edit').innerText()).trim() === '1', `${name}: holding a step's number opens that step`);
+  await press(/^Set/);
+  if (await page.locator('.bk-man').first().isVisible()) {
+    const man = await page.locator('.bk-man').first().boundingBox();
+    await page.mouse.move(man.x + man.width / 2, man.y + man.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(650);
+    await page.mouse.up();
+    await page.waitForTimeout(100);
+    check((await page.locator('.bk-moment.edit').innerText()).trim() === '2' && !(await page.getByText('Player spot name').count()), `${name}: holding their name opens their last set step, not Rename`);
+    await press(/^Set/);
+  }
+  // Reopening locks what was drawn too: a drag is their next step.
+  await open('two');
+  const reopened = (await step(0, 2, 1)).path;
+  await page.mouse.move(...at(58, 40));
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await page.mouse.move(...at(75, 50), { steps: 10 });
+  await page.mouse.up();
+  await page.waitForTimeout(150);
+  c = await step(0, 3, 1);
+  check(c && nearTo(c.x, c.y, 75, 50) && JSON.stringify((await step(0, 2, 1)).path) === JSON.stringify(reopened), `${name}: after reopening, a rest then a drag is a new step, and the set one stays`);
+  const shows = await page.evaluate(() => { const r = document.querySelector('.bk-time').getBoundingClientRect(); const q = document.querySelector('.bk-moment.on').getBoundingClientRect(); return q.top >= r.top - 1 && q.bottom <= r.bottom + 1 && q.left >= r.left - 1 && q.right <= r.right + 1; });
+  check(shows, `${name}: the step being worked on is in view`);
 
   // Two fingers: one drags the snake player, the other holds Shoot from a quarter to three quarters of the way.
   const cdp = await ctx.newCDPSession(page);
