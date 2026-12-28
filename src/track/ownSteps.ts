@@ -8,7 +8,7 @@ import { type Played, type Step, moveOf, spotAfter, stepLasts, withMove } from '
 import { SWIPE, type Move, type Pt, type Shot, type Way, gap, shotFrom } from './runs.ts';
 import { SPREAD } from './iconShape.ts';
 import { startSpot } from './startSpot.ts';
-import type { Phase, Point, Side, TeamKey, TrackEvent } from './types';
+import type { Match, Phase, Point, Side, TeamKey, TrackEvent } from './types';
 import { type GameClock, clockMs } from './watch.ts';
 
 /** Two taps closer than this (ms) don't say which happened first. */
@@ -407,6 +407,17 @@ export function touchClock(p: Own, was: GameClock | undefined, now: GameClock): 
 /** Something was scouted after the stop, so the stop wasn't the end. */
 export const afterStop = (was: Point | undefined, p: Point): Point =>
   p.stopped !== undefined && was && (p.events !== was.events || p.steps !== was.steps || p.watch !== was.watch) ? { ...p, stopped: undefined } : p;
+/** Undo is for what was logged: the game clock, and that it was touched during a point, stay as they are. */
+export function withClock(to: Match, now: Match): Match {
+  const c = now.gameClock;
+  const cut = new Set(now.points.filter((p) => p.cut).map((p) => p.id));
+  const points = to.points.map((p) => {
+    if (cut.has(p.id) && p.started && !p.cut) return { ...p, cut: true, stopped: undefined };
+    // Stopped back then, but it has run or moved since: that stop wasn't the end.
+    return p.stopped !== undefined && (c?.at !== undefined || c?.acc !== p.stopped) ? { ...p, stopped: undefined } : p;
+  });
+  return { ...to, gameClock: c, points };
+}
 /** The point is over: `t` is now, by the game clock. Ended once: a changed result later keeps the real end. */
 export function endClock(p: Point, t: number | undefined): Point {
   if (p.stopped !== undefined) return { ...p, cut: undefined, stopped: undefined, clock: { ...p.clock, end: p.stopped } };

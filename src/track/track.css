@@ -519,7 +519,7 @@ html.phone:not(.tablet) .replay > .scrub { order: 1; }
 .own-steps .bk-moment small { font-size: 11px; font-weight: 600; color: var(--muted); min-height: 1.1em; font-variant-numeric: tabular-nums; }
 .own-steps .muted { align-self: center; }
 .own > .sel-bar { grid-area: field; }
-.sel-bar .btn.sel-out { font-size: 19px; font-weight: 800; min-width: 92px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.own .sel-bar .btn.sel-out { font-size: 19px; font-weight: 800; min-width: 92px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
 .own .sel-bar.none { margin: 0; align-items: center; justify-content: center; color: #fff; font-size: 15px; font-weight: 700; text-align: center; pointer-events: none; }
 .own .thumb.shoot { isolation: isolate; }
 /* Each arrow is a button of its own: a third of Shoot, so it's hard to miss. */
@@ -575,3 +575,6 @@ html.phone:not(.tablet) .replay > .scrub { order: 1; }
   .own .sel-covers { position: absolute; right: calc(100% + 52px); top: 0; width: 190px; padding: 6px; border-radius: 12px; background: #111; border: 2px solid #06b6d4; }
 }
 .life-over { display: block; white-space: nowrap; }
+/* On a small iPhone the rest scrolls under it. */
+.sheet-actions.stay { position: sticky; bottom: -14px; margin-bottom: -14px; padding: 8px 0 14px; background: var(--panel); }
+.match-body:not(.own) .sel-out b { display: none; }

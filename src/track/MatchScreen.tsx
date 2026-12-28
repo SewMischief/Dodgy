@@ -22,7 +22,7 @@ import { clockKey, clockMs, everyoneWatched, gameWatched, momentAt, ord, runCloc
 import ClockStrip from './ClockStrip';
 import OwnField, { type Open } from './OwnField';
 import PointSteps, { whenOf } from './PointSteps';
-import { afterStop, asFilm, didIn, dropEvent, endAt, endClock, fromPlan, fromTalk, hitAt, hitRunning, isOwn, nowIn, putMove, savedTime, sinceStart, stepNow, touchClock, whoChanged, type Own, type Who } from './ownSteps';
+import { afterStop, asFilm, didIn, dropEvent, endAt, endClock, fromPlan, fromTalk, hitAt, hitRunning, isOwn, nowIn, putMove, savedTime, sinceStart, stepNow, touchClock, whoChanged, withClock, type Own, type Who } from './ownSteps';
 import PlayerMark from './PlayerMark';
 import QuickButton from './QuickButton';
 import { PICKED } from './RunMarks';
@@ -1801,12 +1801,6 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   );
 }
 
-/** Undo is for what was logged: the game clock, and that it was touched during a point, stay as they are. */
-function withClock(to: Match, now: Match): Match {
-  const cut = new Set(now.points.filter((p) => p.cut).map((p) => p.id));
-  return { ...to, gameClock: now.gameClock, points: to.points.map((p) => (cut.has(p.id) && p.started && !p.cut ? { ...p, cut: true, stopped: undefined } : p)) };
-}
-
 function FilmChoice({ film, onFilm }: { film?: boolean; onFilm: (film: boolean) => void }) {
   return (
     <span className="seg-group" role="group" aria-label="Live, or from video">
@@ -1993,7 +1987,7 @@ function OutSheet({
           ))}
         </div>
       </details>
-      <div className="sheet-actions">
+      <div className="sheet-actions stay">
         <button className="btn primary" onClick={onClose}>Done</button>
       </div>
     </Sheet>

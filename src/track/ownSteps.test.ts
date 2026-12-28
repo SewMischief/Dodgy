@@ -172,6 +172,15 @@ test('the clock stopped just before the result is the end of the point; anything
   assert.equal(o.lengthOf(o.endClock(p, 41000) as Own), 40000);
 });
 
+test('Undo doesn’t bring back a stop as the point’s end once the clock has run again', () => {
+  const stop = { acc: 61000 };
+  const paused = o.touchClock(go(point(), a1, [30, 20]), { acc: 1000, at: 0 }, stop);
+  const undone = (gameClock: object) => o.withClock(game([paused]), game([{ ...paused, stopped: undefined }], { gameClock } as Partial<Match>)).points[0];
+  assert.equal(o.lengthOf(o.endClock(undone({ acc: 61000, at: 5 }), 90000) as Own), undefined, 'running again');
+  assert.equal(o.lengthOf(o.endClock(undone({ acc: 70000 }), 70000) as Own), undefined, 'stopped again later');
+  assert.equal(o.lengthOf(o.endClock(undone(stop), 61000) as Own), 60000, 'never started again');
+});
+
 test('Stats says when Life covers only some of their points', () => {
   const p = { ...hit(go(point(), a1, [30, 20]), a1, 38000), done: true, winner: 'B' as const, clock: { '0:1': 1000, end: 61000 } };
   const { steps: _, ...old } = { ...p, id: 'q' };
