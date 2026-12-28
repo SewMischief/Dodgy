@@ -74,9 +74,9 @@ export const followTeam = (showing: () => boolean): Promise<boolean> => (running
 export async function setDefault(id: string): Promise<TripAnswer<string>> {
   const a = await pickDefault(id);
   if (!a.ok) return a;
-  rememberPick({ id: a.value, on: a.value });
   const e = eventOf(a.value, await loadAllEvents());
   if (e) localStorage.setItem(CURRENT_EVENT, e.id);
+  rememberPick({ id: a.value, on: a.value });
   return a;
 }
 

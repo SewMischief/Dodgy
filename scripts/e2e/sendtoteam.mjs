@@ -289,7 +289,8 @@ const parts = {
     await d.main.click();
     await d.page.getByText('Everyone’s default', { exact: true }).waitFor();
     await d.shot('default-b');
-    check(!(await d.sheet.count()) && team.default === only(team)[0].id && team.saves.length === 1, 'one tap sends it, and makes it the default');
+    await d.sheet.waitFor({ state: 'detached' });
+    check(team.default === only(team)[0].id && team.saves.length === 1, 'one tap sends it, and makes it the default');
     await d.pick('World Cup 2026');
     check((await make.count()) === 1 && !(await back.count()), 'World Cup 2026 isn’t the default now');
     await d.pick('Test Open 2027');
