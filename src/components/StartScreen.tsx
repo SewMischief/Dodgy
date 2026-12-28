@@ -14,8 +14,8 @@ const MessageTicker = lazy(() => import('./MessageTicker'));
  * Home (Goldy's pick from AC's outdoor package, Dec 18): the field, as big as the screen allows, and four big
  * buttons in thumb reach: Field, Scout, Review, and Team (Goldy, Dec 25: Plan went into Field, and Team became one of
  * the four). Everything else is in the Dodgy menu (top left).
- * - The field is the event's main layout (the Live event, or the one picked with Switch in the Dodgy menu), else the
- *   default one; tap it, or Field, to Plan on it. With neither, both open Fields.
+ * - The field is the event's main layout (the Live event, or the one picked with Switch in the Dodgy menu), or the
+ *   default one with no event; tap it, or Field, to Plan on it. With no layout to show, both open Fields.
  * - The event's name (or the layout's) shows over the field only when turned on in the Dodgy menu (off by default).
  * - The team's messages slide across the very bottom, only for people signed in to Logistics (MessageTicker.tsx).
  * - Sideways and on iPad, the buttons stand in a column beside the field.
@@ -92,8 +92,8 @@ export default function StartScreen(p: StartProps) {
         ) : (
           <button className="start-field start-fields" onClick={p.onFields}>
             <FieldsPic />
-            <b>Fields</b>
-            <span>Build a layout, or pick one to walk around on</span>
+            <b>{name ?? 'Fields'}</b>
+            <span>{name ? 'No layout yet. This opens Fields.' : 'Build a layout, or pick one to walk around on'}</span>
           </button>
         )}
       </div>

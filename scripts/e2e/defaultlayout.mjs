@@ -123,6 +123,15 @@ async function run(device, tag) {
   await page.waitForSelector('.fm-plan-tools');
   check(JSON.parse(await local('dodgy:sandbox:last')).id === want.id, 'and Field opens it in Plan');
 
+  // An event with no layout yet: Home says so, and Field opens Fields, never another event's layout.
+  await idb('event:' + (await local('dodgy:currentEvent')), 'return { ...v, layoutIds: [] };');
+  await open();
+  check(/No layout yet/.test(await page.locator('.start-fields').innerText()), 'an event with no layout says so on Home');
+  await shot('home-no-layout');
+  await page.click('.start-mode-field');
+  await page.waitForSelector('.fh-hero');
+  check(!(await page.locator('.fm-plan-tools').count()), 'and Field opens Fields, not another layout');
+
   // A layout picked as Home's background before v3.6 becomes the default, once.
   await page.evaluate((id) => { localStorage.removeItem('dodgy:default-layout'); localStorage.setItem('dodgy:home-bg', JSON.stringify({ kind: 'layout', id })); }, want.id);
   await idb('settings', `for (const k in v) if (Array.isArray(v[k])) v[k] = v[k].filter((x) => x !== 'default-layout'); return v;`);

@@ -1,10 +1,11 @@
 // Plan B step 6 (Prep), on the built app (run after `npm run build`):
-//   node scripts/e2e/prep.mjs [--device="iPhone 15"]
+//   node scripts/e2e/prep.mjs [--device="iPhone 15"] [--shots=/some/folder]
 // Each event being set up shows its "things left" card from real data; each item opens the place to fix it;
 // the event's layouts list has Build, Plan, 3D walk, and Share.
 import { chromium, devices, openMode, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
+const shots = arg('shots');
 let failures = 0;
 const check = (ok, m) => {
   console.log(`${ok ? 'PASS' : 'FAIL'}: ${m}`);
@@ -78,6 +79,19 @@ await page.waitForTimeout(1000);
 check(await page.getByRole('button', { name: 'Add a game' }).isVisible(), 'Add the schedule opens Rosters on the Schedule view');
 const tour = await page.evaluate(() => localStorage.getItem('dodgy:rosters:tour'));
 check(!!tour, 'and on a tournament made for this event');
+
+// A new event's name without a year: the note under it takes its own row, so each label stays beside its box (Dec 28).
+await home();
+await page.locator('.pg-add').click();
+await page.getByPlaceholder('e.g. Season Opener 2027').fill('Test Open');
+await page.getByText('Saved as').waitFor();
+if (shots) await page.screenshot({ path: `${shots}/new-event.png` });
+const beside = await page.evaluate(() => {
+  const label = [...document.querySelectorAll('.form-grid .field-label')].find((l) => l.textContent === 'Place').getBoundingClientRect();
+  const box = document.querySelector('[placeholder="e.g. Kissimmee, FL"]').getBoundingClientRect();
+  return box.left > label.left && label.top < box.bottom && box.top < label.bottom;
+});
+check(beside, 'on New event, Place stays beside its box while the year note shows');
 
 check(errors.length === 0, `no page errors${errors.length ? ': ' + errors[0] : ''}`);
 await browser.close();

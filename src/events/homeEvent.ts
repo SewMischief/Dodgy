@@ -14,7 +14,7 @@ export async function homeEvent(): Promise<{ ev: DodgyEvent | null; live: boolea
 
 export interface HomeField {
   ev: DodgyEvent | null;
-  /** The layout Home shows and Field opens: the event's main one (Goldy, Dec 26: Switch picks it), else the default. */
+  /** The layout Home shows and Field opens: the event's main one (Goldy, Dec 26: Switch picks it), or the default with no event. */
   field?: string;
   /** What to call it: the event's name, else the default layout's. */
   name?: string;
