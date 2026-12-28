@@ -37,8 +37,8 @@ export interface RunHost {
   aim?: (i: number) => Pt | undefined;
   /** Targets already on the field, so a new one doesn't land on them. */
   taken: () => Pt[];
-  /** Scout: Shoot saves only which way. What a swipe on it (pixels) means for this runner; undefined = nothing. */
-  way?: (i: number, dx: number, dy: number) => Way | undefined;
+  /** Scout: Shoot saves only which way. What a swipe on it (pixels) means for this runner. */
+  way?: (i: number, dx: number, dy: number) => Way;
   bunkers: PlacedOutline[];
   /** Saves a change as one Undo, and says what it was. */
   save: (i: number, m: Move, said: string, dropAim?: boolean) => void;
@@ -94,7 +94,12 @@ export function useRunDrags(host: RunHost) {
   /** A finger on Shoot has moved enough to be a swipe. */
   const swiping = () => !!shoot.current && Math.hypot(shoot.current.dx, shoot.current.dy) >= SWIPE;
   /** What the finger on Shoot means so far: where it swiped, or else the arrow it came down on. Neither is straight. */
-  const swipe = (i: number) => (swiping() ? h.current.way?.(i, shoot.current!.dx, shoot.current!.dy) : h.current.way?.(i, 0, shoot.current?.tapped ?? 0));
+  const swipe = (i: number) => {
+    const { way } = h.current;
+    const { dx, dy, tapped } = shoot.current ?? { dx: 0, dy: 0, tapped: 0 };
+    const slid = way?.(i, dx, dy);
+    return slid === 'S' ? way?.(i, 0, tapped) : slid;
+  };
   /** Scout: the shots this drag added (the last ones) went the way Shoot was swiped for each. */
   const withWays = (m: Move, d: Drag): Move => {
     if (!h.current.way || !d.press.length) return m;
@@ -366,9 +371,8 @@ export function useRunDrags(host: RunHost) {
     const no = locked(picked);
     if (no) return say(no);
     if (!way) return save(picked, shootHere(move(picked), start(picked), taken()), `${name(picked)} shot standing`);
-    const to = swipe(picked);
     const next = swung();
-    if (!to || !next) return say('Swipe up or down, or tap an arrow, for the side they shoot');
+    if (!next) return;
     // The same way again isn't a change.
     if (next.shots.every((q, k) => q.way === move(picked).shots[k]?.way)) return;
     // The arrow by them says what changed, and a message could cover it.

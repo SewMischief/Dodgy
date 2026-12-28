@@ -97,8 +97,8 @@ async function run(device, least, viewport) {
   check((await ways()) === 'L', 'a swipe up is the left of someone facing right, and changes the shot they already take there');
   await shoot(30);
   check((await ways()) === 'R', 'a swipe the other way changes it again');
-  await shoot(4, -40);
-  check((await ways()) === 'R', 'a level swipe saves nothing');
+  await shoot(1, 11);
+  check((await ways()) === 'S', 'a level slide is a straight shot');
   await shoot(-16, 40);
   check((await ways()) === 'L', 'a slanted swipe still says a side');
   const way = page.locator('.thumb.shoot .way');

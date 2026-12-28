@@ -85,7 +85,9 @@ async function run(device, viewport) {
   await chip('left', 1).tap();
   await page.locator('.thumb.set').tap();
   await out.tap();
-  check(onBreak(await outOf(p0.lineupA[1])), 'just after their first Set, it’s still off the break');
+  const set = await outOf(p0.lineupA[1]);
+  check(set?.phase === 0 && !set.spotUnknown && Math.abs(set.x - 44) < 3, 'just after their first Set, it’s still off the break, at the end of the run they Set');
+  check(/ on/.test(await page.locator('.sheet .btn', { hasText: 'At the end of their run' }).getAttribute('class')), 'and the sheet says so');
   await done();
 
   // While their set step is open to edit.

@@ -101,7 +101,12 @@ test('a shot is saved as straight, left, or right, never with a target', () => {
 test('a swipe on Shoot follows the screen, and is saved as the player’s own left or right', () => {
   assert.deepEqual([o.swiped(1, 0, -30), o.swiped(1, 0, 30), o.swiped(-1, 0, -30), o.swiped(-1, 0, 30)], ['L', 'R', 'R', 'L']);
   assert.deepEqual([o.swiped(1, 3, 4), o.swiped(1, 40, -16), o.swiped(-1, 40, 16)], ['S', 'L', 'L'], 'a slanted swipe still says a side');
-  assert.deepEqual([o.swiped(1, 40, 5), o.swiped(1, -40, 5)], [undefined, undefined], 'a level one doesn’t');
+  assert.deepEqual([o.swiped(1, 40, 5), o.swiped(1, -40, 5), o.swiped(1, 11, 0)], ['S', 'S', 'S'], 'a level slide is straight');
+  // Goldy's failed swipes (Dec 28): short ones, and ones 20 to 33 degrees from level.
+  for (const long of [10.5, 12, 14, 30]) for (const deg of [20, 25, 33, 60, 90, 120, 147, 160]) {
+    const [dx, dy] = [long * Math.cos((deg * Math.PI) / 180), long * Math.sin((deg * Math.PI) / 180)];
+    assert.deepEqual([o.swiped(1, dx, -dy), o.swiped(1, dx, dy), o.swiped(-1, dx, -dy)], ['L', 'R', 'R'], `${long} px at ${deg}`);
+  }
   for (const dir of [1, -1] as const) for (const w of ['L', 'S', 'R'] as const) assert.equal(o.wayTo([60, 60], o.markEnd([60, 60], w, dir, 9), dir), w);
   assert.ok(o.markEnd([60, 60], o.swiped(-1, 0, -30)!, -1, 9)[1] < 60, 'the mark is on the side that was swiped');
 });
@@ -127,10 +132,14 @@ const lastOf = (p: Own) => p.events.at(-1)!;
 
 test('shot off the break: before a run, on it, or just after Set, and the spot isn’t made up', () => {
   const drawn = o.putMove(point(), a1, 1, run([3, 46], [30, 20]), id);
-  for (const p of [point(), drawn, o.setStep(drawn, a1, 4000)]) {
+  for (const p of [point(), drawn, o.setStep(point(), a1, 4000)]) {
     const q = hit(p, a1, 6000);
     assert.deepEqual([lastOf(q).phase, lastOf(q).beat, lastOf(q).spotUnknown], [0, 1, true]);
   }
+  const set = hit(o.setStep(drawn, a1, 4000), a1, 6000);
+  assert.deepEqual([lastOf(set).phase, lastOf(set).beat, lastOf(set).x, lastOf(set).spotUnknown], [0, 1, 30, undefined], 'Set says they got there');
+  const there = computeStats([{ match: game([{ ...set, done: true, winner: 'B' }]) }], { teamId: 'up' });
+  assert.deepEqual([there.heat.shotAt[0].x, there.heat.breakout[0].x, there.team!.lostByPhase[0]], [30, 30, 1]);
   const { players, team, heat } = computeStats([{ match: game([{ ...hit(drawn, a1, 6000), done: true, winner: 'B' }]) }], { teamId: 'up' });
   assert.equal(players.find((r) => r.playerId === 'a1')!.survivedBreakout, 0);
   assert.equal(team!.lostByPhase[0], 1);

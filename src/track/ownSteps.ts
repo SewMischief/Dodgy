@@ -77,10 +77,9 @@ export function orderOf(a: Tapped, b: Tapped): number | undefined {
 // A shot is straight, or around the left or right of their bunker (Goldy, Dec 28). Where it was aimed isn't logged.
 /** The player's own left or right, from up or down on a field lying across the screen. */
 const sideTo = (dir: 1 | -1, up: boolean): Way => (up === dir > 0 ? 'L' : 'R');
-/** What a swipe on Shoot (pixels) means: toward the side on the screen, or none for straight. Level says neither side. */
-export function swiped(dir: 1 | -1, dx: number, dy: number): Way | undefined {
-  if (Math.hypot(dx, dy) < SWIPE) return 'S';
-  return Math.abs(dy) > Math.abs(dx) * 0.3 ? sideTo(dir, dy < 0) : undefined;
+/** What a swipe on Shoot (pixels) means: toward the side on the screen, or level, or no swipe at all, for straight. */
+export function swiped(dir: 1 | -1, dx: number, dy: number): Way {
+  return Math.hypot(dx, dy) < SWIPE || Math.abs(dy) <= Math.abs(dx) * 0.3 ? 'S' : sideTo(dir, dy < 0);
 }
 /** Which way a line from one spot to another goes, for someone facing `dir`. */
 export function wayTo(from: Pt, to: Pt, dir: 1 | -1): Way {
@@ -229,12 +228,12 @@ export function nowIn(p: Own, w: Who, t: number | undefined): { phase: Phase; be
 
 const ranIn = (p: Point, w: Who, step: number) => p.events.some((e) => e.kind === 'move' && e.beat === step && mine(w)(e));
 /**
- * Where an out puts a player. A run they were still on, or a breakout nobody drew, doesn't say where they were hit,
- * so that isn't known until the scout says they made it to the end.
+ * Where an out puts a player. A run that isn't Set, or a breakout nobody drew, doesn't say where they were hit, so that
+ * isn't known until the scout says they made it to the end. Set says they got there.
  */
 export function hitAt(p: Own, w: Who, at: { phase: Phase; beat: number }): Pick<TrackEvent, 'x' | 'y' | 'spotUnknown'> {
   const [x, y] = standing(p, w);
-  const known = at.phase > 0 && (at.beat > 1 ? !ranIn(p, w, at.beat) : ranIn(p, w, 1));
+  const known = at.beat > 1 ? !ranIn(p, w, at.beat) : ranIn(p, w, 1) && (at.phase > 0 || stepsSet(p, w) > 0);
   return { x, y, spotUnknown: known ? undefined : true };
 }
 /** Whether an out came during a run, so the scout can say if they made it to the end. */
