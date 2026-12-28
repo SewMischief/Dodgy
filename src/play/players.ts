@@ -1,9 +1,8 @@
 // Made by AC. The players you see in Play: one body on sixteen joints, dressed by a picture. Names and numbers are drawn here.
 // model.ts has to have loaded first (main.ts waits for it).
 import * as THREE from 'three';
-import { JERSEY } from './kit';
 import { ALIEN, BLOCK, OCTAGON } from './letters';
-import { all, ANY, type Look, looks, ownLooks, src, worn } from './model';
+import { all, type Look, looks, ownLooks, src, worn } from './model';
 
 /** The joints, in the order player.glb numbers them. */
 export const B = { pelvis: 0, chest: 1, head: 2, armR: 3, foreR: 4, handR: 5, armL: 6, foreL: 7, handL: 8, thighR: 9, shinR: 10, footR: 11, thighL: 12, shinL: 13, footL: 14, gun: 15 };
@@ -81,16 +80,23 @@ if(hit.a!=0.){vec3 d=vRest*vec3(1.,1.,hit.a)-vec3(1.05,4.18,-.12);if(abs(d.x)<.4
 q=min(min(q,length((d.yz-vec2(clamp(d.y,-.33,0.),-.09))*vec2(.6,1.))-.018),min(length(d.yz-vec2(.2,.27))-.03,min(length(d.yz-vec2(.3,-.12))-.022,length(d.yz-vec2(-.12,-.3))-.026)));float s=smoothstep(.012,-.012,q);diffuseColor.rgb=mix(diffuseColor.rgb,hit.rgb,s*.94);orm.g=mix(orm.g,.2,s);}}`;
 // Play's shade is very blue, which turns black cloth navy: take most of that color out of the light on players, like a camera would
 const CALM = ['irradiance', 'iblIrradiance', 'radiance'].map((v) => `${v}=mix(vec3(dot(${v},vec3(.2126,.7152,.0722))),${v},.35);`).join('') + '\n#include <lights_fragment_end>';
+// cloth is too rough to mirror the sky, so it's looked up once there instead of twice
+const SKY = 'iblIrradiance+=getIBLIrradiance(geometryNormal);if(material.roughness>.8)radiance+=iblIrradiance*RECIPROCAL_PI;else radiance+=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness);';
 // folds and gear shade each other from the sun too, which the game has no shadows for
 const SHADE = THREE.ShaderChunk.aomap_fragment.replace('texture2D( aoMap, vAoMapUv ).r', 'orm.r') + '\nreflectedLight.directSpecular*=ambientOcclusion;reflectedLight.directDiffuse*=mix(1.,ambientOcclusion,.6);';
+// Less work for the same look: the joints go in as numbers, not as a picture to look them up in (no point follows more than three), and every picture shares one set of places
+const BEND = { skinning_pars_vertex: 'uniform mat4 bindMatrixInverse,joints[16];', skinning_vertex: 'transformed=(J*vec4(transformed,1.)).xyz;', skinnormal_vertex: 'objectNormal=mat3(J)*objectNormal;',
+  skinbase_vertex: `mat4 J=bindMatrixInverse*(${['x', 'y', 'z'].map((v) => `joints[int(skinIndex.${v})]*skinWeight.${v}`).join('+')});` };
+const PLACES = 'varying vec2 vMapUv;\n#define vNormalMapUv vMapUv\n#define vAoMapUv vMapUv\n';
 // teammates and opponents each get their own skin and headwrap; you keep the first
 const SKIN = [[1, 1, 1], [.5, .4, .35], [.86, .78, .72], [.3, .23, .2], [1.04, .98, .95]], WRAP = [[1, 1, 1], [.07, .07, .08], [1.15, 1.2, 1.3], [.5, .52, .56], [.75, .7, .12]];
-function wear(base: Look, dyed: boolean, kit: string, who: number, tag: THREE.Texture, hit = new THREE.Vector4()) {
-  const m = base.clone(), own = { label: { value: tag }, kit: { value: new THREE.Color(kit) }, skin: { value: SKIN[who % 5] }, wrap: { value: WRAP[who % 5] }, hit: { value: hit } };
+function wear(base: Look, dyed: boolean, kit: string, who: number, tag: THREE.Texture, hit = new THREE.Vector4(), joints?: { value: unknown }) {
+  const m = base.clone(), own = { label: { value: tag }, kit: { value: new THREE.Color(kit) }, skin: { value: SKIN[who % 5] }, wrap: { value: WRAP[who % 5] }, hit: { value: hit }, ...(joints && { joints }) };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, own);
     s.vertexShader = 'attribute vec2 uv1;varying vec2 vTag;varying vec3 vRest;\n' + s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvTag=uv1;vRest=position;\n#ifdef USE_SKINNING\nif(skinIndex.x>1.)vRest.x=9.;\n#endif');
-    s.fragmentShader = HEAD + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + (dyed ? DYE : '') + INK).replace('#include <lights_fragment_end>', CALM).replace('#include <aomap_fragment>', SHADE)
+    for (const [k, v] of Object.entries(BEND)) s.vertexShader = s.vertexShader.replace(`#include <${k}>`, `#ifdef USE_SKINNING\n${v}\n#endif`);
+    s.fragmentShader = HEAD + s.fragmentShader.replace('#include <uv_pars_fragment>', PLACES).replace('#include <map_fragment>', '#include <map_fragment>\n' + (dyed ? DYE : '') + INK).replace('#include <lights_fragment_maps>', SKY).replace('#include <lights_fragment_end>', CALM).replace('#include <aomap_fragment>', SHADE)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughness*orm.g;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=metalness*orm.b;');
   };
   m.customProgramCacheKey = () => (dyed ? 'player any color' : 'player');
@@ -116,27 +122,29 @@ function lefty(g: THREE.BufferGeometry) {
 }
 /** One player. Side 0 wears Uprising's jersey, and side 1 wears any color. `who` picks their skin and headwrap. */
 export class Player {
-  private lo = false;
+  private step = 0;
   private left = false;
   private readonly hit = new THREE.Vector4();
   readonly mesh: THREE.SkinnedMesh;
   constructor(kit: Kit, who: number, side: number, print: Print = {}, private readonly own = false) {
-    const opp = side === 1, set = own ? ownLooks : looks, ask = print.jersey ?? JERSEY, j = set[worn(ask)] ? ask : JERSEY, tag = label(opp ? 'A' : j, (print.name ?? (opp ? '' : 'UPRISING')).toUpperCase(), (print.number ?? '').toUpperCase());
-    this.mesh = new THREE.SkinnedMesh((own ? src.own : src.near).geometry, wear(opp ? looks[ANY] : set[worn(j)], opp, kit.j, who, tag, this.hit));
+    const opp = side === 1, j = worn(print.jersey), tag = label(opp ? 'A' : j, (print.name ?? (opp ? '' : 'UPRISING')).toUpperCase(), (print.number ?? '').toUpperCase());
+    const bones = REST.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = false; return b; }), all16 = new THREE.Skeleton(bones, REST);
+    this.mesh = new THREE.SkinnedMesh((own ? src.own : src.near).geometry, wear(opp ? looks.any! : (own ? ownLooks : looks)[j]!, opp, kit.j, who, tag, this.hit, { get value() { return all16.boneMatrices; } }));
     const c = new THREE.Color(kit.hit); this.hit.set(c.r, c.g, c.b, 0);
-    const bones = REST.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = false; this.mesh.add(b); return b; });
-    this.mesh.bind(new THREE.Skeleton(bones, REST), new THREE.Matrix4());
+    this.mesh.add(...bones); this.mesh.bind(all16, new THREE.Matrix4());
     if (own) this.mesh.frustumCulled = false;
     else this.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 2.5, 0), 6);
   }
-  private shape() { const g = (this.own ? src.own : this.lo ? src.far : src.near).geometry; this.mesh.geometry = this.left ? lefty(g) : g; }
-  far(on: boolean) { if (on !== this.lo) { this.lo = on; this.shape(); } }
+  private shape() { const g = (this.own ? src.own : [src.near, src.far, src.tiny][this.step]).geometry; this.mesh.geometry = this.left ? lefty(g) : g; }
+  /** How much detail to draw: 0 up close, 1 from farther away, and 2 from across the field. */
+  far(step: number) { if (step !== this.step) { this.step = step; this.shape(); } }
   /** Whether the marker is held left-handed. */
   swap(on: boolean) { if (on !== this.left) { this.left = on; this.shape(); this.out(this.hit.w !== 0); } }
   /** Shows the paint that got them, on the side their marker doesn't cover. */
   out(on: boolean) { this.hit.w = on ? (this.left ? -1 : 1) : 0; }
-  set(b: number, at: V3, up: V3, ahead: V3) {
-    Y.set(...up).normalize(); X.set(...ahead); X.addScaledVector(Y, -X.dot(Y)).normalize(); Z.crossVectors(X, Y);
+  /** `deep` squeezes it front to back. */
+  set(b: number, at: V3, up: V3, ahead: V3, deep = 1) {
+    Y.set(...up).normalize(); X.set(...ahead); X.addScaledVector(Y, -X.dot(Y)).normalize(); Z.crossVectors(X, Y); X.multiplyScalar(deep);
     this.place(b, M.makeBasis(X, Y, Z).setPosition(...at));
   }
   place(b: number, m: THREE.Matrix4) { this.mesh.skeleton.bones[b].matrix.copy(m); }
@@ -187,7 +195,7 @@ export function pod() {
   g.computeBoundingBox(); g.boundingBox!.getCenter(mid);
   for (let i = 0; i < p.count; i++) { a.fromBufferAttribute(p, i).sub(mid); if (a.lengthSq() > far.lengthSq() && a.y > 0) far.copy(a); }
   g.translate(-mid.x, -mid.y, -mid.z); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(far.normalize(), new THREE.Vector3(0, 1, 0)));
-  return new THREE.Mesh(g, wear(looks[worn(JERSEY)], false, '#fff', 0, label('A', '', '')));
+  return new THREE.Mesh(g, wear(looks[worn()]!, false, '#fff', 0, label('A', '', '')));
 }
 /** Closes the free hand around a pod held at `at`, the way it holds the foregrip. */
 export function holdPod(w: Player, right: boolean, at: THREE.Matrix4): V3 {

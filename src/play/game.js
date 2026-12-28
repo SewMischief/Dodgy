@@ -641,21 +641,24 @@ const SHADE=[new THREE.CircleGeometry(1.3,20),new THREE.MeshBasicMaterial({color
 const looks=p=>p?p.bid%opt.size%5:0;
 // your number is on your jersey and hopper. A player can carry their own: p.print={name,number,jersey}, where jersey is 'A' or 'B'
 const printOf=p=>p.print||{number:p.bid?'':NUMBER};
-function fig(p){const i=p.bid,n=looks(p),print=printOf(p),key=[n,p.side,JSON.stringify(print)].join();let f=figs[i];if(f&&f.key===key)return f;if(f){scene.remove(f.g);f.who.dispose()}f=figs[i]={key,who:new Player(KIT[p.side]||KIT[0],n,p.side,print),lo:false,g:new THREE.Group(),h:3,t:.1,b:0};f.g.rotation.order='YXZ';f.g.add(f.who.mesh);
+function fig(p){const i=p.bid,n=looks(p),print=printOf(p),key=[n,p.side,JSON.stringify(print)].join();let f=figs[i];if(f&&f.key===key)return f;if(f){scene.remove(f.g);f.who.dispose()}f=figs[i]={key,who:new Player(KIT[p.side]||KIT[0],n,p.side,print),g:new THREE.Group(),h:3,t:.1,b:0};f.g.rotation.order='YXZ';f.g.add(f.who.mesh);
  f.sh=new THREE.Mesh(...SHADE);f.sh.rotation.x=-HP;f.sh.position.y=.03;f.sh.renderOrder=1;f.g.add(f.sh);scene.add(f.g);return f}
-function joint(a,b,l1,l2,px,py,pz){const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],d=Math.min(hyp(dx,dy,dz),(l1+l2)*.995)||.01,s=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-s*s)),u=[dx/d,dy/d,dz/d],k=px*u[0]+py*u[1]+pz*u[2];let q=[px-u[0]*k,py-u[1]*k,pz-u[2]*k];const n=hyp(...q)||1;return[a[0]+u[0]*s+q[0]/n*h,a[1]+u[1]*s+q[1]/n*h,a[2]+u[2]*s+q[2]/n*h]}
+/* With `lo`, a joint that would drop below that height swings up around the limb, just far enough. */
+function joint(a,b,l1,l2,px,py,pz,lo){const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],d=Math.min(hyp(dx,dy,dz),(l1+l2)*.995)||.01,s=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-s*s)),u=[dx/d,dy/d,dz/d],k=px*u[0]+py*u[1]+pz*u[2];let q=[px-u[0]*k,py-u[1]*k,pz-u[2]*k];const n=hyp(...q)||1;q=q.map(v=>v/n);
+ const m=lo===undefined?-9:(lo-a[1]-u[1]*s)/(h||1);if(q[1]<m){const R=hyp(u[0],u[2])||1,c=Math.min(1,m/R),e=Math.sqrt(1-c*c)*(q[2]*u[0]<q[0]*u[2]?-1:1);q=[(-u[0]*u[1]*c-u[2]*e)/R,R*c,(-u[2]*u[1]*c+u[0]*e)/R]}
+ return[a[0]+u[0]*s+q[0]*h,a[1]+u[1]*s+q[1]*h,a[2]+u[2]*s+q[2]*h]}
 /* An arm or a leg: from its top joint to its end, bent toward (px, py, pz). */
-function limb(w,up,low,a,b,l1,l2,px,py,pz){const e=joint(a,b,l1,l2,px,py,pz),f=[0,1,2].map(i=>e[i]-(a[i]+b[i])/2);w.set(up,a,[0,1,2].map(i=>e[i]-a[i]),f);w.set(low,e,[0,1,2].map(i=>b[i]-e[i]),f)}
+function limb(w,up,low,a,b,l1,l2,px,py,pz,lo){const e=joint(a,b,l1,l2,px,py,pz,lo),f=[0,1,2].map(i=>e[i]-(a[i]+b[i])/2);w.set(up,a,[0,1,2].map(i=>e[i]-a[i]),f);w.set(low,e,[0,1,2].map(i=>b[i]-e[i]),f)}
 const mG=new THREE.Matrix4(),mH=new THREE.Matrix4(),eu=new THREE.Euler(),SHO=[restAt(JT.armL),restAt(JT.armR)],HIPS=[restAt(JT.thighL),restAt(JT.thighR)],LEN=(a,b)=>restAt(a).distanceTo(restAt(b)),L1=LEN(JT.armR,JT.foreR),L2=.926,L3=LEN(JT.thighR,JT.shinR),L4=LEN(JT.shinR,JT.footR);
 function pose(p,x,y,a,dt,o={}){const f=fig(p),w=f.who,K=1-Math.exp(-dt*13),pr=p.st===2;f.g.visible=true;f.g.position.set(x,0,y);
- {const lo=hyp(x-cam.position.x,y-cam.position.z)>32*lerp(1,ZOOM,zoomK);if(lo!==f.lo){f.lo=lo;w.far(lo)}}w.out(p.out);
+ {const d=hyp(x-cam.position.x,y-cam.position.z)/lerp(1,ZOOM,zoomK);w.far(d>50?2:d>20?1:0)}w.out(p.out);
  f.g.rotation.y=-a;
  const lean=(p.lx*-Math.sin(a)+p.ly*Math.cos(a))||0;const sl=p.slide>0;f.h+=((sl?.85:[3.02,1.32,.5][p.st])-f.h)*K;f.t+=((sl?-.3:[.13,.42,1.36][p.st])-f.t)*K;f.b+=((pr?-1.3:0)-f.b)*K;{const th=.675,q=pr?.4:.62+.3*(f.h/3);f.sh.scale.set(pr?1.7:1.75*q+.2,pr?.8:.72,1);f.sh.rotation.z=pr?0:a-th;f.sh.position.x=pr?0:Math.cos(th-a)*1.25*q;f.shz=pr?0:Math.sin(th-a)*1.25*q}
  const sp=hyp(p.vx,p.vy),md=sp>1?adiff(Math.atan2(p.vy,p.vx),a):0,ph=p.step*.62,am=sl?0:Math.min(1.25,sp*.075),go=Math.min(1,am),sn=Math.sin(f.t),cs=Math.cos(f.t),rl=clamp(lean*.09,-.25,.25),bob=pr?0:Math.abs(Math.cos(ph))*am*.12;
  f.hd=(f.hd??1)+((p.hd||1)-(f.hd??1))*K;
  // hips turn part of the way toward where they're running, and the chest a little away from the marker
  const back=pr?0:-lean,hip=[f.b,f.h+bob,back*.62],nk=[f.b+sn*2,f.h+bob+cs*2,rl*.6],hy=pr?0:(Math.abs(md)>HP?md-Math.sign(md)*Math.PI:md)*go*.4,pt=pr||sl?f.t:f.t*.45,cy=pr||p.out?0:.16*f.hd;f.sh.position.z=back*.8+f.shz;
- w.set(JT.pelvis,hip,[Math.sin(pt),Math.cos(pt),0],[Math.cos(hy)*Math.cos(pt),-Math.sin(pt)*Math.cos(hy),Math.sin(hy)]);w.set(JT.chest,hip,[nk[0]-hip[0],nk[1]-hip[1],nk[2]-hip[2]],[cs*Math.cos(cy),-sn*Math.cos(cy),Math.sin(cy)]);
+ w.set(JT.pelvis,hip,[Math.sin(pt),Math.cos(pt),0],[Math.cos(hy)*Math.cos(pt),-Math.sin(pt)*Math.cos(hy),Math.sin(hy)]);w.set(JT.chest,hip,[nk[0]-hip[0],nk[1]-hip[1],nk[2]-hip[2]],[cs*Math.cos(cy),-sn*Math.cos(cy),Math.sin(cy)],1-.22*clamp(f.t*2-1.72,0,1)); // the ground flattens the jersey under someone lying down
  const R1=f.hd>0?1:0,pi=o.pi??0,dn=p.out||pr?0:1-rise(p.up??gunUp()),rel=p.rl>0?.5+Math.sin(p.rl*8)*.12:0,aim=p.out||dn>.5?0:1;
  mH.makeRotationFromEuler(eu.set(rl+.1*f.hd*aim,0,(o.pi||0)-(pr?0:.04),'XYZ')).setPosition(nk[0]+(pr?.42:.24),nk[1]+(pr?.16:.19),nk[2]+(rl*.25)+.05*f.hd*aim);w.place(JT.head,mH);
  const g=[nk[0]+(pr?1.15:1.02)-dn*1.15,nk[1]-(pr?-.02:.1)-dn*(p.out?.75:.45+.38*f.h)-(p.out?1.1:0),nk[2]+(.2+.62*dn)*f.hd];mG.makeRotationFromEuler(eu.set(rel,0,pi-(p.out?1.1:rel*.6)-(p.dive>0?.5:0)-dn*2.75,'XYZ')).setPosition(...g);w.place(JT.gun,mG);
@@ -667,7 +670,7 @@ function pose(p,x,y,a,dt,o={}){const f=fig(p),w=f.who,K=1-Math.exp(-dt*13),pr=p.
   // Down on the back knee when crouched and still. Up on both feet to move.
   const kn=p.st===1?(1-Math.min(1,sp*.25))*Math.max(0,-q*f.hd):0,wk=ph+(s?0:Math.PI),st=pr?0:(p.st?.75:sp>1?0:.62)*q*f.hd,sw=Math.sin(wk)*am,l=Math.max(0,Math.cos(wk))*am*.55,tip=pr?-1.35:sl?(s===R1?.75:.1):-l*.7-kn*1.05-Math.max(0,-sw)*.35,up=NUMS.F+(tip<0?-Math.sin(tip)*.58:Math.sin(tip)*.3); // a tipped foot rests on its toe or heel
   const ft=sl?[f.b+(s===R1?2.5:.7)*Math.cos(md),up,back+z*.8+(s===R1?2.5:.7)*Math.sin(md)]:pr?[f.b-2.5+Math.sin(wk)*.5*Math.min(1,sp*.2),up,z*1.5]:[f.b+Math.cos(md)*sw+st*(1-go),up+l,back+z*lerp(1.25,.55,go)+Math.sin(md)*sw];
-  const ky=hy*1.4,kx=lerp(1,.75,kn);limb(w,s?JT.thighR:JT.thighL,s?JT.shinR:JT.shinL,w.carry(JT.pelvis,HIPS[s]),ft,L3,L4,kx*Math.cos(ky),lerp(.25,-.05,kn),pr?z*3:z*.4+kx*Math.sin(ky));
+  const ky=hy*1.4,kx=lerp(1,.75,kn);limb(w,s?JT.thighR:JT.thighL,s?JT.shinR:JT.shinL,w.carry(JT.pelvis,HIPS[s]),ft,L3,L4,kx*Math.cos(ky),lerp(.25,-.05,kn),pr?z*3:z*.4+kx*Math.sin(ky),.22);
   mH.makeRotationFromEuler(eu.set(0,pr||sl?0:-(hy*2.2)-.14*q,tip,'YXZ')).setPosition(...ft);w.place(s?JT.footR:JT.footL,mH)}
  return f}
 
@@ -760,7 +763,7 @@ function drawHand(p,dt){if(hand.looks!==looks(p))buildHand();kick=Math.max(0,kic
  holdOwn(r)}
 
 // where the barrel tip shows on screen, so your paint is drawn leaving it and joining the crosshair line by 30 ft
-const TIP=new THREE.Vector3();function muzzle(){if(!hand)return null;hand.updateMatrixWorld();TIP.set(1.7,.16,0).applyMatrix4(hand.matrixWorld).project(handC);const k=Math.tan(cam.fov*DEG/2)*3,r=TIP.x*k*cam.aspect,u=TIP.y*k,a=view.yaw;return[-Math.sin(a)*r+Math.sin(view.pitch)*-Math.cos(a)*u,Math.cos(a)*r-Math.sin(view.pitch)*Math.sin(a)*u,Math.cos(view.pitch)*u]}
+const TIP=new THREE.Vector3();function muzzle(){if(!hand)return null;hand.updateMatrixWorld();TIP.set(1.87,.07,0).applyMatrix4(hand.matrixWorld).project(handC);const k=Math.tan(cam.fov*DEG/2)*3,r=TIP.x*k*cam.aspect,u=TIP.y*k,a=view.yaw;return[-Math.sin(a)*r+Math.sin(view.pitch)*-Math.cos(a)*u,Math.cos(a)*r-Math.sin(view.pitch)*Math.sin(a)*u,Math.cos(view.pitch)*u]}
 const drawn=(b,x,y,z)=>{const f=b.off?Math.max(0,1-hyp(x-b.ox,y-b.oy)/30):0;return f?[x+b.off[0]*f,y+b.off[1]*f,z+b.off[2]*f]:[x,y,z]};
 
 /* ---------- on top of the picture ---------- */
