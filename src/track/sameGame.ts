@@ -3,6 +3,7 @@
 // - Played at the same time by the same two teams: it's one game, so they're joined.
 // - Nothing to say so: someone is asked, once. What they say wins, can be taken back, and goes along when a log is sent.
 // A log itself is never changed. Pure, so it's tested on its own.
+import { LONGEST } from './pointMatch.ts';
 import type { Match, Point } from './types';
 
 /** When a point was played, by the scout's own device. */
@@ -26,7 +27,14 @@ const START = 30_000;
 /** A point with no end is taken to last this long (ms). */
 const LASTS = 60_000;
 
-export const spansOf = (points: Point[]): Span[] => points.flatMap((p) => (p.began === undefined ? [] : [[p.began, Math.max(p.ended ?? p.began + LASTS, p.began + 1)] as Span]));
+/** Never past the next point's start, or longer than a point can be: a result tapped late says nothing about when it ended. */
+export const spansOf = (points: Point[]): Span[] => {
+  const at = points.filter((p) => p.began !== undefined);
+  return at.map((p, i) => {
+    const s = p.began!;
+    return [s, Math.max(s + 1000, Math.min(p.ended ?? s + LASTS, at[i + 1]?.began ?? Infinity, s + LONGEST))];
+  });
+};
 const asLog = ({ points, ...m }: Match): Log => ({ ...m, spans: spansOf(points) });
 const teams = (m: Log) => [m.tournamentId, ...[m.teamA, m.teamB].sort()].join(':');
 

@@ -27,6 +27,17 @@ test('the same teams at another time, or other teams at the same time, are two g
   assert.deepEqual(games(log('a', 'one', pts(0, 5, 10, 15)), log('b', 'two', pts(2.5, 5, 7.5, 12.5))), ['a', 'b']);
 });
 
+test('a result tapped a day late doesn’t join the game with the next one those teams played', () => {
+  const late = pts(0, 5, 10);
+  const DAY = 24 * 60;
+  late[2] = { ...late[2], ended: T + (DAY + 60) * MIN };
+  assert.deepEqual(games(log('a', 'prelim', late), log('b', 'final', pts(DAY, DAY + 5, DAY + 10))), ['a', 'b']);
+  assert.equal(mayBeSame([log('a', 'prelim', late)], [log('b', 'final', pts(DAY))], none), false);
+  // Tapped late in the middle, or the same game: still joined.
+  assert.deepEqual(games(log('a', 'prelim', late), log('b', 'prelims', pts(0, 5, 10))), ['ab']);
+  assert.deepEqual(games(log('a', 'prelim', [{ ...late[0], ended: T + 90 * MIN }, ...late.slice(1)]), log('b', 'final', pts(30, 35, 40))), ['a', 'b']);
+});
+
 test('no times: never joined by a guess, but asked about', () => {
   const [a, b] = [log('a', 'quarterfinal', pts(0)), log('b', 'quarters')];
   assert.deepEqual(games(a, b), ['a', 'b']);

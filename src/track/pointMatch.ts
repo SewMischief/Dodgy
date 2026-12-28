@@ -12,8 +12,8 @@ type P = Pick<Point, 'winner' | 'start'> & Partial<Pick<Point, 'began' | 'ended'
 
 /** Two Starts this close (ms) are the same point, however short it was. */
 const SAME_START = 30_000;
-/** A point with no end lasts at most this long (ms). */
-const LONGEST = 300_000;
+/** A point lasts at most this long (ms): its result can be tapped hours after it ended. */
+export const LONGEST = 300_000;
 /** How much of a copy has to fit the others' times before they're trusted. */
 const FITS = 0.6;
 
