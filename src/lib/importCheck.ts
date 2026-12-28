@@ -171,6 +171,7 @@ export function cleanTournament(v: unknown): Tournament | undefined {
     createdAt: num(v.createdAt, 1e13) ? v.createdAt : Date.now(),
     updatedAt: num(v.updatedAt, 1e13) ? v.updatedAt : Date.now(),
   };
+  delete t.had;
   const got = Object.entries(isObj(v.got) ? v.got : {}).filter((e) => isObj(e[1]) && num(e[1].at, 1e13) && isObj(e[1].players) && Array.isArray(e[1].games) && Object.values(e[1].players).every(Array.isArray));
   if (got.length) t.got = Object.fromEntries(got);
   else delete t.got;

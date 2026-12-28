@@ -5,7 +5,7 @@ import type { Layout } from '../lib/types';
 import { checkMade, made, type Made } from '../lib/version';
 import { farApart, listText, norm } from '../lib/names';
 import { loadLayout, newId, saveLayout } from '../lib/store';
-import { cleanSent, eventFromFile, lastShared, newPlayers, remember, sentEvent, type News, type SentEvent } from '../events/fromFile';
+import { cleanSent, eventFromFile, lastShared, newPlayers, remember, sentEvent, withHad, type News, type SentEvent } from '../events/fromFile';
 import { isPro } from '../events/pro';
 import { loadAllEvents, saveEvent } from '../events/store';
 import type { DodgyEvent } from '../events/types';
@@ -102,7 +102,7 @@ const about = (tour: Tournament, events: DodgyEvent[]) => {
 };
 
 export const matchFile = (match: Match, tournament: Tournament, events: DodgyEvent[], notes: PackedNote[] = []): MatchFile => ({
-  dodgy: 'match', v: 1, match, tournament: { ...tournament, got: undefined }, ...about(tournament, events), ...(notes.length && { notes }),
+  dodgy: 'match', v: 1, match, tournament: { ...tournament, got: undefined, had: undefined }, ...about(tournament, events), ...(notes.length && { notes }),
 });
 
 /** `backup`: for this person to keep, so its notes and recordings go in. A log for others never has them. */
@@ -126,8 +126,10 @@ export async function exportTournament(t: Tournament): Promise<string> {
   const breakouts = t.layoutId ? await loadBreakouts(t.layoutId) : [];
   const events = await loadAllEvents();
   const event = sentEvent(events.find((e) => e.tournamentId === t.id));
-  const f: TournamentFile = { dodgy: 'tournament', v: 1, made: made(breakouts), tournament: t, ...about(t, events), event, layout: layout && toShare(layout), breakouts };
-  return shareFile(`${safeName(t.name)}.dodgytournament.json`, JSON.stringify(f));
+  const f: TournamentFile = { dodgy: 'tournament', v: 1, made: made(breakouts), tournament: { ...t, had: undefined }, ...about(t, events), event, layout: layout && toShare(layout), breakouts };
+  const res = await shareFile(`${safeName(t.name)}.dodgytournament.json`, JSON.stringify(f));
+  if (res !== 'cancelled') await saveTournament(withHad(t));
+  return res;
 }
 
 /** Bring in a file from another staff member. Returns a short description of what was added. */
@@ -168,7 +170,7 @@ export async function importAny(text: string, myStaffId?: string): Promise<strin
       const facts = { start: it.start, ...cleanSent(it.event) };
       const { ids, tour, was, news: more, said, old } = await mergeTournament(t, it, events, facts);
       const ev = await eventFromFile(tour, old ? {} : facts, said, it.trip, it.layout?.id);
-      if (!old) await saveTournament({ ...tour, got: remember(was?.got, withIds(t, ids), facts) });
+      if (!old) await saveTournament(withHad({ ...tour, got: remember(was?.got, withIds(t, ids), facts) }, withIds(t, ids)));
       if (ev.made) news.add(ev.made);
       const fresh = [...ev.news.fresh, ...more.fresh];
       const kept = old ? [] : [...ev.news.kept, ...more.kept, ...(otherLayout ? ['the layout'] : [])];
@@ -303,14 +305,17 @@ async function mergeTournament(theirs: Tournament, { trip, start }: Pick<MatchFi
   const { said, old } = sent ? lastShared(mine.got, t.got, sent) : { old: true };
   const { teams, changed, kept } = old ? { teams: [...mine.teams], changed: 0, kept: 0 } : newPlayers(mine.teams, t.teams, said);
   const known = new Set(said?.games);
-  const plan = old ? { next: fillSchedule(mine, t), kept: 0, gone: 0 } : mixSchedules(mine, t, (v) => known.has(v));
+  // Taken off here since a file had it. A scout's log still brings its players: its game needs their names.
+  const off = new Set(sent && mine.had);
+  const plan = old ? { next: fillSchedule(mine, t), kept: 0, gone: 0 } : mixSchedules(mine, t, (v) => known.has(v), (v) => off.has(v));
   let added = 0;
   for (const tm of t.teams) {
     const have = teams.find((x) => x.id === tm.id);
+    if (!have && off.has(tm.id)) continue;
     if (!have) teams.push(tm), added++;
     else {
       const ids = new Set(have.players.map((p) => p.id));
-      const add = tm.players.filter((p) => !ids.has(p.id));
+      const add = tm.players.filter((p) => !ids.has(p.id) && !off.has(p.id));
       added += add.length;
       if (add.length) teams[teams.indexOf(have)] = { ...have, players: [...have.players, ...add] };
     }

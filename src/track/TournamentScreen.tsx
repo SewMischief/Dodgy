@@ -14,6 +14,7 @@ import { routeOf } from './breakoutPlay';
 import { TeamBadge, TeamLogo } from './badges';
 import { deleteMatch, listMatches, loadBreakouts, loadMatch, loadTournaments, saveBreakouts, saveMatch, saveTournament, type MatchSummary } from './store';
 import { exportMatch, exportTournament } from './io';
+import { withHad } from '../events/fromFile';
 import { matchKey, newPoint } from './logic';
 import type { TrackScreen } from './screen';
 import { eventOfTour } from '../events/store';
@@ -62,7 +63,9 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
   const shareEvent = async () => {
     if (!tour) return;
     const r = await exportTournament(tour);
-    if (r !== 'cancelled') flash('The file has the teams, schedule, layout, breakouts, place, and dates. Your notes, to-dos, and packing stay here.');
+    if (r === 'cancelled') return;
+    setTour((t) => t && withHad(t));
+    flash('The file has the teams, schedule, layout, breakouts, place, and dates. Your notes, to-dos, and packing stay here.');
   };
   useDodgyItems([{ key: 'share', label: 'Share event', icon: LINE_ICON.share, onClick: () => void shareEvent() }]);
 

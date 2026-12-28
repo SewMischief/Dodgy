@@ -45,13 +45,13 @@ const result = (to: Game, from: Game): Game => {
  * the change that counts. Changed on both, mine stays, and `kept` says so.
  */
 export function pick(mine: string | undefined, theirs: string | undefined, known: (v: string) => boolean): { theirs: boolean; kept: boolean } {
-  if (!theirs || theirs === mine) return { theirs: false, kept: false };
+  if (!theirs || theirs === mine || known(theirs)) return { theirs: false, kept: false };
   if (!mine) return { theirs: true, kept: false };
-  if (known(theirs)) return { theirs: false, kept: false };
   return known(mine) ? { theirs: true, kept: false } : { theirs: false, kept: true };
 }
 
-const plan = (g: Game) => [teams(g), norm(g.round), g.day, g.time, g.field].map((x) => x ?? '').join('|');
+/** When, where, and who, as a short text. */
+export const plan = (g: Game) => [teams(g), norm(g.round), g.day, g.time, g.field].map((x) => x ?? '').join('|');
 /** How it went, the same whichever way round its teams are. */
 const score = (g: Game) => (g.upcoming ? undefined : [teams(g), norm(g.round), ...(g.a < g.b ? [g.sa, g.sb] : [g.sb, g.sa])].join('|'));
 /** A schedule as short texts, to know later what was changed since. */
@@ -68,9 +68,9 @@ export function fillSchedule(mine: Schedule, theirs: Schedule): Schedule {
 
 /**
  * Their schedule and mine as one, when a whole event was sent. `known`: see `pick`. A schedule nobody ever changed by hand
- * gives way too. None of my games is dropped. `kept`: my games that stay different from theirs. `gone`: ones they took off.
+ * gives way too. `off`: was it taken off here? None of my games is dropped. `kept`: my games that stay different from theirs. `gone`: ones they took off.
  */
-export function mixSchedules(mine: Schedule, theirs: Schedule, known: (v: string) => boolean): { next: Schedule; kept: number; gone: number } {
+export function mixSchedules(mine: Schedule, theirs: Schedule, known: (v: string) => boolean, off: (v: string) => boolean): { next: Schedule; kept: number; gone: number } {
   if (!mine.games?.length || !theirs.games?.length) return { next: fillSchedule(mine, theirs), kept: 0, gone: 0 };
   const same = sameGames(mine.games, theirs.games);
   const [mineOld, theirsOld] = [!mine.scheduleAt, !theirs.scheduleAt].map((old, i, all) => old && !all[1 - i]);
@@ -89,8 +89,7 @@ export function mixSchedules(mine: Schedule, theirs: Schedule, known: (v: string
     const from = went.theirs ? t : g;
     return to === from ? to : from.upcoming ? { ...to, sa: from.sa, sb: from.sb, upcoming: true } : result(to, from);
   });
-  // One the two had before that isn't here any more was taken off here.
   const mineToo = new Set(same.values());
-  const next = [...games, ...theirs.games.filter((t) => !mineToo.has(t) && !known(plan(t)))];
+  const next = [...games, ...theirs.games.filter((t) => !mineToo.has(t) && !off(plan(t)))];
   return { next: { games: next, brackets: brackets(mine, theirs), scheduleAt: Math.max(mine.scheduleAt ?? 0, theirs.scheduleAt ?? 0) || undefined }, kept, gone };
 }

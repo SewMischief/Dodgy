@@ -111,6 +111,8 @@ export interface Tournament {
   scheduleAt?: number;
   /** What the last file of this whole event from each device said: what differs now was changed since. See events/fromFile.ts. */
   got?: Record<string, Said>;
+  /** Every team, player, and game this device ever sent or got in such a file: one it no longer has was taken off here, so it doesn't come back. */
+  had?: string[];
   createdAt: number;
   updatedAt: number;
 }

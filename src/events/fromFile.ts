@@ -4,7 +4,7 @@ import { loadLayout, newId } from '../lib/store';
 import { isPro } from './pro';
 import { CURRENT_EVENT, leadEvent } from './pick';
 import { blankEvent, loadAllEvents, moveLayout, saveEventInfo } from './store';
-import { gamesSaid, pick } from '../track/mixSchedules';
+import { gamesSaid, pick, plan } from '../track/mixSchedules';
 import type { Said, Team, Tournament } from '../track/types';
 import type { DodgyEvent } from './types';
 
@@ -48,14 +48,22 @@ export function remember(got: Tournament['got'], t: Tournament, sent: Partial<Se
   return Object.fromEntries(Object.entries({ ...got, [sent.from]: said }).sort((a, b) => b[1].at - a[1].at).slice(0, MOST));
 }
 
+/** This tournament, with what's in it added to what this device ever sent or got. */
+export const withHad = (t: Tournament, more: Tournament = t): Tournament => ({
+  ...t,
+  had: [...new Set([...(t.had ?? []), ...more.teams.flatMap((x) => [x.id, ...x.players.map((p) => p.id)]), ...(more.games ?? []).map(plan)])],
+});
+
 /**
- * What two devices last had the same: the last file from theirs to mine, or from mine to theirs, whichever is newer.
+ * What two devices last had the same: the newest file both had from one device, or one of them had from the other. Where one
+ * had a newer file than the other from that device, the older one is what both had.
  * `old`: this file is from before the last one from there, so nothing in it is a change.
  */
 export function lastShared(mine: Tournament['got'], theirs: Tournament['got'], sent: Partial<SentEvent>): { said?: Said; old: boolean } {
   const here = sent.from ? mine?.[sent.from] : undefined;
-  const there = theirs?.[deviceId()];
-  return { said: (there?.at ?? 0) > (here?.at ?? 0) ? there : here, old: !!here && !!sent.at && sent.at < here.at };
+  const both = Object.entries(mine ?? {}).flatMap(([id, a]) => (theirs?.[id] ? [a.at < theirs[id].at ? a : theirs[id]] : []));
+  const [said] = [here, theirs?.[deviceId()], ...both].filter((x) => !!x).sort((a, b) => b.at - a.at);
+  return { said, old: !!here && !!sent.at && sent.at < here.at };
 }
 
 /** Names and numbers changed on the sender's device since then. Everything else about a player stays as it is here. */
