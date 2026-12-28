@@ -1,6 +1,7 @@
 import type { Match, Point, TeamKey, TrackEvent } from './types';
 import { flipSide, lineup, other } from './logic';
 import { pointSlots } from './pointMatch';
+import { type Own, isOwn, toOwn } from './ownSteps';
 
 // Several staff log the same match on their own iPads. Their copies share a match key.
 // Nothing is overwritten: the combined view picks, for each player in each point, whose log to use.
@@ -53,14 +54,17 @@ function align(base: Match, c: Match): Match {
       winner: p.winner === 'A' || p.winner === 'B' ? swapK(p.winner) : p.winner,
       start: p.start && [p.start[1], p.start[0]],
       events: p.events.map(swapEv),
+      ...(p.steps && { steps: Object.fromEntries(Object.entries(p.steps).map(([k, v]) => [swapK(k[0] as TeamKey) + k.slice(1), v])) }),
+      ...(p.watch && { watch: p.watch.map((s) => (s.team ? { ...s, team: swapK(s.team) } : s)) }),
     })),
   };
 }
 
-const outSummary = (evs: TrackEvent[]) => {
+const outSummary = (evs: TrackEvent[], own: boolean) => {
   const o = evs.find((e) => e.kind === 'out');
   const phase = ['breakout', 'mid game', 'close-out'];
-  return o ? `Out in ${phase[o.phase]}, moment ${o.beat}` : 'Not marked out';
+  // Steps are each player's own, and two scouts can count them differently: only the part of the point can disagree.
+  return o ? `Out in ${phase[o.phase]}${own ? '' : `, moment ${o.beat}`}` : 'Not marked out';
 };
 
 export function combine(copies: Match[]): Combined {
@@ -81,6 +85,9 @@ export function combine(copies: Match[]): Combined {
     const pt = (c: Match) => at.get(c)!;
     const have = all.filter((c) => at.has(c));
     if (!have.length) continue;
+    // One scout's steps and another's team moments: the moments become each player's own order too.
+    const own = have.some((c) => isOwn(pt(c)));
+    if (own) for (const c of have) at.set(c, toOwn(pt(c)));
     // Point result and players: the first copy that finished the point.
     const head = have.find((c) => pt(c).done) ?? have[0];
     const hp = pt(head);
@@ -93,18 +100,20 @@ export function combine(copies: Match[]): Combined {
       if (p.started) merged.started = true;
     }
 
+    const steps: Own['steps'] = {};
+    const from: Record<string, string> = {};
     (['A', 'B'] as TeamKey[]).forEach((T) => {
       const owner = have.find((c) => c.watching === T) ?? have.find((c) => c.watching === 'both') ?? have[0];
       const players = new Set<string>(lineup(merged, T));
       for (const c of have) for (const e of pt(c).events) if (e.team === T) players.add(e.player);
       for (const P of players) {
-        const withEv = have.filter((c) => pt(c).events.some((e) => e.team === T && e.player === P));
+        const withEv = have.filter((c) => pt(c).events.some((e) => e.team === T && e.player === P) || pt(c).steps?.[`${T}:${P}`]?.length);
         if (!withEv.length) continue;
         const evsOf = (c: Match) => pt(c).events.filter((e) => e.team === T && e.player === P);
         const id = `${i}:${T}:${P}`;
         let chosen = picks[id] && withEv.some((c) => c.id === picks[id]) ? picks[id] : withEv.includes(owner) ? owner.id : withEv[0].id;
         if (withEv.length > 1) {
-          const sums = withEv.map((c) => outSummary(evsOf(c)));
+          const sums = withEv.map((c) => outSummary(evsOf(c), own));
           if (new Set(sums).size > 1) {
             conflicts.push({
               id,
@@ -118,8 +127,20 @@ export function combine(copies: Match[]): Combined {
         } else chosen = withEv[0].id;
         const src = have.find((c) => c.id === chosen)!;
         merged.events.push(...evsOf(src).map((e) => ({ ...e })));
+        steps[`${T}:${P}`] = pt(src).steps?.[`${T}:${P}`] ?? [];
+        from[`${T}:${P}`] = src.id;
       }
     });
+    if (own) {
+      merged.steps = steps;
+      const by = [...new Set(Object.values(from))];
+      // Two scouts' taps can't be put in one order. All from one scout: that copy's own clock says how long it lasted.
+      if (by.length > 1) merged.from = from;
+      else {
+        const only = have.find((c) => c.id === by[0]);
+        if (only) Object.assign(merged, { clock: pt(only).clock, cut: pt(only).cut, film: pt(only).film, watch: pt(only).watch });
+      }
+    }
     // Shooter credit from anyone fills a gap in the chosen log.
     for (const e of merged.events) {
       if (e.kind !== 'out' || e.by) continue;

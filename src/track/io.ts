@@ -75,7 +75,7 @@ export async function shareDataUrl(name: string, dataUrl: string) {
 }
 
 export async function exportMatch(m: Match, t: Tournament): Promise<string> {
-  const f: MatchFile = { dodgy: 'match', v: 1, made: made(), match: m, tournament: t };
+  const f: MatchFile = { dodgy: 'match', v: 1, made: made([], [m]), match: m, tournament: t };
   const res = await shareFile(`${safeName(t.name)}-${safeName(m.label || 'match')}.dodgymatch.json`, JSON.stringify(f));
   if (res !== 'cancelled') await saveMatch({ ...m, sharedAt: Date.now() });
   return res;
@@ -83,7 +83,7 @@ export async function exportMatch(m: Match, t: Tournament): Promise<string> {
 
 export async function exportMatches(ms: Match[], tours: Tournament[]): Promise<string> {
   const items: MatchFile[] = ms.map((m): MatchFile => ({ dodgy: 'match', v: 1, match: m, tournament: tours.find((t) => t.id === m.tournamentId)! })).filter((x) => x.tournament);
-  const res = await shareFile(`dodgy-matches-${new Date().toISOString().slice(0, 10)}.dodgymatch.json`, JSON.stringify({ dodgy: 'bundle', v: 1, made: made(), items }));
+  const res = await shareFile(`dodgy-matches-${new Date().toISOString().slice(0, 10)}.dodgymatch.json`, JSON.stringify({ dodgy: 'bundle', v: 1, made: made([], ms), items }));
   if (res !== 'cancelled') for (const m of ms) await saveMatch({ ...m, sharedAt: Date.now() });
   return res;
 }

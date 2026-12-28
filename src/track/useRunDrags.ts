@@ -37,6 +37,8 @@ export interface RunHost {
   aim?: (i: number) => Pt | undefined;
   /** Targets already on the field, so a new one doesn't land on them. */
   taken: () => Pt[];
+  /** Which way this runner shoots: 1 toward the right end, or -1. Unset = right, as in Breakouts. */
+  dir?: (i: number) => 1 | -1;
   bunkers: PlacedOutline[];
   /** Saves a change as one Undo, and says what it was. */
   save: (i: number, m: Move, said: string, dropAim?: boolean) => void;
@@ -89,19 +91,19 @@ export function useRunDrags(host: RunHost) {
 
   /** What the drag has made of the move so far. */
   const result = (d: Drag): { move: Move; said: string } => {
-    const { scale, taken, name } = h.current;
+    const { scale, taken, name, dir } = h.current;
     const who = name(d.i);
     if (!d.far) return { move: d.was, said: '' };
     if (d.kind === 'dot') return { move: dragDot(d.was, d.dot!, d.pts[d.pts.length - 1]), said: `${who} ${d.dot!.k === 'to' ? 'shot moved' : 'shooting changed'}` };
     if (d.kind === 'line') return { move: redraw(d.was, d.from!, d.pts, scale), said: `${who} part redrawn` };
     if (d.kind === 'tail') {
-      const { move, did } = endTail(d.was, d.tail!, d.press, scale, taken());
+      const { move, did } = endTail(d.was, d.tail!, d.press, scale, taken(), dir?.(d.i));
       return { move, said: `${who} ${DID[did]}${d.press.length ? ' and shot' : ''}` };
     }
     const took = marks(d.pts, d.press);
     const delay = !d.was.path.length && d.was.shots.some((s) => s.still);
     return {
-      move: newRun(d.was, smooth(d.pts, scale), took, taken()),
+      move: newRun(d.was, smooth(d.pts, scale), took, taken(), dir?.(d.i)),
       said: `${who} ${delay ? 'delayed, then ran' : d.was.path.length ? 'run redone' : 'ran'}${took.length ? ' and shot' : ''}`,
     };
   };
@@ -238,7 +240,8 @@ export function useRunDrags(host: RunHost) {
       }
     });
     if (i < 0) return;
-    if (runners[i].out) return h.current.pick(i);
+    // Someone who's out only answers a hold, to put one of their steps right.
+    if (runners[i].out && !canHold(i)) return h.current.pick(i);
     if (held) held.used = true;
     const press = held ? [{ at: 0, down: held.down }] : [];
     const m = move(i);
@@ -318,13 +321,13 @@ export function useRunDrags(host: RunHost) {
     redrawScreen();
   };
   const shootTap = () => {
-    const { picked, runners, move, start, taken, save, say, name, locked } = h.current;
+    const { picked, runners, move, start, taken, save, say, name, locked, dir } = h.current;
     setSel(null);
     if (picked < 0) return say('Tap a player first');
     if (runners[picked].out) return say(`${name(picked)} is out`);
     const no = locked(picked);
     if (no) return say(no);
-    save(picked, shootHere(move(picked), start(picked), taken()), `${name(picked)} shot standing`);
+    save(picked, shootHere(move(picked), start(picked), taken(), dir?.(picked)), `${name(picked)} shot standing`);
   };
   const shootUp = (e: React.PointerEvent) => {
     const s = shoot.current;

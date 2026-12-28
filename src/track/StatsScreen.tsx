@@ -7,7 +7,7 @@ import type { BunkerType, Layout } from '../lib/types';
 import { loadLayout } from '../lib/store';
 import { typeById, displayName } from '../lib/library';
 import { Toast } from '../components/Sheet';
-import type { Breakout, Match, Phase, Side, Tournament, TrackPrefs } from './types';
+import type { Breakout, Match, Phase, Point, Side, Tournament, TrackEvent, TrackPrefs } from './types';
 import { PENALTY_LABEL, PHASES, playedGames } from './types';
 import ScheduleView from './ScheduleView';
 import { PRACTICE_ID } from './liveGame';
@@ -15,10 +15,11 @@ import { listMatches, loadBreakouts, loadMatch, loadMatches, loadTournaments, sa
 import { combineAll, type Combined } from './merge';
 import PctTile from './PctTile';
 import { enough } from './watch';
-import { computeStats, kd, lifeBeats, pct, teamIdOf, type Filter, type HeatPt, type PlayerRow } from './stats';
+import { computeStats, kd, lifeLabel, lifeOf, lifeText, pct, teamIdOf, type Filter, type HeatPt, type PlayerRow } from './stats';
 import HeatField from './HeatField';
 import Replay from './Replay';
 import { TEAM_COLOR, TEAM_COLOR_HC, sortEvents } from './logic';
+import { isOwn, onField } from './ownSteps';
 import { csv, exportMatches, safeName, shareDataUrl, shareFile } from './io';
 import type { TrackScreen } from './screen';
 import { norm } from '../lib/names';
@@ -332,8 +333,8 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
             <button
               className="btn"
               onClick={async () => {
-                const rows = [['Team', 'Number', 'Player', 'Points played', 'Team points', '% points played', 'Credited eliminations', 'Times out', 'K/D', 'Survived', 'Died', 'Avg moments lived', 'Penalties']];
-                for (const r of stats.players) rows.push([r.team, r.number, r.name, String(r.played), String(r.teamPoints), String(pct(r.played, r.teamPoints)), String(r.kills), String(r.deaths), kd(r).toFixed(2), String(r.survived), String(r.died), lifeBeats(r).toFixed(1), String(r.penalties)]);
+                const rows = [['Team', 'Number', 'Player', 'Points played', 'Team points', '% points played', 'Credited eliminations', 'Times out', 'K/D', 'Survived', 'Died', 'Avg seconds lived', 'Points timed', 'Avg moments lived (older games)', 'Penalties']];
+                for (const r of stats.players) rows.push([r.team, r.number, r.name, String(r.played), String(r.teamPoints), String(pct(r.played, r.teamPoints)), String(r.kills), String(r.deaths), kd(r).toFixed(2), String(r.survived), String(r.died), r.timedPoints ? (r.secsLived / r.timedPoints).toFixed(1) : '', String(r.timedPoints), r.beatPoints ? (r.beatsLived / r.beatPoints).toFixed(1) : '', String(r.penalties)]);
                 await shareFile('dodgy-player-stats.csv', csv(rows), 'text/csv');
               }}
             >
@@ -342,18 +343,21 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
             <button
               className="btn"
               onClick={async () => {
-                const rows: Array<Array<string | number | undefined>> = [['Tournament', 'Match', 'Point', 'Winner', 'Phase', 'Moment', 'Team', 'Number', 'Player', 'Action', 'X ft', 'Y ft', 'Aim X', 'Aim Y', 'Shot by', 'How', 'Penalty', 'Logged by']];
+                const rows: Array<Array<string | number | undefined>> = [['Tournament', 'Match', 'Point', 'Winner', 'Phase', 'Moment', 'Player’s step', 'Seconds in', 'Team', 'Number', 'Player', 'Action', 'X ft', 'Y ft', 'Aim X', 'Aim Y', 'Shot by', 'How', 'Penalty', 'Logged by']];
                 for (const { match: m, tour: t } of ctx) {
                   const name = (tid: string, pid?: string) => {
                     const p = teamsById.get(tid)?.players.find((x) => x.id === pid);
                     return p ? [p.number, p.name] : ['', ''];
                   };
                   m.points.forEach((p, i) => {
-                    for (const e of sortEvents(p.events)) {
+                    // With steps of their own, players are listed one after another: the rows say no order between them.
+                    const own = isOwn(p);
+                    const evs = own ? onField(p).flatMap((w) => sortEvents(p.events.filter((e) => e.team === w.team && e.player === w.player))) : sortEvents(p.events);
+                    for (const e of evs) {
                       const tid = teamIdOf(m, e.team);
                       const [num, nm] = name(tid, e.player);
                       const by = e.by ? name(teamIdOf(m, e.by.team), e.by.player).join(' ') : '';
-                      rows.push([t?.name, `${tName(m.teamA)} v ${tName(m.teamB)}`, i + 1, p.winner === 'none' ? 'No point' : p.winner ? tName(teamIdOf(m, p.winner)) : '', PHASES[e.phase], e.beat, tName(tid), num, nm, e.kind + (e.shooting ? ' (shooting)' : ''), e.x.toFixed(1), e.y.toFixed(1), e.tx?.toFixed(1), e.ty?.toFixed(1), by, e.cause, e.level ? PENALTY_LABEL[e.level] : '', prefs.staff.find((s) => s.id === e.staff)?.name ?? '']);
+                      rows.push([t?.name, `${tName(m.teamA)} v ${tName(m.teamB)}`, i + 1, p.winner === 'none' ? 'No point' : p.winner ? tName(teamIdOf(m, p.winner)) : '', PHASES[e.phase], own ? '' : e.beat, own ? e.beat : '', secsIn(p, e), tName(tid), num, nm, e.kind + (e.shooting ? ' (shooting)' : ''), e.x.toFixed(1), e.y.toFixed(1), e.tx?.toFixed(1), e.ty?.toFixed(1), by, e.cause, e.level ? PENALTY_LABEL[e.level] : '', prefs.staff.find((s) => s.id === e.staff)?.name ?? '']);
                     }
                   });
                 }
@@ -390,10 +394,21 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
 
 // ---------------------------------------------------------------------------
 
+/** Longest life first: real time, then moments, then not known. */
+const lifeRank = (r: PlayerRow) => {
+  const l = lifeOf(r);
+  return !l ? -1 : l.by === 'time' ? 1e6 + l.n : l.n;
+};
+/** When an action was tapped, in seconds since the point began, if that's known. */
+const secsIn = (p: Point, e: TrackEvent) => {
+  const t = e.t ?? p.steps?.[`${e.team}:${e.player}`]?.[e.beat - 1];
+  return typeof t === 'number' ? (t / 1000).toFixed(1) : '';
+};
+
 function PlayersTable({ rows, onPick, onTeam }: { rows: PlayerRow[]; onPick: (r: PlayerRow) => void; onTeam: (name: string) => void }) {
   const [sort, setSort] = useState<'played' | 'kd' | 'pct' | 'life'>('played');
   const sorted = [...rows].sort((a, b) =>
-    sort === 'kd' ? kd(b) - kd(a) : sort === 'pct' ? pct(b.played, b.teamPoints) - pct(a.played, a.teamPoints) : sort === 'life' ? lifeBeats(b) - lifeBeats(a) : b.played - a.played,
+    sort === 'kd' ? kd(b) - kd(a) : sort === 'pct' ? pct(b.played, b.teamPoints) - pct(a.played, a.teamPoints) : sort === 'life' ? lifeRank(b) - lifeRank(a) : b.played - a.played,
   );
   if (!rows.length) return <p className="muted pad">No finished points match these filters yet.</p>;
   const th = (k: typeof sort, label: string) => (
@@ -417,7 +432,7 @@ function PlayersTable({ rows, onPick, onTeam }: { rows: PlayerRow[]; onPick: (r:
               <th>Elims (credited)</th>
               <th>Times out</th>
               <th>Survived / died</th>
-              {th('life', 'Life (moments)')}
+              {th('life', 'Life')}
               <th>Lived past breakout</th>
               <th>Penalties</th>
             </tr>
@@ -452,7 +467,7 @@ function PlayersTable({ rows, onPick, onTeam }: { rows: PlayerRow[]; onPick: (r:
                 <td className="num-cell">
                   {r.survived} / {r.died}
                 </td>
-                <td className="num-cell">{lifeBeats(r).toFixed(1)}</td>
+                <td className="num-cell" title={lifeLabel(r)}>{lifeText(r)}{lifeOf(r)?.by === 'moments' && <span className="muted small"> mom.</span>}</td>
                 <td className="num-cell">{enough(r.played, r.games) ? `${pct(r.survivedBreakout, r.played)}%` : <span className="muted">{r.survivedBreakout} of {r.played}</span>}</td>
                 <td className="num-cell">{r.penalties}</td>
               </tr>
@@ -461,7 +476,7 @@ function PlayersTable({ rows, onPick, onTeam }: { rows: PlayerRow[]; onPick: (r:
         </table>
       </div>
       <p className="muted small pad">
-        K/D counts only eliminations where a shooter was credited. Life is how many beats a player lasted on average (a full point counts every beat).
+        K/D counts only eliminations where a shooter was credited. Life is how long a player lasted on average, in minutes and seconds. Games scouted before v3.89 count moments instead (mom.), and games scouted from video can’t say, so they show a dash.
       </p>
     </div>
   );
@@ -488,8 +503,8 @@ function PlayerProfile({ r, heat, layout, library, onTeam, onAll }: { r: PlayerR
           <span className="muted small">Points survived–died</span>
         </div>
         <div className="tile">
-          <span className="tile-num">{lifeBeats(r).toFixed(1)}</span>
-          <span className="muted small">Moments lived on average</span>
+          <span className="tile-num">{lifeText(r)}</span>
+          <span className="muted small">{lifeLabel(r)}</span>
         </div>
         <div className="tile">
           <span className="tile-num">{r.penalties}</span>

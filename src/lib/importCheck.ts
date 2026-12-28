@@ -180,6 +180,6 @@ export function cleanTournament(v: unknown): Tournament | undefined {
 export function cleanMatch(v: unknown): Match | undefined {
   const texts = ['id', 'key', 'tournamentId', 'teamA', 'teamB'];
   if (!isObj(v) || !texts.every((k) => typeof v[k] === 'string') || !Array.isArray(v.points)) return undefined;
-  const whole = v.points.every((p) => isObj(p) && ['lineupA', 'lineupB', 'events', 'beats'].every((k) => Array.isArray(p[k])) && (p.events as unknown[]).every(isObj));
+  const whole = v.points.every((p) => isObj(p) && ['lineupA', 'lineupB', 'events', 'beats'].every((k) => Array.isArray(p[k])) && (p.events as unknown[]).every(isObj) && (p.steps === undefined || (isObj(p.steps) && Object.values(p.steps).every(Array.isArray))));
   return whole ? (v as unknown as Match) : undefined;
 }

@@ -14,12 +14,12 @@ export const EDITING = '#f97316';
 const DASH = [1.6, 1];
 
 /** A route they run. */
-export function RunLine({ path, picked, dash }: { path: Pt[]; picked?: boolean; dash?: boolean }) {
+export function RunLine({ path, picked, dash, color = RUN }: { path: Pt[]; picked?: boolean; dash?: boolean; color?: string }) {
   const points = path.flat();
   return (
     <>
       {picked && <Line points={points} stroke={PICKED} strokeWidth={2} lineCap="round" lineJoin="round" opacity={0.5} />}
-      <Line points={points} stroke={RUN} strokeWidth={0.8} lineCap="round" lineJoin="round" dash={dash ? DASH : undefined} />
+      <Line points={points} stroke={color} strokeWidth={0.8} lineCap="round" lineJoin="round" dash={dash ? DASH : undefined} />
     </>
   );
 }

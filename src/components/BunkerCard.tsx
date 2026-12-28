@@ -170,15 +170,18 @@ function HeldNum({ w }: { w: Watched }) {
 
 /** A row's held cell before there's enough: what was seen, and why there's no percent yet. */
 function thin(r: UseRow): string {
-  if (!r.wPts) return 'not watched yet';
-  return `in it ${r.wIn} of ${r.wPts} watched · ${notEnough(r.wPts, r.wGames)}`;
+  const n = r.wPts + r.only;
+  if (!n) return 'not watched yet';
+  // Enough of both kinds, but older games (moments) and newer ones (time) can't share one percent.
+  return `in it ${r.wIn} of ${n} watched · ${notEnough(r.wPts || r.tPts, r.wPts ? r.wGames : r.tGames)}`;
 }
 
 /** Says up front what the held numbers come from. */
 function watchLine(w: Watched, points: number): string {
-  const timed = w.secsOf > 0 ? `, ${fmtSecs(w.secsOf)} of it timed by a real clock${w.tPts < w.wPts ? ` (${w.tPts} of ${w.wPts} points, so held uses moments)` : ''}` : '';
-  const left = points - w.wPts;
-  return `Held counts only watched time: ${w.wPts} point${w.wPts === 1 ? '' : 's'} with everyone watched${timed}.${left ? ` ${left} not fully watched, so they're left out, not counted as empty.` : ''}`;
+  const timed = w.secsOf > 0 ? `, ${fmtSecs(w.secsOf)} of it timed by a real clock${w.tPts < w.wPts + w.only ? ` (${w.tPts} of ${w.wPts + w.only} points, so held uses moments)` : ''}` : '';
+  const n = w.wPts + w.only;
+  const left = points - n;
+  return `Held counts only watched time: ${n} point${n === 1 ? '' : 's'} with everyone watched${timed}.${left ? ` ${left} not fully watched, so they're left out, not counted as empty.` : ''}`;
 }
 
 function label(r: UseRow, by: By): string {
@@ -192,5 +195,6 @@ function notKnown(c: NonNullable<ReturnType<typeof bunkerCard>>): string {
   if (c.unknown.outsNoSpot) bits.push(`${c.unknown.outsNoSpot} outs on this layout had no spot logged, so they can't count here.`);
   if (c.unknown.unnamed) bits.push(`${c.unknown.unnamed} player${c.unknown.unnamed > 1 ? 's' : ''} not named.`);
   if (c.unknown.noShooter) bits.push(`${c.unknown.noShooter} death${c.unknown.noShooter > 1 ? 's' : ''} here had no shooter logged.`);
+  if (c.unknown.shooterSpot) bits.push(`${c.unknown.shooterSpot} kill${c.unknown.shooterSpot > 1 ? 's' : ''} may have come from here: the shooter moved around then, so the spot isn’t known.`);
   return bits.join(' ');
 }

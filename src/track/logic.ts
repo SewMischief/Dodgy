@@ -1,7 +1,8 @@
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { newId } from '../lib/store';
-import { moveOf } from './breakoutPlay';
+import { looking, moveOf } from './breakoutPlay';
 import { type Shot, shotFrom, spot } from './runs';
+import { isOwn, playedOf } from './ownSteps';
 import { startSpot } from './startSpot';
 import type { Split } from './iconShape';
 import type { Breakout, Match, Phase, Point, Side, TeamKey, TrackEvent } from './types';
@@ -178,16 +179,22 @@ export function newPoint(m: Match, prev?: Point): Point {
   };
 }
 
-/** Turn a saved breakout (drawn for the left side) into breakout-phase events for five players. */
+/**
+ * Turn a saved breakout (drawn for the left side) into events for five players: their first step each, which is the
+ * breakout. What they do after that is up to them, and for the scout to see.
+ */
 export function breakoutEvents(b: Breakout, team: TeamKey, side: Side, players: string[], staff?: string): TrackEvent[] {
   const fx = (x: number) => (side === 'left' ? x : mirrorX(x));
   const evs: TrackEvent[] = [];
   b.slots.forEach((slot, i) => {
     const player = players[i];
     if (!player) return;
-    for (const s of slot.steps) {
-      if (s.path || s.shots) {
-        evs.push(...drawnEvents(b, i, s.beat, fx).map((e) => ({ id: newId(), phase: 0 as const, beat: s.beat, team, player, staff, fromBreakout: b.id, ...e })));
+    const first = Math.min(...slot.steps.map((s) => s.beat));
+    for (const q of slot.steps) {
+      if (q.beat !== first) continue;
+      const s = { ...q, beat: 1 };
+      if (s.path || s.shots || s.fire || s.burst) {
+        evs.push(...drawnEvents(b, i, first, fx).map((e) => ({ id: newId(), phase: 0 as const, beat: s.beat, team, player, staff, fromBreakout: b.id, ...e })));
         continue;
       }
       evs.push({ id: newId(), phase: 0, beat: s.beat, kind: 'move', team, player, x: fx(s.x), y: s.y, shooting: s.shooting, staff, fromBreakout: b.id });
@@ -200,15 +207,15 @@ export function breakoutEvents(b: Breakout, team: TeamKey, side: Side, players: 
 }
 
 /** A drawn step in the order it happens: shots from before the run (a delay), the run, then the rest. Only a run is a move. */
-function drawnEvents(b: Breakout, slot: number, beat: number, fx: (x: number) => number): Array<Pick<TrackEvent, 'kind' | 'x' | 'y' | 'tx' | 'ty' | 'path' | 'shooting'>> {
+function drawnEvents(b: Breakout, slot: number, beat: number, fx: (x: number) => number): Array<Pick<TrackEvent, 'kind' | 'x' | 'y' | 'tx' | 'ty' | 'path' | 'shooting' | 'shot'>> {
   const m = moveOf(b, slot, beat);
   const s = b.slots[slot].steps.find((q) => q.beat === beat)!;
   const shots = [...m.shots].sort((p, q) => p.a - q.a);
   const aim = (q: Shot) => {
     const [x, y] = shotFrom(m, q, [s.x, s.y]);
-    return { kind: 'aim' as const, x: fx(x), y, tx: fx(q.tx), ty: q.ty };
+    return { kind: 'aim' as const, x: fx(x), y, tx: fx(q.tx), ty: q.ty, shot: { a: q.a, b: q.b, ...(q.still && { still: true }) } };
   };
-  const looks = s.tx !== undefined && s.ty !== undefined ? [{ kind: 'aim' as const, x: fx(s.x), y: s.y, tx: fx(s.tx), ty: s.ty }] : [];
+  const looks = looking(s) ? [{ kind: 'aim' as const, x: fx(s.x), y: s.y, tx: fx(s.tx), ty: s.ty }] : [];
   if (!m.path.length) return [...shots.map(aim), ...looks];
   const delay = shots.filter((q) => q.still && !q.a);
   const [x, y] = spot(m.path, 1);
@@ -230,6 +237,21 @@ export const isUprising = (name?: string) => !!name && /seattle\s+uprising/i.tes
 export function breakoutFromPoint(p: Point, team: TeamKey, teamName: string, layoutId: string, name: string): Breakout | null {
   const side = teamSide(p, team);
   const fx = (x: number) => (side === 'left' ? x : mirrorX(x));
+  if (isOwn(p)) {
+    // Their first step, as drawn. A shot nobody aimed is left out: a breakout has to say where a shot goes.
+    const drawn = playedOf(p, true).slots.slice(team === 'A' ? 0 : p.lineupA.length, team === 'A' ? p.lineupA.length : undefined);
+    const own = drawn.map((s, i) => ({
+      label: `Player ${i + 1}`,
+      steps: s.steps.filter((q) => q.beat === 1).map((q) => ({
+        ...q,
+        x: fx(q.x),
+        ...(q.path && { path: q.path.map((v, k) => (k % 2 ? v : fx(v))) }),
+        ...(q.shots && { shots: q.shots.map((t) => ({ ...t, tx: fx(t.tx) })) }),
+        ...(q.tx !== undefined && { tx: fx(q.tx) }),
+      })),
+    }));
+    return own.some((s) => s.steps.length) ? { id: newId(), layoutId, name, team: teamName, slots: own, own: true, updatedAt: Date.now() } : null;
+  }
   const slots: Breakout['slots'] = [];
   for (const pid of lineup(p, team)) {
     const evs = p.events.filter((e) => e.team === team && e.player === pid && e.phase === 0 && (e.kind === 'move' || e.kind === 'aim')).sort((a, b) => a.beat - b.beat);
@@ -251,12 +273,6 @@ export function breakoutFromPoint(p: Point, team: TeamKey, teamName: string, lay
   }
   if (!slots.some((s) => s.steps.length)) return null;
   return { id: newId(), layoutId, name, team: teamName, slots, updatedAt: Date.now() };
-}
-
-export function breakoutBeats(b: Breakout): number {
-  let n = 1;
-  for (const s of b.slots) for (const st of s.steps) n = Math.max(n, st.beat);
-  return n;
 }
 
 export function dist(ax: number, ay: number, bx: number, by: number) {

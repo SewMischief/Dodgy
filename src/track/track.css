@@ -171,12 +171,12 @@ table.stats th { color: var(--muted); font-size: 13px; font-weight: 700; }
    (the next moment), then We won and They won; Undo and Shoot sit small above. */
 .won-row { display: none; }
 @media (orientation: portrait) {
-  html.phone .match-body.tracking { grid-template-areas: 'field field' 'lt rt' 'undo shoot' 'next next' 'won won'; }
-  html.phone .match-body.tracking:not(:has(.thumb.shoot)) { grid-template-areas: 'field field' 'lt rt' 'undo next' 'won won'; }
+  html.phone .match-body.tracking:not(.own) { grid-template-areas: 'field field' 'lt rt' 'undo shoot' 'next next' 'won won'; }
+  html.phone .match-body.tracking:not(.own):not(:has(.thumb.shoot)) { grid-template-areas: 'field field' 'lt rt' 'undo next' 'won won'; }
   html.phone .thumb.undo, html.phone .thumb.shoot { height: 56px; margin-bottom: 8px; border-radius: 14px; flex-direction: row; gap: 8px; }
   html.phone .thumb.undo b, html.phone .thumb.shoot b { font-size: 22px; }
   html.phone .thumb.undo small, html.phone .thumb.shoot small { display: none; }
-  html.phone .match-body.tracking:has(.thumb.shoot) .thumb.next { height: 112px; margin-bottom: 8px; border-radius: 6px; background: var(--primary-bg); border-color: var(--primary-bg); color: var(--primary-text); font-size: 24px; font-weight: 800; }
+  html.phone .match-body.tracking:not(.own):has(.thumb.shoot) .thumb.next { height: 112px; margin-bottom: 8px; border-radius: 6px; background: var(--primary-bg); border-color: var(--primary-bg); color: var(--primary-text); font-size: 24px; font-weight: 800; }
   html.phone .won-row { grid-area: won; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 12px calc(var(--safe-bottom) + 10px); }
   html.phone .won-row .btn { min-height: 64px; font-size: 20px; font-weight: 800; border-width: 3px; border-radius: 6px; text-transform: uppercase; }
   html.phone .won-row .won-us { background: #16a34a; color: #fff; }
@@ -269,7 +269,7 @@ html.phone .where-pill .wp-short { display: inline; }
   html.phone:not(.tablet) .sel-row .btn:is(.sel-out, .sel-pen) { flex-shrink: 0; }
   /* Two other teams playing: their names fit on two lines. */
   html.phone:not(.tablet) .won-row:not(:has(.won-us)) .btn { padding: 0 6px; font-size: 15px; line-height: 1.15; }
-  html.phone:not(.tablet) .match-body.tracking:has(.thumb.shoot) .thumb.next { height: 84px; }
+  html.phone:not(.tablet) .match-body.tracking:not(.own):has(.thumb.shoot) .thumb.next { height: 84px; }
 }
 /* T3 + Fit-B (Goldy, Dec 16): on a sideways iPhone the field is height-bound, so the side columns use the spare width:
    roster circles go 2 across under a small team name and score, and Undo and Shoot sit side by side under the left roster. */
@@ -508,3 +508,56 @@ html.phone:not(.tablet) .replay > .scrub { order: 1; }
 .stats-page .filters { display: none; }
 .stats-page .filters.open { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); padding-top: 0; }
 .stats-page .filters.open select { min-width: 0; max-width: none; width: 100%; }
+
+/* Scout, each player with steps of their own (Goldy, Dec 27): the same fields and thumbs, plus the picked player's steps.
+   Nothing that comes and goes may push the field around, so each part keeps its place. */
+.match-body.own { grid-template-areas: 'lt field rt' 'undo field steps' 'shoot field next'; }
+.own .field-area { position: relative; }
+.own-steps { grid-area: steps; min-width: 0; min-height: 0; display: flex; flex-wrap: wrap; align-content: flex-end; justify-content: center; gap: 6px; padding: 0 12px 10px; overflow-y: auto; scrollbar-width: none; }
+.own-steps .bk-moment { flex: 0 0 auto; width: 58px; height: 48px; flex-direction: column; gap: 0; line-height: 1.1; padding: 0; }
+.own-steps .bk-moment b { display: flex; align-items: center; gap: 2px; font-size: 16px; }
+.own-steps .bk-moment small { font-size: 11px; font-weight: 600; color: var(--muted); min-height: 1.1em; font-variant-numeric: tabular-nums; }
+.own-steps .muted { align-self: center; }
+.own > .sel-bar { grid-area: field; }
+.own .sel-bar.empty { display: none; }
+.own .thumb.set b { display: flex; align-items: center; gap: 6px; }
+.film-ask { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 3; display: grid; justify-items: center; gap: 8px; width: max-content; max-width: calc(100% - 16px); padding: 10px 14px; border-radius: 16px; background: var(--panel); border: 2px solid #06b6d4; box-shadow: 0 4px 16px #0004; text-align: center; }
+@media (orientation: portrait) {
+  .match-body.own { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr) repeat(5, auto); grid-template-areas: 'field field field field field field' 'lt lt lt rt rt rt' 'steps steps steps steps steps steps' 'bar bar bar bar bar bar' 'undo undo shoot shoot next next' 'won won won won won won'; }
+  .own-steps { flex-wrap: nowrap; justify-content: flex-start; align-items: center; min-height: 54px; padding: 3px 10px; overflow: auto hidden; }
+  .own-steps > .muted { margin: 0 auto; }
+  .own-steps .bk-moment { flex: 1 0 50px; max-width: 90px; }
+  .own > .sel-bar { grid-area: bar; position: relative; left: auto; bottom: auto; transform: none; width: auto; max-width: none; margin: 2px 10px 8px; }
+  .own .sel-bar.empty { display: flex; min-height: 60px; visibility: hidden; }
+  .own .sel-covers { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); padding: 6px; border-radius: 12px; background: #111; border: 2px solid #06b6d4; }
+  html.phone .own .thumb.thumb { height: 92px; margin: 0 6px 8px; border-radius: 16px; flex-direction: column; gap: 2px; }
+  html.phone .own .thumb.set b { font-size: 26px; }
+  html.phone .own .thumb.undo small { display: block; }
+  /* An upright iPhone: the picked player's name is on Set, on the field, and ringed in the roster, so the bar is one row. */
+  html.phone:not(.tablet) .own .thumb.thumb { height: 60px; margin-bottom: 6px; padding: 0 2px; }
+  html.phone:not(.tablet) .own .thumb.thumb b { font-size: 20px; }
+  html.phone:not(.tablet) .own .thumb.thumb small { padding: 0; }
+  html.phone:not(.tablet) .own .thumb.undo small { display: none; }
+  html.phone:not(.tablet) .own > .sel-bar { width: auto; margin: 0 6px 6px; padding: 3px; }
+  html.phone:not(.tablet) .own .sel-bar.empty { min-height: 54px; }
+  html.phone:not(.tablet) .own .sel-bar .sel-name, html.phone:not(.tablet) .own .sel-bar .sel-x { display: none; }
+  html.phone:not(.tablet) .own-steps { min-height: 48px; padding: 2px 6px; }
+  html.phone:not(.tablet) .own-steps .bk-moment { height: 44px; }
+  html.phone:not(.tablet) .own .won-row { margin: 0 6px calc(var(--safe-bottom) + 6px); }
+  html.phone:not(.tablet) .own .won-row .btn { min-height: 46px; font-size: 15px; line-height: 1.1; }
+  html.phone:not(.tablet) .own .won-row:not(:has(.won-us)) .btn { font-size: 13px; }
+}
+/* Sideways iPhone: the field fills the height, so the steps and the player's bar stand in the spare width beside it. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .match-body.own { grid-template-columns: 60px 60px minmax(0, 1fr) 46px 58px 120px; grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: 'lt lt field steps bar rt' 'undo shoot field steps bar next'; }
+  .own-steps { flex-flow: column nowrap; justify-content: flex-start; align-items: stretch; gap: 4px; padding: 6px 2px calc(var(--safe-bottom) + 6px); overflow: hidden auto; }
+  .own-steps > .muted { font-size: 11px; text-align: center; line-height: 1.2; margin: auto 0; }
+  .own-steps .bk-moment { width: auto; min-width: 0; height: auto; min-height: 44px; flex: 0 1 52px; }
+  .own > .sel-bar { grid-area: bar; position: relative; left: auto; bottom: auto; transform: none; width: auto; max-width: none; margin: 6px 2px calc(var(--safe-bottom) + 6px); padding: 3px; border-radius: 12px; }
+  .own .sel-bar.empty { display: block; visibility: hidden; }
+  .own .sel-row { flex: 1; flex-direction: column; align-items: stretch; overflow: visible; }
+  .own .sel-row .btn { flex: 1 1 0; min-height: 0; padding: 0; font-size: 11px; letter-spacing: -0.2px; }
+  .own .thumb small { padding: 0; font-size: 11px; }
+  .own .sel-name, .own .sel-x { display: none; }
+  .own .sel-covers { position: absolute; right: calc(100% + 52px); top: 0; width: 190px; padding: 6px; border-radius: 12px; background: #111; border: 2px solid #06b6d4; }
+}

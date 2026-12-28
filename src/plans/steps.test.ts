@@ -42,11 +42,11 @@ test('starting a point from a breakout logs the drawn run and each shot from whe
   const b = { ...drawn, layoutId: 'l', updatedAt: 0 } as Breakout;
   const evs = breakoutEvents(b, 'A', 'left', ['p1', 'p2']);
   const p1 = evs.filter((e) => e.player === 'p1');
-  assert.deepEqual(p1.map((e) => [e.beat, e.kind]), [[1, 'aim'], [1, 'move'], [1, 'aim'], [2, 'aim']], 'the delay comes first, and standing to shoot is not a move');
+  assert.deepEqual(p1.map((e) => [e.beat, e.kind]), [[1, 'aim'], [1, 'move'], [1, 'aim']], 'the delay comes first, and only their first step is the breakout');
   assert.deepEqual([p1[0].x, p1[0].y], [3.2, 46]);
   assert.deepEqual(p1[1].path, drawn.slots[0].steps[0].path);
   assert.ok(p1[1].shooting && p1[2].y > 60 && p1[2].y < 100);
-  assert.deepEqual(evs.filter((e) => e.player === 'p2').map((e) => [e.kind, e.x, e.tx]), [['move', 20, undefined], ['aim', 20, 90]], 'an older one as before');
+  assert.deepEqual(evs.filter((e) => e.player === 'p2').map((e) => [e.kind, +e.x.toFixed(2), e.tx]), [['move', 20, undefined], ['aim', 8.24, 90], ['aim', 20, 90]], 'an older one: shooting on the run, then standing');
   const right = breakoutEvents(b, 'B', 'right', ['p1']);
   assert.deepEqual([right[1].x, right[1].path?.[0]], [110, 146.8]);
 });
@@ -55,7 +55,7 @@ test('a point started from a breakout with a delay saves back as one step that s
   const b = { ...drawn, layoutId: 'l', updatedAt: 0 } as Breakout;
   const point = { id: 'p', lineupA: ['p1'], lineupB: [], sideA: 'left', events: breakoutEvents(b, 'A', 'left', ['p1']) } as unknown as Point;
   const steps = breakoutFromPoint(point, 'A', 'Us', 'l', 'Saved')!.slots[0].steps;
-  assert.deepEqual(steps.map((s) => [s.beat, s.x, s.y]), [[1, 40, 100], [2, 40, 100]]);
+  assert.deepEqual(steps.map((s) => [s.beat, s.x, s.y]), [[1, 40, 100]]);
 });
 
 test('only a file with the new steps is refused by an older Dodgy', () => {

@@ -1,7 +1,7 @@
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types.ts';
 
 // How a player's run and shots change under a finger. Pure and in field feet, with no idea of breakouts, matches, or
-// the screen, so Breakouts uses it now and Scout can use the same rules later. `scale` is screen pixels per foot.
+// the screen, so Breakouts and Scout share it. `scale` is screen pixels per foot.
 
 export type Pt = [number, number];
 
@@ -13,6 +13,8 @@ export interface Shot {
   ty: number;
   /** They stood there to shoot, so Play has them wait. At the start of a run, that's a delay. */
   still?: boolean;
+  /** Nobody has aimed it yet: tx, ty is only where its dot waits. Scout never saves that as a target. */
+  unset?: boolean;
 }
 
 /** What one player does in one step: a drawn route, first point first (empty = they stay put), and their shots. */
@@ -161,7 +163,7 @@ function fire(m: Move, took: number[], reuse: Shot[], taken: Pt[], dir: 1 | -1):
     const [a, b] = [took[k], took[k + 1]];
     const old = reuse[k / 2];
     const [tx, ty] = old ? [old.tx, old.ty] : firstTarget(spot(m.path, (a + b) / 2), [...taken, ...shots.map((q): Pt => [q.tx, q.ty])], dir);
-    shots.push({ a, b, tx, ty });
+    shots.push({ a, b, tx, ty, ...((!old || old.unset) && { unset: true }) });
   }
   return { ...m, shots };
 }
@@ -184,7 +186,7 @@ export function runOn(m: Move, more: Pt[], took: number[] = [], taken: Pt[] = []
 export function shootHere(m: Move, start: Pt, taken: Pt[] = [], dir: 1 | -1 = 1): Move {
   const f = m.path.length ? 1 : 0;
   const [tx, ty] = firstTarget(f ? m.path[m.path.length - 1] : start, [...taken, ...m.shots.map((q): Pt => [q.tx, q.ty])], dir);
-  return { ...m, shots: [...m.shots, { a: f, b: f, tx, ty, still: true }] };
+  return { ...m, shots: [...m.shots, { a: f, b: f, tx, ty, still: true, unset: true }] };
 }
 
 /**
@@ -346,7 +348,7 @@ export function dotsOf(m: Move, men: Pt[], scale: number): Dot[] {
 /** A dot dragged to p. */
 export function dragDot(m: Move, d: Pick<Dot, 'n' | 'k'>, p: Pt): Move {
   const change = (s: Shot): Shot => {
-    if (d.k === 'to') return { ...s, tx: p[0], ty: p[1] };
+    if (d.k === 'to') return { a: s.a, b: s.b, tx: p[0], ty: p[1], ...(s.still && { still: true }) };
     const f = along(p, m.path);
     if (d.k === 'ab') return { ...s, a: f, b: f };
     return d.k === 'a' ? { ...s, a: min(f, s.b - 0.03) } : { ...s, b: max(f, s.a + 0.03) };
