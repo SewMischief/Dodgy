@@ -98,7 +98,23 @@ async function run(device, least, viewport) {
   await shoot(30);
   check((await ways()) === 'R', 'a swipe the other way changes it again');
   await shoot(4, -40);
-  check((await ways()) === 'R', 'a swipe backwards saves nothing');
+  check((await ways()) === 'R', 'a level swipe saves nothing');
+  await shoot(-16, 40);
+  check((await ways()) === 'L', 'a slanted swipe still says a side');
+  const way = page.locator('.thumb.shoot .way');
+  await way.nth(1).tap();
+  const down = await ways();
+  await way.nth(0).tap();
+  check(down === 'R' && (await ways()) === 'L', 'a tap on an arrow does the same');
+  const arrows = await way.evaluateAll((l) => l.map((n) => { const r = n.getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height); }));
+  check((await way.evaluateAll((l) => l.every((n) => { const r = n.getBoundingClientRect(); return Math.min(r.width, r.height) >= 24 && Math.max(r.width, r.height) >= 44; }))), `the arrows are big enough to tap (${arrows})`);
+  // An iPhone or iPad can take the swipe over partway (it thinks it's a scroll), and the finger is never seen lifting.
+  const r0 = await page.locator('.thumb.shoot').boundingBox();
+  await send('touchStart', [r0.x + r0.width / 2, r0.y + r0.height / 2]);
+  await send('touchMove', [r0.x + r0.width / 2, r0.y + r0.height / 2 + 12]);
+  await send('touchCancel');
+  check((await ways()) === 'R', 'a swipe the screen took over partway still counts');
+  check(await page.evaluate(() => { const e = new Event('touchstart', { bubbles: true, cancelable: true }); document.querySelector('.thumb.shoot .way').dispatchEvent(e); return e.defaultPrevented; }), 'and Shoot asks the screen not to');
   await pic('shot');
   const dots = () => page.evaluate(() => window.Konva.stages.at(-1).find('Circle').filter((n) => n.fill() === '#fde047').length);
   check((await dots()) === 0, 'the arrow has no dots on it');

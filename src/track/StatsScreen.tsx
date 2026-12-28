@@ -15,7 +15,7 @@ import { listMatches, loadBreakouts, loadMatch, loadMatches, loadTournaments, sa
 import { combineAll, type Combined } from './merge';
 import PctTile from './PctTile';
 import { enough } from './watch';
-import { computeStats, kd, lifeLabel, lifeOf, lifeText, pct, teamIdOf, type Filter, type HeatPt, type PlayerRow } from './stats';
+import { computeStats, kd, lifeLabel, lifeOf, lifeOver, lifeText, pct, teamIdOf, type Filter, type HeatPt, type PlayerRow } from './stats';
 import HeatField from './HeatField';
 import Replay from './Replay';
 import { TEAM_COLOR, TEAM_COLOR_HC, sortEvents } from './logic';
@@ -358,7 +358,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
                       const tid = teamIdOf(m, e.team);
                       const [num, nm] = name(tid, e.player);
                       const by = e.by ? name(teamIdOf(m, e.by.team), e.by.player).join(' ') : '';
-                      rows.push([t?.name, `${tName(m.teamA)} v ${tName(m.teamB)}`, i + 1, p.winner === 'none' ? 'No point' : p.winner ? tName(teamIdOf(m, p.winner)) : '', PHASES[e.phase], own ? '' : e.beat, own ? e.beat : '', secsIn(p, e), tName(tid), num, nm, e.kind + (e.shooting ? ' (shooting)' : e.shot?.way ? ` (${WAY[e.shot.way]})` : ''), e.x.toFixed(1), e.y.toFixed(1), e.tx?.toFixed(1), e.ty?.toFixed(1), by, e.cause, e.level ? PENALTY_LABEL[e.level] : '', prefs.staff.find((s) => s.id === e.staff)?.name ?? '']);
+                      rows.push([t?.name, `${tName(m.teamA)} v ${tName(m.teamB)}`, i + 1, p.winner === 'none' ? 'No point' : p.winner ? tName(teamIdOf(m, p.winner)) : '', PHASES[e.phase], own ? '' : e.beat, own ? e.beat : '', secsIn(p, e), tName(tid), num, nm, e.kind + (e.shooting ? ' (shooting)' : e.shot?.way ? ` (${WAY[e.shot.way]})` : ''), e.spotUnknown ? '' : e.x.toFixed(1), e.spotUnknown ? '' : e.y.toFixed(1), e.tx?.toFixed(1), e.ty?.toFixed(1), by, e.cause, e.level ? PENALTY_LABEL[e.level] : '', prefs.staff.find((s) => s.id === e.staff)?.name ?? '']);
                     }
                   });
                 }
@@ -468,7 +468,7 @@ function PlayersTable({ rows, onPick, onTeam }: { rows: PlayerRow[]; onPick: (r:
                 <td className="num-cell">
                   {r.survived} / {r.died}
                 </td>
-                <td className="num-cell" title={lifeLabel(r)}>{lifeText(r)}{lifeOf(r)?.by === 'moments' && <span className="muted small"> mom.</span>}</td>
+                <td className="num-cell" title={lifeLabel(r)}>{lifeText(r)}{lifeOf(r)?.by === 'moments' && <span className="muted small"> mom.</span>}{lifeOver(r) && <span className="muted small life-over">{lifeOver(r)} pts</span>}</td>
                 <td className="num-cell">{enough(r.played, r.games) ? `${pct(r.survivedBreakout, r.played)}%` : <span className="muted">{r.survivedBreakout} of {r.played}</span>}</td>
                 <td className="num-cell">{r.penalties}</td>
               </tr>
@@ -477,7 +477,7 @@ function PlayersTable({ rows, onPick, onTeam }: { rows: PlayerRow[]; onPick: (r:
         </table>
       </div>
       <p className="muted small pad">
-        K/D counts only eliminations where a shooter was credited. Life is how long a player lasted on average, in minutes and seconds. Games scouted before v3.89 count moments instead (mom.), and games scouted from video can’t say, so they show a dash.
+        K/D counts only eliminations where a shooter was credited. Life is how long a player lasted on average, in minutes and seconds. Games scouted before v3.89 count moments instead (mom.), and games scouted from video can’t say, so they show a dash. “1 of 3 pts” means only 1 of their 3 points says, and the rest aren’t in it.
       </p>
     </div>
   );

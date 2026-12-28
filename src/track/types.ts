@@ -124,7 +124,7 @@ export interface TrackEvent {
   shot?: { a: number; b: number; still?: boolean; way?: Way };
   /** When it was tapped: ms since the point began. Only in points with `steps`, and only when that's really known. */
   t?: number;
-  /** out: where it happened isn't known (logged from commentary). Still counted in stats, left off heat maps. */
+  /** out: where it happened isn't known (logged from commentary, or hit on a run). Still counted in stats, left off heat maps. */
   spotUnknown?: boolean;
   /** out: who shot them, if anyone was credited. */
   by?: { team: TeamKey; player: string };
@@ -167,6 +167,8 @@ export interface Point {
   film?: boolean;
   /** The game clock was stopped or moved during this point, so how long things lasted isn't known. */
   cut?: boolean;
+  /** Where the game clock was stopped, while nothing has been scouted since: the point's end, if the result is next. */
+  stopped?: number;
   /** Whose copy each player's steps came from, when several scouts' copies are combined. */
   from?: Record<string, string>;
   /** Highest beat used in each phase (so empty beats are kept). */

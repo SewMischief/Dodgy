@@ -13,8 +13,8 @@ import { looking, moveOf, spotAfter, stepAt } from './breakoutPlay';
 import { iconPlan } from './iconShape';
 import { type PlayerState, pkey, teamSide } from './logic';
 import { newId } from '../lib/store';
-import { type Own, didIn, facing, marked, onField, playedOf, putMove, setStep, stepNow, swiped } from './ownSteps';
-import { type Move, type Pt, shotFrom } from './runs';
+import { type Own, cutShort, didIn, facing, marked, onField, playedOf, putMove, setStep, stepNow, swiped } from './ownSteps';
+import { type Move, type Pt, shotFrom, spot } from './runs';
 import type { PlacedOutline } from './select';
 import type { TeamKey } from './types';
 import { useRunDrags } from './useRunDrags';
@@ -106,7 +106,12 @@ export default function OwnField({ p, over, layout, library, placed, states, col
   const iconR = Math.max(2.1, 15 / fit.scale);
   /** What a player does in a step, with each shot as a short mark by them. */
   const moveIn = (i: number, step: number, from = b) => marked(moveOf(from, i, step), spotAfter(from, i, step - 1), facing(p, men[i]), iconR * 2.7);
-  const spots = men.map((_, i) => spotAfter(b, i, stepOf(i)));
+  /** Hit on the way, and not being put right: they lie partway along that run, marked ?, since nobody saw where. */
+  const lost = (i: number) => isOut(i) && !!states.get(keyOf(i))?.outEvent?.spotUnknown && !(i === slot && open);
+  const spots = men.map((w, i) => {
+    const { path } = moveOf(b, i, cutShort(p, w) ?? 0);
+    return lost(i) && path.length > 1 ? spot(path, 0.5) : spotAfter(b, i, stepOf(i));
+  });
   const toField = (cx: number, cy: number): Pt => {
     const r = wrapEl.current!.getBoundingClientRect();
     return [Math.max(0, Math.min(FIELD_LENGTH, (cx - r.left - fit.ox) / fit.scale)), Math.max(0, Math.min(FIELD_WIDTH, (cy - r.top - fit.oy) / fit.scale))];
@@ -215,6 +220,19 @@ export default function OwnField({ p, over, layout, library, placed, states, col
   const count = slot < 0 ? 0 : last(slot);
   const times = slot < 0 ? [] : (p.steps[keyOf(slot)] ?? []).map((t) => (p.cut ? null : t));
 
+  // The Claude app, Safari, and iOS each try to scroll with a finger that moves: this one is Shoot's.
+  const shootRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const el = shootRef.current;
+    const keep = (e: TouchEvent) => e.cancelable && e.preventDefault();
+    el?.addEventListener('touchstart', keep, { passive: false });
+    el?.addEventListener('touchmove', keep, { passive: false });
+    return () => {
+      el?.removeEventListener('touchstart', keep);
+      el?.removeEventListener('touchmove', keep);
+    };
+  }, []);
+
   const lit = slot < 0 || !drags.way || drags.way === 'S' ? '' : (drags.way === 'L') === (facing(p, men[slot]) > 0) ? 'up' : 'down';
 
   return (
@@ -240,7 +258,7 @@ export default function OwnField({ p, over, layout, library, placed, states, col
               const [x, y] = live?.i === i ? live.move.path.at(-1) ?? spots[i] : spots[i];
               const upField = teamSide(p, w.team) === 'left' ? 0 : 180;
               const plan = iconPlan(s.face, upField, s.split);
-              return <PlayerMark key={keyOf(i)} x={x} y={y} r={iconR} plan={plan} alive={s.alive} color={colors[w.team]} ink={ink[w.team]} number={number(w.team, w.player)} name={showNames ? called(i) : undefined} ring={held === i ? EDITING : i === slot ? (edit ? EDITING : PICKED) : undefined} watched={isWatched(w.team, w.player)} flagged={s.penalties.length > 0} />;
+              return <PlayerMark key={keyOf(i)} x={x} y={y} r={iconR} plan={plan} alive={s.alive} color={colors[w.team]} ink={ink[w.team]} number={number(w.team, w.player)} name={showNames || lost(i) ? `${showNames ? called(i) : ''}${lost(i) ? ' ?' : ''}` : undefined} ring={held === i ? EDITING : i === slot ? (edit ? EDITING : PICKED) : undefined} watched={isWatched(w.team, w.player)} flagged={s.penalties.length > 0} />;
             })}
             {/* Over the circles: after a short run, theirs would hide the arrow. */}
             {slot >= 0 && arrows(slot, shown)}
@@ -289,6 +307,7 @@ export default function OwnField({ p, over, layout, library, placed, states, col
         {undo.label && <small>{undo.label}</small>}
       </QuickButton>
       <button
+        ref={shootRef}
         className={'thumb shoot' + (drags.shooting ? ' on' : '')}
         disabled={over && !edit}
         {...drags.shoot}
@@ -300,11 +319,11 @@ export default function OwnField({ p, over, layout, library, placed, states, col
         onContextMenu={(e) => e.preventDefault()}
         onClick={(e) => e.detail === 0 && drags.shootTap()}
       >
-        {/* Tap for straight. Swipe toward the side they shoot, as it looks on the field. */}
-        <i className={'way' + (lit === 'up' ? ' lit' : '')} aria-hidden="true"><Ic n="up" /></i>
+        {/* Tap for straight. For a side, tap its arrow or swipe that way, as it looks on the field. */}
+        <i className={'way' + (lit === 'up' ? ' lit' : '')} data-swipe="-1" aria-hidden="true"><Ic n="up" /></i>
         <b><Ic n="target" /></b>
         Shoot
-        <i className={'way' + (lit === 'down' ? ' lit' : '')} aria-hidden="true"><Ic n="down" /></i>
+        <i className={'way' + (lit === 'down' ? ' lit' : '')} data-swipe="1" aria-hidden="true"><Ic n="down" /></i>
       </button>
       <QuickButton className="thumb next set" disabled={over && !open} onTap={set}>
         <b><Check size={26} />Set</b>

@@ -36,7 +36,8 @@ function otherEnds(p: Point): Point {
   }
   const own = [...first.values()].filter(Boolean).length;
   const flipped = { ...p, sideA: flipSide(p.sideA) };
-  if (own * 2 < first.size) return flipped;
+  // With steps of their own, every run starts from the box on their side, however far it goes.
+  if (!isOwn(p) && own * 2 < first.size) return flipped;
   return {
     ...flipped,
     events: p.events.map((e) => ({

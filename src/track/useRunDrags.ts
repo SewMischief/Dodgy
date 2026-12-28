@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { type PlacedOutline, bunkerAt, runSpot } from './select';
-import { type Dot, type Move, type Press, type Pt, type Tail, type Way, HOLD, along, dotsOf, dragDot, dragTail, endTail, gap, marks, newRun, redraw, runOn, shootHere, shotAt, smooth, spot, tailOf } from './runs';
+import { type Dot, type Move, type Press, type Pt, type Tail, type Way, HOLD, SWIPE, along, dotsOf, dragDot, dragTail, endTail, gap, marks, newRun, redraw, runOn, shootHere, shotAt, smooth, spot, tailOf } from './runs';
 
 // Fingers on the field and on Shoot, turned into runs and shots for the picked player (Goldy's playtests, Dec 27):
 // - Drag a player: they run where you draw. Again: they run on. Back along the line: shorter.
@@ -88,11 +88,13 @@ export function useRunDrags(host: RunHost) {
   useEffect(() => () => window.clearTimeout(holding.current), []);
   const fingers = useRef(new Map<number, [number, number]>());
   const zooming = useRef(false);
-  const shoot = useRef<null | { down: number; used: boolean; x: number; y: number; dx: number; dy: number }>(null);
+  const shoot = useRef<null | { down: number; used: boolean; x: number; y: number; dx: number; dy: number; tapped: number }>(null);
   const [sel, setSel] = useState<null | { i: number; n: number; at: Pt }>(null);
 
-  /** What the finger on Shoot means so far. No swipe is straight. */
-  const swipe = (i: number) => h.current.way?.(i, shoot.current?.dx ?? 0, shoot.current?.dy ?? 0);
+  /** A finger on Shoot has moved enough to be a swipe. */
+  const swiping = () => !!shoot.current && Math.hypot(shoot.current.dx, shoot.current.dy) >= SWIPE;
+  /** What the finger on Shoot means so far: where it swiped, or else the arrow it came down on. Neither is straight. */
+  const swipe = (i: number) => (swiping() ? h.current.way?.(i, shoot.current!.dx, shoot.current!.dy) : h.current.way?.(i, 0, shoot.current?.tapped ?? 0));
   /** Scout: the shots this drag added (the last ones) went the way Shoot was swiped for each. */
   const withWays = (m: Move, d: Drag): Move => {
     if (!h.current.way || !d.press.length) return m;
@@ -327,7 +329,7 @@ export function useRunDrags(host: RunHost) {
     const d = drag.current;
     if (d && d.kind !== 'run' && d.kind !== 'tail') return;
     if (!h.current.way) setSel(null);
-    shoot.current = { down: performance.now(), used: !!d, x: e.clientX, y: e.clientY, dx: 0, dy: 0 };
+    shoot.current = { down: performance.now(), used: !!d, x: e.clientX, y: e.clientY, dx: 0, dy: 0, tapped: Number((e.target as Element).closest<HTMLElement>('[data-swipe]')?.dataset.swipe ?? 0) * SWIPE };
     if (d) d.held = false;
     d?.press.push({ at: trail(d), down: shoot.current.down });
     redrawScreen();
@@ -366,7 +368,7 @@ export function useRunDrags(host: RunHost) {
     if (!way) return save(picked, shootHere(move(picked), start(picked), taken()), `${name(picked)} shot standing`);
     const to = swipe(picked);
     const next = swung();
-    if (!to || !next) return say('Swipe toward the side they shoot');
+    if (!to || !next) return say('Swipe up or down, or tap an arrow, for the side they shoot');
     // The same way again isn't a change.
     if (next.shots.every((q, k) => q.way === move(picked).shots[k]?.way)) return;
     // The arrow by them says what changed, and a message could cover it.
@@ -382,7 +384,8 @@ export function useRunDrags(host: RunHost) {
       q.end = trail(d);
       q.way = swipe(d.i);
     }
-    if (!s.used && e.type === 'pointerup') shootTap();
+    // An iPhone or iPad can take a swipe over partway, thinking it's a scroll. Which way it went is already clear.
+    if (!s.used && (e.type === 'pointerup' || (h.current.way && swiping()))) shootTap();
     shoot.current = null;
     redrawScreen();
   };

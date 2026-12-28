@@ -5,7 +5,7 @@
 // - Nothing may read an order out of the way actions are stored: ask orderOf(). A player's own steps are in order.
 // Pure, so it's tested on its own.
 import { type Played, type Step, moveOf, spotAfter, stepLasts, withMove } from './breakoutPlay.ts';
-import { type Move, type Pt, type Shot, type Way, gap, shotFrom } from './runs.ts';
+import { SWIPE, type Move, type Pt, type Shot, type Way, gap, shotFrom } from './runs.ts';
 import { SPREAD } from './iconShape.ts';
 import { startSpot } from './startSpot.ts';
 import type { Phase, Point, Side, TeamKey, TrackEvent } from './types';
@@ -15,6 +15,8 @@ import { type GameClock, clockMs } from './watch.ts';
 export const NEAR = 5000;
 /** An out tapped this long (ms) into a point isn't taken for a breakout one. */
 const BREAK_OVER = 30000;
+/** Nor this long in, for someone whose breakout is already Set. */
+const RUN_OVER = 15000;
 
 export type Own = Point & { steps: NonNullable<Point['steps']> };
 /** Whether players have steps of their own in this point. Points from before v3.89 have team moments instead. */
@@ -75,11 +77,10 @@ export function orderOf(a: Tapped, b: Tapped): number | undefined {
 // A shot is straight, or around the left or right of their bunker (Goldy, Dec 28). Where it was aimed isn't logged.
 /** The player's own left or right, from up or down on a field lying across the screen. */
 const sideTo = (dir: 1 | -1, up: boolean): Way => (up === dir > 0 ? 'L' : 'R');
-/** What a swipe on Shoot (pixels) means: toward the side on the screen, or none for straight. Backwards means nothing. */
+/** What a swipe on Shoot (pixels) means: toward the side on the screen, or none for straight. Level says neither side. */
 export function swiped(dir: 1 | -1, dx: number, dy: number): Way | undefined {
-  if (Math.hypot(dx, dy) < 14) return 'S';
-  if (Math.abs(dy) > Math.abs(dx) * 0.7) return sideTo(dir, dy < 0);
-  return dx * dir > 0 ? 'S' : undefined;
+  if (Math.hypot(dx, dy) < SWIPE) return 'S';
+  return Math.abs(dy) > Math.abs(dx) * 0.3 ? sideTo(dir, dy < 0) : undefined;
 }
 /** Which way a line from one spot to another goes, for someone facing `dir`. */
 export function wayTo(from: Pt, to: Pt, dir: 1 | -1): Way {
@@ -213,14 +214,35 @@ export function setStep(p: Own, w: Who, t: number | undefined): Own {
 }
 
 /**
- * Which step, and part of the point, something tapped now belongs to. An out before a player's first Set is a breakout
- * one, unless the point is clearly past it. The scout can change it on the sheet that opens.
+ * Which step, and part of the point, something tapped now belongs to. An out is a breakout one until the point is
+ * clearly past it: just after a player's first Set too, since people get shot off the break all the time (Goldy, Dec
+ * 28). The scout can change it on the sheet that opens.
  */
 export function nowIn(p: Own, w: Who, t: number | undefined): { phase: Phase; beat: number; t?: number } {
-  const beat = stepNow(p, w);
-  const past = beat > 1 || Object.values(p.steps).some((l) => l.length > 1) || (t ?? 0) > BREAK_OVER;
+  const now = stepNow(p, w);
+  const quick = now === 2 && !didIn(p, w, 2) && !p.film && t !== undefined && t <= RUN_OVER;
+  const past = (now > 1 && !quick) || Object.values(p.steps).some((l) => l.length > 1) || (t ?? 0) > BREAK_OVER;
+  const beat = past ? now : 1;
   const time = savedTime(p, t);
   return { phase: past ? phaseOf(p, 2) : 0, beat, ...(time !== null && { t: time }) };
+}
+
+const ranIn = (p: Point, w: Who, step: number) => p.events.some((e) => e.kind === 'move' && e.beat === step && mine(w)(e));
+/**
+ * Where an out puts a player. A run they were still on, or a breakout nobody drew, doesn't say where they were hit,
+ * so that isn't known until the scout says they made it to the end.
+ */
+export function hitAt(p: Own, w: Who, at: { phase: Phase; beat: number }): Pick<TrackEvent, 'x' | 'y' | 'spotUnknown'> {
+  const [x, y] = standing(p, w);
+  const known = at.phase > 0 && (at.beat > 1 ? !ranIn(p, w, at.beat) : ranIn(p, w, 1));
+  return { x, y, spotUnknown: known ? undefined : true };
+}
+/** Whether an out came during a run, so the scout can say if they made it to the end. */
+export const hitRunning = (p: Own, e: TrackEvent) => ranIn(p, e, e.beat) && (e.phase === 0 || (e.beat > 1 && stepsSet(p, e) < e.beat));
+/** The step whose run a player isn't known to have finished, because they were hit in it. */
+export function cutShort(p: Own, w: Who): number | undefined {
+  const e = p.events.find((q) => q.kind === 'out' && mine(w)(q));
+  return e?.spotUnknown && ranIn(p, w, e.beat) ? e.beat : undefined;
 }
 
 /** Without its times, when they can't be trusted. */
@@ -232,6 +254,7 @@ export function asFilm(p: Own): Own {
     ...untimed(p),
     film: true,
     clock: undefined,
+    stopped: undefined,
     // Watched from partway, or until partway: with no times, that says nothing.
     watch: p.watch?.filter((s) => !s.from && s.until === undefined),
   };
@@ -276,7 +299,7 @@ export function fromTalk(p: Own, evs: TrackEvent[], live: boolean, t?: number): 
     const at = nowIn(q, w, live ? t : undefined);
     if (!live && e.phase === 0 && stepsSet(q, w) < 2) Object.assign(at, { phase: 0, beat: 1 });
     const [x, y] = standing(q, w);
-    q = { ...q, events: [...q.events, { ...e, x, y, ...at }] };
+    q = { ...q, events: [...q.events, { ...e, x, y, ...at, ...(e.kind === 'out' && hitAt(q, w, at)) }] };
   }
   return q;
 }
@@ -336,6 +359,7 @@ export function aliveFor(p: Own, w: Who): number | undefined {
 
 /** Where a player was over the point: each spot, and from when. Undefined when any of those times isn't known. */
 export function spotsHeld(p: Own, w: Who): Array<{ at: Pt; from: number }> | undefined {
+  if (cutShort(p, w)) return undefined;
   const b = playedOf(p);
   const slot = onField(p).findIndex((x) => x.team === w.team && x.player === w.player);
   const out: Array<{ at: Pt; from: number }> = [{ at: spotAfter(b, slot, 1), from: 0 }];
@@ -364,9 +388,29 @@ export function maybeAt(p: Own, w: Who, when: Tapped): Pt[] {
     if (o !== undefined && o > 0) break;
     // Known to be there by then, so the spots before it are out.
     if (k > 1 && o !== undefined) spots = [];
+    // Hit on the way there: they may never have made it.
+    if (cutShort(p, w) === k) spots.push(spotAfter(b, slot, k - 1));
     spots.push(spotAfter(b, slot, k));
   }
   return spots;
+}
+
+// ---- The clock, touched during a point ----
+/**
+ * The game clock was stopped, started, or moved, so how long things lasted isn't known any more. Except when it was
+ * stopped once and nothing came after it but the result: then the stop was the end (`stopped`, by the game clock).
+ */
+export function touchClock(p: Own, was: GameClock | undefined, now: GameClock): Own {
+  const stop = !p.cut && p.clock?.end === undefined && was?.at !== undefined && now.at === undefined;
+  return { ...p, cut: true, stopped: stop ? now.acc : undefined };
+}
+/** Something was scouted after the stop, so the stop wasn't the end. */
+export const afterStop = (was: Point | undefined, p: Point): Point =>
+  p.stopped !== undefined && was && (p.events !== was.events || p.steps !== was.steps || p.watch !== was.watch) ? { ...p, stopped: undefined } : p;
+/** The point is over: `t` is now, by the game clock. Ended once: a changed result later keeps the real end. */
+export function endClock(p: Point, t: number | undefined): Point {
+  if (p.stopped !== undefined) return { ...p, cut: undefined, stopped: undefined, clock: { ...p.clock, end: p.stopped } };
+  return p.clock?.end !== undefined || p.film || t === undefined ? p : { ...p, clock: { ...p.clock, end: t } };
 }
 
 // ---- Playing it back ----
@@ -378,7 +422,7 @@ export interface Show {
   /** Seconds, by the clock, if this point has them. Else everyone's steps are just played one after another. */
   timed: boolean;
   /** Each player's steps, in order, and when they went out. */
-  slots: Array<{ steps: Array<{ beat: number; from: number; lasts: number }>; out?: number }>;
+  slots: Array<{ steps: Array<{ beat: number; from: number; lasts: number }>; out?: number; short?: boolean }>;
   /** When what's playing has no known order: [from, to] in seconds. */
   unsure: Array<[number, number]>;
 }
@@ -436,6 +480,14 @@ export function showOf(p: Own): Show {
     });
   outs.forEach((e, i) => {
     if (!e) return;
+    // Hit somewhere on a run: they go down partway, and the replay says the spot isn't known.
+    const ran = slots[i].steps.find((s) => s.beat === cutShort(p, men[i]));
+    if (ran) {
+      slots[i].out = ran.from + ran.lasts / 2;
+      slots[i].short = true;
+      if (e.phase) unsure.push([ran.from, ran.from + ran.lasts]);
+      return;
+    }
     slots[i].out = Math.max(end[i], typeof outAt[i] === 'number' ? starts(outAt[i]) : 0);
     if (e.phase && typeof outAt[i] !== 'number') unsure.push([end[i], end[i] + 1]);
   });

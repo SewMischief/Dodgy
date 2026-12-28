@@ -2,7 +2,7 @@ import type { Match, Phase, Point, Side, TeamKey, Tournament, TrackEvent, Penalt
 import { beatList, evOrder, lineup, normX, sortEvents, teamSide } from './logic';
 import { isUnknown } from './unknown';
 import { fmtSecs } from './watch';
-import { aliveFor, isOwn } from './ownSteps';
+import { aliveFor, cutShort, isOwn } from './ownSteps';
 
 export interface Filter {
   teamId?: string;
@@ -169,7 +169,9 @@ export function computeStats(list: Ctx[], f: Filter): Stats {
 
           // Heat maps, as if the team started on the left.
           const first = evs.find((e) => e.kind === 'move' && e.phase === 0 && e.team === k && e.player === pid);
-          if (first && (f.phase === undefined || f.phase === 0)) heat.breakout.push({ x: normX(first.x, side), y: first.y, shooting: first.shooting });
+          // Hit on the way: where they were headed isn't where they got to.
+          const made = first && !(isOwn(p) && cutShort(p, { team: k, player: pid }) === 1);
+          if (made && (f.phase === undefined || f.phase === 0)) heat.breakout.push({ x: normX(first.x, side), y: first.y, shooting: first.shooting });
           if (first) {
             for (const a of evs) {
               if (a.kind !== 'aim' || a.team !== k || a.player !== pid || a.phase !== 0) continue;
@@ -247,10 +249,15 @@ export const lifeText = (r: PlayerRow) => {
   const l = lifeOf(r);
   return !l ? '–' : l.by === 'time' ? fmtSecs(l.n) : l.n.toFixed(1);
 };
+/** How many of their points it's about, when that isn't all of them. */
+export const lifeOver = (r: PlayerRow) => {
+  const l = lifeOf(r);
+  return l && l.points < r.played ? `${l.points} of ${r.played}` : '';
+};
 /** What that number is, in words. */
 export function lifeLabel(r: PlayerRow): string {
   const l = lifeOf(r);
-  if (l?.by === 'moments') return 'Moments lived on average';
   if (!l) return 'Time alive: not known';
-  return `Time alive on average${l.points < r.played ? ` (${l.points} of ${r.played} points timed)` : ''}`;
+  const over = lifeOver(r);
+  return l.by === 'moments' ? `Moments lived on average${over && ` (${over} points)`}` : `Time alive on average${over && ` (${over} points timed)`}`;
 }

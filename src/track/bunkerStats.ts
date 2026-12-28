@@ -8,7 +8,7 @@ import { startSpot } from './startSpot.ts';
 import type { Match, Phase, Point, Side, TeamKey, Tournament, TrackEvent } from './types';
 import { beatSeconds, enough, everyoneWatched, ord, pointSeconds, watched } from './watch.ts';
 import { isUnknown } from './unknown.ts';
-import { type Own, aliveFor, isOwn, lengthOf, maybeAt, onField, outTap, playedOf, spotsHeld, stepsSet } from './ownSteps.ts';
+import { type Own, aliveFor, cutShort, isOwn, lengthOf, maybeAt, onField, outTap, playedOf, spotsHeld, stepsSet } from './ownSteps.ts';
 
 /** A bunker on the layout, as the card needs it: where it is and how far its sides reach. */
 export interface BunkerSpot {
@@ -191,7 +191,7 @@ export function bunkerCard(ids: string[], spots: BunkerSpot[], list: Ctx[]): Bun
       const teamsIn = new Map<TeamKey, boolean>();
       const own = (e: TrackEvent, w: { team: TeamKey; player: string }) => e.team === w.team && e.player === w.player;
       men.forEach((w, i) => {
-        const first = b.slots[i].steps.find((s) => isMine(s.x, s.y));
+        const first = b.slots[i].steps.find((s) => isMine(s.x, s.y) && s.beat !== cutShort(p, w));
         if (!first) return;
         const pr = playerRow(w.team, w.player);
         const early = first.beat === 1;

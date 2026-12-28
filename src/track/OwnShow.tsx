@@ -35,7 +35,7 @@ export default function OwnShow({ p, show, t, r, colors, ink, number, name }: { 
         return m.shots.map((s, k) => <WayMark key={i + ':' + k} from={shotFrom(m, s, from)} to={[s.tx, s.ty]} still={s.still} />);
       })}
       {men.map((w, i) => {
-        const [x, y] = on[i].beat ? poseAt(b, i, on[i].beat, on[i].sec) : spotAfter(b, i, 0);
+        const [x, y] = on[i].beat ? poseAt(b, i, on[i].beat, show.slots[i].short ? Math.min(on[i].sec, on[i].lasts / 2) : on[i].sec) : spotAfter(b, i, 0);
         const upField = teamSide(p, w.team) === 'left' ? 0 : 180;
         const out = show.slots[i].out;
         return (
@@ -49,7 +49,7 @@ export default function OwnShow({ p, show, t, r, colors, ink, number, name }: { 
             color={colors[w.team]}
             ink={ink[w.team]}
             number={number(w.team, w.player)}
-            name={name?.(w.team, w.player)}
+            name={name && name(w.team, w.player) + (show.slots[i].short && out !== undefined && t >= out ? ' ?' : '')}
           />
         );
       })}

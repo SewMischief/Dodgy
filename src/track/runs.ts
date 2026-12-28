@@ -300,6 +300,8 @@ export interface Press {
 export const TAP = 300;
 /** Holding still this long on a player, or on a step's number, is a hold. */
 export const HOLD = 500;
+/** A finger on Shoot that moved less than this (pixels) tapped it. */
+export const SWIPE = 10;
 /** The parts of a drawn route shot on, in pairs. */
 export function marks(pts: Pt[], press: Press[], now = performance.now()): number[] {
   const c = feet(pts);

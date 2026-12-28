@@ -6,7 +6,7 @@ import type { Own, Who } from './ownSteps';
 import type { Move, Pt } from './runs';
 
 const o = await import('./ownSteps.ts');
-const { computeStats, lifeOf, lifeText } = await import('./stats.ts');
+const { computeStats, lifeOf, lifeOver, lifeText } = await import('./stats.ts');
 const { bunkerCard } = await import('./bunkerStats.ts');
 const { combine } = await import('./merge.ts');
 const { made, checkMade } = await import('../lib/version.ts');
@@ -100,8 +100,8 @@ test('a shot is saved as straight, left, or right, never with a target', () => {
 
 test('a swipe on Shoot follows the screen, and is saved as the player’s own left or right', () => {
   assert.deepEqual([o.swiped(1, 0, -30), o.swiped(1, 0, 30), o.swiped(-1, 0, -30), o.swiped(-1, 0, 30)], ['L', 'R', 'R', 'L']);
-  assert.deepEqual([o.swiped(1, 3, 4), o.swiped(1, 40, 5), o.swiped(-1, -40, 5)], ['S', 'S', 'S']);
-  assert.equal(o.swiped(1, -40, 5), undefined, 'backwards means nothing');
+  assert.deepEqual([o.swiped(1, 3, 4), o.swiped(1, 40, -16), o.swiped(-1, 40, 16)], ['S', 'L', 'L'], 'a slanted swipe still says a side');
+  assert.deepEqual([o.swiped(1, 40, 5), o.swiped(1, -40, 5)], [undefined, undefined], 'a level one doesn’t');
   for (const dir of [1, -1] as const) for (const w of ['L', 'S', 'R'] as const) assert.equal(o.wayTo([60, 60], o.markEnd([60, 60], w, dir, 9), dir), w);
   assert.ok(o.markEnd([60, 60], o.swiped(-1, 0, -30)!, -1, 9)[1] < 60, 'the mark is on the side that was swiped');
 });
@@ -110,6 +110,73 @@ test('switching ends turns left into right, so the mark stays on the same side o
   const p = o.putMove(point(), a1, 1, { path: [[3, 46], [30, 20]], shots: [{ a: 1, b: 1, still: true, tx: 0, ty: 0, way: 'L' }] }, id);
   const q = switchEnds({ ...game([p]) }, 0).points[0];
   assert.equal(q.events.find((e) => e.shot)?.shot?.way, 'R');
+});
+
+test('switching ends turns a whole point, however far their first run went', () => {
+  const p = go(point(), a1, [134, 20]);
+  const [e] = switchEnds(game([p]), 0).points[0].events;
+  assert.deepEqual([e.path![0], e.x], [150 - p.events[0].path![0], 16]);
+});
+
+/** Out, as the screen logs it. */
+const hit = (p: Own, w: Who, t: number | undefined, made?: boolean): Own => {
+  const when = o.nowIn(p, w, t);
+  return { ...p, events: [...p.events, { id: id(), ...when, kind: 'out', ...w, ...o.hitAt(p, w, when), ...(made && { spotUnknown: undefined }) }] };
+};
+const lastOf = (p: Own) => p.events.at(-1)!;
+
+test('shot off the break: before a run, on it, or just after Set, and the spot isn’t made up', () => {
+  const drawn = o.putMove(point(), a1, 1, run([3, 46], [30, 20]), id);
+  for (const p of [point(), drawn, o.setStep(drawn, a1, 4000)]) {
+    const q = hit(p, a1, 6000);
+    assert.deepEqual([lastOf(q).phase, lastOf(q).beat, lastOf(q).spotUnknown], [0, 1, true]);
+  }
+  const { players, team, heat } = computeStats([{ match: game([{ ...hit(drawn, a1, 6000), done: true, winner: 'B' }]) }], { teamId: 'up' });
+  assert.equal(players.find((r) => r.playerId === 'a1')!.survivedBreakout, 0);
+  assert.equal(team!.lostByPhase[0], 1);
+  assert.deepEqual([heat.shotAt.length, heat.breakout.length], [0, 0], 'they never got there');
+  const made = computeStats([{ match: game([{ ...hit(drawn, a1, 6000, true), done: true, winner: 'B' }]) }], { teamId: 'up' }).heat;
+  assert.deepEqual([made.shotAt[0].x, made.breakout[0].x], [30, 30], 'unless the scout says so');
+  const s = o.showOf(hit(drawn, a1, 6000));
+  assert.ok(s.slots[0].short && s.slots[0].out! < s.slots[0].steps[0].lasts, 'the replay stops them partway');
+});
+
+test('an out long after the first Set, or in someone’s bunker, is where they stood', () => {
+  const p = hit(go(point(), a1, [30, 20], 4000), a1, 20000);
+  assert.deepEqual([lastOf(p).phase, lastOf(p).beat, lastOf(p).x, lastOf(p).spotUnknown], [1, 2, 30, undefined]);
+  const later = hit(o.putMove(go(point(), a1, [30, 20]), a1, 2, run([30, 20], [60, 20]), id), a1, 20000);
+  assert.deepEqual([lastOf(later).phase, lastOf(later).spotUnknown], [1, true], 'on their way to the next one');
+  assert.equal(o.hitRunning(later, lastOf(later)), true);
+});
+
+test('the bunker someone was running to isn’t one they were in, or shot from', () => {
+  const p = { ...hit(o.putMove(point(), a1, 1, run([3, 46], [40, 20]), id), a1, 6000), done: true, winner: 'B' as const, clock: { '0:1': 0, end: 60000 } };
+  assert.equal(o.spotsHeld(p, a1), undefined);
+  assert.equal(o.maybeAt(p, a1, { t: 6000 }).length, 2);
+  const card = bunkerCard(['one'], [{ id: 'one', x: 40, y: 20, r: 3 }], [{ match: game([p]) }]);
+  assert.deepEqual([card.used, card.died], [0, 0]);
+});
+
+test('the clock stopped just before the result is the end of the point; anything after the stop leaves it unknown', () => {
+  const p = go(point(), a1, [30, 20]);
+  const run1 = { acc: 1000, at: 0 };
+  const stop = { acc: 61000 };
+  const paused = o.touchClock(p, run1, stop);
+  assert.equal(o.lengthOf(paused), undefined);
+  assert.equal(o.lengthOf(o.endClock(paused, 61000) as Own), 60000);
+  const logged = o.afterStop(paused, { ...paused, events: [...paused.events] });
+  assert.equal(o.lengthOf(o.endClock(logged, 61000) as Own), undefined, 'scouted after it');
+  assert.equal(o.lengthOf(o.endClock(o.touchClock(paused, stop, { acc: 61000, at: 5 }), 90000) as Own), undefined, 'started again');
+  const moved = o.touchClock(p, run1, { acc: 5000, at: 0 });
+  assert.equal(o.lengthOf(o.endClock(o.touchClock(moved, { acc: 5000, at: 0 }, stop), 61000) as Own), undefined, 'moved before it');
+  assert.equal(o.lengthOf(o.endClock(p, 41000) as Own), 40000);
+});
+
+test('Stats says when Life covers only some of their points', () => {
+  const p = { ...hit(go(point(), a1, [30, 20]), a1, 38000), done: true, winner: 'B' as const, clock: { '0:1': 1000, end: 61000 } };
+  const { steps: _, ...old } = { ...p, id: 'q' };
+  const row = (ps: Point[]) => computeStats([{ match: game(ps) }], {}).players.find((r) => r.playerId === 'a1')!;
+  assert.deepEqual([lifeText(row([p, old, old])), lifeOver(row([p, old, old])), lifeOver(row([p]))], ['0:38', '1 of 3', '']);
 });
 
 test('a plan’s lanes become ways when a point starts from it, and saving a scouted breakout keeps only the runs', () => {
