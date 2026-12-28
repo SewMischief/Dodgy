@@ -305,7 +305,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       ...COMMON,
       { find: 'btn:‹ Scout', name: '‹ Scout', text: 'Back to all tournaments.' },
       { find: '.pg-pick', name: 'Layout picker', text: 'Pick the field layout, so tracking shows the right bunkers.' },
-      { find: 'btn:Share rosters', name: 'Share rosters', text: 'Sends this tournament’s teams to other staff iPads.' },
+      { find: 'btn:Share event', name: 'Share event', text: 'Makes a file with this event’s teams, schedule, and layout for other staff. After Import file on their device, their Scout is on it too. If you change the schedule, share it again: scores they typed in stay.' },
       { find: '.ready', name: 'Ready check', text: 'Green ticks mean it’s ready. Fix anything that isn’t ticked.' },
       { find: '.pg-filter', name: 'Matches, Teams, and Breakouts', text: 'Every match tracked here, the players, or every team’s breakouts on this layout. Ours include the ones drawn in Plan.' },
       { find: '.pg-add', name: '+', text: 'A new match: pick the two teams and their sides, then start. Under Teams or Breakouts it adds one of those.' },

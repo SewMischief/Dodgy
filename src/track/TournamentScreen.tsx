@@ -59,12 +59,12 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
     });
   };
 
-  const shareRosters = async () => {
+  const shareEvent = async () => {
     if (!tour) return;
     const r = await exportTournament(tour);
-    if (r !== 'cancelled') flash('Tournament file ready to send to the other staff');
+    if (r !== 'cancelled') flash('Event file ready to send to the other staff');
   };
-  useDodgyItems([{ key: 'share', label: 'Share rosters', icon: LINE_ICON.share, onClick: () => void shareRosters() }]);
+  useDodgyItems([{ key: 'share', label: 'Share event', icon: LINE_ICON.share, onClick: () => void shareEvent() }]);
 
   if (!tour) return <div className="loading">Loading…</div>;
   const back: TrackScreen = { name: 'tour', id, tab };

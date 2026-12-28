@@ -6,6 +6,7 @@ import { SECTION_ICON } from '../lib/sectionIcons';
 import { Confirm, Sheet, Toast } from '../components/Sheet';
 import { listLayouts, newId, type LayoutSummary } from '../lib/store';
 import { defaultIn } from '../lib/defaultLayout';
+import { stampSchedule } from './mixSchedules';
 import { loadTournaments, saveTournament } from './store';
 import { isPro } from '../events/pro';
 import { DIVISIONS, PRO, divisionOf, loadTeams } from '../library/store';
@@ -73,7 +74,7 @@ export default function RostersScreen({ onTeamPage }: { onTeamPage?: (teamKey: s
   };
 
   const saveTour = (next: Tournament) => {
-    const t = { ...next, updatedAt: Date.now() };
+    const t = stampSchedule(tour ?? undefined, { ...next, updatedAt: Date.now() }, Date.now());
     setTours((all) => (all ? all.map((x) => (x.id === t.id ? t : x)) : all));
     void saveTournament(t);
   };

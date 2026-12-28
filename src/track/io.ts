@@ -5,11 +5,15 @@ import type { Layout } from '../lib/types';
 import { checkMade, made, type Made } from '../lib/version';
 import { farApart, norm } from '../lib/names';
 import { loadLayout, newId, saveLayout } from '../lib/store';
+import { cleanSent, eventFromFile, sentEvent, type SentEvent } from '../events/fromFile';
 import { isPro } from '../events/pro';
 import { loadAllEvents, saveEvent } from '../events/store';
 import type { DodgyEvent } from '../events/types';
 import { loadTeams } from '../library/store';
+import { cleanNotes, type PackedNote } from './gameNotes';
+import { packNotes, restoreNotes } from './gameNotesStore';
 import { matchKey } from './keys';
+import { mixSchedules } from './mixSchedules';
 import type { Breakout, Match, Player, Team, Tournament } from './types';
 import { loadBreakouts, loadMatch, loadTournaments, saveBreakouts, saveMatch, saveTournament } from './store';
 
@@ -26,6 +30,8 @@ export interface MatchFile {
   trip?: string;
   /** Its event's first day. */
   start?: string;
+  /** What was typed or said in the game, with its audio. */
+  notes?: PackedNote[];
 }
 
 export interface TournamentFile {
@@ -35,6 +41,8 @@ export interface TournamentFile {
   tournament: Tournament;
   trip?: string;
   start?: string;
+  /** Its event's details, for a device that doesn't have it yet. */
+  event?: SentEvent;
   layout?: Layout;
   breakouts?: Breakout[];
 }
@@ -93,18 +101,20 @@ const about = (tour: Tournament, events: DodgyEvent[]) => {
   return { trip: e?.teamTrip?.id, start: e?.start };
 };
 
-export const matchFile = (match: Match, tournament: Tournament, events: DodgyEvent[]): MatchFile => ({ dodgy: 'match', v: 1, match, tournament, ...about(tournament, events) });
+export const matchFile = (match: Match, tournament: Tournament, events: DodgyEvent[], notes: PackedNote[] = []): MatchFile => ({
+  dodgy: 'match', v: 1, match, tournament, ...about(tournament, events), ...(notes.length && { notes }),
+});
 
 export async function exportMatch(m: Match, t: Tournament): Promise<string> {
-  const f: MatchFile = { ...matchFile(m, t, await loadAllEvents()), made: made([], [m]) };
+  const f: MatchFile = { ...matchFile(m, t, await loadAllEvents(), await packNotes([m.id])), made: made([], [m]) };
   const res = await shareFile(`${safeName(t.name)}-${safeName(m.label || 'match')}.dodgymatch.json`, JSON.stringify(f));
   if (res !== 'cancelled') await saveMatch({ ...m, sharedAt: Date.now() });
   return res;
 }
 
 export async function exportMatches(ms: Match[], tours: Tournament[]): Promise<string> {
-  const events = await loadAllEvents();
-  const items = ms.flatMap((m) => tours.filter((t) => t.id === m.tournamentId).map((t) => matchFile(m, t, events)));
+  const [events, notes] = await Promise.all([loadAllEvents(), packNotes(ms.map((m) => m.id))]);
+  const items = ms.flatMap((m) => tours.filter((t) => t.id === m.tournamentId).map((t) => matchFile(m, t, events, notes.filter((n) => n.note.matchId === m.id))));
   const res = await shareFile(`dodgy-matches-${new Date().toISOString().slice(0, 10)}.dodgymatch.json`, JSON.stringify({ dodgy: 'bundle', v: 1, made: made([], ms), items }));
   if (res !== 'cancelled') for (const m of ms) await saveMatch({ ...m, sharedAt: Date.now() });
   return res;
@@ -113,7 +123,9 @@ export async function exportMatches(ms: Match[], tours: Tournament[]): Promise<s
 export async function exportTournament(t: Tournament): Promise<string> {
   const layout = t.layoutId ? await loadLayout(t.layoutId) : undefined;
   const breakouts = t.layoutId ? await loadBreakouts(t.layoutId) : [];
-  const f: TournamentFile = { dodgy: 'tournament', v: 1, made: made(breakouts), tournament: t, ...about(t, await loadAllEvents()), layout: layout && toShare(layout), breakouts };
+  const events = await loadAllEvents();
+  const event = sentEvent(events.find((e) => e.tournamentId === t.id));
+  const f: TournamentFile = { dodgy: 'tournament', v: 1, made: made(breakouts), tournament: t, ...about(t, events), event, layout: layout && toShare(layout), breakouts };
   return shareFile(`${safeName(t.name)}.dodgytournament.json`, JSON.stringify(f));
 }
 
@@ -132,6 +144,7 @@ export async function importAny(text: string, myStaffId?: string): Promise<strin
   let tours = 0;
   let skipped = 0;
   let damaged = 0;
+  const news = new Set<string>();
   for (const it of items) {
     if (!it || typeof it !== 'object') continue;
     if (it.dodgy !== 'tournament' && it.dodgy !== 'match') continue;
@@ -148,7 +161,9 @@ export async function importAny(text: string, myStaffId?: string): Promise<strin
         const have = await loadLayout(it.layout.id);
         if (!have) await saveLayout(it.layout);
       }
-      await mergeTournament(t, it, events);
+      const here = (await mergeTournament(t, it, events)).get(t.id) ?? t.id;
+      const said = await eventFromFile((await loadTournaments(true)).find((x) => x.id === here) ?? t, { start: it.start, ...cleanSent(it.event) }, it.trip, it.layout?.id);
+      if (said) news.add(said);
       if (it.layout && it.breakouts?.length) {
         const mine = await loadBreakouts(it.layout.id);
         const ids = new Set(mine.map((b) => b.id));
@@ -157,6 +172,8 @@ export async function importAny(text: string, myStaffId?: string): Promise<strin
       tours++;
     } else if (it.dodgy === 'match' && sent) {
       const m = inTour(sent, await mergeTournament(t, it, events));
+      // Also with a game that's already here: notes this device doesn't have are added, and none is changed.
+      await restoreNotes(cleanNotes(it.notes).filter((n) => n.note.matchId === m.id).map((n) => ({ ...n, note: { ...n.note, packed: undefined } })));
       if (m.staff && m.staff === myStaffId) {
         // My own match coming back: keep whichever is newer.
         const mine = await loadMatch(m.id);
@@ -181,7 +198,7 @@ export async function importAny(text: string, myStaffId?: string): Promise<strin
   if (matches) parts.push(`${matches} match${matches > 1 ? 'es' : ''}`);
   if (skipped) parts.push(`${skipped} already here`);
   if (damaged) parts.push(`${damaged} damaged and left out`);
-  return 'Added ' + parts.join(', ');
+  return ['Added ' + parts.join(', '), ...news].join('. ');
 }
 
 type Ids = Map<string, string>;
@@ -275,8 +292,7 @@ async function mergeTournament(theirs: Tournament, { trip, start }: Pick<MatchFi
   await saveTournament({
     ...mine,
     teams,
-    games: mine.games?.length ? mine.games : t.games,
-    brackets: mine.brackets?.length ? mine.brackets : t.brackets,
+    ...mixSchedules(mine, t),
     // One that isn't on this device would keep the event's own from counting once it's added.
     layoutId: mine.layoutId ?? (t.layoutId && (await loadLayout(t.layoutId)) ? t.layoutId : undefined),
     updatedAt: Date.now(),

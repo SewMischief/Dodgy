@@ -98,6 +98,8 @@ export interface Tournament {
   division?: string;
   teams: Team[];
   brackets?: Bracket[];
+  /** When its games were last planned another way (not when a score came in), on whichever device that was. See mixSchedules.ts. */
+  scheduleAt?: number;
   createdAt: number;
   updatedAt: number;
 }

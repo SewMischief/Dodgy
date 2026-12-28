@@ -171,6 +171,7 @@ export function cleanTournament(v: unknown): Tournament | undefined {
     createdAt: num(v.createdAt, 1e13) ? v.createdAt : Date.now(),
     updatedAt: num(v.updatedAt, 1e13) ? v.updatedAt : Date.now(),
   };
+  if (v.scheduleAt !== undefined && !(num(v.scheduleAt, 1e13) && v.scheduleAt <= Date.now() + 86_400_000)) delete t.scheduleAt;
   if (v.games !== undefined) t.games = list(v.games).filter((g) => isObj(g) && typeof g.a === 'string' && typeof g.b === 'string' && num(g.sa) && num(g.sb));
   if (v.brackets !== undefined) t.brackets = list(v.brackets).filter((b) => named(b) && Array.isArray(b.teamIds));
   return t as unknown as Tournament;

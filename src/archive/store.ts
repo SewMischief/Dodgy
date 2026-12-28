@@ -9,7 +9,7 @@ import type { Layout } from '../lib/types';
 import { cleanLayout, cleanMatch, cleanTournament } from '../lib/importCheck';
 import { isPlanBreakout, listMatches, loadBreakouts, loadMatches, loadTournaments, saveBreakouts, saveMatch, saveTournament } from '../track/store';
 import type { Breakout, Match, Tournament } from '../track/types';
-import { cleanNotes, type GameNote } from '../track/gameNotes';
+import { cleanNotes, type PackedNote } from '../track/gameNotes';
 import { markPacked, markUnpacked, packNotes, restoreNotes } from '../track/gameNotesStore';
 import { loadAllEvents, loadEvent, saveEvent } from '../events/store';
 import type { DodgyEvent } from '../events/types';
@@ -28,7 +28,7 @@ export interface ArchivePack {
   tournament?: Tournament;
   matches: Match[];
   /** The games' talk and notes, with clip audio (Plan B step 3a; missing on older packs). */
-  notes?: Array<{ note: GameNote; audio?: string }>;
+  notes?: PackedNote[];
 }
 
 export interface ArchiveRow {
