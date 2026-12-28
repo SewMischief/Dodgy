@@ -6,12 +6,14 @@ import type { Match } from '../track/types.ts';
 import type { DodgyEvent } from './types.ts';
 import type { TeamTrip } from './teamTrip.ts';
 
-const { clear } = await import('idb-keyval');
+const { clear, set } = await import('idb-keyval');
 const { TEAM_DEFAULT } = await import('../lib/teamDefault.ts');
-const { loadTournaments, saveMatch } = await import('../track/store.ts');
+const { loadTournaments, saveMatch, saveTournament } = await import('../track/store.ts');
 const { homeEvent } = await import('./homeEvent.ts');
 const { CURRENT_EVENT } = await import('./pick.ts');
 const { blankEvent, deleteEvent, listEvents, loadAllEvents, saveEvent } = await import('./store.ts');
+const { teamsHere } = await import('./fromTrip.ts');
+const { compare } = await import('./teamTrip.ts');
 const { teamPick } = await import('./teamPick.ts');
 const { askTeam, followTeam, makeDefault, setDefault } = await import('./teamTournament.ts');
 
@@ -98,6 +100,31 @@ test('changes to the trip come along, and what this device changed stays', async
   assert.deepEqual([now.place, now.end, now.teamTrip!.version], ['My Place', '2027-06-04', 2]);
   assert.deepEqual((await loadTournaments()).find((t) => t.id === now.tournamentId)!.teams.map((t) => t.name), ['Seattle Uprising', 'Late Entry']);
   assert.equal(await home(), false);
+});
+
+test('a team that drops out takes nothing with it that was typed in here', async () => {
+  await set('library:teams', [{ id: 'l1', key: 'heat', name: 'Heat', players: [{ id: 'h1', name: 'Al Poe', number: '4' }], updatedAt: 1 }, { id: 'l2', key: 'impact', name: 'Impact', players: [{ id: 'i1', name: 'Jo Kim', number: '7' }], updatedAt: 1 }]);
+  const going = ['Seattle Uprising', 'Heat', 'Impact', 'Local Boys', 'Nobody Yet'];
+  team.trips[0] = trip('open', { teams: going });
+  team.default = 'open';
+  await home();
+  const e = (await homeEvent()).ev!;
+  const here = async () => (await loadTournaments()).find((t) => t.id === e.tournamentId)!;
+  const tour = await here();
+  const typed = { id: 'q', name: 'Ann', number: '1' };
+  await saveTournament({ ...tour, teams: tour.teams.map((t) => (t.name === 'Local Boys' ? { ...t, players: [typed] } : t.name === 'Heat' ? { ...t, players: [{ ...t.players[0], number: '44' }] } : t)) });
+  team.trips[0] = trip('open', { version: 2, teams: ['Seattle Uprising'] });
+  await home();
+  // The two that are only what the trip and the Library brought leave.
+  assert.deepEqual((await here()).teams.map((t) => t.name), ['Seattle Uprising', 'Heat', 'Local Boys']);
+  // Send to team asks before they come off, and never puts them back on the trip by itself.
+  const { teams, stays } = await teamsHere((await homeEvent()).ev!);
+  const c = compare((await homeEvent()).ev!, teams, team.trips[0], stays);
+  assert.deepEqual([c.info.teams, c.same], [['Seattle Uprising'], false]);
+  team.trips[0] = trip('open', { version: 3, teams: going });
+  await home();
+  const back = (await here()).teams;
+  assert.deepEqual([back.length, back.find((t) => t.name === 'Local Boys')!.players, back.find((t) => t.name === 'Heat')!.players[0].number], [5, [typed], '44']);
 });
 
 test('an event of that name is used instead of a second one, and a closed or deleted one stays that way', async () => {

@@ -36,10 +36,13 @@ function isFor(e: DodgyEvent, trip: TeamTrip | undefined, trips: TeamTrip[]): bo
 /** Someone is scouting a game here: started in the last half day (one left open longer was forgotten), and not over. */
 const scouting = async () => (await listMatches()).some((m) => !m.imported && !m.endedAt && m.createdAt > Date.now() - 12 * 3_600_000);
 
-/** What only the trip has comes into its event. Where each has something else, this device's stays, and Send to team shows it. */
+/**
+ * What only the trip has comes into its event. Where each has something else, this device's stays, and Send to team shows it.
+ * A team that dropped out leaves only if nobody changed it here.
+ */
 async function bring(e: DodgyEvent, trip: TeamTrip): Promise<DodgyEvent | undefined> {
   const { teams, stays } = await teamsHere(e);
-  return intoEvent(e.id, compare(e, teams, trip, stays, ['name', 'place', 'dates']).info, trip);
+  return intoEvent(e.id, compare(e, teams, trip, stays, ['name', 'place', 'dates']).info, trip, false);
 }
 
 async function follow(showing: () => boolean): Promise<boolean> {

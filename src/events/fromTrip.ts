@@ -7,6 +7,7 @@ import { newId } from '../lib/store';
 import { teamFromName, withTeams } from '../library/roster';
 import { loadTeams } from '../library/store';
 import { listMatches, loadTournaments, saveTournament } from '../track/store';
+import type { LibraryTeam } from '../library/types';
 import type { Team, Tournament } from '../track/types';
 import { blankEvent, ensureTournament, loadEvent, saveEvent, saveEventInfo } from './store';
 import { hasTeam, infoOf, mix, nameHere, tripInfo, type TeamTrip } from './teamTrip';
@@ -28,14 +29,20 @@ export async function teamsHere(e: DodgyEvent): Promise<{ teams: Team[]; stays: 
   return tour ? { teams: tour.teams, stays: await staysHere(tour) } : { teams: [], stays: () => false };
 }
 
-/** The same tournament with the teams going: new ones bring their Library rosters, and the ones that dropped out leave. */
-async function withGoing(tour: Tournament, going: string[], tripId: string): Promise<Tournament> {
+/** A team exactly as its trip and the Library brought it, so leaving loses nothing anyone did here. */
+const untouched = (t: Team, library: LibraryTeam[]) => JSON.stringify({ ...t, id: '' }) === JSON.stringify({ ...teamFromName(t.name, library), id: '' });
+
+/**
+ * The same tournament with the teams going: new ones bring their Library rosters, and the ones that dropped out leave. When
+ * nobody was asked first, one that someone changed here stays.
+ */
+async function withGoing(tour: Tournament, going: string[], tripId: string, asked: boolean): Promise<Tournament> {
   if (!going.length) return tour;
   const [goes, here, stays] = [hasTeam(going), hasTeam(tour.teams.map((t) => t.name)), await staysHere(tour)];
-  const kept = tour.teams.filter((t) => !t.name.trim() || goes(t.name) || stays(t.name));
+  const library = await loadTeams();
+  const kept = tour.teams.filter((t) => !t.name.trim() || goes(t.name) || stays(t.name) || !(asked || untouched(t, library)));
   const add = going.filter((n) => !here(n));
   if (!add.length) return kept.length === tour.teams.length ? tour : { ...tour, teams: kept };
-  const library = await loadTeams();
   const used = new Set(tour.teams.map((t) => t.id));
   const idFor = (name: string) => {
     const id = `${tripId}-${norm(name).replace(/[^a-z0-9]/g, '')}`;
@@ -46,9 +53,9 @@ async function withGoing(tour: Tournament, going: string[], tripId: string): Pro
 
 /**
  * Brings an event and its trip together: `info` is what both have now (`mix` in teamTrip.ts), and `trip` is the trip as
- * the team has it. Returns the event as saved.
+ * the team has it. `asked`: someone saw what changes, and tapped. Returns the event as saved.
  */
-export async function intoEvent(id: string, info: TripInfo, trip: TeamTrip): Promise<DodgyEvent | undefined> {
+export async function intoEvent(id: string, info: TripInfo, trip: TeamTrip, asked = true): Promise<DodgyEvent | undefined> {
   const found = await loadEvent(id);
   if (!found) return undefined;
   const e = info.teams.length ? await ensureTournament(found, `trip-${trip.id}`) : found;
@@ -57,7 +64,7 @@ export async function intoEvent(id: string, info: TripInfo, trip: TeamTrip): Pro
   const tour = (await loadTournaments()).find((t) => t.id === e.tournamentId);
   let teams = tour?.teams ?? [];
   if (tour) {
-    const next = await withGoing(tour, info.teams, trip.id);
+    const next = await withGoing(tour, info.teams, trip.id, asked);
     teams = next.teams;
     const rename = (s?: string) => (s === e.name ? name : s);
     if (next !== tour || (name !== e.name && (tour.name === e.name || tour.event === e.name))) await saveTournament({ ...next, name: rename(tour.name)!, event: rename(tour.event), updatedAt: Date.now() });
