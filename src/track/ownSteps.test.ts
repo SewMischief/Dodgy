@@ -215,3 +215,34 @@ test('only a file with these points needs the new Dodgy', () => {
   assert.equal(made([], [game([{ ...point(), steps: undefined }])]).data, 1);
   assert.throws(() => checkMade({ made: made([], [game([point()])]) }, 2), /newer Dodgy/);
 });
+
+test('where someone stands goes by their steps, even if close-out was marked and taken back', () => {
+  let p = go(point(), a1, [30, 20]);
+  p = { ...go({ ...p, beats: [1, 0, 1] }, a1, [50, 20], 8000), beats: [1, 0, 0] };
+  p = out(go(p, a1, [70, 20], 16000), a1, 30000);
+  const e = p.events.find((q) => q.kind === 'out')!;
+  assert.deepEqual([e.x, e.y], [70, 20]);
+});
+
+test('a clock moved during the point leaves no order, no times, and no kill credit made from them', () => {
+  const p = { ...out(go(go(point(), a1, [30, 20]), a1, [50, 20], 5000), b1, 67000, a1), cut: true };
+  assert.equal(o.orderOf(o.stepTap(p, a1, 2), o.outTap(p, p.events.at(-1)!)), undefined);
+  assert.equal(o.savedTime(p, 90000), null);
+  assert.equal(o.maybeAt(p, a1, o.outTap(p, p.events.at(-1)!)).length, 2, 'they may have been at either spot');
+  assert.ok(!o.showOf(p).timed);
+  const both = combine([game([{ ...p, id: 'x' }], { id: 'm1' }), game([{ ...go(point(), a2, [30, 90]), id: 'y' }], { id: 'm2' })]).match.points[0] as Own;
+  assert.ok(Object.values(both.steps).flat().every((t) => t === null) && both.events.every((e) => e.t === undefined));
+});
+
+test('two outs on the break have no known order in the replay', () => {
+  let p = go(go(point(), a1, [30, 20]), a2, [90, 90]);
+  p = { ...p, events: p.events.concat([a2, a1].map((w, i) => ({ id: 'o' + i, kind: 'out' as const, phase: 0 as const, beat: 1, ...w, x: 0, y: 0, t: 3000 + i * 9000 }))) };
+  const s = o.showOf(p);
+  const [x, y] = [s.slots[0].out!, s.slots[1].out!].sort((m, n) => m - n);
+  assert.ok(x < y && s.unsure.some(([f, t]) => f <= x && t > y));
+});
+
+test('a breakout drawn after that player’s out is still the breakout', () => {
+  const p = { ...point(), events: [{ id: 'o', kind: 'out' as const, phase: 1 as const, beat: 1, ...a1, x: 3, y: 46 }] };
+  assert.equal(o.putMove(p, a1, 1, run([3, 46], [30, 20]), id).events.find((e) => e.kind === 'move')!.phase, 0);
+});

@@ -19,7 +19,7 @@ import { computeStats, kd, lifeLabel, lifeOf, lifeText, pct, teamIdOf, type Filt
 import HeatField from './HeatField';
 import Replay from './Replay';
 import { TEAM_COLOR, TEAM_COLOR_HC, sortEvents } from './logic';
-import { isOwn, onField } from './ownSteps';
+import { isOwn, onField, timeOf } from './ownSteps';
 import { WAY } from './useRunDrags';
 import { csv, exportMatches, safeName, shareDataUrl, shareFile } from './io';
 import type { TrackScreen } from './screen';
@@ -402,7 +402,7 @@ const lifeRank = (r: PlayerRow) => {
 };
 /** When an action was tapped, in seconds since the point began, if that's known. */
 const secsIn = (p: Point, e: TrackEvent) => {
-  const t = e.t ?? p.steps?.[`${e.team}:${e.player}`]?.[e.beat - 1];
+  const t = timeOf(p, e);
   return typeof t === 'number' ? (t / 1000).toFixed(1) : '';
 };
 

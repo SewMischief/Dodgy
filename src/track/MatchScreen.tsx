@@ -796,15 +796,19 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     if (!m?.film && m?.gameClock?.at === undefined) saveClock(runClock(m?.gameClock, true, Date.now()));
     setPoint((p) => {
       let events = p.events.filter((e) => !e.fromBreakout);
+      // A point scouted in team moments before v3.89, and started over, keeps them: they aren't anyone's own steps.
+      const own = isOwn(p) || !events.length;
       const add = (k: TeamKey, bid?: string) => {
         const b = breakouts.find((x) => x.id === bid);
         if (!b) return;
         // Someone already drawn (the point was started before) stays as they are.
         const has = (e: TrackEvent) => events.some((o) => o.team === k && o.player === e.player && o.beat === 1);
-        events = [...events, ...fromPlan(p, breakoutEvents(b, k, teamSide(p, k), lineup(p, k), staff)).filter((e) => !has(e))];
+        const planned = breakoutEvents(b, k, teamSide(p, k), lineup(p, k), staff);
+        events = [...events, ...(own ? fromPlan(p, planned).filter((e) => !has(e)) : planned)];
       };
       add('A', bA);
       add('B', bB);
+      if (!own) return stamp({ ...p, started: true, breakoutA: bA, breakoutB: bB, events }, clockKey(0, 1));
       // Everyone runs the breakout at once; after it, each player has steps of their own (Goldy, Dec 27).
       const next: Point = { ...p, started: true, breakoutA: bA, breakoutB: bB, events, steps: p.steps ?? {}, film: m?.film || undefined, watch: p.watch?.map((w) => (w.from <= ord(0, 1) ? { ...w, from: 0 } : w)) };
       return next.clock ? next : stamp(next, clockKey(0, 1));

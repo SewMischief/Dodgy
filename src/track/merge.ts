@@ -1,7 +1,7 @@
 import type { Match, Point, TeamKey, TrackEvent } from './types';
 import { flipSide, lineup, other } from './logic';
 import { pointSlots } from './pointMatch';
-import { type Own, isOwn, toOwn } from './ownSteps';
+import { type Own, isOwn, toOwn, untimed } from './ownSteps';
 
 // Several staff log the same match on their own iPads. Their copies share a match key.
 // Nothing is overwritten: the combined view picks, for each player in each point, whose log to use.
@@ -87,7 +87,12 @@ export function combine(copies: Match[]): Combined {
     if (!have.length) continue;
     // One scout's steps and another's team moments: the moments become each player's own order too.
     const own = have.some((c) => isOwn(pt(c)));
-    if (own) for (const c of have) at.set(c, toOwn(pt(c)));
+    if (own)
+      for (const c of have) {
+        const p = toOwn(pt(c));
+        // A copy whose clock was touched has no times to add; which copy that was can't be told once they're one.
+        at.set(c, p.cut ? untimed(p) : p);
+      }
     // Point result and players: the first copy that finished the point.
     const head = have.find((c) => pt(c).done) ?? have[0];
     const hp = pt(head);

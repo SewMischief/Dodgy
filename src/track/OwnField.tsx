@@ -206,7 +206,7 @@ export default function OwnField({ p, over, layout, library, placed, states, col
   const pill = held >= 0 ? note : said || note;
   const orange = edit || held >= 0;
   const count = slot < 0 ? 0 : last(slot);
-  const times = slot < 0 ? [] : p.steps[keyOf(slot)] ?? [];
+  const times = slot < 0 ? [] : (p.steps[keyOf(slot)] ?? []).map((t) => (p.cut ? null : t));
 
   const lit = slot < 0 || !drags.way || drags.way === 'S' ? '' : (drags.way === 'L') === (facing(p, men[slot]) > 0) ? 'up' : 'down';
 

@@ -111,7 +111,7 @@ export interface PlayerState {
 
 export const pkey = (team: TeamKey, player: string) => `${team}:${player}`;
 
-/** Where everyone is at the end of the given beat (or before it, when exclusive). */
+/** Where everyone is at the end of the given beat (or before it, when exclusive). With steps of their own: after everyone's last. */
 export function stateAt(p: Point, phase: Phase, beat: number, exclusive = false): Map<string, PlayerState> {
   const limit = order(phase, beat);
   const out = new Map<string, PlayerState>();
@@ -123,9 +123,11 @@ export function stateAt(p: Point, phase: Phase, beat: number, exclusive = false)
       out.set(pkey(team, id), { team, player: id, x, y, alive: true, aims: [], penalties: [] });
     });
   });
-  const evs = sortEvents(p.events);
+  // A player's own steps go by their number: close-out can be marked, and taken back, around any of them.
+  const own = isOwn(p);
+  const evs = own ? [...p.events].sort((a, b) => a.beat - b.beat) : sortEvents(p.events);
   for (const e of evs) {
-    const o = evOrder(e);
+    const o = own ? -Infinity : evOrder(e);
     if (exclusive ? o >= limit : o > limit) break;
     const s = out.get(pkey(e.team, e.player));
     if (!s) continue;

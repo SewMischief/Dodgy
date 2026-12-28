@@ -1,10 +1,10 @@
-import { type Own, onField } from './ownSteps';
+import { type Own, onField, timeOf } from './ownSteps';
 import type { TeamKey, TrackEvent } from './types';
 import { fmtSecs } from './watch';
 
 /** Which of their steps something was in, and when it was tapped, if that's known. */
 export function whenOf(p: Own, e: TrackEvent): string {
-  const t = e.kind === 'move' || e.kind === 'aim' ? p.steps[`${e.team}:${e.player}`]?.[e.beat - 1] : e.t;
+  const t = timeOf(p, e);
   const part = e.kind === 'out' || e.kind === 'penalty' || e.kind === 'note' ? (e.phase === 0 ? 'On the break' : e.phase === 2 ? 'Close-out' : 'After the break') : e.beat === 1 ? 'Breakout' : `Step ${e.beat}`;
   return part + (typeof t === 'number' ? `, tapped at ${fmtSecs(t / 1000)}` : '');
 }

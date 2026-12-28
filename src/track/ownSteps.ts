@@ -52,7 +52,7 @@ export function sinceStart(p: Point, clock: GameClock | undefined, now: number):
  * be a rewind, or the clock being put right, and nobody can tell which. So it isn't known until the clock catches up.
  */
 export function savedTime(p: Own, t: number | undefined): number | null {
-  if (t === undefined || p.film) return null;
+  if (t === undefined || p.film || p.cut) return null;
   const last = Math.max(0, ...Object.values(p.steps).flatMap((l) => l.map((x) => x ?? 0)), ...p.events.map((e) => e.t ?? 0));
   return t < last ? null : t;
 }
@@ -61,8 +61,10 @@ export interface Tapped {
   t: number | null | undefined;
   from?: string;
 }
-export const outTap = (p: Point, e: TrackEvent): Tapped => ({ t: e.t, from: p.from?.[keyOf(e)] });
-export const stepTap = (p: Own, w: Who, step: number): Tapped => ({ t: p.steps[keyOf(w)]?.[step - 1], from: p.from?.[keyOf(w)] });
+/** A clock that was stopped or moved during the point makes any two of its times look further apart, or closer, than they were. */
+export const timeOf = (p: Point, e: TrackEvent): number | null | undefined => (p.cut ? undefined : e.kind === 'move' || e.kind === 'aim' ? p.steps?.[keyOf(e)]?.[e.beat - 1] : e.t);
+export const outTap = (p: Point, e: TrackEvent): Tapped => ({ t: timeOf(p, e), from: p.from?.[keyOf(e)] });
+export const stepTap = (p: Own, w: Who, step: number): Tapped => ({ t: p.cut ? undefined : p.steps[keyOf(w)]?.[step - 1], from: p.from?.[keyOf(w)] });
 /** Which came first: under 0 = a, over 0 = b. Undefined = not known, and nothing may guess. */
 export function orderOf(a: Tapped, b: Tapped): number | undefined {
   if (typeof a.t !== 'number' || typeof b.t !== 'number' || a.from !== b.from) return undefined;
@@ -183,7 +185,7 @@ export function putMove(p: Own, w: Who, step: number, m: Move, newId: () => stri
   for (const beat of [...changed].sort((a, b) => a - b)) {
     const s = now.slots[slot].steps.find((x) => x.beat === beat);
     if (!s) continue;
-    const before = p.events.find((e) => is(e) && e.beat === beat);
+    const before = p.events.find((e) => is(e) && e.beat === beat && (e.kind === 'move' || e.kind === 'aim'));
     const base = { phase: before?.phase ?? phaseOf(p, beat), beat, team: w.team, player: w.player, ...(staff && { staff }) };
     const move = moveOf(now, slot, beat);
     const start = spotAfter(now, slot, beat - 1);
@@ -222,13 +224,14 @@ export function nowIn(p: Own, w: Who, t: number | undefined): { phase: Phase; be
   return { phase: past ? phaseOf(p, 2) : 0, beat, ...(time !== null && { t: time }) };
 }
 
+/** Without its times, when they can't be trusted. */
+export const untimed = (p: Own): Own => ({ ...p, steps: Object.fromEntries(Object.entries(p.steps).map(([k, l]) => [k, l.map(() => null)])), events: p.events.map(({ t: _, ...e }) => e) });
+
 /** This point is from video after all: the times saved so far can't be trusted. */
 export function asFilm(p: Own): Own {
   return {
-    ...p,
+    ...untimed(p),
     film: true,
-    steps: Object.fromEntries(Object.entries(p.steps).map(([k, l]) => [k, l.map(() => null)])),
-    events: p.events.map(({ t: _, ...e }) => e),
     clock: undefined,
     // Watched from partway, or until partway: with no times, that says nothing.
     watch: p.watch?.filter((s) => !s.from && s.until === undefined),
@@ -389,9 +392,10 @@ export function showOf(p: Own): Show {
   const men = onField(p);
   const outs = men.map((w) => p.events.find((e) => e.kind === 'out' && mine(w)(e)));
   const list = men.map((_, i) => b.slots[i].steps.map((s) => s.beat));
-  const timed = men.some((w) => p.steps[keyOf(w)]?.some((t) => t !== null)) || outs.some((e) => e?.t !== undefined);
+  const outAt = outs.map((e) => (e?.phase ? outTap(p, e).t : undefined));
+  const timed = !p.cut && (men.some((w) => p.steps[keyOf(w)]?.some((t) => t !== null)) || outs.some((e) => e?.t !== undefined));
   // Taps in a row, each close to the one before, start together at the first one's time.
-  const taps = men.flatMap((w, i) => [...list[i].filter((k) => k > 1).map((k) => stepTap(p, w, k).t), outs[i]?.phase ? outs[i]!.t : undefined].flatMap((t) => (typeof t === 'number' ? [{ i, t }] : []))).sort((x, y) => x.t - y.t);
+  const taps = men.flatMap((w, i) => [...list[i].filter((k) => k > 1).map((k) => stepTap(p, w, k).t), outAt[i]].flatMap((t) => (typeof t === 'number' ? [{ i, t }] : []))).sort((x, y) => x.t - y.t);
   const groups: Array<{ from: number; to: number; who: Set<number> }> = [];
   for (const { i, t } of taps) {
     const g = groups.at(-1);
@@ -424,17 +428,30 @@ export function showOf(p: Own): Show {
       for (const k of l) {
         if (k < 2) continue;
         const { t } = stepTap(p, men[i], k);
-        const from = Math.max(broke, end[i], typeof t === 'number' ? starts(t) : 0);
+        const due = typeof t === 'number' ? starts(t) : 0;
+        const from = Math.max(broke, end[i], due);
         put(i, k, from);
-        if (typeof t !== 'number') unsure.push([from, end[i]]);
+        // Held up by a run that takes longer to play than it took, enough to land after something tapped later.
+        if (typeof t !== 'number' || from - due >= NEAR / 1000) unsure.push([from, end[i]]);
       }
     });
   outs.forEach((e, i) => {
     if (!e) return;
-    slots[i].out = Math.max(end[i], e.phase && typeof e.t === 'number' ? starts(e.t) : 0);
-    if (e.phase && typeof e.t !== 'number') unsure.push([end[i], end[i] + 1]);
+    slots[i].out = Math.max(end[i], typeof outAt[i] === 'number' ? starts(outAt[i]) : 0);
+    if (e.phase && typeof outAt[i] !== 'number') unsure.push([end[i], end[i] + 1]);
   });
-  for (const g of groups) if (g.who.size > 1) unsure.push([g.from / 1000, Math.max(...[...g.who].flatMap((i) => slots[i].steps.filter((s) => Math.abs(s.from - g.from / 1000) < 0.01).map((s) => s.from + s.lasts)), g.from / 1000 + 1)]);
+  // Two outs on the break: they show where each run ends, which says nothing about who went first.
+  const broken = outs.flatMap((e, i) => (e && !e.phase ? [slots[i].out!] : []));
+  if (broken.length > 1) unsure.push([Math.min(...broken), Math.max(...broken) + 1]);
+  // Tapped close together: unsure from the first of them until the last is done.
+  for (const g of groups) {
+    if (g.who.size < 2) continue;
+    const spans = [...g.who].flatMap((i): Array<[number, number]> => {
+      const inIt = (t: number | null | undefined) => typeof t === 'number' && t >= g.from && t <= g.to;
+      return [...slots[i].steps.filter((s) => s.beat > 1 && inIt(stepTap(p, men[i], s.beat).t)).map((s): [number, number] => [s.from, s.from + s.lasts]), ...(inIt(outAt[i]) ? [[slots[i].out!, slots[i].out! + 1] as [number, number]] : [])];
+    });
+    unsure.push([Math.min(...spans.map((s) => s[0])), Math.max(...spans.map((s) => s[1]))]);
+  }
   return { b, men, timed, slots, unsure, total: Math.max(1, ...end, ...slots.map((s) => s.out ?? 0)) + 0.6 };
 }
 /** What a slot is doing `t` seconds in: the step, and how far into it. */

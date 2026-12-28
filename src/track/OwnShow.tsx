@@ -1,7 +1,7 @@
 import { Group } from 'react-konva';
 import PlayerMark from './PlayerMark';
-import { RunLine, WayMark } from './RunMarks';
-import { moveOf, poseAt, spotAfter } from './breakoutPlay';
+import { LookLine, RunLine, WayMark } from './RunMarks';
+import { looking, moveOf, poseAt, spotAfter, stepAt } from './breakoutPlay';
 import { iconPlan } from './iconShape';
 import { teamSide } from './logic';
 import { type Own, type Show, facing, marked, slotAt } from './ownSteps';
@@ -19,9 +19,12 @@ export default function OwnShow({ p, show, t, r, colors, ink, number, name }: { 
       {men.map((w, i) => {
         if (!busy(i)) return null;
         const m = moveOf(b, i, on[i].beat);
+        const st = stepAt(b, i, on[i].beat);
         return (
           <Group key={'r' + i} opacity={0.5}>
             {m.path.length > 1 && <RunLine path={m.path} color={colors[w.team]} />}
+            {/* An aim from an older Dodgy's copy, combined into this one. */}
+            {looking(st) && <LookLine from={[st.x, st.y]} to={[st.tx, st.ty]} />}
           </Group>
         );
       })}
