@@ -16,6 +16,10 @@ export interface PlaySetup {
   body?: string;
   cap?: string;
   mirror?: boolean;
+  /** The jersey number of whoever is playing, if they have one. */
+  number?: string;
+  /** Which Uprising jersey your team wears: UJ-A (10 Years), unless this says B (the space alien). */
+  jersey?: 'A' | 'B';
   /** The theme's colors, by their names in styles.css. */
   colors: Record<string, string>;
 }

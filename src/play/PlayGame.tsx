@@ -44,7 +44,8 @@ export default function PlayGame({ layout, library, settings, onClose }: { layou
   const [state, setState] = useState<'loading' | 'stuck' | 'open'>('loading');
   useEffect(() => {
     if (state !== 'loading') return;
-    const t = setTimeout(() => setState('stuck'), SLOW_MS);
+    // The game loading can hold this timer up until after it said it's open.
+    const t = setTimeout(() => setState((s) => (s === 'loading' ? 'stuck' : s)), SLOW_MS);
     return () => clearTimeout(t);
   }, [state]);
 
@@ -68,6 +69,7 @@ export default function PlayGame({ layout, library, settings, onClose }: { layou
           body: s.bodyColor,
           cap: s.capColor,
           mirror: s.mirrorColors,
+          number: s.me?.staff ? undefined : s.me?.number,
           colors: Object.fromEntries(COLORS.map((c) => [c, css.getPropertyValue(c).trim()])),
         };
         frame.current?.contentWindow?.postMessage({ play: 'setup', setup } satisfies ToGame, location.origin);

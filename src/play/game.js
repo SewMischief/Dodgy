@@ -9,7 +9,8 @@ import { uiFont } from '../lib/font';
 import { inverted, setInverted, sign } from '../lib/invert';
 import { bestOf, loadTimes, saveTimes } from './drill';
 import { aimedAt, loadGames, MAX_GAMES, MAX_POINTS, playerName, PointLog, saveGames, sumUp } from './matchlog';
-import { kind, LAYOUTS, LOOK, onLeave, onOpen, PHONE, VINYL } from './kit';
+import { kind, LAYOUTS, LOOK, NUMBER, onLeave, onOpen, PHONE, VINYL } from './kit';
+import { at as handAt, B as JT, hold, holdPod, Player, pod as makePod, put as putHand, rest as restAt } from './players';
 
 const FF = uiFont();
 /* ---------- helpers ---------- */
@@ -587,6 +588,8 @@ function setup(){gl.toneMapping=THREE.NeutralToneMapping;gl.toneMappingExposure=
  const pm=new THREE.PMREMGenerator(gl);scene.environment=pm.fromScene(air).texture;scene.environmentIntensity=LOOK.envIntensity;pm.dispose();
  const box=new THREE.WebGLCubeRenderTarget(768,{type:THREE.HalfFloatType});new THREE.CubeCamera(1,9000,box).update(gl,air);scene.background=box.texture;sky.geometry.dispose();sky.material.dispose();
  scene.fog=new THREE.Fog(LOOK.fog,LOOK.fogNear,LOOK.fogFar);scene.add(new THREE.HemisphereLight(LOOK.hemiSky,LOOK.hemiGround,LOOK.hemiIntensity));const sun=new THREE.DirectionalLight(LOOK.sunColor,LOOK.sunIntensity);sun.position.copy(SUN);scene.add(sun);
+ // the same light on your own marker and gloves, with the sun over your shoulder
+ const sun2=sun.clone();sun2.position.set(-1,2,1);handS.add(new THREE.HemisphereLight(LOOK.hemiSky,LOOK.hemiGround,LOOK.hemiIntensity),sun2);handS.environment=scene.environment;handS.environmentIntensity=LOOK.envIntensity;
  MATS=[wobbly(vinyl())];
  const std=o=>new THREE.MeshStandardMaterial(o),flat=(w,h,m,x,y,z,r)=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);q.position.set(x,y,z);q.rotation.y=r;scene.add(q);return q};
  const gm=std({map:tex(turf()),roughness:.95}),sh={value:null};ground=sh;gm.onBeforeCompile=s=>{s.uniforms.tSh=sh;s.fragmentShader='uniform sampler2D tSh;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb*=texture2D(tSh,vMapUv).rgb;')};
@@ -602,7 +605,8 @@ function setup(){gl.toneMapping=THREE.NeutralToneMapping;gl.toneMappingExposure=
  const wall=std({color:LOOK.walls,roughness:.95,side:2}),board=std({color:LOOK.boards,roughness:.8});for(const[x,z,w,r]of D(FW+60,FH/2+30))flat(w,26,wall,x,13,z,r);
  for(const[x,z,w,r]of D(FW+14,FH/2+7)){const q=new THREE.Mesh(new THREE.BoxGeometry(w,3,.3),board);q.position.set(x,1.5,z);q.rotation.y=r;scene.add(q);EDGE.push([q,x,z,r])}
  const bg=bannerGeometry();
- const im=new Image();im.onload=()=>{const t=new THREE.Texture(im);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.needsUpdate=true;const m=new THREE.Mesh(bg,new THREE.MeshLambertMaterial({map:t}));m.position.set(75,0,60);scene.add(m)};im.src='./banners.webp'}
+ const im=new Image();im.onload=()=>{const t=new THREE.Texture(im);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.needsUpdate=true;const m=new THREE.Mesh(bg,new THREE.MeshLambertMaterial({map:t}));m.position.set(75,0,60);scene.add(m)};im.src='./banners.webp'
+ gl.compile(handS,handC)} // so your first reload doesn't stutter
 function inst(geo,mat,list){const m=new THREE.InstancedMesh(geo,mat,list.length),d=new THREE.Object3D(),c=new THREE.Color();list.forEach((q,i)=>{d.position.set(q[0],q[1],q[2]);d.scale.set(...(q[3]||[1,1,1]));d.rotation.y=q[5]||0;d.updateMatrix();m.setMatrixAt(i,d.matrix);if(q[4])m.setColorAt(i,c.set(q[4]))});m.frustumCulled=false;scene.add(m);return m}
 function buildField(){if(!MATS)setup();if(layoutG){scene.remove(layoutG);layoutG.traverse(o=>o.geometry&&o.geometry.dispose())}layoutG=new THREE.Group();const k=[[],[]];for(const b of B)k[b.x>75.5?1:0].push(b);k.forEach(l=>layoutG.add(buildBunkers(l,MATS[0])));scene.add(layoutG);
  if(ground.value)ground.value.dispose();ground.value=tex(shadowMap());ground.value.colorSpace=THREE.NoColorSpace;clearPaint();if(typeof mapDirty==='function')mapDirty()}
@@ -627,54 +631,58 @@ function bsplat(w,b){if(!calm)wobble(b);const h=onSkin(w,b);let a=[b.x,b.y,b.z];
  if(phase!=='demo')fx.push({k:'burst',x:a[0],y:a[1],z:a[2],s:b.s,t:.18})}
 
 /* ---------- players ---------- */
-// one mesh out of many small pieces: [geometry, color, position, rotation, scale]
-function bits(list,lo){if(lo)list=list.map(q=>[LOW.get(q[0])||q[0],...q.slice(1)]);const P3=[],N3=[],C=[],o=new THREE.Object3D(),c=new THREE.Color(),n=new THREE.Matrix3(),v=new THREE.Vector3();for(const[g0,col,p=[0,0,0],r=[0,0,0],s=[1,1,1]]of list){const g=g0.index?g0.toNonIndexed():g0;o.position.set(...p);o.rotation.set(...r);o.scale.set(...s);o.updateMatrix();n.getNormalMatrix(o.matrix);c.set(col);const a=g.attributes.position,b=g.attributes.normal;for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(o.matrix);P3.push(v.x,v.y,v.z);v.fromBufferAttribute(b,i).applyMatrix3(n).normalize();N3.push(v.x,v.y,v.z);C.push(c.r,c.g,c.b)}}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P3,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N3,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));return g}
-const BX=new THREE.BoxGeometry(1,1,1),SP=new THREE.SphereGeometry(.5,14,10),CY=new THREE.CylinderGeometry(.5,.5,1,12),CP=new THREE.CapsuleGeometry(.5,.6,4,12),HP=Math.PI/2,LOW=new Map([[SP,new THREE.SphereGeometry(.5,7,5)],[CY,new THREE.CylinderGeometry(.5,.5,1,6)],[CP,new THREE.CapsuleGeometry(.5,.6,2,6)]]);
-const KIT=[{j:'#ffd21a',k:'#1b1f22',t:'#1b1f22',lens:'#ff7a1a',g:'#ffd21a'},{j:'#ff3d9a',k:'#5a0f38',t:'#ffffff',lens:'#7fe3ff',g:'#ff3d9a'}];
-const markerBits=(c,d='#22282c')=>[
- [BX,c,[.2,.13,0],[0,0,0],[.98,.17,.13]],[BX,c,[.16,.03,0],[0,0,0],[.78,.1,.11]],[BX,d,[.5,.225,0],[0,0,0],[.3,.03,.08]],[BX,d,[-.05,.225,0],[0,0,0],[.26,.03,.08]],[CY,d,[-.31,.13,0],[0,0,HP],[.135,.06,.135]],
- [CY,'#aeb7bb',[.2,.13,.067],[HP,0,0],[.06,.012,.06]],[CY,'#aeb7bb',[-.12,.13,.067],[HP,0,0],[.05,.012,.05]],[CY,'#aeb7bb',[.2,.13,-.067],[HP,0,0],[.06,.012,.06]],
- [CY,c,[.86,.15,0],[0,0,HP],[.095,.5,.095]],[CY,d,[1.38,.15,0],[0,0,HP],[.075,.68,.075]],[CY,c,[1.69,.15,0],[0,0,HP],[.085,.07,.085]],
- [BX,d,[-.04,-.2,0],[0,0,.22],[.15,.4,.105]],[BX,d,[.12,-.09,0],[0,0,0],[.26,.03,.06]],[BX,d,[.23,-.04,0],[0,0,0],[.03,.12,.06]],[BX,c,[.09,-.05,0],[0,0,.15],[.025,.1,.03]],
- [CY,d,[.55,-.13,0],[0,0,0],[.12,.34,.12]],[CY,c,[.55,-.31,0],[0,0,0],[.13,.05,.13]],
- [CY,d,[.3,.27,0],[0,0,0],[.11,.12,.11]],[CP,d,[.2,.47,0],[0,0,HP-.14],[.31,.34,.29]],[CP,c,[.12,.545,0],[0,0,HP-.14],[.22,.34,.25]],[BX,d,[.42,.38,0],[0,0,-.14],[.2,.16,.2]],
- [CP,c,[-.6,-.17,0],[0,0,HP+.12],[.27,.52,.27]],[CY,'#aeb7bb',[-.24,-.12,0],[0,0,HP+.12],[.1,.16,.1]]];
-let FG=null;const figs=[];
+/* The people themselves, and what they wear, are in players.ts. Here each one is stood up, bent, and turned to match the move being made. */
+const HP=Math.PI/2,KIT=[{},{}],NUMS={F:restAt(JT.footR).y};
+const figs=[];
 /* team colors: yours from Settings, theirs is pink, but never the same as yours */
-let worn='';function dress(){const a=opt.color;let b=1;if(b===a)b=a===1?2:1;const k=a+','+b;if(k===worn)return;worn=k;[a,b].forEach((c,i)=>{COL[i]=TC[c];KIT[i]={j:TC[c],k:TCD[c],t:i?'#ffffff':'#1b1f22',lens:i?'#7fe3ff':'#ff7a1a',g:TC[c]}});FG=null;for(const q of figs)if(q){scene.remove(q.g)}figs.length=0;document.documentElement.style.setProperty('--us',COL[0]);document.documentElement.style.setProperty('--them',COL[1]);if(handS)buildHand()}
-function figKit(){const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85});const kit=(q,lo)=>{const bits2=l=>bits(l,lo);return{mat,
-  torso:bits2([[CP,q.j,[0,1.12,0],[0,0,0],[.78,.98,1.18]],[BX,q.t,[.34,1.25,0],[0,0,0],[.12,.62,.5]],[CP,q.k,[0,.22,0],[0,0,0],[.74,.36,.98]],[SP,q.j,[0,1.72,.52],[0,0,0],[.52,.5,.46]],[SP,q.j,[0,1.72,-.52],[0,0,0],[.52,.5,.46]],[BX,q.k,[-.36,.42,0],[0,0,0],[.2,.34,1.1]],...[-.39,-.13,.13,.39].map(z=>[CP,'#dfeaf0',[-.5,.45,z],[0,0,0],[.21,.5,.21]]),[BX,q.t,[-.37,1.42,0],[0,0,0],[.08,.2,.82]],[BX,q.t,[-.38,1.1,0],[0,0,0],[.08,.34,.2]],[SP,q.k,[0,.02,0],[0,0,0],[.86,.7,1.16]],[CY,q.k,[0,1.98,0],[0,0,0],[.34,.3,.34]]]),
-  head:bits2([[SP,q.k,[-.02,.12,0],[0,0,0],[.8,.88,.8]],[BX,q.k,[-.3,.14,0],[0,0,0],[.16,.5,.5]],[SP,q.lens,[.17,.17,0],[0,0,0],[.6,.4,.84]],[BX,'#15191b',[.1,.17,0],[0,0,0],[.5,.09,.87]],[SP,'#15191b',[.2,-.13,0],[0,0,0],[.66,.48,.66]],[BX,'#2c3337',[.47,-.12,0],[0,0,.2],[.1,.24,.3]],[SP,q.j,[.02,.33,0],[0,0,-.1],[.84,.5,.78]],[BX,q.j,[.42,.38,0],[0,0,-.16],[.38,.06,.62]]]),
-  gun:bits2(markerBits(q.g)),thigh:bits2([[CP,q.k,[0,.5,0],[0,0,0],[.6,.62,.6]],[BX,q.j,[.02,.55,0],[0,0,0],[.14,.5,.62]]]),shin:bits2([[CP,q.k,[0,.5,0],[0,0,0],[.46,.64,.46]],[SP,q.t==='#ffffff'?q.t:'#3c4448',[.1,.02,0],[0,0,0],[.5,.42,.48]]]),shoe:bits2([[CP,'#f4f4f4',[.16,0,0],[0,0,HP],[.28,.44,.34]]]),arm:bits2([[CP,q.j,[0,.5,0],[0,0,0],[.4,.62,.4]]]),fore:bits2([[CP,q.j,[0,.42,0],[0,0,0],[.32,.54,.32]],[SP,'#15191b',[0,.98,0],[0,0,0],[.27,.26,.27]]]),
-  paint:bits2([[SP,COL[q===KIT[0]?1:0],[.36,1.2,.1],[0,0,0],[.2,.5,.46]]])}};FG=KIT.map(q=>({...kit(q),lo:kit(q,true)}))}
-function fig(i,side){if(!FG)figKit();let f=figs[i];if(f&&f.side===side)return f;if(f)scene.remove(f.g);const k=FG[side],M=n=>{const m=new THREE.Mesh(k[n],k.mat);m.nm=n;f.parts.push(m);f.g.add(m);return m};f=figs[i]={side,parts:[],lo:false,g:new THREE.Group(),h:3,t:.1,b:0};f.g.rotation.order='YXZ';
- f.torso=M('torso');f.paint=new THREE.Mesh(k.paint,k.mat);f.paint.nm='paint';f.torso.add(f.paint);f.head=M('head');f.gun=M('gun');f.legs=[0,1].map(()=>[M('thigh'),M('shin'),M('shoe')]);f.arms=[0,1].map(()=>[M('arm'),M('fore')]);
- f.sh=new THREE.Mesh(FG.disc||(FG.disc=new THREE.CircleGeometry(1.3,20)),FG.shade||(FG.shade=new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.32,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})));f.sh.rotation.x=-HP;f.sh.position.y=.03;f.sh.renderOrder=1;f.g.add(f.sh);scene.add(f.g);return f}
-const UP=new THREE.Vector3(0,1,0),va=new THREE.Vector3();
-function bone(m,a,b){m.position.set(a[0],a[1],a[2]);va.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);const l=va.length()||.01;m.scale.set(1,l,1);m.quaternion.setFromUnitVectors(UP,va.divideScalar(l))}
+let worn='';function dress(){const a=opt.color;let b=1;if(b===a)b=a===1?2:1;const k=a+','+b;if(k===worn)return;worn=k;COL[0]=TC[a];COL[1]=TC[b];KIT[0]={j:COL[0],hit:COL[1]};KIT[1]={j:COL[1],hit:COL[0]};for(const q of figs)if(q){scene.remove(q.g);q.who.dispose()}figs.length=0;document.documentElement.style.setProperty('--us',COL[0]);document.documentElement.style.setProperty('--them',COL[1]);if(handS)buildHand()}
+const SHADE=[new THREE.CircleGeometry(1.3,20),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.32,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})];
+/* Looks go with the body (bid), not the seat: when you carry on as a teammate, you wear that teammate's jersey. */
+const looks=p=>p?p.bid%opt.size%5:0;
+// your number is on your jersey and hopper. A player can carry their own: p.print={name,number,jersey}, where jersey is 'A' or 'B'
+const printOf=p=>p.print||{number:p.bid?'':NUMBER};
+function fig(p){const i=p.bid,n=looks(p),print=printOf(p),key=[n,p.side,JSON.stringify(print)].join();let f=figs[i];if(f&&f.key===key)return f;if(f){scene.remove(f.g);f.who.dispose()}f=figs[i]={key,who:new Player(KIT[p.side]||KIT[0],n,p.side,print),lo:false,g:new THREE.Group(),h:3,t:.1,b:0};f.g.rotation.order='YXZ';f.g.add(f.who.mesh);
+ f.sh=new THREE.Mesh(...SHADE);f.sh.rotation.x=-HP;f.sh.position.y=.03;f.sh.renderOrder=1;f.g.add(f.sh);scene.add(f.g);return f}
 function joint(a,b,l1,l2,px,py,pz){const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],d=Math.min(hyp(dx,dy,dz),(l1+l2)*.995)||.01,s=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-s*s)),u=[dx/d,dy/d,dz/d],k=px*u[0]+py*u[1]+pz*u[2];let q=[px-u[0]*k,py-u[1]*k,pz-u[2]*k];const n=hyp(...q)||1;return[a[0]+u[0]*s+q[0]/n*h,a[1]+u[1]*s+q[1]/n*h,a[2]+u[2]*s+q[2]/n*h]}
-function pose(p,x,y,a,dt,o={}){const f=fig(o.i??p.i,p.side),K=1-Math.exp(-dt*13),pr=p.st===2;f.g.visible=true;f.g.position.set(x,0,y);
- {const lo=hyp(x-cam.position.x,y-cam.position.z)>46*lerp(1,ZOOM,zoomK);if(lo!==f.lo){f.lo=lo;const k=lo?FG[p.side].lo:FG[p.side];for(const m of f.parts)m.geometry=k[m.nm]}} // simpler shapes far away
+/* An arm or a leg: from its top joint to its end, bent toward (px, py, pz). */
+function limb(w,up,low,a,b,l1,l2,px,py,pz){const e=joint(a,b,l1,l2,px,py,pz),f=[0,1,2].map(i=>e[i]-(a[i]+b[i])/2);w.set(up,a,[0,1,2].map(i=>e[i]-a[i]),f);w.set(low,e,[0,1,2].map(i=>b[i]-e[i]),f)}
+const mG=new THREE.Matrix4(),mH=new THREE.Matrix4(),eu=new THREE.Euler(),SHO=[restAt(JT.armL),restAt(JT.armR)],HIPS=[restAt(JT.thighL),restAt(JT.thighR)],LEN=(a,b)=>restAt(a).distanceTo(restAt(b)),L1=LEN(JT.armR,JT.foreR),L2=.926,L3=LEN(JT.thighR,JT.shinR),L4=LEN(JT.shinR,JT.footR);
+function pose(p,x,y,a,dt,o={}){const f=fig(p),w=f.who,K=1-Math.exp(-dt*13),pr=p.st===2;f.g.visible=true;f.g.position.set(x,0,y);
+ {const lo=hyp(x-cam.position.x,y-cam.position.z)>32*lerp(1,ZOOM,zoomK);if(lo!==f.lo){f.lo=lo;w.far(lo)}}w.out(p.out);
  f.g.rotation.y=-a;
- const lean=(p.lx*-Math.sin(a)+p.ly*Math.cos(a))||0;const sl=p.slide>0;f.h+=((sl?.85:[3.02,1.32,.5][p.st])-f.h)*K;f.t+=((sl?-.3:[.13,.42,1.36][p.st])-f.t)*K;f.b+=((pr?-1.3:0)-f.b)*K;{const th=.675,q=pr?.4:.62+.3*(f.h/3);f.sh.scale.set(pr?1.7:1.75*q+.2,pr?.8:.72,1);f.sh.rotation.z=pr?0:a-th;f.sh.position.x=pr?0:Math.cos(th-a)*1.25*q;f.shz=pr?0:Math.sin(th-a)*1.25*q}f.paint.visible=!!p.out;
- const sp=hyp(p.vx,p.vy),md=sp>1?adiff(Math.atan2(p.vy,p.vx),a):0,ph=p.step*.62,am=sl?0:Math.min(1.25,sp*.075),sn=Math.sin(f.t),cs=Math.cos(f.t),rl=clamp(lean*.09,-.25,.25),bob=pr?0:Math.abs(Math.cos(ph))*am*.12;
- const back=pr?0:-lean,hip=[f.b,f.h+bob,back*.62],nk=[f.b+sn*2,f.h+bob+cs*2,rl*.6];f.sh.position.z=back*.8+f.shz;f.torso.position.set(...hip);f.torso.rotation.set(Math.atan2(nk[2]-hip[2],2),0,-f.t);f.head.position.set(nk[0]+(pr?.5:.12),nk[1]+(pr?.18:.3),nk[2]);f.head.rotation.set(rl,0,o.pi||0);
- f.hd=(f.hd??1)+((p.hd||1)-(f.hd??1))*K;const R1=f.hd>0?1:0,pi=o.pi??0,dn=p.out||pr?0:1-rise(p.up??gunUp()),g=[nk[0]+(pr?1.15:.95)-dn*1.15,nk[1]-(pr?-.02:.1)-dn*.75,nk[2]+(.2+.62*dn)*f.hd],rel=p.rl>0?.5+Math.sin(p.rl*8)*.12:0;f.gun.visible=true;f.gun.position.set(...g);f.gun.rotation.set(rel,0,pi-(p.out?1.1:rel*.6)-(p.dive>0?.5:0)-dn*2.75);if(p.out)f.gun.position.y-=1.1;
- for(const s of[0,1]){const z=s?.5:-.5,sh=[nk[0]-sn*.3,nk[1]-cs*.3,nk[2]+z*1.12];let h=s===R1?[g[0]-.04,g[1]-.22,g[2]]:[g[0]+.56-(rel?.45:0),g[1]-.2+(rel?.75:0),g[2]-.06*f.hd];if(p.out&&s!==R1)h=[nk[0]+.1,nk[1]+1.55,nk[2]+z*1.5];const e=joint(sh,h,.95,.95,0,-1,z);bone(f.arms[s][0],sh,e);bone(f.arms[s][1],e,h);
-  const w=ph+(s?0:Math.PI),st=pr?0:p.st?.75*(s?1:-1):sp>1?0:.3*(s?1:-1),sw=Math.sin(w)*am,l=Math.max(0,Math.cos(w))*am*.55,hp=[hip[0],hip[1]-.05,hip[2]+z*.6];
-  const ft=sl?[f.b+(s?2.5:.7)*Math.cos(md),.2,back+z*.8+(s?2.5:.7)*Math.sin(md)]:pr?[f.b-2.5+Math.sin(w)*.5*Math.min(1,sp*.2),.2,z*1.5]:[f.b+Math.cos(md)*sw+st*(1-Math.min(1,am)),.17+l,back+z*.72+Math.sin(md)*sw],kn=joint(hp,ft,1.52,1.52,1,.25,pr?z*3:z*.4);bone(f.legs[s][0],hp,kn);bone(f.legs[s][1],kn,ft);f.legs[s][2].position.set(ft[0],ft[1]-.03,ft[2]);f.legs[s][2].rotation.set(0,-md*Math.min(1,am)*.6,-l*.7)}
+ const lean=(p.lx*-Math.sin(a)+p.ly*Math.cos(a))||0;const sl=p.slide>0;f.h+=((sl?.85:[3.02,1.32,.5][p.st])-f.h)*K;f.t+=((sl?-.3:[.13,.42,1.36][p.st])-f.t)*K;f.b+=((pr?-1.3:0)-f.b)*K;{const th=.675,q=pr?.4:.62+.3*(f.h/3);f.sh.scale.set(pr?1.7:1.75*q+.2,pr?.8:.72,1);f.sh.rotation.z=pr?0:a-th;f.sh.position.x=pr?0:Math.cos(th-a)*1.25*q;f.shz=pr?0:Math.sin(th-a)*1.25*q}
+ const sp=hyp(p.vx,p.vy),md=sp>1?adiff(Math.atan2(p.vy,p.vx),a):0,ph=p.step*.62,am=sl?0:Math.min(1.25,sp*.075),go=Math.min(1,am),sn=Math.sin(f.t),cs=Math.cos(f.t),rl=clamp(lean*.09,-.25,.25),bob=pr?0:Math.abs(Math.cos(ph))*am*.12;
+ f.hd=(f.hd??1)+((p.hd||1)-(f.hd??1))*K;
+ // hips turn part of the way toward where they're running, and the chest a little away from the marker
+ const back=pr?0:-lean,hip=[f.b,f.h+bob,back*.62],nk=[f.b+sn*2,f.h+bob+cs*2,rl*.6],hy=pr?0:(Math.abs(md)>HP?md-Math.sign(md)*Math.PI:md)*go*.4,pt=pr||sl?f.t:f.t*.45,cy=pr||p.out?0:.16*f.hd;f.sh.position.z=back*.8+f.shz;
+ w.set(JT.pelvis,hip,[Math.sin(pt),Math.cos(pt),0],[Math.cos(hy)*Math.cos(pt),-Math.sin(pt)*Math.cos(hy),Math.sin(hy)]);w.set(JT.chest,hip,[nk[0]-hip[0],nk[1]-hip[1],nk[2]-hip[2]],[cs*Math.cos(cy),-sn*Math.cos(cy),Math.sin(cy)]);
+ const R1=f.hd>0?1:0,pi=o.pi??0,dn=p.out||pr?0:1-rise(p.up??gunUp()),rel=p.rl>0?.5+Math.sin(p.rl*8)*.12:0,aim=p.out||dn>.5?0:1;
+ mH.makeRotationFromEuler(eu.set(rl+.1*f.hd*aim,0,(o.pi||0)-(pr?0:.04),'XYZ')).setPosition(nk[0]+(pr?.42:.24),nk[1]+(pr?.16:.19),nk[2]+(rl*.25)+.05*f.hd*aim);w.place(JT.head,mH);
+ const g=[nk[0]+(pr?1.15:1.02)-dn*1.15,nk[1]-(pr?-.02:.1)-dn*(p.out?.75:.45+.38*f.h)-(p.out?1.1:0),nk[2]+(.2+.62*dn)*f.hd];mG.makeRotationFromEuler(eu.set(rel,0,pi-(p.out?1.1:rel*.6)-(p.dive>0?.5:0)-dn*2.75,'XYZ')).setPosition(...g);w.place(JT.gun,mG);
+ for(const s of[0,1]){const z=s?.5:-.5,q=s?1:-1,free=p.out&&s!==R1;
+  const up1=free?[nk[0]+.25,nk[1]+1.15,nk[2]+z*1.7]:null;
+  // On the start box one hand holds the marker back, and the other is ready to run.
+  const h=s===R1?hold(w,!!s,'grip',mG):free?putHand(w,!!s,handAt(up1,[0,1,0],[1,0,0])):dn>0?putHand(w,!!s,handAt([nk[0]+.62,nk[1]-1.35,nk[2]+z*1.35],[.75,-.5,-.25*q],[-.3,-.35,-q]),mG,Math.min(1,dn*1.4)):rel?putHand(w,!!s,new THREE.Matrix4().multiplyMatrices(mG,handAt([.12,.62,-.22*f.hd],[.35,.9,.1*f.hd],[.5,-.2,.8*f.hd]))):hold(w,!!s,'fore',mG);
+  limb(w,s?JT.armR:JT.armL,s?JT.foreR:JT.foreL,w.carry(JT.chest,SHO[s]),h,L1,L2,-.12,pr?-.45:-1,q*(free?1.4:.62));
+  // Down on the back knee when crouched and still. Up on both feet to move.
+  const kn=p.st===1?(1-Math.min(1,sp*.25))*Math.max(0,-q*f.hd):0,wk=ph+(s?0:Math.PI),st=pr?0:(p.st?.75:sp>1?0:.62)*q*f.hd,sw=Math.sin(wk)*am,l=Math.max(0,Math.cos(wk))*am*.55,tip=pr?-1.35:sl?(s===R1?.75:.1):-l*.7-kn*1.05-Math.max(0,-sw)*.35,up=NUMS.F+(tip<0?-Math.sin(tip)*.58:Math.sin(tip)*.3); // a tipped foot rests on its toe or heel
+  const ft=sl?[f.b+(s===R1?2.5:.7)*Math.cos(md),up,back+z*.8+(s===R1?2.5:.7)*Math.sin(md)]:pr?[f.b-2.5+Math.sin(wk)*.5*Math.min(1,sp*.2),up,z*1.5]:[f.b+Math.cos(md)*sw+st*(1-go),up+l,back+z*lerp(1.25,.55,go)+Math.sin(md)*sw];
+  const ky=hy*1.4,kx=lerp(1,.75,kn);limb(w,s?JT.thighR:JT.thighL,s?JT.shinR:JT.shinL,w.carry(JT.pelvis,HIPS[s]),ft,L3,L4,kx*Math.cos(ky),lerp(.25,-.05,kn),pr?z*3:z*.4+kx*Math.sin(ky));
+  mH.makeRotationFromEuler(eu.set(0,pr||sl?0:-(hy*2.2)-.14*q,tip,'YXZ')).setPosition(...ft);w.place(s?JT.footR:JT.footL,mH)}
  return f}
 
 /* ---------- screen, camera, and your marker ---------- */
 let W=1,H=1,tall=false,stickR=54,gl=null,cam=null,handS=null,handC=null,hand=null,balls3=null,ptScale=0,cur=null,curT=0,edge=0,kick=0;
 const ov=$('o'),g2=ov.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function init3(){gl=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});gl.autoClear=false;cam=new THREE.PerspectiveCamera(60,1,.12,1400);cam.rotation.order='YXZ';ptScale=Math.min(2,devicePixelRatio||1);
- handS=new THREE.Scene();handS.add(new THREE.HemisphereLight('#eaf5ff','#6aa368',2));const d=new THREE.DirectionalLight('#fff4dc',2);d.position.set(-1,2,1);handS.add(d);handC=new THREE.PerspectiveCamera(52,1,.05,20);dress();
+ handS=new THREE.Scene();handC=new THREE.PerspectiveCamera(52,1,.05,20);dress();
  balls3=new THREE.InstancedMesh(new THREE.SphereGeometry(1,8,6),new THREE.MeshBasicMaterial({toneMapped:false}),260);balls3.frustumCulled=false;balls3.setColorAt(0,new THREE.Color());scene.add(balls3);}
-function buildHand(){if(hand)handS.remove(hand);hand=new THREE.Group();const J=KIT[0].j;
- const m=new THREE.MeshPhongMaterial({vertexColors:true,specular:0x444444,shininess:50}),gun=new THREE.Mesh(bits(markerBits(J)),m),arm=new THREE.Mesh(bits([[CP,J,[-1.05,-.72,.12],[.1,0,-1.05],[.42,1.1,.42]],[SP,'#15191b',[-.06,-.27,0],[0,0,0],[.33,.38,.32]]]),m),off=new THREE.Mesh(bits([[CP,J,[-.3,-.85,-.42],[.5,0,-.85],[.38,1.2,.38]],[SP,'#15191b',[.5,-.26,-.03],[0,0,0],[.32,.34,.32]]]),m),pod=new THREE.Mesh(bits([[CP,'#dfeaf0',[0,0,0],[0,0,0],[.24,.6,.24]],[CY,COL[0],[0,-.36,0],[0,0,0],[.27,.12,.27]]]),m);
- hand.add(gun,arm,off,pod);hand.off=off;hand.pod=pod;hand.rotation.order='YXZ';handS.add(hand)}
+/* Your own marker, gloves, and sleeves: the same ones everyone sees on you. The pod only shows while you reload. */
+function buildHand(){if(hand){handS.remove(hand);hand.who.dispose()}hand=new THREE.Group();const w=hand.who=new Player(KIT[0],hand.looks=looks(P[0]),0,printOf(P[0]||{bid:0}),true);hand.pod=makePod();w.place(JT.gun,mG.identity());hand.add(w.mesh,hand.pod);hand.rotation.order='YXZ';handS.add(hand)}
+const PODM=new THREE.Matrix4();function holdOwn(r){const w=hand.who,q=hs<0?-1:1,R=q>0,A=[[JT.armL,JT.foreL],[JT.armR,JT.foreR]],load=r>.15;limb(w,...A[+R],[-1.5,-1.15,.35*q],hold(w,R,'grip',mG.identity()),L1,L2,-.2,-1,.6*q);
+ // loading: the free hand tips a pod into the hopper, lid end down
+ hand.pod.visible=load;if(load){hand.pod.position.set(.3,1.12-r*.22,0);hand.pod.rotation.set(0,-1.5*q,-.3,'ZYX');hand.pod.updateMatrix();PODM.copy(hand.pod.matrix)}const SH=load?[-.6,-.9,-1.2]:[-.75,-1.5+r*.9,-.95-r*.2];
+ limb(w,...A[+!R],[SH[0],SH[1],SH[2]*q],load?holdPod(w,!R,PODM):hold(w,!R,'fore',mG.identity()),L1,L2,-.2,-1,-.8*q)}
 function resize(){if(!gl)return;W=innerWidth;H=innerHeight;tall=H>W;stickR=Math.min(W,H)>600?66:52;gl.setPixelRatio(ptScale);gl.setSize(W,H,false);const d=Math.min(2,devicePixelRatio||1);ov.width=W*d;ov.height=H*d;g2.dpr=d;still3=0;cam.aspect=handC.aspect=W/H;handC.fov=tall?66:52;handC.updateProjectionMatrix();mapDirty()}
 const fovs=()=>tall?80:58,third=()=>!!opt.view3&&!watch;let zoomK=0,hs=1,rush=0;
 const lerp=(a,b,k)=>a+(b-a)*k;
@@ -717,7 +725,7 @@ function draw(dt,al){now.value=opt.stain?-1:T;alive3(dt);const m=phase!=='demo',
  for(const f of figs)if(f)f.g.visible=false;
  const L=st?st.p:P;for(const p of L){const wk=!st&&p.out&&p.wk;if(!rc&&P[p.i].gone)continue;const mine=m&&!rp&&!p.i&&third()&&phase!=='done',self=m&&!(mine&&tpK>.3)&&!watch&&!p.i&&!rp&&phase!=='done'&&S.fly<=0&&!(phase==='look'&&phT<1.7);if(self)continue;  if(wk){if(hyp(wk.x-cam.position.x,wk.y-cam.position.z)>2.6)pose({...p,st:0,lx:0,ly:0,vx:wk.vx,vy:wk.vy,step:wk.step,rl:0,dive:0},wk.x,wk.y,wk.a,dt).g.scale.setScalar(1);continue}
   const x=st?p.x+p.lx:lerp(p.x0,px(p),al),y=st?p.y+p.ly:lerp(p.y0,py(p),al);if(m&&!rp&&hyp(x-cam.position.x,y-cam.position.z,HT[p.st]*.8-cam.position.y)<(mine?2.2:p.side?2.6:3.8)&&(!p.i||p.out||!p.side))continue; // don't look out from inside a body
-  const F=pose(p,x,y,p.a,rc?dt*(recapSlow()?RCP.slow:RCP.fast):dt,{i:rc?p.bid:p.i,pi:p.out?0:st?p.pi:p.ai&&p.lastFire>T-1?clamp(Math.atan2(p.aimZ-MZ[p.st],p.aimD),-.4,.4):p.ai?0:view.pitch});F.g.scale.setScalar(rc?recap.big:1)}
+  const F=pose(p,x,y,p.a,rc?dt*(recapSlow()?RCP.slow:RCP.fast):dt,{pi:p.out?0:st?p.pi:p.ai&&p.lastFire>T-1?clamp(Math.atan2(p.aimZ-MZ[p.st],p.aimD),-.4,.4):p.ai?0:view.pitch});F.g.scale.setScalar(rc?recap.big:1)}
  // paint in the air, stretched along its path so you can follow it
  let n=0;for(const b of st?st.b:balls){if(n>=260)break;const t=drawn(b,...b.tr),w=drawn(b,b.x,b.y,b.z),dx=w[0]-t[0],dy=w[1]-t[1],dz=w[2]-t[2],l=hyp(dx,dy,dz)||1,k=rc?st.k:rp?1:al,far=rc?clamp(hyp(b.x-cam.position.x,b.y-cam.position.z,cam.position.y)/22,1.5,5):clamp(hyp(b.x-cam.position.x,b.y-cam.position.z)/32,1,3),W=rc?.06:.04; // about real size up close, and a little bigger far away, so you can still follow it
   o3.position.set(t[0]+dx*k,t[2]+dz*k,t[1]+dy*k);o3.lookAt(q3.set(o3.position.x+dx,o3.position.y+dz,o3.position.z+dy));o3.scale.set(W*far,W*far,Math.min(rc?1.3:.8,.15+l*.11));o3.updateMatrix();balls3.setMatrixAt(n,o3.matrix);balls3.setColorAt(n++,c3.set(COL[b.s]))}balls3.count=n;balls3.instanceMatrix.needsUpdate=balls3.instanceColor.needsUpdate=true;
@@ -746,10 +754,10 @@ function recapMarks(st){const c=g2,r=recap,on=ease(r.t/RCP.zoom*1.4-.4),big=Math
  say2(done?r.n+' got you from '+Math.round(r.d)+' ft':end?'Slow motion':Math.ceil(s)+' seconds before the hit',H-(tall?64:34)*big,20);if(r.t>.5)say2('Tap to skip',H-(tall?42:14)*big,13);c.globalAlpha=1}
 // 0 to 1 becomes a swing: up off the box, a touch past the line, then settled on it
 const rise=u=>{if(u>=1)return 1;const k=Math.min(1,u/.68),e=1-(1-k)*(1-k);return e*1.05-(u>.68?.05*(u-.68)/.32:0)};
-function drawHand(p,dt){kick=Math.max(0,kick-dt*9);if(T-p.lastFire<.02)kick=Math.min(1,kick+.7);const sp=hyp(p.vx,p.vy),b=calm?0:Math.min(1,sp/18),s=p.step*.62,r=p.rl>0?Math.sin(clamp((1.7-p.rl)/1.7,0,1)*Math.PI):0,z=zoomK;
- hs+=((p.hd||1)-hs)*(1-Math.exp(-dt*16));const mid=1-Math.abs(hs),low=!tall&&H<460,side=(tall?.4:low?.42:.62)*hs;hand.position.set(lerp(side,.02,z)+Math.sin(s)*.05*b,lerp(low?-.8:-.74,low?-1:-.92,z)+Math.abs(Math.cos(s))*.05*b-r*.22-mid*.3,lerp(-1.75,-1.5,z)+kick*.06);{const k=tall?.56:.72;hand.scale.set(k,k,hs<0?-k:k)}hand.rotation.set(r*.35,HP+Math.atan(hand.position.x/40),Math.atan(-hand.position.y/40)+kick*.012+r*.35);
- {const d=1-rise(gunUp()),e=Math.max(0,d);if(d){hand.position.x+=e*.1;hand.position.y-=e*.5;hand.position.z-=e*.15;hand.rotation.z-=d*.95;hand.rotation.y+=d*.3}for(const m of[hand.children[1],hand.children[2]])m.visible=d<.3} // down on the start box, and coming up
- hand.pod.visible=r>.15;hand.off.position.set(-r*.35,r*.75-(r>.15?.1:0),-r*.05);hand.pod.position.set(.24,1.12-r*.22,-.05);hand.pod.rotation.z=2.6}
+function drawHand(p,dt){if(hand.looks!==looks(p))buildHand();kick=Math.max(0,kick-dt*9);if(T-p.lastFire<.02)kick=Math.min(1,kick+.7);const sp=hyp(p.vx,p.vy),b=calm?0:Math.min(1,sp/18),s=p.step*.62,r=p.rl>0?Math.sin(clamp((1.7-p.rl)/1.7,0,1)*Math.PI):0,z=zoomK;
+ hs+=((p.hd||1)-hs)*(1-Math.exp(-dt*16));const mid=1-Math.abs(hs),low=!tall&&H<460,side=(tall?.4:low?.42:.62)*hs;hand.position.set(lerp(side,.02,z)+Math.sin(s)*.05*b,lerp(low?-.8:-.74,low?-1:-.92,z)+Math.abs(Math.cos(s))*.05*b-r*.22-mid*.3,lerp(-1.75,-1.5,z)+kick*.06);{const k=tall?.56:.72;hand.scale.setScalar(k)}hand.rotation.set(r*.35*(hs<0?-1:1),HP+Math.atan(hand.position.x/40),Math.atan(-hand.position.y/40)+kick*.012+r*.35);
+ {const d=1-rise(gunUp()),e=Math.max(0,d);if(d){hand.position.x+=e*.1;hand.position.y-=e*.5;hand.position.z-=e*.15;hand.rotation.z-=d*.95;hand.rotation.y+=d*.3}} // down on the start box, and coming up
+ holdOwn(r)}
 
 // where the barrel tip shows on screen, so your paint is drawn leaving it and joining the crosshair line by 30 ft
 const TIP=new THREE.Vector3();function muzzle(){if(!hand)return null;hand.updateMatrixWorld();TIP.set(1.7,.16,0).applyMatrix4(hand.matrixWorld).project(handC);const k=Math.tan(cam.fov*DEG/2)*3,r=TIP.x*k*cam.aspect,u=TIP.y*k,a=view.yaw;return[-Math.sin(a)*r+Math.sin(view.pitch)*-Math.cos(a)*u,Math.cos(a)*r-Math.sin(view.pitch)*Math.sin(a)*u,Math.cos(view.pitch)*u]}

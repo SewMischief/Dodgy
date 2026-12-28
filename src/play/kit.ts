@@ -36,6 +36,10 @@ export let VINYL: [string, string];
 export let LAYOUTS: GameField[] = [];
 /** An iPhone, not an iPad: fewer buttons to start with. */
 export let PHONE = false;
+/** Your jersey number, or nothing. */
+export let NUMBER = '';
+/** Your team's jersey: UJ-A is 10 Years, and UJ-B is the space alien. */
+export let JERSEY: 'A' | 'B' = 'A';
 /** The logo was tapped, or one of the round buttons beside it: where to go. */
 export let onLeave: (to?: string) => void = () => {};
 /** The game is up: true, or it can't draw here: false. */
@@ -170,6 +174,8 @@ export function setUp(s: PlaySetup, leave: (to?: string) => void, open: (up: boo
   if (start) poses.set('start', { t: start, o: 'upright', over: false });
   LAYOUTS = [...s.fields, ...builtIn()].map(toGame);
   PHONE = s.phone;
+  NUMBER = s.number ?? '';
+  JERSEY = s.jersey ?? 'A';
   onLeave = leave;
   onOpen = open;
 }
