@@ -363,6 +363,7 @@ export default function App() {
         onMatch: (id) => setScreen({ name: 'track', start: { name: 'match', id, back: { name: 'home' } }, title: 'Scout' }),
         onRules: () => setScreen({ name: 'rules' }),
         onRosters: () => setScreen({ name: 'rosters' }),
+        onTrip: () => setScreen({ name: 'team', page: 'trip' }),
       }} />
   );
   }

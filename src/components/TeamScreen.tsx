@@ -4,6 +4,7 @@ import { LOGISTICS, teamAppUrl } from '../lib/logistics';
 import { openedTeamApp } from '../lib/ticker';
 import type { TeamMe } from '../lib/teamMe';
 import type { TeamPage } from '../shell/modes';
+import { homeEvent } from '../events/homeEvent';
 import { DM_ICON, useDodgyItems } from './DodgyMenu';
 import PageHead, { PageUp } from './PageHead';
 
@@ -48,7 +49,11 @@ export default function TeamScreen({ page, onPage, onMe, first }: {
   const p = PAGES[page];
   // Later pages switch inside the open app, so it loads once.
   const [src] = useState(() => teamAppUrl(p.tab, document.documentElement.dataset.tone === 'dark'));
-  const tell = (tab: string, act?: string) => frame.current?.contentWindow?.postMessage({ dodgy: { tab, act } }, new URL(LOGISTICS).origin);
+  const tell = (tab: string, act?: string, trip?: string) => frame.current?.contentWindow?.postMessage({ dodgy: { tab, act, trip } }, new URL(LOGISTICS).origin);
+  /** The picked event's trip, if it was sent to the team (null: it wasn't). The app opens on it, once: after that, people pick there. */
+  const [trip, setTrip] = useState<string | null>();
+  const toldTrip = useRef(false);
+  useEffect(() => void homeEvent().then(({ ev }) => setTrip(ev?.teamTrip?.version ? ev.teamTrip.id : null), () => setTrip(null)), []);
 
   useEffect(() => {
     openedTeamApp();
@@ -65,11 +70,13 @@ export default function TeamScreen({ page, onPage, onMe, first }: {
   }, []);
   // Again each time the app speaks up: it may have been loading, or waiting for signal, when the page changed.
   useEffect(() => {
-    tell(p.tab, state?.signedIn ? first.current : undefined);
+    if (trip === undefined) return;
+    tell(p.tab, state?.signedIn ? first.current : undefined, toldTrip.current ? undefined : (trip ?? undefined));
     if (!state) return;
+    if (state.signedIn) toldTrip.current = true;
     if (state.signedIn) first.current = undefined;
     onMe(state.signedIn ? state.me : undefined);
-  }, [p.tab, state]);
+  }, [p.tab, state, trip]);
   // On an iPad, Trip's list is beside My info too.
   const person = page === 'trip' || page === 'info' ? state?.person : undefined;
 

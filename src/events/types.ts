@@ -30,6 +30,8 @@ export interface DodgyEvent {
   checklist: ChecklistItem[];
   trip?: Trip;
   shortcuts?: EventShortcuts;
+  /** Its trip in the team's app, once sent (teamTrip.ts). Version 0: sent, but the answer never came. */
+  teamTrip?: { id: string; version: number };
   /** Set by the move to events: where this event came from. */
   migratedFrom?: { layoutIds?: string[]; tournamentIds?: string[]; names?: string[] };
 }
