@@ -7,19 +7,25 @@ import { newId } from '../lib/store';
 import { teamFromName, withTeams } from '../library/roster';
 import { loadTeams } from '../library/store';
 import { listMatches, loadTournaments, saveTournament } from '../track/store';
-import type { Tournament } from '../track/types';
+import type { Team, Tournament } from '../track/types';
 import { blankEvent, ensureTournament, loadEvent, saveEvent, saveEventInfo } from './store';
 import { hasTeam, infoOf, mix, nameHere, tripInfo, type TeamTrip } from './teamTrip';
 import type { DodgyEvent, TripInfo } from './types';
 
 /** The teams, by name, that stay in a tournament here even after they drop out: ours, and any with a game, a bracket, or scouting. */
-export async function staysHere(tour: Tournament): Promise<(name: string) => boolean> {
+async function staysHere(tour: Tournament): Promise<(name: string) => boolean> {
   const used = new Set([
     ...(await listMatches()).filter((m) => m.tournamentId === tour.id).flatMap((m) => [m.teamA, m.teamB]),
     ...(tour.games ?? []).flatMap((g) => [g.a, g.b]),
     ...(tour.brackets ?? []).flatMap((b) => b.teamIds),
   ]);
   return hasTeam(tour.teams.filter((t) => t.ours || used.has(t.id)).map((t) => t.name));
+}
+
+/** An event's teams, and which of them it keeps even if its trip drops them. */
+export async function teamsHere(e: DodgyEvent): Promise<{ teams: Team[]; stays: (name: string) => boolean }> {
+  const tour = (await loadTournaments()).find((t) => t.id === e.tournamentId);
+  return tour ? { teams: tour.teams, stays: await staysHere(tour) } : { teams: [], stays: () => false };
 }
 
 /** The same tournament with the teams going: new ones bring their Library rosters, and the ones that dropped out leave. */

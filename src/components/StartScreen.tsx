@@ -42,9 +42,22 @@ export default function StartScreen(p: StartProps) {
   const bg = useHomeBg();
   const [pics, setPics] = useState<string[]>([]);
   useEffect(() => {
-    void homeField()
-      .catch(() => ({ ev: null }))
-      .then(setHome);
+    const show = () => void homeField().catch(() => ({ ev: null })).then(setHome);
+    show();
+    // The team's default tournament, for people who opened Team here. It loads after Home is up.
+    if (!tickerState()) return;
+    let here = true;
+    const look = () => {
+      if (!document.hidden) void import('../events/teamTournament').then((m) => m.followTeam(() => here)).then((changed) => changed && here && show());
+    };
+    look();
+    document.addEventListener('visibilitychange', look);
+    window.addEventListener('online', look);
+    return () => {
+      here = false;
+      document.removeEventListener('visibilitychange', look);
+      window.removeEventListener('online', look);
+    };
   }, []);
   // Your picture or slide show (picked in the Dodgy menu): loaded from this device.
   useEffect(() => {
@@ -90,11 +103,7 @@ export default function StartScreen(p: StartProps) {
             <FieldThumb key={field} id={field} tone="day" fill />
           </button>
         ) : (
-          <button className="start-field start-fields" onClick={p.onFields}>
-            <FieldsPic />
-            <b>{name ?? 'Fields'}</b>
-            <span>{name ? 'No layout yet. This opens Fields.' : 'Build a layout, or pick one to walk around on'}</span>
-          </button>
+          <NoLayout event={name} onFields={p.onFields} />
         )}
       </div>
       <div className="start-modes">
@@ -109,6 +118,17 @@ export default function StartScreen(p: StartProps) {
         </Suspense>
       )}
     </div>
+  );
+}
+
+/** In place of the field: with no layout for this event yet, or with no event at all. It opens Fields. */
+function NoLayout({ event, onFields }: { event?: string; onFields: () => void }) {
+  return (
+    <button className="start-field start-fields" onClick={onFields}>
+      <FieldsPic />
+      <b>{event ?? 'Fields'}</b>
+      <span>{event ? 'No layout yet. This opens Fields.' : 'Build a layout, or pick one to walk around on'}</span>
+    </button>
   );
 }
 

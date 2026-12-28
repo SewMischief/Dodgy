@@ -18,10 +18,16 @@ export interface TripList {
   /** Set per person in Logistics. */
   canSend: boolean;
   trips: TeamTrip[];
+  /** The team's default tournament (teamTournament.ts): a trip's id, or '' for none. Missing before Logistics v2.1. */
+  default?: string;
 }
 
 /** status 0: no signal, or the team's app is having trouble. */
 export type TripAnswer<T> = { ok: true; value: T } | { ok: false; status: number; error: string };
+
+/** Why the team's app didn't do it, in plain words. */
+export const whyNot = ({ status, error }: { status: number; error: string }) =>
+  status === 401 ? 'Sign in on Team first, then come back.' : status ? error || 'The team’s app said no.' : 'Couldn’t reach the team’s app. Nothing changed here, so try again with signal.';
 
 const MAX = { name: 60, place: 80, team: 60, teams: 128 };
 
@@ -176,16 +182,16 @@ export function cleanTrip(v: unknown): TeamTrip | null {
 }
 
 const cleanTrips = (b: Record<string, unknown>): TripList | null =>
-  Array.isArray(b.trips) ? { canSend: b.canSend === true, trips: b.trips.map(cleanTrip).filter((t): t is TeamTrip => !!t) } : null;
+  Array.isArray(b.trips) ? { canSend: b.canSend === true, trips: b.trips.map(cleanTrip).filter((t): t is TeamTrip => !!t), default: typeof b.default === 'string' ? b.default : undefined } : null;
 
 async function call<T>(path: string, read: (b: Record<string, unknown>) => T | null, init: RequestInit = {}): Promise<TripAnswer<T>> {
   const away = { ok: false, status: 0, error: '' } as const;
   try {
-    const res = await fetch(LOGISTICS + 'api/tournaments' + path, { credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(20_000), ...init });
+    const res = await fetch(LOGISTICS + 'api/' + path, { credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(20_000), ...init });
     const body: unknown = await res.json().catch(() => null);
     if (res.ok) {
       const value = isObj(body) ? read(body) : null;
-      return value ? { ok: true, value } : away; // an answer that isn't a trip (a Wi-Fi sign-in page) counts as no signal
+      return value === null ? away : { ok: true, value }; // an answer that isn't a trip (a Wi-Fi sign-in page) counts as no signal
     }
     if (res.status >= 500 || res.status === 429) return away;
     return { ok: false, status: res.status, error: isObj(body) ? text(body.error, 200) : '' };
@@ -194,7 +200,10 @@ async function call<T>(path: string, read: (b: Record<string, unknown>) => T | n
   }
 }
 
-export const listTrips = () => call('', cleanTrips);
+const put = (body: object): RequestInit => ({ method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
+export const listTrips = () => call('tournaments', cleanTrips);
 /** `base`: the version it started from, 0 for a new one. A 409 means someone changed or removed it in between. */
-export const sendTrip = (id: string, info: TripInfo, base: number) =>
-  call('/' + encodeURIComponent(id), (b) => cleanTrip(b.trip), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...info, base }) });
+export const sendTrip = (id: string, info: TripInfo, base: number) => call('tournaments/' + encodeURIComponent(id), (b) => cleanTrip(b.trip), put({ ...info, base }));
+/** Makes a trip the team's default, or with '' none. The last one to pick counts. */
+export const pickDefault = (trip: string) => call('default-trip', (b) => (typeof b.default === 'string' ? b.default : null), put({ trip }));

@@ -15,25 +15,32 @@ export function teamTrips(origin) {
     saves: [],
     signedIn: true,
     canSend: true,
+    /** The team's default tournament: a trip's id, or '' for none. */
+    default: '',
     /** What happens to a save: it 'works', its answer is 'lost', it 'never' gets there, or it's 'slow'. */
     save: 'works',
     add: (id, trip) => team.trips.set(id, { ...blank, id, ...trip }),
     /** Someone changes a trip in the team's app. */
     change: (id, trip) => team.trips.set(id, { ...team.trips.get(id), ...trip, version: team.trips.get(id).version + 1 }),
-    remove: (id) => (team.trips.delete(id), team.removed.add(id)),
-    /** One device that talks to this team. */
-    join: (ctx) => ctx.route('https://logistics.sewmischief.com/**', answer),
+    remove: (id) => (team.trips.delete(id), team.removed.add(id), team.default === id && (team.default = '')),
+    /** One device that talks to this team. `canSend`: whether its person may, if not like everyone. */
+    join: (ctx, canSend) => ctx.route('https://logistics.sewmischief.com/**', (r) => answer(r, canSend ?? team.canSend)),
   };
-  async function answer(r) {
+  async function answer(r, canSend) {
     const q = r.request();
     const path = new URL(q.url()).pathname;
     if (!path.startsWith('/api/')) return r.fulfill({ contentType: 'text/html', body: app });
     if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers });
     const say = (status, json) => r.fulfill({ status, json, headers });
-    if (!path.startsWith('/api/tournaments')) return say(404, { error: 'Not found.' });
+    if (!path.startsWith('/api/tournaments') && path !== '/api/default-trip') return say(404, { error: 'Not found.' });
     if (!team.signedIn) return say(401, { error: 'Sign in first.' });
-    if (q.method() === 'GET') return say(200, { canSend: team.canSend, trips: [...team.trips.values()] });
+    if (q.method() === 'GET') return say(200, { canSend, trips: [...team.trips.values()], default: team.default });
     if (team.save === 'never') return r.abort();
+    if (path === '/api/default-trip') {
+      const { trip } = q.postDataJSON();
+      if (!canSend || (trip && !team.trips.has(trip))) return say(canSend ? 404 : 403, { error: 'No.' });
+      return say(200, { default: (team.default = trip) });
+    }
     const id = path.split('/')[3];
     const { base, ...info } = q.postDataJSON();
     team.saves.push({ id, base, ...info });
