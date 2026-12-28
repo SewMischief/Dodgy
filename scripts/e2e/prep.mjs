@@ -1,10 +1,11 @@
 // Plan B step 6 (Prep), on the built app (run after `npm run build`):
-//   node scripts/e2e/prep.mjs [--device="iPhone 15"]
+//   node scripts/e2e/prep.mjs [--device="iPhone 15"] [--shots=/some/folder]
 // Each event being set up shows its "things left" card from real data; each item opens the place to fix it;
 // the event's layouts list has Build, Plan, 3D walk, and Share.
 import { chromium, devices, openMode, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
+const shots = arg('shots');
 let failures = 0;
 const check = (ok, m) => {
   console.log(`${ok ? 'PASS' : 'FAIL'}: ${m}`);
@@ -78,6 +79,57 @@ await page.waitForTimeout(1000);
 check(await page.getByRole('button', { name: 'Add a game' }).isVisible(), 'Add the schedule opens Rosters on the Schedule view');
 const tour = await page.evaluate(() => localStorage.getItem('dodgy:rosters:tour'));
 check(!!tour, 'and on a tournament made for this event');
+
+// A new event's name without a year: the note under it takes its own row, so each label stays beside its box (Dec 28).
+await home();
+await page.locator('.pg-add').click();
+await page.getByPlaceholder('e.g. Season Opener 2027').fill('Test Open');
+await page.getByText('Saved as').waitFor();
+if (shots) await page.screenshot({ path: `${shots}/new-event.png` });
+const beside = await page.evaluate(() => {
+  const label = [...document.querySelectorAll('.form-grid .field-label')].find((l) => l.textContent === 'Place').getBoundingClientRect();
+  const box = document.querySelector('[placeholder="e.g. Kissimmee, FL"]').getBoundingClientRect();
+  return box.left > label.left && label.top < box.bottom && box.top < label.bottom;
+});
+check(beside, 'on New event, Place stays beside its box while the year note shows');
+
+// Teams first, layout later (Dec 28): Scout has no layout until the event does, never World Cup 2026's, then the event's.
+const put = (key, change) => page.evaluate(([k, body]) => new Promise((done) => {
+  const o = indexedDB.open('keyval-store');
+  o.onsuccess = () => {
+    const s = o.result.transaction('keyval', 'readwrite').objectStore('keyval');
+    const g = s.get(k);
+    g.onsuccess = () => {
+      const v = body ? new Function('v', body)(g.result) : g.result;
+      if (body) s.put(v, k);
+      s.transaction.oncomplete = () => done(v);
+    };
+  };
+}), [key, change]);
+const scout = async () => {
+  await page.evaluate((id) => {
+    localStorage.setItem('dodgy:place', JSON.stringify({ name: 'track', start: { name: 'tour', id, tab: 'matches' }, title: 'Scout' }));
+    sessionStorage.setItem('dodgy:open', '1');
+  }, tour);
+  await page.goto(server.url);
+  await page.getByLabel('Layout', { exact: true }).waitFor();
+  await page.waitForTimeout(500);
+  return page.getByLabel('Layout', { exact: true }).evaluate((s) => s.selectedOptions[0].textContent);
+};
+await put('track:tournaments', `for (const t of v) if (t.id === '${tour}') t.teams = v.find((x) => x.teams.length > 3).teams.slice(0, 2); return v;`);
+const before = await scout();
+check(before === 'No layout picked', `Scout has no layout for an event with none yet (${before})`);
+await home();
+await page.locator('.ev-card', { hasText: 'Test Open 2027' }).click();
+await page.locator('.ev-left-item', { hasText: 'Add the layout' }).click();
+await page.getByRole('button', { name: 'More for Test Open 2027' }).click();
+await page.getByRole('button', { name: 'Add a layout' }).click();
+await page.getByPlaceholder('e.g. Main field').fill('Later field');
+await page.getByRole('button', { name: 'Create', exact: true }).click();
+await page.waitForTimeout(1200);
+const after = await scout();
+check(after === 'Layout: Later field', `and the event’s own once it has one (${after})`);
+check((await put('track:tournaments')).find((t) => t.id === tour).teams.length === 2, 'with its teams still there');
 
 check(errors.length === 0, `no page errors${errors.length ? ': ' + errors[0] : ''}`);
 await browser.close();

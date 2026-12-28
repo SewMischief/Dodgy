@@ -1,5 +1,6 @@
 // The Live page's one-tap actions (Plan B step 3). Loaded only when tapped.
 import { listLayouts, newId } from '../lib/store';
+import { eventOfTour } from '../events/store';
 import { defaultIn } from '../lib/defaultLayout';
 import { matchKey, newPoint } from './logic';
 import { PRACTICE_ID, gameMatch, ownCopy, practiceMatch, practiceTour } from './liveGame';
@@ -20,8 +21,9 @@ export async function trackGame(tourId: string, g: Game): Promise<string | undef
     id: newId(),
     key,
     tournamentId: tour.id,
-    // A tournament with no layout of its own plays on the default one (Goldy, Dec 22).
-    layoutId: tour.layoutId ?? defaultIn(await listLayouts())?.id,
+    // A tournament with no layout of its own plays on the default one (Goldy, Dec 22). An event's waits for the event's
+    // layout instead: a game with none takes it once it's there.
+    layoutId: tour.layoutId ?? ((await eventOfTour(tour.id)) ? undefined : defaultIn(await listLayouts())?.id),
     teamA: gm.teamA,
     teamB: gm.teamB,
     pitA: 'left',

@@ -24,10 +24,12 @@ test('only closed events: the newest closed one; none: nothing', () => {
 });
 
 // Goldy (Dec 26) took the Default layout picker off Home's menu, so Home follows the event picked with Switch.
-test('Home shows the event’s layout, and the default one only when the event has none', () => {
+// Dec 28: with a new tournament picked before its layout was out, Field opened World Cup 2026, and plans would land there.
+test('Home shows the event’s layout, none while the event has none, and the default one only with no event', () => {
   const all = [{ id: TEAM_DEFAULT!, name: 'Default' }, { id: 'ls26', name: 'Lonestar field' }];
   assert.deepEqual(homeLayout({ name: 'Lonestar', layoutIds: ['ls26'] }, all), { field: 'ls26', name: 'Lonestar' });
-  assert.deepEqual(homeLayout({ name: 'New', layoutIds: [] }, all), { field: TEAM_DEFAULT, name: 'Default' });
-  assert.deepEqual(homeLayout({ name: 'New', layoutIds: ['deleted'] }, all), { field: TEAM_DEFAULT, name: 'Default' });
+  assert.deepEqual(homeLayout({ name: 'New', layoutIds: [] }, all), { field: undefined, name: 'New' });
+  assert.deepEqual(homeLayout({ name: 'New', layoutIds: ['deleted'] }, all), { field: undefined, name: 'New' });
+  assert.deepEqual(homeLayout(null, all), { field: TEAM_DEFAULT, name: 'Default' });
   assert.deepEqual(homeLayout(null, []), { field: undefined, name: undefined });
 });

@@ -42,6 +42,15 @@ export async function loadTournaments(practice = false): Promise<Tournament[]> {
     t = t.map((x) => (Array.isArray(x.teams) ? x : { ...x, teams: [] }));
     await set(K_TOURS, t);
   }
+  // Teams added to an event before its layout (Dec 28): once the event has one, that's the tournament's, in Scout too. Until
+  // Dec 28 it stayed on the default layout. A game keeps the layout it was scouted on (Match.layoutId).
+  if (t.some((x) => !x.layoutId && x.id !== PRACTICE_ID)) {
+    const events = await (await import('../events/store.ts')).loadAllEvents();
+    t = t.map((x) => {
+      const main = x.layoutId ? undefined : events.find((e) => e.tournamentId === x.id)?.layoutIds[0];
+      return main ? { ...x, layoutId: main } : x;
+    });
+  }
   return t.filter((x) => practice || x.id !== PRACTICE_ID).map(dropOldFields).sort((a, b) => b.updatedAt - a.updatedAt);
 }
 

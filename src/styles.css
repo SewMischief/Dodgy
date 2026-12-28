@@ -246,6 +246,7 @@ html.phone:not(.tablet) main:has(> .inspector) .fit-bar { visibility: hidden; }
 
 .form-grid { display: grid; grid-template-columns: 110px 1fr; gap: 8px 12px; align-items: center; }
 .form-grid .field-label { margin: 0; }
+.form-grid > p { grid-column: 1 / -1; margin: 0; }
 .form-grid .text-input { width: 100%; min-height: 48px; }
 .event-line { display: block; color: var(--muted); font-size: 14px; }
 .v3-mark { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }

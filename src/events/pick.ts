@@ -18,10 +18,11 @@ export function leadEvent<E extends Pick<EventSummary, 'id' | 'status' | 'start'
   return newest(list.filter((e) => e.status === 'setup')) ?? newest(list);
 }
 
-/** Home's layout and what to call it: the event's main one, else the default one (an event with no layout yet, or none at all). */
+/**
+ * Home's layout and what to call it: the event's main one, else the default one when there's no event. An event with no
+ * layout yet has none, so nothing meant for it is drawn on another tournament's field.
+ */
 export function homeLayout<L extends { id: string; name: string }>(ev: Pick<DodgyEvent, 'name' | 'layoutIds'> | null, layouts: L[]): { field?: string; name?: string } {
-  const main = layouts.find((l) => l.id === ev?.layoutIds[0]);
-  if (main) return { field: main.id, name: ev?.name };
-  const def = defaultIn(layouts);
-  return { field: def?.id, name: def?.name ?? ev?.name };
+  const main = ev ? layouts.find((l) => l.id === ev.layoutIds[0]) : defaultIn(layouts);
+  return { field: main?.id, name: ev?.name ?? main?.name };
 }

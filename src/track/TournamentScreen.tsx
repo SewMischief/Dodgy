@@ -16,6 +16,8 @@ import { deleteMatch, listMatches, loadBreakouts, loadMatch, loadTournaments, sa
 import { exportMatch, exportTournament } from './io';
 import { matchKey, newPoint } from './logic';
 import type { TrackScreen } from './screen';
+import { eventOfTour } from '../events/store';
+import type { DodgyEvent } from '../events/types';
 import FieldThumb from '../sandbox/FieldThumb';
 import { byDay, groupCopies, inProgress, playingNext, scheduledMatch, upNext, type MatchGroup } from './matchList';
 import type { Game } from './types';
@@ -29,12 +31,16 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
   const [tab, setTab] = useState<Tab>(startTab);
   const [matches, setMatches] = useState<MatchSummary[]>([]);
   const [layouts, setLayouts] = useState<LayoutSummary[]>([]);
+  const [event, setEvent] = useState<DodgyEvent | undefined>();
   const [toast, setToast] = useState<string | null>(null);
   const phone = document.documentElement.classList.contains('phone');
 
   const refresh = () => void listMatches(true).then((all) => setMatches(all.filter((m) => m.tournamentId === id)));
   useEffect(() => {
-    void loadTournaments(true).then((all) => setTour(all.find((t) => t.id === id) ?? null));
+    void Promise.all([loadTournaments(true), eventOfTour(id)]).then(([all, e]) => {
+      setEvent(e);
+      setTour(all.find((t) => t.id === id) ?? null);
+    });
     void listLayouts().then(setLayouts);
     refresh();
   }, [id]);
@@ -63,8 +69,9 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
   if (!tour) return <div className="loading">Loading…</div>;
   const back: TrackScreen = { name: 'tour', id, tab };
 
-  // A tournament with no layout of its own uses the default one (Goldy, Dec 22), without being attached to it.
-  const fallback = tour.layoutId ? undefined : defaultIn(layouts);
+  // A tournament with no layout of its own uses the default one (Goldy, Dec 22), without being attached to it. An event's
+  // uses the event's or none, so nothing scouted or drawn for it lands on another tournament's field.
+  const fallback = tour.layoutId ? undefined : event ? layouts.find((l) => l.id === event.layoutIds[0]) : defaultIn(layouts);
   const layoutId = tour.layoutId ?? fallback?.id;
 
   /** The page's top, the same on every tab but for what + adds. */
@@ -78,7 +85,7 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
           <>
             <PageUp to="Scout" onClick={() => go({ name: 'home' })} />
             <PagePick label="Layout" text={layouts.find((l) => l.id === layoutId)?.name ?? 'No layout picked'} value={tour.layoutId ?? ''} onChange={(v) => update({ layoutId: v || undefined })}>
-              <option value="">{fallback ? `Default layout: ${fallback.name}` : 'No layout picked'}</option>
+              <option value="">{fallback ? `${event ? 'The event’s' : 'Default'} layout: ${fallback.name}` : 'No layout picked'}</option>
               {layouts.map((l) => (
                 <option key={l.id} value={l.id}>Layout: {l.name}</option>
               ))}
