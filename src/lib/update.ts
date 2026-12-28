@@ -10,6 +10,8 @@
 import { useSyncExternalStore } from 'react';
 import { registerSW } from 'virtual:pwa-register';
 
+/** Told just before a new version goes in. */
+let goingIn: (() => void) | undefined;
 let apply: ((reload?: boolean) => Promise<void>) | undefined;
 let waiting = false;
 /** The waiting version's number, like v3.73, once known. */
@@ -20,7 +22,8 @@ let lockIdle = false;
 const seen = new Set<() => void>();
 const tell = () => seen.forEach((f) => f());
 
-export function startUpdates() {
+export function startUpdates(before?: () => void) {
+  goingIn = before;
   apply = registerSW({
     immediate: true,
     // An app kept open (or resumed from the iPad's app switcher) never reloads, so look for a new version each time
@@ -71,6 +74,7 @@ export function lockShowing(idle: boolean): () => void {
 export const updateHeld = () => held !== false;
 
 export function updateNow() {
+  goingIn?.();
   void apply?.(true);
 }
 

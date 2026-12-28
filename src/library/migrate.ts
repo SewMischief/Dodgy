@@ -5,7 +5,7 @@ import { norm } from '../lib/names';
 import type { Tournament } from '../track/types';
 import { loadAllEvents, saveEvent } from '../events/store';
 import { isPro } from '../events/pro';
-import { K_BACKUP, K_TEAMS, newId } from './store';
+import { K_BACKUP, K_TEAMS, PRO, divisionOf, newId } from './store';
 import type { LibraryTeam } from './types';
 
 export const FLAG = 'library-v1';
@@ -20,16 +20,20 @@ export async function buildLibrary(): Promise<number> {
   if (!(await get(K_BACKUP))) await set(K_BACKUP, { at: Date.now(), events: noPictures(events), tournaments: noPictures(tours) });
 
   const existing = ((await get(K_TEAMS)) as LibraryTeam[] | undefined) ?? ((await get(K_UNDONE)) as LibraryTeam[] | undefined) ?? [];
-  const byKey = new Map(existing.map((t) => [t.key, t]));
+  // Only Pro teams match by name: a Semi-Pro team can share a Pro one's (Los Angeles Collision), and both stay.
+  const byKey = new Map(existing.filter((t) => divisionOf(t) === PRO).map((t) => [t.key, t]));
+  const added: LibraryTeam[] = [];
   // Newest tournament first: its roster is the one to keep (Goldy: the most recent wins).
   for (const tour of [...tours].filter(isPro).sort((a, b) => b.createdAt - a.createdAt)) {
     for (const tm of tour.teams) {
       const key = norm(tm.name);
       if (!key || byKey.has(key)) continue;
-      byKey.set(key, { id: newId(), key, name: tm.name.trim(), division: tour.division || 'Pro X-Ball', ours: tm.ours, players: tm.players, home: tm.home, coaches: tm.coaches, staff: tm.staff, updatedAt: Date.now() });
+      const team: LibraryTeam = { id: newId(), key, name: tm.name.trim(), division: tour.division || 'Pro X-Ball', ours: tm.ours, players: tm.players, home: tm.home, coaches: tm.coaches, staff: tm.staff, updatedAt: Date.now() };
+      byKey.set(key, team);
+      added.push(team);
     }
   }
-  await set(K_TEAMS, [...byKey.values()]);
+  await set(K_TEAMS, [...existing, ...added]);
 
   // Each event remembers its teams and the roster as played there.
   for (const e of events) {

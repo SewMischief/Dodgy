@@ -5,11 +5,12 @@ import App from './App';
 import { CrashScreen } from './components/CrashScreen';
 import TeamLock from './components/TeamLock';
 import { startUpdates } from './lib/update';
+import { holdDays } from './lib/usage';
 import { startPageZoom } from './shell/pageZoom';
 import './fonts.css';
 import './styles.css';
 
-startUpdates();
+startUpdates(holdDays);
 startPageZoom();
 
 // The picked font (Lexend unless Public Sans was picked) goes on the page before the first draw.
