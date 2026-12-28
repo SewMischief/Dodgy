@@ -1,4 +1,4 @@
-// Track controls (Dec 16), on the built app (run after `npm run build`):
+// Track controls (Dec 16) in a point begun before v3.89, which keeps them. Newer points: scoutset.mjs. On the built app (run after `npm run build`):
 //   node scripts/e2e/controls.mjs
 // Real touches on an iPad, five players a side bunched in the start boxes:
 // 1. An X over #92 puts #92 out, even when its first stroke starts on MJ next to them (the mis-hit found Dec 16).
@@ -40,7 +40,26 @@ async function freshPoint() {
     // The 5th pick closes the list by itself.
     for (let i = 0; i < 5; i++) await page.locator('.pick-panel .pk-row').nth(0).click();
   }
+  await page.locator('.film-ask .btn', { hasText: 'Live' }).click();
   await page.getByRole('button', { name: 'Start point' }).click();
+  await page.waitForTimeout(800);
+  // As an older Dodgy left it: no steps of each player's own.
+  await page.evaluate(() => new Promise((done) => {
+    const o = indexedDB.open('keyval-store');
+    o.onsuccess = () => {
+      const t = o.result.transaction('keyval', 'readwrite');
+      t.objectStore('keyval').openCursor().onsuccess = ({ target: { result: c } }) => {
+        if (!c) return;
+        if (String(c.key).startsWith('track:match:') && c.value.points?.some((p) => p.steps)) c.update({ ...c.value, points: c.value.points.map(({ steps, ...p }) => p) });
+        c.continue();
+      };
+      t.oncomplete = done;
+    };
+  }));
+  const id = await page.evaluate(() => localStorage.getItem('dodgy:place'));
+  if (!/"match"/.test(id ?? '')) throw new Error('not on a match: ' + id);
+  await page.reload();
+  await page.waitForSelector('.thumb.shoot');
   await page.waitForTimeout(800);
   const cdp = await ctx.newCDPSession(page);
   const send = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i })) });

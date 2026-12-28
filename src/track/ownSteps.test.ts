@@ -1,0 +1,188 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import '../../scripts/test-device.mjs';
+import type { Match, Point, TrackEvent } from './types';
+import type { Own, Who } from './ownSteps';
+import type { Move, Pt } from './runs';
+
+const o = await import('./ownSteps.ts');
+const { computeStats, lifeOf, lifeText } = await import('./stats.ts');
+const { bunkerCard } = await import('./bunkerStats.ts');
+const { combine } = await import('./merge.ts');
+const { made, checkMade } = await import('../lib/version.ts');
+const { stateAt } = await import('./logic.ts');
+const { lastChange } = await import('./undoLabel.ts');
+
+let n = 0;
+const id = () => 'n' + n++;
+const a1: Who = { team: 'A', player: 'a1' };
+const a2: Who = { team: 'A', player: 'a2' };
+const b1: Who = { team: 'B', player: 'b1' };
+const point = (more: Partial<Point> = {}): Own => ({ id: 'p', sideA: 'left', lineupA: ['a1', 'a2'], lineupB: ['b1'], events: [], beats: [1, 0, 0], started: true, steps: {}, clock: { '0:1': 1000 }, ...more }) as Own;
+const run = (...pts: Pt[]): Move => ({ path: pts, shots: [] });
+/** Runs there from wherever they are, and Set at `t`. */
+const go = (p: Own, w: Who, to: Pt, t?: number): Own => {
+  const slot = o.onField(p).findIndex((x) => x.team === w.team && x.player === w.player);
+  const b = o.playedOf(p);
+  const at = b.slots[slot].steps.at(-1);
+  return o.setStep(o.putMove(p, w, o.stepNow(p, w), run(at ? [at.x, at.y] : b.starts![slot], to), id), w, t);
+};
+const out = (p: Own, w: Who, t: number | undefined, by?: Who): Own => {
+  const s = stateAt(p, 2, 9999).get(`${w.team}:${w.player}`)!;
+  return { ...p, events: [...p.events, { id: id(), ...o.nowIn(p, w, t), kind: 'out', ...w, x: s.x, y: s.y, by }] };
+};
+const ends = (p: Own, w: Who) => p.events.filter((e) => e.kind === 'move' && e.player === w.player).sort((x, y) => x.beat - y.beat).map((e) => [e.beat, e.x, e.y]);
+
+test('everyone’s first Set is the breakout, with no time; later ones save when they were tapped', () => {
+  let p = go(point(), a1, [30, 20], 4000);
+  p = go(p, a1, [50, 20], 12000);
+  assert.deepEqual(p.steps['A:a1'], [null, 12000]);
+  assert.deepEqual(p.events.map((e) => [e.beat, e.phase]), [[1, 0], [2, 1]]);
+  assert.equal(o.stepNow(p, a1), 3);
+  assert.equal(o.stepNow(p, a2), 1, 'only that player moves on');
+});
+
+test('two taps close together, from video, or from two scouts have no known order', () => {
+  assert.equal(o.orderOf({ t: 10000 }, { t: 13000 }), undefined);
+  assert.ok(o.orderOf({ t: 10000 }, { t: 15000 })! < 0);
+  assert.equal(o.orderOf({ t: null }, { t: 15000 }), undefined);
+  assert.equal(o.orderOf({ t: 1000, from: 'x' }, { t: 90000, from: 'y' }), undefined);
+});
+
+test('a clock moved back gives no times until it catches up, and video never does', () => {
+  let p = go(go(point(), a1, [30, 20]), a1, [50, 20], 20000);
+  p = go(go(p, a2, [30, 90]), a2, [50, 90], 8000);
+  assert.deepEqual(p.steps['A:a2'], [null, null]);
+  p = go(p, a2, [60, 90], 25000);
+  assert.deepEqual(p.steps['A:a2'], [null, null, 25000]);
+  const clock = { acc: 500, at: 0 };
+  assert.equal(o.sinceStart(point(), clock, 3500), 3000);
+  assert.equal(o.sinceStart(point({ film: true }), clock, 3500), undefined);
+  assert.equal(o.sinceStart(point({ clock: undefined }), clock, 3500), undefined);
+  const film = o.asFilm({ ...out(p, b1, 30000), watch: [{ from: 0 }, { ...a1, from: 9000 }] });
+  assert.ok(Object.values(film.steps).flat().every((t) => t === null) && film.events.every((e) => e.t === undefined));
+  assert.deepEqual(film.watch, [{ from: 0 }], 'watched from partway says nothing without times');
+});
+
+test('changing a set step keeps later steps joined to it, and an out stays with its player', () => {
+  let p = go(go(point(), a1, [30, 20]), a1, [50, 20], 12000);
+  p = o.putMove(p, a1, 1, run([3.2, 46], [35, 30]), id);
+  assert.deepEqual(ends(p, a1), [[1, 35, 30], [2, 50, 20]]);
+  assert.deepEqual(p.events.find((e) => e.beat === 2)!.path!.slice(0, 2), [35, 30]);
+  assert.deepEqual(p.steps['A:a1'], [null, 12000], 'its time stays');
+  p = out(p, a1, 20000);
+  p = o.putMove(p, a1, 2, run([35, 30], [60, 25]), id);
+  const e = p.events.find((q) => q.kind === 'out')!;
+  assert.deepEqual([e.x, e.y, e.beat], [60, 25, 3]);
+  assert.equal(p.events.at(-1), e, 'nothing they drew comes after they went out');
+});
+
+test('taking back a run, or one shot, leaves the rest of the step joined', () => {
+  let p = go(go(point(), a1, [30, 20]), a1, [50, 20], 12000);
+  p = o.putMove(p, a1, 2, { path: [[30, 20], [50, 20]], shots: [{ a: 0.5, b: 0.5, tx: 100, ty: 20 }, { a: 1, b: 1, tx: 120, ty: 60, still: true }] }, id);
+  const [first] = p.events.filter((e) => e.kind === 'aim');
+  const less = o.dropEvent(p, first.id, id);
+  assert.deepEqual(less.events.filter((e) => e.kind === 'aim').map((e) => e.tx), [120]);
+  const none = o.dropEvent(p, p.events.find((e) => e.kind === 'move' && e.beat === 1)!.id, id);
+  assert.deepEqual(none.events.find((e) => e.kind === 'move')!.path!.slice(0, 2), [3.2, 56.5], 'their next run starts where they really were');
+});
+
+test('a shot nobody aimed is saved with no target, and never read as one', () => {
+  const p = o.putMove(point(), a1, 1, { path: [], shots: [{ a: 0, b: 0, tx: 90, ty: 40, still: true, unset: true }] }, id);
+  assert.deepEqual([p.events[0].tx, p.events[0].ty], [undefined, undefined]);
+  assert.equal(o.playedOf(p, true).slots[0].steps.length, 0);
+  assert.ok(o.playedOf(p).slots[0].steps[0].shots![0].unset);
+  const m = game([{ ...p, done: true, winner: 'A' }]);
+  const { heat } = computeStats([{ match: m }], {});
+  assert.equal(heat.looking.length + heat.shotAt.length, 0);
+});
+
+test('an out before a player’s first Set is on the break, unless the point is clearly past it', () => {
+  assert.equal(o.nowIn(point(), a1, 4000).phase, 0);
+  assert.equal(o.nowIn(point(), a1, 31000).phase, 1);
+  const p = go(go(point(), a2, [30, 90]), a2, [40, 90], 9000);
+  assert.equal(o.nowIn(p, a1, 10000).phase, 1);
+  assert.equal(o.nowIn({ ...p, beats: [1, 0, 1] }, a1, 10000).phase, 2);
+});
+
+const game = (points: Point[], more: Partial<Match> = {}): Match => ({ id: 'm', key: 'k', tournamentId: 't', teamA: 'up', teamB: 'op', pitA: 'left', points, timeoutsA: 0, timeoutsB: 0, createdAt: 0, updatedAt: 0, ...more });
+
+test('Life is real seconds, and unknown from video or a clock that was touched', () => {
+  const p = { ...out(go(point(), a1, [30, 20]), a1, 38000), done: true, winner: 'B' as const, clock: { '0:1': 1000, end: 61000 } };
+  assert.equal(o.aliveFor(p, a1), 38000);
+  assert.equal(o.aliveFor(p, a2), 60000, 'still in at the end');
+  const life = (q: Point) => computeStats([{ match: game([q]) }], {}).players.find((r) => r.playerId === 'a1')!;
+  assert.equal(lifeText(life(p)), '0:38');
+  assert.equal(lifeOf(life({ ...p, cut: true })), undefined);
+  assert.equal(lifeOf(life(o.asFilm(p))), undefined);
+});
+
+test('kill credit at a bunker needs the shooter to have been nowhere else', () => {
+  const spots = [{ id: 'one', x: 40, y: 20, r: 3 }, { id: 'two', x: 70, y: 20, r: 3 }];
+  let p = go(go(point(), a1, [40, 20]), a1, [70, 20], 30000);
+  const at = (t: number | undefined) => bunkerCard(['one'], spots, [{ match: game([{ ...out(p, b1, t, a1), done: true, winner: 'A' }]) }]);
+  p = { ...p, steps: { 'A:a1': [null, 30000] } };
+  assert.equal(at(40000).kills, 0, 'shot well after they left');
+  const near = at(32000);
+  assert.deepEqual([near.kills, near.unknown.shooterSpot], [0, 1], 'could have been either');
+  // Logged with a known time before they moved up.
+  const early = { ...out(p, b1, undefined, a1), done: true, winner: 'A' as const };
+  early.events = early.events.map((e: TrackEvent) => (e.kind === 'out' ? { ...e, t: 15000 } : e));
+  assert.equal(bunkerCard(['one'], spots, [{ match: game([early]) }]).kills, 1);
+});
+
+test('two scouts’ copies: each player keeps their own times, with no order between copies', () => {
+  const base = { watching: 'A' as const };
+  const x = game([{ ...go(go(point(), a1, [30, 20]), a1, [50, 20], 10000), done: true, winner: 'A' }], base);
+  const y = game([{ ...go(go(point(), b1, [120, 20]), b1, [100, 20], 40000), done: true, winner: 'A' }], { id: 'm2', watching: 'B' });
+  const p = combine([x, y]).match.points[0] as Own;
+  assert.deepEqual([p.steps['A:a1'], p.steps['B:b1']], [[null, 10000], [null, 40000]]);
+  assert.equal(o.orderOf(o.stepTap(p, a1, 2), o.stepTap(p, b1, 2)), undefined);
+  assert.equal(o.lengthOf(p), undefined);
+  // An older copy's moments become that player's own order, with no times.
+  const { steps: _, ...old } = point();
+  const z = game([{ ...old, done: true, winner: 'A', beats: [2, 1, 0], events: [{ id: 'q', kind: 'move', phase: 0, beat: 2, ...b1, x: 120, y: 20 }, { id: 'r', kind: 'move', phase: 1, beat: 1, ...b1, x: 100, y: 20 }] }], { id: 'm3', watching: 'B' });
+  const mixed = combine([x, z]).match.points[0] as Own;
+  assert.deepEqual(ends(mixed, b1).map(([k]) => k), [2, 3]);
+  assert.ok(mixed.steps['B:b1'].every((t) => t === null));
+});
+
+test('talk lands on each player’s own steps: a live run is set, a retold one has no time', () => {
+  const said = (kind: 'move' | 'out', w: Who, x: number, phase: 0 | 1 | 2 = 1): TrackEvent => ({ id: id(), kind, ...w, phase, beat: 900, x, y: 30, ...(kind === 'move' && { path: [0, 0, x, 30] }) });
+  let p = o.fromTalk(point(), [said('move', a1, 30)], true, 3000);
+  assert.deepEqual(p.steps['A:a1'], [null], 'the first one is the breakout');
+  p = o.fromTalk(p, [said('move', a1, 50), said('out', b1, 0)], true, 20000);
+  assert.deepEqual(p.steps['A:a1'], [null, 20000]);
+  assert.deepEqual(p.events.find((e) => e.beat === 2)!.path, [30, 30, 50, 30], 'runs on from where they were');
+  assert.equal(p.events.at(-1)!.t, 20000);
+  const told = o.fromTalk(point(), [said('out', b1, 0, 0), said('move', a1, 50, 1)], false);
+  assert.deepEqual([told.events[0].phase, told.events[0].beat, told.events[0].t], [0, 1, undefined]);
+  assert.deepEqual([told.events[1].beat, told.steps['A:a1']], [2, [null, null]], 'their breakout wasn’t told, so it stays empty');
+});
+
+test('the replay goes by real times, and marks what has no known order', () => {
+  let p = go(go(go(point(), a1, [30, 20]), a2, [30, 90]), b1, [120, 20]);
+  p = go(go(p, a1, [40, 20], 20000), a2, [40, 90], 22000);
+  p = out(p, b1, 40000);
+  const s = o.showOf(p);
+  assert.ok(s.timed);
+  assert.deepEqual(s.slots.slice(0, 2).map((q) => q.steps[1].from), [20, 20], 'close taps start together');
+  assert.ok(s.unsure.some(([x, y]) => x === 20 && y > 20) && !s.unsure.some(([x, y]) => x <= 40 && y >= 40));
+  assert.equal(s.slots[2].out, 40);
+  const film = o.showOf(o.asFilm(p));
+  assert.ok(!film.timed && film.unsure.length > 0);
+});
+
+test('Undo names Set, and finds the player a change was about', () => {
+  const p = go(point(), a1, [30, 20]);
+  const q = o.setStep(p, a2, undefined);
+  assert.equal(lastChange(game([p]), game([q]), 0, () => 'x'), 'Set');
+  assert.deepEqual(o.whoChanged(p, q), a2);
+  assert.deepEqual(o.whoChanged(q, out(q, b1, 3000)), b1);
+});
+
+test('only a file with these points needs the new Dodgy', () => {
+  assert.equal(made([], [game([point()])]).data, 3);
+  assert.equal(made([], [game([{ ...point(), steps: undefined }])]).data, 1);
+  assert.throws(() => checkMade({ made: made([], [game([point()])]) }, 2), /newer Dodgy/);
+});

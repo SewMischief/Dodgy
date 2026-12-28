@@ -81,6 +81,7 @@ const stored = (page) => page.evaluate(() => new Promise((done) => {
   await page.locator('.team-col.right .pick-btn').click();
   for (let i = 0; i < 5; i++) await page.locator('.pick-panel .pk-row').nth(0).click();
   check((await page.locator('.pick-panel').count()) === 0, 'five taps pick a team and close the list, no Done');
+  await page.locator('.film-ask .btn', { hasText: 'Live' }).click();
   check(!(await start.isDisabled()), 'Start point is ready once both teams have players');
   await start.click();
   await page.waitForSelector('.where-pill');

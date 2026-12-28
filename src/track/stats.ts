@@ -251,6 +251,6 @@ export const lifeText = (r: PlayerRow) => {
 export function lifeLabel(r: PlayerRow): string {
   const l = lifeOf(r);
   if (l?.by === 'moments') return 'Moments lived on average';
-  if (!l) return 'Time alive: not known from video';
+  if (!l) return 'Time alive: not known';
   return `Time alive on average${l.points < r.played ? ` (${l.points} of ${r.played} points timed)` : ''}`;
 }

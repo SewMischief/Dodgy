@@ -520,6 +520,7 @@ html.phone:not(.tablet) .replay > .scrub { order: 1; }
 .own-steps .muted { align-self: center; }
 .own > .sel-bar { grid-area: field; }
 .own .sel-bar.empty { display: none; }
+.own .thumb.set small { padding: 0 2px; }
 .own .thumb.set b { display: flex; align-items: center; gap: 6px; }
 .film-ask { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 3; display: grid; justify-items: center; gap: 8px; width: max-content; max-width: calc(100% - 16px); padding: 10px 14px; border-radius: 16px; background: var(--panel); border: 2px solid #06b6d4; box-shadow: 0 4px 16px #0004; text-align: center; }
 @media (orientation: portrait) {
@@ -531,7 +532,8 @@ html.phone:not(.tablet) .replay > .scrub { order: 1; }
   .own .sel-bar.empty { display: flex; min-height: 60px; visibility: hidden; }
   .own .sel-covers { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); padding: 6px; border-radius: 12px; background: #111; border: 2px solid #06b6d4; }
   html.phone .own .thumb.thumb { height: 92px; margin: 0 6px 8px; border-radius: 16px; flex-direction: column; gap: 2px; }
-  html.phone .own .thumb.set b { font-size: 26px; }
+  html.phone .own .thumb.set small { padding: 0 2px; }
+.own .thumb.set b { font-size: 26px; }
   html.phone .own .thumb.undo small { display: block; }
   /* An upright iPhone: the picked player's name is on Set, on the field, and ringed in the roster, so the bar is one row. */
   html.phone:not(.tablet) .own .thumb.thumb { height: 60px; margin-bottom: 6px; padding: 0 2px; }
