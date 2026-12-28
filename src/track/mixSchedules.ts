@@ -41,20 +41,56 @@ const result = (to: Game, from: Game): Game => {
 };
 
 /**
- * Their schedule and mine as one. The one changed last says which games there are, and when and where. A result I have
- * stays, whatever theirs says, and a game with one is never dropped. A result only they have is added.
+ * One thing on two devices. `known`: was it this when the two last had the same? What only one of them changed since is
+ * the change that counts. Changed on both, mine stays, and `kept` says so.
  */
-export function mixSchedules(mine: Schedule, theirs: Schedule): Schedule {
-  if (!mine.games?.length) return { games: theirs.games, brackets: mine.brackets?.length ? mine.brackets : theirs.brackets, scheduleAt: theirs.scheduleAt };
-  if (!theirs.games?.length) return { games: mine.games, brackets: mine.brackets?.length ? mine.brackets : theirs.brackets, scheduleAt: mine.scheduleAt };
+export function pick(mine: string | undefined, theirs: string | undefined, known: (v: string) => boolean): { theirs: boolean; kept: boolean } {
+  if (!theirs || theirs === mine) return { theirs: false, kept: false };
+  if (!mine) return { theirs: true, kept: false };
+  if (known(theirs)) return { theirs: false, kept: false };
+  return known(mine) ? { theirs: true, kept: false } : { theirs: false, kept: true };
+}
+
+const plan = (g: Game) => [teams(g), norm(g.round), g.day, g.time, g.field].map((x) => x ?? '').join('|');
+/** How it went, the same whichever way round its teams are. */
+const score = (g: Game) => (g.upcoming ? undefined : [teams(g), norm(g.round), ...(g.a < g.b ? [g.sa, g.sb] : [g.sb, g.sa])].join('|'));
+/** A schedule as short texts, to know later what was changed since. */
+export const gamesSaid = (games: Game[] = []): string[] => games.flatMap((g) => (g.upcoming ? [plan(g)] : [plan(g), score(g)!]));
+
+const brackets = (mine: Schedule, theirs: Schedule) => (mine.brackets?.length ? mine.brackets : theirs.brackets);
+
+/** A scout's log only fills in a schedule I don't have at all, and results that are missing. */
+export function fillSchedule(mine: Schedule, theirs: Schedule): Schedule {
+  if (!mine.games?.length) return { games: theirs.games, brackets: brackets(mine, theirs), scheduleAt: theirs.scheduleAt };
+  const same = sameGames(mine.games, theirs.games ?? []);
+  return { games: mine.games.map((g) => (g.upcoming && same.has(g) && !same.get(g)!.upcoming ? result(g, same.get(g)!) : g)), brackets: brackets(mine, theirs), scheduleAt: mine.scheduleAt };
+}
+
+/**
+ * Their schedule and mine as one, when a whole event was sent. `known`: see `pick`. A schedule nobody ever changed by hand
+ * gives way too. None of my games is dropped. `kept`: my games that stay different from theirs. `gone`: ones they took off.
+ */
+export function mixSchedules(mine: Schedule, theirs: Schedule, known: (v: string) => boolean): { next: Schedule; kept: number; gone: number } {
+  if (!mine.games?.length || !theirs.games?.length) return { next: fillSchedule(mine, theirs), kept: 0, gone: 0 };
   const same = sameGames(mine.games, theirs.games);
-  if ((theirs.scheduleAt ?? 0) <= (mine.scheduleAt ?? 0)) {
-    return { ...mine, games: mine.games.map((g) => (g.upcoming && same.has(g) && !same.get(g)!.upcoming ? result(g, same.get(g)!) : g)), brackets: mine.brackets?.length ? mine.brackets : theirs.brackets };
-  }
-  const back = new Map([...same].map(([m, t]) => [t, m]));
-  return {
-    games: [...theirs.games.map((g) => (back.has(g) && !back.get(g)!.upcoming ? result(g, back.get(g)!) : g)), ...mine.games.filter((g) => !g.upcoming && !same.has(g))],
-    brackets: theirs.brackets?.length ? theirs.brackets : mine.brackets,
-    scheduleAt: theirs.scheduleAt,
-  };
+  const [mineOld, theirsOld] = [!mine.scheduleAt, !theirs.scheduleAt].map((old, i, all) => old && !all[1 - i]);
+  let kept = 0;
+  let gone = 0;
+  const games = mine.games.map((g) => {
+    const t = same.get(g);
+    if (!t) {
+      if (known(plan(g))) gone++;
+      return g;
+    }
+    const when = pick(plan(g), plan(t), (v) => known(v) || (mineOld && v === plan(g)) || (theirsOld && v === plan(t)));
+    const went = pick(score(g), score(t), known);
+    if (when.kept || went.kept) kept++;
+    const to = when.theirs ? t : g;
+    const from = went.theirs ? t : g;
+    return to === from ? to : from.upcoming ? { ...to, sa: from.sa, sb: from.sb, upcoming: true } : result(to, from);
+  });
+  // One the two had before that isn't here any more was taken off here.
+  const mineToo = new Set(same.values());
+  const next = [...games, ...theirs.games.filter((t) => !mineToo.has(t) && !known(plan(t)))];
+  return { next: { games: next, brackets: brackets(mine, theirs), scheduleAt: Math.max(mine.scheduleAt ?? 0, theirs.scheduleAt ?? 0) || undefined }, kept, gone };
 }

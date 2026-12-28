@@ -3,9 +3,9 @@ import { cleanLayout, cleanMatch, cleanTournament } from '../lib/importCheck';
 import { keepAnswers } from './merge';
 import type { Layout } from '../lib/types';
 import { checkMade, made, type Made } from '../lib/version';
-import { farApart, norm } from '../lib/names';
+import { farApart, listText, norm } from '../lib/names';
 import { loadLayout, newId, saveLayout } from '../lib/store';
-import { cleanSent, eventFromFile, sentEvent, type SentEvent } from '../events/fromFile';
+import { cleanSent, eventFromFile, lastShared, newPlayers, remember, sentEvent, type News, type SentEvent } from '../events/fromFile';
 import { isPro } from '../events/pro';
 import { loadAllEvents, saveEvent } from '../events/store';
 import type { DodgyEvent } from '../events/types';
@@ -13,8 +13,8 @@ import { loadTeams } from '../library/store';
 import { cleanNotes, type PackedNote } from './gameNotes';
 import { packNotes, restoreNotes } from './gameNotesStore';
 import { matchKey } from './keys';
-import { mixSchedules } from './mixSchedules';
-import type { Breakout, Match, Player, Team, Tournament } from './types';
+import { fillSchedule, mixSchedules } from './mixSchedules';
+import type { Breakout, Match, Player, Said, Team, Tournament } from './types';
 import { loadBreakouts, loadMatch, loadTournaments, saveBreakouts, saveMatch, saveTournament } from './store';
 
 // Sharing between staff iPads uses plain files (AirDrop, Messages, Files): no accounts, no servers.
@@ -102,7 +102,7 @@ const about = (tour: Tournament, events: DodgyEvent[]) => {
 };
 
 export const matchFile = (match: Match, tournament: Tournament, events: DodgyEvent[], notes: PackedNote[] = []): MatchFile => ({
-  dodgy: 'match', v: 1, match, tournament, ...about(tournament, events), ...(notes.length && { notes }),
+  dodgy: 'match', v: 1, match, tournament: { ...tournament, got: undefined }, ...about(tournament, events), ...(notes.length && { notes }),
 });
 
 /** `backup`: for this person to keep, so its notes and recordings go in. A log for others never has them. */
@@ -143,6 +143,7 @@ export async function importAny(text: string, myStaffId?: string): Promise<strin
   const events = await loadAllEvents();
   let matches = 0;
   let tours = 0;
+  let updated = 0;
   let skipped = 0;
   let damaged = 0;
   const news = new Set<string>();
@@ -158,21 +159,31 @@ export async function importAny(text: string, myStaffId?: string): Promise<strin
     if (it.dodgy === 'tournament') {
       // The layout is checked first, so a broken one can't crash the field screens.
       it.layout = cleanLayout(it.layout);
+      let otherLayout = false;
       if (it.layout) {
         const have = await loadLayout(it.layout.id);
         if (!have) await saveLayout(it.layout);
+        else otherLayout = JSON.stringify(cleanLayout(toShare(have))?.bunkers) !== JSON.stringify(it.layout.bunkers);
       }
-      const here = (await mergeTournament(t, it, events)).get(t.id) ?? t.id;
-      const said = await eventFromFile((await loadTournaments(true)).find((x) => x.id === here) ?? t, { start: it.start, ...cleanSent(it.event) }, it.trip, it.layout?.id);
-      if (said) news.add(said);
+      const facts = { start: it.start, ...cleanSent(it.event) };
+      const { ids, tour, was, news: more, said, old } = await mergeTournament(t, it, events, facts);
+      const ev = await eventFromFile(tour, old ? {} : facts, said, it.trip, it.layout?.id);
+      if (!old) await saveTournament({ ...tour, got: remember(was?.got, withIds(t, ids), facts) });
+      if (ev.made) news.add(ev.made);
+      const fresh = [...ev.news.fresh, ...more.fresh];
+      const kept = old ? [] : [...ev.news.kept, ...more.kept, ...(otherLayout ? ['the layout'] : [])];
+      if (was && fresh.length) news.add(`New for ${tour.name}: ${listText(fresh)}`);
+      else if (was && !ev.made) news.add(old ? `A newer file of ${tour.name} came before this one, so nothing was changed` : `Nothing new for ${tour.name}`);
+      if (kept.length) news.add(`Different in the file, so yours stayed: ${listText(kept)}`);
       if (it.layout && it.breakouts?.length) {
         const mine = await loadBreakouts(it.layout.id);
         const ids = new Set(mine.map((b) => b.id));
         await saveBreakouts(it.layout.id, [...mine, ...it.breakouts.filter((b) => !ids.has(b.id))]);
       }
-      tours++;
+      if (was) updated++;
+      else tours++;
     } else if (it.dodgy === 'match' && sent) {
-      const m = inTour(sent, await mergeTournament(t, it, events));
+      const m = inTour(sent, (await mergeTournament(t, it, events)).ids);
       // Also with a game that's already here: notes this device doesn't have are added, and none is changed.
       await restoreNotes(cleanNotes(it.notes).filter((n) => n.note.matchId === m.id).map((n) => ({ ...n, note: { ...n.note, packed: undefined } })));
       if (m.staff && m.staff === myStaffId) {
@@ -192,17 +203,26 @@ export async function importAny(text: string, myStaffId?: string): Promise<strin
       matches++;
     }
   }
-  if (!matches && !tours && !skipped && damaged) throw new Error('That file is damaged, so nothing was added. Ask for it again.');
-  if (!matches && !tours && !skipped) throw new Error('Nothing in that file could be read.');
+  if (!matches && !tours && !updated && !skipped && damaged) throw new Error('That file is damaged, so nothing was added. Ask for it again.');
+  if (!matches && !tours && !updated && !skipped) throw new Error('Nothing in that file could be read.');
   const parts = [];
   if (tours) parts.push(`${tours} tournament${tours > 1 ? 's' : ''}`);
   if (matches) parts.push(`${matches} match${matches > 1 ? 'es' : ''}`);
   if (skipped) parts.push(`${skipped} already here`);
   if (damaged) parts.push(`${damaged} damaged and left out`);
-  return ['Added ' + parts.join(', '), ...news].join('. ');
+  return [...(parts.length ? ['Added ' + parts.join(', ')] : []), ...news].join('. ');
 }
 
 type Ids = Map<string, string>;
+/** `was`: mine before, if I had it. `said`, `old`: see lastShared. */
+interface Merged {
+  ids: Ids;
+  tour: Tournament;
+  was?: Tournament;
+  news: News;
+  said?: Said;
+  old?: boolean;
+}
 
 /** What someone is called, or nothing if nobody filled it in. */
 const called = (p: { name: string }) => (/^(unknown|new player)\b/i.test(p.name) ? '' : norm(p.name));
@@ -260,9 +280,9 @@ function inTour(m: Match, ids: Ids): Match {
 /**
  * Same tournament on two iPads: keep one tournament, add any teams or players that are missing. It's the same one when
  * both events are the same `trip` in the team's app, or it has the same id, or, typed in by hand on both, the very same
- * name. Returns the ids mine has instead of theirs.
+ * name. `sent`: the event itself was sent, so what they changed comes too. Returns the ids mine has instead of theirs.
  */
-async function mergeTournament(theirs: Tournament, { trip, start }: Pick<MatchFile, 'trip' | 'start'>, events: DodgyEvent[]): Promise<Ids> {
+async function mergeTournament(theirs: Tournament, { trip, start }: Pick<MatchFile, 'trip' | 'start'>, events: DodgyEvent[], sent?: Partial<SentEvent>): Promise<Merged> {
   const all = await loadTournaments(true);
   const event = trip ? events.find((e) => e.teamTrip?.id === trip) : undefined;
   const named = (x: Tournament) => {
@@ -271,34 +291,45 @@ async function mergeTournament(theirs: Tournament, { trip, start }: Pick<MatchFi
   };
   const mine = all.find((x) => x.id === event?.tournamentId) ?? all.find((x) => x.id === theirs.id) ?? all.find(named);
   if (!mine) {
-    await saveTournament(theirs);
+    await saveTournament({ ...theirs, got: undefined });
     if (event) {
       event.tournamentId = theirs.id;
       await saveEvent(event);
     }
-    return new Map();
+    return { ids: new Map(), tour: theirs, news: { fresh: [], kept: [] } };
   }
   const ids = idsHere(theirs, mine, new Set((await loadTeams()).map((t) => t.id)));
   const t = withIds(theirs, ids);
-  const teams = [...mine.teams];
+  const { said, old } = sent ? lastShared(mine.got, t.got, sent) : { old: true };
+  const { teams, changed, kept } = old ? { teams: [...mine.teams], changed: 0, kept: 0 } : newPlayers(mine.teams, t.teams, said);
+  const known = new Set(said?.games);
+  const plan = old ? { next: fillSchedule(mine, t), kept: 0, gone: 0 } : mixSchedules(mine, t, (v) => known.has(v));
+  let added = 0;
   for (const tm of t.teams) {
     const have = teams.find((x) => x.id === tm.id);
-    if (!have) teams.push(tm);
+    if (!have) teams.push(tm), added++;
     else {
       const ids = new Set(have.players.map((p) => p.id));
       const add = tm.players.filter((p) => !ids.has(p.id));
+      added += add.length;
       if (add.length) teams[teams.indexOf(have)] = { ...have, players: [...have.players, ...add] };
     }
   }
-  await saveTournament({
+  const tour: Tournament = {
     ...mine,
     teams,
-    ...mixSchedules(mine, t),
+    ...plan.next,
     // One that isn't on this device would keep the event's own from counting once it's added.
     layoutId: mine.layoutId ?? (t.layoutId && (await loadLayout(t.layoutId)) ? t.layoutId : undefined),
     updatedAt: Date.now(),
-  });
-  return ids;
+  };
+  await saveTournament(tour);
+  const some = (n: number, one: string) => (n ? [`${n} ${one}${n > 1 ? 's' : ''}`] : []);
+  const news = {
+    fresh: [...(added || changed ? ['teams and players'] : []), ...(JSON.stringify(tour.games) !== JSON.stringify(mine.games) ? ['the schedule'] : [])],
+    kept: [...some(kept, 'player'), ...some(plan.kept, 'game'), ...some(plan.gone, 'game they took off')],
+  };
+  return { ids, tour, was: mine, news, said, old };
 }
 
 export function csv(rows: Array<Array<string | number | undefined>>): string {

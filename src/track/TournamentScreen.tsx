@@ -47,7 +47,7 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
 
   const flash = (t: string) => {
     setToast(t);
-    window.setTimeout(() => setToast(null), 2600);
+    window.setTimeout(() => setToast(null), Math.max(2600, t.length * 60));
   };
 
   const update = (patch: Partial<Tournament>) => {
@@ -62,7 +62,7 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
   const shareEvent = async () => {
     if (!tour) return;
     const r = await exportTournament(tour);
-    if (r !== 'cancelled') flash('Event file ready to send to the other staff');
+    if (r !== 'cancelled') flash('The file has the teams, schedule, layout, breakouts, place, and dates. Your notes, to-dos, and packing stay here.');
   };
   useDodgyItems([{ key: 'share', label: 'Share event', icon: LINE_ICON.share, onClick: () => void shareEvent() }]);
 

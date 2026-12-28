@@ -109,9 +109,24 @@ const run = async (kind) => {
   await a.page.reload();
   await a.page.getByLabel('Time').nth(1).fill('3:30 PM');
   await a.page.waitForTimeout(400);
-  await b.bring(await a.share());
+  await a.store((db, put) => {
+    put('event:ev27', { ...db['event:ev27'], place: 'Waco, TX' });
+    put('track:tournaments', db['track:tournaments'].map((t) => (t.id === 'test27' ? { ...t, teams: t.teams.map((x, i) => (i ? x : { ...x, players: x.players.map((p, j) => (j ? p : { ...p, number: '00' })) })) } : t)));
+  });
+  const again = await b.bring(await a.share());
+  b.check(again === `New for ${NAME}: the place, teams and players, and the schedule`, `it says what's new: "${again}"`);
+  await b.pic('again');
+  const [place, number] = await b.store((db) => [Object.values(db).find((v) => v?.tournamentId === 'test27' && v.layoutIds)?.place, db['track:tournaments'].find((t) => t.id === 'test27').teams[0].players[0].number]);
+  b.check(place === 'Waco, TX' && number === '00', `the changed place and number came too (${place}, ${number})`);
   const games = (await b.tour()).games.map((g) => `${g.time} ${g.upcoming ? 'next' : `${g.sa}-${g.sb}`}`).join(', ');
   b.check(games === '9:00 AM 5-3, 3:30 PM next', `sent again, the new time is there and the score stays (${games})`);
+
+  // The place changed on both: mine stays, and it says so.
+  const place2 = (d, place) => d.store((db, put, place) => { const [k, e] = Object.entries(db).find(([, v]) => v?.tournamentId === 'test27' && v.layoutIds); put(k, { ...e, place }); }, place);
+  await Promise.all([place2(a, 'Mesa, AZ'), place2(b, 'Reno, NV')]);
+  const both = await b.bring(await a.share());
+  b.check(both === `Nothing new for ${NAME}. Different in the file, so yours stayed: the place`, `changed on both, it says so: "${both}"`);
+  await b.pic('both');
   await Promise.all([a.ctx.close(), b.ctx.close()]);
 };
 await Promise.all(['iPhone SE', 'iPhone 15', 'iPad Mini'].map((d) => run(d).catch((e) => (failures++, console.log(`FAIL: ${d}: ${e.message.slice(0, 600)}`)))));

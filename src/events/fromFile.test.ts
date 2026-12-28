@@ -21,6 +21,9 @@ const layout = { id: 'lay', name: 'Test layout', bunkers: [], zones: [], marks: 
 let sent = '';
 Object.defineProperty(globalThis, 'navigator', { value: { canShare: () => true, share: async ({ files }: { files: File[] }) => void (sent = await files[0].text()) }, configurable: true });
 
+/** As if another device had made it: tests have only one. */
+const fromThere = (id = 'there') => (sent = sent.replaceAll(localStorage.getItem('device-id')!, id));
+
 /** The sender's device, then what it sends. */
 async function send(t: Tournament, event = {}) {
   await clear();
@@ -28,6 +31,11 @@ async function send(t: Tournament, event = {}) {
   await set('layout:lay', layout);
   await saveEvent({ ...blankEvent(), id: 'theirs', name: t.name, place: 'Tampa, FL', start: '2027-06-01', end: '2027-06-04', tournamentId: 't', layoutIds: ['lay'], ...event });
   await exportTournament(t);
+  return fromThere();
+}
+/** Another file, made on the sender's device while mine stays as it is. */
+async function sendAgain(t: Tournament, event = {}) {
+  sent = JSON.stringify({ dodgy: 'tournament', v: 1, tournament: t, event: { name: t.name, at: Date.now() + 9, ...event } });
   return sent;
 }
 /** My device, on another event. */
@@ -50,7 +58,7 @@ test('an event sent as a file gets its event here, on its own layout, and Scout 
   assert.deepEqual([await leadTourId(), (await loadTournaments()).find((t) => t.id === 't')!.layoutId, ((await get('layout:lay')) as { eventId: string }).eventId], ['t', 'lay', e.id]);
   // Sent again: no second one, and it doesn't take over from what was picked since.
   localStorage.setItem('dodgy:currentEvent', 'wc');
-  assert.equal(await importAny(file), 'Added 1 tournament');
+  assert.equal(await importAny(file), 'Nothing new for Test Open 2027');
   assert.deepEqual([(await loadAllEvents()).length, await leadTourId()], [2, 'wc']);
 });
 
@@ -101,6 +109,85 @@ test('a changed schedule comes when it’s sent again, and a result typed in her
   // The first file again changes nothing back.
   await importAny(first);
   assert.deepEqual((await loadTournaments()).find((x) => x.id === 't')!.games, games);
+});
+
+const player = (number: string, name = 'Nick Last', id = 'p') => ({ id, number, name });
+const withPlayers = (at: number, ...players: ReturnType<typeof player>[]) => tour({ updatedAt: at, teams: [{ id: 'u', name: 'Uprising', ours: true, players }, { id: 'h', name: 'Heat', players: [] }] });
+const there = async () => (await loadTournaments()).find((x) => x.id === 't')!;
+
+test('a place, dates, and numbers changed since the last file come along, and what was changed here stays', async () => {
+  const one = await send(withPlayers(20, player('7'), player('8', 'Al Poe', 'q')));
+  await new Promise((r) => setTimeout(r, 5));
+  const two = await send(withPlayers(20, player('17'), player('18', 'Al Poe', 'q')), { place: 'Waco, TX', start: '2027-06-08', end: '2027-06-11' });
+  await mine();
+  await importAny(one);
+  // Here, one number is changed by hand.
+  const t = await there();
+  await saveTournament({ ...t, teams: t.teams.map((x) => ({ ...x, players: x.players.map((p) => (p.id === 'q' ? { ...p, number: '88' } : p)) })) });
+  assert.equal(await importAny(two), 'New for Test Open 2027: the place, the dates, and teams and players. Different in the file, so yours stayed: 1 player');
+  const e = await event();
+  assert.deepEqual([e.place, e.start, e.end], ['Waco, TX', '2027-06-08', '2027-06-11']);
+  const numbers = async () => (await there()).teams[0].players.map((p) => p.number);
+  assert.deepEqual(await numbers(), ['17', '88']);
+  // The first file again, by mistake, puts nothing back.
+  assert.equal(await importAny(one), 'A newer file of Test Open 2027 came before this one, so nothing was changed');
+  assert.deepEqual([await numbers(), (await event()).place], [['17', '88'], 'Waco, TX']);
+  // Changed on both: mine stays, and it says so.
+  await saveEvent({ ...(await event()), place: 'Mine' });
+  assert.equal(await importAny(await sendAgain(withPlayers(30, player('17'), player('19', 'Al Poe', 'q')), { place: 'Elsewhere', from: 'there' })), 'Nothing new for Test Open 2027. Different in the file, so yours stayed: the place and 1 player');
+  assert.equal((await event()).place, 'Mine');
+});
+
+test('back and forth between two devices, each change goes over once, also one that’s changed back', async () => {
+  const v1 = await send(withPlayers(1, player('7')));
+  await mine();
+  await importAny(v1);
+  // Changed here and sent back: its file says what the two had the same.
+  await saveEvent({ ...(await event()), place: 'Waco, TX' });
+  await exportTournament(await there());
+  const back = JSON.parse(sent);
+  assert.equal(back.tournament.got.there.place, 'Tampa, FL');
+  // On the first device, where a number was changed meanwhile, and which never got a file before.
+  const me = localStorage.getItem('device-id')!;
+  await clear();
+  localStorage.setItem('device-id', 'there');
+  await saveTournament(withPlayers(2, player('17')));
+  await saveEvent({ ...blankEvent(), id: 'theirs', name: 'Test Open 2027', place: 'Tampa, FL', start: '2027-06-01', end: '2027-06-04', tournamentId: 't' });
+  assert.match(await importAny(JSON.stringify(back)), /^New for Test Open 2027: the place( and the layout)?$/);
+  assert.deepEqual([(await event()).place, (await there()).teams[0].players[0].number], ['Waco, TX', '17']);
+  // And changed back to what it was at first.
+  await sendAgain(withPlayers(3, player('7')), { from: me, place: 'Tampa, FL' });
+  assert.match(await importAny(sent), /New for Test Open 2027: the place/);
+  assert.equal((await event()).place, 'Tampa, FL');
+});
+
+test('made here by hand with its place and dates empty: they’re filled in, and typed ones stay', async () => {
+  const file = await send(tour());
+  await mine();
+  await saveEvent({ ...blankEvent(), id: 'hand', name: 'Test Open 2027', place: 'My place' });
+  await importAny(file);
+  const e = await event();
+  assert.deepEqual([e.id, e.place, e.start, e.end], ['hand', 'My place', '2027-06-01', '2027-06-04']);
+});
+
+test('a player only in the file is added, even when the schedule here is newer', async () => {
+  const file = await send(withPlayers(10, player('7'), player('9', 'New One', 'n')));
+  await clear();
+  await saveTournament({ ...withPlayers(1, player('7')), scheduleAt: 50 });
+  await importAny(file);
+  assert.deepEqual((await there()).teams[0].players.map((p) => p.number), ['7', '9']);
+});
+
+test('a scout’s log never replaces a schedule, and a sent event drops none of my games', async () => {
+  const typed = [game, { ...game, time: '1:00 PM' }, { ...game, day: 'Sat' }, { ...game, day: 'Sun' }];
+  await clear();
+  await saveTournament(tour({ games: typed, scheduleAt: 5 }));
+  const theirs = tour({ games: [{ ...game, time: '2:00 PM' }], scheduleAt: 9 });
+  await importAny(JSON.stringify({ dodgy: 'match', v: 1, tournament: theirs, match: { id: 'm', key: 't:h-u:Fri', tournamentId: 't', teamA: 'u', teamB: 'h', points: [], createdAt: 1, updatedAt: 1 } }));
+  assert.deepEqual((await there()).games, typed);
+  const said = await importAny(JSON.stringify({ dodgy: 'tournament', v: 1, tournament: { ...theirs, games: [{ ...game, day: 'Mon', time: '4:00 PM' }] } }));
+  assert.match(said, /New for Test Open 2027: the schedule/);
+  assert.equal((await there()).games!.length, 5);
 });
 
 test('a game’s notes and recordings are in its backup, and in nothing sent to others', async () => {
