@@ -103,6 +103,7 @@ async function freshPoint() {
   await stroke(b);
   await sleep(300);
   const l = await last();
+  check(/#92.* out/.test(await page.locator('.toast').innerText({ timeout: 2000 }).catch(() => '')), 'and the message says so');
   check(/#92 .*OUT/.test(l) && !/Johnson/.test(l), `an X over #92 puts #92 out, not MJ (got "${l}")`);
   check((await page.locator('.tchip.dead').count()) === 1, 'only one player is out');
   await page.getByRole('button', { name: 'Close' }).first().click().catch(() => {});

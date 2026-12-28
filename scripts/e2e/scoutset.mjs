@@ -301,7 +301,7 @@ await Promise.all([
   ['iPad Pro 11', 600],
   ['iPad Pro 11 landscape', 600],
   ['iPad Mini landscape', 560],
-  ['iPad Mini landscape', 540, { width: 1133, height: 670 }],
+  ['iPad Mini landscape', 540, { width: 1133, height: 665 }],
   ['iPad Mini landscape', 440, { width: 1024, height: 560 }],
 ].map(([d, least, v]) => run(d, least, v).catch((e) => (failures++, console.log(`FAIL: ${d}: ${e.message.slice(0, 500)}`)))));
 await browser.close();

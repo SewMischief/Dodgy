@@ -399,7 +399,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     const e: TrackEvent = { id: newId(), ...when, kind: 'out', team: s.team, player: s.player, x: at?.[0] ?? s.x, y: at?.[1] ?? s.y, ...(isOwn(p) && hitAt(p, s, when)), by, cause: by ? 'Shot' : undefined, staff };
     setPoint((p) => ({ ...p, events: [...p.events.filter((x) => x.id !== removeId), e] }));
     lastOut.current = { eventId: e.id, key: pkey(s.team, s.player), t: Date.now() };
-    if (by) flash(`${pname(s.team, s.player)} out, shot by ${pname(by.team, by.player)}`);
+    // In a new point the Out sheet says it. An X in an older point opens no sheet.
+    if (by || !isOwn(p)) flash(`${pname(s.team, s.player)} out${by ? ', shot by ' + pname(by.team, by.player) : ''}`);
     return e;
   };
 

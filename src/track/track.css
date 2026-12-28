@@ -631,7 +631,7 @@ html.phone:not(.tablet) .replay > .scrub { order: 1; }
   #scout.slim .thumb.shoot b { font-size: 16px; }
 }
 /* A short window, like an iPad's split screen: three circles across, so all five show. */
-@media (orientation: landscape) and (min-height: 521px) and (max-height: 660px) {
+@media (orientation: landscape) and (min-height: 521px) and (max-height: 672px) {
   #scout.slim .team-col { display: grid; grid-template-columns: repeat(3, 1fr); align-content: start; justify-items: center; }
   #scout.slim .team-col-name { grid-column: 1 / -1; width: 100%; margin: 0; }
   #scout.slim .tchip-name { display: none; }
