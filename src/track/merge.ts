@@ -116,7 +116,8 @@ export function combine(copies: Match[], field?: Field): Combined {
     const pt = (c: Match) => at.get(c)!;
     const have = all.filter((c) => at.has(c));
     if (!have.length) continue;
-    const pointId = pt(have[0]).id;
+    // Everyone's own copy comes first on their own device, so an answer is looked for under each copy's point.
+    const pointIds = have.map((c) => pt(c).id);
     // A scout with the wrong start side drew everyone from the wrong end: turned round, it's the same thing.
     const sideA = most(have.map((c) => pt(c).sideA));
     for (const c of have) if (pt(c).sideA !== sideA) at.set(c, otherEnds(pt(c)));
@@ -162,9 +163,9 @@ export function combine(copies: Match[], field?: Field): Combined {
         const evsOf = (c: Match) => pt(c).events.filter((e) => e.team === T && e.player === P);
         const withEv = have.filter((c) => evsOf(c).length || pt(c).steps?.[key]?.length);
         if (!withEv.length) continue;
-        const id = `${pointId}:${key}`;
+        const id = `${pointIds[0]}:${key}`;
         // Picks from before v3.95 went by the point's place in the game.
-        const pick = [picks[id], picks[`${i}:${key}`]].find((x) => x && withEv.some((c) => c.id === x));
+        const pick = [...pointIds.map((p) => picks[`${p}:${key}`]), picks[`${i}:${key}`]].find((x) => x && withEv.some((c) => c.id === x));
         const conflict = (sums: Map<string, string>, chosen: string) =>
           conflicts.push({
             id,

@@ -251,8 +251,10 @@ export function blend(copies: Copy[], w: Who, where: Where, lead: string, pick?:
     return stand && last ? { ...put, x: stand.x, y: stand.y } : { ...put, ...(stand && { x: stand.x, y: stand.y }), ...(e.kind === 'out' && { spotUnknown: true }) };
   };
   if (out) events.push(place(out.e, out.c));
-  // Penalties and notes, once each.
-  for (const c of [main, ...copies.filter((x) => x !== main)])
-    for (const e of rest.get(c.id)!) if (e.kind !== 'out' && (c === main || !events.some((x) => x.kind === e.kind && (e.kind === 'penalty' || x.text === e.text)))) events.push(place(e, c.id));
+  // Penalties from the first scout who has any: two scouts' can't be told apart. Everyone's notes, once each.
+  for (const c of [main, ...copies.filter((x) => x !== main)]) {
+    const had = events.filter((e) => e.kind === 'penalty' || e.kind === 'note');
+    for (const e of rest.get(c.id)!) if (e.kind !== 'out' && !had.some((x) => x.kind === e.kind && (e.kind === 'penalty' || x.text === e.text))) events.push(place(e, c.id));
+  }
   return { events, steps: set, splits, ...(Object.keys(open).length && { open }) };
 }

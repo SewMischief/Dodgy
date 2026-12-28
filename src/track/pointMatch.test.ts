@@ -79,3 +79,19 @@ test('points at an even pace: a wrong clock isn’t slid one point too far', () 
   const games = 'ABBAB'.split('').map((w, i) => [i, w] as [number, string]);
   assert.deepEqual(lineUp([timed(games), timed(games.slice(1), 420_000)]).slots, [[0, -1], [1, 0], [2, 1], [3, 2], [4, 3]]);
 });
+
+test('with as many points in each, a wrong or missing winner doesn’t shift anything', () => {
+  for (const w of ['AB-AB', 'ABABB', 'A-AAB']) assert.deepEqual(pointSlots([{ points: pts('ABAAB') }, { points: pts(w) }]), [0, 1, 2, 3, 4].map((i) => [i, i]), w);
+});
+
+test('one point with no time doesn’t cost the rest of that log its times', () => {
+  const x = timed([[0, 'A'], [1, 'A'], [2, 'A'], [3, 'A'], [4, 'A']]);
+  const y = timed([[0, 'A'], [2, 'A'], [3, 'A'], [4, 'A']]);
+  const film = { ...y, points: y.points.map((p, i) => (i === 2 ? { winner: p.winner } : p)) };
+  assert.deepEqual(pointSlots([x, film]), [[0, 0], [1, -1], [2, 1], [3, 2], [4, 3]]);
+});
+
+test('a point left by going back to picking players isn’t a point yet', () => {
+  const next = { events: [], started: false };
+  assert.deepEqual(pointSlots([{ points: [...pts('AB'), { ...next, started: undefined }] }, { points: [...pts('AB'), next] }]), [[0, 0], [1, 1], [2, 2]]);
+});

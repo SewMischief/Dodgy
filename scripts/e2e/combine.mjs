@@ -97,6 +97,7 @@ await Promise.all(['iPhone 15', 'iPad Pro 11'].map(async (device) => {
   const picks = (await read(page, 'Ann')).picks;
   check(Object.values(picks).join() === 'Bo', 'a tap picks one, and it’s saved');
   check(JSON.stringify([await read(page, 'Bo'), await read(page, 'Cy')]) === before, 'the scouts’ own copies never change');
+  check((await page.locator('option[value=combine]').innerText()) === 'Combine staff logs', 'and Stats has none left to count');
   await pic('settled');
   await ctx.close();
 }));

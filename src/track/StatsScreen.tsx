@@ -142,7 +142,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
     return lid ? layouts[lid] : undefined;
   };
   const heatLayout = layoutFor(selected?.match ?? inScope[0]?.match);
-  const conflicts = inScope.flatMap((c) => c.conflicts.map((k) => ({ c, k })));
+  const conflicts = inScope.flatMap((c) => c.conflicts.filter((k) => !k.settled));
   const TABS: Array<[Tab, string]> = [
     ['teams', 'Teams'],
     ['results', 'Results'],

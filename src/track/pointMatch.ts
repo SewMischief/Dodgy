@@ -3,7 +3,7 @@
 // - Points with a time of day (v3.94) are the same one when they were played at the same time. A phone whose clock is
 //   wrong is first slid to where its points fit.
 // - The rest go by what was logged: the order, who won, the scoreboard, and the breakouts. Points that say too little
-//   line up by their place, when both copies have the same number of them between two that do match.
+//   line up by their place, when both copies have as many, in all or between two that do match.
 // Copies must already be turned so their team A is the same team.
 import type { Point } from './types';
 
@@ -29,7 +29,7 @@ export function startScores(points: P[]): Array<[number, number]> {
 }
 
 /** The point waiting after the last result, with nothing in it yet. */
-const blank = (p: P) => p.started === undefined && !p.done && !p.winner && !!p.events && !p.events.length;
+const blank = (p: P) => !p.started && !p.done && !p.winner && !!p.events && !p.events.length;
 
 /** Each player's breakout spot, from their own team's end. */
 function breakouts(p: P): Map<string, [number, number]> {
@@ -68,8 +68,24 @@ function alike(a: Read, b: Read): number {
 
 const average = (slot: Read[], q: Read) => slot.reduce((s, x) => s + alike(x, q), 0) / slot.length;
 
+/**
+ * With as many points in each, they go by place, as anyone would read them: a winner is easily marked wrong, or missed.
+ * Only breakouts seen by both can say otherwise, when more points have different ones than the same.
+ */
+function byPlace(a: Read[][], b: Read[]): boolean {
+  if (a.length !== b.length) return false;
+  let same = 0;
+  a.forEach((slot, i) => {
+    let s = 0;
+    for (const x of slot) for (const [k, p] of x.runs) if (b[i].runs.has(k)) s += Math.hypot(p[0] - b[i].runs.get(k)![0], p[1] - b[i].runs.get(k)![1]) < 6 ? 1 : -1;
+    same += Math.sign(s);
+  });
+  return same >= 0;
+}
+
 /** Pairs [i, j] in order, with the best total. What's left between two pairs goes by place when the numbers agree. */
 function inOrder(a: Read[][], b: Read[]): Array<[number, number]> {
+  if (byPlace(a, b)) return a.map((_, i) => [i, i]);
   const [n, m] = [a.length, b.length];
   const like = a.map((slot) => b.map((q) => average(slot, q)));
   const best = Array.from({ length: n + 1 }, () => new Float64Array(m + 1));
@@ -102,18 +118,20 @@ export function lineUp(copies: Array<{ points: P[] }>): LinedUp {
   const lists = copies.map((c) => c.points.map((p, i) => ({ p, i })).filter(({ p }) => !blank(p)));
   const reads = copies.map((c) => read(c.points));
   const off: Array<number | undefined> = copies.map(() => undefined);
-  const isTimed = lists.map((l) => l.length > 0 && l.every(({ p }) => typeof p.began === 'number'));
-  // Timed copies first, the fullest one leading.
-  const order = copies.map((_, k) => k).sort((a, b) => Number(isTimed[b]) - Number(isTimed[a]) || lists[b].length - lists[a].length || a - b);
+  const timed = lists.map((l) => l.filter(({ p }) => typeof p.began === 'number'));
+  // The copy with the most times leads, then the fullest.
+  const order = copies.map((_, k) => k).sort((a, b) => timed[b].length - timed[a].length || lists[b].length - lists[a].length || a - b);
   let slots: Slot[] = [];
   const add = (k: number, i: number, s?: number, e?: number): Slot => ({ at: copies.map((_, c) => (c === k ? i : -1)), s, e });
 
   const readsIn = (q: Slot) => q.at.flatMap((i, c) => (i < 0 ? [] : [reads[c][i]]));
   const likeness = (q: Slot, r: Read) => average(readsIn(q), r);
-  const byTime = (k: number): boolean => {
-    const spans = lists[k].map(({ p }, i) => {
+  /** Puts a copy's timed points in, if its clock can be trusted, or put right. */
+  const byTime = (k: number) => {
+    const mine = timed[k];
+    const spans = mine.map(({ p }, i) => {
       const s = p.began!;
-      return [s, Math.max(s + 1000, Math.min(p.ended ?? Infinity, lists[k][i + 1]?.p.began ?? Infinity, s + LONGEST))] as const;
+      return [s, Math.max(s + 1000, Math.min(p.ended ?? Infinity, mine[i + 1]?.p.began ?? Infinity, s + LONGEST))] as const;
     });
     const same = (s: number, e: number, q: Slot) => {
       if (q.s === undefined || q.e === undefined) return 0;
@@ -126,42 +144,55 @@ export function lineUp(copies: Array<{ points: P[] }>): LinedUp {
     if (slots.length && !fits(pairs(0).length)) {
       // One point can be slid onto any other, so it takes more than two to know how far off a clock is. Points come at
       // much the same pace, so it could be off by one too: what was logged in them says which.
-      if (spans.length < 3 || slots.length < 3) return false;
+      if (spans.length < 3 || slots.length < 3) return;
       let top = 0;
       for (const [s] of spans)
         for (const { s: at } of slots) {
           const hit = pairs(at! - s);
           if (!fits(hit.length)) continue;
-          const v = hit.reduce((n, [i, q]) => n + 1 + likeness(q, reads[k][lists[k][i].i]), 0);
+          const v = hit.reduce((n, [i, q]) => n + 1 + likeness(q, reads[k][mine[i].i]), 0);
           if (v > top) [top, o] = [v, at! - s];
         }
-      if (!top) return false;
+      if (!top) return;
     }
     off[k] = o;
-    lists[k].forEach(({ i }, n) => {
+    mine.forEach(({ i }, n) => {
       const [s, e] = [spans[n][0] + o, spans[n][1] + o];
       const hit = slots.map((q) => ({ q, v: q.at[k] < 0 ? same(s, e, q) : 0 })).sort((x, y) => y.v - x.v)[0];
       if (hit?.v) hit.q.at[k] = i;
       else slots.push(add(k, i, s, e));
     });
     slots.sort((x, y) => x.s! - y.s!);
-    return true;
   };
+  /** Puts in the rest of a copy's points by what was logged, each stretch between the ones already in. */
   const byLooks = (k: number) => {
-    const mine = lists[k];
-    const pairs = inOrder(slots.map(readsIn), mine.map(({ i }) => reads[k][i]));
     const next: Slot[] = [];
-    let [i0, j0] = [0, 0];
-    for (const [i, j] of [...pairs, [slots.length, mine.length]]) {
-      next.push(...slots.slice(i0, i), ...mine.slice(j0, j).map(({ i: at }) => add(k, at)));
-      if (i < slots.length) next.push({ ...slots[i], at: slots[i].at.map((v, c) => (c === k ? mine[j].i : v)) });
-      [i0, j0] = [i + 1, j + 1];
+    const rest = lists[k].map(({ i }) => i);
+    const fill = (free: Slot[], mine: number[]) => {
+      const pairs = inOrder(free.map(readsIn), mine.map((i) => reads[k][i]));
+      let [i0, j0] = [0, 0];
+      for (const [i, j] of [...pairs, [free.length, mine.length]]) {
+        next.push(...free.slice(i0, i), ...mine.slice(j0, j).map((at) => add(k, at)));
+        if (i < free.length) next.push({ ...free[i], at: free[i].at.map((v, c) => (c === k ? mine[j] : v)) });
+        [i0, j0] = [i + 1, j + 1];
+      }
+    };
+    let free: Slot[] = [];
+    for (const q of slots) {
+      if (q.at[k] < 0) {
+        free.push(q);
+        continue;
+      }
+      const n = rest.indexOf(q.at[k]);
+      fill(free, n < 0 ? [] : rest.splice(0, n + 1).slice(0, -1));
+      next.push(q);
+      free = [];
     }
+    fill(free, rest);
     slots = next;
   };
-  const later: number[] = [];
-  for (const k of order) if (!isTimed[k] || !byTime(k)) later.push(k);
-  for (const k of later) byLooks(k);
+  for (const k of order) if (timed[k].length) byTime(k);
+  for (const k of order) byLooks(k);
 
   // The points waiting at the end are one and the same.
   const waiting = copies.map((c) => c.points.findIndex(blank));

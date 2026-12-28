@@ -202,3 +202,17 @@ test('two copies of the same log make the same game', () => {
   assert.deepEqual(flat(c.match.points[0]), flat(p));
   assert.deepEqual([c.match.points[0].steps, c.conflicts.length], [p.steps, 0]);
 });
+
+test('a pick counts on another scout’s device, where their own copy comes first', () => {
+  const [a, b] = [copy('s1', [point({ 1: [['snake1']] })]), copy('s2', [point({ 1: [['dorito1']] })])];
+  const id = combine([a, b], field).conflicts[0].id;
+  const c = combine([b, { ...a, picks: { [id]: 's1' } }].map((m, i) => ({ ...m, createdAt: i })), field);
+  assert.deepEqual([went(c.match.points[0]), c.conflicts.filter((k) => !k.settled).length], [['snake1'], 0]);
+});
+
+test('every penalty counts when only another scout logged them', () => {
+  const p = point({ 1: [['snake1']] });
+  p.events.push(...[1, 2].map((i) => ({ id: 'pen' + i, kind: 'penalty', team: 'A', player: '1', phase: 1, beat: 1, x: 40, y: 105 }) as TrackEvent));
+  const c = combine([copy('s1', [point({ 1: [['snake1'], ['snake2', 20]] })]), copy('s2', [p])], field);
+  assert.equal(c.match.points[0].events.filter((e) => e.kind === 'penalty').length, 2);
+});
