@@ -116,6 +116,17 @@ async function run(device) {
   check(bar.out && !bar.bad.length && !bar.hit.length && !bar.tight.length && !bar.cut, `Out and the rest are on screen and clear of each other (${JSON.stringify(bar)})`);
 
   await tap(at(b.x, b.y));
+  // The message about that send is still up: a bunker under it takes the next tap (none is under it on an iPad).
+  const says = await page.locator('.toast').boundingBox();
+  const under = all.find((q) => {
+    const [x, y] = at(q.x, q.y);
+    return Math.hypot(q.x - spot[0], q.y - spot[1]) > near && x > says.x + 4 && x < says.x + says.width - 4 && y > says.y + 4 && y < says.y + says.height - 4;
+  });
+  if (/iPhone/.test(device) || under) {
+    if (under) await tap(at(under.x, under.y));
+    check(under && (await events()).length === 2, 'a bunker under the message still takes a tap');
+    await page.locator('.thumb.undo').click();
+  }
   e = await events();
   check(e.length === 1 && e[0].kind === 'move' && e[0].player === me, 'a bunker tap near another player sends the picked one there');
   await tap(at(...spot));
