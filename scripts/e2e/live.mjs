@@ -118,6 +118,25 @@ await page.waitForSelector('.match', { timeout: 10000 }).catch(() => {});
 const again = await idb(async (get, _p, key) => (await get('track:matches')).filter((x) => x.key === key).length, saved.key);
 check(again === 1, 'tapping it again reopens the same game, with no second copy');
 
+// Game over tapped, and no score in the schedule yet: Now goes on, and the game says Done. Reopened, it's next again.
+const setOver = (endedAt) => idb(async (get, put, [key, endedAt]) => {
+  const idx = await get('track:matches');
+  for (const x of idx) if (x.key === key) { x.endedAt = endedAt; await put('track:match:' + x.id, { ...(await get('track:match:' + x.id)), endedAt }); }
+  await put('track:matches', idx);
+}, [saved.key, endedAt]);
+await setOver(1);
+await toNow();
+await page.waitForTimeout(400);
+check(!(await page.locator('.ev-go').innerText()).includes(setup.opp) && /Done/.test(await page.locator('.ev-games').innerText()), 'a finished game isn’t offered again, and is marked Done');
+await setOver(undefined);
+await page.reload();
+await page.waitForSelector('.app-shell');
+await page.locator('.ev-go').waitFor({ timeout: 8000 });
+await page.waitForTimeout(400);
+check((await page.locator('.ev-go').innerText()).includes(setup.opp), 'reopened, it’s the next game again');
+await page.locator('.ev-go').click();
+await page.waitForSelector('.match', { timeout: 10000 });
+
 // Field, Rule help, and the outdoor look.
 await toNow();
 if (setup?.layout) {
