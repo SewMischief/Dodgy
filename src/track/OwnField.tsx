@@ -32,7 +32,7 @@ export interface Open {
   edit: boolean;
 }
 
-export default function OwnField({ p, over, layout, library, placed, states, colors, ink, number, name, showNames, isWatched, picked, onPick, open, onOpen, change, now, staff, undo }: {
+export default function OwnField({ p, over, layout, library, placed, states, colors, ink, number, name, showNames, picked, onPick, open, onOpen, change, now, staff, undo }: {
   p: Own;
   /** The point has ended: only its set steps can still be put right. */
   over: boolean;
@@ -45,7 +45,6 @@ export default function OwnField({ p, over, layout, library, placed, states, col
   number: (k: TeamKey, id: string) => string;
   name: (k: TeamKey, id: string) => string;
   showNames: boolean;
-  isWatched: (k: TeamKey, id: string) => boolean;
   picked: string | null;
   onPick: (key: string | null) => void;
   open: Open | null;
@@ -272,7 +271,7 @@ export default function OwnField({ p, over, layout, library, placed, states, col
               const [x, y] = live?.i === i ? live.move.path.at(-1) ?? spots[i] : spots[i];
               const upField = teamSide(p, w.team) === 'left' ? 0 : 180;
               const plan = iconPlan(s.face, upField, s.split);
-              return <PlayerMark key={keyOf(i)} x={x} y={y} r={iconR} plan={plan} alive={s.alive} color={colors[w.team]} ink={ink[w.team]} number={number(w.team, w.player)} name={named(i) || lost(i) ? `${named(i) || showNames ? called(i) : ''}${lost(i) ? ' ?' : ''}` : undefined} ring={held === i ? EDITING : i === slot ? (edit ? EDITING : PICKED) : undefined} watched={isWatched(w.team, w.player)} flagged={s.penalties.length > 0} />;
+              return <PlayerMark key={keyOf(i)} x={x} y={y} r={iconR} plan={plan} alive={s.alive} color={colors[w.team]} ink={ink[w.team]} number={number(w.team, w.player)} name={named(i) || lost(i) ? `${named(i) || showNames ? called(i) : ''}${lost(i) ? ' ?' : ''}` : undefined} ring={held === i ? EDITING : i === slot ? (edit ? EDITING : PICKED) : undefined} flagged={s.penalties.length > 0} />;
             })}
             {/* Over the circles: after a short run, theirs would hide the arrow. */}
             {slot >= 0 && arrows(slot, shown)}

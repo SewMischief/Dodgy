@@ -326,3 +326,11 @@ test('a breakout drawn after that player’s out is still the breakout', () => {
   const p = { ...point(), events: [{ id: 'o', kind: 'out' as const, phase: 1 as const, beat: 1, ...a1, x: 3, y: 46 }] };
   assert.equal(o.putMove(p, a1, 1, run([3, 46], [30, 20]), id).events.find((e) => e.kind === 'move')!.phase, 0);
 });
+
+test('a point with no watch marks is counted as unmarked, and gives no held time; one with marks still counts', () => {
+  const p = { ...go(point(), a1, [40, 20]), done: true, winner: 'A' as const, clock: { '0:1': 0, end: 60000 } };
+  const card = (q: Point) => bunkerCard(['one'], [{ id: 'one', x: 40, y: 20, r: 3 }], [{ match: game([q]) }]);
+  assert.deepEqual([card(p).points, card(p).unmarked, card(p).w.only], [1, 1, 0]);
+  const marked = card({ ...p, watch: [{ from: 0 }] });
+  assert.deepEqual([marked.unmarked, marked.w.only], [0, 1]);
+});

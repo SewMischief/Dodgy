@@ -266,6 +266,12 @@ async function run(device, least, viewport) {
   await page.locator('.fm-backdrop').tap({ position: { x: (viewport ?? devices[device].viewport).width - 8, y: 300 } });
   await chip('left', 0).tap();
 
+  // Goldy, Dec 28: no marking who's being watched.
+  const c0 = await chip('left', 1).boundingBox();
+  await tap([c0.x + 17, c0.y + c0.height / 2], 700);
+  check(!(await now()).watch && !(await page.locator('.tchip.watched, .watch-note').count()), 'holding a name marks nobody as watched');
+  await chip('left', 0).tap();
+
   // Two fingers zoom, and log nothing.
   const n = (await now()).events.length;
   const [a, b] = [at(90, 60), at(110, 60)];
