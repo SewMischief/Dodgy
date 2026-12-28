@@ -1,7 +1,7 @@
 // Checks a layout or notes file from someone else before it is saved on this iPad.
 // Anything that isn't the right kind of value is dropped, so a broken or odd file can't
 // leave a screen that crashes every time it opens. Values are kept as they are otherwise.
-import type { Match, Player, Team, Tournament } from '../track/types';
+import type { LogFix, Match, Player, Team, Tournament } from '../track/types';
 import type { EventInfo, LayoutNote, Mark, MarkLayer, NoteAuthor, Orientation, PlacedBunker, Zone } from './types';
 import { DEFAULT_LIBRARY, migrateBunkers } from './library';
 import { cleanHand } from './marks';
@@ -176,10 +176,26 @@ export function cleanTournament(v: unknown): Tournament | undefined {
   return t as unknown as Tournament;
 }
 
-/** A tracked match from a file. Undefined when it's damaged. */
+/** How whole logs are read in the combined game, without anything damaged. */
+function cleanFixes(v: unknown): Record<string, LogFix> {
+  const text = (x: unknown) => typeof x === 'string';
+  return Object.fromEntries(
+    Object.entries(isObj(v) ? v : {}).filter((e): e is [string, Record<string, unknown>] => isObj(e[1])).map(([id, f]) => [id, {
+      ...(typeof f.off === 'boolean' && { off: f.off }),
+      ...(Array.isArray(f.swap) && { swap: f.swap.filter((p) => Array.isArray(p) && p.length === 2 && p.every(text)) }),
+      ...(Array.isArray(f.keep) && { keep: f.keep.filter(text) }),
+    } as LogFix]),
+  );
+}
+
+/** A tracked match from a file. Undefined when it's damaged; damaged answers are left out, and the log still counts. */
 export function cleanMatch(v: unknown): Match | undefined {
   const texts = ['id', 'key', 'tournamentId', 'teamA', 'teamB'];
   if (!isObj(v) || !texts.every((k) => typeof v[k] === 'string') || !Array.isArray(v.points)) return undefined;
   const whole = v.points.every((p) => isObj(p) && ['lineupA', 'lineupB', 'events', 'beats'].every((k) => Array.isArray(p[k])) && (p.events as unknown[]).every(isObj) && (p.steps === undefined || (isObj(p.steps) && Object.values(p.steps).every(Array.isArray))));
-  return whole ? (v as unknown as Match) : undefined;
+  if (!whole) return undefined;
+  const m: Record<string, unknown> = { ...v };
+  if (v.fixes !== undefined) m.fixes = cleanFixes(v.fixes);
+  if (v.picks !== undefined) m.picks = Object.fromEntries(Object.entries(isObj(v.picks) ? v.picks : {}).filter(([, x]) => typeof x === 'string'));
+  return m as unknown as Match;
 }

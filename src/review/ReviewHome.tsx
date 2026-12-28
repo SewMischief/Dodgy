@@ -1,9 +1,11 @@
 // Review › Games (Plan B step 7): an event's tracked games with their scores, what's still to settle between
-// staff copies, and their notes, ours apart from everyone else's brackets. Each game opens in Replay; "to settle" opens Stats › Combine staff logs.
+// staff copies, and their notes, ours apart from everyone else's brackets. Each game opens in Replay, or in the combined
+// game when more than one scout logged it.
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import PageHead, { PagePick } from '../components/PageHead';
 import { useDodgyItems } from '../components/DodgyMenu';
 import { SECTION_ICON } from '../lib/sectionIcons';
+import { PRACTICE_KEY } from './settle';
 import { loadAllEvents } from '../events/store';
 import { combineSaved } from '../track/combineSaved';
 import type { Combined } from '../track/merge';
@@ -20,7 +22,7 @@ const WatchGame = lazy(() => import('./WatchGame'));
 
 const K_TOUR = 'dodgy:review:tour';
 
-export default function ReviewHome({ onReplay, onSettle, onStats }: { onReplay: (matchId: string) => void; onSettle: (tourId: string) => void; onStats: (tourId: string) => void }) {
+export default function ReviewHome({ onReplay, onCombined, onStats }: { onReplay: (matchId: string) => void; onCombined: (key: string) => void; onStats: (tourId: string) => void }) {
   const [tours, setTours] = useState<Tournament[] | null>(null);
   const [tourId, setTourId] = useState<string | null>(null);
   const [rows, setRows] = useState<GameRow[] | null>(null);
@@ -51,12 +53,16 @@ export default function ReviewHome({ onReplay, onSettle, onStats }: { onReplay: 
     if (tour && data) setRows(gameRows(data.combined, tour, data.notes));
   }, [tour, data]);
   const view = useMemo(() => tour && rows && bracketView(tour, rows), [tour, rows]);
-  useDodgyItems(tour ? [{ key: 'stats', label: 'Stats', icon: SECTION_ICON.stats, onClick: () => onStats(tour.id) }] : null);
+  useDodgyItems([
+    ...(tour ? [{ key: 'stats', label: 'Stats', icon: SECTION_ICON.stats, onClick: () => onStats(tour.id) }] : []),
+    { key: 'practice', label: 'Practice combining', icon: SECTION_ICON.review, onClick: () => onCombined(PRACTICE_KEY) },
+  ]);
   const pick = (id: string) => {
     localStorage.setItem(K_TOUR, id);
     setTourId(id);
   };
-  const settle = rows?.reduce((s, r) => s + r.toSettle, 0) ?? 0;
+  const open = (r: GameRow) => (r.copies > 1 ? onCombined(r.key) : onReplay(r.matchId));
+  const name = (id: string) => tour?.teams.find((t) => t.id === id)?.name ?? '?';
   const watched: CombinedWatch[] = tour
     ? [...new Set(watch.copies.filter((c) => c.ev === tour.id).flatMap((c) => c.games.map((g) => g.g)))]
         .map((g) => combineWatch(watch.copies.filter((c) => c.ev === tour.id), g, watch.dropped[`${tour.id}|${g}`]))
@@ -85,13 +91,13 @@ export default function ReviewHome({ onReplay, onSettle, onStats }: { onReplay: 
         <p className="muted pad">No tracked games yet. Track a game in Scout and it shows up here.</p>
       ) : (
         <div className="pad">
-          {settle > 0 && (
-            <button className="rv-settle" onClick={() => onSettle(tour.id)}>
-              <b>{settle} {settle === 1 ? 'thing' : 'things'} to settle</b>
-              <span className="muted small">Staff copies disagree. Pick whose log to use ›</span>
+          {rows?.filter((r) => r.toSettle).map((r) => (
+            <button key={r.key} className="rv-settle" onClick={() => open(r)}>
+              <b>{name(r.teams[0])} v {name(r.teams[1])}: {r.toSettle} to settle</b>
+              <span className="muted small">Scouts disagree ›</span>
             </button>
-          )}
-          {view && <GamesByBracket key={tour.id} tour={tour} view={view} onReplay={onReplay} />}
+          ))}
+          {view && <GamesByBracket key={tour.id} tour={tour} view={view} onOpen={open} />}
           {rows?.length === 0 && <p className="muted">No games tracked at this event yet.</p>}
           {watched.length > 0 && (
             <>

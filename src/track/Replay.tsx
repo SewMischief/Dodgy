@@ -50,9 +50,11 @@ interface Props {
   colors: Record<TeamKey, string>;
   /** Show the name pills under the player icons. */
   names?: boolean;
+  /** The point to open on. */
+  first?: number;
 }
 
-const Replay = forwardRef<Konva.Stage | null, Props>(function Replay({ match, tour, layout, library, colors: base, names = true }, stageRef) {
+const Replay = forwardRef<Konva.Stage | null, Props>(function Replay({ match, tour, layout, library, colors: base, names = true, first }, stageRef) {
   const teamOf = (key: TeamKey) => tour?.teams.find((x) => x.id === (key === 'A' ? match.teamA : match.teamB));
   const teamName0 = (key: TeamKey) => teamOf(key)?.name;
   // Team colors from each team's page; high contrast keeps its own pair.
@@ -61,7 +63,7 @@ const Replay = forwardRef<Konva.Stage | null, Props>(function Replay({ match, to
   useImperativeHandle(stageRef, () => localStage.current as Konva.Stage, []);
   const [gif, setGif] = useState<number | null>(null);
   const done = match.points.map((p, i) => ({ p, i })).filter((x) => x.p.started);
-  const [pi, setPi] = useState(done.length ? done[0].i : 0);
+  const [pi, setPi] = useState(first ?? (done.length ? done[0].i : 0));
   const [t, setT] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
@@ -234,7 +236,7 @@ const Replay = forwardRef<Konva.Stage | null, Props>(function Replay({ match, to
       {show && (p.from || !show.timed) && (
         <p className="muted small">{p.from ? 'From more than one scout’s log. The order between them isn’t known.' : 'Each player’s own steps are in order. The order between players isn’t known.'}</p>
       )}
-      {disputed > 0 && <p className="muted small">Scouts disagree about {disputed} player{disputed > 1 ? 's' : ''} here, so part is left out. Settle it in Stats › Combine staff logs.</p>}
+      {disputed > 0 && <p className="muted small">Scouts disagree about {disputed} player{disputed > 1 ? 's' : ''} here, so part is left out. Settle it in the combined game.</p>}
       <div className="replay-field" ref={wrapRef}>
         <FieldView ref={localStage} fit={fit} layout={layout} library={library}>
           {show && isOwn(p) ? <OwnShow p={p} show={show} t={t} r={iconR} colors={colors} ink={ink} number={num} name={names ? short : undefined} /> : <>

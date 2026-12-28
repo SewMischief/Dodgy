@@ -11,9 +11,10 @@ import type { Breakout, Match, Phase, Point, Side, Tournament, TrackEvent, Track
 import { PENALTY_LABEL, PHASES, playedGames } from './types';
 import ScheduleView from './ScheduleView';
 import { PRACTICE_ID } from './liveGame';
-import { listMatches, loadBreakouts, loadMatch, loadMatches, loadTournaments, saveMatch } from './store';
+import { listMatches, loadBreakouts, loadMatch, loadMatches, loadTournaments } from './store';
 import { combineSaved } from './combineSaved';
 import type { Combined } from './merge';
+import { toSettle } from '../review/settle';
 import PctTile from './PctTile';
 import { enough } from './watch';
 import { computeStats, kd, lifeLabel, lifeOf, lifeOver, lifeText, pct, teamIdOf, type Filter, type HeatPt, type PlayerRow } from './stats';
@@ -142,7 +143,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
     return lid ? layouts[lid] : undefined;
   };
   const heatLayout = layoutFor(selected?.match ?? inScope[0]?.match);
-  const conflicts = inScope.flatMap((c) => c.conflicts.filter((k) => !k.settled));
+  const unsettled = inScope.reduce((n, c) => n + toSettle(c).length, 0);
   const TABS: Array<[Tab, string]> = [
     ['teams', 'Teams'],
     ['results', 'Results'],
@@ -151,7 +152,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
     ['team', 'Team'],
     ['heat', 'Heat maps'],
     ['replay', 'Replay'],
-    ['combine', `Combine staff logs${conflicts.length ? ` (${conflicts.length})` : ''}`],
+    ['combine', `Combine staff logs${unsettled ? ` (${unsettled})` : ''}`],
     ['export', 'Export'],
   ];
   // What the folded filters are set to: the match, else the team, and how many more are on.
@@ -322,13 +323,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
           <CombinePanel
             list={inScope}
             tName={tName}
-            teamsById={teamsById}
-            onPick={async (c, conflictId, copyId) => {
-              const base = c.copies[0];
-              const next = { ...base, picks: { ...(base.picks ?? {}), [conflictId]: copyId } };
-              await saveMatch(next);
-              await reload();
-            }}
+            onOpen={(key) => go({ name: 'combined', key, back: { name: 'stats', tab: 'combine', tourId, back: self?.name === 'stats' ? self.back : undefined } })}
           />
         )}
 
@@ -605,17 +600,8 @@ function FavoriteBunkers({ pts, layout, library }: { pts: HeatPt[]; layout: Layo
   return <Bars title="Favorite first bunkers (top 5)" rows={rows.map(([label, value]) => ({ label, value }))} />;
 }
 
-function CombinePanel({
-  list,
-  tName,
-  teamsById,
-  onPick,
-}: {
-  list: Combined[];
-  tName: (id: string) => string;
-  teamsById: Map<string, { name: string; players: Tournament['teams'][number]['players'] }>;
-  onPick: (c: Combined, conflictId: string, copyId: string) => void;
-}) {
+/** Every game more than one scout logged. Each opens the combined game, where what they disagree on is settled. */
+function CombinePanel({ list, tName, onOpen }: { list: Combined[]; tName: (id: string) => string; onOpen: (key: string) => void }) {
   const multi = list.filter((c) => c.copies.length > 1);
   if (!multi.length)
     return (
@@ -629,35 +615,18 @@ function CombinePanel({
     );
   return (
     <div className="combine">
-      {multi.map((c) => (
-        <div key={c.key} className="chart-card">
-          <h4>
-            {tName(c.match.teamA)} v {tName(c.match.teamB)} {c.match.label ? `(${c.match.label})` : ''}
-          </h4>
-          <p className="muted small">
-            Logs from {c.copies.map((x) => `${x.staffName || 'someone'}${x.watching && x.watching !== 'both' ? ` (watching ${tName(x.watching === 'A' ? x.teamA : x.teamB)})` : ''}`).join(', ')}. {c.conflicts.length ? 'Tap who’s right:' : 'Nothing to settle.'}
-          </p>
-          {c.conflicts.map((k) => {
-            const tid = k.team === 'A' ? c.match.teamA : c.match.teamB;
-            const p = teamsById.get(tid)?.players.find((x) => x.id === k.player);
-            return (
-              <div key={k.id} className="conflict">
-                <b>
-                  Point {k.pointIndex + 1}: {p?.number ? `#${p.number} ` : ''}{p?.name ?? 'Unknown'} ({tName(tid)})
-                </b>
-                <div className="chips">
-                  {k.options.map((o) => (
-                    <button key={o.copyId} className={'chip' + (o.copyId === k.chosen ? ' on' : '')} onClick={() => onPick(c, k.id, o.copyId)}>
-                      {o.staffName}: {o.summary}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-          <p className="muted small">To enter your own version instead, open your copy of the match, fix that point, then pick your name here.</p>
-        </div>
-      ))}
+      {multi.map((c) => {
+        const left = toSettle(c).length;
+        return (
+          <button key={c.key} className="rv-line" onClick={() => onOpen(c.key)}>
+            <span className="rv-names">
+              {tName(c.match.teamA)} v {tName(c.match.teamB)} {c.match.label ? `(${c.match.label})` : ''}
+              <small>{[c.copies.map((x) => x.staffName || 'Someone').join(', '), left ? `${left} to settle` : 'Nothing to settle'].join(' · ')}</small>
+            </span>
+            <span aria-hidden>›</span>
+          </button>
+        );
+      })}
     </div>
   );
 }

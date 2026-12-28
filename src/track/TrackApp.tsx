@@ -11,6 +11,7 @@ import { outdoorChanged } from './outdoor';
 import './track.css';
 
 const StatsScreen = lazy(() => import('./StatsScreen'));
+const CombinedGame = lazy(() => import('../review/CombinedGame'));
 const TeamProfile = lazy(() => import('./TeamProfile'));
 
 import type { TrackScreen } from './screen';
@@ -60,6 +61,11 @@ export default function TrackApp({ library, start, title, onScreen, onExit }: { 
         <Suspense fallback={<div className="loading">Loading stats…</div>}>
           {screen.ended && screen.matchId && <GameOverBar matchId={screen.matchId} onLive={(id) => go({ name: 'tour', id })} />}
           <StatsScreen library={library} prefs={prefs} startMatch={screen.matchId} startTab={screen.tab} startTour={screen.tourId} onBack={() => (screen.back ? go(screen.back) : exit())} go={go} self={screen} />
+        </Suspense>
+      )}
+      {screen.name === 'combined' && (
+        <Suspense fallback={<div className="loading">Loading…</div>}>
+          <CombinedGame key={screen.key} gameKey={screen.key} library={library} up={{ to: 'Stats', go: () => go(screen.back ?? { name: 'stats' }) }} />
         </Suspense>
       )}
       {screen.name === 'team' && (

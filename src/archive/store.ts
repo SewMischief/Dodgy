@@ -247,7 +247,7 @@ export async function importPack(text: string): Promise<ArchiveRow> {
   checkMade(p);
   // Layouts are checked first, so a broken one can't crash the field screens or the Archive picture.
   p.layouts = (Array.isArray(p.layouts) ? p.layouts : []).map((l) => cleanLayout(l)).filter((l): l is Layout => !!l);
-  p.matches = (Array.isArray(p.matches) ? p.matches : []).filter((m) => cleanMatch(m));
+  p.matches = (Array.isArray(p.matches) ? p.matches : []).map(cleanMatch).filter((m) => !!m);
   p.tournament = cleanTournament(p.tournament);
   p.breakouts = p.breakouts && typeof p.breakouts === 'object' ? p.breakouts : {};
   p.notes = cleanNotes(p.notes);

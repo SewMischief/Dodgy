@@ -30,10 +30,18 @@ export type Where = (x: number, y: number) => string | undefined;
 
 /** Something the scouts disagree about. */
 export interface Split {
+  /** The same however often the logs are sent again, so an answer to it lasts. */
+  id: string;
   what: 'breakout' | 'spot' | 'out' | 'when';
   /** Each side: who says so, and what. `yes` is for an out: whether it happened, or whether it was on the break. */
-  options: Array<{ copies: string[]; at?: [number, number]; yes?: boolean }>;
+  options: Array<{ copies: string[]; at?: [number, number]; path?: number[]; yes?: boolean }>;
+  /** The answer, once there is one: a copy on the side that's right, two joined by BOTH in the order they went, or OPEN. */
+  pick?: string;
 }
+/** They were at both places, one after the other. */
+export const BOTH = '+';
+/** Settled, but nobody knows: it stays out of the game. */
+export const OPEN = '?';
 export interface Blended {
   events: TrackEvent[];
   steps: Array<number | null>;
@@ -81,8 +89,8 @@ function places(list: Seen[]): Seen[][] {
   return out.sort((a, b) => whose(b).length - whose(a).length);
 }
 
-/** `lead` = whose order and times to keep. `pick` = whose word someone took where the scouts disagree. */
-export function blend(copies: Copy[], w: Who, where: Where, lead: string, pick?: string): Blended {
+/** `lead` = whose order and times to keep. `answer` = what someone picked for a split. */
+export function blend(copies: Copy[], w: Who, where: Where, lead: string, answer: (splitId: string) => string | undefined = () => undefined): Blended {
   const key = `${w.team}:${w.player}`;
   const evsOf = (c: Copy) => c.p.events.filter((e) => e.team === w.team && e.player === w.player);
   const logged = copies.filter((c) => evsOf(c).length);
@@ -112,15 +120,19 @@ export function blend(copies: Copy[], w: Who, where: Where, lead: string, pick?:
   const all = [...steps.values()].flat();
   /** One scout logged them at both places, so they moved: it isn't two scouts who differ. */
   const wentBoth = (a: Seen, b: Seen) => [...steps.values()].some((l) => l.some((s) => s.ran && same(s, a)) && l.some((s) => s.ran && same(s, b)));
-  /** Who's right: whoever was picked, else more than half. Undefined = still open. */
-  const settle = (what: 'breakout' | 'spot', sides: Seen[][], canVote = true): Seen[] | undefined => {
-    const picked = pick === undefined ? undefined : sides.find((g) => from(g, pick));
-    const most = canVote && whose(sides[0]).length * 2 > whose(sides.flat()).length ? sides[0] : undefined;
-    const won = picked ?? most;
-    // Still listed once it's picked, so the pick can be changed.
-    if (!most) splits.push({ what, options: sides.map((g) => ({ copies: whose(g), at: [g[0].x, g[0].y] })) });
-    if (!won) open.spot = true;
-    for (const s of sides.flat()) if (!won?.includes(s)) lost.add(s);
+  /** Who's right, in the order they went: whoever was picked, else more than half. None = still open. */
+  const settle = (what: 'breakout' | 'spot', sides: Seen[][], canVote = true): Seen[][] => {
+    if (canVote && whose(sides[0]).length * 2 > whose(sides.flat()).length) {
+      for (const s of sides.slice(1).flat()) lost.add(s);
+      return [sides[0]];
+    }
+    const id = `${what}:${sides.map((g) => g[0].bunker ?? `${Math.round(g[0].x / NEAR_FT)},${Math.round(g[0].y / NEAR_FT)}`).sort().join('|')}`;
+    const pick = answer(id);
+    const won = (pick?.split(BOTH) ?? []).flatMap((c) => sides.filter((g) => from(g, c)).slice(0, 1));
+    // Still listed once it's picked, so the pick can be changed. A pick for a log that no longer says so is asked again.
+    splits.push({ id, what, options: sides.map((g) => ({ copies: whose(g), at: [g[0].x, g[0].y], path: g[0].events.find((e) => e.kind === 'move')?.path })), ...((won.length || pick === OPEN) && { pick }) });
+    if (!won.length) open.spot = true;
+    for (const s of sides.flat()) if (!won.some((g) => g.includes(s))) lost.add(s);
     return won;
   };
 
@@ -129,7 +141,7 @@ export function blend(copies: Copy[], w: Who, where: Where, lead: string, pick?:
   // One scout has them somewhere, then here. Another starts here: they looked up late, and say nothing about before.
   const late = first.filter((s) => first.some((o) => !same(o, s) && steps.get(o.c)!.some((x) => x.beat > 1 && x.ran && same(x, s)) && !steps.get(s.c)!.some((x) => x.beat > 1 && same(x, o))));
   const broke = places(first.filter((s) => !late.includes(s)));
-  const start = broke.length > 1 ? settle('breakout', broke) : broke[0];
+  const [start, second] = broke.length > 1 ? settle('breakout', broke) : broke;
 
   // ---- After it ----
   const later = all.filter((s) => s.beat > 1);
@@ -149,7 +161,7 @@ export function blend(copies: Copy[], w: Who, where: Where, lead: string, pick?:
     if (j === i + 1) then.push(groups[i]);
     else {
       const won = settle('spot', places(groups.slice(i, j).flatMap((g) => g.seen)), groups[j - 1].t! - groups[i].t! <= CLASH);
-      if (won) then.push({ seen: won, t: won[0].t });
+      for (const seen of won) then.push({ seen, t: seen[0].t });
     }
   }
   // The lead's own steps with no time keep their place in its order. What only others saw around then has none.
@@ -163,6 +175,8 @@ export function blend(copies: Copy[], w: Who, where: Where, lead: string, pick?:
   }
   // With no times to go by at all: whoever logged the most, in their own order.
   if (!then.length && !open.spot) then = (copies.map((c) => steps.get(c.id)!.filter((s) => s.beat > 1)).sort((a, b) => b.length - a.length)[0] ?? []).map((s) => ({ seen: [s] }));
+  // "Both": they broke to one, and moved on to the other before anyone could tell when.
+  if (second) then.unshift({ seen: second });
   // Seen again where they already were, by someone else: they never left.
   const joined: Group[] = start ? [{ seen: [...start] }] : [];
   for (const g of then) {
@@ -188,13 +202,15 @@ export function blend(copies: Copy[], w: Who, where: Where, lead: string, pick?:
     const isAfter = (s: { t?: number }) => (when !== undefined && s.t !== undefined ? s.t > when + STILL_IN : !past.length);
     const alive = whose(later.filter((s) => !outs.some((o) => o.c === s.c) && isAfter(s)));
     const sure = outs.length > alive.length;
-    if (alive.length && !sure) splits.push({ what: 'out', options: [{ copies: outs.map((o) => o.c), yes: true }, { copies: alive, yes: false }] });
-    const picked = outs.find((o) => o.c === pick);
-    const stayed = pick !== undefined && alive.includes(pick);
-    if (picked || (sure && !stayed)) {
+    const was = sure ? undefined : answer('out');
+    const [went, stayed] = [outs.some((o) => o.c === was), alive.some((c) => c === was)];
+    if (!sure) splits.push({ id: 'out', what: 'out', options: [{ copies: outs.map((o) => o.c), yes: true }, { copies: alive, yes: false }], ...((went || stayed || was === OPEN) && { pick: was }) });
+    if (sure || went) {
       // On the break or later is a question of its own. Either way, they were out.
       const most = early.length > past.length ? early : past.length > early.length ? past : undefined;
-      if (!most) splits.push({ what: 'when', options: [{ copies: early.map((o) => o.c), yes: true }, { copies: past.map((o) => o.c), yes: false }] });
+      const whenPick = most ? undefined : answer('when');
+      const picked = outs.find((o) => o.c === whenPick);
+      if (!most) splits.push({ id: 'when', what: 'when', options: [{ copies: early.map((o) => o.c), yes: true }, { copies: past.map((o) => o.c), yes: false }], ...((picked || whenPick === OPEN) && { pick: whenPick }) });
       const among = most ?? outs;
       out = picked ?? among.find((o) => o.c === lead) ?? among[0];
       const by = out.c;
@@ -212,7 +228,7 @@ export function blend(copies: Copy[], w: Who, where: Where, lead: string, pick?:
   /** Which step each copy's own step ended up in. */
   const now = new Map<Seen, number>();
   const put = (seen: Seen[], beat: number) => {
-    const best = seen.find((s) => s.c === pick && s.ran) ?? seen.find((s) => s.c === lead) ?? seen.find((s) => s.ran) ?? seen[0];
+    const best = seen.find((s) => s.c === lead) ?? seen.find((s) => s.ran) ?? seen[0];
     const phase = beat === 1 ? 0 : best.events[0].phase || 1;
     for (const s of seen) now.set(s, beat);
     const ways = new Set<string | undefined>();
@@ -230,7 +246,9 @@ export function blend(copies: Copy[], w: Who, where: Where, lead: string, pick?:
       events.push({ ...e, x: best.x, y: best.y, beat, phase });
     }
     stand = best;
-    times[beat - 1] = beat > 1 && best.c === lead ? best.own : null;
+    // "Both" can be in another order than the lead's times: then they're wrong.
+    const before = Math.max(0, ...times.map((x) => x ?? 0));
+    times[beat - 1] = beat > 1 && best.c === lead && (best.own ?? 0) >= before ? best.own : null;
   };
   const still = all.find((s) => s.c === lead && s.beat === 1 && !s.ran);
   if (start) put(start, 1);
