@@ -509,6 +509,18 @@ html.phone:not(.tablet) .replay > .scrub { order: 1; }
 .life-over { display: block; white-space: nowrap; }
 /* On a small iPhone the rest scrolls under it. */
 .sheet-actions.stay { position: sticky; bottom: -14px; margin-bottom: -14px; padding: 8px 0 14px; background: var(--panel); }
+.out-when { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+/* Sideways iPhone: wide and close together, so who shot them, when, and where show with no scroll. */
+@media (orientation: landscape) and (max-height: 520px) {
+  html .sheet:has(.out-when) { width: min(660px, 100%); padding: 6px 12px; }
+  .sheet:has(.out-when) > p { display: none; }
+  .sheet:has(.out-when) .sheet-head { margin: 0; }
+  .sheet:has(.out-when) .chips { gap: 6px; margin: 2px 0 8px; }
+  .sheet:has(.out-when) .chip { min-height: 44px; padding: 0 12px; font-size: 14px; }
+  .out-when { flex-wrap: nowrap; gap: 10px; }
+  .out-when .btn { padding: 0 10px; font-size: 13px; }
+  .sheet:has(.out-when) .sheet-actions { margin-top: 0; padding: 6px 0 8px; bottom: -6px; margin-bottom: -6px; }
+}
 
 /* SM-D (AC's drawing, Goldy's pick, Dec 28): Scout on every screen, before Start and while a point is on. Older points
    keep the controls above. Each part keeps its place and height, so the field never changes size under a finger.
@@ -613,7 +625,16 @@ html.phone:not(.tablet) .replay > .scrub { order: 1; }
 }
 @media (orientation: landscape) and (min-height: 521px) and (max-height: 700px) {
   #scout.slim .thumb { height: 72px; }
-  #scout .thumb.shoot .way { height: 38%; }
+  #scout.slim .team-col { padding: 2px 10px 3px; }
+  .slim-row { margin-bottom: 5px; }
+  #scout .thumb.shoot .way { height: 38%; font-size: 22px; }
+  #scout.slim .thumb.shoot b { font-size: 16px; }
+}
+/* A short window, like an iPad's split screen: three circles across, so all five show. */
+@media (orientation: landscape) and (min-height: 521px) and (max-height: 660px) {
+  #scout.slim .team-col { display: grid; grid-template-columns: repeat(3, 1fr); align-content: start; justify-items: center; }
+  #scout.slim .team-col-name { grid-column: 1 / -1; width: 100%; margin: 0; }
+  #scout.slim .tchip-name { display: none; }
 }
 /* Sideways iPhone: the field fills the height, so the one spot stands in the spare width beside it. */
 @media (orientation: landscape) and (max-height: 520px) {

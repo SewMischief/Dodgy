@@ -69,7 +69,14 @@ async function run(device, viewport) {
   await page.waitForSelector('.sheet', { timeout: 3000 }).catch(() => {});
   check(onBreak(await outOf(p0.lineupA[0])), 'Out right after a fast drag counts, before any Set');
   await pic('sheet');
+  check(!(await page.locator('.toast').count()) && (await page.locator('.out-when .btn').evaluateAll((l) => l.length === 4 && l.every((n) => { const r = n.getBoundingClientRect(); return n.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }))), 'when and where they were hit show without a scroll, with no message over them');
   check(await page.locator('.sheet .btn.primary').evaluate((n) => { const r = n.getBoundingClientRect(); return r.bottom <= innerHeight && n.contains(document.elementFromPoint(r.x + r.width / 2, r.bottom - 4)) && r.bottom <= n.closest('.sheet').getBoundingClientRect().bottom; }), 'Done shows whole, without a scroll');
+  check(await page.evaluate(() => {
+    const st = window.Konva.stages.at(-1);
+    const marks = st.find('Text').map((t) => t.getParent()).filter((g) => g.find('Circle').length);
+    const ringed = marks.findIndex((g) => g.find('Circle').some((c) => c.stroke() === '#06b6d4'));
+    return ringed === marks.length - 1;
+  }), 'nobody in the start box is drawn over them');
   await page.locator('.sheet .btn', { hasText: 'At the end of their run' }).tap();
   const e = await outOf(p0.lineupA[0]);
   check(!e.spotUnknown && Math.abs(e.x - 40) < 3, 'the scout can say they made it to the end of the run');

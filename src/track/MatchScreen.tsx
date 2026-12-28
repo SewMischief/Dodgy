@@ -399,7 +399,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     const e: TrackEvent = { id: newId(), ...when, kind: 'out', team: s.team, player: s.player, x: at?.[0] ?? s.x, y: at?.[1] ?? s.y, ...(isOwn(p) && hitAt(p, s, when)), by, cause: by ? 'Shot' : undefined, staff };
     setPoint((p) => ({ ...p, events: [...p.events.filter((x) => x.id !== removeId), e] }));
     lastOut.current = { eventId: e.id, key: pkey(s.team, s.player), t: Date.now() };
-    flash(`${pname(s.team, s.player)} out${by ? ', shot by ' + pname(by.team, by.player) : ''}`);
+    if (by) flash(`${pname(s.team, s.player)} out, shot by ${pname(by.team, by.player)}`);
     return e;
   };
 
@@ -1807,7 +1807,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       )}
       {staffOpen && <StaffSheet prefs={prefs} onPrefs={onPrefs} onClose={() => setStaffOpen(false)} />}
       <GuideLauncher open={guide} onClose={() => setGuide(false)} />
-      <Toast text={toast} />
+      {/* The Out sheet says who's out itself, and the message would cover it. */}
+      <Toast text={pop?.kind === 'out' ? '' : toast} />
     </div>
   );
 }
@@ -1976,18 +1977,20 @@ function OutSheet({
           );
         })}
       </div>
-      {onBreak && (
-        <div className="seg-group" role="group" aria-label="When">
-          <button className={'btn seg' + (e.phase === 0 ? ' on' : '')} onClick={() => onBreak(true)}>On the break</button>
-          <button className={'btn seg' + (e.phase ? ' on' : '')} onClick={() => onBreak(false)}>After it</button>
-        </div>
-      )}
-      {onSpot && (
-        <div className="seg-group" role="group" aria-label="Where">
-          <button className={'btn seg' + (e.spotUnknown ? ' on' : '')} onClick={() => onSpot(false)}>On the way, or not sure</button>
-          <button className={'btn seg' + (e.spotUnknown ? '' : ' on')} onClick={() => onSpot(true)}>At the end of their run</button>
-        </div>
-      )}
+      <div className="out-when">
+        {onBreak && (
+          <div className="seg-group" role="group" aria-label="When">
+            <button className={'btn seg' + (e.phase === 0 ? ' on' : '')} onClick={() => onBreak(true)}>On the break</button>
+            <button className={'btn seg' + (e.phase ? ' on' : '')} onClick={() => onBreak(false)}>After it</button>
+          </div>
+        )}
+        {onSpot && (
+          <div className="seg-group" role="group" aria-label="Where">
+            <button className={'btn seg' + (e.spotUnknown ? ' on' : '')} onClick={() => onSpot(false)}>On the way, or not sure</button>
+            <button className={'btn seg' + (e.spotUnknown ? '' : ' on')} onClick={() => onSpot(true)}>At the end of their run</button>
+          </div>
+        )}
+      </div>
       <details>
         <summary className="field-label">How they went out</summary>
         <div className="chips">
