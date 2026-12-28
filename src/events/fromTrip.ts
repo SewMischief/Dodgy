@@ -23,7 +23,10 @@ async function staysHere(tour: Tournament): Promise<(name: string) => boolean> {
   return hasTeam(tour.teams.filter((t) => t.ours || used.has(t.id)).map((t) => t.name));
 }
 
-/** An event exactly as it was made from its trip, with nothing anyone did in it: no details, to-dos, layout, schedule, or logs. */
+/**
+ * An event exactly as it was made from its trip, with nothing anyone did in it. Everything that isn't known here counts as
+ * something someone did, so whatever an event or a tournament has later is safe too.
+ */
 export async function neverUsed(e: DodgyEvent): Promise<boolean> {
   const { id: _i, createdAt: _c, updatedAt: _u, name, place, start, end, teamTrip, tournamentId, ...rest } = e;
   const was = teamTrip?.was;
@@ -31,7 +34,10 @@ export async function neverUsed(e: DodgyEvent): Promise<boolean> {
   if (name !== nameWithYear(was.name, was.start) || (place ?? '') !== was.place || (start ?? '') !== was.start || (end ?? '') !== was.end) return false;
   const [tour, library] = [(await loadTournaments()).find((t) => t.id === tournamentId), await loadTeams()];
   if (!tour) return !tournamentId;
-  return !tour.games?.length && !tour.brackets?.length && !(await listMatches()).some((m) => m.tournamentId === tour.id) && tour.teams.map((t) => t.name).join('\n') === was.teams.join('\n') && tour.teams.every((t) => untouched(t, library));
+  const { id: _t, createdAt: _tc, updatedAt: _tu, teams, ...more } = tour;
+  const asMade: Partial<Tournament> = { name, event: name, division: 'Pro X-Ball' };
+  if (JSON.stringify(more) !== JSON.stringify(asMade)) return false;
+  return !(await listMatches()).some((m) => m.tournamentId === tour.id) && teams.map((t) => t.name).join('\n') === was.teams.join('\n') && teams.every((t) => untouched(t, library));
 }
 
 /** An event's teams, and which of them it keeps even if its trip drops them. */

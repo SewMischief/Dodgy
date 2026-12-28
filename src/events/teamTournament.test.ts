@@ -2,14 +2,15 @@
 import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../../scripts/test-device.mjs';
-import type { Match } from '../track/types.ts';
+import type { Layout } from '../lib/types.ts';
+import type { Match, Tournament } from '../track/types.ts';
 import type { DodgyEvent } from './types.ts';
 import type { TeamTrip } from './teamTrip.ts';
 
 const { clear, set } = await import('idb-keyval');
 const { TEAM_DEFAULT } = await import('../lib/teamDefault.ts');
 const { loadTournaments, saveMatch, saveTournament } = await import('../track/store.ts');
-const { listLayouts, loadLayout, saveLayout } = await import('../lib/store.ts');
+const { deleteLayout, listLayouts, loadLayout, saveLayout } = await import('../lib/store.ts');
 const { homeEvent, homeField } = await import('./homeEvent.ts');
 const { CURRENT_EVENT } = await import('./pick.ts');
 const { blankEvent, deleteEvent, listEvents, loadAllEvents, saveEvent } = await import('./store.ts');
@@ -186,6 +187,10 @@ test('anything someone did there keeps it', async () => {
     'a layout': async () => saveEvent({ ...(await made()), layoutIds: ['mine'] }),
     'closed': async () => saveEvent({ ...(await made()), status: 'closed' }),
     'a schedule': async () => saveTournament({ ...(await tour()), games: [{ round: 'Bracket A', a: 'x', b: 'y', sa: 0, sb: 0, upcoming: true }] }),
+    'the layout Scout uses': async () => saveTournament({ ...(await tour()), layoutId: TEAM_DEFAULT! }),
+    'the tournament’s name': async () => saveTournament({ ...(await tour()), name: 'Ours' }),
+    'its division': async () => saveTournament({ ...(await tour()), division: 'Semi-Pro X-Ball' }),
+    'a detail Dodgy has later': async () => saveTournament({ ...(await tour()), later: 1 } as Tournament),
     'a team': async () => saveTournament({ ...(await tour()), teams: [...(await tour()).teams, { id: 'n', name: 'Mine', players: [] }] }),
     'a player': async () => saveTournament({ ...(await tour()), teams: (await tour()).teams.map((t) => ({ ...t, players: [...t.players, { id: 'p', name: 'Ann', number: '1' }] })) }),
     'a log': async () => { const t = await tour(); await saveMatch({ id: 'g', key: 'k', tournamentId: t.id, teamA: t.teams[0].id, teamB: t.teams[1].id, pitA: 'left', points: [], timeoutsA: 0, timeoutsB: 0, createdAt: 1, updatedAt: 1, endedAt: 1 }); },
@@ -220,14 +225,20 @@ test('one that someone made, or that belongs to whoever picks the default, is ne
 });
 
 test('the changed “Waiting for layout” field stays too', async () => {
-  team.default = 'open';
-  await home();
-  await homeField();
-  const l = (await loadLayout('waiting-for-layout'))!;
-  await saveLayout({ ...l, bunkers: l.bunkers.slice(1) });
-  team.default = '';
-  await home();
-  assert.equal((await loadLayout('waiting-for-layout'))!.bunkers.length, 73);
+  const later = { later: 1 } as Partial<Layout>;
+  for (const more of [(l: Layout) => ({ bunkers: l.bunkers.slice(1) }), () => ({ name: 'Mine' }), () => ({ event: { name: 'Mine' } }), () => later, undefined]) {
+    team.default = 'open';
+    await home();
+    await homeField();
+    const l = (await loadLayout('waiting-for-layout'))!;
+    // Only looked at: leaving Build saves it.
+    await saveLayout({ ...l, savedAt: 5, updatedAt: 5, ...more?.(l) });
+    team.default = '';
+    await home();
+    assert.equal(!!(await loadLayout('waiting-for-layout')), !!more, String(more));
+    await deleteLayout('waiting-for-layout');
+    localStorage.removeItem('dodgy:waiting-layout');
+  }
 });
 
 test('from one trip to the next', async () => {
