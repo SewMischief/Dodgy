@@ -175,6 +175,12 @@ export interface Point {
   beats: [number, number, number];
   started?: boolean;
   done?: boolean;
+  /**
+   * The time of day (ms since 1970) Start was tapped, and the point ended, on this scout's own device. Live only. It
+   * tells which points in two scouts' copies are the same one, and nothing else: how long things lasted is `clock`'s.
+   */
+  began?: number;
+  ended?: number;
   /** Where this point starts in the game's video, in seconds (Plan B step 3, optional). */
   stream?: number;
   /** The score [team A, team B] when this point started, as on the scoreboard. Unset = counted from earlier points. */

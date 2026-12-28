@@ -62,6 +62,7 @@ async function run(device, least, viewport) {
   await start.tap();
   await page.waitForSelector('.thumb.set');
   await wait(500);
+  check(Math.abs(Date.now() - (await now()).began) < 30000, 'Start saves the time of day');
   check((await height()) === early && (await places()) === lined, 'at Start the field keeps its size, and nobody jumps');
   check(!(await now()).watch, 'a mark left by Watch everyone, on a point nobody scouted, is dropped at Start');
 
@@ -286,12 +287,29 @@ async function run(device, least, viewport) {
   check((await page.locator('.bk-fit').isVisible()) && (await now()).events.length === n, 'two fingers zoom, and log nothing');
   await page.locator('.bk-fit').tap();
 
-  // From video after all: no times left anywhere.
-  await page.locator('.where-pill').tap();
-  await pic('sheet');
-  await page.locator('.sheet .btn', { hasText: 'From video' }).tap();
+  // From video after all: no times left anywhere. From the point's own sheet, or by starting it over.
+  const startOver = async (as) => {
+    await page.locator('.match-menu-btn').tap();
+    await page.locator('.mm > details > summary').nth(0).tap();
+    await page.locator('.mm .fm-li', { hasText: 'Back to picking players' }).tap();
+    await page.locator('.film-ask .btn', { hasText: as }).tap();
+    await start.tap();
+    await page.waitForSelector('.thumb.set');
+    await wait(300);
+  };
+  if (device === 'iPhone 15') await startOver('video');
+  else {
+    await page.locator('.where-pill').tap();
+    await pic('sheet');
+    await page.locator('.sheet .btn', { hasText: 'From video' }).tap();
+  }
   p = await now();
-  check(p.film && Object.values(p.steps).flat().every((t) => t === null) && p.events.every((e) => e.t === undefined) && !p.clock, 'switching to video takes every time away');
+  check(p.film && Object.values(p.steps).flat().every((t) => t === null) && p.events.every((e) => e.t === undefined) && !p.clock && !p.began, 'switching to video takes every time away');
+  if (device === 'iPhone 15') {
+    await startOver('Live');
+    p = await now();
+    check(!p.film && p.cut && !p.began, 'started over live, its real start isn’t known, so none is saved');
+  }
   await ctx.close();
 }
 await Promise.all([

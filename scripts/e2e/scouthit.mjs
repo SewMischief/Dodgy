@@ -121,6 +121,7 @@ async function run(device, viewport) {
     if (await page.locator('.sheet .btn.primary').count()) await page.locator('.sheet .btn.primary').first().tap();
     const p = await now();
     check(p.done && !p.cut && p.clock.end > p.clock['0:1'], 'the clock stopped just before the result is the point’s end');
+    check(p.ended - p.began === p.clock.end - p.clock['0:1'], 'the time of day it ended is saved too, to match');
   }
   await ctx.close();
 }

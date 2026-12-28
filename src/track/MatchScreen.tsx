@@ -23,7 +23,7 @@ import ClockStrip from './ClockStrip';
 import { apart } from './spread';
 import OwnField, { type Open } from './OwnField';
 import PointSteps, { whenOf } from './PointSteps';
-import { afterStop, asFilm, didIn, dropEvent, endAt, endClock, fromPlan, fromTalk, hitAt, hitRunning, isOwn, nowIn, putMove, sinceStart, stepNow, touchClock, whoChanged, withClock, type Own, type Who } from './ownSteps';
+import { afterStop, asFilm, beginAt, didIn, dropEvent, endAt, endAtTime, endClock, fromPlan, fromTalk, hitAt, hitRunning, isOwn, nowIn, putMove, sinceStart, stepNow, touchClock, whoChanged, withClock, type Own, type Who } from './ownSteps';
 import PlayerMark from './PlayerMark';
 import QuickButton from './QuickButton';
 import { shortTeam } from './shortTeam';
@@ -305,7 +305,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       flash(`Back to ${PHASES[at.phase]}, moment ${at.beat}`);
     }
   };
-  const stamp = (p: Point, key: string): Point => {
+  const stamp = <P extends Point>(p: P, key: string): P => {
     const t = clockNow();
     return t === undefined || p.film ? p : { ...p, clock: { ...p.clock, [key]: t } };
   };
@@ -815,8 +815,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       if (!own) return stamp({ ...p, started: true, breakoutA: bA, breakoutB: bB, events }, clockKey(0, 1));
       // Everyone runs the breakout at once; after it, each player has steps of their own (Goldy, Dec 27).
       // A mark on a point nobody has scouted only came along from Watch everyone, before v3.92.
-      const next: Point = { ...p, started: true, breakoutA: bA, breakoutB: bB, events, steps: p.steps ?? {}, film: m?.film || undefined, watch: isOwn(p) ? p.watch?.map((w) => (w.from <= ord(0, 1) ? { ...w, from: 0 } : w)) : undefined };
-      return next.clock ? next : stamp(next, clockKey(0, 1));
+      const next: Own = { ...p, started: true, breakoutA: bA, breakoutB: bB, events, steps: p.steps ?? {}, film: m?.film || undefined, watch: isOwn(p) ? p.watch?.map((w) => (w.from <= ord(0, 1) ? { ...w, from: 0 } : w)) : undefined };
+      return beginAt(next.clock ? next : stamp(next, clockKey(0, 1)), Date.now());
     });
     setCur({ phase: 0, beat: 1 });
   };
@@ -832,7 +832,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     commit((m) => {
       // The point's end is stamped once (a changed result later keeps the real end).
       const p = m.points[pi];
-      let m2 = setResult(m, pi, { ...endClock(p, clockNow()), winner, cause, done: true });
+      let m2 = setResult(m, pi, { ...endAtTime(endClock(p, clockNow()), Date.now()), winner, cause, done: true });
       const pts = m2.points;
       if (pi === m.points.length - 1) {
         const prev = pts[pi];
@@ -1198,7 +1198,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     setPoint((p) => {
       const events = p.events.filter((e) => !e.fromBreakout);
       // Nothing scouted yet: the clock starts over with the next Start. Else the real start isn't known any more.
-      return { ...p, started: false, events, ...(isOwn(p) && (events.length || Object.keys(p.steps).length ? { cut: true, stopped: undefined } : { steps: undefined, clock: undefined, cut: undefined, stopped: undefined })) };
+      return { ...p, started: false, events, ...(isOwn(p) && (events.length || Object.keys(p.steps).length ? { cut: true, stopped: undefined } : { steps: undefined, clock: undefined, began: undefined, cut: undefined, stopped: undefined })) };
     });
     setMenu(false);
   };
