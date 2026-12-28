@@ -141,6 +141,18 @@ await Promise.all(['iPhone 15', 'iPad Pro 11'].map(async (device) => {
   await page.getByRole('heading', { name: 'Kim mixes up two bunkers' }).waitFor();
   check(true, 'Undo goes back to the question before');
   await page.getByRole('button', { name: 'Swap them in Kim’s log' }).tap();
+  // A swap can be taken back later, from the scouts.
+  await page.locator('.cg-side').first().waitFor();
+  await page.locator('.pg-sub .pg-link').tap();
+  const swappedLeft = await left();
+  await page.locator('.cg-top .pg-link').tap();
+  await pic('swapped');
+  await page.getByRole('button', { name: 'Swap back' }).tap();
+  await page.getByRole('button', { name: 'Swap back' }).waitFor({ state: 'detached' });
+  await page.locator('.sheet-backdrop').tap({ position: { x: 5, y: 5 } });
+  check((await left()) === first && swappedLeft < first, `a swap can be taken back later (${first}, ${swappedLeft}, ${await left()} to settle)`);
+  await page.locator('.cg-top .btn.primary').tap();
+  await page.getByRole('button', { name: 'Swap them in Kim’s log' }).tap();
   // Both, in the order they went.
   while (!(await page.getByRole('button', { name: 'Both, quick move' }).count())) await page.locator('.cg-side').first().tap();
   const title = await page.locator('.pg-title').innerText();

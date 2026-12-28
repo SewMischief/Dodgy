@@ -115,13 +115,25 @@ function lined(copies: Match[]): { rows: Array<Map<string, Point>>; off: Array<n
   return { rows, off };
 }
 
+/** A scout sent their log again: what was settled here on the copy it replaces still counts. */
+export const keepAnswers = (here: Match, sent: Match): Match => ({
+  ...sent,
+  ...((here.picks || sent.picks) && { picks: { ...sent.picks, ...here.picks } }),
+  ...((here.fixes || sent.fixes) && { fixes: joinFixes(here.fixes, sent.fixes) }),
+});
+/** Whole-log fixes from several copies. The first to say something about a log wins. */
+function joinFixes(...all: Array<Match['fixes']>): Record<string, LogFix> {
+  const out: Record<string, LogFix> = {};
+  for (const fixes of all) for (const [id, f] of Object.entries(fixes ?? {})) out[id] = { ...f, ...out[id] };
+  return out;
+}
+
 export function combine(copies: Match[], field?: Field): Combined {
   const sorted = [...copies].sort((a, b) => Number(!!a.imported) - Number(!!b.imported) || a.createdAt - b.createdAt);
   const base = sorted[0];
   if (sorted.length === 1) return { key: base.key, match: base, copies: sorted, conflicts: [], logs: [] };
   // What was settled is merged from every copy, the base's own first, so it counts on any scout's device.
-  const fixes: Record<string, LogFix> = {};
-  for (const c of sorted) for (const [id, f] of Object.entries(c.fixes ?? {})) fixes[id] = { ...f, ...fixes[id] };
+  const fixes = joinFixes(...sorted.map((c) => c.fixes));
   const read = sorted.map((c) => {
     const turned = align(base, c);
     const swap = fixes[c.id]?.swap;

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pickOf, shortPlace, sidesOf, stillOpen, toSettle, withKeep, withOff, withPick, withSwap } from './settle.ts';
+import { pickOf, shortPlace, sidesOf, stillOpen, toSettle, withKeep, withOff, withPick, withSwap, withoutFix } from './settle.ts';
 import type { Combined, Conflict } from '../track/merge';
 import type { Match } from '../track/types';
 
@@ -28,6 +28,7 @@ test('answers are added to what’s there, and never change the copy itself', ()
   assert.deepEqual(withPick(m, 'x', 's2').picks, { old: 's1', x: 's2' });
   const all = withOff(withKeep(withSwap(m, 's2', ['b', 'a']), 's2', ['d', 'c']), 's3', true);
   assert.deepEqual(all.fixes, { s2: { swap: [['b', 'a']], keep: ['c|d'] }, s3: { off: true } });
+  assert.deepEqual(withoutFix(withoutFix(all, 's2', 'swap', 0), 's2', 'keep', 0).fixes!.s2, { swap: [], keep: [] });
   assert.equal(withOff(all, 's3', false).fixes!.s3.off, false);
   assert.deepEqual(m, { id: 'm', picks: { old: 's1' } });
 });

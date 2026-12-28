@@ -6,7 +6,8 @@ import type { Match, Point, TrackEvent } from './types';
 import type { Own } from './ownSteps';
 import type { Way } from './runs';
 
-const { combine } = await import('./merge.ts');
+const { combine, keepAnswers } = await import('./merge.ts');
+const { cleanMatch } = await import('../lib/importCheck.ts');
 const { computeStats } = await import('./stats.ts');
 const o = await import('./ownSteps.ts');
 
@@ -290,4 +291,20 @@ test('a log left out on one device is left out on another', () => {
   assert.deepEqual([went(c.match.points[0]), c.conflicts.length], [['snake1'], 0]);
   // The newest word on that device wins.
   assert.equal(combine([{ ...a, imported: true }, { ...b, fixes: { s2: { off: false } } }], field).conflicts.length, 1);
+});
+
+test('a scout sending their log again doesn’t lose what was settled on it', () => {
+  const [a, b] = [copy('s1', [point({ 1: [['snake1']] })]), copy('s2', [point({ 1: [['dorito1']] })])];
+  const id = combine([a, b], field).conflicts[0].id;
+  const again = keepAnswers({ ...a, picks: { [id]: 's2' }, fixes: { s2: { keep: ['x|y'] } } }, { ...a, updatedAt: 9, fixes: { s2: { keep: [], off: true }, s1: { off: false } } });
+  assert.deepEqual([again.updatedAt, again.picks, again.fixes], [9, { [id]: 's2' }, { s2: { keep: ['x|y'], off: true }, s1: { off: false } }]);
+  assert.equal('picks' in keepAnswers(b, b), false);
+});
+
+test('damaged answers in a file are left out, and the log still counts', () => {
+  const [a, b] = [copy('s1', [point({ 1: [['snake1']] })]), copy('s2', [point({ 1: [['dorito1']] })])];
+  const sent = (more: object) => cleanMatch(JSON.parse(JSON.stringify({ ...a, ...more })))!;
+  for (const fixes of [5, null, { s1: null }, { s1: { swap: 'x' } }, { s1: { swap: [5, ['a']], keep: 3, off: 'no' } }]) assert.equal(combine([sent({ fixes, picks: { x: 5 } }), b], field).conflicts.length, 1);
+  const fine = { fixes: { s2: { off: true, swap: [['a', 'b']], keep: ['a|c'] } }, picks: { x: 's1' } };
+  assert.deepEqual([sent(fine).fixes, sent(fine).picks], [fine.fixes, fine.picks]);
 });

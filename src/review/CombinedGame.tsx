@@ -25,7 +25,7 @@ import { startSpot } from '../track/startSpot';
 import { saveMatch } from '../track/store';
 import type { Match, Point, TeamKey, Tournament } from '../track/types';
 import { useTeamColors } from '../track/useTeamColors';
-import { PRACTICE_KEY, type Ask, bigName, pickOf, shortPlace, sidesOf, stillOpen, toSettle, withKeep, withOff, withPick, withSwap } from './settle';
+import { PRACTICE_KEY, type Ask, bigName, pickOf, shortPlace, sidesOf, stillOpen, toSettle, withKeep, withOff, withPick, withSwap, withoutFix } from './settle';
 import '../track/track.css';
 import './combined.css';
 
@@ -83,6 +83,10 @@ export default function CombinedGame({ gameKey, library, up }: { gameKey: string
   const save = (base: Match) => {
     setData({ ...data, copies: data.copies.map((m) => (m.id === base.id ? base : m)) });
     if (gameKey !== PRACTICE_KEY) void saveMatch(base);
+  };
+  const bunker = (id: string) => {
+    const b = field?.spots.find((q) => q.id === id);
+    return bigName((b && field?.name(b.x, b.y)) ?? 'a bunker');
   };
   // Answers go on the first copy, with any fixes the others already had.
   const base: Match = { ...c.copies[0], fixes: c.match.fixes };
@@ -191,6 +195,14 @@ export default function CombinedGame({ gameKey, library, up }: { gameKey: string
                   <span className="muted small">{l.points} {l.points === 1 ? 'point' : 'points'}{field && ` · ${l.of < TOO_LITTLE ? 'Too little to compare' : `Agrees on ${l.agree} of ${l.of}`}`}</span>
                 </div>
                 <button className={'btn seg' + (l.off ? '' : ' on')} aria-pressed={!l.off} disabled={!l.off && c.logs.filter((x) => !x.off).length === 1} onClick={() => save(withOff(base, l.copyId, !l.off))}>{l.off ? 'Left out' : 'Counts'}</button>
+                {(['swap', 'keep'] as const).flatMap((kind) =>
+                  (base.fixes?.[l.copyId]?.[kind] ?? []).map((x, i) => (
+                    <div key={kind + i} className="cg-fix">
+                      <span className="small">{(typeof x === 'string' ? x.split('|') : x).map(bunker).join(' and ')} {kind === 'swap' ? 'are swapped' : 'left as is'}</span>
+                      <button className="btn" onClick={() => save(withoutFix(base, l.copyId, kind, i))}>{kind === 'swap' ? 'Swap back' : 'Ask again'}</button>
+                    </div>
+                  )),
+                )}
               </li>
             ))}
           </ul>

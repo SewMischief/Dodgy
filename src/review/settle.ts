@@ -32,6 +32,8 @@ export const withPick = (m: Match, id: string, pick: string): Match => ({ ...m, 
 const withFix = (m: Match, copyId: string, fix: LogFix): Match => ({ ...m, fixes: { ...m.fixes, [copyId]: { ...m.fixes?.[copyId], ...fix } } });
 export const withSwap = (m: Match, copyId: string, ids: [string, string]) => withFix(m, copyId, { swap: [...(m.fixes?.[copyId]?.swap ?? []), ids] });
 export const withKeep = (m: Match, copyId: string, ids: [string, string]) => withFix(m, copyId, { keep: [...(m.fixes?.[copyId]?.keep ?? []), [...ids].sort().join('|')] });
+/** Takes back a swap or a "leave it as is", so it's asked again if it still looks mixed up. */
+export const withoutFix = (m: Match, copyId: string, kind: 'swap' | 'keep', i: number) => withFix(m, copyId, { [kind]: (m.fixes?.[copyId]?.[kind] as unknown[]).filter((_, k) => k !== i) });
 export const withOff = (m: Match, copyId: string, off: boolean) => withFix(m, copyId, { off });
 
 /** Names short enough for a small cell: "dorito 1" is D1, "mini brick 2" is Mini B2, and "temple" is Temple. */
