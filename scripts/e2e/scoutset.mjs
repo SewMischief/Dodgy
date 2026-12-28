@@ -168,6 +168,8 @@ async function run(device, least, viewport) {
     return { off, hit, cut };
   });
   check(!fits.off.length && !fits.hit.length && !fits.cut.length, `everything is on screen, whole, and clear of the rest (${JSON.stringify(fits)})`);
+  const over = await page.locator('.team-col').evaluateAll((l) => Math.max(...l.map((n) => n.scrollHeight - n.clientHeight)));
+  check(over <= 1, `all five players of each team show without a scroll (${over} px over)`);
   const clear = await page.evaluate(() => {
     const f = document.querySelector('.match .field-wrap').getBoundingClientRect();
     const b = document.querySelector('.sel-bar, .slim-row').getBoundingClientRect();
@@ -300,7 +302,8 @@ await Promise.all([
   ['iPad Pro 11', 600],
   ['iPad Pro 11 landscape', 600],
   ['iPad Mini landscape', 560],
-  ['iPad Mini landscape', 540, { width: 1133, height: 670 }],
+  ['iPad Mini landscape', 540, { width: 1133, height: 665 }],
+  ['iPad Mini landscape', 440, { width: 1024, height: 560 }],
 ].map(([d, least, v]) => run(d, least, v).catch((e) => (failures++, console.log(`FAIL: ${d}: ${e.message.slice(0, 500)}`)))));
 await browser.close();
 server.close();

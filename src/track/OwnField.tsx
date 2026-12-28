@@ -208,6 +208,9 @@ export default function OwnField({ p, over, layout, library, placed, states, col
   };
   /** With a drag in it, so the steps after it stay joined while a finger moves. */
   const drawn = useMemo(() => (live && live.i === slot && open ? played(putMove(p, men[live.i], open.step, toSave(live.i, open.step, live.move), newId)) : b), [live, p, men, slot, open, b]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Who's drawn over whom: those still in the start box go behind, so nobody waiting there covers someone who ran or is out. */
+  const front = (i: number) => (i === slot ? 2 : isOut(i) || live?.i === i || b.slots[i].steps.some((s) => s.path) ? 1 : 0);
+  const stack = men.map((_, i) => i).sort((x, y) => front(x) - front(y));
   const drawStep = (i: number, k: number) => {
     const mine = i === slot;
     const full = mine && k === shown;
@@ -265,7 +268,8 @@ export default function OwnField({ p, over, layout, library, placed, states, col
                 </Group>
               );
             })}
-            {men.map((w, i) => {
+            {stack.map((i) => {
+              const w = men[i];
               const s = states.get(keyOf(i));
               if (!s) return null;
               const [x, y] = live?.i === i ? live.move.path.at(-1) ?? spots[i] : spots[i];
