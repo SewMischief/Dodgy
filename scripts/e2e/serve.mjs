@@ -45,9 +45,12 @@ export async function serveDist(swap = () => undefined, { locked = false, dir = 
   return { url: `http://127.0.0.1:${server.address().port}/`, close: () => server.close(), cut: () => (server.close(), server.closeAllConnections()) };
 }
 
-/** Opens Scout on a running point with five players a side, from the first tournament that has a layout and two full teams. */
-export async function openRunningPoint(page) {
-  await page.evaluate(() => new Promise((done) => {
+/**
+ * Opens Scout on a point with five players a side, from the first tournament that has a layout and two full teams. It's
+ * a point begun before v3.89, with team moments, unless `fresh`: then it's ready for Start, and asks live or video.
+ */
+export async function openRunningPoint(page, { fresh = false } = {}) {
+  await page.evaluate((fresh) => new Promise((done) => {
     const o = indexedDB.open('keyval-store');
     o.onsuccess = () => {
       const st = o.result.transaction('keyval', 'readwrite').objectStore('keyval');
@@ -57,12 +60,12 @@ export async function openRunningPoint(page) {
         const [ta, tb] = t.teams.filter((tm) => tm.players.length >= 5);
         const ids = (tm) => tm.players.slice(0, 5).map((p) => p.id);
         const head = { id: 'fit', key: 'fit', tournamentId: t.id, teamA: ta.id, teamB: tb.id, createdAt: 1, updatedAt: 1 };
-        st.put({ ...head, pitA: 'left', timeoutsA: 0, timeoutsB: 0, points: [{ id: 'p', sideA: 'left', lineupA: ids(ta), lineupB: ids(tb), events: [], beats: [1, 0, 0], started: true }] }, 'track:match:fit');
+        st.put({ ...head, pitA: 'left', timeoutsA: 0, timeoutsB: 0, points: [{ id: 'p', sideA: 'left', lineupA: ids(ta), lineupB: ids(tb), events: [], beats: [1, 0, 0], started: !fresh }] }, 'track:match:fit');
         const g = st.get('track:matches');
         g.onsuccess = () => { st.put([...(g.result || []), head], 'track:matches'); done(); };
       };
     };
-  }));
+  }), fresh);
   await page.evaluate(() => localStorage.setItem('dodgy:place', JSON.stringify({ name: 'track', start: { name: 'match', id: 'fit' }, title: 'Track' })));
   await page.reload();
 }

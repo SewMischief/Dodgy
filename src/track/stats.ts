@@ -1,6 +1,8 @@
 import type { Match, Phase, Point, Side, TeamKey, Tournament, TrackEvent, PenaltyLevel } from './types';
 import { beatList, evOrder, lineup, normX, sortEvents, teamSide } from './logic';
 import { isUnknown } from './unknown';
+import { fmtSecs } from './watch';
+import { aliveFor, cutShort, isOwn } from './ownSteps';
 
 export interface Filter {
   teamId?: string;
@@ -25,7 +27,12 @@ export interface PlayerRow {
   deaths: number;
   survived: number;
   died: number;
+  /** Team moments lived, over `beatPoints` points that had them (before v3.89). */
   beatsLived: number;
+  beatPoints: number;
+  /** Real seconds lived, over `timedPoints` points where that's known. */
+  secsLived: number;
+  timedPoints: number;
   survivedBreakout: number;
   penalties: number;
 }
@@ -108,7 +115,7 @@ export function computeStats(list: Ctx[], f: Filter): Stats {
       let r = rows.get(id);
       if (!r) {
         const i = info(k, pid);
-        r = { teamId: teamIdOf(m, k), playerId: pid, ...i, played: 0, games: 0, teamPoints: 0, kills: 0, deaths: 0, survived: 0, died: 0, beatsLived: 0, survivedBreakout: 0, penalties: 0 };
+        r = { teamId: teamIdOf(m, k), playerId: pid, ...i, played: 0, games: 0, teamPoints: 0, kills: 0, deaths: 0, survived: 0, died: 0, beatsLived: 0, beatPoints: 0, secsLived: 0, timedPoints: 0, survivedBreakout: 0, penalties: 0 };
         rows.set(id, r);
       }
       return r;
@@ -141,33 +148,45 @@ export function computeStats(list: Ctx[], f: Filter): Stats {
           if (!seenIn.has(r)) seenIn.set(r, new Set());
           seenIn.get(r)!.add(m.id);
           const out = evs.find((e) => e.kind === 'out' && e.team === k && e.player === pid);
+          const own = isOwn(p);
+          const lived = own ? aliveFor(p, { team: k, player: pid }) : undefined;
+          if (!own) r.beatPoints++;
+          if (lived !== undefined) {
+            r.timedPoints++;
+            r.secsLived += lived / 1000;
+          }
           if (out) {
             r.died++;
             if (inPhase(out)) r.deaths++;
-            r.beatsLived += Math.max(0, beatIndex(out) - 1);
+            if (!own) r.beatsLived += Math.max(0, beatIndex(out) - 1);
             if (out.phase > 0) r.survivedBreakout++;
           } else {
             r.survived++;
-            r.beatsLived += bl.length;
+            if (!own) r.beatsLived += bl.length;
             r.survivedBreakout++;
           }
           r.penalties += evs.filter((e) => e.kind === 'penalty' && e.team === k && e.player === pid && inPhase(e)).length;
 
           // Heat maps, as if the team started on the left.
           const first = evs.find((e) => e.kind === 'move' && e.phase === 0 && e.team === k && e.player === pid);
-          if (first && (f.phase === undefined || f.phase === 0)) heat.breakout.push({ x: normX(first.x, side), y: first.y, shooting: first.shooting });
+          // Hit on the way: where they were headed isn't where they got to.
+          const made = first && !(isOwn(p) && cutShort(p, { team: k, player: pid }) === 1);
+          if (made && (f.phase === undefined || f.phase === 0)) heat.breakout.push({ x: normX(first.x, side), y: first.y, shooting: first.shooting });
           if (first) {
             for (const a of evs) {
               if (a.kind !== 'aim' || a.team !== k || a.player !== pid || a.phase !== 0) continue;
               if (evOrder(a) < evOrder(first)) continue;
               if (f.phase !== undefined && f.phase !== 0) continue;
+              // A shot nobody aimed says nothing about where they looked.
+              if (a.tx === undefined && a.shot) continue;
               heat.looking.push({ x: normX(a.tx ?? a.x, side), y: a.ty ?? a.y });
             }
           }
           for (const a of evs) {
             if (a.team !== k || a.player !== pid || !inPhase(a)) continue;
             if (a.kind === 'aim') heat.shootingFrom.push({ x: normX(a.x, side), y: a.y });
-            if (a.kind === 'move' && a.shooting) heat.shootingFrom.push({ x: normX(a.x, side), y: a.y, shooting: true });
+            // With steps of their own, each shot on the run is already counted from where it was fired.
+            if (a.kind === 'move' && a.shooting && !(own && evs.some((e) => e.shot && e.team === k && e.player === pid && e.beat === a.beat))) heat.shootingFrom.push({ x: normX(a.x, side), y: a.y, shooting: true });
           }
           if (out && inPhase(out) && out.cause !== 'Pulled on penalty' && !out.spotUnknown) heat.shotAt.push({ x: normX(out.x, side), y: out.y });
         }
@@ -218,4 +237,27 @@ export function computeStats(list: Ctx[], f: Filter): Stats {
 
 export const kd = (r: PlayerRow) => (r.deaths ? r.kills / r.deaths : r.kills);
 export const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
-export const lifeBeats = (r: PlayerRow) => (r.played ? r.beatsLived / r.played : 0);
+/**
+ * Life, on average: real seconds when any point has them, else team moments from games before v3.89. The two are never
+ * mixed. Undefined = nothing says.
+ */
+export function lifeOf(r: PlayerRow): { by: 'time' | 'moments'; n: number; points: number } | undefined {
+  if (r.timedPoints) return { by: 'time', n: r.secsLived / r.timedPoints, points: r.timedPoints };
+  return r.beatPoints ? { by: 'moments', n: r.beatsLived / r.beatPoints, points: r.beatPoints } : undefined;
+}
+export const lifeText = (r: PlayerRow) => {
+  const l = lifeOf(r);
+  return !l ? '–' : l.by === 'time' ? fmtSecs(l.n) : l.n.toFixed(1);
+};
+/** How many of their points it's about, when that isn't all of them. */
+export const lifeOver = (r: PlayerRow) => {
+  const l = lifeOf(r);
+  return l && l.points < r.played ? `${l.points} of ${r.played}` : '';
+};
+/** What that number is, in words. */
+export function lifeLabel(r: PlayerRow): string {
+  const l = lifeOf(r);
+  if (!l) return 'Time alive: not known';
+  const over = lifeOver(r);
+  return l.by === 'moments' ? `Moments lived on average${over && ` (${over} points)`}` : `Time alive on average${over && ` (${over} points timed)`}`;
+}

@@ -29,7 +29,7 @@ export default function PointNotes({ matchId, pointId }: { matchId: string; poin
       {notes.map((n) => (
         <li key={n.id}>
           <span className="muted small">
-            <Ic n={n.kind === 'clip' ? 'mic' : 'note'} /> {PHASE[n.phase] ?? ''}, moment {n.beat} {secs(n.ms)}
+            <Ic n={n.kind === 'clip' ? 'mic' : 'note'} /> {!n.pointId ? 'Whole game' : n.beat ? `${PHASE[n.phase] ?? ''}, moment ${n.beat}` : n.phase ? 'After the breakout' : 'Breakout'} {secs(n.ms)}
             {n.who ? ` · ${n.who}` : ''}
           </span>
           {n.text ? <span>“{n.text}”</span> : n.kind === 'clip' ? <WordsBox onSave={(text) => void patch(n.id, { text })} /> : null}

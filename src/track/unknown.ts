@@ -51,6 +51,7 @@ export function nameUnknown(p: Point, team: TeamKey, blank: string, pid: string)
       ...(e.team === team ? { player: swap(e.player), pulled: e.pulled?.map(swap) } : {}),
       ...(e.by && e.by.team === team ? { by: { ...e.by, player: swap(e.by.player) } } : {}),
     })),
+    ...(p.steps ? { steps: Object.fromEntries(Object.entries(p.steps).map(([k, v]) => [k === `${team}:${blank}` ? `${team}:${pid}` : k, v])) } : {}),
     ...(p.watch ? { watch: p.watch.map((w) => (w.team === team && w.player ? { ...w, player: swap(w.player) } : w)) } : {}),
   };
 }

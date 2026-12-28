@@ -8,6 +8,7 @@ import { startSpot } from './startSpot.ts';
 import type { Match, Phase, Point, Side, TeamKey, Tournament, TrackEvent } from './types';
 import { beatSeconds, enough, everyoneWatched, ord, pointSeconds, watched } from './watch.ts';
 import { isUnknown } from './unknown.ts';
+import { type Own, aliveFor, cutShort, isOwn, lengthOf, maybeAt, onField, outTap, playedOf, spotsHeld, stepsSet } from './ownSteps.ts';
 
 /** A bunker on the layout, as the card needs it: where it is and how far its sides reach. */
 export interface BunkerSpot {
@@ -36,6 +37,8 @@ export interface Watched {
   /** Games the watched (and timed) points came from. */
   wGames: number;
   tGames: number;
+  /** Watched points where only real time says anything (no team moments), of the timed ones. */
+  only: number;
 }
 
 /** A point a number came from, so it can be checked. */
@@ -88,7 +91,7 @@ export interface BunkerCard {
   teams: UseRow[];
   players: UseRow[];
   /** What the tracked games can't say, said plainly. */
-  unknown: { outsNoSpot: number; unnamed: number; noShooter: number };
+  unknown: { outsNoSpot: number; unnamed: number; noShooter: number; shooterSpot: number };
 }
 
 interface Live {
@@ -142,7 +145,7 @@ export function bunkerCard(ids: string[], spots: BunkerSpot[], list: Ctx[]): Bun
     const b = bunkerFor(x, y, spots);
     return !!b && mine.has(b);
   };
-  const card: BunkerCard = { w: blankW(), points: 0, used: 0, beats: 0, held: 0, breakout: 0, died: 0, kills: 0, teams: [], players: [], unknown: { outsNoSpot: 0, unnamed: 0, noShooter: 0 } };
+  const card: BunkerCard = { w: blankW(), points: 0, used: 0, beats: 0, held: 0, breakout: 0, died: 0, kills: 0, teams: [], players: [], unknown: { outsNoSpot: 0, unnamed: 0, noShooter: 0, shooterSpot: 0 } };
   const teams = new Map<string, UseRow>();
   const players = new Map<string, UseRow>();
   const gamesOf = new Map<Watched, { w: Set<string>; t: Set<string> }>();
@@ -150,6 +153,18 @@ export function bunkerCard(ids: string[], spots: BunkerSpot[], list: Ctx[]): Bun
     let r = map.get(key);
     if (!r) map.set(key, (r = base()));
     return r;
+  };
+
+  /** This point's say in how long a row's bunker was held. */
+  const addTime = (w: Watched, matchId: string, sec: number, of: number) => {
+    const g = gamesOf.get(w) ?? { w: new Set<string>(), t: new Set<string>() };
+    gamesOf.set(w, g);
+    w.only++;
+    w.tPts++;
+    if (sec) w.wIn++;
+    w.secs += sec;
+    w.secsOf += of;
+    g.t.add(matchId);
   };
 
   for (const { match: m, tour } of list) {
@@ -163,7 +178,93 @@ export function bunkerCard(ids: string[], spots: BunkerSpot[], list: Ctx[]): Bun
         return { ...blank(teamId(k), teamOf(k)?.name ?? 'Unknown team'), playerId: pid, name: unnamed ? 'Unknown' : pl.name, number: pl?.number };
       });
 
+    /**
+     * A point where players have steps of their own (v3.89). What was seen counts the same. Who shot from here counts
+     * only when the shooter can't have been anywhere else, and held time only from real, known times.
+     */
+    const ownPoint = (p: Own, m: Match) => {
+      const men = onField(p);
+      if (!p.events.length && !men.some((w) => stepsSet(p, w))) return;
+      const b = playedOf(p);
+      card.points++;
+      const seen = { matchId: m.id, label: m.label ?? '', point: m.points.indexOf(p) + 1, video: m.video, stream: p.stream };
+      const teamsIn = new Map<TeamKey, boolean>();
+      const own = (e: TrackEvent, w: { team: TeamKey; player: string }) => e.team === w.team && e.player === w.player;
+      men.forEach((w, i) => {
+        const first = b.slots[i].steps.find((s) => isMine(s.x, s.y) && s.beat !== cutShort(p, w));
+        if (!first) return;
+        const pr = playerRow(w.team, w.player);
+        const early = first.beat === 1;
+        pr.points++;
+        pr.seenIn.push(seen);
+        if (early) pr.breakout++;
+        if (p.winner === w.team) pr.won++;
+        teamsIn.set(w.team, early || !!teamsIn.get(w.team));
+      });
+      for (const [t, early] of teamsIn) {
+        const tr = teamRow(t);
+        tr.points++;
+        tr.seenIn.push(seen);
+        if (early) tr.breakout++;
+        if (p.winner === t) tr.won++;
+      }
+      if (teamsIn.size) card.used++;
+      if ([...teamsIn.values()].includes(true)) card.breakout++;
+      for (const e of p.events) {
+        if (e.kind !== 'out') continue;
+        const at = !e.spotUnknown && isMine(e.x, e.y);
+        if (e.spotUnknown) card.unknown.outsNoSpot++;
+        if (at) {
+          card.died++;
+          teamRow(e.team).died++;
+          playerRow(e.team, e.player).died++;
+        }
+        const from = e.by && men.some((w) => w.team === e.by!.team && w.player === e.by!.player) ? maybeAt(p, e.by, outTap(p, e)).map(([x, y]) => isMine(x, y)) : [];
+        if (e.by && from.length && from.every(Boolean)) {
+          card.kills++;
+          teamRow(e.by.team).kills++;
+          playerRow(e.by.team, e.by.player).kills++;
+        } else if (from.some(Boolean)) card.unknown.shooterSpot++;
+        else if (!e.by && at) card.unknown.noShooter++;
+      }
+
+      const len = lengthOf(p);
+      if (len === undefined) return;
+      const held = men.map((w) => ({ w, spots: spotsHeld(p, w), out: p.events.some((e) => e.kind === 'out' && own(e, w)) ? aliveFor(p, w) : len }));
+      // Between two of these, nobody moves, goes out, or starts being watched.
+      const cuts = [...new Set([0, len, ...held.flatMap((h) => [...(h.spots ?? []).map((s) => s.from), h.out ?? 0]), ...(p.watch ?? []).flatMap((s) => [s.from <= 1 ? 0 : s.from, s.until ?? len])])].filter((t) => t >= 0 && t <= len).sort((x, y) => x - y);
+      const sums = new Map<Watched, [number, number]>();
+      const known = held.every((h) => h.spots && h.out !== undefined);
+      cuts.slice(1).forEach((to, i) => {
+        const sec = (to - cuts[i]) / 1000;
+        const mid = (to + cuts[i]) / 2;
+        const now = held.map((h) => {
+          const alive = h.out !== undefined && mid < h.out;
+          const at = h.spots?.filter((s) => s.from <= mid).at(-1)?.at;
+          return { ...h, alive, here: alive && !!at && isMine(...at), seen: watched(p, h.w.team, h.w.player, mid) || everyoneWatched(p, mid) };
+        });
+        const tick = (row: Watched, here: boolean) => {
+          const s = sums.get(row) ?? [0, 0];
+          sums.set(row, [s[0] + (here ? sec : 0), s[1] + sec]);
+        };
+        for (const h of now) if (h.seen && h.spots && h.out !== undefined) tick(playerRow(h.w.team, h.w.player), h.here);
+        // A team, or the field, only while everyone still in is watched, and only when everyone's times are known.
+        if (!known) return;
+        for (const t of ['A', 'B'] as TeamKey[]) {
+          const team = now.filter((h) => h.w.team === t && h.alive);
+          if (everyoneWatched(p, mid) || (team.length && team.every((h) => h.seen))) tick(teamRow(t), team.some((h) => h.here));
+        }
+        const all = now.filter((h) => h.alive);
+        if (everyoneWatched(p, mid) || (all.length && all.every((h) => h.seen))) tick(card.w, all.some((h) => h.here));
+      });
+      for (const [row, [sec, of]] of sums) addTime(row, m.id, sec, of);
+    };
+
     for (const p of m.points) {
+      if (isOwn(p)) {
+        ownPoint(p, m);
+        continue;
+      }
       const list = beats(p);
       if (!list.length) continue;
       const pointNo = m.points.indexOf(p) + 1;
@@ -308,7 +409,7 @@ export function bunkerCard(ids: string[], spots: BunkerSpot[], list: Ctx[]): Bun
 }
 
 function blankW(): Watched {
-  return { wPts: 0, wIn: 0, wBeats: 0, wOf: 0, secs: 0, secsOf: 0, tPts: 0, wGames: 0, tGames: 0 };
+  return { wPts: 0, wIn: 0, wBeats: 0, wOf: 0, secs: 0, secsOf: 0, tPts: 0, wGames: 0, tGames: 0, only: 0 };
 }
 
 function blank(teamId: string, team: string): UseRow {
@@ -325,7 +426,7 @@ export const pct = (n: number, of: number) => (of > 0 ? Math.round((100 * n) / o
  * Undefined = not enough data, so no percent is shown.
  */
 export function held(w: Watched): { share: number; by: 'time' | 'beats' } | undefined {
-  if (w.secsOf > 0 && w.tPts === w.wPts && enough(w.tPts, w.tGames)) return { share: w.secs / w.secsOf, by: 'time' };
+  if (w.secsOf > 0 && w.tPts === w.wPts + w.only && enough(w.tPts, w.tGames)) return { share: w.secs / w.secsOf, by: 'time' };
   if (w.wOf > 0 && enough(w.wPts, w.wGames)) return { share: w.wBeats / w.wOf, by: 'beats' };
   return undefined;
 }

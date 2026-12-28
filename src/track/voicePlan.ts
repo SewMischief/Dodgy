@@ -54,7 +54,7 @@ export function planCalls(
   const patches: Plan['patches'] = [];
   const rows: PlanRow[] = [];
   const saved = (kind: TrackEvent['kind'], k: TeamKey, pid: string) => point.events.filter((e) => e.kind === kind && e.team === k && e.player === pid && !removes.includes(e.id));
-  const when = (e: TrackEvent) => `${PH_SHORT[e.phase]} ${e.beat}`;
+  const when = (e: TrackEvent) => (point.steps ? (e.beat === 1 ? 'breakout' : `their step ${e.beat}`) : `${PH_SHORT[e.phase]} ${e.beat}`);
   const now = () => stateAt({ ...point, events: [...point.events, ...events] }, phase, beat);
   const PH = ['Breakout', 'Mid game', 'Close-out'];
 

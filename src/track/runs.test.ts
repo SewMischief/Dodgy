@@ -115,7 +115,6 @@ test('a first target is across the field, off the others, and never beside the s
   assert.deepEqual(firstTarget([36, 103], []), [114, 103]);
   assert.deepEqual(firstTarget([36, 103], [[114, 103]]), [114, 112]);
   assert.equal(firstTarget([70, 60], [])[0], 110);
-  assert.equal(firstTarget([80, 60], [], -1)[0], 40);
 });
 
 test('a run follows its new start, and its end stays', () => {

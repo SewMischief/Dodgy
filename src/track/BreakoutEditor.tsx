@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import PageHead, { PageUp } from '../components/PageHead';
 import { DM_ICON, useDodgyItems } from '../components/DodgyMenu';
 import { Circle, Group, Line } from 'react-konva';
+import { Check } from '../components/Check';
 import { ShotLine } from '../components/ShotLine';
 import type { BunkerType, Layout } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
@@ -458,13 +459,5 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
         />
       )}
     </div>
-  );
-}
-
-function Check({ size }: { size: number }) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 13l5.5 5.5L20 6.5" />
-    </svg>
   );
 }

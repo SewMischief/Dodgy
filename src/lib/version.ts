@@ -6,17 +6,19 @@
 // refused with a plain message; anything else reads as before. A file is stamped with the lowest one that reads it, so
 // an older Dodgy still opens everything it can.
 // 2: breakouts with drawn steps (v3.87). An older Dodgy would show them wrong, and mix them up when changing one.
+// 3: scouted points where each player has steps of their own (v3.89). An older Dodgy would read them as team moments,
+//    and claim an order between players that nobody saw.
 
 declare const __APP_VERSION__: string | undefined;
 
 export const APP_VERSION: string = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev';
-export const DATA_VERSION = 2;
+export const DATA_VERSION = 3;
 
 /**
  * The release number shown small in the lower left of every page (Goldy, Dec 20: until the official launch, so a
  * glance says whether this is the newest or the page needs a refresh). Goes up with every change that goes live.
  */
-export const RELEASE = 'v3.88';
+export const RELEASE = 'v3.89';
 
 export interface Made {
   app: string;
@@ -29,8 +31,11 @@ export const drawnSteps = (breakouts: unknown): boolean =>
   Array.isArray(breakouts) &&
   breakouts.some((b) => isObj(b) && (b.own !== undefined || (Array.isArray(b.slots) && b.slots.some((s) => isObj(s) && Array.isArray(s.steps) && s.steps.some((t) => isObj(t) && (t.path || t.shots))))));
 
-/** The stamp put on every copy this device makes, given the breakouts in it. */
-export const made = (breakouts?: unknown): Made => ({ app: APP_VERSION, data: drawnSteps(breakouts) ? 2 : 1 });
+/** Whether any of these games has a point where each player has steps of their own. */
+export const ownSteps = (matches: unknown): boolean => Array.isArray(matches) && matches.some((m) => isObj(m) && Array.isArray(m.points) && m.points.some((p) => isObj(p) && !!p.steps));
+
+/** The stamp put on every copy this device makes, given the breakouts and games in it. */
+export const made = (breakouts?: unknown, matches?: unknown): Made => ({ app: APP_VERSION, data: ownSteps(matches) ? 3 : drawnSteps(breakouts) ? 2 : 1 });
 
 /** Stops a copy this device can't read safely. Copies from before stamps existed read as data version 1. */
 export function checkMade(file: unknown, mine = DATA_VERSION): void {

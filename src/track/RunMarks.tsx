@@ -14,12 +14,12 @@ export const EDITING = '#f97316';
 const DASH = [1.6, 1];
 
 /** A route they run. */
-export function RunLine({ path, picked, dash }: { path: Pt[]; picked?: boolean; dash?: boolean }) {
+export function RunLine({ path, picked, dash, color = RUN }: { path: Pt[]; picked?: boolean; dash?: boolean; color?: string }) {
   const points = path.flat();
   return (
     <>
       {picked && <Line points={points} stroke={PICKED} strokeWidth={2} lineCap="round" lineJoin="round" opacity={0.5} />}
-      <Line points={points} stroke={RUN} strokeWidth={0.8} lineCap="round" lineJoin="round" dash={dash ? DASH : undefined} />
+      <Line points={points} stroke={color} strokeWidth={0.8} lineCap="round" lineJoin="round" dash={dash ? DASH : undefined} />
     </>
   );
 }
@@ -33,6 +33,21 @@ export function ShootingFrom({ path, a, b }: { path: Pt[]; a: number; b: number 
     <>
       <Line points={points} stroke={SHOT} strokeWidth={one ? 3 : 2.4} lineCap="round" lineJoin="round" />
       <Line points={points} stroke={PAINT} strokeWidth={one ? 1.9 : 1.5} lineCap="round" lineJoin="round" />
+    </>
+  );
+}
+
+/** Scout: which way they shot, as a short arrow beside them. Where it went isn't known, so it never reaches across the field. */
+export function WayMark({ from, to, still }: { from: Pt; to: Pt; still?: boolean }) {
+  // Someone standing has their own circle in the way of its start.
+  const k = still ? 0.48 : 0.12;
+  const long = Math.hypot(to[0] - from[0], to[1] - from[1]);
+  const points = [from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k, ...to];
+  const head = { pointerLength: long * 0.24, pointerWidth: long * 0.24, lineCap: 'round' as const };
+  return (
+    <>
+      <Arrow points={points} stroke={SHOT} fill={SHOT} strokeWidth={long * 0.17} {...head} />
+      <Arrow points={points} stroke={PAINT} fill={PAINT} strokeWidth={long * 0.08} {...head} />
     </>
   );
 }

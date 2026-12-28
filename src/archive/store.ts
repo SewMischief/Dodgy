@@ -112,7 +112,7 @@ export async function packEvent(e: DodgyEvent): Promise<void> {
   const matchIds = e.tournamentId ? (await listMatches()).filter((m) => m.tournamentId === e.tournamentId).map((m) => m.id) : [];
   const matches = await loadMatches(matchIds);
   const notes = await packNotes(matchIds);
-  const pack: ArchivePack = { dodgyArchive: 1, packedAt: Date.now(), made: made(Object.values(breakouts).flat()), event: e, layouts, breakouts, tournament, matches, notes };
+  const pack: ArchivePack = { dodgyArchive: 1, packedAt: Date.now(), made: made(Object.values(breakouts).flat(), matches), event: e, layouts, breakouts, tournament, matches, notes };
   await putPack(pack);
   if ((await packText(e.id)) !== JSON.stringify(pack)) throw new Error('Archive pack did not read back whole');
   // Its clips are safe in the pack now, so the audio cleanup may clear them from the device.
@@ -266,7 +266,7 @@ export async function importPack(text: string): Promise<ArchiveRow> {
     matches: both(mine.matches, p.matches),
     notes: [...(mine.notes ?? []), ...p.notes.filter((n) => !mine.notes?.some((m) => m.note.id === n.note.id))],
   };
-  all.made = made(Object.values(all.breakouts).flat());
+  all.made = made(Object.values(all.breakouts).flat(), all.matches);
   const size = await putPack(all);
   return rowOf(all, size);
 }

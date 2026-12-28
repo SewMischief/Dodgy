@@ -2,7 +2,7 @@
 // (x along the 150 ft length, 0 = left back line; y across the 120 ft width).
 
 import type { Split } from './iconShape';
-import type { Shot } from './runs';
+import type { Shot, Way } from './runs';
 
 export type Side = 'left' | 'right';
 export type TeamKey = 'A' | 'B';
@@ -118,7 +118,13 @@ export interface TrackEvent {
   /** aim: where the line points. */
   tx?: number;
   ty?: number;
-  /** out: where it happened isn't known (logged from commentary). Still counted in stats, left off heat maps. */
+  /**
+   * aim: a shot, and which part of the run it was fired on (see Shot in runs.ts). In points
+   * with `steps` it has no target: `way` says which way they shot, as they face up the field. */
+  shot?: { a: number; b: number; still?: boolean; way?: Way };
+  /** When it was tapped: ms since the point began. Only in points with `steps`, and only when that's really known. */
+  t?: number;
+  /** out: where it happened isn't known (logged from commentary, or hit on a run). Still counted in stats, left off heat maps. */
   spotUnknown?: boolean;
   /** out: who shot them, if anyone was credited. */
   by?: { team: TeamKey; player: string };
@@ -150,6 +156,21 @@ export interface Point {
   events: TrackEvent[];
   winner?: PointWinner;
   cause?: string;
+  /**
+   * Each player's own steps (Goldy, Dec 27), keyed "A:player": when each one was Set, in ms since the point began,
+   * or null when the time isn't known. The first is the breakout, which everyone runs at once, so it's always null.
+   * With this set, there are no team moments: an action's `beat` is that player's own step, and says nothing about
+   * when it was next to anyone else's. See ownSteps.ts. Unset = a point tracked before v3.89.
+   */
+  steps?: Record<string, Array<number | null>>;
+  /** Scouted from video, which can be paused and rewound, so no times are saved. */
+  film?: boolean;
+  /** The game clock was stopped or moved during this point, so how long things lasted isn't known. */
+  cut?: boolean;
+  /** Where the game clock was stopped, while nothing has been scouted since: the point's end, if the result is next. */
+  stopped?: number;
+  /** Whose copy each player's steps came from, when several scouts' copies are combined. */
+  from?: Record<string, string>;
   /** Highest beat used in each phase (so empty beats are kept). */
   beats: [number, number, number];
   started?: boolean;
@@ -172,7 +193,7 @@ export interface Point {
   clock?: Record<string, number>;
 }
 
-/** A stretch of a point someone fully watched. No team = everyone on the field. From/until are beat order numbers (phase * 1000 + beat); until is the first beat not watched. */
+/** A stretch of a point someone fully watched. No team = everyone on the field. From/until are beat order numbers (phase * 1000 + beat), or ms since the point began in a point with `steps`; until is the first beat not watched. */
 export interface WatchSpan {
   team?: TeamKey;
   player?: string;
@@ -215,6 +236,8 @@ export interface Match {
   video?: string;
   /** "Watch everyone" is on: it carries into each new point until turned off (E3). */
   watchAll?: boolean;
+  /** How this game is being scouted: from video, or live. Unset = not asked yet. */
+  film?: boolean;
   /** The big game clock at the top of Track: ms counted so far, and when it last started running (unset = paused). */
   gameClock?: { acc: number; at?: number };
 }

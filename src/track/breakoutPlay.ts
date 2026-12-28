@@ -23,7 +23,11 @@ export type Step = BreakoutStep & {
   /** Plan's drawn route: like `path`, but where the player starts from too. Only for playing, never saved. */
   via?: number[];
 };
-export type Played = Omit<Breakout, 'slots'> & { slots: Array<{ label: string; steps: Step[] }> };
+export type Played = Omit<Breakout, 'slots'> & {
+  slots: Array<{ label: string; steps: Step[] }>;
+  /** Scout: where each slot starts (both teams). Unset = a breakout's five spots on the left. */
+  starts?: Pt[];
+};
 
 export const stepAt = (b: Played, slot: number, beat: number) => b.slots[slot].steps.find((s) => s.beat === beat);
 export const lastBeat = (b: Played, slot: number) => Math.max(1, ...b.slots[slot].steps.map((s) => s.beat));
@@ -37,7 +41,7 @@ export function spotAfter(b: Played, slot: number, beat: number): Pt {
   // Plan's runs start where they were drawn.
   const first = b.slots[slot].steps[0];
   if (!at && first?.via) return [first.via[0], first.via[1]];
-  return at ? [at.x, at.y] : startSpot('left', slot, 5);
+  return at ? [at.x, at.y] : (b.starts?.[slot] ?? startSpot('left', slot, 5));
 }
 
 const pairs = (flat: number[]): Pt[] => Array.from({ length: flat.length >> 1 }, (_, i) => [flat[i * 2], flat[i * 2 + 1]]);
@@ -162,6 +166,9 @@ export function momentLengths(b: Played): number[] {
   const n = Math.max(...b.slots.map((_, i) => lastBeat(b, i)));
   return Array.from({ length: n }, (_, k) => Math.max(0.6, ...b.slots.map((_, i) => act(b, i, k + 1).lasts)));
 }
+
+/** Seconds a slot's step takes to play. */
+export const stepLasts = (b: Played, slot: number, beat: number) => act(b, slot, beat).lasts;
 
 /** Everyone's spot `sec` seconds into moment `beat`. */
 export function poseAt(b: Played, slot: number, beat: number, sec: number): Pt {
