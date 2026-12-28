@@ -34,9 +34,8 @@ test('Brackets: how many teams sits right after the name, so it can’t land on 
   assert.match(read('track/RostersScreen.tsx'), /<b>\s*\{b\.name\} <small>/);
 });
 
-test('Match menu: the Timeouts label has its own line, above both teams’ buttons', () => {
-  assert.match(read('track/MatchScreen.tsx'), /menu-row menu-stack/);
-  assert.match(css, /\.menu-stack \{ flex-direction: column;/);
+test('Match menu: the Timeouts buttons show logos, not names, so they fit beside the label', () => {
+  assert.match(read('track/MatchScreen.tsx'), /<TeamLogo name=\{teamOf\(k\)\?\.name \?\? ''\} size=\{24\} \/> <b>\{timeouts\(k\)\}<\/b>/);
 });
 
 test('bunker sizes: the Library page’s columns don’t squeeze the cards', () => {

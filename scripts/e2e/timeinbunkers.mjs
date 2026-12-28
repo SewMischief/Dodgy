@@ -116,7 +116,8 @@ const shown = await page.locator('.cs-time').textContent();
 check(/^0:5\d$/.test(shown), `dragging the strip sets the clock, and it keeps running (${shown})`);
 // Video end time for this point.
 await page.getByRole('button', { name: 'Match menu' }).click();
-await page.locator('.menu-more summary').click();
+await page.locator('.mm summary', { hasText: 'Game settings' }).click();
+await page.locator('.mm summary', { hasText: 'Broadcast time' }).click();
 await page.getByPlaceholder('1:23:45').fill('10:00');
 await page.getByPlaceholder('1:24:30').fill('10:41');
 await page.getByPlaceholder('1:23:45').click();
@@ -206,6 +207,7 @@ await page.waitForSelector('.match', { timeout: 10000 });
 await page.waitForTimeout(500);
 await closeSheets();
 await page.getByRole('button', { name: 'Match menu' }).click();
+await page.locator('.mm summary', { hasText: 'Game settings' }).click();
 await page.locator('.watch-game').click();
 await page.waitForTimeout(300);
 m = await lastMatch();
@@ -234,7 +236,7 @@ for (let y = 240; y < 600 && !(await page.locator('.bunker-card .bc-table').coun
 await page.waitForSelector('.bunker-card .bc-table', { timeout: 10000 }).catch(() => {});
 const held = await page.locator('.bunker-card .bc-num').first().textContent().catch(() => '');
 const cells = await page.locator('.bunker-card .bc-table tbody tr td:nth-child(2)').allTextContents();
-check(held.startsWith('–') && /not enough watched data/.test(held), `unwatched games give no held percent: "${held}"`);
+check(held.startsWith('–') && /nothing to count yet/.test(held), `unwatched games give no held percent: "${held}"`);
 check(cells.length > 0 && cells.every((c) => !c.includes('%')), `no team row shows a percent from unwatched games (${cells.join(', ')})`);
 check(/seen/.test(await page.locator('.bunker-card .bc-nums').textContent()), 'counts say "seen"');
 if (shots) await page.screenshot({ path: `${shots}/card-unwatched.png` });

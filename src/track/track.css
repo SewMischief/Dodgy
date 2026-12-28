@@ -73,7 +73,7 @@ html.phone .talk-words { display: none; }
 .thumb small { font-size: 12px; font-weight: 600; color: var(--muted); max-width: 100%; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .thumb:active { transform: scale(0.97); }
 .thumb:disabled { opacity: 0.4; }
-.thumb.undo { grid-area: undo; height: 112px; margin-bottom: 10px; }
+.thumb.undo { grid-area: undo; height: 112px; margin-bottom: 10px; border: 2px solid var(--text); }
 /* Shoot sits under the left thumb, below Undo (Goldy, Dec 16). Held: lines from players are shots. */
 .thumb.shoot { grid-area: shoot; background: #dc2626; border-color: #dc2626; color: #fff; }
 .thumb.shoot small { color: #ffffffcc; }
@@ -171,12 +171,11 @@ table.stats th { color: var(--muted); font-size: 13px; font-weight: 700; }
    (the next moment), then We won and They won; Undo and Shoot sit small above. */
 .won-row { display: none; }
 @media (orientation: portrait) {
-  html.phone .match-body.tracking:not(.own) { grid-template-areas: 'field field' 'lt rt' 'undo shoot' 'next next' 'won won'; }
-  html.phone .match-body.tracking:not(.own):not(:has(.thumb.shoot)) { grid-template-areas: 'field field' 'lt rt' 'undo next' 'won won'; }
+  html.phone .match:not(.slim) .match-body.tracking { grid-template-areas: 'field field' 'lt rt' 'undo shoot' 'next next' 'won won'; }
   html.phone .thumb.undo, html.phone .thumb.shoot { height: 56px; margin-bottom: 8px; border-radius: 14px; flex-direction: row; gap: 8px; }
   html.phone .thumb.undo b, html.phone .thumb.shoot b { font-size: 22px; }
   html.phone .thumb.undo small, html.phone .thumb.shoot small { display: none; }
-  html.phone .match-body.tracking:not(.own):has(.thumb.shoot) .thumb.next { height: 112px; margin-bottom: 8px; border-radius: 6px; background: var(--primary-bg); border-color: var(--primary-bg); color: var(--primary-text); font-size: 24px; font-weight: 800; }
+  html.phone .match:not(.slim) .thumb.next { height: 112px; margin-bottom: 8px; border-radius: 6px; background: var(--primary-bg); border-color: var(--primary-bg); color: var(--primary-text); font-size: 24px; font-weight: 800; }
   html.phone .won-row { grid-area: won; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 12px calc(var(--safe-bottom) + 10px); }
   html.phone .won-row .btn { min-height: 64px; font-size: 20px; font-weight: 800; border-width: 3px; border-radius: 6px; text-transform: uppercase; }
   html.phone .won-row .won-us { background: #16a34a; color: #fff; }
@@ -251,7 +250,6 @@ html.phone .where-pill .wp-short { display: inline; }
   html.phone:not(.tablet) .where-pill .wp-check { display: inline; }
   html.phone:not(.tablet) .match-body.tracking .team-col { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); justify-items: center; gap: 2px; padding: 4px 6px; }
   html.phone:not(.tablet) .match-body.tracking .team-col-name { grid-column: 1 / -1; flex-wrap: nowrap; min-height: 44px; font-size: 15px; }
-  html.phone:not(.tablet) .match-body.tracking .team-col .pick-hint { grid-column: 1 / -1; }
   html.phone:not(.tablet) .team-col-name .ro-badge { order: 0; width: 26px !important; height: 26px !important; }
   html.phone:not(.tablet) .team-col-name .tc-name { flex: 1 1 0; }
   html.phone:not(.tablet) .tc-name > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -269,7 +267,7 @@ html.phone .where-pill .wp-short { display: inline; }
   html.phone:not(.tablet) .sel-row .btn:is(.sel-out, .sel-pen) { flex-shrink: 0; }
   /* Two other teams playing: their names fit on two lines. */
   html.phone:not(.tablet) .won-row:not(:has(.won-us)) .btn { padding: 0 6px; font-size: 15px; line-height: 1.15; }
-  html.phone:not(.tablet) .match-body.tracking:not(.own):has(.thumb.shoot) .thumb.next { height: 84px; }
+  html.phone:not(.tablet) .match:not(.slim) .thumb.next { height: 84px; }
 }
 /* T3 + Fit-B (Goldy, Dec 16): on a sideways iPhone the field is height-bound, so the side columns use the spare width:
    roster circles go 2 across under a small team name and score, and Undo and Shoot sit side by side under the left roster. */
@@ -315,7 +313,6 @@ html.tablet .match-menu-btn { zoom: 1.4; }
 /* Pick-B (Goldy, Dec 16): tap the team name to pick who is on; the list folds back into the name after Done. */
 .team-col-name.pick-btn { background: var(--panel); border: 1.5px solid; border-radius: 12px; padding: 4px 6px; font: inherit; font-size: 18px; font-weight: 700; color: var(--text); cursor: pointer; text-align: left; min-height: 44px; }
 .team-col-name.pick-btn.open { box-shadow: 0 0 0 3px var(--accent); }
-.pick-hint { margin: 4px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
 .pchip.unk { border-style: dashed !important; border-color: var(--muted) !important; color: var(--muted); }
 .pick-panel { position: absolute; z-index: 30; top: 8px; width: min(340px, 92%); max-height: calc(100% - 16px); overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--panel); color: var(--text); border: 1.5px solid var(--line); border-radius: 16px; box-shadow: 0 12px 32px #0005; }
 .pick-panel.left { left: 8px; }
@@ -509,72 +506,159 @@ html.phone:not(.tablet) .replay > .scrub { order: 1; }
 .stats-page .filters.open { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); padding-top: 0; }
 .stats-page .filters.open select { min-width: 0; max-width: none; width: 100%; }
 
-/* Scout, each player with steps of their own (Goldy, Dec 27): the same fields and thumbs, plus the picked player's steps.
-   Nothing that comes and goes may push the field around, so each part keeps its place. */
-.match-body.own { grid-template-areas: 'lt field rt' 'undo field steps' 'shoot field next'; }
-.own .field-area { position: relative; }
-.own-steps { grid-area: steps; min-width: 0; min-height: 0; display: flex; flex-wrap: wrap; align-content: flex-end; justify-content: center; gap: 6px; padding: 0 12px 10px; overflow-y: auto; scrollbar-width: none; }
-.own-steps .bk-moment { flex: 0 0 auto; width: 58px; height: 48px; flex-direction: column; gap: 0; line-height: 1.1; padding: 0; }
-.own-steps .bk-moment b { display: flex; align-items: center; gap: 2px; font-size: 16px; }
-.own-steps .bk-moment small { font-size: 11px; font-weight: 600; color: var(--muted); min-height: 1.1em; font-variant-numeric: tabular-nums; }
-.own-steps .muted { align-self: center; }
-.own > .sel-bar { grid-area: field; }
-.own .sel-bar .btn.sel-out { font-size: 19px; font-weight: 800; min-width: 92px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
-.own .sel-bar.none { margin: 0; align-items: center; justify-content: center; color: #fff; font-size: 15px; font-weight: 700; text-align: center; pointer-events: none; }
-.own .thumb.shoot { isolation: isolate; }
-/* Each arrow is a button of its own: a third of Shoot, so it's hard to miss. */
-.own .thumb.shoot .way { position: absolute; left: 0; right: 0; top: 0; height: 31%; display: grid; place-items: center; font-size: 26px; line-height: 1; background: #0000002e; z-index: -1; }
-.own .thumb.shoot .way:last-child { top: auto; bottom: 0; }
-.own .thumb.shoot .way.lit { background: #fde047; color: #111; }
-.own .thumb.set small { padding: 0 2px; }
-.own .thumb.set b { display: flex; align-items: center; gap: 6px; }
-.film-ask { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 3; display: grid; justify-items: center; gap: 8px; width: max-content; max-width: calc(100% - 16px); padding: 10px 14px; border-radius: 16px; background: var(--panel); border: 2px solid #06b6d4; box-shadow: 0 4px 16px #0004; text-align: center; }
-@media (orientation: portrait) {
-  .match-body.own { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr) repeat(5, auto); grid-template-areas: 'field field field field field field' 'lt lt lt rt rt rt' 'steps steps steps steps steps steps' 'bar bar bar bar bar bar' 'undo undo shoot shoot next next' 'won won won won won won'; }
-  .own-steps { flex-wrap: nowrap; justify-content: flex-start; align-items: center; min-height: 54px; padding: 3px 10px; overflow: auto hidden; }
-  .own-steps > .muted { margin: 0 auto; }
-  .own-steps .bk-moment { flex: 1 0 50px; max-width: 90px; }
-  .own > .sel-bar { grid-area: bar; position: relative; left: auto; bottom: auto; transform: none; width: auto; max-width: none; margin: 2px 10px 8px; }
-  .own .sel-bar.none { min-height: 60px; }
-  .own .sel-covers { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); padding: 6px; border-radius: 12px; background: #111; border: 2px solid #06b6d4; }
-  html.phone .own .thumb.thumb { height: 92px; margin: 0 6px 8px; border-radius: 16px; flex-direction: column; gap: 2px; }
-.own .thumb.set small { padding: 0 2px; }
-.own .thumb.set b { font-size: 26px; }
-  html.phone .own .thumb.undo small { display: block; }
-  html.phone:not(.tablet) .own .thumb.thumb.shoot { font-size: 15px; }
-  .own .thumb.shoot .way { right: auto; height: auto; bottom: 0; width: 31%; }
-  .own .thumb.shoot .way:last-child { top: 0; left: auto; right: 0; }
-  /* An upright iPhone: the picked player's name is on Set, on the field, and ringed in the roster, so the bar is one row. */
-  html.phone:not(.tablet) .own .thumb.thumb { height: 60px; margin-bottom: 6px; padding: 0 2px; }
-  html.phone:not(.tablet) .own .thumb.thumb b { font-size: 20px; }
-  html.phone:not(.tablet) .own .thumb.thumb small { padding: 0; }
-  html.phone:not(.tablet) .own .thumb.undo small { display: none; }
-  html.phone:not(.tablet) .own > .sel-bar { width: auto; margin: 0 6px 6px; padding: 3px; }
-  html.phone:not(.tablet) .own .sel-bar.none { min-height: 54px; }
-  html.phone:not(.tablet) .own .sel-bar .sel-name, html.phone:not(.tablet) .own .sel-bar .sel-x { display: none; }
-  html.phone:not(.tablet) .own-steps { min-height: 48px; padding: 2px 6px; }
-  html.phone:not(.tablet) .own-steps .bk-moment { height: 44px; }
-  html.phone:not(.tablet) .own .won-row { margin: 0 6px calc(var(--safe-bottom) + 6px); }
-  html.phone:not(.tablet) .own .won-row .btn { min-height: 46px; font-size: 15px; line-height: 1.1; }
-  html.phone:not(.tablet) .own .won-row:not(:has(.won-us)) .btn { font-size: 13px; }
-}
-/* Sideways iPhone: the field fills the height, so the steps and the player's bar stand in the spare width beside it. */
-@media (max-height: 520px) and (orientation: landscape) {
-  .match-body.own { grid-template-columns: 60px 60px minmax(0, 1fr) 46px 58px 120px; grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: 'lt lt field steps bar rt' 'undo shoot field steps bar next'; }
-  .own-steps { flex-flow: column nowrap; justify-content: flex-start; align-items: stretch; gap: 4px; padding: 6px 2px calc(var(--safe-bottom) + 6px); overflow: hidden auto; }
-  .own-steps > .muted { font-size: 11px; text-align: center; line-height: 1.2; margin: auto 0; }
-  .own-steps .bk-moment { width: auto; min-width: 0; height: auto; min-height: 44px; flex: 0 1 52px; }
-  .own > .sel-bar { grid-area: bar; position: relative; left: auto; bottom: auto; transform: none; width: auto; max-width: none; margin: 6px 2px calc(var(--safe-bottom) + 6px); padding: 3px; border-radius: 12px; }
-  .own .sel-bar.none { font-size: 11px; line-height: 1.25; }
-  .own .sel-row { flex: 1; flex-direction: column; align-items: stretch; overflow: visible; }
-  .own .sel-row .btn { flex: 1 1 0; min-height: 0; padding: 0; font-size: 11px; letter-spacing: -0.2px; }
-  .own .sel-row .btn.sel-out { flex: 1.6 1 0; min-width: 0; font-size: 15px; gap: 2px; }
-  html.phone .own .thumb.thumb.shoot { height: 80px; }
-  .own .thumb small { padding: 0; font-size: 11px; }
-  .own .sel-name, .own .sel-x { display: none; }
-  .own .sel-covers { position: absolute; right: calc(100% + 52px); top: 0; width: 190px; padding: 6px; border-radius: 12px; background: #111; border: 2px solid #06b6d4; }
-}
 .life-over { display: block; white-space: nowrap; }
 /* On a small iPhone the rest scrolls under it. */
 .sheet-actions.stay { position: sticky; bottom: -14px; margin-bottom: -14px; padding: 8px 0 14px; background: var(--panel); }
-.match-body:not(.own) .sel-out b { display: none; }
+
+/* SM-D (AC's drawing, Goldy's pick, Dec 28): Scout on every screen, before Start and while a point is on. Older points
+   keep the controls above. Each part keeps its place and height, so the field never changes size under a finger.
+   #scout: these win over the older rules for the same parts. */
+#scout.slim .where-pill { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 10px; border: 0; background: none; box-shadow: none; font-size: 16px; }
+#scout.slim .where-pill .wp-part { display: inline; flex: none; overflow: visible; }
+#scout.slim .where-pill .wp-dot { display: inline; white-space: pre; }
+#scout.slim .where-pill .wp-short { display: none; }
+#scout.slim .where-pill .wp-long { display: inline; white-space: pre; }
+#scout.slim .point-select { border: 0; background: none; font-weight: 600; }
+#scout.slim .cs-run { background: none; border-color: var(--line); color: var(--text); }
+#scout.slim .match-top .btn.talk:not(.on) { border-color: transparent; background: none; }
+
+#scout.slim .team-col-name { flex-wrap: nowrap; border: 0; background: none; font-size: 17px; }
+#scout.slim .team-col-name .ro-badge { order: 0; }
+#scout.slim .team-col-name .tc-name { flex: 1 1 0; }
+#scout.slim .tc-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#scout.slim .pchip { min-width: 35px; min-height: 35px; padding: 0; border-width: 2px; background: var(--panel); font-size: 13px; }
+/* In place of the circles while a team is empty, and as tall. */
+#scout.slim .pick-hint { grid-column: 1 / -1; min-height: 44px; border: 0; background: none; color: var(--accent); font-size: 15px; }
+
+#scout .own-steps { min-width: 0; max-width: 100%; display: flex; align-items: center; gap: 5px; padding: 3px; overflow: auto hidden; scrollbar-width: none; z-index: 2; }
+#scout .own-steps[hidden] { display: none; }
+#scout .own-steps .bk-moment { flex: none; width: 40px; min-width: 40px; height: 34px; min-height: 34px; padding: 0; }
+#scout .own-steps .bk-moment b { display: flex; align-items: center; gap: 2px; font-size: 16px; }
+
+/* The one spot: the picked player, who won, or live or video. */
+.slim-row { grid-area: bar; min-width: 0; display: flex; align-items: center; gap: 4px; }
+#scout .slim-row .sel-name { position: static; flex: 1 1 0; padding: 0; color: var(--text); font-size: 16px; }
+.slim-row .btn { flex: none; min-height: 50px; padding: 0 10px; border: 0; border-radius: 12px; background: none; color: var(--text); font-size: 15px; }
+.slim-row .btn.sel-out { background: var(--panel); color: #c81e1e; border: 2px solid #c81e1e; padding: 0 14px; }
+.slim-row .btn.slim-more { width: 44px; padding: 0; font-size: 24px; }
+.slim-row .btn:is(.won-us, .won-them) { flex: 1 1 0; min-width: 0; min-height: 54px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 2px solid; border-radius: 14px; background: var(--panel); font-size: 16px; font-weight: 700; }
+.slim-row .btn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.film-ask { justify-content: center; gap: 14px; font-size: 16px; font-weight: 600; }
+.film-ask .seg-group { gap: 0; border: 2px solid var(--accent); border-radius: 14px; overflow: hidden; }
+#scout .film-ask .btn { border-radius: 0; padding: 0 20px; font-size: 16px; }
+#scout .film-ask .btn.on { background: var(--accent); color: #fff; }
+
+#scout.slim .thumb { border-radius: 18px; flex-direction: column; gap: 2px; font-size: 17px; }
+#scout.slim .thumb.undo { background: var(--panel); box-shadow: none; }
+#scout.slim .thumb:not(.start):disabled { opacity: 0.3; }
+#scout.slim .thumb.start { font-size: 20px; }
+#scout.slim .thumb.set b { display: flex; align-items: center; gap: 6px; font-size: 26px; }
+#scout.slim .thumb.set small:empty { display: none; }
+/* Each arrow is a button of its own: a third of Shoot, so it's hard to miss, and nothing in the middle covers it. */
+#scout .thumb.shoot .way { position: absolute; left: 0; right: 0; top: 0; height: 31%; display: grid; place-items: center; font-size: 26px; line-height: 1; z-index: 1; }
+#scout .thumb.shoot .way:last-child { top: auto; bottom: 0; }
+#scout .thumb.shoot .way.lit { background: #fde047; color: #111; }
+
+@media (orientation: portrait) {
+  #scout.slim .match-body { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr) repeat(3, auto); grid-template-areas: 'field field field field field field' 'lt lt lt rt rt rt' 'bar bar bar bar bar bar' 'undo undo shoot shoot next next'; }
+  #scout.slim .match-body.pre { grid-template-areas: 'field field field field field field' 'lt lt lt rt rt rt' 'bar bar bar bar bar bar' 'undo undo next next next next'; }
+  html.phone:not(.tablet) #scout.slim .where-pill { flex: 1; padding: 0; }
+  #scout .own-steps { grid-area: field; align-self: end; justify-self: center; }
+  .slim-row { height: 82px; padding: 8px 8px 10px 12px; }
+  .slim-row .won-them { margin-left: 6px; }
+  #scout.slim .thumb { height: 68px; margin: 0 6px calc(var(--safe-bottom) + 6px); }
+  #scout .thumb.shoot .way { right: auto; height: auto; bottom: 0; width: 31%; }
+  #scout .thumb.shoot .way:last-child { top: 0; left: auto; right: 0; }
+  /* iPad upright: the same rows with more room. */
+  html.tablet #scout.slim .team-col { justify-content: flex-start; gap: 8px; padding: 6px 16px; }
+  html.tablet #scout.slim .team-col-name { font-size: 22px; }
+  html.tablet #scout.slim .pchip { min-width: 48px; min-height: 48px; font-size: 17px; }
+  html.tablet #scout.slim .pick-hint { min-height: 48px; font-size: 18px; }
+  html.tablet .slim-row { height: 98px; padding: 10px 20px 12px; gap: 12px; }
+  html.tablet #scout .slim-row .sel-name { font-size: 22px; }
+  html.tablet .slim-row .btn { min-height: 60px; padding: 0 24px; font-size: 19px; }
+  html.tablet .slim-row .btn.slim-more { width: 60px; }
+  html.tablet .slim-row .btn:is(.won-us, .won-them) { min-height: 64px; font-size: 20px; }
+  html.tablet .film-ask { font-size: 19px; }
+  html.tablet #scout.slim .thumb { height: 88px; margin: 0 8px calc(var(--safe-bottom) + 12px); }
+}
+@media (orientation: landscape) {
+  #scout.slim .match-body { grid-template-columns: 160px minmax(0, 1fr) 160px; grid-template-rows: minmax(0, 1fr) auto auto auto; grid-template-areas: 'lt field rt' 'lt field steps' 'undo field bar' 'shoot field next'; }
+  #scout.slim .match-body.pre { grid-template-areas: 'lt field rt' 'lt field rt' 'lt field bar' 'undo field next'; }
+  #scout.slim .team-col-name { padding: 4px 0; gap: 4px; font-size: 16px; }
+  #scout.slim .team-col-name .ro-badge { width: 30px !important; height: 30px !important; }
+  #scout.slim .tc-score { font-size: 24px; }
+  #scout .own-steps { grid-area: steps; margin: 0 7px 5px; }
+  .slim-row { height: 206px; margin: 0 10px 14px; flex-direction: column; align-items: stretch; justify-content: flex-end; gap: 8px; }
+  #scout .slim-row .sel-name { flex: none; justify-content: center; font-size: 15px; }
+  .slim-row .btn { min-height: 48px; font-size: 17px; }
+  .slim-row .btn.slim-more { width: auto; min-height: 44px; }
+  .slim-row .btn:is(.won-us, .won-them) { flex: none; min-height: 64px; gap: 6px; padding: 0 4px; font-size: 14px; }
+  .film-ask { text-align: center; }
+  .film-ask .seg-group { flex-direction: column; }
+  #scout .film-ask .btn { padding: 0; }
+  #scout.slim .thumb { height: 104px; margin: 0 10px calc(var(--safe-bottom) + 12px); }
+  #scout.slim .thumb.undo { height: 76px; align-self: end; }
+  #scout.slim .thumb.start { font-size: 18px; }
+}
+/* A smaller iPad, or one with Safari's bars: closer together, so five players and the steps fit over the one spot. */
+@media (orientation: landscape) and (min-height: 521px) and (max-height: 820px) {
+  #scout.slim .team-col { gap: 2px; padding: 6px 10px; }
+  #scout.slim .tchip { min-height: 38px; }
+  .slim-row { height: 186px; margin-bottom: 8px; gap: 4px; }
+  #scout.slim .thumb { height: 84px; margin-bottom: calc(var(--safe-bottom) + 10px); }
+  #scout.slim .thumb.undo { height: 68px; }
+  #scout.slim .thumb.shoot { gap: 0; font-size: 15px; line-height: 1.1; }
+  #scout.slim .thumb.shoot b { font-size: 20px; }
+}
+@media (orientation: landscape) and (min-height: 521px) and (max-height: 700px) {
+  #scout.slim .thumb { height: 72px; }
+  #scout .thumb.shoot .way { height: 38%; }
+}
+/* Sideways iPhone: the field fills the height, so the one spot stands in the spare width beside it. */
+@media (orientation: landscape) and (max-height: 520px) {
+  #scout.slim .match-body { grid-template-columns: 62px 62px minmax(0, 1fr) 84px 124px; grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: 'lt lt field bar rt' 'undo shoot field bar next'; }
+  #scout.slim .match-body.pre { grid-template-areas: 'lt lt field bar rt' 'undo undo field bar next'; }
+  #scout.slim .team-col { padding: 6px 4px; }
+  #scout.slim .team-col-name { gap: 3px; min-height: 40px; font-size: 13px; }
+  #scout.slim .team-col-name .ro-badge { width: 24px !important; height: 24px !important; }
+  #scout.slim .tc-score { font-size: 18px; }
+  #scout .own-steps { grid-area: lt; align-self: end; justify-self: center; margin: 0 0 4px; }
+  #scout .own-steps .bk-moment { width: 36px; min-width: 36px; }
+  .slim-row { height: auto; align-self: stretch; justify-content: center; margin: 6px 4px calc(var(--safe-bottom) + 8px); }
+  #scout .slim-row .sel-name { font-size: 13px; white-space: normal; text-align: center; line-height: 1.2; }
+  .slim-row .team-dot { display: none; }
+  .slim-row .btn { min-height: 54px; padding: 0 2px; font-size: 15px; }
+  .slim-row .btn:is(.won-us, .won-them) { min-height: 96px; flex-direction: column; gap: 4px; line-height: 1.15; }
+  .slim-row .btn:is(.won-us, .won-them) > span { white-space: normal; }
+  .film-ask { font-size: 14px; }
+  #scout .film-ask .btn { font-size: 15px; }
+  #scout.slim .thumb, #scout.slim .thumb.undo { height: 78px; margin: 0 3px calc(var(--safe-bottom) + 8px); font-size: 13px; }
+  #scout.slim .thumb.start { font-size: 16px; }
+  #scout .thumb.shoot .way { height: 36%; }
+}
+/* With Safari's bars there's no room for them under five circles. */
+@media (orientation: landscape) and (max-height: 375px) {
+  #scout .own-steps { grid-area: field; margin: 0 0 4px; }
+}
+
+/* SM-D1: the match menu. */
+.fm-sheet:has(.mm) { width: 290px; position: relative; }
+.mm { display: grid; gap: 4px; }
+.mm > .primary { min-height: 48px; margin-bottom: 4px; }
+.mm-help { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--line); background: none; font: inherit; font-size: 17px; font-weight: 700; color: var(--text); }
+.mm .fm-li { width: 100%; min-height: 46px; padding: 0 8px; font-size: 16px; }
+.mm summary { list-style: none; cursor: pointer; }
+.mm summary::-webkit-details-marker { display: none; }
+.mm summary > .li-ic:last-child { margin-left: auto; }
+.mm details[open] > summary > .li-ic:last-child { transform: rotate(180deg); }
+.mm > details[open] { background: var(--panel-2); border-radius: 12px; padding-bottom: 6px; }
+.mm-row { width: 100%; display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 10px; border: 0; background: none; color: var(--text); font: inherit; font-size: 15px; font-weight: 600; text-align: left; }
+.mm-to { display: flex; gap: 8px; }
+.mm-to .btn { min-height: 44px; padding: 0 12px; display: flex; align-items: center; gap: 8px; }
+.mm-row .seg-group { gap: 0; }
+.mm-row .seg-group .btn { min-height: 44px; padding: 0 12px; border-radius: 0; }
+.mm-row .seg-group .btn:first-child { border-radius: 10px 0 0 10px; }
+.mm-row .seg-group .btn:last-child { border-radius: 0 10px 10px 0; }
+.mm-link { display: flex; align-items: center; gap: 4px; color: var(--accent); }
+.mm-cast { padding: 0 10px; }

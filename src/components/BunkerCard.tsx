@@ -163,6 +163,7 @@ function Num({ big, label }: { big: string; label: string }) {
 /** The card's big held number: a percent only with enough watched data, else plainly not enough. */
 function HeldNum({ w }: { w: Watched }) {
   const h = held(w);
+  if (!h && !(w.wPts + w.only)) return <Num big="–" label="held: nothing to count yet" />;
   if (!h) return <Num big="–" label={`held: not enough watched data (needs ${MIN_SEEN} points from ${MIN_GAMES} games)`} />;
   const big = Math.round(h.share * 100) + '%';
   return h.by === 'time' ? <Num big={big} label={`of watched time held (${fmtSecs(w.secs)} of ${fmtSecs(w.secsOf)})`} /> : <Num big={big} label={`of watched moments held (${w.wBeats} of ${w.wOf} moments)`} />;
@@ -171,7 +172,7 @@ function HeldNum({ w }: { w: Watched }) {
 /** A row's held cell before there's enough: what was seen, and why there's no percent yet. */
 function thin(r: UseRow): string {
   const n = r.wPts + r.only;
-  if (!n) return 'not watched yet';
+  if (!n) return 'nothing to count yet';
   // Enough of both kinds, but older games (moments) and newer ones (time) can't share one percent.
   return `in it ${r.wIn} of ${n} watched · ${notEnough(r.wPts || r.tPts, r.wPts ? r.wGames : r.tGames)}`;
 }
@@ -180,6 +181,7 @@ function thin(r: UseRow): string {
 function watchLine(w: Watched, points: number): string {
   const timed = w.secsOf > 0 ? `, ${fmtSecs(w.secsOf)} of it timed by a real clock${w.tPts < w.wPts + w.only ? ` (${w.tPts} of ${w.wPts + w.only} points, so held uses moments)` : ''}` : '';
   const n = w.wPts + w.only;
+  if (!n) return 'Held counts only watched time, and none of these points have any yet. So there’s nothing to count.';
   const left = points - n;
   return `Held counts only watched time: ${n} point${n === 1 ? '' : 's'} with everyone watched${timed}.${left ? ` ${left} not fully watched, so they're left out, not counted as empty.` : ''}`;
 }

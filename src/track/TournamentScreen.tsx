@@ -6,6 +6,7 @@ import { listLayouts, loadLayout, newId, type LayoutSummary } from '../lib/store
 import type { Layout } from '../lib/types';
 import { defaultIn } from '../lib/defaultLayout';
 import { Confirm, Sheet, Toast } from '../components/Sheet';
+import { shortTeam } from './shortTeam';
 import type { Breakout, Match, Player, Side, Team, TeamKey, Tournament, TrackPrefs } from './types';
 import { isPlanBreakout } from './store';
 import { UPRISING, breakoutTeam, isUprising, sameTeam } from './logic';
@@ -249,14 +250,6 @@ function MatchesTab({ head, tour, layoutId, matches, prefs, go, back, refresh, f
       {sheets}
     </>
   );
-}
-
-/** "Seattle Uprising" -> "Uprising": the last word of a team's name, or the last two for short last words. */
-function shortTeam(name: string): string {
-  const w = name.trim().split(/\s+/);
-  if (w.length <= 1) return name;
-  const last = w[w.length - 1];
-  return last.length <= 4 && w.length > 2 ? w.slice(-2).join(' ') : last;
 }
 
 function NewMatch({ tour, layoutId, existing, prefs, game, onCreate, onClose }: { tour: Tournament; layoutId?: string; existing: MatchSummary[]; prefs: TrackPrefs; game?: Game; onCreate: (m: Match) => void; onClose: () => void }) {

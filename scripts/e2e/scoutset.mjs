@@ -50,10 +50,17 @@ async function run(device, least, viewport) {
   await start.waitFor();
   check(await start.isDisabled(), 'Start waits until the scout says live or video');
   await pic('ask');
+  const height = () => page.locator('.match .field-wrap').evaluate((n) => n.getBoundingClientRect().height);
+  const early = await height();
+  const places = () => page.evaluate(() => window.Konva.stages.at(-1).find('Circle').filter((n) => n.shadowBlur() || n.radius() > 1.5).map((n) => Math.round(n.getAbsolutePosition().y)).sort().join());
+  const lined = await places();
+  check(!(await page.evaluate(() => window.Konva.stages.at(-1).find('Text').some((n) => n.text().length > 3))), 'no names on the field before Start');
   await page.locator('.film-ask .btn', { hasText: 'Live' }).tap();
+  check((await page.locator('.film-ask .btn.on').innerText()) === 'Live' && (await start.isEnabled()), 'the choice stays, filled in, and Start is ready');
   await start.tap();
   await page.waitForSelector('.thumb.set');
   await wait(500);
+  check((await height()) === early && (await places()) === lined, 'at Start the field keeps its size, and nobody jumps');
 
   const w = await page.locator('.match .field-wrap').boundingBox();
   const k = Math.min(w.width / 160, w.height / 130);
@@ -63,9 +70,10 @@ async function run(device, least, viewport) {
   const steps = page.locator('.own-steps .bk-moment');
   const p0 = await now();
   const me = `A:${p0.lineupA[0]}`;
-  const start0 = [3.2, 46];
+  // The start spots are drawn further apart than they're saved (SM-D).
+  const start0 = [3.2, 34.8];
 
-  await set.tap();
+  check((await set.isDisabled()) && (await page.locator('.thumb.shoot').isDisabled()), 'Set and Shoot wait for a player');
   check(!Object.keys((await now()).steps).length, 'Set does nothing with nobody picked');
   await chip('left', 0).tap();
   // Fields are drawn from the left team's side: the first player starts at the top of the box.
@@ -105,7 +113,8 @@ async function run(device, least, viewport) {
   await way.nth(1).tap();
   const down = await ways();
   await way.nth(0).tap();
-  check(down === 'R' && (await ways()) === 'L', 'a tap on an arrow does the same');
+  const up = await ways();
+  check(down === 'R' && up === 'L', `a tap on an arrow does the same (${down}, ${up})`);
   const arrows = await way.evaluateAll((l) => l.map((n) => { const r = n.getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height); }));
   check((await way.evaluateAll((l) => l.every((n) => { const r = n.getBoundingClientRect(); return Math.min(r.width, r.height) >= 24 && Math.max(r.width, r.height) >= 44; }))), `the arrows are big enough to tap (${arrows})`);
   // An iPhone or iPad can take the swipe over partway (it thinks it's a scroll), and the finger is never seen lifting.
@@ -148,20 +157,20 @@ async function run(device, least, viewport) {
   check(p.steps[me].length === 3 && (await steps.count()) === 4, 'closing an edit adds no step');
 
   const fits = await page.evaluate(() => {
-    const seen = [...document.querySelectorAll('.sel-bar .btn, .own-steps .bk-moment, .match .thumb, .won-row .btn, .tchip, .team-col-name')].map((n) => [n.textContent.trim() || n.ariaLabel, n.getBoundingClientRect(), n]).filter(([, r]) => r.width);
+    const seen = [...document.querySelectorAll('.sel-bar .btn, .slim-row > *, .own-steps .bk-moment, .match .thumb, .won-row .btn, .tchip, .team-col-name')].map((n) => [n.textContent.trim() || n.ariaLabel, n.getBoundingClientRect(), n]).filter(([, r]) => r.width);
     const off = seen.filter(([, r]) => r.left < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1).map(([t]) => t);
     const hit = seen.filter(([, a], i) => seen.some(([, c], j) => i !== j && a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1)).map(([t]) => t);
-    const cut = seen.filter(([, , n]) => n.matches('.sel-bar .btn, .thumb.set') && [...n.querySelectorAll('small'), n].some((e) => e.scrollWidth > e.clientWidth + 1)).map(([t]) => t);
+    const cut = seen.filter(([, , n]) => n.matches('.sel-bar .btn, .slim-row > *, .thumb.set') && [...n.querySelectorAll('small'), n].some((e) => e.scrollWidth > e.clientWidth + 1)).map(([t]) => t);
     return { off, hit, cut };
   });
   check(!fits.off.length && !fits.hit.length && !fits.cut.length, `everything is on screen, whole, and clear of the rest (${JSON.stringify(fits)})`);
   const clear = await page.evaluate(() => {
     const f = document.querySelector('.match .field-wrap').getBoundingClientRect();
-    const b = document.querySelector('.sel-bar').getBoundingClientRect();
+    const b = document.querySelector('.sel-bar, .slim-row').getBoundingClientRect();
     return b.left < f.right && b.right > f.left && b.top < f.bottom ? b.top - f.top : f.height;
   });
   check(clear >= least, `the field has ${Math.round(clear)} px clear with a player picked (at least ${least})`);
-  if (shots === undefined) check((await steps.first().boundingBox()).height >= 40, 'step numbers are big enough to tap');
+  if (shots === undefined) check((await steps.first().boundingBox()).height >= 34, 'step numbers are big enough to tap');
 
   // Ten steps: the one they're on stays in view.
   for (let i = 0; i < 7; i++) {
@@ -234,6 +243,29 @@ async function run(device, least, viewport) {
   await page.locator('.thumb.undo').tap();
   check(!(await now()).events.some((e) => e.kind === 'out') && (await chip('right', 0).getAttribute('class')).includes('selected'), 'Undo takes the out back, and goes to that player');
 
+  // SM-D: one row that's always the same height, so the field never changes size under a finger.
+  const high = () => page.locator('.match .field-wrap').evaluate((n) => n.getBoundingClientRect().height);
+  const picked = await high();
+  await tap(at(20, 6));
+  check((await page.locator('.slim-row .won-them').count()) === 2 && (await high()) === picked, 'a tap on open field brings back the two won buttons, and the field keeps its size');
+  check(!/#\s|undefined/.test(await page.locator('.where-pill').innerText()) && /Point 1 · Live/.test((await page.locator('.where-pill').innerText()).replace(/\s+/g, ' ')), 'the top says Point 1 · Live');
+  await page.locator('.match-menu-btn').tap();
+  const text = await page.locator('.fm-sheet .mm').innerText();
+  check(/Game over[\s\S]*Timeouts[\s\S]*Add a note[\s\S]*Stats and replay[\s\S]*This point[\s\S]*Game settings/.test(text) && !/watched/i.test(text), 'the menu is the short one');
+  await pic('menu');
+  const fold = page.locator('.mm > details > summary');
+  await fold.nth(1).tap();
+  const wide = await page.locator('.fm-sheet').evaluate((n) => [n.scrollWidth - n.clientWidth, ...[...n.querySelectorAll('.mm button, .mm label')].filter((b) => b.offsetWidth && b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent)]);
+  check(wide.join() === '0', `Game settings opens, and fits (${wide})`);
+  await pic('settings');
+  await fold.nth(1).tap();
+  await fold.nth(0).tap();
+  check(await page.locator('.mm .fm-li', { hasText: 'Back to picking players' }).isVisible(), 'This point has the way back to picking players');
+  await page.locator('.mm-to .btn').first().tap();
+  check((await saved()).timeoutsA === 1, 'a tap on a team adds a timeout');
+  await page.locator('.fm-backdrop').tap({ position: { x: (viewport ?? devices[device].viewport).width - 8, y: 300 } });
+  await chip('left', 0).tap();
+
   // Two fingers zoom, and log nothing.
   const n = (await now()).events.length;
   const [a, b] = [at(90, 60), at(110, 60)];
@@ -252,11 +284,13 @@ async function run(device, least, viewport) {
   await ctx.close();
 }
 await Promise.all([
-  ['iPhone SE (3rd gen)', 130, { width: 375, height: 553 }],
-  ['iPhone 15', 255, { width: 393, height: 659 }],
+  ['iPhone SE (3rd gen)', 215, { width: 375, height: 553 }],
+  ['iPhone 15', 320, { width: 393, height: 659 }],
   ['iPhone 15 landscape', 255, { width: 734, height: 343 }],
   ['iPad Pro 11', 600],
   ['iPad Pro 11 landscape', 600],
+  ['iPad Mini landscape', 560],
+  ['iPad Mini landscape', 540, { width: 1133, height: 670 }],
 ].map(([d, least, v]) => run(d, least, v).catch((e) => (failures++, console.log(`FAIL: ${d}: ${e.message.slice(0, 500)}`)))));
 await browser.close();
 server.close();

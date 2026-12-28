@@ -53,7 +53,8 @@ async function run(device, viewport) {
   const done = () => page.locator('.sheet .btn.primary').tap();
   const onBreak = (e) => e?.phase === 0 && e.spotUnknown === true && typeof e.t === 'number';
 
-  check(/mark out/.test(await page.locator('.sel-bar.none').innerText()), 'with nobody picked, the screen says how to mark someone out');
+  const from = (n) => at(3.2, 60 + (n - 2) * 12.6);
+  check((await page.locator('.slim-row .btn').allInnerTexts()).every((t) => / won$/.test(t)), 'with nobody picked, the row says who won');
   await pic('start');
   // Not moved, nothing Set.
   await chip('left', 4).tap();
@@ -64,7 +65,7 @@ async function run(device, viewport) {
   // A run drawn, and Out tapped the moment the finger lifts.
   await chip('left', 0).tap();
   const outAt = await mid(out);
-  await fast(at(3.2, 46), at(40, 22), outAt);
+  await fast(from(0), at(40, 22), outAt);
   await page.waitForSelector('.sheet', { timeout: 3000 }).catch(() => {});
   check(onBreak(await outOf(p0.lineupA[0])), 'Out right after a fast drag counts, before any Set');
   await pic('sheet');
@@ -78,7 +79,7 @@ async function run(device, viewport) {
 
   // A name tapped the moment a fast drag ends picks that player.
   await chip('left', 1).tap();
-  await fast(at(3.2, 53), at(44, 60), await mid(chip('left', 2)));
+  await fast(from(1), at(44, 60), await mid(chip('left', 2)));
   check(/selected/.test(await chip('left', 2).getAttribute('class')), 'a name tapped right after a fast drag is picked');
 
   // Just after their first Set.
@@ -103,7 +104,9 @@ async function run(device, viewport) {
 
   // The clock stopped, then who won: that was the end.
   await page.locator('.cs-run').tap();
-  const won = page.locator('.won-row .btn:visible').first();
+  // The won buttons take the picked player's place.
+  await chip('left', 2).tap();
+  const won = page.locator('[class*="won-"].btn:visible').first();
   if (await won.count()) {
     await won.tap();
     await page.locator('.sheet .btn', { hasText: /all out|no cause|eliminat|won/i }).first().tap().catch(() => {});

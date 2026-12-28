@@ -16,6 +16,7 @@ import { newId } from '../lib/store';
 import { type Own, cutShort, didIn, facing, marked, onField, playedOf, putMove, setStep, stepNow, swiped } from './ownSteps';
 import { type Move, type Pt, shotFrom, spot } from './runs';
 import type { PlacedOutline } from './select';
+import { toReal, spreadOut } from './spread';
 import type { TeamKey } from './types';
 import { useRunDrags } from './useRunDrags';
 import { fmtSecs } from './watch';
@@ -70,7 +71,10 @@ export default function OwnField({ p, over, layout, library, placed, states, col
   useEffect(() => () => window.clearTimeout(sayTimer.current), []);
 
   const men = useMemo(() => onField(p), [p]);
-  const b = useMemo(() => playedOf(p), [p]);
+  /** Everything here, touches too, uses the players where they're drawn. toSave() puts a run back at the real start. */
+  const played = (q: Own) => spreadOut(playedOf(q));
+  const b = useMemo(() => played(p), [p]); // eslint-disable-line react-hooks/exhaustive-deps
+  const toSave = (i: number, step: number, m: Move): Move => toReal(m, spotAfter(playedOf(p), i, step - 1));
   const keyOf = (i: number) => pkey(men[i].team, men[i].player);
   const slot = picked ? men.findIndex((w) => pkey(w.team, w.player) === picked) : -1;
   const called = (i: number) => name(men[i].team, men[i].player);
@@ -105,7 +109,7 @@ export default function OwnField({ p, over, layout, library, placed, states, col
 
   const iconR = Math.max(2.1, 15 / fit.scale);
   /** What a player does in a step, with each shot as a short mark by them. */
-  const moveIn = (i: number, step: number, from = b) => marked(moveOf(from, i, step), spotAfter(from, i, step - 1), facing(p, men[i]), iconR * 2.7);
+  const moveIn = (i: number, step: number, from = b) => marked(moveOf(from, i, step), spotAfter(from, i, step - 1), facing(p, men[i]), iconR * 2.3);
   /** Hit on the way, and not being put right: they lie partway along that run, marked ?, since nobody saw where. */
   const lost = (i: number) => isOut(i) && !!states.get(keyOf(i))?.outEvent?.spotUnknown && !(i === slot && open);
   const spots = men.map((w, i) => {
@@ -141,7 +145,8 @@ export default function OwnField({ p, over, layout, library, placed, states, col
     bunkers: placed,
     save: (i, m, text, dropAim) => {
       const step = stepOf(i);
-      change((q) => putMove(q, men[i], step, m, newId, { look: !dropAim, staff }));
+      const real = toSave(i, step, m);
+      change((q) => putMove(q, men[i], step, real, newId, { look: !dropAim, staff }));
       say(text);
     },
     say,
@@ -182,19 +187,28 @@ export default function OwnField({ p, over, layout, library, placed, states, col
   };
 
   const px = (n: number) => n / fit.scale;
+  /** The picked player's name is in the row below, and nobody needs one before they've moved. */
+  const named = (i: number) => showNames && i !== slot && b.slots[i].steps.some((s) => s.path);
   const held = drags.held;
   /** A player's step with whatever a finger is changing right now. */
   const seen = (i: number, k: number): Move => {
     const now = live?.i === i && k === stepOf(i) ? live.move : i === slot && k === at ? drags.next : null;
-    return now ? marked(now, spotAfter(b, i, k - 1), facing(p, men[i]), iconR * 2.7) : moveIn(i, k, drawn);
+    return now ? marked(now, spotAfter(b, i, k - 1), facing(p, men[i]), iconR * 2.3) : moveIn(i, k, drawn);
   };
   const arrows = (i: number, k: number) => {
     const m = seen(i, k);
     const from = spotAfter(drawn, i, k - 1);
-    return m.shots.map((s, n) => <WayMark key={'w' + n} from={shotFrom(m, s, from)} to={[s.tx, s.ty]} still={s.still} />);
+    // Several shots in one step: the latest is in full, and so is one that's tapped, to see which is which.
+    const newest = m.shots.reduce((k, s, n) => (k < 0 || s.a >= m.shots[k].a ? n : k), -1);
+    const full = (n: number) => n === newest || (i === slot && sel?.n === n);
+    return m.shots.map((s, n) => (
+      <Group key={'w' + n} opacity={full(n) ? 1 : 0.35}>
+        <WayMark from={shotFrom(m, s, from)} to={[s.tx, s.ty]} still={s.still} />
+      </Group>
+    ));
   };
   /** With a drag in it, so the steps after it stay joined while a finger moves. */
-  const drawn = useMemo(() => (live && live.i === slot && open ? playedOf(putMove(p, men[live.i], open.step, live.move, newId)) : b), [live, p, men, slot, open, b]);
+  const drawn = useMemo(() => (live && live.i === slot && open ? played(putMove(p, men[live.i], open.step, toSave(live.i, open.step, live.move), newId)) : b), [live, p, men, slot, open, b]); // eslint-disable-line react-hooks/exhaustive-deps
   const drawStep = (i: number, k: number) => {
     const mine = i === slot;
     const full = mine && k === shown;
@@ -258,7 +272,7 @@ export default function OwnField({ p, over, layout, library, placed, states, col
               const [x, y] = live?.i === i ? live.move.path.at(-1) ?? spots[i] : spots[i];
               const upField = teamSide(p, w.team) === 'left' ? 0 : 180;
               const plan = iconPlan(s.face, upField, s.split);
-              return <PlayerMark key={keyOf(i)} x={x} y={y} r={iconR} plan={plan} alive={s.alive} color={colors[w.team]} ink={ink[w.team]} number={number(w.team, w.player)} name={showNames || lost(i) ? `${showNames ? called(i) : ''}${lost(i) ? ' ?' : ''}` : undefined} ring={held === i ? EDITING : i === slot ? (edit ? EDITING : PICKED) : undefined} watched={isWatched(w.team, w.player)} flagged={s.penalties.length > 0} />;
+              return <PlayerMark key={keyOf(i)} x={x} y={y} r={iconR} plan={plan} alive={s.alive} color={colors[w.team]} ink={ink[w.team]} number={number(w.team, w.player)} name={named(i) || lost(i) ? `${named(i) || showNames ? called(i) : ''}${lost(i) ? ' ?' : ''}` : undefined} ring={held === i ? EDITING : i === slot ? (edit ? EDITING : PICKED) : undefined} watched={isWatched(w.team, w.player)} flagged={s.penalties.length > 0} />;
             })}
             {/* Over the circles: after a short run, theirs would hide the arrow. */}
             {slot >= 0 && arrows(slot, shown)}
@@ -276,40 +290,34 @@ export default function OwnField({ p, over, layout, library, placed, states, col
         {zoom && <QuickButton className="btn bk-fit" onTap={() => setZoom(null)}>Fit field</QuickButton>}
       </div>
 
-      <div className="own-steps" ref={numbers} role="group" aria-label={slot < 0 ? 'Steps' : `${called(slot)}’s steps`}>
-        {slot < 0 ? (
-          <span className="muted small">Tap a player</span>
-        ) : (
-          Array.from({ length: count }, (_, i) => {
-            const k = i + 1;
-            const t = times[i];
-            const isSet = i < times.length;
-            return (
-              <QuickButton
-                key={k}
-                className={'bk-moment' + (at === k ? ' on' : '') + (at === k && edit ? ' edit' : '')}
-                onTap={() => { drags.unselect(); show(slot, k, edit && k === at); }}
-                onHold={isSet || ended(slot) ? () => { drags.unselect(); show(slot, k, true); } : undefined}
-                aria-label={`Step ${k}${isSet ? ', set' : ''}${typeof t === 'number' ? ` at ${fmtSecs(t / 1000)}` : ''}`}
-              >
-                <b>{k}{isSet && <Check size={12} />}</b>
-                {/* When it was tapped, by the game clock. No time = not known. */}
-                {isSet && <small>{k === 1 ? 'break' : typeof t === 'number' ? fmtSecs(t / 1000) : ''}</small>}
-              </QuickButton>
-            );
-          })
-        )}
+      {/* Which step they're on, once there's more than one. */}
+      <div className="own-steps" ref={numbers} role="group" aria-label={slot < 0 ? 'Steps' : `${called(slot)}’s steps`} hidden={count < 2}>
+        {Array.from({ length: count }, (_, i) => {
+          const k = i + 1;
+          const t = times[i];
+          const isSet = i < times.length;
+          return (
+            <QuickButton
+              key={k}
+              className={'bk-moment' + (at === k ? ' on' : '') + (at === k && edit ? ' edit' : '')}
+              onTap={() => { drags.unselect(); show(slot, k, edit && k === at); }}
+              onHold={isSet || ended(slot) ? () => { drags.unselect(); show(slot, k, true); } : undefined}
+              aria-label={`Step ${k}${isSet ? ', set' : ''}${typeof t === 'number' ? ` at ${fmtSecs(t / 1000)}` : ''}`}
+            >
+              <b>{k}{isSet && <Check size={12} />}</b>
+            </QuickButton>
+          );
+        })}
       </div>
 
-      <QuickButton className="thumb undo" onTap={() => { if (!drags.busy) { drags.unselect(); undo.tap(); } }} disabled={!undo.can}>
+      <QuickButton className="thumb undo" onTap={() => { if (!drags.busy) { drags.unselect(); undo.tap(); } }} disabled={!undo.can} aria-label={`Undo${undo.label ? ': ' + undo.label : ''}`}>
         <b><UndoIcon size={26} /></b>
         Undo
-        {undo.label && <small>{undo.label}</small>}
       </QuickButton>
       <button
         ref={shootRef}
         className={'thumb shoot' + (drags.shooting ? ' on' : '')}
-        disabled={over && !edit}
+        disabled={(over && !edit) || slot < 0}
         {...drags.shoot}
         onPointerDown={(e) => {
           // Only looking at an earlier step: Shoot is for the one they're on.
@@ -325,9 +333,9 @@ export default function OwnField({ p, over, layout, library, placed, states, col
         Shoot
         <i className={'way' + (lit === 'down' ? ' lit' : '')} data-swipe="1" aria-hidden="true"><Ic n="down" /></i>
       </button>
-      <QuickButton className="thumb next set" disabled={over && !open} onTap={set}>
+      <QuickButton className="thumb next set" disabled={(over && !open) || slot < 0} onTap={set}>
         <b><Check size={26} />Set</b>
-        <small>{slot < 0 ? 'one player' : open && !edit ? `go to step ${last(slot)}` : `${called(slot)}, ${at === 1 ? 'breakout' : `step ${at}`}`}</small>
+        <small>{slot < 0 ? '' : open && !edit ? `go to step ${last(slot)}` : at === 1 ? 'breakout' : `step ${at}`}</small>
       </QuickButton>
     </>
   );

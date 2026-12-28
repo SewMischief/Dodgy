@@ -80,12 +80,14 @@ check(((await go.textContent()) ?? '').includes(setup?.opp ?? '?'), `the big but
 await go.click();
 await page.waitForSelector('.match', { timeout: 10000 }).catch(() => {});
 const top = (await page.locator('.match').textContent().catch(() => '')) ?? '';
-check(top.includes(setup?.ours ?? '?') && top.includes(setup?.opp ?? '?'), 'one tap opens the next game with both teams filled in');
+const last = (n) => n?.trim().split(/\s+/).at(-1) ?? '?';
+check(top.includes(last(setup?.ours)) && top.includes(last(setup?.opp)), 'one tap opens the next game with both teams filled in');
 await closeSheets();
 
 // Broadcast time on this point, then the same tap reopens the same game (no second copy).
 await page.getByRole('button', { name: 'Match menu' }).click();
-await page.locator('.menu-more summary').click();
+await page.locator('.mm summary', { hasText: 'Game settings' }).click();
+await page.locator('.mm summary', { hasText: 'Broadcast time' }).click();
 await page.getByPlaceholder('https://youtube.com/…').fill('https://youtu.be/abc?t=5025');
 await page.getByPlaceholder('1:23:45').click();
 await page.waitForTimeout(300);
