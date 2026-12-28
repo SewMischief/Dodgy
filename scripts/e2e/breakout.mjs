@@ -1,8 +1,9 @@
 // The Breakouts editor (list 44 + 46), on the built app (run after `npm run build`):
 //   node scripts/e2e/breakout.mjs
-// Holding Shoot during a drag marks that part of the run, and its dots adjust it (two real touches).
-// Every control is on screen on each device, a drag and a shot save and undo, Play runs to the end and then stops
-// drawing, an old aim line never shows paint, and Plan's own breakout plays but can't be changed here.
+// Every control is on screen on each device. A drag runs the drawn route, even after a rest; Shoot, a delay, redrawing a
+// part, removing one shot, Set for one player, tapping a bunker, and a pinch (real touches) each save what they should.
+// A new breakout doesn't wait for everyone, an older one still does and is unchanged by playing, and Plan's own
+// breakout plays but can't be changed here.
 import { chromium, devices, serveDist } from './serve.mjs';
 
 let failures = 0;
@@ -50,7 +51,7 @@ async function run(name) {
   await page.goto(server.url);
   await page.waitForSelector('.app-shell');
   await page.waitForTimeout(3000);
-  await db(page, KEY, `() => [{ id: 'one', layoutId: '${LID}', name: 'Check', updatedAt: 1, slots: ${JSON.stringify(slots)} }]`);
+  await db(page, KEY, `() => [{ id: 'one', layoutId: '${LID}', name: 'Check', updatedAt: 1, slots: ${JSON.stringify(slots)} }, { id: 'two', layoutId: '${LID}', name: 'New', updatedAt: 1, slots: ${JSON.stringify(slots.map(({ label }) => ({ label, steps: [] })))} }]`);
   await db(page, 'layout:' + LID, `(l) => ({ ...l, marks: [...(l.marks ?? []), { id: 'run1', layer: 'breakout', color: '#f0f', points: [4, 50, 12, 40, 20, 30, 30, 22] }] })`);
   const open = async (id) => {
     await page.evaluate(([LID, id]) => localStorage.setItem('dodgy:place', JSON.stringify({ name: 'track', start: { name: 'breakout', layoutId: LID, id, back: { name: 'home' } }, title: 'Scout' })), [LID, id]);
@@ -60,7 +61,8 @@ async function run(name) {
   };
   await open('one');
 
-  const off = await page.evaluate(() => [...document.querySelectorAll('.match button:not(.title-btn)')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < 0 || r.top < 0 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5 || r.height < 40); }).map((e) => e.textContent || e.ariaLabel));
+  const offScreen = () => page.evaluate(() => [...document.querySelectorAll('.match button:not(.title-btn)')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < 0 || r.top < 0 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5 || r.height < 40); }).map((e) => e.textContent || e.ariaLabel));
+  const off = await offScreen();
   check(!off.length, `${name}: every button is on screen and big enough${off.length ? ' (not: ' + off.join(', ') + ')' : ''}`);
 
   // The same places on the glass as the app works out: on end (our side at the bottom) only on an upright phone.
@@ -68,59 +70,193 @@ async function run(name) {
   const turn = name.startsWith('iPhone') && w.height > w.width;
   const k = turn ? Math.min(w.width / 124, w.height / 154) : Math.min(w.width / 160, w.height / 130);
   const at = (x, y) => (turn ? [w.x + (w.width - 120 * k) / 2 + y * k, w.y + (w.height + 150 * k) / 2 - x * k] : [w.x + (w.width - 150 * k) / 2 + x * k, w.y + (w.height - 120 * k) / 2 + y * k]);
-  const can = async () => (await db(page, KEY))[0].slots[1].steps.find((s) => s.beat === 1);
   check(turn === ['iPhone SE (3rd gen)', 'iPhone 15'].includes(name), `${name}: the field ${turn ? 'stands on end' : 'lies sideways'}`);
-  await page.mouse.move(...at(9, 35));
+  const all = async (i) => (await db(page, KEY))[i];
+  const step = async (slot, beat = 1, i = 0) => (await all(i)).slots[slot].steps.find((s) => s.beat === beat);
+  const press = (label) => page.getByRole('button', { name: label }).click();
+  const drag = async (...P) => {
+    await page.mouse.move(...at(...P[0]));
+    await page.mouse.down();
+    for (const p of P.slice(1)) await page.mouse.move(...at(...p), { steps: 10 });
+    await page.mouse.up();
+    await page.waitForTimeout(150);
+  };
+  const hold = async (x, y, ms = 650) => {
+    await page.mouse.move(...at(x, y));
+    await page.mouse.down();
+    await page.waitForTimeout(ms);
+    await page.mouse.up();
+    await page.waitForTimeout(150);
+  };
+  const told = () => page.locator('.bk-said').innerText();
+  const nearTo = (x, y, a, b, r = 1) => Math.hypot(x - a, y - b) < r;
+
+  // An older breakout: a change saves in the new way, and Undo puts back exactly what was there.
+  await drag([9, 35], [30, 40], [30, 60]);
+  let c = await step(1, 2);
+  check(nearTo(c.x, c.y, 28, 50), `${name}: a drag that starts off the player does nothing`);
+  await hold(28, 50);
+  await drag([28, 50], [40, 50], [40, 62]);
+  c = await step(1, 2);
+  check(nearTo(c.x, c.y, 40, 62) && c.path?.length >= 6, `${name}: holding a player opens their last set step, and a drag runs them on along the drawn line`);
+  check(!(await all(0)).own, `${name}: an older breakout still waits for each moment`);
+  await page.getByLabel('Undo').click();
+  await page.waitForTimeout(150);
+  check(JSON.stringify((await all(0)).slots) === JSON.stringify(slots), `${name}: Undo puts it all back`);
+
+  // A new one.
+  await open('two');
+  const off2 = await offScreen();
+  check(!off2.length, `${name}: with nobody highlighted too${off2.length ? ' (not: ' + off2.join(', ') + ')' : ''}`);
+  await press('Shoot');
+  check((await page.locator('.bk-said').innerText()) === 'Tap a player first', `${name}: Shoot asks for a player first`);
+  await page.mouse.move(...at(3.2, 46));
   await page.mouse.down();
-  await page.mouse.move(...at(30, 40), { steps: 6 });
+  await page.waitForTimeout(700);
+  await page.mouse.move(...at(12, 30), { steps: 10 });
+  await page.mouse.move(...at(40, 28), { steps: 10 });
   await page.mouse.up();
-  await page.waitForTimeout(250);
-  let c = await can();
-  check(Math.hypot(c.x - 30, c.y - 40) < 0.5, `${name}: a drag moves the player there (${c.x.toFixed(1)}, ${c.y.toFixed(1)})`);
-  await page.getByRole('button', { name: 'Shoot', exact: true }).click();
+  await page.waitForTimeout(150);
+  c = await step(0, 1, 1);
+  check(c && nearTo(c.x, c.y, 40, 28) && c.path.length >= 6 && !c.shots && c.tx === undefined, `${name}: a drag runs, even after resting on the player`);
+  check((await all(1)).own === true, `${name}: a new breakout doesn’t wait for everyone`);
+  await press('Shoot');
+  await press('Shoot');
+  c = await step(0, 1, 1);
+  check(c.shots?.length === 2 && c.shots.every((s) => s.a === 1 && s.still) && Math.hypot(c.shots[0].tx - c.shots[1].tx, c.shots[0].ty - c.shots[1].ty) > 8, `${name}: two taps on Shoot are two shots with their own targets`);
+  await drag([c.shots[0].tx, c.shots[0].ty], [100, 60]);
+  c = await step(0, 1, 1);
+  check(nearTo(c.shots[0].tx, c.shots[0].ty, 100, 60) && c.shots.length === 2, `${name}: a target drags`);
+  // Its X goes wherever is clearest, so look for its red on the players' layer.
   await page.mouse.click(...at(100, 60));
-  await page.waitForTimeout(250);
-  c = await can();
-  check(c.fire && Math.hypot(c.tx - 100, c.ty - 60) < 0.5, `${name}: Shoot, then a tap, aims there`);
-  await page.getByRole('button', { name: 'Clear shot' }).click();
-  await page.waitForTimeout(250);
-  c = await can();
-  check(c && c.tx === undefined && !c.fire && Math.abs(c.x - 30) < 0.5, `${name}: Clear shot keeps the run`);
-  for (let i = 0; i < 3; i++) await page.getByLabel('Undo').click();
-  await page.waitForTimeout(250);
-  check(JSON.stringify((await db(page, KEY))[0].slots) === JSON.stringify(slots), `${name}: Undo puts it all back`);
+  await page.waitForTimeout(100);
+  const x = await page.evaluate(([x, y]) => {
+    const canvas = [...document.querySelectorAll('.field-wrap canvas')].at(-1);
+    const r = canvas.getBoundingClientRect();
+    const k = canvas.width / r.width;
+    for (let q = 0; q < 8; q++) {
+      const at = [x + 34 * Math.cos((q * Math.PI) / 4), y + 34 * Math.sin((q * Math.PI) / 4)];
+      const [red, green, , a] = canvas.getContext('2d').getImageData((at[0] - r.left) * k, (at[1] - r.top - 10) * k, 1, 1).data;
+      if (red === 220 && green === 38 && a === 255) return at;
+    }
+  }, at(100, 60));
+  if (x) await page.mouse.click(...x);
+  await page.waitForTimeout(150);
+  c = await step(0, 1, 1);
+  check(c.shots.length === 1 && !nearTo(c.shots[0].tx, c.shots[0].ty, 100, 60), `${name}: tap a shot, then its X, removes only that one`);
+  // The part between two spots on the line.
+  const before = (await step(0, 1, 1)).path;
+  await drag([20, 29.3], [24, 45], [32, 28.6]);
+  c = await step(0, 1, 1);
+  check(nearTo(c.x, c.y, 40, 28) && Math.max(...c.path.filter((_, q) => q % 2 && q > 5)) > 36 && JSON.stringify(before) !== JSON.stringify(c.path), `${name}: starting on the line redraws a part, and the end stays`);
+  await press(/^Set/);
+  await press(/^Set/);
+  check((await page.locator('.bk-said').innerText()).includes('Draw step 2 first') && (await page.locator('.bk-moment').count()) === 2, `${name}: Set readies one player for step 2, and a second tap adds nothing`);
+  await press('Shoot');
+  await drag([40, 28], [58, 40]);
+  c = await step(0, 2, 1);
+  check(c.shots?.[0].a === 0 && c.shots[0].still && nearTo(c.x, c.y, 58, 40), `${name}: Shoot, then a drag, is a delay`);
+  check((await all(1)).slots.slice(1).every((s) => !s.steps.length), `${name}: and nobody else changed`);
+  // Set steps are locked: nothing changes one until it's held open.
+  await press(/^Set/);
+  await page.locator('.bk-moment').first().click();
+  check((await page.locator('.bk-moment.on').innerText()).trim() === '1', `${name}: a number goes back to that step`);
+  const locked = JSON.stringify(await all(1));
+  await drag([40, 28], [60, 90]);
+  check((await told()) === 'Step 1 is set. Hold Dorito to edit', `${name}: a drag on a set step says to hold`);
+  await press('Shoot');
+  await drag([24, 40], [30, 60]);
+  check(JSON.stringify(await all(1)) === locked && (await page.getByRole('button', { name: 'Clear' }).isDisabled()), `${name}: and nothing changes a set step`);
+  await hold(40, 28);
+  await page.waitForTimeout(1900);
+  check((await told()) === 'Editing Dorito step 1' && (await page.locator('.bk-moment.edit').count()) === 1, `${name}: holding the player opens it, and says so`);
+  await drag([40, 28], [50, 22]);
+  c = await step(0, 1, 1);
+  const c2 = await step(0, 2, 1);
+  check(nearTo(c.x, c.y, 50, 22) && nearTo(c2.x, c2.y, 58, 40) && c2.shots.length === 1, `${name}: the change saves, and step 2 still ends where it did`);
+  await press(/^Set/);
+  check((await told()) === 'Dorito step 1 saved' && (await page.locator('.bk-moment.on').innerText()).trim() === '3', `${name}: Set closes it and goes back to the step they were on`);
+  await page.locator('.bk-moment').first().scrollIntoViewIfNeeded();
+  const num = await page.locator('.bk-moment').first().boundingBox();
+  await page.mouse.move(num.x + num.width / 2, num.y + num.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(650);
+  await page.mouse.up();
+  await page.waitForTimeout(100);
+  check((await page.locator('.bk-moment.edit').innerText()).trim() === '1', `${name}: holding a step's number opens that step`);
+  await press(/^Set/);
+  // Their name, tapped with a finger: the sheet that opens stays open.
+  const label = page.locator('.bk-man, .bk-name').filter({ visible: true }).first();
+  await label.tap();
+  await page.waitForTimeout(400);
+  check(await page.getByText('Player spot name').isVisible(), `${name}: tapping the highlighted player's name renames them`);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  if (await page.locator('.bk-man').first().isVisible()) {
+    const man = await page.locator('.bk-man').first().boundingBox();
+    await page.mouse.move(man.x + man.width / 2, man.y + man.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(650);
+    await page.mouse.up();
+    await page.waitForTimeout(100);
+    check((await page.locator('.bk-moment.edit').innerText()).trim() === '2' && !(await page.getByText('Player spot name').count()), `${name}: holding their name opens their last set step, not Rename`);
+    await press(/^Set/);
+  }
+  // Reopening locks what was drawn too: a drag is their next step.
+  await open('two');
+  const reopened = (await step(0, 2, 1)).path;
+  await page.mouse.move(...at(58, 40));
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await page.mouse.move(...at(75, 50), { steps: 10 });
+  await page.mouse.up();
+  await page.waitForTimeout(150);
+  c = await step(0, 3, 1);
+  check(c && nearTo(c.x, c.y, 75, 50) && JSON.stringify((await step(0, 2, 1)).path) === JSON.stringify(reopened), `${name}: after reopening, a rest then a drag is a new step, and the set one stays`);
+  const shows = await page.evaluate(() => { const r = document.querySelector('.bk-time').getBoundingClientRect(); const q = document.querySelector('.bk-moment.on').getBoundingClientRect(); return q.top >= r.top - 1 && q.bottom <= r.bottom + 1 && q.left >= r.left - 1 && q.right <= r.right + 1; });
+  check(shows, `${name}: the step being worked on is in view`);
 
   // Two fingers: one drags the snake player, the other holds Shoot from a quarter to three quarters of the way.
   const cdp = await ctx.newCDPSession(page);
   const touch = (type, ...pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
-  const snake = async () => (await db(page, KEY))[0].slots[4].steps[0];
   const btn = await page.locator('.bk-shoot').boundingBox();
   const thumb = [btn.x + btn.width / 2, btn.y + btn.height / 2];
   const run = (t) => at(3.2 + 32.8 * t, 74 + 29 * t);
-  await page.locator('.bk-man').nth(4).click();
-  await page.getByRole('button', { name: 'Clear', exact: true }).click();
-  await page.waitForTimeout(150);
   await touch('touchStart', run(0));
   for (let i = 1; i <= 8; i++) {
     if (i === 3) await touch('touchStart', run(0.25), thumb);
-    if (i === 7) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ x: thumb[0], y: thumb[1], id: 1 }] });
+    if (i === 7) {
+      await page.waitForTimeout(350);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ x: thumb[0], y: thumb[1], id: 1 }] });
+    }
     await touch('touchMove', run(i / 8), ...(i >= 3 && i < 7 ? [thumb] : []));
   }
   await touch('touchEnd');
   await page.waitForTimeout(250);
-  let sn = await snake();
-  check(sn.burst?.length === 2 && Math.abs(sn.burst[0] - 0.25) < 0.03 && Math.abs(sn.burst[1] - 0.75) < 0.03 && !sn.fire && Math.abs(sn.tx - 114) < 1, `${name}: holding Shoot marks that part of the run (${sn.burst?.map((f) => f.toFixed(2))})`);
-  await page.mouse.move(...at(sn.tx, sn.ty));
-  await page.mouse.down();
-  await page.mouse.move(...at(100, 70), { steps: 4 });
-  await page.mouse.up();
-  await page.waitForTimeout(200);
-  sn = await snake();
-  check(Math.hypot(sn.tx - 100, sn.ty - 70) < 0.5 && sn.burst.length === 2, `${name}: the yellow dot moves the target`);
-  for (let i = 0; i < 3; i++) await page.getByLabel('Undo').click();
-  await page.waitForTimeout(250);
-  check(JSON.stringify((await db(page, KEY))[0].slots) === JSON.stringify(slots), `${name}: and Undo puts that back too`);
+  let sn = await step(4, 1, 1);
+  check(sn.shots?.length === 1 && Math.abs(sn.shots[0].a - 0.25) < 0.05 && Math.abs(sn.shots[0].b - 0.75) < 0.05 && !sn.shots[0].still, `${name}: holding Shoot marks that part of the run (${sn.shots?.map((s) => [s.a, s.b])})`);
+  // A pinch zooms and logs nothing, even from beside a player.
+  const was = JSON.stringify(await all(1));
+  const [px, py] = at(36, 103);
+  await touch('touchStart', [px, py]);
+  await touch('touchStart', [px, py], [px + 40, py - 40]);
+  for (let i = 1; i <= 6; i++) await touch('touchMove', [px - 6 * i, py + 2 * i], [px + 40 + 6 * i, py - 40 - 6 * i]);
+  await touch('touchEnd');
+  await page.waitForTimeout(150);
+  check(JSON.stringify(await all(1)) === was && (await page.getByRole('button', { name: 'Fit field' }).count()) === 1, `${name}: a pinch zooms and changes nothing`);
+  await press('Fit field');
+  // Tapping a bunker (the center can, by the 50) sends the highlighted player.
+  await page.mouse.click(...at(3.2, 60));
+  const can = (await db(page, 'layout:' + LID)).bunkers.find((q) => q.x > 20 && q.x < 70 && q.y > 45 && q.y < 75);
+  await page.mouse.click(...at(can.x, can.y));
+  await page.waitForTimeout(150);
+  c = await step(2, 1, 1);
+  check(c && Math.hypot(c.x - can.x, c.y - can.y) < 9 && c.x < can.x, `${name}: a tap on a bunker sends them behind it`);
+  await page.getByLabel('Play', { exact: true }).click();
+  await page.getByLabel('Pause').waitFor();
+  await page.getByLabel('Play', { exact: true }).waitFor({ timeout: 15000 });
+  check(await page.getByRole('button', { name: /^Set/ }).isEnabled(), `${name}: it plays, then goes back to drawing`);
 
+  await open('one');
   await page.getByLabel('Play', { exact: true }).click();
   await page.getByLabel('Pause').waitFor();
   const t0 = Date.now();

@@ -9,6 +9,7 @@ import { Confirm, Sheet, Toast } from '../components/Sheet';
 import type { Breakout, Match, Player, Side, Team, TeamKey, Tournament, TrackPrefs } from './types';
 import { isPlanBreakout } from './store';
 import { UPRISING, breakoutTeam, isUprising, sameTeam } from './logic';
+import { routeOf } from './breakoutPlay';
 import { TeamBadge, TeamLogo } from './badges';
 import { deleteMatch, listMatches, loadBreakouts, loadMatch, loadTournaments, saveBreakouts, saveMatch, saveTournament, type MatchSummary } from './store';
 import { exportMatch, exportTournament } from './io';
@@ -649,7 +650,7 @@ function BreakoutLines({ b }: { b: Breakout }) {
         const end = pts[pts.length - 1];
         return (
           <g key={i}>
-            {pts.length > 1 && <polyline points={pts.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke={RUNNER[i % 5]} strokeWidth={1.4} strokeLinejoin="round" />}
+            {(pts.length > 1 || routeOf(pts[0])) && <polyline points={pts.map((p) => routeOf(p)?.join(' ') ?? `${p.x},${p.y}`).join(' ')} fill="none" stroke={RUNNER[i % 5]} strokeWidth={1.4} strokeLinejoin="round" />}
             <circle cx={end.x} cy={end.y} r={2.4} fill={RUNNER[i % 5]} stroke="#fff" strokeWidth={0.6} />
           </g>
         );

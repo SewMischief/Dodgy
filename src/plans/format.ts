@@ -1,6 +1,6 @@
 // Team plans, the format shared with the team's private app (Logistics), v1.5 as agreed Dec 26, 2026.
 // Everything that comes back is checked here before Dodgy uses it.
-import { RELEASE } from '../lib/version.ts';
+import { drawnSteps, RELEASE } from '../lib/version.ts';
 
 /** view: open plans. send: also send your own. game: also change the Game plan. Set per person in Logistics. */
 export type Level = 'view' | 'send' | 'game';
@@ -49,6 +49,12 @@ export interface PlanBody {
 
 /** The first Dodgy that reads this kind of plan. Raise it only when an older one couldn't open what we send. */
 export const NEEDS = '3.72';
+/** The first Dodgy that knows drawn routes, several shots, and steps nobody waits for. An older one would drop them quietly. */
+export const NEEDS_STEPS = '3.87';
+/** The oldest Dodgy that opens all of this plan. */
+export function needsOf(data: unknown): string {
+  return isObj(data) && drawnSteps(data.breakouts) ? NEEDS_STEPS : NEEDS;
+}
 export const MAX = { layout: 80, layoutName: 200, layoutVersion: 80, name: 60, data: 1_000_000 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);

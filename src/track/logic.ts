@@ -1,5 +1,7 @@
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { newId } from '../lib/store';
+import { moveOf } from './breakoutPlay';
+import { type Shot, shotFrom, spot } from './runs';
 import { startSpot } from './startSpot';
 import type { Split } from './iconShape';
 import type { Breakout, Match, Phase, Point, Side, TeamKey, TrackEvent } from './types';
@@ -184,6 +186,10 @@ export function breakoutEvents(b: Breakout, team: TeamKey, side: Side, players: 
     const player = players[i];
     if (!player) return;
     for (const s of slot.steps) {
+      if (s.path || s.shots) {
+        evs.push(...drawnEvents(b, i, s.beat, fx).map((e) => ({ id: newId(), phase: 0 as const, beat: s.beat, team, player, staff, fromBreakout: b.id, ...e })));
+        continue;
+      }
       evs.push({ id: newId(), phase: 0, beat: s.beat, kind: 'move', team, player, x: fx(s.x), y: s.y, shooting: s.shooting, staff, fromBreakout: b.id });
       if (s.tx !== undefined && s.ty !== undefined) {
         evs.push({ id: newId(), phase: 0, beat: s.beat, kind: 'aim', team, player, x: fx(s.x), y: s.y, tx: fx(s.tx), ty: s.ty, staff, fromBreakout: b.id });
@@ -191,6 +197,23 @@ export function breakoutEvents(b: Breakout, team: TeamKey, side: Side, players: 
     }
   });
   return evs;
+}
+
+/** A drawn step in the order it happens: shots from before the run (a delay), the run, then the rest. Only a run is a move. */
+function drawnEvents(b: Breakout, slot: number, beat: number, fx: (x: number) => number): Array<Pick<TrackEvent, 'kind' | 'x' | 'y' | 'tx' | 'ty' | 'path' | 'shooting'>> {
+  const m = moveOf(b, slot, beat);
+  const s = b.slots[slot].steps.find((q) => q.beat === beat)!;
+  const shots = [...m.shots].sort((p, q) => p.a - q.a);
+  const aim = (q: Shot) => {
+    const [x, y] = shotFrom(m, q, [s.x, s.y]);
+    return { kind: 'aim' as const, x: fx(x), y, tx: fx(q.tx), ty: q.ty };
+  };
+  const looks = s.tx !== undefined && s.ty !== undefined ? [{ kind: 'aim' as const, x: fx(s.x), y: s.y, tx: fx(s.tx), ty: s.ty }] : [];
+  if (!m.path.length) return [...shots.map(aim), ...looks];
+  const delay = shots.filter((q) => q.still && !q.a);
+  const [x, y] = spot(m.path, 1);
+  const run = { kind: 'move' as const, x: fx(x), y, path: m.path.flatMap((p) => [fx(p[0]), p[1]]), shooting: s.shooting || shots.some((q) => !q.still) || undefined };
+  return [...delay.map(aim), run, ...shots.filter((q) => !delay.includes(q)).map(aim), ...looks];
 }
 
 /** Our team. Breakouts with no team are ours (Goldy, Dec 11). */
@@ -213,9 +236,13 @@ export function breakoutFromPoint(p: Point, team: TeamKey, teamName: string, lay
     const steps: Breakout['slots'][number]['steps'] = [];
     for (const e of evs) {
       if (e.x === undefined || e.y === undefined) continue;
-      if (e.kind === 'move') steps.push({ beat: e.beat, x: fx(e.x), y: e.y, shooting: e.shooting });
-      else if (e.tx !== undefined && e.ty !== undefined) {
-        const last = steps[steps.length - 1];
+      const last = steps[steps.length - 1];
+      if (e.kind === 'move') {
+        const step = { beat: e.beat, x: fx(e.x), y: e.y, shooting: e.shooting };
+        // They shot or looked before they ran (a delay): still one step, and it ends where the run does.
+        if (last?.beat === e.beat) Object.assign(last, step);
+        else steps.push(step);
+      } else if (e.tx !== undefined && e.ty !== undefined) {
         if (last && last.beat === e.beat) Object.assign(last, { tx: fx(e.tx), ty: e.ty });
         else steps.push({ beat: e.beat, x: fx(e.x), y: e.y, tx: fx(e.tx), ty: e.ty });
       }

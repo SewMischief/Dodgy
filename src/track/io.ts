@@ -91,7 +91,7 @@ export async function exportMatches(ms: Match[], tours: Tournament[]): Promise<s
 export async function exportTournament(t: Tournament): Promise<string> {
   const layout = t.layoutId ? await loadLayout(t.layoutId) : undefined;
   const breakouts = t.layoutId ? await loadBreakouts(t.layoutId) : [];
-  const f: TournamentFile = { dodgy: 'tournament', v: 1, made: made(), tournament: t, layout: layout && toShare(layout), breakouts };
+  const f: TournamentFile = { dodgy: 'tournament', v: 1, made: made(breakouts), tournament: t, layout: layout && toShare(layout), breakouts };
   return shareFile(`${safeName(t.name)}.dodgytournament.json`, JSON.stringify(f));
 }
 

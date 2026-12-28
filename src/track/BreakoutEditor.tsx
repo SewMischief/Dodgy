@@ -1,426 +1,443 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import PageHead, { PageUp } from '../components/PageHead';
 import { DM_ICON, useDodgyItems } from '../components/DodgyMenu';
-import { Arrow, Circle, Group, Line } from 'react-konva';
+import { Circle, Group, Line } from 'react-konva';
 import { ShotLine } from '../components/ShotLine';
 import type { BunkerType, Layout } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
+import { footprint, typeById } from '../lib/library';
 import { loadLayout } from '../lib/store';
 import { TextPrompt } from '../components/Sheet';
 import FieldView, { Label, useFit } from './FieldView';
 import { isPlanBreakout, loadBreakouts, saveBreakouts } from './store';
-import { type Played, type Step, acrossFrom, along, asOneRun, ballsAt, momentLengths, poseAt, spotAfter } from './breakoutPlay';
+import { type Played, asOneRun, lastBeat, looking, moveOf, onTheirOwn, poseAt, spotAfter, stepAt, timeline, withMove } from './breakoutPlay';
+import { type Move, type Pt, firstTarget, shotFrom, spot } from './runs';
+import { Ball, EDITING, PAINT, PICKED, RUN, RunLine, SHOT, ShootingFrom, LookLine } from './RunMarks';
+import type { PlacedOutline } from './select';
+import { useRunDrags } from './useRunDrags';
+import { type Zoom, pinched, zoomed } from './zoom';
+import QuickButton from './QuickButton';
 import { UndoIcon } from '../components/UndoIcon';
 import { useNotesTeam } from '../notes/box';
 import './track.css';
 
-// A breakout from the left end: each of the 5 slots gets moves moment by moment, and Play runs them as an animation.
+// A breakout from the left end: each of the 5 slots gets steps of their own, and Play runs them as an animation.
+// A step is saved under a team moment (`beat`), so Scout can still start a point from a breakout.
+// A step that's set (or was here when the breakout opened) is locked: hold the player, or its number, to edit it.
 // The one drawn in Plan only plays here.
+
+/** One Undo: the breakout, and where everyone was in it. */
+interface Past {
+  b: Played;
+  at: number[];
+  count: number[];
+  edit: boolean;
+}
 
 export default function BreakoutEditor({ layoutId, id, library, onBack }: { layoutId: string; id: string; library: BunkerType[]; onBack: () => void }) {
   const [layout, setLayout] = useState<Layout | null>(null);
   const [b, setB] = useState<Played | null>(null);
-  const [beat, setBeat] = useState(1);
-  const [slot, setSlot] = useState(0);
-  const [past, setPast] = useState<Played[]>([]);
+  /** The highlighted player, or -1. */
+  const [slot, setSlot] = useState(-1);
+  /** The step each player is on, and how many they have (Set readies one with nothing in it yet). */
+  const [at, setAt] = useState<number[]>([]);
+  const [count, setCount] = useState<number[]>([]);
+  /** The highlighted player's set step is open to change. */
+  const [edit, setEdit] = useState(false);
+  const [past, setPast] = useState<Past[]>([]);
   const [renaming, setRenaming] = useState<null | 'name' | number>(null);
-  const [live, setLive] = useState<null | { slot: number; aim: boolean; pts: number[] }>(null);
-  const [wrapRef, fit, wrapEl] = useFit(document.documentElement.matches('.phone:not(.tablet)'));
-  // Playing back: which moment and how many seconds into it. Null = editing.
-  const [play, setPlay] = useState<null | { beat: number; sec: number }>(null);
+  const [wrapRef, base, wrapEl] = useFit(document.documentElement.matches('.phone:not(.tablet)'));
+  const [zoom, setZoom] = useState<Zoom | null>(null);
+  const fit = zoomed(base, zoom);
+  const pinch = useRef<null | { fit: typeof fit; from: { x: number; y: number; d: number } }>(null);
+  /** Playing back: how many seconds in. Null = editing. */
+  const [play, setPlay] = useState<number | null>(null);
   const playRef = useRef(play);
   playRef.current = play;
   const [running, setRunning] = useState(false);
   const [slow, setSlow] = useState(false);
   const [still, setStill] = useState(false);
-  const [aiming, setAiming] = useState(false);
-  /** Shoot is held down, and whether a drag used it (else it was a tap: pick a target). */
-  const [holding, setHolding] = useState(false);
-  const shoot = useRef({ on: false, used: false });
-  /** The picked player's move while a start, end, or target handle is dragged. */
-  const [tweak, setTweak] = useState<Step | null>(null);
-  const grip = useRef<null | { id: number; on: number | 'target' }>(null);
-  const g = useRef<null | { id: number; slot: number; aim: boolean; pts: number[]; sx: number; sy: number; moved: boolean; hold?: number; /** Where Shoot went down and up during the drag: x, y, x, y… */ shots: number[] }>(null);
+  const [said, setSaid] = useState('');
+  const sayTimer = useRef(0);
+  const say = (t: string) => {
+    setSaid(t);
+    window.clearTimeout(sayTimer.current);
+    sayTimer.current = window.setTimeout(() => setSaid(''), 1800);
+  };
+  useEffect(() => () => window.clearTimeout(sayTimer.current), []);
 
   useEffect(() => {
     void loadLayout(layoutId).then((l) => setLayout(l ?? null));
     void loadBreakouts(layoutId).then((all) => {
       const it = all.find((x) => x.id === id);
-      setB(it ? (isPlanBreakout(it) ? asOneRun(it) : it) : null);
+      const p: Played | null = it ? (isPlanBreakout(it) ? asOneRun(it) : it) : null;
+      if (p) {
+        // What's already drawn is set, so everyone is ready for their next step.
+        const next = p.slots.map((s, i) => lastBeat(p, i) + (s.steps.length && !isPlanBreakout(p) ? 1 : 0));
+        setAt(next);
+        setCount(next);
+      }
+      setB(p);
     });
   }, [layoutId, id]);
 
-  const lens = useMemo(() => (b ? momentLengths(b) : [1]), [b]);
+  const line = useMemo(() => (b ? timeline(b) : null), [b]);
+  // Plan's own breakout is changed in Plan; here it only plays.
+  const fixed = !!b && isPlanBreakout(b);
   useEffect(() => {
     // Draws only while it plays, and stops itself at the end.
-    if (!running) return;
-    let { beat: k, sec } = playRef.current ?? { beat: 1, sec: 0 };
+    if (!running || !line) return;
+    let t = playRef.current ?? 0;
     let last = performance.now();
     let frame = requestAnimationFrame(function tick(now) {
-      sec += Math.max(0, Math.min(0.1, (now - last) / 1000)) * (slow ? 0.5 : 1);
+      t = Math.min(line.total, t + Math.max(0, Math.min(0.1, (now - last) / 1000)) * (slow ? 0.5 : 1));
       last = now;
-      while (k < lens.length && sec >= lens[k - 1]) sec -= lens[k++ - 1];
-      const end = sec >= lens[k - 1];
-      if (end) sec = lens[k - 1];
-      setPlay({ beat: k, sec });
+      const end = t >= line.total;
+      setPlay(end && !fixed ? null : t);
       if (end) setRunning(false);
       else frame = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(frame);
-  }, [running, slow, lens]);
+  }, [running, slow, line, fixed]);
 
-  const save = (next: Played) => {
-    if (b) setPast((p) => [...p.slice(-50), b]);
-    const n = { ...next, updatedAt: Date.now() };
+  const placed = useMemo<PlacedOutline[]>(
+    () =>
+      (layout?.bunkers ?? []).flatMap((q) => {
+        const t = typeById(library, q.typeId);
+        return !t || t.shape === 'startbase' ? [] : [{ id: q.id, x: q.x, y: q.y, rot: q.rot, flip: q.flip, outline: footprint(t, q.orientation) }];
+      }),
+    [layout, library],
+  );
+
+  const keep = (n: Played) => {
     setB(n);
     void loadBreakouts(layoutId).then((all) => saveBreakouts(layoutId, all.map((x) => (x.id === n.id ? n : x))));
   };
+  const save = (next: Played, where?: Pick<Past, 'at' | 'count' | 'edit'>) => {
+    if (b) setPast((p) => [...p.slice(-50), { b, at, count, edit }]);
+    if (where) {
+      setAt(where.at);
+      setCount(where.count);
+      setEdit(where.edit);
+    }
+    if (next !== b) keep({ ...next, updatedAt: Date.now() });
+  };
 
-  useNotesTeam(b?.team);
-  useDodgyItems(b && !isPlanBreakout(b) ? [{ key: 'name', label: 'Rename', icon: DM_ICON.edit, onClick: () => setRenaming('name'), page: true }] : null);
-  if (!b) return <div className="loading">Loading breakout…</div>;
-
-  // Plan's own breakout is changed in Plan; here it only plays.
-  const fixed = isPlanBreakout(b);
-  const maxBeat = Math.max(1, beat, ...b.slots.flatMap((s) => s.steps.map((st) => st.beat)));
-  const posAt = (si: number, upTo: number, inclusive = true) => spotAfter(b, si, inclusive ? upTo : upTo - 1);
-  const toField = (cx: number, cy: number): [number, number] => {
+  /** Only the highlighted player can be looked at in an earlier step. The others show where they are now. */
+  const beatOf = (i: number) => (i === slot ? at[i] : count[i]);
+  const spots = b ? b.slots.map((_, i) => spotAfter(b, i, beatOf(i))) : [];
+  const toField = (cx: number, cy: number): Pt => {
     const r = wrapEl.current!.getBoundingClientRect();
-    if (fit.turn) return [Math.max(0, Math.min(FIELD_LENGTH, (fit.oy - (cy - r.top)) / fit.scale)), Math.max(0, Math.min(FIELD_WIDTH, (cx - r.left - fit.ox) / fit.scale))];
-    return [Math.max(0, Math.min(FIELD_LENGTH, (cx - r.left - fit.ox) / fit.scale)), Math.max(0, Math.min(FIELD_WIDTH, (cy - r.top - fit.oy) / fit.scale))];
+    const [x, y] = fit.turn ? [fit.oy - (cy - r.top), cx - r.left - fit.ox] : [cx - r.left - fit.ox, cy - r.top - fit.oy];
+    return [Math.max(0, Math.min(FIELD_LENGTH, x / fit.scale)), Math.max(0, Math.min(FIELD_WIDTH, y / fit.scale))];
   };
-  const iconR = Math.max(2.1, 13 / fit.scale);
-  const hitR = Math.max(3.6, 28 / fit.scale);
-
-  const setStep = (si: number, patch: Partial<Step> & { x: number; y: number }) => {
-    const slots = b.slots.map((s, i) => {
-      if (i !== si) return s;
-      const has = s.steps.find((st) => st.beat === beat);
-      const steps = has ? s.steps.map((st) => (st.beat === beat ? { ...st, ...patch } : st)) : [...s.steps, { beat, ...patch }];
-      return { ...s, steps };
-    });
-    save({ ...b, slots });
+  const open = (i: number, k: number, change = false) => {
+    setSlot(i);
+    setEdit(change && k < count[i]);
+    if (change) setSaid('');
+    setAt(at.map((n, j) => (j === i ? Math.min(k, count[j]) : n)));
   };
-
+  const pick = (i: number) => {
+    if (i !== slot) open(i, count[i]);
+  };
+  /** A set step stays as it is until it's opened on purpose. */
+  const locked = (i: number) => !!b && !fixed && i === slot && at[i] < count[i] && !edit;
+  const hint = (i: number) => (locked(i) ? `Step ${at[i]} is set. Hold ${b!.slots[i].label} to edit` : undefined);
+  /** The set step that holding a player opens: the one being looked at, or else the last one they do something in. */
+  const setStep = (i: number) => {
+    if (locked(i)) return at[i];
+    const did = b!.slots[i].steps.filter((s) => s.beat < count[i]).map((s) => s.beat);
+    return did.length ? Math.max(...did) : count[i] - 1;
+  };
+  const canHold = (i: number) => count[i] > 1 && !(i === slot && edit);
   const stop = () => {
-    if (play) setBeat(play.beat);
     setPlay(null);
     setRunning(false);
   };
+  const taken = () => (b ? b.slots.flatMap((_, i) => moveOf(b, i, beatOf(i)).shots.map((s): Pt => [s.tx, s.ty])) : []);
+  const drags = useRunDrags({
+    scale: fit.scale,
+    toField,
+    inView: ([x, y]) => {
+      const [px, py] = fit.turn ? [fit.ox + y * fit.scale, fit.oy - x * fit.scale] : [fit.ox + x * fit.scale, fit.oy + y * fit.scale];
+      return px > 18 && py > 18 && px < fit.w - 18 && py < fit.h - 18;
+    },
+    runners: spots.map((s) => ({ at: s })),
+    picked: slot,
+    pick,
+    name: (i) => b!.slots[i].label,
+    move: (i) => moveOf(b!, i, beatOf(i)),
+    start: (i) => spotAfter(b!, i, beatOf(i) - 1),
+    aim: (i) => {
+      const s = stepAt(b!, i, beatOf(i));
+      return looking(s) ? [s.tx, s.ty] : undefined;
+    },
+    locked: hint,
+    canHold,
+    hold: (i) => open(i, setStep(i), true),
+    taken,
+    bunkers: placed,
+    save: (i, m, text, dropAim) => {
+      save(withMove({ ...b!, ...(onTheirOwn(b!) && { own: true }) }, i, beatOf(i), m, !dropAim));
+      say(text);
+    },
+    say,
+    pinch: (now, first) => {
+      const r = wrapEl.current!.getBoundingClientRect();
+      const p = { x: now.x - r.left, y: now.y - r.top, d: now.d };
+      if (first) pinch.current = { fit, from: p };
+      else if (pinch.current) setZoom(pinched(base, pinch.current.fit, pinch.current.from, p));
+    },
+    busy: () => {
+      if (play !== null) stop();
+      else if (still) setStill(false);
+      else return fixed;
+      return true;
+    },
+  });
 
-  const cur = b.slots[slot];
-  const here = cur.steps.find((st) => st.beat === beat);
-  /** The part of the run made with Shoot held, as parts of the run from its start to `end`. */
-  const burstOf = (si: number, shots: number[], end: [number, number]) => {
-    const start = posAt(si, beat, false);
-    const out: number[] = [];
-    for (let i = 0; i < shots.length; i += 4) {
-      const from = along([shots[i], shots[i + 1]], start, end);
-      const to = shots.length > i + 2 ? along([shots[i + 2], shots[i + 3]], start, end) : 1;
-      if (Math.abs(to - from) > 0.02) out.push(Math.min(from, to), Math.max(from, to));
-    }
-    return out;
-  };
-  const shootDown = (e: React.PointerEvent) => {
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    shoot.current = { on: true, used: !!g.current };
-    if (g.current) {
-      // Shoot means this drag is a run, even if the finger rested first.
-      window.clearTimeout(g.current.hold);
-      g.current.aim = false;
-      g.current.shots.push(...g.current.pts.slice(-2));
-    }
-    setHolding(true);
-  };
-  const shootUp = (e: React.PointerEvent) => {
-    if (!shoot.current.on) return;
-    if (g.current && shoot.current.used) g.current.shots.push(...g.current.pts.slice(-2));
-    if (!shoot.current.used && e.type === 'pointerup') setAiming(!aiming);
-    shoot.current = { on: false, used: false };
-    setHolding(false);
-  };
-  /** The handles of the picked player's shooting: beside the route at each start and end, and on the target. */
-  const handles = (st: Step | undefined): Array<{ at: [number, number]; on: [number, number]; id: number | 'target' }> => {
-    if (!st?.burst || st.tx === undefined) return [];
-    const [x0, y0] = posAt(slot, beat, false);
-    const [dx, dy] = [st.x - x0, st.y - y0];
-    const d = Math.hypot(dx, dy) || 1;
-    const off = 24 / fit.scale;
-    return [
-      ...st.burst.map((f, id) => {
-        const on: [number, number] = [x0 + dx * f, y0 + dy * f];
-        return { on, at: [on[0] + (dy / d) * off, on[1] - (dx / d) * off] as [number, number], id };
-      }),
-      { on: [st.tx, st.ty ?? st.y], at: [st.tx, st.ty ?? st.y], id: 'target' as const },
-    ];
-  };
+  // Keeps the step being worked on in view where there isn't room for them all.
+  const numbers = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (play === null) numbers.current?.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [slot, at, play]);
 
-  const down = (e: React.PointerEvent) => {
-    if (g.current || grip.current) return;
-    const [x, y] = toField(e.clientX, e.clientY);
-    if (play) return stop();
-    if (still) return setStill(false);
-    if (fixed) return;
-    if (aiming) {
-      const [px, py] = posAt(slot, beat);
-      setStep(slot, { x: px, y: py, tx: x, ty: y, fire: true });
-      setAiming(false);
-      return;
-    }
-    const near = handles(here)
-      .map((h) => ({ id: h.id, d: Math.hypot(h.at[0] - x, h.at[1] - y) }))
-      .sort((p, q) => p.d - q.d)[0];
-    if (near && near.d < 20 / fit.scale && b.slots.every((_, i) => near.d < Math.hypot(posAt(i, beat)[0] - x, posAt(i, beat)[1] - y))) {
-      (e.target as Element).setPointerCapture?.(e.pointerId);
-      grip.current = { id: e.pointerId, on: near.id };
-      setTweak(here!);
-      return;
-    }
-    let best = -1;
-    let bd = hitR;
-    b.slots.forEach((_, i) => {
-      const [px, py] = posAt(i, beat);
-      const d = Math.hypot(px - x, py - y);
-      if (d < bd) {
-        bd = d;
-        best = i;
-      }
-    });
-    if (best < 0) return;
-    (e.target as Element).setPointerCapture?.(e.pointerId);
-    setSlot(best);
-    const gs = { id: e.pointerId, slot: best, aim: e.pointerType === 'pen', pts: [x, y], sx: e.clientX, sy: e.clientY, moved: false, hold: 0, shots: shoot.current.on ? [x, y] : [] };
-    if (shoot.current.on) shoot.current.used = true;
-    gs.hold = window.setTimeout(() => {
-      if (!gs.moved && !shoot.current.on) {
-        gs.aim = true;
-        setLive({ slot: gs.slot, aim: true, pts: gs.pts.slice() });
-      }
-    }, 450);
-    g.current = gs;
-  };
-  const move = (e: React.PointerEvent) => {
-    if (grip.current && tweak) {
-      if (e.pointerId !== grip.current.id) return;
-      const p = toField(e.clientX, e.clientY);
-      if (grip.current.on === 'target') return setTweak({ ...tweak, tx: p[0], ty: p[1] });
-      const i = grip.current.on;
-      const burst = tweak.burst!.slice();
-      burst[i] = Math.max(burst[i - 1] ?? 0, Math.min(burst[i + 1] ?? 1, along(p, posAt(slot, beat, false), [tweak.x, tweak.y])));
-      return setTweak({ ...tweak, burst });
-    }
-    const gs = g.current;
-    // A second finger on the field doesn't steer the player.
-    if (!gs || e.pointerId !== gs.id) return;
-    const [x, y] = toField(e.clientX, e.clientY);
-    gs.pts.push(x, y);
-    if (Math.hypot(e.clientX - gs.sx, e.clientY - gs.sy) > 9) {
-      gs.moved = true;
-      window.clearTimeout(gs.hold);
-    }
-    setLive({ slot: gs.slot, aim: gs.aim, pts: gs.pts.slice() });
-  };
-  const up = (e: React.PointerEvent) => {
-    if (grip.current) {
-      if (e.pointerId !== grip.current.id) return;
-      grip.current = null;
-      if (tweak) setStep(slot, tweak);
-      return setTweak(null);
-    }
-    const gs = g.current;
-    if (gs && e.pointerId !== gs.id) return;
-    g.current = null;
-    setLive(null);
-    if (!gs) return;
-    window.clearTimeout(gs.hold);
-    const n = gs.pts.length;
-    const end: [number, number] = [gs.pts[n - 2], gs.pts[n - 1]];
-    const [px, py] = posAt(gs.slot, beat);
-    if (gs.aim) {
-      if (Math.hypot(end[0] - px, end[1] - py) > 2) setStep(gs.slot, { x: px, y: py, tx: end[0], ty: end[1], fire: true });
-    } else if (gs.moved) {
-      const burst = burstOf(gs.slot, gs.shots, end);
-      const was = b.slots[gs.slot].steps.find((q) => q.beat === beat);
-      const [tx, ty] = was?.tx !== undefined ? [was.tx, was.ty] : acrossFrom(...end);
-      // Still held at the end: they keep shooting once they're there.
-      setStep(gs.slot, { x: end[0], y: end[1], ...(gs.shots.length ? { tx, ty, shooting: burst.length ? true : undefined, burst: burst.length ? burst : undefined, fire: shoot.current.on || undefined } : {}) });
-    }
-  };
+  useNotesTeam(b?.team);
+  const own = !!b && onTheirOwn(b);
+  useDodgyItems(
+    b && !fixed
+      ? [
+          { key: 'name', label: 'Rename', icon: DM_ICON.edit, onClick: () => setRenaming('name'), page: true },
+          {
+            key: 'wait',
+            label: own ? 'Wait for each moment' : 'Don’t wait for others',
+            icon: DM_ICON.play,
+            onClick: () => {
+              save({ ...b, own: !own });
+              say(own ? 'Everyone waits for each moment' : 'Nobody waits for the others');
+            },
+            page: true,
+          },
+        ]
+      : null,
+  );
+  if (!b || !line) return <div className="loading">Loading breakout…</div>;
 
-  const shown = play?.beat ?? beat;
-  const total = lens.reduce((n, l) => n + l, 0);
-  const ended = !!play && !running && play.beat === lens.length && play.sec >= lens[lens.length - 1];
-  const go = (k: number) => {
+  const iconR = Math.max(2.1, 13 / fit.scale);
+  const upright = fit.turn ? 90 : 0;
+  const { live, sel } = drags;
+  const playing = play !== null;
+  const editing = !playing && !still && !fixed;
+  const here = slot < 0 ? undefined : stepAt(b, slot, at[slot]);
+  const mine: Move = slot < 0 ? { path: [], shots: [] } : moveOf(b, slot, at[slot]);
+  const onRun = mine.shots.some((s) => !s.still) || (!!here?.shooting && !here.shots);
+  /** Whose steps the numbers are: the highlighted player's, or everyone's moments (null) when they all wait. */
+  const whose = fixed || (playing && !own) || slot < 0 ? null : slot;
+  const parts = line.parts(whose);
+  const steps = whose === null ? parts.length : count[whose];
+  const total = parts.reduce((n, l) => n + l, 0);
+  const lastMoment = Math.max(...count);
+
+  const go = (k: number, change = false) => {
     setRunning(false);
     setPlay(null);
     setStill(false);
-    setAiming(false);
-    setBeat(k);
+    drags.unselect();
+    if (slot >= 0) open(slot, k, change || (edit && k === at[slot]));
   };
-  /** Takes the shot off this moment first, then the move. */
-  const clear = () => {
-    if (!here) return;
-    const [x0, y0] = posAt(slot, beat, false);
-    const { tx, ty: _ty, fire: _fire, burst: _burst, shooting: _shooting, ...run } = here;
-    const keep = tx !== undefined && (run.x !== x0 || run.y !== y0);
-    const rest = cur.steps.filter((q) => q.beat !== beat);
-    save({ ...b, slots: b.slots.map((s, i) => (i === slot ? { ...s, steps: keep ? [...rest, run] : rest } : s)) });
+  const change = (m: Move, text: string, look = true) => {
+    drags.unselect();
+    save(withMove({ ...b, ...(own && { own: true }) }, slot, at[slot], m, look));
+    say(text);
   };
-  const upright = fit.turn ? 90 : 0;
-  const beats = still ? Array.from({ length: maxBeat }, (_, k) => k + 1) : [shown];
+  /** Saves the highlighted player's step and readies only them for the next one. */
+  const set = () => {
+    if (drags.busy) return;
+    drags.unselect();
+    if (slot < 0) return say('Tap a player first');
+    const who = b.slots[slot].label;
+    // Back from an earlier step to the one they're ready for.
+    if (at[slot] < count[slot]) {
+      open(slot, count[slot]);
+      return say(edit ? `${who} step ${at[slot]} saved` : `${who} is on step ${count[slot]}`);
+    }
+    const k = at[slot] + 1;
+    // A stray or double tap must not add an empty step. When everyone waits for each moment, sitting one out is a plan.
+    if (!here && (own || k > lastMoment)) return say(k > 2 ? `${who} step ${k - 2} is saved. Draw step ${k - 1} first` : 'Nothing to set yet');
+    const put = (l: number[]) => l.map((n, i) => (i === slot ? k : n));
+    save(b, { at: put(at), count: put(count), edit: false });
+    say(`${who} step ${k - 1} saved`);
+  };
+  const undo = () => {
+    const prev = past[past.length - 1];
+    if (!prev || drags.busy) return;
+    drags.unselect();
+    setPast(past.slice(0, -1));
+    setAt(prev.at);
+    setCount(prev.count);
+    setEdit(prev.edit);
+    if (prev.b !== b) keep(prev.b);
+  };
+
+  /** The step a player's lines show in full. Until they start their next one, that's the last one they did. */
+  const shown = (i: number) => (i !== slot && !stepAt(b, i, count[i]) ? Math.max(1, ...b.slots[i].steps.map((s) => s.beat)) : beatOf(i));
+  /** With a drag in it, so the steps after it stay joined while a finger moves. */
+  const now = live && beatOf(live.i) < count[live.i] ? withMove(b, live.i, beatOf(live.i), live.move) : b;
+  /** What the message over the field says when nothing new has happened. */
+  const note = !editing ? '' : drags.held >= 0 ? `Let go to edit step ${setStep(drags.held)}` : slot < 0 ? '' : edit ? `Editing ${b.slots[slot].label} step ${at[slot]}` : hint(slot) ?? '';
+  /** A hold in progress comes before what just happened. */
+  const pill = drags.held >= 0 ? note : said || note;
+  const ring = (i: number) => (edit || drags.held === i ? EDITING : PICKED);
+
+  /** One player's runs and shots in one of their steps. */
+  const drawStep = (i: number, k: number, faint = false) => {
+    const st = stepAt(b, i, k);
+    const m = live && live.i === i && k === beatOf(i) ? live.move : moveOf(now, i, k);
+    const from = spotAfter(now, i, k - 1);
+    const end = m.path.at(-1) ?? from;
+    const picked = editing && i === slot;
+    return (
+      <Group key={i + ':' + k} opacity={playing ? 0.45 : faint ? 0.35 : 1}>
+        {m.path.length > 1 && <RunLine path={m.path} picked={picked && !faint} dash={!!st?.shooting && !st.burst && !st.shots} />}
+        {!faint && m.path.length > 1 && m.shots.map((s, n) => (s.still && !picked ? null : <ShootingFrom key={n} path={m.path} a={s.a} b={s.b} />))}
+        {!faint && looking(st) && <LookLine from={end} to={[st.tx, st.ty]} />}
+        {!faint && !playing && m.shots.map((s, n) => <ShotLine key={'l' + n} points={[...shotFrom(m, s, from), s.tx, s.ty]} color={SHOT} />)}
+      </Group>
+    );
+  };
 
   return (
     <div className="match">
-      <PageHead page="breakout" title={fixed ? 'From Plan' : b.name} sub={<PageUp to="Done" onClick={onBack} />}>
-        {!fixed && (
-          <button
-            className="ur-c undo"
-            aria-label="Undo"
-            disabled={!past.length}
-            onClick={() => {
-              const prev = past[past.length - 1];
-              setPast(past.slice(0, -1));
-              setB(prev);
-              void loadBreakouts(layoutId).then((all) => saveBreakouts(layoutId, all.map((x) => (x.id === prev.id ? prev : x))));
-            }}
-          >
-            <UndoIcon size={28} />
-          </button>
-        )}
-      </PageHead>
-      <div className="match-body bk">
-        <div ref={wrapRef} className="field-wrap" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      <PageHead page="breakout" title={fixed ? 'From Plan' : b.name} sub={<PageUp to="Done" onClick={onBack} />} />
+      <div className={'match-body bk' + (fixed ? ' fixed' : '')}>
+        <div ref={wrapRef} className="field-wrap" {...drags.field}>
           <FieldView fit={fit} layout={layout} library={library}>
-            {b.slots.map((s, i) =>
-              beats.map((k) => {
-                const [x0, y0] = posAt(i, k, false);
-                const [x, y] = posAt(i, k);
-                const saved = s.steps.find((q) => q.beat === k);
-                const st = tweak && i === slot && k === beat ? tweak : saved;
-                if (live && !live.aim && live.slot === i && k === beat) return null;
-                return (
-                  <Group key={i + ':' + k} opacity={play ? 0.45 : 1}>
-                    {(x0 !== x || y0 !== y) && <Line points={st?.via ?? [x0, y0, x, y]} stroke={RUN} strokeWidth={0.8} lineCap="round" dash={st?.shooting && !st.burst ? DASH : undefined} />}
-                    {st?.burst && <Bursts from={[x0, y0]} to={[x, y]} burst={st.burst} />}
-                    {st?.tx !== undefined && !(play && (st.fire || st.burst)) && (st.fire ? <ShotLine points={[x, y, st.tx, st.ty ?? y]} color={SHOT} /> :
-                      // An aim on its own may be just looking, so it stays a dashed line with no paint.
-                      <Arrow points={[x, y, st.tx, st.ty ?? y]} stroke={SHOT} fill={SHOT} strokeWidth={0.45} pointerLength={2} pointerWidth={2} dash={DASH} />
-                    )}
-                  </Group>
-                );
-              }),
-            )}
-            {play && b.slots.flatMap((_, i) => ballsAt(b, i, play.beat, play.sec).map((q, k) => (
-              <Group key={'b' + i + ':' + k}>
-                <Line points={q} stroke={SHOT} strokeWidth={1.7} lineCap="round" />
-                <Line points={q} stroke={BALL} strokeWidth={0.9} lineCap="round" />
-              </Group>
-            )))}
-            {live && !live.aim && (() => {
-              const start = posAt(live.slot, beat, false);
-              const end = live.pts.slice(-2) as [number, number];
-              const st = b.slots[live.slot].steps.find((q) => q.beat === beat);
-              const shots = g.current?.shots ?? [];
-              const aim = st?.tx !== undefined ? [st.tx, st.ty ?? st.y] : acrossFrom(...end);
+            {b.slots.map((_, i) => {
+              if (still) return Array.from({ length: count[i] }, (_, k) => drawStep(i, k + 1));
+              if (playing) return drawStep(i, line.at(i, play).beat);
+              return Array.from({ length: i === slot && edit ? count[i] : beatOf(i) }, (_, k) => drawStep(i, k + 1, k + 1 !== shown(i)));
+            })}
+            {playing && b.slots.flatMap((_, i) => line.balls(i, play).map((q, k) => <Ball key={i + ':' + k} points={q} />))}
+            {editing && slot >= 0 && !live && Array.from({ length: count[slot] }, (_, k) => {
+              const [x, y] = spotAfter(b, slot, k + 1);
+              if (k + 1 === at[slot] || !stepAt(b, slot, k + 1) || Math.hypot(x - spots[slot][0], y - spots[slot][1]) * fit.scale < 24) return null;
               return (
-                <>
-                  <Line points={[...start, ...end]} stroke={RUN} strokeWidth={0.8} lineCap="round" />
-                  <Bursts from={start} to={end} burst={shots.length ? burstOf(live.slot, shots, end) : st?.burst ?? []} />
-                  {(shots.length > 0 || st?.tx !== undefined) && <Arrow points={[...end, ...aim]} stroke={SHOT} fill={SHOT} strokeWidth={0.45} pointerLength={2} pointerWidth={2} dash={DASH} />}
-                </>
+                <Group key={'n' + k} x={x} y={y} rotation={upright}>
+                  <Circle radius={9 / fit.scale} fill="#fff" stroke={RUN} strokeWidth={2 / fit.scale} />
+                  <Label text={String(k + 1)} size={12 / fit.scale} color="#1c2016" bold w={40 / fit.scale} />
+                </Group>
               );
-            })()}
+            })}
             {b.slots.map((s, i) => {
-              const drag = live && live.slot === i && !live.aim;
-              const n = live?.pts.length ?? 0;
-              const pose = play && poseAt(b, i, play.beat, play.sec);
-              const [x, y] = pose ? pose : drag ? [live!.pts[n - 2], live!.pts[n - 1]] : posAt(i, still ? maxBeat : beat);
+              const pose = playing ? poseAt(b, i, line.at(i, play).beat, line.at(i, play).sec) : live?.i === i ? live.move.path.at(-1) ?? spots[i] : still ? spotAfter(b, i, count[i]) : spots[i];
               return (
-                <Group key={'p' + i} x={x} y={y} rotation={upright} opacity={(play || still) && !s.steps.length ? 0.4 : 1}>
-                  {!play && !still && slot === i && <Circle radius={iconR * 1.45} stroke="#facc15" strokeWidth={0.8} />}
+                <Group key={'p' + i} x={pose[0]} y={pose[1]} rotation={upright} opacity={(playing || still) && !s.steps.length ? 0.4 : 1}>
+                  {editing && (slot === i || drags.held === i) && <Circle radius={iconR * 1.45} stroke={ring(i)} strokeWidth={0.9} />}
                   <Circle radius={iconR} fill={RUN} stroke="#fff" strokeWidth={0.45} />
                   <Label text={String(i + 1)} size={iconR * 1.15} color="#fff" bold w={iconR * 4} />
                 </Group>
               );
             })}
-            {!play && !still && !live && handles(tweak ?? here).map((h) => (
-              <Group key={'h' + h.id}>
-                <Line points={[...h.on, ...h.at]} stroke={SHOT} strokeWidth={0.4} />
-                <Circle x={h.at[0]} y={h.at[1]} radius={9 / fit.scale} fill={BALL} stroke={SHOT} strokeWidth={0.5} />
-              </Group>
-            ))}
-            {live?.aim && (() => {
-              const [x, y] = posAt(live.slot, beat);
-              const n = live.pts.length;
-              return <Arrow points={[x, y, live.pts[n - 2], live.pts[n - 1]]} stroke={SHOT} fill={SHOT} strokeWidth={0.6} pointerLength={2} pointerWidth={2} dash={DASH} />;
-            })()}
+            {editing && !live && !locked(slot) && mine.path.length > 1 && <Circle x={mine.path[0][0]} y={mine.path[0][1]} radius={6 / fit.scale} fill="#fff" stroke={RUN} strokeWidth={3 / fit.scale} />}
+            {editing && !live && drags.dots().map((d) => <Circle key={d.n + d.k} x={d.at[0]} y={d.at[1]} radius={8 / fit.scale} fill={PAINT} stroke={SHOT} strokeWidth={2 / fit.scale} />)}
+            {editing && !live && sel && (
+              <>
+                <Circle x={sel.at[0]} y={sel.at[1]} radius={12 / fit.scale} stroke="#dc2626" strokeWidth={3 / fit.scale} />
+                <Group x={sel.cross[0]} y={sel.cross[1]} scaleX={1 / fit.scale} scaleY={1 / fit.scale}>
+                  <Circle radius={15} fill="#dc2626" stroke="#fff" strokeWidth={2} />
+                  <Line points={[-5, -5, 5, 5]} stroke="#fff" strokeWidth={3} lineCap="round" />
+                  <Line points={[5, -5, -5, 5]} stroke="#fff" strokeWidth={3} lineCap="round" />
+                </Group>
+              </>
+            )}
           </FieldView>
-          {play && <span className="bk-guess">Speed is a guess</span>}
+          {playing && <span className="bk-guess">Speed is a guess</span>}
+          <span className={'bk-said' + (pill ? ' on' : '') + (pill && pill === note && (edit || drags.held >= 0) ? ' edit' : '')} role="status">{pill}</span>
         </div>
+        {zoom && <QuickButton className="btn bk-fit" onTap={() => setZoom(null)}>Fit field</QuickButton>}
         <div className="bk-deck">
-          <div className="bk-row">
-            <button
+          <div className="bk-row bk-steps">
+            <QuickButton
               className="btn primary bk-play"
               aria-label={running ? 'Pause' : 'Play'}
-              onClick={() => {
+              onTap={() => {
                 if (running) return setRunning(false);
                 setStill(false);
-                setAiming(false);
-                if (!play || ended) setPlay({ beat: 1, sec: 0 });
+                drags.unselect();
+                if (!playing || play >= line.total) setPlay(0);
                 setRunning(true);
               }}
             >
-              <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">{running ? <path d="M6 4.5h4v15H6zM14 4.5h4v15h-4z" /> : <path d="M7 4.2v15.6a.8.8 0 0 0 1.2.7l12.4-7.8a.8.8 0 0 0 0-1.4L8.200 3.500A.8.8 0 0 0 7 4.200z" />}</svg>
-            </button>
-            <div className="bk-time">
-              {lens.map((l, k) => (
-                <button key={k} className={'bk-moment' + (shown === k + 1 && !still ? ' on' : '')} style={{ flexGrow: l / total }} onClick={() => go(k + 1)} aria-label={`Moment ${k + 1}`}>
-                  {play && <i style={{ width: `${play.beat > k + 1 ? 100 : play.beat === k + 1 ? Math.min(100, (play.sec / l) * 100) : 0}%` }} />}
-                  <b>{k + 1}</b>
-                </button>
-              ))}
-              {beat > lens.length && <button className="bk-moment on"><b>{beat}</b></button>}
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">{running ? <path d="M6 4.5h4v15H6zM14 4.5h4v15h-4z" /> : <path d="M7 4.2v15.6a.8.8 0 0 0 1.2.7l12.4-7.8a.8.8 0 0 0 0-1.4L8.2 3.5A.8.8 0 0 0 7 4.2z" />}</svg>
+            </QuickButton>
+            <div className="bk-time" ref={numbers}>
+              {editing && slot < 0 ? (
+                <span className="muted small bk-note">Tap a player to see their steps</span>
+              ) : (
+                Array.from({ length: steps }, (_, k) => {
+                  const before = parts.slice(0, k).reduce((n, l) => n + l, 0);
+                  const on = playing ? play >= before && (k === steps - 1 || play < before + (parts[k] ?? 0)) : whose !== null && !still && at[whose] === k + 1;
+                  const word = whose === null ? 'Moment' : b.slots[whose].label + ' step';
+                  return (
+                    <QuickButton key={k} className={'bk-moment' + (on ? ' on' : '') + (on && edit && editing ? ' edit' : '')} style={playing ? { flexGrow: Math.max(0.2, (parts[k] ?? 0) / (total || 1)) } : undefined} onTap={() => go(k + 1)} onHold={whose !== null && !playing ? () => go(k + 1, true) : undefined} aria-label={`${word} ${k + 1}${whose !== null && k + 1 < steps ? ', saved' : ''}`}>
+                      {playing && <i style={{ width: `${Math.max(0, Math.min(1, (play - before) / (parts[k] || 0.01))) * 100}%` }} />}
+                      {(whose !== null || !own || fixed) && <b>{k + 1}</b>}
+                      {whose !== null && !playing && k + 1 < steps && <Check size={14} />}
+                    </QuickButton>
+                  );
+                })
+              )}
             </div>
-            {!fixed && <button className="btn bk-sq" aria-label="Add a moment" onClick={() => go(lens.length + 1)}>+</button>}
           </div>
           <div className="bk-row bk-men">
             {b.slots.map((s, i) => (
-              <button key={i} className={'bk-man' + (slot === i ? ' on' : '')} onClick={() => {
-                if (slot === i && !play && !still && !fixed) return setRenaming(i);
-                go(shown);
-                setSlot(i);
+              <QuickButton key={i} className={'bk-man' + (slot === i ? ' on' : '')} onHold={editing && canHold(i) ? () => { drags.unselect(); open(i, setStep(i), true); } : undefined} onTap={() => {
+                if (slot === i && editing) return setRenaming(i);
+                drags.unselect();
+                if (playing) stop();
+                setStill(false);
+                pick(i);
               }}>
                 <b>{i + 1}</b>
                 <span>{s.label}</span>
-              </button>
+              </QuickButton>
             ))}
           </div>
-          {play || still || fixed ? (
+          {editing ? (
             <div className="bk-row bk-acts">
-              <button className={'btn' + (slow ? ' on' : '')} onClick={() => setSlow(!slow)}>Half speed</button>
-              <button className={'btn' + (still ? ' on' : '')} onClick={() => { stop(); setStill(!still); }}>All routes</button>
-              {fixed ? <span className="muted small bk-note">Change it in Plan</span> : <button className="btn" onClick={() => go(still ? 1 : shown)}>Edit</button>}
+              <QuickButton className="btn" disabled={!here || locked(slot)} onTap={() => change({ path: [], shots: [] }, `${b.slots[slot].label} cleared`, false)}>Clear</QuickButton>
+              <QuickButton className={'btn' + (onRun ? ' on' : '')} disabled={mine.path.length < 2 || locked(slot)} onTap={() => {
+                if (onRun) return change({ ...mine, shots: mine.shots.filter((s) => s.still) }, `${b.slots[slot].label} only runs`, looking(here) && !here.shooting);
+                const [tx, ty] = firstTarget(spot(mine.path, 0.5), taken());
+                change({ ...mine, shots: [...mine.shots, { a: 0, b: 1, tx, ty }] }, `${b.slots[slot].label} ran and shot`);
+              }}>On the run</QuickButton>
+              <QuickButton className="btn bk-name" disabled={slot < 0} onTap={() => setRenaming(slot)}>Name</QuickButton>
+              <QuickButton className="btn" onTap={() => setStill(true)}>All routes</QuickButton>
             </div>
           ) : (
             <div className="bk-row bk-acts">
-              <button
-                className={'btn bk-shoot' + (holding ? ' held' : aiming || here?.fire || here?.burst ? ' on' : '')}
-                onPointerDown={shootDown}
-                onPointerUp={shootUp}
-                onPointerCancel={shootUp}
-                onContextMenu={(e) => e.preventDefault()}
-                onClick={(e) => e.detail === 0 && setAiming(!aiming)}
-              >
-                {aiming ? 'Tap it' : 'Shoot'}
-              </button>
-              <button className={'btn' + (here?.shooting ? ' on' : '')} disabled={!here} onClick={() => {
-                if (!here) return;
-                const [tx, ty] = here.tx !== undefined ? [here.tx, here.ty] : acrossFrom(here.x, here.y);
-                setStep(slot, here.shooting ? { x: here.x, y: here.y, shooting: undefined, burst: undefined } : { x: here.x, y: here.y, tx, ty, shooting: true, burst: [0, 1] });
-              }}>On the run</button>
-              <button className="btn" disabled={!here} onClick={clear}>{here?.tx !== undefined ? 'Clear shot' : 'Clear'}</button>
-              <button className="btn" onClick={() => setStill(true)}>All routes</button>
+              <QuickButton className={'btn' + (slow ? ' on' : '')} onTap={() => setSlow(!slow)}>Half speed</QuickButton>
+              <QuickButton className={'btn' + (still ? ' on' : '')} onTap={() => { stop(); setStill(!still); }}>All routes</QuickButton>
+              {fixed ? <span className="muted small bk-note">Change it in Plan</span> : <QuickButton className="btn" onTap={() => { stop(); setStill(false); }}>Draw</QuickButton>}
             </div>
+          )}
+          {!fixed && (
+            <>
+              <QuickButton className="btn bk-undo" aria-label="Undo" disabled={!past.length || !editing} onTap={undo}><UndoIcon size={26} /></QuickButton>
+              <button
+                className={'btn bk-shoot' + (drags.shooting ? ' held' : '')}
+                disabled={!editing}
+                {...drags.shoot}
+                onContextMenu={(e) => e.preventDefault()}
+                onClick={(e) => e.detail === 0 && drags.shootTap()}
+              >
+                Shoot
+              </button>
+              <QuickButton className="btn bk-set" disabled={!editing} onTap={set}>
+                <b><Check size={24} />Set</b>
+                <small>{slot < 0 ? 'one player' : locked(slot) ? `Go to step ${count[slot]}` : `${b.slots[slot].label}, step ${at[slot]}`}</small>
+              </QuickButton>
+            </>
           )}
         </div>
       </div>
@@ -442,20 +459,10 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
   );
 }
 
-/** The stretches of a run they shoot on, in paint yellow. */
-function Bursts({ from: [x0, y0], to: [x1, y1], burst }: { from: [number, number]; to: [number, number]; burst: number[] }) {
+function Check({ size }: { size: number }) {
   return (
-    <>
-      {burst.flatMap((f, i) => {
-        if (i % 2) return [];
-        const pts = [f, burst[i + 1]].flatMap((k) => [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k]);
-        return [<Line key={i} points={pts} stroke={SHOT} strokeWidth={2.4} lineCap="round" />, <Line key={i + 'y'} points={pts} stroke={BALL} strokeWidth={1.5} lineCap="round" />];
-      })}
-    </>
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 13l5.5 5.5L20 6.5" />
+    </svg>
   );
 }
-
-const RUN = '#1d4ed8';
-const SHOT = '#111827';
-const BALL = '#fde047';
-const DASH = [1.6, 1];
