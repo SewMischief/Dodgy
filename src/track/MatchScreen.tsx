@@ -813,7 +813,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       add('B', bB);
       if (!own) return stamp({ ...p, started: true, breakoutA: bA, breakoutB: bB, events }, clockKey(0, 1));
       // Everyone runs the breakout at once; after it, each player has steps of their own (Goldy, Dec 27).
-      const next: Point = { ...p, started: true, breakoutA: bA, breakoutB: bB, events, steps: p.steps ?? {}, film: m?.film || undefined, watch: p.watch?.map((w) => (w.from <= ord(0, 1) ? { ...w, from: 0 } : w)) };
+      // A mark on a point nobody has scouted only came along from Watch everyone, before v3.92.
+      const next: Point = { ...p, started: true, breakoutA: bA, breakoutB: bB, events, steps: p.steps ?? {}, film: m?.film || undefined, watch: isOwn(p) ? p.watch?.map((w) => (w.from <= ord(0, 1) ? { ...w, from: 0 } : w)) : undefined };
       return next.clock ? next : stamp(next, clockKey(0, 1));
     });
     setCur({ phase: 0, beat: 1 });
@@ -1336,7 +1337,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
                 pshort={prefs.hideNames || !point.started ? undefined : pshort}
                 ink={iconInk}
                 sideA={point.sideA}
-                isWatched={(k, pid) => watched(point, k, pid, watchNow)}
+                isWatched={(k, pid) => !slim && watched(point, k, pid, watchNow)}
               />
               {ink.map((p, i) => (
                 <Line key={i} points={p} stroke="#ffffffb0" strokeWidth={0.5} lineCap="round" lineJoin="round" />

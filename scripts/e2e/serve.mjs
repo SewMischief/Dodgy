@@ -48,6 +48,7 @@ export async function serveDist(swap = () => undefined, { locked = false, dir = 
 /**
  * Opens Scout on a point with five players a side, from the first tournament that has a layout and two full teams. It's
  * a point begun before v3.89, with team moments, unless `fresh`: then it's ready for Start, and asks live or video.
+ * A fresh one has the mark that Watch everyone left on the next point before v3.92.
  */
 export async function openRunningPoint(page, { fresh = false } = {}) {
   await page.evaluate((fresh) => new Promise((done) => {
@@ -60,7 +61,7 @@ export async function openRunningPoint(page, { fresh = false } = {}) {
         const [ta, tb] = t.teams.filter((tm) => tm.players.length >= 5);
         const ids = (tm) => tm.players.slice(0, 5).map((p) => p.id);
         const head = { id: 'fit', key: 'fit', tournamentId: t.id, teamA: ta.id, teamB: tb.id, createdAt: 1, updatedAt: 1 };
-        st.put({ ...head, pitA: 'left', timeoutsA: 0, timeoutsB: 0, points: [{ id: 'p', sideA: 'left', lineupA: ids(ta), lineupB: ids(tb), events: [], beats: [1, 0, 0], started: !fresh }] }, 'track:match:fit');
+        st.put({ ...head, pitA: 'left', timeoutsA: 0, timeoutsB: 0, points: [{ id: 'p', sideA: 'left', lineupA: ids(ta), lineupB: ids(tb), events: [], beats: [1, 0, 0], started: !fresh, ...(fresh && { watch: [{ from: 1 }] }) }] }, 'track:match:fit');
         const g = st.get('track:matches');
         g.onsuccess = () => { st.put([...(g.result || []), head], 'track:matches'); done(); };
       };

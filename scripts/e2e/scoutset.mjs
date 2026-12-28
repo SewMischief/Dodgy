@@ -55,12 +55,15 @@ async function run(device, least, viewport) {
   const places = () => page.evaluate(() => window.Konva.stages.at(-1).find('Circle').filter((n) => n.shadowBlur() || n.radius() > 1.5).map((n) => Math.round(n.getAbsolutePosition().y)).sort().join());
   const lined = await places();
   check(!(await page.evaluate(() => window.Konva.stages.at(-1).find('Text').some((n) => n.text().length > 3))), 'no names on the field before Start');
+  const rings = () => page.evaluate(() => window.Konva.stages.at(-1).find('Circle').filter((n) => n.stroke() === '#facc15').length);
+  check((await rings()) === 0, 'no watch rings before Start');
   await page.locator('.film-ask .btn', { hasText: 'Live' }).tap();
   check((await page.locator('.film-ask .btn.on').innerText()) === 'Live' && (await start.isEnabled()), 'the choice stays, filled in, and Start is ready');
   await start.tap();
   await page.waitForSelector('.thumb.set');
   await wait(500);
   check((await height()) === early && (await places()) === lined, 'at Start the field keeps its size, and nobody jumps');
+  check(!(await now()).watch, 'a mark left by Watch everyone, on a point nobody scouted, is dropped at Start');
 
   const w = await page.locator('.match .field-wrap').boundingBox();
   const k = Math.min(w.width / 160, w.height / 130);
