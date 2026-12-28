@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { BunkerType, Layout } from '../lib/types';
 import { footprintRadius, typeById } from '../lib/library';
 import { listMatches, loadMatches, loadTournaments } from '../track/store';
-import { bunkerCard, held, type BunkerSpot, type Ctx, type UseRow, type Watched } from '../track/bunkerStats';
+import { bunkerCard, held, type BunkerCard as BunkerStats, type BunkerSpot, type Ctx, type UseRow, type Watched } from '../track/bunkerStats';
 import { fmtSecs, MIN_GAMES, MIN_SEEN, notEnough } from '../track/watch';
 import { WatchAt } from '../track/BroadcastFields';
 import { Ic } from '../lib/lineIcons';
@@ -83,7 +83,7 @@ export default function BunkerCard({ layout, library, bunkerId, onClose, onNote 
         <p className="muted small">No games tracked on this layout yet.</p>
       ) : (
         <>
-          <p className="bc-watch">{watchLine(card.w, card.points)}</p>
+          <p className="bc-watch">{watchLine(card)}</p>
           <div className="bc-nums">
             <HeldNum w={card.w} />
             <Num big={`${card.used} of ${card.points}`} label="points someone was seen in it" />
@@ -178,12 +178,13 @@ function thin(r: UseRow): string {
 }
 
 /** Says up front what the held numbers come from. */
-function watchLine(w: Watched, points: number): string {
+function watchLine({ w, points, unmarked }: BunkerStats): string {
+  const newer = unmarked ? ` ${unmarked} newer point${unmarked === 1 ? ' doesn’t' : 's don’t'} count here yet, because Dodgy can’t tell which players the scout was following.` : '';
   const timed = w.secsOf > 0 ? `, ${fmtSecs(w.secsOf)} of it timed by a real clock${w.tPts < w.wPts + w.only ? ` (${w.tPts} of ${w.wPts + w.only} points, so held uses moments)` : ''}` : '';
   const n = w.wPts + w.only;
-  if (!n) return 'Held counts only watched time, and none of these points have any yet. So there’s nothing to count.';
-  const left = points - n;
-  return `Held counts only watched time: ${n} point${n === 1 ? '' : 's'} with everyone watched${timed}.${left ? ` ${left} not fully watched, so they're left out, not counted as empty.` : ''}`;
+  if (!n) return `There’s no held percent yet, because none of these points have watched time.${newer}`;
+  const left = points - n - unmarked;
+  return `Held counts only watched time: ${n} point${n === 1 ? '' : 's'} with everyone watched${timed}.${left ? ` ${left} not fully watched, so they're left out, not counted as empty.` : ''}${newer}`;
 }
 
 function label(r: UseRow, by: By): string {

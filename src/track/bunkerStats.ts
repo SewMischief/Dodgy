@@ -80,6 +80,8 @@ export interface BunkerCard {
   w: Watched;
   /** Tracked points on this layout (with at least one beat). */
   points: number;
+  /** Of those, newer points (steps for each player) nobody marked as watched. They can't say who was being followed. */
+  unmarked: number;
   /** Points someone played it. */
   used: number;
   /** Beats tracked, and beats someone alive was in it. */
@@ -145,7 +147,7 @@ export function bunkerCard(ids: string[], spots: BunkerSpot[], list: Ctx[]): Bun
     const b = bunkerFor(x, y, spots);
     return !!b && mine.has(b);
   };
-  const card: BunkerCard = { w: blankW(), points: 0, used: 0, beats: 0, held: 0, breakout: 0, died: 0, kills: 0, teams: [], players: [], unknown: { outsNoSpot: 0, unnamed: 0, noShooter: 0, shooterSpot: 0 } };
+  const card: BunkerCard = { w: blankW(), points: 0, unmarked: 0, used: 0, beats: 0, held: 0, breakout: 0, died: 0, kills: 0, teams: [], players: [], unknown: { outsNoSpot: 0, unnamed: 0, noShooter: 0, shooterSpot: 0 } };
   const teams = new Map<string, UseRow>();
   const players = new Map<string, UseRow>();
   const gamesOf = new Map<Watched, { w: Set<string>; t: Set<string> }>();
@@ -187,6 +189,7 @@ export function bunkerCard(ids: string[], spots: BunkerSpot[], list: Ctx[]): Bun
       if (!p.events.length && !men.some((w) => stepsSet(p, w))) return;
       const b = playedOf(p);
       card.points++;
+      if (!p.watch?.length) card.unmarked++;
       const seen = { matchId: m.id, label: m.label ?? '', point: m.points.indexOf(p) + 1, video: m.video, stream: p.stream };
       const teamsIn = new Map<TeamKey, boolean>();
       const own = (e: TrackEvent, w: { team: TeamKey; player: string }) => e.team === w.team && e.player === w.player;

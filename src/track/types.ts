@@ -234,8 +234,6 @@ export interface Match {
   endedAt?: number;
   /** The game's video link (YouTube or any link), so Review can open it at a point's stream time. */
   video?: string;
-  /** "Watch everyone" is on: it carries into each new point until turned off (E3). */
-  watchAll?: boolean;
   /** How this game is being scouted: from video, or live. Unset = not asked yet. */
   film?: boolean;
   /** The big game clock at the top of Track: ms counted so far, and when it last started running (unset = paused). */

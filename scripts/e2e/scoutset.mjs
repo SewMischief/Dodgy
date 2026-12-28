@@ -55,12 +55,15 @@ async function run(device, least, viewport) {
   const places = () => page.evaluate(() => window.Konva.stages.at(-1).find('Circle').filter((n) => n.shadowBlur() || n.radius() > 1.5).map((n) => Math.round(n.getAbsolutePosition().y)).sort().join());
   const lined = await places();
   check(!(await page.evaluate(() => window.Konva.stages.at(-1).find('Text').some((n) => n.text().length > 3))), 'no names on the field before Start');
+  const rings = () => page.evaluate(() => window.Konva.stages.at(-1).find('Circle').filter((n) => n.stroke() === '#facc15').length);
+  check((await rings()) === 0, 'no watch rings before Start');
   await page.locator('.film-ask .btn', { hasText: 'Live' }).tap();
   check((await page.locator('.film-ask .btn.on').innerText()) === 'Live' && (await start.isEnabled()), 'the choice stays, filled in, and Start is ready');
   await start.tap();
   await page.waitForSelector('.thumb.set');
   await wait(500);
   check((await height()) === early && (await places()) === lined, 'at Start the field keeps its size, and nobody jumps');
+  check(!(await now()).watch, 'a mark left by Watch everyone, on a point nobody scouted, is dropped at Start');
 
   const w = await page.locator('.match .field-wrap').boundingBox();
   const k = Math.min(w.width / 160, w.height / 130);
@@ -264,6 +267,12 @@ async function run(device, least, viewport) {
   await page.locator('.mm-to .btn').first().tap();
   check((await saved()).timeoutsA === 1, 'a tap on a team adds a timeout');
   await page.locator('.fm-backdrop').tap({ position: { x: (viewport ?? devices[device].viewport).width - 8, y: 300 } });
+  await chip('left', 0).tap();
+
+  // Goldy, Dec 28: no marking who's being watched.
+  const c0 = await chip('left', 1).boundingBox();
+  await tap([c0.x + 17, c0.y + c0.height / 2], 700);
+  check(!(await now()).watch && !(await page.locator('.tchip.watched, .watch-note').count()), 'holding a name marks nobody as watched');
   await chip('left', 0).tap();
 
   // Two fingers zoom, and log nothing.

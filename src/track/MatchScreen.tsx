@@ -23,7 +23,7 @@ import ClockStrip from './ClockStrip';
 import { apart } from './spread';
 import OwnField, { type Open } from './OwnField';
 import PointSteps, { whenOf } from './PointSteps';
-import { afterStop, asFilm, didIn, dropEvent, endAt, endClock, fromPlan, fromTalk, hitAt, hitRunning, isOwn, nowIn, putMove, savedTime, sinceStart, stepNow, touchClock, whoChanged, withClock, type Own, type Who } from './ownSteps';
+import { afterStop, asFilm, didIn, dropEvent, endAt, endClock, fromPlan, fromTalk, hitAt, hitRunning, isOwn, nowIn, putMove, sinceStart, stepNow, touchClock, whoChanged, withClock, type Own, type Who } from './ownSteps';
 import PlayerMark from './PlayerMark';
 import QuickButton from './QuickButton';
 import { shortTeam } from './shortTeam';
@@ -309,8 +309,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     const t = clockNow();
     return t === undefined || p.film ? p : { ...p, clock: { ...p.clock, [key]: t } };
   };
-  /** Now, for reading watch marks: this moment, or with steps of their own, whatever is still being watched. */
-  const watchNow = own ? Number.MAX_SAFE_INTEGER : ord(cur.phase, cur.beat);
+  // Watch marks are only for older points, with team moments: since v3.92 (Goldy, Dec 28) scouts log whatever they see.
+  const watchNow = ord(cur.phase, cur.beat);
   /** Hold a player's circle: watch them from this beat on, or stop (E3). Undo takes it back. */
   const toggleWatchFor = (who?: { team: TeamKey; player: string }) => {
     if (!point) return;
@@ -319,15 +319,10 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       return;
     }
     const on = who ? !watched(point, who.team, who.player, watchNow) : !everyoneWatched(point, watchNow);
-    // From video there are no times, so it's the whole point or nothing. Live, never before a mark already made.
-    const from = own ? savedTime(own, since()) ?? 0 : ord(cur.phase, cur.beat);
-    const at = own && !own.film ? Math.max(from, ...(point.watch ?? []).filter((s) => (who ? s.team === who.team && s.player === who.player : !s.team) && s.until === undefined).map((s) => s.from)) : from;
-    if (who) setPoint((p) => toggleWatch(p, who, at));
-    else commit((m) => ({ ...m, watchAll: on || undefined, points: m.points.map((p, i) => (i === pi ? afterStop(p, toggleWatch(p, undefined, at)) : p)) }));
+    setPoint((p) => toggleWatch(p, who, watchNow));
     const pl = who && playerOf(who.team, who.player);
     const name = !who ? 'everyone' : pl ? `${pl.number ? '#' + pl.number + ' ' : ''}${iconName(pl.name, pl.display)}` : 'this player';
-    const when = own ? (own.film ? 'for this whole point' : 'from now') : 'from this moment';
-    flash(on ? `Watching ${name} ${when}` : own?.film ? `Not watching ${name} this point` : `Stopped watching ${name} ${when}`);
+    flash(`${on ? 'Watching' : 'Stopped watching'} ${name} from this moment`);
   };
   const addEvents = (evs: TrackEvent[]) => setPoint((p) => ({ ...p, events: [...p.events, ...evs] }));
   const patchEvent = (eid: string, patch: Partial<TrackEvent>) => setPoint((p) => ({ ...p, events: p.events.map((e) => (e.id === eid ? { ...e, ...patch } : e)) }));
@@ -818,7 +813,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       add('B', bB);
       if (!own) return stamp({ ...p, started: true, breakoutA: bA, breakoutB: bB, events }, clockKey(0, 1));
       // Everyone runs the breakout at once; after it, each player has steps of their own (Goldy, Dec 27).
-      const next: Point = { ...p, started: true, breakoutA: bA, breakoutB: bB, events, steps: p.steps ?? {}, film: m?.film || undefined, watch: p.watch?.map((w) => (w.from <= ord(0, 1) ? { ...w, from: 0 } : w)) };
+      // A mark on a point nobody has scouted only came along from Watch everyone, before v3.92.
+      const next: Point = { ...p, started: true, breakoutA: bA, breakoutB: bB, events, steps: p.steps ?? {}, film: m?.film || undefined, watch: isOwn(p) ? p.watch?.map((w) => (w.from <= ord(0, 1) ? { ...w, from: 0 } : w)) : undefined };
       return next.clock ? next : stamp(next, clockKey(0, 1));
     });
     setCur({ phase: 0, beat: 1 });
@@ -840,8 +836,6 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       if (pi === m.points.length - 1) {
         const prev = pts[pi];
         const np = newPoint(m2, nextSame ? prev : undefined);
-        // Watch everyone carries into each new point until it's turned off.
-        if (m.watchAll) np.watch = [{ from: ord(0, 1) }];
         // Penalties that carry over: start short.
         const carry = (k: TeamKey) => prev.events.filter((e) => e.kind === 'penalty' && e.team === k && e.text === 'carry').reduce((n, e) => n + PENALTY_PULLED[e.level ?? 'minor'], 0);
         np.shortA = carry('A') || undefined;
@@ -1057,13 +1051,13 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       {!point.started && lineup(point, k).length === 0 && <QuickButton className="btn pick-hint" onTap={() => setPickOpen(k)}>Pick players</QuickButton>}
       {lineup(point, k).map((pid) => {
         const st = states.get(pkey(k, pid));
-        const w = watched(point, k, pid, watchNow);
+        const w = !slim && watched(point, k, pid, watchNow);
         return (
           <QuickButton
             key={pid}
             className={'tchip' + (st?.alive ? '' : ' dead') + (sel === pkey(k, pid) ? ' selected' : '') + (w ? ' watched' : '')}
             onTap={() => select(sel === pkey(k, pid) ? null : pkey(k, pid))}
-            onHold={() => toggleWatchFor({ team: k, player: pid })}
+            onHold={slim ? undefined : () => toggleWatchFor({ team: k, player: pid })}
           >
             <span className={'pchip' + (isUnknown(pid) ? ' unk' : '')} style={isUnknown(pid) ? undefined : { borderColor: colors[k] }}>
               {pnum(k, pid)}
@@ -1076,7 +1070,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     </aside>
   );
   // How many are watched at this beat, for the top pill.
-  const watchNote = everyoneWatched(point, watchNow)
+  const watchNote = slim ? '' : everyoneWatched(point, watchNow)
     ? 'everyone'
     : (() => {
         const n = (['A', 'B'] as TeamKey[]).reduce((t, k) => t + lineup(point, k).filter((pid) => watched(point, k, pid, watchNow)).length, 0);
@@ -1311,7 +1305,6 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             number={pnum}
             name={(k, pid) => pshort(k, pid) || 'Unknown player'}
             showNames={!prefs.hideNames}
-            isWatched={(k, pid) => watched(own, k, pid, watchNow)}
             picked={sel}
             onPick={select}
             open={open}
@@ -1344,7 +1337,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
                 pshort={prefs.hideNames || !point.started ? undefined : pshort}
                 ink={iconInk}
                 sideA={point.sideA}
-                isWatched={(k, pid) => watched(point, k, pid, watchNow)}
+                isWatched={(k, pid) => !slim && watched(point, k, pid, watchNow)}
               />
               {ink.map((p, i) => (
                 <Line key={i} points={p} stroke="#ffffffb0" strokeWidth={0.5} lineCap="round" lineJoin="round" />
@@ -1473,12 +1466,14 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
               </button>
             ))}
           </div>}
-          <div className="ps-row">
-            <button className={'btn watch-all' + (everyoneWatched(point, watchNow) ? ' on' : '')} onClick={() => toggleWatchFor()}>
-              <Ic n="eye" /> Watch everyone{everyoneWatched(point, watchNow) ? ': on' : ''}
-            </button>
-            <span className="muted small">Only watched time counts in percents. Stays on for new points until you turn it off. Hold a player's circle{own ? '' : ', or tap Watch on their bar,'} to watch just them.</span>
-          </div>
+          {!own && (
+            <div className="ps-row">
+              <button className={'btn watch-all' + (everyoneWatched(point, watchNow) ? ' on' : '')} onClick={() => toggleWatchFor()}>
+                <Ic n="eye" /> Watch everyone{everyoneWatched(point, watchNow) ? ': on' : ''}
+              </button>
+              <span className="muted small">Only watched time counts in percents. Hold a player's circle, or tap Watch on their bar, to watch just them.</span>
+            </div>
+          )}
           <div className="ps-row">
             {!own && (
               <>

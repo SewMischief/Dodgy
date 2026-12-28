@@ -1,7 +1,7 @@
 // E3 checks (time in bunkers, no false data), on the built app (run after `npm run build`):
 //   node scripts/e2e/timeinbunkers.mjs [--shots=/some/folder]
 // In a game: holding a player's circle watches them from that beat (yellow ring, saved on the point), holding again
-// on the same beat leaves nothing, a tap still opens the player menu, Watch everyone carries into the next point,
+// on the same beat leaves nothing, a tap still opens the player menu, the next point is a new one with no watch marks,
 // the running game clock stamps beats, and the point's video end time is saved. The bunker card shows no held percent
 // from games nobody marked watched.
 import { chromium, devices, serveDist } from './serve.mjs';
@@ -187,7 +187,7 @@ const done = page.locator('.sheet button', { hasText: /Done|Save|Next point|Buzz
 if (await done.count()) await done.click();
 await page.waitForTimeout(400);
 m = await lastMatch();
-check(m.watchAll === true && m.points[1]?.watch?.[0]?.from === 1 && !m.points[1].watch[0].team, 'Watch everyone carries into the next point');
+check(!m.points[1].watch, 'the next point is a new one, with no watch marks');
 check(typeof m.points[0].clock?.end === 'number', 'the point’s end is stamped with the game clock');
 
 // One ☰ button holds the guide and the match menu (no separate ? or ⋯).
