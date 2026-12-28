@@ -72,6 +72,16 @@ export interface Game {
   upcoming?: boolean;
 }
 
+/** One scout's whole log, put right for the combined game. */
+export interface LogFix {
+  /** Left out. */
+  off?: boolean;
+  /** Bunkers this scout has the other way round. */
+  swap?: Array<[string, string]>;
+  /** Bunkers that looked mixed up, and aren't: "a|b". */
+  keep?: string[];
+}
+
 /** Games that have a final score. */
 export const playedGames = (games?: Game[]): Game[] => (games ?? []).filter((g) => !g.upcoming);
 
@@ -236,8 +246,10 @@ export interface Match {
   sharedAt?: number;
   /** Imported from another staff member's device. */
   imported?: boolean;
-  /** Choices made when two staff disagreed: conflict id -> match copy id that wins. */
+  /** What was picked where scouts disagreed: conflict id -> the copy that's right (or two, or nobody: see blend.ts). */
   picks?: Record<string, string>;
+  /** How whole copies are read in the combined game, by copy id. The copies themselves never change. */
+  fixes?: Record<string, LogFix>;
   /** When Game over was tapped (Plan B step 2). Undo game over clears it. */
   endedAt?: number;
   /** The game's video link (YouTube or any link), so Review can open it at a point's stream time. */

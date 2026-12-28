@@ -1,5 +1,6 @@
 import { toShare } from '../notes/about';
 import { cleanLayout, cleanMatch, cleanTournament } from '../lib/importCheck';
+import { keepAnswers } from './merge';
 import type { Layout } from '../lib/types';
 import { checkMade, made, type Made } from '../lib/version';
 import { loadLayout, newId, saveLayout } from '../lib/store';
@@ -113,7 +114,8 @@ export async function importAny(text: string, myStaffId?: string): Promise<strin
     if (!it || typeof it !== 'object') continue;
     if (it.dodgy !== 'tournament' && it.dodgy !== 'match') continue;
     const t = cleanTournament(it.tournament);
-    if (!t || (it.dodgy === 'match' && !cleanMatch(it.match))) {
+    const m = it.dodgy === 'match' ? cleanMatch(it.match) : undefined;
+    if (!t || (it.dodgy === 'match' && !m)) {
       damaged++;
       continue;
     }
@@ -131,9 +133,8 @@ export async function importAny(text: string, myStaffId?: string): Promise<strin
         await saveBreakouts(it.layout.id, [...mine, ...it.breakouts.filter((b) => !ids.has(b.id))]);
       }
       tours++;
-    } else {
+    } else if (m) {
       await mergeTournament(t);
-      const m = it.match;
       if (m.staff && m.staff === myStaffId) {
         // My own match coming back: keep whichever is newer.
         const mine = await loadMatch(m.id);
@@ -147,7 +148,7 @@ export async function importAny(text: string, myStaffId?: string): Promise<strin
         skipped++;
         continue;
       }
-      await saveMatch({ ...m, imported: true });
+      await saveMatch({ ...(existing ? keepAnswers(existing, m) : m), imported: true });
       matches++;
     }
   }

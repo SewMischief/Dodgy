@@ -2,6 +2,7 @@
 // were combined, what's still to settle, and how many notes it has.
 import type { Combined } from '../track/merge';
 import type { Tournament } from '../track/types';
+import { toSettle } from './settle.ts';
 
 export interface GameRow {
   key: string;
@@ -44,7 +45,7 @@ export function gameRows(combined: Combined[], tour: Tournament, notesByMatch: M
         them,
         points: m.points.length,
         copies: c.copies.length,
-        toSettle: c.conflicts.filter((k) => !k.settled).length,
+        toSettle: toSettle(c).length,
         notes: c.copies.reduce((s, x) => s + (notesByMatch.get(x.id) ?? 0), 0),
         at: m.createdAt,
       } satisfies GameRow;

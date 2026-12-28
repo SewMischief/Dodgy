@@ -17,7 +17,8 @@ export type Screen =
   | { name: 'library'; from?: 'libhome' }
   | { name: 'libhome' }
   | { name: 'archive' }
-  | { name: 'review' }
+  /** `game`: that game's combined view, by its key, or the practice one. */
+  | { name: 'review'; game?: string }
   | { name: 'profile' }
   | { name: 'track'; start?: TrackScreen; title?: string }
   | { name: 'rules' }
@@ -52,7 +53,7 @@ export function placeOf(s: Screen, live: boolean): Place {
     case 'layouts':
       return 'prep';
     case 'track':
-      return s.title === 'Stats' || s.start?.name === 'stats' || s.start?.name === 'team' ? 'review' : 'live';
+      return s.title === 'Stats' || s.start?.name === 'stats' || s.start?.name === 'combined' || s.start?.name === 'team' ? 'review' : 'live';
     case 'archive':
     case 'review':
       return 'review';

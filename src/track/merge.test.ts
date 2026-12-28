@@ -6,7 +6,8 @@ import type { Match, Point, TrackEvent } from './types';
 import type { Own } from './ownSteps';
 import type { Way } from './runs';
 
-const { combine } = await import('./merge.ts');
+const { combine, keepAnswers } = await import('./merge.ts');
+const { cleanMatch } = await import('../lib/importCheck.ts');
 const { computeStats } = await import('./stats.ts');
 const o = await import('./ownSteps.ts');
 
@@ -90,7 +91,7 @@ test('more than half wins a breakout, and one against one is left out until some
   const p = c.match.points[0] as Own;
   assert.deepEqual(went(p), []);
   assert.deepEqual(p.open, { 'A:1': { spot: true } });
-  assert.deepEqual(c.conflicts.map((k) => [k.chosen, k.settled, k.options.map((q) => q.summary)]), [['', false, ['Broke to snake1', 'Broke to dorito1']]]);
+  assert.deepEqual(c.conflicts.map((k) => [k.chosen, k.settled, k.options.map((q) => q.text)]), [['', false, ['snake1', 'dorito1']]]);
   assert.deepEqual(o.maybeAt(p, w1, { t: 5000 }), []);
   const after = combine([{ ...copies[0], picks: { [c.conflicts[0].id]: 's2' } }, copies[1]], field);
   assert.deepEqual([went(after.match.points[0]), after.match.points[0].open, after.conflicts[0].chosen, after.conflicts[0].settled], [['dorito1'], undefined, 's2', true]);
@@ -106,7 +107,7 @@ test('two bunkers at the same moment can’t both be right; well apart, they mov
   const b: Log = { 1: [['home'], ['dorito1', 33]] };
   const c = point1(a, b);
   assert.deepEqual([went(c.match.points[0]), c.match.points[0].open], [['home'], { 'A:1': { spot: true } }]);
-  assert.deepEqual(c.conflicts[0].options.map((q) => q.summary), ['Moved to snake1', 'Moved to dorito1']);
+  assert.deepEqual(c.conflicts[0].options.map((q) => q.text), ['snake1', 'dorito1']);
   assert.deepEqual(went(point1(a, b, b).match.points[0]), ['home', 'dorito1']);
   assert.deepEqual(went(point1(a, { 1: [['home'], ['dorito1', 60]] }).match.points[0]), ['home', 'snake1', 'dorito1']);
   assert.deepEqual(went(point1(a, { 1: [['home'], ['snake1', 28], ['snake2', 34]] }).match.points[0]), ['home', 'snake1', 'snake2'], 'one scout saw both');
@@ -133,7 +134,7 @@ test('an out one scout missed still counts, with no time, and no made-up spot', 
 test('out against still playing later is a disagreement, and neither out nor survived until it’s settled', () => {
   const copies = [copy('s1', [point({ 1: [['snake1'], { out: 1, t: 20 }] })]), copy('s2', [point({ 1: [['snake1'], ['snake2', 45]] }, { at: 1 })])];
   const c = combine(copies, field);
-  assert.deepEqual(c.conflicts[0].options.map((q) => q.summary), ['Out', 'Still in after that']);
+  assert.deepEqual(c.conflicts[0].options.map((q) => q.text), ['Out', 'Still in after that']);
   const r = () => computeStats([{ match: c.match, tour: undefined }], {}).players.find((x) => x.playerId === '1')!;
   assert.deepEqual([r().died, r().survived, r().timedPoints], [0, 0, 0]);
   const pick = (id: string) => combine([{ ...copies[0], picks: { [c.conflicts[0].id]: id } }, copies[1]], field).match.points[0];
@@ -145,7 +146,7 @@ test('out on the break or later: out either way, and shown to settle', () => {
   const c = point1({ 1: [['snake1'], { out: 0, t: 4 }] }, { 1: [['snake1'], { out: 1, t: 9, by: '6' }] });
   const outs = c.match.points[0].events.filter((e) => e.kind === 'out');
   assert.deepEqual([outs.length, outs[0].by?.player], [1, '6']);
-  assert.deepEqual(c.conflicts[0].options.map((q) => q.summary), ['Out on the break', 'Out later']);
+  assert.deepEqual(c.conflicts[0].options.map((q) => q.text), ['Out on the break', 'Out later']);
 });
 
 test('an out from a spot that was outvoted moves to where they were', () => {
@@ -191,8 +192,66 @@ test('picks from before still count, and no copy is ever changed', () => {
 test('points with only team moments still take each player from one log', () => {
   const old = (beat: number): Point => ({ ...point({}), steps: undefined, clock: undefined, beats: [3, 3, 0], events: [{ id: 'm' + beat, kind: 'move', team: 'A', player: '1', phase: 0, beat: 1, x: 40, y: 105 }, { id: 'o' + beat, kind: 'out', team: 'A', player: '1', phase: 1, beat, x: 40, y: 105 }] });
   const c = combine([copy('s1', [old(1)]), copy('s2', [old(2)])], field);
-  assert.deepEqual(c.conflicts.map((k) => [k.chosen, k.options.map((q) => q.summary)]), [['s1', ['Out in mid game, moment 1', 'Out in mid game, moment 2']]]);
+  assert.deepEqual(c.conflicts.map((k) => [k.chosen, k.options.map((q) => q.text)]), [['s1', ['Out in mid game, moment 1', 'Out in mid game, moment 2']]]);
   assert.equal(c.match.points[0].steps, undefined);
+});
+
+test('both: they went to one, then the other, with no made-up times', () => {
+  const copies = [copy('s1', [point({ 1: [['home'], ['snake1', 30]] })]), copy('s2', [point({ 1: [['home'], ['can', 38]] }, { at: 0 })])];
+  const id = combine(copies, field).conflicts[0].id;
+  const after = (pick: string) => combine([{ ...copies[0], picks: { [id]: pick } }, copies[1]], field);
+  assert.deepEqual([went(after('s1+s2').match.points[0]), (after('s1+s2').match.points[0] as Own).steps['A:1']], [['home', 'snake1', 'can'], [null, 30_000, null]]);
+  assert.deepEqual(went(after('s2+s1').match.points[0]), ['home', 'can', 'snake1']);
+  assert.equal(after('s1+s2').match.points[0].open, undefined);
+  const off = [copy('s1', [point({ 1: [['snake1'], ['snake2', 40]] })]), copy('s2', [point({ 1: [['dorito1']] })])];
+  const first = combine(off, field).conflicts[0].id;
+  assert.deepEqual(went(combine([{ ...off[0], picks: { [first]: 's2+s1' } }, off[1]], field).match.points[0]), ['dorito1', 'snake1', 'snake2']);
+});
+
+test('left open on purpose: settled, and still out of the game', () => {
+  const copies = [copy('s1', [point({ 1: [['snake1']] })]), copy('s2', [point({ 1: [['dorito1']] })])];
+  const c = combine([{ ...copies[0], picks: { [combine(copies, field).conflicts[0].id]: '?' } }, copies[1]], field);
+  assert.deepEqual([went(c.match.points[0]), c.match.points[0].open, c.conflicts[0].settled], [[], { 'A:1': { spot: true } }, true]);
+});
+
+test('two disagreements about one player are settled one at a time', () => {
+  const copies = [copy('s1', [point({ 1: [['snake1'], ['snake2', 40]] })]), copy('s2', [point({ 1: [['dorito1'], ['dorito2', 41]] })])];
+  const [a, b] = combine(copies, field).conflicts;
+  const c = combine([{ ...copies[0], picks: { [a.id]: 's1', [b.id]: 's2' } }, copies[1]], field);
+  assert.deepEqual([went(c.match.points[0]), c.conflicts.every((k) => k.settled)], [['snake1', 'dorito2'], true]);
+});
+
+// ---- Whole logs ----
+const NAMES = Object.keys(SPOT) as Name[];
+/** Twelve points, each from the same scout: who broke where, as `see` says it. */
+const game = (name: string, see: (at: Name) => Name, sides = false) => copy(name, Array.from({ length: 12 }, (_, i) => {
+  const p = point({ 1: [[see(NAMES[i % 6])]], 2: [[see(NAMES[(i + 2) % 6])]] }, { at: i * 300 });
+  return sides && i % 2 ? { ...p, sideA: 'right' as const, events: p.events.map((e) => ({ ...e, x: 150 - e.x, path: undefined })) } : p;
+}));
+const mix = (at: Name): Name => (at === 'snake1' ? 'dorito1' : at === 'dorito1' ? 'snake1' : at);
+
+test('a scout who mixes up two bunkers is found, on either end, and one fix settles them all', () => {
+  const copies = [game('s1', (x) => x, true), game('s2', (x) => x, true), game('s3', mix, true)];
+  const c = combine(copies, field);
+  assert.deepEqual(c.logs.map((l) => [l.agree, l.of, l.mixed && [...l.mixed.ids].sort()]), [[24, 24, undefined], [24, 24, undefined], [16, 24, ['dorito1', 'snake1']]]);
+  const fixed = combine([{ ...copies[0], fixes: { s3: { swap: [['dorito1', 'snake1']] } } }, ...copies.slice(1)], field);
+  assert.deepEqual(fixed.logs.map((l) => [l.agree, l.mixed]), [[24, undefined], [24, undefined], [24, undefined]]);
+  const kept = combine([{ ...copies[0], fixes: { s3: { keep: ['dorito1|snake1'] } } }, ...copies.slice(1)], field);
+  assert.equal(kept.logs[2].mixed, undefined);
+});
+
+test('with just two logs, neither is blamed', () => {
+  const c = combine([game('s1', (x) => x), game('s2', mix)], field);
+  assert.ok(c.logs.every((l) => !l.mixed));
+  assert.equal(c.conflicts.length, 8);
+});
+
+test('a log that’s left out counts for nothing, and still shows how often it agrees', () => {
+  const copies = [game('s1', (x) => x), game('s2', () => 'can')];
+  const c = combine([{ ...copies[0], fixes: { s2: { off: true } } }, copies[1]], field);
+  assert.equal(c.conflicts.length, 0);
+  assert.deepEqual(c.logs.map((l) => [l.off, l.agree, l.of]), [[false, 0, 0], [true, 4, 24]]);
+  assert.equal(c.match.points.length, 12);
 });
 
 test('two copies of the same log make the same game', () => {
@@ -224,4 +283,28 @@ test('every penalty counts when only another scout logged them', () => {
   p.events.push(...[1, 2].map((i) => ({ id: 'pen' + i, kind: 'penalty', team: 'A', player: '1', phase: 1, beat: 1, x: 40, y: 105 }) as TrackEvent));
   const c = combine([copy('s1', [point({ 1: [['snake1'], ['snake2', 20]] })]), copy('s2', [p])], field);
   assert.equal(c.match.points[0].events.filter((e) => e.kind === 'penalty').length, 2);
+});
+
+test('a log left out on one device is left out on another', () => {
+  const [a, b] = [copy('s1', [point({ 1: [['snake1']] })], { fixes: { s2: { off: true } } }), copy('s2', [point({ 1: [['dorito1']] })])];
+  const c = combine([{ ...a, imported: true }, b], field);
+  assert.deepEqual([went(c.match.points[0]), c.conflicts.length], [['snake1'], 0]);
+  // The newest word on that device wins.
+  assert.equal(combine([{ ...a, imported: true }, { ...b, fixes: { s2: { off: false } } }], field).conflicts.length, 1);
+});
+
+test('a scout sending their log again doesn’t lose what was settled on it', () => {
+  const [a, b] = [copy('s1', [point({ 1: [['snake1']] })]), copy('s2', [point({ 1: [['dorito1']] })])];
+  const id = combine([a, b], field).conflicts[0].id;
+  const again = keepAnswers({ ...a, picks: { [id]: 's2' }, fixes: { s2: { keep: ['x|y'] } } }, { ...a, updatedAt: 9, fixes: { s2: { keep: [], off: true }, s1: { off: false } } });
+  assert.deepEqual([again.updatedAt, again.picks, again.fixes], [9, { [id]: 's2' }, { s2: { keep: ['x|y'], off: true }, s1: { off: false } }]);
+  assert.equal('picks' in keepAnswers(b, b), false);
+});
+
+test('damaged answers in a file are left out, and the log still counts', () => {
+  const [a, b] = [copy('s1', [point({ 1: [['snake1']] })]), copy('s2', [point({ 1: [['dorito1']] })])];
+  const sent = (more: object) => cleanMatch(JSON.parse(JSON.stringify({ ...a, ...more })))!;
+  for (const fixes of [5, null, { s1: null }, { s1: { swap: 'x' } }, { s1: { swap: [5, ['a']], keep: 3, off: 'no' } }]) assert.equal(combine([sent({ fixes, picks: { x: 5 } }), b], field).conflicts.length, 1);
+  const fine = { fixes: { s2: { off: true, swap: [['a', 'b']], keep: ['a|c'] } }, picks: { x: 's1' } };
+  assert.deepEqual([sent(fine).fixes, sent(fine).picks], [fine.fixes, fine.picks]);
 });

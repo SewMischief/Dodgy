@@ -144,7 +144,6 @@ table.stats th { color: var(--muted); font-size: 13px; font-weight: 700; }
 .heat-field, .replay-field { position: relative; height: min(62vh, 640px); border-radius: 12px; overflow: hidden; margin-bottom: 12px; }
 .replay-ctl { margin: 8px 0; }
 .scrub { width: 100%; height: 40px; accent-color: var(--accent); }
-.conflict { padding: 8px 0; border-top: 1px solid var(--line); }
 .export-list { max-width: 520px; }
 
 /* High contrast */
