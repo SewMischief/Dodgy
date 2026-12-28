@@ -3,7 +3,7 @@ import { listLayouts, newId } from '../lib/store';
 import { eventOfTour } from '../events/store';
 import { defaultIn } from '../lib/defaultLayout';
 import { matchKey, newPoint } from './logic';
-import { PRACTICE_ID, gameMatch, ownCopy, practiceMatch, practiceTour } from './liveGame';
+import { PRACTICE_ID, gameMatch, ownLog, practiceMatch, practiceTour } from './liveGame';
 import { deleteMatch, deleteTournament, listMatches, loadPrefs, loadTournaments, saveMatch, saveTournament } from './store';
 import type { Game, Match } from './types';
 
@@ -13,7 +13,7 @@ export async function trackGame(tourId: string, g: Game): Promise<string | undef
   const gm = tour && gameMatch(tour, g);
   if (!tour || !gm) return undefined;
   const key = matchKey(tour.id, gm.teamA, gm.teamB, gm.label);
-  const have = ownCopy(await listMatches(), key);
+  const have = ownLog(await listMatches(), tour, g);
   if (have) return have.id;
   const prefs = await loadPrefs();
   const now = Date.now();

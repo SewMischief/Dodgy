@@ -2,6 +2,7 @@
 // were combined, what's still to settle, and how many notes it has.
 import type { Combined } from '../track/merge';
 import type { Tournament } from '../track/types';
+import { gameLabel } from '../track/liveGame.ts';
 import { toSettle } from './settle.ts';
 
 export interface GameRow {
@@ -25,6 +26,7 @@ export interface GameRow {
 
 export function gameRows(combined: Combined[], tour: Tournament, notesByMatch: Map<string, number>): GameRow[] {
   const ours = tour.teams.find((t) => t.ours)?.id;
+  const scheduled = new Set((tour.games ?? []).map(gameLabel));
   return combined
     .filter((c) => c.match.tournamentId === tour.id)
     .map((c) => {
@@ -40,7 +42,8 @@ export function gameRows(combined: Combined[], tour: Tournament, notesByMatch: M
         matchId: m.id,
         ours: mine,
         teams: !mine || weA ? [m.teamA, m.teamB] : [m.teamB, m.teamA],
-        label: m.label ?? '',
+        // Joined logs can each have their own name: the schedule's says which game it is.
+        label: c.copies.find((x) => scheduled.has(x.label ?? ''))?.label ?? m.label ?? '',
         us,
         them,
         points: m.points.length,

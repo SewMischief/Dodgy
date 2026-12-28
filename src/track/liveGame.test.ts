@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PRACTICE_ID, gameLabel, gameMatch, ownCopy, practiceMatch, practiceTour } from './liveGame.ts';
+import { PRACTICE_ID, gameLabel, gameMatch, ownCopy, ownLog, practiceMatch, practiceTour } from './liveGame.ts';
+import { matchKey } from './keys.ts';
 import { isPro } from '../events/pro.ts';
 import type { Tournament } from './types';
 
@@ -45,4 +46,14 @@ test('practice copies our roster and never counts as a Pro tournament', () => {
   const m = practiceMatch(p, 'm1', 5);
   assert.equal(m.tournamentId, PRACTICE_ID);
   assert.deepEqual([m.teamA, m.teamB], ['pu', 'pt']);
+});
+
+test('a game whose time was changed still opens the log already started, not an empty one', () => {
+  const g = { round: 'Prelims', a: 'u', b: 'j', sa: 0, sb: 0, day: 'Fri', time: '10:00 AM', upcoming: true };
+  const log = (label: string) => ({ id: label, key: matchKey('t1', 'u', 'j', label), createdAt: 1 });
+  const old = log('Prelims · Fri · 9:00 AM');
+  assert.equal(ownLog([old], { ...tour, games: [g] }, g), old);
+  // Another day or round, or two games that day: nobody can tell, so it's a new log.
+  assert.equal(ownLog([log('Prelims · Sat · 9:00 AM'), log('Final · Fri · 9:00 AM')], { ...tour, games: [g] }, g), undefined);
+  assert.equal(ownLog([old], { ...tour, games: [g, { ...g, time: '3:00 PM' }] }, g), undefined);
 });

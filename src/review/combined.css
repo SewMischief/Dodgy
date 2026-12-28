@@ -22,7 +22,7 @@
 .cg-no { display: inline-block; width: 18px; height: 18px; border: 2px dashed var(--muted); border-radius: 50%; vertical-align: middle; }
 .cg-q, .cg-grid button.cg-q { display: inline-grid; place-items: center; width: 28px; min-width: 28px; height: 28px; border: 2px solid #111; border-radius: 50%; background: #facc15; color: #111; font-weight: 800; font-style: normal; vertical-align: middle; }
 /* The whole cell is the target, not only the circle. */
-.cg-grid td:has(.cg-q) { position: relative; }
+.cg-grid :is(td, th):has(.cg-q) { position: relative; }
 .cg-grid button.cg-q::after { content: ''; position: absolute; inset: 0; }
 .cg-key { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; }
 .cg-key .cg-q { width: 20px; min-width: 20px; height: 20px; margin-left: 10px; font-size: 13px; }

@@ -36,3 +36,10 @@ test('answers are added to what’s there, and never change the copy itself', ()
 test('names are cut to fit a small cell', () => {
   assert.deepEqual(['dorito 1', 'snake 2', 'snake', 'dallas', 'giant wedge', 'mini brick 2', 'can 2', undefined].map(shortPlace), ['D1', 'S2', 'S1', 'Dallas', 'Giant W', 'Mini B2', 'Can 2', 'Spot']);
 });
+
+test('who played and who won are asked about first, and who won belongs to both teams', () => {
+  const whole = (what: 'won' | 'five', team?: 'A') => spot(what, { what, team, player: undefined });
+  const c = game([spot('b1', { team: 'B' }), whole('won'), whole('five', 'A')]);
+  const ids = (list: ReturnType<typeof toSettle>) => list.map((a) => (a.kind === 'spot' ? a.id : ''));
+  assert.deepEqual([ids(toSettle(c)), ids(toSettle(c, 'B'))], [['five', 'won', 'b1'], ['won', 'b1']]);
+});
