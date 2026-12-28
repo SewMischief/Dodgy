@@ -1,7 +1,7 @@
 // Pick who is on the field from the team name (Goldy, Dec 16, Pick-B): tap the name over a roster, pick up to 5,
 // count the ones you don't know, then Done folds it back into the name. Replaces the full page before each point.
 import type { Breakout, Team, TeamKey } from './types';
-import { isUnknown, namedIn, togglePlayer, unknownCount, withUnknowns } from './unknown';
+import { freeBlank, isUnknown, namedIn, togglePlayer, unknownCount, withUnknowns } from './unknown';
 
 const initials = (name: string) =>
   name
@@ -18,13 +18,14 @@ export default function PickPanel({
   short,
   color,
   side,
-  started,
+  fixing,
+  busy,
   breakouts,
   bo,
   onIds,
   onShort,
   onBo,
-  onName,
+  onChange,
   onClose,
 }: {
   k: TeamKey;
@@ -33,20 +34,22 @@ export default function PickPanel({
   short: number;
   color: string;
   side: 'left' | 'right';
-  started: boolean;
+  /** The point has something scouted: players are changed one by one, with what they did. */
+  fixing: boolean;
+  /** Has something logged for them, so they can't just be taken off. */
+  busy: (pid: string) => boolean;
   breakouts: Breakout[];
   bo: string;
   onIds: (ids: string[]) => void;
   onShort: (n: number) => void;
   onBo: (id: string) => void;
-  onName: (blank: string, pid: string) => void;
+  onChange: (was: string, now: string) => void;
   onClose: () => void;
 }) {
   const max = 5 - short;
   const named = namedIn(ids);
   const unk = unknownCount(ids);
   const players = team?.players ?? [];
-  const blanks = ids.filter(isUnknown);
   const free = players.filter((p) => !ids.includes(p.id));
   const b = breakouts.find((x) => x.id === bo);
   const numOf = (pid: string) => {
@@ -65,12 +68,12 @@ export default function PickPanel({
   return (
     <div className={'pick-panel ' + side} role="dialog" aria-label={`${team?.name ?? 'Team ' + k}: who is on`}>
       <div className="pk-head">
-        <b>{started ? 'Who was the ?' : 'Who is on?'}</b>
+        <b>{fixing ? 'Wrong player?' : 'Who is on?'}</b>
         <span className="pk-count">
           {named.length} named{unk ? ` + ${unk} ?` : ''} = {ids.length} of {max}
         </span>
       </div>
-      {!started && (
+      {!fixing && (
         <>
           <div className="pk-unk">
             <span>? I don't know</span>
@@ -138,23 +141,40 @@ export default function PickPanel({
           {b && <p className="small pk-hint">Tap players in breakout order: {b.slots.map((sl, i) => `${i + 1}. ${sl.label}`).join(' · ')}</p>}
         </>
       )}
-      {started && (
+      {fixing && (
         <div className="pk-list one">
-          {blanks.length === 0 && <p className="muted small">Everyone on the field is named. Players are set once the point starts.</p>}
-          {blanks.map((x) => (
-            <label key={x} className="pk-name-row">
-              <span className="pk-num unk">?</span>
-              <select value="" onChange={(e) => e.target.value && onName(x, e.target.value)} aria-label={`Who was ${x}`}>
-                <option value="">Who was it?</option>
-                {free.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {label(p.id)}
-                  </option>
-                ))}
+          {/* The ones nobody could name first. */}
+          {[...ids.filter(isUnknown), ...named].map((pid) => (
+            <label key={pid} className="pk-name-row">
+              <span className={'pk-num' + (isUnknown(pid) ? ' unk' : '')} style={isUnknown(pid) ? undefined : { borderColor: color }}>{numOf(pid)}</span>
+              <select value={pid} onChange={(e) => (e.target.value ? onChange(pid, e.target.value) : onIds(ids.filter((x) => x !== pid)))} aria-label={`Change ${isUnknown(pid) ? 'a ?' : label(pid)}`}>
+                <option value={pid}>{isUnknown(pid) ? 'Who was it?' : label(pid)}</option>
+                {free.length > 0 && (
+                  <optgroup label="It was">
+                    {free.map((p) => <option key={p.id} value={p.id}>{label(p.id)}</option>)}
+                  </optgroup>
+                )}
+                {named.length > (isUnknown(pid) ? 0 : 1) && (
+                  <optgroup label="Mixed up with">
+                    {named.filter((x) => x !== pid).map((x) => <option key={x} value={x}>{label(x)}</option>)}
+                  </optgroup>
+                )}
+                {!isUnknown(pid) && <option value={freeBlank(ids)}>I don’t know who</option>}
+                {!busy(pid) && ids.length > 1 && <option value="">Nobody, take them off</option>}
               </select>
             </label>
           ))}
-          {blanks.length > 0 && <p className="muted small">Naming a ? moves everything it did this point to that player. Undo takes it back.</p>}
+          {ids.length < max && (
+            <label className="pk-name-row">
+              <span className="pk-num unk">+</span>
+              <select value="" onChange={(e) => e.target.value && onIds([...ids, e.target.value])} aria-label="Add a player">
+                <option value="">Add a player</option>
+                {free.map((p) => <option key={p.id} value={p.id}>{label(p.id)}</option>)}
+                <option value={freeBlank(ids)}>I don’t know who</option>
+              </select>
+            </label>
+          )}
+          <p className="muted small">What they did this point goes to the right player. Undo takes it back.</p>
         </div>
       )}
       <button className="btn primary pk-done" onClick={onClose}>

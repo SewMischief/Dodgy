@@ -88,7 +88,7 @@ const stored = (page) => page.evaluate(() => new Promise((done) => {
   check(true, 'point started');
 
   await page.locator('.team-col.left .pick-btn').click();
-  check((await page.locator('.pick-panel .pk-head').textContent()).includes('Who was the ?'), 'after the start, the name opens "who was the ?"');
+  check((await page.locator('.pick-panel .pk-head').textContent()).includes('Wrong player?'), 'after the start, the name opens "Wrong player?"');
   const sel = page.locator('.pick-panel select').first();
   const opt = await sel.locator('option').nth(1).getAttribute('value');
   await sel.selectOption(opt);
