@@ -2,7 +2,7 @@
 //   node scripts/e2e/combine.mjs [--shots=<folder>]
 // Three scouts each saw part of a point. The combined game fills their gaps, names the bunkers where they disagree
 // one against one, leaves that out, and puts it in once someone picks. The scouts' own copies never change.
-import { chromium, devices, openMode, openPage, openRunningPoint, serveDist } from './serve.mjs';
+import { chromium, devices, openMenuItem, openMode, openPage, openRunningPoint, serveDist } from './serve.mjs';
 
 const shots = process.argv.find((a) => a.startsWith('--shots='))?.split('=')[1];
 let failures = 0;
@@ -57,6 +57,11 @@ const read = (page, id) => page.evaluate((id) => new Promise((done) => {
   o.onsuccess = () => (o.result.transaction('keyval').objectStore('keyval').get('track:match:' + id).onsuccess = (e) => done(e.target.result));
 }), id);
 
+const keys = (page) => page.evaluate(() => new Promise((done) => {
+  const o = indexedDB.open('keyval-store');
+  o.onsuccess = () => (o.result.transaction('keyval').objectStore('keyval').getAllKeys().onsuccess = (e) => done(JSON.stringify(e.target.result)));
+}));
+
 await Promise.all(['iPhone 15', 'iPad Pro 11'].map(async (device) => {
   const check = (ok, m) => {
     console.log(`${ok ? 'PASS' : 'FAIL'}: ${device}: ${m}`);
@@ -65,6 +70,10 @@ await Promise.all(['iPhone 15', 'iPad Pro 11'].map(async (device) => {
   const ctx = await browser.newContext({ ...devices[device], serviceWorkers: 'block' });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => check(false, 'page error: ' + e.message));
+  const fits = async (what) => {
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    check(over <= 0, `${what} fits the width (${over} px over)`);
+  };
   const pic = async (name) => shots && (await page.waitForTimeout(400), await page.screenshot({ path: `${shots}/combine-${device.replace(/\W+/g, '-')}-${name}.png` }));
   await page.goto(server.url);
   await page.waitForSelector('.app-shell');
@@ -85,20 +94,76 @@ await Promise.all(['iPhone 15', 'iPad Pro 11'].map(async (device) => {
   await page.locator('.rv-settle').waitFor();
   check(/\b1\b/.test(await page.locator('.rv-settle').innerText()), 'only the one real disagreement is there to settle');
   await page.locator('.rv-settle').click();
-  const card = page.locator('.combine .chart-card', { hasText: 'Ann, Bo, Cy' });
-  await card.waitFor();
-  const chips = card.locator('.chip');
-  const said = await chips.allInnerTexts();
-  check(said.length === 2 && said.every((t) => /: Broke to (?!spot)\w+/.test(t)), `it names both bunkers (${said.join(' | ')})`);
-  check((await card.locator('.chip.on').count()) === 0, 'and nobody’s counts until someone picks');
+  await page.locator('.cg-grid').waitFor();
+  await fits('the combined game');
+  await pic('game');
+  await page.locator('.cg-top .btn.primary').tap();
+  const sides = page.locator('.cg-side');
+  await sides.first().waitFor();
+  const said = await sides.allInnerTexts();
+  check(said.length === 2 && said.every((t) => !/Spot \d/.test(t)) && /Ann/.test(said[0]) && /Bo/.test(said[1]), `it names both bunkers, and who said which (${said.join(' | ').replace(/\n/g, ', ')})`);
+  check((await page.locator('.cg-side.on').count()) === 0, 'and nobody’s counts until someone picks');
+  await fits('settling');
   await pic('settle');
-  await chips.nth(1).click();
-  await card.locator('.chip.on').waitFor();
-  const picks = (await read(page, 'Ann')).picks;
-  check(Object.values(picks).join() === 'Bo', 'a tap picks one, and it’s saved');
+  await sides.nth(1).tap();
+  await page.locator('.cg-grid').waitFor();
+  check((await page.locator('.cg-top b').first().innerText()) === 'Nothing to settle', 'a tap picks one, and nothing is left');
+  check(Object.values((await read(page, 'Ann')).picks).join() === 'Bo', 'and it’s saved');
   check(JSON.stringify([await read(page, 'Bo'), await read(page, 'Cy')]) === before, 'the scouts’ own copies never change');
-  check((await page.locator('option[value=combine]').innerText()) === 'Combine staff logs', 'and Stats has none left to count');
   await pic('settled');
+
+  // The practice game: six made-up scouts, and nothing saved.
+  const saved = await keys(page);
+  await page.locator('.pg-sub .pg-link').tap();
+  await page.locator('.review-home').waitFor();
+  await openMenuItem(page, 'Practice combining');
+  await page.locator('.cg-grid').waitFor();
+  await fits('the practice game');
+  await pic('practice');
+  const left = async () => parseInt(await page.locator('.cg-top .btn.primary').innerText(), 10);
+  const first = await left();
+  check(first > 2, `practice has things to settle (${first})`);
+  await page.locator('.cg-top .pg-link').tap();
+  check((await page.locator('.cg-scouts li').count()) === 6, 'all six scouts are listed');
+  check(/Too little to compare/.test(await page.locator('.cg-scouts').innerText()), 'the one with a thin log isn’t judged');
+  await pic('scouts');
+  await page.locator('.sheet-backdrop').tap({ position: { x: 5, y: 5 } });
+  await page.locator('.cg-top .btn.primary').tap();
+  await page.getByRole('heading', { name: 'Kim mixes up two bunkers' }).waitFor();
+  await fits('a whole-log fix');
+  await pic('mixed');
+  await page.getByRole('button', { name: 'Swap them in Kim’s log' }).tap();
+  await page.locator('.cg-side').first().waitFor();
+  await pic('ask');
+  await page.locator('.cg-undo').tap();
+  await page.getByRole('heading', { name: 'Kim mixes up two bunkers' }).waitFor();
+  check(true, 'Undo goes back to the question before');
+  await page.getByRole('button', { name: 'Swap them in Kim’s log' }).tap();
+  // Both, in the order they went.
+  while (!(await page.getByRole('button', { name: 'Both, quick move' }).count())) await page.locator('.cg-side').first().tap();
+  const title = await page.locator('.pg-title').innerText();
+  await page.getByRole('button', { name: 'Both, quick move' }).tap();
+  await page.locator('.cg-side').nth(1).tap();
+  await pic('both');
+  await page.locator('.cg-side').nth(0).tap();
+  await page.waitForFunction((t) => document.querySelector('.pg-title')?.innerText !== t || document.querySelector('.cg-grid'), title);
+  // Stop early, then finish later.
+  if (await page.locator('.cg-one').count()) await page.locator('.pg-sub .pg-link').tap();
+  await page.locator('.cg-grid').waitFor();
+  while (await page.locator('.cg-top .btn.primary').count()) {
+    await page.locator('.cg-top .btn.primary').tap();
+    while (await page.locator('.cg-one').count()) {
+      await page.getByRole('button', { name: 'Leave it open' }).tap();
+      await page.waitForTimeout(60);
+    }
+  }
+  check((await page.locator('.cg-q').count()) === 1, 'everything can be settled or left open (only the key’s ? is left)');
+  await pic('practice-done');
+  await page.locator('.cg-play').tap();
+  await page.locator('.replay-field, .replay').first().waitFor();
+  await fits('the replay');
+  await pic('play');
+  check((await keys(page)) === saved, 'practice saved nothing');
   await ctx.close();
 }));
 await browser.close();

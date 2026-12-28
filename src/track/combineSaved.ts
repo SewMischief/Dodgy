@@ -5,6 +5,7 @@ import { loadLayout, loadLibrary } from '../lib/store';
 import type { BunkerType, Layout } from '../lib/types';
 import { type BunkerSpot, bunkerFor } from './bunkerSpots';
 import { type Combined, type Field, combineAll } from './merge';
+import { listMatches, loadMatches, loadTournaments } from './store';
 import type { Match, Tournament } from './types';
 import { placesFrom } from './voicePlaces';
 
@@ -15,7 +16,7 @@ export const spotsOn = (layout: Layout, library: BunkerType[]): BunkerSpot[] =>
     return t && t.shape !== 'startbase' ? [{ id: b.id, x: b.x, y: b.y, r: footprintRadius(t, b.orientation) }] : [];
   });
 
-function fieldOn(layout: Layout, library: BunkerType[]): Field {
+export function fieldOn(layout: Layout, library: BunkerType[]): Field {
   const spots = spotsOn(layout, library);
   let places: ReturnType<typeof placesFrom> | undefined;
   return {
@@ -27,6 +28,15 @@ function fieldOn(layout: Layout, library: BunkerType[]): Field {
       return b && places.find((q) => q.x === b.x && q.y === b.y)?.name;
     },
   };
+}
+
+/** One game's copies, and what they're about. */
+export async function loadCopies(key: string): Promise<{ copies: Match[]; tour?: Tournament; layout?: Layout }> {
+  const [tours, list] = await Promise.all([loadTournaments(), listMatches()]);
+  const copies = await loadMatches(list.filter((m) => m.key === key).map((m) => m.id));
+  const tour = tours.find((t) => t.id === copies[0]?.tournamentId);
+  const id = copies[0]?.layoutId ?? tour?.layoutId;
+  return { copies, tour, layout: id ? await loadLayout(id) : undefined };
 }
 
 /** Layouts are loaded only for games that more than one scout has. */

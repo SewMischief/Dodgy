@@ -48,6 +48,7 @@ const SandboxScreen = lazy(() => import('./sandbox/SandboxScreen'));
 const LibraryHome = lazy(() => import('./library/LibraryHome'));
 const ArchiveScreen = lazy(() => import('./archive/ArchiveScreen'));
 const ReviewHome = lazy(() => import('./review/ReviewHome'));
+const CombinedGame = lazy(() => import('./review/CombinedGame'));
 const TeamScreen = lazy(() => import('./components/TeamScreen'));
 const PlansScreen = lazy(() => import('./plans/PlansScreen'));
 const ProfileScreen = lazy(() => import('./components/ProfileScreen'));
@@ -286,8 +287,9 @@ export default function App() {
     return <LibraryScreen library={lib} onChange={updateLibrary} back={screen.from ? 'Library' : 'Events'} onBack={() => setScreen(screen.from ? { name: screen.from } : { name: 'layouts' })} />;
   }
   if (screen.name === 'review') {
-    const stats = (start: { matchId?: string; tab?: 'combine'; tourId?: string }) => setScreen({ name: 'track', start: { name: 'stats', ...start }, title: 'Stats' });
-    return <ReviewHome onReplay={(matchId) => stats({ matchId })} onSettle={(tourId) => stats({ tab: 'combine', tourId })} onStats={(tourId) => stats({ tourId })} />;
+    const stats = (start: { matchId?: string; tourId?: string }) => setScreen({ name: 'track', start: { name: 'stats', ...start }, title: 'Stats' });
+    if (screen.game) return <CombinedGame key={screen.game} gameKey={screen.game} library={lib} up={{ to: 'Games', go: () => setScreen({ name: 'review' }) }} />;
+    return <ReviewHome onReplay={(matchId) => stats({ matchId })} onCombined={(game) => setScreen({ name: 'review', game })} onStats={(tourId) => stats({ tourId })} />;
   }
   if (screen.name === 'archive') {
     return <ArchiveScreen onEvent={(id) => setScreen({ name: 'event', id })} onTour={(id) => setScreen({ name: 'track', start: { name: 'tour', id }, title: 'Scout' })} />;

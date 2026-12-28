@@ -81,19 +81,19 @@ await page.waitForSelector('.app-shell');
 await openGames();
 for (const f of await page.locator('.rv-group .fm-fold', { hasText: 'replay' }).all()) {
   await f.click();
-  if (await page.locator('.rv-line', { hasText: '2 staff copies' }).count()) break;
+  if (await page.locator('.rv-line', { hasText: '2 scouts' }).count()) break;
 }
-const info = await page.locator('.rv-line', { hasText: '2 staff copies' }).first().innerText();
+const info = await page.locator('.rv-line', { hasText: '2 scouts' }).first().innerText();
 check(info.includes(`${made.points} points`) && info.includes('1 to settle'), `the copies line up by score: ${made.points} points and only the one real disagreement (${info.replace(/\n/g, ' | ')})`);
 if (made.out) {
   check(await page.locator('.rv-settle').isVisible(), 'the disagreement shows as a thing to settle');
   await page.locator('.rv-settle').click();
   await page.waitForTimeout(1200);
-  check((await page.locator('.st-bar .pg-filter').first().innerText()).includes('Combine staff logs'), 'and opens Stats › Combine staff logs');
+  check((await page.locator('.cg-top').first().innerText()).includes('1 to settle'), 'and opens the combined game');
   await openGames();
 }
 await openReplays(page);
-await page.locator('button.rv-line').first().click();
+await page.locator('button.rv-line', { hasNotText: 'scouts' }).first().click();
 await page.waitForTimeout(1500);
 check((await page.locator('.st-bar .pg-filter').first().innerText()).includes('Replay'), 'a game opens in Replay');
 check(errors.length === 0, `no page errors${errors.length ? ': ' + errors[0] : ''}`);

@@ -1,0 +1,51 @@
+/* The combined game (Review), and settling where scouts disagree. */
+.combined .pad { padding-bottom: 24px; }
+.combined h2 { margin: 0; font-size: 21px; }
+.combined h3 { margin: 0; font-size: 17px; }
+.cg-made { margin: 0 0 8px; }
+.cg-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 10px; }
+.cg-top > .pg-link, .cg-play { margin-left: auto; }
+.cg-teams { display: flex; margin-bottom: 12px; }
+.cg-teams .btn { flex: 0 1 auto; min-width: 0; padding: 0 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cg-cols, .cg-one { display: grid; gap: 16px; }
+.cg-cols > *, .cg-one > * { min-width: 0; }
+.cg-grid { overflow-x: auto; }
+.cg-grid table { border-collapse: collapse; font-size: 13px; }
+.cg-grid tbody + tbody::before { content: ''; display: block; height: 10px; }
+.cg-grid th, .cg-grid td { padding: 0; border-bottom: 1px solid var(--line); text-align: center; height: 40px; }
+.cg-grid tr > :first-child { position: sticky; left: 0; z-index: 1; min-width: 84px; max-width: 128px; padding-right: 8px; background: var(--bg); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cg-team > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.cg-team { display: flex; align-items: center; gap: 6px; }
+.cg-grid button { width: 100%; min-width: 44px; height: 40px; padding: 0 3px; border: 0; background: none; color: var(--text); font: inherit; white-space: nowrap; }
+.cg-grid .now { background: var(--panel-2); }
+.cg-grid .none { background: repeating-linear-gradient(135deg, var(--panel-2) 0 4px, transparent 4px 9px); }
+.cg-no { display: inline-block; width: 18px; height: 18px; border: 2px dashed var(--muted); border-radius: 50%; vertical-align: middle; }
+.cg-q, .cg-grid button.cg-q { display: inline-grid; place-items: center; width: 28px; min-width: 28px; height: 28px; border: 2px solid #111; border-radius: 50%; background: #facc15; color: #111; font-weight: 800; font-style: normal; vertical-align: middle; }
+/* The whole cell is the target, not only the circle. */
+.cg-grid td:has(.cg-q) { position: relative; }
+.cg-grid button.cg-q::after { content: ''; position: absolute; inset: 0; }
+.cg-key { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; }
+.cg-key .cg-q { width: 20px; min-width: 20px; height: 20px; margin-left: 10px; font-size: 13px; }
+.cg-field { position: relative; width: 100%; aspect-ratio: 5 / 4; max-height: 62vh; border-radius: 12px; overflow: hidden; }
+.cg-one .cg-field { margin-top: 6px; }
+.cg-when { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.cg-ask { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; margin-top: 8px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); font: inherit; text-align: left; }
+.cg-ask.open { border: 2px solid #e0a100; }
+.cg-ask > :last-child { margin-left: auto; }
+.cg-answers { display: grid; gap: 10px; align-content: start; }
+.cg-answers > p { margin: 0; }
+.cg-side { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 14px; border: 2px solid; border-radius: 14px; background: var(--panel); color: var(--text); font: inherit; text-align: left; }
+.cg-side.on { background: var(--panel-2); box-shadow: inset 0 0 0 2px currentColor; }
+.cg-side i { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: #fff; font-style: normal; font-weight: 800; }
+.cg-side > span { display: grid; min-width: 0; }
+.cg-foot { display: flex; gap: 10px; }
+.cg-foot .btn { flex: 1; }
+.cg-undo { display: inline-flex; align-items: center; gap: 6px; }
+.cg-scouts { list-style: none; margin: 0; padding: 0; }
+.cg-scouts li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.cg-scouts li > div { flex: 1; display: grid; }
+.cg-scouts .btn { min-width: 96px; }
+@media (min-width: 700px) {
+  .cg-cols { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
+  .cg-one { grid-template-columns: minmax(0, 1.5fr) minmax(240px, 1fr); align-items: start; }
+}

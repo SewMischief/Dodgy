@@ -1,7 +1,8 @@
-import type { Match, Point, TeamKey, TrackEvent } from './types';
+import type { LogFix, Match, Point, TeamKey, TrackEvent } from './types';
 import { flipSide, lineup, other, otherEnds } from './logic';
 import { lineUp } from './pointMatch';
-import { type Blended, type Split, blend } from './blend';
+import { type Split, blend } from './blend';
+import { type ScoutLog, compareLogs, swapped } from './scoutLogs';
 import { type BunkerSpot, bunkerFor } from './bunkerSpots';
 import { type Own, isOwn, toOwn, untimed } from './ownSteps';
 
@@ -11,10 +12,15 @@ import { type Own, isOwn, toOwn, untimed } from './ownSteps';
 // - Where players have steps of their own, the copies fill each other's gaps, player by player (blend.ts).
 // - Points with only team moments (before v3.89) can't be mixed: each player's whole log comes from one copy.
 
+/** One side of a disagreement. */
 export interface ConflictOption {
-  copyId: string;
-  staffName: string;
-  summary: string;
+  copyIds: string[];
+  /** The scouts who say so. */
+  names: string[];
+  text: string;
+  /** Where that is, and the run there. */
+  at?: [number, number];
+  path?: number[];
 }
 
 export interface Conflict {
@@ -22,8 +28,10 @@ export interface Conflict {
   pointIndex: number;
   team: TeamKey;
   player: string;
+  /** `log` = an older point, where one scout's whole log counts for this player. */
+  what: Split['what'] | 'log';
   options: ConflictOption[];
-  /** The copy that counts now. Empty = nobody's, until someone picks. */
+  /** What counts now: a copy, two joined by BOTH, OPEN, or empty until someone picks. */
   chosen: string;
   /** Someone picked. */
   settled: boolean;
@@ -40,6 +48,8 @@ export interface Combined {
   match: Match;
   copies: Match[];
   conflicts: Conflict[];
+  /** Every scout's log beside the others'. Empty with just one. */
+  logs: ScoutLog[];
 }
 
 /** Turn a copy round so its team A is the same team as the base copy's team A. */
@@ -79,16 +89,10 @@ const outSummary = (evs: TrackEvent[]) => {
   return o ? `Out in ${['breakout', 'mid game', 'close-out'][o.phase]}, moment ${o.beat}` : 'Not marked out';
 };
 
-/** What each scout says, where they disagree. */
-function sayings(splits: Split[], field?: Field): Map<string, string> {
-  const out = new Map<string, string[]>();
-  for (const { what, options } of splits)
-    options.forEach((o, n) => {
-      const place = (o.at && field?.name(...o.at)) || `spot ${n + 1}`;
-      const text = { breakout: `Broke to ${place}`, spot: `Moved to ${place}`, out: o.yes ? 'Out' : 'Still in after that', when: o.yes ? 'Out on the break' : 'Out later' }[what];
-      for (const c of o.copies) out.set(c, [...(out.get(c) ?? []), text]);
-    });
-  return new Map([...out].map(([c, t]) => [c, t.join(', ')]));
+/** One side of a split, in words. */
+function sayOption(what: Split['what'], o: Split['options'][number], n: number, field?: Field): string {
+  const place = (o.at && field?.name(...o.at)) || `Spot ${n + 1}`;
+  return { breakout: place, spot: place, out: o.yes ? 'Out' : 'Still in after that', when: o.yes ? 'Out on the break' : 'Out later' }[what];
 }
 
 /** What most of them say. A tie goes to the first. */
@@ -98,37 +102,52 @@ function most<T>(list: T[]): T {
   return [...n].reduce((a, b) => (b[1] > a[1] ? b : a))[0];
 }
 
+/** The game's points in order, each with every copy's own version of it, all from the same ends. */
+function lined(copies: Match[]): { rows: Array<Map<string, Point>>; off: Array<number | undefined> } {
+  const { slots, off } = lineUp(copies);
+  const rows = slots.map((slot) => {
+    const row = new Map(copies.flatMap((c, k) => (slot[k] < 0 ? [] : [[c.id, c.points[slot[k]]] as const])));
+    // A scout with the wrong start side drew everyone from the wrong end: turned round, it's the same thing.
+    const sideA = most([...row.values()].map((p) => p.sideA));
+    for (const [id, p] of row) if (p.sideA !== sideA) row.set(id, otherEnds(p));
+    return row;
+  });
+  return { rows, off };
+}
+
 export function combine(copies: Match[], field?: Field): Combined {
   const sorted = [...copies].sort((a, b) => Number(!!a.imported) - Number(!!b.imported) || a.createdAt - b.createdAt);
   const base = sorted[0];
-  if (sorted.length === 1) return { key: base.key, match: base, copies: sorted, conflicts: [] };
-  const all = sorted.map((c) => align(base, c));
+  if (sorted.length === 1) return { key: base.key, match: base, copies: sorted, conflicts: [], logs: [] };
+  // What was settled is merged from every copy, the base's own first, so it counts on any scout's device.
+  const fixes: Record<string, LogFix> = {};
+  for (const c of sorted) for (const [id, f] of Object.entries(c.fixes ?? {})) fixes[id] = { ...f, ...fixes[id] };
+  const read = sorted.map((c) => {
+    const turned = align(base, c);
+    const swap = fixes[c.id]?.swap;
+    return swap && field ? swapped(turned, swap, field.spots) : turned;
+  });
+  const on = read.filter((c) => !fixes[c.id]?.off);
+  const all = on.length ? on : read;
+  const { rows, off } = lined(all);
   const picks = { ...(base.picks ?? {}) };
   for (const c of all) Object.assign(picks, c.picks ?? {}, base.picks ?? {});
-  const { slots, off } = lineUp(all);
   const where = (x: number, y: number) => field && bunkerFor(x, y, field.spots);
   const conflicts: Conflict[] = [];
   const points: Point[] = [];
 
-  for (let i = 0; i < slots.length; i++) {
-    // Each copy's own point for this slot.
-    const at = new Map<Match, Point>();
-    all.forEach((c, k) => slots[i][k] >= 0 && at.set(c, c.points[slots[i][k]]));
-    const pt = (c: Match) => at.get(c)!;
-    const have = all.filter((c) => at.has(c));
-    if (!have.length) continue;
-    // Everyone's own copy comes first on their own device, so an answer is looked for under each copy's point.
+  rows.forEach((row, i) => {
+    const at = new Map(row);
+    const pt = (c: Match) => at.get(c.id)!;
+    const have = all.filter((c) => at.has(c.id));
     const pointIds = have.map((c) => pt(c).id);
-    // A scout with the wrong start side drew everyone from the wrong end: turned round, it's the same thing.
-    const sideA = most(have.map((c) => pt(c).sideA));
-    for (const c of have) if (pt(c).sideA !== sideA) at.set(c, otherEnds(pt(c)));
-    // One scout's steps and another's team moments: the moments become each player's own order too.
     const own = have.some((c) => isOwn(pt(c)));
+    // One scout's steps and another's team moments: the moments become each player's own order too.
     if (own)
       for (const c of have) {
         const p = toOwn(pt(c));
         // A copy whose clock was touched has no times to add; which copy that was can't be told once they're one.
-        at.set(c, p.cut ? untimed(p) : p);
+        at.set(c.id, p.cut ? untimed(p) : p);
       }
     // Point result and players: the first copy that finished the point with the result most of them have.
     const done = have.filter((c) => pt(c).done);
@@ -164,32 +183,27 @@ export function combine(copies: Match[], field?: Field): Combined {
         const evsOf = (c: Match) => pt(c).events.filter((e) => e.team === T && e.player === P);
         const withEv = have.filter((c) => evsOf(c).length || pt(c).steps?.[key]?.length);
         if (!withEv.length) continue;
-        const id = `${pointIds[0]}:${key}`;
-        // Picks from before v3.95 went by the point's place in the game.
-        const pick = [...pointIds.map((p) => picks[`${p}:${key}`]), picks[`${i}:${key}`]].find((x) => x && withEv.some((c) => c.id === x));
-        const conflict = (sums: Map<string, string>, chosen: string) =>
-          conflicts.push({
-            id,
-            pointIndex: points.length,
-            team: T,
-            player: P,
-            options: withEv.filter((c) => sums.has(c.id)).map((c) => ({ copyId: c.id, staffName: c.staffName || 'Someone', summary: sums.get(c.id)! })),
-            chosen,
-            settled: !!pick,
-          });
+        // Older picks were for one scout's whole log of a player, and before v3.95 went by the point's place in the game.
+        const old = [...pointIds.map((p) => picks[`${p}:${key}`]), picks[`${i}:${key}`]].find((x) => withEv.some((c) => c.id === x));
+        const names = (ids: string[]) => ids.map((id) => have.find((c) => c.id === id)!.staffName || 'Someone');
+        const about = { pointIndex: points.length, team: T, player: P };
         // Whose log leads: the one picked, else the scout on this team, else whoever saw something.
-        const lead = pick ?? (withEv.includes(owner) && evsOf(owner).length ? owner : withEv.find((c) => evsOf(c).length) ?? withEv[0]).id;
+        const lead = old ?? (withEv.includes(owner) && evsOf(owner).length ? owner : withEv.find((c) => evsOf(c).length) ?? withEv[0]).id;
         if (own) {
-          const b: Blended = blend(sources, { team: T, player: P }, where, lead, pick);
+          const saved = (id: string) => pointIds.map((p) => picks[`${p}:${key}:${id}`]).find(Boolean) ?? old;
+          const b = blend(sources, { team: T, player: P }, where, lead, saved);
           merged.events.push(...b.events.map((e) => ({ ...e })));
           steps[key] = b.steps;
           from[key] = lead;
           if (b.open) open[key] = b.open;
-          if (b.splits.length) conflict(sayings(b.splits, field), pick ?? '');
+          for (const { id, what, options, pick } of b.splits)
+            conflicts.push({ ...about, id: `${pointIds[0]}:${key}:${id}`, what, options: options.map((o, n) => ({ copyIds: o.copies, names: names(o.copies), text: sayOption(what, o, n, field), at: o.at, path: o.path })), chosen: pick ?? '', settled: !!pick });
         } else {
-          const sums = new Map(withEv.map((c) => [c.id, outSummary(evsOf(c))]));
-          if (new Set(sums.values()).size > 1) conflict(sums, lead);
-          merged.events.push(...evsOf(have.find((c) => c.id === lead)!).map((e) => ({ ...e })));
+          const sides = new Map<string, string[]>();
+          for (const c of withEv) sides.set(outSummary(evsOf(c)), [...(sides.get(outSummary(evsOf(c))) ?? []), c.id]);
+          const saved = pointIds.map((p) => picks[`${p}:${key}:log`]).find((x) => withEv.some((c) => c.id === x)) ?? old;
+          if (sides.size > 1) conflicts.push({ ...about, id: `${pointIds[0]}:${key}:log`, what: 'log', options: [...sides].map(([text, ids]) => ({ copyIds: ids, names: names(ids), text })), chosen: saved ?? lead, settled: !!saved });
+          merged.events.push(...evsOf(have.find((c) => c.id === (saved ?? lead))!).map((e) => ({ ...e })));
         }
       }
     });
@@ -211,13 +225,14 @@ export function combine(copies: Match[], field?: Field): Combined {
       if (o) e.by = o.by;
     }
     points.push(merged);
-  }
+  });
 
   return {
     key: base.key,
-    match: { ...base, points, picks, timeoutsA: Math.max(...all.map((c) => c.timeoutsA)), timeoutsB: Math.max(...all.map((c) => c.timeoutsB)) },
+    match: { ...base, points, picks, fixes, timeoutsA: Math.max(...all.map((c) => c.timeoutsA)), timeoutsB: Math.max(...all.map((c) => c.timeoutsB)) },
     copies: sorted,
     conflicts,
+    logs: compareLogs(read, all === read || on.length === read.length ? rows : lined(read).rows, field?.spots, fixes),
   };
 }
 
