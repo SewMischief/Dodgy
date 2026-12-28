@@ -8,12 +8,12 @@ import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import FieldView, { Label, useFit } from './FieldView';
 import PlayerMark from './PlayerMark';
 import QuickButton from './QuickButton';
-import { EDITING, LookLine, PAINT, PICKED, RunLine, SHOT, ShootingFrom, WayMark } from './RunMarks';
+import { EDITING, LookLine, PICKED, RunLine, WayMark } from './RunMarks';
 import { looking, moveOf, spotAfter, stepAt } from './breakoutPlay';
 import { iconPlan } from './iconShape';
 import { type PlayerState, pkey, teamSide } from './logic';
 import { newId } from '../lib/store';
-import { type Own, didIn, facing, markEnd, marked, onField, playedOf, putMove, setStep, stepNow, swiped } from './ownSteps';
+import { type Own, didIn, facing, marked, onField, playedOf, putMove, setStep, stepNow, swiped } from './ownSteps';
 import { type Move, type Pt, shotFrom } from './runs';
 import type { PlacedOutline } from './select';
 import type { TeamKey } from './types';
@@ -149,8 +149,6 @@ export default function OwnField({ p, over, layout, library, placed, states, col
     busy: () => false,
   });
   const { live, sel } = drags;
-  /** Shoot is down: the mark it will leave, before the finger lifts. */
-  const pointing = slot >= 0 && !live && !locked(slot) ? drags.way : undefined;
 
   // Keeps the step being worked on in view where there isn't room for them all.
   const numbers = useRef<HTMLDivElement>(null);
@@ -180,26 +178,35 @@ export default function OwnField({ p, over, layout, library, placed, states, col
 
   const px = (n: number) => n / fit.scale;
   const held = drags.held;
+  /** A player's step with whatever a finger is changing right now. */
+  const seen = (i: number, k: number): Move => {
+    const now = live?.i === i && k === stepOf(i) ? live.move : i === slot && k === at ? drags.next : null;
+    return now ? marked(now, spotAfter(b, i, k - 1), facing(p, men[i]), iconR * 2.7) : moveIn(i, k, drawn);
+  };
+  const arrows = (i: number, k: number) => {
+    const m = seen(i, k);
+    const from = spotAfter(drawn, i, k - 1);
+    return m.shots.map((s, n) => <WayMark key={'w' + n} from={shotFrom(m, s, from)} to={[s.tx, s.ty]} still={s.still} />);
+  };
   /** With a drag in it, so the steps after it stay joined while a finger moves. */
   const drawn = useMemo(() => (live && live.i === slot && open ? playedOf(putMove(p, men[live.i], open.step, live.move, newId)) : b), [live, p, men, slot, open, b]);
   const drawStep = (i: number, k: number) => {
     const mine = i === slot;
     const full = mine && k === shown;
     const dragged = live?.i === i && k === stepOf(i);
-    const m = dragged ? marked(live.move, live.start, facing(p, men[i]), iconR * 2.7) : moveIn(i, k, drawn);
+    const m = seen(i, k);
     const from = spotAfter(drawn, i, k - 1);
     const st = stepAt(drawn, i, k);
     return (
       <Group key={i + ':' + k} opacity={full || dragged ? 1 : mine ? 0.35 : 0.5}>
         {m.path.length > 1 && <RunLine path={m.path} color={colors[men[i].team]} picked={full} dash={!!st?.shooting && !st.shots} />}
-        {(full || !mine) && m.path.length > 1 && m.shots.map((s, n) => (s.still && !mine ? null : <ShootingFrom key={n} path={m.path} a={s.a} b={s.b} />))}
         {full && looking(st) && <LookLine from={m.path.at(-1) ?? from} to={[st.tx, st.ty]} />}
-        {(full || !mine) && m.shots.map((s, n) => <WayMark key={'w' + n} from={shotFrom(m, s, from)} to={[s.tx, s.ty]} still={s.still} />)}
+        {!mine && arrows(i, k)}
       </Group>
     );
   };
   /** The step the picked player's lines show in full. Until they start their next one, that's the last one they did. */
-  const shown = slot < 0 ? 0 : open || didIn(p, men[slot], at) || live?.i === slot ? at : Math.max(1, ...b.slots[slot].steps.map((s) => s.beat));
+  const shown = slot < 0 ? 0 : open || didIn(p, men[slot], at) || live?.i === slot || drags.next ? at : Math.max(1, ...b.slots[slot].steps.map((s) => s.beat));
   const mine: Move = slot < 0 ? { path: [], shots: [] } : moveIn(slot, at);
   const note = held >= 0 ? `Let go to edit ${called(held)} step ${holds(held)}` : slot < 0 ? '' : edit ? `Editing ${called(slot)} step ${at}` : open ? why(slot) ?? '' : '';
   /** A hold in progress comes before what just happened. */
@@ -235,18 +242,15 @@ export default function OwnField({ p, over, layout, library, placed, states, col
               const plan = iconPlan(s.face, upField, s.split);
               return <PlayerMark key={keyOf(i)} x={x} y={y} r={iconR} plan={plan} alive={s.alive} color={colors[w.team]} ink={ink[w.team]} number={number(w.team, w.player)} name={showNames ? called(i) : undefined} ring={held === i ? EDITING : i === slot ? (edit ? EDITING : PICKED) : undefined} watched={isWatched(w.team, w.player)} flagged={s.penalties.length > 0} />;
             })}
+            {/* Over the circles: after a short run, theirs would hide the arrow. */}
+            {slot >= 0 && arrows(slot, shown)}
             {slot >= 0 && !live && !locked(slot) && mine.path.length > 1 && <Circle x={mine.path[0][0]} y={mine.path[0][1]} radius={px(6)} fill="#fff" stroke={colors[men[slot].team]} strokeWidth={px(3)} />}
-            {!live && drags.dots().map((d) => <Circle key={d.n + d.k} x={d.at[0]} y={d.at[1]} radius={px(8)} fill={PAINT} stroke={SHOT} strokeWidth={px(2)} />)}
-            {pointing && <WayMark from={spots[slot]} to={markEnd(spots[slot], pointing, facing(p, men[slot]), iconR * 2.7)} still />}
             {!live && sel && (
-              <>
-                <Circle x={sel.at[0]} y={sel.at[1]} radius={px(12)} stroke="#dc2626" strokeWidth={px(3)} />
-                <Group x={sel.cross[0]} y={sel.cross[1]} scaleX={px(1)} scaleY={px(1)}>
-                  <Circle radius={15} fill="#dc2626" stroke="#fff" strokeWidth={2} />
-                  <Line points={[-5, -5, 5, 5]} stroke="#fff" strokeWidth={3} lineCap="round" />
-                  <Line points={[5, -5, -5, 5]} stroke="#fff" strokeWidth={3} lineCap="round" />
-                </Group>
-              </>
+              <Group x={sel.cross[0]} y={sel.cross[1]} scaleX={px(1)} scaleY={px(1)}>
+                <Circle radius={15} fill="#dc2626" stroke="#fff" strokeWidth={2} />
+                <Line points={[-5, -5, 5, 5]} stroke="#fff" strokeWidth={3} lineCap="round" />
+                <Line points={[5, -5, -5, 5]} stroke="#fff" strokeWidth={3} lineCap="round" />
+              </Group>
             )}
           </FieldView>
           <span className={'bk-said' + (pill ? ' on' : '') + (pill && pill === note && orange ? ' edit' : '')} role="status">{pill}</span>
@@ -288,6 +292,11 @@ export default function OwnField({ p, over, layout, library, placed, states, col
         className={'thumb shoot' + (drags.shooting ? ' on' : '')}
         disabled={over && !edit}
         {...drags.shoot}
+        onPointerDown={(e) => {
+          // Only looking at an earlier step: Shoot is for the one they're on.
+          if (open && !edit && !ended(slot)) onOpen(null);
+          drags.shoot.onPointerDown(e);
+        }}
         onContextMenu={(e) => e.preventDefault()}
         onClick={(e) => e.detail === 0 && drags.shootTap()}
       >

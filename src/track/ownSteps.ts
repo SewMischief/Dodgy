@@ -96,9 +96,8 @@ export const marked = (m: Move, start: Pt, dir: 1 | -1, long: number): Move => (
   ...m,
   shots: m.shots.map((s) => {
     const from = shotFrom(m, s, start);
-    const way = s.way ?? wayTo(from, [s.tx, s.ty], dir);
-    const [tx, ty] = markEnd(from, way, dir, long);
-    return { ...s, way, tx, ty };
+    const [tx, ty] = markEnd(from, s.way ?? 'S', dir, long);
+    return { ...s, tx, ty };
   }),
 });
 /** A plan's breakout, as something seen: its shots keep only which way they go, and a plain aim isn't a sighting. */
@@ -191,7 +190,7 @@ export function putMove(p: Own, w: Who, step: number, m: Move, newId: () => stri
     const start = spotAfter(now, slot, beat - 1);
     const aim = (q: Shot): TrackEvent => {
       const [x, y] = shotFrom(move, q, start);
-      return { ...base, id: newId(), kind: 'aim', x, y, shot: { a: q.a, b: q.b, ...(q.still && { still: true }), way: q.way ?? wayTo([x, y], [q.tx, q.ty], facing(p, w)) } };
+      return { ...base, id: newId(), kind: 'aim', x, y, shot: { a: q.a, b: q.b, ...(q.still && { still: true }), way: q.way ?? 'S' } };
     };
     const shots = [...move.shots].sort((a, b) => a.a - b.a);
     const delay = move.path.length ? shots.filter((q) => q.still && !q.a) : [];

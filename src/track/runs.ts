@@ -352,11 +352,7 @@ export function dotsOf(m: Move, men: Pt[], scale: number): Dot[] {
 /** A dot dragged to p. */
 export function dragDot(m: Move, d: Pick<Dot, 'n' | 'k'>, p: Pt): Move {
   const change = (s: Shot): Shot => {
-    if (d.k === 'to') {
-      // Which way it goes now is for the screen to read from where the dot went.
-      const { way: _, ...shot } = s;
-      return { ...shot, tx: p[0], ty: p[1] };
-    }
+    if (d.k === 'to') return { ...s, tx: p[0], ty: p[1] };
     const f = along(p, m.path);
     if (d.k === 'ab') return { ...s, a: f, b: f };
     return d.k === 'a' ? { ...s, a: min(f, s.b - 0.03) } : { ...s, b: max(f, s.a + 0.03) };

@@ -11,7 +11,6 @@ const { bunkerCard } = await import('./bunkerStats.ts');
 const { combine } = await import('./merge.ts');
 const { made, checkMade } = await import('../lib/version.ts');
 const { breakoutFromPoint, stateAt, switchEnds } = await import('./logic.ts');
-const { dragDot } = await import('./runs.ts');
 const { lastChange } = await import('./undoLabel.ts');
 
 let n = 0;
@@ -90,17 +89,13 @@ test('taking back a run, or one shot, leaves the rest of the step joined', () =>
 
 test('a shot is saved as straight, left, or right, never with a target', () => {
   const shot = { a: 0, b: 0, still: true as const };
-  let p = o.putMove(point(), a1, 1, { path: [], shots: [{ ...shot, tx: 90, ty: 40, way: 'L' }] }, id);
+  const p = o.putMove(point(), a1, 1, { path: [], shots: [{ ...shot, tx: 90, ty: 40, way: 'L' }] }, id);
   assert.deepEqual([p.events[0].tx, p.events[0].ty, p.events[0].shot?.way], [undefined, undefined, 'L']);
   const kept = o.playedOf(p).slots[0].steps[0].shots![0];
   assert.deepEqual([kept.way, kept.tx, kept.ty], ['L', p.events[0].x, p.events[0].y], 'and nothing makes one up');
   const { heat } = computeStats([{ match: game([{ ...p, done: true, winner: 'A' }]) }], {});
   assert.deepEqual([heat.looking.length, heat.shotAt.length, heat.shootingFrom.length], [0, 0, 1]);
-  // Its mark dragged to the other side.
-  const m = o.marked({ path: [], shots: [kept] }, [3, 46], 1, 10);
-  assert.ok(m.shots[0].ty < 46);
-  p = o.putMove(p, a1, 1, dragDot(m, { n: 0, k: 'to' }, [12, 60]), id);
-  assert.equal(p.events[0].shot?.way, 'R');
+  assert.ok(o.marked({ path: [], shots: [kept] }, [3, 46], 1, 10).shots[0].ty < 46);
 });
 
 test('a swipe on Shoot follows the screen, and is saved as the player’s own left or right', () => {

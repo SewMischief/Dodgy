@@ -94,23 +94,14 @@ async function run(device, least, viewport) {
     check((await page.locator('.thumb.shoot .way.lit').count()) === 1, 'the button lights the side while the finger is down');
     await pic('swipe');
   });
-  check((await ways()) === 'SL', 'a swipe up is the left of someone facing right');
-  await shoot(-30);
-  await page.locator('.thumb.shoot').tap();
-  check((await ways()) === 'SL', 'the same way again from the same spot adds nothing');
+  check((await ways()) === 'L', 'a swipe up is the left of someone facing right, and changes the shot they already take there');
+  await shoot(30);
+  check((await ways()) === 'R', 'a swipe the other way changes it again');
   await shoot(4, -40);
-  check((await ways()) === 'SL', 'a swipe backwards saves nothing');
+  check((await ways()) === 'R', 'a swipe backwards saves nothing');
   await pic('shot');
-  // Its dot, dragged to the other side.
-  const dots = () => page.evaluate(() => {
-    const st = window.Konva.stages.at(-1);
-    const r = st.container().getBoundingClientRect();
-    return st.find('Circle').filter((n) => n.fill() === '#fde047').map((c) => c.getAbsolutePosition()).map((q) => [q.x + r.left, q.y + r.top]);
-  });
-  const up = (await dots()).sort((a, b) => a[1] - b[1])[0];
-  check(!!up && Math.abs(up[1] - at(40, 22)[1]) < 45, 'each shot has a dot, close to the player');
-  await drag(up, [up[0], up[1] + 90]);
-  check((await ways()) === 'SR', 'dragging the dot changes the side');
+  const dots = () => page.evaluate(() => window.Konva.stages.at(-1).find('Circle').filter((n) => n.fill() === '#fde047').length);
+  check((await dots()) === 0, 'the arrow has no dots on it');
   await set.tap();
   p = await now();
   check(typeof p.steps[me][1] === 'number' && p.steps[me][1] > 0, `a later Set saves when it was tapped (${p.steps[me][1]} ms)`);
@@ -130,6 +121,9 @@ async function run(device, least, viewport) {
   await tap(at(40, 22), 700);
   check(await page.locator('.bk-said.edit').isVisible(), 'holding the player opens it to edit');
   await pic('edit');
+  await shoot(-30);
+  await shoot(30);
+  check((await now()).events.filter((e) => e.beat === 1 && e.shot).map((e) => e.shot.way).join('') === 'R', 'in a step opened again, another swipe changes the shot too');
   await drag(at(40, 22), at(44, 34));
   await set.tap();
   p = await now();
@@ -189,6 +183,27 @@ async function run(device, least, viewport) {
   await wait(150);
   const ran = (await now()).events.filter((e) => e.player === third);
   check(ran.some((e) => e.kind === 'move' && e.shooting) && ran.some((e) => e.shot?.way === 'R' && !e.shot.still), 'Shoot held and swiped while they run is a shot on the run, that way');
+  await pic('run');
+  await shoot(-30);
+  check((await ways(`A:${third}`)) === 'L', 'a swipe after the run changes that shot’s side');
+  await page.locator('.thumb.shoot').tap();
+  await shoot(30);
+  check((await ways(`A:${third}`)) === 'LR', 'a tap is a new shot from where they stopped, and a swipe then changes that one');
+  const tip = await page.evaluate(() => {
+    const st = window.Konva.stages.at(-1);
+    const r = st.container().getBoundingClientRect();
+    const a = st.find('Arrow').filter((n) => n.fill() === '#fde047').at(-2);
+    const q = a.getAbsoluteTransform().point({ x: a.points().at(-2), y: a.points().at(-1) });
+    return [q.x + r.left, q.y + r.top];
+  });
+  await tap(tip);
+  await shoot(30);
+  check((await ways(`A:${third}`)) === 'RR', 'a tapped shot is the one a swipe changes');
+  await set.tap();
+  await steps.nth(0).tap();
+  await shoot(-30);
+  const later = (await now()).events.filter((e) => e.player === third && e.shot);
+  check(later.map((e) => e.beat + e.shot.way).join() === '1R,1R,2L', 'after Set, even looking at the set step, a swipe is their next step');
 
   await chip('right', 0).tap();
   await page.locator('.sel-out').tap();

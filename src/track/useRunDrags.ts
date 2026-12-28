@@ -120,8 +120,9 @@ export function useRunDrags(host: RunHost) {
   };
 
   const dots = (): Dot[] => {
-    const { picked, runners, move, scale, locked } = h.current;
-    return picked < 0 || runners[picked].out || locked(picked) ? [] : dotsOf(move(picked), runners.map((r) => r.at), scale);
+    const { picked, runners, move, scale, locked, way } = h.current;
+    // Scout's shots are plain arrows (Goldy, Dec 28): a tap and its X, or another swipe, changes one.
+    return way || picked < 0 || runners[picked].out || locked(picked) ? [] : dotsOf(move(picked), runners.map((r) => r.at), scale);
   };
   /** The X beside a tapped shot, wherever it's clearest and on the glass. */
   const cross = (): Pt | null => {
@@ -149,12 +150,12 @@ export function useRunDrags(host: RunHost) {
     else save(i, { ...m, shots: m.shots.filter((_, k) => k !== n) }, `${name(i)} shot removed`);
   };
   const shotUnder = (p: Pt, i: number) => {
-    const { move, start, scale, bunkers, aim, runners } = h.current;
+    const { move, start, scale, bunkers, aim, runners, way } = h.current;
     const m = move(i);
     // Over a bunker, the closer of the shot's line and the bunker's middle was meant.
     const b = bunkerAt(p[0], p[1], bunkers, Math.max(1, 8 / scale));
     const reach = b ? Math.min(12, gap([b.x, b.y], p) * scale) : 12;
-    const found = shotAt(m, start(i), p, dots(), scale, reach);
+    const found = shotAt(m, start(i), p, way ? m.shots.map((s, n) => ({ n, k: 'to', at: [s.tx, s.ty] })) : dots(), scale, reach);
     const looks = aim?.(i);
     if (found || !looks) return found;
     const l: Pt[] = [runners[i].at, looks];
@@ -325,7 +326,7 @@ export function useRunDrags(host: RunHost) {
     e.currentTarget.setPointerCapture?.(e.pointerId);
     const d = drag.current;
     if (d && d.kind !== 'run' && d.kind !== 'tail') return;
-    setSel(null);
+    if (!h.current.way) setSel(null);
     shoot.current = { down: performance.now(), used: !!d, x: e.clientX, y: e.clientY, dx: 0, dy: 0 };
     if (d) d.held = false;
     d?.press.push({ at: trail(d), down: shoot.current.down });
@@ -337,6 +338,24 @@ export function useRunDrags(host: RunHost) {
     [s.dx, s.dy] = [e.clientX - s.x, e.clientY - s.y];
     redrawScreen();
   };
+  /**
+   * Scout: what lifting the finger from Shoot now would leave. A swipe always sets the side (Goldy, Dec 28): of the
+   * shot that was tapped, else of the last one in this step, else of a new one. No swipe is a straight shot from where
+   * they stand. A shot from before the run is over, so neither changes it unless it was tapped.
+   */
+  const swung = (): Move | null => {
+    const { picked, runners, move, start, locked } = h.current;
+    const way = picked < 0 || runners[picked].out || locked(picked) || shoot.current?.used ? undefined : swipe(picked);
+    if (!way) return null;
+    const m = move(picked);
+    const f = m.path.length ? 1 : 0;
+    const here = m.shots.findIndex((s) => s.still && s.a === f);
+    const last = m.shots.reduce((k, s, i) => (s.still && s.a < f ? k : k < 0 || s.a >= m.shots[k].a ? i : k), -1);
+    const n = sel?.i === picked && sel.n !== AIM ? sel.n : here >= 0 || way === 'S' ? here : last;
+    if (m.shots[n]) return { ...m, shots: m.shots.map((s, k) => (k === n ? { ...s, way } : s)) };
+    const { shots } = shootHere(m, start(picked));
+    return { ...m, shots: [...m.shots, { ...shots[shots.length - 1], way }] };
+  };
   const shootTap = () => {
     const { picked, runners, move, start, taken, save, say, name, locked, way } = h.current;
     setSel(null);
@@ -344,14 +363,14 @@ export function useRunDrags(host: RunHost) {
     if (runners[picked].out) return say(`${name(picked)} is out`);
     const no = locked(picked);
     if (no) return say(no);
-    const m = move(picked);
-    const next = shootHere(m, start(picked), taken());
-    if (!way) return save(picked, next, `${name(picked)} shot standing`);
+    if (!way) return save(picked, shootHere(move(picked), start(picked), taken()), `${name(picked)} shot standing`);
     const to = swipe(picked);
-    if (!to) return say('Swipe toward the side they shoot');
-    const shot = { ...next.shots.at(-1)!, way: to };
-    if (m.shots.some((s) => s.still && s.a === shot.a && s.way === to)) return say(`${name(picked)} is already shooting ${WAY[to]}`);
-    save(picked, { ...next, shots: [...m.shots, shot] }, ''); // the mark by them says it, and a message could cover it
+    const next = swung();
+    if (!to || !next) return say('Swipe toward the side they shoot');
+    // The same way again isn't a change.
+    if (next.shots.every((q, k) => q.way === move(picked).shots[k]?.way)) return;
+    // The arrow by them says what changed, and a message could cover it.
+    save(picked, next, '');
   };
   const shootUp = (e: React.PointerEvent) => {
     const s = shoot.current;
@@ -374,7 +393,9 @@ export function useRunDrags(host: RunHost) {
     shoot: { onPointerDown: shootDown, onPointerMove: shootMove, onPointerUp: shootUp, onPointerCancel: shootUp },
     shootTap,
     shooting: !!shoot.current,
-    /** Scout: which way the finger on Shoot means for the picked player, before it lifts. */
+    /** Scout: what the picked player's move becomes if the finger lifts from Shoot now. */
+    next: shoot.current && !d && h.current.way ? swung() : null,
+    /** Scout: which way the finger on Shoot means for them. */
     way: shoot.current && h.current.picked >= 0 ? swipe(h.current.picked) : undefined,
     /** A finger is dragging this player (or their shot): what it makes of their move right now. */
     live: d?.far ? { i: d.i, kind: d.kind, move: result(d).move, start: h.current.start(d.i) } : null,
