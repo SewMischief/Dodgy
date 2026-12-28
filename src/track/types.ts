@@ -171,6 +171,8 @@ export interface Point {
   stopped?: number;
   /** Whose copy each player's steps came from, when several scouts' copies are combined. */
   from?: Record<string, string>;
+  /** Combined copies only: what the scouts disagree about for a player, keyed the same way, until someone picks. */
+  open?: Record<string, { spot?: true; out?: true }>;
   /** Highest beat used in each phase (so empty beats are kept). */
   beats: [number, number, number];
   started?: boolean;

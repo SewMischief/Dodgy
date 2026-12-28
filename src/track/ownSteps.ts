@@ -350,7 +350,7 @@ export function lengthOf(p: Own): number | undefined {
 }
 /** How long a player was in it (ms), when that's known. */
 export function aliveFor(p: Own, w: Who): number | undefined {
-  const all = lengthOf(p);
+  const all = p.open?.[keyOf(w)]?.out ? undefined : lengthOf(p);
   const out = p.events.find((e) => e.kind === 'out' && mine(w)(e));
   if (all === undefined || !out) return all;
   // A breakout out logged late (catching up) has no real time.
@@ -360,7 +360,7 @@ export function aliveFor(p: Own, w: Who): number | undefined {
 
 /** Where a player was over the point: each spot, and from when. Undefined when any of those times isn't known. */
 export function spotsHeld(p: Own, w: Who): Array<{ at: Pt; from: number }> | undefined {
-  if (cutShort(p, w)) return undefined;
+  if (cutShort(p, w) || p.open?.[keyOf(w)]?.spot) return undefined;
   const b = playedOf(p);
   const slot = onField(p).findIndex((x) => x.team === w.team && x.player === w.player);
   const out: Array<{ at: Pt; from: number }> = [{ at: spotAfter(b, slot, 1), from: 0 }];
@@ -376,11 +376,11 @@ export function spotsHeld(p: Own, w: Who): Array<{ at: Pt; from: number }> | und
   return out;
 }
 
-/** Everywhere a player may have been standing when something was tapped. One spot = it's known. */
+/** Everywhere a player may have been standing when something was tapped. One spot = it's known. None = nobody can say. */
 export function maybeAt(p: Own, w: Who, when: Tapped): Pt[] {
   const b = playedOf(p);
   const slot = onField(p).findIndex((x) => x.team === w.team && x.player === w.player);
-  if (slot < 0) return [];
+  if (slot < 0 || p.open?.[keyOf(w)]?.spot) return [];
   const n = Math.max(1, stepsSet(p, w), ...b.slots[slot].steps.map((s) => s.beat));
   let spots: Pt[] = [];
   for (let k = 1; k <= n; k++) {

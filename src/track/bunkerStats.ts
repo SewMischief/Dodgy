@@ -4,23 +4,12 @@
 // watched beats. Counts ("seen") use everything logged, since a logged sighting is a fact; a missing one is "not seen".
 // Pure (no store, no drawing), so it is tested on its own and only runs when a card is opened.
 
+import { type BunkerSpot, bunkerFor } from './bunkerSpots.ts';
 import { startSpot } from './startSpot.ts';
 import type { Match, Phase, Point, Side, TeamKey, Tournament, TrackEvent } from './types';
 import { beatSeconds, enough, everyoneWatched, ord, pointSeconds, watched } from './watch.ts';
 import { isUnknown } from './unknown.ts';
 import { type Own, aliveFor, cutShort, isOwn, lengthOf, maybeAt, onField, outTap, playedOf, spotsHeld, stepsSet } from './ownSteps.ts';
-
-/** A bunker on the layout, as the card needs it: where it is and how far its sides reach. */
-export interface BunkerSpot {
-  id: string;
-  x: number;
-  y: number;
-  /** Rough radius of its footprint, in feet. */
-  r: number;
-}
-
-/** How far outside a bunker's footprint a player still counts as playing it (feet). */
-export const REACH = 4;
 
 /** What the watched stretches say (E3). Percents come only from these. */
 export interface Watched {
@@ -116,20 +105,6 @@ function beats(p: Point): Array<{ phase: Phase; beat: number }> {
     for (let b = 1; b <= max[ph]; b++) out.push({ phase: ph, beat: b });
   });
   return out;
-}
-
-/** Which bunker a spot is in: the nearest one whose footprint (plus REACH) covers it. */
-export function bunkerFor(x: number, y: number, spots: BunkerSpot[]): string | undefined {
-  let best: string | undefined;
-  let bd = Infinity;
-  for (const s of spots) {
-    const d = Math.hypot(x - s.x, y - s.y);
-    if (d <= s.r + REACH && d - s.r < bd) {
-      bd = d - s.r;
-      best = s.id;
-    }
-  }
-  return best;
 }
 
 export interface Ctx {
@@ -233,7 +208,7 @@ export function bunkerCard(ids: string[], spots: BunkerSpot[], list: Ctx[]): Bun
 
       const len = lengthOf(p);
       if (len === undefined) return;
-      const held = men.map((w) => ({ w, spots: spotsHeld(p, w), out: p.events.some((e) => e.kind === 'out' && own(e, w)) ? aliveFor(p, w) : len }));
+      const held = men.map((w) => ({ w, spots: spotsHeld(p, w), out: aliveFor(p, w) }));
       // Between two of these, nobody moves, goes out, or starts being watched.
       const cuts = [...new Set([0, len, ...held.flatMap((h) => [...(h.spots ?? []).map((s) => s.from), h.out ?? 0]), ...(p.watch ?? []).flatMap((s) => [s.from <= 1 ? 0 : s.from, s.until ?? len])])].filter((t) => t >= 0 && t <= len).sort((x, y) => x - y);
       const sums = new Map<Watched, [number, number]>();

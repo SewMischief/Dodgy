@@ -75,6 +75,7 @@ const Replay = forwardRef<Konva.Stage | null, Props>(function Replay({ match, to
   }, [p, steps]);
 
   const show = useMemo(() => (isOwn(p) ? showOf(p) : null), [p]);
+  const disputed = Object.keys(p?.open ?? {}).length;
   /** How far `t` goes: seconds, or moments in an older point. */
   const len = show ? show.total : steps.length;
   // A second of a live point is a second, so that one needs fast speeds, not slow ones.
@@ -231,8 +232,9 @@ const Replay = forwardRef<Konva.Stage | null, Props>(function Replay({ match, to
       <PointNotes matchId={match.id} pointId={p?.id} />
       <input className="scrub" type="range" min={0} max={len} step={0.01} value={t} onChange={(e) => { setPlaying(false); setT(Number(e.target.value)); }} />
       {show && (p.from || !show.timed) && (
-        <p className="muted small">{p.from ? 'From two scouts’ logs. The order between them isn’t known.' : 'Each player’s own steps are in order. The order between players isn’t known.'}</p>
+        <p className="muted small">{p.from ? 'From more than one scout’s log. The order between them isn’t known.' : 'Each player’s own steps are in order. The order between players isn’t known.'}</p>
       )}
+      {disputed > 0 && <p className="muted small">Scouts disagree about {disputed} player{disputed > 1 ? 's' : ''} here, so part is left out. Settle it in Stats › Combine staff logs.</p>}
       <div className="replay-field" ref={wrapRef}>
         <FieldView ref={localStage} fit={fit} layout={layout} library={library}>
           {show && isOwn(p) ? <OwnShow p={p} show={show} t={t} r={iconR} colors={colors} ink={ink} number={num} name={names ? short : undefined} /> : <>
