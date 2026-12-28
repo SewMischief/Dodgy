@@ -1,27 +1,37 @@
-import type { Breakout } from './types';
-import { FIELD_LENGTH } from '../lib/types.ts';
+import type { Breakout, BreakoutStep } from './types';
+import { type Move, type Pt, type Shot, feet, gap, slim, spot, startFrom } from './runs.ts';
 import { startSpot } from './startSpot.ts';
 
-// Plays a saved breakout back as an animation. Nothing here is stored: it's worked out from the moves.
-// Each moment lasts as long as its longest run (everyone runs at the same pace), or long enough to see the shooting.
+// A saved breakout's steps: what each player does in one, how a change to one is saved, and how Play runs them.
+// Everyone runs at the same pace. A moment lasts as long as its longest run (and the shots they stand still for);
+// with `own`, nobody waits for the others.
 
 /** Feet per second everyone runs at. A guess for planning, never a claim about a real player. */
 export const PACE = 20;
 /** Average feet per second of a ball on its way (they leave at about 290 and slow down). */
 const BALL = 210;
 const BALLS_PER_SEC = 8;
+/** Seconds of standing and shooting: in breakouts from before v3.86, and now. */
 const SHOOT_FOR = 1.4;
+export const STAND_FOR = 0.8;
+/** Seconds a single point on the run shoots for. */
+const POINT_FOR = 0.3;
+/** Seconds Play holds the end when nobody waits for the others, so the last balls land. */
+const REST = 0.7;
 
-export type Step = Breakout['slots'][number]['steps'][number] & {
-  /** The whole route [x, y, ...], first point first, when it isn't a straight line. Only for playing, never saved. */
+export type Step = BreakoutStep & {
+  /** Plan's drawn route: like `path`, but where the player starts from too. Only for playing, never saved. */
   via?: number[];
 };
 export type Played = Omit<Breakout, 'slots'> & { slots: Array<{ label: string; steps: Step[] }> };
 
 export const stepAt = (b: Played, slot: number, beat: number) => b.slots[slot].steps.find((s) => s.beat === beat);
+export const lastBeat = (b: Played, slot: number) => Math.max(1, ...b.slots[slot].steps.map((s) => s.beat));
+/** Whether nobody waits for the others. A breakout with nothing in it yet starts that way. */
+export const onTheirOwn = (b: Played) => b.own ?? !b.slots.some((s) => s.steps.length);
 
 /** Where a slot stands once `beat` is over (its start spot before any move). */
-export function spotAfter(b: Played, slot: number, beat: number): [number, number] {
+export function spotAfter(b: Played, slot: number, beat: number): Pt {
   let at: Step | undefined;
   for (const s of b.slots[slot].steps) if (s.beat <= beat && (!at || s.beat > at.beat)) at = s;
   // Plan's runs start where they were drawn.
@@ -30,15 +40,65 @@ export function spotAfter(b: Played, slot: number, beat: number): [number, numbe
   return at ? [at.x, at.y] : startSpot('left', slot, 5);
 }
 
-/** The route a slot takes in one moment. */
-const route = (b: Played, slot: number, beat: number): number[] => stepAt(b, slot, beat)?.via ?? [...spotAfter(b, slot, beat - 1), ...spotAfter(b, slot, beat)];
+const pairs = (flat: number[]): Pt[] => Array.from({ length: flat.length >> 1 }, (_, i) => [flat[i * 2], flat[i * 2 + 1]]);
 
-const runTime = (b: Played, slot: number, beat: number) => {
-  const r = route(b, slot, beat);
-  let ft = 0;
-  for (let i = 2; i < r.length; i += 2) ft += Math.hypot(r[i] - r[i - 2], r[i + 1] - r[i - 1]);
-  return ft / PACE;
-};
+/** An aim that nobody said was a shot: it may be just looking. */
+export const looking = (s: Step | undefined): s is Step & { tx: number; ty: number } => !!s && s.tx !== undefined && s.ty !== undefined && !s.fire && !s.burst;
+
+/** A step's shots. Ones from before v3.86 are read from its aim line, but only if it was marked as shooting. */
+function shotsOf(s: Step | undefined): Shot[] {
+  if (s?.shots) return s.shots;
+  if (!s || s.tx === undefined || s.ty === undefined || !(s.fire || s.burst)) return [];
+  const at = { tx: s.tx, ty: s.ty };
+  const out: Shot[] = [];
+  const burst = s.burst ?? (s.shooting ? [0, 1] : []);
+  for (let i = 0; i + 1 < burst.length; i += 2) out.push({ a: burst[i], b: burst[i + 1], ...at });
+  if (s.fire) out.push({ a: 1, b: 1, ...at, still: true });
+  return out;
+}
+
+/** What a slot does in one moment: the route from where they stood, and the shots. */
+export function moveOf(b: Played, slot: number, beat: number): Move {
+  const s = stepAt(b, slot, beat);
+  const from = spotAfter(b, slot, beat - 1);
+  const to = spotAfter(b, slot, beat);
+  const drawn = s?.via ?? s?.path;
+  const path = drawn && drawn.length > 3 ? startFrom(pairs(drawn), from) : gap(from, to) > 0.01 ? [from, to] : [];
+  const shots = shotsOf(s);
+  return { path, shots: path.length ? shots : shots.map((q) => ({ ...q, a: 0, b: 0, still: true })) };
+}
+
+/**
+ * Saves what a slot does in one moment. An aim that may be just looking stays as it was, unless `look` is false.
+ * If they now end somewhere else, their next step starts there.
+ */
+export function withMove(b: Played, slot: number, beat: number, m: Move, look = true): Played {
+  const was = stepAt(b, slot, beat);
+  let from = spotAfter(b, slot, beat);
+  const start = spotAfter(b, slot, beat - 1);
+  const path = slim(m.path.length ? m.path : [start]);
+  const [x, y] = m.path.length ? path[path.length - 1] : start;
+  const step: Step = {
+    beat,
+    x,
+    y,
+    ...(path.length > 1 && { path: path.flat() }),
+    ...(m.shots.length && { shots: m.shots.map((s) => ({ ...s, a: +s.a.toFixed(4), b: +s.b.toFixed(4), tx: +s.tx.toFixed(2), ty: +s.ty.toFixed(2) })) }),
+    ...(look && looking(was) && { tx: was.tx, ty: was.ty }),
+    ...(look && was?.shooting && !was.fire && !was.burst && path.length > 1 && { shooting: true }),
+  };
+  const steps = b.slots[slot].steps.filter((s) => s.beat !== beat);
+  if (path.length > 1 || step.shots || step.tx !== undefined) steps.push(step);
+  steps.sort((p, q) => p.beat - q.beat);
+  // Someone who only stood there to shoot next moves along with them; a run just starts from the new spot.
+  for (const [i, s] of steps.entries()) {
+    if (s.beat <= beat) continue;
+    if (s.path || gap([s.x, s.y], from) > 0.01) break;
+    from = [s.x, s.y];
+    steps[i] = { ...s, x, y };
+  }
+  return { ...b, slots: b.slots.map((s, i) => (i === slot ? { ...s, steps } : s)) };
+}
 
 /** Plan's breakout as one moment: each runner takes their whole drawn route in one go. */
 export function asOneRun(b: Breakout): Played {
@@ -52,57 +112,145 @@ export function asOneRun(b: Breakout): Played {
   };
 }
 
-/** How far along a run (0 to 1) a point is, by the nearest spot on it. */
-export function along([x, y]: [number, number], [x0, y0]: [number, number], [x1, y1]: [number, number]): number {
-  const [dx, dy] = [x1 - x0, y1 - y0];
-  const d = dx * dx + dy * dy;
-  return d ? Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / d)) : 0;
+// ---- Play ----
+/** One slot's part of a moment, ready to play. */
+interface Act {
+  move: Move;
+  feet: number[];
+  /** Seconds of running, and of everything. */
+  run: number;
+  lasts: number;
+  stills: Shot[];
+  step?: Step;
 }
+function act(b: Played, slot: number, beat: number): Act {
+  const step = stepAt(b, slot, beat);
+  const move = moveOf(b, slot, beat);
+  const c = move.path.length ? feet(move.path) : [0];
+  const run = c[c.length - 1] / PACE;
+  const stills = step?.shots ? move.shots.filter((s) => s.still).sort((p, q) => p.a - q.a) : [];
+  return { move, feet: c, run, lasts: run + stills.length * STAND_FOR + (step?.fire ? SHOOT_FOR : 0), stills, step };
+}
+/** How far along the run they are `sec` seconds in, and the standing shot they're taking, if any. */
+function clock(p: Act, sec: number): { f: number; still?: Shot } {
+  let f = 0;
+  let t = Math.max(0, sec);
+  for (const s of p.stills) {
+    const go = Math.max(0, s.a - f) * p.run;
+    if (t < go) break;
+    t -= go;
+    f = Math.max(f, s.a);
+    if (t < STAND_FOR) return { f, still: s };
+    t -= STAND_FOR;
+  }
+  return { f: p.run ? Math.min(1, f + t / p.run) : 1 };
+}
+const standAt = (b: Played, slot: number, beat: number, p: Act, f: number): Pt => (p.move.path.length ? spot(p.move.path, f, p.feet) : spotAfter(b, slot, beat));
 
-/** Where they aim until it's changed: the other team's same spot, straight across the field. */
-export const acrossFrom = (x: number, y: number): [number, number] => [FIELD_LENGTH - x, y];
-
-/** Seconds each moment lasts, first moment first. */
+/** Seconds each moment lasts, first moment first, when everyone waits for each one. */
 export function momentLengths(b: Played): number[] {
-  const n = Math.max(1, ...b.slots.flatMap((s) => s.steps.map((q) => q.beat)));
-  return Array.from({ length: n }, (_, k) =>
-    Math.max(0.6, ...b.slots.map((_, i) => runTime(b, i, k + 1) + (stepAt(b, i, k + 1)?.fire ? SHOOT_FOR : 0))),
-  );
+  const n = Math.max(...b.slots.map((_, i) => lastBeat(b, i)));
+  return Array.from({ length: n }, (_, k) => Math.max(0.6, ...b.slots.map((_, i) => act(b, i, k + 1).lasts)));
 }
 
 /** Everyone's spot `sec` seconds into moment `beat`. */
-export function poseAt(b: Played, slot: number, beat: number, sec: number): [number, number] {
-  const r = route(b, slot, beat);
-  let left = Math.max(0, sec) * PACE;
-  for (let i = 2; i < r.length; i += 2) {
-    const [x0, y0, x, y] = r.slice(i - 2, i + 2);
-    const d = Math.hypot(x - x0, y - y0);
-    if (left < d) return [x0 + ((x - x0) * left) / d, y0 + ((y - y0) * left) / d];
-    left -= d;
-  }
-  return [r[r.length - 2], r[r.length - 1]];
+export function poseAt(b: Played, slot: number, beat: number, sec: number): Pt {
+  const p = act(b, slot, beat);
+  return standAt(b, slot, beat, p, clock(p, sec).f);
 }
 
 /**
  * Balls in the air `sec` seconds into moment `beat`: [tail x, y, front x, y]. Only for shots someone
- * drew: an aim line on its own may be just looking, so it never shows paint.
+ * drew: an aim line on its own may be just looking, so it never shows paint. Nobody shoots after `until`.
  */
-export function ballsAt(b: Played, slot: number, beat: number, sec: number): Array<[number, number, number, number]> {
-  const st = stepAt(b, slot, beat);
-  if (!st || !(st.fire || st.burst) || st.tx === undefined || st.ty === undefined) return [];
-  const run = runTime(b, slot, beat);
-  const shooting = (t: number) => (t >= run ? !!st.fire : st.burst ? st.burst.some((a, i) => i % 2 === 0 && t >= a * run && t <= st.burst![i + 1] * run) : !!st.shooting);
+export function ballsAt(b: Played, slot: number, beat: number, sec: number, until = Infinity): Array<[number, number, number, number]> {
+  const p = act(b, slot, beat);
+  const { step, move, run } = p;
+  if (!move.shots.length) return [];
+  /** The shots being fired at t. */
+  const firing = (t: number): { f: number; shots: Shot[] } => {
+    const { f, still } = clock(p, t);
+    if (!step?.shots) {
+      const [on, there] = [move.shots.filter((s) => !s.still), move.shots.filter((s) => s.still)];
+      return { f, shots: t >= run ? there : on.filter((s) => f >= s.a && f <= s.b) };
+    }
+    if (still) return { f, shots: [still] };
+    if (t >= p.lasts) return { f, shots: [] };
+    const point = POINT_FOR / run;
+    return { f, shots: move.shots.filter((s) => !s.still && (s.a < s.b ? f >= s.a && f <= s.b : f >= Math.min(s.a, 1 - point) && f <= Math.min(s.a, 1 - point) + point)) };
+  };
   const out: Array<[number, number, number, number]> = [];
-  for (let k = Math.max(0, Math.ceil((sec - 1) * BALLS_PER_SEC)); k / BALLS_PER_SEC <= sec; k++) {
+  for (let k = Math.max(0, Math.ceil((sec - 1) * BALLS_PER_SEC)); k / BALLS_PER_SEC <= Math.min(sec, until); k++) {
     const left = k / BALLS_PER_SEC;
-    if (!shooting(left)) continue;
-    const [x, y] = poseAt(b, slot, beat, left);
-    const [dx, dy] = [st.tx - x, st.ty - y];
-    const d = Math.hypot(dx, dy);
-    const go = (sec - left) * BALL;
-    if (!d || go > d) continue;
-    const at = (f: number): [number, number] => [x + (dx * f) / d, y + (dy * f) / d];
-    out.push([...at(Math.max(0, go - 4)), ...at(go)]);
+    const { f, shots } = firing(left);
+    if (!shots.length) continue;
+    const [x, y] = standAt(b, slot, beat, p, f);
+    for (const s of shots) {
+      const [dx, dy] = [s.tx - x, s.ty - y];
+      const d = Math.hypot(dx, dy);
+      const go = (sec - left) * BALL;
+      if (!d || go > d) continue;
+      const at = (n: number): Pt => [x + (dx * n) / d, y + (dy * n) / d];
+      out.push([...at(Math.max(0, go - 4)), ...at(go)]);
+    }
   }
   return out;
+}
+
+/** The whole breakout laid out in time. */
+export interface Timeline {
+  total: number;
+  /** Where a slot is in its steps `t` seconds in. */
+  at: (slot: number, t: number) => { beat: number; sec: number };
+  /** Their balls in the air then. */
+  balls: (slot: number, t: number) => Array<[number, number, number, number]>;
+  /** The numbered buttons: how long each step or moment lasts, for one slot, or for everyone (null). */
+  parts: (slot: number | null) => number[];
+}
+export function timeline(b: Played): Timeline {
+  /** Walks to t: which part, and how far into it. The last one runs on. */
+  const walk = (lens: number[], t: number) => {
+    let k = 0;
+    while (k < lens.length - 1 && t >= lens[k]) t -= lens[k++];
+    return { k, sec: t };
+  };
+  if (!onTheirOwn(b)) {
+    const lens = momentLengths(b);
+    const at = (_: number, t: number) => {
+      const { k, sec } = walk(lens, t);
+      return { beat: k + 1, sec: Math.min(sec, lens[k]) };
+    };
+    return {
+      total: lens.reduce((n, l) => n + l, 0),
+      at,
+      balls: (slot, t) => {
+        const { beat, sec } = at(slot, t);
+        return ballsAt(b, slot, beat, sec);
+      },
+      parts: () => lens,
+    };
+  }
+  // A step nobody filled in takes no time.
+  const lens = b.slots.map((_, i) => Array.from({ length: lastBeat(b, i) }, (_, k) => act(b, i, k + 1).lasts));
+  const total = Math.max(...lens.map((l) => l.reduce((n, x) => n + x, 0))) + REST;
+  const at = (slot: number, t: number) => {
+    const { k, sec } = walk(lens[slot], t);
+    return { beat: k + 1, sec };
+  };
+  return {
+    total,
+    at,
+    balls: (slot, t) => {
+      const { beat, sec } = at(slot, t);
+      // Balls from the step before are still on their way.
+      const out = ballsAt(b, slot, beat, sec, lens[slot][beat - 1]);
+      let late = sec;
+      for (let k = beat - 1; k > 0 && late < 1; k--) {
+        late += lens[slot][k - 1];
+        out.push(...ballsAt(b, slot, k, late, lens[slot][k - 1]));
+      }
+      return out;
+    },
+    parts: (slot) => (slot === null ? [total] : lens[slot]),
+  };
 }

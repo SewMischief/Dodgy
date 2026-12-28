@@ -649,7 +649,7 @@ function BreakoutLines({ b }: { b: Breakout }) {
         const end = pts[pts.length - 1];
         return (
           <g key={i}>
-            {pts.length > 1 && <polyline points={pts.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke={RUNNER[i % 5]} strokeWidth={1.4} strokeLinejoin="round" />}
+            {(pts.length > 1 || pts[0].path) && <polyline points={pts.map((p) => p.path?.join(' ') ?? `${p.x},${p.y}`).join(' ')} fill="none" stroke={RUNNER[i % 5]} strokeWidth={1.4} strokeLinejoin="round" />}
             <circle cx={end.x} cy={end.y} r={2.4} fill={RUNNER[i % 5]} stroke="#fff" strokeWidth={0.6} />
           </g>
         );

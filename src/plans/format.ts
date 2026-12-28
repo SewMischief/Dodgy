@@ -49,6 +49,14 @@ export interface PlanBody {
 
 /** The first Dodgy that reads this kind of plan. Raise it only when an older one couldn't open what we send. */
 export const NEEDS = '3.72';
+/** The first Dodgy that knows drawn routes, several shots, and steps nobody waits for. An older one would drop them quietly. */
+export const NEEDS_STEPS = '3.86';
+/** The oldest Dodgy that opens all of this plan. */
+export function needsOf(data: unknown): string {
+  const list = isObj(data) && Array.isArray(data.breakouts) ? data.breakouts : [];
+  const drawn = list.some((b) => isObj(b) && (b.own !== undefined || (Array.isArray(b.slots) && b.slots.some((s) => isObj(s) && Array.isArray(s.steps) && s.steps.some((t) => isObj(t) && (t.path || t.shots))))));
+  return drawn ? NEEDS_STEPS : NEEDS;
+}
 export const MAX = { layout: 80, layoutName: 200, layoutVersion: 80, name: 60, data: 1_000_000 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);

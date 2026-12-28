@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PACE, acrossFrom, along, asOneRun, ballsAt, momentLengths, poseAt, spotAfter, type Played, type Step } from './breakoutPlay.ts';
+import { PACE, STAND_FOR, asOneRun, ballsAt, looking, momentLengths, moveOf, onTheirOwn, poseAt, spotAfter, stepAt, timeline, withMove, type Played, type Step } from './breakoutPlay.ts';
+import { newRun, shootHere, spot, type Pt } from './runs.ts';
 
 const plan = (...steps: Step[][]): Played => ({ id: 'b', layoutId: 'l', name: 'B', updatedAt: 0, slots: Array.from({ length: 5 }, (_, i) => ({ label: `P${i + 1}`, steps: steps[i] ?? [] })) });
 
@@ -55,9 +56,81 @@ test('Shoot held for part of a run shows paint from that part only', () => {
   assert.ok(ballsAt(b, 0, 1, 2.5).length > 0, 'unless Shoot was still held');
 });
 
-test('A spot is placed along the run, and the first aim is straight across the field', () => {
-  assert.equal(along([15, 8], [10, 0], [30, 0]), 0.25);
-  assert.equal(along([0, 0], [10, 0], [30, 0]), 0);
-  assert.equal(along([5, 5], [10, 0], [10, 0]), 0, 'no run');
-  assert.deepEqual(acrossFrom(36, 103), [114, 103]);
+// ---- v3.86: drawn routes, several shots, delays, and nobody waiting ----
+const L: Pt[] = [[3.2, 46], [3.2, 66], [43.2, 66]];
+const shot = (a: number, b = a, still?: boolean) => ({ a, b, tx: 140, ty: 60, ...(still && { still }) });
+
+test('Play runs the drawn route, not a straight line', () => {
+  const b = withMove(plan(), 0, 1, { path: L, shots: [] });
+  assert.deepEqual(poseAt(b, 0, 1, 1), [3.2, 66]);
+  assert.deepEqual(spotAfter(b, 0, 1), [43.2, 66]);
+  assert.equal(momentLengths(b)[0], 60 / PACE);
+});
+
+test('A delay: they stand and shoot, then run', () => {
+  const b = withMove(plan(), 0, 1, newRun(shootHere({ path: [], shots: [] }, [3.2, 46]), L));
+  assert.deepEqual(poseAt(b, 0, 1, STAND_FOR - 0.01), [3.2, 46]);
+  assert.ok(ballsAt(b, 0, 1, 0.3).length > 0);
+  assert.deepEqual(poseAt(b, 0, 1, STAND_FOR + 1), [3.2, 66]);
+  assert.equal(ballsAt(b, 0, 1, STAND_FOR + 1.5).length, 0, 'and they don’t shoot on the way');
+  assert.equal(momentLengths(b)[0], 60 / PACE + STAND_FOR);
+});
+
+test('Several shots on one run each show their own paint', () => {
+  // 60 ft in 3 s: a point at 0.6 s, a stretch from 1.8 s to 2.1 s, and a stand at the end.
+  const b = withMove(plan(), 0, 1, { path: L, shots: [shot(0.2), { ...shot(0.6, 0.7), ty: 10 }, shot(1, 1, true)] });
+  const paint = (t: number) => ballsAt(b, 0, 1, t).length > 0;
+  assert.deepEqual([0.5, 0.75, 1.7, 1.95, 2.9, 3.2].map(paint), [false, true, false, true, false, true]);
+});
+
+test('Saving a step keeps an aim that may be just looking, and never turns it into a shot', () => {
+  const b = plan([{ beat: 1, x: 23.2, y: 46, tx: 100, ty: 46 }]);
+  assert.deepEqual(moveOf(b, 0, 1).shots, []);
+  const after = withMove(b, 0, 1, shootHere(moveOf(b, 0, 1), [23.2, 46]));
+  const st = stepAt(after, 0, 1)!;
+  assert.equal(st.shots?.length, 1);
+  assert.ok(looking(st) && st.tx === 100 && !st.fire);
+  assert.equal(stepAt(withMove(b, 0, 1, { path: [], shots: [] }, false), 0, 1), undefined);
+});
+
+test('An older shot changes into the new kind when its step is changed, once', () => {
+  const b = plan([{ beat: 1, x: 43.2, y: 46, tx: 140, ty: 46, shooting: true, burst: [0.25, 0.5], fire: true }]);
+  const m = moveOf(b, 0, 1);
+  assert.deepEqual(m.shots.map((s) => [s.a, s.b, !!s.still]), [[0.25, 0.5, false], [1, 1, true]]);
+  const st = stepAt(withMove(b, 0, 1, m), 0, 1)!;
+  assert.deepEqual(Object.keys(st).sort(), ['beat', 'path', 'shots', 'x', 'y']);
+});
+
+test('A new end for step 1 is where step 2 starts, whether they run or stand there', () => {
+  let b = withMove(plan(), 0, 1, { path: L, shots: [] });
+  b = withMove(b, 0, 2, shootHere({ path: [], shots: [] }, [43.2, 66]));
+  b = withMove(b, 0, 3, { path: [[43.2, 66], [60, 66], [60, 90]], shots: [shot(0.5)] });
+  b = withMove(b, 0, 1, { path: [[3.2, 46], [30, 30]], shots: [] });
+  assert.deepEqual(spotAfter(b, 0, 2), [30, 30], 'still standing there');
+  const m = moveOf(b, 0, 3);
+  assert.deepEqual(m.path[0], [30, 30]);
+  assert.deepEqual(m.path.at(-1), [60, 90]);
+  assert.equal(spot(m.path, 0)[0], 30);
+  b = withMove(b, 0, 1, { path: [], shots: [] });
+  assert.deepEqual(spotAfter(b, 0, 2), [3.2, 46], 'back at the start once step 1 is cleared');
+});
+
+test('Nobody waits for the others in a new breakout, and everyone still does in an older one', () => {
+  const steps: Step[][] = [[{ beat: 1, x: 23.2, y: 46 }, { beat: 2, x: 43.2, y: 46 }], [{ beat: 1, x: 63.2, y: 53 }]];
+  const old = plan(...steps);
+  assert.ok(!onTheirOwn(old) && onTheirOwn(plan()));
+  assert.deepEqual(timeline(old).at(0, 2), { beat: 1, sec: 2 }, 'waits for the 60 ft run');
+  const own = timeline({ ...old, own: true });
+  assert.deepEqual(own.at(0, 1.5), { beat: 2, sec: 0.5 });
+  assert.deepEqual(own.at(1, 1.5), { beat: 1, sec: 1.5 });
+  assert.ok(own.total > 3 && own.total < 4);
+  assert.deepEqual(own.parts(0).map((s) => +s.toFixed(3)), [1, 1]);
+});
+
+test('Paint fired at the end of one step still lands during the next', () => {
+  let b: Played = { ...plan(), own: true };
+  b = withMove(b, 0, 1, shootHere({ path: [], shots: [] }, [3.2, 46]));
+  b = withMove(b, 0, 2, { path: [[3.2, 46], [43.2, 46]], shots: [] });
+  assert.ok(timeline(b).balls(0, STAND_FOR + 0.2).length > 0);
+  assert.equal(timeline(b).balls(0, STAND_FOR + 1).length, 0);
 });

@@ -12,7 +12,7 @@
 // - A layout has a different id on every device, so the field's shared id is the one from the first send. Devices that
 //   open the plan remember it, and a first send looks for the same bunkers in the list before starting a new one.
 import type { PlansApi } from './api.ts';
-import { canChange, hashOf, isMine, MAX, NEEDS, tooNew, type PlanBody, type PlanInfo, type PlanList } from './format.ts';
+import { canChange, hashOf, isMine, MAX, needsOf, tooNew, type PlanBody, type PlanInfo, type PlanList } from './format.ts';
 import { cleanSkips, skipText, type Skip } from './parts.ts';
 import { RELEASE } from '../lib/version.ts';
 import { isTeamCopy, teamCopyId } from '../lib/teamCopy.ts';
@@ -332,7 +332,7 @@ export function makePlans({ api, beside, own, fields, uuid = () => crypto.random
       layoutName: i.layoutName,
       layoutVersion: i.drawing.fingerprint || 'empty',
       name: i.name,
-      needs: NEEDS,
+      needs: needsOf(data),
       data: out.length ? { ...(data as object), leftOut: out } : data,
       base,
       ...(i.game && !base && { game: true as const }),

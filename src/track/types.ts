@@ -2,6 +2,7 @@
 // (x along the 150 ft length, 0 = left back line; y across the 120 ft width).
 
 import type { Split } from './iconShape';
+import type { Shot } from './runs';
 
 export type Side = 'left' | 'right';
 export type TeamKey = 'A' | 'B';
@@ -218,6 +219,26 @@ export interface Match {
   gameClock?: { acc: number; at?: number };
 }
 
+/** What one player does in one moment (`beat`) of a breakout. */
+export interface BreakoutStep {
+  beat: number;
+  /** Where they end up. */
+  x: number;
+  y: number;
+  /** The drawn route [x, y, ...], first point first. Unset = straight there. */
+  path?: number[];
+  /** Their shots. Once a step has these, `fire`, `burst`, and their target are gone from it. */
+  shots?: Shot[];
+  /** An aim line. Without `fire` or `burst` it can mean only looking, so it never becomes a shot. */
+  tx?: number;
+  ty?: number;
+  shooting?: boolean;
+  /** Before v3.86: shoots at tx,ty once there. */
+  fire?: boolean;
+  /** Before v3.86: which stretches of the run they shoot on: from, to, from, to… as parts of it (0 to 1). */
+  burst?: number[];
+}
+
 /** A saved breakout for our own team: a set of beats for five slots, drawn for the left side. */
 export interface Breakout {
   id: string;
@@ -226,7 +247,12 @@ export interface Breakout {
   /** Whose breakout this is (team name). Unset = Seattle Uprising (Goldy, Dec 11). */
   team?: string;
   /** Up to 5 slots; each slot is a list of moves (beat order) and optional aim. */
-  slots: Array<{ label: string; steps: Array<{ beat: number; x: number; y: number; tx?: number; ty?: number; shooting?: boolean; /** Shoots at tx,ty once there. Older breakouts have only the aim line. */ fire?: boolean; /** Which stretches of the run they shoot on: from, to, from, to… as parts of it (0 to 1). Unset with `shooting` = the whole run. */ burst?: number[] }> }>;
+  slots: Array<{ label: string; steps: BreakoutStep[] }>;
+  /**
+   * Each player goes on to their next step as soon as they finish one. Unset = everyone waits for each moment, as in
+   * every breakout made before v3.86.
+   */
+  own?: boolean;
   updatedAt: number;
 }
 

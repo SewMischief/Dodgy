@@ -108,7 +108,7 @@ export function picksIn(c: Content, typeName: (typeId: string) => string | undef
     });
   return [
     ...marks('breakouts', 'Breakout'),
-    ...c.breakouts.map((b): Pick => ({ skip: `breakouts:${b.id}`, part: 'breakouts', name: b.name, lines: b.slots.map((s) => s.steps.flatMap((t) => [t.x, t.y])).filter((l) => l.length > 2) })),
+    ...c.breakouts.map((b): Pick => ({ skip: `breakouts:${b.id}`, part: 'breakouts', name: b.name, lines: b.slots.map((s) => s.steps.flatMap((t) => t.path ?? [t.x, t.y])).filter((l) => l.length > 2) })),
     ...marks('lanes', 'Lane'),
     ...marks('bounces', 'Bounce'),
     ...c.zones.map((z): Pick => ({ skip: `zones:${z.id}`, part: 'zones', name: z.name || 'Zone', lines: [z.points], color: z.color })),
