@@ -7,6 +7,7 @@ import type { Tournament } from '../track/types';
 import { K_EVENTS, eventKey, listEvents, loadAllEvents, loadEvent, saveEvent } from './store';
 import type { DodgyEvent } from './types';
 import { isPro } from './pro';
+import { yearIn } from '../lib/names';
 
 export const FLAG = 'events-v1';
 /** Set by undo: the move stays undone until it's turned back on. */
@@ -22,8 +23,6 @@ interface UndoInfo {
 
 const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
-
-const yearIn = (s?: string) => s?.match(/\b(19|20)\d\d\b/)?.[0];
 /** "World Cup" + 2026 → "World Cup 2026"; a name that already has a year keeps it. */
 const withYear = (name: string, year?: string) => (yearIn(name) || !year ? name.trim() : `${name.trim()} ${year}`);
 const keyOf = (name: string) => name.trim().toLowerCase().replace(/\s+/g, ' ');

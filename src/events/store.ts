@@ -1,6 +1,7 @@
 // Events are stored on the iPad (IndexedDB), like layouts: a small list plus one record per event.
 import { del, get, set } from 'idb-keyval';
 import type { EventInfo, Layout } from '../lib/types';
+import { nameWithYear } from '../lib/names';
 import { saveLayout } from '../lib/store';
 import type { DodgyEvent, EventShortcuts, EventSummary } from './types';
 
@@ -49,14 +50,6 @@ export async function loadAllEvents(): Promise<DodgyEvent[]> {
 }
 
 const newEventId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-const hasYear = (s: string) => /\b(19|20)\d\d\b/.test(s);
-
-/** Events are always told apart by year (Goldy): a name without one gets the first day's year, or this year's. */
-export function nameWithYear(name: string, start?: string): string {
-  const n = name.trim() || 'New event';
-  if (hasYear(n)) return n;
-  return `${n} ${start?.slice(0, 4) || new Date().getFullYear()}`;
-}
 
 export function blankEvent(): DodgyEvent {
   const now = Date.now();
@@ -83,21 +76,22 @@ export async function saveEventInfo(e: DodgyEvent): Promise<DodgyEvent> {
 
 /**
  * Makes sure an event has its own tournament, so Teams, Schedule, Track, and Stats all work on the same record.
- * Uses a tournament of the same name that isn't in another event, or makes an empty one. Also gives the
+ * Uses one that isn't in another event, with this id or the same name, or makes an empty one. Also gives the
  * tournament the event's main field when it has none. Returns the event as saved.
  */
-export async function ensureTournament(e: DodgyEvent): Promise<DodgyEvent> {
+export async function ensureTournament(e: DodgyEvent, id?: string): Promise<DodgyEvent> {
   const { loadTournaments, saveTournament } = await import('../track/store');
   const tours = await loadTournaments();
   let tour = e.tournamentId ? tours.find((t) => t.id === e.tournamentId) : undefined;
   if (!tour) {
     const taken = new Set((await loadAllEvents()).filter((x) => x.id !== e.id).map((x) => x.tournamentId));
+    const free = tours.filter((t) => !taken.has(t.id));
     const key = e.name.trim().toLowerCase();
-    tour = key ? tours.find((t) => !taken.has(t.id) && t.name.trim().toLowerCase() === key) : undefined;
+    tour = free.find((t) => t.id === id) ?? (key ? free.find((t) => t.name.trim().toLowerCase() === key) : undefined);
   }
   const now = Date.now();
   if (!tour) {
-    tour = { id: `${now.toString(36)}${Math.random().toString(36).slice(2, 7)}`, name: e.name.trim() || 'New tournament', event: e.name.trim() || undefined, division: 'Pro X-Ball', layoutId: e.layoutIds[0], teams: [], createdAt: now, updatedAt: now };
+    tour = { id: id && !tours.some((t) => t.id === id) ? id : `${now.toString(36)}${Math.random().toString(36).slice(2, 7)}`, name: e.name.trim() || 'New tournament', event: e.name.trim() || undefined, division: 'Pro X-Ball', layoutId: e.layoutIds[0], teams: [], createdAt: now, updatedAt: now };
     await saveTournament(tour);
   } else if (!tour.layoutId && e.layoutIds[0]) {
     await saveTournament({ ...tour, layoutId: e.layoutIds[0], updatedAt: now });

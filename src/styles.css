@@ -680,13 +680,15 @@ html[data-look='lodge'] { --dim-on: #b8925a; --dim-glow: #b8925a66; --dim-off: #
 .event-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0 4px; }
 .event-title { flex: 1; min-width: 200px; display: grid; gap: 2px; }
 .event-title h2 { margin: 0; font-size: 20px; }
-.event-chip { font-size: 13px; font-weight: 800; padding: 5px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); white-space: nowrap; }
+.event-chip { font-size: 13px; font-weight: 800; padding: 5px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); white-space: nowrap; flex: none; }
 .event-chip.live { background: #2fbf71; border-color: #2fbf71; color: #fff; }
 .event-chip.closed { opacity: .7; }
 .event-group.status-closed .layout-list { opacity: .75; }
 .event-group.sandbox .event-title h2 { opacity: .85; }
 .event-empty { margin: 0 4px; }
 .event-pick { display: grid; gap: 8px; }
+.event-pick .btn { padding-block: 8px; white-space: normal; }
+.from-trip { padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
 .event-status { display: grid; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .other-divisions { margin-top: 14px; }
 .other-divisions > summary { cursor: pointer; font-weight: 700; padding: 10px 4px; color: var(--muted); }
@@ -1889,7 +1891,8 @@ html.tablet .pg-link { font-size: 18px; }
 html.tablet .pg-add, html.tablet .pg-head .ur-c { zoom: 1.4; }
 /* What a list shows, picked from one box above it. */
 .pg-filter { position: relative; flex: 1; min-width: 0; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); font: 600 15px var(--font); text-align: left; cursor: pointer; }
-.event-screen > .pg-filter { flex: none; margin-bottom: 12px; }
+:is(.event-screen, .ro-page) > .pg-filter { flex: none; }
+.event-screen > .pg-filter { margin-bottom: 12px; }
 .pg-filter svg { flex: none; width: 18px; height: 18px; color: var(--muted); }
 .pg-filter[aria-expanded='true'] svg { transform: rotate(180deg); }
 /* A few quiet choices in a row, like + Player and Delete under a team. */

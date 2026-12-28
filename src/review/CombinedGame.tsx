@@ -7,7 +7,7 @@ import PageHead, { PageUp } from '../components/PageHead';
 import { Sheet } from '../components/Sheet';
 import { UndoIcon } from '../components/UndoIcon';
 import { defaultIn } from '../lib/defaultLayout';
-import { listText } from '../plans/parts';
+import { listText } from '../lib/names';
 import { Ic } from '../lib/lineIcons';
 import { listLayouts, loadLayout } from '../lib/store';
 import type { BunkerType, Layout } from '../lib/types';

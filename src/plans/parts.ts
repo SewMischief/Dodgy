@@ -1,6 +1,7 @@
 // What someone can leave out of a plan they send: a whole part (every lane), or single things in it (one lane). The
 // bunkers always go.
 import type { LayoutNote, Mark, PlacedBunker, Zone } from '../lib/types';
+import { listText } from '../lib/names.ts';
 import { routeOf } from '../track/breakoutPlay.ts';
 import type { Breakout } from '../track/types';
 
@@ -28,7 +29,6 @@ export function skipText(skips: Skip[]): string {
   });
   return listText(said);
 }
-export const listText = (words: string[]) => (words.length < 3 ? words.join(' and ') : `${words.slice(0, -1).join(', ')}, and ${words.at(-1)}`);
 export const cleanSkips = (v: unknown): Skip[] =>
   Array.isArray(v) ? v.slice(0, 2000).filter((s): s is Skip => typeof s === 'string' && s.length < 150 && (PARTS as readonly string[]).includes(s.split(':')[0])) : [];
 

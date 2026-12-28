@@ -34,6 +34,12 @@ test('rosters: our team first, then the empty ones by name', () => {
   assert.deepEqual(noOurs.map((x) => x.id), ['ours']);
 });
 
+test('a team that could be either of two is asked about, and isn’t also an empty roster', () => {
+  const t = tour({ teams: [...tour().teams, { id: 'x', name: 'Twins', players: [] }, { id: 'y', name: 'Cats', players: [] }] });
+  const left = thingsLeft({ main: { bunkers: 1, breakouts: 1 }, tour: t, either: ['Twins'] });
+  assert.deepEqual(left.map((x) => [x.text, x.detail, x.fix]), [['Which Twins is it?', 'Two in the Library have that name', 'rosters'], ['1 roster is empty', 'Cats', 'rosters']]);
+});
+
 test('no games means the schedule is left', () => {
   assert.deepEqual(thingsLeft({ main: { bunkers: 1, breakouts: 1 }, tour: tour({ games: [] }) }).map((x) => x.id), ['schedule']);
 });

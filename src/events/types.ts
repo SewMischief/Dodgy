@@ -30,8 +30,24 @@ export interface DodgyEvent {
   checklist: ChecklistItem[];
   trip?: Trip;
   shortcuts?: EventShortcuts;
+  /**
+   * Its trip in the team's app (teamTrip.ts). `was`: what both had when they were last brought together, so it's clear
+   * later which side changed. Version 0: sent, but the answer never came.
+   */
+  teamTrip?: { id: string; version: number; was?: TripInfo };
   /** Set by the move to events: where this event came from. */
   migratedFrom?: { layoutIds?: string[]; tournamentIds?: string[]; names?: string[] };
+}
+
+/** What an event and its trip have in common: all that ever goes to the team's app. */
+export interface TripInfo {
+  name: string;
+  place: string;
+  /** YYYY-MM-DD, or empty. */
+  start: string;
+  end: string;
+  /** Names only, never players. */
+  teams: string[];
 }
 
 /** The short version kept in the events list, so the list loads without opening every event. */
