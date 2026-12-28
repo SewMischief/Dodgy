@@ -440,8 +440,8 @@ details.fold > .match-rows { margin: 2px 0 8px; }
 .bk-time { flex: 1; min-width: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
 .bk-moment { position: relative; flex: 1 1 0; min-width: 44px; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--text); font: inherit; font-weight: 800; }
 .bk-moment.on { border: 2px solid var(--text); }
-/* Beats the blue glow of anything picked. */
-.bk .bk-moment.edit { border-color: #f97316 !important; box-shadow: 0 0 0 2px #f97316 !important; }
+/* The glow of anything picked, in orange. */
+.bk-moment.edit { --sel-blue: #f97316; --sel-glow: 0 0 0 2px #f97316; }
 .bk-moment, .bk-man { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .bk-moment i { position: absolute; inset: 0 auto 0 0; background: #1d4ed850; }
 .bk-moment b { position: relative; }
