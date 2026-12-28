@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import PageHead, { PageUp } from '../components/PageHead';
 import { DM_ICON, useDodgyItems } from '../components/DodgyMenu';
 import { Arrow, Circle, Group, Line } from 'react-konva';
+import { ShotLine } from '../components/ShotLine';
 import type { BunkerType, Layout } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { loadLayout } from '../lib/store';
@@ -301,7 +302,8 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
                   <Group key={i + ':' + k} opacity={play ? 0.45 : 1}>
                     {(x0 !== x || y0 !== y) && <Line points={st?.via ?? [x0, y0, x, y]} stroke={RUN} strokeWidth={0.8} lineCap="round" dash={st?.shooting && !st.burst ? DASH : undefined} />}
                     {st?.burst && <Bursts from={[x0, y0]} to={[x, y]} burst={st.burst} />}
-                    {st?.tx !== undefined && !(play && (st.fire || st.burst)) && (
+                    {st?.tx !== undefined && !(play && (st.fire || st.burst)) && (st.fire ? <ShotLine points={[x, y, st.tx, st.ty ?? y]} color={SHOT} /> :
+                      // An aim on its own may be just looking, so it stays a dashed line with no paint.
                       <Arrow points={[x, y, st.tx, st.ty ?? y]} stroke={SHOT} fill={SHOT} strokeWidth={0.45} pointerLength={2} pointerWidth={2} dash={DASH} />
                     )}
                   </Group>
