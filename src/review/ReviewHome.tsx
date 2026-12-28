@@ -5,7 +5,8 @@ import PageHead, { PagePick } from '../components/PageHead';
 import { useDodgyItems } from '../components/DodgyMenu';
 import { SECTION_ICON } from '../lib/sectionIcons';
 import { loadAllEvents } from '../events/store';
-import { combineAll } from '../track/merge';
+import { combineSaved } from '../track/combineSaved';
+import type { Combined } from '../track/merge';
 import { listMatches, loadMatches, loadTournaments } from '../track/store';
 import { listNotes } from '../track/gameNotesStore';
 import type { Tournament } from '../track/types';
@@ -23,7 +24,7 @@ export default function ReviewHome({ onReplay, onSettle, onStats }: { onReplay: 
   const [tours, setTours] = useState<Tournament[] | null>(null);
   const [tourId, setTourId] = useState<string | null>(null);
   const [rows, setRows] = useState<GameRow[] | null>(null);
-  const [data, setData] = useState<{ combined: ReturnType<typeof combineAll>; notes: Map<string, number> } | null>(null);
+  const [data, setData] = useState<{ combined: Combined[]; notes: Map<string, number> } | null>(null);
   // Watchers' copies (Plan B step 8), and which watchers are left out of each game.
   const [watch, setWatch] = useState<{ copies: WatchCopy[]; dropped: Record<string, string[]> }>({ copies: [], dropped: {} });
   const [openWatch, setOpenWatch] = useState<number | null>(null);
@@ -33,7 +34,7 @@ export default function ReviewHome({ onReplay, onSettle, onStats }: { onReplay: 
       const ws = await import('../watch/store');
       const [ts, events, idx, notes, copies, dropped] = await Promise.all([loadTournaments(), loadAllEvents(), listMatches(), listNotes(), ws.listCopies(), ws.loadDropped()]);
       setWatch({ copies, dropped });
-      const combined = combineAll(await loadMatches(idx.map((m) => m.id)));
+      const combined = await combineSaved(await loadMatches(idx.map((m) => m.id)), ts);
       const count = new Map<string, number>();
       for (const n of notes) count.set(n.matchId, (count.get(n.matchId) ?? 0) + 1);
       const tracked = new Set([...combined.map((c) => c.match.tournamentId), ...copies.map((c) => c.ev)]);

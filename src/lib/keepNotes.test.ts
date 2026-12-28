@@ -51,15 +51,17 @@ test('undoing the Library move and redoing it brings back teams added by hand', 
   assert.deepEqual(((await get('library:teams')) as Array<{ name: string }>).map((t) => t.name), ['Handmade']);
 });
 
-test('redoing the Library keeps two teams with one name in different divisions, and events use the Pro one', async () => {
+test('redoing the Library keeps two teams with one name in different divisions, and each event uses its own division’s', async () => {
   await clear();
   const roster = [{ id: 'p1', name: 'Ann', number: '1' }];
   const pro = { id: 'P', key: 'los angeles collision', name: 'Los Angeles Collision', division: 'Pro X-Ball', players: roster, updatedAt: 1 };
   await set('library:teams', [pro, { ...pro, id: 'S', division: 'Semi-Pro X-Ball', players: [] }]);
-  await set('track:tournaments', [{ id: 't', name: 'Cup', division: 'Pro X-Ball', createdAt: 1, updatedAt: 1, teams: [{ id: 'x', name: 'Los Angeles Collision', players: roster }] }]);
+  await set('track:tournaments', [{ id: 't', name: 'Cup', division: 'Pro X-Ball', createdAt: 1, updatedAt: 1, teams: [{ id: 'x', name: 'Los Angeles Collision', players: roster }] }, { id: 't2', name: 'Cup Semi', division: 'Semi-Pro X-Ball', createdAt: 1, updatedAt: 1, teams: [{ id: 'y', name: 'Los Angeles Collision', players: [] }] }]);
   await saveEvent({ id: 'e', name: 'Cup', status: 'setup', tournamentId: 't', createdAt: 1, updatedAt: 1, layoutIds: [], checklist: [] } as never);
+  await saveEvent({ id: 'e2', name: 'Cup Semi', status: 'setup', tournamentId: 't2', createdAt: 1, updatedAt: 1, layoutIds: [], checklist: [] } as never);
   await undoLibrary();
   await buildLibrary();
   assert.deepEqual(((await get('library:teams')) as Array<{ id: string }>).map((t) => t.id), ['P', 'S']);
   assert.deepEqual((await loadEvent('e'))?.entries?.map((x) => x.teamId), ['P']);
+  assert.deepEqual((await loadEvent('e2'))?.entries?.map((x) => x.teamId), ['S']);
 });

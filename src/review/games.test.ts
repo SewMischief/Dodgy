@@ -7,7 +7,7 @@ import type { Game, Match, Point, Tournament } from '../track/types';
 
 const pt = (winner: Point['winner']): Point => ({ id: Math.random().toString(), sideA: 'left', lineupA: [], lineupB: [], events: [], winner, beats: [0, 0, 0] });
 const match = (id: string, teamA: string, teamB: string, w: string, at: number, tournamentId = 't'): Match => ({ id, key: id, tournamentId, teamA, teamB, pitA: 'left', points: [...w].map((c) => pt(c === 'A' ? 'A' : c === 'B' ? 'B' : 'none')), timeoutsA: 0, timeoutsB: 0, createdAt: at, updatedAt: at });
-const comb = (m: Match, copies = 1, conflicts = 0): Combined => ({ key: m.key, match: m, copies: Array.from({ length: copies }, (_, i) => ({ ...m, id: m.id + (i ? '-' + i : '') })), conflicts: Array.from({ length: conflicts }, (_, i) => ({ id: String(i), pointIndex: 0, team: 'A', player: 'p', options: [], chosen: '' })) });
+const comb = (m: Match, copies = 1, conflicts = 0): Combined => ({ key: m.key, match: m, copies: Array.from({ length: copies }, (_, i) => ({ ...m, id: m.id + (i ? '-' + i : '') })), conflicts: Array.from({ length: conflicts }, (_, i) => ({ id: String(i), pointIndex: 0, team: 'A', player: 'p', options: [], chosen: '', settled: false })) });
 const tour: Tournament = { id: 't', name: 'WC', createdAt: 1, updatedAt: 1, teams: [{ id: 'u', name: 'Seattle Uprising', ours: true, players: [] }, { id: 'c', name: 'Jungle Cats', players: [] }, { id: 'x', name: 'Xtreme', players: [] }] };
 
 test('games read from our side, newest first, with notes and things to settle', () => {

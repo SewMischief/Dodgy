@@ -33,13 +33,19 @@ export async function buildLibrary(): Promise<number> {
       added.push(team);
     }
   }
-  await set(K_TEAMS, [...existing, ...added]);
+  const all = [...existing, ...added];
+  await set(K_TEAMS, all);
 
+  /** The Library's team for a tournament's: the one in its own division, or else any with that name. */
+  const teamFor = (tour: Tournament, name: string) => {
+    const same = all.filter((t) => t.key === norm(name));
+    return (isPro(tour) ? byKey.get(norm(name)) : same.find((t) => divisionOf(t) === tour.division)) ?? same[0];
+  };
   // Each event remembers its teams and the roster as played there.
   for (const e of events) {
     const tour = tours.find((t) => t.id === e.tournamentId);
     if (!tour || e.entries?.length) continue;
-    const entries = tour.teams.map((tm) => byKey.get(norm(tm.name))).filter((t): t is LibraryTeam => !!t).map((t) => ({ teamId: t.id, roster: tour.teams.find((x) => norm(x.name) === t.key)?.players ?? [] }));
+    const entries = tour.teams.map((tm) => teamFor(tour, tm.name)).filter((t): t is LibraryTeam => !!t).map((t) => ({ teamId: t.id, roster: tour.teams.find((x) => norm(x.name) === t.key)?.players ?? [] }));
     await saveEvent({ ...e, entries });
   }
   return byKey.size;

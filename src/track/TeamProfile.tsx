@@ -6,7 +6,7 @@ import { Confirm, TextPrompt, Toast } from '../components/Sheet';
 import { newId } from '../lib/store';
 import { Avatar, TeamBadge, builtInAltLogo } from './badges';
 import { norm } from '../lib/names';
-import { combineAll } from './merge';
+import { combineSaved } from './combineSaved';
 import { listMatches, loadMatches, loadTournaments, saveTournament } from './store';
 import { teamColorsFor } from './colors';
 import { findPlayer, findTeam, latestRoster, loadTeamFile, moveTeamFile, pastName, playerKey as pkey, playerScout, recordOf, saveTeamFile, teamDirectory, type TeamEntry, type TeamFile, type TeamGameRow, type TeamNote } from './teams';
@@ -77,9 +77,10 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
 
   useEffect(() => {
     void (async () => {
-      setTours(await loadTournaments());
+      const t = await loadTournaments();
+      setTours(t);
       const idx = await listMatches();
-      setMatches(combineAll(await loadMatches(idx.map((m) => m.id))).map((c) => c.match));
+      setMatches((await combineSaved(await loadMatches(idx.map((m) => m.id)), t)).map((c) => c.match));
     })();
   }, [teamKey]);
 

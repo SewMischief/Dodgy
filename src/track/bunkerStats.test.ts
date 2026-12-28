@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bunkerCard, bunkerFor, held, pct, type BunkerSpot } from './bunkerStats.ts';
+import { bunkerCard, held, pct } from './bunkerStats.ts';
+import { type BunkerSpot, bunkerFor } from './bunkerSpots.ts';
 import { ord, toggleWatch } from './watch.ts';
 import type { Match, Point, Tournament, TrackEvent } from './types.ts';
 

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import PageHead, { PagePick } from '../components/PageHead';
-import { combineAll } from './merge';
+import { combineSaved } from './combineSaved';
 import { listMatches, loadMatches, loadPrefs, loadTournaments } from './store';
 import TeamsGrid from './TeamsGrid';
 import type { Match, Tournament, TrackPrefs } from './types';
@@ -39,7 +39,7 @@ export default function TeamsScreen({ start, player }: { start?: string; player?
       setTours(t);
       setTourId((id) => id || t[0]?.id || '');
       const idx = await listMatches();
-      setMatches(combineAll(await loadMatches(idx.map((m) => m.id))).map((c) => c.match));
+      setMatches((await combineSaved(await loadMatches(idx.map((m) => m.id)), t)).map((c) => c.match));
       setPrefs(await loadPrefs());
     })();
   }, [spot]);

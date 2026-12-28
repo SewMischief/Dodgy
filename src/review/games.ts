@@ -44,7 +44,7 @@ export function gameRows(combined: Combined[], tour: Tournament, notesByMatch: M
         them,
         points: m.points.length,
         copies: c.copies.length,
-        toSettle: c.conflicts.length,
+        toSettle: c.conflicts.filter((k) => !k.settled).length,
         notes: c.copies.reduce((s, x) => s + (notesByMatch.get(x.id) ?? 0), 0),
         at: m.createdAt,
       } satisfies GameRow;

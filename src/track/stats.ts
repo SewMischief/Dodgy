@@ -160,7 +160,7 @@ export function computeStats(list: Ctx[], f: Filter): Stats {
             if (inPhase(out)) r.deaths++;
             if (!own) r.beatsLived += Math.max(0, beatIndex(out) - 1);
             if (out.phase > 0) r.survivedBreakout++;
-          } else {
+          } else if (!p.open?.[`${k}:${pid}`]?.out) {
             r.survived++;
             if (!own) r.beatsLived += bl.length;
             r.survivedBreakout++;
