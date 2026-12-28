@@ -4,3 +4,5 @@
  * World Cup 2026 is Goldy's pick (Dec 22). null = none: follow the active tournament.
  */
 export const TEAM_DEFAULT: string | null = 'worldcup-2026';
+/** What its event is called. The team leads with that one until someone picks another tournament (events/teamTournament.ts). */
+export const TEAM_DEFAULT_EVENT = 'World Cup 2026';

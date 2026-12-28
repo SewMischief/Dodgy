@@ -1,4 +1,5 @@
-// Send to team, and events made from a trip (Dec 28), on the built app (run after `npm run build`):
+// Send to team, events made from a trip, and the team's default tournament (Dec 28), on the built app (run after
+// `npm run build`):
 //   node scripts/e2e/sendtoteam.mjs [--device="iPhone 15"] [--shots=/some/folder]
 // An event and the team's trip end up with the same name, place, dates, and teams. The real team's app is never
 // contacted (teamTrips.mjs answers for it). The parts don't depend on each other, so they run at the same time.
@@ -17,10 +18,10 @@ const browser = await chromium.launch();
 const CUP = 'world-cup-2026';
 const OPEN = { name: 'Test Open', place: 'Test City', start: '2027-06-01', end: '2027-06-03' };
 
-/** A new device, on Prep, that talks to `team`. */
-async function device(team) {
+/** A new device that talks to `team`. `opened`: someone opened Team on it. */
+async function device(team, { opened = false, canSend } = {}) {
   const ctx = await browser.newContext({ ...devices[arg('device', 'iPhone 15')], serviceWorkers: 'block' });
-  await team.join(ctx);
+  await team.join(ctx, canSend);
   const page = await ctx.newPage();
   page.setDefaultTimeout(15000);
   page.on('pageerror', (e) => check(false, 'page error: ' + e.message));
@@ -31,6 +32,7 @@ async function device(team) {
     await page.goto(server.url);
     await page.locator('.start-modes').waitFor();
   };
+  d.home = home;
   /** Prep, from the start, on this event. */
   d.prep = async (name) => {
     await home();
@@ -94,6 +96,7 @@ async function device(team) {
   d.shot = (n) => shots && page.screenshot({ path: `${shots}/${n}.png` });
   await home();
   await page.waitForTimeout(1500); // first-start steps
+  if (opened) await page.evaluate(() => localStorage.setItem('team-ticker', 'ask'));
   return d;
 }
 const newTeam = () => {
@@ -265,6 +268,73 @@ const parts = {
     check(!(await which.count()) && (await d.event('Test Open 2027')).tour.teams[1].lib === twice.id, 'picking one fills in its roster');
     await d.open();
     check(await d.says('The team already has this.'), 'and there’s nothing to send');
+  },
+
+  async 'the default for everyone'() {
+    const team = newTeam();
+    const [d, mate, own] = await Promise.all([device(team, { opened: true }), device(team, { opened: true, canSend: false }), device(team, { opened: true, canSend: false })]);
+    const make = d.page.getByRole('button', { name: 'Make it everyone’s default' });
+    const back = d.page.getByRole('button', { name: 'Go back to World Cup 2026' });
+    const waits = (x) => x.page.getByRole('button', { name: 'Waiting for the Test Open 2027 layout' });
+    await Promise.all([d.newEvent('Test Open 2027', { place: 'Test City', start: OPEN.start }), mate.prep(), own.newEvent('My Own 2027')]);
+    await make.waitFor();
+    check(!(await mate.page.getByText('everyone’s default').count()), 'only someone who can send sees the button');
+    await d.shot('default-a');
+    team.add('hidden', { ...OPEN, name: 'Hidden Cup', teams: [] });
+    await mate.page.locator('.pg-add').click();
+    await mate.page.getByPlaceholder('e.g. Season Opener 2027').waitFor();
+    await mate.page.waitForTimeout(1000);
+    check(!(await mate.page.getByText('Hidden Cup').count()), 'teammates aren’t offered a trip nobody made the default');
+    await mate.shot('hidden');
+    team.remove('hidden');
+    await make.click();
+    await d.says('Which trip is this?');
+    check(await d.main.isDisabled(), 'the team has to have it first, so it asks which trip it is');
+    await d.sheet.getByRole('button', { name: 'A new trip' }).click();
+    await d.shot('default-send');
+    check(team.default === '' && !team.saves.length, 'nothing goes before the tap');
+    await d.main.click();
+    await d.page.getByText('Everyone’s default', { exact: true }).waitFor();
+    await d.shot('default-b');
+    await d.sheet.waitFor({ state: 'detached' });
+    check(team.default === only(team)[0].id && team.saves.length === 1, 'one tap sends it, and makes it the default');
+    await d.pick('World Cup 2026');
+    check((await make.count()) === 1 && !(await back.count()), 'World Cup 2026 isn’t the default now');
+    await d.pick('Test Open 2027');
+
+    team.change(team.default, { teams: ['Seattle Uprising', 'Heat'] });
+    await Promise.all([mate.home(), own.home()]);
+    await waits(mate).waitFor();
+    check(true, 'everyone’s Home switches to it');
+    await mate.shot('default-home');
+    const e = await mate.event('Test Open 2027');
+    check(e.place === 'Test City' && e.start === OPEN.start && !e.checklist.length, 'with its place and dates');
+    await own.page.waitForTimeout(800);
+    check(!!(await own.event('Test Open 2027')) && !(await waits(own).count()), 'someone who picked another event keeps it, and has the new one too');
+    await mate.page.getByRole('button', { name: 'Scout', exact: true }).click();
+    check(await mate.page.getByText('Test Open 2027').first().waitFor().then(() => true, () => false), 'Scout opens on it');
+    await mate.prep('World Cup 2026');
+    await mate.home();
+    await mate.page.waitForTimeout(800);
+    check(!(await waits(mate).count()), 'someone who goes back to World Cup 2026 stays there');
+
+    await d.home();
+    await waits(d).waitFor();
+    await d.prep('Test Open 2027');
+    await back.click();
+    await make.waitFor();
+    check(team.default === '', 'going back is one tap');
+    await d.home();
+    await d.page.getByRole('button', { name: 'Plan on World Cup 2026' }).waitFor();
+    check(true, 'and Home is on World Cup 2026 again');
+    await Promise.all([mate.home(), own.home()]);
+    await Promise.all([mate, own].map((x) => x.page.waitForTimeout(1200)));
+    check(!(await mate.event('Test Open 2027')) && !(await own.event('Test Open 2027')) && !!(await own.event('My Own 2027')), 'and it’s hidden from teammates who never used it');
+
+    team.save = 'never';
+    await d.prep('Test Open 2027');
+    await make.click();
+    check(await d.page.getByText('Couldn’t reach the team’s app').waitFor().then(() => true, () => false) && team.default === '', 'with no signal it says so');
   },
 
   async 'World Cup 2026 is found by its name'() {

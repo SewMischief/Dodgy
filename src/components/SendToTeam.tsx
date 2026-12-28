@@ -1,30 +1,24 @@
 import { useEffect, useState } from 'react';
-import { intoEvent, staysHere } from '../events/fromTrip';
+import { intoEvent, teamsHere } from '../events/fromTrip';
 import { loadEvent, saveEvent } from '../events/store';
-import { compare, infoOf, listTrips, matchTrip, sameTrip, sendTrip, tripInfo, tripProblem, type Match, type Part, type TeamTrip, type TripList } from '../events/teamTrip';
+import { compare, infoOf, listTrips, matchTrip, offered, sameTrip, sendTrip, tripInfo, tripProblem, whyNot, type Match, type Part, type TeamTrip, type TripList } from '../events/teamTrip';
+import { setDefault } from '../events/teamTournament';
 import type { DodgyEvent, TripInfo } from '../events/types';
 import { formatDates } from '../lib/marks';
 import { listText } from '../lib/names';
-import { loadTournaments } from '../track/store';
-import type { Team } from '../track/types';
 import { Sheet } from './Sheet';
 
-const AWAY = 'Couldn’t reach the team’s app. Nothing changed here, so try again with signal.';
 const datesOf = (t: TripInfo) => formatDates(t.start || undefined, t.end || undefined) || t.end;
 const valueOf = (t: TripInfo, part: Part) => (part === 'dates' ? datesOf(t) : t[part]);
-
-/** The event's teams, and which of them it keeps even if the trip drops them. */
-async function teamsHere(e: DodgyEvent): Promise<{ teams: Team[]; stays: (name: string) => boolean }> {
-  const tour = (await loadTournaments()).find((t) => t.id === e.tournamentId);
-  return tour ? { teams: tour.teams, stays: await staysHere(tour) } : { teams: [], stays: () => false };
-}
 
 /**
  * Send to team: shows exactly what the team's trip and this event will both have, and does it only on a tap. The two are
  * mixed (events/teamTrip.ts), so nothing the trip has is lost, and what only the trip has comes into the event too.
  */
-export default function SendToTeam({ event, onEvent, onTrip, onClose }: {
+export default function SendToTeam({ event, asDefault, onEvent, onTrip, onClose }: {
   event: DodgyEvent;
+  /** And then makes it everyone's default tournament (events/teamTournament.ts). */
+  asDefault: boolean;
   /** The event as saved, now that it knows its trip. */
   onEvent: (e: DodgyEvent) => void;
   /** Opens Team › Trip, which signs people in too. */
@@ -44,9 +38,9 @@ export default function SendToTeam({ event, onEvent, onTrip, onClose }: {
   const [busy, setBusy] = useState(true);
   const [done, setDone] = useState('');
 
-  const refused = (status: number, error: string) => {
-    setSignIn(status === 401);
-    setSay(status === 401 ? 'Sign in on Team first, then come back.' : status ? error || 'The team’s app said no.' : AWAY);
+  const refused = (a: { status: number; error: string }) => {
+    setSignIn(a.status === 401);
+    setSay(whyNot(a));
   };
   const keep = async (teamTrip: DodgyEvent['teamTrip']) => {
     const now = await loadEvent(event.id);
@@ -61,11 +55,12 @@ export default function SendToTeam({ event, onEvent, onTrip, onClose }: {
     const found = await teamsHere(now);
     setHere(found);
     if (!a.ok) {
-      refused(a.status, a.error);
+      refused(a);
       return undefined;
     }
-    setList(a.value);
-    const m = matchTrip(now, a.value.trips);
+    const trips = offered(a.value, now.teamTrip?.id);
+    setList({ ...a.value, trips });
+    const m = matchTrip(now, trips);
     if (m.kind === 'found') {
       const { id, version } = m.trip;
       const had = now.teamTrip?.id === id ? now.teamTrip : undefined;
@@ -75,7 +70,7 @@ export default function SendToTeam({ event, onEvent, onTrip, onClose }: {
         if (had?.version !== version) await keep({ id, version, was: { ...infoOf(m.trip), teams: tripInfo(now, found.teams).teams } });
       } else if (had?.version === 0) await keep({ ...had, version });
     }
-    return a.value.trips;
+    return trips;
   };
   const start = () => {
     setSay('');
@@ -115,7 +110,7 @@ export default function SendToTeam({ event, onEvent, onTrip, onClose }: {
     const a = await sendTrip(to, info, trip?.version ?? 0);
     if (a.ok) return a.value;
     if (a.status !== 409) {
-      refused(a.status, a.error);
+      refused(a);
       return undefined;
     }
     if (!trip) {
@@ -135,10 +130,21 @@ export default function SendToTeam({ event, onEvent, onTrip, onClose }: {
     if (now) {
       const next = await intoEvent(event.id, info, now);
       if (next) onEvent(next);
-      setDone(sends ? 'Sent. The team sees it on Team › Trip.' : 'Added. This event has all of it now.');
+      if (!asDefault) setDone(sends ? 'Sent. The team sees it on Team › Trip.' : 'Added. This event has all of it now.');
+      else {
+        const a = await setDefault(now.id);
+        if (a.ok) return onClose();
+        // What went is there, so trying again only has to make it the default.
+        setHere(await teamsHere(next ?? event));
+        setList((l) => l && { ...l, trips: [...l.trips.filter((t) => t.id !== now.id), now] });
+        setPicked(undefined);
+        if (sends) setSay('The team has this now, but it isn’t the default yet. Try again.');
+        else refused(a);
+      }
     }
     setBusy(false);
   };
+  const sure = !!trip || match?.kind === 'new';
 
   const row = (label: string, value: string, part?: Part) => (
     <p>
@@ -157,7 +163,7 @@ export default function SendToTeam({ event, onEvent, onTrip, onClose }: {
   );
   const news = (label: string, words: string[] = []) => words.length > 0 && <p><b>{label}</b> {listText(words)}.</p>;
   return (
-    <Sheet title="Send to team" onClose={onClose}>
+    <Sheet title={asDefault ? 'Make it everyone’s default' : 'Send to team'} onClose={onClose}>
       {done ? (
         <p role="status"><b>{done}</b></p>
       ) : (
@@ -191,13 +197,13 @@ export default function SendToTeam({ event, onEvent, onTrip, onClose }: {
       )}
       {say && !same && <p className="error" role="alert">{say}</p>}
       <div className="sheet-actions">
-        {done || signIn || (same && list?.canSend) ? (
+        {done || signIn || (same && list?.canSend && !asDefault) ? (
           <button className="btn primary" onClick={onTrip}>{signIn ? 'Open Team' : 'Open Trip'}</button>
         ) : !list && !busy ? (
           <button className="btn primary" onClick={start}>Try again</button>
         ) : (
-          <button className="btn primary" disabled={busy || (sends && !!problem) || (!sends && !brings)} onClick={() => void go()}>
-            {busy ? (!list ? 'Checking…' : sends ? 'Sending…' : 'Adding…') : trip ? (sends || !brings ? 'Update the trip' : 'Add it here') : 'Send to team'}
+          <button className="btn primary" disabled={busy || (sends && !!problem) || (asDefault ? !sure : !sends && !brings)} onClick={() => void go()}>
+            {busy ? (!list ? 'Checking…' : sends ? 'Sending…' : 'Saving…') : asDefault ? 'Make it the default' : trip ? (sends || !brings ? 'Update the trip' : 'Add it here') : 'Send to team'}
           </button>
         )}
       </div>

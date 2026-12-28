@@ -10,7 +10,7 @@ const { clear, set } = await import('idb-keyval');
 const { blankEvent, deleteEvent, ensureTournament, loadEvent, saveEvent } = await import('./store.ts');
 const { K_TEAMS } = await import('../library/store.ts');
 const { loadTournaments, saveTournament } = await import('../track/store.ts');
-const { eventFromTrip, intoEvent, staysHere } = await import('./fromTrip.ts');
+const { eventFromTrip, intoEvent, teamsHere } = await import('./fromTrip.ts');
 const { infoOf, mix, tripInfo } = await import('./teamTrip.ts');
 
 const libTeam = (id: string, name: string, division: string, players = 0): LibraryTeam => ({ id, key: name.toLowerCase(), name, division, players: Array.from({ length: players }, (_, i) => ({ id: `${id}-${i}`, name: `P${i}`, number: String(i) })), updatedAt: 1 }) as LibraryTeam;
@@ -114,7 +114,7 @@ test('a team that dropped out leaves, unless it’s ours or something here uses 
   const next = (await intoEvent(e.id, infoOf(now), now))!;
   const { teams } = await tourOf(e.tournamentId);
   assert.deepEqual(names(teams), ['Seattle Uprising', 'Heat', 'Nobody Yet']);
-  const stays = await staysHere(await tourOf(e.tournamentId));
+  const { stays } = await teamsHere(next);
   assert.deepEqual(names(teams).filter(stays), ['Seattle Uprising', 'Heat']);
   // It stays here, and isn't sent back to the team that took it off.
   assert.deepEqual(mix(tripInfo(next, teams), now, next.teamTrip!.was).info.teams, ['Nobody Yet']);
