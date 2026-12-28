@@ -62,6 +62,7 @@ async function run(device, least, viewport) {
   await start.tap();
   await page.waitForSelector('.thumb.set');
   await wait(500);
+  check(Math.abs(Date.now() - (await now()).began) < 30000, 'Start saves the time of day');
   check((await height()) === early && (await places()) === lined, 'at Start the field keeps its size, and nobody jumps');
   check(!(await now()).watch, 'a mark left by Watch everyone, on a point nobody scouted, is dropped at Start');
 
@@ -289,7 +290,7 @@ async function run(device, least, viewport) {
   await pic('sheet');
   await page.locator('.sheet .btn', { hasText: 'From video' }).tap();
   p = await now();
-  check(p.film && Object.values(p.steps).flat().every((t) => t === null) && p.events.every((e) => e.t === undefined) && !p.clock, 'switching to video takes every time away');
+  check(p.film && Object.values(p.steps).flat().every((t) => t === null) && p.events.every((e) => e.t === undefined) && !p.clock && !p.began, 'switching to video takes every time away');
   await ctx.close();
 }
 await Promise.all([

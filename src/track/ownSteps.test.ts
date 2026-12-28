@@ -12,6 +12,7 @@ const { combine } = await import('./merge.ts');
 const { made, checkMade } = await import('../lib/version.ts');
 const { breakoutFromPoint, stateAt, switchEnds } = await import('./logic.ts');
 const { lastChange } = await import('./undoLabel.ts');
+const { cleanMatch } = await import('../lib/importCheck.ts');
 
 let n = 0;
 const id = () => 'n' + n++;
@@ -333,4 +334,38 @@ test('a point with no watch marks is counted as unmarked, and gives no held time
   assert.deepEqual([card(p).points, card(p).unmarked, card(p).w.only], [1, 1, 0]);
   const marked = card({ ...p, watch: [{ from: 0 }] });
   assert.deepEqual([marked.unmarked, marked.w.only], [0, 1]);
+});
+
+test('A live point keeps the time of day it began and ended, once each', () => {
+  const T = 1.8e12;
+  const p = o.beginAt(point(), T);
+  assert.equal(p.began, T);
+  assert.equal(o.beginAt(p, T + 5000).began, T, 'started again after picking players: the first start stays');
+  const over = o.endAtTime(o.endClock(p, 61000), T + 60000);
+  assert.equal(over.ended, T + 60000);
+  assert.equal(o.endAtTime(over, T + 900000).ended, T + 60000, 'a changed result later keeps the real end');
+});
+
+test('The clock stopped at the end says when the point ended, not the late tap on the result', () => {
+  const T = 1.8e12;
+  const paused = o.touchClock(o.beginAt(point(), T), { acc: 0, at: 0 }, { acc: 61000 });
+  assert.equal(o.endAtTime(o.endClock(paused, 61000), T + 90000).ended, T + 60000);
+  // A clock that was moved says nothing about it, so it's the tap.
+  const moved = o.touchClock(o.beginAt(point(), T), { acc: 0, at: 0 }, { acc: 5000, at: 9 });
+  assert.equal(o.endAtTime(o.endClock(moved, 20000), T + 90000).ended, T + 90000);
+});
+
+test('Nothing makes up a time of day: not from video, and not for a point from before v3.94', () => {
+  const T = 1.8e12;
+  assert.equal('began' in o.beginAt(point({ film: true }), T), false);
+  const film = o.asFilm(o.endAtTime(o.beginAt(point(), T), T + 1000) as Own);
+  assert.deepEqual([film.began, film.ended], [undefined, undefined]);
+  assert.equal('ended' in o.endAtTime(point(), T), false);
+});
+
+test('The time of day a point began goes along in a file, and through combining', () => {
+  const m = (cid: string, began?: number) => ({ id: cid, key: 'k', tournamentId: 't', teamA: 'x', teamB: 'y', pitA: 'left', points: [point({ done: true, winner: 'A', began })], timeoutsA: 0, timeoutsB: 0, createdAt: 1, updatedAt: 1 }) as Match;
+  const sent = cleanMatch(JSON.parse(JSON.stringify(m('c1', 1.8e12))))!;
+  assert.equal(sent.points[0].began, 1.8e12);
+  assert.equal(combine([sent, m('c2')]).match.points[0].began, 1.8e12);
 });

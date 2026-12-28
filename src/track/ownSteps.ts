@@ -253,6 +253,8 @@ export function asFilm(p: Own): Own {
     ...untimed(p),
     film: true,
     clock: undefined,
+    began: undefined,
+    ended: undefined,
     stopped: undefined,
     // Watched from partway, or until partway: with no times, that says nothing.
     watch: p.watch?.filter((s) => !s.from && s.until === undefined),
@@ -421,6 +423,17 @@ export function withClock(to: Match, now: Match): Match {
 export function endClock(p: Point, t: number | undefined): Point {
   if (p.stopped !== undefined) return { ...p, cut: undefined, stopped: undefined, clock: { ...p.clock, end: p.stopped } };
   return p.clock?.end !== undefined || p.film || t === undefined ? p : { ...p, clock: { ...p.clock, end: t } };
+}
+
+
+// ---- The time of day, so two scouts' copies of a point can be lined up ----
+/** Start was tapped `now`. From video, that says nothing about when it was played. */
+export const beginAt = <P extends Point>(p: P, now: number): P => (p.film || p.began !== undefined ? p : { ...p, began: now });
+/** The result was tapped `now`. The game clock knows the end better, if it was stopped there and ran all the way. */
+export function endAtTime(p: Point, now: number): Point {
+  if (p.began === undefined || p.ended !== undefined) return p;
+  const lasted = isOwn(p) ? lengthOf(p) : undefined;
+  return { ...p, ended: lasted === undefined ? now : p.began + lasted };
 }
 
 // ---- Playing it back ----
