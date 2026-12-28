@@ -210,6 +210,15 @@ test('a pick counts on another scout’s device, where their own copy comes firs
   assert.deepEqual([went(c.match.points[0]), c.conflicts.filter((k) => !k.settled).length], [['snake1'], 0]);
 });
 
+test('and on a device that has the two teams the other way round', () => {
+  const ann = copy('s1', [point({ 6: [['snake1']] })], { teamA: 'y', teamB: 'x' });
+  ann.points[0] = { ...ann.points[0], sideA: 'right', lineupA: ['6'], lineupB: ['1', '2', '3', '4', '5'], steps: { 'A:6': [null] }, events: ann.points[0].events.map((e) => ({ ...e, team: 'A' })) };
+  const bo = copy('s2', [point({ 6: [['dorito1']] })]);
+  const id = combine([ann, bo], field).conflicts[0].id;
+  const c = combine([{ ...ann, picks: { [id]: 's1' }, imported: true }, bo], field);
+  assert.deepEqual([went(c.match.points[0], '6'), c.conflicts.filter((k) => !k.settled).length], [['snake1'], 0]);
+});
+
 test('every penalty counts when only another scout logged them', () => {
   const p = point({ 1: [['snake1']] });
   p.events.push(...[1, 2].map((i) => ({ id: 'pen' + i, kind: 'penalty', team: 'A', player: '1', phase: 1, beat: 1, x: 40, y: 105 }) as TrackEvent));

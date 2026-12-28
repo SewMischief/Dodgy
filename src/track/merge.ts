@@ -54,6 +54,7 @@ function align(base: Match, c: Match): Match {
     pitA: flipSide(c.pitA),
     timeoutsA: c.timeoutsB,
     timeoutsB: c.timeoutsA,
+    ...(c.picks && { picks: Object.fromEntries(Object.entries(c.picks).map(([k, v]) => [k.replace(/:([AB]):/, (_, t: TeamKey) => `:${swapK(t)}:`), v])) }),
     watching: c.watching === 'both' || !c.watching ? c.watching : swapK(c.watching),
     points: c.points.map((p) => ({
       ...p,
