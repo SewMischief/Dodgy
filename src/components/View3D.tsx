@@ -1849,7 +1849,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       <MiniFrame hidden={!miniOn}>
         <canvas ref={miniRef} />
       </MiniFrame>
-      <SlideTray zoneClass="z-3d" left={settings.swapSticks} />
+      <SlideTray zoneClass="z-3d z-slides" left={settings.swapSticks} />
       {!edit && <WalkColumn
         sections={[
           {

@@ -4,6 +4,9 @@ import { shareFiles } from '../lib/share';
 import { clearSlides, removeSlide, slideFiles, useSlides } from './store';
 import { Ic } from '../lib/lineIcons';
 
+/** An iPhone has no room for the open tray beside everything else, so there it starts as its chip. */
+const small = () => document.documentElement.classList.contains('phone') && !document.documentElement.classList.contains('tablet');
+
 /**
  * Slides waiting to go into a meeting deck (list item C2). "Slide" in the field's menu adds the view here;
  * Share sends them all at once to the share sheet (Save to Photos or Files, Keynote, AirDrop). Shows only
@@ -26,7 +29,7 @@ export default function SlideTray({ zoneClass, left = false }: { zoneClass: stri
       id={left ? 'slides-left' : 'slides'}
       title={`Slides (${n})`}
       chip={<span className="st-chip">Slides <b>{n}</b></span>}
-      start={{ open: true, fx: left ? 0 : 1, fy: 0 }}
+      start={{ open: !small(), fx: left ? 0 : 1, fy: 0 }}
       className="fc-slides"
       zoneClass={zoneClass}
     >

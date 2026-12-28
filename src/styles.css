@@ -946,7 +946,7 @@ html[data-focus] .dm-global { display: none; }
 /* Upright: the minimap sits above the height stick and the 2D button, and the zoom button above that. */
 @media (orientation: portrait) {
   html.phone .view3d .minimap { bottom: calc(var(--safe-bottom) + 208px); }
-  html.phone .view3d .zoom-badge { bottom: calc(var(--safe-bottom) + 350px); }
+  html.phone .view3d .zoom-badge { bottom: calc(var(--safe-bottom) + 346px); }
 }
 /* Phone held sideways: short screen, so the minimap moves to the top right, under the top row. */
 @media (orientation: landscape) {
@@ -958,7 +958,7 @@ html[data-focus] .dm-global { display: none; }
 .view3d.swap .hstick { left: auto; right: 212px; }
 /* On that side it goes above the 2D button, and clear of the height stick on an upright phone. */
 .view3d.swap .minimap, html.phone .view3d.swap .minimap { left: 14px; right: auto; bottom: calc(var(--safe-bottom) + 214px); }
-.view3d.swap .zoom-badge { left: 14px; right: auto; bottom: calc(var(--safe-bottom) + 350px); }
+.view3d.swap .zoom-badge { left: 14px; right: auto; bottom: calc(var(--safe-bottom) + 346px); }
 :root:has(.view3d.swap) .fm-plan { left: calc(env(safe-area-inset-left) + 12px); right: auto; align-items: flex-start; }
 @media (orientation: landscape) {
   html.phone .view3d.swap .minimap { left: 12px; right: auto; bottom: auto; }
@@ -1373,6 +1373,15 @@ html .st-actions .btn { white-space: nowrap; }
 .st-chip b { margin-left: 4px; }
 html.phone .st-thumb img { width: 96px; height: 54px; }
 html.phone .st-row { max-width: 62vw; }
+/* In 3D the tray moves only where it's clear: under the Bunkers button on an upright iPhone, and beside the minimap sideways. */
+@media (orientation: portrait) {
+  html.phone:not(.tablet) .view3d .fc-zone.z-slides { top: calc(var(--safe-top) + 120px); }
+}
+@media (orientation: landscape) {
+  html.phone .view3d .z-slides { right: 176px; }
+  html.phone .view3d.swap .z-slides { left: 176px; right: 12px; }
+  html.phone:not(.tablet) .z-slides .st-row { max-width: 236px; }
+}
 
 /* Bunker card (list item A4): hold a bunker in Plan or Review. */
 .bunker-card {
