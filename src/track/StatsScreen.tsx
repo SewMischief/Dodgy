@@ -12,7 +12,8 @@ import { PENALTY_LABEL, PHASES, playedGames } from './types';
 import ScheduleView from './ScheduleView';
 import { PRACTICE_ID } from './liveGame';
 import { listMatches, loadBreakouts, loadMatch, loadMatches, loadTournaments, saveMatch } from './store';
-import { combineAll, type Combined } from './merge';
+import { combineSaved } from './combineSaved';
+import type { Combined } from './merge';
 import PctTile from './PctTile';
 import { enough } from './watch';
 import { computeStats, kd, lifeLabel, lifeOf, lifeOver, lifeText, pct, teamIdOf, type Filter, type HeatPt, type PlayerRow } from './stats';
@@ -51,7 +52,6 @@ interface Props {
 
 export default function StatsScreen({ library, prefs, startMatch, startTab, startTour, onBack, go, self }: Props) {
   const [tours, setTours] = useState<Tournament[]>([]);
-  const [all, setAll] = useState<Match[] | null>(null);
   const [layouts, setLayouts] = useState<Record<string, Layout>>({});
   const [breakouts, setBreakouts] = useState<Breakout[]>([]);
   const [tourId, setTourId] = useState<string>(startTour ?? '');
@@ -59,6 +59,9 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
   const [teamId, setTeamId] = useState<string>('');
   const [oppId, setOppId] = useState<string>('');
   const [playerId, setPlayerId] = useState<string>('');
+  /** Every game, each put together from its scouts' copies. Null = still loading. */
+  const [games, setGames] = useState<Combined[] | null>(null);
+  const combined = games ?? [];
   const [phase, setPhase] = useState<Phase | ''>('');
   const [side, setSide] = useState<Side | ''>('');
   const [tab, setTab] = useState<Tab>(startMatch ? 'replay' : startTab ?? 'teams');
@@ -76,7 +79,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
     setTours(t);
     const idx = await listMatches(practice);
     const ms = await loadMatches(idx.map((m) => m.id));
-    setAll(ms);
+    setGames(await combineSaved(ms, t));
     const lids = new Set<string>();
     ms.forEach((m) => {
       const lid = m.layoutId ?? t.find((x) => x.id === m.tournamentId)?.layoutId;
@@ -100,13 +103,14 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
       if (sm) {
         setTourId(sm.tournamentId);
         setMatchKey(sm.key);
-      } else if (t[0]) setTourId(t[0].id);
-      const tour = t.find((x) => x.id === (sm?.tournamentId ?? t[0]?.id));
+      }
+      // Opened from an event (Review): that one, not the newest.
+      const tour = t.find((x) => x.id === (sm?.tournamentId ?? startTour)) ?? t[0];
+      if (!sm && tour) setTourId(tour.id);
       setTeamId(startTeam(tour, ms, sm));
     });
   }, []);
 
-  const combined = useMemo(() => (all ? combineAll(all) : []), [all]);
   const tour = tours.find((t) => t.id === tourId);
   // Teams by id, across tournaments (season view uses every tournament).
   const teamsById = useMemo(() => {
@@ -126,7 +130,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
     window.setTimeout(() => setToast(null), 2400);
   };
 
-  if (!all) return <div className="loading">Loading stats…</div>;
+  if (!games) return <div className="loading">Loading stats…</div>;
 
   const teamChoices = tour ? tour.teams : [...teamsById.entries()].map(([id, t]) => ({ id, ...t }));
   const team = teamId ? teamsById.get(teamId) : undefined;
@@ -618,8 +622,8 @@ function CombinePanel({
       <div className="pad">
         <p>No match here has logs from more than one staff member yet.</p>
         <p className="muted small">
-          How it works: each staff member logs on their own iPad and taps Share on the match (AirDrop, Messages or Files). On another iPad, tap Import on the Matches screen. Matches with the same teams and match name line up, and the
-          team each person was watching counts as the main record. Nothing gets overwritten.
+          How it works: each staff member logs on their own iPad and taps Share on the match (AirDrop, Messages or Files). On another iPad, tap Import on the Matches screen. Matches with the same teams and match name line up, and
+          the logs fill each other’s gaps. More than half wins, and a tie is left out until you pick. Nothing gets overwritten.
         </p>
       </div>
     );
@@ -631,7 +635,7 @@ function CombinePanel({
             {tName(c.match.teamA)} v {tName(c.match.teamB)} {c.match.label ? `(${c.match.label})` : ''}
           </h4>
           <p className="muted small">
-            Logs from {c.copies.map((x) => `${x.staffName || 'someone'}${x.watching && x.watching !== 'both' ? ` (watching ${tName(x.watching === 'A' ? x.teamA : x.teamB)})` : ''}`).join(', ')}. {c.conflicts.length ? `${c.conflicts.length} spot${c.conflicts.length > 1 ? 's' : ''} disagree:` : 'Everything agrees.'}
+            Logs from {c.copies.map((x) => `${x.staffName || 'someone'}${x.watching && x.watching !== 'both' ? ` (watching ${tName(x.watching === 'A' ? x.teamA : x.teamB)})` : ''}`).join(', ')}. {c.conflicts.length ? 'Tap who’s right:' : 'Nothing to settle.'}
           </p>
           {c.conflicts.map((k) => {
             const tid = k.team === 'A' ? c.match.teamA : c.match.teamB;
@@ -639,7 +643,7 @@ function CombinePanel({
             return (
               <div key={k.id} className="conflict">
                 <b>
-                  Point {k.pointIndex + 1}: #{p?.number} {p?.name ?? 'Unknown'} ({tName(tid)})
+                  Point {k.pointIndex + 1}: {p?.number ? `#${p.number} ` : ''}{p?.name ?? 'Unknown'} ({tName(tid)})
                 </b>
                 <div className="chips">
                   {k.options.map((o) => (

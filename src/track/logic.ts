@@ -28,7 +28,7 @@ const OTHER_LANE: Partial<Record<Split, Split>> = { '80L': '80R', '80R': '80L', 
  * The same point with the teams on each other's ends. What was logged goes along, mirrored across the 50, when it was
  * drawn from the ends shown then. Spots already on the right end (most players' first move is on the other half) stay.
  */
-function otherEnds(p: Point): Point {
+export function otherEnds(p: Point): Point {
   const first = new Map<string, boolean>();
   for (const e of sortEvents(p.events)) {
     const k = pkey(e.team, e.player);

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { BunkerType, Layout } from '../lib/types';
-import { footprintRadius, typeById } from '../lib/library';
+import { spotsOn } from '../track/combineSaved';
+import { typeById } from '../lib/library';
 import { listMatches, loadMatches, loadTournaments } from '../track/store';
-import { bunkerCard, held, type BunkerCard as BunkerStats, type BunkerSpot, type Ctx, type UseRow, type Watched } from '../track/bunkerStats';
+import { bunkerCard, held, type BunkerCard as BunkerStats, type Ctx, type UseRow, type Watched } from '../track/bunkerStats';
 import { fmtSecs, MIN_GAMES, MIN_SEEN, notEnough } from '../track/watch';
 import { WatchAt } from '../track/BroadcastFields';
 import { Ic } from '../lib/lineIcons';
@@ -44,14 +45,7 @@ export default function BunkerCard({ layout, library, bunkerId, onClose, onNote 
     };
   }, [layout.id]);
 
-  const spots = useMemo<BunkerSpot[]>(
-    () =>
-      layout.bunkers.flatMap((b) => {
-        const t = typeById(library, b.typeId);
-        return t && t.shape !== 'startbase' ? [{ id: b.id, x: b.x, y: b.y, r: footprintRadius(t, b.orientation) }] : [];
-      }),
-    [layout.bunkers, library],
-  );
+  const spots = useMemo(() => spotsOn(layout, library), [layout.bunkers, library]);
   const b = layout.bunkers.find((x) => x.id === bunkerId);
   const t = b && typeById(library, b.typeId);
   // Its mirror twin counts too: a team plays this one off one start and the twin off the other.

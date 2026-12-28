@@ -1,0 +1,258 @@
+// One player in one point, put together from several scouts' copies (combining scouts' logs, step 2).
+// One copy leads: its order and its times are the ones kept. The others fill in what it missed, and vote on what differs.
+// - Something nobody else logged is never a vote against it. Not logged = not seen.
+// - Two scouts agree when they name the same bunker. Where they differ, more than half wins. Else it's left out until
+//   someone picks, and the player is marked open: scouts disagree. Spots are never averaged.
+// - Anything taken from another copy has no time, since two scouts' taps can't be put in one order.
+// Pure, so it's tested on its own.
+import type { Own, Who } from './ownSteps.ts';
+import type { TrackEvent } from './types';
+
+/** The same bunker this close in time (ms), from two scouts, is one sighting. */
+const ONE = 15_000;
+/** Two bunkers this close (ms) can't both be where they were: more than half wins. */
+const CLASH = 6_000;
+/** Up to this far apart (ms) it could also be a quick move, so nobody is outvoted. Further apart, it was a move. */
+const MOVED = 10_000;
+/** Doing something this long (ms) after someone else has them out is a vote against the out. */
+const STILL_IN = 8_000;
+/** With no bunker to go by, two spots this close (ft) are the same. */
+const NEAR_FT = 6;
+
+export interface Copy {
+  id: string;
+  p: Own;
+  /** Added to this copy's times to put them on one shared clock. Undefined = they can't be set beside the others'. */
+  shift?: number;
+}
+/** Which bunker a spot is at, if any. */
+export type Where = (x: number, y: number) => string | undefined;
+
+/** Something the scouts disagree about. */
+export interface Split {
+  what: 'breakout' | 'spot' | 'out' | 'when';
+  /** Each side: who says so, and what. `yes` is for an out: whether it happened, or whether it was on the break. */
+  options: Array<{ copies: string[]; at?: [number, number]; yes?: boolean }>;
+}
+export interface Blended {
+  events: TrackEvent[];
+  steps: Array<number | null>;
+  splits: Split[];
+  /** What nobody can say until someone picks. */
+  open?: { spot?: true; out?: true };
+}
+
+/** One step of one copy: where they were, and what they did there. */
+interface Seen {
+  c: string;
+  beat: number;
+  /** On the shared clock. */
+  t?: number;
+  /** On its own copy's clock. */
+  own: number | null;
+  x: number;
+  y: number;
+  bunker?: string;
+  /** They ran there in this step. Else they were still there, shooting. */
+  ran: boolean;
+  events: TrackEvent[];
+}
+/** What the scouts saw at one place, at one time. */
+interface Group {
+  seen: Seen[];
+  t?: number;
+}
+
+const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+const same = (a: Seen, b: Seen) => (a.bunker && b.bunker ? a.bunker === b.bunker : apart(a, b) <= NEAR_FT);
+const middle = (v: number[]) => [...v].sort((a, b) => a - b)[v.length >> 1];
+const whose = (list: Seen[]) => [...new Set(list.map((s) => s.c))];
+const from = (list: Seen[], c: string) => list.some((s) => s.c === c);
+const inStep = (e: TrackEvent) => e.kind === 'move' || e.kind === 'aim' || e.kind === 'cover';
+
+/** Sightings by place, the one most scouts saw first. */
+function places(list: Seen[]): Seen[][] {
+  const out: Seen[][] = [];
+  for (const s of list) {
+    const g = out.find((q) => same(q[0], s));
+    if (g) g.push(s);
+    else out.push([s]);
+  }
+  return out.sort((a, b) => whose(b).length - whose(a).length);
+}
+
+/** `lead` = whose order and times to keep. `pick` = whose word someone took where the scouts disagree. */
+export function blend(copies: Copy[], w: Who, where: Where, lead: string, pick?: string): Blended {
+  const key = `${w.team}:${w.player}`;
+  const evsOf = (c: Copy) => c.p.events.filter((e) => e.team === w.team && e.player === w.player);
+  const logged = copies.filter((c) => evsOf(c).length);
+  const main = copies.find((c) => c.id === lead)!;
+  // Nothing to fill in, and nobody to disagree: that copy as it is.
+  if (!logged.some((c) => c !== main)) return { events: evsOf(main), steps: main.p.steps[key] ?? [], splits: [] };
+
+  const splits: Split[] = [];
+  const open: NonNullable<Blended['open']> = {};
+  /** Sightings that were outvoted, or left open. */
+  const lost = new Set<Seen>();
+  const steps = new Map<string, Seen[]>();
+  const rest = new Map<string, TrackEvent[]>();
+  for (const c of copies) {
+    const evs = evsOf(c);
+    rest.set(c.id, evs.filter((e) => !inStep(e)));
+    const seen: Seen[] = [];
+    for (const beat of [...new Set(evs.filter(inStep).map((e) => e.beat))].sort((a, b) => a - b)) {
+      const events = evs.filter((e) => e.beat === beat && inStep(e));
+      const run = events.filter((e) => e.kind === 'move').at(-1);
+      const { x, y } = run ?? seen.at(-1) ?? events[0];
+      const own = c.p.steps[key]?.[beat - 1] ?? null;
+      seen.push({ c: c.id, beat, own, x, y, bunker: where(x, y), ran: !!run, events, ...(own !== null && c.shift !== undefined && { t: own + c.shift }) });
+    }
+    steps.set(c.id, seen);
+  }
+  const all = [...steps.values()].flat();
+  /** One scout logged them at both places, so they moved: it isn't two scouts who differ. */
+  const wentBoth = (a: Seen, b: Seen) => [...steps.values()].some((l) => l.some((s) => s.ran && same(s, a)) && l.some((s) => s.ran && same(s, b)));
+  /** Who's right: whoever was picked, else more than half. Undefined = still open. */
+  const settle = (what: 'breakout' | 'spot', sides: Seen[][], canVote = true): Seen[] | undefined => {
+    const picked = pick === undefined ? undefined : sides.find((g) => from(g, pick));
+    const most = canVote && whose(sides[0]).length * 2 > whose(sides.flat()).length ? sides[0] : undefined;
+    const won = picked ?? most;
+    // Still listed once it's picked, so the pick can be changed.
+    if (!most) splits.push({ what, options: sides.map((g) => ({ copies: whose(g), at: [g[0].x, g[0].y] })) });
+    if (!won) open.spot = true;
+    for (const s of sides.flat()) if (!won?.includes(s)) lost.add(s);
+    return won;
+  };
+
+  // ---- The breakout: everyone's first Set, so it always lines up ----
+  const first = all.filter((s) => s.beat === 1 && s.ran);
+  // One scout has them somewhere, then here. Another starts here: they looked up late, and say nothing about before.
+  const late = first.filter((s) => first.some((o) => !same(o, s) && steps.get(o.c)!.some((x) => x.beat > 1 && x.ran && same(x, s)) && !steps.get(s.c)!.some((x) => x.beat > 1 && same(x, o))));
+  const broke = places(first.filter((s) => !late.includes(s)));
+  const start = broke.length > 1 ? settle('breakout', broke) : broke[0];
+
+  // ---- After it ----
+  const later = all.filter((s) => s.beat > 1);
+  const chain = later.filter((s) => s.c === lead);
+  const groups: Group[] = [];
+  for (const s of later.filter((x) => x.t !== undefined).sort((a, b) => a.t! - b.t!)) {
+    // Never put before something the same scout logged earlier.
+    const after = groups.reduce((n, g, i) => (from(g.seen, s.c) ? i : n), -1);
+    const g = groups.find((q, i) => i > after && s.t! - q.t! < ONE && same(q.seen[0], s));
+    if (g) g.seen.push(s);
+    else groups.push({ seen: [s], t: s.t });
+  }
+  let then: Group[] = [];
+  for (let i = 0, j = 1; i < groups.length; i = j, j = i + 1) {
+    const clash = (a: Group, b: Group) => a.seen.some((s) => s.ran) && b.seen.some((s) => s.ran) && !same(a.seen[0], b.seen[0]) && !wentBoth(a.seen[0], b.seen[0]);
+    while (j < groups.length && groups[j].t! - groups[i].t! < MOVED && groups.slice(i, j).every((g) => clash(g, groups[j]))) j++;
+    if (j === i + 1) then.push(groups[i]);
+    else {
+      const won = settle('spot', places(groups.slice(i, j).flatMap((g) => g.seen)), groups[j - 1].t! - groups[i].t! <= CLASH);
+      if (won) then.push({ seen: won, t: won[0].t });
+    }
+  }
+  // The lead's own steps with no time keep their place in its order. What only others saw around then has none.
+  for (const s of chain) {
+    if (s.t !== undefined) continue;
+    const before = chain.filter((x) => x.beat < s.beat && x.t !== undefined).at(-1)?.t ?? -Infinity;
+    const next = chain.find((x) => x.beat > s.beat && x.t !== undefined)?.t ?? Infinity;
+    then = then.filter((g) => g.t === undefined || g.t <= before || g.t >= next || from(g.seen, lead));
+    const at = then.findIndex((g) => g.t !== undefined && g.t >= next);
+    then.splice(at < 0 ? then.length : at, 0, { seen: [s] });
+  }
+  // With no times to go by at all: whoever logged the most, in their own order.
+  if (!then.length && !open.spot) then = (copies.map((c) => steps.get(c.id)!.filter((s) => s.beat > 1)).sort((a, b) => b.length - a.length)[0] ?? []).map((s) => ({ seen: [s] }));
+  // Seen again where they already were, by someone else: they never left.
+  const joined: Group[] = start ? [{ seen: [...start] }] : [];
+  for (const g of then) {
+    const prev = joined.at(-1);
+    if (prev && same(prev.seen[0], g.seen[0]) && !from(g.seen, lead) && (g.seen.every((s) => !s.ran) || !g.seen.some((s) => from(prev.seen, s.c)))) prev.seen.push(...g.seen);
+    else joined.push(g);
+  }
+  then = start ? joined.slice(1) : joined;
+  for (const s of late) then.find((g) => same(g.seen[0], s))?.seen.push(s);
+
+  // ---- Out ----
+  const outs = copies.flatMap((c) => {
+    const e = rest.get(c.id)!.find((x) => x.kind === 'out');
+    return e ? [{ c: c.id, e, t: e.t === undefined || c.shift === undefined ? undefined : e.t + c.shift }] : [];
+  });
+  let out: (typeof outs)[number] | undefined;
+  if (outs.length) {
+    const early = outs.filter((o) => o.e.phase === 0);
+    const past = outs.filter((o) => o.e.phase > 0);
+    const times = outs.flatMap((o) => o.t ?? []);
+    const when = times.length ? middle(times) : undefined;
+    // Only seeing them do something afterwards says they were still in. Seeing no out says nothing.
+    const isAfter = (s: { t?: number }) => (when !== undefined && s.t !== undefined ? s.t > when + STILL_IN : !past.length);
+    const alive = whose(later.filter((s) => !outs.some((o) => o.c === s.c) && isAfter(s)));
+    const sure = outs.length > alive.length;
+    if (alive.length && !sure) splits.push({ what: 'out', options: [{ copies: outs.map((o) => o.c), yes: true }, { copies: alive, yes: false }] });
+    const picked = outs.find((o) => o.c === pick);
+    const stayed = pick !== undefined && alive.includes(pick);
+    if (picked || (sure && !stayed)) {
+      // On the break or later is a question of its own. Either way, they were out.
+      const most = early.length > past.length ? early : past.length > early.length ? past : undefined;
+      if (!most) splits.push({ what: 'when', options: [{ copies: early.map((o) => o.c), yes: true }, { copies: past.map((o) => o.c), yes: false }] });
+      const among = most ?? outs;
+      out = picked ?? among.find((o) => o.c === lead) ?? among[0];
+      const by = out.c;
+      then = then.filter((g) => from(g.seen, by) || (out!.e.phase > 0 && (g.t === undefined || !isAfter(g))));
+      // Hit on a run: nothing comes after that run.
+      const hit = out.e.spotUnknown ? then.findIndex((g) => g.seen.some((s) => s.c === by && s.beat === out!.e.beat && s.ran)) : -1;
+      if (hit >= 0) then = then.slice(0, hit + 1);
+    } else if (!stayed) open.out = true;
+  }
+
+  // ---- Written down as one player's steps ----
+  const events: TrackEvent[] = [];
+  const times: Array<number | null> = [];
+  let stand: { x: number; y: number } | undefined;
+  /** Which step each copy's own step ended up in. */
+  const now = new Map<Seen, number>();
+  const put = (seen: Seen[], beat: number) => {
+    const best = seen.find((s) => s.c === pick && s.ran) ?? seen.find((s) => s.c === lead) ?? seen.find((s) => s.ran) ?? seen[0];
+    const phase = beat === 1 ? 0 : best.events[0].phase || 1;
+    for (const s of seen) now.set(s, beat);
+    const ways = new Set<string | undefined>();
+    for (const e of best.events) {
+      const { path, ...bare } = e;
+      // A route drawn from somewhere they turned out not to be isn't theirs.
+      const joins = path && (beat === 1 || (stand && apart(stand, { x: path[0], y: path[1] }) <= NEAR_FT));
+      events.push({ ...bare, ...(joins && { path }), beat, phase });
+      ways.add(e.shot?.way);
+    }
+    // Two scouts can each see a different side of a bunker being shot from: both are true.
+    for (const e of seen.flatMap((s) => (s === best ? [] : s.events))) {
+      if (e.kind !== 'aim' || !e.shot?.still || ways.has(e.shot.way)) continue;
+      ways.add(e.shot.way);
+      events.push({ ...e, x: best.x, y: best.y, beat, phase });
+    }
+    stand = best;
+    times[beat - 1] = beat > 1 && best.c === lead ? best.own : null;
+  };
+  const still = all.find((s) => s.c === lead && s.beat === 1 && !s.ran);
+  if (start) put(start, 1);
+  else if (still) put([still], 1);
+  then.forEach((g, i) => put(g.seen, i + 2));
+  // Steps that were Set with nothing in them stay the lead's own.
+  const set = events.length ? Array.from(times, (t) => t ?? null) : main.p.steps[key] ?? [];
+
+  /** An out, a penalty, or a note, in the step it belongs to now. */
+  const place = (e: TrackEvent, c: string): TrackEvent => {
+    const theirs = steps.get(c)!;
+    const at = now.get(theirs.find((s) => s.beat === e.beat)!) ?? (e.phase === 0 ? 1 : set.length + 1);
+    const { t, ...bare } = e;
+    const put = { ...bare, beat: at, ...(c === lead && t !== undefined && { t }) };
+    const last = theirs.filter((s) => s.ran && s.beat <= e.beat).at(-1);
+    // Logged at a place that was outvoted, or by someone who never saw where they were.
+    if (e.spotUnknown || (last && !lost.has(last))) return put;
+    return stand && last ? { ...put, x: stand.x, y: stand.y } : { ...put, ...(stand && { x: stand.x, y: stand.y }), ...(e.kind === 'out' && { spotUnknown: true }) };
+  };
+  if (out) events.push(place(out.e, out.c));
+  // Penalties and notes, once each.
+  for (const c of [main, ...copies.filter((x) => x !== main)])
+    for (const e of rest.get(c.id)!) if (e.kind !== 'out' && (c === main || !events.some((x) => x.kind === e.kind && (e.kind === 'penalty' || x.text === e.text)))) events.push(place(e, c.id));
+  return { events, steps: set, splits, ...(Object.keys(open).length && { open }) };
+}
