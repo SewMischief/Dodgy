@@ -71,10 +71,10 @@ export interface TeamGameRow {
   vsUs: boolean;
 }
 
-/** Moves a team's notes when it gets a new name. */
+/** Moves a team's notes, if it has any, when it gets a new name or is linked to the Library. */
 export async function moveTeamFile(from: string, to: string): Promise<void> {
-  if (from === to) return;
   const f = await loadTeamFile(from);
+  if (from === to || !f.updatedAt) return;
   const old = await loadTeamFile(to);
   await saveTeamFile(joinFiles(to, f, old));
   await del(fileKey(from));

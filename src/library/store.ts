@@ -4,6 +4,7 @@ import { norm } from '../lib/names';
 import type { Tournament } from '../track/types';
 import { loadAllEvents, saveEvent } from '../events/store';
 import { isPro } from '../events/pro';
+import { needsLink, teamsNamed } from './roster';
 import type { EventTemplate, LibraryTeam } from './types';
 
 export const PRO = 'Pro X-Ball';
@@ -34,17 +35,21 @@ export async function saveTeam(team: LibraryTeam): Promise<void> {
   const next = { ...team, key: norm(team.name), updatedAt: Date.now() };
   const all = ((await get(K_TEAMS)) as LibraryTeam[] | undefined) ?? [];
   await set(K_TEAMS, [...all.filter((t) => t.id !== team.id), next]);
-  // Only Pro events are tracked for now, so only Pro teams go out to them.
-  if (next.division && next.division !== PRO) return;
+  // Only Pro events are tracked for now, so another division's team goes out only where it was linked.
+  const pro = divisionOf(next) === PRO;
+  const ids = new Set(all.map((t) => t.id));
   const open = (await loadAllEvents()).filter((e) => e.status !== 'closed' && e.tournamentId);
   if (!open.length) return;
   const tours = ((await get(K_TOURS)) as Tournament[] | undefined) ?? [];
-  const ids = new Set(open.map((e) => e.tournamentId));
+  const openTours = new Set(open.map((e) => e.tournamentId));
   let changed = false;
   const updated = tours.map((t) => {
-    if (!ids.has(t.id) || !isPro(t)) return t;
+    if (!openTours.has(t.id) || !isPro(t)) return t;
     const teams = t.teams.map((tm) => {
-      if (tm.lib !== next.id && norm(tm.name) !== next.key && norm(tm.name) !== team.key) return tm;
+      // By its link, or by name when it has none, but never as a guess between two of the same name.
+      const linked = !!tm.lib && ids.has(tm.lib);
+      const named = pro && !linked && [next.key, team.key].includes(norm(tm.name)) && !(needsLink(tm) && teamsNamed(tm.name, all).length > 1);
+      if (tm.lib !== next.id && !named) return tm;
       changed = true;
       return { ...tm, lib: next.id, name: next.name, ours: next.ours, players: next.players.map((p) => ({ ...p, pid: p.pid ?? p.id })), home: next.home ?? tm.home, coaches: next.coaches ?? tm.coaches, staff: next.staff ?? tm.staff };
     });

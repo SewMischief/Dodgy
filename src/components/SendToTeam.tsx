@@ -1,17 +1,30 @@
 import { useEffect, useState } from 'react';
+import { intoEvent, staysHere } from '../events/fromTrip';
 import { loadEvent, saveEvent } from '../events/store';
-import { fillIn, listTrips, matchTrip, sameTrip, sendTrip, tripInfo, tripProblem, type Match, type TeamTrip, type TripList } from '../events/teamTrip';
-import type { DodgyEvent } from '../events/types';
+import { compare, infoOf, listTrips, matchTrip, sameTrip, sendTrip, tripInfo, tripProblem, type Match, type Part, type TeamTrip, type TripList } from '../events/teamTrip';
+import type { DodgyEvent, TripInfo } from '../events/types';
 import { formatDates } from '../lib/marks';
+import { listText } from '../lib/names';
+import { loadTournaments } from '../track/store';
 import type { Team } from '../track/types';
 import { Sheet } from './Sheet';
 
 const AWAY = 'Couldn’t reach the team’s app. Nothing changed here, so try again with signal.';
+const datesOf = (t: TripInfo) => formatDates(t.start || undefined, t.end || undefined) || t.end;
+const valueOf = (t: TripInfo, part: Part) => (part === 'dates' ? datesOf(t) : t[part]);
 
-/** Send to team: shows exactly what goes to Trip, and sends it only on a tap. Sending again updates the same trip. */
-export default function SendToTeam({ event, teams, onEvent, onTrip, onClose }: {
+/** The event's teams, and which of them it keeps even if the trip drops them. */
+async function teamsHere(e: DodgyEvent): Promise<{ teams: Team[]; stays: (name: string) => boolean }> {
+  const tour = (await loadTournaments()).find((t) => t.id === e.tournamentId);
+  return tour ? { teams: tour.teams, stays: await staysHere(tour) } : { teams: [], stays: () => false };
+}
+
+/**
+ * Send to team: shows exactly what the team's trip and this event will both have, and does it only on a tap. The two are
+ * mixed (events/teamTrip.ts), so nothing the trip has is lost, and what only the trip has comes into the event too.
+ */
+export default function SendToTeam({ event, onEvent, onTrip, onClose }: {
   event: DodgyEvent;
-  teams: Team[];
   /** The event as saved, now that it knows its trip. */
   onEvent: (e: DodgyEvent) => void;
   /** Opens Team › Trip, which signs people in too. */
@@ -19,108 +32,172 @@ export default function SendToTeam({ event, teams, onEvent, onTrip, onClose }: {
   onClose: () => void;
 }) {
   const [list, setList] = useState<TripList | null>(null);
+  const [here, setHere] = useState<Awaited<ReturnType<typeof teamsHere>>>();
   /** The trip picked by hand when the name didn't settle it: null is a new one. */
-  const [picked, setPicked] = useState<TeamTrip | null | undefined>(undefined);
+  const [picked, setPicked] = useState<TeamTrip | null>();
+  /** A new trip's id, the same until that one is gone, so sending twice can't make two. */
+  const [fresh, setFresh] = useState(() => crypto.randomUUID());
+  /** Where the event's own is used, though the trip has something else. */
+  const [ours, setOurs] = useState<Part[]>([]);
   const [say, setSay] = useState('');
   const [signIn, setSignIn] = useState(false);
   const [busy, setBusy] = useState(true);
-  const [sent, setSent] = useState(false);
+  const [done, setDone] = useState('');
 
   const refused = (status: number, error: string) => {
     setSignIn(status === 401);
     setSay(status === 401 ? 'Sign in on Team first, then come back.' : status ? error || 'The team’s app said no.' : AWAY);
   };
-  const look = async () => {
-    setBusy(true);
-    const a = await listTrips();
-    setBusy(false);
-    if (a.ok) {
-      setList(a.value);
-      // Found: the event remembers its trip, so Trip opens on it, even when a send's answer was lost.
-      const m = matchTrip(event, a.value.trips);
-      if (m.kind === 'found' && (event.teamTrip?.id !== m.trip.id || !event.teamTrip.version)) await keep(m.trip.id, m.trip.version);
-    } else refused(a.status, a.error);
-    return a.ok;
-  };
-  useEffect(() => void look(), []);
-
-  const found: Match | null = list && matchTrip(event, list.trips);
-  const match: Match | null = picked ? { kind: 'found', trip: picked } : picked === null ? { kind: 'new' } : found;
-  const trip = match?.kind === 'found' ? match.trip : undefined;
-  // With gaps filled from the trip, so the page shows exactly what the team will have.
-  const info = fillIn(tripInfo(event, teams), trip);
-  const problem = tripProblem(info);
-  const same = !!trip && sameTrip(trip, info);
-
-  const keep = async (id: string, version: number) => {
+  const keep = async (teamTrip: DodgyEvent['teamTrip']) => {
     const now = await loadEvent(event.id);
     if (!now) return;
-    const next = { ...now, teamTrip: { id, version } };
+    const next = { ...now, teamTrip };
     await saveEvent(next);
     onEvent(next);
   };
-  const send = async () => {
-    if (!match || (match.kind !== 'found' && match.kind !== 'new')) return;
+  /** Asks for the team's trips again. */
+  const look = async (): Promise<TeamTrip[] | undefined> => {
+    const [a, now = event] = await Promise.all([listTrips(), loadEvent(event.id)]);
+    const found = await teamsHere(now);
+    setHere(found);
+    if (!a.ok) {
+      refused(a.status, a.error);
+      return undefined;
+    }
+    setList(a.value);
+    const m = matchTrip(now, a.value.trips);
+    if (m.kind === 'found') {
+      const { id, version } = m.trip;
+      const had = now.teamTrip?.id === id ? now.teamTrip : undefined;
+      // When the two are the same, the next change starts from there. Otherwise this only learns that a send whose answer
+      // was lost did get there: a trip found by its name isn't this event's until someone taps.
+      if (compare(now, found.teams, m.trip, found.stays).same) {
+        if (had?.version !== version) await keep({ id, version, was: { ...infoOf(m.trip), teams: tripInfo(now, found.teams).teams } });
+      } else if (had?.version === 0) await keep({ ...had, version });
+    }
+    return a.value.trips;
+  };
+  const start = () => {
+    setSay('');
+    setBusy(true);
+    void look().finally(() => setBusy(false));
+  };
+  useEffect(start, []);
+
+  const match: Match | null = picked ? { kind: 'found', trip: picked } : picked === null ? { kind: 'new', id: fresh } : list && matchTrip(event, list.trips);
+  const trip = match?.kind === 'found' ? match.trip : undefined;
+  const mine = tripInfo(event, here?.teams ?? []);
+  const both = trip && here && compare(event, here.teams, trip, here.stays, ours);
+  // What it will be, so the page shows exactly what the team gets.
+  const info = both?.info ?? mine;
+  const problem = tripProblem(info);
+  const some = (c?: { more: string[]; off: string[] }) => !!c && c.more.length + c.off.length > 0;
+  const sends = !!list?.canSend && (match?.kind === 'new' || some(both?.forTeam));
+  const brings = some(both?.forEvent);
+  const same = !!trip && !sends && !brings;
+
+  /** Sends it, and gives the trip as the team has it now. Nothing when it didn't go, and the page says why. */
+  const send = async (): Promise<TeamTrip | undefined> => {
+    const to = trip?.id ?? (match?.kind === 'new' ? match.id : undefined) ?? fresh;
+    if (!trip) {
+      // Another device may have sent it since this page opened.
+      const seen = list?.trips ?? [];
+      const trips = await look();
+      if (!trips) return undefined;
+      if (trips.some((t) => !seen.some((s) => s.id === t.id) && (t.id === to || sameTrip(event, t)))) {
+        setPicked(undefined);
+        setSay('The team already has this trip. Check what’s new.');
+        return undefined;
+      }
+      // Kept before it goes: if the answer is lost, sending again reaches the same trip.
+      await keep({ id: to, version: 0, was: info });
+    }
+    const a = await sendTrip(to, info, trip?.version ?? 0);
+    if (a.ok) return a.value;
+    if (a.status !== 409) {
+      refused(a.status, a.error);
+      return undefined;
+    }
+    if (!trip) {
+      // An earlier send got there after all. If the trip isn't in the list now, it was taken off, and its id can't be used again.
+      await keep({ id: to, version: 1, was: info });
+      setFresh(crypto.randomUUID());
+    }
+    setPicked(undefined);
+    setOurs([]);
+    if ((await look())?.some((t) => t.id === to)) setSay('It changed on the team’s side just now. Check it again.');
+    return undefined;
+  };
+  const go = async () => {
     setBusy(true);
     setSay('');
-    const to = match.kind === 'found' ? match.trip.id : (match.id ?? crypto.randomUUID());
-    // Kept before it goes: if the answer is lost, sending again reaches the same trip.
-    if (!trip) await keep(to, 0);
-    const a = await sendTrip(to, info, trip?.version ?? 0);
-    if (a.ok) {
-      await keep(to, a.value.version);
-      setSent(true);
-    } else if (a.status === 409) {
-      setPicked(undefined);
-      if (await look()) setSay('It changed on the team’s side just now. Check it, then send again.');
-    } else refused(a.status, a.error);
+    const now = sends ? await send() : trip;
+    if (now) {
+      const next = await intoEvent(event.id, info, now);
+      if (next) onEvent(next);
+      setDone(sends ? 'Sent. The team sees it on Team › Trip.' : 'Added. This event has all of it now.');
+    }
     setBusy(false);
   };
 
-  const row = (label: string, value: string) => (
-    <p><span className="muted small">{label}</span><br />{value || <span className="muted">Not set yet</span>}</p>
+  const row = (label: string, value: string, part?: Part) => (
+    <p>
+      <span className="muted small">{label}</span>
+      <br />
+      {value || <span className="muted">Not set yet</span>}
+      {part && trip && both?.clash.includes(part) && (
+        <>
+          <br />
+          <button className="btn small" onClick={() => setOurs(ours.includes(part) ? ours.filter((p) => p !== part) : [...ours, part])}>
+            {ours.includes(part) ? `Use the trip’s: ${valueOf(trip, part)}` : `Use this event’s: ${valueOf(mine, part)}`}
+          </button>
+        </>
+      )}
+    </p>
   );
+  const news = (label: string, words: string[] = []) => words.length > 0 && <p><b>{label}</b> {listText(words)}.</p>;
   return (
     <Sheet title="Send to team" onClose={onClose}>
-      {sent ? (
-        <p role="status"><b>Sent.</b> The team sees it on Team › Trip.</p>
+      {done ? (
+        <p role="status"><b>{done}</b></p>
       ) : (
         <>
-          <p className="muted">This is all that goes. Rosters, notes, and to-dos stay on this device.</p>
-          {row('Name', info.name)}
-          {row('Place', info.place)}
-          {row('Dates', formatDates(info.start || undefined, info.end || undefined))}
+          {(sends || !trip) && <p className="muted">This is all that goes. Rosters, notes, and to-dos stay on this device.</p>}
+          {row('Name', info.name, 'name')}
+          {row('Place', info.place, 'place')}
+          {row('Dates', datesOf(info), 'dates')}
           {row(`Teams (${info.teams.length})`, info.teams.join(', '))}
-          {match?.kind === 'ask' && list?.canSend && (
+          {match?.kind === 'ask' && list && (
             <>
               <p><b>Which trip is this?</b></p>
               <div className="event-pick">
                 {list.trips.map((t) => <button key={t.id} className="btn big" onClick={() => setPicked(t)}>{t.name}</button>)}
-                <button className="btn big" onClick={() => setPicked(null)}>A new trip</button>
+                {list.canSend && <button className="btn big" onClick={() => setPicked(null)}>A new trip</button>}
               </div>
             </>
           )}
           {match?.kind === 'removed' && list?.canSend && (
-            <p>This trip was removed from the team’s app. <button className="link-btn" onClick={() => setPicked(null)}>Send it as a new one</button></p>
+            <p>This trip was removed from the team’s app. <button className="btn small" onClick={() => setPicked(null)}>Send it as a new one</button></p>
           )}
           {list && !list.canSend && <p>You can see trips on Team › Trip, but you can’t send them.</p>}
-          {list?.canSend && trip && (same ? <p>The team already has this.</p> : (
-            <p>
-              This replaces “{trip.name}”{trip.by && `, last changed by ${trip.by}`}. The team sees now: {[trip.place || 'no place', formatDates(trip.start || undefined, trip.end || undefined) || 'no dates', `${trip.teams.length} ${trip.teams.length === 1 ? 'team' : 'teams'}`].join(', ')}. Flights and the house stay as they are.
-            </p>
-          ))}
+          {sends && news('New for the team:', both?.forTeam.more)}
+          {sends && news('Comes off the trip:', both?.forTeam.off)}
+          {news('New in this event:', both?.forEvent.more)}
+          {news('Comes off this event:', both?.forEvent.off)}
+          {trip && sends && <p className="muted small">Flights and the house stay as they are.</p>}
+          {same && list?.canSend && <p>The team already has this.</p>}
           {problem && <p className="error">{problem}</p>}
         </>
       )}
-      {say && <p className="error" role="alert">{say}</p>}
+      {say && !same && <p className="error" role="alert">{say}</p>}
       <div className="sheet-actions">
-        {sent || same || signIn ? (
+        {done || signIn || (same && list?.canSend) ? (
           <button className="btn primary" onClick={onTrip}>{signIn ? 'Open Team' : 'Open Trip'}</button>
         ) : !list && !busy ? (
-          <button className="btn primary" onClick={() => { setSay(''); void look(); }}>Try again</button>
+          <button className="btn primary" onClick={start}>Try again</button>
         ) : (
-          <button className="btn primary" disabled={busy || !!problem || !list?.canSend || (match?.kind !== 'found' && match?.kind !== 'new')} onClick={() => void send()}>
-            {busy ? (list ? 'Sending…' : 'Checking…') : trip ? 'Update the trip' : 'Send to team'}
+          <button className="btn primary" disabled={busy || (sends && !!problem) || (!sends && !brings)} onClick={() => void go()}>
+            {busy ? (!list ? 'Checking…' : sends ? 'Sending…' : 'Adding…') : trip ? (sends || !brings ? 'Update the trip' : 'Add it here') : 'Send to team'}
           </button>
         )}
       </div>

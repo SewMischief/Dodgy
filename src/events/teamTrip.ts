@@ -1,19 +1,13 @@
 // Send to team (Goldy, Dec 28): an event's name, place, dates, and the teams going, sent to Trip in the team's private
 // app (Logistics), where the whole team sees them. Format agreed with AC on Dec 28. Only these five things ever go:
 // Dodgy never asks for or keeps anyone's flights, and rosters, notes, and to-dos stay on the device.
+//
+// A save there replaces the whole trip, and a trip is changed from other devices and in Logistics too. So the two are
+// mixed first (`mix`), and afterwards both have the same: nobody's change is quietly put back.
 import { LOGISTICS } from '../lib/logistics.ts';
-import { norm } from '../lib/names.ts';
-import type { DodgyEvent } from './types';
+import { nameWithYear, norm, yearIn } from '../lib/names.ts';
+import type { DodgyEvent, TripInfo } from './types';
 
-export interface TripInfo {
-  name: string;
-  place: string;
-  /** YYYY-MM-DD, or empty. */
-  start: string;
-  end: string;
-  /** Names only, never players. */
-  teams: string[];
-}
 export interface TeamTrip extends TripInfo {
   id: string;
   version: number;
@@ -31,15 +25,20 @@ export type TripAnswer<T> = { ok: true; value: T } | { ok: false; status: number
 
 const MAX = { name: 60, place: 80, team: 60, teams: 128 };
 
-/** What goes to the team. */
-export function tripInfo(e: Pick<DodgyEvent, 'name' | 'place' | 'start' | 'end'>, teams: { name: string }[]): TripInfo {
-  const names = teams.map((t) => t.name.trim().slice(0, MAX.team)).filter(Boolean);
-  return { name: e.name.trim(), place: e.place?.trim() ?? '', start: e.start ?? '', end: e.end ?? '', teams: [...new Set(names)].slice(0, MAX.teams) };
+/** Whether a team is in a list, going by its name as Trip keeps it. */
+export function hasTeam(list: string[]): (name: string) => boolean {
+  const key = (s: string) => norm(s.trim().slice(0, MAX.team));
+  const keys = new Set(list.map(key));
+  return (name) => keys.has(key(name));
 }
 
-/** A save replaces the whole trip, so whatever this event doesn't have yet goes back as the trip has it, never erased. */
-export const fillIn = (mine: TripInfo, trip?: TripInfo): TripInfo =>
-  trip ? { name: mine.name, place: mine.place || trip.place, start: mine.start || trip.start, end: mine.end || trip.end, teams: mine.teams.length ? mine.teams : trip.teams } : mine;
+/** An event, as a trip has it. */
+export function tripInfo(e: Pick<DodgyEvent, 'name' | 'place' | 'start' | 'end'>, teams: { name: string }[]): TripInfo {
+  const names = new Map(teams.map((t) => [norm(t.name.trim().slice(0, MAX.team)), t.name.trim().slice(0, MAX.team)]));
+  names.delete('');
+  return { name: e.name.trim(), place: e.place?.trim() ?? '', start: e.start ?? '', end: e.end ?? '', teams: [...names.values()].slice(0, MAX.teams) };
+}
+export const infoOf = ({ name, place, start, end, teams }: TripInfo): TripInfo => ({ name, place, start, end, teams });
 
 /** Why it can't go as it is, in plain words. */
 export function tripProblem(t: TripInfo): string | undefined {
@@ -49,12 +48,100 @@ export function tripProblem(t: TripInfo): string | undefined {
   return undefined;
 }
 
-export const sameTrip = (a: TripInfo, b: TripInfo) =>
-  a.name === b.name && a.place === b.place && a.start === b.start && a.end === b.end && a.teams.join('\n') === b.teams.join('\n');
+type Named = Pick<DodgyEvent, 'name' | 'start'>;
+const NEAR = 14 * 86_400_000;
 
 /**
- * Which of the team's trips this event is. Every device makes its own event ids, so the trip's id is kept on the event;
- * the first time it's found by name, and with no exact match the person says which one it is.
+ * The same name, apart from a year that only one of them has: Dodgy puts one on every event's name, and a trip's may have
+ * none. "World Cup 2026" is never "World Cup 2027".
+ */
+function sameName(a: string, b: string): boolean {
+  const bare = (s: string) => norm(s.replace(yearIn(s) ?? '', ' '));
+  const [x, y] = [yearIn(a), yearIn(b)];
+  return bare(a) === bare(b) && (!x || !y || x === y);
+}
+
+/** Whether an event and a trip are the same one, by name. Where only one has the year, their dates can't say otherwise. */
+export function sameTrip(event: Named, trip: Named): boolean {
+  if (!sameName(event.name, trip.name)) return false;
+  const [mine, theirs] = [yearIn(event.name), yearIn(trip.name)];
+  if (mine && theirs) return true;
+  if (event.start && trip.start) return Math.abs(Date.parse(event.start) - Date.parse(trip.start)) <= NEAR;
+  // With no first day, the year is when the event was typed in, which can be the year before.
+  const [a, b] = [Number(yearIn(event.start) ?? mine), Number(yearIn(trip.start) ?? theirs)];
+  return !a || !b || a === b || (!event.start && b === a + 1);
+}
+
+/** What the event is called once it has what its trip has: its own name, unless that had the wrong year, or the trip's is another one. */
+export const nameHere = (event: Named, trip: TripInfo) =>
+  sameName(event.name, trip.name) && (yearIn(trip.name) || !trip.start || yearIn(event.name) === yearIn(trip.start)) ? event.name : nameWithYear(trip.name, trip.start);
+
+// ---- Mixing the two ----------------------------------------------------------------------------
+
+/** Dates go together: the first day from one and the last day from the other could be nonsense. */
+const PARTS = { name: ['name'], place: ['place'], dates: ['start', 'end'] } as const;
+export type Part = keyof typeof PARTS;
+
+/**
+ * What both should have. Whatever changed on one side since they last matched (`was`) counts, and a team leaves only when
+ * one side took it off since then. Where each has something else and nobody can tell which is newer, that's a clash: the
+ * trip's counts, unless `ours` says to use the event's. A side with no teams doesn't have them yet, so it erases none.
+ */
+export function mix(event: TripInfo, trip: TripInfo, was?: TripInfo, ours: Part[] = []): { info: TripInfo; clash: Part[] } {
+  const info = infoOf(trip);
+  const clash: Part[] = [];
+  /** A name that's only different by Dodgy's year isn't a new name. */
+  const named = (t: TripInfo) => (sameName(event.name, t.name) ? { ...event, name: t.name } : event);
+  for (const part of Object.keys(PARTS) as Part[]) {
+    const keys = PARTS[part];
+    const same = (a: TripInfo, b: TripInfo) => keys.every((k) => a[k] === b[k]);
+    /** `a` has nothing here that `b` doesn't. */
+    const within = (a: TripInfo, b: TripInfo) => keys.every((k) => !a[k] || a[k] === b[k]);
+    if (was && same(named(was), was)) continue;
+    const mine = named(trip);
+    if (!was || !same(trip, was)) {
+      if (within(mine, trip)) continue;
+      if (!within(trip, mine)) {
+        clash.push(part);
+        if (!ours.includes(part)) continue;
+      }
+    }
+    for (const k of keys) info[k] = mine[k];
+  }
+  if (event.teams.length && trip.teams.length) {
+    const [here, there, before] = [hasTeam(event.teams), hasTeam(trip.teams), hasTeam(was?.teams ?? [])];
+    info.teams = [...trip.teams.filter((t) => here(t) || !before(t)), ...event.teams.filter((t) => !there(t) && !before(t))].slice(0, MAX.teams);
+  } else if (!trip.teams.length) info.teams = event.teams;
+  return { info, clash };
+}
+
+/** From one to the other, in words: what's new, and what comes off. */
+export function changes(from: TripInfo, to: TripInfo): { more: string[]; off: string[] } {
+  const parts = (Object.keys(PARTS) as Part[]).filter((p) => PARTS[p].some((k) => from[k] !== to[k]));
+  const gone = (p: Part) => PARTS[p].every((k) => !to[k]);
+  const [had, has] = [hasTeam(from.teams), hasTeam(to.teams)];
+  const more = to.teams.filter((t) => !had(t));
+  return {
+    more: [...parts.filter((p) => !gone(p)).map((p) => `the ${p}`), ...(more.length > 3 ? [`${more.length} teams`] : more)],
+    off: [...parts.filter(gone).map((p) => `the ${p}`), ...from.teams.filter((t) => !has(t))],
+  };
+}
+
+/** What a send would do: what both will have, and what's new or comes off on each side. `stays`: teams this event keeps anyway. */
+export function compare(e: Parameters<typeof tripInfo>[0] & Pick<DodgyEvent, 'teamTrip'>, teams: { name: string }[], trip: TeamTrip, stays: (name: string) => boolean, ours: Part[] = []) {
+  const mine = tripInfo(e, teams);
+  const { info, clash } = mix(mine, trip, e.teamTrip?.id === trip.id ? e.teamTrip.was : undefined, ours);
+  const forTeam = changes(trip, info);
+  const forEvent = changes(mine, { ...info, name: nameHere(e, info) });
+  forEvent.off = forEvent.off.filter((t) => !stays(t));
+  return { info, clash, forTeam, forEvent, same: ![forTeam, forEvent].some((c) => c.more.length || c.off.length) };
+}
+
+// ---- Which trip it is --------------------------------------------------------------------------
+
+/**
+ * Which of the team's trips this event is. Every device makes its own event ids, so the trip's id is kept on the event.
+ * Until there is one, or if that trip is gone, it goes by name, and with no name that fits the person says which it is.
  */
 export type Match =
   | { kind: 'found'; trip: TeamTrip }
@@ -63,16 +150,21 @@ export type Match =
   | { kind: 'ask' }
   /** Sent before, and taken off the team's app since. */
   | { kind: 'removed' };
-export function matchTrip(e: Pick<DodgyEvent, 'name' | 'teamTrip'>, trips: TeamTrip[]): Match {
-  const mine = e.teamTrip;
-  if (mine) {
-    const trip = trips.find((t) => t.id === mine.id);
-    return trip ? { kind: 'found', trip } : mine.version ? { kind: 'removed' } : { kind: 'new', id: mine.id };
-  }
-  const named = trips.filter((t) => norm(t.name) === norm(e.name));
+export function matchTrip(e: Named & Pick<DodgyEvent, 'teamTrip'>, trips: TeamTrip[]): Match {
+  const kept = trips.find((t) => t.id === e.teamTrip?.id);
+  if (kept) return { kind: 'found', trip: kept };
+  const exact = trips.filter((t) => norm(t.name) === norm(e.name));
+  const named = exact.length ? exact : trips.filter((t) => sameTrip(e, t));
   if (named.length === 1) return { kind: 'found', trip: named[0] };
+  if (named.length) return { kind: 'ask' };
+  if (e.teamTrip) return e.teamTrip.version ? { kind: 'removed' } : { kind: 'new', id: e.teamTrip.id };
   return { kind: trips.length ? 'ask' : 'new' };
 }
+
+/** The team's trips that aren't events here yet. */
+export const notHere = (trips: TeamTrip[], events: (Named & Pick<DodgyEvent, 'teamTrip'>)[]) => trips.filter((t) => !events.some((e) => e.teamTrip?.id === t.id || sameTrip(e, t)));
+
+// ---- Asking the team's app ---------------------------------------------------------------------
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');

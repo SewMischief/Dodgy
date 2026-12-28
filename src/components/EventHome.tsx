@@ -111,11 +111,11 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
   useEffect(() => {
     if (!cur || cur.status === 'live') return setLeft(null);
     void (async () => {
-      const { loadTournaments } = await import('../track/store');
+      const [{ loadTournaments }, { loadTeams }, { eitherOf, needsLink }] = await Promise.all([import('../track/store'), import('../library/store'), import('../library/roster')]);
       const lay = cur.layoutIds[0] ? await loadLayout(cur.layoutIds[0]) : undefined;
       const tour = cur.tournamentId ? (await loadTournaments()).find((t) => t.id === cur.tournamentId) : undefined;
       setPrepTour(tour);
-      setLeft(thingsLeft({ main: lay && { bunkers: lay.bunkers.length, breakouts: (lay.marks ?? []).filter((m) => m.layer === 'breakout').length }, tour }));
+      setLeft(thingsLeft({ main: lay && { bunkers: lay.bunkers.length, breakouts: (lay.marks ?? []).filter((m) => m.layer === 'breakout').length }, tour, either: tour?.teams.some(needsLink) ? eitherOf(tour, await loadTeams()) : [] }));
       const all = await listLayouts();
       setLayouts(cur.layoutIds.map((id) => all.find((l) => l.id === id)).filter((l): l is LayoutSummary => !!l));
     })();
@@ -165,6 +165,11 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
   const choose = (id: string) => {
     localStorage.setItem(CURRENT, id);
     void load(id);
+  };
+  /** A send can finish after another event was picked. */
+  const sent = (e: DodgyEvent) => {
+    setCur((c) => (c?.id === e.id ? e : c));
+    void listEvents().then(setList);
   };
   const setStatus = (status: DodgyEvent['status']) =>
     cur && void save({ ...cur, status, liveAt: status === 'live' ? Date.now() : cur.liveAt, closedAt: status === 'closed' ? Date.now() : cur.closedAt });
@@ -372,7 +377,7 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
       )}
       {sending && cur && (
         <Suspense fallback={null}>
-          <SendToTeam event={cur} teams={prepTour?.teams ?? []} onEvent={setCur} onTrip={onTrip} onClose={() => setSending(false)} />
+          <SendToTeam event={cur} onEvent={sent} onTrip={onTrip} onClose={() => setSending(false)} />
         </Suspense>
       )}
       {watchers && (live?.tour ?? prepTour) && (

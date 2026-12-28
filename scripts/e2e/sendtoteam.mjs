@@ -1,8 +1,9 @@
-// Send to team (Dec 28), on the built app (run after `npm run build`):
+// Send to team, and events made from a trip (Dec 28), on the built app (run after `npm run build`):
 //   node scripts/e2e/sendtoteam.mjs [--device="iPhone 15"] [--shots=/some/folder]
-// An event's name, place, dates, and teams go to Trip in the team's app. The real one is never contacted: a stand-in
-// answers /api/tournaments the way AC and we agreed.
+// An event and the team's trip end up with the same name, place, dates, and teams. The real team's app is never
+// contacted (teamTrips.mjs answers for it). The parts don't depend on each other, so they run at the same time.
 import { chromium, devices, openMode, serveDist } from './serve.mjs';
+import { teamTrips } from './teamTrips.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 const shots = arg('shots');
@@ -12,146 +13,271 @@ const check = (ok, m) => {
   if (!ok) failures++;
 };
 const server = await serveDist();
-const headers = { 'access-control-allow-origin': server.url.slice(0, -1), 'access-control-allow-credentials': 'true', 'access-control-allow-methods': 'GET, PUT, DELETE', 'access-control-allow-headers': 'content-type' };
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ ...devices[arg('device', 'iPhone 15')], serviceWorkers: 'block' });
+const CUP = 'world-cup-2026';
+const OPEN = { name: 'Test Open', place: 'Test City', start: '2027-06-01', end: '2027-06-03' };
 
-const trips = new Map([['world-cup-2026', { id: 'world-cup-2026', name: 'World Cup 2026', place: '', start: '', end: '', teams: [], version: 1, by: 'Goldy', at: 1 }]]);
-const puts = [];
-let signedIn = false, canSend = true, loseAnswer = false;
-await ctx.route('https://logistics.sewmischief.com/**', (r) => {
-  const q = r.request();
-  const u = new URL(q.url());
-  if (!u.pathname.startsWith('/api/tournaments'))
-    return r.fulfill({ contentType: 'text/html', body: `<ol></ol><script>onmessage = (e) => { document.querySelector('ol').innerHTML += '<li>' + e.data.dodgy.tab + ' ' + (e.data.dodgy.trip ?? '-') + '</li>'; };
-      parent.postMessage({ logistics: { signedIn: true, approved: true, owner: true, title: 'x' } }, '*');</script>` });
-  if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers });
-  const say = (status, json) => r.fulfill({ status, json, headers });
-  if (!signedIn) return say(401, { error: 'Sign in first.' });
-  if (q.method() === 'GET') return say(200, { canSend, trips: [...trips.values()] });
-  const id = u.pathname.split('/')[3];
-  const { base, ...info } = q.postDataJSON();
-  puts.push({ id, base, ...info });
-  const was = trips.get(id);
-  if ((was?.version ?? 0) !== base) return say(409, { error: 'Changed.', trip: was ?? null });
-  const trip = { ...info, id, version: base + 1, by: 'Goldy', at: 2 };
-  trips.set(id, trip);
-  if (loseAnswer) return r.abort();
-  return say(200, { trip });
-});
-const page = await ctx.newPage();
-page.setDefaultTimeout(10000);
-const errors = [];
-page.on('pageerror', (e) => errors.push(e.message));
-const home = async () => {
-  if (page.url().startsWith('http')) await page.evaluate(() => { localStorage.removeItem('dodgy:place'); sessionStorage.clear(); });
-  await page.goto(server.url);
-  await page.locator('.start-modes').waitFor();
-};
-const events = async () => {
+/** A new device, on Prep, that talks to `team`. */
+async function device(team) {
+  const ctx = await browser.newContext({ ...devices[arg('device', 'iPhone 15')], serviceWorkers: 'block' });
+  await team.join(ctx);
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(15000);
+  page.on('pageerror', (e) => check(false, 'page error: ' + e.message));
+  const sheet = page.locator('.sheet');
+  const d = { page, sheet, main: sheet.locator('.sheet-actions .primary') };
+  const home = async () => {
+    if (page.url().startsWith('http')) await page.evaluate(() => { localStorage.removeItem('dodgy:place'); sessionStorage.clear(); });
+    await page.goto(server.url);
+    await page.locator('.start-modes').waitFor();
+  };
+  /** Prep, from the start, on this event. */
+  d.prep = async (name) => {
+    await home();
+    await openMode(page, 'Prep');
+    await page.locator('.ev-card.on').waitFor();
+    if (name) await d.pick(name);
+  };
+  d.pick = async (name) => {
+    await page.locator('.ev-card', { hasText: name }).first().click();
+    await page.locator('.ev-title', { hasText: name }).waitFor();
+    await page.locator('.ev-left').waitFor();
+  };
+  d.saved = (key) => page.evaluate((key) => new Promise((done) => {
+    const o = indexedDB.open('keyval-store');
+    o.onsuccess = () => { const g = o.result.transaction('keyval').objectStore('keyval').get(key); g.onsuccess = () => done(g.result); };
+  }), key);
+  d.edit = (key, change) => page.evaluate(([key, change]) => new Promise((done) => {
+    const o = indexedDB.open('keyval-store');
+    o.onsuccess = () => {
+      const t = o.result.transaction('keyval', 'readwrite');
+      const st = t.objectStore('keyval');
+      st.get(key).onsuccess = (e) => st.put(new Function('return ' + change)()(e.target.result), key);
+      t.oncomplete = () => done();
+    };
+  }), [key, String(change)]);
+  /** The event, with its tournament and its teams' names. */
+  d.event = async (name) => {
+    const s = (await d.saved('events:index')).find((e) => e.name === name);
+    if (!s) return undefined;
+    const e = await d.saved('event:' + s.id);
+    const tour = (await d.saved('track:tournaments')).find((t) => t.id === e.tournamentId);
+    return { ...e, tour, teams: (tour?.teams ?? []).map((t) => t.name) };
+  };
+  d.newEvent = async (name, { place = '', start = '' } = {}) => {
+    await d.prep();
+    await page.locator('.pg-add').click();
+    await page.getByPlaceholder('e.g. Season Opener 2027').fill(name);
+    if (place) await page.getByPlaceholder('e.g. Kissimmee, FL').fill(place);
+    if (start) await sheet.locator('input[type=date]').first().fill(start);
+    await page.getByRole('button', { name: 'Create event' }).click();
+    await page.locator('.ev-title', { hasText: name }).waitFor();
+  };
+  /** Adds teams on Rosters, from the Library when it has them, then comes back. */
+  d.addTeams = async (event, ...names) => {
+    await page.locator('.ev-left-item', { hasText: 'Add the teams' }).click();
+    await page.getByRole('button', { name: 'Add teams from Library' }).click();
+    for (const t of names) await page.locator('.lib-pick button', { hasText: t }).first().click();
+    await page.getByRole('button', { name: `Add ${names.length} picked` }).click();
+    await page.locator('.ro-team').nth(names.length - 1).waitFor();
+    await d.prep(event);
+  };
+  d.open = async () => {
+    await page.locator('.ev-event').getByRole('button', { name: 'Send to team' }).click();
+    await sheet.locator('.sheet-actions .primary:not(:text("Checking"))').waitFor();
+  };
+  d.send = async () => {
+    await d.main.click();
+    await sheet.getByText('Sent.').waitFor();
+  };
+  d.says = (t) => sheet.getByText(t).waitFor().then(() => true, () => false);
+  d.shot = (n) => shots && page.screenshot({ path: `${shots}/${n}.png` });
   await home();
-  await openMode(page, 'Prep');
-  await page.locator('.ev-card.on').waitFor();
+  await page.waitForTimeout(1500); // first-start steps
+  return d;
+}
+const newTeam = () => {
+  const team = teamTrips(server.url.slice(0, -1));
+  team.add(CUP, { name: 'World Cup 2026' });
+  return team;
 };
-const sheet = page.locator('.sheet');
-const open = () => page.locator('.ev-event').getByRole('button', { name: 'Send to team' }).click();
-const main = sheet.locator('.sheet-actions .primary');
-const shot = (n) => shots && page.screenshot({ path: `${shots}/${n}.png` });
+const only = (team) => [...team.trips.values()].filter((t) => t.id !== CUP);
 
-await home();
-await page.waitForTimeout(1500); // first-start steps
-await events();
-await page.locator('.pg-add').click();
-await page.getByPlaceholder('e.g. Season Opener 2027').fill('Test Open 2027');
-await page.getByPlaceholder('e.g. Kissimmee, FL').fill('Test City');
-await page.locator('.form-grid textarea').fill('SECRET NOTE');
-await page.getByRole('button', { name: 'Create event' }).click();
-await page.locator('.ev-left-item', { hasText: 'Add the teams' }).click();
-await page.getByRole('button', { name: 'Add teams from Library' }).click();
-for (const t of ['Seattle Uprising', 'Houston Heat']) await page.locator('.lib-pick button', { hasText: t }).first().click();
-await page.getByRole('button', { name: /^Add 2 picked/ }).click();
-await page.locator('.ro-team').nth(1).waitFor();
+const parts = {
+  async 'who can send, and what goes'() {
+    const team = newTeam();
+    const d = await device(team);
+    await d.newEvent('Test Open 2027', { place: 'Test City' });
+    await d.addTeams('Test Open 2027', 'Seattle Uprising', 'Houston Heat');
+    team.signedIn = false;
+    await d.open();
+    check((await d.says('Sign in on Team first')) && (await d.main.innerText()) === 'Open Team' && !team.saves.length, 'signed out, it says to sign in and sends nothing');
+    Object.assign(team, { signedIn: true, canSend: false });
+    await d.prep('Test Open 2027');
+    await d.open();
+    check((await d.says('you can’t send them')) && (await d.main.isDisabled()) && !(await d.sheet.getByRole('button', { name: 'A new trip' }).count()), 'someone who can’t send can’t start a trip');
+    team.canSend = true;
+    await d.prep('Test Open 2027');
+    await d.open();
+    check((await d.says('Which trip is this?')) && (await d.main.isDisabled()), 'with no trip of that name, it asks which one before sending');
+    await d.shot('ask');
+    await d.sheet.getByRole('button', { name: 'A new trip' }).click();
+    await d.shot('ready');
+    await d.send();
+    await d.shot('sent');
+    check(JSON.stringify(Object.keys(team.saves[0]).sort()) === '["base","end","id","name","place","start","teams"]', 'only the name, place, dates, and teams go');
+    check(team.saves[0].teams.join() === 'Seattle Uprising,Houston Heat' && team.saves[0].place === 'Test City', 'with the teams from its roster page');
+    await d.main.click();
+    const app = d.page.frameLocator('.tm-page iframe');
+    check(await app.locator('li', { hasText: 'team ' + team.saves[0].id }).first().waitFor().then(() => true), 'Open Trip opens the team’s app on that trip');
+  },
 
-await events();
-await open();
-await sheet.getByText('Sign in on Team first').waitFor();
-check((await main.innerText()) === 'Open Team' && !puts.length, 'signed out, it says to sign in and sends nothing');
+  async 'never a second trip'() {
+    const team = newTeam();
+    const [d, other] = await Promise.all([device(team), device(team)]);
+    await Promise.all([d.newEvent('Test Open 2027'), other.newEvent('Test Open 2027')]);
+    await d.open();
+    await d.sheet.getByRole('button', { name: 'A new trip' }).click();
+    team.save = 'never';
+    await d.main.click();
+    check(await d.says('Couldn’t reach'), 'a send that never got there says so');
+    team.save = 'works';
+    await other.open();
+    await other.sheet.getByRole('button', { name: 'A new trip' }).click();
+    await other.send();
+    await d.main.click();
+    check((await d.says('The team already has this.')) && only(team).length === 1, 'another device sent it in between, so sending again finds that one');
+    check((await d.event('Test Open 2027')).teamTrip.id === only(team)[0].id, 'and the event remembers it');
 
-signedIn = true;
-canSend = false;
-await events();
-await open();
-await sheet.getByText('you can’t send them').waitFor();
-check(await main.isDisabled(), 'someone who can’t send only reads that');
+    // The answer is lost, then the trip is removed: its id can't be used again.
+    await d.newEvent('Fake City 2027');
+    await d.open();
+    await d.sheet.getByRole('button', { name: 'A new trip' }).click();
+    team.save = 'lost';
+    await d.main.click();
+    await d.says('Couldn’t reach');
+    team.save = 'works';
+    await d.main.click();
+    check((await d.says('The team already has this.')) && only(team).length === 2, 'after a lost answer, sending again in the same sheet doesn’t make a second one');
+    const lost = only(team).find((t) => t.name === 'Fake City 2027').id;
+    await d.newEvent('Late One 2027');
+    await d.open();
+    await d.sheet.getByRole('button', { name: 'A new trip' }).click();
+    team.save = 'lost';
+    await d.main.click();
+    await d.says('Couldn’t reach');
+    team.save = 'works';
+    team.remove(team.saves.at(-1).id);
+    await d.main.click();
+    check(await d.says('This trip was removed'), 'one that got there and was then removed says so');
+    await d.sheet.getByRole('button', { name: 'Send it as a new one' }).click();
+    await d.send();
+    check(only(team).filter((t) => t.name === 'Late One 2027').length === 1 && team.trips.has(lost), 'and can go again as a new one');
+  },
 
-canSend = true;
-await events();
-await open();
-await sheet.getByText('Which trip is this?').waitFor();
-check(await main.isDisabled(), 'with no trip of that name, it asks which one before sending');
-await shot('ask');
-await sheet.getByRole('button', { name: 'A new trip' }).click();
-await shot('ready');
-loseAnswer = true;
-await main.click();
-await sheet.getByText('Couldn’t reach').waitFor();
-loseAnswer = false;
-check(JSON.stringify(Object.keys(puts[0]).sort()) === '["base","end","id","name","place","start","teams"]' && !JSON.stringify(puts).includes('SECRET'), 'only the name, place, dates, and teams go');
-check(puts[0].teams.join() === 'Seattle Uprising,Houston Heat' && puts[0].place === 'Test City', 'with the teams from its roster page');
-await events();
-await open();
-await sheet.getByText('The team already has this').waitFor();
-check(trips.size === 2, 'a send whose answer was lost isn’t sent as a second trip');
-await main.click();
-const app = page.frameLocator('.tm-page iframe');
-await app.locator('li', { hasText: 'team ' + puts[0].id }).first().waitFor();
-check(true, 'Open Trip opens the team’s app on that trip');
+  async 'both sides keep what changed'() {
+    const team = newTeam();
+    const d = await device(team);
+    team.add('open', { ...OPEN, teams: ['Houston Heat', 'Nobody Yet'], version: 3 });
+    await d.newEvent('Test Open'); // no first day, so Dodgy adds this year
+    const typed = `Test Open ${new Date().getFullYear()}`;
+    await d.addTeams(typed, 'Seattle Uprising');
+    await d.open();
+    check(!(await d.sheet.getByText('Which trip').count()) && (await d.says('New for the team: Seattle Uprising.')), 'a year Dodgy added doesn’t hide the trip of that name');
+    await d.shot('mixed');
+    await d.send();
+    const trip = () => team.trips.get('open');
+    check(only(team).length === 1 && trip().name === 'Test Open' && trip().place === 'Test City' && trip().start === OPEN.start, 'the trip keeps its own name, place, and dates');
+    check(trip().teams.join() === 'Houston Heat,Nobody Yet,Seattle Uprising', 'one team here never replaces the ones it has');
+    const e = await d.event('Test Open 2027');
+    check(e?.start === OPEN.start && e.place === 'Test City' && e.teams.join() === 'Seattle Uprising,Houston Heat,Nobody Yet', 'and the event gets the rest, with the right year');
+    check(e?.tour.name === 'Test Open 2027', 'its tournament has the new name too');
 
-// Changed on the team's side while the sheet was open: nothing is overwritten without a second look.
-await events();
-trips.get(puts[0].id).place = 'Old place';
-await open();
-await sheet.getByText('The team sees now: Old place, no dates, 2 teams').waitFor();
-trips.get(puts[0].id).version = 7;
-await main.click();
-await sheet.getByText('It changed on the team’s side').waitFor();
-await shot('clash');
-await main.click();
-await sheet.getByText('Sent.').waitFor();
-check(puts.at(-1).base === 7 && trips.get(puts[0].id).place === 'Test City', 'after a clash, it sends only on a second tap');
-await shot('sent');
+    team.change('open', { place: 'New Place', teams: ['Seattle Uprising', 'Houston Heat', 'Late Entry'] });
+    await d.prep('Test Open 2027');
+    await d.open();
+    check((await d.says('New in this event: the place and Late Entry.')) && (await d.says('Comes off this event: Nobody Yet.')) && (await d.main.innerText()) === 'Add it here', 'a change on the team’s side comes here, and nothing old is sent back');
+    await d.shot('bring');
+    await d.main.click();
+    await d.says('Added.');
+    check(team.saves.length === 1 && (await d.event('Test Open 2027')).teams.join() === 'Seattle Uprising,Houston Heat,Late Entry', 'with nothing to send, nothing is sent');
 
-// World Cup 2026 is found by its name, so it isn't sent twice.
-await events();
-await page.locator('.ev-card', { hasText: 'World Cup 2026' }).click();
-await page.locator('.ev-title', { hasText: 'World Cup 2026' }).waitFor();
-await page.waitForTimeout(400);
-await open();
-await sheet.getByText('This replaces').waitFor();
-await main.click();
-await sheet.getByText('Sent.').waitFor();
-check(puts.at(-1).id === 'world-cup-2026' && trips.size === 2, 'an event finds the team’s trip of the same name');
+    // Someone changes it while the sheet is open, and both have another place.
+    await d.edit('event:' + (await d.event('Test Open 2027')).id, (e) => ({ ...e, place: 'My Place' }));
+    await d.prep('Test Open 2027');
+    await d.open();
+    check(await d.says('New for the team: the place.'), 'only what changed here goes');
+    team.change('open', { place: 'Third Place' });
+    await d.main.click();
+    check((await d.says('It changed on the team’s side')) && trip().place === 'Third Place', 'a change made while the sheet is open isn’t overwritten');
+    await d.shot('clash');
+    await d.sheet.getByRole('button', { name: 'Use this event’s: My Place' }).click();
+    await d.send();
+    check(trip().place === 'My Place' && trip().teams.join() === 'Seattle Uprising,Houston Heat,Late Entry', 'until you say to use this event’s');
+  },
 
-// Logistics starts with a trip of nearly the same name: picking it updates that one, from the version it has now.
-trips.set('dallas-2027', { id: 'dallas-2027', name: 'Dallas 2027', place: 'Dallas, TX', start: '2027-02-05', end: '2027-02-07', teams: ['Houston Heat'], version: 3, by: 'Goldy', at: 1 });
-await events();
-await page.locator('.pg-add').click();
-await page.getByPlaceholder('e.g. Season Opener 2027').fill('Dallas Open 2027');
-await page.getByRole('button', { name: 'Create event' }).click();
-await page.locator('.ev-title', { hasText: 'Dallas Open 2027' }).waitFor();
-await open();
-await sheet.getByRole('button', { name: 'Dallas 2027', exact: true }).click();
-await main.click();
-await sheet.getByText('Sent.').waitFor();
-check(puts.at(-1).id === 'dallas-2027' && puts.at(-1).base === 3 && trips.size === 3, 'a trip of nearly the same name is asked about, then updated, with no second one');
-const kept = trips.get('dallas-2027');
-check(kept.place === 'Dallas, TX' && kept.start === '2027-02-05' && kept.end === '2027-02-07' && kept.teams.join() === 'Houston Heat' && kept.name === 'Dallas Open 2027', 'an event with no place, dates, or teams erases none of the trip’s');
-await events();
-await open();
-await sheet.getByText('The team already has this').waitFor();
-check(true, 'and it’s remembered');
+  async 'a send that ends after another event was picked'() {
+    const team = newTeam();
+    const d = await device(team);
+    await d.newEvent('Test Open 2027');
+    await d.open();
+    await d.sheet.getByRole('button', { name: 'A new trip' }).click();
+    team.save = 'slow';
+    await d.main.click();
+    await d.sheet.getByRole('button', { name: 'Close' }).click();
+    await d.pick('World Cup 2026');
+    await d.page.waitForTimeout(2500);
+    check((await d.page.locator('.ev-title').innerText()) === 'World Cup 2026', 'the page stays on the event you picked');
+    check((await d.event('Test Open 2027')).teamTrip.version === 1, 'and the send still counts');
+  },
 
-check(!errors.length, `no page errors${errors.length ? ': ' + errors[0] : ''}`);
+  async 'an event made from a trip'() {
+    const team = newTeam();
+    const d = await device(team);
+    // Two teams of one name, and one the Library doesn't have.
+    const library = await d.saved('library:teams');
+    const twice = library.find((t) => (t.division ?? 'Pro X-Ball') === 'Pro X-Ball' && t.players.length && library.some((x) => x !== t && x.key === t.key));
+    team.add('open', { ...OPEN, teams: ['Seattle Uprising', twice.name, 'Nobody Yet'] });
+    await d.prep();
+    await d.page.locator('.pg-add').click();
+    check(!(await d.sheet.getByText('From Team › Trip').count()), 'a device that never opened Team doesn’t ask for trips');
+    await d.page.evaluate(() => localStorage.setItem('team-ticker', 'ask'));
+    await d.prep();
+    await d.page.locator('.pg-add').click();
+    const pick = d.sheet.locator('.from-trip button', { hasText: 'Test Open' });
+    await pick.waitFor();
+    check(!(await d.sheet.locator('.from-trip button', { hasText: 'World Cup' }).count()), 'a new event can start from a trip that isn’t here yet');
+    await d.shot('from-trip');
+    await pick.click();
+    await d.page.locator('.ev-title', { hasText: 'Test Open 2027' }).waitFor();
+    const e = await d.event('Test Open 2027');
+    check(e.place === 'Test City' && e.start === OPEN.start && e.checklist.length > 0 && e.teams.join() === ['Seattle Uprising', twice.name, 'Nobody Yet'].join(), 'one tap fills in its place, dates, and teams');
+    check(e.tour.teams[0].players.length > 0 && !e.tour.teams[1].players.length && !e.tour.teams[2].players.length, 'with rosters only where the Library has just one team of that name');
+    const which = d.page.locator('.ev-left-item', { hasText: `Which ${twice.name} is it?` });
+    check((await which.count()) === 1 && (await d.page.locator('.ev-left-item', { hasText: '1 roster is empty' }).count()) === 1, 'the other one is asked about');
+    await d.shot('which');
+    await which.click();
+    await d.page.locator('.ro-team', { hasText: 'which one?' }).click();
+    await d.shot('which-one');
+    await d.page.getByRole('button', { name: /^Pro \d+ players$/ }).click();
+    await d.page.locator('.ro-team', { hasText: twice.name }).getByText(/\d+ players/).waitFor();
+    await d.prep('Test Open 2027');
+    check(!(await which.count()) && (await d.event('Test Open 2027')).tour.teams[1].lib === twice.id, 'picking one fills in its roster');
+    await d.open();
+    check(await d.says('The team already has this.'), 'and there’s nothing to send');
+  },
+
+  async 'World Cup 2026 is found by its name'() {
+    const team = newTeam();
+    const d = await device(team);
+    await d.prep('World Cup 2026');
+    await d.open();
+    await d.send();
+    check(team.saves[0].id === CUP && team.trips.size === 1 && team.trips.get(CUP).teams.length === 24, 'World Cup 2026 is found by its name');
+  },
+};
+const part = arg('part');
+await Promise.all(Object.entries(parts).filter(([name]) => !part || name.includes(part)).map(([name, run]) => run().catch((e) => check(false, `${name}: ${e.message.split('\n').slice(0, 3).join(' ')}`))));
 await browser.close();
 server.close();
 process.exitCode = failures ? 1 : 0;

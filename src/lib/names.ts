@@ -14,3 +14,15 @@ export const NAMES = {
 
 /** A name as a matching key: lowercase, single spaces, trimmed ("NY  Xtreme " → "ny xtreme"). */
 export const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+
+/** The year in a name or a date, if it has one. */
+export const yearIn = (s?: string) => s?.match(/\b(19|20)\d\d\b/)?.[0];
+
+/** Events are always told apart by year (Goldy): a name without one gets the first day's year, or this year's. */
+export function nameWithYear(name: string, start?: string): string {
+  const n = name.trim() || 'New event';
+  return yearIn(n) ? n : `${n} ${yearIn(start) ?? new Date().getFullYear()}`;
+}
+
+/** In a sentence: "Heat, Impact, and Dynasty". */
+export const listText = (words: string[]) => (words.length < 3 ? words.join(' and ') : `${words.slice(0, -1).join(', ')}, and ${words.at(-1)}`);

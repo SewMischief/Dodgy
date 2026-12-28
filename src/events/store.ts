@@ -1,6 +1,7 @@
 // Events are stored on the iPad (IndexedDB), like layouts: a small list plus one record per event.
 import { del, get, set } from 'idb-keyval';
 import type { EventInfo, Layout } from '../lib/types';
+import { nameWithYear } from '../lib/names';
 import { saveLayout } from '../lib/store';
 import type { DodgyEvent, EventShortcuts, EventSummary } from './types';
 
@@ -49,14 +50,6 @@ export async function loadAllEvents(): Promise<DodgyEvent[]> {
 }
 
 const newEventId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-const hasYear = (s: string) => /\b(19|20)\d\d\b/.test(s);
-
-/** Events are always told apart by year (Goldy): a name without one gets the first day's year, or this year's. */
-export function nameWithYear(name: string, start?: string): string {
-  const n = name.trim() || 'New event';
-  if (hasYear(n)) return n;
-  return `${n} ${start?.slice(0, 4) || new Date().getFullYear()}`;
-}
 
 export function blankEvent(): DodgyEvent {
   const now = Date.now();
