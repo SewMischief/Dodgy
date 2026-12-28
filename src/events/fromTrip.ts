@@ -23,6 +23,17 @@ async function staysHere(tour: Tournament): Promise<(name: string) => boolean> {
   return hasTeam(tour.teams.filter((t) => t.ours || used.has(t.id)).map((t) => t.name));
 }
 
+/** An event exactly as it was made from its trip, with nothing anyone did in it: no details, to-dos, layout, schedule, or logs. */
+export async function neverUsed(e: DodgyEvent): Promise<boolean> {
+  const { id: _i, createdAt: _c, updatedAt: _u, name, place, start, end, teamTrip, tournamentId, ...rest } = e;
+  const was = teamTrip?.was;
+  if (!was || JSON.stringify(rest) !== JSON.stringify({ status: 'setup', layoutIds: [], checklist: [] })) return false;
+  if (name !== nameWithYear(was.name, was.start) || (place ?? '') !== was.place || (start ?? '') !== was.start || (end ?? '') !== was.end) return false;
+  const [tour, library] = [(await loadTournaments()).find((t) => t.id === tournamentId), await loadTeams()];
+  if (!tour) return !tournamentId;
+  return !tour.games?.length && !tour.brackets?.length && !(await listMatches()).some((m) => m.tournamentId === tour.id) && tour.teams.map((t) => t.name).join('\n') === was.teams.join('\n') && tour.teams.every((t) => untouched(t, library));
+}
+
 /** An event's teams, and which of them it keeps even if its trip drops them. */
 export async function teamsHere(e: DodgyEvent): Promise<{ teams: Team[]; stays: (name: string) => boolean }> {
   const tour = (await loadTournaments()).find((t) => t.id === e.tournamentId);

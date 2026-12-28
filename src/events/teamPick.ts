@@ -7,10 +7,12 @@ const KEY = 'team-tournament';
 export interface TeamPick {
   /** The default: a trip's id, '' for the one built into Dodgy, or nothing until the team's app says. */
   id?: string;
-  /** Whether this person may change it. Set per person in Logistics. */
+  /** Whether this person may send trips, and so pick the default. Set per person in Logistics. */
   can: boolean;
   /** The one this device already switched to. */
   on: string;
+  /** The event Home made here for it, with nobody asked. */
+  made?: string;
 }
 
 const raw = () => localStorage.getItem(KEY) ?? '{}';

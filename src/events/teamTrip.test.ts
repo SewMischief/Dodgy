@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { changes, cleanTrip, compare, matchTrip, mix, nameHere, notHere, sameTrip, tripInfo, tripProblem, type TeamTrip } from './teamTrip.ts';
+import { changes, cleanTrip, compare, matchTrip, mix, nameHere, notHere, offered, sameTrip, tripInfo, tripProblem, type TeamTrip } from './teamTrip.ts';
 import type { TripInfo } from './types.ts';
 
 const info = (o: Partial<TripInfo> = {}): TripInfo => ({ name: 'Test Open', place: '', start: '', end: '', teams: [], ...o });
@@ -155,4 +155,14 @@ test('answers are checked before use, and anything extra is dropped', () => {
 
 test('Field Day has no events, so it never ships this', () => {
   assert.doesNotMatch(readFileSync(new URL('../field/FieldApp.tsx', import.meta.url), 'utf8'), /EventHome|SendToTeam/);
+});
+
+test('a trip is only offered to teammates once it’s everyone’s default, or their event already has it', () => {
+  const trips = ['a', 'b', 'c'].map((id): TeamTrip => ({ id, version: 1, by: '', name: id, place: '', start: '', end: '', teams: [] }));
+  const ids = (more: { canSend?: boolean; default?: string }, linked?: string) => offered({ canSend: false, trips, ...more }, linked).map((t) => t.id);
+  assert.deepEqual(ids({ canSend: true }), ['a', 'b', 'c']);
+  assert.deepEqual(ids({}), []);
+  assert.deepEqual(ids({ default: '' }), []);
+  assert.deepEqual(ids({ default: 'b' }), ['b']);
+  assert.deepEqual(ids({ default: 'b' }, 'c'), ['b', 'c']);
 });

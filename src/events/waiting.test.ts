@@ -9,6 +9,8 @@ const { fieldLocked } = await import('../lib/fieldLock.ts');
 const { homeField } = await import('./homeEvent.ts');
 const { blankEvent, loadEvent, moveLayout, saveEvent } = await import('./store.ts');
 
+const { rememberPick } = await import('./teamPick.ts');
+
 const WAITING = 'waiting-for-layout';
 const home = async () => {
   const { field, waiting, name } = await homeField();
@@ -19,6 +21,16 @@ beforeEach(async () => {
   await clear();
   localStorage.clear();
   await saveEvent({ ...blankEvent(), id: 'ev', name: 'Test Open 2027' });
+  rememberPick({ can: true });
+});
+
+test('teammates only see it on the tournament that was made everyone’s default', async () => {
+  await saveEvent({ ...(await loadEvent('ev'))!, teamTrip: { id: 'open', version: 1 } });
+  for (const [pick, sees] of [[{ can: false }, undefined], [{ can: false, id: '' }, undefined], [{ can: false, id: 'other' }, undefined], [{ can: false, id: 'open' }, WAITING]] as const) {
+    localStorage.clear();
+    rememberPick(pick);
+    assert.equal((await home())[1], sees, JSON.stringify(pick));
+  }
 });
 
 test('an event with no layout has it on Home, but never as its own', async () => {

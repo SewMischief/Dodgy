@@ -280,6 +280,13 @@ const parts = {
     await make.waitFor();
     check(!(await mate.page.getByText('everyone’s default').count()), 'only someone who can send sees the button');
     await d.shot('default-a');
+    team.add('hidden', { ...OPEN, name: 'Hidden Cup', teams: [] });
+    await mate.page.locator('.pg-add').click();
+    await mate.page.getByPlaceholder('e.g. Season Opener 2027').waitFor();
+    await mate.page.waitForTimeout(1000);
+    check(!(await mate.page.getByText('Hidden Cup').count()), 'teammates aren’t offered a trip nobody made the default');
+    await mate.shot('hidden');
+    team.remove('hidden');
     await make.click();
     await d.says('Which trip is this?');
     check(await d.main.isDisabled(), 'the team has to have it first, so it asks which trip it is');
@@ -320,6 +327,9 @@ const parts = {
     await d.home();
     await d.page.getByRole('button', { name: 'Plan on World Cup 2026' }).waitFor();
     check(true, 'and Home is on World Cup 2026 again');
+    await Promise.all([mate.home(), own.home()]);
+    await Promise.all([mate, own].map((x) => x.page.waitForTimeout(1200)));
+    check(!(await mate.event('Test Open 2027')) && !(await own.event('Test Open 2027')) && !!(await own.event('My Own 2027')), 'and it’s hidden from teammates who never used it');
 
     team.save = 'never';
     await d.prep('Test Open 2027');

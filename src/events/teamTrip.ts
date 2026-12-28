@@ -166,6 +166,12 @@ export function matchTrip(e: Named & Pick<DodgyEvent, 'teamTrip'>, trips: TeamTr
   return { kind: trips.length ? 'ask' : 'new' };
 }
 
+/**
+ * The trips this person may pick from. Goldy (Dec 28) shows and hides what everyone sees: until a trip is everyone's default,
+ * only whoever may send trips is offered it. `linked`: the one their event already has.
+ */
+export const offered = ({ canSend, default: shown, trips }: TripList, linked?: string) => trips.filter((t) => canSend || t.id === shown || t.id === linked);
+
 /** The team's trips that aren't events here yet. */
 export const notHere = (trips: TeamTrip[], events: (Named & Pick<DodgyEvent, 'teamTrip'>)[]) => trips.filter((t) => !events.some((e) => e.teamTrip?.id === t.id || sameTrip(e, t)));
 

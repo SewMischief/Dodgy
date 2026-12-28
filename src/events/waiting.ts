@@ -1,9 +1,11 @@
 // What Home shows for an event whose layout isn't out yet: a field with "Waiting for layout" spelled in snake beams (made by
 // AC, Dec 28). Goldy wants to be able to change it, so it's a real field in Fields. It's never the event's own layout: plans
 // and scouting can't land on it by accident, and the real one takes over as soon as the event has it.
-import { loadLayout, saveLayout } from '../lib/store';
+import { deleteLayout, loadLayout, saveLayout } from '../lib/store';
+import type { PlacedBunker } from '../lib/types';
 
 const ID = 'waiting-for-layout';
+const NAME = 'Waiting for layout';
 /** Set once it's been added here, so one that was deleted stays gone. */
 const ADDED = 'dodgy:waiting-layout';
 
@@ -24,13 +26,23 @@ const BEAMS: Array<[x: number, y: number, rot: number]> = [
   [125.18, 88.41, 90], [125.18, 98.46, 90],
 ];
 
+const bunkers = (): PlacedBunker[] => BEAMS.map(([x, y, rot], i) => ({ id: `w${i}`, typeId: 'snake', x, y, rot, orientation: 'upright' }));
+
 /** The field to show, added the first time it's needed. Nothing if it was deleted, or moved into an event. */
 export async function waitingField(): Promise<string | undefined> {
   const l = await loadLayout(ID);
   if (l) return l.eventId ? undefined : ID;
   if (localStorage.getItem(ADDED)) return undefined;
   const now = Date.now();
-  await saveLayout({ id: ID, name: 'Waiting for layout', createdAt: now, updatedAt: now, zones: [], bunkers: BEAMS.map(([x, y, rot], i) => ({ id: `w${i}`, typeId: 'snake', x, y, rot, orientation: 'upright' })) });
+  await saveLayout({ id: ID, name: NAME, createdAt: now, updatedAt: now, zones: [], bunkers: bunkers() });
   localStorage.setItem(ADDED, '1');
   return ID;
+}
+
+/** Takes it away again, unless someone did anything with it. It can come back. */
+export async function hideWaiting(): Promise<void> {
+  const l = await loadLayout(ID);
+  if (!l || l.eventId || l.name !== NAME || l.backdrop || l.zones.length || l.marks?.length || l.notes?.length || JSON.stringify(l.bunkers) !== JSON.stringify(bunkers())) return;
+  await deleteLayout(ID);
+  localStorage.removeItem(ADDED);
 }

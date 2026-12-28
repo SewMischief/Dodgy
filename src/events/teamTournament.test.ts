@@ -9,10 +9,11 @@ import type { TeamTrip } from './teamTrip.ts';
 const { clear, set } = await import('idb-keyval');
 const { TEAM_DEFAULT } = await import('../lib/teamDefault.ts');
 const { loadTournaments, saveMatch, saveTournament } = await import('../track/store.ts');
-const { homeEvent } = await import('./homeEvent.ts');
+const { listLayouts, loadLayout, saveLayout } = await import('../lib/store.ts');
+const { homeEvent, homeField } = await import('./homeEvent.ts');
 const { CURRENT_EVENT } = await import('./pick.ts');
 const { blankEvent, deleteEvent, listEvents, loadAllEvents, saveEvent } = await import('./store.ts');
-const { teamsHere } = await import('./fromTrip.ts');
+const { eventFromTrip, teamsHere } = await import('./fromTrip.ts');
 const { compare } = await import('./teamTrip.ts');
 const { teamPick } = await import('./teamPick.ts');
 const { askTeam, followTeam, makeDefault, setDefault } = await import('./teamTournament.ts');
@@ -50,8 +51,9 @@ test('until someone picks one, or before the team’s app knows about it, nothin
   assert.equal(await home(), false);
   delete team.default;
   team.canSend = true;
+  assert.equal(await home(), true, 'Home can show the “Waiting for layout” field to whoever picks');
   assert.equal(await home(), false);
-  assert.equal(teamPick().can, false, 'nobody gets a button that can’t work yet');
+  assert.deepEqual([teamPick().can, teamPick().id], [true, undefined], 'and a button that can’t work yet stays away');
   assert.deepEqual([await names(), await leads(), localStorage.getItem(CURRENT_EVENT)], [['World Cup 2026'], 'World Cup 2026', null]);
 });
 
@@ -154,6 +156,78 @@ test('back to World Cup 2026, for everyone who was switched', async () => {
   team.default = '';
   await home();
   assert.equal(await leads(), 'Other 2027');
+});
+
+test('hidden again, it’s gone from everyone who never used it, and comes back the same', async () => {
+  const see = async () => [(await names()).join(), (await loadTournaments()).length, (await listLayouts()).map((l) => l.id).join()];
+  const turn = async (id: string) => {
+    team.default = id;
+    await home();
+    await homeField();
+  };
+  await turn('open');
+  const shown = await see();
+  const ids = (await loadTournaments()).map((t) => [t.id, t.teams.map((x) => x.id)]);
+  assert.deepEqual(shown, ['Test Open 2027,World Cup 2026', 1, 'waiting-for-layout']);
+  await turn('');
+  assert.deepEqual(await see(), ['World Cup 2026', 0, '']);
+  await turn('open');
+  assert.deepEqual([await see(), (await loadTournaments()).map((t) => [t.id, t.teams.map((x) => x.id)])], [shown, ids]);
+});
+
+test('anything someone did there keeps it', async () => {
+  const made = async () => (await loadAllEvents()).find((e) => e.teamTrip)!;
+  const tour = async () => (await loadTournaments())[0];
+  const did: Record<string, () => Promise<unknown>> = {
+    'a note': async () => saveEvent({ ...(await made()), notes: 'Bring tape' }),
+    'a to-do': async () => saveEvent({ ...(await made()), checklist: [{ id: 'c', text: 'Vans' }] }),
+    'a new place': async () => saveEvent({ ...(await made()), place: 'My Place' }),
+    'a new name': async () => saveEvent({ ...(await made()), name: 'Our Open 2027' }),
+    'a layout': async () => saveEvent({ ...(await made()), layoutIds: ['mine'] }),
+    'closed': async () => saveEvent({ ...(await made()), status: 'closed' }),
+    'a schedule': async () => saveTournament({ ...(await tour()), games: [{ round: 'Bracket A', a: 'x', b: 'y', sa: 0, sb: 0, upcoming: true }] }),
+    'a team': async () => saveTournament({ ...(await tour()), teams: [...(await tour()).teams, { id: 'n', name: 'Mine', players: [] }] }),
+    'a player': async () => saveTournament({ ...(await tour()), teams: (await tour()).teams.map((t) => ({ ...t, players: [...t.players, { id: 'p', name: 'Ann', number: '1' }] })) }),
+    'a log': async () => { const t = await tour(); await saveMatch({ id: 'g', key: 'k', tournamentId: t.id, teamA: t.teams[0].id, teamB: t.teams[1].id, pitA: 'left', points: [], timeoutsA: 0, timeoutsB: 0, createdAt: 1, updatedAt: 1, endedAt: 1 }); },
+  };
+  for (const [what, it] of Object.entries(did)) {
+    await clear();
+    localStorage.clear();
+    await saveEvent(cup);
+    team.default = 'open';
+    await home();
+    await it();
+    team.default = '';
+    await home();
+    assert.deepEqual([(await loadAllEvents()).length, (await loadTournaments()).length, await leads()], [2, 1, 'World Cup 2026'], what);
+  }
+});
+
+test('one that someone made, or that belongs to whoever picks the default, is never taken away', async () => {
+  const mine = await eventFromTrip(team.trips[0], { ...blankEvent(), checklist: [] });
+  team.default = 'open';
+  await home();
+  team.default = '';
+  await home();
+  assert.ok((await loadAllEvents()).some((e) => e.id === mine.id));
+  await deleteEvent(mine.id);
+  team.canSend = true;
+  team.default = 'open';
+  await home();
+  team.default = '';
+  await home();
+  assert.equal((await names()).length, 2);
+});
+
+test('the changed “Waiting for layout” field stays too', async () => {
+  team.default = 'open';
+  await home();
+  await homeField();
+  const l = (await loadLayout('waiting-for-layout'))!;
+  await saveLayout({ ...l, bunkers: l.bunkers.slice(1) });
+  team.default = '';
+  await home();
+  assert.equal((await loadLayout('waiting-for-layout'))!.bunkers.length, 73);
 });
 
 test('from one trip to the next', async () => {

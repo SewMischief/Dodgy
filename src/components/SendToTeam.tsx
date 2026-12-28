@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { intoEvent, teamsHere } from '../events/fromTrip';
 import { loadEvent, saveEvent } from '../events/store';
-import { compare, infoOf, listTrips, matchTrip, sameTrip, sendTrip, tripInfo, tripProblem, whyNot, type Match, type Part, type TeamTrip, type TripList } from '../events/teamTrip';
+import { compare, infoOf, listTrips, matchTrip, offered, sameTrip, sendTrip, tripInfo, tripProblem, whyNot, type Match, type Part, type TeamTrip, type TripList } from '../events/teamTrip';
 import { setDefault } from '../events/teamTournament';
 import type { DodgyEvent, TripInfo } from '../events/types';
 import { formatDates } from '../lib/marks';
@@ -58,8 +58,9 @@ export default function SendToTeam({ event, asDefault, onEvent, onTrip, onClose 
       refused(a);
       return undefined;
     }
-    setList(a.value);
-    const m = matchTrip(now, a.value.trips);
+    const trips = offered(a.value, now.teamTrip?.id);
+    setList({ ...a.value, trips });
+    const m = matchTrip(now, trips);
     if (m.kind === 'found') {
       const { id, version } = m.trip;
       const had = now.teamTrip?.id === id ? now.teamTrip : undefined;
@@ -69,7 +70,7 @@ export default function SendToTeam({ event, asDefault, onEvent, onTrip, onClose 
         if (had?.version !== version) await keep({ id, version, was: { ...infoOf(m.trip), teams: tripInfo(now, found.teams).teams } });
       } else if (had?.version === 0) await keep({ ...had, version });
     }
-    return a.value.trips;
+    return trips;
   };
   const start = () => {
     setSay('');

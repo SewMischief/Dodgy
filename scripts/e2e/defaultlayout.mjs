@@ -127,10 +127,13 @@ async function run(device, tag) {
   await page.waitForSelector('.fm-plan-tools');
   check(JSON.parse(await local('dodgy:sandbox:last')).id === want.id, 'and Field opens it in Plan');
 
-  // An event with no layout yet: Home shows the "Waiting for layout" field, which opens in Build and keeps its changes. Field
+  // An event with no layout yet: Home shows whoever picks the default the "Waiting for layout" field, which opens in Build and keeps its changes. Field
   // opens Fields, never another event's layout.
   const ev = 'event:' + (await local('dodgy:currentEvent'));
   await idb(ev, 'return { ...v, layoutIds: [] };');
+  await open();
+  check(/No layout yet/.test(await page.locator('.start-fields').innerText()), 'a teammate isn’t shown the "Waiting for layout" field until it’s everyone’s default');
+  await page.evaluate(() => localStorage.setItem('team-tournament', JSON.stringify({ can: true })));
   await open();
   const waiting = page.locator('.start-field[aria-label^="Waiting for"]');
   await waiting.waitFor();

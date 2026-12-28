@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { loadAllEvents } from '../events/store';
-import { listTrips, notHere, type TeamTrip } from '../events/teamTrip';
+import { listTrips, notHere, offered, type TeamTrip } from '../events/teamTrip';
 import type { DodgyEvent, EventStatus } from '../events/types';
 import { loadTemplates } from '../library/store';
 import type { EventTemplate } from '../library/types';
@@ -46,7 +46,7 @@ export default function EventSheet({
   const [trips, setTrips] = useState<TeamTrip[] | undefined>(() => (isNew && tickerState() ? undefined : []));
   const [making, setMaking] = useState(false);
   useEffect(() => {
-    if (!trips) void Promise.all([listTrips(), loadAllEvents()]).then(([a, events]) => setTrips(a.ok ? notHere(a.value.trips, events) : []));
+    if (!trips) void Promise.all([listTrips(), loadAllEvents()]).then(([a, events]) => setTrips(a.ok ? notHere(offered(a.value), events) : []));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const fromTrip = async (t: TeamTrip) => {

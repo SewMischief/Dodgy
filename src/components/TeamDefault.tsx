@@ -10,7 +10,8 @@ type App = Awaited<ReturnType<typeof load>>;
 
 /**
  * Makes this event the tournament everyone's Dodgy leads with (Goldy, Dec 28: "Make that a button for me somewhere, that i
- * can click at my leisure"). Only someone who may send trips sees it, and nothing switches for anyone until it's tapped.
+ * can click at my leisure"). Only someone who may send trips sees it, and nothing switches for anyone until it's tapped. It's
+ * also what shows and hides the tournament: until then, teammates aren't offered it, and going back takes it away again.
  */
 export default function TeamDefault({ event, onLook, say }: {
   event: DodgyEvent;
@@ -23,7 +24,8 @@ export default function TeamDefault({ event, onLook, say }: {
   useEffect(() => {
     if (tickerState()) void load().then((m) => m.askTeam());
   }, []);
-  if (!can) return null;
+  // A team's app from before it kept a default gives none.
+  if (!can || id === undefined) return null;
   const pick = async (go: (m: App) => ReturnType<App['makeDefault']>) => {
     setBusy(true);
     const m = await load();
