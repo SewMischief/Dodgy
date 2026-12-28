@@ -16,6 +16,7 @@ const MessageTicker = lazy(() => import('./MessageTicker'));
  * the four). Everything else is in the Dodgy menu (top left).
  * - The field is the event's main layout (the Live event, or the one picked with Switch in the Dodgy menu), or the
  *   default one with no event; tap it, or Field, to Plan on it. With no layout to show, both open Fields.
+ * - Until an event's layout is out, the "Waiting for layout" field stands in for it, and a tap on it opens Build.
  * - The event's name (or the layout's) shows over the field only when turned on in the Dodgy menu (off by default).
  * - The team's messages slide across the very bottom, only for people signed in to Logistics (MessageTicker.tsx).
  * - Sideways and on iPad, the buttons stand in a column beside the field.
@@ -26,6 +27,8 @@ const ICON = SECTION_ICON;
 export interface StartProps {
   /** Field: Plan on a layout, in Fields, where Build, Walk, Play, and the other fields are in the menu. */
   onPlan: (layoutId: string) => void;
+  /** Build, on the "Waiting for layout" field. */
+  onBuild: (layoutId: string) => void;
   /** Scout: Live's Now page. */
   onScout: () => void;
   onReview: () => void;
@@ -76,7 +79,7 @@ export default function StartScreen(p: StartProps) {
     };
   }, [bg]);
   if (home === undefined) return <div className="start" />;
-  const { field, name } = home;
+  const { field, waiting, name } = home;
   const openField = () => (field ? p.onPlan(field) : p.onFields());
   const mode = (k: keyof typeof ICON, title: string, go: () => void) => (
     <button className={'start-mode start-mode-' + k} onClick={go}>
@@ -101,6 +104,10 @@ export default function StartScreen(p: StartProps) {
         ) : field ? (
           <button className="start-field" onClick={() => p.onPlan(field)} aria-label={'Plan on ' + name}>
             <FieldThumb key={field} id={field} tone="day" fill />
+          </button>
+        ) : waiting ? (
+          <button className="start-field" onClick={() => p.onBuild(waiting)} aria-label={`Waiting for the ${name} layout`}>
+            <FieldThumb id={waiting} tone="day" fill />
           </button>
         ) : (
           <NoLayout event={name} onFields={p.onFields} />

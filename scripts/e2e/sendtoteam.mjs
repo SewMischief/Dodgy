@@ -275,7 +275,7 @@ const parts = {
     const [d, mate, own] = await Promise.all([device(team, { opened: true }), device(team, { opened: true, canSend: false }), device(team, { opened: true, canSend: false })]);
     const make = d.page.getByRole('button', { name: 'Make it everyone’s default' });
     const back = d.page.getByRole('button', { name: 'Go back to World Cup 2026' });
-    const none = d.page.locator('.start-fields', { hasText: 'Test Open 2027' });
+    const waits = (x) => x.page.getByRole('button', { name: 'Waiting for the Test Open 2027 layout' });
     await Promise.all([d.newEvent('Test Open 2027', { place: 'Test City', start: OPEN.start }), mate.prep(), own.newEvent('My Own 2027')]);
     await make.waitFor();
     check(!(await mate.page.getByText('everyone’s default').count()), 'only someone who can send sees the button');
@@ -296,28 +296,28 @@ const parts = {
 
     team.change(team.default, { teams: ['Seattle Uprising', 'Heat'] });
     await Promise.all([mate.home(), own.home()]);
-    await mate.page.locator('.start-fields', { hasText: 'Test Open 2027' }).waitFor();
+    await waits(mate).waitFor();
     check(true, 'everyone’s Home switches to it');
     await mate.shot('default-home');
     const e = await mate.event('Test Open 2027');
     check(e.place === 'Test City' && e.start === OPEN.start && !e.checklist.length, 'with its place and dates');
     await own.page.waitForTimeout(800);
-    check(!!(await own.event('Test Open 2027')) && !(await own.page.locator('.start-fields', { hasText: 'Test Open' }).count()), 'someone who picked another event keeps it, and has the new one too');
+    check(!!(await own.event('Test Open 2027')) && !(await waits(own).count()), 'someone who picked another event keeps it, and has the new one too');
     await mate.page.getByRole('button', { name: 'Scout', exact: true }).click();
     check(await mate.page.getByText('Test Open 2027').first().waitFor().then(() => true, () => false), 'Scout opens on it');
     await mate.prep('World Cup 2026');
     await mate.home();
     await mate.page.waitForTimeout(800);
-    check(!(await mate.page.locator('.start-fields').count()), 'someone who goes back to World Cup 2026 stays there');
+    check(!(await waits(mate).count()), 'someone who goes back to World Cup 2026 stays there');
 
     await d.home();
-    await none.waitFor();
+    await waits(d).waitFor();
     await d.prep('Test Open 2027');
     await back.click();
     await make.waitFor();
     check(team.default === '', 'going back is one tap');
     await d.home();
-    await d.page.locator('.start-field:not(.start-fields)').waitFor();
+    await d.page.getByRole('button', { name: 'Plan on World Cup 2026' }).waitFor();
     check(true, 'and Home is on World Cup 2026 again');
 
     team.save = 'never';

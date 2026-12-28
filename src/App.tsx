@@ -272,6 +272,7 @@ export default function App() {
     return (
       <StartScreen
         onPlan={(id) => void openField(id, 'plan')}
+        onBuild={(id) => void openField(id, 'make')}
         onScout={() => goRail('live')}
         onReview={() => goRail('review')}
         onFields={() => setScreen({ name: 'sandbox', open: 'shelf' })}

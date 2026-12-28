@@ -127,14 +127,33 @@ async function run(device, tag) {
   await page.waitForSelector('.fm-plan-tools');
   check(JSON.parse(await local('dodgy:sandbox:last')).id === want.id, 'and Field opens it in Plan');
 
-  // An event with no layout yet: Home says so, and Field opens Fields, never another event's layout.
-  await idb('event:' + (await local('dodgy:currentEvent')), 'return { ...v, layoutIds: [] };');
+  // An event with no layout yet: Home shows the "Waiting for layout" field, which opens in Build and keeps its changes. Field
+  // opens Fields, never another event's layout.
+  const ev = 'event:' + (await local('dodgy:currentEvent'));
+  await idb(ev, 'return { ...v, layoutIds: [] };');
   await open();
-  check(/No layout yet/.test(await page.locator('.start-fields').innerText()), 'an event with no layout says so on Home');
-  await shot('home-no-layout');
+  const waiting = page.locator('.start-field[aria-label^="Waiting for"]');
+  await waiting.waitFor();
+  await page.waitForTimeout(1200);
+  await shot('home-waiting');
+  await waiting.click();
+  await page.waitForSelector('.editor, canvas, .field-wrap');
+  await page.waitForTimeout(1500);
+  await shot('build-waiting');
+  const last = JSON.parse(await local('dodgy:sandbox:last'));
+  check(last.id === 'waiting-for-layout' && last.mode === 'make', 'the "Waiting for layout" field opens in Build');
+  check(!(await page.getByText('Unlock to fix').count()), 'and it isn’t locked');
+  await idb('layout:waiting-for-layout', 'return { ...v, bunkers: v.bunkers.slice(1) };');
+  await open();
+  check((await idb('layout:waiting-for-layout')).bunkers.length === 73, 'an update or a restart keeps what was changed on it');
+  check(!(await idb(ev)).layoutIds.length, 'and it’s never the event’s own layout');
   await page.click('.start-mode-field');
   await page.waitForSelector('.fh-hero');
-  check(!(await page.locator('.fm-plan-tools').count()), 'and Field opens Fields, not another layout');
+  check(!(await page.locator('.fm-plan-tools').count()), 'Field opens Fields, not another layout');
+  await idb('layouts:index', "return v.filter((l) => l.id !== 'waiting-for-layout');");
+  await idb('layout:waiting-for-layout', 'return undefined;');
+  await open();
+  check(/No layout yet/.test(await page.locator('.start-fields').innerText()), 'and once it’s deleted, Home just says there’s no layout yet');
 
   // A layout picked as Home's background before v3.6 becomes the default, once.
   await page.evaluate((id) => { localStorage.removeItem('dodgy:default-layout'); localStorage.setItem('dodgy:home-bg', JSON.stringify({ kind: 'layout', id })); }, want.id);

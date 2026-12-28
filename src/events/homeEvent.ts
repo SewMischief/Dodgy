@@ -18,9 +18,13 @@ export interface HomeField {
   field?: string;
   /** What to call it: the event's name, else the default layout's. */
   name?: string;
+  /** The "Waiting for layout" field, for an event with no layout yet (waiting.ts). It opens in Build. */
+  waiting?: string;
 }
 
 export async function homeField(): Promise<HomeField> {
   const [{ ev }, layouts] = await Promise.all([homeEvent().catch(() => ({ ev: null })), listLayouts()]);
-  return { ev, ...homeLayout(ev, layouts) };
+  const home = homeLayout(ev, layouts);
+  const waiting = ev && !home.field ? await (await import('./waiting.ts')).waitingField() : undefined;
+  return { ev, ...home, waiting };
 }
