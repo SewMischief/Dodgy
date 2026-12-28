@@ -26,9 +26,10 @@ import './track.css';
 // A step that's set (or was here when the breakout opened) is locked: hold the player, or its number, to edit it.
 // The one drawn in Plan only plays here.
 
-/** One Undo: the breakout, and where everyone was in it. */
+/** One Undo: the breakout, who was highlighted, and where everyone was in it. */
 interface Past {
   b: Played;
+  slot: number;
   at: number[];
   count: number[];
   edit: boolean;
@@ -114,7 +115,7 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
     void loadBreakouts(layoutId).then((all) => saveBreakouts(layoutId, all.map((x) => (x.id === n.id ? n : x))));
   };
   const save = (next: Played, where?: Pick<Past, 'at' | 'count' | 'edit'>) => {
-    if (b) setPast((p) => [...p.slice(-50), { b, at, count, edit }]);
+    if (b) setPast((p) => [...p.slice(-50), { b, slot, at, count, edit }]);
     if (where) {
       setAt(where.at);
       setCount(where.count);
@@ -275,6 +276,7 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
     setPast(past.slice(0, -1));
     setAt(prev.at);
     setCount(prev.count);
+    setSlot(prev.slot);
     setEdit(prev.edit);
     if (prev.b !== b) keep(prev.b);
   };

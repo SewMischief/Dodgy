@@ -201,6 +201,14 @@ async function run(name) {
     check((await page.locator('.bk-moment.edit').innerText()).trim() === '2' && !(await page.getByText('Player spot name').count()), `${name}: holding their name opens their last set step, not Rename`);
     await press(/^Set/);
   }
+  // Undo goes back to the player it was about.
+  await hold(58, 40);
+  await drag([58, 40], [62, 44]);
+  await press(/^Set/);
+  await drag([3.2, 74], [20, 90]);
+  for (let i = 0; i < 2; i++) await page.getByLabel('Undo').click();
+  await page.waitForTimeout(1900);
+  check((await step(4, 1, 1)) === undefined && nearTo((await step(0, 2, 1)).x, (await step(0, 2, 1)).y, 58, 40) && (await told()) === 'Editing Dorito step 2', `${name}: Undo goes back to the player it changes (${await told()})`);
   // Reopening locks what was drawn too: a drag is their next step.
   await open('two');
   const reopened = (await step(0, 2, 1)).path;
