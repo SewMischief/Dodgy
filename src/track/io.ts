@@ -229,6 +229,7 @@ interface Merged {
 /** What someone is called, or nothing if nobody filled it in. */
 const called = (p: { name: string }) => (/^(unknown|new player)\b/i.test(p.name) ? '' : norm(p.name));
 
+type Library = Array<{ id: string; name: string }>;
 type Same<T> = (theirs: T, mine: T) => boolean;
 const eq = (a?: string, b?: string) => !!a && a === b;
 
@@ -241,12 +242,28 @@ const PLAYER: Same<Player>[] = [
   // One that either of us has no name for.
   (a, b) => eq(a.number, b.number) && !(called(a) && called(b)),
 ];
-/** And a team. `library`: the ids in mine. Two that it knows as different teams are, even with one name. */
-const teamIs = (library: Set<string>): Same<Team>[] => [
-  (a, b) => a.id === b.id,
-  (a, b) => eq(a.lib, b.lib),
-  (a, b) => eq(norm(a.name), norm(b.name)) && !(library.has(a.lib!) && library.has(b.lib!)),
-];
+/** Which team in my Library this is: the one it's linked to, else the only one of that name. */
+const inLibrary = (t: Team, library: Library) => {
+  if (library.some((l) => l.id === t.lib)) return t.lib;
+  const [one, ...more] = library.filter((l) => eq(norm(l.name), norm(t.name)));
+  return more.length ? undefined : one?.id;
+};
+/**
+ * And a team. Two that my Library knows as different teams are, even with one name or one id: the same open place on the
+ * trip can be filled in as another team on each device.
+ */
+const teamIs = (library: Library): Same<Team>[] => {
+  const apart: Same<Team> = (a, b) => {
+    const [x, y] = [inLibrary(a, library), inLibrary(b, library)];
+    return !!x && !!y && x !== y;
+  };
+  return [
+    (a, b) => a.id === b.id && eq(norm(a.name), norm(b.name)),
+    (a, b) => eq(a.lib, b.lib),
+    (a, b) => eq(norm(a.name), norm(b.name)) && !apart(a, b),
+    (a, b) => a.id === b.id && !apart(a, b),
+  ];
+};
 
 /** Which of mine each of theirs is. Only where just one on each side fits, so nobody is guessed: the rest stay their own. */
 function pairs<T>(theirs: T[], mine: T[], ways: Same<T>[]): Array<[T, T]> {
@@ -263,10 +280,15 @@ function pairs<T>(theirs: T[], mine: T[], ways: Same<T>[]): Array<[T, T]> {
 }
 
 /** The ids my copy of a tournament has for what's in theirs. */
-function idsHere(theirs: Tournament, mine: Tournament, library: Set<string>): Ids {
+function idsHere(theirs: Tournament, mine: Tournament, library: Library): Ids {
   const teams = pairs(theirs.teams, mine.teams, teamIs(library));
   const same = [[theirs, mine], ...teams, ...teams.flatMap(([a, b]) => pairs(a.players, b.players, PLAYER))];
-  return new Map(same.filter(([a, b]) => a.id !== b.id).map(([a, b]) => [a.id, b.id]));
+  const ids: Ids = new Map(same.filter(([a, b]) => a.id !== b.id).map(([a, b]) => [a.id, b.id]));
+  // A new team whose id is another team's here gets its own, the same one each time it comes.
+  for (const t of theirs.teams) {
+    if (!teams.some(([a]) => a === t) && mine.teams.some((m) => m.id === t.id)) ids.set(t.id, `${t.id}-${norm(t.name).replace(/[^a-z0-9]/g, '')}`);
+  }
+  return ids;
 }
 
 /** Ids are also inside longer keys ("A:player"), so every one in the text is changed. */
@@ -291,16 +313,21 @@ async function mergeTournament(theirs: Tournament, { trip, start }: Pick<MatchFi
     const its = about(x, events);
     return isPro(x) && isPro(theirs) && norm(x.name) === norm(theirs.name) && !(trip && its.trip) && !farApart(start, its.start);
   };
-  const mine = all.find((x) => x.id === event?.tournamentId) ?? all.find((x) => x.id === theirs.id) ?? all.find(named);
+  // Of two with that name, the one an event here uses.
+  const byName = all.filter(named);
+  const mine = all.find((x) => x.id === event?.tournamentId) ?? all.find((x) => x.id === theirs.id) ?? byName.find((x) => events.some((e) => e.tournamentId === x.id)) ?? byName[0];
+  // A layout that isn't on this device would keep the event's own from counting once it's added.
+  const layoutId = theirs.layoutId && (await loadLayout(theirs.layoutId)) ? theirs.layoutId : undefined;
   if (!mine) {
-    await saveTournament({ ...theirs, got: undefined });
+    const tour = { ...theirs, layoutId, got: undefined };
+    await saveTournament(tour);
     if (event) {
       event.tournamentId = theirs.id;
       await saveEvent(event);
     }
-    return { ids: new Map(), tour: theirs, news: { fresh: [], kept: [] } };
+    return { ids: new Map(), tour, news: { fresh: [], kept: [] } };
   }
-  const ids = idsHere(theirs, mine, new Set((await loadTeams()).map((t) => t.id)));
+  const ids = idsHere(theirs, mine, await loadTeams());
   const t = withIds(theirs, ids);
   const { said, old } = sent ? lastShared(mine.got, t.got, sent) : { old: true };
   const { teams, changed, kept } = old ? { teams: [...mine.teams], changed: 0, kept: 0 } : newPlayers(mine.teams, t.teams, said);
@@ -324,8 +351,7 @@ async function mergeTournament(theirs: Tournament, { trip, start }: Pick<MatchFi
     ...mine,
     teams,
     ...plan.next,
-    // One that isn't on this device would keep the event's own from counting once it's added.
-    layoutId: mine.layoutId ?? (t.layoutId && (await loadLayout(t.layoutId)) ? t.layoutId : undefined),
+    layoutId: mine.layoutId ?? layoutId,
     updatedAt: Date.now(),
   };
   await saveTournament(tour);

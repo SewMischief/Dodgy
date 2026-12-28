@@ -11,6 +11,7 @@ import { CURRENT_EVENT, leadEvent } from '../events/pick';
 import { thingsLeft, type Fix, type Left } from '../events/thingsLeft';
 import { Ic } from '../lib/lineIcons';
 import { useToast } from './Sheet';
+import TeamDefault from './TeamDefault';
 
 /**
  * Home follows the current event (docs/restructure-plan.md, section 5): a season strip of events, then either the
@@ -77,7 +78,7 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
   const [layouts, setLayouts] = useState<LayoutSummary[]>([]);
   const [prepTour, setPrepTour] = useState<Tournament | undefined>();
   const [watchers, setWatchers] = useState(false);
-  const [sending, setSending] = useState(false);
+  const [sending, setSending] = useState<'send' | 'default'>();
 
   const load = async (pick?: string) => {
     const l = await listEvents();
@@ -366,7 +367,12 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
             {cur.status !== 'closed' && (prepTour?.games?.length ?? 0) > 0 && (
               <button className="btn" onClick={() => setWatchers(true)}>Watchers in the stands: QR codes and links</button>
             )}
-            {cur.status !== 'closed' && <button className="btn" onClick={() => setSending(true)}><Ic n="share" /> Send to team</button>}
+            {cur.status !== 'closed' && (
+              <>
+                <button className="btn" onClick={() => setSending('send')}><Ic n="share" /> Send to team</button>
+                <TeamDefault event={cur} onLook={() => setSending('default')} say={say} />
+              </>
+            )}
             <div className="row gap ev-actions">
               <button className="btn" onClick={() => onEvent(cur.id)}>Open the event ›</button>
               {cur.status === 'closed' ? (
@@ -381,7 +387,7 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
       )}
       {sending && cur && (
         <Suspense fallback={null}>
-          <SendToTeam event={cur} onEvent={sent} onTrip={onTrip} onClose={() => setSending(false)} />
+          <SendToTeam event={cur} asDefault={sending === 'default'} onEvent={sent} onTrip={onTrip} onClose={() => setSending(undefined)} />
         </Suspense>
       )}
       {watchers && (live?.tour ?? prepTour) && (

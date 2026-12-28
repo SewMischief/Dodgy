@@ -77,7 +77,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     about: 'The layout is the home page. Tap it to plan on it; everything else is at the bottom, in reach of your thumb.',
     spots: [
       { find: '.start-event', name: 'Event', text: 'The event that is Live, or the one being set up next. Tap it to change events.' },
-      { find: '.start-field', name: 'Layout', text: 'The event’s layout. Tap it to open Plan on it. Switch in the logo menu picks the event. With no layout in the event, it’s the default one, picked on a field in Fields.' },
+      { find: '.start-field', name: 'Layout', text: 'The event’s layout. Tap it to open Plan on it. Switch in the logo menu picks the event. Until the event’s layout is out, “Waiting for layout” stands in for it, and a tap opens that in Build.' },
       { find: 'btn:Field', name: 'Field', text: 'Opens the layout in Plan: breakouts, lanes, zones, and names. Tap the logo there for Build, Walk, Play, and your other fields.' },
       { find: 'btn:Scout', name: 'Scout', text: 'Track points live, for us and other teams.' },
       { find: 'btn:Review', name: 'Review', text: 'Games and stats.' },
