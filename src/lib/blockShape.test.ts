@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { hull, layersOf } from './blockShape.ts';
+import { between, hull, layersOf } from './blockShape.ts';
 import { hiddenGround, seesPoint, type SightBlocker } from './sight.ts';
 
 /** A bunker's own 3D file at its size in library.ts: length, height, width in feet. */
@@ -43,7 +43,7 @@ const inside = (o: number[], x: number, y: number) => {
 const open = (w: { x: number; y: number }) => ({ ...w, dir: (Math.atan2(-w.y, -w.x) * 180) / Math.PI, width: 170 });
 
 for (const [name, s] of Object.entries(SHAPES)) {
-  test(`${name}: the layers block the same lines as the 3D shape`, () => {
+  test(`${name}: the slices block the same lines as the 3D shape`, () => {
     const rnd = random(5);
     let same = 0, all = 0;
     for (let k = 0; k < 1500; k++) {
@@ -53,7 +53,7 @@ for (const [name, s] of Object.entries(SHAPES)) {
       all++;
       if (seesPoint(w, eye, s.layers, p[0], p[1], up) !== through(s, [w.x, eye, w.y], [p[0], up, p[1]])) same++;
     }
-    assert.ok(same / all > 0.96, `${((same / all) * 100).toFixed(1)}% the same`);
+    assert.ok(same / all > 0.98, `${((same / all) * 100).toFixed(1)}% the same`);
   });
 
   test(`${name}: the painted ground agrees with the markers`, () => {
@@ -74,15 +74,17 @@ for (const [name, s] of Object.entries(SHAPES)) {
 }
 
 test('A Dorito blocks less the higher you look, and nothing beside its tip', () => {
-  const at = (h: number) => SHAPES.Dorito.layers.find((l) => l.height >= h)!.outline;
-  const wide = (o: number[]) => Math.max(...o.filter((_, i) => i % 2)) - Math.min(...o.filter((_, i) => i % 2));
-  assert.ok(wide(at(1)) > 5.5 && wide(at(3)) < 4.8 && wide(at(6)) < 1);
+  const wide = (h: number) => {
+    const l = SHAPES.Dorito.layers.find((b) => b.height >= h)!, y = between(l.outline, l.top!, (h - l.from!) / (l.height - l.from!)).filter((_, i) => i % 2);
+    return Math.max(...y) - Math.min(...y);
+  };
+  assert.ok(wide(1) > 5.5 && wide(3) < 4.8 && wide(6) < 1.3, [1, 3, 6].map(wide).join());
   const w = open({ x: 0, y: -50 });
   // Eyes 5.5 ft up, looking at a head 5.5 ft up right behind it, 2 ft to the side of the tip: over the shoulder of it.
   assert.equal(seesPoint(w, 5.5, SHAPES.Dorito.layers, 5, 12, 5.5), true);
 });
 
-test('Straight sides stay a few layers', () => {
+test('Straight sides stay one piece', () => {
   const box = [[0, 0], [4, 0], [4, 3], [0, 3]];
   const pos: number[] = [], index: number[] = [];
   for (const y of [0, 6]) for (const [x, z] of box) pos.push(x, y, z);
@@ -91,6 +93,14 @@ test('Straight sides stay a few layers', () => {
   assert.equal(l.length, 1);
   assert.equal(l[0].height, 6);
   assert.equal(l[0].outline.length, 8);
+  assert.equal(l[0].top!.length, 8);
+});
+
+test('Halfway up a slice is halfway between its two outlines', () => {
+  const box = hull([0, 0, 4, 0, 4, 4, 0, 4]), tri = hull([1, 1, 3, 1, 2, 3]);
+  const mid = between(box, tri, 0.5), all: number[] = [];
+  for (let i = 0; i < box.length; i += 2) for (let j = 0; j < tri.length; j += 2) all.push((box[i] + tri[j]) / 2, (box[i + 1] + tri[j + 1]) / 2);
+  assert.deepEqual(hull(mid), hull(all));
 });
 
 test('A hull drops the dents and the points inside', () => {
