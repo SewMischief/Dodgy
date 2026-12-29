@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readdirSync, readFileSync, renameSync } from 'node:fs';
 import type { Plugin } from 'vite';
@@ -10,8 +11,9 @@ import { RELEASE } from './src/lib/version.ts';
 
 // The app is served from https://sewmischief.github.io/Dodgy/ (the repo name, capital D).
 // Relative paths keep it working whatever the folder name is.
-// The build time, as the app version every saved copy carries (src/lib/version.ts). UTC, so it sorts.
-const built = new Date().toISOString();
+// When this code was committed, as the app version every saved copy carries (src/lib/version.ts). UTC, so it sorts. Not
+// the time it's built: then building the same code again would be a new version for everyone.
+const built = new Date(execFileSync('git', ['log', '-1', '--format=%cI'], { encoding: 'utf8' }).trim()).toISOString();
 const APP_VERSION = `${built.slice(0, 10).replace(/-/g, '.')}.${built.slice(11, 16).replace(':', '')}`;
 
 /**

@@ -1,7 +1,7 @@
 // Which Dodgy made a copy (Plan B step 1). Every saved copy that leaves the device carries `made`, so copies
 // from different versions are never combined by guesswork.
 //
-// APP_VERSION is the build time (year.month.day.hour-minute, UTC), so a later build always sorts higher.
+// APP_VERSION is when its code was committed (year.month.day.hour-minute, UTC), so a later one always sorts higher.
 // DATA_VERSION goes up only when the shape of saved data changes. A file with a higher one than this device knows is
 // refused with a plain message; anything else reads as before. A file is stamped with the lowest one that reads it, so
 // an older Dodgy still opens everything it can.
