@@ -113,12 +113,18 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
   useLayoutEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
+    let note: Element | null = null;
     const measure = () => {
       // Its bottom padding is the room for the tools under a field on end (.plan-field in styles.css). A note's box opens
-      // over the top, so the field moves down under it and every bunker can still be tapped.
+      // over the top and grows as you type, so the field stays under it and every bunker can still be tapped.
       const foot = parseFloat(getComputedStyle(el).paddingBottom) || 0;
-      const note = foot ? document.querySelector('.nt-box')?.getBoundingClientRect().bottom : 0;
-      setSize({ w: el.clientWidth, h: el.clientHeight, head: note ? note - el.getBoundingClientRect().top : 0, foot });
+      const box = foot ? document.querySelector('.nt-box') : null;
+      if (box !== note) {
+        if (note) ro.unobserve(note);
+        if (box) ro.observe(box);
+        note = box;
+      }
+      setSize({ w: el.clientWidth, h: el.clientHeight, head: box ? box.getBoundingClientRect().bottom - el.getBoundingClientRect().top : 0, foot });
     };
     const ro = new ResizeObserver(measure);
     ro.observe(el);
@@ -129,7 +135,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
   // On an upright phone the field stands on end, our side at the bottom, as in Breakouts: about a third bigger
   // (Goldy's pick CH-A, Dec 29). Pictures and slides still show it lying down.
   const turn = size.foot > 0 && !flat;
-  const clearH = size.h - size.head - size.foot;
+  const clearH = Math.max(100, size.h - size.head - size.foot);
   const fitScale = turn
     ? Math.min(size.w / (FIELD_WIDTH + END_MARGIN * 2), clearH / (FIELD_LENGTH + END_MARGIN * 2))
     : Math.min(size.w / (FIELD_LENGTH + MARGIN * 2), size.h / (FIELD_WIDTH + MARGIN * 2));
@@ -1238,7 +1244,6 @@ function Upright({ turn, x, y, room, children }: { turn: boolean; x: number; y: 
   return <Group x={turn ? x : hold(x, FIELD_LENGTH)} y={turn ? hold(y, FIELD_WIDTH) : y} rotation={turn ? 90 : 0} listening={false}>{children}</Group>;
 }
 
-
 function CenteredText({ text, x = 0, y = 0, size, color, bold, shadow, outline }: { text: string; x?: number; y?: number; size: number; color: string; bold?: boolean; shadow?: boolean; outline?: boolean }) {
   const w = 40;
   return (
@@ -1262,7 +1267,7 @@ function CenteredText({ text, x = 0, y = 0, size, color, bold, shadow, outline }
   );
 }
 
-function centroid(pts: number[]): [number, number] {
+export function centroid(pts: number[]): [number, number] {
   let x = 0;
   let y = 0;
   const n = pts.length / 2;

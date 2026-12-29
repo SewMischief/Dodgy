@@ -76,7 +76,7 @@ for (const device of ['iPhone SE (3rd gen)', 'iPhone 17 Pro', 'iPhone 17 Pro Max
   await page.waitForTimeout(700);
   m = (await saved(page)).marks.at(-1);
   say(near(m.points.slice(-2), [50, 95]), `its end drags with the finger (${m.points.slice(-2)})`);
-  // Its card sits under the field, not on it, for a lane with heights to set too. Set brings the tools back.
+  // Its card sits under the field, not on it, for a lane or bounce with heights to set too. Set brings the tools back.
   const clear = async (what) => {
     const c = await page.locator('.mark-card').boundingBox(), d = await page.locator('.fm-dim').boundingBox();
     const cut = await page.evaluate(() => [...document.querySelectorAll('.mark-card b, .mark-card .btn')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
@@ -93,6 +93,16 @@ for (const device of ['iPhone SE (3rd gen)', 'iPhone 17 Pro', 'iPhone 17 Pro Max
   await shot('tip');
   await drag(page, f.at(6, 56), f.at(118, 50));
   await clear('lane');
+  // A line that is already set opens its card without taking the tools away.
+  await page.mouse.click(...f.at((m.points[0] + m.points[2]) / 2, (m.points[1] + m.points[3]) / 2));
+  await page.waitForTimeout(250);
+  const under = await page.evaluate(() => [...document.querySelectorAll('.fm-plan-tools button, .fm-dim, .mark-card .btn')].filter((e) => { const b = e.getBoundingClientRect(); return !e.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)); }).map((e) => e.textContent));
+  say((await page.locator('.mark-card').getByRole('button', { name: 'Unlock' }).isVisible()) && !under.length, `a set line's card leaves the tools to tap ${under.join(', ')}`);
+  await shot('set-line');
+  await page.getByRole('button', { name: 'Bounce', exact: true }).click();
+  await page.waitForTimeout(250);
+  await drag(page, f.at(6, 64), f.at(75, 65), f.at(110, 98));
+  await clear('bounce shot');
   // Zoomed in, then a drag on the grass moves the field with the finger, and Fit brings it back.
   await page.getByRole('button', { name: 'Zoom in' }).click();
   await page.getByRole('button', { name: 'Zoom in' }).click();
@@ -128,6 +138,16 @@ for (const device of ['iPhone SE (3rd gen)', 'iPhone 17 Pro', 'iPhone 17 Pro Max
   say(n.top >= box.y + box.height && n.bottom <= page.viewportSize().height && n.scale / (wide / 164) > 0.95, `all of it shows under a note's box (${Math.round((n.scale / (wide / 164) - 1) * 100)}% against lying down)`);
   say(!(await page.locator('.fm-plan-tools').isVisible()) && !(await page.locator('.fit-bar').isVisible()), 'with nothing else over it');
   await shot('note');
+  // The box grows as you type, and the field stays under it.
+  await page.locator('.nt-box textarea').fill('One\nTwo\nThree\nFour\nFive\nSix');
+  await page.locator('.nt-status', { hasText: 'Saved' }).waitFor();
+  await page.waitForTimeout(300);
+  const long = await fieldAt(page), tall = await page.locator('.nt-box').boundingBox();
+  say(tall.height > box.height + 40 && long.top >= tall.y + tall.height && long.bottom <= page.viewportSize().height, `and under six lines (${Math.round(tall.height - box.height)} px more)`);
+  await shot('long-note');
+  await page.locator('.nt-box textarea').fill('');
+  await page.waitForTimeout(300);
+  say(near((await fieldAt(page)).at(75, 60), n.at(75, 60), 0.5), 'and back up as the words go');
   await page.locator('.nt-box').getByRole('button', { name: 'Done' }).click();
   await page.waitForTimeout(400);
   say(near((await fieldAt(page)).at(75, 60), f.at(75, 60), 0.5), 'and back up when it closes');
@@ -140,7 +160,7 @@ for (const device of ['iPhone SE (3rd gen)', 'iPhone 17 Pro', 'iPhone 17 Pro Max
   await page.waitForTimeout(500);
   f = await fieldAt(page);
   say(f.onEnd, 'and stands up again');
-  say((await saved(page)).marks.length === had + 2, 'two lines were added, and nothing else');
+  say((await saved(page)).marks.length === had + 3, 'three lines were added, and nothing else');
   await ctx.close();
 }
 for (const device of ['iPad Pro 11', 'iPad Pro 11 landscape', 'iPad Mini']) {
@@ -153,6 +173,27 @@ for (const device of ['iPad Pro 11', 'iPad Pro 11 landscape', 'iPad Mini']) {
   ok((await page.locator('.mark-card').isVisible()) && (await page.locator('.fm-plan-tools').isVisible()), `${device}: the tools stay beside a picked line's card`);
   await ctx.close();
 }
+// Pictures and slides still show the field lying down: a slide made on an upright iPhone is the iPad's.
+const slide = async (device) => {
+  const { ctx, page } = await open(device);
+  if (!(await page.locator('.fm-sheet').count())) await page.locator('.dm-btn:visible').first().click();
+  if (!(await page.locator('.fm-tile', { hasText: 'Make slide' }).count())) await page.locator('.fm-fold', { hasText: 'Options' }).click();
+  await page.locator('.fm-tile', { hasText: 'Make slide' }).click();
+  await page.waitForSelector('.fc-slides');
+  if (await page.locator('.fm-sheet').count()) await page.locator('.dm-btn:visible').first().click();
+  await page.locator('.fc-slides').first().click();
+  const px = await page.locator('img[alt="Slide 1"]').evaluate(async (i) => {
+    await i.decode();
+    const g = Object.assign(document.createElement('canvas'), { width: 160, height: 90 }).getContext('2d');
+    g.drawImage(i, 0, 0, 160, 90);
+    return [...g.getImageData(0, 0, 160, 90).data];
+  });
+  await ctx.close();
+  return px;
+};
+const [phone, pad] = [await slide('iPhone 17 Pro'), await slide('iPad Pro 11')];
+const apart = phone.reduce((sum, v, i) => sum + Math.abs(v - pad[i]), 0) / phone.length;
+ok(apart < 1, `a slide made on an upright iPhone shows the field lying down, as on an iPad (${apart.toFixed(2)} of 255 apart)`);
 await browser.close();
 server.close();
 console.log(failures ? `${failures} FAILED` : 'All passed');
