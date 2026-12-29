@@ -8,7 +8,7 @@ import { type Combined, type Field, combineAll } from './merge';
 import { listMatches, loadMatches, loadTournaments } from './store';
 import { gameParts, matchParts } from './sameGame';
 import type { Match, Tournament } from './types';
-import { placesFrom } from './voicePlaces';
+import { numbered, placesFrom } from './voicePlaces';
 
 /** A layout's bunkers, without the start boxes. */
 export const spotsOn = (layout: Layout, library: BunkerType[]): BunkerSpot[] =>
@@ -26,7 +26,8 @@ export function fieldOn(layout: Layout, library: BunkerType[]): Field {
       const id = bunkerFor(x, y, spots);
       const b = layout.bunkers.find((q) => q.id === id);
       places ??= placesFrom(layout, library);
-      return b && places.find((q) => q.x === b.x && q.y === b.y)?.name;
+      const names = places.filter((q) => q.x === b?.x && q.y === b?.y).map((q) => q.name);
+      return numbered(names);
     },
   };
 }

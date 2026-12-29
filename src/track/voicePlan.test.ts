@@ -162,3 +162,13 @@ test('a nearly heard name says so on its row', () => {
   const r = planCalls(p, callsFrom('Woodworth out. Holland out.', ctx), { phase: 0, beat: 1 }, { pname: (_k, id) => id, teamName: (k) => k });
   assert.deepEqual(r.rows.map((x) => x.near), [['woodworth'], undefined]);
 });
+
+test('an out by someone we don’t know never adds its shooter to the out before it', () => {
+  const p = { id: 'p', sideA: 'left', lineupA: ['a1', 'a2'], lineupB: ['b1'], beats: [1, 0, 0], started: true, done: false, events: [] } as never;
+  const run = (t: string) => planCalls(p, callsFrom(t, ctx), { phase: 0, beat: 1 }, { pname: (_k, id) => id, teamName: (k) => k });
+  const r = run('Holland out. Goofball got shot by Moran.');
+  assert.equal(r.events.length, 1);
+  assert.equal(r.events[0].by, undefined);
+  assert.equal(r.rows[1].why, 'Who is out?');
+  for (const t of ['And he got shot by Moran.', 'Great shot by Moran.', 'He was shot by Moran.']) assert.equal(run('Holland out. ' + t).events[0].by?.player, 'b1', t);
+});
