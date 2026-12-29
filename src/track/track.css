@@ -132,7 +132,7 @@ table.stats th { color: var(--muted); font-size: 13px; font-weight: 700; }
 .tiles { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 .tile { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; display: grid; gap: 2px; min-width: 180px; }
 .tile-num { font-size: 32px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 10px; }
+.charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 10px; }
 .chart-card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
 .chart-card h4 { margin: 0 0 10px; font-size: 15px; }
 .bar-row { display: grid; grid-template-columns: minmax(90px, 40%) 1fr auto; gap: 8px; align-items: center; min-height: 30px; }

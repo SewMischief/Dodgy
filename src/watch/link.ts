@@ -18,7 +18,7 @@ export interface WatchEvent {
   t: Array<[string, Array<[string, string]>]>;
   /** Games: [index in the schedule, team a, team b (indexes into t), day, time, field, round]. */
   g: Array<[number, number, number, string, string, string, string]>;
-  /** The field, if the event has a layout. Links from before v4.15 have none. */
+  /** The field, if the event has a layout. Links from before v4.19 have none. */
   f?: WatchField;
 }
 

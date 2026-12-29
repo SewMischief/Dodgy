@@ -118,7 +118,7 @@ export interface Tournament {
 }
 
 export type EventKind = 'move' | 'aim' | 'out' | 'penalty' | 'note' | 'cover';
-/** Small things worth counting, said by voice: see FACT_LABEL in voiceWords.ts. */
+/** Small things worth counting, said by voice: see FACT_INFO in voiceWords.ts. */
 export type Fact = 'top' | 'soup' | 'ref' | 'wire' | 'highway';
 export type PenaltyLevel = 'minor' | 'major' | 'gross';
 export const PENALTY_LABEL: Record<PenaltyLevel, string> = { minor: 'Minor', major: 'Major', gross: 'Gross major' };
