@@ -265,3 +265,12 @@ test('a pause after "shot by" doesn’t lose who did it', () => {
   const c = splitCalls('Travis Baskin out shot by, Austin Woodward.', ctx);
   assert.deepEqual(c, ['Travis Baskin out shot by Austin Woodward.']);
 });
+
+test('"Moran’s out" is Moran, and a player named after the bunker didn’t go there', () => {
+  const c = parseVoice('Challenger’s going to snake 1', ctx).cmds[0] as { kind: string; who: VoicePlayer };
+  assert.equal(c.kind + c.who.name, 'moveBen Challenger');
+  assert.equal((parseVoice('Baskin’s out', ctx).cmds[0] as { who: VoicePlayer }).who.name, 'Travis Baskin');
+  assert.match(parseVoice('A guy in snake 1 watching Challenger', ctx).why ?? '', /Who went to snake 1/);
+  const two: Ctx = { ...ctx, players: [P('A', 'r1', '', 'Al Robert'), P('A', 'r2', '', 'Nate Roberts')] };
+  assert.equal((parseVoice('Roberts out', two).cmds[0] as { who: VoicePlayer }).who.name, 'Nate Roberts');
+});

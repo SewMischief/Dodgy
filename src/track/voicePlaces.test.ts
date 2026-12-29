@@ -1,0 +1,75 @@
+import { test, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { register } from 'node:module';
+import type { VoicePlayer } from './voice.ts';
+
+// The app's own files import each other without ".ts" (and JSON plainly); let Node load them the way Vite does.
+register(
+  'data:text/javascript,' +
+    encodeURIComponent(`export async function resolve(s, c, next) {
+  try { return await next(s, c); } catch (e) { if (s.startsWith('.') && !/\\.[a-z]+$/.test(s)) return next(s + '.ts', c); throw e; }
+}
+export async function load(u, c, next) { return next(u, u.endsWith('.json') ? { ...c, importAttributes: { type: 'json' } } : c); }`),
+);
+
+let say: (text: string, id?: string) => string;
+let hint: string[];
+before(async () => {
+  const { spokenPlaces } = await import('./voicePlaces.ts');
+  const { parseVoice, hintWords } = await import('./voice.ts');
+  const { wc26Bunkers } = await import('./seedWorldCup2026.ts');
+  const { DEFAULT_LIBRARY } = await import('../lib/library.ts');
+  const P = (team: 'A' | 'B', number: string, name: string): VoicePlayer => ({ team, player: name, number, name, alive: true, side: team === 'A' ? 'left' : 'right' });
+  const ctx = (id: string) => ({
+    players: [P('A', '7', 'Ricky Moran'), P('A', '50', 'Chris Caputo'), P('B', '4', 'Cody Chong')],
+    places: spokenPlaces({ id, bunkers: wc26Bunkers(), zones: [] } as never, DEFAULT_LIBRARY),
+    teamNames: { A: 'New Jersey Leverage', B: 'Royal City Seadogs' },
+  });
+  hint = hintWords(ctx('worldcup-2026'));
+  // "x,y" of the bunker, "?" when it's only suggested, or the reason it stays text.
+  say = (text, id = 'worldcup-2026') => {
+    const c = parseVoice(text, ctx(id));
+    const m = c.cmds[0];
+    return m?.kind === 'move' ? `${Math.round(m.to.x)},${Math.round(m.to.y)}${c.maybe ? '?' : ''} ${m.to.as ?? m.to.name}` : (c.why ?? '');
+  };
+});
+
+test('the clover, temples, and snake side bunkers by every name people use', () => {
+  for (const n of ['plus', 'snake plus', 'star', 'starfish', 'X', 'Xbox', 'X-box', 'four-point', 'four point', 'diamond', 'butthole']) assert.equal(say(`Moran to the ${n}`), '53,104 clover', n);
+  assert.equal(say('Moran to the snake Aztec'), '22,98 temple');
+  assert.equal(say('Moran to the Aztec'), '22,98 temple');
+  assert.equal(say('Moran to the tall Aztec'), '32,50 maya');
+  assert.equal(say('Moran to the snake wedge'), '57,74 center wedge');
+  assert.equal(say('Moran to the mini wedge'), '57,92 mini wedge');
+  assert.equal(say('Moran to the snake brick'), '75,65 middle brick');
+  assert.equal(say('Moran to their snake plus'), '97,104 clover');
+});
+
+test('World Cup 2026 has its own snake numbers; other layouts count the beams as before', () => {
+  assert.equal(say('Moran to snake 1'), '22,98 snake 1');
+  assert.equal(say('Moran to S1'), '22,98 snake 1');
+  assert.equal(say('Moran to S one'), '22,98 snake 1');
+  assert.equal(say('Moran to snake 3'), '69,102 snake 3');
+  assert.equal(say('Moran to snake 4'), '81,102 snake 4');
+  assert.equal(say('Chong to snake 1'), '128,98 snake 1');
+  assert.equal(say('Moran to snake 1', 'another'), '30,99 snake 1');
+});
+
+test('a name that could be two bunkers is suggested or asked about, never decided', () => {
+  assert.equal(say('Moran to the fifty brick'), '75,40? dorito brick');
+  assert.equal(say('Moran to the 50 brick'), '75,40? dorito brick');
+  assert.match(say('Moran to the brick'), /snake brick or Dorito brick/);
+  assert.match(say('Moran to the 50 pin'), /snake pin or Dorito pin/);
+  assert.match(say('Moran to the mini brick'), /Which mini brick/);
+  assert.equal(say('Moran to the far wedge'), '93,74? center wedge');
+  assert.equal(say('Moran to the other wedge'), '93,74? center wedge');
+});
+
+test('names not settled yet stay text', () => {
+  for (const n of ['Dorito tower', 'alpha', 'snake mini W', 'gateway']) assert.ok(!/^\d/.test(say(`Moran to the ${n}`)), n);
+});
+
+test('slang stays out of the hint, so the players’ names still fit in it', () => {
+  assert.ok(hint.includes('Clover'));
+  assert.ok(!hint.some((w) => /starfish|aztec|butthole/i.test(w)));
+});

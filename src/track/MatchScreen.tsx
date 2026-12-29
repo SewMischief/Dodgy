@@ -37,7 +37,7 @@ import { bunkerAt, markTarget, runSpot, twoFingers, type PlacedOutline, type Spo
 import { footprint, typeById } from '../lib/library';
 import { StaffSheet } from './TrackHome';
 import { hintWords, parseVoice, splitCalls, type Ctx, type VoicePlayer } from './voice';
-import { placesFrom } from './voicePlaces';
+import { spokenPlaces } from './voicePlaces';
 import { planCalls } from './voicePlan';
 import VoiceCheck, { type Talk } from './VoiceCheck';
 import type { PlanRow } from './voicePlan';
@@ -865,7 +865,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     );
     const names = { A: teamOf('A')?.name ?? 'team a', B: teamOf('B')?.name ?? 'team b' };
     const us = isUprising(names.A) ? 'A' : isUprising(names.B) ? 'B' : undefined;
-    return { players, places: placesFrom(layout, library), teamNames: names, us, who: players.find((v) => pkey(v.team, v.player) === selKey) };
+    return { players, places: spokenPlaces(layout, library), teamNames: names, us, who: players.find((v) => pkey(v.team, v.player) === selKey) };
   };
   // Game notes have no point: their hints and splitting use the latest point's players.
   const talkPoint = (t: Talk) => {
@@ -904,7 +904,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   /** A bunker's spoken name at a spot, for "not the snake" in a fix label. */
   const placeNameAt = (x: number, y: number) => {
     let best: { name: string; d: number } | undefined;
-    for (const pl of placesFrom(layout, library)) {
+    for (const pl of spokenPlaces(layout, library)) {
+      if (pl.as) continue; // slang is heard, never shown
       const d = Math.hypot(pl.x - x, pl.y - y);
       if (d < 6 && (!best || d < best.d || (d === best.d && pl.name.length > best.name.length))) best = { name: pl.name, d };
     }

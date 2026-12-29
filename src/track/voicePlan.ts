@@ -19,6 +19,8 @@ export interface PlanRow {
   why?: string;
   /** A name was only nearly heard (these words): off until the person ticks it. */
   near?: string[];
+  /** The bunker could be another one (this says which): off until it's turned on. */
+  maybe?: string;
   /** The row this one adds to ("shot by Holland" after "Moran out"): off when that row is off. */
   needs?: number;
 }
@@ -172,7 +174,7 @@ export function planCalls(
             // A move with no route (a breakout) stays without one, rather than drawing a made-up start.
             patches.push({ id: m.id, patch: { x, y, ...(m.path ? { path: [...m.path.slice(0, 2), x, y] } : {}) } });
             const was = opts.placeName?.(m.x, m.y);
-            parts.push(`${who} to ${cmd.half ? `${opts.teamName(cmd.half)}’s ` : ''}${cmd.to.name}${was ? `, not ${was}` : ''} (${when(m)})`);
+            parts.push(`${who} to ${cmd.half ? `${opts.teamName(cmd.half)}’s ` : ''}${cmd.to.as ?? cmd.to.name}${was ? `, not ${was}` : ''} (${when(m)})`);
           }
         } else if (cmd.kind === 'move') {
           if (!st.alive) {
@@ -182,7 +184,7 @@ export function planCalls(
             // Stand just on the near side of the bunker, toward their own end.
             const [x, y] = clamp(cmd.to.x + (teamSide(point, st.team) === 'left' ? -3 : 3), cmd.to.y);
             events.push({ id: id(), phase, beat, kind: 'move', team: st.team, player: st.player, x, y, path: [st.x, st.y, x, y], shooting: cmd.shooting || undefined, staff: opts.staff });
-            parts.push(`${who} to ${cmd.half ? `${opts.teamName(cmd.half)}’s ` : ''}${cmd.to.name}${cmd.shooting ? ', shooting' : ''}`);
+            parts.push(`${who} to ${cmd.half ? `${opts.teamName(cmd.half)}’s ` : ''}${cmd.to.as ?? cmd.to.name}${cmd.shooting ? ', shooting' : ''}`);
           }
         }
       }
@@ -198,7 +200,7 @@ export function planCalls(
       beat = undoTo.beat;
       rows.push({ status, label: c.said, why });
     }
-    else rows.push({ status, label: (status === 'fix' ? 'Change: ' : '') + parts.join(' · '), near: c.near, needs });
+    else rows.push({ status, label: (status === 'fix' ? 'Change: ' : '') + parts.join(' · '), near: c.near, maybe: c.maybe, needs });
   }
   return { rows, events, beats, end: { phase, beat }, winner, removes, patches };
 }
