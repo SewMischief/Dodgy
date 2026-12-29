@@ -860,8 +860,8 @@ function deadZones(c){if(!tall2)heights();const L=P.filter(e=>e.side&&!e.out);if
 /* Fog, or lit safe ground, on the field itself (Goldy, Dec 29: "default off, but optional"). It follows the same rule as the dead zones, on squares a
    third as wide: black fog is where an opp could see you even crouched, thin fog only while you stand, and clear ground is hidden. Crouch, and the thin fog
    clears. Lit is the reverse: bright where you're hidden, and dim where you would be if you crouched.
-   Each picture works out one place one opp looks from (sweep), only for opps who moved, and the fog changes 4 times a second at most. With it
-   off, none of this is made or run. */
+   Each picture works out one place one opp looks from (sweep), only for opps who moved, and the fog changes 4 times a second at most. For
+   the first 2 seconds of the break it works out three, to keep up with everyone running. With it off, none of this is made or run. */
 const XW=FW*2,XH=FH*2;let fogM=null,fogT=0,fogNew=false,fogSum=null,fogLow=false;
 function sweep(X,Y,o){const Z=5.2,ox=X*2,oy=Y*2;for(let k=0;k<2*(XW+XH);k++){const ex=k<XW?k+.5:k<2*XW?k-XW+.5:k<2*XW+XH?0:XW,ey=k<XW?0:k<2*XW?XH:(k-2*XW)%XH+.5,dx=ex-ox,dy=ey-oy,n=Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))),sx=dx/n,sy=dy/n,st=hyp(sx,sy)/2;
  let m=-9;for(let i=0,x=ox,y=oy,d=0;i<n;i++,x+=sx,y+=sy,d+=st){const c=(y|0)*XW+(x|0);if(d<.7){o[c]=2;continue}const v=(3.3-Z)/d>=m?2:m<=0?1:0;if(!v)break;if(v>o[c])o[c]=v;const h=tall2[c];if(h>0&&(h-Z)/d>m)m=(h-Z)/d}}}
@@ -875,7 +875,7 @@ function fogPaint(L){const s=fogSum,t=fogM.material.uniforms.map.value,D=t.image
  for(let j=0;j<XH;j++){const r=row(j+2),u=row(j-2),q=(XH-1-j)*XW;for(let i=0;i<XW;i++)col[i]+=s[r+i];let v=col[0]*3+col[1];for(let i=0;i<XW;i++){v+=col[Math.min(XW-1,i+2)];const p=(q+i)*4;D[p]=(v/1000|0)*255/25;D[p+1]=v%1000*255/25;v-=col[Math.max(0,i-2)]}for(let i=0;i<XW;i++)col[i]-=s[u+i]}
  t.needsUpdate=true}
 function fogOn(show,all){fogMake();const L=P.filter(e=>e.side&&!e.out);fogM.visible=false;if(!show||!L.length)return;if(!tall2)heights();
- for(let n=all?99:1;n--;){let e=L.find(e=>fogO[e.i]&&fogO[e.i].todo.length);
+ for(let n=all?99:phase==='live'&&phT<2?3:1;n--;){let e=L.find(e=>fogO[e.i]&&fogO[e.i].todo.length);
   if(!e){let far=.3;for(const f of L){const o=fogO[f.i],d=o?hyp(f.x-o.x,f.y-o.y)+2*Math.abs(adiff(f.a,o.a)):1e9;if(d>far){far=d;e=f}}if(!e)break;const o=fogO[e.i]||(fogO[e.i]={now:null,next:new Uint8Array(XW*XH)});o.x=e.x;o.y=e.y;o.a=e.a;o.next.fill(0);o.todo=lamps(e)}
   const o=fogO[e.i];sweep(...o.todo.pop(),o.next);if(!o.todo.length){const was=o.now||new Uint8Array(XW*XH);o.now=o.next;o.next=was;fogNew=true}}
  if(!L.every(e=>fogO[e.i]&&fogO[e.i].now))return;const me=P[0],low=!me.out&&(me.low||me.st>0),who=L.map(e=>e.i).join();if(low!==fogLow||who!==fogM.name||(fogNew&&(all||T-fogT>=.25||T<fogT))){fogM.name=who;fogLow=low;fogT=T;fogNew=false;fogPaint(L)}
