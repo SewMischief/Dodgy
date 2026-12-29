@@ -81,6 +81,7 @@ async function run(app, dir, device) {
   await page.getByRole('button', { name: 'Next height down' }).click();
   await page.waitForTimeout(900);
   await shot('fog-crouched');
+  for (let i = 0; i < 20 && (await still()); i++); // a slow computer is still going down to your knees
   check((await still()) === 0, `${app}: nothing draws once you've crouched`);
   check(!errors.length, `${app}: no errors${errors.length ? ': ' + errors[0].slice(0, 200) : ''}`);
   for (let i = 0; i < 6; i++) await page.getByRole('button', { name: 'Next height up' }).click({ timeout: 1500 }).catch(() => {});

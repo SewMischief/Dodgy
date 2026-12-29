@@ -99,7 +99,7 @@ test('a logo that is gone leaves its bunker plain', () => {
 test('sixteen at most, each with its own clear part of the one picture', () => {
   const many = Array.from({ length: 20 }, (_, i) => 'l' + i);
   let p = L.NO_PICKS;
-  for (const id of many) p = L.toggleLogo(p, id);
+  for (const id of many) p = L.toggleLogo(p, id, () => true);
   assert.equal(p.on.length, 16);
   const own = Object.fromEntries(field.filter(L.takesLogo).slice(0, 4).map((b, i) => [b.id, 'l' + (16 + i)]));
   assert.ok(new Set(Object.values(L.wornLogos(field, { ...p, own }, () => true))).size <= 16);
@@ -107,6 +107,30 @@ test('sixteen at most, each with its own clear part of the one picture', () => {
   assert.ok(px(4) > 490 && px(16) > 240);
   const spots = many.slice(0, 16).map((_, i) => sheetSpot(i, 16, 1.5));
   spots.forEach((a, i) => spots.slice(0, i).forEach((b) => assert.ok(a[0] >= b[0] + b[2] || b[0] >= a[0] + a[2] || a[1] >= b[1] + b[3] || b[1] >= a[1] + a[3])));
+});
+
+test("a logo removed from this device doesn't count toward the sixteen", () => {
+  const many = Array.from({ length: 17 }, (_, i) => 'l' + i);
+  const left = (id: string) => id !== 'l3';
+  const p = { on: many.slice(0, 16), own: {} };
+  assert.equal(L.toggleLogo(p, 'l16', () => true), p, 'full');
+  const next = L.toggleLogo(p, 'l16', left);
+  assert.ok(next.on.includes('l16'));
+  assert.ok(Object.values(L.wornLogos(field, next, left)).includes('l16'), 'and it shows');
+  assert.ok(L.logosFull(next, left));
+});
+
+test('a very tall or very wide logo still sits clear of the ground', () => {
+  for (const t of DEFAULT_LIBRARY)
+    for (const o of t.orientations)
+      for (const aspect of [0.1, 0.2, 0.25, 0.5, 6, 10]) {
+        const d = logoDecals(t, o, false, aspect);
+        assert.equal(d.length, L.logoSides(t.id, o).length);
+        for (const { pos, nor } of d) {
+          assert.ok([...pos, ...nor].every(Number.isFinite), `${t.id} ${aspect}`);
+          for (let i = 1; i < pos.length; i += 3) assert.ok(pos[i] > 0.1, `${t.id} ${aspect}`);
+        }
+      }
 });
 
 test('a full World Cup field with sixteen logos is one small mesh', () => {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { bunkerLabel } from '../play/drill';
 import { typeById, palette } from '../lib/library';
-import { dropOwnLogo, MAX_LOGOS, NO_LOGO, pickLogo, saveOwnLogo, takesLogo, toggleLogo, type LogoPic, type LogoPicks } from '../lib/logos';
+import { dropOwnLogo, logosFull, MAX_LOGOS, NO_LOGO, pickLogo, saveOwnLogo, takesLogo, toggleLogo, type LogoPic, type LogoPicks } from '../lib/logos';
 import { finishLogo, openPicture, type Behind } from '../lib/logoUpload';
 import { newId } from '../lib/store';
 import { APP_NAME, LOGO_UPLOADS } from '../lib/solo';
@@ -55,7 +55,8 @@ function List({ go, picks, onPicks, pics }: Props) {
   const [editing, setEditing] = useState(false);
   const mine = pics.filter((p) => p.url.startsWith('data:'));
   const editMine = editing && mine.length > 0;
-  const full = picks.on.length >= MAX_LOGOS;
+  const has = (id: string) => pics.some((p) => p.id === id);
+  const full = logosFull(picks, has);
   const open = async (f: File | undefined) => {
     if (!f) return;
     try {
@@ -73,7 +74,7 @@ function List({ go, picks, onPicks, pics }: Props) {
             onClick={() => {
               if (editMine) return go({ at: 'mine', logo: p });
               setSay(full && !picks.on.includes(p.id) ? `${MAX_LOGOS} at most. Uncheck one first.` : '');
-              onPicks(toggleLogo(picks, p.id));
+              onPicks(toggleLogo(picks, p.id, has));
             }}
           />
         ))}
@@ -124,7 +125,7 @@ const NameBox = ({ name, set }: { name: string; set: (n: string) => void }) => (
   </label>
 );
 
-function Add({ go, picks, onPicks, onOwn, library, from }: Props & { from: Extract<LogosAt, { at: 'add' }> }) {
+function Add({ go, picks, onPicks, pics, onOwn, library, from }: Props & { from: Extract<LogosAt, { at: 'add' }> }) {
   const [name, setName] = useState(from.name);
   const [behind, setBehind] = useState<Behind>('nothing');
   const [clear, setClear] = useState(from.plain);
@@ -151,7 +152,7 @@ function Add({ go, picks, onPicks, onOwn, library, from }: Props & { from: Extra
       return setSay('This device is full, so it wasn’t saved.');
     }
     await onOwn();
-    onPicks(toggleLogo(picks, id));
+    onPicks(toggleLogo(picks, id, (x) => pics.some((p) => p.id === x)));
     go({ at: 'list' });
   };
   return (

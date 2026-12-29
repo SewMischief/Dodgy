@@ -100,7 +100,8 @@ const fitsAt = (d: Side, x0: number, x1: number, y0: number, y1: number) => {
   const c1 = Math.round((x1 - d.left) / STEP);
   const r0 = Math.round(y0 / STEP);
   const r1 = Math.round(y1 / STEP);
-  if (c0 < 0 || r0 < 0 || c1 >= d.cols || r1 >= d.rows) return false;
+  // Clear of the ground too: a tall, thin logo gets smaller instead.
+  if (c0 < 0 || r0 < 2 || c1 >= d.cols || r1 >= d.rows) return false;
   for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (!d.fits[r * d.cols + c]) return false;
   return true;
 };
@@ -296,8 +297,8 @@ export function logoGeometry(list: Wearer[], pics: LogoPic[]): THREE.BufferGeome
   return g;
 }
 
-/** Clear, and pulled just in front of the vinyl, but behind paint marks (game.js pulls those further). */
-export const LOGO_LOOK = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -3 };
+/** Its clear parts are skipped before any lighting is worked out. Pulled just in front of the vinyl, but behind paint marks (game.js pulls those further). */
+export const LOGO_LOOK = { transparent: true, alphaTest: 0.01, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -3 };
 
 export interface LogoLayer {
   /** Paints these, and takes the old ones off. An empty list just clears it. */

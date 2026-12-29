@@ -85,9 +85,11 @@ export function wornLogos(bunkers: PlacedBunker[], picks: LogoPicks, has: (id: s
 
 // ---- Changing the picks ---------------------------------------------------------------------------
 
-export function toggleLogo(p: LogoPicks, id: string): LogoPicks {
+/** As many as fit are checked. One that's been removed from this device doesn't count, here or in the other events that had it. */
+export const logosFull = (p: LogoPicks, has: (id: string) => boolean) => p.on.filter(has).length >= MAX_LOGOS;
+export function toggleLogo(p: LogoPicks, id: string, has: (id: string) => boolean): LogoPicks {
   if (p.on.includes(id)) return { ...p, on: p.on.filter((x) => x !== id) };
-  return p.on.length >= MAX_LOGOS ? p : { ...p, on: [...p.on, id] };
+  return logosFull(p, has) ? p : { ...p, on: [...p.on, id] };
 }
 /** A bunker's own logo, NO_LOGO, or null to go back to the mix. */
 export function pickLogo(p: LogoPicks, bunkerId: string, id: string | null): LogoPicks {
