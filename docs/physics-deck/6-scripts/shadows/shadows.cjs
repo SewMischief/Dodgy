@@ -67,7 +67,7 @@ function lowest(guns) {
 
 const FOG = `
 varying vec2 u; uniform sampler2D tZ, tOld, tD; uniform mat4 inv; uniform vec3 eye; uniform float safe, gain;
-const vec3 dark = vec3(.001, .0013, .002), lite = vec3(.16, .18, .20), warm = vec3(${GAIN_COLOR.match(/\w\w/g).map((h) => ((parseInt(h, 16) / 255) ** 2.2).toFixed(3))});
+const vec3 dark = vec3(.012, .016, .022), lite = vec3(.16, .18, .20), warm = vec3(${GAIN_COLOR.match(/\w\w/g).map((h) => ((parseInt(h, 16) / 255) ** 2.2).toFixed(3))});
 float h3(vec3 p) { p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
   return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
@@ -84,7 +84,7 @@ void main() { vec2 p = vec2(u.x * 150., (1. - u.y) * 120.), q = abs(fract(p / 10
   g = mix(g, vec3(.5), .3 * (1. - smoothstep(.06, .13, min(q.x, q.y)))); if (abs(p.x - 75.) < .2) g = mix(g, vec3(1.), .6);
   float c = count(p), n = fb(vec3(p.x * .16, 1., p.y * .16) + 3.), f = fb(vec3(p.x * .55, 2., p.y * .55));
   float a = c < 1. ? c * .30 : c < 2. ? mix(.30, .55, c - 1.) : mix(.55, .96, c - 2.); a *= mix(.72 + .5 * n, 1., smoothstep(2., 3., c));
-  vec3 o = mix(g, mix(dark, lite, smoothstep(.30, .72, n * .6 + f * .4) * .07 + (3. - c) * .05), clamp(a, 0., .99));
+  vec3 o = mix(g, mix(dark, lite, smoothstep(.30, .72, n * .6 + f * .4) * .34 + (3. - c) * .08), clamp(a, 0., .97));
   gl_FragColor = vec4(pow(mix(o, vec3(1.), line(p, .2) * .9), vec3(1. / 2.2)), 1.); }`;
 const DEEP = FOG + `
 void main() { vec4 w = inv * vec4(u * 2. - 1., texture2D(tD, u).r * 2. - 1., 1.); vec3 P = w.xyz / w.w, r = P - eye; float L = length(r); r /= L;
@@ -94,7 +94,7 @@ void main() { vec4 w = inv * vec4(u * 2. - 1., texture2D(tD, u).r * 2. - 1., 1.)
   if (t1 > t0) { float dt = (t1 - t0) / 48., j = h3(vec3(gl_FragCoord.xy, 1.));
     for (int i = 0; i < 48; i++) { vec3 p = eye + r * (t0 + dt * (float(i) + j)); float c = count(p.xz), o = opened(p.xz); if (c < .02 && o < .5) continue;
       float n = fb(p * vec3(.16, .35, .16) + 3.), f = fb(p * vec3(.5, .9, .5)), den = c < 1. ? c * .45 : c < 2. ? mix(.45, 1., c - 1.) : mix(1., 5., c - 2.), lit = smoothstep(.30, .72, n * .65 + f * .35);
-      vec3 q = mix(dark, lite, lit * (.35 + .65 * p.y) * .09 + (3. - c) * .05); if (o > .5) { den = 6.; q = warm * (.75 + .5 * lit); }
+      vec3 q = mix(dark, lite, lit * (.35 + .65 * p.y) * .42 + (3. - c) * .10); if (o > .5) { den = 6.; q = warm * (.75 + .5 * lit); }
       float A = 1. - exp(-den * (.55 + 1.1 * n) * dt); col += T * A * q; T *= 1. - A; if (T < .01) break; } }
   if (P.y < .25 && P.x > 0. && P.x < 150. && P.z > 0. && P.z < 120.) { float s = line(P.xz, .12 + L * .0009) * .95; col += s * T; T *= 1. - s; }
   gl_FragColor = vec4(pow(col, vec3(1. / 2.2)), 1. - T); }`;
@@ -191,7 +191,7 @@ h1{left:128px;top:96px;font-size:68px;font-weight:600;letter-spacing:-.01em;whit
 img{border-radius:12px;display:block}.deep img{left:128px;top:204px;width:1664px;height:624px}.flat img{left:128px;top:204px;width:930px;height:744px}
 .lead{font-size:30px;font-weight:600;line-height:1.35}.deep .lead{left:128px;right:128px;top:846px;text-align:center}.flat .lead{left:1106px;top:214px;width:690px}
 .key{display:flex;font-size:25px;color:#b9c4bd}.key b{color:#f2eee6;font-weight:600}.key span{display:flex;align-items:center;gap:.4em}.deep .key{left:128px;right:128px;top:902px;justify-content:center;gap:52px}.flat .key{left:1106px;top:378px;flex-direction:column;gap:16px;font-size:28px}
-i{width:34px;height:34px;border-radius:8px;border:2px solid #fff;flex:none}.fog{background:#050607}.thin{background:#365a40}.clear{background:#3f8550}.gain{background:${GAIN_COLOR}}
+i{width:34px;height:34px;border-radius:8px;border:2px solid #fff;flex:none}.fog{background:#1b1e22}.thin{background:#365a40}.clear{background:#3f8550}.gain{background:${GAIN_COLOR}}
 .big{left:1106px;top:590px;font-size:44px}.sub{left:1106px;top:654px;font-size:25px;color:#b9c4bd}.note{left:1106px;top:740px;width:690px;font-size:22px;font-style:italic;color:#8d9a92;line-height:1.35}
 .foot{left:128px;right:128px;top:962px;font-size:22px;line-height:1.36;color:#b9c4bd}.flat .foot{top:978px}
 .cap{position:absolute;left:40px;top:1144px;display:flex;align-items:center;gap:28px;font-size:52px;font-weight:700;color:#fff}.cap u{min-width:82px;height:82px;padding:0 18px;border-radius:41px;background:#f2eee6;color:#0e2818;display:grid;place-items:center;text-decoration:none}
