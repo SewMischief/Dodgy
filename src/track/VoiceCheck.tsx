@@ -45,7 +45,7 @@ export default function VoiceCheck({
   pointLabel: string;
 }) {
   const [lines, setLines] = useState<string[]>(talk.lines ?? []);
-  // Calls start ticked; changes to saved data start unticked (the person opts in to each fix).
+  // Calls start ticked; changes to saved data and names only nearly heard start unticked (the person opts in).
   const [flip, setFlip] = useState<Set<number>>(new Set());
   const [audio, setAudio] = useState<string | undefined>();
   useEffect(() => setLines(talk.lines ?? []), [talk.lines]);
@@ -57,7 +57,11 @@ export default function VoiceCheck({
     };
   }, [talk.note.id]);
   const shown = useMemo(() => plan(lines), [plan, lines]);
-  const isOn = (i: number) => (shown.rows[i]?.status === 'add') !== flip.has(i);
+  const isOn = (i: number): boolean => {
+    const r = shown.rows[i];
+    if (r?.needs !== undefined && !isOn(r.needs)) return false;
+    return (r?.status === 'add' && !r.near) !== flip.has(i);
+  };
   const picked = lines.filter((_, i) => (shown.rows[i]?.status === 'add' || shown.rows[i]?.status === 'fix') && isOn(i));
   const fixes = lines.filter((_, i) => shown.rows[i]?.status === 'fix' && isOn(i)).length;
   const title = talk.general === 'match' ? 'Notes on the whole game' : talk.mode === 'retell' ? `Notes on ${pointLabel}` : `Calls heard · ${pointLabel}`;
@@ -101,6 +105,7 @@ export default function VoiceCheck({
                         <input
                           type="checkbox"
                           checked={on}
+                          disabled={r.needs !== undefined && !isOn(r.needs)}
                           onChange={() =>
                             setFlip((s) => {
                               const n = new Set(s);
@@ -110,7 +115,10 @@ export default function VoiceCheck({
                             })
                           }
                         />
-                        <span className="vc-label">{r.label}</span>
+                        <span className="vc-label">
+                          {r.label}
+                          {r.near && <span className="muted small"> · heard “{r.near.join('”, “')}”. Tick if that’s right</span>}
+                        </span>
                       </label>
                     ) : r?.status === 'note' ? (
                       <span className="vc-call">
@@ -141,7 +149,7 @@ export default function VoiceCheck({
               })}
             </ol>
             <p className="muted small">
-              Fix any words above and the call updates. A change to something already saved stays off until you tick it. All the words{talk.note.kind === 'clip' ? ' and the recording' : ''} stay
+              Fix any words above and the call updates. A change to something already saved, or a name it isn’t sure of, stays off until you tick it. All the words{talk.note.kind === 'clip' ? ' and the recording' : ''} stay
               with the {talk.general === 'match' ? 'game' : 'point'}.
             </p>
           </>

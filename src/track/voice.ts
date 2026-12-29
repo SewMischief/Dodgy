@@ -3,6 +3,7 @@
 // one, or a name that fits two players, stays plain text for the person to fix.
 
 import type { Phase, TeamKey } from './types';
+import { nearNames } from './voiceNames.ts';
 
 const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
 const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
@@ -50,10 +51,11 @@ export interface VoicePlace {
   side?: 'left' | 'right' | 'mid';
 }
 
+/** `half` on a move: the team whose half the bunker is on, when it isn't the player's own ("their snake 1"). */
 export type VoiceCommand =
   | { kind: 'out'; who: VoicePlayer; by?: VoicePlayer }
   | { kind: 'penalty'; who: VoicePlayer }
-  | { kind: 'move'; who: VoicePlayer; to: VoicePlace; shooting: boolean; fix?: boolean }
+  | { kind: 'move'; who: VoicePlayer; to: VoicePlace; shooting: boolean; fix?: boolean; half?: TeamKey }
   /** Corrections ("Moran wasn't out", "no penalty on 7"): shown for the person to confirm, never applied alone. */
   | { kind: 'notOut'; who: VoicePlayer }
   | { kind: 'noPenalty'; who: VoicePlayer }
@@ -133,24 +135,62 @@ export interface Call {
   point?: number;
   /** It named a player (so a call that wasn't understood isn't just talk). */
   named?: boolean;
+  /** Names that were only nearly heard, as heard: a suggestion to tick, never added on its own. */
+  near?: string[];
   /** Set when it isn't understood: the reason, in plain words. */
   why?: string;
 }
 
 const placeWords = (ctx: Ctx) => new Set(ctx.places.flatMap((p) => (p.base ?? p.name).split(/\s+/)));
 
+/** Bunker and team words: never a misheard player. */
+const notNames = (ctx: Ctx) => new Set([...placeWords(ctx), ...[ctx.teamNames.A, ctx.teamNames.B].flatMap((n) => n.toLowerCase().split(/\s+/)), 'blue', 'orange']);
+
+const other = (k: TeamKey): TeamKey => (k === 'A' ? 'B' : 'A');
+
+/**
+ * Whose bunker a call names, from the word right before it: "their snake 1", "our Dorito 2", "Collision's Dorito 3".
+ * Unset when nothing says so (then it's the player's own half). `at` is where the bunker's name starts.
+ */
+function whoseBunker(text: string, ctx: Ctx): { whose: 'own' | 'our' | 'their' | TeamKey; at: number } | undefined {
+  const names = [...new Set(ctx.places.flatMap((p) => [p.name, wordsToDigits(p.name), p.base ?? p.name]))].sort((a, b) => b.length - a.length).map(esc);
+  if (!names.length) return undefined;
+  const bunker = `(?=(?:${names.join('|')})\\b)`;
+  const find = (words: string) => {
+    const m = text.match(new RegExp(`\\b(?:${words}) ${bunker}`));
+    return m ? m.index! + m[0].length : -1;
+  };
+  let at = find('(?:our|their|his|her|its|my) own|his|her|own');
+  if (at >= 0) return { whose: 'own', at };
+  // "to there snake 1" is "their", misheard.
+  at = find('their|theirs|(?:to|into|at) (?:there|theyre)|(?:other|opposing) (?:teams?|sides?)|opponents?|enemys?');
+  if (at >= 0) return { whose: 'their', at };
+  at = find('our|my');
+  if (at >= 0) return { whose: 'our', at };
+  for (const k of ['A', 'B'] as const) {
+    const full = ctx.teamNames[k].toLowerCase().replace(/[’']/g, '');
+    const otherWords = ctx.teamNames[other(k)].toLowerCase().split(/\s+/);
+    const words = [full, ...full.split(/\s+/).filter((w) => w.length >= 5 && !otherWords.includes(w)), k === 'A' ? 'blue' : 'orange'].map(esc).join('|');
+    // "Collision's Dorito 3", or "to the Collision Dorito 3". Not "12 from Seattle, snake 1": that's who, not where.
+    at = find(`(?:${words})s|(?:to|into|in|at|on) (?:the )?(?:${words})`);
+    if (at >= 0) return { whose: k, at };
+  }
+  return undefined;
+}
+
 const OUT_WORDS = /\b(out|hit|eliminated|dead|gone|shot|tagged|bounced)\b/;
 
 export function parseVoice(raw: string, ctx: Ctx): Call {
   const said = raw.trim();
-  let text = ' ' + wordsToDigits(raw.replace(/[.,!?;:]/g, ' ').replace(/[’']/g, '')).replace(/\s+/g, ' ') + ' ';
+  let text = ' ' + wordsToDigits(raw.replace(/[.,!?;:]/g, ' ').replace(/[’']/g, '')).replace(/\s+/g, ' ').trim() + ' ';
   // "Point 3, ..." names the point; its number is never a player's.
   const pm = text.match(/\b(?:in |on )?point (?:number )?(\d{1,2})\b/);
   const point = pm ? Number(pm[1]) : undefined;
-  if (pm) text = text.replace(pm[0], ' ');
+  if (pm) text = text.replace(pm[0], ' ').replace(/ +/g, ' ');
   const cmds: VoiceCommand[] = [];
   let named = false;
-  const done = (why?: string): Call => (why ? { said, cmds: [], why, point, named } : { said, cmds, point, named });
+  let near: string[] | undefined;
+  const done = (why?: string): Call => (why ? { said, cmds: [], why, point, named } : { said, cmds, point, named, near });
   if (/\b(undo|scratch that)\b/.test(text)) return { said, cmds: [{ kind: 'undo' }], point };
   if (/\bnext (beat|moment)\b/.test(text)) cmds.push({ kind: 'nextBeat' });
   const noPhaseWords = text.replace(/break ?out|close ?out/g, '');
@@ -162,16 +202,21 @@ export function parseVoice(raw: string, ctx: Ctx): Call {
   if (won && !/\bshot\b/.test(text)) {
     const winWord = /won|win|took|take/.test(won[2]);
     const t = teamSaid(text, ctx.teamNames);
-    const them = (k: TeamKey): TeamKey => (k === 'A' ? 'B' : 'A');
-    let k: TeamKey | undefined = won[1] === 'we' ? ctx.us : won[1] === 'they' ? (ctx.us ? them(ctx.us) : undefined) : t;
-    if (k && !winWord) k = them(k);
+    let k: TeamKey | undefined = won[1] === 'we' ? ctx.us : won[1] === 'they' ? (ctx.us ? other(ctx.us) : undefined) : t;
+    if (k && !winWord) k = other(k);
     if (!k) return done('Which team won?');
     cmds.push({ kind: 'won', team: k });
     return done();
   }
 
   const { found, unsure } = findPlayers(text, ctx.players, ctx.teamNames, placeWords(ctx));
-  named = found.length > 0 || unsure.length > 0;
+  const nearly = nearNames(text, ctx.players, found.map((f) => f.at), notNames(ctx)).filter((n) => !found.some((f) => f.p === n.p));
+  if (nearly.length) {
+    near = nearly.map((n) => n.heard);
+    found.push(...nearly);
+    found.sort((a, b) => a.at - b.at);
+  }
+  named = found.length > nearly.length || unsure.length > 0;
   if (unsure.length) return done(`“${unsure[0]}” fits more than one player`);
   const byIdx = text.search(/\b(shot by|by|from)\b/);
   const whos = [...new Set(found.filter((f) => byIdx < 0 || f.at < byIdx).map((f) => f.p))];
@@ -212,18 +257,31 @@ export function parseVoice(raw: string, ctx: Ctx): Call {
     cmds.push({ kind: 'penalty', who });
     return done();
   }
-  // Longest place name said wins ("snake 1" beats "snake"), in the player's own half or the middle.
+  // Longest place name said wins ("snake 1" beats "snake"), in the player's own half or the middle, unless the call
+  // says whose bunker it is ("their snake 1").
   const isSaid = (n: string) => text.includes(' ' + wordsToDigits(n) + ' ') || text.includes(' ' + n + ' ');
-  const mine = ctx.places.filter((pl) => !pl.side || !who?.side || pl.side === 'mid' || pl.side === who.side);
   // "Holland went to snake 2, not snake 1": only places said before the "not" count.
   const notAt = text.search(/\b(not|instead of)\b/);
-  const before = notAt >= 0 ? text.slice(0, notAt) + ' ' : text;
+  const saidWhose = whoseBunker(notAt >= 0 ? text.slice(0, notAt) + ' ' : text, ctx);
+  const before = ' ' + (notAt >= 0 ? text.slice(0, notAt) + ' ' : text).slice(saidWhose?.at ?? 1);
+  let half: TeamKey | undefined;
+  let unclear = false;
+  if (who && saidWhose && saidWhose.whose !== 'own') {
+    const w = saidWhose.whose;
+    // From our side of the field, an opponent at "their snake 1" could mean theirs or ours: ask, never guess.
+    const t = w === 'our' ? ctx.us : w === 'their' ? (ctx.us && who.team !== ctx.us ? undefined : other(who.team)) : w;
+    if (!t || !who.side) unclear = true;
+    else if (t !== who.team) half = t;
+  }
+  const side = half ? (who?.side === 'left' ? 'right' : 'left') : who?.side;
+  const mine = ctx.places.filter((pl) => !pl.side || !side || pl.side === 'mid' || pl.side === side);
   const placeSaid = (n: string) => before.includes(' ' + wordsToDigits(n) + ' ') || before.includes(' ' + n + ' ');
   const place = mine.filter((pl) => placeSaid(pl.name)).sort((a, b) => b.name.length - a.name.length)[0];
   if (place) {
     if (!who) return done(`Who went to ${place.name}?`);
+    if (unclear && place.side !== 'mid') return done(`Whose ${place.name}? Say the team’s name before it`);
     const fix = notAt >= 0 || /\b(actually|instead|correction|really)\b/.test(text);
-    cmds.push({ kind: 'move', who, to: place, shooting: /\b(shooting|firing|laning|lane)\b/.test(text), fix: fix || undefined });
+    cmds.push({ kind: 'move', who, to: place, shooting: /\b(shooting|firing|laning|lane)\b/.test(text), fix: fix || undefined, half: place.side === 'mid' ? undefined : half });
     return done();
   }
   const which = mine.find((pl) => pl.base && isSaid(pl.base));
@@ -246,7 +304,8 @@ const TAIL = /^(shooting|firing|laning|(still )?alive|(on|off) the (break|horn)|
  */
 export function splitCalls(text: string, ctx: Ctx): string[] {
   const names = (t: string) => findPlayers(' ' + wordsToDigits(t.replace(/[.,!?;:]/g, ' ')) + ' ', ctx.players, ctx.teamNames, placeWords(ctx));
-  const standsAlone = (t: string) => names(t).found.length > 0 || names(t).unsure.length > 0 || /^(we|they)\b|\b(we|they)\b.*\b(won|lost|win|lose|took|take)\b|\b(won|lost) the point\b|\bnext (moment|beat)\b|\bundo\b/i.test(t);
+  const nearly = (t: string) => nearNames(' ' + wordsToDigits(t.replace(/[.,!?;:]/g, ' ').replace(/[’']/g, '')).trim() + ' ', ctx.players, [], notNames(ctx)).length > 0;
+  const standsAlone = (t: string) => nearly(t) || names(t).found.length > 0 || names(t).unsure.length > 0 || /^(we|they)\b|\b(we|they)\b.*\b(won|lost|win|lose|took|take)\b|\b(won|lost) the point\b|\bnext (moment|beat)\b|\bundo\b/i.test(t);
   // "Ben Challenger, the snake one": a bare name, then what they did.
   const onlyName = (t: string) => {
     let w = ' ' + wordsToDigits(t.toLowerCase().replace(/[.,!?;:]/g, ' ')) + ' ';
@@ -260,7 +319,8 @@ export function splitCalls(text: string, ctx: Ctx): string[] {
   const out: string[] = [];
   // "Point 1. Seattle lost the point.": a lead-in said as its own sentence carries into the next one.
   let carry = '';
-  for (const sentence of text.split(/(?<=[.!?;])\s+|\n+/)) {
+  // The phone often hears a pause as a comma: "shot by, Holland" is one call.
+  for (const sentence of text.replace(/\b(shot by), /gi, '$1 ').split(/(?<=[.!?;])\s+|\n+/)) {
     const pieces = sentence
       .split(/\s*,\s*|\s+(?:and then|and|then)\s+/i)
       .map((x) => x.trim())
