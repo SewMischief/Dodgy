@@ -42,7 +42,8 @@ export function checkMade(file: unknown, mine = DATA_VERSION): void {
   const m = (file as { made?: Partial<Made> } | null)?.made;
   const data = typeof m?.data === 'number' ? m.data : 1;
   if (data > mine) {
-    const app = typeof m?.app === 'string' ? ` (version ${m.app.slice(0, 20)})` : '';
-    throw new Error(`This file comes from a newer Dodgy${app}. Update this device first: open Dodgy with signal, then Your profile › Update now.`);
+    const app = typeof m?.app === 'string' ? ` (${m.app.slice(0, 20)})` : '';
+    // Dodgy and Field Day both say this, so it names neither.
+    throw new Error(`This file comes from a newer version${app}. Update this device first: open the app with signal, then App settings › Profile › Update now.`);
   }
 }

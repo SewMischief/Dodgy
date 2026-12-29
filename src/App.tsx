@@ -6,6 +6,7 @@ import { DEFAULT_SETTINGS } from './lib/types';
 import { fromTeam } from './lib/teamMe';
 import { DEFAULT_LIBRARY, setPalette } from './lib/library';
 import { setLook, themePick } from './lib/look';
+import { showDrawn } from './lib/marks';
 import { ThemeContext, useFontPick } from './components/PageTools';
 import { isTeamCopy } from './lib/teamCopy';
 import { loadLayout, loadLibrary, loadSettings, requestPersistence, saveLibrary, saveSettings } from './lib/store';
@@ -256,9 +257,7 @@ export default function App() {
   async function openPlan(id: string, change: boolean) {
     if (isTeamCopy(id)) {
       const l = await loadLayout(id);
-      const layers = { ...settings.layers };
-      for (const m of l?.marks ?? []) layers[m.layer] = true;
-      updateSettings({ layers, ...(l?.zones.length && { show: { ...settings.show, zones: true } }) });
+      if (l) updateSettings(showDrawn(l, settings));
     }
     await openField(id, change ? 'plan' : 'walk');
   }

@@ -22,15 +22,13 @@ export function layoutToCode(l: Layout): string {
 
 export function codeToLayout(text: string): Layout {
   const t = text.trim();
-  let data: Partial<ReturnType<typeof payload>>;
-  if (t.startsWith(PREFIX)) {
-    const bin = atob(t.slice(PREFIX.length).replace(/\s+/g, ''));
-    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-    data = JSON.parse(new TextDecoder().decode(bytes));
-  } else {
-    data = JSON.parse(t);
+  let data: Partial<ReturnType<typeof payload>> | undefined;
+  try {
+    data = JSON.parse(t.startsWith(PREFIX) ? new TextDecoder().decode(Uint8Array.from(atob(t.slice(PREFIX.length).replace(/\s+/g, '')), (c) => c.charCodeAt(0))) : t);
+  } catch {
+    /* said below, in plain words */
   }
-  if (!data || typeof data !== 'object' || !Array.isArray(data.bunkers)) throw new Error('That does not look like a Dodgy layout.');
+  if (!data || !Array.isArray(data.bunkers)) throw new Error('That doesn’t look like a layout.');
   checkMade(data);
   const now = Date.now();
   // Everything from the file is checked first (src/lib/importCheck.ts), so a broken file can't crash a screen.

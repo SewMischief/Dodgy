@@ -101,7 +101,7 @@ export default function LayoutsScreen({
 
   useDodgyItems([
     { key: 'layout', label: 'New layout', icon: LINE_ICON.plus, onClick: () => startNew(), page: true },
-    { key: 'import', label: 'Import', icon: LINE_ICON.import, onClick: () => setImporting(true), page: true },
+    { key: 'import', label: 'Import', icon: LINE_ICON.import, onClick: () => { setImportError(''); setImporting(true); }, page: true },
     { key: 'bunkers', label: 'Bunkers', icon: LINE_ICON.bricks, onClick: onLibrary },
   ]);
 
@@ -167,7 +167,6 @@ export default function LayoutsScreen({
       const l = codeToLayout(text);
       await saveLayout(l);
       setImporting(false);
-      setImportError('');
       onOpen(l.id, !l.bunkers.length);
     } catch (e) {
       setImportError(e instanceof Error ? e.message : 'Could not read that layout.');
