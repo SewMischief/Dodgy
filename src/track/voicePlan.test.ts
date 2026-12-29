@@ -145,3 +145,20 @@ test('"point 3" names the point, and its 3 is never player number 3', async () =
   assert.equal(c.point, 3);
   assert.deepEqual(c.cmds.map((x) => x.kind), ['notOut']);
 });
+
+test('"shot by" credits only the out said right before it, never an earlier one', () => {
+  const p = { id: 'p', sideA: 'left', lineupA: ['a1', 'a2'], lineupB: ['b1'], beats: [1, 0, 0], started: true, done: false, events: [] } as never;
+  const run = (t: string) => planCalls(p, callsFrom(t, ctx), { phase: 0, beat: 1 }, { pname: (_k, id) => id, teamName: (k) => k });
+  const ok = run('Holland out. Shot by Moran.');
+  assert.equal(ok.events[0].by?.player, 'b1');
+  assert.equal(ok.rows[1].needs, 0);
+  const lost = run('Holland out. Happy Gucci out. Shot by Moran.');
+  assert.equal(lost.events[0].by, undefined);
+  assert.equal(lost.rows[2].status, 'skip');
+});
+
+test('a nearly heard name says so on its row', () => {
+  const p = { id: 'p', sideA: 'left', lineupA: ['a1', 'a2'], lineupB: ['b1'], beats: [1, 0, 0], started: true, done: false, events: [] } as never;
+  const r = planCalls(p, callsFrom('Woodworth out. Holland out.', ctx), { phase: 0, beat: 1 }, { pname: (_k, id) => id, teamName: (k) => k });
+  assert.deepEqual(r.rows.map((x) => x.near), [['woodworth'], undefined]);
+});

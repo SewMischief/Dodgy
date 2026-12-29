@@ -17,6 +17,10 @@ export interface PlanRow {
   status: 'add' | 'fix' | 'already' | 'note' | 'skip';
   label: string;
   why?: string;
+  /** A name was only nearly heard (these words): off until the person ticks it. */
+  near?: string[];
+  /** The row this one adds to ("shot by Holland" after "Moran out"): off when that row is off. */
+  needs?: number;
 }
 
 export interface Plan {
@@ -53,6 +57,7 @@ export function planCalls(
   const removes: string[] = [];
   const patches: Plan['patches'] = [];
   const rows: PlanRow[] = [];
+  let lastOut: { row: number; e: TrackEvent } | undefined;
   const saved = (kind: TrackEvent['kind'], k: TeamKey, pid: string) => point.events.filter((e) => e.kind === kind && e.team === k && e.player === pid && !removes.includes(e.id));
   const when = (e: TrackEvent) => (point.steps ? (e.beat === 1 ? 'breakout' : `their step ${e.beat}`) : `${PH_SHORT[e.phase]} ${e.beat}`);
   const now = () => stateAt({ ...point, events: [...point.events, ...events] }, phase, beat);
@@ -71,6 +76,7 @@ export function planCalls(
     const undoTo = { n: events.length, beats: [...beats] as Point['beats'], phase, beat, r: removes.length, p: patches.length, w: winner };
     let status: PlanRow['status'] = 'add';
     let why: string | undefined;
+    let needs: number | undefined;
     for (const cmd of c.cmds) {
       if (cmd.kind === 'phase') {
         phase = cmd.phase;
@@ -94,13 +100,15 @@ export function planCalls(
         } else if (point.winner === cmd.team) status = 'already';
         else winner = cmd.team;
       } else if (cmd.kind === 'shotBy') {
-        const last = [...events].reverse().find((e) => e.kind === 'out' && !e.by);
+        // Only the out said right before it: when that call wasn't understood, an earlier out isn't the one.
+        const last = lastOut?.row === rows.length - 1 && !lastOut.e.by ? lastOut.e : undefined;
         if (!last) {
           status = 'skip';
-          why = 'No out in this talk to credit';
+          why = `Who was shot by ${opts.pname(cmd.by.team, cmd.by.player)}?`;
         } else {
           last.by = { team: cmd.by.team, player: cmd.by.player };
           last.cause = 'Shot';
+          needs = rows.length - 1;
           parts.push(`Shot by ${opts.pname(cmd.by.team, cmd.by.player)}`);
         }
       } else {
@@ -144,7 +152,8 @@ export function planCalls(
             if (status === 'add') status = 'already';
             parts.push(`${who} out`);
           } else {
-            events.push({ id: id(), phase, beat, kind: 'out', team: st.team, player: st.player, x: st.x, y: st.y, by: cmd.by ? { team: cmd.by.team, player: cmd.by.player } : undefined, cause: cmd.by ? 'Shot' : undefined, staff: opts.staff });
+            lastOut = { row: rows.length, e: { id: id(), phase, beat, kind: 'out', team: st.team, player: st.player, x: st.x, y: st.y, by: cmd.by ? { team: cmd.by.team, player: cmd.by.player } : undefined, cause: cmd.by ? 'Shot' : undefined, staff: opts.staff } };
+            events.push(lastOut.e);
             parts.push(`${who} out${cmd.by ? ', shot by ' + opts.pname(cmd.by.team, cmd.by.player) : ''}`);
           }
         } else if (cmd.kind === 'penalty') {
@@ -163,7 +172,7 @@ export function planCalls(
             // A move with no route (a breakout) stays without one, rather than drawing a made-up start.
             patches.push({ id: m.id, patch: { x, y, ...(m.path ? { path: [...m.path.slice(0, 2), x, y] } : {}) } });
             const was = opts.placeName?.(m.x, m.y);
-            parts.push(`${who} to ${cmd.to.name}${was ? `, not ${was}` : ''} (${when(m)})`);
+            parts.push(`${who} to ${cmd.half ? `${opts.teamName(cmd.half)}’s ` : ''}${cmd.to.name}${was ? `, not ${was}` : ''} (${when(m)})`);
           }
         } else if (cmd.kind === 'move') {
           if (!st.alive) {
@@ -173,7 +182,7 @@ export function planCalls(
             // Stand just on the near side of the bunker, toward their own end.
             const [x, y] = clamp(cmd.to.x + (teamSide(point, st.team) === 'left' ? -3 : 3), cmd.to.y);
             events.push({ id: id(), phase, beat, kind: 'move', team: st.team, player: st.player, x, y, path: [st.x, st.y, x, y], shooting: cmd.shooting || undefined, staff: opts.staff });
-            parts.push(`${who} to ${cmd.to.name}${cmd.shooting ? ', shooting' : ''}`);
+            parts.push(`${who} to ${cmd.half ? `${opts.teamName(cmd.half)}’s ` : ''}${cmd.to.name}${cmd.shooting ? ', shooting' : ''}`);
           }
         }
       }
@@ -189,7 +198,7 @@ export function planCalls(
       beat = undoTo.beat;
       rows.push({ status, label: c.said, why });
     }
-    else rows.push({ status, label: (status === 'fix' ? 'Change: ' : '') + parts.join(' · ') });
+    else rows.push({ status, label: (status === 'fix' ? 'Change: ' : '') + parts.join(' · '), near: c.near, needs });
   }
   return { rows, events, beats, end: { phase, beat }, winner, removes, patches };
 }
