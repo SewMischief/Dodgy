@@ -179,8 +179,7 @@ export default function SandboxScreen({
             onBack={() => setOpen(null)}
             walk={open.mode !== 'make'}
             review={open.mode === 'walk'}
-            onSection={(walk) => go(open.id, walk ? 'plan' : 'make')}
-            onReview={(on) => go(open.id, on ? 'walk' : open.mode === 'make' ? 'make' : 'plan')}
+            onMode={(m) => go(open.id, m)}
             sandbox={{
               up,
               fields: lists.free,

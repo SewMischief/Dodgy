@@ -2,7 +2,8 @@
 // `npm run build` and `npm run build:field`):
 //   node scripts/e2e/friendsplan.mjs [--app=field|dodgy] [--shots=<folder>]
 // One device draws a lane on World Cup 2026 and sends a pack (a slide and the layout file). Another, which has its own
-// World Cup 2026 with nothing on it, opens that pack: before Dec 29 the lane was dropped, and nothing said so.
+// World Cup 2026 with nothing on it, opens that pack: before Dec 29 the lane was dropped, and nothing said so. Then it
+// goes to Build, and takes a slide and a picture of the layout there.
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -25,6 +26,7 @@ for (const { app, key, dir, db, event } of APPS) {
   };
   const open = async () => {
     const ctx = await browser.newContext({ ...devices['iPhone 14'], serviceWorkers: 'block', acceptDownloads: true });
+    await ctx.addInitScript(() => (navigator.canShare = () => false)); // so files are saved, not shared
     await ctx.route((u) => /^https?:$/.test(u.protocol) && u.hostname !== '127.0.0.1', (r) => r.abort());
     const page = await ctx.newPage();
     page.setDefaultTimeout(15000);
@@ -91,7 +93,6 @@ for (const { app, key, dir, db, event } of APPS) {
 
   // Theirs: a lane on World Cup 2026, sent as a pack.
   const a = await open();
-  await a.page.evaluate(() => (navigator.canShare = () => false));
   if (event) await go(a.page, { id: event, mode: 'plan' });
   else await a.page.locator('.fh-modes .btn', { hasText: 'Plan' }).click();
   await a.page.locator('.fm-plan-add', { hasText: 'Lane' }).click();
@@ -138,6 +139,32 @@ for (const { app, key, dir, db, event } of APPS) {
   await menu(page);
   ok((await page.locator('.fm-sheet').innerText()).includes(theirs?.name), `the slide opens on their layout (${theirs?.name})`);
   await shot(page, 'pack');
+
+  // On a field opened from a slide, the first tap on Build could land back in Plan (Dec 29).
+  await page.locator('.dm-bubble', { hasText: 'Build' }).click();
+  const built = await page.waitForSelector('.view3d canvas', { timeout: 10000 }).then(() => true, () => false);
+  ok(built, 'Build opens from there on the first tap');
+  if (!built) await (await menu(page), page.locator('.dm-bubble', { hasText: 'Build' }).click());
+  await page.waitForTimeout(1500);
+
+  // Build shows the field in 3D, with no flat field behind it: both of these said they couldn't.
+  const says = (text) => page.getByText(text).first().waitFor({ timeout: 8000 }).then(() => true, () => false);
+  await send(page, /^Take a slide/);
+  ok(await says('Slide 1 added'), 'Take a slide works in Build');
+  await shot(page, 'build-slide');
+  await menu(page);
+  await page.locator('.fm-one button', { hasText: 'Save or send' }).click();
+  await page.getByText('More ways').click();
+  const picture = page.waitForEvent('download', { timeout: 8000 }).catch(() => null);
+  await page.getByRole('button', { name: 'Picture of the layout' }).click();
+  const saved = await picture;
+  ok(saved?.suggestedFilename().endsWith('-layout.png'), 'and so does Picture of the layout');
+  if (shots && saved) await saved.saveAs(`${shots}/${key}-layout.png`);
+  await menu(page);
+  await page.locator('.dm-bubble', { hasText: 'Plan' }).click();
+  await page.waitForTimeout(800);
+  const next = await page.evaluate(() => JSON.parse(Object.entries(localStorage).find(([k]) => k.endsWith('sandbox:last'))[1]).mode);
+  ok(next === 'plan', `Plan, picked from Build, is where it opens next time (${next})`);
 
   // A file that isn't a layout, then a pasted code that isn't one.
   await shelf(page);
