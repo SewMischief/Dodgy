@@ -180,7 +180,7 @@ export default function LayoutsScreen({
       {items.length === 0 && events.length === 0 ? (
         <div className="empty">
           <p>No layouts yet.</p>
-          <p className="muted">Start one for each tournament. Everything is saved on this iPad, so it works with no signal.</p>
+          <p className="muted">Start one for each tournament. Everything is saved on this device, so it works with no signal.</p>
           <button className="btn primary big" onClick={() => startNew()}>+ New layout</button>
         </div>
       ) : (
@@ -377,7 +377,7 @@ export default function LayoutsScreen({
       {toDelete && (
         <Confirm
           title="Delete layout?"
-          message={`“${toDelete.name}” will be removed from this iPad.`}
+          message={`“${toDelete.name}” will be removed from this device.`}
           okLabel="Delete"
           danger
           onOk={async () => {

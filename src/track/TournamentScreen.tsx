@@ -672,7 +672,7 @@ function ReadyCheck({ tour, prefs, hasLayout, compact }: { tour: Tournament; pre
   }, []);
   const thin = tour.teams.filter((t) => t.players.length < 5).length;
   const items: Array<[boolean, string]> = [
-    [hasLayout, hasLayout ? 'Layout on this iPad' : 'No layout picked'],
+    [hasLayout, hasLayout ? 'Layout on this device' : 'No layout picked'],
     [tour.teams.length >= 2 && thin === 0, `${tour.teams.length} teams${thin ? `, ${thin} with fewer than 5 players` : ''}`],
     [!!prefs.me, prefs.me ? 'Your name is set' : 'Pick your name'],
     [!!sw, sw ? 'App saved for offline' : 'App not saved for offline yet (open it once with signal)'],

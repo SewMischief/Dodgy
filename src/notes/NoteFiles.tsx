@@ -103,8 +103,8 @@ export default function NoteFiles({ layout, onNotes, flash, online, team, syncSt
       </div>
       <p className="muted small">
         {live
-          ? 'Team notes sync by themselves for everyone with the same team code and the same layout name. With no internet they wait and go out later. The file buttons still work as a backup. "Just me" notes never leave this iPad.'
-          : 'Team notes go out as a small file by AirDrop, Messages or Files. Whoever opens it here sees them as normal notes. "Just me" notes never leave this iPad.'}
+          ? 'Team notes sync by themselves for everyone with the same team code and the same layout name. With no internet they wait and go out later. The file buttons still work as a backup. "Just me" notes never leave this device.'
+          : 'Team notes go out as a small file by AirDrop, Messages or Files. Whoever opens it here sees them as normal notes. "Just me" notes never leave this device.'}
       </p>
     </details>
   );

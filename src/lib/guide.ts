@@ -127,8 +127,8 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     spots: [
       ...COMMON,
       { find: '.pf-me', name: 'You', text: 'Your name, and the initials and number that tag your team notes. Signed in to Team, Edit my info opens the one form for all of it.' },
-      { find: 'btn:Back up everything', name: 'Back up everything', text: 'One file with everything on this iPad. Save it to Files or iCloud Drive.' },
-      { find: 'btn:Restore from a backup', name: 'Restore', text: 'Puts this iPad back exactly as a backup file was. You can undo it.' },
+      { find: 'btn:Back up everything', name: 'Back up everything', text: 'One file with everything on this device. Save it to Files or iCloud Drive.' },
+      { find: 'btn:Restore from a backup', name: 'Restore', text: 'Puts this device back exactly as a backup file was. You can undo it.' },
       { find: '.offline-panel', name: 'No internet', text: 'Dodgy opens with no internet once it has been opened with it. Save everything also keeps voice scouting and the physics deck on this device.' },
       { find: 'btn:Import a file', name: 'Import', text: 'Any Dodgy file from AirDrop, Messages, or Files: a match, tournament, layout, archive, or backup. It goes where it belongs.' },
       { find: 'btn:Ready check', name: 'Ready check', text: 'Tap before a weekend: data kept safe, works with no signal, mic allowed. Compare the big version number across staff devices.' },
@@ -289,14 +289,14 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     about: 'Every tournament you track. Open one to start matches.',
     spots: [
       ...COMMON,
-      { find: ['btn:Logging as', 'btn:Who is logging'], name: 'Who is logging', text: 'Your name on this iPad, so logs from several staff can be combined.' },
+      { find: ['btn:Logging as', 'btn:Who is logging'], name: 'Who is logging', text: 'Your name on this device, so logs from several staff can be combined.' },
       { find: 'btn:Import', name: 'Import', text: 'Bring in a tournament or match file another staff member shared.' },
       { find: 'btn:Stats', name: 'Stats', text: 'Opens Stats for everything tracked.' },
       { find: 'btn:Practice game', name: 'Practice game', text: 'A pretend match to learn on. Nothing in it counts.' },
       { find: 'btn:Outdoor look', name: 'Outdoor look', text: 'Brighter colors for bright sun.' },
       { find: '.pg-add', name: '+ New tournament', text: 'Make a new tournament to track.' },
       { find: '.layout-open', name: 'A tournament', text: 'Tap to open its matches, teams and breakouts.' },
-      { find: 'btn:Delete', name: 'Delete', text: 'Removes the tournament from this iPad.' },
+      { find: 'btn:Delete', name: 'Delete', text: 'Removes the tournament from this device.' },
     ],
   },
   'track-tour': {

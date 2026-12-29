@@ -171,7 +171,7 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
     return (
       <div className="stats-page">
         {head}
-        <p className="muted pad">This team isn't in any tournament on this iPad anymore.</p>
+        <p className="muted pad">This team isn't in any tournament on this device anymore.</p>
       </div>
     );
   }
@@ -402,7 +402,7 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
       {renaming && (
         <TextPrompt
           title="Rename team"
-          label="The new name is used in every tournament on this iPad."
+          label="The new name is used in every tournament on this device."
           initial={entry.name}
           okLabel="Rename"
           onOk={async (v) => {

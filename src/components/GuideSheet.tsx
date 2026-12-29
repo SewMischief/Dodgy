@@ -154,7 +154,7 @@ export default function GuideSheet({ page, onClose }: { page: GuidePage; onClose
       await navigator.clipboard.writeText(text);
       flash('Copied. Paste it into the chat.');
     } catch {
-      flash('Couldn’t copy on this iPad');
+      flash('Couldn’t copy on this device');
     }
   };
 
