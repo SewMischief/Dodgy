@@ -1,0 +1,123 @@
+import { del, get, keys, set } from 'idb-keyval';
+import { FIELD_LENGTH, type Layout, type Orientation, type PlacedBunker } from './types.ts';
+
+/**
+ * Logos painted on the bunkers (Goldy, Dec 29): which ones there are, and which bunker wears which. How they're drawn
+ * is in logoPaint.ts, which loads only once a field has some. Looks only: nothing here changes a bunker's size, what it
+ * blocks, or its snap dots.
+ */
+export interface LogoPic {
+  id: string;
+  name: string;
+  /** A picture with nothing behind it: a file of ours, or a data URL for one added on this device. */
+  url: string;
+  w: number;
+  h: number;
+}
+/** What a field (or a whole event) wears. */
+export interface LogoPicks {
+  /** Checked logos: mixed across the bunkers. */
+  on: string[];
+  /** Bunkers with a pick of their own, by bunker id: a logo, or NO_LOGO. */
+  own: Record<string, string>;
+}
+export const NO_LOGO = 'none';
+export const NO_PICKS: LogoPicks = { on: [], own: {} };
+/** The logos share one picture, so more of them means each is less sharp. */
+export const MAX_LOGOS = 16;
+
+const pic = (id: string, name: string, w: number, h: number): LogoPic => ({ id, name, url: `./logos/${id}.webp`, w, h });
+/** Ours, in Dodgy and Field Day alike. No phone numbers, and no other teams but Northern Lights (Goldy, Dec 23). */
+export const SET_LOGOS: LogoPic[] = [
+  pic('uprising', 'Uprising', 512, 428),
+  pic('uprisingSkull', 'Uprising skull', 512, 490),
+  pic('dbs', 'DBS', 512, 340),
+  pic('eclipse', 'Planet Eclipse', 512, 512),
+  pic('findlay', 'Findlay', 512, 144),
+  pic('nwTinyHomes', 'NW Tiny Homes', 512, 170),
+  pic('northernLights', 'Northern Lights', 512, 362),
+  pic('moBettahs', 'Mo’ Bettahs', 512, 205),
+  pic('parkerBoyes', 'Parker Boyes Media', 512, 512),
+  pic('kinetic', 'Kinetic', 512, 276),
+  pic('dirtyDan', 'DirtyDanPB', 512, 185),
+];
+
+// ---- Where logos go -------------------------------------------------------------------------------
+
+/** The sides that wear one, as directions out from the bunker: [along its length, across it]. Goldy's list (Dec 29). */
+export function logoSides(typeId: string, o: Orientation): Array<[number, number]> {
+  if (typeId === 'snake' || typeId === 'clover') return [];
+  // One side: the flat back.
+  if (/dorito|cake/.test(typeId)) return [[-1, 0]];
+  // The short ends of big bricks, opposite sides of cans and pins, and front and back of both temples.
+  if (/^(giantbrick|temple|maya|can|pin)$/.test(typeId) || (typeId === 'brick' && o === 'lying')) return [[1, 0], [-1, 0]];
+  return [[0, 1], [0, -1]];
+}
+/** How far up the bunker a logo's middle sits, as part of its height. */
+export const logoMiddle = (typeId: string) => (typeId === 'babydorito' ? 0.38 : typeId === 'dorito' ? 0.405 : 0.555);
+export const takesLogo = (b: Pick<PlacedBunker, 'typeId' | 'orientation'>) => logoSides(b.typeId, b.orientation).length > 0;
+
+/**
+ * Which logo each bunker wears. The checked ones go around in turn, each half of the field starting one further along,
+ * so both ends get a fair mix. A logo that's gone from this device leaves its bunker plain.
+ */
+export function wornLogos(bunkers: PlacedBunker[], picks: LogoPicks, has: (id: string) => boolean): Record<string, string> {
+  const on = picks.on.filter(has).slice(0, MAX_LOGOS);
+  const out: Record<string, string> = {};
+  const seen = new Set<string>();
+  const wear = (b: PlacedBunker, id: string) => {
+    if (!seen.has(id) && seen.size >= MAX_LOGOS) return;
+    seen.add(id);
+    out[b.id] = id;
+  };
+  const turn = [0, 1];
+  for (const b of bunkers) {
+    if (!takesLogo(b)) continue;
+    // Counted even when it has its own pick, so picking one never reshuffles the rest.
+    const n = turn[b.x > FIELD_LENGTH / 2 ? 1 : 0]++;
+    const own = picks.own[b.id];
+    if (own) {
+      if (own !== NO_LOGO && has(own)) wear(b, own);
+    } else if (on.length) wear(b, on[n % on.length]);
+  }
+  return out;
+}
+
+// ---- Changing the picks ---------------------------------------------------------------------------
+
+/** As many as fit are checked. One that's been removed from this device doesn't count, here or in the other events that had it. */
+export const logosFull = (p: LogoPicks, has: (id: string) => boolean) => p.on.filter(has).length >= MAX_LOGOS;
+export function toggleLogo(p: LogoPicks, id: string, has: (id: string) => boolean): LogoPicks {
+  if (p.on.includes(id)) return { ...p, on: p.on.filter((x) => x !== id) };
+  return logosFull(p, has) ? p : { ...p, on: [...p.on, id] };
+}
+/** A bunker's own logo, NO_LOGO, or null to go back to the mix. */
+export function pickLogo(p: LogoPicks, bunkerId: string, id: string | null): LogoPicks {
+  const { [bunkerId]: _old, ...own } = p.own;
+  return { ...p, own: id ? { ...own, [bunkerId]: id } : own };
+}
+
+// ---- Saved on this device -------------------------------------------------------------------------
+// Picks have a record of their own, never in the layout: a shared or copied layout doesn't carry them.
+
+const picksKey = (l: Pick<Layout, 'id' | 'eventId'>) => (l.eventId ? `logos:event:${l.eventId}` : `logos:layout:${l.id}`);
+
+export async function loadPicks(l: Pick<Layout, 'id' | 'eventId'>): Promise<LogoPicks> {
+  const p = (await get(picksKey(l))) as Partial<LogoPicks> | undefined;
+  return { on: p?.on ?? [], own: p?.own ?? {} };
+}
+export async function savePicks(l: Pick<Layout, 'id' | 'eventId'>, p: LogoPicks): Promise<void> {
+  if (!p.on.length && !Object.keys(p.own).length) await del(picksKey(l));
+  else await set(picksKey(l), p);
+}
+export const dropPicks = (kind: 'event' | 'layout', id: string) => del(`logos:${kind}:${id}`);
+
+/** Logos added on this device, one record each, so a backup takes them along as they are. */
+const LOGO = 'logo:';
+export async function loadOwnLogos(): Promise<LogoPic[]> {
+  const mine = (await keys()).filter((k): k is string => typeof k === 'string' && k.startsWith(LOGO));
+  const all = (await Promise.all(mine.map((k) => get(k)))) as Array<(LogoPic & { at: number }) | undefined>;
+  return all.filter((l) => !!l).sort((a, b) => a.at - b.at);
+}
+export const saveOwnLogo = (l: LogoPic, at = Date.now()) => set(LOGO + l.id, { ...l, at });
+export const dropOwnLogo = (id: string) => del(LOGO + id);

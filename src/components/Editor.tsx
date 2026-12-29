@@ -23,7 +23,7 @@ import { Confirm, Sheet, TextPrompt, Toast } from './Sheet';
 import { sunOf } from './SunDial';
 import WeatherPanel from './WeatherPanel';
 import { useGuidePage } from './Guide';
-import WalkColumn, { OPTIONS, SHOW_LAYERS, WALK_ICON, laneItems, nameFlipItem, peopleItems, nameSideItem, shotItem, simItem, type WalkSection } from './WalkColumn';
+import WalkColumn, { OPTIONS, SHOW_LAYERS, WALK_ICON, laneItems, logosItem, nameFlipItem, peopleItems, nameSideItem, shotItem, simItem, type WalkSection } from './WalkColumn';
 import ShotPanel from './ShotPanel';
 import ShotSimCard, { SimButtons } from './ShotSimCard';
 import { setSim, useSim } from '../lib/shotSimStore';
@@ -75,8 +75,13 @@ import { fieldLocked, lockMessage } from '../lib/fieldLock';
 import type { SandboxMode } from '../sandbox/store';
 import MarkCard from './MarkCard';
 import { Ic } from '../lib/lineIcons';
+import { useLogos } from './useLogos';
+import { logosPage, type LogosAt } from './LogosPanel';
+import type { LogoPicks } from '../lib/logos';
 
 type Snapshot = Pick<Layout, 'bunkers' | 'zones' | 'marks'>;
+/** A step back is the field, or only which logos its bunkers wear (they aren't in the layout). */
+type Step = Snapshot | { logos: LogoPicks };
 const snap = (l: Layout): Snapshot => ({ bunkers: l.bunkers, zones: l.zones, marks: l.marks });
 /** The folded Bunkers chip shows these three (Goldy: Can, Dorito, Mini wedge). */
 const CHIP_BUNKERS = ['can', 'dorito', 'wedge'];
@@ -152,8 +157,11 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [mode, setMode] = useState<'edit' | 'zone' | 'mark'>('edit');
   const [sight, setSight] = useState<{ x: number; y: number } | null>(null);
   const [markLayer, setMarkLayer] = useState<MarkLayer>('lane');
-  const [past, setPast] = useState<Snapshot[]>([]);
-  const [future, setFuture] = useState<Snapshot[]>([]);
+  const [past, setPast] = useState<Step[]>([]);
+  const [future, setFuture] = useState<Step[]>([]);
+  const logos = useLogos(layout);
+  /** The Logos page of the field menu, while it's open. */
+  const [logosAt, setLogosAt] = useState<LogosAt | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [prompt, setPrompt] = useState<null | { kind: 'rename' } | { kind: 'remove' } | { kind: 'zoneName'; points: number[] } | { kind: 'markName'; id: string } | { kind: 'myName' }>(null);
   // Fields' one menu (Menu-D) gathers the open view's options here.
@@ -308,18 +316,36 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const undo = () => {
     if (!layout || past.length === 0) return;
     const prev = past[past.length - 1];
-    setFuture((f) => [snap(layout), ...f]);
     setPast((p) => p.slice(0, -1));
+    if ('logos' in prev) {
+      const now = logos.now.current;
+      setFuture((f) => [{ logos: now }, ...f]);
+      return logos.put(prev.logos);
+    }
+    setFuture((f) => [snap(layout), ...f]);
     setLayout({ ...layout, ...prev, updatedAt: Date.now() });
     setSelected(null);
   };
   const redo = () => {
     if (!layout || future.length === 0) return;
     const nxt = future[0];
-    setPast((p) => [...p, snap(layout)]);
     setFuture((f) => f.slice(1));
+    if ('logos' in nxt) {
+      const now = logos.now.current;
+      setPast((p) => [...p, { logos: now }]);
+      return logos.put(nxt.logos);
+    }
+    setPast((p) => [...p, snap(layout)]);
     setLayout({ ...layout, ...nxt, updatedAt: Date.now() });
     setSelected(null);
+  };
+
+  const pickLogos = (p: LogoPicks) => {
+    if (p === logos.now.current) return;
+    const was = logos.now.current;
+    setPast((s) => [...s.slice(-99), { logos: was }]);
+    setFuture([]);
+    logos.put(p);
   };
 
   const onBunkerChange = useCallback(
@@ -736,6 +762,17 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     setSelected(null);
   };
   const undoState = { can: past.length > 0, canRedo: future.length > 0, undo, redo };
+  // The Logos page has its own Undo, in Walk too, and it only takes back logos.
+  const lastStep = past.at(-1);
+  const logoUndo = logosAt ? { can: !!lastStep && 'logos' in lastStep, canRedo: !!future[0] && 'logos' in future[0], undo, redo } : undefined;
+  /** Logos show in 3D, so that's where they're picked. A teammate's plan is only to look at. */
+  const openLogos = sandbox.copyFirst
+    ? undefined
+    : () => {
+        setSelected(null);
+        if (!view3d && inWalk) setView3d({ x: 12, y: 60 });
+        setLogosAt({ at: 'list' });
+      };
   const fieldEdit: FieldEdit | undefined = fieldMake
     ? {
         snap: settings.snap,
@@ -872,6 +909,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                 },
                 { key: 'slide', label: 'Make slide', icon: WALK_ICON.picture, onClick: () => void takeSlide() },
                 ...(SHOT_SIM ? [simItem(simOpen, !!sim, toggleSim)] : []),
+                ...(openLogos ? [logosItem(Object.keys(logos.worn).length > 0, openLogos)] : []),
               ],
             },
           ];
@@ -1009,6 +1047,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             underlay={fieldMake ? underlayMenu : undefined}
             onRemove={fieldMake && sandbox.onRemove ? { label: removeWords(layout.name, sandbox.example).menu, ask: () => setPrompt({ kind: 'remove' }) } : undefined}
             mode={fieldMode}
+            page={logosAt ? logosPage({ open: logosAt, go: setLogosAt, picks: logos.picks, onPicks: pickLogos, pics: logos.pics, onOwn: logos.readOwn, bunkers: layout.bunkers, library }) : undefined}
+            pageUndo={logoUndo}
             acts={SOLO ? undefined : fieldActs}
           />
           {!(view3d || fieldMake) && (
@@ -1345,7 +1385,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onNameMark={(id) => setPrompt({ kind: 'markName', id })}
             // Walk and Play never move an event's bunkers, set or not.
             grab={!eventField && !sandbox.copyFirst && inWalk ? { onChange: onBunkerChange } : undefined}
-            onTapBunker={noting ? (id) => setAbout(about('bunker', id)) : undefined}
+            logos={openLogos && { worn: logos.worn, pics: logos.pics, picked: logosAt?.at === 'bunker' ? logosAt.id : null, open: openLogos }}
+            onTapBunker={logosAt ? (id) => setLogosAt({ at: 'bunker', id }) : noting ? (id) => setAbout(about('bunker', id)) : undefined}
             fieldBar={{ mode: fieldMode, onMode: goFieldMode, onPlay: askPlay }}
             settings={settings}
             onSettings={onSettings}

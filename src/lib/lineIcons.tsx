@@ -26,6 +26,7 @@ export const LINE_ICON = {
   ),
   share: ic(<path d="M12 15V4M7 9l5-5 5 5M5 14v6h14v-6" />),
   reset: ic(<path d="M4 5v5h5M4.6 10a8 8 0 1 1-.4 4" />),
+  picture: ic(<path d="M4 5h16v14H4zM4 16l4.5-4.5 3.5 3.5 3-3 5 5M14.5 9h.01" />),
   printer: ic(<path d="M7 9V3.5h10V9M7 17H4V9h16v8h-3M7 14h10v6.5H7z" />),
   copy: ic(<path d="M9 9h11v11H9zM5 15H4V4h11v1" />),
   lanes: ic(<path d="M4 19L19 5M14 5h5v5M4 19h.01M11 20h9" />),
