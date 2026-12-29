@@ -18,6 +18,21 @@ test('every slide has its picture and thumbnail, and every film slide has its fi
   assert.ok(deck.slides.some((s) => s.clip), 'at least one film slide');
 });
 
+test('the four shadow slides, and only those, also come with dark = safe', () => {
+  const both = (deck.slides as { n: number; id: string; text: string; notes: string; safe?: { text: string; notes: string } }[]).filter((s) => s.safe);
+  assert.deepEqual(both.map((s) => s.id), ['shadows', 'shadows-3d', 'step-gain', 'shadows-step']);
+  for (const s of both) {
+    assert.ok(existsSync(`public/deck/slides/${s.n}-safe.webp`), `slide ${s.n} dark = safe`);
+    // The words and notes flip with the picture, and nothing else in them changes.
+    for (const k of ['text', 'notes'] as const) {
+      const [a, b] = [s[k], s.safe![k]];
+      if (k === 'text') assert.match(a, /[Ff]og = (all 3 can hit|they could)/);
+      if (k === 'text') assert.match(b, /(Black fog = safe|Fog = still safe)/);
+      assert.deepEqual(b.match(/\d[\d,.]*\d/g), a.match(/\d[\d,.]*\d/g), `slide ${s.n} ${k}: same numbers both ways`);
+    }
+  }
+});
+
 test('every film slide says where its film sits on the slide', () => {
   for (const s of deck.slides as { id: string; clip?: boolean; box?: number[] }[]) {
     if (!s.clip) continue;
