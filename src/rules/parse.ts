@@ -1,4 +1,4 @@
-import type { Chapter, Rule, RuleBlock, Section } from './types.ts';
+import type { Chapter, Rule, RuleBlock, Rulebook, Section } from './types.ts';
 import type { PdfLine } from './pdfText.ts';
 
 // Turns a rulebook PDF's lines into chapters and numbered rules. The NXL's books are read when the app is built
@@ -244,13 +244,22 @@ const byPage = (pages: Line[][]): Chapter[] =>
 
 /** Highlights, notes, and jumps go by number, so one printed twice gets a mark of its own. */
 function eachOnce(chapters: Chapter[]): Chapter[] {
-  const used = new Set<string>();
-  const own = (num: string) => {
-    let n = num;
-    for (let i = 2; used.has(n); i++) n = `${num} (${i})`;
-    used.add(n);
-    return n;
+  const naming = () => {
+    const used = new Set<string>();
+    // Each number remembers how far it got, so thousands of the same one don't start over every time.
+    const next = new Map<string, number>();
+    return (num: string) => {
+      let n = num;
+      let i = next.get(num) ?? 2;
+      while (used.has(n)) n = `${num} (${i++})`;
+      next.set(num, i);
+      used.add(n);
+      return n;
+    };
   };
+  const head = naming();
+  const own = naming();
+  for (const c of chapters) c.num = head(c.num);
   for (const s of chapters.flatMap((c) => c.sections)) {
     s.num = own(s.num);
     for (const r of s.rules) r.num = own(r.num);
@@ -279,4 +288,28 @@ export function parseBook(pages: PdfLine[][]): { chapters: Chapter[]; byPage: bo
     return { chapters: eachOnce([...(wordsOf(front) > 20 ? [front] : []), ...chapters]), byPage: false };
   }
   return { chapters: byPage(text), byPage: true };
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const list = (v: unknown) => (Array.isArray(v) ? v.filter(isObj) : []);
+const str = (v: unknown) => (typeof v === 'string' ? v : '');
+const pageOf = (v: unknown) => (Number.isInteger(v) ? (v as number) : 1);
+
+/** A book that came from somewhere else, with only what Rules shows and no links. Null when there's nothing to read in it. */
+export function cleanBook(v: unknown, id: string): Rulebook | null {
+  if (!isObj(v)) return null;
+  const blocks = (x: unknown): RuleBlock[] =>
+    list(x).filter((b) => str(b.text)).map((b) => ({ depth: Math.min(Math.max(Number(b.depth) || 0, 0), 3), ...(str(b.num) && { num: str(b.num) }), ...(str(b.printed) && { printed: str(b.printed) }), ...(b.table === true && { table: true }), text: str(b.text) }));
+  const chapters = list(v.chapters).map((c, i): Chapter => ({
+    num: str(c.num) || String(i + 1),
+    title: str(c.title),
+    page: pageOf(c.page),
+    sections: list(c.sections).map((s): Section => {
+      const intro = blocks(s.intro);
+      const rules = list(s.rules).map((r): Rule => ({ num: str(r.num), ...(str(r.printed) && { printed: str(r.printed) }), page: pageOf(r.page), blocks: blocks(r.blocks) }));
+      return { num: str(s.num), title: str(s.title), page: pageOf(s.page), ...(intro.length && { intro }), rules };
+    }),
+  }));
+  if (!chapters.some((c) => blocksOf(c).length)) return null;
+  return { id, title: str(v.title).slice(0, 200), subtitle: '', year: '', page: '', pdf: '', extracted: str(v.extracted).slice(0, 40), ...(v.byPage === true && { byPage: true }), chapters: eachOnce(chapters) };
 }
