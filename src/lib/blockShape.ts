@@ -11,7 +11,7 @@ import type { SightBlocker } from './sight.ts';
 /** Feet between cuts for slices, and for the clover's flat layers. */
 const FINE = 0.25, LAYER = 0.5;
 /** Outlines closer than this (ft) count as the same, so straight sides stay one piece. */
-const SAME = 0.1;
+const SAME = 0.05;
 
 const toEdge = (o: number[], x: number, y: number) => {
   let best = Infinity;
