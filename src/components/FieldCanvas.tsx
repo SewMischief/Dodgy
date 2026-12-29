@@ -12,13 +12,14 @@ import { Balls } from './ShotLine';
 import { markHeights } from '../lib/marks';
 import { RIM, aimShot, simShots, widthAt, type ShotSim } from '../physics/shotSim';
 import { pathFrom } from '../lib/shotSim2d';
+import type { SightBlocker } from '../lib/sight';
 import SimHandles from './SimHandles';
 import { labelParts, type NameSide, type Named } from '../lib/nameLabels';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import type { BunkerType, Layout, Mark, MarkLayer, PlacedBunker, Settings, SunSpot, Zone } from '../lib/types';
 import { layerInfo, layerShown, marksOf, shows } from '../lib/marks';
 import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
-import { blockersOf, colorsOf, DRAW_SCALE, palette, placedOutline, softBox, footprint, wedgeBox, tiltShape, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, slopeBand, typeById } from '../lib/library';
+import { colorsOf, DRAW_SCALE, palette, placedOutline, softBox, footprint, wedgeBox, tiltShape, footprintRadius, modelOf, placedHeight, scaleOutline, sideProfile, slopeBand, typeById } from '../lib/library';
 import { clampToField } from '../lib/edit';
 import { makeHold } from '../lib/hold';
 import { byShown } from '../lib/layerShare';
@@ -54,6 +55,8 @@ interface Props {
   onSightMove?: (x: number, y: number) => void;
   /** The shot simulator's shot, or null for none, and moving its ends. */
   sim?: ShotSim | null;
+  /** What the bunkers block for that shot, once it's worked out. */
+  simBlockers?: SightBlocker[] | null;
   onSim?: (s: ShotSim, final: boolean) => void;
   /** A mark's points were dragged (selected mark, handles). */
   onMarkMove?: (id: string, points: number[], final: boolean) => void;
@@ -447,7 +450,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
               // The same size on screen however far it's zoomed in, just off the middle so the thing still shows.
               <Circle key={d.id} x={d.x + 9 / scale} y={d.y - 9 / scale} radius={5.5 / scale} fill="#f5c518" stroke="#1c1917" strokeWidth={1.5 / scale} listening={false} />
             ))}
-            {props.sim && !picking && <SimShape touch={Math.max(4, 22 / scale)} sim={props.sim} paint={lanes.paint} bunkers={layout.bunkers} library={library} onMove={(s, final) => props.onSim?.(s, final)} />}
+            {props.sim && props.simBlockers && !picking && <SimShape touch={Math.max(4, 22 / scale)} sim={props.sim} paint={lanes.paint} blockers={props.simBlockers} onMove={(s, final) => props.onSim?.(s, final)} />}
             {props.sight && (
               <Group
                 x={props.sight.x}
@@ -496,8 +499,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
 export default FieldCanvas;
 
 /** The shot simulator from above: red edges 95 of 100 balls stay inside, the white middle shot, and its two ends to drag. */
-function SimShape({ touch, sim, paint, bunkers, library, onMove }: { /** Finger room around each end, ft. */ touch: number; sim: ShotSim; paint: number; bunkers: PlacedBunker[]; library: BunkerType[]; onMove: (s: ShotSim, final: boolean) => void }) {
-  const blockers = useMemo(() => blockersOf(bunkers, library), [bunkers, library]);
+function SimShape({ touch, sim, paint, blockers, onMove }: { /** Finger room around each end, ft. */ touch: number; sim: ShotSim; paint: number; blockers: SightBlocker[]; onMove: (s: ShotSim, final: boolean) => void }) {
   const a = aimShot(sim, paint);
   const shots = simShots(a);
   const line = (p: Parameters<typeof pathFrom>[0]) => pathFrom(p, sim, a.dir, blockers);
