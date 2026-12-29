@@ -670,3 +670,19 @@ test('a removed plan’s changed copy goes, and the changes are kept (AC’s T1,
   assert.equal((await b.plans.state()).links.length, 0);
   assert.ok([...b.layouts.values()].some((l) => l.content.lines.includes('mine')));
 });
+
+test('taking down your plan never deletes the layout it was sent from, even a teammate’s copy (found by the check of PR 350)', async () => {
+  const s = standIn();
+  const a = device(s, coach);
+  const b = device(s, coach2);
+  a.add('wc');
+  await a.plans.send('wc', 'own', 'Break one');
+  await b.plans.update();
+  const [theirs] = s.plans.keys();
+  const copy = teamCopyId(theirs);
+  await b.plans.send(copy, 'own', 'Mine');
+  b.draw(copy, 'drawn after sending');
+  const mine = (await b.plans.state()).list!.plans.find((p) => p.byId === coach2.id)!;
+  await b.plans.remove(mine);
+  assert.ok(b.lines(copy)?.includes('drawn after sending'));
+});
