@@ -3,7 +3,7 @@ import json,math,sys,numpy as np
 V=int(sys.argv[1]) if len(sys.argv)>1 else 290
 D0=json.loads(open('data.js').read().split('=',1)[1].rstrip().rstrip(';'))
 L=json.load(open('layout.json')); HM=np.load('hm.npy'); RES=0.1; X0,X1,Z0,Z1=L['ground']; nz,nx=HM.shape
-A=np.load(f'/tmp/dz/arcs{V}_1.333.npz'); Ds,F,T=A['D'],A['F'],A['H']
+A=np.load(f'/tmp/dz/arcs{V}_1.500.npz'); Ds,F,T=A['D'],A['F'],A['H']
 sx,sz=L['shooter']; ang=D0['shot']; ux,uz=math.cos(ang),math.sin(ang)
 def hgt(x,z): return HM[np.clip(((z-Z0)/RES).astype(int),0,nz-1),np.clip(((x-X0)/RES).astype(int),0,nx-1)]
 def arc(s):

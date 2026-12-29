@@ -27,7 +27,7 @@ test('the four shadow slides, and only those, also come with dark = safe', () =>
     for (const k of ['text', 'notes'] as const) {
       const [a, b] = [s[k], s.safe![k]];
       if (k === 'text') assert.match(a, /[Ff]og = (all 3 can hit|they could)/);
-      if (k === 'text') assert.match(b, /(Black fog = safe|Fog = still safe)/);
+      if (k === 'text') assert.match(b, /(Black fog = safe|Thick fog = still safe)/);
       assert.deepEqual(b.match(/\d[\d,.]*\d/g), a.match(/\d[\d,.]*\d/g), `slide ${s.n} ${k}: same numbers both ways`);
     }
   }
