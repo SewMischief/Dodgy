@@ -2,13 +2,13 @@
 // worth counting. `text` everywhere here is lower case, with no punctuation and a space at each end.
 import type { Fact } from './types';
 
-/** What each one says on screens and in the log. */
-export const FACT_LABEL: Record<Fact, string> = {
-  top: 'Shot over the top',
-  soup: 'Paint breaking in the barrel',
-  ref: 'Checked by a ref',
-  wire: 'Ran the wire',
-  highway: 'Ran the highway',
+/** Adding one takes a line here, its words in FACTS below, and its name in `Fact` (types.ts): the log, Stats, and the export follow. */
+export const FACT_INFO: Record<Fact, { log: string; total: string }> = {
+  top: { log: 'Shot over the top', total: 'Shots over the top' },
+  soup: { log: 'Paint breaking in the barrel', total: 'Paint breaking in the barrel' },
+  ref: { log: 'Checked by a ref', total: 'Ref checks' },
+  wire: { log: 'Ran the wire', total: 'Ran the wire' },
+  highway: { log: 'Ran the highway', total: 'Ran the highway' },
 };
 
 const RUN = String.raw`(?:run(?:s|ning)?|ran|tak(?:es?|ing)|took|goes|went|going|comes|came|coming) (?:(?:down|up|along|through) )?(?:the |his |her |their )?(?:(?:snake|dorito) )?`;
