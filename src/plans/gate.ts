@@ -48,8 +48,9 @@ export function watchPlans(home: boolean): () => void {
     else if (plansWaiting()) void import('./plans').then((m) => m.plans.sendWaiting()).catch(() => {});
   };
   if (home || !opened) go();
-  // The team's rulebooks rarely change, so once each time Dodgy opens is enough. They have to be here before the signal goes.
+  // The team's rulebooks and bunker logos rarely change, so once each time Dodgy opens is enough. They have to be here before the signal goes.
   if (!opened && usesTeam()) void import('../rules/team').then((t) => t.checkTeam()).catch(() => {});
+  if (!opened && usesTeam()) void import('../lib/teamLogos').then((t) => t.checkLogos()).catch(() => {});
   opened = true;
   const t = home ? setInterval(go, 120_000) : undefined;
   document.addEventListener('visibilitychange', go);

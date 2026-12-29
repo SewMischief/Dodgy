@@ -1943,6 +1943,9 @@ body .fm-backdrop.through .ur-circles { z-index: 121; }
 .lg-note { margin: 9px 2px; font-size: 13px; line-height: 1.35; color: var(--muted); }
 .lg-two { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 6px; }
 .lg-two .wide { grid-column: 1 / -1; }
+.lg-who { margin-top: 10px; }
+.lg-who .btn { padding-inline: 4px; white-space: nowrap; }
+.lg-save + .fm-remove { margin-top: 8px; }
 .lg-seg { grid-template-columns: repeat(3, 1fr); }
 .lg-seen { height: 160px; border-radius: 5px; overflow: hidden; display: grid; place-items: center; background: linear-gradient(#a9cbe8 55%, #5d8f4d 55%); }
 .lg-seen img { width: 100%; height: 160px; object-fit: contain; }

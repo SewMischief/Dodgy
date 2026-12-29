@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { bunkerLabel } from '../play/drill';
 import { typeById, palette } from '../lib/library';
-import { dropOwnLogo, logosFull, MAX_LOGOS, NO_LOGO, pickLogo, saveOwnLogo, takesLogo, toggleLogo, type LogoPic, type LogoPicks } from '../lib/logos';
+import { canShareLogos, dropOwnLogo, logosFull, MAX_LOGOS, NO_LOGO, pickLogo, saveOwnLogo, takesLogo, toggleLogo, type LogoPic, type LogoPicks } from '../lib/logos';
 import { finishLogo, openPicture, type Behind } from '../lib/logoUpload';
 import { newId } from '../lib/store';
 import { APP_NAME, LOGO_UPLOADS } from '../lib/solo';
@@ -10,7 +10,7 @@ import type { MenuPage } from '../sandbox/FieldMenu';
 import { Ic } from '../lib/lineIcons';
 
 /** What's open: the list, one bunker, or a logo being added or changed. */
-export type LogosAt = { at: 'list' } | { at: 'bunker'; id: string } | { at: 'add'; picture: HTMLCanvasElement; plain: boolean; name: string } | { at: 'mine'; logo: LogoPic };
+export type LogosAt = { at: 'list'; say?: string } | { at: 'bunker'; id: string } | { at: 'add'; picture: HTMLCanvasElement; plain: boolean; name: string } | { at: 'mine'; logo: LogoPic };
 
 interface Props {
   open: LogosAt;
@@ -38,22 +38,22 @@ function Tile({ logo, on, dim, onClick }: { logo: LogoPic; on: boolean; dim?: bo
 export function logosPage(p: Props): MenuPage {
   const close = () => p.go(null);
   const list = () => p.go({ at: 'list' });
-  if (p.open.at === 'list') return { title: 'Logos', back: 'Options', onBack: close, close, body: <List {...p} /> };
+  if (p.open.at === 'list') return { title: 'Logos', back: 'Options', onBack: close, close, body: <List {...p} said={p.open.say} /> };
   if (p.open.at === 'bunker') {
     const id = p.open.id;
     const b = p.bunkers.find((x) => x.id === id);
     const t = b && typeById(p.library, b.typeId);
     return { title: b ? b.name || t?.name || bunkerLabel(b) : 'Bunker', back: 'Logos', onBack: list, close, body: b ? <OneBunker {...p} b={b} /> : null };
   }
-  if (p.open.at === 'mine') return { title: 'Your logo', back: 'Logos', onBack: list, close, body: <Mine {...p} logo={p.open.logo} /> };
+  if (p.open.at === 'mine') return { title: p.open.logo.team ? p.open.logo.name : 'Your logo', back: 'Logos', onBack: list, close, body: <Mine {...p} logo={p.open.logo} /> };
   return { title: 'Add a logo', back: 'Logos', onBack: list, close, body: <Add {...p} from={p.open} /> };
 }
 
-function List({ go, picks, onPicks, pics }: Props) {
+function List({ go, picks, onPicks, pics, said = '' }: Props & { said?: string }) {
   const file = useRef<HTMLInputElement>(null);
-  const [say, setSay] = useState('');
+  const [say, setSay] = useState(said);
   const [editing, setEditing] = useState(false);
-  const mine = pics.filter((p) => p.url.startsWith('data:'));
+  const mine = pics.filter((p) => p.url.startsWith('data:') && p.team?.mine !== false);
   const editMine = editing && mine.length > 0;
   const has = (id: string) => pics.some((p) => p.id === id);
   const full = logosFull(picks, has);
@@ -81,11 +81,11 @@ function List({ go, picks, onPicks, pics }: Props) {
         {LOGO_UPLOADS && !editMine && <button className="lg-tile plain" onClick={() => file.current?.click()}>+ Add</button>}
       </div>
       <input ref={file} type="file" accept="image/*" hidden onChange={(e) => (void open(e.target.files?.[0]), (e.target.value = ''))} />
-      <p className="lg-note" aria-live="polite">{say || (editMine ? 'Tap one to rename or remove it.' : `${APP_NAME} mixes the checked logos across the bunkers. Tap a bunker to pick its own.`)}</p>
+      <p className="lg-note" aria-live="polite">{say || (editMine ? 'Tap one to change or remove it.' : `${APP_NAME} mixes the checked logos across the bunkers. Tap a bunker to pick its own.`)}</p>
       <div className="lg-two">
         <button className="fs-chip" onClick={() => onPicks({ ...picks, on: pics.slice(0, MAX_LOGOS).map((p) => p.id) })}>Check all</button>
         <button className="fs-chip" onClick={() => onPicks({ on: [], own: {} })}>No logos</button>
-        {mine.length > 0 && <button className="fs-chip wide" onClick={() => setEditing(!editMine)}>{editMine ? 'Done' : 'Edit the ones you added'}</button>}
+        {mine.length > 0 && <button className="fs-chip wide" onClick={() => setEditing(!editMine)}>{editMine ? 'Done' : 'Edit added logos'}</button>}
       </div>
     </>
   );
@@ -125,6 +125,8 @@ const NameBox = ({ name, set }: { name: string; set: (n: string) => void }) => (
   </label>
 );
 
+const sendLogo = (l: LogoPic) => import('../lib/teamLogos').then((t) => t.shareLogo(l)).catch(() => 'Couldn’t reach the team’s app. Try again with signal.');
+
 function Add({ go, picks, onPicks, pics, onOwn, library, from }: Props & { from: Extract<LogosAt, { at: 'add' }> }) {
   const [name, setName] = useState(from.name);
   const [behind, setBehind] = useState<Behind>('nothing');
@@ -143,17 +145,22 @@ function Add({ go, picks, onPicks, pics, onOwn, library, from }: Props & { from:
       alive = false;
     };
   }, [from.picture, clear, behind, library]);
-  const save = async () => {
-    if (!done) return;
+  const [busy, setBusy] = useState(false);
+  const save = async (team: boolean) => {
+    if (!done || busy) return;
+    setBusy(true);
     const id = 'my-' + newId();
+    const logo = { id, name: name.trim() || 'My logo', url: done.url, w: done.w, h: done.h };
     try {
-      await saveOwnLogo({ id, name: name.trim() || 'My logo', url: done.url, w: done.w, h: done.h });
+      await saveOwnLogo(logo);
     } catch {
+      setBusy(false);
       return setSay('This device is full, so it wasn’t saved.');
     }
-    await onOwn();
+    const no = team ? await sendLogo(logo) : undefined;
+    await onOwn().catch(() => {});
     onPicks(toggleLogo(picks, id, (x) => pics.some((p) => p.id === x)));
-    go({ at: 'list' });
+    go({ at: 'list', say: no && `It’s on this device only. ${no}` });
   };
   return (
     <>
@@ -172,8 +179,15 @@ function Add({ go, picks, onPicks, pics, onOwn, library, from }: Props & { from:
           </button>
         ))}
       </Seg>
-      <button className="btn primary lg-save" onClick={() => void save()} disabled={!done}>Save</button>
-      <p className="lg-note" aria-live="polite">{say || 'Saved on this device only.'}</p>
+      {canShareLogos() ? (
+        <div className="lg-two lg-who">
+          <button className="btn" onClick={() => void save(false)} disabled={!done || busy}>Just me</button>
+          <button className="btn primary" onClick={() => void save(true)} disabled={!done || busy}>{busy ? 'Saving…' : 'Whole team'}</button>
+        </div>
+      ) : (
+        <button className="btn primary lg-save" onClick={() => void save(false)} disabled={!done || busy}>Save</button>
+      )}
+      <p className="lg-note" aria-live="polite">{say || (canShareLogos() ? 'Whole team: everyone signed in on Team gets it.' : 'Saved on this device only.')}</p>
     </>
   );
 }
@@ -181,17 +195,35 @@ function Add({ go, picks, onPicks, pics, onOwn, library, from }: Props & { from:
 function Mine({ go, onOwn, logo }: Props & { logo: LogoPic }) {
   const [name, setName] = useState(logo.name);
   const [sure, setSure] = useState(false);
-  const back = async (did: Promise<void>) => {
-    await did;
+  const [say, setSay] = useState('');
+  const [busy, setBusy] = useState(false);
+  /** Back to the list, or it stays here and says why not. */
+  const back = async (did: Promise<string | undefined | void>) => {
+    setBusy(true);
+    const no = await did.catch(() => 'That didn’t work. Try again.');
     await onOwn();
-    go({ at: 'list' });
+    setBusy(false);
+    if (no) setSay(no);
+    else go({ at: 'list' });
   };
+  const named = { ...logo, name: name.trim() || logo.name };
+  const remove = () => (logo.team ? import('../lib/teamLogos').then((t) => t.removeLogoForTeam(logo.id)) : dropOwnLogo(logo.id));
   return (
     <>
       <div className="lg-seen" style={{ background: palette.body }}><img src={logo.url} alt="" /></div>
-      <NameBox name={name} set={setName} />
-      <button className="btn primary lg-save" onClick={() => void back(saveOwnLogo({ ...logo, name: name.trim() || logo.name }, (logo as LogoPic & { at?: number }).at))}>Save</button>
-      <button className="fm-remove danger-text" onClick={() => (sure ? void back(dropOwnLogo(logo.id)) : setSure(true))}>{sure ? 'Tap again to remove it' : 'Remove'}</button>
+      {logo.team ? (
+        <p className="lg-note">The whole team has it, from {logo.team.by}.</p>
+      ) : (
+        <>
+          <NameBox name={name} set={setName} />
+          <button className="btn primary lg-save" disabled={busy} onClick={() => void back(saveOwnLogo(named))}>Save</button>
+          {canShareLogos() && <button className="btn lg-save" disabled={busy} onClick={() => void back(sendLogo(named))}>Send to the whole team</button>}
+        </>
+      )}
+      <button className="fm-remove danger-text" disabled={busy} onClick={() => (sure ? void back(remove()) : setSure(true))}>
+        {sure ? (logo.team ? 'Tap again to remove it for everyone' : 'Tap again to remove it') : logo.team ? 'Remove for everyone' : 'Remove'}
+      </button>
+      {say && <p className="lg-note" aria-live="polite">{say}</p>}
     </>
   );
 }

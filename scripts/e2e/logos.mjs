@@ -114,7 +114,7 @@ if (!fieldDay) {
   const [mine] = await saved('logo:');
   ok(mine?.name === 'acme co' && mine.url.startsWith('data:image/') && Math.abs(mine.w / mine.h - 2) < 0.05, `the added logo is trimmed and saved (${mine?.w}x${mine?.h}, ${Math.round((mine?.url.length ?? 0) / 1365)} KB)`);
   ok((await picks()).on.includes(mine.id), 'and it joins the mix');
-  await B('Edit the ones you added').click();
+  await B('Edit added logos').click();
   await page.locator('.lg-tile').first().click();
   await snap('mine');
   await page.getByRole('button', { name: 'Remove' }).click();

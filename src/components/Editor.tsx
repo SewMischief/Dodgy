@@ -772,6 +772,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         setSelected(null);
         if (!view3d && inWalk) setView3d({ x: 12, y: 60 });
         setLogosAt({ at: 'list' });
+        logos.askTeam();
       };
   const fieldEdit: FieldEdit | undefined = fieldMake
     ? {
