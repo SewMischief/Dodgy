@@ -9,7 +9,7 @@
 import { TEAM_DEFAULT } from '../lib/teamDefault';
 import { deleteTournament, listMatches } from '../track/store';
 import { eventFromTrip, intoEvent, neverUsed, teamsHere } from './fromTrip';
-import { CURRENT_EVENT } from './pick';
+import { CURRENT_EVENT, pickedEvent, pickEvent } from './pick';
 import { blankEvent, deleteEvent, loadAllEvents, loadEvent } from './store';
 import { rememberPick, teamPick } from './teamPick';
 import { compare, listTrips, matchTrip, pickDefault, type TeamTrip, type TripAnswer, type TripList } from './teamTrip';
@@ -93,8 +93,12 @@ async function follows({ default: id, trips }: TripList): Promise<boolean> {
     changed = true;
   }
   if (!switches) return changed;
-  const picked = events.find((x) => x.id === localStorage.getItem(CURRENT_EVENT) && x.status !== 'closed');
-  if (e && (!picked || picked === eventOf(on, events))) localStorage.setItem(CURRENT_EVENT, e.id);
+  const picked = pickedEvent(events);
+  if (e && (!picked || picked === eventOf(on, events))) {
+    // Back to the built-in one is someone's pick, so it leads though it's over. A trip that ended doesn't.
+    if (id) localStorage.setItem(CURRENT_EVENT, e.id);
+    else pickEvent(e);
+  }
   await hide();
   rememberPick({ on: id, made });
   return true;
@@ -109,7 +113,7 @@ export async function setDefault(id: string): Promise<TripAnswer<string>> {
   const a = await pickDefault(id);
   if (!a.ok) return a;
   const e = eventOf(a.value, await loadAllEvents());
-  if (e) localStorage.setItem(CURRENT_EVENT, e.id);
+  if (e) pickEvent(e);
   rememberPick({ id: a.value, on: a.value });
   return a;
 }

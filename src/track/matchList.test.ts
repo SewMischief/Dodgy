@@ -77,3 +77,12 @@ test('splitScout keeps the event on now and its divisions, the rest is old', () 
   assert.deepEqual(s.old.map((x) => x.id), ['wc21', 'wc25']);
   assert.deepEqual(splitScout([], undefined, () => true), { now: undefined, current: [], old: [] });
 });
+
+test('with no lead, a finished event and its divisions are old, and one with no event is on', () => {
+  const t = (id: string, name: string, updatedAt: number, division?: string): Tournament => ({ id, name, teams: [], createdAt: 0, updatedAt, division });
+  const list = [t('wc26', 'World Cup 2026', 5), t('wc26w', 'World Cup 2026', 9, 'WNXL')];
+  const main = (x: Tournament) => !x.division;
+  assert.deepEqual(splitScout(list, undefined, main, ['wc26']), { now: undefined, current: [], old: list });
+  assert.equal(splitScout([...list, t('by hand', 'Practice day', 1)], undefined, main, ['wc26']).now?.id, 'by hand');
+  assert.equal(splitScout(list, 'wc26', main, ['wc26']).now?.id, 'wc26', 'picked on purpose');
+});

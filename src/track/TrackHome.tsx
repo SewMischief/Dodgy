@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import PageHead from '../components/PageHead';
-import { useDodgyItems } from '../components/DodgyMenu';
+import { DodgyNavContext, useDodgyItems } from '../components/DodgyMenu';
 import { Ic, LINE_ICON } from '../lib/lineIcons';
 import { SECTION_ICON } from '../lib/sectionIcons';
 import { listLayouts, newId, type LayoutSummary } from '../lib/store';
@@ -12,7 +12,8 @@ import { deleteTournament, listMatches, loadTournaments, saveTournament, type Ma
 import { importAny } from './io';
 import type { TrackScreen } from './screen';
 import { splitScout } from './matchList';
-import { leadTourId } from './scoutNow';
+import { scoutNow, type ScoutNow } from './scoutNow';
+import { isOver } from '../events/pick';
 
 export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title?: string; prefs: TrackPrefs; onPrefs: (p: TrackPrefs) => void; go: (s: TrackScreen) => void; onExit: () => void }) {
   const [tours, setTours] = useState<Tournament[]>([]);
@@ -26,14 +27,18 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
   const fileRef = useRef<HTMLInputElement>(null);
   // Phones (Goldy's pick Scout-M, Dec 17): the event on now as one card, everything else folded, extras in ⋯.
   const phone = document.documentElement.classList.contains('phone');
-  const [leadTour, setLeadTour] = useState<string>();
+  const [on, setOn] = useState<ScoutNow>();
+  const nav = useContext(DodgyNavContext);
   const [rowMenu, setRowMenu] = useState<Tournament | null>(null);
 
   const refresh = () => {
-    void loadTournaments().then(setTours);
+    // Together, so an old tournament never shows for a moment before Scout knows it's over.
+    void Promise.all([loadTournaments(), scoutNow().catch(() => ({ done: [] }))]).then(([t, o]) => {
+      setTours(t);
+      setOn(o);
+    });
     void listMatches().then(setMatches);
     void listLayouts().then(setLayouts);
-    void leadTourId().then(setLeadTour).catch(() => {});
   };
   useEffect(refresh, []);
 
@@ -59,9 +64,19 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
 
   // One tournament at a time (Goldy, Dec 17): Scout shows the event on now and its other divisions. Older
   // tournaments live in the Archive (Library › Archive), where they still open.
-  const { now, current } = splitScout(tours, leadTour, isPro);
+  const { now, current } = splitScout(tours, on?.tour, isPro, on?.done);
+  const next = on?.ev && !isOver(on.ev) ? on.ev : undefined;
   let body: ReactNode;
-  if (phone) {
+  if (!on) body = null;
+  else if (tours.length > 0 && !now)
+    body = (
+      <div className="empty">
+        <p>{next ? `${next.name} has no teams yet.` : 'Nothing on now or coming up.'}</p>
+        <p className="muted">{next && 'Add them in Prep, under Rosters. '}Finished tournaments and their games are in the Archive.</p>
+        <button className="btn big" onClick={() => nav?.go('archive')}>Old scouting ›</button>
+      </div>
+    );
+  else if (phone) {
     const divisions = current.filter((t) => t !== now);
     const fold = (label: string, list: Tournament[]) =>
       list.length === 0 ? null : (
@@ -86,7 +101,7 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
       <>
         {now ? (
           <button className="now-card" onClick={() => go({ name: 'tour', id: now.id })}>
-            <small>NOW</small>
+            <small>{on.ev?.tournamentId === now.id && isOver(on.ev) ? 'FINISHED' : 'NOW'}</small>
             <b>{now.name}</b>
             <span>{facts(now)}</span>
           </button>

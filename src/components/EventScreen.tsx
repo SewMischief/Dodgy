@@ -140,7 +140,7 @@ export default function EventScreen({ eventId, onLayout, onTrack, onStats, onRos
           </section>
           <section className="ev-panel">
             <span className="ev-kicker">Status</span>
-            <p>Nothing moves by date. The event only changes when you tap one of these.</p>
+            <p>The status never changes by date, only when you tap one of these. After its last day, an event stops being next up.</p>
             <div className="row gap wrap">
               {e.status !== 'live' && <button className="btn primary" onClick={() => status('live')}><Ic n="dot" /> Go live</button>}
               {e.status !== 'setup' && <button className="btn" onClick={() => status('setup')}>Back to setup</button>}

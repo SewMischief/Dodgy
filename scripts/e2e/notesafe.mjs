@@ -127,7 +127,7 @@ await Promise.all(['iPhone SE (3rd gen)', 'iPhone 15', 'iPad Pro 11'].map(async 
   await page.getByRole('button', { name: 'Close out' }).click();
   await page.waitForTimeout(1500);
   await goto({ name: 'archive' });
-  await page.locator('.lib-row', { hasText: ev.name }).click();
+  await page.locator('.arc-body .lib-row', { hasText: ev.name }).click();
   const pack = await file(() => page.getByRole('button', { name: 'Share file' }).click());
   check(pack.includes('Team tip') && !pack.includes('Private tip') && !pack.includes('Check the gap'), 'so does a shared archive');
   await page.getByRole('button', { name: 'Reopen', exact: true }).click();

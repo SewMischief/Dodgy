@@ -2,7 +2,7 @@
 import { farApart, nameWithYear, norm } from '../lib/names';
 import { loadLayout, newId } from '../lib/store';
 import { isPro } from './pro';
-import { CURRENT_EVENT, leadEvent } from './pick';
+import { leadEvent, pickEvent } from './pick';
 import { blankEvent, loadAllEvents, moveLayout, saveEventInfo } from './store';
 import { gamesSaid, pick, plan } from '../track/mixSchedules';
 import type { Said, Team, Tournament } from '../track/types';
@@ -130,7 +130,7 @@ export async function eventFromFile(tour: Tournament, sent: Partial<SentEvent>, 
     if (here) news.fresh.push('the layout');
   }
   if (here) return { news };
-  localStorage.setItem(CURRENT_EVENT, e.id);
-  const lead = leadEvent([...events, e], e.id);
+  pickEvent(e);
+  const lead = leadEvent([...events, e]);
   return { news, made: lead === e ? `Scout is on ${e.name} now` : `${e.name} is in Prep. ${lead?.name} is Live, so Scout stays on it` };
 }
