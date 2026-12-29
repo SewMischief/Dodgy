@@ -297,3 +297,14 @@ test('a name with an apostrophe is that player', () => {
   const c = parseVoice('D’Acquisto out', { ...ctx, players: [P('A', 'd', '', "Alex D'Acquisto")] });
   assert.deepEqual([c.cmds[0]?.kind, c.near], ['out', undefined]);
 });
+
+test('"from" is where they left, unless they are shooting from it', () => {
+  const to = (t: string) => {
+    const c = parseVoice(t, ctx);
+    return c.why ?? (c.cmds[0] as { to: { name: string } }).to.name;
+  };
+  assert.equal(to('Challenger runs from snake 1 to the dorito'), 'dorito');
+  assert.equal(to('Challenger runs to the dorito from snake 1'), 'dorito');
+  assert.equal(to('Challenger left from snake 1'), 'Didn’t catch where they went');
+  assert.equal(to('Challenger shooting from snake 1'), 'snake 1');
+});

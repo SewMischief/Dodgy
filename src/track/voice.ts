@@ -198,6 +198,9 @@ function mentions(text: string, ctx: Ctx): Mention[] {
 /** What comes after these is what they shot or looked at, not where they went. */
 const AT_WORDS = /\b(?:shoot(?:s|ing)?|fir(?:es|ing)|lan(?:e|es|ing)|aim(?:s|ing)|fac(?:es|ing)|look(?:s|ing)|watch(?:es|ing)|cover(?:s|ing)|pin(?:s|ning)|across from)\b/;
 
+/** All that can come before a bare "shot by Holland" that adds to the out before it. */
+const SHOT_LEAD = /\b(?:and|then|and then|so|he|she|they|it|that|was|were|is|got|gets|actually|great|nice|good|off the (?:break|horn)|on the break|break ?out|mid ?game|close ?out|end ?game)\b/g;
+
 const OUT_WORDS = /\b(out|hit|eliminated|dead|gone|shot|tagged|bounced)\b/;
 
 export function parseVoice(raw: string, ctx: Ctx): Call {
@@ -267,6 +270,8 @@ export function parseVoice(raw: string, ctx: Ctx): Call {
     const outAt = noPhaseWords.search(OUT_WORDS);
     if (whoF && outAt < (found.find((f) => f.p === whoF)?.at ?? 0)) return done(`Who is out? Say it like “${whoF.name} out”`);
     if (/\bshot by\b/.test(text) && !whoF && by && !/\b(out|hit|eliminated)\b/.test(text)) {
+      // "Jaxon got shot by Holland", with no Jaxon here: someone was named, so it isn't about the out before it.
+      if (text.slice(0, text.search(/\bshot by\b/)).replace(SHOT_LEAD, '').trim()) return done('Who is out?');
       cmds.push({ kind: 'shotBy', by });
       return done();
     }
@@ -295,7 +300,8 @@ export function parseVoice(raw: string, ctx: Ctx): Call {
   const all = mentions(before, ctx).filter((m, i, list) => !list.some((o, j) => j !== i && (o.name.startsWith(m.name + ' ') || (o.name === m.name && o.whose === m.whose && j < i))));
   const cut = before.search(AT_WORDS);
   const went = all.filter((m) => !m.from && (cut < 0 || m.at < cut));
-  if (went.length || all.some((m) => m.whose)) {
+  // "Jackson left from Dorito 1" isn't where they went, but "shooting from Dorito 1" is where they are.
+  if (went.length || all.length > 1 || all.some((m) => m.whose || (m.from && cut < 0))) {
     // Not what they shot at, and "their" belongs to its own bunker only: "Dorito 2, shooting their snake 1".
     if (went.length > 1) return done('Two bunkers in one call: split it with a period');
     if (!went.length) return done('Didn’t catch where they went');
