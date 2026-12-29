@@ -5,6 +5,7 @@ import { DEFAULT_SETTINGS } from './types';
 import { mergeLibrary, migrateBunkers } from './library';
 import { fixOldNxl } from './nxlFit';
 import { isTeamCopy } from './teamCopy';
+import { dropPicks } from './logos';
 
 // Everything is stored on the device (IndexedDB), so the app works with no signal.
 const K_INDEX = 'layouts:index';
@@ -71,6 +72,7 @@ function eventLine(l: Layout): string | undefined {
 export async function deleteLayout(id: string): Promise<void> {
   const l = (await get(layoutKey(id))) as Layout | undefined;
   await del(layoutKey(id));
+  await dropPicks('layout', id);
   const idx = ((await get(K_INDEX)) as LayoutSummary[] | undefined) ?? [];
   await set(K_INDEX, idx.filter((s) => s.id !== id));
   if (l?.backdrop) await dropPhoto(l.backdrop.photo, id);

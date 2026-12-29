@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { canFlipOver, colorsOf, footprint, modelOf, palette, placedHeight, setPalette, typeById } from '../lib/library';
 import { lookById, type Look } from '../lib/look';
+import type { LogoPic } from '../lib/logos';
 import { mirrorHalf } from '../lib/mirror';
 import { NXL_2026_LAYOUTS } from '../lib/nxlLayouts';
 import { bunkerGeometry } from '../lib/scene3d';
@@ -27,13 +28,15 @@ export interface Kind {
   k?: [number, number];
   geometry: () => THREE.BufferGeometry;
 }
-interface GameBunker { type: string; label: string; x: number; y: number; rot: number; flip: boolean; col: [string, string] }
+interface GameBunker { type: string; label: string; x: number; y: number; rot: number; flip: boolean; col: [string, string]; logo?: string }
 interface GameField { key: string; name: string; bunkers: GameBunker[] }
 
 export let LOOK: Look;
 /** The field's bunker colors: the body, and the tops. */
 export let VINYL: [string, string];
 export let LAYOUTS: GameField[] = [];
+/** The logos the bunkers wear (src/lib/logoPaint.ts draws them, and loads only if there are any). */
+export let LOGOS: LogoPic[] = [];
 /** An iPhone, not an iPad: fewer buttons to start with. */
 export let PHONE = false;
 /** Your jersey number, or nothing. */
@@ -54,6 +57,9 @@ export function kind(key: string): Kind {
   if (!k) kinds.set(key, (k = makeKind(poses.get(key)!)));
   return k;
 }
+
+/** A bunker of this kind as the logo painter wants it. */
+export const poseOf = (key: string) => poses.get(key)!;
 
 function makeKind({ t, o, over }: { t: BunkerType; o: Orientation; over: boolean }): Kind {
   const geometry = () => {
@@ -150,7 +156,7 @@ function toGame(f: PlayField): GameField {
     poses.set(type, { t, o: b.orientation, over });
     if (onStart(kind(type), b)) continue;
     const c = colorsOf(b);
-    bunkers.push({ type, label: bunkerLabel(b, t.name), x: b.x, y: b.y, rot: b.rot || 0, flip: !!b.flip, col: [c.body, t.plain ? c.body : c.cap] });
+    bunkers.push({ type, label: bunkerLabel(b, t.name), x: b.x, y: b.y, rot: b.rot || 0, flip: !!b.flip, col: [c.body, t.plain ? c.body : c.cap], logo: f.logos?.[b.id] });
   }
   return { key: f.id, name: f.name, bunkers };
 }
@@ -173,6 +179,7 @@ export function setUp(s: PlaySetup, leave: (to?: string) => void, open: (up: boo
   const start = typeById(library, 'startbase');
   if (start) poses.set('start', { t: start, o: 'upright', over: false });
   LAYOUTS = [...s.fields, ...builtIn()].map(toGame);
+  LOGOS = s.logos ?? [];
   PHONE = s.phone;
   NUMBER = s.number ?? '';
   JERSEY = s.jersey ?? 'A';

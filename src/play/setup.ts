@@ -1,16 +1,21 @@
 // What the app hands the game when it opens (PlayGame.tsx to main.ts), always as a copy.
+import type { LogoPic } from '../lib/logos';
 import type { BunkerType, PlacedBunker } from '../lib/types';
 
 export interface PlayField {
   id: string;
   name: string;
   bunkers: PlacedBunker[];
+  /** Which logo each bunker wears, by bunker id. */
+  logos?: Record<string, string>;
 }
 
 export interface PlaySetup {
   /** The field you were on comes first, as it looks right now. Then your other fields. */
   fields: PlayField[];
   library: BunkerType[];
+  /** The logos themselves, when any field wears one. */
+  logos?: LogoPic[];
   phone: boolean;
   look?: string;
   body?: string;

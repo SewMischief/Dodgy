@@ -10,7 +10,7 @@ import { uiFont } from '../lib/font';
 import { inverted, setInverted, sign } from '../lib/invert';
 import { bestOf, loadTimes, saveTimes } from './drill';
 import { aimedAt, loadGames, MAX_GAMES, MAX_POINTS, playerName, PointLog, saveGames, sumUp } from './matchlog';
-import { kind, LAYOUTS, LOOK, NUMBER, onLeave, onOpen, PHONE, VINYL } from './kit';
+import { kind, LAYOUTS, LOGOS, LOOK, NUMBER, onLeave, onOpen, PHONE, poseOf, VINYL } from './kit';
 import { load, loadOwn } from './model';
 
 const FF = uiFont();
@@ -63,7 +63,7 @@ const loAt=(b,x,y)=>{const m=b.map,dx=x-b.x,dy=y-b.y,i=Math.round((dx*b.c+dy*b.s
 // is this spot inside a bunker? foot: is there any bunker over this spot (for where a body can go)
 function solid(x,y,z,foot){if(x<0||y<0||x>=FW||y>=FH||!occ[(y/GS|0)*GW+(x/GS|0)])return null;for(const b of B){const dx=x-b.x,dy=y-b.y;if(z<b.h&&dx*dx+dy*dy<b.r*b.r&&pip(b.p,x,y)&&hAt(b,x,y)>z&&(foot||loAt(b,x,y)<=z))return b}return null}
 function loadLayout(i){const n=LAYOUTS.length;opt.layout=i=((i%n)+n)%n;layoutName=LAYOUTS[i].name;layoutKey=LAYOUTS[i].key;B=[];
- for(const b of LAYOUTS[i].bunkers)B.push(Object.assign(place(b.type,b.x,b.y,b.rot,b.flip,b.col),{label:b.label}));
+ for(const b of LAYOUTS[i].bunkers)B.push(Object.assign(place(b.type,b.x,b.y,b.rot,b.flip,b.col),{label:b.label,logo:b.logo}));
  B.push(place('start',kind('start').w/2,60,90,false),place('start',FW-kind('start').w/2,60,90,false));
  grid=new Uint8Array(GW*GH);occ=new Uint8Array(GW*GH);for(let j=0;j<GH;j++)for(let k=0;k<GW;k++){const x=(k+.5)*GS,y=(j+.5)*GS;let bad=x<1||x>149||y<1||y>119;for(const b of B)if(hyp(x-b.x,y-b.y)<b.r+1.2){const d=pip(b.p,x,y)?0:near(b.p,x,y)[0];if(d<1.15)occ[j*GW+k]=1;if(d<1.02)bad=true}grid[j*GW+k]=bad?1:0}
  reach.fill(0);const seen=reach,q=[freeCell(cell(4,60))];seen[q[0]]=1;while(q.length){const c=q.pop(),x=c%GW;for(const n of[c-GW,c+GW,x?c-1:-1,x<GW-1?c+1:-1])if(n>=0&&n<GW*GH&&!grid[n]&&!seen[n]){seen[n]=1;q.push(n)}}buildField();$('ln').textContent=layoutName}
@@ -625,7 +625,10 @@ vEye=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;vFace=mat3(modelMatrix)*
  for(const[x,z,w,r]of D(FW+14,FH/2+7)){const q=new THREE.Mesh(new THREE.BoxGeometry(w,3,.3),board);q.position.set(x,1.5,z);q.rotation.y=r;scene.add(q);EDGE.push([q,x,z,r])}
  const bg=bannerGeometry();
  const im=new Image();im.onload=()=>{const t=new THREE.Texture(im);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.needsUpdate=true;const m=new THREE.Mesh(bg,even({map:t}));m.position.set(75,0,60);scene.add(m)};im.src='./banners.webp'}
-function buildField(){if(!MATS)setup();if(layoutG){scene.remove(layoutG);layoutG.traverse(o=>o.geometry&&o.geometry.dispose())}layoutG=new THREE.Group();const k=[[],[]];for(const b of B)k[b.x>75.5?1:0].push(b);k.forEach(l=>layoutG.add(buildBunkers(l,MATS[0])));scene.add(layoutG);
+/* Logos painted on the bunkers, one mesh for them all (src/lib/logoPaint.ts). It loads only for a field that wears some. */
+let logoG=null;async function dressBunkers(){if(!logoG&&!B.some(b=>b.logo))return;const{logoLayer}=await import('../lib/logoPaint');logoG=logoG||logoLayer(scene,wobbly(new THREE.MeshStandardMaterial({roughness:LOOK.roughness,envMapIntensity:LOOK.envMap})),()=>{});
+ return logoG.set(B.filter(b=>b.logo).map(b=>{const{t,o,over}=poseOf(b.type);return{t,o,over,logo:b.logo,at:new THREE.Matrix4().makeRotationY(-b.rot).scale(new THREE.Vector3(1,1,b.flip?-1:1)).setPosition(b.x,0,b.y)}}),LOGOS)}
+function buildField(){if(!MATS)setup();if(layoutG){scene.remove(layoutG);layoutG.traverse(o=>o.geometry&&o.geometry.dispose())}layoutG=new THREE.Group();const k=[[],[]];for(const b of B)k[b.x>75.5?1:0].push(b);k.forEach(l=>layoutG.add(buildBunkers(l,MATS[0])));scene.add(layoutG);dressBunkers();
  if(ground.value)ground.value.dispose();ground.value=tex(shadowMap());ground.value.colorSpace=THREE.NoColorSpace;clearPaint();if(typeof mapDirty==='function')mapDirty()}
 
 /* ---------- paint ---------- */

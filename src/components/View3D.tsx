@@ -4,6 +4,8 @@ import type { Backdrop, BunkerType, FieldSite, Layout, Mark, MarkLayer, Orientat
 import { FIELD_LENGTH, FIELD_WIDTH, LOOK_SPEEDS } from '../lib/types';
 import { birdsEyeFrame, type BirdsEyeBand } from '../lib/birdsEye';
 import { nearFor } from '../lib/viewDepth';
+import type { LogoPic } from '../lib/logos';
+import type { LogoLayer, Wearer } from '../lib/logoPaint';
 import { addBanners } from '../lib/banners';
 import { buildFieldScene, toWorld } from '../lib/scene3d';
 import { sunOf } from './SunDial';
@@ -17,7 +19,7 @@ import { GUN_HEIGHT, LAYERS, layerInfo, shows } from '../lib/marks';
 import { footprint } from '../lib/library';
 import { alignedCrossings, alignedEdges, cornerMarks, magnetSnap, SNAP_FT, normRot, setAngleStops, touchNeighbor } from '../lib/edit';
 import { edgeFade, linedUp } from '../lib/linedUp';
-import WalkColumn, { OPTIONS, SHOW_LAYERS, WALK_ICON, laneItems, nameSideItem, peopleItems, shotItem, simItem } from './WalkColumn';
+import WalkColumn, { OPTIONS, SHOW_LAYERS, WALK_ICON, laneItems, logosItem, nameSideItem, peopleItems, shotItem, simItem } from './WalkColumn';
 import ShotPanel from './ShotPanel';
 import ShotSimCard, { SimButtons } from './ShotSimCard';
 import SimHandles from './SimHandles';
@@ -92,6 +94,8 @@ interface Props {
   grab?: { onChange: (id: string, patch: Partial<PlacedBunker>, final: boolean) => void };
   /** A quick note is open: a tap on a bunker says the note is about it, and nothing is moved. */
   onTapBunker?: (id: string) => void;
+  /** Logos on the bunkers: who wears which, the bunker being picked for, and the menu's tile. */
+  logos?: { worn: Record<string, string>; pics: LogoPic[]; picked: string | null; open: () => void };
   /** The round Undo buttons, and Build, Walk, Plan, and Play. */
   fieldBar: { mode: SandboxMode; onMode: (m: SandboxMode) => void; /** Opens the game (src/play). */ onPlay: () => void };
   /** Extra controls drawn over the view (the field's Bunkers card). */
@@ -148,7 +152,7 @@ const MAX_ZOOM = 10;
 
 const SPEED = FIELD_LENGTH / 4;
 
-export default function View3D({ layout, onSite, library, start, settings, onSettings, onAddMark, onUpdateMark, onFlatAdd, review = false, build = false, undo: fieldUndo, pickedMark = null, onPickMark, onDeleteMark, onNameMark, edit, grab, onTapBunker, fieldBar, children, spot, slideRef, hereRef, back }: Props) {
+export default function View3D({ layout, onSite, library, start, settings, onSettings, onAddMark, onUpdateMark, onFlatAdd, review = false, build = false, undo: fieldUndo, pickedMark = null, onPickMark, onDeleteMark, onNameMark, edit, grab, onTapBunker, logos, fieldBar, children, spot, slideRef, hereRef, back }: Props) {
   const editRef = useRef(edit);
   editRef.current = edit;
   const grabRef = useRef(grab);
@@ -158,7 +162,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   const resyncSolids = useRef<(bunkers: PlacedBunker[]) => void>(() => {});
   /** The field: shows the picked bunker's corner points on the ground (green on a grid crossing). */
   const photoFn = useRef<(bd: Backdrop | null, img: HTMLImageElement | null) => void>(() => {});
-  const glowFn = useRef<(id: string | null, at?: { x: number; y: number }) => void>(() => {});
+  const glowFn = useRef<(id: string | null, at?: { x: number; y: number }, ringOnly?: boolean) => void>(() => {});
   /** The field: green glows under lined-up corners and faded lines under lined-up sides, on every bunker. */
   const linedFn = useRef<(bunkers: PlacedBunker[]) => void>(() => {});
   const bunkersRef = useRef(layout.bunkers);
@@ -269,6 +273,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   };
   const shadowFn = useRef<(on: boolean) => void>(() => {});
   const sceneRef = useRef<THREE.Scene | null>(null);
+  const logoRef = useRef<LogoLayer | null>(null);
   const figureRef = useRef<THREE.Group | null>(null);
   const worldRef = useRef<ReturnType<typeof buildFieldScene> | null>(null);
   // Draw only when something changed (saves the iPad's battery and keeps the rest of the app quick).
@@ -603,12 +608,12 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       const y = at?.y ?? b.y;
       halo.position.set(x + halo.userData.cx - FIELD_LENGTH / 2, 0.07, y + halo.userData.cy - FIELD_WIDTH / 2);
     };
-    glowFn.current = (id, at) => {
+    glowFn.current = (id, at, ringOnly) => {
       glows.clear();
       const b = id ? bunkersRef.current.find((x) => x.id === id) : undefined;
-      const t = b && !b.set ? typeById(library, b.typeId) : undefined;
+      const t = b && (!b.set || ringOnly) ? typeById(library, b.typeId) : undefined;
       showHalo(b, t, at);
-      if (b && t) {
+      if (b && t && !ringOnly) {
         for (const c of cornerMarks(t, { ...b, ...at }, SNAP_FT)) {
           const m = new THREE.Mesh(c.on ? glowGeo : dotGeo, c.on ? glowOn : dotOff);
           m.position.set(c.x - FIELD_LENGTH / 2, 0.06, c.y - FIELD_WIDTH / 2);
@@ -1337,6 +1342,10 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
         lastDraw = now;
         lastCam = [cam.x, cam.y, cam.z, r.x, r.y, r.z, camera.fov];
         updateMarker();
+        if (logoRef.current) {
+          for (const m of world.pickables) m.updateMatrix();
+          logoRef.current.follow();
+        }
         renderer.render(world.scene, camera);
         drawMini();
         bubbleSync.current();
@@ -1527,6 +1536,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       sim3d.dispose();
       sim3dRef.current = null;
       dropBanners();
+      logoRef.current?.dispose();
+      logoRef.current = null;
       world.dispose();
       renderer.dispose();
       // Hand the graphics memory back right away (Safari only allows a few 3D views at once).
@@ -1665,6 +1676,41 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     shadowDirtyRef.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layout.bunkers]);
+  // Logos on the bunkers. The part that paints them loads with the first one, and never on a field without any.
+  const wornNow = useRef(logos);
+  wornNow.current = logos;
+  const wears = !!logos && Object.keys(logos.worn).length > 0;
+  useEffect(() => {
+    const w = worldRef.current;
+    if (!w || (!wears && !logoRef.current)) return;
+    let alive = true;
+    w.setWorn(new Set(Object.keys(wornNow.current?.worn ?? {})));
+    void import('../lib/logoPaint').then(({ logoLayer }) => {
+      const now = wornNow.current;
+      if (!alive || worldRef.current !== w || !now) return;
+      logoRef.current ??= logoLayer(w.scene, new THREE.MeshStandardMaterial({ roughness: look.roughness, envMapIntensity: look.envMap }), () => (dirtyRef.current = true));
+      const list: Wearer[] = [];
+      for (const m of w.pickables) {
+        const logo = now.worn[m.userData.bunkerId as string];
+        const { b, t } = m.userData.placed as { b: PlacedBunker; t: BunkerType };
+        if (!logo) continue;
+        m.updateMatrix();
+        list.push({ t, o: b.orientation, over: !!b.over, logo, at: m.matrix });
+      }
+      void logoRef.current.set(list, now.pics);
+    }).catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [logos?.worn, logos?.pics, wears, layout.bunkers]);
+  // The bunker being picked for glows, as a picked one does in Build.
+  const logoFor = logos?.picked ?? null;
+  useEffect(() => {
+    if (logoFor) glowFn.current(logoFor, undefined, true);
+    return () => {
+      if (logoFor) glowFn.current(null);
+    };
+  }, [logoFor]);
   const photoBd = edit?.photo?.bd ?? null;
   const photoImgProp = edit?.photo?.img ?? null;
   useEffect(() => {
@@ -1810,8 +1856,9 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
               miniItem,
               { key: 'slide', label: 'Make slide', icon: WALK_ICON.picture, onClick: () => void takeSlide() }
   ];
+  const logoItems = logos ? [logosItem(wears, () => (setWxOpen(false), setSimOpen(false), setOppsOpen(false), setPlayerOpen(false), logos.open()))] : [];
   // On Fields, Make's view tools go in the one field menu (Goldy's pick Menu-D) instead of a More sheet.
-  useFieldMenuSections('make-3d', edit ? [{ title: OPTIONS, items: [birdItem, ...viewItems], extra: viewExtra, extraName: viewExtraName }] : []);
+  useFieldMenuSections('make-3d', edit ? [{ title: OPTIONS, items: [birdItem, ...viewItems, ...logoItems], extra: viewExtra, extraName: viewExtraName }] : []);
 
 
   return (
@@ -1913,6 +1960,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
               birdItem,
               ...viewItems.filter((i) => i.key !== 'minimap' || build),
               ...(SHOT_SIM && !build ? [simItem(simOpen, !!sim, toggleSim)] : []),
+              ...logoItems,
             ],
             card: simOpen && sim && !build ? {
               body: <ShotSimCard sim={sim} paint={paint} hits={simHits} onClose={() => setSimOpen(false)} onChange={(s) => setSim(layout.id, s)} />,

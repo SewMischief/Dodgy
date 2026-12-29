@@ -1,4 +1,4 @@
-import { Children, createContext, useContext, useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { Children, createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import type { LayoutSummary } from '../lib/store';
 import { savedWhen } from '../components/LayoutsScreen';
 import { OPTIONS, type WalkItem, type WalkSection } from '../components/WalkColumn';
@@ -9,7 +9,7 @@ import type { SandboxMode } from './store';
 import { arrangeMenu, type ArrangedMenu } from './arrangeMenu';
 import { mergeAdds } from '../lib/walkGrow';
 import { PageUp } from '../components/PageHead';
-import { ModeBubbles, type FieldList } from './FieldChips';
+import { ModeBubbles, UndoCircles, type FieldList } from './FieldChips';
 
 export { makeFieldMenuStore } from './fieldMenuStore';
 
@@ -36,7 +36,21 @@ export function useFieldMenuSections(owner: string, sections: WalkSection[]): bo
   return !!store;
 }
 
+/** A page that takes the menu's card over while it's open. The field stays live beside it. */
+export interface MenuPage {
+  title: string;
+  /** Where ‹ goes back to. */
+  back: string;
+  onBack: () => void;
+  /** The menu closed, so this did too. */
+  close: () => void;
+  body: ReactNode;
+}
+
 export interface FieldMenuProps {
+  page?: MenuPage;
+  /** Undo for what that page does, in its usual corner. */
+  pageUndo?: Parameters<typeof UndoCircles>[0]['undo'];
   id: string;
   name: string;
   up?: FieldList['up'];
@@ -70,6 +84,12 @@ export function FieldMenu(p: FieldMenuProps) {
       delete document.documentElement.dataset.fieldmenu;
     };
   }, []);
+  // Closing the menu closes its page, which gives the field its usual taps back.
+  const page = useRef(p.page);
+  page.current = p.page;
+  useEffect(() => {
+    if (open) return () => page.current?.close();
+  }, [open]);
   const store = useContext(FieldMenuContext);
   const raw = useSyncExternalStore(store?.subscribe ?? noSub, store?.get ?? none);
   const menu = arrangeMenu(raw, p.mode);
@@ -103,7 +123,7 @@ function WeatherCard({ onDone, children }: { onDone: () => void; children: React
   );
 }
 
-function FieldSheet({ id, name, up, fields, onPick, onNew, onAll, onRename, onSend, settings, underlay, onRemove, mode, acts, menu, onClose }: FieldMenuProps & { menu: ArrangedMenu; onClose: () => void }) {
+function FieldSheet({ id, name, up, fields, onPick, onNew, onAll, onRename, onSend, settings, underlay, onRemove, mode, acts, page, pageUndo, menu, onClose }: FieldMenuProps & { menu: ArrangedMenu; onClose: () => void }) {
   const [switching, setSwitching] = useState(false);
   const [fold, setFold] = useState<Fold>(() => openingFold(menu.sections));
   const then = (fn: () => void) => () => {
@@ -119,6 +139,22 @@ function FieldSheet({ id, name, up, fields, onPick, onNew, onAll, onRename, onSe
       {fold === key && <div className="fm-settings">{body}</div>}
     </>
   );
+  if (page)
+    return (
+      <div className="fm-backdrop through">
+        <div className="fm-bar" />
+        <HomeBubble onClose={onClose} />
+        <ModeBubbles onClose={onClose} />
+        {pageUndo && <UndoCircles undo={pageUndo} />}
+        <div className="fm-sheet fm-one" data-mode={mode} role="dialog" aria-label={page.title}>
+          <div className="fm-field">
+            <span className="fm-name"><b>{page.title}</b></span>
+            <button className="fm-link" onClick={page.onBack}>‹ {page.back}</button>
+          </div>
+          {page.body}
+        </div>
+      </div>
+    );
   return (
     <div className="fm-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="fm-bar" />

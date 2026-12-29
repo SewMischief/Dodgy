@@ -7,7 +7,7 @@ import { nextBounce } from '../lib/laneLook';
 import FloatCard from './FloatCard';
 import { useFieldMenuSections } from '../sandbox/FieldMenu';
 import { growOwner, mergeAdds } from '../lib/walkGrow';
-import { Ic } from '../lib/lineIcons';
+import { Ic, LINE_ICON } from '../lib/lineIcons';
 
 /**
  * The field walk's options (Clear layout, Goldy Dec 11), in 2D and in 3D,
@@ -249,6 +249,11 @@ export function nameFlipItem(settings: Settings, onSettings: (p: Partial<Setting
 export function shotItem(settings: Settings, open: boolean, toggle: () => void): WalkItem {
   const set = settings.shot?.height !== undefined || (settings.shot?.paint ?? STD_PAINT) !== STD_PAINT;
   return { key: 'shot', label: 'Shot Dynamics', icon: WALK_ICON.shot, color: '#39c46a', on: open || set, onClick: toggle };
+}
+
+/** The Logos tile: opens the list of logos for the bunkers, in place of the menu. Lit while the field wears any. */
+export function logosItem(on: boolean, open: () => void): WalkItem {
+  return { key: 'logos', label: 'Logos', icon: LINE_ICON.picture, on, onClick: open };
 }
 
 /** The Shot sim tile (Goldy's S-H, Dec 22): opens the simulator's card. Lit while it's open or a shot is on the field. */

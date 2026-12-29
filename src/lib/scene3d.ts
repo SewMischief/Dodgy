@@ -7,6 +7,7 @@ import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { look } from './look';
 import { FIELD_PAD, outerGround } from './outerGround';
 import type { BunkerType, Layout, Mark, MarkLayer, Orientation, PlacedBunker, SunSpot, Zone } from './types';
+import { logoMiddle, logoSides } from './logos';
 import { GUN_HEIGHT, layerInfo, markHeights } from './marks';
 import { CONE_EDGE, CONE_MID, SLOW_NOTE, WIND_COLOR, heatMap, shooters, slowText, type LaneLook } from './laneLook';
 import { laneAz, windLane, windNote } from '../weather/windLane';
@@ -752,7 +753,7 @@ function airMoveAt(geo: THREE.BufferGeometry, face: THREE.Face, point: THREE.Vec
 }
 
 /** Finds two spots on the bunker's sides (found by aiming at it) and lays its Bunker names layer name flat on them. */
-function addSideLabels(mesh: THREE.Mesh, t: BunkerType, b: PlacedBunker, mats: Map<string, THREE.MeshBasicMaterial>, side?: NameSide) {
+function addSideLabels(mesh: THREE.Mesh, t: BunkerType, b: PlacedBunker, mats: Map<string, THREE.MeshBasicMaterial>, side?: NameSide, logo = false) {
   for (const c of [...mesh.children]) if (c.userData.nameLabel) mesh.remove(c);
   if (t.shape === 'startbase') return;
   // Only the names from the Bunker names layer go on the bunkers (Goldy); a bunker with no name gets no text.
@@ -770,7 +771,9 @@ function addSideLabels(mesh: THREE.Mesh, t: BunkerType, b: PlacedBunker, mats: M
     : t.shape === 'beam' || size.x > size.z * 1.2 ? [new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, -1)]
     : [new THREE.Vector3(1, 0, 0), new THREE.Vector3(-1, 0, 0)];
   for (const d of dirs) {
-    const from = d.clone().multiplyScalar(-50).add(new THREE.Vector3(0, y, 0));
+    // Under the logo, on a side that wears one.
+    const under = logo && logoSides(t.id, b.orientation).some(([x, z]) => -(d.x * x + d.z * z) > 0.7);
+    const from = d.clone().multiplyScalar(-50).add(new THREE.Vector3(0, under ? Math.min(y, Math.max(0.42, H * logoMiddle(t.id) - 1.5)) : y, 0));
     ray.set(from, d);
     const hit = ray.intersectObject(probe, false)[0];
     if (!hit || !hit.face) continue;
@@ -818,6 +821,8 @@ export interface FieldScene {
   /** Things you can aim at when marking in 3D: the bunkers. Each carries userData.bunkerId. */
   pickables: THREE.Object3D[];
   /** The field: brings the bunkers in line with the layout. Removed bunkers are heaved over the net. */
+  /** Which bunkers wear a logo (their names move out of its way). */
+  setWorn: (ids: Set<string>) => void;
   syncBunkers: (bunkers: PlacedBunker[]) => void;
   /** Runs the flying bunkers; true while any are still in the air. */
   tick: (dt: number) => boolean;
@@ -1420,10 +1425,17 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
   const bunkerMeshes: THREE.Mesh[] = [];
   let nameSide: NameSide | undefined;
   let namesOn = true;
+  /** Bunkers wearing a logo: their names go under it. */
+  let worn = new Set<string>();
+  const setWorn = (ids: Set<string>) => {
+    const was = worn;
+    worn = ids;
+    for (const m of bunkerMeshes) if (was.has(m.userData.bunkerId) !== ids.has(m.userData.bunkerId)) relabel(m);
+  };
   const relabel = (m: THREE.Mesh) => {
     const p = m.userData.placed as { b: PlacedBunker; t: BunkerType } | undefined;
     if (!p) return;
-    addSideLabels(m, p.t, p.b, labelMats, nameSide);
+    addSideLabels(m, p.t, p.b, labelMats, nameSide, worn.has(p.b.id));
     for (const c of m.children) if (c.userData.nameLabel) c.visible = namesOn;
   };
   const cache: GeoCache = new Map();
@@ -1602,6 +1614,7 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
     setOverlays,
     handles,
     setNames,
+    setWorn,
     pickables: bunkerMeshes,
     syncBunkers,
     tick,
