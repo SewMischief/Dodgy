@@ -451,6 +451,7 @@ html.phone:not(.tablet) .bk:not(.fixed) .bk-men, html:not(.phone) .bk-name, html
 .bk-said { position: absolute; top: 8px; left: 50%; max-width: 94%; transform: translateX(-50%); padding: 7px 14px; border-radius: 10px; background: #111; color: #fff; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; opacity: 0; }
 .bk-said.on { opacity: 1; }
 .bk-said.edit { background: #f97316; color: #111; }
+.bk-said.bad { background: #b91c1c; }
 .btn.bk-fit { position: absolute; top: 8px; right: 8px; z-index: 2; min-height: 44px; }
 .bk-note { align-self: center; }
 .bk-acts .btn { flex: 1 1 auto; padding: 0 4px; white-space: nowrap; font-size: 14px; min-height: 44px; }

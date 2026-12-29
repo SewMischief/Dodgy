@@ -4,14 +4,14 @@ import type { LayoutNote, Mark, PlacedBunker, Zone } from '../lib/types';
 import { listText } from '../lib/names.ts';
 import { codesOn, dropCoded } from '../lib/publicNames.ts';
 import { routeOf } from '../track/breakoutPlay.ts';
-import type { Breakout } from '../track/types';
+import type { SentBreakout } from '../track/breakoutFile';
 
 export interface Content {
   bunkers: PlacedBunker[];
   zones: Zone[];
   marks: Mark[];
   notes: LayoutNote[];
-  breakouts: Array<Omit<Breakout, 'layoutId' | 'updatedAt'>>;
+  breakouts: SentBreakout[];
 }
 
 export const PARTS = ['breakouts', 'lanes', 'bounces', 'zones', 'notes', 'names'] as const;
