@@ -14,7 +14,7 @@ function shape(id: string, l: number, h: number, w: number) {
   return { pos: pos as number[], index: index as number[], layers: layersOf(pos, index) };
 }
 const SHAPES = {
-  Dorito: shape('dorito-full', 7.6, 77 / 12, 7),
+  Dorito: shape('dorito-full', 7.6, 7, 7),
   temple: shape('temple-full', 5.2, 61 / 12, 5.2),
   brick: shape('giant-brick-full', 124 / 12, 5.25, 6),
 };
