@@ -194,10 +194,18 @@ async function layoutsOut(p: ArchivePack): Promise<void> {
 
 /** Events closed before v4.08 had their layouts taken out of Fields: this brings them back. Safe to run any time. */
 export async function closedLayoutsOut(): Promise<void> {
+  let failed: unknown;
   for (const { id } of await listArchive()) {
-    const p = await loadPack(id);
-    if (p && !p.out) await layoutsOut(p);
+    try {
+      const p = await loadPack(id);
+      // One whose event was deleted, or is open here, stays as it is.
+      if (p && !p.out && (await loadEvent(id))?.status === 'closed') await layoutsOut(p);
+    } catch (e) {
+      failed ??= e;
+    }
   }
+  // The rest are back; the next launch tries again.
+  if (failed) throw failed;
 }
 
 /** Brings a pack's things back and drops the pack. The event record itself is left to the caller. */
@@ -275,6 +283,8 @@ export async function importPack(text: string): Promise<ArchiveRow> {
   const p = JSON.parse(text) as ArchivePack;
   if (p?.dodgyArchive !== 1 || !p.event?.id) throw new Error('That isn’t a Dodgy archive file.');
   checkMade(p);
+  // Only true on the device that wrote it.
+  delete p.out;
   // Layouts are checked first, so a broken one can't crash the field screens or the Archive picture.
   p.layouts = (Array.isArray(p.layouts) ? p.layouts : []).map((l) => cleanLayout(l)).filter((l): l is Layout => !!l);
   p.matches = (Array.isArray(p.matches) ? p.matches : []).map(cleanMatch).filter((m) => !!m);
