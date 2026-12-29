@@ -34,17 +34,26 @@ function readOrder(book: Rulebook): string[] {
   return [...kept, ...all.filter((n) => !kept.includes(n))];
 }
 
+/** The team's books. Field Day has no team. */
+const checkTeam = import.meta.env.MODE === 'field' ? null : () => import('../rules/team').then((t) => t.checkTeam());
+
 export default function RulesScreen() {
   const [books, setBooks] = useState<Book[] | null>(null);
   useEffect(() => {
-    void loadOwn().then((own) => setBooks([...BOOKS, ...own.map(asBook)]), () => setBooks(BOOKS));
+    let live = true;
+    const read = () => loadOwn().then((own) => live && setBooks([...BOOKS, ...own.map(asBook)]), () => live && setBooks(BOOKS));
+    void read();
+    void checkTeam?.().then((changed) => changed && read()).catch(() => {});
+    return () => void (live = false);
   }, []);
   return books && <Rules books={books} />;
 }
 
 function Rules({ books }: { books: Book[] }) {
-  const [bookId, setBookId] = useState(() => books.find((b) => b.id === localStorage.getItem(LAST_BOOK))?.id ?? BOOKS[0].id);
-  const bookMeta = books.find((b) => b.id === bookId)!;
+  const [picked, setBookId] = useState(() => localStorage.getItem(LAST_BOOK));
+  // The team can remove a book while it's open.
+  const bookMeta = books.find((b) => b.id === picked) ?? BOOKS[0];
+  const bookId = bookMeta.id;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
@@ -81,7 +90,9 @@ function Rules({ books }: { books: Book[] }) {
     return () => {
       live = false;
     };
-  }, [bookId, bookMeta]);
+    // A new list has the same book in it, so only another book is loaded.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bookId]);
 
   const hits: Hit[] = useMemo(() => {
     if (!loaded) return [];
@@ -397,7 +408,7 @@ function Rules({ books }: { books: Book[] }) {
                     (<a href={book.pdf} target="_blank" rel="noreferrer">PDF</a>). Copied {book.extracted}.
                   </>
                 ) : (
-                  <>From {book.title}, added {book.extracted} on this device.</>
+                  <>From {book.title}, added {book.extracted}.</>
                 )}{' '}
                 The PDF is the official version.
               </footer>

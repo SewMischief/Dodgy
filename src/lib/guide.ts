@@ -114,7 +114,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       ...COMMON,
       { find: 'btn:Teams', name: 'Teams and rosters', text: 'Every team, with its players. Tap a team to change its roster. Open events get the change too.' },
       { find: 'btn:Bunker kits', name: 'Bunker kits', text: 'The real size of every bunker. Every layout uses the kit.' },
-      { find: 'btn:Rulebooks', name: 'Rulebooks', text: 'The NXL rules, and any rulebook you add from a PDF. Added ones stay on this device.' },
+      { find: 'btn:Rulebooks', name: 'Rulebooks', text: 'The NXL rules, and any rulebook added from a PDF, for you or for the whole team.' },
       { find: 'btn:History', name: 'History', text: 'Every event, with our record.' },
       { find: 'btn:Staff', name: 'Staff', text: 'Everyone who tracks or coaches. Scout uses the same list.' },
       { find: 'btn:Templates', name: 'Templates', text: 'Ready-made to-do and packing lists for a new event.' },
