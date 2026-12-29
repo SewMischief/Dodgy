@@ -2,9 +2,10 @@
 // player names and numbers, bunker and zone names, and a few action words. It never guesses: a call that names no
 // one, or a name that fits two players, stays plain text for the person to fix.
 
-import type { Fact, Phase, TeamKey } from './types';
+import type { Fact, PenaltyLevel, Phase, TeamKey } from './types';
 import { nearNames } from './voiceNames.ts';
-import { NOT_SURE, plainOuts, takeFacts, THEN_OUT, TRADE, whoGotShot } from './voiceWords.ts';
+import { aboutThem, type Doubt, doubtIn, doubtOfAll, doubtThere, leadOf, noCounts, NOT_IT, outWord, short, STILL_IN, WAVED_OFF } from './voiceSure.ts';
+import { plainOuts, takeFacts, THEN_OUT, TRADE, whoGotShot } from './voiceWords.ts';
 
 const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
 const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
@@ -62,7 +63,7 @@ export interface VoicePlace {
 /** `half` on a move: the team whose half the bunker is on, when it isn't the player's own ("their snake 1"). */
 export type VoiceCommand =
   | { kind: 'out'; who: VoicePlayer; by?: VoicePlayer }
-  | { kind: 'penalty'; who: VoicePlayer }
+  | { kind: 'penalty'; who: VoicePlayer; level?: PenaltyLevel }
   | { kind: 'fact'; who: VoicePlayer; fact: Fact }
   | { kind: 'move'; who: VoicePlayer; to: VoicePlace; shooting: boolean; fix?: boolean; half?: TeamKey }
   /** Corrections ("Moran wasn't out", "no penalty on 7"): shown for the person to confirm, never applied alone. */
@@ -77,17 +78,27 @@ export type VoiceCommand =
 const esc = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const has = (text: string, w: string) => new RegExp(`\\b${esc(w)}\\b`).test(text);
 
-/** Which team a call names, by color or by a word of the team's name ("Leverage", "Uprising"). */
+const otherTeam = (k: TeamKey): TeamKey => (k === 'A' ? 'B' : 'A');
+
+/** What a team goes by: its name, each word that's only in its name ("Leverage", "Heat"), and its color. */
+function teamCalled(k: TeamKey, teamNames: Record<TeamKey, string>): string[] {
+  const [mine, theirs] = [teamNames[k], teamNames[otherTeam(k)]].map((n) => said(n).split(/\s+/));
+  return [mine.join(' '), ...mine.filter((w) => w.length >= 4 && w !== 'team' && !theirs.includes(w)), k === 'A' ? 'blue' : 'orange'];
+}
+
+/** Which team a call names ("Leverage", "Uprising"). */
 function teamSaid(text: string, teamNames: Record<TeamKey, string>): TeamKey | undefined {
-  const words = (k: TeamKey) => teamNames[k].toLowerCase().split(/\s+/).filter((w) => w.length >= 5);
-  const a = /\bblue\b/.test(text) || has(text, teamNames.A.toLowerCase()) || words('A').some((w) => has(text, w));
-  const b = /\borange\b/.test(text) || has(text, teamNames.B.toLowerCase()) || words('B').some((w) => has(text, w));
+  const [a, b] = (['A', 'B'] as const).map((k) => teamCalled(k, teamNames).some((w) => has(text, w)));
   return a && !b ? 'A' : b && !a ? 'B' : undefined;
 }
 
 interface Found {
   p: VoicePlayer;
   at: number;
+  /** How long it is, as heard. */
+  len: number;
+  /** Only a small number, with no "number" or team before it: it may be how many ("two out"). */
+  bare?: boolean;
 }
 
 /** A name the way a call has it: "D'Acquisto" is "dacquisto". */
@@ -112,7 +123,8 @@ export function findPlayers(text: string, players: VoicePlayer[], teamNames: Rec
     if (!m[1] && m[2] === '50' && placeWords.has(text.slice(m.index! + m[0].length).trim().split(/\s+/)[0])) continue;
     let cands = players.filter((p) => p.number === m[2]);
     if (team && cands.length > 1) cands = cands.filter((p) => p.team === team);
-    if (cands.length === 1) found.push({ p: cands[0], at: m.index ?? 0 });
+    const bare = !m[1] && !team && Number(m[2]) <= 5 && !cands.some((p) => said(p.name).split(/\s+/).some((w) => w && has(text, w)));
+    if (cands.length === 1) found.push({ p: cands[0], at: m.index ?? 0, len: m[0].length, bare });
     else if (cands.length > 1) unsure.push(m[2]);
   }
   const taken = new Set(found.map((f) => f.p));
@@ -120,7 +132,7 @@ export function findPlayers(text: string, players: VoicePlayer[], teamNames: Rec
   for (const p of players) {
     const full = said(p.name).trim();
     const i = full ? text.search(new RegExp(`\\b${esc(full)}\\b`)) : -1;
-    if (i >= 0 && !taken.has(p)) found.push({ p, at: i }), taken.add(p);
+    if (i >= 0 && !taken.has(p)) found.push({ p, at: i, len: full.length }), taken.add(p);
   }
   const byWord = new Map<string, VoicePlayer[]>();
   for (const p of players)
@@ -131,7 +143,7 @@ export function findPlayers(text: string, players: VoicePlayer[], teamNames: Rec
     if (i < 0) continue;
     const left = team && ps.length > 1 ? ps.filter((p) => p.team === team) : ps;
     if (left.some((p) => taken.has(p))) continue; // already found by full name
-    if (left.length === 1) found.push({ p: left[0], at: i }), taken.add(left[0]);
+    if (left.length === 1) found.push({ p: left[0], at: i, len: w.length }), taken.add(left[0]);
     else unsure.push(w);
   }
   return { found: found.sort((a, b) => a.at - b.at), unsure };
@@ -161,33 +173,40 @@ export interface Call {
   maybe?: string;
   /** Set when it isn't understood: the reason, in plain words. */
   why?: string;
+  /** It says that something didn't happen, or may not have: only talk, with nothing in it to fix. */
+  talk?: boolean;
+  /** It's about someone, or may be: calls after it that name no one aren't about the picked player. */
+  other?: boolean;
 }
 
-const placeWords = (ctx: Ctx) => new Set(ctx.places.flatMap((p) => (p.base ?? p.name).split(/\s+/)));
+/** What the bunkers of a layout go by, worked out once: a talk is read many times over. */
+const called = new WeakMap<VoicePlace[], { words: Set<string>; names?: RegExp }>();
+function calledIn({ places }: Ctx) {
+  const have = called.get(places);
+  if (have) return have;
+  const names = [...new Set(places.flatMap((p) => [p.name, wordsToDigits(p.name), p.base ?? p.name]))].sort((a, b) => b.length - a.length).map(esc);
+  const made = { words: new Set(places.flatMap((p) => (p.base ?? p.name).split(/\s+/))), names: names.length ? new RegExp(`\\b(?:${names.join('|')})\\b`, 'g') : undefined };
+  called.set(places, made);
+  return made;
+}
+const placeWords = (ctx: Ctx) => calledIn(ctx).words;
 
 /** Bunker and team words: never a misheard player. */
 const notNames = (ctx: Ctx) => new Set([...placeWords(ctx), ...[ctx.teamNames.A, ctx.teamNames.B].flatMap((n) => n.toLowerCase().split(/\s+/)), 'blue', 'orange']);
-
-const other = (k: TeamKey): TeamKey => (k === 'A' ? 'B' : 'A');
 
 /** Bunkers a call names, in the order said, each with whose it is when the words right before it say so. */
 interface Mention {
   at: number;
   name: string;
   whose?: 'own' | 'our' | 'their' | 'far' | TeamKey;
-  /** "from Dorito 2 to ...": where they left. */
-  from: boolean;
 }
 
 /** "their snake 1", "our Dorito 2", "Collision's Dorito 3". No `whose` means the player's own half. */
 function mentions(text: string, ctx: Ctx): Mention[] {
-  const names = [...new Set(ctx.places.flatMap((p) => [p.name, wordsToDigits(p.name), p.base ?? p.name]))].sort((a, b) => b.length - a.length).map(esc);
-  if (!names.length) return [];
-  const teamWords = (k: TeamKey) => {
-    const full = ctx.teamNames[k].toLowerCase().replace(/[’']/g, '');
-    const others = ctx.teamNames[other(k)].toLowerCase().split(/\s+/);
-    return [full, ...full.split(/\s+/).filter((w) => w.length >= 5 && !others.includes(w)), k === 'A' ? 'blue' : 'orange'].map(esc).join('|');
-  };
+  const { names } = calledIn(ctx);
+  const at = names ? [...text.matchAll(names)] : [];
+  if (!at.length) return [];
+  const team = (k: TeamKey) => teamCalled(k, ctx.teamNames).map(esc).join('|');
   const says: Array<[NonNullable<Mention['whose']>, RegExp]> = [
     ['own', /\b(?:(?:our|their|his|her|its|my) own|his|her|own) $/],
     // "to there snake 1" is "their", misheard.
@@ -195,13 +214,33 @@ function mentions(text: string, ctx: Ctx): Mention[] {
     ['far', /\b(?:other|far|farther|further) $/],
     ['our', /\b(?:our|my) $/],
     // "Collision's Dorito 3", or "to the Collision Dorito 3". Not "12 from Seattle, snake 1": that's who, not where.
-    ...(['A', 'B'] as const).map((k): [TeamKey, RegExp] => [k, new RegExp(`\\b(?:(?:${teamWords(k)})s|(?:to|into|in|at|on) (?:the )?(?:${teamWords(k)})) $`)]),
+    ...(['A', 'B'] as const).map((k): [TeamKey, RegExp] => [k, new RegExp(`\\b(?:(?:${team(k)})s|(?:to|into|in|at|on) (?:the )?(?:${team(k)})) $`)]),
   ];
-  return [...text.matchAll(new RegExp(`\\b(?:${names.join('|')})\\b`, 'g'))].map((m) => {
+  return at.map((m) => {
     const lead = text.slice(0, m.index);
-    const hit = says.find(([, re]) => re.test(lead));
-    return { at: m.index, name: m[0], whose: hit?.[0], from: /\bfrom (?:the )?$/.test(hit ? lead.replace(hit[1], '') : lead) };
+    return { at: m.index, name: m[0], whose: says.find(([, re]) => re.test(lead))?.[0] };
   });
+}
+
+/** When, not what. */
+const WHEN = /\b(?:(?:off|on|at|in|from|during|out of) the (?:break(?: ?out)?|horn|buzzer|start|gate|box|mid ?game|close ?out)|mid ?game|close ?out|end ?game|break ?out|next (?:moment|beat))\b/g;
+
+/** A call in signs, for voiceSure.ts: names swapped for @ (a player), # (a bunker, with "the" or "their"), or & (a team), and as long as before. */
+function signsOf(text: string, ctx: Ctx, found = findPlayers(text, ctx.players, ctx.teamNames, placeWords(ctx)).found, places = mentions(text, ctx)): string {
+  const as = (sign: string) => (all: string) => sign.repeat(all.length);
+  let m = text;
+  const put = (at: number, len: number, sign: string) => (m = m.slice(0, at) + sign.repeat(len) + m.slice(at + len));
+  const teams = (['A', 'B'] as const).flatMap((k) => teamCalled(k, ctx.teamNames)).map(esc).join('|');
+  const whose = (more = '') => new RegExp(`(?<= )(?:(?:the|that|this|theirs?|there|theyre|our|his|her|its|my|own|other|far|farther|further|opposing|teams?|sides?|opponents?|enemys?${more}) )*$`);
+  for (const p of places) {
+    const lead = text.slice(0, p.at).match(whose(p.whose === 'A' || p.whose === 'B' ? `|(?:${teams})s?` : ''))?.[0].length ?? 0;
+    put(p.at - lead, lead + p.name.length, '#');
+  }
+  for (const f of found) put(f.at, f.len, '@');
+  // "Holland number 7", found by the number. "Will" and "Drew" say something else when they aren't next to the rest of the name.
+  const names = found.flatMap((f) => [said(f.p.name).trim(), ...said(f.p.name).split(/\s+/).filter((w) => w.length > 2 && !/^(?:will|may|hope|drew|out|shot)$/.test(w))]).filter(Boolean).map(esc);
+  if (names.length) m = m.replace(new RegExp(`\\b(?:${names.join('|')})\\b`, 'g'), as('@'));
+  return m.replace(new RegExp(`\\b(?:(?:from|for|of|on|with) )?(?:the )?(?:${teams})s?\\b`, 'g'), as('&')).replace(WHEN, as(' '));
 }
 
 /** 12 as it may be heard: "12" or "twelve", "22" or "twenty-two". */
@@ -284,13 +323,55 @@ function coverOwn(ctx: Ctx) {
   };
 }
 
-/** What comes after these is what they shot or looked at, not where they went. */
-const AT_WORDS = /\b(?:shoot(?:s|ing)?|fir(?:es|ing)|lan(?:e|es|ing)|aim(?:s|ing)|fac(?:es|ing)|look(?:s|ing)|watch(?:es|ing)|cover(?:s|ing)|pin(?:s|ning)|across from)\b/;
+/** "One out" may be player 1, or how many. */
+const numberSaid = (p: VoicePlayer) => `only if you meant number ${p.number}`;
 
 /** All that can come before a bare "shot by Holland" that adds to the out before it. */
 const SHOT_LEAD = /\b(?:and|then|and then|so|he|she|they|it|that|was|were|is|got|gets|actually|great|nice|good|off the (?:break|horn)|on the break|break ?out|mid ?game|close ?out|end ?game)\b/g;
 
 const OUT_WORDS = /\b(out|hit|eliminated|elimd|elimmed|dead|gone|shot|tagged|bounced|clipped|killed)\b/;
+
+/** A call as it's read: lower case, no punctuation or marks, numbers as digits, and a space at each end. */
+const plainText = (t: string, ctx: Ctx) => {
+  const words = noMarks(t.toLowerCase().replace(/\b\d{1,2}:\d\d\b/g, ' ').replace(/#\s*(?=\d)/g, 'number ').replace(/[-.,!?;:]/g, ' '), ctx.players).replace(/\s+/g, ' ').replace(/\bbrake(?=s?\b|out\b)/g, 'break');
+  return ` ${wordsToDigits(noCounts(words, placeWords(ctx)).trim())} `.replace(/ +/g, ' ');
+};
+
+/** "Point 3, ...": which point it's about. Not "we won the point 3 to 2". */
+const POINT = /(?<!\b(?:the|a|this|that|last|next|first|each|every|match|game) )(?:\b(?:in|on|for) )?\bpoint (?:number )?(\d{1,2})\b/;
+/** The point a line names (1 = first), if it does. */
+export const pointSaid = (line: string): number | undefined => Number(wordsToDigits(line.replace(/[.,!?;:]/g, ' ')).match(POINT)?.[1]) || undefined;
+
+/** Said to take back what came right before. "No" only by itself or before "he": not "no doubt" or "no penalty". */
+const NO_WAIT = [
+  String.raw`no(?:pe)?(?=\W*$|\s*[,.!?;]|\s+(?:wait|no|way|sorry|scratch|actually|he|she|it|they|that|not|make|my|i)\b)(?: way(?=\W*$|\s*[,.!?;]|\s+(?:he|she|it|they)\b))?`,
+  'nah|sorry|oops|whoops|my (?:bad|mistake|fault)|(?:scratch|strike|cancel|delete|forget) (?:that|it)|undo(?: (?:that|it))?|take (?:that|it) back|never ?mind|i mean|i meant|correction|excuse me',
+  String.raw`(?<!\b(?:to|not|can|could|will|did|\w+n['’]?t) )make that|or (?:was|is) (?:it|that)|or maybe|actually (?:no\b|(?:it|that)(?:['’]?s| was| is)(?= ))|(?:it|that)(?:['’]?s| was| is) (?:wrong|not (?:right|true))`,
+].join('|');
+/** These only do when the same thing is said again after them: "Holland out, wait, Howe out". */
+const HOLD_ON = String.raw`(?<!\b(?:to|will|would|should|must|can|could|had|let|and) )(?:wait|hold on|hang on|hold up)|actually`;
+const CUE = String.raw`(?:(?:${NO_WAIT}|${HOLD_ON})(?![\w’'])[\s,.!;]*)+`;
+const CUE_FIRST = new RegExp(String.raw`^\W*(?:(?:and|but|oh|um|uh|so|well)\b\W*)*${CUE}`, 'i');
+const TAKES_BACK = new RegExp(String.raw`\b(?:${NO_WAIT})(?![\w’'])`, 'i');
+
+/** What a call is about: an out, a run, a penalty, or who won. */
+const kindOf = (c: Call) => (c.why ? undefined : c.cmds.find((q) => q.kind !== 'phase' && q.kind !== 'nextBeat' && q.kind !== 'undo')?.kind);
+
+/** "Holland out, no wait, he's still in", "Holland to snake 1, I mean snake 2": it was taken back, or said again. */
+function takenBack(raw: string, ctx: Ctx): Call | undefined {
+  const cue = [...raw.matchAll(new RegExp(String.raw`(?<=[^\s,.!?;][\s,.!?;]+)${CUE}`, 'gi'))].pop();
+  if (!cue) return;
+  const a = parseCall(raw.slice(0, cue.index), ctx);
+  const first = kindOf(a);
+  if (!first) return;
+  const rest = raw.slice(cue.index + cue[0].length);
+  if (!rest.trim()) return TAKES_BACK.test(cue[0]) || !/^\W*actually\W*$/i.test(cue[0]) ? { ...a, cmds: [], near: undefined, maybe: undefined, why: 'You took it back', talk: true } : undefined;
+  const whoFirst = a.cmds.find((q) => 'who' in q);
+  const b = parseCall(rest, { ...ctx, who: whoFirst && 'who' in whoFirst ? whoFirst.who : undefined });
+  const then = kindOf(b);
+  if (then && (b.named || then === first || then === 'out' || then === 'notOut' || then === 'noPenalty')) return { ...b, named: a.named || b.named, point: b.point ?? a.point, other: a.other };
+  return { ...a, cmds: [], near: undefined, maybe: undefined, why: 'You took it back', talk: true };
+}
 
 export function parseVoice(raw: string, ctx: Ctx): Call {
   const cover = coverOwn(ctx);
@@ -300,159 +381,215 @@ export function parseVoice(raw: string, ctx: Ctx): Call {
     ...c,
     said: raw.trim(),
     why: c.why && cover.show(c.why),
+    maybe: c.maybe && cover.show(c.maybe),
     cmds: c.cmds.map((m) => (m.kind === 'move' ? { ...m, to: cover.real.get(m.to) ?? m.to } : m)),
   };
 }
 
 function parseCall(raw: string, ctx: Ctx): Call {
   const said = raw.trim();
-  let text = ' ' + wordsToDigits(noMarks(raw.replace(/,\s*out\b/gi, ', called out').replace(/[.,!?;:]/g, ' '), ctx.players)).replace(/\s+/g, ' ').trim() + ' ';
+  const back = takenBack(said, ctx);
+  if (back) return { ...back, said };
+  // "No, Holland is out" is only how it starts.
+  const start = raw.replace(/^\W*(?:(?:no|nope|nah|oh|sorry|wait|well|yeah|ok|okay|um|uh)\s*[,.!;]\s*)+/i, '');
+  let text = plainText(start.replace(/,\s*out\b(?! (?:of|to|wide|there|here)\b)/gi, ', called out'), ctx);
   // "Point 3, ..." names the point; its number is never a player's.
-  const pm = text.match(/\b(?:in |on )?point (?:number )?(\d{1,2})\b/);
+  const pm = text.match(POINT);
   const point = pm ? Number(pm[1]) : undefined;
-  if (pm) text = text.replace(pm[0], ' ').replace(/ +/g, ' ');
+  text = text.replace(pm ? pm[0] : /^ (?:(?:in|on|for) )?this point(?= )/, ' ').replace(/ +/g, ' ');
   text = plainOuts(text.replace(/\b(snake|dorito) side (?=\w)/g, '$1 ')); // "the snake side brick"
-  const { facts, rest: plain } = takeFacts(text);
-  text = plain;
+  const { facts, rest: noFacts } = takeFacts(text);
+  text = noFacts;
   const cmds: VoiceCommand[] = [];
-  let named = false;
+  const { found, unsure } = findPlayers(text, ctx.players, ctx.teamNames, placeWords(ctx));
+  const nearly = nearNames(text, ctx.players, found.map((f) => f.at), notNames(ctx)).filter((n) => !found.some((f) => f.p === n.p));
   let near: string[] | undefined;
+  if (nearly.length) {
+    near = nearly.map((n) => n.heard);
+    found.push(...nearly.map((n) => ({ ...n, len: n.heard.length })));
+    found.sort((a, b) => a.at - b.at);
+  }
+  const named = found.length > nearly.length || unsure.length > 0;
+  const places = mentions(text, ctx);
+  const m = signsOf(text, ctx, found, places);
+  const other = named || !!near || !aboutThem(m) || undefined;
   let maybe: string | undefined;
-  const done = (why?: string): Call => (why ? { said, cmds: [], why, point, named } : { said, cmds, point, named, near, maybe });
+  const done = (why?: string): Call => (why ? { said, cmds: [], why, point, named, other } : { said, cmds, point, named, near, maybe, other });
+  /** Why it stays words. `who`: what to ask when it's about someone else. */
+  const words = (d: Doubt, who: string): Call => (d === 'who' ? done(who) : { ...done(d === 'not' ? 'It didn’t happen' : 'Not sure it happened'), talk: true });
+  /** Said for sure, or a word Scout doesn't know asks. */
+  const plain = (d: Doubt | undefined): d is undefined | { word: string } => {
+    if (typeof d === 'string') return false;
+    if (d) maybe ??= `not sure about “${d.word}”`;
+    return true;
+  };
+
   if (/\b(undo|scratch that)\b/.test(text)) return { said, cmds: [{ kind: 'undo' }], point };
   if (/\bnext (beat|moment)\b/.test(text)) cmds.push({ kind: 'nextBeat' });
-  // "Breaks out to the snake" and "a ball out of his gun" aren't outs.
-  const noPhaseWords = text.replace(/\b(?:break(?:s|ing)?|broke) ?out|close ?out|\b(?:ball|balls|paint|something) out of\b/g, '');
   if (/\bmid ?game\b/.test(text)) cmds.push({ kind: 'phase', phase: 1 });
   else if (/\bclose ?out\b|\bend ?game\b/.test(text)) cmds.push({ kind: 'phase', phase: 2 });
   else if (/\b(break ?out|off the break|on the break|off the horn)\b/.test(text)) cmds.push({ kind: 'phase', phase: 0 });
 
-  const won = text.match(/\b(we|they|\w+) (won|win|took|take|lost|lose) the point\b/) ?? text.match(/\b(we|they) (won|lost)\b/);
-  if (won && !/\bshot\b/.test(text)) {
-    const winWord = /won|win|took|take/.test(won[2]);
-    const t = teamSaid(text, ctx.teamNames);
-    let k: TeamKey | undefined = won[1] === 'we' ? ctx.us : won[1] === 'they' ? (ctx.us ? other(ctx.us) : undefined) : t;
-    if (k && !winWord) k = other(k);
+  const out = outWord(m);
+  const flag = m.match(/\b(?:penalt(?:y|ies)|flag(?:s|ged)?)\b|\b(?:an?|another) (?:major|minor|gross(?: major)?)(?= (?:on|for) | *$)/);
+  const did = whoGotShot(text);
+  const trade = text.match(TRADE);
+  const won = m.match(/\b(?:won|wins?|took|takes?|lost|loses?) (?:the|this|that) point\b/) ?? m.match(/(?<=\b(?:we|they) (?:(?:just|finally|actually|already|also|then) )?)(?:won|lost)(?= (?:it|that|this one|again|easy|easily|quick|quickly|fast|clean|big|with|by|because|cause|cuz|but|so|since|when|after|and) | in(?: \d| *$)| *$)/);
+  // Asked, guessed, or about everyone else: nothing in it is sure.
+  const all = doubtOfAll(m, raw);
+  if (all && (out || flag || did || trade || won || facts.length || places.length)) return words(all, out ? 'Who is out?' : 'Who was it?');
+
+  if (won) {
+    const lead = leadOf(m, won.index!);
+    const d = doubtIn(lead, true);
+    if (d === 'not' || d === 'might') return words(d, '');
+    const subject = m.slice(0, won.index).match(/(?:\b(we|they)|(&+)) +(?:(?:just|finally|actually|already|also|then|did|do) )?$/);
+    const t = subject?.[2] && teamSaid(text.slice(subject.index, won.index), ctx.teamNames);
+    const k = subject?.[1] === 'we' ? ctx.us : subject?.[1] === 'they' ? ctx.us && otherTeam(ctx.us) : t || undefined;
     if (!k) return done('Which team won?');
-    cmds.push({ kind: 'won', team: k });
+    cmds.push({ kind: 'won', team: /^(?:won|win|took|take)/.test(won[0]) ? k : otherTeam(k) });
     return done();
   }
 
-  const { found, unsure } = findPlayers(text, ctx.players, ctx.teamNames, placeWords(ctx));
-  const nearly = nearNames(text, ctx.players, found.map((f) => f.at), notNames(ctx)).filter((n) => !found.some((f) => f.p === n.p));
-  if (nearly.length) {
-    near = nearly.map((n) => n.heard);
-    found.push(...nearly);
-    found.sort((a, b) => a.at - b.at);
-  }
-  named = found.length > nearly.length || unsure.length > 0;
   if (unsure.length) return done(`“${unsure[0]}” fits more than one player`);
-  const NEG = /\b(wasnt|was not|werent|isnt|never|didnt|did not|no|not)\b/;
-  if (TRADE.test(text)) {
-    if (NEG.test(text) || NOT_SURE.test(text)) return done('Didn’t catch a call');
+  if (trade) {
     const [a, b, more] = [...new Set(found.map((f) => f.p))];
-    if (!a || !b || more || a.team === b.team) return done('Who traded? Say it like “Moran trades with Holland”');
+    const d = doubtIn(leadOf(m, trade.index!).replace(/\b(?:won|lost|wins|loses|gets) (?=(?:the|a) $)/, ''), true);
+    if (d === 'not' || d === 'might') return words(d, '');
+    if (d === 'who' || !a || !b || more || a.team === b.team) return done('Who traded? Say it like “Moran trades with Holland”');
+    plain(d);
     cmds.push({ kind: 'out', who: a }, { kind: 'out', who: b });
     return done();
   }
-  const did = whoGotShot(text);
-  const victim = did && found.find((f) => f.at === did.to)?.p;
-  if (did && victim && NOT_SURE.test(text)) return done('Didn’t catch a call');
-  if (did && victim && !NEG.test(text)) {
-    const others = [...new Set(found.map((f) => f.p))].filter((p) => p !== victim);
+  const victim = did && found.find((f) => f.at === did.to);
+  if (did && victim) {
+    const lead = leadOf(m, did.from);
+    const d = STILL_IN.test(short(m.slice(did.to))) ? 'not' : doubtIn(lead, true);
+    if (d === 'not' || d === 'might') return words(d, '');
+    const others = [...new Set(found.map((f) => f.p))].filter((p) => p !== victim.p);
     const by = others.length === 1 && found.some((f) => f.p === others[0] && f.at < did.from) ? others[0] : undefined;
     if (others.length && !by) return done('Who is out? Say it like “Moran out, shot by Holland”');
     // Heard without its "by", "Moran clipped Holland" is the other way round.
     if (did.unsure && by) maybe = `unless ${by.name} is the one who’s out`;
-    cmds.push({ kind: 'out', who: victim, by });
+    else if (victim.bare) maybe = numberSaid(victim.p);
+    // "Jaxon kills Moran", with no Jaxon here: Moran is still out.
+    else if (d !== 'who' && lead.trim().split(' ').length > 2) plain(d);
+    cmds.push({ kind: 'out', who: victim.p, by });
     return done();
   }
   const byIdx = text.search(/\b(shot by|by|from)\b/);
   const whos = [...new Set(found.filter((f) => byIdx < 0 || f.at < byIdx).map((f) => f.p))];
   if (whos.length > 1) return done('Two players in one call: split it with a period');
   const whoF = whos[0];
-  const by = byIdx >= 0 ? found.find((f) => f.at > byIdx)?.p : undefined;
-  const who = whoF ?? ctx.who;
+  const whoAt = found.find((f) => f.p === whoF);
+  const byF = byIdx >= 0 ? found.find((f) => f.at > byIdx) : undefined;
+  const by = byF?.p;
+  /** Who it's about: the one named, or the picked player when nothing says it's someone else. */
+  const about = (after: string) => whoF ?? (aboutThem(after) ? ctx.who : undefined);
+  if (whoAt?.bare) maybe = numberSaid(whoF);
+  /** The first reason something in it isn't sure, for when nothing else in it is. */
+  let doubt: Doubt | undefined;
 
-  // Corrections: "Moran wasnt out", "Moran was still alive", "no penalty on 7".
   // Things worth counting go in with whatever else the call says about that player.
-  if (facts.length) {
-    if (!who) return done('Who was it?');
-    // Did he shoot, or get shot?
-    if (/\bshot (?:over|off) the top\b/.test(said.toLowerCase())) maybe = `unless ${who.name} is the one who got shot`;
-    // "Moran wasn't shooting soup".
-    if (NEG.test(text) && !/\bnot out\b/.test(text)) return done('Didn’t catch a call');
-    cmds.push(...facts.map((fact) => ({ kind: 'fact' as const, who, fact })));
+  for (const f of facts) {
+    const d = doubtIn(leadOf(signsOf(f.before, ctx), f.before.length), !!whoF);
+    const who = about('');
+    if (!plain(d)) doubt ??= d;
+    else if (!who) doubt ??= 'who';
+    else {
+      // Did he shoot, or get shot?
+      if (/\bshot (?:over|off) the top\b/.test(said.toLowerCase())) maybe = `unless ${who.name} is the one who got shot`;
+      cmds.push({ kind: 'fact', who, fact: f.fact });
+    }
   }
-  if (whoF && NEG.test(text) && (OUT_WORDS.test(noPhaseWords) || /\bstill alive\b|\bback in\b/.test(text)) && !/\bshot by\b/.test(text)) {
-    cmds.push({ kind: 'notOut', who: whoF });
-    return done();
-  }
-  if (whoF && /\b(still alive|back in)\b/.test(text)) {
-    cmds.push({ kind: 'notOut', who: whoF });
-    return done();
-  }
-  if (whoF && NEG.test(text) && /\b(penalty|flag|flagged)\b/.test(text)) {
-    cmds.push({ kind: 'noPenalty', who: whoF });
-    return done();
-  }
+  if (facts.length && !cmds.some((c) => c.kind === 'fact') && !out && !places.length) return words(doubt!, 'Who was it?');
 
-  if (OUT_WORDS.test(noPhaseWords)) {
-    if (NOT_SURE.test(text)) return done('Didn’t catch a call');
-    // "Moran out", "Moran got shot": the name comes first. "...shot Woodward" could mean Woodward did the shooting.
-    const outAt = noPhaseWords.search(OUT_WORDS);
-    if (whoF && outAt < (found.find((f) => f.p === whoF)?.at ?? 0)) return done(`Who is out? Say it like “${whoF.name} out”`);
-    if (/\bshot by\b/.test(text) && !whoF && by && !/\b(out|hit|eliminated)\b/.test(text)) {
-      // "Jaxon got shot by Holland", with no Jaxon here: someone was named, so it isn't about the out before it.
-      if (text.slice(0, text.search(/\bshot by\b/)).replace(SHOT_LEAD, '').trim()) return done('Who is out?');
-      cmds.push({ kind: 'shotBy', by });
+  if (/\bshot by\b/.test(text) && !whoF && by && !/\b(out|hit|eliminated)\b/.test(text)) {
+    // "Jaxon got shot by Holland", with no Jaxon here: someone was named, so it isn't about the out before it.
+    if (text.slice(0, text.search(/\bshot by\b/)).replace(SHOT_LEAD, '').trim()) return done('Who is out?');
+    if (byF!.bare) maybe = numberSaid(by);
+    cmds.push({ kind: 'shotBy', by });
+    return done();
+  }
+  // "Moran is still in", and not "still in snake 1".
+  const stillIn = m.match(/\b(?:still (?:in|alive|up|playing)|back in)(?= +[^#\s]| *$)/);
+  const lead = leadOf(m, out ? out.at : (stillIn?.index ?? 0));
+  const after = short(m.slice(out ? out.end : m.length));
+  if ((out && NOT_IT.test(lead)) || (!out && stillIn)) {
+    const d = doubtIn(lead.replace(NOT_IT, ' '), !!whoF);
+    const who = about('');
+    if (plain(d) && who) {
+      cmds.push({ kind: 'notOut', who });
       return done();
     }
-    if (!who) return done('Who is out?');
-    // Sure who is out, but not who shot them: the out stands without a shooter.
-    const unsureBy = nearly.find((n) => n.p === by);
-    if (unsureBy && !nearly.some((n) => n.p === who)) {
-      near = undefined;
-      cmds.push({ kind: 'out', who });
-    } else cmds.push({ kind: 'out', who, by });
-    return done();
+    doubt ??= 'not';
+  } else if (out) {
+    // A bunker on its own before it isn't where he was: "snake 1 is out".
+    const d = STILL_IN.test(after) ? 'not' : doubtIn(lead, !!whoF) ?? (!whoF && / # (?:(?:is|was|got|gets) )?$/.test(lead) && !/ (?:in|at|on|to|into|behind|inside|from) # (?:(?:is|was|got|gets) )?$/.test(lead) ? 'who' : undefined);
+    if (d === 'not' || d === 'might') doubt ??= d;
+    else {
+      // "Moran out", "Moran got shot": the name comes first. "...shot Woodward" could mean Woodward did the shooting.
+      if (whoF && out.at < whoAt!.at) return done(`Who is out? Say it like “${whoF.name} out”`);
+      const who = d === 'who' ? undefined : about(after);
+      if (!who) return done('Who is out?');
+      if (out.ask) maybe ??= out.ask;
+      plain(d);
+      // Sure who is out, but not who shot them: the out stands without a shooter.
+      if (by && !nearly.some((n) => n.p === who) && (byF!.bare || nearly.some((n) => n.p === by))) {
+        near = undefined;
+        cmds.push({ kind: 'out', who });
+      } else cmds.push({ kind: 'out', who, by });
+      return done();
+    }
   }
-  if (/\b(penalty|flag|flagged)\b/.test(text)) {
+  if (flag) {
+    const at = flag.index!;
+    const before = leadOf(m, at).replace(/\b(?:major|minor|gross) /g, '').replace(/\b(?:they |we )?(?:called|call|threw|throws|gave|gives?|put|puts) (?=(?:an?|the|another|\w+) $|$)/, '');
+    const between = whoF && at < whoAt!.at ? short(m.slice(at + flag[0].length, whoAt!.at + 1)) : ' ';
+    const no = /\b(?:no|not|didnt|did not|wasnt|never)(?: (?:get|got|a|an|the|any|called|given|for|major|minor))* $/;
+    const d = WAVED_OFF.test(m) && !no.test(before) ? 'not' : doubtIn(before.replace(no, ' '), !!whoF) ?? doubtIn(between.replace(/\bthrown\b/, ' '), true);
+    const who = d === 'who' ? undefined : about(short(m.slice(at + flag[0].length)));
+    if (d === 'not' || d === 'might') return words(d, '');
     if (!who) return done('Who got the penalty?');
-    cmds.push({ kind: 'penalty', who });
+    plain(d);
+    const level = /\bgross\b/.test(text) ? 'gross' : /\bmajor\b/.test(text) ? 'major' : undefined;
+    cmds.push(no.test(before) ? { kind: 'noPenalty', who } : { kind: 'penalty', who, level });
     return done();
   }
   // Longest place name said wins ("snake 1" beats "snake"), in the player's own half or the middle, unless the call
   // says whose bunker it is ("their snake 1").
   const isSaid = (n: string) => text.includes(' ' + wordsToDigits(n) + ' ') || text.includes(' ' + n + ' ');
-  // "Holland went to snake 2, not snake 1": only places said before the "not" count.
-  const notAt = text.search(/\b(not|instead of)\b/);
-  let before = notAt >= 0 ? text.slice(0, notAt) + ' ' : text;
-  let whose: Mention['whose'];
-  // "At the snake, snake 1" is one bunker said twice.
-  const all = mentions(before, ctx).filter((m, i, list) => !list.some((o, j) => j !== i && (o.name.startsWith(m.name + ' ') || (o.name === m.name && o.whose === m.whose && j < i))));
-  const cut = before.search(AT_WORDS);
-  const went = all.filter((m) => !m.from && (cut < 0 || m.at < cut));
-  // "Jackson left from Dorito 1" isn't where they went, but "shooting from Dorito 1" is where they are.
-  if (went.length || all.length > 1 || all.some((m) => m.whose || (m.from && cut < 0))) {
-    // Not what they shot at, and "their" belongs to its own bunker only: "Dorito 2, shooting their snake 1".
-    if (went.length > 1) return done('Two bunkers in one call: split it with a period');
-    if (!went.length) return done('Didn’t catch where they went');
-    before = ` ${went[0].name} `;
-    whose = went[0].whose;
+  const seen = places.map((p): Mention & { d?: Doubt | 'left' } => {
+    const from = m.slice(0, p.at).search(/#*$/);
+    return { ...p, d: doubtThere(leadOf(m, from), text.slice(from, p.at), short(m.slice(p.at + p.name.length)), !!whoF) };
+  });
+  // Not what they shot at or left, and "their" belongs to its own bunker only: "Dorito 2, shooting their snake 1".
+  // "Snake 1, at the snake" is one bunker said twice.
+  const went = seen
+    .filter((p) => !p.d || typeof p.d === 'object')
+    .filter((p, i, list) => !list.some((o, j) => j !== i && (o.name.startsWith(p.name + ' ') || (o.name === p.name && o.whose === p.whose && j < i))));
+  if (went.length > 1) return done('Two bunkers in one call: split it with a period');
+  if (seen.length && !went.length) {
+    if (cmds.some((c) => c.kind === 'fact')) return done();
+    const d = doubt ?? (['not', 'might', 'who'] as const).find((x) => seen.some((p) => p.d === x));
+    return d ? words(d, `Who went to ${seen[0].name}?`) : done('Didn’t catch where they went');
   }
+  // A player and one of those things, with no place: that's the whole call.
+  if (cmds.some((c) => c.kind === 'fact') && !went.length) return done();
+  const who = about('');
+  const before = went.length ? ` ${went[0].name} ` : text;
+  const whose = went[0]?.whose;
+  if (went[0]) plain(went[0].d as undefined | { word: string });
   let half: TeamKey | undefined;
   let unclear = false;
   if (who && whose && whose !== 'own') {
     const w = whose;
     // From our side of the field, an opponent at "their snake 1" could mean theirs or ours: ask, never guess.
-    const t = w === 'far' ? other(who.team) : w === 'our' ? ctx.us : w === 'their' ? (ctx.us && who.team !== ctx.us ? undefined : other(who.team)) : w;
+    const t = w === 'far' ? otherTeam(who.team) : w === 'our' ? ctx.us : w === 'their' ? (ctx.us && who.team !== ctx.us ? undefined : otherTeam(who.team)) : w;
     if (!t || !who.side) unclear = true;
     else if (t !== who.team) half = t;
   }
   const side = half ? (who?.side === 'left' ? 'right' : 'left') : who?.side;
-  // A player and one of those things, with no place: that's the whole call.
-  if (facts.length && !all.length) return done();
   const mine = ctx.places.filter((pl) => !pl.side || !side || pl.side === 'mid' || pl.side === side);
   const placeSaid = (n: string) => before.includes(' ' + wordsToDigits(n) + ' ') || before.includes(' ' + n + ' ');
   const saidPlaces = mine.filter((pl) => placeSaid(pl.name)).sort((a, b) => b.name.length - a.name.length);
@@ -468,13 +605,14 @@ function parseCall(raw: string, ctx: Ctx): Call {
     if (!who) return done(`Who went to ${place.name}?`);
     // "A guy in the snake wedge watching Moran": the player comes before where they went.
     const placeAt = text.search(new RegExp(`\\b(?:${esc(place.name)}|${esc(wordsToDigits(place.name))})\\b`));
-    if (whoF && placeAt >= 0 && (found.find((f) => f.p === whoF)?.at ?? 0) > placeAt) return done(`Who went to ${place.as ?? place.name}? Say it like “${whoF.name} to ${place.name}”`);
+    if (whoF && placeAt >= 0 && whoAt!.at > placeAt) return done(`Who went to ${place.as ?? place.name}? Say it like “${whoF.name} to ${place.name}”`);
     if (unclear && place.side !== 'mid') return done(`Whose ${place.name}? Say the team’s name before it`);
     // "Snake tower" isn't the tower: a side that doesn't go with this bunker is asked about.
     if (new RegExp(`\\b(?:snake|dorito) ${esc(place.name)} `).test(text)) return done(`Which ${place.name}?`);
     if (two) maybe = `usually the ${place.as ?? place.name}, but could be the ${same.find((pl) => pl !== place)!.as}`;
     else if (whose === 'far' && place.side !== 'mid') maybe = 'the farther one';
-    const fix = notAt >= 0 || /\b(actually|instead|correction|really)\b/.test(text);
+    // "Holland went to snake 2, not snake 1".
+    const fix = /\b(?:not|instead of) (?:to |in |at |into )?#/.test(short(m)) || /\b(actually|instead|correction|really)\b/.test(text);
     // The move first, so what they did there is saved there.
     const did = cmds.filter((c) => c.kind === 'fact');
     cmds.splice(cmds.length - did.length, did.length, { kind: 'move', who, to: place, shooting: /\b(shooting|firing|laning|lane|bcs|bcd|bc alpha|bc home)\b/.test(text), fix: fix || undefined, half: place.side === 'mid' ? undefined : half }, ...did);
@@ -482,6 +620,7 @@ function parseCall(raw: string, ctx: Ctx): Call {
   }
   const which = longer ?? mine.filter((pl) => pl.base && isSaid(pl.base)).sort((a, b) => b.base!.length - a.base!.length)[0];
   if (which) return done(`Which ${which.base}? Say ${which.side === 'mid' && sides(which.base!) ? `snake ${which.base} or Dorito ${which.base}` : `${which.base} 1, 2…`}`);
+  if (doubt) return words(doubt, 'Who is out?');
   if (found.length && !cmds.length) return done('Didn’t catch where or what');
   // Only a part of the point ("mid game") is fine alone; with other words it said something we didn't catch.
   const rest = text.replace(/\b(off|on|in|the|break ?out|break|horn|mid ?game|close ?out|end ?game|next|moment|beat|then|and|after|that)\b/g, '').trim();
@@ -489,9 +628,15 @@ function parseCall(raw: string, ctx: Ctx): Call {
   return cmds.length ? done() : done('Didn’t catch a call');
 }
 
-const PHASE_LEAD = /^(off the (break|horn)|on the break|break ?out|mid ?game|close ?out|end ?game|then|and then|after that|(in |on )?point (number )?\w+)\b|^(actually|correction|wait|sorry|no|oh)\.?$/i;
+const PHASE_LEAD = /^(off the (br(?:eak|ake)|horn)|on the br(?:eak|ake)|br(?:eak|ake) ?out|mid ?game|close ?out|end ?game|then|and then|after that|(in |on )?(this point|point (number )?\w+))\b|^(actually|correction|wait|sorry|no|oh)\.?$/i;
 /** Short add-ons that belong to the call before them. */
 const TAIL = /^(shooting|firing|laning|(still )?alive|(on|off) the (break|horn)|in (the )?(breakout|mid ?game|close ?out)|at the \w+( \w+)?|(shooting |all )?soup|(and )?(called |is |he is |hes |shes )?clean|still in|(shooting )?over the top|popping the top|(not|instead of) (the )?[\w ]{1,24})\.?$/i;
+/** Said after a call, these make it a guess. */
+const GUESS_TAIL = /^(?:(?:and|but) )?(?:i(?:['’]?m)? (?:not sure|think(?: so)?|guess(?: so)?|believe(?: so)?|don['’]?t know)|maybe|probably|possibly|perhaps|not sure|unsure|i['’]?m not (?:sure|certain)|could be|might be|who knows|why|or something|hopefully|hard to (?:say|tell)|(?:(?:in|on|for) )?(?:the )?(?:next|last) (?:point|game|match|time)|right\?|yeah\?|huh\?)\W*$/i;
+/** Said about the call before it, naming no one: "he was not out", "it bounced", "they waved it off". */
+const DENIAL = /^(?:(?:and|but|so|well|oh) )*(?:(?:(?:he|she|it|they|that|paint|the ball|(?:the )?refs?)(?:['’]?(?:s|re))? )?(?:(?:is|was|are|were|did|does|has|had|got|gets) )?(?:not\b|never\b|(?:is|was|did|does|has|are|were)n['’]?t\b|still (?:in|alive|up|playing)\b|bounced\b|wav(?:es?|ed)\b|took (?:it|the flag) back\b|picked (?:it|the flag) up\b|(?:(?:puts?|lets?|sends?|sent) (?:him|her|them) )?back in(?=\W*$|\s*[,.!?;]| the (?:game|point)\b)))/i;
+/** The whole sentence is an "if", or about another point: nothing in it happened now. */
+const ELSEWHERE = /^\W*(?:(?:and|so|but|ok|okay|well|then|on|in|for|the|like)\b\W*)*(?:if|unless|whenever|(?:next|last|previous) (?:point|game|match|time)|(?:every|each) (?:time|point|game))\b/i;
 
 /**
  * Splits what was heard into calls, at each sentence end, comma, "and", or "then" ("Holland to the snake and Howe
@@ -504,25 +649,68 @@ export function splitCalls(text: string, ctx: Ctx): string[] {
 }
 
 function splitText(text: string, ctx: Ctx): string[] {
-  const names = (t: string) => findPlayers(' ' + wordsToDigits(noMarks(t.replace(/[.,!?;:]/g, ' '), ctx.players)) + ' ', ctx.players, ctx.teamNames, placeWords(ctx));
-  const nearly = (t: string) => nearNames(' ' + wordsToDigits(noMarks(t.replace(/[.,!?;:]/g, ' '), ctx.players)).trim() + ' ', ctx.players, [], notNames(ctx)).length > 0;
-  const standsAlone = (t: string) => nearly(t) || names(t).found.length > 0 || names(t).unsure.length > 0 || /^(we|they)\b|\b(we|they)\b.*\b(won|lost|win|lose|took|take)\b|\b(won|lost) the point\b|\bnext (moment|beat)\b|\bundo\b/i.test(t);
+  const names = (t: string) => findPlayers(plainText(t, ctx), ctx.players, ctx.teamNames, placeWords(ctx));
+  const nearly = (t: string) => nearNames(plainText(t, ctx), ctx.players, [], notNames(ctx)).length > 0;
+  const hasName = (t: string) => nearly(t) || names(t).found.length > 0 || names(t).unsure.length > 0;
+  const standsAlone = (t: string) => hasName(t) || /^(we|they)\b|\b(we|they)\b.*\b(won|lost|win|lose|took|take)\b|\b(won|lost) the point\b|\bnext (moment|beat)\b|\bundo\b/i.test(t);
   // "Ben Challenger, the snake one": a bare name, then what they did.
   const onlyName = (t: string) => {
-    let w = ' ' + wordsToDigits(t.toLowerCase().replace(/[.,!?;:]/g, ' ')) + ' ';
-    for (const p of ctx.players) for (const part of [p.name.toLowerCase(), ...p.name.toLowerCase().split(/\s+/)]) if (part) w = w.split(' ' + part + ' ').join(' ');
+    let w = plainText(t, ctx);
+    for (const p of ctx.players) for (const part of [said(p.name), ...said(p.name).split(/\s+/)]) if (part) w = w.split(' ' + part + ' ').join(' ');
     return !w.replace(/\b(number|#|\d{1,3}|from|on|the|blue|orange)\b/g, '').trim();
   };
   const hasAction = (t: string) => {
-    const w = ' ' + wordsToDigits(t.toLowerCase().replace(/[.,!?;:]/g, ' ')) + ' ';
+    const w = plainText(t, ctx);
     return OUT_WORDS.test(w) || /\b(penalty|flag)\b/.test(w) || ctx.places.some((pl) => w.includes(' ' + pl.name + ' '));
+  };
+  const onlyCue = (t: string) => !t.replace(CUE_FIRST, '').trim();
+  /**
+   * "No wait", "he was not out", and "I think" go on the line of the call they're about, the one right before (an out,
+   * not its "shot by"). When what comes next names a player, it's a call of its own.
+   */
+  const joinBack = (lines: string[]): string[] => {
+    // Nobody picked: "Out. No wait, he's still in." still goes together.
+    const kind = (t: string) => kindOf(parseCall(t, { ...ctx, who: ctx.who ?? ctx.players[0] }));
+    const joined: string[] = [];
+    for (const line of lines) {
+      let i = joined.length - 1;
+      while (i > 0 && kind(joined[i]) === 'shotBy') i--;
+      const glue = (t: string) => (joined[i] += (/[.!?;]$/.test(joined[i]) ? ' ' : ', ') + t);
+      const cue = line.match(CUE_FIRST)?.[0];
+      const next = cue === undefined ? line : line.slice(cue.length);
+      const was = i >= 0 ? kind(joined[i]) : undefined;
+      if (was && was !== 'shotBy' && !pointSaid(next)) {
+        if (cue !== undefined && next && standsAlone(next)) {
+          const k = kind(next);
+          if (TAKES_BACK.test(cue) || !k || k === was) {
+            glue(cue.replace(/[\s,]+$/, ''));
+            joined.push(next);
+            continue;
+          }
+        } else if (cue !== undefined || (!hasName(line) && DENIAL.test(line)) || GUESS_TAIL.test(line)) {
+          glue(line);
+          continue;
+        }
+      }
+      joined.push(line);
+    }
+    return joined;
   };
   const out: string[] = [];
   // "Point 1. Seattle lost the point.": a lead-in said as its own sentence carries into the next one.
   let carry = '';
   // The phone often hears a pause as a comma: "shot by, Holland" is one call.
-  // "Moran and Holland trade" is one call too.
-  for (const sentence of text.replace(/\b(shot by), /gi, '$1 ').replace(/ and (?=[\w’'-]+(?: [\w’'-]+)? trad(?:e|ed|es)\b)/gi, ' & ').split(/(?<=[.!?;])\s+|\n+/)) {
+  // "Moran and Holland trade" is one call too, and "Holland out sorry Howe out" is two.
+  const heard = text
+    .replace(/\b(shot by), /gi, '$1 ')
+    .replace(/ and (?=[\w’'-]+(?: [\w’'-]+)? trad(?:e|ed|es)\b)/gi, ' & ')
+    .replace(new RegExp(String.raw`(?<=[^\s,.!?;]) (${CUE})`, 'gi'), (all, cue: string) => (/^(?:actually|wait|hold|hang)/i.test(cue) && !TAKES_BACK.test(cue) ? all : `, ${cue.replace(/[\s,]+$/, '')}${/[.!?;]\s*$/.test(cue) ? ' ' : ', '}`));
+  for (const sentence of heard.split(/(?<=[.!?;])\s+|\n+/)) {
+    if (ELSEWHERE.test(sentence)) {
+      out.push((carry ? carry + ', ' : '') + sentence);
+      carry = '';
+      continue;
+    }
     const pieces = sentence
       .split(/\s*,\s*|\s+(?:and then|and|then)\s+/i)
       .map((x) => x.trim())
@@ -530,33 +718,51 @@ function splitText(text: string, ctx: Ctx): string[] {
     const calls: string[] = [];
     let lead = carry;
     carry = '';
+    // "Point 3, Holland out, Howe to snake 1": both are about point 3.
+    let at = '';
     for (const piece of pieces) {
-      if (standsAlone(piece)) {
-        calls.push((lead ? lead + ', ' : '') + piece);
+      const add = (t: string) => {
+        const line = (lead ? lead + ', ' : '') + t;
         lead = '';
-      } else if (PHASE_LEAD.test(piece) && !OUT_WORDS.test(piece)) lead = (lead ? lead + ', ' : '') + piece;
-      else if (calls.length && (TAIL.test(piece) || (THEN_OUT.test(piece) && takeFacts(' ' + wordsToDigits(calls[calls.length - 1].replace(/[.,!?;:’']/g, ' ')) + ' ').facts.includes('ref')) || (hasAction(piece) && onlyName(calls[calls.length - 1])))) calls[calls.length - 1] += ', ' + piece;
+        if (pointSaid(line)) at = `Point ${pointSaid(line)}, `;
+        calls.push(pointSaid(line) ? line : at + line);
+      };
+      if (onlyCue(piece) && !/^\W*undo\b/i.test(piece)) lead = (lead ? lead + ', ' : '') + piece;
+      else if (standsAlone(piece)) add(piece);
+      else if (PHASE_LEAD.test(piece) && !OUT_WORDS.test(piece)) lead = (lead ? lead + ', ' : '') + piece;
+      else if (calls.length && !lead && (TAIL.test(piece) || GUESS_TAIL.test(piece) || (THEN_OUT.test(piece) && takeFacts(plainText(calls[calls.length - 1], ctx)).facts.some((f) => f.fact === 'ref')) || (hasAction(piece) && onlyName(calls[calls.length - 1])))) calls[calls.length - 1] += ', ' + piece;
       // Anything else that names no one is its own line (plain text to fix), never glued onto someone's call.
-      else calls.push((lead ? lead + ', ' : '') + piece), (lead = '');
+      else add(piece);
     }
     if (lead) {
-      if (calls.length) calls[calls.length - 1] += ', ' + lead;
+      if (calls.length && !onlyCue(lead)) calls[calls.length - 1] += ', ' + lead;
       else carry = lead.replace(/[.!?;]+$/, '');
     }
     out.push(...calls);
   }
   if (carry) out.push(carry);
-  return out.map((c) => c.replace(/^[,\s]+|[,\s]+$/g, '')).filter(Boolean).flatMap((c) => {
+  return joinBack(out.map((c) => c.replace(/^[,\s]+|[,\s]+$/g, '')).filter(Boolean)).flatMap((c) => {
     // Sure who is out, but not who shot them: two lines, so the out stays on and only the shooter is a suggestion.
     const m = c.match(/^(.*\b(?:out|hit|eliminated|elimd|elimmed|dead|gone|shot|tagged|bounced|clipped|killed|bunkered)) by (.+)$/i);
-    if (!m || /\bpoint (number )?\w+/i.test(c) || !parseVoice(`shot by ${m[2]}`, ctx).near || !names(m[1]).found.length) return [c];
-    return [m[1], `shot by ${m[2]}`];
+    if (!m || pointSaid(c) || takenBack(c, ctx) || !names(m[1]).found.length) return [c];
+    const by = parseCall(`shot by ${m[2]}`, ctx);
+    return by.near || (by.maybe && by.cmds.length) ? [m[1], `shot by ${m[2]}`] : [c];
+  });
+}
+
+/** The lines of one talk, in the order said. Once one is about someone else, the ones after it aren't the picked player's. */
+export function parseLines(lines: string[], ctx: Ctx): Call[] {
+  let who = ctx.who;
+  return lines.map((l) => {
+    const c = parseVoice(l, { ...ctx, who });
+    if (c.other) who = undefined;
+    return c;
   });
 }
 
 /** Every call in what was heard, in the order said (a phase word applies to the calls after it). */
 export function callsFrom(text: string, ctx: Ctx): Call[] {
-  return splitCalls(text, ctx).map((c) => parseVoice(c, ctx));
+  return parseLines(splitCalls(text, ctx), ctx);
 }
 
 /** Words for the model's hint: names that may be said on this field. */
