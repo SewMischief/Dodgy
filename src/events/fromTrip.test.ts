@@ -7,7 +7,7 @@ import type { Team } from '../track/types.ts';
 import type { TeamTrip } from './teamTrip.ts';
 
 const { clear, set } = await import('idb-keyval');
-const { blankEvent, deleteEvent, ensureTournament, loadEvent, saveEvent } = await import('./store.ts');
+const { blankEvent, deleteEvent, ensureTournament, loadAllEvents, loadEvent, saveEvent } = await import('./store.ts');
 const { K_TEAMS } = await import('../library/store.ts');
 const { loadTournaments, saveTournament } = await import('../track/store.ts');
 const { eventFromTrip, intoEvent, teamsHere } = await import('./fromTrip.ts');
@@ -82,6 +82,15 @@ test('everyone who starts from the same trip gets the same ids', async () => {
   assert.equal(await late((await intoEvent(typed.id, infoOf(more), more))!), here);
 });
 
+test('a trip that has an event here opens that one, and nothing in it changes', async () => {
+  const trip = { id: 'open', version: 1, by: '', name: 'Test Open', place: 'Tampa', start: '2027-06-01', end: '', teams: [] };
+  const first = await eventFromTrip(trip);
+  await saveEvent({ ...first, status: 'closed', notes: 'ours' });
+  const again = await eventFromTrip({ ...trip, version: 2, place: 'Miami' });
+  assert.deepEqual([again.id, again.status, again.notes, again.place], [first.id, 'closed', 'ours', 'Tampa']);
+  assert.equal((await loadAllEvents()).length, 1);
+});
+
 test('an id is never used twice: not for a renamed team, and not for a tournament another event has', async () => {
   const e = await eventFromTrip(TRIP);
   const tour = await tourOf(e.tournamentId);
@@ -90,6 +99,8 @@ test('an id is never used twice: not for a renamed team, and not for a tournamen
   const { teams } = await tourOf(e.tournamentId);
   assert.deepEqual(names(teams), ['Seattle Uprising', 'Renamed', 'Twins', 'Nobody Yet', 'Heat']);
   assert.equal(new Set(teams.map((t) => t.id)).size, 5);
+  // That event became another trip, and kept its tournament.
+  await saveEvent({ ...(await loadEvent(e.id))!, teamTrip: { id: 'another', version: 1 } });
   const again = await eventFromTrip({ ...TRIP, teams: ['Only One'] });
   assert.notEqual(again.tournamentId, e.tournamentId);
   assert.equal((await tourOf(e.tournamentId)).teams.length, 5);

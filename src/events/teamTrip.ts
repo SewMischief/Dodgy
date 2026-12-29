@@ -175,6 +175,13 @@ export const offered = ({ canSend, default: shown, trips }: TripList, linked?: s
 /** The team's trips that aren't events here yet. */
 export const notHere = (trips: TeamTrip[], events: (Named & Pick<DodgyEvent, 'teamTrip'>)[]) => trips.filter((t) => !events.some((e) => e.teamTrip?.id === t.id || sameTrip(e, t)));
 
+/**
+ * The ones Prep shows with the events, one tap to add: whoever sends trips has no other sign that one isn't here yet. The ones
+ * already over stay under New event. `today`: like 2026-12-29.
+ */
+export const toAdd = ({ canSend, trips }: TripList, events: Parameters<typeof notHere>[1], today: string) =>
+  canSend ? notHere(trips, events).filter((t) => !t.start || (t.end || t.start) >= today) : [];
+
 // ---- Asking the team's app ---------------------------------------------------------------------
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);

@@ -35,6 +35,7 @@ export default function Home({ live, events }: { live: boolean; events: Omit<Eve
               setAdding(false);
               setMade(made + 1);
             }}
+            onTeam={events.onTrip}
             onClose={() => setAdding(false)}
           />
         </Suspense>

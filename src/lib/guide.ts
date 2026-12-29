@@ -182,7 +182,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       ...COMMON,
       { find: 'btn:Bunkers', name: 'Bunkers', text: 'The size of every bunker shape, in feet.' },
       { find: 'btn:Import', name: 'Import', text: 'Open a layout someone sent you, from a file or a code.' },
-      { find: '[aria-label="New event"]', name: '+ New event', text: 'Start a new event: its name, place, and dates. The year is added for you. If the team has a trip for it, tap that instead, and its teams are filled in too.' },
+      { find: '[aria-label="New event"]', name: '+ New event', text: 'Start a new event: its name, place, and dates. The year is added for you. If the team has a trip for it, tap that instead, and its teams are filled in too. With none to tap, it says why, or offers to open Team to sign in.' },
       { find: 'btn:New layout', name: 'New layout', text: 'Start a new field, in an event or in Fields.' },
       { find: '.event-head', name: 'An event', text: 'Each event with its layouts under it. The chip shows Setting up, Live, or Closed.' },
       { find: '.event-more', name: 'Three dots on an event', text: 'The event’s name, place, dates, and notes, plus Go live, Back to setup, and Close out. It adds a layout too. Nothing changes by date.' },
