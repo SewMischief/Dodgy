@@ -14,6 +14,7 @@ import { routeOf } from './breakoutPlay';
 import { TeamBadge, TeamLogo } from './badges';
 import { deleteMatch, listMatches, loadBreakouts, loadMatch, loadTournaments, saveBreakouts, saveMatch, saveTournament, type MatchSummary } from './store';
 import { exportMatch, exportTournament } from './io';
+import { withHad } from '../events/fromFile';
 import { matchKey, newPoint } from './logic';
 import type { TrackScreen } from './screen';
 import { eventOfTour } from '../events/store';
@@ -47,7 +48,7 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
 
   const flash = (t: string) => {
     setToast(t);
-    window.setTimeout(() => setToast(null), 2600);
+    window.setTimeout(() => setToast(null), Math.max(2600, t.length * 60));
   };
 
   const update = (patch: Partial<Tournament>) => {
@@ -59,12 +60,14 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
     });
   };
 
-  const shareRosters = async () => {
+  const shareEvent = async () => {
     if (!tour) return;
     const r = await exportTournament(tour);
-    if (r !== 'cancelled') flash('Tournament file ready to send to the other staff');
+    if (r === 'cancelled') return;
+    setTour((t) => t && withHad(t));
+    flash('The file has the teams, schedule, layout, breakouts, place, and dates. Your notes, to-dos, and packing stay here.');
   };
-  useDodgyItems([{ key: 'share', label: 'Share rosters', icon: LINE_ICON.share, onClick: () => void shareRosters() }]);
+  useDodgyItems([{ key: 'share', label: 'Share event', icon: LINE_ICON.share, onClick: () => void shareEvent() }]);
 
   if (!tour) return <div className="loading">Loading…</div>;
   const back: TrackScreen = { name: 'tour', id, tab };

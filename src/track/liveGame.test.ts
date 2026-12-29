@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PRACTICE_ID, gameLabel, gameMatch, ownCopy, ownLog, practiceMatch, practiceTour } from './liveGame.ts';
+import { PRACTICE_ID, gameLabel, gameMatch, ownCopy, ownLog, practiceMatch, practiceTour, scoutedOut } from './liveGame.ts';
 import { matchKey } from './keys.ts';
 import { isPro } from '../events/pro.ts';
 import type { Tournament } from './types';
@@ -56,4 +56,11 @@ test('a game whose time was changed still opens the log already started, not an 
   // Another day or round, or two games that day: nobody can tell, so it's a new log.
   assert.equal(ownLog([log('Prelims · Sat · 9:00 AM'), log('Final · Fri · 9:00 AM')], { ...tour, games: [g] }, g), undefined);
   assert.equal(ownLog([old], { ...tour, games: [g, { ...g, time: '3:00 PM' }] }, g), undefined);
+});
+
+test('a game is finished once Game over is tapped on this device, not on someone else’s log', () => {
+  const g = { round: 'Prelims', day: 'Fri', time: '9:00 AM', a: 'u', b: 'j', sa: 0, sb: 0, upcoming: true };
+  const t = { ...tour, games: [g] };
+  const log = { key: matchKey('t1', 'u', 'j', gameLabel(g)), createdAt: 1, endedAt: 5 as number | undefined };
+  assert.deepEqual([scoutedOut([log], t, g), scoutedOut([{ ...log, endedAt: undefined }], t, g), scoutedOut([{ ...log, imported: true }], t, g), scoutedOut([], t, g)], [true, false, false, false]);
 });

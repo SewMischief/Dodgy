@@ -43,6 +43,10 @@ export function ownLog<T extends { key: string; imported?: boolean; createdAt: n
   return list.filter((m) => !m.imported && old(m.key)).sort((a, b) => b.createdAt - a.createdAt)[0];
 }
 
+/** Game over was tapped on this device's log of it, though its score may not be in the schedule yet. */
+export const scoutedOut = <T extends { key: string; imported?: boolean; createdAt: number; endedAt?: number }>(list: T[], tour: Tournament, g: Game): boolean =>
+  !!ownLog(list, tour, g)?.endedAt;
+
 const PRETEND: Array<[string, string]> = [['1', 'Snake'], ['2', 'Dorito'], ['3', 'Center'], ['4', 'Back'], ['5', 'Insert']];
 
 /**

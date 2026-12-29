@@ -305,7 +305,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       ...COMMON,
       { find: 'btn:‹ Scout', name: '‹ Scout', text: 'Back to all tournaments.' },
       { find: '.pg-pick', name: 'Layout picker', text: 'Pick the field layout, so tracking shows the right bunkers.' },
-      { find: 'btn:Share rosters', name: 'Share rosters', text: 'Sends this tournament’s teams to other staff iPads.' },
+      { find: 'btn:Share event', name: 'Share event', text: 'Makes a file with this event’s teams, schedule, layout, breakouts, place, and dates for other staff. Your notes, to-dos, and packing stay here. After Import file on their device, their Scout is on it too. If you change something, share it again. If they changed the same thing, theirs stays, and it says so.' },
       { find: '.ready', name: 'Ready check', text: 'Green ticks mean it’s ready. Fix anything that isn’t ticked.' },
       { find: '.pg-filter', name: 'Matches, Teams, and Breakouts', text: 'Every match tracked here, the players, or every team’s breakouts on this layout. Ours include the ones drawn in Plan.' },
       { find: '.pg-add', name: '+', text: 'A new match: pick the two teams and their sides, then start. Under Teams or Breakouts it adds one of those.' },
@@ -318,7 +318,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     spots: [
       { find: '.match-menu-btn', name: 'Match menu', text: 'Tap the logo. Home, Scout, and the way back to the tournament are here (the match is saved as you go). Also: help, game over, timeouts, notes, stats and replay. This point has saving both breakouts, and going back to picking players. Game settings has live or video, who’s logging, names, the outdoor look, and broadcast time.' },
       { find: '.clock-strip', name: 'Game clock', text: 'Runs on its own during live points. Flick the strip to fix the time. Each step after the breakout saves the time you tapped Set, and Stats uses it for seconds alive. If you stop or move the clock during a point, that point shows no seconds.' },
-      { find: '.pick-btn', name: 'Pick players', text: 'Tap Pick players, or a team’s name, to pick who is on: up to 5, and the ? I don’t know count for players you can’t recognize. Starting short and the breakout are in there too. Done folds it back. After the point starts, it lets you name a ? (everything it did moves to that player).' },
+      { find: '.pick-btn', name: 'Pick players', text: 'Tap Pick players, or a team’s name, to pick who is on: up to 5, and the ? I don’t know count for players you can’t recognize. Starting short and the breakout are in there too. Done folds it back. After the point starts, it fixes a wrong player or names a ?: everything they did moves to the right player, with its times.' },
       { find: '.point-select', name: 'Point picker', text: 'Jump to any point of this match.' },
       UNDO,
       { find: '.thumb.start', name: 'Start point', text: 'Big button under your right thumb before a point. Starts it once both teams have players, and you’ve said live or video.' },

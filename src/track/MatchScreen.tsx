@@ -44,7 +44,7 @@ import type { PlanRow } from './voicePlan';
 import type { TrackScreen } from './screen';
 import { GuideLauncher } from '../components/Guide';
 import PickPanel from './PickPanel';
-import { isUnknown, nameUnknown } from './unknown';
+import { changePlayer, didAnything, isUnknown } from './unknown';
 import { RedoIcon, UndoIcon } from '../components/UndoIcon';
 import { Ic } from '../lib/lineIcons';
 
@@ -1369,13 +1369,19 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             color={colors[pickOpen]}
             // The list opens on the far side, so the team's own start box stays in view as icons land there.
             side={pickOpen === leftK ? 'right' : 'left'}
-            started={!!point.started}
+            // Something scouted stays, whoever did it, so from then on nobody is simply taken off.
+            fixing={!!point.started || point.events.length > 0}
+            busy={(pid) => didAnything(point, pickOpen, pid)}
             breakouts={breakoutsFor(pickOpen)}
             bo={bos[pickOpen]}
             onIds={(ids) => setPoint((p) => (pickOpen === 'A' ? { ...p, lineupA: ids } : { ...p, lineupB: ids }))}
             onShort={(n) => setPoint((p) => (pickOpen === 'A' ? { ...p, shortA: n || undefined } : { ...p, shortB: n || undefined }))}
             onBo={(id) => setBos((x) => ({ ...x, [pickOpen]: id }))}
-            onName={(blank, pid) => setPoint((p) => nameUnknown(p, pickOpen, blank, pid))}
+            onChange={(was, now) => {
+              // Not setPoint: nothing new happened, so a clock stopped at the end of the point stays its end.
+              commit((m) => ({ ...m, points: m.points.map((p, i) => (i === pi ? changePlayer(p, pickOpen, was, now) : p)) }));
+              if (sel === pkey(pickOpen, was)) select(pkey(pickOpen, now));
+            }}
             onClose={() => setPickOpen(null)}
           />
         )}
@@ -1734,10 +1740,13 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
               </div>
               <button className="fm-li" onClick={() => setNoteOpen(true)}><Ic n="note" /> Add a note</button>
               <button className="fm-li" onClick={openStats}><Ic n="film" /> Stats and replay</button>
-              {point.started && (lid || !point.done) && (
+              {point.started && (
                 <details>
                   <summary className="fm-li"><Ic n="flip" /> This point <Ic n="down" /></summary>
                   {lid && <button className="fm-li" onClick={saveBoth}>Save both breakouts</button>}
+                  {[leftK, other(leftK)].map((k) => (
+                    <button key={k} className="fm-li" onClick={() => { setMenu(false); setPickOpen(k); }}>Wrong player: {teamOf(k)?.name ?? 'Team ' + k}</button>
+                  ))}
                   {!point.done && <button className="fm-li" onClick={backToPicking}>Back to picking players</button>}
                 </details>
               )}

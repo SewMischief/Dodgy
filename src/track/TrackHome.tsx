@@ -32,16 +32,14 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
   const refresh = () => {
     void loadTournaments().then(setTours);
     void listMatches().then(setMatches);
-  };
-  useEffect(() => {
-    refresh();
     void listLayouts().then(setLayouts);
     void leadTourId().then(setLeadTour).catch(() => {});
-  }, []);
+  };
+  useEffect(refresh, []);
 
   const flash = (t: string) => {
     setToast(t);
-    window.setTimeout(() => setToast(null), 2600);
+    window.setTimeout(() => setToast(null), Math.max(2600, t.length * 60));
   };
 
   const me = prefs.staff.find((s) => s.id === prefs.me);

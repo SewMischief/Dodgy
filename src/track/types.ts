@@ -85,6 +85,15 @@ export interface LogFix {
 /** Games that have a final score. */
 export const playedGames = (games?: Game[]): Game[] => (games ?? []).filter((g) => !g.upcoming);
 
+/** What one file of an event said when it was sent: its place, dates, each player's number and name by id, and its games (gamesSaid). */
+export interface Said {
+  at: number;
+  place?: string;
+  dates?: string;
+  players: Record<string, [string, string]>;
+  games: string[];
+}
+
 /** One division at one tournament: its layout and the rosters typed in for it. */
 export interface Tournament {
   id: string;
@@ -98,6 +107,12 @@ export interface Tournament {
   division?: string;
   teams: Team[];
   brackets?: Bracket[];
+  /** When its games were last planned another way (not when a score came in), on whichever device that was. See mixSchedules.ts. */
+  scheduleAt?: number;
+  /** What the last file of this whole event from each device said: what differs now was changed since. See events/fromFile.ts. */
+  got?: Record<string, Said>;
+  /** Every team, player, and game this device ever sent or got in such a file: one it no longer has was taken off here, so it doesn't come back. */
+  had?: string[];
   createdAt: number;
   updatedAt: number;
 }
