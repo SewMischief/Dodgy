@@ -66,10 +66,26 @@ test('a name that could be two bunkers is suggested or asked about, never decide
 });
 
 test('names not settled yet stay text', () => {
-  for (const n of ['Dorito tower', 'alpha', 'snake mini W', 'gateway']) assert.ok(!/^\d/.test(say(`Moran to the ${n}`)), n);
+  for (const n of ['snake tower', 'snake beams', 'three']) assert.ok(!/^\d/.test(say(`Moran to the ${n}`)), n);
 });
 
 test('slang stays out of the hint, so the players’ names still fit in it', () => {
   assert.ok(hint.includes('Clover'));
   assert.ok(!hint.some((w) => /starfish|aztec|butthole/i.test(w)));
+});
+
+test('World Cup 2026: the tower, the gateway, and beam 1; and home on any layout', () => {
+  for (const n of ['tower', 'Dorito tower', 'Dorito side tower', 'alpha', 'tall tower']) assert.equal(say(`Moran to ${n}`), '32,50 maya', n);
+  assert.equal(say('Moran to the yellow tower'), '52,28 yellow tower');
+  for (const n of ['gateway', 'snake mini W', 'snake entrance', 'snake side mini wall']) assert.equal(say(`Moran to the ${n}`), '69,102 mini wall 2', n);
+  assert.match(say('Moran to the mini W'), /Which mini w/);
+  assert.equal(say('Moran to snake beam one'), '30,99 beam 1');
+  assert.doesNotMatch(say('Moran to alpha', 'another'), /^\d/);
+  for (const n of ['home', 'back center', 'BC', 'BCS', 'BC alpha', 'BC-home']) assert.equal(say(`Moran to ${n}`, 'another'), '11,60 home', n);
+});
+
+test('the bunker they shot at isn’t where they went, and two places are never picked between', () => {
+  assert.equal(say('Moran to snake 1 shooting the Dorito brick'), '22,98 snake 1');
+  assert.equal(say('Moran from the plus to the snake brick'), '75,65 middle brick');
+  assert.match(say('Moran around the snake wedge to the 50 brick'), /Two bunkers/);
 });

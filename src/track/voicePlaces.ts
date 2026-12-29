@@ -36,6 +36,7 @@ const ALSO: Record<string, string[]> = {
   clover: ['plus', 'star', 'starfish', 'x', 'xbox', 'fourpoint', 'diamond', 'butthole'],
   temple: ['aztec'],
   maya: ['tall aztec', 'tall temple'],
+  miniwall: ['mini w', 'mini dub'],
 };
 
 /**
@@ -44,6 +45,17 @@ const ALSO: Record<string, string[]> = {
  */
 const WC26_LAYOUT = 'worldcup-2026';
 const WC26_SNAKES: Array<[string, number, number]> = [['temple', 22.4, 97.6], ['brick', 38.4, 102.4], ['miniwall', 68.5, 102.5]];
+
+/** More names on that layout only (Goldy, Dec 29): [type, x, y, names]. The tower is the tall one near home, not the yellow one. */
+const WC26_NAMES: Array<[string, number, number, string[]]> = [
+  ['maya', 32.3, 50, ['tower', 'tall tower', 'dorito tower', 'alpha']],
+  ['miniwall', 68.5, 102.5, ['gateway', 'snake entrance', 'snake mini w', 'snake mini wall', 'snake mini dub', 'snake wall']],
+  // The beam that connects snake 1 and snake 2.
+  ['snake', 30, 99.4, ['beam 1', 'snake beam 1']],
+];
+
+/** The home bunker: the one near the start box, in the middle. "BCS" and "BC alpha" are its player, shooting that way. */
+const HOME = ['home', 'back center', 'bc', 'bcs', 'bcd', 'bc alpha', 'bc home'];
 
 /** Within this many feet of the 50 counts as the middle (shared by both teams). */
 const MID = 3;
@@ -137,6 +149,12 @@ export function spokenPlaces(layout: Layout | null | undefined, library: BunkerT
   }
   // "The 50 brick" also works for bunkers on the 50 that already had a name there.
   for (const p of out.filter((q) => q.side === 'mid' && !q.as && q.name.endsWith(' 50'))) out.push({ ...p, name: '50 ' + p.base, as: p.name });
+  for (const [side, start] of [['left', 0], ['right', FIELD_LENGTH]] as const) {
+    const [b] = layout.bunkers
+      .filter((q) => Math.abs(q.x - start) > 5 && Math.abs(q.x - start) < 20 && Math.abs(q.y - FIELD_WIDTH / 2) < 10 && typeById(library, q.typeId)?.shape !== 'startbase')
+      .sort((p, q) => Math.abs(p.x - start) - Math.abs(q.x - start));
+    if (b) out.push(...HOME.map((name) => ({ name, base: name, side, x: b.x, y: b.y, as: 'home' })));
+  }
   if (layout.id !== WC26_LAYOUT) return out;
   const near = (typeId: string, x: number, y: number) => layout.bunkers.find((b) => b.typeId === typeId && Math.hypot(b.x - x, b.y - y) < 5);
   const left = WC26_SNAKES.map(([t, x, y]) => near(t, x, y));
@@ -144,5 +162,13 @@ export function spokenPlaces(layout: Layout | null | undefined, library: BunkerT
   if ([...left, ...right].some((b) => !b)) return out;
   const five = (own: typeof left, other: typeof left, side: 'left' | 'right') =>
     [...own, other[2], other[1]].flatMap((b, i) => [`snake ${i + 1}`, `s${i + 1}`].map((name) => ({ name, base: 'snake', side, x: b!.x, y: b!.y, ...(name[1] === 'n' ? {} : { as: `snake ${i + 1}` }) })));
-  return [...out.filter((p) => p.base !== 'snake' || p.side === 'mid'), ...five(left, right, 'left'), ...five(right, left, 'right')];
+  const own = (side: 'left' | 'right') =>
+    WC26_NAMES.flatMap(([t, x, y, names]) => {
+      const b = near(t, side === 'left' ? x : FIELD_LENGTH - x, y);
+      const as = b && (out.find((p) => !p.as && p.x === b.x && p.y === b.y && p.base !== 'snake')?.name ?? names[0]);
+      return b ? names.map((name) => ({ name, base: name.replace(/ 1$/, ''), side, x: b.x, y: b.y, as })) : [];
+    });
+  const special = [...own('left'), ...own('right')];
+  const replaced = new Set(special.map((p) => p.base));
+  return [...out.filter((p) => (p.base !== 'snake' || p.side === 'mid') && !(p.as && replaced.has(p.base ?? ''))), ...five(left, right, 'left'), ...five(right, left, 'right'), ...special];
 }
