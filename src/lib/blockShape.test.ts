@@ -73,6 +73,24 @@ for (const [name, s] of Object.entries(SHAPES)) {
   });
 }
 
+for (const [name, s] of Object.entries(SHAPES))
+  test(`${name}: the ground a prone, kneeling, or standing opp can't see is painted hidden`, () => {
+    const rnd = random(3);
+    let hidden = 0;
+    for (const eye of [1, 3, 5.5])
+      for (let k = 0; k < 1500; k++) {
+        const a = rnd(0, 2 * Math.PI), far = rnd(10, 60), b = a + Math.PI + rnd(-0.4, 0.4), back = rnd(7, 25);
+        const w = open({ x: Math.cos(a) * far, y: Math.sin(a) * far }), px = Math.cos(b) * back, py = Math.sin(b) * back;
+        const hid = (x: number, y: number) => hiddenGround(w, eye, s.layers).some((o) => inside(o, x, y));
+        const h = hid(px, py);
+        // Skip spots within two inches of the edge.
+        if ([[0.15, 0], [-0.15, 0], [0, 0.15], [0, -0.15]].some(([x, y]) => hid(px + x, py + y) !== h)) continue;
+        assert.equal(!h, seesPoint(w, eye, s.layers, px, py, 0), `eye ${eye}, spot ${k}`);
+        if (h) hidden++;
+      }
+    assert.ok(hidden > 100, `${hidden} hidden spots checked`);
+  });
+
 test('A Dorito blocks less the higher you look, and nothing beside its tip', () => {
   const wide = (h: number) => {
     const l = SHAPES.Dorito.layers.find((b) => b.height >= h)!, y = between(l.outline, l.top!, (h - l.from!) / (l.height - l.from!)).filter((_, i) => i % 2);

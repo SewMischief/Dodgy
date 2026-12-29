@@ -153,7 +153,7 @@ export function hiddenPieces(at: { x: number; y: number; dir?: number; width?: n
   for (const b of blockers) {
     const o0 = b.outline;
     const n = o0.length / 2;
-    if (n < 3 || b.height < 0.3 || b.height < Math.min(eye, up)) continue;
+    if (n < 3 || (!b.top && b.height < 0.3) || b.height < Math.min(eye, up)) continue;
     if (b.top) {
       const p = within(b, at.x, at.y) || !(inView(b.outline) || inView(b.top)) ? null : shadow(b, at.x, at.y, eye, up);
       if (p) out.push([p]);
