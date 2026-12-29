@@ -135,3 +135,19 @@ test('a scoreboard set at both, or the breakouts, settle it without asking', () 
   assert.deepEqual([pair({ sideA: 'left', events: run(40) }, { sideA: 'left', events: run(41) })].map((r) => [r.slots.length, r.doubts.length]), [[4, 0]]);
   assert.deepEqual([pair({ sideA: 'left', events: run(40) }, { sideA: 'left', events: run(60) })].map((r) => [r.slots.length, r.doubts.length]), [[5, 0]]);
 });
+
+test('two points close together aren’t joined when what was logged says otherwise', () => {
+  const run = (y: number) => ({ sideA: 'left', events: ['1', '2', '3'].map((player) => ({ kind: 'move', phase: 0, team: 'A', player, x: 30, y })) });
+  // Bo tapped the third point in late, 40 seconds before the fourth began, and missed that one.
+  const ann = at([[0, 'A', run(10)], [180, 'B', run(30)], [360, 'A', run(50)], [540, 'B', run(70)], [720, 'A', run(90)]]);
+  const bo = (w: string, more?: object) => at([[0, 'A', run(10)], [180, 'B', run(30)], [500, w, more], [720, 'A', run(90)]].map(([s, x, r]) => [s, x, { ended: T + (s as number) * 1000 + 25_000, ...(r as object) }]) as Array<[number, string, object]>);
+  const third = [[0, 0], [1, 1], [2, 2], [3, -1], [4, 3]];
+  for (const w of ['A', 'B']) {
+    const { slots, doubts } = lineUp([ann, bo(w, run(50))]);
+    assert.deepEqual([slots, doubts], [third, []], `its breakouts say which, whoever won (${w})`);
+  }
+  // Only who won differs, in a point that close: it's asked, and never joined unasked.
+  const two = [at([[0, 'A'], [180, 'B'], [540, 'B'], [720, 'A']]), at([[0, 'A'], [180, 'B'], [500, 'A', { ended: T + 525_000 }], [720, 'A']])];
+  const { slots, doubts } = lineUp(two);
+  assert.deepEqual([slots.length, doubts.map((d) => d.one)], [5, [false]]);
+});

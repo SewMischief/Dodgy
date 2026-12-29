@@ -15,7 +15,7 @@ type P = Pick<Point, 'winner' | 'start'> & Partial<Pick<Point, 'began' | 'ended'
 const SAME_START = 30_000;
 /** A point lasts at most this long (ms): its result can be tapped hours after it ended. */
 export const LONGEST = 300_000;
-/** No two points start this close together (ms): there's a break between them. */
+/** Two points hardly ever start this close together (ms): there's a break between them. But one can be tapped in this late. */
 const BREAK = 75_000;
 /** How much of a copy has to fit the others' times before they're trusted. */
 const FITS = 0.6;
@@ -198,9 +198,9 @@ export function lineUp(copies: Array<{ points: P[] }>, said?: (a: [number, numbe
       // Only what's between the same two points, as this scout has them.
       const near = others
         .filter((q) => q.at[k] < 0 && slots.every((x) => x.at[k] < 0 || x.at[k] < i === x.s! < q.s!))
-        .sort((x, y) => Math.abs(x.s! - s) - Math.abs(y.s! - s))[0];
-      const one = near && sameOne(k, i, s, near, known);
-      if (!one) {
+        .sort((x, y) => Math.abs(x.s! - s) - Math.abs(y.s! - s))
+        .find((q) => sameOne(k, i, s, q, known));
+      if (!near) {
         slots.push(add(k, i, s, e));
         continue;
       }
@@ -221,13 +221,13 @@ export function lineUp(copies: Array<{ points: P[] }>, said?: (a: [number, numbe
       return one;
     }
     const apart = Math.abs(s - q.s!);
-    if (apart < BREAK) return true;
     const board = theirs.find((r) => r.p.start && mine.p.start);
     if (board) return board.score[0] === mine.score[0] && board.score[1] === mine.score[1] && (!mine.p.winner || !board.p.winner || mine.p.winner === board.p.winner);
     const runs = Math.max(...theirs.map((r) => sameRuns(r, mine)));
     if (Math.abs(runs) > 1) return runs > 0;
     const won = !!mine.p.winner && theirs.some((r) => r.p.winner === mine.p.winner);
-    const close = apart < shortest;
+    if (apart < BREAK && (won || !mine.p.winner || theirs.every((r) => !r.p.winner))) return true;
+    const close = apart < Math.max(BREAK, shortest);
     if (won !== close) asked.push({ a: [k, i], b: has[0], one: false });
     return won && close;
   };

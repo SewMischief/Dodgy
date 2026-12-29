@@ -16,7 +16,7 @@ import { dataUrlToFile, layersFile, layersFromText, layoutFile, layoutToCode, sa
 import { creditMarks, mergeMarks } from '../lib/layerShare';
 import { LAYERS, formatDates, layerShown, marksOf, pathToMark, shows } from '../lib/marks';
 import { framePicture } from '../lib/picture';
-import FieldCanvas, { type FieldApi, type Selection } from './FieldCanvas';
+import FieldCanvas, { centroid, standsOnEnd, type FieldApi, type Selection } from './FieldCanvas';
 import BunkerIcon from './BunkerIcon';
 import { bunkerIcons, cachedBunkerIcons } from '../lib/iconCache';
 import { Confirm, Sheet, TextPrompt, Toast } from './Sheet';
@@ -32,6 +32,7 @@ import { loadBlockers, useBlockers } from '../lib/useBlockers';
 import { gunFor, lanePaint, shooterHeight } from '../lib/laneLook';
 import { codesOn, pickedName, plainNames, setPub, twoLines } from '../lib/publicNames';
 import PublicName from './PublicName';
+import NameCard from './NameCard';
 import NameControls, { NameSideChips } from './NameControls';
 import type { Named } from '../lib/nameLabels';
 import FloatCard from './FloatCard';
@@ -524,6 +525,12 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     setMenu(null);
   };
 
+  /** Done: over the field, in the menu, and on a bunker's or zone's name card. */
+  const finish = () => {
+    setMode('edit');
+    setNaming(false);
+    setSelected(null);
+  };
   const startNaming = () => {
     if (!shows(settings, 'names')) onSettings({ show: { ...settings.show, names: true } });
     setMode('edit');
@@ -867,7 +874,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               items: review
                 ? []
                 : mode !== 'edit' || naming
-                  ? [{ key: 'done', label: 'Done', icon: WALK_ICON.done, on: true, onClick: () => { setMode('edit'); setNaming(false); setSelected(null); } }]
+                  ? [{ key: 'done', label: 'Done', icon: WALK_ICON.done, on: true, onClick: finish }]
                   : [
                       ...LAYERS.map((x) => ({ key: 'add-' + x.id, label: SHORT_ONE[x.id], icon: WALK_ICON.plus(x.color), onClick: () => startDraw(x.id) })),
                       { key: 'add-zone', label: '+ Zone', icon: WALK_ICON.plus(SHOW_SWATCH.zones), onClick: startZone },
@@ -1125,30 +1132,30 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           />
 
           {inWalk && !review && pub && selBunker && selType && (
-            <PublicName key={selBunker.id} layout={layout} b={selBunker} plain={pubNames?.get(selBunker.id)?.plain ?? selType.name} icon={<BunkerIcon t={selType} o={selBunker.orientation} size={36} byType={settings.colorByType} />} onName={(name) => put({ ...setPub(layout, selBunker.id, name), updatedAt: Date.now() })} />
+            <PublicName key={selBunker.id} layout={layout} b={selBunker} plain={pubNames?.get(selBunker.id)?.plain ?? selType.name} icon={<BunkerIcon t={selType} o={selBunker.orientation} size={36} byType={settings.colorByType} />} onName={(name) => put({ ...setPub(layout, selBunker.id, name), updatedAt: Date.now() })} onDone={finish} />
           )}
           {inWalk && !review && naming && !pub && selBunker && selType && (
-            <div className="inspector">
+            <NameCard key={selBunker.id} x={selBunker.x}>
               <div className="row gap-s wrap">
                 <BunkerIcon t={selType} o={selBunker.orientation} size={36} byType={settings.colorByType} />
                 <strong>{displayName(selBunker, selType)}</strong>
                 {settings.mirror && selBunker.twinId && <span className="muted small">Its mirror twin keeps its own names.</span>}
+                <button className="btn primary insp-done" onClick={finish}>Done</button>
               </div>
               <NameControls
-                key={selBunker.id}
                 item={selBunker}
                 autoFocus
                 hint={`Name it (e.g. Viper) · ${selType.name}`}
                 onChange={(patch) => nameEdit('bunkers', selBunker.id, patch)}
               />
               <NameSideChips side={settings.nameSide} onSide={(nameSide) => onSettings({ nameSide })} flip={settings.nameFlip} onFlip={(nameFlip) => onSettings({ nameFlip })} />
-              <p className="muted small">Side 1 is the name from the left end, side 2 from the right. Names are a layer: turn them on or off in Layers.</p>
-            </div>
+              <p className="muted small">{standsOnEnd() ? 'Side 1 is from the bottom end, side 2 from the top.' : 'Side 1 is the name from the left end, side 2 from the right. Names are a layer: turn them on or off in Layers.'}</p>
+            </NameCard>
           )}
 
           {inWalk && !review && selZone && (
-            <div className="inspector">
-              <div className="row gap-s wrap">
+            <NameCard key={selZone.id} x={centroid(selZone.points)[0]}>
+              <div className="row gap-s wrap zone-row">
                 <strong className="zone-name">Zone</strong>
                 {ZONE_COLORS.map((c) => (
                   <button
@@ -1169,10 +1176,11 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                 >
                   Delete zone
                 </button>
+                <button className="btn primary" onClick={finish}>Done</button>
               </div>
-              <NameControls key={selZone.id} item={selZone} onChange={(patch) => nameEdit('zones', selZone.id, patch)} />
+              <NameControls item={selZone} onChange={(patch) => nameEdit('zones', selZone.id, patch)} />
               <p className="muted small">Drag the zone to move it, or drag the white dots to stretch it. Moves and shots logged inside it get its name.</p>
-            </div>
+            </NameCard>
           )}
 
         </main>

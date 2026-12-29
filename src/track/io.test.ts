@@ -210,3 +210,22 @@ test('my own log comes back from a newer file, and stays mine', async () => {
   assert.match(await importAny(sent(3, 60)), /yours stayed/);
   assert.equal(await points('mygame'), 4);
 });
+
+test('a newer file with fewer calls in a point doesn’t take the place of my fuller log, and Game over stays', async () => {
+  const withCalls = (n: number, more: Partial<Match> = {}) => {
+    const m = pointed('my', 2, more);
+    const [e] = m.points[1].events;
+    m.points[1] = { ...m.points[1], done: undefined, winner: undefined, events: Array.from({ length: n }, (_, i) => ({ ...e, id: `c${i}` })) };
+    return m;
+  };
+  const calls = async () => (await loadMatch('mygame'))!.points[1].events.length;
+  await saveMatch(withCalls(9, { updatedAt: 50, endedAt: 50 }));
+  assert.match(await importAny(file('my', { match: withCalls(3, { updatedAt: 60 }) })), /1 already here.*things that aren’t in the file, so yours stayed/);
+  assert.equal(await calls(), 9);
+  // A timeout only mine has.
+  await saveMatch(withCalls(9, { updatedAt: 50, endedAt: 50, timeoutsA: 1 }));
+  assert.match(await importAny(file('my', { match: withCalls(9, { updatedAt: 60 }) })), /yours stayed/);
+  // One with everything mine has comes in, and the game is still over.
+  assert.equal(await importAny(file('my', { match: withCalls(10, { updatedAt: 60, timeoutsA: 1 }) })), 'Added 1 match');
+  assert.deepEqual([await calls(), (await loadMatch('mygame'))!.endedAt], [10, 50]);
+});

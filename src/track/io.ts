@@ -189,19 +189,20 @@ export async function importAny(text: string): Promise<string> {
       // Also with a game that's already here: notes this device doesn't have are added, and none is changed.
       await restoreNotes(cleanNotes(it.notes).filter((n) => n.note.matchId === m.id).map((n) => ({ ...n, note: { ...n.note, packed: undefined } })));
       const here = await loadMatch(m.id);
-      // An older copy never takes the place of a newer one. My own changes only for one with every point mine has.
+      // An older copy never takes the place of a newer one. My own changes only for one with everything mine has.
       const older = !!here && here.updatedAt > m.updatedAt;
-      const loses = !!here && !here.imported && !older && here.points.some((p) => (p.done || p.events.length > 0) && !m.points.some((q) => q.id === p.id));
+      const loses = !!here && !here.imported && !older && hasMore(here, m);
       if (here && (older || loses || (!here.imported && here.updatedAt === m.updatedAt))) {
         // What was settled in it still comes along.
         const { picks, same, fixes } = keepAnswers(here, m);
         if (here.imported) await saveMatch({ ...here, ...(picks && { picks }), ...(same && { same }), ...(fixes && { fixes }) });
         if (older) news.add('The one here is newer, so it stayed');
-        if (loses) news.add('Yours has points that aren’t in the file, so yours stayed');
+        if (loses) news.add('Yours has things that aren’t in the file, so yours stayed');
         skipped++;
         continue;
       }
-      await saveMatch({ ...(here ? keepAnswers(here, m) : m), imported: here ? here.imported : true });
+      // Game over, once tapped on my own, stays tapped.
+      await saveMatch({ ...(here ? keepAnswers(here, m) : m), ...(here && !here.imported && { endedAt: m.endedAt ?? here.endedAt }), imported: here ? here.imported : true });
       matches++;
     }
   }
@@ -291,6 +292,21 @@ export function idsHere(theirs: Tournament, mine: Tournament, library: Library, 
     if (!teams.some(([a]) => a === t) && mine.teams.some((m) => m.id === t.id)) ids.set(t.id, `${t.id}-${norm(t.name).replace(/[^a-z0-9]/g, '')}`);
   }
   return ids;
+}
+
+/** Whether my log has anything scouted that the other version of it lacks: a point, its result, a call in it, or a timeout. */
+function hasMore(mine: Match, other: Match): boolean {
+  const points = new Map(other.points.map((p) => [p.id, p]));
+  return (
+    mine.timeoutsA > other.timeoutsA ||
+    mine.timeoutsB > other.timeoutsB ||
+    mine.points.some((p) => {
+      const q = points.get(p.id);
+      if (!q) return p.done || p.events.length > 0;
+      const calls = new Set(q.events.map((e) => e.id));
+      return (p.done && !q.done) || (p.winner && !q.winner) || p.events.some((e) => !calls.has(e.id));
+    })
+  );
 }
 
 /** Ids are also inside longer keys ("A:player"), so every one in the text is changed. */
