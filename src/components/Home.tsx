@@ -12,19 +12,18 @@ const EventHome = lazy(() => import('./EventHome'));
 const EventSheet = lazy(() => import('./EventSheet'));
 
 /** Prep's first page, and Scout's Now while an event is Live: the current event and what it needs. */
-export default function Home({ live, events }: { live: boolean; events: Omit<EventHomeProps, 'theme' | 'onNew' | 'onOver'> }) {
+export default function Home({ live, events }: { live: boolean; events: Omit<EventHomeProps, 'theme' | 'onNew' | 'onTitle'> }) {
   const { theme } = useContext(ThemeContext);
   const [adding, setAdding] = useState(false);
   /** A new event shows as soon as it's made. */
   const [made, setMade] = useState(0);
-  /** The page shows a finished event, which isn't next up. */
-  const [over, setOver] = useState(false);
+  const [title, setTitle] = useState('Events');
   useDodgyItems([{ key: 'events', label: 'All events', icon: SECTION_ICON.events, onClick: events.onBuild }]);
   return (
     <div className="menu">
-      <PageHead page="home" title={live ? 'Now' : over ? 'Finished' : 'Next up'} add={{ label: 'New event', onClick: () => setAdding(true) }} />
+      <PageHead page="home" title={live ? 'Now' : title} add={{ label: 'New event', onClick: () => setAdding(true) }} />
       <Suspense fallback={<div className="ev-home" />}>
-        <EventHome key={made} theme={lookById(theme).id} onNew={() => setAdding(true)} onOver={setOver} {...events} />
+        <EventHome key={made} theme={lookById(theme).id} onNew={() => setAdding(true)} onTitle={setTitle} {...events} />
       </Suspense>
       {adding && (
         <Suspense fallback={null}>

@@ -1,6 +1,6 @@
 // Safe startup (Plan B step 1): the one-time steps that run as Dodgy opens, as one ordered list.
 // Each step catches its own errors, so one failure can't stop the rest or leave the app on "Loading…".
-// A failed step says so in plain words and tries again next launch. Steps that move saved data
+// A failed step says so in plain words (on Home) and tries again next launch. Steps that move saved data
 // (Plan B steps 4 and 5) are added to this list.
 import type { BunkerType, Settings } from './types';
 
@@ -16,6 +16,8 @@ export interface StartupStep {
   once?: string;
   /** Run only after these steps have run (on this launch or an earlier one). */
   after?: string[];
+  /** Nice to have: when it couldn't download on a weak signal, it says nothing and comes next time. */
+  extra?: boolean;
   /** Run only when this is true. */
   when?: (s: Settings) => boolean;
   /** Returns whatever it changed. */
@@ -32,6 +34,9 @@ export const withFlags = (s: Settings, add: string[], drop: string[] = []): Sett
   ...s,
   seeded: [...(s.seeded ?? []).filter((f) => !drop.includes(f) && !add.includes(f)), ...add],
 });
+
+/** A part of Dodgy that couldn't download, in Chrome's, Safari's, and Firefox's words. */
+const noDownload = (e: unknown) => e instanceof TypeError && /dynamically imported module|importing a module script failed/i.test(e.message);
 
 export async function runStartup(
   steps: StartupStep[],
@@ -53,7 +58,7 @@ export async function runStartup(
       st = { settings, library: out.library ?? st.library };
     } catch (e) {
       console.warn(`${step.label} did not finish; it will try again next launch.`, e);
-      failed.push(step.label);
+      if (!step.extra || !noDownload(e)) failed.push(step.label);
     }
   }
   return { ...st, failed };

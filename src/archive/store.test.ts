@@ -5,7 +5,8 @@ import { fullAfter, roomAgain } from '../../scripts/test-device.mjs';
 const { clear, delMany, get, set } = await import('idb-keyval');
 const archive = await import('./store.ts');
 const { deleteLayout, listLayouts, loadLayout, loadPhoto, saveLayout, savePhoto } = await import('../lib/store.ts');
-const { deleteEvent, forgetLayout, loadEvent, saveEvent } = await import('../events/store.ts');
+const { deleteEvent, forgetLayout, listEvents, loadEvent, saveEvent } = await import('../events/store.ts');
+const { leadEvent, pickEvent } = await import('../events/pick.ts');
 const { loadBreakouts, saveBreakouts } = await import('../track/store.ts');
 const { clipAudio, listNotes } = await import('../track/gameNotesStore.ts');
 const { cleanupPlan, clipKey } = await import('../track/gameNotes.ts');
@@ -69,6 +70,25 @@ test('what changes on a closed layout is what Reopen, a shared file, and closing
   await archive.statusChanged('e1', 'setup', 'closed');
   assert.deepEqual((await archive.loadPack('e1'))!.layouts, [changed]);
   assert.equal((await listLayouts()).length, 1);
+});
+
+test('reopening counts as picking it, from the Archive or its own page, though it’s over', async () => {
+  const leads = async () => leadEvent(await listEvents())?.id;
+  const later = { ...event, id: 'e2', name: 'Next Cup', status: 'setup', layoutIds: [], start: '2999-01-01' };
+  for (const reopen of [() => archive.reopen('e1'), async () => {
+    await saveEvent({ ...event, start: '2020-01-01', status: 'setup' } as never);
+    await archive.statusChanged('e1', 'closed', 'setup');
+  }]) {
+    await clear();
+    localStorage.clear();
+    await closed();
+    await saveEvent({ ...event, start: '2020-01-01' } as never);
+    await saveEvent(later as never);
+    pickEvent(later as never);
+    assert.equal(await leads(), 'e2');
+    await reopen();
+    assert.equal(await leads(), 'e1');
+  }
 });
 
 test('a layout deleted after closing doesn’t come back with Reopen', async () => {

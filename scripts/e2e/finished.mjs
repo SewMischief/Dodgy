@@ -67,7 +67,7 @@ async function dayAfter() {
   check(s.field === `Plan on ${WC}`, `Home’s field stays ${WC}’s (${s.field})`);
   check(s.menu.includes('Nothing coming up') && !s.menu.includes(WC), `the day after, the menu says so (${s.menu.replace(/\n/g, ' / ')})`);
   check(s.scout.includes('Nothing on now or coming up.') && !s.scout.includes(WC) && !s.scout.includes('NOW'), 'and Scout');
-  check(s.prep.includes('Nothing coming up') && !s.prep.includes('things left'), 'and Prep');
+  check(s.prep.includes('Nothing coming up') && s.prep.startsWith('Events') && !s.prep.includes('Next up'), 'and Prep, titled Events, not Next up');
   const card = page.locator('.ev-strip .ev-card', { hasText: WC });
   const seen = await card.evaluate((c) => { const r = c.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; });
   check(seen && /finished/i.test(await card.innerText()), 'where the finished one is in view, and says Finished');
@@ -95,6 +95,18 @@ async function dayAfter() {
   await page.getByRole('button', { name: 'Close out' }).waitFor();
   const r = await d.says();
   check(r.menu.includes(WC) && r.scout.includes(WC), 'closed and reopened, it opens again');
+
+  // Closed, then reopened from the Archive.
+  await page.getByRole('button', { name: 'Close out' }).click();
+  await page.getByRole('button', { name: 'Reopen' }).waitFor();
+  await page.evaluate(() => { localStorage.removeItem('dodgy:currentEvent'); localStorage.setItem('dodgy:place', '{"name":"archive"}'); });
+  await page.reload();
+  await page.locator('.arc-body .lib-row', { hasText: WC }).click();
+  await page.locator('.arc-open').getByRole('button', { name: 'Reopen' }).click();
+  await page.locator('.sheet, .sheet-backdrop').getByRole('button', { name: 'Reopen' }).last().click();
+  await page.locator('.event-screen').waitFor();
+  const a = await d.says();
+  check(a.menu.includes(WC) && a.menu.includes('Finished') && a.scout.includes(WC) && a.prep.includes(WC), 'and so it does reopened from the Archive');
 
   // The next one takes over.
   await page.locator('.pg-add').click();

@@ -46,7 +46,7 @@ export const STARTUP_STEPS: StartupStep[] = [
   // Goldy's Jungle Cats scouting: roster numbers and positions, player notes, and Cincy team notes (Dec 12).
   { label: 'Adding the Jungle Cats scouting', once: 'jungle-cats-scouting', after: ['worldcup-2026-tour'], run: async () => (await import('../track/seedJungleCats')).addJungleCatsScouting() },
   // Headshots of the Jungle Cats players, from Goldy's slides (Dec 13; keeps photos already picked).
-  { label: 'Adding the Jungle Cats photos', once: 'jungle-cats-photos', after: ['worldcup-2026-tour'], run: async () => (await import('../track/seedJungleCats')).addJungleCatsPhotos() },
+  { label: 'Adding the Jungle Cats photos', once: 'jungle-cats-photos', extra: true, after: ['worldcup-2026-tour'], run: async () => (await import('../track/seedJungleCats')).addJungleCatsPhotos() },
   // The World Cup 2026 Doritos, refitted to the NXL map after the Doritos were resized (Goldy, Dec 12).
   { label: 'Refitting the World Cup 2026 Doritos', once: 'worldcup-2026-doritos-fit', after: ['worldcup-2026-tour'], run: async () => (await import('../track/seedWorldCup2026')).fitWorldCup2026Doritos() },
   // The World Cup 2026 Center wedge lies down, long side across the field (Goldy's pick C, Dec 20). Copies nobody changed.

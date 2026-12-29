@@ -208,7 +208,8 @@ export default function App() {
           <VersionTag />
           {note}
           <div className="app-main">
-            {failed.length > 0 && (
+            {/* Only on Home, so it never covers a field, a game, or their buttons. */}
+            {failed.length > 0 && place === 'start' && (
               <p className="startup-failed" role="status">
                 Dodgy couldn’t finish: {failed.join(', ')}. Everything else works, and it will try again next time Dodgy opens.
                 <button className="btn" onClick={() => setFailed([])} aria-label="Close this message"><Ic n="cross" /></button>
