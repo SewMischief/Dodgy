@@ -75,6 +75,13 @@ export const STARTUP_STEPS: StartupStep[] = [
     after: ['sizes-dec22'],
     run: ({ library }) => ({ library: measuredSizes(library, ['giantwedge', 'wedge', 'dorito']) }),
   },
+  // The big Dorito is 7 ft at the tip (Goldy, Dec 29).
+  {
+    label: 'Setting the Dorito to 7 ft',
+    once: 'dorito-7ft',
+    after: ['sizes-dec22-wedges'],
+    run: ({ library }) => ({ library: measuredSizes(library, ['dorito']) }),
+  },
   // Retired themes, quick to check every launch: a saved old theme (Standard, Linen, Blaze, and older names, retired
   // Dec 11 and Dec 20) switches to its new one (src/lib/renames.ts) with that theme's bunker colors.
   {
