@@ -12,7 +12,7 @@ for(const[n,q]of Object.entries(poses))for(const hd of[1,-1])for(const[vx,vy]of[
 return{looked,lowest,bad}`)],
 // Where the barrel ends comes from the model, so this still checks a new marker.
 ['_paint leaves the barrel',F(`opt.view3=0;opt.size=1;opt.mode='practice';loadLayout(0);startMatch();while(phase!=='live')tick(1/60);const p=P[0],r={},bad=[];view.yaw=view.pitch=0;
-for(const hd of[1,-1]){p.hd=hd;for(let i=0;i<30;i++)draw(1/30,1);let s;hand.traverse(o=>{if(o.isSkinnedMesh)s=o});hand.updateMatrixWorld();const at=s.geometry.attributes.position,ji=s.geometry.attributes.skinIndex,gun=s.skeleton.bones.length-1,q=[]; // the marker is the last joint
+for(const hd of[1,-1]){p.hd=hd;for(let i=0;i<30;i++)draw(1/30,1);const s=hand.who.mesh;hand.updateMatrixWorld();const at=s.geometry.attributes.position,ji=s.geometry.attributes.skinIndex,gun=s.skeleton.bones.length-1,q=[]; // the marker is the last joint
  for(let i=0;i<at.count;i++)if(ji.getX(i)===gun)q.push(new THREE.Vector3().fromBufferAttribute(at,i).applyMatrix4(s.skeleton.boneInverses[gun]));
  const far=Math.max(...q.map(v=>v.x)),end=q.filter(v=>v.x>far-.01),tip=new THREE.Vector3();for(const v of end)tip.addScaledVector(v,1/end.length);
  tip.applyMatrix4(hand.matrixWorld).project(handC);const m=muzzle(),paint=new THREE.Vector3(p.x+3+m[0],p.ez+m[2],p.y+m[1]).project(cam),off=+hyp((paint.x-tip.x)*innerWidth/2,(paint.y-tip.y)*innerHeight/2).toFixed(1);

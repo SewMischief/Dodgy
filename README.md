@@ -70,6 +70,8 @@ node scripts/e2e/play/run.cjs [name]                  # what happens inside the 
 node scripts/e2e/play/saved-fields.cjs                # the game on fields of your own: colors, sizes, added bunkers, empty, a blocked start
 node scripts/e2e/play/buttons-fit.cjs                 # the game's buttons fit on 12 iPhone and iPad sizes (real-touch-*.cjs there use real taps)
 node scripts/e2e/play/cards-fit.cjs                   # the game's cards keep their last buttons in view, and the layout list picks
+node scripts/e2e/play/opens-first.cjs                 # the game's menu opens before its players are in, a match waits for them, and a failed download says so
+node scripts/e2e/play/stays-sharp.cjs                 # the game draws a steady 30 pictures a second on phones and tablets, up to 60 on computers, and how sharp
 node scripts/e2e/textsize.mjs [--device="iPhone SE (3rd gen)"] # step 9: no tiny words, no text box under 16 px, nothing wider than the screen, on 34 pages
 ```
 

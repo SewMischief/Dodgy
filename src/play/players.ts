@@ -1,5 +1,5 @@
 // Made by AC. The players you see in Play: one body on sixteen joints, dressed by a picture. Names and numbers are drawn here.
-// model.ts has to have loaded first (main.ts waits for it).
+// model.ts has to have loaded first, so the game only reads this file after that.
 import * as THREE from 'three';
 import { ALIEN, BLOCK, OCTAGON } from './letters';
 import { all, type Look, looks, ownLooks, src, worn } from './model';
@@ -91,15 +91,15 @@ const PLACES = 'varying vec2 vMapUv;\n#define vNormalMapUv vMapUv\n#define vAoMa
 // teammates and opponents each get their own skin and headwrap; you keep the first
 const SKIN = [[1, 1, 1], [.5, .4, .35], [.86, .78, .72], [.3, .23, .2], [1.04, .98, .95]], WRAP = [[1, 1, 1], [.07, .07, .08], [1.15, 1.2, 1.3], [.5, .52, .56], [.75, .7, .12]];
 function wear(base: Look, dyed: boolean, kit: string, who: number, tag: THREE.Texture, hit = new THREE.Vector4(), joints?: { value: unknown }) {
-  const m = base.clone(), own = { label: { value: tag }, kit: { value: new THREE.Color(kit) }, skin: { value: SKIN[who % 5] }, wrap: { value: WRAP[who % 5] }, hit: { value: hit }, ...(joints && { joints }) };
+  const m = base.clone(), own = { label: { value: tag }, kit: { value: new THREE.Color(dyed ? kit : '#fff') }, skin: { value: SKIN[who % 5] }, wrap: { value: WRAP[who % 5] }, hit: { value: hit }, ...(joints && { joints }) };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, own);
     s.vertexShader = 'attribute vec2 uv1;varying vec2 vTag;varying vec3 vRest;\n' + s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvTag=uv1;vRest=position;\n#ifdef USE_SKINNING\nif(skinIndex.x>1.)vRest.x=9.;\n#endif');
     for (const [k, v] of Object.entries(BEND)) s.vertexShader = s.vertexShader.replace(`#include <${k}>`, `#ifdef USE_SKINNING\n${v}\n#endif`);
-    s.fragmentShader = HEAD + s.fragmentShader.replace('#include <uv_pars_fragment>', PLACES).replace('#include <map_fragment>', '#include <map_fragment>\n' + (dyed ? DYE : '') + INK).replace('#include <lights_fragment_maps>', SKY).replace('#include <lights_fragment_end>', CALM).replace('#include <aomap_fragment>', SHADE)
+    s.fragmentShader = HEAD + s.fragmentShader.replace('#include <uv_pars_fragment>', PLACES).replace('#include <map_fragment>', '#include <map_fragment>\n' + DYE + INK).replace('#include <lights_fragment_maps>', SKY).replace('#include <lights_fragment_end>', CALM).replace('#include <aomap_fragment>', SHADE)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughness*orm.g;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=metalness*orm.b;');
   };
-  m.customProgramCacheKey = () => (dyed ? 'player any color' : 'player');
+  m.customProgramCacheKey = () => 'player'; // one shader for everyone, your own arms, and the pod: a phone needs a while to get each one ready
   return m;
 }
 
@@ -189,13 +189,16 @@ export function pod() {
   const { start, count } = info.pod, ix = PG.index!, ids = new Map<number, number>(), tri: number[] = [];
   for (let i = 0; i < count * 3; i++) { const v = ix.getX(start * 3 + i); if (!ids.has(v)) ids.set(v, ids.size); tri.push(ids.get(v)!); }
   const pick = (n: string, size: number) => { const a = PG.getAttribute(n), o = new Float32Array(ids.size * size); for (const [v, i] of ids) for (let k = 0; k < size; k++) o[i * size + k] = a.getComponent(v, k); return new THREE.BufferAttribute(o, size); };
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', pick('position', 3)); g.setAttribute('normal', pick('normal', 3)); g.setAttribute('uv', pick('uv', 2)); g.setAttribute('uv1', pick('uv1', 2)); g.setIndex(tri);
+  const g = new THREE.BufferGeometry(); for (const [n, size] of [['position', 3], ['normal', 3], ['uv', 2], ['uv1', 2], ['skinIndex', 4], ['skinWeight', 4]] as const) g.setAttribute(n, pick(n, size)); g.setIndex(tri);
   // stand it up: the lid is its wide end
   const p = g.getAttribute('position') as THREE.BufferAttribute, mid = new THREE.Vector3(), a = new THREE.Vector3(), far = new THREE.Vector3();
   g.computeBoundingBox(); g.boundingBox!.getCenter(mid);
   for (let i = 0; i < p.count; i++) { a.fromBufferAttribute(p, i).sub(mid); if (a.lengthSq() > far.lengthSq() && a.y > 0) far.copy(a); }
   g.translate(-mid.x, -mid.y, -mid.z); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(far.normalize(), new THREE.Vector3(0, 1, 0)));
-  return new THREE.Mesh(g, wear(looks[worn()]!, false, '#fff', 0, label('A', '', '')));
+  // it has joints that never move, only so it can share the players' shader
+  const still = new THREE.Skeleton(REST.map(() => new THREE.Bone()), REST.map(() => new THREE.Matrix4())), m = new THREE.SkinnedMesh(g, wear(looks[worn()]!, false, '#fff', 0, label('A', '', ''), undefined, { get value() { return still.boneMatrices; } }));
+  m.bind(still, new THREE.Matrix4()); m.frustumCulled = false;
+  return m;
 }
 /** Closes the free hand around a pod held at `at`, the way it holds the foregrip. */
 export function holdPod(w: Player, right: boolean, at: THREE.Matrix4): V3 {

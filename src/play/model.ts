@@ -1,5 +1,5 @@
-// Made by AC. Gets the players' shapes and pictures. main.ts waits for load() and only then opens the game, so nothing in the
-// game has to wait while it's being read: Safari can hang or fail on a file that does (bugs.webkit.org/show_bug.cgi?id=242740).
+// Made by AC. Gets the players' shapes and pictures. The game opens with an empty field, and then it calls load() and loadOwn(),
+// so the menu doesn't wait for the players.
 import * as THREE from 'three';
 import { type GLTF, GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { JERSEY } from './kit';
@@ -8,7 +8,7 @@ import OWN from './own.glb?url';
 
 export type Look = THREE.MeshStandardMaterial;
 /** Everyone, and your own marker and arms. */
-export let all: GLTF, mine: GLTF;
+export let all: GLTF, mine: GLTF | undefined;
 /** The shapes, by name: near, far, tiny, and own. */
 export const src: Record<string, THREE.SkinnedMesh> = {};
 const NAMES = { A: 'UJ-A', B: 'UJ-B', any: 'any color' };
@@ -24,12 +24,25 @@ async function look(from: GLTF, into: typeof looks, k: keyof typeof NAMES) {
   into[k] = m;
 }
 /** Gets a jersey's pictures ready. Only the one your team wears is, so the other takes up no memory. */
-export const outfit = (j: 'A' | 'B') => Promise.all([look(all, looks, j), look(mine, ownLooks, j)]);
+export const outfit = (j: 'A' | 'B') => Promise.all([look(all, looks, j), mine && look(mine, ownLooks, j)]);
 /** The jersey to draw: the one asked for, or your team's while that one's pictures aren't ready. */
 export const worn = (j = JERSEY) => (looks[j] ? j : looks[JERSEY] ? JERSEY : 'A');
+// Both files start coming in right away, while the app gets the field ready.
+const files = [FILE, OWN].map((f) => fetch(f).then((r) => r.arrayBuffer()));
+for (const f of files) f.catch(() => {}); // whoever waits for it hears about it
+async function shapes(file: Promise<ArrayBuffer>) {
+  const g = await new GLTFLoader().parseAsync(await file, '');
+  g.scene.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh) src[m.name] = m; });
+  return g;
+}
 export async function load() {
-  [all, mine] = await Promise.all([FILE, OWN].map((f) => new GLTFLoader().loadAsync(f)));
-  for (const g of [all, mine]) g.scene.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh) src[m.name] = m; });
+  all = await shapes(files[0]);
   await Promise.all([outfit(JERSEY), look(all, looks, 'any')]);
   if (!looks[JERSEY]) await outfit('A');
+}
+/** Your own marker and arms. */
+export async function loadOwn() {
+  const g = await shapes(files[1]);
+  await look(g, ownLooks, worn());
+  mine = g;
 }
