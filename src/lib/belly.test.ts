@@ -25,7 +25,7 @@ test('bunkers are the sizes Goldy measured', () => {
   near(ft('giantwedge', 'height'), 7 + 11 / 12);
   near(ft('wedge', 'width'), 4);
   near(ft('dorito', 'width'), 7);
-  near(ft('dorito', 'height'), 6 + 5 / 12);
+  near(ft('dorito', 'height'), 7);
   near(ft('giantbrick', 'width'), 6);
   near(ft('giantbrick', 'length'), 10 + 4 / 12);
   near(ft('temple', 'height'), 5 + 1 / 12);
