@@ -5,6 +5,8 @@ import Konva from 'konva';
 import { Circle, Group, Layer, Line, Rect, Stage, Text } from 'react-konva';
 import type { BunkerType, Layout } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH, GRID } from '../lib/types';
+import { twoLines } from '../lib/publicNames';
+import type { NameTag } from './myNames';
 import { colorsOf, footprint, palette, typeById } from '../lib/library';
 
 // A still picture of the field and its bunkers, with whatever the tracking screen draws on top.
@@ -54,9 +56,11 @@ interface Props {
   children?: ReactNode;
   /** Drawn under the bunkers (heat maps). */
   under?: ReactNode;
+  /** Bunker names, over the bunkers and under the players. */
+  tags?: NameTag[];
 }
 
-const FieldView = forwardRef<Konva.Stage, Props>(function FieldView({ fit, layout, library, dim, children, under }, ref) {
+const FieldView = forwardRef<Konva.Stage, Props>(function FieldView({ fit, layout, library, dim, children, under, tags }, ref) {
   const g = { x: fit.ox, y: fit.oy, scaleX: fit.scale, scaleY: fit.scale, rotation: fit.turn ? -90 : 0 };
   // The field and bunkers are memo'd: moving players redraws only the top layer, not the whole field.
   return (
@@ -72,12 +76,33 @@ const FieldView = forwardRef<Konva.Stage, Props>(function FieldView({ fit, layou
       <Layer listening={false} opacity={dim ? 0.55 : 1}>
         <FieldBunkers ox={fit.ox} oy={fit.oy} scale={fit.scale} turn={fit.turn} layout={layout} library={library} paint={look.id + palette.body + palette.cap + palette.mirror} />
       </Layer>
+      {!!tags?.length && (
+        <Layer listening={false}>
+          <NameTags fit={fit} tags={tags} />
+        </Layer>
+      )}
       <Layer listening={false}>
         <Group {...g}>{children}</Group>
       </Layer>
     </Stage>
   );
 });
+
+/** Our codes in white, and under each one the scout's own name in yellow (Goldy's pick SN-B). About the same size at any zoom, and a little bigger on an iPad. */
+const NameTags = memo(function NameTags({ fit, tags }: { fit: Fit; tags: NameTag[] }) {
+  const size = Math.max(10, Math.min(15, fit.scale * 2.4));
+  const w = size * 12;
+  return tags.map((t) => {
+    const [x, y] = fit.turn ? [fit.ox + t.y * fit.scale, fit.oy - t.x * fit.scale] : [fit.ox + t.x * fit.scale, fit.oy + t.y * fit.scale];
+    const lines = [[t.ours, '#ffffff'], [t.mine, '#fde047']].filter(([s]) => s).map(([s, color]) => ({ text: twoLines(s), color, h: size * twoLines(s).split('\n').length }));
+    let top = y - lines.reduce((n, l) => n + l.h, 0) / 2;
+    return lines.map((l) => {
+      const at = top;
+      top += l.h;
+      return <Text key={t.id + l.color} x={x - w / 2} y={at} width={w} align="center" text={l.text} fontSize={size} lineHeight={1} fontStyle="bold" fontFamily={uiFont()} fill={l.color} stroke="#000" strokeWidth={size * 0.24} fillAfterStrokeEnabled lineJoin="round" listening={false} perfectDrawEnabled={false} />;
+    });
+  });
+}, (a, b) => a.tags === b.tags && a.fit.scale === b.fit.scale && a.fit.ox === b.fit.ox && a.fit.oy === b.fit.oy && a.fit.turn === b.fit.turn);
 
 const ZONE_DASH = [1.6, 1.2];
 

@@ -62,6 +62,8 @@ export interface PlacedBunker {
   name?: string;
   /** The name seen from the other end (side 2); unset = the same name from both ends (src/lib/nameLabels.ts). */
   name2?: string;
+  /** Its name for people outside the team; unset = its plain name (src/lib/publicNames.ts). Never one of our codes. */
+  pub?: string;
   /** Its name label nudged and turned (Goldy). */
   nameAt?: NameAt;
   /** Flipped over (mirror image). Mirrored twins are flipped. */

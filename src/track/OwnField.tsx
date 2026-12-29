@@ -17,6 +17,7 @@ import { type Own, cutShort, didIn, facing, marked, onField, playedOf, putMove, 
 import { type Move, type Pt, shotFrom, spot } from './runs';
 import type { PlacedOutline } from './select';
 import { toReal, spreadOut } from './spread';
+import type { NameTag } from './myNames';
 import type { TeamKey } from './types';
 import { useRunDrags } from './useRunDrags';
 import { fmtSecs } from './watch';
@@ -32,11 +33,13 @@ export interface Open {
   edit: boolean;
 }
 
-export default function OwnField({ p, over, layout, library, placed, states, colors, ink, number, name, showNames, picked, onPick, open, onOpen, change, now, staff, undo }: {
+export default function OwnField({ p, over, layout, tags, library, placed, states, colors, ink, number, name, showNames, picked, onPick, open, onOpen, change, now, staff, undo }: {
   p: Own;
   /** The point has ended: only its set steps can still be put right. */
   over: boolean;
   layout: Layout | null;
+  /** Bunker names on the field. */
+  tags?: NameTag[];
   library: BunkerType[];
   placed: PlacedOutline[];
   states: Map<string, PlayerState>;
@@ -255,7 +258,7 @@ export default function OwnField({ p, over, layout, library, placed, states, col
     <>
       <div className="field-area">
         <div ref={wrapRef} className={'field-wrap' + (drags.shooting ? ' shooting' : '')} {...drags.field}>
-          <FieldView fit={fit} layout={layout} library={library}>
+          <FieldView fit={fit} layout={layout} library={library} tags={tags}>
             {men.map((_, i) => (i === slot ? null : b.slots[i].steps.length || live?.i === i ? drawStep(i, live?.i === i ? stepOf(i) : Math.max(...b.slots[i].steps.map((s) => s.beat))) : null))}
             {slot >= 0 && Array.from({ length: open?.edit ? count : at }, (_, k) => drawStep(slot, k + 1))}
             {slot >= 0 && !live && Array.from({ length: count }, (_, k) => {
