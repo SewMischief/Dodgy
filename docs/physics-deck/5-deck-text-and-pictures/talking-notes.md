@@ -231,44 +231,44 @@ FILM NUMBERS: after the step, shooters at (3, 54), (5.5, 60), and (3, 66) ft. Do
 
 Different question: forget timing. Where can paint never reach at all?
 Our three shooters, left, center, and right, fire from the start box. Black fog is danger: all three can hit you there. Thin fog, only one or two can. Clear ground inside the white line is safe: none of them can. The target is the same everywhere: a crouched player, 3 and a half feet tall.
-About 28% of their half is safe from the box. One step each takes it to 23%.
+About 29% of their half is safe from the box. One step each takes it to 24%.
 Note: These bunkers are not modeled accurately. Everything is approximate. For now.
 
 TEST SETUP: One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
-EVERYTHING ON THIS SLIDE, WORD FOR WORD: Off the break · Midwest Open, Cincinnati · 3 v 3; Safe ground: where paint can’t reach; Our three (yellow) fire from the start box (left, center, and right) at a 5 ft shooting height.; Black fog = all 3 can hit you; Thin fog = only 1 or 2 can; Clear = safe: none of the 3 can; 28% of their half is safe; About 2,340 sq ft. After one 2.5 ft step each: 23%.; Note: These bunkers are not modeled accurately. Everything is approximate. For now.
+EVERYTHING ON THIS SLIDE, WORD FOR WORD: Off the break · Midwest Open, Cincinnati · 3 v 3; Safe ground: where paint can’t reach; Our three (yellow) fire from the start box (left, center, and right) at a 5 ft shooting height.; Black fog = all 3 can hit you; Thin fog = only 1 or 2 can; Clear = safe: none of the 3 can; 29% of their half is safe; About 2,390 sq ft. After one 2.5 ft step each: 24%.; Note: These bunkers are not modeled accurately. Everything is approximate. For now.
 THE PICTURE OR FILM SHOWS: Top-down view of the NXL Cincinnati layout with our three shooters (left, center, and right; yellow) at our start box. Black fog covers the ground all three can hit, thin fog the spots only one or two can hit, and a white line marks the exact edge of the clear ground none of them can hit.
-FILM NUMBERS: shooters at 3 ft from our back line, 3.5 ft apart (left on the Dorito side); target 3.5 ft (crouched) everywhere; safe on their half about 2,340 sq ft (28% of the ground not under a bunker) from the box, about 1,930 sq ft (23%) after one 2.5 ft step each (left toward the Doritos, center forward, right toward the snake); the step opens about 540 sq ft and closes about 130. Drag k 0.0072081 per ft (3 g .685, sea level, 70°F).
+FILM NUMBERS: shooters at 3 ft from our back line, 3.5 ft apart (left on the Dorito side); target 3.5 ft (crouched) everywhere; safe on their half about 2,390 sq ft (29% of the ground not under a bunker) from the box, about 1,960 sq ft (24%) after one 2.5 ft step each (left toward the Doritos, center forward, right toward the snake); the step opens about 550 sq ft and closes about 130. Drag k 0.0072081 per ft (3 g .685, sea level, 70°F).
 
 ## 25. Safe ground in 3D: one side
 
 Same ground, now in 3D, with the real bunker shapes from our app.
 Look how far the safe ground stretches behind some of the tall bunkers, and how it follows the slope behind the Doritos: the tip blocks, the slanted sides get shot over.
-The target is a crouched player, 3 and a half feet, everywhere. About 28% of their half is safe from the box.
+The target is a crouched player, 3 and a half feet, everywhere. About 29% of their half is safe from the box.
 
 TEST SETUP: One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
 EVERYTHING ON THIS SLIDE, WORD FOR WORD: Off the break · Midwest Open, Cincinnati · 3 v 3; Safe ground in 3D: one side; Our three at the box (yellow), 5 ft shooting height. The slide before, in 3D.; Black fog = all 3 can hit you; Thin fog = only 1 or 2 can; Clear = safe: none of the 3 can
 THE PICTURE OR FILM SHOWS: The Cincinnati layout in 3D with real bunker shapes, seen from the snake-side corner behind our start box. Our three shooters (yellow) stand at the box; low black fog covers the ground all three can hit, thinner where only one or two can, and a white line marks the exact edge of the clear, safe ground.
-FILM NUMBERS: target 3.5 ft (crouched) everywhere; safe on their half about 2,340 sq ft (28% of the ground not under a bunker) from the box; shooters at 3 ft from our back line, 56.5, 60, and 63.5 ft across.
+FILM NUMBERS: target 3.5 ft (crouched) everywhere; safe on their half about 2,390 sq ft (29% of the ground not under a bunker) from the box; shooters at 3 ft from our back line, 56.5, 60, and 63.5 ft across.
 
 ## 26. What one step buys you
 
-Here is exactly what one step each opened: solid black. About 540 square feet, mostly thin slivers along the edges of the safe ground.
+Here is exactly what one step each opened: solid black. About 550 square feet, mostly thin slivers along the edges of the safe ground.
 Clear ground is still safe no matter what. "Know which is which, and you know where to run, and where to shoot."
 
-TEST SETUP: About 540 sq ft opens up, mostly thin slivers along the edges of the safe ground. One step: left toward the Doritos, center forward, right toward the snake, 2.5 ft each. One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
+TEST SETUP: About 550 sq ft opens up, mostly thin slivers along the edges of the safe ground. One step: left toward the Doritos, center forward, right toward the snake, 2.5 ft each. One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
 EVERYTHING ON THIS SLIDE, WORD FOR WORD: Off the break · Midwest Open, Cincinnati · 3 v 3; What one step buys you; Solid black was safe from the box. After one step each, they can hit you there.; Solid black = opened up by the step; Fog = they could already hit you; Clear = still safe
 THE PICTURE OR FILM SHOWS: Same 3D view in fog. Solid black slivers along the edges of the safe ground show ground that is safe from the box but hittable after each of our three takes one step; clear ground stays safe.
-FILM NUMBERS: target 3.5 ft (crouched) everywhere; opens about 540 sq ft; about 130 sq ft that was hittable from the box goes safe after the step; still safe about 1,930 sq ft.
+FILM NUMBERS: target 3.5 ft (crouched) everywhere; opens about 550 sq ft; about 130 sq ft that was hittable from the box goes safe after the step; still safe about 1,960 sq ft.
 
 ## 27. Safe ground in 3D: three starters, one step
 
 Now give our three one step each: two and a half feet, in 0.65 seconds, before they fire. Left steps toward the Doritos, center steps forward, right steps toward the snake.
-The safe ground on their half drops from 28% to 23%. One step changes the picture.
+The safe ground on their half drops from 29% to 24%. One step changes the picture.
 
-TEST SETUP: Safe ground on their half drops from 28% to 23%. One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
+TEST SETUP: Safe ground on their half drops from 29% to 24%. One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
 EVERYTHING ON THIS SLIDE, WORD FOR WORD: Off the break · Midwest Open, Cincinnati · 3 v 3; Safe ground in 3D: three starters, one step; Each of the 3 takes one 2.5 ft step in 0.65 s, then fires.; Black fog = all 3 can hit you; Thin fog = only 1 or 2 can; Clear = safe: none of the 3 can
 THE PICTURE OR FILM SHOWS: Same 3D view after each of our three takes one 2.5 ft step (left toward the Doritos, center forward, right toward the snake) before firing; the clear, safe ground shrinks a little.
-FILM NUMBERS: target 3.5 ft (crouched) everywhere; safe about 2,340 sq ft (28%) from the box, about 1,930 sq ft (23%) after the step; stepped shooters at (3, 54), (5.5, 60), and (3, 66) ft.
+FILM NUMBERS: target 3.5 ft (crouched) everywhere; safe about 2,390 sq ft (29%) from the box, about 1,960 sq ft (24%) after the step; stepped shooters at (3, 54), (5.5, 60), and (3, 66) ft.
 
 ## 28. Who can see whom, in slow motion
 
@@ -298,28 +298,28 @@ THE PICTURE OR FILM SHOWS: Side view: a snake beam moves from 10 to 50 ft out. T
 
 Let's see it for real. This is what the shooter sees: two snake beams and a cake. A player is lying right there behind the beam, and there's nothing to shoot at.
 
-TEST SETUP: Two 10 ft snake beams, a cake against the far side near the end. Shooter about 21 ft from the player, 5 ft shooting height, 3 g ball at 290 fps, lowest arc. Real bunker shapes from the app.
-EVERYTHING ON THIS SLIDE, WORD FOR WORD: Dead zones · Hiding behind a snake beam (1 of 3); What the shooter sees; A snake beam is only 2′6″ tall, but from here there’s nothing to shoot at.; The shot: 10 balls, real path; Dead zone (next slide); Rings: every 5 ft from the shooter.
-THE PICTURE OR FILM SHOWS: The shooter's own view from 21 ft away at a 5 ft shooting height, over light ground with distance rings every 5 ft: two snake beams and a cake, with the ten orange balls of the lowest shot heading over the beam. The lying player behind it can't be seen.
+TEST SETUP: Two 10 ft snake beams, a cake against the far side near the end. Shooter about 21 ft from the player, 5 ft shooting height, 3 g ball at 290 fps, lowest arc. Real bunker shapes from the app. Dead zone: within 4 ft of cover.
+EVERYTHING ON THIS SLIDE, WORD FOR WORD: Dead zones · Hiding behind a snake beam (1 of 3); What the shooter sees; A snake beam is only 2′6″ tall, but from here there’s nothing to shoot at.; Lit = dead zone: an 18-inch player can’t be hit; Not lit = they can hit you; The shot: 10 balls, real path; Rings: every 5 ft from the shooter.
+THE PICTURE OR FILM SHOWS: The shooter's own view from 21 ft away at a 5 ft shooting height, over green turf with distance rings every 5 ft: two red snake beams and a red cake, with the ten orange balls of the lowest shot heading over the beam. The lying player behind it can't be seen.
 
 ## 31. What’s really there
 
 Drop down to his level. Here's what's really there. The lowest ball that can clear the beam flies right over his back, about 6 inches over.
-It only gets down to his height about 4 feet past him.
+It only gets down to his height about 3 feet past him. The lit ground is where he’s safe.
 
-TEST SETUP: Two 10 ft snake beams, a cake against the far side near the end. Shooter about 21 ft from the player, 5 ft shooting height, 3 g ball at 290 fps, lowest arc. Real bunker shapes from the app.
-EVERYTHING ON THIS SLIDE, WORD FOR WORD: Dead zones · Hiding behind a snake beam (2 of 3); What’s really there; The lowest ball that clears the beam still flies over him. It only gets down to 18 inches about 3 ft past him.; Dead zone: 18-inch player, within 4 ft of cover; The shot: 10 balls, real path; Rings: every 5 ft from the shooter.
-THE PICTURE OR FILM SHOWS: The same scene from behind the beam: a 5 ft 10 in snake player lies flat behind two snake beams next to a cake. The lowest shot that clears the beam passes 6 in over his back. The dark gray dead zone, where an 18 in target can't be hit, covers him. The shooter stands 21 ft away.
+TEST SETUP: Two 10 ft snake beams, a cake against the far side near the end. Shooter about 21 ft from the player, 5 ft shooting height, 3 g ball at 290 fps, lowest arc. Real bunker shapes from the app. Dead zone: within 4 ft of cover.
+EVERYTHING ON THIS SLIDE, WORD FOR WORD: Dead zones · Hiding behind a snake beam (2 of 3); What’s really there; The lowest ball that clears the beam still flies over him. It only gets down to 18 inches about 3 ft past him.; Lit = dead zone: an 18-inch player can’t be hit; Not lit = they can hit you; The shot: 10 balls, real path; Rings: every 5 ft from the shooter.
+THE PICTURE OR FILM SHOWS: The same scene from behind the beam: a 5 ft 10 in snake player lies flat behind two snake beams next to a cake. The lowest shot that clears the beam passes 6 in over his back. The dead zone, where an 18 in target can't be hit, is lit bright green with a white edge, and he lies in it. The shooter stands 21 ft away.
 
 ## 32. Flat on the ground, out of reach
 
-Pull back and you see the whole thing. 15 balls along the lowest possible path: it passes 8 inches over the player.
-That gray patch is the dead zone, about 235 cubic feet of space behind the beams and the cake, from the ground up to the lowest ball path, where a lying player simply cannot be hit from that spot. Paint lands 10-plus feet straight back.
+Pull back and you see the whole thing. 15 balls along the lowest possible path: it passes 6 inches over the player.
+That lit patch is the dead zone, about 235 cubic feet of space behind the beams and the cake, from the ground up to the lowest ball path, where a lying player simply cannot be hit from that spot. Paint lands 10-plus feet straight back.
 "Flat on the ground, out of reach."
 
-TEST SETUP: Two 10 ft snake beams, a cake against the far side near the end. Shooter about 21 ft from the player, 5 ft shooting height, 3 g ball at 290 fps, lowest arc. Real bunker shapes from the app. Every spot on the ground was tested with the real ball flight.
-EVERYTHING ON THIS SLIDE, WORD FOR WORD: Dead zones · Hiding behind a snake beam (3 of 3); Flat on the ground, out of reach; Dead zone: there are about 235 cubic feet of dead zone behind the bunkers, from the ground up to the lowest ball path.; Dead zone: 18-inch player, within 4 ft of cover; The shot: 15 balls, real path; Rings: every 5 ft from the shooter.
-THE PICTURE OR FILM SHOWS: Wide view with distance rings from the shooter, 5 to 30 ft. The shot’s 15 orange balls cross the beam and pass 6 in over the 5 ft 10 in snake player lying behind it. The dark gray dead zone stretches behind the beams and cake.
+TEST SETUP: Two 10 ft snake beams, a cake against the far side near the end. Shooter about 21 ft from the player, 5 ft shooting height, 3 g ball at 290 fps, lowest arc. Real bunker shapes from the app. Dead zone: within 4 ft of cover. Every spot on the ground was tested with the real ball flight.
+EVERYTHING ON THIS SLIDE, WORD FOR WORD: Dead zones · Hiding behind a snake beam (3 of 3); Flat on the ground, out of reach; About 235 cubic feet of dead zone behind the bunkers, from the ground up to the lowest ball path.; Lit = dead zone: an 18-inch player can’t be hit; Not lit = they can hit you; The shot: 15 balls, real path; Rings: every 5 ft from the shooter.
+THE PICTURE OR FILM SHOWS: Wide view with distance rings from the shooter, 5 to 30 ft. The shot’s 15 orange balls cross the beam and pass 6 in over the 5 ft 10 in snake player lying behind it. The dead zone, lit bright green with a white edge, stretches behind the beams and cake.
 
 ## 33. Cold air drags harder
 
