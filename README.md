@@ -19,6 +19,8 @@ Live link (once GitHub Pages is on): https://sewmischief.com/dodgy/
 
 - **Three 2026 NXL rulebooks**: Pro, Divisional and WNXL, split into the rulebook's own chapters, sections
   and numbered rules. Works with no signal once the app has been opened once.
+- **Your own rulebooks**: Library › Rulebooks turns a PDF into a book like the others (`src/rules/upload.ts`, `src/rules/parse.ts`).
+  It's read and kept on the device, never in this repo.
 - **Search as you type**, with matching words highlighted. Type a rule number (like `9.3.11`) to jump to it.
 - **Topic tags** turn field words into rulebook wording: wiping, playing on, false start, overshooting,
   bonus balling, paint check, out of bounds, last 60 seconds and more (`src/rules/topics.ts`).

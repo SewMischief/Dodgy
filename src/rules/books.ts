@@ -1,28 +1,30 @@
-import type { Rulebook } from './types';
+import type { Rulebook } from './types.ts';
 
-// The rulebooks in the app. The text itself is loaded on demand (and cached for offline use)
-// from the JSON files made by `npm run rules:update`.
-export const BOOKS = [
-  { id: 'nxl-pro', short: 'Pro', title: 'NXL Pro X-Ball' },
-  { id: 'nxl-divisional', short: 'Divisional', title: 'NXL Divisional X-Ball' },
-  { id: 'wnxl-pro', short: 'WNXL', title: 'WNXL Pro X-Ball' },
-] as const;
+export interface Book {
+  id: string;
+  short: string;
+  title: string;
+  load: () => Promise<{ default: unknown }>;
+}
 
-export type BookId = (typeof BOOKS)[number]['id'];
+// The rulebooks in the app. The text itself is loaded on demand (and cached for offline use) from the JSON files made by
+// `npm run rules:update`. The ones added on this device are in own.ts.
+export const BOOKS: Book[] = [
+  { id: 'nxl-pro', short: 'Pro', title: 'NXL Pro X-Ball', load: () => import('./data/nxl-pro.json') },
+  { id: 'nxl-divisional', short: 'Divisional', title: 'NXL Divisional X-Ball', load: () => import('./data/nxl-divisional.json') },
+  { id: 'wnxl-pro', short: 'WNXL', title: 'WNXL Pro X-Ball', load: () => import('./data/wnxl-pro.json') },
+];
 
-const loaders: Record<BookId, () => Promise<{ default: unknown }>> = {
-  'nxl-pro': () => import('./data/nxl-pro.json'),
-  'nxl-divisional': () => import('./data/nxl-divisional.json'),
-  'wnxl-pro': () => import('./data/wnxl-pro.json'),
-};
+/** Where this device keeps which book Rules opens on. */
+export const LAST_BOOK = 'dodgy:rulebook';
 
-const cache = new Map<BookId, Promise<Rulebook>>();
+const cache = new Map<string, Promise<Rulebook>>();
 
-export function loadBook(id: BookId): Promise<Rulebook> {
-  let p = cache.get(id);
+export function loadBook(b: Book): Promise<Rulebook> {
+  let p = cache.get(b.id);
   if (!p) {
-    p = loaders[id]().then((m) => m.default as Rulebook);
-    cache.set(id, p);
+    p = b.load().then((m) => m.default as Rulebook);
+    cache.set(b.id, p);
   }
   return p;
 }
