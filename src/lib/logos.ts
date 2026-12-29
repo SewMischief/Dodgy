@@ -114,6 +114,44 @@ export async function savePicks(l: Pick<Layout, 'id' | 'eventId'>, p: LogoPicks)
   if (!p.on.length && !Object.keys(p.own).length) await del(picksKey(l));
   else await set(picksKey(l), p);
 }
+/** A change to the picks, whatever they are by then. */
+export type ChangePicks = (now: LogoPicks) => LogoPicks;
+type Where = Pick<Layout, 'id' | 'eventId'>;
+interface OpenField {
+  /** Its saved picks have been read. */
+  ready: Promise<unknown>;
+  pick: (to: ChangePicks) => void;
+}
+/** The field on screen, by where its picks are saved. */
+const fields = new Map<string, OpenField>();
+export function openPicks(l: Where, field: OpenField): () => void {
+  const key = picksKey(l);
+  fields.set(key, field);
+  return () => {
+    if (fields.get(key) === field) fields.delete(key);
+  };
+}
+
+/**
+ * Changes a field's picks after a wait, when it may have been left, or left and opened again: through the open field if
+ * there is one, else straight in what's saved. A change may run twice, so doing it again must change nothing.
+ */
+export async function pickLater(l: Where, to: ChangePicks): Promise<void> {
+  const key = picksKey(l);
+  for (;;) {
+    const field = fields.get(key);
+    if (field) {
+      await field.ready;
+      if (fields.get(key) === field) return field.pick(to);
+    } else {
+      const was = await loadPicks(l);
+      const p = to(was);
+      if (p !== was) await savePicks(l, p);
+      // Opened just now, it may have read them from before.
+      if (!fields.has(key)) return;
+    }
+  }
+}
 export const dropPicks = (kind: 'event' | 'layout', id: string) => del(`logos:${kind}:${id}`);
 
 /** Logos added on this device, one record each, so a backup takes them along as they are. */

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { bunkerLabel } from '../play/drill';
 import { typeById, palette } from '../lib/library';
-import { canShareLogos, dropOwnLogo, logosFull, MAX_LOGOS, NO_LOGO, pickLogo, saveOwnLogo, takesLogo, toggleLogo, type LogoPic, type LogoPicks } from '../lib/logos';
+import { canShareLogos, dropOwnLogo, logosFull, MAX_LOGOS, NO_LOGO, pickLogo, saveOwnLogo, takesLogo, toggleLogo, type ChangePicks, type LogoPic, type LogoPicks } from '../lib/logos';
 import { finishLogo, openPicture, type Behind } from '../lib/logoUpload';
 import { newId } from '../lib/store';
+import { say as sayAnywhere } from '../lib/say';
 import { APP_NAME, LOGO_UPLOADS } from '../lib/solo';
 import type { BunkerType, PlacedBunker } from '../lib/types';
 import type { MenuPage } from '../sandbox/FieldMenu';
@@ -13,7 +14,7 @@ import { Ic } from '../lib/lineIcons';
 export type LogosAt = { at: 'list'; say?: string } | { at: 'bunker'; id: string } | { at: 'add'; picture: HTMLCanvasElement; plain: boolean; name: string } | { at: 'mine'; logo: LogoPic };
 
 /** New picks, or a change to whatever they are by then, for one that had to wait for the team's app. */
-export type PickLogos = LogoPicks | ((now: LogoPicks) => LogoPicks);
+export type PickLogos = LogoPicks | ChangePicks;
 
 interface Props {
   open: LogosAt;
@@ -56,6 +57,7 @@ function List({ go, picks, onPicks, pics, said = '' }: Props & { said?: string }
   const file = useRef<HTMLInputElement>(null);
   const [say, setSay] = useState(said);
   const [editing, setEditing] = useState(false);
+  const here = useHere();
   const mine = pics.filter((p) => p.url.startsWith('data:') && p.team?.mine !== false);
   const editMine = editing && mine.length > 0;
   const has = (id: string) => pics.some((p) => p.id === id);
@@ -64,7 +66,7 @@ function List({ go, picks, onPicks, pics, said = '' }: Props & { said?: string }
     if (!f) return;
     try {
       const { picture, plain } = await openPicture(f);
-      go({ at: 'add', picture, plain, name: f.name.replace(/\.[^.]*$/, '').replace(/[-_]+/g, ' ').slice(0, 30) });
+      if (here.current) go({ at: 'add', picture, plain, name: f.name.replace(/\.[^.]*$/, '').replace(/[-_]+/g, ' ').slice(0, 30) });
     } catch {
       setSay('That picture didn’t open. Try another one.');
     }
@@ -128,6 +130,16 @@ const NameBox = ({ name, set }: { name: string; set: (n: string) => void }) => (
   </label>
 );
 
+/** Whether this page is still open, for after a wait. */
+function useHere() {
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => void (here.current = false);
+  }, []);
+  return here;
+}
+
 const sendLogo = (l: LogoPic) => import('../lib/teamLogos').then((t) => t.shareLogo(l)).catch(() => 'Couldn’t reach the team’s app. Try again with signal.');
 
 function Add({ go, onPicks, pics, onOwn, library, from }: Props & { from: Extract<LogosAt, { at: 'add' }> }) {
@@ -149,11 +161,7 @@ function Add({ go, onPicks, pics, onOwn, library, from }: Props & { from: Extrac
     };
   }, [from.picture, clear, behind, library]);
   const [busy, setBusy] = useState(false);
-  const here = useRef(true);
-  useEffect(() => {
-    here.current = true;
-    return () => void (here.current = false);
-  }, []);
+  const here = useHere();
   const save = async (team: boolean) => {
     if (!done || busy) return;
     setBusy(true);
@@ -167,9 +175,10 @@ function Add({ go, onPicks, pics, onOwn, library, from }: Props & { from: Extrac
     }
     const no = team ? await sendLogo(logo) : undefined;
     await onOwn().catch(() => {});
-    onPicks((now) => toggleLogo(now, id, (x) => pics.some((p) => p.id === x)));
-    // Gone to another page while it was sending: stay there, unless it didn't go.
-    if (here.current || no) go({ at: 'list', say: no && `It’s on this device only. ${no}` });
+    onPicks((now) => (now.on.includes(id) ? now : toggleLogo(now, id, (x) => pics.some((p) => p.id === x))));
+    // Gone somewhere else while it was sending: stay there, and only say so if it didn't go.
+    if (here.current) go({ at: 'list', say: no && `It’s on this device only. ${no}` });
+    else if (no) sayAnywhere(`“${logo.name}” is on this device only. ${no}`);
   };
   return (
     <>
@@ -206,12 +215,14 @@ function Mine({ go, onOwn, logo }: Props & { logo: LogoPic }) {
   const [sure, setSure] = useState(false);
   const [say, setSay] = useState('');
   const [busy, setBusy] = useState(false);
-  /** Back to the list, or it stays here and says why not. */
+  const here = useHere();
+  /** Back to the list, or it stays here and says why not. Gone somewhere else meanwhile, it stays there. */
   const back = async (did: Promise<string | undefined | void>) => {
     setBusy(true);
     const no = await did.catch(() => 'That didn’t work. Try again.');
     await onOwn();
     setBusy(false);
+    if (!here.current) return no ? sayAnywhere(`“${logo.name}” didn’t change. ${no}`) : undefined;
     if (no) setSay(no);
     else go({ at: 'list' });
   };

@@ -76,7 +76,7 @@ import type { SandboxMode } from '../sandbox/store';
 import MarkCard from './MarkCard';
 import { Ic } from '../lib/lineIcons';
 import { useLogos } from './useLogos';
-import { logosPage, type LogosAt, type PickLogos } from './LogosPanel';
+import { logosPage, type LogosAt } from './LogosPanel';
 import type { LogoPicks } from '../lib/logos';
 
 type Snapshot = Pick<Layout, 'bunkers' | 'zones' | 'marks'>;
@@ -159,7 +159,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [markLayer, setMarkLayer] = useState<MarkLayer>('lane');
   const [past, setPast] = useState<Step[]>([]);
   const [future, setFuture] = useState<Step[]>([]);
-  const logos = useLogos(layout);
+  const logos = useLogos(layout, (was) => {
+    setPast((s) => [...s.slice(-99), { logos: was }]);
+    setFuture([]);
+  });
   /** The Logos page of the field menu, while it's open. */
   const [logosAt, setLogosAt] = useState<LogosAt | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -338,15 +341,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     setPast((p) => [...p, snap(layout)]);
     setLayout({ ...layout, ...nxt, updatedAt: Date.now() });
     setSelected(null);
-  };
-
-  const pickLogos = (to: PickLogos) => {
-    const was = logos.now.current;
-    const p = typeof to === 'function' ? to(was) : to;
-    if (p === was) return;
-    setPast((s) => [...s.slice(-99), { logos: was }]);
-    setFuture([]);
-    logos.put(p);
   };
 
   const onBunkerChange = useCallback(
@@ -1049,7 +1043,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             underlay={fieldMake ? underlayMenu : undefined}
             onRemove={fieldMake && sandbox.onRemove ? { label: removeWords(layout.name, sandbox.example).menu, ask: () => setPrompt({ kind: 'remove' }) } : undefined}
             mode={fieldMode}
-            page={logosAt ? logosPage({ open: logosAt, go: setLogosAt, picks: logos.picks, onPicks: pickLogos, pics: logos.pics, onOwn: logos.readOwn, bunkers: layout.bunkers, library }) : undefined}
+            page={logosAt ? logosPage({ open: logosAt, go: setLogosAt, picks: logos.picks, onPicks: logos.pick, pics: logos.pics, onOwn: logos.readOwn, bunkers: layout.bunkers, library }) : undefined}
             pageUndo={logoUndo}
             acts={SOLO ? undefined : fieldActs}
           />
