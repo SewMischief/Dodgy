@@ -18,13 +18,13 @@ const KEY = {
 // What one step opens is solid black (Goldy's pick, SH-W).
 const GAIN = {
   danger: [['gain', 'Solid black', 'opened up by the step'], ['fog', 'Fog', 'they could already hit you'], ['clear', 'Clear', 'still safe']],
-  safe: [['gain', 'Solid black', 'opened up by the step'], ['fog', 'Fog', 'still safe'], ['clear', 'Thin fog or clear', 'they could already hit you']],
+  safe: [['gain', 'Solid black', 'opened up by the step'], ['fog', 'Thick fog', 'still safe'], ['clear', 'Thin fog or clear', 'they could already hit you']],
 };
 const SLIDES = [
   { n: 24, pic: 'X', id: 'shadows', title: 'Safe ground: where paint can’t reach', flat: true, guns: BOX, key: KEY, lead: 'Our three (yellow) fire from the start box (left, center, and right) at a 5 ft shooting height.', foot: SETUP },
   { n: 25, pic: 'Y', id: 'shadows-3d', title: 'Safe ground in 3D: one side', guns: BOX, key: KEY, lead: 'Our three at the box (yellow), 5 ft shooting height. The slide before, in 3D.', foot: SETUP },
-  { n: 26, pic: 'Z', id: 'step-gain', title: 'What one step buys you', guns: STEP, before: BOX, key: GAIN, lead: 'Solid black was safe from the box. After one step each, they can hit you there.', foot: 'About 540 sq ft opens up, mostly thin slivers along the edges of the safe ground. One step: left toward the Doritos, center forward, right toward the snake, 2.5 ft each. ' + SETUP },
-  { n: 27, pic: 'AA', id: 'shadows-step', title: 'Safe ground in 3D: three starters, one step', guns: STEP, key: KEY, lead: 'Each of the 3 takes one 2.5 ft step in 0.65 s, then fires.', foot: 'Safe ground on their half drops from 28% to 23%. ' + SETUP },
+  { n: 26, pic: 'Z', id: 'step-gain', title: 'What one step buys you', guns: STEP, before: BOX, key: GAIN, lead: 'Solid black was safe from the box. After one step each, they can hit you there.', foot: 'About 550 sq ft opens up, mostly thin slivers along the edges of the safe ground. One step: left toward the Doritos, center forward, right toward the snake, 2.5 ft each. ' + SETUP },
+  { n: 27, pic: 'AA', id: 'shadows-step', title: 'Safe ground in 3D: three starters, one step', guns: STEP, key: KEY, lead: 'Each of the 3 takes one 2.5 ft step in 0.65 s, then fires.', foot: 'Safe ground on their half drops from 29% to 24%. ' + SETUP },
 ];
 
 // ---- In the game's page ----
@@ -195,7 +195,7 @@ i{width:34px;height:34px;border-radius:8px;border:2px solid #fff;flex:none}.fog{
 .foot{left:128px;right:128px;top:962px;font-size:22px;line-height:1.36;color:#b9c4bd}.flat .foot{top:978px}
 .cap{position:absolute;left:40px;top:1144px;display:flex;align-items:center;gap:28px;font-size:52px;font-weight:700;color:#fff}.cap u{min-width:82px;height:82px;padding:0 18px;border-radius:41px;background:#f2eee6;color:#0e2818;display:grid;place-items:center;text-decoration:none}
 </style><div class="s ${s.flat ? 'flat' : 'deep'}"><div class="over">Off the break · Midwest Open, Cincinnati · 3 v 3</div><h1>${s.title}</h1><img src="${img}">
-<div class="lead">${s.lead}</div>${key(s.key[way])}${s.flat ? '<div class="big">28% of their half is safe</div><div class="sub">About 2,340 sq ft. After one 2.5 ft step each: 23%.</div><div class="note">Note: These bunkers are not modeled accurately. Everything is approximate. For now.</div>' : ''}
+<div class="lead">${s.lead}</div>${key(s.key[way])}${s.flat ? '<div class="big">29% of their half is safe</div><div class="sub">About 2,390 sq ft. After one 2.5 ft step each: 24%.</div><div class="note">Note: These bunkers are not modeled accurately. Everything is approximate. For now.</div>' : ''}
 <div class="foot">${s.foot}</div></div><div class="cap"><u>${s.pic}</u>Slide ${s.n}${way === 'safe' ? ', dark = safe' : ''}: ${s.title}</div>`;
 
 (async () => {

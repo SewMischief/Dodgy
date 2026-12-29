@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
 // public/deck is made by scripts/build-deck.py; the Library viewer expects these files for every slide.
 const deck = JSON.parse(readFileSync('public/deck/deck.json', 'utf8')) as { slides: { n: number; id: string; clip?: boolean }[] };
@@ -18,6 +19,16 @@ test('every slide has its picture and thumbnail, and every film slide has its fi
   assert.ok(deck.slides.some((s) => s.clip), 'at least one film slide');
 });
 
+// Devices keep pictures and films under the package number, so the same number can never mean different files.
+test('new pictures or films come with a new package number', () => {
+  const sha = (b: Buffer) => createHash('sha256').update(b).digest();
+  const all = createHash('sha256');
+  const names = ['slides', 'thumbs', 'anim'].flatMap((d) => readdirSync(`public/deck/${d}`).map((f) => `${d}/${f}`)).sort();
+  for (const f of names) all.update(f).update(sha(readFileSync(`public/deck/${f}`)));
+  const { version, files } = deck as unknown as { version: string; files: string };
+  assert.equal(all.digest('hex').slice(0, 16), files, `raise ${version} in docs/physics-deck/README.md, then run scripts/build-deck.py`);
+});
+
 test('the four shadow slides, and only those, also come with dark = safe', () => {
   const both = (deck.slides as { n: number; id: string; text: string; notes: string; safe?: { text: string; notes: string } }[]).filter((s) => s.safe);
   assert.deepEqual(both.map((s) => s.id), ['shadows', 'shadows-3d', 'step-gain', 'shadows-step']);
@@ -27,7 +38,7 @@ test('the four shadow slides, and only those, also come with dark = safe', () =>
     for (const k of ['text', 'notes'] as const) {
       const [a, b] = [s[k], s.safe![k]];
       if (k === 'text') assert.match(a, /[Ff]og = (all 3 can hit|they could)/);
-      if (k === 'text') assert.match(b, /(Black fog = safe|Fog = still safe)/);
+      if (k === 'text') assert.match(b, /(Black fog = safe|Thick fog = still safe)/);
       assert.deepEqual(b.match(/\d[\d,.]*\d/g), a.match(/\d[\d,.]*\d/g), `slide ${s.n} ${k}: same numbers both ways`);
     }
   }
