@@ -7,12 +7,14 @@ import type { BunkerType, Layout } from '../lib/types';
 import { loadLayout } from '../lib/store';
 import { typeById, displayName } from '../lib/library';
 import { Toast } from '../components/Sheet';
-import type { Breakout, Match, Phase, Point, Side, Tournament, TrackEvent, TrackPrefs } from './types';
+import type { Breakout, Fact, Match, Phase, Point, Side, Tournament, TrackEvent, TrackPrefs } from './types';
 import { PENALTY_LABEL, PHASES, playedGames } from './types';
 import ScheduleView from './ScheduleView';
 import { PRACTICE_ID } from './liveGame';
 import { listMatches, loadBreakouts, loadMatch, loadMatches, loadTournaments } from './store';
-import { combineSaved } from './combineSaved';
+import { combineSaved, fieldOn } from './combineSaved';
+import { countFacts, type FactTotal } from './factStats';
+import { FACT_INFO } from './voiceWords';
 import type { Combined } from './merge';
 import { toSettle } from '../review/settle';
 import PctTile from './PctTile';
@@ -29,7 +31,7 @@ import { norm } from '../lib/names';
 import TeamsGrid from './TeamsGrid';
 import './rosters.css';
 
-type Tab = 'teams' | 'results' | 'schedule' | 'players' | 'team' | 'heat' | 'replay' | 'combine' | 'export';
+type Tab = 'teams' | 'results' | 'schedule' | 'players' | 'team' | 'little' | 'heat' | 'replay' | 'combine' | 'export';
 type HeatKind = 'breakout' | 'looking' | 'shootingFrom' | 'shotAt';
 const HEAT_LABEL: Record<HeatKind, string> = {
   breakout: 'Where they go off the break',
@@ -124,6 +126,17 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
   const filter: Filter = { teamId: teamId || undefined, opponentId: oppId || undefined, playerId: playerId || undefined, phase: phase === '' ? undefined : phase, side: side || undefined };
   const stats = useMemo(() => computeStats(ctx, filter), [inScope, tours, teamId, oppId, playerId, phase, side]);
 
+  /** The bunker at a spot in a game, by name. */
+  const placeOf = useMemo(() => {
+    const fields = new Map<string, ReturnType<typeof fieldOn>>();
+    return (c: { match: Match; tour?: Tournament }, x: number, y: number) => {
+      const l = layouts[c.match.layoutId ?? c.tour?.layoutId ?? ''];
+      if (l && !fields.has(l.id)) fields.set(l.id, fieldOn(l, library));
+      return l && fields.get(l.id)!.name(x, y);
+    };
+  }, [layouts, library]);
+  const facts = useMemo(() => countFacts(ctx, filter, placeOf), [stats, placeOf]);
+
   const openTeam = (key: string) => go({ name: 'team', team: key, back: { name: 'stats', tab: 'teams', back: self?.name === 'stats' ? self.back : undefined } });
 
   const flash = (t: string) => {
@@ -150,6 +163,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
     ['schedule', 'Schedule'],
     ['players', 'Players'],
     ['team', 'Team'],
+    ['little', 'Little things'],
     ['heat', 'Heat maps'],
     ['replay', 'Replay'],
     ['combine', `Combine staff logs${unsettled ? ` (${unsettled})` : ''}`],
@@ -239,6 +253,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
           <PlayerProfile
             r={stats.players[0]}
             heat={stats.heat}
+            facts={facts}
             layout={heatLayout}
             library={library}
             onTeam={() => {
@@ -266,6 +281,8 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
           ) : (
             <TeamPanel t={stats.team} boName={boName} matches={stats.matches} />
           ))}
+
+        {tab === 'little' && <LittleThings facts={facts} />}
 
         {tab === 'heat' && (
           <div className="heat-tab">
@@ -343,7 +360,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
             <button
               className="btn"
               onClick={async () => {
-                const rows: Array<Array<string | number | undefined>> = [['Tournament', 'Match', 'Point', 'Winner', 'Phase', 'Moment', 'Player’s step', 'Seconds in', 'Team', 'Number', 'Player', 'Action', 'X ft', 'Y ft', 'Aim X', 'Aim Y', 'Shot by', 'How', 'Penalty', 'Logged by']];
+                const rows: Array<Array<string | number | undefined>> = [['Tournament', 'Match', 'Point', 'Winner', 'Phase', 'Moment', 'Player’s step', 'Seconds in', 'Team', 'Number', 'Player', 'Action', 'X ft', 'Y ft', 'Aim X', 'Aim Y', 'Shot by', 'How', 'Penalty', 'Logged by', 'Bunker', 'Note']];
                 for (const { match: m, tour: t } of ctx) {
                   const name = (tid: string, pid?: string) => {
                     const p = teamsById.get(tid)?.players.find((x) => x.id === pid);
@@ -357,7 +374,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
                       const tid = teamIdOf(m, e.team);
                       const [num, nm] = name(tid, e.player);
                       const by = e.by ? name(teamIdOf(m, e.by.team), e.by.player).join(' ') : '';
-                      rows.push([t?.name, `${tName(m.teamA)} v ${tName(m.teamB)}`, i + 1, p.winner === 'none' ? 'No point' : p.winner ? tName(teamIdOf(m, p.winner)) : p.tied ? 'Scouts disagree' : '', PHASES[e.phase], own ? '' : e.beat, own ? e.beat : '', secsIn(p, e), tName(tid), num, nm, e.kind + (e.shooting ? ' (shooting)' : e.shot?.way ? ` (${WAY[e.shot.way]})` : ''), e.spotUnknown ? '' : e.x.toFixed(1), e.spotUnknown ? '' : e.y.toFixed(1), e.tx?.toFixed(1), e.ty?.toFixed(1), by, e.cause, e.level ? PENALTY_LABEL[e.level] : '', prefs.staff.find((s) => s.id === e.staff)?.name ?? '']);
+                      rows.push([t?.name, `${tName(m.teamA)} v ${tName(m.teamB)}`, i + 1, p.winner === 'none' ? 'No point' : p.winner ? tName(teamIdOf(m, p.winner)) : p.tied ? 'Scouts disagree' : '', PHASES[e.phase], own ? '' : e.beat, own ? e.beat : '', secsIn(p, e), tName(tid), num, nm, e.kind + (e.shooting ? ' (shooting)' : e.shot?.way ? ` (${WAY[e.shot.way]})` : ''), e.spotUnknown ? '' : e.x.toFixed(1), e.spotUnknown ? '' : e.y.toFixed(1), e.tx?.toFixed(1), e.ty?.toFixed(1), by, e.cause, e.level ? PENALTY_LABEL[e.level] : '', prefs.staff.find((s) => s.id === e.staff)?.name ?? '', e.spotUnknown ? '' : placeOf({ match: m, tour: t }, e.x, e.y), e.kind === 'note' ? e.text : '']);
                     }
                   });
                 }
@@ -482,7 +499,7 @@ function PlayersTable({ rows, onPick, onTeam }: { rows: PlayerRow[]; onPick: (r:
   );
 }
 
-function PlayerProfile({ r, heat, layout, library, onTeam, onAll }: { r: PlayerRow; heat: ReturnType<typeof computeStats>['heat']; layout?: Layout; library: BunkerType[]; onTeam: () => void; onAll: () => void }) {
+function PlayerProfile({ r, heat, facts, layout, library, onTeam, onAll }: { r: PlayerRow; facts: Partial<Record<Fact, FactTotal>>; heat: ReturnType<typeof computeStats>['heat']; layout?: Layout; library: BunkerType[]; onTeam: () => void; onAll: () => void }) {
   return (
     <div className="profile">
       <div className="row gap wrap">
@@ -510,7 +527,14 @@ function PlayerProfile({ r, heat, layout, library, onTeam, onAll }: { r: PlayerR
           <span className="tile-num">{r.penalties}</span>
           <span className="muted small">Penalties</span>
         </div>
+        {FACTS.map(([k, { total }]) => facts[k] && (
+          <div key={k} className="tile">
+            <span className="tile-num">{facts[k].n}</span>
+            <span className="muted small">{total}</span>
+          </div>
+        ))}
       </div>
+      {!!facts.top?.places.length && <Bars title="Shoots over the top from" rows={facts.top.places} />}
       <div className="profile-maps">
         <div>
           <h4>Where they go off the break ({heat.breakout.length})</h4>
@@ -525,7 +549,28 @@ function PlayerProfile({ r, heat, layout, library, onTeam, onAll }: { r: PlayerR
   );
 }
 
-function Bars({ title, rows, unit = '' }: { title: string; rows: Array<{ label: string; value: number; note?: string }>; unit?: string }) {
+const FACTS = Object.entries(FACT_INFO) as Array<[Fact, { total: string }]>;
+
+/** What scouts said by voice, ranked every way it can be. Only what someone said has a card. */
+function LittleThings({ facts }: { facts: Partial<Record<Fact, FactTotal>> }) {
+  const said = FACTS.flatMap(([k, { total }]) => (facts[k] ? [{ k, total, t: facts[k] }] : []));
+  if (!said.length)
+    return <p className="muted pad">Nothing called out in these games yet. In Scout, hold to talk and say “Moran pops the top”, “Moran is shooting soup”, or “Moran checked, called clean”.</p>;
+  return (
+    <>
+      {said.map(({ k, total, t }) => (
+        <div key={k} className="charts">
+          {!!t.players.length && <Bars title={`${total}, by player`} rows={t.players.slice(0, 10)} />}
+          {!!t.places.length && <Bars title={`${total}, by bunker`} rows={t.places.slice(0, 10)} note={t.nowhere ? `${t.nowhere} with no known spot` : undefined} />}
+          {t.teams.length > 1 && <Bars title={`${total}, by team`} rows={t.teams.slice(0, 10)} />}
+        </div>
+      ))}
+      <p className="muted small">Only what a scout said, top 10 each. A player who isn’t here may still have done it.</p>
+    </>
+  );
+}
+
+function Bars({ title, rows, unit = '', note }: { title: string; rows: Array<{ label: string; value: number; note?: string }>; unit?: string; note?: string }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
   return (
     <div className="chart-card">
@@ -543,6 +588,7 @@ function Bars({ title, rows, unit = '' }: { title: string; rows: Array<{ label: 
           </span>
         </div>
       ))}
+      {note && <p className="muted small">{note}</p>}
     </div>
   );
 }

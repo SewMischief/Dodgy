@@ -20,7 +20,7 @@ const field = { spots: [...spots, ...spots.map((s) => ({ ...s, id: s.id + "'", x
 const T = 1.8e12;
 let n = 0;
 /** What one scout did, in order: a run or shot, with when it was Set (seconds), or an out. */
-type Did = [Name, number?, { way?: Way; dx?: number }?] | { shoot: Way; t: number } | { out: 0 | 1; t?: number; by?: string; unknown?: true };
+type Did = [Name, number?, { way?: Way; dx?: number }?] | { shoot: Way; t: number } | { out: 0 | 1; t?: number; by?: string; unknown?: true } | { top: true; phase?: 0 | 1 };
 type Log = Record<string, Did[]>;
 
 function point(log: Log, { at = 0, ...more }: Partial<Point> & { at?: number | null } = {}): Own {
@@ -33,6 +33,10 @@ function point(log: Log, { at = 0, ...more }: Partial<Point> & { at?: number | n
     const base = () => ({ id: 'e' + n++, team, player, phase: (step > 1 ? 1 : 0) as 0 | 1, beat: step });
     const add = (e: Partial<TrackEvent>) => p.events.push({ ...base(), x: xy[0], y: xy[1], ...e } as TrackEvent);
     for (const d of did) {
+      if ('top' in d) {
+        add({ kind: 'note', fact: 'top', text: 'Shot over the top', phase: d.phase ?? base().phase, beat: Math.max(1, step), ...(!step && { spotUnknown: true }) });
+        continue;
+      }
       if ('out' in d) {
         const beat = d.out ? step + 1 : 1;
         add({ kind: 'out', phase: d.out, beat, ...(d.t !== undefined && { t: d.t * 1000 }), ...(d.by && { by: { team: 'B', player: d.by } }), ...(d.unknown && { spotUnknown: true }) });
@@ -419,4 +423,28 @@ test('nobody is asked who plays a point that hasn’t started', () => {
   // One started it, and the other only has the players from last time.
   const on = combine([copy('ann', [point({}), point({}, { at: 300 })]), copy('bo', [point({}, { at: 1 }), next('1 2 3 4 9')])], field);
   assert.deepEqual([asked(on), on.match.points[1].lineupA], [[], ['1', '2', '3', '4', '5']]);
+});
+
+// ---- Little things that get counted ----
+const TOP = { top: true } as const;
+/** Where each "over the top" is counted, in every order of the scouts. */
+const tops = (...logs: Log[]) => {
+  const orders = logs.length < 3 ? [logs, [...logs].reverse()] : logs.map((_, i) => [...logs.slice(i), ...logs.slice(0, i)]);
+  const got = orders.map((l) => point1(...l).match.points[0].events.filter((e) => e.fact === 'top').map((e) => (e.spotUnknown ? '?' : field.name(e.x, e.y))).sort());
+  for (const g of got) assert.deepEqual(g, got[0], 'the same whoever leads');
+  return got[0];
+};
+
+test('a call made where the scouts disagree gets no bunker', () => {
+  assert.deepEqual(tops({ 1: [['can'], ['snake2', 20], TOP] }, { 1: [['can'], ['dorito2', 20]] }), ['?']);
+  assert.deepEqual(tops({ 1: [['can'], ['snake2', 20], TOP] }, { 1: [['can'], ['dorito2', 20]] }, { 1: [['can'], ['dorito2', 21]] }), ['?'], 'outvoted');
+  assert.deepEqual(tops({ 1: [['can'], ['snake2', 20], TOP] }, { 1: [['can'], ['dorito2', 20], TOP] }), ['?'], 'one call, two places');
+});
+
+test('calls in different steps all count, and one call heard by two scouts counts once', () => {
+  assert.deepEqual(tops({ 1: [['can'], TOP, ['snake2', 20]] }, { 1: [['can'], ['snake2', 21], TOP] }), ['can', 'snake2']);
+  assert.deepEqual(tops({ 1: [['can'], TOP] }, { 1: [['can'], TOP, TOP, TOP, TOP] }), ['can', 'can', 'can', 'can']);
+  assert.deepEqual(tops({ 1: [['can'], ['snake2', 20], TOP] }, { 1: [['can'], ['snake2', 22], TOP] }), ['snake2']);
+  assert.deepEqual(tops({ 1: [['can'], ['snake2', 20], TOP] }, { 1: [['can'], ['snake2', 20], TOP] }, { 1: [['can'], ['snake2', 22], TOP, TOP] }), ['snake2', 'snake2']);
+  assert.deepEqual(tops({ 1: [{ top: true, phase: 1 }] }, { 1: [['can'], ['snake2', 22], TOP] }), ['snake2'], 'one never saw where');
 });
