@@ -74,9 +74,9 @@ export default function Rulebooks({ onRules }: { onRules: () => void }) {
       {BOOKS.map((b) => (
         <button key={b.id} className="lib-tab lib-book" onClick={() => open(b.id)}><span>{b.title}</span><b>›</b></button>
       ))}
-      {own.map((b) => (
+      {own.filter((b) => !b.broken || b.team?.mine).map((b) => (
         <div key={b.id} className="row lib-own">
-          <button className="lib-tab lib-book" onClick={() => open(b.id)}><span>{b.name}<small className="muted">{b.team ? `${b.has} · Team, from ${b.team.by}` : b.removed ? `${b.has} · Not the team’s anymore` : b.has}</small></span><b>›</b></button>
+          <button className="lib-tab lib-book" disabled={b.broken} onClick={() => open(b.id)}><span>{b.name}<small className="muted">{b.broken ? `Can’t be read · Team, from ${b.team?.by}` : b.team ? `${b.has} · Team, from ${b.team.by}` : b.removed ? `${b.has} · Not the team’s anymore` : b.has}</small></span>{!b.broken && <b>›</b>}</button>
           {!b.team && !b.removed && canShare() && <button className="btn ghost icon" aria-label={`Send ${b.name} to the team`} disabled={!!busy} onClick={() => void send(b)}>{LINE_ICON.share}</button>}
           {!b.team && <button className="btn ghost icon" aria-label={`Rename ${b.name}`} onClick={() => setChange({ what: 'name', book: b })}><Ic n="edit" /></button>}
           {(!b.team || b.team.mine) && <button className="btn ghost icon danger-text" aria-label={`Delete ${b.name}`} onClick={() => setChange({ what: 'delete', book: b })}><Ic n="trash" /></button>}

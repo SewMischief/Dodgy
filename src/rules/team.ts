@@ -77,12 +77,16 @@ async function match({ level, books }: List): Promise<boolean> {
     const b = here.find((x) => x.id === id);
     const team = { by, mine };
     if (b) {
+      // Here before the team had it, so it went from here and the answer got lost. It stays, like any that was sent.
+      const sent = !b.team || b.sent;
       if (b.name === name && b.team?.by === by && b.team.mine === mine) continue;
-      await saveList((all) => all.map((x) => (x.id === id ? { ...x, name, has, team } : x)));
+      await saveList((all) => all.map((x) => (x.id === id ? { ...x, name, has, team, ...(sent && { sent }) } : x)));
     } else {
-      const got = await call('/' + encodeURIComponent(id), (r) => (isObj(r.book) ? cleanBook(r.book.text, id) : null));
+      const got = await call('/' + encodeURIComponent(id), (r) => (isObj(r.book) ? { text: cleanBook(r.book.text, id) } : null));
       if (!got.ok) continue; // tried again the next time
-      await addOwn({ id, name, has, added: Date.now(), team }, got.value);
+      const one: OwnBook = { id, name, has, added: Date.now(), team };
+      if (got.value.text) await addOwn(one, got.value.text);
+      else await saveList((all) => [...all, { ...one, broken: true }]);
     }
     changed = true;
   }

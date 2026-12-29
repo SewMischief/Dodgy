@@ -244,18 +244,22 @@ const byPage = (pages: Line[][]): Chapter[] =>
 
 /** Highlights, notes, and jumps go by number, so one printed twice gets a mark of its own. */
 function eachOnce(chapters: Chapter[]): Chapter[] {
-  const used = new Set<string>();
-  const own = (num: string) => {
-    let n = num;
-    for (let i = 2; used.has(n); i++) n = `${num} (${i})`;
-    used.add(n);
-    return n;
+  const naming = () => {
+    const used = new Set<string>();
+    // Each number remembers how far it got, so thousands of the same one don't start over every time.
+    const next = new Map<string, number>();
+    return (num: string) => {
+      let n = num;
+      let i = next.get(num) ?? 2;
+      while (used.has(n)) n = `${num} (${i++})`;
+      next.set(num, i);
+      used.add(n);
+      return n;
+    };
   };
-  const heads = new Set<string>();
-  for (const c of chapters) {
-    while (heads.has(c.num)) c.num += '+';
-    heads.add(c.num);
-  }
+  const head = naming();
+  const own = naming();
+  for (const c of chapters) c.num = head(c.num);
   for (const s of chapters.flatMap((c) => c.sections)) {
     s.num = own(s.num);
     for (const r of s.rules) r.num = own(r.num);

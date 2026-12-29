@@ -110,6 +110,22 @@ try {
   await player.page.reload();
   await player.page.locator('.rules-foot', { hasText: 'NXL Pro X-Ball' }).waitFor();
   check(!(await player.page.locator('.pg-pick option').allInnerTexts()).includes('league'), 'it’s gone for the teammate who was reading it');
+
+  // One that can't be read: only whoever may delete it sees it.
+  team.answer({ id: 'c', name: 'Casey', level: 'game' }, 'PUT', 'https://x/api/rulebooks/bad', JSON.stringify({ name: 'mangled', has: '', text: { chapters: 'x' } }));
+  await coach.books();
+  const bad = coach.row.filter({ hasText: 'mangled' });
+  await bad.getByText('Can’t be read').waitFor();
+  check((await bad.getByRole('button').count()) === 2 && (await bad.locator('.lib-book').isDisabled()), 'one that can’t be read has only Delete');
+  await coach.shot('team-broken');
+  await player.books();
+  await player.row.filter({ hasText: 'later' }).waitFor();
+  await player.page.waitForTimeout(1000);
+  check(!(await player.row.filter({ hasText: 'mangled' }).count()), 'and a teammate doesn’t see it');
+  await bad.getByRole('button', { name: 'Delete mangled' }).click();
+  await coach.sheet.getByRole('button', { name: 'Delete for everyone' }).click();
+  await bad.waitFor({ state: 'detached' });
+  check(team.books.size === 1, 'deleting it makes room for another');
 } catch (e) {
   check(false, e.message.split('\n').slice(0, 3).join(' '));
 }

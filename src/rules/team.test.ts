@@ -77,6 +77,39 @@ test('removed for the team, it goes, but not from who sent it or who wrote on it
   }
 });
 
+test('the answer to sending one gets lost: it still counts as sent from here', async () => {
+  await addOwn(own('a'), rules('a'));
+  team.answer(coach, 'PUT', 'https://x/api/rulebooks/a', JSON.stringify({ name: 'League', has: '', text: rules('a') }));
+  await checkTeam(); // Rulebooks opened again, instead of a second Send
+  await removeForTeam('a');
+  assert.deepEqual((await loadOwn()).map((b) => [b.id, b.team, b.removed]), [['a', undefined, true]]);
+  assert.ok(await loadText('a'));
+});
+
+test('one that can’t be read is listed as broken, asked for once, and whoever added it can delete it', async () => {
+  team.answer(coach, 'PUT', 'https://x/api/rulebooks/a', JSON.stringify({ name: 'League', has: '', text: { chapters: 'x' } }));
+  for (const as of [player, coach]) {
+    await device(as);
+    await checkTeam();
+    assert.deepEqual((await loadOwn()).map((b) => [b.broken, b.team?.mine]), [[true, as === coach]]);
+    asked = 0;
+    await checkTeam();
+    assert.equal(asked, 1, 'only the list');
+  }
+  assert.equal(await removeForTeam('a'), undefined);
+  assert.equal((await loadOwn()).length, 0);
+  assert.equal(team.books.size, 0);
+});
+
+test('thousands of chapters and rules with one number don’t freeze Dodgy', () => {
+  const one = rules('x').chapters[0];
+  const at = performance.now();
+  const b = cleanBook({ chapters: Array(20_000).fill(one) }, 'a')!;
+  assert.ok(performance.now() - at < 3000);
+  assert.equal(new Set(b.chapters.map((c) => c.num)).size, 20_000);
+  assert.equal(new Set(b.chapters.flatMap((c) => c.sections.flatMap((s) => [s.num, ...s.rules.map((r) => r.num)]))).size, 40_000);
+});
+
 test('no signal, signed out, or never signed in: nothing here is lost or asked for', async () => {
   await addOwn(own('a'), rules('a'));
   signal = false;

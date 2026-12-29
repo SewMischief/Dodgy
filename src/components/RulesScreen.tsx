@@ -41,7 +41,7 @@ export default function RulesScreen() {
   const [books, setBooks] = useState<Book[] | null>(null);
   useEffect(() => {
     let live = true;
-    const read = () => loadOwn().then((own) => live && setBooks([...BOOKS, ...own.map(asBook)]), () => live && setBooks(BOOKS));
+    const read = () => loadOwn().then((own) => live && setBooks([...BOOKS, ...own.filter((b) => !b.broken).map(asBook)]), () => live && setBooks(BOOKS));
     void read();
     // Read again either way: Dodgy's own look, as it opens, may be the one that found something new.
     void checkTeam?.().then(read).catch(() => {});

@@ -21,6 +21,8 @@ export interface OwnBook {
   sent?: true;
   /** It was the team's, and stayed here when the team removed it. Its id can't be used there again. */
   removed?: true;
+  /** The team's copy can't be read, so there's no text here. It's listed only for whoever may delete it. */
+  broken?: true;
 }
 
 export const NO_SIGNAL = 'Adding a rulebook needs a signal. Try again when you have one.';
