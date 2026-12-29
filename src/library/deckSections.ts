@@ -8,7 +8,7 @@ export const DECK_PARTS: { start: string; name: string }[] = [
   { start: 'launch', name: 'The launch' },
   { start: 'flight-time', name: 'Flight time and arcs' },
   { start: 'speed', name: 'Speed and how hard it hits' },
-  { start: 'dead-zone', name: 'Off the break: dead zones and shadows' },
+  { start: 'dead-zone', name: 'Off the break: dead zones and safe ground' },
   { start: 'atmo-temp', name: 'Air, weather, and wind' },
   { start: 'tip-miss', name: 'Small aim errors' },
   { start: 'lead-runner', name: 'Runners and streams of paint' },

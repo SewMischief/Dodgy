@@ -1,7 +1,7 @@
 // The physics deck's files (public/deck/), named in one place for the page that shows them and for saving them all offline.
 
 // clip: this slide has a film, deck/anim/<id>.mp4; box: where it sits on the slide ([x, y, w, h] fractions), so the
-// slideshow plays it in place over the slide picture. safe: a shadow slide's words and
+// slideshow plays it in place over the slide picture. safe: a safe ground slide's words and
 // notes when it's flipped to dark = safe; it has a second picture for that too.
 export interface Slide { n: number; id: string; title: string; text: string; notes: string; clip?: boolean; box?: number[]; safe?: { text: string; notes: string } }
 export interface Deck { version: string; slides: Slide[] }

@@ -1,6 +1,6 @@
-// Draws the four 3 v 3 shadow slides (24 to 27) as black fog with an exact edge, each one both ways: dark = danger, and dark = safe.
+// Draws the four 3 v 3 safe ground slides (24 to 27) as black fog with an exact edge, each one both ways: dark = danger, and dark = safe.
 //   node docs/physics-deck/6-scripts/shadows/shadows.cjs [folder]     (then: python3 scripts/build-deck.py)
-// It opens the app's own Play page for the real layout, bunker shapes, and turf, and uses the app's own ball flight (src/physics/lanes.ts).
+// ONLY=26 draws just that slide. It opens the app's own Play page for the real layout, bunker shapes, and turf, and uses the app's own ball flight (src/physics/lanes.ts).
 // Our three shoot from 5 ft up at a crouched player, 3'6", low arc, 3 g at 290 fps. The fog's texture is only for looks: where it starts
 // and stops comes from the shots, worked out every 1.5 inches.
 const { mkdirSync, readFileSync, writeFileSync } = require('node:fs');
@@ -15,15 +15,17 @@ const KEY = {
   danger: [['fog', 'Black fog', 'all 3 can hit you'], ['thin', 'Thin fog', 'only 1 or 2 can'], ['clear', 'Clear', 'safe: none of the 3 can']],
   safe: [['fog', 'Black fog', 'safe: none of the 3 can hit you'], ['thin', 'Thin fog', 'only 1 or 2 can'], ['clear', 'Clear', 'all 3 can']],
 };
+// The ground one step opens: its name on the slide, and its color. To try another: GAIN='Purple #b45cff'
+const [GAIN_NAME, GAIN_COLOR] = (process.env.GAIN ?? 'Pink #ff3fa4').split(' ');
 const GAIN = {
-  danger: [['orange', 'Orange', 'opened up by the step'], ['fog', 'Fog', 'they could already hit you'], ['clear', 'Clear', 'still safe']],
-  safe: [['orange', 'Orange', 'opened up by the step'], ['fog', 'Black fog', 'still safe'], ['clear', 'Thin fog or clear', 'they could already hit you']],
+  danger: [['gain', GAIN_NAME, 'opened up by the step'], ['fog', 'Fog', 'they could already hit you'], ['clear', 'Clear', 'still safe']],
+  safe: [['gain', GAIN_NAME, 'opened up by the step'], ['fog', 'Black fog', 'still safe'], ['clear', 'Thin fog or clear', 'they could already hit you']],
 };
 const SLIDES = [
-  { n: 24, pic: 'X', id: 'shadows', title: 'Shadows: where paint can’t reach', flat: true, guns: BOX, key: KEY, lead: 'Our three (yellow) fire from the start box (left, center, and right) at a 5 ft shooting height.', foot: SETUP },
-  { n: 25, pic: 'Y', id: 'shadows-3d', title: 'Shadows in 3D: one side', guns: BOX, key: KEY, lead: 'Our three at the box (yellow), 5 ft shooting height. Same shadows as the slide before, in 3D.', foot: SETUP },
-  { n: 26, pic: 'Z', id: 'step-gain', title: 'What one step buys you', guns: STEP, before: BOX, key: GAIN, lead: 'Orange was safe from the box. After one step each, they can hit you there.', foot: 'About 540 sq ft opens up, mostly thin slivers along shadow edges. One step: left toward the Doritos, center forward, right toward the snake, 2.5 ft each. ' + SETUP },
-  { n: 27, pic: 'AA', id: 'shadows-step', title: 'Shadows in 3D: three starters, one step', guns: STEP, key: KEY, lead: 'Each of the 3 takes one 2.5 ft step in 0.65 s, then fires.', foot: 'Safe ground on their half drops from 28% to 23%. ' + SETUP },
+  { n: 24, pic: 'X', id: 'shadows', title: 'Safe ground: where paint can’t reach', flat: true, guns: BOX, key: KEY, lead: 'Our three (yellow) fire from the start box (left, center, and right) at a 5 ft shooting height.', foot: SETUP },
+  { n: 25, pic: 'Y', id: 'shadows-3d', title: 'Safe ground in 3D: one side', guns: BOX, key: KEY, lead: 'Our three at the box (yellow), 5 ft shooting height. The slide before, in 3D.', foot: SETUP },
+  { n: 26, pic: 'Z', id: 'step-gain', title: 'What one step buys you', guns: STEP, before: BOX, key: GAIN, lead: `${GAIN_NAME} was safe from the box. After one step each, they can hit you there.`, foot: 'About 540 sq ft opens up, mostly thin slivers along the edges of the safe ground. One step: left toward the Doritos, center forward, right toward the snake, 2.5 ft each. ' + SETUP },
+  { n: 27, pic: 'AA', id: 'shadows-step', title: 'Safe ground in 3D: three starters, one step', guns: STEP, key: KEY, lead: 'Each of the 3 takes one 2.5 ft step in 0.65 s, then fires.', foot: 'Safe ground on their half drops from 28% to 23%. ' + SETUP },
 ];
 
 // ---- In the game's page ----
@@ -65,7 +67,7 @@ function lowest(guns) {
 
 const FOG = `
 varying vec2 u; uniform sampler2D tZ, tOld, tD; uniform mat4 inv; uniform vec3 eye; uniform float safe, gain;
-const vec3 dark = vec3(.012, .016, .022), lite = vec3(.16, .18, .20), warm = vec3(1., .22, .012);
+const vec3 dark = vec3(.012, .016, .022), lite = vec3(.16, .18, .20), warm = vec3(${GAIN_COLOR.match(/\w\w/g).map((h) => ((parseInt(h, 16) / 255) ** 2.2).toFixed(3))});
 float h3(vec3 p) { p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
   return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
@@ -189,7 +191,7 @@ h1{left:128px;top:96px;font-size:68px;font-weight:600;letter-spacing:-.01em;whit
 img{border-radius:12px;display:block}.deep img{left:128px;top:204px;width:1664px;height:624px}.flat img{left:128px;top:204px;width:930px;height:744px}
 .lead{font-size:30px;font-weight:600;line-height:1.35}.deep .lead{left:128px;right:128px;top:846px;text-align:center}.flat .lead{left:1106px;top:214px;width:690px}
 .key{display:flex;font-size:25px;color:#b9c4bd}.key b{color:#f2eee6;font-weight:600}.key span{display:flex;align-items:center;gap:.4em}.deep .key{left:128px;right:128px;top:902px;justify-content:center;gap:52px}.flat .key{left:1106px;top:378px;flex-direction:column;gap:16px;font-size:28px}
-i{width:34px;height:34px;border-radius:8px;border:2px solid #fff;flex:none}.fog{background:#1b1e22}.thin{background:#365a40}.clear{background:#3f8550}.orange{background:#ff7a1f}
+i{width:34px;height:34px;border-radius:8px;border:2px solid #fff;flex:none}.fog{background:#1b1e22}.thin{background:#365a40}.clear{background:#3f8550}.gain{background:${GAIN_COLOR}}
 .big{left:1106px;top:590px;font-size:44px}.sub{left:1106px;top:654px;font-size:25px;color:#b9c4bd}.note{left:1106px;top:740px;width:690px;font-size:22px;font-style:italic;color:#8d9a92;line-height:1.35}
 .foot{left:128px;right:128px;top:962px;font-size:22px;line-height:1.36;color:#b9c4bd}.flat .foot{top:978px}
 .cap{position:absolute;left:40px;top:1144px;display:flex;align-items:center;gap:28px;font-size:52px;font-weight:700;color:#fff}.cap u{min-width:82px;height:82px;padding:0 18px;border-radius:41px;background:#f2eee6;color:#0e2818;display:grid;place-items:center;text-decoration:none}
@@ -218,7 +220,7 @@ i{width:34px;height:34px;border-radius:8px;border:2px solid #fff;flex:none}.fog{
   await page.evaluate(`loadLayout(LAYOUTS.findIndex((l) => /Midwest/.test(l.name))); buildField(); 0`);
   // Straight into the slides through one page of its own, at the size the package's pictures are.
   const paper = await (await page.context().browser().newContext({ viewport: { width: 2000, height: 1250 } })).newPage();
-  for (const s of SLIDES)
+  for (const s of SLIDES.filter((s) => !process.env.ONLY || s.n === +process.env.ONLY))
     for (const way of ['danger', 'safe']) {
       const size = s.flat ? { W: 1860, H: 1488 } : { W: 3328, H: 1248 };
       const [count, img] = JSON.parse(await page.evaluate(`{ const FLAT = ${JSON.stringify(FLAT)}, DEEP = ${JSON.stringify(DEEP)}, RISE = ${JSON.stringify(rise)}, OLD = ${JSON.stringify(s.before ?? null)}; ${lowest} ${draw} draw(${JSON.stringify({ flat: s.flat, guns: s.guns, safe: way === 'safe', ...size })}) }`));

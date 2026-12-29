@@ -66,12 +66,12 @@ type FsDoc = Document & { webkitFullscreenElement?: Element; webkitExitFullscree
 
 /**
  * Full-screen slideshow: the slide fills the screen, with only the logo's menu (back to the deck, Notes, and the parts)
- * and back and next on top. On the shadow slides the menu also flips dark = danger to dark = safe. Swiping also moves. Installed to the Home Screen, the iPhone shows it edge to edge.
+ * and back and next on top. On the safe ground slides the menu also flips dark = danger to dark = safe. Swiping also moves. Installed to the Home Screen, the iPhone shows it edge to edge.
  */
 function Slideshow({ deck, at, onAt, onClose }: { deck: Deck; at: number; onAt: (i: number) => void; onClose: () => void }) {
   const [menu, setMenu] = useState(false);
   const [sheet, setSheet] = useState<'notes' | 'words' | null>(null);
-  const [safe, setSafe] = useState(false); // shadow slides: dark = safe instead of dark = danger
+  const [safe, setSafe] = useState(false); // safe ground slides: dark = safe instead of dark = danger
   const root = useRef<HTMLDivElement>(null);
   const down = useRef<{ x: number; y: number } | null>(null);
   const s = deck.slides[at];
@@ -147,7 +147,7 @@ function Slideshow({ deck, at, onAt, onClose }: { deck: Deck; at: number; onAt: 
           </button>
           {s.safe && (
             <div className="fm-sec">
-              <h3>Shadows</h3>
+              <h3>Fog</h3>
               {[false, true].map((v) => (
                 <button key={String(v)} className={'fm-li' + (safe === v ? ' on' : '')} aria-pressed={safe === v} onClick={() => { setSafe(v); setMenu(false); }}><span>{v ? 'Dark = safe' : 'Dark = danger'}</span></button>
               ))}
