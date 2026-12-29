@@ -41,15 +41,7 @@ def dead(HM,tgt):
 if __name__=='__main__':
     HM=heightmap(L['items']); bun=HM>0.05
     near=ndimage.distance_transform_edt(~bun)*RES<=4.0
-    d16=dead(HM,1.333); d5=dead(HM,5.0)
+    d16=dead(HM,1.5); d5=dead(HM,5.0)
     F6=(near&d16)|(~near&d5)
     np.save(f'dead16_{V}.npy',d16); np.save(f'deadF6_{V}.npy',F6); np.save('hm.npy',HM)
     a=RES*RES; print(V,'fps  16 in everywhere',round(d16.sum()*a),'sq ft | F6 rule',round(F6.sum()*a),'sq ft (5 ft target beyond 4 ft:',round((~near&d5).sum()*a),')')
-    # volume behind the beams only (Goldy: ignore the cake)
-    beams=[it for it in L['items'] if it['m']!=L['items'][-1]['m'] or 'snake' in it['m']]
-    beams=[it for it in L['items'] if 'snake' in it['m'].lower()]
-    HB=heightmap(beams); hs=[0.25,0.5,0.75,1.0,1.25,1.5,1.75,2.0,2.25,2.5,2.75,3.0,3.25,3.5]
-    vol=0; vol4=0; nearB=ndimage.distance_transform_edt(~(HB>0.05))*RES<=4.0
-    for h in hs:
-        dd=dead(HB,h); vol+=dd.sum()*a*0.25; vol4+=(dd&nearB).sum()*a*0.25
-    print('beam-only dead volume cu ft',round(vol),'| within 4 ft of the beams',round(vol4))
