@@ -4,6 +4,7 @@ import { Circle, Line, Arrow } from 'react-konva';
 import type { BunkerType, Layout } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { loadLayout, newId } from '../lib/store';
+import { useKeep } from '../lib/update';
 import { Sheet, TextPrompt, Toast } from '../components/Sheet';
 import { MenuDrop } from '../components/DodgyMenu';
 import FieldView, { useFit } from './FieldView';
@@ -96,6 +97,7 @@ interface RecentStroke {
 
 export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }: Props) {
   useGuidePage('match');
+  useKeep('scouting');
   const [match, setMatch] = useState<Match | null>(null);
   const [tour, setTour] = useState<Tournament | null>(null);
   const [layout, setLayout] = useState<Layout | null>(null);

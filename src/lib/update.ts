@@ -2,12 +2,14 @@
 // - no event Live: it goes in the next time Dodgy is out of sight (switched away from or locked), so it never
 //   reloads in the middle of what's on screen;
 // - the lock screen showing: it goes in right away, or a phone would keep an old lock until Dodgy is fully closed;
+// - a match in Play, a scouted game, or slides not sent yet: it waits until that's closed or sent, because a restart
+//   loses the match, the game's Undo, and the slides;
 // - an event Live: it waits until the event closes, or until someone taps Update now on Your profile.
 // Until the app has checked for a Live event, updates wait too, so a launch mid-event never updates.
 // While one waits, the Dodgy is red and Update is first in its menu (Goldy, Dec 26), during a Live event too: there it
 // goes in only on a tap.
 // Note: if every Dodgy window is closed, the browser itself may start the new version on the next open.
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { registerSW } from 'virtual:pwa-register';
 
 /** Told just before a new version goes in. */
@@ -49,9 +51,19 @@ export function startUpdates(before?: () => void) {
     },
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden' && waiting && held === false) updateNow();
+    if (document.visibilityState === 'hidden' && waiting && held === false && !kept.size) updateNow();
   });
 }
+
+const kept = new Set<string>();
+/** Something open that a restart would lose, or no longer there. */
+export const wouldLose = (what: string, open: boolean) => void (open ? kept.add(what) : kept.delete(what));
+/** The same, for as long as this page is open. */
+export const useKeep = (what: string) =>
+  useEffect(() => {
+    wouldLose(what, true);
+    return () => wouldLose(what, false);
+  }, [what]);
 
 /** The app calls this whenever it knows whether an event is Live. */
 export function holdUpdates(live: boolean) {
@@ -75,6 +87,8 @@ export const updateHeld = () => held !== false;
 
 export function updateNow() {
   goingIn?.();
+  // The plugin restarts the app only if it opened from the offline copy, which a first visit didn't.
+  navigator.serviceWorker?.addEventListener('controllerchange', () => location.reload(), { once: true });
   void apply?.(true);
 }
 

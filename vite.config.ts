@@ -107,6 +107,7 @@ const field = defineConfig({
       },
       workbox: {
         cacheId: 'fieldday',
+        clientsClaim: true, // as in Dodgy, below
         // Online sync is parked, so its code is never fetched. Play's files are stored too, so Play works offline
         // without being opened first, as in Dodgy (Goldy, Dec 24); they load into memory only when Play opens.
         globIgnores: ['**/firebase-*.js'],
@@ -159,6 +160,9 @@ const dodgy = defineConfig({
         ],
       },
       workbox: {
+        // The first visit uses the offline copy too, as soon as it's in. Without this, a part not opened yet came from the
+        // web until the next visit, so with no signal, or the old files gone after an update, it couldn't open (Dec 29).
+        clientsClaim: true,
         // Lexend (the app font) is stored for offline; the accent-letter file and Public Sans are kept once first used.
         globPatterns: ['**/*.{js,css,html,png,jpg,svg,webmanifest}', 'assets/*.glb', 'assets/lexend-latin-wght-*.woff2', 'banners.webp', 'logos/*.webp', 'teams/*.webp'],
         // Online sync is parked (PR 32): don't store its 600 KB on the iPad. It still loads from the web if switched on.
