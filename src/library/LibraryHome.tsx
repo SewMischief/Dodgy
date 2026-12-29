@@ -21,6 +21,7 @@ import { parsePbLeagues } from '../track/pbleagues';
 import { Sheet } from '../components/Sheet';
 import { DEFAULT_TEMPLATES, DIVISIONS, divisionOf, deleteTeam, loadTeams, loadTemplates, newId, saveTeam, saveTemplates } from './store';
 import type { EventTemplate, LibraryTeam } from './types';
+import Rulebooks from './Rulebooks';
 import { NXL_2026 } from '../lib/fieldMaps';
 import { NxlLayouts, SavedFields } from '../components/FieldPics';
 import '../track/track.css';
@@ -34,11 +35,12 @@ const DeckPage = lazy(() => import('./DeckPage'));
  * Teams and rosters, bunker kits, rules, history, staff, and event templates.
  */
 
-type Tab = 'teams' | 'kits' | 'maps' | 'history' | 'staff' | 'templates' | 'deck';
+type Tab = 'teams' | 'kits' | 'maps' | 'rules' | 'history' | 'staff' | 'templates' | 'deck';
 const TABS: { id: Tab; icon: ReactNode; name: string }[] = [
   { id: 'teams', icon: SECTION_ICON.team, name: 'Teams and rosters' },
   { id: 'kits', icon: LINE_ICON.bricks, name: 'Bunker kits' },
   { id: 'maps', icon: SECTION_ICON.field, name: 'Field layouts' },
+  { id: 'rules', icon: SECTION_ICON.rules, name: 'Rulebooks' },
   { id: 'history', icon: LINE_ICON.trophy, name: 'History' },
   { id: 'staff', icon: SECTION_ICON.profile, name: 'Staff' },
   { id: 'templates', icon: SECTION_ICON.rules, name: 'Templates' },
@@ -105,10 +107,9 @@ export default function LibraryHome({ bunkers, onBunkers, onRules, onArchive, on
           {TABS.map((t) => (
             <button key={t.id} className={'lib-tab' + (tab === t.id ? ' on' : '')} onClick={() => { setTab(t.id); setOpen(null); }}>
               <span>{t.icon}{t.name}</span>
-              <b>{t.id === 'teams' ? teams.length : t.id === 'kits' ? 1 : t.id === 'maps' ? NXL_2026.length : t.id === 'history' ? events.length : t.id === 'staff' ? (prefs?.staff.length ?? 0) : t.id === 'deck' ? '›' : templates.length}</b>
+              <b>{t.id === 'teams' ? teams.length : t.id === 'kits' ? 1 : t.id === 'maps' ? NXL_2026.length : t.id === 'history' ? events.length : t.id === 'staff' ? (prefs?.staff.length ?? 0) : t.id === 'deck' || t.id === 'rules' ? '›' : templates.length}</b>
             </button>
           ))}
-          <button className="lib-tab" onClick={onRules}><span>{SECTION_ICON.rules}Rules</span><b>›</b></button>
           {/* Old events and old scouting live in the Archive (Goldy, Dec 17). */}
           <button className="lib-tab" onClick={onArchive}><span>{SECTION_ICON.archive}Archive</span><b>›</b></button>
         </nav>
@@ -144,6 +145,7 @@ export default function LibraryHome({ bunkers, onBunkers, onRules, onArchive, on
           )}
 
           {tab === 'maps' && <FieldMaps />}
+          {tab === 'rules' && <Rulebooks onRules={onRules} />}
           {tab === 'deck' && <Suspense fallback={null}><DeckPage /></Suspense>}
 
           {tab === 'history' && <History events={events} tours={tours} />}

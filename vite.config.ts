@@ -112,7 +112,8 @@ const dodgy = defineConfig({
       input: { main: fileURLToPath(new URL('./index.html', import.meta.url)), watch: fileURLToPath(new URL('./watch.html', import.meta.url)), play: fileURLToPath(new URL('./play.html', import.meta.url)) },
       output: {
         // Name the online-sync code so the offline copy can leave it out while online mode is parked.
-        chunkFileNames: (c) => (c.moduleIds.some((id) => /[\\/]node_modules[\\/]@?firebase[\\/]/.test(id)) ? 'assets/firebase-[hash].js' : 'assets/[name]-[hash].js'),
+        // The same goes for the PDF reader (rules/upload.ts).
+        chunkFileNames: (c) => (c.moduleIds.some((id) => /[\\/]node_modules[\\/]@?firebase[\\/]/.test(id)) ? 'assets/firebase-[hash].js' : c.moduleIds.some((id) => id.includes('pdfjs-dist')) ? 'assets/pdf-reader-[hash].js' : 'assets/[name]-[hash].js'),
       },
     },
   },
@@ -150,7 +151,7 @@ const dodgy = defineConfig({
         // app's, so app updates don't fetch them again.
         // /Dodgy/field/ is only the moved-away notice for Field Day's old address (public/field/), never Dodgy.
         navigateFallbackDenylist: [/\/field\//],
-        globIgnores: ['field/**', '**/firebase-*.js', '**/jungleCatsPhotos-*.js', 'deck/**', 'voice/**'],
+        globIgnores: ['field/**', '**/firebase-*.js', '**/pdf-reader-*.js', '**/jungleCatsPhotos-*.js', 'deck/**', 'voice/**'],
         runtimeCaching: [
           FONT_CACHE,
           {

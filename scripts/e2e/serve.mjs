@@ -9,7 +9,7 @@ export const { chromium, devices } = createRequire(import.meta.url)('playwright'
 export const dist = new URL('../../dist/', import.meta.url).pathname;
 export const fieldDist = new URL('../../dist-field/', import.meta.url).pathname;
 
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm' };
 
 /** Play (src/play) once it's open and ready: the game's own page, in its frame over the field. */
 export async function gameIn(page) {

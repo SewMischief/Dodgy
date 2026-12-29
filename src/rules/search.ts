@@ -1,6 +1,6 @@
 import MiniSearch, { type SearchResult } from 'minisearch';
-import type { Rule, RuleBlock, RuleDoc, Rulebook } from './types';
-import { TOPICS } from './topics';
+import type { Rule, RuleBlock, RuleDoc, Rulebook } from './types.ts';
+import { TOPICS } from './topics.ts';
 
 const blockText = (blocks: RuleBlock[]) => blocks.map((b) => (b.num ? b.num + ' ' : '') + b.text).join('\n');
 
@@ -42,6 +42,7 @@ export function bookDocs(book: Rulebook): RuleDoc[] {
 }
 
 export interface BookIndex {
+  byPage?: boolean;
   docs: RuleDoc[];
   byId: Map<string, RuleDoc>;
   mini: MiniSearch<RuleDoc>;
@@ -66,7 +67,7 @@ export function buildIndex(book: Rulebook): BookIndex {
     },
   });
   mini.addAll(docs);
-  return { docs, byId: new Map(docs.map((d) => [d.id, d])), mini };
+  return { byPage: book.byPage, docs, byId: new Map(docs.map((d) => [d.id, d])), mini };
 }
 
 export interface Hit {
@@ -80,6 +81,11 @@ export function search(index: BookIndex, query: string): Hit[] {
   if (!q) return [];
   if (/^\d+(\.\d+)*\.?$/.test(q)) {
     const n = q.replace(/\.$/, '');
+    // Split by page, the numbers aren't the book's own, so look for the one in its words.
+    if (index.byPage) {
+      const at = new RegExp(`(^|[^\\d.])${n.replace(/\./g, '\\.')}(?!\\d)`);
+      return index.docs.filter((d) => at.test(d.text)).slice(0, 60).map((doc) => ({ doc, terms: [n] }));
+    }
     return index.docs
       .filter((d) => d.num === n || d.num.startsWith(n + '.') || d.printed === n || d.printed?.startsWith(n + '.') || d.text.includes('\n' + n + ' '))
       .slice(0, 60)
