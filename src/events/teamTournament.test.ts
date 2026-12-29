@@ -1,5 +1,5 @@
 // The team's default tournament on a pretend device, with a pretend answer from the team's app.
-import { beforeEach, test } from 'node:test';
+import { beforeEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../../scripts/test-device.mjs';
 import type { Layout } from '../lib/types.ts';
@@ -12,13 +12,15 @@ const { TEAM_DEFAULT } = await import('../lib/teamDefault.ts');
 const { loadTournaments, saveMatch, saveTournament } = await import('../track/store.ts');
 const { deleteLayout, listLayouts, loadLayout, saveLayout } = await import('../lib/store.ts');
 const { homeEvent, homeField } = await import('./homeEvent.ts');
-const { CURRENT_EVENT } = await import('./pick.ts');
+const { CURRENT_EVENT, pickEvent } = await import('./pick.ts');
 const { blankEvent, deleteEvent, listEvents, loadAllEvents, saveEvent } = await import('./store.ts');
 const { eventFromTrip, teamsHere } = await import('./fromTrip.ts');
 const { compare } = await import('./teamTrip.ts');
 const { teamPick } = await import('./teamPick.ts');
 const { askTeam, followTeam, makeDefault, setDefault } = await import('./teamTournament.ts');
 
+/** Its days are fixed ones, so today is too. */
+mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-29T12:00:00') });
 const trip = (id: string, more: Partial<TeamTrip> = {}): TeamTrip => ({ id, version: 1, by: 'Goldy', name: 'Test Open', place: 'Test City', start: '2027-06-01', end: '2027-06-03', teams: ['Seattle Uprising', 'Heat'], ...more });
 /** The team's app. */
 let team: { default?: string; canSend: boolean; trips: TeamTrip[]; status: number; saved: string[] };
@@ -55,7 +57,7 @@ test('until someone picks one, or before the team’s app knows about it, nothin
   assert.equal(await home(), true, 'Home can show the “Waiting for layout” field to whoever picks');
   assert.equal(await home(), false);
   assert.deepEqual([teamPick().can, teamPick().id], [true, undefined], 'and a button that can’t work yet stays away');
-  assert.deepEqual([await names(), await leads(), localStorage.getItem(CURRENT_EVENT)], [['World Cup 2026'], 'World Cup 2026', null]);
+  assert.deepEqual([await names(), await leads(), localStorage.getItem(CURRENT_EVENT)], [['World Cup 2026'], undefined, null]);
 });
 
 test('a new default makes its event here, and Home leads with it, once', async () => {
@@ -66,9 +68,16 @@ test('a new default makes its event here, and Home leads with it, once', async (
   assert.deepEqual([e.place, e.start, e.checklist, e.teamTrip?.id], ['Test City', '2027-06-01', [], 'open']);
   assert.equal((await loadTournaments()).find((t) => t.id === e.tournamentId)!.teams.length, 2);
   assert.equal(await home(), false);
-  localStorage.setItem(CURRENT_EVENT, cup.id);
+  pickEvent(cup);
   assert.equal(await home(), false);
   assert.equal(await leads(), 'World Cup 2026', 'someone who goes back to World Cup stays there');
+});
+
+test('a default that’s over doesn’t lead a device that gets it afterward', async () => {
+  team.trips[0] = trip('open', { start: '2026-12-01', end: '2026-12-28' });
+  team.default = 'open';
+  await home();
+  assert.deepEqual([await names(), await leads()], [['Test Open 2026', 'World Cup 2026'], undefined]);
 });
 
 test('it replaces World Cup 2026 and a pick that’s gone, but not another event someone picked', async () => {
@@ -256,7 +265,7 @@ test('nothing switches in the middle of scouting a game', async () => {
   team.default = 'open';
   await game({});
   await home();
-  assert.equal(await leads(), 'World Cup 2026');
+  assert.equal(await leads(), undefined);
   assert.deepEqual([teamPick().id, teamPick().on], ['open', ''], 'though it’s known');
   // Over, someone else's, forgotten, or a World Cup 2026 game that came with Dodgy, which was saved when Dodgy was first opened.
   for (const more of [{ endedAt: 1 }, { imported: true }, { createdAt: now - 13 * 3_600_000 }, { createdAt: Date.UTC(2026, 10, 15), dayOnly: true }]) {

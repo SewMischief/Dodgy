@@ -221,6 +221,7 @@ export default function App() {
   /** The Dodgy menu's Go to and More. */
   function goMenu(k: GoKey) {
     if (k === 'events') setScreen({ name: 'home' });
+    else if (k === 'archive') setScreen({ name: 'archive' });
     else goRail(k);
   }
 

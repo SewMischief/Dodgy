@@ -6,6 +6,7 @@ import { ThemePop } from './PageTools';
 import { GuideLauncher } from './Guide';
 import { APP_VERSION } from '../lib/version';
 import { homeEvent } from '../events/homeEvent';
+import { isOver } from '../events/pick';
 import type { DodgyEvent } from '../events/types';
 import type { Place } from '../shell/modes';
 import { Bubbles, type Bubble } from '../sandbox/FieldChips';
@@ -39,7 +40,7 @@ const PAGE: Record<Place, string> = { start: 'Home', prep: 'Events', live: 'Scou
  */
 
 /** Where the menu can go. */
-export type GoKey = 'start' | 'live' | 'review' | 'library' | 'rules' | 'profile' | 'events';
+export type GoKey = 'start' | 'live' | 'review' | 'library' | 'rules' | 'profile' | 'events' | 'archive';
 
 export interface DodgyNav {
   current: Place;
@@ -399,8 +400,8 @@ function DodgySheet({ items, onHome, onClose }: { items: PageItem[]; onHome: boo
         {/* Field Day has no events. */}
         {!SOLO && <div className="fm-field">
           <span className="fm-name">
-            <b>{ev?.ev ? ev.ev.name : ev ? 'No event yet' : ' '}</b>
-            <small>{ev?.live ? 'Live this weekend' : ev?.ev ? 'Next up' : 'Events'}</small>
+            <b>{ev?.ev ? ev.ev.name : ev ? 'Nothing coming up' : ' '}</b>
+            <small>{ev?.live ? 'Live this weekend' : ev?.ev ? (isOver(ev.ev) ? 'Finished' : 'Next up') : 'Events'}</small>
           </span>
           <button className="fm-link" onClick={() => { onClose(); nav.go('events'); }}>
             Switch ›

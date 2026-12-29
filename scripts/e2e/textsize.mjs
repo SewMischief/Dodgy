@@ -5,7 +5,7 @@
 //   - no text box is smaller than 16 px (iPhone and iPad Safari zoom the page into one when it's tapped),
 //   - nothing sticks out past the right edge of the screen, except inside a strip that scrolls sideways.
 // --report lists every problem; without it, only the counts.
-import { chromium, devices, openMode, openPage, openSettings, sectionPages, serveDist } from './serve.mjs';
+import { chromium, devices, openMode, openPage, pickWorldCup, openSettings, sectionPages, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 const report = process.argv.includes('--report');
@@ -136,6 +136,7 @@ for (const place of PLACES) {
     }
   }
 }
+await pickWorldCup(page);
 for (const [name, place, ...taps] of DEEP) {
   // Start each from a fresh open, without the saved place reopening the last page.
   await page.evaluate(() => (localStorage.removeItem('dodgy:place'), localStorage.removeItem('dodgy:build:teams'), sessionStorage.clear()));

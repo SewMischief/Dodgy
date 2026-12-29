@@ -107,6 +107,13 @@ export async function openMode(page, mode) {
   await page.getByRole('button', { name: mode === 'Live' ? 'Scout' : mode, exact: true }).click();
 }
 
+/** Picks World Cup 2026 on Prep, so Prep and Scout open on it: it's over, so nothing does by itself. Leaves Prep open. */
+export async function pickWorldCup(page) {
+  await openMode(page, 'Prep');
+  await page.locator('.ev-card', { hasText: 'World Cup 2026' }).click();
+  await page.locator('.ev-title', { hasText: 'World Cup 2026' }).waitFor();
+}
+
 /** Taps something a page keeps in the Dodgy menu ('Import file', 'Practice game'). */
 export async function openMenuItem(page, name) {
   await openMenu(page);

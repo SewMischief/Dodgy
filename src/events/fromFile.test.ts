@@ -1,5 +1,5 @@
 // An event sent to another device as a file, the way "Share event" makes it and Import file reads it.
-import { beforeEach, test } from 'node:test';
+import { beforeEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../../scripts/test-device.mjs';
 import type { Tournament } from '../track/types.ts';
@@ -10,13 +10,16 @@ const { importAny, exportTournament, exportMatch, exportMatches } = await import
 const { loadTournaments, saveTournament } = await import('../track/store.ts');
 const { addNote, clipAudio, listNotes } = await import('../track/gameNotesStore.ts');
 const { blankEvent, loadAllEvents, saveEvent } = await import('./store.ts');
-const { leadTourId } = await import('../track/scoutNow.ts');
+const { scoutNow } = await import('../track/scoutNow.ts');
+const scoutTour = async () => (await scoutNow()).tour;
 
 const game = { round: 'Bracket A', a: 'u', b: 'h', day: 'Fri', time: '9:00 AM', sa: 0, sb: 0, upcoming: true };
 const tour = (more: Partial<Tournament> = {}): Tournament =>
   ({ id: 't', name: 'Test Open 2027', event: 'Test Open 2027', division: 'Pro X-Ball', layoutId: 'lay', teams: [{ id: 'u', name: 'Uprising', ours: true, players: [] }, { id: 'h', name: 'Heat', players: [] }], games: [game], scheduleAt: 1, createdAt: 1, updatedAt: 1, ...more });
 const layout = { id: 'lay', name: 'Test layout', bunkers: [], zones: [], marks: [], createdAt: 1, updatedAt: 1 };
 
+/** Its days are fixed ones, so today is too. */
+mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-29T12:00:00') });
 /** Two files made in the same millisecond have no first one, which only happens in tests: here the clock never stands still. */
 const realNow = Date.now;
 let last = 0;
@@ -60,18 +63,25 @@ test('an event sent as a file gets its event here, on its own layout, and Scout 
   assert.equal(await importAny(file), 'Added 1 tournament. Scout is on Test Open 2027 now');
   const e = await event();
   assert.deepEqual([e.place, e.start, e.end, e.status, e.tournamentId, e.layoutIds], ['Tampa, FL', '2027-06-01', '2027-06-04', 'setup', 't', ['lay']]);
-  assert.deepEqual([await leadTourId(), (await loadTournaments()).find((t) => t.id === 't')!.layoutId, ((await get('layout:lay')) as { eventId: string }).eventId], ['t', 'lay', e.id]);
+  assert.deepEqual([await scoutTour(), (await loadTournaments()).find((t) => t.id === 't')!.layoutId, ((await get('layout:lay')) as { eventId: string }).eventId], ['t', 'lay', e.id]);
   // Sent again: no second one, and it doesn't take over from what was picked since.
   localStorage.setItem('dodgy:currentEvent', 'wc');
   assert.equal(await importAny(file), 'Nothing new for Test Open 2027');
-  assert.deepEqual([(await loadAllEvents()).length, await leadTourId()], [2, 'wc']);
+  assert.deepEqual([(await loadAllEvents()).length, await scoutTour()], [2, 'wc']);
+});
+
+test('one that’s over still opens, since someone brought it here', async () => {
+  const file = await send(tour(), { start: '2026-06-01', end: '2026-06-04' });
+  await mine();
+  assert.equal(await importAny(file), 'Added 1 tournament. Scout is on Test Open 2027 now');
+  assert.equal(await scoutTour(), 't');
 });
 
 test('a Live event keeps the lead, and it says so', async () => {
   const file = await send(tour());
   await mine({ status: 'live' });
   assert.equal(await importAny(file), 'Added 1 tournament. Test Open 2027 is in Prep. World Cup 2026 is Live, so Scout stays on it');
-  assert.equal(await leadTourId(), 'wc');
+  assert.equal(await scoutTour(), 'wc');
 });
 
 test('an event made here by hand, still empty, takes it', async () => {
