@@ -44,6 +44,30 @@ await box(1).uncheck();
 await page.locator('.vc-said').nth(1).fill('Point 1, Jacksen to Dorito 2');
 check(!(await box(1).isChecked()), 'a line turned off stays off when its name becomes unsure');
 
+// Several lines about one point are all saved. Other ways to say it: a trade puts both out, and paint breaking in the barrel is its own record.
+await page.locator('.vc-said').nth(0).fill('Point 1, Jackson in Dorito 2 shooting soup');
+await page.locator('.vc-said').nth(1).fill('Point 1, Jackson checked out, called clean');
+await page.locator('.vc-said').nth(2).fill('Point 1, Jackson trades with Botsolas');
+await box(1).check();
+if (process.env.SHOT2) await page.screenshot({ path: process.env.SHOT2 });
+await page.locator('.vc-actions .btn.primary').click();
+await page.waitForTimeout(1200);
+const events = await page.evaluate(
+  () =>
+    new Promise((done) => {
+      const o = indexedDB.open('keyval-store');
+      o.onsuccess = () => {
+        const q = o.result.transaction('keyval').objectStore('keyval').get('track:match:fit');
+        q.onsuccess = () => done(q.result.points.flatMap((p) => p.events));
+      };
+    }),
+);
+if (process.env.SHOW) console.log(events);
+const soup = events.find((e) => e.fact === 'soup');
+check(soup?.kind === 'note' && !soup.spotUnknown && soup.x > 10, '“shooting soup” is saved as its own record, at the bunker');
+check(events.some((e) => e.fact === 'ref'), '“checked out, called clean” is a ref check');
+check(events.filter((e) => e.kind === 'out').length === 2, 'and only the trade puts anyone out: both of them');
+
 await browser.close();
 server.close();
 process.exitCode = failures ? 1 : 0;

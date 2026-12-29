@@ -114,7 +114,7 @@ async function strangers() {
   await page.touchscreen.tap(...at);
   const input = page.locator('.inspector input[aria-label="Public name"]');
   await input.fill(`Old ${b.name}`);
-  check(/one of our codes/.test(await page.locator('.inspector').innerText()), 'a public name with one of our codes in it says it won’t be used');
+  check(/one of our codes/.test(await page.locator('.inspector').innerText()) && (await page.waitForTimeout(1200), !(await layoutOf(page)).bunkers.some((x) => x.pub)), 'a public name with one of our codes in it says so, and is never saved');
   await input.fill('Back temple');
   await pic(page, 'plan-public');
   await page.waitForTimeout(1500);

@@ -39,7 +39,7 @@ import { StaffSheet } from './TrackHome';
 import { hintWords, parseVoice, splitCalls, type Ctx, type VoicePlayer } from './voice';
 import BunkerNames from './BunkerNames';
 import { loadMine, saveMine, tagsOf, type Mine } from './myNames';
-import { placesFrom } from './voicePlaces';
+import { numbered, spokenPlaces, withMine } from './voicePlaces';
 import { planCalls } from './voicePlan';
 import VoiceCheck, { type Talk } from './VoiceCheck';
 import type { PlanRow } from './voicePlan';
@@ -872,7 +872,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     );
     const names = { A: teamOf('A')?.name ?? 'team a', B: teamOf('B')?.name ?? 'team b' };
     const us = isUprising(names.A) ? 'A' : isUprising(names.B) ? 'B' : undefined;
-    return { players, places: placesFrom(layout, library), teamNames: names, us, who: players.find((v) => pkey(v.team, v.player) === selKey) };
+    return { players, places: withMine(spokenPlaces(layout, library), layout, mine), teamNames: names, us, who: players.find((v) => pkey(v.team, v.player) === selKey) };
   };
   // Game notes have no point: their hints and splitting use the latest point's players.
   const talkPoint = (t: Talk) => {
@@ -893,17 +893,19 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       const plan = planCalls(forPlan(p), lines.map((l) => parseVoice(l, ctx)), startOf(p), opts);
       return { rows: plan.rows, parts: [{ pid: p.id, plan }] };
     }
+    // Every line about the same point is planned together, in the order said, so each one is saved and "shot by" finds its out.
     const rows: PlanRow[] = [];
     const parts: Array<{ pid: string; plan: ReturnType<typeof planCalls> }> = [];
-    for (const line of lines) {
+    const about = new Map<number, number[]>();
+    lines.forEach((line, i) => {
       const n = Number(line.match(/\bpoint (?:number )?(\d{1,2})\b/i)?.[1] ?? 0);
-      const p = n ? pts[n - 1] : undefined;
-      if (!p) {
-        rows.push(n ? { status: 'skip', label: line, why: `There’s no point ${n}` } : { status: 'note', label: 'Note' });
-        continue;
-      }
-      const plan = planCalls(forPlan(p), [parseVoice(line, voiceCtx(p))], startOf(p), opts);
-      rows.push(...plan.rows.map((r) => ({ ...r, label: r.status === 'note' ? r.label : `Point ${n} · ${r.label}` })));
+      if (pts[n - 1]) about.set(n, [...(about.get(n) ?? []), i]);
+      else rows[i] = n ? { status: 'skip', label: line, why: `There’s no point ${n}` } : { status: 'note', label: 'Note' };
+    });
+    for (const [n, at] of about) {
+      const p = pts[n - 1];
+      const plan = planCalls(forPlan(p), at.map((i) => parseVoice(lines[i], voiceCtx(p))), startOf(p), opts);
+      plan.rows.forEach((r, k) => (rows[at[k]] = { ...r, label: r.status === 'note' ? r.label : `Point ${n} · ${r.label}`, ...(r.needs !== undefined && { needs: at[r.needs] }) }));
       parts.push({ pid: p.id, plan });
     }
     return { rows, parts };
@@ -911,11 +913,13 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   /** A bunker's spoken name at a spot, for "not the snake" in a fix label. */
   const placeNameAt = (x: number, y: number) => {
     let best: { name: string; d: number } | undefined;
-    for (const pl of placesFrom(layout, library)) {
+    for (const pl of spokenPlaces(layout, library)) {
+      if (pl.as) continue; // slang is heard, never shown
       const d = Math.hypot(pl.x - x, pl.y - y);
       if (d < 6 && (!best || d < best.d || (d === best.d && pl.name.length > best.name.length))) best = { name: pl.name, d };
     }
-    return best?.name;
+    const names = best && spokenPlaces(layout, library).filter((pl) => !pl.as && Math.hypot(pl.x - x, pl.y - y) === best!.d).map((pl) => pl.name);
+    return names && numbered([best!.name, ...names]);
   };
   const patchTalk = (noteId: string, patch: Partial<Talk>) => setTalks((ts) => ts.map((t) => (t.note.id === noteId ? { ...t, ...patch } : t)));
   const listenTo = async (t: Talk) => {

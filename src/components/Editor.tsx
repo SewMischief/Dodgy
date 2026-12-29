@@ -30,7 +30,8 @@ import { setSim, useSim } from '../lib/shotSimStore';
 import { firstShot, hits2d } from '../lib/shotSim2d';
 import { blockersOf } from '../lib/library';
 import { gunFor, lanePaint, shooterHeight } from '../lib/laneLook';
-import { PUB_MAX, codesOn, hasCode, pickedName, plainNames, setPub, twoLines } from '../lib/publicNames';
+import { codesOn, pickedName, plainNames, setPub, twoLines } from '../lib/publicNames';
+import PublicName from './PublicName';
 import NameControls, { NameSideChips } from './NameControls';
 import type { Named } from '../lib/nameLabels';
 import FloatCard from './FloatCard';
@@ -1083,17 +1084,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
           />
 
           {inWalk && !review && pub && selBunker && selType && (
-            <div className="inspector">
-              <div className="row gap-s wrap">
-                <BunkerIcon t={selType} o={selBunker.orientation} size={36} byType={settings.colorByType} />
-                <strong>Public name</strong>
-                {selBunker.twinId && <span className="muted small">Fills in on both ends.</span>}
-              </div>
-              <input key={selBunker.id} className="text-input" aria-label="Public name" autoFocus maxLength={PUB_MAX} placeholder={pubNames?.get(selBunker.id)?.plain} value={selBunker.pub ?? ''} onChange={(e) => put({ ...setPub(layout, selBunker.id, e.target.value), updatedAt: Date.now() })} />
-              {hasCode(selBunker.pub ?? '', codesOn(layout))
-                ? <p className="error small" role="alert">That has one of our codes in it, so strangers see {pubNames?.get(selBunker.id)?.plain} instead.</p>
-                : <p className="muted small">Leave it empty for the plain name, {pubNames?.get(selBunker.id)?.plain}.</p>}
-            </div>
+            <PublicName key={selBunker.id} layout={layout} b={selBunker} plain={pubNames?.get(selBunker.id)?.plain ?? selType.name} icon={<BunkerIcon t={selType} o={selBunker.orientation} size={36} byType={settings.colorByType} />} onName={(name) => put({ ...setPub(layout, selBunker.id, name), updatedAt: Date.now() })} />
           )}
           {inWalk && !review && naming && !pub && selBunker && selType && (
             <div className="inspector">

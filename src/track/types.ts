@@ -118,6 +118,8 @@ export interface Tournament {
 }
 
 export type EventKind = 'move' | 'aim' | 'out' | 'penalty' | 'note' | 'cover';
+/** Small things worth counting, said by voice: see FACT_LABEL in voiceWords.ts. */
+export type Fact = 'top' | 'soup' | 'ref' | 'wire' | 'highway';
 export type PenaltyLevel = 'minor' | 'major' | 'gross';
 export const PENALTY_LABEL: Record<PenaltyLevel, string> = { minor: 'Minor', major: 'Major', gross: 'Gross major' };
 export const PENALTY_PULLED: Record<PenaltyLevel, number> = { minor: 1, major: 2, gross: 3 };
@@ -158,6 +160,8 @@ export interface TrackEvent {
   /** penalty: teammates pulled with the player. */
   pulled?: string[];
   text?: string;
+  /** note: one of the things worth counting. `text` says it too, so an older Dodgy still shows it. `spotUnknown` = where isn't known. */
+  fact?: Fact;
   /** Which staff member logged it. */
   staff?: string;
   /** Came from a saved breakout. */
