@@ -193,7 +193,7 @@ export function spokenPlaces(layout: Layout | null | undefined, library: BunkerT
  */
 export function withMine(places: VoicePlace[], layout: Layout | null | undefined, mine: Mine): VoicePlace[] {
   const own = (layout?.bunkers ?? []).flatMap((b): VoicePlace[] => {
-    const name = (mine[b.id] ?? '').toLowerCase().replace(/[’']/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    const name = (mine[b.id] ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[’']/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
     if (!name) return [];
     const here = places.filter((p) => p.x === b.x && p.y === b.y);
     const side = Math.abs(b.x - FIELD_LENGTH / 2) <= MID ? 'mid' : b.x < FIELD_LENGTH / 2 ? 'left' : 'right';

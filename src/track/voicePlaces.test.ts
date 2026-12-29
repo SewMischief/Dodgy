@@ -131,3 +131,37 @@ test('a scout’s own names for bunkers work, beat the usual ones, and ours stil
   assert.ok(hintWords(ctx).includes('Tower'));
   assert.equal(withMine(usual, layout, {}), usual);
 });
+
+test('a scout’s own name can hold any words, and never puts a player out by itself', async () => {
+  const { spokenPlaces, withMine } = await import('./voicePlaces.ts');
+  const { callsFrom } = await import('./voice.ts');
+  const { wc26Bunkers } = await import('./seedWorldCup2026.ts');
+  const { DEFAULT_LIBRARY } = await import('../lib/library.ts');
+  const { nameMine } = await import('./myNames.ts');
+  const layout = { id: 'worldcup-2026', bunkers: wc26Bunkers(), zones: [] } as never as import('../lib/types.ts').Layout;
+  const at = (type: string, x: number) => layout.bunkers.find((b) => b.typeId === type && Math.abs(b.x - x) < 1)!;
+  const P = (team: 'A' | 'B', number: string, name: string): VoicePlayer => ({ team, player: name, number, name, alive: true, side: team === 'A' ? 'left' : 'right' });
+  const heard = (names: Array<[string, number, string]>, text: string) => {
+    const mine = names.reduce((m, [t, x, n]) => nameMine(m, at(t, x), n), {});
+    const ctx = { players: [P('A', '4', 'Matt Jackson'), P('A', '7', 'Alec Holland'), P('B', '12', 'Alex Goldman')], places: withMine(spokenPlaces(layout, DEFAULT_LIBRARY), layout, mine), teamNames: { A: 'Seattle Uprising', B: 'Tampa Bay Damage' } };
+    return callsFrom(text, ctx).map((c) => `${c.said}: ${c.cmds.map((m) => m.kind + (m.kind === 'move' ? ` ${Math.round(m.to.x)},${Math.round(m.to.y)} ${m.to.name}` : 'who' in m ? ` ${m.who.number}${'by' in m && m.by ? ` by ${m.by.number}` : ''}` : '')).join(' + ') || c.why}`);
+  };
+  const can = (n: string): Array<[string, number, string]> => [['can', 12, n]];
+  assert.deepEqual(heard(can('Dead box'), 'Holland to the dead box'), ['Holland to the dead box: move 12,35 dead box']);
+  assert.deepEqual(heard(can('Dead box'), 'Holland out at the dead box.'), ['Holland out at the dead box.: out 7']);
+  assert.deepEqual(heard(can('Dead box'), 'Holland out. Goldman dead'), ['Holland out.: out 7', 'Goldman dead: out 12']);
+  assert.deepEqual(heard(can('Shot glass'), 'Holland to the Shot Glass, Jackson out'), ['Holland to the Shot Glass: move 12,35 shot glass', 'Jackson out: out 4']);
+  assert.deepEqual(heard(can('Shot glass'), 'Holland got shot at the shot glass by Goldman'), ['Holland got shot at the shot glass by Goldman: out 7 by 12']);
+  assert.deepEqual(heard(can('Trade tower'), 'Holland to the trade tower'), ['Holland to the trade tower: move 12,35 trade tower']);
+  assert.deepEqual(heard(can('Salt and Pepper'), 'Holland to Salt and Pepper and Jackson out'), ['Holland to Salt and Pepper: move 12,35 salt and pepper', 'Jackson out: out 4']);
+  // Called only by an out word: it's a bunker after "to the", and an out anywhere else.
+  assert.deepEqual(heard(can('Dead'), 'Holland to the dead. Holland dead'), ['Holland to the dead.: move 12,35 dead', 'Holland dead: out 7']);
+  for (const t of ['Holland to the cafe', 'Holland to the Café']) assert.deepEqual(heard(can('Café'), t), [`${t}: move 12,35 cafe`]);
+  assert.deepEqual(heard(can('Fridge 2'), 'Holland to fridge two'), ['Holland to fridge two: move 12,35 fridge 2']);
+  // The code "Yellow tower" isn't this scout's "Tower".
+  assert.deepEqual(heard(can('Tower'), 'Holland to the yellow tower'), ['Holland to the yellow tower: move 52,28 yellow tower']);
+  // Two bunkers with one name: it asks, without making names up.
+  assert.deepEqual(heard([['can', 12, 'Box'], ['clover', 53.3, 'Box']], 'Holland to the box'), ['Holland to the box: Which Box? There are two'.replace('Box', 'box')]);
+  // Named after a player: nobody is moved or put out by guesswork.
+  assert.ok(!/out 7|move/.test(heard(can('Jackson'), 'Jackson out')[0]));
+});
