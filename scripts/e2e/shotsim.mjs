@@ -43,9 +43,9 @@ const openSim = async () => {
 };
 await B('Menu for World Cup 2026').click();
 await openSim();
+await page.locator('.sim-top', { hasText: 'of 60 hit' }).waitFor(); // the 3D shapes load first
 let s = await saved();
 check(s && s.x === 10 && s.tx === 85, 'a shot is added in 2D and saved');
-await page.locator('.sim-top', { hasText: 'of 60 hit' }).waitFor(); // the 3D shapes load first
 check(/^~\d+ of 60 hit$/.test(await page.locator('.sim-top').innerText()), 'the card counts the hits: ' + (await page.locator('.sim-top').innerText()));
 await slide('Speed', 285);
 check((await saved()).fps.v === 285, 'speed slides to 285');
