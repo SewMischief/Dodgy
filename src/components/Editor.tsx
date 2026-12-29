@@ -30,6 +30,7 @@ import { setSim, useSim } from '../lib/shotSimStore';
 import { firstShot, hits2d } from '../lib/shotSim2d';
 import { blockersOf } from '../lib/library';
 import { gunFor, lanePaint, shooterHeight } from '../lib/laneLook';
+import { PUB_MAX, codesOn, hasCode, pickedName, plainNames, setPub, twoLines } from '../lib/publicNames';
 import NameControls, { NameSideChips } from './NameControls';
 import type { Named } from '../lib/nameLabels';
 import FloatCard from './FloatCard';
@@ -120,6 +121,19 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [playing, setPlaying] = useState(false);
   // Plan: naming bunkers (bunker names are a layer, like lanes and breakouts).
   const [naming, setNaming] = useState(false);
+  // Naming: the names strangers see, instead of our codes (Goldy's pick SN-C1).
+  const [pubOn, setPubOn] = useState(false);
+  const pub = naming && pubOn;
+  const pubNames = useMemo(() => {
+    if (!pub || !layout) return undefined;
+    const plain = plainNames(layout.bunkers);
+    const codes = codesOn(layout);
+    return new Map(layout.bunkers.flatMap((b) => {
+      const picked = pickedName(b, codes);
+      const text = picked ?? plain.get(b.id);
+      return text ? [[b.id, { text: twoLines(text), picked: !!picked, plain: plain.get(b.id) ?? '' }] as const] : [];
+    }));
+  }, [pub, layout]);
   /** Play is open over the field (src/play). */
   const [game, setGame] = useState(!!play);
   /** Where you stood in 3D when Play opened, to come back to. */
@@ -1013,6 +1027,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             sight={sight}
             sim={view3d ? null : sim}
             onSim={(s, final) => setSim(layoutId, s, final)}
+            pubLabels={pubNames}
             tapBunkers={noting || (!review && naming)}
             dots={showDots && !SOLO ? noteDots(layout, library) : undefined}
             zonesEditable={!review && !naming}
@@ -1039,7 +1054,18 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onMarkMove={onMarkMove}
           />}
 
-          {inWalk && !review && naming && <div className="hint">Tap a bunker to name it.</div>}
+          {inWalk && !review && naming && (
+            <div className="hint name-pick">
+              {!SOLO && (
+                <div className="seg-row" role="tablist" aria-label="Which names">
+                  {([false, true] as const).map((on) => (
+                    <button key={String(on)} role="tab" aria-selected={pubOn === on} className={'btn seg' + (pubOn === on ? ' on' : '')} onClick={() => setPubOn(on)}>{on ? 'Public' : 'Our codes'}</button>
+                  ))}
+                </div>
+              )}
+              <span>{pub ? 'Strangers see these. Tap a bunker to change one.' : 'Tap a bunker to name it.'}</span>
+            </div>
+          )}
           {inWalk && cardId && !naming && <BunkerCard layout={layout} library={library} bunkerId={cardId} onClose={() => setCardId(null)} onNote={SOLO ? undefined : () => openNote(about('bunker', cardId))} />}
 
           {inWalk && !view3d && <WalkColumn where="2d" className="in-2d" sections={walkSections} />}
@@ -1056,7 +1082,20 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             }}
           />
 
-          {inWalk && !review && naming && selBunker && selType && (
+          {inWalk && !review && pub && selBunker && selType && (
+            <div className="inspector">
+              <div className="row gap-s wrap">
+                <BunkerIcon t={selType} o={selBunker.orientation} size={36} byType={settings.colorByType} />
+                <strong>Public name</strong>
+                {selBunker.twinId && <span className="muted small">Fills in on both ends.</span>}
+              </div>
+              <input key={selBunker.id} className="text-input" aria-label="Public name" autoFocus maxLength={PUB_MAX} placeholder={pubNames?.get(selBunker.id)?.plain} value={selBunker.pub ?? ''} onChange={(e) => put({ ...setPub(layout, selBunker.id, e.target.value), updatedAt: Date.now() })} />
+              {hasCode(selBunker.pub ?? '', codesOn(layout))
+                ? <p className="error small" role="alert">That has one of our codes in it, so strangers see {pubNames?.get(selBunker.id)?.plain} instead.</p>
+                : <p className="muted small">Leave it empty for the plain name, {pubNames?.get(selBunker.id)?.plain}.</p>}
+            </div>
+          )}
+          {inWalk && !review && naming && !pub && selBunker && selType && (
             <div className="inspector">
               <div className="row gap-s wrap">
                 <BunkerIcon t={selType} o={selBunker.orientation} size={36} byType={settings.colorByType} />

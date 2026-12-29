@@ -2,6 +2,7 @@
 // whole schedule gets one link to text. Loads only when opened.
 import { useEffect, useState } from 'react';
 import { Sheet } from '../components/Sheet';
+import { loadLayout } from '../lib/store';
 import type { Tournament } from '../track/types';
 import { packEvent, watchEvent, watchUrl, type Scope } from './link';
 import Qr from './Qr';
@@ -17,7 +18,13 @@ export default function WatchersSheet({ tour, onClose }: { tour: Tournament; onC
   const games = (tour.games ?? []).map((g, i) => ({ g, i })).sort((x, y) => Number(!x.g.upcoming) - Number(!y.g.upcoming));
   useEffect(() => {
     if (!scope) return setUrl('');
-    void packEvent(watchEvent(tour, scope)).then((p) => setUrl(watchUrl(new URL('./', location.href).href, p)));
+    let gone = false;
+    void (async () => {
+      const layout = tour.layoutId ? await loadLayout(tour.layoutId) : undefined;
+      const p = await packEvent(watchEvent(tour, scope, layout));
+      if (!gone) setUrl(watchUrl(new URL('./', location.href).href, p));
+    })();
+    return () => { gone = true; };
   }, [scope, tour]);
   const share = async () => {
     try {
@@ -37,7 +44,8 @@ export default function WatchersSheet({ tour, onClose }: { tour: Tournament; onC
     <Sheet title="Watchers in the stands" onClose={onClose}>
       {!scope ? (
         <>
-          <p className="muted">Fans scan a game’s QR code (or open a link you text them) and scout it for us on their phone. They only get the schedule, team names, and jersey numbers with short names. Nothing else leaves this device.</p>
+          <p className="muted">Fans scan a game’s QR code (or open a link you text them) and scout it for us on their phone. They only get the schedule, team names, jersey numbers with short names, and the field with public bunker names. Our codes never go out. Pick the public names in Plan: open its menu, and tap the + beside Labels.</p>
+          <p className="muted small">Changed a public name? Share the link again.</p>
           <div className="row gap wrap">
             <button className="btn" onClick={() => setScope('full')}>Link for every game</button>
             <button className="btn" onClick={() => setScope('schedule')}>Schedule only</button>

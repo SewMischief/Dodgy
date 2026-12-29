@@ -40,3 +40,10 @@ h2 { font-size: 17px; margin: 18px 0 6px; }
 .wq-code svg { display: block; width: 100%; height: auto; }
 .li-ic { display: inline-flex; vertical-align: -.18em; }
 .li-ic svg { width: 1.15em; height: 1.15em; }
+/* The field with its names (Goldy's pick SN-C). It folds away, to get to the players faster. */
+.w-field { margin: 8px 0; }
+.w-field summary { padding: 8px 0; font-weight: 700; cursor: pointer; }
+.w-field svg { display: block; width: 100%; height: auto; border-radius: 6px; }
+.w-field text { font: 700 9px/1 var(--app-font); text-anchor: middle; stroke: #000; stroke-width: 2.4px; paint-order: stroke fill; stroke-linejoin: round; }
+.w-field .w-btn { width: 100%; margin-top: 8px; }
+.w-call { display: block; margin-top: 8px; font-weight: 600; }

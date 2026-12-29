@@ -37,6 +37,8 @@ import { bunkerAt, markTarget, runSpot, twoFingers, type PlacedOutline, type Spo
 import { footprint, typeById } from '../lib/library';
 import { StaffSheet } from './TrackHome';
 import { hintWords, parseVoice, splitCalls, type Ctx, type VoicePlayer } from './voice';
+import BunkerNames from './BunkerNames';
+import { loadMine, saveMine, tagsOf, type Mine } from './myNames';
 import { placesFrom } from './voicePlaces';
 import { planCalls } from './voicePlan';
 import VoiceCheck, { type Talk } from './VoiceCheck';
@@ -97,6 +99,11 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const [match, setMatch] = useState<Match | null>(null);
   const [tour, setTour] = useState<Tournament | null>(null);
   const [layout, setLayout] = useState<Layout | null>(null);
+  // Our codes, and the names this scout added (SN-B). `naming` = the page where they add them is open.
+  const [mine, setMine] = useState<Mine>({});
+  const [naming, setNaming] = useState(false);
+  useEffect(() => setMine(layout ? loadMine(layout.id) : {}), [layout]);
+  const tags = useMemo(() => (prefs.hideBunkerNames ? undefined : tagsOf(layout, mine)), [prefs.hideBunkerNames, layout, mine]);
   const [breakouts, setBreakouts] = useState<Breakout[]>([]);
   const [lid, setLid] = useState<string | undefined>();
   const [pi, setPi] = useState(0); // point index being viewed
@@ -1298,6 +1305,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             p={own}
             over={!!own.done}
             layout={layout}
+            tags={tags}
             library={library}
             placed={placed}
             states={states}
@@ -1325,7 +1333,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
           >
-            <FieldView fit={fit} layout={layout} library={library} dim={!point.started}>
+            <FieldView fit={fit} layout={layout} library={library} tags={tags} dim={!point.started}>
               <Players
                 states={point.started ? states : lined}
                 before={before}
@@ -1739,6 +1747,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
                 </span>
               </div>
               <button className="fm-li" onClick={() => setNoteOpen(true)}><Ic n="note" /> Add a note</button>
+              {layout && <button className="fm-li" onClick={() => { setMenu(false); setNaming(true); }}><Ic n="edit" /> Bunker names</button>}
               <button className="fm-li" onClick={openStats}><Ic n="film" /> Stats and replay</button>
               {point.started && (
                 <details>
@@ -1755,6 +1764,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
                 <div className="mm-row"><span>Scouting</span><FilmChoice film={match.film} onFilm={setFilm} short /></div>
                 <button className="mm-row" onClick={() => setStaffOpen(true)}><span>Logging as</span><span className="mm-link">{me?.name ?? 'Pick name'} <Ic n="right" /></span></button>
                 <label className="mm-row"><span>Player names</span><input type="checkbox" checked={!prefs.hideNames} onChange={(e) => onPrefs({ ...prefs, hideNames: !e.target.checked || undefined })} /></label>
+                <label className="mm-row"><span>Bunker names</span><input type="checkbox" checked={!prefs.hideBunkerNames} onChange={(e) => onPrefs({ ...prefs, hideBunkerNames: !e.target.checked || undefined })} /></label>
                 <label className="mm-row"><span>Outdoor look</span><input type="checkbox" checked={hc} onChange={(e) => onPrefs({ ...prefs, highContrast: e.target.checked })} /></label>
                 {older && (
                   <button
@@ -1786,6 +1796,9 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
               </details>
             </div>
         </MenuDrop>
+      )}
+      {naming && layout && (
+        <BunkerNames layout={layout} library={library} mine={mine} onMine={(m) => { setMine(m); saveMine(layout.id, m); }} onClose={() => setNaming(false)} />
       )}
       {noteOpen && <NoteSheet where={here()} onSaved={() => (setMenu(false), flash('Saved'))} onClose={() => setNoteOpen(false)} />}
       {generalNote && (

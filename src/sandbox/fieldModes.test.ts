@@ -60,7 +60,7 @@ test('drawing or naming on the flat field keeps a Done button and a hint on scre
   assert.match(menu, /className="fm-plan-done" onClick=\{done\.onClick\}/);
   const editor = read('../components/Editor.tsx');
   assert.match(editor, /key: 'done', label: 'Done'/);
-  assert.match(editor, /inWalk && !review && naming && <div className="hint">Tap a bunker to name it/);
+  assert.match(editor, /inWalk && !review && naming && \(\s*<div className="hint name-pick">[^]{0,900}Tap a bunker to name it/);
 });
 
 test('Field Day’s tour has no Note button; it has no notes page to open (Dec 22)', () => {
