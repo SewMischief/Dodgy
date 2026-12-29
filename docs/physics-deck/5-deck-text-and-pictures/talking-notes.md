@@ -252,12 +252,12 @@ FILM NUMBERS: target 3.5 ft (crouched) everywhere; safe on their half about 2,34
 
 ## 26. What one step buys you
 
-Here is exactly what one step each opened: pink. About 540 square feet, mostly thin slivers along the edges of the safe ground.
+Here is exactly what one step each opened: solid black. About 540 square feet, mostly thin slivers along the edges of the safe ground.
 Clear ground is still safe no matter what. "Know which is which, and you know where to run, and where to shoot."
 
 TEST SETUP: About 540 sq ft opens up, mostly thin slivers along the edges of the safe ground. One step: left toward the Doritos, center forward, right toward the snake, 2.5 ft each. One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
-EVERYTHING ON THIS SLIDE, WORD FOR WORD: Off the break · Midwest Open, Cincinnati · 3 v 3; What one step buys you; Pink was safe from the box. After one step each, they can hit you there.; Pink = opened up by the step; Fog = they could already hit you; Clear = still safe
-THE PICTURE OR FILM SHOWS: Same 3D view in fog. Pink slivers along the edges of the safe ground show ground that is safe from the box but hittable after each of our three takes one step; clear ground stays safe.
+EVERYTHING ON THIS SLIDE, WORD FOR WORD: Off the break · Midwest Open, Cincinnati · 3 v 3; What one step buys you; Solid black was safe from the box. After one step each, they can hit you there.; Solid black = opened up by the step; Fog = they could already hit you; Clear = still safe
+THE PICTURE OR FILM SHOWS: Same 3D view in fog. Solid black slivers along the edges of the safe ground show ground that is safe from the box but hittable after each of our three takes one step; clear ground stays safe.
 FILM NUMBERS: target 3.5 ft (crouched) everywhere; opens about 540 sq ft; about 130 sq ft that was hittable from the box goes safe after the step; still safe about 1,930 sq ft.
 
 ## 27. Safe ground in 3D: three starters, one step

@@ -12,7 +12,7 @@ Off the break · Midwest Open, Cincinnati · 3 v 3 | Safe ground in 3D: one side
 
 ## 26. What one step buys you (`step-gain`, picture Z)
 
-Off the break · Midwest Open, Cincinnati · 3 v 3 | What one step buys you | Pink was safe from the box. After one step each, they can hit you there. | Pink = opened up by the step | Black fog = still safe | Thin fog or clear = they could already hit you | About 540 sq ft opens up, mostly thin slivers along the edges of the safe ground. One step: left toward the Doritos, center forward, right toward the snake, 2.5 ft each. One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
+Off the break · Midwest Open, Cincinnati · 3 v 3 | What one step buys you | Solid black was safe from the box. After one step each, they can hit you there. | Solid black = opened up by the step | Fog = still safe | Thin fog or clear = they could already hit you | About 540 sq ft opens up, mostly thin slivers along the edges of the safe ground. One step: left toward the Doritos, center forward, right toward the snake, 2.5 ft each. One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
 
 ## 27. Safe ground in 3D: three starters, one step (`shadows-step`, picture AA)
 
