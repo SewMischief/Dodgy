@@ -2,7 +2,7 @@
 //   node scripts/e2e/planwork.mjs [--shots=/some/folder]
 // A tap beside the zone name box keeps the zone, a typed name is one Undo step, and a full device says so. A copied field
 // keeps its breakouts, a teammate's plan opens them (only to look), and a deleted note comes back with Undo.
-import { chromium, devices, serveDist } from './serve.mjs';
+import { chromium, devices, serveDist, spotOnGlass } from './serve.mjs';
 
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1];
 const shots = arg('shots');
@@ -94,9 +94,7 @@ await Promise.all(['iPhone 15', 'iPad Pro 11 landscape'].map(async (device) => {
     await db('layout:' + LID, `(l) => ({ ...l, zones: [{ id: 'z', name: 'Gate', color: '#4ad7ff', points: ${JSON.stringify(ring)} }] })`);
     await plan();
     const z = (await db('layout:' + LID)).zones.at(-1);
-    const at = await page.locator('canvas').first().boundingBox();
-    const ft = Math.min(at.width / 164, at.height / 134);
-    await page.mouse.click(at.x + at.width / 2 + 9 * ft, at.y + at.height / 2 + 2 * ft);
+    await page.mouse.click(...(await spotOnGlass(page, 84, 62)));
     const name = page.locator('.name-ins input').first();
     await name.waitFor();
     await name.press('End');
