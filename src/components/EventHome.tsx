@@ -69,6 +69,7 @@ interface Live {
 export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, onNew, onEvent, onStats, onSandbox, onField, onMatch, onRules, onRosters, onTrip }: EventHomeProps) {
   const [list, setList] = useState<EventSummary[] | null>(null);
   const [toast, say] = useToast();
+  const [showClosed, setShowClosed] = useState(false);
   const [cur, setCur] = useState<DodgyEvent | null>(null);
   const [main, setMain] = useState<LayoutSummary | null>(null);
   const [live, setLive] = useState<Live | null>(null);
@@ -163,6 +164,7 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
         say((err as Error).message);
         next = (await loadEvent(e.id)) ?? next;
       }
+      if (next.status === 'closed' && before !== 'closed' && next.layoutIds.length) say('Closed. Its layouts stay in Fields.');
     }
     setCur(next);
     setList(await listEvents());
@@ -206,22 +208,30 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
     return { text: `${us}–${them}`, won: us > them };
   };
   const done = cur ? cur.checklist.filter((c) => c.done).length : 0;
-  const strip = useMemo(() => list ?? [], [list]);
+  const strip = useMemo(() => (list ?? []).filter((e) => e.status !== 'closed'), [list]);
+  const closed = useMemo(() => (list ?? []).filter((e) => e.status === 'closed').reverse(), [list]);
   if (!list) return <div className="ev-home" />;
+  const cards = (some: EventSummary[], label: string) => (
+    <div className="ev-strip" role="list" aria-label={label}>
+      {some.map((e) => (
+        <button key={e.id} role="listitem" className={'ev-card' + (e.id === cur?.id ? ' on' : '') + ' ' + e.status} onClick={() => choose(e.id)}>
+          <b>{e.name}</b>
+          <span>{formatDates(e.start, e.end) || 'No dates yet'}</span>
+          <em className={'event-chip ' + e.status}>{STATUS[e.status]}</em>
+        </button>
+      ))}
+    </div>
+  );
 
   return (
     <div className="ev-home">
       {toast}
-      {strip.length > 0 && (
-        <div className="ev-strip" role="list" aria-label="Events">
-          {strip.map((e) => (
-            <button key={e.id} role="listitem" className={'ev-card' + (e.id === cur?.id ? ' on' : '') + ' ' + e.status} onClick={() => choose(e.id)}>
-              <b>{e.name}</b>
-              <span>{formatDates(e.start, e.end) || 'No dates yet'}</span>
-              <em className={'event-chip ' + e.status}>{STATUS[e.status]}</em>
-            </button>
-          ))}
-        </div>
+      {strip.length > 0 && cards(strip, 'Events')}
+      {closed.length > 0 && (
+        <details className="ev-closed" open={showClosed || cur?.status === 'closed'} onToggle={(x) => setShowClosed(x.currentTarget.open)}>
+          <summary>Closed <span className="muted small">{closed.length}</span></summary>
+          {cards(closed, 'Closed events')}
+        </details>
       )}
 
       {cur && (cur.shortcuts?.pins?.length ?? 0) > 0 && (
@@ -376,9 +386,12 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
             <div className="row gap ev-actions">
               <button className="btn" onClick={() => onEvent(cur.id)}>Open the event ›</button>
               {cur.status === 'closed' ? (
-                <button className="btn" onClick={() => setStatus('setup')}>Reopen</button>
+                <button className="btn primary" onClick={() => setStatus('setup')}>Reopen</button>
               ) : (
-                <button className="btn primary go-live" onClick={() => setStatus('live')}><Ic n="dot" /> Go live for the weekend</button>
+                <>
+                  <button className="btn" onClick={() => setStatus('closed')}><Ic n="check" /> Close out</button>
+                  <button className="btn primary go-live" onClick={() => setStatus('live')}><Ic n="dot" /> Go live for the weekend</button>
+                </>
               )}
             </div>
           </section>

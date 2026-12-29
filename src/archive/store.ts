@@ -1,6 +1,6 @@
 // The Archive (docs/restructure-plan.md, Phase 6): each closed event packed into one small text file.
-// The pack is plain JSON text: easy to read, share, and keep. The event's layouts and breakouts leave the live lists
-// once the pack is checked; its tournament and tracked matches stay live, so Stats and team pages keep counting them.
+// The pack is plain JSON text: easy to read, share, and keep. Nothing leaves the live lists: the event's layouts stay in
+// Fields to walk and play (Goldy, Dec 28), and its tournament and matches keep counting in Stats and on team pages.
 import { toShare } from '../notes/about';
 import { checkMade, made, type Made } from '../lib/version';
 import { del, get, set } from 'idb-keyval';
@@ -29,6 +29,8 @@ export interface ArchivePack {
   matches: Match[];
   /** The games' talk and notes, with clip audio (Plan B step 3a; missing on older packs). */
   notes?: PackedNote[];
+  /** Its layouts are in Fields, so those are the ones that count (missing on packs from before v4.08, which took them out). */
+  out?: true;
 }
 
 export interface ArchiveRow {
@@ -53,8 +55,23 @@ export async function listArchive(): Promise<ArchiveRow[]> {
 }
 
 export async function loadPack(id: string): Promise<ArchivePack | undefined> {
-  const text = (await get(packKey(id))) as string | undefined;
-  return text ? (JSON.parse(text) as ArchivePack) : undefined;
+  const text = await packText(id);
+  if (!text) return undefined;
+  const p = JSON.parse(text) as ArchivePack;
+  if (!p.out) return p;
+  // Drawn on, added to, or renamed since it closed: as they are in Fields now.
+  const event = (await loadEvent(id)) ?? p.event;
+  const layouts: Layout[] = [];
+  const breakouts: ArchivePack['breakouts'] = {};
+  for (const lid of event.layoutIds) {
+    const live = await loadLayout(lid);
+    const l = live ?? p.layouts.find((x) => x.id === lid);
+    if (!l) continue;
+    layouts.push(l);
+    const b = live ? await loadBreakouts(lid) : (p.breakouts[lid] ?? []);
+    if (b.length) breakouts[lid] = b;
+  }
+  return { ...p, event, layouts, breakouts, made: made(Object.values(breakouts).flat(), p.matches) };
 }
 
 /** A pack's own text, just as it's kept. */
@@ -84,23 +101,14 @@ function rowOf(p: ArchivePack, size: number): ArchiveRow {
   };
 }
 
-async function putPack(p: ArchivePack): Promise<number> {
+async function putPack(p: ArchivePack): Promise<void> {
   const text = JSON.stringify(p);
   await set(packKey(p.event.id), text);
   const idx = ((await get(K_INDEX)) as ArchiveRow[] | undefined) ?? [];
   await set(K_INDEX, [...idx.filter((r) => r.id !== p.event.id), rowOf(p, text.length)]);
-  return text.length;
 }
 
-/** Takes a layout out of the live list, but keeps its field photo, so Reopen gets everything back. */
-async function removeLayoutLive(id: string): Promise<void> {
-  await del(`layout:${id}`);
-  await del(`track:breakouts:${id}`);
-  const idx = ((await get('layouts:index')) as { id: string }[] | undefined) ?? [];
-  await set('layouts:index', idx.filter((s) => s.id !== id));
-}
-
-/** Packs one closed event. The live layouts are removed only after the pack reads back whole. */
+/** Packs one closed event. Its layouts stay in Fields. */
 export async function packEvent(e: DodgyEvent): Promise<void> {
   const layouts = (await Promise.all(e.layoutIds.map((id) => loadLayout(id)))).filter((l): l is Layout => !!l);
   const breakouts: Record<string, Breakout[]> = {};
@@ -112,12 +120,11 @@ export async function packEvent(e: DodgyEvent): Promise<void> {
   const matchIds = e.tournamentId ? (await listMatches()).filter((m) => m.tournamentId === e.tournamentId).map((m) => m.id) : [];
   const matches = await loadMatches(matchIds);
   const notes = await packNotes(matchIds);
-  const pack: ArchivePack = { dodgyArchive: 1, packedAt: Date.now(), made: made(Object.values(breakouts).flat(), matches), event: e, layouts, breakouts, tournament, matches, notes };
+  const pack: ArchivePack = { dodgyArchive: 1, packedAt: Date.now(), made: made(Object.values(breakouts).flat(), matches), event: e, layouts, breakouts, tournament, matches, notes, out: true };
   await putPack(pack);
   if ((await packText(e.id)) !== JSON.stringify(pack)) throw new Error('Archive pack did not read back whole');
   // Its clips are safe in the pack now, so the audio cleanup may clear them from the device.
   await markPacked(notes.filter((n) => n.audio).map((n) => n.note.id));
-  for (const l of layouts) await removeLayoutLive(l.id);
 }
 
 /** Packs every closed event that isn't packed yet. Safe to run any time. */
@@ -153,21 +160,44 @@ async function restoreLayout(l: Layout): Promise<void> {
   const notes = both(live.notes, l.notes).sort((a, b) => a.at - b.at);
   const [kept, other, from] = live.updatedAt > l.updatedAt ? [live, l, 'from the Archive'] : [l, live, 'from a file'];
   if (drawing(live) !== drawing(l)) await saveLayout({ ...other, id: newId(), name: `${other.name} (${from})`, eventId: undefined, notes: [] });
-  await saveLayout({ ...kept, notes });
+  await saveLayout(notes.length ? { ...kept, notes } : kept);
 }
 
-/** Puts a pack's layouts, breakouts, tournament, and matches back where they were (never overwriting newer copies). */
-async function restore(p: ArchivePack): Promise<void> {
+/** Puts a pack's layouts and breakouts in Fields (never overwriting newer copies). */
+async function restoreLayouts(p: ArchivePack): Promise<void> {
   for (const raw of p.layouts) {
     const l = asPacked(raw);
     if (l) await restoreLayout(l);
   }
   // Plan's own breakout is drawn from the layout and never saved in this list, so it doesn't count as having some.
   for (const [id, list] of Object.entries(p.breakouts)) await saveBreakouts(id, both((await loadBreakouts(id)).filter((b) => !isPlanBreakout(b)), list));
+}
+
+/** Everything in a pack, back where it was. */
+async function restore(p: ArchivePack): Promise<void> {
+  await restoreLayouts(p);
   if (p.tournament && !(await loadTournaments()).some((t) => t.id === p.tournament!.id)) await saveTournament(p.tournament);
   const have = new Set((await listMatches()).map((m) => m.id));
   for (const m of p.matches) if (!have.has(m.id)) await saveMatch(m);
   if (p.notes?.length) await restoreNotes(p.notes);
+}
+
+/** Puts the layouts of one closed event in Fields, and in the event's own list. */
+async function layoutsOut(p: ArchivePack): Promise<void> {
+  await restoreLayouts(p);
+  const e = await loadEvent(p.event.id);
+  const more = e ? p.layouts.map((l) => l.id).filter((id) => !e.layoutIds.includes(id)) : [];
+  if (e && more.length) await saveEvent({ ...e, layoutIds: [...e.layoutIds, ...more] });
+  // Last: until everything is in Fields, the pack is the only whole copy.
+  await putPack({ ...p, out: true });
+}
+
+/** Events closed before v4.08 had their layouts taken out of Fields: this brings them back. Safe to run any time. */
+export async function closedLayoutsOut(): Promise<void> {
+  for (const { id } of await listArchive()) {
+    const p = await loadPack(id);
+    if (p && !p.out) await layoutsOut(p);
+  }
 }
 
 /** Brings a pack's things back and drops the pack. The event record itself is left to the caller. */
@@ -267,6 +297,8 @@ export async function importPack(text: string): Promise<ArchiveRow> {
     notes: [...(mine.notes ?? []), ...p.notes.filter((n) => !mine.notes?.some((m) => m.note.id === n.note.id))],
   };
   all.made = made(Object.values(all.breakouts).flat(), all.matches);
-  const size = await putPack(all);
-  return rowOf(all, size);
+  // An event that's still open here keeps its own layouts: the file only goes in the Archive.
+  if ((await loadEvent(all.event.id))?.status === 'closed') await layoutsOut(all);
+  else await putPack(all);
+  return (await listArchive()).find((r) => r.id === all.event.id)!;
 }

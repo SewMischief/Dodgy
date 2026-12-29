@@ -130,4 +130,6 @@ export const STARTUP_STEPS: StartupStep[] = [
     once: 'nxl-2026-layouts',
     run: async ({ settings }) => (await import('./seedNxl2026')).seedNxl2026(hasFlag(settings, 'events-v1')),
   },
+  // Closing a tournament keeps its layouts in Fields now (Goldy, Dec 28): the ones closed before come back too.
+  { label: 'Bringing back closed tournaments’ layouts', once: 'closed-layouts-out', run: async () => (await import('../archive/store')).closedLayoutsOut() },
 ];

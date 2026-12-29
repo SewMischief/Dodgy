@@ -141,11 +141,11 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
   archive: {
     section: 'library',
     title: 'Archive',
-    about: 'Closed events, each packed into one small text file. Their results still count in Stats and on team pages.',
+    about: 'Closed events, each kept as one small text file. Their layouts stay in Fields, and their results still count in Stats and on team pages.',
     spots: [
       ...COMMON,
       { find: '.lib-table', name: 'Closed events', text: 'Tap one to open it. Size is how much room it takes.' },
-      { find: 'btn:Reopen', name: 'Reopen', text: 'Puts the event back in Build, setting up, with its layouts.' },
+      { find: 'btn:Reopen', name: 'Reopen', text: 'Puts the event back to Setting up, with everything in it.' },
       { find: 'btn:Copy', name: 'Copy as new event', text: 'A new event with the same fields and a fresh to-do list. Good for next year.' },
       { find: 'btn:Share', name: 'Share file', text: 'Sends the event as one small text file. Import file, in the logo menu, reads it on another iPad.' },
     ],
@@ -160,6 +160,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
       { find: '.fh-hero', name: 'Your last field', text: 'The default layout, or the field you used last if none is picked. Build, Walk, or Plan opens it; the three dots have Make it the default, share, and more.' },
       { find: '.fh-first', name: 'Start a field', text: 'A blank field, lanes only, a copy of an event field, or one someone sent you.' },
       { find: '.fh-card', name: 'Your fields', text: 'Your other fields. Tap one to walk it..' },
+      { find: '.fh-past', name: 'Closed tournaments', text: 'Their layouts, to walk and play any time. The three dots have Try on a copy, to change one freely.' },
       { find: '.fh-events', name: 'Event fields', text: 'Each event’s fields, with its status. Build, Walk, or Plan opens the event’s own field. Its bunkers stay locked; Build asks before it unlocks them.' },
       { find: 'btn:Try on a copy', name: 'Try on a copy', text: 'A free copy with the same bunkers and plans. Change it any way you like; the event’s field stays as it is.' },
     ],
