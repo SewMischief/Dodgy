@@ -7,6 +7,8 @@
  * Field feet: x along the length, y across the width. Angles are in degrees, 0 = +x, 90 = +y.
  */
 
+import { between, hull } from './blockShape.ts';
+
 export type OppPose = 'standing' | 'kneeling' | 'prone';
 
 export interface Opp {
@@ -58,17 +60,83 @@ export interface SightBlocker {
   outline: number[];
   /** Its height in feet. */
   height: number;
+  /**
+   * A slice of a real 3D shape (blockShape.ts): `outline` is how it stands at `from` feet up, `top` at `height`, with straight
+   * sides between them. Neither has dents. Without these, it's a straight block from the ground to `height`.
+   */
+  top?: number[];
+  from?: number;
 }
+
+/** The sides of a slice: each one's direction out, and how far out it is at the bottom and at the top. */
+const sides = new WeakMap<SightBlocker, number[][]>();
+function sidesOf(b: SightBlocker): number[][] {
+  let l = sides.get(b);
+  if (l) return l;
+  l = [];
+  const far = (o: number[], x: number, y: number) => {
+    let d = -Infinity;
+    for (let i = 0; i < o.length; i += 2) d = Math.max(d, o[i] * x + o[i + 1] * y);
+    return d;
+  };
+  for (const o of [b.outline, b.top!])
+    for (let i = 0, n = o.length, j = n - 2; i < n; j = i, i += 2) {
+      const x = o[i + 1] - o[j + 1], y = o[j] - o[i], d = Math.hypot(x, y);
+      if (d > 1e-9) l.push([x / d, y / d, far(b.outline, x / d, y / d), far(b.top!, x / d, y / d)]);
+    }
+  sides.set(b, l);
+  return l;
+}
+
+/** How far along (0 to 1) a straight line, heights included, first meets a slice, 0 if it starts inside, or null. */
+export function meets(b: SightBlocker, x0: number, y0: number, h0: number, x1: number, y1: number, h1: number): number | null {
+  const from = b.from ?? 0, tall = b.height - from, dx = x1 - x0, dy = y1 - y0;
+  // How far up the slice the line is, at its start and per length.
+  const f = (h0 - from) / tall, df = (h1 - h0) / tall;
+  let a = 0, z = 1;
+  // Keeps the part of the line where p + q * t is 0 or less.
+  const keep = (p: number, q: number) => {
+    if (Math.abs(q) < 1e-12) return p <= 0;
+    if (q > 0) z = Math.min(z, -p / q);
+    else a = Math.max(a, -p / q);
+    return a <= z;
+  };
+  if (!keep(-f, -df) || !keep(f - 1, df)) return null;
+  for (const [x, y, low, high] of sidesOf(b)) if (!keep(x0 * x + y0 * y - low - (high - low) * f, dx * x + dy * y - (high - low) * df)) return null;
+  return a;
+}
+
+const FAR = 200;
+/** What a slice hides from an eye, `up` feet off the ground: its shadow on that level, in one piece with no dents, or null. */
+function shadow(b: SightBlocker, x: number, y: number, eye: number, up: number): number[] | null {
+  const from = b.from ?? 0;
+  // Only the part between the two heights can come between them.
+  const low = Math.max(from, Math.min(eye, up)), high = Math.min(b.height, Math.max(eye, up));
+  if (low > high) return null;
+  const p: number[] = [];
+  const cast = (h: number, k: number) => {
+    const o = between(b.outline, b.top!, (h - from) / (b.height - from));
+    for (let i = 0; i < o.length; i += 2) p.push(x + (o[i] - x) * k, y + (o[i + 1] - y) * k);
+  };
+  // As many times farther from the eye as the shadow falls. Level with the eye, it never lands.
+  const times = (h: number) => (Math.abs(h - eye) < 1e-6 ? FAR : Math.min(FAR, (up - eye) / (h - eye)));
+  if (Math.abs(up - eye) < 1e-6) cast(low, 1);
+  else cast(low, times(low));
+  cast(high, times(high));
+  return hull(p);
+}
+const within = (b: SightBlocker, x: number, y: number) => inside(b.outline, x, y) || (!!b.top && inside(b.top, x, y));
 
 /**
  * Ground hidden from an eye at (x, y) and `eye` feet up: each bunker casts a "shadow" away from the eye, like a
  * lamp at the eye would. A bunker as tall as the eye or taller hides everything behind it; a shorter one hides
- * only a stretch behind it. Returns pieces (x, y pairs, all wound the same way so one fill covers their union).
+ * only a stretch behind it. Returns pieces (x, y pairs), in groups wound the same way so one fill covers each group's union:
+ * many small fills are far quicker than one with everything in it.
  * With `up`, it's where something `up` feet off the ground is hidden instead (your head, say), by the same rule as
  * seesPoint. Eyes lower than that look up over a bunker, so it hides only what's far enough behind it.
  */
-export function hiddenGround(at: { x: number; y: number; dir?: number; width?: number }, eye: number, blockers: SightBlocker[], range = SIGHT_RANGE, up = 0): number[][] {
-  const out: number[][] = [];
+export function hiddenPieces(at: { x: number; y: number; dir?: number; width?: number }, eye: number, blockers: SightBlocker[], range = SIGHT_RANGE, up = 0): number[][][] {
+  const out: number[][][] = [];
   // Facing a way with a set view width: bunkers wholly outside the view can't hide anything in it.
   const half = at.width !== undefined && at.dir !== undefined ? ((Math.min(at.width, 170) / 2 + 2) * Math.PI) / 180 : Math.PI;
   const fx = Math.cos(((at.dir ?? 0) * Math.PI) / 180);
@@ -85,7 +153,12 @@ export function hiddenGround(at: { x: number; y: number; dir?: number; width?: n
   for (const b of blockers) {
     const o0 = b.outline;
     const n = o0.length / 2;
-    if (n < 3 || b.height < 0.3 || b.height < Math.min(eye, up)) continue;
+    if (n < 3 || (!b.top && b.height < 0.3) || b.height < Math.min(eye, up)) continue;
+    if (b.top) {
+      const p = within(b, at.x, at.y) || !(inView(b.outline) || inView(b.top)) ? null : shadow(b, at.x, at.y, eye, up);
+      if (p) out.push([p]);
+      continue;
+    }
     if (inside(o0, at.x, at.y) || !inView(o0)) continue;
     const o = wind(o0.slice());
     // Where the shadow of the bunker's top edge starts and ends, as multiples of the edge's distance to the eye.
@@ -99,7 +172,18 @@ export function hiddenGround(at: { x: number; y: number; dir?: number; width?: n
       const to = Math.min(range, d * reach);
       return [at.x + (dx / d) * to, at.y + (dy / d) * to];
     };
-    if (from === 1) out.push(o);
+    // With no dents, all it hides is one piece: from where the shadow starts to where it ends.
+    if (dentless(o)) {
+      const p = from === 1 ? o.slice() : [];
+      for (let i = 0; i < n; i++) {
+        if (from !== 1) p.push(...cast(o[i * 2], o[i * 2 + 1], from));
+        p.push(...cast(o[i * 2], o[i * 2 + 1], reach));
+      }
+      out.push([hull(p)]);
+      continue;
+    }
+    const group = from === 1 ? [o] : [];
+    out.push(group);
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
       const ax = o[i * 2], ay = o[i * 2 + 1], bx = o[j * 2], by = o[j * 2 + 1];
@@ -110,11 +194,14 @@ export function hiddenGround(at: { x: number; y: number; dir?: number; width?: n
       const [dx, dy] = cast(ax, ay, reach);
       const q = from === 1 ? [ax, ay, bx, by, cx, cy, dx, dy] : [...cast(ax, ay, from), ...cast(bx, by, from), cx, cy, dx, dy];
       if (Math.abs(area(q)) < 0.01) continue;
-      out.push(wind(q));
+      group.push(wind(q));
     }
   }
   return out;
 }
+
+/** The same pieces in one list. */
+export const hiddenGround = (...a: Parameters<typeof hiddenPieces>): number[][] => hiddenPieces(...a).flat();
 
 /** True when the ground spot (px, py) can be seen: inside the cone and not hidden by a bunker. */
 export function canSee(w: Opp, eye: number, blockers: SightBlocker[], px: number, py: number): boolean {
@@ -127,6 +214,16 @@ function area(p: number[]): number {
   const n = p.length / 2;
   for (let k = 0; k < n; k++) a += p[k * 2] * p[((k + 1) % n) * 2 + 1] - p[((k + 1) % n) * 2] * p[k * 2 + 1];
   return a / 2;
+}
+
+/** Whether an outline wound the positive way only ever turns one way. */
+function dentless(p: number[]): boolean {
+  const n = p.length;
+  for (let i = 0; i < n; i += 2) {
+    const a = (i + 2) % n, b = (i + 4) % n;
+    if ((p[a] - p[i]) * (p[b + 1] - p[a + 1]) - (p[a + 1] - p[i + 1]) * (p[b] - p[a]) < -1e-6) return false;
+  }
+  return true;
 }
 
 function wind(p: number[]): number[] {
@@ -205,6 +302,11 @@ export function beamReach(at: { x: number; y: number }, dirDeg: number, eye: num
   if (!Number.isFinite(best) || best < 0) best = 0;
   for (const b of blockers) {
     if (b.height < eye) continue;
+    if (b.top) {
+      const t = within(b, at.x, at.y) ? null : meets(b, at.x, at.y, eye, at.x + dx * best, at.y + dy * best, eye);
+      if (t !== null) best *= t;
+      continue;
+    }
     const o = b.outline;
     const n = o.length / 2;
     if (inside(o, at.x, at.y)) continue;
@@ -241,6 +343,10 @@ export function seesPoint(w: Pick<Opp, 'x' | 'y' | 'dir' | 'width'>, eye: number
   const half = ((Math.min(w.width, 170) / 2) * Math.PI) / 180;
   if ((dx * Math.cos(a) + dy * Math.sin(a)) / flat < Math.cos(half) - 1e-9) return false;
   for (const b of blockers) {
+    if (b.top) {
+      if (!within(b, w.x, w.y) && !within(b, px, py) && meets(b, w.x, w.y, eye, px, py, ph) !== null) return false;
+      continue;
+    }
     const o = b.outline;
     const n = o.length / 2;
     // Standing inside a bunker's outline (theirs or yours) doesn't count it.
