@@ -178,4 +178,5 @@ Rebuilt independently in this thread from the audit findings Goldy shared, then 
 - New numbers, because the bunkers' heights in the app changed on Dec 22: about 2,340 sq ft (28%) of their half is safe from the box (was 2,098, 25%) and about 1,930 (23%) after one step each (was 1,738, 21%); the step opens about 540 sq ft (was 470) and closes about 130 (was 110). Two separate counts agree within 3 sq ft. Percents are of the ground not under a bunker. Target height, paint, and disclaimer are the same as C67.
 - The words and notes for dark = safe are in slide-text.safe.md and talking-notes.safe.md; the slideshow shows them when it's flipped.
 - Words: with dark = danger, "shadow" pointed at the wrong ground. Titles now say safe ground, which is true both ways: "Safe ground: where paint can't reach", "Safe ground in 3D: one side", and "Safe ground in 3D: three starters, one step". The same in the slide words and notes, and in slide 23's notes. What one step opens is pink (was orange).
+- The black fog is darker than Goldy's first pick (SH-D), so danger stands out at a glance.
 - Pictures: node 6-scripts/shadows/shadows.cjs, then python3 scripts/build-deck.py.
