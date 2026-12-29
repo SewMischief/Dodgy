@@ -31,6 +31,9 @@ interface TeamState {
   me?: TeamMe;
 }
 
+/** How long the team's app gets to say something before Dodgy says it can't be reached. */
+const QUIET_MS = 10_000;
+
 /**
  * Our own team's pages (Goldy, Dec 23): the trip, the chat, and the money. They are the team's own app, shown under
  * Dodgy's header and run from Dodgy's menu, so it looks like one app (Goldy, Dec 26). Our roster is the fourth page.
@@ -45,6 +48,9 @@ export default function TeamScreen({ page, onPage, onMe, first }: {
 }) {
   const [online, setOnline] = useState(navigator.onLine);
   const [state, setState] = useState<TeamState | null>(null);
+  /** The app hasn't said a word in a while, though this device says it's online. It may still come. */
+  const [quiet, setQuiet] = useState(false);
+  const [tries, setTries] = useState(0);
   const frame = useRef<HTMLIFrameElement>(null);
   const p = PAGES[page];
   // Later pages switch inside the open app, so it loads once.
@@ -68,6 +74,12 @@ export default function TeamScreen({ page, onPage, onMe, first }: {
       window.removeEventListener('message', hear);
     };
   }, []);
+  useEffect(() => {
+    if (!online || state) return;
+    setQuiet(false);
+    const t = window.setTimeout(() => setQuiet(true), QUIET_MS);
+    return () => window.clearTimeout(t);
+  }, [online, state, tries]);
   // Again each time the app speaks up: it may have been loading, or waiting for signal, when the page changed.
   useEffect(() => {
     if (trip === undefined) return;
@@ -102,7 +114,13 @@ export default function TeamScreen({ page, onPage, onMe, first }: {
         sub={person ? <PageUp to="Trip" onClick={() => go('trip', 'list')} /> : page === 'info' ? <PageUp to="Trip" onClick={() => go('trip')} /> : state?.title}
         add={p.add && canAdd && !person ? { label: p.add.label, onClick: () => tell(p.tab, p.add!.act) } : undefined}
       />
-      {online ? <iframe ref={frame} src={src} title="Our team" allow="clipboard-write" /> : <p>This page needs internet. It opens here once you have signal.</p>}
+      {online && quiet && !state && (
+        <div className="tm-quiet">
+          <p>Can’t reach the team’s app. The signal may be weak.</p>
+          <button className="btn" onClick={() => setTries(tries + 1)}>Try again</button>
+        </div>
+      )}
+      {online ? <iframe key={tries} ref={frame} src={src} title="Our team" allow="clipboard-write" /> : <p>This page needs internet. It opens here once you have signal.</p>}
     </div>
   );
 }

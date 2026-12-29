@@ -1,14 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { loadOwnLogos, loadPicks, NO_PICKS, savePicks, SET_LOGOS, wornLogos, type LogoPic, type LogoPicks } from '../lib/logos';
+import { loadOwnLogos, loadPicks, NO_PICKS, openPicks, pickLater, savePicks, SET_LOGOS, wornLogos, type ChangePicks, type LogoPic, type LogoPicks } from '../lib/logos';
 import { LOGO_UPLOADS } from '../lib/solo';
 import { usesTeam } from '../plans/gate';
 import type { Layout } from '../lib/types';
 
+/** What each open field shows for the added logos, so all of them hear of a change made for one that's been left. */
+const readers = new Set<(own: LogoPic[]) => void>();
+const readOwn = async () => {
+  if (!LOGO_UPLOADS) return;
+  const own = await loadOwnLogos();
+  for (const show of readers) show(own);
+};
+
 const NONE: LogoPic[] = [];
 const NOBODY: Record<string, string> = {};
 
-/** The open field's logos: what's picked, which there are, and which bunker wears which. */
-export function useLogos(layout: Layout | null) {
+/** The open field's logos: what's picked, which there are, and which bunker wears which. `onPick` gets the picks from before each pick, for Undo. */
+export function useLogos(layout: Layout | null, onPick: (was: LogoPicks) => void) {
   const [picks, setPicks] = useState<LogoPicks>(NO_PICKS);
   const [own, setOwn] = useState<LogoPic[]>(NONE);
   const id = layout?.id;
@@ -16,30 +24,48 @@ export function useLogos(layout: Layout | null) {
   const now = useRef(picks);
   now.current = picks;
 
-  const readOwn = useCallback(async () => {
-    if (LOGO_UPLOADS) setOwn(await loadOwnLogos());
+  useEffect(() => {
+    readers.add(setOwn);
+    void readOwn().catch(() => {});
+    return () => void readers.delete(setOwn);
   }, []);
-  useEffect(() => void readOwn().catch(() => {}), [readOwn]);
   /** Gets the team's logos, and whether this person may add some. */
   const askTeam = useCallback(() => {
     if (LOGO_UPLOADS && usesTeam()) void import('../lib/teamLogos').then((t) => t.checkLogos()).then(readOwn).catch(() => {});
-  }, [readOwn]);
-  useEffect(() => {
-    setPicks(NO_PICKS);
-    if (!id) return;
-    let alive = true;
-    void loadPicks({ id, eventId }).then((p) => alive && setPicks(p)).catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [id, eventId]);
-
+  }, []);
   const put = useCallback((p: LogoPicks) => {
     if (!id) return;
     now.current = p;
     setPicks(p);
     void savePicks({ id, eventId }, p).catch(() => {});
   }, [id, eventId]);
+
+  const record = useRef(onPick);
+  record.current = onPick;
+  const pickNow = useCallback((p: LogoPicks) => {
+    if (p === now.current) return;
+    record.current(now.current);
+    put(p);
+  }, [put]);
+  /** New picks, or a change to whatever they are by then, for one that had to wait for the team's app. */
+  const pick = useCallback((to: LogoPicks | ChangePicks) => {
+    if (typeof to !== 'function') pickNow(to);
+    else if (id) void pickLater({ id, eventId }, to).catch(() => {});
+  }, [id, eventId, pickNow]);
+
+  useEffect(() => {
+    setPicks(NO_PICKS);
+    if (!id) return;
+    let alive = true;
+    const ready = loadPicks({ id, eventId }).then((p) => {
+      if (alive) setPicks((now.current = p));
+    }).catch(() => {});
+    const shut = openPicks({ id, eventId }, { ready, pick: (to) => pickNow(to(now.current)) });
+    return () => {
+      alive = false;
+      shut();
+    };
+  }, [id, eventId, pickNow]);
 
   const pics = useMemo(() => [...SET_LOGOS, ...own], [own]);
   const bunkers = layout?.bunkers;
@@ -48,5 +74,5 @@ export function useLogos(layout: Layout | null) {
     const w = wornLogos(bunkers, picks, (x) => pics.some((p) => p.id === x));
     return Object.keys(w).length ? w : NOBODY;
   }, [bunkers, picks, pics]);
-  return { picks, now, put, pics, worn, readOwn, askTeam };
+  return { picks, now, put, pick, pics, worn, readOwn, askTeam };
 }

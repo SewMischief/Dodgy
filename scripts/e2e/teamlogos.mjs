@@ -24,6 +24,8 @@ async function phone(who) {
     if (!d.signal) return r.abort();
     if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers });
     if (!new URL(q.url()).pathname.startsWith('/api/logos')) return r.fulfill({ status: 404, json: { error: 'Not found.' }, headers });
+    if (q.method() === 'PUT' && d.slow) await new Promise((go) => setTimeout(go, d.slow));
+    if (d.signal === 'gone') return r.abort();
     const a = await answer(who, q.method(), q.url(), q.postData() ?? undefined);
     return r.fulfill({ status: a.status, json: a.body, headers });
   });
@@ -106,6 +108,87 @@ try {
   await player.shot('team-got');
   await player.B('Edit added logos').click();
   check(!(await player.tile('acme').isVisible()) && (await player.tile('mine').isVisible()), 'and can’t remove the team’s');
+
+  // Bad signal: what you check while a logo is still sending stays checked, and you stay where you are.
+  coach.slow = 5000;
+  await coach.add('slowpoke');
+  await coach.B('Whole team').click();
+  await coach.page.getByRole('button', { name: '‹ Logos' }).click();
+  await coach.tile('DBS').click();
+  await coach.tile('Kinetic').click();
+  await coach.B('Edit added logos').click();
+  await coach.page.waitForTimeout(6000);
+  check(await coach.B('Done').isVisible(), 'a logo that finishes sending leaves you on the page you went to');
+  await coach.B('Done').click();
+  const on = await Promise.all(['DBS', 'Kinetic', 'slowpoke'].map((n) => coach.tile(n).getAttribute('aria-pressed')));
+  check(on.join() === 'true,true,true', `logos checked while one is sending stay checked (${on})`);
+
+  // Left for Home and back on the same field while one sends: that field's checks stay, saved and on screen.
+  const savedOn = () => coach.page.evaluate(() => new Promise((done) => {
+    const o = indexedDB.open('keyval-store');
+    o.onsuccess = () => {
+      const s = o.result.transaction('keyval').objectStore('keyval');
+      const [k, v] = [s.getAllKeys(), s.getAll()];
+      v.onsuccess = () => done(v.result.find((_, i) => String(k.result[i]).startsWith('logos:'))?.on.length);
+    };
+  }));
+  const menu = () => coach.page.locator('.dm-btn:visible').first().click();
+  const openList = async () => {
+    await menu();
+    if (!(await coach.B('Logos').isVisible())) await coach.B('Options').click();
+    await coach.B('Logos').click();
+  };
+  const was = await savedOn();
+  coach.slow = 9000;
+  await coach.add('homebody');
+  const sent = coach.page.waitForResponse((r) => r.request().method() === 'PUT');
+  await coach.B('Whole team').click();
+  await menu(); // closes it
+  await menu();
+  await coach.page.locator('.dm-bubble', { hasText: 'Home' }).click();
+  await coach.page.getByRole('button', { name: 'Field', exact: true }).click();
+  await coach.page.locator('.fm-dim').waitFor(); // the field again
+  await openList();
+  await coach.tile('Findlay').click();
+  await coach.tile('Planet Eclipse').click();
+  await sent;
+  await coach.page.waitForTimeout(1000);
+  check((await savedOn()) === was + 3, `leaving the field and coming back while one sends keeps every check saved (${await savedOn()} of ${was + 3})`);
+  check((await coach.tile('homebody').getAttribute('aria-pressed')) === 'true', 'and the sent one is checked on screen too');
+  await coach.B('Undo').click();
+  check((await savedOn()) === was + 2, 'Undo takes back only that one');
+
+  // It fails after the menu is closed: Logos stays shut, and a note still says so.
+  coach.slow = 3000;
+  await coach.add('nope');
+  await coach.B('Whole team').click();
+  coach.signal = 'gone';
+  await menu();
+  await coach.page.locator('.lg-seen').waitFor({ state: 'detached' });
+  const note = await coach.page.locator('.toast', { hasText: 'on this device only' }).waitFor({ timeout: 8000 }).then(() => true, () => false);
+  check(note, 'a send that fails after the menu is closed still says so');
+  await coach.shot('team-late-note');
+  coach.signal = true;
+  coach.slow = 0;
+  await menu();
+  check((await coach.page.locator('.lg-grid').count()) === 0, 'and Logos doesn’t open by itself');
+
+  // The same from Edit added logos, when it does go.
+  await menu();
+  await openList();
+  await coach.B('Edit added logos').click();
+  await coach.tile('nope').click();
+  coach.slow = 2000;
+  const went = coach.page.waitForResponse((r) => r.request().method() === 'PUT');
+  await coach.B('Send to the whole team').click();
+  await menu();
+  await went;
+  coach.slow = 0;
+  await coach.page.waitForTimeout(1000);
+  await menu();
+  check((await coach.page.locator('.lg-grid').count()) === 0, 'nor after one that goes');
+  await menu();
+  await openList();
 
   await coach.B('Edit added logos').click();
   await coach.tile('acme').click();

@@ -1,6 +1,6 @@
-import { FIELD_LENGTH, FIELD_WIDTH } from './types';
-import { fogClumps } from './fogGround';
-import { BODY_UP, coneOutline, hiddenPieces, type Opp, type SightBlocker } from './sight';
+import { FIELD_LENGTH, FIELD_WIDTH } from './types.ts';
+import { fogClumps } from './fogGround.ts';
+import { BODY_UP, coneOutline, hiddenPieces, type Opp, type SightBlocker } from './sight.ts';
 
 /**
  * Paints what the lit opps see onto field-sized pictures, worked out once per change:
@@ -34,6 +34,8 @@ export function paintSight(outs: { color?: HTMLCanvasElement; simple?: HTMLCanva
     if (c.width !== W) c.width = W;
     if (c.height !== H) c.height = H;
     const x = c.getContext('2d')!;
+    // The fog and lit looks (paintZone) paint on the same picture, and leave it set to add colors up.
+    x.globalCompositeOperation = 'source-over';
     x.setTransform(1, 0, 0, 1, 0, 0);
     x.clearRect(0, 0, W, H);
   }
