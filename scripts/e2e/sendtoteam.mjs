@@ -327,6 +327,32 @@ const parts = {
     check(await d.page.getByRole('button', { name: 'Waiting for the Test Open 2027 layout' }).waitFor().then(() => true, () => false), 'and Home shows "Waiting for layout"');
   },
 
+  async 'a trip that an event here became'() {
+    const team = newTeam();
+    team.add('open', OPEN);
+    const d = await device(team, { opened: true });
+    const add = d.page.locator('.ev-card.add');
+    await d.newEvent('My Own 2027');
+    await add.waitFor();
+    const other = await d.page.context().newPage();
+    await other.goto(server.url);
+    await openMode(other, 'Prep');
+    await other.locator('.ev-card.add').waitFor();
+    await d.open();
+    await d.sheet.getByRole('button', { name: /^Test Open/ }).click();
+    await d.main.click();
+    await d.sheet.locator('[role=status]').waitFor();
+    await d.page.keyboard.press('Escape');
+    await d.page.waitForTimeout(500);
+    check(!(await add.count()), 'once it’s that trip, the trip isn’t offered any more');
+    await other.locator('.ev-card.add').click();
+    await other.locator('.ev-card.add').waitFor({ state: 'detached' });
+    const linked = [];
+    for (const { id } of await d.saved('events:index')) if ((await d.saved('event:' + id)).teamTrip?.id === 'open') linked.push(id);
+    check(linked.length === 1, `and a page left open can’t add it again (${linked.length})`);
+    check((await other.locator('.ev-title').innerText()) === 'Test Open 2027', 'it opens the event that has it');
+  },
+
   // A phone with the team's plans, where Team wasn't opened since, never asked for trips (Dec 28).
   async 'a device that only has the team’s plans'() {
     const team = newTeam();

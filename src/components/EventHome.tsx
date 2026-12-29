@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { ensureTournament, listEvents, loadEvent, saveEvent } from '../events/store';
-import type { TeamTrip } from '../events/teamTrip';
+import type { TeamTrip, TripList } from '../events/teamTrip';
 import type { ChecklistItem, DodgyEvent, EventSummary } from '../events/types';
 import { formatDates } from '../lib/marks';
 import { listLayouts, loadLayout, type LayoutSummary } from '../lib/store';
@@ -96,23 +96,27 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
 
   // The team's trips that aren't events here yet, for whoever sends them. Only a device that uses the team's app asks. It
   // also brings what the default button below needs.
+  const [theirs, setTheirs] = useState<TripList>();
   const [trips, setTrips] = useState<TeamTrip[]>([]);
   const [bringing, setBringing] = useState(false);
   useEffect(() => {
-    if (!usesTeam()) return;
-    void (async () => {
-      const [{ askTeam }, { toAdd }, { loadAllEvents }] = await Promise.all([import('../events/teamTournament'), import('../events/teamTrip'), import('../events/store')]);
-      const a = await askTeam();
-      if (a.ok) setTrips(toAdd(a.value, await loadAllEvents(), new Date().toLocaleDateString('sv')));
-    })();
+    if (usesTeam()) void import('../events/teamTournament').then((m) => m.askTeam()).then((a) => a.ok && setTheirs(a.value));
   }, []);
+  // Again whenever an event changes: one can be sent as a trip, or renamed.
+  const stillToAdd = async () => {
+    if (!theirs) return;
+    const [{ toAdd }, { loadAllEvents }] = await Promise.all([import('../events/teamTrip'), import('../events/store')]);
+    const now = toAdd(theirs, await loadAllEvents(), new Date().toLocaleDateString('sv'));
+    setTrips((was) => (String(was.map((t) => t.id)) === String(now.map((t) => t.id)) ? was : now));
+  };
+  useEffect(() => void stillToAdd(), [theirs, list]);
   const addTrip = async (t: TeamTrip) => {
     setBringing(true);
     const [{ eventFromTrip }, { listsFrom, loadTemplates }, { blankEvent }] = await Promise.all([import('../events/fromTrip'), import('../library/store'), import('../events/store')]);
     const e = await eventFromTrip(t, { ...blankEvent(), ...listsFrom((await loadTemplates())[0]) });
     localStorage.setItem(CURRENT, e.id);
     await load(e.id);
-    setTrips((l) => l.filter((x) => x !== t));
+    await stillToAdd();
     setBringing(false);
   };
   // The list starts at the oldest event, so it opens on the trip to add, else on the picked event.
