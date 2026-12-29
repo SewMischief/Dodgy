@@ -24,6 +24,8 @@ import type { DodgyEvent } from './events/types';
 import { SECTION_ICON } from './lib/sectionIcons';
 import VersionTag from './components/VersionTag';
 import { Ic } from './lib/lineIcons';
+import { onSay } from './lib/say';
+import { useToast } from './components/Sheet';
 import { leavePage } from './notes/box';
 import { saveDraft } from './notes/save';
 import type { NoteTo } from './notes/all';
@@ -54,6 +56,8 @@ const PlansScreen = lazy(() => import('./plans/PlansScreen'));
 const ProfileScreen = lazy(() => import('./components/ProfileScreen'));
 
 export default function App() {
+  const [note, showNote] = useToast();
+  useEffect(() => onSay(showNote), []);
   const [library, setLibrary] = useState<BunkerType[] | null>(null);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const fontPick = useFontPick();
@@ -202,6 +206,7 @@ export default function App() {
           <DodgyNavContext.Provider value={{ current: place, go: goMenu, tabs, openNote, settings, onSettings: updateSettings, plans: (get, from) => setScreen((at) => ({ name: 'plans', from: from ?? (at.name === 'plans' ? at.from : undefined), get: get ? Date.now() : undefined })) }}>
           <DodgyMenu />
           <VersionTag />
+          {note}
           <div className="app-main">
             {failed.length > 0 && (
               <p className="startup-failed" role="status">

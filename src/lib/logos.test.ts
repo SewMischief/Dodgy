@@ -214,3 +214,40 @@ test('our logos are small, and are kept offline in Dodgy and Field Day', () => {
   // Uploads are Dodgy only for now (Goldy, Dec 29).
   assert.match(read('./solo.ts'), /export const LOGO_UPLOADS = !SOLO;/);
 });
+
+test('a logo that finishes sending after its field was left joins the picks saved by then, or the ones on screen', async () => {
+  const l = { id: 'left', eventId: undefined };
+  const add: L.ChangePicks = (p) => (p.on.includes('new') ? p : { ...p, on: [...p.on, 'new'] });
+  // Left, and other logos were checked since.
+  await L.savePicks(l, { on: ['dbs', 'findlay'], own: { b1: 'eclipse' } });
+  await L.pickLater(l, add);
+  assert.deepEqual(await L.loadPicks(l), { on: ['dbs', 'findlay', 'new'], own: { b1: 'eclipse' } });
+
+  // Open again, and still reading what's saved: it goes to that field once it has, never around it.
+  let shown: L.LogoPicks = L.NO_PICKS;
+  let read = () => {};
+  const ready = new Promise<void>((done) => (read = done));
+  const shut = L.openPicks(l, { ready, pick: (to) => (shown = to(shown)) });
+  const later = L.pickLater(l, add);
+  shown = { on: ['kinetic'], own: {} };
+  read();
+  await later;
+  assert.deepEqual(shown.on, ['kinetic', 'new']);
+
+  // Left again before it had read them: straight in what's saved.
+  await L.savePicks(l, { on: ['dbs'], own: {} });
+  const after = L.pickLater(l, add);
+  shut();
+  await after;
+  assert.deepEqual((await L.loadPicks(l)).on, ['dbs', 'new']);
+  assert.deepEqual(shown.on, ['kinetic', 'new'], 'the closed field hears nothing');
+
+  // Opened just as it's being saved: it hears too, once.
+  await L.savePicks(l, { on: ['dbs'], own: {} });
+  const both = L.pickLater(l, add);
+  shown = { on: ['dbs'], own: {} };
+  const shutToo = L.openPicks(l, { ready: Promise.resolve(), pick: (to) => (shown = to(shown)) });
+  await both;
+  assert.deepEqual([shown.on, (await L.loadPicks(l)).on], [['dbs', 'new'], ['dbs', 'new']]);
+  shutToo();
+});

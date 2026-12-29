@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FIELD_LENGTH, FIELD_WIDTH } from './types';
+import { FIELD_LENGTH, FIELD_WIDTH } from './types.ts';
 
 // The low black fog and lit ground that Walk and Play share. Each works out for itself where the opps could see you:
 // Walk in sightPaint.ts, and Play in game.js.
