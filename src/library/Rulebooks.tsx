@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Confirm, Sheet, TextPrompt } from '../components/Sheet';
 import { Ic } from '../lib/lineIcons';
 import { BOOKS, LAST_BOOK } from '../rules/books';
-import { addOwn, loadOwn, removeOwn, renameOwn, type OwnBook } from '../rules/own';
+import { addOwn, loadOwn, NO_SIGNAL, removeOwn, renameOwn, type OwnBook } from '../rules/own';
 import type { ReadBook } from '../rules/upload';
 
 /** Library › Rulebooks: the NXL's, and any a coach, owner, or captain adds from a PDF. A tap opens one in Rules. */
@@ -25,7 +25,7 @@ export default function Rulebooks({ onRules }: { onRules: () => void }) {
     setSay('');
     try {
       const reader = await import('../rules/upload').catch(() => {
-        throw new Error('Adding a rulebook needs a signal the first time. Try again when you have one.');
+        throw new Error(NO_SIGNAL);
       });
       const name = file.name.replace(/\.pdf$/i, '').replace(/[-_]+/g, ' ').trim();
       setFound({ ...(await reader.readPdf(file, crypto.randomUUID())), name });

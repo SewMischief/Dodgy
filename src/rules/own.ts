@@ -16,6 +16,8 @@ export interface OwnBook {
   has: string;
 }
 
+export const NO_SIGNAL = 'Adding a rulebook needs a signal. Try again when you have one.';
+
 const LIST = 'rules:own';
 const textKey = (id: string) => 'rules:own:' + id;
 

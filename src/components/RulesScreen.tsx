@@ -95,13 +95,10 @@ function Rules({ books }: { books: Book[] }) {
     if (!q && !topic) return setOtherHits({});
     let live = true;
     const t = setTimeout(() => {
-      void Promise.all(
-        books.filter((b) => b.id !== bookId).map(async (b) => {
-          const idx = buildIndexCached(b.id, await loadBook(b));
-          const n = topic ? idx.docs.filter((d) => d.topics.includes(topic)).length : search(idx, q).length;
-          return [b.id, n] as const;
-        }),
-      ).then((pairs) => live && setOtherHits(Object.fromEntries(pairs)));
+      void indexesOf(books.filter((b) => b.id !== bookId)).then((all) => {
+        const count = (idx: BookIndex) => (topic ? idx.docs.filter((d) => d.topics.includes(topic)).length : search(idx, q).length);
+        if (live) setOtherHits(Object.fromEntries(all.map(([id, idx]) => [id, count(idx)])));
+      });
     }, 250);
     return () => {
       live = false;
@@ -761,6 +758,12 @@ function buildIndexCached(id: string, book: Rulebook) {
   return idx;
 }
 
+/** The books that can be read, ready to search. One whose text is missing doesn't take the others with it. */
+async function indexesOf(books: Book[]): Promise<[string, BookIndex][]> {
+  const all = await Promise.allSettled(books.map(async (b): Promise<[string, BookIndex]> => [b.id, buildIndexCached(b.id, await loadBook(b))]));
+  return all.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+}
+
 function titleCase(s: string) {
   if (s !== s.toUpperCase()) return s;
   const small = new Set(['and', 'or', 'of', 'the', 'for', 'to', 'in', 'a', 'due', 'on']);
@@ -792,7 +795,7 @@ function SavedList({ marks, books, onOpen }: { marks: Marks; books: Book[]; onOp
   const [titles, setTitles] = useState<Record<string, { section: string; title: string; text: string }>>({});
 
   useEffect(() => {
-    void Promise.all(books.map(async (b) => [b.id, buildIndexCached(b.id, await loadBook(b))] as const)).then((idxs) => {
+    void indexesOf(books).then((idxs) => {
       const t: Record<string, { section: string; title: string; text: string }> = {};
       for (const [key] of entries) {
         const idx = idxs.find(([id]) => key.startsWith(id + ':'))?.[1];

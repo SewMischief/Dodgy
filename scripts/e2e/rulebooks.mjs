@@ -58,6 +58,10 @@ try {
   check(reader === 0, 'the PDF reader isn’t loaded until a PDF is picked');
   await shot('list');
 
+  await page.route('**/pdf.worker*', (r) => r.abort());
+  await pick('made-up_league.pdf', numbered);
+  await page.getByRole('alert').getByText('needs a signal').waitFor();
+  await page.unroute('**/pdf.worker*');
   await pick('made-up_league.pdf', numbered);
   await sheet.waitFor();
   check((await sheet.locator('#book-name').inputValue()) === 'made up league', 'the file’s name is the first name offered');
@@ -76,6 +80,17 @@ try {
   check((await page.locator('.rd-chapter').count()) === 5 && (await page.locator('.rule-card').count()) === 20, 'with its chapters and rules');
   await shot('rules');
   await page.getByRole('button', { name: 'Bookmark' }).first().click();
+  await page.getByRole('button', { name: 'Note', exact: true }).last().click();
+  await sheet.locator('textarea').fill('Ask about this one');
+  await sheet.getByRole('button', { name: 'Save' }).click();
+  await page.locator('.rule-card .note').waitFor();
+  const light = (s) => page.locator(s).first().evaluate((x) => {
+    const sum = (c) => c.match(/[\d.]+/g).slice(0, 3).reduce((a, n) => a + Number(n), 0);
+    const { color, backgroundColor } = getComputedStyle(x);
+    return Math.abs(sum(color) - sum(backgroundColor)) > 300;
+  });
+  check(await light('.rule-card .note'), 'a note on a rule stands out from what it’s written on');
+  await shot('note');
   const topics = page.getByRole('button', { name: 'Topics ›' });
   const side = async () => { if (await topics.isVisible()) await topics.click(); };
   await side();
@@ -87,6 +102,9 @@ try {
   await page.locator('.hit').first().click();
   check(await page.locator('.rule-card mark').first().isVisible(), 'and a result opens its rule');
   await page.locator('.pg-pick select').selectOption({ label: 'Pro' });
+  await page.locator('.rb.table').first().waitFor();
+  const [cell, near] = await page.evaluate(() => ['.rb.table', '.rb:not(.table)'].map((s) => getComputedStyle(document.querySelector(s)).color));
+  check(cell === near, 'tables are as dark as the rest too');
   await side();
   await page.getByPlaceholder('Search: wiping').fill('flamingo');
   await page.locator('.link-btn', { hasText: 'in Made Up League 2027' }).waitFor();

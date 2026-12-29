@@ -67,9 +67,9 @@ mark { background: #ffd54a; color: #111; border-radius: 3px; padding: 0 2px; }
 .rb.d1 { margin-left: 18px; }
 .rb.d2 { margin-left: 36px; }
 .rb.d3 { margin-left: 54px; }
-.rb.table { font-family: ui-monospace, Menlo, monospace; font-size: 14px; white-space: pre-wrap; color: #cfe0ec; }
+.rb.table { font-family: ui-monospace, Menlo, monospace; font-size: 14px; white-space: pre-wrap; }
 .sub-num { font-weight: 700; color: var(--accent-2); margin-right: 8px; font-variant-numeric: tabular-nums; }
-.note { display: block; width: 100%; text-align: left; margin-top: 8px; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--line); background: #0b2233; color: var(--text); font: inherit; font-size: 15px; cursor: pointer; }
+.note { display: block; width: 100%; text-align: left; margin-top: 8px; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--line); background: var(--panel-2); color: var(--text); font: inherit; font-size: 15px; cursor: pointer; }
 .note-input { min-height: 120px; resize: vertical; }
 .color-row { display: flex; gap: 6px; padding: 4px 0; flex-wrap: wrap; }
 .color-btn { width: 52px; padding: 0; }
