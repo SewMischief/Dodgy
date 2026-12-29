@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { loadLayout } from '../lib/store';
 import type { BunkerType, Layout, Settings } from '../lib/types';
-import { SOLO } from '../lib/solo';
+import { loadOwnLogos, loadPicks, NO_PICKS, SET_LOGOS, wornLogos, type LogoPic } from '../lib/logos';
+import { LOGO_UPLOADS, SOLO } from '../lib/solo';
 import { used } from '../lib/usage';
 import { listFields } from '../sandbox/store';
 import { COLORS, IN_APP, type FromGame, type GoTo, type PlayField, type PlaySetup, type ToGame } from './setup';
@@ -10,14 +11,19 @@ import { COLORS, IN_APP, type FromGame, type GoTo, type PlayField, type PlaySetu
 /** An iPhone (index.html marks it): too small for all of the game's buttons. iPads keep theirs. */
 const isPhone = () => document.documentElement.classList.contains('phone') && !document.documentElement.classList.contains('tablet');
 
-const toField = (l: Layout): PlayField => ({ id: l.id, name: l.name, bunkers: l.bunkers });
+/** A field with its logos. `pics` has every logo there is, and `used` gathers the ones a field wears. */
+async function toField(l: Layout, pics: LogoPic[], used: Set<string>): Promise<PlayField> {
+  const logos = wornLogos(l.bunkers, await loadPicks(l).catch(() => NO_PICKS), (id) => pics.some((p) => p.id === id));
+  for (const id of Object.values(logos)) used.add(id);
+  return { id: l.id, name: l.name, bunkers: l.bunkers, logos };
+}
 
 /** Your other fields, to pick from the game's menu. Read only. */
-async function otherFields(id: string): Promise<PlayField[]> {
+async function otherFields(id: string): Promise<Layout[]> {
   try {
     const { free, inEvents } = await listFields();
     const all = await Promise.all([...free, ...inEvents].filter((f) => f.id !== id).map((f) => loadLayout(f.id)));
-    return all.filter((l) => !!l).map(toField);
+    return all.filter((l) => !!l);
   } catch {
     return [];
   }
@@ -58,12 +64,16 @@ export default function PlayGame({ layout, library, settings, onClose }: { layou
       if (e.data?.play === 'open') setState('open');
       if (e.data?.play === 'failed') setState('stuck');
       if (e.data?.play !== 'ready') return;
-      void others.then((more) => {
-        const { layout: l, library: kit, settings: s } = now.current;
+      void others.then(async (more) => {
+        const pics = [...SET_LOGOS, ...(LOGO_UPLOADS ? await loadOwnLogos().catch(() => []) : [])];
+        const used = new Set<string>();
+        const fields = await Promise.all([now.current.layout, ...more].map((l) => toField(l, pics, used)));
+        const { library: kit, settings: s } = now.current;
         const css = getComputedStyle(document.documentElement);
         const setup: PlaySetup = {
-          fields: [toField(l), ...more],
+          fields,
           library: kit,
+          logos: pics.filter((p) => used.has(p.id)),
           phone: isPhone(),
           look: s.viewStyle,
           body: s.bodyColor,

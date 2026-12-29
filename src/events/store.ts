@@ -2,6 +2,7 @@
 import { del, get, set } from 'idb-keyval';
 import type { EventInfo, Layout } from '../lib/types';
 import { nameWithYear } from '../lib/names';
+import { dropPicks } from '../lib/logos';
 import { saveLayout } from '../lib/store';
 import type { DodgyEvent, EventShortcuts, EventSummary } from './types';
 
@@ -36,6 +37,7 @@ export async function saveEvent(e: DodgyEvent): Promise<void> {
 
 export async function deleteEvent(id: string): Promise<void> {
   await del(eventKey(id));
+  await dropPicks('event', id);
   const idx = ((await get(K_EVENTS)) as EventSummary[] | undefined) ?? [];
   await set(K_EVENTS, idx.filter((s) => s.id !== id));
 }

@@ -1628,10 +1628,10 @@ html.tablet .fm-sheet { max-height: calc((100dvh - var(--safe-top) - 86px * 1.4 
 .fs-dot { flex: none; width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 1px #0003; }
 .fs-color.small { flex: none; min-height: 40px; padding: 0 6px; }
 .fs-note { color: var(--muted); font-size: 12px; padding: 0 2px 4px; }
-:is(.fs, .guide-labels, .tp-parts) .dm-switch, .theme-colors .dm-switch { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 46px; height: 28px; margin: 0; border-radius: 14px; background: color-mix(in srgb, var(--muted) 35%, var(--panel)); cursor: pointer; transition: background .15s; }
-:is(.fs, .guide-labels, .tp-parts) .dm-switch::after, .theme-colors .dm-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #0003; transition: transform .15s; }
-:is(.fs, .guide-labels, .tp-parts) .dm-switch:checked, .theme-colors .dm-switch:checked { background: var(--accent); }
-:is(.fs, .guide-labels, .tp-parts) .dm-switch:checked::after, .theme-colors .dm-switch:checked::after { transform: translateX(18px); }
+:is(.fs, .guide-labels, .tp-parts, .fs-row.lg-row) .dm-switch, .theme-colors .dm-switch { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 46px; height: 28px; margin: 0; border-radius: 14px; background: color-mix(in srgb, var(--muted) 35%, var(--panel)); cursor: pointer; transition: background .15s; }
+:is(.fs, .guide-labels, .tp-parts, .fs-row.lg-row) .dm-switch::after, .theme-colors .dm-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #0003; transition: transform .15s; }
+:is(.fs, .guide-labels, .tp-parts, .fs-row.lg-row) .dm-switch:checked, .theme-colors .dm-switch:checked { background: var(--accent); }
+:is(.fs, .guide-labels, .tp-parts, .fs-row.lg-row) .dm-switch:checked::after, .theme-colors .dm-switch:checked::after { transform: translateX(18px); }
 /* The picked bunker's pad sits bottom right: the 2D/3D button steps aside while it's open (Goldy's iPad, Dec 20:
    the 3D button covered Set and Delete). */
 /* The underlay in the Fields menu (Goldy, Dec 20): the fold already names it; buttons two to a row. */
@@ -1925,3 +1925,28 @@ html .sheet:not(.in-menu) { max-height: calc(100dvh - var(--safe-top) - var(--sa
 /* Naming bunkers in Plan: our codes, or the public names strangers see (Goldy's pick SN-C1). */
 .name-pick { display: grid; justify-items: center; gap: 6px; border-radius: 14px; text-align: center; }
 .name-pick .seg-row { margin: 0; pointer-events: auto; }
+
+/* Logos on the bunkers (Goldy, Dec 29): a page of the field's menu. The field stays live beside it, so a bunker can be tapped. */
+.fm-backdrop.through { background: none; pointer-events: none; }
+.fm-backdrop.through > :not(.fm-bar) { pointer-events: auto; }
+body:has(.fm-backdrop.through) .view3d .ur-circles { visibility: hidden; }
+body .fm-backdrop.through .ur-circles { z-index: 121; }
+.lg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.lg-tile { position: relative; height: 62px; padding: 7px; border: 0; border-radius: 4px; display: grid; place-items: center; font: inherit; font-weight: 700; font-size: 13px; color: var(--text); cursor: pointer; }
+.lg-tile img { width: 100%; height: 48px; object-fit: contain; pointer-events: none; }
+.lg-tile.plain { background: var(--panel-2); }
+.lg-tile.dim img { opacity: .4; }
+.lg-tile.dim { opacity: .55; }
+.lg-tile.on { box-shadow: 0 0 0 2px var(--accent); }
+.lg-tick { position: absolute; top: -4px; right: -4px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; }
+.fm-sheet .lg-tick svg { width: 12px; height: 12px; stroke-width: 3; }
+.lg-note { margin: 9px 2px; font-size: 13px; line-height: 1.35; color: var(--muted); }
+.lg-two { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 6px; }
+.lg-two .wide { grid-column: 1 / -1; }
+.lg-seg { grid-template-columns: repeat(3, 1fr); }
+.lg-seen { height: 160px; border-radius: 5px; overflow: hidden; display: grid; place-items: center; background: linear-gradient(#a9cbe8 55%, #5d8f4d 55%); }
+.lg-seen img { width: 100%; height: 160px; object-fit: contain; }
+.lg-name { display: block; margin-top: 8px; }
+.lg-name input { width: 100%; min-height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--input-bg, var(--panel)); color: var(--text); font: inherit; font-size: 16px; }
+.lg-save { width: 100%; margin-top: 10px; }
+@media (max-width: 500px) { body .fm-backdrop.through .ur-circles { top: calc(var(--safe-top) + 80px); } } /* Off the Play button. */

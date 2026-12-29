@@ -11,3 +11,6 @@ export const APP_NAME = SOLO ? 'Field Day' : 'Dodgy';
 
 /** The shot simulator is in Dodgy and Field Day alike "for now" (Goldy, Dec 22). `!SOLO` here takes it out of Field Day. */
 export const SHOT_SIM: boolean = true;
+
+/** Adding your own bunker logos: Dodgy only for now. Field Day has our set ones (Goldy, Dec 29: others may get it later). */
+export const LOGO_UPLOADS = !SOLO;
