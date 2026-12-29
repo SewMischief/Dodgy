@@ -43,7 +43,8 @@ export default function RulesScreen() {
     let live = true;
     const read = () => loadOwn().then((own) => live && setBooks([...BOOKS, ...own.map(asBook)]), () => live && setBooks(BOOKS));
     void read();
-    void checkTeam?.().then((changed) => changed && read()).catch(() => {});
+    // Read again either way: Dodgy's own look, as it opens, may be the one that found something new.
+    void checkTeam?.().then(read).catch(() => {});
     return () => void (live = false);
   }, []);
   return books && <Rules books={books} />;

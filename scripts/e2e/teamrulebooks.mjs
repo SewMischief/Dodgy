@@ -77,12 +77,15 @@ try {
   check(team.books.size === 2, 'with no signal it stays here, and can be sent after');
 
   await player.home(); // Dodgy opening gets them
-  await player.page.waitForFunction(() => new Promise((ok) => {
+  // Asked over and over from here: waitForFunction lets go at once when it's given a promise.
+  const saved = () => player.page.evaluate(() => new Promise((ok) => {
     const o = indexedDB.open('keyval-store');
-    o.onsuccess = () => (o.result.transaction('keyval').objectStore('keyval').get('rules:own').onsuccess = (e) => ok(e.target.result?.length === 2));
+    o.onsuccess = () => (o.result.transaction('keyval').objectStore('keyval').get('rules:own').onsuccess = (e) => ok(e.target.result?.length ?? 0));
   }));
+  for (let i = 0; i < 60 && (await saved()) < 2; i++) await player.page.waitForTimeout(250);
   player.signal = false;
   await player.books();
+  await player.row.nth(1).waitFor();
   check((await player.row.count()) === 2 && !(await player.page.getByRole('button', { name: /^(Delete|Rename|Send)/ }).count()), 'a teammate has both with no signal, and can’t change them');
   await player.shot('team-mate');
   await player.row.first().locator('.lib-book').click();
