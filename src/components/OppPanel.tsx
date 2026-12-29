@@ -10,6 +10,15 @@ const BEAMS: Array<[number, string]> = [
   [0.15, 'Clear beam'],
 ];
 
+/** How what they see looks on the field. Fog: black where they could see you. Lit: bright where they couldn't. */
+export type OppLook = 'colors' | 'simple' | 'fog' | 'lit';
+const LOOKS: Array<[OppLook, string]> = [
+  ['colors', 'Colors'],
+  ['simple', 'Simple'],
+  ['fog', 'Fog'],
+  ['lit', 'Lit'],
+];
+
 const POSES: Array<[OppPose, string]> = [
   ['standing', 'Stand'],
   ['kneeling', 'Kneel'],
@@ -24,17 +33,17 @@ const POSES: Array<[OppPose, string]> = [
  */
 export default function OppPanel({
   list,
-  simple,
+  look,
   beam,
   onBeam,
   onAdd,
   onChange,
   onMoveHere,
   onRemove,
-  onSimple,
+  onLook,
 }: {
   list: Opp[];
-  simple: boolean;
+  look: OppLook;
   /** The see-through beam in the air: 0 off, else its strength. */
   beam: number;
   onBeam: (v: number) => void;
@@ -42,7 +51,7 @@ export default function OppPanel({
   onChange: (id: string, patch: Partial<Opp>) => void;
   onMoveHere: (id: string) => void;
   onRemove: (id: string) => void;
-  onSimple: (on: boolean) => void;
+  onLook: (v: OppLook) => void;
 }) {
   const [picking, setPicking] = useState<string | null>(null);
   return (
@@ -96,8 +105,9 @@ export default function OppPanel({
         <button className="pc-go opp-add" disabled={list.length >= MAX_OPPS} onClick={onAdd}>+ Opp here ({list.length} of {MAX_OPPS})</button>
       </div>
       <span className="pc-seg pc-wide" aria-label="Look on the field">
-        <button className={'pc-s' + (!simple ? ' on' : '')} onClick={() => onSimple(false)}>Colors</button>
-        <button className={'pc-s' + (simple ? ' on' : '')} onClick={() => onSimple(true)}>Simple</button>
+        {LOOKS.map(([v, label]) => (
+          <button key={v} className={'pc-s' + (look === v ? ' on' : '')} aria-pressed={look === v} onClick={() => onLook(v)}>{label}</button>
+        ))}
       </span>
       <span className="pc-seg pc-wide" aria-label="Beam in the air">
         {BEAMS.map(([v, label]) => (

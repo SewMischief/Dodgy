@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { beamReach, canSee, coneOutline, seenState, freeColor, hiddenGround, OPP_COLORS, type SightBlocker, type Opp } from './sight.ts';
+import { beamReach, canSee, coneOutline, freeColor, hiddenGround, OPP_COLORS, seenState, seesPoint, type Opp, type SightBlocker } from './sight.ts';
 
 const w: Opp = { id: 'a', x: 20, y: 60, dir: 0, width: 90, pose: 'standing', on: true, color: OPP_COLORS[0] };
 const EYE = 5.3;
@@ -71,4 +71,29 @@ test('An opp sees a player in the open, only the head over a low bunker, and not
   assert.equal(seenState(w, EYE, [square(50, 60, 6)], 80, 60, 5.3), 'hidden');
   // Behind them: not in their view at all.
   assert.equal(seenState(w, EYE, [], 5, 60, 5.3), 'hidden');
+});
+
+test('Fog and lit ground agree with the markers: a spot is in the open for your head or body exactly when seesPoint says so', () => {
+  let seed = 3;
+  const rnd = (a: number, b: number) => a + ((seed = (seed * 16807) % 2147483647) / 2147483647) * (b - a);
+  const inside = (o: number[], x: number, y: number) => {
+    let hit = false;
+    for (let i = 0, n = o.length / 2, j = n - 1; i < n; j = i++) {
+      const [ax, ay, bx, by] = [o[i * 2], o[i * 2 + 1], o[j * 2], o[j * 2 + 1]];
+      if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) hit = !hit;
+    }
+    return hit;
+  };
+  let seen = 0;
+  for (let k = 0; k < 4000; k++) {
+    const blocks = [0, 1, 2, 3].map(() => square(rnd(30, 130), rnd(10, 110), rnd(1, 9)));
+    const eye = rnd(1, 6), up = rnd(0.5, 6);
+    const o = { ...w, x: rnd(0, 20), y: rnd(0, 120), dir: rnd(-40, 40), width: rnd(60, 120) };
+    const px = rnd(22, 150), py = rnd(0, 120);
+    if (blocks.some((b) => inside(b.outline, px, py))) continue;
+    const open = inside(coneOutline(o, eye), px, py) && !hiddenGround(o, eye, blocks, undefined, up).some((p) => inside(p, px, py));
+    assert.equal(open, seesPoint(o, eye, blocks, px, py, up), `spot ${k}`);
+    if (open) seen++;
+  }
+  assert.ok(seen > 500);
 });
