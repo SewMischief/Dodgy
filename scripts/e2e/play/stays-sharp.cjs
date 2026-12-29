@@ -39,8 +39,9 @@ const say = (what, got, want) => { const ok = JSON.stringify(got) === JSON.strin
   // flick() compares this with a touch's own time, so it has to be the same kind of clock
   say('a flick can tell when the last picture was', await tablet.ev('turns(60,1);lt===pfLog[pfLog.length-1]'), true);
   // the game goes just as fast, and so does the paint: three seconds of running and shooting, 30 pictures a second against 60
+  // (no bunkers: whether a ball clips an edge or bounces is luck, and drawing uses up some of the same luck)
   const RUN = `(()=>{let seed=7;Math.random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};opt.mode='practice';opt.size=1;opt.prac='still';loadLayout(0);startMatch();let n=0;while(phase!=='live'&&n++<900)turns(60,1/60);
-    const p=P[0],x=p.x,y=p.y,t=T,many=pfLog.length;for(const q of P)q.safe=1e9;S.keys.w=true;S.fire.add(1);turns(60,3);S.fire.clear();S.keys={};
+    B.length=0;occ.fill(0);const p=P[0],x=p.x,y=p.y,t=T,many=pfLog.length;for(const q of P)q.safe=1e9;S.keys.w=true;S.fire.add(1);turns(60,3);S.fire.clear();S.keys={};
     return{pictures:pfLog.length-many,seconds:T-t,feet:hyp(p.x-x,p.y-y),shots:p.stats.shots,paint:Math.max(...balls.map(b=>b.x))-p.x}})()`;
   const a = await phone.ev(RUN), b = await desk.ev(RUN), near = (k, by) => Math.abs(a[k] - b[k]) <= by || [a[k], b[k]];
   say('three seconds of running and shooting, at 30 pictures a second and at 60', [a.pictures, b.pictures], [90, 180]);
