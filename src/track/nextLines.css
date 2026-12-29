@@ -1,0 +1,18 @@
+/* Who's on next, in the sheet that ends a point (NextLines.tsx). Rows are 44 px, for sweaty thumbs. */
+.nl { display: grid; align-items: start; gap: 10px; margin-top: 12px; }
+.sheet:has(.nl) .sheet-actions .btn { flex: 1; }
+.nl > div { display: grid; gap: 6px; }
+.nl-row { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 3px 10px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--panel-2); color: var(--text); font: inherit; cursor: pointer; }
+.nl-row.on { border-color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.nl-row .pk-num { width: 32px; height: 32px; font-size: 13px; background: var(--panel); }
+.nl-end { display: inline-flex; margin-left: auto; font-size: 13px; }
+/* The iPhone: both teams and Save show with no scroll. */
+@media (max-width: 480px) {
+  .sheet:has(.nl) .chips { flex-wrap: nowrap; gap: 6px; }
+  .sheet:has(.nl) .chips .chip { flex: 1; padding: 0 4px; }
+}
+/* Sideways iPhone: the teams side by side. */
+@media (orientation: landscape) and (max-height: 520px) {
+  html .sheet:has(.nl) { width: min(700px, 100%); }
+  .nl { grid-template-columns: 1fr 1fr; }
+}
