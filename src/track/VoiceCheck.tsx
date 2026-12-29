@@ -45,8 +45,9 @@ export default function VoiceCheck({
   pointLabel: string;
 }) {
   const [lines, setLines] = useState<string[]>(talk.lines ?? []);
-  // Calls start ticked; changes to saved data start unticked (the person opts in to each fix).
-  const [flip, setFlip] = useState<Set<number>>(new Set());
+  // Calls start ticked; changes to saved data and names only nearly heard start unticked (the person opts in).
+  // What the person switched, by line. Changing a line's words takes back an "on", never an "off".
+  const [chose, setChose] = useState<Map<number, boolean>>(new Map());
   const [audio, setAudio] = useState<string | undefined>();
   useEffect(() => setLines(talk.lines ?? []), [talk.lines]);
   useEffect(() => {
@@ -57,7 +58,11 @@ export default function VoiceCheck({
     };
   }, [talk.note.id]);
   const shown = useMemo(() => plan(lines), [plan, lines]);
-  const isOn = (i: number) => (shown.rows[i]?.status === 'add') !== flip.has(i);
+  const isOn = (i: number): boolean => {
+    const r = shown.rows[i];
+    if (r?.needs !== undefined && !isOn(r.needs)) return false;
+    return chose.get(i) ?? (r?.status === 'add' && !r.near);
+  };
   const picked = lines.filter((_, i) => (shown.rows[i]?.status === 'add' || shown.rows[i]?.status === 'fix') && isOn(i));
   const fixes = lines.filter((_, i) => shown.rows[i]?.status === 'fix' && isOn(i)).length;
   const title = talk.general === 'match' ? 'Notes on the whole game' : talk.mode === 'retell' ? `Notes on ${pointLabel}` : `Calls heard · ${pointLabel}`;
@@ -101,16 +106,13 @@ export default function VoiceCheck({
                         <input
                           type="checkbox"
                           checked={on}
-                          onChange={() =>
-                            setFlip((s) => {
-                              const n = new Set(s);
-                              if (n.has(i)) n.delete(i);
-                              else n.add(i);
-                              return n;
-                            })
-                          }
+                          disabled={r.needs !== undefined && !isOn(r.needs)}
+                          onChange={() => setChose((c) => new Map(c).set(i, !on))}
                         />
-                        <span className="vc-label">{r.label}</span>
+                        <span className="vc-label">
+                          {r.label}
+                          {r.near && <span className="muted small"> · heard “{r.near.join('”, “')}”. Turn it on if that’s right</span>}
+                        </span>
                       </label>
                     ) : r?.status === 'note' ? (
                       <span className="vc-call">
@@ -134,14 +136,18 @@ export default function VoiceCheck({
                       className="vc-said"
                       value={line}
                       aria-label="What was said (fix it here)"
-                      onChange={(e) => setLines((ls) => ls.map((l, j) => (j === i ? e.target.value : l)))}
+                      onChange={(e) => {
+                        const words = e.target.value;
+                        setLines((ls) => ls.map((l, j) => (j === i ? words : l)));
+                        setChose((c) => new Map([...c].filter(([j, on]) => j !== i || !on)));
+                      }}
                     />
                   </li>
                 );
               })}
             </ol>
             <p className="muted small">
-              Fix any words above and the call updates. A change to something already saved stays off until you tick it. All the words{talk.note.kind === 'clip' ? ' and the recording' : ''} stay
+              Fix any words above and the call updates. A change to something already saved, or a name it isn’t sure of, stays off until you turn it on. All the words{talk.note.kind === 'clip' ? ' and the recording' : ''} stay
               with the {talk.general === 'match' ? 'game' : 'point'}.
             </p>
           </>
