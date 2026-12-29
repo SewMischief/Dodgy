@@ -9,6 +9,8 @@ import { Ic } from '../lib/lineIcons';
 type View = { name: 'list' } | { name: 'game'; g: number } | { name: 'note' } | { name: 'qr' };
 
 // The QR maker loads only when a watcher sends by QR codes.
+// So does the field.
+const FieldPic = lazy(() => import('./FieldPic'));
 const QrSend = lazy(() => import('./QrSend'));
 
 const devId = () => {
@@ -174,9 +176,10 @@ function GameView({ ev, copy, g, onSave, onBack }: { ev: WatchEvent; copy: Watch
       </div>
       <p className="w-small">Score at the start of {running ? 'this' : 'the next'} point. Fix it to match the scoreboard if it’s off.</p>
 
+      {running && <p className="w-small">Point {game.points.length} is on. Tap a player when they’re out (tap again to undo).</p>}
+      {ev.f && <Suspense fallback={null}><FieldPic field={ev.f} event={ev.id} /></Suspense>}
       {running ? (
         <>
-          <p className="w-small">Point {game.points.length} is on. Tap a player when they’re out (tap again to undo).</p>
           <div className="w-rosters">
             {([0, 1] as const).map((side) => (
               <div key={side}>

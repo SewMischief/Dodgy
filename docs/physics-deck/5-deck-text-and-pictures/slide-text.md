@@ -92,21 +92,21 @@ Off the break · Midwest Open, Cincinnati · 3 v 3 | Stand and shoot | Our three
 
 Off the break · Midwest Open, Cincinnati · 3 v 3 | One step first, then shoot | Each takes one 2.5 ft step: left toward the Doritos, center forward, right toward the snake. First shot 0.65 s. | Blue | = dead zone: they get there before your first ball | Orange | = part of the lane where a runner can be hit | Dead zone: 12 ft becomes 14 ft | The step costs 0.15 s, so runners get farther before your first ball. Now hittable from 14 to 16 ft out, about 1.4 s into the run. | One step = 2.5 ft at 80% of runner speed (6t²): 0.65 s. Runners: 10 yd in 2.0 s, 20 yd in 3.0 s. 3 g ball at 290 fps, 5 ft shooting height.
 
-## 24. Shadows: where paint can’t reach (`shadows`, picture X)
+## 24. Safe ground: where paint can’t reach (`shadows`, picture X)
 
-Off the break · Midwest Open, Cincinnati · 3 v 3 | Shadows: where paint can’t reach | Our three fire from the start box (left, center, and right) at a 5 ft shooting height. | Solid blue | = dead: none of the 3 can hit it | Lighter blue | = only 1 or 2 of them can | Turf = all 3 can | 25% of their half is dead | 2,098 sq ft. After one 2.5 ft step each: 21%. | Note: These bunkers are not modeled accurately. Everything is approximate. For now. | One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
+Off the break · Midwest Open, Cincinnati · 3 v 3 | Safe ground: where paint can’t reach | Our three (yellow) fire from the start box (left, center, and right) at a 5 ft shooting height. | Black fog = all 3 can hit you | Thin fog = only 1 or 2 can | Clear = safe: none of the 3 can | 28% of their half is safe | About 2,340 sq ft. After one 2.5 ft step each: 23%. | Note: These bunkers are not modeled accurately. Everything is approximate. For now. | One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
 
-## 25. Shadows in 3D: one side (`shadows-3d`, picture Y)
+## 25. Safe ground in 3D: one side (`shadows-3d`, picture Y)
 
-Off the break · Midwest Open, Cincinnati · 3 v 3 | Shadows in 3D: one side | Our three at the box (left, center, and right), 5 ft shooting height. Same shadows as the slide before, in 3D. | Solid blue | = none of the 3 can hit it | Lighter blue | = only 1 or 2 can | Turf = all 3 can | One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
+Off the break · Midwest Open, Cincinnati · 3 v 3 | Safe ground in 3D: one side | Our three at the box (yellow), 5 ft shooting height. The slide before, in 3D. | Black fog = all 3 can hit you | Thin fog = only 1 or 2 can | Clear = safe: none of the 3 can | One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
 
 ## 26. What one step buys you (`step-gain`, picture Z)
 
-Off the break · Midwest Open, Cincinnati · 3 v 3 | What one step buys you | Orange = dead from the box, hittable after one step each. Blue = still dead. | Orange | = opened up by the step | Blue | = still dead | About 470 sq ft opens up, mostly thin slivers along shadow edges. One step: left toward the Doritos, center forward, right toward the snake, 2.5 ft each. One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
+Off the break · Midwest Open, Cincinnati · 3 v 3 | What one step buys you | Solid black was safe from the box. After one step each, they can hit you there. | Solid black = opened up by the step | Fog = they could already hit you | Clear = still safe | About 540 sq ft opens up, mostly thin slivers along the edges of the safe ground. One step: left toward the Doritos, center forward, right toward the snake, 2.5 ft each. One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
 
-## 27. Shadows in 3D: three starters, one step (`shadows-step`, picture AA)
+## 27. Safe ground in 3D: three starters, one step (`shadows-step`, picture AA)
 
-Off the break · Midwest Open, Cincinnati · 3 v 3 | Shadows in 3D: three starters, one step | Each of the 3 takes one 2.5 ft step in 0.65 s, then fires. | Solid blue | = none of the 3 can hit it | Lighter blue | = only 1 or 2 can | Turf = all 3 can | Dead on their half drops from 25% to 21%. One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
+Off the break · Midwest Open, Cincinnati · 3 v 3 | Safe ground in 3D: three starters, one step | Each of the 3 takes one 2.5 ft step in 0.65 s, then fires. | Black fog = all 3 can hit you | Thin fog = only 1 or 2 can | Clear = safe: none of the 3 can | Safe ground on their half drops from 28% to 23%. One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
 
 ## 28. Who can see whom, in slow motion (`flyover-3v3`, picture AB)
 

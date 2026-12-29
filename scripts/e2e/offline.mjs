@@ -94,7 +94,14 @@ if (hero) {
   let films = 0;
   let good = 0;
   let pics = 0;
+  let safe = 0;
   for (;;) {
+    // The shadow slides' other picture: flip to dark = safe on the first one, and it stays flipped.
+    if (/slides\/24\.webp/.test(await page.locator('.ss-slide img').getAttribute('src'))) {
+      await page.locator('button[aria-label="Slideshow menu"]').click();
+      await page.getByRole('button', { name: 'Dark = safe' }).click();
+    }
+    if (/-safe\.webp/.test(await page.locator('.ss-slide img').getAttribute('src'))) safe += await page.locator('.ss-slide img').evaluate((i) => i.decode().then(() => 1, () => 0));
     pics += await page.locator('.ss-slide img').evaluate((i) => i.decode().then(() => 1, () => 0));
     const v = page.locator('.ss-slide video');
     if (await v.count()) {
@@ -106,6 +113,7 @@ if (hero) {
     await page.click('.ss-next');
   }
   check(pics > 50 && films > 5 && good === films, `every slide (${pics}) and film (${good} of ${films}) is there offline`);
+  check(safe === 4, `the shadow slides flip to dark = safe offline (${safe} of 4)`);
 }
 
 const workerFile = readdirSync(join(dist, 'assets')).find((f) => f.startsWith('voiceWorker-'));
