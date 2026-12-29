@@ -3,7 +3,7 @@
 // Just-me notes stay out of every shared file and come back with a reopened event; a reload mid-word loses nothing;
 // while a note is open, a drag moves nothing and a drawing tool left on draws nothing; the box's words never overlap.
 import { readFileSync } from 'node:fs';
-import { chromium, devices, serveDist } from './serve.mjs';
+import { chromium, devices, serveDist, spotOnGlass } from './serve.mjs';
 
 let failures = 0;
 const server = await serveDist();
@@ -41,18 +41,14 @@ await Promise.all(['iPhone SE (3rd gen)', 'iPhone 15', 'iPad Pro 11'].map(async 
     const [d] = await Promise.all([page.waitForEvent('download'), tap()]);
     return readFileSync(await d.path(), 'utf8');
   };
-  const spot = async (x, y) => {
-    const c = await page.locator('canvas').first().boundingBox();
-    const s = Math.min(c.width / 164, c.height / 134);
-    return [c.x + (c.width - 150 * s) / 2 + x * s, c.y + (c.height - 120 * s) / 2 + y * s];
-  };
+  const spot = (x, y) => spotOnGlass(page, x, y);
   const drag = async ([x0, y0], [x1, y1]) => {
     await page.mouse.move(x0, y0);
     await page.mouse.down();
     for (let i = 1; i <= 6; i++) await page.mouse.move(x0 + ((x1 - x0) * i) / 6, y0 + ((y1 - y0) * i) / 6);
     await page.mouse.up();
     // A drag slides the view, so it goes back to where spots are measured from.
-    await page.getByRole('button', { name: 'Fit' }).dispatchEvent('click');
+    await page.locator('.fit-mid').dispatchEvent('click');
     await page.waitForTimeout(300);
   };
   const tag = async () => (await page.locator('.nt-chip').first().innerText()).trim();

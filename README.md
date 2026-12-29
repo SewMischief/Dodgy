@@ -46,6 +46,7 @@ npm run build
 Checks on simulated devices (Chromium, from the machine's Playwright), run after `npm run build`:
 
 ```
+node scripts/e2e/planonend.mjs                        # Plan's 2D field on end on an upright iPhone: bigger, clear of the tools, and fingers land right
 node scripts/e2e/measure.mjs [--device="Pixel 7"]     # startup time and download size
 node scripts/e2e/usage.mjs                            # what Goldy's Dodgy use page is told: once a day, waits without signal
 node scripts/e2e/backup-restore.mjs                   # a backup made on one device restores on another, and undo works

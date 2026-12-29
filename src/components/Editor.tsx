@@ -16,7 +16,7 @@ import { dataUrlToFile, layersFile, layersFromText, layoutFile, layoutToCode, sa
 import { creditMarks, mergeMarks } from '../lib/layerShare';
 import { LAYERS, formatDates, layerShown, marksOf, pathToMark, shows } from '../lib/marks';
 import { framePicture } from '../lib/picture';
-import FieldCanvas, { type FieldApi, type Selection } from './FieldCanvas';
+import FieldCanvas, { standsOnEnd, type FieldApi, type Selection } from './FieldCanvas';
 import BunkerIcon from './BunkerIcon';
 import { bunkerIcons, cachedBunkerIcons } from '../lib/iconCache';
 import { Confirm, Sheet, TextPrompt, Toast } from './Sheet';
@@ -1142,7 +1142,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                 onChange={(patch) => nameEdit('bunkers', selBunker.id, patch)}
               />
               <NameSideChips side={settings.nameSide} onSide={(nameSide) => onSettings({ nameSide })} flip={settings.nameFlip} onFlip={(nameFlip) => onSettings({ nameFlip })} />
-              <p className="muted small">Side 1 is the name from the left end, side 2 from the right. Names are a layer: turn them on or off in Layers.</p>
+              <p className="muted small">Side 1 is the name from the {standsOnEnd() ? 'bottom end, side 2 from the top' : 'left end, side 2 from the right'}. Names are a layer: turn them on or off in Layers.</p>
             </div>
           )}
 

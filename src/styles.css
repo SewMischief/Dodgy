@@ -1600,8 +1600,18 @@ html .ct-speeds .btn { min-width: 0; min-height: 40px; padding: 0; }
 /* 3D has three tools, in the same column as 2D/3D. The flat field has five, and on phones and iPads the column covered
    the far bunkers (run-through C, Dec 22): a row under the field, or two columns beside it on a sideways phone. */
 .fm-plan-tools { display: contents; }
+/* On a phone its box reaches over − Fit +, which couldn't be tapped: only its buttons take taps. */
+.fm-plan.flat { pointer-events: none; }
+.fm-plan.flat button { pointer-events: auto; }
 html.phone .fm-plan.flat .fm-plan-add { flex: 0 1 64px; flex-direction: column; justify-content: center; gap: 2px; width: 64px; min-width: 0; min-height: 52px; padding: 4px 2px; border-radius: 14px; font-size: 11px; }
 @media (orientation: portrait) { html.phone .fm-plan.flat { left: 12px; } html.phone .fm-plan.flat .fm-plan-tools { display: flex; flex-direction: row-reverse; gap: 6px; max-width: 100%; } }
+/* There the field stands on end (FieldCanvas): the padding is the room it leaves for this row and 2D/3D under it. While a
+   note is open nothing draws, so the row goes, and the change of room has the field measured again under the note's box. */
+@media (orientation: portrait) {
+  html.phone:not(.tablet) .plan-field { padding-bottom: calc(var(--safe-bottom) + 140px); }
+  html.phone:not(.tablet) body:has(.nt-box) .plan-field { padding-bottom: calc(var(--safe-bottom) + 6px); }
+  html.phone:not(.tablet) body:has(.nt-box):has(.plan-field) :is(.fm-plan.flat .fm-plan-tools, .fm-plan.flat .fm-plan-done, .fit-bar) { visibility: hidden; }
+}
 @media (orientation: landscape) and (max-height: 500px) { html.phone .fm-plan.flat .fm-plan-tools { display: flex; flex-flow: row-reverse wrap-reverse; gap: 8px; width: 136px; } }
 .fm-plan-done { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 20px 0 16px; border: 0; border-radius: 999px; background: #2e7d4f; color: #fff; font: 700 17px var(--font); box-shadow: 0 4px 14px #0003; cursor: pointer; }
 .fm-plan-done svg { width: 24px; height: 24px; }
@@ -1767,6 +1777,31 @@ html.tablet .mark-card { zoom: 1.3; }
   .mark-card.flat .mark-card-name small { display: none; }
   .mark-heights .sim-slide input[type='range'] { height: 32px; }
   .mark-card.flat .sim-slide { grid-template-columns: 48px 1fr 36px; gap: 4px; }
+}
+/* An upright phone's 2D field stands on end and fills the space above, so nothing goes over it: a picked line's card takes
+   the tools' place, beside 2D/3D, until Set, and the drawing tips sit beside Done. */
+@media (orientation: portrait) {
+  html.phone:not(.tablet) .mark-card.flat { left: 12px; right: 74px; top: auto; bottom: calc(var(--safe-bottom) + 8px); transform: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; width: auto; padding: 6px 8px; }
+  html.phone:not(.tablet) .mark-card.flat .mark-card-name { flex: 1 1 auto; }
+  html.phone:not(.tablet) .mark-card.flat .mark-card-btns { flex: 1 0 162px; gap: 4px; }
+  html.phone:not(.tablet) .mark-card.flat .mark-card-btns .btn { padding: 0; }
+  /* With heights to set, the name and buttons share a row. */
+  html.phone:not(.tablet) .mark-card.flat .mark-heights { order: 1; flex: 1 0 100%; gap: 0; }
+  html.phone:not(.tablet) .mark-card.flat .mark-heights .sim-slide input[type='range'] { height: 30px; }
+  html.phone:not(.tablet) .mark-card.flat:has(.mark-heights) .mark-card-name { flex: none; gap: 5px; }
+  html.phone:not(.tablet) .mark-card.flat:has(.mark-heights) .mark-card-name > span { width: 61px; }
+  html.phone:not(.tablet) .mark-card.flat:has(.mark-heights) .mark-card-name b { font-size: 13px; }
+  html.phone:not(.tablet) .mark-card.flat:has(.mark-heights) .mark-card-name > button { width: 30px; }
+  html.phone:not(.tablet) .mark-card.flat:has(.mark-heights) .mark-card-btns { flex-basis: 130px; }
+  html.phone:not(.tablet) .mark-card.flat:has(.mark-heights) .mark-card-btns .btn { font-size: 13px; }
+  html.phone:not(.tablet) .mark-card.flat:has(.mark-heights) .mark-card-name small { display: none; }
+  html.phone:not(.tablet) body:has(.mark-card.flat) :is(.fm-plan-tools, .fit-bar, .name-pick) { visibility: hidden; }
+  html.phone:not(.tablet) .plan-field > .hint, html.phone:not(.tablet) .field-area:not(:has(.view3d)) > .name-pick { top: auto; bottom: calc(var(--safe-bottom) + 66px); left: 12px; transform: none; max-width: calc(100vw - 148px); padding: 6px 12px; line-height: 1.25; }
+  html.phone:not(.tablet) .field-area:not(:has(.view3d)) > .name-pick .btn { min-height: 38px; padding: 0 12px; }
+  /* With a bunker picked, its card is down there, so Our codes and Public go up between Note and Undo. */
+  html.phone:not(.tablet) .field-area:not(:has(.view3d)):has(> .inspector) > .name-pick { position: fixed; top: calc(var(--safe-top) + 12px); bottom: auto; left: 132px; right: 68px; max-width: none; padding: 4px; }
+  html.phone:not(.tablet) .field-area:not(:has(.view3d)):has(> .inspector) > .name-pick .btn { padding: 0 8px; white-space: nowrap; }
+  html.phone:not(.tablet) .field-area:not(:has(.view3d)):has(> .inspector) > .name-pick > span { display: none; }
 }
 body:has(.sheet-backdrop) .mark-card, body:has(.fm-sheet) .mark-card { visibility: hidden; }
 

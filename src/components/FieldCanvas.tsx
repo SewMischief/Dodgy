@@ -1,7 +1,7 @@
 import { uiFont } from '../lib/font';
 import { flushSync } from 'react-dom';
 import FitBar from './FitBar';
-import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { familyIndex, look, tint } from '../lib/look';
 import Konva from 'konva';
 import { Arrow, Circle, Ellipse, Group, Image as KImage, Layer, Line, Rect, Shape, Stage, Text } from 'react-konva';
@@ -77,6 +77,12 @@ interface Props {
 }
 
 const MARGIN = 7; // feet of space around the field
+/** The same on end, as in Breakouts: a phone needs all the width it has. */
+const END_MARGIN = 2;
+/** Whether the field stands on end here: an upright phone (the same screens as .plan-field's padding in styles.css). */
+export const standsOnEnd = () => document.documentElement.matches('.phone:not(.tablet)') && matchMedia('(orientation: portrait)').matches;
+/** Out of the flow, so the room under a field on end can't make the page scroll. */
+const ON_GLASS = { position: 'absolute' } as const;
 /** Pixels per foot of the Sightlines shade picture. */
 const SHADE_PX = 6;
 
@@ -97,8 +103,9 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
   const lanes = { ...lanes0, wind };
   const wrapRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
-  const [size, setSize] = useState({ w: 800, h: 600 });
+  const [size, setSize] = useState({ w: 800, h: 600, head: 0, foot: 0 });
   const [view, setView] = useState({ zoom: 1, panX: 0, panY: 0 });
+  const [flat, setFlat] = useState(false);
   const [drawing, setDrawing] = useState<number[] | null>(null);
   const gesture = useRef<null | { startDist: number; startZoom: number; startPan: { x: number; y: number }; startMid: { x: number; y: number } }>(null);
   const pendingView = useRef<{ zoom: number; panX: number; panY: number } | null>(null);
@@ -106,24 +113,42 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
   useLayoutEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
+    const measure = () => {
+      // Its bottom padding is the room for the tools under a field on end (.plan-field in styles.css). A note's box opens
+      // over the top, so the field moves down under it and every bunker can still be tapped.
+      const foot = parseFloat(getComputedStyle(el).paddingBottom) || 0;
+      const note = foot ? document.querySelector('.nt-box')?.getBoundingClientRect().bottom : 0;
+      setSize({ w: el.clientWidth, h: el.clientHeight, head: note ? note - el.getBoundingClientRect().top : 0, foot });
+    };
+    const ro = new ResizeObserver(measure);
     ro.observe(el);
-    setSize({ w: el.clientWidth, h: el.clientHeight });
+    measure();
     return () => ro.disconnect();
   }, []);
 
-  const fitScale = Math.min(size.w / (FIELD_LENGTH + MARGIN * 2), size.h / (FIELD_WIDTH + MARGIN * 2));
+  // On an upright phone the field stands on end, our side at the bottom, as in Breakouts: about a third bigger
+  // (Goldy's pick CH-A, Dec 29). Pictures and slides still show it lying down.
+  const turn = size.foot > 0 && !flat;
+  const clearH = size.h - size.head - size.foot;
+  const fitScale = turn
+    ? Math.min(size.w / (FIELD_WIDTH + END_MARGIN * 2), clearH / (FIELD_LENGTH + END_MARGIN * 2))
+    : Math.min(size.w / (FIELD_LENGTH + MARGIN * 2), size.h / (FIELD_WIDTH + MARGIN * 2));
+  /** Where the field's (0, 0) corner sits with the field in the middle: top left, or bottom left on end. */
+  const corner = (s: number): [number, number] => (turn ? [(size.w - FIELD_WIDTH * s) / 2, size.head + (clearH + FIELD_LENGTH * s) / 2] : [(size.w - FIELD_LENGTH * s) / 2, (size.h - FIELD_WIDTH * s) / 2]);
   const scale = fitScale * view.zoom;
-  const originX = (size.w - FIELD_LENGTH * scale) / 2 + view.panX;
-  const originY = (size.h - FIELD_WIDTH * scale) / 2 + view.panY;
+  const [cornerX, cornerY] = corner(scale);
+  const originX = cornerX + view.panX;
+  const originY = cornerY + view.panY;
 
-  const toField = (px: number, py: number): [number, number] => [(px - originX) / scale, (py - originY) / scale];
+  const toField = (px: number, py: number): [number, number] => (turn ? [(originY - py) / scale, (px - originX) / scale] : [(px - originX) / scale, (py - originY) / scale]);
+  const toGlass = (x: number, y: number): [number, number] => (turn ? [originX + y * scale, originY - x * scale] : [originX + x * scale, originY + y * scale]);
 
   // The shot simulator's handles, over the field: they follow the stage while a finger moves or zooms it.
   const simProj = useRef<(x: number, y: number, h: number) => [number, number] | null>(() => null);
   simProj.current = (x, y) => {
     const st = stageRef.current, r = wrapRef.current?.getBoundingClientRect();
-    return st && r ? [r.left + st.x() + (originX + x * scale) * st.scaleX(), r.top + st.y() + (originY + y * scale) * st.scaleY()] : null;
+    const [gx, gy] = toGlass(x, y);
+    return st && r ? [r.left + st.x() + gx * st.scaleX(), r.top + st.y() + gy * st.scaleY()] : null;
   };
   const simGround = useRef<(cx: number, cy: number) => [number, number] | null>(() => null);
   simGround.current = (cx, cy) => {
@@ -140,6 +165,21 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
     return () => void st.off('.sim');
   }, [simOn]);
 
+  const shoot = useRef<(pxPerFt: number) => string | null>(() => null);
+  shoot.current = (pxPerFt) => {
+    const st = stageRef.current;
+    if (!st) return null;
+    const m = 9;
+    return st.toDataURL({
+      x: originX - m * scale,
+      y: originY - m * scale,
+      width: (FIELD_LENGTH + m * 2) * scale,
+      height: (FIELD_WIDTH + m * 2) * scale,
+      pixelRatio: pxPerFt / scale,
+      mimeType: 'image/png',
+    });
+  };
+
   useImperativeHandle(ref, () => ({
     clientToField: (cx, cy) => {
       const r = wrapRef.current?.getBoundingClientRect();
@@ -153,17 +193,10 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
     pxPerFt: () => scale,
     fit: () => setView({ zoom: 1, panX: 0, panY: 0 }),
     picture: (pxPerFt = 16) => {
-      const st = stageRef.current;
-      if (!st) return null;
-      const m = 9;
-      const url = st.toDataURL({
-        x: originX - m * scale,
-        y: originY - m * scale,
-        width: (FIELD_LENGTH + m * 2) * scale,
-        height: (FIELD_WIDTH + m * 2) * scale,
-        pixelRatio: pxPerFt / scale,
-        mimeType: 'image/png',
-      });
+      if (!turn) return shoot.current(pxPerFt);
+      flushSync(() => setFlat(true));
+      const url = shoot.current(pxPerFt);
+      flushSync(() => setFlat(false));
       return url;
     },
   }));
@@ -195,15 +228,13 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
       // Keep the point between the fingers under the fingers.
       const s0 = fitScale * g.startZoom;
       const s1 = fitScale * zoom;
-      const ox0 = (size.w - FIELD_LENGTH * s0) / 2 + g.startPan.x;
-      const oy0 = (size.h - FIELD_WIDTH * s0) / 2 + g.startPan.y;
-      const fx = (g.startMid.x - ox0) / s0;
-      const fy = (g.startMid.y - oy0) / s0;
-      const ox1 = info.mid.x - fx * s1;
-      const oy1 = info.mid.y - fy * s1;
+      const [cx0, cy0] = corner(s0);
+      const [cx1, cy1] = corner(s1);
+      const ox1 = info.mid.x - ((g.startMid.x - cx0 - g.startPan.x) / s0) * s1;
+      const oy1 = info.mid.y - ((g.startMid.y - cy0 - g.startPan.y) / s0) * s1;
       // Move the whole stage directly while the fingers are down (no React work per frame); the new view is
       // saved once, when the fingers lift.
-      pendingView.current = { zoom, panX: ox1 - (size.w - FIELD_LENGTH * s1) / 2, panY: oy1 - (size.h - FIELD_WIDTH * s1) / 2 };
+      pendingView.current = { zoom, panX: ox1 - cx1, panY: oy1 - cy1 };
       const k = s1 / scale;
       stage.scale({ x: k, y: k });
       stage.position({ x: ox1 - originX * k, y: oy1 - originY * k });
@@ -294,12 +325,13 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
   };
 
   const paintKey = look.id + palette.body + palette.cap + palette.mirror;
-  const fieldGroupProps = { x: originX, y: originY, scaleX: scale, scaleY: scale };
+  const fieldGroupProps = { x: originX, y: originY, scaleX: scale, scaleY: scale, rotation: turn ? -90 : 0 };
 
   return (
-    <div ref={wrapRef} className="field-wrap">
+    <div ref={wrapRef} className="field-wrap plan-field">
       <Stage
         ref={stageRef}
+        style={ON_GLASS}
         width={size.w}
         height={size.h}
         draggable={mode === 'edit'}
@@ -327,7 +359,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
           <Group {...fieldGroupProps}>
             <Rect name="bg" x={-MARGIN} y={-MARGIN} width={FIELD_LENGTH + MARGIN * 2} height={FIELD_WIDTH + MARGIN * 2} fill={look.around2d} />
             <Rect name="bg" x={0} y={0} width={FIELD_LENGTH} height={FIELD_WIDTH} fill={look.field2d} />
-            <FieldLines lookId={look.id} />
+            <FieldLines lookId={look.id} turn={turn} />
             {(['left', 'right'] as const).map((side) => (
               <StartBase key={side} side={side} t={typeById(library, 'startbase')!} />
             ))}
@@ -368,6 +400,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                   t={t}
                   colorByType={settings.colorByType}
                   paint={paintKey}
+                  turn={turn}
                   tappable={!!props.tapBunkers}
                   selected={selected?.kind === 'bunker' && selected.id === b.id}
                   onSelect={selectBunker}
@@ -390,6 +423,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                     wind={lanes.wind}
                     paint={lanes.paint}
                     gun={lanes.gun}
+                    turn={turn}
                     selected={false}
                     editable={mode === 'edit'}
                     pinned={picking}
@@ -404,12 +438,12 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
             {shows(settings, 'names') && layout.bunkers.map((b) => {
               if (!typeById(library, b.typeId)) return null;
               const pub = props.pubLabels?.get(b.id);
-              if (props.pubLabels) return pub ? <NameLabel key={b.id} item={{ name: pub.text }} x={b.x} y={b.y} size={2.5} color={pub.picked ? '#7dd3fc' : undefined} /> : null;
-              return <NameLabel key={b.id} item={b} x={b.x} y={b.y} size={2.5} side={settings.nameSide} flip={settings.nameFlip} />;
+              if (props.pubLabels) return pub ? <NameLabel key={b.id} item={{ name: pub.text }} x={b.x} y={b.y} size={2.5} turn={turn} color={pub.picked ? '#7dd3fc' : undefined} /> : null;
+              return <NameLabel key={b.id} item={b} x={b.x} y={b.y} size={2.5} side={settings.nameSide} flip={settings.nameFlip} turn={turn} />;
             })}
             {!props.pubLabels && layout.zones.filter((z) => shows(settings, 'zones')).map((z) => {
               const [cx, cy] = centroid(z.points);
-              return <NameLabel key={z.id} item={z} x={cx} y={cy} size={3} side={settings.nameSide} flip={settings.nameFlip} zone />;
+              return <NameLabel key={z.id} item={z} x={cx} y={cy} size={3} side={settings.nameSide} flip={settings.nameFlip} turn={turn} zone />;
             })}
           </Group>
         </Layer>
@@ -427,6 +461,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                     wind={lanes.wind}
                     paint={lanes.paint}
                     gun={lanes.gun}
+                    turn={turn}
                     selected
                     editable={mode === 'edit'}
                     pinned={picking}
@@ -448,9 +483,9 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
             )}
             {props.dots?.map((d) => (
               // The same size on screen however far it's zoomed in, just off the middle so the thing still shows.
-              <Circle key={d.id} x={d.x + 9 / scale} y={d.y - 9 / scale} radius={5.5 / scale} fill="#f5c518" stroke="#1c1917" strokeWidth={1.5 / scale} listening={false} />
+              <Circle key={d.id} x={d.x + 9 / scale} y={d.y + (turn ? 9 : -9) / scale} radius={5.5 / scale} fill="#f5c518" stroke="#1c1917" strokeWidth={1.5 / scale} listening={false} />
             ))}
-            {props.sim && props.simBlockers && !picking && <SimShape touch={Math.max(4, 22 / scale)} sim={props.sim} paint={lanes.paint} blockers={props.simBlockers} onMove={(s, final) => props.onSim?.(s, final)} />}
+            {props.sim && props.simBlockers && !picking && <SimShape turn={turn} touch={Math.max(4, 22 / scale)} sim={props.sim} paint={lanes.paint} blockers={props.simBlockers} onMove={(s, final) => props.onSim?.(s, final)} />}
             {props.sight && (
               <Group
                 x={props.sight.x}
@@ -466,7 +501,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
                   props.onSightMove?.(x, y);
                 }}
               >
-                <SightPlayer />
+                <Group rotation={turn ? 90 : 0}><SightPlayer /></Group>
               </Group>
             )}
           </Group>
@@ -478,10 +513,8 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
       <FitBar
         onZoom={(k) => {
           // Zoom in or out around the middle of what's on screen.
-          const [cx, cy] = toField(size.w / 2, size.h / 2);
           const zoom = Math.min(8, Math.max(0.6, view.zoom * k));
-          const s1 = fitScale * zoom;
-          setView({ zoom, panX: s1 * (FIELD_LENGTH / 2 - cx), panY: s1 * (FIELD_WIDTH / 2 - cy) });
+          setView({ zoom, panX: (view.panX * zoom) / view.zoom, panY: (view.panY * zoom) / view.zoom });
         }}
         onFit={() => setView({ zoom: 1, panX: 0, panY: 0 })}
         fitted={view.zoom === 1 && view.panX === 0 && view.panY === 0}
@@ -499,7 +532,7 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
 export default FieldCanvas;
 
 /** The shot simulator from above: red edges 95 of 100 balls stay inside, the white middle shot, and its two ends to drag. */
-function SimShape({ touch, sim, paint, blockers, onMove }: { /** Finger room around each end, ft. */ touch: number; sim: ShotSim; paint: number; blockers: SightBlocker[]; onMove: (s: ShotSim, final: boolean) => void }) {
+function SimShape({ turn, touch, sim, paint, blockers, onMove }: { turn: boolean; /** Finger room around each end, ft. */ touch: number; sim: ShotSim; paint: number; blockers: SightBlocker[]; onMove: (s: ShotSim, final: boolean) => void }) {
   const a = aimShot(sim, paint);
   const shots = simShots(a);
   const line = (p: Parameters<typeof pathFrom>[0]) => pathFrom(p, sim, a.dir, blockers);
@@ -534,7 +567,9 @@ function SimShape({ touch, sim, paint, blockers, onMove }: { /** Finger room aro
         <Circle radius={touch} fill="#000" opacity={0} />
         <Circle radius={1.6} fill="#ffffff" stroke={CONE_EDGE} strokeWidth={0.7} />
         <Circle radius={0.5} fill={CONE_EDGE} />
-        <Text text={a.reaches ? `${Math.round(a.dist)} ft${blocked ? ': blocked' : wide ? `: ${wide.toFixed(1)} ft wide` : ''}` : 'Out of reach'} x={-12} y={2.8} width={24} align="center" fontSize={2.5} fontStyle="bold" fontFamily={uiFont()} fill="#fff" stroke="#111" strokeWidth={0.7} fillAfterStrokeEnabled listening={false} />
+        <Group rotation={turn ? 90 : 0}>
+          <Text text={a.reaches ? `${Math.round(a.dist)} ft${blocked ? ': blocked' : wide ? `: ${wide.toFixed(1)} ft wide` : ''}` : 'Out of reach'} x={-12} y={2.8} width={24} align="center" fontSize={2.5} fontStyle="bold" fontFamily={uiFont()} fill="#fff" stroke="#111" strokeWidth={0.7} fillAfterStrokeEnabled listening={false} />
+        </Group>
       </Group>
     </>
   );
@@ -707,7 +742,7 @@ const SightShadows = memo(function SightShadows({ bunkers, library, viewer }: { 
 // ---------------------------------------------------------------------------
 
 // Memo'd on the theme: the grid never changes while you draw or drag.
-const FieldLines = memo(function FieldLines(_: { lookId: string }) {
+const FieldLines = memo(function FieldLines({ turn }: { lookId: string; turn: boolean }) {
   const lines = [];
   for (let x = GRID; x < FIELD_LENGTH; x += GRID) {
     lines.push(<Line key={'x' + x} points={[x, 0, x, FIELD_WIDTH]} stroke={look.grid2d} strokeWidth={0.18} listening={false} />);
@@ -731,9 +766,10 @@ const FieldLines = memo(function FieldLines(_: { lookId: string }) {
       <Line points={[mid, 0, mid, FIELD_WIDTH]} stroke="#ffffffd0" strokeWidth={0.45} dash={[0.01, 1.2]} lineCap="round" />
       {/* The long center line at 60 ft, the same as the 50 (Goldy, Dec 20). */}
       <Line points={[0, FIELD_WIDTH / 2, FIELD_LENGTH, FIELD_WIDTH / 2]} stroke="#ffffffd0" strokeWidth={0.45} dash={[0.01, 1.2]} lineCap="round" />
-      <CenteredText text="75" x={mid} y={-4.8} size={2.8} color={look.label2d} bold />
+      {/* On end there's no room beside the field for the numbers. */}
+      {!turn && <CenteredText text="75" x={mid} y={-4.8} size={2.8} color={look.label2d} bold />}
       <Rect x={0} y={0} width={FIELD_LENGTH} height={FIELD_WIDTH} stroke={look.line2d} strokeWidth={0.5} />
-      {labels}
+      {!turn && labels}
     </Group>
   );
 });
@@ -753,6 +789,7 @@ const BunkerShape = memo(function BunkerShape({
   b,
   t,
   colorByType,
+  turn,
   tappable = false,
   selected,
   onSelect: selectId,
@@ -763,6 +800,7 @@ const BunkerShape = memo(function BunkerShape({
   colorByType: boolean;
   /** Theme and bunker colors: only here so a theme change redraws the bunkers (layer toggles don't). */
   paint: string;
+  turn: boolean;
   tappable?: boolean;
   selected?: boolean;
   onSelect: (id: string) => void;
@@ -813,7 +851,7 @@ const BunkerShape = memo(function BunkerShape({
       )}
       {!colorByType && <TopCap t={t} b={b} cap={cap} />}
       {toon && <Shine f={f} />}
-      <DirectionMark t={t} b={b} fill={fill} cap={colorByType ? undefined : cap} stroke={stroke} strokeWidth={strokeWidth} />
+      <DirectionMark t={t} b={b} turn={turn} fill={fill} cap={colorByType ? undefined : cap} stroke={stroke} strokeWidth={strokeWidth} />
       {selected && <SelectEdge f={f} />}
       </Group>
       {/* Bigger invisible tap area so bunkers are easy to pick with a finger (about 1.5 ft past small ones). */}
@@ -892,14 +930,14 @@ function hull2(pts: number[]): number[] {
  * are what line up on the grid), and the top is drawn a little shifted, by how high each part is, so the
  * slope's edges show like a faint 3D view. The shift is always toward the top of the screen.
  */
-function WedgeTilt({ t, b, band, fill, stroke, strokeWidth, flatOnly, topFill, outline }: { outline?: number[]; topFill?: string; t: BunkerType; b: PlacedBunker; band: { x0: number; x1: number; down: number; high: number; low: number }; fill: string; stroke: string; strokeWidth: number; flatOnly?: boolean }) {
+function WedgeTilt({ t, b, turn, band, fill, stroke, strokeWidth, flatOnly, topFill, outline }: { outline?: number[]; topFill?: string; t: BunkerType; b: PlacedBunker; turn: boolean; band: { x0: number; x1: number; down: number; high: number; low: number }; fill: string; stroke: string; strokeWidth: number; flatOnly?: boolean }) {
   const box = wedgeBox(t, b.orientation);
   const f = outline ? { kind: 'poly' as const, pts: outline } : box;
   if (f.kind !== 'poly') return null;
   // Goldy's pick (M then R): a slight tilt, straight flat faces, the top a little lighter and the slope darker.
   const k = 0.13;
   // Screen direction up and a bit left, turned into the bunker's own frame.
-  const a = (-b.rot * Math.PI) / 180;
+  const a = ((-b.rot + (turn ? 90 : 0)) * Math.PI) / 180;
   const sx = -0.35, sy = -0.94;
   const ox = sx * Math.cos(a) - sy * Math.sin(a);
   const oy = (sx * Math.sin(a) + sy * Math.cos(a)) * (b.flip ? -1 : 1);
@@ -945,13 +983,13 @@ const WALL_PUFF = 0.1;
  * The mini wall with the slight 3D tilt (Goldy, Dec 12): the long low block, then the raised hump
  * across its middle with its own short side and a blue top.
  */
-function WallTilt({ t, b, fill, cap, stroke, strokeWidth }: { t: BunkerType; b: PlacedBunker; fill: string; cap: string; stroke: string; strokeWidth: number }) {
+function WallTilt({ t, b, turn, fill, cap, stroke, strokeWidth }: { t: BunkerType; b: PlacedBunker; turn: boolean; fill: string; cap: string; stroke: string; strokeWidth: number }) {
   const base = WALL_BASE * t.height;
   const f = wedgeBox(t, b.orientation);
   let x0 = Infinity, x1 = -Infinity;
   if (f.kind === 'poly') for (let i = 0; i < f.pts.length; i += 2) { x0 = Math.min(x0, f.pts[i]); x1 = Math.max(x1, f.pts[i]); }
   const k = 0.13;
-  const a = (-b.rot * Math.PI) / 180;
+  const a = ((-b.rot + (turn ? 90 : 0)) * Math.PI) / 180;
   const sx = -0.35, sy = -0.94;
   const ox = (sx * Math.cos(a) - sy * Math.sin(a)) * k;
   const oy = (sx * Math.sin(a) + sy * Math.cos(a)) * (b.flip ? -1 : 1) * k;
@@ -963,7 +1001,7 @@ function WallTilt({ t, b, fill, cap, stroke, strokeWidth }: { t: BunkerType; b: 
   const low = at(base), high = at(t.height);
   return (
     <Group listening={false}>
-      <WedgeTilt t={t} b={b} band={{ x0, x1, down: 1, high: base, low: base }} outline={body.pts} flatOnly fill={fill} stroke={stroke} strokeWidth={strokeWidth} />
+      <WedgeTilt t={t} b={b} turn={turn} band={{ x0, x1, down: 1, high: base, low: base }} outline={body.pts} flatOnly fill={fill} stroke={stroke} strokeWidth={strokeWidth} />
       <Line points={hull2([...low, ...high])} closed fill={shadeHex(fill, 0.7)} stroke={stroke} strokeWidth={strokeWidth} lineJoin="round" />
       {/* Rounded top: lit in the middle, falling off to the edges (static gradient, no blur). */}
       <Line
@@ -983,18 +1021,18 @@ function WallTilt({ t, b, fill, cap, stroke, strokeWidth }: { t: BunkerType; b: 
 }
 
 /** Shows which end is tall on wedges and the giant wedge, and marks a giant brick on end. */
-function DirectionMark({ t, b, fill, cap, stroke, strokeWidth }: { t: BunkerType; b: PlacedBunker; fill: string; cap?: string; stroke: string; strokeWidth: number }) {
+function DirectionMark({ t, b, turn, fill, cap, stroke, strokeWidth }: { t: BunkerType; b: PlacedBunker; turn: boolean; fill: string; cap?: string; stroke: string; strokeWidth: number }) {
   if (b.orientation === 'onEnd') return <Circle radius={1} fill="#ffffff66" listening={false} />;
   const band = slopeBand(t, b.orientation, b.over);
-  if (band) return <WedgeTilt t={t} b={b} band={band} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />;
-  if (t.shape === 'wall' && b.orientation === 'upright') return <WallTilt t={t} b={b} fill={fill} cap={cap ?? fill} stroke={stroke} strokeWidth={strokeWidth} />;
+  if (band) return <WedgeTilt t={t} b={b} turn={turn} band={band} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />;
+  if (t.shape === 'wall' && b.orientation === 'upright') return <WallTilt t={t} b={b} turn={turn} fill={fill} cap={cap ?? fill} stroke={stroke} strokeWidth={strokeWidth} />;
   if (tiltShape(t, b.orientation)) {
     // A plain block: the whole top is flat at its height.
     const f = footprint(t, b.orientation);
     let x0 = Infinity, x1 = -Infinity;
     if (f.kind === 'poly') for (let i = 0; i < f.pts.length; i += 2) { x0 = Math.min(x0, f.pts[i]); x1 = Math.max(x1, f.pts[i]); }
     const h = placedHeight(t, b.orientation);
-    return <WedgeTilt t={t} b={b} band={{ x0, x1, down: 1, high: h, low: h }} flatOnly topFill={b.orientation === 'upright' && !t.plain ? cap : undefined} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />;
+    return <WedgeTilt t={t} b={b} turn={turn} band={{ x0, x1, down: 1, high: h, low: h }} flatOnly topFill={b.orientation === 'upright' && !t.plain ? cap : undefined} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />;
   }
   if (b.orientation === 'lying') return null;
   const m = modelOf(t);
@@ -1169,16 +1207,18 @@ function ZoneShape({ zone, selected, editable, pinned, onSelect, onMove }: { zon
 }
 
 /** A bunker's or zone's name: nudged and turned as set, one end's or both, flipped to face the ends if asked. */
-function NameLabel({ item, x, y, size, side, flip, zone, color = '#ffffff' }: { item: Named; x: number; y: number; size: number; side?: NameSide; flip?: boolean; zone?: boolean; color?: string }) {
+function NameLabel({ item, x, y, size, side, flip, turn, zone, color = '#ffffff' }: { item: Named; x: number; y: number; size: number; side?: NameSide; flip?: boolean; turn: boolean; zone?: boolean; color?: string }) {
   const parts = labelParts(item, side, flip);
   if (!parts.length) return null;
   const at = item.nameAt;
   return (
-    <Group x={x + (at?.dx ?? 0)} y={y + (at?.dy ?? 0)} rotation={at?.rot ?? 0}>
+    <Upright turn={turn} x={x} y={y}>
+    <Group x={at?.dx ?? 0} y={at?.dy ?? 0} rotation={at?.rot ?? 0}>
       {parts.map((p, i) => {
         const lines = p.text.split('\n').length;
         return (
-          <Group key={i} x={p.dx} rotation={p.rot}>
+          // Flip already turns each end's name to that end, so on end the field's own turn is all they need.
+          <Group key={i} x={turn ? 0 : p.dx} y={turn ? -p.dx : 0} rotation={turn && flip ? p.rot - 90 : p.rot}>
             {zone ? (
               <CenteredText text={p.text} y={(-size / 2) * lines} size={size} color="#ffffffcc" bold shadow />
             ) : (
@@ -1188,8 +1228,16 @@ function NameLabel({ item, x, y, size, side, flip, zone, color = '#ffffff' }: { 
         );
       })}
     </Group>
+    </Upright>
   );
 }
+
+/** Words that read upright on the glass, hung from a spot on the field: on end they turn back around it. `room` keeps them that far (ft) inside the sides. */
+function Upright({ turn, x, y, room, children }: { turn: boolean; x: number; y: number; room?: number; children: ReactNode }) {
+  const hold = (v: number, size: number) => (room ? Math.min(size - room, Math.max(room, v)) : v);
+  return <Group x={turn ? x : hold(x, FIELD_LENGTH)} y={turn ? hold(y, FIELD_WIDTH) : y} rotation={turn ? 90 : 0} listening={false}>{children}</Group>;
+}
+
 
 function CenteredText({ text, x = 0, y = 0, size, color, bold, shadow, outline }: { text: string; x?: number; y?: number; size: number; color: string; bold?: boolean; shadow?: boolean; outline?: boolean }) {
   const w = 40;
@@ -1318,7 +1366,7 @@ function HeatImage({ marks, bounce, paint, groupProps }: { marks: Mark[]; bounce
 
 /** One field walk mark: lanes and bounce shots are arrows, breakouts are smooth paths. */
 // Memo'd: drawing a new mark or dragging one point doesn't redraw all the others.
-const MarkShape = memo(function MarkShape({ m, cones, bounce, wind, paint, gun, selected, editable, pinned, onSelect: selectId, onMove: moveId }: { m: Mark; cones: boolean; bounce: number; wind: MatchWind | null; paint: number; gun: number; selected: boolean; editable: boolean; pinned?: boolean; onSelect: (id: string) => void; onMove: (id: string, pts: number[], final: boolean) => void }) {
+const MarkShape = memo(function MarkShape({ m, cones, bounce, wind, paint, gun, turn, selected, editable, pinned, onSelect: selectId, onMove: moveId }: { m: Mark; cones: boolean; bounce: number; wind: MatchWind | null; paint: number; gun: number; turn: boolean; selected: boolean; editable: boolean; pinned?: boolean; onSelect: (id: string) => void; onMove: (id: string, pts: number[], final: boolean) => void }) {
   const onSelect = () => selectId(m.id);
   const onMove = (pts: number[], final: boolean) => moveId(m.id, pts, final);
   const info = layerInfo(m.layer);
@@ -1450,16 +1498,16 @@ const MarkShape = memo(function MarkShape({ m, cones, bounce, wind, paint, gun, 
       )}
       <Circle x={p[0]} y={p[1]} radius={0.9} fill={info.color} stroke="#00000080" strokeWidth={0.15} listening={false} />
       {m.layer === 'bounce' && n > 4 && <Circle x={p[2]} y={p[3]} radius={0.7} fill="#ffffff" stroke={info.color} strokeWidth={0.3} listening={false} />}
-      {m.name && <CenteredText text={m.name} x={p[0]} y={p[1] - 3.4} size={2.2} color={info.color} bold shadow />}
+      {m.name && <Upright turn={turn} x={p[0]} y={p[1]}><CenteredText text={m.name} y={-3.4} size={2.2} color={info.color} bold shadow /></Upright>}
       {windy && (
         <>
           <Line points={windy.pts} stroke="#00000055" strokeWidth={0.75} lineCap="round" lineJoin="round" listening={false} perfectDrawEnabled={false} />
           <Line points={windy.pts} stroke={WIND_COLOR} strokeWidth={0.5} lineCap="round" lineJoin="round" listening={false} perfectDrawEnabled={false} />
           <Circle x={windy.x} y={windy.y} radius={0.9} fill={WIND_COLOR} stroke="#ffffff" strokeWidth={0.2} listening={false} />
-          <CenteredText text={windNote(windy.end)} x={Math.min(FIELD_LENGTH - 9, Math.max(9, windy.x))} y={windy.y - 3} size={1.8} color={WIND_COLOR} bold outline />
+          <Upright turn={turn} x={windy.x} y={windy.y} room={9}><CenteredText text={windNote(windy.end)} y={-3} size={1.8} color={WIND_COLOR} bold outline /></Upright>
         </>
       )}
-      {flight && slow !== null && <CenteredText text={slowText(flight.fps)} x={Math.min(FIELD_LENGTH - 11, Math.max(11, p[2]))} y={p[3] + 2} size={1.8} color={SLOW_NOTE} bold outline />}
+      {flight && slow !== null && <Upright turn={turn} x={p[2]} y={p[3]} room={11}><CenteredText text={slowText(flight.fps)} y={2} size={1.8} color={SLOW_NOTE} bold outline /></Upright>}
       {/* Selected: drag any point to move it (not while it's Set, locked in place). */}
       {editable &&
         selected &&
