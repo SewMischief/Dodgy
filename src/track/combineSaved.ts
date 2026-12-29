@@ -8,7 +8,7 @@ import { type Combined, type Field, combineAll } from './merge';
 import { listMatches, loadMatches, loadTournaments } from './store';
 import { gameParts, matchParts } from './sameGame';
 import type { Match, Tournament } from './types';
-import { placesFrom } from './voicePlaces';
+import { numbered, placesFrom } from './voicePlaces';
 
 /** A layout's bunkers, without the start boxes. */
 export const spotsOn = (layout: Layout, library: BunkerType[]): BunkerSpot[] =>
@@ -27,8 +27,7 @@ export function fieldOn(layout: Layout, library: BunkerType[]): Field {
       const b = layout.bunkers.find((q) => q.id === id);
       places ??= placesFrom(layout, library);
       const names = places.filter((q) => q.x === b?.x && q.y === b?.y).map((q) => q.name);
-      // The baby Dorito is also "Dorito 2": its own name says more.
-      return names.find((n) => n.startsWith('baby ')) ?? names[0];
+      return numbered(names);
     },
   };
 }

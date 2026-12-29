@@ -89,3 +89,19 @@ test('the bunker they shot at isn’t where they went, and two places are never 
   assert.equal(say('Moran from the plus to the snake brick'), '75,65 middle brick');
   assert.match(say('Moran around the snake wedge to the 50 brick'), /Two bunkers/);
 });
+
+test('Dorito numbers count the baby Dorito, and a plain Dorito is never the baby', async () => {
+  assert.equal(say('Moran to Dorito 1'), '23,23 dorito 1');
+  assert.equal(say('Moran to Dorito 2'), '37,18 dorito 2');
+  assert.equal(say('Moran to the baby Dorito'), '37,18 baby dorito');
+  assert.equal(say('Moran to Dorito 3'), '50,14 dorito 3');
+  assert.equal(say('Moran to Dorito 4', 'another'), '67,14 dorito 4');
+  assert.equal(say('Chong to Dorito 3'), '100,14 dorito 3');
+  assert.match(say('Moran to the Dorito'), /Which dorito/);
+  const { placesFrom, numbered } = await import('./voicePlaces.ts');
+  const { DEFAULT_LIBRARY } = await import('../lib/library.ts');
+  const B = (typeId: string, x: number) => ({ id: typeId + x, typeId, x, y: 20 });
+  const got = placesFrom({ bunkers: [B('dorito', 50), B('babydorito', 30)], zones: [] } as never, DEFAULT_LIBRARY);
+  assert.equal(got.find((p) => p.name === 'dorito')?.x, 50);
+  assert.equal(numbered(got.filter((p) => p.x === 30).map((p) => p.name)), 'dorito 1');
+});

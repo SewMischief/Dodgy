@@ -166,7 +166,7 @@ export function planCalls(
           const [x, y] = to ? clamp(to.to.x + (teamSide(point, st.team) === 'left' ? -3 : 3), to.to.y) : [st.x, st.y];
           events.push({ id: id(), phase, beat, kind: 'note', fact: cmd.fact, team: st.team, player: st.player, x, y, spotUnknown: to || seen ? undefined : true, text: FACT_LABEL[cmd.fact], staff: opts.staff });
           const where = !to && seen ? opts.placeName?.(x, y) : undefined;
-          parts.push(`${who}: ${FACT_LABEL[cmd.fact][0].toLowerCase()}${FACT_LABEL[cmd.fact].slice(1)}${where ? `, at ${where}` : ''}`);
+          parts.push(`${parts.some((q) => q.startsWith(who)) ? '' : who + ': '}${FACT_LABEL[cmd.fact][0].toLowerCase()}${FACT_LABEL[cmd.fact].slice(1)}${where ? `, at ${where}` : ''}`);
         } else if (cmd.kind === 'penalty') {
           events.push({ id: id(), phase, beat, kind: 'penalty', team: st.team, player: st.player, x: st.x, y: st.y, level: 'minor', pulled: [], staff: opts.staff });
           parts.push(`Penalty on ${who}`);

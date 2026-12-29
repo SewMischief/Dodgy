@@ -61,6 +61,9 @@ const HOME = ['home', 'back center', 'bc', 'bcs', 'bcd', 'bc alpha', 'bc home'];
 /** Within this many feet of the 50 counts as the middle (shared by both teams). */
 const MID = 3;
 
+/** The name to show for a bunker with several: the baby Dorito goes by its number, so the count reads the same everywhere. */
+export const numbered = (names: string[]): string | undefined => names.find((n) => /^dorito \d/.test(n)) ?? names[0];
+
 export function placesFrom(layout: Layout | null | undefined, library: BunkerType[]): VoicePlace[] {
   if (!layout) return [];
   const half = (x: number): VoicePlace['side'] => (Math.abs(x - FIELD_LENGTH / 2) <= MID ? 'mid' : x < FIELD_LENGTH / 2 ? 'left' : 'right');

@@ -37,7 +37,7 @@ import { bunkerAt, markTarget, runSpot, twoFingers, type PlacedOutline, type Spo
 import { footprint, typeById } from '../lib/library';
 import { StaffSheet } from './TrackHome';
 import { hintWords, parseVoice, splitCalls, type Ctx, type VoicePlayer } from './voice';
-import { spokenPlaces } from './voicePlaces';
+import { numbered, spokenPlaces } from './voicePlaces';
 import { planCalls } from './voicePlan';
 import VoiceCheck, { type Talk } from './VoiceCheck';
 import type { PlanRow } from './voicePlan';
@@ -911,7 +911,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       const d = Math.hypot(pl.x - x, pl.y - y);
       if (d < 6 && (!best || d < best.d || (d === best.d && pl.name.length > best.name.length))) best = { name: pl.name, d };
     }
-    return best?.name;
+    const names = best && spokenPlaces(layout, library).filter((pl) => !pl.as && Math.hypot(pl.x - x, pl.y - y) === best!.d).map((pl) => pl.name);
+    return names && numbered([best!.name, ...names]);
   };
   const patchTalk = (noteId: string, patch: Partial<Talk>) => setTalks((ts) => ts.map((t) => (t.note.id === noteId ? { ...t, ...patch } : t)));
   const listenTo = async (t: Talk) => {
