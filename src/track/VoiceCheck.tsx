@@ -117,7 +117,7 @@ export default function VoiceCheck({
                         />
                         <span className="vc-label">
                           {r.label}
-                          {r.near && <span className="muted small"> · heard “{r.near.join('”, “')}”. Tick if that’s right</span>}
+                          {r.near && <span className="muted small"> · heard “{r.near.join('”, “')}”. Turn it on if that’s right</span>}
                         </span>
                       </label>
                     ) : r?.status === 'note' ? (
@@ -149,7 +149,7 @@ export default function VoiceCheck({
               })}
             </ol>
             <p className="muted small">
-              Fix any words above and the call updates. A change to something already saved, or a name it isn’t sure of, stays off until you tick it. All the words{talk.note.kind === 'clip' ? ' and the recording' : ''} stay
+              Fix any words above and the call updates. A change to something already saved, or a name it isn’t sure of, stays off until you turn it on. All the words{talk.note.kind === 'clip' ? ' and the recording' : ''} stay
               with the {talk.general === 'match' ? 'game' : 'point'}.
             </p>
           </>
