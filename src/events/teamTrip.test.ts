@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { changes, cleanTrip, compare, matchTrip, mix, nameHere, notHere, offered, sameTrip, tripInfo, tripProblem, type TeamTrip } from './teamTrip.ts';
+import { changes, cleanTrip, compare, matchTrip, mix, nameHere, notHere, offered, sameTrip, toAdd, tripInfo, tripProblem, type TeamTrip } from './teamTrip.ts';
 import type { TripInfo } from './types.ts';
 
 const info = (o: Partial<TripInfo> = {}): TripInfo => ({ name: 'Test Open', place: '', start: '', end: '', teams: [], ...o });
@@ -165,4 +165,12 @@ test('a trip is only offered to teammates once it’s everyone’s default, or t
   assert.deepEqual(ids({ default: '' }), []);
   assert.deepEqual(ids({ default: 'b' }), ['b']);
   assert.deepEqual(ids({ default: 'b' }, 'c'), ['b', 'c']);
+});
+
+test('the list of events offers whoever sends trips the ones that aren’t here yet and aren’t over', () => {
+  const trips = [trip('here', { name: 'Here Open' }), trip('typed', { name: 'Typed Open' }), trip('old', { name: 'Old Open', start: '2026-03-01', end: '2026-03-03' }), trip('on', { name: 'On Open', start: '2026-12-26', end: '2026-12-29' }), trip('soon', { name: 'Soon Open', start: '2027-02-01' }), trip('dates', { name: 'No Dates Yet' })];
+  const events = [{ name: 'Renamed 2027', teamTrip: { id: 'here', version: 1 } }, { name: 'Typed Open 2027' }];
+  const ids = (canSend: boolean, shown = '') => toAdd({ canSend, default: shown, trips }, events, '2026-12-29').map((t) => t.id);
+  assert.deepEqual(ids(true), ['on', 'soon', 'dates']);
+  assert.deepEqual(ids(false, 'soon'), [], 'a teammate gets the default on Home without asking, and may have deleted it');
 });

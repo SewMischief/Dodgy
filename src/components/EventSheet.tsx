@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { loadAllEvents } from '../events/store';
-import { listTrips, notHere, offered, type TeamTrip } from '../events/teamTrip';
+import { listTrips, notHere, offered, whyNot, type TeamTrip } from '../events/teamTrip';
 import type { DodgyEvent, EventStatus } from '../events/types';
-import { loadTemplates } from '../library/store';
+import { listsFrom, loadTemplates } from '../library/store';
 import type { EventTemplate } from '../library/types';
 import { formatDates } from '../lib/marks';
 import { nameWithYear } from '../lib/names';
-import { tickerState } from '../lib/ticker';
+import { usesTeam } from '../plans/gate';
 import { Sheet } from './Sheet';
 import { Ic } from '../lib/lineIcons';
 
@@ -18,6 +18,7 @@ export default function EventSheet({
   isNew,
   onSave,
   onDelete,
+  onTeam,
   onClose,
 }: {
   event: DodgyEvent;
@@ -25,6 +26,8 @@ export default function EventSheet({
   onSave: (e: DodgyEvent) => void;
   /** Not offered for a new event. */
   onDelete?: (e: DodgyEvent) => void;
+  /** Team, to sign in. */
+  onTeam: () => void;
   onClose: () => void;
 }) {
   const [e, setE] = useState(event);
@@ -42,11 +45,19 @@ export default function EventSheet({
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isNew]);
-  // Or from one of the team's trips that isn't here yet. Only a device where Team was opened asks for them.
-  const [trips, setTrips] = useState<TeamTrip[] | undefined>(() => (isNew && tickerState() ? undefined : []));
+  // Or from one of the team's trips that isn't here yet. Only a device that uses the team's app asks for them.
+  const [trips, setTrips] = useState<TeamTrip[] | undefined>(() => (isNew && usesTeam() ? undefined : []));
+  /** Why there's none to pick. A teammate isn't told of trips that aren't theirs to see yet. */
+  const [why, setWhy] = useState(isNew && !usesTeam() ? 'sign in' : '');
   const [making, setMaking] = useState(false);
   useEffect(() => {
-    if (!trips) void Promise.all([listTrips(), loadAllEvents()]).then(([a, events]) => setTrips(a.ok ? notHere(offered(a.value), events) : []));
+    if (trips) return;
+    void Promise.all([listTrips(), loadAllEvents()]).then(([a, events]) => {
+      const list = a.ok ? notHere(offered(a.value), events) : [];
+      setTrips(list);
+      if (!a.ok) setWhy(a.status === 401 ? 'sign in' : whyNot(a));
+      else if (!list.length && a.value.canSend) setWhy(a.value.trips.length ? 'Every trip is here already.' : 'There’s nothing on Team › Trip yet.');
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const fromTrip = async (t: TeamTrip) => {
@@ -55,20 +66,16 @@ export default function EventSheet({
   };
   function applyTemplate(t: EventTemplate | undefined) {
     setTpl(t?.id ?? '');
-    const now = Date.now().toString(36);
-    setE((cur) => ({
-      ...cur,
-      checklist: (t?.checklist ?? []).map((text, i) => ({ id: `${now}c${i}`, text })),
-      trip: t?.packing.length ? { people: [], days: [], costs: [], packing: t.packing.map((text, i) => ({ id: `${now}p${i}`, text })), updatedAt: Date.now() } : undefined,
-    }));
+    setE((cur) => ({ ...cur, ...listsFrom(t) }));
   }
   return (
     <Sheet title={isNew ? 'New event' : 'Event info'} onClose={onClose}>
-      {trips?.length !== 0 && (
+      {(trips?.length !== 0 || why) && (
         <div className="event-pick from-trip">
           <span className="field-label">From Team › Trip</span>
           {/* Its place is kept while asking, so the form doesn't move under a finger. */}
           {!trips && <button className="btn big" disabled>Looking…</button>}
+          {why && (why === 'sign in' ? <button className="btn big" onClick={onTeam}>Open Team to sign in</button> : <p className="muted small">{why}</p>)}
           {trips?.map((t) => (
             <button key={t.id} className="btn big" disabled={making} onClick={() => void fromTrip(t)}>
               {t.name}

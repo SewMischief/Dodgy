@@ -91,6 +91,10 @@ const beside = await page.evaluate(() => {
   const box = document.querySelector('[placeholder="e.g. Kissimmee, FL"]').getBoundingClientRect();
   return box.left > label.left && label.top < box.bottom && box.top < label.bottom;
 });
+// A real iPhone makes its own kind of date box wider than its card (Goldy, Dec 28; WebKit bug 301648). This browser doesn't, so
+// this only checks that they're drawn as plain boxes.
+const plain = await page.locator('.form-grid input[type=date]').evaluateAll((l) => l.length === 2 && l.every((x) => getComputedStyle(x).appearance === 'none' && getComputedStyle(x).minWidth === '0px'));
+check(plain, 'and its days are plain boxes, so they stay in the card on an iPhone');
 check(beside, 'on New event, Place stays beside its box while the year note shows');
 
 // Teams first, layout later (Dec 28): Scout has no layout until the event does, never World Cup 2026's, then the event's.

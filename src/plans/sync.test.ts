@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { plansApi } from './api.ts';
 import { canChange, cleanInfo, hashOf, NEEDS, tooNew } from './format.ts';
-import { asksForPlans, setUsesPlans } from './gate.ts';
+import { usesTeam, setUsesPlans } from './gate.ts';
 import { standIn, type Person } from './standIn.ts';
 import { planNews } from './news.ts';
 import { makePlans, newer, type Fields, type Kv } from './sync.ts';
@@ -336,9 +336,9 @@ test('odd answers are dropped, and the hash ignores the order things were saved 
 test('a device where nobody opened the team’s app never asks for plans', () => {
   const m = new Map<string, string>();
   const store = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
-  assert.equal(asksForPlans(store), false);
+  assert.equal(usesTeam(store), false);
   setUsesPlans(true, store);
-  assert.equal(asksForPlans(store), true);
+  assert.equal(usesTeam(store), true);
 });
 
 test('parts left out of your own plan never leave this device, and people who had them are told', async () => {

@@ -9,7 +9,7 @@ import { loadTeams } from '../library/store';
 import { listMatches, loadTournaments, saveTournament } from '../track/store';
 import type { LibraryTeam } from '../library/types';
 import type { Team, Tournament } from '../track/types';
-import { blankEvent, ensureTournament, loadEvent, saveEvent, saveEventInfo } from './store';
+import { blankEvent, ensureTournament, loadAllEvents, loadEvent, saveEvent, saveEventInfo } from './store';
 import { hasTeam, infoOf, mix, nameHere, tripInfo, type TeamTrip } from './teamTrip';
 import type { DodgyEvent, TripInfo } from './types';
 
@@ -97,8 +97,13 @@ export async function intoEvent(id: string, info: TripInfo, trip: TeamTrip, aske
   return next;
 }
 
-/** A new event made from one of the team's trips. `e` is what it starts from: a template's to-do list, or what was typed. */
+/**
+ * A new event made from one of the team's trips. `e` is what it starts from: a template's to-do list, or what was typed. If an
+ * event here became this trip in the meantime (sent, or added in another tab), it's that one, as it is.
+ */
 export async function eventFromTrip(trip: TeamTrip, e: DodgyEvent = blankEvent()): Promise<DodgyEvent> {
+  const here = (await loadAllEvents()).find((x) => x.teamTrip?.id === trip.id);
+  if (here) return here;
   const made = { ...e, name: nameWithYear(trip.name, trip.start) };
   await saveEvent(made);
   return (await intoEvent(e.id, mix(tripInfo(made, []), trip).info, trip)) ?? made;

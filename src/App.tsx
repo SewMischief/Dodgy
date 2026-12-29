@@ -310,6 +310,7 @@ export default function App() {
       <LayoutsScreen
         onOpen={(id, empty) => void openField(id, empty ? 'make' : 'plan')}
         onLibrary={() => setScreen({ name: 'library' })}
+        onTeam={() => setScreen({ name: 'team', page: 'trip' })}
       />
     );
   }
