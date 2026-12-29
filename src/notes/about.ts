@@ -63,5 +63,5 @@ export function cleanAbout(v: unknown): NoteAbout | undefined {
   return { kind: v.kind, id: v.id.slice(0, 100), name: v.name.slice(0, 80), ...('type' in v && typeof v.type === 'string' && { type: v.type.slice(0, 60) }) };
 }
 
-/** A layout as it may leave this device: with the team's notes, and never the ones that are just for you. */
-export const toShare = <L extends Pick<Layout, 'notes'>>(l: L): L => ({ ...l, notes: (l.notes ?? []).filter((n) => n.team) });
+/** A layout as it may leave this device: with the team's notes, and never the ones just for you, or the event's own. */
+export const toShare = <L extends Pick<Layout, 'notes' | 'event'>>(l: L): L => ({ ...l, notes: (l.notes ?? []).filter((n) => n.team), event: l.event && { ...l.event, notes: undefined } });

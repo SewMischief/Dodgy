@@ -3,13 +3,15 @@ import { cleanBunkers, cleanEvent, cleanMarks, cleanNotes, cleanZones } from './
 import { newId } from './store';
 import { checkMade, made } from './version';
 import { creditMarks } from './layerShare';
+import { toShare } from '../notes/about';
 
-// Share a layout as a copy-and-paste code or as a .dodgy.json file. Both carry everything:
-// bunkers, zones, field walk layers and the tournament details.
+// Share a layout as a copy-and-paste code or as a .dodgy.json file. Both carry everything anyone else may have:
+// bunkers, zones, field walk layers, the team's notes, and the tournament's name, place, and dates.
 const PREFIX = 'DODGY1:';
 
 function payload(l: Layout) {
-  return { v: 1, made: made(), name: l.name, event: l.event, bunkers: l.bunkers, zones: l.zones, marks: l.marks ?? [], notes: (l.notes ?? []).filter((n) => n.team) };
+  const { event, notes } = toShare(l);
+  return { v: 1, made: made(), name: l.name, event, bunkers: l.bunkers, zones: l.zones, marks: l.marks ?? [], notes };
 }
 
 export function layoutToCode(l: Layout): string {
