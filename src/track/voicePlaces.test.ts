@@ -160,6 +160,17 @@ test('a scout’s own name can hold any words, and never puts a player out by it
   assert.deepEqual(heard(can('Fridge 2'), 'Holland to fridge two'), ['Holland to fridge two: move 12,35 fridge 2']);
   // The code "Yellow tower" isn't this scout's "Tower".
   assert.deepEqual(heard(can('Tower'), 'Holland to the yellow tower'), ['Holland to the yellow tower: move 52,28 yellow tower']);
+  // Scout's own phrases still work, whatever the bunker is called.
+  for (const t of ['Holland is back in', 'Holland back in']) assert.deepEqual(heard(can('Back'), t), [`${t}: notOut 7`]);
+  assert.deepEqual(heard(can('Back'), 'Holland to the back'), ['Holland to the back: move 12,35 back']);
+  for (const n of ['Mid', 'Game']) {
+    assert.deepEqual(heard(can(n), 'Holland out. Mid game. Goldman out'), heard([], 'Holland out. Mid game. Goldman out'));
+    assert.deepEqual(heard(can(n), 'Holland out mid game'), heard([], 'Holland out mid game'));
+    assert.deepEqual(heard(can(n), `Holland to the ${n}`), [`Holland to the ${n}: move 12,35 ${n.toLowerCase()}`]);
+  }
+  for (const n of ['Seattle', 'Point', 'Seattle Uprising']) assert.deepEqual(heard(can(n), 'Seattle lost the point'), heard([], 'Seattle lost the point'));
+  for (const [n, t] of [['Alive', 'Holland still alive'], ['Is out', 'Holland is out'], ['Got shot', 'Holland got shot by Goldman'], ['Bunkered', 'Holland got bunkered by Goldman']]) assert.deepEqual(heard(can(n), t), heard([], t));
+  for (const t of ['Holland to fridge twelve', 'Holland to fridge 12']) assert.deepEqual(heard(can('Fridge Twelve'), t).map((x) => x.split(': ')[1].slice(0, 10)), ['move 12,35']);
   // Two bunkers with one name: it asks, without making names up.
   assert.deepEqual(heard([['can', 12, 'Box'], ['clover', 53.3, 'Box']], 'Holland to the box'), ['Holland to the box: Which Box? There are two'.replace('Box', 'box')]);
   // Named after a player: nobody is moved or put out by guesswork.

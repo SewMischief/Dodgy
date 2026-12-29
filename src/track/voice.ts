@@ -204,15 +204,36 @@ function mentions(text: string, ctx: Ctx): Mention[] {
   });
 }
 
-const DIGITS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+/** 12 as it may be heard: "12" or "twelve", "22" or "twenty-two". */
+const numberAs = (w: string) => {
+  const n = Number(w);
+  if (n >= 100) return w;
+  const words = n < 20 ? ONES[n] : TENS[Math.floor(n / 10)] + (n % 10 ? `[\\s-]+${ONES[n % 10]}` : '');
+  return `(?:${w}|${words})`;
+};
 /** Finds a name in what was heard: with or without marks, accents, and hyphens, and "2" or "two". */
 const heardAs = (name: string) =>
   wordsToDigits(name)
     .split(/\s+/)
-    .map((w) => (DIGITS[Number(w)] ? `(?:${w}|${DIGITS[Number(w)]})` : [...w].map((ch) => esc(ch) + "\\p{M}*['’]?").join('')))
+    .map((w) => (/^\d+$/.test(w) ? numberAs(w) : [...w].map((ch) => esc(ch) + "\\p{M}*['’]?").join('')))
     .join('[\\s-]+');
-/** Words that make a call by themselves. A bunker called only by them ("Dead") counts just after "to the" or the like. */
-const CALL_WORD = /^(?:out|hit|eliminated|elimd|elimmed|elim|dead|gone|shot|tagged|bounced|clipped|killed|kills?|trades?|traded|penalty|flag|flagged|undo|soup|clean|checked|won|lost|the|a|by|and|then|not|no|in|on)$/;
+/** Words Scout listens for. A bunker called only by them ("Dead", "Back", "Got shot") counts just after "to the" or the like. */
+const CALL_WORD = new RegExp(
+  `^(?:${[
+    'out|hit|eliminated|elimd|elimmed|elims?|dead|gone|shot|tagged|bounced|clipped|clips|killed|kills?|gd|gs|bunkered|bunkers|breaks|trades?|traded|trading|penalty|flag|flagged',
+    'undo|scratch|next|moment|beat|mid|midgame|game|end|endgame|close|closeout|break|breakout|horn|point|won|win|wins|lost|lose|loses|took|take',
+    'soup|barrel|clean|checked|inspected|refs?|called|pulled|top|wire|highway|shoots|shooting|shoot|fires|firing|laning|lane|ball|paint|run|runs|ran|running',
+    'still|alive|back|actually|instead|correction|really|wait|sorry|maybe|almost|nearly|probably|never|not|no|didnt|wasnt|isnt',
+    'the|a|by|and|then|after|that|this|it|in|on|off|of|over|from|to|with|for|is|was|were|are|got|gets|get|has|had|been|being|he|she|him|her|they|them|we|us|number|blue|orange',
+  ].join('|')})$`,
+);
+/** Scout's own phrases: a one-word name inside one isn't the bunker, so "Mid" stays in "mid game", and "Back" in "back in". */
+const OWN_PHRASES = [
+  'mid[\\s-]?game', 'end[\\s-]?game', 'close[\\s-]?out', 'break[\\s-]?out', '(?:off|on) the (?:break|horn)', 'back in', 'still (?:alive|in)', 'next (?:moment|beat)', 'scratch that',
+  'point (?:number )?(?:\\d+|' + ONES.concat(TENS.filter(Boolean)).join('|') + ')', '(?:won|win|wins|took|take|lost|lose|loses) the point', 'bc (?:alpha|home)',
+];
+/** A place comes next. */
+const TO_PLACE = /\b(?:(?:to|at|into|behind|from) (?:(?:the|their|our|his|her) )?|in (?:the|their|our) )$/i;
 
 /**
  * A scout's own name can be anything, like "Dead box" or "Salt and Pepper", so each one is swapped for a made-up word
@@ -221,7 +242,7 @@ const CALL_WORD = /^(?:out|hit|eliminated|elimd|elimmed|elim|dead|gone|shot|tagg
 function coverOwn(ctx: Ctx) {
   const people = new Set(ctx.players.flatMap((p) => [p.number, ...said(p.name).split(/\s+/)]));
   // Named after a player, or just a number: it stays as it is, and the call asks when it isn't clear.
-  const names = [...new Set(ctx.places.filter((p) => p.own).map((p) => p.name))].filter((n) => !n.split(' ').every((w) => people.has(w) || /^\d+$/.test(w)));
+  const names = [...new Set(ctx.places.filter((p) => p.own).map((p) => p.name))].filter((n) => !wordsToDigits(n).split(' ').every((w) => people.has(w) || /^\d+$/.test(w)));
   if (!names.length) return undefined;
   const word = new Map(names.map((n, i) => [n, 'zq' + [...String(i)].map((d) => 'bcdfghjklm'[Number(d)]).join('') + 'qz']));
   const real = new Map<VoicePlace, VoicePlace>();
@@ -234,19 +255,27 @@ function coverOwn(ctx: Ctx) {
   });
   // The longest name wins: "yellow tower" isn't the scout's own "tower".
   const usual = [...new Set(ctx.places.filter((p) => !p.own).flatMap((p) => [p.name, p.base ?? p.name]))].filter((n) => names.some((o) => n !== o && ` ${n} `.includes(` ${o} `)));
+  const teams = [ctx.teamNames.A, ctx.teamNames.B].map((t) => said(t));
+  const teamWords = new Set(teams.flatMap((t) => t.split(/\s+/)));
+  const callWords = (n: string) => n.split(' ').every((x) => CALL_WORD.test(x) || teamWords.has(x));
   const all = [...names, ...usual].sort((a, b) => b.length - a.length);
-  const find = new RegExp(`(?<![\\p{L}\\p{N}])(?:${all.map((n) => `(${heardAs(n)})`).join('|')})(?![\\p{L}\\p{N}\\p{M}])`, 'giu');
+  // Longer names first, then Scout's phrases and the teams, then names of one word.
+  const look: Array<{ re: string; name?: string }> = [
+    ...all.filter((n) => n.includes(' ')).map((name) => ({ re: heardAs(name), name })),
+    ...[...teams.filter(Boolean).map(heardAs), ...OWN_PHRASES].map((re) => ({ re })),
+    ...all.filter((n) => !n.includes(' ')).map((name) => ({ re: heardAs(name), name })),
+  ];
+  const find = new RegExp(`(?<![\\p{L}\\p{N}])(?:${look.map((l) => `(${l.re})`).join('|')})(?![\\p{L}\\p{N}\\p{M}])`, 'giu');
   const heard = new Map<string, string[]>();
   return {
     ctx: { ...ctx, places },
     real,
     hide: (t: string) =>
       t.normalize('NFD').replace(find, (m: string, ...rest: unknown[]) => {
-        const name = all[rest.findIndex((g) => g !== undefined)];
-        const w = word.get(name);
-        const at = rest[all.length] as number;
-        const before = (rest[all.length + 1] as string).slice(0, at);
-        if (!w || (name.split(' ').every((x) => CALL_WORD.test(x)) && !/\b(?:to|at|into|behind|from) (?:(?:the|their|our|his|her) )?$/i.test(before))) return m;
+        const { name } = look[rest.findIndex((g) => g !== undefined)];
+        const w = name && word.get(name);
+        const before = (rest[look.length + 1] as string).slice(0, rest[look.length] as number);
+        if (!w || (callWords(name) && !TO_PLACE.test(before))) return m;
         heard.set(w, [...(heard.get(w) ?? []), m.normalize('NFC')]);
         return w;
       }).normalize('NFC'),
