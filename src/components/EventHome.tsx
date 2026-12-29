@@ -8,7 +8,7 @@ import type { Game, Tournament } from '../track/types';
 import { homeIconSvg, type HomeIcon } from '../lib/homeIcons';
 import FieldThumb from '../sandbox/FieldThumb';
 import { setOutdoor, useOutdoor } from '../track/outdoor';
-import { CURRENT_EVENT, leadEvent } from '../events/pick';
+import { isOver, leadEvent, localDay, pickEvent } from '../events/pick';
 import { thingsLeft, type Fix, type Left } from '../events/thingsLeft';
 import { Ic } from '../lib/lineIcons';
 import { usesTeam } from '../plans/gate';
@@ -26,7 +26,6 @@ const WatchersSheet = lazy(() => import('../watch/WatchersSheet'));
 
 const SendToTeam = lazy(() => import('./SendToTeam'));
 
-const CURRENT = CURRENT_EVENT;
 const STATUS = { setup: 'Setting up', live: 'Live', closed: 'Closed' } as const;
 const newId = () => Math.random().toString(36).slice(2, 10);
 
@@ -39,6 +38,8 @@ export interface EventHomeProps {
   onTeam: (key: string) => void;
   onBuild: () => void;
   onNew: () => void;
+  /** Whether the event showing is over. */
+  onOver: (over: boolean) => void;
   onEvent: (id: string) => void;
   onStats: (tourId?: string, tab?: 'schedule' | 'teams') => void;
   onSandbox: (open?: { id: string; mode: 'make' | 'walk' | 'plan' } | 'shelf') => void;
@@ -53,9 +54,6 @@ export interface EventHomeProps {
   onTrip: () => void;
 }
 
-/** The current event: the live one, else the one picked last, else the newest one being set up (src/events/pick.ts). */
-const pickCurrent = (list: EventSummary[]) => leadEvent(list, localStorage.getItem(CURRENT));
-
 interface Live {
   tour?: Tournament;
   ours?: string;
@@ -68,7 +66,7 @@ interface Live {
   oppKey?: string;
 }
 
-export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, onNew, onEvent, onStats, onSandbox, onField, onMatch, onRules, onRosters, onTrip }: EventHomeProps) {
+export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, onNew, onOver, onEvent, onStats, onSandbox, onField, onMatch, onRules, onRosters, onTrip }: EventHomeProps) {
   const [list, setList] = useState<EventSummary[] | null>(null);
   const [toast, say] = useToast();
   const [showClosed, setShowClosed] = useState(false);
@@ -86,7 +84,7 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
   const load = async (pick?: string) => {
     const l = await listEvents();
     setList(l);
-    const c = (pick && l.find((e) => e.id === pick)) || pickCurrent(l);
+    const c = (pick && l.find((e) => e.id === pick)) || leadEvent(l);
     const e = c ? ((await loadEvent(c.id)) ?? null) : null;
     setCur(e);
     if (e?.layoutIds[0]) {
@@ -94,6 +92,8 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
     } else setMain(null);
   };
   useEffect(() => void load(), []);
+  const over = !!cur && isOver(cur);
+  useEffect(() => onOver(over), [over]);
 
   // The team's trips that aren't events here yet, for whoever sends them. Only a device that uses the team's app asks. It
   // also brings what the default button below needs.
@@ -107,7 +107,7 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
   const stillToAdd = async () => {
     if (!theirs) return;
     const [{ toAdd }, { loadAllEvents }] = await Promise.all([import('../events/teamTrip'), import('../events/store')]);
-    const now = toAdd(theirs, await loadAllEvents(), new Date().toLocaleDateString('sv'));
+    const now = toAdd(theirs, await loadAllEvents(), localDay());
     setTrips((was) => (String(was.map((t) => t.id)) === String(now.map((t) => t.id)) ? was : now));
   };
   useEffect(() => void stillToAdd(), [theirs, list]);
@@ -115,18 +115,18 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
     setBringing(true);
     const [{ eventFromTrip }, { listsFrom, loadTemplates }, { blankEvent }] = await Promise.all([import('../events/fromTrip'), import('../library/store'), import('../events/store')]);
     const e = await eventFromTrip(t, { ...blankEvent(), ...listsFrom((await loadTemplates())[0]) });
-    localStorage.setItem(CURRENT, e.id);
+    pickEvent(e);
     await load(e.id);
     await stillToAdd();
     setBringing(false);
   };
-  // The list starts at the oldest event, so it opens on the trip to add, else on the picked event.
+  // The list starts at the oldest event, so it opens on the trip to add, else on the picked event, else at its end.
   const row = useRef<HTMLDivElement>(null);
   const offers = cur?.status === 'live' ? [] : trips;
   useEffect(() => {
-    const [r, card] = [row.current, row.current?.querySelector<HTMLElement>('.add') ?? row.current?.querySelector<HTMLElement>('.on')];
+    const [r, card] = [row.current, row.current?.querySelector<HTMLElement>('.add') ?? row.current?.querySelector<HTMLElement>('.on') ?? row.current?.querySelector<HTMLElement>('.ev-card:last-child')];
     if (r && card) r.scrollLeft += card.getBoundingClientRect().right - r.getBoundingClientRect().right + 2;
-  }, [!!cur, cur?.status === 'closed', trips]);
+  }, [!!list, !!cur, cur?.status === 'closed', trips]);
 
   // Live: the next game for our team from the event's schedule, the last result, and our plan for that opponent.
   useEffect(() => {
@@ -204,9 +204,9 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
     setCur(next);
     setList(await listEvents());
   };
-  const choose = (id: string) => {
-    localStorage.setItem(CURRENT, id);
-    void load(id);
+  const choose = (e: EventSummary) => {
+    pickEvent(e);
+    void load(e.id);
   };
   /** A send can finish after another event was picked. */
   const sent = (e: DodgyEvent) => {
@@ -247,10 +247,10 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
   const closed = useMemo(() => (list ?? []).filter((e) => e.status === 'closed').reverse(), [list]);
   if (!list) return <div className="ev-home" />;
   const card = (e: EventSummary) => (
-    <button key={e.id} role="listitem" className={'ev-card' + (e.id === cur?.id ? ' on' : '') + ' ' + e.status} onClick={() => choose(e.id)}>
+    <button key={e.id} role="listitem" className={'ev-card' + (e.id === cur?.id ? ' on' : '') + ' ' + e.status} onClick={() => choose(e)}>
       <b>{e.name}</b>
       <span>{formatDates(e.start, e.end) || 'No dates yet'}</span>
-      <em className={'event-chip ' + e.status}>{STATUS[e.status]}</em>
+      <em className={'event-chip ' + e.status}>{e.status === 'setup' && isOver(e) ? 'Finished' : STATUS[e.status]}</em>
     </button>
   );
 
@@ -287,8 +287,8 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
       {!cur ? (
         <div className="ev-main">
         <div className="ev-panel ev-none">
-          <h2>No event yet</h2>
-          <p className="muted">Start one with +: name it, add its layout, and it shows up here with its to-do list.</p>
+          <h2>{list.length ? 'Nothing coming up' : 'No event yet'}</h2>
+          <p className="muted">{list.length ? 'Finished events are above. Tap one to open it, or start the next one.' : 'Start one with +: name it, add its layout, and it shows up here with its to-do list.'}</p>
           <button className="btn primary big" onClick={onNew}>+ New event</button>
         </div>
           <SandboxPanel theme={theme} onSandbox={onSandbox} />
@@ -353,7 +353,7 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
         <div className="ev-main">
           <section className="ev-panel ev-event">
             <div className="row">
-              <div className="ev-kicker">{cur.status === 'closed' ? 'Closed' : 'Setting up · you’re filling it in'}</div>
+              <div className="ev-kicker">{cur.status === 'closed' ? 'Closed' : over ? 'Finished' : 'Setting up · you’re filling it in'}</div>
               <span className="spacer" />
               {cur.checklist.length > 0 && <span className="event-chip">{done} of {cur.checklist.length} ready</span>}
             </div>

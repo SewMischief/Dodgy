@@ -115,7 +115,7 @@ export default function EventSheet({
             {e.status !== 'closed' && <button className="btn" onClick={() => status('closed')}><Ic n="check" /> Close out</button>}
             {onDelete && e.layoutIds.length === 0 && <button className="btn danger-text" onClick={() => onDelete(e)}>Delete event</button>}
           </div>
-          <p className="muted small">Nothing changes by date. An event only moves when you tap one of these.</p>
+          <p className="muted small">The status never changes by date, only when you tap one of these. After its last day, an event stops being next up.</p>
         </div>
       )}
       <div className="sheet-actions">

@@ -86,7 +86,7 @@ async function run(device, tag) {
   check((await page.getByRole('button', { name: 'New field' }).count()) === 1, 'New field is still there');
   await shot('fields');
   await open();
-  check((await home()) === auto, 'Home stays on the event’s layout');
+  check((await home()) === 'Plan on ' + want.name, 'with nothing coming up, Home goes by it too');
   check(before === JSON.stringify([await idb('events:index'), await idb('layouts:index')]), 'no event or layout changed');
 
   // Scout: a tournament with its own layout keeps it; one without uses the default, and practice does too.
@@ -114,7 +114,7 @@ async function run(device, tag) {
 
   await page.evaluate(() => localStorage.setItem('dodgy:default-layout', 'gone'));
   await open();
-  check((await home()) === auto, 'a deleted default changes nothing on Home');
+  check((await home()) === auto, 'a deleted default goes back to World Cup 2026’s layout');
 
   // Switch picks the event, and Home follows it.
   await page.click('.dm-btn');

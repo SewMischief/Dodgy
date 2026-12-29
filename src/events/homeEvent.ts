@@ -1,16 +1,15 @@
 import { listEvents, liveEvent, loadEvent } from './store';
-import { CURRENT_EVENT, homeLayout, leadEvent } from './pick';
+import { homeLayout, leadEvent } from './pick';
 import { teamPick } from './teamPick';
 import type { DodgyEvent } from './types';
 import { listLayouts } from '../lib/store';
 
-/** Home's event: the Live one, else the one being set up next (picked last, else the newest), never a closed one. */
+/** Home's event: the Live one, else the one being set up next (pick.ts), else none. */
 export async function homeEvent(): Promise<{ ev: DodgyEvent | null; live: boolean }> {
   const live = await liveEvent().catch(() => undefined);
   if (live) return { ev: live, live: true };
-  const lead = leadEvent(await listEvents(), localStorage.getItem(CURRENT_EVENT));
-  const ev = lead && lead.status !== 'closed' ? ((await loadEvent(lead.id)) ?? null) : null;
-  return { ev, live: false };
+  const lead = leadEvent(await listEvents());
+  return { ev: (lead && (await loadEvent(lead.id))) ?? null, live: false };
 }
 
 export interface HomeField {

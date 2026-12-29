@@ -2,7 +2,7 @@
 //   node scripts/e2e/gameover.mjs [--device="Pixel 7"]
 // 1. Game over saves the game, opens it in Review with "Saved on this device", and Back to Live is one tap.
 // 2. One saved place: a reload during a game comes back to that game; a fresh start does too.
-import { chromium, devices, openMode, sectionPages, serveDist } from './serve.mjs';
+import { chromium, devices, openMode, pickWorldCup, sectionPages, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 const device = devices[arg('device', 'iPad Pro 11')];
@@ -19,6 +19,7 @@ await page.goto(server.url);
 await page.waitForSelector('.app-shell');
 
 // Live › Track, past "who is logging", into the World Cup 2026 tournament and its first game.
+await pickWorldCup(page);
 await openMode(page, 'Live');
 const who = page.getByRole('button', { name: 'Close' }).or(page.locator('.sheet [aria-label="Close"]'));
 await page.getByText('World Cup 2026').first().waitFor();
