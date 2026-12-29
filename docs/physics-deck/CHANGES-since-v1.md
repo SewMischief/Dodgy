@@ -171,3 +171,9 @@ Rebuilt independently in this thread from the audit findings Goldy shared, then 
 - shadows, shadows-3d, shadows-step, step-gain: the adjusted target heights (3'6" behind tall bunkers, 3'0" under 5'1", 2'6" under 4'2", 2'0" behind snake beams, 5 ft farther out) are gone. One target everywhere: a crouched player, 3'6". Real layout, app bunker meshes, model3 (k 0.0072081), 3 g at 290 fps, 5 ft shooting height, low arc.
 - New pictures from the sightline thread (sightlines-3man/one-height/full/). Dead on their half: 2,098 sq ft (25%) from the box (was 1,580, 19%); 1,738 sq ft (21%) after one 2.5 ft step each (was 15%); the step opens about 470 sq ft (was about 326) and closes about 110.
 - Disclaimer on shadows unchanged. Deck version 1797499100-ea65.
+
+## C68 (Dec 29, 2026): shadow slides in black fog, dark = danger (Goldy)
+- shadows, shadows-3d, step-gain, shadows-step: the blue layer is now low black fog over the ground our three can hit, with a white line on the exact edge of the safe ground. Goldy's pick (SH-D).
+- Each slide also has a dark = safe picture (<picture>.safe.jpg). In the Library's slideshow, the logo menu switches between them; it starts on dark = danger.
+- Only the look and the words for it changed. The numbers, target height, and disclaimer are the same as C67.
+- Pictures: node 6-scripts/shadows/shadows.cjs, then python3 scripts/build-deck.py.

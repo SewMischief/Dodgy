@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { groupSlides } from './deckSections';
-import { deckFilm, deckPic, type Deck } from './deckFiles';
+import { deckFilm, deckPic, type Deck, type Slide } from './deckFiles';
 import './deck.css';
 import { DodgyButton, MenuDrop } from '../components/DodgyMenu';
 import { Ic, LINE_ICON } from '../lib/lineIcons';
@@ -66,15 +66,17 @@ type FsDoc = Document & { webkitFullscreenElement?: Element; webkitExitFullscree
 
 /**
  * Full-screen slideshow: the slide fills the screen, with only the logo's menu (back to the deck, Notes, and the parts)
- * and back and next on top. Swiping also moves. Installed to the Home Screen, the iPhone shows it edge to edge.
+ * and back and next on top. On the shadow slides the menu also flips dark = danger to dark = safe. Swiping also moves. Installed to the Home Screen, the iPhone shows it edge to edge.
  */
 function Slideshow({ deck, at, onAt, onClose }: { deck: Deck; at: number; onAt: (i: number) => void; onClose: () => void }) {
   const [menu, setMenu] = useState(false);
   const [sheet, setSheet] = useState<'notes' | 'words' | null>(null);
+  const [safe, setSafe] = useState(false); // shadow slides: dark = safe instead of dark = danger
   const root = useRef<HTMLDivElement>(null);
   const down = useRef<{ x: number; y: number } | null>(null);
   const s = deck.slides[at];
   const last = deck.slides.length - 1;
+  const pic = (x: Slide) => BASE + deckPic(deck, x.n, 'slides', safe && x.safe);
   const go = (d: number) => onAt(Math.min(last, Math.max(0, at + d)));
 
   // Real full screen where the browser allows it (iPad, computers). A plain Safari tab on iPhone can't, so it keeps
@@ -104,7 +106,8 @@ function Slideshow({ deck, at, onAt, onClose }: { deck: Deck; at: number; onAt: 
     return () => window.removeEventListener('keydown', key);
   });
   // Warm the next picture so moving forward is instant.
-  useEffect(() => { if (at < last) new Image().src = BASE + deckPic(deck, deck.slides[at + 1].n, 'slides'); }, [at, last, deck]);
+  const ahead = at < last ? pic(deck.slides[at + 1]) : null;
+  useEffect(() => { if (ahead) new Image().src = ahead; }, [ahead]);
 
   return (
     <div ref={root} className="ss" role="dialog" aria-label={`Slideshow, slide ${s.n} of ${deck.slides.length}`}>
@@ -121,7 +124,7 @@ function Slideshow({ deck, at, onAt, onClose }: { deck: Deck; at: number; onAt: 
         }}
       >
         <div className="ss-slide">
-          <img key={s.n} src={BASE + deckPic(deck, s.n, 'slides')} alt={s.title} width={1280} height={720} decoding="async" draggable={false} />
+          <img key={s.n} src={pic(s)} alt={s.title} width={1280} height={720} decoding="async" draggable={false} />
           {s.clip && s.box && (
             <video
               key={s.id}
@@ -141,6 +144,14 @@ function Slideshow({ deck, at, onAt, onClose }: { deck: Deck; at: number; onAt: 
             <span className="fm-tile-ic">{LINE_ICON.note}</span>
             <span>{sheet ? 'Hide notes' : 'Notes'}</span>
           </button>
+          {s.safe && (
+            <div className="fm-sec">
+              <h3>Shadows</h3>
+              {[false, true].map((v) => (
+                <button key={String(v)} className={'fm-li' + (safe === v ? ' on' : '')} aria-pressed={safe === v} onClick={() => { setSafe(v); setMenu(false); }}><span>{v ? 'Dark = safe' : 'Dark = danger'}</span></button>
+              ))}
+            </div>
+          )}
           <div className="fm-sec">
             <h3>Go to</h3>
             {groupSlides(deck.slides).map((p) => {

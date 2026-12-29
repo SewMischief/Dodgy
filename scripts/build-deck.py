@@ -5,6 +5,7 @@ Run from the repo root after a new package lands in docs/physics-deck/:
     python3 scripts/build-deck.py
 Needs Pillow (pip install pillow). Writes public/deck/:
   slides/NN.webp   1280 px slide pictures, review frame cropped off (opened one at a time)
+  slides/NN-safe.webp   the same slide with dark = safe, for the shadow slides (from <picture>.safe.jpg)
   thumbs/NN.webp   400 px pictures for the slide grid
   anim/<id>.mp4    each video slide's film (the slideshow plays it in place on its slide)
   deck.json        titles, slide words, talking notes, and where each film sits on its slide
@@ -61,7 +62,7 @@ def main():
         (OUT / d).mkdir(parents=True)
     text = sections((PICS / 'slide-text.md').read_text())
     notes = sections((PICS / 'talking-notes.md').read_text())
-    pics = {int(re.match(r'[A-Z]+-(\d+)-', p.name).group(1)): p for p in PICS.glob('*.jpg')}
+    pics = {int(re.match(r'[A-Z]+-(\d+)-', p.name).group(1)): p for p in PICS.glob('*.jpg') if not p.name.endswith('.safe.jpg')}
     slides = []
     for n in sorted(text):
         head, body = text[n]
@@ -72,6 +73,12 @@ def main():
         im.resize((1280, round(1280 * im.height / im.width)), Image.LANCZOS).save(OUT / 'slides' / f'{n:02d}.webp', quality=74, method=6)
         im.resize((400, round(400 * im.height / im.width)), Image.LANCZOS).save(OUT / 'thumbs' / f'{n:02d}.webp', quality=60, method=6)
         slide = {'n': n, 'id': sid, 'title': title, 'text': body, 'notes': notes.get(n, ('', ''))[1]}
+        # A shadow slide has a second picture, with dark = safe; the slideshow's menu switches to it.
+        other = pics[n].with_suffix('.safe.jpg')
+        if other.exists():
+            o = Image.open(other).convert('RGB').crop(SLIDE_BOX)
+            o.resize((1280, round(1280 * o.height / o.width)), Image.LANCZOS).save(OUT / 'slides' / f'{n:02d}-safe.webp', quality=74, method=6)
+            slide['safe'] = True
         # A video slide's film is 7-animations/<id>.mp4; still-<id>.jpg (a frame of it) finds where it sits on the slide.
         mp4 = PKG / '7-animations' / f'{sid}.mp4'
         if mp4.exists():
