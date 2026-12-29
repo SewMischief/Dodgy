@@ -61,7 +61,7 @@ export default function VoiceCheck({
   const isOn = (i: number): boolean => {
     const r = shown.rows[i];
     if (r?.needs !== undefined && !isOn(r.needs)) return false;
-    return chose.get(i) ?? (r?.status === 'add' && !r.near);
+    return chose.get(i) ?? (r?.status === 'add' && !r.near && !r.maybe);
   };
   const picked = lines.filter((_, i) => (shown.rows[i]?.status === 'add' || shown.rows[i]?.status === 'fix') && isOn(i));
   const fixes = lines.filter((_, i) => shown.rows[i]?.status === 'fix' && isOn(i)).length;
@@ -111,7 +111,11 @@ export default function VoiceCheck({
                         />
                         <span className="vc-label">
                           {r.label}
-                          {r.near && <span className="muted small"> · heard “{r.near.join('”, “')}”. Turn it on if that’s right</span>}
+                          {(r.near || r.maybe) && (
+                            <span className="muted small">
+                              {' '}· {[r.near && `heard “${r.near.join('”, “')}”`, r.maybe].filter(Boolean).join(', ')}. Turn it on if that’s right
+                            </span>
+                          )}
                         </span>
                       </label>
                     ) : r?.status === 'note' ? (
@@ -147,7 +151,7 @@ export default function VoiceCheck({
               })}
             </ol>
             <p className="muted small">
-              Fix any words above and the call updates. A change to something already saved, or a name it isn’t sure of, stays off until you turn it on. All the words{talk.note.kind === 'clip' ? ' and the recording' : ''} stay
+              Fix any words above and the call updates. A change to something already saved, or a name or bunker it isn’t sure of, stays off until you turn it on. All the words{talk.note.kind === 'clip' ? ' and the recording' : ''} stay
               with the {talk.general === 'match' ? 'game' : 'point'}.
             </p>
           </>

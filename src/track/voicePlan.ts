@@ -8,6 +8,7 @@ import { newId } from '../lib/store';
 import { pkey, stateAt, teamSide } from './logic';
 import type { Phase, Point, TeamKey, TrackEvent } from './types';
 import type { Call } from './voice';
+import { FACT_LABEL } from './voiceWords';
 
 export interface PlanRow {
   /**
@@ -19,6 +20,8 @@ export interface PlanRow {
   why?: string;
   /** A name was only nearly heard (these words): off until the person ticks it. */
   near?: string[];
+  /** The bunker could be another one (this says which): off until it's turned on. */
+  maybe?: string;
   /** The row this one adds to ("shot by Holland" after "Moran out"): off when that row is off. */
   needs?: number;
 }
@@ -120,7 +123,7 @@ export function planCalls(
         } else if (cmd.kind === 'notOut') {
           const outs = saved('out', st.team, st.player);
           if (!outs.length) {
-            if (status === 'add') status = 'already';
+            if (status === 'add' && !parts.length) status = 'already';
             parts.push(`${who} not out`);
           } else {
             status = 'fix';
@@ -156,6 +159,14 @@ export function planCalls(
             events.push(lastOut.e);
             parts.push(`${who} out${cmd.by ? ', shot by ' + opts.pname(cmd.by.team, cmd.by.player) : ''}`);
           }
+        } else if (cmd.kind === 'fact') {
+          // Where: the bunker said in the same call, else where they were last logged. Never the start box: that's only where they began.
+          const to = c.cmds.find((x) => x.kind === 'move');
+          const seen = [...point.events, ...events].some((e) => e.kind === 'move' && e.team === st.team && e.player === st.player);
+          const [x, y] = to ? clamp(to.to.x + (teamSide(point, st.team) === 'left' ? -3 : 3), to.to.y) : [st.x, st.y];
+          events.push({ id: id(), phase, beat, kind: 'note', fact: cmd.fact, team: st.team, player: st.player, x, y, spotUnknown: to || seen ? undefined : true, text: FACT_LABEL[cmd.fact], staff: opts.staff });
+          const where = !to && seen ? opts.placeName?.(x, y) : undefined;
+          parts.push(`${parts.some((q) => q.startsWith(who)) ? '' : who + ': '}${FACT_LABEL[cmd.fact][0].toLowerCase()}${FACT_LABEL[cmd.fact].slice(1)}${where ? `, at ${where}` : ''}`);
         } else if (cmd.kind === 'penalty') {
           events.push({ id: id(), phase, beat, kind: 'penalty', team: st.team, player: st.player, x: st.x, y: st.y, level: 'minor', pulled: [], staff: opts.staff });
           parts.push(`Penalty on ${who}`);
@@ -172,7 +183,7 @@ export function planCalls(
             // A move with no route (a breakout) stays without one, rather than drawing a made-up start.
             patches.push({ id: m.id, patch: { x, y, ...(m.path ? { path: [...m.path.slice(0, 2), x, y] } : {}) } });
             const was = opts.placeName?.(m.x, m.y);
-            parts.push(`${who} to ${cmd.half ? `${opts.teamName(cmd.half)}’s ` : ''}${cmd.to.name}${was ? `, not ${was}` : ''} (${when(m)})`);
+            parts.push(`${who} to ${cmd.half ? `${opts.teamName(cmd.half)}’s ` : ''}${cmd.to.as ?? cmd.to.name}${was ? `, not ${was}` : ''} (${when(m)})`);
           }
         } else if (cmd.kind === 'move') {
           if (!st.alive) {
@@ -181,12 +192,18 @@ export function planCalls(
           } else {
             // Stand just on the near side of the bunker, toward their own end.
             const [x, y] = clamp(cmd.to.x + (teamSide(point, st.team) === 'left' ? -3 : 3), cmd.to.y);
+            // "Moran in snake 1, shooting over the top", and he's logged there already: not a second move.
+            if (c.cmds.some((q) => q.kind === 'fact') && Math.hypot(st.x - x, st.y - y) < 4) continue;
             events.push({ id: id(), phase, beat, kind: 'move', team: st.team, player: st.player, x, y, path: [st.x, st.y, x, y], shooting: cmd.shooting || undefined, staff: opts.staff });
-            parts.push(`${who} to ${cmd.half ? `${opts.teamName(cmd.half)}’s ` : ''}${cmd.to.name}${cmd.shooting ? ', shooting' : ''}`);
+            parts.push(`${who} to ${cmd.half ? `${opts.teamName(cmd.half)}’s ` : ''}${cmd.to.as ?? cmd.to.name}${cmd.shooting ? ', shooting' : ''}`);
           }
         }
       }
     }
+    // "Moran trades with Holland" when Moran's out is in already: Holland's is still new.
+    if (status === 'already' && events.length > undoTo.n) status = 'add';
+    // After a trade, or a call that's left out, "shot by" could be about anyone.
+    if (lastOut?.row === rows.length && (status !== 'add' || c.cmds.filter((q) => q.kind === 'out').length > 1)) lastOut = undefined;
     // A skipped call adds nothing: take back what its other parts added.
     if (status === 'skip') {
       removes.length = undoTo.r;
@@ -198,7 +215,7 @@ export function planCalls(
       beat = undoTo.beat;
       rows.push({ status, label: c.said, why });
     }
-    else rows.push({ status, label: (status === 'fix' ? 'Change: ' : '') + parts.join(' · '), near: c.near, needs });
+    else rows.push({ status, label: (status === 'fix' ? 'Change: ' : '') + parts.join(' · '), near: c.near, maybe: c.maybe, needs });
   }
   return { rows, events, beats, end: { phase, beat }, winner, removes, patches };
 }

@@ -269,6 +269,15 @@ test('a pause after "shot by" doesn’t lose who did it', () => {
   assert.deepEqual(c, ['Travis Baskin out shot by Austin Woodward.']);
 });
 
+test('"Moran’s out" is Moran, and a player named after the bunker didn’t go there', () => {
+  const c = parseVoice('Challenger’s going to snake 1', ctx).cmds[0] as { kind: string; who: VoicePlayer };
+  assert.equal(c.kind + c.who.name, 'moveBen Challenger');
+  assert.equal((parseVoice('Baskin’s out', ctx).cmds[0] as { who: VoicePlayer }).who.name, 'Travis Baskin');
+  assert.match(parseVoice('A guy in snake 1 watching Challenger', ctx).why ?? '', /Who went to snake 1/);
+  const two: Ctx = { ...ctx, players: [P('A', 'r1', '', 'Al Robert'), P('A', 'r2', '', 'Nate Roberts')] };
+  assert.equal((parseVoice('Roberts out', two).cmds[0] as { who: VoicePlayer }).who.name, 'Nate Roberts');
+});
+
 test('"their" only changes its own bunker, and what they shot at is not where they went', () => {
   for (const t of ['shooting their', 'laning their', 'looking at their', 'to shoot at their', 'facing Collision’s', 'across from their', 'shooting on Collision']) assert.equal(went(`Holland to dorito 2 ${t} snake 1`, pro), '50', t);
   assert.equal(went('Holland moved from dorito 2 to their snake 1', pro), '120B');
@@ -287,4 +296,15 @@ test('an unsure shooter doesn’t take the out with it', () => {
 test('a name with an apostrophe is that player', () => {
   const c = parseVoice('D’Acquisto out', { ...ctx, players: [P('A', 'd', '', "Alex D'Acquisto")] });
   assert.deepEqual([c.cmds[0]?.kind, c.near], ['out', undefined]);
+});
+
+test('"from" is where they left, unless they are shooting from it', () => {
+  const to = (t: string) => {
+    const c = parseVoice(t, ctx);
+    return c.why ?? (c.cmds[0] as { to: { name: string } }).to.name;
+  };
+  assert.equal(to('Challenger runs from snake 1 to the dorito'), 'dorito');
+  assert.equal(to('Challenger runs to the dorito from snake 1'), 'dorito');
+  assert.equal(to('Challenger left from snake 1'), 'Didn’t catch where they went');
+  assert.equal(to('Challenger shooting from snake 1'), 'snake 1');
 });
