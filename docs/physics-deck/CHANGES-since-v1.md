@@ -185,3 +185,5 @@ Rebuilt independently in this thread from the audit findings Goldy shared, then 
 - Their notes said the ball gets down to his height 4 ft past him and passes 8 in over him; they now say 3 ft and 6 in, like the slides.
 - shadows, shadows-3d, step-gain, shadows-step: redrawn with the big Dorito 7 ft at the tip (was 6'5"). About 2,390 sq ft (29%) of their half is safe from the box (was 2,340, 28%) and about 1,960 (24%) after one step each (was 1,930, 23%); the step opens about 550 sq ft (was 540) and closes about 130 (same).
 - step-gain, dark = safe: the key says thick fog is still safe, and thin fog or clear isn't (it said "Fog" for both).
+- Package v5.11. The app keeps pictures by this number, so it must rise whenever a picture or film changes; scripts/build-deck.py and a test now check that.
+- The 235 cu ft was counted again: 234.6, beams and cake, within 4 ft of cover. 6-scripts/dead-zone/snake3d/vol.py now counts that; it used to count the beams alone, with no 4 ft limit (298).

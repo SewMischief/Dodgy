@@ -12,7 +12,7 @@ Needs Pillow (pip install pillow). Writes public/deck/:
   shot-data.json   every CSV in 1-shot-data, as columns and rows
 None of it is in the offline precache; each file is cached the first time it is opened.
 """
-import csv, json, re, shutil, sys
+import csv, hashlib, json, re, shutil, sys
 from pathlib import Path
 from PIL import Image
 import numpy as np
@@ -55,7 +55,15 @@ def num(s):
         return int(f)
     return float(f'{f:.6g}')
 
+def fingerprint():
+    """One short code for every picture and film, checked again by src/library/deck.test.ts."""
+    h = hashlib.sha256()
+    for p in sorted(p.relative_to(OUT).as_posix() for d in ('slides', 'thumbs', 'anim') for p in (OUT / d).iterdir()):
+        h.update(p.encode() + hashlib.sha256((OUT / p).read_bytes()).digest())
+    return h.hexdigest()[:16]
+
 def main():
+    old = json.loads((OUT / 'deck.json').read_text()) if (OUT / 'deck.json').exists() else {}
     if OUT.exists():
         shutil.rmtree(OUT)
     for d in ('slides', 'thumbs', 'anim'):
@@ -91,7 +99,11 @@ def main():
             slide['box'] = film_box(im, still)
         slides.append(slide)
     version = re.search(r'v[\d.]+', (PKG / 'README.md').read_text()).group(0)
-    (OUT / 'deck.json').write_text(json.dumps({'version': version, 'slides': slides}, ensure_ascii=False, separators=(',', ':')))
+    # Devices keep pictures and films under the package number, so new ones need a new number.
+    # The old code stays until then, and deck.test.ts fails.
+    files = fingerprint()
+    stale = version == old.get('version') and files != old.get('files', files)
+    (OUT / 'deck.json').write_text(json.dumps({'version': version, 'files': old['files'] if stale else files, 'slides': slides}, ensure_ascii=False, separators=(',', ':')))
     data = {}
     for f in sorted((PKG / '1-shot-data').glob('*.csv')):
         rows = list(csv.reader(f.open()))
@@ -99,6 +111,8 @@ def main():
     (OUT / 'shot-data.json').write_text(json.dumps({'version': version, 'tables': data}, separators=(',', ':')))
     size = sum(p.stat().st_size for p in OUT.rglob('*') if p.is_file())
     print(f'{len(slides)} slides, {len(data)} data tables, {sum(1 for x in slides if x.get('clip'))} films, {size / 1e6:.1f} MB in public/deck/')
+    if stale:
+        return f'Pictures or films changed, but the package is still {version}. Raise the number in the first line of docs/physics-deck/README.md, then run this again.'
 
 if __name__ == '__main__':
     sys.exit(main())
