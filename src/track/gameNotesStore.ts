@@ -2,7 +2,7 @@
 // carry it as plain text with no special handling.
 import { del, get, getMany, set } from 'idb-keyval';
 import { newId } from '../lib/store';
-import { NOTES_INDEX, clipKey, type GameNote } from './gameNotes';
+import { NOTES_INDEX, clipKey, type GameNote, type PackedNote } from './gameNotes';
 
 export async function listNotes(): Promise<GameNote[]> {
   return ((await get(NOTES_INDEX)) as GameNote[] | undefined) ?? [];
@@ -37,7 +37,7 @@ export async function clearAudio(ids: string[]): Promise<void> {
 }
 
 /** For Close out: a set of games' notes with their audio. */
-export async function packNotes(matchIds: string[]): Promise<Array<{ note: GameNote; audio?: string }>> {
+export async function packNotes(matchIds: string[]): Promise<PackedNote[]> {
   const ids = new Set(matchIds);
   const notes = (await listNotes()).filter((n) => ids.has(n.matchId));
   const audio = await getMany(notes.map((n) => clipKey(n.id)));
@@ -50,7 +50,7 @@ export const markPacked = (ids: string[]) => update((all) => all.map((n) => (ids
 export const markUnpacked = (ids: string[]) => update((all) => all.map((n) => (ids.includes(n.id) ? { ...n, packed: undefined } : n)));
 
 /** Reopen or import of a pack: puts back notes this device doesn't have, and audio it cleared. */
-export async function restoreNotes(list: Array<{ note: GameNote; audio?: string }>): Promise<void> {
+export async function restoreNotes(list: PackedNote[]): Promise<void> {
   const have = new Map((await listNotes()).map((n) => [n.id, n]));
   const add: GameNote[] = [];
   for (const { note, audio } of list) {

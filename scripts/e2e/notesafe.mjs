@@ -124,8 +124,8 @@ await Promise.all(['iPhone SE (3rd gen)', 'iPhone 15', 'iPad Pro 11'].map(async 
   const ev = await db('event:' + (await db('layout:' + LID)).eventId);
   await goto({ name: 'track', start: { name: 'tour', id: ev.tournamentId }, title: 'Scout' });
   await page.locator('.dm-btn:visible').click();
-  const rosters = await file(() => page.getByText('Share rosters').click());
-  check(rosters.includes('Team tip') && !rosters.includes('Private tip') && !rosters.includes('Check the gap'), 'Share rosters leaves your own notes out');
+  const rosters = await file(() => page.getByText('Share event').click());
+  check(rosters.includes('Team tip') && !rosters.includes('Private tip') && !rosters.includes('Check the gap'), 'Share event leaves your own notes out');
 
   await goto({ name: 'event', id: ev.id });
   await page.getByRole('button', { name: 'Close out' }).click();

@@ -33,6 +33,12 @@ export interface GameNote {
   cleared?: boolean;
 }
 
+/** A note as it goes in a file. */
+export interface PackedNote {
+  note: GameNote;
+  audio?: string;
+}
+
 export const NOTES_INDEX = 'gamenotes:index';
 export const CLIP_PREFIX = 'gamenotes:clip:';
 export const clipKey = (id: string) => CLIP_PREFIX + id;
@@ -85,9 +91,9 @@ export function withoutClips<T>(entries: Array<[string, T]>): Array<[string, T]>
 }
 
 /** Checks notes from a file someone sent: a bad one is dropped, and audio must really be audio. */
-export function cleanNotes(raw: unknown): Array<{ note: GameNote; audio?: string }> {
+export function cleanNotes(raw: unknown): PackedNote[] {
   if (!Array.isArray(raw)) return [];
-  const out: Array<{ note: GameNote; audio?: string }> = [];
+  const out: PackedNote[] = [];
   for (const x of raw.slice(0, 5000)) {
     const n = (x as { note?: GameNote })?.note;
     const a = (x as { audio?: unknown })?.audio;
@@ -96,6 +102,9 @@ export function cleanNotes(raw: unknown): Array<{ note: GameNote; audio?: string
       id: n.id, kind: n.kind, matchId: n.matchId, pointId: n.pointId,
       phase: Number(n.phase) || 0, beat: Number(n.beat) || 0, at: Number(n.at) || 0,
       text: typeof n.text === 'string' ? n.text.slice(0, 20000) : undefined,
+      heard: typeof n.heard === 'string' ? n.heard.slice(0, 20000) : undefined,
+      who: typeof n.who === 'string' ? n.who.slice(0, 200) : undefined,
+      general: n.general === 'point' || n.general === 'match' ? n.general : undefined,
       ms: Number(n.ms) || undefined, mime: typeof n.mime === 'string' ? n.mime : undefined, bytes: Number(n.bytes) || undefined,
       pinned: n.pinned === true || undefined, packed: true,
     };

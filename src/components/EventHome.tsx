@@ -60,6 +60,8 @@ interface Live {
   next?: Game;
   last?: Game;
   today: Game[];
+  /** Today's games finished in Scout, with no score typed in yet. */
+  over: Game[];
   plan?: string;
   oppKey?: string;
 }
@@ -94,18 +96,20 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
   useEffect(() => {
     if (!cur || cur.status !== 'live' || !cur.tournamentId) return setLive(null);
     void (async () => {
-      const [{ loadTournaments }, { loadTeamFile, teamKey }] = await Promise.all([import('../track/store'), import('../track/teams')]);
+      const [{ listMatches, loadTournaments }, { loadTeamFile, teamKey }, { scoutedOut }] = await Promise.all([import('../track/store'), import('../track/teams'), import('../track/liveGame')]);
       const tour = (await loadTournaments()).find((t) => t.id === cur.tournamentId);
       const ours = tour?.teams.find((t) => t.ours)?.id;
       const mine = (tour?.games ?? []).filter((g) => g.a === ours || g.b === ours);
-      const next = mine.find((g) => g.upcoming);
+      const logs = tour ? await listMatches() : [];
+      const over = mine.filter((g) => g.upcoming && scoutedOut(logs, tour!, g));
+      const next = mine.find((g) => g.upcoming && !over.includes(g));
       const last = [...mine].reverse().find((g) => !g.upcoming);
       const day = next?.day;
       const today = mine.filter((g) => (day ? g.day === day : g.upcoming)).slice(0, 6);
       const opp = next && tour?.teams.find((t) => t.id === (next.a === ours ? next.b : next.a));
       const oppKey = opp && teamKey(opp);
       const plan = oppKey ? (await loadTeamFile(oppKey)).plan : undefined;
-      setLive({ tour, ours, next, last, today, plan, oppKey });
+      setLive({ tour, ours, next, last, today, over, plan, oppKey });
     })();
   }, [cur]);
 
@@ -282,7 +286,7 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
                     <li key={i}>
                       <span className="muted">{[g.time, g.field].filter(Boolean).join(' · ') || g.round}</span>
                       <b>vs {vs(g)}</b>
-                      {g.upcoming ? <em className="qi-next">Next</em> : <em className={score(g).won ? 'qi-w' : 'qi-l'}>{score(g).won ? 'W' : 'L'} {score(g).text}</em>}
+                      {live.over.includes(g) ? <em className="muted">Done</em> : g.upcoming ? <em className="qi-next">Next</em> : <em className={score(g).won ? 'qi-w' : 'qi-l'}>{score(g).won ? 'W' : 'L'} {score(g).text}</em>}
                     </li>
                   ))}
                 </ul>
