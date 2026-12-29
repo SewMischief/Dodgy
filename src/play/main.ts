@@ -35,6 +35,9 @@ const fromApp = () =>
     tell('ready');
   });
 
+// The 3D part and the players start coming in now, while the app gets the field ready.
+import('./model').catch(() => {}); // the game asks for it again
+
 void (async () => {
   const s = inApp ? await fromApp() : alone;
   const root = document.documentElement;

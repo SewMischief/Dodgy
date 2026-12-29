@@ -45,6 +45,9 @@ async function serve() {
   return { url: `http://127.0.0.1:${server.address().port}/play.html`, stop: () => (server.closeAllConnections(), server.close(), rmSync(out, { recursive: true, force: true })) };
 }
 
+// The game is up once its cover is gone, and everyone's there once you have your own arms and marker: those come last.
+const up = () => globalThis.__ev && !document.getElementById('load') && globalThis.__ev('!!hand');
+
 module.exports.launch = async () => {
   const site = await serve();
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -60,7 +63,7 @@ module.exports.launch = async () => {
       page.until = (what) => page.waitForFunction((s) => globalThis.__ev(s), what, { polling: 50, timeout: 60000 });
       page.open = async () => {
         await page.goto(site.url, { waitUntil: 'domcontentloaded' });
-        await page.waitForFunction(() => globalThis.__ev && !document.getElementById('load'), null, { polling: 100 });
+        await page.waitForFunction(up, null, { polling: 100 });
       };
       /** The game inside a page that acts as the app. `change` gets the standalone setup and returns what the app would send. */
       page.openInApp = async (change) => {
@@ -74,7 +77,7 @@ module.exports.launch = async () => {
           document.body.append(f);
         }, change(setup));
         const frame = await (await page.waitForSelector('iframe')).contentFrame();
-        await frame.waitForFunction(() => globalThis.__ev && !document.getElementById('load'), null, { polling: 100 });
+        await frame.waitForFunction(up, null, { polling: 100 });
         return { frame, ev: (s) => frame.evaluate((x) => globalThis.__ev(x), s), said: () => inPage(() => window.said) };
       };
       return page;

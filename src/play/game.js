@@ -4,12 +4,14 @@
 // In order: rules, players, and computer opponents; controls; the 3D field; the view, menus, and sound; Plays.
 import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bannerGeometry } from '../lib/banners';
 import { uiFont } from '../lib/font';
 import { inverted, setInverted, sign } from '../lib/invert';
 import { bestOf, loadTimes, saveTimes } from './drill';
 import { aimedAt, loadGames, MAX_GAMES, MAX_POINTS, playerName, PointLog, saveGames, sumUp } from './matchlog';
-import { kind, LAYOUTS, LOOK, onLeave, onOpen, PHONE, VINYL } from './kit';
+import { kind, LAYOUTS, LOOK, NUMBER, onLeave, onOpen, PHONE, VINYL } from './kit';
+import { load, loadOwn } from './model';
 
 const FF = uiFont();
 /* ---------- helpers ---------- */
@@ -21,7 +23,7 @@ const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(TAU*Math.random
 /* ---------- options ---------- */
 /* On iPhone the buttons your thumbs can already do without start hidden: tap the stick to crouch, flick down to dive or lie down,
    and find View on Pause (Goldy, Dec 25). Show all buttons, in Settings, brings them back. iPad starts with them all. */
-const DEF={all:!PHONE,layout:0,mode:'match',dk:'hits',bopp:true,size:5,div:0,marker:'electro',race:6,style:'any',help:0,look:1,duck:true,snap:true,marks:true,stain:0,fps:290,ptype:1,tilt:false,sound:true,sideLean:true,chat:false,color:0,swap:false,left:false,recap:true,map:true,mapUs:true,mapOpp:false,mapDead:false,view3:0,vd:10,vh:4.5,vs:1.8,vw:0,prac:'shoot',stayOut:false,seen:0,v:2};
+const DEF={all:!PHONE,layout:0,mode:'match',dk:'hits',bopp:true,size:5,div:0,marker:'electro',race:6,style:'any',help:0,look:1,duck:true,snap:true,marks:true,stain:0,fps:290,ptype:1,tilt:false,sound:true,sideLean:true,chat:false,color:0,swap:false,left:false,recap:true,map:true,mapUs:true,mapOpp:false,mapDead:false,view3:0,vd:10,vh:4.5,vs:1.8,vw:0,prac:'shoot',stayOut:false,seen:0,sharp:0,v:2};
 /* Your paint. Real grades differ in shell and fill: practice paint has a thicker shell that bounces more and flies less true, premium breaks
    easiest and flies truest (bunkerkings.com, "Paintball Grades Explained"). Goldy set the spreads: premium puts about 99 of 100 shots within
    18 inches at 100 ft, with the electro, standing still. For comparison, WARPIG's 10 shot groups at 75 ft, gun on a stand, ran .2 to .39 degrees
@@ -277,7 +279,7 @@ function spawn(demo){if(paint)clearPaint();faceField();balls=[];rec=[];TM=[[],[]
   const p=mk(side,you?null:brain(demo?2:level(),sty),P.length,60+(n>1?(j-(n-1)/2)*1.9:0));if(old[p.i])p.stats=old[p.i].stats;kit(p,m);if(mode==='practice'){if(side)p.ai.passive=!brk;else p.m.inf=true}P.push(p)}
  for(const p of P)if(p.ai)plan(p,null);if(!demo)setLanes()}
 function startMatch(sc,ck){from=null;wonT=0;glog=null;drill=opt.mode==='drill';brk=drill&&opt.dk==='break';mode=drill?'practice':opt.mode;dress();score=sc||[0,0];pts=score[0]+score[1];clock=opt.race?ck??GAME:ck||0;extra=clock<=0&&!!opt.race;matchT=0;P=[];clearPaint();opt.seen++;save();$('menu').hidden=true;$('hud').hidden=false;$('hud').classList.remove('rep');$('card').hidden=true;audio();if(opt.tilt&&!tilt.on)startTilt().then(ok=>{if(!ok)tiltNote()});resize();newPoint()}
-function newPoint(){const again=brk&&phase==='done';spawn(false);if(brk)brkStart();recapAt=null;recapSeen=false;pointT=0;plog=mode==='match'?new PointLog():null;logAt=0;calls=[];spotted={};still=0;phase='look';phT=0;if(mode==='practice')clock=0;if(again){phase='count';cnt=4}else say(brk?'Breakout drill':drill?'60-second drill':mode==='practice'?'Practice':'Point '+(pts+1),mode==='match'&&extra?'Next point wins':brk?'The clock starts when you run':drill?'Hit as many as you can':opt.seen<5?'Left thumb runs. Right thumb looks. Shoot only shoots.':layoutName);hudTick(true)}
+function newPoint(){const again=brk&&phase==='done';spawn(false);if(brk)brkStart();recapAt=null;recapSeen=false;pointT=0;plog=mode==='match'?new PointLog():null;logAt=0;calls=[];spotted={};still=0;phase='look';phT=0;if(mode==='practice')clock=0;if(again){phase='count';cnt=4}else say(brk?'Breakout drill':drill?'60-second drill':mode==='practice'?'Practice':'Point '+(pts+1),mode==='match'&&extra?'Next point wins':brk?'The clock starts when you run':drill?'Hit as many as you can':opt.seen<5?'Left thumb runs. Right thumb looks. Shoot only shoots.':layoutName);hudTick(true);if(ptScale<TOP)sharpen()}
 function onElim(e,w){const mine=e===P[0]&&phase!=='demo'&&!watch;lastKill=[w.i,e.i];if(phase!=='demo'){note({w:nm(w),s:'got '+nm(e),t:3.2,c:w.side});if(!w.side)cheer(w===P[0]?1.5:.8,w===P[0]?.7:.3)}
  let yell='Got one!';if(w===P[0]&&phase!=='demo'){S.mark=1;combo=T-comboT<5?combo+1:1;comboT=T;const d=hyp(px(e)-px(w),py(e)-py(w));yell=combo===2?'Two in a row!':combo===3?'Three in a row!':combo>3?combo+' in a row!':d<13?'Bunkered!':d>85?'Long ball!':yell}fx.push({k:'txt',x:px(e),y:py(e),z:HT[e.st]+1.4,t:1.1,me:w===P[0],s:w===P[0]&&phase!=='demo'?yell:'Out!'});if(phase==='demo'){e.resp=1.6;return}
  if(brk){e.resp=0;if(mine)brkEnd(null);return}
@@ -552,7 +554,7 @@ function buildBunkers(list,mat){const P3=[],N3=[],O=[],K=[],I=[],C1=[],C2=[];for
  const g=new THREE.BufferGeometry(),F=(n,a,k)=>g.setAttribute(n,new THREE.Float32BufferAttribute(a,k));F('position',P3,3);F('normal',N3,3);F('aN',O,3);F('aBunker',K,4);F('aBody',C1,3);F('aCap',C2,3);g.setIndex(I);return new THREE.Mesh(g,mat)}
 
 // Field Day's vinyl: body color on the sides, tops color on top and on the long bunkers' ends (patchBunkerMaterial in Dodgy)
-const vinyl=()=>{const m=new THREE.MeshPhysicalMaterial({roughness:LOOK.roughness,metalness:0,clearcoat:LOOK.clearcoat,clearcoatRoughness:.2,envMapIntensity:LOOK.envMap});m.onBeforeCompile=s=>{
+const vinyl=()=>{const m=new THREE.MeshStandardMaterial({roughness:LOOK.roughness,metalness:0,envMapIntensity:LOOK.envMap});m.onBeforeCompile=s=>{
  s.vertexShader='attribute vec3 aN,aBody,aCap;attribute vec4 aBunker;varying vec3 vON,vBody,vCap;varying vec4 vOB;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvON=aN;vOB=aBunker;vBody=aBody;vCap=aCap;');
  s.fragmentShader='varying vec3 vON,vBody,vCap;varying vec4 vOB;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
 {vec3 n=normalize(vON);float top=vOB.x>3.5?smoothstep(.5,.6,n.y)*smoothstep(.78,.84,vOB.y):vOB.x>2.5?(1.-smoothstep(.55,.65,abs(n.z)))*(1.-step(.9,-n.y)):vOB.x>1.5?smoothstep(.5,.6,n.z):vOB.x*smoothstep(.5,.6,n.y);
@@ -566,7 +568,10 @@ function cheer(len){if(typeof sfx==='function')sfx('cheer',null,null,len)}
 function alive3(dt){for(const w of WB)w.w+=dt}
 const scene=new THREE.Scene(),PAD=10,SUN=new THREE.Vector3().setFromSphericalCoords(1,(90-LOOK.sunElevation)*Math.PI/180,LOOK.sunAzimuth*Math.PI/180);let layoutG=null,MATS=null,ground=null;
 function shadowMap(){const s=8,M=PAD,c=canvas((FW+2*M)*s,(FH+2*M)*s,(x)=>{x.setTransform(s,0,0,s,M*s,M*s);x.fillStyle='#fff';x.fillRect(-M,-M,FW+2*M,FH+2*M);
-  const sh=canvas(x.canvas.width,x.canvas.height,y=>{y.setTransform(s,0,0,s,M*s,M*s);y.fillStyle='#000';for(const b of B){const q=shapeOf(b.type),f=b.flip?-1:1;y.beginPath();for(let i=0;i<q.idx.length;i+=3){const t=[0,1,2].map(j=>{const k=q.idx[i+j]*3,u=q.pos[k],v=q.pos[k+1]*f,h=q.pos[k+2];return[b.x+u*b.c-v*b.s-h*SUN.x/SUN.y,b.y+u*b.s+v*b.c-h*SUN.z/SUN.y]});if((t[1][0]-t[0][0])*(t[2][1]-t[0][1])<(t[2][0]-t[0][0])*(t[1][1]-t[0][1]))t.reverse(); /* all wound one way, so overlaps don't cancel */ t.forEach((k,j)=>j?y.lineTo(...k):y.moveTo(...k));y.closePath()}y.fill('nonzero');y.lineWidth=.12;y.strokeStyle='#000';y.stroke()}});
+  const sh=canvas(x.canvas.width,x.canvas.height,y=>{y.setTransform(s,0,0,s,M*s,M*s);y.fillStyle=y.strokeStyle='#000';y.lineWidth=.12;for(const b of B){const{pos,idx}=shapeOf(b.type),f=b.flip?-1:1,X=[],Y=[];
+   for(let i=0;i<pos.length;i+=3){const u=pos[i],v=pos[i+1]*f,h=pos[i+2];X.push(b.x+u*b.c-v*b.s-h*SUN.x/SUN.y);Y.push(b.y+u*b.s+v*b.c-h*SUN.z/SUN.y)}
+   // only the sides that face away from the sun: they cover the same ground, and they're all wound one way, so overlaps don't cancel
+   y.beginPath();for(let i=0;i<idx.length;i+=3){const[p,q,r]=[idx[i],idx[i+1],idx[i+2]];if(((X[q]-X[p])*(Y[r]-Y[p])-(X[r]-X[p])*(Y[q]-Y[p]))*f<0){y.moveTo(X[p],Y[p]);y.lineTo(X[q],Y[q]);y.lineTo(X[r],Y[r]);y.closePath()}}y.fill();y.stroke()}});
   // soft contact shade, then the sun shadow
   x.save();x.setTransform(1,0,0,1,0,0);x.filter='none';x.globalAlpha=.42;x.drawImage(sh,0,0);x.restore();
   x.strokeStyle='rgba(0,0,0,.10)';for(const b of B)for(const w of[1.6,1,.5]){x.lineWidth=w;x.beginPath();b.p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.closePath();x.stroke()}});return c}
@@ -574,8 +579,10 @@ function shadowMap(){const s=8,M=PAD,c=canvas((FW+2*M)*s,(FH+2*M)*s,(x)=>{x.setT
 function blades(x,W,H,k){let s=11;const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=0,n=Math.round(W*H/(k*k*40));i<n;i++){const X=r()*W,Y=r()*H,q=(2+r()*5)*k,g=x.createRadialGradient(X,Y,0,X,Y,q);g.addColorStop(0,r()<.5?'rgba(220,235,170,0.07)':'rgba(10,40,10,0.08)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(X-q,Y-q,q*2,q*2)}
  const n=Math.round(W*H/70),l=Math.max(2,k*.35);x.lineWidth=Math.max(1,k*.06);x.lineCap='round';for(const c of['rgba(255,255,220,0.10)','rgba(0,30,0,0.12)','rgba(180,220,120,0.08)']){x.strokeStyle=c;x.beginPath();for(let i=0;i<n/3;i++){const X=r()*W,Y=r()*H,a=-Math.PI/2+(r()-.5)*1.2,q=l*(.5+r());x.moveTo(X,Y);x.lineTo(X+Math.cos(a)*q,Y+Math.sin(a)*q)}x.stroke()}}
 function grain(x,W,H,r,b){const m=x.getImageData(0,0,W,H),d=m.data;for(let i=0;i<d.length;i+=4){const n=(Math.random()-.5)*LOOK.grain;d[i]+=n*r;d[i+1]+=n;d[i+2]+=n*b}x.putImageData(m,0,0)}
-function turf(){const k=16;return canvas((FW+PAD*2)*k,(FH+PAD*2)*k,(x,W,H)=>{const X=v=>(v+PAD)*k,line=(...a)=>{x.beginPath();for(const[p,q,r,s]of a){x.moveTo(X(p),X(q));x.lineTo(X(r),X(s))}x.stroke()};x.fillStyle=LOOK.turf;x.fillRect(0,0,W,H);
-  x.fillStyle=`rgba(255,255,255,${LOOK.stripe})`;for(let i=-PAD;i<FW+PAD;i+=10)if(Math.floor(i/10)%2===0)x.fillRect(X(i),0,10*k,H);grain(x,W,H,.5,.35);blades(x,W,H,k);
+function turf(){const k=16,cut=canvas((FW/2+PAD)*k,(FH/2+PAD)*k,(x,W,H)=>{x.fillStyle=LOOK.turf;x.fillRect(0,0,W,H);x.fillStyle=`rgba(255,255,255,${LOOK.stripe})`;for(let i=0;i<FW/2;i+=20)x.fillRect((i+PAD)*k,0,10*k,H);grain(x,W,H,.5,.35);blades(x,W,H,k)});
+ return canvas((FW+PAD*2)*k,(FH+PAD*2)*k,(x,W,H)=>{const X=v=>(v+PAD)*k,line=(...a)=>{x.beginPath();for(const[p,q,r,s]of a){x.moveTo(X(p),X(q));x.lineTo(X(r),X(s))}x.stroke()};
+  // the grass itself is painted once, for a quarter of the field, and flipped over for the rest
+  for(const a of[1,-1])for(const b of[1,-1]){x.setTransform(a,0,0,b,a<0?W:0,b<0?H:0);x.drawImage(cut,0,0)}x.setTransform(1,0,0,1,0,0);
   x.globalAlpha=.5;x.strokeStyle=LOOK.lineColor;x.lineWidth=.12*k;const L=[];for(let i=10;i<FW;i+=10)L.push([i,0,i,FH]);for(let i=10;i<FH;i+=10)L.push([0,i,FW,i]);line(...L);
   x.globalAlpha=.72;x.strokeStyle='#f2f2ec';x.lineWidth=.26*k;x.strokeRect(X(0),X(0),FW*k,FH*k);x.setLineDash([.01,1.1*k]);x.lineCap='round';x.lineWidth=.4*k;line([FW/2,0,FW/2,FH],[0,FH/2,FW,FH/2]);x.setLineDash([]);x.globalAlpha=1;
   x.fillStyle='rgba(255,255,255,0.8)';x.textAlign='center';x.textBaseline='middle';const num=(t,a,b,flip,s)=>{x.save();x.translate(X(a),X(b));if(flip)x.rotate(Math.PI);x.font=LOOK.numberFont.replace('{s}',s*k).replace('{f}',FF);x.fillText(t,0,0);x.restore()};
@@ -586,24 +593,35 @@ function setup(){gl.toneMapping=THREE.NeutralToneMapping;gl.toneMappingExposure=
  const air=new THREE.Scene(),sky=new Sky(),u=sky.material.uniforms;sky.scale.setScalar(4000);u.turbidity.value=LOOK.turbidity;u.rayleigh.value=LOOK.rayleigh;u.mieCoefficient.value=LOOK.mie;u.mieDirectionalG.value=.8;u.sunPosition.value.copy(SUN);air.add(sky);
  const pm=new THREE.PMREMGenerator(gl);scene.environment=pm.fromScene(air).texture;scene.environmentIntensity=LOOK.envIntensity;pm.dispose();
  const box=new THREE.WebGLCubeRenderTarget(768,{type:THREE.HalfFloatType});new THREE.CubeCamera(1,9000,box).update(gl,air);scene.background=box.texture;sky.geometry.dispose();sky.material.dispose();
- scene.fog=new THREE.Fog(LOOK.fog,LOOK.fogNear,LOOK.fogFar);scene.add(new THREE.HemisphereLight(LOOK.hemiSky,LOOK.hemiGround,LOOK.hemiIntensity));const sun=new THREE.DirectionalLight(LOOK.sunColor,LOOK.sunIntensity);sun.position.copy(SUN);scene.add(sun);
+ scene.fog=new THREE.Fog(LOOK.fog,LOOK.fogNear,LOOK.fogFar);const hemi=new THREE.HemisphereLight(LOOK.hemiSky,LOOK.hemiGround,LOOK.hemiIntensity);scene.add(hemi);const sun=new THREE.DirectionalLight(LOOK.sunColor,LOOK.sunIntensity);sun.position.copy(SUN);scene.add(sun);
+ // the same light on your own marker and gloves, with the sun over your shoulder
+ const sun2=sun.clone();sun2.position.set(-1,2,1);handS.add(hemi.clone(),sun2);handS.environment=scene.environment;handS.environmentIntensity=LOOK.envIntensity;handS.fog=scene.fog; // no fog shows this close, but with it, this shares the players' shader
  MATS=[wobbly(vinyl())];
- const std=o=>new THREE.MeshStandardMaterial(o),flat=(w,h,m,x,y,z,r)=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);q.position.set(x,y,z);q.rotation.y=r;scene.add(q);return q};
- const gm=std({map:tex(turf()),roughness:.95}),sh={value:null};ground=sh;gm.onBeforeCompile=s=>{s.uniforms.tSh=sh;s.fragmentShader='uniform sampler2D tSh;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb*=texture2D(tSh,vMapUv).rgb;')};
+ const LIT={tSky:{value:scene.environment},uSky:{value:LOOK.envIntensity},uDir:{value:SUN},uSun:{value:sun.color.clone().multiplyScalar(LOOK.sunIntensity/Math.PI)},uUp:{value:hemi.color.clone().multiplyScalar(LOOK.hemiIntensity/Math.PI)},uDown:{value:hemi.groundColor.clone().multiplyScalar(LOOK.hemiIntensity/Math.PI)}};
+ // The grass, walls, boards, poles, and banners are flat, so the sun and the sky light every spot of one the same. Only its corners work that out. A dot adds its
+ // own color, and the glare that grows as you look along it. The glare's numbers are fitted to what MeshStandardMaterial draws, which works all of it out for
+ // every dot. They all share this one shader, with a picture or without. Each new one adds a tenth of a second the first time a phone opens Play.
+ const white=new THREE.DataTexture(new Uint8Array(4).fill(255),1,1);white.needsUpdate=true;
+ const even=(o,shadow={value:white})=>{const m=new THREE.MeshBasicMaterial(o);m.customProgramCacheKey=()=>'even';m.onBeforeCompile=s=>{Object.assign(s.uniforms,LIT,{tSh:shadow});
+  s.vertexShader='uniform samplerCube tSky;uniform float uSky;uniform vec3 uDir,uSun,uUp,uDown;varying vec3 vLit,vGlare,vFace,vEye;\n'+s.vertexShader.replace('#include <fog_vertex>',`#include <fog_vertex>
+vEye=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;vFace=mat3(modelMatrix)*normal;vFace*=-sign(dot(vFace,vEye));vec3 sun=uSun*max(0.,dot(vFace,uDir));vGlare=textureLod(tSky,vFace,20.).rgb*uSky;vLit=vGlare+sun+mix(uDown,uUp,.5*vFace.y+.5);vGlare+=.6*sun;`);
+  s.fragmentShader='uniform sampler2D tSh;varying vec3 vLit,vGlare,vFace,vEye;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n#ifdef USE_MAP\ndiffuseColor.rgb*=texture2D(tSh,vMapUv).rgb;\n#endif').replace('#include <opaque_fragment>','{float g=1.-abs(dot(normalize(vEye),vFace));outgoingLight=mix(outgoingLight*vLit,vGlare,.016+.063*g*g*g);}\n#include <opaque_fragment>')};return m};
+ const flat=(w,h,m,x,y,z,r)=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);q.position.set(x,y,z);q.rotation.y=r;scene.add(q);return q};
+ const gm=even({map:tex(turf())},ground={value:null});
  const gr=new THREE.Mesh(new THREE.PlaneGeometry(FW+PAD*2,FH+PAD*2),gm);gr.rotation.x=-Math.PI/2;gr.position.set(75,0,60);scene.add(gr);
  // plainer grass around it, with a hole where the field goes
  const S=600,out=new THREE.Shape([[-S,-S],[S,-S],[S,S],[-S,S]].map(q=>new THREE.Vector2(...q))),hx=FW/2+PAD,hy=FH/2+PAD;out.holes.push(new THREE.Path([[-hx,-hy],[hx,-hy],[hx,hy],[-hx,hy]].map(q=>new THREE.Vector2(...q))));const og=new THREE.ShapeGeometry(out),uv=og.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/S/2+.5,uv.getY(i)/S/2+.5);
- const far=new THREE.Mesh(og,std({map:tex(canvas(512,512,(x,w)=>{x.fillStyle=LOOK.turf;x.fillRect(0,0,w,w);grain(x,w,w,.6,.4);blades(x,w,w,6)}),60),roughness:1,color:LOOK.outerTurf}));far.rotation.x=-Math.PI/2;far.position.set(75,0,60);scene.add(far);
+ const far=new THREE.Mesh(og,even({map:tex(canvas(512,512,(x,w)=>{x.fillStyle=LOOK.turf;x.fillRect(0,0,w,w);grain(x,w,w,.6,.4);blades(x,w,w,6)}),60),color:LOOK.outerTurf}));far.rotation.x=-Math.PI/2;far.position.set(75,0,60);scene.add(far);
  // safety net on poles, 10 ft out
  const net=canvas(64,64,x=>{x.strokeStyle='rgba(20,20,20,0.85)';x.lineWidth=3;x.strokeRect(0,0,64,64)}),D=(a,b)=>[[75,60-b,a,0],[75,60+b,a,0],[75-a/2,60,b*2,Math.PI/2],[75+a/2,60,b*2,Math.PI/2]];
- for(const[x,z,w,r]of D(FW+20,FH/2+10)){flat(w,18,new THREE.MeshBasicMaterial({map:tex(net,w/1.5,12),transparent:true,side:2,depthWrite:false,color:LOOK.netColor}),x,9,z,r).renderOrder=3;EDGE.push([scene.children[scene.children.length-1],x,z,r]);const poles=[];for(let s=-w/2;s<=w/2+.01;s+=20)poles.push(r?[x,9,z+s]:[x+s,9,z]);
-  inst(new THREE.CylinderGeometry(.2,.2,18,8),std({color:LOOK.poleColor,roughness:.6,metalness:.4}),poles);EDGE.push([scene.children[scene.children.length-1],x,z,r])}
+ const pole=new THREE.CylinderGeometry(.2,.2,18,8,1,true).toNonIndexed(),steel=even({color:new THREE.Color(LOOK.poleColor).multiplyScalar(.8),side:2});pole.computeVertexNormals();
+ for(const[x,z,w,r]of D(FW+20,FH/2+10)){flat(w,18,new THREE.MeshBasicMaterial({map:tex(net,w/1.5,12),transparent:true,side:2,forceSinglePass:true,depthWrite:false,color:LOOK.netColor}),x,9,z,r).renderOrder=3;EDGE.push([scene.children[scene.children.length-1],x,z,r]);const poles=[];for(let s=-w/2;s<=w/2+.01;s+=20)poles.push(r?[x,9,z+s]:[x+s,9,z]);
+  scene.add(new THREE.Mesh(mergeGeometries(poles.map(q=>pole.clone().translate(...q))),steel));EDGE.push([scene.children[scene.children.length-1],x,z,r])}
  // curtain walls, low boards, and the banners on them
- const wall=std({color:LOOK.walls,roughness:.95,side:2}),board=std({color:LOOK.boards,roughness:.8});for(const[x,z,w,r]of D(FW+60,FH/2+30))flat(w,26,wall,x,13,z,r);
+ const wall=even({color:LOOK.walls,side:2}),board=even({color:LOOK.boards,side:2});for(const[x,z,w,r]of D(FW+60,FH/2+30))flat(w,26,wall,x,13,z,r);
  for(const[x,z,w,r]of D(FW+14,FH/2+7)){const q=new THREE.Mesh(new THREE.BoxGeometry(w,3,.3),board);q.position.set(x,1.5,z);q.rotation.y=r;scene.add(q);EDGE.push([q,x,z,r])}
  const bg=bannerGeometry();
- const im=new Image();im.onload=()=>{const t=new THREE.Texture(im);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.needsUpdate=true;const m=new THREE.Mesh(bg,new THREE.MeshLambertMaterial({map:t}));m.position.set(75,0,60);scene.add(m)};im.src='./banners.webp'}
-function inst(geo,mat,list){const m=new THREE.InstancedMesh(geo,mat,list.length),d=new THREE.Object3D(),c=new THREE.Color();list.forEach((q,i)=>{d.position.set(q[0],q[1],q[2]);d.scale.set(...(q[3]||[1,1,1]));d.rotation.y=q[5]||0;d.updateMatrix();m.setMatrixAt(i,d.matrix);if(q[4])m.setColorAt(i,c.set(q[4]))});m.frustumCulled=false;scene.add(m);return m}
+ const im=new Image();im.onload=()=>{const t=new THREE.Texture(im);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.needsUpdate=true;const m=new THREE.Mesh(bg,even({map:t}));m.position.set(75,0,60);scene.add(m)};im.src='./banners.webp'}
 function buildField(){if(!MATS)setup();if(layoutG){scene.remove(layoutG);layoutG.traverse(o=>o.geometry&&o.geometry.dispose())}layoutG=new THREE.Group();const k=[[],[]];for(const b of B)k[b.x>75.5?1:0].push(b);k.forEach(l=>layoutG.add(buildBunkers(l,MATS[0])));scene.add(layoutG);
  if(ground.value)ground.value.dispose();ground.value=tex(shadowMap());ground.value.colorSpace=THREE.NoColorSpace;clearPaint();if(typeof mapDirty==='function')mapDirty()}
 
@@ -627,55 +645,69 @@ function bsplat(w,b){if(!calm)wobble(b);const h=onSkin(w,b);let a=[b.x,b.y,b.z];
  if(phase!=='demo')fx.push({k:'burst',x:a[0],y:a[1],z:a[2],s:b.s,t:.18})}
 
 /* ---------- players ---------- */
-// one mesh out of many small pieces: [geometry, color, position, rotation, scale]
-function bits(list,lo){if(lo)list=list.map(q=>[LOW.get(q[0])||q[0],...q.slice(1)]);const P3=[],N3=[],C=[],o=new THREE.Object3D(),c=new THREE.Color(),n=new THREE.Matrix3(),v=new THREE.Vector3();for(const[g0,col,p=[0,0,0],r=[0,0,0],s=[1,1,1]]of list){const g=g0.index?g0.toNonIndexed():g0;o.position.set(...p);o.rotation.set(...r);o.scale.set(...s);o.updateMatrix();n.getNormalMatrix(o.matrix);c.set(col);const a=g.attributes.position,b=g.attributes.normal;for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(o.matrix);P3.push(v.x,v.y,v.z);v.fromBufferAttribute(b,i).applyMatrix3(n).normalize();N3.push(v.x,v.y,v.z);C.push(c.r,c.g,c.b)}}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P3,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N3,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));return g}
-const BX=new THREE.BoxGeometry(1,1,1),SP=new THREE.SphereGeometry(.5,14,10),CY=new THREE.CylinderGeometry(.5,.5,1,12),CP=new THREE.CapsuleGeometry(.5,.6,4,12),HP=Math.PI/2,LOW=new Map([[SP,new THREE.SphereGeometry(.5,7,5)],[CY,new THREE.CylinderGeometry(.5,.5,1,6)],[CP,new THREE.CapsuleGeometry(.5,.6,2,6)]]);
-const KIT=[{j:'#ffd21a',k:'#1b1f22',t:'#1b1f22',lens:'#ff7a1a',g:'#ffd21a'},{j:'#ff3d9a',k:'#5a0f38',t:'#ffffff',lens:'#7fe3ff',g:'#ff3d9a'}];
-const markerBits=(c,d='#22282c')=>[
- [BX,c,[.2,.13,0],[0,0,0],[.98,.17,.13]],[BX,c,[.16,.03,0],[0,0,0],[.78,.1,.11]],[BX,d,[.5,.225,0],[0,0,0],[.3,.03,.08]],[BX,d,[-.05,.225,0],[0,0,0],[.26,.03,.08]],[CY,d,[-.31,.13,0],[0,0,HP],[.135,.06,.135]],
- [CY,'#aeb7bb',[.2,.13,.067],[HP,0,0],[.06,.012,.06]],[CY,'#aeb7bb',[-.12,.13,.067],[HP,0,0],[.05,.012,.05]],[CY,'#aeb7bb',[.2,.13,-.067],[HP,0,0],[.06,.012,.06]],
- [CY,c,[.86,.15,0],[0,0,HP],[.095,.5,.095]],[CY,d,[1.38,.15,0],[0,0,HP],[.075,.68,.075]],[CY,c,[1.69,.15,0],[0,0,HP],[.085,.07,.085]],
- [BX,d,[-.04,-.2,0],[0,0,.22],[.15,.4,.105]],[BX,d,[.12,-.09,0],[0,0,0],[.26,.03,.06]],[BX,d,[.23,-.04,0],[0,0,0],[.03,.12,.06]],[BX,c,[.09,-.05,0],[0,0,.15],[.025,.1,.03]],
- [CY,d,[.55,-.13,0],[0,0,0],[.12,.34,.12]],[CY,c,[.55,-.31,0],[0,0,0],[.13,.05,.13]],
- [CY,d,[.3,.27,0],[0,0,0],[.11,.12,.11]],[CP,d,[.2,.47,0],[0,0,HP-.14],[.31,.34,.29]],[CP,c,[.12,.545,0],[0,0,HP-.14],[.22,.34,.25]],[BX,d,[.42,.38,0],[0,0,-.14],[.2,.16,.2]],
- [CP,c,[-.6,-.17,0],[0,0,HP+.12],[.27,.52,.27]],[CY,'#aeb7bb',[-.24,-.12,0],[0,0,HP+.12],[.1,.16,.1]]];
-let FG=null;const figs=[];
+/* The people themselves, and what they wear, are in players.ts. Here each one is stood up, bent, and turned to match the move being made. */
+const HP=Math.PI/2,KIT=[{},{}];
+// The players, and then your own arms and marker, come in once the menu is up (people(), by boot()), so it opens sooner. Until they're all here, frame() holds everyone at the start.
+let JT,Player,hold,holdPod,makePod,putHand,handAt,SHO,HIPS,FOOT,L1,L2=.926,L3,L4;
+const figs=[];
 /* team colors: yours from Settings, theirs is pink, but never the same as yours */
-let worn='';function dress(){const a=opt.color;let b=1;if(b===a)b=a===1?2:1;const k=a+','+b;if(k===worn)return;worn=k;[a,b].forEach((c,i)=>{COL[i]=TC[c];KIT[i]={j:TC[c],k:TCD[c],t:i?'#ffffff':'#1b1f22',lens:i?'#7fe3ff':'#ff7a1a',g:TC[c]}});FG=null;for(const q of figs)if(q){scene.remove(q.g)}figs.length=0;document.documentElement.style.setProperty('--us',COL[0]);document.documentElement.style.setProperty('--them',COL[1]);if(handS)buildHand()}
-function figKit(){const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85});const kit=(q,lo)=>{const bits2=l=>bits(l,lo);return{mat,
-  torso:bits2([[CP,q.j,[0,1.12,0],[0,0,0],[.78,.98,1.18]],[BX,q.t,[.34,1.25,0],[0,0,0],[.12,.62,.5]],[CP,q.k,[0,.22,0],[0,0,0],[.74,.36,.98]],[SP,q.j,[0,1.72,.52],[0,0,0],[.52,.5,.46]],[SP,q.j,[0,1.72,-.52],[0,0,0],[.52,.5,.46]],[BX,q.k,[-.36,.42,0],[0,0,0],[.2,.34,1.1]],...[-.39,-.13,.13,.39].map(z=>[CP,'#dfeaf0',[-.5,.45,z],[0,0,0],[.21,.5,.21]]),[BX,q.t,[-.37,1.42,0],[0,0,0],[.08,.2,.82]],[BX,q.t,[-.38,1.1,0],[0,0,0],[.08,.34,.2]],[SP,q.k,[0,.02,0],[0,0,0],[.86,.7,1.16]],[CY,q.k,[0,1.98,0],[0,0,0],[.34,.3,.34]]]),
-  head:bits2([[SP,q.k,[-.02,.12,0],[0,0,0],[.8,.88,.8]],[BX,q.k,[-.3,.14,0],[0,0,0],[.16,.5,.5]],[SP,q.lens,[.17,.17,0],[0,0,0],[.6,.4,.84]],[BX,'#15191b',[.1,.17,0],[0,0,0],[.5,.09,.87]],[SP,'#15191b',[.2,-.13,0],[0,0,0],[.66,.48,.66]],[BX,'#2c3337',[.47,-.12,0],[0,0,.2],[.1,.24,.3]],[SP,q.j,[.02,.33,0],[0,0,-.1],[.84,.5,.78]],[BX,q.j,[.42,.38,0],[0,0,-.16],[.38,.06,.62]]]),
-  gun:bits2(markerBits(q.g)),thigh:bits2([[CP,q.k,[0,.5,0],[0,0,0],[.6,.62,.6]],[BX,q.j,[.02,.55,0],[0,0,0],[.14,.5,.62]]]),shin:bits2([[CP,q.k,[0,.5,0],[0,0,0],[.46,.64,.46]],[SP,q.t==='#ffffff'?q.t:'#3c4448',[.1,.02,0],[0,0,0],[.5,.42,.48]]]),shoe:bits2([[CP,'#f4f4f4',[.16,0,0],[0,0,HP],[.28,.44,.34]]]),arm:bits2([[CP,q.j,[0,.5,0],[0,0,0],[.4,.62,.4]]]),fore:bits2([[CP,q.j,[0,.42,0],[0,0,0],[.32,.54,.32]],[SP,'#15191b',[0,.98,0],[0,0,0],[.27,.26,.27]]]),
-  paint:bits2([[SP,COL[q===KIT[0]?1:0],[.36,1.2,.1],[0,0,0],[.2,.5,.46]]])}};FG=KIT.map(q=>({...kit(q),lo:kit(q,true)}))}
-function fig(i,side){if(!FG)figKit();let f=figs[i];if(f&&f.side===side)return f;if(f)scene.remove(f.g);const k=FG[side],M=n=>{const m=new THREE.Mesh(k[n],k.mat);m.nm=n;f.parts.push(m);f.g.add(m);return m};f=figs[i]={side,parts:[],lo:false,g:new THREE.Group(),h:3,t:.1,b:0};f.g.rotation.order='YXZ';
- f.torso=M('torso');f.paint=new THREE.Mesh(k.paint,k.mat);f.paint.nm='paint';f.torso.add(f.paint);f.head=M('head');f.gun=M('gun');f.legs=[0,1].map(()=>[M('thigh'),M('shin'),M('shoe')]);f.arms=[0,1].map(()=>[M('arm'),M('fore')]);
- f.sh=new THREE.Mesh(FG.disc||(FG.disc=new THREE.CircleGeometry(1.3,20)),FG.shade||(FG.shade=new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.32,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})));f.sh.rotation.x=-HP;f.sh.position.y=.03;f.sh.renderOrder=1;f.g.add(f.sh);scene.add(f.g);return f}
-const UP=new THREE.Vector3(0,1,0),va=new THREE.Vector3();
-function bone(m,a,b){m.position.set(a[0],a[1],a[2]);va.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);const l=va.length()||.01;m.scale.set(1,l,1);m.quaternion.setFromUnitVectors(UP,va.divideScalar(l))}
-function joint(a,b,l1,l2,px,py,pz){const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],d=Math.min(hyp(dx,dy,dz),(l1+l2)*.995)||.01,s=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-s*s)),u=[dx/d,dy/d,dz/d],k=px*u[0]+py*u[1]+pz*u[2];let q=[px-u[0]*k,py-u[1]*k,pz-u[2]*k];const n=hyp(...q)||1;return[a[0]+u[0]*s+q[0]/n*h,a[1]+u[1]*s+q[1]/n*h,a[2]+u[2]*s+q[2]/n*h]}
-function pose(p,x,y,a,dt,o={}){const f=fig(o.i??p.i,p.side),K=1-Math.exp(-dt*13),pr=p.st===2;f.g.visible=true;f.g.position.set(x,0,y);
- {const lo=hyp(x-cam.position.x,y-cam.position.z)>46*lerp(1,ZOOM,zoomK);if(lo!==f.lo){f.lo=lo;const k=lo?FG[p.side].lo:FG[p.side];for(const m of f.parts)m.geometry=k[m.nm]}} // simpler shapes far away
+let worn='';function dress(){const a=opt.color;let b=1;if(b===a)b=a===1?2:1;const k=a+','+b;if(k===worn)return;worn=k;COL[0]=TC[a];COL[1]=TC[b];KIT[0]={j:COL[0],hit:COL[1]};KIT[1]={j:COL[1],hit:COL[0]};for(const q of figs)if(q){scene.remove(q.g);q.who.dispose()}figs.length=0;document.documentElement.style.setProperty('--us',COL[0]);document.documentElement.style.setProperty('--them',COL[1]);if(hand)buildHand()}
+const SHADE=[new THREE.CircleGeometry(1.3,20),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.32,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})];
+/* Looks go with the body (bid), not the seat: when you carry on as a teammate, you wear that teammate's jersey. */
+const looks=p=>p?p.bid%opt.size%5:0;
+// your number is on your jersey and hopper. A player can carry their own: p.print={name,number,jersey}, where jersey is 'A' or 'B'
+const printOf=p=>p.print||{number:p.bid?'':NUMBER};
+function fig(p){const i=p.bid,n=looks(p),print=printOf(p),key=[n,p.side,JSON.stringify(print)].join();let f=figs[i];if(f&&f.key===key)return f;if(f){scene.remove(f.g);f.who.dispose()}f=figs[i]={key,who:new Player(KIT[p.side]||KIT[0],n,p.side,print),g:new THREE.Group(),h:3,t:.1,b:0};f.g.rotation.order='YXZ';f.g.add(f.who.mesh);
+ f.sh=new THREE.Mesh(...SHADE);f.sh.rotation.x=-HP;f.sh.position.y=.03;f.sh.renderOrder=1;f.g.add(f.sh);scene.add(f.g);return f}
+/* With `lo`, a joint that would drop below that height swings up around the limb, just far enough. */
+function joint(a,b,l1,l2,px,py,pz,lo){const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],d=Math.min(hyp(dx,dy,dz),(l1+l2)*.995)||.01,s=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-s*s)),u=[dx/d,dy/d,dz/d],k=px*u[0]+py*u[1]+pz*u[2];let q=[px-u[0]*k,py-u[1]*k,pz-u[2]*k];const n=hyp(...q)||1;q=q.map(v=>v/n);
+ const m=lo===undefined?-9:(lo-a[1]-u[1]*s)/(h||1);if(q[1]<m){const R=hyp(u[0],u[2])||1,c=Math.min(1,m/R),e=Math.sqrt(1-c*c)*(q[2]*u[0]<q[0]*u[2]?-1:1);q=[(-u[0]*u[1]*c-u[2]*e)/R,R*c,(-u[2]*u[1]*c+u[0]*e)/R]}
+ return[a[0]+u[0]*s+q[0]*h,a[1]+u[1]*s+q[1]*h,a[2]+u[2]*s+q[2]*h]}
+/* An arm or a leg: from its top joint to its end, bent toward (px, py, pz). */
+function limb(w,up,low,a,b,l1,l2,px,py,pz,lo){const e=joint(a,b,l1,l2,px,py,pz,lo),f=[0,1,2].map(i=>e[i]-(a[i]+b[i])/2);w.set(up,a,[0,1,2].map(i=>e[i]-a[i]),f);w.set(low,e,[0,1,2].map(i=>b[i]-e[i]),f)}
+const mG=new THREE.Matrix4(),mH=new THREE.Matrix4(),eu=new THREE.Euler();
+function pose(p,x,y,a,dt,o={}){const f=fig(p),w=f.who,K=1-Math.exp(-dt*13),pr=p.st===2;f.g.visible=true;f.g.position.set(x,0,y);
+ {const d=hyp(x-cam.position.x,y-cam.position.z)/lerp(1,ZOOM,zoomK);w.far(d>50?2:d>20?1:0)}w.out(p.out);
  f.g.rotation.y=-a;
- const lean=(p.lx*-Math.sin(a)+p.ly*Math.cos(a))||0;const sl=p.slide>0;f.h+=((sl?.85:[3.02,1.32,.5][p.st])-f.h)*K;f.t+=((sl?-.3:[.13,.42,1.36][p.st])-f.t)*K;f.b+=((pr?-1.3:0)-f.b)*K;{const th=.675,q=pr?.4:.62+.3*(f.h/3);f.sh.scale.set(pr?1.7:1.75*q+.2,pr?.8:.72,1);f.sh.rotation.z=pr?0:a-th;f.sh.position.x=pr?0:Math.cos(th-a)*1.25*q;f.shz=pr?0:Math.sin(th-a)*1.25*q}f.paint.visible=!!p.out;
- const sp=hyp(p.vx,p.vy),md=sp>1?adiff(Math.atan2(p.vy,p.vx),a):0,ph=p.step*.62,am=sl?0:Math.min(1.25,sp*.075),sn=Math.sin(f.t),cs=Math.cos(f.t),rl=clamp(lean*.09,-.25,.25),bob=pr?0:Math.abs(Math.cos(ph))*am*.12;
- const back=pr?0:-lean,hip=[f.b,f.h+bob,back*.62],nk=[f.b+sn*2,f.h+bob+cs*2,rl*.6];f.sh.position.z=back*.8+f.shz;f.torso.position.set(...hip);f.torso.rotation.set(Math.atan2(nk[2]-hip[2],2),0,-f.t);f.head.position.set(nk[0]+(pr?.5:.12),nk[1]+(pr?.18:.3),nk[2]);f.head.rotation.set(rl,0,o.pi||0);
- f.hd=(f.hd??1)+((p.hd||1)-(f.hd??1))*K;const R1=f.hd>0?1:0,pi=o.pi??0,dn=p.out||pr?0:1-rise(p.up??gunUp()),g=[nk[0]+(pr?1.15:.95)-dn*1.15,nk[1]-(pr?-.02:.1)-dn*.75,nk[2]+(.2+.62*dn)*f.hd],rel=p.rl>0?.5+Math.sin(p.rl*8)*.12:0;f.gun.visible=true;f.gun.position.set(...g);f.gun.rotation.set(rel,0,pi-(p.out?1.1:rel*.6)-(p.dive>0?.5:0)-dn*2.75);if(p.out)f.gun.position.y-=1.1;
- for(const s of[0,1]){const z=s?.5:-.5,sh=[nk[0]-sn*.3,nk[1]-cs*.3,nk[2]+z*1.12];let h=s===R1?[g[0]-.04,g[1]-.22,g[2]]:[g[0]+.56-(rel?.45:0),g[1]-.2+(rel?.75:0),g[2]-.06*f.hd];if(p.out&&s!==R1)h=[nk[0]+.1,nk[1]+1.55,nk[2]+z*1.5];const e=joint(sh,h,.95,.95,0,-1,z);bone(f.arms[s][0],sh,e);bone(f.arms[s][1],e,h);
-  const w=ph+(s?0:Math.PI),st=pr?0:p.st?.75*(s?1:-1):sp>1?0:.3*(s?1:-1),sw=Math.sin(w)*am,l=Math.max(0,Math.cos(w))*am*.55,hp=[hip[0],hip[1]-.05,hip[2]+z*.6];
-  const ft=sl?[f.b+(s?2.5:.7)*Math.cos(md),.2,back+z*.8+(s?2.5:.7)*Math.sin(md)]:pr?[f.b-2.5+Math.sin(w)*.5*Math.min(1,sp*.2),.2,z*1.5]:[f.b+Math.cos(md)*sw+st*(1-Math.min(1,am)),.17+l,back+z*.72+Math.sin(md)*sw],kn=joint(hp,ft,1.52,1.52,1,.25,pr?z*3:z*.4);bone(f.legs[s][0],hp,kn);bone(f.legs[s][1],kn,ft);f.legs[s][2].position.set(ft[0],ft[1]-.03,ft[2]);f.legs[s][2].rotation.set(0,-md*Math.min(1,am)*.6,-l*.7)}
+ const lean=(p.lx*-Math.sin(a)+p.ly*Math.cos(a))||0;const sl=p.slide>0;f.h+=((sl?.85:[3.02,1.32,.5][p.st])-f.h)*K;f.t+=((sl?-.3:[.13,.42,1.36][p.st])-f.t)*K;f.b+=((pr?-1.3:0)-f.b)*K;{const th=.675,q=pr?.4:.62+.3*(f.h/3);f.sh.scale.set(pr?1.7:1.75*q+.2,pr?.8:.72,1);f.sh.rotation.z=pr?0:a-th;f.sh.position.x=pr?0:Math.cos(th-a)*1.25*q;f.shz=pr?0:Math.sin(th-a)*1.25*q}
+ const sp=hyp(p.vx,p.vy),md=sp>1?adiff(Math.atan2(p.vy,p.vx),a):0,ph=p.step*.62,am=sl?0:Math.min(1.25,sp*.075),go=Math.min(1,am),sn=Math.sin(f.t),cs=Math.cos(f.t),rl=clamp(lean*.09,-.25,.25),bob=pr?0:Math.abs(Math.cos(ph))*am*.12;
+ f.hd=(f.hd??1)+((p.hd||1)-(f.hd??1))*K;
+ // hips turn part of the way toward where they're running, and the chest a little away from the marker
+ const back=pr?0:-lean,hip=[f.b,f.h+bob,back*.62],nk=[f.b+sn*2,f.h+bob+cs*2,rl*.6],hy=pr?0:(Math.abs(md)>HP?md-Math.sign(md)*Math.PI:md)*go*.4,pt=pr||sl?f.t:f.t*.45,cy=pr||p.out?0:.16*f.hd;f.sh.position.z=back*.8+f.shz;
+ w.set(JT.pelvis,hip,[Math.sin(pt),Math.cos(pt),0],[Math.cos(hy)*Math.cos(pt),-Math.sin(pt)*Math.cos(hy),Math.sin(hy)]);w.set(JT.chest,hip,[nk[0]-hip[0],nk[1]-hip[1],nk[2]-hip[2]],[cs*Math.cos(cy),-sn*Math.cos(cy),Math.sin(cy)],1-.22*clamp(f.t*2-1.72,0,1)); // the ground flattens the jersey under someone lying down
+ const R1=f.hd>0?1:0,pi=o.pi??0,dn=p.out||pr?0:1-rise(p.up??gunUp()),rel=p.rl>0?.5+Math.sin(p.rl*8)*.12:0,aim=p.out||dn>.5?0:1;
+ mH.makeRotationFromEuler(eu.set(rl+.1*f.hd*aim,0,(o.pi||0)-(pr?0:.04),'XYZ')).setPosition(nk[0]+(pr?.42:.24),nk[1]+(pr?.16:.19),nk[2]+(rl*.25)+.05*f.hd*aim);w.place(JT.head,mH);
+ const g=[nk[0]+(pr?1.15:1.02)-dn*1.15,nk[1]-(pr?-.02:.1)-dn*(p.out?.75:.45+.38*f.h)-(p.out?1.1:0),nk[2]+(.2+.62*dn)*f.hd];mG.makeRotationFromEuler(eu.set(rel,0,pi-(p.out?1.1:rel*.6)-(p.dive>0?.5:0)-dn*2.75,'XYZ')).setPosition(...g);w.place(JT.gun,mG);
+ for(const s of[0,1]){const z=s?.5:-.5,q=s?1:-1,free=p.out&&s!==R1;
+  const up1=free?[nk[0]+.25,nk[1]+1.15,nk[2]+z*1.7]:null;
+  // On the start box one hand holds the marker back, and the other is ready to run.
+  const h=s===R1?hold(w,!!s,'grip',mG):free?putHand(w,!!s,handAt(up1,[0,1,0],[1,0,0])):dn>0?putHand(w,!!s,handAt([nk[0]+.62,nk[1]-1.35,nk[2]+z*1.35],[.75,-.5,-.25*q],[-.3,-.35,-q]),mG,Math.min(1,dn*1.4)):rel?putHand(w,!!s,new THREE.Matrix4().multiplyMatrices(mG,handAt([.12,.62,-.22*f.hd],[.35,.9,.1*f.hd],[.5,-.2,.8*f.hd]))):hold(w,!!s,'fore',mG);
+  limb(w,s?JT.armR:JT.armL,s?JT.foreR:JT.foreL,w.carry(JT.chest,SHO[s]),h,L1,L2,-.12,pr?-.45:-1,q*(free?1.4:.62));
+  // Down on the back knee when crouched and still. Up on both feet to move.
+  const kn=p.st===1?(1-Math.min(1,sp*.25))*Math.max(0,-q*f.hd):0,wk=ph+(s?0:Math.PI),st=pr?0:(p.st?.75:sp>1?0:.62)*q*f.hd,sw=Math.sin(wk)*am,l=Math.max(0,Math.cos(wk))*am*.55,tip=pr?-1.35:sl?(s===R1?.75:.1):-l*.7-kn*1.05-Math.max(0,-sw)*.35,up=FOOT+(tip<0?-Math.sin(tip)*.58:Math.sin(tip)*.3); // a tipped foot rests on its toe or heel
+  const ft=sl?[f.b+(s===R1?2.5:.7)*Math.cos(md),up,back+z*.8+(s===R1?2.5:.7)*Math.sin(md)]:pr?[f.b-2.5+Math.sin(wk)*.5*Math.min(1,sp*.2),up,z*1.5]:[f.b+Math.cos(md)*sw+st*(1-go),up+l,back+z*lerp(1.25,.55,go)+Math.sin(md)*sw];
+  const ky=hy*1.4,kx=lerp(1,.75,kn);limb(w,s?JT.thighR:JT.thighL,s?JT.shinR:JT.shinL,w.carry(JT.pelvis,HIPS[s]),ft,L3,L4,kx*Math.cos(ky),lerp(.25,-.05,kn),pr?z*3:z*.4+kx*Math.sin(ky),.22);
+  mH.makeRotationFromEuler(eu.set(0,pr||sl?0:-(hy*2.2)-.14*q,tip,'YXZ')).setPosition(...ft);w.place(s?JT.footR:JT.footL,mH)}
  return f}
 
 /* ---------- screen, camera, and your marker ---------- */
 let W=1,H=1,tall=false,stickR=54,gl=null,cam=null,handS=null,handC=null,hand=null,balls3=null,ptScale=0,cur=null,curT=0,edge=0,kick=0;
 const ov=$('o'),g2=ov.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-function init3(){gl=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});gl.autoClear=false;cam=new THREE.PerspectiveCamera(60,1,.12,1400);cam.rotation.order='YXZ';ptScale=Math.min(2,devicePixelRatio||1);
- handS=new THREE.Scene();handS.add(new THREE.HemisphereLight('#eaf5ff','#6aa368',2));const d=new THREE.DirectionalLight('#fff4dc',2);d.position.set(-1,2,1);handS.add(d);handC=new THREE.PerspectiveCamera(52,1,.05,20);dress();
+/* Sharpness is dots on the screen for each dot of the page. At 2, an iPad draws three times as many as an iPhone, so it gets 1.5 (Goldy's pick, Dec 28).
+   If a device can't keep up, frame() draws softer, and remembers what worked. Each new point then tries a step sharper (sharpen), unless that was too much twice. */
+const TOP=Math.min(PHONE?2:1.5,devicePixelRatio||1),tooMuch={},soften=v=>{opt.sharp=ptScale=v;slow=0;save();resize()};
+// Times three pictures a step sharper, while the camera is still flying in. Reading one dot back makes the graphics chip finish each one.
+function sharpen(){const was=ptScale,to=Math.min(TOP,was+.25);if(tooMuch[to]>1)return;const c=gl.getContext(),dot=new Uint8Array(4),one=()=>{draw(0,1);c.readPixels(0,0,1,1,c.RGBA,c.UNSIGNED_BYTE,dot)};soften(to);one();const t=performance.now();for(let i=0;i<3;i++)one();if(performance.now()-t>3e3*pace*.7)soften(was)}
+function init3(){gl=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});gl.autoClear=false;cam=new THREE.PerspectiveCamera(60,1,.12,1400);cam.rotation.order='YXZ';ptScale=clamp(opt.sharp||TOP,1,TOP);
+ handS=new THREE.Scene();handC=new THREE.PerspectiveCamera(52,1,.05,20);dress();
  balls3=new THREE.InstancedMesh(new THREE.SphereGeometry(1,8,6),new THREE.MeshBasicMaterial({toneMapped:false}),260);balls3.frustumCulled=false;balls3.setColorAt(0,new THREE.Color());scene.add(balls3);}
-function buildHand(){if(hand)handS.remove(hand);hand=new THREE.Group();const J=KIT[0].j;
- const m=new THREE.MeshPhongMaterial({vertexColors:true,specular:0x444444,shininess:50}),gun=new THREE.Mesh(bits(markerBits(J)),m),arm=new THREE.Mesh(bits([[CP,J,[-1.05,-.72,.12],[.1,0,-1.05],[.42,1.1,.42]],[SP,'#15191b',[-.06,-.27,0],[0,0,0],[.33,.38,.32]]]),m),off=new THREE.Mesh(bits([[CP,J,[-.3,-.85,-.42],[.5,0,-.85],[.38,1.2,.38]],[SP,'#15191b',[.5,-.26,-.03],[0,0,0],[.32,.34,.32]]]),m),pod=new THREE.Mesh(bits([[CP,'#dfeaf0',[0,0,0],[0,0,0],[.24,.6,.24]],[CY,COL[0],[0,-.36,0],[0,0,0],[.27,.12,.27]]]),m);
- hand.add(gun,arm,off,pod);hand.off=off;hand.pod=pod;hand.rotation.order='YXZ';handS.add(hand)}
-function resize(){if(!gl)return;W=innerWidth;H=innerHeight;tall=H>W;stickR=Math.min(W,H)>600?66:52;gl.setPixelRatio(ptScale);gl.setSize(W,H,false);const d=Math.min(2,devicePixelRatio||1);ov.width=W*d;ov.height=H*d;g2.dpr=d;still3=0;cam.aspect=handC.aspect=W/H;handC.fov=tall?66:52;handC.updateProjectionMatrix();mapDirty()}
+/* Your own marker, gloves, and sleeves: the same ones everyone sees on you. The pod only shows while you reload. */
+function buildHand(){if(hand){handS.remove(hand);hand.who.dispose()}hand=new THREE.Group();const w=hand.who=new Player(KIT[0],hand.looks=looks(P[0]),0,printOf(P[0]||{bid:0}),true);hand.pod=makePod();w.place(JT.gun,mG.identity());hand.add(w.mesh,hand.pod);hand.rotation.order='YXZ';handS.add(hand)}
+const PODM=new THREE.Matrix4();function holdOwn(r){const w=hand.who,q=hs<0?-1:1,R=q>0,A=[[JT.armL,JT.foreL],[JT.armR,JT.foreR]],load=r>.15;limb(w,...A[+R],[-1.5,-1.15,.35*q],hold(w,R,'grip',mG.identity()),L1,L2,-.2,-1,.6*q);
+ // loading: the free hand tips a pod into the hopper, lid end down
+ hand.pod.visible=load;if(load){hand.pod.position.set(.3,1.12-r*.22,0);hand.pod.rotation.set(0,-1.5*q,-.3,'ZYX');hand.pod.updateMatrix();PODM.copy(hand.pod.matrix)}const SH=load?[-.6,-.9,-1.2]:[-.75,-1.5+r*.9,-.95-r*.2];
+ limb(w,...A[+!R],[SH[0],SH[1],SH[2]*q],load?holdPod(w,!R,PODM):hold(w,!R,'fore',mG.identity()),L1,L2,-.2,-1,-.8*q)}
+function resize(){if(!gl)return;W=innerWidth;H=innerHeight;tall=H>W;stickR=Math.min(W,H)>600?66:52;gl.setPixelRatio(ptScale);gl.setSize(W,H,false);const d=Math.min(2,devicePixelRatio||1);ov.width=W*d;ov.height=H*d;g2.dpr=d;still3=due=0;cam.aspect=handC.aspect=W/H;handC.fov=tall?66:52;handC.updateProjectionMatrix();mapDirty()}
 const fovs=()=>tall?80:58,third=()=>!!opt.view3&&!watch;let zoomK=0,hs=1,rush=0;
 const lerp=(a,b,k)=>a+(b-a)*k;
 const EDGE=[];function edges(){const c=cam.position;for(const[o,x,z,r]of EDGE)o.visible=tpK<=0||(r?(c.x-x)*(75-x)>0:(c.z-z)*(60-z)>0)}
@@ -715,14 +747,14 @@ const o3=new THREE.Object3D(),c3=new THREE.Color(),q3=new THREE.Vector3();
 function toScreen(x,y,z){q3.set(x,z,y).project(cam);return q3.z>1?null:[(q3.x+1)*W/2,(1-q3.y)*H/2]}
 function draw(dt,al){now.value=opt.stain?-1:T;alive3(dt);const m=phase!=='demo',rc=phase==='recap',rp=phase==='replay'||rc,st=rc?recapNow():rp?rec[Math.min(rec.length-1,rep.f|0)]:null,me=P[0];setCam(dt,al);edges();
  for(const f of figs)if(f)f.g.visible=false;
- const L=st?st.p:P;for(const p of L){const wk=!st&&p.out&&p.wk;if(!rc&&P[p.i].gone)continue;const mine=m&&!rp&&!p.i&&third()&&phase!=='done',self=m&&!(mine&&tpK>.3)&&!watch&&!p.i&&!rp&&phase!=='done'&&S.fly<=0&&!(phase==='look'&&phT<1.7);if(self)continue;  if(wk){if(hyp(wk.x-cam.position.x,wk.y-cam.position.z)>2.6)pose({...p,st:0,lx:0,ly:0,vx:wk.vx,vy:wk.vy,step:wk.step,rl:0,dive:0},wk.x,wk.y,wk.a,dt).g.scale.setScalar(1);continue}
+ const L=!Player?[]:st?st.p:P;for(const p of L){const wk=!st&&p.out&&p.wk;if(!rc&&P[p.i].gone)continue;const mine=m&&!rp&&!p.i&&third()&&phase!=='done',self=m&&!(mine&&tpK>.3)&&!watch&&!p.i&&!rp&&phase!=='done'&&S.fly<=0&&!(phase==='look'&&phT<1.7);if(self)continue;  if(wk){if(hyp(wk.x-cam.position.x,wk.y-cam.position.z)>2.6)pose({...p,st:0,lx:0,ly:0,vx:wk.vx,vy:wk.vy,step:wk.step,rl:0,dive:0},wk.x,wk.y,wk.a,dt).g.scale.setScalar(1);continue}
   const x=st?p.x+p.lx:lerp(p.x0,px(p),al),y=st?p.y+p.ly:lerp(p.y0,py(p),al);if(m&&!rp&&hyp(x-cam.position.x,y-cam.position.z,HT[p.st]*.8-cam.position.y)<(mine?2.2:p.side?2.6:3.8)&&(!p.i||p.out||!p.side))continue; // don't look out from inside a body
-  const F=pose(p,x,y,p.a,rc?dt*(recapSlow()?RCP.slow:RCP.fast):dt,{i:rc?p.bid:p.i,pi:p.out?0:st?p.pi:p.ai&&p.lastFire>T-1?clamp(Math.atan2(p.aimZ-MZ[p.st],p.aimD),-.4,.4):p.ai?0:view.pitch});F.g.scale.setScalar(rc?recap.big:1)}
+  const F=pose(p,x,y,p.a,rc?dt*(recapSlow()?RCP.slow:RCP.fast):dt,{pi:p.out?0:st?p.pi:p.ai&&p.lastFire>T-1?clamp(Math.atan2(p.aimZ-MZ[p.st],p.aimD),-.4,.4):p.ai?0:view.pitch});F.g.scale.setScalar(rc?recap.big:1)}
  // paint in the air, stretched along its path so you can follow it
  let n=0;for(const b of st?st.b:balls){if(n>=260)break;const t=drawn(b,...b.tr),w=drawn(b,b.x,b.y,b.z),dx=w[0]-t[0],dy=w[1]-t[1],dz=w[2]-t[2],l=hyp(dx,dy,dz)||1,k=rc?st.k:rp?1:al,far=rc?clamp(hyp(b.x-cam.position.x,b.y-cam.position.z,cam.position.y)/22,1.5,5):clamp(hyp(b.x-cam.position.x,b.y-cam.position.z)/32,1,3),W=rc?.06:.04; // about real size up close, and a little bigger far away, so you can still follow it
   o3.position.set(t[0]+dx*k,t[2]+dz*k,t[1]+dy*k);o3.lookAt(q3.set(o3.position.x+dx,o3.position.y+dz,o3.position.z+dy));o3.scale.set(W*far,W*far,Math.min(rc?1.3:.8,.15+l*.11));o3.updateMatrix();balls3.setMatrixAt(n,o3.matrix);balls3.setColorAt(n++,c3.set(COL[b.s]))}balls3.count=n;balls3.instanceMatrix.needsUpdate=balls3.instanceColor.needsUpdate=true;
  gl.clear();if(rc)drawDark();else gl.render(scene,cam);
- const live=m&&!watch&&!rp&&phase!=='done'&&phase!=='look'&&!me.out&&S.fly<=0;if(live){drawHand(me,dt);if(!third()||tpK<=.3){gl.clearDepth();gl.render(handS,handC)}}
+ const live=m&&!watch&&!rp&&phase!=='done'&&phase!=='look'&&!me.out&&S.fly<=0;if(live&&hand){drawHand(me,dt);if(!third()||tpK<=.3){gl.clearDepth();gl.render(handS,handC)}}
  overlay(dt,live);if(rc)recapMarks(st)}
 /* ---------- the replay when you get hit ---------- */
 const ease=k=>{k=clamp(k,0,1);return k*k*(3-2*k)};
@@ -732,7 +764,7 @@ function recapCam(){const r=recap,fov=fovs(),q=Math.tan(fov*DEG/2),v=tall,A=W/H,
  let x=X-Math.cos(yaw)*h,y=Y-Math.sin(yaw)*h,z=-Math.sin(p)*d,w=yaw,t=p;const u=ease(r.t/RCP.zoom),o=r.from;if(u<1){x=lerp(o.x,x,u);y=lerp(o.y,y,u);z=lerp(o.z,z,u);w=o.yaw+adiff(yaw,o.yaw)*u;t=lerp(o.pitch,p,Math.min(1,u*1.5))}
  r.big=lerp(1,lerp(2,1.5,e),u);cam.fov=fov;cam.position.set(x,z,y);cam.rotation.set(t,-w-HP,0);cam.updateProjectionMatrix();cam.updateMatrixWorld();cam.f=[Math.cos(w),Math.sin(w)]}
 // the field first, then a dark sheet over it, then the players and paint on top at full brightness
-let darkS=null,darkC=null;function drawDark(){if(!darkS){darkS=new THREE.Scene();darkC=new THREE.OrthographicCamera(-1,1,1,-1,0,1);darkS.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({color:'#03100a',transparent:true,depthTest:false,depthWrite:false,toneMapped:false})))}
+let darkS=null,darkC=null;function drawDark(){if(!darkS){darkS=new THREE.Scene();darkC=new THREE.OrthographicCamera(-1,1,1,-1,0,1);darkS.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({color:'#03100a',transparent:true,depthTest:false,depthWrite:false})),...scene.children.filter(o=>o.isLight).map(o=>o.clone()));darkS.fog=scene.fog}
  const men=new Set([balls3]);for(const f of figs)if(f)men.add(f.g);const was=scene.children.map(o=>o.visible),bg=scene.background,show=t=>scene.children.forEach((o,i)=>o.visible=was[i]&&(o.isLight||men.has(o)===t));
  show(false);gl.render(scene,cam);darkS.children[0].material.opacity=.74*ease(recap.t/RCP.zoom);gl.render(darkS,darkC);gl.clearDepth();scene.background=null;show(true);gl.render(scene,cam);scene.background=bg;scene.children.forEach((o,i)=>o.visible=was[i])}
 function recapMarks(st){const c=g2,r=recap,on=ease(r.t/RCP.zoom*1.4-.4),big=Math.min(W,H)>600?1.35:1,done=r.f>=r.h.length-1;if(on<=0)return;c.globalAlpha=on;c.lineCap='round';
@@ -746,13 +778,13 @@ function recapMarks(st){const c=g2,r=recap,on=ease(r.t/RCP.zoom*1.4-.4),big=Math
  say2(done?r.n+' got you from '+Math.round(r.d)+' ft':end?'Slow motion':Math.ceil(s)+' seconds before the hit',H-(tall?64:34)*big,20);if(r.t>.5)say2('Tap to skip',H-(tall?42:14)*big,13);c.globalAlpha=1}
 // 0 to 1 becomes a swing: up off the box, a touch past the line, then settled on it
 const rise=u=>{if(u>=1)return 1;const k=Math.min(1,u/.68),e=1-(1-k)*(1-k);return e*1.05-(u>.68?.05*(u-.68)/.32:0)};
-function drawHand(p,dt){kick=Math.max(0,kick-dt*9);if(T-p.lastFire<.02)kick=Math.min(1,kick+.7);const sp=hyp(p.vx,p.vy),b=calm?0:Math.min(1,sp/18),s=p.step*.62,r=p.rl>0?Math.sin(clamp((1.7-p.rl)/1.7,0,1)*Math.PI):0,z=zoomK;
- hs+=((p.hd||1)-hs)*(1-Math.exp(-dt*16));const mid=1-Math.abs(hs),low=!tall&&H<460,side=(tall?.4:low?.42:.62)*hs;hand.position.set(lerp(side,.02,z)+Math.sin(s)*.05*b,lerp(low?-.8:-.74,low?-1:-.92,z)+Math.abs(Math.cos(s))*.05*b-r*.22-mid*.3,lerp(-1.75,-1.5,z)+kick*.06);{const k=tall?.56:.72;hand.scale.set(k,k,hs<0?-k:k)}hand.rotation.set(r*.35,HP+Math.atan(hand.position.x/40),Math.atan(-hand.position.y/40)+kick*.012+r*.35);
- {const d=1-rise(gunUp()),e=Math.max(0,d);if(d){hand.position.x+=e*.1;hand.position.y-=e*.5;hand.position.z-=e*.15;hand.rotation.z-=d*.95;hand.rotation.y+=d*.3}for(const m of[hand.children[1],hand.children[2]])m.visible=d<.3} // down on the start box, and coming up
- hand.pod.visible=r>.15;hand.off.position.set(-r*.35,r*.75-(r>.15?.1:0),-r*.05);hand.pod.position.set(.24,1.12-r*.22,-.05);hand.pod.rotation.z=2.6}
+function drawHand(p,dt){if(hand.looks!==looks(p))buildHand();kick=Math.max(0,kick-dt*9);if(T-p.lastFire<.02)kick=Math.min(1,kick+.7);const sp=hyp(p.vx,p.vy),b=calm?0:Math.min(1,sp/18),s=p.step*.62,r=p.rl>0?Math.sin(clamp((1.7-p.rl)/1.7,0,1)*Math.PI):0,z=zoomK;
+ hs+=((p.hd||1)-hs)*(1-Math.exp(-dt*16));const mid=1-Math.abs(hs),low=!tall&&H<460,side=(tall?.4:low?.42:.62)*hs;hand.position.set(lerp(side,.02,z)+Math.sin(s)*.05*b,lerp(low?-.8:-.74,low?-1:-.92,z)+Math.abs(Math.cos(s))*.05*b-r*.22-mid*.3,lerp(-1.75,-1.5,z)+kick*.06);{const k=tall?.56:.72;hand.scale.setScalar(k)}hand.rotation.set(r*.35*(hs<0?-1:1),HP+Math.atan(hand.position.x/40),Math.atan(-hand.position.y/40)+kick*.012+r*.35);
+ {const d=1-rise(gunUp()),e=Math.max(0,d);if(d){hand.position.x+=e*.1;hand.position.y-=e*.5;hand.position.z-=e*.15;hand.rotation.z-=d*.95;hand.rotation.y+=d*.3}} // down on the start box, and coming up
+ holdOwn(r)}
 
 // where the barrel tip shows on screen, so your paint is drawn leaving it and joining the crosshair line by 30 ft
-const TIP=new THREE.Vector3();function muzzle(){if(!hand)return null;hand.updateMatrixWorld();TIP.set(1.7,.16,0).applyMatrix4(hand.matrixWorld).project(handC);const k=Math.tan(cam.fov*DEG/2)*3,r=TIP.x*k*cam.aspect,u=TIP.y*k,a=view.yaw;return[-Math.sin(a)*r+Math.sin(view.pitch)*-Math.cos(a)*u,Math.cos(a)*r-Math.sin(view.pitch)*Math.sin(a)*u,Math.cos(view.pitch)*u]}
+const TIP=new THREE.Vector3();function muzzle(){if(!hand)return null;hand.updateMatrixWorld();TIP.set(1.87,.07,0).applyMatrix4(hand.matrixWorld).project(handC);const k=Math.tan(cam.fov*DEG/2)*3,r=TIP.x*k*cam.aspect,u=TIP.y*k,a=view.yaw;return[-Math.sin(a)*r+Math.sin(view.pitch)*-Math.cos(a)*u,Math.cos(a)*r-Math.sin(view.pitch)*Math.sin(a)*u,Math.cos(view.pitch)*u]}
 const drawn=(b,x,y,z)=>{const f=b.off?Math.max(0,1-hyp(x-b.ox,y-b.oy)/30):0;return f?[x+b.off[0]*f,y+b.off[1]*f,z+b.off[2]*f]:[x,y,z]};
 
 /* ---------- on top of the picture ---------- */
@@ -902,13 +934,32 @@ addEventListener('keyup',e=>S.keys[e.key.toLowerCase()]=false);
 addEventListener('resize',resize);document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true)});
 
 /* ---------- run ---------- */
-let still3=0,lt=0,acc=0,slow=0,stepD=0;
-function frame(t){if(!gl)return;requestAnimationFrame(frame);const dt=Math.min(.07,(t-lt)/1000||0);lt=t;if(!paused&&$('plan').hidden){acc+=dt;let n=0;while(acc>=1/60&&n++<4){tick(1/60);acc-=1/60}if(acc>.1)acc=0;if(phase!=='demo'&&phase!=='done')hudTick();const p=P[0],q=Math.floor(p.step*.62/Math.PI);if(q!==stepD){stepD=q;if(phase==='live'&&p.dive<=0&&p.slide<=0&&p.st===0)sfx('step')}}
- if(paused||!$('plan').hidden){if(still3++>2)return}else still3=0;
- draw(paused?0:dt,clamp(acc*60,0,1));
- // if this device can't keep up, draw a little softer
- slow+=((dt>.0215?1:0)-slow)*.02;if(slow>.6&&ptScale>1&&phase!=='demo'){ptScale=Math.max(1,ptScale-.25);slow=0;resize()}}
-function boot(){try{init3()}catch(e){$('load').textContent='This browser can’t draw 3D here.';onOpen(false);return}loadLayout(0);menu();spawn(true);resize();$('load').remove();requestAnimationFrame(frame);onOpen(true)}
+let still3=0,lt=0,acc=0,slow=0,stepD=0,due=0;
+/* Phones and tablets draw a steady 30 pictures a second, and computers up to 60 (Goldy, Dec 28). BEAT is how long each picture gets, and lt is when
+   the last one was drawn, both in thousandths of a second, like a touch's own time, because flick() compares the two. The game itself always moves in steps of
+   1/60 second, so its speed, your aim, and the paint are the same either way. An iPad can say it's a Mac, but no Mac has a touch screen. */
+const BEAT=1e3/(PHONE||navigator.maxTouchPoints>1&&/iPad|Macintosh|Android/.test(navigator.userAgent)?30:60);
+/* How long this device takes between pictures when nothing is being drawn: right after loading, and whenever you pause. In Low Power Mode Safari holds every
+   page to 30 a second, on a computer too. That isn't this device being slow, so the picture stays sharp. 0 until it's known. */
+let pace=0,quick=0;
+function frame(t){if(!gl)return;requestAnimationFrame(frame);
+ // Not this picture's turn yet? A late one doesn't push back the ones after it.
+ const late=t-due;if(late<-.16*BEAT)return;due=late<BEAT?due+BEAT+late*.2:t+BEAT;
+ const dt=Math.min(.07,(t-lt)/1e3);lt=t;if(hand&&!paused&&$('plan').hidden){acc+=dt;let n=0;while(acc>=1/60&&n++<4){tick(1/60);acc-=1/60}if(acc>.1)acc=0;if(phase!=='demo'&&phase!=='done')hudTick();const p=P[0],q=Math.floor(p.step*.62/Math.PI);if(q!==stepD){stepD=q;if(phase==='live'&&p.dive<=0&&p.slide<=0&&p.st===0)sfx('step')}}
+ if(paused||!$('plan').hidden||!Player||!pace){if(still3++>2){quick=still3>5?Math.min(quick,dt):dt;if(still3>8)pace=Math.max(BEAT/1e3,quick);return}}else still3=0;
+ slow+=((dt>pace*1.3?1:0)-slow)*.02;if(slow>.6&&ptScale>1&&phase!=='demo'){tooMuch[ptScale]=(tooMuch[ptScale]||0)+1;soften(Math.max(1,ptScale-.25))}
+ if(soon.length)soon.shift()();
+ draw(paused?0:dt,clamp(acc*60,0,1))}
+/* Whatever the menu doesn't show gets drawn once, very small, a little before each picture: each of the players' shapes, held either way, then paint, and
+   then your own arms and marker. Otherwise each one gets ready the first time it shows, and the game stutters. */
+const soon=[],once=f=>soon.push(()=>{gl.setViewport(0,0,8,8);f();gl.setViewport(0,0,W,H)}),bothWays=(w,f)=>{for(const left of[true,false]){w.swap(left);f();gl.render(handS,handC)}};
+async function people(){await load();const p=await import('./players'),R=p.rest,len=(a,b)=>R(a).distanceTo(R(b));({B:JT,Player,hold,holdPod,pod:makePod,put:putHand,at:handAt}=p);
+ SHO=[R(JT.armL),R(JT.armR)];HIPS=[R(JT.thighL),R(JT.thighR)];FOOT=R(JT.footR).y;L1=len(JT.armR,JT.foreR);L3=len(JT.thighR,JT.shinR);L4=len(JT.shinR,JT.footR);
+ const one=new Player(KIT[0],0,0),m=one.mesh;m.frustumCulled=false;once(()=>{handS.add(m);for(const far of[0,1,2])bothWays(one,()=>one.far(far));handS.remove(m);one.dispose()});
+ once(()=>{const n=[balls3.count,paint.count];balls3.count=paint.count=1;gl.render(scene,cam);[balls3.count,paint.count]=n});
+ await loadOwn();buildHand();once(()=>bothWays(hand.who,()=>{hand.pod.visible=true}))}
+function boot(){const cover=$('load'),fail=t=>{cover.textContent=t;document.body.append(cover);onOpen(false)};try{init3()}catch(e){return fail('This browser can’t draw 3D here.')}
+ loadLayout(0);menu();spawn(true);resize();draw(0,1);cover.remove();requestAnimationFrame(frame);onOpen(true);people().catch(()=>fail('The game didn’t load.'))}
 // Closing the game hands the phone its graphics memory back right away, before the 3D field opens again.
 function leave(to){save();stopTilt();if(ac)ac.close().catch(()=>{});if(gl){const g=gl;gl=null;g.dispose();g.forceContextLoss()}onLeave(to)}
 const font=document.fonts?Promise.race([Promise.all(['800 100px '+FF,'600 14px '+FF].map(q=>document.fonts.load(q))),new Promise(r=>setTimeout(r,1200))]).catch(()=>{}):Promise.resolve();
