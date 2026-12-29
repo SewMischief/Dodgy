@@ -4,7 +4,7 @@
 
 import type { Fact, Phase, TeamKey } from './types';
 import { nearNames } from './voiceNames.ts';
-import { plainOuts, takeFacts, TRADE, whoGotShot } from './voiceWords.ts';
+import { NOT_SURE, plainOuts, takeFacts, THEN_OUT, TRADE, whoGotShot } from './voiceWords.ts';
 
 const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
 const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
@@ -91,6 +91,12 @@ interface Found {
 /** A name the way a call has it: "D'Acquisto" is "dacquisto". */
 const said = (name: string) => name.toLowerCase().replace(/[’']/g, '');
 
+/** Takes the marks out of a call: "Moran's out" is Moran, but "Morans out" is only nearly his name. */
+function noMarks(text: string, players: VoicePlayer[]): string {
+  const names = new Set(players.flatMap((p) => said(p.name).split(/\s+/)));
+  return text.replace(/[’'](?!s\b)/g, '').replace(/([^\s’']+)[’']s\b/g, (all, w: string) => (names.has(w.toLowerCase()) ? w : all)).replace(/[’']/g, '');
+}
+
 /** Players mentioned, in the order said, and any name or number that fits more than one player (never picked). */
 export function findPlayers(text: string, players: VoicePlayer[], teamNames: Record<TeamKey, string>, placeWords: Set<string> = new Set()): { found: Found[]; unsure: string[] } {
   const found: Found[] = [];
@@ -119,8 +125,7 @@ export function findPlayers(text: string, players: VoicePlayer[], teamNames: Rec
     // A single name word that's also a bunker word ("Snake") only counts as part of the full name.
     for (const w of new Set(said(p.name).split(/\s+/).filter((w) => w.length >= 3 && !placeWords.has(w)))) byWord.set(w, [...(byWord.get(w) ?? []), p]);
   for (const [w, ps] of byWord) {
-    // "Moran's out" (its mark is gone by now), unless someone here is really called that ("Robert" and "Roberts").
-    const i = text.search(new RegExp(`\\b${esc(w)}${byWord.has(w + 's') ? '' : 's?'}\\b`));
+    const i = text.search(new RegExp(`\\b${esc(w)}\\b`));
     if (i < 0) continue;
     const left = team && ps.length > 1 ? ps.filter((p) => p.team === team) : ps;
     if (left.some((p) => taken.has(p))) continue; // already found by full name
@@ -207,7 +212,7 @@ const OUT_WORDS = /\b(out|hit|eliminated|elimd|elimmed|dead|gone|shot|tagged|bou
 
 export function parseVoice(raw: string, ctx: Ctx): Call {
   const said = raw.trim();
-  let text = ' ' + wordsToDigits(raw.replace(/[.,!?;:]/g, ' ').replace(/[’']/g, '')).replace(/\s+/g, ' ').trim() + ' ';
+  let text = ' ' + wordsToDigits(noMarks(raw.replace(/,\s*out\b/gi, ', called out').replace(/[.,!?;:]/g, ' '), ctx.players)).replace(/\s+/g, ' ').trim() + ' ';
   // "Point 3, ..." names the point; its number is never a player's.
   const pm = text.match(/\b(?:in |on )?point (?:number )?(\d{1,2})\b/);
   const point = pm ? Number(pm[1]) : undefined;
@@ -248,15 +253,17 @@ export function parseVoice(raw: string, ctx: Ctx): Call {
   }
   named = found.length > nearly.length || unsure.length > 0;
   if (unsure.length) return done(`“${unsure[0]}” fits more than one player`);
+  const NEG = /\b(wasnt|was not|werent|isnt|never|didnt|did not|no|not)\b/;
   if (TRADE.test(text)) {
+    if (NEG.test(text) || NOT_SURE.test(text)) return done('Didn’t catch a call');
     const [a, b, more] = [...new Set(found.map((f) => f.p))];
     if (!a || !b || more || a.team === b.team) return done('Who traded? Say it like “Moran trades with Holland”');
     cmds.push({ kind: 'out', who: a }, { kind: 'out', who: b });
     return done();
   }
-  const NEG = /\b(wasnt|was not|werent|isnt|never|didnt|did not|no|not)\b/;
   const did = whoGotShot(text);
   const victim = did && found.find((f) => f.at === did.to)?.p;
+  if (did && victim && NOT_SURE.test(text)) return done('Didn’t catch a call');
   if (did && victim && !NEG.test(text)) {
     const others = [...new Set(found.map((f) => f.p))].filter((p) => p !== victim);
     const by = others.length === 1 && found.some((f) => f.p === others[0] && f.at < did.from) ? others[0] : undefined;
@@ -277,6 +284,8 @@ export function parseVoice(raw: string, ctx: Ctx): Call {
   // Things worth counting go in with whatever else the call says about that player.
   if (facts.length) {
     if (!who) return done('Who was it?');
+    // Did he shoot, or get shot?
+    if (/\bshot (?:over|off) the top\b/.test(said.toLowerCase())) maybe = `unless ${who.name} is the one who got shot`;
     // "Moran wasn't shooting soup".
     if (NEG.test(text) && !/\bnot out\b/.test(text)) return done('Didn’t catch a call');
     cmds.push(...facts.map((fact) => ({ kind: 'fact' as const, who, fact })));
@@ -295,6 +304,7 @@ export function parseVoice(raw: string, ctx: Ctx): Call {
   }
 
   if (OUT_WORDS.test(noPhaseWords)) {
+    if (NOT_SURE.test(text)) return done('Didn’t catch a call');
     // "Moran out", "Moran got shot": the name comes first. "...shot Woodward" could mean Woodward did the shooting.
     const outAt = noPhaseWords.search(OUT_WORDS);
     if (whoF && outAt < (found.find((f) => f.p === whoF)?.at ?? 0)) return done(`Who is out? Say it like “${whoF.name} out”`);
@@ -358,6 +368,7 @@ export function parseVoice(raw: string, ctx: Ctx): Call {
   const two = same.some((pl) => pl.x !== same[0].x || pl.y !== same[0].y);
   const place = longer ? undefined : two ? same.find((pl) => pl.usual) : saidPlaces[0];
   const sides = (b: string) => ctx.places.some((pl) => pl.base === 'snake ' + b);
+  if (two && !longer && !place && !who) return done(`Who went to ${same[0].name}?`);
   if (two && !longer && !place) return done(`Which ${same[0].base}? ${sides(same[0].base!) ? `Say snake ${same[0].base} or Dorito ${same[0].base}` : 'There are two on the 50'}`);
   if (place) {
     if (!who) return done(`Who went to ${place.name}?`);
@@ -386,7 +397,7 @@ export function parseVoice(raw: string, ctx: Ctx): Call {
 
 const PHASE_LEAD = /^(off the (break|horn)|on the break|break ?out|mid ?game|close ?out|end ?game|then|and then|after that|(in |on )?point (number )?\w+)\b|^(actually|correction|wait|sorry|no|oh)\.?$/i;
 /** Short add-ons that belong to the call before them. */
-const TAIL = /^(shooting|firing|laning|(still )?alive|(on|off) the (break|horn)|in (the )?(breakout|mid ?game|close ?out)|at the \w+( \w+)?|(shooting |all )?soup|(and )?(called |is |he is |hes |shes )?clean|called out|still in|(shooting )?over the top|popping the top|(not|instead of) (the )?[\w ]{1,24})\.?$/i;
+const TAIL = /^(shooting|firing|laning|(still )?alive|(on|off) the (break|horn)|in (the )?(breakout|mid ?game|close ?out)|at the \w+( \w+)?|(shooting |all )?soup|(and )?(called |is |he is |hes |shes )?clean|still in|(shooting )?over the top|popping the top|(not|instead of) (the )?[\w ]{1,24})\.?$/i;
 
 /**
  * Splits what was heard into calls, at each sentence end, comma, "and", or "then" ("Holland to the snake and Howe
@@ -394,8 +405,8 @@ const TAIL = /^(shooting|firing|laning|(still )?alive|(on|off) the (break|horn)|
  * the call before it. Any other piece that names no player is its own line, so it can't change someone else's call.
  */
 export function splitCalls(text: string, ctx: Ctx): string[] {
-  const names = (t: string) => findPlayers(' ' + wordsToDigits(t.replace(/[.,!?;:]/g, ' ').replace(/[’']/g, '')) + ' ', ctx.players, ctx.teamNames, placeWords(ctx));
-  const nearly = (t: string) => nearNames(' ' + wordsToDigits(t.replace(/[.,!?;:]/g, ' ').replace(/[’']/g, '')).trim() + ' ', ctx.players, [], notNames(ctx)).length > 0;
+  const names = (t: string) => findPlayers(' ' + wordsToDigits(noMarks(t.replace(/[.,!?;:]/g, ' '), ctx.players)) + ' ', ctx.players, ctx.teamNames, placeWords(ctx));
+  const nearly = (t: string) => nearNames(' ' + wordsToDigits(noMarks(t.replace(/[.,!?;:]/g, ' '), ctx.players)).trim() + ' ', ctx.players, [], notNames(ctx)).length > 0;
   const standsAlone = (t: string) => nearly(t) || names(t).found.length > 0 || names(t).unsure.length > 0 || /^(we|they)\b|\b(we|they)\b.*\b(won|lost|win|lose|took|take)\b|\b(won|lost) the point\b|\bnext (moment|beat)\b|\bundo\b/i.test(t);
   // "Ben Challenger, the snake one": a bare name, then what they did.
   const onlyName = (t: string) => {
@@ -425,7 +436,7 @@ export function splitCalls(text: string, ctx: Ctx): string[] {
         calls.push((lead ? lead + ', ' : '') + piece);
         lead = '';
       } else if (PHASE_LEAD.test(piece) && !OUT_WORDS.test(piece)) lead = (lead ? lead + ', ' : '') + piece;
-      else if (calls.length && (TAIL.test(piece) || (hasAction(piece) && onlyName(calls[calls.length - 1])))) calls[calls.length - 1] += ', ' + piece;
+      else if (calls.length && (TAIL.test(piece) || (THEN_OUT.test(piece) && takeFacts(' ' + wordsToDigits(calls[calls.length - 1].replace(/[.,!?;:’']/g, ' ')) + ' ').facts.includes('ref')) || (hasAction(piece) && onlyName(calls[calls.length - 1])))) calls[calls.length - 1] += ', ' + piece;
       // Anything else that names no one is its own line (plain text to fix), never glued onto someone's call.
       else calls.push((lead ? lead + ', ' : '') + piece), (lead = '');
     }

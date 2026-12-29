@@ -102,3 +102,25 @@ test('a check on someone logged as out offers to put them back', () => {
   assert.deepEqual(r.removes, ['x']);
   assert.equal(r.rows[0].status, 'fix');
 });
+
+test('what the check of PR 333 found: an out is never lost, or made up', () => {
+  assert.equal(say('Holland got shot over the top by Moran'), 'holland out<moran');
+  assert.equal(say('Holland got shot over the top'), 'holland out');
+  assert.equal(say('Moran shot over the top by Holland'), 'moran out<holland');
+  assert.equal(say('Holland shot over the top'), 'holland top, ?');
+  assert.equal(say('Holland is bunkered in at snake 1'), 'holland move@27');
+  assert.equal(say('Holland got bunkered in snake 1'), 'holland out');
+  for (const t of ['Holland didn’t trade with Moran', 'Holland almost traded with Moran', 'Holland traded gunfights with Moran', 'Holland traded balls with Moran', 'Holland nearly got a ball in on Moran', 'Holland almost killed Moran', 'Holland could have killed Moran', 'Moran almost out']) assert.doesNotMatch(say(t), /out(,|<|$)/, t);
+});
+
+test('a ref check that ends in an out is both', () => {
+  for (const t of ['Holland paint check, out', 'Holland is being checked by the ref and is out', 'Ref checks Holland and calls him out', 'Ref checks Holland, out', 'Holland checked, he’s out', 'Holland checked, called out']) assert.equal(say(t), 'holland ref, holland out', t);
+  assert.match(say('Holland to snake 1, out'), /Who is out/);
+});
+
+test('an added "s" is only nearly the name, unless it is “’s”', () => {
+  assert.equal(say('Holland’s out'), 'holland out');
+  assert.equal(say("Holland's out, shot by Moran"), 'holland out<moran');
+  const r = run('Hollands out') as unknown as { rows: Array<{ near?: string[] }> };
+  assert.deepEqual(r.rows[0].near, ['hollands']);
+});
