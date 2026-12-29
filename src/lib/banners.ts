@@ -33,14 +33,18 @@ const SPOTS: Record<string, [number, number, number]> = {
   wanted: [0, 98, 280],
   dirtyDan: [547.5, 392, 340],
   pbrack: [1, 490, 295],
+  kinetic: [298, 490, 170],
+  northernLights: [470, 490, 170],
+  parkerBoyes: [642, 490, 100],
+  moBettahs: [744, 490, 250],
 };
 
 /** Each side, left to right as seen from the field. Looks random, but it's fixed, so it's the same every time. */
 export const SIDES = [
-  'uprising eclipseRetro uprisingSeattle findlay uprising dbsPark eclipseShoot kc uprisingSeattle eclipseGreen findlayPb uprising eclipse nwDark dirtyDan eclipseBlack uprising findlay nwLight dbsFace eclipseStar findlayPb dbsShop uprisingSeattle',
-  'uprising eclipseRetro dbsPark uprisingSeattle eclipseGreen uprising aka icd agd angel pbn pbrack dbsFace findlayPb dirtyDan dbsShop eclipseStar findlayPb nwDark uprisingSeattle findlay eclipse uprising',
-  'uprising eclipseBlack dbsFace findlayPb uprisingSeattle eclipseRetro dbsPark uprising eclipse uprisingSeattle nwLight findlay eclipseStar uprising findlayPb dbsShop eclipseShoot uprisingSeattle findlay',
-  'eclipseGreen uprisingSeattle findlayPb eclipseShoot dbsFace uprising nwDark eclipseBlack uprising dbsPark kc eclipseRetro wanted uprising dirtyDan dbsShop uprisingSeattle eclipse findlayPb uprising',
+  'uprising eclipseRetro uprisingSeattle findlay uprising dbsPark eclipseShoot kc uprisingSeattle eclipseGreen findlayPb uprising eclipse nwDark dirtyDan kinetic uprising findlay nwLight dbsFace eclipseStar findlayPb dbsShop uprisingSeattle',
+  'uprising eclipseRetro dbsPark uprisingSeattle eclipseGreen uprising aka icd agd angel pbn pbrack dbsFace findlayPb dirtyDan dbsShop eclipseStar parkerBoyes nwDark moBettahs findlay eclipse uprising',
+  'uprising eclipseBlack dbsFace findlayPb uprisingSeattle eclipseRetro dbsPark uprising northernLights uprisingSeattle nwLight findlay eclipseStar uprising findlayPb dbsShop eclipseShoot uprisingSeattle findlay',
+  'eclipseGreen uprisingSeattle findlayPb eclipseShoot dbsFace uprising nwDark eclipseBlack parkerBoyes dbsPark kc eclipseRetro wanted uprising dirtyDan dbsShop uprisingSeattle eclipse findlayPb uprising',
 ].map((s) => s.split(' '));
 
 /** Feet: banner height, its bottom edge, and the gap between banners. */
