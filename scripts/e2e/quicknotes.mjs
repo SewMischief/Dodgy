@@ -2,7 +2,7 @@
 //   node scripts/e2e/quicknotes.mjs
 // The Note button is beside the face on every page; a note saves by itself, starts as Just me, and is about what's
 // tapped; leaving right after typing loses nothing; the list finds it and opens it where it was made.
-import { chromium, devices, serveDist } from './serve.mjs';
+import { chromium, devices, serveDist, spotOnGlass } from './serve.mjs';
 
 let failures = 0;
 const server = await serveDist();
@@ -38,12 +38,7 @@ await Promise.all(['iPhone 15', 'iPad Pro 11 landscape'].map(async (device) => {
       r.onsuccess = () => done(r.result);
     };
   }));
-  /** Where a spot on the field is on screen, from the canvas's own size (7 ft of space around the field). */
-  const spot = async (x, y) => {
-    const c = await page.locator('canvas').first().boundingBox();
-    const s = Math.min(c.width / 164, c.height / 134);
-    return [c.x + (c.width - 150 * s) / 2 + x * s, c.y + (c.height - 120 * s) / 2 + y * s];
-  };
+  const spot = (x, y) => spotOnGlass(page, x, y);
 
   await page.goto(server.url);
   await btn.waitFor();
