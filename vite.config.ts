@@ -4,6 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { fileURLToPath } from 'node:url';
 import { readdirSync, readFileSync, renameSync } from 'node:fs';
 import type { Plugin } from 'vite';
+import { privateIn } from './src/field/private.ts';
 import { DECK_CACHE, DECK_DATA_CACHE } from './src/lib/offlineCaches.ts';
 import { RELEASE } from './src/lib/version.ts';
 
@@ -29,9 +30,24 @@ function fieldFiles(): Plugin {
     generateBundle() {
       for (const f of FIELD_FILES) this.emitFile({ type: 'asset', fileName: f, source: readFileSync(new URL('./public/' + f, import.meta.url)) });
     },
-    // field.html is the program's front page.
-    closeBundle() {
+    // field.html is the program's front page. A build that stopped has none, and says why itself.
+    writeBundle() {
       renameSync(new URL('./dist-field/field.html', import.meta.url), new URL('./dist-field/index.html', import.meta.url));
+    },
+  };
+}
+
+/** Stops Field Day's build when anything private is in its files (src/field/private.ts). */
+function nothingPrivate(): Plugin {
+  return {
+    name: 'dodgy-nothing-private',
+    generateBundle: {
+      // Last, so the pages themselves are in there.
+      order: 'post',
+      handler(_options, files) {
+        const found = Object.values(files).flatMap((f) => privateIn(f.type === 'chunk' ? f.code : Buffer.from(f.source).toString('latin1')).map((w) => `${w} (${f.fileName})`));
+        if (found.length) this.error(`Anyone can read Field Day's files, and these are in them: ${found.join(', ')}`);
+      },
     },
   };
 }
@@ -70,6 +86,7 @@ const field = defineConfig({
     react(),
     fieldFiles(),
     releaseFile(),
+    nothingPrivate(),
     VitePWA({
       registerType: 'prompt',
       manifest: {

@@ -1138,7 +1138,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
                 key={selBunker.id}
                 item={selBunker}
                 autoFocus
-                hint={`Name it (e.g. Viper) · ${selType.name}`}
+                hint={`Name it (e.g. Snake 1) · ${selType.name}`}
                 onChange={(patch) => nameEdit('bunkers', selBunker.id, patch)}
               />
               <NameSideChips side={settings.nameSide} onSide={(nameSide) => onSettings({ nameSide })} flip={settings.nameFlip} onFlip={(nameFlip) => onSettings({ nameFlip })} />
