@@ -1,6 +1,6 @@
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
 import { fogClumps } from './fogGround';
-import { BODY_UP, coneOutline, hiddenGround, type Opp, type SightBlocker } from './sight';
+import { BODY_UP, coneOutline, hiddenPieces, type Opp, type SightBlocker } from './sight';
 
 /**
  * Paints what the lit opps see onto field-sized pictures, worked out once per change:
@@ -15,6 +15,14 @@ const path = (x: CanvasRenderingContext2D, pts: number[]) => {
   x.moveTo(pts[0], pts[1]);
   for (let i = 2; i < pts.length; i += 2) x.lineTo(pts[i], pts[i + 1]);
   x.closePath();
+};
+
+const fillAll = (x: CanvasRenderingContext2D, groups: number[][][]) => {
+  for (const g of groups) {
+    x.beginPath();
+    for (const p of g) path(x, p);
+    x.fill('nonzero');
+  }
 };
 
 export function paintSight(outs: { color?: HTMLCanvasElement; simple?: HTMLCanvasElement }, list: Array<Opp & { eye: number }>, blockers: SightBlocker[]) {
@@ -41,7 +49,7 @@ export function paintSight(outs: { color?: HTMLCanvasElement; simple?: HTMLCanva
   const d = dark.getContext('2d')!;
   const one = canvas();
   const o = one.getContext('2d')!;
-  const views = lit.map((w) => ({ w, cone: coneOutline(w, w.eye), hidden: hiddenGround(w, w.eye, blockers) }));
+  const views = lit.map((w) => ({ w, cone: coneOutline(w, w.eye), hidden: hiddenPieces(w, w.eye, blockers) }));
   // 1. Hidden ground inside each view, all on one dark layer.
   d.setTransform(k, 0, 0, k, 0, 0);
   for (const v of views) {
@@ -50,33 +58,37 @@ export function paintSight(outs: { color?: HTMLCanvasElement; simple?: HTMLCanva
     path(d, v.cone);
     d.clip();
     d.fillStyle = '#000';
-    d.beginPath();
-    for (const p of v.hidden) path(d, p);
-    d.fill('nonzero');
+    fillAll(d, v.hidden);
     d.restore();
   }
   // 2. Each view's seen ground (worked out again when painting, so no extra full-size copies are kept).
-  const seenOf = (v: (typeof views)[number], fill: string) => {
+  const seenOf = (v: (typeof views)[number]) => {
     o.globalCompositeOperation = 'source-over';
     o.setTransform(1, 0, 0, 1, 0, 0);
     o.clearRect(0, 0, W, H);
     o.setTransform(k, 0, 0, k, 0, 0);
-    o.fillStyle = fill;
+    o.fillStyle = '#fff';
     o.beginPath();
     path(o, v.cone);
     o.fill();
     o.globalCompositeOperation = 'destination-out';
-    o.beginPath();
-    for (const p of v.hidden) path(o, p);
-    o.fill('nonzero');
+    fillAll(o, v.hidden);
     o.globalCompositeOperation = 'source-over';
   };
   // Seen ground of every view together, in white: wipes the dark layer and is the simple look's light part.
   const seen = canvas();
   const s = seen.getContext('2d')!;
+  const c = outs.color?.getContext('2d');
+  if (c) c.globalAlpha = 0.5;
   for (const v of views) {
-    seenOf(v, '#fff');
+    seenOf(v);
     s.drawImage(one, 0, 0);
+    if (!c) continue;
+    // The same ground in this opp's own color.
+    o.globalCompositeOperation = 'source-in';
+    o.fillStyle = v.w.color;
+    o.fillRect(0, 0, FIELD_LENGTH, FIELD_WIDTH);
+    c.drawImage(one, 0, 0);
   }
   d.setTransform(1, 0, 0, 1, 0, 0);
   d.globalCompositeOperation = 'destination-out';
@@ -89,14 +101,11 @@ export function paintSight(outs: { color?: HTMLCanvasElement; simple?: HTMLCanva
     c.drawImage(seen, 0, 0);
     c.globalAlpha = 1;
   }
-  if (outs.color) {
-    const c = outs.color.getContext('2d')!;
-    c.globalAlpha = 0.5;
+  if (c) {
+    // Under the colors: only where no one sees.
+    c.globalCompositeOperation = 'destination-over';
     c.drawImage(dark, 0, 0);
-    for (const v of views) {
-      seenOf(v, v.w.color);
-      c.drawImage(one, 0, 0);
-    }
+    c.globalCompositeOperation = 'source-over';
     c.globalAlpha = 1;
   }
 }
@@ -136,9 +145,7 @@ export function paintZone(out: HTMLCanvasElement, list: Array<Opp & { eye: numbe
       path(o, cone);
       o.fill();
       o.globalCompositeOperation = 'destination-out';
-      o.beginPath();
-      for (const p of hiddenGround(w, w.eye, blockers, undefined, up)) path(o, p);
-      o.fill('nonzero');
+      fillAll(o, hiddenPieces(w, w.eye, blockers, undefined, up));
       o.globalCompositeOperation = 'source-over';
       for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) x.drawImage(one, dx, dy);
     }

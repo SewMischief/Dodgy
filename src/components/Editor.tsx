@@ -28,7 +28,7 @@ import ShotPanel from './ShotPanel';
 import ShotSimCard, { SimButtons } from './ShotSimCard';
 import { setSim, useSim } from '../lib/shotSimStore';
 import { firstShot, hits2d } from '../lib/shotSim2d';
-import { blockersOf } from '../lib/library';
+import { loadBlockers, useBlockers } from '../lib/useBlockers';
 import { gunFor, lanePaint, shooterHeight } from '../lib/laneLook';
 import { codesOn, pickedName, plainNames, setPub, twoLines } from '../lib/publicNames';
 import PublicName from './PublicName';
@@ -102,6 +102,8 @@ interface Props {
   /** Opens straight into the game (a Play button in Fields). */
   play?: boolean;
 }
+
+const NO_BUNKERS: PlacedBunker[] = [];
 
 export default function Editor({ layoutId, library, settings, onSettings, onBack, walk: walkProp, onSection, review = false, onReview, sandbox, spot, play }: Props) {
   const [layout, setLayout] = useState<Layout | null>(null);
@@ -399,6 +401,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       : null;
   useGuidePage('sandbox');
 
+  // What the bunkers block for the 2D shot simulator.
+  const simBlockers = useBlockers(layout?.bunkers ?? NO_BUNKERS, library, !!sim && !view3d);
   if (!layout) {
     return (
       <div className="loading">
@@ -793,13 +797,13 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   );
 
   const toggleSim = () => {
-    if (!sim) setSim(layout.id, firstShot(gunFor(shooterHeight(settings)), blockersOf(layout.bunkers, library)));
+    if (!sim) void loadBlockers().then((blockersOf) => setSim(layout.id, firstShot(gunFor(shooterHeight(settings)), blockersOf(layout.bunkers, library))));
     // The other view (2D or 3D) may have removed the shot while this one's card was open.
     setSimOpen(!sim || !simOpen);
     setShotOpen(false);
     setWxOpen(false);
   };
-  const simHits = simOpen && sim && !view3d ? hits2d(sim, lanePaint(settings), blockersOf(layout.bunkers, library)) : null;
+  const simHits = simOpen && sim && simBlockers ? hits2d(sim, lanePaint(settings), simBlockers) : null;
   const walkSections: WalkSection[] = [
             {
               title: SHOW_LAYERS,
@@ -1027,6 +1031,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             mode={mode}
             sight={sight}
             sim={view3d ? null : sim}
+            simBlockers={simBlockers}
             onSim={(s, final) => setSim(layoutId, s, final)}
             pubLabels={pubNames}
             tapBunkers={noting || (!review && naming)}

@@ -4,7 +4,7 @@ import { STD_PAINT } from '../physics/lanes.ts';
 
 /**
  * A shot's path from above (field x, y pairs), stopped at the first bunker it isn't high enough to clear, or the ground.
- * Bunkers count as straight-sided here, like 2D Sightlines; 3D uses their real shapes.
+ * Bunkers block with their real shapes, in layers (blockShape.ts).
  */
 export function pathFrom(path: Path, at: ShotSim, dir: number, blockers: SightBlocker[]): number[] {
   const a = (dir * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
@@ -24,7 +24,7 @@ export function pathFrom(path: Path, at: ShotSim, dir: number, blockers: SightBl
   return out;
 }
 
-/** Balls that hit the target, with bunkers as straight-sided as the drawing: close to 3D's count, not always the same. */
+/** Balls that hit the target, with bunkers in layers: close to 3D's count, not always the same. */
 export function hits2d(at: ShotSim, paint: number, blockers: SightBlocker[]): SimHits {
   const a = aimShot(at, paint), { balls } = simShots(a);
   const r = (a.dir * Math.PI) / 180;
