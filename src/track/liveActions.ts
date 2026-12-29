@@ -64,7 +64,6 @@ export async function endPractice(): Promise<void> {
   const gone = new Set((await listMatches(true)).filter((m) => m.tournamentId === PRACTICE_ID).map((m) => m.id));
   for (const id of gone) await deleteMatch(id);
   // Its talk and notes go too.
-  const notes = await import('./gameNotesStore');
-  for (const n of await notes.listNotes()) if (gone.has(n.matchId)) await notes.deleteNote(n.id);
+  await (await import('./gameNotesStore')).deleteGameNotes(gone);
   await deleteTournament(PRACTICE_ID);
 }

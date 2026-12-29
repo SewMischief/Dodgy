@@ -27,6 +27,14 @@ export async function deleteNote(id: string): Promise<void> {
   await update((all) => all.filter((n) => n.id !== id));
 }
 
+/** A deleted game's notes and recordings. */
+export async function deleteGameNotes(matchIds: Iterable<string>): Promise<void> {
+  const ids = new Set(matchIds);
+  const out = (await listNotes()).filter((n) => ids.has(n.matchId));
+  await Promise.all(out.map((n) => del(clipKey(n.id))));
+  if (out.length) await update((all) => all.filter((n) => !ids.has(n.matchId)));
+}
+
 export const clipAudio = (id: string) => get(clipKey(id)) as Promise<string | undefined>;
 
 /** Clears clips' audio from this device (their notes and words stay). */

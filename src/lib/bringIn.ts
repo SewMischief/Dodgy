@@ -26,14 +26,14 @@ export function kindOf(text: string): FileKind {
 export type BringInResult = { message: string } | { backup: { text: string; at: number; items: number } };
 
 /** Brings one file in. A full backup isn't restored here: it comes back for the "Restore?" question first. */
-export async function bringIn(text: string, staffId?: string): Promise<BringInResult> {
+export async function bringIn(text: string): Promise<BringInResult> {
   switch (kindOf(text)) {
     case 'backup': {
       const r = (await import('./backup')).readBackup(text);
       return { backup: { text, at: r.at, items: r.items } };
     }
     case 'track':
-      return { message: await (await import('../track/io')).importAny(text, staffId) };
+      return { message: await (await import('../track/io')).importAny(text) };
     case 'archive': {
       const r = await (await import('../archive/store')).importPack(text);
       return { message: `${r.name} added to the Archive.` };

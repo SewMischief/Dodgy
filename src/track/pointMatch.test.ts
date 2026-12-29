@@ -95,3 +95,43 @@ test('a point left by going back to picking players isn’t a point yet', () => 
   const next = { events: [], started: false };
   assert.deepEqual(pointSlots([{ points: [...pts('AB'), { ...next, started: undefined }] }, { points: [...pts('AB'), next] }]), [[0, 0], [1, 1], [2, 2]]);
 });
+
+/** Points at these seconds, 80 seconds long, as [start, winner]. */
+const at = (list: Array<[number, string, object?]>) => ({ points: list.map(([s, w, more]) => ({ winner: w as 'A' | 'B', began: T + s * 1000, ended: T + s * 1000 + 80_000, ...more })) });
+
+test('a point tapped in after it was played is still one point, whoever was late', () => {
+  const live = at([[0, 'A'], [200, 'B'], [400, 'A'], [600, 'B'], [800, 'A']]);
+  const late = at([[0, 'A'], [200, 'B'], [530, 'A'], [600, 'B'], [800, 'A']]);
+  for (const both of [[live, late], [late, live]]) {
+    const { slots, doubts } = lineUp(both);
+    assert.deepEqual([slots, doubts], [[[0, 0], [1, 1], [2, 2], [3, 3], [4, 4]], []]);
+  }
+  assert.deepEqual([...lineUp([live, late]).late], ['2:1'], 'and its times are left out');
+  assert.deepEqual([...lineUp([late, live]).late], ['2:0']);
+  // The last point, with a third scout who saw it live.
+  const end = at([[0, 'A'], [200, 'B'], [400, 'A'], [600, 'B'], [930, 'A']]);
+  assert.deepEqual(pointSlots([end, live, live]), [0, 1, 2, 3, 4].map((i) => [i, i, i]));
+});
+
+test('two real points that each scout has one of are never joined unasked', () => {
+  // One missed the third point, the other the fourth, and the same team won both.
+  const x = at([[0, 'A'], [200, 'B'], [600, 'A'], [800, 'A']]);
+  const y = at([[0, 'A'], [200, 'B'], [400, 'A'], [800, 'A']]);
+  const { slots, doubts } = lineUp([x, y]);
+  assert.deepEqual(slots, [[0, 0], [1, 1], [-1, 2], [2, -1], [3, 3]]);
+  assert.deepEqual(doubts.map((d) => [d.slot, d.one]), [[3, false]]);
+  // Said to be one, then said to be two.
+  assert.deepEqual(lineUp([x, y], () => true).slots, [[0, 0], [1, 1], [2, 2], [3, 3]]);
+  assert.deepEqual(lineUp([x, y], () => false).slots, slots);
+  // Another winner too: nothing to ask.
+  assert.deepEqual(lineUp([x, at([[0, 'A'], [200, 'B'], [400, 'B'], [800, 'A']])]).doubts, []);
+});
+
+test('a scoreboard set at both, or the breakouts, settle it without asking', () => {
+  const run = (x: number) => ['1', '2'].map((player) => ({ kind: 'move', phase: 0, team: 'A', player, x, y: 20 }));
+  const pair = (one: object, two: object) => lineUp([at([[0, 'A'], [200, 'B'], [650, 'A', one], [800, 'A']]), at([[0, 'A'], [200, 'B'], [400, 'A', two], [800, 'A']])]);
+  assert.deepEqual([pair({ start: [1, 1] }, { start: [1, 1] })].map((r) => [r.slots.length, r.doubts.length]), [[4, 0]]);
+  assert.deepEqual([pair({ start: [2, 1] }, { start: [1, 1] })].map((r) => [r.slots.length, r.doubts.length]), [[5, 0]]);
+  assert.deepEqual([pair({ sideA: 'left', events: run(40) }, { sideA: 'left', events: run(41) })].map((r) => [r.slots.length, r.doubts.length]), [[4, 0]]);
+  assert.deepEqual([pair({ sideA: 'left', events: run(40) }, { sideA: 'left', events: run(60) })].map((r) => [r.slots.length, r.doubts.length]), [[5, 0]]);
+});

@@ -46,7 +46,8 @@ export function gameRows(combined: Combined[], tour: Tournament, notesByMatch: M
         label: c.copies.find((x) => scheduled.has(x.label ?? ''))?.label ?? m.label ?? '',
         us,
         them,
-        points: m.points.length,
+        // The next one, not played yet, isn't one.
+        points: m.points.filter((p) => p.done).length,
         copies: c.copies.length,
         toSettle: toSettle(c).length,
         notes: c.copies.reduce((s, x) => s + (notesByMatch.get(x.id) ?? 0), 0),

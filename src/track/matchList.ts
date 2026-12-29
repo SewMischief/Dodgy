@@ -3,7 +3,7 @@
 // in Stats; nothing is deleted. Pure helpers; TournamentScreen draws them.
 import type { Game, Tournament } from './types.ts';
 import type { MatchSummary } from './store.ts';
-import { matchKey, whenKey } from './keys.ts';
+import { byWhen, gone, matchKey } from './keys.ts';
 import { gameLabel, ownLog } from './liveGame.ts';
 import { gameParts } from './sameGame.ts';
 
@@ -17,11 +17,11 @@ export function groupCopies(matches: MatchSummary[]): MatchGroup[] {
   // Newest first, wherever a joined log came in the list.
   const at = new Map(matches.map((m, i) => [m, i]));
   const games = gameParts(matches).map((parts) => parts.flat().sort((a, b) => at.get(a)! - at.get(b)!));
-  return games.sort((a, b) => at.get(a[0])! - at.get(b[0])!).map((copies) => ({ mine: copies.find((c) => !c.imported) ?? copies[0], copies }));
+  return games.sort((a, b) => at.get(a[0])! - at.get(b[0])!).map((copies) => ({ mine: copies.find((c) => !c.imported && !c.endedAt) ?? copies.find((c) => !c.imported) ?? copies[0], copies }));
 }
 
-/** Still being scouted: Game over hasn't been tapped on any copy. */
-export const inProgress = (g: MatchGroup): boolean => !g.copies.some((c) => c.endedAt);
+/** Still being scouted: Game over hasn't been tapped on this device's log. With none here, on nobody's. */
+export const inProgress = (g: MatchGroup): boolean => (g.mine.imported ? !g.copies.some((c) => c.endedAt) : !g.mine.endedAt);
 
 /** The key a scheduled game's match gets, so every staff copy of it lines up. Our team is A (blue) when we play. */
 export function scheduledMatch(tour: Tournament, g: Game): { teamA: string; teamB: string; label: string; key: string } {
@@ -31,11 +31,16 @@ export function scheduledMatch(tour: Tournament, g: Game): { teamA: string; team
   return { teamA, teamB, label, key: matchKey(tour.id, teamA, teamB, label) };
 }
 
-/** The first game in the schedule that hasn't been played and has no match on this device yet. */
-export function upNext(tour: Tournament, matches: MatchSummary[]): Game | undefined {
-  return (tour.games ?? [])
-    .filter((g) => g.upcoming)
-    .sort((a, b) => whenKey(a) - whenKey(b))
+/** Games still to play, in order. One nobody scored is left out once its time is past (`start`: the event's first day). */
+function toPlay(tour: Tournament, start?: string, now = Date.now()): Game[] {
+  const games = tour.games ?? [];
+  const past = gone(games, start, now);
+  return games.filter((g) => g.upcoming && !past(g)).sort(byWhen(games));
+}
+
+/** The first game still to play that has no match on this device yet. */
+export function upNext(tour: Tournament, matches: MatchSummary[], start?: string, now?: number): Game | undefined {
+  return toPlay(tour, start, now)
     .find((g) => !matches.some((m) => m.key === scheduledMatch(tour, g).key) && !ownLog(matches, tour, g));
 }
 
@@ -67,10 +72,9 @@ export function byDay(groups: MatchGroup[], now: number): Array<{ day: string; g
  * Teams in the next scheduled games (Teams tab on phones, Goldy's pick Scout-G): the first `games` unplayed games (2 by default, so the list fits a phone)
  * in schedule order, each team once, with when its next game is.
  */
-export function playingNext(tour: Tournament, games = 2): Array<{ teamId: string; when: string }> {
+export function playingNext(tour: Tournament, start?: string, now?: number, games = 2): Array<{ teamId: string; when: string }> {
   const out: Array<{ teamId: string; when: string }> = [];
-  const next = (tour.games ?? []).filter((g) => g.upcoming).sort((a, b) => whenKey(a) - whenKey(b)).slice(0, games);
-  for (const g of next) {
+  for (const g of toPlay(tour, start, now).slice(0, games)) {
     const when = [g.day, g.time].filter(Boolean).join(' ');
     for (const id of [g.a, g.b]) if (!out.some((x) => x.teamId === id)) out.push({ teamId: id, when });
   }

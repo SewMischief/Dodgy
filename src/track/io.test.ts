@@ -181,3 +181,32 @@ test('a file says which trip its tournament is, and its first day', async () => 
   assert.equal(matchFile(gameOn('my'), tourOn('my'), events).start, '2027-06-01');
   assert.equal(matchFile(gameOn('xx'), tourOn('xx'), events).trip, undefined);
 });
+
+const pointed = (d: string, n: number, more: Partial<Match> = {}) => {
+  const [first] = gameOn(d).points;
+  return gameOn(d, { points: Array.from({ length: n }, (_, i) => ({ ...first, id: `p${i + 1}` })), ...more });
+};
+const points = async (id: string) => (await loadMatch(id))!.points.length;
+
+test('an older file doesn’t take the place of a teammate’s newer log', async () => {
+  await importAny(file('xx', { match: pointed('xx', 3, { updatedAt: 30 }) }));
+  assert.match(await importAny(file('xx', { match: pointed('xx', 1, { updatedAt: 10, picks: { q: 'a' } }) })), /1 already here.*newer, so it stayed/);
+  assert.equal(await points('xxgame'), 3);
+  // What was settled in it still counts.
+  assert.deepEqual((await loadMatch('xxgame'))!.picks, { q: 'a' });
+  await importAny(file('xx', { match: pointed('xx', 5, { updatedAt: 50 }) }));
+  assert.equal(await points('xxgame'), 5);
+});
+
+test('my own log comes back from a newer file, and stays mine', async () => {
+  const sent = (n: number, updatedAt: number) => file('my', { match: pointed('my', n, { updatedAt }) });
+  await saveMatch(pointed('my', 2, { updatedAt: 20 }));
+  assert.match(await importAny(sent(1, 10)), /newer, so it stayed/);
+  assert.equal(await points('mygame'), 2);
+  assert.equal(await importAny(sent(4, 40)), 'Added 1 match');
+  assert.equal(await points('mygame'), 4);
+  assert.ok(!(await loadMatch('mygame'))!.imported);
+  // A newer one without points that mine has never drops them.
+  assert.match(await importAny(sent(3, 60)), /yours stayed/);
+  assert.equal(await points('mygame'), 4);
+});
