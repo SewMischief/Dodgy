@@ -4,7 +4,7 @@
 
 import type { Fact, PenaltyLevel, Phase, TeamKey } from './types';
 import { nearNames } from './voiceNames.ts';
-import { aboutThem, type Doubt, doubtIn, doubtOfAll, doubtThere, leadOf, noCounts, NOT_IT, outWord, short, STILL_IN, WAVED_OFF } from './voiceSure.ts';
+import { ABLE, aboutThem, type Doubt, doubtIn, doubtOfAll, doubtThere, leadOf, noCounts, NO_POINT, NOT_IT, outWord, short, STILL_IN, WAVED_OFF } from './voiceSure.ts';
 import { plainOuts, takeFacts, THEN_OUT, TRADE, whoGotShot } from './voiceWords.ts';
 
 const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
@@ -103,6 +103,8 @@ interface Found {
 
 /** A name the way a call has it: "D'Acquisto" is "dacquisto". */
 const said = (name: string) => name.toLowerCase().replace(/[’']/g, '');
+/** All of it, with no quotes or dashes either: 'Noel "Big Cat" Grey-Webb' is "noel big cat grey webb". */
+const allSaid = (name: string) => said(name).replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
 
 /** Takes the marks out of a call: "Moran's out" is Moran, but "Morans out" is only nearly his name. */
 function noMarks(text: string, players: VoicePlayer[]): string {
@@ -130,7 +132,7 @@ export function findPlayers(text: string, players: VoicePlayer[], teamNames: Rec
   const taken = new Set(found.map((f) => f.p));
   // Full names first, then single first or last names that fit exactly one player.
   for (const p of players) {
-    const full = said(p.name).trim();
+    const full = allSaid(p.name);
     const i = full ? text.search(new RegExp(`\\b${esc(full)}\\b`)) : -1;
     if (i >= 0 && !taken.has(p)) found.push({ p, at: i, len: full.length }), taken.add(p);
   }
@@ -233,12 +235,14 @@ function signsOf(text: string, ctx: Ctx, found = findPlayers(text, ctx.players, 
   const teams = (['A', 'B'] as const).flatMap((k) => teamCalled(k, ctx.teamNames)).map(esc).join('|');
   const whose = (more = '') => new RegExp(`(?<= )(?:(?:the|that|this|theirs?|there|theyre|our|his|her|its|my|own|other|far|farther|further|opposing|teams?|sides?|opponents?|enemys?${more}) )*$`);
   for (const p of places) {
-    const lead = text.slice(0, p.at).match(whose(p.whose === 'A' || p.whose === 'B' ? `|(?:${teams})s?` : ''))?.[0].length ?? 0;
+    // "The snake 1 shot" is one to take, so its "the" stays for voiceSure.ts to see.
+    const shot = /^ (?:shots?|hits?) /.test(text.slice(p.at + p.name.length));
+    const lead = shot ? 0 : (text.slice(0, p.at).match(whose(p.whose === 'A' || p.whose === 'B' ? `|(?:${teams})s?` : ''))?.[0].length ?? 0);
     put(p.at - lead, lead + p.name.length, '#');
   }
   for (const f of found) put(f.at, f.len, '@');
   // "Holland number 7", found by the number. "Will" and "Drew" say something else when they aren't next to the rest of the name.
-  const names = found.flatMap((f) => [said(f.p.name).trim(), ...said(f.p.name).split(/\s+/).filter((w) => w.length > 2 && !/^(?:will|may|hope|drew|out|shot)$/.test(w))]).filter(Boolean).map(esc);
+  const names = found.flatMap((f) => [allSaid(f.p.name), ...said(f.p.name).split(/\s+/).filter((w) => w.length > 2 && !/^(?:will|may|hope|drew|out|shot)$/.test(w))]).filter(Boolean).map(esc);
   if (names.length) m = m.replace(new RegExp(`\\b(?:${names.join('|')})\\b`, 'g'), as('@'));
   return m.replace(new RegExp(`\\b(?:(?:from|for|of|on|with) )?(?:the )?(?:${teams})s?\\b`, 'g'), as('&')).replace(WHEN, as(' '));
 }
@@ -333,7 +337,8 @@ const OUT_WORDS = /\b(out|hit|eliminated|elimd|elimmed|dead|gone|shot|tagged|bou
 
 /** A call as it's read: lower case, no punctuation or marks, numbers as digits, and a space at each end. */
 const plainText = (t: string, ctx: Ctx) => {
-  const words = noMarks(t.toLowerCase().replace(/\b\d{1,2}:\d\d\b/g, ' ').replace(/#\s*(?=\d)/g, 'number ').replace(/[-.,!?;:]/g, ' '), ctx.players).replace(/\s+/g, ' ').replace(/\bbrake(?=s?\b|out\b)/g, 'break');
+  const typed = t.toLowerCase().replace(/\b\d{1,2}:\d\d\b/g, ' ').replace(/#\s*(?=\d)/g, 'number ').replace(/@/g, ' at ').replace(/&/g, ' and ').replace(ABLE, 'could');
+  const words = noMarks(typed.replace(/[^\p{L}\p{M}\p{N}’']/gu, ' '), ctx.players).replace(/\s+/g, ' ').replace(/\bbrake(?=s?\b|out\b)/g, 'break');
   return ` ${wordsToDigits(noCounts(words, placeWords(ctx)).trim())} `.replace(/ +/g, ' ');
 };
 
@@ -344,9 +349,10 @@ export const pointSaid = (line: string): number | undefined => Number(wordsToDig
 
 /** Said to take back what came right before. "No" only by itself or before "he": not "no doubt" or "no penalty". */
 const NO_WAIT = [
-  String.raw`no(?:pe)?(?=\W*$|\s*[,.!?;]|\s+(?:wait|no|way|sorry|scratch|actually|he|she|it|they|that|not|make|my|i)\b)(?: way(?=\W*$|\s*[,.!?;]|\s+(?:he|she|it|they)\b))?`,
+  String.raw`no(?:pe)?(?=\W*$|\s*[,.!?;]|\s+(?:wait|no|way(?! (?:back|out|in|to|around|through|for)\b)|sorry|scratch|actually|he|she|it|they|that|not|make|my|i|we)\b)(?: way(?=\W*$|\s*[,.!?;]|\s+(?:he|she|it|they)\b))?`,
   'nah|sorry|oops|whoops|my (?:bad|mistake|fault)|(?:scratch|strike|cancel|delete|forget) (?:that|it)|undo(?: (?:that|it))?|take (?:that|it) back|never ?mind|i mean|i meant|correction|excuse me',
   String.raw`(?<!\b(?:to|not|can|could|will|did|\w+n['’]?t) )make that|or (?:was|is) (?:it|that)|or maybe|actually (?:no\b|(?:it|that)(?:['’]?s| was| is)(?= ))|(?:it|that)(?:['’]?s| was| is) (?:wrong|not (?:right|true))`,
+  String.raw`(?<!\b(?:the|an?|some) )wrong (?:guy|player|person|kid|one|name|number|team|side|point)|(?:(?:i['’]?m )?(?:just |only )|i['’]?m |(?<!\b(?:just|only|m) ))(?:kidding|joking)|i was wrong(?: about (?:that|it|him|her))?`,
 ].join('|');
 /** These only do when the same thing is said again after them: "Holland out, wait, Howe out". */
 const HOLD_ON = String.raw`(?<!\b(?:to|will|would|should|must|can|could|had|let|and) )(?:wait|hold on|hang on|hold up)|actually`;
@@ -354,13 +360,31 @@ const CUE = String.raw`(?:(?:${NO_WAIT}|${HOLD_ON})(?![\w’'])[\s,.!;]*)+`;
 const CUE_FIRST = new RegExp(String.raw`^\W*(?:(?:and|but|oh|um|uh|so|well)\b\W*)*${CUE}`, 'i');
 const TAKES_BACK = new RegExp(String.raw`\b(?:${NO_WAIT})(?![\w’'])`, 'i');
 
+/** "No Holland is still in": the name and what he did come right after. */
+const NO_NAME = /(?<=^|[.!?;…,]\s*|\b(?:and|but) )(no) ((?:\p{L}[\p{L}’'-]*)(?: \p{L}[\p{L}’'-]*)??) (?=(?:is|was|isn|wasn|got|gets|went|goes|made|makes|ran|runs|has|had|did|didn|took|takes|bumped|moved|stayed|stays|came|comes|left|never|still|just|actually)\b)/giu;
+
 /** What a call is about: an out, a run, a penalty, or who won. */
 const kindOf = (c: Call) => (c.why ? undefined : c.cmds.find((q) => q.kind !== 'phase' && q.kind !== 'nextBeat' && q.kind !== 'undo')?.kind);
+
+const NOT_HIM = /^\W*(?:(?:and|but|no|nope|oh)\W+)*not\b/i;
+/** Who "not Holland" is, when that's all it says. */
+function notHim(t: string, ctx: Ctx): VoicePlayer | undefined {
+  if (!NOT_HIM.test(t)) return;
+  const name = plainText(t.replace(NOT_HIM, ''), ctx);
+  const f = findPlayers(name, ctx.players, ctx.teamNames, placeWords(ctx)).found[0];
+  return f && !(name.slice(0, f.at) + name.slice(f.at + f.len)).trim() ? f.p : undefined;
+}
 
 /** "Holland out, no wait, he's still in", "Holland to snake 1, I mean snake 2": it was taken back, or said again. */
 function takenBack(raw: string, ctx: Ctx): Call | undefined {
   const cue = [...raw.matchAll(new RegExp(String.raw`(?<=[^\s,.!?;][\s,.!?;]+)${CUE}`, 'gi'))].pop();
-  if (!cue) return;
+  if (!cue) {
+    // "Holland out. Not Holland."
+    const at = raw.search(/(?<=[.!?;…,]\s+)\S[^.!?;…,]*\W*$/);
+    const p = at > 0 && notHim(raw.slice(at), ctx);
+    const c = p && parseCall(raw.slice(0, at), ctx);
+    return c && kindOf(c) && c.cmds.some((q) => 'who' in q && q.who === p) ? { ...c, cmds: [], near: undefined, maybe: undefined, why: 'You took it back', talk: true } : undefined;
+  }
   const a = parseCall(raw.slice(0, cue.index), ctx);
   const first = kindOf(a);
   if (!first) return;
@@ -441,7 +465,7 @@ function parseCall(raw: string, ctx: Ctx): Call {
 
   if (won) {
     const lead = leadOf(m, won.index!);
-    const d = doubtIn(lead, true);
+    const d = NO_POINT.test(short(m.slice(won.index! + won[0].length))) ? 'not' : doubtIn(lead, true);
     if (d === 'not' || d === 'might') return words(d, '');
     const subject = m.slice(0, won.index).match(/(?:\b(we|they)|(&+)) +(?:(?:just|finally|actually|already|also|then|did|do) )?$/);
     const t = subject?.[2] && teamSaid(text.slice(subject.index, won.index), ctx.teamNames);
@@ -512,10 +536,11 @@ function parseCall(raw: string, ctx: Ctx): Call {
     return done();
   }
   // "Moran is still in", and not "still in snake 1".
-  const stillIn = m.match(/\b(?:still (?:in|alive|up|playing)|back in)(?= +[^#\s]| *$)/);
+  const stillIn = m.match(/\b(?:still (?:in|up|playing)|back in|still alive|(?<=@ (?:(?:is|was|stays?|stayed|actually) )*)alive(?! (?:in|at|on|behind|inside) #))(?= +[^#\s]| *$)/);
   const lead = leadOf(m, out ? out.at : (stillIn?.index ?? 0));
   const after = short(m.slice(out ? out.end : m.length));
-  if ((out && NOT_IT.test(lead)) || (!out && stillIn)) {
+  // "Holland to snake 1, still alive" is a run.
+  if ((out && NOT_IT.test(lead)) || (!out && stillIn && !places.some((x) => x.at < stillIn.index!))) {
     const d = doubtIn(lead.replace(NOT_IT, ' '), !!whoF);
     const who = about('');
     if (plain(d) && who) {
@@ -633,8 +658,17 @@ const PHASE_LEAD = /^(off the (br(?:eak|ake)|horn)|on the br(?:eak|ake)|br(?:eak
 const TAIL = /^(shooting|firing|laning|(still )?alive|(on|off) the (break|horn)|in (the )?(breakout|mid ?game|close ?out)|at the \w+( \w+)?|(shooting |all )?soup|(and )?(called |is |he is |hes |shes )?clean|still in|(shooting )?over the top|popping the top|(not|instead of) (the )?[\w ]{1,24})\.?$/i;
 /** Said after a call, these make it a guess. */
 const GUESS_TAIL = /^(?:(?:and|but) )?(?:i(?:['’]?m)? (?:not sure|think(?: so)?|guess(?: so)?|believe(?: so)?|don['’]?t know)|maybe|probably|possibly|perhaps|not sure|unsure|i['’]?m not (?:sure|certain)|could be|might be|who knows|why|or something|hopefully|hard to (?:say|tell)|(?:(?:in|on|for) )?(?:the )?(?:next|last) (?:point|game|match|time)|right\?|yeah\?|huh\?)\W*$/i;
-/** Said about the call before it, naming no one: "he was not out", "it bounced", "they waved it off". */
-const DENIAL = /^(?:(?:and|but|so|well|oh) )*(?:(?:(?:he|she|it|they|that|paint|the ball|(?:the )?refs?)(?:['’]?(?:s|re))? )?(?:(?:is|was|are|were|did|does|has|had|got|gets) )?(?:not\b|never\b|(?:is|was|did|does|has|are|were)n['’]?t\b|still (?:in|alive|up|playing)\b|bounced\b|wav(?:es?|ed)\b|took (?:it|the flag) back\b|picked (?:it|the flag) up\b|(?:(?:puts?|lets?|sends?|sent) (?:him|her|them) )?back in(?=\W*$|\s*[,.!?;]| the (?:game|point)\b)))/i;
+/** Said about the call before it, naming no one: "he was not out", "it bounced", "they waved it off", "ref says he's good". */
+const DENIAL = new RegExp(
+  String.raw`^(?:(?:and|but|so|well|oh) )*(?:(?:he|she|it|they|that|there|paint|the ball|(?:the )?(?:ref(?:eree)?s?|flag|penalty|call))(?:['’]?(?:s|re))? )?(?:(?:is|was|are|were|did|does|has|had|got|gets) )?(?:${[
+    String.raw`not\b|never\b|(?:is|was|did|does|has|are|were)n['’]?t\b|still (?:in|alive|up|playing)\b|bounced\b|(?:kept|keeps) (?:on )?playing\b`,
+    String.raw`wav(?:es?|ed)\b|(?:took|call(?:s|ed)?) (?:it|that|the (?:flag|penalty|point)) (?:back|off)\b|picked (?:it|the flag) up\b|picked up(?: the (?:flag|penalty))?(?=\W*$)|dropped (?:it|the (?:flag|penalty))\b|chang(?:es?|ed) (?:their|his|her) minds?\b|overturned\b|(?:is |['’]?s )?no (?:flag|penalty|call)(?=\W*$)`,
+    String.raw`(?:(?:puts?|lets?|sends?|sent) (?:him|her|them) )?back in(?=\W*$|\s*[,.!?;]| the (?:game|point)\b)|(?:brought|put|let|called|sent) (?:him|her|them) back\b`,
+    String.raw`(?:stops?|stopped|turned (?:back|around)|(?:pushed|sent) back|(?:goes|went|comes|came|runs|ran|falls|fell|turns) (?:right |straight )?back|cut off|shut down)(?=\W*$)|(?:an? )?re-?play\w*\b`,
+    String.raw`(?:(?:says?|said|call(?:s|ed)?|ruled) (?:(?:him|her|them|it|that) )?(?:(?:he|she|they|it|that)(?:['’]?(?:s|re)| is| was| were)? )?)?(?:(?:still|actually|all) )?(?:good|clean|fine|ok(?:ay)?|alive|in|no)(?=\W*$)`,
+  ].join('|')})`,
+  'i',
+);
 /** The whole sentence is an "if", or about another point: nothing in it happened now. */
 const ELSEWHERE = /^\W*(?:(?:and|so|but|ok|okay|well|then|on|in|for|the|like)\b\W*)*(?:if|unless|whenever|(?:next|last|previous) (?:point|game|match|time)|(?:every|each) (?:time|point|game))\b/i;
 
@@ -656,7 +690,7 @@ function splitText(text: string, ctx: Ctx): string[] {
   // "Ben Challenger, the snake one": a bare name, then what they did.
   const onlyName = (t: string) => {
     let w = plainText(t, ctx);
-    for (const p of ctx.players) for (const part of [said(p.name), ...said(p.name).split(/\s+/)]) if (part) w = w.split(' ' + part + ' ').join(' ');
+    for (const p of ctx.players) for (const part of [allSaid(p.name), ...said(p.name).split(/\s+/)]) if (part) w = w.split(' ' + part + ' ').join(' ');
     return !w.replace(/\b(number|#|\d{1,3}|from|on|the|blue|orange)\b/g, '').trim();
   };
   const hasAction = (t: string) => {
@@ -664,32 +698,57 @@ function splitText(text: string, ctx: Ctx): string[] {
     return OUT_WORDS.test(w) || /\b(penalty|flag)\b/.test(w) || ctx.places.some((pl) => w.includes(' ' + pl.name + ' '));
   };
   const onlyCue = (t: string) => !t.replace(CUE_FIRST, '').trim();
+  const afterName = (t: string, p: VoicePlayer) => {
+    const f = names(t).found.find((x) => x.p === p)!;
+    return plainText(t, ctx).slice(f.at + f.len).trim();
+  };
   /**
-   * "No wait", "he was not out", and "I think" go on the line of the call they're about, the one right before (an out,
-   * not its "shot by"). When what comes next names a player, it's a call of its own.
+   * "No wait", "he was not out", and "I think" go on the line of the call they're about: the one right before (an out,
+   * not its "shot by"), or an earlier one about the player it names, or the flag. When what comes next names a player,
+   * it's a call of its own.
    */
   const joinBack = (lines: string[]): string[] => {
     // Nobody picked: "Out. No wait, he's still in." still goes together.
-    const kind = (t: string) => kindOf(parseCall(t, { ...ctx, who: ctx.who ?? ctx.players[0] }));
+    const read = (t: string) => parseCall(t, { ...ctx, who: ctx.who ?? ctx.players[0] });
+    const kind = (t: string) => kindOf(read(t));
+    const who = (t: string) => names(t).found.find((f) => !f.bare)?.p;
     const joined: string[] = [];
+    /** The last call of this kind, about this player. */
+    const last = (k: VoiceCommand['kind'] | undefined, p?: VoicePlayer) => joined.map((t) => kind(t) === k && (!p || who(t) === p)).lastIndexOf(true);
     for (const line of lines) {
+      const denies = !hasName(line) && DENIAL.test(line);
       let i = joined.length - 1;
-      while (i > 0 && kind(joined[i]) === 'shotBy') i--;
-      const glue = (t: string) => (joined[i] += (/[.!?;]$/.test(joined[i]) ? ' ' : ', ') + t);
+      // "Holland got hit. The ref checked him. He's good."
+      while (i > 0 && (kind(joined[i]) === 'shotBy' || (denies && (kind(joined[i]) ?? 'fact') === 'fact' && !hasName(joined[i]) && !hasAction(joined[i])))) i--;
+      const glue = (t: string, at = i) => (joined[at] += (/[.!?;…]$/.test(joined[at]) ? ' ' : ', ') + t);
       const cue = line.match(CUE_FIRST)?.[0];
       const next = cue === undefined ? line : line.slice(cue.length);
       const was = i >= 0 ? kind(joined[i]) : undefined;
+      const p = who(next);
       if (was && was !== 'shotBy' && !pointSaid(next)) {
-        if (cue !== undefined && next && standsAlone(next)) {
+        if (cue !== undefined && next && standsAlone(next) && !/^(?:we|they) did(?:n['’]?t)?\W*$/i.test(next)) {
           const k = kind(next);
+          // "Holland out. Howe to snake 1. No, Holland's still in": it's Holland's that is taken back.
+          const same = p && k !== was ? last(k === 'notOut' ? 'out' : k === 'noPenalty' ? 'penalty' : k, p) : -1;
           if (TAKES_BACK.test(cue) || !k || k === was) {
-            glue(cue.replace(/[\s,]+$/, ''));
+            glue(cue.replace(/[\s,]+$/, ''), same < 0 ? i : same);
             joined.push(next);
             continue;
           }
-        } else if (cue !== undefined || (!hasName(line) && DENIAL.test(line)) || GUESS_TAIL.test(line)) {
-          glue(line);
-          continue;
+        } else if (cue !== undefined || denies || GUESS_TAIL.test(line)) {
+          // "The flag got picked up" is about a penalty, or nothing here.
+          const at = cue === undefined && /\bflag|\bpenalty/i.test(line) ? last('penalty') : i;
+          if (at >= 0) {
+            glue(line, at);
+            continue;
+          }
+        } else if (p && !kind(line) && !hasAction(line)) {
+          // "Holland didn't make it", or "not Holland".
+          const at = DENIAL.test(afterName(line, p)) ? last('move', p) : notHim(line, ctx) ? joined.map((t) => !!kind(t) && who(t) === p).lastIndexOf(true) : -1;
+          if (at >= 0) {
+            glue(line, at);
+            continue;
+          }
         }
       }
       joined.push(line);
@@ -704,8 +763,10 @@ function splitText(text: string, ctx: Ctx): string[] {
   const heard = text
     .replace(/\b(shot by), /gi, '$1 ')
     .replace(/ and (?=[\w’'-]+(?: [\w’'-]+)? trad(?:e|ed|es)\b)/gi, ' & ')
+    // "No Holland is still in", without its comma. "No Holland in the snake" is something else.
+    .replace(NO_NAME, (all, no: string, name: string) => (names(name).found.some((f) => !f.bare) ? `${no}, ${all.slice(no.length + 1)}` : all))
     .replace(new RegExp(String.raw`(?<=[^\s,.!?;]) (${CUE})`, 'gi'), (all, cue: string) => (/^(?:actually|wait|hold|hang)/i.test(cue) && !TAKES_BACK.test(cue) ? all : `, ${cue.replace(/[\s,]+$/, '')}${/[.!?;]\s*$/.test(cue) ? ' ' : ', '}`));
-  for (const sentence of heard.split(/(?<=[.!?;])\s+|\n+/)) {
+  for (const sentence of heard.split(/(?<=[.!?;…])\s+|\n+/)) {
     if (ELSEWHERE.test(sentence)) {
       out.push((carry ? carry + ', ' : '') + sentence);
       carry = '';

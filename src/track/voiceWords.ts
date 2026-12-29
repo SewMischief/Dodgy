@@ -60,7 +60,7 @@ export function whoGotShot(text: string): { from: number; to: number; unsure: bo
   if (!m) return;
   const to = m.index! + m[0].length;
   // The name has to come right after, give or take "number" or "the".
-  const lead = text.slice(to).match(/^ (?:(?:number|#|the) )*/)![0].length;
+  const lead = text.slice(to).match(/^ ?(?:(?:number|#|the) )*/)![0].length;
   return { from: m.index!, to: to + lead, unsure: EITHER_WAY.test(m[0]) };
 }
 

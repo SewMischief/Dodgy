@@ -103,7 +103,8 @@ const saved = () => phone.evaluate(() => new Promise((done) => {
 }));
 await phone.waitForTimeout(500);
 check((await saved())[0] === '', 'and nothing about them is saved');
-const two = await noted('Point 1, Jackson out. Jackson to Dorito 2.');
+// A quoted word here once closed the whole screen.
+const two = await noted('Point 1, Jackson got “killed”. Jackson to Dorito 2.');
 check(/^on: Point 1 · .*Jackson out/.test(two[0]) && /^off: .*Jackson to dorito 2.*only if it’s about this point, not point 1/.test(two[1]), `in point 2’s notes, “point 1” goes to point 1, and what comes after asks: ${two.join(' | ')}`);
 if (process.env.SHOT4) await phone.screenshot({ path: process.env.SHOT4 });
 await phone.locator('.vc-actions .btn.primary').tap();

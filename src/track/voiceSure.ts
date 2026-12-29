@@ -12,7 +12,7 @@ export type Doubt = 'not' | 'might' | 'who' | { word: string };
 export const short = (m: string) => ` ${m.replace(/([@#&])\1+/g, '$1').replace(/ +/g, ' ').trim()} `.replace(/^ +$/, ' ');
 const any = (...lists: string[]) => new RegExp(String.raw`\b(?:${lists.join('|')})\b`);
 
-const NOT = any('not|no|never|nobody|none|nothing|neither|nor|without|cannot|unable|fail(?:s|ed|ing)?', '(?:is|was|are|were|do|does|did|has|have|had|could|would|should|must|need)nt|cant|wont|aint');
+const NOT = any('not|no|never|nobody|none|nothing|neither|nor|without|away with|cannot|unable|fail(?:s|ed|ing)?', '(?:is|was|are|were|do|does|did|has|have|had|could|would|should|must|need)nt|cant|wont|aint');
 const MIGHT = any(
   'almost|nearly|(?:should|could|would|might|must)(?:ve|a)?|may|will|hell|shell|itll|theyll|gonna|wanna|(?:about|close|ready|used|meant) to|supposed|on (?:his|her|their|the) way',
   // "Going to snake 1" is a run. "Going to get shot" hasn't happened.
@@ -23,7 +23,7 @@ const MIGHT = any(
 const GUESS = any(
   'if|or|unless|whether|think(?:s|ing)?|thought|guess(?:ing)?|maybe|perhaps|possibly|probably|(?:un)?likely|(?:looks?|looked|sounds?) like|seem(?:s|ed)?|appear(?:s|ed)?|hopefully|apparently|supposedly',
   'unsure|(?:not|pretty) sure|no (?:idea|way)|(?:dont|do not) know|who knows|wonder|imagine|assume|believe|hard to (?:say|tell)|always|usually|normally|typically|sometimes|often|(?:like|love|tend|prefer)s',
-  '(?:every|each) (?:time|point|game|match)|(?:next|last|previous|other|another|first) (?:point|game|match)|(?:next|last|other|another) time|in (?:warm ?ups?|practice)',
+  '(?:every|each) (?:time|point|game|match)|(?:next|last|previous|other|another|first) (?:point|game|match)|(?:last|previous|earlier) (?:penalty|flag)|(?:next|last|other|another) time|in (?:warm ?ups?|practice)',
   // "Until Holland is out" hasn't come yet. "Until he got shot" has.
   String.raw`(?:until|till?) (?:[@&]|\w+) (?:is|are|gets?|goes|makes?|has|have|wins?|loses?|can)`,
 );
@@ -58,13 +58,13 @@ const LEAD_INS = [
   /(?<=@.*) (?:first|second|third|last|next|only|other) (?:somebody|guy|player|man)(?= $| (?:in|into|to|at|on|up|out|over|down) )/g,
   /\b(?:with|makes?|made|making|takes?|took|taking|gets?|got|does|did) (?:an?|the|his|her|that|another) (?:(?:big|nice|great|good|quick|fast|slow|long|short|late|early|hard|clean|huge|perfect|first|second|next|last|strong|little) )?(?:bump|move|run|push|slide|dive|jump|crawl|sprint|dash|rotation|switch) /g,
 ];
-/** Said about someone, these could mean two things: "reaching out to snake 1", "goes down in snake 1", "Holland, move up to snake 1" (told to). */
-const EITHER = /\breach\w* out\b|\b(?:goes|going|went|gone|is|was|hes|shes) down(?= (?:in|at|on|by|behind|inside) $)|(?<=@ )(?:move|run)\b/;
+/** Said about someone, these could mean two things: "reaching out to snake 1", "goes down in snake 1", "Holland, move up to snake 1" (told to), "Holland's side is out", "making a run on snake 2", "wrapping snake 1". */
+const EITHER = /\b(?:(?:move|run|push|rush) on|wrap\w*)(?= $)|\breach\w* out\b|\b(?:goes|going|went|gone|is|was|hes|shes) down(?= (?:in|at|on|by|behind|inside) $)|(?<=@ )(?:move|run|side)\b/;
 
 /** The words before something, in its own part of the sentence. */
 export function leadOf(m: string, at: number): string {
   let from = 0;
-  for (const s of m.slice(0, at).matchAll(/\b(?:(but|because|cause|cuz|although|though|while|whereas|until|till|so)|when|as|before|after|once|since)\b/g))
+  for (const s of m.slice(0, at).matchAll(/\b(?:((?<!thing )but|because|cause|cuz|although|though|while|whereas|until|till|so)|when|as|before|after|once|since)\b/g))
     // "When Holland got there": only a new part once something was said before it. "Turned around before snake 1" isn't one.
     if (s[1] || (/[@#]/.test(m.slice(0, s.index)) && m.slice(s.index + s[0].length, at).trim())) from = s.index + s[0].length;
   return short(m.slice(from, at));
@@ -74,11 +74,13 @@ export function leadOf(m: string, at: number): string {
 export function doubtIn(lead: string, named: boolean): Doubt | undefined {
   // Up to another bunker, it's about getting there: "trying to get to snake 2, gets shot".
   const near = named ? short(lead.slice(lead.lastIndexOf('#') + 1)) : lead;
+  // Right after it, the words before it tell too: "missed snake 1 shot".
+  const told = near.trim() ? near : lead;
   if (NOT.test(near)) return 'not';
   if (MIGHT.test(near)) return 'might';
   const plain = (t: string) => LEAD_INS.reduce((s, re) => s.replace(re, ' '), t);
   if (PERSON.test(plain(lead)) || (!named && /&|\b(?:i|im|ive|my)\b/.test(lead))) return 'who';
-  const word = near.match(EITHER)?.[0] ?? plain(near).split(' ').find((w) => w && !/^[@#&]+$/.test(w) && !PLAIN.has(w) && !MOVING.test(w));
+  const word = told.match(EITHER)?.[0] ?? plain(told).split(' ').find((w) => w && !/^[@#&]+$/.test(w) && !PLAIN.has(w) && !MOVING.test(w));
   return word === undefined ? undefined : named ? { word } : 'who';
 }
 
@@ -98,10 +100,24 @@ export function doubtOfAll(m: string, raw: string): Doubt | undefined {
 }
 
 const NOUN_BEFORE = /\b(?:an?|the|no|his|her|their|my|our|another|any|one|nice|good|great|big|huge|first|best|bad|long|clean|clear|easy|dead|lucky|that|what|perfect|solid|same|crazy|sick|insane) $/;
+const OWNED = '(?:an?|the|that|this|his|her|their|our|my|your|another|any|every|no|&)';
+const WHICH = '(?:#|own|other|same|far|farther|further|opposing|teams?|sides?|opponents?|enemys?|first|second|third|last|next|final|only|left|right|back|front|deep|wide|low|high|short|tight|quick|fast|slow|hard|early|late|straight|middle|center|open|up|down)';
+/** "The snake 1 shot", "his last shot", "has snake 1 shot": one to take, not one that hit. Unless it's where he got shot: "in the snake 1 shot". */
+const TO_TAKE = new RegExp(String.raw`(?:\b(in|at|to|into|behind|inside|from|by|off|on) )?\b${OWNED} (?:${WHICH} )*${WHICH} $`);
+const HAS_IT = /\b(?:has|have|had|got|gets|takes?|taking|took|holds?|holding|held|with|on|for|shooting|shoots) (?:# (?:to|and|or) )?# $/;
+/** Whether the shot said after these words is only one to take, or may be. */
+function toTake(before: string): boolean | 'maybe' {
+  const m = before.match(TO_TAKE);
+  if (m) return m[1] && !(m[1] === 'on' && before.endsWith('# ')) ? 'maybe' : true;
+  return HAS_IT.test(before) && 'maybe';
+}
 const TO_THEM = /\b(?:got|gets|get|getting|gotten|was|were|is|are|been|being|hes|shes)(?: (?:just|already|finally|also|now|then|again|almost|nearly|not|never|even|actually|really|immediately|instantly|quickly|both|all|still|straight|right|clearly|definitely|probably))* $/;
 /** What a shot or a hit went into: "hit the snake", "shot a lane". */
 const INTO = /^ (?:[@#&]|\d+|an?|the|his|her|their|our|my|your|this|that|these|those|some|any|all|both|him|them|it|us|me|you|guys?|somebody|someone|nobody|everybody|everyone|anyone|players?|paint|balls?|lanes?|soup|well|good|great|accurate|over|across|through|into|towards?|at|up|on [@#&]|on (?:his|him|her|them|target|point)) /;
 const AFTER_HIT = /^ (?:$|(?:in|on|off|by|while|when|as|because|before|after|during|with|from|and|then|out|right|early|late|later|again|already|first|just|immediately|instantly|quickly|quick|almost|\w+ing) )/;
+/** "Holland shot first", "shot right at him", "shot from the hip": he may have done the shooting. */
+const HE_SHOT = /^ (?:first|by (?:him|her|them)sel(?:f|ves)|(?:right|just|straight) (?:at|past|over|by|through|into|around|behind|under|above|wide)|in the air|out (?:of )?the (?:gate|box)) /;
+const HE_FIRED = /^ (?:with|from (?:the hip|his|her|their)|on the (?:run|move|fly)) /;
 
 /**
  * Where the call says someone is out. Not "out of paint", "hit his spot", or "a nice shot". `ask`: only maybe an out, and
@@ -126,15 +142,21 @@ function isOut(w: string, before: string, after: string): boolean | string {
     if (/\b(?:an?|the|two|him|her|it|guys?|somebody|someone|nobody|everybody|everyone|anybody|anyone|them|players?|man|@) $/.test(before)) return /@ (?:.* )?$/.test(before) && /(?:@|\b(?:first|second|third|last|next|only|other) (?:somebody|guy|player|man)|\bcalls? (?:him|her|them)) $/.test(before);
     if (/\b(?:got|gets?|getting|went|go(?:es|ing)?|(?:made|makes) it) $/.test(before)) return 'unless that means out of the box';
     if (/^ (?:on|in|by|along|down|near) (?:the |his |her |their )?(?:wire|highway|tape|edge|line|sidelines?|corner|flank) /.test(after)) return 'unless that means where they are';
+    // "Calls snake 1 out", "called out the snake".
+    if (/\b(?:call(?:s|ed|ing)?|yell\w*|point\w*) # $/.test(before) || (/\bcalled $/.test(before) && /^ (?:[#&]|the|an?|his|her|their|our|where|that) /.test(after))) return false;
     return !new RegExp(String.raw`\b(?:(?!taken|taking|took|called|set)(?:${MOVES})|times?|watch|look(?:s|ing)?|way|lean\w*|stick\w*|peek\w*|hang\w*|hung|spread\w*|stretch\w*|help\w*|figure\w*|find|found|calls|calling|yell\w*|point\w*|wait\w*|bail\w*|sell\w*|sold|too?k|takes|taking) $`).test(before);
   }
-  if (w === 'dead') return !/^ (?:on(?! (?:the|#) )|on the (?:money|spot|mark)|center|space|zone|box|shot|stop|even|last|ahead|set|silent|quiet|straight|eye) /.test(after) && !/\b(?:an?|the) $/.test(before);
+  if (w === 'dead') return !/^ (?:on(?! (?:the|#) )|on the (?:money|spot|mark)|in the water|center|space|zone|box|shot|stop|even|last|ahead|set|silent|quiet|straight|eye|tired|beat|serious|wrong|asleep|broke|exhausted) /.test(after) && !/\b(?:an?|the) $/.test(before);
   if (w === 'gone') return !/^ (?:to|into|up|down|back|over|across|through|around|past|wide|out|inside|towards?|for|left|right|with|the|his|after|missing) /.test(after) && !/\b(?:has|have|had|ive|weve) $/.test(before);
   // "Dies into snake 1" is "dives into", misheard.
   if (w === 'dies' || w === 'died') return !/^ (?:down|off|out|into|(?:in )?to) /.test(after);
   if (w === 'bounced') return !/^ (?:one|an?|the|his|her|off|it|them|paint|balls?|to|into|up|back|over|out|down|around|across|from|right|left|in) /.test(after) && !/\b(?:it|that|paint|balls?|one|shot|hit) $/.test(before) && 'unless the paint bounced off';
   if (/^ (?:checks?|markers?|by (?:the |a )?refs?) /.test(after)) return false;
-  if (NOUN_BEFORE.test(before)) return w === 'hit' && /\b(?:took|takes|taking|got|gets|getting) (?:\w+ )?\w+ $/.test(before) && 'unless the paint bounced off';
+  const take = (w === 'shot' || w === 'hit') && toTake(before);
+  if (take || NOUN_BEFORE.test(before)) {
+    if (w === 'hit' && /\b(?:took|takes|taking|got|gets|getting) (?:\w+ ){1,4}$/.test(before)) return 'unless the paint bounced off';
+    return take === 'maybe' && 'unless that’s a shot to take';
+  }
   if (TO_THEM.test(before)) {
     // "Getting shot at" isn't being hit. "Got shot at snake 1" is.
     if (/^ at /.test(after)) return /^ at (?:#|the (?:break|start|gate|box|horn|buzzer|end|corner)) /.test(after) && !/\bgetting $/.test(before);
@@ -143,16 +165,17 @@ function isOut(w: string, before: string, after: string): boolean | string {
   // "Shot over the top by Moran".
   if (/^ (?:over|off|through|across|around) (?:\w+ ){1,3}by [@&]/.test(after)) return true;
   if (/\b(?:has|have|had) $/.test(before) || INTO.test(after)) return false;
+  if (HE_SHOT.test(after) || (w === 'shot' && HE_FIRED.test(after))) return 'unless they did the shooting';
   return AFTER_HIT.test(after) || `not sure about “${after.trim().split(' ')[0]}”`;
 }
 
-/** "Wasn't out", "never got shot": said right before it, so it takes an out back. */
-export const NOT_IT = /\b(?:not|never|isnt|wasnt|aint|hasnt|didnt|no longer|no)(?: (?:get|got|been|be|being|really|actually|even|yet|ever|called|take|took|an?|the))* $/;
+/** "Wasn't out", "never got shot", "far from out": said right before it, so it takes an out back. */
+export const NOT_IT = /\b(?:not|never|isnt|wasnt|aint|hasnt|didnt|no longer|no|far from|long way from|anything but|nowhere near)(?: (?:get|got|been|be|being|really|actually|even|yet|ever|called|take|took|an?|the))* $/;
 /** Said after an out: it wasn't one. */
-export const STILL_IN = /\b(?:bounced|still (?:in|alive|up|playing)|back in|no break|(?:isnt|wasnt|not|didnt|doesnt|did not|does not|never)(?: (?:really|actually|even|a|an|the|good|get|got|clean))* (?:out|hit|shot|break|broke|pop|count|dead|eliminated|true)|(?:he|she|it|that|they)s? (?:not|isnt|wasnt|is not|was not|didnt|did not|doesnt)) (?=$|\w)/;
+export const STILL_IN = /\b(?:bounced|still (?:in|alive|up|playing)|back in|(?:kept|keeps) (?:on )?playing|no break|by (?:mistake|accident)|wrongly|refs? (?:missed|didnt see|never saw) (?:it|that|him|her)|(?:brought|brings?|puts?|lets?|sent|sends?|waved?s?|call(?:s|ed)) (?:him|her|them) back|(?:says?|said|call(?:s|ed)?|ruled|hes|shes|theyre|its|(?:he|she|they|it) (?:is|was|are|were))(?: (?:him|her|them|it|that|he|she|they|hes|shes|theyre|its|is|was|are|were|still|actually|all|good|now))* (?:good|clean|fine|ok|okay|alive|(?:in|no)(?= $))|(?:isnt|wasnt|not|didnt|doesnt|did not|does not|never)(?: (?:really|actually|even|a|an|the|good|get|got|clean))* (?:out|hit|shot|break|broke|pop|count|dead|eliminated|true)|(?:he|she|it|that|they)s? (?:not|isnt|wasnt|is not|was not|didnt|did not|doesnt)) (?=$|\w)/;
 
 /** Leaving a bunker, passing it, or being near it isn't being there. */
-const LEAVING = any('(?<!(?:went|goes|going|gone|ran|runs|running|breaks?|broke|moved|moves|the|to) )left', 'leav(?:es?|ing)', 'g(?:ives?|iving|ave) up(?: on)?', 'los(?:es?|t|ing)', 'abandon\\w*|skip\\w*|pass(?:es|ed|ing)?|past|from|off|near|beside|towards?|for|between|before|after|opposite|above|below|instead of', '(?:off|out|short|clear|front) of|next to|across from');
+const LEAVING = any('(?<!(?:went|goes|going|gone|ran|runs|running|breaks?|broke|moved|moves|the|to) )left', 'leav(?:es?|ing)', 'g(?:ives?|iving|ave) up(?: on)?', 'los(?:es?|t|ing)', 'abandon\\w*|skip\\w*|pass(?:es|ed|ing)?|past|from|off|near|beside|towards?|for|between|before|after|opposite|above|below|instead of', '(?:off|out|short|clear|front) of|next to|across from|(?:took|takes?|taking|taken|knock\\w*|clean\\w*|wip\\w*|pick\\w*) out', 'fight(?:s|ing)?|fought|battl(?:es?|ed|ing)|call(?:s|ed|ing)?(?: out)?');
 const AIMED = any('shoot\\w*|shots?|shot|fir(?:es?|ed|ing)|lan(?:es?|ed|ing)|aim\\w*|fac(?:es?|ed|ing)|look\\w*|watch\\w*|cover\\w*|pin(?:s|ned|ning)|eyes|guns?');
 
 /** Whether the words right before a bunker put them there: "left snake 1" and "shooting at snake 1" don't. */
@@ -168,21 +191,34 @@ function goesTo(lead: string): boolean {
 
 /** Said right after a bunker: it isn't where they are, but what they shoot at or watch ("the snake 1 lane", "the snake 1 guy"). */
 const ITS = /^ (?:lanes?|gaps?|holes?|guys?|players?|man|men|kids?|dudes?|runners?|shooters?) /;
+/** "Has snake 1 locked down": from somewhere else. */
+const HAS = /\b(?:has|have|had|got|gets|keeps?|kept|keeping|holds?|holding|held) (?:(?:the|that|this|their|his|her|our) )?$/;
+const COVERED = /^ (?:(?:all|totally|completely) )?(?:locked|shut|pinned|covered|contained|sealed|closed|on lock|honest|(?:in|down|back)(?= $)) /;
 /** Said after a bunker: they didn't get there after all, or it's only an idea ("would be good"). */
-const NOT_THERE = /^ (?:would|should|could|might|may|will|must|needs?|wouldve|shouldve|couldve) |\b(?:didnt|did not|never|couldnt|could not|doesnt|cant|not)(?: (?:quite|really|actually|even))* (?:make|made|reach|reached|get there|got there|get that far|there|quite) |\b(?:got|gets|was) (?:stopped|turned back) |\b(?:turned|turns|had to turn) (?:back|around) /;
-/** What they play, not where they are: "is our snake 1". */
-const PLAYS = /\b(?:is|was|as|hes|shes) (?:our|their|your|my)(?: \w+)? $/;
+const NOT_THERE = /^ (?:would|should|could|might|may|will|must|needs?|wouldve|shouldve|couldve) |\b(?:didnt|did not|never|couldnt|could not|doesnt|cant|not)(?: (?:quite|really|actually|even))* (?:make|made|reach|reached|get there|got there|get that far|there|quite) |\b(?:got|gets|was) (?:stopped|turned back) |\b(?:stopped|stops|came up|pulled up) short |\b(?:turned|turns|had to turn) (?:back|around) /;
+/** They may have got there first: "but he got pushed back", "but bailed". */
+const LEFT_IT = /\b(?:pushed|driven|forced|sent|came|comes?|coming|went|goes|go|going|ran|runs?|fell|falls?) (?:right |straight )?back\b|\b(?:pushed|forced|back(?:s|ed)) (?:off|out)\b|\bbail(?:s|ed|ing)?\b|\b(?:gave|gives?|giving) (?:it )?up\b|\bchang(?:es?|ed) (?:his|her|their) mind\b|\bstops?(?= $)/;
+/** What they play, or what they're like, not where they are: "is our snake 1", "is a wall". */
+const PLAYS = /\b(?:is|was|as|hes|shes) (?:our|their|your|my|an?)(?: \w+)? $|@ an? (?:\w+ )?$/;
 
 /** Why they aren't simply at a bunker that was said. `lead`: the words before it, `own`: the ones that go with it ("our "), `then`: the ones after. */
 export function doubtThere(lead: string, own: string, then: string, named: boolean): Doubt | 'left' | undefined {
-  if (!goesTo(lead) || PLAYS.test(lead + own) || ITS.test(then)) return 'left';
+  if (!goesTo(lead) || PLAYS.test(lead + own) || ITS.test(then) || (HAS.test(lead + own) && COVERED.test(then))) return 'left';
+  if (/^ (?:shots?|hits?) /.test(then) && toTake(short(lead + own + '#'))) return 'left';
   if (NOT_THERE.test(then)) return 'not';
   // "Is in the snake", misheard, or what they play.
-  return doubtIn(lead, named) ?? (/\b(?:is|was|hes|shes) the $/.test(lead + own) ? { word: 'is the' } : undefined);
+  const word = /\b(?:is|was|hes|shes) the $/.test(lead + own) ? 'is the' : then.match(LEFT_IT)?.[0];
+  return doubtIn(lead, named) ?? (word ? { word } : undefined);
 }
 
-/** Said about a penalty: it didn't stand. "Drew a penalty" is the other team's. */
-export const WAVED_OFF = /\b(?:wav(?:e|es|ed|ing)|took|takes?|taken|pick(?:s|ed)?|call(?:s|ed)?|wip(?:es|ed)) (?:it |that |him |the flag |the penalty )?(?:off|back|up)\b|\b(?:overturned|rescinded|reversed|dropped|cancell?ed|erased|no (?:call|penalty|flag)|dr(?:ew|aws?|awn)|(?:did not|didnt|does not|doesnt) (?:stand|stick|count|hold)) /;
+/** Said about a point somebody won: it didn't count. */
+export const NO_POINT = /\b(?:re ?play\w*|redo\w*|overturned|reversed|rescinded|(?:took|taken|call(?:s|ed)?) (?:it |that |the point )?(?:back|off)|wav(?:es?|ed) (?:it )?off|chang(?:es?|ed) their minds?|(?:didnt|doesnt|wont|did not|does not) (?:count|stand)) /;
+
+/** Said about a penalty: it didn't stand, or it's over. "Drew a penalty" is the other team's. */
+export const WAVED_OFF = /\b(?:wav(?:e|es|ed|ing)|took|takes?|taken|pick(?:s|ed)?|call(?:s|ed)?|wip(?:es|ed)) (?:it |that |him |the flag |the penalty )?(?:off|back|up)\b|\b(?:overturned|rescinded|reversed|dropped|cancell?ed|erased|no (?:call|penalty|flag)|dr(?:ew|aws?|awn)|(?:did not|didnt|does not|doesnt) (?:stand|stick|count|hold)|chang(?:es?|ed) (?:their|his|her) minds?|off (?:his|her|their) (?:(?:major|minor) )?penalt(?:y|ies)|penalt(?:y|ies) (?:(?:is|was|has|been|now|all|finally|just|almost) )*(?:over|up|done|served|finished|ended|expired)|(?:back|returns?|returned|returning|comes?|came|coming) (?:on |in )?(?:from|off|after) (?:\w+ )?(?:(?:major|minor) )?penalt(?:y|ies)) /;
+
+/** "Holland can see him": what he's able to do, not the bunker. That one comes after "the" or "to", or nothing says what he can do. */
+export const ABLE = /(?<!\b(?:the|that|this|an?|our|their|his|her|my|your|own|other|far|farther|further|to|into|in|at|on|by|near|behind|inside|from|off|past|big|small|mini|baby|tall|snake|dorito|home|side|left|right|first|second|third|last|deep|takes?|took) +)\bcan(?= +(?!(?:and|then|but|off|on|in|at|with|for|by|to|after|before|while|when|as|early|late|quick|quickly|clean|alive|still (?:in|alive|up|there)|again|too|instead|now|first|side|shot|hit|out|dead|gone|is|was|\p{L}+ing)\b)\p{L})/gu;
 
 const FEW = '(?:[1-5]|one|two|three|four|five)';
 const MANY = String.raw`(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)`;
