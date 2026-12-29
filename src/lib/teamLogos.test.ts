@@ -1,4 +1,4 @@
-import '../../scripts/test-device.mjs';
+import { fullAfter, roomAgain } from '../../scripts/test-device.mjs';
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { clear } from 'idb-keyval';
@@ -42,7 +42,7 @@ test('a sent logo reaches a teammate, who can use it but not remove it', async (
   assert.equal(canShareLogos(), true);
   await saveOwnLogo(logo('0001'), 5);
   assert.equal(await shareLogo((await loadOwnLogos())[0]), undefined);
-  assert.deepEqual(await loadOwnLogos(), [{ ...logo('0001'), at: 5, team: { by: 'Coach', mine: true } }]);
+  assert.deepEqual(await loadOwnLogos(), [{ ...logo('0001'), at: 5, team: { by: 'Coach', mine: true }, sent: true }]);
 
   await device(player);
   await checkLogos();
@@ -72,6 +72,30 @@ test('removed for the team, it goes from every device, and your own ones and pic
   assert.equal((await loadPicks({ id: 'f' })).on.length, 1);
   who = coach;
   assert.match((await shareLogo(logo('0001')))!, /removed for the team before/);
+});
+
+test('when Goldy removes one, whoever sent it keeps a copy; removing your own takes it off here too', async () => {
+  for (const id of ['0001', '0002']) {
+    await saveOwnLogo(logo(id));
+    await shareLogo(logo(id));
+  }
+  team.answer({ id: 'g', name: 'Goldy', level: 'game', owner: true }, 'DELETE', 'https://x/api/logos/' + logo('0001').id);
+  await checkLogos();
+  assert.deepEqual((await loadOwnLogos()).map((l) => [l.id, l.team?.by]).sort(), [[logo('0001').id, undefined], [logo('0002').id, 'Coach']]);
+  assert.equal(await removeLogoForTeam(logo('0002').id), undefined);
+  await checkLogos();
+  assert.deepEqual((await loadOwnLogos()).map((l) => l.id), [logo('0001').id]);
+});
+
+test('a device that fills up as a logo is sent says nothing went wrong, and marks it later', async () => {
+  await saveOwnLogo(logo('0001'));
+  fullAfter(0);
+  assert.equal(await shareLogo(logo('0001')), undefined);
+  roomAgain();
+  assert.equal((await loadOwnLogos())[0].team, undefined);
+  assert.equal(team.logos.size, 1);
+  await checkLogos();
+  assert.deepEqual((await loadOwnLogos()).map((l) => [l.team?.by, l.sent]), [['Coach', true]]);
 });
 
 test('no signal, a lost answer, or signed out never loses a logo', async () => {

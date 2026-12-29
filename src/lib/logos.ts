@@ -15,6 +15,8 @@ export interface LogoPic {
   h: number;
   /** The team's (teamLogos.ts): who added it, and whether this person may remove it. */
   team?: { by: string; mine: boolean };
+  /** It went to the team from this device, so it stays here if someone else removes it for the team. */
+  sent?: boolean;
 }
 /** What a field (or a whole event) wears. */
 export interface LogoPicks {

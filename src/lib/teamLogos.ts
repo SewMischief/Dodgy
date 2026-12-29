@@ -6,7 +6,7 @@ import { isObj, takeTurns, teamCall, text, whyNot } from './teamCall.ts';
 // People at the Game plan level add them, everyone signed in gets them, and only whoever added one, or Goldy, removes it.
 // Only the logos are shared: which bunker wears which stays on each device. Field Day never loads this file.
 
-type TeamLogo = Omit<LogoPic, 'url' | 'team'> & { team: { by: string; mine: boolean } };
+type TeamLogo = Omit<LogoPic, 'url' | 'team' | 'sent'> & { team: { by: string; mine: boolean } };
 interface List {
   level: string;
   logos: TeamLogo[];
@@ -30,11 +30,18 @@ async function match({ level, logos }: List): Promise<void> {
   localStorage.setItem(LOGO_LEVEL, level);
   const here = await loadOwnLogos();
   // First what the team removed, which may make room.
-  for (const l of here) if (l.team && !logos.some((x) => x.id === l.id)) await dropOwnLogo(l.id);
+  for (const l of here) {
+    if (!l.team || logos.some((x) => x.id === l.id)) continue;
+    if (l.sent) await saveOwnLogo({ ...l, team: undefined }).catch(() => {});
+    else await dropOwnLogo(l.id);
+  }
   for (const l of logos) {
     const mine = here.find((x) => x.id === l.id);
     if (mine) {
-      if (mine.name !== l.name || mine.team?.by !== l.team.by || mine.team.mine !== l.team.mine) await saveOwnLogo({ ...mine, name: l.name, team: l.team });
+      if (mine.name !== l.name || mine.team?.by !== l.team.by || mine.team.mine !== l.team.mine) {
+        // Here before the team had it, so it went from here and the answer got lost.
+        await saveOwnLogo({ ...mine, name: l.name, team: l.team, sent: mine.sent || !mine.team }).catch(() => {});
+      }
       continue;
     }
     const got = await call('/' + l.id, (b) => (isObj(b.logo) ? cleanUrl(b.logo.url) : null));
@@ -58,15 +65,17 @@ export const shareLogo = (l: LogoPic): Promise<string | undefined> =>
     const body = JSON.stringify({ name: l.name, w: l.w, h: l.h, url: l.url });
     const a = await call('/' + l.id, (r) => cleanOne(r.logo), { method: 'PUT', headers: { 'content-type': 'application/json' }, body });
     if (!a.ok) return a.status === 409 ? 'This one was removed for the team before. Add the picture again.' : whyNot(a);
-    await saveOwnLogo({ ...l, name: a.value.name, team: a.value.team });
+    // If this device is full, it's still the team's: the next look at the team's list marks it here.
+    await saveOwnLogo({ ...l, name: a.value.name, team: a.value.team, sent: true }).catch(() => {});
     return undefined;
   });
 
-/** Removes a logo for everyone. There's no undo. */
+/** Removes a logo for everyone, and here. There's no undo, so if someone else sent it, their device keeps a copy (`match`). */
 export const removeLogoForTeam = (id: string): Promise<string | undefined> =>
   inTurn(async () => {
     const a = await call('/' + id, cleanList, { method: 'DELETE' });
     if (!a.ok) return whyNot(a);
+    await dropOwnLogo(id);
     await match(a.value);
     return undefined;
   });

@@ -125,7 +125,7 @@ const NameBox = ({ name, set }: { name: string; set: (n: string) => void }) => (
   </label>
 );
 
-const sendLogo = (l: LogoPic) => import('../lib/teamLogos').then((t) => t.shareLogo(l), () => 'Couldn’t reach the team’s app. Try again with signal.');
+const sendLogo = (l: LogoPic) => import('../lib/teamLogos').then((t) => t.shareLogo(l)).catch(() => 'Couldn’t reach the team’s app. Try again with signal.');
 
 function Add({ go, picks, onPicks, pics, onOwn, library, from }: Props & { from: Extract<LogosAt, { at: 'add' }> }) {
   const [name, setName] = useState(from.name);
@@ -158,7 +158,7 @@ function Add({ go, picks, onPicks, pics, onOwn, library, from }: Props & { from:
       return setSay('This device is full, so it wasn’t saved.');
     }
     const no = team ? await sendLogo(logo) : undefined;
-    await onOwn();
+    await onOwn().catch(() => {});
     onPicks(toggleLogo(picks, id, (x) => pics.some((p) => p.id === x)));
     go({ at: 'list', say: no && `It’s on this device only. ${no}` });
   };
