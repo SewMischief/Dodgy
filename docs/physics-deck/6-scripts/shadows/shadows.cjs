@@ -22,8 +22,8 @@ const GAIN = {
 const SLIDES = [
   { n: 24, pic: 'X', id: 'shadows', title: 'Shadows: where paint can’t reach', flat: true, guns: BOX, key: KEY, lead: 'Our three (yellow) fire from the start box (left, center, and right) at a 5 ft shooting height.', foot: SETUP },
   { n: 25, pic: 'Y', id: 'shadows-3d', title: 'Shadows in 3D: one side', guns: BOX, key: KEY, lead: 'Our three at the box (yellow), 5 ft shooting height. Same shadows as the slide before, in 3D.', foot: SETUP },
-  { n: 26, pic: 'Z', id: 'step-gain', title: 'What one step buys you', guns: STEP, before: BOX, key: GAIN, lead: 'Orange was safe from the box. After one step each, they can hit you there.', foot: 'About 470 sq ft opens up, mostly thin slivers along shadow edges. One step: left toward the Doritos, center forward, right toward the snake, 2.5 ft each. ' + SETUP },
-  { n: 27, pic: 'AA', id: 'shadows-step', title: 'Shadows in 3D: three starters, one step', guns: STEP, key: KEY, lead: 'Each of the 3 takes one 2.5 ft step in 0.65 s, then fires.', foot: 'Safe ground on their half drops from 25% to 21%. ' + SETUP },
+  { n: 26, pic: 'Z', id: 'step-gain', title: 'What one step buys you', guns: STEP, before: BOX, key: GAIN, lead: 'Orange was safe from the box. After one step each, they can hit you there.', foot: 'About 540 sq ft opens up, mostly thin slivers along shadow edges. One step: left toward the Doritos, center forward, right toward the snake, 2.5 ft each. ' + SETUP },
+  { n: 27, pic: 'AA', id: 'shadows-step', title: 'Shadows in 3D: three starters, one step', guns: STEP, key: KEY, lead: 'Each of the 3 takes one 2.5 ft step in 0.65 s, then fires.', foot: 'Safe ground on their half drops from 28% to 23%. ' + SETUP },
 ];
 
 // ---- In the game's page ----
@@ -35,7 +35,8 @@ function lowest(guns) {
     for (let j = Math.max(0, ((b.y - b.r) * K) | 0); j < Math.min(H, (b.y + b.r) * K + 1); j++)
       for (let i = Math.max(0, ((b.x - b.r) * K) | 0); i < Math.min(W, (b.x + b.r) * K + 1); i++) top[j * W + i] = Math.max(top[j * W + i], hAt(b, (i + 0.5) / K, (j + 0.5) / K));
   const low = new Uint16Array(W * H * 4), half = THREE.DataUtils.toHalfFloat;
-  let dead = 0;
+  const safe = new Uint8Array(W * H); // open ground on their half none of the three can hit
+  let open = 0;
   for (let j = 0; j < H; j++)
     for (let i = 0; i < W; i++) {
       const x = (i + 0.5) / K, y = (j + 0.5) / K, o = (j * W + i) * 4;
@@ -51,12 +52,15 @@ function lowest(guns) {
         return Math.min(z, 12);
       }).sort((a, b) => a - b);
       for (let k = 0; k < 3; k++) low[o + k] = half(v[k]);
-      if (x > 75 && v[0] > 3.5 && !top[j * W + i]) dead++;
+      if (x > 75 && !top[j * W + i]) {
+        open++;
+        if (v[0] > 3.5) safe[j * W + i] = 1;
+      }
     }
   const t = new THREE.DataTexture(low, W, H, THREE.RGBAFormat, THREE.HalfFloatType);
   t.minFilter = t.magFilter = THREE.LinearFilter;
   t.needsUpdate = true;
-  return { t, dead: Math.round(dead / K / K) };
+  return { t, safe, open: open / K / K };
 }
 
 const FOG = `
@@ -166,7 +170,9 @@ function draw({ flat, guns, safe, W, H }) {
     scene.remove(men);
     far.dispose();
   }
-  return JSON.stringify([now.dead, pic.toDataURL('image/png')]);
+  const ft = (is) => Math.round(now.safe.reduce((n, v, i) => n + (is(v, old?.safe[i]) ? 1 : 0), 0) / 64);
+  const count = `safe ${ft((v) => v)} of ${Math.round(now.open)} open sq ft on their half (${Math.round((ft((v) => v) / now.open) * 100)}%)` + (old ? `, step opens ${ft((v, o) => !v && o)}, closes ${ft((v, o) => v && !o)}` : '');
+  return JSON.stringify([count, pic.toDataURL('image/png')]);
 }
 
 // ---- The slide around the picture ----
@@ -188,7 +194,7 @@ i{width:34px;height:34px;border-radius:8px;border:2px solid #fff;flex:none}.fog{
 .foot{left:128px;right:128px;top:962px;font-size:22px;line-height:1.36;color:#b9c4bd}.flat .foot{top:978px}
 .cap{position:absolute;left:40px;top:1144px;display:flex;align-items:center;gap:28px;font-size:52px;font-weight:700;color:#fff}.cap u{min-width:82px;height:82px;padding:0 18px;border-radius:41px;background:#f2eee6;color:#0e2818;display:grid;place-items:center;text-decoration:none}
 </style><div class="s ${s.flat ? 'flat' : 'deep'}"><div class="over">Off the break · Midwest Open, Cincinnati · 3 v 3</div><h1>${s.title}</h1><img src="${img}">
-<div class="lead">${s.lead}</div>${key(s.key[way])}${s.flat ? '<div class="big">25% of their half is safe</div><div class="sub">2,098 sq ft. After one 2.5 ft step each: 21%.</div><div class="note">Note: These bunkers are not modeled accurately. Everything is approximate. For now.</div>' : ''}
+<div class="lead">${s.lead}</div>${key(s.key[way])}${s.flat ? '<div class="big">28% of their half is safe</div><div class="sub">About 2,340 sq ft. After one 2.5 ft step each: 23%.</div><div class="note">Note: These bunkers are not modeled accurately. Everything is approximate. For now.</div>' : ''}
 <div class="foot">${s.foot}</div></div><div class="cap"><u>${s.pic}</u>Slide ${s.n}${way === 'safe' ? ', dark = safe' : ''}: ${s.title}</div>`;
 
 (async () => {
@@ -215,12 +221,12 @@ i{width:34px;height:34px;border-radius:8px;border:2px solid #fff;flex:none}.fog{
   for (const s of SLIDES)
     for (const way of ['danger', 'safe']) {
       const size = s.flat ? { W: 1860, H: 1488 } : { W: 3328, H: 1248 };
-      const [dead, img] = JSON.parse(await page.evaluate(`{ const FLAT = ${JSON.stringify(FLAT)}, DEEP = ${JSON.stringify(DEEP)}, RISE = ${JSON.stringify(rise)}, OLD = ${JSON.stringify(s.before ?? null)}; ${lowest} ${draw} draw(${JSON.stringify({ flat: s.flat, guns: s.guns, safe: way === 'safe', ...size })}) }`));
+      const [count, img] = JSON.parse(await page.evaluate(`{ const FLAT = ${JSON.stringify(FLAT)}, DEEP = ${JSON.stringify(DEEP)}, RISE = ${JSON.stringify(rise)}, OLD = ${JSON.stringify(s.before ?? null)}; ${lowest} ${draw} draw(${JSON.stringify({ flat: s.flat, guns: s.guns, safe: way === 'safe', ...size })}) }`));
       await paper.setContent(html(s, way, img));
       await paper.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode())]));
       const name = `${s.pic}-${s.n}-${s.id}${way === 'safe' ? '.safe' : ''}.jpg`;
       writeFileSync(join(out, name), await paper.screenshot({ type: 'jpeg', quality: 88 }));
-      console.log(name, `${dead} sq ft of their half is safe (${Math.round(dead / 90)}%)`);
+      console.log(name, count);
     }
   await app.close();
 })();

@@ -76,7 +76,8 @@ function Slideshow({ deck, at, onAt, onClose }: { deck: Deck; at: number; onAt: 
   const down = useRef<{ x: number; y: number } | null>(null);
   const s = deck.slides[at];
   const last = deck.slides.length - 1;
-  const pic = (x: Slide) => BASE + deckPic(deck, x.n, 'slides', safe && x.safe);
+  const pic = (x: Slide) => BASE + deckPic(deck, x.n, 'slides', safe && !!x.safe);
+  const words = (safe && s.safe) || s;
   const go = (d: number) => onAt(Math.min(last, Math.max(0, at + d)));
 
   // Real full screen where the browser allows it (iPad, computers). A plain Safari tab on iPhone can't, so it keeps
@@ -171,7 +172,7 @@ function Slideshow({ deck, at, onAt, onClose }: { deck: Deck; at: number; onAt: 
             <button className={sheet === 'notes' ? 'on' : ''} onClick={() => setSheet('notes')}>Talking notes</button>
             <button className={sheet === 'words' ? 'on' : ''} onClick={() => setSheet('words')}>Words on the slide</button>
           </div>
-          {(sheet === 'notes' ? s.notes : s.text.replace(/ \| /g, '\n')).split('\n').filter(Boolean).map((l, i) => <p key={i}>{l}</p>)}
+          {(sheet === 'notes' ? words.notes : words.text.replace(/ \| /g, '\n')).split('\n').filter(Boolean).map((l, i) => <p key={i}>{l}</p>)}
         </div>
       )}
     </div>

@@ -231,44 +231,44 @@ FILM NUMBERS: after the step, shooters at (3, 54), (5.5, 60), and (3, 66) ft. Do
 
 Different question: forget timing. Where can paint never reach at all?
 Our three shooters, left, center, and right, fire from the start box. Black fog is danger: all three can hit you there. Thin fog, only one or two can. Clear ground inside the white line is safe: none of them can. The target is the same everywhere: a crouched player, 3 and a half feet tall.
-About 25% of their half is safe from the box. One step each takes it to 21%.
+About 28% of their half is safe from the box. One step each takes it to 23%.
 Note: These bunkers are not modeled accurately. Everything is approximate. For now.
 
 TEST SETUP: One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
-EVERYTHING ON THIS SLIDE, WORD FOR WORD: Off the break · Midwest Open, Cincinnati · 3 v 3; Shadows: where paint can’t reach; Our three (yellow) fire from the start box (left, center, and right) at a 5 ft shooting height.; Black fog = all 3 can hit you; Thin fog = only 1 or 2 can; Clear = safe: none of the 3 can; 25% of their half is safe; 2,098 sq ft. After one 2.5 ft step each: 21%.; Note: These bunkers are not modeled accurately. Everything is approximate. For now.
-THE PICTURE OR FILM SHOWS: Top-down view of the NXL Cincinnati layout with our three shooters (left, center, and right; yellow) at our start box. Black fog covers the ground all three can hit, thin fog the spots only one or two can hit, and a white line marks the exact edge of the clear ground none of them can hit. Switch: the logo menu's "Dark = safe" flips the fog, so black fog is the safe ground.
-FILM NUMBERS: shooters at 3 ft from our back line, 3.5 ft apart (left on the Dorito side); target 3.5 ft (crouched) everywhere; dead on their half 2,098 sq ft (25%) from the box, 1,738 sq ft (21%) after one 2.5 ft step each (left toward the Doritos, center forward, right toward the snake); the step opens about 470 sq ft and closes about 110. Drag k 0.0072081 per ft (3 g .685, sea level, 70°F).
+EVERYTHING ON THIS SLIDE, WORD FOR WORD: Off the break · Midwest Open, Cincinnati · 3 v 3; Shadows: where paint can’t reach; Our three (yellow) fire from the start box (left, center, and right) at a 5 ft shooting height.; Black fog = all 3 can hit you; Thin fog = only 1 or 2 can; Clear = safe: none of the 3 can; 28% of their half is safe; About 2,340 sq ft. After one 2.5 ft step each: 23%.; Note: These bunkers are not modeled accurately. Everything is approximate. For now.
+THE PICTURE OR FILM SHOWS: Top-down view of the NXL Cincinnati layout with our three shooters (left, center, and right; yellow) at our start box. Black fog covers the ground all three can hit, thin fog the spots only one or two can hit, and a white line marks the exact edge of the clear ground none of them can hit.
+FILM NUMBERS: shooters at 3 ft from our back line, 3.5 ft apart (left on the Dorito side); target 3.5 ft (crouched) everywhere; safe on their half about 2,340 sq ft (28% of the ground not under a bunker) from the box, about 1,930 sq ft (23%) after one 2.5 ft step each (left toward the Doritos, center forward, right toward the snake); the step opens about 540 sq ft and closes about 130. Drag k 0.0072081 per ft (3 g .685, sea level, 70°F).
 
 ## 25. Shadows in 3D: one side
 
 Same shadows, now in 3D, with the real bunker shapes from our app.
 Look how far some shadows stretch behind the tall bunkers, and how the Dorito shadows follow the slope: the tip blocks, the slanted sides get shot over.
-The target is a crouched player, 3 and a half feet, everywhere. About 25% of their half is safe from the box.
+The target is a crouched player, 3 and a half feet, everywhere. About 28% of their half is safe from the box.
 
 TEST SETUP: One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
 EVERYTHING ON THIS SLIDE, WORD FOR WORD: Off the break · Midwest Open, Cincinnati · 3 v 3; Shadows in 3D: one side; Our three at the box (yellow), 5 ft shooting height. Same shadows as the slide before, in 3D.; Black fog = all 3 can hit you; Thin fog = only 1 or 2 can; Clear = safe: none of the 3 can
-THE PICTURE OR FILM SHOWS: The Cincinnati layout in 3D with real bunker shapes, seen from the snake-side corner behind our start box. Our three shooters (yellow) stand at the box; low black fog covers the ground all three can hit, thinner where only one or two can, and a white line marks the exact edge of the clear, safe ground. Switch: the logo menu's "Dark = safe" flips the fog, so black fog is the safe ground.
-FILM NUMBERS: target 3.5 ft (crouched) everywhere; dead on their half 2,098 sq ft (25%) from the box; shooters at 3 ft from our back line, 56.5, 60, and 63.5 ft across.
+THE PICTURE OR FILM SHOWS: The Cincinnati layout in 3D with real bunker shapes, seen from the snake-side corner behind our start box. Our three shooters (yellow) stand at the box; low black fog covers the ground all three can hit, thinner where only one or two can, and a white line marks the exact edge of the clear, safe ground.
+FILM NUMBERS: target 3.5 ft (crouched) everywhere; safe on their half about 2,340 sq ft (28% of the ground not under a bunker) from the box; shooters at 3 ft from our back line, 56.5, 60, and 63.5 ft across.
 
 ## 26. What one step buys you
 
-Here is exactly what one step each opened: orange. About 470 square feet, mostly thin slivers along shadow edges.
+Here is exactly what one step each opened: orange. About 540 square feet, mostly thin slivers along shadow edges.
 Clear ground is still safe no matter what. "Know which is which, and you know where to run, and where to shoot."
 
-TEST SETUP: About 470 sq ft opens up, mostly thin slivers along shadow edges. One step: left toward the Doritos, center forward, right toward the snake, 2.5 ft each. One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
+TEST SETUP: About 540 sq ft opens up, mostly thin slivers along shadow edges. One step: left toward the Doritos, center forward, right toward the snake, 2.5 ft each. One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
 EVERYTHING ON THIS SLIDE, WORD FOR WORD: Off the break · Midwest Open, Cincinnati · 3 v 3; What one step buys you; Orange was safe from the box. After one step each, they can hit you there.; Orange = opened up by the step; Fog = they could already hit you; Clear = still safe
-THE PICTURE OR FILM SHOWS: Same 3D view in fog. Orange slivers along shadow edges show ground that is safe from the box but hittable after each of our three takes one step; clear ground stays safe. Switch: the logo menu's "Dark = safe" flips the fog, so black fog is the safe ground.
-FILM NUMBERS: target 3.5 ft (crouched) everywhere; opens about 470 sq ft; about 110 sq ft that was hittable from the box goes dead after the step; still dead 1,738 sq ft.
+THE PICTURE OR FILM SHOWS: Same 3D view in fog. Orange slivers along shadow edges show ground that is safe from the box but hittable after each of our three takes one step; clear ground stays safe.
+FILM NUMBERS: target 3.5 ft (crouched) everywhere; opens about 540 sq ft; about 130 sq ft that was hittable from the box goes safe after the step; still safe about 1,930 sq ft.
 
 ## 27. Shadows in 3D: three starters, one step
 
 Now give our three one step each: two and a half feet, in 0.65 seconds, before they fire. Left steps toward the Doritos, center steps forward, right steps toward the snake.
-The safe ground on their half drops from 25% to 21%. One step changes the picture.
+The safe ground on their half drops from 28% to 23%. One step changes the picture.
 
-TEST SETUP: Safe ground on their half drops from 25% to 21%. One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
+TEST SETUP: Safe ground on their half drops from 28% to 23%. One target height everywhere: a crouched player, 3'6". Low arc, 3 g at 290 fps. Real bunker shapes from the app.
 EVERYTHING ON THIS SLIDE, WORD FOR WORD: Off the break · Midwest Open, Cincinnati · 3 v 3; Shadows in 3D: three starters, one step; Each of the 3 takes one 2.5 ft step in 0.65 s, then fires.; Black fog = all 3 can hit you; Thin fog = only 1 or 2 can; Clear = safe: none of the 3 can
-THE PICTURE OR FILM SHOWS: Same 3D view after each of our three takes one 2.5 ft step (left toward the Doritos, center forward, right toward the snake) before firing; the clear, safe ground shrinks a little. Switch: the logo menu's "Dark = safe" flips the fog, so black fog is the safe ground.
-FILM NUMBERS: target 3.5 ft (crouched) everywhere; dead 2,098 sq ft (25%) from the box, 1,738 sq ft (21%) after the step; stepped shooters at (3, 54), (5.5, 60), and (3, 66) ft.
+THE PICTURE OR FILM SHOWS: Same 3D view after each of our three takes one 2.5 ft step (left toward the Doritos, center forward, right toward the snake) before firing; the clear, safe ground shrinks a little.
+FILM NUMBERS: target 3.5 ft (crouched) everywhere; safe about 2,340 sq ft (28%) from the box, about 1,930 sq ft (23%) after the step; stepped shooters at (3, 54), (5.5, 60), and (3, 66) ft.
 
 ## 28. Who can see whom, in slow motion
 

@@ -62,6 +62,9 @@ def main():
         (OUT / d).mkdir(parents=True)
     text = sections((PICS / 'slide-text.md').read_text())
     notes = sections((PICS / 'talking-notes.md').read_text())
+    # The shadow slides' words and notes with dark = safe.
+    text_safe = sections((PICS / 'slide-text.safe.md').read_text())
+    notes_safe = sections((PICS / 'talking-notes.safe.md').read_text())
     pics = {int(re.match(r'[A-Z]+-(\d+)-', p.name).group(1)): p for p in PICS.glob('*.jpg') if not p.name.endswith('.safe.jpg')}
     slides = []
     for n in sorted(text):
@@ -78,7 +81,7 @@ def main():
         if other.exists():
             o = Image.open(other).convert('RGB').crop(SLIDE_BOX)
             o.resize((1280, round(1280 * o.height / o.width)), Image.LANCZOS).save(OUT / 'slides' / f'{n:02d}-safe.webp', quality=74, method=6)
-            slide['safe'] = True
+            slide['safe'] = {'text': text_safe[n][1], 'notes': notes_safe[n][1]}
         # A video slide's film is 7-animations/<id>.mp4; still-<id>.jpg (a frame of it) finds where it sits on the slide.
         mp4 = PKG / '7-animations' / f'{sid}.mp4'
         if mp4.exists():
