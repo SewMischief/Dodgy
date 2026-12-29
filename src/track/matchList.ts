@@ -90,11 +90,12 @@ export function nowTour(tours: Tournament[], leadId: string | undefined, main: (
 
 /**
  * Scout covers one tournament at a time (Goldy, Dec 17): the one on now and its event's other divisions. Everything
- * else is old and lives in the Archive.
+ * else is old and lives in the Archive. Those of events that are over (`done`) are on only as the lead, picked on purpose.
  */
-export function splitScout(tours: Tournament[], leadId: string | undefined, main: (t: Tournament) => boolean) {
-  const now = nowTour(tours, leadId, main);
+export function splitScout(tours: Tournament[], leadId: string | undefined, main: (t: Tournament) => boolean, done: string[] = []) {
   const eventOf = (t: Tournament) => t.event ?? t.name;
+  const over = new Set(tours.filter((t) => done.includes(t.id)).map(eventOf));
+  const now = nowTour(tours.filter((t) => t.id === leadId || !over.has(eventOf(t))), leadId, main);
   const current = now ? tours.filter((t) => eventOf(t) === eventOf(now)) : [];
   return { now, current, old: tours.filter((t) => !current.includes(t)) };
 }

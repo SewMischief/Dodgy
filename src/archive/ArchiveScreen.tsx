@@ -9,7 +9,7 @@ import { loadTemplates } from '../library/store';
 import { isPro } from '../events/pro';
 import { deleteTournament, listMatches, loadTournaments, type MatchSummary } from '../track/store';
 import { splitScout } from '../track/matchList';
-import { leadTourId } from '../track/scoutNow';
+import { scoutNow } from '../track/scoutNow';
 import type { Tournament } from '../track/types';
 import { copyAsNew, importPack, listArchive, loadPack, packClosedEvents, packToShare, reopen, type ArchivePack, type ArchiveRow } from './store';
 
@@ -20,8 +20,8 @@ export default function ArchiveScreen({ onEvent, onTour }: { onEvent: (id: strin
   const [oldMatches, setOldMatches] = useState<MatchSummary[]>([]);
   const [toDelete, setToDelete] = useState<Tournament | null>(null);
   const loadOld = async () => {
-    const [tours, lead] = await Promise.all([loadTournaments(), leadTourId().catch(() => undefined)]);
-    setOld(splitScout(tours, lead, isPro).old.sort((a, b) => b.name.localeCompare(a.name, undefined, { numeric: true })));
+    const [tours, on] = await Promise.all([loadTournaments(), scoutNow()]);
+    setOld(splitScout(tours, on.tour, isPro, on.done).old.sort((a, b) => b.name.localeCompare(a.name, undefined, { numeric: true })));
     setOldMatches(await listMatches());
   };
   useEffect(() => void loadOld().catch(() => {}), []);

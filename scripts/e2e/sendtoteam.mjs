@@ -37,7 +37,7 @@ async function device(team, { opened = false, canSend } = {}) {
   d.prep = async (name) => {
     await home();
     await openMode(page, 'Prep');
-    await page.locator('.ev-card.on').waitFor();
+    await page.locator('.ev-card').first().waitFor();
     if (name) await d.pick(name);
   };
   d.pick = async (name) => {

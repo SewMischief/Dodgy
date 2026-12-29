@@ -8,7 +8,7 @@ import PageHead from './PageHead';
 import { useDodgyItems } from './DodgyMenu';
 import { Ic, LINE_ICON } from '../lib/lineIcons';
 import { blankEvent, deleteEvent, forgetLayout, loadAllEvents, moveLayout, saveEventInfo } from '../events/store';
-import { CURRENT_EVENT } from '../events/pick';
+import { pickEvent } from '../events/pick';
 import type { DodgyEvent } from '../events/types';
 import EventSheet, { STATUS } from './EventSheet';
 import { NAMES } from '../lib/names';
@@ -273,7 +273,7 @@ export default function LayoutsScreen({
             const before = events.find((x) => x.id === e.id)?.status;
             await saveEventInfo(e);
             // Like a new one on Next up, Home and Prep lead with it.
-            if (before === undefined) localStorage.setItem(CURRENT_EVENT, e.id);
+            if (before === undefined) pickEvent(e);
             if (before !== undefined && before !== e.status) await (await import('../archive/store')).statusChanged(e.id, before, e.status).catch((err: Error) => say(err.message));
             setEventSheet(null);
             refresh();

@@ -4,18 +4,41 @@ import { defaultIn } from '../lib/defaultLayout.ts';
 /** The event picked last on Prep › Events (kept so Home and Prep agree). */
 export const CURRENT_EVENT = 'dodgy:currentEvent';
 
+/** That event, if it was already over when someone picked it: only then does a finished one lead. */
+const PICKED_OVER = 'dodgy:pickedOver';
+
+/** Today on this device, like an event's own days: 2026-11-15. */
+export const localDay = (at = new Date()) => at.toLocaleDateString('sv');
+
+/** Closed, or past its last day. A Live event isn't over until someone closes it, and one with no dates never is by itself. */
+export function isOver(e: Pick<EventSummary, 'status' | 'start' | 'end'>, today = localDay()): boolean {
+  const last = [e.start ?? '', e.end ?? ''].sort()[1];
+  return e.status === 'closed' || (e.status === 'setup' && !!last && last < today);
+}
+
+/** Someone picked this event, or just made it: Home, Prep, and Scout lead with it, even a finished one. */
+export function pickEvent(e: Pick<EventSummary, 'id' | 'status' | 'start' | 'end'>, today = localDay()) {
+  localStorage.setItem(CURRENT_EVENT, e.id);
+  if (isOver(e, today)) localStorage.setItem(PICKED_OVER, e.id);
+  else localStorage.removeItem(PICKED_OVER);
+}
+
+type Lead = Pick<EventSummary, 'id' | 'status' | 'start' | 'end' | 'updatedAt'>;
+
+/** The event picked last, unless it's closed, or ended since. */
+export function pickedEvent<E extends Lead>(list: E[], today = localDay()): E | undefined {
+  const id = localStorage.getItem(CURRENT_EVENT);
+  return list.find((e) => e.id === id && e.status !== 'closed' && (!isOver(e, today) || localStorage.getItem(PICKED_OVER) === id));
+}
+
 /**
- * The event the app leads with: the live one, else the one picked last (if not closed), else the newest one being
- * set up, else the newest of all. "Newest" goes by start date, then by last change, so the first screen never opens
- * on an old event (Goldy, Dec 15: it opened on World Cup 2021).
+ * The event the app leads with: the live one, else the one picked last, else the newest one being set up that isn't
+ * over yet, else none. "Newest" goes by start date, then by last change. Nothing old leads by itself (Goldy, Dec 15: the
+ * first screen opened on World Cup 2021; Dec 29: World Cup 2026 was still next up weeks after it ended).
  */
-export function leadEvent<E extends Pick<EventSummary, 'id' | 'status' | 'start' | 'updatedAt'>>(list: E[], picked?: string | null): E | undefined {
-  const live = list.find((e) => e.status === 'live');
-  if (live) return live;
-  const p = list.find((e) => e.id === picked && e.status !== 'closed');
-  if (p) return p;
-  const newest = (l: E[]) => [...l].sort((a, b) => (b.start ?? '').localeCompare(a.start ?? '') || b.updatedAt - a.updatedAt)[0];
-  return newest(list.filter((e) => e.status === 'setup')) ?? newest(list);
+export function leadEvent<E extends Lead>(list: E[], today = localDay()): E | undefined {
+  const next = list.filter((e) => e.status === 'setup' && !isOver(e, today));
+  return list.find((e) => e.status === 'live') ?? pickedEvent(list, today) ?? next.sort((a, b) => (b.start ?? '').localeCompare(a.start ?? '') || b.updatedAt - a.updatedAt)[0];
 }
 
 /**
