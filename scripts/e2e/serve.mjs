@@ -128,3 +128,10 @@ export async function openPractice(page) {
 
 /** On Review › Games, opens the first bracket or round that has a replay. */
 export const openReplays = (page) => page.locator('.rv-group .fm-fold', { hasText: 'replay' }).first().click();
+
+/** Where a spot of Plan's 2D field (feet) is on the glass, with the field lying down or, on an upright phone, on end. */
+export const spotOnGlass = (page, x, y) => page.evaluate(([x, y]) => {
+  const st = window.Konva.stages.at(-1), r = st.container().getBoundingClientRect();
+  const p = st.findOne('.bg').getParent().getAbsoluteTransform().point({ x, y });
+  return [r.left + p.x, r.top + p.y];
+}, [x, y]);
