@@ -5,6 +5,7 @@ import type { Tournament } from '../track/types';
 import { loadAllEvents, saveEvent } from '../events/store';
 import { isPro } from '../events/pro';
 import { needsLink, teamsNamed } from './roster';
+import type { DodgyEvent } from '../events/types';
 import type { EventTemplate, LibraryTeam } from './types';
 
 export const PRO = 'Pro X-Ball';
@@ -86,6 +87,15 @@ export const DEFAULT_TEMPLATES: EventTemplate[] = [
 
 export async function loadTemplates(): Promise<EventTemplate[]> {
   return ((await get(K_TEMPLATES)) as EventTemplate[] | undefined) ?? DEFAULT_TEMPLATES;
+}
+/** What a new event gets from a template: its to-do list and its packing list. */
+export function listsFrom(t: EventTemplate | undefined): Pick<DodgyEvent, 'checklist' | 'trip'> {
+  const now = Date.now();
+  const id = now.toString(36);
+  return {
+    checklist: (t?.checklist ?? []).map((text, i) => ({ id: `${id}c${i}`, text })),
+    trip: t?.packing.length ? { people: [], days: [], costs: [], packing: t.packing.map((text, i) => ({ id: `${id}p${i}`, text })), updatedAt: now } : undefined,
+  };
 }
 export async function saveTemplates(t: EventTemplate[]): Promise<void> {
   await set(K_TEMPLATES, t);

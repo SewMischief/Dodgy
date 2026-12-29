@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTeamPick } from '../events/teamPick';
 import type { DodgyEvent } from '../events/types';
 import { Ic } from '../lib/lineIcons';
 import { TEAM_DEFAULT, TEAM_DEFAULT_EVENT } from '../lib/teamDefault';
-import { tickerState } from '../lib/ticker';
 
 const load = () => import('../events/teamTournament');
 type App = Awaited<ReturnType<typeof load>>;
@@ -21,9 +20,6 @@ export default function TeamDefault({ event, onLook, say }: {
 }) {
   const { id, can } = useTeamPick();
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    if (tickerState()) void load().then((m) => m.askTeam());
-  }, []);
   // A team's app from before it kept a default gives none.
   if (!can || id === undefined) return null;
   const pick = async (go: (m: App) => ReturnType<App['makeDefault']>) => {

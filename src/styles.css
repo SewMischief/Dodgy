@@ -98,6 +98,9 @@ input, textarea, select { -webkit-user-select: text; user-select: text; font: in
   padding: 10px 12px;
   font-size: 17px;
 }
+/* An iPhone draws a date box its own way: wider than its card, with the day in the middle (WebKit bug 301648). Empty, it has no height of its own. */
+.text-input[type='date'] { -webkit-appearance: none; appearance: none; min-width: 0; }
+.text-input::-webkit-date-and-time-value { margin: 0; min-height: 1.2em; text-align: left; }
 .text-input.slim { width: auto; flex: 1; min-width: 180px; min-height: 52px; font-size: 16px; }
 .field-label { display: block; margin: 6px 0; color: var(--muted); font-size: 14px; }
 
@@ -701,8 +704,8 @@ html[data-look='lodge'] { --dim-on: #b8925a; --dim-glow: #b8925a66; --dim-off: #
 .ev-card span { color: var(--muted); font-size: 14px; }
 .ev-card em { font-style: normal; }
 .ev-card.on { border: 2px solid var(--accent); box-shadow: var(--btn-shadow); }
-.ev-card.closed { opacity: .7; }
-.ev-card.add { border-style: dashed; flex-basis: 150px; }
+.ev-closed > summary { cursor: pointer; padding: 6px 2px; font-weight: 700; }
+.ev-card.add { border: 2px dashed var(--accent); }
 .ev-main { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; flex: 1; }
 .ev-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px; display: grid; gap: 10px; align-content: start; }
 .ev-event { border-left: 4px solid var(--accent); }
@@ -788,6 +791,9 @@ html[data-look='lodge'] { --dim-on: #b8925a; --dim-glow: #b8925a66; --dim-off: #
 .fh-card-head { display: flex; align-items: center; gap: 4px; padding: 6px 4px 8px 10px; }
 .fh-card-head > span { flex: 1; min-width: 0; display: grid; gap: 1px; }
 .fh-card-head b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fh-past .fh-card { align-content: stretch; grid-template-rows: auto 1fr auto; }
+.fh-past .fh-card-head b { white-space: normal; }
+.fh-play { margin: 0 8px 8px; }
 .fh-events { margin-top: 18px; }
 .fh-events > summary { cursor: pointer; padding: 10px 2px; font-weight: 700; }
 .fh-starts { display: grid; gap: 10px; }

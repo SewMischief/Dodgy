@@ -1,5 +1,5 @@
 import { LOGISTICS } from '../lib/logistics.ts';
-import { asksForPlans } from '../plans/gate.ts';
+import { usesTeam } from '../plans/gate.ts';
 import { addOwn, listOwn, loadOwn, loadText, removeOwn, saveList, type OwnBook } from './own.ts';
 import { loadMarks } from './marks.ts';
 import { cleanBook } from './parse.ts';
@@ -108,7 +108,7 @@ async function match({ level, books }: List): Promise<boolean> {
 /** Gets the team's new books. A device where nobody signed in to the team's app never asks. True when something changed. */
 export const checkTeam = (): Promise<boolean> =>
   inTurn(async () => {
-    if (!asksForPlans()) return false;
+    if (!usesTeam()) return false;
     const a = await call('', cleanList);
     if (a.ok) return match(a.value);
     if (a.status) localStorage.removeItem(LEVEL);

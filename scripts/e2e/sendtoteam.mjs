@@ -3,7 +3,7 @@
 //   node scripts/e2e/sendtoteam.mjs [--device="iPhone 15"] [--shots=/some/folder]
 // An event and the team's trip end up with the same name, place, dates, and teams. The real team's app is never
 // contacted (teamTrips.mjs answers for it). The parts don't depend on each other, so they run at the same time.
-import { chromium, devices, openMode, serveDist } from './serve.mjs';
+import { chromium, devices, openMenuItem, openMode, serveDist } from './serve.mjs';
 import { teamTrips } from './teamTrips.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
@@ -243,7 +243,30 @@ const parts = {
     team.add('open', { ...OPEN, teams: ['Seattle Uprising', twice.name, 'Nobody Yet'] });
     await d.prep();
     await d.page.locator('.pg-add').click();
-    check(!(await d.sheet.getByText('From Team › Trip').count()), 'a device that never opened Team doesn’t ask for trips');
+    const signIn = d.sheet.getByRole('button', { name: 'Open Team to sign in' });
+    const offersSignIn = () => signIn.waitFor().then(() => true, () => false);
+    check((await offersSignIn()) && !team.asked, 'a device that never opened Team doesn’t ask for trips, and offers to');
+    await d.shot('no-team');
+    team.signedIn = false;
+    await d.page.evaluate(() => localStorage.setItem('team-ticker', 'ask'));
+    await d.prep();
+    await d.page.locator('.pg-add').click();
+    check(await offersSignIn(), 'signed out, it does too');
+    await signIn.click();
+    check(await d.page.locator('.tm-page iframe').waitFor().then(() => true, () => false), 'and it opens Team');
+    team.signedIn = true;
+    const reasons = [];
+    for (const change of [() => (team.down = true), () => Object.assign(team, { down: false, trips: new Map([[CUP, team.trips.get(CUP)]]) }), () => team.trips.clear()]) {
+      const trips = new Map(team.trips);
+      change();
+      await d.page.evaluate(() => localStorage.setItem('team-ticker', 'ask'));
+      await d.prep();
+      await d.page.locator('.pg-add').click();
+      await d.sheet.locator('.from-trip p').waitFor();
+      reasons.push(await d.sheet.locator('.from-trip p').innerText());
+      team.trips = trips;
+    }
+    check(/^Couldn’t reach the team’s app/.test(reasons[0]) && reasons[1] === 'Every trip is here already.' && reasons[2] === 'There’s nothing on Team › Trip yet.', `with no trip to pick, it says why: ${reasons.join(' | ')}`);
     await d.page.evaluate(() => localStorage.setItem('team-ticker', 'ask'));
     await d.prep();
     await d.page.locator('.pg-add').click();
@@ -264,10 +287,125 @@ const parts = {
     await d.shot('which-one');
     await d.page.getByRole('button', { name: /^Pro \d+ players$/ }).click();
     await d.page.locator('.ro-team', { hasText: twice.name }).getByText(/\d+ players/).waitFor();
+    // It shows before it's saved, and this leaves the page faster than a person could.
+    for (let i = 0; i < 30 && (await d.event('Test Open 2027')).tour.teams[1].lib !== twice.id; i++) await d.page.waitForTimeout(100);
     await d.prep('Test Open 2027');
     check(!(await which.count()) && (await d.event('Test Open 2027')).tour.teams[1].lib === twice.id, 'picking one fills in its roster');
     await d.open();
     check(await d.says('The team already has this.'), 'and there’s nothing to send');
+  },
+
+  // Goldy (Dec 28) looked for a tournament among the events, and it was only under New event.
+  async 'a trip shows with the events'() {
+    const team = newTeam();
+    team.add('open', { ...OPEN, teams: ['Seattle Uprising', 'Houston Heat'] });
+    team.add('over', { name: 'Over Open', start: '2024-06-01', end: '2024-06-03' });
+    const [d, mate] = await Promise.all([device(team, { opened: true }), device(team, { opened: true, canSend: false })]);
+    await Promise.all([d.prep(), mate.prep()]);
+    const add = d.page.locator('.ev-card.add');
+    await add.waitFor();
+    await d.page.waitForTimeout(600);
+    check((await add.count()) === 1 && /Test Open/.test(await add.innerText()), 'a trip that isn’t here yet, and isn’t over, shows with the events');
+    const [card, wide] = [await add.boundingBox(), d.page.viewportSize().width];
+    check(card.x >= 0 && card.x + card.width <= wide, 'and it’s on screen without scrolling');
+    await mate.page.waitForTimeout(600);
+    check(!(await mate.page.locator('.ev-card.add').count()), 'teammates don’t see it');
+    await mate.page.locator('.pg-add').click();
+    await mate.page.waitForTimeout(800);
+    check(!(await mate.page.locator('.from-trip').count()), 'or any word of it under New event');
+    await d.shot('with-events');
+    await add.dblclick();
+    await d.page.locator('.ev-title', { hasText: 'Test Open 2027' }).waitFor();
+    await d.page.waitForTimeout(600);
+    const e = await d.event('Test Open 2027');
+    check(e.place === 'Test City' && e.checklist.length > 0 && !!e.trip?.packing.length && e.teams.join() === 'Seattle Uprising,Houston Heat', 'one tap adds it, with its teams and the usual lists');
+    check((await d.saved('events:index')).filter((x) => x.name === 'Test Open 2027').length === 1 && !(await add.count()), 'once, even on a double tap');
+    const on = await d.page.locator('.ev-card.on').boundingBox();
+    check(on.x >= 0 && on.x + on.width <= wide, 'the picked event is on screen in the list');
+    await d.shot('with-events-added');
+    await d.home();
+    check(await d.page.getByRole('button', { name: 'Waiting for the Test Open 2027 layout' }).waitFor().then(() => true, () => false), 'and Home shows "Waiting for layout"');
+  },
+
+  async 'closed events and trips to add'() {
+    const team = newTeam();
+    team.add('open', OPEN);
+    team.add('late', { ...OPEN, name: 'Late Open', start: '2027-08-01', end: '2027-08-03' });
+    const d = await device(team, { opened: true });
+    await d.prep();
+    const row = d.page.locator('.ev-home > .ev-strip');
+    const add = row.locator('.ev-card.add');
+    await add.filter({ hasText: 'Test Open' }).click();
+    await d.page.locator('.ev-title', { hasText: 'Test Open 2027' }).waitFor();
+    // Everything that isn't closed gets closed, the new one last.
+    const names = (await d.saved('events:index')).filter((e) => e.status !== 'closed' && e.name !== 'Test Open 2027').map((e) => e.name);
+    for (const name of [...names, 'Test Open 2027']) {
+      await row.locator('.ev-card', { hasText: name }).click();
+      await d.page.locator('.ev-title', { hasText: name }).waitFor();
+      await d.page.getByRole('button', { name: 'Close out' }).click();
+      await d.page.locator('.ev-closed .ev-card', { hasText: name }).waitFor();
+    }
+    await d.page.waitForTimeout(600);
+    check((await row.innerText()).includes('Late Open') && (await row.locator('.ev-card').count()) === 1, 'with every event closed, a trip to add still shows, and a closed event’s trip isn’t offered again');
+    await d.shot('all-closed');
+    await d.page.getByRole('button', { name: 'Reopen' }).click();
+    await row.locator('.ev-card.on', { hasText: 'Test Open 2027' }).waitFor();
+    check((await add.count()) === 1, 'Reopen puts it back beside the trip');
+  },
+
+  async 'a trip that an event here became'() {
+    const team = newTeam();
+    team.add('open', OPEN);
+    const d = await device(team, { opened: true });
+    const add = d.page.locator('.ev-card.add');
+    await d.newEvent('My Own 2027');
+    await add.waitFor();
+    const other = await d.page.context().newPage();
+    await other.goto(server.url);
+    await openMode(other, 'Prep');
+    await other.locator('.ev-card.add').waitFor();
+    await d.open();
+    await d.sheet.getByRole('button', { name: /^Test Open/ }).click();
+    await d.main.click();
+    await d.sheet.locator('[role=status]').waitFor();
+    await d.page.keyboard.press('Escape');
+    await d.page.waitForTimeout(500);
+    check(!(await add.count()), 'once it’s that trip, the trip isn’t offered any more');
+    await other.locator('.ev-card.add').click();
+    await other.locator('.ev-card.add').waitFor({ state: 'detached' });
+    const linked = [];
+    for (const { id } of await d.saved('events:index')) if ((await d.saved('event:' + id)).teamTrip?.id === 'open') linked.push(id);
+    check(linked.length === 1, `and a page left open can’t add it again (${linked.length})`);
+    check((await other.locator('.ev-title').innerText()) === 'Test Open 2027', 'it opens the event that has it');
+  },
+
+  // A phone with the team's plans, where Team wasn't opened since, never asked for trips (Dec 28).
+  async 'a device that only has the team’s plans'() {
+    const team = newTeam();
+    team.add('open', OPEN);
+    const d = await device(team);
+    await d.page.evaluate(() => localStorage.setItem('team-plans', '1'));
+    await d.prep();
+    check(await d.page.locator('.ev-card.add', { hasText: 'Test Open' }).waitFor().then(() => true, () => false), 'shows the trip with the events');
+    await d.page.locator('.pg-add').click();
+    check(await d.sheet.locator('.from-trip button', { hasText: 'Test Open' }).waitFor().then(() => true, () => false), 'and under New event');
+    team.default = 'open';
+    await d.home();
+    check(await d.page.getByRole('button', { name: 'Waiting for the Test Open 2027 layout' }).waitFor().then(() => true, () => false), 'and its Home follows the default');
+  },
+
+  async 'a new event on All events leads too'() {
+    const team = newTeam();
+    team.add('open', OPEN);
+    const d = await device(team, { opened: true });
+    await d.prep('World Cup 2026');
+    await openMenuItem(d.page, 'All events');
+    await d.page.locator('.event-group').first().waitFor();
+    await d.page.locator('.pg-add').click();
+    await d.sheet.locator('.from-trip button', { hasText: 'Test Open' }).click();
+    await d.page.locator('.event-group', { hasText: 'Test Open 2027' }).waitFor();
+    await d.home();
+    check(await d.page.getByRole('button', { name: 'Waiting for the Test Open 2027 layout' }).waitFor().then(() => true, () => false), 'an event made there is the one Home shows');
   },
 
   async 'the default for everyone'() {

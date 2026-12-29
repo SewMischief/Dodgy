@@ -2,10 +2,10 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { fullAfter, roomAgain } from '../../scripts/test-device.mjs';
 
-const { clear, get, set } = await import('idb-keyval');
+const { clear, delMany, get, set } = await import('idb-keyval');
 const archive = await import('./store.ts');
 const { deleteLayout, listLayouts, loadLayout, loadPhoto, saveLayout, savePhoto } = await import('../lib/store.ts');
-const { loadEvent, saveEvent } = await import('../events/store.ts');
+const { deleteEvent, forgetLayout, loadEvent, saveEvent } = await import('../events/store.ts');
 const { loadBreakouts, saveBreakouts } = await import('../track/store.ts');
 const { clipAudio, listNotes } = await import('../track/gameNotesStore.ts');
 const { cleanupPlan, clipKey } = await import('../track/gameNotes.ts');
@@ -36,11 +36,75 @@ async function closed(more = {}) {
   await saveBreakouts('f1', [drawn]);
   await saveEvent(event as never);
   await archive.packClosedEvents();
-  assert.equal(await loadLayout('f1'), undefined, 'closing out packs the layout away');
 }
 
-test('Reopen brings a layout back exactly: personal notes, an upside-down wedge, everything', async () => {
+/** Closed before v4.08: the layout and its breakouts were only in the pack. */
+async function closedBefore(more = {}) {
+  await closed(more);
+  const { out: _, ...pack } = JSON.parse((await get('archive:e1'))!);
+  await set('archive:e1', JSON.stringify(pack));
+  await delMany(['layout:f1', 'track:breakouts:f1']);
+  await set('layouts:index', []);
+}
+
+test('closing keeps the layout, its photo, and its breakouts where they were', async () => {
   await closed();
+  assert.deepEqual(await loadLayout('f1'), layout());
+  assert.deepEqual((await loadBreakouts('f1')).map((b) => b.name), ['From Plan', 'Fifty']);
+  assert.equal(await loadPhoto('p1'), 'data:photo');
+  assert.ok(await archive.loadPack('e1'));
+});
+
+test('what changes on a closed layout is what Reopen, a shared file, and closing again have, with no extra copies', async () => {
+  await closed();
+  const changed = layout({ name: 'Cup, for fun', bunkers: [], updatedAt: 9 });
+  await saveLayout(changed as never);
+  await saveBreakouts('f1', []);
+  assert.deepEqual(JSON.parse((await archive.packToShare('e1'))!).layouts[0].bunkers, []);
+  await archive.reopen('e1');
+  assert.deepEqual(await loadLayout('f1'), changed);
+  assert.deepEqual((await loadBreakouts('f1')).map((b) => b.name), ['From Plan'], 'a deleted breakout stays deleted');
+  assert.equal((await listLayouts()).length, 1);
+  await saveEvent(event as never);
+  await archive.statusChanged('e1', 'setup', 'closed');
+  assert.deepEqual((await archive.loadPack('e1'))!.layouts, [changed]);
+  assert.equal((await listLayouts()).length, 1);
+});
+
+test('a layout deleted after closing doesn’t come back with Reopen', async () => {
+  await closed();
+  await deleteLayout('f1');
+  await forgetLayout('f1');
+  await archive.reopen('e1');
+  assert.equal((await listLayouts()).length, 0);
+});
+
+test('events closed before v4.08 get their layouts back in Fields, once, and stay closed', async () => {
+  await closedBefore();
+  await archive.closedLayoutsOut();
+  assert.deepEqual(await loadLayout('f1'), layout());
+  assert.deepEqual((await loadBreakouts('f1')).map((b) => b.name), ['From Plan', 'Fifty']);
+  assert.equal((await loadEvent('e1'))?.status, 'closed');
+  assert.ok((await archive.loadPack('e1'))!.out);
+  await archive.closedLayoutsOut();
+  assert.equal((await listLayouts()).length, 1);
+});
+
+test('bringing old layouts back with no room loses nothing, and works the next time', async () => {
+  for (const room of [0, 1, 2, 3]) {
+    await clear();
+    await closedBefore();
+    fullAfter(room);
+    await assert.rejects(archive.closedLayoutsOut());
+    roomAgain();
+    assert.deepEqual((await archive.loadPack('e1'))!.layouts, [layout()], `after ${room} writes`);
+    await archive.closedLayoutsOut();
+    assert.deepEqual(await loadLayout('f1'), layout());
+  }
+});
+
+test('Reopen brings a layout back exactly: personal notes, an upside-down wedge, everything', async () => {
+  await closedBefore();
   await archive.reopen('e1');
   assert.deepEqual(await loadLayout('f1'), layout());
   assert.equal(await loadPhoto('p1'), 'data:photo');
@@ -49,7 +113,7 @@ test('Reopen brings a layout back exactly: personal notes, an upside-down wedge,
 });
 
 test('Reopen brings saved breakouts back when Plan has breakout lines too', async () => {
-  await closed();
+  await closedBefore();
   await archive.reopen('e1');
   assert.deepEqual((await loadBreakouts('f1')).map((b) => b.name), ['From Plan', 'Fifty']);
 });
@@ -57,7 +121,7 @@ test('Reopen brings saved breakouts back when Plan has breakout lines too', asyn
 test('a Reopen that runs out of room keeps the archived event, and works the next time', async () => {
   for (const room of [0, 1, 2, 3]) {
     await clear();
-    await closed();
+    await closedBefore();
     fullAfter(room);
     await assert.rejects(archive.reopen('e1'));
     roomAgain();
@@ -69,7 +133,7 @@ test('a Reopen that runs out of room keeps the archived event, and works the nex
 });
 
 test('changing a closed event’s status that runs out of room leaves it closed', async () => {
-  await closed();
+  await closedBefore();
   await saveEvent({ ...event, status: 'setup' } as never);
   fullAfter(0, 1);
   await assert.rejects(archive.statusChanged('e1', 'closed', 'setup'));
@@ -80,14 +144,14 @@ test('changing a closed event’s status that runs out of room leaves it closed'
 });
 
 test('Reopen over a copy that came in while it was closed keeps the notes, and both drawings when they differ', async () => {
-  await closed();
+  await closedBefore();
   // A staff file brings the same layout, without personal notes.
   await saveLayout(layout({ notes: [layout().notes[1]] }) as never);
   await archive.reopen('e1');
   assert.deepEqual((await loadLayout('f1'))!.notes!.map((n) => n.id).sort(), ['n1', 'n2']);
 
   await clear();
-  await closed();
+  await closedBefore();
   await saveLayout(layout({ notes: [], updatedAt: 9, bunkers: [] }) as never);
   await archive.reopen('e1');
   const now = (await loadLayout('f1'))!;
@@ -99,7 +163,7 @@ test('Reopen over a copy that came in while it was closed keeps the notes, and b
 });
 
 test('Reopen over an older copy with other lines keeps those lines too', async () => {
-  await closed();
+  await closedBefore();
   const theirs = [{ id: 'run', layer: 'breakout', points: [5, 60, 30, 90], name: 'Dorito runner' }];
   await saveLayout(layout({ notes: [], updatedAt: 3, marks: theirs }) as never);
   await archive.reopen('e1');
@@ -144,6 +208,8 @@ test('importing an archive file for an event already in the Archive adds to it a
   const p = (await archive.loadPack('e1'))!;
   assert.deepEqual(p.layouts[0], layout());
   assert.deepEqual(p.layouts.map((l) => l.id), ['f1', 'f2']);
+  assert.ok(await loadLayout('f2'), 'and its layouts are in Fields');
+  assert.deepEqual((await loadEvent('e1'))!.layoutIds, ['f1', 'f2']);
   assert.deepEqual(p.breakouts.f1.filter((b) => !b.id.startsWith('plan:')).map((b) => b.name), ['Fifty', 'Theirs']);
   assert.ok(await get('archive:e1'));
 });
@@ -154,4 +220,33 @@ test('a shared archive file leaves out notes that are just for you, and Reopen s
   assert.ok(file.includes('For the team') && !file.includes('Mine only'));
   await archive.reopen('e1');
   assert.deepEqual((await loadLayout('f1'))!.notes, layout().notes);
+});
+
+test('a file of a closed event that’s still open here keeps everything it has', async () => {
+  await closed();
+  const file = JSON.parse((await archive.packToShare('e1'))!);
+  assert.ok(file.out);
+  file.layouts = [{ ...file.layouts[0], bunkers: [] }, { ...layout(), id: 'f2', name: 'Second' }];
+  await clear();
+  await saveLayout(layout() as never);
+  await saveEvent({ ...event, status: 'setup' } as never);
+  await archive.importPack(JSON.stringify(file));
+  assert.deepEqual((await loadLayout('f1'))!.bunkers, layout().bunkers, 'the open event keeps its own');
+  assert.deepEqual((await archive.loadPack('e1'))!.layouts.map((l) => [l.id, l.bunkers.length]), [['f1', 0], ['f2', 1]]);
+});
+
+test('one damaged pack doesn’t keep the other closed events’ layouts away', async () => {
+  await closedBefore();
+  await set('archive:bad', '{broken');
+  await set('archive:index', [{ id: 'bad', name: 'Bad', start: '2030-01-01' }, ...(await archive.listArchive())]);
+  await assert.rejects(archive.closedLayoutsOut());
+  assert.deepEqual(await loadLayout('f1'), layout());
+});
+
+test('a deleted closed event’s layout stays in the Archive', async () => {
+  await closedBefore();
+  await deleteEvent('e1');
+  await archive.closedLayoutsOut();
+  assert.equal((await listLayouts()).length, 0);
+  assert.equal((await archive.loadPack('e1'))!.layouts.length, 1);
 });

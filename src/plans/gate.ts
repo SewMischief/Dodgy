@@ -15,8 +15,8 @@ const flip = (key: string, on: boolean, store: Store) => {
   }
 };
 
-/** Dodgy looks for newer plans once this device has seen the team's plans, or its app was opened here. */
-export const asksForPlans = (store: Store = localStorage) => !!(store.getItem(USED) || tickerState(store));
+/** Whether this device asks the team's app for anything (plans, trips): once it has seen the team's plans, or its app was opened here. */
+export const usesTeam = (store: Store = localStorage) => !!(store.getItem(USED) || tickerState(store));
 export const setUsesPlans = (on: boolean, store: Store = localStorage) => flip(USED, on, store);
 /** A plan is waiting on this device for signal. */
 export const plansWaiting = (store: Store = localStorage) => !!store.getItem(WAITING);
@@ -44,12 +44,12 @@ let opened = false;
 export function watchPlans(home: boolean): () => void {
   const go = () => {
     if (document.hidden) return;
-    if (asksForPlans()) void import('./plans').then((m) => m.look()).catch(() => {});
+    if (usesTeam()) void import('./plans').then((m) => m.look()).catch(() => {});
     else if (plansWaiting()) void import('./plans').then((m) => m.plans.sendWaiting()).catch(() => {});
   };
   if (home || !opened) go();
   // The team's rulebooks rarely change, so once each time Dodgy opens is enough. They have to be here before the signal goes.
-  if (!opened && asksForPlans()) void import('../rules/team').then((t) => t.checkTeam()).catch(() => {});
+  if (!opened && usesTeam()) void import('../rules/team').then((t) => t.checkTeam()).catch(() => {});
   opened = true;
   const t = home ? setInterval(go, 120_000) : undefined;
   document.addEventListener('visibilitychange', go);

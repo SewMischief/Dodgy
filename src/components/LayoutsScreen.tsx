@@ -8,6 +8,7 @@ import PageHead from './PageHead';
 import { useDodgyItems } from './DodgyMenu';
 import { Ic, LINE_ICON } from '../lib/lineIcons';
 import { blankEvent, deleteEvent, forgetLayout, loadAllEvents, moveLayout, saveEventInfo } from '../events/store';
+import { CURRENT_EVENT } from '../events/pick';
 import type { DodgyEvent } from '../events/types';
 import EventSheet, { STATUS } from './EventSheet';
 import { NAMES } from '../lib/names';
@@ -42,10 +43,12 @@ export function savedWhen(s: { savedAt?: number; start?: string }, now = Date.no
 export default function LayoutsScreen({
   onOpen,
   onLibrary,
+  onTeam,
 }: {
   /** In Build while it's empty, and in Plan once it has bunkers. */
   onOpen: (id: string, empty: boolean) => void;
   onLibrary: () => void;
+  onTeam: () => void;
 }) {
   const [items, setItems] = useState<LayoutSummary[]>([]);
   const [creating, setCreating] = useState(false);
@@ -270,6 +273,8 @@ export default function LayoutsScreen({
           onSave={async (e) => {
             const before = events.find((x) => x.id === e.id)?.status;
             await saveEventInfo(e);
+            // Like a new one on Next up, Home and Prep lead with it.
+            if (before === undefined) localStorage.setItem(CURRENT_EVENT, e.id);
             if (before !== undefined && before !== e.status) await (await import('../archive/store')).statusChanged(e.id, before, e.status).catch((err: Error) => say(err.message));
             setEventSheet(null);
             refresh();
@@ -279,6 +284,7 @@ export default function LayoutsScreen({
             setEventSheet(null);
             refresh();
           }}
+          onTeam={onTeam}
           onClose={() => setEventSheet(null)}
         />
       )}

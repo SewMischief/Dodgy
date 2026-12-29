@@ -14,6 +14,10 @@ export function teamTrips(origin) {
     /** Every save that got there, as it was sent. */
     saves: [],
     signedIn: true,
+    /** The team's app can't be reached. */
+    down: false,
+    /** How many times a device asked for trips, or sent one. */
+    asked: 0,
     canSend: true,
     /** The team's default tournament: a trip's id, or '' for none. */
     default: '',
@@ -33,6 +37,8 @@ export function teamTrips(origin) {
     if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers });
     const say = (status, json) => r.fulfill({ status, json, headers });
     if (!path.startsWith('/api/tournaments') && path !== '/api/default-trip') return say(404, { error: 'Not found.' });
+    team.asked++;
+    if (team.down) return r.abort();
     if (!team.signedIn) return say(401, { error: 'Sign in first.' });
     if (q.method() === 'GET') return say(200, { canSend, trips: [...team.trips.values()], default: team.default });
     if (team.save === 'never') return r.abort();

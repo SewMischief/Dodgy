@@ -97,9 +97,11 @@ interface Props {
   sandbox: FieldList;
   /** Opened from a slide (Slide-A): start on the spot it was taken from. */
   spot?: Spot;
+  /** Opens straight into the game (a Play button in Fields). */
+  play?: boolean;
 }
 
-export default function Editor({ layoutId, library, settings, onSettings, onBack, walk: walkProp, onSection, review = false, onReview, sandbox, spot }: Props) {
+export default function Editor({ layoutId, library, settings, onSettings, onBack, walk: walkProp, onSection, review = false, onReview, sandbox, spot, play }: Props) {
   const [layout, setLayout] = useState<Layout | null>(null);
   /** An event's field, on the Fields screen or an event page: it locks once saved. */
   const eventField = !!sandbox.event;
@@ -119,7 +121,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   // Plan: naming bunkers (bunker names are a layer, like lanes and breakouts).
   const [naming, setNaming] = useState(false);
   /** Play is open over the field (src/play). */
-  const [game, setGame] = useState(false);
+  const [game, setGame] = useState(!!play);
   /** Where you stood in 3D when Play opened, to come back to. */
   const [back, setBack] = useState<Spot>();
   const here3d = useRef<null | (() => Spot)>(null);
