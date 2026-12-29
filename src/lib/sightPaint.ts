@@ -1,5 +1,6 @@
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
-import { coneOutline, hiddenGround, type Opp, type SightBlocker } from './sight';
+import { fogClumps } from './fogGround';
+import { BODY_UP, coneOutline, hiddenGround, type Opp, type SightBlocker } from './sight';
 
 /**
  * Paints what the lit opps see onto field-sized pictures, worked out once per change:
@@ -9,6 +10,12 @@ import { coneOutline, hiddenGround, type Opp, type SightBlocker } from './sight'
  * Ground any one of them can see is never shaded, even inside another one's hidden part.
  */
 export const SIGHT_PX_PER_FT = 4;
+
+const path = (x: CanvasRenderingContext2D, pts: number[]) => {
+  x.moveTo(pts[0], pts[1]);
+  for (let i = 2; i < pts.length; i += 2) x.lineTo(pts[i], pts[i + 1]);
+  x.closePath();
+};
 
 export function paintSight(outs: { color?: HTMLCanvasElement; simple?: HTMLCanvasElement }, list: Array<Opp & { eye: number }>, blockers: SightBlocker[]) {
   const k = SIGHT_PX_PER_FT;
@@ -34,11 +41,6 @@ export function paintSight(outs: { color?: HTMLCanvasElement; simple?: HTMLCanva
   const d = dark.getContext('2d')!;
   const one = canvas();
   const o = one.getContext('2d')!;
-  const path = (x: CanvasRenderingContext2D, pts: number[]) => {
-    x.moveTo(pts[0], pts[1]);
-    for (let i = 2; i < pts.length; i += 2) x.lineTo(pts[i], pts[i + 1]);
-    x.closePath();
-  };
   const views = lit.map((w) => ({ w, cone: coneOutline(w, w.eye), hidden: hiddenGround(w, w.eye, blockers) }));
   // 1. Hidden ground inside each view, all on one dark layer.
   d.setTransform(k, 0, 0, k, 0, 0);
@@ -96,5 +98,49 @@ export function paintSight(outs: { color?: HTMLCanvasElement; simple?: HTMLCanva
       c.drawImage(one, 0, 0);
     }
     c.globalAlpha = 1;
+  }
+}
+
+/**
+ * The fog and lit looks (Goldy's SH-G and SH-I): where on the field any lit opp could see you, standing as tall as you do
+ * now, with your eyes `head` feet up. Same rule as the SEES YOU, HEAD, and HIDDEN markers. It isn't a picture to look at but
+ * three layers in one: green = they see at least your head, red = they see your body too, blue = the fog's clumps.
+ * sight3d.ts turns it into fog or lit ground. The edges are soft over 9 inches, so halfway is the exact edge.
+ */
+export function paintZone(out: HTMLCanvasElement, list: Array<Opp & { eye: number }>, blockers: SightBlocker[], head: number) {
+  const k = SIGHT_PX_PER_FT;
+  const W = FIELD_LENGTH * k;
+  const H = FIELD_WIDTH * k;
+  if (out.width !== W) out.width = W;
+  if (out.height !== H) out.height = H;
+  const x = out.getContext('2d')!;
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  x.globalCompositeOperation = 'source-over';
+  x.globalAlpha = 1;
+  x.drawImage(fogClumps(W, H), 0, 0);
+  const one = document.createElement('canvas');
+  one.width = W;
+  one.height = H;
+  const o = one.getContext('2d')!;
+  x.globalCompositeOperation = 'lighter';
+  x.globalAlpha = 0.25;
+  for (const w of list) {
+    if (!w.on) continue;
+    const cone = coneOutline(w, w.eye);
+    for (const [up, fill] of [[head, '#0f0'], [head * BODY_UP, '#f00']] as const) {
+      o.setTransform(1, 0, 0, 1, 0, 0);
+      o.clearRect(0, 0, W, H);
+      o.setTransform(k, 0, 0, k, 0, 0);
+      o.fillStyle = fill;
+      o.beginPath();
+      path(o, cone);
+      o.fill();
+      o.globalCompositeOperation = 'destination-out';
+      o.beginPath();
+      for (const p of hiddenGround(w, w.eye, blockers, undefined, up)) path(o, p);
+      o.fill('nonzero');
+      o.globalCompositeOperation = 'source-over';
+      for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) x.drawImage(one, dx, dy);
+    }
   }
 }

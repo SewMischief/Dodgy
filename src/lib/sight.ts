@@ -64,8 +64,10 @@ export interface SightBlocker {
  * Ground hidden from an eye at (x, y) and `eye` feet up: each bunker casts a "shadow" away from the eye, like a
  * lamp at the eye would. A bunker as tall as the eye or taller hides everything behind it; a shorter one hides
  * only a stretch behind it. Returns pieces (x, y pairs, all wound the same way so one fill covers their union).
+ * With `up`, it's where something `up` feet off the ground is hidden instead (your head, say), by the same rule as
+ * seesPoint. Eyes lower than that look up over a bunker, so it hides only what's far enough behind it.
  */
-export function hiddenGround(at: { x: number; y: number; dir?: number; width?: number }, eye: number, blockers: SightBlocker[], range = SIGHT_RANGE): number[][] {
+export function hiddenGround(at: { x: number; y: number; dir?: number; width?: number }, eye: number, blockers: SightBlocker[], range = SIGHT_RANGE, up = 0): number[][] {
   const out: number[][] = [];
   // Facing a way with a set view width: bunkers wholly outside the view can't hide anything in it.
   const half = at.width !== undefined && at.dir !== undefined ? ((Math.min(at.width, 170) / 2 + 2) * Math.PI) / 180 : Math.PI;
@@ -83,28 +85,30 @@ export function hiddenGround(at: { x: number; y: number; dir?: number; width?: n
   for (const b of blockers) {
     const o0 = b.outline;
     const n = o0.length / 2;
-    if (n < 3 || b.height < 0.3) continue;
+    if (n < 3 || b.height < 0.3 || b.height < Math.min(eye, up)) continue;
     if (inside(o0, at.x, at.y) || !inView(o0)) continue;
     const o = wind(o0.slice());
-    // How far the top edge of the bunker throws its shadow, as a multiple of the distance to the eye.
-    const reach = b.height >= eye - 0.01 ? Infinity : eye / (eye - b.height);
-    const cast = (px: number, py: number): [number, number] => {
+    // Where the shadow of the bunker's top edge starts and ends, as multiples of the edge's distance to the eye.
+    const from = b.height < up ? (up - eye) / (b.height - eye) : 1;
+    const reach = b.height >= eye - (up ? 0 : 0.01) ? Infinity : (eye - up) / (eye - b.height);
+    if (!(from < range)) continue;
+    const cast = (px: number, py: number, reach: number): [number, number] => {
       const dx = px - at.x;
       const dy = py - at.y;
       const d = Math.hypot(dx, dy) || 1;
       const to = Math.min(range, d * reach);
       return [at.x + (dx / d) * to, at.y + (dy / d) * to];
     };
-    out.push(o);
+    if (from === 1) out.push(o);
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
       const ax = o[i * 2], ay = o[i * 2 + 1], bx = o[j * 2], by = o[j * 2 + 1];
       // A bunker taller than the eye: its own outline plus its far sides cast out cover all it hides, so the
       // sides facing the eye are skipped. (A shorter one needs every side.)
-      if (reach === Infinity && (bx - ax) * (at.y - ay) - (by - ay) * (at.x - ax) < 0) continue;
-      const [cx, cy] = cast(bx, by);
-      const [dx, dy] = cast(ax, ay);
-      const q = [ax, ay, bx, by, cx, cy, dx, dy];
+      if (from === 1 && reach === Infinity && (bx - ax) * (at.y - ay) - (by - ay) * (at.x - ax) < 0) continue;
+      const [cx, cy] = cast(bx, by, reach);
+      const [dx, dy] = cast(ax, ay, reach);
+      const q = from === 1 ? [ax, ay, bx, by, cx, cy, dx, dy] : [...cast(ax, ay, from), ...cast(bx, by, from), cx, cy, dx, dy];
       if (Math.abs(area(q)) < 0.01) continue;
       out.push(wind(q));
     }
@@ -257,11 +261,14 @@ export function seesPoint(w: Pick<Opp, 'x' | 'y' | 'dir' | 'width'>, eye: number
   return true;
 }
 
+/** How far up the body is judged, as a share of the eyes' height. */
+export const BODY_UP = 0.55;
+
 export type SeenState = 'seen' | 'head' | 'hidden';
 
 /** What an opp sees of a player standing at (px, py) with eyes at `head` feet: all of them, only their head, or nothing. */
 export function seenState(w: Pick<Opp, 'x' | 'y' | 'dir' | 'width'>, eye: number, blockers: SightBlocker[], px: number, py: number, head: number): SeenState {
   const top = seesPoint(w, eye, blockers, px, py, head);
-  const body = seesPoint(w, eye, blockers, px, py, head * 0.55);
+  const body = seesPoint(w, eye, blockers, px, py, head * BODY_UP);
   return body ? 'seen' : top ? 'head' : 'hidden';
 }

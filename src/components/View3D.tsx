@@ -51,10 +51,10 @@ import { sign } from '../lib/invert';
 import { click } from '../sandbox/sound';
 import { climb, groundDistance, keyClimb, nextStop, pitchFor, TILT_ABOVE } from '../lib/heightStick';
 import MiniFrame, { miniOn as miniStartsOn, setMiniOn as keepMiniOn } from './MiniFrame';
-import OppPanel from './OppPanel';
+import OppPanel, { type OppLook } from './OppPanel';
 import { freeColor, loadOpps, saveOpps, MAX_OPPS, type Opp } from '../lib/sight';
 import { makeSight3d, type Sight3d } from '../lib/sight3d';
-import { paintSight } from '../lib/sightPaint';
+import { paintSight, paintZone } from '../lib/sightPaint';
 import { placedOutline } from '../lib/library';
 import { Ic } from '../lib/lineIcons';
 
@@ -307,7 +307,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   const oppFn = useRef<{ pick: (id: string | null) => void; move: (id: string, x: number, y: number, final: boolean) => void }>({ pick: () => {}, move: () => {} });
   const [playerOpen, setPlayerOpen] = useState(false);
   const [shotOpen, setShotOpen] = useState(false);
-  const [simple, setSimpleState] = useState(() => localStorage.getItem('dodgy:opps:simple') === '1');
+  const [oppLook, setOppLookState] = useState(() => (localStorage.getItem('dodgy:opps:look') as OppLook | null) ?? (localStorage.getItem('dodgy:opps:simple') === '1' ? 'simple' : 'colors'));
   // The beam in the air: 0 off, or how see-through it is.
   const [beam, setBeamState] = useState(() => Number(localStorage.getItem('dodgy:opps:beam') ?? '0') || 0);
   const beamRef = useRef(beam);
@@ -324,15 +324,15 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   paintRef.current = paint;
   const oppRef = useRef(oppList);
   oppRef.current = oppList;
-  const simpleRef = useRef(simple);
-  simpleRef.current = simple;
+  const oppLookRef = useRef(oppLook);
+  oppLookRef.current = oppLook;
   const setOpps = (list: Opp[]) => {
     saveOpps(layout.id, list);
     setOppsState(list);
   };
-  const setSimple = (on: boolean) => {
-    localStorage.setItem('dodgy:opps:simple', on ? '1' : '0');
-    setSimpleState(on);
+  const setOppLook = (v: OppLook) => {
+    localStorage.setItem('dodgy:opps:look', v);
+    setOppLookState(v);
   };
   /** Where you stand and which way you look, in field feet and degrees. */
   const mySpot = () => {
@@ -352,17 +352,24 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     if (opps.length >= MAX_OPPS) return;
     setOpps([...opps, { id: newId(), ...mySpot(), width: 90, pose: 'standing', on: true, color: freeColor(opps) }]);
   };
-  // What they see, painted once per change: in their colors or simple (the 3D field's choice), and always
-  // simple for the minimap (Goldy).
+  // What they see, painted once per change: in the look picked for the 3D field, and always simple for the
+  // minimap (Goldy). Fog and lit ground follow how tall you stand, like the SEES YOU markers, so they paint again for that.
   const sightPic = useRef<{ color: HTMLCanvasElement; simple: HTMLCanvasElement } | null>(null);
+  const zoneHead = useRef(0);
+  /** Your eyes' height as the opps judge it, to the nearest 3 inches. */
+  const myHead = useRef<() => number>(() => 0);
+  myHead.current = () => Math.round(Math.min(state.current.eyeTarget, myEye(settings.personHeight, 'standing', settings.ownEyes)) * 4) / 4;
   const repaintSight = () => {
     const pics = (sightPic.current ??= { color: document.createElement('canvas'), simple: document.createElement('canvas') });
     const blockers = blockersOf(bunkersRef.current, library);
-    paintSight({ simple: pics.simple, color: simpleRef.current ? undefined : pics.color }, oppRef.current, blockers);
-    sightRef.current?.set(oppRef.current, simpleRef.current ? pics.simple : pics.color, { beam: beamRef.current, blockers, white: simpleRef.current, paint: paintRef.current });
+    const look = oppLookRef.current;
+    const zone = look === 'fog' || look === 'lit' ? look : undefined;
+    paintSight({ simple: pics.simple, color: look === 'colors' ? pics.color : undefined }, oppRef.current, blockers);
+    if (zone && oppRef.current.some((w) => w.on)) paintZone(pics.color, oppRef.current, blockers, (zoneHead.current = myHead.current()));
+    sightRef.current?.set(oppRef.current, look === 'simple' ? pics.simple : pics.color, { beam: beamRef.current, blockers, white: look === 'simple', paint: paintRef.current, zone });
     dirtyRef.current = true;
   };
-  const oppKey = JSON.stringify(oppList) + simple + beam + '|' + paint;
+  const oppKey = JSON.stringify(oppList) + oppLook + beam + '|' + paint;
   useEffect(repaintSight, [oppKey, layout.bunkers]);
   // The shot simulator (Goldy's list, Dec 17), opened from its own Options tile and shared with 2D.
   const savedSim = useSim(layout.id);
@@ -1196,6 +1203,8 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     renderer.shadowMap.needsUpdate = true;
     let lastFig = '';
     let lastSeenKey = '';
+    let headNow = 0;
+    let headSince = 0;
     // E and C: the unrounded height while held, so slow climbs near the ground still move (like the height stick).
     let keyEye = -1;
     window.addEventListener('pointerdown', poke, true);
@@ -1289,12 +1298,23 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       }
       // Opps' "can they see you?" markers: worked out again only when you've moved a quarter foot or changed height.
       if (oppRef.current.length) {
-        const head = Math.min(s.eye, myEye(settings.personHeight, 'standing', settings.ownEyes));
+        const head = myHead.current();
         const me = { x: s.pos.x + FIELD_LENGTH / 2, y: s.pos.z + FIELD_WIDTH / 2, head };
         const key = `${Math.round(me.x * 4)},${Math.round(me.y * 4)},${Math.round(me.head * 4)}`;
         if (key !== lastSeenKey) {
           lastSeenKey = key;
           sight.setPlayer(me);
+          dirtyRef.current = true;
+        }
+        // Fog and lit ground: painted again once a change of height has settled.
+        const l = oppLookRef.current;
+        if (head !== headNow) {
+          headNow = head;
+          headSince = now;
+        }
+        if ((l === 'fog' || l === 'lit') && head !== zoneHead.current && now - headSince > 200 && oppRef.current.some((w) => w.on)) {
+          paintZone(sightPic.current!.color, oppRef.current, blockersOf(bunkersRef.current, library), (zoneHead.current = head));
+          sight.zoneChanged();
           dirtyRef.current = true;
         }
       }
@@ -1719,14 +1739,14 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
   const oppPanel = oppsOpen ? (
     <OppPanel
       list={opps}
-      simple={simple}
+      look={oppLook}
       beam={beam}
       onBeam={setBeam}
       onAdd={addOpp}
       onChange={(id, patch) => setOpps(opps.map((w) => (w.id === id ? { ...w, ...patch } : w)))}
       onMoveHere={(id) => setOpps(opps.map((w) => (w.id === id ? { ...w, ...mySpot() } : w)))}
       onRemove={(id) => setOpps(opps.filter((w) => w.id !== id))}
-      onSimple={setSimple}
+      onLook={setOppLook}
     />
   ) : null;
   const setShadowsOn = (on: boolean) => {
