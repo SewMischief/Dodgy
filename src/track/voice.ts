@@ -2,8 +2,9 @@
 // player names and numbers, bunker and zone names, and a few action words. It never guesses: a call that names no
 // one, or a name that fits two players, stays plain text for the person to fix.
 
-import type { Phase, TeamKey } from './types';
+import type { Fact, Phase, TeamKey } from './types';
 import { nearNames } from './voiceNames.ts';
+import { plainOuts, takeFacts, TRADE, whoGotShot } from './voiceWords.ts';
 
 const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
 const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
@@ -60,6 +61,7 @@ export interface VoicePlace {
 export type VoiceCommand =
   | { kind: 'out'; who: VoicePlayer; by?: VoicePlayer }
   | { kind: 'penalty'; who: VoicePlayer }
+  | { kind: 'fact'; who: VoicePlayer; fact: Fact }
   | { kind: 'move'; who: VoicePlayer; to: VoicePlace; shooting: boolean; fix?: boolean; half?: TeamKey }
   /** Corrections ("Moran wasn't out", "no penalty on 7"): shown for the person to confirm, never applied alone. */
   | { kind: 'notOut'; who: VoicePlayer }
@@ -201,7 +203,7 @@ const AT_WORDS = /\b(?:shoot(?:s|ing)?|fir(?:es|ing)|lan(?:e|es|ing)|aim(?:s|ing
 /** All that can come before a bare "shot by Holland" that adds to the out before it. */
 const SHOT_LEAD = /\b(?:and|then|and then|so|he|she|they|it|that|was|were|is|got|gets|actually|great|nice|good|off the (?:break|horn)|on the break|break ?out|mid ?game|close ?out|end ?game)\b/g;
 
-const OUT_WORDS = /\b(out|hit|eliminated|dead|gone|shot|tagged|bounced)\b/;
+const OUT_WORDS = /\b(out|hit|eliminated|elimd|elimmed|dead|gone|shot|tagged|bounced|clipped|killed)\b/;
 
 export function parseVoice(raw: string, ctx: Ctx): Call {
   const said = raw.trim();
@@ -210,7 +212,9 @@ export function parseVoice(raw: string, ctx: Ctx): Call {
   const pm = text.match(/\b(?:in |on )?point (?:number )?(\d{1,2})\b/);
   const point = pm ? Number(pm[1]) : undefined;
   if (pm) text = text.replace(pm[0], ' ').replace(/ +/g, ' ');
-  text = text.replace(/\b(snake|dorito) side (?=\w)/g, '$1 '); // "the snake side brick"
+  text = plainOuts(text.replace(/\b(snake|dorito) side (?=\w)/g, '$1 ')); // "the snake side brick"
+  const { facts, rest: plain } = takeFacts(text);
+  text = plain;
   const cmds: VoiceCommand[] = [];
   let named = false;
   let near: string[] | undefined;
@@ -243,6 +247,24 @@ export function parseVoice(raw: string, ctx: Ctx): Call {
   }
   named = found.length > nearly.length || unsure.length > 0;
   if (unsure.length) return done(`“${unsure[0]}” fits more than one player`);
+  if (TRADE.test(text)) {
+    const [a, b, more] = [...new Set(found.map((f) => f.p))];
+    if (!a || !b || more || a.team === b.team) return done('Who traded? Say it like “Moran trades with Holland”');
+    cmds.push({ kind: 'out', who: a }, { kind: 'out', who: b });
+    return done();
+  }
+  const NEG = /\b(wasnt|was not|werent|isnt|never|didnt|did not|no|not)\b/;
+  const did = whoGotShot(text);
+  const victim = did && found.find((f) => f.at === did.to)?.p;
+  if (did && victim && !NEG.test(text)) {
+    const others = [...new Set(found.map((f) => f.p))].filter((p) => p !== victim);
+    const by = others.length === 1 && found.some((f) => f.p === others[0] && f.at < did.from) ? others[0] : undefined;
+    if (others.length && !by) return done('Who is out? Say it like “Moran out, shot by Holland”');
+    // Heard without its "by", "Moran clipped Holland" is the other way round.
+    if (did.unsure && by) maybe = `unless ${by.name} is the one who’s out`;
+    cmds.push({ kind: 'out', who: victim, by });
+    return done();
+  }
   const byIdx = text.search(/\b(shot by|by|from)\b/);
   const whos = [...new Set(found.filter((f) => byIdx < 0 || f.at < byIdx).map((f) => f.p))];
   if (whos.length > 1) return done('Two players in one call: split it with a period');
@@ -251,7 +273,13 @@ export function parseVoice(raw: string, ctx: Ctx): Call {
   const who = whoF ?? ctx.who;
 
   // Corrections: "Moran wasnt out", "Moran was still alive", "no penalty on 7".
-  const NEG = /\b(wasnt|was not|werent|isnt|never|didnt|did not|no|not)\b/;
+  // Things worth counting go in with whatever else the call says about that player.
+  if (facts.length) {
+    if (!who) return done('Who was it?');
+    // "Moran wasn't shooting soup".
+    if (NEG.test(text) && !/\bnot out\b/.test(text)) return done('Didn’t catch a call');
+    cmds.push(...facts.map((fact) => ({ kind: 'fact' as const, who, fact })));
+  }
   if (whoF && NEG.test(text) && (OUT_WORDS.test(noPhaseWords) || /\bstill alive\b|\bback in\b/.test(text)) && !/\bshot by\b/.test(text)) {
     cmds.push({ kind: 'notOut', who: whoF });
     return done();
@@ -318,6 +346,8 @@ export function parseVoice(raw: string, ctx: Ctx): Call {
     else if (t !== who.team) half = t;
   }
   const side = half ? (who?.side === 'left' ? 'right' : 'left') : who?.side;
+  // A player and one of those things, with no place: that's the whole call.
+  if (facts.length && !all.length) return done();
   const mine = ctx.places.filter((pl) => !pl.side || !side || pl.side === 'mid' || pl.side === side);
   const placeSaid = (n: string) => before.includes(' ' + wordsToDigits(n) + ' ') || before.includes(' ' + n + ' ');
   const saidPlaces = mine.filter((pl) => placeSaid(pl.name)).sort((a, b) => b.name.length - a.name.length);
@@ -339,7 +369,9 @@ export function parseVoice(raw: string, ctx: Ctx): Call {
     if (two) maybe = `usually the ${place.as ?? place.name}, but could be the ${same.find((pl) => pl !== place)!.as}`;
     else if (whose === 'far' && place.side !== 'mid') maybe = 'the farther one';
     const fix = notAt >= 0 || /\b(actually|instead|correction|really)\b/.test(text);
-    cmds.push({ kind: 'move', who, to: place, shooting: /\b(shooting|firing|laning|lane|bcs|bcd|bc alpha|bc home)\b/.test(text), fix: fix || undefined, half: place.side === 'mid' ? undefined : half });
+    // The move first, so what they did there is saved there.
+    const did = cmds.filter((c) => c.kind === 'fact');
+    cmds.splice(cmds.length - did.length, did.length, { kind: 'move', who, to: place, shooting: /\b(shooting|firing|laning|lane|bcs|bcd|bc alpha|bc home)\b/.test(text), fix: fix || undefined, half: place.side === 'mid' ? undefined : half }, ...did);
     return done();
   }
   const which = longer ?? mine.filter((pl) => pl.base && isSaid(pl.base)).sort((a, b) => b.base!.length - a.base!.length)[0];
@@ -353,7 +385,7 @@ export function parseVoice(raw: string, ctx: Ctx): Call {
 
 const PHASE_LEAD = /^(off the (break|horn)|on the break|break ?out|mid ?game|close ?out|end ?game|then|and then|after that|(in |on )?point (number )?\w+)\b|^(actually|correction|wait|sorry|no|oh)\.?$/i;
 /** Short add-ons that belong to the call before them. */
-const TAIL = /^(shooting|firing|laning|(still )?alive|(on|off) the (break|horn)|in (the )?(breakout|mid ?game|close ?out)|at the \w+( \w+)?|(not|instead of) (the )?[\w ]{1,24})\.?$/i;
+const TAIL = /^(shooting|firing|laning|(still )?alive|(on|off) the (break|horn)|in (the )?(breakout|mid ?game|close ?out)|at the \w+( \w+)?|(shooting |all )?soup|(and )?(called |is |he is |hes |shes )?clean|called out|still in|(shooting )?over the top|popping the top|(not|instead of) (the )?[\w ]{1,24})\.?$/i;
 
 /**
  * Splits what was heard into calls, at each sentence end, comma, "and", or "then" ("Holland to the snake and Howe
@@ -378,7 +410,8 @@ export function splitCalls(text: string, ctx: Ctx): string[] {
   // "Point 1. Seattle lost the point.": a lead-in said as its own sentence carries into the next one.
   let carry = '';
   // The phone often hears a pause as a comma: "shot by, Holland" is one call.
-  for (const sentence of text.replace(/\b(shot by), /gi, '$1 ').split(/(?<=[.!?;])\s+|\n+/)) {
+  // "Moran and Holland trade" is one call too.
+  for (const sentence of text.replace(/\b(shot by), /gi, '$1 ').replace(/ and (?=[\w’'-]+(?: [\w’'-]+)? trad(?:e|ed|es)\b)/gi, ' & ').split(/(?<=[.!?;])\s+|\n+/)) {
     const pieces = sentence
       .split(/\s*,\s*|\s+(?:and then|and|then)\s+/i)
       .map((x) => x.trim())
@@ -404,7 +437,7 @@ export function splitCalls(text: string, ctx: Ctx): string[] {
   if (carry) out.push(carry);
   return out.map((c) => c.replace(/^[,\s]+|[,\s]+$/g, '')).filter(Boolean).flatMap((c) => {
     // Sure who is out, but not who shot them: two lines, so the out stays on and only the shooter is a suggestion.
-    const m = c.match(/^(.*\b(?:out|hit|eliminated|dead|gone|shot|tagged|bounced)) by (.+)$/i);
+    const m = c.match(/^(.*\b(?:out|hit|eliminated|elimd|elimmed|dead|gone|shot|tagged|bounced|clipped|killed|bunkered)) by (.+)$/i);
     if (!m || /\bpoint (number )?\w+/i.test(c) || !parseVoice(`shot by ${m[2]}`, ctx).near || !names(m[1]).found.length) return [c];
     return [m[1], `shot by ${m[2]}`];
   });

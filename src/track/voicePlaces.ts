@@ -4,6 +4,7 @@
 // half, counted from that half's own start: the nearest snake piece is "snake 1", the next "snake 2", and so on.
 // A plain "snake" only means something when that half has one snake; otherwise the call asks "which snake?".
 // A bunker on the 50 is "snake 50", "dorito 50".
+// Dorito numbers count the baby Dorito too, but a plain "Dorito" is still the big one (Goldy, Dec 29).
 import type { BunkerType, Layout } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { displayName, typeById } from '../lib/library';
@@ -64,12 +65,14 @@ export function placesFrom(layout: Layout | null | undefined, library: BunkerTyp
   if (!layout) return [];
   const half = (x: number): VoicePlace['side'] => (Math.abs(x - FIELD_LENGTH / 2) <= MID ? 'mid' : x < FIELD_LENGTH / 2 ? 'left' : 'right');
   const groups = new Map<string, Array<{ x: number; y: number }>>();
+  const babies = new Set<(typeof layout.bunkers)[number]>();
   for (const b of layout.bunkers) {
     const t = typeById(library, b.typeId);
     if (!t || t.shape === 'startbase') continue;
     // A bunker's own name ("God", "Dallas") wins; otherwise the names people say for its type.
     // Both ends' names count (Goldy: a bunker can have one name per side).
     const own = [...new Set([b.name, b.name2].map((n) => n?.trim().toLowerCase()).filter((n): n is string => !!n))];
+    if (t.id === 'babydorito' && !own.length) babies.add(b);
     const names = own.length ? own : (SPOKEN[t.id] ?? [displayName(b, t).trim().toLowerCase()]);
     for (const n of names) {
       const k = n + '|' + half(b.x);
@@ -94,7 +97,14 @@ export function placesFrom(layout: Layout | null | undefined, library: BunkerTyp
   for (const [k, list] of groups) {
     const [base, side] = k.split('|') as [string, VoicePlace['side']];
     // Count from that half's own start line.
-    list.sort((a, b) => (side === 'right' ? b.x - a.x : a.x - b.x));
+    const fromStart = (a: { x: number }, b: { x: number }) => (side === 'right' ? b.x - a.x : a.x - b.x);
+    list.sort(fromStart);
+    const small = base === 'dorito' && side !== 'mid' ? [...babies].filter((b) => half(b.x) === side) : [];
+    if (small.length) {
+      if (list.length === 1) out.push({ name: base, base, side, ...list[0] });
+      [...list, ...small].sort(fromStart).forEach((p, i) => out.push({ name: `${base} ${i + 1}`, base, side, x: p.x, y: p.y }));
+      continue;
+    }
     // On the 50 it's "snake 50" (and plain "snake" only when neither half has one).
     if (side === 'mid') {
       const halves = groups.has(base + '|left') || groups.has(base + '|right');

@@ -26,7 +26,9 @@ export function fieldOn(layout: Layout, library: BunkerType[]): Field {
       const id = bunkerFor(x, y, spots);
       const b = layout.bunkers.find((q) => q.id === id);
       places ??= placesFrom(layout, library);
-      return b && places.find((q) => q.x === b.x && q.y === b.y)?.name;
+      const names = places.filter((q) => q.x === b?.x && q.y === b?.y).map((q) => q.name);
+      // The baby Dorito is also "Dorito 2": its own name says more.
+      return names.find((n) => n.startsWith('baby ')) ?? names[0];
     },
   };
 }
