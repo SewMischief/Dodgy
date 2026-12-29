@@ -17,6 +17,11 @@ const tour = (more: Partial<Tournament> = {}): Tournament =>
   ({ id: 't', name: 'Test Open 2027', event: 'Test Open 2027', division: 'Pro X-Ball', layoutId: 'lay', teams: [{ id: 'u', name: 'Uprising', ours: true, players: [] }, { id: 'h', name: 'Heat', players: [] }], games: [game], scheduleAt: 1, createdAt: 1, updatedAt: 1, ...more });
 const layout = { id: 'lay', name: 'Test layout', bunkers: [], zones: [], marks: [], createdAt: 1, updatedAt: 1 };
 
+/** Two files made in the same millisecond have no first one, which only happens in tests: here the clock never stands still. */
+const realNow = Date.now;
+let last = 0;
+Date.now = () => (last = Math.max(last + 1, realNow()));
+
 /** What the app would hand to the share sheet. */
 let sent = '';
 Object.defineProperty(globalThis, 'navigator', { value: { canShare: () => true, share: async ({ files }: { files: File[] }) => void (sent = await files[0].text()) }, configurable: true });
@@ -35,7 +40,7 @@ async function send(t: Tournament, event = {}) {
 }
 /** Another file, made on the sender's device while mine stays as it is. */
 async function sendAgain(t: Tournament, event = {}) {
-  sent = JSON.stringify({ dodgy: 'tournament', v: 1, tournament: t, event: { name: t.name, at: Date.now() + 9, ...event } });
+  sent = JSON.stringify({ dodgy: 'tournament', v: 1, tournament: t, event: { name: t.name, at: Date.now(), ...event } });
   return sent;
 }
 /** My device, on another event. */
@@ -106,8 +111,9 @@ test('a changed schedule comes when it’s sent again, and a result typed in her
   await importAny(again);
   const games = (await loadTournaments()).find((x) => x.id === 't')!.games!;
   assert.deepEqual(games.map((g) => [g.round, g.time, !!g.upcoming, g.sa, g.sb]), [['Bracket A', '1:00 PM', false, 4, 2], ['Quarterfinals', '9:00 AM', true, 0, 0]]);
-  // The first file again changes nothing back.
+  // Either file again changes nothing back.
   await importAny(first);
+  await importAny(again);
   assert.deepEqual((await loadTournaments()).find((x) => x.id === 't')!.games, games);
 });
 
@@ -117,7 +123,6 @@ const there = async () => (await loadTournaments()).find((x) => x.id === 't')!;
 
 test('a place, dates, and numbers changed since the last file come along, and what was changed here stays', async () => {
   const one = await send(withPlayers(20, player('7'), player('8', 'Al Poe', 'q')));
-  await new Promise((r) => setTimeout(r, 5));
   const two = await send(withPlayers(20, player('17'), player('18', 'Al Poe', 'q')), { place: 'Waco, TX', start: '2027-06-08', end: '2027-06-11' });
   await mine();
   await importAny(one);
