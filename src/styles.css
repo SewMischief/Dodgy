@@ -1922,3 +1922,6 @@ html .sheet:not(.in-menu) { max-height: calc(100dvh - var(--safe-top) - var(--sa
 /* A line icon in a line of text. */
 .li-ic { display: inline-flex; vertical-align: -.18em; }
 .li-ic svg { width: 1.15em; height: 1.15em; }
+/* Naming bunkers in Plan: our codes, or the public names strangers see (Goldy's pick SN-C1). */
+.name-pick { display: grid; justify-items: center; gap: 6px; border-radius: 14px; text-align: center; }
+.name-pick .seg-row { margin: 0; pointer-events: auto; }

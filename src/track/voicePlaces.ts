@@ -8,6 +8,7 @@
 import type { BunkerType, Layout } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { displayName, typeById } from '../lib/library';
+import type { Mine } from './myNames';
 import type { VoicePlace } from './voice';
 
 /**
@@ -184,4 +185,20 @@ export function spokenPlaces(layout: Layout | null | undefined, library: BunkerT
   const special = [...own('left'), ...own('right')];
   const replaced = new Set(special.map((p) => p.base));
   return [...out.filter((p) => (p.base !== 'snake' || p.side === 'mid') && !(p.as && replaced.has(p.base ?? ''))), ...five(left, right, 'left'), ...five(right, left, 'right'), ...special];
+}
+
+/**
+ * The scout's own names for bunkers, on top of every other one. Theirs win: if "tower" is what they call another bunker,
+ * that's the one they mean. Screens still show the bunker's usual name.
+ */
+export function withMine(places: VoicePlace[], layout: Layout | null | undefined, mine: Mine): VoicePlace[] {
+  const own = (layout?.bunkers ?? []).flatMap((b): VoicePlace[] => {
+    const name = (mine[b.id] ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[’']/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    if (!name) return [];
+    const here = places.filter((p) => p.x === b.x && p.y === b.y);
+    const side = Math.abs(b.x - FIELD_LENGTH / 2) <= MID ? 'mid' : b.x < FIELD_LENGTH / 2 ? 'left' : 'right';
+    return [{ name, base: name, side, x: b.x, y: b.y, as: numbered(here.filter((p) => !p.as).map((p) => p.name)) ?? here[0]?.as ?? name, own: true }];
+  });
+  const taken = new Set(own.map((p) => `${p.name}|${p.side}`));
+  return own.length ? [...places.filter((p) => !taken.has(`${p.name.replace(/ 1$/, '')}|${p.side}`) && !taken.has(`${p.name}|${p.side}`)), ...own] : places;
 }

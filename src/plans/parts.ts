@@ -2,6 +2,7 @@
 // bunkers always go.
 import type { LayoutNote, Mark, PlacedBunker, Zone } from '../lib/types';
 import { listText } from '../lib/names.ts';
+import { codesOn, dropCoded } from '../lib/publicNames.ts';
 import { routeOf } from '../track/breakoutPlay.ts';
 import type { Breakout } from '../track/types';
 
@@ -61,6 +62,8 @@ export function gameSkips(c: Content, out: Skip[], fromOwn: boolean): Skip[] {
 /** A plan without some things, or with those as another plan has them. */
 export function without<T extends Content>(c: T, out: Skip[], keep?: Content): T {
   const next = { ...c };
+  // With the codes gone, the other end couldn't tell that a public name gives one away.
+  if (out.length) next.bunkers = dropCoded(c.bunkers, codesOn({ bunkers: [...c.bunkers, ...(keep?.bunkers ?? [])], zones: [...c.zones, ...(keep?.zones ?? [])] }));
   for (const p of PARTS) {
     const whole = out.includes(p);
     const ids = new Set(out.filter((s) => s.startsWith(p + ':')).map((s) => s.slice(p.length + 1)));

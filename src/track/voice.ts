@@ -55,6 +55,8 @@ export interface VoicePlace {
   as?: string;
   /** Two bunkers go by this name, and this is usually the one meant. */
   usual?: boolean;
+  /** A name the scout added on this device. */
+  own?: boolean;
 }
 
 /** `half` on a move: the team whose half the bunker is on, when it isn't the player's own ("their snake 1"). */
@@ -202,6 +204,86 @@ function mentions(text: string, ctx: Ctx): Mention[] {
   });
 }
 
+/** 12 as it may be heard: "12" or "twelve", "22" or "twenty-two". */
+const numberAs = (w: string) => {
+  const n = Number(w);
+  if (n >= 100) return w;
+  const words = n < 20 ? ONES[n] : TENS[Math.floor(n / 10)] + (n % 10 ? `[\\s-]+${ONES[n % 10]}` : '');
+  return `(?:${w}|${words})`;
+};
+/** Finds a name in what was heard: with or without marks, accents, and hyphens, and "2" or "two". */
+const heardAs = (name: string) =>
+  wordsToDigits(name)
+    .split(/\s+/)
+    .map((w) => (/^\d+$/.test(w) ? numberAs(w) : [...w].map((ch) => esc(ch) + "\\p{M}*['’]?").join('')))
+    .join('[\\s-]+');
+/** Words Scout listens for. A bunker called only by them ("Dead", "Back", "Got shot") counts just after "to the" or the like. */
+const CALL_WORD = new RegExp(
+  `^(?:${[
+    'out|hit|eliminated|elimd|elimmed|elims?|dead|gone|shot|tagged|bounced|clipped|clips|killed|kills?|gd|gs|bunkered|bunkers|breaks|trades?|traded|trading|penalty|flag|flagged',
+    'undo|scratch|next|moment|beat|mid|midgame|game|end|endgame|close|closeout|break|breakout|horn|point|won|win|wins|lost|lose|loses|took|take',
+    'soup|barrel|clean|checked|inspected|refs?|called|pulled|top|wire|highway|shoots|shooting|shoot|fires|firing|laning|lane|ball|paint|run|runs|ran|running',
+    'still|alive|back|actually|instead|correction|really|wait|sorry|maybe|almost|nearly|probably|never|not|no|didnt|wasnt|isnt',
+    'the|a|by|and|then|after|that|this|it|in|on|off|of|over|from|to|with|for|is|was|were|are|got|gets|get|has|had|been|being|he|she|him|her|they|them|we|us|number|blue|orange',
+  ].join('|')})$`,
+);
+/** Scout's own phrases: a one-word name inside one isn't the bunker, so "Mid" stays in "mid game", and "Back" in "back in". */
+const OWN_PHRASES = [
+  'mid[\\s-]?game', 'end[\\s-]?game', 'close[\\s-]?out', 'break[\\s-]?out', '(?:off|on) the (?:break|horn)', 'back in', 'still (?:alive|in)', 'next (?:moment|beat)', 'scratch that',
+  'point (?:number )?(?:\\d+|' + ONES.concat(TENS.filter(Boolean)).join('|') + ')', '(?:won|win|wins|took|take|lost|lose|loses) the point', 'bc (?:alpha|home)',
+];
+/** A place comes next. */
+const TO_PLACE = /\b(?:(?:to|at|into|behind|from) (?:(?:the|their|our|his|her) )?|in (?:the|their|our) )$/i;
+
+/**
+ * A scout's own name can be anything, like "Dead box" or "Salt and Pepper", so each one is swapped for a made-up word
+ * before the call is read. Otherwise "Holland to the dead box" would put Holland out.
+ */
+function coverOwn(ctx: Ctx) {
+  const people = new Set(ctx.players.flatMap((p) => [p.number, ...said(p.name).split(/\s+/)]));
+  // Named after a player, or just a number: it stays as it is, and the call asks when it isn't clear.
+  const names = [...new Set(ctx.places.filter((p) => p.own).map((p) => p.name))].filter((n) => !wordsToDigits(n).split(' ').every((w) => people.has(w) || /^\d+$/.test(w)));
+  if (!names.length) return undefined;
+  const word = new Map(names.map((n, i) => [n, 'zq' + [...String(i)].map((d) => 'bcdfghjklm'[Number(d)]).join('') + 'qz']));
+  const real = new Map<VoicePlace, VoicePlace>();
+  const places = ctx.places.map((p) => {
+    const w = p.own && word.get(p.name);
+    if (!w) return p;
+    const q = { ...p, name: w, base: w, own: undefined };
+    real.set(q, p);
+    return q;
+  });
+  // The longest name wins: "yellow tower" isn't the scout's own "tower".
+  const usual = [...new Set(ctx.places.filter((p) => !p.own).flatMap((p) => [p.name, p.base ?? p.name]))].filter((n) => names.some((o) => n !== o && ` ${n} `.includes(` ${o} `)));
+  const teams = [ctx.teamNames.A, ctx.teamNames.B].map((t) => said(t));
+  const teamWords = new Set(teams.flatMap((t) => t.split(/\s+/)));
+  const callWords = (n: string) => n.split(' ').every((x) => CALL_WORD.test(x) || teamWords.has(x));
+  const all = [...names, ...usual].sort((a, b) => b.length - a.length);
+  // Longer names first, then Scout's phrases and the teams, then names of one word.
+  const look: Array<{ re: string; name?: string }> = [
+    ...all.filter((n) => n.includes(' ')).map((name) => ({ re: heardAs(name), name })),
+    ...[...teams.filter(Boolean).map(heardAs), ...OWN_PHRASES].map((re) => ({ re })),
+    ...all.filter((n) => !n.includes(' ')).map((name) => ({ re: heardAs(name), name })),
+  ];
+  const find = new RegExp(`(?<![\\p{L}\\p{N}])(?:${look.map((l) => `(${l.re})`).join('|')})(?![\\p{L}\\p{N}\\p{M}])`, 'giu');
+  const heard = new Map<string, string[]>();
+  return {
+    ctx: { ...ctx, places },
+    real,
+    hide: (t: string) =>
+      t.normalize('NFD').replace(find, (m: string, ...rest: unknown[]) => {
+        const { name } = look[rest.findIndex((g) => g !== undefined)];
+        const w = name && word.get(name);
+        const before = (rest[look.length + 1] as string).slice(0, rest[look.length] as number);
+        if (!w || (callWords(name) && !TO_PLACE.test(before))) return m;
+        heard.set(w, [...(heard.get(w) ?? []), m.normalize('NFC')]);
+        return w;
+      }).normalize('NFC'),
+    /** Puts the names back as they were heard, in order. */
+    show: (t: string) => [...word].reduce((s, [n, w]) => s.replace(new RegExp(w, 'gi'), () => (heard.get(w)?.length ? (heard.get(w)!.length > 1 ? heard.get(w)!.shift()! : heard.get(w)![0]) : n)), t),
+  };
+}
+
 /** What comes after these is what they shot or looked at, not where they went. */
 const AT_WORDS = /\b(?:shoot(?:s|ing)?|fir(?:es|ing)|lan(?:e|es|ing)|aim(?:s|ing)|fac(?:es|ing)|look(?:s|ing)|watch(?:es|ing)|cover(?:s|ing)|pin(?:s|ning)|across from)\b/;
 
@@ -211,6 +293,18 @@ const SHOT_LEAD = /\b(?:and|then|and then|so|he|she|they|it|that|was|were|is|got
 const OUT_WORDS = /\b(out|hit|eliminated|elimd|elimmed|dead|gone|shot|tagged|bounced|clipped|killed)\b/;
 
 export function parseVoice(raw: string, ctx: Ctx): Call {
+  const cover = coverOwn(ctx);
+  if (!cover) return parseCall(raw, ctx);
+  const c = parseCall(cover.hide(raw), cover.ctx);
+  return {
+    ...c,
+    said: raw.trim(),
+    why: c.why && cover.show(c.why),
+    cmds: c.cmds.map((m) => (m.kind === 'move' ? { ...m, to: cover.real.get(m.to) ?? m.to } : m)),
+  };
+}
+
+function parseCall(raw: string, ctx: Ctx): Call {
   const said = raw.trim();
   let text = ' ' + wordsToDigits(noMarks(raw.replace(/,\s*out\b/gi, ', called out').replace(/[.,!?;:]/g, ' '), ctx.players)).replace(/\s+/g, ' ').trim() + ' ';
   // "Point 3, ..." names the point; its number is never a player's.
@@ -369,7 +463,7 @@ export function parseVoice(raw: string, ctx: Ctx): Call {
   const place = longer ? undefined : two ? same.find((pl) => pl.usual) : saidPlaces[0];
   const sides = (b: string) => ctx.places.some((pl) => pl.base === 'snake ' + b);
   if (two && !longer && !place && !who) return done(`Who went to ${same[0].name}?`);
-  if (two && !longer && !place) return done(`Which ${same[0].base}? ${sides(same[0].base!) ? `Say snake ${same[0].base} or Dorito ${same[0].base}` : 'There are two on the 50'}`);
+  if (two && !longer && !place) return done(`Which ${same[0].base}? ${sides(same[0].base!) ? `Say snake ${same[0].base} or Dorito ${same[0].base}` : same[0].side === 'mid' ? 'There are two on the 50' : 'There are two'}`);
   if (place) {
     if (!who) return done(`Who went to ${place.name}?`);
     // "A guy in the snake wedge watching Moran": the player comes before where they went.
@@ -405,6 +499,11 @@ const TAIL = /^(shooting|firing|laning|(still )?alive|(on|off) the (break|horn)|
  * the call before it. Any other piece that names no player is its own line, so it can't change someone else's call.
  */
 export function splitCalls(text: string, ctx: Ctx): string[] {
+  const cover = coverOwn(ctx);
+  return cover ? splitText(cover.hide(text), cover.ctx).map(cover.show) : splitText(text, ctx);
+}
+
+function splitText(text: string, ctx: Ctx): string[] {
   const names = (t: string) => findPlayers(' ' + wordsToDigits(noMarks(t.replace(/[.,!?;:]/g, ' '), ctx.players)) + ' ', ctx.players, ctx.teamNames, placeWords(ctx));
   const nearly = (t: string) => nearNames(' ' + wordsToDigits(noMarks(t.replace(/[.,!?;:]/g, ' '), ctx.players)).trim() + ' ', ctx.players, [], notNames(ctx)).length > 0;
   const standsAlone = (t: string) => nearly(t) || names(t).found.length > 0 || names(t).unsure.length > 0 || /^(we|they)\b|\b(we|they)\b.*\b(won|lost|win|lose|took|take)\b|\b(won|lost) the point\b|\bnext (moment|beat)\b|\bundo\b/i.test(t);
@@ -462,6 +561,6 @@ export function callsFrom(text: string, ctx: Ctx): Call[] {
 
 /** Words for the model's hint: names that may be said on this field. */
 export function hintWords(ctx: Ctx): string[] {
-  const places = [...new Set(ctx.places.filter((p) => !p.as).map((p) => p.base ?? p.name))].map((n) => n.replace(/\b\w/g, (c) => c.toUpperCase()));
+  const places = [...new Set(ctx.places.filter((p) => !p.as || p.own).map((p) => p.base ?? p.name))].map((n) => n.replace(/\b\w/g, (c) => c.toUpperCase()));
   return [...ctx.players.map((p) => p.name), ...places, ctx.teamNames.A, ctx.teamNames.B, 'out', 'shot by', 'penalty', 'mid game', 'close out'];
 }

@@ -73,3 +73,15 @@ test('replacing the Game plan never erases a part you switched off or didn’t d
   // On the Game plan's own copy, deleting the last zone does take it away.
   assert.deepEqual(gameSkips(mine, [], false), []);
 });
+
+test('a plan sent without our codes can’t carry a public name that gives one away', () => {
+  const c = plan('a');
+  c.bunkers[0] = { ...c.bunkers[0], name: 'Viper', pub: 'Old Viper' };
+  c.bunkers[1] = { ...c.bunkers[1], pub: 'Back can' };
+  assert.deepEqual(without(c, ['names']).bunkers.map((b) => b.pub), [undefined, 'Back can']);
+  // Nor one that gives away a zone's.
+  c.zones[0].name = 'Adder';
+  c.bunkers[1].pub = 'Adder can';
+  assert.equal(without(c, ['zones']).bunkers[1].pub, undefined);
+  assert.equal(without(c, []).bunkers[1].pub, 'Adder can', 'a whole plan still has its codes to check against');
+});

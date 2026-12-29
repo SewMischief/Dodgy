@@ -326,4 +326,6 @@ export interface TrackPrefs {
   highContrast?: boolean;
   /** Hide the name pills under the 2D player icons. */
   hideNames?: boolean;
+  /** Hide the bunker names on Scout's field. */
+  hideBunkerNames?: boolean;
 }

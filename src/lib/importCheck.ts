@@ -8,6 +8,7 @@ import { cleanHand } from './marks';
 import { cleanAbout } from '../notes/about';
 import { cleanSite } from '../weather/site';
 import { cleanNameAt } from './nameLabels';
+import { PUB_MAX } from './publicNames';
 
 const MAX_ITEMS = 2000;
 const MAX_POINTS = 2000;
@@ -44,6 +45,7 @@ export function cleanBunkers(v: unknown): PlacedBunker[] {
     };
     if (typeof b.name === 'string') p.name = b.name.slice(0, 200);
     if (typeof b.name2 === 'string') p.name2 = b.name2.slice(0, 200);
+    if (typeof b.pub === 'string') p.pub = b.pub.slice(0, PUB_MAX);
     if (cleanNameAt(b.nameAt)) p.nameAt = cleanNameAt(b.nameAt);
     if (b.flip === true) p.flip = true;
     if (b.over === true) p.over = true;

@@ -63,6 +63,8 @@ interface Props {
   picking?: boolean;
   /** Plan, naming bunkers: locked bunkers can still be tapped to pick one. */
   tapBunkers?: boolean;
+  /** Bunker labels to show in place of our codes: the public names, blue where one was picked. */
+  pubLabels?: Map<string, { text: string; picked: boolean }>;
   /** Plan and Review: holding a bunker opens its card (a tap does nothing, to lower mistakes). */
   onHoldBunker?: (id: string) => void;
   /** Spots with a note on them. */
@@ -398,9 +400,11 @@ const FieldCanvas = forwardRef<FieldApi, Props>(function FieldCanvas(props, ref)
             {/* Each name can differ per team's end and be nudged and turned (src/lib/nameLabels.ts). */}
             {shows(settings, 'names') && layout.bunkers.map((b) => {
               if (!typeById(library, b.typeId)) return null;
+              const pub = props.pubLabels?.get(b.id);
+              if (props.pubLabels) return pub ? <NameLabel key={b.id} item={{ name: pub.text }} x={b.x} y={b.y} size={2.5} color={pub.picked ? '#7dd3fc' : undefined} /> : null;
               return <NameLabel key={b.id} item={b} x={b.x} y={b.y} size={2.5} side={settings.nameSide} flip={settings.nameFlip} />;
             })}
-            {layout.zones.filter((z) => shows(settings, 'zones')).map((z) => {
+            {!props.pubLabels && layout.zones.filter((z) => shows(settings, 'zones')).map((z) => {
               const [cx, cy] = centroid(z.points);
               return <NameLabel key={z.id} item={z} x={cx} y={cy} size={3} side={settings.nameSide} flip={settings.nameFlip} zone />;
             })}
@@ -1163,7 +1167,7 @@ function ZoneShape({ zone, selected, editable, pinned, onSelect, onMove }: { zon
 }
 
 /** A bunker's or zone's name: nudged and turned as set, one end's or both, flipped to face the ends if asked. */
-function NameLabel({ item, x, y, size, side, flip, zone }: { item: Named; x: number; y: number; size: number; side?: NameSide; flip?: boolean; zone?: boolean }) {
+function NameLabel({ item, x, y, size, side, flip, zone, color = '#ffffff' }: { item: Named; x: number; y: number; size: number; side?: NameSide; flip?: boolean; zone?: boolean; color?: string }) {
   const parts = labelParts(item, side, flip);
   if (!parts.length) return null;
   const at = item.nameAt;
@@ -1176,7 +1180,7 @@ function NameLabel({ item, x, y, size, side, flip, zone }: { item: Named; x: num
             {zone ? (
               <CenteredText text={p.text} y={(-size / 2) * lines} size={size} color="#ffffffcc" bold shadow />
             ) : (
-              <CenteredText text={p.text} y={(-size / 2) * lines} size={size} color="#ffffff" bold outline />
+              <CenteredText text={p.text} y={(-size / 2) * lines} size={size} color={color} bold outline />
             )}
           </Group>
         );
