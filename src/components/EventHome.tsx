@@ -1,5 +1,6 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { ensureTournament, listEvents, loadEvent, saveEvent } from '../events/store';
+import type { TeamTrip } from '../events/teamTrip';
 import type { ChecklistItem, DodgyEvent, EventSummary } from '../events/types';
 import { formatDates } from '../lib/marks';
 import { listLayouts, loadLayout, type LayoutSummary } from '../lib/store';
@@ -10,6 +11,7 @@ import { setOutdoor, useOutdoor } from '../track/outdoor';
 import { CURRENT_EVENT, leadEvent } from '../events/pick';
 import { thingsLeft, type Fix, type Left } from '../events/thingsLeft';
 import { Ic } from '../lib/lineIcons';
+import { usesTeam } from '../plans/gate';
 import { useToast } from './Sheet';
 import TeamDefault from './TeamDefault';
 
@@ -91,6 +93,35 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
     } else setMain(null);
   };
   useEffect(() => void load(), []);
+
+  // The team's trips that aren't events here yet, for whoever sends them. Only a device that uses the team's app asks. It
+  // also brings what the default button below needs.
+  const [trips, setTrips] = useState<TeamTrip[]>([]);
+  const [bringing, setBringing] = useState(false);
+  useEffect(() => {
+    if (!usesTeam()) return;
+    void (async () => {
+      const [{ askTeam }, { toAdd }, { loadAllEvents }] = await Promise.all([import('../events/teamTournament'), import('../events/teamTrip'), import('../events/store')]);
+      const a = await askTeam();
+      if (a.ok) setTrips(toAdd(a.value, await loadAllEvents(), new Date().toLocaleDateString('sv')));
+    })();
+  }, []);
+  const addTrip = async (t: TeamTrip) => {
+    setBringing(true);
+    const [{ eventFromTrip }, { listsFrom, loadTemplates }, { blankEvent }] = await Promise.all([import('../events/fromTrip'), import('../library/store'), import('../events/store')]);
+    const e = await eventFromTrip(t, { ...blankEvent(), ...listsFrom((await loadTemplates())[0]) });
+    localStorage.setItem(CURRENT, e.id);
+    await load(e.id);
+    setTrips((l) => l.filter((x) => x !== t));
+    setBringing(false);
+  };
+  // The list starts at the oldest event, so it opens on the trip to add, else on the picked event.
+  const row = useRef<HTMLDivElement>(null);
+  const offers = cur?.status === 'live' ? [] : trips;
+  useEffect(() => {
+    const [r, card] = [row.current, row.current?.querySelector<HTMLElement>('.add') ?? row.current?.querySelector<HTMLElement>('.on')];
+    if (r && card) r.scrollLeft += card.getBoundingClientRect().right - r.getBoundingClientRect().right + 2;
+  }, [!!cur, trips]);
 
   // Live: the next game for our team from the event's schedule, the last result, and our plan for that opponent.
   useEffect(() => {
@@ -212,13 +243,20 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
   return (
     <div className="ev-home">
       {toast}
-      {strip.length > 0 && (
-        <div className="ev-strip" role="list" aria-label="Events">
+      {strip.length + offers.length > 0 && (
+        <div className="ev-strip" ref={row} role="list" aria-label="Events">
           {strip.map((e) => (
             <button key={e.id} role="listitem" className={'ev-card' + (e.id === cur?.id ? ' on' : '') + ' ' + e.status} onClick={() => choose(e.id)}>
               <b>{e.name}</b>
               <span>{formatDates(e.start, e.end) || 'No dates yet'}</span>
               <em className={'event-chip ' + e.status}>{STATUS[e.status]}</em>
+            </button>
+          ))}
+          {offers.map((t) => (
+            <button key={t.id} role="listitem" className="ev-card add" disabled={bringing} onClick={() => void addTrip(t)}>
+              <b>{t.name}</b>
+              <span>{formatDates(t.start || undefined, t.end || undefined) || 'From Team › Trip'}</span>
+              <em className="event-chip"><Ic n="plus" /> Add it here</em>
             </button>
           ))}
         </div>

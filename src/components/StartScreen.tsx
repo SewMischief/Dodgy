@@ -6,6 +6,7 @@ import { useHomeLabel } from './DodgyMenu';
 import { homeBlobs, useHomeBg } from '../lib/homeBg';
 import { SECTION_ICON } from '../lib/sectionIcons';
 import { tickerState } from '../lib/ticker';
+import { usesTeam } from '../plans/gate';
 
 // Loads only on a device where the team's app was opened.
 const MessageTicker = lazy(() => import('./MessageTicker'));
@@ -47,8 +48,8 @@ export default function StartScreen(p: StartProps) {
   useEffect(() => {
     const show = () => void homeField().catch(() => ({ ev: null })).then(setHome);
     show();
-    // The team's default tournament, for people who opened Team here. It loads after Home is up.
-    if (!tickerState()) return;
+    // The team's default tournament, on a device that uses the team's app. It loads after Home is up.
+    if (!usesTeam()) return;
     let here = true;
     const look = () => {
       if (!document.hidden) void import('../events/teamTournament').then((m) => m.followTeam(() => here)).then((changed) => changed && here && show());
