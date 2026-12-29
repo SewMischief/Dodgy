@@ -222,7 +222,8 @@ export function parseVoice(raw: string, ctx: Ctx): Call {
   const done = (why?: string): Call => (why ? { said, cmds: [], why, point, named } : { said, cmds, point, named, near, maybe });
   if (/\b(undo|scratch that)\b/.test(text)) return { said, cmds: [{ kind: 'undo' }], point };
   if (/\bnext (beat|moment)\b/.test(text)) cmds.push({ kind: 'nextBeat' });
-  const noPhaseWords = text.replace(/break ?out|close ?out/g, '');
+  // "Breaks out to the snake" and "a ball out of his gun" aren't outs.
+  const noPhaseWords = text.replace(/\b(?:break(?:s|ing)?|broke) ?out|close ?out|\b(?:ball|balls|paint|something) out of\b/g, '');
   if (/\bmid ?game\b/.test(text)) cmds.push({ kind: 'phase', phase: 1 });
   else if (/\bclose ?out\b|\bend ?game\b/.test(text)) cmds.push({ kind: 'phase', phase: 2 });
   else if (/\b(break ?out|off the break|on the break|off the horn)\b/.test(text)) cmds.push({ kind: 'phase', phase: 0 });

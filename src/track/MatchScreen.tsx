@@ -886,17 +886,19 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       const plan = planCalls(forPlan(p), lines.map((l) => parseVoice(l, ctx)), startOf(p), opts);
       return { rows: plan.rows, parts: [{ pid: p.id, plan }] };
     }
+    // Every line about the same point is planned together, in the order said, so each one is saved and "shot by" finds its out.
     const rows: PlanRow[] = [];
     const parts: Array<{ pid: string; plan: ReturnType<typeof planCalls> }> = [];
-    for (const line of lines) {
+    const about = new Map<number, number[]>();
+    lines.forEach((line, i) => {
       const n = Number(line.match(/\bpoint (?:number )?(\d{1,2})\b/i)?.[1] ?? 0);
-      const p = n ? pts[n - 1] : undefined;
-      if (!p) {
-        rows.push(n ? { status: 'skip', label: line, why: `There’s no point ${n}` } : { status: 'note', label: 'Note' });
-        continue;
-      }
-      const plan = planCalls(forPlan(p), [parseVoice(line, voiceCtx(p))], startOf(p), opts);
-      rows.push(...plan.rows.map((r) => ({ ...r, label: r.status === 'note' ? r.label : `Point ${n} · ${r.label}` })));
+      if (pts[n - 1]) about.set(n, [...(about.get(n) ?? []), i]);
+      else rows[i] = n ? { status: 'skip', label: line, why: `There’s no point ${n}` } : { status: 'note', label: 'Note' };
+    });
+    for (const [n, at] of about) {
+      const p = pts[n - 1];
+      const plan = planCalls(forPlan(p), at.map((i) => parseVoice(lines[i], voiceCtx(p))), startOf(p), opts);
+      plan.rows.forEach((r, k) => (rows[at[k]] = { ...r, label: r.status === 'note' ? r.label : `Point ${n} · ${r.label}`, ...(r.needs !== undefined && { needs: at[r.needs] }) }));
       parts.push({ pid: p.id, plan });
     }
     return { rows, parts };

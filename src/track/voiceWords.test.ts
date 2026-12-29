@@ -49,6 +49,8 @@ test('nobody is out when it isn’t said who, or that nobody was', () => {
   assert.match(say('Moran bunkered'), /^\(/);
   assert.match(say('Holland didn’t kill Moran'), /^\(/);
   assert.doesNotMatch(say('Holland breaks to snake 1'), /out/);
+  assert.equal(say('Holland breaks out to snake 1'), 'holland move@27');
+  assert.doesNotMatch(say('Holland couldn’t get a ball out of his gun'), /^holland out/);
 });
 
 test('a trade puts both out, with no made-up shooter', () => {
@@ -69,7 +71,7 @@ test('a trade puts both out, with no made-up shooter', () => {
 test('over the top, soup, and ref checks are their own records, and never an out', () => {
   for (const t of ['Holland pops the top', 'Holland popping the top', 'Holland shooting over the top', 'Holland shooting over the top at their snake 1']) assert.equal(say(t), 'holland top', t);
   for (const t of ['Holland shooting soup', 'Holland is shooting all soup', 'Holland has a barrel break', 'Holland paint is breaking in the barrel', 'Holland shooting soup at their snake 1']) assert.equal(say(t), 'holland soup', t);
-  for (const t of ['Holland checked out, called clean', 'Holland gets checked, still in', 'Holland called clean', 'Ref check on Holland', 'Holland gets a paint check', 'Holland was inspected by a ref']) assert.equal(say(t), 'holland ref', t);
+  for (const t of ['Holland checked out, called clean', 'Holland gets checked, still in', 'Holland called clean', 'Ref check on Holland', 'Holland gets a paint check', 'Holland was inspected by a ref', 'The ref checks Holland out', 'Holland getting checked out in snake 1 is called clean', 'Ref checked Alec Holland out']) assert.match(say(t), /^(holland move@27, )?holland ref(@27)?$/, t);
   for (const t of ['Holland runs the wire', 'Holland running down the snake wire']) assert.equal(say(t), 'holland wire', t);
   assert.equal(say('Holland takes the highway'), 'holland highway');
   assert.equal(say('Holland checked, called out'), 'holland ref, holland out');
@@ -89,6 +91,7 @@ test('they are saved where the player is, and only where that’s known', () => 
 test('none of them is saved unless it was said about someone', () => {
   assert.match(say('They are shooting soup'), /^\(/);
   assert.match(say('Holland isn’t shooting soup'), /^\(/);
+  assert.doesNotMatch(say('Holland came over the top of snake 1'), /top/);
   assert.doesNotMatch(say('Holland checks the corner'), /ref/);
   assert.doesNotMatch(say('Holland checked his gun'), /ref/);
   assert.doesNotMatch(say('Holland to snake 1'), /top|soup|ref|wire/);

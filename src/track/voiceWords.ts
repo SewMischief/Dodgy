@@ -13,9 +13,9 @@ export const FACT_LABEL: Record<Fact, string> = {
 
 const RUN = String.raw`(?:run(?:s|ning)?|ran|tak(?:es?|ing)|took|goes|went|going|comes|came|coming) (?:(?:down|up|along|through) )?(?:the |his |her |their )?(?:(?:snake|dorito) )?`;
 const FACTS: Array<[Fact, RegExp]> = [
-  ['top', /\b(?:(?:shoots|shooting|shot|firing|fires|playing|plays) )?(?:over|off) the top\b|\bpop(?:s|ped|ping)? (?:over )?(?:the |his |her |their )?top\b/],
+  ['top', /\b(?:shoots|shooting|shot|firing|fires) (?:over|off) the top\b|\bpop(?:s|ped|ping)? (?:over )?(?:the |his |her |their )?top\b/],
   ['soup', /\b(?:(?:shoots|shooting|shot|firing|has|had|got|is|all) )*soup\b|\b(?:(?:has|had|got) )?(?:a )?barrel breaks?\b|\b(?:(?:has|had) )?(?:paint )?(?:is |keeps )?(?:breaks|breaking|broke) (?:paint )?in (?:the|his|her|their) barrel\b/],
-  ['ref', /\b(?:(?:gets?|got|getting|was|is|being) )?(?:paint )?(?:checked|inspected)(?: out)?(?: by (?:the |a )?refs?)?\b(?! (?:his|her|their|the|on|up|down|in|behind)\b)|\b(?:gets? |got )?(?:a )?(?:paint|ref) checks?\b(?: on)?|\brefs? (?:checks|checked|inspects|inspected|is checking)\b|\bcalled (?:him |her |them )?clean\b/],
+  ['ref', /\b(?:(?:gets?|got|getting|was|is|being) )?(?:paint )?(?:(?:checked|inspected) (?:out )?by (?:the |a )?refs?|(?:checked|inspected) out|(?:checked|inspected)(?! (?:out|his|her|their|the|on|up|down|in|behind)\b))\b|\b(?:gets? |got )?(?:a )?(?:paint|ref) checks?\b(?: on)?|\brefs? (?:checks|checked|inspects|inspected|is checking|checking)\b|\bcalled (?:him |her |them )?clean\b/],
   ['wire', new RegExp(String.raw`\b${RUN}wire\b`)],
   ['highway', new RegExp(String.raw`\b${RUN}highway\b`)],
 ];
@@ -23,7 +23,8 @@ const FACTS: Array<[Fact, RegExp]> = [
 /** What was said besides moves and outs, and the call without those words. */
 export function takeFacts(text: string): { facts: Fact[]; rest: string } {
   const facts: Fact[] = [];
-  let rest = text;
+  // "The ref checks Moran out" is a look at Moran, not Moran out.
+  let rest = text.replace(/\b(refs? (?:is )?(?:check|inspect)(?:s|ed|ing)?(?: \w+){1,2}?) out\b/g, '$1');
   for (const [fact, re] of FACTS)
     for (let m = rest.match(re); m; m = rest.match(re)) {
       if (!facts.includes(fact)) facts.push(fact);
