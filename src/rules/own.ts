@@ -34,10 +34,13 @@ export const saveList = (change: (all: OwnBook[]) => OwnBook[]) => update<OwnBoo
 export const loadText = (id: string) => get<Rulebook>(textKey(id));
 export const loadOwn = async (): Promise<OwnBook[]> => (await get<OwnBook[]>(LIST)) ?? [];
 
+/** Lists a book once, though two windows may both find it new. */
+export const listOwn = (b: OwnBook) => saveList((all) => (all.some((x) => x.id === b.id) ? all : [...all, b]));
+
 /** The text goes in first, so a full device never lists a book it doesn't have. */
 export async function addOwn(b: OwnBook, text: Rulebook): Promise<void> {
   await set(textKey(b.id), text);
-  await saveList((all) => [...all, b]);
+  await listOwn(b);
 }
 
 export const renameOwn = (id: string, name: string) => saveList((all) => all.map((b) => (b.id === id ? { ...b, name } : b)));

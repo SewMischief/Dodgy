@@ -1,6 +1,6 @@
 import { LOGISTICS } from '../lib/logistics.ts';
 import { asksForPlans } from '../plans/gate.ts';
-import { addOwn, loadOwn, loadText, removeOwn, saveList, type OwnBook } from './own.ts';
+import { addOwn, listOwn, loadOwn, loadText, removeOwn, saveList, type OwnBook } from './own.ts';
 import { loadMarks } from './marks.ts';
 import { cleanBook } from './parse.ts';
 
@@ -85,8 +85,12 @@ async function match({ level, books }: List): Promise<boolean> {
       const got = await call('/' + encodeURIComponent(id), (r) => (isObj(r.book) ? { text: cleanBook(r.book.text, id) } : null));
       if (!got.ok) continue; // tried again the next time
       const one: OwnBook = { id, name, has, added: Date.now(), team };
-      if (got.value.text) await addOwn(one, got.value.text);
-      else await saveList((all) => [...all, { ...one, broken: true }]);
+      try {
+        if (got.value.text) await addOwn(one, got.value.text);
+        else await listOwn({ ...one, broken: true });
+      } catch {
+        continue; // no room for it, and what the team removed still has to go, which may make some
+      }
     }
     changed = true;
   }

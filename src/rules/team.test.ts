@@ -1,4 +1,4 @@
-import '../../scripts/test-device.mjs';
+import { fullAfter, roomAgain } from '../../scripts/test-device.mjs';
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { clear, set } from 'idb-keyval';
@@ -99,6 +99,23 @@ test('one that can’t be read is listed as broken, asked for once, and whoever 
   assert.equal(await removeForTeam('a'), undefined);
   assert.equal((await loadOwn()).length, 0);
   assert.equal(team.books.size, 0);
+});
+
+test('two windows that find the same new book list it once', async () => {
+  const b = { ...own('a'), team: { by: 'Coach', mine: false } };
+  await Promise.all([addOwn(b, rules('a')), addOwn(b, rules('a'))]);
+  assert.equal((await loadOwn()).length, 1);
+});
+
+test('no room for a new one: what the team removed still goes', async () => {
+  for (const id of ['a', 'b']) team.answer(coach, 'PUT', `https://x/api/rulebooks/${id}`, JSON.stringify({ name: id, has: '', text: rules(id) }));
+  team.answer(coach, 'DELETE', 'https://x/api/rulebooks/b');
+  await device(player);
+  await addOwn({ ...own('b'), team: { by: 'Coach', mine: false } }, rules('b'));
+  fullAfter(0, 1); // the new book's text
+  await checkTeam().catch(() => {});
+  roomAgain();
+  assert.deepEqual((await loadOwn()).map((b) => b.id), []);
 });
 
 test('thousands of chapters and rules with one number don’t freeze Dodgy', () => {
