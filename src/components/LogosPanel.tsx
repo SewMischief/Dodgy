@@ -12,11 +12,14 @@ import { Ic } from '../lib/lineIcons';
 /** What's open: the list, one bunker, or a logo being added or changed. */
 export type LogosAt = { at: 'list'; say?: string } | { at: 'bunker'; id: string } | { at: 'add'; picture: HTMLCanvasElement; plain: boolean; name: string } | { at: 'mine'; logo: LogoPic };
 
+/** New picks, or a change to whatever they are by then, for one that had to wait for the team's app. */
+export type PickLogos = LogoPicks | ((now: LogoPicks) => LogoPicks);
+
 interface Props {
   open: LogosAt;
   go: (to: LogosAt | null) => void;
   picks: LogoPicks;
-  onPicks: (p: LogoPicks) => void;
+  onPicks: (p: PickLogos) => void;
   /** Ours, then the ones added here. */
   pics: LogoPic[];
   /** Added logos changed: read them again. */
@@ -127,7 +130,7 @@ const NameBox = ({ name, set }: { name: string; set: (n: string) => void }) => (
 
 const sendLogo = (l: LogoPic) => import('../lib/teamLogos').then((t) => t.shareLogo(l)).catch(() => 'Couldn’t reach the team’s app. Try again with signal.');
 
-function Add({ go, picks, onPicks, pics, onOwn, library, from }: Props & { from: Extract<LogosAt, { at: 'add' }> }) {
+function Add({ go, onPicks, pics, onOwn, library, from }: Props & { from: Extract<LogosAt, { at: 'add' }> }) {
   const [name, setName] = useState(from.name);
   const [behind, setBehind] = useState<Behind>('nothing');
   const [clear, setClear] = useState(from.plain);
@@ -146,6 +149,11 @@ function Add({ go, picks, onPicks, pics, onOwn, library, from }: Props & { from:
     };
   }, [from.picture, clear, behind, library]);
   const [busy, setBusy] = useState(false);
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => void (here.current = false);
+  }, []);
   const save = async (team: boolean) => {
     if (!done || busy) return;
     setBusy(true);
@@ -159,8 +167,9 @@ function Add({ go, picks, onPicks, pics, onOwn, library, from }: Props & { from:
     }
     const no = team ? await sendLogo(logo) : undefined;
     await onOwn().catch(() => {});
-    onPicks(toggleLogo(picks, id, (x) => pics.some((p) => p.id === x)));
-    go({ at: 'list', say: no && `It’s on this device only. ${no}` });
+    onPicks((now) => toggleLogo(now, id, (x) => pics.some((p) => p.id === x)));
+    // Gone to another page while it was sending: stay there, unless it didn't go.
+    if (here.current || no) go({ at: 'list', say: no && `It’s on this device only. ${no}` });
   };
   return (
     <>

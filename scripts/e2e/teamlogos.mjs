@@ -24,6 +24,7 @@ async function phone(who) {
     if (!d.signal) return r.abort();
     if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers });
     if (!new URL(q.url()).pathname.startsWith('/api/logos')) return r.fulfill({ status: 404, json: { error: 'Not found.' }, headers });
+    if (q.method() === 'PUT' && d.slow) await new Promise((go) => setTimeout(go, d.slow));
     const a = await answer(who, q.method(), q.url(), q.postData() ?? undefined);
     return r.fulfill({ status: a.status, json: a.body, headers });
   });
@@ -106,6 +107,21 @@ try {
   await player.shot('team-got');
   await player.B('Edit added logos').click();
   check(!(await player.tile('acme').isVisible()) && (await player.tile('mine').isVisible()), 'and can’t remove the team’s');
+
+  // Bad signal: what you check while a logo is still sending stays checked, and you stay where you are.
+  coach.slow = 5000;
+  await coach.add('slowpoke');
+  await coach.B('Whole team').click();
+  await coach.page.getByRole('button', { name: '‹ Logos' }).click();
+  await coach.tile('DBS').click();
+  await coach.tile('Kinetic').click();
+  await coach.B('Edit added logos').click();
+  await coach.page.waitForTimeout(6000);
+  check(await coach.B('Done').isVisible(), 'a logo that finishes sending leaves you on the page you went to');
+  await coach.B('Done').click();
+  const on = await Promise.all(['DBS', 'Kinetic', 'slowpoke'].map((n) => coach.tile(n).getAttribute('aria-pressed')));
+  check(on.join() === 'true,true,true', `logos checked while one is sending stay checked (${on})`);
+  coach.slow = 0;
 
   await coach.B('Edit added logos').click();
   await coach.tile('acme').click();

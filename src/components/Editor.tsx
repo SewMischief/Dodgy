@@ -76,7 +76,7 @@ import type { SandboxMode } from '../sandbox/store';
 import MarkCard from './MarkCard';
 import { Ic } from '../lib/lineIcons';
 import { useLogos } from './useLogos';
-import { logosPage, type LogosAt } from './LogosPanel';
+import { logosPage, type LogosAt, type PickLogos } from './LogosPanel';
 import type { LogoPicks } from '../lib/logos';
 
 type Snapshot = Pick<Layout, 'bunkers' | 'zones' | 'marks'>;
@@ -340,9 +340,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     setSelected(null);
   };
 
-  const pickLogos = (p: LogoPicks) => {
-    if (p === logos.now.current) return;
+  const pickLogos = (to: PickLogos) => {
     const was = logos.now.current;
+    const p = typeof to === 'function' ? to(was) : to;
+    if (p === was) return;
     setPast((s) => [...s.slice(-99), { logos: was }]);
     setFuture([]);
     logos.put(p);
