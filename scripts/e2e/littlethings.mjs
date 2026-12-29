@@ -60,6 +60,7 @@ check((await card('Shots over the top, by player')).includes(`${who.name}2`), 'w
 check(/Dorito 22/.test(await card('Shots over the top, by bunker')), 'and from where: the baby Dorito is Dorito 2');
 check((await card('Paint breaking in the barrel, by player')).includes(`${who.name}1`), 'soup is there, with no made-up bunker');
 check((await page.locator('.chart-card', { hasText: 'barrel, by bunker' }).count()) === 0, 'a spot nobody knows gets no bunker card');
+check(await page.locator('.chart-card').evaluateAll((l) => l.every((c) => c.getBoundingClientRect().right <= innerWidth)), 'no card runs off the side');
 if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-page.png` });
 await tab('players');
 await page.locator('table.stats .link-btn', { hasText: who.name }).first().click();
