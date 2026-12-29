@@ -197,5 +197,6 @@ export function cleanMatch(v: unknown): Match | undefined {
   const m: Record<string, unknown> = { ...v };
   if (v.fixes !== undefined) m.fixes = cleanFixes(v.fixes);
   if (v.picks !== undefined) m.picks = Object.fromEntries(Object.entries(isObj(v.picks) ? v.picks : {}).filter(([, x]) => typeof x === 'string'));
+  if (v.same !== undefined) m.same = Object.fromEntries(Object.entries(isObj(v.same) ? v.same : {}).filter(([, x]) => isObj(x) && typeof x.yes === 'boolean' && num(x.at, 1e13)));
   return m as unknown as Match;
 }

@@ -183,6 +183,8 @@ export interface Point {
   from?: Record<string, string>;
   /** Combined copies only: what the scouts disagree about for a player, keyed the same way, until someone picks. */
   open?: Record<string, { spot?: true; out?: true }>;
+  /** Combined copies only: the scouts disagree about who won, so nobody has it until someone picks. */
+  tied?: true;
   /** Highest beat used in each phase (so empty beats are kept). */
   beats: [number, number, number];
   started?: boolean;
@@ -250,6 +252,8 @@ export interface Match {
   picks?: Record<string, string>;
   /** How whole copies are read in the combined game, by copy id. The copies themselves never change. */
   fixes?: Record<string, LogFix>;
+  /** Whether another log, by its id, is of this same game, for logs whose game has another name. The newest word wins. */
+  same?: Record<string, { yes: boolean; at: number }>;
   /** When Game over was tapped (Plan B step 2). Undo game over clears it. */
   endedAt?: number;
   /** The game's video link (YouTube or any link), so Review can open it at a point's stream time. */

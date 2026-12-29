@@ -6,6 +6,7 @@ import type { BunkerType, Layout } from '../lib/types';
 import { type BunkerSpot, bunkerFor } from './bunkerSpots';
 import { type Combined, type Field, combineAll } from './merge';
 import { listMatches, loadMatches, loadTournaments } from './store';
+import { gameParts, matchParts } from './sameGame';
 import type { Match, Tournament } from './types';
 import { placesFrom } from './voicePlaces';
 
@@ -33,7 +34,8 @@ export function fieldOn(layout: Layout, library: BunkerType[]): Field {
 /** One game's copies, and what they're about. */
 export async function loadCopies(key: string): Promise<{ copies: Match[]; tour?: Tournament; layout?: Layout }> {
   const [tours, list] = await Promise.all([loadTournaments(), listMatches()]);
-  const copies = await loadMatches(list.filter((m) => m.key === key).map((m) => m.id));
+  const game = gameParts(list).map((parts) => parts.flat()).find((logs) => logs.some((m) => m.key === key));
+  const copies = await loadMatches((game ?? []).map((m) => m.id));
   const tour = tours.find((t) => t.id === copies[0]?.tournamentId);
   const id = copies[0]?.layoutId ?? tour?.layoutId;
   return { copies, tour, layout: id ? await loadLayout(id) : undefined };
@@ -41,12 +43,11 @@ export async function loadCopies(key: string): Promise<{ copies: Match[]; tour?:
 
 /** Layouts are loaded only for games that more than one scout has. */
 export async function combineSaved(matches: Match[], tours: Tournament[]): Promise<Combined[]> {
-  const copies = new Map<string, number>();
-  for (const m of matches) copies.set(m.key, (copies.get(m.key) ?? 0) + 1);
+  const games = matchParts(matches).map((parts) => parts.flat());
   const layoutOf = (m: Match) => m.layoutId ?? tours.find((t) => t.id === m.tournamentId)?.layoutId;
-  const ids = [...new Set(matches.filter((m) => copies.get(m.key)! > 1).map(layoutOf))].filter((id): id is string => !!id);
-  if (!ids.length) return combineAll(matches);
+  const ids = [...new Set(games.filter((g) => g.length > 1).map((g) => layoutOf(g[0])))].filter((id): id is string => !!id);
+  if (!ids.length) return combineAll(games);
   const [library, ...layouts] = await Promise.all([loadLibrary(), ...ids.map(loadLayout)] as const);
   const fields = new Map(layouts.flatMap((l, i) => (l ? [[ids[i], fieldOn(l, library)] as const] : [])));
-  return combineAll(matches, (m) => fields.get(layoutOf(m) ?? ''));
+  return combineAll(games, (m) => fields.get(layoutOf(m) ?? ''));
 }

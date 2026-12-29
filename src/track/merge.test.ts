@@ -271,7 +271,7 @@ test('a pick counts on another scout’s device, where their own copy comes firs
 
 test('and on a device that has the two teams the other way round', () => {
   const ann = copy('s1', [point({ 6: [['snake1']] })], { teamA: 'y', teamB: 'x' });
-  ann.points[0] = { ...ann.points[0], sideA: 'right', lineupA: ['6'], lineupB: ['1', '2', '3', '4', '5'], steps: { 'A:6': [null] }, events: ann.points[0].events.map((e) => ({ ...e, team: 'A' })) };
+  ann.points[0] = { ...ann.points[0], sideA: 'right', winner: 'B', lineupA: ['6'], lineupB: ['1', '2', '3', '4', '5'], steps: { 'A:6': [null] }, events: ann.points[0].events.map((e) => ({ ...e, team: 'A' })) };
   const bo = copy('s2', [point({ 6: [['dorito1']] })]);
   const id = combine([ann, bo], field).conflicts[0].id;
   const c = combine([{ ...ann, picks: { [id]: 's1' }, imported: true }, bo], field);
@@ -307,4 +307,116 @@ test('damaged answers in a file are left out, and the log still counts', () => {
   for (const fixes of [5, null, { s1: null }, { s1: { swap: 'x' } }, { s1: { swap: [5, ['a']], keep: 3, off: 'no' } }]) assert.equal(combine([sent({ fixes, picks: { x: 5 } }), b], field).conflicts.length, 1);
   const fine = { fixes: { s2: { off: true, swap: [['a', 'b']], keep: ['a|c'] } }, picks: { x: 's1' } };
   assert.deepEqual([sent(fine).fixes, sent(fine).picks], [fine.fixes, fine.picks]);
+});
+
+// ---- Who played, who won ----
+const five = (ids: string, more: Partial<Point> = {}) => ({ lineupA: ids.split(' '), ...more });
+/** Two devices: whose copy is their own differs. */
+const bothWays = (a: Match, b: Match) => [combine([a, { ...b, imported: true }], field), combine([{ ...a, imported: true }, b], field)];
+const asked = (c: ReturnType<typeof combine>) => c.conflicts.filter((k) => !k.settled).map((k) => k.what);
+const setPick = (c: ReturnType<typeof combine>, id: string, side: number) => combine(c.copies.map((m, i) => (i ? m : { ...m, picks: { ...m.picks, [id]: c.conflicts.find((k) => k.id === id)!.options[side].copyIds[0] } })), field);
+
+test('one scout per team: "I don’t know" never beats a name, on either device', () => {
+  const [q, r] = ['?1 ?2 ?3 ?4 ?5', '6 7 8 9 10'].map((x) => x.split(' '));
+  const ann = copy('ann', [point({ 1: [['snake1']] }, { lineupB: q })]);
+  const bo = copy('bo', [point({ 6: [['dorito1']] }, { at: 1, lineupA: q, lineupB: r })]);
+  for (const c of bothWays(ann, bo)) {
+    const p = c.match.points[0];
+    assert.deepEqual([p.lineupA, p.lineupB], [['1', '2', '3', '4', '5'], r]);
+    assert.deepEqual([went(p, '1'), went(p, '6')], [['snake1'], ['dorito1']]);
+    assert.deepEqual([asked(c), c.unplaced], [[], []]);
+  }
+});
+
+test('each scout knew some of them: together that’s everyone', () => {
+  const c = combine([copy('ann', [point({}, five('1 2 ?1 ?2 ?3'))]), copy('bo', [point({}, { at: 1, ...five('3 4 1 ?1 ?2') })])], field);
+  assert.deepEqual(c.match.points[0].lineupA, ['1', '2', '3', '4', '?1']);
+  assert.deepEqual(asked(c), []);
+});
+
+test('the one player a scout didn’t know is the one left over, and isn’t out twice', () => {
+  const c = combine([copy('ann', [point({ 5: [['snake1'], { out: 1, t: 40 }] })]), copy('bo', [point({ '?1': [['snake1'], { out: 1, t: 41 }] }, { at: 1, ...five('1 2 3 4 ?1') })])], field);
+  assert.deepEqual(c.match.points[0].events.filter((e) => e.kind === 'out').map((e) => e.player), ['5']);
+  assert.deepEqual(asked(c), []);
+});
+
+test('a player a scout didn’t know is found by where they broke, only when nobody else could be there', () => {
+  const ann = copy('ann', [point({ 4: [['snake1']], 5: [['dorito1']] })]);
+  const bo = copy('bo', [point({ '?1': [['dorito1'], ['dorito2', 30]] }, { at: 1, ...five('1 2 3 ?1 ?2') })]);
+  assert.deepEqual(went(combine([ann, bo], field).match.points[0], '5'), ['dorito1', 'dorito2']);
+  // Ann never saw where 4 went, so it could be either.
+  const unsure = combine([copy('ann', [point({ 5: [['dorito1']] })]), bo], field);
+  assert.deepEqual(went(unsure.match.points[0], '5'), ['dorito1']);
+  assert.deepEqual(unsure.unplaced, [{ pointIndex: 0, team: 'A', name: 'bo', count: 1 }]);
+});
+
+test('two scouts who each didn’t know someone aren’t taken to mean the same one', () => {
+  const log = (at: number, spot: Name) => [point({ '?1': [[spot]] }, { at, ...five('1 2 3 ?1 ?2') })];
+  const c = combine([copy('ann', log(0, 'snake1')), copy('bo', log(1, 'dorito1'))], field);
+  assert.deepEqual([went(c.match.points[0], '?1'), asked(c), c.unplaced.length], [['snake1'], [], 1]);
+  const same = combine([copy('ann', log(0, 'snake1')), copy('bo', log(1, 'snake1'))], field);
+  assert.equal(went(same.match.points[0], '?1').length, 1);
+});
+
+test('different players picked: the same question on every device, and nobody’s guess counts until it’s settled', () => {
+  const ann = copy('ann', [point({ 5: [['snake1']] })]);
+  const bo = copy('bo', [point({ 9: [['snake1'], ['snake2', 30]] }, { at: 1, ...five('1 2 3 4 9') })]);
+  for (const c of bothWays(ann, bo)) {
+    const [k] = c.conflicts;
+    assert.deepEqual([asked(c), k.options.map((x) => x.players)], [['five'], [['5'], ['9']]]);
+    assert.deepEqual(c.match.points[0].lineupA, ['1', '2', '3', '4', '?1']);
+    // It's one player either way, so both logs are about them.
+    assert.deepEqual(went(c.match.points[0], '?1'), ['snake1', 'snake2']);
+    const done = setPick(c, k.id, 1);
+    assert.deepEqual([asked(done), done.match.points[0].lineupA, went(done.match.points[0], '9')], [[], ['1', '2', '3', '4', '9'], ['snake1', 'snake2']]);
+    assert.deepEqual(done.match.points[0].events.filter((e) => e.player === '5'), []);
+  }
+  const cy = copy('cy', [point({}, { at: 2, ...five('1 2 3 4 9') })]);
+  const three = combine([ann, bo, cy], field);
+  assert.deepEqual([asked(three), three.match.points[0].lineupA], [[], ['1', '2', '3', '4', '9']], 'more than half wins');
+});
+
+test('two winners for one point: the same question on every device, and no point for either until it’s settled', () => {
+  const log = (w: Array<'A' | 'B' | 'none'>) => w.map((winner, i) => point({ 1: [['snake1']] }, { at: i * 300, winner }));
+  const ann = copy('ann', log(['A', 'A', 'B']));
+  const bo = copy('bo', log(['A', 'B', 'B']));
+  for (const c of bothWays(ann, bo)) {
+    assert.deepEqual(asked(c), ['won']);
+    assert.deepEqual(c.match.points.map((p) => [p.winner, !!p.tied]), [['A', false], [undefined, true], ['B', false]]);
+    const { team } = computeStats([{ match: c.match, tour: { id: 't', name: '', teams: [], createdAt: 0, updatedAt: 0 } }], { teamId: 'x' });
+    assert.deepEqual([team!.won, team!.lost, team!.tied], [1, 1, 1]);
+    const k = c.conflicts[0];
+    const done = setPick(c, k.id, k.options.findIndex((x) => x.winner === 'B'));
+    assert.deepEqual([asked(done), done.match.points.map((p) => p.winner)], [[], ['A', 'B', 'B']]);
+  }
+  const cy = combine([ann, bo, copy('cy', log(['A', 'B', 'B']))], field);
+  assert.deepEqual([asked(cy), cy.match.points[1].winner], [[], 'B'], 'more than half wins');
+});
+
+test('who won holds with the two teams the other way round', () => {
+  const ann = copy('ann', [point({ 1: [['snake1']] })]);
+  const p = point({}, { at: 1, winner: 'A' });
+  const bo = copy('bo', [{ ...p, sideA: 'right', lineupA: p.lineupB, lineupB: p.lineupA }], { teamA: 'y', teamB: 'x' });
+  const c = combine([ann, bo], field);
+  assert.deepEqual(asked(c), ['won']);
+  const done = setPick(c, c.conflicts[0].id, 1);
+  assert.equal(combine([{ ...bo, picks: undefined }, { ...done.copies[0], imported: true }], field).match.points[0].winner, 'A');
+});
+
+test('the same out, when only one scout had Set their breakout, isn’t a disagreement', () => {
+  const out = (phase: 0 | 1, t: number) => ({ out: phase, t }) as const;
+  assert.deepEqual(asked(point1({ 1: [['snake1'], out(1, 20)] }, { 1: [out(0, 21)] })), []);
+  assert.equal(point1({ 1: [out(0, 21)] }, { 1: [['snake1'], out(1, 20)] }).match.points[0].events.find((e) => e.kind === 'out')!.phase, 1);
+  // Both saw the breakout, and say different things: that's a real one. So is a quick out against a later one.
+  assert.deepEqual(asked(point1({ 1: [['snake1'], out(1, 20)] }, { 1: [['snake1'], out(0, 21)] })), ['when']);
+  assert.deepEqual(asked(point1({ 1: [['snake1'], out(1, 20)] }, { 1: [out(0, 3)] })), ['when']);
+});
+
+test('nobody is asked who plays a point that hasn’t started', () => {
+  const next = (ids: string) => point({}, { at: null, ...five(ids), started: false, done: false, winner: undefined });
+  const c = combine([copy('ann', [point({}), next('1 2 3 4 5')]), copy('bo', [point({}, { at: 1 }), next('1 2 3 4 9')])], field);
+  assert.deepEqual([c.match.points.length, asked(c)], [2, []]);
+  // One started it, and the other only has the players from last time.
+  const on = combine([copy('ann', [point({}), point({}, { at: 300 })]), copy('bo', [point({}, { at: 1 }), next('1 2 3 4 9')])], field);
+  assert.deepEqual([asked(on), on.match.points[1].lineupA], [[], ['1', '2', '3', '4', '5']]);
 });

@@ -11,6 +11,7 @@ import { CURRENT_EVENT, leadEvent } from '../events/pick';
 import { thingsLeft, type Fix, type Left } from '../events/thingsLeft';
 import { Ic } from '../lib/lineIcons';
 import { useToast } from './Sheet';
+import TeamDefault from './TeamDefault';
 
 /**
  * Home follows the current event (docs/restructure-plan.md, section 5): a season strip of events, then either the
@@ -20,6 +21,8 @@ import { useToast } from './Sheet';
 
 // Watchers in the stands (Plan B step 8): its QR maker loads only when the sheet opens.
 const WatchersSheet = lazy(() => import('../watch/WatchersSheet'));
+
+const SendToTeam = lazy(() => import('./SendToTeam'));
 
 const CURRENT = CURRENT_EVENT;
 const STATUS = { setup: 'Setting up', live: 'Live', closed: 'Closed' } as const;
@@ -44,6 +47,8 @@ export interface EventHomeProps {
   onRules: () => void;
   /** Prep: Rosters (and its Schedule view) for this event's tournament. */
   onRosters: () => void;
+  /** Team › Trip. */
+  onTrip: () => void;
 }
 
 /** The current event: the live one, else the one picked last, else the newest one being set up (src/events/pick.ts). */
@@ -59,7 +64,7 @@ interface Live {
   oppKey?: string;
 }
 
-export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, onNew, onEvent, onStats, onSandbox, onField, onMatch, onRules, onRosters }: EventHomeProps) {
+export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, onNew, onEvent, onStats, onSandbox, onField, onMatch, onRules, onRosters, onTrip }: EventHomeProps) {
   const [list, setList] = useState<EventSummary[] | null>(null);
   const [toast, say] = useToast();
   const [cur, setCur] = useState<DodgyEvent | null>(null);
@@ -71,6 +76,7 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
   const [layouts, setLayouts] = useState<LayoutSummary[]>([]);
   const [prepTour, setPrepTour] = useState<Tournament | undefined>();
   const [watchers, setWatchers] = useState(false);
+  const [sending, setSending] = useState<'send' | 'default'>();
 
   const load = async (pick?: string) => {
     const l = await listEvents();
@@ -106,11 +112,11 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
   useEffect(() => {
     if (!cur || cur.status === 'live') return setLeft(null);
     void (async () => {
-      const { loadTournaments } = await import('../track/store');
+      const [{ loadTournaments }, { loadTeams }, { eitherOf, needsLink }] = await Promise.all([import('../track/store'), import('../library/store'), import('../library/roster')]);
       const lay = cur.layoutIds[0] ? await loadLayout(cur.layoutIds[0]) : undefined;
       const tour = cur.tournamentId ? (await loadTournaments()).find((t) => t.id === cur.tournamentId) : undefined;
       setPrepTour(tour);
-      setLeft(thingsLeft({ main: lay && { bunkers: lay.bunkers.length, breakouts: (lay.marks ?? []).filter((m) => m.layer === 'breakout').length }, tour }));
+      setLeft(thingsLeft({ main: lay && { bunkers: lay.bunkers.length, breakouts: (lay.marks ?? []).filter((m) => m.layer === 'breakout').length }, tour, either: tour?.teams.some(needsLink) ? eitherOf(tour, await loadTeams()) : [] }));
       const all = await listLayouts();
       setLayouts(cur.layoutIds.map((id) => all.find((l) => l.id === id)).filter((l): l is LayoutSummary => !!l));
     })();
@@ -160,6 +166,11 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
   const choose = (id: string) => {
     localStorage.setItem(CURRENT, id);
     void load(id);
+  };
+  /** A send can finish after another event was picked. */
+  const sent = (e: DodgyEvent) => {
+    setCur((c) => (c?.id === e.id ? e : c));
+    void listEvents().then(setList);
   };
   const setStatus = (status: DodgyEvent['status']) =>
     cur && void save({ ...cur, status, liveAt: status === 'live' ? Date.now() : cur.liveAt, closedAt: status === 'closed' ? Date.now() : cur.closedAt });
@@ -352,6 +363,12 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
             {cur.status !== 'closed' && (prepTour?.games?.length ?? 0) > 0 && (
               <button className="btn" onClick={() => setWatchers(true)}>Watchers in the stands: QR codes and links</button>
             )}
+            {cur.status !== 'closed' && (
+              <>
+                <button className="btn" onClick={() => setSending('send')}><Ic n="share" /> Send to team</button>
+                <TeamDefault event={cur} onLook={() => setSending('default')} say={say} />
+              </>
+            )}
             <div className="row gap ev-actions">
               <button className="btn" onClick={() => onEvent(cur.id)}>Open the event ›</button>
               {cur.status === 'closed' ? (
@@ -363,6 +380,11 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
           </section>
           <SandboxPanel theme={theme} onSandbox={onSandbox} />
         </div>
+      )}
+      {sending && cur && (
+        <Suspense fallback={null}>
+          <SendToTeam event={cur} asDefault={sending === 'default'} onEvent={sent} onTrip={onTrip} onClose={() => setSending(undefined)} />
+        </Suspense>
       )}
       {watchers && (live?.tour ?? prepTour) && (
         <Suspense fallback={null}>

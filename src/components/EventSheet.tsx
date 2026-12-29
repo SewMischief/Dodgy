@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
-import { nameWithYear } from '../events/store';
+import { loadAllEvents } from '../events/store';
+import { listTrips, notHere, offered, type TeamTrip } from '../events/teamTrip';
 import type { DodgyEvent, EventStatus } from '../events/types';
 import { loadTemplates } from '../library/store';
 import type { EventTemplate } from '../library/types';
+import { formatDates } from '../lib/marks';
+import { nameWithYear } from '../lib/names';
+import { tickerState } from '../lib/ticker';
 import { Sheet } from './Sheet';
 import { Ic } from '../lib/lineIcons';
 
@@ -38,6 +42,17 @@ export default function EventSheet({
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isNew]);
+  // Or from one of the team's trips that isn't here yet. Only a device where Team was opened asks for them.
+  const [trips, setTrips] = useState<TeamTrip[] | undefined>(() => (isNew && tickerState() ? undefined : []));
+  const [making, setMaking] = useState(false);
+  useEffect(() => {
+    if (!trips) void Promise.all([listTrips(), loadAllEvents()]).then(([a, events]) => setTrips(a.ok ? notHere(offered(a.value), events) : []));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const fromTrip = async (t: TeamTrip) => {
+    setMaking(true);
+    onSave(await (await import('../events/fromTrip')).eventFromTrip(t, e));
+  };
   function applyTemplate(t: EventTemplate | undefined) {
     setTpl(t?.id ?? '');
     const now = Date.now().toString(36);
@@ -49,6 +64,19 @@ export default function EventSheet({
   }
   return (
     <Sheet title={isNew ? 'New event' : 'Event info'} onClose={onClose}>
+      {trips?.length !== 0 && (
+        <div className="event-pick from-trip">
+          <span className="field-label">From Team › Trip</span>
+          {/* Its place is kept while asking, so the form doesn't move under a finger. */}
+          {!trips && <button className="btn big" disabled>Looking…</button>}
+          {trips?.map((t) => (
+            <button key={t.id} className="btn big" disabled={making} onClick={() => void fromTrip(t)}>
+              {t.name}
+              <span className="event-line">{[formatDates(t.start || undefined, t.end || undefined), t.teams.length > 0 && `${t.teams.length} teams`].filter(Boolean).join(' · ')}</span>
+            </button>
+          ))}
+        </div>
+      )}
       <div className="form-grid">
         {isNew && templates.length > 0 && (
           <>
@@ -85,7 +113,7 @@ export default function EventSheet({
       )}
       <div className="sheet-actions">
         <button className="btn" onClick={onClose}>Cancel</button>
-        <button className="btn primary" disabled={!e.name.trim()} onClick={() => onSave(e)}>{isNew ? 'Create event' : 'Save'}</button>
+        <button className="btn primary" disabled={!e.name.trim() || making} onClick={() => onSave(e)}>{isNew ? 'Create event' : 'Save'}</button>
       </div>
     </Sheet>
   );

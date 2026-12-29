@@ -16,6 +16,8 @@ const CLASH = 6_000;
 const MOVED = 10_000;
 /** Doing something this long (ms) after someone else has them out is a vote against the out. */
 const STILL_IN = 8_000;
+/** An out tapped this long (ms) in, before their breakout was Set: calling it a breakout one was only the app's guess. */
+const GUESS = 15_000;
 /** With no bunker to go by, two spots this close (ft) are the same. */
 const NEAR_FT = 6;
 
@@ -72,7 +74,9 @@ interface Group {
 }
 
 const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
-const same = (a: Seen, b: Seen) => (a.bunker && b.bunker ? a.bunker === b.bunker : apart(a, b) <= NEAR_FT);
+type Place = { x: number; y: number; bunker?: string };
+export const samePlace = (a: Place, b: Place) => (a.bunker && b.bunker ? a.bunker === b.bunker : apart(a, b) <= NEAR_FT);
+const same: (a: Seen, b: Seen) => boolean = samePlace;
 const middle = (v: number[]) => [...v].sort((a, b) => a - b)[v.length >> 1];
 const whose = (list: Seen[]) => [...new Set(list.map((s) => s.c))];
 const from = (list: Seen[], c: string) => list.some((s) => s.c === c);
@@ -194,8 +198,10 @@ export function blend(copies: Copy[], w: Who, where: Where, lead: string, answer
   });
   let out: (typeof outs)[number] | undefined;
   if (outs.length) {
-    const early = outs.filter((o) => o.e.phase === 0);
     const past = outs.filter((o) => o.e.phase > 0);
+    // A scout who hadn't Set their breakout only has the app's guess (`nowIn`): it's no vote against one who knew.
+    const guessed = (o: (typeof outs)[number]) => !copies.find((c) => c.id === o.c)!.p.steps[key]?.length && (o.e.t ?? 0) > GUESS;
+    const early = outs.filter((o) => o.e.phase === 0 && !(past.length && guessed(o)));
     const times = outs.flatMap((o) => o.t ?? []);
     const when = times.length ? middle(times) : undefined;
     // Only seeing them do something afterwards says they were still in. Seeing no out says nothing.

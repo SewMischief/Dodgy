@@ -16,6 +16,7 @@ const MessageTicker = lazy(() => import('./MessageTicker'));
  * the four). Everything else is in the Dodgy menu (top left).
  * - The field is the event's main layout (the Live event, or the one picked with Switch in the Dodgy menu), or the
  *   default one with no event; tap it, or Field, to Plan on it. With no layout to show, both open Fields.
+ * - Until an event's layout is out, the "Waiting for layout" field stands in for it, and a tap on it opens Build.
  * - The event's name (or the layout's) shows over the field only when turned on in the Dodgy menu (off by default).
  * - The team's messages slide across the very bottom, only for people signed in to Logistics (MessageTicker.tsx).
  * - Sideways and on iPad, the buttons stand in a column beside the field.
@@ -26,6 +27,8 @@ const ICON = SECTION_ICON;
 export interface StartProps {
   /** Field: Plan on a layout, in Fields, where Build, Walk, Play, and the other fields are in the menu. */
   onPlan: (layoutId: string) => void;
+  /** Build, on the "Waiting for layout" field. */
+  onBuild: (layoutId: string) => void;
   /** Scout: Live's Now page. */
   onScout: () => void;
   onReview: () => void;
@@ -42,9 +45,22 @@ export default function StartScreen(p: StartProps) {
   const bg = useHomeBg();
   const [pics, setPics] = useState<string[]>([]);
   useEffect(() => {
-    void homeField()
-      .catch(() => ({ ev: null }))
-      .then(setHome);
+    const show = () => void homeField().catch(() => ({ ev: null })).then(setHome);
+    show();
+    // The team's default tournament, for people who opened Team here. It loads after Home is up.
+    if (!tickerState()) return;
+    let here = true;
+    const look = () => {
+      if (!document.hidden) void import('../events/teamTournament').then((m) => m.followTeam(() => here)).then((changed) => changed && here && show());
+    };
+    look();
+    document.addEventListener('visibilitychange', look);
+    window.addEventListener('online', look);
+    return () => {
+      here = false;
+      document.removeEventListener('visibilitychange', look);
+      window.removeEventListener('online', look);
+    };
   }, []);
   // Your picture or slide show (picked in the Dodgy menu): loaded from this device.
   useEffect(() => {
@@ -63,7 +79,7 @@ export default function StartScreen(p: StartProps) {
     };
   }, [bg]);
   if (home === undefined) return <div className="start" />;
-  const { field, name } = home;
+  const { field, waiting, name } = home;
   const openField = () => (field ? p.onPlan(field) : p.onFields());
   const mode = (k: keyof typeof ICON, title: string, go: () => void) => (
     <button className={'start-mode start-mode-' + k} onClick={go}>
@@ -89,12 +105,12 @@ export default function StartScreen(p: StartProps) {
           <button className="start-field" onClick={() => p.onPlan(field)} aria-label={'Plan on ' + name}>
             <FieldThumb key={field} id={field} tone="day" fill />
           </button>
-        ) : (
-          <button className="start-field start-fields" onClick={p.onFields}>
-            <FieldsPic />
-            <b>{name ?? 'Fields'}</b>
-            <span>{name ? 'No layout yet. This opens Fields.' : 'Build a layout, or pick one to walk around on'}</span>
+        ) : waiting ? (
+          <button className="start-field" onClick={() => p.onBuild(waiting)} aria-label={`Waiting for the ${name} layout`}>
+            <FieldThumb id={waiting} tone="day" fill />
           </button>
+        ) : (
+          <NoLayout event={name} onFields={p.onFields} />
         )}
       </div>
       <div className="start-modes">
@@ -109,6 +125,17 @@ export default function StartScreen(p: StartProps) {
         </Suspense>
       )}
     </div>
+  );
+}
+
+/** In place of the field: with no layout for this event yet, or with no event at all. It opens Fields. */
+function NoLayout({ event, onFields }: { event?: string; onFields: () => void }) {
+  return (
+    <button className="start-field start-fields" onClick={onFields}>
+      <FieldsPic />
+      <b>{event ?? 'Fields'}</b>
+      <span>{event ? 'No layout yet. This opens Fields.' : 'Build a layout, or pick one to walk around on'}</span>
+    </button>
   );
 }
 

@@ -357,7 +357,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
                       const tid = teamIdOf(m, e.team);
                       const [num, nm] = name(tid, e.player);
                       const by = e.by ? name(teamIdOf(m, e.by.team), e.by.player).join(' ') : '';
-                      rows.push([t?.name, `${tName(m.teamA)} v ${tName(m.teamB)}`, i + 1, p.winner === 'none' ? 'No point' : p.winner ? tName(teamIdOf(m, p.winner)) : '', PHASES[e.phase], own ? '' : e.beat, own ? e.beat : '', secsIn(p, e), tName(tid), num, nm, e.kind + (e.shooting ? ' (shooting)' : e.shot?.way ? ` (${WAY[e.shot.way]})` : ''), e.spotUnknown ? '' : e.x.toFixed(1), e.spotUnknown ? '' : e.y.toFixed(1), e.tx?.toFixed(1), e.ty?.toFixed(1), by, e.cause, e.level ? PENALTY_LABEL[e.level] : '', prefs.staff.find((s) => s.id === e.staff)?.name ?? '']);
+                      rows.push([t?.name, `${tName(m.teamA)} v ${tName(m.teamB)}`, i + 1, p.winner === 'none' ? 'No point' : p.winner ? tName(teamIdOf(m, p.winner)) : p.tied ? 'Scouts disagree' : '', PHASES[e.phase], own ? '' : e.beat, own ? e.beat : '', secsIn(p, e), tName(tid), num, nm, e.kind + (e.shooting ? ' (shooting)' : e.shot?.way ? ` (${WAY[e.shot.way]})` : ''), e.spotUnknown ? '' : e.x.toFixed(1), e.spotUnknown ? '' : e.y.toFixed(1), e.tx?.toFixed(1), e.ty?.toFixed(1), by, e.cause, e.level ? PENALTY_LABEL[e.level] : '', prefs.staff.find((s) => s.id === e.staff)?.name ?? '']);
                     }
                   });
                 }
@@ -553,7 +553,7 @@ function TeamPanel({ t, boName, matches }: { t: NonNullable<ReturnType<typeof co
       <div className="tiles">
         <div className="tile">
           <span className="tile-num">{t.won}–{t.lost}</span>
-          <span className="muted small">Points won–lost{t.none ? ` (${t.none} no point)` : ''}</span>
+          <span className="muted small">Points won–lost{t.none ? ` (${t.none} no point)` : ''}{t.tied ? ` (${t.tied} to settle)` : ''}</span>
         </div>
         <div className="tile">
           <span className="tile-num">{pct(t.won, t.points)}%</span>
@@ -608,7 +608,7 @@ function CombinePanel({ list, tName, onOpen }: { list: Combined[]; tName: (id: s
       <div className="pad">
         <p>No match here has logs from more than one staff member yet.</p>
         <p className="muted small">
-          How it works: each staff member logs on their own iPad and taps Share on the match (AirDrop, Messages or Files). On another iPad, tap Import on the Matches screen. Matches with the same teams and match name line up, and
+          How it works: each staff member logs on their own iPad and taps Share on the match (AirDrop, Messages or Files). On another iPad, tap Import on the Matches screen. Logs of the same game line up by when it was played, or by its name, and
           the logs fill each other’s gaps. More than half wins, and a tie is left out until you pick. Nothing gets overwritten.
         </p>
       </div>

@@ -8,7 +8,8 @@ import { listLayouts, newId, type LayoutSummary } from '../lib/store';
 import { defaultIn } from '../lib/defaultLayout';
 import { loadTournaments, saveTournament } from './store';
 import { isPro } from '../events/pro';
-import { PRO, divisionOf, loadTeams } from '../library/store';
+import { DIVISIONS, PRO, divisionOf, loadTeams } from '../library/store';
+import { MAX_TEAMS, eitherOf, fromLibrary, needsLink, teamsNamed, withTeams } from '../library/roster';
 import type { LibraryTeam } from '../library/types';
 import { parsePbLeagues } from './pbleagues';
 import { POSITIONS, playedGames, type Bracket, type Player, type Team, type Tournament } from './types';
@@ -17,6 +18,7 @@ import './rosters.css';
 import { ScheduleEditor, SchedulePasteSheet, newGame } from './ScheduleView';
 import { Avatar, TeamBadge } from './badges';
 import { norm } from '../lib/names';
+import { moveTeamFile, teamKey } from './teams';
 import { People, PhotoButton, PlayerSheet, PositionPicker } from './rosterParts';
 
 /**
@@ -24,7 +26,6 @@ import { People, PhotoButton, PlayerSheet, PositionPicker } from './rosterParts'
  * has to come back here mid-event. Track uses the same rosters (same tournament data).
  */
 
-const MAX_TEAMS = 128;
 const K_TOUR = 'dodgy:rosters:tour';
 const K_VIEW = 'dodgy:rosters:view';
 
@@ -49,6 +50,7 @@ export default function RostersScreen({ onTeamPage }: { onTeamPage?: (teamKey: s
   const [editPlayer, setEditPlayer] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [layouts, setLayouts] = useState<LayoutSummary[]>([]);
+  const [library, setLibrary] = useState<LibraryTeam[]>([]);
 
   useEffect(() => {
     void loadTournaments().then(setTours);
@@ -57,6 +59,10 @@ export default function RostersScreen({ onTeamPage }: { onTeamPage?: (teamKey: s
   useEffect(() => localStorage.setItem(K_VIEW, view), [view]);
 
   const tour = tours?.find((t) => t.id === tourId) ?? tours?.[0] ?? null;
+  const asks = !!tour?.teams.some(needsLink);
+  useEffect(() => {
+    if (asks) void loadTeams().then(setLibrary);
+  }, [asks]);
   useEffect(() => {
     if (tour) localStorage.setItem(K_TOUR, tour.id);
   }, [tour?.id]);
@@ -101,6 +107,7 @@ export default function RostersScreen({ onTeamPage }: { onTeamPage?: (teamKey: s
 
   const team = tour?.teams.find((t) => t.id === teamId) ?? (view === 'list' ? teams[0] : undefined);
   const bracketsOf = (t: Team) => brackets.filter((b) => b.teamIds.includes(t.id));
+  const either = tour ? eitherOf(tour, library) : [];
 
   const addTeam = () => {
     if (!tour || tour.teams.length >= MAX_TEAMS) return;
@@ -118,6 +125,7 @@ export default function RostersScreen({ onTeamPage }: { onTeamPage?: (teamKey: s
       brackets={bracketsOf(team)}
       games={gamesOf(tour, team.id)}
       cards={view === 'tiles'}
+      library={library}
       onTeam={setTeam}
       onOurs={() => setTeams(tour.teams.map((x) => ({ ...x, ours: x.id === team.id ? !team.ours : false })))}
       onDelete={() => setToDelete(team)}
@@ -197,7 +205,7 @@ export default function RostersScreen({ onTeamPage }: { onTeamPage?: (teamKey: s
                       <span className="ro-team-name">{t.name || 'New team'}</span>
                       {t.ours ? <span className="ro-ours">Our team</span> : bracketsOf(t).length ? <span className="muted small">{bracketsOf(t).map((b) => b.name).join(' · ')}</span> : null}
                     </span>
-                    <span className={'small ' + (t.players.length ? 'muted' : 'ro-needs')}>{t.players.length ? `${t.players.length} players` : 'needs roster'}</span>
+                    <span className={'small ' + (t.players.length ? 'muted' : 'ro-needs')}>{t.players.length ? `${t.players.length} players` : either.includes(t.name) ? 'which one?' : 'needs roster'}</span>
                   </button>
                 ))}
                 {teams.length === 0 && <p className="muted pad">No teams in this bracket yet. Add some in the Dodgy menu, under Brackets.</p>}
@@ -215,7 +223,7 @@ export default function RostersScreen({ onTeamPage }: { onTeamPage?: (teamKey: s
                   >
                     <TeamBadge name={t.name} size={46} />
                     <span className="ro-team-name">{t.name || 'New team'}</span>
-                    {t.ours ? <span className="ro-ours">Our team</span> : <span className={'small ' + (t.players.length ? 'muted' : 'ro-needs')}>{t.players.length ? `${t.players.length} players` : 'tap to add'}</span>}
+                    {t.ours ? <span className="ro-ours">Our team</span> : <span className={'small ' + (t.players.length ? 'muted' : 'ro-needs')}>{t.players.length ? `${t.players.length} players` : either.includes(t.name) ? 'which one?' : 'tap to add'}</span>}
                     {bracketsOf(t).length > 0 && <span className="ro-tags">{bracketsOf(t).map((b) => <span key={b.id} className="ro-tag">{b.name}</span>)}</span>}
                   </button>
                 ))}
@@ -249,14 +257,13 @@ export default function RostersScreen({ onTeamPage }: { onTeamPage?: (teamKey: s
           tours={tours}
           onClose={() => setFromLib(false)}
           onAdd={(add) => {
-            const room = Math.max(0, MAX_TEAMS - tour.teams.length);
-            const list = add.slice(0, room);
-            const oursNew = list.some((t) => t.ours);
-            saveTour({ ...tour, teams: [...tour.teams.map((x) => (oursNew ? { ...x, ours: false } : x)), ...list] });
+            const next = withTeams(tour, add);
+            const n = next.teams.length - tour.teams.length;
+            saveTour(next);
             setFromLib(false);
             closeDodgyMenu();
             setFilter('all');
-            flash(list.length ? `${list.length} team${list.length === 1 ? '' : 's'} added from the Library` : 'Those teams are already here');
+            flash(n ? `${n} team${n === 1 ? '' : 's'} added from the Library` : 'Those teams are already here');
           }}
         />
       )}
@@ -386,6 +393,7 @@ function RosterPanel({
   brackets,
   games,
   cards,
+  library,
   onTeam,
   onOurs,
   onDelete,
@@ -397,6 +405,7 @@ function RosterPanel({
   brackets: Bracket[];
   games: TeamGame[];
   cards: boolean;
+  library: LibraryTeam[];
   onTeam: (t: Team) => void;
   onOurs: () => void;
   onDelete: () => void;
@@ -434,6 +443,7 @@ function RosterPanel({
         </div>
       </div>
 
+      {needsLink(team) && <WhichTeam team={team} library={library} onTeam={onTeam} />}
       <div className="ro-sec">Players ({team.players.length})</div>
       {cards ? (
         <div className="ro-cards">
@@ -480,6 +490,30 @@ function RosterPanel({
         <People title="Staff" names={team.staff ?? []} onChange={(staff) => onTeam({ ...team, staff })} />
       </div>
     </div>
+  );
+}
+
+/** A team with no roster yet, and its name is in the Library: whose roster it gets. With two of that name it's never guessed. */
+function WhichTeam({ team, library, onTeam }: { team: Team; library: LibraryTeam[]; onTeam: (t: Team) => void }) {
+  const found = teamsNamed(team.name, library);
+  if (!found.length) return null;
+  const link = (t: LibraryTeam) => {
+    const next = { ...fromLibrary(t), id: team.id, ours: team.ours };
+    // Its notes were kept by its name until now.
+    void moveTeamFile(teamKey(team), teamKey(next));
+    onTeam(next);
+  };
+  return (
+    <>
+      <div className="ro-sec">{found.length > 1 ? 'Which one is it?' : 'In the Library'}</div>
+      <div className="row gap wrap">
+        {found.map((t) => (
+          <button key={t.id} className="btn" onClick={() => link(t)}>
+            {DIVISIONS.find((d) => d.id === divisionOf(t))?.short ?? divisionOf(t)} <span className="muted small">{t.players.length ? `${t.players.length} players` : 'no roster yet'}</span>
+          </button>
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -746,12 +780,6 @@ function NewTournament({ tours, layouts, onCreate, onClose }: { tours: Tournamen
   );
 }
 
-/** A Library team as a fresh tournament team (its own copy of the roster, like a pasted one). */
-function fromLibrary(t: LibraryTeam): Team {
-  // Linked by permanent ID (Plan B step 4): the team to its Library team, each player to their Library player.
-  return { id: newId(), lib: t.id, name: t.name, ours: !!t.ours || /seattle uprising/i.test(t.name), players: t.players.map((p) => ({ ...p, pid: p.pid ?? p.id })), home: t.home, coaches: t.coaches, staff: t.staff };
-}
-
 /** Add teams from the Library: all of this division, the same teams as the last tournament, or one at a time. */
 function LibrarySheet({ tour, tours, onAdd, onClose }: { tour: Tournament; tours: Tournament[]; onAdd: (teams: Team[]) => void; onClose: () => void }) {
   const [lib, setLib] = useState<LibraryTeam[] | null>(null);
@@ -768,12 +796,11 @@ function LibrarySheet({ tour, tours, onAdd, onClose }: { tour: Tournament; tours
     .sort((a, b) => b.createdAt - a.createdAt)[0];
   const sameAsPrev = (): Team[] => {
     if (!prev) return [];
-    const byKey = new Map((lib ?? []).map((t) => [t.key, t]));
     // Newest roster from the Library when the team is there; otherwise the last tournament's copy.
     return prev.teams
       .filter((t) => t.name.trim() && !have.has(norm(t.name)))
       .map((t) => {
-        const l = byKey.get(norm(t.name));
+        const l = lib?.find((x) => x.id === t.lib) ?? lib?.find((x) => x.key === norm(t.name) && divisionOf(x) === div);
         return l ? fromLibrary(l) : { ...t, id: newId(), players: t.players.map((p) => ({ ...p })) };
       });
   };

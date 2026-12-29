@@ -6,13 +6,14 @@
 //   line up by their place, when both copies have as many, in all or between two that do match.
 // Copies must already be turned so their team A is the same team.
 import type { Point } from './types';
+import { isUnknown } from './unknown.ts';
 
 type P = Pick<Point, 'winner' | 'start'> & Partial<Pick<Point, 'began' | 'ended' | 'sideA' | 'events' | 'started' | 'done'>>;
 
 /** Two Starts this close (ms) are the same point, however short it was. */
 const SAME_START = 30_000;
-/** A point with no end lasts at most this long (ms). */
-const LONGEST = 300_000;
+/** A point lasts at most this long (ms): its result can be tapped hours after it ended. */
+export const LONGEST = 300_000;
 /** How much of a copy has to fit the others' times before they're trusted. */
 const FITS = 0.6;
 
@@ -35,7 +36,8 @@ const blank = (p: P) => !p.started && !p.done && !p.winner && !!p.events && !p.e
 function breakouts(p: P): Map<string, [number, number]> {
   const out = new Map<string, [number, number]>();
   for (const e of p.events ?? []) {
-    if (e.kind !== 'move' || e.phase !== 0) continue;
+    // "I don't know" is someone else in each scout's log.
+    if (e.kind !== 'move' || e.phase !== 0 || isUnknown(e.player)) continue;
     const right = (p.sideA === 'right') === (e.team === 'A');
     out.set(`${e.team}:${e.player}`, [right ? 150 - e.x : e.x, e.y]);
   }

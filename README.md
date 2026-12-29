@@ -60,6 +60,7 @@ node scripts/e2e/idcheck.mjs                          # step 4 dry run: the ID m
 node scripts/e2e/ids.mjs                              # step 4: the ID move runs once with a safety copy; Undo and Redo; waits while Live
 node scripts/e2e/pbl.mjs                              # step 5: PBLeagues numbers (first 5 digits only), search, ask-first merges, Undo
 node scripts/e2e/prep.mjs                             # step 6: Prep's things-left card opens each fix; the event's layouts list
+node scripts/e2e/sendtoteam.mjs                       # Send to team, an event made from the team's trip, and the team's default tournament (teamTrips.mjs stands in for the team's app)
 node scripts/e2e/pages.mjs                            # step 6a: Info and Scouting tabs, remembered tab, heat maps, print shows both
 node scripts/e2e/review.mjs                           # step 7: Review › Games, staff copies lined up by score, to settle, Replay
 node scripts/e2e/watch.mjs                            # step 8: per-game QR and link, the watcher page, Send (file or QR codes), Import, Scan, From watchers, Leave out, team inbox

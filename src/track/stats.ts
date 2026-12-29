@@ -49,6 +49,8 @@ export interface TeamRow {
   won: number;
   lost: number;
   none: number;
+  /** Combined games: scouts disagree about who won. */
+  tied: number;
   bySide: Record<Side, { played: number; won: number }>;
   byBreakout: Record<string, { played: number; won: number }>;
   lostByPhase: [number, number, number];
@@ -83,6 +85,7 @@ export function computeStats(list: Ctx[], f: Filter): Stats {
       won: 0,
       lost: 0,
       none: 0,
+      tied: 0,
       bySide: { left: { played: 0, won: 0 }, right: { played: 0, won: 0 } },
       byBreakout: {},
       lostByPhase: [0, 0, 0],
@@ -200,15 +203,18 @@ export function computeStats(list: Ctx[], f: Filter): Stats {
 
         if (team) {
           team.points++;
+          // While scouts disagree about who won, it's nobody's win or loss.
+          const counts = p.tied ? 0 : 1;
           const won = p.winner === k;
           if (won) team.won++;
+          else if (p.tied) team.tied++;
           else if (p.winner === 'none') team.none++;
           else team.lost++;
-          team.bySide[side].played++;
+          team.bySide[side].played += counts;
           if (won) team.bySide[side].won++;
           const bo = (k === 'A' ? p.breakoutA : p.breakoutB) ?? '';
           team.byBreakout[bo] = team.byBreakout[bo] ?? { played: 0, won: 0 };
-          team.byBreakout[bo].played++;
+          team.byBreakout[bo].played += counts;
           if (won) team.byBreakout[bo].won++;
           for (const e of evs) {
             if (e.kind === 'out' && e.team === k) team.lostByPhase[e.phase]++;
