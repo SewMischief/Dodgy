@@ -115,7 +115,7 @@ export default function ArchiveScreen({ onEvent, onTour }: { onEvent: (id: strin
       {rows && rows.length === 0 ? (
         <div className="lib-panel">
           <p><b>Nothing here yet.</b></p>
-          <p className="muted">When an event is over, tap <Ic n="check" /> Close out on it (on its own page, or in Events). It moves here, packed into one small file, and its results stay in Stats.</p>
+          <p className="muted">When an event is over, tap <Ic n="check" /> Close out on it (on its own page, or in Events). It’s kept here as one small file, its layouts stay in Fields, and its results stay in Stats.</p>
         </div>
       ) : (
         <div className="arc-body">
@@ -144,7 +144,7 @@ export default function ArchiveScreen({ onEvent, onTour }: { onEvent: (id: strin
               <div className="ev-kicker">Opened: {row.name}</div>
               {pack?.layouts[0] ? <FieldThumb id={pack.layouts[0].id} layout={pack.layouts[0]} className="arc-thumb" /> : <div className="arc-thumb arc-nofield muted">No field drawn for this event</div>}
               <ul className="arc-kept">
-                <li><Ic n="check" /> {row.layouts ? `${row.layouts === 1 ? 'Layout' : `${row.layouts} layouts`}, layers, and breakouts, read only` : 'No layout'}</li>
+                <li><Ic n="check" /> {row.layouts ? `${row.layouts === 1 ? 'Layout' : `${row.layouts} layouts`}, layers, and breakouts, also in Fields` : 'No layout'}</li>
                 <li><Ic n="check" /> {row.games} scores{row.matches ? ` and ${row.matches} tracked matches` : ''}</li>
                 <li><Ic n="check" /> {row.teams} rosters as they were that weekend</li>
                 {pack?.event.notes && <li className="muted arc-notes">{pack.event.notes}</li>}
@@ -185,7 +185,7 @@ export default function ArchiveScreen({ onEvent, onTour }: { onEvent: (id: strin
       {ask === 'reopen' && row && (
         <Confirm
           title={`Reopen ${row.name}?`}
-          message="Its layouts come back to Build, and it goes back to Setting up. Nothing is lost."
+          message="It goes back to Setting up, with everything in it. Close it out again any time."
           okLabel="Reopen"
           onOk={async () => {
             setAsk(null);

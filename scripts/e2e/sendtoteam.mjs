@@ -327,6 +327,32 @@ const parts = {
     check(await d.page.getByRole('button', { name: 'Waiting for the Test Open 2027 layout' }).waitFor().then(() => true, () => false), 'and Home shows "Waiting for layout"');
   },
 
+  async 'closed events and trips to add'() {
+    const team = newTeam();
+    team.add('open', OPEN);
+    team.add('late', { ...OPEN, name: 'Late Open', start: '2027-08-01', end: '2027-08-03' });
+    const d = await device(team, { opened: true });
+    await d.prep();
+    const row = d.page.locator('.ev-home > .ev-strip');
+    const add = row.locator('.ev-card.add');
+    await add.filter({ hasText: 'Test Open' }).click();
+    await d.page.locator('.ev-title', { hasText: 'Test Open 2027' }).waitFor();
+    // Everything that isn't closed gets closed, the new one last.
+    const names = (await d.saved('events:index')).filter((e) => e.status !== 'closed' && e.name !== 'Test Open 2027').map((e) => e.name);
+    for (const name of [...names, 'Test Open 2027']) {
+      await row.locator('.ev-card', { hasText: name }).click();
+      await d.page.locator('.ev-title', { hasText: name }).waitFor();
+      await d.page.getByRole('button', { name: 'Close out' }).click();
+      await d.page.locator('.ev-closed .ev-card', { hasText: name }).waitFor();
+    }
+    await d.page.waitForTimeout(600);
+    check((await row.innerText()).includes('Late Open') && (await row.locator('.ev-card').count()) === 1, 'with every event closed, a trip to add still shows, and a closed event’s trip isn’t offered again');
+    await d.shot('all-closed');
+    await d.page.getByRole('button', { name: 'Reopen' }).click();
+    await row.locator('.ev-card.on', { hasText: 'Test Open 2027' }).waitFor();
+    check((await add.count()) === 1, 'Reopen puts it back beside the trip');
+  },
+
   async 'a trip that an event here became'() {
     const team = newTeam();
     team.add('open', OPEN);

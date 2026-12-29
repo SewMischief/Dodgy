@@ -18,6 +18,7 @@ import FieldThumb from './FieldThumb';
 import { copyToSandbox, lastField, listFields, newField, rememberField, type EventField, type SandboxMode } from './store';
 import RemoveConfirm from './RemoveConfirm';
 import { removeWords } from './removeWords';
+import PlayIcon from '../components/PlayIcon';
 import ShoePrints from '../components/ShoePrints';
 import { MODE_ICON, type FieldList } from './FieldChips';
 import { forgetFieldView, loadFieldView } from './fieldView';
@@ -66,7 +67,7 @@ export default function SandboxScreen({
   onPlans?: (from: { id: string; name: string }) => void;
 }) {
   const [lists, setLists] = useState<Awaited<ReturnType<typeof listFields>> | null>(null);
-  const [open, setOpen] = useState<{ id: string; mode: SandboxMode; spot?: Spot } | null>(() =>
+  const [open, setOpen] = useState<{ id: string; mode: SandboxMode; spot?: Spot; play?: boolean } | null>(() =>
     textToSpot(location.hash) ? null : start === 'shelf' ? null : start === 'last' ? lastField() : start,
   );
   /** A slide's link opened the app (its QR code scanned): what to tell you if its layout isn't here. */
@@ -88,13 +89,13 @@ export default function SandboxScreen({
     if (!SOLO) used(mode === 'make' ? 'Build' : mode === 'walk' ? 'Walk' : mode === 'plan' ? 'Plan' : 'Fields');
   }, [mode]);
 
-  const go = (id: string, mode: SandboxMode, spot?: Spot) => {
+  const go: OpenField = (id, mode, spot, play) => {
     // Load the list first, so a brand-new field is in it before it opens.
     void listFields().then((f) => {
       // An event's field never reopens in Build: it's locked, so Fields would open on the unlock question.
       rememberField(id, mode === 'make' && f.inEvents.some((x) => x.id === id) ? 'walk' : mode);
       setLists(f);
-      setOpen({ id, mode, spot });
+      setOpen({ id, mode, spot, play });
     });
   };
 
@@ -163,6 +164,7 @@ export default function SandboxScreen({
             key={open.id + (open.spot ? ':slide' : '')}
             layoutId={open.id}
             spot={open.spot}
+            play={open.play}
             library={library}
             settings={settings}
             onSettings={onSettings}
@@ -191,6 +193,8 @@ export default function SandboxScreen({
   );
 }
 
+type OpenField = (id: string, mode: SandboxMode, spot?: Spot, play?: boolean) => void;
+
 /** Fields leads with the default layout if one is picked, else your last field (Goldy's pick Home-B), else the newest. */
 function pickHero(fields: LayoutSummary[]): LayoutSummary | undefined {
   const last = lastField();
@@ -214,7 +218,7 @@ function HeroPicture({ id }: { id: string }) {
 const STATUS: Record<EventField['status'], string> = { setup: 'Setting up', live: 'Live', closed: 'Closed' };
 
 /** The shelf (Home-B): the default layout or your last field big with Build, Walk, and Plan, the rest in a row, New field, and each event's fields folded. */
-function Shelf({ fields, eventFields, onOpen, refresh, onRemove, examples }: { fields: LayoutSummary[]; eventFields: EventField[]; onOpen: (id: string, mode: SandboxMode, spot?: Spot) => void; refresh: () => void; onRemove: (id: string) => Promise<void>; examples?: Examples }) {
+function Shelf({ fields, eventFields, onOpen, refresh, onRemove, examples }: { fields: LayoutSummary[]; eventFields: EventField[]; onOpen: OpenField; refresh: () => void; onRemove: (id: string) => Promise<void>; examples?: Examples }) {
   const isExample = (id: string) => !!examples?.has(id);
   const tryCopy = (id: string) => void copyToSandbox(id).then((copy) => copy && onOpen(copy, 'make'));
   const [menuFor, setMenuFor] = useState<string | null>(null);
@@ -257,6 +261,9 @@ function Shelf({ fields, eventFields, onOpen, refresh, onRemove, examples }: { f
   const heroInEvent = !!hero && !fields.some((f) => f.id === hero.id);
   const openHero = (mode: SandboxMode) => hero && onOpen(hero.id, mode);
   const others = fields.filter((f) => f.id !== hero?.id);
+  // A closed tournament's layouts are for fun now, so they're out in the open; the rest stay folded.
+  const past = eventFields.filter((f) => f.status === 'closed');
+  const current = eventFields.filter((f) => f.status !== 'closed');
   const start = (fn: () => void) => () => {
     setStarting(false);
     fn();
@@ -328,10 +335,31 @@ function Shelf({ fields, eventFields, onOpen, refresh, onRemove, examples }: { f
         );
       })()}
 
-      {!SOLO && eventFields.length > 0 && (
+      {past.length > 0 && (<>
+      <h2 className="fh-head">Closed tournaments</h2>
+      <div className="fh-row fh-past">
+        {past.map((f) => (
+          <div key={f.id} className="fh-card">
+            <button className="fh-card-pic" onClick={() => onOpen(f.id, 'walk')} aria-label={'Open ' + f.name}>
+              <FieldThumb id={f.id} />
+            </button>
+            <div className="fh-card-head">
+              <span>
+                <b>{f.name}</b>
+                {f.name !== f.eventName && <span className="muted small">{f.eventName}</span>}
+              </span>
+              <button className="btn ghost" aria-label={'More for ' + f.name} onClick={() => setMenuFor(f.id)}><Ic n="dots" /></button>
+            </div>
+            <button className="btn primary fh-play" aria-label={'Play ' + f.name} onClick={() => onOpen(f.id, 'walk', undefined, true)}><PlayIcon size={18} /> Play</button>
+          </div>
+        ))}
+      </div>
+      </>)}
+
+      {!SOLO && current.length > 0 && (
         <details className="fh-events">
-          <summary>Event fields <span className="muted small">{eventFields.length}</span></summary>
-          <EventFields list={eventFields} def={def?.id} onOpen={onOpen} onCopy={tryCopy} />
+          <summary>Event fields <span className="muted small">{current.length}</span></summary>
+          <EventFields list={current} def={def?.id} onOpen={onOpen} onCopy={tryCopy} />
         </details>
       )}
 

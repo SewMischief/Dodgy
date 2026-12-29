@@ -71,6 +71,7 @@ interface Live {
 export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, onNew, onEvent, onStats, onSandbox, onField, onMatch, onRules, onRosters, onTrip }: EventHomeProps) {
   const [list, setList] = useState<EventSummary[] | null>(null);
   const [toast, say] = useToast();
+  const [showClosed, setShowClosed] = useState(false);
   const [cur, setCur] = useState<DodgyEvent | null>(null);
   const [main, setMain] = useState<LayoutSummary | null>(null);
   const [live, setLive] = useState<Live | null>(null);
@@ -125,7 +126,7 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
   useEffect(() => {
     const [r, card] = [row.current, row.current?.querySelector<HTMLElement>('.add') ?? row.current?.querySelector<HTMLElement>('.on')];
     if (r && card) r.scrollLeft += card.getBoundingClientRect().right - r.getBoundingClientRect().right + 2;
-  }, [!!cur, trips]);
+  }, [!!cur, cur?.status === 'closed', trips]);
 
   // Live: the next game for our team from the event's schedule, the last result, and our plan for that opponent.
   useEffect(() => {
@@ -198,6 +199,7 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
         say((err as Error).message);
         next = (await loadEvent(e.id)) ?? next;
       }
+      if (next.status === 'closed' && before !== 'closed' && next.layoutIds.length) say('Closed. Its layouts stay in Fields.');
     }
     setCur(next);
     setList(await listEvents());
@@ -241,21 +243,23 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
     return { text: `${us}–${them}`, won: us > them };
   };
   const done = cur ? cur.checklist.filter((c) => c.done).length : 0;
-  const strip = useMemo(() => list ?? [], [list]);
+  const strip = useMemo(() => (list ?? []).filter((e) => e.status !== 'closed'), [list]);
+  const closed = useMemo(() => (list ?? []).filter((e) => e.status === 'closed').reverse(), [list]);
   if (!list) return <div className="ev-home" />;
+  const card = (e: EventSummary) => (
+    <button key={e.id} role="listitem" className={'ev-card' + (e.id === cur?.id ? ' on' : '') + ' ' + e.status} onClick={() => choose(e.id)}>
+      <b>{e.name}</b>
+      <span>{formatDates(e.start, e.end) || 'No dates yet'}</span>
+      <em className={'event-chip ' + e.status}>{STATUS[e.status]}</em>
+    </button>
+  );
 
   return (
     <div className="ev-home">
       {toast}
       {strip.length + offers.length > 0 && (
         <div className="ev-strip" ref={row} role="list" aria-label="Events">
-          {strip.map((e) => (
-            <button key={e.id} role="listitem" className={'ev-card' + (e.id === cur?.id ? ' on' : '') + ' ' + e.status} onClick={() => choose(e.id)}>
-              <b>{e.name}</b>
-              <span>{formatDates(e.start, e.end) || 'No dates yet'}</span>
-              <em className={'event-chip ' + e.status}>{STATUS[e.status]}</em>
-            </button>
-          ))}
+          {strip.map(card)}
           {offers.map((t) => (
             <button key={t.id} role="listitem" className="ev-card add" disabled={bringing} onClick={() => void addTrip(t)}>
               <b>{t.name}</b>
@@ -264,6 +268,12 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
             </button>
           ))}
         </div>
+      )}
+      {closed.length > 0 && (
+        <details className="ev-closed" open={showClosed || cur?.status === 'closed'} onToggle={(x) => setShowClosed(x.currentTarget.open)}>
+          <summary>Closed <span className="muted small">{closed.length}</span></summary>
+          <div className="ev-strip" role="list" aria-label="Closed events">{closed.map(card)}</div>
+        </details>
       )}
 
       {cur && (cur.shortcuts?.pins?.length ?? 0) > 0 && (
@@ -418,9 +428,12 @@ export default function EventHome({ theme, onLayout, onTrack, onTeam, onBuild, o
             <div className="row gap ev-actions">
               <button className="btn" onClick={() => onEvent(cur.id)}>Open the event ›</button>
               {cur.status === 'closed' ? (
-                <button className="btn" onClick={() => setStatus('setup')}>Reopen</button>
+                <button className="btn primary" onClick={() => setStatus('setup')}>Reopen</button>
               ) : (
-                <button className="btn primary go-live" onClick={() => setStatus('live')}><Ic n="dot" /> Go live for the weekend</button>
+                <>
+                  <button className="btn" onClick={() => setStatus('closed')}><Ic n="check" /> Close out</button>
+                  <button className="btn primary go-live" onClick={() => setStatus('live')}><Ic n="dot" /> Go live for the weekend</button>
+                </>
               )}
             </div>
           </section>

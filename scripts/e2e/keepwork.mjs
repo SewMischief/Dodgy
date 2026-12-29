@@ -67,7 +67,7 @@ await put([
 // 1. The Archive packs it, then Reopen, first with no room and then with some.
 await goTo({ name: 'archive' });
 await page.locator('.arc-body .lib-row', { hasText: event.name }).first().click();
-check(!!(await get('archive:' + event.id)) && !(await get('layout:' + id)), 'closing the event packs its layout away');
+check(!!(await get('archive:' + event.id)) && !!(await get('layout:' + id)), 'closing the event puts it in the Archive, and its layout stays');
 const reopen = async () => {
   await page.getByRole('button', { name: 'Reopen', exact: true }).click();
   await page.locator('.sheet').getByRole('button', { name: 'Reopen', exact: true }).click();
