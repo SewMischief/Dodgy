@@ -205,6 +205,8 @@ test('"Point 1." as its own sentence leads into the next one', () => {
 const halves: Ctx['places'] = [
   { name: 'dorito 2', base: 'dorito', side: 'left', x: 50, y: 14 },
   { name: 'dorito 2', base: 'dorito', side: 'right', x: 100, y: 14 },
+  { name: 'snake 1', base: 'snake', side: 'left', x: 30, y: 99 },
+  { name: 'snake 1', base: 'snake', side: 'right', x: 120, y: 99 },
   { name: 'dorito brick', base: 'dorito brick', side: 'mid', x: 75, y: 40 },
 ];
 const sided = players.map((p) => ({ ...p, side: p.team === 'A' ? ('left' as const) : ('right' as const) }));
@@ -250,7 +252,8 @@ test('a name nearly heard is offered as a suggestion, with what was heard', () =
   assert.deepEqual(who('Takaguchi out.'), ['Gilbert Sakaguchi', undefined, 'takaguchi']);
   assert.deepEqual(who('Leavele to the cake.'), ['Nicholas Leival', undefined, 'leavele']);
   assert.deepEqual(who('Penalty on Parsleev.'), ['Pavel Karsliev', undefined, 'parsleev']);
-  assert.deepEqual(who('Chong out, shot by Akaguchi.'.replace(',', '')), ['Cody Chong', 'Gilbert Sakaguchi', 'akaguchi']);
+  assert.deepEqual(who('Shot by Akaguchi'), [undefined, 'Gilbert Sakaguchi', 'akaguchi']);
+  assert.deepEqual(who('Chong out, shot by Akaguchi.'.replace(',', '')), ['Cody Chong', undefined, undefined]);
   assert.deepEqual(who('Point 1, Takaguchi out.'), ['Gilbert Sakaguchi', undefined, 'takaguchi']);
   assert.deepEqual(who('Sakaguchi out.'), ['Gilbert Sakaguchi', undefined, undefined]);
   assert.deepEqual(splitCalls('Takaguchi to the cake and Chong out', c), ['Takaguchi to the cake', 'Chong out']);
@@ -264,4 +267,24 @@ test('ordinary words, or a name that could be two players, are never turned into
 test('a pause after "shot by" doesn’t lose who did it', () => {
   const c = splitCalls('Travis Baskin out shot by, Austin Woodward.', ctx);
   assert.deepEqual(c, ['Travis Baskin out shot by Austin Woodward.']);
+});
+
+test('"their" only changes its own bunker, and what they shot at is not where they went', () => {
+  for (const t of ['shooting their', 'laning their', 'looking at their', 'to shoot at their', 'facing Collision’s', 'across from their', 'shooting on Collision']) assert.equal(went(`Holland to dorito 2 ${t} snake 1`, pro), '50', t);
+  assert.equal(went('Holland moved from dorito 2 to their snake 1', pro), '120B');
+  assert.equal(went('Holland from their snake 1 to dorito 2', pro), '50');
+  assert.match(went('Holland to dorito 2 on Collision snake 1', pro) as string, /Two bunkers/);
+  assert.match(went('Holland shooting their snake 1', pro) as string, /where they went/);
+});
+
+test('an unsure shooter doesn’t take the out with it', () => {
+  assert.deepEqual(splitCalls('Holland got shot by Baskan', ctx), ['Holland got shot', 'shot by Baskan']);
+  assert.deepEqual(splitCalls('Holland got shot by Baskin', ctx), ['Holland got shot by Baskin']);
+  const c = parseVoice('Holland got shot by Baskan', ctx);
+  assert.deepEqual([c.cmds.length, c.near, (c.cmds[0] as { by?: VoicePlayer }).by], [1, undefined, undefined]);
+});
+
+test('a name with an apostrophe is that player', () => {
+  const c = parseVoice('D’Acquisto out', { ...ctx, players: [P('A', 'd', '', "Alex D'Acquisto")] });
+  assert.deepEqual([c.cmds[0]?.kind, c.near], ['out', undefined]);
 });

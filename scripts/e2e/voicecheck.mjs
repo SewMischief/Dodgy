@@ -36,6 +36,14 @@ check(rows[2]?.on === false && /Botsolas out/.test(rows[2].text) && /heard “bu
 await page.locator('.vc-row input[type=checkbox]').nth(2).check();
 check(/Add 3/.test((await page.locator('.vc-actions .btn.primary').textContent()) ?? ''), 'ticking it adds it');
 
+// Fixing the words keeps a line that was turned on, on; a line turned off stays off.
+const box = (i) => page.locator('.vc-row input[type=checkbox]').nth(i);
+await page.locator('.vc-said').nth(2).fill('Point 1, Botsolas out');
+check(await box(2).isChecked(), 'fixing the name leaves the line on');
+await box(1).uncheck();
+await page.locator('.vc-said').nth(1).fill('Point 1, Jacksen to Dorito 2');
+check(!(await box(1).isChecked()), 'a line turned off stays off when its name becomes unsure');
+
 await browser.close();
 server.close();
 process.exitCode = failures ? 1 : 0;

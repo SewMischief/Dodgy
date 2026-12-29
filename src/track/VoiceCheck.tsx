@@ -46,7 +46,8 @@ export default function VoiceCheck({
 }) {
   const [lines, setLines] = useState<string[]>(talk.lines ?? []);
   // Calls start ticked; changes to saved data and names only nearly heard start unticked (the person opts in).
-  const [flip, setFlip] = useState<Set<number>>(new Set());
+  // What the person switched, by line. Changing a line's words takes back an "on", never an "off".
+  const [chose, setChose] = useState<Map<number, boolean>>(new Map());
   const [audio, setAudio] = useState<string | undefined>();
   useEffect(() => setLines(talk.lines ?? []), [talk.lines]);
   useEffect(() => {
@@ -60,7 +61,7 @@ export default function VoiceCheck({
   const isOn = (i: number): boolean => {
     const r = shown.rows[i];
     if (r?.needs !== undefined && !isOn(r.needs)) return false;
-    return (r?.status === 'add' && !r.near) !== flip.has(i);
+    return chose.get(i) ?? (r?.status === 'add' && !r.near);
   };
   const picked = lines.filter((_, i) => (shown.rows[i]?.status === 'add' || shown.rows[i]?.status === 'fix') && isOn(i));
   const fixes = lines.filter((_, i) => shown.rows[i]?.status === 'fix' && isOn(i)).length;
@@ -106,14 +107,7 @@ export default function VoiceCheck({
                           type="checkbox"
                           checked={on}
                           disabled={r.needs !== undefined && !isOn(r.needs)}
-                          onChange={() =>
-                            setFlip((s) => {
-                              const n = new Set(s);
-                              if (n.has(i)) n.delete(i);
-                              else n.add(i);
-                              return n;
-                            })
-                          }
+                          onChange={() => setChose((c) => new Map(c).set(i, !on))}
                         />
                         <span className="vc-label">
                           {r.label}
@@ -142,7 +136,11 @@ export default function VoiceCheck({
                       className="vc-said"
                       value={line}
                       aria-label="What was said (fix it here)"
-                      onChange={(e) => setLines((ls) => ls.map((l, j) => (j === i ? e.target.value : l)))}
+                      onChange={(e) => {
+                        const words = e.target.value;
+                        setLines((ls) => ls.map((l, j) => (j === i ? words : l)));
+                        setChose((c) => new Map([...c].filter(([j, on]) => j !== i || !on)));
+                      }}
                     />
                   </li>
                 );
