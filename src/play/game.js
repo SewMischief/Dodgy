@@ -527,7 +527,7 @@ function flick(o,t){const p=P[0];if(o.held)return true;if(o.up){if(t-o.up[0]>=UP
 function pup(e){if(S.lt&&S.lt.id===e.pointerId)S.lt=null;S.fire.delete(e.pointerId);S.looks.delete(e.pointerId);const o=S.m;if(o&&o.id===e.pointerId){if(e.type==='pointerup')flickUp(o,e.timeStamp);S.m=null;if(e.type==='pointerup'&&o.far<10&&e.timeStamp-o.t<300){if(o.on)crouch()}}}
 // a quick tap on the Run stick, or the Crouch button: flat goes to a crouch, a crouch stands up, and standing crouches.
 // Only that, or a flick up, ever gets you up, from flat or from a crouch.
-function crouch(){const p=P[0];if(phase!=='live'||p.out||S.fly>0)return;if(p.prone)p.prone=false;else p.low=!p.low;p.auto=false;p.stay=!p.low;p.stayAt=[p.x,p.y];if(p.dive<=0)p.glide=0}
+function crouch(){const p=P[0];if(phase!=='live'||p.out||S.fly>0)return;if(p.prone)p.prone=false;else p.low=!p.low;p.auto=false;p.stay=!p.low;p.stayAt=[p.x,p.y]}
 
 /* ---------- the 3D field ---------- */
 // field x, y, height -> 3D x, z, y

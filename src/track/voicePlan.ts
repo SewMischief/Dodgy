@@ -8,7 +8,7 @@ import { newId } from '../lib/store';
 import { pkey, stateAt, teamSide } from './logic';
 import type { Phase, Point, TeamKey, TrackEvent } from './types';
 import type { Call } from './voice';
-import { FACT_LABEL } from './voiceWords';
+import { FACT_INFO } from './voiceWords';
 
 export interface PlanRow {
   /**
@@ -164,9 +164,9 @@ export function planCalls(
           const to = c.cmds.find((x) => x.kind === 'move');
           const seen = [...point.events, ...events].some((e) => e.kind === 'move' && e.team === st.team && e.player === st.player);
           const [x, y] = to ? clamp(to.to.x + (teamSide(point, st.team) === 'left' ? -3 : 3), to.to.y) : [st.x, st.y];
-          events.push({ id: id(), phase, beat, kind: 'note', fact: cmd.fact, team: st.team, player: st.player, x, y, spotUnknown: to || seen ? undefined : true, text: FACT_LABEL[cmd.fact], staff: opts.staff });
+          events.push({ id: id(), phase, beat, kind: 'note', fact: cmd.fact, team: st.team, player: st.player, x, y, spotUnknown: to || seen ? undefined : true, text: FACT_INFO[cmd.fact].log, staff: opts.staff });
           const where = !to && seen ? opts.placeName?.(x, y) : undefined;
-          parts.push(`${parts.some((q) => q.startsWith(who)) ? '' : who + ': '}${FACT_LABEL[cmd.fact][0].toLowerCase()}${FACT_LABEL[cmd.fact].slice(1)}${where ? `, at ${where}` : ''}`);
+          parts.push(`${parts.some((q) => q.startsWith(who)) ? '' : who + ': '}${FACT_INFO[cmd.fact].log[0].toLowerCase()}${FACT_INFO[cmd.fact].log.slice(1)}${where ? `, at ${where}` : ''}`);
         } else if (cmd.kind === 'penalty') {
           events.push({ id: id(), phase, beat, kind: 'penalty', team: st.team, player: st.player, x: st.x, y: st.y, level: 'minor', pulled: [], staff: opts.staff });
           parts.push(`Penalty on ${who}`);

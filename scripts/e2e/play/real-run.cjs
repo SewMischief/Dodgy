@@ -8,4 +8,9 @@ module.exports=[['_run',F(`const p=put(0),at=[34.8,48.2,80.5],hit=[],log=[];let 
 const o={toGateway:hit[0],dive:+(hit[1]-hit[0]).toFixed(2),crawl:+(hit[2]-hit[1]).toFixed(2),diveAndCrawl:+(hit[2]-hit[0]).toFixed(2)};
 if(!${!!process.env.OLD}&&(Math.abs(o.toGateway-2)>.12||Math.abs(o.dive-.45)>.12||Math.abs(o.diveAndCrawl-5.11)>.12))throw Error('off the real run '+JSON.stringify(o));return ${process.env.LOG?'{...o,log}':'o'}`)],
 ['_run and shoot',F(`const o={};for(const w of[0,1]){const far=fire=>{const p=put(w),r=[];for(let i=1;i<=240;i++){step(p,{...C,fire},1/60);if(i%60===0)r.push(p.x-5)}return r},a=far(false),b=far(true);o[w?'opp':'you']=b.map((x,i)=>+(x/a[i]).toFixed(3))}
-if(!${!!process.env.OLD}&&Object.values(o).flat().some(x=>Math.abs(x-.8)>.01))throw Error('not 80% '+JSON.stringify(o));return{shareOfTheSprintAfter1234s:o}`)]];
+if(!${!!process.env.OLD}&&Object.values(o).flat().some(x=>Math.abs(x-.8)>.01))throw Error('not 80% '+JSON.stringify(o));return{shareOfTheSprintAfter1234s:o}`)],
+// A tap or two as you land gets you up, but only once the skid is done, so diving over and over never beats sprinting.
+['_dive, tap, tap',F(`const time=(gap,n)=>{const p=put(0);let t=0,left=-1;while(p.x-5<100&&t<20){const free=!(p.dive>0||p.glide>0),dive=!!gap&&free&&!p.low&&hyp(p.vx,p.vy)>=15;if(dive)left=gap;step(p,{...C,dive},1/60);t+=1/60;if(left>0&&--left<n&&left>=0)crouch()}return+t.toFixed(2)};
+const sprint=time(0),o={sprint};for(let g=20;g<40;g++)o[g]=time(g,2);const best=Math.min(...Object.entries(o).filter(([k])=>k!=='sprint').map(([,v])=>v));
+const p=put(0);p.vx=25;step(p,{...C,dive:true},1/60);for(let i=0;i<23;i++)step(p,{...C,mx:0},1/60);crouch();for(let i=0;i<30;i++)step(p,{...C,mx:0},1/60);const one=[p.st,p.low,p.prone];
+if(!${!!process.env.OLD}&&(best<sprint||one.join()!=='1,true,false'))throw Error('diving beats sprinting '+JSON.stringify({sprint,best,one}));return{sprint,best,oneTapEndsCrouched:one}`)]];

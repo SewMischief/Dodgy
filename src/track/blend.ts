@@ -272,13 +272,43 @@ export function blend(copies: Copy[], w: Who, where: Where, lead: string, answer
     const last = theirs.filter((s) => s.ran && s.beat <= e.beat).at(-1);
     // Logged at a place that was outvoted, or by someone who never saw where they were.
     if (e.spotUnknown || (last && !lost.has(last))) return put;
+    // A total counts the bunker a call was made at, so one nobody can stand behind has none.
+    if (e.fact) return { ...put, ...(stand && { x: stand.x, y: stand.y }), spotUnknown: true };
     return stand && last ? { ...put, x: stand.x, y: stand.y } : { ...put, ...(stand && { x: stand.x, y: stand.y }), ...(e.kind === 'out' && { spotUnknown: true }) };
   };
   if (out) events.push(place(out.e, out.c));
+  /** The step a call about them was made in: the last place that scout saw them by then. Undefined = they never saw them. */
+  const stepOf = (e: TrackEvent, c: string): number | undefined => {
+    const theirs = steps.get(c)!.filter((s) => s.beat <= e.beat);
+    if (!theirs.length) return e.phase === 0 ? 1 : undefined;
+    const kept = theirs.map((s) => now.has(s)).lastIndexOf(true);
+    // Seen somewhere that was outvoted, or left open: the step that would have been.
+    const at = (kept < 0 ? 0 : now.get(theirs[kept])!) + theirs.length - 1 - kept;
+    return Math.min(at, Math.max(1, set.length));
+  };
+  // Things worth counting: two scouts calling one in the same step saw the same thing, so each step keeps the most any one
+  // scout called. A scout who never saw where they were can't say it was another one.
+  const calls: Array<{ e: TrackEvent; step?: number }> = [];
+  for (const c of [main, ...copies.filter((x) => x !== main)]) {
+    const others = [...calls];
+    const theirs = rest.get(c.id)!.filter((e) => e.fact).map((e) => ({ step: stepOf(e, c.id), e: place(e, c.id) }));
+    for (const f of theirs.sort((a, b) => Number(a.step === undefined) - Number(b.step === undefined))) {
+      const alike = (o: (typeof calls)[number]) => o.e.fact === f.e.fact;
+      const exact = others.findIndex((o) => alike(o) && o.step === f.step);
+      const i = exact >= 0 ? exact : others.findIndex((o) => alike(o) && (o.step === undefined || f.step === undefined));
+      if (i < 0) calls.push(f);
+      else {
+        const [o] = others.splice(i, 1);
+        // The same call, from someone who knew where.
+        if (o.step === undefined || (o.e.spotUnknown && !f.e.spotUnknown)) calls[calls.indexOf(o)] = f;
+      }
+    }
+  }
+  events.push(...calls.map((f) => ({ ...f.e, ...(f.step && { beat: f.step }) })));
   // Penalties from the first scout who has any: two scouts' can't be told apart. Everyone's notes, once each.
   for (const c of [main, ...copies.filter((x) => x !== main)]) {
     const had = events.filter((e) => e.kind === 'penalty' || e.kind === 'note');
-    for (const e of rest.get(c.id)!) if (e.kind !== 'out' && !had.some((x) => x.kind === e.kind && (e.kind === 'penalty' || x.text === e.text))) events.push(place(e, c.id));
+    for (const e of rest.get(c.id)!) if (e.kind !== 'out' && !e.fact && !had.some((x) => x.kind === e.kind && (e.kind === 'penalty' || x.text === e.text))) events.push(place(e, c.id));
   }
   return { events, steps: set, splits, ...(Object.keys(open).length && { open }) };
 }
