@@ -13,6 +13,8 @@ export interface LogoPic {
   url: string;
   w: number;
   h: number;
+  /** The team's (teamLogos.ts): who added it, and whether this person may remove it. */
+  team?: { by: string; mine: boolean };
 }
 /** What a field (or a whole event) wears. */
 export interface LogoPicks {
@@ -119,5 +121,10 @@ export async function loadOwnLogos(): Promise<LogoPic[]> {
   const all = (await Promise.all(mine.map((k) => get(k)))) as Array<(LogoPic & { at: number }) | undefined>;
   return all.filter((l) => !!l).sort((a, b) => a.at - b.at);
 }
-export const saveOwnLogo = (l: LogoPic, at = Date.now()) => set(LOGO + l.id, { ...l, at });
+export const saveOwnLogo = (l: LogoPic & { at?: number }, at = l.at ?? Date.now()) => set(LOGO + l.id, { ...l, at });
 export const dropOwnLogo = (id: string) => del(LOGO + id);
+
+// No "dodgy:" in front, so it stays out of backups: it's about who is signed in here.
+export const LOGO_LEVEL = 'team-logos';
+/** Whether this person may add logos for the team, as last heard (teamLogos.ts). */
+export const canShareLogos = () => localStorage.getItem(LOGO_LEVEL) === 'game';

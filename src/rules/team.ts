@@ -1,4 +1,4 @@
-import { LOGISTICS } from '../lib/logistics.ts';
+import { isObj, takeTurns, teamCall, text, whyNot } from '../lib/teamCall.ts';
 import { usesTeam } from '../plans/gate.ts';
 import { addOwn, listOwn, loadOwn, loadText, removeOwn, saveList, type OwnBook } from './own.ts';
 import { loadMarks } from './marks.ts';
@@ -22,12 +22,8 @@ interface List {
   level: string;
   books: TeamBook[];
 }
-/** status 0: no signal, or the team's app is having trouble. */
-type Answer<T> = { ok: true; value: T } | { ok: false; status: number; error: string };
 
 const MAX_TEXT = 1_000_000;
-const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
-const text = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
 
 const cleanOne = (v: unknown): TeamBook | null =>
   isObj(v) && typeof v.id === 'string' && /^[\w-]{1,64}$/.test(v.id)
@@ -36,37 +32,14 @@ const cleanOne = (v: unknown): TeamBook | null =>
 const cleanList = (b: Record<string, unknown>): List | null =>
   Array.isArray(b.books) ? { level: text(b.level, 20), books: b.books.map(cleanOne).filter((x) => !!x) } : null;
 
-async function call<T>(path: string, read: (b: Record<string, unknown>) => T | null, init: RequestInit = {}): Promise<Answer<T>> {
-  const away = { ok: false, status: 0, error: '' } as const;
-  try {
-    const res = await fetch(`${LOGISTICS}api/rulebooks${path}`, { credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(path ? 60_000 : 15_000), ...init });
-    const body: unknown = await res.json().catch(() => null);
-    if (res.ok) {
-      const value = isObj(body) ? read(body) : null;
-      return value ? { ok: true, value } : away; // an answer that isn't a list (a Wi-Fi sign-in page) counts as no signal
-    }
-    if (res.status >= 500 || res.status === 429) return away;
-    return { ok: false, status: res.status, error: isObj(body) ? text(body.error, 200) : '' };
-  } catch {
-    return away;
-  }
-}
-
-const whyNot = ({ status, error }: { status: number; error: string }) =>
-  status === 401 ? 'Sign in on Team first, then try again.' : status ? error || 'The team’s app said no.' : 'Couldn’t reach the team’s app. Try again with signal.';
+const call = teamCall('rulebooks');
 
 // No "dodgy:" in front, so it stays out of backups: it's about who is signed in here.
 const LEVEL = 'team-rulebooks';
 /** Whether this person may add books for the team, as last heard. */
 export const canShare = () => localStorage.getItem(LEVEL) === 'game';
 
-// One job at a time, so a list asked for before a book is sent or removed is never used after it.
-let last: Promise<unknown> = Promise.resolve();
-const inTurn = <T>(job: () => Promise<T>): Promise<T> => {
-  const run = last.then(job, job);
-  last = run.catch(() => {});
-  return run;
-};
+const inTurn = takeTurns();
 
 /** Brings this device's team books in step with the team's list. True when that changed something. */
 async function match({ level, books }: List): Promise<boolean> {
