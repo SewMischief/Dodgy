@@ -1,6 +1,7 @@
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import PageHead, { PagePick } from './PageHead';
-import { BOOKS, loadBook, type BookId } from '../rules/books';
+import { BOOKS, LAST_BOOK, loadBook, type Book } from '../rules/books';
+import { asBook, loadOwn } from '../rules/own';
 import { buildIndex, ruleKey, search, type BookIndex, type Hit } from '../rules/search';
 import { QUICK_TOPICS, TOPICS, topicById } from '../rules/topics';
 import { isEmptyMark, loadMarks, MARK_COLORS, saveMarks, type MarkColor, type Marks, type RuleMark } from '../rules/marks';
@@ -9,7 +10,7 @@ import { Sheet } from './Sheet';
 import '../rules/rules.css';
 import { Ic } from '../lib/lineIcons';
 
-// Feature 3: the NXL rulebooks. Opens straight into one long scrolling reader of the whole book,
+// Feature 3: the NXL rulebooks, and any added in Library › Rulebooks. Opens straight into one long scrolling reader of the whole book,
 // with a side list of topics (the rulebook's chapters) that jumps to each one. Hold a topic and
 // drag it to change the order; the order is saved per book. Search, bookmarks, highlights and
 // notes all still work, and everything is saved on the device for offline use.
@@ -18,7 +19,6 @@ type Loaded = { book: Rulebook; index: BookIndex };
 /** Where the reader should jump to. `n` makes each jump new, even to the same place. */
 type Target = { chapter?: string; section?: string; rule?: string; terms: string[]; n: number };
 
-const LAST_BOOK = 'dodgy:rulebook';
 const orderKey = (id: string) => 'dodgy:rules-order:' + id;
 const posKey = (id: string) => 'dodgy:rules-pos:' + id;
 
@@ -35,7 +35,16 @@ function readOrder(book: Rulebook): string[] {
 }
 
 export default function RulesScreen() {
-  const [bookId, setBookId] = useState<BookId>(() => (localStorage.getItem(LAST_BOOK) as BookId) || 'nxl-pro');
+  const [books, setBooks] = useState<Book[] | null>(null);
+  useEffect(() => {
+    void loadOwn().then((own) => setBooks([...BOOKS, ...own.map(asBook)]), () => setBooks(BOOKS));
+  }, []);
+  return books && <Rules books={books} />;
+}
+
+function Rules({ books }: { books: Book[] }) {
+  const [bookId, setBookId] = useState(() => books.find((b) => b.id === localStorage.getItem(LAST_BOOK))?.id ?? BOOKS[0].id);
+  const bookMeta = books.find((b) => b.id === bookId)!;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
@@ -62,7 +71,7 @@ export default function RulesScreen() {
     let live = true;
     setLoaded(null);
     setCurrent(null);
-    loadBook(bookId)
+    loadBook(bookMeta)
       .then((book) => {
         if (!live) return;
         setOrder(readOrder(book));
@@ -72,7 +81,7 @@ export default function RulesScreen() {
     return () => {
       live = false;
     };
-  }, [bookId]);
+  }, [bookId, bookMeta]);
 
   const hits: Hit[] = useMemo(() => {
     if (!loaded) return [];
@@ -87,8 +96,8 @@ export default function RulesScreen() {
     let live = true;
     const t = setTimeout(() => {
       void Promise.all(
-        BOOKS.filter((b) => b.id !== bookId).map(async (b) => {
-          const idx = buildIndexCached(b.id, await loadBook(b.id));
+        books.filter((b) => b.id !== bookId).map(async (b) => {
+          const idx = buildIndexCached(b.id, await loadBook(b));
           const n = topic ? idx.docs.filter((d) => d.topics.includes(topic)).length : search(idx, q).length;
           return [b.id, n] as const;
         }),
@@ -98,7 +107,7 @@ export default function RulesScreen() {
       live = false;
       clearTimeout(t);
     };
-  }, [query, topic, bookId]);
+  }, [query, topic, bookId, books]);
 
   const updateMark = useCallback((key: string, patch: Partial<RuleMark>) => {
     setMarks((prev) => {
@@ -116,7 +125,7 @@ export default function RulesScreen() {
     setSideOpen(false);
   };
 
-  const switchBook = (id: BookId) => {
+  const switchBook = (id: string) => {
     if (id === bookId) return;
     setTarget(null);
     setBookId(id);
@@ -219,7 +228,6 @@ export default function RulesScreen() {
 
   const customOrder = !!book && order.some((n, i) => book.chapters[i]?.num !== n);
   const searching = query.trim().length > 0 || topic !== null;
-  const bookMeta = BOOKS.find((b) => b.id === bookId)!;
   const topicObj = topic ? topicById(topic) : undefined;
 
   const side = (
@@ -274,8 +282,8 @@ export default function RulesScreen() {
             {Object.entries(otherHits)
               .filter(([, n]) => n > 0)
               .map(([id, n]) => (
-                <button key={id} className="link-btn" onClick={() => switchBook(id as BookId)}>
-                  {n} in {BOOKS.find((b) => b.id === id)!.short}
+                <button key={id} className="link-btn" onClick={() => switchBook(id)}>
+                  {n} in {books.find((b) => b.id === id)!.short}
                 </button>
               ))}
           </p>
@@ -345,6 +353,7 @@ export default function RulesScreen() {
           ) : (
             <SavedList
               marks={marks}
+              books={books}
               onOpen={(b, sec, rule) => {
                 if (b !== bookId) setBookId(b);
                 jump({ section: sec, rule, terms: [] });
@@ -357,14 +366,14 @@ export default function RulesScreen() {
   );
 
   return (
-    <div className="rules">
+    <div className={'rules' + (book?.byPage ? ' by-page' : '')}>
       <PageHead
         page="rules"
         title="Rulebook"
         sub={
           <>
-          <PagePick label="Rulebook" text={bookMeta.short} value={bookId} onChange={(id) => switchBook(id as BookId)}>
-            {BOOKS.map((b) => <option key={b.id} value={b.id}>{b.short}</option>)}
+          <PagePick label="Rulebook" text={bookMeta.short} value={bookId} onChange={switchBook}>
+            {books.map((b) => <option key={b.id} value={b.id}>{b.short}</option>)}
           </PagePick>
           <button className="pg-link side-toggle" aria-expanded={sideOpen} onClick={() => setSideOpen((v) => !v)}>Topics ›</button>
           </>
@@ -382,11 +391,18 @@ export default function RulesScreen() {
             )}
             {book && (
               <footer className="rules-foot muted small">
-                {book.title} {book.year} rules, from the{' '}
-                <a href={book.page} target="_blank" rel="noreferrer">
-                  official NXL rulebook
-                </a>{' '}
-                (<a href={book.pdf} target="_blank" rel="noreferrer">PDF</a>). Copied {book.extracted}. The PDF is the official version.
+                {book.pdf ? (
+                  <>
+                    {book.title} {book.year} rules, from the{' '}
+                    <a href={book.page} target="_blank" rel="noreferrer">
+                      official NXL rulebook
+                    </a>{' '}
+                    (<a href={book.pdf} target="_blank" rel="noreferrer">PDF</a>). Copied {book.extracted}.
+                  </>
+                ) : (
+                  <>From {book.title}, added {book.extracted} on this device.</>
+                )}{' '}
+                The PDF is the official version.
               </footer>
             )}
           </div>
@@ -435,7 +451,7 @@ const BookText = memo(function BookText({
           <h2 className="rd-chapter-head">
             <span className="rule-num">{c.num}</span> {titleCase(c.title)}
           </h2>
-          {c.sections.length === 0 && <p className="muted">This part is a picture in the PDF. Open the PDF (link at the bottom) to see it.</p>}
+          {c.sections.length === 0 && <p className="muted">This part is a picture in the PDF.{book.pdf && ' Open the PDF (link at the bottom) to see it.'}</p>}
           {c.sections.map((s) => (
             <div key={s.num} className="rd-section" data-section={s.num}>
               {!s.num.endsWith('.0') && (
@@ -771,12 +787,12 @@ function Blocks({ blocks, terms }: { blocks: RuleBlock[]; terms: string[] }) {
 }
 
 
-function SavedList({ marks, onOpen }: { marks: Marks; onOpen: (book: BookId, section: string, rule: string) => void }) {
+function SavedList({ marks, books, onOpen }: { marks: Marks; books: Book[]; onOpen: (book: string, section: string, rule: string) => void }) {
   const entries = Object.entries(marks).sort((a, b) => b[1].at - a[1].at);
   const [titles, setTitles] = useState<Record<string, { section: string; title: string; text: string }>>({});
 
   useEffect(() => {
-    void Promise.all(BOOKS.map(async (b) => [b.id, buildIndexCached(b.id, await loadBook(b.id))] as const)).then((idxs) => {
+    void Promise.all(books.map(async (b) => [b.id, buildIndexCached(b.id, await loadBook(b))] as const)).then((idxs) => {
       const t: Record<string, { section: string; title: string; text: string }> = {};
       for (const [key] of entries) {
         const idx = idxs.find(([id]) => key.startsWith(id + ':'))?.[1];
@@ -797,7 +813,7 @@ function SavedList({ marks, onOpen }: { marks: Marks; onOpen: (book: BookId, sec
     );
 
   const rows: ReactNode[] = [];
-  for (const b of BOOKS) {
+  for (const b of books) {
     const mine = entries.filter(([k]) => k.startsWith(b.id + ':'));
     if (!mine.length) continue;
     rows.push(

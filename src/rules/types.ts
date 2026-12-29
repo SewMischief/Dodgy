@@ -42,6 +42,8 @@ export interface Rulebook {
   page: string;
   pdf: string;
   extracted: string;
+  /** An added one whose own numbers couldn't be used: a chapter is a page, and a rule a paragraph on it. */
+  byPage?: boolean;
   chapters: Chapter[];
 }
 

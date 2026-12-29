@@ -109,11 +109,12 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
   'library-home': {
     section: 'library',
     title: 'Library',
-    about: 'The things every event uses: teams and rosters, bunker kits, history, staff, and templates. Keep them current once.',
+    about: 'The things every event uses: teams and rosters, bunker kits, rulebooks, history, staff, and templates. Keep them current once.',
     spots: [
       ...COMMON,
       { find: 'btn:Teams', name: 'Teams and rosters', text: 'Every team, with its players. Tap a team to change its roster. Open events get the change too.' },
       { find: 'btn:Bunker kits', name: 'Bunker kits', text: 'The real size of every bunker. Every layout uses the kit.' },
+      { find: 'btn:Rulebooks', name: 'Rulebooks', text: 'The NXL rules, and any rulebook you add from a PDF. Added ones stay on this device.' },
       { find: 'btn:History', name: 'History', text: 'Every event, with our record.' },
       { find: 'btn:Staff', name: 'Staff', text: 'Everyone who tracks or coaches. Scout uses the same list.' },
       { find: 'btn:Templates', name: 'Templates', text: 'Ready-made to-do and packing lists for a new event.' },
@@ -269,7 +270,7 @@ export const GUIDES: Record<GuidePage, PageGuide> = {
     about: 'The NXL rules, searchable, with no signal needed.',
     spots: [
       ...COMMON,
-      { find: '.pg-pick', name: 'Rulebook picker', text: 'Pro, Divisional or WNXL rules.' },
+      { find: '.pg-pick', name: 'Rulebook picker', text: 'Pro, Divisional, or WNXL rules, and any you added in Library.' },
       { find: '.search-box', name: 'Search', text: 'Type a few words, like “wiping”, or a rule number like 10.3.1.' },
       { find: 'btn:Topics', name: 'Topics', text: 'The chapters. Tap one to jump to it.' },
       { find: 'btn:Saved', name: 'Saved', text: 'Rules you starred, highlighted or wrote a note on.' },
@@ -463,7 +464,7 @@ const forFieldDay = (g: PageGuide, title: string, leave: string[] = [], own: Rec
 export const FIELD_DAY_GUIDES: Partial<Record<GuidePage, PageGuide>> = {
   sandbox: forFieldDay(GUIDES.sandbox, 'A field', ['Team plans', 'Whose plan']),
   library: forFieldDay(GUIDES.library, 'Bunker library', [], { '‹ Back': 'Back to your fields.' }),
-  rules: forFieldDay(GUIDES.rules, 'Rulebook'),
+  rules: forFieldDay(GUIDES.rules, 'Rulebook', [], { 'Rulebook picker': 'Pro, Divisional, or WNXL rules.' }),
   profile: forFieldDay({ ...GUIDES.profile, about: 'Your name and how the app looks and works for you. It stays on this device only.' }, 'Your profile', ['No internet', 'Import', 'Ready check', 'Storage', 'Undo a data move'], {
     You: 'Your name. It goes on the lines you send.',
     'Back up everything': 'One file with everything on this device. Save it to Files or iCloud Drive.',
