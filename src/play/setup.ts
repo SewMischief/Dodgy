@@ -1,13 +1,16 @@
 // What the app hands the game when it opens (PlayGame.tsx to main.ts), always as a copy.
-import type { LogoPic } from '../lib/logos';
+import type { Kit, LogoPic } from '../lib/logos';
 import type { BunkerType, PlacedBunker } from '../lib/types';
 
 export interface PlayField {
   id: string;
   name: string;
   bunkers: PlacedBunker[];
-  /** Which logo each bunker wears, by bunker id. */
+  /** Which logo each bunker wears, by bunker id, and with the Worn DBS kit. */
   logos?: Record<string, string>;
+  dbsLogos?: Record<string, string>;
+  /** The kit picked for it in Build, which Play keeps. */
+  kit?: Kit;
 }
 
 export interface PlaySetup {
