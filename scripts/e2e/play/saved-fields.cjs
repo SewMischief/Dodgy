@@ -55,7 +55,7 @@ const put = (typeId, x, y, more) => ({ id: typeId + x + y, typeId, x, y, rot: 0,
   // Plays keep to their own field, and a saved field named like a built-in one stays itself.
   check((await ev(`[layoutAt('twin'),layoutAt('mine'),LAYOUTS[layoutAt('World Cup 2026')].bunkers.length>40]`)).join() === '3,0,true', 'a play goes to its own field, by id, and to the built-in ones by name');
 
-  check((await ev(`document.body.classList.contains('few')`)) === true, 'an iPhone starts with fewer buttons');
+  check((await ev(`!opt.all&&$('bD').classList.contains('gone')`)) === true, 'an iPhone starts with fewer buttons');
   if (shots) await page.screenshot({ path: `${shots}/saved-field.jpg`, type: 'jpeg', quality: 80 });
   await frame.locator('#leave').dispatchEvent('click');
   await page.waitForTimeout(200);
