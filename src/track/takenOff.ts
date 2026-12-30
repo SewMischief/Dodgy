@@ -70,11 +70,11 @@ export function offIn(t: Tournament, games: Match[]): Team[] {
   return [...players.filter((x) => x.players.length), ...offTeams(t).filter((x) => mine.some((m) => [m.teamA, m.teamB].includes(x.id)))];
 }
 
-/** Whoever was taken off (`past`) put back in. Only to show: saved or sent, they'd be on its lists again. */
+/** Whoever was taken off (`past`) put back in, a player marked `off`. Only to show: saved or sent, they'd be on its lists again. */
 export function putBack({ past = [], ...t }: Tournament): Tournament {
   const teams = t.teams.map((x) => {
     const off = past.find((y) => y.id === x.id)?.players.filter((p) => !x.players.some((q) => q.id === p.id)) ?? [];
-    return off.length ? { ...x, players: [...x.players, ...off] } : x;
+    return off.length ? { ...x, players: [...x.players, ...off.map((p): Player => ({ ...p, off: true }))] } : x;
   });
   return { ...t, teams: [...teams, ...offTeams({ ...t, past })] };
 }

@@ -82,6 +82,14 @@ test('and isn’t offered in a game they aren’t in', async () => {
   assert.deepEqual(await shown(next), ['Seattle Uprising: 1 Ann Ash, 3 Cy Cole', 'Heat: 4 Dee Dunn']);
 });
 
+test('put back in a game they were in, they’re marked, so nothing offers them for a point', () => {
+  const past = [{ id: 'us', name: 'Seattle Uprising', players: [person('bo', 'Bo Birch', '2')] }, { id: 'xf', name: 'X-Factor', players: [person('kim', 'Kim King')] }];
+  const off = (m: Match) => withNames({ ...without(roster(), 'bo'), past }, [m]).teams.map((x) => [x.name, x.players.filter((p) => p.off).map((p) => p.name).join()]);
+  assert.deepEqual(off(scouted()), [['Seattle Uprising', 'Bo Birch'], ['Heat', '']]);
+  // A whole team that was taken off is still who plays for it in its own games.
+  assert.deepEqual(off(scouted('m2', { teamB: 'xf' })), [['Seattle Uprising', 'Bo Birch'], ['Heat', ''], ['X-Factor', '']]);
+});
+
 test('so does a team taken off, with everyone on it', async () => {
   await saveTournament(roster());
   await saveMatch(scouted());

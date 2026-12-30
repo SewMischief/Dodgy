@@ -219,9 +219,35 @@ const JOBS = [
     check((await row.innerText()).includes('Seattle Uprising vs Rivertown Hornets'), `and a note made in it says which game (${(await row.innerText()).replace(/\s+/g, ' ')})`);
   },
   // Deleting a player.
-  async ({ check, page, pic, open, soon, said, track, named, remove }) => {
+  async ({ check, page, pic, open, soon, said, track, named, remove, store }) => {
+    // Another game, still going: they were on in its first two points, and aren't in this one.
+    await store((db, put) => {
+      const m = db['track:match:ann'];
+      const point = (id, us, more) => ({ ...m.points[0], id, lineupA: us.map((n) => 'us' + n), lineupB: [0, 1, 2, 3, 4].map((n) => 'bay' + n), steps: {}, events: [], ...more });
+      const on = { ...m, id: 'on', key: 'cup:bay:us:2', teamB: 'bay', film: false, points: [point('on1', [0, 1, 2, 3, 4]), point('on2', [1, 2, 3, 4, 5]), point('on3', [0, 1, 3, 4, 5], { film: true, done: undefined, winner: undefined, ended: undefined })] };
+      const { points: _, ...head } = on;
+      put('track:match:on', on);
+      put('track:matches', [...db['track:matches'], head]);
+    });
     check(await remove('Seattle Uprising', 'Cy Cedar'), 'a player deleted in Rosters is off the roster');
     await named('no Cedar', { 'the game': ['Seattle Uprising', 'Cy Cedar'], Stats: ['Cy Cedar'], 'the combined game': ['Cedar'] });
+    // Named where they played, and offered nowhere: not as who it really was, with an earlier five, or for the next point.
+    await open(track({ name: 'match', id: 'on' }));
+    await page.locator('.match-menu-btn').tap();
+    await page.locator('.mm > details > summary').first().tap();
+    await page.locator('.mm .fm-li', { hasText: 'Wrong player: Seattle Uprising' }).tap();
+    const who = await page.locator('.pk-name-row select').evaluateAll((all) => all.flatMap((s) => [...s.options].map((o) => o.text)));
+    check(who.some((x) => /Birch/.test(x)) && !who.some((x) => /Cedar/.test(x)), 'in a game that’s still going, a wrong player can’t become them');
+    await page.locator('.pk-done').tap();
+    await page.locator('.won-us:visible, .won-them:visible').first().tap();
+    const fresh = page.getByRole('button', { name: 'Save, new players' });
+    await fresh.waitFor();
+    check(!(await page.locator('.nl-row').count()), 'no earlier five with them in it is offered');
+    await fresh.tap();
+    await page.locator('.team-col-name.pick-btn', { hasText: /Uprising/i }).tap();
+    const next = await soon(() => page.locator('.pick-panel').innerText(), (t) => /Birch/.test(t));
+    check(/Birch/.test(next) && !/Cedar/.test(next), 'and the next point doesn’t offer them');
+    await pic('next point');
     await open(track({ name: 'match', id: 'next' }));
     await page.locator('.pick-hint, .pick-btn').first().tap();
     const offered = await soon(said, (t) => /Birch/.test(t));

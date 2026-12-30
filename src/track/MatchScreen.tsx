@@ -1225,7 +1225,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   ));
   /** Whole lines for the next point, offered once a team has run another five. Until then, the two Save buttons do it all. */
   const lineTeams = ending && pi === match.points.length - 1
-    ? (ourKey ? [ourKey, other(ourKey)] : (['A', 'B'] as TeamKey[])).map((k) => ({ k, name: shortTeam(teamOf(k)?.name ?? k), color: colors[k], fives: nextFives(match, pi, k, (teamOf(k)?.players ?? []).map((x) => x.id)) }))
+    ? (ourKey ? [ourKey, other(ourKey)] : (['A', 'B'] as TeamKey[])).map((k) => ({ k, name: shortTeam(teamOf(k)?.name ?? k), color: colors[k], fives: nextFives(match, pi, k, (teamOf(k)?.players ?? []).flatMap((x) => (x.off ? [] : [x.id]))) }))
     : [];
   const offered = lineTeams.some((t) => t.fives.before.length > 0);
   const unpicked = lineTeams.filter((t) => !ending?.next?.[t.k]);

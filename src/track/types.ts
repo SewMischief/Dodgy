@@ -27,6 +27,8 @@ export interface Player {
   notes?: string;
   /** Small photo (data URL), picked from the iPad's camera or Photos. */
   photo?: string;
+  /** Taken off this roster since: named where they played, and offered nowhere. Only on screen (putBack in takenOff.ts). */
+  off?: true;
 }
 
 export interface Team {
