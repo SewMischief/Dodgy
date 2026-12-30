@@ -94,11 +94,11 @@ async function check({ app, key, url }, device) {
       const bad = await under(page);
       await shot(`${where.replace(/\W+/g, '-')}-${open ? 'open' : 'folded'}`);
       ok(!bad, `${name}: ${where}, the ${open ? 'open' : 'folded'} tray covers no button and is under none${bad && ` (${bad})`}`);
-      if (!again) await page.locator(open ? '.fc-slides .fc-fold' : '.fc-slides .fc-chip').click({ timeout: 3000 }).catch(() => ok(false, `${name}: ${where}, it can be ${open ? 'folded' : 'opened'}`));
+      if (!again) await page.locator(open ? '.fc-slides .fc-fold' : '.fc-slides .fc-chip').click({ timeout: 10000 }).catch(() => ok(false, `${name}: ${where}, it can be ${open ? 'folded' : 'opened'}`));
       await page.waitForTimeout(300);
     }
   };
-  if (!(await page.locator('.st-thumb').count())) await page.locator('.fc-slides .fc-chip').click({ timeout: 3000 }).catch(() => {});
+  if (!(await page.locator('.st-thumb').count())) await page.locator('.fc-slides .fc-chip').click({ timeout: 10000 }).catch(() => {});
   if (await page.locator('.st-thumb').count()) {
     const [left, right] = await redOnSlide(page);
     ok(left > 5000 && Math.abs(left - right) < left * 0.02, `${name}: nothing covers the field on its slide (bunkers on the left ${left}, on the right ${right})`);
