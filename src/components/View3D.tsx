@@ -517,6 +517,12 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     const camera = new THREE.PerspectiveCamera(BASE_FOV, 1, nearFor(0), 5000);
     camera.rotation.order = 'YXZ';
     const world = buildFieldScene(layout, library, renderer, settings.sun);
+    // A phone or tablet can take the 3D away while you're in another app. Once it's back, light it and draw it again.
+    const cameBack = () => {
+      world.relight();
+      dirtyRef.current = shadowDirtyRef.current = true;
+    };
+    renderer.domElement.addEventListener('webglcontextrestored', cameBack);
     const dropBanners = addBanners(world.scene, () => { dirtyRef.current = true; });
     let solids = makeSolids(layout.bunkers, library);
     resyncSolids.current = (bunkers) => {
@@ -1507,10 +1513,10 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
     return () => {
       worldRef.current = null;
       pickRef.current = () => null;
-      // Fields shows each free field's last 3D view, big (Goldy's pick Home-B): keep a small picture of it.
+      // Fields shows each free field's last 3D view, big (Goldy's pick Home-B): keep a small picture of it. While the 3D is gone, it would be black.
       try {
         renderer.render(world.scene, camera);
-        const jpeg = shrinkView(renderer.domElement);
+        const jpeg = renderer.getContext().isContextLost() ? null : shrinkView(renderer.domElement);
         if (jpeg) void saveFieldView(layout.id, jpeg).catch(() => {});
       } catch {
         // No picture this time; Fields shows the drawn field instead.
@@ -1518,6 +1524,7 @@ export default function View3D({ layout, onSite, library, start, settings, onSet
       shotRef.current = () => null;
       cancelAnimationFrame(raf);
       ro.disconnect();
+      renderer.domElement.removeEventListener('webglcontextrestored', cameBack);
       window.removeEventListener('keydown', keyDown);
       window.removeEventListener('keyup', keyUp);
       window.removeEventListener('pointerdown', poke, true);

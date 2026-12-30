@@ -595,13 +595,15 @@ function turf(){const k=16,cut=canvas((FW/2+PAD)*k,(FH/2+PAD)*k,(x,W,H)=>{x.fill
    drawn once and kept, instead of on every frame. Bunker shadows are painted on the turf, so they cost nothing. */
 function setup(){gl.toneMapping=THREE.NeutralToneMapping;gl.toneMappingExposure=LOOK.exposure;
  const air=new THREE.Scene(),sky=new Sky(),u=sky.material.uniforms;sky.scale.setScalar(4000);u.turbidity.value=LOOK.turbidity;u.rayleigh.value=LOOK.rayleigh;u.mieCoefficient.value=LOOK.mie;u.mieDirectionalG.value=.8;u.sunPosition.value.copy(SUN);air.add(sky);
- const pm=new THREE.PMREMGenerator(gl);scene.environment=pm.fromScene(air).texture;scene.environmentIntensity=LOOK.envIntensity;pm.dispose();
- const box=new THREE.WebGLCubeRenderTarget(768,{type:THREE.HalfFloatType});new THREE.CubeCamera(1,9000,box).update(gl,air);scene.background=box.texture;sky.geometry.dispose();sky.material.dispose();
+ const box=new THREE.WebGLCubeRenderTarget(768,{type:THREE.HalfFloatType}),tSky={value:null},bake=()=>{const pm=new THREE.PMREMGenerator(gl);scene.environment=handS.environment=tSky.value=pm.fromScene(air).texture;pm.dispose();
+  new THREE.CubeCamera(1,9000,box).update(gl,air);sky.geometry.dispose();sky.material.dispose()};bake();scene.background=box.texture;scene.environmentIntensity=handS.environmentIntensity=LOOK.envIntensity;
+ // A phone or tablet can take the 3D away while you're in another app. Once it's back, three.js fills in everything but these two, and a paused game has to be drawn again.
+ $('c').addEventListener('webglcontextrestored',()=>{if(gl){bake();still3=0}});
  scene.fog=new THREE.Fog(LOOK.fog,LOOK.fogNear,LOOK.fogFar);const hemi=new THREE.HemisphereLight(LOOK.hemiSky,LOOK.hemiGround,LOOK.hemiIntensity);scene.add(hemi);const sun=new THREE.DirectionalLight(LOOK.sunColor,LOOK.sunIntensity);sun.position.copy(SUN);scene.add(sun);
  // the same light on your own marker and gloves, with the sun over your shoulder
- const sun2=sun.clone();sun2.position.set(-1,2,1);handS.add(hemi.clone(),sun2);handS.environment=scene.environment;handS.environmentIntensity=LOOK.envIntensity;handS.fog=scene.fog; // no fog shows this close, but with it, this shares the players' shader
+ const sun2=sun.clone();sun2.position.set(-1,2,1);handS.add(hemi.clone(),sun2);handS.fog=scene.fog; // no fog shows this close, but with it, this shares the players' shader
  MATS=[wobbly(vinyl())];
- const LIT={tSky:{value:scene.environment},uSky:{value:LOOK.envIntensity},uDir:{value:SUN},uSun:{value:sun.color.clone().multiplyScalar(LOOK.sunIntensity/Math.PI)},uUp:{value:hemi.color.clone().multiplyScalar(LOOK.hemiIntensity/Math.PI)},uDown:{value:hemi.groundColor.clone().multiplyScalar(LOOK.hemiIntensity/Math.PI)}};
+ const LIT={tSky,uSky:{value:LOOK.envIntensity},uDir:{value:SUN},uSun:{value:sun.color.clone().multiplyScalar(LOOK.sunIntensity/Math.PI)},uUp:{value:hemi.color.clone().multiplyScalar(LOOK.hemiIntensity/Math.PI)},uDown:{value:hemi.groundColor.clone().multiplyScalar(LOOK.hemiIntensity/Math.PI)}};
  // The grass, walls, boards, poles, and banners are flat, so the sun and the sky light every spot of one the same. Only its corners work that out. A dot adds its
  // own color, and the glare that grows as you look along it. The glare's numbers are fitted to what MeshStandardMaterial draws, which works all of it out for
  // every dot. They all share this one shader, with a picture or without. Each new one adds a tenth of a second the first time a phone opens Play.

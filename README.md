@@ -72,6 +72,7 @@ node scripts/e2e/review.mjs                           # step 7: Review › Games
 node scripts/e2e/watch.mjs                            # step 8: per-game QR and link, the watcher page, Send (file or QR codes), Import, Scan, From watchers, Leave out, team inbox
 node scripts/e2e/walkstick.mjs                        # 3D walk: the Move stick walks you and stops, a minimap tap puts you there
 node scripts/e2e/playgame.mjs [--field]               # Play opens on your field, closes back to the same spot, and changes nothing saved (--field: Field Day)
+node scripts/e2e/comeback.mjs                         # a device that takes the 3D away gives it back lit, in Walk and Play, in both apps (build:field first), and nothing keeps drawing
 node scripts/e2e/play/run.cjs [name]                  # what happens inside the game, no build needed; one check by name, or all of them
 node scripts/e2e/play/saved-fields.cjs                # the game on fields of your own: colors, sizes, added bunkers, empty, a blocked start
 node scripts/e2e/play/buttons-fit.cjs                 # the game's buttons fit on 12 iPhone and iPad sizes (real-touch-*.cjs there use real taps)
