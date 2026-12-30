@@ -22,7 +22,8 @@ export default function BackupPanel({ restore, setRestore }: { restore: Restore 
     try {
       const { backupFile } = await import('../lib/backup');
       const { shareFiles } = await import('../lib/share');
-      const f = await backupFile({ clips, field: SOLO });
+      const late = SOLO ? [] : await (await import('../track/unsaved')).lateEntries();
+      const f = await backupFile({ clips, field: SOLO, late });
       const r = await shareFiles([f], APP_NAME + ' backup');
       setMsg(r === 'cancelled' ? '' : `Backup made (${(f.size / 1024 / 1024).toFixed(1)} MB). Keep it in Files or iCloud Drive.`);
     } catch (e) {

@@ -11,6 +11,7 @@ import { loadLayout } from '../lib/store';
 import { TextPrompt } from '../components/Sheet';
 import FieldView, { Label, useFit } from './FieldView';
 import { isPlanBreakout, loadBreakouts, saveBreakouts } from './store';
+import { NOT_SAVED, useUnsaved } from './unsaved';
 import { type Played, asOneRun, lastBeat, looking, moveOf, onTheirOwn, poseAt, spotAfter, stepAt, timeline, withMove } from './breakoutPlay';
 import { type Move, type Pt, firstTarget, shotFrom, spot } from './runs';
 import { Ball, EDITING, PAINT, PICKED, RUN, RunLine, SHOT, ShootingFrom, LookLine } from './RunMarks';
@@ -111,8 +112,9 @@ export default function BreakoutEditor({ layoutId, id, library, look, onBack }: 
     [layout, library],
   );
 
-  /** The last save didn't land, which almost always means the device is full. It's said until one does. */
-  const [unsaved, setUnsaved] = useState(false);
+  /** The last save didn't land, which almost always means the device is full. It's said until one does, and while a game's still waits. */
+  const [full, setFull] = useState(false);
+  const unsaved = useUnsaved() || full;
   const saving = useRef<Promise<unknown>>(Promise.resolve());
   const keep = (n: Played) => {
     setB(n);
@@ -120,7 +122,7 @@ export default function BreakoutEditor({ layoutId, id, library, look, onBack }: 
     saving.current = saving.current
       .then(() => loadBreakouts(layoutId))
       .then((all) => saveBreakouts(layoutId, all.map((x) => (x.id === n.id ? n : x))))
-      .then(() => setUnsaved(false), () => setUnsaved(true));
+      .then(() => setFull(false), () => setFull(true));
   };
   const save = (next: Played, where?: Pick<Past, 'at' | 'count' | 'edit'>) => {
     if (b) setPast((p) => [...p.slice(-50), { b, slot, at, count, edit }]);
@@ -296,7 +298,7 @@ export default function BreakoutEditor({ layoutId, id, library, look, onBack }: 
   /** What the message over the field says when nothing new has happened. */
   const note = !editing ? '' : drags.held >= 0 ? `Let go to edit step ${setStep(drags.held)}` : slot < 0 ? '' : edit ? `Editing ${b.slots[slot].label} step ${at[slot]}` : hint(slot) ?? '';
   /** A hold in progress comes before what just happened. */
-  const pill = unsaved ? 'Not saved. This device may be out of room' : drags.held >= 0 ? note : said || note;
+  const pill = unsaved ? NOT_SAVED : drags.held >= 0 ? note : said || note;
   const ring = (i: number) => (edit || drags.held === i ? EDITING : PICKED);
 
   /** One player's runs and shots in one of their steps. */
