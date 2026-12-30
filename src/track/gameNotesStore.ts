@@ -22,11 +22,6 @@ export async function addNote(n: Omit<GameNote, 'id'>, audio?: string): Promise<
 
 export const patchNote = (id: string, p: Partial<GameNote>) => update((all) => all.map((n) => (n.id === id ? { ...n, ...p } : n)));
 
-export async function deleteNote(id: string): Promise<void> {
-  await del(clipKey(id));
-  await update((all) => all.filter((n) => n.id !== id));
-}
-
 /** A deleted game's notes and recordings. */
 export async function deleteGameNotes(matchIds: Iterable<string>): Promise<void> {
   const ids = new Set(matchIds);
