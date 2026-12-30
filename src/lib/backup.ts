@@ -45,9 +45,9 @@ export function fromText(v: unknown): unknown {
 
 const allToText = (all: Array<[string, unknown]>) => Promise.all(all.map(async ([k, v]): Promise<[string, unknown]> => [k, await toText(v)]));
 
-/** clips: false leaves the voice clips' audio out for a smaller file (their notes and words stay). */
-export async function backupFile({ clips = true, field = false } = {}): Promise<File> {
-  const all = (await entries()) as Array<[IDBValidKey, unknown]>;
+/** clips: false leaves the voice clips' audio out for a smaller file (their notes and words stay). late: what waits for room on this device. */
+export async function backupFile({ clips = true, field = false, late = [] as Array<[string, unknown]> } = {}): Promise<File> {
+  const all = [...new Map<IDBValidKey, unknown>([...(await entries()), ...late])];
   const kept = all.filter(([k]) => typeof k === 'string' && !skip(k)) as Array<[string, unknown]>;
   const idb = await allToText(clips ? kept : withoutClips(kept));
   const local = localPart(localStorage);

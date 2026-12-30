@@ -4,7 +4,7 @@ import { loadLayout } from '../lib/store';
 import type { BunkerType, Layout, Settings } from '../lib/types';
 import { loadOwnLogos, loadPicks, NO_PICKS, SET_LOGOS, wornLogos, type LogoPic } from '../lib/logos';
 import { LOGO_UPLOADS, SOLO } from '../lib/solo';
-import { useKeep } from '../lib/update';
+import { useKeep } from '../lib/wouldLose';
 import { used } from '../lib/usage';
 import { listFields } from '../sandbox/store';
 import { COLORS, IN_APP, type FromGame, type GoTo, type PlayField, type PlaySetup, type ToGame } from './setup';

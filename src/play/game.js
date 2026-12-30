@@ -38,12 +38,15 @@ let opt={...DEF};try{const o=JSON.parse(localStorage.getItem('dodgy:fps:settings
 // Inverted looking is one setting with the app's 3D view (lib/invert), so it's saved there, not with these
 for(const k of['lookY','lookX'])Object.defineProperty(opt,k,{get:()=>inverted(k),set:v=>setInverted(k,v)});
 const save=()=>{try{localStorage.setItem('dodgy:fps:settings',JSON.stringify(opt))}catch(e){}};
+/* fight: a pro wins a gunfight on volume. They stay out and keep the edge you were on full of paint, only tuck in for paint that would
+   hit them, and come right back out (Goldy, Dec 29: "It felt like they weren't trying to shoot more paint than I was").
+   "The pro difficulty should be really really skilled", so their aim is more than twice as tight as Semi-pro's (it was 1.1). */
 const DIVS=[ // react s, aim error deg, share of full fire rate, dodge, nerve, speed
  {n:'Rec',react:1,err:4,rate:.28,dodge:0,nerve:.4,sp:.76},
  {n:'Rookie',react:.6,err:3,rate:.45,dodge:0,nerve:.5,sp:.84},
  {n:'D3',react:.4,err:2.2,rate:.65,dodge:.3,nerve:.8,sp:.92},
  {n:'Semi-pro',react:.27,err:1.6,rate:.85,dodge:.6,nerve:.95,sp:.98},
- {n:'Pro',react:.17,err:1.1,rate:1,dodge:.9,nerve:1.05,sp:1.03}];
+ {n:'Pro',react:.17,err:.45,rate:1,dodge:.9,nerve:1.05,sp:1.03,fight:true}];
 const MARK={electro:{n:'Electro',bps:10.5,spread:1.15,hop:200,pod:140,pods:3},semi:{n:'Semi',bps:6,spread:.95,hop:200,pod:140,pods:2},pump:{n:'Pump',bps:2.1,spread:.55,hop:50,pod:50,pods:3}};
 const TC=['#ffd21a','#ff3d9a','#ff8a1a','#36d64a','#a45bff','#2fc4ff','#f4f4f4'],TCD=['#1b1f22','#5a0f38','#4a2208','#0f3d1a','#2b1452','#0c3350','#2b3034'],TCN=['Yellow','Pink','Orange','Green','Purple','Sky blue','White'];
 let drill=false,RC={m:0,w:0,pts:0,hits:0,shots:0,long:0,run:0,drill:0};
@@ -225,7 +228,7 @@ function pick(p){const A=p.ai,S=STY[A.style],m=A.mem||{x:p.side?12:138,y:60},bus
   if(!sees(m.x,m.y,5.2,n.x,n.y,HT[st]*.85))s+=24;if(sees(n.x,n.y+2.2,4.9,m.x,m.y,4)||sees(n.x,n.y-2.2,4.9,m.x,m.y,4))s+=12;
   for(const k of known)if(sees(k.x,k.y,5.2,n.x,n.y,HT[st]*.85))s-=9;if(s>bs){bs=s;best=n}}return best}
 // who to shoot at: closest one in view, then the last one a teammate called out
-function focus(p){const A=p.ai;let best=null,bs=1e9;for(const e of P){if(e.side===p.side||e.out)continue;const v=p.eyes[e.i],m=TM[p.side][e.i];if(!v&&!m)continue;const d=hyp((v?e.x:m.x)-p.x,(v?e.y:m.y)-p.y)+(v?0:60+(T-m.t)*12)-(A.foc===e?15:0);if(d<bs){bs=d;best=e}}if(best!==A.foc){A.foc=best;p.seenT=0}return best}
+function focus(p){const A=p.ai;let best=null,bs=1e9;for(const e of P){if(e.side===p.side||e.out)continue;const v=p.eyes[e.i],m=TM[p.side][e.i];if(!v&&!m)continue;const d=hyp((v?e.x:m.x)-p.x,(v?e.y:m.y)-p.y)+(v?0:60+(T-m.t)*12)-(A.foc===e?15:0);if(d<bs){bs=d;best=e}}if(best!==A.foc){A.foc=best;p.seenT=A.on=0}return best}
 // With no time limit on a point, nobody sits forever: after 75 seconds everyone grows restless, and starts to go for the
 // last place they saw an opp, or for the start box
 const late=()=>mode==='match'&&!play&&phase==='live'?clamp((pointT-75)/45,0,1):0;
@@ -244,11 +247,11 @@ function cover(p,far=70){let m=null,bd=far;for(const q of P)if(q!==p&&q.side===p
 const POST=4;
 function think(p,dt){const A=p.ai,c={mx:0,my:0,aim:null,fire:false,dive:false,reload:false,duck:true};if(p.out)return c;
  let e=focus(p);const tm=TM[p.side],see=!!e&&!!p.eyes[e.i];if(see){p.seenT+=dt;if(p.seenT>A.react*.6)tm[e.i]={x:px(e),y:py(e),t:T}}else p.seenT=Math.max(0,p.seenT-dt*4);
- for(const q of P)if(q.side!==p.side&&!q.out&&!p.eyes[q.i]&&T-q.lastFire<.1&&Math.random()<.2/alive(p.side))tm[q.i]={x:q.x+gauss()*4,y:q.y+gauss()*4,t:T};
+ for(const q of P)if(q.side!==p.side&&!q.out&&!p.eyes[q.i]&&T-q.lastFire<.1&&Math.random()<.2/alive(p.side)){const m=tm[q.i];if(A.fight&&m&&hyp(m.x-q.x,m.y-q.y)<5)m.t=T;else tm[q.i]={x:q.x+gauss()*4,y:q.y+gauss()*4,t:T}} // a pro who hears you still there keeps the gun on your edge
  A.mem=e?tm[e.i]||A.mem:null;
  A.stateT=(A.stateT||0)+dt;
- // incoming paint close by
- let danger=false;for(const b of balls)if(b.s!==p.side&&!b.b){const dx=px(p)-b.x,dy=py(p)-b.y,v=hyp(b.vx,b.vy),al=(dx*b.vx+dy*b.vy)/v;if(al>0&&al<34&&Math.abs(dx*b.vy-dy*b.vx)/v<1.9){danger=true;break}}
+ // incoming paint close by. In a gunfight, only a ball that would just about hit moves them. Once they're down to a pod, they pick their shots to save paint, and with none left they lean out to look, and shoot only at someone they can see
+ const F=!!A.fight&&A.state==='cover'&&!!A.mem&&T-A.mem.t<7&&(p.m.inf||p.pods>0),rich=p.m.inf||p.pods>1,last=!!A.fight&&!p.m.inf&&p.pods<1,near=F?1.5:1.9;let danger=false;for(const b of balls)if(b.s!==p.side&&!b.b){const dx=px(p)-b.x,dy=py(p)-b.y,v=hyp(b.vx,b.vy),al=(dx*b.vx+dy*b.vy)/v;if(al>0&&al<34&&Math.abs(dx*b.vy-dy*b.vx)/v<near){danger=true;break}}
  A.pin=clamp(A.pin+(danger?dt*5:-dt*.8),0,1.6);A.sup-=dt;let target=null;
  const H=A.post;if(H){A.hold=99;if(A.state!=='cover'){A.state='cover';A.path=null}}
  if(A.state==='script'){target=script(p,c,dt);if(target&&target.live)e=target.e;if(target)A.lane=target;else if(A.lane)A.lane=null}
@@ -259,27 +262,30 @@ function think(p,dt){const A=p.ai,c={mx:0,my:0,aim:null,fire:false,dive:false,re
    if(A.path.length===1&&d<16&&d>10&&danger&&p.dive<=0&&p.slide<=0&&!(p.glide>0)&&Math.random()<A.dodge*.12){if(d>12&&Math.random()<.6)c.dive=true;else c.slide=Math.atan2(p.vy,p.vx)}}}
  if(A.state==='cover'){A.hold-=dt;p.low=!!A.node&&(A.node.b.h<5.7||!!A.tuck);p.auto=true;
   // keep the bunker between you as the opponent moves
-  if(A.node&&A.mem&&(A.wrap=(A.wrap||0)-dt)<=0){A.wrap=.3+.25/A.nerve;const n=coverPos(A.node.b,A.mem,A.node.e)||coverPos(A.node.b,A.mem,-A.node.e);if(n&&hyp(n.x-p.x,n.y-p.y)>1.3){const w=findPath(p.x,p.y,n.x,n.y);if(!H||w&&hyp(n.x-H.x,n.y-H.y)<POST&&w.every(q=>hyp(q[0]-H.x,q[1]-H.y)<POST+1)){A.node=n;A.slide=w}}}
+  if(A.node&&A.mem&&(A.wrap=(A.wrap||0)-dt)<=0){A.wrap=.3+.25/A.nerve;const n=coverPos(A.node.b,A.mem,A.node.e)||coverPos(A.node.b,A.mem,-A.node.e);if(n&&hyp(n.x-p.x,n.y-p.y)>(F?.7:1.3)){const w=findPath(p.x,p.y,n.x,n.y);if(!H||w&&hyp(n.x-H.x,n.y-H.y)<POST&&w.every(q=>hyp(q[0]-H.x,q[1]-H.y)<POST+1)){A.node=n;A.slide=w}}}
   if(A.slide){const w=A.slide[0];if(!w)A.slide=null;else{const dx=w[0]-p.x,dy=w[1]-p.y,d=hyp(dx,dy);if(d<.5)A.slide.shift();else{const k=clamp(d/2,.35,.7);c.mx=dx/d*k;c.my=dy/d*k}}}
   const exposed=see&&p.lx*p.lx+p.ly*p.ly<.1&&A.peek<=0;A.ex=exposed?A.ex+dt:0;
+  // and a pro doesn't leave a bunker through paint: they wait for a break in it, up to 8 seconds
   if(A.ex>1.1){A.ex=0;if(H)A.peek=rnd(.5,1.1);else A.state='think'}
-  else if(A.hold<=0&&p.rl<=0&&!(A.sup>0)){if(A.go2<=0){A.go2=cover(p)?.45:.02;if(A.go2>.1&&!p.side)call(p,'Bumping up, cover me!')}else if((A.go2-=dt)<=0){A.go2=0;A.state='think'}}
+  else if(A.hold<=0&&p.rl<=0&&!(A.sup>0)&&!(F&&A.pin>.05&&A.hold>-8)){if(A.go2<=0){A.go2=cover(p)?.45:.02;if(A.go2>.1&&!p.side)call(p,'Bumping up, cover me!')}else if((A.go2-=dt)<=0){A.go2=0;A.state='think'}}
   if(p.hop<p.m.hop*.18&&p.pods>0)c.reload=true;
-  if(A.hide>0){A.hide-=dt*(A.pin>.6?.35:1);if(A.hide<=0){
+  if(A.hide>0){A.hide-=dt*(A.pin>.6&&!F?.35:1);if(A.hide<=0){
    // mostly short snaps from a new side or height, sometimes a long look to hold a lane
-   A.peek=A.sup>0?A.sup:Math.random()<(A.style==='back'?.45:.18)?rnd(.9,1.8):rnd(.32,.62);if(Math.random()<.55)p.pref*=-1;if(A.node&&A.node.b.h>=5.7)A.tuck=Math.random()<.4}}
-  else{A.peek-=dt;if(danger&&!(A.sup>0)&&Math.random()<A.dodge*.09+(A.pin>.6?.06:0))A.peek=0;if(A.peek<=0)A.hide=rnd(.35,1.3)/Math.sqrt(A.nerve)}
-  if(A.peek>0&&A.mem&&(T-A.mem.t<7||A.style==='back'))target=A.mem}
+   A.peek=A.sup>0?A.sup:F?rich?rnd(3.2,1.6):rnd(1,.5):Math.random()<(A.style==='back'?.45:.18)?rnd(.9,1.8):rnd(.32,.62);if(Math.random()<.55)p.pref*=-1;if(A.node&&A.node.b.h>=5.7)A.tuck=Math.random()<.4}}
+  else{A.peek-=dt;if(danger&&!(A.sup>0)&&Math.random()<(F?.35:A.dodge*.09+(A.pin>.6?.06:0)))A.peek=0;if(A.peek<=0)A.hide=F?rich?rnd(.4,.15):rnd(1.3,.6):rnd(.35,1.3)/Math.sqrt(A.nerve)}
+  if(A.peek>0&&A.mem&&!last&&(T-A.mem.t<7||A.style==='back'))target=A.mem}
  if(see&&A.state!=='script'&&(p.seenT>A.react)&&(A.state==='move'||A.peek>0||A.ex>0||hyp(e.x-p.x,e.y-p.y)<25))target={x:px(e),y:py(e),live:true};
+ // how long the gun has been on them. A pro's stays lined up on your edge while you're tucked in, so you snap out into it
+ A.on=F&&target?Math.min(4,(A.on||0)+dt):Math.max(0,(A.on||0)-dt*2);const lined=F?Math.max(p.seenT,A.on):p.seenT;
  if(target){{const k=Math.min(1,dt*2.6);A.e1+=(gauss()*A.err*(A.lane?.9:1)*Math.sqrt((2-k)/k)-A.e1)*k} // keeps the spread at err
   const d=hyp(target.x-px(p),target.y-py(p)),fl=flight(d),ld=target.live?clamp(A.nerve*.75,.3,1):0;
   const tx=target.x+(target.live?e.vx*fl*ld:0),ty=target.y+(target.live?e.vy*fl*ld:0);
-  c.aim=Math.atan2(ty-py(p),tx-px(p))+A.e1*Math.PI/180*(.45+.9*Math.exp(-p.seenT*.9))*(d<18?.6:1)*(opt.size>1?(A.stage<2&&A.state==='move'?2:1.25)*(pointT<6?1.9:1):1)*(1+hyp(p.vx,p.vy)*.09+(target.live?hyp(e.vx,e.vy)*.07*(1.5-A.nerve):0));p.aimD=Math.max(8,d);p.aimZ=target.live?HT[e.st]*.68:target.z||3.4;
+  c.aim=Math.atan2(ty-py(p),tx-px(p))+A.e1*Math.PI/180*(.45+.9*Math.exp(-lined*.9))*(d<18?.6:1)*(opt.size>1?(A.stage<2&&A.state==='move'?2:1.25)*(pointT<6?1.9:1):1)*(1+hyp(p.vx,p.vy)*.09+(target.live?hyp(e.vx,e.vy)*.07*(1.5-A.nerve):0));p.aimD=Math.max(8,d);p.aimZ=target.live?HT[e.st]*.68:target.z||3.4;
   A.gate=(A.gate||0)-dt;if(A.gate<=0){A.gate=.45;A.go=Math.random()<(opt.size>1?.22:.35)}
   c.fire=!A.passive&&(A.state==='script'?target.live||!target.still&&A.stateT>.25:A.state==='lane'?A.stateT>.25:A.state!=='move'||d<65||A.go&&(opt.size===1||A.stage>1||A.stateT>1));if(A.passive)c.aim=null}
  else if(H){ // nobody to shoot at right now: look out around the bunker, and sweep from side to side
   const old=!A.mem||T-A.mem.t>4;c.peek=A.peek>0&&p.rl<=0;c.aim=(A.mem&&!(T-A.mem.t>12)?Math.atan2(A.mem.y-p.y,A.mem.x-p.x):H.a)+(old?Math.sin(T*.9+p.i*2)*.5:0)}
- else if(A.state==='cover'&&A.mem)c.aim=Math.atan2(A.mem.y-p.y,A.mem.x-p.x);
+ else if(A.state==='cover'&&A.mem){c.peek=last&&A.peek>0&&p.rl<=0;c.aim=Math.atan2(A.mem.y-p.y,A.mem.x-p.x)}
  return c}
 
 // Hit players put a hand up and jog to the sideline

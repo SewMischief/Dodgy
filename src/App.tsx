@@ -21,6 +21,7 @@ import DodgyMenu, { closeDodgyMenu, DodgyNavContext, type GoKey } from './compon
 import { modeTabs, wayBack, placeOf, tabOf, type Mode, type Place, type Screen } from './shell/modes';
 import { loadPlace, openAt, reopened, savePlace } from './shell/place';
 import { loadOutdoor, useOutdoor } from './track/outdoor';
+import { NOT_SAVED, useUnsaved } from './track/unsaved';
 import { DEFAULT_SHORTCUTS, liveEvent } from './events/store';
 import type { DodgyEvent } from './events/types';
 import { SECTION_ICON } from './lib/sectionIcons';
@@ -79,6 +80,7 @@ export default function App() {
   const [startNote, showStartNote] = useToast();
   /** Live's outdoor look (high contrast for bright sun), shared with Track's switch. */
   const outdoor = useOutdoor();
+  const unsaved = useUnsaved();
 
   useEffect(() => {
     void (async () => {
@@ -212,6 +214,8 @@ export default function App() {
   const place = placeOf(screen, !!live);
   const mode = place === 'prep' || place === 'live' || place === 'review' ? place : null;
   const tab = tabOf(screen, !!live);
+  /** A game and Breakouts say what isn't saved on their own field. Plan and the 3D have no room above theirs. */
+  const onField = screen.name === 'sandbox' || (screen.name === 'track' && (screen.start?.name === 'match' || screen.start?.name === 'breakout'));
   const tabs = mode || place === 'team' ? modeTabs(mode ?? 'team', live).map((t) => ({ key: t.key, icon: SECTION_ICON[t.icon], label: t.label, on: t.key === tab, go: () => goTab(t.screen) })) : undefined;
   return (
     <ThemeContext.Provider value={theme}>
@@ -223,6 +227,7 @@ export default function App() {
           {note}
           <div className="startup-said" role="status">{!(trouble && place === 'start') && startNote}</div>
           <div className="app-main">
+            {unsaved && !onField && <p className="not-saved" role="status">{NOT_SAVED}</p>}
             {/* Only on Home, so it never covers a field, a game, or their buttons. */}
             {trouble && place === 'start' && (
               <p className="startup-failed" role="status">
