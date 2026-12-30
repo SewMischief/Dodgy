@@ -4,9 +4,10 @@ import type { Breakout } from '../track/types';
 import { newId } from './store';
 import { checkMade, made } from './version';
 import { creditMarks } from './layerShare';
+import { breakoutToShare, toShare } from '../notes/about';
 
-// Share a layout as a copy-and-paste code or as a .dodgy.json file. Both carry everything:
-// bunkers, zones, field walk layers, our saved breakouts, and the tournament details.
+// Share a layout as a copy-and-paste code or as a .dodgy.json file. Both carry everything anyone else may have:
+// bunkers, zones, field walk layers, our saved breakouts, the team's notes, and the tournament's name, place, and dates.
 const PREFIX = 'DODGY1:';
 
 /** Dodgy's saved breakouts. Field Day has none. */
@@ -14,7 +15,8 @@ const SOLO = import.meta.env?.MODE === 'field';
 const breakoutFile = SOLO ? null : () => import('../track/breakoutFile');
 
 function payload(l: Layout, breakouts: Breakout[] = []) {
-  return { v: 1, made: made(), name: l.name, event: l.event, bunkers: l.bunkers, zones: l.zones, marks: l.marks ?? [], notes: (l.notes ?? []).filter((n) => n.team), ...(breakouts.length && { breakouts: breakouts.map(({ id, name, slots, own }) => ({ id, name, slots, own })) }) };
+  const { event, notes } = toShare(l);
+  return { v: 1, made: made(), name: l.name, event, bunkers: l.bunkers, zones: l.zones, marks: l.marks ?? [], notes, ...(breakouts.length && { breakouts: breakouts.map(breakoutToShare) }) };
 }
 
 /** `breakouts` are our saved ones on this layout (src/track/ours.ts). */

@@ -47,9 +47,10 @@ const put = (typeId, x, y, more) => ({ id: typeId + x + y, typeId, x, y, rot: 0,
   // Every one of them plays for a while, every way to play.
   const played = await ev(`(()=>{const out={};for(let i=0;i<4;i++)for(const mode of ['match','practice','drill'])for(const size of [1,5]){opt.mode=mode;opt.size=size;opt.recap=false;loadLayout(i);startMatch();let bad=0;for(let k=0;k<1500;k++){tick(1/60);if(P.some(p=>!Number.isFinite(p.x+p.y)||p.x<-3||p.x>153||p.y<-3||p.y>123))bad++}const you=P[0];out[LAYOUTS[i].key+' '+mode+' '+size]=[phase,bad]}return out})()`);
   check(Object.values(played).every(([, bad]) => !bad), 'matches, Practice, and the drill run on all four', played);
-  // Nobody is stuck in a blocked start.
-  const out = await ev(`(()=>{opt.mode='match';opt.size=5;opt.recap=false;loadLayout(2);startMatch();while(phase!=='live')tick(1/60);const at=P.map(p=>[p.x,p.y]);for(let k=0;k<360;k++)tick(1/60);return P.map((p,i)=>p.i===0&&!p.side?99:Math.round(Math.hypot(p.x-at[i][0],p.y-at[i][1])))})()`);
-  check(out.every((d) => d > 3), 'bunkers standing on the start are left out, so nobody begins shut in', out);
+  // Nobody is stuck in a blocked start. In each of five, how far whoever got the least far ran: 3 ft if they're shut in, and otherwise 40 or more.
+  // Paint can't get anyone out here, because some stop a few feet out to hold a lane, and only run on after that.
+  const out = await ev(`[1,2,3,4,5].map(()=>{opt.mode='match';opt.size=5;opt.recap=false;loadLayout(2);startMatch();while(phase!=='live')tick(1/60);const at=P.map(p=>(p.safe=99,[p.x,p.y]));for(let k=0;k<360;k++)tick(1/60);return Math.round(Math.min(...P.slice(1).map((p,i)=>Math.hypot(p.x-at[i+1][0],p.y-at[i+1][1]))))})`);
+  check(out.every((d) => d > 20), 'bunkers standing on the start are left out, so nobody begins shut in', out);
 
   // Plays keep to their own field, and a saved field named like a built-in one stays itself.
   check((await ev(`[layoutAt('twin'),layoutAt('mine'),LAYOUTS[layoutAt('World Cup 2026')].bunkers.length>40]`)).join() === '3,0,true', 'a play goes to its own field, by id, and to the built-in ones by name');
