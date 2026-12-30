@@ -967,7 +967,7 @@ function boomAt(x,y,z,yaw,pitch,up){const D=opt.vd*Math.cos(pitch*.6),c=Math.cos
 const tip3=()=>{const h=(fovs()+opt.vw)*DEG/2;return clamp(Math.atan2(opt.vh,opt.vd)-h*.8-.25,0,Math.max(0,Math.atan(Math.tan(h)*.7)-(tall?.15:.11)))};
 // how much of the way from your head to the camera is open, with room around it
 function boomFree(a,b){const n=Math.ceil(hyp(b[0]-a[0],b[1]-a[1],b[2]-a[2])/.4);for(let i=1;i<=n;i++){const k=i/n,x=lerp(a[0],b[0],k),y=lerp(a[1],b[1],k),z=lerp(a[2],b[2],k),r=.25+.35*k;for(const[u,v,w]of[[0,0,-r],[r,0,0],[-r,0,0],[0,r,0],[0,-r,0]])if(solid(x+u,y+v,z+w))return Math.max(0,(i-1)/n)}return 1}
-function boom(x,y,z,yaw,pitch,dt,k){const me=P[0],K=dt?1-Math.exp(-dt*9):1;tpH+=(handOf(me)-tpH)*(dt?1-Math.exp(-dt*7):1); // leaning moves the camera gently, not with a jerk
+function boom(x,y,z,yaw,pitch,dt,k){const me=P[0],K=dt?1-Math.exp(-dt*9):1;tpH+=((me.hd||1)-tpH)*(dt?1-Math.exp(-dt*7):1); // leaning moves the camera gently, not with a jerk. A run switching your marker over doesn't move it: set wide, it would swing on every turn
  if(!tpS||!dt||hyp(tpS[0]-me.lx,tpS[1]-me.ly)>4)tpS=[me.lx,me.ly];tpS[0]+=(me.lx-tpS[0])*K;tpS[1]+=(me.ly-tpS[1])*K;const ax=x-me.lx+tpS[0],ay=y-me.ly+tpS[1],head=[ax,ay,Math.max(z,2.2)+.7];
  let up=0,f=0,b=null;for(const u of[0,1.5,3,5,7]){const c=boomAt(ax,ay,z,yaw,pitch,u);c[0]=clamp(c[0],-OUT3,FW+OUT3);c[1]=clamp(c[1],-OUT3,FH+OUT3);const g=boomFree(head,c);if(g>f+.02){f=g;up=u;b=c}if(g===1)break}
  tpUp+=(up-tpUp)*(dt?1-Math.exp(-dt*7):1);b=boomAt(ax,ay,z,yaw,pitch,tpUp);b[0]=clamp(b[0],-OUT3,FW+OUT3);b[1]=clamp(b[1],-OUT3,FH+OUT3);const g=boomFree(head,b);tpIn=g<tpIn||!dt?g:tpIn+(g-tpIn)*(1-Math.exp(-dt*5));
@@ -1216,7 +1216,7 @@ $('card').addEventListener('pointerdown',e=>{if(e.target!==$('card')||!e.target.
  camG=camF.size>1?{d:spread(),from:opt[pinchKey()]}:{x:e.clientX,y:e.clientY,vh:opt.vh,vs:opt.vs}});
 $('card').addEventListener('pointermove',e=>{if(!camF.has(e.pointerId))return;camF.set(e.pointerId,[e.clientX,e.clientY]);const g=camG;if(!g)return;if(g.d)return pinchTo(g.from,spread()/g.d);if(!opt.view3)return;
  const x=e.clientX-g.x,y=e.clientY-g.y;if(!g.k){if(hyp(x,y)<8)return;g.k=Math.abs(y)>Math.abs(x)?'vh':'vs';g.x=e.clientX;g.y=e.clientY;return}
- g.k==='vh'?setView('vh',g.vh-y*28/(H*.75)):setView('vs',g.vs+x*handOf(P[0])*12/(Math.min(W,H)*.75))});
+ g.k==='vh'?setView('vh',g.vh-y*28/(H*.75)):setView('vs',g.vs+x*(P[0].hd||1)*12/(Math.min(W,H)*.75))});
 // the finger that's left after a pinch does nothing, so letting go can't nudge the camera
 for(const t of['pointerup','pointercancel'])$('card').addEventListener(t,e=>{if(camF.delete(e.pointerId)){camG=null;save()}});
 $('card').addEventListener('wheel',e=>{if(e.target!==$('card')||!e.target.classList.contains('cam'))return;e.preventDefault();pinchTo(opt[pinchKey()],Math.exp(-clamp(e.deltaY,-60,60)*(e.ctrlKey?.01:.003)));save()},{passive:false});
