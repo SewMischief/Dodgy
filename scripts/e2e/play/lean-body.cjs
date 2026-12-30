@@ -1,8 +1,8 @@
-// However far you or an opp leans, standing or crouched: the back tips 20 degrees at most, the neck and legs never stretch, both feet are on the
-// ground, your head stays where you see from, and paint counts where the body is drawn, hips and collar.
+// However far you or an opp leans, standing or crouched: the back tips 41 degrees at most, the neck and legs never stretch, both feet are on the
+// ground, the far one up on its toes, your head stays where you see from, and paint counts where the body is drawn, hips and collar.
 module.exports=[['_every lean',`(()=>{toMenu();opt.view3=1;opt.mode='practice';opt.size=1;loadLayout(0);startMatch();while(phase!=='live')tick(1/60);const o={},at=(f,j)=>{const e=f.who.mesh.skeleton.bones[j].matrix.elements;return[e[12],e[13],e[14]]};let rest=0;
 for(const who of[0,1])for(const st of[0,1]){const p=P[who],r={tip:0,neck:0,leg:0,float:0,head:0,hips:0,collar:0,step:0};let last=null;for(const hd of[1,-1])for(let k=0;k<=64;k++){const l=(k-32)/10,a=.7;Object.assign(p,{st,low:!!st,prone:false,hd,a,vx:0,vy:0,dive:0,slide:0,rl:0,out:false,lx:-Math.sin(a)*l,ly:Math.cos(a)*l});let f;for(let i=0;i<(k?6:90);i++)f=pose(p,px(p),py(p),a,1/60);
 if(Math.abs(l)<.05)rest=0;const H=at(f,JT.pelvis),C=f.who.mesh.skeleton.bones[JT.chest].matrix.elements,U=[C[4],C[5],C[6]],n=hyp(hyp(U[0],U[1]),U[2]),top=[0,1,2].map(i=>C[12+i]+U[i]/n*2),hd3=at(f,JT.head),m=(x,v)=>r[x]=Math.max(r[x],+v.toFixed(2));
 m('tip',Math.asin(Math.abs(U[2])/n)/DEG);m('neck',hyp(hyp(hd3[0]-top[0],hd3[1]-top[1]),hd3[2]-top[2]));m('head',Math.abs(hd3[2]));m('hips',Math.abs(H[2]+l-l*bend(p,H[1])));m('collar',Math.abs(top[2]+l-l*bend(p,top[1])));
-const F=[];for(const[t,s,q]of[[JT.thighL,JT.shinL,JT.footL],[JT.thighR,JT.shinR,JT.footR]]){const A=at(f,t),K=at(f,s),B=at(f,q),d=(x,y)=>Math.hypot(...x.map((v,i)=>v-y[i]));m('leg',d(K,B)-L4);m('float',st&&B[1]>.3?0:B[1]-FOOT);F.push(B[2])}
+const F=[];for(const[t,s,q]of[[JT.thighL,JT.shinL,JT.footL],[JT.thighR,JT.shinR,JT.footR]]){const A=at(f,t),K=at(f,s),B=at(f,q),d=(x,y)=>Math.hypot(...x.map((v,i)=>v-y[i]));m('leg',d(K,B)-L4);m('float',st&&B[1]>.3?0:B[1]-FOOT-.58*Math.max(0,Math.sin(-f.ft[F.length][3])));F.push(B[2])}
 if(last&&k)m('step',Math.max(...F.map((v,i)=>Math.abs(v+l-last[i]))));last=F.map(v=>v+l)}o[(who?'opp ':'you ')+(st?'crouched':'standing')]=r}toMenu();return o})()`]];
