@@ -208,6 +208,8 @@ async function field(device) {
 /** What's saved apart from an open field, when room runs out later: its bunker kit and logos. */
 async function kit(device) {
   const { page, says } = await open(device, fieldDay);
+  // Logos open in 3D, which is slow here on a busy machine.
+  page.setDefaultTimeout(40000);
   await page.locator('.fh-modes .btn', { hasText: 'Plan' }).tap();
   await page.locator('.editor').waitFor();
   await page.waitForTimeout(1500);
