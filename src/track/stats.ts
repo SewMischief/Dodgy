@@ -1,5 +1,5 @@
 import type { Match, Phase, Point, Side, TeamKey, Tournament, TrackEvent, PenaltyLevel } from './types';
-import { beatList, evOrder, lineup, normX, sortEvents, teamSide } from './logic';
+import { beatList, evOrder, lineup, normX, pkey, sortEvents, teamSide } from './logic';
 import { isUnknown } from './unknown';
 import { fmtSecs } from './watch';
 import { aliveFor, cutShort, isOwn } from './ownSteps';
@@ -128,7 +128,9 @@ export function computeStats(list: Ctx[], f: Filter): Stats {
       if (!p.done || !p.started) return;
       const bl = beatList(p);
       const beatIndex = (e: Pick<TrackEvent, 'phase' | 'beat'>) => bl.findIndex((b) => b.phase === e.phase && b.beat === e.beat) + 1;
-      const evs = sortEvents(p.events);
+      // Before v4.40, a penalty on someone already out put them out a second time.
+      const gone = new Set<string>();
+      const evs = sortEvents(p.events).filter((e) => e.kind !== 'out' || (!gone.has(pkey(e.team, e.player)) && gone.add(pkey(e.team, e.player))));
       for (const k of keys) {
         const side = teamSide(p, k);
         if (f.side && side !== f.side) continue;

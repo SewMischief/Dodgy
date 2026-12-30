@@ -5,9 +5,9 @@
 
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { newId } from '../lib/store';
-import { pkey, stateAt, teamSide } from './logic';
-import { isOwn } from './ownSteps';
-import { PENALTY_LABEL, type Phase, type Point, type TeamKey, type TrackEvent } from './types';
+import { pkey, setResult, stateAt, teamSide } from './logic';
+import { endAt, fromTalk, isOwn, type Own } from './ownSteps';
+import { PENALTY_LABEL, type Match, type Phase, type Point, type TeamKey, type TrackEvent } from './types';
 import { parseLines, pointSaid, type Call, type Ctx } from './voice';
 import { FACT_INFO } from './voiceWords';
 
@@ -117,6 +117,37 @@ export function planTalk(
     parts.push({ pid: p.id, plan });
   }
   return { rows, parts };
+}
+
+/**
+ * The game with what a talk does saved in it. `live`: the point it was made in, as it happened, and `t` when that was. A
+ * finished point's result changes as it does by hand: the ends after it follow, and how it ended isn't known any more.
+ * A point still going isn't ended here.
+ */
+export function withTalk(m: Match, parts: Array<{ pid: string; plan: Plan }>, { live, t }: { live?: string; t?: number }): Match {
+  const points = m.points.map((p) => {
+    const plan = parts.find((x) => x.pid === p.id)?.plan;
+    if (!plan) return p;
+    const fixed = p.events.filter((e) => !plan.removes.includes(e.id));
+    if (!isOwn(p)) {
+      const events = fixed.map((e) => {
+        const fix = plan.patches.find((x) => x.id === e.id);
+        return fix ? { ...e, ...fix.patch } : e;
+      });
+      return { ...p, events: [...events, ...plan.events], beats: plan.beats };
+    }
+    let q: Own = { ...p, events: fixed };
+    for (const { id, patch } of plan.patches) {
+      if (patch.x !== undefined && patch.y !== undefined) q = endAt(q, id, [patch.x, patch.y], newId);
+      else q = { ...q, events: q.events.map((e) => (e.id === id ? { ...e, ...patch } : e)) };
+    }
+    if (p.id === live && plan.end.phase === 2) q.beats = [q.beats[0], q.beats[1], 1];
+    return fromTalk(q, plan.events, p.id === live, p.id === live ? t : undefined);
+  });
+  return parts.reduce((g, { pid, plan }) => {
+    const i = g.points.findIndex((p) => p.id === pid);
+    return plan.winner && g.points[i]?.done ? setResult(g, i, { winner: plan.winner, cause: undefined }) : g;
+  }, { ...m, points });
 }
 
 /** calls: in the order said. start: the moment the talk was made (live), or the point's start (a retelling). */

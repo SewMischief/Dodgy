@@ -4,6 +4,7 @@ import { looking, moveOf } from './breakoutPlay';
 import { type Shot, shotFrom, spot } from './runs';
 import { isOwn, playedOf } from './ownSteps';
 import { startSpot } from './startSpot';
+import { unknownCount, withUnknowns } from './unknown';
 import type { Split } from './iconShape';
 import type { Breakout, Match, Phase, Point, Side, TeamKey, TrackEvent } from './types';
 
@@ -176,11 +177,24 @@ export function newPoint(m: Match, prev?: Point): Point {
   return {
     id: newId(),
     sideA: last ? nextSide(last) : m.pitA,
-    lineupA: prev ? [...prev.lineupA] : [],
-    lineupB: prev ? [...prev.lineupB] : [],
+    lineupA: prev ? sameAgain(m, 'A', prev.lineupA) : [],
+    lineupB: prev ? sameAgain(m, 'B', prev.lineupB) : [],
     events: [],
     beats: [1, 0, 0],
   };
+}
+
+/**
+ * The same players for the next point. After a point a team started short, that's the five from before it. When someone
+ * else came on, or nobody saw the ones before, who makes it five isn't known, so they're a "?" until the scout says.
+ */
+function sameAgain(m: Match, k: TeamKey, ids: string[]): string[] {
+  const short = (p: Point) => (k === 'A' ? p.shortA : p.shortB) ?? 0;
+  const last = m.points.at(-1);
+  if (!last || !short(last) || ids.join() !== lineup(last, k).join()) return [...ids];
+  const before = [...m.points].reverse().find((p) => !short(p));
+  const five = before ? lineup(before, k) : [];
+  return five.length > ids.length && ids.every((x) => five.includes(x)) ? [...five] : withUnknowns(ids, unknownCount(ids) + short(last));
 }
 
 /**
