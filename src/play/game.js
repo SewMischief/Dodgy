@@ -135,12 +135,12 @@ function setPeek(p,a){const top=p.prone?2:0;if(hyp(p.vx,p.vy)>10||p.dive>0){p.tx
  if(p.pst!=null&&(p.pst<=r)&&ok(p.pl,p.pst))return put(p.pl,p.pst);
  for(let st=r;st>=top;st--){for(const l0 of[0,.6,-.6,1.2,-1.2,1.8,-1.8,2.4,-2.4]){const l=l0*p.hd;if(ok(l,st)){const m=l+.2*Math.sign(l);return put(ok(m,st)?m:l,st)}}} // a touch past the edge, so nothing grazes
  return p.pst!=null&&p.pst<=r?put(p.pl,p.pst):put(0,r)}
-// Tipping the device: lean out on that side only, just far enough to clear the bunker. Where the way is blocked
-// (the middle of a snake), come up over the top on that side instead. You can lean anywhere (Goldy, Dec 29): with no bunker
+// Leaning out on one side only, just far enough to clear the bunker. Where the way is blocked (the middle of a snake), come up
+// over the top on that side instead, but a tip of the device alone (flat) keeps you as low as you were (Goldy, Dec 29): only shooting brings you up. You can lean anywhere (Goldy, Dec 29): with no bunker
 // within LEANBY feet there's no edge to clear, so you lean out OPENLEAN feet, about a body's width.
 const LEANBY=5,OPENLEAN=1.8;
-function setSide(p,a,dir,far=1){const top=p.prone?2:0,r=p.low?p.rest:0,at=l=>[p.x-Math.sin(a)*l*dir,p.y+Math.cos(a)*l*dir],free=l=>!solid(...at(l),.3,1),clear=(l,st)=>free(l)&&gunClear(...at(l),CG[st],a)&&gunClear(...at(l),CE[st],a);
- if(p.dir!==dir||p.sr!==r||!clear(p.sl,p.sst)){let best=null;for(let st=r;st>=top&&!best;st--)for(let l=st===r?.6:.4;l<(st===r?2.9:1.1);l+=.2)if(clear(l,st)){best=[clear(l+.2,st)?l+.2:l,st];break}
+function setSide(p,a,dir,far=1,flat=false){const r=p.low?p.rest:0,top=flat?r:p.prone?2:0,at=l=>[p.x-Math.sin(a)*l*dir,p.y+Math.cos(a)*l*dir],free=l=>!solid(...at(l),.3,1),clear=(l,st)=>free(l)&&gunClear(...at(l),CG[st],a)&&gunClear(...at(l),CE[st],a);
+ if(p.dir!==dir||p.sr!==r||flat&&p.sst<r||!clear(p.sl,p.sst)){let best=null;for(let st=r;st>=top&&!best;st--)for(let l=st===r?.6:.4;l<(st===r?2.9:1.1);l+=.2)if(clear(l,st)){best=[clear(l+.2,st)?l+.2:l,st];break}
   if(!best){let l=.6;while(l<1.4&&free(l+.2))l+=.2;best=[free(l)?l:0,r]}if(best[1]===r&&!bunkerBy(p,LEANBY))while(best[0]<OPENLEAN-.1&&clear(best[0]+.2,r))best[0]+=.2;p.dir=dir;p.sr=r;[p.sl,p.sst]=best}
  // far runs from 0, tucked in, through 1, just clear of the edge, to 2, as far as you can lean
  p.pst=null;p.pop=p.sst===r||far<.5?-1:p.sst;let l=p.sl*Math.min(1,far);if(far>1)for(const w=p.sl+(far-1)*Math.max(0,3.2-p.sl);l+.1<=w&&free(l+.1);)l+=.1;p.tx=-Math.sin(a)*l*dir;p.ty=Math.cos(a)*l*dir}
@@ -188,7 +188,7 @@ function step(p,c,dt){ // c: mx,my (0..1), aim, fire, dive, reload
  if(c.aim!=null){const d=adiff(c.aim,p.a);p.a+=p.ai?clamp(d,-16*dt,16*dt):clamp(d*14,-11,11)*dt}
  else if(sp>4&&p.dive<=0){const d=adiff(Math.atan2(p.vy,p.vx),p.a);p.a+=clamp(d,-9*dt,9*dt)}
  const side=!p.ai&&c.lean&&hyp(p.vx,p.vy)<10&&p.dive<=0;if(!side)p.dir=0;
- if(side)setSide(p,p.a,c.lean,c.far);else if(out&&(p.rl<=0||c.peek)){if(p.ai)setLean(p,c.aim??p.a);else setPeek(p,p.a)}else{p.tx=p.ty=0;p.pop=-1;p.pst=null}
+ if(side)setSide(p,p.a,c.lean,c.far,c.tip&&!c.fire);else if(out&&(p.rl<=0||c.peek)){if(p.ai)setLean(p,c.aim??p.a);else setPeek(p,p.a)}else{p.tx=p.ty=0;p.pop=-1;p.pst=null}
  if(!p.ai){const k=low01(p),z=CE[p.st]-LAID*laid(p);if(k<1)p.ez=p.e0+(z-p.e0)*k+hop(p);else p.ez+=(z-p.ez)*(1-Math.exp(-dt*15))}const lk=1-Math.exp(-dt*(p.ai?17:13));let ax=(p.tx-p.lx)*lk,ay=(p.ty-p.ly)*lk;
  // leaning by holding beside the stick eases in and out instead of popping
  if(c.soft||p.soft){const d=hyp(ax,ay);p.lv=Math.min(14,(p.soft&&hyp(p.tx-p.lx,p.ty-p.ly)>.15?p.lv:0)+110*dt);p.soft=!!c.soft||hyp(p.lx,p.ly)>.1;if(d>p.lv*dt){ax*=p.lv*dt/d;ay*=p.lv*dt/d}}
@@ -196,7 +196,7 @@ function step(p,c,dt){ // c: mx,my (0..1), aim, fire, dive, reload
  {const s=p.ty*Math.cos(p.a)-p.tx*Math.sin(p.a);if(p.ai&&Math.abs(s)>.35)p.hd=Math.sign(s)}
  const M=p.m;if(p.rl>0){p.rl-=dt;if(p.rl<=0){p.pods-=M.inf?0:1;p.hop=Math.min(M.hop,p.hop+M.pod)}}
  else if((c.reload||(p.hop<=0&&c.fire))&&p.pods>0&&p.hop<M.hop-10){p.rl=1.7;sfx('pod',p.x)}
- if(c.fire&&p.cd<=0&&p.rl<=0&&p.dive<=0&&p.hop>0&&hyp(p.lx-p.tx,p.ly-p.ty)<.45&&(p.ai?Math.abs(adiff(c.aim??p.a,p.a))<.2&&(T*.9+p.i*.37)%1<(p.ai.rate||1):Math.abs(p.ez-CE[p.st]+LAID*laid(p))<.35))shoot(p,c)}
+ if(c.fire&&p.cd<=0&&p.rl<=0&&p.dive<=0&&p.hop>0&&!(c.tip&&p.pop>=0&&p.pop<p.st)&&hyp(p.lx-p.tx,p.ly-p.ty)<.45&&(p.ai?Math.abs(adiff(c.aim??p.a,p.a))<.2&&(T*.9+p.i*.37)%1<(p.ai.rate||1):Math.abs(p.ez-CE[p.st]+LAID*laid(p))<.35))shoot(p,c)}
 function shoot(p,c){const M=p.m;p.cd=Math.max(p.cd,-1/60)+1/M.bps;p.hop--;p.stats.shots++;p.lastFire=T;
  // opponents and teammates allow for drop, and for some of their own running
  if(p.ai){const d=p.aimD,a=p.a-(p.vy*Math.cos(p.a)-p.vx*Math.sin(p.a))/V0*.4;launch(p,a,Math.atan2(p.aimZ-gunZ(p)+drop(d),d),gunZ(p))}
@@ -502,7 +502,7 @@ function landing(p){let ref=1e9;{let bo=7*DEG;for(const e of P)if(e.side&&!e.out
  for(let i=0;i<360;i++){const n=d<8?4:1;for(let j=0;j<n;j++){const s=h/n,k=1-KD*hyp(vx,vy,vz)*s;vx*=k;vy*=k;vz=vz*k-G*s;const ax=x,ay=y,az=z;x+=vx*s;y+=vy*s;z+=vz*s;t+=s;const w=through(ax,ay,az,x,y,z);if(w){x=w.x;y=w.y;z=w.z}d=hyp(x-X,y-Y);if(z<=0)return{x,y,z:0,d,k:'turf'};
    for(const e of P)if(e.side&&!e.out&&z<topOf(e)&&hyp(x-e.x-e.lx*bend(e,z)-e.vx*t,y-e.y-e.ly*bend(e,z)-e.vy*t)<wide(e))return{x,y,z,d,k:'opp',e};if(w)return{x,y,z,d,k:'bunker'}}
   if(d>=ref+1.5)return{x,y,z,d,k:'past'}}return{x,y,z,d,k:'none'}}
-function human(p){S.moved=hyp(p.vx,p.vy)>4?S.moved+1/60:0;S.slid=p.slide>0?.4:S.slid-1/60;const mv=S.move;S.move=null;if(mv&&mv.k==='rise')crouch();const run15=hyp(p.vx,p.vy)>=15;const c={mx:0,my:0,aim:null,fire:false,dive:S.dive&&run15||!!mv&&mv.k==='dive',slide:mv&&mv.k==='slide'?mv.a:null,go:mv?mv.a:null,prone:S.dive&&!run15||!!mv&&mv.k==='prone',reload:S.rel,duck:opt.duck,peek:false,lean:0,far:1,soft:false};S.dive=S.rel=false;
+function human(p){S.moved=hyp(p.vx,p.vy)>4?S.moved+1/60:0;S.slid=p.slide>0?.4:S.slid-1/60;const mv=S.move;S.move=null;if(mv&&mv.k==='rise')crouch();const run15=hyp(p.vx,p.vy)>=15;const c={mx:0,my:0,aim:null,fire:false,dive:S.dive&&run15||!!mv&&mv.k==='dive',slide:mv&&mv.k==='slide'?mv.a:null,go:mv?mv.a:null,prone:S.dive&&!run15||!!mv&&mv.k==='prone',reload:S.rel,duck:opt.duck,peek:false,lean:0,far:1,soft:false,tip:false};S.dive=S.rel=false;
  if(S.fly>0){S.fly-=1/60;c.aim=p.a;c.dive=c.reload=c.peek=false;c.slide=null;S.post=null;return c}
  let r=0,f=0;const R=stickR;if(S.m&&S.m.held&&!mv&&p.dive<=0&&p.slide<=0&&!(p.glide>0)){S.m.held=false;S.m.tr=[];S.m.rest=[S.m.x,S.m.y]}
  if(S.m&&S.m.rest&&hyp(S.m.x-S.m.rest[0],S.m.y-S.m.rest[1])>R*.3)S.m.rest=null;if(S.m&&!S.m.held&&!(S.m.rest&&(p.prone&&!S.m.slow||p.slid))){const dx=S.m.x-S.m.ox,dy=S.m.y-S.m.oy,d=hyp(dx,dy);if(d>R*.14){const k=Math.min(S.m.rest?.6:1,d/(R*.85));r=dx/d*k;f=-dy/d*k}}
@@ -511,9 +511,9 @@ function human(p){S.moved=hyp(p.vx,p.vy)>4?S.moved+1/60:0;S.slid=p.slide>0?.4:S.
  if(p.slid){const push=kx||ky||S.m&&(S.m.held||hyp(S.m.x-S.m.ox,S.m.y-S.m.oy)>R*.14);if(!p.low||p.prone)p.slid=0;else if(!push)p.slid=2;else if(p.slid===2&&hyp(r,f)>.72)crouch()}
  /* Post Up (S.peek) only holds a lean. While it's on, you stay out where you were left, by your thumb, a tip, or Shoot, until you
     run, slide, or dive. While it's off, letting go brings you back in. The side you lean out picks your hand, and it stays (Goldy, Dec 29).
-    Pushing off to run ends a tip's lean right away, so a device held a little tipped doesn't drag you sideways. */
- {const L=S.lt?{s:S.lt.s,k:S.lt.k}:tilt.on&&tilt.lean&&!(p.st===0&&hyp(r,f)>.5)?{s:tilt.lean,k:1}:null,hold=S.peek&&hyp(r,f)<=.5&&!c.dive&&c.slide==null;if(L)S.hd=L.s;p.hd=S.hd;
-  S.post=!hold?null:!L?S.post:L.k>.1?L:null;const l=L||S.post;if(l){c.lean=l.s;c.far=l.k;c.soft=!!(S.lt||S.post)}c.peek=hold&&p.pst!=null&&!!(p.tx||p.ty||p.pop>=0)}
+    Moving ends a tip's lean right away, and however you hold the device by then is the new center. */
+ {if(hyp(r,f)>.5||p.dive>0||p.slide>0)center();const L=S.lt?{s:S.lt.s,k:S.lt.k}:tilt.on&&tilt.lean?{s:tilt.lean,k:1,tip:true}:null,hold=S.peek&&hyp(r,f)<=.5&&!c.dive&&c.slide==null;if(L)S.hd=L.s;p.hd=S.hd;
+  S.post=!hold?null:!L?S.post:L.k>.1?L:null;const l=L||S.post;if(l){c.lean=l.s;c.far=l.k;c.tip=!!l.tip;c.soft=!!(S.lt||S.post)}c.peek=hold&&p.pst!=null&&!!(p.tx||p.ty||p.pop>=0)}
  if(f<0)f*=.8;
  if(tilt.y||tilt.p){turn(tilt.y,tilt.p);tilt.y=tilt.p=0}
  aimHelp(p,1/60);const a=p.a=view.yaw,cs=Math.cos(a),sn=Math.sin(a);c.mx=cs*f-sn*r;c.my=sn*f+cs*r;c.aim=a;c.fire=firing();return c}
@@ -524,18 +524,30 @@ function takeOver(e){let m=null,bd=1e9;for(const p of P)if(!p.side&&!p.out){cons
  e.safe=2.2;S.fly=1.25;e.ez=CE[e.st];e.pst=null;view.yaw=e.a;view.pitch=0;return m}
 
 /* Tilt: turning the device turns your aim by the same amount, on top of your thumb.
-   Tipping it sideways, like a steering wheel, leans you out that side, at a bunker or in the open. Level brings you back in.
+   Tipping it sideways, like a steering wheel, leans you out that side, at a bunker or in the open. Tipping back brings you in.
+   You're tucked in unless you tip on purpose (Goldy, Dec 29), so there's no fixed level. tilt.tip is how far you've tipped from the
+   center, and the center drifts to however you hold it, unless you're leaned out. Moving, or a tap on the stick, centers it at once.
+   Only a real tip counts: gravity has to swing across the screen and the screen has to spin by the same amount. Turning to aim while
+   you lean back does just one of those.
    Browsers only share motion after a tap and a yes. */
-const tilt={y:0,p:0,q:null,r:null,level:0,lean:0,fresh:true,on:false,seen:false,at:null};
+const tilt={y:0,p:0,q:null,r:null,w:null,dw:0,dz:0,t0:0,tip:0,top:0,low:0,last:0,lean:0,on:false,seen:false,at:null};
+const TILT={out:10,in:6,drift:1.5}; // degrees to lean out, degrees to come back in, and seconds for the center to follow your hold
+function center(){tilt.tip=tilt.dw=tilt.dz=tilt.top=tilt.low=tilt.last=tilt.lean=0}
+// w: which way is down on the screen, and z: how far the screen spun, both in degrees clockwise, added up over a twentieth of a second
+function tipBy(w,z,t){const k=tilt;if(k.w!=null){let d=w-k.w;d-=360*Math.round(d/360);k.dw+=d;k.dz+=z}k.w=w;const ms=t-k.t0;if(ms<50)return;k.t0=t;
+ const d=k.dw*k.dz>0?Math.sign(k.dw)*Math.min(Math.abs(k.dw),Math.abs(k.dz)):0;k.dw=k.dz=0;k.tip+=d;
+ // back in at half of your farthest tip, so you don't have to find level again
+ if(k.lean){const a=k.tip*k.lean;k.top=Math.max(k.top,a);if(a<Math.max(TILT.in,k.top/2)){k.last=k.lean;k.low=Math.max(0,a);k.lean=0}return}
+ k.tip*=Math.exp(-Math.min(ms,250)/1000/TILT.drift);const s=Math.sign(k.tip),a=Math.abs(k.tip);if(s===k.last)k.low=Math.min(k.low,a);else k.low=0;
+ if(a>TILT.out&&a>k.low+TILT.out*.8){k.lean=s;k.top=a}}
 function onTilt(e){if(e.beta==null||e.gamma==null)return;tilt.seen=true;const h=DEG/2,a=(e.alpha||0)*h,b=e.beta*h,g=e.gamma*h,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),cg=Math.cos(g),sg=Math.sin(g);
  const A=((screen.orientation&&screen.orientation.angle)??window.orientation??0)*DEG,ux=-Math.cos(A)*Math.cos(2*b)*Math.sin(2*g)-Math.sin(A)*Math.sin(2*b),r=Math.asin(clamp(-ux,-1,1))/DEG,dr=tilt.r==null?0:r-tilt.r;tilt.r=r;
- // how you hold it before the point starts counts as level
- if(phase==='look'||phase==='count'||tilt.fresh){tilt.level=tilt.fresh?clamp(r,-15,15):clamp(tilt.level+(r-tilt.level)*.08,-15,15);tilt.fresh=false;tilt.lean=0}
- else{const d=r-tilt.level,s=Math.sign(d),o=tilt.lean;tilt.lean=Math.abs(d)>(o===s?6:10)?s:0}
- const q=[ca*cb*cg-sa*sb*sg,ca*sb*cg-sa*cb*sg,ca*cb*sg+sa*sb*cg,ca*sb*sg+sa*cb*cg],o=tilt.q,t=e.timeStamp;tilt.q=q;q.t=t;if(!o||phase!=='live'||paused||S.fly>0)return;
+ const q=[ca*cb*cg-sa*sb*sg,ca*sb*cg-sa*cb*sg,ca*cb*sg+sa*sb*cg,ca*sb*sg+sa*cb*cg],o=tilt.q,t=e.timeStamp;tilt.q=q;q.t=t;
+ const live=phase==='live'&&!paused&&S.fly<=0;if(!live)center();if(!o)return;
  // small rotation since the last reading, in the device's own axes
- const s=Math.sign(o[0]*q[0]+o[1]*q[1]+o[2]*q[2]+o[3]*q[3])||1,rx=2*s*(o[0]*q[1]-o[1]*q[0]-o[2]*q[3]+o[3]*q[2]),ry=2*s*(o[0]*q[2]+o[1]*q[3]-o[2]*q[0]-o[3]*q[1]),rz=0;
- const dt=Math.max(.004,(t-o.t)/1000),n=hyp(rx,ry);if(n>.4||n/dt<.9*DEG)return; // hand shake is ignored
+ const s=Math.sign(o[0]*q[0]+o[1]*q[1]+o[2]*q[2]+o[3]*q[3])||1,rx=2*s*(o[0]*q[1]-o[1]*q[0]-o[2]*q[3]+o[3]*q[2]),ry=2*s*(o[0]*q[2]+o[1]*q[3]-o[2]*q[0]-o[3]*q[1]),rz=2*s*(o[0]*q[3]-o[1]*q[2]+o[2]*q[1]-o[3]*q[0]);
+ {const vx=ux,vy=Math.cos(A)*Math.sin(2*b)-Math.sin(A)*Math.cos(2*b)*Math.sin(2*g);tipBy(Math.atan2(-vx,hyp(vy,.2))/DEG,-rz/DEG,t)}
+ if(!live)return;const dt=Math.max(.004,(t-o.t)/1000),n=hyp(rx,ry);if(n>.4||n/dt<.9*DEG)return; // hand shake is ignored
  const k=1.5*S.slow/(S.zoom?ZOOM*.7:1)*(Math.abs(dr)*DEG>1.2*n?.2:1); // a sideways tip barely moves the aim
  tilt.y-=(rx*Math.sin(A)+ry*Math.cos(A))*k;tilt.p+=(rx*Math.cos(A)-ry*Math.sin(A))*k;if(n/dt>4*DEG)S.lookT=0}
 async function startTilt(){if(tilt.on)return true;try{
@@ -544,7 +556,7 @@ async function startTilt(){if(tilt.on)return true;try{
   // Some browsers share motion only with the page around this one
   for(const w of new Set([window,parent])){(tilt.at=w).addEventListener('deviceorientation',onTilt);await new Promise(f=>setTimeout(f,1000));if(tilt.seen)break;w.removeEventListener('deviceorientation',onTilt)}if(!tilt.seen)throw 0;return tilt.on=true}
  catch(e){stopTilt();return false}}
-function stopTilt(){if(tilt.at)tilt.at.removeEventListener('deviceorientation',onTilt);tilt.on=tilt.seen=false;tilt.q=tilt.r=null;tilt.lean=0;tilt.fresh=true;tilt.y=tilt.p=0}
+function stopTilt(){if(tilt.at)tilt.at.removeEventListener('deviceorientation',onTilt);tilt.on=tilt.seen=false;tilt.q=tilt.r=tilt.w=null;tilt.t0=0;center();tilt.y=tilt.p=0}
 
 function pdown(e){audio();if(phase==='replay'){after();return}if(phase==='recap'){if(!paused&&recap.t>.5)endRecap();return}if($('hud').hidden||paused)return;e.preventDefault();
  if((onStick(e.clientX,e.clientY)||(e.clientX<W*(tall?.45:.42))===stickHome()[0]<W/2)&&!S.m&&!S.lt){const s=besideStick(e.clientX,e.clientY),p=P[0];if(s&&(phase==='live'||phase==='look'||phase==='count')&&!p.out&&S.fly<=0&&hyp(p.vx,p.vy)<10&&!(p.dive>0||p.slide>0||p.glide>0)){S.hd=s;S.lt={id:e.pointerId,s,tr:[[e.clientX,e.clientY,e.timeStamp]],x:e.clientX,y:e.clientY,k:1,far:(s<0?e.clientX:W-e.clientX)};return}
@@ -580,10 +592,11 @@ function flick(o,t){const p=P[0];if(o.held)return true;if(o.up){if(t-o.up[0]>=UP
  // where you flicked, pulled toward where you were already going the faster you run
  else{const g=view.yaw+Math.atan2(x,-y),k=.47*Math.min(1,sp/30);m={k:'slide',a:Math.atan2(Math.sin(g)+Math.sin(a)*k,Math.cos(g)+Math.cos(a)*k)}}
  S.move=m;o.held=true;o.rest=null;o.far=99;return true}
-function pup(e){if(S.lt&&S.lt.id===e.pointerId)S.lt=null;S.fire.delete(e.pointerId);S.looks.delete(e.pointerId);const o=S.m;if(o&&o.id===e.pointerId){if(e.type==='pointerup')flickUp(o,e.timeStamp);S.m=null;if(e.type==='pointerup'&&o.far<10&&e.timeStamp-o.t<300){if(o.on)crouch()}}}
+function pup(e){if(S.lt&&S.lt.id===e.pointerId)S.lt=null;S.fire.delete(e.pointerId);S.looks.delete(e.pointerId);const o=S.m;if(o&&o.id===e.pointerId){if(e.type==='pointerup')flickUp(o,e.timeStamp);S.m=null;if(e.type==='pointerup'&&o.far<10&&e.timeStamp-o.t<300){if(o.on){if(tilt.lean&&P[0].low){center();S.post=null}else crouch()}}}}
+// While a tip has you leaned out low, a tap on the Run stick only tucks you in, and that's the new center. Otherwise
 // a quick tap on the Run stick, or the Crouch button: flat goes to a crouch, a crouch stands up, and standing crouches.
 // Only that, a flick up, or a fresh push after a slide ever gets you up. In the middle of a slide, you pop up out of it still moving.
-function crouch(){const p=P[0];if(phase!=='live'||p.out||S.fly>0)return;if(p.prone)p.prone=false;else p.low=!p.low;p.auto=false;p.stay=!p.low;p.stayAt=[p.x,p.y]}
+function crouch(){const p=P[0];if(phase!=='live'||p.out||S.fly>0)return;if(p.prone)p.prone=false;else p.low=!p.low;center();p.auto=false;p.stay=!p.low;p.stayAt=[p.x,p.y]}
 
 /* ---------- the 3D field ---------- */
 // field x, y, height -> 3D x, z, y
