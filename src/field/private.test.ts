@@ -13,6 +13,7 @@ test('our people, notes to Goldy, and the team’s own app are caught in Field D
   for (const name of [...UPRISING.players, ...UPRISING.coaches, ...UPRISING.staff]) assert.deepEqual(privateIn(`x={players:["${name}"]}`), [name]);
   assert.deepEqual(privateIn('note:`Goldy (Dec 22): 35 in across`'), ['Goldy']);
   assert.deepEqual(privateIn('fetch("https://logistics.sewmischief.com/api")'), ['logistics.sewmischief.com']);
+  assert.deepEqual(privateIn('text:`Marks this team as us (Seattle Uprising).`'), ['Seattle Uprising']);
   // The Uprising logo is one of the set ones, and Play has a made-up player called Viper.
   assert.deepEqual(privateIn('["Uprising",512,428],["Blitz","Onyx","Rook","Viper","Zed"]'), []);
 });
