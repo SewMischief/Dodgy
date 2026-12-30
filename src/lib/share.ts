@@ -1,9 +1,9 @@
 import type { Layout, LayoutNote, Mark } from './types';
-import { cleanBunkers, cleanEvent, cleanMarks, cleanNotes, cleanZones } from './importCheck';
+import { cameIn, cleanBunkers, cleanEvent, cleanMarks, cleanNotes, cleanZones } from './importCheck';
 import type { Breakout } from '../track/types';
 import { newId } from './store';
 import { checkMade, made } from './version';
-import { creditMarks } from './layerShare';
+import { creditMarks, sentMarks } from './layerShare';
 import { breakoutToShare, toShare } from '../notes/about';
 
 // Share a layout as a copy-and-paste code or as a .dodgy.json file. Both carry everything anyone else may have:
@@ -15,8 +15,8 @@ const SOLO = import.meta.env?.MODE === 'field';
 const breakoutFile = SOLO ? null : () => import('../track/breakoutFile');
 
 function payload(l: Layout, breakouts: Breakout[] = []) {
-  const { event, notes } = toShare(l);
-  return { v: 1, made: made(), name: l.name, event, bunkers: l.bunkers, zones: l.zones, marks: l.marks ?? [], notes, ...(breakouts.length && { breakouts: breakouts.map(breakoutToShare) }) };
+  const { event, notes, marks } = toShare(l);
+  return { v: 1, made: made(), name: l.name, event, bunkers: l.bunkers, zones: l.zones, marks, notes, ...(breakouts.length && { breakouts: breakouts.map(breakoutToShare) }) };
 }
 
 /** `breakouts` are our saved ones on this layout (src/track/ours.ts). */
@@ -58,7 +58,7 @@ export function codeToLayout(text: string): Layout {
     updatedAt: now,
     bunkers: cleanBunkers(data.bunkers),
     zones: cleanZones(data.zones),
-    marks: cleanMarks(data.marks),
+    marks: cameIn(cleanMarks(data.marks)),
     notes: cleanNotes(Array.isArray(data.notes) ? (data.notes as unknown[]).filter((n) => !!n && (n as LayoutNote).team === true) : []),
     event: cleanEvent(data.event),
   };
@@ -135,7 +135,7 @@ export function mergeNotes(mine: LayoutNote[], incoming: LayoutNote[]): { notes:
 const LAYERS_KIND = 'dodgy-layers';
 
 export function layersFile(l: Layout, me: string): File {
-  const body = { v: 1, made: made(), kind: LAYERS_KIND, layout: l.name, marks: creditMarks(l.marks ?? [], me) };
+  const body = { v: 1, made: made(), kind: LAYERS_KIND, layout: l.name, marks: creditMarks(sentMarks(l.marks), me) };
   return new File([JSON.stringify(body, null, 2)], safeFileName(l.name) + '-layers.dodgy.json', { type: 'application/json' });
 }
 
