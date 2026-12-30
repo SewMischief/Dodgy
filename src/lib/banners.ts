@@ -6,7 +6,7 @@ import { FIELD_LENGTH, FIELD_WIDTH } from './types.ts';
  * sits in one small picture (public/banners.webp) and the whole ring is one mesh, so it costs a single draw.
  * In Field Day too, though it's public: they're there to advertise (Goldy, Dec 22).
  */
-const SHEET = { w: 1024, h: 592, tile: 96 };
+const SHEET = { w: 1024, h: 690, tile: 96 };
 /** Where each banner is in the picture: left, top, width. All are SHEET.tile tall. */
 const SPOTS: Record<string, [number, number, number]> = {
   uprising: [860, 294, 150],
@@ -37,13 +37,14 @@ const SPOTS: Record<string, [number, number, number]> = {
   northernLights: [470, 490, 170],
   parkerBoyes: [642, 490, 100],
   moBettahs: [744, 490, 250],
+  hormesis: [0, 588, 290],
 };
 
 /** Each side, left to right as seen from the field. Looks random, but it's fixed, so it's the same every time. */
 export const SIDES = [
   'uprising eclipseRetro uprisingSeattle findlay uprising dbsPark eclipseShoot kc uprisingSeattle eclipseGreen findlayPb uprising eclipse nwDark dirtyDan kinetic uprising findlay nwLight dbsFace eclipseStar findlayPb dbsShop uprisingSeattle',
   'uprising eclipseRetro dbsPark uprisingSeattle eclipseGreen uprising aka icd agd angel pbn pbrack dbsFace findlayPb dirtyDan dbsShop eclipseStar parkerBoyes nwDark moBettahs findlay eclipse uprising',
-  'uprising eclipseBlack dbsFace findlayPb uprisingSeattle eclipseRetro dbsPark uprising northernLights uprisingSeattle nwLight findlay eclipseStar uprising findlayPb dbsShop eclipseShoot uprisingSeattle findlay',
+  'uprising eclipseBlack dbsFace findlayPb uprisingSeattle eclipseRetro dbsPark uprising northernLights uprisingSeattle nwLight findlay eclipseStar uprising findlayPb dbsShop hormesis uprisingSeattle findlay',
   'eclipseGreen uprisingSeattle findlayPb eclipseShoot dbsFace uprising nwDark eclipseBlack parkerBoyes dbsPark kc eclipseRetro wanted uprising dirtyDan dbsShop uprisingSeattle eclipse findlayPb uprising',
 ].map((s) => s.split(' '));
 
