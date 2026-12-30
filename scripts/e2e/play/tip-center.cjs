@@ -1,0 +1,23 @@
+// Goldy, Dec 29: "it keeps on making me stand up and making me lean out to the side when gyro is on. Like I can't reset the gyro".
+// Made-up readings from a real pose, with real touches: you stay tucked in and down unless you tip on purpose, and how you hold the
+// device becomes the new center whenever you settle, move, or tap the stick.
+const pre=`let now=1e4,rec=60,tip=0,head=0,own=0;const ang=90,h=stickHome(),R=stickR;
+const mul=(a,b)=>a.map((r,i)=>b[0].map((_,j)=>a[i].reduce((s,v,k)=>s+v*b[k][j],0))),X=t=>[[1,0,0],[0,Math.cos(t),-Math.sin(t)],[0,Math.sin(t),Math.cos(t)]],Y=t=>[[Math.cos(t),0,Math.sin(t)],[0,1,0],[-Math.sin(t),0,Math.cos(t)]],Z=t=>[[Math.cos(t),-Math.sin(t),0],[Math.sin(t),Math.cos(t),0],[0,0,1]];
+// facing head, reclined by rec, turned about its own upright line by own, tipped clockwise by tip, held sideways
+const send=()=>{const M=mul(mul(mul(mul(Z(-head*DEG),X(rec*DEG)),Y(-own*DEG)),Z(-tip*DEG)),Z(ang*DEG));onTilt({alpha:Math.atan2(-M[0][1],M[1][1])/DEG,beta:Math.asin(clamp(M[2][1],-1,1))/DEG,gamma:Math.atan2(-M[2][0],M[2][2])/DEG,timeStamp:now})};
+let up=0,out=0;const w=n=>{for(let i=0;i<n;i++){now+=1000/60;lt=now;send();for(const q of P)q.safe=9;tick(1/60);if(P[0].st===0)up++;if(hyp(P[0].lx,P[0].ly)>.3)out++}},to=(o,ms)=>{const n=Math.max(1,Math.round(ms/16.67)),a={tip,rec,head,own};for(let i=1;i<=n;i++){const k=i/n;if(o.tip!=null)tip=a.tip+(o.tip-a.tip)*k;if(o.rec!=null)rec=a.rec+(o.rec-a.rec)*k;if(o.head!=null)head=a.head+(o.head-a.head)*k;if(o.own!=null)own=a.own+(o.own-a.own)*k;w(1)}};
+const ev=(t,x,y)=>({pointerId:7,clientX:x,clientY:y,timeStamp:now,type:t,preventDefault(){}}),down=()=>pdown(ev('pointerdown',h[0],h[1])),let_=()=>pup(ev('pointerup',h[0],h[1])),tap=()=>{down();now+=80;let_();w(30)};
+const L=()=>+(P[0].ly*Math.cos(P[0].a)-P[0].lx*Math.sin(P[0].a)).toFixed(1),is=()=>['stand','crouch','flat'][P[0].st]+' '+L(),count=()=>{const r='stood '+up+', out '+out;up=out=0;return r};
+const put=q=>Object.assign(P[0],{x:q.x,y:q.y,x0:q.x,y0:q.y,vx:0,vy:0,lx:0,ly:0,low:true,prone:false,auto:false,stay:false});
+const go=(t='dorito')=>{Object.defineProperty(screen,'orientation',{value:{angle:ang},configurable:true});toMenu();rec=60;tip=head=own=0;stopTilt();opt.view3=0;opt.help=0;opt.size=1;opt.mode='practice';loadLayout(0);startMatch();tilt.on=true;while(phase!=='live')w(1);P[1].x=148;P[1].y=2;P[1].ai.passive=true;clearInput();S.peek=false;const b=B.filter(b=>b.type.includes(t)&&b.x<74).sort((a,b)=>b.r-a.r)[0];
+ // right behind the middle of it, facing the other end
+ let x=b.x;while(solid(x,b.y,.3,1)||pip(b.p,x,b.y))x-=.1;put({x:x-.6,y:b.y});view.yaw=view.pitch=0;w(40);count();return b};`;
+const F=s=>`(()=>{${pre}${s}})()`;
+module.exports=[
+['_never stands you up',F(`const o={types:[...new Set(B.map(b=>b.type))]};for(const s of[-1,1]){go();to({tip:22*s},200);w(60);const a=is();to({tip:0},200);w(60);o['tip '+s]=[a,'then '+is(),count()]}let n=0,bad=new Set();go();for(const b of B.filter(b=>b.x<74&&b.type!=='start'))for(const e of[1,-1]){const q=coverPos(b,{x:148,y:b.y},e);if(!q)continue;for(const s of[-1,1]){put(q);view.yaw=0;w(30);up=0;to({tip:22*s},200);w(30);if(up)bad.add(b.type+' '+s);to({tip:0},200);w(120);n++}}o.everyBunker=[n,[...bad]];return o`)],
+['_settle back, slowly or fast',F(`const o={};go();to({rec:100,tip:14},3000);w(60);o.slowly=[is(),count()];to({tip:0},3000);w(60);o.andBack=[is(),count()];go();to({rec:110,tip:16},350);w(60);o.fast=is();tap();o.tapTucks=is();count();w(300);o.stays=[is(),count()];to({tip:38},200);w(30);o.leansFromThere=is();to({tip:16},200);w(60);o.back=[is()];return o`)],
+['_held odd from the start',F(`const o={};for(const t of[25,40]){go();tilt.on=false;toMenu();stopTilt();tip=t;startMatch();tilt.on=true;while(phase!=='live')w(1);const b=B.find(b=>b.type.includes('dorito')&&b.x<74);w(60);count();w(200);o[t]=[is(),count()]}return o`)],
+['_turning to aim is not a tip',F(`const o={};for(const r of[35,60,120])for(const k of['head','own']){go();rec=r;w(120);count();for(const a of[25,-25,0]){to({[k]:a},250);w(20)}o[k+' '+r]=count()}return o`)],
+['_a tip still leans, and holds',F(`const o={};for(const r of[35,60,90,120])for(const s of[-1,1]){go('can');rec=r;w(120);to({tip:20*s},200);w(20);const a=is();w(300);const b=is();to({head:15},300);to({own:12},300);const c=is();to({tip:0},200);w(40);const d=is();to({tip:-20*s},200);w(20);const e=is();o[r+' '+s]=[a,'5 s '+b,'aiming '+c,'back '+d,'other way '+e]}return o`)],
+['_moving makes a new center',F(`const o={};go();P[0].low=false;P[0].stay=true;P[0].x=20;S.keys={w:1};w(20);to({tip:25},200);w(40);S.keys={};w(60);o.stopped=is();return o`)],
+];

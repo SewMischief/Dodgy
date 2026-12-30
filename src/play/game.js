@@ -3,6 +3,7 @@
 // as copies: nothing here can reach a saved field.
 // In order: rules, players, and computer opponents; controls; the 3D field; the view, menus, and sound; Plays.
 import * as THREE from 'three';
+import { isBack } from './back';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bannerGeometry } from '../lib/banners';
@@ -14,6 +15,8 @@ import { bestOf, loadTimes, saveTimes } from './drill';
 import { aimedAt, loadGames, MAX_GAMES, MAX_POINTS, playerName, PointLog, saveGames, sumUp } from './matchlog';
 import { kind, LAYOUTS, LOGOS, LOOK, NUMBER, onLeave, onOpen, PHONE, poseOf, VINYL } from './kit';
 import { load, loadOwn } from './model';
+import { KITS } from '../lib/logos';
+import { faded, WEAR_GLSL, wearAt, wearFrom, wearMap, WORN_LOGO, wrapWear } from '../lib/wear';
 
 const FF = uiFont();
 /* ---------- helpers ---------- */
@@ -26,7 +29,7 @@ const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(TAU*Math.random
 /* On iPhone the buttons your thumbs can already do without start hidden: tap the stick to crouch, flick down to dive or lie down,
    and find View on Pause (Goldy, Dec 25). iPad starts with them all. The Controls card, in Settings, moves and removes them one by one
    (Goldy, Dec 29); `all` only says what a device starts with, and keeps what anyone picked back when it was a setting. */
-const DEF={all:!PHONE,layout:0,mode:'match',dk:'hits',bopp:true,size:5,div:0,marker:'electro',race:6,style:'any',help:0,look:1,duck:true,snap:true,marks:true,stain:0,fps:290,ptype:1,tilt:false,sound:true,sideLean:true,chat:false,color:0,swap:false,left:false,recap:true,map:true,mapUs:true,mapOpp:false,mapDead:false,fog:0,view3:0,vd:10,vh:4.5,vs:.2,vw:0,prac:'shoot',stayOut:false,seen:0,sharp:0,v:3};
+const DEF={all:!PHONE,layout:0,kit:1,mode:'match',dk:'hits',bopp:true,size:5,div:0,marker:'electro',race:6,style:'any',help:0,look:1,duck:true,snap:true,marks:true,stain:0,fps:290,ptype:1,tilt:false,sound:true,sideLean:true,chat:false,color:0,swap:false,left:false,recap:true,map:true,mapUs:true,mapOpp:false,mapDead:false,fog:0,view3:0,vd:10,vh:4.5,vs:.2,vw:0,prac:'shoot',stayOut:false,seen:0,sharp:0,v:3};
 /* Your paint. Real grades differ in shell and fill: practice paint has a thicker shell that bounces more and flies less true, premium breaks
    easiest and flies truest (bunkerkings.com, "Paintball Grades Explained"). Goldy set the spreads: premium puts about 99 of 100 shots within
    18 inches at 100 ft, with the electro, standing still. For comparison, WARPIG's 10 shot groups at 75 ft, gun on a stand, ran .2 to .39 degrees
@@ -73,8 +76,10 @@ function hAt(b,x,y){const m=b.map,dx=x-b.x,dy=y-b.y,u=dx*b.c+dy*b.s,v=(dy*b.c-dx
 const loAt=(b,x,y)=>{const m=b.map,dx=x-b.x,dy=y-b.y,i=Math.round((dx*b.c+dy*b.s-m.x0)/m.d),j=Math.round(((dy*b.c-dx*b.s)*(b.flip?-1:1)-m.y0)/m.d);return i<0||j<0||i>=m.w||j>=m.h?99:m.lo[j*m.w+i]};
 // is this spot inside a bunker? foot: is there any bunker over this spot (for where a body can go)
 function solid(x,y,z,foot){if(x<0||y<0||x>=FW||y>=FH||!occ[(y/GS|0)*GW+(x/GS|0)])return null;for(const b of B){const dx=x-b.x,dy=y-b.y;if(z<b.h&&dx*dx+dy*dy<b.r*b.r&&pip(b.p,x,y)&&hAt(b,x,y)>z&&(foot||loAt(b,x,y)<=z))return b}return null}
+// 0 normal, 1 worn, 2 Worn DBS. A field's own pick in Build wins.
+const kitNow=()=>LAYOUTS[opt.layout].kit??opt.kit;
 function loadLayout(i){const n=LAYOUTS.length;opt.layout=i=((i%n)+n)%n;layoutName=LAYOUTS[i].name;layoutKey=LAYOUTS[i].key;B=[];
- for(const b of LAYOUTS[i].bunkers)B.push(Object.assign(place(b.type,b.x,b.y,b.rot,b.flip,b.col),{label:b.label,logo:b.logo}));
+ for(const b of LAYOUTS[i].bunkers)B.push(Object.assign(place(b.type,b.x,b.y,b.rot,b.flip,b.col),{label:b.label,logo:b.logo,dbsLogo:b.dbsLogo}));
  B.push(place('start',kind('start').w/2,60,90,false),place('start',FW-kind('start').w/2,60,90,false));
  grid=new Uint8Array(GW*GH);occ=new Uint8Array(GW*GH);for(let j=0;j<GH;j++)for(let k=0;k<GW;k++){const x=(k+.5)*GS,y=(j+.5)*GS;let bad=x<1||x>149||y<1||y>119;for(const b of B)if(hyp(x-b.x,y-b.y)<b.r+1.2){const d=pip(b.p,x,y)?0:near(b.p,x,y)[0];if(d<1.15)occ[j*GW+k]=1;if(d<1.02)bad=true}grid[j*GW+k]=bad?1:0}
  reach.fill(0);const seen=reach,q=[freeCell(cell(4,60))];seen[q[0]]=1;while(q.length){const c=q.pop(),x=c%GW;for(const n of[c-GW,c+GW,x?c-1:-1,x<GW-1?c+1:-1])if(n>=0&&n<GW*GH&&!grid[n]&&!seen[n]){seen[n]=1;q.push(n)}}buildField();$('ln').textContent=layoutName}
@@ -133,12 +138,12 @@ function setPeek(p,a){const top=p.prone?2:0;if(hyp(p.vx,p.vy)>10||p.dive>0){p.tx
  if(p.pst!=null&&(p.pst<=r)&&ok(p.pl,p.pst))return put(p.pl,p.pst);
  for(let st=r;st>=top;st--){for(const l0 of[0,.6,-.6,1.2,-1.2,1.8,-1.8,2.4,-2.4]){const l=l0*p.hd;if(ok(l,st)){const m=l+.2*Math.sign(l);return put(ok(m,st)?m:l,st)}}} // a touch past the edge, so nothing grazes
  return p.pst!=null&&p.pst<=r?put(p.pl,p.pst):put(0,r)}
-// Tipping the device: lean out on that side only, just far enough to clear the bunker. Where the way is blocked
-// (the middle of a snake), come up over the top on that side instead. You can lean anywhere (Goldy, Dec 29): with no bunker
+// Leaning out on one side only, just far enough to clear the bunker. Where the way is blocked (the middle of a snake), come up
+// over the top on that side instead, but a tip of the device alone (flat) keeps you as low as you were (Goldy, Dec 29): only shooting brings you up. You can lean anywhere (Goldy, Dec 29): with no bunker
 // within LEANBY feet there's no edge to clear, so you lean out OPENLEAN feet, about a body's width.
 const LEANBY=5,OPENLEAN=1.8;
-function setSide(p,a,dir,far=1){const top=p.prone?2:0,r=p.low?p.rest:0,at=l=>[p.x-Math.sin(a)*l*dir,p.y+Math.cos(a)*l*dir],free=l=>!solid(...at(l),.3,1),clear=(l,st)=>free(l)&&gunClear(...at(l),CG[st],a)&&gunClear(...at(l),CE[st],a);
- if(p.dir!==dir||p.sr!==r||!clear(p.sl,p.sst)){let best=null;for(let st=r;st>=top&&!best;st--)for(let l=st===r?.6:.4;l<(st===r?2.9:1.1);l+=.2)if(clear(l,st)){best=[clear(l+.2,st)?l+.2:l,st];break}
+function setSide(p,a,dir,far=1,flat=false){const r=p.low?p.rest:0,top=flat?r:p.prone?2:0,at=l=>[p.x-Math.sin(a)*l*dir,p.y+Math.cos(a)*l*dir],free=l=>!solid(...at(l),.3,1),clear=(l,st)=>free(l)&&gunClear(...at(l),CG[st],a)&&gunClear(...at(l),CE[st],a);
+ if(p.dir!==dir||p.sr!==r||flat&&p.sst<r||!clear(p.sl,p.sst)){let best=null;for(let st=r;st>=top&&!best;st--)for(let l=st===r?.6:.4;l<(st===r?2.9:1.1);l+=.2)if(clear(l,st)){best=[clear(l+.2,st)?l+.2:l,st];break}
   if(!best){let l=.6;while(l<1.4&&free(l+.2))l+=.2;best=[free(l)?l:0,r]}if(best[1]===r&&!bunkerBy(p,LEANBY))while(best[0]<OPENLEAN-.1&&clear(best[0]+.2,r))best[0]+=.2;p.dir=dir;p.sr=r;[p.sl,p.sst]=best}
  // far runs from 0, tucked in, through 1, just clear of the edge, to 2, as far as you can lean
  p.pst=null;p.pop=p.sst===r||far<.5?-1:p.sst;let l=p.sl*Math.min(1,far);if(far>1)for(const w=p.sl+(far-1)*Math.max(0,3.2-p.sl);l+.1<=w&&free(l+.1);)l+=.1;p.tx=-Math.sin(a)*l*dir;p.ty=Math.cos(a)*l*dir}
@@ -186,7 +191,7 @@ function step(p,c,dt){ // c: mx,my (0..1), aim, fire, dive, reload
  if(c.aim!=null){const d=adiff(c.aim,p.a);p.a+=p.ai?clamp(d,-16*dt,16*dt):clamp(d*14,-11,11)*dt}
  else if(sp>4&&p.dive<=0){const d=adiff(Math.atan2(p.vy,p.vx),p.a);p.a+=clamp(d,-9*dt,9*dt)}
  const side=!p.ai&&c.lean&&hyp(p.vx,p.vy)<10&&p.dive<=0;if(!side)p.dir=0;
- if(side)setSide(p,p.a,c.lean,c.far);else if(out&&(p.rl<=0||c.peek)){if(p.ai)setLean(p,c.aim??p.a);else setPeek(p,p.a)}else{p.tx=p.ty=0;p.pop=-1;p.pst=null}
+ if(side)setSide(p,p.a,c.lean,c.far,c.tip&&!c.fire);else if(out&&(p.rl<=0||c.peek)){if(p.ai)setLean(p,c.aim??p.a);else setPeek(p,p.a)}else{p.tx=p.ty=0;p.pop=-1;p.pst=null}
  if(!p.ai){const k=low01(p),z=CE[p.st]-LAID*laid(p);if(k<1)p.ez=p.e0+(z-p.e0)*k+hop(p);else p.ez+=(z-p.ez)*(1-Math.exp(-dt*15))}const lk=1-Math.exp(-dt*(p.ai?17:13));let ax=(p.tx-p.lx)*lk,ay=(p.ty-p.ly)*lk;
  // leaning by holding beside the stick eases in and out instead of popping
  if(c.soft||p.soft){const d=hyp(ax,ay);p.lv=Math.min(14,(p.soft&&hyp(p.tx-p.lx,p.ty-p.ly)>.15?p.lv:0)+110*dt);p.soft=!!c.soft||hyp(p.lx,p.ly)>.1;if(d>p.lv*dt){ax*=p.lv*dt/d;ay*=p.lv*dt/d}}
@@ -194,7 +199,7 @@ function step(p,c,dt){ // c: mx,my (0..1), aim, fire, dive, reload
  {const s=p.ty*Math.cos(p.a)-p.tx*Math.sin(p.a);if(p.ai&&Math.abs(s)>.35)p.hd=Math.sign(s)}
  const M=p.m;if(p.rl>0){p.rl-=dt;if(p.rl<=0){p.pods-=M.inf?0:1;p.hop=Math.min(M.hop,p.hop+M.pod)}}
  else if((c.reload||(p.hop<=0&&c.fire))&&p.pods>0&&p.hop<M.hop-10){p.rl=1.7;sfx('pod',p.x)}
- if(c.fire&&p.cd<=0&&p.rl<=0&&p.dive<=0&&p.hop>0&&hyp(p.lx-p.tx,p.ly-p.ty)<.45&&(p.ai?Math.abs(adiff(c.aim??p.a,p.a))<.2&&(p.ai.on1||(T*.9+p.i*.37)%1<(p.ai.rate||1)):Math.abs(p.ez-CE[p.st]+LAID*laid(p))<.35))shoot(p,c)}
+ if(c.fire&&p.cd<=0&&p.rl<=0&&p.dive<=0&&p.hop>0&&!(c.tip&&p.pop>=0&&p.pop<p.st)&&hyp(p.lx-p.tx,p.ly-p.ty)<.45&&(p.ai?Math.abs(adiff(c.aim??p.a,p.a))<.2&&(p.ai.on1||(T*.9+p.i*.37)%1<(p.ai.rate||1)):Math.abs(p.ez-CE[p.st]+LAID*laid(p))<.35))shoot(p,c)}
 function shoot(p,c){const M=p.m;p.cd=Math.max(p.cd,-1/60)+1/(M.bps*(p.ai&&p.ai.on1?p.ai.duel:1));p.hop--;p.stats.shots++;p.lastFire=T;
  // opponents and teammates allow for drop, and for some of their own running
  if(p.ai){const d=p.aimD,a=p.a-(p.vy*Math.cos(p.a)-p.vx*Math.sin(p.a))/V0*.4;launch(p,a,Math.atan2(p.aimZ-gunZ(p)+drop(d),d),gunZ(p))}
@@ -215,7 +220,7 @@ function stepBalls(dt){const n=6,h=dt/n;for(let i=balls.length-1;i>=0;i--){const
   else if(b.z<=0){dead=true;if(b.b<2)gsplat(b)}
   else if(b.x<-12||b.x>162||b.y<-12||b.y>132)dead=true}
   if(dead)balls.splice(i,1)}}
-function hit(e,b){const w=P[b.o];w.stats.elims++;w.stats.long=Math.max(w.stats.long,hyp(b.x-b.ox,b.y-b.oy));e.out=true;e.outT=T;e.outAt=matchT;sfx('hit',e.x);if(plog)plog.hit(pointT,e.bid,b.by,b.ox,b.oy,{x:px(e),y:py(e)},b.lk);onElim(e,w)}
+function hit(e,b){const w=P[b.o];if(mode==='match'&&e.ai&&e.ai.back&&e.ai.state==='move')e.burnt=(e.burnt||0)+1;w.stats.elims++;w.stats.long=Math.max(w.stats.long,hyp(b.x-b.ox,b.y-b.oy));e.out=true;e.outT=T;e.outAt=matchT;sfx('hit',e.x);if(plog)plog.hit(pointT,e.bid,b.by,b.ox,b.oy,{x:px(e),y:py(e)},b.lk);onElim(e,w)}
 
 /* ---------- computer opponent ---------- */
 let reach=new Uint8Array(GW*GH);
@@ -225,7 +230,7 @@ function coverPos(b,m,e){const d=hyp(b.x-m.x,b.y-m.y)||1,ux=(b.x-m.x)/d,uy=(b.y-
  const l=b.top<1?(b.k[0]-b.x)*vx+(b.k[1]-b.y)*vy+e*.3:e<0?Math.min(0,lo+1.15):Math.max(0,hi-1.15);for(let k=b.r+2;k>-b.r;k-=.12){const x=b.x+ux*k+vx*l,y=b.y+uy*k+vy*l;if(near(b.p,x,y)[0]<1.12){if(x<2||x>148||y<2||y>118)return null;for(const q of B)if(q!==b&&hyp(x-q.x,y-q.y)<q.r+1.1&&(pip(q.p,x,y)||near(q.p,x,y)[0]<1.02))return null;
   const c=freeCell(cell(x,y));return reach[c]&&hyp((c%GW+.5)*GS-x,((c/GW|0)+.5)*GS-y)<1.8?{x,y,b,e}:null}}return null}
 function brain(div,style){const k=Object.keys(STY);return{...DIVS[div],style:style&&style!=='any'?style:k[Math.random()*k.length|0],state:'think',path:null,node:null,peek:0,hide:0,hold:0,lane:null,sup:0,pin:0,go2:0,mem:null,stage:0,e1:0,e2:0,stuck:0,ex:0,rush:0,passive:false,post:null}}
-function pick(p){const A=p.ai,S=STY[A.style],m=A.mem||{x:p.side?12:138,y:60},busy=P.filter(q=>q!==p&&q.side===p.side&&!q.out&&q.ai&&q.ai.node).map(q=>q.ai.node.b),known=foes(p).map(e=>TM[p.side][e.i]).filter(k=>k&&k!==A.mem&&T-k.t<6).slice(0,3),f=x=>p.side?150-x:x,want=A.stage===0?S.d0+rnd(-8,8):Math.min(102,S.d0+(S.d1-S.d0)*Math.min(1.4,A.stage*.4)+rnd(-8,10));let best=null,bs=-1e9;const L=[];
+function pick(p){const A=p.ai,S=STY[A.style],m=A.mem||{x:p.side?12:138,y:60},busy=P.filter(q=>q!==p&&q.side===p.side&&!q.out&&q.ai&&(q.ai.node||q.ai.next)).map(q=>(q.ai.node||q.ai.next).b),known=foes(p).map(e=>TM[p.side][e.i]).filter(k=>k&&k!==A.mem&&T-k.t<6).slice(0,3),f=x=>p.side?150-x:x,want=A.stage===0?S.d0+rnd(-8,8):Math.min(102,S.d0+(S.d1-S.d0)*Math.min(1.4,A.stage*.4)+rnd(-8,10));let best=null,bs=-1e9;const L=[];
  for(const b of B)for(const ed of[-1,1]){if(b.type==='start'||(A.node&&b===A.node.b))continue;const n=coverPos(b,m,ed);if(!n)continue;const d=hyp(n.x-p.x,n.y-p.y);if(d<4||(A.stage>0&&d>62))continue;const st=restStance(n.b);
   let s=rnd(16)-d*(A.stage?.3:.1)-Math.abs(f(n.x)-want)*.6-Math.abs(n.y-S.y)*(A.stage>2?.15:.4);
   if(hyp(n.x-m.x,n.y-m.y)<9)s-=30;if(busy.includes(b))s-=60;L.push([s,n,st])}
@@ -240,12 +245,24 @@ function focus(p){const A=p.ai;let best=null,bs=1e9;for(const e of P){if(e.side=
 const late=()=>mode==='match'&&!play&&phase==='live'?clamp((pointT-75)/45,0,1):0;
 function plan(p,e){const A=p.ai,adv=(alive(p.side)+1)/(alive(1-p.side)+1);
  const rushy=e&&A.mem&&A.stage>0&&e.rl>.5&&hyp(A.mem.x-p.x,A.mem.y-p.y)<55&&Math.random()<A.nerve*.5||(A.stage>3&&Math.random()<.22*A.nerve*adv)||Math.random()<late()*.6;
- if(rushy&&!A.mem&&late()){A.rush=1;A.path=findPath(p.x,p.y,p.side?1.5:148.5,60);A.node=null}else if(rushy&&A.mem){A.rush=1;A.path=findPath(p.x,p.y,A.mem.x+rnd(-4,4),A.mem.y+(p.y>A.mem.y?4:-4));A.node=null}else{A.rush=0;A.node=pick(p);A.path=A.node?findPath(p.x,p.y,A.node.x,A.node.y):null}
- A.slide=null;A.state=A.path?'move':'cover';A.stateT=0;A.stage++;A.hold=rnd(opt.size>1?26:14,opt.size>1?10:5)/A.nerve/adv/(1+late());A.hide=rnd(.3,.9);A.peek=0}
+ if(rushy&&!A.mem&&late()){A.rush=1;A.path=findPath(p.x,p.y,p.side?1.5:148.5,60);A.node=null}else if(rushy&&A.mem){A.rush=1;A.path=findPath(p.x,p.y,A.mem.x+rnd(-4,4),A.mem.y+(p.y>A.mem.y?4:-4));A.node=null}else{A.rush=0;const n=A.next;A.next=null;A.node=n||pick(p);A.path=A.node?findPath(p.x,p.y,A.node.x,A.node.y):null}
+ A.slide=null;A.state=A.path?'move':'cover';A.stateT=0;A.stage++;A.hold=rnd(opt.size>1?26:14,opt.size>1?10:5)/A.nerve/adv/(1+late());A.hide=rnd(.3,.9);A.peek=0;backRun(p)}
 /* The break: one or two on each team stop after a step or two, pick a gap the other team has to run through, and fill it with paint. */
-function laneFor(p){const s=p.side,sx=s?144-rnd(3):6+rnd(3),sy=p.y+rnd(-2.5,2.5),L=[];for(const k of['snake','dorito','back','center']){const S=STY[k],x1=s?S.d0:150-S.d0;for(let t=.3;t<.85;t+=.14){const x=(s?4:146)+(x1-(s?4:146))*t,y=60+(S.y-60)*t;if(Math.abs(y-60)>6&&!solid(x,y,3.4)&&sees(sx,sy,4.9,x,y,3.4))L.push({x,y,w:rnd()+Math.abs(y-60)*.012})}}
+function gaps(s){const L=[];for(const k of['snake','dorito','back','center']){const S=STY[k],x1=s?S.d0:150-S.d0;for(let t=.3;t<.85;t+=.14){const x=(s?4:146)+(x1-(s?4:146))*t,y=60+(S.y-60)*t;if(Math.abs(y-60)>6&&!solid(x,y,3.4))L.push({x,y,w:rnd()+Math.abs(y-60)*.012})}}return L}
+function laneFor(p,step=0){const s=p.side,sx=s?144-rnd(3):6+rnd(3),sy=p.y+step+rnd(-2.5,2.5),L=gaps(s).filter(l=>sees(sx,sy,4.9,l.x,l.y,3.4));
  if(!L.length)return null;L.sort((a,b)=>b.w-a.w);return{sx,sy,x:L[0].x,y:L[0].y,z:3.4,t:rnd(1.7,3.1)}}
-function setLanes(){for(const s of[0,1]){const q=P.filter(p=>p.side===s&&p.ai&&!p.ai.passive).sort((a,b)=>rnd(2)+(b.ai.style==='back'||b.ai.style==='center'?1:0)-(a.ai.style==='back'||a.ai.style==='center'?1:0)-1),n=opt.size>1||brk?1+(Math.random()<.5):Math.random()<.3?1:0;for(const p of q.slice(0,n)){const l=laneFor(p);if(l&&!q.some(o=>o.ai.lane&&hyp(o.ai.lane.x-l.x,o.ai.lane.y-l.y)<14)){p.ai.lane=l;p.ai.state='lane';p.ai.stage=0;p.ai.stateT=0}}}}
+/* Whoever runs to a back bunker off the break shoots on the way, at a gap the other team has to run through (Goldy, Dec 29: "players going to god/dallas/alpha/home off the break should be shooting while going to those bunkers").
+   Shot twice on the way in a match, they sprint and dive in instead, until they make it once (burnt). */
+const BURNT=2,RUNAIM=1.6; // RUNAIM: how much looser a lane gets when they run, next to standing still
+function backRun(p){const A=p.ai,n=A.node,s=p.side;A.gun=null;A.back=A.stage===1&&!A.passive&&!!A.path&&!!n&&Math.abs(p.x-(s?146:4))<12&&isBack(s?150-n.b.x:n.b.x,n.b.y,n.b.h);if(!A.back||p.burnt>=BURNT)return;
+ // how much of the run a gap can be seen from
+ const shown=l=>[.2,.5,.8].filter(k=>sees(p.x+(n.x-p.x)*k,p.y+(n.y-p.y)*k,4.9,l.x,l.y,3.4)).length,best=L=>L.filter(l=>l.n>0).sort((a,b)=>b.w-a.w)[0];
+ const l=best(gaps(s).map(l=>{const n=shown(l);return{...l,n,w:l.w+n*.4}}));
+ // home is only a couple of steps away, and the way to some others shows no gap: they fill one from the box first, a step or two to the side if home is in the way, and then tuck in
+ if(l&&hyp(n.x-p.x,n.y-p.y)>10)A.gun={x:l.x,y:l.y,z:3.4,t:0,clear:false};else if(!A.led){const e=Math.random()<.5?1:-1;let q=null;for(const k of[0,4,-4,7,-7])if(q=laneFor(p,k*e))break;if(q){A.led=true;A.next=n;A.node=A.path=null;A.back=false;A.lane={...q,t:rnd(1.9,1.1)};A.state='lane';A.stage=0}}}
+// a clear way to dive straight at a spot
+function clearTo(p,x,y){const d=hyp(x-p.x,y-p.y);for(let t=.5;t<d-.5;t+=.5){const X=p.x+(x-p.x)*t/d,Y=p.y+(y-p.y)*t/d;if(B.some(b=>hyp(X-b.x,Y-b.y)<b.r+RAD&&(pip(b.p,X,Y)||near(b.p,X,Y)[0]<RAD)))return false}return true}
+function setLanes(){for(const s of[0,1]){const q=P.filter(p=>p.side===s&&p.ai&&!p.ai.passive&&!(p.burnt>=BURNT)).sort((a,b)=>rnd(2)+(b.ai.style==='back'||b.ai.style==='center'?1:0)-(a.ai.style==='back'||a.ai.style==='center'?1:0)-1),n=opt.size>1||brk?1+(Math.random()<.5):Math.random()<.3?1:0;for(const p of q.slice(0,n)){const l=laneFor(p);if(l&&!q.some(o=>o.ai.lane&&hyp(o.ai.lane.x-l.x,o.ai.lane.y-l.y)<14)){p.ai.lane=l;p.ai.state='lane';p.ai.stage=0;p.ai.stateT=0}}}}
 // Bumping up in pairs: somebody keeps the other team's heads down while one goes
 function cover(p,far=70){let m=null,bd=far;for(const q of P)if(q!==p&&q.side===p.side&&q.ai&&!q.out&&q.ai.state==='cover'&&q.ai.mem&&q.rl<=0&&!(q.ai.sup>0)){const d=hyp(q.x-p.x,q.y-p.y);if(d<bd){bd=d;m=q}}if(m){m.ai.sup=rnd(1.8,2.8);m.ai.hide=0;m.ai.peek=m.ai.sup}return m}
 // What they know once they've seen you: where your head was, where you stood, how you were moving, and your bunker
@@ -279,9 +296,11 @@ function think(p,dt){const A=p.ai,c={mx:0,my:0,aim:null,fire:false,dive:false,re
  if(A.state==='script'){target=script(p,c,dt);if(target&&target.live)e=target.e;if(target)A.lane=target;else if(A.lane)A.lane=null}
  if(A.state==='lane'){const l=A.lane,dx=l.sx-p.x,dy=l.sy-p.y,d=hyp(dx,dy);if(d>1){c.mx=dx/d*.6;c.my=dy/d*.6}target=l;if(A.stateT>l.t||p.hop<12){A.lane=null;A.state='think';A.stage=0;target=null}}
  if(A.state==='think'&&planT!==tk){planT=tk;plan(p,e)}
- if(A.state==='move'){const w=A.path[0];if(!w){A.state=A.rush?'think':'cover';A.stateT=0}else{const dx=w[0]-p.x,dy=w[1]-p.y,d=hyp(dx,dy);if(d<(A.path.length>1?1.7:.6)){A.path.shift()}else{const k=A.path.length>1?1:clamp(d/5,.16,1);c.mx=dx/d*k;c.my=dy/d*k}
+ if(A.state==='move'){const w=A.path[0];if(!w){if(A.back){p.burnt=0;A.back=false;A.gun=null}A.state=A.rush?'think':'cover';A.stateT=0}else{const dx=w[0]-p.x,dy=w[1]-p.y,d=hyp(dx,dy);if(d<(A.path.length>1?1.7:.6)){A.path.shift()}else{const k=A.path.length>1?1:clamp(d/5,.16,1);c.mx=dx/d*k;c.my=dy/d*k}
    A.stuck=hyp(p.vx,p.vy)<2?A.stuck+dt:0;if(A.stuck>.7||A.stateT>12){A.state='think';A.stuck=0}
-   if(A.path.length===1&&d<16&&d>10&&danger&&p.dive<=0&&p.slide<=0&&!(p.glide>0)&&Math.random()<A.dodge*.12){if(d>12&&Math.random()<.6)c.dive=true;else c.slide=Math.atan2(p.vy,p.vx)}}}
+   if(A.path.length===1&&d<16&&d>10&&danger&&p.dive<=0&&p.slide<=0&&!(p.glide>0)&&Math.random()<A.dodge*.12){if(d>12&&Math.random()<.6)c.dive=true;else c.slide=Math.atan2(p.vy,p.vx)}
+   else if(A.back&&p.burnt>=BURNT&&p.dive<=0&&!(p.glide>0)){const n=A.node,D=hyp(n.x-p.x,n.y-p.y),far=clamp(hyp(p.vx,p.vy)+DIVE.push,24,32)*DIVE.air+DIVE.skid;if(D<far&&D>far-4&&clearTo(p,n.x,n.y)){c.dive=true;c.go=Math.atan2(n.y-p.y,n.x-p.x)}}
+   const g=A.gun;if(g){if((g.t-=dt)<=0){g.t=.1;g.clear=sees(p.x,p.y,4.9,g.x,g.y,3.4)}if(g.clear&&p.hop>12)target=g}}}
  if(A.state==='cover'){A.hold-=dt;p.low=!!A.node&&(A.node.b.h<5.7||!!A.tuck);p.auto=true;
   // keep the bunker between you as the opponent moves
   if(A.node&&A.mem&&(A.wrap=(A.wrap||0)-dt)<=0){A.wrap=.3+.25/A.nerve;const n=coverPos(A.node.b,A.mem,A.node.e)||coverPos(A.node.b,A.mem,-A.node.e);if(n&&hyp(n.x-p.x,n.y-p.y)>(F?.7:1.3)){const w=findPath(p.x,p.y,n.x,n.y);if(!H||w&&hyp(n.x-H.x,n.y-H.y)<POST&&w.every(q=>hyp(q[0]-H.x,q[1]-H.y)<POST+1)){A.node=n;A.slide=w}}}
@@ -297,16 +316,16 @@ function think(p,dt){const A=p.ai,c={mx:0,my:0,aim:null,fire:false,dive:false,re
   else{A.peek-=dt;if(danger&&!(A.sup>0)&&Math.random()<(F?.35:D?.03+A.dodge*.06:A.dodge*.09+(A.pin>.6?.06:0)))A.peek=0;if(A.peek<=0)A.hide=D?rnd(.4,.15)/A.nerve:F?rich?rnd(.4,.15):rnd(1.3,.6):rnd(.35,1.3)/Math.sqrt(A.nerve)}
   if(A.peek>0&&A.mem&&!last&&(D||T-A.mem.t<7||A.style==='back'))target=D&&!see?around(p,A,dt):A.mem}
  // on the move they keep it on you too, whenever the way is clear
- if(D&&A.state==='move'&&A.mem&&sees(px(p),py(p),MZ[p.st],A.mem.x,A.mem.y,3.4))target=around(p,A,dt);
- if(see&&A.state!=='script'&&(p.seenT>A.react)&&(A.state==='move'||A.peek>0||A.ex>0||hyp(e.x-p.x,e.y-p.y)<25))target={x:px(e),y:py(e),live:true};
+ if(D&&!target&&A.state==='move'&&A.mem&&sees(px(p),py(p),MZ[p.st],A.mem.x,A.mem.y,3.4))target=around(p,A,dt);
+ if(see&&A.state!=='script'&&(p.seenT>A.react)&&!(target&&target===A.gun&&hyp(e.x-p.x,e.y-p.y)>45)&&(A.state==='move'||A.peek>0||A.ex>0||hyp(e.x-p.x,e.y-p.y)<25))target={x:px(e),y:py(e),live:true};
  // how long the gun has been on them. A pro's stays lined up on your edge while you're tucked in, so you snap out into it
  A.on=F&&target?Math.min(4,(A.on||0)+dt):Math.max(0,(A.on||0)-dt*2);const lined=F?Math.max(p.seenT,A.on):p.seenT;
- if(target){{const k=Math.min(1,dt*2.6);A.e1+=(gauss()*A.err*(A.lane?.9:1)*Math.sqrt((2-k)/k)-A.e1)*k} // keeps the spread at err
+ const gun=!!target&&target===A.gun;if(target){{const k=Math.min(1,dt*2.6);A.e1+=(gauss()*A.err*(A.lane?.9:1)*Math.sqrt((2-k)/k)-A.e1)*k} // keeps the spread at err
   const d=hyp(target.x-px(p),target.y-py(p)),fl=flight(d),ld=target.live?clamp(A.nerve*.75,.3,1):0;
   const tx=target.x+(target.live?e.vx*fl*ld:0),ty=target.y+(target.live?e.vy*fl*ld:0);
-  c.aim=Math.atan2(ty-py(p),tx-px(p))+A.e1*Math.PI/180*(.45+.9*Math.exp(-lined*.9))*(d<18?.6:1)*(opt.size>1?(A.stage<2&&A.state==='move'?2:1.25)*(pointT<6?1.9:1):1)*(1+hyp(p.vx,p.vy)*.09+(target.live?hyp(e.vx,e.vy)*.07*(1.5-A.nerve):0));p.aimD=Math.max(8,d);p.aimZ=target.live?HT[e.st]*.68:target.z||3.4;
+  c.aim=Math.atan2(ty-py(p),tx-px(p))+A.e1*Math.PI/180*(.45+.9*Math.exp(-lined*.9))*(d<18?.6:1)*(opt.size>1?(A.stage<2&&A.state==='move'&&!gun?2:1.25)*(pointT<6?1.9:1):1)*(gun?RUNAIM:1+hyp(p.vx,p.vy)*.09+(target.live?hyp(e.vx,e.vy)*.07*(1.5-A.nerve):0));p.aimD=Math.max(8,d);p.aimZ=target.live?HT[e.st]*.68:target.z||3.4;
   A.gate=(A.gate||0)-dt;if(A.gate<=0){A.gate=.45;A.go=Math.random()<(opt.size>1?.22:.35)}
-  c.fire=!A.passive&&(A.state==='script'?target.live||!target.still&&A.stateT>.25:A.state==='lane'?A.stateT>.25:A.state!=='move'||d<65||A.go&&(opt.size===1||A.stage>1||A.stateT>1));if(A.passive)c.aim=null}
+  c.fire=!A.passive&&(A.state==='script'?target.live||!target.still&&A.stateT>.25:A.state==='lane'?A.stateT>.25:A.state!=='move'||gun||d<65||A.go&&(opt.size===1||A.stage>1||A.stateT>1));if(A.passive)c.aim=null}
  else if(H){ // nobody to shoot at right now: look out around the bunker, and sweep from side to side
   const old=!A.mem||T-A.mem.t>4;c.peek=A.peek>0&&p.rl<=0;c.aim=(A.mem&&!(T-A.mem.t>12)?Math.atan2(A.mem.y-p.y,A.mem.x-p.x):H.a)+(old?Math.sin(T*.9+p.i*2)*.5:0)}
  else if(A.state==='cover'&&A.mem){c.peek=last&&A.peek>0&&p.rl<=0;c.aim=Math.atan2(A.mem.y-p.y,A.mem.x-p.x)}
@@ -328,7 +347,7 @@ function kit(p,m){p.m={...m};p.hop=m.hop;p.pods=m.pods}
 const TEAM=['center','snake','dorito','back','snake'];
 function spawn(demo){if(paint)clearPaint();pointLv=level();faceField();balls=[];rec=[];TM=[[],[]];const old=demo?[]:P,n=demo||!drill?opt.size:brk?opt.bopp?5:0:4,m=MARK[demo?'electro':opt.marker],any=opt.style==='any',k=Object.keys(STY);P=[];
  for(const side of[0,1])for(let j=0;j<(drill&&!demo&&!side?1:n);j++){const you=!demo&&!side&&!j,flip=Math.random()<.5&&j===4,sty=n===1?(side&&!demo&&!any?opt.style:k[Math.random()*k.length|0]):!demo&&side&&!any&&j<3?opt.style:flip?'dorito':TEAM[j];
-  const p=mk(side,you?null:brain(demo?2:level(),sty),P.length,60+(n>1?(j-(n-1)/2)*1.9:0));if(old[p.i])p.stats=old[p.i].stats;kit(p,m);if(mode==='practice'){if(side)p.ai.passive=!brk;else p.m.inf=true}P.push(p)}
+  const p=mk(side,you?null:brain(demo?2:level(),sty),P.length,60+(n>1?(j-(n-1)/2)*1.9:0));if(old[p.i]){p.stats=old[p.i].stats;p.burnt=old[p.i].burnt}kit(p,m);if(mode==='practice'){if(side)p.ai.passive=!brk;else p.m.inf=true}P.push(p)}
  for(const p of P)if(p.ai)plan(p,null);if(!demo)setLanes()}
 function startMatch(sc,ck){from=null;wonT=0;glog=null;faced=[];drill=opt.mode==='drill';brk=drill&&opt.dk==='break';mode=drill?'practice':opt.mode;dress();score=sc||[0,0];pts=score[0]+score[1];clock=opt.race?ck??GAME:ck||0;extra=clock<=0&&!!opt.race;matchT=0;P=[];clearPaint();opt.seen++;save();$('menu').hidden=true;$('hud').hidden=false;$('hud').classList.remove('rep');$('card').hidden=true;if(opt.tilt&&!tilt.on)startTilt().then(ok=>{if(!ok)tiltNote()});resize();newPoint()}
 function newPoint(){const again=brk&&phase==='done';spawn(false);if(brk)brkStart();recapAt=null;recapSeen=false;pointT=0;plog=mode==='match'?new PointLog():null;logAt=0;calls=[];spotted={};still=0;phase='look';phT=0;if(mode==='practice')clock=0;if(again){phase='count';cnt=4}else say(brk?'Breakout drill':drill?'60-second drill':mode==='practice'?'Practice':'Point '+(pts+1),mode==='match'&&extra?'Next point wins':brk?'The clock starts when you run':drill?'Hit as many as you can':opt.seen<5?'Left thumb runs. Right thumb looks. Shoot only shoots.':layoutName);hudTick(true);if(ptScale<TOP)sharpen()}
@@ -504,7 +523,7 @@ function landing(p){let ref=1e9;{let bo=7*DEG;for(const e of P)if(e.side&&!e.out
  for(let i=0;i<360;i++){const n=d<8?4:1;for(let j=0;j<n;j++){const s=h/n,k=1-KD*hyp(vx,vy,vz)*s;vx*=k;vy*=k;vz=vz*k-G*s;const ax=x,ay=y,az=z;x+=vx*s;y+=vy*s;z+=vz*s;t+=s;const w=through(ax,ay,az,x,y,z);if(w){x=w.x;y=w.y;z=w.z}d=hyp(x-X,y-Y);if(z<=0)return{x,y,z:0,d,k:'turf'};
    for(const e of P)if(e.side&&!e.out&&z<topOf(e)&&hyp(x-e.x-e.lx*bend(e,z)-e.vx*t,y-e.y-e.ly*bend(e,z)-e.vy*t)<wide(e))return{x,y,z,d,k:'opp',e};if(w)return{x,y,z,d,k:'bunker'}}
   if(d>=ref+1.5)return{x,y,z,d,k:'past'}}return{x,y,z,d,k:'none'}}
-function human(p){S.moved=hyp(p.vx,p.vy)>4?S.moved+1/60:0;S.slid=p.slide>0?.4:S.slid-1/60;const mv=S.move;S.move=null;if(mv&&mv.k==='rise')crouch();const run15=hyp(p.vx,p.vy)>=15;const c={mx:0,my:0,aim:null,fire:false,dive:S.dive&&run15||!!mv&&mv.k==='dive',slide:mv&&mv.k==='slide'?mv.a:null,go:mv?mv.a:null,prone:S.dive&&!run15||!!mv&&mv.k==='prone',reload:S.rel,duck:opt.duck,peek:false,lean:0,far:1,soft:false};S.dive=S.rel=false;
+function human(p){S.moved=hyp(p.vx,p.vy)>4?S.moved+1/60:0;S.slid=p.slide>0?.4:S.slid-1/60;const mv=S.move;S.move=null;if(mv&&mv.k==='rise')crouch();const run15=hyp(p.vx,p.vy)>=15;const c={mx:0,my:0,aim:null,fire:false,dive:S.dive&&run15||!!mv&&mv.k==='dive',slide:mv&&mv.k==='slide'?mv.a:null,go:mv?mv.a:null,prone:S.dive&&!run15||!!mv&&mv.k==='prone',reload:S.rel,duck:opt.duck,peek:false,lean:0,far:1,soft:false,tip:false};S.dive=S.rel=false;
  if(S.fly>0){S.fly-=1/60;c.aim=p.a;c.dive=c.reload=c.peek=false;c.slide=null;S.post=null;return c}
  let r=0,f=0;const R=stickR;if(S.m&&S.m.held&&!mv&&p.dive<=0&&p.slide<=0&&!(p.glide>0)){S.m.held=false;S.m.tr=[];S.m.rest=[S.m.x,S.m.y]}
  if(S.m&&S.m.rest&&hyp(S.m.x-S.m.rest[0],S.m.y-S.m.rest[1])>R*.3)S.m.rest=null;if(S.m&&!S.m.held&&!(S.m.rest&&(p.prone&&!S.m.slow||p.slid))){const dx=S.m.x-S.m.ox,dy=S.m.y-S.m.oy,d=hyp(dx,dy);if(d>R*.14){const k=Math.min(S.m.rest?.6:1,d/(R*.85));r=dx/d*k;f=-dy/d*k}}
@@ -513,9 +532,9 @@ function human(p){S.moved=hyp(p.vx,p.vy)>4?S.moved+1/60:0;S.slid=p.slide>0?.4:S.
  if(p.slid){const push=kx||ky||S.m&&(S.m.held||hyp(S.m.x-S.m.ox,S.m.y-S.m.oy)>R*.14);if(!p.low||p.prone)p.slid=0;else if(!push)p.slid=2;else if(p.slid===2&&hyp(r,f)>.72)crouch()}
  /* Post Up (S.peek) only holds a lean. While it's on, you stay out where you were left, by your thumb, a tip, or Shoot, until you
     run, slide, or dive. While it's off, letting go brings you back in. The side you lean out picks your hand, and it stays (Goldy, Dec 29).
-    Pushing off to run ends a tip's lean right away, so a device held a little tipped doesn't drag you sideways. */
- {const L=S.lt?{s:S.lt.s,k:S.lt.k}:tilt.on&&tilt.lean&&!(p.st===0&&hyp(r,f)>.5)?{s:tilt.lean,k:1}:null,hold=S.peek&&hyp(r,f)<=.5&&!c.dive&&c.slide==null;if(L)S.hd=L.s;p.hd=S.hd;
-  S.post=!hold?null:!L?S.post:L.k>.1?L:null;const l=L||S.post;if(l){c.lean=l.s;c.far=l.k;c.soft=!!(S.lt||S.post)}c.peek=hold&&p.pst!=null&&!!(p.tx||p.ty||p.pop>=0)}
+    Moving ends a tip's lean right away, and however you hold the device by then is the new center. */
+ {if(hyp(r,f)>.5||p.dive>0||p.slide>0)center();const L=S.lt?{s:S.lt.s,k:S.lt.k}:tilt.on&&tilt.lean?{s:tilt.lean,k:1,tip:true}:null,hold=S.peek&&hyp(r,f)<=.5&&!c.dive&&c.slide==null;if(L)S.hd=L.s;p.hd=S.hd;
+  S.post=!hold?null:!L?S.post:L.k>.1?L:null;const l=L||S.post;if(l){c.lean=l.s;c.far=l.k;c.tip=!!l.tip;c.soft=!!(S.lt||S.post)}c.peek=hold&&p.pst!=null&&!!(p.tx||p.ty||p.pop>=0)}
  if(f<0)f*=.8;
  if(tilt.y||tilt.p){turn(tilt.y,tilt.p);tilt.y=tilt.p=0}
  aimHelp(p,1/60);const a=p.a=view.yaw,cs=Math.cos(a),sn=Math.sin(a);c.mx=cs*f-sn*r;c.my=sn*f+cs*r;c.aim=a;c.fire=firing();return c}
@@ -526,18 +545,30 @@ function takeOver(e){let m=null,bd=1e9;for(const p of P)if(!p.side&&!p.out){cons
  e.safe=2.2;S.fly=1.25;e.ez=CE[e.st];e.pst=null;view.yaw=e.a;view.pitch=0;return m}
 
 /* Tilt: turning the device turns your aim by the same amount, on top of your thumb.
-   Tipping it sideways, like a steering wheel, leans you out that side, at a bunker or in the open. Level brings you back in.
+   Tipping it sideways, like a steering wheel, leans you out that side, at a bunker or in the open. Tipping back brings you in.
+   You're tucked in unless you tip on purpose (Goldy, Dec 29), so there's no fixed level. tilt.tip is how far you've tipped from the
+   center, and the center drifts to however you hold it, unless you're leaned out. Moving, or a tap on the stick, centers it at once.
+   Only a real tip counts: gravity has to swing across the screen and the screen has to spin by the same amount. Turning to aim while
+   you lean back does just one of those.
    Browsers only share motion after a tap and a yes. */
-const tilt={y:0,p:0,q:null,r:null,level:0,lean:0,fresh:true,on:false,seen:false,at:null};
+const tilt={y:0,p:0,q:null,r:null,w:null,dw:0,dz:0,t0:0,tip:0,top:0,low:0,last:0,lean:0,on:false,seen:false,at:null};
+const TILT={out:10,in:6,drift:1.5}; // degrees to lean out, degrees to come back in, and seconds for the center to follow your hold
+function center(){tilt.tip=tilt.dw=tilt.dz=tilt.top=tilt.low=tilt.last=tilt.lean=0}
+// w: which way is down on the screen, and z: how far the screen spun, both in degrees clockwise, added up over a twentieth of a second
+function tipBy(w,z,t){const k=tilt;if(k.w!=null){let d=w-k.w;d-=360*Math.round(d/360);k.dw+=d;k.dz+=z}k.w=w;const ms=t-k.t0;if(ms<50)return;k.t0=t;
+ const d=k.dw*k.dz>0?Math.sign(k.dw)*Math.min(Math.abs(k.dw),Math.abs(k.dz)):0;k.dw=k.dz=0;k.tip+=d;
+ // back in at half of your farthest tip, so you don't have to find level again
+ if(k.lean){const a=k.tip*k.lean;k.top=Math.max(k.top,a);if(a<Math.max(TILT.in,k.top/2)){k.last=k.lean;k.low=Math.max(0,a);k.lean=0}return}
+ k.tip*=Math.exp(-Math.min(ms,250)/1000/TILT.drift);const s=Math.sign(k.tip),a=Math.abs(k.tip);if(s===k.last)k.low=Math.min(k.low,a);else k.low=0;
+ if(a>TILT.out&&a>k.low+TILT.out*.8){k.lean=s;k.top=a}}
 function onTilt(e){if(e.beta==null||e.gamma==null)return;tilt.seen=true;const h=DEG/2,a=(e.alpha||0)*h,b=e.beta*h,g=e.gamma*h,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),cg=Math.cos(g),sg=Math.sin(g);
  const A=((screen.orientation&&screen.orientation.angle)??window.orientation??0)*DEG,ux=-Math.cos(A)*Math.cos(2*b)*Math.sin(2*g)-Math.sin(A)*Math.sin(2*b),r=Math.asin(clamp(-ux,-1,1))/DEG,dr=tilt.r==null?0:r-tilt.r;tilt.r=r;
- // how you hold it before the point starts counts as level
- if(phase==='look'||phase==='count'||tilt.fresh){tilt.level=tilt.fresh?clamp(r,-15,15):clamp(tilt.level+(r-tilt.level)*.08,-15,15);tilt.fresh=false;tilt.lean=0}
- else{const d=r-tilt.level,s=Math.sign(d),o=tilt.lean;tilt.lean=Math.abs(d)>(o===s?6:10)?s:0}
- const q=[ca*cb*cg-sa*sb*sg,ca*sb*cg-sa*cb*sg,ca*cb*sg+sa*sb*cg,ca*sb*sg+sa*cb*cg],o=tilt.q,t=e.timeStamp;tilt.q=q;q.t=t;if(!o||phase!=='live'||paused||S.fly>0)return;
+ const q=[ca*cb*cg-sa*sb*sg,ca*sb*cg-sa*cb*sg,ca*cb*sg+sa*sb*cg,ca*sb*sg+sa*cb*cg],o=tilt.q,t=e.timeStamp;tilt.q=q;q.t=t;
+ const live=phase==='live'&&!paused&&S.fly<=0;if(!live)center();if(!o)return;
  // small rotation since the last reading, in the device's own axes
- const s=Math.sign(o[0]*q[0]+o[1]*q[1]+o[2]*q[2]+o[3]*q[3])||1,rx=2*s*(o[0]*q[1]-o[1]*q[0]-o[2]*q[3]+o[3]*q[2]),ry=2*s*(o[0]*q[2]+o[1]*q[3]-o[2]*q[0]-o[3]*q[1]),rz=0;
- const dt=Math.max(.004,(t-o.t)/1000),n=hyp(rx,ry);if(n>.4||n/dt<.9*DEG)return; // hand shake is ignored
+ const s=Math.sign(o[0]*q[0]+o[1]*q[1]+o[2]*q[2]+o[3]*q[3])||1,rx=2*s*(o[0]*q[1]-o[1]*q[0]-o[2]*q[3]+o[3]*q[2]),ry=2*s*(o[0]*q[2]+o[1]*q[3]-o[2]*q[0]-o[3]*q[1]),rz=2*s*(o[0]*q[3]-o[1]*q[2]+o[2]*q[1]-o[3]*q[0]);
+ {const vx=ux,vy=Math.cos(A)*Math.sin(2*b)-Math.sin(A)*Math.cos(2*b)*Math.sin(2*g);tipBy(Math.atan2(-vx,hyp(vy,.2))/DEG,-rz/DEG,t)}
+ if(!live)return;const dt=Math.max(.004,(t-o.t)/1000),n=hyp(rx,ry);if(n>.4||n/dt<.9*DEG)return; // hand shake is ignored
  const k=1.5*S.slow/(S.zoom?ZOOM*.7:1)*(Math.abs(dr)*DEG>1.2*n?.2:1); // a sideways tip barely moves the aim
  tilt.y-=(rx*Math.sin(A)+ry*Math.cos(A))*k;tilt.p+=(rx*Math.cos(A)-ry*Math.sin(A))*k;if(n/dt>4*DEG)S.lookT=0}
 async function startTilt(){if(tilt.on)return true;try{
@@ -546,7 +577,7 @@ async function startTilt(){if(tilt.on)return true;try{
   // Some browsers share motion only with the page around this one
   for(const w of new Set([window,parent])){(tilt.at=w).addEventListener('deviceorientation',onTilt);await new Promise(f=>setTimeout(f,1000));if(tilt.seen)break;w.removeEventListener('deviceorientation',onTilt)}if(!tilt.seen)throw 0;return tilt.on=true}
  catch(e){stopTilt();return false}}
-function stopTilt(){if(tilt.at)tilt.at.removeEventListener('deviceorientation',onTilt);tilt.on=tilt.seen=false;tilt.q=tilt.r=null;tilt.lean=0;tilt.fresh=true;tilt.y=tilt.p=0}
+function stopTilt(){if(tilt.at)tilt.at.removeEventListener('deviceorientation',onTilt);tilt.on=tilt.seen=false;tilt.q=tilt.r=tilt.w=null;tilt.t0=0;center();tilt.y=tilt.p=0}
 
 function pdown(e){audio();if(phase==='replay'){after();return}if(phase==='recap'){if(!paused&&recap.t>.5)endRecap();return}if($('hud').hidden||paused)return;e.preventDefault();
  if((onStick(e.clientX,e.clientY)||(e.clientX<W*(tall?.45:.42))===stickHome()[0]<W/2)&&!S.m&&!S.lt){const s=besideStick(e.clientX,e.clientY),p=P[0];if(s&&(phase==='live'||phase==='look'||phase==='count')&&!p.out&&S.fly<=0&&hyp(p.vx,p.vy)<10&&!(p.dive>0||p.slide>0||p.glide>0)){S.hd=s;S.lt={id:e.pointerId,s,tr:[[e.clientX,e.clientY,e.timeStamp]],x:e.clientX,y:e.clientY,k:1,far:(s<0?e.clientX:W-e.clientX)};return}
@@ -582,10 +613,11 @@ function flick(o,t){const p=P[0];if(o.held)return true;if(o.up){if(t-o.up[0]>=UP
  // where you flicked, pulled toward where you were already going the faster you run
  else{const g=view.yaw+Math.atan2(x,-y),k=.47*Math.min(1,sp/30);m={k:'slide',a:Math.atan2(Math.sin(g)+Math.sin(a)*k,Math.cos(g)+Math.cos(a)*k)}}
  S.move=m;o.held=true;o.rest=null;o.far=99;return true}
-function pup(e){if(S.lt&&S.lt.id===e.pointerId)S.lt=null;S.fire.delete(e.pointerId);S.looks.delete(e.pointerId);const o=S.m;if(o&&o.id===e.pointerId){if(e.type==='pointerup')flickUp(o,e.timeStamp);S.m=null;if(e.type==='pointerup'&&o.far<10&&e.timeStamp-o.t<300){if(o.on)crouch()}}}
+function pup(e){if(S.lt&&S.lt.id===e.pointerId)S.lt=null;S.fire.delete(e.pointerId);S.looks.delete(e.pointerId);const o=S.m;if(o&&o.id===e.pointerId){if(e.type==='pointerup')flickUp(o,e.timeStamp);S.m=null;if(e.type==='pointerup'&&o.far<10&&e.timeStamp-o.t<300){if(o.on){if(tilt.lean&&P[0].low){center();S.post=null}else crouch()}}}}
+// While a tip has you leaned out low, a tap on the Run stick only tucks you in, and that's the new center. Otherwise
 // a quick tap on the Run stick, or the Crouch button: flat goes to a crouch, a crouch stands up, and standing crouches.
 // Only that, a flick up, or a fresh push after a slide ever gets you up. In the middle of a slide, you pop up out of it still moving.
-function crouch(){const p=P[0];if(phase!=='live'||p.out||S.fly>0)return;if(p.prone)p.prone=false;else p.low=!p.low;p.auto=false;p.stay=!p.low;p.stayAt=[p.x,p.y]}
+function crouch(){const p=P[0];if(phase!=='live'||p.out||S.fly>0)return;if(p.prone)p.prone=false;else p.low=!p.low;center();p.auto=false;p.stay=!p.low;p.stayAt=[p.x,p.y]}
 
 /* ---------- the 3D field ---------- */
 // field x, y, height -> 3D x, z, y
@@ -609,17 +641,27 @@ function shapeOf(type){if(SHAPE[type])return SHAPE[type];
   const i0=Math.max(0,Math.floor((Math.min(a[0],b[0],e[0])-mx0)/d)),i1=Math.min(w-1,Math.ceil((Math.max(a[0],b[0],e[0])-mx0)/d)),j0=Math.max(0,Math.floor((Math.min(a[1],b[1],e[1])-my0)/d)),j1=Math.min(h-1,Math.ceil((Math.max(a[1],b[1],e[1])-my0)/d));
   for(let q=j0;q<=j1;q++)for(let r=i0;r<=i1;r++){const X=mx0+r*d,Y=my0+q*d,u=((b[1]-e[1])*(X-e[0])+(e[0]-b[0])*(Y-e[1]))/D,v=((e[1]-a[1])*(X-e[0])+(a[0]-e[0])*(Y-e[1]))/D;if(u<-.02||v<-.02||u+v>1.02)continue;const Z=u*a[2]+v*b[2]+(1-u-v)*e[2];if(Z>z[q*w+r])z[q*w+r]=Z;if(Z<lo[q*w+r])lo[q*w+r]=Z}}
  return SHAPE[type]={pos,idx,nor,look:[cap,H,end],map:{x0:mx0,y0:my0,d,w,h,z,lo:lo.map(v=>v<.4?0:v)}}}
-function buildBunkers(list,mat){const P3=[],N3=[],O=[],K=[],I=[],C1=[],C2=[];for(const b of list){const s=shapeOf(b.type),u1=new THREE.Color(b.col[0]),u2=new THREE.Color(b.col[1]),o=P3.length/3,f=b.flip?-1:1;for(let i=0;i<s.pos.length;i+=3){const u=s.pos[i],v=s.pos[i+1]*f,nu=s.nor[i],nv=s.nor[i+1]*f;P3.push(b.x+u*b.c-v*b.s,s.pos[i+2],b.y+u*b.s+v*b.c);N3.push(nu*b.c-nv*b.s,s.nor[i+2],nu*b.s+nv*b.c);O.push(nu,s.nor[i+2],s.nor[i+1]);K.push(s.look[0],s.pos[i+2]/s.look[1],u,s.look[2]);C1.push(u1.r,u1.g,u1.b);C2.push(u2.r,u2.g,u2.b)}
+function buildBunkers(list,mat){const P3=[],N3=[],K=[],I=[],C1=[],C2=[],WA=[],WD=[];for(const b of list){const s=shapeOf(b.type),w=s.wear??=wrapWear(s.pos,s.nor,s.idx),u1=new THREE.Color(b.col[0]),u2=new THREE.Color(b.col[1]),o=P3.length/3,f=b.flip?-1:1,from=wearFrom(b.x,b.y);
+ w.at.forEach((q,j)=>{const i=q*3,u=s.pos[i],v=s.pos[i+1]*f,z=s.pos[i+2],nu=s.nor[i],nv=s.nor[i+1]*f,nz=s.nor[i+2],x=b.x+u*b.c-v*b.s,y=b.y+u*b.s+v*b.c,[k,...dirt]=wearAt(x,z,y,Math.max(0,nz)),fade=kitNow()?k:0;
+  P3.push(x,z,y);N3.push(nu*b.c-nv*b.s,nz,nu*b.s+nv*b.c);K.push(...topsAt(s.look,nu,nz,s.nor[i+1],z/s.look[1],u));WA.push(w.uv[j*2]+from,w.uv[j*2+1]);WD.push(...dirt);C1.push(...faded(u1.r,u1.g,u1.b,fade));C2.push(...faded(u2.r,u2.g,u2.b,fade))});
   // field axes are mirrored in 3D, so triangles turn the other way unless the bunker is mirrored too
-  for(let i=0;i<s.idx.length;i+=3)f<0?I.push(o+s.idx[i],o+s.idx[i+1],o+s.idx[i+2]):I.push(o+s.idx[i],o+s.idx[i+2],o+s.idx[i+1])}
- const g=new THREE.BufferGeometry(),F=(n,a,k)=>g.setAttribute(n,new THREE.Float32BufferAttribute(a,k));F('position',P3,3);F('normal',N3,3);F('aN',O,3);F('aBunker',K,4);F('aBody',C1,3);F('aCap',C2,3);g.setIndex(I);return new THREE.Mesh(g,mat)}
+  for(let i=0;i<w.idx.length;i+=3)f<0?I.push(o+w.idx[i],o+w.idx[i+1],o+w.idx[i+2]):I.push(o+w.idx[i],o+w.idx[i+2],o+w.idx[i+1])}
+ const g=new THREE.BufferGeometry(),F=(n,a,k)=>g.setAttribute(n,new THREE.Float32BufferAttribute(a,k));F('position',P3,3);F('normal',N3,3);F('aTops',K,4);F('aBody',C1,3);F('aCap',C2,3);F('aWear',WA,2);F('aDirt',WD,3);g.setIndex(I);return new THREE.Mesh(g,mat)}
 
 // Field Day's vinyl: body color on the sides, tops color on top and on the long bunkers' ends (patchBunkerMaterial in Dodgy)
+// Where the tops color goes is worked out at each corner (topsAt): either the first two numbers or the last two have to be above 0. Each seam blends from 0 to 1.
+const topsAt=([cap,,end],nx,ny,nz,h,x)=>[cap===3?(.65-Math.abs(nz))*10:cap===2?(nz-.5)*10:cap?(ny-.5)*10:-9,cap===4?(h-.78)/.06:cap===3?(ny+.9)*20:9,(Math.abs(nx)-.55)*10,end>99?-9:(Math.abs(x)-end)*20];
 const vinyl=()=>{const m=new THREE.MeshStandardMaterial({roughness:LOOK.roughness,metalness:0,envMapIntensity:LOOK.envMap});m.onBeforeCompile=s=>{
- s.vertexShader='attribute vec3 aN,aBody,aCap;attribute vec4 aBunker;varying vec3 vON,vBody,vCap;varying vec4 vOB;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvON=aN;vOB=aBunker;vBody=aBody;vCap=aCap;');
- s.fragmentShader='varying vec3 vON,vBody,vCap;varying vec4 vOB;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-{vec3 n=normalize(vON);float top=vOB.x>3.5?smoothstep(.5,.6,n.y)*smoothstep(.78,.84,vOB.y):vOB.x>2.5?(1.-smoothstep(.55,.65,abs(n.z)))*(1.-step(.9,-n.y)):vOB.x>1.5?smoothstep(.5,.6,n.z):vOB.x*smoothstep(.5,.6,n.y);
-diffuseColor.rgb=mix(vBody,vCap,max(top,step(vOB.w,abs(vOB.z))*smoothstep(.55,.65,abs(n.x))));}`)};return m};
+ s.vertexShader='attribute vec3 aBody,aCap;attribute vec4 aTops;varying vec3 vBody,vCap;varying vec4 vTops;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvTops=aTops;vBody=aBody;vCap=aCap;');
+ s.fragmentShader='varying vec3 vBody,vCap;varying vec4 vTops;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+{vec4 t=smoothstep(0.,1.,vTops);diffuseColor.rgb=mix(vBody,vCap,max(t.x*t.y,t.z*t.w));}`)};return m};
+
+/* The worn kit (src/lib/wear.ts). Bunkers cover a lot of the screen, so a dot only looks at the wear picture once, and buildBunkers works out the rest ahead:
+   the fade is in the colors, and aDirt is how dusty, dirty, and scuffed each corner can get. The shine is duller all over, not spot by spot: that alone took
+   as long as the rest. */
+const playedOn=m=>{const was=m.onBeforeCompile;m.roughness+=.2;m.onBeforeCompile=s=>{was(s);s.uniforms.tWear={value:wearMap(()=>{still3=0})};
+ s.vertexShader='attribute vec2 aWear;attribute vec3 aDirt;varying vec2 vWearAt;varying vec3 vWear;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWearAt=aWear;vWear=aDirt;');
+ s.fragmentShader='uniform sampler2D tWear;varying vec2 vWearAt;varying vec3 vWear;\n'+s.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+WEAR_GLSL('vWearAt','vWear'))};m.customProgramCacheKey=()=>'played on';return m};
 
 /* The field moves a little: a bunker that takes paint wobbles around that spot. */
 const WB=Array.from({length:8},()=>new THREE.Vector4(0,0,0,9)),uW={value:WB};let wbN=0;
@@ -659,7 +701,7 @@ function setup(){gl.toneMapping=THREE.NeutralToneMapping;gl.toneMappingExposure=
  scene.fog=new THREE.Fog(LOOK.fog,LOOK.fogNear,LOOK.fogFar);const hemi=new THREE.HemisphereLight(LOOK.hemiSky,LOOK.hemiGround,LOOK.hemiIntensity);scene.add(hemi);const sun=new THREE.DirectionalLight(LOOK.sunColor,LOOK.sunIntensity);sun.position.copy(SUN);scene.add(sun);
  // the same light on your own marker and gloves, with the sun over your shoulder
  const sun2=sun.clone();sun2.position.set(-1,2,1);handS.add(hemi.clone(),sun2);handS.fog=scene.fog; // no fog shows this close, but with it, this shares the players' shader
- MATS=[wobbly(vinyl())];
+ MATS=[wobbly(vinyl()),playedOn(wobbly(vinyl()))];
  const LIT={tSky,uSky:{value:LOOK.envIntensity},uDir:{value:SUN},uSun:{value:sun.color.clone().multiplyScalar(LOOK.sunIntensity/Math.PI)},uUp:{value:hemi.color.clone().multiplyScalar(LOOK.hemiIntensity/Math.PI)},uDown:{value:hemi.groundColor.clone().multiplyScalar(LOOK.hemiIntensity/Math.PI)}};
  // The grass, walls, boards, poles, and banners are flat, so the sun and the sky light every spot of one the same. Only its corners work that out. A dot adds its
  // own color, and the glare that grows as you look along it. The glare's numbers are fitted to what MeshStandardMaterial draws, which works all of it out for
@@ -685,10 +727,12 @@ vEye=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;vFace=mat3(modelMatrix)*
  for(const[x,z,w,r]of D(FW+14,FH/2+7)){const q=new THREE.Mesh(new THREE.BoxGeometry(w,3,.3),board);q.position.set(x,1.5,z);q.rotation.y=r;scene.add(q);EDGE.push([q,x,z,r])}
  const bg=bannerGeometry();
  const im=new Image();im.onload=()=>{const t=new THREE.Texture(im);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.needsUpdate=true;const m=new THREE.Mesh(bg,even({map:t}));m.position.set(75,0,60);scene.add(m)};im.src='./banners.webp'}
-/* Logos painted on the bunkers, one mesh for them all (src/lib/logoPaint.ts). It loads only for a field that wears some. */
-let logoG=null;async function dressBunkers(){if(!logoG&&!B.some(b=>b.logo))return;const{logoLayer}=await import('../lib/logoPaint');logoG=logoG||logoLayer(scene,wobbly(new THREE.MeshStandardMaterial({roughness:LOOK.roughness,envMapIntensity:LOOK.envMap})),()=>{});
- return logoG.set(B.filter(b=>b.logo).map(b=>{const{t,o,over}=poseOf(b.type);return{t,o,over,logo:b.logo,at:new THREE.Matrix4().makeRotationY(-b.rot).scale(new THREE.Vector3(1,1,b.flip?-1:1)).setPosition(b.x,0,b.y)}}),LOGOS)}
-function buildField(){if(!MATS)setup();if(layoutG){scene.remove(layoutG);layoutG.traverse(o=>o.geometry&&o.geometry.dispose())}layoutG=new THREE.Group();const k=[[],[]];for(const b of B)k[b.x>75.5?1:0].push(b);k.forEach(l=>layoutG.add(buildBunkers(l,MATS[0])));scene.add(layoutG);dressBunkers();
+/* Logos painted on the bunkers, one mesh for them all (src/lib/logoPaint.ts). It loads only for a field that wears some. They are a little dusty and dull too, like the vinyl. */
+const logoOf=b=>kitNow()===2?b.dbsLogo:b.logo;
+let logoG=null,logoM=null;async function dressBunkers(){if(!logoG&&!B.some(logoOf))return;const{logoLayer}=await import('../lib/logoPaint');logoM=logoM||wobbly(new THREE.MeshStandardMaterial({envMapIntensity:LOOK.envMap}));
+ logoM.color.set(kitNow()?WORN_LOGO.color:'#fff');logoM.roughness=LOOK.roughness+(kitNow()?WORN_LOGO.dull:0);logoG=logoG||logoLayer(scene,logoM,()=>{still3=0});
+ return logoG.set(B.filter(logoOf).map(b=>{const{t,o,over}=poseOf(b.type);return{t,o,over,logo:logoOf(b),at:new THREE.Matrix4().makeRotationY(-b.rot).scale(new THREE.Vector3(1,1,b.flip?-1:1)).setPosition(b.x,0,b.y)}}),LOGOS)}
+function buildField(){if(!MATS)setup();if(layoutG){scene.remove(layoutG);layoutG.traverse(o=>o.geometry&&o.geometry.dispose())}layoutG=new THREE.Group();const k=[[],[]];for(const b of B)k[b.x>75.5?1:0].push(b);k.forEach(l=>layoutG.add(buildBunkers(l,MATS[kitNow()?1:0])));scene.add(layoutG);dressBunkers();
  if(ground.value)ground.value.dispose();ground.value=tex(shadowMap());ground.value.colorSpace=THREE.NoColorSpace;clearPaint();if(typeof mapDirty==='function')mapDirty()}
 
 /* ---------- paint ---------- */
@@ -1044,7 +1088,8 @@ function letGo(e){const D=ctl&&ctl.drag;if(!D||D.p!==e.pointerId)return;ctl.drag
  if(e.type==='pointerup'&&D.far>5){const taken=btnFixed();for(const id in BTN){const s=id!==D.id&&(D.id!=='run'||id==='bF')&&btnSpot(id);if(s)taken.push(s,...(id==='run'?leanSpots():[]))}
   const q=findRoom({...D.s,x:D.x,y:D.y},taken,D.room),k=tall?'up':'side';BT={...BT,[k]:{...BT[k],[D.id]:toPlace(...q,D.room)}}}ctlDid()}
 for(const t of['pointerup','pointercancel'])$('ctl').addEventListener(t,letGo);
-const setSegs=()=>seg('help','Aim help',[[0,'Off'],[1,'Some'],[2,'Lots']])+seg('look','Look speed',[[0,'Slow'],[1,'Medium'],[2,'Fast']])+seg('stain','Paint marks',[[0,'Fade after 5 seconds'],[1,'Stay all point']])+seg('fog','Where opps can see you',[[0,'Off'],[1,'Fog'],[2,'Lit']]),setTogs=()=>line('buttons','Move or remove buttons','data-a="buttons"')+[['duck','Crouch behind bunkers by itself'],['snap','Shoot also leans out'],['sideLean','Hold beside the stick to lean'],['marks','Arrows over opps you can see'],['recap','Replay when you get hit'],['chat','Chat, and who got who'],['left','Second Shoot button on the left'],['sound','Sound'],['swap','Swap thumbs'],['lookY','Invert look up and down'],['lookX','Invert look left and right']].map(togBtn).join('');
+const KN=Object.values(KITS),kitSeg=()=>{const k=LAYOUTS[opt.layout].kit;return seg('kit','Bunkers',[1,2,0].map(i=>[i,KN[i]]))+(k==null?'':'<p class="nt">This field is set to '+KN[k]+' in Build.</p>')};
+const setSegs=()=>kitSeg()+seg('help','Aim help',[[0,'Off'],[1,'Some'],[2,'Lots']])+seg('look','Look speed',[[0,'Slow'],[1,'Medium'],[2,'Fast']])+seg('stain','Paint marks',[[0,'Fade after 5 seconds'],[1,'Stay all point']])+seg('fog','Where opps can see you',[[0,'Off'],[1,'Fog'],[2,'Lit']]),setTogs=()=>line('buttons','Move or remove buttons','data-a="buttons"')+[['duck','Crouch behind bunkers by itself'],['snap','Shoot also leans out'],['sideLean','Hold beside the stick to lean'],['marks','Arrows over opps you can see'],['recap','Replay when you get hit'],['chat','Chat, and who got who'],['left','Second Shoot button on the left'],['sound','Sound'],['swap','Swap thumbs'],['lookY','Invert look up and down'],['lookX','Invert look left and right']].map(togBtn).join('');
 function menu(){dress();$('cols').innerHTML=TC.map((c,i)=>`<button data-k="color" data-v="${i}" aria-label="${TCN[i]}" aria-pressed="${opt.color===i}" style="background:${c}"></button>`).join('');
  $('rec').innerHTML='<dl>'+[['Matches won',RC.w+' of '+RC.m],['Points won',RC.pts],['Hits',RC.hits],['Shots per hit',RC.hits?Math.round(RC.shots/RC.hits):'None'],['Longest hit',RC.long?Math.round(RC.long)+' ft':'None'],['Most hits in 60 s',RC.drill||'None'],['Distance run',(RC.run/5280).toFixed(1)+' mi']].map(q=>`<div><dt>${q[0]}</dt><dd>${q[1]}</dd></div>`).join('')+'</dl>';const n=loadGames().length,t=loadTimes(layoutKey).length;
  $('acts').innerHTML=tile('plans','Plays','id="plans"')+tile('tilt','Tilt to aim','id="tilt" aria-pressed="'+opt.tilt+'"')+(opt.mode==='practice'?tile('place','Place players','id="placeb"'):opt.mode==='drill'?opt.dk==='break'?tile('times','Your times'+(t?' ('+t+')':''),'id="timesb"'):'':n?tile('stats','Game stats ('+n+')','id="statsb"'):'');$('segs').innerHTML=seg('mode','Game',[['match','Match'],['drill','Drills'],['practice','Practice']],1)+(opt.mode==='drill'?'':seg('size','Players',[[1,'1v1'],[3,'3v3'],[5,'5v5']]))+(opt.mode==='match'?seg('race','Length',[[6,'Race to 6'],[0,'Unlimited']])+'<p class="nt">'+(opt.race?'First to 6 points, on a 15 minute game clock. If it’s tied when time runs out, the next point wins.':'Keeps playing points, and keeps score, until you stop.')+'</p>':opt.mode==='practice'?'<p class="nt">Put anyone anywhere, on both teams, and start from there. Or press Play for the usual start.</p>'+togBtn(['stayOut','Hit opps stay out until you win']):drillMenu())+seg('div','Opponent',DIVS.map((d,i)=>[i,d.n]));
@@ -1069,7 +1114,7 @@ document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.r)v
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.dataset.a==='viewreset'){for(const q of SL)opt[q[0]]=DEF[q[0]];save();viewShow()}else if(b.dataset.a==='view')b.classList.contains('on')?pauseCard():viewCard();else if(b.dataset.a==='viewok')pauseCard();else if(b.dataset.a==='buttons')openCtl();else if(b.dataset.k==='view3'&&b.closest('#card')){opt.view3=+b.dataset.v;save();viewShow()}});
 function tiltNote(){opt.tilt=false;save();menu();$('tn').hidden=false}
 $('menu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='tilt'){opt.tilt=!opt.tilt;save();menu();$('tn').hidden=true;if(opt.tilt)startTilt().then(ok=>{if(!ok)tiltNote()});else stopTilt();return}
- if(b.dataset.k){const v=b.dataset.v;opt[b.dataset.k]=isNaN(v)?v:+v;if(b.dataset.k==='stain')clearPaint();if(b.dataset.k==='size'||b.dataset.k==='color'){dress();spawn(true)}}else if(b.dataset.t){opt[b.dataset.t]=!opt[b.dataset.t];}else if(b.id==='lb'){switching($('lays').hidden);return}else if(b.dataset.lay){switching(false);goLayout(+b.dataset.lay);menu();return}else if(b.id==='placeb'){wasSize=opt.size;openPlace();return}else if(b.id==='timesb'){BK={sel:null};timesCard();return}else if(b.id==='statsb'){savedStats();return}else if(b.id==='plans'){wasSize=opt.size;openPlans();return}else if(b.id==='play'){startMatch();return}save();menu()});
+ if(b.dataset.k){const v=b.dataset.v;opt[b.dataset.k]=isNaN(v)?v:+v;if(b.dataset.k==='kit'){buildField();still3=0}if(b.dataset.k==='stain')clearPaint();if(b.dataset.k==='size'||b.dataset.k==='color'){dress();spawn(true)}}else if(b.dataset.t){opt[b.dataset.t]=!opt[b.dataset.t];}else if(b.id==='lb'){switching($('lays').hidden);return}else if(b.dataset.lay){switching(false);goLayout(+b.dataset.lay);menu();return}else if(b.id==='placeb'){wasSize=opt.size;openPlace();return}else if(b.id==='timesb'){BK={sel:null};timesCard();return}else if(b.id==='statsb'){savedStats();return}else if(b.id==='plans'){wasSize=opt.size;openPlans();return}else if(b.id==='play'){startMatch();return}save();menu()});
 const quit=()=>play&&dirty()?askKeep('menu'):toMenu();
 /* The bar along the top. The logo closes whatever is down: Pause goes back to the game, and the planner's opens Play's menu, which goes back
    to the planner. After a game, or with nothing behind the menu, there's nothing to go back to. */
@@ -1083,7 +1128,7 @@ $('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 $('menu').addEventListener('click',e=>{const s=e.target.closest('summary');if(s)setTimeout(()=>s.parentNode.open&&s.parentNode.scrollIntoView({block:'nearest'}))});
 /* Switch: every layout, dropped open under the name, as in the app's own menu. */
 function switching(on){$('lays').hidden=!on;$('sw').textContent=on?'Close':'Switch';$('lb').setAttribute('aria-expanded',on);if(!on)return;$('lays').innerHTML=LAYOUTS.map((l,i)=>`<button class="li" data-lay="${i}" aria-pressed="${i===opt.layout}">${esc(l.name)}</button>`).join('');const c=$('lays').querySelector('[aria-pressed=true]');$('lays').scrollTop=c.offsetTop-$('lays').offsetTop-60}
-$('card').addEventListener('click',e=>{const g=e.target.closest('[data-t]'),q=e.target.closest('.seg button');if(q&&q.dataset.k!=='view3'){opt[q.dataset.k]=+q.dataset.v;if(q.dataset.k==='stain')clearPaint();if(q.dataset.k==='fog')still3=0;if(q.dataset.k==='ptype')$('cardIn').querySelector('[data-n=ptype]').textContent=PAINT[opt.ptype].t;save();menu();for(const b of q.parentNode.children)b.setAttribute('aria-pressed',b===q);return}
+$('card').addEventListener('click',e=>{const g=e.target.closest('[data-t]'),q=e.target.closest('.seg button');if(q&&q.dataset.k!=='view3'){opt[q.dataset.k]=+q.dataset.v;if(q.dataset.k==='kit'){buildField();still3=0}if(q.dataset.k==='stain')clearPaint();if(q.dataset.k==='fog')still3=0;if(q.dataset.k==='ptype')$('cardIn').querySelector('[data-n=ptype]').textContent=PAINT[opt.ptype].t;save();menu();for(const b of q.parentNode.children)b.setAttribute('aria-pressed',b===q);return}
  if(g){const k=g.dataset.t;opt[k]=!opt[k];save();if(k==='tilt'){$('tn2').hidden=true;if(opt.tilt)startTilt().then(ok=>{if(!ok){tiltNote();const t=$('cardIn').querySelector('[data-t=tilt]');if(t){t.setAttribute('aria-pressed',false);$('tn2').hidden=false}}});else stopTilt()}menu();g.setAttribute('aria-pressed',opt[k]);mapT=0;still3=0;map2(0);return}const a=e.target.dataset&&e.target.dataset.a;if(a==='again'){paused=false;startMatch()}else if(a==='bdel'){saveTimes(layoutKey,loadTimes(layoutKey).filter(r=>r.id!==BK.sel));BK.sel=null;BK.out=BK.first=false;menu();timesCard()}else if(a==='back'){$('card').hidden=true;menu()}else if(a==='delyes'){$('card').hidden=true;mine.splice(play.own,1);savePlays();PE.view='list';play=null;planUI()}else if(a==='finish'){paused=false;endMatch()}else if(a==='resume')setPause(false);else if(a==='rerun'){paused=false;startPlay(watch)}else if(a==='place'){paused=false;wasSize=opt.size;openPlace()}else if(a==='edit'){paused=false;const q=play;phase='demo';mode='demo';P=[];balls=[];$('hud').hidden=true;$('hud').classList.remove('rep');$('card').hidden=true;$('plan').hidden=false;watch=false;play=q;PE.view='edit';PE.msg='';planUI()}else if(a==='savep')keepPlay($('pn')?$('pn').value:null);else if(a==='askn')askName();else if(a==='drop')leavePlay();else if(a==='stay'){const m=then==='menu';then='';if(m&&$('plan').hidden)phase==='done'?endCard():pauseCard();else $('card').hidden=true}});
 $('pause').onclick=()=>setPause(true);
 // sliding a thumb off any of these buttons also looks around, so you can aim while you hold Shoot
