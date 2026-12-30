@@ -110,6 +110,8 @@ async function device(browser, w, h) {
   // One finger left down after a pinch doesn't nudge anything
   a = [[cx - 120, cy], [cx + 120, cy]];
   await move(a, [[cx - 100, cy], [cx + 100, cy]], false);
+  // A browser hands over moves once a picture, so on a busy computer the last one is still on its way here
+  await page.until(`(q=>q.length===2&&Math.abs(q[0][0]-${cx - 100})<1&&Math.abs(q[1][0]-${cx + 100})<1)([...camF.values()])`);
   b = await v();
   await page.evaluate(`$('card').dispatchEvent(new PointerEvent('pointerup',{pointerId:[...camF.keys()][1]}))`); // DevTools can't lift just one
   await send('touchMove', [[cx - 100, cy - 90]]);
