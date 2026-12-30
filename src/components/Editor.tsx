@@ -171,7 +171,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [markLayer, setMarkLayer] = useState<MarkLayer>('lane');
   const [past, setPast] = useState<Step[]>([]);
   const [future, setFuture] = useState<Step[]>([]);
-  const logos = useLogos(layout, (was) => {
+  const logos = useLogos(layout, settings.viewStyle, (was) => {
     typing.current = '';
     setPast((s) => [...s.slice(-99), { logos: was }]);
     setFuture([]);
@@ -1096,7 +1096,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             underlay={fieldMake ? underlayMenu : undefined}
             onRemove={fieldMake && sandbox.onRemove ? { label: removeWords(layout.name, sandbox.example).menu, ask: () => setPrompt({ kind: 'remove' }) } : undefined}
             mode={fieldMode}
-            page={logosAt ? logosPage({ open: logosAt, go: setLogosAt, picks: logos.picks, onPicks: logos.pick, pics: logos.pics, onOwn: logos.readOwn, bunkers: layout.bunkers, library }) : undefined}
+            page={logosAt ? logosPage({ open: logosAt, go: setLogosAt, picks: logos.picks, kit: logos.kit, onPicks: logos.pick, pics: logos.pics, onOwn: logos.readOwn, bunkers: layout.bunkers, library }) : undefined}
             pageUndo={logoUndo}
             acts={SOLO ? undefined : fieldActs}
           />
@@ -1448,7 +1448,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             onNameMark={(id) => setPrompt({ kind: 'markName', id })}
             // Walk and Play never move an event's bunkers, set or not.
             grab={!eventField && !sandbox.copyFirst && inWalk ? { onChange: onBunkerChange } : undefined}
-            logos={openLogos && { worn: logos.worn, pics: logos.pics, picked: logosAt?.at === 'bunker' ? logosAt.id : null, open: openLogos }}
+            logos={openLogos && { kit: logos.kit, worn: logos.worn, pics: logos.pics, picked: logosAt?.at === 'bunker' ? logosAt.id : null, open: openLogos }}
             onTapBunker={logosAt ? (id) => setLogosAt({ at: 'bunker', id }) : noting ? (id) => setAbout(about('bunker', id)) : undefined}
             fieldBar={{ mode: fieldMode, onMode: goFieldMode, onPlay: askPlay }}
             settings={settings}

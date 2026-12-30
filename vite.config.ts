@@ -20,12 +20,12 @@ const APP_VERSION = `${built.slice(0, 10).replace(/-/g, '.')}.${built.slice(11, 
  * Field Day, the public field program (Goldy, Dec 17): the same code, built a second time with only Fields switched
  * on (`npm run build:field`, into dist-field/). The SewMischief/fieldday repo builds it from this repo's main and
  * publishes it at https://sewmischief.github.io/fieldday/, with its own name, offline copy, and saved data.
- * Nothing from public/ goes with it except the icons, the banners, the bunker logos, and the 2026 NXL field pictures (the underlay's World Cup example
+ * Nothing from public/ goes with it except the icons, the banners, the bunkers' wear, the bunker logos, and the 2026 NXL field pictures (the underlay's World Cup example
  * and NXL layouts; Goldy, Dec 20: they were missing, so they opened on no device). No team pictures, deck, or voice.
  */
 const NXL_MAPS = readdirSync(new URL('./public/maps/nxl-2026/', import.meta.url)).map((f) => 'maps/nxl-2026/' + f);
 const LOGOS = readdirSync(new URL('./public/logos/', import.meta.url)).map((f) => 'logos/' + f);
-const FIELD_FILES = ['favicon.svg', 'app-icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'banners.webp', ...LOGOS, ...NXL_MAPS];
+const FIELD_FILES = ['favicon.svg', 'app-icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'banners.webp', 'bunker-wear.webp', ...LOGOS, ...NXL_MAPS];
 function fieldFiles(): Plugin {
   return {
     name: 'dodgy-field-files',
@@ -115,7 +115,7 @@ const field = defineConfig({
         globIgnores: ['**/firebase-*.js'],
         // Lexend (the app font) is stored for offline; the accent-letter file and Public Sans are kept once first used.
         // So is the whole 2026 season of NXL underlays (Goldy, Dec 22), ~600 KB.
-        globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}', 'assets/*.glb', 'assets/lexend-latin-wght-*.woff2', 'banners.webp', 'logos/*.webp', 'maps/nxl-2026/*.jpg'],
+        globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}', 'assets/*.glb', 'assets/lexend-latin-wght-*.woff2', 'banners.webp', 'bunker-wear.webp', 'logos/*.webp', 'maps/nxl-2026/*.jpg'],
         runtimeCaching: [FONT_CACHE],
       },
     }),
@@ -166,7 +166,7 @@ const dodgy = defineConfig({
         // web until the next visit, so with no signal, or the old files gone after an update, it couldn't open (Dec 29).
         clientsClaim: true,
         // Lexend (the app font) is stored for offline; the accent-letter file and Public Sans are kept once first used.
-        globPatterns: ['**/*.{js,css,html,png,jpg,svg,webmanifest}', 'assets/*.glb', 'assets/lexend-latin-wght-*.woff2', 'banners.webp', 'logos/*.webp', 'teams/*.webp'],
+        globPatterns: ['**/*.{js,css,html,png,jpg,svg,webmanifest}', 'assets/*.glb', 'assets/lexend-latin-wght-*.woff2', 'banners.webp', 'bunker-wear.webp', 'logos/*.webp', 'teams/*.webp'],
         // Online sync is parked (PR 32): don't store its 600 KB on the iPad. It still loads from the web if switched on.
         // Play's files are stored, so it works offline without being opened first (Goldy, Dec 23). They still load into
         // memory only when Play opens.
