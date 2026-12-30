@@ -5,6 +5,7 @@ import { Ic, LINE_ICON } from '../lib/lineIcons';
 import { SECTION_ICON } from '../lib/sectionIcons';
 import { listLayouts, newId, type LayoutSummary } from '../lib/store';
 import { defaultIn } from '../lib/defaultLayout';
+import { failWords } from '../lib/notSaved';
 import { Confirm, Sheet, Toast } from '../components/Sheet';
 import type { Tournament, TrackPrefs } from './types';
 import { isPro } from '../events/pro';
@@ -232,7 +233,7 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
             try {
               msgs.push(await importAny(await f.text()));
             } catch (err) {
-              msgs.push(err instanceof Error ? err.message : 'Could not read that file.');
+              msgs.push(failWords(err, 'Could not read that file.'));
             }
           }
           flash(msgs.join(' · '));

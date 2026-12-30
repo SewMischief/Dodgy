@@ -3,6 +3,8 @@ import type { Backdrop, BunkerType, EventInfo, Layout, Mark, MarkLayer, NoteAbou
 import { FIELD_LENGTH } from '../lib/types';
 import { dropPhoto, loadLayout, loadPhoto, newId, readPhotoFile, requestPersistence, saveLayout, savePhoto } from '../lib/store';
 import { makeSaver } from '../lib/saveSoon';
+import { NOT_SAVED, notSaved } from '../lib/notSaved';
+import { wouldLose } from '../lib/wouldLose';
 import PhotoLineUp, { exactBackdrop, fittedBackdrop } from './PhotoPanel';
 import { cropNxlMap, isNxlMap, NXL_2026, picUrl, readMap, saveFieldPic, type FieldPic } from '../lib/fieldMaps';
 import { fixOldNxl } from '../lib/nxlFit';
@@ -92,7 +94,6 @@ const snap = (l: Layout): Snapshot => ({ bunkers: l.bunkers, zones: l.zones, mar
 /** The folded Bunkers chip shows these three (Goldy: Can, Dorito, Mini wedge). */
 const CHIP_BUNKERS = ['can', 'dorito', 'wedge'];
 const SHOW_SWATCH = { zones: '#5cb8ff', names: '#ffffff' };
-const NOT_SAVED = 'Not saved. This device may be out of room.';
 const ZONE_COLORS = ['#ffd24a', '#4ad7ff', '#ff6b9a', '#9bff6b', '#c49bff'];
 
 interface Props {
@@ -226,6 +227,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   // Saves the field a moment after each change (see the auto-save below).
   /** The last save didn't land, which almost always means the device is full. It's said until one does. */
   const [unsaved, setUnsaved] = useState(false);
+  useEffect(() => {
+    wouldLose('unsaved field', unsaved);
+    return () => wouldLose('unsaved field', false);
+  }, [unsaved]);
   const store = useCallback(async (l: Layout): Promise<boolean> => {
     const ok = await saveLayout(l).then(() => true, () => false);
     setUnsaved(!ok);
@@ -750,8 +755,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       setMode('edit');
       setMenu(null);
       if (nxl) flash('NXL layout placed on the field');
-    } catch {
-      flash('Could not open that picture');
+    } catch (e) {
+      flash(notSaved(e) ? NOT_SAVED : 'Could not open that picture');
     }
   };
   /** A picture from the Library: an NXL layout lands exactly, a saved field lands where it was set. Each gets its own copy. */
@@ -1046,12 +1051,12 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
         picked: onIt,
         put: (n) => {
           const l = layoutRef.current;
-          if (!l) return;
+          if (!l) return Promise.resolve(false);
           const next = { ...l, notes: withNote(l.notes ?? [], n) };
           put(next);
           saver.later(next);
-          saver.now();
           sync.push(l.notes ?? [], next.notes);
+          return saver.now() ?? Promise.resolve(false);
         },
         says: (a) => aboutText(layoutRef.current ?? layout, library, a),
         mineOnly: !!sandbox.copyFirst,

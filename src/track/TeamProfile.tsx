@@ -9,7 +9,7 @@ import { norm } from '../lib/names';
 import { combineSaved } from './combineSaved';
 import { listMatches, loadMatches, loadTournaments, saveTournament } from './store';
 import { teamColorsFor } from './colors';
-import { findPlayer, findTeam, latestRoster, loadTeamFile, moveTeamFile, pastName, playerKey as pkey, playerScout, recordOf, saveTeamFile, teamDirectory, type TeamEntry, type TeamFile, type TeamGameRow, type TeamNote } from './teams';
+import { findPlayer, findTeam, keepTeamFile, latestRoster, loadTeamFile, moveTeamFile, pastName, playerKey as pkey, playerScout, recordOf, teamDirectory, type TeamEntry, type TeamFile, type TeamGameRow, type TeamNote } from './teams';
 import { People, PlayerSheet, readPhoto } from './rosterParts';
 import { iconName } from './iconShape';
 import { useNotesHere } from '../notes/box';
@@ -96,30 +96,28 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
     return n;
   }, [tours]);
 
-  // Notes save a moment after typing stops, and right away when leaving the page.
+  // Notes save a moment after typing stops, and right away when leaving the page. With no room they wait (unsaved.ts).
   const pending = useRef<TeamFile | null>(null);
+  const flush = () => {
+    window.clearTimeout(saveTimer.current);
+    const f = pending.current;
+    pending.current = null;
+    return f ? keepTeamFile(f) : Promise.resolve(true);
+  };
   /** Ahead of `file` until the next render, so two changes in a row both count. */
   const newestFile = useRef<TeamFile | null>(null);
   newestFile.current = file;
-  const update = (f: TeamFile, now = false) => {
+  /** With `now`, says whether it's in. */
+  const update = (f: TeamFile, now = false): Promise<boolean> => {
     setFile(f);
     newestFile.current = f;
     pending.current = f;
+    if (now) return flush();
     window.clearTimeout(saveTimer.current);
-    const flush = () => {
-      if (pending.current) void saveTeamFile(pending.current);
-      pending.current = null;
-    };
-    if (now) flush();
-    else saveTimer.current = window.setTimeout(flush, 500);
+    saveTimer.current = window.setTimeout(flush, 500);
+    return Promise.resolve(false);
   };
-  useEffect(
-    () => () => {
-      window.clearTimeout(saveTimer.current);
-      if (pending.current) void saveTeamFile(pending.current);
-    },
-    [],
-  );
+  useEffect(() => () => void flush(), []);
 
   const flash = (t: string) => {
     setToast(t);
@@ -528,16 +526,15 @@ function trackedRow(m: Match, e: TeamEntry, names: Map<string, string>) {
   };
 }
 
-function NotesBox({ notes, me, empty, onChange, onSaved }: { notes: TeamNote[]; me?: string; empty: string; onChange: (n: TeamNote[], now?: boolean) => void; onSaved: () => void }) {
+function NotesBox({ notes, me, empty, onChange, onSaved }: { notes: TeamNote[]; me?: string; empty: string; onChange: (n: TeamNote[], now?: boolean) => Promise<boolean>; onSaved: () => void }) {
   const [draft, setDraft] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
   const [del, setDel] = useState<string | null>(null);
   const add = () => {
     const text = draft.trim();
     if (!text) return;
-    onChange([{ id: newId(), text, at: Date.now(), by: me }, ...notes], true);
+    void onChange([{ id: newId(), text, at: Date.now(), by: me }, ...notes], true).then((ok) => ok && onSaved());
     setDraft('');
-    onSaved();
   };
   return (
     <>
@@ -582,7 +579,7 @@ function NotesBox({ notes, me, empty, onChange, onSaved }: { notes: TeamNote[]; 
   );
 }
 
-function PlayerPage({ p, team, teamPhoto, notes, me, editable, onNotes, onTeam, onChange, onDelete, flash }: { p: Player; team: TeamEntry; teamPhoto?: string; notes: TeamNote[]; me?: string; editable: boolean; onNotes: (n: TeamNote[], now?: boolean) => void; onTeam: () => void; onChange: (p: Player) => void; onDelete: () => void; flash: (t: string) => void }) {
+function PlayerPage({ p, team, teamPhoto, notes, me, editable, onNotes, onTeam, onChange, onDelete, flash }: { p: Player; team: TeamEntry; teamPhoto?: string; notes: TeamNote[]; me?: string; editable: boolean; onNotes: (n: TeamNote[], now?: boolean) => Promise<boolean>; onTeam: () => void; onChange: (p: Player) => void; onDelete: () => void; flash: (t: string) => void }) {
   const scout = useMemo(() => playerScout(team, pkey(p)), [team, p]);
   const r = scout.row;
   // Viewing stays clean: every edit (and Delete) lives in the Edit sheet.
