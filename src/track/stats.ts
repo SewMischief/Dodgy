@@ -2,7 +2,7 @@ import type { Match, Phase, Point, Side, TeamKey, Tournament, TrackEvent, Penalt
 import { beatList, evOrder, lineup, normX, sortEvents, teamSide } from './logic';
 import { isUnknown } from './unknown';
 import { fmtSecs } from './watch';
-import { aliveFor, cutShort, isOwn, outOnce } from './ownSteps';
+import { aliveFor, brokeTo, isOwn, outOnce } from './ownSteps';
 
 export interface Filter {
   teamId?: string;
@@ -171,10 +171,10 @@ export function computeStats(list: Ctx[], f: Filter): Stats {
           r.penalties += evs.filter((e) => e.kind === 'penalty' && e.team === k && e.player === pid && inPhase(e)).length;
 
           // Heat maps, as if the team started on the left.
-          const first = evs.find((e) => e.kind === 'move' && e.phase === 0 && e.team === k && e.player === pid);
+          const broke = brokeTo(p, { team: k, player: pid });
+          const first = broke?.run;
           // Hit on the way: where they were headed isn't where they got to.
-          const made = first && !(isOwn(p) && cutShort(p, { team: k, player: pid }) === 1);
-          if (made && (f.phase === undefined || f.phase === 0)) heat.breakout.push({ x: normX(first.x, side), y: first.y, shooting: first.shooting });
+          if (first && !broke.short && (f.phase === undefined || f.phase === 0)) heat.breakout.push({ x: normX(first.x, side), y: first.y, shooting: first.shooting });
           if (first) {
             for (const a of evs) {
               if (a.kind !== 'aim' || a.team !== k || a.player !== pid || a.phase !== 0) continue;
@@ -218,7 +218,8 @@ export function computeStats(list: Ctx[], f: Filter): Stats {
           if (won) team.byBreakout[bo].won++;
           for (const e of evs) {
             if (e.kind === 'out' && e.team === k) team.lostByPhase[e.phase]++;
-            if (e.kind === 'out' && e.team === opp) team.killedByPhase[e.phase]++;
+            // Pulled on a penalty: nobody eliminated them.
+            if (e.kind === 'out' && e.team === opp && e.cause !== 'Pulled on penalty') team.killedByPhase[e.phase]++;
             if (e.kind === 'penalty' && e.team === k) team.penalties[e.level ?? 'minor']++;
           }
           ([0, 1, 2] as Phase[]).forEach((ph) => {

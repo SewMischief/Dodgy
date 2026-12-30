@@ -6,7 +6,7 @@ import type { Match, Point, TrackEvent } from './types';
 import type { Own } from './ownSteps';
 import type { Way } from './runs';
 
-const { combine, keepAnswers } = await import('./merge.ts');
+const { begun, combine, keepAnswers } = await import('./merge.ts');
 const { cleanMatch } = await import('../lib/importCheck.ts');
 const { computeStats } = await import('./stats.ts');
 const o = await import('./ownSteps.ts');
@@ -19,8 +19,8 @@ const spots = Object.entries(SPOT).map(([id, [x, y]]) => ({ id, x, y, r: 2 }));
 const field = { spots: [...spots, ...spots.map((s) => ({ ...s, id: s.id + "'", x: 150 - s.x }))], name: (x: number, y: number) => Object.entries(SPOT).find(([, [a, b]]) => Math.hypot(a - x, b - y) < 5)?.[0] };
 const T = 1.8e12;
 let n = 0;
-/** What one scout did, in order: a run or shot, with when it was Set (seconds), or an out. */
-type Did = [Name, number?, { way?: Way; dx?: number }?] | { shoot: Way; t: number } | { out: 0 | 1; t?: number; by?: string; unknown?: true } | { top: true; phase?: 0 | 1 };
+/** What one scout did, in order: a run or shot, with when it was Set (seconds), a Set with nothing drawn, or an out (`same` = in the step they last did something in, before it was Set). */
+type Did = [Name, number?, { way?: Way; dx?: number }?] | { missed: true } | { shoot: Way; t: number } | { out: 0 | 1; t?: number; by?: string; unknown?: true; same?: true } | { top: true; phase?: 0 | 1 };
 type Log = Record<string, Did[]>;
 
 function point(log: Log, { at = 0, ...more }: Partial<Point> & { at?: number | null } = {}): Own {
@@ -38,13 +38,14 @@ function point(log: Log, { at = 0, ...more }: Partial<Point> & { at?: number | n
         continue;
       }
       if ('out' in d) {
-        const beat = d.out ? step + 1 : 1;
+        const beat = d.out ? step + (d.same ? 0 : 1) : 1;
         add({ kind: 'out', phase: d.out, beat, ...(d.t !== undefined && { t: d.t * 1000 }), ...(d.by && { by: { team: 'B', player: d.by } }), ...(d.unknown && { spotUnknown: true }) });
         continue;
       }
       step++;
-      const t = 'shoot' in d ? d.t : d[1];
+      const t = 'missed' in d ? undefined : 'shoot' in d ? d.t : d[1];
       steps.push(step === 1 || t === undefined ? null : t * 1000);
+      if ('missed' in d) continue;
       if ('shoot' in d) add({ kind: 'aim', shot: { a: 0, b: 0, still: true, way: d.shoot } });
       else {
         const [x, y] = SPOT[d[0]];
@@ -425,6 +426,14 @@ test('nobody is asked who plays a point that hasn’t started', () => {
   assert.deepEqual([asked(on), on.match.points[1].lineupA], [[], ['1', '2', '3', '4', '5']]);
 });
 
+test('the point waiting after the last result isn’t one of the game’s points yet', () => {
+  const next = () => point({}, { at: null, started: false, done: false, winner: undefined });
+  const count = (...points: Point[][]) => begun(combine(points.map((l, i) => copy('s' + i, l)), field).match.points).length;
+  assert.equal(count([point({}), next()], [point({}, { at: 1 }), next()]), 1);
+  assert.equal(count([point({}), point({}, { at: 300, done: false, winner: undefined })], [point({}, { at: 1 }), next()]), 2, 'one scout has started it');
+  assert.equal(count([next()], [next()]), 0);
+});
+
 // ---- Little things that get counted ----
 const TOP = { top: true } as const;
 /** Where each "over the top" is counted, in every order of the scouts. */
@@ -447,6 +456,52 @@ test('calls in different steps all count, and one call heard by two scouts count
   assert.deepEqual(tops({ 1: [['can'], ['snake2', 20], TOP] }, { 1: [['can'], ['snake2', 22], TOP] }), ['snake2']);
   assert.deepEqual(tops({ 1: [['can'], ['snake2', 20], TOP] }, { 1: [['can'], ['snake2', 20], TOP] }, { 1: [['can'], ['snake2', 22], TOP, TOP] }), ['snake2', 'snake2']);
   assert.deepEqual(tops({ 1: [{ top: true, phase: 1 }] }, { 1: [['can'], ['snake2', 22], TOP] }), ['snake2'], 'one never saw where');
+});
+
+// ---- Shots from the first bunker, after the break ----
+const shots = (p: Point) => p.events.flatMap((e) => (e.shot ? [`${e.shot.way} from ${field.name(e.x, e.y)}, ${e.phase ? 'later' : 'on the break'}`] : []));
+
+test('a shot from the first bunker counts when only the other scout logged it, and not as one off the break', () => {
+  const p = point1({ 1: [['snake1'], ['snake2', 40]] }, { 1: [['snake1'], { shoot: 'R', t: 12 }, ['snake2', 41]] }).match.points[0] as Own;
+  assert.deepEqual([went(p), p.steps['A:1']], [['snake1', 'snake2'], [null, 40_000]]);
+  assert.deepEqual(shots(p), ['R from snake1, later']);
+  const seen = (phase: 0 | 1) => computeStats([{ match: copy('c', [p]) }], { phase }).heat.shootingFrom.length;
+  assert.deepEqual([seen(0), seen(1)], [0, 1]);
+});
+
+test('so does one from a scout who only looked up once they were there', () => {
+  const p = point1({ 1: [['snake1'], ['snake2', 40]] }, { 1: [{ missed: true }, ['snake1', 15, { way: 'L' }]] }).match.points[0];
+  assert.deepEqual([went(p), shots(p)], [['snake1', 'snake2'], ['L from snake1, later']]);
+});
+
+test('the same shot from the first bunker, seen by two scouts, is one shot', () => {
+  assert.deepEqual(shots(point1({ 1: [['snake1', undefined, { way: 'R' }]] }, { 1: [['snake1'], { shoot: 'R', t: 12 }] }).match.points[0]), ['R from snake1, on the break']);
+  assert.deepEqual(shots(point1({ 1: [['snake1']] }, { 1: [['snake1'], { shoot: 'R', t: 12 }] }, { 1: [['snake1'], { shoot: 'R', t: 14 }] }).match.points[0]), ['R from snake1, later']);
+});
+
+test('nobody who’s out on the break shoots after it, whoever says so', () => {
+  const out: Log = { 1: [['snake1'], { out: 0 }] };
+  const c = point1(out, out, { 1: [['snake1'], { shoot: 'R', t: 12 }] });
+  assert.deepEqual([c.conflicts.length, shots(c.match.points[0])], [0, []]);
+});
+
+test('an out after shooting from the first bunker comes after the break, where they were', () => {
+  for (const same of [undefined, true] as const) {
+    const p = point1({ 1: [['snake1']] }, { 1: [['snake1'], { shoot: 'R', t: 12 }, { out: 1, t: 30, same }] }).match.points[0];
+    const out = p.events.find((e) => e.kind === 'out')!;
+    assert.deepEqual([shots(p), out.phase, out.beat, field.name(out.x, out.y), out.spotUnknown], [['R from snake1, later'], 1, 2, 'snake1', undefined]);
+  }
+});
+
+test('a call made at the first bunker isn’t taken for the same call at the next one', () => {
+  const p = point1({ 1: [['snake1'], ['snake2', 40], { top: true }] }, { 1: [['snake1'], { shoot: 'R', t: 12 }, { top: true }] }).match.points[0];
+  assert.deepEqual(p.events.filter((e) => e.fact).map((e) => field.name(e.x, e.y)).sort(), ['snake1', 'snake2']);
+});
+
+test('someone both scouts saw hit on the way isn’t shown as getting there', () => {
+  const hit: Log = { 1: [['snake1'], { out: 0, unknown: true }] };
+  const b = o.brokeTo(point1(hit, hit).match.points[0], w1)!;
+  assert.deepEqual([field.name(b.run.x, b.run.y), b.short], ['snake1', true]);
 });
 
 test('a point nobody can tell is one or two is asked about, and the answer counts on any device', () => {

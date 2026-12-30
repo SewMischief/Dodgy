@@ -14,6 +14,7 @@ import { cleanNotes, type PackedNote } from './gameNotes';
 import { packNotes, restoreNotes } from './gameNotesStore';
 import { matchKey } from './keys';
 import { fillSchedule, mixSchedules } from './mixSchedules';
+import { withNames } from './takenOff';
 import type { Breakout, Match, Player, Said, Team, Tournament } from './types';
 import { loadBreakouts, loadMatch, loadTournaments, saveBreakouts, saveMatch, saveTournament } from './store';
 
@@ -102,7 +103,7 @@ const about = (tour: Tournament, events: DodgyEvent[]) => {
 };
 
 export const matchFile = (match: Match, tournament: Tournament, events: DodgyEvent[], notes: PackedNote[] = []): MatchFile => ({
-  dodgy: 'match', v: 1, match, tournament: { ...tournament, got: undefined, had: undefined }, ...about(tournament, events), ...(notes.length && { notes }),
+  dodgy: 'match', v: 1, match, tournament: { ...withNames(tournament, [match]), got: undefined, had: undefined, gone: undefined }, ...about(tournament, events), ...(notes.length && { notes }),
 });
 
 /** `backup`: for this person to keep, so its notes and recordings go in. A log for others never has them. */
@@ -126,7 +127,7 @@ export async function exportTournament(t: Tournament): Promise<string> {
   const breakouts = t.layoutId ? await loadBreakouts(t.layoutId) : [];
   const events = await loadAllEvents();
   const event = sentEvent(events.find((e) => e.tournamentId === t.id));
-  const f: TournamentFile = { dodgy: 'tournament', v: 1, made: made(breakouts), tournament: { ...t, had: undefined }, ...about(t, events), event, layout: layout && toShare(layout), breakouts };
+  const f: TournamentFile = { dodgy: 'tournament', v: 1, made: made(breakouts), tournament: { ...t, had: undefined, past: undefined }, ...about(t, events), event, layout: layout && toShare(layout), breakouts };
   const res = await shareFile(`${safeName(t.name)}.dodgytournament.json`, JSON.stringify(f));
   if (res !== 'cancelled') await saveTournament(withHad(t));
   return res;

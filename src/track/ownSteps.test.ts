@@ -151,6 +151,21 @@ test('shot off the break: before a run, on it, or just after Set, and the spot i
   assert.ok(s.slots[0].short && s.slots[0].out! < s.slots[0].steps[0].lasts, 'the replay stops them partway');
 });
 
+test('where someone broke to says if they were hit on the way', () => {
+  const drawn = o.putMove(point(), a1, 1, run([3, 46], [30, 20]), id);
+  const to = (p: Point) => {
+    const b = o.brokeTo(p, a1);
+    return b && [b.run.x, b.run.y, b.short];
+  };
+  assert.deepEqual(to(o.setStep(drawn, a1, 4000)), [30, 20, false]);
+  assert.deepEqual(to(hit(drawn, a1, 6000)), [30, 20, true]);
+  assert.deepEqual(to(hit(drawn, a1, 6000, true)), [30, 20, false], 'unless the scout says they made it');
+  assert.deepEqual(to(hit(o.putMove(go(point(), a1, [30, 20]), a1, 2, run([30, 20], [60, 20]), id), a1, 20000)), [30, 20, false], 'hit on a later run');
+  assert.equal(to(point()), undefined);
+  const moved = (beat: number, x: number): TrackEvent => ({ id: id(), kind: 'move', phase: 0, beat, ...a1, x, y: 20 });
+  assert.deepEqual(to({ ...point(), steps: undefined, events: [moved(2, 60), moved(1, 30)] }), [30, 20, false], 'in a point with moments, the first one, however it was logged');
+});
+
 test('an out long after the first Set, or in someone’s bunker, is where they stood', () => {
   const p = hit(go(point(), a1, [30, 20], 4000), a1, 20000);
   assert.deepEqual([lastOf(p).phase, lastOf(p).beat, lastOf(p).x, lastOf(p).spotUnknown], [1, 2, 30, undefined]);

@@ -12,6 +12,7 @@ import { PENALTY_LABEL, PHASES, playedGames } from './types';
 import ScheduleView from './ScheduleView';
 import { PRACTICE_ID } from './liveGame';
 import { listMatches, loadBreakouts, loadMatch, loadMatches, loadTournaments } from './store';
+import { withNames } from './takenOff';
 import { combineSaved, fieldOn } from './combineSaved';
 import { countFacts, type FactTotal } from './factStats';
 import { FACT_INFO } from './voiceWords';
@@ -60,6 +61,8 @@ interface Props {
 
 export default function StatsScreen({ library, prefs, startMatch, startTab, startTour, onBack, go, self }: Props) {
   const [tours, setTours] = useState<Tournament[]>([]);
+  /** The same with everyone their games name, also teams and players taken off since, and deleted tournaments. */
+  const [named, setNamed] = useState<Tournament[]>([]);
   const [layouts, setLayouts] = useState<Record<string, Layout>>({});
   const [breakouts, setBreakouts] = useState<Breakout[]>([]);
   const [tourId, setTourId] = useState<string>(startTour ?? '');
@@ -85,15 +88,18 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
   const reload = async () => {
     // A practice game shows its own review; real stats never include practice.
     const practice = !!startMatch && (await loadMatch(startMatch))?.tournamentId === PRACTICE_ID;
-    const t = await loadTournaments(practice);
-    setTours(t);
     const idx = await listMatches(practice);
     const ms = await loadMatches(idx.map((m) => m.id));
+    const all = await loadTournaments(practice, true);
+    const t = all.filter((x) => !x.gone);
+    setTours(t);
+    const named = all.map((x) => withNames(x, ms));
+    setNamed(named);
     setKnown(await loadTeams());
-    const joined = await combineSaved(ms, t);
+    const joined = await combineSaved(ms, all);
     const lids = new Set<string>();
     ms.forEach((m) => {
-      const lid = m.layoutId ?? t.find((x) => x.id === m.tournamentId)?.layoutId;
+      const lid = m.layoutId ?? all.find((x) => x.id === m.tournamentId)?.layoutId;
       if (lid) lids.add(lid);
     });
     const lays: Record<string, Layout> = {};
@@ -105,11 +111,11 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
     }
     setLayouts(lays);
     setBreakouts(bos);
-    return { t, ms, joined };
+    return { t, named, ms, joined };
   };
 
   useEffect(() => {
-    void reload().then(({ t, ms, joined }) => {
+    void reload().then(({ t, named, ms, joined }) => {
       const sm = ms.find((m) => m.id === startMatch);
       if (sm) {
         setTourId(sm.tournamentId);
@@ -117,7 +123,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
         setMatchKey(joined.find((c) => c.copies.some((m) => m.id === sm.id))?.key ?? sm.key);
       }
       // Opened from an event (Review): that one, not the newest.
-      const tour = t.find((x) => x.id === (sm?.tournamentId ?? startTour)) ?? t[0];
+      const tour = (sm ? named.find((x) => x.id === sm.tournamentId) : t.find((x) => x.id === startTour)) ?? t[0];
       if (!sm && tour) setTourId(tour.id);
       setTeamId(startTeam(tour, ms, sm));
       // Last, once an event is picked: the season isn't worked out on the way.
@@ -125,20 +131,20 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
     });
   }, []);
 
-  const tour = tours.find((t) => t.id === tourId);
+  const tour = named.find((t) => t.id === tourId);
   // Worked out only once someone looks at every tournament.
-  const season = useMemo(() => (tourId || !games ? undefined : seasonOf(tours, known)), [tourId, tours, games, known]);
+  const season = useMemo(() => (tourId || !games ? undefined : seasonOf(named, known)), [tourId, named, games, known]);
   // Teams by id, across tournaments (season view uses every tournament).
   const teamsById = useMemo(() => {
     const m = new Map<string, { name: string; players: Tournament['teams'][number]['players']; ours?: boolean }>();
-    for (const t of tours) for (const tm of t.teams) if (!m.has(tm.id)) m.set(tm.id, tm);
+    for (const t of named) for (const tm of t.teams) if (!m.has(tm.id)) m.set(tm.id, tm);
     for (const tm of season?.teams ?? []) m.set(tm.id, tm);
     return m;
-  }, [tours, season]);
+  }, [named, season]);
   const inScope = combined.filter((c) => (!tourId || c.match.tournamentId === tourId) && (!matchKey || c.key === matchKey));
-  const ctx = inScope.map((c) => ({ match: season ? season.match(c.match) : c.match, tour: (season?.tours ?? tours).find((t) => t.id === c.match.tournamentId) }));
+  const ctx = inScope.map((c) => ({ match: season ? season.match(c.match) : c.match, tour: (season?.tours ?? named).find((t) => t.id === c.match.tournamentId) }));
   const filter: Filter = { teamId: teamId || undefined, opponentId: oppId || undefined, playerId: playerId || undefined, phase: phase === '' ? undefined : phase, side: side || undefined };
-  const stats = useMemo(() => computeStats(ctx, filter), [inScope, tours, teamId, oppId, playerId, phase, side]);
+  const stats = useMemo(() => computeStats(ctx, filter), [inScope, named, teamId, oppId, playerId, phase, side]);
 
   /** The bunker at a spot in a game, by name. */
   const placeOf = useMemo(() => {
@@ -176,7 +182,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
   const tName = (id: string) => teamsById.get(id)?.name ?? '?';
   const selected = matchKey ? combined.find((c) => c.key === matchKey) : undefined;
   const layoutFor = (m?: Match) => {
-    const lid = m?.layoutId ?? tours.find((x) => x.id === m?.tournamentId)?.layoutId;
+    const lid = m?.layoutId ?? named.find((x) => x.id === m?.tournamentId)?.layoutId;
     return lid ? layouts[lid] : undefined;
   };
   const heatLayout = layoutFor(selected?.match ?? inScope[0]?.match);
@@ -357,7 +363,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
                   Save this frame
                 </button>
               </div>
-              <Replay ref={replayStage} match={selected.match} tour={tours.find((t) => t.id === selected.match.tournamentId)} layout={layoutFor(selected.match)} library={library} colors={colors} names={!prefs.hideNames} />
+              <Replay ref={replayStage} match={selected.match} tour={named.find((t) => t.id === selected.match.tournamentId)} layout={layoutFor(selected.match)} library={library} colors={colors} names={!prefs.hideNames} />
             </>
           ) : (
             <p className="muted pad">Pick one match in the filters above to replay it.</p>
@@ -418,7 +424,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
                   flash('No matches logged on this device in this view.');
                   return;
                 }
-                const r = await exportMatches(mine, tours);
+                const r = await exportMatches(mine, named);
                 if (r !== 'cancelled') flash(`${mine.length} match file${mine.length > 1 ? 's' : ''} ready to send`);
                 setGames((await reload()).joined);
               }}

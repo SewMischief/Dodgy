@@ -182,13 +182,14 @@ export function blend(copies: Copy[], w: Who, where: Where, lead: string, answer
   // "Both": they broke to one, and moved on to the other before anyone could tell when.
   if (second) then.unshift({ seen: second });
   // Seen again where they already were, by someone else: they never left.
-  const joined: Group[] = start ? [{ seen: [...start] }] : [];
+  const opening: Group | undefined = start && { seen: [...start] };
+  const joined: Group[] = opening ? [opening] : [];
   for (const g of then) {
     const prev = joined.at(-1);
     if (prev && same(prev.seen[0], g.seen[0]) && !from(g.seen, lead) && (g.seen.every((s) => !s.ran) || !g.seen.some((s) => from(prev.seen, s.c)))) prev.seen.push(...g.seen);
     else joined.push(g);
   }
-  then = start ? joined.slice(1) : joined;
+  then = opening ? joined.slice(1) : joined;
   for (const s of late) then.find((g) => same(g.seen[0], s))?.seen.push(s);
 
   // ---- Out ----
@@ -220,7 +221,9 @@ export function blend(copies: Copy[], w: Who, where: Where, lead: string, answer
       const among = most ?? outs;
       out = picked ?? among.find((o) => o.c === lead) ?? among[0];
       const by = out.c;
-      then = then.filter((g) => from(g.seen, by) || (out!.e.phase > 0 && (g.t === undefined || !isAfter(g))));
+      const before = (g: Group) => from(g.seen, by) || (out!.e.phase > 0 && (g.t === undefined || !isAfter(g)));
+      then = then.filter(before);
+      if (opening) opening.seen = opening.seen.filter((s) => s.beat === 1 || before({ seen: [s], t: s.t }));
       // Hit on a run: nothing comes after that run.
       const hit = out.e.spotUnknown ? then.findIndex((g) => g.seen.some((s) => s.c === by && s.beat === out!.e.beat && s.ran)) : -1;
       if (hit >= 0) then = then.slice(0, hit + 1);
@@ -249,7 +252,8 @@ export function blend(copies: Copy[], w: Who, where: Where, lead: string, answer
     for (const e of seen.flatMap((s) => (s === best ? [] : s.events))) {
       if (e.kind !== 'aim' || !e.shot?.still || ways.has(e.shot.way)) continue;
       ways.add(e.shot.way);
-      events.push({ ...e, x: best.x, y: best.y, beat, phase });
+      // From where they broke to, but after the break: it isn't a shot off the break.
+      events.push({ ...e, x: best.x, y: best.y, beat, phase: beat === 1 ? e.phase : phase });
     }
     stand = best;
     // "Both" can be in another order than the lead's times: then they're wrong.
@@ -257,7 +261,7 @@ export function blend(copies: Copy[], w: Who, where: Where, lead: string, answer
     times[beat - 1] = beat > 1 && best.c === lead && (best.own ?? 0) >= before ? best.own : null;
   };
   const still = all.find((s) => s.c === lead && s.beat === 1 && !s.ran);
-  if (start) put(start, 1);
+  if (opening) put(opening.seen, 1);
   else if (still) put([still], 1);
   then.forEach((g, i) => put(g.seen, i + 2));
   // Steps that were Set with nothing in them stay the lead's own.
@@ -266,7 +270,9 @@ export function blend(copies: Copy[], w: Who, where: Where, lead: string, answer
   /** An out, a penalty, or a note, in the step it belongs to now. */
   const place = (e: TrackEvent, c: string): TrackEvent => {
     const theirs = steps.get(c)!;
-    const at = now.get(theirs.find((s) => s.beat === e.beat)!) ?? (e.phase === 0 ? 1 : set.length + 1);
+    const own = now.get(theirs.find((s) => s.beat === e.beat)!);
+    // Still where they broke to, in a later step of that scout's own: it comes after the breakout.
+    const at = own && (own > 1 || e.beat === 1) ? own : e.phase === 0 ? 1 : set.length + 1;
     const { t, ...bare } = e;
     const put = { ...bare, beat: at, ...(c === lead && t !== undefined && { t }) };
     const last = theirs.filter((s) => s.ran && s.beat <= e.beat).at(-1);

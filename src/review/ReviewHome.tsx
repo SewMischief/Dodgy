@@ -11,6 +11,7 @@ import { combineSaved } from '../track/combineSaved';
 import type { Combined } from '../track/merge';
 import { listMatches, loadMatches, loadTournaments } from '../track/store';
 import { listNotes } from '../track/gameNotesStore';
+import { withNames } from '../track/takenOff';
 import type { Tournament } from '../track/types';
 import { gameRows, type GameRow } from './games';
 import { bracketView } from './brackets';
@@ -40,14 +41,15 @@ export default function ReviewHome({ onReplay, onCombined, onStats }: { onReplay
     const ws = await import('../watch/store');
     const [ts, events, idx, notes, copies, dropped] = await Promise.all([loadTournaments(), loadAllEvents(), listMatches(), listNotes(), ws.listCopies(), ws.loadDropped()]);
     setWatch({ copies, dropped });
-    const combined = await combineSaved(await loadMatches(idx.map((m) => m.id)), ts);
+    const matches = await loadMatches(idx.map((m) => m.id));
+    const combined = await combineSaved(matches, ts);
     const count = new Map<string, number>();
     for (const n of notes) count.set(n.matchId, (count.get(n.matchId) ?? 0) + 1);
     const tracked = new Set([...combined.map((c) => c.match.tournamentId), ...copies.map((c) => c.ev)]);
     // Opens on the live event, else the one looked at last, else the newest with tracked games.
     const live = events.find((e) => e.status === 'live')?.tournamentId;
     const last = localStorage.getItem(K_TOUR);
-    setTours(ts.filter((t) => tracked.has(t.id) || t.id === live));
+    setTours(ts.filter((t) => tracked.has(t.id) || t.id === live).map((t) => withNames(t, matches)));
     setTourId([live, last].find((id) => id && ts.some((t) => t.id === id)) ?? combined.find((c) => ts.some((t) => t.id === c.match.tournamentId))?.match.tournamentId ?? null);
     setData({ combined, notes: count });
   };

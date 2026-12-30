@@ -133,6 +133,12 @@ function renamed(p: Point, T: TeamKey, five: Five, copyId: string): Point {
 }
 type Row = Map<string, Point>;
 const played = (p: Point) => !!p.started || !!p.done || !!p.events.length;
+/** A game's points, without the one that waits after the last result. */
+export function begun(points: Point[]): Point[] {
+  let n = points.length;
+  while (n && !played(points[n - 1])) n--;
+  return points.slice(0, n);
+}
 /** Settles who was on the field for one team in one point, and gives every scout's version those players. */
 function sameFive(row: Row, T: TeamKey, field: Field | undefined, pick?: string): { row: Row; five: Five } {
   const bunker = (q: { x: number; y: number }) => field && bunkerFor(q.x, q.y, field.spots);

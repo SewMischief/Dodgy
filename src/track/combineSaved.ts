@@ -7,6 +7,7 @@ import { type BunkerSpot, bunkerFor } from './bunkerSpots';
 import { type Combined, type Field, combineAll } from './merge';
 import { listMatches, loadMatches, loadTournaments } from './store';
 import { gameParts, matchParts } from './sameGame';
+import { withNames } from './takenOff';
 import type { Match, Tournament } from './types';
 import { numbered, placesFrom } from './voicePlaces';
 
@@ -34,12 +35,12 @@ export function fieldOn(layout: Layout, library: BunkerType[]): Field {
 
 /** One game's copies, and what they're about. */
 export async function loadCopies(key: string): Promise<{ copies: Match[]; tour?: Tournament; layout?: Layout }> {
-  const [tours, list] = await Promise.all([loadTournaments(), listMatches()]);
+  const [tours, list] = await Promise.all([loadTournaments(false, true), listMatches()]);
   const game = gameParts(list).map((parts) => parts.flat()).find((logs) => logs.some((m) => m.key === key));
   const copies = await loadMatches((game ?? []).map((m) => m.id));
   const tour = tours.find((t) => t.id === copies[0]?.tournamentId);
   const id = copies[0]?.layoutId ?? tour?.layoutId;
-  return { copies, tour, layout: id ? await loadLayout(id) : undefined };
+  return { copies, tour: tour && withNames(tour, copies), layout: id ? await loadLayout(id) : undefined };
 }
 
 /** Layouts are loaded only for games that more than one scout has. */
@@ -61,13 +62,16 @@ let last: { of: string; games: Promise<Played[]> } | undefined;
 
 /** Every real game played on a layout, for the bunker cards. Worked out again only once a game or tournament has changed. */
 export async function gamesOn(layoutId: string): Promise<Played[]> {
-  const [tours, list] = await Promise.all([loadTournaments(), listMatches()]);
+  const [tours, list] = await Promise.all([loadTournaments(false, true), listMatches()]);
   const of = JSON.stringify([layoutId, tours.map((t) => [t.id, t.updatedAt]), list.map((m) => [m.id, m.updatedAt])]);
   if (last?.of !== of) {
-    const load = async () =>
-      (await combineSaved(await loadMatches(list.map((m) => m.id)), tours))
-        .map(({ match }) => ({ match, tour: tours.find((t) => t.id === match.tournamentId) }))
+    const load = async () => {
+      const all = await loadMatches(list.map((m) => m.id));
+      const named = tours.map((t) => withNames(t, all));
+      return (await combineSaved(all, named))
+        .map(({ match }) => ({ match, tour: named.find((t) => t.id === match.tournamentId) }))
         .filter(({ match, tour }) => (match.layoutId ?? tour?.layoutId) === layoutId);
+    };
     last = { of, games: load() };
   }
   return last.games;

@@ -7,12 +7,13 @@ import { Confirm, Sheet, Toast } from '../components/Sheet';
 import { listLayouts, newId, type LayoutSummary } from '../lib/store';
 import { defaultIn } from '../lib/defaultLayout';
 import { stampSchedule } from './mixSchedules';
-import { loadTournaments, saveTournament } from './store';
+import { listMatches, loadTournaments, saveTournament, type MatchSummary } from './store';
+import { askPlayer, askTeam, withoutTeam } from './takenOff';
 import { isPro } from '../events/pro';
 import { DIVISIONS, PRO, divisionOf, loadTeams } from '../library/store';
 import { MAX_TEAMS, eitherOf, fromLibrary, needsLink, teamsNamed, withTeams } from '../library/roster';
 import type { LibraryTeam } from '../library/types';
-import { parsePbLeagues } from './pbleagues';
+import { addPasted, parsePbLeagues } from './pbleagues';
 import { POSITIONS, playedGames, type Bracket, type Player, type Team, type Tournament } from './types';
 import './track.css';
 import './rosters.css';
@@ -52,10 +53,12 @@ export default function RostersScreen({ onTeamPage }: { onTeamPage?: (teamKey: s
   const [toast, setToast] = useState<string | null>(null);
   const [layouts, setLayouts] = useState<LayoutSummary[]>([]);
   const [library, setLibrary] = useState<LibraryTeam[]>([]);
+  const [matches, setMatches] = useState<MatchSummary[]>([]);
 
   useEffect(() => {
     void loadTournaments().then(setTours);
     void listLayouts().then(setLayouts);
+    void listMatches().then(setMatches);
   }, []);
   useEffect(() => localStorage.setItem(K_VIEW, view), [view]);
 
@@ -314,7 +317,7 @@ export default function RostersScreen({ onTeamPage }: { onTeamPage?: (teamKey: s
       {delPlayer && team && (
         <Confirm
           title={`Delete ${team.players.find((p) => p.id === delPlayer)?.name || 'this player'}?`}
-          message={`They come off the ${team.name} roster in this tournament. Their notes stay saved.`}
+          message={askPlayer(team)}
           okLabel="Delete"
           danger
           onOk={() => {
@@ -328,15 +331,11 @@ export default function RostersScreen({ onTeamPage }: { onTeamPage?: (teamKey: s
       {toDelete && tour && (
         <Confirm
           title="Delete team?"
-          message={`Remove “${toDelete.name || 'this team'}” and its roster from ${tour.name}?`}
+          message={askTeam(tour, toDelete, matches)}
           okLabel="Delete"
           danger
           onOk={() => {
-            saveTour({
-              ...tour,
-              teams: tour.teams.filter((x) => x.id !== toDelete.id),
-              brackets: brackets.map((b) => ({ ...b, teamIds: b.teamIds.filter((id) => id !== toDelete.id) })),
-            });
+            saveTour(withoutTeam(tour, toDelete.id));
             setToDelete(null);
             setTeamId(null);
             setTileOpen(false);
@@ -559,11 +558,11 @@ function PasteSheet({ tour, onDone, onClose }: { tour: Tournament; onDone: (t: T
     const staff = parsed.staff.filter((_, i) => !skip.has('s' + i));
     if (existing) {
       // Same team pasted again: add anyone new, keep everything already typed in (numbers, photos, notes).
-      const have = new Set(existing.players.map((p) => norm(p.name)));
-      const add = players.filter((p) => !have.has(norm(p.name))).map((p) => ({ id: newId(), ...p }));
+      const all = addPasted(existing.players, players);
+      const added = all.length - existing.players.length;
       const merge = (a: string[] = [], b: string[]) => [...a, ...b.filter((n) => !a.some((x) => norm(x) === norm(n)))];
-      const t: Team = { ...existing, home: existing.home || parsed.home || undefined, players: [...existing.players, ...add], coaches: merge(existing.coaches, coaches), staff: merge(existing.staff, staff) };
-      onDone({ ...tour, teams: tour.teams.map((x) => (x.id === t.id ? t : x)) }, t.id, `${t.name}: ${add.length} new player${add.length === 1 ? '' : 's'} added`);
+      const t: Team = { ...existing, home: existing.home || parsed.home || undefined, players: all, coaches: merge(existing.coaches, coaches), staff: merge(existing.staff, staff) };
+      onDone({ ...tour, teams: tour.teams.map((x) => (x.id === t.id ? t : x)) }, t.id, `${t.name}: ${added} new player${added === 1 ? '' : 's'} added`);
       return;
     }
     const t: Team = {

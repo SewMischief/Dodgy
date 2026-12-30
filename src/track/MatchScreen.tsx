@@ -11,6 +11,7 @@ import FieldView, { useFit } from './FieldView';
 import type { Breakout, Match, Phase, Player, Point, PenaltyLevel, Side, Team, TeamKey, Tournament, TrackEvent, TrackPrefs } from './types';
 import { OUT_CAUSES, PENALTY_LABEL, PENALTY_PULLED, PHASES, POINT_CAUSES } from './types';
 import { loadBreakouts, loadMatch, loadTournaments, saveBreakouts, saveMatch } from './store';
+import { withNames } from './takenOff';
 import { PRACTICE_ID } from './liveGame';
 import BroadcastFields from './BroadcastFields';
 import HoldToTalk from './HoldToTalk';
@@ -161,9 +162,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     void (async () => {
       const m = await loadMatch(id);
       if (!m) return;
-      const tours = await loadTournaments(true);
-      const t = tours.find((x) => x.id === m.tournamentId) ?? null;
-      setTour(t);
+      const t = (await loadTournaments(true, true)).find((x) => x.id === m.tournamentId) ?? null;
+      setTour(t && withNames(t, [m]));
       const lid = m.layoutId ?? t?.layoutId;
       setLid(lid);
       if (lid) {

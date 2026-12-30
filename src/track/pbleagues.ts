@@ -1,4 +1,38 @@
-import { parseRoster } from './TournamentScreen';
+import { norm as nameKey } from '../lib/names.ts';
+import { newId } from '../lib/store.ts';
+import type { Player } from './types.ts';
+
+type Pasted = Pick<Player, 'number' | 'name'>;
+
+/** Read lines like "12 John Smith" or "#12, John Smith" or "John Smith 12". */
+export function parseRoster(text: string): Pasted[] {
+  const out: Pasted[] = [];
+  for (const raw of text.split(/\n|;/)) {
+    const line = raw.replace(/\t/g, ' ').trim();
+    if (!line) continue;
+    let m = line.match(/^#?\s*(\d{1,3})[\s,.:-]+(.+)$/);
+    if (m) {
+      out.push({ number: m[1], name: m[2].trim() });
+      continue;
+    }
+    m = line.match(/^(.+?)[\s,#-]+(\d{1,3})$/);
+    if (m) {
+      out.push({ number: m[2], name: m[1].trim() });
+      continue;
+    }
+    out.push({ number: '', name: line });
+  }
+  return out;
+}
+
+/** A roster with a pasted list added. A name that's there already isn't added again, only its number if that was blank. */
+export function addPasted(there: Player[], list: Pasted[]): Player[] {
+  const same = (a: Pasted, b: Pasted) => nameKey(a.name) === nameKey(b.name);
+  return [
+    ...there.map((p) => (p.number ? p : { ...p, number: list.find((x) => same(x, p))?.number ?? '' })),
+    ...list.filter((x) => !there.some((p) => same(p, x))).map((x) => ({ id: newId(), ...x })),
+  ];
+}
 
 /** What we could read out of text copied from a pbleagues.com team roster page. */
 export interface PastedRoster {

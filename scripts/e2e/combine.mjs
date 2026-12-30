@@ -28,10 +28,10 @@ const addCopies = (page) =>
         const three = half.find((b) => far(b, one) && far(b, two));
         const T = Date.now() - 600000;
         const base = fit.points[0];
-        const [p1, p2] = base.lineupA;
+        const [p1, p2, p3] = base.lineupA;
         let n = 0;
-        /** Each run: [player, bunker, when Set (ms)]. */
-        const copy = (id, late, runs, out) => {
+        /** Each run: [player, bunker, when Set (ms)]. `hit` = someone shot on the way to a bunker. */
+        const copy = (id, late, runs, out, hit) => {
           const steps = {};
           const at = {};
           const events = runs.map(([player, b, t]) => {
@@ -42,10 +42,16 @@ const addCopies = (page) =>
             return { id: id + n++, kind: 'move', team: 'A', player, phase: l.length > 1 ? 1 : 0, beat: l.length, x: b.x + 1, y: b.y - 1, path: [...from, b.x + 1, b.y - 1] };
           });
           if (out) events.push({ id: id + n++, kind: 'out', team: 'A', player: out, phase: 1, beat: steps['A:' + out].length + 1, x: at[out][0], y: at[out][1], t: 50000 });
+          if (hit) {
+            const [x, y] = [one.x + 1, one.y - 1];
+            events.push({ id: id + n++, kind: 'move', team: 'A', player: hit, phase: 0, beat: 1, x, y, path: [3, 60, x, y] }, { id: id + n++, kind: 'out', team: 'A', player: hit, phase: 0, beat: 1, x, y, spotUnknown: true, t: 3000 });
+          }
           const point = { ...base, id: 'pt-' + id, watch: undefined, started: true, done: true, winner: 'A', events, steps, clock: { '0:1': 0, end: 90000 }, began: T + late, ended: T + late + 90000 };
-          return { ...fit, id, key: 'three', staffName: id, points: [point], imported: id !== 'Ann', createdAt: T + n, updatedAt: T };
+          // The next point is lined up, and nobody has started it.
+          const next = { ...base, id: 'next-' + id, started: false, done: false, winner: undefined, events: [], steps: {}, clock: undefined, watch: undefined };
+          return { ...fit, id, key: 'three', staffName: id, points: [point, next], imported: id !== 'Ann', createdAt: T + n, updatedAt: T };
         };
-        const all = [copy('Ann', 0, [[p1, one], [p1, two, 30000], [p2, one]]), copy('Bo', 1500, [[p1, one], [p2, two]], p1), copy('Cy', 900, [[p1, one], [p1, three, 15000], [p1, two, 31000]])];
+        const all = [copy('Ann', 0, [[p1, one], [p1, two, 30000], [p2, one]], undefined, p3), copy('Bo', 1500, [[p1, one], [p2, two]], p1, p3), copy('Cy', 900, [[p1, one], [p1, three, 15000], [p1, two, 31000]])];
         for (const m of all) st.put(m, 'track:match:' + m.id);
         st.put([...db['track:matches'], ...all.map(({ points: _, ...m }) => m)], 'track:matches');
         st.transaction.oncomplete = () => done({ tour: tour.id, p1, p2 });
@@ -96,6 +102,10 @@ await Promise.all(['iPhone 15', 'iPad Pro 11'].map(async (device) => {
   await page.locator('.rv-settle').click();
   await page.locator('.cg-grid').waitFor();
   await fits('the combined game');
+  const hit = page.locator('.cg-grid button:has(.cg-hit)');
+  check((await hit.count()) === 1 && (await hit.locator('svg').isVisible()) && !!(await hit.innerText()).trim(), `someone both scouts saw hit on the way isn’t shown as getting there (${(await hit.allInnerTexts()).join()})`);
+  const count = await page.locator('.cg-top span').first().innerText();
+  check(count === '1 of 1 points logged' && (await page.locator('.cg-grid tbody').first().locator('th').count()) === 2, `the next point, not started yet, isn’t counted or shown (${count})`);
   await pic('game');
   await page.locator('.cg-top .btn.primary').tap();
   const sides = page.locator('.cg-side');

@@ -249,6 +249,11 @@ export function cutShort(p: Own, w: Who): number | undefined {
   const e = p.events.find((q) => q.kind === 'out' && mine(w)(q));
   return e?.spotUnknown && ranIn(p, w, e.beat) ? e.beat : undefined;
 }
+/** Where a player ran off the break. `short` = hit on the way, so nobody can say they got there. */
+export function brokeTo(p: Point, w: Who): { run: TrackEvent; short: boolean } | undefined {
+  const run = p.events.filter((e) => e.kind === 'move' && e.phase === 0 && mine(w)(e)).sort((a, b) => a.beat - b.beat).at(0);
+  return run && { run, short: isOwn(p) && cutShort(p, w) === 1 };
+}
 
 /** Without its times, when they can't be trusted. */
 export const untimed = (p: Own): Own => ({ ...p, steps: Object.fromEntries(Object.entries(p.steps).map(([k, l]) => [k, l.map(() => null)])), events: p.events.map(({ t: _, ...e }) => e) });

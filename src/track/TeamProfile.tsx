@@ -92,7 +92,7 @@ export default function TeamProfile({ teamKey, player: playerKey, editable, pref
   }, [fileKey, entry === undefined]); // eslint-disable-line react-hooks/exhaustive-deps
   const names = useMemo(() => {
     const n = new Map<string, string>();
-    for (const t of tours ?? []) for (const tm of t.teams) n.set(tm.id, tm.name);
+    for (const t of tours ?? []) for (const tm of [...(t.past ?? []), ...t.teams]) n.set(tm.id, tm.name);
     return n;
   }, [tours]);
 

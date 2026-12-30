@@ -4,6 +4,7 @@ import { getMany, keys } from 'idb-keyval';
 import type { BunkerType, Layout, LayoutNote } from '../lib/types';
 import { listNotes } from '../track/gameNotesStore';
 import { listMatches, loadTournaments } from '../track/store';
+import { teamIn } from '../track/takenOff';
 import { pastName, teamDirectory, type TeamFile } from '../track/teams';
 import { aboutText } from './about';
 import type { NotePlace } from './box';
@@ -22,7 +23,7 @@ export interface NoteRow {
 export async function allNotes(library: BunkerType[]): Promise<NoteRow[]> {
   // Only what can hold notes: photos and recordings are big.
   const own = (await keys()).filter((k): k is string => typeof k === 'string' && /^(layout|track:teamfile):/.test(k));
-  const [saved, general, games, tours, matches] = await Promise.all([getMany(own), loadGeneral(), listNotes(), loadTournaments(true), listMatches(true)]);
+  const [saved, general, games, tours, matches] = await Promise.all([getMany(own), loadGeneral(), listNotes(), loadTournaments(true, true), listMatches(true)]);
   const rows: NoteRow[] = general.map((note) => ({ note, where: 'General' }));
   const dir = teamDirectory(tours, []);
   own.forEach((key, i) => {
@@ -40,7 +41,10 @@ export async function allNotes(library: BunkerType[]): Promise<NoteRow[]> {
       }
     }
   });
-  const teamName = (tour: string, id: string) => tours.find((t) => t.id === tour)?.teams.find((t) => t.id === id)?.name ?? '?';
+  const teamName = (tour: string, id: string) => {
+    const t = tours.find((x) => x.id === tour);
+    return (t && teamIn(t, id)?.name) ?? '?';
+  };
   for (const g of games) {
     const m = matches.find((x) => x.id === g.matchId);
     if (!g.text?.trim()) continue;
