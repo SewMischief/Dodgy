@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { loadLayout } from '../lib/store';
 import type { BunkerType, Layout, Settings } from '../lib/types';
@@ -7,7 +7,15 @@ import { LOGO_UPLOADS, SOLO } from '../lib/solo';
 import { useKeep } from '../lib/wouldLose';
 import { used } from '../lib/usage';
 import { listFields } from '../sandbox/store';
-import { COLORS, IN_APP, type FromGame, type GoTo, type PlayField, type PlaySetup, type ToGame } from './setup';
+import type { Taught } from './lessons';
+import { COLORS, IN_APP, type AfterTeach, type FromGame, type GoTo, type PlayField, type PlaySetup, type ToGame } from './setup';
+
+// Teach the AI is Dodgy's: Field Day has no breakouts.
+// (Not SOLO here: the build drops a page this way before it reads what's in it.)
+const TeachAi = import.meta.env.MODE === 'field' ? null : lazy(() => import('../track/TeachAi'));
+const NOTHING: Taught = { lessons: [], lines: [] };
+/** The breakouts picked for the game's players, on one field. */
+const taughtOn = SOLO ? async () => NOTHING : async (id: string) => (await import('../track/taught')).taughtOn(id).catch(() => NOTHING);
 
 /** An iPhone (index.html marks it): too small for all of the game's buttons. iPads keep theirs. */
 const isPhone = () => document.documentElement.classList.contains('phone') && !document.documentElement.classList.contains('tablet');
@@ -52,6 +60,17 @@ export default function PlayGame({ layout, library, settings, onClose }: { layou
   }, []);
   useKeep('match');
 
+  /** The field that Teach the AI is open for, over the game. */
+  const [teach, setTeach] = useState<string | null>(null);
+  const tell = (m: ToGame) => frame.current?.contentWindow?.postMessage(m, location.origin);
+  const doneTeaching = async (go?: AfterTeach) => {
+    const layout = teach!;
+    const taught = await taughtOn(layout);
+    tell({ play: 'taught', layout, taught, go });
+    setTeach(null);
+    frame.current?.focus();
+  };
+
   const [state, setState] = useState<'loading' | 'stuck' | 'open'>('loading');
   useEffect(() => {
     if (state !== 'loading') return;
@@ -68,6 +87,7 @@ export default function PlayGame({ layout, library, settings, onClose }: { layou
       if (e.data?.play === 'close') now.current.onClose(e.data.to);
       if (e.data?.play === 'open') setState('open');
       if (e.data?.play === 'failed') setState('stuck');
+      if (e.data?.play === 'teach') setTeach(e.data.layout);
       if (e.data?.play !== 'ready') return;
       void others.then(async (more) => {
         const pics = [...SET_LOGOS, ...(LOGO_UPLOADS ? await loadOwnLogos().catch(() => []) : [])];
@@ -79,6 +99,7 @@ export default function PlayGame({ layout, library, settings, onClose }: { layou
           fields,
           library: kit,
           logos: pics.filter((p) => used.has(p.id)),
+          taught: SOLO ? undefined : Object.fromEntries(await Promise.all(fields.map(async (f) => [f.id, await taughtOn(f.id)]))),
           phone: isPhone(),
           look: s.viewStyle,
           body: s.bodyColor,
@@ -87,7 +108,7 @@ export default function PlayGame({ layout, library, settings, onClose }: { layou
           number: s.me?.staff ? undefined : s.me?.number,
           colors: Object.fromEntries(COLORS.map((c) => [c, css.getPropertyValue(c).trim()])),
         };
-        frame.current?.contentWindow?.postMessage({ play: 'setup', setup } satisfies ToGame, location.origin);
+        tell({ play: 'setup', setup });
         frame.current?.focus();
       });
     };
@@ -98,6 +119,13 @@ export default function PlayGame({ layout, library, settings, onClose }: { layou
   return createPortal(
     <div className="play-game">
       <iframe ref={frame} src={'./play.html' + IN_APP} title="Play" allow="accelerometer; gyroscope; autoplay" />
+      {TeachAi && teach && (
+        <div className="play-teach">
+          <Suspense fallback={<div className="loading">Loading breakouts…</div>}>
+            <TeachAi layoutId={teach} library={library} onDone={() => void doneTeaching()} onPlay={(watch) => void doneTeaching(watch ? 'watch' : 'match')} />
+          </Suspense>
+        </div>
+      )}
       {state === 'stuck' && (
         <button className="play-close" onClick={() => onClose()}>
           Close

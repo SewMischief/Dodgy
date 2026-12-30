@@ -122,6 +122,7 @@ async function run(name) {
   check((await all(1)).own === true, `${name}: a new breakout doesn’t wait for everyone`);
   await press('Shoot');
   await press('Shoot');
+  await page.waitForTimeout(150); // the second one's save
   c = await step(0, 1, 1);
   check(c.shots?.length === 2 && c.shots.every((s) => s.a === 1 && s.still) && Math.hypot(c.shots[0].tx - c.shots[1].tx, c.shots[0].ty - c.shots[1].ty) > 8, `${name}: two taps on Shoot are two shots with their own targets`);
   await drag([c.shots[0].tx, c.shots[0].ty], [100, 60]);
