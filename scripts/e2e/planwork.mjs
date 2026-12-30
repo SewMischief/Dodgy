@@ -130,6 +130,23 @@ await Promise.all(['iPhone 15', 'iPad Pro 11 landscape'].map(async (device) => {
     await page.getByRole('button', { name: 'Undo' }).first().click();
     await page.waitForTimeout(700);
     check((await db(LAY)).marks[0].points[2] === 60, 'and Undo brings yours back');
+
+    // From your own other device: its newer line comes in, until you move it here.
+    const mine = (x) => ({ ...line([10, 60, x, 30]), id: 'g1', by: 'Me' });
+    const add = async (x, said, at = Date.now()) => {
+      await menu();
+      await page.getByRole('button', { name: /save or send/i }).click();
+      await page.locator('.ss-list input[type=file]').setInputFiles({ name: 'l.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ v: 1, kind: 'dodgy-layers', marks: [{ ...mine(x), at }] })) });
+      await page.getByText(said).waitFor();
+      await page.waitForTimeout(700);
+      return (await db(LAY)).marks.find((m) => m.id === 'g1').points[2];
+    };
+    check((await add(70, 'Added 1 line')) === 70, 'a line from your other device comes in');
+    check((await add(80, 'Updated 1 line. Undo brings the old one back')) === 80, 'and so does the newer one, sent again');
+    check((await add(75, '1 line here is newer, so it stays', 1)) === 80, 'and an older file doesn’t put the old one back');
+    await page.getByRole('button', { name: 'Undo' }).first().click();
+    await page.waitForTimeout(700);
+    check((await db(LAY)).marks.find((m) => m.id === 'g1').points[2] === 70, 'and Undo brings the old one back');
   });
 
   await step('a full device', async () => {
