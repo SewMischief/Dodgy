@@ -114,10 +114,12 @@ function setPeek(p,a){const top=p.prone?2:0;if(hyp(p.vx,p.vy)>10||p.dive>0){p.tx
  for(let st=r;st>=top;st--){for(const l of[0,.6,-.6,1.2,-1.2,1.8,-1.8,2.4,-2.4])if(ok(l,st)){const m=l+.2*Math.sign(l);return put(ok(m,st)?m:l,st)}} // a touch past the edge, so nothing grazes
  return p.pst!=null&&p.pst<=r?put(p.pl,p.pst):put(0,r)}
 // Tipping the device: lean out on that side only, just far enough to clear the bunker. Where the way is blocked
-// (the middle of a snake), come up over the top on that side instead.
+// (the middle of a snake), come up over the top on that side instead. You can lean anywhere (Goldy, Dec 29): with no bunker
+// within LEANBY feet there's no edge to clear, so you lean out OPENLEAN feet, about a body's width.
+const LEANBY=5,OPENLEAN=1.8;
 function setSide(p,a,dir,far=1){const top=p.prone?2:0,r=p.low?p.rest:0,at=l=>[p.x-Math.sin(a)*l*dir,p.y+Math.cos(a)*l*dir],free=l=>!solid(...at(l),.3,1),clear=(l,st)=>free(l)&&gunClear(...at(l),CG[st],a)&&gunClear(...at(l),CE[st],a);
  if(p.dir!==dir||!clear(p.sl,p.sst)){let best=null;for(let st=r;st>=top&&!best;st--)for(let l=st===r?.6:.4;l<(st===r?2.9:1.1);l+=.2)if(clear(l,st)){best=[clear(l+.2,st)?l+.2:l,st];break}
-  if(!best){let l=.6;while(l<1.4&&free(l+.2))l+=.2;best=[free(l)?l:0,r]}p.dir=dir;[p.sl,p.sst]=best}
+  if(!best){let l=.6;while(l<1.4&&free(l+.2))l+=.2;best=[free(l)?l:0,r]}if(best[1]===r&&!bunkerBy(p,LEANBY))while(best[0]<OPENLEAN-.1&&clear(best[0]+.2,r))best[0]+=.2;p.dir=dir;[p.sl,p.sst]=best}
  // far runs from 0, tucked in, through 1, just clear of the edge, to 2, as far as you can lean
  p.pst=null;p.pop=p.sst===r||far<.5?-1:p.sst;let l=p.sl*Math.min(1,far);if(far>1)for(const w=p.sl+(far-1)*Math.max(0,3.2-p.sl);l+.1<=w&&free(l+.1);)l+=.1;p.tx=-Math.sin(a)*l*dir;p.ty=Math.cos(a)*l*dir}
 function bunkerBy(p,far=1.5){let m=far,o=null;for(const b of B){if(hyp(p.x-b.x,p.y-b.y)>b.r+far+1.5)continue;const d=near(b.p,p.x,p.y)[0]-RAD;if(d<m){m=d;o=b}}return o}
@@ -128,8 +130,6 @@ const RUNGUN=.8;
    The first steps are quick, the top end builds, and stopping or turning is sharp. */
 function run(p,mx,my,v,mag,dt,q=1){const k=1-Math.exp(-dt*9),tv=mag*v;if(tv<.5){p.vx-=p.vx*k;p.vy-=p.vy*k;return}
  const h=hyp(mx,my),ux=mx/h,uy=my/h;let a=p.vx*ux+p.vy*uy,sx=(p.vx-a*ux)*(1-k),sy=(p.vy-a*uy)*(1-k);a+=a>tv?(tv-a)*k:Math.min(tv-a,q*(a<0?90:a<8*q?45:Math.max(3,30-a/q)/1.15)*dt);p.vx=a*ux+sx;p.vy=a*uy+sy}
-// you can lean from a few steps back too, since it's hard to tell how close you are when you see through your own eyes
-const LEANBY=5;
 /* A dive is a push off at DIVE.push over your running speed, held for DIVE.air seconds, then DIVE.skid feet on your belly to a stop.
    With CRAWL (about 6.9 once you count getting going) it matches a World Cup 2026 run to the snake that Goldy timed (Dec 29). A slide is on the ground the whole way, and
    SLIDE.more is how many feet farther it carries than it used to. */
@@ -158,7 +158,7 @@ function step(p,c,dt){ // c: mx,my (0..1), aim, fire, dive, reload
  p.x=clamp(p.x,1,149);p.y=clamp(p.y,1,119);
  if(c.aim!=null){const d=adiff(c.aim,p.a);p.a+=p.ai?clamp(d,-16*dt,16*dt):clamp(d*14,-11,11)*dt}
  else if(sp>4&&p.dive<=0){const d=adiff(Math.atan2(p.vy,p.vx),p.a);p.a+=clamp(d,-9*dt,9*dt)}
- const side=!p.ai&&c.lean&&hyp(p.vx,p.vy)<10&&p.dive<=0&&bunkerBy(p,c.soft?LEANBY:1.5);if(!side)p.dir=0;
+ const side=!p.ai&&c.lean&&hyp(p.vx,p.vy)<10&&p.dive<=0;if(!side)p.dir=0;
  if(side)setSide(p,p.a,c.lean,c.far);else if(out&&(p.rl<=0||c.peek)){if(p.ai)setLean(p,c.aim??p.a);else setPeek(p,p.a)}else{p.tx=p.ty=0;p.pop=-1;p.pst=null}
  if(!p.ai)p.ez+=(CE[p.st]-p.ez)*(1-Math.exp(-dt*15));const lk=1-Math.exp(-dt*(p.ai?17:13));let ax=(p.tx-p.lx)*lk,ay=(p.ty-p.ly)*lk;
  // leaning by holding beside the stick eases in and out instead of popping
@@ -469,7 +469,7 @@ function takeOver(e){let m=null,bd=1e9;for(const p of P)if(!p.side&&!p.out){cons
  e.safe=2.2;S.fly=1.25;e.ez=CE[e.st];e.pst=null;view.yaw=e.a;view.pitch=0;return m}
 
 /* Tilt: turning the device turns your aim by the same amount, on top of your thumb.
-   Tipping it sideways, like a steering wheel, leans you out from that side of your bunker. Level brings you back in.
+   Tipping it sideways, like a steering wheel, leans you out that side, at a bunker or in the open. Level brings you back in.
    Browsers only share motion after a tap and a yes. */
 const tilt={y:0,p:0,q:null,r:null,level:0,lean:0,fresh:true,on:false,seen:false,at:null};
 function onTilt(e){if(e.beta==null||e.gamma==null)return;tilt.seen=true;const h=DEG/2,a=(e.alpha||0)*h,b=e.beta*h,g=e.gamma*h,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),cg=Math.cos(g),sg=Math.sin(g);
@@ -492,10 +492,10 @@ async function startTilt(){if(tilt.on)return true;try{
 function stopTilt(){if(tilt.at)tilt.at.removeEventListener('deviceorientation',onTilt);tilt.on=tilt.seen=false;tilt.q=tilt.r=null;tilt.lean=0;tilt.fresh=true;tilt.y=tilt.p=0}
 
 function pdown(e){audio();if(phase==='replay'){after();return}if(phase==='recap'){if(!paused&&recap.t>.5)endRecap();return}if($('hud').hidden||paused)return;e.preventDefault();
- if((e.clientX<W*(tall?.45:.42))!==opt.swap&&!S.m&&!S.lt){const s=besideStick(e.clientX,e.clientY),p=P[0];if(s&&phase==='live'&&!p.out&&S.fly<=0&&hyp(p.vx,p.vy)<10&&!(p.dive>0||p.slide>0||p.glide>0)&&bunkerBy(p,LEANBY)){S.lt={id:e.pointerId,s,tr:[[e.clientX,e.clientY,e.timeStamp]],x:e.clientX,y:e.clientY,k:1,far:(s<0?e.clientX:W-e.clientX)};S.peek=false;return}
+ if((e.clientX<W*(tall?.45:.42))!==opt.swap&&!S.m&&!S.lt){const s=besideStick(e.clientX,e.clientY),p=P[0];if(s&&phase==='live'&&!p.out&&S.fly<=0&&hyp(p.vx,p.vy)<10&&!(p.dive>0||p.slide>0||p.glide>0)){S.lt={id:e.pointerId,s,tr:[[e.clientX,e.clientY,e.timeStamp]],x:e.clientX,y:e.clientY,k:1,far:(s<0?e.clientX:W-e.clientX)};S.peek=false;return}
   S.m={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,t:e.timeStamp,far:0,on:onStick(e.clientX,e.clientY),tr:[[e.clientX,e.clientY,e.timeStamp]]}}else grab(e)}
 const grab=e=>S.looks.set(e.pointerId,{x:e.clientX,y:e.clientY,t:e.timeStamp});
-/* Hold just beside the Run stick, at a bunker, to lean out on that side, and let go to tuck back in. You start out just far
+/* Hold just beside the Run stick, anywhere on the field, to lean out on that side, and let go to tuck back in. You start out just far
    enough to see past the edge. Slide the thumb away from the stick to lean farther, or toward it to ease back in.
    A push up or down means you wanted to run, so it turns into the stick. */
 function leanMove(e){const o=S.lt;o.tr.push([e.clientX,e.clientY,e.timeStamp]);while(o.tr.length>2&&e.timeStamp-o.tr[0][2]>95)o.tr.shift();const d=(e.clientX-o.x)*o.s,R=stickR;if(Math.abs(e.clientY-o.y)>R*.85&&Math.abs(e.clientY-o.y)>Math.abs(d)*1.2){S.lt=null;S.m={id:e.pointerId,ox:o.x,oy:o.y,x:e.clientX,y:e.clientY,t:e.timeStamp,far:99,on:false,tr:o.tr};flick(S.m,e.timeStamp);return}
@@ -838,7 +838,7 @@ function onStick(x,y){const h=stickHome();return hyp(x-h[0],y-h[1])<stickR*1.15}
 function besideStick(x,y){const h=stickHome(),d=hyp(x-h[0],y-h[1]);return!opt.sideLean||d<stickR*1.15||d>stickR*2.6||Math.abs(x-h[0])<stickR*.2?0:x<h[0]?-1:1}
 function stick(c){const o=S.m&&(S.m.on||S.m.far>=10)?S.m:null,R=stickR,h=stickHome(),X=o?o.ox:h[0],Y=o?o.oy:h[1];let kx=0,ky=0;if(o){kx=o.x-o.ox;ky=o.y-o.oy;const d=hyp(kx,ky);if(d>R){kx*=R/d;ky*=R/d}}
  c.lineWidth=3;c.globalAlpha=o?.85:.55;c.fillStyle='rgba(14,40,24,.35)';c.strokeStyle='#fff';c.beginPath();c.arc(X,Y,R,0,TAU);c.fill();c.stroke();c.fillStyle='#fff';c.beginPath();c.arc(X+kx,Y+ky,R*.42,0,TAU);c.fill();if(!o){c.fillStyle=INK;c.textAlign='center';c.font='600 13px '+FF;c.globalAlpha=1;c.fillText('Run',X,Y+4.5)}
- if(opt.sideLean&&(opt.all||!tilt.on)&&phase==='live'&&!P[0].out&&(S.lt||bunkerBy(P[0],LEANBY)))for(const s of[-1,1]){const L=S.lt&&S.lt.s===s?S.lt:null,q=leanSpot(s),x=clamp(q[0]+(L?(L.k-1)*s*14:0),21,W-21);c.globalAlpha=L?1:S.lt||S.m?.35:.9;c.fillStyle=L?'#ffd21a':'rgba(14,40,24,.7)';c.strokeStyle=L?INK:'#fff';c.lineWidth=2.5;c.beginPath();c.arc(x,q[1],19,0,TAU);c.fill();c.stroke();c.fillStyle=L?INK:'#fff';c.textAlign='center';c.font='600 12px '+FF;c.fillText('Lean',x,q[1]+4)}c.globalAlpha=1}
+ if(opt.sideLean&&(opt.all||!tilt.on)&&phase==='live'&&!P[0].out)for(const s of[-1,1]){const L=S.lt&&S.lt.s===s?S.lt:null,q=leanSpot(s),x=clamp(q[0]+(L?(L.k-1)*s*14:0),21,W-21);c.globalAlpha=L?1:S.lt||S.m?.35:.9;c.fillStyle=L?'#ffd21a':'rgba(14,40,24,.7)';c.strokeStyle=L?INK:'#fff';c.lineWidth=2.5;c.beginPath();c.arc(x,q[1],19,0,TAU);c.fill();c.stroke();c.fillStyle=L?INK:'#fff';c.textAlign='center';c.font='600 12px '+FF;c.fillText('Lean',x,q[1]+4)}c.globalAlpha=1}
 function leanSpot(s){const h=stickHome(),low=tall&&Math.min(W,H)<=600;return[h[0]+s*stickR*(low?1.05:1.45),h[1]-stickR*(low?1.05:.3)]}
 // small layout, their start box at the top
 // a picture of the field, your box on the left, marked as the game's so it's never taken for real scouting
