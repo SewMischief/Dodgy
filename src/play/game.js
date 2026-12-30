@@ -354,7 +354,7 @@ function think(p,dt){const A=p.ai,c={mx:0,my:0,aim:null,fire:false,dive:false,re
  if(A.state==='think'&&planT!==tk){planT=tk;plan(p,e)}
  if(A.state==='move'){const w=A.path[0];if(!w){if(A.back){p.burnt=0;A.back=false;A.gun=null}A.state=A.rush?'think':'cover';A.stateT=0}else{const dx=w[0]-p.x,dy=w[1]-p.y,d=hyp(dx,dy);if(d<(A.path.length>1?1.7:.6)){A.path.shift()}else{const k=A.path.length>1?1:clamp(d/5,.16,1);c.mx=dx/d*k;c.my=dy/d*k}
    A.stuck=hyp(p.vx,p.vy)<2?A.stuck+dt:0;if(A.stuck>.7||A.stateT>12){A.state='think';A.stuck=0}
-   if(A.path.length===1&&d<16&&d>10&&danger&&p.dive<=0&&p.slide<=0&&!(p.glide>0)&&Math.random()<A.dodge*.12){if(d>14&&Math.random()<.6)c.dive=true;else c.slide=Math.atan2(p.vy,p.vx)}
+   if(A.path.length===1&&d<18&&d>10&&danger&&p.dive<=0&&p.slide<=0&&!(p.glide>0)&&Math.random()<A.dodge*.12){if(d>14&&Math.random()<.6)c.dive=true;else if(d<16)c.slide=Math.atan2(p.vy,p.vx)}
    else if(A.back&&p.burnt>=BURNT&&p.dive<=0&&!(p.glide>0)){const n=A.node,D=hyp(n.x-p.x,n.y-p.y),far=clamp(hyp(p.vx,p.vy)+DIVE.push,24,32)*DIVE.air+DIVE.skid;if(D<far&&D>far-4&&clearTo(p,n.x,n.y)){c.dive=true;c.go=Math.atan2(n.y-p.y,n.x-p.x)}}
    const g=A.gun;if(g){if((g.t-=dt)<=0){g.t=.1;g.clear=sees(p.x,p.y,4.9,g.x,g.y,3.4)}if(g.clear&&p.hop>12)target=g}}}
  if(A.state==='cover'){A.hold-=dt;p.low=!!A.node&&(A.node.b.h<5.7||!!A.tuck);p.auto=true;

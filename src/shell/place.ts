@@ -16,8 +16,7 @@ export function loadPlace(local: Store): Screen | null {
     const old = local.getItem(OLD_TRACK_KEY);
     if (old) {
       local.removeItem(OLD_TRACK_KEY);
-      const start = upgradeScreen<NonNullable<Extract<Screen, { name: 'track' }>['start']>>(old);
-      const place: Screen = { name: 'track', start, title: 'Scout' };
+      const place = upgradeScreen<Screen>(`{"name":"track","start":${old},"title":"Scout"}`);
       local.setItem(PLACE_KEY, JSON.stringify(place));
       return place;
     }

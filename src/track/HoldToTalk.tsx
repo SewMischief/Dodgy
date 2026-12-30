@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { GameNote } from './gameNotes';
-import { record } from './record';
+import { asText, record } from './record';
 import { Ic } from '../lib/lineIcons';
 
 type Where = Pick<GameNote, 'matchId' | 'pointId' | 'phase' | 'beat' | 'who'>;
@@ -57,11 +57,7 @@ export default function HoldToTalk({
       setOn(false);
       if (ms < 300) return; // a brush of the button
       if (!blob.size) return onError('Nothing was recorded. Try again.');
-      const audio = await new Promise<string>((done) => {
-        const r = new FileReader();
-        r.onload = () => done(String(r.result));
-        r.readAsDataURL(blob);
-      });
+      const audio = await asText(blob);
       const { addNote } = await import('./gameNotesStore');
       onSaved(await addNote({ kind: 'clip', ...spot, general, check: { sel: sel ?? undefined }, at, ms, mime: blob.type, bytes: blob.size }, audio), blob);
     };

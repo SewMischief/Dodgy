@@ -12,7 +12,7 @@ export type FromWorker =
   | { type: 'progress'; got: number; total: number }
   | { type: 'ready'; loadMs: number }
   | { type: 'failed'; error: string }
-  | { type: 'heard'; id: number; text: string; noSpeech: number; sure: number; ms: number };
+  | { type: 'heard'; id: number; text: string; noSpeech: number; sure: number; ms: number; failed?: true };
 
 const post = (m: FromWorker, transfer: Transferable[] = []) => (self as unknown as Worker).postMessage(m, transfer);
 let model: Promise<Model> | null = null;
@@ -96,7 +96,7 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
       post({ type: 'heard', id: m.id, ...h, ms: Math.round(performance.now() - t0) });
     } catch (err) {
       post({ type: 'failed', error: String((err as Error)?.message ?? err) });
-      post({ type: 'heard', id: m.id, text: '', noSpeech: 1, sure: 0, ms: 0 });
+      post({ type: 'heard', id: m.id, text: '', noSpeech: 1, sure: 0, ms: 0, failed: true });
     }
   }
 };

@@ -12,6 +12,8 @@ export interface Heard {
   sure: number;
   /** Time the phone took to listen, in ms. */
   ms: number;
+  /** Listening went wrong, so no words doesn't mean that nothing was said. */
+  failed?: true;
 }
 
 const base = () => new URL('voice/', document.baseURI).href;
@@ -53,7 +55,7 @@ export function loadVoice(onProgress?: (got: number, total: number) => void): Pr
       else if (m.type === 'ready') done();
       else if (m.type === 'failed') failFn?.(m.error);
       else if (m.type === 'heard') {
-        waiting.get(m.id)?.({ text: m.text, noSpeech: m.noSpeech, sure: m.sure, ms: m.ms });
+        waiting.get(m.id)?.({ text: m.text, noSpeech: m.noSpeech, sure: m.sure, ms: m.ms, failed: m.failed });
         waiting.delete(m.id);
       }
     };
