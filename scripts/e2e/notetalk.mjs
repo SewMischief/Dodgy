@@ -138,17 +138,30 @@ const jobs = {
     }
     if (shots) await d.page.screenshot({ path: `${shots}/box.png` });
     check((await d.soon(0, d.left)) === 0, 'and the recordings go');
-    const all = 'Bring the spare tank | Paint too. Bring the spare tank Bring the spare tank Bring the spare tank';
-    await d.page.evaluate(() => (localStorage.stays = 1));
+    // Typed as they land, and closed right after.
+    const all = 'Bring the spare tank | Paint. Bring the spare tank';
+    await d.page.evaluate(() => {
+      localStorage.stays = 1;
+      const { hear } = window;
+      window.hear = async (sound) => {
+        const heard = await hear(sound);
+        setTimeout(() => {
+          const box = document.querySelector('.nt-box textarea');
+          Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(box, 'Paint.');
+          box.dispatchEvent(new Event('input', { bubbles: true }));
+        }, 100);
+        return heard;
+      };
+    });
     await d.talk();
     await d.stop();
     await d.soon(all, d.general);
     await d.page.waitForTimeout(500);
-    const before = await d.left();
+    const before = [await d.left(), await d.general()].join();
     await d.page.evaluate(() => localStorage.removeItem('stays'));
     await d.at();
     await d.soon(0, d.left);
-    check(before === 1 && (await d.general()) === all, `closed right after the words went in, they aren’t added again (${await d.general()})`);
+    check(before === '1,' + all && (await d.general()) === all, `closed right after the words went in, they aren’t added again (${await d.general()})`);
   },
   async 'a note on a field'() {
     const d = await open({ says: 'Soft here' });

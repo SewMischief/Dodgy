@@ -42,10 +42,12 @@ export default function NoteMic({ names, note, onWords }: { names: string[]; /**
       if (!said) {
         setMsg('No words heard. Try again.');
         void kept?.written();
-      } else if (gone.current) await kept?.add(said, note());
-      else {
-        await kept?.landing(addWords(note().note.text, said));
-        void now.current.onWords(said)?.then((ok) => (ok ? kept?.written() : undefined));
+      } else {
+        const withWords = () => addWords(note().note.text, said);
+        // Again, if more is typed meanwhile.
+        for (let text = ''; text !== withWords(); ) await kept?.landing((text = withWords()));
+        if (gone.current) await kept?.add(said, note());
+        else void now.current.onWords(said)?.then((ok) => (ok ? kept?.written() : undefined));
       }
     } catch {
       talking(false);
