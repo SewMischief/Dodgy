@@ -40,7 +40,7 @@ export function useLogos(layout: Layout | null, look: string | undefined, onPick
     if (!id) return;
     now.current = p;
     setPicks(p);
-    void savePicks({ id, eventId }, p).catch(() => {});
+    void savePicks({ id, eventId }, p);
   }, [id, eventId]);
 
   const record = useRef(onPick);
@@ -53,7 +53,7 @@ export function useLogos(layout: Layout | null, look: string | undefined, onPick
   /** New picks, or a change to whatever they are by then, for one that had to wait for the team's app. */
   const pick = useCallback((to: LogoPicks | ChangePicks) => {
     if (typeof to !== 'function') pickNow(to);
-    else if (id) void pickLater({ id, eventId }, to).catch(() => {});
+    else if (id) void pickLater({ id, eventId }, to);
   }, [id, eventId, pickNow]);
 
   useEffect(() => {

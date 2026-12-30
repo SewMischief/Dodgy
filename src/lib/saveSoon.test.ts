@@ -59,3 +59,14 @@ test('a save that didn’t land goes again at the next chance, unless there’s 
   await new Promise((r) => setTimeout(r, 30));
   assert.deepEqual(saved, [1, 3]);
 });
+
+test('saving right away says how it went, so nothing is called saved before it is', async () => {
+  let room = false;
+  const s = makeSaver(async (_: number) => room, 10);
+  assert.equal(s.now(), undefined, 'nothing to save');
+  s.later(1);
+  assert.equal(await s.now(), false);
+  room = true;
+  s.later(2);
+  assert.equal(await s.now(), true);
+});

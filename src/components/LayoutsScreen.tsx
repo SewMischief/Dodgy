@@ -12,6 +12,7 @@ import { pickEvent } from '../events/pick';
 import type { DodgyEvent } from '../events/types';
 import EventSheet, { STATUS } from './EventSheet';
 import { NAMES } from '../lib/names';
+import { failWords } from '../lib/notSaved';
 import { copyBreakouts } from '../track/store';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -172,7 +173,7 @@ export default function LayoutsScreen({
       setImporting(false);
       onOpen(l.id, !l.bunkers.length);
     } catch (e) {
-      setImportError(e instanceof Error ? e.message : 'Could not read that layout.');
+      setImportError(failWords(e, 'Could not read that layout.'));
     }
   };
 

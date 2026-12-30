@@ -21,6 +21,7 @@ import { closeNote } from '../notes/box';
 import type { NoteTo } from '../notes/all';
 import { hasPlanNews, onPlanNews } from '../plans/gate';
 import { updateNow, useUpdateWaiting, useWaitingRelease } from '../lib/update';
+import { anyUnsaved, NOT_YET } from '../lib/wouldLose';
 
 /** Dodgy's own, so public Field Day never ships it. */
 const TeamNote = import.meta.env.MODE === 'field' ? null : lazy(() => import('./TeamNote'));
@@ -166,9 +167,9 @@ export function MenuNews({ from, onClose }: { from?: { id: string; name: string 
   return (
     <>
       {version && (
-        <button className="fm-news" disabled={step === 'going'} onClick={() => { setStep('going'); updateNow(); }}>
+        <button className="fm-news" disabled={step === 'going'} onClick={() => updateNow() && setStep('going')}>
           {DM_ICON.refresh}
-          <span><b>{step === 'going' ? 'Updating…' : 'Update ' + APP_NAME}</b><small>{step === 'stuck' ? `It didn’t restart. Close ${APP_NAME} all the way, and open it again.` : `${release || 'A new version'} is ready. ${APP_NAME} restarts.`}</small></span>
+          <span><b>{step === 'going' ? 'Updating…' : 'Update ' + APP_NAME}</b><small>{anyUnsaved() ? NOT_YET : step === 'stuck' ? `It didn’t restart. Close ${APP_NAME} all the way, and open it again.` : `${release || 'A new version'} is ready. ${APP_NAME} restarts.`}</small></span>
         </button>
       )}
       {PlanNews && newPlans && nav?.plans && (
@@ -285,7 +286,7 @@ export function DodgyShared({ onClose, fold, onFold }: { onClose: () => void } &
   const [controls, setControls] = useState(false);
   const [guide, setGuide] = useState(false);
   const [note, setNote] = useState(false);
-  const [refresh, setRefresh] = useState<'idle' | 'busy' | 'offline'>('idle');
+  const [refresh, setRefresh] = useState<'idle' | 'busy' | 'offline' | 'unsaved'>('idle');
   if (!nav) return null;
   const go = (k: GoKey) => {
     onClose();
@@ -301,8 +302,8 @@ export function DodgyShared({ onClose, fold, onFold }: { onClose: () => void } &
   const doRefresh = () => {
     setRefresh('busy');
     void import('../lib/refresh').then((r) => r.refreshSite()).then((res) => {
-      if (res === 'offline') {
-        setRefresh('offline');
+      if (res !== 'reloading') {
+        setRefresh(res);
         window.setTimeout(() => setRefresh('idle'), 3000);
       }
     });
@@ -345,7 +346,7 @@ export function DodgyShared({ onClose, fold, onFold }: { onClose: () => void } &
           </button>
           <button className="fm-li" onClick={doRefresh} disabled={refresh === 'busy'} title={'Get the newest ' + APP_NAME + ' (this one is ' + APP_VERSION + ')'}>
             <span className="fm-tile-ic">{DM_ICON.refresh}</span>
-            {refresh === 'offline' ? 'No internet' : refresh === 'busy' ? 'Refreshing' : 'Refresh site'}
+            {refresh === 'offline' ? 'No internet' : refresh === 'unsaved' ? NOT_YET : refresh === 'busy' ? 'Refreshing' : 'Refresh site'}
           </button>
           {!SOLO && <p className="dm-told">Goldy can see your name, the days you open Dodgy, the sections you use, and your version. Never what you write or draw.</p>}
         </div>

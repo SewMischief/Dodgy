@@ -4,6 +4,7 @@ import { Confirm } from './Sheet';
 import { APP_NAME, SOLO } from '../lib/solo';
 import { APP_VERSION } from '../lib/version';
 import { updateHeld, updateNow, useUpdateWaiting } from '../lib/update';
+import { anyUnsaved, NOT_YET } from '../lib/wouldLose';
 
 export type Restore = { text: string; at: number; items: number; undo?: boolean };
 
@@ -99,7 +100,7 @@ function VersionLine() {
       <span>This device runs {APP_NAME} <b>{APP_VERSION}</b>.</span>
       {waiting && (
         <>
-          <span className="muted">{updateHeld() ? 'A new version is waiting until the Live event is closed.' : 'A new version goes in the next time you switch away from ' + APP_NAME + '.'}</span>
+          <span className="muted">{anyUnsaved() ? NOT_YET : updateHeld() ? 'A new version is waiting until the Live event is closed.' : 'A new version goes in the next time you switch away from ' + APP_NAME + '.'}</span>
           <button className="btn" onClick={updateNow}>Update now</button>
         </>
       )}
