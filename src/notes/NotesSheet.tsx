@@ -3,7 +3,7 @@ import { closeDodgyMenu, DodgyNavContext } from '../components/DodgyMenu';
 import { Sheet } from '../components/Sheet';
 import { loadLibrary } from '../lib/store';
 import type { LayoutNote, NoteAuthor } from '../lib/types';
-import { editNote, openNote, samePlace, setNoteDots, useHere, useNoteDots } from './box';
+import { editNote, openNote, samePlace, setNoteDots, useHere, useNoteDots, useWriting } from './box';
 import { findNotes, type NoteRow } from './all';
 import { dropDraft, loadGeneral, saveNote } from './save';
 
@@ -21,6 +21,7 @@ export default function NotesSheet({ files, onClose }: { /** Sending and adding 
   const nav = useContext(DodgyNavContext);
   const here = useHere();
   const dots = useNoteDots();
+  const writing = useWriting();
   const [all, setAll] = useState(false);
   const [rows, setRows] = useState<NoteRow[]>();
   const [general, setGeneral] = useState<LayoutNote[]>();
@@ -31,7 +32,7 @@ export default function NotesSheet({ files, onClose }: { /** Sending and adding 
     if (all) void Promise.all([import('./all'), loadLibrary()]).then(([a, lib]) => a.allNotes(lib)).then(setRows);
     else if (!here) void loadGeneral().then(setGeneral);
   };
-  useEffect(reload, [all, !here]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(reload, [all, !here, writing]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const mine = (here ? here.notes : (general ?? [])).map((note): NoteRow => ({ note, where: note.about && here ? here.says(note.about) : (here?.name ?? 'General'), to: here?.place })).sort((a, b) => b.note.at - a.note.at);
   const shown = all ? findNotes(rows ?? [], q) : mine;
@@ -67,7 +68,8 @@ export default function NotesSheet({ files, onClose }: { /** Sending and adding 
         </div>
       )}
       <div className="notes-list">
-        {shown.length === 0 && <p className="muted small">{all ? (!rows ? 'Loading…' : q ? 'No notes match.' : 'No notes yet.') : 'No notes here yet.'}</p>}
+        {writing > 0 && <p className="muted small" role="status">Writing it down…</p>}
+        {!writing && shown.length === 0 && <p className="muted small">{all ? (!rows ? 'Loading…' : q ? 'No notes match.' : 'No notes yet.') : 'No notes here yet.'}</p>}
         {shown.map((r) => {
           const n = r.note;
           const game = !!r.to && 'match' in r.to;

@@ -2,7 +2,7 @@
 //   node scripts/e2e/review.mjs [--device="iPhone 15"]
 // Review › Games lists the event's tracked games with scores and opens Replay. A second staff copy of a game that
 // missed a point is lined up by the score at each point's start: no extra points appear, and a disagreement
-// shows as "to settle", which opens Stats › Combine staff logs.
+// shows as "to settle", which opens Stats › Combine staff logs. A reload opens Review again, on the same game.
 import { chromium, devices, openMode, openPage, openReplays, serveDist } from './serve.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
@@ -58,10 +58,16 @@ const openGames = async () => {
   await page.waitForTimeout(800);
 };
 
+const reopens = async (what, m) => {
+  await page.reload();
+  check(await page.waitForSelector(what, { timeout: 8000 }).then(() => true, () => false), m);
+};
+
 await page.goto(server.url);
 await page.waitForSelector('.app-shell');
 await page.waitForTimeout(2500);
 await openGames();
+await reopens('.review-home', 'a reload opens Review again');
 const ours = await page.locator('.rv-ours').innerText();
 check(/Seattle Uprising/.test(ours) && /Bracket E/.test(ours) && (await page.locator('.rv-ours > .rv-line').count()) === 4, 'our games and bracket have their own box');
 const folds = await page.locator('.rv-cols > section:not(.rv-ours) .fm-fold b').allInnerTexts();
@@ -90,6 +96,7 @@ if (made.out) {
   await page.locator('.rv-settle').click();
   await page.waitForTimeout(1200);
   check((await page.locator('.cg-top').first().innerText()).includes('1 to settle'), 'and opens the combined game');
+  await reopens('.cg-top', 'which a reload opens again');
   await openGames();
 }
 await openReplays(page);

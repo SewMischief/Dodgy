@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import type { Screen } from './modes.ts';
 import { forgetPlace, loadPlace, openAt, PLACE_KEY, reopened, savePlace } from './place.ts';
 
 const store = () => {
@@ -53,4 +54,43 @@ test('a device last left on the Home tile page, gone since v3.66, reopens on its
   const s = store();
   s.m.set(PLACE_KEY, JSON.stringify({ name: 'hometile' }));
   assert.deepEqual(loadPlace(s), { name: 'layouts' });
+});
+
+test('every page reopens as itself after a reload', () => {
+  const s = store();
+  // By name, so a new page has to be here too.
+  const pages: { [N in Screen['name']]: Extract<Screen, { name: N }> } = {
+    start: { name: 'start' },
+    home: { name: 'home' },
+    layouts: { name: 'layouts' },
+    library: { name: 'library', from: 'libhome' },
+    libhome: { name: 'libhome' },
+    archive: { name: 'archive' },
+    review: { name: 'review', game: 'k1' },
+    profile: { name: 'profile' },
+    track: { name: 'track', start: { name: 'stats', back: { name: 'home' } }, title: 'Scout' },
+    rules: { name: 'rules' },
+    team: { name: 'team', page: 'trip' },
+    rosters: { name: 'rosters', from: 'team' },
+    teams: { name: 'teams', team: 'heat' },
+    event: { name: 'event', id: 'e1' },
+    plans: { name: 'plans', from: { id: 'l1', name: 'Field' } },
+    sandbox: { name: 'sandbox', open: { id: 'l1', mode: 'plan' }, back: { name: 'home' } },
+  };
+  for (const page of Object.values(pages)) {
+    savePlace(s, page);
+    assert.deepEqual(loadPlace(s), page);
+  }
+});
+
+test('inside Scout, the page that was called review is Stats', () => {
+  const s = store();
+  const old = { name: 'match', id: 'm1', back: { name: 'review', tab: 'teams', back: { name: 'home' } } };
+  const now = { ...old, back: { ...old.back, name: 'stats' } };
+  s.m.set(PLACE_KEY, JSON.stringify({ name: 'track', start: old, title: 'Track' }));
+  assert.deepEqual(loadPlace(s), { name: 'track', start: now, title: 'Scout' });
+  s.m.set(PLACE_KEY, JSON.stringify({ name: 'track', start: old.back, title: 'Track' }));
+  assert.deepEqual(loadPlace(s), { name: 'track', start: now.back, title: 'Scout' });
+  s.m.set('dodgy:track:screen', JSON.stringify({ name: 'review' }));
+  assert.deepEqual(loadPlace(s), { name: 'track', start: { name: 'stats' }, title: 'Scout' });
 });
