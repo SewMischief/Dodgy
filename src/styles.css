@@ -806,9 +806,9 @@ html[data-look='lodge'] { --dim-on: #b8925a; --dim-glow: #b8925a66; --dim-off: #
 .fh-card-pic .field-thumb { display: block; width: 100%; aspect-ratio: 4 / 3; }
 .fh-card-head { display: flex; align-items: center; gap: 4px; padding: 6px 4px 8px 10px; }
 .fh-card-head > span { flex: 1; min-width: 0; display: grid; gap: 1px; }
-.fh-card-head b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The whole name shows, on as many lines as it takes up to four. */
+.fh-card-head b { font-size: 14px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; overflow-wrap: anywhere; }
 .fh-past .fh-card { align-content: stretch; grid-template-rows: auto 1fr auto; }
-.fh-past .fh-card-head b { white-space: normal; }
 .fh-play { margin: 0 8px 8px; }
 .fh-events { margin-top: 18px; }
 .fh-events > summary { cursor: pointer; padding: 10px 2px; font-weight: 700; }
