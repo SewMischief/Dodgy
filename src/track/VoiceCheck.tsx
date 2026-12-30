@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Sheet } from '../components/Sheet';
 import type { GameNote } from './gameNotes';
-import type { PlanRow } from './voicePlan';
+import { startsOn, type PlanRow } from './voicePlan';
 import { Ic } from '../lib/lineIcons';
 
 export interface Talk {
@@ -34,6 +34,7 @@ export default function VoiceCheck({
   onKeep,
   onClose,
   pointLabel,
+  tip,
 }: {
   talk: Talk;
   sizeMb: number;
@@ -43,9 +44,11 @@ export default function VoiceCheck({
   onKeep: (lines: string[]) => void;
   onClose: () => void;
   pointLabel: string;
+  /** What a line without a call becomes here, when that isn't plain. */
+  tip?: string;
 }) {
   const [lines, setLines] = useState<string[]>(talk.lines ?? []);
-  // Calls start ticked; changes to saved data and names only nearly heard start unticked (the person opts in).
+  // Calls start ticked; changes to saved data, and anything it isn't sure of, start unticked (the person opts in).
   // What the person switched, by line. Changing a line's words takes back an "on", never an "off".
   const [chose, setChose] = useState<Map<number, boolean>>(new Map());
   const [audio, setAudio] = useState<string | undefined>();
@@ -61,7 +64,7 @@ export default function VoiceCheck({
   const isOn = (i: number): boolean => {
     const r = shown.rows[i];
     if (r?.needs !== undefined && !isOn(r.needs)) return false;
-    return chose.get(i) ?? (r?.status === 'add' && !r.near && !r.maybe);
+    return chose.get(i) ?? startsOn(r);
   };
   const picked = lines.filter((_, i) => (shown.rows[i]?.status === 'add' || shown.rows[i]?.status === 'fix') && isOn(i));
   const fixes = lines.filter((_, i) => shown.rows[i]?.status === 'fix' && isOn(i)).length;
@@ -71,7 +74,7 @@ export default function VoiceCheck({
     <Sheet title={title} onClose={onClose}>
       <div className="vc">
         {audio && <audio className="vc-audio" controls src={audio} preload="none" />}
-        {talk.general === 'match' && talk.state === 'heard' && <p className="muted small">Say “point 3, …” to fix something in a point.</p>}
+        {tip && talk.state === 'heard' && <p className="muted small">{tip}</p>}
         {talk.state === 'need-model' && (
           <div className="vc-get">
             <p>
@@ -151,7 +154,7 @@ export default function VoiceCheck({
               })}
             </ol>
             <p className="muted small">
-              Fix any words above and the call updates. A change to something already saved, or a name or bunker it isn’t sure of, stays off until you turn it on. All the words{talk.note.kind === 'clip' ? ' and the recording' : ''} stay
+              Fix any words above and the call updates. A change to something already saved, or anything it isn’t sure of, stays off until you turn it on. All the words{talk.note.kind === 'clip' ? ' and the recording' : ''} stay
               with the {talk.general === 'match' ? 'game' : 'point'}.
             </p>
           </>

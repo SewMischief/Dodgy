@@ -6,8 +6,9 @@
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { newId } from '../lib/store';
 import { pkey, stateAt, teamSide } from './logic';
-import type { Phase, Point, TeamKey, TrackEvent } from './types';
-import type { Call } from './voice';
+import { isOwn } from './ownSteps';
+import { PENALTY_LABEL, type Phase, type Point, type TeamKey, type TrackEvent } from './types';
+import { parseLines, pointSaid, type Call, type Ctx } from './voice';
 import { FACT_INFO } from './voiceWords';
 
 export interface PlanRow {
@@ -26,6 +27,9 @@ export interface PlanRow {
   needs?: number;
 }
 
+/** Whether a row comes up switched on. Changes to saved data, and anything it isn't sure of, wait for the person. */
+export const startsOn = (r?: PlanRow) => r?.status === 'add' && !r.near && !r.maybe;
+
 export interface Plan {
   rows: PlanRow[];
   events: TrackEvent[];
@@ -41,16 +45,82 @@ export interface Plan {
 const PH_SHORT = ['Breakout', 'Mid game', 'Close-out'];
 const clamp = (x: number, y: number): [number, number] => [Math.max(0, Math.min(FIELD_LENGTH, x)), Math.max(0, Math.min(FIELD_WIDTH, y))];
 
+interface PlanOpts {
+  staff?: string;
+  /** Names a player for labels. */
+  pname: (k: TeamKey, id: string) => string;
+  teamName: (k: TeamKey) => string;
+  newId?: () => string;
+  general?: boolean;
+  placeName?: (x: number, y: number) => string | undefined;
+  /** These are the lines the person left on, so a later one takes nothing back. */
+  ticked?: boolean;
+}
+
 /**
- * calls: in the order said. start: the moment the talk was made (live), or the point's start (a retelling).
- * pname names a player for labels.
+ * What a talk would do, point by point. A line is about the point it names ("point 3, ..."), else the one the talk was
+ * made in. Lines about the same point are planned together, in the order said, so "shot by" finds its out.
  */
-export function planCalls(
-  point: Point,
-  calls: Call[],
-  start: { phase: Phase; beat: number },
-  opts: { staff?: string; pname: (k: TeamKey, id: string) => string; teamName: (k: TeamKey) => string; newId?: () => string; general?: boolean; placeName?: (x: number, y: number) => string | undefined },
-): Plan {
+export function planTalk(
+  lines: string[],
+  points: Point[],
+  opts: PlanOpts & {
+    /** The point the talk was made in (its id). Unset for notes on the whole game. */
+    about?: string;
+    /** The moment it was made (live). Unset when it's told after, so it starts at the break. */
+    at?: { phase: Phase; beat: number };
+    /** Who and what can be named in a point. The picked player only counts in the talk's own point (`own`). */
+    ctx: (p: Point, own: boolean) => Ctx;
+  },
+): { rows: PlanRow[]; parts: Array<{ pid: string; plan: Plan }> } {
+  const rows: PlanRow[] = [];
+  const parts: Array<{ pid: string; plan: Plan }> = [];
+  const groups = new Map<number, number[]>();
+  const here = points.findIndex((p) => p.id === opts.about);
+  /** The other point named last. */
+  let other = 0;
+  const after = new Map<number, number>();
+  lines.forEach((line, i) => {
+    const n = pointSaid(line);
+    if (n) other = n === here + 1 ? 0 : n;
+    else if (/\bthis point\b/i.test(line)) other = 0;
+    const k = n ? n - 1 : here;
+    if (n && !points[k]?.started) rows[i] = { status: 'skip', label: line, why: points[k] ? `Point ${n} hasn’t started` : `There’s no point ${n}` };
+    // Before a point starts, nobody has done anything in it.
+    else if (!points[k]?.started) rows[i] = { status: 'note', label: 'Note' };
+    else {
+      groups.set(k, [...(groups.get(k) ?? []), i]);
+      if (!n && other) after.set(i, other);
+    }
+  });
+  for (const [k, at] of groups) {
+    const p = points[k];
+    const own = k === here;
+    const live = own ? opts.at : undefined;
+    // With no team moments, a part of the point that's named means all of it.
+    const plan = planCalls(
+      isOwn(p) ? { ...p, beats: [900, 900, 900] } : p,
+      parseLines(at.map((i) => lines[i]), opts.ctx(p, own)),
+      !live ? { phase: 0, beat: 1 } : isOwn(p) ? { phase: p.beats[2] ? 2 : 1, beat: 900 } : live,
+      opts,
+    );
+    plan.rows.forEach((r, j) => {
+      const i = at[j];
+      const said = after.get(i);
+      rows[i] = {
+        ...r,
+        label: own || r.status === 'note' ? r.label : `Point ${k + 1} · ${r.label}`,
+        ...(r.needs !== undefined && { needs: at[r.needs] }),
+        ...(said && r.status === 'add' && { maybe: r.maybe ?? `only if it’s about this point, not point ${said}` }),
+      };
+    });
+    parts.push({ pid: p.id, plan });
+  }
+  return { rows, parts };
+}
+
+/** calls: in the order said. start: the moment the talk was made (live), or the point's start (a retelling). */
+export function planCalls(point: Point, calls: Call[], start: { phase: Phase; beat: number }, opts: PlanOpts): Plan {
   const id = opts.newId ?? newId;
   const events: TrackEvent[] = [];
   const beats = [...point.beats] as Point['beats'];
@@ -64,6 +134,16 @@ export function planCalls(
   const saved = (kind: TrackEvent['kind'], k: TeamKey, pid: string) => point.events.filter((e) => e.kind === kind && e.team === k && e.player === pid && !removes.includes(e.id));
   const when = (e: TrackEvent) => (point.steps ? (e.beat === 1 ? 'breakout' : `their step ${e.beat}`) : `${PH_SHORT[e.phase]} ${e.beat}`);
   const now = () => stateAt({ ...point, events: [...point.events, ...events] }, phase, beat);
+  const rowOf = new Map<TrackEvent, number>();
+  /** Taken back later in the same talk ("Holland out. ... Holland was not out"): that row comes up off, and what's after it doesn't count it. */
+  const takeBack = (kind: TrackEvent['kind'], who: { team: TeamKey; player: string }, all = true) => {
+    if (opts.ticked) return;
+    for (const e of events.filter((q) => rowOf.has(q) && q.kind === kind && q.team === who.team && q.player === who.player).slice(all ? 0 : -1)) {
+      events.splice(events.indexOf(e), 1);
+      rows[rowOf.get(e)!].maybe = 'changed later in what you said';
+      if (lastOut?.e === e) lastOut = undefined;
+    }
+  };
   const PH = ['Breakout', 'Mid game', 'Close-out'];
 
   for (const c of calls) {
@@ -71,12 +151,12 @@ export function planCalls(
       const why = c.why ?? 'Didn’t catch a call';
       // In general notes, words that aren't a call are simply the note.
       // (Talk that names no player, like "their snake player was slow", is just the note.)
-      if (opts.general && (!c.named || why === 'Didn’t catch a call')) rows.push({ status: 'note', label: 'Note' });
+      if (opts.general && (!c.named || c.talk || why === 'Didn’t catch a call')) rows.push({ status: 'note', label: 'Note' });
       else rows.push({ status: 'skip', label: c.said, why });
       continue;
     }
     const parts: string[] = [];
-    const undoTo = { n: events.length, beats: [...beats] as Point['beats'], phase, beat, r: removes.length, p: patches.length, w: winner };
+    const undoTo = { events: [...events], beats: [...beats] as Point['beats'], phase, beat, r: removes.length, p: patches.length, w: winner };
     let status: PlanRow['status'] = 'add';
     let why: string | undefined;
     let needs: number | undefined;
@@ -122,6 +202,7 @@ export function planCalls(
           why = `${who} isn’t on the field this point`;
         } else if (cmd.kind === 'notOut') {
           const outs = saved('out', st.team, st.player);
+          takeBack('out', st);
           if (!outs.length) {
             if (status === 'add' && !parts.length) status = 'already';
             parts.push(`${who} not out`);
@@ -132,6 +213,7 @@ export function planCalls(
           }
         } else if (cmd.kind === 'noPenalty') {
           const pens = saved('penalty', st.team, st.player);
+          takeBack('penalty', st);
           if (!pens.length) {
             if (status === 'add') status = 'already';
             parts.push(`No penalty on ${who}`);
@@ -168,8 +250,8 @@ export function planCalls(
           const where = !to && seen ? opts.placeName?.(x, y) : undefined;
           parts.push(`${parts.some((q) => q.startsWith(who)) ? '' : who + ': '}${FACT_INFO[cmd.fact].log[0].toLowerCase()}${FACT_INFO[cmd.fact].log.slice(1)}${where ? `, at ${where}` : ''}`);
         } else if (cmd.kind === 'penalty') {
-          events.push({ id: id(), phase, beat, kind: 'penalty', team: st.team, player: st.player, x: st.x, y: st.y, level: 'minor', pulled: [], staff: opts.staff });
-          parts.push(`Penalty on ${who}`);
+          events.push({ id: id(), phase, beat, kind: 'penalty', team: st.team, player: st.player, x: st.x, y: st.y, level: cmd.level ?? 'minor', pulled: [], staff: opts.staff });
+          parts.push(cmd.level ? `${PENALTY_LABEL[cmd.level]} penalty on ${who}` : `Penalty on ${who}`);
         } else if (cmd.kind === 'move' && cmd.fix && saved('move', st.team, st.player).length) {
           // "Holland went to snake 2, not snake 1": change the saved move, if there's just one to change.
           const moves = saved('move', st.team, st.player);
@@ -190,18 +272,26 @@ export function planCalls(
             status = 'skip';
             why = `${who} is already out by then`;
           } else {
+            // "Actually, Holland went to snake 2, not snake 1", right after saying snake 1.
+            if (cmd.fix) takeBack('move', st, false);
             // Stand just on the near side of the bunker, toward their own end.
             const [x, y] = clamp(cmd.to.x + (teamSide(point, st.team) === 'left' ? -3 : 3), cmd.to.y);
-            // "Moran in snake 1, shooting over the top", and he's logged there already: not a second move.
-            if (c.cmds.some((q) => q.kind === 'fact') && Math.hypot(st.x - x, st.y - y) < 4) continue;
+            const bunker = `${cmd.half ? `${opts.teamName(cmd.half)}’s ` : ''}${cmd.to.as ?? cmd.to.name}`;
+            // "Moran is still in snake 1", and he's logged there already: not a second move.
+            if (Math.hypot(st.x - x, st.y - y) < 4) {
+              if (c.cmds.some((q) => q.kind === 'fact')) continue;
+              if (!parts.length) status = 'already';
+              parts.push(`${who} in ${bunker}`);
+              continue;
+            }
             events.push({ id: id(), phase, beat, kind: 'move', team: st.team, player: st.player, x, y, path: [st.x, st.y, x, y], shooting: cmd.shooting || undefined, staff: opts.staff });
-            parts.push(`${who} to ${cmd.half ? `${opts.teamName(cmd.half)}’s ` : ''}${cmd.to.as ?? cmd.to.name}${cmd.shooting ? ', shooting' : ''}`);
+            parts.push(`${who} to ${bunker}${cmd.shooting ? ', shooting' : ''}`);
           }
         }
       }
     }
     // "Moran trades with Holland" when Moran's out is in already: Holland's is still new.
-    if (status === 'already' && events.length > undoTo.n) status = 'add';
+    if (status === 'already' && events.some((e) => !undoTo.events.includes(e))) status = 'add';
     // After a trade, or a call that's left out, "shot by" could be about anyone.
     if (lastOut?.row === rows.length && (status !== 'add' || c.cmds.filter((q) => q.kind === 'out').length > 1)) lastOut = undefined;
     // A skipped call adds nothing: take back what its other parts added.
@@ -209,13 +299,16 @@ export function planCalls(
       removes.length = undoTo.r;
       patches.length = undoTo.p;
       winner = undoTo.w;
-      events.length = undoTo.n;
+      events.splice(0, events.length, ...undoTo.events);
       beats.splice(0, 3, ...undoTo.beats);
       phase = undoTo.phase;
       beat = undoTo.beat;
       rows.push({ status, label: c.said, why });
     }
-    else rows.push({ status, label: (status === 'fix' ? 'Change: ' : '') + parts.join(' · '), near: c.near, maybe: c.maybe, needs });
+    else {
+      for (const e of events) if (!rowOf.has(e)) rowOf.set(e, rows.length);
+      rows.push({ status, label: (status === 'fix' ? 'Change: ' : '') + parts.join(' · '), near: c.near, maybe: c.maybe, needs });
+    }
   }
   return { rows, events, beats, end: { phase, beat }, winner, removes, patches };
 }
