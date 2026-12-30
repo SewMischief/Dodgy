@@ -4,7 +4,10 @@ import { Confirm, Sheet } from '../components/Sheet';
 import { DM_ICON } from '../components/DodgyMenu';
 import { Ic, LINE_ICON } from '../lib/lineIcons';
 import { listText } from '../lib/names';
+import { NOT_SAVED, notSaved } from '../lib/notSaved';
+import type { RefreshResult } from '../lib/refresh';
 import { isTeamCopy } from '../lib/teamCopy';
+import { NOT_YET } from '../lib/wouldLose';
 import { canChange, isMine, tooNew, type PlanInfo } from './format';
 import { plans, usePlans } from './plans';
 import { gameSkips, hasSkip, idsIn, PART_NAME, PARTS, skipText, type Content, type Skip } from './parts';
@@ -40,8 +43,8 @@ export default function PlansScreen({ from, get, name, onOpen, onSignIn }: {
     setNote('');
     try {
       return await job();
-    } catch {
-      setNote('That didn’t work. Try again.');
+    } catch (e) {
+      setNote(notSaved(e) ? NOT_SAVED : 'That didn’t work. Try again.');
     } finally {
       setBusy('');
     }
@@ -275,10 +278,10 @@ function List({ s, fresh, busy, onOpen, onMore }: { s: State; fresh: PlanInfo[];
 }
 
 function UpdateDodgy() {
-  const [off, setOff] = useState(false);
+  const [said, setSaid] = useState<RefreshResult>();
   return (
-    <button className="btn" onClick={() => void import('../lib/refresh').then((r) => r.refreshSite()).then((r) => r === 'offline' && setOff(true))}>
-      {off ? 'No internet' : <>{DM_ICON.refresh} Update Dodgy</>}
+    <button className="btn" onClick={() => void import('../lib/refresh').then((r) => r.refreshSite()).then(setSaid)}>
+      {said === 'offline' ? 'No internet' : said === 'unsaved' ? NOT_YET : <>{DM_ICON.refresh} Update Dodgy</>}
     </button>
   );
 }
