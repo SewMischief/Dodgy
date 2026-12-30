@@ -5,7 +5,7 @@ import { bracketView } from './brackets.ts';
 import type { Combined } from '../track/merge';
 import type { Game, Match, Point, Tournament } from '../track/types';
 
-const pt = (winner: Point['winner']): Point => ({ id: Math.random().toString(), sideA: 'left', lineupA: [], lineupB: [], events: [], winner, beats: [0, 0, 0] });
+const pt = (winner: Point['winner']): Point => ({ id: Math.random().toString(), sideA: 'left', lineupA: [], lineupB: [], events: [], winner, done: true, beats: [0, 0, 0] });
 const match = (id: string, teamA: string, teamB: string, w: string, at: number, tournamentId = 't'): Match => ({ id, key: id, tournamentId, teamA, teamB, pitA: 'left', points: [...w].map((c) => pt(c === 'A' ? 'A' : c === 'B' ? 'B' : 'none')), timeoutsA: 0, timeoutsB: 0, createdAt: at, updatedAt: at });
 const comb = (m: Match, copies = 1, conflicts = 0): Combined => ({ key: m.key, match: m, copies: Array.from({ length: copies }, (_, i) => ({ ...m, id: m.id + (i ? '-' + i : '') })), conflicts: Array.from({ length: conflicts }, (_, i) => ({ id: String(i), pointIndex: 0, team: 'A', player: 'p', options: [], chosen: '', settled: false })), logs: [] });
 const tour: Tournament = { id: 't', name: 'WC', createdAt: 1, updatedAt: 1, teams: [{ id: 'u', name: 'Seattle Uprising', ours: true, players: [] }, { id: 'c', name: 'Jungle Cats', players: [] }, { id: 'x', name: 'Xtreme', players: [] }] };
@@ -86,4 +86,10 @@ test('a matchup tracked again beyond the schedule is one game in our record, and
   const them = { ...wc, games: [game('Bracket A', 'd', 'e', 4, 2)] };
   const w = bracketView(them, gameRows([named(match('b', 'd', 'e', 'A', 1), 'Bracket A'), named(match('p', 'd', 'e', 'B', 2), 'Practice')], them, new Map()));
   assert.deepEqual([w.brackets[0].lines.map((l) => l.key), w.other.map((l) => l.key)], [['b'], ['p']]);
+});
+
+test('the point not played yet isn’t counted', () => {
+  const m = match('m', 'u', 'c', 'AAB', 1);
+  m.points.push({ ...pt(undefined), done: undefined });
+  assert.equal(gameRows([comb(m)], tour, new Map())[0].points, 3);
 });

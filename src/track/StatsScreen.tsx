@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { startTeam } from './startTeam';
-import PageHead, { PagePick } from '../components/PageHead';
+import PageHead, { PagePick, PageUp } from '../components/PageHead';
 import { Ic, LINE_ICON } from '../lib/lineIcons';
 import type Konva from 'konva';
 import type { BunkerType, Layout } from '../lib/types';
@@ -25,6 +25,8 @@ import Replay from './Replay';
 import { TEAM_COLOR, TEAM_COLOR_HC, sortEvents } from './logic';
 import { isOwn, onField, timeOf } from './ownSteps';
 import { WAY } from './useRunDrags';
+import { seasonOf } from './season';
+import { loadTeams } from '../library/store';
 import { csv, exportMatches, safeName, shareDataUrl, shareFile } from './io';
 import type { TrackScreen } from './screen';
 import { norm } from '../lib/names';
@@ -39,6 +41,9 @@ const HEAT_LABEL: Record<HeatKind, string> = {
   shootingFrom: 'Where they shoot from',
   shotAt: 'Where players get shot',
 };
+
+/** What the way back is called. */
+const UP: Record<TrackScreen['name'], string> = { home: 'Scout', tour: 'Matches', match: 'Game', breakout: 'Breakout', stats: 'Stats', combined: 'Combined game', team: 'Team' };
 
 interface Props {
   library: BunkerType[];
@@ -65,6 +70,8 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
   /** Every game, each put together from its scouts' copies. Null = still loading. */
   const [games, setGames] = useState<Combined[] | null>(null);
   const combined = games ?? [];
+  /** The Library's teams: they tell which are the same one across events. */
+  const [known, setKnown] = useState<Awaited<ReturnType<typeof loadTeams>>>([]);
   const [phase, setPhase] = useState<Phase | ''>('');
   const [side, setSide] = useState<Side | ''>('');
   const [tab, setTab] = useState<Tab>(startMatch ? 'replay' : startTab ?? 'teams');
@@ -82,7 +89,8 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
     setTours(t);
     const idx = await listMatches(practice);
     const ms = await loadMatches(idx.map((m) => m.id));
-    setGames(await combineSaved(ms, t));
+    setKnown(await loadTeams());
+    const joined = await combineSaved(ms, t);
     const lids = new Set<string>();
     ms.forEach((m) => {
       const lid = m.layoutId ?? t.find((x) => x.id === m.tournamentId)?.layoutId;
@@ -97,32 +105,38 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
     }
     setLayouts(lays);
     setBreakouts(bos);
-    return { t, ms };
+    return { t, ms, joined };
   };
 
   useEffect(() => {
-    void reload().then(({ t, ms }) => {
+    void reload().then(({ t, ms, joined }) => {
       const sm = ms.find((m) => m.id === startMatch);
       if (sm) {
         setTourId(sm.tournamentId);
-        setMatchKey(sm.key);
+        // The joined game can go by another scout's name for it.
+        setMatchKey(joined.find((c) => c.copies.some((m) => m.id === sm.id))?.key ?? sm.key);
       }
       // Opened from an event (Review): that one, not the newest.
       const tour = t.find((x) => x.id === (sm?.tournamentId ?? startTour)) ?? t[0];
       if (!sm && tour) setTourId(tour.id);
       setTeamId(startTeam(tour, ms, sm));
+      // Last, once an event is picked: the season isn't worked out on the way.
+      setGames(joined);
     });
   }, []);
 
   const tour = tours.find((t) => t.id === tourId);
+  // Worked out only once someone looks at every tournament.
+  const season = useMemo(() => (tourId || !games ? undefined : seasonOf(tours, known)), [tourId, tours, games, known]);
   // Teams by id, across tournaments (season view uses every tournament).
   const teamsById = useMemo(() => {
     const m = new Map<string, { name: string; players: Tournament['teams'][number]['players']; ours?: boolean }>();
     for (const t of tours) for (const tm of t.teams) if (!m.has(tm.id)) m.set(tm.id, tm);
+    for (const tm of season?.teams ?? []) m.set(tm.id, tm);
     return m;
-  }, [tours]);
+  }, [tours, season]);
   const inScope = combined.filter((c) => (!tourId || c.match.tournamentId === tourId) && (!matchKey || c.key === matchKey));
-  const ctx = inScope.map((c) => ({ match: c.match, tour: tours.find((t) => t.id === c.match.tournamentId) }));
+  const ctx = inScope.map((c) => ({ match: season ? season.match(c.match) : c.match, tour: (season?.tours ?? tours).find((t) => t.id === c.match.tournamentId) }));
   const filter: Filter = { teamId: teamId || undefined, opponentId: oppId || undefined, playerId: playerId || undefined, phase: phase === '' ? undefined : phase, side: side || undefined };
   const stats = useMemo(() => computeStats(ctx, filter), [inScope, tours, teamId, oppId, playerId, phase, side]);
 
@@ -139,6 +153,16 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
 
   const openTeam = (key: string) => go({ name: 'team', team: key, back: { name: 'stats', tab: 'teams', back: self?.name === 'stats' ? self.back : undefined } });
 
+  const pickTour = (id: string) => {
+    setTourId(id);
+    // Another event has its own games, teams, and players.
+    setMatchKey('');
+    setTeamId(startTeam(tours.find((t) => t.id === id), combined.map((c) => c.match)));
+    setOppId('');
+    setPlayerId('');
+  };
+  const back = self?.name === 'stats' ? self.back : undefined;
+
   const flash = (t: string) => {
     setToast(t);
     window.setTimeout(() => setToast(null), 2400);
@@ -146,7 +170,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
 
   if (!games) return <div className="loading">Loading stats…</div>;
 
-  const teamChoices = tour ? tour.teams : [...teamsById.entries()].map(([id, t]) => ({ id, ...t }));
+  const teamChoices = tour ? tour.teams : season?.teams ?? [];
   const team = teamId ? teamsById.get(teamId) : undefined;
   const matchChoices = combined.filter((c) => !tourId || c.match.tournamentId === tourId);
   const tName = (id: string) => teamsById.get(id)?.name ?? '?';
@@ -181,12 +205,15 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
         page="stats"
         title="Stats"
         sub={
-          <PagePick label="Event" text={tour ? [tour.event ?? tour.name, tour.division].filter(Boolean).join(', ') : 'All tournaments'} value={tourId} onChange={(id) => { setTourId(id); setMatchKey(''); }}>
+          <>
+          {back && <PageUp to={UP[back.name]} onClick={onBack} />}
+          <PagePick label="Event" text={tour ? [tour.event ?? tour.name, tour.division].filter(Boolean).join(', ') : 'All tournaments'} value={tourId} onChange={pickTour}>
             <option value="">All tournaments (season)</option>
             {tours.map((t) => (
               <option key={t.id} value={t.id}>{t.division ? `${t.event ?? t.name} · ${t.division}` : t.name}</option>
             ))}
           </PagePick>
+          </>
         }
       />
 
@@ -248,7 +275,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
       <div className="stats-body">
         {tab === 'teams' && <TeamsGrid tours={tours} tourId={tourId} matches={combined.map((c) => c.match)} onOpen={openTeam} />}
         {tab === 'schedule' && <ScheduleView tours={tour ? [tour] : tours} />}
-        {tab === 'results' && <Results tours={tour ? [tour] : tours} teamId={teamId} onTeam={(id) => { setTeamId(id); setPlayerId(''); }} />}
+        {tab === 'results' && <Results tours={tour ? [tour] : season?.tours ?? tours} teamId={teamId} onTeam={(id) => { setTeamId(id); setPlayerId(''); }} />}
         {tab === 'players' && playerId && stats.players[0] && (
           <PlayerProfile
             r={stats.players[0]}
@@ -393,7 +420,7 @@ export default function StatsScreen({ library, prefs, startMatch, startTab, star
                 }
                 const r = await exportMatches(mine, tours);
                 if (r !== 'cancelled') flash(`${mine.length} match file${mine.length > 1 ? 's' : ''} ready to send`);
-                await reload();
+                setGames((await reload()).joined);
               }}
             >
               Share my match logs with the other staff

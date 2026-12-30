@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Sheet } from '../components/Sheet';
-import { DAYS, SUNDAY_ROUNDS, mergeSchedule, parseSchedule, whenKey } from './schedule';
+import { DAYS, SUNDAY_ROUNDS, mergeSchedule, parseSchedule, byWhen } from './schedule';
 import { standings } from './keys';
 import Standings from './Standings';
 import type { Game, Tournament } from './types';
@@ -55,7 +55,7 @@ function Brackets({ tour }: { tour: Tournament }) {
           <div className="ro-sec">Sunday</div>
           <div className="sc-sunday">
             {sundayNames.map((r) => {
-              const list = games.filter((g) => g.round === r).sort((a, b) => whenKey(a) - whenKey(b));
+              const list = games.filter((g) => g.round === r).sort(byWhen(games));
               const teamsOnly = (tour.brackets ?? []).find((b) => b.name === r)?.teamIds ?? [];
               return (
                 <div key={r} className="sc-col">
@@ -109,7 +109,8 @@ function GameList({ tour, onTour }: { tour: Tournament; onTour?: (t: Tournament)
   const { name, ours } = useNames(tour);
   const [mine, setMine] = useState(false);
   const games = (tour.games ?? []).map((g, i) => ({ g, i }));
-  const shown = games.filter(({ g }) => !mine || ours(g.a) || ours(g.b)).sort((x, y) => whenKey(x.g) - whenKey(y.g));
+  const when = byWhen(tour.games ?? []);
+  const shown = games.filter(({ g }) => !mine || ours(g.a) || ours(g.b)).sort((x, y) => when(x.g, y.g));
   const days = [...new Set(shown.map(({ g }) => dayName(g.day)))];
   const set = (i: number, patch: Partial<Game>) => onTour?.({ ...tour, games: (tour.games ?? []).map((g, j) => (j === i ? { ...g, ...patch } : g)) });
   const rounds = [...new Set([...(tour.brackets ?? []).map((b) => b.name), ...SUNDAY_ROUNDS])];

@@ -20,14 +20,14 @@ const FACTS: Array<[Fact, RegExp]> = [
   ['highway', new RegExp(String.raw`\b${RUN}highway\b`)],
 ];
 
-/** What was said besides moves and outs, and the call without those words. */
-export function takeFacts(text: string): { facts: Fact[]; rest: string } {
-  const facts: Fact[] = [];
+/** What was said besides moves and outs, each with the words before it, and the call without them. */
+export function takeFacts(text: string): { facts: Array<{ fact: Fact; before: string }>; rest: string } {
+  const facts: Array<{ fact: Fact; before: string }> = [];
   // "The ref checks Moran out" is a look at Moran, not Moran out.
   let rest = text.replace(/\b(refs? (?:is )?(?:check|inspect)(?:s|ed|ing)?(?: (?!called|calls|is|was|he|she|they)\w+){1,2}?) out\b/g, '$1');
   for (const [fact, re] of FACTS)
     for (let m = rest.match(re); m; m = rest.match(re)) {
-      if (!facts.includes(fact)) facts.push(fact);
+      if (!facts.some((f) => f.fact === fact)) facts.push({ fact, before: rest.slice(0, m.index) + ' ' });
       const after = rest.slice(m.index! + m[0].length)
         // "Over the top of snake 1", "shooting soup from snake 1": where they are.
         .replace(/^ (?:of|from|behind) /, ' in ')
@@ -38,7 +38,7 @@ export function takeFacts(text: string): { facts: Fact[]; rest: string } {
       if (!rest.endsWith(' ')) rest += ' ';
     }
   // "Checked, still in": already what a ref check means.
-  if (facts.includes('ref')) rest = rest.replace(/\b(?:and )?(?:he |she |they )?(?:is |s |was )?(?:still in|clean)\b/g, ' ').replace(/ +/g, ' ');
+  if (facts.some((f) => f.fact === 'ref')) rest = rest.replace(/\b(?:and )?(?:he |she |they )?(?:is |s |was )?(?:still in|clean)\b/g, ' ').replace(/ +/g, ' ');
   return { facts, rest };
 }
 
@@ -46,7 +46,7 @@ export function takeFacts(text: string): { facts: Fact[]; rest: string } {
 export const plainOuts = (text: string) =>
   text
     .replace(/\be lim(?=s|d|med|inated|inates|\b)/g, 'elim')
-    .replace(/\b(?:clipped|killed|eliminated|elimd|elimmed|bunkered|tagged|gd) by\b/g, 'shot by')
+    .replace(/\b(?:hit|clipped|killed|eliminated|elimd|elimmed|bunkered|tagged|gd) by\b/g, 'shot by')
     .replace(/\b(?:(?:gets|got|was|is) gd|(?:gets|got) bunkered(?! (?:up|down|in at|in behind)\b)|(?:was|is) bunkered(?! (?:up|down|in|behind|at)\b))\b/g, 'got shot');
 
 /** Someone did it to the player named right after. */
@@ -60,15 +60,12 @@ export function whoGotShot(text: string): { from: number; to: number; unsure: bo
   if (!m) return;
   const to = m.index! + m[0].length;
   // The name has to come right after, give or take "number" or "the".
-  const lead = text.slice(to).match(/^ (?:(?:number|#|the) )*/)![0].length;
+  const lead = text.slice(to).match(/^ ?(?:(?:number|#|the) )*/)![0].length;
   return { from: m.index!, to: to + lead, unsure: EITHER_WAY.test(m[0]) };
 }
 
 /** Both are out. Only a bare "trade", or one "with" someone: not "trades spots", "trades gunfights", or "trades balls". */
 export const TRADE = /\b(?:trades?|traded|trading)(?: (?:outs?|eliminations|elims|kills|bodies))?(?= (?:with|at|in|on|off) | $)/;
-
-/** It didn't happen, or nobody is sure it did. */
-export const NOT_SURE = /\b(?:nearly|almost|could|couldve|would|wouldve|might|maybe|probably)\b/;
 
 /** After a ref check, "and he's out" is about the same player. */
 export const THEN_OUT = /^(?:and )?(?:(?:he|she|they)(?:[’']?s|[’']re| is| was)? |is |was )?(?:called |calls (?:him|her|them) |pulled )?out\.?$/i;

@@ -149,7 +149,7 @@ export default function ArchiveScreen({ onEvent, onTour }: { onEvent: (id: strin
                 <li><Ic n="check" /> {row.teams} rosters as they were that weekend</li>
                 {pack?.event.notes && <li className="muted arc-notes">{pack.event.notes}</li>}
               </ul>
-              <p className="muted small">Packed {new Date(row.packedAt).toLocaleDateString()} · {size(row.size)} of text. Field photos stay on this device and aren’t in the shared file.</p>
+              <p className="muted small">Packed {new Date(row.packedAt).toLocaleDateString()} · {size(row.size)} of text. The shared file leaves out field photos, recordings, to-dos, and any notes that aren’t the team’s.</p>
               <div className="row gap wrap">
                 <button className="btn" onClick={() => setAsk('reopen')}>Reopen</button>
                 <button

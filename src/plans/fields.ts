@@ -5,8 +5,9 @@ import { creditMarks } from '../lib/layerShare';
 import { deleteLayout, loadLayout, loadSettings, newId, saveLayout } from '../lib/store';
 import type { Layout } from '../lib/types';
 import { checkMade, made } from '../lib/version';
+import { breakoutToShare } from '../notes/about';
 import { layoutKey } from '../slides/spot';
-import { cleanBreakouts, isObj, packBreakout } from '../track/breakoutFile';
+import { cleanBreakouts, isObj } from '../track/breakoutFile';
 import { isOurs, loadOurs } from '../track/ours';
 import { isPlanBreakout, loadBreakouts, saveBreakouts } from '../track/store';
 import { gameSkips, hasSkip, without, type Content } from './parts';
@@ -24,7 +25,7 @@ export const fields: Fields = {
       zones: l.zones,
       marks: l.marks ?? [],
       notes: (l.notes ?? []).filter((n) => n.team),
-      breakouts: (await loadOurs(id)).map(packBreakout),
+      breakouts: (await loadOurs(id)).map(breakoutToShare),
     };
     return { name: l.name, fingerprint: l.bunkers.length ? layoutKey(l) : '', content };
   },

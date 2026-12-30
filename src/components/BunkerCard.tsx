@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { BunkerType, Layout } from '../lib/types';
-import { spotsOn } from '../track/combineSaved';
+import { gamesOn, spotsOn } from '../track/combineSaved';
 import { typeById } from '../lib/library';
-import { listMatches, loadMatches, loadTournaments } from '../track/store';
 import { bunkerCard, held, type BunkerCard as BunkerStats, type Ctx, type UseRow, type Watched } from '../track/bunkerStats';
 import { fmtSecs, MIN_GAMES, MIN_SEEN, notEnough } from '../track/watch';
 import { WatchAt } from '../track/BroadcastFields';
@@ -17,17 +16,6 @@ interface Props {
   onNote?: () => void;
 }
 
-/** Every tracked game played on this layout. Loaded once per layout, only when a card is opened. */
-const cache = new Map<string, Promise<Ctx[]>>();
-async function gamesOn(layoutId: string): Promise<Ctx[]> {
-  const tours = await loadTournaments(true);
-  const sums = await listMatches(true);
-  const ms = await loadMatches(sums.map((s) => s.id));
-  return ms
-    .map((m) => ({ match: m, tour: tours.find((t) => t.id === m.tournamentId) }))
-    .filter(({ match, tour }) => (match.layoutId ?? tour?.layoutId) === layoutId);
-}
-
 type By = 'teams' | 'players';
 
 /** A set bunker's card (list item A4): how it was used in the games tracked on its layout. */
@@ -36,10 +24,8 @@ export default function BunkerCard({ layout, library, bunkerId, onClose, onNote 
   const [by, setBy] = useState<By>('teams');
   const [open, setOpen] = useState<string | null>(null);
   useEffect(() => {
-    let p = cache.get(layout.id);
-    if (!p) cache.set(layout.id, (p = gamesOn(layout.id)));
     let live = true;
-    void p.then((g) => live && setGames(g));
+    void gamesOn(layout.id).then((g) => live && setGames(g));
     return () => {
       live = false;
     };

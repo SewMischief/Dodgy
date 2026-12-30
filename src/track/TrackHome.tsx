@@ -230,7 +230,7 @@ export default function TrackHome({ title, prefs, onPrefs, go, onExit }: { title
           const msgs: string[] = [];
           for (const f of files) {
             try {
-              msgs.push(await importAny(await f.text(), prefs.me));
+              msgs.push(await importAny(await f.text()));
             } catch (err) {
               msgs.push(err instanceof Error ? err.message : 'Could not read that file.');
             }
