@@ -564,6 +564,25 @@ const vinyl=()=>{const m=new THREE.MeshStandardMaterial({roughness:LOOK.roughnes
 {vec3 n=normalize(vON);float top=vOB.x>3.5?smoothstep(.5,.6,n.y)*smoothstep(.78,.84,vOB.y):vOB.x>2.5?(1.-smoothstep(.55,.65,abs(n.z)))*(1.-step(.9,-n.y)):vOB.x>1.5?smoothstep(.5,.6,n.z):vOB.x*smoothstep(.5,.6,n.y);
 diffuseColor.rgb=mix(vBody,vCap,max(top,step(vOB.w,abs(vOB.z))*smoothstep(.55,.65,abs(n.x))));}`)};return m};
 
+/* Bunkers that have been played on (Goldy's pick BW-A, Dec 29): the vinyl is faded and dusty, dirty near the turf, scuffed, and lightly creased.
+   One small picture holds dust, scuffs, and creases side by side, and they become the red, green, and blue of one that repeats. It's laid over the field from whichever side a spot faces, 8 ft wide,
+   with bigger patches (vPatch, worked out only at the corners) so it doesn't look repeated. That's one look at the picture for nearly every dot, and more only where two sides meet. */
+const WEAR={value:null};
+const playedOn=m=>{const was=m.onBeforeCompile;m.onBeforeCompile=s=>{was(s);if(!WEAR.value){const t=WEAR.value=new THREE.Texture(),im=new Image();t.wrapS=t.wrapT=THREE.RepeatWrapping;im.onload=()=>{const n=im.height,one=i=>canvas(n,n,x=>{x.drawImage(im,-i*n,0);x.globalCompositeOperation='multiply';x.fillStyle=['#f00','#0f0','#00f'][i];x.fillRect(0,0,n,n)});t.image=canvas(n,n,x=>{x.globalCompositeOperation='lighter';for(const i of[0,1,2])x.drawImage(one(i),0,0)});t.needsUpdate=true;still3=0};im.src='./bunker-wear.webp'}
+ s.uniforms.tWear=WEAR;s.vertexShader='uniform sampler2D tWear;varying vec3 vAt,vFace;varying float vPatch;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvAt=(modelMatrix*vec4(position,1.)).xyz;vFace=mat3(modelMatrix)*normal;vPatch=textureLod(tWear,(vAt.xz+vAt.y*vec2(.6,.8))*.031,3.).r;');
+ s.fragmentShader=`uniform sampler2D tWear;varying vec3 vAt,vFace;varying float vPatch;float dirt=0.,fold=0.;
+void look(vec2 p,float l,float w,inout vec3 a){a+=w*textureLod(tWear,p*.125,l).rgb;}
+`+s.fragmentShader.replace('#include <roughnessmap_fragment>',`{vec3 c=diffuseColor.rgb,n=normalize(vFace),w=abs(n),X=dFdx(vAt),Y=dFdy(vAt),a=vec3(0);float l=.5*log2(max(dot(X,X),dot(Y,Y)))+5.8;w=max(w-max(w.x,max(w.y,w.z))+.08,0.);w/=w.x+w.y+w.z;
+if(w.x>0.)look(vAt.zy,l,w.x,a);if(w.y>0.)look(vAt.xz,l,w.y,a);if(w.z>0.)look(vAt.xy+3.,l,w.z,a);
+float up=max(0.,n.y),dust=mix(vPatch,a.r,.6);
+c=mix(c,mix(c,vec3(dot(c,vec3(.3,.6,.1))+.05),.3)*1.08+.012,.6*clamp(.35+up*.9+(vPatch-.5)*1.6,0.,1.));
+float d=.7*smoothstep(.36,.72,dust+up*.12),low=.85*smoothstep(2.3,.1,vAt.y+(dust-.5)*3.2)*(1.-.4*up),scuff=.5*a.g*(.35+.65*smoothstep(4.5,.5,vAt.y));
+c=mix(c,vec3(.24,.19,.11),d*.5);c=mix(c,vec3(.075,.07,.035),low*.88);c=mix(c,a.r>.5?c*.35:vec3(.5,.42,.38),scuff*.75);
+diffuseColor.rgb=c;dirt=max(max(d*.7,low),scuff*.5)+.15;fold=a.b*.018;}
+#include <roughnessmap_fragment>
+roughnessFactor=mix(roughnessFactor,.95,min(dirt,1.));`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+{vec3 x=dFdx(vViewPosition),y=dFdy(vViewPosition),r=cross(y,normal),q=cross(normal,x);float k=dot(x,r);normal=normalize(abs(k)*normal+sign(k)*(dFdx(fold)*r+dFdy(fold)*q));}`)};return m};
+
 /* The field moves a little: a bunker that takes paint wobbles around that spot. */
 const WB=Array.from({length:8},()=>new THREE.Vector4(0,0,0,9)),uW={value:WB};let wbN=0;
 const wobbly=m=>{const was=m.onBeforeCompile;m.onBeforeCompile=s=>{was(s);s.uniforms.uW=uW;s.vertexShader='uniform vec4 uW[8];\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfor(int i=0;i<8;i++){float a=uW[i].w;if(a<1.2){float d=distance(position,uW[i].xyz);transformed+=normal*(sin(a*34.-d*1.6)*exp(-a*5.)*exp(-d*d*.09)*.3*min(1.,position.y));}}')};return m};
@@ -602,7 +621,7 @@ function setup(){gl.toneMapping=THREE.NeutralToneMapping;gl.toneMappingExposure=
  scene.fog=new THREE.Fog(LOOK.fog,LOOK.fogNear,LOOK.fogFar);const hemi=new THREE.HemisphereLight(LOOK.hemiSky,LOOK.hemiGround,LOOK.hemiIntensity);scene.add(hemi);const sun=new THREE.DirectionalLight(LOOK.sunColor,LOOK.sunIntensity);sun.position.copy(SUN);scene.add(sun);
  // the same light on your own marker and gloves, with the sun over your shoulder
  const sun2=sun.clone();sun2.position.set(-1,2,1);handS.add(hemi.clone(),sun2);handS.fog=scene.fog; // no fog shows this close, but with it, this shares the players' shader
- MATS=[wobbly(vinyl())];
+ MATS=[playedOn(wobbly(vinyl()))];
  const LIT={tSky,uSky:{value:LOOK.envIntensity},uDir:{value:SUN},uSun:{value:sun.color.clone().multiplyScalar(LOOK.sunIntensity/Math.PI)},uUp:{value:hemi.color.clone().multiplyScalar(LOOK.hemiIntensity/Math.PI)},uDown:{value:hemi.groundColor.clone().multiplyScalar(LOOK.hemiIntensity/Math.PI)}};
  // The grass, walls, boards, poles, and banners are flat, so the sun and the sky light every spot of one the same. Only its corners work that out. A dot adds its
  // own color, and the glare that grows as you look along it. The glare's numbers are fitted to what MeshStandardMaterial draws, which works all of it out for
@@ -629,7 +648,7 @@ vEye=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;vFace=mat3(modelMatrix)*
  const bg=bannerGeometry();
  const im=new Image();im.onload=()=>{const t=new THREE.Texture(im);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.needsUpdate=true;const m=new THREE.Mesh(bg,even({map:t}));m.position.set(75,0,60);scene.add(m)};im.src='./banners.webp'}
 /* Logos painted on the bunkers, one mesh for them all (src/lib/logoPaint.ts). It loads only for a field that wears some. */
-let logoG=null;async function dressBunkers(){if(!logoG&&!B.some(b=>b.logo))return;const{logoLayer}=await import('../lib/logoPaint');logoG=logoG||logoLayer(scene,wobbly(new THREE.MeshStandardMaterial({roughness:LOOK.roughness,envMapIntensity:LOOK.envMap})),()=>{});
+let logoG=null;async function dressBunkers(){if(!logoG&&!B.some(b=>b.logo))return;const{logoLayer}=await import('../lib/logoPaint');logoG=logoG||logoLayer(scene,playedOn(wobbly(new THREE.MeshStandardMaterial({roughness:LOOK.roughness,envMapIntensity:LOOK.envMap}))),()=>{});
  return logoG.set(B.filter(b=>b.logo).map(b=>{const{t,o,over}=poseOf(b.type);return{t,o,over,logo:b.logo,at:new THREE.Matrix4().makeRotationY(-b.rot).scale(new THREE.Vector3(1,1,b.flip?-1:1)).setPosition(b.x,0,b.y)}}),LOGOS)}
 function buildField(){if(!MATS)setup();if(layoutG){scene.remove(layoutG);layoutG.traverse(o=>o.geometry&&o.geometry.dispose())}layoutG=new THREE.Group();const k=[[],[]];for(const b of B)k[b.x>75.5?1:0].push(b);k.forEach(l=>layoutG.add(buildBunkers(l,MATS[0])));scene.add(layoutG);dressBunkers();
  if(ground.value)ground.value.dispose();ground.value=tex(shadowMap());ground.value.colorSpace=THREE.NoColorSpace;clearPaint();if(typeof mapDirty==='function')mapDirty()}
