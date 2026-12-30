@@ -2,8 +2,9 @@
 // - no event Live: it goes in the next time Dodgy is out of sight (switched away from or locked), so it never
 //   reloads in the middle of what's on screen;
 // - the lock screen showing: it goes in right away, or a phone would keep an old lock until Dodgy is fully closed;
-// - a match in Play, a scouted game, slides not sent yet, or scouting with no room to be saved: it waits until that's
-//   closed, sent, or saved, because a restart loses the match, the game's Undo, the slides, and the scouting;
+// - a match in Play, a scouted game, or slides not sent yet: it waits until that's closed or sent, because a restart
+//   loses the match, the game's Undo, and the slides;
+// - anything that isn't saved, on a device that's out of room: even a tap waits until it is;
 // - an event Live: it waits until the event closes, or until someone taps Update now on Your profile.
 // Until the app has checked for a Live event, updates wait too, so a launch mid-event never updates.
 // While one waits, the Dodgy is red and Update is first in its menu (Goldy, Dec 26), during a Live event too: there it
@@ -11,7 +12,7 @@
 // Note: if every Dodgy window is closed, the browser itself may start the new version on the next open.
 import { useSyncExternalStore } from 'react';
 import { registerSW } from 'virtual:pwa-register';
-import { kept } from './wouldLose';
+import { anyUnsaved, kept } from './wouldLose';
 
 /** Told just before a new version goes in. */
 let goingIn: (() => void) | undefined;
@@ -76,11 +77,14 @@ export function lockShowing(idle: boolean): () => void {
 /** Whether a waiting update is being held for a Live event. */
 export const updateHeld = () => held !== false;
 
-export function updateNow() {
+/** Restarts on the new version. False when it can't yet, since something isn't saved (NOT_YET in wouldLose.ts). */
+export function updateNow(): boolean {
+  if (anyUnsaved()) return false;
   goingIn?.();
   // The plugin restarts the app only if it opened from the offline copy, which a first visit didn't.
   navigator.serviceWorker?.addEventListener('controllerchange', () => location.reload(), { once: true });
   void apply?.(true);
+  return true;
 }
 
 const subscribe = (f: () => void) => {

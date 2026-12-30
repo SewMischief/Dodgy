@@ -9,6 +9,7 @@ import { pastName, teamDirectory, type TeamFile } from '../track/teams';
 import { aboutText } from './about';
 import type { NotePlace } from './box';
 import { asQuick } from './teamNotes';
+import { waitingIn } from '../track/unsaved';
 import { loadGeneral } from './save';
 
 /** Where a note in the list opens: its own page, or the game it was made in. */
@@ -26,8 +27,10 @@ export async function allNotes(library: BunkerType[]): Promise<NoteRow[]> {
   const [saved, general, games, tours, matches] = await Promise.all([getMany(own), loadGeneral(), listNotes(), loadTournaments(true, true), listMatches(true)]);
   const rows: NoteRow[] = general.map((note) => ({ note, where: 'General' }));
   const dir = teamDirectory(tours, []);
-  own.forEach((key, i) => {
-    const v: unknown = saved[i];
+  const files = new Map<string, unknown>(own.map((key, i) => [key, saved[i]]));
+  // One that waits for room is newer than what's saved.
+  for (const f of waitingIn<TeamFile>('track:teamfile:')) files.set('track:teamfile:' + f.key, f);
+  files.forEach((v, key) => {
     if (!v) return;
     if (key.startsWith('layout:')) rows.push(...onLayout(v as Layout, library));
     else {

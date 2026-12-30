@@ -42,8 +42,8 @@ export interface NotesHere {
   notes: LayoutNote[];
   /** What's picked on the page right now, so a new note starts out about it. */
   picked?: NoteAbout;
-  /** Saves a note into the page, which has the newest copy. A note with no words is taken out. A team's page also keeps its players' notes. */
-  put: (n: LayoutNote, player?: string) => void;
+  /** Saves a note into the page, which has the newest copy, and says whether it's in. A note with no words is taken out. A team's page also keeps its players' notes. */
+  put: (n: LayoutNote, player?: string) => Promise<boolean>;
   /** What a note's tag says now (the thing may have been renamed, or be gone). */
   says: (a: NoteAbout) => string;
   /** A teammate's plan: its team notes go away when a newer one comes, so notes here are only for you. */

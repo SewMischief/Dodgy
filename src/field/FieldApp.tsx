@@ -13,6 +13,7 @@ import DodgyMenu, { DodgyNavContext, type GoKey } from '../components/DodgyMenu'
 import { addExamples, examples } from './exampleStore';
 import { couldNotRead, maySave } from '../lib/unread';
 import { useToast } from '../components/Sheet';
+import { onNotSaved } from '../lib/notSaved';
 
 // The pages behind App settings, the same ones Dodgy has (Goldy, Dec 24). They load when they open.
 const LibraryScreen = lazy(() => import('../components/LibraryScreen'));
@@ -37,6 +38,7 @@ export default function FieldApp() {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const fontPick = useFontPick();
   const [note, showNote] = useToast();
+  useEffect(() => onNotSaved(showNote), []);
   const [page, setPage] = useState<Page>('sandbox');
   /** Where Fields opens, and a count so asking for it again while it's open still goes there. */
   const [fields, setFields] = useState<{ open: 'last' | 'shelf'; n: number }>({ open: 'last', n: 0 });

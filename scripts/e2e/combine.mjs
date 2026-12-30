@@ -2,7 +2,7 @@
 //   node scripts/e2e/combine.mjs [--shots=<folder>]
 // Three scouts each saw part of a point. The combined game fills their gaps, names the bunkers where they disagree
 // one against one, leaves that out, and puts it in once someone picks. The scouts' own copies never change.
-import { chromium, devices, openMenuItem, openMode, openPage, openRunningPoint, serveDist } from './serve.mjs';
+import { chromium, devices, noRoom, openMenuItem, openMode, openPage, openRunningPoint, serveDist } from './serve.mjs';
 
 const shots = process.argv.find((a) => a.startsWith('--shots='))?.split('=')[1];
 let failures = 0;
@@ -75,7 +75,8 @@ await Promise.all(['iPhone 15', 'iPad Pro 11'].map(async (device) => {
   };
   const ctx = await browser.newContext({ ...devices[device], serviceWorkers: 'block' });
   const page = await ctx.newPage();
-  page.on('pageerror', (e) => check(false, 'page error: ' + e.message));
+  page.setDefaultTimeout(8000);
+  page.on('pageerror', (e) => check(false, 'page error: ' + e?.message));
   const fits = async (what) => {
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     check(over <= 0, `${what} fits the width (${over} px over)`);
@@ -115,10 +116,15 @@ await Promise.all(['iPhone 15', 'iPad Pro 11'].map(async (device) => {
   check((await page.locator('.cg-side.on').count()) === 0, 'and nobody’s counts until someone picks');
   await fits('settling');
   await pic('settle');
+  await noRoom(page, true);
   await sides.nth(1).tap();
   await page.locator('.cg-grid').waitFor();
   check((await page.locator('.cg-top b').first().innerText()) === 'Nothing to settle', 'a tap picks one, and nothing is left');
-  check(Object.values((await read(page, 'Ann')).picks).join() === 'Bo', 'and it’s saved');
+  const line = page.locator('.not-saved');
+  check(await line.waitFor().then(() => true, () => false), 'with no room on the device, it says it isn’t saved');
+  await noRoom(page, false);
+  await line.waitFor({ state: 'detached' });
+  check(Object.values((await read(page, 'Ann')).picks ?? {}).join() === 'Bo', 'and once there’s room, it is');
   check(JSON.stringify([await read(page, 'Bo'), await read(page, 'Cy')]) === before, 'the scouts’ own copies never change');
   await pic('settled');
 

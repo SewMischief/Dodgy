@@ -3,7 +3,7 @@
 // It says "Not saved" on the game, on no button, and at the top of the other pages, until it's all saved. A game, a
 // recording, and a typed note made meanwhile are all there, also after leaving the game, and go in once there's room.
 import { readFile } from 'node:fs/promises';
-import { chromium, devices, openMode, openRunningPoint, openSettings, pickWorldCup, serveDist } from './serve.mjs';
+import { chromium, devices, noRoom, openMode, openRunningPoint, openSettings, pickWorldCup, serveDist } from './serve.mjs';
 
 const shots = process.argv.find((a) => a.startsWith('--shots='))?.split('=')[1];
 let failures = 0;
@@ -30,16 +30,7 @@ const open = async (device, tour) => {
     check,
     line: page.locator('.not-saved'),
     shot: async (name) => shots && page.screenshot({ path: `${shots}/${device.replace(/\W+/g, '-')}-${name}.png` }),
-    /** The device runs out of room, or has some again. Each save fails as it's finishing, as a full disk makes it. */
-    full: (on) => page.evaluate((on) => {
-      const p = IDBObjectStore.prototype;
-      p.real ??= p.put;
-      p.put = !on ? p.real : function (...a) {
-        const r = p.real.apply(this, a);
-        r.addEventListener('success', () => this.transaction.abort());
-        return r;
-      };
-    }, on),
+    full: (on) => noRoom(page, on),
     /** What's on the device, not what's on screen. */
     saved: () => page.evaluate(() => new Promise((done) => {
       const o = indexedDB.open('keyval-store');
