@@ -172,7 +172,7 @@ export function beatList(p: Point): Array<{ phase: Phase; beat: number }> {
   return out;
 }
 
-export function newPoint(m: Match, prev?: Pick<Point, 'lineupA' | 'lineupB'>): Point {
+export function newPoint(m: Match, prev?: Point): Point {
   const last = m.points.at(-1);
   return {
     id: newId(),

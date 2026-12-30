@@ -122,6 +122,20 @@ async function run(device) {
   await tap(won());
   check((await rows('Dynasty').count()) === 0 && (await rows('Hurricanes').count()) === 2, 'a team that starts short is offered no five');
 
+  // A short team nobody picked yet, when the point gets its result: nobody is put on for them (Dodgy's find on PR 360).
+  const nobody = (g) => Object.assign(g.points[8], { shortA: 1, lineupA: [] });
+  await open(9, nobody);
+  await tap(won());
+  await tap(button('Save, new players'));
+  p = await last();
+  check(!p.lineupA.length && !p.lineupB.length, `new players: nobody is on until picked (${p.lineupA.length}, ${p.lineupB.length})`);
+  await open(9, nobody);
+  await tap(won());
+  await tap(rows('Hurricanes').nth(1));
+  await tap(button('Save, then pick Dynasty'));
+  p = await last();
+  check(!p.lineupA.length && same(p.lineupB, five7), `only the team tapped is on (${p.lineupA.length}, ${p.lineupB.length})`);
+
   // The first points of a game look as they always did.
   await open(1);
   await pic('first');

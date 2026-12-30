@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nextFives, startsShort } from './lines.ts';
+import '../../scripts/test-device.mjs';
 import type { Match, Point, TrackEvent } from './types.ts';
+
+const { nextFives, startsShort, withLines } = await import('./lines.ts');
+const { newPoint } = await import('./logic.ts');
 
 const L1 = ['a', 'b', 'c', 'd', 'e'];
 const L2 = ['f', 'g', 'h', 'i', 'j'];
@@ -53,4 +56,11 @@ test('what comes back is a copy, so changing the next point never changes an old
   const m = match(point(L2), point(L1));
   nextFives(m, 1, 'A', roster).before[0].pop();
   assert.equal(m.points[0].lineupA.length, 5);
+});
+
+test('a team nobody picked stays empty, even after a point it started short with nobody picked', () => {
+  const m = match(point(L1, L2), point([], L2, { shortA: 1, winner: 'A' }));
+  assert.deepEqual(withLines(newPoint(m), {}).lineupA, []);
+  const p = withLines(newPoint(m), { B: L2 });
+  assert.deepEqual([p.lineupA, p.lineupB], [[], L2]);
 });

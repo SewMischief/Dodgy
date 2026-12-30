@@ -16,6 +16,9 @@ export interface Fives {
 /** The next point's players for each team, once picked. */
 export type Next = Partial<Record<TeamKey, string[]>>;
 
+/** The next point with just the lines that were tapped. A team without one is empty, for the scout to pick. */
+export const withLines = (p: Point, next: Next): Point => ({ ...p, lineupA: [...(next.A ?? [])], lineupB: [...(next.B ?? [])] });
+
 /** How many a team starts the next point without, for penalties that carry over. */
 export const startsShort = (p: Point, k: TeamKey): number =>
   p.events.filter((e) => e.kind === 'penalty' && e.team === k && e.text === 'carry').reduce((n, e) => n + PENALTY_PULLED[e.level ?? 'minor'], 0);

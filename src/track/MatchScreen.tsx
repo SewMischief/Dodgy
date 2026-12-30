@@ -48,7 +48,7 @@ import type { TrackScreen } from './screen';
 import { GuideLauncher } from '../components/Guide';
 import PickPanel from './PickPanel';
 import NextLines from './NextLines';
-import { nextFives, startsShort, type Next } from './lines';
+import { nextFives, startsShort, withLines, type Next } from './lines';
 import { changePlayer, didAnything, isUnknown } from './unknown';
 import { RedoIcon, UndoIcon } from '../components/UndoIcon';
 import { Ic } from '../lib/lineIcons';
@@ -862,7 +862,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
       const pts = m2.points;
       if (i === m.points.length - 1) {
         const prev = pts[i];
-        const np = newPoint(m2, next === 'same' ? prev : { lineupA: next.A ?? [], lineupB: next.B ?? [] });
+        const np = next === 'same' ? newPoint(m2, prev) : withLines(newPoint(m2), next);
         // Penalties that carry over: start short.
         np.shortA = startsShort(prev, 'A') || undefined;
         np.shortB = startsShort(prev, 'B') || undefined;
