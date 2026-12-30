@@ -943,8 +943,14 @@ html[data-look='lodge'] { --dim-on: #b8925a; --dim-glow: #b8925a66; --dim-off: #
 .ready-list { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 8px; }
 .ready-list li { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--panel-2); }
 .ready-list .pass b { color: #1c7a46; } .ready-list .fail b { color: #b42318; } .ready-list .unknown b { color: var(--muted); }
-.game-over { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 12px 0; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, #2e8b57 12%, var(--panel)); border: 1px solid color-mix(in srgb, #2e8b57 40%, var(--line)); }
-.game-over-gap { flex: 1; }
+/* The page's top row, beside the round buttons. The page's own title goes under it, with nothing to make room for. */
+.game-over { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: calc(var(--safe-top) + 8px) calc(env(safe-area-inset-right) + 12px) 8px calc(env(safe-area-inset-left) + 12px); background: color-mix(in srgb, #2e8b57 12%, var(--panel)); border-bottom: 1px solid color-mix(in srgb, #2e8b57 40%, var(--line)); }
+html.tablet .game-over { padding-top: calc(var(--safe-top) * 1.4 + 11px); }
+.game-over-said { flex: 1000 1 180px; min-height: 56px; margin-left: calc(var(--top-left) - 12px); display: flex; flex-wrap: wrap; align-content: center; align-items: center; gap: 4px 12px; }
+html.tablet .game-over-said { min-height: 79px; }
+.game-over-do { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.game-over-do > * { flex: 1 1 auto; }
+.game-over ~ .stats-page > .pg-head { --safe-top: 0px; --top-left: 12px; }
 .saved-badge { flex: none; font-size: 13px; font-weight: 700; color: #1c7a46; background: color-mix(in srgb, #2e8b57 16%, transparent); border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
 /* On Home, over the field's picture and under the round buttons, so it takes no room and covers no button. */
 .startup-failed { position: fixed; z-index: 60; top: calc(var(--safe-top) + 72px); left: calc(env(safe-area-inset-left) + 12px); max-width: min(460px, calc(100vw - 24px)); display: flex; gap: 10px; align-items: center; justify-content: space-between; margin: 0; padding: 8px 8px 8px 14px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); font-size: 14px; }
@@ -1949,9 +1955,12 @@ html.phone .fc-bunkers .fc-body { max-width: 184px; }
 /* Until the game's own Close is up (it failed, or it's slow) */
 .play-close { position: absolute; top: calc(var(--safe-top) + 12px); right: calc(env(safe-area-inset-right, 0px) + 12px); min-width: 72px; min-height: 44px; border-radius: 6px; background: var(--panel); color: var(--text); font-weight: 600; }
 
+/* The room the round buttons take at the top left: the logo, and Note beside it (notes.css). */
+html { --top-left: 72px; }
+html.tablet { --top-left: 102px; }
 /* Every page's top line (PageHead.tsx; Goldy, Dec 26): the title beside the logo, a green line under it, and one round +. */
-.pg-head { flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100vw; min-height: calc(var(--safe-top) + 72px); margin: 0 calc(50% - 50vw) 8px; padding: calc(var(--safe-top) + 8px) calc(env(safe-area-inset-right) + 12px) 8px calc(env(safe-area-inset-left) + 72px); }
-html.tablet .pg-head { min-height: calc(var(--safe-top) * 1.4 + 98px); padding: calc(var(--safe-top) * 1.4 + 11px) calc(env(safe-area-inset-right) + 16px) 8px calc(env(safe-area-inset-left) + 102px); }
+.pg-head { flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100vw; min-height: calc(var(--safe-top) + 72px); margin: 0 calc(50% - 50vw) 8px; padding: calc(var(--safe-top) + 8px) calc(env(safe-area-inset-right) + 12px) 8px calc(env(safe-area-inset-left) + var(--top-left)); }
+html.tablet .pg-head { min-height: calc(var(--safe-top) * 1.4 + 98px); padding: calc(var(--safe-top) * 1.4 + 11px) calc(env(safe-area-inset-right) + 16px) 8px calc(env(safe-area-inset-left) + var(--top-left)); }
 .app-page :is(.home, .ro-page, .menu):has(> .pg-head) { padding-top: 0; }
 .pg-title { flex: 1; min-width: 0; }
 .pg-title h1 { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.1; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }

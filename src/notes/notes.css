@@ -6,8 +6,8 @@
 html.tablet .nt-btn { zoom: 1.4; }
 body:has(.sheet-backdrop) :is(.nt-btn, .nt-box), body.tour-page :is(.nt-btn, .nt-box) { visibility: hidden; }
 /* Titles start after the button. A match has its own top row, with Talk, and no Note button. */
-html[data-notes]:not([data-focus]) .pg-head { padding-left: calc(env(safe-area-inset-left) + 136px); }
-html.tablet[data-notes]:not([data-focus]) .pg-head { padding-left: calc(env(safe-area-inset-left) + 192px); }
+html[data-notes]:not([data-focus]) { --top-left: 136px; }
+html.tablet[data-notes]:not([data-focus]) { --top-left: 192px; }
 
 /* Not a pop-up: the page around it stays in use, so a tap on the field says what the note is about. */
 .nt-box { position: fixed; z-index: 131; top: calc(var(--safe-top) + 72px); left: calc(env(safe-area-inset-left) + 8px); width: min(400px, calc(100vw - 16px)); box-sizing: border-box; display: grid; gap: 8px; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--text); box-shadow: 0 8px 24px #0004; font-family: var(--font); }

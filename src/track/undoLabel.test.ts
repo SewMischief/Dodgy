@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lastChange } from './undoLabel.ts';
+import { lastChange, unchanged } from './undoLabel.ts';
 import type { Match, Point, TrackEvent } from './types.ts';
 
 const ev = (id: string, player: string): TrackEvent => ({ id, phase: 0, beat: 1, kind: 'out', team: 'A', player }) as TrackEvent;
@@ -36,4 +36,15 @@ test('a removed action and a point result are told apart', () => {
 
 test('a moment added by Next moment is named', () => {
   assert.equal(lastChange(m([pt([])]), m([pt([], { beats: [2, 0, 0] })]), 0, say), 'New moment');
+});
+
+test('a choice that was already on isn’t a change', () => {
+  const e1 = { ...ev('1', 'Bell'), by: { team: 'B', player: 'Dyer' } } as TrackEvent;
+  const was = m([pt([e1])]);
+  assert.ok(unchanged(was, m([pt([{ ...e1, by: { team: 'B', player: 'Dyer' }, cause: undefined }])])), 'the same thing said again');
+  assert.ok(unchanged(was, { ...was, updatedAt: 5 }));
+  assert.ok(!unchanged(was, m([pt([{ ...e1, by: undefined }])])));
+  assert.ok(!unchanged(was, m([pt([{ ...e1, id: '2' }])])));
+  assert.ok(!unchanged(was, m([pt([e1, ev('2', 'Dyer')])])));
+  assert.ok(!unchanged(was, m([pt([])])));
 });

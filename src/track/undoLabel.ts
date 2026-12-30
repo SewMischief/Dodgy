@@ -1,5 +1,15 @@
 import type { Match, TrackEvent } from './types';
 
+/** Whether two saved things say the same, whichever copies they are. */
+export const same = (a: unknown, b: unknown): boolean => {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  const [x, y] = [a, b] as Array<Record<string, unknown>>;
+  return Object.keys({ ...x, ...y }).every((k) => same(x[k], y[k]));
+};
+/** Whether two saves of a game say the same: a choice that was already on is nothing to save, or to take back. */
+export const unchanged = (a: Match, b: Match) => same({ ...a, updatedAt: 0 }, { ...b, updatedAt: 0 });
+
 /**
  * What Undo would take back, in a few words, so the big Undo button can say it before you press it.
  * prev = the match before the last change, now = the match after it, pi = the point on screen.
