@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { canFlipOver, colorsOf, footprint, modelOf, palette, placedHeight, setPalette, typeById } from '../lib/library';
 import { lookById, type Look } from '../lib/look';
-import type { LogoPic } from '../lib/logos';
+import { KITS, NO_PICKS, SET_LOGOS, wornLogos, type LogoPic } from '../lib/logos';
 import { mirrorHalf } from '../lib/mirror';
 import { NXL_2026_LAYOUTS } from '../lib/nxlLayouts';
 import { bunkerGeometry } from '../lib/scene3d';
@@ -11,7 +11,8 @@ import { worldCupLayout } from '../lib/seed';
 import { exampleLayouts } from '../field/examples';
 import { FIELD_LENGTH, type BunkerType, type Orientation, type PlacedBunker } from '../lib/types';
 import { bunkerLabel } from './drill';
-import type { PlayField, PlaySetup } from './setup';
+import type { AfterTeach, PlayField, PlaySetup } from './setup';
+import type { Taught } from './lessons';
 
 /** One kind of bunker in one pose, worked out the first time a field uses it. */
 export interface Kind {
@@ -28,8 +29,14 @@ export interface Kind {
   k?: [number, number];
   geometry: () => THREE.BufferGeometry;
 }
-interface GameBunker { type: string; label: string; x: number; y: number; rot: number; flip: boolean; col: [string, string]; logo?: string }
-interface GameField { key: string; name: string; bunkers: GameBunker[] }
+interface GameBunker { type: string; label: string; x: number; y: number; rot: number; flip: boolean; col: [string, string]; logo?: string; dbsLogo?: string }
+interface GameField {
+  key: string;
+  name: string;
+  bunkers: GameBunker[];
+  /** Picked for it in Build: 0 normal, 1 worn, 2 Worn DBS. With none, it's Play's setting. */
+  kit?: number;
+}
 
 export let LOOK: Look;
 /** The field's bunker colors: the body, and the tops. */
@@ -47,6 +54,18 @@ export let JERSEY: 'A' | 'B' = 'A';
 export let onLeave: (to?: string) => void = () => {};
 /** The game is up: true, or it can't draw here: false. */
 export let onOpen: (up: boolean) => void = () => {};
+
+/** What the players learned, by layout (Teach the AI). */
+export const TAUGHT: Record<string, Taught> = {};
+/** Opens Teach the AI for a layout. Not in Field Day, or when the game is on its own. */
+export let onTeach: ((layout: string) => void) | undefined;
+let after: (go?: AfterTeach) => void = () => {};
+/** The game says here what happens when Teach the AI closes. */
+export const onTaught = (f: typeof after) => void (after = f);
+export function taught(layout: string, t: Taught, go?: AfterTeach) {
+  TAUGHT[layout] = t;
+  after(go);
+}
 
 let library: BunkerType[] = [];
 const poses = new Map<string, { t: BunkerType; o: Orientation; over: boolean }>();
@@ -147,6 +166,8 @@ function onStart(k: Kind, b: PlacedBunker) {
 
 function toGame(f: PlayField): GameField {
   const bunkers: GameBunker[] = [];
+  // The built-in fields have no picks of their own.
+  const dbs = f.dbsLogos ? {} : wornLogos(f.bunkers, NO_PICKS, () => true, 'dbs');
   for (const b of f.bunkers) {
     const t = typeById(library, b.typeId);
     // The game puts its own start box at each end.
@@ -156,9 +177,9 @@ function toGame(f: PlayField): GameField {
     poses.set(type, { t, o: b.orientation, over });
     if (onStart(kind(type), b)) continue;
     const c = colorsOf(b);
-    bunkers.push({ type, label: bunkerLabel(b, t.name), x: b.x, y: b.y, rot: b.rot || 0, flip: !!b.flip, col: [c.body, t.plain ? c.body : c.cap], logo: f.logos?.[b.id] });
+    bunkers.push({ type, label: bunkerLabel(b, t.name), x: b.x, y: b.y, rot: b.rot || 0, flip: !!b.flip, col: [c.body, t.plain ? c.body : c.cap], logo: f.logos?.[b.id], dbsLogo: (f.dbsLogos ?? dbs)[b.id] });
   }
-  return { key: f.id, name: f.name, bunkers };
+  return { key: f.id, name: f.name, bunkers, kit: f.kit && Object.keys(KITS).indexOf(f.kit) };
 }
 
 /** The layouts that come with the game. Their names are their ids, which is what plays saved before the move use. */
@@ -171,7 +192,7 @@ export function builtIn(): PlayField[] {
   ];
 }
 
-export function setUp(s: PlaySetup, leave: (to?: string) => void, open: (up: boolean) => void) {
+export function setUp(s: PlaySetup, leave: (to?: string) => void, open: (up: boolean) => void, teach?: (layout: string) => void) {
   library = s.library;
   LOOK = lookById(s.look);
   setPalette(s.body ?? LOOK.body, s.cap ?? LOOK.cap, s.mirror);
@@ -179,10 +200,12 @@ export function setUp(s: PlaySetup, leave: (to?: string) => void, open: (up: boo
   const start = typeById(library, 'startbase');
   if (start) poses.set('start', { t: start, o: 'upright', over: false });
   LAYOUTS = [...s.fields, ...builtIn()].map(toGame);
-  LOGOS = s.logos ?? [];
+  LOGOS = [...(s.logos ?? []).filter((l) => l.id !== 'dbs'), SET_LOGOS.find((l) => l.id === 'dbs')!];
   PHONE = s.phone;
   NUMBER = s.number ?? '';
   JERSEY = s.jersey ?? 'A';
+  Object.assign(TAUGHT, s.taught);
+  onTeach = teach;
   onLeave = leave;
   onOpen = open;
 }
