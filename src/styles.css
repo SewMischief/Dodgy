@@ -1413,8 +1413,8 @@ html.phone .st-row { max-width: 62vw; }
    minimap. It steps aside while something else has the top: a line's card, a drawing tip, naming, or a note. */
 .fc-zone.z-slides { position: fixed; z-index: 12; top: calc(var(--safe-top) + 8px); left: calc(env(safe-area-inset-left) + 190px); right: calc(env(safe-area-inset-right) + 216px); }
 body:has(.mark-card, .hint, .walk-draft, .nt-box) .z-slides { visibility: hidden; }
-/* An upright iPhone has no room there: it's under them all, Redo and the Bunkers button too. */
-@media (orientation: portrait) { html.phone:not(.tablet) .fc-zone.z-slides { top: calc(var(--safe-top) + 136px); left: 12px; right: 12px; } }
+/* An upright iPhone has no room there: it's under the Bunkers button, and above the zoom button of the smallest one. */
+@media (orientation: portrait) { html.phone:not(.tablet) .fc-zone.z-slides { top: calc(var(--safe-top) + 120px); left: 12px; right: 12px; } }
 @media (orientation: landscape) {
   html.phone:not(.tablet) .fc-zone.z-slides { left: calc(env(safe-area-inset-left) + 136px); right: calc(env(safe-area-inset-right) + 176px); }
   /* With the sticks swapped, the minimap and the draw buttons are on the left. */
