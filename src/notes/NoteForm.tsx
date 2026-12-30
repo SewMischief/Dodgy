@@ -4,7 +4,7 @@ import { loadSettings, newId } from '../lib/store';
 import type { LayoutNote, NoteAuthor, Settings } from '../lib/types';
 import { useUnsaved } from '../track/unsaved';
 import { closeNote, notesHere, samePlace, setAbout, useHere, useNoteBox, type NotePlace } from './box';
-import { dropDraft, keepDraft, loadGeneral, saveNote } from './save';
+import { addWords, dropDraft, keepDraft, loadGeneral, saveNote } from './save';
 
 // Marked pure so Field Day, which has no notes, leaves the files out.
 const NoteMic = /* @__PURE__ */ lazy(() => import('./NoteMic'));
@@ -49,11 +49,13 @@ export default function NoteForm({ onList }: { onList: () => void }) {
     if (!c.note.text.trim() && !c.at) return;
     const note = { ...c.note, edited: Date.now() };
     if (c.at && !samePlace(c.at.place, c.place)) void saveNote({ ...note, text: '' }, c.at.place);
-    void saveNote(note, c.place).then((ok) => {
+    const save = saveNote(note, c.place).then((ok) => {
       if (ok) dropDraft(note);
       if (!c.dirty) setSaved(c.at && ok);
+      return ok;
     });
     c.at = note.text.trim() ? { place: c.place } : undefined;
+    return save;
   };
   const change = (patch: Partial<LayoutNote>, soon = false) => {
     cur.current.note = { ...cur.current.note, ...patch };
@@ -154,16 +156,16 @@ export default function NoteForm({ onList }: { onList: () => void }) {
     change({ team: on || undefined, by });
   };
   const words = (said: string) => {
-    const t = [cur.current.note.text.trim(), said.trim()].filter(Boolean).join(' ');
+    const t = addWords(cur.current.note.text, said);
     setText(t);
-    change({ text: t });
+    return change({ text: t });
   };
   return (
     <div className="nt-box" role="dialog" aria-label="Quick note">
       <div className="nt-row">
         <textarea ref={input} rows={1} maxLength={4000} value={text} onChange={(e) => type(e.target.value)} placeholder="Type a note" aria-label="Your note" />
         <Suspense fallback={<span className="nt-mic" />}>
-          <NoteMic names={hints(here?.name, box.about?.name)} onWords={words} />
+          <NoteMic names={hints(here?.name, box.about?.name)} note={() => ({ note: cur.current.note, place: cur.current.place })} onWords={words} />
         </Suspense>
       </div>
       <div className="nt-row wrap">

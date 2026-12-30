@@ -78,6 +78,7 @@ export function useNotesTeam(name?: string) {
 }
 
 export const useNoteBox = () => useSyncExternalStore(box.sub, box.get);
+export const noteOpen = () => box.get().open;
 export const notesHere = here.get;
 export const useHere = () => useSyncExternalStore(here.sub, here.get);
 export const useNoteDots = () => useSyncExternalStore(dots.sub, dots.get);

@@ -1,5 +1,14 @@
 import { SPEECH_BPS, pickMime } from './gameNotes';
 
+/** A recording as text, the way it's kept on the device. */
+export const asText = (sound: Blob) =>
+  new Promise<string>((done, fail) => {
+    const r = new FileReader();
+    r.onload = () => done(String(r.result));
+    r.onerror = () => fail(r.error);
+    r.readAsDataURL(sound);
+  });
+
 /** Starts the mic. Throws if it's blocked. `stop` turns the mic off and gives back the sound. */
 export async function record(): Promise<{ stop: () => Promise<Blob> }> {
   const mime = typeof MediaRecorder !== 'undefined' ? pickMime((m) => MediaRecorder.isTypeSupported(m)) : undefined;

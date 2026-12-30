@@ -1,6 +1,6 @@
 // Saves quick notes where they belong: with their layout, team, or player, or on the general list. An open page has the
 // newest copy of its own notes, so its notes go through it; the rest go straight to what's saved on this device.
-import { get } from 'idb-keyval';
+import { get, keys } from 'idb-keyval';
 import { loadLayout, saveLayout } from '../lib/store';
 import type { LayoutNote } from '../lib/types';
 import { keep, waitingIn } from '../track/unsaved';
@@ -37,8 +37,13 @@ async function write(n: LayoutNote, place?: NotePlace): Promise<boolean> {
   return keepTeamFile(fileWithNote(await loadTeamFile(place.team), place.player, n));
 }
 
+export const addWords = (text: string, said: string) => [text.trim(), said].filter(Boolean).join(' ');
+
 /* The last words typed, kept at every key: a reload can come before they're saved. */
 const DRAFT = 'dodgy:note-draft';
+export interface Draft { note: LayoutNote; place?: NotePlace }
+/** Before the id of a recording that isn't written down yet (talk.ts). */
+export const TALK = 'notes:talk:';
 export function keepDraft(note: LayoutNote, place?: NotePlace) {
   try {
     localStorage.setItem(DRAFT, JSON.stringify({ note, place }));
@@ -53,15 +58,19 @@ export function dropDraft(note: LayoutNote) {
     if (d?.note.id === note.id && d.note.text === note.text) localStorage.removeItem(DRAFT);
   }, 1000);
 }
-function readDraft(): { note: LayoutNote; place?: NotePlace } | undefined {
+function readDraft(): Draft | undefined {
   try {
     return JSON.parse(localStorage.getItem(DRAFT) ?? 'null') ?? undefined;
   } catch {
     return undefined;
   }
 }
-/** At startup: saves words a reload cut off, once the open page has its own notes loaded. */
+/** At startup, once the open page has its own notes loaded: saves words a reload cut off, typed or said. */
 export function saveDraft() {
   const d = readDraft();
-  if (d) window.setTimeout(() => void saveNote({ ...d.note, edited: Date.now() }, d.place).then((ok) => ok && dropDraft(d.note)), 1500);
+  window.setTimeout(async () => {
+    if (d && (await saveNote({ ...d.note, edited: Date.now() }, d.place))) dropDraft(d.note);
+    const left = (await keys()).map(String).filter((k) => k.startsWith(TALK));
+    if (left.length) await (await import('./talk')).writeLeft(left, d);
+  }, 1500);
 }

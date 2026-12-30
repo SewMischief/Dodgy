@@ -14,12 +14,13 @@ export const themeId = (id: string | undefined): string | undefined => (id && OL
 export const guideId = (id: string): string => (id === 'study' ? 'review' : id.startsWith('study-') ? 'review-' + id.slice(6) : id);
 
 /**
- * A saved screen (the app's last page, or Track's last page), upgraded to today's names:
- * the field walk's Study is now Review, and the stats page inside Track is now called stats (it was review).
+ * A saved screen (the app's last page), upgraded to today's names: the field walk's Study is now Review, and the stats
+ * page inside Track (its `start`, or where one of its pages goes back to) is now called stats. It was review, which is
+ * the name of a page of its own now.
  */
 export function upgradeScreen<T>(json: string): T {
   return JSON.parse(json, (k, v) => {
-    if (k === 'name' && v === 'review') return 'stats';
+    if ((k === 'start' || k === 'back') && v?.name === 'review') return { ...v, name: 'stats' };
     if ((k === 'mode' || k === 'from') && v === 'study') return 'review';
     if (v && typeof v === 'object' && !Array.isArray(v) && 'study' in v) {
       const { study, ...rest } = v as Record<string, unknown>;
