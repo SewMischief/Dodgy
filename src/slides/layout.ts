@@ -43,6 +43,21 @@ export function containRect(sw: number, sh: number, box: Rect): Rect {
 /** The picture area below the title bar. */
 export const BODY: Rect = { x: 0, y: HEAD, w: SLIDE_W, h: SLIDE_H - HEAD };
 
+/** On a slide of the whole field, the key and the QR card have this column on the right, and the field the rest, so nothing sits on a bunker. */
+export const SIDE: Rect = { x: SLIDE_W - EDGE - 640, y: HEAD + EDGE / 2, w: 640, h: SLIDE_H - HEAD - EDGE };
+export const WHOLE: Rect = { x: EDGE, y: SIDE.y, w: SIDE.x - EDGE * 2, h: SIDE.h };
+
+/** Words over as many lines as they need to stay inside a width. `measure` says how wide some words are. */
+export function wrapWords(text: string, width: number, measure: (words: string) => number): string[] {
+  const lines: string[] = [];
+  for (const word of text.split(' ')) {
+    const longer = lines.length ? `${lines[lines.length - 1]} ${word}` : '';
+    if (longer && measure(longer) <= width) lines[lines.length - 1] = longer;
+    else lines.push(word);
+  }
+  return lines;
+}
+
 /** The minimap inset, bottom right, keeping the minimap's own shape. */
 export function miniRect(mw: number, mh: number): Rect {
   const h = (mh / mw) * MINI_W;
