@@ -4,6 +4,7 @@
 
 import { PLACE_KEY } from '../shell/place.ts';
 import { isAppCopy } from './offlineCaches.ts';
+import { anyUnsaved } from './wouldLose.ts';
 
 type Deps = {
   online: () => boolean;
@@ -15,9 +16,11 @@ type Deps = {
   reload: () => void;
 };
 
-export type RefreshResult = 'reloading' | 'offline';
+/** 'unsaved': something isn't saved yet, and a restart would lose it. */
+export type RefreshResult = 'reloading' | 'offline' | 'unsaved';
 
 export async function refreshSite(d: Deps = browser()): Promise<RefreshResult> {
+  if (anyUnsaved()) return 'unsaved';
   if (!d.online() || !(await d.reachable().catch(() => false))) return 'offline';
   await d.unregister().catch(() => {});
   await d.clearCaches().catch(() => {});

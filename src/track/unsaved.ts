@@ -1,11 +1,11 @@
 // What's scouted while the device is out of room. Until Dec 30 Scout went on as if it were saved, and closing Dodgy lost
 // all of it. Now what can't be saved waits here, the newest of each thing, and is tried again until it's in. Meanwhile
-// Scout reads it from here, and says so (NOT_SAVED) for as long as any of it waits.
+// Scout reads it from here, and says so (NOT_SAVED in lib/notSaved.ts) for as long as any of it waits. So do quick notes
+// and what's typed on a team's page.
 import { useSyncExternalStore } from 'react';
 import { createStore, get, promisifyRequest } from 'idb-keyval';
 import { wouldLose } from '../lib/wouldLose';
 
-export const NOT_SAVED = 'Not saved. This device may be out of room';
 const AGAIN_MS = 5000;
 
 /** What a save puts on the device, by key. A function gets what's there now, and gives what comes instead. */

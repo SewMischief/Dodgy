@@ -4,6 +4,7 @@ import { joinFiles } from '../lib/pbl';
 import type { Match, Player, Team, Tournament } from './types';
 import type { TeamColors } from './colors';
 import { computeStats, type HeatPt, type PlayerRow } from './stats';
+import { forget, keep, saving, waitingFor } from './unsaved';
 
 /**
  * Stats › Teams. A team is matched across tournaments by its name, so notes written about "NY Xtreme" at one event
@@ -48,11 +49,14 @@ export const pastName = (e: TeamEntry | undefined, key: string) =>
   findPlayer(e?.seen.flatMap((s) => s.team.players) ?? [], key)?.name ?? (key.startsWith('id:') ? 'A player' : key.replace(/(^|\s)\S/g, (c) => c.toUpperCase()));
 
 export async function loadTeamFile(key: string): Promise<TeamFile> {
-  return ((await get(fileKey(key))) as TeamFile | undefined) ?? { key, notes: [], updatedAt: 0 };
+  return waitingFor<TeamFile>(fileKey(key)) ?? ((await get(fileKey(key))) as TeamFile | undefined) ?? { key, notes: [], updatedAt: 0 };
 }
 
-export async function saveTeamFile(f: TeamFile): Promise<void> {
-  await set(fileKey(f.key), { ...f, updatedAt: Date.now() });
+export const saveTeamFile = (f: TeamFile): Promise<void> => saving(fileKey(f.key), set(fileKey(f.key), { ...f, updatedAt: Date.now() }));
+/** Saves what's typed on a team's page. On a device that's out of room it waits (unsaved.ts). Says whether it's in. */
+export function keepTeamFile(f: TeamFile): Promise<boolean> {
+  const now = { ...f, updatedAt: Date.now() };
+  return keep(fileKey(f.key), now, { [fileKey(f.key)]: now });
 }
 
 export interface TeamGameRow {
@@ -77,6 +81,7 @@ export async function moveTeamFile(from: string, to: string): Promise<void> {
   if (from === to || !f.updatedAt) return;
   const old = await loadTeamFile(to);
   await saveTeamFile(joinFiles(to, f, old));
+  forget(fileKey(from));
   await del(fileKey(from));
 }
 

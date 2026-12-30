@@ -5,7 +5,7 @@ import { newVersion } from '../../scripts/test-device.mjs';
 
 const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' });
 globalThis.document = doc as unknown as Document;
-const { holdUpdates, startUpdates } = await import('./update.ts');
+const { holdUpdates, startUpdates, updateNow } = await import('./update.ts');
 const { wouldLose } = await import('./wouldLose.ts');
 const { addSlide, clearSlides } = await import('../slides/store.ts');
 
@@ -49,4 +49,17 @@ test('slides not sent yet are kept too', () => {
   assert.equal(putAway(), 0);
   clearSlides();
   assert.equal(putAway(), 1);
+});
+
+test('a tap on Update restarts, but not while something isn’t saved', () => {
+  wouldLose('match', true);
+  assert.deepEqual([updateNow(), newVersion.restarts], [true, 1], 'an open match is lost on purpose');
+  wouldLose('match', false);
+  // Something scouted, and a field.
+  for (const what of ['unsaved', 'unsaved field']) {
+    wouldLose(what, true);
+    assert.deepEqual([updateNow(), newVersion.restarts], [false, 1], what);
+    wouldLose(what, false);
+  }
+  assert.deepEqual([updateNow(), newVersion.restarts], [true, 2]);
 });
