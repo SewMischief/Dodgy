@@ -35,6 +35,8 @@ export const NO_PICKS: LogoPicks = { on: [], own: {} };
 export const kitOf = (p: LogoPicks, look: string | undefined): Kit => p.kit ?? (look === 'dbs' ? 'dbs' : 'normal');
 /** The worn kit comes with DBS logos, unless some are checked. A bunker keeps its own pick. */
 export const kitPicks = (p: LogoPicks, kit: Kit): LogoPicks => (kit === 'dbs' && !p.on.length ? { ...p, on: ['dbs'] } : p);
+/** Where the kit's own DBS logos go: the cans, the Maya temples, and the giant bricks (Goldy, Dec 29). */
+const KIT_WEARS = /^(can|maya|giantbrick)$/;
 /** The logos share one picture, so more of them means each is less sharp. */
 export const MAX_LOGOS = 16;
 
@@ -72,9 +74,11 @@ export const takesLogo = (b: Pick<PlacedBunker, 'typeId' | 'orientation'>) => lo
 /**
  * Which logo each bunker wears. The checked ones go around in turn, each half of the field starting one further along,
  * so both ends get a fair mix. A logo that's gone from this device leaves its bunker plain.
+ * With the worn kit and none checked, it's DBS on the few that wear it.
  */
-export function wornLogos(bunkers: PlacedBunker[], picks: LogoPicks, has: (id: string) => boolean): Record<string, string> {
-  const on = picks.on.filter(has).slice(0, MAX_LOGOS);
+export function wornLogos(bunkers: PlacedBunker[], picks: LogoPicks, has: (id: string) => boolean, kit: Kit = 'normal'): Record<string, string> {
+  const on = kitPicks(picks, kit).on.filter(has).slice(0, MAX_LOGOS);
+  const few = kit === 'dbs' && !picks.on.length;
   const out: Record<string, string> = {};
   const seen = new Set<string>();
   const wear = (b: PlacedBunker, id: string) => {
@@ -90,7 +94,7 @@ export function wornLogos(bunkers: PlacedBunker[], picks: LogoPicks, has: (id: s
     const own = picks.own[b.id];
     if (own) {
       if (own !== NO_LOGO && has(own)) wear(b, own);
-    } else if (on.length) wear(b, on[n % on.length]);
+    } else if (on.length && (!few || KIT_WEARS.test(b.typeId))) wear(b, on[n % on.length]);
   }
   return out;
 }

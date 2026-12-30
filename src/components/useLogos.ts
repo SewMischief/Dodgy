@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { kitOf, kitPicks, loadOwnLogos, loadPicks, NO_PICKS, openPicks, pickLater, savePicks, SET_LOGOS, wornLogos, type ChangePicks, type LogoPic, type LogoPicks } from '../lib/logos';
+import { kitOf, loadOwnLogos, loadPicks, NO_PICKS, openPicks, pickLater, savePicks, SET_LOGOS, wornLogos, type ChangePicks, type LogoPic, type LogoPicks } from '../lib/logos';
 import { LOGO_UPLOADS } from '../lib/solo';
 import { usesTeam } from '../plans/gate';
 import type { Layout } from '../lib/types';
@@ -74,9 +74,8 @@ export function useLogos(layout: Layout | null, look: string | undefined, onPick
   const bunkers = layout?.bunkers;
   const kit = kitOf(picks, look);
   const worn = useMemo(() => {
-    const p = kitPicks(picks, kit);
-    if (!bunkers || (!p.on.length && !Object.keys(p.own).length)) return NOBODY;
-    const w = wornLogos(bunkers, p, (x) => pics.some((p) => p.id === x));
+    if (!bunkers || (kit === 'normal' && !picks.on.length && !Object.keys(picks.own).length)) return NOBODY;
+    const w = wornLogos(bunkers, picks, (x) => pics.some((p) => p.id === x), kit);
     return Object.keys(w).length ? w : NOBODY;
   }, [bunkers, picks, kit, pics]);
   return { picks, kit, now, put, pick, pics, worn, readOwn, askTeam };

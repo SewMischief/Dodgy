@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { canFlipOver, colorsOf, footprint, modelOf, palette, placedHeight, setPalette, typeById } from '../lib/library';
 import { lookById, type Look } from '../lib/look';
-import { kitPicks, NO_PICKS, SET_LOGOS, wornLogos, type LogoPic } from '../lib/logos';
+import { NO_PICKS, SET_LOGOS, wornLogos, type LogoPic } from '../lib/logos';
 import { mirrorHalf } from '../lib/mirror';
 import { NXL_2026_LAYOUTS } from '../lib/nxlLayouts';
 import { bunkerGeometry } from '../lib/scene3d';
@@ -154,7 +154,7 @@ function onStart(k: Kind, b: PlacedBunker) {
 function toGame(f: PlayField): GameField {
   const bunkers: GameBunker[] = [];
   // The built-in fields have no picks of their own.
-  const dbs = f.wornLogos ? {} : wornLogos(f.bunkers, kitPicks(NO_PICKS, 'dbs'), () => true);
+  const dbs = f.wornLogos ? {} : wornLogos(f.bunkers, NO_PICKS, () => true, 'dbs');
   for (const b of f.bunkers) {
     const t = typeById(library, b.typeId);
     // The game puts its own start box at each end.

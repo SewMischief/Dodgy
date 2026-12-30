@@ -98,7 +98,7 @@ function List({ go, picks: picked, kit, onPicks, pics, said = '' }: Props & { sa
         {LOGO_UPLOADS && !editMine && <button className="lg-tile plain" onClick={() => file.current?.click()}>+ Add</button>}
       </div>
       <input ref={file} type="file" accept="image/*" hidden onChange={(e) => (void open(e.target.files?.[0]), (e.target.value = ''))} />
-      <p className="lg-note" aria-live="polite">{say || (editMine ? 'Tap one to change or remove it.' : `${APP_NAME} mixes the checked logos across the bunkers. Tap a bunker to pick its own.`)}</p>
+      <p className="lg-note" aria-live="polite">{say || (editMine ? 'Tap one to change or remove it.' : kit === 'dbs' && !picked.on.length ? 'DBS goes on the cans, Maya temples, and giant bricks. Check more to mix them across every bunker, or tap a bunker to pick its own.' : `${APP_NAME} mixes the checked logos across the bunkers. Tap a bunker to pick its own.`)}</p>
       <div className="lg-two">
         <button className="fs-chip" onClick={() => onPicks({ ...picks, on: pics.slice(0, MAX_LOGOS).map((p) => p.id) })}>Check all</button>
         <button className="fs-chip" onClick={() => onPicks({ ...picked, on: [], own: {} })}>{kit === 'dbs' ? 'Just DBS' : 'No logos'}</button>

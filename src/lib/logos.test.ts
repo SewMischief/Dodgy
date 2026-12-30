@@ -183,6 +183,13 @@ test('the DBS theme has the worn kit, a field can pick either, and it comes with
   const mine = { on: ['findlay'], own: {} };
   assert.equal(L.kitPicks(mine, 'dbs'), mine, 'checked logos win');
   assert.equal(L.kitPicks(L.NO_PICKS, 'normal'), L.NO_PICKS);
+  // DBS goes on the cans, Maya temples, and giant bricks, and on any bunker that picks it. Checked logos go everywhere, as always.
+  const field = ['can', 'maya', 'giantbrick', 'brick', 'temple', 'dorito', 'pin', 'snake'].map((typeId) => ({ id: typeId, typeId, x: 10, y: 10, rot: 0, orientation: 'upright' }) as never);
+  const all = () => true;
+  assert.deepEqual(L.wornLogos(field, L.NO_PICKS, all, 'dbs'), { can: 'dbs', maya: 'dbs', giantbrick: 'dbs' });
+  assert.deepEqual(L.wornLogos(field, { on: [], own: { pin: 'dbs', can: L.NO_LOGO } }, all, 'dbs'), { maya: 'dbs', giantbrick: 'dbs', pin: 'dbs' });
+  assert.equal(Object.keys(L.wornLogos(field, mine, all, 'dbs')).length, 7);
+  assert.deepEqual(L.wornLogos(field, L.NO_PICKS, all), {});
   // The kit is saved with no logos, and a backup takes it along.
   const p = { on: [], own: {}, kit: 'normal' as const };
   await L.savePicks({ id: 'k1' }, p);

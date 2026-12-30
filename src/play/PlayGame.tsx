@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { loadLayout } from '../lib/store';
 import type { BunkerType, Layout, Settings } from '../lib/types';
-import { kitPicks, loadOwnLogos, loadPicks, NO_PICKS, SET_LOGOS, wornLogos, type LogoPic } from '../lib/logos';
+import { loadOwnLogos, loadPicks, NO_PICKS, SET_LOGOS, wornLogos, type LogoPic } from '../lib/logos';
 import { LOGO_UPLOADS, SOLO } from '../lib/solo';
 import { useKeep } from '../lib/update';
 import { used } from '../lib/usage';
@@ -17,7 +17,7 @@ async function toField(l: Layout, pics: LogoPic[], used: Set<string>): Promise<P
   const picks = await loadPicks(l).catch(() => NO_PICKS);
   const has = (id: string) => pics.some((p) => p.id === id);
   // Play has its own switch between the kits, so it gets both.
-  const [logos, worn] = [picks, kitPicks(picks, 'dbs')].map((p) => wornLogos(l.bunkers, p, has));
+  const [logos, worn] = (['normal', 'dbs'] as const).map((kit) => wornLogos(l.bunkers, picks, has, kit));
   for (const id of [...Object.values(logos), ...Object.values(worn)]) used.add(id);
   return { id: l.id, name: l.name, bunkers: l.bunkers, logos, wornLogos: worn, normal: picks.kit === 'normal' };
 }
