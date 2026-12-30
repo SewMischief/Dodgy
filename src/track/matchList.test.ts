@@ -35,9 +35,12 @@ test('puts our team as A and names the match like the Live page does, so staff c
     assert.equal(m.label, 'Bracket A · Sat · 10:20 AM');
   });
 
-test('hides a match once Game over is tapped on any copy (scouted), and keeps the rest', () => {
+test('hides a match once Game over is tapped on this device’s log, whatever a teammate’s says', () => {
     const groups = groupCopies([sum({ id: '1', key: 'a' }), sum({ id: '2', key: 'b', endedAt: 5 }), sum({ id: '3', key: 'c' }), sum({ id: '4', key: 'c', imported: true, endedAt: 9 })]);
-    assert.deepEqual(groups.filter(inProgress).map((g) => g.mine.id), ['1']);
+    assert.deepEqual(groups.filter(inProgress).map((g) => g.mine.id), ['1', '3']);
+    // With only teammates' logs here, any one of them ends it.
+    const theirs = groupCopies([sum({ id: '5', key: 'd', imported: true }), sum({ id: '6', key: 'd', imported: true, endedAt: 9 })]);
+    assert.deepEqual(theirs.filter(inProgress), []);
   });
 
 test('splits rows by the day they started', () => {
@@ -50,7 +53,7 @@ test('splits rows by the day they started', () => {
 
 
 test('playing next lists each team in the next games once, earliest first', () => {
-  assert.deepEqual(playingNext(tour, 2), [
+  assert.deepEqual(playingNext(tour), [
     { teamId: 'd', when: 'Fri 9:00 AM' },
     { teamId: 'h', when: 'Fri 9:00 AM' },
     { teamId: 'u', when: 'Sat 10:20 AM' },
@@ -85,4 +88,26 @@ test('with no lead, a finished event and its divisions are old, and one with no 
   assert.deepEqual(splitScout(list, undefined, main, ['wc26']), { now: undefined, current: [], old: list });
   assert.equal(splitScout([...list, t('by hand', 'Practice day', 1)], undefined, main, ['wc26']).now?.id, 'by hand');
   assert.equal(splitScout(list, 'wc26', main, ['wc26']).now?.id, 'wc26', 'picked on purpose');
+});
+
+test('up next moves on once a game’s time is past, and Monday comes last in Friday to Monday', () => {
+  const g = (day: string, time?: string) => ({ round: 'A', a: 'd', b: 'h', sa: 0, sb: 0, day, time, upcoming: true });
+  const t = { ...tour, games: [g('Mon', '8:00 AM'), g('Sun', '1:00 PM'), g('Fri', '9:00 AM'), g('Sat')] };
+  // Friday, November 13, 2026.
+  const at = (d: number, h: number, min = 0) => new Date(2026, 10, d, h, min).getTime();
+  const next = (now: number, start: string | undefined = '2026-11-13') => upNext(t, [], start, now)?.day;
+  assert.equal(next(at(1, 12)), 'Fri');
+  // Games run late: it stays an hour.
+  assert.equal(next(at(13, 9, 59)), 'Fri');
+  assert.equal(next(at(13, 10, 1)), 'Sat');
+  assert.equal(next(at(14, 23)), 'Sat');
+  assert.equal(next(at(15, 8)), 'Sun');
+  assert.equal(next(at(16, 0)), 'Mon');
+  assert.equal(next(at(17, 9)), undefined);
+  assert.deepEqual(playingNext(t, '2026-11-13', at(16, 0)).map((x) => x.when), ['Mon 8:00 AM', 'Mon 8:00 AM']);
+  // The event starts Thursday or Saturday: the same Friday.
+  assert.equal(next(at(13, 10, 1), '2026-11-12'), 'Sat');
+  assert.equal(next(at(13, 10, 1), '2026-11-14'), 'Sat');
+  // Without its first day, nothing is known to be past.
+  assert.equal(upNext(t, [], undefined, at(17, 9))?.day, 'Fri');
 });
