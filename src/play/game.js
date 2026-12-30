@@ -282,7 +282,7 @@ function spawn(demo){if(paint)clearPaint();faceField();balls=[];rec=[];TM=[[],[]
  for(const side of[0,1])for(let j=0;j<(drill&&!demo&&!side?1:n);j++){const you=!demo&&!side&&!j,flip=Math.random()<.5&&j===4,sty=n===1?(side&&!demo&&!any?opt.style:k[Math.random()*k.length|0]):!demo&&side&&!any&&j<3?opt.style:flip?'dorito':TEAM[j];
   const p=mk(side,you?null:brain(demo?2:level(),sty),P.length,60+(n>1?(j-(n-1)/2)*1.9:0));if(old[p.i])p.stats=old[p.i].stats;kit(p,m);if(mode==='practice'){if(side)p.ai.passive=!brk;else p.m.inf=true}P.push(p)}
  for(const p of P)if(p.ai)plan(p,null);if(!demo)setLanes()}
-function startMatch(sc,ck){from=null;wonT=0;glog=null;drill=opt.mode==='drill';brk=drill&&opt.dk==='break';mode=drill?'practice':opt.mode;dress();score=sc||[0,0];pts=score[0]+score[1];clock=opt.race?ck??GAME:ck||0;extra=clock<=0&&!!opt.race;matchT=0;P=[];clearPaint();opt.seen++;save();$('menu').hidden=true;$('hud').hidden=false;$('hud').classList.remove('rep');$('card').hidden=true;audio();if(opt.tilt&&!tilt.on)startTilt().then(ok=>{if(!ok)tiltNote()});resize();newPoint()}
+function startMatch(sc,ck){from=null;wonT=0;glog=null;drill=opt.mode==='drill';brk=drill&&opt.dk==='break';mode=drill?'practice':opt.mode;dress();score=sc||[0,0];pts=score[0]+score[1];clock=opt.race?ck??GAME:ck||0;extra=clock<=0&&!!opt.race;matchT=0;P=[];clearPaint();opt.seen++;save();$('menu').hidden=true;$('hud').hidden=false;$('hud').classList.remove('rep');$('card').hidden=true;if(opt.tilt&&!tilt.on)startTilt().then(ok=>{if(!ok)tiltNote()});resize();newPoint()}
 function newPoint(){const again=brk&&phase==='done';spawn(false);if(brk)brkStart();recapAt=null;recapSeen=false;pointT=0;plog=mode==='match'?new PointLog():null;logAt=0;calls=[];spotted={};still=0;phase='look';phT=0;if(mode==='practice')clock=0;if(again){phase='count';cnt=4}else say(brk?'Breakout drill':drill?'60-second drill':mode==='practice'?'Practice':'Point '+(pts+1),mode==='match'&&extra?'Next point wins':brk?'The clock starts when you run':drill?'Hit as many as you can':opt.seen<5?'Left thumb runs. Right thumb looks. Shoot only shoots.':layoutName);hudTick(true);if(ptScale<TOP)sharpen()}
 function onElim(e,w){const mine=e===P[0]&&phase!=='demo'&&!watch;lastKill=[w.i,e.i];if(phase!=='demo'){note({w:nm(w),s:'got '+nm(e),t:3.2,c:w.side});if(!w.side)cheer(w===P[0]?1.5:.8,w===P[0]?.7:.3)}
  let yell='Got one!';if(w===P[0]&&phase!=='demo'){S.mark=1;combo=T-comboT<5?combo+1:1;comboT=T;const d=hyp(px(e)-px(w),py(e)-py(w));yell=combo===2?'Two in a row!':combo===3?'Three in a row!':combo>3?combo+' in a row!':d<13?'Bunkered!':d>85?'Long ball!':yell}fx.push({k:'txt',x:px(e),y:py(e),z:HT[e.st]+1.4,t:1.1,me:w===P[0],s:w===P[0]&&phase!=='demo'?yell:'Out!'});if(phase==='demo'){e.resp=1.6;return}
@@ -899,8 +899,13 @@ function hudTick(f){const p=P[0],t=brk?clock:Math.max(0,drill?Math.ceil(60-clock
  $('bL').classList.toggle('on',p.low);$('bL').textContent=p.low&&!p.prone?'Stand':'Crouch';$('bP').classList.toggle('on',S.peek||!!p.dir);$('bZ').classList.toggle('on',S.zoom);for(const i of['bF','bG'])$(i).classList.toggle('on',firing())}
 
 /* ---------- sound ---------- */
+/* iPhones and iPads can leave the sound dead once another app was in front: stuck on "interrupted", or "running" and silent, whatever you
+   ask of it (bugs.webkit.org 276016 and 276687). So it's put away when you leave, and any tap makes a new one: only a tap may, not a
+   finger going down. A tap also trades in one that isn't running. */
 let ac=null,nb=null,lastShot=0;
-function audio(){if(!opt.sound)return;try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();nb=ac.createBuffer(1,ac.sampleRate*.4,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(ac.state!=='running')ac.resume()}catch(e){}}
+document.addEventListener('click',()=>{if(ac&&ac.state!=='running')hush()},true);document.addEventListener('click',()=>{if(gl)audio()});
+function audio(){if(!opt.sound)return;try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();lastShot=0;nb=ac.createBuffer(1,ac.sampleRate*.4,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(ac.state!=='running')ac.resume().catch(()=>{})}catch(e){}}
+function hush(){if(ac)ac.close().catch(()=>{});ac=null}
 function noise(f,q,v,len,pan,type='bandpass',rise=0){const s=ac.createBufferSource(),b=ac.createBiquadFilter(),a=ac.createGain(),p=ac.createStereoPanner?ac.createStereoPanner():null,t=ac.currentTime;s.buffer=nb;s.loop=true;b.type=type;b.frequency.value=f;b.Q.value=q;a.gain.setValueAtTime(rise?.001:v,t);if(rise)a.gain.linearRampToValueAtTime(v,t+rise);a.gain.exponentialRampToValueAtTime(.001,t+len);s.connect(b).connect(a);if(p){p.pan.value=pan;a.connect(p).connect(ac.destination)}else a.connect(ac.destination);s.start(t,Math.random()*.2,len)}
 function tone(f,v,len,type='square'){const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.value=f;a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+len)}
 // the start buzzer: low, harsh, and about two seconds long, like the one at an event
@@ -938,14 +943,14 @@ document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.r)viewShow()});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.dataset.a==='viewreset'){for(const q of SL)opt[q[0]]=DEF[q[0]];save();viewShow()}else if(b.dataset.a==='view')b.classList.contains('on')?pauseCard():viewCard();else if(b.dataset.a==='viewok')pauseCard();else if(b.dataset.k==='view3'&&b.closest('#card')){opt.view3=+b.dataset.v;save();viewShow()}});
 function tiltNote(){opt.tilt=false;save();menu();$('tn').hidden=false}
-$('menu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;audio();if(b.id==='tilt'){opt.tilt=!opt.tilt;save();menu();$('tn').hidden=true;if(opt.tilt)startTilt().then(ok=>{if(!ok)tiltNote()});else stopTilt();return}
+$('menu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='tilt'){opt.tilt=!opt.tilt;save();menu();$('tn').hidden=true;if(opt.tilt)startTilt().then(ok=>{if(!ok)tiltNote()});else stopTilt();return}
  if(b.dataset.k){const v=b.dataset.v;opt[b.dataset.k]=isNaN(v)?v:+v;if(b.dataset.k==='stain')clearPaint();if(b.dataset.k==='size'||b.dataset.k==='color'){dress();spawn(true)}}else if(b.dataset.t){opt[b.dataset.t]=!opt[b.dataset.t];}else if(b.id==='lb'){switching($('lays').hidden);return}else if(b.dataset.lay){switching(false);goLayout(+b.dataset.lay);menu();return}else if(b.id==='placeb'){wasSize=opt.size;openPlace();return}else if(b.id==='timesb'){BK={sel:null};timesCard();return}else if(b.id==='statsb'){savedStats();return}else if(b.id==='plans'){wasSize=opt.size;openPlans();return}else if(b.id==='play'){startMatch();return}save();menu()});
 const quit=()=>play&&dirty()?askKeep('menu'):toMenu();
 /* The bar along the top. The logo closes whatever is down: Pause goes back to the game, and the planner's opens Play's menu, which goes back
    to the planner. After a game, or with nothing behind the menu, there's nothing to go back to. */
 let from=null;
 $('nav').querySelector('.game').innerHTML=[['menu','quit','Quit'],['settings','settings','Settings'],['view','view','View']].map(([a,k,n])=>`<button class="bub" data-a="${a}">${ic(k)}<small>${n}</small></button>`).join('');
-$('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;audio();if(a){then='';if(a==='menu')quit();else if(a==='settings')b.classList.contains('on')?pauseCard():setCard()}
+$('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(a){then='';if(a==='menu')quit();else if(a==='settings')b.classList.contains('on')?pauseCard():setCard()}
  else if(b.id!=='leave')leave(b.dataset.go);else if(!$('card').hidden&&$('card').classList.contains('game'))paused?setPause(false):quit();
  else if(!$('plan').hidden){if(dirty())return askKeep('menu');if(placed())keepSpots();const f=placed()?openPlace:openPlans;closePlans();from=()=>{wasSize=opt.size;f()}}
  else if(from)from();else if(!$('nav').querySelector('.app').hidden)leave()});
@@ -963,7 +968,7 @@ for(const t of['touchstart','touchmove'])for(const e of[ov,$('hud')])e.addEventL
 addEventListener('gesturestart',e=>e.preventDefault());addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(e.repeat)return;S.keys[k]=true;if($('hud').hidden)return;if(k===' '){S.dive=true;e.preventDefault()}if(k==='r')S.rel=true;if(k==='q')S.peek=!S.peek;if(k==='z')S.zoom=!S.zoom;if(k==='c')crouch();if(k==='x'){const p=P[0];if(hyp(p.vx,p.vy)>12)S.move={k:'slide',a:Math.atan2(p.vy,p.vx)}}if(k==='escape')setPause(!paused)});
 addEventListener('keyup',e=>S.keys[e.key.toLowerCase()]=false);
-addEventListener('resize',resize);document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true)});
+addEventListener('resize',resize);document.addEventListener('visibilitychange',()=>{if(document.hidden){setPause(true);hush()}});
 
 /* ---------- run ---------- */
 let still3=0,lt=0,acc=0,slow=0,stepD=0,due=0;
@@ -994,7 +999,7 @@ async function people(){await load();const p=await import('./players'),R=p.rest,
 function boot(){const cover=$('load'),fail=t=>{cover.textContent=t;document.body.append(cover);onOpen(false)};try{init3()}catch(e){return fail('This browser can’t draw 3D here.')}
  loadLayout(0);menu();spawn(true);resize();draw(0,1);cover.remove();requestAnimationFrame(frame);onOpen(true);people().catch(()=>fail('The game didn’t load.'))}
 // Closing the game hands the phone its graphics memory back right away, before the 3D field opens again.
-function leave(to){save();stopTilt();if(ac)ac.close().catch(()=>{});if(gl){const g=gl;gl=null;g.dispose();g.forceContextLoss()}onLeave(to)}
+function leave(to){save();stopTilt();hush();if(gl){const g=gl;gl=null;g.dispose();g.forceContextLoss()}onLeave(to)}
 const font=document.fonts?Promise.race([Promise.all(['800 100px '+FF,'600 14px '+FF].map(q=>document.fonts.load(q))),new Promise(r=>setTimeout(r,1200))]).catch(()=>{}):Promise.resolve();
 font.then(boot);
 
@@ -1032,7 +1037,7 @@ function fromReady(q){const[kind,name,a,b,clock,goal]=q,out={name,kind,layout:la
  return out}
 
 /* ----- playing one ----- */
-function startPlay(w){wonT=0;glog=null;watch=!!w;if(opt.layout!==layoutAt(play.layout))loadLayout(layoutAt(play.layout));drill=brk=false;$('plan').hidden=true;$('menu').hidden=true;$('card').hidden=true;$('hud').hidden=false;$('hud').classList.toggle('rep',watch);opt.size=5;mode=placed()?'practice':'match';score=[0,0];pts=0;matchT=0;P=[];clearPaint();dress();audio();if(opt.tilt&&!tilt.on&&!watch)startTilt().then(ok=>{if(!ok)tiltNote()});resize();spawnPlay();plog=placed()?null:new PointLog();logAt=0;phase='count';phT=0;cnt=4;clock=placed()?0:play.clock;calls=[];spotted={};still=0;say(placed()?'Practice':play.name);hudTick(true)}
+function startPlay(w){wonT=0;glog=null;watch=!!w;if(opt.layout!==layoutAt(play.layout))loadLayout(layoutAt(play.layout));drill=brk=false;$('plan').hidden=true;$('menu').hidden=true;$('card').hidden=true;$('hud').hidden=false;$('hud').classList.toggle('rep',watch);opt.size=5;mode=placed()?'practice':'match';score=[0,0];pts=0;matchT=0;P=[];clearPaint();dress();if(opt.tilt&&!tilt.on&&!watch)startTilt().then(ok=>{if(!ok)tiltNote()});resize();spawnPlay();plog=placed()?null:new PointLog();logAt=0;phase='count';phT=0;cnt=4;clock=placed()?0:play.clock;calls=[];spotted={};still=0;say(placed()?'Practice':play.name);hudTick(true)}
 function spawnPlay(){if(paint)clearPaint();recapAt=null;recapSeen=false;faceField();pointT=0;balls=[];rec=[];TM=[[],[]];P=[];const[ys,yj]=play.you,mir=ys===1,X=x=>mir?150-x:x,m=MARK[opt.marker];
  // you are always on the near side: playing an opponent's spot turns the whole field around, since layouts are mirrored
  for(const s of[0,1]){const L=play.team[mir?1-s:s].map((q,j)=>({q,j}));if(!s)L.sort((a,b)=>(b.j===yj)-(a.j===yj));for(const{q,j}of L){const you=!s&&j===yj,p=mk(s,you&&!watch?null:brain(level(),TEAM[j]),P.length,q.at[1]);p.x=X(q.at[0]);p.y=q.at[1];p.x0=p.x;p.y0=p.y;p.nick='#'+(j+1);p.log=[];p.steps=q.steps.map(z=>({...z,to:z.to&&[X(z.to[0]),z.to[1]],gun:z.gun&&[X(z.gun[0]),z.gun[1]]}));kit(p,m);if(q.out){p.out=p.gone=true;p.outT=-99}P.push(p)}}
@@ -1111,7 +1116,7 @@ function blockedAt(q,i){const z=q.steps[i];{if(z.k!=='shoot')return false;const 
 function setTime(q,o){let z=q.steps[q.steps.length-1];if(z.gun){q.steps.push({k:'shoot',to:z.gun});delete z.gun;z=q.steps[q.steps.length-1]}delete z.t;delete z.until;Object.assign(z,o)}
 const stuck=q=>{const z=q.steps[q.steps.length-1];return!!z&&noEnd(z)&&!z.until},STUCK='They hold there for good. Pick a time, or what ends it, to add more.';
 const CK=[10,15,20,30,45,60,90,120,180];
-$('pl').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b||b.disabled)return;audio();const a=b.dataset.p,q=play&&one();PE.msg='';
+$('pl').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b||b.disabled)return;const a=b.dataset.p,q=play&&one();PE.msg='';
  if(a==='pick')return layoutCard();
  if(a==='list'){if(dirty())return askKeep('list');PE.view='list';play=null}
  else if(a.startsWith('my'))return editPlay(mine[+a.slice(2)],+a.slice(2));
