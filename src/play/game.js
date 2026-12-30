@@ -900,7 +900,7 @@ function hudTick(f){const p=P[0],t=brk?clock:Math.max(0,drill?Math.ceil(60-clock
 
 /* ---------- sound ---------- */
 /* iPhones and iPads can leave the sound dead once another app was in front: stuck on "interrupted", or "running" and silent, whatever you
-   ask of it (bugs.webkit.org 276016 and 276687). So it's put away when you leave, and any tap makes a new one: only a tap may, not a
+   ask of it (bugs.webkit.org 276016 and 276687). So it's put away when you leave, and any tap makes a new one (or a key): only a tap may, not a
    finger going down. A tap also trades in one that isn't running. */
 let ac=null,nb=null,lastShot=0;
 document.addEventListener('click',()=>{if(ac&&ac.state!=='running')hush()},true);document.addEventListener('click',()=>{if(gl)audio()});
@@ -966,7 +966,7 @@ for(const[i,f]of[['bD',()=>S.dive=true],['bR',()=>S.rel=true],['bP',()=>S.peek=!
 ov.addEventListener('pointerdown',pdown);addEventListener('pointermove',pmove);addEventListener('pointerup',pup);addEventListener('pointercancel',pup);
 for(const t of['touchstart','touchmove'])for(const e of[ov,$('hud')])e.addEventListener(t,e=>{if(!e.target.closest('#pause,#vb'))e.preventDefault()},{passive:false});
 addEventListener('gesturestart',e=>e.preventDefault());addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(e.repeat)return;S.keys[k]=true;if($('hud').hidden)return;if(k===' '){S.dive=true;e.preventDefault()}if(k==='r')S.rel=true;if(k==='q')S.peek=!S.peek;if(k==='z')S.zoom=!S.zoom;if(k==='c')crouch();if(k==='x'){const p=P[0];if(hyp(p.vx,p.vy)>12)S.move={k:'slide',a:Math.atan2(p.vy,p.vx)}}if(k==='escape')setPause(!paused)});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(e.repeat)return;if(gl)audio();S.keys[k]=true;if($('hud').hidden)return;if(k===' '){S.dive=true;e.preventDefault()}if(k==='r')S.rel=true;if(k==='q')S.peek=!S.peek;if(k==='z')S.zoom=!S.zoom;if(k==='c')crouch();if(k==='x'){const p=P[0];if(hyp(p.vx,p.vy)>12)S.move={k:'slide',a:Math.atan2(p.vy,p.vx)}}if(k==='escape')setPause(!paused)});
 addEventListener('keyup',e=>S.keys[e.key.toLowerCase()]=false);
 addEventListener('resize',resize);document.addEventListener('visibilitychange',()=>{if(document.hidden){setPause(true);hush()}});
 

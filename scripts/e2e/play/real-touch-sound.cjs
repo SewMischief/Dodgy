@@ -87,6 +87,12 @@ const check = (ok, m, saw) => {
       v = await shoot();
       check(v > 0.015, `${how}: you hear shots after coming back (${n})`, v);
     }
+    // With a keyboard, no tap at all
+    await p.evaluate('away(true);away(false);0');
+    await p.keyboard.press('Escape');
+    check(await p.evaluate('!paused'), `${how}: Escape goes back to the game`);
+    v = await shoot();
+    check(v > 0.015, `${how}: you hear shots after coming back with Escape`, v);
     // Sound off and back on, from Settings
     await p.tap('#pause');
     await p.tap('#nav [data-a=settings]');
