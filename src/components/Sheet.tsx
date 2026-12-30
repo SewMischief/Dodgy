@@ -43,7 +43,7 @@ export function MenuPage({ title, onClose, children }: { title: string; onClose:
  * A pop-up sheet. Opened while the Dodgy menu is down, it slides onto its own page inside the menu, with a back
  * arrow, instead of opening behind it (Goldy's pick B, Dec 20). Closing the menu closes it too.
  */
-export function Sheet({ title, action, children, onClose }: { title: string; /** Beside the title, like + Bracket. */ action?: ReactNode; children: ReactNode; onClose: () => void }) {
+export function Sheet({ title, action, children, onClose, onBeside = onClose }: { title: string; /** Beside the title, like + Bracket. */ action?: ReactNode; children: ReactNode; onClose: () => void; /** A tap beside it. Left out, it closes. */ onBeside?: () => void }) {
   const menu = useOpenMenu(onClose);
   if (menu) {
     return (
@@ -59,7 +59,7 @@ export function Sheet({ title, action, children, onClose }: { title: string; /**
     );
   }
   return (
-    <div className="sheet-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="sheet-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onBeside()}>
       <div className="sheet" role="dialog" aria-label={title}>
         <div className="sheet-head">
           <h2>{title}</h2>
@@ -78,6 +78,7 @@ export function TextPrompt({
   initial = '',
   okLabel = 'OK',
   placeholder,
+  keep,
   onOk,
   onClose,
 }: {
@@ -86,6 +87,8 @@ export function TextPrompt({
   initial?: string;
   okLabel?: string;
   placeholder?: string;
+  /** A tap beside it means OK, not Cancel: what it names is already drawn. */
+  keep?: boolean;
   onOk: (value: string) => void;
   onClose: () => void;
 }) {
@@ -95,7 +98,7 @@ export function TextPrompt({
     ref.current?.select();
   }, []);
   return (
-    <Sheet title={title} onClose={onClose}>
+    <Sheet title={title} onClose={onClose} onBeside={keep ? () => onOk(ref.current?.value ?? '') : undefined}>
       <form
         onSubmit={(e) => {
           e.preventDefault();

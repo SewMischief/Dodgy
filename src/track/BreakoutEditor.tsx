@@ -36,7 +36,7 @@ interface Past {
   edit: boolean;
 }
 
-export default function BreakoutEditor({ layoutId, id, library, onBack }: { layoutId: string; id: string; library: BunkerType[]; onBack: () => void }) {
+export default function BreakoutEditor({ layoutId, id, library, look, onBack }: { layoutId: string; id: string; library: BunkerType[]; /** Only to look at: a teammate's plan. */ look?: boolean; onBack: () => void }) {
   const [layout, setLayout] = useState<Layout | null>(null);
   const [b, setB] = useState<Played | null>(null);
   /** The highlighted player, or -1. */
@@ -85,7 +85,7 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
 
   const line = useMemo(() => (b ? timeline(b) : null), [b]);
   // Plan's own breakout is changed in Plan; here it only plays.
-  const fixed = !!b && isPlanBreakout(b);
+  const fixed = !!b && (look || isPlanBreakout(b));
   useEffect(() => {
     // Draws only while it plays, and stops itself at the end.
     if (!running || !line) return;
@@ -111,9 +111,16 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
     [layout, library],
   );
 
+  /** The last save didn't land, which almost always means the device is full. It's said until one does. */
+  const [unsaved, setUnsaved] = useState(false);
+  const saving = useRef<Promise<unknown>>(Promise.resolve());
   const keep = (n: Played) => {
     setB(n);
-    void loadBreakouts(layoutId).then((all) => saveBreakouts(layoutId, all.map((x) => (x.id === n.id ? n : x))));
+    // One at a time, so the last one's answer is the newest.
+    saving.current = saving.current
+      .then(() => loadBreakouts(layoutId))
+      .then((all) => saveBreakouts(layoutId, all.map((x) => (x.id === n.id ? n : x))))
+      .then(() => setUnsaved(false), () => setUnsaved(true));
   };
   const save = (next: Played, where?: Pick<Past, 'at' | 'count' | 'edit'>) => {
     if (b) setPast((p) => [...p.slice(-50), { b, slot, at, count, edit }]);
@@ -289,7 +296,7 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
   /** What the message over the field says when nothing new has happened. */
   const note = !editing ? '' : drags.held >= 0 ? `Let go to edit step ${setStep(drags.held)}` : slot < 0 ? '' : edit ? `Editing ${b.slots[slot].label} step ${at[slot]}` : hint(slot) ?? '';
   /** A hold in progress comes before what just happened. */
-  const pill = drags.held >= 0 ? note : said || note;
+  const pill = unsaved ? 'Not saved. This device may be out of room' : drags.held >= 0 ? note : said || note;
   const ring = (i: number) => (edit || drags.held === i ? EDITING : PICKED);
 
   /** One player's runs and shots in one of their steps. */
@@ -311,7 +318,7 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
 
   return (
     <div className="match">
-      <PageHead page="breakout" title={fixed ? 'From Plan' : b.name} sub={<PageUp to="Done" onClick={onBack} />} />
+      <PageHead page="breakout" title={isPlanBreakout(b) ? 'From Plan' : b.name} sub={<PageUp to="Done" onClick={onBack} />} />
       <div className={'match-body bk' + (fixed ? ' fixed' : '')}>
         <div ref={wrapRef} className="field-wrap" {...drags.field}>
           <FieldView fit={fit} layout={layout} library={library}>
@@ -355,7 +362,7 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
             )}
           </FieldView>
           {playing && <span className="bk-guess">Speed is a guess</span>}
-          <span className={'bk-said' + (pill ? ' on' : '') + (pill && pill === note && (edit || drags.held >= 0) ? ' edit' : '')} role="status">{pill}</span>
+          <span className={'bk-said' + (pill ? ' on' : '') + (unsaved ? ' bad' : pill && pill === note && (edit || drags.held >= 0) ? ' edit' : '')} role="status">{pill}</span>
         </div>
         {zoom && <QuickButton className="btn bk-fit" onTap={() => setZoom(null)}>Fit field</QuickButton>}
         <div className="bk-deck">
@@ -421,7 +428,7 @@ export default function BreakoutEditor({ layoutId, id, library, onBack }: { layo
             <div className="bk-row bk-acts">
               <QuickButton className={'btn' + (slow ? ' on' : '')} onTap={() => setSlow(!slow)}>Half speed</QuickButton>
               <QuickButton className={'btn' + (still ? ' on' : '')} onTap={() => { stop(); setStill(!still); }}>All routes</QuickButton>
-              {fixed ? <span className="muted small bk-note">Change it in Plan</span> : <QuickButton className="btn" onTap={() => { stop(); setStill(false); }}>Draw</QuickButton>}
+              {fixed ? <span className="muted small bk-note">{look ? 'Only to look at' : 'Change it in Plan'}</span> : <QuickButton className="btn" onTap={() => { stop(); setStill(false); }}>Draw</QuickButton>}
             </div>
           )}
           {!fixed && (

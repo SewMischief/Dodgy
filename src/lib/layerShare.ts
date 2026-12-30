@@ -1,3 +1,4 @@
+import { cleanMarks } from './importCheck';
 import type { Mark } from './types';
 
 // Shared Plan layers (Goldy, Dec 20): who drew each line, and adding someone else's lines onto your field.
@@ -8,11 +9,34 @@ export function creditMarks(marks: Mark[], me: string): Mark[] {
   return who ? marks.map((m) => (m.by ? m : { ...m, by: who })) : marks;
 }
 
-/** Adds lines that aren't here yet (matched by id); lines already here stay as they are. */
-export function mergeMarks(mine: Mark[], incoming: Mark[]): { marks: Mark[]; added: number } {
-  const have = new Set(mine.map((m) => m.id));
-  const fresh = incoming.filter((m) => !have.has(m.id));
-  return { marks: [...mine, ...fresh], added: fresh.length };
+/** What's drawn, whoever drew it, and locked here or not. */
+const drawn = (m: Mark) => JSON.stringify(cleanMarks([{ ...m, by: undefined, locked: undefined }]));
+
+/**
+ * Adds lines that aren't here yet (matched by id). One that changed takes the place of the copy here if someone else drew
+ * it. A line you drew stays yours, since the file may have an older copy of it.
+ */
+export function mergeMarks(mine: Mark[], incoming: Mark[], me = ''): { marks: Mark[]; added: number; changed: number; kept: number } {
+  const sent = new Map(incoming.map((m) => [m.id, m]));
+  let changed = 0;
+  let kept = 0;
+  const marks = mine.map((m) => {
+    const it = sent.get(m.id);
+    sent.delete(m.id);
+    if (!it || drawn(it) === drawn(m)) return m;
+    if (!m.by || m.by === me.trim()) return kept++, m;
+    changed++;
+    return { ...it, by: it.by ?? m.by, locked: m.locked };
+  });
+  return { marks: [...marks, ...sent.values()], added: sent.size, changed, kept };
+}
+
+/** What adding a file did, in a few words. */
+export function mergedText(added: number, changed: number, kept: number): string {
+  const lines = (n: number) => `${n} line${n > 1 ? 's' : ''}`;
+  const did = [added && `Added ${lines(added)}`, changed && `${added ? 'updated' : 'Updated'} ${lines(changed)}`].filter(Boolean).join(', ');
+  const yours = kept ? `Your own version of ${lines(kept)} stays` : '';
+  return [did, yours].filter(Boolean).join('. ') || 'You already have those lines';
 }
 
 /** Everyone who drew a line on this field, in first-seen order. */

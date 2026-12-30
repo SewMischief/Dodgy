@@ -39,8 +39,10 @@ export async function bringIn(text: string): Promise<BringInResult> {
       return { message: `${r.name} added to the Archive.` };
     }
     case 'layout': {
-      const l = (await import('./share')).codeToLayout(text);
+      const share = await import('./share');
+      const l = share.codeToLayout(text);
       await (await import('./store')).saveLayout(l);
+      await share.addSentBreakouts(l.id, text);
       return { message: `Layout “${l.name}” added to Fields.` };
     }
     case 'notes':
