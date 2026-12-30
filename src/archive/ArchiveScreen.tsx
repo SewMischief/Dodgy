@@ -5,6 +5,7 @@ import { Ic, LINE_ICON } from '../lib/lineIcons';
 import { Confirm, useToast } from '../components/Sheet';
 import FieldThumb from '../sandbox/FieldThumb';
 import { formatDates } from '../lib/marks';
+import { failWords } from '../lib/notSaved';
 import { loadTemplates } from '../library/store';
 import { isPro } from '../events/pro';
 import { deleteTournament, listMatches, loadTournaments, type MatchSummary } from '../track/store';
@@ -73,7 +74,7 @@ export default function ArchiveScreen({ onEvent, onTour }: { onEvent: (id: strin
       setOpenId(r.id);
       await refresh();
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : 'That file could not be read.');
+      setMsg(failWords(e, 'That file could not be read.'));
     }
   }
 

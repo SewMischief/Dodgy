@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { bunkerLabel } from '../play/drill';
 import { typeById, palette } from '../lib/library';
-import { canShareLogos, dropOwnLogo, logosFull, MAX_LOGOS, NO_LOGO, pickLogo, saveOwnLogo, takesLogo, toggleLogo, type ChangePicks, type LogoPic, type LogoPicks } from '../lib/logos';
+import { canShareLogos, dropOwnLogo, kitPicks, KITS, logosFull, MAX_LOGOS, NO_LOGO, pickLogo, saveOwnLogo, takesLogo, toggleLogo, type ChangePicks, type Kit, type LogoPic, type LogoPicks } from '../lib/logos';
 import { finishLogo, openPicture, type Behind } from '../lib/logoUpload';
 import { newId } from '../lib/store';
 import { say as sayAnywhere } from '../lib/say';
@@ -21,6 +21,8 @@ interface Props {
   open: LogosAt;
   go: (to: LogosAt | null) => void;
   picks: LogoPicks;
+  /** The kit the bunkers have now, picked or from the theme. */
+  kit: Kit;
   onPicks: (p: PickLogos) => void;
   /** Ours, then the ones added here. */
   pics: LogoPic[];
@@ -54,8 +56,9 @@ export function logosPage(p: Props): MenuPage {
   return { title: 'Add a logo', back: 'Logos', onBack: list, close, body: <Add {...p} from={p.open} /> };
 }
 
-function List({ go, picks, onPicks, pics, said = '' }: Props & { said?: string }) {
+function List({ go, picks: picked, kit, onPicks, pics, said = '' }: Props & { said?: string }) {
   const file = useRef<HTMLInputElement>(null);
+  const picks = kitPicks(picked, kit);
   const [say, setSay] = useState(said);
   const [editing, setEditing] = useState(false);
   const here = useHere();
@@ -74,6 +77,14 @@ function List({ go, picks, onPicks, pics, said = '' }: Props & { said?: string }
   };
   return (
     <>
+      <Seg label="Bunkers">
+        {(Object.keys(KITS) as Kit[]).map((k) => (
+          <button key={k} className={'fs-chip' + (kit === k ? ' on' : '')} onClick={() => onPicks({ ...picked, kit: k })} aria-pressed={kit === k}>
+            {KITS[k]}
+          </button>
+        ))}
+      </Seg>
+      <small className="fs-h">Logos</small>
       <div className="lg-grid">
         {(editMine ? mine : pics).map((p) => (
           <Tile key={p.id} logo={p} on={!editMine && picks.on.includes(p.id)} dim={!editMine && !picks.on.includes(p.id)}
@@ -87,10 +98,10 @@ function List({ go, picks, onPicks, pics, said = '' }: Props & { said?: string }
         {LOGO_UPLOADS && !editMine && <button className="lg-tile plain" onClick={() => file.current?.click()}>+ Add</button>}
       </div>
       <input ref={file} type="file" accept="image/*" hidden onChange={(e) => (void open(e.target.files?.[0]), (e.target.value = ''))} />
-      <p className="lg-note" aria-live="polite">{say || (editMine ? 'Tap one to change or remove it.' : `${APP_NAME} mixes the checked logos across the bunkers. Tap a bunker to pick its own.`)}</p>
+      <p className="lg-note" aria-live="polite">{say || (editMine ? 'Tap one to change or remove it.' : kit === 'dbs' && !picked.on.length ? 'DBS goes on the cans, Maya temples, and giant bricks. Check more to mix them across every bunker, or tap a bunker to pick its own.' : `${APP_NAME} mixes the checked logos across the bunkers. Tap a bunker to pick its own.`)}</p>
       <div className="lg-two">
         <button className="fs-chip" onClick={() => onPicks({ ...picks, on: pics.slice(0, MAX_LOGOS).map((p) => p.id) })}>Check all</button>
-        <button className="fs-chip" onClick={() => onPicks({ on: [], own: {} })}>No logos</button>
+        <button className="fs-chip" onClick={() => onPicks({ ...picked, on: [], own: {} })}>{kit === 'dbs' ? 'Just DBS' : 'No logos'}</button>
         {mine.length > 0 && <button className="fs-chip wide" onClick={() => setEditing(!editMine)}>{editMine ? 'Done' : 'Edit added logos'}</button>}
       </div>
     </>

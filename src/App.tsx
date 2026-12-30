@@ -21,13 +21,14 @@ import DodgyMenu, { closeDodgyMenu, DodgyNavContext, type GoKey } from './compon
 import { modeTabs, wayBack, placeOf, tabOf, type Mode, type Place, type Screen } from './shell/modes';
 import { loadPlace, openAt, reopened, savePlace } from './shell/place';
 import { loadOutdoor, useOutdoor } from './track/outdoor';
-import { NOT_SAVED, useUnsaved } from './track/unsaved';
+import { useUnsaved } from './track/unsaved';
 import { DEFAULT_SHORTCUTS, liveEvent } from './events/store';
 import type { DodgyEvent } from './events/types';
 import { SECTION_ICON } from './lib/sectionIcons';
 import VersionTag from './components/VersionTag';
 import { Ic } from './lib/lineIcons';
 import { onSay } from './lib/say';
+import { NOT_SAVED, onNotSaved } from './lib/notSaved';
 import { useToast } from './components/Sheet';
 import { leavePage } from './notes/box';
 import { saveDraft } from './notes/save';
@@ -61,6 +62,7 @@ const ProfileScreen = lazy(() => import('./components/ProfileScreen'));
 export default function App() {
   const [note, showNote] = useToast();
   useEffect(() => onSay(showNote), []);
+  useEffect(() => onNotSaved(showNote), []);
   const [library, setLibrary] = useState<BunkerType[] | null>(null);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const fontPick = useFontPick();
