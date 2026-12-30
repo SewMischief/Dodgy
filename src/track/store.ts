@@ -164,6 +164,12 @@ export async function saveBreakouts(layoutId: string, list: Breakout[]): Promise
   await set(breakoutKey(layoutId), list.filter((b) => !isPlanBreakout(b)));
 }
 
+/** A copied field gets the breakouts saved with the first one, as its own. */
+export async function copyBreakouts(from: string, to: string): Promise<void> {
+  const list = (await loadBreakouts(from)).filter((b) => !isPlanBreakout(b));
+  if (list.length) await saveBreakouts(to, list.map((b) => ({ ...b, layoutId: to })));
+}
+
 export async function loadPrefs(): Promise<TrackPrefs> {
   return ((await get(K_PREFS)) as TrackPrefs | undefined) ?? { staff: [] };
 }

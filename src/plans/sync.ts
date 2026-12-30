@@ -266,7 +266,7 @@ export function makePlans({ api, beside, own, fields, uuid = () => crypto.random
     const old = await fields.read(local);
     const link = await linkOf(id);
     if (!old) return;
-    const changed = hashOf(old.content) !== link?.hash && hashOf(old.content) !== hashOf(next);
+    const changed = hashOf(old.content) !== link?.hash && (next === undefined || hashOf(old.content) !== hashOf(next));
     // Personal notes stay on a copy that's replaced, and would go with one that's deleted.
     const notes = next === undefined && (await fields.personal(local));
     if (!changed && !notes) return;

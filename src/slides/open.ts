@@ -1,7 +1,7 @@
 // Opening what a teammate sent (Slide-A): a pack (slides plus the layout file), one slide, or a layout file.
 // Layout files are added to Fields (once: a layout already here is used, not copied again). Each slide's QR code
 // says which layout and where the camera stood, so the first slide opens on its spot.
-import { codeToLayout } from '../lib/share';
+import { addSentBreakouts, codeToLayout } from '../lib/share';
 import { loadLayout, saveLayout } from '../lib/store';
 import { listFields } from '../sandbox/store';
 import { layoutKey, textToSpot, type Spot } from './spot';
@@ -56,14 +56,16 @@ export async function openFiles(files: File[]): Promise<Opened> {
   let firstLayout: string | undefined;
   for (const f of files.filter(isLayoutFile)) {
     let l;
+    const text = await f.text();
     try {
-      l = codeToLayout(await f.text());
+      l = codeToLayout(text);
     } catch {
       continue;
     }
     // A layout file someone sent is theirs to look at, so it's never swapped for an event's own field.
     const have = await fieldFor(layoutKey(l), true);
     if (!have) await saveLayout(l);
+    await addSentBreakouts(have ?? l.id, text);
     firstLayout ??= have ?? l.id;
   }
   let spot: Spot | null = null;

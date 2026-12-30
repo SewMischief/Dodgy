@@ -41,3 +41,21 @@ test('a deleted field is never saved again: not the waiting change, not on leavi
   await new Promise((r) => setTimeout(r, 30));
   assert.deepEqual(saved, []);
 });
+
+test('a save that didn’t land goes again at the next chance, unless there’s a newer one (AC’s T2, Dec 29)', async () => {
+  const saved: number[] = [];
+  let full = true;
+  const s = makeSaver<number>(async (v) => !full && !!saved.push(v), 10);
+  s.later(1);
+  await new Promise((r) => setTimeout(r, 30));
+  full = false;
+  s.now(); // leaving the field
+  assert.deepEqual(saved, [1]);
+  full = true;
+  s.later(2);
+  s.now();
+  full = false;
+  s.later(3);
+  await new Promise((r) => setTimeout(r, 30));
+  assert.deepEqual(saved, [1, 3]);
+});
