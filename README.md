@@ -64,6 +64,7 @@ node scripts/e2e/slides.mjs [--app=field|dodgy]       # nothing covers the field
 node scripts/e2e/friendsplan.mjs                      # a plan someone sends opens with everything on it, in Field Day (build:field first) and Dodgy; slides and pictures from Build
 node scripts/e2e/newversion.mjs                       # a new version waits for a match, a scouted game, or slides not sent yet, and a first visit opens everything
 node scripts/e2e/gameover.mjs                         # Game over saves, opens Review, and Back to Live is one tap
+node scripts/e2e/lines.mjs                            # whole lines: a team's earlier fives for the next point, and nobody on without a tap
 node scripts/e2e/profile.mjs                          # Import, storage meter, and Ready check
 node scripts/e2e/live.mjs                             # Live: next game in one tap, Field, outdoor look, practice, broadcast time
 node scripts/e2e/voice.mjs                            # hold to talk (fake mic), typed and attached notes, backups with or without clips
