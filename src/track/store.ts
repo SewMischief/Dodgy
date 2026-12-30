@@ -186,10 +186,14 @@ export async function loadBreakouts(layoutId: string): Promise<Breakout[]> {
 }
 
 export async function saveBreakouts(layoutId: string, list: Breakout[]): Promise<void> {
-  // Plan's breakout lives in the layout itself, never in this list. Only how often the AI runs it is kept here.
+  // Plan's breakout lives in the layout itself, never in this list.
   await set(breakoutKey(layoutId), list.filter((b) => !isPlanBreakout(b)));
-  const plan = list.find(isPlanBreakout);
-  if (plan && plan.ai !== (await get(planAiKey(layoutId)))) await (plan.ai === undefined ? del(planAiKey(layoutId)) : set(planAiKey(layoutId), plan.ai));
+}
+
+/** Teach the AI: how often the computer players run one. */
+export async function saveOften(layoutId: string, id: string, ai: Breakout['ai']): Promise<void> {
+  if (id.startsWith(PLAN_BREAKOUT)) return ai === undefined ? del(planAiKey(layoutId)) : set(planAiKey(layoutId), ai);
+  await saveBreakouts(layoutId, (await loadBreakouts(layoutId)).map((b) => (b.id === id ? { ...b, ai } : b)));
 }
 
 /** Adds a game's breakouts to the saved ones. They wait for room too. */

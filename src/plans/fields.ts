@@ -38,8 +38,10 @@ export const fields: Fields = {
     const personal = ((notesOf ? await loadLayout(notesOf) : old)?.notes ?? []).filter((n) => !n.team);
     const l: Layout = { id, createdAt: now, ...old, ...drawn, name, updatedAt: now, savedAt: now, notes: [...personal, ...drawn.notes] };
     await saveLayout(l);
-    const others = (await loadBreakouts(id)).filter((b) => !isPlanBreakout(b) && !isOurs(b));
-    if (breakouts.length || old) await saveBreakouts(id, [...breakouts.map((b) => ({ ...b, layoutId: id, updatedAt: now })), ...others]);
+    const here = (await loadBreakouts(id)).filter((b) => !isPlanBreakout(b));
+    // How often Play's computer players run one is this device's own.
+    const ai = new Map(here.map((b) => [b.id, b.ai]));
+    if (breakouts.length || old) await saveBreakouts(id, [...breakouts.map((b) => ({ ...b, layoutId: id, ...(ai.get(b.id) !== undefined && { ai: ai.get(b.id) }), updatedAt: now })), ...here.filter((b) => !isOurs(b))]);
   },
   async remove(id) {
     await deleteLayout(id);

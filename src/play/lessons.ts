@@ -68,6 +68,8 @@ export const otherEnd = ({ lessons, lines }: Taught): Taught => ({
 const PULL = [1, 3, 9];
 export const OWN = 3;
 export function choose<T extends { often: Often }>(list: T[], own = OWN, rnd = Math.random): T | null {
+  // With nothing drawn, not even a roll: the game plays out exactly as it did without any of this.
+  if (!list.length) return null;
   let r = rnd() * list.reduce((n, l) => n + PULL[l.often], own);
   for (const l of list) if ((r -= PULL[l.often]) < 0) return l;
   return null;

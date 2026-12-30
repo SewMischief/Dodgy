@@ -5,7 +5,7 @@ import FieldThumb from '../sandbox/FieldThumb';
 import BreakoutEditor from './BreakoutEditor';
 import { BreakoutLines } from './BreakoutLines';
 import QuickButton from './QuickButton';
-import { isPlanBreakout, loadBreakouts, saveBreakouts } from './store';
+import { isPlanBreakout, loadBreakouts, saveBreakouts, saveOften } from './store';
 import { breakoutTeam } from './logic';
 import type { Breakout } from './types';
 import './track.css';
@@ -29,13 +29,14 @@ export default function TeachAi({ layoutId, library, onDone, onPlay, note }: { l
   if (open) return <BreakoutEditor layoutId={layoutId} id={open} library={library} teach onBack={() => setOpen(null)} />;
   if (!list) return <div className="loading">Loading breakouts…</div>;
 
-  const keep = async (next: Breakout[]) => {
+  const keep = (next: Breakout[], saved: Promise<void>) => {
     setList(next);
-    await saveBreakouts(layoutId, next).then(() => setFull(false), () => setFull(true));
+    return saved.then(() => setFull(false), () => setFull(true));
   };
+  const often = (id: string, ai: Breakout['ai']) => keep(list.map((x) => (x.id === id ? { ...x, ai } : x)), saveOften(layoutId, id, ai));
   const add = async () => {
     const b: Breakout = { id: newId(), layoutId, name: `Breakout ${list.length + 1}`, slots: Array.from({ length: 5 }, (_, i) => ({ label: `P${i + 1}`, steps: [] })), ai: 1, updatedAt: Date.now() };
-    await keep([...list, b]);
+    await keep([...list, b], saveBreakouts(layoutId, [...list, b]));
     setOpen(b.id);
   };
   const used = list.filter((b) => b.ai !== undefined).length;
@@ -61,7 +62,7 @@ export default function TeachAi({ layoutId, library, onDone, onPlay, note }: { l
               <span>{isPlanBreakout(b) ? 'From Plan' : b.name}</span>
               {b.team && <small className="muted">{breakoutTeam(b)}</small>}
             </button>
-            <select className="text-input" value={b.ai ?? ''} aria-label={`How often they run ${b.name}`} onChange={(e) => void keep(list.map((x) => (x.id === b.id ? { ...x, ai: e.target.value === '' ? undefined : (Number(e.target.value) as 0 | 1 | 2) } : x)))}>
+            <select className="text-input" value={b.ai ?? ''} aria-label={`How often they run ${b.name}`} onChange={(e) => void often(b.id, e.target.value === '' ? undefined : (Number(e.target.value) as 0 | 1 | 2))}>
               <option value="">Never</option>
               {OFTEN.map((n, i) => <option key={n} value={i}>{n}</option>)}
             </select>
