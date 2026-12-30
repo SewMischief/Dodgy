@@ -1,6 +1,7 @@
 // What the app hands the game when it opens (PlayGame.tsx to main.ts), always as a copy.
 import type { Kit, LogoPic } from '../lib/logos';
 import type { BunkerType, PlacedBunker } from '../lib/types';
+import type { Taught } from './lessons';
 
 export interface PlayField {
   id: string;
@@ -19,6 +20,8 @@ export interface PlaySetup {
   library: BunkerType[];
   /** The logos themselves, when any field wears one. */
   logos?: LogoPic[];
+  /** The breakouts the players run, by field. Unset in Field Day, which has no breakouts. */
+  taught?: Record<string, Taught>;
   phone: boolean;
   look?: string;
   body?: string;
@@ -41,6 +44,9 @@ export const IN_APP = '#field';
 /** The round buttons beside the logo in the game's menu: they close the game and go there, as in the app's own menu. */
 export type GoTo = 'home' | 'make' | 'walk' | 'plan';
 
-/** `ready` for the field, `open` once it's drawn and its own logo works, `failed` if it can't get there, and `close`. */
-export type FromGame = { play: 'ready' | 'open' | 'failed' | 'close'; to?: GoTo };
-export type ToGame = { play: 'setup'; setup: PlaySetup };
+/** After Teach the AI: watch a point, or play a match, with what's picked. Unset goes back to Plays. */
+export type AfterTeach = 'watch' | 'match';
+
+/** `teach` opens Teach the AI, over the game. `ready` for the field, `open` once it's drawn and its own logo works, `failed` if it can't get there, and `close`. */
+export type FromGame = { play: 'ready' | 'open' | 'failed' | 'close'; to?: GoTo } | { play: 'teach'; layout: string };
+export type ToGame = { play: 'setup'; setup: PlaySetup } | { play: 'taught'; layout: string; taught: Taught; go?: AfterTeach };

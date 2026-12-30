@@ -9,7 +9,7 @@ const { launch } = require('./open.cjs');
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 const only = process.argv.slice(2).find((a) => !a.startsWith('--'));
 const [width, height] = arg('size', '844x390').split('x').map(Number);
-const names = readdirSync(__dirname).filter((f) => f !== 'run.cjs' && f.endsWith('.cjs') && readFileSync(join(__dirname, f), 'utf8').includes('module.exports=[')).map((f) => f.slice(0, -4));
+const names = readdirSync(__dirname).filter((f) => f !== 'run.cjs' && f.endsWith('.cjs') && /^module\.exports\s*=\s*\[/m.test(readFileSync(join(__dirname, f), 'utf8'))).map((f) => f.slice(0, -4));
 
 (async () => {
   const browser = await launch();

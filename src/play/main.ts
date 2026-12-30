@@ -5,14 +5,15 @@ import { separateLocalStorage } from '../field/storage';
 import { DEFAULT_LIBRARY } from '../lib/library';
 import { fontId, uiFont } from '../lib/font';
 import { SOLO } from '../lib/solo';
-import { setUp } from './kit';
-import { IN_APP, type FromGame, type PlaySetup, type ToGame } from './setup';
+import { setUp, taught } from './kit';
+import { IN_APP, type FromGame, type GoTo, type PlaySetup, type ToGame } from './setup';
 
 // Field Day's saves stay apart from Dodgy's here too, as in src/field/main.tsx. Before anything reads one.
 if (SOLO) separateLocalStorage();
 
 const inApp = location.hash === IN_APP && window.parent !== window;
-const tell = (play: FromGame['play'], to?: FromGame['to']) => window.parent.postMessage({ play, to } satisfies FromGame, location.origin);
+const say = (m: FromGame) => window.parent.postMessage(m, location.origin);
+const tell = (play: 'ready' | 'open' | 'failed' | 'close', to?: GoTo) => say({ play, to });
 
 /** On its own (no app around it): the built-in fields in Lodge by day. */
 const alone: PlaySetup = {
@@ -30,7 +31,9 @@ const alone: PlaySetup = {
 const fromApp = () =>
   new Promise<PlaySetup>((done) => {
     addEventListener('message', (e: MessageEvent<ToGame>) => {
-      if (e.source === window.parent && e.origin === location.origin && e.data?.play === 'setup') done(e.data.setup);
+      if (e.source !== window.parent || e.origin !== location.origin) return;
+      if (e.data?.play === 'setup') done(e.data.setup);
+      if (e.data?.play === 'taught') taught(e.data.layout, e.data.taught, e.data.go);
     });
     tell('ready');
   });
@@ -44,7 +47,7 @@ void (async () => {
   root.dataset.font = fontId();
   root.style.setProperty('--font', uiFont());
   for (const [k, v] of Object.entries(s.colors)) root.style.setProperty(k, v);
-  setUp(s, (to) => tell('close', to as FromGame['to']), (up) => tell(up ? 'open' : 'failed'));
+  setUp(s, (to) => tell('close', to as GoTo), (up) => tell(up ? 'open' : 'failed'), s.taught && ((layout) => say({ play: 'teach', layout })));
   if (!inApp) document.querySelector<HTMLElement>('#nav .app')!.hidden = true;
   await import('./game.js');
 })().catch(() => {
