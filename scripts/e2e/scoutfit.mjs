@@ -2,8 +2,8 @@
 //   node scripts/e2e/scoutfit.mjs [--shots=<folder>]
 // The field gets the height: one header row with nothing overlapping, five circles a side, everything on screen,
 // and dragging the time still fixes the clock. A mixed-up start gets fixed with Switch ends, and in Stats a player's
-// name isn't squeezed by the buttons beside it.
-import { chromium, devices, openMode, openPage, openRunningPoint, serveDist } from './serve.mjs';
+// name isn't squeezed by the buttons beside it. With calls waiting to be checked, the header still holds everything.
+import { chromium, devices, openMode, openPage, openRunningPoint, pickWorldCup, serveDist } from './serve.mjs';
 
 const shots = process.argv.find((a) => a.startsWith('--shots='))?.split('=')[1];
 let failures = 0;
@@ -15,20 +15,24 @@ const server = await serveDist();
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ ...devices['iPhone 15'], deviceScaleFactor: 1.5, serviceWorkers: 'block' });
 const page = await ctx.newPage();
+page.setDefaultTimeout(10000);
 page.on('pageerror', (e) => check(false, 'page error: ' + e.message));
 await page.goto(server.url);
-await page.getByRole('button', { name: 'Scout', exact: true }).click();
-await page.getByRole('button', { name: /NOW/ }).first().click();
-await page.getByRole('button', { name: /Legion/ }).first().click();
+await page.waitForSelector('.app-shell');
+await pickWorldCup(page);
+await openMode(page, 'Live');
+await page.getByText('World Cup 2026').first().click();
+await page.locator('.match-open', { hasText: 'Legion' }).first().click();
 await page.waitForSelector('.match .thumb.shoot');
 
-const measure = async (name, width, height, least) => {
+const measure = async (page, name, width, height, least) => {
   await page.setViewportSize({ width, height });
   await page.waitForTimeout(700);
   const m = await page.evaluate(() => {
     const box = (e) => e.getBoundingClientRect();
     const head = [...document.querySelectorAll('.match-top > *')].map(box).filter((b) => b.width);
     const hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+    const words = (e) => { const r = document.createRange(); r.selectNodeContents(e); return box(r); };
     const all = [...head, ...[...document.querySelectorAll('.match .thumb, .match .won-row .btn, .match .tchip, .team-col-name')].map(box)];
     return {
       field: Math.round(box(document.querySelector('.match .field-wrap')).height),
@@ -36,7 +40,8 @@ const measure = async (name, width, height, least) => {
       overlaps: all.some((a, i) => all.some((b, j) => j > i && hit(a, b))),
       inside: all.every((b) => b.left >= 0 && b.right <= innerWidth + 1 && b.bottom <= innerHeight + 1),
       menu: head.some((b) => [...document.querySelectorAll('.dm-global .dm-btn')].map(box).some((d) => d.width && hit(d, b))),
-      cut: [...document.querySelectorAll('.where-pill .wp-part')].some((e) => e.scrollWidth > e.clientWidth),
+      cut: [...document.querySelectorAll('.where-pill .wp-part, .talk-pill span')].some((e) => e.clientWidth && e.scrollWidth > e.clientWidth) ||
+        [...document.querySelectorAll('.where-pill, .talk-pill')].some((e) => words(e).left < box(e).left - 1 || words(e).right > box(e).right + 1),
       chips: [...document.querySelectorAll('.team-col')].map((c) => new Set([...c.querySelectorAll('.tchip')].map((t) => Math.round(box(t).top))).size),
     };
   });
@@ -48,9 +53,9 @@ const measure = async (name, width, height, least) => {
   if (shots) await page.screenshot({ path: `${shots}/scoutfit-${name.replace(/\W+/g, '-')}.png` });
 };
 // [what, width, height, least height the field gets]
-await measure('iPhone 15 in Safari', 393, 659, 340);
-await measure('iPhone 15 from the Home Screen', 393, 793, 470);
-await measure('iPhone SE in Safari', 375, 553, 235);
+await measure(page, 'iPhone 15 in Safari', 393, 659, 340);
+await measure(page, 'iPhone 15 from the Home Screen', 393, 793, 470);
+await measure(page, 'iPhone SE in Safari', 375, 553, 235);
 
 const time = page.locator('.cs-time');
 const was = await time.innerText();
@@ -69,15 +74,40 @@ check(now !== was, `dragging the time changes the clock (${was} to ${now})`);
 // A running point adds the We won and They won buttons; a picked player gets a bar with Out.
 await openRunningPoint(page);
 await page.waitForSelector('.won-row .btn');
-await measure('iPhone 15 in Safari, point running', 393, 659, 265);
+await measure(page, 'iPhone 15 in Safari, point running', 393, 659, 265);
 await page.locator('.match-body.tracking .tchip').first().click();
 await page.waitForSelector('.sel-out');
-await measure('iPhone 15 in Safari, player picked', 393, 659, 265);
+await measure(page, 'iPhone 15 in Safari, player picked', 393, 659, 265);
 const fits = await page.evaluate(() => {
   const row = document.querySelector('.sel-row');
   return row.scrollWidth <= row.clientWidth && [...row.children].every((e) => !e.offsetWidth || e.getBoundingClientRect().right <= innerWidth);
 });
 check(fits, 'every button on the picked player’s bar shows in full');
+
+// Two calls waiting to be checked put one more button in the header, before Start and after it.
+const calls = await (await browser.newContext({ ...devices['iPhone 15'], deviceScaleFactor: 1.5, serviceWorkers: 'block' })).newPage();
+calls.setDefaultTimeout(10000);
+await calls.goto(server.url);
+await calls.waitForSelector('.app-shell');
+await calls.waitForTimeout(1500);
+await openRunningPoint(calls, { fresh: true });
+await calls.locator('.film-ask .btn', { hasText: 'Live' }).click();
+for (let i = 0; i < 2; i++) {
+  await calls.getByRole('button', { name: 'Match menu' }).click();
+  await calls.getByRole('button', { name: /Game over/ }).click();
+  await calls.getByRole('button', { name: 'Type', exact: true }).click();
+  await calls.locator('.sheet textarea').fill('Point 1, Jackson out.');
+  await calls.getByRole('button', { name: 'Save note' }).click();
+  await calls.locator('.vc').waitFor();
+  await calls.locator('.dm-btn:visible').first().click();
+  await calls.getByRole('button', { name: 'Not yet' }).click();
+}
+check((await calls.locator('.talk-pill').innerText()).trim() === 'Check 2', 'two typed notes wait to be checked');
+for (const when of ['before Start', 'point running']) {
+  if (when === 'point running') await calls.locator('.thumb.start').click();
+  await measure(calls, `iPhone 15 in Safari, calls waiting, ${when}`, 393, 659, 300);
+  await measure(calls, `iPhone SE in Safari, calls waiting, ${when}`, 375, 553, 200);
+}
 
 // The wrong ends: one tap in the point's own sheet, and the sheet says so.
 await page.locator('.where-pill').click();

@@ -21,6 +21,8 @@ export interface GameNote {
   general?: 'point' | 'match';
   /** The player it's about: the one selected on the field when it was made (name as shown then). */
   who?: string;
+  /** Its calls still wait to be checked. `sel`: the player picked while it was made, for a call that names no one. */
+  check?: { sel?: string };
   /** Clips only: length, type, and size of the audio. */
   ms?: number;
   mime?: string;
@@ -61,6 +63,11 @@ export function pickMime(supported: (m: string) => boolean): string | undefined 
 /** A game's notes, in timeline order (point, then phase and beat, then time made). */
 export function notesFor(all: GameNote[], matchId: string, pointId?: string): GameNote[] {
   return all.filter((n) => n.matchId === matchId && (!pointId || n.pointId === pointId)).sort((a, b) => a.phase - b.phase || a.beat - b.beat || a.at - b.at);
+}
+
+/** A game's notes whose calls still wait to be checked, oldest first. One with no words and no sound has none. */
+export function toCheck(all: GameNote[], matchId: string): GameNote[] {
+  return all.filter((n) => n.matchId === matchId && n.check && (n.text || n.heard || (n.kind === 'clip' && !n.cleared))).sort((a, b) => a.at - b.at);
 }
 
 /** Bytes of audio still on this device. */

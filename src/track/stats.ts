@@ -2,7 +2,7 @@ import type { Match, Phase, Point, Side, TeamKey, Tournament, TrackEvent, Penalt
 import { beatList, evOrder, lineup, normX, sortEvents, teamSide } from './logic';
 import { isUnknown } from './unknown';
 import { fmtSecs } from './watch';
-import { aliveFor, cutShort, isOwn } from './ownSteps';
+import { aliveFor, cutShort, isOwn, outOnce } from './ownSteps';
 
 export interface Filter {
   teamId?: string;
@@ -128,7 +128,7 @@ export function computeStats(list: Ctx[], f: Filter): Stats {
       if (!p.done || !p.started) return;
       const bl = beatList(p);
       const beatIndex = (e: Pick<TrackEvent, 'phase' | 'beat'>) => bl.findIndex((b) => b.phase === e.phase && b.beat === e.beat) + 1;
-      const evs = sortEvents(p.events);
+      const evs = outOnce(sortEvents(p.events));
       for (const k of keys) {
         const side = teamSide(p, k);
         if (f.side && side !== f.side) continue;

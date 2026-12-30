@@ -9,7 +9,7 @@ import { startSpot } from './startSpot.ts';
 import type { Match, Phase, Point, Side, TeamKey, Tournament, TrackEvent } from './types';
 import { beatSeconds, enough, everyoneWatched, ord, pointSeconds, watched } from './watch.ts';
 import { isUnknown } from './unknown.ts';
-import { type Own, aliveFor, cutShort, isOwn, lengthOf, maybeAt, onField, outTap, playedOf, spotsHeld, stepsSet } from './ownSteps.ts';
+import { type Own, aliveFor, cutShort, isOwn, lengthOf, maybeAt, onField, outOnce, outTap, playedOf, spotsHeld, stepsSet } from './ownSteps.ts';
 
 /** What the watched stretches say (E3). Percents come only from these. */
 export interface Watched {
@@ -188,7 +188,7 @@ export function bunkerCard(ids: string[], spots: BunkerSpot[], list: Ctx[]): Bun
       }
       if (teamsIn.size) card.used++;
       if ([...teamsIn.values()].includes(true)) card.breakout++;
-      for (const e of p.events) {
+      for (const e of outOnce(p.events)) {
         if (e.kind !== 'out') continue;
         const at = !e.spotUnknown && isMine(e.x, e.y);
         if (e.spotUnknown) card.unknown.outsNoSpot++;
@@ -276,7 +276,7 @@ export function bunkerCard(ids: string[], spots: BunkerSpot[], list: Ctx[]): Bun
           live.set(t + ':' + pid, { team: t, player: pid, x, y, alive: true });
         });
       });
-      const evs: TrackEvent[] = p.events.map((e, i) => [e, i] as const).sort((a, b) => order(a[0].phase, a[0].beat) - order(b[0].phase, b[0].beat) || a[1] - b[1]).map(([e]) => e);
+      const evs = outOnce(p.events.map((e, i) => [e, i] as const).sort((a, b) => order(a[0].phase, a[0].beat) - order(b[0].phase, b[0].beat) || a[1] - b[1]).map(([e]) => e));
       let ei = 0;
       const inPoint = new Set<string>();
       const teamsIn = new Set<TeamKey>();
