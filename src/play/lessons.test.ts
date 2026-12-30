@@ -26,6 +26,14 @@ test('a run keeps its drawn way, and shots along it stay where they were drawn',
   assert.deepEqual(t.lines, [{ k: 'shoot', from: [22, 98], to: [120, 80], fan: 80, often: 1 }]);
 });
 
+test('a run drawn onto the tape ends a foot inside it, where players stop', () => {
+  const t = teach([b({ slots: five([{ beat: 1, x: 60, y: 0, path: [3.2, 46, 30, 0, 60, 0] }, { beat: 2, x: 0, y: 120 }]) })]);
+  const run = t.lessons[0].slots[0].find((d) => d.k === 'run');
+  assert.ok(run?.k === 'run');
+  assert.deepEqual(run.path.at(-1), [60, 1]);
+  assert.ok(t.lessons[0].slots.flat().every((d) => d.k !== 'run' || d.path.every(([x, y]) => x >= 1 && x <= 149 && y >= 1 && y <= 119)));
+});
+
 test('stopping halfway to shoot splits the run in two', () => {
   const L = teach([b({ slots: five([{ ...corner, shots: [{ a: 0.5, b: 0.5, tx: 100, ty: 90, still: true }] }]) })]).lessons[0].slots[0];
   assert.deepEqual(L.map((d) => d.k), ['run', 'shoot', 'run']);

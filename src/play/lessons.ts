@@ -15,6 +15,8 @@ export interface Lesson { often: Often; waits: boolean; slots: Do[][] }
 /** All of it for one layout. */
 export interface Taught { lessons: Lesson[]; lines: Line[] }
 
+/** Players stop a foot inside the tape, so a run drawn onto it ends there too. Past that, they'd run at it forever. */
+const inside = ([x, y]: Pt): Pt => [Math.min(149, Math.max(1, x)), Math.min(119, Math.max(1, y))];
 const aim = (s: Shot): Aim => ({ to: [s.tx, s.ty], fan: s.fan ?? FAN.usual });
 
 export function teach(breakouts: Array<Played & { ai?: Often }>): Taught {
@@ -34,7 +36,7 @@ export function teach(breakouts: Array<Played & { ai?: Often }>): Taught {
           if (!path.length || to - from < 0.005) return;
           const [a, k] = [from, to - from];
           const on = shots.filter((s) => !s.still && s.b >= a && s.a <= to).map((s) => ({ ...aim(s), a: Math.max(0, (s.a - a) / k), b: Math.min(1, (s.b - a) / k) }));
-          todo.push({ k: 'run', beat, path: part(path, from, to).slice(1), shots: on });
+          todo.push({ k: 'run', beat, path: part(path, from, to).slice(1).map(inside), shots: on });
           from = to;
         };
         for (const s of stills) {
@@ -42,8 +44,9 @@ export function teach(breakouts: Array<Played & { ai?: Often }>): Taught {
           todo.push({ k: 'shoot', beat, t: STAND_FOR, ...aim(s) });
         }
         run(1);
-        const end = path.at(-1);
-        if (end) {
+        const last = path.at(-1);
+        if (last) {
+          const end = inside(last);
           if (at) out.lines.push({ k: 'run', from: at, to: end, often });
           at = end;
         }

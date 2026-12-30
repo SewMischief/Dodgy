@@ -35,8 +35,9 @@ export default function TeachAi({ layoutId, library, onDone, onPlay, note }: { l
   };
   const often = (id: string, ai: Breakout['ai']) => keep(list.map((x) => (x.id === id ? { ...x, ai } : x)), saveOften(layoutId, id, ai));
   const add = async () => {
-    const b: Breakout = { id: newId(), layoutId, name: `Breakout ${list.length + 1}`, slots: Array.from({ length: 5 }, (_, i) => ({ label: `P${i + 1}`, steps: [] })), ai: 1, updatedAt: Date.now() };
-    await keep([...list, b], saveBreakouts(layoutId, [...list, b]));
+    const now = await loadBreakouts(layoutId); // the last change in the one just closed may have landed since
+    const b: Breakout = { id: newId(), layoutId, name: `Breakout ${now.length + 1}`, slots: Array.from({ length: 5 }, (_, i) => ({ label: `P${i + 1}`, steps: [] })), ai: 1, updatedAt: Date.now() };
+    await keep([...now, b], saveBreakouts(layoutId, [...now, b]));
     setOpen(b.id);
   };
   const used = list.filter((b) => b.ai !== undefined).length;
