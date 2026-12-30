@@ -205,11 +205,26 @@ async function field(device) {
   await page.close();
 }
 
+/** What's saved apart from an open field, when room runs out later: its bunker kit and logos. */
+async function kit(device) {
+  const { page, says } = await open(device, fieldDay);
+  await page.locator('.fh-modes .btn', { hasText: 'Plan' }).tap();
+  await page.locator('.editor').waitFor();
+  await page.waitForTimeout(1500);
+  if (!(await page.locator('.fm-sheet').count())) await page.locator('.dm-btn:visible').tap();
+  const button = (name) => page.getByRole('button', { name, exact: true });
+  if (!(await button('Logos').isVisible())) await button('Options').tap();
+  await button('Logos').tap();
+  await noRoom(page, true);
+  await says('Field Day: a bunker kit', () => button('Worn').tap());
+  await page.close();
+}
+
 const run = (what, job) => job().catch((e) => {
   failures++;
   console.log(`FAIL: ${what}: ${e.message.split('\n').slice(0, 3).join(' ')}`);
 });
-await Promise.all(['iPhone 15', 'iPad Pro 11'].flatMap((d) => [says, waits, full, field].map((job) => run(`${d}, ${job.name}`, () => job(d)))));
+await Promise.all(['iPhone 15', 'iPad Pro 11'].flatMap((d) => [says, waits, full, field, kit].map((job) => run(`${d}, ${job.name}`, () => job(d)))));
 await browser.close();
 dodgy.close();
 fieldDay.close();
