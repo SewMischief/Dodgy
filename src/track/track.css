@@ -721,3 +721,17 @@ html.phone:not(.tablet) .replay > .scrub { order: 1; }
   .my-names header { flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; }
   .mn-key { order: 1; flex-basis: 100%; }
 }
+
+/* Teach the AI: the layout's breakouts, and how often the computer players run each */
+.teach-ai { height: 100%; overflow-y: auto; box-sizing: border-box; padding: calc(var(--safe-top, 0px) + 14px) 14px calc(var(--safe-bottom, 0px) + 84px); background: var(--bg); color: var(--text); }
+.teach-ai > * { max-width: 900px; margin-inline: auto; }
+.teach-ai header { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 12px; }
+.teach-ai h1 { margin: 0; font-size: 26px; }
+.teach-ai header p { margin: 2px 0 0; }
+.teach-ai .bad { color: var(--danger); font-weight: 600; }
+.teach-ai .teach-new { display: block; width: 100%; min-height: 52px; margin-bottom: 14px; font-size: 17px; }
+.teach-ai .bo-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px 12px; }
+.teach-ai .bo-card.off .bo-pic { opacity: .55; }
+.teach-ai .bo-grid select { width: 100%; min-height: 44px; margin-top: 6px; }
+.teach-ai footer { position: fixed; inset: auto 0 0; max-width: none; display: flex; justify-content: center; gap: 8px; padding: 10px 14px calc(var(--safe-bottom, 0px) + 10px); background: var(--panel); border-top: 1px solid var(--line); }
+.teach-ai footer .btn { flex: 1; max-width: 300px; min-height: 52px; font-size: 16px; }

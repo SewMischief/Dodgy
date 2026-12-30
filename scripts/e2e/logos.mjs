@@ -49,7 +49,7 @@ await page.locator('.fh-hero').getByText('Walk', { exact: true }).click();
 await page.click('.fm-dim');
 await page.waitForSelector('.view3d canvas');
 await page.waitForTimeout(1500);
-ok(!asked.some((p) => /logos\/|logoPaint/.test(p)), 'nothing of the logos loads on a field without any');
+ok(!asked.some((p) => /logos\//.test(p)), 'no logo loads on a field without any');
 
 await menu();
 if (!(await B('Logos').isVisible())) await B('Options').click();

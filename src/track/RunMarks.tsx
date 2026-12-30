@@ -1,4 +1,5 @@
-import { Arrow, Line } from 'react-konva';
+import { Arrow, Group, Line, Wedge } from 'react-konva';
+import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import type { Pt } from './runs';
 import { part, spot } from './runs';
 
@@ -49,6 +50,22 @@ export function WayMark({ from, to, still }: { from: Pt; to: Pt; still?: boolean
       <Arrow points={points} stroke={SHOT} fill={SHOT} strokeWidth={long * 0.17} {...head} />
       <Arrow points={points} stroke={PAINT} fill={PAINT} strokeWidth={long * 0.08} {...head} />
     </>
+  );
+}
+
+/** Teach the AI: which way they usually face from there, as a wide fan, strongest in its middle. Short for whoever isn't picked, or five of them would hide the field. */
+export function Fan({ from, to, wide, picked, sel }: { from: Pt; to: Pt; wide: number; picked?: boolean; sel?: boolean }) {
+  const far = Math.max(14, Math.hypot(to[0] - from[0], to[1] - from[1]));
+  const long = picked ? far : Math.min(far, 24);
+  const mid = (Math.atan2(to[1] - from[1], to[0] - from[0]) * 180) / Math.PI;
+  const shape = (k: number) => ({ x: from[0], y: from[1], radius: long, angle: wide * k, rotation: mid - (wide * k) / 2, listening: false });
+  return (
+    <Group clipX={0} clipY={0} clipWidth={FIELD_LENGTH} clipHeight={FIELD_WIDTH}>
+      {[1, 0.62, 0.28].map((k) => (
+        <Wedge key={k} {...shape(k)} fill={PAINT} opacity={sel ? 0.42 : 0.3} />
+      ))}
+      <Wedge {...shape(1)} stroke={SHOT} strokeWidth={sel ? 0.9 : 0.45} lineJoin="round" />
+    </Group>
   );
 }
 
