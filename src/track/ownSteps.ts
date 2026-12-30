@@ -9,7 +9,8 @@ import { SWIPE, type Move, type Pt, type Shot, type Way, gap, shotFrom } from '.
 import { SPREAD } from './iconShape.ts';
 import { startSpot } from './startSpot.ts';
 import type { Match, Phase, Point, Side, TeamKey, TrackEvent } from './types';
-import { type GameClock, clockMs } from './watch.ts';
+import { LONGEST } from './pointMatch.ts';
+import { type GameClock, clockLength, clockMs } from './watch.ts';
 
 /** Two taps closer than this (ms) don't say which happened first. */
 export const NEAR = 5000;
@@ -28,6 +29,11 @@ export interface Who {
 }
 const keyOf = (w: Who) => `${w.team}:${w.player}`;
 const mine = (w: Who) => (e: TrackEvent) => e.team === w.team && e.player === w.player;
+/** What happened, with each player out once. Before v4.40, a penalty on someone already out put them out a second time. */
+export function outOnce(events: TrackEvent[]): TrackEvent[] {
+  const gone = new Set<string>();
+  return events.filter((e) => e.kind !== 'out' || (!gone.has(keyOf(e)) && gone.add(keyOf(e))));
+}
 const sideOf = (p: Point, t: TeamKey): Side => (t === 'A' ? p.sideA : p.sideA === 'left' ? 'right' : 'left');
 
 /** Everyone on the field, team A first. A player's place in this list is their slot in playedOf(). */
@@ -343,11 +349,7 @@ export function whoChanged(a: Point | undefined, b: Point | undefined): Who | un
 
 // ---- What a point says about time ----
 /** How long the point really lasted (ms). Undefined unless the clock ran through all of it. */
-export function lengthOf(p: Own): number | undefined {
-  const c = p.clock;
-  if (p.film || p.cut || p.from || !c || c.end === undefined || c['0:1'] === undefined) return undefined;
-  return c.end > c['0:1'] ? c.end - c['0:1'] : undefined;
-}
+export const lengthOf = (p: Own): number | undefined => (p.film || p.cut || p.from ? undefined : clockLength(p.clock));
 /** How long a player was in it (ms), when that's known. */
 export function aliveFor(p: Own, w: Who): number | undefined {
   const all = p.open?.[keyOf(w)]?.out ? undefined : lengthOf(p);
@@ -419,10 +421,16 @@ export function withClock(to: Match, now: Match): Match {
   });
   return { ...to, gameClock: c, points };
 }
-/** The point is over: `t` is now, by the game clock. Ended once: a changed result later keeps the real end. */
+/**
+ * The point is over: `t` is now, by the game clock. Ended once: a changed result later keeps the real end. Later than
+ * any point lasts, the result was tapped late (or the clock stopped late), so when it ended isn't known.
+ */
 export function endClock(p: Point, t: number | undefined): Point {
-  if (p.stopped !== undefined) return { ...p, cut: undefined, stopped: undefined, clock: { ...p.clock, end: p.stopped } };
-  return p.clock?.end !== undefined || p.film || t === undefined ? p : { ...p, clock: { ...p.clock, end: t } };
+  if (p.done) return p;
+  const q = p.stopped === undefined ? p : { ...p, cut: undefined, stopped: undefined };
+  const end = p.stopped ?? t;
+  if (q.clock?.end !== undefined || q.film || end === undefined || end - (q.clock?.['0:1'] ?? end) > LONGEST) return q;
+  return { ...q, clock: { ...q.clock, end } };
 }
 
 

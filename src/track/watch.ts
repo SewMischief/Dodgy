@@ -6,6 +6,7 @@
 // - Counts first: a percent shows only after MIN_SEEN sightings from MIN_GAMES games.
 // Pure, so it is tested on its own.
 
+import { LONGEST } from './pointMatch.ts';
 import type { Match, Phase, Point, TeamKey, WatchSpan } from './types';
 
 export const MIN_SEEN = 5;
@@ -93,13 +94,19 @@ export const runClock = (c: GameClock | undefined, run: boolean, now: number): G
 
 export const clockKey = (phase: Phase, beat: number) => `${phase}:${beat}`;
 
+/** How long the game clock says a point lasted (ms). Not known past LONGEST: its result was tapped late. */
+export function clockLength(c: Point['clock']): number | undefined {
+  const ms = c?.end !== undefined && c['0:1'] !== undefined ? c.end - c['0:1'] : 0;
+  return ms > 0 && ms <= LONGEST ? ms : undefined;
+}
+
 /**
  * Seconds each beat lasted, in play order, from the game clock. Undefined unless every beat and the end were
  * stamped in order: one missing stamp means the beats aren't timed (never guessed).
  */
 export function beatSeconds(p: Point, beats: Array<{ phase: Phase; beat: number }>): number[] | undefined {
   const c = p.clock;
-  if (!c || c.end === undefined || !beats.length) return undefined;
+  if (!c || clockLength(c) === undefined || !beats.length) return undefined;
   const t = beats.map((b) => c[clockKey(b.phase, b.beat)]);
   t.push(c.end);
   if (t.some((x) => x === undefined)) return undefined;
@@ -114,8 +121,8 @@ export function beatSeconds(p: Point, beats: Array<{ phase: Phase; beat: number 
 
 /** The point's true length in seconds: from the game clock, or else the video's start and end. */
 export function pointSeconds(p: Point): number | undefined {
-  const c = p.clock;
-  if (c && c.end !== undefined && c['0:1'] !== undefined && c.end > c['0:1']) return (c.end - c['0:1']) / 1000;
+  const ms = clockLength(p.clock);
+  if (ms !== undefined) return ms / 1000;
   if (p.stream !== undefined && p.streamEnd !== undefined && p.streamEnd > p.stream) return p.streamEnd - p.stream;
   return undefined;
 }

@@ -182,6 +182,20 @@ test('the clock stopped just before the result is the end of the point; anything
   assert.equal(o.lengthOf(o.endClock(p, 41000) as Own), 40000);
 });
 
+test('a result tapped long after the point says who won, not how long it lasted', () => {
+  const p = go(point(), a1, [30, 20]);
+  const late = 1000 + 25 * 60000;
+  const over = o.endClock(p, late);
+  assert.equal(over.clock?.end, undefined);
+  assert.equal(o.endClock({ ...over, done: true }, 61000).clock?.end, undefined, 'nor does changing it after the clock was put right');
+  const paused = o.endClock(o.touchClock(p, { acc: 1000, at: 0 }, { acc: late }), late + 1000);
+  assert.deepEqual([paused.clock?.end, paused.cut, paused.stopped], [undefined, undefined, undefined], 'stopped as late');
+  assert.equal(o.lengthOf(o.endClock(p, 301000) as Own), 300000, 'a long point');
+  const old = { ...p, done: true, winner: 'A' as const, clock: { '0:1': 1000, end: late } };
+  const row = computeStats([{ match: game([old]) }], {}).players.find((r) => r.playerId === 'a1')!;
+  assert.equal(lifeOf(row), undefined, 'saved that way before v4.40');
+});
+
 test('Undo doesn’t bring back a stop as the point’s end once the clock has run again', () => {
   const stop = { acc: 61000 };
   const paused = o.touchClock(go(point(), a1, [30, 20]), { acc: 1000, at: 0 }, stop);

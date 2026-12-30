@@ -6,6 +6,7 @@ import type { Match, Point, Tournament, TrackEvent } from './types';
 
 const { pull, wasOut } = await import('./penalty.ts');
 const { computeStats } = await import('./stats.ts');
+const { bunkerCard } = await import('./bunkerStats.ts');
 
 let n = 0;
 const ev = (kind: TrackEvent['kind'], player: string, more: Partial<TrackEvent> = {}): TrackEvent => ({ id: 'e' + n++, phase: 1, beat: 2, kind, team: 'A', player, x: 20, y: 30, ...more });
@@ -57,4 +58,14 @@ test('a game saved with someone out twice counts them out once', () => {
   assert.deepEqual(computeStats([{ match, tour }], { teamId: 'A' }).team!.lostByPhase, [0, 2, 0]);
   assert.equal(computeStats([{ match, tour }], { teamId: 'A' }).team!.aliveAtPhase[2].sum, 3);
   assert.deepEqual(computeStats([{ match, tour }], { teamId: 'B' }).team!.killedByPhase, [0, 2, 0]);
+});
+
+test('and once on the card of the bunker they were in', () => {
+  const events = [ev('out', 'a1', { by: { team: 'B', player: 'b1' } }), ev('penalty', 'a1'), gone('a1')];
+  for (const steps of [{ 'A:a1': [null], 'B:b1': [null] }, undefined]) {
+    const p = point(events, { done: true, winner: 'B', beats: [1, 3, 1], steps });
+    const match = { id: 'm', teamA: 'A', teamB: 'B', points: [p] } as unknown as Match;
+    const card = bunkerCard(['one'], [{ id: 'one', x: 20, y: 30, r: 3 }], [{ match }]);
+    assert.deepEqual([card.died, card.teams[0].died, card.players[0].died], [1, 1, 1], steps ? 'steps of their own' : 'team moments');
+  }
 });
