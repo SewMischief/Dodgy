@@ -1,6 +1,7 @@
 // A layout's part of a team plan: bunkers, zones, lines, our breakouts, and team notes. Personal notes, the traced photo,
 // the weather, and the event's details stay on the device.
 import { cleanBunkers, cleanMarks, cleanNotes, cleanZones } from '../lib/importCheck';
+import { plainMarks } from '../lib/marks';
 import { creditMarks } from '../lib/layerShare';
 import { deleteLayout, loadLayout, loadSettings, newId, saveLayout } from '../lib/store';
 import type { Layout } from '../lib/types';
@@ -23,7 +24,7 @@ export const fields: Fields = {
     const content: Content = {
       bunkers: l.bunkers,
       zones: l.zones,
-      marks: l.marks ?? [],
+      marks: plainMarks(l.marks),
       notes: (l.notes ?? []).filter((n) => n.team),
       breakouts: (await loadOurs(id)).map(breakoutToShare),
     };

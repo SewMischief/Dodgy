@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanAbout, aboutNow, aboutOf, aboutText, noteDots, toShare, withNote } from './about.ts';
-import { teamsNow } from './teamNotes.ts';
-import { asQuick, fileWithNote } from './teamNotes.ts';
+import '../../scripts/test-device.mjs';
 import type { BunkerType, Layout, LayoutNote } from '../lib/types.ts';
+
+const { cleanAbout, aboutNow, aboutOf, aboutText, noteDots, toShare, withNote } = await import('./about.ts');
+const { asQuick, fileWithNote, teamsNow } = await import('./teamNotes.ts');
 
 const layout = (patch: Partial<Layout> = {}): Layout => ({
   id: 'l', name: 'World Cup', createdAt: 1, updatedAt: 1,
