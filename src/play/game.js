@@ -9,6 +9,7 @@ import { bannerGeometry } from '../lib/banners';
 import { fogClumps, fogSheets, zoneMaterial } from '../lib/fogGround';
 import { uiFont } from '../lib/font';
 import { inverted, setInverted, sign } from '../lib/invert';
+import { findRoom, fromPlace, inRoom, loadButtons, mirrored, noChanges, roomFor, saveButtons, toPlace } from './buttons';
 import { bestOf, loadTimes, saveTimes } from './drill';
 import { aimedAt, loadGames, MAX_GAMES, MAX_POINTS, playerName, PointLog, saveGames, sumUp } from './matchlog';
 import { kind, LAYOUTS, LOGOS, LOOK, NUMBER, onLeave, onOpen, PHONE, poseOf, VINYL } from './kit';
@@ -23,7 +24,8 @@ const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(TAU*Math.random
 
 /* ---------- options ---------- */
 /* On iPhone the buttons your thumbs can already do without start hidden: tap the stick to crouch, flick down to dive or lie down,
-   and find View on Pause (Goldy, Dec 25). Show all buttons, in Settings, brings them back. iPad starts with them all. */
+   and find View on Pause (Goldy, Dec 25). iPad starts with them all. The Controls card, in Settings, moves and removes them one by one
+   (Goldy, Dec 29); `all` only says what a device starts with, and keeps what anyone picked back when it was a setting. */
 const DEF={all:!PHONE,layout:0,mode:'match',dk:'hits',bopp:true,size:5,div:0,marker:'electro',race:6,style:'any',help:0,look:1,duck:true,snap:true,marks:true,stain:0,fps:290,ptype:1,tilt:false,sound:true,sideLean:true,chat:false,color:0,swap:false,left:false,recap:true,map:true,mapUs:true,mapOpp:false,mapDead:false,fog:0,view3:0,vd:10,vh:4.5,vs:1.8,vw:0,prac:'shoot',stayOut:false,seen:0,sharp:0,v:2};
 /* Your paint. Real grades differ in shell and fill: practice paint has a thicker shell that bounces more and flies less true, premium breaks
    easiest and flies truest (bunkerkings.com, "Paintball Grades Explained"). Goldy set the spreads: premium puts about 99 of 100 shots within
@@ -492,7 +494,7 @@ async function startTilt(){if(tilt.on)return true;try{
 function stopTilt(){if(tilt.at)tilt.at.removeEventListener('deviceorientation',onTilt);tilt.on=tilt.seen=false;tilt.q=tilt.r=null;tilt.lean=0;tilt.fresh=true;tilt.y=tilt.p=0}
 
 function pdown(e){audio();if(phase==='replay'){after();return}if(phase==='recap'){if(!paused&&recap.t>.5)endRecap();return}if($('hud').hidden||paused)return;e.preventDefault();
- if((e.clientX<W*(tall?.45:.42))!==opt.swap&&!S.m&&!S.lt){const s=besideStick(e.clientX,e.clientY),p=P[0];if(s&&phase==='live'&&!p.out&&S.fly<=0&&hyp(p.vx,p.vy)<10&&!(p.dive>0||p.slide>0||p.glide>0)&&bunkerBy(p,LEANBY)){S.lt={id:e.pointerId,s,tr:[[e.clientX,e.clientY,e.timeStamp]],x:e.clientX,y:e.clientY,k:1,far:(s<0?e.clientX:W-e.clientX)};S.peek=false;return}
+ if((onStick(e.clientX,e.clientY)||(e.clientX<W*(tall?.45:.42))===stickHome()[0]<W/2)&&!S.m&&!S.lt){const s=besideStick(e.clientX,e.clientY),p=P[0];if(s&&phase==='live'&&!p.out&&S.fly<=0&&hyp(p.vx,p.vy)<10&&!(p.dive>0||p.slide>0||p.glide>0)&&bunkerBy(p,LEANBY)){S.lt={id:e.pointerId,s,tr:[[e.clientX,e.clientY,e.timeStamp]],x:e.clientX,y:e.clientY,k:1,far:(s<0?e.clientX:W-e.clientX)};S.peek=false;return}
   S.m={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,t:e.timeStamp,far:0,on:onStick(e.clientX,e.clientY),tr:[[e.clientX,e.clientY,e.timeStamp]]}}else grab(e)}
 const grab=e=>S.looks.set(e.pointerId,{x:e.clientX,y:e.clientY,t:e.timeStamp});
 /* Hold just beside the Run stick, at a bunker, to lean out on that side, and let go to tuck back in. You start out just far
@@ -552,36 +554,40 @@ function shapeOf(type){if(SHAPE[type])return SHAPE[type];
   const i0=Math.max(0,Math.floor((Math.min(a[0],b[0],e[0])-mx0)/d)),i1=Math.min(w-1,Math.ceil((Math.max(a[0],b[0],e[0])-mx0)/d)),j0=Math.max(0,Math.floor((Math.min(a[1],b[1],e[1])-my0)/d)),j1=Math.min(h-1,Math.ceil((Math.max(a[1],b[1],e[1])-my0)/d));
   for(let q=j0;q<=j1;q++)for(let r=i0;r<=i1;r++){const X=mx0+r*d,Y=my0+q*d,u=((b[1]-e[1])*(X-e[0])+(e[0]-b[0])*(Y-e[1]))/D,v=((e[1]-a[1])*(X-e[0])+(a[0]-e[0])*(Y-e[1]))/D;if(u<-.02||v<-.02||u+v>1.02)continue;const Z=u*a[2]+v*b[2]+(1-u-v)*e[2];if(Z>z[q*w+r])z[q*w+r]=Z;if(Z<lo[q*w+r])lo[q*w+r]=Z}}
  return SHAPE[type]={pos,idx,nor,look:[cap,H,end],map:{x0:mx0,y0:my0,d,w,h,z,lo:lo.map(v=>v<.4?0:v)}}}
-function buildBunkers(list,mat){const P3=[],N3=[],O=[],K=[],I=[],C1=[],C2=[];for(const b of list){const s=shapeOf(b.type),u1=new THREE.Color(b.col[0]),u2=new THREE.Color(b.col[1]),o=P3.length/3,f=b.flip?-1:1;for(let i=0;i<s.pos.length;i+=3){const u=s.pos[i],v=s.pos[i+1]*f,nu=s.nor[i],nv=s.nor[i+1]*f;P3.push(b.x+u*b.c-v*b.s,s.pos[i+2],b.y+u*b.s+v*b.c);N3.push(nu*b.c-nv*b.s,s.nor[i+2],nu*b.s+nv*b.c);O.push(nu,s.nor[i+2],s.nor[i+1]);K.push(s.look[0],s.pos[i+2]/s.look[1],u,s.look[2]);C1.push(u1.r,u1.g,u1.b);C2.push(u2.r,u2.g,u2.b)}
+function buildBunkers(list,mat){const P3=[],N3=[],K=[],I=[],C1=[],C2=[],WA=[],WD=[];for(const b of list){const s=shapeOf(b.type),w=wearOver(s),u1=new THREE.Color(b.col[0]),u2=new THREE.Color(b.col[1]),o=P3.length/3,f=b.flip?-1:1,far=b.x*.37+b.y*.61;
+ // each bunker takes its own part of the wear picture, and the sun has faded it, most of all on top
+ const faded=(l,c,k)=>{const g=c.r*.3+c.g*.6+c.b*.1+.05;for(const q of[c.r,c.g,c.b])l.push(q+((q*.7+g*.3)*1.08+.012-q)*k)};
+ w.at.forEach((q,j)=>{const i=q*3,u=s.pos[i],v=s.pos[i+1]*f,z=s.pos[i+2],nu=s.nor[i],nv=s.nor[i+1]*f,x=b.x+u*b.c-v*b.s,y=b.y+u*b.s+v*b.c,up=Math.max(0,s.nor[i+2]),e=patch(x,z,y),k=.6*clamp(.35+up*.9+(e-.5)*1.6,0,1),h=clamp((4.5-z)/4,0,1);
+  P3.push(x,z,y);N3.push(nu*b.c-nv*b.s,s.nor[i+2],nu*b.s+nv*b.c);K.push(...topsAt(s.look,nu,s.nor[i+2],s.nor[i+1],z/s.look[1],u));WA.push(w.uv[j*2]+far,w.uv[j*2+1]);WD.push((e*.4+up*.12-.42)*4.17,.5+.68*(1.2-z-(e*.4-.5)*3.2),.375*(.35+.65*h*h*(3-2*h)));faded(C1,u1,k);faded(C2,u2,k)});
   // field axes are mirrored in 3D, so triangles turn the other way unless the bunker is mirrored too
-  for(let i=0;i<s.idx.length;i+=3)f<0?I.push(o+s.idx[i],o+s.idx[i+1],o+s.idx[i+2]):I.push(o+s.idx[i],o+s.idx[i+2],o+s.idx[i+1])}
- const g=new THREE.BufferGeometry(),F=(n,a,k)=>g.setAttribute(n,new THREE.Float32BufferAttribute(a,k));F('position',P3,3);F('normal',N3,3);F('aN',O,3);F('aBunker',K,4);F('aBody',C1,3);F('aCap',C2,3);g.setIndex(I);return new THREE.Mesh(g,mat)}
+  for(let i=0;i<w.idx.length;i+=3)f<0?I.push(o+w.idx[i],o+w.idx[i+1],o+w.idx[i+2]):I.push(o+w.idx[i],o+w.idx[i+2],o+w.idx[i+1])}
+ const g=new THREE.BufferGeometry(),F=(n,a,k)=>g.setAttribute(n,new THREE.Float32BufferAttribute(a,k));F('position',P3,3);F('normal',N3,3);F('aTops',K,4);F('aBody',C1,3);F('aCap',C2,3);F('aWear',WA,2);F('aDirt',WD,3);g.setIndex(I);return new THREE.Mesh(g,mat)}
 
 // Field Day's vinyl: body color on the sides, tops color on top and on the long bunkers' ends (patchBunkerMaterial in Dodgy)
-const vinyl=()=>{const m=new THREE.MeshStandardMaterial({roughness:LOOK.roughness,metalness:0,envMapIntensity:LOOK.envMap});m.onBeforeCompile=s=>{
- s.vertexShader='attribute vec3 aN,aBody,aCap;attribute vec4 aBunker;varying vec3 vON,vBody,vCap;varying vec4 vOB;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvON=aN;vOB=aBunker;vBody=aBody;vCap=aCap;');
- s.fragmentShader='varying vec3 vON,vBody,vCap;varying vec4 vOB;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-{vec3 n=normalize(vON);float top=vOB.x>3.5?smoothstep(.5,.6,n.y)*smoothstep(.78,.84,vOB.y):vOB.x>2.5?(1.-smoothstep(.55,.65,abs(n.z)))*(1.-step(.9,-n.y)):vOB.x>1.5?smoothstep(.5,.6,n.z):vOB.x*smoothstep(.5,.6,n.y);
-diffuseColor.rgb=mix(vBody,vCap,max(top,step(vOB.w,abs(vOB.z))*smoothstep(.55,.65,abs(n.x))));}`)};return m};
+// Where the tops color goes is worked out at each corner (topsAt): either the first two numbers or the last two have to be above 0. Each seam blends from 0 to 1.
+const topsAt=([cap,,end],nx,ny,nz,h,x)=>[cap===3?(.65-Math.abs(nz))*10:cap===2?(nz-.5)*10:cap?(ny-.5)*10:-9,cap===4?(h-.78)/.06:cap===3?(ny+.9)*20:9,(Math.abs(nx)-.55)*10,end>99?-9:(Math.abs(x)-end)*20];
+const vinyl=()=>{const m=new THREE.MeshStandardMaterial({roughness:LOOK.roughness+.2,metalness:0,envMapIntensity:LOOK.envMap});m.onBeforeCompile=s=>{
+ s.vertexShader='attribute vec3 aBody,aCap;attribute vec4 aTops;varying vec3 vBody,vCap;varying vec4 vTops;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvTops=aTops;vBody=aBody;vCap=aCap;');
+ s.fragmentShader='varying vec3 vBody,vCap;varying vec4 vTops;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+{vec4 t=smoothstep(0.,1.,vTops);diffuseColor.rgb=mix(vBody,vCap,max(t.x*t.y,t.z*t.w));}`)};return m};
 
 /* Bunkers that have been played on (Goldy's pick BW-A, Dec 29): the vinyl is faded and dusty, dirty near the turf, scuffed, and lightly creased.
-   One small picture holds dust, scuffs, and creases side by side, and they become the red, green, and blue of one that repeats. It's laid over the field from whichever side a spot faces, 8 ft wide,
-   with bigger patches (vPatch, worked out only at the corners) so it doesn't look repeated. That's one look at the picture for nearly every dot, and more only where two sides meet. */
-const WEAR={value:null};
-const playedOn=m=>{const was=m.onBeforeCompile;m.onBeforeCompile=s=>{was(s);if(!WEAR.value){const t=WEAR.value=new THREE.Texture(),im=new Image();t.wrapS=t.wrapT=THREE.RepeatWrapping;im.onload=()=>{const n=im.height,one=i=>canvas(n,n,x=>{x.drawImage(im,-i*n,0);x.globalCompositeOperation='multiply';x.fillStyle=['#f00','#0f0','#00f'][i];x.fillRect(0,0,n,n)});t.image=canvas(n,n,x=>{x.globalCompositeOperation='lighter';for(const i of[0,1,2])x.drawImage(one(i),0,0)});t.needsUpdate=true;still3=0};im.src='./bunker-wear.webp'}
- s.uniforms.tWear=WEAR;s.vertexShader='uniform sampler2D tWear;varying vec3 vAt,vFace;varying float vPatch;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvAt=(modelMatrix*vec4(position,1.)).xyz;vFace=mat3(modelMatrix)*normal;vPatch=textureLod(tWear,(vAt.xz+vAt.y*vec2(.6,.8))*.031,3.).r;');
- s.fragmentShader=`uniform sampler2D tWear;varying vec3 vAt,vFace;varying float vPatch;float dirt=0.,fold=0.;
-void look(vec2 p,float l,float w,inout vec3 a){a+=w*textureLod(tWear,p*.125,l).rgb;}
-`+s.fragmentShader.replace('#include <roughnessmap_fragment>',`{vec3 c=diffuseColor.rgb,n=normalize(vFace),w=abs(n),X=dFdx(vAt),Y=dFdy(vAt),a=vec3(0);float l=.5*log2(max(dot(X,X),dot(Y,Y)))+5.8;w=max(w-max(w.x,max(w.y,w.z))+.08,0.);w/=w.x+w.y+w.z;
-if(w.x>0.)look(vAt.zy,l,w.x,a);if(w.y>0.)look(vAt.xz,l,w.y,a);if(w.z>0.)look(vAt.xy+3.,l,w.z,a);
-float up=max(0.,n.y),dust=mix(vPatch,a.r,.6);
-c=mix(c,mix(c,vec3(dot(c,vec3(.3,.6,.1))+.05),.3)*1.08+.012,.6*clamp(.35+up*.9+(vPatch-.5)*1.6,0.,1.));
-float d=.7*smoothstep(.36,.72,dust+up*.12),low=.85*smoothstep(2.3,.1,vAt.y+(dust-.5)*3.2)*(1.-.4*up),scuff=.5*a.g*(.35+.65*smoothstep(4.5,.5,vAt.y));
-c=mix(c,vec3(.24,.19,.11),d*.5);c=mix(c,vec3(.075,.07,.035),low*.88);c=mix(c,a.r>.5?c*.35:vec3(.5,.42,.38),scuff*.75);
-diffuseColor.rgb=c;dirt=max(max(d*.7,low),scuff*.5)+.15;fold=a.b*.018;}
-#include <roughnessmap_fragment>
-roughnessFactor=mix(roughnessFactor,.95,min(dirt,1.));`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-{vec3 x=dFdx(vViewPosition),y=dFdy(vViewPosition),r=cross(y,normal),q=cross(normal,x);float k=dot(x,r);normal=normalize(abs(k)*normal+sign(k)*(dFdx(fold)*r+dFdy(fold)*q));}`)};return m};
+   One small picture holds dust, scuffs, and the light on the creases side by side, and they become the red, green, and blue of one that repeats every 8 ft.
+   Bunkers cover a lot of the screen, so a dot only looks at that picture once, and buildBunkers works out the rest ahead: the fade is in the colors,
+   and aDirt is how dusty, dirty, and scuffed each corner can get. The shine is duller all over, not spot by spot: that alone took as long as the rest. */
+const WEAR={value:null},patch=(x,y,z)=>.5+.12*(Math.sin(x*.31+z*.17+y*.4)+Math.sin(z*.37-x*.13+y*.25+2));
+const playedOn=m=>{const was=m.onBeforeCompile;m.onBeforeCompile=s=>{was(s);if(!WEAR.value){const t=WEAR.value=new THREE.Texture(),im=new Image();t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapNearestFilter;im.onload=()=>{const n=im.height,one=i=>canvas(n,n,x=>{x.drawImage(im,-i*n,0);x.globalCompositeOperation='multiply';x.fillStyle=['#f00','#0f0','#00f'][i];x.fillRect(0,0,n,n)});t.image=canvas(n,n,x=>{x.globalCompositeOperation='lighter';for(const i of[0,1,2])x.drawImage(one(i),0,0)});t.needsUpdate=true;still3=0};im.src='./bunker-wear.webp'}
+ s.uniforms.tWear=WEAR;s.vertexShader='attribute vec2 aWear;attribute vec3 aDirt;varying vec2 vWearAt;varying vec3 vWear;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWearAt=aWear;vWear=aDirt;');
+ s.fragmentShader='uniform sampler2D tWear;varying vec2 vWearAt;varying vec3 vWear;\n'+s.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+{vec3 a=texture2D(tWear,vWearAt).rgb;vec2 d=clamp(vec2(a.r*2.5,a.r*-1.31)+vWear.xy,0.,1.);
+diffuseColor.rgb=mix(mix(mix(diffuseColor.rgb*(.9+a.b*.2),vec3(.24,.19,.11),d.x*.35),vec3(.075,.07,.035),d.y*.7),vec3(.5,.42,.38),a.g*vWear.z);}`)};return m};
+/* Lays the picture over a bunker from whichever side each piece faces, and carries it on around the corners. Corners where it turns are doubled. */
+function wearOver(s){if(s.wear)return s.wear;const{pos,nor,idx}=s,at=[],uv=[],id=[],seen=new Map();let cx=0,cy=0,n=0,mx=0,my=0;
+ for(let i=0;i<pos.length;i+=3){const u=Math.abs(pos[i]),v=Math.abs(pos[i+1]),a=Math.abs(nor[i]),b=Math.abs(nor[i+1]);mx=Math.max(mx,u);my=Math.max(my,v);if(Math.abs(nor[i+2])<.5&&a<b*1.3&&b<a*1.3){cx+=u;cy+=v;n++}}
+ cx=n?cx/n:mx;cy=n?cy/n:my;
+ for(let t=0;t<idx.length;t+=3){const N=[0,1,2].map(k=>nor[idx[t]*3+k]+nor[idx[t+1]*3+k]+nor[idx[t+2]*3+k]),A=N.map(Math.abs),f=A[2]>Math.max(A[0],A[1])?4:A[0]>A[1]?N[0]>0?0:2:N[1]>0?1:3;
+  for(let k=0;k<3;k++){const i=idx[t+k],q=i*5+f;let o=seen.get(q);if(o===undefined){seen.set(q,o=at.length);at.push(i);const u=pos[i*3],v=pos[i*3+1];uv.push((f===4?u:[v,cy+cx-u,cy*2+cx*2-v,cy*3+cx*3+u][f])/8,(f===4?v:pos[i*3+2])/8)}id.push(o)}}
+ return s.wear={at,uv,idx:id}}
 
 /* The field moves a little: a bunker that takes paint wobbles around that spot. */
 const WB=Array.from({length:8},()=>new THREE.Vector4(0,0,0,9)),uW={value:WB};let wbN=0;
@@ -647,8 +653,8 @@ vEye=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;vFace=mat3(modelMatrix)*
  for(const[x,z,w,r]of D(FW+14,FH/2+7)){const q=new THREE.Mesh(new THREE.BoxGeometry(w,3,.3),board);q.position.set(x,1.5,z);q.rotation.y=r;scene.add(q);EDGE.push([q,x,z,r])}
  const bg=bannerGeometry();
  const im=new Image();im.onload=()=>{const t=new THREE.Texture(im);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.needsUpdate=true;const m=new THREE.Mesh(bg,even({map:t}));m.position.set(75,0,60);scene.add(m)};im.src='./banners.webp'}
-/* Logos painted on the bunkers, one mesh for them all (src/lib/logoPaint.ts). It loads only for a field that wears some. */
-let logoG=null;async function dressBunkers(){if(!logoG&&!B.some(b=>b.logo))return;const{logoLayer}=await import('../lib/logoPaint');logoG=logoG||logoLayer(scene,playedOn(wobbly(new THREE.MeshStandardMaterial({roughness:LOOK.roughness,envMapIntensity:LOOK.envMap}))),()=>{});
+/* Logos painted on the bunkers, one mesh for them all (src/lib/logoPaint.ts). It loads only for a field that wears some. They are a little dusty and dull too, like the vinyl. */
+let logoG=null;async function dressBunkers(){if(!logoG&&!B.some(b=>b.logo))return;const{logoLayer}=await import('../lib/logoPaint');logoG=logoG||logoLayer(scene,wobbly(new THREE.MeshStandardMaterial({color:'#e2d9cb',roughness:LOOK.roughness+.25,envMapIntensity:LOOK.envMap})),()=>{});
  return logoG.set(B.filter(b=>b.logo).map(b=>{const{t,o,over}=poseOf(b.type);return{t,o,over,logo:b.logo,at:new THREE.Matrix4().makeRotationY(-b.rot).scale(new THREE.Vector3(1,1,b.flip?-1:1)).setPosition(b.x,0,b.y)}}),LOGOS)}
 function buildField(){if(!MATS)setup();if(layoutG){scene.remove(layoutG);layoutG.traverse(o=>o.geometry&&o.geometry.dispose())}layoutG=new THREE.Group();const k=[[],[]];for(const b of B)k[b.x>75.5?1:0].push(b);k.forEach(l=>layoutG.add(buildBunkers(l,MATS[0])));scene.add(layoutG);dressBunkers();
  if(ground.value)ground.value.dispose();ground.value=tex(shadowMap());ground.value.colorSpace=THREE.NoColorSpace;clearPaint();if(typeof mapDirty==='function')mapDirty()}
@@ -735,7 +741,7 @@ const PODM=new THREE.Matrix4();function holdOwn(r){const w=hand.who,q=hs<0?-1:1,
  // loading: the free hand tips a pod into the hopper, lid end down
  hand.pod.visible=load;if(load){hand.pod.position.set(.3,1.12-r*.22,0);hand.pod.rotation.set(0,-1.5*q,-.3,'ZYX');hand.pod.updateMatrix();PODM.copy(hand.pod.matrix)}const SH=load?[-.6,-.9,-1.2]:[-.75,-1.5+r*.9,-.95-r*.2];
  limb(w,...A[+!R],[SH[0],SH[1],SH[2]*q],load?holdPod(w,!R,PODM):hold(w,!R,'fore',mG.identity()),L1,L2,-.2,-1,-.8*q)}
-function resize(){if(!gl)return;W=innerWidth;H=innerHeight;tall=H>W;stickR=Math.min(W,H)>600?66:52;gl.setPixelRatio(ptScale);gl.setSize(W,H,false);const d=Math.min(2,devicePixelRatio||1);ov.width=W*d;ov.height=H*d;g2.dpr=d;still3=due=0;cam.aspect=handC.aspect=W/H;handC.fov=tall?66:52;handC.updateProjectionMatrix();mapDirty()}
+function resize(){if(!gl)return;W=innerWidth;H=innerHeight;tall=H>W;stickR=Math.min(W,H)>600?66:52;gl.setPixelRatio(ptScale);gl.setSize(W,H,false);const d=Math.min(2,devicePixelRatio||1);ov.width=W*d;ov.height=H*d;g2.dpr=d;still3=due=0;cam.aspect=handC.aspect=W/H;handC.fov=tall?66:52;handC.updateProjectionMatrix();mapDirty();placeBtns();if(ctl)ctlUI()}
 const fovs=()=>tall?80:58,third=()=>!!opt.view3&&!watch;let zoomK=0,hs=1,rush=0;
 const lerp=(a,b,k)=>a+(b-a)*k;
 const EDGE=[];function edges(){const c=cam.position;for(const[o,x,z,r]of EDGE)o.visible=tpK<=0||(r?(c.x-x)*(75-x)>0:(c.z-z)*(60-z)>0)}
@@ -847,12 +853,13 @@ function overlay(dt,live){const c=g2,me=P[0];c.setTransform(c.dpr,0,0,c.dpr,0,0)
  if(S.lens>0){S.lens-=dt*.62;c.globalAlpha=clamp(S.lens*1.8,0,1);const m=lens();c.drawImage(m,0,(1-S.lens)*H*.05,W,H*1.06)}
  // who got who, and what teammates are calling out
  if(opt.chat&&phase!=='replay'&&phase!=='recap'&&phase!=='done'){c.font='600 14px '+FF;c.textAlign='left';let y=tall?(Math.min(W,H)>600?86:136):84;for(const n of calls){c.globalAlpha=clamp(n.t*2,0,1);const w=c.measureText(n.w+' ').width,z=c.measureText(n.s).width;c.fillStyle='rgba(14,40,24,.78)';c.beginPath();c.roundRect(10,y-17,w+z+20,25,8);c.fill();c.fillStyle=COL[n.c];c.fillText(n.w,20,y);c.fillStyle='#fff';c.fillText(n.s,20+w,y);y+=30}c.globalAlpha=1}
- if(phase!=='replay'&&phase!=='recap'&&phase!=='done'&&!watch)stick(c);map2(dt)}
+ if(phase!=='replay'&&phase!=='recap'&&phase!=='done'&&!watch&&!ctl)stick(c);map2(dt)}
 let lensC=null;function lens(){const key=W+'x'+H+COL[1];if(lensC&&lensC.key===key)return lensC;const k=Math.min(W,H)/390;lensC=canvas(W,H,x=>{const D=[[.46,.4,74],[.55,.52,52],[.36,.5,34],[.6,.3,28],[.42,.66,24],[.68,.6,18],[.28,.34,15],[.5,.16,13],[.74,.4,10],[.33,.76,11]],at=q=>[q[0]*W+(q[0]-.5)*60,q[1]*H,q[2]*k];x.fillStyle=COL[1];x.lineCap='round';x.strokeStyle=COL[1];
  for(const q of D){const[X,Y,r]=at(q);x.beginPath();for(let i=0;i<=40;i++){const a=i/40*TAU,z=r*(1+.09*Math.sin(a*3+X)+.06*Math.sin(a*7+Y));x.lineTo(X+Math.cos(a)*z,Y+Math.sin(a)*z)}x.fill();if(q[2]>16){x.lineWidth=r*.24;for(const[o,l]of[[-.35,1.5],[.25,2.1]]){x.beginPath();x.moveTo(X+o*r,Y+r*.5);x.lineTo(X+o*r,Y+r*l);x.stroke();x.beginPath();x.arc(X+o*r,Y+r*l,r*.17,0,TAU);x.fill()}}}
  x.fillStyle='rgba(255,255,255,.5)';for(const q of D){const[X,Y,r]=at(q);x.beginPath();x.ellipse(X-r*.32,Y-r*.42,r*.3,r*.13,-.5,0,TAU);x.fill()}});lensC.key=key;return lensC}
 // where the Run stick rests, and the two spots beside it that lean you out
-function stickHome(){const R=stickR,big=Math.min(W,H)>600,l=R+(big?56:tall?22:62);return[opt.swap?W-l:l,H-R-(big?60:18)]}
+const stickSide=()=>stickR+(Math.min(W,H)>600?56:tall?22:62);
+function stickHome(){if(runAt)return runAt;const l=stickSide();return[opt.swap?W-l:l,H-stickR-(Math.min(W,H)>600?60:18)]}
 function onStick(x,y){const h=stickHome();return hyp(x-h[0],y-h[1])<stickR*1.15}
 function besideStick(x,y){const h=stickHome(),d=hyp(x-h[0],y-h[1]);return!opt.sideLean||d<stickR*1.15||d>stickR*2.6||Math.abs(x-h[0])<stickR*.2?0:x<h[0]?-1:1}
 function stick(c){const o=S.m&&(S.m.on||S.m.far>=10)?S.m:null,R=stickR,h=stickHome(),X=o?o.ox:h[0],Y=o?o.oy:h[1];let kx=0,ky=0;if(o){kx=o.x-o.ox;ky=o.y-o.oy;const d=hyp(kx,ky);if(d>R){kx*=R/d;ky*=R/d}}
@@ -939,17 +946,59 @@ function whizz(b){const m=P[0];if(b.wz||b.s===m.side||m.out)return;if(hyp(b.x-px
 const seg=(k,l,o,w)=>`<div class="row"><b>${l}</b><div class="seg${w?' wr':''}">${o.map(([v,n])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${String(opt[k])===String(v)}">${n}</button>`).join('')}</div></div>`;
 // Settings, the same in the menu and on Pause
 const gunSegs=()=>seg('fps','Your velocity (fps)',[300,290,280,270].map(v=>[v,v]))+seg('ptype','Your paint',PAINT.map((q,i)=>[i,q.n]))+'<p class="nt" data-n="ptype">'+PAINT[opt.ptype].t+'</p>';
-const setSegs=()=>seg('help','Aim help',[[0,'Off'],[1,'Some'],[2,'Lots']])+seg('look','Look speed',[[0,'Slow'],[1,'Medium'],[2,'Fast']])+seg('stain','Paint marks',[[0,'Fade after 5 seconds'],[1,'Stay all point']])+seg('fog','Where opps can see you',[[0,'Off'],[1,'Fog'],[2,'Lit']]),setTogs=()=>[['duck','Crouch behind bunkers by itself'],['snap','Shoot also peeks out'],['sideLean','Hold beside the stick to lean'],['marks','Arrows over opps you can see'],['recap','Replay when you get hit'],['all','Show all buttons'],['chat','Chat, and who got who'],['left','Second Shoot button on the left'],['sound','Sound'],['swap','Swap thumbs'],['lookY','Invert look up and down'],['lookX','Invert look left and right']].map(togBtn).join('');
+/* The buttons, where you put them. Until you move one, play.css places them all. After that, each is shifted from its own spot there, the
+   Run stick and Shoot first, so whatever else needs room moves around those. */
+const BTN={run:'Run',bF:'Shoot',bZ:'Zoom',bL:'Crouch',bP:'Peek',bD:'Dive',bG:'Shoot 2',vb:'View',bR:'Reload',mini:'Map'},THUMBS=['run','bF','bZ','bL','bP','bD','bG'];
+let BT=loadButtons(opt.swap),runAt=null,ctl=null;
+// Peek starts removed on an iPhone only while Shoot and holding beside the stick both do its job
+const btnsGone=()=>Object.keys(BTN).filter(id=>id==='mini'?!opt.map:id==='bG'?!opt.left:id!=='run'&&id!=='bF'&&(BT.gone[id]??(!opt.all&&(['vb','bL','bD'].includes(id)||id==='bP'&&opt.snap&&opt.sideLean))));
+const btnRoom=(id,s)=>id==='run'?[stickSide(),stickR+(tall?94:64),W-stickSide(),H-stickR-8]:roomFor(s,W,H);
+// where one is right now, or null when it isn't on the screen
+function btnSpot(id){if(id==='run'){const h=stickHome();return{x:h[0],y:h[1],w:stickR*2,h:stickR*2,round:true}}const e=$(id),q=e.getBoundingClientRect();return q.width?{x:q.x+q.width/2,y:q.y+q.height/2,w:e.offsetWidth,h:e.offsetHeight,round:id[0]==='b'&&id!=='bR'}:null}
+// what's never moved: the logo and the score. And the Lean spots, which go with the stick.
+function btnFixed(){const s=btnSpot('score'),big=Math.min(W,H)>600;return[{x:big?50:36,y:big?50:36,w:big?78:56,h:big?78:56,round:true},...(s?[{...s,round:false}]:[])]}
+const leanSpots=()=>opt.sideLean?[-1,1].map(s=>{const q=leanSpot(s);return{x:q[0],y:q[1],w:38,h:38,round:true}}):[];
+function placeBtns(){if(BT.swap!==opt.swap){BT={...BT,up:mirrored(BT.up,THUMBS),side:mirrored(BT.side,THUMBS),swap:opt.swap};saveButtons(BT)}
+ const gone=btnsGone();for(const id in BTN)if(id!=='run'){$(id).classList.toggle('gone',gone.includes(id));$(id).style.translate=''}$('bG').hidden=!opt.left;document.body.classList.toggle('noview',gone.includes('vb'));
+ runAt=null;const at=BT[tall?'up':'side'];if(!Object.keys(at).length||$('hud').hidden)return;const taken=btnFixed();
+ for(const id in BTN){const s=btnSpot(id);if(!s)continue;const room=btnRoom(id,s),[x,y]=at[id]?fromPlace(at[id],room):[s.x,s.y],q=findRoom({...s,x,y},taken,room);
+  if(id==='run'){runAt=q;taken.push({...s,x:q[0],y:q[1]},...leanSpots())}else{shift(id,q[0]-s.x,q[1]-s.y);taken.push({...s,x:q[0],y:q[1]})}}}
+const shift=(id,x,y)=>{$(id).style.translate=x||y?x+'px '+y+'px':''};
+/* The Controls card: the game's own screen, with every button ready to drag, and a small card with the removed ones. It covers the
+   screen, so nothing under it hears a touch, and the point stays paused. */
+function openCtl(){if(ctl)return;const c=$('hud').classList;ctl={menu:!$('menu').hidden,rep:c.contains('rep'),drag:null,at:null};S.zoom=S.peek=false;$('menu').hidden=$('card').hidden=true;$('hud').hidden=false;c.remove('rep');c.add('edit');$('ctl').hidden=false;hudTick(true);placeBtns();mapT=0;map2(0);still3=0;ctlUI()}
+function closeCtl(){const c=ctl;if(!c)return;ctl=null;$('ctl').hidden=true;$('hud').classList.remove('edit');$('hud').classList.toggle('rep',c.rep);still3=0;if(c.menu){$('hud').hidden=true;$('menu').hidden=false;menu()}else setCard()}
+function ctlUI(){const gone=btnsGone(),on=[];let h='';for(const id in BTN){const s=btnSpot(id);if(!s)continue;on.push(s);const k=s.round?.146:0;
+  h+=`<div class="ring${s.round?' rnd':''}" data-b="${id}" style="left:${s.x-s.w/2-6}px;top:${s.y-s.h/2-6}px;width:${s.w+12}px;height:${s.h+12}px">${id==='run'?'<b>Run</b>':''}</div>`;
+  if(id!=='run'&&id!=='bF')h+=`<button class="rm" data-rm="${id}" aria-label="Remove ${BTN[id]}" style="left:${clamp(s.x+s.w*(.5-k)-12,2,W-28)}px;top:${clamp(s.y-s.h*(.5-k)-13,2,H-28)}px"></button>`}
+ $('rings').innerHTML=h;$('tray').innerHTML=gone.length?'<h4>Removed. Tap to put back.</h4><div>'+Object.keys(BTN).filter(id=>gone.includes(id)).map(id=>`<button data-put="${id}" aria-label="Put back ${BTN[id]}">${BTN[id]}</button>`).join('')+'</div>':'';
+ // out of the way of the buttons, until you drag it somewhere yourself
+ const c=$('cc'),s={x:W/2,y:H*.45,w:c.offsetWidth,h:c.offsetHeight,round:false},room=roomFor(s,W,H),q=ctl.at?inRoom(...ctl.at,room):findRoom(s,[...btnFixed(),...on],room);ctl.at&&(ctl.at=q);c.style.left=q[0]-s.w/2+'px';c.style.top=q[1]-s.h/2+'px'}
+function ctlDid(){saveButtons(BT);save();placeBtns();mapT=0;map2(0);still3=0;ctlUI()}
+$('ctl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!ctl)return;const id=b.dataset.rm||b.dataset.put,off=!!b.dataset.rm;
+ if(id==='mini')opt.map=!off;else if(id==='bG')opt.left=!off;else if(id)BT={...BT,gone:{...BT.gone,[id]:off}};
+ else if(b.dataset.c==='reset'){BT=noChanges(opt.swap);opt.all=DEF.all;opt.map=DEF.map;opt.left=DEF.left;ctl.at=null}else return closeCtl();ctlDid()});
+$('ctl').addEventListener('pointerdown',e=>{audio();if(!ctl||ctl.drag||e.target.closest('button'))return;const r=e.target.closest('.ring'),c=e.target.closest('#cc');if(!r&&!c)return;e.preventDefault();
+ if(r){const id=r.dataset.b,s=btnSpot(id);ctl.drag={p:e.pointerId,id,r,s,x:s.x,y:s.y,ox:e.clientX,oy:e.clientY,room:btnRoom(id,s),t:($(id)?.style.translate||'0 0').split(' ').map(q=>parseFloat(q)||0)};$('ctl').classList.add('drag');$(id)?.classList.add('held')}
+ else{const q=c.getBoundingClientRect(),s={w:q.width,h:q.height};ctl.drag={p:e.pointerId,c,s:{...s,x:q.x+q.width/2,y:q.y+q.height/2},ox:e.clientX,oy:e.clientY,room:roomFor(s,W,H)}}$('ctl').setPointerCapture(e.pointerId)});
+$('ctl').addEventListener('pointermove',e=>{const D=ctl&&ctl.drag;if(!D||D.p!==e.pointerId)return;const s=D.s,[x,y]=inRoom(s.x+e.clientX-D.ox,s.y+e.clientY-D.oy,D.room);D.far=Math.max(D.far||0,hyp(e.clientX-D.ox,e.clientY-D.oy));
+ if(D.c){ctl.at=[x,y];D.c.style.left=x-s.w/2+'px';D.c.style.top=y-s.h/2+'px';return}D.x=x;D.y=y;D.r.style.left=x-s.w/2-6+'px';D.r.style.top=y-s.h/2-6+'px';if(D.id!=='run')shift(D.id,D.t[0]+x-s.x,D.t[1]+y-s.y)});
+function letGo(e){const D=ctl&&ctl.drag;if(!D||D.p!==e.pointerId)return;ctl.drag=null;if(D.c)return;$('ctl').classList.remove('drag');$(D.id)?.classList.remove('held');
+ if(e.type==='pointerup'&&D.far>5){const taken=btnFixed();for(const id in BTN){const s=id!==D.id&&(D.id!=='run'||id==='bF')&&btnSpot(id);if(s)taken.push(s,...(id==='run'?leanSpots():[]))}
+  const q=findRoom({...D.s,x:D.x,y:D.y},taken,D.room),k=tall?'up':'side';BT={...BT,[k]:{...BT[k],[D.id]:toPlace(...q,D.room)}}}ctlDid()}
+for(const t of['pointerup','pointercancel'])$('ctl').addEventListener(t,letGo);
+const setSegs=()=>seg('help','Aim help',[[0,'Off'],[1,'Some'],[2,'Lots']])+seg('look','Look speed',[[0,'Slow'],[1,'Medium'],[2,'Fast']])+seg('stain','Paint marks',[[0,'Fade after 5 seconds'],[1,'Stay all point']])+seg('fog','Where opps can see you',[[0,'Off'],[1,'Fog'],[2,'Lit']]),setTogs=()=>line('buttons','Move or remove buttons','data-a="buttons"')+[['duck','Crouch behind bunkers by itself'],['snap','Shoot also peeks out'],['sideLean','Hold beside the stick to lean'],['marks','Arrows over opps you can see'],['recap','Replay when you get hit'],['chat','Chat, and who got who'],['left','Second Shoot button on the left'],['sound','Sound'],['swap','Swap thumbs'],['lookY','Invert look up and down'],['lookX','Invert look left and right']].map(togBtn).join('');
 function menu(){dress();$('cols').innerHTML=TC.map((c,i)=>`<button data-k="color" data-v="${i}" aria-label="${TCN[i]}" aria-pressed="${opt.color===i}" style="background:${c}"></button>`).join('');
  $('rec').innerHTML='<dl>'+[['Matches won',RC.w+' of '+RC.m],['Points won',RC.pts],['Hits',RC.hits],['Shots per hit',RC.hits?Math.round(RC.shots/RC.hits):'None'],['Longest hit',RC.long?Math.round(RC.long)+' ft':'None'],['Most hits in 60 s',RC.drill||'None'],['Distance run',(RC.run/5280).toFixed(1)+' mi']].map(q=>`<div><dt>${q[0]}</dt><dd>${q[1]}</dd></div>`).join('')+'</dl>';const n=loadGames().length,t=loadTimes(layoutKey).length;
  $('acts').innerHTML=tile('plans','Plays','id="plans"')+tile('tilt','Tilt to aim','id="tilt" aria-pressed="'+opt.tilt+'"')+(opt.mode==='practice'?tile('place','Place players','id="placeb"'):opt.mode==='drill'?opt.dk==='break'?tile('times','Your times'+(t?' ('+t+')':''),'id="timesb"'):'':n?tile('stats','Game stats ('+n+')','id="statsb"'):'');$('segs').innerHTML=seg('mode','Game',[['match','Match'],['drill','Drills'],['practice','Practice']],1)+(opt.mode==='drill'?'':seg('size','Players',[[1,'1v1'],[3,'3v3'],[5,'5v5']]))+(opt.mode==='match'?seg('race','Length',[[6,'Race to 6'],[0,'Unlimited']])+'<p class="nt">'+(opt.race?'First to 6 points, on a 15 minute game clock. If it’s tied when time runs out, the next point wins.':'Keeps playing points, and keeps score, until you stop.')+'</p>':opt.mode==='practice'?'<p class="nt">Put anyone anywhere, on both teams, and start from there. Or press Play for the usual start.</p>'+togBtn(['stayOut','Hit opps stay out until you win']):drillMenu())+seg('div','Opponent',DIVS.map((d,i)=>[i,d.n]));
  $('segs2').innerHTML=seg('marker','Marker',Object.entries(MARK).map(([k,v])=>[k,v.n]))+gunSegs()+seg('style','Opponent plays',[['any','Any'],...Object.entries(STY).map(([k,v])=>[k,v.n])]);
  $('segs3').innerHTML=setSegs();
- $('togs').innerHTML=setTogs();$('maps').innerHTML=mapTogs();$('views').innerHTML=viewCtl();$('hud').classList.toggle('tp',!!opt.view3);document.body.classList.toggle('swap',opt.swap);document.body.classList.toggle('few',!opt.all);document.body.classList.toggle('peeks',!opt.snap||!opt.sideLean);$('bG').hidden=!opt.left}
+ $('togs').innerHTML=setTogs();$('maps').innerHTML=mapTogs();$('views').innerHTML=viewCtl();$('hud').classList.toggle('tp',!!opt.view3);document.body.classList.toggle('swap',opt.swap);placeBtns()}
 // The menus' icons, in the app's line style
 const IC={close:'<path d="M6 6l12 12M18 6L6 18"/>',plans:'<path d="M9 4h6v3H9zM9 5.5H6V20h12V5.5h-3M9 12h6M9 16h4"/>',stats:'<path d="M5 20V11M12 20V4M19 20v-6"/>',place:'<circle cx="12" cy="7" r="3"/><path d="M6 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/>',times:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2h5"/>',
  settings:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>',view:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',quit:'<path d="M14 4h5v16h-5M4 12h10M8 8l-4 4 4 4"/>',again:'<path d="M20 11a8 8 0 1 0-1 5M20 5v6h-6"/>',finish:'<path d="M6 21V4h12l-3 4 3 4H6"/>',
  map:'<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M12 5v14M7 10v4M17 10v4"/>',mapUs:'<circle cx="9" cy="8" r="3"/><path d="M3 19v-1a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v1M16 5.5a3 3 0 0 1 0 5M18 14a4 4 0 0 1 3 4v1"/>',mapOpp:'<circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',mapDead:'<path d="M4 4h16v16H4zM4 12l8-8M4 20L20 4M12 20l8-8"/>',
+ buttons:'<circle cx="8" cy="8" r="4"/><circle cx="17" cy="15" r="4"/><path d="M4 18h5M6.5 15.5v5"/>',
  tilt:'<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 9v6M21 9v6"/>'};
 const ic=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[k]+'</svg>',tile=(k,n,at)=>`<button class="tile" ${at}>${ic(k)}${n}</button>`,line=(k,n,at)=>`<button class="li" ${at}>${ic(k)}${n}</button>`;
 const togBtn=([k,n])=>`<button class="tog" data-t="${k}" aria-pressed="${opt[k]}">${n}</button>`,MAPS=[['map','Minimap'],['mapUs','Team'],['mapOpp','Opps'],['mapDead','Dead zones']];
@@ -960,7 +1009,7 @@ $('vb').onclick=()=>{if(!paused)setPause(true);if(paused)viewCard()};
 function viewShow(){$('hud').classList.toggle('tp',!!opt.view3);if($('card').classList.contains('sheet')&&!$('card').hidden)viewCard();if(!$('menu').hidden)$('views').innerHTML=viewCtl();still3=0}
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.r;if(!k)return;const q=SL.find(q=>q[0]===k);opt[k]=+e.target.value;e.target.style.setProperty('--at',(opt[k]-q[2])/(q[3]-q[2]));e.target.nextElementSibling.textContent=q[5](opt[k]);save();still3=0});
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.r)viewShow()});
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.dataset.a==='viewreset'){for(const q of SL)opt[q[0]]=DEF[q[0]];save();viewShow()}else if(b.dataset.a==='view')b.classList.contains('on')?pauseCard():viewCard();else if(b.dataset.a==='viewok')pauseCard();else if(b.dataset.k==='view3'&&b.closest('#card')){opt.view3=+b.dataset.v;save();viewShow()}});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.dataset.a==='viewreset'){for(const q of SL)opt[q[0]]=DEF[q[0]];save();viewShow()}else if(b.dataset.a==='view')b.classList.contains('on')?pauseCard():viewCard();else if(b.dataset.a==='viewok')pauseCard();else if(b.dataset.a==='buttons')openCtl();else if(b.dataset.k==='view3'&&b.closest('#card')){opt.view3=+b.dataset.v;save();viewShow()}});
 function tiltNote(){opt.tilt=false;save();menu();$('tn').hidden=false}
 $('menu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='tilt'){opt.tilt=!opt.tilt;save();menu();$('tn').hidden=true;if(opt.tilt)startTilt().then(ok=>{if(!ok)tiltNote()});else stopTilt();return}
  if(b.dataset.k){const v=b.dataset.v;opt[b.dataset.k]=isNaN(v)?v:+v;if(b.dataset.k==='stain')clearPaint();if(b.dataset.k==='size'||b.dataset.k==='color'){dress();spawn(true)}}else if(b.dataset.t){opt[b.dataset.t]=!opt[b.dataset.t];}else if(b.id==='lb'){switching($('lays').hidden);return}else if(b.dataset.lay){switching(false);goLayout(+b.dataset.lay);menu();return}else if(b.id==='placeb'){wasSize=opt.size;openPlace();return}else if(b.id==='timesb'){BK={sel:null};timesCard();return}else if(b.id==='statsb'){savedStats();return}else if(b.id==='plans'){wasSize=opt.size;openPlans();return}else if(b.id==='play'){startMatch();return}save();menu()});
@@ -985,7 +1034,7 @@ for(const[i,f]of[['bD',()=>S.dive=true],['bR',()=>S.rel=true],['bP',()=>S.peek=!
 ov.addEventListener('pointerdown',pdown);addEventListener('pointermove',pmove);addEventListener('pointerup',pup);addEventListener('pointercancel',pup);
 for(const t of['touchstart','touchmove'])for(const e of[ov,$('hud')])e.addEventListener(t,e=>{if(!e.target.closest('#pause,#vb'))e.preventDefault()},{passive:false});
 addEventListener('gesturestart',e=>e.preventDefault());addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(e.repeat)return;if(gl)audio();S.keys[k]=true;if($('hud').hidden)return;if(k===' '){S.dive=true;e.preventDefault()}if(k==='r')S.rel=true;if(k==='q')S.peek=!S.peek;if(k==='z')S.zoom=!S.zoom;if(k==='c')crouch();if(k==='x'){const p=P[0];if(hyp(p.vx,p.vy)>12)S.move={k:'slide',a:Math.atan2(p.vy,p.vx)}}if(k==='escape')setPause(!paused)});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(e.repeat)return;if(gl)audio();if(ctl){if(k==='escape')closeCtl();return}S.keys[k]=true;if($('hud').hidden)return;if(k===' '){S.dive=true;e.preventDefault()}if(k==='r')S.rel=true;if(k==='q')S.peek=!S.peek;if(k==='z')S.zoom=!S.zoom;if(k==='c')crouch();if(k==='x'){const p=P[0];if(hyp(p.vx,p.vy)>12)S.move={k:'slide',a:Math.atan2(p.vy,p.vx)}}if(k==='escape')setPause(!paused)});
 addEventListener('keyup',e=>S.keys[e.key.toLowerCase()]=false);
 addEventListener('resize',resize);document.addEventListener('visibilitychange',()=>{if(document.hidden){setPause(true);hush()}});
 
