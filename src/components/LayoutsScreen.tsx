@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { EventInfo, Layout } from '../lib/types';
 import { deleteLayout, listLayouts, loadLayout, newId, saveLayout, type LayoutSummary } from '../lib/store';
-import { codeToLayout, shareLayoutFile } from '../lib/share';
+import { addSentBreakouts, codeToLayout, shareLayoutFile } from '../lib/share';
 import { Confirm, Sheet, TextPrompt, useToast } from './Sheet';
 import { formatDates } from '../lib/marks';
 import PageHead from './PageHead';
@@ -12,6 +12,7 @@ import { pickEvent } from '../events/pick';
 import type { DodgyEvent } from '../events/types';
 import EventSheet, { STATUS } from './EventSheet';
 import { NAMES } from '../lib/names';
+import { copyBreakouts } from '../track/store';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -101,7 +102,7 @@ export default function LayoutsScreen({
 
   useDodgyItems([
     { key: 'layout', label: 'New layout', icon: LINE_ICON.plus, onClick: () => startNew(), page: true },
-    { key: 'import', label: 'Import', icon: LINE_ICON.import, onClick: () => setImporting(true), page: true },
+    { key: 'import', label: 'Import', icon: LINE_ICON.import, onClick: () => { setImportError(''); setImporting(true); }, page: true },
     { key: 'bunkers', label: 'Bunkers', icon: LINE_ICON.bricks, onClick: onLibrary },
   ]);
 
@@ -126,6 +127,7 @@ export default function LayoutsScreen({
     }
     delete copy.eventId;
     await saveLayout(copy);
+    if (!clean) await copyBreakouts(s.id, copy.id);
     // A copy stays in the same event as the original.
     if (l.eventId) await moveLayout(copy.id, l.eventId);
     refresh();
@@ -166,8 +168,8 @@ export default function LayoutsScreen({
     try {
       const l = codeToLayout(text);
       await saveLayout(l);
+      await addSentBreakouts(l.id, text);
       setImporting(false);
-      setImportError('');
       onOpen(l.id, !l.bunkers.length);
     } catch (e) {
       setImportError(e instanceof Error ? e.message : 'Could not read that layout.');
@@ -181,7 +183,7 @@ export default function LayoutsScreen({
       {items.length === 0 && events.length === 0 ? (
         <div className="empty">
           <p>No layouts yet.</p>
-          <p className="muted">Start one for each tournament. Everything is saved on this iPad, so it works with no signal.</p>
+          <p className="muted">Start one for each tournament. Everything is saved on this device, so it works with no signal.</p>
           <button className="btn primary big" onClick={() => startNew()}>+ New layout</button>
         </div>
       ) : (
@@ -378,7 +380,7 @@ export default function LayoutsScreen({
       {toDelete && (
         <Confirm
           title="Delete layout?"
-          message={`“${toDelete.name}” will be removed from this iPad.`}
+          message={`“${toDelete.name}” will be removed from this device.`}
           okLabel="Delete"
           danger
           onOk={async () => {

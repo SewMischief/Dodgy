@@ -295,6 +295,7 @@ test('an unsure shooter doesn’t take the out with it', () => {
 
 test('a name with an apostrophe is that player', () => {
   const c = parseVoice('D’Acquisto out', { ...ctx, players: [P('A', 'd', '', "Alex D'Acquisto")] });
+  assert.deepEqual(splitCalls('D’Acquisto, snake 1', { ...ctx, players: [P('A', 'd', '', "Alex D'Acquisto")] }), ['D’Acquisto, snake 1']);
   assert.deepEqual([c.cmds[0]?.kind, c.near], ['out', undefined]);
 });
 

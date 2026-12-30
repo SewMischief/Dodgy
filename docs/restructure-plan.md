@@ -467,8 +467,9 @@ the packed size is shown.
 out anywhere (Home, the event page, or Build's Event info) packs the event into one plain JSON text file,
 `archive:<id>` (layouts, layers, breakouts, tournament, and tracked matches; about 40 KB for a World Cup). The
 layouts leave the live lists only after the pack reads back whole. The tournament and matches stay live, so Stats and
-team pages keep counting them without reading the Archive. No gzip: text stays readable and is already small. Field
-photos stay on the iPad (not in a shared file). Reopen (here, on Home, or on the event page) puts everything back.
+team pages keep counting them without reading the Archive. No gzip: text stays readable and is already small. A
+shared file leaves out field photos, recordings, to-dos, and any notes that aren't the team's. Reopen (here, on Home,
+or on the event page) puts everything back.
 Copy as new event, Share file, and Import archive file work. The close-out checks in the mockup wait for later.
 Travel (Phase 4) waits too (Goldy, Dec 11).
 

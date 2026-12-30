@@ -55,10 +55,9 @@ export default function ThisDevice({ onRestore }: { onRestore: (b: { text: strin
 
   const bring = async (files: File[]) => {
     const out: string[] = [];
-    const me = (await import('../track/store')).loadPrefs().then((p) => p.me).catch(() => undefined);
     for (const f of files) {
       try {
-        const r = await (await import('../lib/bringIn')).bringIn(await f.text(), await me);
+        const r = await (await import('../lib/bringIn')).bringIn(await f.text());
         if ('backup' in r) onRestore(r.backup);
         else out.push(r.message);
       } catch (e) {

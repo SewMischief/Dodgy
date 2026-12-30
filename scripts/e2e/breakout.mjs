@@ -286,7 +286,8 @@ async function run(name) {
   await page.reload();
   await page.waitForSelector('.editor');
   await page.locator('.dm-btn:visible').click();
-  await page.getByText('Play breakouts').click();
+  await page.getByRole('button', { name: 'Breakouts', exact: true }).click();
+  await page.getByRole('button', { name: 'Drawn in Plan' }).click();
   await page.waitForSelector('.bk-deck');
   await page.getByLabel('Play', { exact: true }).click();
   await page.getByLabel('Pause').waitFor();

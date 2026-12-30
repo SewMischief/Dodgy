@@ -13,7 +13,7 @@ import { unmirror } from '../lib/turnHandle';
 import { endsOnCancel, type TrayDrag } from '../lib/trayDrag';
 import { freeSpot, makeBunker, removeBunker, SNAP_FT, updateBunker } from '../lib/edit';
 import { dataUrlToFile, layersFile, layersFromText, layoutFile, layoutToCode, safeFileName, shareFiles, shareLayoutFile } from '../lib/share';
-import { creditMarks, mergeMarks } from '../lib/layerShare';
+import { creditMarks, mergedText, mergeMarks } from '../lib/layerShare';
 import { LAYERS, formatDates, layerShown, marksOf, pathToMark, shows } from '../lib/marks';
 import { framePicture } from '../lib/picture';
 import FieldCanvas, { centroid, standsOnEnd, type FieldApi, type Selection } from './FieldCanvas';
@@ -59,6 +59,7 @@ const View3D = lazy(() => import('./View3D'));
 const NotesSheet = import.meta.env.MODE === 'field' ? null : lazy(() => import('../notes/NotesSheet'));
 const NoteFiles = import.meta.env.MODE === 'field' ? null : lazy(() => import('../notes/NoteFiles'));
 const BreakoutEditor = import.meta.env.MODE === 'field' ? null : lazy(() => import('../track/BreakoutEditor'));
+const ourBreakouts = import.meta.env.MODE === 'field' ? null : (id: string) => import('../track/ours').then((t) => t.loadOurs(id));
 // Only the small frame around the game. Waiting for it as a lazy part held Play back 0.3 s; the game itself loads in the frame.
 import PlayGame from '../play/PlayGame';
 import type { GoTo } from '../play/setup';
@@ -71,6 +72,7 @@ import RemoveConfirm from '../sandbox/RemoveConfirm';
 import { removeWords } from '../sandbox/removeWords';
 import { APP_NAME, SHOT_SIM, SOLO } from '../lib/solo';
 import { PLAN_BREAKOUT } from '../track/store';
+import type { Breakout } from '../track/types';
 import { DM_ICON, DodgyNavContext, closeDodgyMenu, type PageItem } from './DodgyMenu';
 import { fieldLocked, lockMessage } from '../lib/fieldLock';
 import type { SandboxMode } from '../sandbox/store';
@@ -87,6 +89,7 @@ const snap = (l: Layout): Snapshot => ({ bunkers: l.bunkers, zones: l.zones, mar
 /** The folded Bunkers chip shows these three (Goldy: Can, Dorito, Mini wedge). */
 const CHIP_BUNKERS = ['can', 'dorito', 'wedge'];
 const SHOW_SWATCH = { zones: '#5cb8ff', names: '#ffffff' };
+const NOT_SAVED = 'Not saved. This device may be out of room.';
 const ZONE_COLORS = ['#ffd24a', '#4ad7ff', '#ff6b9a', '#9bff6b', '#c49bff'];
 
 interface Props {
@@ -97,10 +100,10 @@ interface Props {
   onBack: () => void;
   /** Open in the field walk (true) or the layout editor (false). Unset = walk if the layout has bunkers. */
   walk?: boolean;
-  onSection?: (walk: boolean) => void;
   /** Review: view only (players). Layers can be shown or hidden, nothing can be changed. */
   review?: boolean;
-  onReview?: (on: boolean) => void;
+  /** Build, Walk, or Plan was opened from here. Called once for each change. */
+  onMode?: (m: SandboxMode) => void;
   /** Build, Walk, Plan, and Play, with the one field menu: what it lists, and what it can do to this field. */
   sandbox: FieldList;
   /** Opened from a slide (Slide-A): start on the spot it was taken from. */
@@ -111,7 +114,7 @@ interface Props {
 
 const NO_BUNKERS: PlacedBunker[] = [];
 
-export default function Editor({ layoutId, library, settings, onSettings, onBack, walk: walkProp, onSection, review = false, onReview, sandbox, spot, play }: Props) {
+export default function Editor({ layoutId, library, settings, onSettings, onBack, walk: walkProp, review = false, onMode, sandbox, spot, play }: Props) {
   const [layout, setLayout] = useState<Layout | null>(null);
   /** An event's field, on the Fields screen or an event page: it locks once saved. */
   const eventField = !!sandbox.event;
@@ -126,8 +129,12 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   /** Fields step 2: an event's saved field is locked; "Unlock to fix" opens Build for this visit only. */
   const [unlocked, setUnlocked] = useState(false);
   const [asking, setAsking] = useState(false);
-  /** Playing the breakouts drawn here (Goldy, Dec 22). */
-  const [playing, setPlaying] = useState(false);
+  /** The breakout that's open (Goldy, Dec 22): the one drawn here, or one saved with this field. */
+  const [playing, setPlaying] = useState<string | null>(null);
+  const [savedBreakouts, setSavedBreakouts] = useState<Breakout[]>([]);
+  useEffect(() => {
+    if (!playing) void ourBreakouts?.(layoutId).then(setSavedBreakouts).catch(() => {});
+  }, [layoutId, playing]);
   // Plan: naming bunkers (bunker names are a layer, like lanes and breakouts).
   const [naming, setNaming] = useState(false);
   // Naming: the names strangers see, instead of our codes (Goldy's pick SN-C1).
@@ -161,6 +168,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [past, setPast] = useState<Step[]>([]);
   const [future, setFuture] = useState<Step[]>([]);
   const logos = useLogos(layout, (was) => {
+    typing.current = '';
     setPast((s) => [...s.slice(-99), { logos: was }]);
     setFuture([]);
   });
@@ -170,7 +178,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [prompt, setPrompt] = useState<null | { kind: 'rename' } | { kind: 'remove' } | { kind: 'zoneName'; points: number[] } | { kind: 'markName'; id: string } | { kind: 'myName' }>(null);
   // Fields' one menu (Menu-D) gathers the open view's options here.
   const [fieldMenu] = useState(makeFieldMenuStore);
-  const [menu, setMenu] = useState<null | 'event' | 'export' | 'notes' | 'nxl' | 'saved'>(null);
+  const [menu, setMenu] = useState<null | 'event' | 'export' | 'notes' | 'nxl' | 'saved' | 'breakouts'>(null);
   const notes = layout?.notes ?? [];
   const box = useNoteBox();
   const noting = box.open && !SOLO;
@@ -189,6 +197,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const [ghost, setGhost] = useState<null | { typeId: string; x: number; y: number }>(null);
   const [icons, setIcons] = useState<Record<string, string>>(() => cachedBunkerIcons(library) ?? {});
   const fieldRef = useRef<FieldApi>(null);
+  /** Build has no flat field. It's put in behind the 3D only while its picture is made. */
+  const [flat, setFlat] = useState(false);
   /** The field's 3D view: where the middle of the screen and a finger land on the field. */
   const api3d = useRef<FieldEditApi | null>(null);
   const [photoImg, setPhotoImg] = useState<HTMLImageElement | null>(null);
@@ -211,7 +221,14 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   }, [library, palette.body, palette.cap]);
 
   // Saves the field a moment after each change (see the auto-save below).
-  const saver = useMemo(() => makeSaver<Layout>((l) => void saveLayout(l)), []);
+  /** The last save didn't land, which almost always means the device is full. It's said until one does. */
+  const [unsaved, setUnsaved] = useState(false);
+  const store = useCallback(async (l: Layout): Promise<boolean> => {
+    const ok = await saveLayout(l).then(() => true, () => false);
+    setUnsaved(!ok);
+    return ok;
+  }, []);
+  const saver = useMemo(() => makeSaver(store), [store]);
   useEffect(() => {
     // Switching fields saves the one being left first.
     saver.now();
@@ -292,12 +309,19 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     if (notes !== before) put({ ...l, notes });
   });
 
+  /** The name being typed: all of it is one Undo step, until something else changes or gets picked. */
+  const typing = useRef('');
+  useEffect(() => {
+    typing.current = '';
+  }, [selected]);
+
   /** Apply a change and remember the previous state for Undo. */
   const commit = useCallback((fn: (l: Layout) => Layout, before?: Snapshot) => {
     const l = layoutRef.current;
     if (!l) return;
     const next = fn(l);
     if (next === l && !before) return;
+    typing.current = '';
     setPast((p) => [...p.slice(-99), before ?? snap(l)]);
     setFuture([]);
     put({ ...next, updatedAt: Date.now() });
@@ -319,6 +343,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
 
   const undo = () => {
     if (!layout || past.length === 0) return;
+    typing.current = '';
     const prev = past[past.length - 1];
     setPast((p) => p.slice(0, -1));
     if ('logos' in prev) {
@@ -332,6 +357,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   };
   const redo = () => {
     if (!layout || future.length === 0) return;
+    typing.current = '';
     const nxt = future[0];
     setFuture((f) => f.slice(1));
     if ('logos' in nxt) {
@@ -416,11 +442,16 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     };
   });
 
-  /** Plan's drawn breakouts, played on their own screen. */
-  const playBreakouts: PageItem | null =
-    walk && layout && marksOf(layout).some((m) => m.layer === 'breakout' && m.points.length >= 4)
-      ? { key: 'play', label: 'Play breakouts', icon: DM_ICON.play, onClick: () => void saveLayout(layout).then(() => setPlaying(true)) }
-      : null;
+  /** Plan's drawn breakouts, played on their own screen, and the saved ones, which may have come with a team plan. */
+  const hasDrawn = !!layout && marksOf(layout).some((m) => m.layer === 'breakout' && m.points.length >= 4);
+  const playDrawn = () => void (layout && store(layout).then((ok) => ok && setPlaying(PLAN_BREAKOUT + layout.id)));
+  const playBreakouts: PageItem | null = !walk
+    ? null
+    : savedBreakouts.length
+      ? { key: 'play', label: 'Breakouts', icon: DM_ICON.play, onClick: () => setMenu('breakouts'), page: true }
+      : hasDrawn
+        ? { key: 'play', label: 'Play breakouts', icon: DM_ICON.play, onClick: playDrawn }
+        : null;
   useGuidePage('sandbox');
 
   // What the bunkers block for the 2D shot simulator.
@@ -493,10 +524,9 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     closeDodgyMenu();
     try {
       const incoming = layersFromText(await f.text());
-      const { added } = mergeMarks(marksOf(layout), incoming);
-      if (!added) return flash('You already have those lines');
-      commit((l) => ({ ...l, marks: mergeMarks(marksOf(l), incoming).marks }));
-      flash(`Added ${added} line${added > 1 ? 's' : ''}`);
+      const { added, changed, kept } = mergeMarks(marksOf(layout), incoming, settings.myName);
+      if (added || changed) commit((l) => ({ ...l, marks: mergeMarks(marksOf(l), incoming, settings.myName).marks }));
+      flash(mergedText(added, changed, kept));
     } catch {
       flash("That file doesn't have layers in it");
     }
@@ -510,11 +540,13 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
     setMenu(null);
   };
 
-  /** Typing a name saves as you go; a nudge or turn is one undo step. */
+  /** Typing a name saves as you go, and is one Undo step; so is each nudge or turn. */
   const nameEdit = (list: 'bunkers' | 'zones', id: string, patch: Partial<Named>) => {
     const apply = (l: Layout): Layout => ({ ...l, [list]: (l[list] as Array<Named & { id: string }>).map((x) => (x.id === id ? { ...x, ...patch } : x)), updatedAt: Date.now() });
-    if ('nameAt' in patch) commit(apply);
-    else put(apply(layout));
+    const what = [list, id, ...Object.keys(patch)].join();
+    if (typing.current === what) return put(apply(layoutRef.current ?? layout));
+    commit(apply);
+    if (!('nameAt' in patch)) typing.current = what;
   };
   // Zones are Plan layers too.
   const startZone = () => {
@@ -550,8 +582,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   /** The 2D layout as a picture, with the tournament name and dates on top. */
   const layoutPicture = async (): Promise<File | null> => {
     setSelected(null);
+    setFlat(true);
     await new Promise((r) => setTimeout(r, 50));
     const url = fieldRef.current?.picture(16);
+    setFlat(false);
     if (!url) return null;
     const framed = await framePicture(url, layout.event?.name || layout.name, [formatDates(layout.event?.start, layout.event?.end), layout.event?.place].filter(Boolean).join(' · '));
     return dataUrlToFile(framed, safeFileName(layout.name) + '-layout.png');
@@ -595,7 +629,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       l = rest;
     }
     put(l);
-    await saveLayout(l);
+    if (!(await store(l))) return;
     if (old && !l.backdrop) await dropPhoto(old.photo, l.id);
     flash(old && !l.backdrop ? 'Saved · photo removed' : 'Saved');
   };
@@ -621,7 +655,6 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       setWxOpen(false);
     }
     setWalkState(toWalk);
-    onSection?.(toWalk);
   };
   const inWalk = walk === true;
   /**
@@ -647,9 +680,10 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   const goFieldMode = (m: SandboxMode) => {
     if (m !== 'walk' && sandbox.copyFirst) return sandbox.copyFirst();
     if (m === 'make') {
-      if (inWalk) goSection(false);
+      if (!inWalk) return;
+      goSection(false);
       // A locked field stays where it is until the question is answered.
-      if (!locked) onReview?.(false);
+      if (!locked) onMode?.('make');
       return;
     }
     if (!inWalk) {
@@ -661,12 +695,12 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       setMode('edit');
       setNaming(false);
     }
-    onReview?.(m === 'walk');
+    onMode?.(m);
   };
   if (!fieldMake) api3d.current = null;
 
   const copyCode = async () => {
-    const code = layoutToCode(layout);
+    const code = layoutToCode(layout, savedBreakouts);
     try {
       await navigator.clipboard.writeText(code);
       flash('Layout code copied');
@@ -732,8 +766,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   /** The layout has a new photo, or none. That's saved first, so it never points at a picture that's gone. */
   const letGo = async (photo: string) => {
     const l = layoutRef.current;
-    if (!l) return;
-    await saveLayout(l);
+    if (!l || !(await store(l))) return;
     await dropPhoto(photo, l.id);
   };
   const removePhoto = () => {
@@ -1028,7 +1061,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
   if (playing && BreakoutEditor)
     return (
       <Suspense fallback={<div className="loading">Loading…</div>}>
-        <BreakoutEditor layoutId={layout.id} id={PLAN_BREAKOUT + layout.id} library={library} onBack={() => setPlaying(false)} />
+        <BreakoutEditor layoutId={layout.id} id={playing} library={library} look={!!sandbox.copyFirst} onBack={() => setPlaying(null)} />
       </Suspense>
     );
 
@@ -1065,7 +1098,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
 
       <div className="editor-body">
         <main className="field-area">
-          {inWalk && <FieldCanvas
+          {(inWalk || flat) && <FieldCanvas
             ref={fieldRef}
             layout={layout}
             library={library}
@@ -1073,7 +1106,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             selected={noteOn ? { kind: noteOn.kind === 'shot' ? 'mark' : noteOn.kind, id: noteOn.id } : cardId && !naming ? { kind: 'bunker', id: cardId } : selected}
             mode={mode}
             sight={sight}
-            sim={view3d ? null : sim}
+            sim={view3d || fieldMake ? null : sim}
             simBlockers={simBlockers}
             onSim={(s, final) => setSim(layoutId, s, final)}
             pubLabels={pubNames}
@@ -1145,7 +1178,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               <NameControls
                 item={selBunker}
                 autoFocus
-                hint={`Name it (e.g. Viper) · ${selType.name}`}
+                hint={`Name it (e.g. Snake 1) · ${selType.name}`}
                 onChange={(patch) => nameEdit('bunkers', selBunker.id, patch)}
               />
               <NameSideChips side={settings.nameSide} onSide={(nameSide) => onSettings({ nameSide })} flip={settings.nameFlip} onFlip={(nameFlip) => onSettings({ nameFlip })} />
@@ -1225,6 +1258,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             commit((l) => ({ ...l, zones: [...l.zones, z] }));
             setPrompt(null);
           }}
+          keep
           onClose={() => setPrompt(null)}
         />
       )}
@@ -1285,7 +1319,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               className="ss-item primary"
               onClick={async () => {
                 closeDodgyMenu();
-                const r = await shareLayoutFile(layout);
+                const r = await shareLayoutFile(layout, savedBreakouts);
                 if (r !== 'cancelled') flash(r === 'shared' ? 'Saved or sent' : 'File saved');
               }}
             >
@@ -1296,7 +1330,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               className="ss-item"
               onClick={() => {
                 closeDodgyMenu();
-                void (view3d && slide3d.current ? slide3d.current() : takeSlide());
+                void (slide3d.current ?? takeSlide)();
               }}
             >
               <span className="ss-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg></span>
@@ -1307,7 +1341,7 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
               disabled={!slideCount}
               onClick={async () => {
                 closeDodgyMenu();
-                const r = await shareFiles([...slideFiles(), layoutFile(layout)], layout.name);
+                const r = await shareFiles([...slideFiles(), layoutFile(layout, savedBreakouts)], layout.name);
                 if (r !== 'cancelled') flash(r === 'shared' ? 'Pack sent' : 'Pack saved');
               }}
             >
@@ -1356,6 +1390,17 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             }
           />
         </Suspense>
+      )}
+
+      {menu === 'breakouts' && (
+        <Sheet title="Breakouts" onClose={() => setMenu(null)}>
+          <div className="menu-list">
+            {hasDrawn && <button className="btn" onClick={() => { setMenu(null); closeDodgyMenu(); playDrawn(); }}>Drawn in Plan</button>}
+            {savedBreakouts.map((b) => (
+              <button key={b.id} className="btn" onClick={() => { setMenu(null); closeDodgyMenu(); setPlaying(b.id); }}>{b.name}</button>
+            ))}
+          </div>
+        </Sheet>
       )}
 
       {menu === 'nxl' && (
@@ -1424,12 +1469,12 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
             setSight(null);
             setWxOpen(false);
             setWalkState(false);
-            onSection?.(false);
+            onMode?.('make');
           }}
           onClose={() => setAsking(false)}
         />
       )}
-      <Toast text={toast} />
+      <Toast text={unsaved ? NOT_SAVED : toast} />
     </div>
     </FieldMenuContext.Provider>
   );

@@ -10,7 +10,7 @@ import { newId } from '../lib/store';
  */
 
 import { DAYS } from './keys';
-export { DAYS, SUNDAY_ROUNDS, whenKey } from './keys';
+export { DAYS, SUNDAY_ROUNDS, byWhen } from './keys';
 
 const TIME = /\b(\d{1,2}):(\d{2})\s*([AaPp])\.?\s*[Mm]\b/g;
 const DAY = /\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*\.?,?(?:\s+(\d{1,2})\s+([A-Z][a-z]{2}))?/;

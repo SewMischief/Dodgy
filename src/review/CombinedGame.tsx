@@ -191,7 +191,7 @@ export default function CombinedGame({ gameKey, library, up }: { gameKey: string
               <PointField p={p} look={look} />
               {here.map((k) => (
                 <button key={k.id} className={'cg-ask' + (k.settled ? '' : ' open')} onClick={() => settle([{ kind: 'spot', id: k.id }])}>
-                  <b>{k.what === 'won' ? 'Who won' : k.what === 'five' ? 'Who played' : who(k.team!, k.player!)}</b>
+                  <b>{k.what === 'same' ? 'One point, or two' : k.what === 'won' ? 'Who won' : k.what === 'five' ? 'Who played' : who(k.team!, k.player!)}</b>
                   <span>{k.settled ? sidesOf(k).map((i) => text(k.options[i], k)).join(', then ') || 'Left open' : k.options.map((o) => text(o, k)).join(' or ') + '?'}</span>
                   <span aria-hidden>›</span>
                 </button>
@@ -253,7 +253,7 @@ function Grid({ c, teams, at, onPoint, name, who, place, onAsk }: { c: Combined;
                   const ask = c.conflicts.find((q) => q.pointIndex === i && !q.player && !q.settled && (!q.team || q.team === k));
                   return (
                     <th key={p.id} className={i === at ? 'now' : ''}>
-                      {ask ? <button className="cg-q" onClick={() => onAsk(ask)} aria-label={`Scouts disagree about who ${ask.what === 'won' ? 'won' : 'played'} point ${i + 1}`}>{i + 1}?</button> : <button onClick={() => onPoint(i)} aria-label={`Point ${i + 1}`}>{i + 1}</button>}
+                      {ask ? <button className="cg-q" onClick={() => onAsk(ask)} aria-label={ask.what === 'same' ? `Is point ${i + 1} one point, or two?` : `Scouts disagree about who ${ask.what === 'won' ? 'won' : 'played'} point ${i + 1}`}>{i + 1}?</button> : <button onClick={() => onPoint(i)} aria-label={`Point ${i + 1}`}>{i + 1}</button>}
                     </th>
                   );
                 })}
@@ -326,6 +326,7 @@ function PointField({ p, look }: { p: Point; look: Look }) {
 }
 
 const TITLE: Record<Conflict['what'], (n: string) => string> = {
+  same: () => 'Is this one point, or two?',
   won: () => 'Who won this point?',
   five: () => 'Who played this point?',
   breakout: (n) => `Where did ${n} break to?`,
@@ -377,7 +378,7 @@ function SpotAsk({ k, p, look, onPick }: { k: Conflict; p: Point; look: Look; on
       <div>
         <h2>{TITLE[k.what](name)}</h2>
         <div className="cg-when">
-          <span className="muted small">Point {k.pointIndex + 1}{k.what === 'breakout' ? ', off the break' : k.what === 'spot' ? ', after the break' : k.what === 'five' ? `, ${look.team(k.team!)}` : ''}</span>
+          <span className="muted small">Point {k.pointIndex + 1}{k.what === 'breakout' ? ', off the break' : k.what === 'spot' ? ', after the break' : k.what === 'five' ? `, ${look.team(k.team!)}` : k.what === 'same' ? `. ${listText(k.options[0].names)} logged it at different times.${k.settled ? '' : ' It counts as two until you pick.'}` : ''}</span>
           {places.some((o) => (o.path?.length ?? 0) > 2) && <button className="btn" onClick={play}><Ic n="play" /> Play {places.length > 2 ? 'all' : 'both'}</button>}
         </div>
         <div className="cg-field" ref={ref}>
@@ -402,7 +403,7 @@ function SpotAsk({ k, p, look, onPick }: { k: Conflict; p: Point; look: Look; on
         {k.options.map((o, i) => (
           <button key={i} className={'cg-side' + (order?.includes(i) || (!order && k.settled && picked.includes(i)) ? ' on' : '')} style={{ borderColor: SIDE[i % SIDE.length] }} onClick={() => tap(i)}>
             <i style={{ background: SIDE[i % SIDE.length] }}>{LETTER[i]}</i>
-            <span><b>{look.text(o, k)}</b><span className="muted small">{o.names.join(', ')}</span></span>
+            <span><b>{look.text(o, k)}</b>{k.what !== 'same' && <span className="muted small">{o.names.join(', ')}</span>}</span>
           </button>
         ))}
         <div className="cg-foot">

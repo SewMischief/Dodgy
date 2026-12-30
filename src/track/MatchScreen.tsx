@@ -4,6 +4,7 @@ import { Circle, Line, Arrow } from 'react-konva';
 import type { BunkerType, Layout } from '../lib/types';
 import { FIELD_LENGTH, FIELD_WIDTH } from '../lib/types';
 import { loadLayout, newId } from '../lib/store';
+import { useKeep } from '../lib/update';
 import { Sheet, TextPrompt, Toast } from '../components/Sheet';
 import { MenuDrop } from '../components/DodgyMenu';
 import FieldView, { useFit } from './FieldView';
@@ -36,13 +37,12 @@ import { classify, centroid, crossing, thin } from './gestures';
 import { bunkerAt, markTarget, runSpot, twoFingers, type PlacedOutline, type Spot } from './select';
 import { footprint, typeById } from '../lib/library';
 import { StaffSheet } from './TrackHome';
-import { hintWords, parseVoice, splitCalls, type Ctx, type VoicePlayer } from './voice';
+import { hintWords, splitCalls, type Ctx, type VoicePlayer } from './voice';
 import BunkerNames from './BunkerNames';
 import { loadMine, saveMine, tagsOf, type Mine } from './myNames';
 import { numbered, spokenPlaces, withMine } from './voicePlaces';
-import { planCalls } from './voicePlan';
+import { planTalk, type PlanRow } from './voicePlan';
 import VoiceCheck, { type Talk } from './VoiceCheck';
-import type { PlanRow } from './voicePlan';
 import type { TrackScreen } from './screen';
 import { GuideLauncher } from '../components/Guide';
 import PickPanel from './PickPanel';
@@ -96,6 +96,7 @@ interface RecentStroke {
 
 export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }: Props) {
   useGuidePage('match');
+  useKeep('scouting');
   const [match, setMatch] = useState<Match | null>(null);
   const [tour, setTour] = useState<Tournament | null>(null);
   const [layout, setLayout] = useState<Layout | null>(null);
@@ -341,7 +342,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
   const pname = (k: TeamKey, pid: string) => {
     if (isUnknown(pid)) return 'Unknown player';
     const p = playerOf(k, pid);
-    return p ? `#${p.number} ${p.name}`.trim() : 'Unknown';
+    return p ? `${p.number ? `#${p.number} ` : ''}${p.name}` : 'Unknown';
   };
   const pshort = (k: TeamKey, pid: string) => {
     const p = playerOf(k, pid);
@@ -879,37 +880,25 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
     const pts = matchRef.current?.points ?? [];
     return t.general === 'match' ? [...pts].reverse().find((p) => p.started) ?? pts[pts.length - 1] : pts.find((p) => p.id === t.note.pointId);
   };
-  /** What the lines would do, point by point (game notes can fix any point they name: "point 3, ..."). */
-  const talkPlan = (t: Talk, lines: string[]) => {
-    const pts = matchRef.current?.points ?? [];
-    const opts = { staff, pname, teamName: (k: TeamKey) => teamOf(k)?.name ?? k, general: !!t.general || t.mode === 'retell', placeName: placeNameAt };
-    // A retelling starts at the break; live calls land on the moment they were made.
-    // With no team moments, a part of the point that's named means all of it.
-    const forPlan = (p: Point): Point => (isOwn(p) ? { ...p, beats: [900, 900, 900] } : p);
-    const startOf = (p: Point) => (t.mode === 'retell' ? { phase: 0 as Phase, beat: 1 } : isOwn(p) ? { phase: (p.beats[2] ? 2 : 1) as Phase, beat: 900 } : { phase: t.note.phase as Phase, beat: t.note.beat });
-    if (t.general !== 'match') {
-      const p = talkPoint(t) ?? (point as Point);
-      const ctx = voiceCtx(p, t.selKey);
-      const plan = planCalls(forPlan(p), lines.map((l) => parseVoice(l, ctx)), startOf(p), opts);
-      return { rows: plan.rows, parts: [{ pid: p.id, plan }] };
-    }
-    // Every line about the same point is planned together, in the order said, so each one is saved and "shot by" finds its out.
-    const rows: PlanRow[] = [];
-    const parts: Array<{ pid: string; plan: ReturnType<typeof planCalls> }> = [];
-    const about = new Map<number, number[]>();
-    lines.forEach((line, i) => {
-      const n = Number(line.match(/\bpoint (?:number )?(\d{1,2})\b/i)?.[1] ?? 0);
-      if (pts[n - 1]) about.set(n, [...(about.get(n) ?? []), i]);
-      else rows[i] = n ? { status: 'skip', label: line, why: `There’s no point ${n}` } : { status: 'note', label: 'Note' };
-    });
-    for (const [n, at] of about) {
-      const p = pts[n - 1];
-      const plan = planCalls(forPlan(p), at.map((i) => parseVoice(lines[i], voiceCtx(p))), startOf(p), opts);
-      plan.rows.forEach((r, k) => (rows[at[k]] = { ...r, label: r.status === 'note' ? r.label : `Point ${n} · ${r.label}`, ...(r.needs !== undefined && { needs: at[r.needs] }) }));
-      parts.push({ pid: p.id, plan });
-    }
-    return { rows, parts };
+  /** What a line without a point's number becomes, where that isn't plain. */
+  const talkTip = (t: Talk) => {
+    const n = match?.points.findIndex((p) => p.id === t.note.pointId) ?? -1;
+    if (t.general !== 'match' && match?.points[n]?.started) return undefined;
+    return `${t.general === 'match' ? '' : `Point ${n + 1} hasn’t started, so these stay notes. `}Say “point 3, …” to fix something in a point.`;
   };
+  /** What the lines would do, point by point. `ticked`: the ones the person left on. */
+  const talkPlan = (t: Talk, lines: string[], ticked?: boolean) =>
+    planTalk(lines, matchRef.current?.points ?? [], {
+      staff,
+      pname,
+      teamName: (k) => teamOf(k)?.name ?? k,
+      general: !!t.general || t.mode === 'retell',
+      placeName: placeNameAt,
+      ticked,
+      about: t.general === 'match' ? undefined : t.note.pointId,
+      at: t.mode === 'live' ? { phase: t.note.phase as Phase, beat: t.note.beat } : undefined,
+      ctx: (p, own) => voiceCtx(p, own ? t.selKey : undefined),
+    });
   /** A bunker's spoken name at a spot, for "not the snake" in a fix label. */
   const placeNameAt = (x: number, y: number) => {
     let best: { name: string; d: number } | undefined;
@@ -967,7 +956,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
    * saved happens only when the person ticked that line.
    */
   const addTalk = (t: Talk, lines: string[], picked: string[]) => {
-    const { rows, parts } = talkPlan(t, picked);
+    const { rows, parts } = talkPlan(t, picked, true);
     let askWinner: Point['winner'] | undefined;
     commit((m) => ({
       ...m,
@@ -989,9 +978,10 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
           }
           // What was said happened by the time they were talking. After the clock was touched, that isn't known.
           const c = m.gameClock;
-          const at = p.id === point?.id && c?.at !== undefined && c.at <= t.note.at ? since(t.note.at) : undefined;
-          if (t.mode === 'live' && plan.end.phase === 2) q.beats = [q.beats[0], q.beats[1], 1];
-          return fromTalk(q, plan.events, t.mode === 'live', at);
+          const live = t.mode === 'live' && p.id === t.note.pointId;
+          const at = live && p.id === point?.id && c?.at !== undefined && c.at <= t.note.at ? since(t.note.at) : undefined;
+          if (live && plan.end.phase === 2) q.beats = [q.beats[0], q.beats[1], 1];
+          return fromTalk(q, plan.events, live, at);
         }
         let events = p.events.filter((e) => !plan.removes.includes(e.id)).map((e) => {
           const fix = plan.patches.find((x) => x.id === e.id);
@@ -1236,7 +1226,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
         <>
           <span className="sel-name">
             <span className="team-dot" style={{ background: colors[selState.team] }} />
-            <span>{pname(selState.team, selState.player).replace(/^#\s+/, '')}</span>
+            <span>{pname(selState.team, selState.player)}</span>
           </span>
           {outAndPenalty}
           <QuickButton className="btn slim-more" onTap={() => setPop({ kind: 'more', key: pkey(selState.team, selState.player) })} aria-label="More">
@@ -1575,6 +1565,7 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
           talk={talks[0]}
           sizeMb={voiceMb}
           pointLabel={`point ${(match.points.findIndex((p) => p.id === talks[0].note.pointId) + 1) || pi + 1}`}
+          tip={talkTip(talks[0])}
           plan={(lines) => talkPlan(talks[0], lines)}
           onGetModel={() => void getVoiceModel(talks[0])}
           onAdd={(lines, picked) => addTalk(talks[0], lines, picked)}
@@ -1709,7 +1700,8 @@ export default function MatchScreen({ id, library, prefs, onPrefs, go, onBack }:
         />
       )}
 
-      {ending && (
+      {/* Its notes being checked open in its place, not under it. */}
+      {ending && !(talkOpen && talks[0]) && (
         <Sheet title={ending.winner === 'none' ? 'No point' : `Point to ${ending.winner === 'A' ? tA?.name : tB?.name}`} onClose={() => setEnding(null)}>
           <p className="muted small">How did it end? (optional)</p>
           <div className="chips">

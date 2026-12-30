@@ -13,6 +13,7 @@ import { UPRISING, breakoutTeam, isUprising, sameTeam } from './logic';
 import { routeOf } from './breakoutPlay';
 import { TeamBadge, TeamLogo } from './badges';
 import { deleteMatch, listMatches, loadBreakouts, loadMatch, loadTournaments, saveBreakouts, saveMatch, saveTournament, type MatchSummary } from './store';
+import { deleteGameNotes } from './gameNotesStore';
 import { exportMatch, exportTournament } from './io';
 import { withHad } from '../events/fromFile';
 import { matchKey, newPoint } from './logic';
@@ -20,7 +21,7 @@ import type { TrackScreen } from './screen';
 import { eventOfTour } from '../events/store';
 import type { DodgyEvent } from '../events/types';
 import FieldThumb from '../sandbox/FieldThumb';
-import { byDay, groupCopies, inProgress, playingNext, scheduledMatch, upNext, type MatchGroup } from './matchList';
+import { byDay, dayLabel, groupCopies, inProgress, playingNext, scheduledMatch, upNext, type MatchGroup } from './matchList';
 import type { Game } from './types';
 
 type Tab = 'matches' | 'teams' | 'breakouts';
@@ -107,9 +108,9 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
 
   return (
     <div className={'home' + (phone ? ' tour-phone' : '')}>
-      {tab === 'matches' && <MatchesTab head={head} tour={tour} layoutId={layoutId} matches={matches} prefs={prefs} go={go} back={back} refresh={refresh} flash={flash} phone={phone} />}
-      {tab === 'teams' && <TeamsTab head={head} tour={tour} onTeams={(teams) => update({ teams })} phone={phone} />}
-      {tab === 'breakouts' && <BreakoutsTab head={head} tour={tour} layoutId={layoutId} go={go} back={back} phone={phone} />}
+      {tab === 'matches' && <MatchesTab head={head} tour={tour} start={event?.start} layoutId={layoutId} matches={matches} prefs={prefs} go={go} back={back} refresh={refresh} flash={flash} phone={phone} />}
+      {tab === 'teams' && <TeamsTab head={head} tour={tour} start={event?.start} onTeams={(teams) => update({ teams })} phone={phone} />}
+      {tab === 'breakouts' && <BreakoutsTab head={head} tour={tour} start={event?.start} layoutId={layoutId} go={go} back={back} phone={phone} />}
       <Toast text={toast} />
     </div>
   );
@@ -117,7 +118,7 @@ export default function TournamentScreen({ id, tab: startTab, prefs, go }: { id:
 
 // ---------------------------------------------------------------------------
 
-function MatchesTab({ head, tour, layoutId, matches, prefs, go, back, refresh, flash, phone }: { head: Head; tour: Tournament; layoutId?: string; matches: MatchSummary[]; prefs: TrackPrefs; go: (s: TrackScreen) => void; back: TrackScreen; refresh: () => void; flash: (t: string) => void; phone: boolean }) {
+function MatchesTab({ head, tour, start, layoutId, matches, prefs, go, back, refresh, flash, phone }: { head: Head; tour: Tournament; start?: string; layoutId?: string; matches: MatchSummary[]; prefs: TrackPrefs; go: (s: TrackScreen) => void; back: TrackScreen; refresh: () => void; flash: (t: string) => void; phone: boolean }) {
   const [creating, setCreating] = useState<{ game?: Game } | null>(null);
   const [toDelete, setToDelete] = useState<MatchSummary | null>(null);
   const [rowMenu, setRowMenu] = useState<MatchGroup | null>(null);
@@ -126,7 +127,7 @@ function MatchesTab({ head, tour, layoutId, matches, prefs, go, back, refresh, f
 
   // Group copies of the same match from different staff.
   const groups = useMemo(() => groupCopies(matches), [matches]);
-  const next = useMemo(() => (phone ? upNext(tour, matches) : undefined), [phone, tour, matches]);
+  const next = phone ? upNext(tour, matches, start) : undefined;
 
   const share = async (mine: MatchSummary) => {
     const m = await loadMatch(mine.id);
@@ -153,6 +154,7 @@ function MatchesTab({ head, tour, layoutId, matches, prefs, go, back, refresh, f
             setCreating(null);
             go({ name: 'match', id: m.id, back });
           }}
+          onOpen={open}
         />
       )}
       {rowMenu && (
@@ -169,11 +171,12 @@ function MatchesTab({ head, tour, layoutId, matches, prefs, go, back, refresh, f
       {toDelete && (
         <Confirm
           title="Delete match?"
-          message="This removes this device's log of the match. Copies on other devices are not touched."
+          message="This removes this device's log of the match, with its notes and recordings. Copies on other devices are not touched."
           okLabel="Delete"
           danger
           onOk={async () => {
             await deleteMatch(toDelete.id);
+            await deleteGameNotes([toDelete.id]);
             setToDelete(null);
             refresh();
           }}
@@ -184,9 +187,24 @@ function MatchesTab({ head, tour, layoutId, matches, prefs, go, back, refresh, f
   );
 
   if (phone) {
-    // Phone (Goldy, Dec 17): the present only. Scouted matches (Game over tapped) stay on the iPad list and in Stats.
+    // Phone (Goldy, Dec 17): the present only. Scouted matches (Game over tapped) fold away under it, to open and fix.
     const live = groups.filter(inProgress);
+    const done = groups.filter((g) => !inProgress(g));
     const nm = next && scheduledMatch(tour, next);
+    const row = (g: MatchGroup, over = false) => (
+      <li key={g.mine.key}>
+        <button className="match-open" onClick={() => open(g.mine)}>
+          <b>
+            <TeamLogo name={teamName(g.mine.teamA)} size={24} /> {shortName(g.mine.teamA)} <span className="score">{g.mine.scoreA}–{g.mine.scoreB}</span> <TeamLogo name={teamName(g.mine.teamB)} size={24} /> {shortName(g.mine.teamB)}
+          </b>
+          <small className="muted">
+            {g.mine.points} point{g.mine.points === 1 ? '' : 's'}{over ? ` · ${dayLabel(g.mine.createdAt, Date.now())}` : !g.mine.dayOnly && ` · ${new Date(g.mine.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`}
+            {g.copies.length > 1 && ` · ${g.copies.length} staff logs`}
+          </small>
+        </button>
+        <button className="btn ghost row-more" onClick={() => setRowMenu(g)} aria-label="More for this match"><Ic n="dots" /></button>
+      </li>
+    );
     return (
       <>
         {header}
@@ -201,25 +219,16 @@ function MatchesTab({ head, tour, layoutId, matches, prefs, go, back, refresh, f
         {byDay(live, Date.now()).map(({ day, groups: gs }) => (
           <section key={day}>
             <h3 className="day-head">{day}</h3>
-            <ul className="match-rows">
-              {gs.map((g) => (
-                <li key={g.mine.key}>
-                  <button className="match-open" onClick={() => open(g.mine)}>
-                    <b>
-                      <TeamLogo name={teamName(g.mine.teamA)} size={24} /> {shortName(g.mine.teamA)} <span className="score">{g.mine.scoreA}–{g.mine.scoreB}</span> <TeamLogo name={teamName(g.mine.teamB)} size={24} /> {shortName(g.mine.teamB)}
-                    </b>
-                    <small className="muted">
-                      {g.mine.points} point{g.mine.points === 1 ? '' : 's'}{!g.mine.dayOnly && ` · ${new Date(g.mine.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`}
-                      {g.copies.length > 1 && ` · ${g.copies.length} staff logs`}
-                    </small>
-                  </button>
-                  <button className="btn ghost row-more" onClick={() => setRowMenu(g)} aria-label="More for this match"><Ic n="dots" /></button>
-                </li>
-              ))}
-            </ul>
+            <ul className="match-rows">{gs.map((g) => row(g))}</ul>
           </section>
         ))}
-        {!live.length && <p className="muted pad small">No match being scouted. Scouted matches are on the iPad list and in Stats.</p>}
+        {!live.length && <p className="muted pad small">No match being scouted.</p>}
+        {done.length > 0 && (
+          <details className="fold">
+            <summary>Finished<span className="fold-count">{done.length}</span></summary>
+            <ul className="match-rows">{done.map((g) => row(g, true))}</ul>
+          </details>
+        )}
         {sheets}
       </>
     );
@@ -262,7 +271,7 @@ function MatchesTab({ head, tour, layoutId, matches, prefs, go, back, refresh, f
   );
 }
 
-function NewMatch({ tour, layoutId, existing, prefs, game, onCreate, onClose }: { tour: Tournament; layoutId?: string; existing: MatchSummary[]; prefs: TrackPrefs; game?: Game; onCreate: (m: Match) => void; onClose: () => void }) {
+function NewMatch({ tour, layoutId, existing, prefs, game, onCreate, onOpen, onClose }: { tour: Tournament; layoutId?: string; existing: MatchSummary[]; prefs: TrackPrefs; game?: Game; onCreate: (m: Match) => void; onOpen: (m: MatchSummary) => void; onClose: () => void }) {
   const ours = tour.teams.find((t) => t.ours);
   const preset = game && scheduledMatch(tour, game);
   const [a, setA] = useState(preset?.teamA ?? ours?.id ?? tour.teams[0]?.id ?? '');
@@ -271,7 +280,7 @@ function NewMatch({ tour, layoutId, existing, prefs, game, onCreate, onClose }: 
   const [label, setLabel] = useState(preset?.label ?? '');
   const [watching, setWatching] = useState<TeamKey | 'both'>('both');
   const key = matchKey(tour.id, a, b, label);
-  const dup = existing.some((m) => m.key === key && !m.imported);
+  const dup = existing.find((m) => m.key === key && !m.imported);
   const nameOf = (id: string) => tour.teams.find((t) => t.id === id)?.name ?? '';
   return (
     <Sheet title="New match" onClose={onClose}>
@@ -312,12 +321,17 @@ function NewMatch({ tour, layoutId, existing, prefs, game, onCreate, onClose }: 
         ))}
       </div>
       {a === b && <p className="error">Pick two different teams.</p>}
-      {dup && <p className="error">You already have this match. Give it a different name (like Prelim 2).</p>}
+      {dup && (
+        <>
+          <p className="error">You already have this match. Open it, or give this one a different name (like Prelim 2).</p>
+          <button className="btn" onClick={() => onOpen(dup)}>Open it</button>
+        </>
+      )}
       <div className="sheet-actions">
         <button className="btn" onClick={onClose}>Cancel</button>
         <button
           className="btn primary"
-          disabled={a === b || !a || !b || dup}
+          disabled={a === b || !a || !b || !!dup}
           onClick={() => {
             const now = Date.now();
             const me = prefs.staff.find((s) => s.id === prefs.me);
@@ -352,7 +366,7 @@ function NewMatch({ tour, layoutId, existing, prefs, game, onCreate, onClose }: 
 
 // ---------------------------------------------------------------------------
 
-function TeamsTab({ head, tour, onTeams, phone }: { head: Head; tour: Tournament; onTeams: (t: Team[]) => void; phone: boolean }) {
+function TeamsTab({ head, tour, start, onTeams, phone }: { head: Head; tour: Tournament; start?: string; onTeams: (t: Team[]) => void; phone: boolean }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
   const [allOpen, setAllOpen] = useState(false);
@@ -393,7 +407,7 @@ function TeamsTab({ head, tour, onTeams, phone }: { head: Head; tour: Tournament
 
   if (phone) {
     // Phone (Goldy's pick Scout-G): Playing next open on top, All teams folded, a team unfolds its roster in place.
-    const next = playingNext(tour).map((n) => ({ ...n, team: teams.find((t) => t.id === n.teamId) })).filter((n) => n.team);
+    const next = playingNext(tour, start).map((n) => ({ ...n, team: teams.find((t) => t.id === n.teamId) })).filter((n) => n.team);
     const az = [...teams].sort((x, y) => (x.name || '~').localeCompare(y.name || '~'));
     const row = (t: Team, when?: string) => {
       const open = openId === t.id;
@@ -528,7 +542,7 @@ function RosterEditor({ team, onChange, onDone, onDelete }: { team: Team; onChan
 
 // ---------------------------------------------------------------------------
 
-function BreakoutsTab({ head, tour, layoutId, go, back, phone }: { head: Head; tour: Tournament; layoutId?: string; go: (s: TrackScreen) => void; back: TrackScreen; phone: boolean }) {
+function BreakoutsTab({ head, tour, start, layoutId, go, back, phone }: { head: Head; tour: Tournament; start?: string; layoutId?: string; go: (s: TrackScreen) => void; back: TrackScreen; phone: boolean }) {
   const [list, setList] = useState<Breakout[]>([]);
   const [toDelete, setToDelete] = useState<Breakout | null>(null);
   // Every team's breakouts are kept by team name. Ours first (no team = Seattle Uprising).
@@ -576,7 +590,7 @@ function BreakoutsTab({ head, tour, layoutId, go, back, phone }: { head: Head; t
   if (phone) {
     // Phone (Goldy's pick Scout-K): one team at a time. Chips for ours and the teams playing next, All for the rest;
     // each breakout is a picture of our half with every runner's path.
-    const chips = [ourName, ...playingNext(tour).map((n) => tour.teams.find((t) => t.id === n.teamId)?.name.trim() ?? '').filter((n) => n && !sameTeam(n, ourName))];
+    const chips = [ourName, ...playingNext(tour, start).map((n) => tour.teams.find((t) => t.id === n.teamId)?.name.trim() ?? '').filter((n) => n && !sameTeam(n, ourName))];
     if (!chips.some((n) => sameTeam(n, team))) chips.push(team);
     const short = (n: string) => (sameTeam(n, ourName) ? 'Uprising' : n);
     return (
@@ -672,7 +686,7 @@ function ReadyCheck({ tour, prefs, hasLayout, compact }: { tour: Tournament; pre
   }, []);
   const thin = tour.teams.filter((t) => t.players.length < 5).length;
   const items: Array<[boolean, string]> = [
-    [hasLayout, hasLayout ? 'Layout on this iPad' : 'No layout picked'],
+    [hasLayout, hasLayout ? 'Layout on this device' : 'No layout picked'],
     [tour.teams.length >= 2 && thin === 0, `${tour.teams.length} teams${thin ? `, ${thin} with fewer than 5 players` : ''}`],
     [!!prefs.me, prefs.me ? 'Your name is set' : 'Pick your name'],
     [!!sw, sw ? 'App saved for offline' : 'App not saved for offline yet (open it once with signal)'],

@@ -811,6 +811,8 @@ export interface FieldScene {
   setShadows: (on: boolean, renderer: THREE.WebGLRenderer) => void;
   /** Moves the sun (sky, light and shadows). refreshLight also re-lights the bunkers from the new sky (slower). */
   setSun: (spot: SunSpot, refreshLight?: boolean) => void;
+  /** Lights the bunkers from the sky again. Needed when a device gives back the 3D it took away: three.js fills in everything else. */
+  relight: () => void;
   setAir: (all: number) => void;
   /** Redraws the zones and the shown field walk layers on the field. */
   setOverlays: (zones: Zone[], marks: Mark[], shown: Partial<Record<MarkLayer, boolean>>, showZones?: boolean, lane?: LaneLook, nameSide?: NameSide, picked?: string | null) => void;
@@ -1589,6 +1591,12 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
     for (const m of bunkerMeshes) for (const c of m.children) if (c.userData.nameLabel) c.visible = on;
   };
 
+  const relight = () => {
+    const old = env;
+    env = pmrem.fromScene(skyScene);
+    scene.environment = env.texture;
+    old.dispose();
+  };
   const setSun = (spot: SunSpot, refreshLight = false) => {
     const d = sunDirection(spot);
     u['sunPosition'].value.copy(d);
@@ -1597,12 +1605,7 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
     // Low sun: dimmer and warmer, like late in the day.
     const low = THREE.MathUtils.clamp(spot.el / 25, 0, 1);
     sun.intensity = look.sunIntensity * (0.45 + 0.55 * low);
-    if (refreshLight) {
-      const old = env;
-      env = pmrem.fromScene(skyScene);
-      scene.environment = env.texture;
-      old.dispose();
-    }
+    if (refreshLight) relight();
   };
 
   return {
@@ -1610,6 +1613,7 @@ export function buildFieldScene(layout: Layout, library: BunkerType[], renderer:
     sun,
     setShadows,
     setSun,
+    relight,
     setAir,
     setOverlays,
     handles,

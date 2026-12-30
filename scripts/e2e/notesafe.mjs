@@ -1,6 +1,6 @@
 // Quick notes never leak, get lost, or change the field, on the built app (run after `npm run build`):
 //   node scripts/e2e/notesafe.mjs
-// Just-me notes stay out of every shared file and come back with a reopened event; a reload mid-word loses nothing;
+// Just-me notes, and an event's own notes and to-dos, stay out of every shared file and come back with a reopened event; a reload mid-word loses nothing;
 // while a note is open, a drag moves nothing and a drawing tool left on draws nothing; the box's words never overlap.
 import { readFileSync } from 'node:fs';
 import { chromium, devices, serveDist, spotOnGlass } from './serve.mjs';
@@ -116,25 +116,41 @@ await Promise.all(['iPhone SE (3rd gen)', 'iPhone 15', 'iPad Pro 11'].map(async 
   check(kept.length === 1 && kept[0].text === 'Check the gap now' && !kept[0].team, 'a reload mid-word keeps every word, once');
   check(!(await page.evaluate(() => localStorage.getItem('dodgy:note-draft'))), 'and tidies up after itself');
 
-  // Shared files.
+  // Shared files. The event has notes of its own, typed on its page, and a to-do.
   const ev = await db('event:' + (await db('layout:' + LID)).eventId);
+  await goto({ name: 'event', id: ev.id });
+  await page.getByLabel('Event page').selectOption('notes');
+  await page.locator('.ev-panel textarea').fill('Bench two starters');
+  await page.locator('.ev-panel textarea').blur();
+  await page.waitForTimeout(500);
+  await db('event:' + ev.id, { checklist: [{ id: 'c1', text: 'Ask about lane 3' }] });
+  check((await db('layout:' + LID)).event.notes === 'Bench two starters', 'the event’s notes are on its layout too');
+  const PRIVATE = ['Private tip', 'Check the gap', 'Bench two starters', 'Ask about lane 3'];
+  const leaks = (text) => PRIVATE.filter((t) => text.includes(t)).join(', ') || (text.includes('Team tip') ? '' : 'no team note');
   await goto({ name: 'track', start: { name: 'tour', id: ev.tournamentId }, title: 'Scout' });
   await page.locator('.dm-btn:visible').click();
-  const rosters = await file(() => page.getByText('Share event').click());
-  check(rosters.includes('Team tip') && !rosters.includes('Private tip') && !rosters.includes('Check the gap'), 'Share event leaves your own notes out');
+  const rosters = leaks(await file(() => page.getByText('Share event').click()));
+  check(!rosters, `Share event leaves your own notes and to-dos out ${rosters}`);
+  await goto({ name: 'layouts' });
+  await page.getByLabel('More for ' + (await db('layout:' + LID)).name, { exact: true }).last().click();
+  const field = leaks(await file(() => page.getByRole('button', { name: 'Share file' }).click()));
+  check(!field, `so does a layout's own file ${field}`);
 
   await goto({ name: 'event', id: ev.id });
   await page.getByRole('button', { name: 'Close out' }).click();
   await page.waitForTimeout(1500);
   await goto({ name: 'archive' });
   await page.locator('.arc-body .lib-row', { hasText: ev.name }).click();
-  const pack = await file(() => page.getByRole('button', { name: 'Share file' }).click());
-  check(pack.includes('Team tip') && !pack.includes('Private tip') && !pack.includes('Check the gap'), 'so does a shared archive');
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${device.slice(0, 9)}-archive.png` });
+  const pack = leaks(await file(() => page.getByRole('button', { name: 'Share file' }).click()));
+  check(!pack, `so does a shared archive ${pack}`);
   await page.getByRole('button', { name: 'Reopen', exact: true }).click();
   await page.locator('.sheet').getByRole('button', { name: 'Reopen', exact: true }).click();
   await page.waitForTimeout(1500);
   const back = (await db('layout:' + LID))?.notes.map((n) => n.text) ?? [];
   check(['Private tip', 'Team tip', 'Check the gap now'].every((t) => back.includes(t)), 'reopening the event brings your own notes back');
+  const again = await db('event:' + ev.id);
+  check(again.notes === 'Bench two starters' && again.checklist.length === 1, 'and the event’s own notes and to-dos');
 }));
 await browser.close();
 server.close();

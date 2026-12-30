@@ -5,51 +5,13 @@ import { creditMarks } from '../lib/layerShare';
 import { deleteLayout, loadLayout, loadSettings, newId, saveLayout } from '../lib/store';
 import type { Layout } from '../lib/types';
 import { checkMade, made } from '../lib/version';
+import { breakoutToShare } from '../notes/about';
 import { layoutKey } from '../slides/spot';
+import { cleanBreakouts, isObj } from '../track/breakoutFile';
+import { isOurs, loadOurs } from '../track/ours';
 import { isPlanBreakout, loadBreakouts, saveBreakouts } from '../track/store';
-import type { Breakout, BreakoutStep } from '../track/types';
 import { gameSkips, hasSkip, without, type Content } from './parts';
 import type { Fields } from './sync';
-
-const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
-const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 10_000;
-
-/** Other teams' breakouts are scouting, not our plan. */
-const ours = (b: Breakout) => !isPlanBreakout(b) && !b.team;
-
-const part = (v: unknown): v is number => num(v) && v >= 0 && v <= 1;
-
-/** One step of a breakout. Anything new saved in a step has to be added here, or team plans drop it. */
-export function cleanStep(t: unknown): BreakoutStep[] {
-  if (!isObj(t) || !num(t.beat) || !num(t.x) || !num(t.y)) return [];
-  const shots = Array.isArray(t.shots)
-    ? t.shots.slice(0, 50).flatMap((s) => (isObj(s) && part(s.a) && part(s.b) && num(s.tx) && num(s.ty) ? [{ a: s.a, b: s.b, tx: s.tx, ty: s.ty, ...(s.still === true && { still: true }) }] : []))
-    : [];
-  return [{
-    beat: t.beat,
-    x: t.x,
-    y: t.y,
-    ...(Array.isArray(t.path) && t.path.length > 3 && t.path.length % 2 === 0 && t.path.length <= 2000 && t.path.every(num) && { path: t.path as number[] }),
-    ...(shots.length > 0 && { shots }),
-    ...(num(t.tx) && num(t.ty) && { tx: t.tx, ty: t.ty }),
-    ...(typeof t.shooting === 'boolean' && { shooting: t.shooting }),
-    ...(typeof t.fire === 'boolean' && { fire: t.fire }),
-    ...(Array.isArray(t.burst) && t.burst.length <= 50 && t.burst.every(num) && { burst: t.burst as number[] }),
-  }];
-}
-
-export function cleanBreakouts(v: unknown): Content['breakouts'] {
-  if (!Array.isArray(v)) return [];
-  return v.slice(0, 200).flatMap((b) => {
-    if (!isObj(b) || typeof b.id !== 'string' || !Array.isArray(b.slots)) return [];
-    const slots = b.slots.slice(0, 5).flatMap((s) => {
-      if (!isObj(s) || !Array.isArray(s.steps)) return [];
-      const steps = s.steps.slice(0, 100).flatMap(cleanStep);
-      return [{ label: typeof s.label === 'string' ? s.label.slice(0, 100) : '', steps }];
-    });
-    return [{ id: b.id.slice(0, 100), name: typeof b.name === 'string' ? b.name.slice(0, 200) : 'Breakout', slots, ...(typeof b.own === 'boolean' && { own: b.own }) }];
-  });
-}
 
 let me = '';
 
@@ -63,7 +25,7 @@ export const fields: Fields = {
       zones: l.zones,
       marks: l.marks ?? [],
       notes: (l.notes ?? []).filter((n) => n.team),
-      breakouts: (await loadBreakouts(id)).filter(ours).map(({ id, name, slots, own }) => ({ id, name, slots, ...(own !== undefined && { own }) })),
+      breakouts: (await loadOurs(id)).map(breakoutToShare),
     };
     return { name: l.name, fingerprint: l.bunkers.length ? layoutKey(l) : '', content };
   },
@@ -75,7 +37,7 @@ export const fields: Fields = {
     const personal = ((notesOf ? await loadLayout(notesOf) : old)?.notes ?? []).filter((n) => !n.team);
     const l: Layout = { id, createdAt: now, ...old, ...drawn, name, updatedAt: now, savedAt: now, notes: [...personal, ...drawn.notes] };
     await saveLayout(l);
-    const others = (await loadBreakouts(id)).filter((b) => !isPlanBreakout(b) && !ours(b));
+    const others = (await loadBreakouts(id)).filter((b) => !isPlanBreakout(b) && !isOurs(b));
     if (breakouts.length || old) await saveBreakouts(id, [...breakouts.map((b) => ({ ...b, layoutId: id, updatedAt: now })), ...others]);
   },
   async remove(id) {

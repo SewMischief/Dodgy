@@ -4,7 +4,7 @@ import { toWorld } from './scene3d';
 import { FIELD_LENGTH, FIELD_WIDTH } from './types';
 import { STD_PAINT, laneFlight, type LanePoint } from '../physics/lanes';
 import { fogSheets, zoneMaterial } from './fogGround';
-import { beamReach, seenState, type Opp, type SeenState, type SightBlocker } from './sight';
+import { beamReach, inPost, seenState, type Opp, type SeenState, type SightBlocker } from './sight';
 
 /**
  * Opps in 3D: each one is a small lighthouse post at their spot (lamp at eye height, a nose showing which way
@@ -27,6 +27,8 @@ export interface Sight3d {
    * shows whether they can see (and so shoot) them. Cheap: call it only when the player moved.
    */
   setPlayer: (p: { x: number; y: number; head: number } | null) => void;
+  /** Call before each picture: a post the camera is in isn't drawn ("+ Opp here" puts one right where you stand). */
+  lookFrom: (cam: THREE.Vector3) => void;
   dispose: () => void;
 }
 
@@ -222,6 +224,7 @@ export function makeSight3d(scene: THREE.Scene): Sight3d {
   // "Can they see you?" markers: one shared material per answer; each lit opp's sprite swaps between them.
   const seenMats = Object.fromEntries((['seen', 'head', 'hidden'] as SeenState[]).map((k) => [k, new THREE.SpriteMaterial({ map: seenTexture(k), depthTest: false, transparent: true, toneMapped: false })])) as Record<SeenState, THREE.SpriteMaterial>;
   let markers: Array<{ w: Opp & { eye: number }; sprite: THREE.Sprite }> = [];
+  let posts: Array<{ eye: number; post: THREE.Group }> = [];
   let lastBlockers: SightBlocker[] = [];
   let player: { x: number; y: number; head: number } | null = null;
   const judge = () => {
@@ -234,6 +237,7 @@ export function makeSight3d(scene: THREE.Scene): Sight3d {
   const set: Sight3d['set'] = (list, ground, opts) => {
     clear();
     markers = [];
+    posts = [];
     lastBlockers = opts.blockers;
     if (opts.beam > 0) for (const w of list) if (w.on) addBeam(w, opts.beam, opts.blockers, opts.white, opts.paint ?? STD_PAINT);
     const on = list.some((w) => w.on);
@@ -284,6 +288,7 @@ export function makeSight3d(scene: THREE.Scene): Sight3d {
       }
       group.add(post);
       made.push(post);
+      posts.push({ eye: w.eye, post });
     }
   };
 
@@ -298,6 +303,9 @@ export function makeSight3d(scene: THREE.Scene): Sight3d {
     setPlayer: (p) => {
       player = p;
       judge();
+    },
+    lookFrom: (cam) => {
+      for (const { eye, post } of posts) post.visible = !inPost(eye, Math.hypot(cam.x - post.position.x, cam.z - post.position.z), cam.y);
     },
     dispose: () => {
       clear();

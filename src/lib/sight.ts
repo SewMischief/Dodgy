@@ -367,6 +367,9 @@ export function seesPoint(w: Pick<Opp, 'x' | 'y' | 'dir' | 'width'>, eye: number
   return true;
 }
 
+/** Whether a camera this far from an opp's 3D post, and this far up, is in it. From in there its color covers the view. */
+export const inPost = (eye: number, away: number, up: number) => away < 1.25 && up < eye + 3.5;
+
 /** How far up the body is judged, as a share of the eyes' height. */
 export const BODY_UP = 0.55;
 

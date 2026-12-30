@@ -4,6 +4,9 @@ import { LOGO_UPLOADS } from '../lib/solo';
 import { usesTeam } from '../plans/gate';
 import type { Layout } from '../lib/types';
 
+/** The team's logos. Field Day has none of their code. */
+export const teamLogos = import.meta.env.MODE === 'field' ? null : () => import('../lib/teamLogos');
+
 /** What each open field shows for the added logos, so all of them hear of a change made for one that's been left. */
 const readers = new Set<(own: LogoPic[]) => void>();
 const readOwn = async () => {
@@ -31,7 +34,7 @@ export function useLogos(layout: Layout | null, onPick: (was: LogoPicks) => void
   }, []);
   /** Gets the team's logos, and whether this person may add some. */
   const askTeam = useCallback(() => {
-    if (LOGO_UPLOADS && usesTeam()) void import('../lib/teamLogos').then((t) => t.checkLogos()).then(readOwn).catch(() => {});
+    if (teamLogos && usesTeam()) void teamLogos().then((t) => t.checkLogos()).then(readOwn).catch(() => {});
   }, []);
   const put = useCallback((p: LogoPicks) => {
     if (!id) return;

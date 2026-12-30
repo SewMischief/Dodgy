@@ -2,7 +2,7 @@ import { Component, type ReactNode } from 'react';
 
 // The safety net: if a screen crashes (for example a broken file was brought in), this shows instead of a blank page.
 // "Back to home" forgets the last open screen, so the app doesn't reopen straight into the same crash.
-// Nothing is deleted: layouts, events and everything else stay on the iPad.
+// Nothing is deleted: layouts, events and everything else stay on the device.
 const LAST_SCREEN_KEYS = ['dodgy:place', 'dodgy:track:screen', 'dodgy:sandbox:last'];
 
 export class CrashScreen extends Component<{ children: ReactNode }, { error: Error | null }> {
@@ -26,7 +26,7 @@ export class CrashScreen extends Component<{ children: ReactNode }, { error: Err
     return (
       <div className="crash-screen" role="alert">
         <h2>Something went wrong on this screen</h2>
-        <p>Your layouts and other saved things are still on this iPad.</p>
+        <p>Your layouts and other saved things are still on this device.</p>
         <div className="crash-buttons">
           <button className="btn primary" onClick={this.home}>Back to home</button>
           <button className="btn" onClick={() => location.reload()}>Try again</button>
