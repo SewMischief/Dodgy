@@ -231,6 +231,8 @@ export interface Settings {
   me?: NoteAuthor;
   /** The name on this device's profile page (stays on the device). */
   myName?: string;
+  /** Names put on lines sent from here, so they still count as yours after your name changes or goes. */
+  drewAs?: string[];
   /** What the team's app last said about me, and whether I'm signed in there (lib/teamMe). */
   teamMe?: { on: boolean; said: TeamMe };
   /** Online mode: team notes sync by themselves over the internet. */

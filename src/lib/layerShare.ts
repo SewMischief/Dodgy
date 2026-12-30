@@ -16,27 +16,31 @@ const drawn = (m: Mark) => JSON.stringify(cleanMarks([{ ...m, by: undefined, loc
  * Adds lines that aren't here yet (matched by id). One that changed takes the place of the copy here if someone else drew
  * it. A line you drew stays yours, since the file may have an older copy of it.
  */
-export function mergeMarks(mine: Mark[], incoming: Mark[], me = ''): { marks: Mark[]; added: number; changed: number; kept: number } {
+export function mergeMarks(mine: Mark[], incoming: Mark[], me: string[] = []): { marks: Mark[]; added: number; changed: number; kept: number; /** Whose changed lines came in. */ from: string[] } {
   const sent = new Map(incoming.map((m) => [m.id, m]));
   let changed = 0;
   let kept = 0;
+  const from = new Set<string>();
   const marks = mine.map((m) => {
     const it = sent.get(m.id);
     sent.delete(m.id);
     if (!it || drawn(it) === drawn(m)) return m;
-    if (!m.by || m.by === me.trim()) return kept++, m;
+    if (!m.by || me.includes(m.by)) return kept++, m;
     changed++;
+    from.add(it.by ?? m.by);
     return { ...it, by: it.by ?? m.by, locked: m.locked };
   });
-  return { marks: [...marks, ...sent.values()], added: sent.size, changed, kept };
+  return { marks: [...marks, ...sent.values()], added: sent.size, changed, kept, from: [...from] };
 }
 
 /** What adding a file did, in a few words. */
-export function mergedText(added: number, changed: number, kept: number): string {
+export function mergedText({ added, changed, kept, from }: Omit<ReturnType<typeof mergeMarks>, 'marks'>): string {
   const lines = (n: number) => `${n} line${n > 1 ? 's' : ''}`;
-  const did = [added && `Added ${lines(added)}`, changed && `${added ? 'updated' : 'Updated'} ${lines(changed)}`].filter(Boolean).join(', ');
-  const yours = kept ? `Your own version of ${lines(kept)} stays` : '';
-  return [did, yours].filter(Boolean).join('. ') || 'You already have those lines';
+  const did = added ? `Added ${lines(added)}` : '';
+  // What was here may have been moved by hand, so it says that's gone, and how to get it back.
+  const swapped = changed ? `${lines(changed)} now as ${from.length === 1 ? from[0] : 'others'} changed ${changed > 1 ? 'them' : 'it'}. Undo brings yours back` : '';
+  const yours = kept ? `${lines(kept)} you drew stay${kept > 1 ? '' : 's'} as you have ${kept > 1 ? 'them' : 'it'}` : '';
+  return [did, swapped, yours].filter(Boolean).join('. ') || 'You already have those lines';
 }
 
 /** Everyone who drew a line on this field, in first-seen order. */

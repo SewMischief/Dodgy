@@ -29,7 +29,7 @@ export interface Who {
 }
 const keyOf = (w: Who) => `${w.team}:${w.player}`;
 const mine = (w: Who) => (e: TrackEvent) => e.team === w.team && e.player === w.player;
-/** What happened, with each player out once. Before v4.40, a penalty on someone already out put them out a second time. */
+/** What happened, with each player out once: in older games, a penalty on someone already out put them out a second time. */
 export function outOnce(events: TrackEvent[]): TrackEvent[] {
   const gone = new Set<string>();
   return events.filter((e) => e.kind !== 'out' || (!gone.has(keyOf(e)) && gone.add(keyOf(e))));

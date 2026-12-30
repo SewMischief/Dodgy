@@ -193,7 +193,7 @@ test('a result tapped long after the point says who won, not how long it lasted'
   assert.equal(o.lengthOf(o.endClock(p, 301000) as Own), 300000, 'a long point');
   const old = { ...p, done: true, winner: 'A' as const, clock: { '0:1': 1000, end: late } };
   const row = computeStats([{ match: game([old]) }], {}).players.find((r) => r.playerId === 'a1')!;
-  assert.equal(lifeOf(row), undefined, 'saved that way before v4.40');
+  assert.equal(lifeOf(row), undefined, 'saved that way in an older game');
 });
 
 test('Undo doesn’t bring back a stop as the point’s end once the clock has run again', () => {
