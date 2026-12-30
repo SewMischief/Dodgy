@@ -104,8 +104,11 @@ const fall=u=>u*(1+u)/2,ease=k=>{k=clamp(k,0,1);return k*k*(3-2*k)},airU=p=>clam
 const LAID=.9,laid=p=>p.slide>0?low01(p)*(1-ease((.55-p.slide/p.sT)/.55)):0;
 const topOf=e=>{const k=low01(e);return(k<1?e.t0+(HT[e.st]-e.t0)*k:HT[e.st])+hop(e)-LAID*laid(e)},gunZ=p=>MZ[p.st]-LAID*laid(p);
 const wide=e=>e.st===2?1.15:phase==='live'&&pointT<6&&!(play&&play.kind!=='break')&&hyp(e.vx,e.vy)>12?.72:RAD;
-// leaning bends you at the waist: your feet stay behind the bunker
-const bend=(e,z)=>e.st===2?1:clamp((z/HT[e.st]-.3)/.35,0,1);
+/* Leaning tips your back 20 degrees at most (Goldy, Dec 29). Past that your hips follow, and your near foot steps out under them, with
+   the other leg stretched back toward the bunker. tipped() is how far sideways your collar is from your hips, 2 ft up your back, and
+   bend() is how much of the lean each height of you gets, so paint hits you where you're drawn: all of it from the collar up. */
+const TIPS=Math.sin(20*DEG),tipped=l=>2*Math.min(TIPS,.3*l),HIPH=[.5,.34,1];
+const bend=(e,z)=>{const l=hyp(e.lx,e.ly);if(e.st===2||l<.01)return 1;const u=z/HT[e.st],h=HIPH[e.st],k=1-tipped(l)/l;return u<h?k*lerp(.55,1,Math.max(0,u)/h):Math.min(1,k+(1-k)*(u-h)/(.85-h))};
 const px=p=>p.x+p.lx,py=p=>p.y+p.ly;
 let P=[],balls=[],T=0,fx=[],TM=[[],[]],tk=0,planT=0;const alive=s=>P.reduce((n,p)=>n+(p.side===s&&!p.out),0),foes=p=>P.filter(e=>e.side!==p.side&&!e.out);
 // people see about 80 degrees to each side, and hear anyone right next to them
@@ -476,8 +479,9 @@ function human(p){S.moved=hyp(p.vx,p.vy)>4?S.moved+1/60:0;S.slid=p.slide>0?.4:S.
  // After a slide you're down on a knee. Keep pushing and you move in a crouch. Let the stick go back to the middle, and the next full push gets you up to sprint.
  if(p.slid){const push=kx||ky||S.m&&(S.m.held||hyp(S.m.x-S.m.ox,S.m.y-S.m.oy)>R*.14);if(!p.low||p.prone)p.slid=0;else if(!push)p.slid=2;else if(p.slid===2&&hyp(r,f)>.72)crouch()}
  /* Post Up (S.peek) only holds a lean. While it's on, you stay out where you were left, by your thumb, a tip, or Shoot, until you
-    run, slide, or dive. While it's off, letting go brings you back in. The side you lean out picks your hand, and it stays (Goldy, Dec 29). */
- {const L=S.lt?{s:S.lt.s,k:S.lt.k}:tilt.on&&tilt.lean?{s:tilt.lean,k:1}:null,hold=S.peek&&hyp(r,f)<=.5&&!c.dive&&c.slide==null;if(L)S.hd=L.s;p.hd=S.hd;
+    run, slide, or dive. While it's off, letting go brings you back in. The side you lean out picks your hand, and it stays (Goldy, Dec 29).
+    Pushing off to run ends a tip's lean right away, so a device held a little tipped doesn't drag you sideways. */
+ {const L=S.lt?{s:S.lt.s,k:S.lt.k}:tilt.on&&tilt.lean&&!(p.st===0&&hyp(r,f)>.5)?{s:tilt.lean,k:1}:null,hold=S.peek&&hyp(r,f)<=.5&&!c.dive&&c.slide==null;if(L)S.hd=L.s;p.hd=S.hd;
   S.post=!hold?null:!L?S.post:L.k>.1?L:null;const l=L||S.post;if(l){c.lean=l.s;c.far=l.k;c.soft=!!(S.lt||S.post)}c.peek=hold&&p.pst!=null&&!!(p.tx||p.ty||p.pop>=0)}
  if(f<0)f*=.8;
  if(tilt.y||tilt.p){turn(tilt.y,tilt.p);tilt.y=tilt.p=0}
@@ -714,8 +718,8 @@ function pose(p,x,y,face,dt,o={}){const f=fig(p),w=f.who,st=p.st,pr=st===2,air=p
  const ph=p.step*.62,am=sl||air?0:Math.min(1.25,sp*.075),go=Math.min(1,am),sn=Math.sin(f.t),cs=Math.cos(f.t),rl=clamp(lean*.09,-.25,.25),bob=pr?0:Math.abs(Math.cos(ph))*am*.12;
  f.hd=(f.hd??1)+((p.hd||1)-(f.hd??1))*(1-Math.exp(-dt*13));
  // hips turn part of the way toward where they're running, and the chest a little away from the marker
- const back=-lean*(1-fp),side=-out*(Math.sin(md)*1.1+Math.cos(md)*hs1*.45),hip=[f.b,f.h+bob,back*.62],nk=[f.b+sn*2,f.h+bob+cs*2,rl*.6+side],hy=(sl?(clamp(md,-1.1,1.1)*.8-hs1*.6)*out:(Math.abs(md)>HP?md-Math.sign(md)*Math.PI:md)*go*.4)*(1-fp),pt=f.t*lerp(sl?.7:.45,1,fp),cy=p.out?0:(.16*f.hd+Math.sin(ph)*.1*run)*(1-fp);f.sh.position.z=back*.8+f.shz;
- w.set(JT.pelvis,hip,[Math.sin(pt),Math.cos(pt),side*.4],[Math.cos(hy)*Math.cos(pt),-Math.sin(pt)*Math.cos(hy),Math.sin(hy)]);w.set(JT.chest,hip,[nk[0]-hip[0],nk[1]-hip[1],nk[2]-hip[2]],[cs*Math.cos(cy),-sn*Math.cos(cy),Math.sin(cy)],1-.22*clamp(f.t*2-1.72,0,1)); // the ground flattens the jersey under someone lying down
+ const L=Math.abs(lean)*(1-fp),G=Math.sign(lean),ts=tipped(L),tc=Math.sqrt(1-ts*ts/4),back=-lean*(1-fp),side=-out*(Math.sin(md)*1.1+Math.cos(md)*hs1*.45),hip=[f.b,f.h+bob,rl*.6*(1-fp)-G*ts],nk=[f.b+sn*2*tc,f.h+bob+cs*2*tc,rl*.6+side],hy=(sl?(clamp(md,-1.1,1.1)*.8-hs1*.6)*out:(Math.abs(md)>HP?md-Math.sign(md)*Math.PI:md)*go*.4)*(1-fp),pt=f.t*lerp(sl?.7:.45,1,fp),cy=p.out?0:(.16*f.hd+Math.sin(ph)*.1*run)*(1-fp);f.sh.position.z=hip[2]*1.4+f.shz;
+ w.set(JT.pelvis,hip,[Math.sin(pt),Math.cos(pt),side*.4+G*ts*.25],[Math.cos(hy)*Math.cos(pt),-Math.sin(pt)*Math.cos(hy),Math.sin(hy)]);w.set(JT.chest,hip,[nk[0]-hip[0],nk[1]-hip[1],nk[2]-hip[2]],[cs*Math.cos(cy),-sn*Math.cos(cy),Math.sin(cy)],1-.22*clamp(f.t*2-1.72,0,1)); // the ground flattens the jersey under someone lying down
  const R1=f.hd>0?1:0,pi=o.pi??0,dn=p.out?0:(1-rise(p.up??gunUp()))*(1-fp),rel=p.rl>0?.5+Math.sin(p.rl*8)*.12:0,aim=p.out||dn>.5?0:1,yw=clamp(f.yw,-.8,.8);
  // reaching out in the air, and settling back onto the marker after landing
  const reach=air?ease(u*1.8):1-ease((f.ld-.12)/.35),brace=rel||p.out?0:air?ease((u-.1)/.5):1-ease((f.ld-.22)/.35);
@@ -727,11 +731,13 @@ function pose(p,x,y,face,dt,o={}){const f=fig(p),w=f.who,st=p.st,pr=st===2,air=p
   const h=s===R1?hold(w,!!s,'grip',mG):free?putHand(w,!!s,handAt(up1,[0,1,0],[1,0,0])):dn>0?putHand(w,!!s,handAt([nk[0]+.62,nk[1]-1.35,nk[2]+z*1.35],[.75,-.5,-.25*q],[-.3,-.35,-q]),mG,Math.min(1,dn*1.4)):rel?putHand(w,!!s,new THREE.Matrix4().multiplyMatrices(mG,handAt([.12,.62,-.22*f.hd],[.35,.9,.1*f.hd],[.5,-.2,.8*f.hd]))):brace>0?putHand(w,!!s,handAt([nk[0]+1.75,Math.max(.2,nk[1]-.5),nk[2]+z*1.7],[1,.15,.3*q],[.1,-1,0]),mG,brace):hold(w,!!s,'fore',mG);
   limb(w,s?JT.armR:JT.armL,s?JT.foreR:JT.foreL,w.carry(JT.chest,SHO[s]),h,L1,L2,-.12,lerp(-1,-.45,fp),q*(free?1.4:.62));
   // Down on the back knee when crouched and still, or sliding. Up on both feet to move.
-  const lead=q*f.hd>0,kn=st===1?(sl?1:1-Math.min(1,sp*.25))*Math.max(0,-q*f.hd):0,wk=ph+(s?0:Math.PI),sw=Math.sin(wk)*am,l=Math.max(0,Math.cos(wk))*am*.55,stand=(st?.75:sp>1&&!sl?0:.62)*q*f.hd;
+  const lead=q*f.hd>0,kn=st===1?(sl?1:(1-Math.min(1,sp*.25))*(1-Math.min(1,L*.6)))*Math.max(0,-q*f.hd):0,wk=ph+(s?0:Math.PI),sw=Math.sin(wk)*am,l=Math.max(0,Math.cos(wk))*am*.55,stand=(st?.75:sp>1&&!sl?0:.62)*q*f.hd;
   let to; // each foot: ahead, up, to the side, and how far its toe tips
   if(air){const k=lead?ease(u*1.15):ease(u*1.7),tl=lerp(lead?-.3:.7,lead?1.5:1.62,k),L=lead?lerp(1.9,2.7,k):2.8;to=[hip[0]-Math.sin(tl)*L,hip[1]-Math.cos(tl)*L-.7,z*1.2,lerp(-.7,-1.45,k)]}
   else if(pr){const k=Math.sin(clamp(f.ld/(lead?.5:.42),0,1)*Math.PI);to=[f.b-2.5+k*.55+Math.sin(wk)*.5*Math.min(1,sp*.2)*(p.glide>0?0:1),k*(lead?.6:.85),z*1.5,-1.35]}
-  else{to=[f.b+Math.cos(md)*sw+stand*(1-go),l,back+z*lerp(1.25,.55,go)+Math.sin(md)*sw,-l*.7-kn*1.05-Math.max(0,-sw)*.35];
+  else{ // leaning: the near foot steps out under the hips, and the far one stays put for as long as that leg reaches
+   const fx=stand*(1-go),z0=(back+z*lerp(1.25,.55,go))*G,far=Math.min(2,.3+Math.sqrt(Math.max(.04,((L3+L4)*.97)**2-(f.h-.35)**2-fx*fx))),fz=L>.01?G*Math.max(z0,hip[2]*G+(q===G?.5:-far)):z*lerp(1.25,.55,go);
+   to=[f.b+Math.cos(md)*sw+fx,l,fz+Math.sin(md)*sw,-l*.7-kn*1.05-Math.max(0,-sw)*.35];
    if(out){const F=lead?2.75:.75,Z=z*(lead?.5:-.2),c=Math.cos(md),n=Math.sin(md),e=[hip[0]+F*c-Z*n,0,back+F*n+Z*c,lead?.95:-.5];to=to.map((v,i)=>lerp(v,e[i],out))}}
   // a new move starts from where the foot was, so nothing jumps
   // going over a snake beam, feet and knees tuck up out of its way
