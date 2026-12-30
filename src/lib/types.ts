@@ -109,6 +109,8 @@ export interface Mark {
   locked?: boolean;
   /** Who drew it, for credit when layers are shared around the team. */
   by?: string;
+  /** How it was drawn when it came in a file (drawnOf), so a newer one can take its place while nobody moved it here. Stays on the device. */
+  got?: string;
 }
 
 /** Tournament details for a layout file (each tournament gets its own layout). */

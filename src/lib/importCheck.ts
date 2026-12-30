@@ -94,6 +94,11 @@ export function cleanMarks(v: unknown): Mark[] {
   return out;
 }
 
+/** What's drawn, whoever drew it, and locked here or not. */
+export const drawnOf = (m: Mark) => JSON.stringify(cleanMarks([{ ...m, by: undefined, locked: undefined }]));
+/** Lines that came in a file, remembering how they came. */
+export const cameIn = (marks: Mark[]): Mark[] => marks.map((m) => ({ ...m, got: drawnOf(m) }));
+
 export function cleanEvent(v: unknown): EventInfo | undefined {
   if (!isObj(v)) return undefined;
   const e: EventInfo = {};

@@ -527,8 +527,8 @@ export default function Editor({ layoutId, library, settings, onSettings, onBack
       const incoming = layersFromText(await f.text());
       const me = [settings.myName?.trim() ?? '', ...(settings.drewAs ?? [])];
       const got = mergeMarks(marksOf(layout), incoming, me);
-      if (got.added || got.changed) commit((l) => ({ ...l, marks: mergeMarks(marksOf(l), incoming, me).marks }));
-      flash(mergedText(got), got.changed || got.kept ? 7000 : undefined);
+      if (got.added || got.updated || got.changed) commit((l) => ({ ...l, marks: mergeMarks(marksOf(l), incoming, me).marks }));
+      flash(mergedText(got), got.updated || got.changed || got.kept ? 7000 : undefined);
     } catch {
       flash("That file doesn't have layers in it");
     }

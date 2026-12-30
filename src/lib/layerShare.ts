@@ -1,4 +1,4 @@
-import { cleanMarks } from './importCheck';
+import { cameIn, drawnOf } from './importCheck';
 import type { Mark } from './types';
 
 // Shared Plan layers (Goldy, Dec 20): who drew each line, and adding someone else's lines onto your field.
@@ -9,38 +9,42 @@ export function creditMarks(marks: Mark[], me: string): Mark[] {
   return who ? marks.map((m) => (m.by ? m : { ...m, by: who })) : marks;
 }
 
-/** What's drawn, whoever drew it, and locked here or not. */
-const drawn = (m: Mark) => JSON.stringify(cleanMarks([{ ...m, by: undefined, locked: undefined }]));
-
 /**
  * Adds lines that aren't here yet (matched by id). One that changed takes the place of the copy here if someone else drew
- * it. A line you drew stays yours, since the file may have an older copy of it.
+ * it, or if it came in a file and nobody has moved it here since (your other device sent it). Any other line of yours
+ * stays, since the file may have an older copy of it.
  */
-export function mergeMarks(mine: Mark[], incoming: Mark[], me: string[] = []): { marks: Mark[]; added: number; changed: number; kept: number; /** Whose changed lines came in. */ from: string[] } {
+export function mergeMarks(mine: Mark[], incoming: Mark[], me: string[] = []): { marks: Mark[]; added: number; /** Came in a file before, and not moved here since. */ updated: number; changed: number; kept: number; /** Whose changed lines came in. */ from: string[] } {
   const sent = new Map(incoming.map((m) => [m.id, m]));
+  let updated = 0;
   let changed = 0;
   let kept = 0;
   const from = new Set<string>();
   const marks = mine.map((m) => {
     const it = sent.get(m.id);
     sent.delete(m.id);
-    if (!it || drawn(it) === drawn(m)) return m;
-    if (!m.by || me.includes(m.by)) return kept++, m;
-    changed++;
-    from.add(it.by ?? m.by);
-    return { ...it, by: it.by ?? m.by, locked: m.locked };
+    if (!it || drawnOf(it) === drawnOf(m)) return m;
+    const by = it.by ?? m.by;
+    if (m.got === drawnOf(m)) updated++;
+    else if (!m.by || me.includes(m.by)) return kept++, m;
+    else {
+      changed++;
+      from.add(it.by ?? m.by);
+    }
+    return { ...cameIn([it])[0], by, locked: m.locked };
   });
-  return { marks: [...marks, ...sent.values()], added: sent.size, changed, kept, from: [...from] };
+  return { marks: [...marks, ...cameIn([...sent.values()])], added: sent.size, updated, changed, kept, from: [...from] };
 }
 
 /** What adding a file did, in a few words. */
-export function mergedText({ added, changed, kept, from }: Omit<ReturnType<typeof mergeMarks>, 'marks'>): string {
+export function mergedText({ added, updated, changed, kept, from }: Omit<ReturnType<typeof mergeMarks>, 'marks'>): string {
   const lines = (n: number) => `${n} line${n > 1 ? 's' : ''}`;
   const did = added ? `Added ${lines(added)}` : '';
+  const newer = updated ? `Updated ${lines(updated)}${changed ? '' : `. Undo brings the old ${updated > 1 ? 'ones' : 'one'} back`}` : '';
   // What was here may have been moved by hand, so it says that's gone, and how to get it back.
   const swapped = changed ? `${lines(changed)} now as ${from.length === 1 ? from[0] : 'others'} changed ${changed > 1 ? 'them' : 'it'}. Undo brings yours back` : '';
   const yours = kept ? `${lines(kept)} you drew stay${kept > 1 ? '' : 's'} as you have ${kept > 1 ? 'them' : 'it'}` : '';
-  return [did, swapped, yours].filter(Boolean).join('. ') || 'You already have those lines';
+  return [did, newer, swapped, yours].filter(Boolean).join('. ') || 'You already have those lines';
 }
 
 /** Everyone who drew a line on this field, in first-seen order. */

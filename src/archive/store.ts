@@ -7,6 +7,7 @@ import { del, get, set } from 'idb-keyval';
 import { loadLayout, newId, saveLayout } from '../lib/store';
 import type { Layout } from '../lib/types';
 import { cleanLayout, cleanMatch, cleanTournament } from '../lib/importCheck';
+import { plainMarks } from '../lib/marks';
 import { isPlanBreakout, listMatches, loadBreakouts, loadMatches, loadTournaments, saveBreakouts, saveMatch, saveTournament } from '../track/store';
 import type { Breakout, Match, Tournament } from '../track/types';
 import { cleanNotes, type PackedNote } from '../track/gameNotes';
@@ -152,7 +153,7 @@ function both<T extends { id: string }>(a: T[] = [], b: T[] = []): T[] {
   return [...a, ...b.filter((x) => !have.has(x.id))];
 }
 
-const drawing = (l: Layout) => JSON.stringify([l.bunkers, l.zones, l.marks ?? []]);
+const drawing = (l: Layout) => JSON.stringify([l.bunkers, l.zones, plainMarks(l.marks)]);
 
 /** Puts a packed layout back. If one came in meanwhile (from a staff file), the newer keeps its place, and the other stays as a copy when it's drawn differently. */
 async function restoreLayout(l: Layout): Promise<void> {
