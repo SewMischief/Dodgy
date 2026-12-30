@@ -83,6 +83,9 @@ async function check({ app, key, url }, device) {
   await page.locator('.fm-one button', { hasText: 'Save or send' }).click();
   await page.getByRole('button', { name: /^Take a slide/ }).click();
   await page.getByText('Slide 1 added').waitFor();
+  await page.waitForTimeout(100);
+  const [said, card] = await Promise.all(['.editor > .toast', '.fc-slides'].map((q) => page.locator(q).boundingBox()));
+  ok(said.y + said.height < card.y || said.y > card.y + card.height || said.x + said.width < card.x || said.x > card.x + card.width, `${name}: “Slide 1 added” isn't on the tray`);
   await shut();
   /** The tray as it starts, and opened or folded. */
   const tray = async (where) => {
