@@ -4,7 +4,7 @@ import { del, get } from 'idb-keyval';
 import { hear, voiceOnPhone } from '../track/listen';
 import { forget, keep, waitingFor } from '../track/unsaved';
 import { addWriting, noteOpen, notesHere, samePlace, type NotePlace } from './box';
-import { addWords, dropDraft, redraft, saveNote, TALK, type Draft } from './save';
+import { addWords, dropDraft, inTurn, putNote, redraft, TALK, type Draft } from './save';
 
 interface Talk extends Draft {
   /** Names that may be said. */
@@ -93,18 +93,23 @@ async function look(key: string, last: Draft) {
 
 /** Puts words in their note, and removes the recording. `last` is the note as its box had it. */
 async function putIn(key: string, t: Talk, said: string, last: Draft) {
+  let ok: boolean | undefined;
   do {
     // An open note box saves the note as it was when it opened. Once it's closed, the words go in, or in again.
     while (noteOpen()) await pause(500);
-    const { note, place, done } = await look(key, last);
-    if (done) break;
-    const next = { ...note, text: addWords(note.text, said), edited: Date.now() };
-    await put(key, { ...t, text: next.text });
-    redraft(next, place);
-    if (!(await saveNote(next, place))) return;
-    dropDraft(next);
-  } while (noteOpen());
-  await written(key);
+    // After what was typed last, and never two at once.
+    ok = await inTurn(async () => {
+      const { note, place, done } = await look(key, last);
+      if (done) return;
+      const next = { ...note, text: addWords(note.text, said), edited: Date.now() };
+      await put(key, { ...t, text: next.text });
+      redraft(next, place);
+      const ok = await putNote(next, place);
+      if (ok) dropDraft(next);
+      return ok;
+    });
+  } while (ok && noteOpen());
+  if (ok !== false) await written(key);
 }
 
 /** At startup: writes down what Dodgy was closed on. `typed` is the note that was in the box then. */

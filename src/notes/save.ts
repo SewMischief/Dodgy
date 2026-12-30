@@ -15,16 +15,22 @@ const WAITS = GENERAL + ':';
 export const loadGeneral = async () => waitingIn<LayoutNote>(WAITS).reduce((l, n) => withNote(l, n), ((await get(GENERAL)) as LayoutNote[] | undefined) ?? []);
 
 let last: Promise<unknown> = Promise.resolve();
+/** One at a time, so two notes never write over each other. */
+export function inTurn<T>(job: () => Promise<T>): Promise<T> {
+  const mine = last.then(job);
+  last = mine.catch(() => {});
+  return mine;
+}
 
-/** Adds or changes a note, and says whether it's in. If not, it waits for room, except on a field, which says so itself. One with no words is taken out. */
-export function saveNote(n: LayoutNote, place?: NotePlace): Promise<boolean> {
+/** Through the open page, if it's one of its own notes. */
+function onPage(n: LayoutNote, place?: NotePlace) {
   const h = notesHere();
   if (h && place && (samePlace(h.place, place) || ('team' in place && 'team' in h.place && place.team === h.place.team))) return h.put(n, 'team' in place ? place.player : undefined);
-  // One at a time, so two notes never write over each other.
-  const saved = last.then(() => write(n, place));
-  last = saved.catch(() => {});
-  return saved;
 }
+/** Adds or changes a note, and says whether it's in. If not, it waits for room, except on a field, which says so itself. One with no words is taken out. */
+export const saveNote = (n: LayoutNote, place?: NotePlace): Promise<boolean> => onPage(n, place) ?? inTurn(() => write(n, place));
+/** The same for a job that has its turn already. */
+export const putNote = (n: LayoutNote, place?: NotePlace) => onPage(n, place) ?? write(n, place);
 
 async function write(n: LayoutNote, place?: NotePlace): Promise<boolean> {
   if (!place) return keep(WAITS + n.id, n, { [GENERAL]: (l: LayoutNote[] = []) => withNote(l, n) });

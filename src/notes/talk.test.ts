@@ -109,10 +109,12 @@ test('closed right after the words went in, and fixed at once at the next start,
   const { landing } = await say(note('g'), 'Bring pots');
   await landing('Bring pots');
   await saveNote(note('g', 'Bring pots'));
-  voice.hear = async (sound: Blob) => (await saveNote(note('g', 'Bring pods')), hears(sound));
+  let listened = () => {};
+  voice.hear = async (sound: Blob) => (await new Promise<void>((done) => (listened = done)), hears(sound));
   await opens(t);
-  await soon(0, left);
   await saveNote(note('g', 'Bring pods'));
+  listened();
+  await soon(0, left);
   assert.deepEqual(await general(), ['Bring pods']);
 });
 
@@ -268,6 +270,41 @@ test('words that come once their box is closed go in the note as it is by then',
   const other = await say(note('d'), 'Goes wide', { layout: 'f' });
   await other.add('Goes wide', { note: note('d'), place: { team: 'heat', player: 'smith' } });
   assert.deepEqual([await smiths(), await left()], [['Goes wide'], 0]);
+});
+
+test('what’s typed just before the box closes stays, also when saving takes a moment', async (t) => {
+  await saveNote(note('g', 'Bring pods'));
+  const { add } = await say(note('g', 'Bring pods'), 'and paint');
+  openNote();
+  const added = add('and paint', { note: note('g', 'Bring pods') });
+  const put = IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put = function (value, key) {
+    const until = performance.now() + 100;
+    const busy = () => performance.now() < until && (this.get('busy').onsuccess = busy);
+    busy();
+    return put.call(this, value, key);
+  };
+  for (const typed of ['Bring', 'Bring ten', 'Bring ten pods']) void saveNote(note('g', typed));
+  closeNote();
+  await passes(t, 500);
+  await added;
+  IDBObjectStore.prototype.put = put;
+  assert.deepEqual(await general(), ['Bring ten pods and paint']);
+});
+
+test('two recordings for one note that go in at the same moment both do', async (t) => {
+  await saveNote(note('g', 'Bring pods'));
+  const last = { note: note('g', 'Bring pods') };
+  openNote();
+  const added = [];
+  for (const said of ['and paint', 'and tape']) {
+    added.push((await say(last.note, said)).add(said, last));
+    await passes(t, 2);
+  }
+  closeNote();
+  await passes(t, 500);
+  await Promise.all(added);
+  assert.deepEqual([await general(), await left()], [['Bring pods and paint and tape'], 0]);
 });
 
 test('with no room, words that come once their box is closed wait with their note', async (t) => {
