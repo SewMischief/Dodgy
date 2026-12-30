@@ -38,7 +38,8 @@ const waits = async () => {
   await p.locator('.thumb.start').tap();
   await p.locator('.thumb.set').waitFor();
   const pill = p.locator('.talk-pill');
-  const waiting = () => pill.waitFor({ timeout: 4000 }).then(() => pill.textContent(), () => 'nothing').then((s) => s.trim());
+  /** What the button for calls to check says, once it's done saying "Listening…". */
+  const waiting = () => pill.filter({ hasText: 'Check' }).waitFor({ timeout: 4000 }).then(() => pill.textContent(), () => 'nothing').then((s) => s.trim());
   const said = () => p.locator('.vc-said').evaluateAll((els) => els.map((e) => e.value).join(' | '));
   const gameOver = async () => {
     await p.getByRole('button', { name: 'Match menu' }).tap();
@@ -111,7 +112,8 @@ const waits = async () => {
     const o = indexedDB.open('keyval-store');
     o.onsuccess = () => {
       const s = o.result.transaction('keyval', 'readwrite').objectStore('keyval');
-      s.getAllKeys().onsuccess = (e) => (s.put('data:nothing', e.target.result.find((k) => String(k).startsWith('gamenotes:clip:'))).onsuccess = done);
+      // The one that still waits: the one about the whole game is done with.
+      s.get('gamenotes:index').onsuccess = (e) => (s.put('data:nothing', 'gamenotes:clip:' + e.target.result.find((n) => n.kind === 'clip' && n.check).id).onsuccess = done);
     };
   }));
   await type('Point 1, Botsolas out.');
