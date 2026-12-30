@@ -2,6 +2,7 @@
 //   node scripts/e2e/fulldevice.mjs [--shots=/some/folder]
 // It says "Not saved" on the game, on no button, and at the top of the other pages, until it's all saved. A game, a
 // recording, and a typed note made meanwhile are all there, also after leaving the game, and go in once there's room.
+import { readFile } from 'node:fs/promises';
 import { chromium, devices, openMode, openRunningPoint, openSettings, pickWorldCup, serveDist } from './serve.mjs';
 
 const shots = process.argv.find((a) => a.startsWith('--shots='))?.split('=')[1];
@@ -188,6 +189,10 @@ async function game(device) {
   await outside('Review');
   await openSettings(page, 'Profile');
   await outside('Profile');
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Back up everything' }).tap()]);
+  const idb = JSON.parse(await readFile(await file.path(), 'utf8')).idb;
+  const has = [idb.find(([k]) => k === 'track:match:fit')[1].points[0].winner, ...idb.filter(([k]) => k.startsWith('gamenotes:clip:')).map(([, v]) => v.slice(0, 11)), idb.find(([k]) => k === 'gamenotes:index')[1].map((n) => n.kind).sort().join()];
+  check(has.join(' ') === 'A data:audio/ clip,text', `and a backup of everything has it all (${has.join(' ')})`);
   await page.locator('.dm-btn:visible').tap();
   await page.locator('.dm-bubble', { hasText: 'Home' }).tap();
   await outside('Home');

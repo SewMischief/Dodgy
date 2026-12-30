@@ -1,5 +1,5 @@
 // Scouting on a device that's out of room: nothing is lost while Dodgy stays open, and it says "Not saved" until all of it is in.
-import { beforeEach, test } from 'node:test';
+import { after, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fullAfter, newVersion, roomAgain } from '../../scripts/test-device.mjs';
 import type { Breakout, Match } from './types';
@@ -7,11 +7,12 @@ import type { Breakout, Match } from './types';
 const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' });
 globalThis.document = doc as unknown as Document;
 const { clear, get, set } = await import('idb-keyval');
-const { isUnsaved, keep } = await import('./unsaved.ts');
-const { addBreakouts, deleteMatch, keepMatch, keepPrefs, listMatches, loadBreakouts, loadMatch, loadPrefs, saveMatch, savePrefs } = await import('./store.ts');
+const { isUnsaved, keep, lateEntries } = await import('./unsaved.ts');
+const { addBreakouts, deleteMatch, keepMatch, keepPrefs, listMatches, loadBreakouts, loadMatch, loadPrefs, saveBreakouts, saveMatch, savePrefs } = await import('./store.ts');
 const { addNote, clearAudio, clipAudio, deleteGameNotes, listNotes, packNotes, patchNote } = await import('./gameNotesStore.ts');
 const { loadMine, saveMine } = await import('./myNames.ts');
 const { holdUpdates, startUpdates } = await import('../lib/update.ts');
+const { backupFile, readBackup, restoreBackup } = await import('../lib/backup.ts');
 
 const game = (label: string, id = 'g') => ({ id, key: id, tournamentId: 't', teamA: 'a', teamB: 'b', pitA: 'left', points: [], timeoutsA: 0, timeoutsB: 0, label, createdAt: 1, updatedAt: 1 }) as Match;
 /** What's really on the device, whatever still waits. */
@@ -33,6 +34,8 @@ beforeEach(async () => {
   assert.equal(isUnsaved(), false, 'nothing is left from the test before');
   await clear();
 });
+// When the last one fails, what still waits would be tried again for good, and the run would never end.
+after(roomAgain);
 
 test('a game there’s no room for waits, reads as if it were saved, and goes in once there’s room', async () => {
   assert.equal(await keepMatch(game('first')), true);
@@ -219,6 +222,30 @@ test('a game backed up meanwhile has its recording, and one cleared to make room
   await comeBack();
   assert.deepEqual((await inNotes()).map((x: { text?: string; cleared?: boolean }) => [x.text, x.cleared]), [[undefined, true], ['Holland out', true]]);
   assert.deepEqual([await clipAudio(saved.id), await clipAudio(n.id)], [undefined, undefined]);
+});
+
+test('a backup of everything made meanwhile has all of it', async () => {
+  await keepMatch(game('in', 'g1'));
+  const old = await addNote({ ...clip, matchId: 'g1' }, 'data:audio/mp4;base64,OLD');
+  await saveBreakouts('field', [{ id: 'mine', layoutId: 'field', name: 'mine', slots: [], updatedAt: 1 } as Breakout]);
+  fullAfter(0);
+  await keepMatch(game('waits', 'g2'));
+  await keepMatch(game('changed', 'g1'));
+  const n = await addNote({ ...clip, matchId: 'g2', check: {} }, 'data:audio/mp4;base64,NEW');
+  await patchNote(old.id, { heard: 'Holland out' });
+  await addBreakouts('field', [{ id: 'theirs', layoutId: 'field', name: 'theirs', slots: [], updatedAt: 1 } as Breakout]);
+  await keepPrefs({ staff: ['Sam'] } as never);
+  const text = await (await backupFile({ late: await lateEntries() })).text();
+  roomAgain();
+  await comeBack();
+  await clear();
+  await restoreBackup(readBackup(text).file);
+  assert.deepEqual((await listMatches()).map((m) => m.id).sort(), ['g1', 'g2']);
+  assert.deepEqual([(await loadMatch('g1'))!.label, (await loadMatch('g2'))!.label], ['changed', 'waits']);
+  assert.deepEqual((await listNotes()).map((x) => [x.id, x.heard, x.check]), [[old.id, 'Holland out', undefined], [n.id, undefined, {}]]);
+  assert.deepEqual([await clipAudio(old.id), await clipAudio(n.id)], ['data:audio/mp4;base64,OLD', 'data:audio/mp4;base64,NEW']);
+  assert.deepEqual((await loadBreakouts('field')).map((b) => b.id), ['mine', 'theirs']);
+  assert.deepEqual((await loadPrefs()).staff, ['Sam']);
 });
 
 test('so does a change to a note that’s in', async () => {

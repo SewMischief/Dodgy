@@ -1,4 +1,4 @@
-import { createStore, del, get, promisifyRequest, set, update } from 'idb-keyval';
+import { del, get, set, update } from 'idb-keyval';
 import type { Breakout, Match, Tournament, TrackPrefs } from './types';
 import { loadLayout } from '../lib/store';
 import { marksOf } from '../lib/marks';
@@ -6,7 +6,7 @@ import { dropOldFields } from './oldFields';
 import { PRACTICE_ID } from './liveGame';
 import { type Span, spansOf } from './sameGame';
 import { keepPast, leftOf } from './takenOff';
-import { forget, keep, saving, waitingFor, waitingIn } from './unsaved';
+import { forget, keep, putAll, saving, waitingFor, waitingIn } from './unsaved';
 
 // Everything stays on this device (IndexedDB) so tracking works with no signal.
 const K_TOURS = 'track:tournaments';
@@ -14,9 +14,6 @@ const K_MATCH_INDEX = 'track:matches';
 const K_PREFS = 'track:prefs';
 const matchKey = (id: string) => `track:match:${id}`;
 const breakoutKey = (layoutId: string) => `track:breakouts:${layoutId}`;
-
-/** Where all of this is kept, for saving two things in one step. */
-export const box = createStore('keyval-store', 'keyval');
 
 export interface MatchSummary {
   id: string;
@@ -139,18 +136,14 @@ export async function loadMatches(ids: string[]): Promise<Match[]> {
   return out;
 }
 
-/** In one step, so two games saved at once both stay in the list. */
-export async function saveMatch(m: Match): Promise<void> {
-  const save = box('readwrite', (all) => {
-    all.put(m, matchKey(m.id));
-    const idx = all.get(K_MATCH_INDEX) as IDBRequest<MatchSummary[] | undefined>;
-    idx.onsuccess = () => all.put([...(idx.result ?? []).filter((s) => s.id !== m.id), summarize(m)], K_MATCH_INDEX);
-    return promisifyRequest(all.transaction);
-  });
-  await saving(matchKey(m.id), save);
-}
+/** A game, and its line in the list. */
+const gamePuts = (m: Match) => ({
+  [matchKey(m.id)]: m,
+  [K_MATCH_INDEX]: (all: MatchSummary[] = []) => [...all.filter((s) => s.id !== m.id), summarize(m)],
+});
+export const saveMatch = (m: Match): Promise<void> => saving(matchKey(m.id), putAll(gamePuts(m)));
 /** Saves the game being scouted. On a device that's out of room it waits (unsaved.ts). Says whether it's in. */
-export const keepMatch = (m: Match) => keep(matchKey(m.id), m, saveMatch);
+export const keepMatch = (m: Match) => keep(matchKey(m.id), m, gamePuts(m));
 
 export async function deleteMatch(id: string): Promise<void> {
   forget(matchKey(id));
@@ -193,7 +186,7 @@ export async function saveBreakouts(layoutId: string, list: Breakout[]): Promise
 
 /** Adds a game's breakouts to the saved ones. They wait for room too. */
 export const addBreakouts = (layoutId: string, made: Breakout[]) =>
-  keep(`${breakoutKey(layoutId)}:${made[0].id}`, made, () => update<Breakout[]>(breakoutKey(layoutId), (all = []) => [...all.filter((b) => !made.some((x) => x.id === b.id)), ...made]));
+  keep(`${breakoutKey(layoutId)}:${made[0].id}`, made, { [breakoutKey(layoutId)]: (all: Breakout[] = []) => [...all.filter((b) => !made.some((x) => x.id === b.id)), ...made] });
 
 /** A copied field gets the breakouts saved with the first one, as its own. */
 export async function copyBreakouts(from: string, to: string): Promise<void> {
@@ -206,4 +199,4 @@ export async function loadPrefs(): Promise<TrackPrefs> {
 }
 
 export const savePrefs = (p: TrackPrefs): Promise<void> => saving(K_PREFS, set(K_PREFS, p));
-export const keepPrefs = (p: TrackPrefs) => keep(K_PREFS, p, savePrefs);
+export const keepPrefs = (p: TrackPrefs) => keep(K_PREFS, p, { [K_PREFS]: p });

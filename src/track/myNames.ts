@@ -18,7 +18,7 @@ const all = (): Record<string, Mine> => {
 };
 export const loadMine = (layoutId: string): Mine => waitingFor<Mine>(KEY + layoutId) ?? all()[layoutId] ?? {};
 /** With no room for them, they wait (unsaved.ts). */
-export const saveMine = (layoutId: string, m: Mine) => keep(KEY + layoutId, m, async () => localStorage.setItem(KEY, JSON.stringify({ ...all(), [layoutId]: m })));
+export const saveMine = (layoutId: string, m: Mine) => keep(KEY + layoutId, m, () => localStorage.setItem(KEY, JSON.stringify({ ...all(), [layoutId]: m })));
 
 /** Names a bunker and its mirrored twin. An empty name takes it off. */
 export function nameMine(m: Mine, b: Pick<PlacedBunker, 'id' | 'twinId'>, name: string): Mine {

@@ -2,14 +2,33 @@
 // all of it. Now what can't be saved waits here, the newest of each thing, and is tried again until it's in. Meanwhile
 // Scout reads it from here, and says so (NOT_SAVED) for as long as any of it waits.
 import { useSyncExternalStore } from 'react';
+import { createStore, get, promisifyRequest } from 'idb-keyval';
 import { wouldLose } from '../lib/wouldLose';
 
 export const NOT_SAVED = 'Not saved. This device may be out of room';
 const AGAIN_MS = 5000;
 
+/** What a save puts on the device, by key. A function gets what's there now, and gives what comes instead. */
+export type Puts = Record<string, unknown>;
+
+const box = createStore('keyval-store', 'keyval');
+/** All of it in one step: it's all in, or none of it, and two at once don't undo each other. */
+export const putAll = (puts: Puts): Promise<void> =>
+  box('readwrite', (store) => {
+    for (const [key, next] of Object.entries(puts)) {
+      if (typeof next !== 'function') store.put(next, key);
+      else {
+        const now = store.get(key);
+        now.onsuccess = () => store.put(next(now.result), key);
+      }
+    }
+    return promisifyRequest(store.transaction);
+  });
+
 interface Wait {
   value: unknown;
-  save: () => Promise<unknown>;
+  /** A function for what's kept somewhere else, like settings. */
+  save: Puts | (() => void);
   /** It didn't go in, so far. */
   failed?: boolean;
 }
@@ -44,15 +63,15 @@ export function forget(key: string) {
 }
 
 /** Saves something now, and says whether it's in. If not, it's tried again until it is, or until there's a newer one. */
-export function keep<T>(key: string, value: T, save: (value: T) => Promise<unknown>): Promise<boolean> {
-  const w: Wait = { value, save: () => save(value), failed: waiting.get(key)?.failed };
+export function keep(key: string, value: unknown, save: Wait['save']): Promise<boolean> {
+  const w: Wait = { value, save, failed: waiting.get(key)?.failed };
   waiting.set(key, w);
   return attempt(key, w);
 }
 
 async function attempt(key: string, w: Wait): Promise<boolean> {
   try {
-    await w.save();
+    await (typeof w.save === 'function' ? w.save() : putAll(w.save));
   } catch {
     w.failed = true;
     timer ??= setTimeout(tryAgain, AGAIN_MS);
@@ -84,4 +103,14 @@ export async function saving<T>(key: string, save: Promise<T>): Promise<T> {
   const out = await save;
   if (was && waiting.get(key) === was) forget(key);
   return out;
+}
+
+/** What waits, by the key it's saved under, for a backup of everything. */
+export async function lateEntries(): Promise<Array<[string, unknown]>> {
+  const late = new Map<string, unknown>();
+  for (const { save } of waiting.values()) {
+    if (typeof save === 'function') continue;
+    for (const [key, next] of Object.entries(save)) late.set(key, typeof next === 'function' ? next(late.has(key) ? late.get(key) : await get(key)) : next);
+  }
+  return [...late];
 }
