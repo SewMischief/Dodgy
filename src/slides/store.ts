@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { wouldLose } from '../lib/update';
+import { wouldLose } from '../lib/wouldLose';
 import { MAX_SLIDES, slideNames } from './layout';
 
 /** A slide waiting in the tray. Kept in memory only: they go to the share sheet, not into the app's saved data. */

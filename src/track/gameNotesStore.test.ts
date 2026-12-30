@@ -3,9 +3,9 @@ import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../../scripts/test-device.mjs';
 
-const { clear, keys } = await import('idb-keyval');
+const { clear, get, keys } = await import('idb-keyval');
 const { NOTES_INDEX } = await import('./gameNotes.ts');
-const { addNote, clipAudio, listNotes, patchNote } = await import('./gameNotesStore.ts');
+const { addNote, clipAudio, deleteGameNotes, listNotes, patchNote } = await import('./gameNotesStore.ts');
 
 beforeEach(() => clear());
 
@@ -33,9 +33,11 @@ test('a recording is saved with its note, or not at all when Dodgy closes in the
     if (key === NOTES_INDEX) this.transaction.abort();
     return saved;
   };
-  await addNote({ ...at, kind: 'clip', at: 2 }, 'data:audio/mp4;base64,BB').catch(() => {});
+  await addNote({ ...at, matchId: 'closed', kind: 'clip', at: 2 }, 'data:audio/mp4;base64,BB');
   IDBObjectStore.prototype.put = put;
-  assert.deepEqual(await listNotes(), [kept]);
+  assert.deepEqual(await get(NOTES_INDEX), [kept]);
   assert.equal(await clipAudio(kept.id), 'data:audio/mp4;base64,AA');
   assert.equal((await keys()).length, 2, 'no sound is left that nothing points to');
+  // Dodgy is still open here, so it waits to be saved (unsaved.test.ts).
+  await deleteGameNotes(['closed']);
 });
