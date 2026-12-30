@@ -29,7 +29,7 @@ const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(TAU*Math.random
 /* On iPhone the buttons your thumbs can already do without start hidden: tap the stick to crouch, flick down to dive or lie down,
    and find View on Pause (Goldy, Dec 25). iPad starts with them all. The Controls card, in Settings, moves and removes them one by one
    (Goldy, Dec 29); `all` only says what a device starts with, and keeps what anyone picked back when it was a setting. */
-const DEF={all:!PHONE,layout:0,kit:1,mode:'match',dk:'hits',bopp:true,size:5,div:0,marker:'electro',race:6,style:'any',help:0,look:1,duck:true,snap:true,marks:true,stain:0,fps:290,ptype:1,tilt:false,sound:true,sideLean:true,chat:false,color:0,swap:false,left:false,recap:true,map:true,mapUs:true,mapOpp:false,mapDead:false,fog:0,view3:0,vd:10,vh:4.5,vs:.2,vw:0,prac:'shoot',stayOut:false,seen:0,sharp:0,v:3};
+const DEF={all:!PHONE,layout:0,kit:1,mode:'match',dk:'hits',bopp:true,size:5,div:0,marker:'electro',race:6,style:'any',help:0,look:1,duck:true,snap:true,marks:true,stain:0,fps:290,ptype:1,tilt:false,sound:true,sideLean:true,chat:false,color:0,swap:false,left:false,recap:true,map:true,mapUs:true,mapOpp:false,mapDead:false,fog:0,view3:0,vd:10,vh:4.5,vs:.2,vw:0,prac:'shoot',spot1:2,spot3:1,spot5:0,spotD:2,stayOut:false,seen:0,sharp:0,v:3};
 /* Your paint. Real grades differ in shell and fill: practice paint has a thicker shell that bounces more and flies less true, premium breaks
    easiest and flies truest (bunkerkings.com, "Paintball Grades Explained"). Goldy set the spreads: premium puts about 99 of 100 shots within
    18 inches at 100 ft, with the electro, standing still. For comparison, WARPIG's 10 shot groups at 75 ft, gun on a stand, ran .2 to .39 degrees
@@ -177,11 +177,14 @@ function step(p,c,dt){ // c: mx,my (0..1), aim, fire, dive, reload
  if(p.dive>0||p.glide>0){if(p.dive>0){p.dive-=dt;if(p.dive<=0&&!p.ai)sfx('step')}else p.glide=Math.max(0,p.glide-p.gd*dt);p.vx=p.dvx*p.glide;p.vy=p.dvy*p.glide;if(p.glide<=0){p.dive=0;p.auto=!p.prone}}
  else if(p.slide>0){p.slide-=dt;if(!p.ai&&!p.low&&p.sT-p.slide>=SLIDE.up)p.slide=0;else{const v=p.dv*Math.max(0,p.slide/p.sT);p.vx=p.dvx*v;p.vy=p.dvy*v;p.st=1;if(p.slide<=0&&p.ai)p.auto=true}}
  else{
-  // However far you push the stick, a crouch stays a crouch (Goldy, Dec 25). Only crouch() gets you up: a tap, a flick up, the button, or a fresh push after a slide.
+  // However far you push the stick, a crouch stays a crouch (Goldy, Dec 25). Only crouch() gets you up: a tap, a flick up, the button, or a fresh push after a slide. The start box is the one exception, below.
   if(mag>.72&&p.low&&p.auto&&p.ai){p.low=false;p.auto=false}
   // a quarter second at rest before you crouch by yourself, so lifting your thumb on the run doesn't leave you down
   p.rested=mag<.12&&sp<4?(p.rested||0)+dt:0;
   if(!p.low&&!p.stay&&c.duck!==false&&p.rested>(p.ai?0:.25)&&!c.fire){const b=bunkerBy(p);if(b&&b.h<5.7&&b.type!=='start'){p.low=true;p.auto=true}}
+  // the first push off the box takes anyone crouched there straight up into a sprint, so it costs no time. The computer's players come up at the buzzer
+  if(p.box&&hyp(p.x-(p.side?146:4),p.y-60)>6)p.box=false;
+  if(p.box&&(p.ai||mag>.1||p.prone)){p.box=false;if(!p.prone)p.low=p.auto=false}
   if(p.low){const b=bunkerBy(p);const w=p.prone?2:p.ai&&b?restStance(b)||1:1;p.rest=w;p.st=p.pop>=0&&(out||c.lean&&!p.ai)&&mag<(p.ai?.5:.25)?p.pop:w}else p.st=p.rest=0;
   let v=(p.st===0?(c.fire?30*RUNGUN:30):p.st===1?8.5:CRAWL)*(p.ai?p.ai.sp||1:1);const back=mag>.1?Math.cos(adiff(Math.atan2(c.my,c.mx),p.a)):1;if(c.fire&&back<-.3)v*=.8;
   run(p,c.mx,c.my,v,mag,dt,p.st===0&&c.fire?RUNGUN:1)}
@@ -345,10 +348,21 @@ const GAME=900;let extra=false;
 let mode='demo',phase='demo',phT=0,score=[0,0],clock=0,rec=[],rep=null,paused=false,msgEnd=0,pts=0,lastOut='',matchT=0;
 function kit(p,m){p.m={...m};p.hop=m.hop;p.pods=m.pods}
 const TEAM=['center','snake','dorito','back','snake'];
+// On the start box, the two on the outside of each team start crouched, and everyone between them stands (Goldy, Dec 29).
+// You can crouch or stand there yourself, from any spot, before the buzzer too: see crouch().
+function crouchBox(side){for(const s of[0,1]){if(side!=null&&s!==side)continue;const L=P.filter(p=>p.side===s&&!p.gone&&Math.abs(p.x-(s?146:4))<2&&Math.abs(p.y-60)<6),y=L.map(p=>p.y),a=Math.min(...y),b=Math.max(...y);
+ for(const p of L){p.box=true;p.low=L.length>1?p.y===a||p.y===b:Math.abs(p.y-60)>3;p.st=p.rest=p.low?1:0;if(p.ai||side==null)p.ez=CE[p.st]}}}
+/* You pick which of the five spots on the box you start from, while it counts down. It's kept for each team size, and a teammate who had it takes yours. */
+const boxKey=()=>'spot'+(drill?'D':opt.size),canSpot=()=>(phase==='look'||phase==='count')&&!play&&!watch&&!!P[0]&&P[0].box&&!P[0].ai;
+function pickSpot(k){if(!canSpot()||paused||opt[boxKey()]===k)return;const me=P[0],to=boxSpot(0,k)[1],put=(p,y)=>{p.y=p.y0=y},q=P.find(p=>p!==me&&!p.side&&Math.abs(p.y-to)<.5);
+ if(q){const A=q.ai;if(A.lane)A.lane.sy+=me.y-q.y;put(q,me.y);if(A.node&&A.path)A.path=findPath(q.x,q.y,A.node.x,A.node.y)}
+ put(me,to);opt[boxKey()]=k;save();crouchBox(0);if(brk)brkStart();spotRow()}
+let spotK='';
+function spotRow(){const on=canSpot(),k=on?[0,1,2,3,4].map(j=>opt[boxKey()]===j?2:P.some(p=>p.i&&!p.side&&Math.abs(p.y-boxSpot(0,j)[1])<.5)?1:0).join(''):'';if(k===spotK)return;spotK=k;const e=$('spots');e.hidden=!on;if(on)e.innerHTML='<b>Your spot</b>'+[...k].map((v,j)=>`<button data-spot="${j}" aria-label="Spot ${j+1}" aria-pressed="${v==='2'}" class="${v==='1'?'mate':''}">${j+1}</button>`).join('')}
 function spawn(demo){if(paint)clearPaint();pointLv=level();faceField();balls=[];rec=[];TM=[[],[]];const old=demo?[]:P,n=demo||!drill?opt.size:brk?opt.bopp?5:0:4,m=MARK[demo?'electro':opt.marker],any=opt.style==='any',k=Object.keys(STY);P=[];
  for(const side of[0,1])for(let j=0;j<(drill&&!demo&&!side?1:n);j++){const you=!demo&&!side&&!j,flip=Math.random()<.5&&j===4,sty=n===1?(side&&!demo&&!any?opt.style:k[Math.random()*k.length|0]):!demo&&side&&!any&&j<3?opt.style:flip?'dorito':TEAM[j];
-  const p=mk(side,you?null:brain(demo?2:level(),sty),P.length,60+(n>1?(j-(n-1)/2)*1.9:0));if(old[p.i]){p.stats=old[p.i].stats;p.burnt=old[p.i].burnt}kit(p,m);if(mode==='practice'){if(side)p.ai.passive=!brk;else p.m.inf=true}P.push(p)}
- for(const p of P)if(p.ai)plan(p,null);if(!demo)setLanes()}
+  const p=mk(side,you?null:brain(demo?2:level(),sty),P.length,you?boxSpot(0,opt[boxKey()])[1]:60+(n>1?(j-(n-1)/2)*1.9:0));if(!demo&&!side&&!you&&Math.abs(p.y-P[0].y)<.5)p.y=p.y0=60-(n-1)/2*1.9;if(old[p.i]){p.stats=old[p.i].stats;p.burnt=old[p.i].burnt}kit(p,m);if(mode==='practice'){if(side)p.ai.passive=!brk;else p.m.inf=true}P.push(p)}
+ for(const p of P)if(p.ai)plan(p,null);if(!demo){setLanes();crouchBox()}}
 function startMatch(sc,ck){from=null;wonT=0;glog=null;faced=[];drill=opt.mode==='drill';brk=drill&&opt.dk==='break';mode=drill?'practice':opt.mode;dress();score=sc||[0,0];pts=score[0]+score[1];clock=opt.race?ck??GAME:ck||0;extra=clock<=0&&!!opt.race;matchT=0;P=[];clearPaint();opt.seen++;save();$('menu').hidden=true;$('hud').hidden=false;$('hud').classList.remove('rep');$('card').hidden=true;if(opt.tilt&&!tilt.on)startTilt().then(ok=>{if(!ok)tiltNote()});resize();newPoint()}
 function newPoint(){const again=brk&&phase==='done';spawn(false);if(brk)brkStart();recapAt=null;recapSeen=false;pointT=0;plog=mode==='match'?new PointLog():null;logAt=0;calls=[];spotted={};still=0;phase='look';phT=0;if(mode==='practice')clock=0;if(again){phase='count';cnt=4}else say(brk?'Breakout drill':drill?'60-second drill':mode==='practice'?'Practice':'Point '+(pts+1),mode==='match'&&extra?'Next point wins':brk?'The clock starts when you run':drill?'Hit as many as you can':opt.seen<5?'Left thumb runs. Right thumb looks. Shoot only shoots.':layoutName);hudTick(true);if(ptScale<TOP)sharpen()}
 function onElim(e,w){const mine=e===P[0]&&phase!=='demo'&&!watch;lastKill=[w.i,e.i];if(phase!=='demo'){note({w:nm(w),s:'got '+nm(e),t:3.2,c:w.side});if(!w.side)cheer(w===P[0]?1.5:.8,w===P[0]?.7:.3)}
@@ -453,6 +467,7 @@ function tick(dt){
  if(recapAt&&phase!=='recap'){startRecap();return}
  phT+=dt;for(let i=calls.length-1;i>=0;i--)if((calls[i].t-=dt)<=0)calls.splice(i,1);for(let i=fx.length-1;i>=0;i--)if((fx[i].t-=dt)<=0)fx.splice(i,1);
  if((phase==='look'||phase==='count')&&!P[0].ai)P[0].hd=S.hd; // on the start box, holding beside the stick only switches your hand. Still holding at Go leans you out
+ if((phase==='look'||phase==='count')&&P[0].box&&!P[0].ai)P[0].a=view.yaw,P[0].ez+=(CE[P[0].st]-P[0].ez)*(1-Math.exp(-dt*15));
  if(phase==='look'){if(phT>2.2){phase='count';phT=0;cnt=4}return}
  if(phase==='count'){const n=3-Math.floor(phT/.75);if(n!==cnt){cnt=n;if(n>0){say(''+n);sfx('beep')}else{phase='live';phT=0;say('Go!');sfx('buzzer')}}return}
  if(phase==='over'){if(phT>1.1){if(lastOut==='hit'&&rec.length>40&&!recapSeen){rep={f:Math.max(0,rec.length-165)};phase='replay';phT=0;say('Replay','Tap to skip');$('hud').classList.add('rep')}else after()}if(phT<.5){stepBalls(dt)}return}
@@ -617,7 +632,7 @@ function pup(e){if(S.lt&&S.lt.id===e.pointerId)S.lt=null;S.fire.delete(e.pointer
 // While a tip has you leaned out low, a tap on the Run stick only tucks you in, and that's the new center. Otherwise
 // a quick tap on the Run stick, or the Crouch button: flat goes to a crouch, a crouch stands up, and standing crouches.
 // Only that, a flick up, or a fresh push after a slide ever gets you up. In the middle of a slide, you pop up out of it still moving.
-function crouch(){const p=P[0];if(phase!=='live'||p.out||S.fly>0)return;if(p.prone)p.prone=false;else p.low=!p.low;center();p.auto=false;p.stay=!p.low;p.stayAt=[p.x,p.y]}
+function crouch(){const p=P[0];if(p&&p.box&&!p.ai&&!paused&&(phase==='look'||phase==='count')){p.low=!p.low;p.st=p.rest=p.low?1:0;return}if(phase!=='live'||p.out||S.fly>0)return;if(p.prone)p.prone=false;else p.low=!p.low;center();p.auto=false;p.stay=!p.low;p.stayAt=[p.x,p.y]}
 
 /* ---------- the 3D field ---------- */
 // field x, y, height -> 3D x, z, y
@@ -1019,7 +1034,7 @@ function map2(dt){$('mini').classList.toggle('off',!opt.map);if(!opt.map)return;
  if(play&&!me.ai&&me.steps&&!me.out){c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.moveTo(me.x,me.y);for(const z of me.steps)if(z.k==='run')c.lineTo(...z.to);c.stroke()}
  const dot=(x,y,col,q=4)=>{c.fillStyle='#0b1a11';c.beginPath();c.arc(x,y,q+1.4,0,TAU);c.fill();c.fillStyle=col;c.beginPath();c.arc(x,y,q,0,TAU);c.fill()};for(const p of P){if(p.out)continue;if(!p.i||(p.side?opt.mapOpp:opt.mapUs))dot(p.x,p.y,p.i?COL[p.side]:'#fff',p.i?3.6:4.6)}}
 let hk='';
-function hudTick(f){const p=P[0],t=brk?clock:Math.max(0,drill?Math.ceil(60-clock):mode==='practice'||!play&&!opt.race?clock:Math.ceil(clock)),k=[mode==='practice'?[p.stats.elims,'']:score,brk?t*10|0:t|0,alive(0),alive(1),p.hop,p.pods,p.rl>0,p.low,firing(),S.peek,S.zoom].join();if(k===hk&&!f)return;hk=k;
+function hudTick(f){spotRow();const p=P[0],t=brk?clock:Math.max(0,drill?Math.ceil(60-clock):mode==='practice'||!play&&!opt.race?clock:Math.ceil(clock)),k=[mode==='practice'?[p.stats.elims,'']:score,brk?t*10|0:t|0,alive(0),alive(1),p.hop,p.pods,p.rl>0,p.low,firing(),S.peek,S.zoom].join();if(k===hk&&!f)return;hk=k;
  const a=score;$('sy').textContent=brk?BK.best?'Best '+BK.best.secs.toFixed(2)+' s':'No time yet':mode==='practice'?'Hits '+p.stats.elims:(opt.size>1?'Us ':'You ')+a[0];$('so').parentNode.hidden=mode==='practice';$('so').textContent='Opp '+a[1];$('sc').textContent=brk?t.toFixed(1)+' s':mode==='match'&&!play&&extra?'Last':(t/60|0)+':'+String(t%60|0).padStart(2,'0');
  for(const d of[0,1]){const n=alive(d);$('al'+d).innerHTML=opt.size>1&&mode==='match'?Array.from({length:opt.size},(_,i)=>`<i class="${i<n?'':'x'}"></i>`).join(''):''}
  $('hop').textContent=p.rl>0?'...':p.hop;$('pods').textContent=p.rl>0?'Loading':p.pods+(p.pods===1?' pod':' pods');$('bR').classList.toggle('warn',p.hop<p.m.hop*.2&&p.rl<=0);
@@ -1132,6 +1147,7 @@ $('card').addEventListener('click',e=>{const g=e.target.closest('[data-t]'),q=e.
  if(g){const k=g.dataset.t;opt[k]=!opt[k];save();if(k==='tilt'){$('tn2').hidden=true;if(opt.tilt)startTilt().then(ok=>{if(!ok){tiltNote();const t=$('cardIn').querySelector('[data-t=tilt]');if(t){t.setAttribute('aria-pressed',false);$('tn2').hidden=false}}});else stopTilt()}menu();g.setAttribute('aria-pressed',opt[k]);mapT=0;still3=0;map2(0);return}const a=e.target.dataset&&e.target.dataset.a;if(a==='again'){paused=false;startMatch()}else if(a==='bdel'){saveTimes(layoutKey,loadTimes(layoutKey).filter(r=>r.id!==BK.sel));BK.sel=null;BK.out=BK.first=false;menu();timesCard()}else if(a==='back'){$('card').hidden=true;menu()}else if(a==='delyes'){$('card').hidden=true;mine.splice(play.own,1);savePlays();PE.view='list';play=null;planUI()}else if(a==='finish'){paused=false;endMatch()}else if(a==='resume')setPause(false);else if(a==='rerun'){paused=false;startPlay(watch)}else if(a==='place'){paused=false;wasSize=opt.size;openPlace()}else if(a==='edit'){paused=false;const q=play;phase='demo';mode='demo';P=[];balls=[];$('hud').hidden=true;$('hud').classList.remove('rep');$('card').hidden=true;$('plan').hidden=false;watch=false;play=q;PE.view='edit';PE.msg='';planUI()}else if(a==='savep')keepPlay($('pn')?$('pn').value:null);else if(a==='askn')askName();else if(a==='drop')leavePlay();else if(a==='stay'){const m=then==='menu';then='';if(m&&$('plan').hidden)phase==='done'?endCard():pauseCard();else $('card').hidden=true}});
 $('pause').onclick=()=>setPause(true);
 // sliding a thumb off any of these buttons also looks around, so you can aim while you hold Shoot
+$('spots').addEventListener('pointerdown',e=>{e.stopPropagation();const b=e.target.closest('button');if(b){e.preventDefault();pickSpot(+b.dataset.spot)}});$('spots').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pickSpot(+b.dataset.spot)});
 for(const[i,f]of[['bD',()=>S.dive=true],['bR',()=>S.rel=true],['bP',()=>S.peek=!S.peek],['bZ',()=>S.zoom=!S.zoom],['bL',crouch],['bF',e=>S.fire.add(e.pointerId)],['bG',e=>S.fire.add(e.pointerId)]])$(i).addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audio();f(e);if(i!=='bG'&&i!=='bR')grab(e)});
 ov.addEventListener('pointerdown',pdown);addEventListener('pointermove',pmove);addEventListener('pointerup',pup);addEventListener('pointercancel',pup);
 for(const t of['touchstart','touchmove'])for(const e of[ov,$('hud')])e.addEventListener(t,e=>{if(!e.target.closest('#pause,#vb'))e.preventDefault()},{passive:false});
@@ -1186,7 +1202,7 @@ try{mine=JSON.parse(localStorage.getItem('dodgy:fps:plays')||'[]')}catch(e){mine
 const savePlays=()=>{try{localStorage.setItem('dodgy:fps:plays',JSON.stringify(mine))}catch(e){}},copy=o=>JSON.parse(JSON.stringify(o)),r1=v=>Math.round(v*10)/10;
 // the closest place to hide near a spot, on the side away from the other team
 function hideNear(side,x,y,max=99,used){let best=null,bd=max;const m={x:side?4:146,y:60};for(const b of B){if(b.type==='start'||hyp(b.x-x,b.y-y)>max+b.r+3)continue;for(const e of[-1,1]){const c=coverPos(b,m,e);if(!c)continue;const d=pip(b.p,x,y)?hyp(c.x-x,c.y-y)*.2:hyp(c.x-x,c.y-y);if(d<bd&&!(used&&used.some(u=>hyp(u[0]-c.x,u[1]-c.y)<5))){bd=d;best=c}}}return best}
-const boxSpot=(s,j)=>[s?146:4,60+(j-2)*1.9];
+function boxSpot(s,j){return[s?146:4,60+(j-2)*1.9]}
 /* Ready-made plays, worked out for whichever layout is showing. Spots are [feet from your own box, feet across]. */
 const go=(d,y)=>({r:[d,y]}),lane=(d,y,t,until)=>({l:[d,y],t,until}),SAFE=[[go(24,96)],[lane(108,86,2),go(16,60)],[go(22,40)],[lane(108,34,2),go(24,70)],[go(24,20)]];
 const READY=[
@@ -1227,7 +1243,7 @@ function getDown(p){const b=bunkerBy(p);if(p.tuck){p.low=true;p.prone=p.tuck===2
 function spawnPlay(){if(paint)clearPaint();pointLv=level();recapAt=null;recapSeen=false;faceField();pointT=0;balls=[];rec=[];TM=[[],[]];P=[];const[ys,yj]=play.you,mir=ys===1,X=x=>mir?150-x:x,m=MARK[opt.marker];
  // you are always on the near side: playing an opponent's spot turns the whole field around, since layouts are mirrored
  for(const s of[0,1]){const L=play.team[mir?1-s:s].map((q,j)=>({q,j}));if(!s)L.sort((a,b)=>(b.j===yj)-(a.j===yj));for(const{q,j}of L){const you=!s&&j===yj,p=mk(s,you&&!watch?null:brain(level(),TEAM[j]),P.length,q.at[1]);p.x=X(q.at[0]);p.y=q.at[1];p.x0=p.x;p.y0=p.y;p.nick='#'+(j+1);p.log=[];p.steps=q.steps.map(z=>({...z,to:z.to&&[X(z.to[0]),z.to[1]],gun:z.gun&&[X(z.gun[0]),z.gun[1]]}));kit(p,m);if(q.out){p.out=p.gone=true;p.outT=-99}P.push(p)}}
- if(!watch&&play.kind!=='break')tuckIn(P[0]);
+ if(play.kind==='break')crouchBox();else if(!watch)tuckIn(P[0]);
  for(const p of P){if(p.gone)continue;getDown(p);if(play.kind!=='break')for(const e of foes(p))TM[p.side][e.i]=spotOf(e)}
  for(const p of P)if(p.ai&&!p.gone){if(p.steps.length)p.ai.state='script';else settle(p,play.kind==='break')}
  const me=P[0],f=foes(me);if(placed()){for(const p of P)if(!p.gone){p.home=[p.x,p.y];if(p.side&&opt.prac!=='shoot'&&opt.prac!=='hold')p.ai.passive=true}for(const p of P)p.m.inf=true;for(const p of P)if(p.ai&&!p.gone)goHome(p)}
